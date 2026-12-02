@@ -112,7 +112,7 @@ EL SISTEMA DEBE dar exactamente la misma XP, el mismo nivel y los mismos atribut
 #### TST-F7-032 · feliz
 Dado 3 sesiones de fuerza completas en días distintos y 2 misiones cumplidas
 Cuando se recalcula todo desde cero
-Entonces la XP total es 340 y el nivel es 1, igual que antes de recalcular
+Entonces la XP total es 340 y el nivel es 2, igual que antes de recalcular
 
 #### TST-F7-013 · riesgo
 Dado 1.000 historiales generados al azar
