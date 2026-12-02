@@ -1,12 +1,12 @@
 ---
-version: 0.1.1
+version: 0.2.0
 ---
 
 # F8 · Misiones y racha (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F8, P1, P4, PAR-04 a PAR-06, PAR-50 a PAR-56).
 
-Changelog: 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -56,7 +56,7 @@ Entonces "completá la sesión de hoy" queda cumplida
 
 ### REQ-F8-03 · Misión semanal · Should
 
-CUANDO la semana termina (lunes 04:00) con al menos 2/3 de las sesiones planificadas hechas, redondeado para arriba (PAR-53), EL SISTEMA DEBE sumar 150 XP (PAR-05) a esa semana.
+CUANDO la semana termina (lunes 04:00) con al menos 2/3 de las sesiones planificadas hechas, redondeado para arriba (PAR-53), EL SISTEMA DEBE sumar 150 XP (PAR-05) a esa semana, aparte del tope diario de PAR-06 (D26).
 
 #### TST-F8-007 · feliz
 Dado un plan de 3 días y 2 sesiones hechas
@@ -67,6 +67,11 @@ Entonces la semana queda cumplida y suma 150 XP
 Dado un plan de 4 días y 2 sesiones hechas
 Cuando termina la semana
 Entonces la semana no queda cumplida (hacían falta 3) y no suma XP
+
+#### TST-F8-021 · borde
+Dado una semana cumplida cuyo domingo ya sumó 250 XP
+Cuando la semana cierra el lunes a las 04:00
+Entonces la misión semanal suma 150 XP completos
 
 ### REQ-F8-04 · No cumplir no castiga · Should
 

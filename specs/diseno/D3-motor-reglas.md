@@ -6,7 +6,7 @@ version: 0.3.0
 
 Estado: **corregido después de la revisión crítica; espera el OK de Mauro (0.3.0).** Las reglas de progresión de carga, dolor y zonas son código crítico (seguridad física). Deriva de `specs/01-alcance.md` (PAR-01 a PAR-59) y de F4, F6, F7 y F8. Todas las reglas son funciones puras en `src/domain/` (D1, DES-D1-02): reciben los hechos y la hora como argumentos y devuelven `{ valor, regla, datos }`.
 
-Changelog: 0.3.0 (2026-12-02) Correcciones de la revisión de dos verificadores críticos: aritmética entera en los topes, orden fijo de sesiones y eventos, tope semanal que acota toda salida, modo estricto por etiqueta (no por confirmación), freno por dolor por patrón, progresión solo con todas las series planificadas, bloqueos guardados como hecho, dolor leído en todas las series, Disciplina acotada a 100, rango mejor alcanzado guardado, XP de movilidad, primera sesión con XP, festejo, validación de pausas, carga inicial de D20 y ejercicios sin carga en kg; D24 a D26 pendientes de Mauro. 0.2.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.2.0 (2026-12-02) D19 respondida por Mauro: a) recalcular siempre. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-02) Correcciones de la revisión de dos verificadores críticos: aritmética entera en los topes, orden fijo de sesiones y eventos, tope semanal que acota toda salida, modo estricto por etiqueta (no por confirmación), freno por dolor por patrón, progresión solo con todas las series planificadas, bloqueos guardados como hecho, dolor leído en todas las series, Disciplina acotada a 100, rango mejor alcanzado guardado, XP de movilidad, primera sesión con XP, festejo, validación de pausas, carga inicial de D20 y ejercicios sin carga en kg; D24 respondida (a: la referencia semanal es la carga con la que empezó la semana) y D26 respondida (a: la misión semanal va aparte del tope diario); D25 respondida (a: +2 reps hasta 15 o +5 s hasta 60 s, después variante más difícil). 0.2.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.2.0 (2026-12-02) D19 respondida por Mauro: a) recalcular siempre. 0.1.0 (2026-12-02) primer borrador.
 
 Todos los ejemplos de este archivo se calcularon con un script (prototipo del motor) antes de escribirlos.
 
@@ -34,7 +34,7 @@ Algoritmo de `xpTotal`, determinista:
 1. Arma los eventos con XP: sesiones terminadas, misiones cumplidas y misiones semanales de **semanas cerradas** (antes de `ahora`).
 2. Cada evento tiene un instante de orden: una sesión, su `fin` (si se cerró sola, el instante de su última serie o, sin series, su inicio); una misión que se cumple sola, el instante del registro que la cumplió; una marcada a mano, su `hechaEn`. Se ordena por (día lógico, instante, tipo, id).
 3. En ese orden: solo la **primera sesión de fuerza del día con al menos una serie de trabajo** da XP (PAR-07), y el día no pasa de 250 (PAR-06); el evento que cruza el tope recibe lo que falta.
-4. Misión semanal: `[pendiente D26]` con la opción recomendada, suma 150 aparte del tope diario, en el lunes 04:00 que cierra la semana; con la otra opción, entra en el tope del domingo.
+4. Misión semanal (D26, respondida por Mauro: a): suma 150 **aparte del tope diario**, en el lunes 04:00 que cierra la semana.
 
 D19 (recalcular siempre) aplica a los dos topes: si se borra la sesión de fuerza que daba la XP del día, la segunda sesión de ese día pasa a darla. La explicación lo dice.
 
@@ -94,14 +94,14 @@ Pasos, en este orden (orden de prioridad de F6, REQ-F6-12):
 
 1. **Datos.** Para calcular cargas se ignoran las series con carga o reps fuera de PAR-40 (quedan marcadas para revisión, DES-D2-04). El **dolor se lee en todas las series**, también las de calentamiento y las marcadas: un dolor nunca se pierde por un dato mal cargado.
 2. **Primera vez** (sin series de trabajo válidas de este ejercicio): carga inicial de REQ-F6-14 (D20) en su orden: (1) zona declarada para ese ejercicio o modo prudente → carga mínima del equipo; (2) marca de fuerza del test → 60 % del 1RM estimado; (3) sin marca: principiante → carga mínima; intermedio 30 % y avanzado 40 % del estándar de PAR-25 × peso corporal × factor de PAR-49; (4) sin estándar o sin peso corporal → carga mínima. Hacia abajo al paso del equipo. Los ejemplos calculados están en F6 (REQ-F6-14). La persona la puede cambiar antes de confirmar.
-3. **Base** = la carga de trabajo más alta de la última sesión del ejercicio. **Referencia semanal** `[pendiente D24]`, con la opción recomendada: la carga de trabajo más alta de la última sesión de ese ejercicio anterior al lunes 04:00 de esta semana; con la otra, la más alta de toda la historia antes del lunes. Sin sesiones anteriores al lunes (ejercicio nuevo esta semana): la primera carga de trabajo de esta semana.
+3. **Base** = la carga de trabajo más alta de la última sesión del ejercicio. **Referencia semanal** (D24, respondida por Mauro: a): la carga de trabajo más alta de la última sesión de ese ejercicio anterior al lunes 04:00 de esta semana, es decir, la carga con la que empezó la semana. Después de una bajada por pausa, la vuelta queda limitada al 10 % por semana (5 % en modo estricto). Sin sesiones anteriores al lunes (ejercicio nuevo esta semana): la primera carga de trabajo de esta semana.
 4. **Modo estricto** si se cumple alguna: el ejercicio tiene etiqueta de carga alta para una zona declarada (esté confirmado o no: la confirmación solo decide si queda en la rutina), modo prudente, o menos de 14 días desde un desbloqueo. Estricto = 2,5 % por sesión, 5 % por semana, RIR 3 para subir; normal = 5 %, 10 %, RIR 2.
 5. **Bajadas** (se calcula cada una y gana la carga más baja, sin acumular): desbloqueo −30 % (primera sesión después de desbloquear); pausa del patrón 14–27 días −10 %, 28–55 −20 %, 56 o más −30 % (las semanas de pausa declarada cuentan como días sin entrenar); 2 malas sesiones seguidas del ejercicio −10 %. Hacia abajo al paso del equipo.
 6. **Freno por dolor:** si en las 2 últimas sesiones que incluyeron el **patrón** hubo un corte por dolor en cualquier ejercicio de ese patrón, o el reloj está atrasado → no sube.
 7. **Progresión:** sube solo si en la última sesión se hicieron **todas las series planificadas** de la foto del plan, todas con la carga base, todas al tope del rango con el RIR exigido. Propuesta = base + paso. Si pasa el tope por sesión o el semanal → misma carga y tope del rango +2 reps, hasta 15; al llegar a 15, la sugerencia trae `variante`: los ejercicios del mismo patrón con saltos más chicos o con carga, filtrados como en F4 (REQ-F6-02).
 8. **Acotar siempre.** Toda salida, también "misma carga", se acota a `mín(carga, ⌊referencia × (1 + tope semanal)⌋)`, hacia abajo al paso. Si la base ya estaba arriba del tope semanal (porque la persona confirmó a mano una carga mayor, REQ-F6-03, o porque se activó el modo prudente a mitad de semana), la sugerencia baja al tope y lo explica.
 
-**Ejercicios sin carga en kg** (paso "reps", bandas, peso corporal, o por segundos) `[pendiente D25]`, con la opción recomendada: no hay carga; la doble progresión sube el tope del rango +2 reps (o +5 s) cuando todas las series planificadas llegan al tope con el RIR exigido, hasta 15 reps o 60 s, y ahí sugiere una variante más difícil. Las bajadas y el freno por dolor bajan o congelan el rango (−2 reps o −5 s, nunca por debajo del mínimo original). Los topes en % no aplican porque no hay carga; el paso 8 no se usa.
+**Ejercicios sin carga en kg** (paso "reps", bandas, peso corporal, o por segundos) (D25, respondida por Mauro: a): no hay carga; la doble progresión sube el tope del rango +2 reps (o +5 s) cuando todas las series planificadas llegan al tope con el RIR exigido, hasta 15 reps o 60 s, y ahí sugiere una variante más difícil. Las bajadas y el freno por dolor bajan o congelan el rango (−2 reps o −5 s, nunca por debajo del mínimo original). Los topes en % no aplican porque no hay carga; el paso 8 no se usa.
 
 **Carga escrita a mano sobre el tope** (REQ-F6-03): al confirmar una serie con carga mayor a `⌊referencia × (1 + tope semanal)⌋`, la UI muestra el aviso y pide confirmar; si confirma, se guarda la serie y una fila de `confirmaciones` de tipo `sobre-tope`. Las sugerencias siguientes siguen acotadas por el paso 8.
 
@@ -195,4 +195,7 @@ Cubre: REQ-F7-12
 - [x] Orden de prioridad de F6 explícito.
 - [x] D19 respondida por Mauro: a).
 - [x] Revisión de dos verificadores críticos: fallas corregidas en 0.3.0.
-- [ ] D24, D25 y D26 respondidas, nueva pasada de verificación y OK de Mauro.
+- [x] D26 respondida: a).
+- [x] D24 respondida: a).
+- [x] D25 respondida: a).
+- [ ] nueva pasada de verificación y OK de Mauro.
