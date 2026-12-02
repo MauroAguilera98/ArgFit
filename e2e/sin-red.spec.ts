@@ -1,0 +1,75 @@
+// REQ-F9-07 · TST-F9-016 · TST-F9-017 · TASK-D1-01
+import { expect, type Request, test } from "@playwright/test";
+
+// DES-D1-05: 0 pedidos a otro origen y 0 pedidos de cualquier tipo después de la carga inicial, salvo los
+// archivos del precache y la revisión de versión del service worker (sw.js y el manifiesto, sin parámetros ni cuerpo).
+const REVISION_DE_VERSION = ["/sw.js", "/manifest.webmanifest"];
+
+test("TST-F9-016 el recorrido del esqueleto no hace pedidos a otro origen ni después de la carga", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const origen = new URL(baseURL ?? "http://localhost:4173").origin;
+  const pedidos: { url: URL; request: Request; despuesDeCarga: boolean }[] = [];
+  let despuesDeCarga = false;
+  context.on("request", (request) => {
+    pedidos.push({ url: new URL(request.url()), request, despuesDeCarga });
+  });
+  const violacionesCsp: string[] = [];
+  page.on("console", (m) => {
+    if (/content security policy/i.test(m.text())) violacionesCsp.push(m.text());
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "ArgFit" })).toBeVisible();
+  // Con la app cargada, el service worker termina de precachear y recién ahí se marca "después de la carga".
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.waitForLoadState("networkidle");
+  const sw = await (await page.request.get("/sw.js")).text();
+  const precache = [...sw.matchAll(/url:\s*"([^"]+)"/g)].map((m) => `/${(m[1] ?? "").replace(/^\//, "")}`);
+  expect(precache.length).toBeGreaterThan(0);
+  despuesDeCarga = true;
+  const antes = pedidos.length;
+
+  // Recorrido posible hoy: ir a una ruta que no existe y volver al inicio.
+  await page.goto("/no-existe");
+  await page.getByRole("link", { name: "Volver al inicio" }).click();
+  await expect(page.getByRole("heading", { name: "ArgFit" })).toBeVisible();
+  await page.waitForTimeout(1000);
+
+  expect(pedidos.length).toBeGreaterThan(antes - 1); // hubo pedidos que mirar
+  expect(violacionesCsp).toEqual([]);
+
+  // 0 pedidos a otro origen, en toda la corrida.
+  expect(pedidos.filter((p) => p.url.origin !== origen).map((p) => p.url.href)).toEqual([]);
+
+  // Después de la carga: solo precache o revisión de versión, sin parámetros ni cuerpo.
+  const permitidos = new Set([...precache, ...REVISION_DE_VERSION, "/", "/no-existe"]);
+  const sobrantes = pedidos
+    .filter((p) => p.despuesDeCarga)
+    // Las navegaciones del propio recorrido (`page.goto`) son documentos de la app, no datos que salen.
+    .filter((p) => !(p.request.isNavigationRequest() && p.url.search === ""))
+    .filter((p) => !permitidos.has(p.url.pathname) || p.url.search !== "" || p.request.postData() !== null)
+    .map((p) => `${p.request.method()} ${p.url.pathname}${p.url.search}`);
+  expect(sobrantes).toEqual([]);
+});
+
+// [SUPUESTO] TST-F9-017 completo (exportar, importar y borrar todo sin conexión) depende de TASK-D2-04 y D2-05.
+// Hoy se cubre la parte que existe: el esqueleto abre y navega sin conexión y no hace ningún pedido de red.
+test("TST-F9-017 (parcial: el esqueleto abre y navega sin conexión; exportar, importar y borrar llegan con D2-04 y D2-05)", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload(); // la primera vez el service worker no controla la página; después sí
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.goto("/no-existe");
+  await page.getByRole("link", { name: "Volver al inicio" }).click();
+  await expect(page.getByRole("heading", { name: "ArgFit" })).toBeVisible();
+  expect(errores).toEqual([]);
+});

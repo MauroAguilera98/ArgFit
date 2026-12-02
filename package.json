@@ -12,6 +12,8 @@
     "lint": "biome ci .",
     "test": "vitest run",
     "build": "vite build",
+    "preview": "vite preview",
+    "peso": "node scripts/peso-bundle.mjs",
     "e2e": "playwright test",
     "juez": "node scripts/juez.mjs",
     "specs": "node scripts/revisar-specs.mjs",
@@ -19,8 +21,25 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
+    "@playwright/test": "^1.65.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.8",
+    "fast-check": "^4.11.0",
+    "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "wouter": "^3.13.0"
   }
 }

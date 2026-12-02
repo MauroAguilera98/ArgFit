@@ -1,0 +1,28 @@
+// [SUPUESTO] Config de Playwright de TASK-D1-01 (no está en su columna Archivos, pero hace falta para correr `npm run e2e`).
+// Es .mjs para no depender de los tipos de Node en tsc.
+//
+// PW_CHROMIUM_PATH (solo en local): ruta de un Chromium ya instalado, por ejemplo /opt/pw-browsers/chromium.
+// En la CI no se define: usa el que baja `npx playwright install --with-deps chromium`.
+import { defineConfig, devices } from "@playwright/test";
+
+const ejecutable = process.env.PW_CHROMIUM_PATH;
+const puerto = 4173;
+
+export default defineConfig({
+  testDir: "e2e",
+  testMatch: "**/*.spec.ts",
+  reporter: "list",
+  retries: process.env.CI ? 1 : 0,
+  use: {
+    baseURL: `http://localhost:${puerto}`,
+    trace: "off",
+    ...(ejecutable ? { launchOptions: { executablePath: ejecutable } } : {}),
+  },
+  projects: [{ name: "chromium", use: { ...devices["Pixel 7"] } }],
+  webServer: {
+    command: `npm run build && npm run preview -- --port ${puerto} --strictPort`,
+    url: `http://localhost:${puerto}`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
+});

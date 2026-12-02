@@ -44,6 +44,12 @@ jobs:
       - if: steps.proyecto.outputs.existe == 'true'
         run: npm run build
       - if: steps.proyecto.outputs.existe == 'true'
+        name: Peso del JS inicial (PAR-62, falla si pasa 200 KB con gzip)
+        run: npm run peso
+      - if: steps.proyecto.outputs.existe == 'true'
+        name: Control de sin red (REQ-F9-07, DES-D1-05)
+        run: npx vitest run src/app/sin-red.test.ts
+      - if: steps.proyecto.outputs.existe == 'true'
         run: npx playwright install --with-deps chromium
       - if: steps.proyecto.outputs.existe == 'true'
         run: npm run e2e
