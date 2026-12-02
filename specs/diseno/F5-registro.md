@@ -1,0 +1,47 @@
+---
+version: 0.3.1
+---
+
+# F5 · Registro de la sesión (diseño)
+
+Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F5-registro-sesion.md` 0.2.0, PAR-34, PAR-40 y PAR-66. Cubre los requisitos de F5 que no estaban en D1 ni D2, como pidió la revisión crítica. Los datos están en D2 y las reglas en D3.
+
+Changelog: 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
+
+## DES-F5-01 · Registrar una serie
+
+Cubre: REQ-F5-01, REQ-F5-02, REQ-F5-10, REQ-F6-03
+
+- Cada serie aparece precargada con la carga sugerida (DES-D3-03) o la de la serie anterior, las reps del tope del rango y el último RIR. Si se repite todo, confirmar es 1 toque sobre "Hecha" (PAR-66: 3 toques o menos contando abrir el ejercicio).
+- Cambiar un valor: botones − y + de 44 × 44 px (carga de a un paso del equipo, reps de a 1, RIR de a 1) y el teclado numérico decimal al tocar el número; acepta "82,5" y "82.5" (parseo de D2). 2 toques o menos por valor.
+- Validación con `validarSerie` de `domain/validacion.ts` (PAR-40, y en lb el rango convertido): un valor fuera de rango deja el botón deshabilitado y muestra el rango válido debajo del campo; la serie no se guarda.
+- Dolor: 1 toque abre la escala de 0 a 10 y 1 toque elige; "punzante" es un toque más. Con 4 o más o punzante, `reaccionDolor` (DES-D3-04) corre **antes** de guardar: la serie y el bloqueo, si toca, se guardan juntos con la zona en blanco; después la app pregunta la zona (1 toque), la agrega a la serie, corta el ejercicio y propone la alternativa filtrada también por esa zona, o dice que no hay y sigue con el próximo. (D38, respondida por Mauro: a) Si la zona no estaba declarada, ofrece declararla (1 toque) y, mientras, aplica el modo estricto a los ejercicios de carga alta para esa zona por 14 días. La alternativa ocupa la misma posición del ejercicio cortado; su id de serie lleva su propio `ejercicioId`, así las series del ejercicio cortado no se pisan (DES-D2-02). Editar una serie ya guardada corre la misma reacción y puede escribir un bloqueo, nunca borrarlo.
+- Carga escrita sobre el tope semanal: aviso y confirmación antes de guardar (DES-D3-03).
+
+## DES-F5-02 · Descanso, terminar y sesiones de movilidad
+
+Cubre: REQ-F5-09, REQ-F5-11, REQ-F5-12
+
+- Temporizador de descanso: arranca al confirmar la serie con el descanso del ejercicio; botones "saltear" y "+15 s"; al terminar, vibración o sonido opcional (respeta el modo silencio). Solo con la app abierta. No es una cuenta regresiva de urgencia: no bloquea nada ni cambia la XP.
+- Terminar: resumen con series hechas sobre planificadas, ejercicios cortados por dolor y la próxima carga de cada ejercicio con su explicación. Completa si se hicieron todas las series planificadas; si no, incompleta (PAR-02). El día lógico es el del inicio (DES-D2-07). El festejo pendiente, si hay, aparece después del resumen (DES-D3-08).
+- Movilidad, postura, calentamiento y cierre: lista de ejercicios con tiempo o reps y una marca de hecho por ejercicio (1 toque), guardada en la sesión (D2). La sesión de movilidad queda completa si se marcan todos.
+
+## DES-F5-03 · Cargar una sesión olvidada
+
+Cubre: REQ-F5-14
+
+- Desde el historial, "Cargar una sesión de otro día": elegir una fecha de hasta 7 días atrás (nunca futura), la sesión del plan y, si quiere, la duración. Se registra igual que una sesión normal, con el día lógico y el inicio de esa fecha y `creadaEn` = ahora, en estado `cargando después`, al que no le aplica la regla de 12 h (DES-D2-02). Las series con dolor escriben su bloqueo como en una sesión normal.
+- Cuenta para la progresión, la XP y la semana de ese día. Si esa semana ya cerró, la misión semanal y la racha se recalculan (son derivadas).
+
+## DES-F5-04 · Chequeo de zonas al empezar
+
+Cubre: REQ-F6-10
+
+- Solo con zonas declaradas. Al tocar "Empezar", antes de la primera serie, una pantalla con una fila por zona y la escala de 0 a 10 (botones de 44 px, sin valor elegido). Con 1 zona, elegir el número es el único toque y sigue sola; con varias, un botón "Seguir" que se habilita cuando todas tienen valor.
+- Se guarda en la sesión (`chequeo de zonas`, D2) y corre `adaptarDia` (DES-D3-04). Con 4 o más, muestra qué ejercicios salen y por cuáles se cambian antes de empezar; con 7 o más, propone descansar con el texto de consultar a un profesional y dos botones: "Descansar hoy" (no crea sesión) y "Entrenar igual" (aplica la regla de 4).
+- La foto del plan de la sesión es la adaptada, así la XP de "completa" se mide contra lo que se propuso ese día (REQ-F6-10, 100 XP).
+
+## Checklist
+
+- [x] Cada DES tiene su línea "Cubre".
+- [x] OK de Mauro.

@@ -1,12 +1,12 @@
 ---
-version: 0.1.1
+version: 0.4.1
 ---
 
 # D2 · Datos, persistencia y migraciones (diseño)
 
-Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Es código crítico (`CLAUDE.md`): persistencia local, migraciones y datos de salud. Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, PAR-40, PAR-55, PAR-67) y de F1, F4, F5, F8 y F9.
+Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Es código crítico (`CLAUDE.md`): persistencia local, migraciones y datos de salud. Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, PAR-40, PAR-55, PAR-67) y de F1, F4, F5, F8 y F9.
 
-Changelog: 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.4.0 (2026-12-02) Tercera revisión crítica: tablas exactas de la transacción de la serie; candado alrededor de la transacción y chequeo distinto para editar o cargar después; `generacion` en toda escritura y al importar; ids generados al abrir cada formulario; bloqueo que solo se agrega; serie con dolor guardada antes de preguntar la zona; carga mínima acotada; paso en lb. 0.3.0 (2026-12-02) Correcciones de la segunda revisión crítica: bloqueo, confirmaciones y puntajes en la misma transacción que la serie, con id determinista; id de serie con el ejercicio; bloqueo también al editar o cargar una sesión olvidada; `meta.maxAhora` y `meta.generacion`; pestañas congeladas; exportar todas las tablas; importar sin exigir que el bloqueo apunte a una serie; puntajes medidos por día reconstruibles; rango subido guardado en la foto del plan; carga mínima del equipo; parseo de números y unidades en lb sin deriva; sesión olvidada que no se cierra sola; `meta.logrosAvisados` y `meta.retestDescartado` para el lote 3. 0.2.0 (2026-12-02) Correcciones de la revisión de dos verificadores críticos: tablas `bloqueos`, `puntajesMedidos` y `misionesDia`; marcas de hecho; campos de ejercicios propios; id determinista de series; sesión vacía que se cierra sola; borrar sesión con sus series; series con el día de su sesión; sesión olvidada; importar y borrar con otras pestañas abiertas; validar, migrar y volver a validar; test del upgrade real; unidades en lb; D27 respondida (a: rechazar el archivo entero). 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-D2-01 · Esquema de IndexedDB, versión 1
 
@@ -16,35 +16,46 @@ Base `argfit`, versión de esquema 1. Todos los ids son UUID generados en el dis
 
 | Tabla | Clave e índices | Qué guarda | Dato de salud |
 |---|---|---|---|
-| `meta` | `clave` | `esquema`, `ultimaExportacion`, `recordatorioExportarHasta`, `persistencia` (concedida o no), `inicio` (paso del inicio a mitad, REQ-F1-06) | no |
+| `meta` | `clave` | `esquema`, `maxAhora` (el instante más alto de un hecho escrito, DES-D3-01), `generacion` (sube al importar o borrar todo, DES-D2-03), `ultimaExportacion`, `recordatorioExportarHasta`, `persistencia` (concedida o no), `inicio` (paso del inicio a mitad, REQ-F1-06), `ultimoFestejado` (nivel y rangos ya festejados, DES-D3-08), `logrosAvisados` (DES-F11-01), `retestDescartado` (semana en que se descartó la sugerencia, DES-F3-03) | no |
 | `perfil` | `id` (siempre `"yo"`) | aviso aceptado (versión, fecha), edad, objetivo, experiencia, lugar, equipo, días y minutos, trabajo sentado, zonas sensibles, sexo, unidades | **sí** |
 | `aptitud` | `id`, `fecha` | cada vez que se responde el cuestionario: 7 respuestas, fecha y si confirmó el visto bueno médico (REQ-F1-03, 04) | **sí** |
-| `confirmaciones` | `id`, `[tipo+ejercicioId]` | decisiones de la persona que cambian reglas: mantener un ejercicio de carga alta (REQ-F6-08), desbloquear (REQ-F6-05), registrar sobre el tope semanal (REQ-F6-03), sacar una zona (REQ-F1-07) | **sí** |
-| `ejerciciosPropios` | `id` | ejercicios creados por la persona (REQ-F2-07); los de la biblioteca no se guardan: vienen en el bundle con id estable | no |
-| `ajustesEjercicio` | `ejercicioId` | paso del equipo editado (REQ-F2-06) | no |
+| `confirmaciones` | `id`, `[tipo+ejercicioId]` (no único), `fecha` obligatoria | decisiones de la persona que cambian reglas: mantener un ejercicio de carga alta (REQ-F6-08), desbloquear (REQ-F6-05), registrar sobre el tope semanal (REQ-F6-03), sacar una zona (REQ-F1-07). Todas llevan campo `zona` cuando la decisión es por una zona (mantener y sacar zona). La de sobre-tope tiene id determinista `serieId:sobre-tope` y se escribe en la transacción de la serie. Puede haber varias del mismo tipo y ejercicio (bloquear, desbloquear, volver a bloquear); vale la más reciente | **sí** |
+| `bloqueos` | `id` = id de la serie que lo causó (determinista), `ejercicioId`, `fecha` | bloqueo por dolor (PAR-35), **agregado solo si no existe** en la misma transacción que la serie que lo causó (al confirmarla, al editarla o al cargar una sesión olvidada); `fecha` = instante de la primera escritura, nunca se reescribe. Editar o borrar la serie no lo borra (DES-D3-04); el id es solo un rastro, no una referencia que se exija | **sí** |
+| `ejerciciosPropios` | `id` | ejercicios creados por la persona (REQ-F2-07): nombre, tipo, patrón o zona, equipo, si va por reps o por segundos, paso, **zonas de carga alta** que marcó la persona. Los de la biblioteca no se guardan: vienen en el bundle con id estable | **sí** (zonas) |
+| `ajustesEjercicio` | `ejercicioId` | paso del equipo editado (REQ-F2-06) y carga mínima del equipo (por defecto la de la ficha según el equipo: barra 20 kg, mancuerna o máquina = 1 paso; editable de 0 a 25 kg; la carga inicial prudente usa la menor entre la editada y la de la ficha) `[SUPUESTO]`. Quien usa lb ve y edita el paso en lb (de 0,5 a 10 lb); se guarda convertido a kg | no |
 | `rutinas` | `id` | nombre y origen (plantilla o propia) | no |
 | `versionesRutina` | `id`, `rutinaId` | foto completa de los días y ejercicios (series, rango, descanso) al guardar cada cambio; nunca se edita, se crea otra | no |
 | `plan` | `id`, `desde` | qué versión de rutina y qué días de la semana rigen desde cada instante (historial de cambios de plan); movimientos de sesión dentro de la semana (REQ-F4-10) | no |
-| `sesiones` | `id`, `diaLogico`, `estado`, `[tipo+diaLogico]` | tipo (fuerza, movilidad, postura), inicio, fin, estado (en curso, completa, incompleta), versión de rutina y día, **foto del plan** (ejercicios y series planificadas), chequeo de zonas del día (REQ-F6-10), si se cerró sola (REQ-F5-04) | **sí** (dolor) |
-| `series` | `id`, `sesionId`, `[ejercicioId+diaLogico]` | ejercicio, orden, carga, reps o segundos, RIR, calentamiento sí o no, dolor, punzante, zona del dolor, instante de confirmación | **sí** (dolor) |
+| `sesiones` | `id`, `diaLogico`, `estado`, `[tipo+diaLogico]` | tipo (fuerza, movilidad, postura), inicio, fin, `creadaEn`, estado (en curso, completa, incompleta), versión de rutina y día, **foto del plan** (ejercicios, series planificadas y el rango vigente de cada uno, que incluye el +2 de la doble progresión, REQ-F6-02; si la sesión se adaptó por el chequeo del día, la foto es la adaptada, REQ-F6-10), **marcas de hecho** por ejercicio de movilidad o postura y del calentamiento y el cierre (REQ-F5-11, REQ-F7-02), chequeo de zonas del día (REQ-F6-10), si se cerró sola (REQ-F5-04), si se cargó después (REQ-F5-14) | **sí** (dolor) |
+| `series` | `id` = `sesionId:posición del ejercicio:ejercicioId:número de serie` (determinista), `sesionId`, `[ejercicioId+diaLogico]` | ejercicio, carga (en centésimas de kg) y la carga tal como se escribió (`cargaIngresada`, `unidad`), reps o segundos, RIR, calentamiento sí o no, dolor, punzante, zona del dolor, instante de confirmación. El `diaLogico` es **el de su sesión**, aunque la serie se confirme pasadas las 04:00 | **sí** (dolor) |
 | `tests` | `id`, `[tipo+fecha]` | movilidad, postura, resistencia o marcas de fuerza; valores por ítem, completo o a mitad, peso corporal | **sí** |
-| `misiones` | `id` = `diaLogico:misionId` (determinista) | misiones marcadas como cumplidas a mano (caminar, respirar). Las que se cumplen solas se derivan de los registros | no |
+| `misionesDia` | `diaLogico` | las 3 misiones del día, guardadas la primera vez que se abre la app ese día (DES-F8-02). Una vez guardadas no se recalculan, así un test o un cambio de perfil posterior no cambia misiones ya cumplidas | no |
+| `misiones` | `id` = `diaLogico:misionId` (determinista) | misiones marcadas como cumplidas a mano (caminar, respirar), con `hechaEn`. Las que se cumplen solas se derivan de los registros | no |
+| `puntajesMedidos` | `id` = `atributo:diaLogico`, `[atributo+fecha]` | el puntaje de un atributo en cada día con una medida real (test, sesión con ejercicios base, o cierre de semana para Disciplina), haya cambiado o no, con los datos que usó; si hay varias medidas ese día, el máximo. Se reescribe en la misma transacción que crea, edita o borra la medida de ese día. De acá sale el rango mejor alcanzado (DES-D3-02) | **sí** |
 | `pausas` | `id`, `semanaDesde` | semana de inicio y de fin, motivo, si terminó antes (REQ-F8-06) | **sí** (motivo) |
 
-No hay tablas de XP, nivel, atributos, racha, bloqueos ni logros: se calculan (D1, DES-D1-03).
+No hay tablas de XP, nivel, racha ni logros: se calculan (D1, DES-D1-03). Los bloqueos, los puntajes medidos y las misiones del día sí se guardan, porque son hechos de ese momento: recalcularlos con datos posteriores cambiaría el pasado (P4).
+
+**Unidades y números.** Todo se guarda en kg, en centésimas (enteros). En kg se carga en pasos de 0,25 (PAR-40). En lb `[SUPUESTO]`, se carga en pasos de 0,5 lb y se convierte a centésimas de kg redondeando hacia abajo (así una carga en lb nunca queda 0,01 kg sobre un tope); la serie guarda también lo escrito (`cargaIngresada`, `unidad`) y se muestra tal cual, sin volver a convertir. Las sugerencias para quien usa lb se calculan sobre los valores en lb (paso del equipo en lb), así no derivan hacia abajo de sesión en sesión, y los topes se comparan en centésimas de kg. **Parseo** (`validacion.ts`): acepta coma o punto decimal ("82,5" y "82.5"), rechaza vacío, NaN, Infinity, notación con exponente, signos y separadores de miles; los casos van en TST-F5-004.
 
 `[SUPUESTO: el perfil guarda solo el valor actual; las reglas que dependen del pasado usan las fotos y fechas de las tablas de hechos. Si hiciera falta historial del perfil, entra con una migración.]`
 
 ## DES-D2-02 · Guardar sin perder ni duplicar
 
-Cubre: REQ-F5-03, REQ-F5-05, REQ-F5-13, REQ-F5-04
+Cubre: REQ-F5-03, REQ-F5-05, REQ-F5-13, REQ-F5-04, REQ-F5-14
 
-- **Una serie = una transacción** `rw` sobre `series` y `sesiones`. La UI marca la serie como guardada solo cuando la transacción resuelve. Objetivo: ≤ 1 s (medido en e2e; en la práctica, decenas de ms).
-- **Id fijo antes del toque:** cada fila de serie tiene su UUID desde que se muestra; confirmar hace `put` con ese id. Cinco toques en 300 ms escriben la misma fila: 0 duplicados aunque falle el botón deshabilitado.
+- **Una serie = una transacción** `rw` sobre `series`, `sesiones`, `bloqueos`, `confirmaciones`, `puntajesMedidos` y `meta`, y de lectura sobre `perfil`, `tests` y `aptitud` (para el puntaje de Fuerza): la serie, el bloqueo que cause (DES-D3-04), la confirmación de sobre-tope, los puntajes medidos de ese día en adelante y `meta.maxAhora` se escriben juntos o no se escribe nada. Lo mismo al editar una serie y al cargar una sesión olvidada. Todas las escrituras de la app pasan por un solo `escribir(tablas, fn)` de `data/` que agrega `meta` y el chequeo de `generacion`. La UI marca la serie como guardada solo cuando la transacción resuelve. Objetivo: ≤ 1 s (medido en e2e; en la práctica, decenas de ms).
+- **Id determinista:** el id de una serie es `sesionId:posición:ejercicioId:número` (las series extra siguen numerando). La alternativa por dolor ocupa la misma posición con otro `ejercicioId`, así no pisa las series del ejercicio cortado. El bloqueo usa el id de su serie. Confirmar hace `put` con ese id: cinco toques en 300 ms, o dos pestañas confirmando la misma serie, escriben la misma fila. 0 duplicados aunque falle el botón deshabilitado.
+- **Antes de escribir:** registrar una serie nueva en la sesión en curso pide el candado (DES-D2-03), que envuelve a la transacción (`navigator.locks.request` → transacción → soltar), y dentro de la transacción se verifica que la sesión sigue en curso. Editar una serie de una sesión cerrada o cargar una sesión olvidada no pide el candado y verifica que la sesión existe. **Toda** escritura verifica dentro de la transacción que `meta.generacion` es la que la pestaña leyó al abrir; si algo no coincide, no se guarda nada y se pide recargar.
+- **Dolor alto:** la serie con dolor ≥ 4 o punzante se guarda al confirmar, con su bloqueo si toca y con la zona en blanco; después la UI pregunta la zona y la agrega con otra escritura. Cerrar la app en la pregunta no pierde el dolor ni el bloqueo.
+- **Ids de formularios:** `tests`, `aptitud`, `ejerciciosPropios`, `pausas` y `rutinas` reciben su id al abrir el formulario, no al tocar "Guardar": un doble toque escribe la misma fila.
+- **Reconciliar al abrir:** `reconciliarBloqueos` (DES-D3-04) agrega los bloqueos que falten con el id de su serie. Es idempotente y nunca reescribe uno existente.
+- **Sesión `cargando después` sin guardar:** si quedó abierta (se cerró la app a mitad), al abrir se ofrece retomarla o descartarla; no se cierra sola ni se pierde en silencio.
 - **Empezar sesión:** una transacción que primero busca una sesión `en curso`; si existe, la devuelve en vez de crear otra (REQ-F5-05).
-- **Sin espacio** (`QuotaExceededError` o base bloqueada): la transacción se aborta entera, la serie queda en pantalla con sus valores y la app muestra el aviso con acceso a exportar (REQ-F5-13).
-- **Sesión abandonada:** al abrir, si hay una sesión en curso con la última serie hace más de 12 h, se cierra como incompleta en una transacción y se avisa (REQ-F5-04).
-- **Borrar** una serie o sesión es borrar la fila (con confirmación en la UI). La XP se recalcula (DES-D3-01).
+- **Sin espacio o base cerrada** (`QuotaExceededError`, base bloqueada, o base cerrada por una actualización desde otra pestaña): la transacción se aborta entera, la serie queda en pantalla con sus valores y la app muestra el aviso con acceso a exportar (REQ-F5-13).
+- **Sesión abandonada:** al abrir y al tocar "empezar", si hay una sesión en curso y pasaron más de 12 h desde `máx(inicio, última serie)`, se cierra como incompleta en una transacción, con `fin` = ese mismo instante, y se avisa (REQ-F5-04). Una sesión empezada sin series también se cierra así.
+- **Sesión olvidada** (REQ-F5-14): el día lógico y el inicio salen de la fecha elegida (inicio a las 12:00 locales de ese día `[SUPUESTO]`), `creadaEn` guarda cuándo se cargó, y se marca como cargada después. Se crea con estado propio (`cargando después`), al que no le aplica la regla de 12 h; al guardarla queda completa o incompleta con `fin` = inicio + la duración que escriba la persona (60 min si no la escribe `[SUPUESTO]`). Para las reglas cuenta en su día, ordenada por (día lógico, inicio, id).
+- **Borrar** una serie es borrar su fila; borrar una sesión borra la sesión **y todas sus series en una sola transacción** (con confirmación en la UI). Nunca quedan series huérfanas: lo controla un test de propiedad. La XP se recalcula (DES-D3-01) y en la misma transacción se reescribe el puntaje medido de ese día (DES-D3-02). Borrar una serie no borra un bloqueo (DES-D3-04).
 
 ## DES-D2-03 · Dos pestañas
 
@@ -54,6 +65,7 @@ Cubre: REQ-F5-07
 - Otra pestaña que no consigue el candado muestra la sesión en solo lectura (los cambios le llegan solos por `useLiveQuery`) con el botón "Seguir en esta pestaña": manda un mensaje por `BroadcastChannel`, la dueña suelta el candado y la nueva lo toma.
 - Sin Web Locks (navegadores viejos), se usa `BroadcastChannel` con latido cada 2 s `[SUPUESTO]`.
 - Como cada serie tiene id fijo y se escribe con `put`, aun una escritura cruzada no duplica.
+- **Pestaña congelada:** una pestaña que el navegador suspendió y vuelve después de que otra importó, borró todo o terminó la sesión no puede escribir: la verificación de DES-D2-02 (sesión en curso y `meta.generacion`) aborta la transacción y la pestaña pide recargar. Lo prueba un e2e con dos contextos.
 
 ## DES-D2-04 · Formato del archivo exportado
 
@@ -68,15 +80,18 @@ Cubre: REQ-F9-01, REQ-F9-02, REQ-F9-03
   "esquema": 1,
   "exportadoEn": "2026-12-02T15:30:00.000Z",
   "versionApp": "0.1.0",
-  "datos": { "perfil": [], "aptitud": [], "confirmaciones": [], "ejerciciosPropios": [], "ajustesEjercicio": [], "rutinas": [], "versionesRutina": [], "plan": [], "sesiones": [], "series": [], "tests": [], "misiones": [], "pausas": [] },
+  "datos": { "meta": [], "perfil": [], "aptitud": [], "confirmaciones": [], "bloqueos": [], "ejerciciosPropios": [], "ajustesEjercicio": [], "rutinas": [], "versionesRutina": [], "plan": [], "sesiones": [], "series": [], "tests": [], "misionesDia": [], "misiones": [], "puntajesMedidos": [], "pausas": [] },
   "calculado": { "xp": 0, "nivel": 1, "atributos": {}, "logros": [] }
 }
 ```
 
+- `datos` lleva **todas** las tablas del esquema (`meta` sin `persistencia`, que es del dispositivo). El test de ida y vuelta recorre `db.tables`, no una lista escrita a mano: una tabla nueva que no se exporta hace fallar la CI.
 - `calculado` es informativo (para leer el archivo a mano); al importar se ignora y se recalcula.
-- **Exportar:** una transacción de lectura sobre todas las tablas (foto consistente), `JSON.stringify`, descarga. Con 5.000 series el archivo pesa ≈ 1,5 MB y se arma en < 1 s; el límite es 3 s (REQ-F9-01). Antes, el aviso de que contiene datos de salud.
-- **Importar:** (1) leer y parsear; (2) validar todo: `formato`, `esquema` ≤ al de la app, cada fila con sus tipos y los rangos de PAR-40, referencias (series → sesiones existentes); (3) migrar el objeto en memoria hasta el esquema actual (DES-D2-05); (4) confirmación "reemplaza todos tus datos"; (5) **una** transacción que vacía y carga todas las tablas. Si cualquier paso falla, no se tocó nada. Exportar e importar da los mismos datos: lo prueba un test de ida y vuelta.
-- **Borrar todo:** `db.delete()`, borrar `localStorage` y `sessionStorage`, desregistrar nada (el service worker no tiene datos personales) y recargar en el aviso de salud. Test: después de borrar, abrir la base da 0 filas en todas las tablas.
+- **Exportar** (D35, respondida por Mauro: a): "Exportar" está en el menú principal: menú → Exportar → aviso de datos de salud = 3 toques desde cualquier pantalla principal (P2, REQ-F9-01). También en Mis datos. Una transacción de lectura sobre todas las tablas (foto consistente), `JSON.stringify`, descarga o `navigator.share`. Con 5.000 series el archivo pesa ≈ 1,5 MB y se arma en < 1 s; el límite es 3 s. Antes, el aviso de que contiene datos de salud. `meta.ultimaExportacion` se escribe solo cuando la descarga arranca o el share se resuelve con éxito, no si la persona cancela.
+- **Importar:** (1) leer y parsear; (2) validar con el esquema **del archivo**: `formato`, `esquema` ≤ al de la app, tipos de cada fila; (3) migrar el objeto en memoria hasta el esquema actual (DES-D2-05); (4) validar de nuevo con el esquema actual: ids únicos por tabla, referencias (series → sesiones; el id de serie de un bloqueo no se exige, porque borrar la serie no borra el bloqueo), como máximo una sesión en curso, rangos de PAR-40 y de cada tabla (paso del equipo de 0,25 a 5 kg, REQ-F2-06); (5) confirmación "reemplaza todos tus datos", que avisa si hay una sesión en curso; (6) cerrar las otras pestañas (abajo); (7) **una** transacción que vacía y carga todas las tablas, `meta` incluida (salvo `persistencia`, que es del dispositivo), con `ultimaExportacion` = ahora, `generacion` = máx(actual, archivo) + 1 y `maxAhora` = máx(actual, archivo). Si cualquier paso falla, no se tocó nada. Valores fuera de rango (D27, respondida por Mauro: a): se rechaza el archivo entero diciendo qué dato y dónde; no se importa nada. Qué pasa con las series viejas que la propia app ya marcó para revisión lo decide D34 (en D3); hasta entonces, se valida contra los rangos de la versión del archivo (D34, respondida por Mauro: a). Exportar e importar da los mismos datos: lo prueba un test de ida y vuelta.
+- **Otras pestañas al importar o borrar:** antes de tocar la base, la pestaña que importa o borra manda `cerrar` por `BroadcastChannel`; las demás cierran su conexión con `autoOpen` apagado (así no pueden recrear la base con una escritura tardía) y muestran "Tus datos cambiaron en otra pestaña: recargá". Si alguna no responde y la operación queda `blocked`, la app lo dice y pide cerrar esa pestaña; no sigue a medias.
+- **Marcado para revisión** (REQ-F6-16): con D27, un archivo importado nunca trae datos fuera de rango. La marca queda como red de seguridad para datos que ya estaban en la base (por ejemplo, si una versión nueva de la app achica un rango): `fueraDeRango(serie)` se calcula al leer, no se guarda; esas series se muestran con una marca en el historial y el motor las ignora para calcular cargas (DES-D3-03).
+- **Borrar todo** (REQ-F9-03): primero ofrece exportar; después un aviso y escribir la palabra "BORRAR". Cierra las otras pestañas (arriba), `db.delete()`, borra `localStorage` y `sessionStorage`, y recarga en el aviso de salud. El service worker no tiene datos personales, así que no se desregistra. Tests: después de borrar, abrir la base da 0 filas en todas las tablas, aun con otra pestaña que tenía una sesión en curso; y `Cache Storage` solo tiene las entradas del precache.
 
 ## DES-D2-05 · Migraciones
 
@@ -86,6 +101,7 @@ Cubre: REQ-F9-06, REQ-F9-02
 - Dexie declara `db.version(N).stores(…).upgrade(tx => …)`: el upgrade lee las tablas, aplica `migrarAeN` y escribe. IndexedDB corre todos los upgrades dentro de **una** transacción `versionchange`: si algo falla, se aborta entera y la base queda en la versión anterior, intacta.
 - **Desde cualquier versión vieja:** Dexie encadena los upgrades (1 → 2 → … → N). La importación usa las mismas funciones en cadena.
 - **Si la migración falla:** la app abre la base en modo dinámico (sin declarar versiones, solo lectura) para ofrecer exportar los datos tal como estaban, y muestra el aviso (REQ-F9-06).
+- **Test del upgrade real:** con `fake-indexeddb`, se abre una base en la versión N−1, se carga su fixture, se abre con la versión actual y se comparan conteos y valores. Otro test fuerza un error a mitad del upgrade y comprueba que la base queda en N−1 con todos sus datos.
 - **Fixtures obligatorios:** por cada versión hay un archivo `src/data/migraciones/fixtures/e<N>.json` con un año de datos generados. El test migra cada fixture hasta el esquema actual y compara conteos (0 pérdidas, 0 duplicados) y algunos valores. Agregar una versión sin su fixture hace fallar la CI.
 - Otra pestaña abierta con la versión vieja recibe `versionchange`, cierra la base y pide recargar.
 
@@ -103,7 +119,7 @@ Cubre: REQ-F8-08, REQ-F4-10, REQ-F6-16
 - `diaLogico(instante)` usa la hora **local** del dispositivo: si la hora local es antes de las 04:00, el día es el anterior. Se calcula con los componentes locales de la fecha, así un cambio de horario de verano no corre el día.
 - El día lógico se guarda **al escribir** y no se recalcula después: si la persona viaja y cambia de zona horaria, sus sesiones pasadas no cambian de día.
 - Las misiones cumplidas usan el id `diaLogico:misionId`: aunque cambie el reloj, no puede haber dos filas para la misma misión del mismo día.
-- Reloj atrasado: si `ahora` da un día lógico anterior al de la última sesión, el motor no sugiere subidas y la app avisa (REQ-F6-16).
+- Reloj atrasado: si `ahora` da un día lógico anterior al de la última sesión, el motor no sugiere subidas y la app avisa (REQ-F6-16). La XP y la racha se calculan con `máx(ahora, meta.maxAhora)`, así atrasar el reloj no reabre semanas cerradas ni baja el nivel (DES-D3-01). `meta.maxAhora` se actualiza al abrir y en cada escritura.
 
 ## Riesgos de datos
 
@@ -119,4 +135,7 @@ Cubre: REQ-F8-08, REQ-F4-10, REQ-F6-16
 - [x] Cada DES tiene su línea "Cubre".
 - [x] Toda tabla con su clave, sus índices y si guarda datos de salud.
 - [x] Migración desde todas las versiones, con fixtures.
-- [ ] Revisión de dos verificadores críticos (es código crítico) y OK de Mauro.
+- [x] Revisión de dos verificadores críticos: fallas corregidas en 0.2.0.
+- [x] D27 respondida: a).
+- [x] Segunda revisión crítica: fallas corregidas en 0.3.0.
+- [x] D34 y D35 (en D3), tercera pasada y OK de Mauro.

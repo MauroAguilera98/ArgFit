@@ -1,12 +1,12 @@
 ---
-version: 0.3.0
+version: 0.5.0
 ---
 
 # F6 · Progresión y seguridad (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.0).** Deriva de `specs/01-alcance.md` 0.4.0 (P1, P5, PAR-30 a PAR-40, PAR-43 a PAR-47, PAR-55, PAR-57). Todo lo de este archivo es consejo de salud: lo decide Mauro. Sin validación profesional todavía (PAR-45), así que ante la duda gana la opción más prudente.
 
-Changelog: 0.3.0 (2026-12-02) D20 respondida (a): carga inicial sugerida según marca del test, nivel y zonas (REQ-F6-14, TST-F6-038, 039, 047 a 050). 0.2.1 (2026-12-02) D20 abierta: carga inicial sugerida según nivel o marcas; REQ-F6-14 sigue vigente hasta la respuesta. 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
+Changelog: 0.5.0 (2026-12-02) D36 y D37 respondidas por Mauro (a): REQ-F6-01. 0.4.0 (2026-12-02) D24: la referencia semanal es la carga con la que empezó la semana (TST-F6-051). D25: progresión de los ejercicios sin carga en kg en REQ-F6-02 (TST-F6-052). D27: los archivos importados con valores fuera de rango se rechazan (F9), así que TST-F6-042 pasa a un dato que ya estaba guardado. 0.3.0 (2026-12-02) D20 respondida (a): carga inicial sugerida según marca del test, nivel y zonas (REQ-F6-14, TST-F6-038, 039, 047 a 050). 0.2.1 (2026-12-02) D20 abierta: carga inicial sugerida según nivel o marcas; REQ-F6-14 sigue vigente hasta la respuesta. 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
 
 ## Historias de usuario
 
@@ -19,7 +19,7 @@ Changelog: 0.3.0 (2026-12-02) D20 respondida (a): carga inicial sugerida según 
 
 - **Serie de trabajo:** serie registrada que no es de calentamiento.
 - **Paso del equipo:** el menor aumento posible para ese ejercicio (PAR-31). `[SUPUESTO: con barra en gimnasio, 2,5 kg salvo que la persona indique discos más chicos; con mancuernas, 2 kg por mancuerna; en máquinas, 2,5 kg. Se fija en F2 por ejercicio.]`
-- **Carga de referencia semanal:** la carga de trabajo más alta registrada en ese ejercicio antes del inicio de la semana actual (lunes 04:00, PAR-55).
+- **Carga de referencia semanal:** la carga de trabajo más alta de la última sesión de ese ejercicio anterior al inicio de la semana actual (lunes 04:00, PAR-55), o sea, la carga con la que empezó la semana (D24). Sin sesiones anteriores, la primera carga de trabajo de la semana.
 - **Patrón:** empuje, tirón, piernas, bisagra de cadera o core (F4). Cada ejercicio tiene uno en F2.
 - **Ejercicio de carga alta para una zona:** el que tiene la etiqueta de esa zona en la biblioteca (PAR-43).
 - **Modo prudente:** lo activa un "sí" en el cuestionario de aptitud (REQ-F1-03).
@@ -41,7 +41,7 @@ Ejemplos numéricos calculados con un script (redondeo hacia abajo al paso del e
 
 ### REQ-F6-01 · Próxima carga por doble progresión · Must
 
-CUANDO la persona termina un ejercicio en el que todas las series de trabajo llegaron al tope del rango de reps con 2 o más de RIR (PAR-30), EL SISTEMA DEBE sugerir para la próxima sesión la carga anterior más el paso del equipo (PAR-31), dentro de los topes de REQ-F6-02 y REQ-F6-03. SI no todas las series llegaron al tope con ese RIR, ENTONCES EL SISTEMA DEBE sugerir la misma carga.
+CUANDO la persona termina un ejercicio en el que hizo todas las series planificadas con la carga base y todas llegaron al tope del rango de reps con 2 o más de RIR (PAR-30), EL SISTEMA DEBE sugerir para la próxima sesión la carga anterior más el paso del equipo (PAR-31, D36), dentro de los topes de REQ-F6-02 y REQ-F6-03. SI no todas las series llegaron al tope con ese RIR, ENTONCES EL SISTEMA DEBE sugerir la misma carga.
 
 #### TST-F6-001 · feliz
 Dado una sentadilla con barra con rango 6 a 10 y 3 series de trabajo con 80 kg
@@ -60,7 +60,7 @@ Entonces la próxima carga sugerida es 80 kg
 
 ### REQ-F6-02 · Tope de aumento por sesión · Must
 
-EL SISTEMA NO DEBE sugerir una carga más de 5 % arriba de la carga anterior de ese ejercicio (PAR-32). SI el paso del equipo supera ese tope, ENTONCES EL SISTEMA DEBE mantener la carga y sugerir subir el tope del rango en 2 reps, hasta 15 reps como máximo. `[SUPUESTO: +2 reps y máximo 15; al llegar a 15, la app sugiere pasar a una variante con saltos más chicos]`
+EL SISTEMA NO DEBE sugerir una carga más de 5 % arriba de la carga anterior de ese ejercicio (PAR-32). SI el paso del equipo supera ese tope, ENTONCES EL SISTEMA DEBE mantener la carga y sugerir subir el tope del rango en 2 reps, hasta 15 reps como máximo; al llegar a 15, EL SISTEMA DEBE sugerir una variante con saltos más chicos o con carga. En los ejercicios sin carga en kg (peso corporal, bandas o por segundos), CUANDO todas las series planificadas llegan al tope del rango con 2 o más de RIR, EL SISTEMA DEBE subir el tope del rango 2 reps hasta 15, o 5 s hasta 60 s, y al llegar sugerir una variante más difícil (D25).
 
 #### TST-F6-004 · feliz
 Dado una elevación lateral con 8 kg, rango 10 a 12 y salto de equipo de 1,25 kg
@@ -77,6 +77,12 @@ Dado un ejercicio con rango 13 a 15 que llega a 15 reps y cuyo salto supera el 5
 Cuando se calcula la próxima sesión
 Entonces la carga y el rango quedan iguales
 Y la app sugiere una variante con saltos más chicos
+
+#### TST-F6-052 · borde
+Dado flexiones de brazos sin carga con rango 8 a 12
+Cuando todas las series planificadas llegan a 12 con RIR 2 durante varias sesiones
+Entonces el tope del rango sube de a 2 (14, después 15) y nunca pasa de 15
+Y al llegar a 15 la app sugiere una variante más difícil
 
 ### REQ-F6-03 · Tope de aumento por semana · Must
 
@@ -97,6 +103,11 @@ Y si cancela, la serie no se registra con 115 kg
 Dado que la persona confirmó 115 kg con referencia de 100 kg
 Cuando se calcula la próxima sugerencia de esa misma semana
 Entonces la sugerencia no supera 110 kg
+
+#### TST-F6-051 · riesgo
+Dado una sentadilla (paso 2,5 kg) que volvió de una pausa a 70 kg en la última sesión antes del lunes, con máximo histórico de 100 kg
+Cuando las sesiones de la semana llegan al tope del rango con RIR 2 y suben a 72,5 y 75 kg
+Entonces la siguiente sugerencia de esa semana queda en 75 kg con el rango +2, porque 77,5 pasa el tope de 77 kg (70 + 10 %)
 
 ### REQ-F6-04 · Dolor que corta un ejercicio · Must
 
@@ -372,10 +383,10 @@ Entonces las dos corridas dan resultados idénticos
 
 ### REQ-F6-16 · Datos inválidos y reloj · Must
 
-SI llega a las reglas un dato fuera de los rangos de PAR-40 (por ejemplo, desde un archivo importado), ENTONCES EL SISTEMA DEBE ignorarlo para calcular y marcarlo para revisión. SI la fecha del dispositivo es anterior a la última sesión registrada, ENTONCES EL SISTEMA NO DEBE sugerir subidas de carga y DEBE avisar que el reloj parece atrasado.
+SI llega a las reglas un dato fuera de los rangos de PAR-40 (por ejemplo, un dato guardado con una versión anterior de la app cuyo rango era más amplio; los archivos importados con datos fuera de rango se rechazan enteros, D27 y REQ-F9-02), ENTONCES EL SISTEMA DEBE ignorarlo para calcular y marcarlo para revisión. SI la fecha del dispositivo es anterior a la última sesión registrada, ENTONCES EL SISTEMA NO DEBE sugerir subidas de carga y DEBE avisar que el reloj parece atrasado.
 
 #### TST-F6-042 · feliz
-Dado un historial importado con una serie de 999 kg
+Dado una serie de 999 kg que ya estaba guardada y quedó fuera del rango vigente de PAR-40
 Cuando se calcula la próxima carga
 Entonces la serie de 999 kg no se usa y aparece marcada para revisión
 

@@ -99,3 +99,31 @@ version: 0.1.1
 | 2026-12-02 | `specs/01-alcance.md` | 0.10.0 | D20: carga inicial sugerida según marca del test, nivel y zonas (PAR-59) |
 | 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.3.0 | D20 respondida (a): REQ-F6-14 sugiere la carga inicial; TST-F6-038 y 039 ajustados, TST-F6-047 a 050 nuevos |
 | 2026-12-02 | `specs/00-index.md` | 0.1.23 | Versiones del alcance y F6 |
+| 2026-12-02 | `specs/diseno/D1-arquitectura.md` | 0.2.0 | Revisión crítica: 0 pedidos después de la carga, CSP más estricta |
+| 2026-12-02 | `specs/diseno/D2-datos.md` | 0.2.0 | Revisión crítica: tablas bloqueos, puntajesMedidos y misionesDia; id determinista de series; sesión vacía, olvidada y borrada; importar y borrar con otras pestañas; upgrade real testeado; unidades en lb; D27 abierta |
+| 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.3.0 | Revisión crítica: aritmética entera, orden fijo, tope semanal que acota toda salida, modo estricto por etiqueta, freno por patrón, progresión con todas las series, bloqueo como hecho, Disciplina ≤ 100, rango guardado, festejo, pausas, carga inicial de D20, ejercicios sin kg; D24 a D26 abiertas |
+| 2026-12-02 | `specs/diseno/F4-plan.md` | 0.4.0 | Revisión crítica: bloqueos en el armador, saltea y sigue, remo invertido con barra, filtro de zonas en movilidad y cierre |
+| 2026-12-02 | `specs/diseno/F5-registro.md` | 0.1.0 | Nuevo: registro de serie, descanso, terminar, movilidad y sesión olvidada |
+| 2026-12-02 | `specs/diseno/F8-misiones.md` | 0.2.0 | Revisión crítica: misiones del día con hechos anteriores y guardadas |
+| 2026-12-02 | `specs/00-index.md` | 0.1.24 | Diseño en revisión después de la revisión crítica |
+| 2026-12-02 | `specs/01-alcance.md` | 0.11.0 | D24 (PAR-33), D25 (PAR-30), D26 (PAR-06) y D27 respondidas |
+| 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.4.0 | D24 (referencia semanal, TST-F6-051), D25 (REQ-F6-02, TST-F6-052), D27 (REQ-F6-16, TST-F6-042) |
+| 2026-12-02 | `specs/requisitos/F8-misiones-racha.md` | 0.2.0 | D26: misión semanal aparte del tope diario (TST-F8-021) |
+| 2026-12-02 | `specs/diseno/D2-datos.md` | 0.2.0 | D27 aplicada |
+| 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.3.0 | D24, D25 y D26 aplicadas |
+| 2026-12-02 | `specs/diseno/D1-arquitectura.md` | 0.3.0 | Segunda revisión crítica: DES-D1-03 alineado con D2 y D3 (bloqueos, puntajes medidos y misiones del día son hechos), diagrama de dolor transaccional, lint `noConsole` |
+| 2026-12-02 | `specs/diseno/D2-datos.md` | 0.3.0 | Segunda revisión crítica: transacción de la serie con bloqueo, confirmación y puntaje; id de serie con el ejercicio; `meta.maxAhora` y `meta.generacion`; exportar todas las tablas; puntajes medidos por día; parseo y lb sin deriva; sesión olvidada |
+| 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.4.0 | Segunda revisión crítica: hora efectiva, orden de eventos, XP por ejercicio, rangos reconstruibles, carga mínima, redondeo del paso 8, rango vigente en la foto del plan; decisiones D28 a D37 abiertas |
+| 2026-12-02 | `specs/diseno/F4-plan.md` | 0.4.1 | Segunda revisión crítica: test de propiedades con bloqueos y zonas; séptimo día deshabilitado en la rutina propia |
+| 2026-12-02 | `specs/diseno/F5-registro.md` | 0.2.0 | Segunda revisión crítica: alternativa por dolor sin pisar series, parseo con coma, DES-F5-04 chequeo de zonas, sesión olvidada |
+| 2026-12-02 | `specs/diseno/F8-misiones.md` | 0.2.1 | Segunda revisión crítica: M02 con la zona más débil; el chequeo con 7 o más conserva las misiones cumplidas |
+| 2026-12-02 | `specs/00-index.md` | 0.1.25 | Versiones del diseño |
+| 2026-12-02 | `specs/diseno/F1-inicio.md`, `F2-biblioteca.md`, `F3-evaluacion.md`, `F10-evolucion.md`, `F11-logros.md` | 0.1.0 | Lote 3 de la Fase 3: diseño de los 32 REQ que no tenían DES |
+| 2026-12-02 | `specs/00-index.md` | 0.1.26 | Archivos del lote 3 |
+| 2026-12-02 | `specs/diseno/` D1 0.3.1, D2 0.4.0, D3 0.5.0, F1 0.2.0, F2 0.2.0, F3 0.2.0, F5 0.3.0, F8 0.3.0, F10 0.2.0, F11 0.2.0 | — | Tercera revisión crítica (la última de 3): fallas de diseño corregidas; D31, D35 y D36 con recomendación revisada; D38 a D41 abiertas |
+| 2026-12-02 | `specs/00-index.md` | 0.1.27 | Versiones del diseño |
+| 2026-12-02 | `specs/01-alcance.md` | 0.12.0 | D32, D33 y D37 respondidas (a): PAR-07, PAR-11 y PAR-29 |
+| 2026-12-02 | `specs/requisitos/` F1 0.4.0, F4 0.6.0, F5 0.3.0, F6 0.5.0, F7 0.4.0, F8 0.3.0 | — | D32, D33, D36, D37, D39 y D40 respondidas (a): REQ-F1-01, peso corporal, REQ-F4-02, REQ-F5-08, REQ-F6-01, REQ-F7-03, REQ-F7-04, REQ-F8-03 |
+| 2026-12-02 | `specs/diseno/` (11 archivos) | PATCH | OK de Mauro: "todas como recomendás" (D28 a D41, todas a). Diseño aprobado |
+| 2026-12-02 | Cierre de la Fase 3 | — | Tres pasadas de dos verificadores críticos; 111 REQ con DES; `npm run specs` OK · 48 DES |
+| 2026-12-02 | `specs/00-index.md` | 0.1.28 | Versiones y estados |

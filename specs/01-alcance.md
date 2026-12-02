@@ -1,12 +1,12 @@
 ---
-version: 0.10.0
+version: 0.12.0
 ---
 
 # ArgFit · Alcance y reglas del juego (Fase 1)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.3.3).** Cualquier cambio pasa por versión y changelog.
 
-Changelog: 0.10.0 (2026-12-02) D20: carga inicial sugerida según marca del test, nivel y zonas (PAR-59, REQ-F6-14). 0.9.0 (2026-12-02) Pedido de Mauro: el nivel de experiencia (principiante, intermedio, avanzado) lo elige cada persona y cambia las recomendaciones (PAR-59); la app es para todos los niveles. 0.8.0 (2026-12-02) D21: de 1 a 6 días por semana para todas las personas, con tipos de rutina según los días (PAR-58); siempre al menos 1 día de descanso. 0.7.0 (2026-12-02) D19: al borrar un registro, la XP se recalcula con los registros que quedan (PAR-11). 0.6.0 (2026-12-02) D17: Disciplina cuenta solo los días de entrenamiento (PAR-29). 0.5.0 (2026-12-02) D15: el peso muerto rumano (con mancuernas y a una pierna) se suma a la lista lumbar de PAR-43. 0.4.0 (2026-12-02) D11: Mauro aprueba las listas de carga alta de cervical, hombro, codo y muñeca, cadera, rodilla y tobillo (PAR-43). 0.3.3 (2026-12-02) OK de Mauro; D7 (lista lumbar como está) y D9 (gimnasio y casa con equipo) cerradas. 0.3.2 (2026-12-02) Mauro confirma el enfoque general: cada persona edita su rutina cuando quiera y la app recomienda según lo que declara (F4, PAR-57). 0.3.1 (2026-12-02) D10 decidida: grupo de prueba primero. 0.3.0 (2026-12-02) la app es para todo público: el onboarding pregunta lugar, equipo, días y zonas sensibles a cada persona, y las reglas se adaptan a lo que declare; las respuestas de Mauro pasan a ser su perfil de usuario de prueba; cuestionario de aptitud, edad mínima y ajuste por sexo; lanzamiento público condicionado (D10). 0.2.0 (2026-12-02) respuestas de Mauro: rutina por plantilla o propia con recomendaciones, gimnasio, lesión lumbar, rango que baja solo tras inactividad larga y re-test, sin validación profesional en el corto plazo, estándares de fuerza elegidos por Claude. 0.1.0 (2026-12-01) primer borrador.
+Changelog: 0.12.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): PAR-07, PAR-11 y PAR-29. 0.11.0 (2026-12-02) D24: el tope semanal se mide contra la carga con la que empezó la semana (PAR-33). D25: los ejercicios sin carga en kg progresan +2 reps hasta 15 o +5 s hasta 60 s, después una variante más difícil (PAR-30). D26: la misión semanal va aparte del tope diario (PAR-06). D27: un archivo importado con un valor fuera de rango se rechaza entero. 0.10.0 (2026-12-02) D20: carga inicial sugerida según marca del test, nivel y zonas (PAR-59, REQ-F6-14). 0.9.0 (2026-12-02) Pedido de Mauro: el nivel de experiencia (principiante, intermedio, avanzado) lo elige cada persona y cambia las recomendaciones (PAR-59); la app es para todos los niveles. 0.8.0 (2026-12-02) D21: de 1 a 6 días por semana para todas las personas, con tipos de rutina según los días (PAR-58); siempre al menos 1 día de descanso. 0.7.0 (2026-12-02) D19: al borrar un registro, la XP se recalcula con los registros que quedan (PAR-11). 0.6.0 (2026-12-02) D17: Disciplina cuenta solo los días de entrenamiento (PAR-29). 0.5.0 (2026-12-02) D15: el peso muerto rumano (con mancuernas y a una pierna) se suma a la lista lumbar de PAR-43. 0.4.0 (2026-12-02) D11: Mauro aprueba las listas de carga alta de cervical, hombro, codo y muñeca, cadera, rodilla y tobillo (PAR-43). 0.3.3 (2026-12-02) OK de Mauro; D7 (lista lumbar como está) y D9 (gimnasio y casa con equipo) cerradas. 0.3.2 (2026-12-02) Mauro confirma el enfoque general: cada persona edita su rutina cuando quiera y la app recomienda según lo que declara (F4, PAR-57). 0.3.1 (2026-12-02) D10 decidida: grupo de prueba primero. 0.3.0 (2026-12-02) la app es para todo público: el onboarding pregunta lugar, equipo, días y zonas sensibles a cada persona, y las reglas se adaptan a lo que declare; las respuestas de Mauro pasan a ser su perfil de usuario de prueba; cuestionario de aptitud, edad mínima y ajuste por sexo; lanzamiento público condicionado (D10). 0.2.0 (2026-12-02) respuestas de Mauro: rutina por plantilla o propia con recomendaciones, gimnasio, lesión lumbar, rango que baja solo tras inactividad larga y re-test, sin validación profesional en el corto plazo, estándares de fuerza elegidos por Claude. 0.1.0 (2026-12-01) primer borrador.
 
 ## 1. Contexto
 
@@ -65,12 +65,12 @@ Una feature está terminada cuando:
 | PAR-03 | XP por sesión de movilidad o postura completada | 50 | XP | Sesiones más cortas (8 a 20 min), pero igual de importantes para el objetivo. |
 | PAR-04 | XP por misión diaria cumplida | 20 | XP | Recompensa chica y frecuente. |
 | PAR-05 | XP por misión semanal cumplida | 150 | XP | Premia la semana completa, no cada día. |
-| PAR-06 | Tope de XP por día | 250 | XP | Entrenar dos veces el mismo día no da más: no incentiva el sobreentrenamiento. Cubre 1 fuerza + 1 movilidad + 3 misiones (210). |
-| PAR-07 | Sesiones de fuerza que dan XP por día | 1 | sesión | Misma razón que PAR-06. Una segunda sesión se registra igual, sin XP. |
+| PAR-06 | Tope de XP por día | 250 | XP | Entrenar dos veces el mismo día no da más: no incentiva el sobreentrenamiento. Cubre 1 fuerza + 1 movilidad + 3 misiones (210). Los 150 de la misión semanal van aparte de este tope (D26). |
+| PAR-07 | Sesiones de fuerza que dan XP por día | 1 | sesión | Misma razón que PAR-06. Da XP la sesión hecha del día que más XP da (empate: la primera, D33); las otras se registran igual, sin XP. |
 | PAR-08 | XP para pasar del nivel n al n+1 | 200 + 50 × (n − 1) | XP | Curva lineal suave: los primeros niveles llegan rápido y después cada nivel cuesta un poco más, sin muros. |
 | PAR-09 | Nivel máximo | 100 | nivel | Con una semana tipo (PAR-10) se llega en unos 6 años: alcanza para que no se termine. |
 | PAR-10 | Semana tipo de referencia | 3 fuerza + 2 movilidad + 70 % de misiones diarias + la semanal = 844 | XP por semana | Base para calibrar la curva. Con esa semana: nivel 10 a las 4,3 semanas, nivel 20 a las 14,6, nivel 50 a las 81. |
-| PAR-11 | Pérdida de XP o nivel por faltar | 0 | XP | P4. Solo se resta XP si borrás un registro, y es exactamente la XP que ese registro había dado. La XP del día se recalcula con los registros que quedan: si otro registro de ese día estaba recortado por el tope (PAR-06), recupera lo que le faltaba (D19). |
+| PAR-11 | Pérdida de XP o nivel por faltar | 0 | XP | P4. Solo se resta XP si borrás un registro: la que ese registro había dado y la de las misiones y la misión semanal que dependían de él (D32). La XP del día se recalcula con los registros que quedan: si otro registro de ese día estaba recortado por el tope (PAR-06), recupera lo que le faltaba (D19). |
 
 Ejemplos (calculados con un script): nivel 2 pide 200 XP; nivel 5, 1.100 XP acumulados; nivel 10, 3.600; nivel 20, 12.350; nivel 50, 68.600; nivel 100, 262.350.
 
@@ -90,7 +90,7 @@ Ejemplos (calculados con un script): nivel 2 pide 200 XP; nivel 5, 1.100 XP acum
 | PAR-26 | Movilidad | 5 zonas (hombros, columna torácica, cadera, isquiotibiales, tobillos), autoevaluadas con foto guía de 0 a 4 por lado. Zona = el lado peor. Atributo = 100 × suma ÷ 20. Las pruebas no cargan la zona lumbar: isquiotibiales con elevación de pierna boca arriba, no tocando la punta de los pies de pie. | puntos | Usar el lado peor marca la asimetría como lo que hay que mejorar. Ejemplo: 2, 3, 1, 2, 3 → 55 (C). |
 | PAR-27 | Postura | Chequeo de 4 ítems (test de pared para cabeza, hombros, zona lumbar y pelvis) de 0 a 3 cada uno. Atributo = 100 × suma ÷ 12. | puntos | Autoevaluación simple con foto guía, sin cámara en el MVP. |
 | PAR-28 | Resistencia | Promedio de dos pruebas: flexiones seguidas con buena técnica (40 = 100 puntos) y plancha frontal (180 s = 100 puntos). La plancha se corta ante cualquier dolor lumbar y cuenta el tiempo hasta ahí. | puntos | Medida real y repetible, en vez de inferirla del volumen (que ya cuenta en XP y Disciplina). |
-| PAR-29 | Disciplina | 100 × sesiones hechas ÷ sesiones planificadas, en las últimas 4 semanas sin contar semanas de pausa (D17). Los días de descanso no suman ni restan. | puntos | Mide la constancia. Las semanas de pausa declarada (vacaciones, enfermedad) no cuentan. |
+| PAR-29 | Disciplina | 100 × Σ mín(hechas, planificadas) ÷ Σ planificadas por semana, en las últimas 4 semanas sin contar semanas de pausa ni semanas sin sesiones planificadas (D17, D37). Los días de descanso no suman ni restan. | puntos | Mide la constancia. Las semanas de pausa declarada (vacaciones, enfermedad) no cuentan. |
 | PAR-39 | Frecuencia del re-test de movilidad, postura y resistencia | Cada 4 semanas se sugiere; nunca se obliga | semanas | La mejora tarda semanas en verse; re-testear más seguido mete ruido. |
 
 ### 3.4 Progresión de carga y seguridad física
@@ -99,10 +99,10 @@ Todo lo de esta sección es consejo de salud: **lo decide Mauro**. No hay valida
 
 | ID | Nombre | Valor | Unidad | Por qué |
 |---|---|---|---|---|
-| PAR-30 | Método de progresión | Doble progresión: cada ejercicio tiene un rango de reps (ej. 6 a 10). Cuando todas las series llegan al tope con 2 o más reps en reserva (RIR), sube la carga. | — | Simple, predecible y sin IA. |
+| PAR-30 | Método de progresión | Doble progresión: cada ejercicio tiene un rango de reps (ej. 6 a 10). Cuando todas las series llegan al tope con 2 o más reps en reserva (RIR), sube la carga. Ejercicios sin carga en kg (peso corporal, bandas o por segundos): sube el tope del rango +2 reps hasta 15, o +5 s hasta 60 s; después la app sugiere una variante más difícil (D25). | — | Simple, predecible y sin IA. |
 | PAR-31 | Aumento de carga por paso | Tren inferior +2,5 kg · tren superior +1,25 kg (o el menor salto disponible del equipo) | kg | Saltos chicos y constantes. |
 | PAR-32 | Tope de aumento por sesión | 5 % de la carga anterior por ejercicio | % | Que ningún salto sea brusco, aunque el redondeo del equipo empuje para arriba. Si el menor salto supera el 5 %, se suben reps en vez de carga. |
-| PAR-33 | Tope de aumento por semana | 10 % por ejercicio | % | Límite duro, aunque la persona lo intente forzar a mano: la app avisa y pide confirmar. |
+| PAR-33 | Tope de aumento por semana | 10 % por ejercicio, sobre la carga con la que empezó la semana (la de la última sesión antes del lunes 04:00, D24) | % | Límite duro, aunque la persona lo intente forzar a mano: la app avisa y pide confirmar. |
 | PAR-34 | Dolor que corta un ejercicio | Dolor ≥ 4 de 10, o dolor punzante | escala 0–10 | Se registra en cada ejercicio. El ejercicio se corta, se sugiere una alternativa sin esa zona y no se suma carga en ese patrón por 2 sesiones. |
 | PAR-35 | Dolor que bloquea un ejercicio | Dolor ≥ 7 de 10, o dolor ≥ 4 en 2 sesiones seguidas | escala 0–10 | El ejercicio queda bloqueado hasta que la persona lo desbloquee confirmando el aviso, y la app sugiere consultar a un profesional. |
 | PAR-36 | Bajada por mala sesión | −10 % si 2 sesiones seguidas no llegan al mínimo del rango de reps o terminan con 0 RIR | % | Fatiga acumulada: bajar un poco y volver a subir. |
@@ -196,5 +196,9 @@ D2 y D3 eran sobre Mauro como usuario: desde 0.3.0 son su perfil de prueba, y la
 | D11 | Listas de carga alta de las demás zonas (PAR-43) | Como están propuestas (2026-12-02) | PAR-43, F2, F6 |
 | D21 | ¿Cuántos días y qué tipos de rutina? | De 1 a 6 días para todos, con aviso a principiantes en 5 y 6; tipos de PAR-58 (2026-12-02) | Contexto, F1, F4, PAR-58 |
 | D20 | ¿Cómo se sugiere la carga de la primera vez en un ejercicio? | a) Según marca del test, nivel y zonas (2026-12-02) | PAR-59, REQ-F6-14 |
+| D24 | ¿Contra qué carga se mide el tope semanal? | a) La carga con la que empezó la semana (2026-12-02) | PAR-33, REQ-F6-03 |
+| D25 | ¿Cómo progresan los ejercicios sin carga en kg? | a) +2 reps hasta 15, +5 s hasta 60 s, después una variante (2026-12-02) | PAR-30, REQ-F6-02 |
+| D26 | ¿La misión semanal entra en el tope diario? | a) No, va aparte (2026-12-02) | PAR-06, REQ-F8-03 |
+| D27 | ¿Qué pasa al importar un valor fuera de rango? | a) Se rechaza el archivo entero (2026-12-02) | REQ-F9-02, REQ-F6-16 |
 | D17 | ¿Qué cuenta en Disciplina? | Solo los días de entrenamiento (2026-12-02) | PAR-29, F7 |
 | D15 | ¿Peso muerto rumano en la lista lumbar? | Sí, como opción que se mantiene confirmando (2026-12-02) | PAR-43, F2 |

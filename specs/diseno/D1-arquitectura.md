@@ -1,12 +1,12 @@
 ---
-version: 0.1.1
+version: 0.3.2
 ---
 
 # D1 · Arquitectura y stack (diseño)
 
-Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, P5, P6, PAR-60 a PAR-67) y de los requisitos aprobados de F1 a F11. Lote 1 de la Fase 3: arquitectura (este archivo), datos (`D2-datos.md`) y motor de reglas (`D3-motor-reglas.md`). Las plantillas de cada día y la lista de misiones van en el lote 2, después de la enmienda de días y tipos de división (alcance y F4).
+Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, P5, P6, PAR-60 a PAR-67) y de los requisitos aprobados de F1 a F11. Lote 1 de la Fase 3: arquitectura (este archivo), datos (`D2-datos.md`) y motor de reglas (`D3-motor-reglas.md`). Las plantillas de cada día y la lista de misiones van en el lote 2, después de la enmienda de días y tipos de división (alcance y F4).
 
-Changelog: 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.2 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.1 (2026-12-02) Tercera revisión crítica: diagrama de registro con serie y bloqueo en una transacción, pedidos del service worker permitidos en el e2e, e2e solo con teclado. 0.3.0 (2026-12-02) Segunda revisión crítica: DES-D1-03 alineado con D2 y D3 (bloqueos, puntajes medidos y misiones del día son hechos guardados), diagrama de dolor con la escritura del bloqueo en la misma transacción, regla de lint contra `console.*` con datos. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: el e2e exige 0 pedidos después de la carga (con o sin cuerpo, también imágenes), CSP con `form-action` y `base-uri`. 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-D1-01 · Stack confirmado
 
@@ -64,11 +64,11 @@ Reglas de dependencia (las controla un test de Vitest que lee los `import`):
 
 Cubre: REQ-F7-05, REQ-F11-02, REQ-F5-08
 
-Se guardan solo **hechos**: perfil, respuestas, tests, rutinas, sesiones, series, misiones marcadas, pausas y confirmaciones. XP, nivel, atributos, rangos, bloqueos por dolor, racha, semana cumplida y logros **se calculan** cada vez desde los hechos con las funciones de `domain/`.
+Se guardan solo **hechos**: perfil, respuestas, tests, rutinas, sesiones, series, misiones marcadas, pausas, confirmaciones, **bloqueos por dolor**, **puntajes medidos** de cada día y **misiones del día** (D2). Estos tres últimos son hechos de ese momento: recalcularlos con datos posteriores cambiaría el pasado (P4), y un bloqueo no se levanta por borrar la serie (DES-D3-04). XP, nivel, atributos actuales, racha, semana cumplida y logros **se calculan** cada vez desde los hechos con las funciones de `domain/`; el rango mostrado sale de los puntajes medidos.
 
 - Ventaja: recalcular desde cero da siempre lo mismo (P5), editar o borrar una serie no deja nada desincronizado, y las migraciones solo mueven hechos.
 - Costo medido sobre el caso de PAR-67 (200 sesiones, 5.000 series): calcular todo es recorrer arrays en memoria; presupuesto ≤ 50 ms en un celular de gama media, que entra en el segundo de REQ-F5-15 y REQ-F7-11. Lo prueba un test de rendimiento con datos generados (TASK de la Fase 4).
-- Lo único que se guarda "calculado" es la **foto del plan** dentro de cada sesión (qué ejercicios y cuántas series tocaban), porque es un hecho de ese día y el plan puede cambiar después (REQ-F4-07).
+- También se guarda la **foto del plan** dentro de cada sesión (qué ejercicios y cuántas series tocaban), porque es un hecho de ese día y el plan puede cambiar después (REQ-F4-07).
 
 ## DES-D1-04 · Service worker, caché y actualizaciones
 
@@ -84,8 +84,9 @@ Cubre: REQ-F2-08, REQ-F5-06, REQ-F9-06
 Cubre: REQ-F9-07, REQ-F1-09
 
 - El código de la app no llama a `fetch`, `XMLHttpRequest`, `sendBeacon` ni WebSocket. Lo controla un test que busca esas llamadas en `src/` (fuera de los tests).
-- `Content-Security-Policy` en el HTML: `default-src 'self'; connect-src 'self'; img-src 'self' data: blob:`; sin scripts ni fuentes de terceros.
-- e2e: un recorrido completo (inicio, test, sesión, exportar) con Playwright registra todos los pedidos; pasa con 0 pedidos a otro origen y 0 pedidos con cuerpo después de la carga inicial.
+- `Content-Security-Policy` en el HTML: `default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; form-action 'self'; base-uri 'self'`; sin scripts ni fuentes de terceros.
+- e2e: un recorrido completo (inicio, test, sesión, exportar) con Playwright registra todos los pedidos; pasa con 0 pedidos a otro origen y **0 pedidos de cualquier tipo** (con o sin cuerpo, imágenes incluidas) después de la carga inicial, salvo los archivos de la lista del precache y los de la revisión de versión del service worker (`sw.js` y el manifiesto, sin parámetros ni cuerpo). Así un dato en la URL de una imagen tampoco puede salir.
+- Los datos de salud no van a la consola ni a mensajes de error: Biome con `noConsole` en `src/` (fuera de los tests); los errores muestran un código, no valores.
 - Exportar genera el archivo en el navegador (`Blob` + descarga o `navigator.share` con el archivo); sale del dispositivo solo si la persona lo comparte.
 
 ## DES-D1-06 · Presupuestos de rendimiento y accesibilidad
@@ -96,7 +97,7 @@ Cubre: REQ-F5-15, REQ-F7-11, REQ-F10-06, REQ-F1-10, REQ-F5-16
 |---|---|---|
 | Carga inicial (PAR-60, PAR-62) | Carga dividida por pantalla (`React.lazy`): el inicio solo trae la pantalla de hoy. La biblioteca (≈ 60 KB de JSON) va en su propio chunk. | Script en la CI que suma el JS inicial comprimido con gzip: falla si pasa 200 KB. Lighthouse móvil en el PR de la TASK base. |
 | Uso diario (PAR-61, PAR-67) | Lecturas por índice (D2), cálculo en memoria (DES-D1-03), sin bloqueo del hilo principal más de 50 ms. | Test e2e con 1 año de datos generados: la sesión de hoy, el personaje y el historial abren en < 1 s con CPU ×4 más lenta. |
-| Pantalla (PAR-63 a PAR-65) | Diseño en una columna desde 360 px, tokens de color revisados en claro y oscuro, objetivos de 44 px en `ui/`. | Playwright a 360 px sin scroll horizontal; `axe-core` en cada pantalla, 0 fallas AA. |
+| Pantalla (PAR-63 a PAR-65) | Diseño en una columna desde 360 px, tokens de color revisados en claro y oscuro, objetivos de 44 px en `ui/`. | Playwright a 360 px sin scroll horizontal; `axe-core` en cada pantalla, 0 fallas AA; un e2e recorre el inicio y una sesión solo con teclado (Tab, Enter, Espacio) y comprueba el foco visible y los anuncios `aria-live` (REQ-F1-10, REQ-F5-16). |
 | Registro (PAR-66) | Cada serie viene precargada; confirmar es 1 toque si se repite (F5). | Test e2e que cuenta toques. |
 
 ## Diagramas de secuencia
@@ -113,11 +114,14 @@ sequenceDiagram
   UI->>UI: Deshabilita el botón
   UI->>M: validarSerie(valores) (PAR-40)
   M-->>UI: ok
-  UI->>D: transacción: put(serie con id fijo)
+  UI->>M: reaccionDolor(serie, historial) (PAR-34, 35)
+  M-->>UI: cortar, bloquear o nada
+  UI->>D: una transacción: serie con id fijo + bloqueo si toca (zona en blanco)
   D-->>UI: guardada (≤ 1 s)
   alt dolor ≥ 4 o punzante
-    UI->>M: reaccionDolor(historial) (PAR-34, 35)
-    M-->>UI: cortar ejercicio, alternativa, bloqueo si toca
+    UI->>P: ¿Dónde te duele? (1 toque)
+    UI->>D: agrega la zona a la serie
+    UI-->>P: corte y alternativa filtrada (o sin alternativa)
   end
   UI-->>P: Serie guardada, descanso y serie siguiente
 ```
@@ -147,9 +151,9 @@ sequenceDiagram
   participant D as data (Dexie)
   participant M as domain/progresion
   P->>UI: Dolor 7 en press banca
-  UI->>D: guardar serie con dolor
-  UI->>M: estadoEjercicio(historial)
-  M-->>UI: bloqueado (PAR-35), alternativa: press con mancuernas agarre neutro
+  UI->>M: reaccionDolor(serie, historial)
+  M-->>UI: cortar y bloquear (PAR-35), alternativa: press con mancuernas agarre neutro
+  UI->>D: una transacción: serie + bloqueo (id = id de la serie)
   UI-->>P: Ejercicio cortado y bloqueado, sugiere consultar a un profesional
   Note over P,UI: Días después
   P->>UI: Desbloquear (confirma el aviso)
@@ -163,4 +167,4 @@ sequenceDiagram
 - [x] Cada DES tiene su línea "Cubre".
 - [x] Stack con justificación y alternativa.
 - [x] Presupuestos de P6 con forma de medirlos.
-- [ ] OK de Mauro.
+- [x] OK de Mauro.
