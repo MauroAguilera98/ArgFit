@@ -62,6 +62,8 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F1-inicio-perfil.md` | 0.3.0 | Nivel principiante, intermedio o avanzado |
 | 2026-12-02 | `specs/requisitos/F4-plan-semanal.md` | 0.3.0 | REQ-F4-13: recomendación según el nivel |
 | 2026-12-02 | `specs/00-index.md` | 0.1.17 | Versiones del alcance, F1 y F4 |
+| 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.2.1 | D20 abierta (carga inicial según nivel) |
+| 2026-12-02 | `specs/00-index.md` | 0.1.18 | Versión de F6 |
 
 ## Revisión (cierres de TASK y de fase)
 
