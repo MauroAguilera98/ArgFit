@@ -13,6 +13,8 @@ version: 0.1.0
 | 2026-12-01 | `specs/00-index.md` | 0.1.1 | Estado del alcance |
 | 2026-12-02 | `specs/01-alcance.md` | 0.2.0 | Respuestas de Mauro a D1 a D6: rutina plantilla o propia con recomendaciones, gimnasio, lesión lumbar (PAR-43, 44, 46), rango a revalidar tras 8 semanas (PAR-41, 42), sin validación profesional (PAR-45), estándares de fuerza nuevos (PAR-25). Pendientes D7 y D8 |
 | 2026-12-02 | `specs/00-index.md` | 0.1.2 | Versión del alcance |
+| 2026-12-02 | `specs/01-alcance.md` | 0.3.0 | La app es para todo público: zonas sensibles por persona (PAR-38, 43, 44, 46), cuestionario de aptitud (PAR-47), edad mínima (PAR-48), ajuste por sexo (PAR-49), lanzamiento público condicionado (PAR-45, D10), lugares del MVP (D9). D8 sale |
+| 2026-12-02 | `specs/00-index.md` | 0.1.3 | Versión del alcance |
 
 ## Revisión (cierres de TASK y de fase)
 
