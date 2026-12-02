@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.1.1
 ---
 
 # F6 · Progresión y seguridad (requisitos)
 
 Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.3.3 (P1, P5, PAR-30 a PAR-40, PAR-43 a PAR-47, PAR-55, PAR-57). Todo lo de este archivo es consejo de salud: lo decide Mauro. Sin validación profesional todavía (PAR-45), así que ante la duda gana la opción más prudente.
 
-Changelog: 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
+Changelog: 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
 
 ## Historias de usuario
 
@@ -336,7 +336,7 @@ Cuando el reloj del dispositivo marca 5 de marzo
 Entonces no se sugieren subidas
 Y se muestra el aviso del reloj
 
-## Propuesta para PAR-43: listas de las demás zonas (para D11)
+## Listas de las demás zonas (aprobadas en D11, copiadas en PAR-43)
 
 Listas conservadoras, armadas sin un profesional. Los nombres finales se ajustan a la biblioteca en F2. La lumbar ya está aprobada (D7).
 
@@ -353,7 +353,7 @@ Listas conservadoras, armadas sin un profesional. Los nombres finales se ajustan
 
 | # | Pregunta | Opciones | Recomendación |
 |---|---|---|---|
-| D11 | ¿Las listas por zona de arriba? | a) Como están · b) Más estrictas (sumar ejercicios que nombres) · c) Corregir algunas | a: son conservadoras; el grupo de prueba y la revisión profesional (PAR-45) las afinan |
+| D11 | ¿Las listas por zona de arriba? | a) Como están · b) Más estrictas (sumar ejercicios que nombres) · c) Corregir algunas | **Respondida (2026-12-02): a) como están** |
 | D12 | ¿Con qué carga vuelve un ejercicio que se desbloquea después de un bloqueo por dolor (REQ-F6-05)? | a) −30 % de la última carga y topes a la mitad por 2 semanas · b) −20 % y topes normales · c) Como si fuera la primera vez (la persona elige con RIR 3 o más) | a: es lo más prudente y coincide con la regresión más fuerte de PAR-37 |
 | D13 | ¿La pausa declarada (vacaciones, enfermedad) también pide regresión de carga al volver (REQ-F6-07)? | a) Sí, cuenta como días sin entrenar · b) No, congela la carga como congela la racha | a: después de una enfermedad el cuerpo vuelve más débil aunque la racha se proteja |
 
@@ -401,4 +401,5 @@ Listas conservadoras, armadas sin un profesional. Los nombres finales se ajustan
 - [x] Medible: porcentajes, días, escalas, 10.000 historiales.
 - [x] Sin tecnologías nombradas.
 - [x] Sin contradicciones con el alcance 0.3.3 (el +2 reps de REQ-F6-02 y la prioridad de REQ-F6-12 son supuestos nuevos, marcados).
-- [ ] D11 a D13: las decide Mauro. Con la respuesta de D11, PAR-43 sube a 0.4.0.
+- [x] D11: aprobada, PAR-43 en el alcance 0.4.0.
+- [ ] D12 y D13: las decide Mauro.

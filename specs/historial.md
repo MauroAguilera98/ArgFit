@@ -22,6 +22,9 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F1-inicio-perfil.md` | 0.1.0 | Borrador de requisitos de F1: 11 REQ, 30 TST |
 | 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.1.0 | Borrador de requisitos de F6: 16 REQ, 44 TST, propuesta de listas por zona y decisiones D11 a D13 |
 | 2026-12-02 | `specs/00-index.md` | 0.1.5 | Archivos de requisitos de F1 y F6 |
+| 2026-12-02 | `specs/01-alcance.md` | 0.4.0 | D11: listas de carga alta de las demás zonas en PAR-43 |
+| 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.1.1 | D11 respondida |
+| 2026-12-02 | `specs/00-index.md` | 0.1.6 | Versiones del alcance y de F6 |
 
 ## Revisión (cierres de TASK y de fase)
 
