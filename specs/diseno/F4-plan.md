@@ -1,12 +1,12 @@
 ---
-version: 0.4.0
+version: 0.4.1
 ---
 
 # F4 · Plan semanal (diseño)
 
 Estado: **corregido después de la revisión crítica; espera el OK de Mauro (0.4.0).** Deriva de `specs/requisitos/F4-plan-semanal.md` 0.5.0 y de `specs/01-alcance.md` 0.9.0 (PAR-38, PAR-43, PAR-55, PAR-57, PAR-58, PAR-59). Usa la biblioteca de F2 (ids `EJ-…`) y las funciones puras de D3. Lote 2 de la Fase 3.
 
-Changelog: 0.4.0 (2026-12-02) Correcciones de la revisión crítica: el armador recibe los bloqueos; "saltea y sigue" con los opcionales; el remo invertido pide barra; tirón con mancuernas como último candidato; filtro de zonas también en calentamiento, movilidad y cierre; agregar a mano un ejercicio bloqueado pasa por el desbloqueo. 0.3.0 (2026-12-02) D22 respondida por Mauro: los obligatorios van siempre completos con 3 series aunque pasen los minutos. 0.2.0 (2026-12-02) D23 respondida por Mauro: b) con 6 días, bloque de 8 minutos tras la sesión más corta. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.1 (2026-12-02) Segunda revisión crítica: test de propiedades con bloqueos y filtro de zonas en calentamiento, cierre y movilidad; rutina propia de 1 a 6 días con el séptimo deshabilitado. 0.4.0 (2026-12-02) Correcciones de la revisión crítica: el armador recibe los bloqueos; "saltea y sigue" con los opcionales; el remo invertido pide barra; tirón con mancuernas como último candidato; filtro de zonas también en calentamiento, movilidad y cierre; agregar a mano un ejercicio bloqueado pasa por el desbloqueo. 0.3.0 (2026-12-02) D22 respondida por Mauro: los obligatorios van siempre completos con 3 series aunque pasen los minutos. 0.2.0 (2026-12-02) D23 respondida por Mauro: b) con 6 días, bloque de 8 minutos tras la sesión más corta. 0.1.0 (2026-12-02) primer borrador.
 
 Todo lo de este archivo (huecos, días, tipos, duraciones y ejemplos) sale de un prototipo del armador que se corrió contra la biblioteca aprobada.
 
@@ -24,7 +24,7 @@ Una plantilla no es una lista fija de ejercicios: es una lista de **huecos** por
 
 Clases de hueco (rangos por defecto de F4): **P** principal, 6 a 10 reps, 90 s de descanso · **A** accesorio, 10 a 15 reps, 60 s · **C** core, 20 a 45 s, 60 s. Con 3 series, un P suma 6,75 min y un A o C, 5,25 min.
 
-Verificación del prototipo: las 184.320 combinaciones (10 tipos × gimnasio o casa con cualquier combinación de equipo × 3 niveles × 128 combinaciones de zonas × 30, 45 o 60 minutos × con o sin cierre) dan **0 fallas**: ningún hueco obligatorio queda vacío, cada sesión cumple los patrones de REQ-F4-02, cada semana cubre los 5 patrones, ninguna sesión pasa los minutos elegidos salvo por sus obligatorios (solo pasa en días de cuerpo completo de 30 minutos: de 35,75 a 40,25 min) y ningún ejercicio viola los filtros. Esta misma verificación queda como test de Vitest.
+Verificación del prototipo: las 184.320 combinaciones (10 tipos × gimnasio o casa con cualquier combinación de equipo × 3 niveles × 128 combinaciones de zonas × 30, 45 o 60 minutos × con o sin cierre) dan **0 fallas**: ningún hueco obligatorio queda vacío, cada sesión cumple los patrones de REQ-F4-02, cada semana cubre los 5 patrones, ninguna sesión pasa los minutos elegidos salvo por sus obligatorios (solo pasa en días de cuerpo completo de 30 minutos: de 35,75 a 40,25 min) y ningún ejercicio viola los filtros. Esta misma verificación queda como test de Vitest, más un test de propiedades con `fast-check` que suma bloqueos al azar (de 0 a todos los candidatos de un hueco) y comprueba: ningún ejercicio bloqueado ni de carga alta para una zona declarada en las sesiones, el calentamiento, el cierre ni el bloque de movilidad; y un hueco obligatorio vacío solo cuando todos sus candidatos están bloqueados, siempre con el aviso de REQ-F4-06.
 
 ### Huecos y candidatos
 
@@ -125,7 +125,7 @@ Cubre: REQ-F4-04, REQ-F4-05
 
 Cubre: REQ-F4-03, REQ-F4-06, REQ-F4-07, REQ-F4-09, REQ-F6-05
 
-- La rutina propia usa la misma forma que una plantilla ya armada (días con ejercicios, series, rango y descanso) y se valida con los rangos de REQ-F4-03.
+- La rutina propia usa la misma forma que una plantilla ya armada (días con ejercicios, series, rango y descanso) y se valida con los rangos de REQ-F4-03. Tiene de 1 a 6 días de la semana distintos: con 6 elegidos, el botón para sumar un día queda deshabilitado con el texto de que hace falta al menos 1 día de descanso (PAR-58, TST-F4-030); la misma regla vale al mover una sesión de día (REQ-F4-10).
 - `patronesFaltantes(rutina)` devuelve los patrones que no aparecen en la semana y hasta 3 sugerencias por patrón con el mismo filtro del armador.
 - Sumar a mano un ejercicio bloqueado por dolor pasa por el mismo desbloqueo de REQ-F6-05 (aviso, −30 %, topes estrictos 14 días); sin confirmar, no se agrega.
 - `duracionEstimada(dia)` da el aviso de REQ-F4-09 si supera en más de 10 % los minutos del perfil.

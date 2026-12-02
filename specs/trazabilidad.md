@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 111 REQ · 32 DES · 286 TST (0 con test en el código) · 0 TASK.
+Totales: 111 REQ · 33 DES · 286 TST (0 con test en el código) · 0 TASK.
 
 ## Por requisito
 
@@ -85,7 +85,7 @@ Totales: 111 REQ · 32 DES · 286 TST (0 con test en el código) · 0 TASK.
 | REQ-F6-07 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-018, TST-F6-019, TST-F6-020, TST-F6-021 | — |
 | REQ-F6-08 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-05 | TST-F6-022, TST-F6-023, TST-F6-024 | — |
 | REQ-F6-09 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-05 | TST-F6-025, TST-F6-026, TST-F6-027 | — |
-| REQ-F6-10 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-04 | TST-F6-028, TST-F6-029, TST-F6-030, TST-F6-031 | — |
+| REQ-F6-10 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-04, DES-F5-04 | TST-F6-028, TST-F6-029, TST-F6-030, TST-F6-031 | — |
 | REQ-F6-11 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-05 | TST-F6-032, TST-F6-033 | — |
 | REQ-F6-12 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-034, TST-F6-035 | — |
 | REQ-F6-13 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-06 | TST-F6-044, TST-F6-036, TST-F6-037 | — |

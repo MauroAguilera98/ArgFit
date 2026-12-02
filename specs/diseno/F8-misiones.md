@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.2.1
 ---
 
 # F8 · Misiones (diseño)
 
 Estado: **corregido después de la revisión crítica; espera el OK de Mauro (0.2.0).** Deriva de `specs/requisitos/F8-misiones-racha.md` 0.1.1 y de `specs/01-alcance.md` 0.9.0 (PAR-04, PAR-06, PAR-50, PAR-52, PAR-55). La racha, la semana cumplida y las pausas están en D3 (DES-D3-07); las fechas y los ids sin duplicados, en D2 (DES-D2-07). Lote 2 de la Fase 3.
 
-Changelog: 0.2.0 (2026-12-02) Correcciones de la revisión crítica: las 3 misiones del día se calculan con hechos anteriores a ese día y se guardan; así un test o un cambio de perfil posterior no cambia misiones ya cumplidas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.1 (2026-12-02) Segunda revisión crítica: M02 nombra la zona más débil (TST-F8-001); el chequeo con 7 o más conserva las misiones ya cumplidas. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: las 3 misiones del día se calculan con hechos anteriores a ese día y se guardan; así un test o un cambio de perfil posterior no cambia misiones ya cumplidas. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F8-01 · Lista fija de misiones
 
@@ -17,7 +17,7 @@ Cada misión vale 20 XP (PAR-04) dentro del tope de 250 por día (PAR-06). "Sola
 | ID | Texto en la app | Cuándo puede salir | Cómo se cumple |
 |---|---|---|---|
 | M01 | Completá la sesión de hoy | Día de entrenamiento | Sola: terminar la sesión de fuerza del día (completa o incompleta) |
-| M02 | Hacé el calentamiento de movilidad | Día de entrenamiento | Sola: marcar todo el calentamiento |
+| M02 | Hacé el calentamiento con movilidad de {zona más débil del test} ("de hoy" sin test) | Día de entrenamiento | Sola: marcar todo el calentamiento |
 | M03 | Terminá con el cierre de postura | Día de entrenamiento con cierre (REQ-F4-05) | Sola: marcar todo el cierre |
 | M04 | Anotá el RIR de todas tus series | Día de entrenamiento sin cierre | Sola: todas las series de trabajo del día con RIR |
 | M10 | Caminá 20 minutos | Descanso | 1 toque |
@@ -42,7 +42,7 @@ Cubre: REQ-F8-01, REQ-F8-07, REQ-F8-08
 4. **Semana de pausa:** todos los días se tratan como descanso, sin M11 ni M20.
 5. **Chequeo de zonas con 7 o más** (REQ-F6-10): las 3 del día se cambian por M13, M10 y M12. Con 4 o más, la lista no cambia: M01 se cumple con la sesión adaptada.
 
-**Con qué datos:** solo con hechos anteriores al día (perfil, plan, tests y pausas como estaban al empezar ese día lógico, más el chequeo del día). La lista se guarda en `misionesDia` (D2) la primera vez que se abre la app ese día y ya no se recalcula: si después un test apaga el cierre de postura, o el test de hoy hace que "re-test" ya no toque, las misiones cumplidas ese día siguen valiendo (P4). El chequeo de zonas con 7 o más (paso 5) es la única excepción: reemplaza la lista guardada de ese día. Un día en que no se abre la app no tiene misiones.
+**Con qué datos:** solo con hechos anteriores al día (perfil, plan, tests y pausas como estaban al empezar ese día lógico, más el chequeo del día). La lista se guarda en `misionesDia` (D2) la primera vez que se abre la app ese día y ya no se recalcula: si después un test apaga el cierre de postura, o el test de hoy hace que "re-test" ya no toque, las misiones cumplidas ese día siguen valiendo (P4). El chequeo de zonas con 7 o más (paso 5) es la única excepción: reemplaza las misiones de ese día que todavía no se cumplieron; las ya cumplidas se conservan con su XP. Un día en que no se abre la app no tiene misiones.
 
 Los mismos datos dan siempre las mismas 3 misiones. Ninguna pide más carga, más series, una segunda sesión ni un ejercicio bloqueado (REQ-F8-07): la lista no tiene misiones de ese tipo, y el test de propiedades de D3 (DES-D3-06) también recorre `misionesDelDia`.
 

@@ -1,5 +1,5 @@
 ---
-version: 0.1.24
+version: 0.1.25
 ---
 
 # Mapa de specs
@@ -18,12 +18,12 @@ version: 0.1.24
 | `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.1.1 | aprobado |
 | `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.1.1 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.1.1 | aprobado |
-| `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.2.0 | en revisión |
-| `specs/diseno/D2-datos.md` | 3 Diseño | 0.2.0 | en revisión |
-| `specs/diseno/F4-plan.md` | 3 Diseño | 0.4.0 | en revisión |
-| `specs/diseno/F5-registro.md` | 3 Diseño | 0.1.0 | borrador |
-| `specs/diseno/F8-misiones.md` | 3 Diseño | 0.2.0 | en revisión |
-| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.3.0 | en revisión |
+| `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.3.0 | en revisión |
+| `specs/diseno/D2-datos.md` | 3 Diseño | 0.3.0 | en revisión |
+| `specs/diseno/F4-plan.md` | 3 Diseño | 0.4.1 | en revisión |
+| `specs/diseno/F5-registro.md` | 3 Diseño | 0.2.0 | en revisión |
+| `specs/diseno/F8-misiones.md` | 3 Diseño | 0.2.1 | en revisión |
+| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.4.0 | en revisión |
 | `specs/tareas/` | 4 Tareas | — | sin empezar |
 | `specs/trazabilidad.md` | generado (`npm run specs:matriz`) | — | — |
 | `specs/historial.md` | changelog y revisiones | 0.1.0 | vigente |

@@ -111,3 +111,10 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F8-misiones-racha.md` | 0.2.0 | D26: misión semanal aparte del tope diario (TST-F8-021) |
 | 2026-12-02 | `specs/diseno/D2-datos.md` | 0.2.0 | D27 aplicada |
 | 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.3.0 | D24, D25 y D26 aplicadas |
+| 2026-12-02 | `specs/diseno/D1-arquitectura.md` | 0.3.0 | Segunda revisión crítica: DES-D1-03 alineado con D2 y D3 (bloqueos, puntajes medidos y misiones del día son hechos), diagrama de dolor transaccional, lint `noConsole` |
+| 2026-12-02 | `specs/diseno/D2-datos.md` | 0.3.0 | Segunda revisión crítica: transacción de la serie con bloqueo, confirmación y puntaje; id de serie con el ejercicio; `meta.maxAhora` y `meta.generacion`; exportar todas las tablas; puntajes medidos por día; parseo y lb sin deriva; sesión olvidada |
+| 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.4.0 | Segunda revisión crítica: hora efectiva, orden de eventos, XP por ejercicio, rangos reconstruibles, carga mínima, redondeo del paso 8, rango vigente en la foto del plan; decisiones D28 a D37 abiertas |
+| 2026-12-02 | `specs/diseno/F4-plan.md` | 0.4.1 | Segunda revisión crítica: test de propiedades con bloqueos y zonas; séptimo día deshabilitado en la rutina propia |
+| 2026-12-02 | `specs/diseno/F5-registro.md` | 0.2.0 | Segunda revisión crítica: alternativa por dolor sin pisar series, parseo con coma, DES-F5-04 chequeo de zonas, sesión olvidada |
+| 2026-12-02 | `specs/diseno/F8-misiones.md` | 0.2.1 | Segunda revisión crítica: M02 con la zona más débil; el chequeo con 7 o más conserva las misiones cumplidas |
+| 2026-12-02 | `specs/00-index.md` | 0.1.25 | Versiones del diseño |

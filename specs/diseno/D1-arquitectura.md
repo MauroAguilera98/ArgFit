@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.3.0
 ---
 
 # D1 · Arquitectura y stack (diseño)
 
-Estado: **corregido después de la revisión crítica; espera el OK de Mauro (0.2.0).** Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, P5, P6, PAR-60 a PAR-67) y de los requisitos aprobados de F1 a F11. Lote 1 de la Fase 3: arquitectura (este archivo), datos (`D2-datos.md`) y motor de reglas (`D3-motor-reglas.md`). Las plantillas de cada día y la lista de misiones van en el lote 2, después de la enmienda de días y tipos de división (alcance y F4).
+Estado: **corregido después de la segunda revisión crítica; espera el OK de Mauro (0.3.0).** Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, P5, P6, PAR-60 a PAR-67) y de los requisitos aprobados de F1 a F11. Lote 1 de la Fase 3: arquitectura (este archivo), datos (`D2-datos.md`) y motor de reglas (`D3-motor-reglas.md`). Las plantillas de cada día y la lista de misiones van en el lote 2, después de la enmienda de días y tipos de división (alcance y F4).
 
-Changelog: 0.2.0 (2026-12-02) Correcciones de la revisión crítica: el e2e exige 0 pedidos después de la carga (con o sin cuerpo, también imágenes), CSP con `form-action` y `base-uri`. 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-02) Segunda revisión crítica: DES-D1-03 alineado con D2 y D3 (bloqueos, puntajes medidos y misiones del día son hechos guardados), diagrama de dolor con la escritura del bloqueo en la misma transacción, regla de lint contra `console.*` con datos. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: el e2e exige 0 pedidos después de la carga (con o sin cuerpo, también imágenes), CSP con `form-action` y `base-uri`. 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-D1-01 · Stack confirmado
 
@@ -64,11 +64,11 @@ Reglas de dependencia (las controla un test de Vitest que lee los `import`):
 
 Cubre: REQ-F7-05, REQ-F11-02, REQ-F5-08
 
-Se guardan solo **hechos**: perfil, respuestas, tests, rutinas, sesiones, series, misiones marcadas, pausas y confirmaciones. XP, nivel, atributos, rangos, bloqueos por dolor, racha, semana cumplida y logros **se calculan** cada vez desde los hechos con las funciones de `domain/`.
+Se guardan solo **hechos**: perfil, respuestas, tests, rutinas, sesiones, series, misiones marcadas, pausas, confirmaciones, **bloqueos por dolor**, **puntajes medidos** de cada día y **misiones del día** (D2). Estos tres últimos son hechos de ese momento: recalcularlos con datos posteriores cambiaría el pasado (P4), y un bloqueo no se levanta por borrar la serie (DES-D3-04). XP, nivel, atributos actuales, racha, semana cumplida y logros **se calculan** cada vez desde los hechos con las funciones de `domain/`; el rango mostrado sale de los puntajes medidos.
 
 - Ventaja: recalcular desde cero da siempre lo mismo (P5), editar o borrar una serie no deja nada desincronizado, y las migraciones solo mueven hechos.
 - Costo medido sobre el caso de PAR-67 (200 sesiones, 5.000 series): calcular todo es recorrer arrays en memoria; presupuesto ≤ 50 ms en un celular de gama media, que entra en el segundo de REQ-F5-15 y REQ-F7-11. Lo prueba un test de rendimiento con datos generados (TASK de la Fase 4).
-- Lo único que se guarda "calculado" es la **foto del plan** dentro de cada sesión (qué ejercicios y cuántas series tocaban), porque es un hecho de ese día y el plan puede cambiar después (REQ-F4-07).
+- También se guarda la **foto del plan** dentro de cada sesión (qué ejercicios y cuántas series tocaban), porque es un hecho de ese día y el plan puede cambiar después (REQ-F4-07).
 
 ## DES-D1-04 · Service worker, caché y actualizaciones
 
@@ -86,6 +86,7 @@ Cubre: REQ-F9-07, REQ-F1-09
 - El código de la app no llama a `fetch`, `XMLHttpRequest`, `sendBeacon` ni WebSocket. Lo controla un test que busca esas llamadas en `src/` (fuera de los tests).
 - `Content-Security-Policy` en el HTML: `default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; form-action 'self'; base-uri 'self'`; sin scripts ni fuentes de terceros.
 - e2e: un recorrido completo (inicio, test, sesión, exportar) con Playwright registra todos los pedidos; pasa con 0 pedidos a otro origen y **0 pedidos de cualquier tipo** (con o sin cuerpo, imágenes incluidas) después de la carga inicial, salvo los archivos de la lista del precache. Así un dato en la URL de una imagen tampoco puede salir.
+- Los datos de salud no van a la consola ni a mensajes de error: Biome con `noConsole` en `src/` (fuera de los tests); los errores muestran un código, no valores.
 - Exportar genera el archivo en el navegador (`Blob` + descarga o `navigator.share` con el archivo); sale del dispositivo solo si la persona lo comparte.
 
 ## DES-D1-06 · Presupuestos de rendimiento y accesibilidad
@@ -147,9 +148,9 @@ sequenceDiagram
   participant D as data (Dexie)
   participant M as domain/progresion
   P->>UI: Dolor 7 en press banca
-  UI->>D: guardar serie con dolor
-  UI->>M: estadoEjercicio(historial)
-  M-->>UI: bloqueado (PAR-35), alternativa: press con mancuernas agarre neutro
+  UI->>M: reaccionDolor(serie, historial)
+  M-->>UI: cortar y bloquear (PAR-35), alternativa: press con mancuernas agarre neutro
+  UI->>D: una transacción: serie + bloqueo (id = id de la serie)
   UI-->>P: Ejercicio cortado y bloqueado, sugiere consultar a un profesional
   Note over P,UI: Días después
   P->>UI: Desbloquear (confirma el aviso)

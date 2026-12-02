@@ -2,9 +2,10 @@
 Reemplaza a `handoff.md` y `pasos-al-volver.md` de Infiltown. §0 y §1 se leen al arrancar cada chat; el resto es historial (grep).
 
 ## 0. Fase actual
-Fase 3 (diseño): cierre en curso. Lotes 1 y 2 mergeados (PR #7 y #8). Dos verificadores críticos encontraron fallas de lógica; están corregidas en D1 0.2.0, D2 0.2.0, D3 0.3.0, F4-plan 0.4.0, F5-registro 0.1.0 y F8-misiones 0.2.0. D24 a D27 respondidas, todas a) (alcance 0.11.0, F6 0.4.0, F8 0.2.0). Sigue: segunda pasada de verificación y cierre.
+Fase 3 (diseño): cierre en curso. Lotes 1 y 2 mergeados (PR #7 y #8). Segunda revisión crítica corregida en D1 0.3.0, D2 0.3.0, D3 0.4.0, F4-plan 0.4.1, F5-registro 0.2.0 y F8-misiones 0.2.1 (PR #10). Abiertas D28 a D37 (tabla al final de D3; el texto ya usa la recomendada). Falta diseño (DES) para 32 REQ de F1, F2, F3, F10 y F11: va como lote 3. Sigue: decisiones de Mauro, lote 3, tercera pasada y cierre.
 
 ## 1. Lo último
+- 2026-12-02: segunda revisión crítica de la Fase 3: fallas corregidas; D28 a D37 abiertas para Mauro; hueco de DES en F1, F2, F3, F10 y F11 detectado.
 - 2026-12-02: revisión crítica de la Fase 3 (dos verificadores): fallas corregidas; D24 a D27 respondidas por Mauro, todas a).
 - 2026-12-02: Fase 3, lote 2: `specs/diseno/F4-plan.md` (plantillas por huecos, verificadas en 184.320 combinaciones) y `F8-misiones.md`. D22 respondida: los obligatorios van completos con 3 series aunque pasen los minutos (F4 0.5.0). D23 respondida: b) bloque de 8 minutos tras la sesión más corta (F4 0.4.0).
 - 2026-12-02: nivel de experiencia elegido por cada persona (PAR-59, alcance 0.9.0). D20 respondida (a): carga inicial sugerida según marca, nivel y zonas (REQ-F6-14, alcance 0.10.0).
@@ -22,7 +23,7 @@ Fase 3 (diseño): cierre en curso. Lotes 1 y 2 mergeados (PR #7 y #8). Dos verif
 
 ## 2. Lo que tiene que hacer Mauro
 - Dar el OK (o correcciones) a la configuración.
-- Dar el OK al lote 1 de la Fase 3 (stack confirmado sin cambios).
+- Responder D28 a D37 (tabla al final de `specs/diseno/D3-motor-reglas.md`).
 
 ## 3. Historial
 (vacío)
