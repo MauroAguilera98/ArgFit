@@ -38,7 +38,7 @@ const NOMBRE_ZONA: Readonly<Record<string, string>> = {
   tobillos: "tus tobillos",
 };
 /** Con 7 o más en el chequeo de zonas (REQ-F6-10, D41): respirar, postura y descansar; no se camina. */
-const MISIONES_DE_DESCANSO: readonly IdMision[] = ["M13", "M12", "M16"];
+export const MISIONES_DE_DESCANSO: readonly IdMision[] = ["M13", "M12", "M16"];
 const DOLOR_DESCANSO = 7;
 
 export const esIdMision = (id: string): id is IdMision => id in CATALOGO_MISIONES;
@@ -51,7 +51,7 @@ export function textoDeMision(id: string, zona: string | null = null): string {
   if (zona === null)
     return id === "M02" ? "Hacé el calentamiento con movilidad suave de hoy" : `Hacé ${SIN_ZONA}, 5 minutos`;
   const nombre = NOMBRE_ZONA[zona] ?? zona;
-  return base.replace("{zona}", id === "M02" ? zona : nombre);
+  return base.replace("{zona}", nombre);
 }
 
 /** Compara una zona del test con una declarada: sin tildes, sin mayúsculas y sin plural. */
@@ -67,7 +67,10 @@ export function zonaDeMision(
   declaradas: readonly string[],
   chequeo: Readonly<Record<string, number>>,
   zonasDolor: readonly string[] = [],
+  /** Hubo un dolor reciente sin zona ("otra" o sin dato): por prudencia veta todas las zonas (fail-closed). */
+  dolorSinZona = false,
 ): string | null {
+  if (dolorSinZona) return null;
   const todos = completos(tests, "movilidad");
   const ultimo = todos[todos.length - 1];
   if (ultimo === undefined) return null;
@@ -147,13 +150,17 @@ const diasDeMovilidadDe = (plan: PlanDias): number[] => {
  */
 export function reemplazarPorDescanso(guardadas: readonly string[], cumplidas: readonly string[]): string[] {
   const quedan = guardadas.filter((m) => cumplidas.includes(m));
-  for (const m of MISIONES_DE_DESCANSO) if (quedan.length < 3 && !quedan.includes(m)) quedan.push(m);
-  return quedan;
+  const libres = Math.max(0, 3 - quedan.length);
+  // Las pendientes se reemplazan por M13, M12 y M16 en ese orden; M16 ("Descansá hoy") siempre queda disponible.
+  const candidatas = MISIONES_DE_DESCANSO.filter((m) => !quedan.includes(m));
+  const nuevas = libres === 0 ? [] : candidatas.slice(Math.max(0, candidatas.length - libres));
+  const lista = [...quedan, ...nuevas];
+  return lista.includes("M16") ? lista : [...lista, "M16"];
 }
 
 /** Misiones que dependen de una sesión terminada: si se borra, se restan con ella (D32). */
 export const misionesDeSesion = (tipo: Sesion["tipo"]): IdMision[] =>
-  tipo === "fuerza" ? ["M01", "M02", "M03", "M04"] : ["M11"];
+  tipo === "fuerza" ? ["M01", "M02", "M03", "M04"] : tipo === "movilidad" ? ["M11"] : [];
 
 export type HechosDelDia = {
   sesiones: readonly Sesion[];
@@ -172,7 +179,11 @@ export function cumplidasSolas(ids: readonly string[], dia: DiaLogico, h: Hechos
     clavesDe !== undefined &&
     clavesDe.length > 0 &&
     fuerza.some((s) => clavesDe.every((c) => s.marcasHecho.includes(c)));
-  const trabajo = h.series.filter((s) => !s.calentamiento && fuerza.some((f) => f.id === s.sesionId));
+  // M04: alguna sesión hecha del día con todas sus series de trabajo con RIR.
+  const conRir = fuerza.some((f) => {
+    const propias = h.series.filter((x) => x.sesionId === f.id && !x.calentamiento);
+    return propias.length > 0 && propias.every((x) => x.rir !== null);
+  });
   const salida: IdMision[] = [];
   for (const id of ids) {
     if (!esIdMision(id) || CATALOGO_MISIONES[id].cumple !== "sola") continue;
@@ -184,7 +195,7 @@ export function cumplidasSolas(ids: readonly string[], dia: DiaLogico, h: Hechos
           : id === "M03"
             ? conMarcas(h.claves?.cierre)
             : id === "M04"
-              ? trabajo.length > 0 && trabajo.every((s) => s.rir !== null)
+              ? conRir
               : id === "M11"
                 ? delDia.some((s) => s.tipo === "movilidad" && (s.estado === "completa" || s.estado === "incompleta"))
                 : id === "M20"

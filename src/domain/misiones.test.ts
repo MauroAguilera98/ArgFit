@@ -114,8 +114,22 @@ describe("misiones del día (REQ-F8-01)", () => {
   });
 
   it("TST-F8-018 reemplazo con la lista guardada: se conservan las ya cumplidas", () => {
-    expect(reemplazarPorDescanso(["M01", "M02", "M04"], ["M01"])).toEqual(["M01", "M13", "M12"]);
+    expect(reemplazarPorDescanso(["M01", "M02", "M04"], ["M01"])).toEqual(["M01", "M12", "M16"]);
     expect(reemplazarPorDescanso(["M01", "M02", "M04"], [])).toEqual(["M13", "M12", "M16"]);
+  });
+
+  it("TST-F8-018 M16 'Descansá hoy' siempre queda disponible, aunque ya haya cumplidas", () => {
+    expect(reemplazarPorDescanso(["M01", "M02", "M04"], ["M01", "M02"])).toContain("M16");
+    expect(reemplazarPorDescanso(["M01", "M02", "M04"], ["M01", "M02", "M04"])).toEqual(["M01", "M02", "M04", "M16"]);
+    const sinDuplicar = reemplazarPorDescanso(["M13", "M10", "M01"], ["M13", "M10"]);
+    expect(new Set(sinDuplicar).size).toBe(sinDuplicar.length);
+  });
+
+  it("TST-F8-018 una cumplida de caminar se conserva pero no se suma ninguna otra", () => {
+    const r = reemplazarPorDescanso(["M10", "M12", "M13"], ["M10"]);
+    expect(r.filter((m) => m === "M10")).toHaveLength(1);
+    expect(r).toContain("M16");
+    expect(r).toEqual(["M10", "M12", "M16"]);
   });
 
   it("TST-F8-017 la zona de M02 y M14 nunca es una declarada ni una con dolor (D41)", () => {
@@ -124,6 +138,14 @@ describe("misiones del día (REQ-F8-01)", () => {
     expect(zonaDeMision(t, ["cadera"], { hombro: 3 })).not.toBe("hombros");
     expect(zonaDeMision(t, [], {}, ["cadera", "hombros"])).not.toMatch(/cadera|hombros/);
     expect(zonaDeMision([], [], {})).toBeNull();
+    // Bordes: columna torácica y tobillos tienen nombre propio y también se vedan si están declaradas.
+    const bajas = [test({ toracica: 0, tobillos: 1 })];
+    expect(zonaDeMision(bajas, [], {})).toBe("toracica");
+    expect(textoDeMision("M14", "toracica")).toContain("torácica");
+    expect(zonaDeMision(bajas, ["torácica"], {})).toBe("tobillos");
+    expect(zonaDeMision(bajas, ["tobillo"], {})).toBe("toracica");
+    expect(textoDeMision("M02", "tobillos")).toContain("tobillos");
+    expect(zonaDeMision(bajas, [], {}, [], true)).toBeNull();
     expect(textoDeMision("M14", null)).toContain("suave");
   });
 
@@ -185,8 +207,21 @@ describe("misiones que se cumplen solas (REQ-F8-02)", () => {
     expect(cumplidasSolas(["M02"], MARTES, { ...h, claves: { cal: ["cal:a"], cierre: [] } })).toEqual(["M02"]);
   });
 
-  it("TST-F8-006 borrar la sesión resta las misiones que dependían de ella (D32)", () => {
-    expect(misionesDeSesion("fuerza")).toContain("M01");
+  it("TST-F8-006 borrar la sesión resta de verdad: sin la sesión ninguna misión suya queda cumplida (D32)", () => {
+    const con = { sesiones: [sesion()], series: [serieDe()], tests: [] };
+    const ids = misionesDeSesion("fuerza");
+    expect(cumplidasSolas(ids, MARTES, con)).toEqual(["M01", "M04"]);
+    expect(cumplidasSolas(ids, MARTES, { ...con, sesiones: [], series: [] })).toEqual([]);
     expect(misionesDeSesion("movilidad")).toEqual(["M11"]);
+    expect(misionesDeSesion("postura")).toEqual([]);
+  });
+
+  it("TST-F8-006 M04 se sostiene con otra sesión que sí anotó el RIR, y cae si solo queda la que no lo anotó", () => {
+    const a = sesion({ id: "A" });
+    const b = sesion({ id: "B" });
+    const sA = serieDe({ id: "A:0:EJ-001:1", sesionId: "A", rir: null });
+    const sB = serieDe({ id: "B:0:EJ-001:1", sesionId: "B", rir: 2 });
+    expect(cumplidasSolas(["M04"], MARTES, { sesiones: [a, b], series: [sA, sB], tests: [] })).toEqual(["M04"]);
+    expect(cumplidasSolas(["M04"], MARTES, { sesiones: [a], series: [sA], tests: [] })).toEqual([]);
   });
 });

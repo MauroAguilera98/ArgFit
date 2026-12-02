@@ -11,6 +11,7 @@ import { ejercicioCarga, pasoDe } from "../data/ajustes";
 import { type Candado, crearCandado, entornoDelNavegador } from "../data/candado";
 import type { ArgFitDb } from "../data/db";
 import { type EstadoInicio, responderPerfil } from "../data/inicio";
+import { guardarChequeoDescanso } from "../data/progreso";
 import { leerBloqueados, leerRutinaVigente } from "../data/rutinas";
 import { asignarZonaDolor, type Contexto, guardarSerie } from "../data/series";
 import { editarSesion, empezarSesion, leerSesionEnCurso, revisarAbandonada, terminarSesion } from "../data/sesiones";
@@ -602,7 +603,12 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
           })
         }
         alEmpezar={(chequeo, adaptada) => void empezar(v.entorno, v.indice, chequeo, adaptada.ejercicios)}
-        alDescansar={() => irA("/")}
+        alDescansar={(chequeo) => {
+          // El chequeo queda guardado sin crear una sesión: las misiones del día lo leen (D41).
+          void guardarChequeoDescanso(base.db, base.generacion, chequeo, Date.now())
+            .catch(() => undefined)
+            .finally(() => irA("/"));
+        }}
         alMovilidad={() => irA("/sesion/movilidad")}
       />
     );

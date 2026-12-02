@@ -1,4 +1,4 @@
-// REQ-F11-02 · REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F7-031 · TST-F11-002 · TST-F11-003 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01
+// REQ-F11-02 · REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F7-031 · TST-F11-002 · TST-F11-003 · TST-F5-017 · TST-F8-017 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
@@ -7,9 +7,16 @@ import type { Perfil } from "../domain/tipos";
 import { xpTotal } from "../domain/xp";
 import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
 import { armarArchivo, leerDatosParaExportar } from "./exportar";
-import { asegurarMisionesDelDia, cerrarAvisos, leerAvisos, leerHechos, marcarMision } from "./progreso";
+import {
+  asegurarMisionesDelDia,
+  cerrarAvisos,
+  guardarChequeoDescanso,
+  leerAvisos,
+  leerHechos,
+  marcarMision,
+} from "./progreso";
 import { type Contexto, guardarSerie, idDeSerie } from "./series";
-import { empezarSesion, terminarSesion } from "./sesiones";
+import { borrarSesion, editarSesion, empezarSesion, terminarSesion } from "./sesiones";
 
 let db: ArgFitDb;
 let ctx: Contexto;
@@ -55,10 +62,20 @@ afterEach(async () => {
   await db.delete();
 });
 
-const sesionHecha = async (ahora: number, o: { chequeo?: string[]; rir?: number | null } = {}) => {
+const sesionHecha = async (
+  ahora: number,
+  o: {
+    chequeo?: string[];
+    rir?: number | null;
+    id?: string;
+    marcas?: string[];
+    claves?: { cal: string[]; cierre: string[] };
+  } = {},
+) => {
+  const id = o.id ?? "s1";
   const dia = "2026-12-01";
   await empezarSesion(ctx, {
-    id: "s1",
+    id,
     tipo: "fuerza",
     ahora,
     versionRutinaId: null,
@@ -68,8 +85,8 @@ const sesionHecha = async (ahora: number, o: { chequeo?: string[]; rir?: number 
   });
   await guardarSerie(ctx, {
     serie: {
-      id: idDeSerie("s1", 0, "EJ-001", 1),
-      sesionId: "s1",
+      id: idDeSerie(id, 0, "EJ-001", 1),
+      sesionId: id,
       ejercicioId: "EJ-001",
       diaLogico: dia,
       carga: 5000,
@@ -88,7 +105,8 @@ const sesionHecha = async (ahora: number, o: { chequeo?: string[]; rir?: number 
     ejercicios: BIBLIOTECA,
     ahora: ahora + 60_000,
   });
-  await terminarSesion(ctx, "s1", ahora + 120_000, "completa");
+  if (o.marcas !== undefined) await editarSesion(ctx, id, { marcasHecho: o.marcas }, ahora + 90_000);
+  await terminarSesion(ctx, id, ahora + 120_000, "completa", o.claves);
 };
 const xp = async () => xpTotal(await leerHechos(db), local(2026, 12, 2)).xp;
 
@@ -121,22 +139,21 @@ describe("cumplirse solas y una sola vez (REQ-F8-02)", () => {
     expect(despues - antes).toBe(100 + 20 * cumplidas);
   });
 
-  it("TST-F8-005 tocar de nuevo o terminar otra sesión no suma XP otra vez", async () => {
-    await asegurarMisionesDelDia(db, generacion, MARTES);
+  it("TST-F8-005 tocar una misión de 1 toque dos veces o terminar otra sesión no suma XP otra vez", async () => {
+    await db.misionesDia.put({ diaLogico: "2026-12-01", misiones: ["M01", "M10", "M12"], guardadaEn: MARTES });
     await sesionHecha(MARTES);
-    const antes = await xp();
-    const cuantas = await db.misiones.count();
-    await terminarSesion(ctx, "s1", MARTES + 200_000, "completa").catch(() => undefined);
-    const lista = (await asegurarMisionesDelDia(db, generacion, MARTES + 300_000))?.misiones ?? [];
-    const toque = lista.find((m) => ["M10", "M12", "M13", "M14", "M15"].includes(m.id))?.id;
-    if (toque !== undefined) {
-      expect(await marcarMision(db, generacion, toque, MARTES + 400_000)).toBe(true);
-      const unaVez = await xp();
-      await marcarMision(db, generacion, toque, MARTES + 500_000);
-      expect(await xp()).toBe(unaVez);
-    }
-    expect(await xp()).toBeGreaterThanOrEqual(antes);
-    expect(await db.misiones.count()).toBeGreaterThanOrEqual(cuantas);
+    const conSesion = await xp();
+    const filas = await db.misiones.count();
+    expect(await marcarMision(db, generacion, "M10", MARTES + 400_000)).toBe(true);
+    expect(await xp()).toBe(conSesion + 20);
+    expect(await db.misiones.count()).toBe(filas + 1);
+    await marcarMision(db, generacion, "M10", MARTES + 500_000);
+    expect(await xp()).toBe(conSesion + 20);
+    expect(await db.misiones.count()).toBe(filas + 1);
+    // Una segunda sesión del mismo día no vuelve a cumplir ni a sumar "Completá la sesión de hoy".
+    await sesionHecha(MARTES + 3_600_000, { id: "s2" });
+    expect(await db.misiones.count()).toBe(filas + 1);
+    expect(await xp()).toBe(conSesion + 20);
   });
 
   it("TST-F8-005 una misión que no está en la lista de hoy no se puede marcar", async () => {
@@ -158,9 +175,9 @@ describe("chequeo de 7 o más (REQ-F8-07)", () => {
     await sesionHecha(MARTES, { chequeo: ["lumbar:8"], rir: null });
     const v = await asegurarMisionesDelDia(db, generacion, MARTES + 400_000);
     const ids = v?.misiones.map((m) => m.id) ?? [];
-    expect(ids).toContain("M01");
+    expect(ids).toContain("M16");
     expect(ids).not.toContain("M10");
-    expect(ids).toEqual(expect.arrayContaining(["M13", "M12"]));
+    expect(ids).toEqual(["M01", "M12", "M16"]);
     expect(v?.misiones.find((m) => m.id === "M01")?.cumplida).toBe(true);
   });
 });
@@ -188,5 +205,149 @@ describe("exportar con logros reales (REQ-F11-02)", () => {
     const archivo = armarArchivo(await leerDatosParaExportar(db), ahora);
     expect(archivo.calculado.logros).toContain("sesiones-1");
     expect(armarArchivo(await leerDatosParaExportar(db), ahora).calculado.logros).toEqual(archivo.calculado.logros);
+  });
+});
+
+describe("Descansar hoy, D41 y D32 por el camino real", () => {
+  it("TST-F8-018 'Descansar hoy' guarda el chequeo sin crear sesión y la lista pasa a M13, M12 y M16", async () => {
+    const antes = await asegurarMisionesDelDia(db, generacion, MARTES);
+    expect(antes?.misiones.map((m) => m.id)).toContain("M01");
+    await guardarChequeoDescanso(db, generacion, { lumbar: 8 }, MARTES + 60_000);
+    expect(await db.sesiones.count()).toBe(0);
+    const despues = await asegurarMisionesDelDia(db, generacion, MARTES + 120_000);
+    expect(despues?.misiones.map((m) => m.id)).toEqual(["M13", "M12", "M16"]);
+  });
+
+  it("TST-F8-018 con un chequeo de 7 o más una misión de caminar se rechaza aunque estuviera en la lista", async () => {
+    await db.misionesDia.put({ diaLogico: "2026-12-01", misiones: ["M10", "M12", "M16"], guardadaEn: MARTES });
+    await guardarChequeoDescanso(db, generacion, { lumbar: 9 }, MARTES);
+    expect(await marcarMision(db, generacion, "M10", MARTES + 1000)).toBe(false);
+    expect(await marcarMision(db, generacion, "M12", MARTES + 1000)).toBe(true);
+    expect((await db.misiones.toArray()).map((m) => m.misionId)).toEqual(["M12"]);
+  });
+
+  it("TST-F5-017 borrar una de dos sesiones reevalúa cada misión: sin quien la sostenga se resta (D32)", async () => {
+    const claves = { cal: [], cierre: ["cierre:EJ-1"] };
+    await db.misionesDia.put({ diaLogico: "2026-12-01", misiones: ["M01", "M03", "M04"], guardadaEn: MARTES });
+    await sesionHecha(MARTES, { id: "A", rir: null, claves });
+    await sesionHecha(MARTES + 3_600_000, { id: "B", rir: 2, marcas: ["cierre:EJ-1"], claves });
+    expect((await db.misiones.toArray()).map((m) => m.misionId).sort()).toEqual(["M01", "M03", "M04"]);
+    await borrarSesion(ctx, "B", MARTES + 7_200_000);
+    expect((await db.misiones.toArray()).map((m) => m.misionId)).toEqual(["M01"]);
+  });
+
+  it("TST-F8-006 quitar las marcas de la sesión reevalúa sus misiones al editarla", async () => {
+    const claves = { cal: [], cierre: ["cierre:EJ-1"] };
+    await db.misionesDia.put({ diaLogico: "2026-12-01", misiones: ["M01", "M03", "M04"], guardadaEn: MARTES });
+    await sesionHecha(MARTES, { id: "A", rir: 2, marcas: ["cierre:EJ-1"], claves });
+    expect((await db.misiones.toArray()).map((m) => m.misionId)).toContain("M03");
+    await editarSesion(ctx, "A", { marcasHecho: [] }, MARTES + 500_000);
+    expect((await db.misiones.toArray()).map((m) => m.misionId).sort()).toEqual(["M01", "M04"]);
+  });
+
+  it("TST-F8-017 un dolor en una zona no declarada veta esa zona hasta el día 14 y no el 15 (D38)", async () => {
+    await db.tests.put({
+      id: "t",
+      tipo: "movilidad",
+      fecha: local(2026, 11, 1),
+      valores: Object.fromEntries(
+        ["hombros", "toracica", "cadera", "isquiotibiales", "tobillos"].flatMap((z) => [
+          [`${z}_izquierdo`, z === "cadera" ? 0 : 4],
+          [`${z}_derecho`, z === "cadera" ? 0 : 4],
+        ]),
+      ),
+      completo: true,
+      pesoCorporal: null,
+    });
+    // Dolor de 5 en la cadera el 10 de noviembre (no está entre las zonas declaradas).
+    await db.sesiones.put({
+      id: "viejo",
+      tipo: "fuerza",
+      diaLogico: "2026-11-10",
+      inicio: local(2026, 11, 10),
+      fin: local(2026, 11, 10) + 1,
+      creadaEn: local(2026, 11, 10),
+      estado: "completa",
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [],
+      marcasHecho: [],
+      chequeoZonas: [],
+      cerradaSola: false,
+      cargadaDespues: false,
+    });
+    await db.series.put({
+      id: idDeSerie("viejo", 0, "EJ-001", 1),
+      sesionId: "viejo",
+      ejercicioId: "EJ-001",
+      diaLogico: "2026-11-10",
+      carga: 5000,
+      cargaIngresada: 50,
+      unidad: "kg",
+      reps: 5,
+      segundos: null,
+      rir: 2,
+      calentamiento: false,
+      dolor: 5,
+      punzante: false,
+      zonaDolor: "cadera",
+      confirmadaEn: local(2026, 11, 10, 12),
+    });
+    const dia14 = await asegurarMisionesDelDia(db, generacion, local(2026, 11, 24, 9));
+    const dia15 = await asegurarMisionesDelDia(db, generacion, local(2026, 11, 25, 9));
+    expect(dia14?.zona).not.toBe("cadera");
+    expect(dia15?.zona).toBe("cadera");
+  });
+
+  it("TST-F8-017 un dolor reciente con zona 'otra' o sin zona veta todas las zonas (fail-closed)", async () => {
+    await db.tests.put({
+      id: "t",
+      tipo: "movilidad",
+      fecha: local(2026, 11, 1),
+      valores: Object.fromEntries(
+        ["hombros", "toracica", "cadera", "isquiotibiales", "tobillos"].flatMap((z) => [
+          [`${z}_izquierdo`, 2],
+          [`${z}_derecho`, 2],
+        ]),
+      ),
+      completo: true,
+      pesoCorporal: null,
+    });
+    const vista = await asegurarMisionesDelDia(db, generacion, local(2026, 11, 20, 9));
+    expect(vista?.zona).not.toBeNull();
+    await db.sesiones.put({
+      id: "r",
+      tipo: "fuerza",
+      diaLogico: "2026-11-21",
+      inicio: 1,
+      fin: 2,
+      creadaEn: 1,
+      estado: "completa",
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [],
+      marcasHecho: [],
+      chequeoZonas: [],
+      cerradaSola: false,
+      cargadaDespues: false,
+    });
+    await db.series.put({
+      id: idDeSerie("r", 0, "EJ-001", 1),
+      sesionId: "r",
+      ejercicioId: "EJ-001",
+      diaLogico: "2026-11-21",
+      carga: 5000,
+      cargaIngresada: 50,
+      unidad: "kg",
+      reps: 5,
+      segundos: null,
+      rir: 2,
+      calentamiento: false,
+      dolor: 6,
+      punzante: false,
+      zonaDolor: "otra",
+      confirmadaEn: local(2026, 11, 21, 12),
+    });
+    expect((await asegurarMisionesDelDia(db, generacion, local(2026, 11, 22, 9)))?.zona).toBeNull();
   });
 });

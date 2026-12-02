@@ -35,7 +35,10 @@ type Base = { db: ArgFitDb; generacion: number };
 export function MisionesHoy({ base }: { base: Base }) {
   const { db, generacion } = base;
   const [hoy, setHoy] = useState<VistaMisiones | null>(null);
+  // La lista se vuelve a pedir cuando cambia el chequeo de hoy (también el de "Descansar hoy"), no solo al montar.
+  const chequeo = useLiveQuery(async () => JSON.stringify((await db.meta.get("chequeoDescanso"))?.valor ?? null), [db]);
   useEffect(() => {
+    if (chequeo === undefined) return;
     let vivo = true;
     void asegurarMisionesDelDia(db, generacion, Date.now())
       .then(async (v) => {
@@ -46,7 +49,7 @@ export function MisionesHoy({ base }: { base: Base }) {
     return () => {
       vivo = false;
     };
-  }, [db, generacion]);
+  }, [db, generacion, chequeo]);
   const dia = hoy?.dia;
   const hechas = useLiveQuery(
     async () =>

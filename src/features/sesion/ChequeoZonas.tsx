@@ -14,8 +14,8 @@ type Props = {
   adaptar: (chequeo: Chequeo) => SesionAdaptada;
   /** Empezar con esta sesión (la planificada o la adaptada) y lo que marcó la persona. */
   alEmpezar: (chequeo: Chequeo, adaptada: SesionAdaptada) => void;
-  /** "Descansar hoy": no se crea ninguna sesión. */
-  alDescansar: () => void;
+  /** "Descansar hoy": no se crea ninguna sesión; el chequeo se guarda para las misiones del día. */
+  alDescansar: (chequeo: Chequeo) => void;
   /** Ofrece la sesión de movilidad suave en lugar de la de fuerza. */
   alMovilidad: () => void;
   nombres?: (id: string) => string;
@@ -65,7 +65,7 @@ export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilid
             </button>
             {!adaptada.proponerDescanso && (
               <p>
-                <button type="button" style={{ ...boton, width: "100%" }} onClick={alDescansar}>
+                <button type="button" style={{ ...boton, width: "100%" }} onClick={() => alDescansar(chequeo)}>
                   Descansar hoy
                 </button>
               </p>
@@ -79,7 +79,7 @@ export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilid
               Marcaste un dolor de 7 o más. Te sugerimos descansar y consultar a un profesional de la salud antes de
               volver a entrenar.
             </p>
-            <button type="button" style={{ ...boton, width: "100%" }} onClick={alDescansar}>
+            <button type="button" style={{ ...boton, width: "100%" }} onClick={() => alDescansar(chequeo)}>
               Descansar hoy
             </button>
           </section>

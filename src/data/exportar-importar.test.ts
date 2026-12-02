@@ -458,6 +458,16 @@ describe("importar (DES-D2-04)", () => {
       { codigo: "ARGFIT-D2-RANGO", tabla: "misiones", campo: "diaLogico" },
     ],
     [
+      "una misión que no está en el catálogo",
+      poner("misiones", "misionId", "M99"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "misiones", campo: "misionId" },
+    ],
+    [
+      "un id de misión que no es día:misión",
+      poner("misiones", "id", "cualquiera"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "misiones", campo: "id" },
+    ],
+    [
       "un día lógico de misiones del día mal escrito",
       poner("misionesDia", "diaLogico", "ayer"),
       { codigo: "ARGFIT-D2-RANGO", tabla: "misionesDia", campo: "diaLogico" },

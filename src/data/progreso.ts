@@ -6,17 +6,18 @@ import {
   cumplidasSolas,
   type EntradaMisiones,
   type HechosDelDia,
+  MISIONES_DE_DESCANSO,
   maxChequeo,
   misionesDelDia,
-  misionesDeSesion,
   reemplazarPorDescanso,
   zonaDeMision,
 } from "../domain/misiones";
 import type { Marca } from "../domain/personaje";
-import { zonasDolorNoDeclaradas, zonasDolorVigentes } from "../domain/progresion/zonas";
+import { hayCorteDolor } from "../domain/progresion/bajadas";
+import { ZONA_OTRA, zonasDolorNoDeclaradas, zonasDolorVigentes } from "../domain/progresion/zonas";
 import { sugerirRetest } from "../domain/retest";
 import { terminarPausaAntes, validarPausa } from "../domain/semana";
-import { diaLogico, horaEfectiva, sumarDias } from "../domain/tiempo";
+import { diaLogico, diasEntre, horaEfectiva, sumarDias } from "../domain/tiempo";
 import type { DiaLogico, Instante, Pausa } from "../domain/tipos";
 import type { MisionCumplida } from "../domain/xp";
 import type { ArgFitDb } from "./db";
@@ -53,6 +54,40 @@ export function chequeoDeSesiones(sesiones: readonly { chequeoZonas: string[] }[
   return salida;
 }
 
+/** Guarda el chequeo de zonas de un día en que se eligió "Descansar hoy": no crea una sesión (REQ-F6-10, D41). */
+export function guardarChequeoDescanso(
+  db: ArgFitDb,
+  generacion: number,
+  chequeo: Readonly<Record<string, number>>,
+  ahora: Instante,
+): Promise<void> {
+  return diaDe(db, ahora).then((dia) =>
+    escribir(db, [db.meta], { generacion }, async () => {
+      const previo = (await db.meta.get("chequeoDescanso"))?.valor as
+        | { diaLogico?: string; chequeo?: Record<string, number> }
+        | undefined;
+      const mismoDia = previo?.diaLogico === dia ? (previo.chequeo ?? {}) : {};
+      const unido: Record<string, number> = { ...mismoDia };
+      for (const [z, v] of Object.entries(chequeo)) unido[z] = Math.max(unido[z] ?? 0, v);
+      await db.meta.put({ clave: "chequeoDescanso", valor: { diaLogico: dia, chequeo: unido } });
+    }),
+  );
+}
+
+/** El chequeo de hoy: el de las sesiones del día más el de "Descansar hoy"; por zona, el dolor mayor. */
+async function chequeoDelDia(db: ArgFitDb, dia: DiaLogico, sesiones: readonly { chequeoZonas: string[] }[]) {
+  const salida = chequeoDeSesiones(sesiones);
+  const guardado = (await db.meta.get("chequeoDescanso"))?.valor as
+    | { diaLogico?: string; chequeo?: Record<string, number> }
+    | undefined;
+  if (guardado?.diaLogico === dia) {
+    for (const [z, v] of Object.entries(guardado.chequeo ?? {})) {
+      if (Number.isFinite(v)) salida[z] = Math.max(salida[z] ?? 0, v);
+    }
+  }
+  return salida;
+}
+
 export const idDeMision = (dia: DiaLogico, misionId: string): string => `${dia}:${misionId}`;
 
 /** El día lógico efectivo de `ahora` (el reloj atrasado no baja el día, DES-D3-01). */
@@ -82,22 +117,30 @@ export async function leerEntradaMisiones(
     perfil,
     tests,
     pausas,
-    chequeo: chequeoDeSesiones(delDia),
+    chequeo: await chequeoDelDia(db, dia, delDia),
     retest: sugerirRetest(tests, descartado, ahoraEf),
   };
 }
 
-/** Las zonas con dolor reciente fuera de las declaradas (D38), para que M02 y M14 no las nombren. */
+/**
+ * Las zonas con dolor reciente fuera de las declaradas (D38) y si hubo un dolor reciente sin zona ("otra" o sin dato), que
+ * por prudencia veta todas las zonas de M02 y M14. Con la hora efectiva: el día 14 todavía cuenta, el 15 no.
+ */
 async function zonasConDolor(
   db: ArgFitDb,
   dia: DiaLogico,
   declaradas: readonly string[],
-  ahora: Instante,
-): Promise<string[]> {
+  ahoraEf: Instante,
+): Promise<{ zonas: string[]; sinZona: boolean }> {
   // Por el índice de las sesiones recientes y el de las series de cada una: no se recorren todas las series (DES-D1-06).
   const recientes = await db.sesiones.where("diaLogico").aboveOrEqual(sumarDias(dia, -14)).toArray();
   const series = (await Promise.all(recientes.map((s) => db.series.where("sesionId").equals(s.id).toArray()))).flat();
-  return zonasDolorVigentes(zonasDolorNoDeclaradas(series, declaradas), ahora);
+  const hoy = diaLogico(ahoraEf);
+  const vigente = (s: { confirmadaEn: Instante }) => diasEntre(diaLogico(s.confirmadaEn), hoy) <= 14;
+  const sinZona = series.some(
+    (s) => hayCorteDolor(s) && vigente(s) && (s.zonaDolor === null || s.zonaDolor === ZONA_OTRA),
+  );
+  return { zonas: zonasDolorVigentes(zonasDolorNoDeclaradas(series, declaradas), ahoraEf), sinZona };
 }
 
 export type MisionDelDia = { id: string; cumplida: boolean };
@@ -130,11 +173,18 @@ export async function asegurarMisionesDelDia(
       }
     }
     const hechasIds = new Set(hechas.map((m) => m.misionId));
+    const dolor = await zonasConDolor(
+      db,
+      dia,
+      entrada.perfil.zonasSensibles,
+      horaEfectiva(ahora, await leerMaxAhora(db)),
+    );
     const zona = zonaDeMision(
       entrada.tests,
       entrada.perfil.zonasSensibles,
       entrada.chequeo,
-      await zonasConDolor(db, dia, entrada.perfil.zonasSensibles, ahora),
+      dolor.zonas,
+      dolor.sinZona,
     );
     return { dia, misiones: guardada.map((id) => ({ id, cumplida: hechasIds.has(id) })), zona };
   });
@@ -144,7 +194,8 @@ export async function asegurarMisionesDelDia(
 async function cumplir(db: ArgFitDb, dia: DiaLogico, misionId: string, ahora: Instante): Promise<void> {
   const id = idDeMision(dia, misionId);
   if ((await db.misiones.get(id)) === undefined) {
-    await db.misiones.put({ id, diaLogico: dia, misionId, hechaEn: ahora });
+    // Con la hora efectiva: atrasar el reloj no baja el instante del registro (DES-D3-01).
+    await db.misiones.put({ id, diaLogico: dia, misionId, hechaEn: horaEfectiva(ahora, await leerMaxAhora(db)) });
   }
 }
 
@@ -154,6 +205,14 @@ export function marcarMision(db: ArgFitDb, generacion: number, misionId: string,
     escribir(db, tablasMisiones(db), { generacion, hechoEn: ahora }, async () => {
       const lista = (await db.misionesDia.get(dia))?.misiones ?? [];
       if (!lista.includes(misionId) || !SOLO_TOQUE.has(misionId)) return false;
+      // Con un chequeo de 7 o más solo valen las misiones de descanso: una de las otras (caminar) se rechaza (D41).
+      const entrada = await leerEntradaMisiones(db, dia, ahora);
+      if (
+        entrada !== null &&
+        maxChequeo(entrada.chequeo) >= 7 &&
+        !(MISIONES_DE_DESCANSO as readonly string[]).includes(misionId)
+      )
+        return false;
       await cumplir(db, dia, misionId, ahora);
       return true;
     }),
@@ -168,12 +227,18 @@ export async function cumplirSolasEn(
   ahora: Instante,
   claves?: HechosDelDia["claves"],
 ): Promise<string[]> {
-  const lista = (await db.misionesDia.get(dia))?.misiones;
-  if (lista === undefined) return [];
+  const fila = await db.misionesDia.get(dia);
+  const lista = fila?.misiones;
+  if (fila === undefined || lista === undefined) return [];
+  // Las claves se guardan con la lista del día: sin ellas no se puede reevaluar M02 y M03 al editar o borrar.
+  if (claves !== undefined) {
+    await db.misionesDia.put({ ...fila, claves: { cal: [...claves.cal], cierre: [...claves.cierre] } });
+  }
   const sesiones = await db.sesiones.where("diaLogico").equals(dia).toArray();
   const series = (await Promise.all(sesiones.map((s) => db.series.where("sesionId").equals(s.id).toArray()))).flat();
   const tests = await db.tests.toArray();
-  const hechos: HechosDelDia = { sesiones, series, tests, ...(claves === undefined ? {} : { claves }) };
+  const guardadas = claves ?? fila.claves;
+  const hechos: HechosDelDia = { sesiones, series, tests, ...(guardadas === undefined ? {} : { claves: guardadas }) };
   const nuevas = cumplidasSolas(lista, dia, hechos);
   for (const m of nuevas) await cumplir(db, dia, m, ahora);
   return nuevas;
@@ -187,23 +252,22 @@ export function cumplirSolas(db: ArgFitDb, generacion: number, ahora: Instante):
 }
 
 /**
- * Borrar una sesión resta también las misiones que dependían de ella, salvo que otra sesión del mismo día todavía las
- * sostenga (D32, TST-F5-017). Se llama dentro de la transacción del borrado, con la sesión ya borrada.
+ * Reevalúa las misiones que dan las sesiones (M01 a M04 y M11) de un día contra las sesiones que quedan, con sus marcas,
+ * claves y RIR: la que ninguna sostiene se resta (D32, TST-F5-017). Se llama dentro de la transacción de borrar o editar.
  */
-export async function quitarMisionesDeSesion(
-  db: ArgFitDb,
-  dia: DiaLogico,
-  tipo: "fuerza" | "movilidad" | "postura",
-): Promise<void> {
-  const lista = (await db.misionesDia.get(dia))?.misiones ?? [];
-  const candidatas = misionesDeSesion(tipo).filter((m) => lista.includes(m));
-  if (candidatas.length === 0) return;
+export async function reevaluarMisionesDelDia(db: ArgFitDb, dia: DiaLogico): Promise<void> {
+  const fila = await db.misionesDia.get(dia);
+  if (fila === undefined) return;
+  const delaSesion = ["M01", "M02", "M03", "M04", "M11"].filter((m) => fila.misiones.includes(m));
   const sesiones = await db.sesiones.where("diaLogico").equals(dia).toArray();
   const series = (await Promise.all(sesiones.map((s) => db.series.where("sesionId").equals(s.id).toArray()))).flat();
-  // Si otra sesión del mismo día todavía las sostiene, se quedan; si no, se restan con la sesión.
-  const sostiene = cumplidasSolas([tipo === "fuerza" ? "M01" : "M11"], dia, { sesiones, series, tests: [] });
-  if (sostiene.length > 0) return;
-  for (const m of candidatas) await db.misiones.delete(idDeMision(dia, m));
+  const siguen = cumplidasSolas(delaSesion, dia, {
+    sesiones,
+    series,
+    tests: [],
+    ...(fila.claves === undefined ? {} : { claves: fila.claves }),
+  });
+  for (const m of delaSesion) if (!siguen.includes(m as never)) await db.misiones.delete(idDeMision(dia, m));
 }
 
 // ---------------------------------------------------------------------------------------------------------------

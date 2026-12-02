@@ -15,7 +15,7 @@ import {
 import { ErrorCandado } from "./candado";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
-import { cumplirSolasEn, quitarMisionesDeSesion } from "./progreso";
+import { cumplirSolasEn, reevaluarMisionesDelDia } from "./progreso";
 import { type Contexto, reescribirPuntajes } from "./series";
 
 /** Más de 12 horas sin series nuevas: la sesión en curso se cierra sola como incompleta (REQ-F5-04) `[SUPUESTO: 12 horas]`. */
@@ -245,6 +245,9 @@ export function editarSesion(c: Contexto, id: string, cambios: CambiosSesion, ah
     }
     await db.sesiones.put(editada);
     await reescribirPuntajes(db, editada.diaLogico, horaEfectiva(ahora, await maxAhora(db)), ["fuerza", "disciplina"]);
+    // Si se quitaron marcas o se cambió el estado, las misiones de ese día se reevalúan (D32).
+    await reevaluarMisionesDelDia(db, editada.diaLogico);
+    await cumplirSolasEn(db, editada.diaLogico, ahora);
     return editada;
   });
 }
@@ -263,7 +266,7 @@ export function borrarSesion(c: Contexto, id: string, ahora: Instante): Promise<
     await db.series.bulkDelete(await db.series.where("sesionId").equals(id).primaryKeys());
     await db.sesiones.delete(id);
     // D32: también se restan las misiones que dependían de esta sesión.
-    await quitarMisionesDeSesion(db, sesion.diaLogico, sesion.tipo);
+    await reevaluarMisionesDelDia(db, sesion.diaLogico);
     await reescribirPuntajes(db, sesion.diaLogico, horaEfectiva(ahora, await maxAhora(db)), ["fuerza", "disciplina"]);
   });
 }

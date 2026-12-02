@@ -13,6 +13,7 @@ import { motivosInvalidos, RANGOS } from "../domain/validacion";
 import { type Candado, ErrorCandado, type LocksLike, NOMBRE_LOCK_ESCRITURA } from "./candado";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
+import { reevaluarMisionesDelDia } from "./progreso";
 
 /** Qué necesita toda escritura de la pestaña: la base, la generación que leyó al abrir y el candado de la sesión. */
 export type Contexto = {
@@ -122,6 +123,8 @@ const tablasSerie = (db: ArgFitDb) => [
   db.aptitud,
   db.plan,
   db.pausas,
+  db.misionesDia,
+  db.misiones,
 ];
 
 const enCurso = (s: Sesion) => s.estado === "en curso";
@@ -326,6 +329,8 @@ export async function editarSerie(c: Contexto, d: DatosSerie): Promise<Resultado
       await escribirBloqueo(db, nueva, reaccion, d.ahora);
       const ahoraEf = horaEfectiva(d.ahora, await leerNumero(db, "maxAhora"));
       await reescribirPuntajes(db, nueva.diaLogico, ahoraEf, atributosDe(sesion));
+      // Quitar el RIR de una serie puede dejar sin sostén a "Anotá el RIR" (D32).
+      await reevaluarMisionesDelDia(db, nueva.diaLogico);
       return { serie: nueva, yaExistia: true, reaccion };
     }),
   );
@@ -342,6 +347,7 @@ export async function borrarSerie(c: Contexto, id: string, ahora: Instante): Pro
       await db.series.delete(id);
       const ahoraEf = horaEfectiva(ahora, await leerNumero(db, "maxAhora"));
       await reescribirPuntajes(db, existente.diaLogico, ahoraEf, atributosDe(sesion));
+      await reevaluarMisionesDelDia(db, existente.diaLogico);
     }),
   );
 }

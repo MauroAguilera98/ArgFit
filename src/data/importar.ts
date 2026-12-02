@@ -1,6 +1,7 @@
 // REQ-F9-02 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
+import { esIdMision } from "../domain/misiones";
 import { reconstruirPuntajes } from "../domain/puntajes";
 import type { Atributo, Serie } from "../domain/tipos";
 import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
@@ -194,7 +195,12 @@ const FORMA_V1: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     completo: booleano,
     pesoCorporal: nulo(numero),
   },
-  misionesDia: { diaLogico: texto, misiones: listaDe(texto), guardadaEn: numero },
+  misionesDia: {
+    diaLogico: texto,
+    misiones: listaDe(texto),
+    guardadaEn: numero,
+    claves: opcional(objeto({ cal: listaDe(texto), cierre: listaDe(texto) })),
+  },
   misiones: { id: texto, diaLogico: texto, misionId: texto, hechaEn: numero },
   puntajesMedidos: {
     id: texto,
@@ -320,8 +326,11 @@ function validarRangosV1(datos: DatosPorTabla): void {
   for (const m of datos.misionesDia as { diaLogico: string; guardadaEn: number }[]) {
     if (!diaValido(m.diaLogico) || m.guardadaEn < 0) rango("misionesDia", m.diaLogico, "diaLogico");
   }
-  for (const m of datos.misiones as { id: string; diaLogico: string; hechaEn: number }[]) {
+  for (const m of datos.misiones as { id: string; diaLogico: string; misionId: string; hechaEn: number }[]) {
     if (!diaValido(m.diaLogico)) rango("misiones", m.id, "diaLogico");
+    // La misión tiene que ser del catálogo y el id, `día:misión`: si no, una misma misión podría dar XP dos veces.
+    if (!esIdMision(m.misionId)) rango("misiones", m.id, "misionId");
+    if (m.id !== `${m.diaLogico}:${m.misionId}`) rango("misiones", m.id, "id");
     if (m.hechaEn < 0) rango("misiones", m.id, "hechaEn");
   }
   for (const p of datos.pausas as { id: string; semanaDesde: string; semanaHasta: string }[]) {
