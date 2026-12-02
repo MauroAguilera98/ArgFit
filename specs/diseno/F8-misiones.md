@@ -1,12 +1,12 @@
 ---
-version: 0.3.1
+version: 0.3.2
 ---
 
 # F8 · Misiones (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F8-misiones-racha.md` 0.1.1 y de `specs/01-alcance.md` 0.9.0 (PAR-04, PAR-06, PAR-50, PAR-52, PAR-55). La racha, la semana cumplida y las pausas están en D3 (DES-D3-07); las fechas y los ids sin duplicados, en D2 (DES-D2-07). Lote 2 de la Fase 3.
 
-Changelog: 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: M01 pide una sesión hecha; M20 con la misma regla que la sugerencia de re-test (con descarte); zonas de M02 y M14 y lista con dolor de 7 o más según D41 (recomendada). 0.2.1 (2026-12-02) Segunda revisión crítica: M02 nombra la zona más débil (TST-F8-001); el chequeo con 7 o más conserva las misiones ya cumplidas. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: las 3 misiones del día se calculan con hechos anteriores a ese día y se guardan; así un test o un cambio de perfil posterior no cambia misiones ya cumplidas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.2 (2026-12-02) OK de Mauro: ejemplo de dolor 8 alineado con D41 (M13 · M12 · M16). 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: M01 pide una sesión hecha; M20 con la misma regla que la sugerencia de re-test (con descarte); zonas de M02 y M14 y lista con dolor de 7 o más según D41 (recomendada). 0.2.1 (2026-12-02) Segunda revisión crítica: M02 nombra la zona más débil (TST-F8-001); el chequeo con 7 o más conserva las misiones ya cumplidas. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: las 3 misiones del día se calculan con hechos anteriores a ese día y se guardan; así un test o un cambio de perfil posterior no cambia misiones ya cumplidas. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F8-01 · Lista fija de misiones
 
@@ -55,7 +55,7 @@ Ejemplos (calculados con la regla):
 | Mauro, lunes de entrenamiento con cierre de postura | M01 · M02 · M03 |
 | Persona sin trabajo sentado, martes 1 de diciembre de 2026, descanso con movilidad propuesta (día 20.788; rueda de 4: 20.788 mod 4 = 0) | M11 · M10 · M12 |
 | El mismo martes con re-test vencido | M11 · M10 · M20 |
-| Día de entrenamiento con dolor 8 en la zona lumbar en el chequeo | M13 · M10 · M12 |
+| Día de entrenamiento con dolor 8 en la zona lumbar en el chequeo | M13 · M12 · M16 |
 
 ## Checklist
 
