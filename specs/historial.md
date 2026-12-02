@@ -17,8 +17,11 @@ version: 0.1.0
 | 2026-12-02 | `specs/00-index.md` | 0.1.3 | Versión del alcance |
 | 2026-12-02 | `specs/01-alcance.md` | 0.3.1 | D10: grupo de prueba primero, público después de la revisión profesional |
 | 2026-12-02 | `specs/01-alcance.md` | 0.3.2 | Enfoque general confirmado: rutina editable con recomendaciones que se recalculan (F4, PAR-57) |
+| 2026-12-02 | `specs/01-alcance.md` | 0.3.3 | OK de Mauro: Fase 1 cerrada; D7 y D9 cerradas |
+| 2026-12-02 | `specs/00-index.md` | 0.1.4 | Alcance aprobado |
 
 ## Revisión (cierres de TASK y de fase)
 
 | Fecha | Qué | Evidencia |
 |---|---|---|
+| 2026-12-02 | Cierre de la Fase 1 | OK de Mauro en el chat del proyecto; `npm run specs` OK · 57 PAR |

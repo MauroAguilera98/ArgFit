@@ -1,12 +1,12 @@
 ---
-version: 0.3.2
+version: 0.3.3
 ---
 
 # ArgFit · Alcance y reglas del juego (Fase 1)
 
-Estado: **borrador 0.3.2, en revisión hasta el OK de Mauro.** Los valores de PAR, los principios y el alcance los decide Mauro; acá van como propuesta.
+Estado: **aprobado por Mauro el 2026-12-02 (0.3.3).** Cualquier cambio pasa por versión y changelog.
 
-Changelog: 0.3.2 (2026-12-02) Mauro confirma el enfoque general: cada persona edita su rutina cuando quiera y la app recomienda según lo que declara (F4, PAR-57). 0.3.1 (2026-12-02) D10 decidida: grupo de prueba primero. 0.3.0 (2026-12-02) la app es para todo público: el onboarding pregunta lugar, equipo, días y zonas sensibles a cada persona, y las reglas se adaptan a lo que declare; las respuestas de Mauro pasan a ser su perfil de usuario de prueba; cuestionario de aptitud, edad mínima y ajuste por sexo; lanzamiento público condicionado (D10). 0.2.0 (2026-12-02) respuestas de Mauro: rutina por plantilla o propia con recomendaciones, gimnasio, lesión lumbar, rango que baja solo tras inactividad larga y re-test, sin validación profesional en el corto plazo, estándares de fuerza elegidos por Claude. 0.1.0 (2026-12-01) primer borrador.
+Changelog: 0.3.3 (2026-12-02) OK de Mauro; D7 (lista lumbar como está) y D9 (gimnasio y casa con equipo) cerradas. 0.3.2 (2026-12-02) Mauro confirma el enfoque general: cada persona edita su rutina cuando quiera y la app recomienda según lo que declara (F4, PAR-57). 0.3.1 (2026-12-02) D10 decidida: grupo de prueba primero. 0.3.0 (2026-12-02) la app es para todo público: el onboarding pregunta lugar, equipo, días y zonas sensibles a cada persona, y las reglas se adaptan a lo que declare; las respuestas de Mauro pasan a ser su perfil de usuario de prueba; cuestionario de aptitud, edad mínima y ajuste por sexo; lanzamiento público condicionado (D10). 0.2.0 (2026-12-02) respuestas de Mauro: rutina por plantilla o propia con recomendaciones, gimnasio, lesión lumbar, rango que baja solo tras inactividad larga y re-test, sin validación profesional en el corto plazo, estándares de fuerza elegidos por Claude. 0.1.0 (2026-12-01) primer borrador.
 
 ## 1. Contexto
 
@@ -17,7 +17,7 @@ Changelog: 0.3.2 (2026-12-02) Mauro confirma el enfoque general: cada persona ed
 | Plataforma | Web app instalable (PWA), pensada para el celular durante el entrenamiento; también se usa en escritorio. Funciona sin conexión. |
 | Objetivo del MVP | Que Mauro y un grupo de prueba entrenen al menos 3 veces por semana durante 8 semanas seguidas usando solo la app, que vean mejorar sus medidas de fuerza, movilidad y postura, y que nadie reporte una lesión causada por una sugerencia de la app. |
 | Equipo | Mauro decide; Claude especifica e implementa. Una persona, plan Pro. No hay un profesional de la salud en el proyecto en el corto plazo. |
-| Dónde entrena | Lo elige cada persona en el inicio: gimnasio completo o casa con equipo básico (mancuernas, bandas, barra de dominadas) `[SUPUESTO: solo peso corporal queda para después del MVP, ver D9]`. Días por semana (2, 3 o 4) y minutos por sesión (30, 45 o 60), también a elección. Mauro: gimnasio. |
+| Dónde entrena | Lo elige cada persona en el inicio: gimnasio completo o casa con equipo básico (mancuernas, bandas, barra de dominadas) Solo peso corporal queda para después del MVP (D9). Días por semana (2, 3 o 4) y minutos por sesión (30, 45 o 60), también a elección. Mauro: gimnasio. |
 | Salud y postura | Cada persona puede declarar zonas sensibles o lesiones: lumbar, cervical, hombro, codo y muñeca, cadera, rodilla, tobillo. Las reglas de §3.4 se aplican por zona. La lumbar es la primera zona que se especifica completa, porque es el caso de Mauro y uno de los más comunes. La postura se trabaja por salud general. |
 | Quién arma la rutina | Cada persona elige una rutina plantilla o carga la suya. La app recomienda: ajusta cargas, suma movilidad y postura según el test, propone alternativas para ejercicios contraindicados y avisa si a la rutina le falta un patrón de movimiento. |
 | Negocio | Sin precios, pagos ni publicidad en el MVP. |
@@ -108,7 +108,7 @@ Todo lo de esta sección es consejo de salud: **lo decide Mauro**. No hay valida
 | PAR-36 | Bajada por mala sesión | −10 % si 2 sesiones seguidas no llegan al mínimo del rango de reps o terminan con 0 RIR | % | Fatiga acumulada: bajar un poco y volver a subir. |
 | PAR-37 | Regresión después de una pausa (por patrón de movimiento) | 14–27 días: −10 % · 28–55 días: −20 % · 56 días o más: −30 % | días · % | `[SUPUESTO]` Volver más liviano después de un parón reduce el riesgo de lesión. |
 | PAR-38 | Zona sensible o lesión declarada | Los ejercicios con carga alta para esa zona no se proponen; si ya estaban en la rutina, se marcan y se sugiere una alternativa. La persona puede mantenerlos confirmando una vez por ejercicio. Las zonas se pueden declarar o sacar en cualquier momento. | — | La lesión gana sobre la progresión (P1). Las listas por zona las aprueba Mauro. |
-| PAR-43 | Ejercicios de carga alta por zona | Cada ejercicio de la biblioteca lleva etiquetas de las zonas que carga mucho. Lumbar (completa):  peso muerto convencional, buenos días, sentadilla trasera con barra, remo con barra inclinado, press militar de pie con barra. Alternativas sugeridas: hip thrust, prensa, sentadilla goblet, remo con apoyo en el pecho, press sentado con respaldo. Cervical, hombro, codo y muñeca, cadera, rodilla y tobillo: las listas se arman en la Fase 2 con la biblioteca (F2). | — | `[NECESITA ACLARACIÓN: listas conservadoras armadas sin un profesional; Mauro las aprueba]`. En lumbar son ejercicios donde la columna sostiene mucha carga o se inclina con peso. |
+| PAR-43 | Ejercicios de carga alta por zona | Cada ejercicio de la biblioteca lleva etiquetas de las zonas que carga mucho. Lumbar (completa):  peso muerto convencional, buenos días, sentadilla trasera con barra, remo con barra inclinado, press militar de pie con barra. Alternativas sugeridas: hip thrust, prensa, sentadilla goblet, remo con apoyo en el pecho, press sentado con respaldo. Cervical, hombro, codo y muñeca, cadera, rodilla y tobillo: las listas se arman en la Fase 2 con la biblioteca (F2). | — | Lista lumbar aprobada por Mauro (D7); las demás las aprueba en la Fase 2. Listas conservadoras armadas sin un profesional. En lumbar son ejercicios donde la columna sostiene mucha carga o se inclina con peso. |
 | PAR-44 | Progresión en ejercicios de carga alta para una zona declarada, mantenidos a mano | Tope por sesión 2,5 % y por semana 5 % (la mitad de PAR-32 y PAR-33) · RIR mínimo para subir: 3 | % · reps | Si la persona decide hacerlos igual, la app sube más despacio y deja más margen. |
 | PAR-45 | Condición para el lanzamiento público | Decisión de Mauro (D10): el MVP se usa con un grupo de prueba de hasta 20 personas conocidas; el lanzamiento público (tiendas o link abierto) espera a que un profesional (kinesiólogo o profesor de educación física) revise PAR-30 a PAR-48 y los textos de salud. | personas | Una regla mal calibrada lastima a alguien que Mauro no conoce y no puede avisar. Con un grupo chico, los problemas aparecen y se corrigen antes. |
 | PAR-46 | Chequeo de zonas declaradas antes de entrenar | Una pregunta de dolor de 0 a 10 por cada zona declarada al empezar cada sesión (con 1 zona, un toque). Con 4 o más, ese día la app propone solo ejercicios sin carga alta para esa zona y una sesión de movilidad suave; con 7 o más, propone descansar y sugiere consultar a un profesional. | escala 0–10 | Un toque por sesión. El dolor del día gana sobre el plan (P1), sin perder XP: elegir la sesión suave suma XP normal. |
@@ -188,11 +188,6 @@ D2 y D3 eran sobre Mauro como usuario: desde 0.3.0 son su perfil de prueba, y la
 | D4 | ¿El rango puede bajar? | Sí, solo después de mucho tiempo sin entrar, con un test que lo revalide | PAR-22, PAR-41, PAR-42 |
 | D5 | ¿Validación profesional? | No en el corto plazo | P1, PAR-45 |
 | D6 | Estándares de fuerza | Que los elija Claude | PAR-25 |
+| D7 | Lista lumbar (PAR-43) | Como está propuesta | PAR-43 |
+| D9 | ¿Qué lugares cubre el MVP? | Gimnasio y casa con equipo básico; solo peso corporal, después | Contexto, F2, F4 |
 | D10 | ¿Cuándo se abre al público? | Grupo de prueba de hasta 20 personas primero; público después de la revisión profesional | P1, PAR-45 |
-
-### Pendiente para el OK
-
-| # | Pregunta | Opciones | Propuesta |
-|---|---|---|---|
-| D7 | Lista de ejercicios de carga lumbar alta (PAR-43) | a) la propuesta · b) más corta (solo peso muerto y buenos días) · c) más larga (sumar sentadilla frontal y hip hinge con barra) | a |
-| D9 | ¿Qué lugares cubre el MVP? | a) gimnasio y casa con equipo básico · b) también solo peso corporal · c) solo gimnasio | a: con peso corporal, la Fuerza necesita otra forma de medirse (sin carga) y duplica la biblioteca |
