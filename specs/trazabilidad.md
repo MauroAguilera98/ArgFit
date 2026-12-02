@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 111 REQ · 28 DES · 278 TST (0 con test en el código) · 0 TASK.
+Totales: 111 REQ · 28 DES · 279 TST (0 con test en el código) · 0 TASK.
 
 ## Por requisito
 
@@ -47,7 +47,7 @@ Totales: 111 REQ · 28 DES · 278 TST (0 con test en el código) · 0 TASK.
 | REQ-F3-07 | specs/requisitos/F3-evaluacion.md | Must | — | TST-F3-018, TST-F3-019 | — |
 | REQ-F3-08 | specs/requisitos/F3-evaluacion.md | Must | — | TST-F3-020, TST-F3-021 | — |
 | REQ-F3-09 | specs/requisitos/F3-evaluacion.md | Must | — | TST-F3-022, TST-F3-023, TST-F3-024 | — |
-| REQ-F4-01 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-01, DES-F4-02 | TST-F4-001, TST-F4-002 | — |
+| REQ-F4-01 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-01, DES-F4-02 | TST-F4-001, TST-F4-002, TST-F4-036 | — |
 | REQ-F4-02 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-01 | TST-F4-003, TST-F4-004 | — |
 | REQ-F4-03 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-05 | TST-F4-005, TST-F4-006, TST-F4-007 | — |
 | REQ-F4-04 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-04 | TST-F4-008, TST-F4-009 | — |
@@ -220,6 +220,7 @@ Totales: 111 REQ · 28 DES · 278 TST (0 con test en el código) · 0 TASK.
 | TST-F3-024 | REQ-F3-09 | borde | — | — |
 | TST-F4-001 | REQ-F4-01 | feliz | — | — |
 | TST-F4-002 | REQ-F4-01 | negativo | — | — |
+| TST-F4-036 | REQ-F4-01 | borde | — | — |
 | TST-F4-003 | REQ-F4-02 | feliz | — | — |
 | TST-F4-004 | REQ-F4-02 | negativo | — | — |
 | TST-F4-005 | REQ-F4-03 | feliz | — | — |

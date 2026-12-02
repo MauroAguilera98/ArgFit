@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.3.0
 ---
 
 # F4 · Plan semanal (diseño)
 
 Estado: **borrador, espera el OK de Mauro.** Deriva de `specs/requisitos/F4-plan-semanal.md` 0.3.1 y de `specs/01-alcance.md` 0.9.0 (PAR-38, PAR-43, PAR-55, PAR-57, PAR-58, PAR-59). Usa la biblioteca de F2 (ids `EJ-…`) y las funciones puras de D3. Lote 2 de la Fase 3.
 
-Changelog: 0.2.0 (2026-12-02) D23 respondida por Mauro: b) con 6 días, bloque de 8 minutos tras la sesión más corta. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-02) D22 respondida por Mauro: los obligatorios van siempre completos con 3 series aunque pasen los minutos. 0.2.0 (2026-12-02) D23 respondida por Mauro: b) con 6 días, bloque de 8 minutos tras la sesión más corta. 0.1.0 (2026-12-02) primer borrador.
 
 Todo lo de este archivo (huecos, días, tipos, duraciones y ejemplos) sale de un prototipo del armador que se corrió contra la biblioteca aprobada.
 
@@ -18,13 +18,13 @@ Una plantilla no es una lista fija de ejercicios: es una lista de **huecos** por
 
 `armarSemana(tipo, perfil, zonasDebiles) → Sesion[]`, en `src/domain/plan.ts`, función pura:
 1. Para cada hueco del día, en orden, toma el primer candidato que: se hace en el lugar de la persona (en casa, con su equipo o con peso corporal), no es de nivel intermedio si la persona eligió principiante (PAR-59), no es de carga alta para ninguna zona declarada (PAR-43) y no se usó ya ese día.
-2. Mete primero los huecos **obligatorios** con 3 series. Si no entran en los minutos elegidos, ese día pasa a 2 series por ejercicio (D22).
+2. Mete primero los huecos **obligatorios**, siempre con 3 series, aunque pasen los minutos elegidos: los minutos son una guía, no un límite (D22). La app muestra la duración estimada y nunca cuenta para atrás.
 3. Agrega los opcionales en orden mientras la duración estimada siga dentro de los minutos.
 4. Duración estimada (F4): calentamiento de 5 min + series × (45 s + descanso) + cierre de 3 min si corresponde (REQ-F4-05).
 
 Clases de hueco (rangos por defecto de F4): **P** principal, 6 a 10 reps, 90 s de descanso · **A** accesorio, 10 a 15 reps, 60 s · **C** core, 20 a 45 s, 60 s. Con 3 series, un P suma 6,75 min y un A o C, 5,25 min.
 
-Verificación del prototipo: las 184.320 combinaciones (10 tipos × gimnasio o casa con cualquier combinación de equipo × 3 niveles × 128 combinaciones de zonas × 30, 45 o 60 minutos × con o sin cierre) dan **0 fallas**: ningún hueco obligatorio queda vacío, cada sesión cumple los patrones de REQ-F4-02, cada semana cubre los 5 patrones, ninguna sesión pasa los minutos elegidos y ningún ejercicio viola los filtros. Esta misma verificación queda como test de Vitest.
+Verificación del prototipo: las 184.320 combinaciones (10 tipos × gimnasio o casa con cualquier combinación de equipo × 3 niveles × 128 combinaciones de zonas × 30, 45 o 60 minutos × con o sin cierre) dan **0 fallas**: ningún hueco obligatorio queda vacío, cada sesión cumple los patrones de REQ-F4-02, cada semana cubre los 5 patrones, ninguna sesión pasa los minutos elegidos salvo por sus obligatorios (solo pasa en días de cuerpo completo de 30 minutos: de 35,75 a 40,25 min) y ningún ejercicio viola los filtros. Esta misma verificación queda como test de Vitest.
 
 ### Huecos y candidatos
 
@@ -153,12 +153,12 @@ Cubre: REQ-F4-08
 | Cuerpo completo B | 3 | 44,00 min | Hip thrust con barra · Press sentado con respaldo con mancuernas · Dominadas · Prensa de piernas (rodilla hasta 90°) · Pallof press con banda o polea · Press inclinado con mancuernas |
 | Cuerpo completo A | 3 | 44,00 min | Prensa de piernas (rodilla hasta 90°) · Press banca con barra · Remo sentado en polea · Curl femoral en máquina · Dead bug · Elevaciones laterales en polea |
 
-**Casa con mancuernas, principiante, 2 días, 30 minutos, sin cierre (caso de 2 series)**
+**Casa con mancuernas, principiante, 2 días, 30 minutos, sin cierre (los obligatorios pasan los 30 minutos, D22)**
 
 | Sesión | Series | Duración estimada | Ejercicios |
 |---|---|---|---|
-| Cuerpo completo A | 2 | 30,00 min | Sentadilla goblet con mancuerna · Press con mancuernas en banco plano, agarre neutro · Remo con apoyo en el pecho con mancuernas · Hip thrust con mancuerna · Dead bug · Press sentado con respaldo con mancuernas |
-| Cuerpo completo B | 2 | 29,00 min | Hip thrust con mancuerna · Press sentado con respaldo con mancuernas · Remo invertido en barra baja · Subida a cajón con mancuernas · Plancha lateral · Press inclinado con mancuernas |
+| Cuerpo completo A | 3 | 35,75 min | Sentadilla goblet con mancuerna · Press con mancuernas en banco plano, agarre neutro · Remo con apoyo en el pecho con mancuernas · Hip thrust con mancuerna · Dead bug |
+| Cuerpo completo B | 3 | 35,75 min | Hip thrust con mancuerna · Press sentado con respaldo con mancuernas · Remo invertido en barra baja · Subida a cajón con mancuernas · Plancha lateral |
 
 **Casa con todo el equipo básico, principiante, 4 días, 45 minutos, zona rodilla**
 
@@ -184,7 +184,7 @@ Cubre: REQ-F4-08
 
 | ID | Pregunta | Opciones | Recomendada |
 |---|---|---|---|
-| D22 | En sesiones de 30 minutos, los ejercicios obligatorios del día (los que aseguran los patrones) no entran con 3 series. ¿Qué hacemos? | a) Ese día pasa a 2 series por ejercicio · b) El core se hace dentro del calentamiento · c) Se dejan afuera y avisa que falta un patrón | a) |
+| D22 | En sesiones de 30 minutos, los ejercicios obligatorios del día (los que aseguran los patrones) no entran con 3 series. ¿Qué hacemos? | a) Ese día pasa a 2 series por ejercicio · b) El core se hace dentro del calentamiento · c) Se dejan afuera y avisa que falta un patrón | **Respondida (2026-12-02), en palabras de Mauro: que tarde más pero se complete toda la rutina; lo importante es tener la rutina a mano, no ir contra reloj.** Los obligatorios van completos con 3 series |
 | D23 | Con 6 días hay un solo día de descanso y REQ-F4-11 pide 2 sesiones de movilidad en días de descanso. | a) Se propone 1 sola, el domingo · b) La segunda va como bloque de 8 minutos al final de una sesión de fuerza | **Respondida (2026-12-02): b)** |
 
 ## Checklist
@@ -192,4 +192,5 @@ Cubre: REQ-F4-08
 - [x] Cada DES tiene su línea "Cubre".
 - [x] Plantillas concretas por día, verificadas contra la biblioteca en todas las combinaciones.
 - [x] D23 respondida: b).
-- [ ] D22 respondida y OK de Mauro.
+- [x] D22 respondida.
+- [ ] OK de Mauro.

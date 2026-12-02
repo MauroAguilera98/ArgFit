@@ -93,3 +93,6 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F4-plan-semanal.md` | 0.4.0 | D23: con 6 días, bloque de movilidad de 8 minutos tras la sesión más corta (REQ-F4-11, TST-F4-035 nuevo) |
 | 2026-12-02 | `specs/diseno/F4-plan.md` | 0.2.0 | D23 respondida: b) |
 | 2026-12-02 | `specs/00-index.md` | 0.1.21 | Versiones por D23 |
+| 2026-12-02 | `specs/requisitos/F4-plan-semanal.md` | 0.5.0 | D22: los obligatorios del día van completos aunque pasen los minutos (REQ-F4-01, TST-F4-036 nuevo) |
+| 2026-12-02 | `specs/diseno/F4-plan.md` | 0.3.0 | D22 respondida: 3 series siempre en los obligatorios |
+| 2026-12-02 | `specs/00-index.md` | 0.1.22 | Versiones por D22 |

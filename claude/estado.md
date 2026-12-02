@@ -2,10 +2,10 @@
 Reemplaza a `handoff.md` y `pasos-al-volver.md` de Infiltown. §0 y §1 se leen al arrancar cada chat; el resto es historial (grep).
 
 ## 0. Fase actual
-Fase 3 (diseño): en curso. Lote 1 (D1 a D3) aprobado y mergeado (PR #7). Lote 2 (plantillas de F4 y misiones de F8) en revisión de Mauro, con D22 abierta. Después: cierre de la Fase 3 con dos verificadores críticos sobre D2 y D3.
+Fase 3 (diseño): en curso. Lote 1 (D1 a D3) aprobado y mergeado (PR #7). Lote 2 (plantillas de F4 y misiones de F8) en revisión de Mauro, con D22 y D23 respondidas. Después: cierre de la Fase 3 con dos verificadores críticos sobre D2 y D3.
 
 ## 1. Lo último
-- 2026-12-02: Fase 3, lote 2: `specs/diseno/F4-plan.md` (plantillas por huecos, verificadas en 184.320 combinaciones) y `F8-misiones.md`. D22 (30 minutos: a 2 series, b core en el calentamiento, c avisar patrón faltante) espera a Mauro. D23 respondida: b) bloque de 8 minutos tras la sesión más corta (F4 0.4.0).
+- 2026-12-02: Fase 3, lote 2: `specs/diseno/F4-plan.md` (plantillas por huecos, verificadas en 184.320 combinaciones) y `F8-misiones.md`. D22 respondida: los obligatorios van completos con 3 series aunque pasen los minutos (F4 0.5.0). D23 respondida: b) bloque de 8 minutos tras la sesión más corta (F4 0.4.0).
 - 2026-12-02: nivel de experiencia elegido por cada persona (PAR-59, alcance 0.9.0). Pendiente D20: carga inicial sugerida según nivel o marcas.
 - 2026-12-02: D21 (enmienda de la Fase 2): de 1 a 6 días por semana con tipos de rutina (cuerpo completo, torso/piernas, push/pull/piernas; PAR-58). Alcance 0.8.0, F1 0.2.0, F4 0.2.0.
 - 2026-12-02: Fase 3, lote 1: `specs/diseno/D1-arquitectura.md`, `D2-datos.md` y `D3-motor-reglas.md`. Stack confirmado sin cambios. D19 respondida: a) recalcular siempre (PAR-11, REQ-F5-08, REQ-F7-04 y D3 enmendados).

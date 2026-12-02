@@ -1,12 +1,12 @@
 ---
-version: 0.4.0
+version: 0.5.0
 ---
 
 # F4 · Plan semanal (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -39,7 +39,7 @@ Ejemplo: Mauro (gimnasio, 3 días, 45 minutos, zona lumbar, más de 2 años) rec
 
 ### REQ-F4-01 · Plantilla según el perfil · Must
 
-CUANDO la persona termina el inicio, EL SISTEMA DEBE proponer el tipo recomendado para sus días (PAR-58) y su lugar, con la cantidad de ejercicios que hace que la duración estimada no supere los minutos elegidos. La persona puede elegir otra plantilla o cargar la suya.
+CUANDO la persona termina el inicio, EL SISTEMA DEBE proponer el tipo recomendado para sus días (PAR-58) y su lugar, con los ejercicios obligatorios del día (los que cubren los patrones de REQ-F4-02) siempre completos y con los accesorios que entren sin que la duración estimada supere los minutos elegidos. SI los obligatorios solos superan los minutos, ENTONCES EL SISTEMA DEBE proponerlos igual con sus series completas y mostrar la duración estimada, sin recortar series (D22: los minutos son una guía, no un límite). La persona puede elegir otra plantilla o cargar la suya.
 
 #### TST-F4-001 · feliz
 Dado un perfil de gimnasio, 3 días y 45 minutos
@@ -52,6 +52,12 @@ Dado un perfil de casa con mancuernas, 4 días y 30 minutos
 Cuando se arma la plantilla
 Entonces ninguna sesión supera 30 minutos estimados
 Y ningún ejercicio pide barra, máquina ni polea
+
+#### TST-F4-036 · borde
+Dado un perfil de gimnasio, 1 día, 30 minutos y nivel principiante
+Cuando se arma la plantilla de cuerpo completo
+Entonces la sesión tiene piernas, empuje, tirón, bisagra y core con 3 series cada uno
+Y muestra una duración estimada de más de 30 minutos sin recortar series
 
 ### REQ-F4-02 · La plantilla respeta zonas, equipo y experiencia · Must
 
