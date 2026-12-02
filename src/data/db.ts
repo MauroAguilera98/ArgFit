@@ -1,0 +1,94 @@
+// REQ-F8-08 · REQ-F9-06 · TST-F8-019 · TST-F8-020 · TASK-D2-01
+// Esquema de IndexedDB, versión 1 (DES-D2-01). Todas las tablas, con la clave y los índices del diseño.
+import Dexie, { type Table } from "dexie";
+import type { FilasPorTabla, NombreTabla } from "../domain/tipos";
+
+export const NOMBRE_BASE = "argfit";
+
+/**
+ * Clave e índices de cada tabla en la versión 1. La primera entrada es la clave; los índices con corchetes son compuestos.
+ * Ninguno es único: p. ej. puede haber varias confirmaciones del mismo tipo y ejercicio (DES-D2-01).
+ * Tipado por tabla: sumar una tabla a `FilasPorTabla` obliga a declararla acá.
+ */
+export const ESQUEMA_V1: { readonly [T in NombreTabla]: string } = {
+  meta: "clave",
+  perfil: "id",
+  aptitud: "id, fecha",
+  confirmaciones: "id, [tipo+ejercicioId], fecha",
+  bloqueos: "id, ejercicioId, fecha",
+  ejerciciosPropios: "id",
+  ajustesEjercicio: "ejercicioId",
+  rutinas: "id",
+  versionesRutina: "id, rutinaId",
+  plan: "id, desde",
+  sesiones: "id, diaLogico, estado, [tipo+diaLogico]",
+  series: "id, sesionId, [ejercicioId+diaLogico]",
+  tests: "id, [tipo+fecha]",
+  misionesDia: "diaLogico",
+  misiones: "id",
+  puntajesMedidos: "id, [atributo+fecha]",
+  pausas: "id, semanaDesde",
+};
+
+type TablaDe<T extends NombreTabla> = Table<FilasPorTabla[T], string>;
+
+export class ArgFitDb extends Dexie {
+  // Dexie crea estas propiedades al declarar el esquema; `declare` evita que la clase las pise con `undefined`.
+  declare meta: TablaDe<"meta">;
+  declare perfil: TablaDe<"perfil">;
+  declare aptitud: TablaDe<"aptitud">;
+  declare confirmaciones: TablaDe<"confirmaciones">;
+  declare bloqueos: TablaDe<"bloqueos">;
+  declare ejerciciosPropios: TablaDe<"ejerciciosPropios">;
+  declare ajustesEjercicio: TablaDe<"ajustesEjercicio">;
+  declare rutinas: TablaDe<"rutinas">;
+  declare versionesRutina: TablaDe<"versionesRutina">;
+  declare plan: TablaDe<"plan">;
+  declare sesiones: TablaDe<"sesiones">;
+  declare series: TablaDe<"series">;
+  declare tests: TablaDe<"tests">;
+  declare misionesDia: TablaDe<"misionesDia">;
+  declare misiones: TablaDe<"misiones">;
+  declare puntajesMedidos: TablaDe<"puntajesMedidos">;
+  declare pausas: TablaDe<"pausas">;
+
+  constructor(nombre: string) {
+    super(nombre);
+    // Cada versión nueva suma acá su `this.version(N).stores(…).upgrade(…)` con su `migrarAeN` (DES-D2-05).
+    this.version(1).stores({ ...ESQUEMA_V1 });
+    // Base nueva: esquema 1 y generación 0 (la generación sube al importar o borrar todo, DES-D2-03).
+    this.on("populate", (tx) => {
+      tx.table("meta").bulkAdd([
+        { clave: "esquema", valor: 1 },
+        { clave: "generacion", valor: 0 },
+      ]);
+    });
+  }
+}
+
+export function crearDb(nombre: string = NOMBRE_BASE): ArgFitDb {
+  return new ArgFitDb(nombre);
+}
+
+/**
+ * Otra pestaña abrió la base con una versión más nueva (`versionchange`, DES-D1-04): esta cierra su conexión
+ * para no escribir con el esquema viejo y avisa a la UI para que pida recargar (REQ-F9-06, TST-F9-015).
+ */
+export function alCambiarVersion(db: ArgFitDb, aviso: () => void): void {
+  db.on("versionchange", () => {
+    db.close();
+    aviso();
+    return false; // el cierre ya se hizo acá; que Dexie no lo repita
+  });
+}
+
+async function leerNumeroDeMeta(db: ArgFitDb, clave: "generacion" | "maxAhora"): Promise<number> {
+  const valor = (await db.meta.get(clave))?.valor;
+  return typeof valor === "number" && Number.isFinite(valor) ? valor : 0;
+}
+
+/** `meta.generacion`: sube al importar o borrar todo; 0 si todavía no hay fila. */
+export const leerGeneracion = (db: ArgFitDb): Promise<number> => leerNumeroDeMeta(db, "generacion");
+
+/** `meta.maxAhora`: el instante más alto de un hecho escrito; 0 si todavía no hay ninguno. */
+export const leerMaxAhora = (db: ArgFitDb): Promise<number> => leerNumeroDeMeta(db, "maxAhora");

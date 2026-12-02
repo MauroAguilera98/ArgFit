@@ -1,0 +1,389 @@
+// REQ-F9-06 · REQ-F8-08 · REQ-F7-05 · REQ-F6-12 · TST-F8-019 · TST-F9-013 · TST-F7-013 · TST-F6-041 · TASK-D2-01 · TASK-D3-01 · TASK-D3-03 · TASK-F2-01 · TASK-F1-01
+// Tipos compartidos de las filas guardadas (DES-D2-01). Solo hechos: XP, nivel, racha y logros se calculan (DES-D1-03).
+// [SUPUESTO] El diseño enumera qué guarda cada tabla pero no cada campo; los nombres y tipos de abajo salen de esa
+// descripción y las TASK de cada feature los afinan (con su migración si cambia el almacenamiento).
+import type { DiaLogico, Instante } from "./tiempo";
+
+export type { DiaLogico, Instante };
+
+/** Cargas en centésimas de kg, enteras (PAR-40, DES-D2-01). */
+export type Centesimas = number;
+export type Unidad = "kg" | "lb";
+export type TipoSesion = "fuerza" | "movilidad" | "postura";
+export type EstadoSesion = "en curso" | "cargando despues" | "completa" | "incompleta";
+export type Atributo = "fuerza" | "movilidad" | "postura" | "resistencia" | "disciplina";
+export type ModoEjercicio = "reps" | "segundos";
+
+export type ClaveMeta =
+  | "esquema"
+  | "maxAhora"
+  | "generacion"
+  | "ultimaExportacion"
+  | "recordatorioExportarHasta"
+  | "persistencia"
+  | "inicio"
+  | "ultimoFestejado"
+  | "logrosAvisados"
+  | "retestDescartado";
+
+export type FilaMeta = { clave: ClaveMeta; valor: unknown };
+
+export type Perfil = {
+  id: "yo";
+  avisoAceptado: { version: string; fecha: Instante };
+  edad: number;
+  objetivo: string;
+  experiencia: string;
+  lugar: string;
+  equipo: string[];
+  diasPorSemana: number;
+  minutosPorSesion: number;
+  trabajoSentado: boolean;
+  zonasSensibles: string[];
+  sexo: string;
+  unidades: Unidad;
+};
+
+export type Aptitud = {
+  id: string;
+  fecha: Instante;
+  respuestas: boolean[];
+  vistoBuenoMedico: boolean;
+  /** Fecha en que la persona confirmó el visto bueno de un médico (REQ-F1-04). [SUPUESTO] campo opcional: no cambia el esquema. */
+  vistoBuenoEn?: Instante;
+};
+
+export type Confirmacion = {
+  id: string;
+  /** Tipo de decisión (mantener carga alta, desbloquear, sobre-tope, sacar zona…); lo fijan las TASK de F6 y F1. */
+  tipo: string;
+  ejercicioId: string;
+  zona: string | null;
+  fecha: Instante;
+};
+
+export type Bloqueo = { id: string; ejercicioId: string; fecha: Instante };
+
+export type EjercicioPropio = {
+  id: string;
+  nombre: string;
+  tipo: TipoSesion;
+  patron: string;
+  equipo: string;
+  modo: ModoEjercicio;
+  /** Paso de carga en centésimas de kg. */
+  paso: Centesimas;
+  /** Respuesta explícita: una o más zonas, o `["ninguna"]`. Una lista vacía es "sin responder" y no se guarda. */
+  zonasCargaAlta: string[];
+};
+
+export type AjusteEjercicio = { ejercicioId: string; paso: Centesimas | null; cargaMinima: Centesimas | null };
+
+export type Rutina = { id: string; nombre: string; origen: "plantilla" | "propia" };
+
+export type EjercicioDeRutina = {
+  ejercicioId: string;
+  series: number;
+  repsMin: number;
+  repsMax: number;
+  descansoSeg: number;
+};
+export type VersionRutina = {
+  id: string;
+  rutinaId: string;
+  creadaEn: Instante;
+  dias: { nombre: string; ejercicios: EjercicioDeRutina[] }[];
+};
+
+export type Plan = {
+  id: string;
+  desde: Instante;
+  versionRutinaId: string;
+  diasSemana: number[];
+  movimientos: { de: DiaLogico; a: DiaLogico }[];
+};
+
+export type EjercicioPlanificado = { ejercicioId: string; series: number; repsMin: number; repsMax: number };
+
+export type Sesion = {
+  id: string;
+  tipo: TipoSesion;
+  diaLogico: DiaLogico;
+  inicio: Instante;
+  fin: Instante | null;
+  creadaEn: Instante;
+  estado: EstadoSesion;
+  versionRutinaId: string | null;
+  diaDeRutina: number | null;
+  fotoPlan: EjercicioPlanificado[];
+  marcasHecho: string[];
+  chequeoZonas: string[];
+  cerradaSola: boolean;
+  cargadaDespues: boolean;
+};
+
+export type Serie = {
+  /** `sesionId:posición:ejercicioId:número` (DES-D2-02). */
+  id: string;
+  sesionId: string;
+  ejercicioId: string;
+  /** El de su sesión, aunque la serie se confirme pasadas las 04:00. */
+  diaLogico: DiaLogico;
+  carga: Centesimas;
+  cargaIngresada: number;
+  unidad: Unidad;
+  reps: number | null;
+  segundos: number | null;
+  rir: number | null;
+  calentamiento: boolean;
+  dolor: number;
+  punzante: boolean;
+  zonaDolor: string | null;
+  confirmadaEn: Instante;
+};
+
+export type TestFisico = {
+  id: string;
+  tipo: string;
+  fecha: Instante;
+  valores: Record<string, number>;
+  completo: boolean;
+  pesoCorporal: number | null;
+};
+
+export type MisionesDia = { diaLogico: DiaLogico; misiones: string[]; guardadaEn: Instante };
+/** `id` = `diaLogico:misionId` (DES-D2-01). */
+export type MisionHecha = { id: string; diaLogico: DiaLogico; misionId: string; hechaEn: Instante };
+
+export type PuntajeMedido = {
+  /** `atributo:diaLogico`. */
+  id: string;
+  atributo: Atributo;
+  diaLogico: DiaLogico;
+  fecha: Instante;
+  puntaje: number;
+  datos: Record<string, number>;
+};
+
+export type Pausa = {
+  id: string;
+  semanaDesde: DiaLogico;
+  semanaHasta: DiaLogico;
+  motivo: string;
+  terminoAntes: boolean;
+};
+
+/** Todas las tablas del esquema 1 y el tipo de su fila (DES-D2-01). */
+export type FilasPorTabla = {
+  meta: FilaMeta;
+  perfil: Perfil;
+  aptitud: Aptitud;
+  confirmaciones: Confirmacion;
+  bloqueos: Bloqueo;
+  ejerciciosPropios: EjercicioPropio;
+  ajustesEjercicio: AjusteEjercicio;
+  rutinas: Rutina;
+  versionesRutina: VersionRutina;
+  plan: Plan;
+  sesiones: Sesion;
+  series: Serie;
+  tests: TestFisico;
+  misionesDia: MisionesDia;
+  misiones: MisionHecha;
+  puntajesMedidos: PuntajeMedido;
+  pausas: Pausa;
+};
+
+export type NombreTabla = keyof FilasPorTabla;
+
+export const NOMBRES_TABLAS = [
+  "meta",
+  "perfil",
+  "aptitud",
+  "confirmaciones",
+  "bloqueos",
+  "ejerciciosPropios",
+  "ajustesEjercicio",
+  "rutinas",
+  "versionesRutina",
+  "plan",
+  "sesiones",
+  "series",
+  "tests",
+  "misionesDia",
+  "misiones",
+  "puntajesMedidos",
+  "pausas",
+] as const satisfies readonly NombreTabla[];
+
+/** Forma del archivo exportado y de lo que migra cada `migrarAeN` (DES-D2-04): una lista de filas por tabla. */
+export type DatosDelArchivo = { [T in NombreTabla]: FilasPorTabla[T][] };
+
+// ---------------------------------------------------------------------------------------------------------------
+// Motor de reglas (D3). [SUPUESTO] Estos tipos y el orden fijo se agregan acá (lote 2): `tipos.ts` es el lugar único
+// de los tipos del dominio (evidencia-tst §3) y las TASK de D3 no listan un archivo de tipos propio.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Orden fijo de sesiones (DES-D3, reglas comunes): (día lógico, inicio, id). Compara cadenas por unidades de código. */
+export function compararSesiones(
+  a: Pick<Sesion, "diaLogico" | "inicio" | "id">,
+  b: Pick<Sesion, "diaLogico" | "inicio" | "id">,
+): number {
+  if (a.diaLogico !== b.diaLogico) return a.diaLogico < b.diaLogico ? -1 : 1;
+  if (a.inicio !== b.inicio) return a.inicio < b.inicio ? -1 : 1;
+  if (a.id !== b.id) return a.id < b.id ? -1 : 1;
+  return 0;
+}
+
+export function ordenarSesiones<T extends Pick<Sesion, "diaLogico" | "inicio" | "id">>(sesiones: readonly T[]): T[] {
+  return [...sesiones].sort(compararSesiones);
+}
+
+/** Posición del ejercicio en la foto del plan y número de serie, leídos del final del id (`sesionId:posición:ejercicioId:número`). */
+export function posicionYNumero(serie: Pick<Serie, "id">): { posicion: number; numero: number } {
+  const partes = serie.id.split(":");
+  const numero = Number(partes[partes.length - 1]);
+  const posicion = Number(partes[partes.length - 3]);
+  return { posicion: Number.isFinite(posicion) ? posicion : 0, numero: Number.isFinite(numero) ? numero : 0 };
+}
+
+/** Orden fijo de series: (orden de su sesión, posición del ejercicio, número de serie, id). */
+export function ordenarSeries(series: readonly Serie[], sesiones: readonly Sesion[]): Serie[] {
+  const lugar = new Map<string, number>();
+  ordenarSesiones(sesiones).forEach((s, i) => {
+    lugar.set(s.id, i);
+  });
+  const clave = (s: Serie) => lugar.get(s.sesionId) ?? Number.MAX_SAFE_INTEGER;
+  return [...series].sort((a, b) => {
+    if (clave(a) !== clave(b)) return clave(a) - clave(b);
+    const pa = posicionYNumero(a);
+    const pb = posicionYNumero(b);
+    if (pa.posicion !== pb.posicion) return pa.posicion - pb.posicion;
+    if (pa.numero !== pb.numero) return pa.numero - pb.numero;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+}
+
+/** Modo de carga de un ejercicio: con carga en kg, o sin carga (peso corporal, bandas) por repeticiones o por segundos. */
+export type ModoCarga = "kg" | "reps" | "segundos";
+
+/** Lo que las reglas de carga necesitan de un ejercicio (biblioteca o propio), ya con el paso del equipo resuelto. */
+export type EjercicioCarga = {
+  id: string;
+  patron: string;
+  modo: ModoCarga;
+  /** Paso del equipo en centésimas de kg (`pasoDe`); en ejercicios sin kg no se usa. */
+  paso: Centesimas;
+  /** Carga mínima del equipo en centésimas de kg. */
+  cargaMinima: Centesimas;
+  /** Zonas para las que el ejercicio es de carga alta (etiquetas de la ficha, PAR-43). */
+  cargaAltaPara: string[];
+  /** Estándar de PAR-25 en milésimas de peso corporal (2,5 = 2500); null si el ejercicio no tiene. */
+  estandar: number | null;
+};
+
+export type Desbloqueo = { ejercicioId: string; fecha: Instante };
+
+export type ContextoCarga = {
+  zonasDeclaradas: string[];
+  modoPrudente: boolean;
+  /** ejercicioId → patrón, para leer el historial del patrón (freno por dolor, pausas). */
+  patrones: Record<string, string>;
+  desbloqueos: Desbloqueo[];
+  experiencia: string;
+  sexo: string;
+  /** Último peso corporal en kg (PAR-40: 30 a 250), o null. */
+  pesoCorporal: number | null;
+  /** Marca de fuerza del test (F3) para este ejercicio: 1RM estimado en centésimas de kg, o null. */
+  marca1RM: Centesimas | null;
+  /** Rango de la rutina con la fecha de su versión, para cuando es más nueva que la última sesión. */
+  rutina: { repsMin: number; repsMax: number; creadaEn: Instante } | null;
+};
+
+export type ReglaCarga =
+  | "primera-vez"
+  | "doble-progresion"
+  | "misma-carga"
+  | "sube-rango"
+  | "tope-semanal"
+  | "bajada-mala-sesion"
+  | "bajada-pausa"
+  | "bajada-desbloqueo"
+  | "freno-dolor"
+  | "reloj-atrasado"
+  | "sin-plan"
+  | "sin-dato"
+  | "sin-sugerencia";
+
+export type BajadaCarga = { regla: ReglaCarga; carga: Centesimas; porcentaje: number };
+
+export type Sugerencia = {
+  /** Carga en centésimas de kg; null en los ejercicios sin carga en kg. */
+  carga: Centesimas | null;
+  repsMin: number;
+  repsMax: number | null;
+  segMax: number | null;
+  regla: ReglaCarga;
+  explicacion: string;
+  datos: {
+    base: Centesimas | null;
+    referencia: Centesimas | null;
+    rirExigido: number;
+    estricto: boolean;
+    seriesPlanificadas: number;
+    seriesUsadas: number;
+    marcadasParaRevision: string[];
+    relojAtrasado: boolean;
+    /** Hubo dolor en un ejercicio que no está en `contexto.patrones`: por prudencia frena todos los patrones (fail-closed). */
+    dolorSinPatron: boolean;
+    diasSinPatron: number | null;
+    bajadas: BajadaCarga[];
+  };
+  /** Carga máxima por sesión y por semana (centésimas de kg), o null si no hay carga base. */
+  topeSesion: Centesimas | null;
+  topeSemana: Centesimas | null;
+  /** Al llegar al tope del rango (15 reps o 60 s) la app propone una variante del mismo patrón. */
+  variante?: { patron: string; criterio: "saltos-mas-chicos" | "mas-dificil" };
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Biblioteca de ejercicios (F2). [SUPUESTO] El tipo `Ejercicio` se agrega acá (lote 3): DES-F2-01 lo ubica en
+// `domain/tipos.ts` y la fila de TASK-F2-01 no lista este archivo.
+// ---------------------------------------------------------------------------------------------------------------
+
+export type EquipoEjercicio =
+  | "barra"
+  | "mancuernas"
+  | "peso corporal"
+  | "bandas"
+  | "máquina"
+  | "polea"
+  | "barra de dominadas";
+export type LugarEjercicio = "gimnasio" | "gimnasio y casa";
+export type NivelEjercicio = "principiante" | "intermedio";
+
+/** Ficha de un ejercicio de la biblioteca (DES-F2-01). `paso` en centésimas de kg, o `"reps"` / `"segundos"` si no lleva kg. */
+export type Ejercicio = {
+  /** `EJ-NNN`: no se reutiliza nunca (REQ-F2-09). */
+  id: string;
+  nombre: string;
+  tipo: TipoSesion;
+  /** Patrón de fuerza, zona de movilidad o "postura". */
+  patron: string;
+  musculos: string[];
+  equipo: EquipoEjercicio;
+  lugar: LugarEjercicio;
+  nivel: NivelEjercicio;
+  /** Zonas para las que carga mucho (PAR-43); vacío = "ninguna". */
+  cargaAltaPara: string[];
+  paso: Centesimas | "reps" | "segundos";
+  cargaMinima: Centesimas;
+  /** Alternativas por zona (ids), en orden de preferencia. */
+  alternativas: Record<string, string[]>;
+  /** Cómo se hace: 1 a 5 pasos. */
+  pasos: string[];
+  /** Errores comunes: 0 a 3. */
+  errores: string[];
+  /** Cuándo parar: dolor de 4 o más, o punzante (PAR-34). */
+  cuandoParar: string;
+};

@@ -6,7 +6,7 @@ version: 0.3.1
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.3.1).** Deriva de `specs/01-alcance.md` 0.14.0 (F12, P2, P4, PAR-68 a PAR-71). Es una feature **posterior al MVP**: el grupo de prueba (hasta 20 personas, D10) usa la app gratis, y F12 tiene que estar lista antes del lanzamiento público. Es código crítico (`CLAUDE.md`): toca datos personales, auth, sincronización con un servidor y pagos.
 
-Changelog: 0.3.1 (2026-12-02) OK de Mauro. 0.3.0 (2026-12-02) D44 = a: prueba gratis de 7 días (REQ-F12-12, PAR-71). 0.2.0 (2026-12-02) D45 = a: mientras la app no esté en App Store, en iPhone y en la web se paga por la web (REQ-F12-04). 0.1.0 (2026-12-02) primer borrador, con D42 = a (cobro por Google Play primero, App Store después) y D43 = a (cuenta externa con Google o enlace por correo, sin contraseña), con lo que Mauro ya decidió (precios, roles gratis, uso sin conexión hasta la fecha de cobro, qué guarda el servidor).
+Changelog: 0.3.1 (2026-12-02) OK de Mauro. 0.3.0 (2026-12-02) D45 = a: prueba gratis de 7 días (REQ-F12-12, PAR-71). 0.2.0 (2026-12-02) D46 = a: mientras la app no esté en App Store, en iPhone y en la web se paga por la web (REQ-F12-04). 0.1.0 (2026-12-02) primer borrador, con D43 = a (cobro por Google Play primero, App Store después) y D44 = a (cuenta externa con Google o enlace por correo, sin contraseña), con lo que Mauro ya decidió (precios, roles gratis, uso sin conexión hasta la fecha de cobro, qué guarda el servidor).
 
 ## Lo que ya decidió Mauro
 
@@ -16,9 +16,9 @@ Changelog: 0.3.1 (2026-12-02) OK de Mauro. 0.3.0 (2026-12-02) D44 = a: prueba gr
 | Roles gratis | Las cuentas `admin` y `tester` no pagan. Mauro asigna esos roles a mano. |
 | Sin conexión | La app se usa hasta la fecha de fin del período pagado. Pasada esa fecha, si no se conectó para verificar la renovación, queda bloqueada hasta reconectarse (PAR-70). |
 | Siempre disponible | Aunque esté bloqueada, se puede exportar y borrar todo (P2, F9). |
-| Cobro (D42 = a) | Por la tienda de apps: Google Play primero, App Store después. La app se empaqueta como app de Android además de la PWA. |
-| Pago en iPhone y web (D45 = a) | Mientras la app no esté en App Store, en iPhone se usa la versión web instalable y se paga por la web con un medio de pago web. |
-| Cuentas (D43 = a) | Servicio de cuentas externo, login con Google o con enlace por correo, sin contraseñas. |
+| Cobro (D43 = a) | Por la tienda de apps: Google Play primero, App Store después. La app se empaqueta como app de Android además de la PWA. |
+| Pago en iPhone y web (D46 = a) | Mientras la app no esté en App Store, en iPhone se usa la versión web instalable y se paga por la web con un medio de pago web. |
+| Cuentas (D44 = a) | Servicio de cuentas externo, login con Google o con enlace por correo, sin contraseñas. |
 | Privacidad | El servidor guarda solo la cuenta, el rol y el estado de la suscripción. Los entrenamientos y los datos de salud siguen en el dispositivo. |
 
 ## Historias de usuario
@@ -32,7 +32,7 @@ Changelog: 0.3.1 (2026-12-02) OK de Mauro. 0.3.0 (2026-12-02) D44 = a: prueba gr
 
 ### REQ-F12-01 · Crear cuenta e iniciar sesión · Must
 
-CUANDO la persona crea una cuenta o inicia sesión, EL SISTEMA DEBE identificarla con su cuenta de Google o con un enlace de un solo uso enviado a su correo, sin contraseña (D43), en 4 toques o menos sin contar los de la pantalla del proveedor. SI el inicio de sesión falla o se cancela, ENTONCES EL SISTEMA DEBE decir por qué y no cambiar ningún dato local.
+CUANDO la persona crea una cuenta o inicia sesión, EL SISTEMA DEBE identificarla con su cuenta de Google o con un enlace de un solo uso enviado a su correo, sin contraseña (D44), en 4 toques o menos sin contar los de la pantalla del proveedor. SI el inicio de sesión falla o se cancela, ENTONCES EL SISTEMA DEBE decir por qué y no cambiar ningún dato local.
 
 #### TST-F12-001 · feliz
 Dado una persona sin cuenta y con conexión
@@ -82,7 +82,7 @@ Entonces el servidor lo rechaza y el rol no cambia
 
 ### REQ-F12-04 · Planes y precio · Must
 
-EL SISTEMA DEBE ofrecer dos planes, mensual (PAR-68) y anual (PAR-69), que se compran por la tienda de apps del dispositivo (D42: primero la de Android, después la de iOS) y, en la versión web y en iPhone mientras la app no esté en la tienda de iOS, con un medio de pago web (D45). Una suscripción comprada por cualquiera de las dos vías DEBE habilitar la misma cuenta en todos los dispositivos, y desde la app de Android NO DEBE ofrecerse el pago web. EL SISTEMA DEBE mostrar el precio final en la moneda que corresponda antes de confirmar, cuándo se renueva y cómo cancelar. Cancelar DEBE estar a 3 toques o menos desde la pantalla de cuenta. EL SISTEMA NO DEBE usar temporizadores, mensajes de culpa ni contenido o progreso exclusivo para quien paga más allá de poder usar la app (P4).
+EL SISTEMA DEBE ofrecer dos planes, mensual (PAR-68) y anual (PAR-69), que se compran por la tienda de apps del dispositivo (D43: primero la de Android, después la de iOS) y, en la versión web y en iPhone mientras la app no esté en la tienda de iOS, con un medio de pago web (D46). Una suscripción comprada por cualquiera de las dos vías DEBE habilitar la misma cuenta en todos los dispositivos, y desde la app de Android NO DEBE ofrecerse el pago web. EL SISTEMA DEBE mostrar el precio final en la moneda que corresponda antes de confirmar, cuándo se renueva y cómo cancelar. Cancelar DEBE estar a 3 toques o menos desde la pantalla de cuenta. EL SISTEMA NO DEBE usar temporizadores, mensajes de culpa ni contenido o progreso exclusivo para quien paga más allá de poder usar la app (P4).
 
 #### TST-F12-008 · feliz
 Dado una persona con rol `persona` sin suscripción
@@ -227,4 +227,4 @@ Entonces no se le ofrece otra prueba gratis y ve el cobro desde el primer día
 
 ## Decisiones
 
-Respondidas (2026-12-02): D42 = a) Google Play primero, App Store después. D43 = a) servicio de cuentas externo, Google o enlace por correo. D44 = a) prueba gratis de 7 días. D45 = a) en iPhone y web se paga por la web hasta que la app esté en App Store. Qué servicio concreto de cuentas y de pago web se usa lo fija el diseño de F12.
+Respondidas (2026-12-02): D43 = a) Google Play primero, App Store después. D44 = a) servicio de cuentas externo, Google o enlace por correo. D45 = a) prueba gratis de 7 días. D46 = a) en iPhone y web se paga por la web hasta que la app esté en App Store. Qué servicio concreto de cuentas y de pago web se usa lo fija el diseño de F12.

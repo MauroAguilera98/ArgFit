@@ -4,7 +4,7 @@ version: 0.2.0
 
 # Lotes de la Fase 5 (orden de implementación)
 
-Estado: **borrador, espera el OK de Mauro.** 45 TASK en 11 archivos (`specs/tareas/`). Una rama y un PR por lote (`lote/<n>-<tema>`); Mauro revisa y mergea. Dentro de un lote, las TASK van en el orden de la tabla cuando una depende de otra del mismo lote. Las críticas llevan dos verificadores críticos; las demás, uno.
+Estado: **aprobado por Mauro (2026-12-02, PR #11).** 45 TASK en 11 archivos (`specs/tareas/`). Una rama y un PR por lote (`lote/<n>-<tema>`); Mauro revisa y mergea. Dentro de un lote, las TASK van en el orden de la tabla cuando una depende de otra del mismo lote. Las críticas llevan dos verificadores críticos; las demás, uno.
 
 Changelog: 0.2.0 (2026-12-02) lote 8 (F12, después del MVP). 0.1.0 (2026-12-02) primer borrador.
 

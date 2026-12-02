@@ -1,20 +1,21 @@
 ---
-version: 0.2.1
+version: 0.3.0
 ---
 
 # F1 · Inicio y perfil (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Es código crítico (`CLAUDE.md`): datos personales y de salud (perfil, aptitud, zonas). Deriva de `specs/requisitos/F1-inicio-perfil.md`, PAR-47, PAR-48, PAR-57 y PAR-58. Los datos están en D2 (`perfil`, `aptitud`, `confirmaciones`, `meta.inicio`) y las reglas de modo prudente en D3 (DES-D3-05). Lote 3 de la Fase 3.
 
-Changelog: 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: el aviso deja exportar y borrar (D39, recomendada), botones que señalan lo que falta en vez de deshabilitarse, parseo de la edad, `puedeEntrenar` en todas las rutas de sesión. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-02) D42: textos aprobados y pantalla de términos (REQ-F1-12). 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: el aviso deja exportar y borrar (D39, recomendada), botones que señalan lo que falta en vez de deshabilitarse, parseo de la edad, `puedeEntrenar` en todas las rutas de sesión. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F1-01 · Aviso de salud, edad y cuestionario de aptitud
 
-Cubre: REQ-F1-01, REQ-F1-02, REQ-F1-03, REQ-F1-04
+Cubre: REQ-F1-01, REQ-F1-02, REQ-F1-03, REQ-F1-04, REQ-F1-12
 
-- **Aviso:** el texto vive en `src/catalogo/aviso.ts` con un número de versión. Al abrir, `app/` compara `perfil.aviso.version` (o `meta.inicio.aviso` si todavía no hay perfil) con la vigente; si no coincide, el router solo deja ver la pantalla del aviso (D39, respondida por Mauro: a), que trae además "Exportar mis datos" y "Borrar todo" (DES-D2-04) para cumplir P2 sin aceptarlo. Un solo botón "Acepto"; no hay "más tarde". Se guarda versión y fecha. Cambiar el texto sube la versión y vuelve a pedirlo, sin borrar nada. `[NECESITA ACLARACIÓN: texto final, de REQ-F1-01]`
+- **Aviso:** el texto vive en `src/catalogo/aviso.ts` con un número de versión. Al abrir, `app/` compara `perfil.aviso.version` (o `meta.inicio.aviso` si todavía no hay perfil) con la vigente; si no coincide, el router solo deja ver la pantalla del aviso (D39, respondida por Mauro: a), que trae además "Exportar mis datos" y "Borrar todo" (DES-D2-04) para cumplir P2 sin aceptarlo. Un solo botón "Acepto"; no hay "más tarde". Se guarda versión y fecha. Cambiar el texto sube la versión y vuelve a pedirlo, sin borrar nada. Los textos son los de F1 "Textos aprobados" (D42).
+- **Términos y privacidad** (REQ-F1-12): pantalla de solo lectura con los 8 puntos, enlazada desde el aviso y desde el menú; vuelve con 1 toque. `aviso.ts` tiene una sola versión para el aviso y los términos: aceptar guarda las dos juntas, y cualquier cambio de texto pide aceptar de nuevo.
 - **Edad:** campo numérico con teclado numérico, entero de 18 a 100, con el parseo de D2 (sin decimales ni exponente). Hasta que la edad es válida, el aviso aceptado y la edad viven solo en `meta.inicio` (no hay perfil). Con menos de 18: pantalla que explica que la app es para mayores, botón "Corregir la edad" y nada más; no se crea `perfil` ni se guarda ninguna respuesta de aptitud. Con 18 o más se crea `perfil` con el aviso y la edad en una transacción.
-- **Aptitud:** una pantalla con las 7 preguntas de PAR-47, cada una con "Sí" y "No" sin nada elegido. "Seguir" está siempre habilitado: si falta alguna, mueve el foco a la primera sin responder, la resalta con texto ("Falta responder") y lo anuncia por `aria-live`. Es el mismo patrón en todos los formularios de la app (zonas, ejercicio propio). Se guarda una fila nueva en `aptitud` (nunca se pisa). Con algún sí: pantalla con la recomendación de consultar a un médico y aviso de que queda el modo prudente (DES-D3-05). `[NECESITA ACLARACIÓN: texto de las 7 preguntas, de REQ-F1-03]`
+- **Aptitud:** una pantalla con las 7 preguntas de PAR-47, cada una con "Sí" y "No" sin nada elegido. "Seguir" está siempre habilitado: si falta alguna, mueve el foco a la primera sin responder, la resalta con texto ("Falta responder") y lo anuncia por `aria-live`. Es el mismo patrón en todos los formularios de la app (zonas, ejercicio propio). Se guarda una fila nueva en `aptitud` (nunca se pisa). Con algún sí: pantalla con la recomendación de consultar a un médico y aviso de que queda el modo prudente (DES-D3-05). Las preguntas y la pantalla con algún sí son las de F1 "Textos aprobados" (D42).
 - **Salir del modo prudente:** en el perfil, "Un médico me dio el visto bueno" con confirmación; se guarda la fecha en esa fila de `aptitud`. "Volver a responder" crea otra fila; un sí nuevo sin visto bueno vuelve a prender el modo prudente desde la próxima sugerencia.
 
 ## DES-F1-02 · Cuestionario de perfil

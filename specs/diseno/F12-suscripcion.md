@@ -14,7 +14,7 @@ Cubre: REQ-F12-02
 
 - Un único módulo de red, `net/servidor.ts`, es el único que habla con el servidor. Antes de salir, cada pedido pasa por `filtrar(pedido)`, que solo deja los campos de la lista de REQ-F12-02 (`cuentaId`, `correo`, `rol`, `plan`, `estado`, `finPeriodo`). Un campo fuera de la lista no se recorta: el pedido se rechaza y se registra el error.
 - Un test recorre el código y falla si algún `fetch` o similar está fuera de `net/servidor.ts`. Los tipos de los pedidos no incluyen ninguna entidad de `D2-datos.md` (sesiones, series, perfil, zonas, tests).
-- `[SUPUESTO: el servidor es un servicio gestionado de cuentas (D43); el proveedor se elige al implementar, con la condición de guardar solo esos campos y de permitir borrarlos.]`
+- `[SUPUESTO: el servidor es un servicio gestionado de cuentas (D44); el proveedor se elige al implementar, con la condición de guardar solo esos campos y de permitir borrarlos.]`
 
 ## DES-F12-02 · Estado local de la suscripción y regla de acceso
 
@@ -40,7 +40,7 @@ Cubre: REQ-F12-07, REQ-F12-08
 
 Cubre: REQ-F12-01, REQ-F12-09
 
-- Login con Google o con un enlace de un solo uso por correo (D43), por el SDK del servicio de cuentas `[SUPUESTO: proveedor a elegir]`. Si falla o se cancela, solo se muestra el motivo: no hay escritura local.
+- Login con Google o con un enlace de un solo uso por correo (D44), por el SDK del servicio de cuentas `[SUPUESTO: proveedor a elegir]`. Si falla o se cancela, solo se muestra el motivo: no hay escritura local.
 - Una bandera de configuración `f12Activa` (falsa mientras dure el grupo de prueba) oculta cuentas, planes y bloqueo. Con la bandera apagada la app se comporta como el MVP (REQ-F12-09).
 - Crear la cuenta no toca las tablas de D2: solo agrega el registro `suscripcion`. Un test compara las tablas antes y después.
 
@@ -57,7 +57,7 @@ Cubre: REQ-F12-03, REQ-F12-10
 Cubre: REQ-F12-04, REQ-F12-12
 
 - La pantalla de planes muestra los dos planes con precio final, fecha de renovación, cómo cancelar y, si corresponde, el día exacto del primer cobro. Sin temporizadores ni textos de culpa.
-- Android: facturación de Google Play, con la PWA empaquetada como app de Android `[SUPUESTO: empaquetado como Trusted Web Activity; cuenta de desarrollador de Google de 25 USD]`. iPhone y web: medio de pago web (D45) `[SUPUESTO: Mercado Pago o Stripe, a elegir]`. Desde la app de Android no se ofrece el pago web.
+- Android: facturación de Google Play, con la PWA empaquetada como app de Android `[SUPUESTO: empaquetado como Trusted Web Activity; cuenta de desarrollador de Google de 25 USD]`. iPhone y web: medio de pago web (D46) `[SUPUESTO: Mercado Pago o Stripe, a elegir]`. Desde la app de Android no se ofrece el pago web.
 - El servidor es la fuente de verdad del estado: recibe el aviso de la tienda o del medio de pago, y la app solo lo consulta (DES-F12-02). Una compra por cualquiera de las dos vías habilita la misma cuenta.
 - La prueba de 7 días (PAR-71) la manejan la tienda y el medio de pago; el servidor guarda `pruebaUsada` por cuenta y no la ofrece de nuevo.
 

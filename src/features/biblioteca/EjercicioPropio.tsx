@@ -1,0 +1,231 @@
+// REQ-F2-07 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03
+// Formulario del ejercicio propio (DES-F2-04): la pregunta de zonas es obligatoria, sin nada preseleccionado, y "Guardar"
+// señala lo que falta en vez de estar deshabilitado (patrón de DES-F1-01).
+import { type FormEvent, useRef, useState } from "react";
+import { PATRONES_FUERZA, ZONAS_CARGA } from "../../catalogo/biblioteca";
+import { MENSAJE_PASO, NOMBRE_PROPIO_MAX, parsearKg, validarPaso } from "../../data/ajustes";
+import { ZONA_NINGUNA } from "../../domain/puedeEntrenar";
+import type { EjercicioPropio, ModoEjercicio, TipoSesion } from "../../domain/tipos";
+import { boton, campo, pantalla } from "../estilos";
+
+type Props = {
+  /** Zonas que la persona declaró en su perfil (para avisar si el ejercicio las carga). */
+  zonasDeclaradas: readonly string[];
+  alGuardar: (propio: EjercicioPropio) => void | Promise<void>;
+};
+
+const EQUIPOS = ["peso corporal", "mancuernas", "bandas", "barra", "barra de dominadas", "máquina", "polea"];
+const ZONAS_MOVILIDAD = [
+  "hombros",
+  "columna torácica",
+  "cadera",
+  "aductores",
+  "isquiotibiales",
+  "tobillos",
+  "muñecas",
+  "cuello",
+];
+
+function patronesDe(tipo: TipoSesion): readonly string[] {
+  if (tipo === "fuerza") return [...PATRONES_FUERZA, "acondicionamiento"];
+  if (tipo === "movilidad") return ZONAS_MOVILIDAD;
+  return ["postura"];
+}
+
+/** [SUPUESTO] id `P-<uuid>`; sin `crypto.randomUUID` (navegadores viejos) se arma uno con la hora y números al azar. */
+function nuevoId(): string {
+  const uuid =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  return `P-${uuid}`;
+}
+
+export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
+  const [id] = useState(nuevoId);
+  const [nombre, setNombre] = useState("");
+  const [tipo, setTipo] = useState<TipoSesion>("fuerza");
+  const [patron, setPatron] = useState<string>(PATRONES_FUERZA[0]);
+  const [equipo, setEquipo] = useState("peso corporal");
+  const [modo, setModo] = useState<ModoEjercicio>("reps");
+  const [pasoTexto, setPasoTexto] = useState("");
+  /** `null` = sin responder; `[]` = "Ninguna" marcada; si no, las zonas marcadas. Destildar todo vuelve a `null`. */
+  const [zonas, setZonas] = useState<string[] | null>(null);
+  const [falta, setFalta] = useState<ReadonlySet<string>>(new Set());
+  const [errorNombre, setErrorNombre] = useState<string | null>(null);
+  const [errorPaso, setErrorPaso] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const refNombre = useRef<HTMLInputElement>(null);
+  const refPaso = useRef<HTMLInputElement>(null);
+  const refZonas = useRef<HTMLFieldSetElement>(null);
+
+  const alternarZona = (z: string) =>
+    setZonas((previas) => {
+      const actuales = previas ?? [];
+      const nuevas = actuales.includes(z) ? actuales.filter((x) => x !== z) : [...actuales, z];
+      // Sin ninguna zona marcada la pregunta queda sin responder: "Ninguna" solo vale si la persona la marca.
+      return nuevas.length === 0 ? null : nuevas;
+    });
+  const alternarNinguna = () => setZonas((previas) => (previas !== null && previas.length === 0 ? null : []));
+  const marcadasDeclaradas = (zonas ?? []).filter((z) => zonasDeclaradas.includes(z));
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    if (guardando) return;
+    const faltan = new Set<string>();
+    const limpio = nombre.trim();
+    let errNombre: string | null = null;
+    if (limpio === "") faltan.add("nombre");
+    else if (limpio.length > NOMBRE_PROPIO_MAX) errNombre = `El nombre va de 1 a ${NOMBRE_PROPIO_MAX} caracteres.`;
+    const kg = parsearKg(pasoTexto);
+    const paso = validarPaso(kg);
+    let errPaso: string | null = null;
+    if (pasoTexto.trim() === "") faltan.add("paso");
+    else if (!paso.ok) errPaso = MENSAJE_PASO;
+    if (zonas === null) faltan.add("zonas");
+    setFalta(faltan);
+    setErrorNombre(errNombre);
+    setErrorPaso(errPaso);
+    // El foco va a la primera pregunta con problema, en el orden de la pantalla.
+    if (faltan.has("nombre") || errNombre !== null) return void refNombre.current?.focus();
+    if (faltan.has("paso") || errPaso !== null) return void refPaso.current?.focus();
+    if (faltan.has("zonas")) return void refZonas.current?.focus();
+    if (!paso.ok || zonas === null) return;
+    setGuardando(true);
+    try {
+      await alGuardar({
+        id,
+        nombre: limpio,
+        tipo,
+        patron,
+        equipo,
+        modo,
+        paso: paso.centesimas,
+        zonasCargaAlta: zonas.length === 0 ? [ZONA_NINGUNA] : zonas,
+      });
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  const aviso = (clave: string) =>
+    falta.has(clave) ? <p style={{ color: "#b91c1c", margin: "4px 0" }}>Falta responder</p> : null;
+  const resumen = [...falta].join(", ");
+
+  return (
+    <main style={pantalla}>
+      <h1>Ejercicio propio</h1>
+      <form onSubmit={enviar} noValidate style={{ display: "grid", gap: 16 }}>
+        <label style={{ display: "grid", gap: 4 }}>
+          Nombre
+          <input ref={refNombre} style={campo} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+        </label>
+        {aviso("nombre")}
+        {errorNombre !== null && <p role="alert">{errorNombre}</p>}
+        <label style={{ display: "grid", gap: 4 }}>
+          Tipo
+          <select
+            style={campo}
+            value={tipo}
+            onChange={(e) => {
+              const t = e.target.value as TipoSesion;
+              setTipo(t);
+              setPatron(patronesDe(t)[0] ?? "");
+            }}
+          >
+            <option value="fuerza">fuerza</option>
+            <option value="movilidad">movilidad</option>
+            <option value="postura">postura</option>
+          </select>
+        </label>
+        <label style={{ display: "grid", gap: 4 }}>
+          Patrón o zona
+          <select style={campo} value={patron} onChange={(e) => setPatron(e.target.value)}>
+            {patronesDe(tipo).map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label style={{ display: "grid", gap: 4 }}>
+          Equipo
+          <select style={campo} value={equipo} onChange={(e) => setEquipo(e.target.value)}>
+            {EQUIPOS.map((q) => (
+              <option key={q} value={q}>
+                {q}
+              </option>
+            ))}
+          </select>
+        </label>
+        <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
+          <legend>Cómo se mide</legend>
+          {(["reps", "segundos"] as const).map((m) => (
+            <label
+              key={m}
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, marginRight: 16 }}
+            >
+              <input
+                type="radio"
+                name="modo"
+                checked={modo === m}
+                onChange={() => setModo(m)}
+                style={{ width: 24, height: 24 }}
+              />
+              {m === "reps" ? "Por repeticiones" : "Por segundos"}
+            </label>
+          ))}
+        </fieldset>
+        <label style={{ display: "grid", gap: 4 }}>
+          Paso (kg)
+          <input
+            ref={refPaso}
+            style={campo}
+            inputMode="decimal"
+            value={pasoTexto}
+            onChange={(e) => setPasoTexto(e.target.value)}
+            placeholder="de 0,25 a 5"
+          />
+        </label>
+        {aviso("paso")}
+        {errorPaso !== null && <p role="alert">{errorPaso}</p>}
+        <fieldset ref={refZonas} tabIndex={-1} style={{ border: "1px solid #9ca3af", borderRadius: 8, padding: 12 }}>
+          <legend>¿Carga mucho alguna de estas zonas?</legend>
+          {ZONAS_CARGA.map((z) => (
+            <label key={z} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44 }}>
+              <input
+                type="checkbox"
+                checked={(zonas ?? []).includes(z)}
+                onChange={() => alternarZona(z)}
+                style={{ width: 24, height: 24 }}
+              />
+              {z}
+            </label>
+          ))}
+          <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44 }}>
+            <input
+              type="checkbox"
+              checked={zonas !== null && zonas.length === 0}
+              onChange={alternarNinguna}
+              style={{ width: 24, height: 24 }}
+            />
+            Ninguna
+          </label>
+          {aviso("zonas")}
+        </fieldset>
+        {marcadasDeclaradas.length > 0 && (
+          <p role="status">
+            Este ejercicio carga {marcadasDeclaradas.join(", ")}, una zona que declaraste: se marca en la lista y sube
+            más despacio, con topes más bajos.
+          </p>
+        )}
+        <div aria-live="polite" style={{ position: "absolute", left: -9999 }}>
+          {resumen === "" ? "" : `Falta responder: ${resumen}`}
+        </div>
+        <button type="submit" style={boton}>
+          Guardar
+        </button>
+      </form>
+    </main>
+  );
+}

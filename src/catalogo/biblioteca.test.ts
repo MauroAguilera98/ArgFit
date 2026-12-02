@@ -1,0 +1,276 @@
+// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { alternativaPara, disponible } from "../domain/disponible";
+import type { Ejercicio, Perfil } from "../domain/tipos";
+import {
+  BIBLIOTECA,
+  controlarBiblioteca,
+  ejercicioPorId,
+  estaRetirado,
+  nombreDe,
+  PATRONES_FUERZA,
+  ZONAS_CARGA,
+} from "./biblioteca";
+import historicos from "./ids-historicos.json";
+import { RETIRADOS } from "./retirados";
+
+const perfil = (parcial: Partial<Pick<Perfil, "lugar" | "equipo">> = {}): Pick<Perfil, "lugar" | "equipo"> => ({
+  lugar: "gimnasio",
+  equipo: [],
+  ...parcial,
+});
+const ej = (id: string): Ejercicio => {
+  const e = ejercicioPorId(id);
+  if (e === undefined) throw new Error(`falta ${id}`);
+  return e;
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("la ficha de cada ejercicio (DES-F2-01)", () => {
+  it("TST-F2-001 los ejercicios tienen todos los campos y 'zonas que carga' nunca está vacío (vale lista vacía = ninguna)", () => {
+    expect(controlarBiblioteca(BIBLIOTECA)).toEqual([]);
+    for (const e of BIBLIOTECA) {
+      expect(Array.isArray(e.cargaAltaPara)).toBe(true);
+      expect(e.cargaAltaPara.every((z) => (ZONAS_CARGA as readonly string[]).includes(z))).toBe(true);
+    }
+  });
+
+  it("TST-F2-001 pasos de 1 a 5, errores de 0 a 3 y cuándo parar menciona dolor de 4 o más y punzante", () => {
+    for (const e of BIBLIOTECA) {
+      expect(e.pasos.length).toBeGreaterThanOrEqual(1);
+      expect(e.pasos.length).toBeLessThanOrEqual(5);
+      expect(e.errores.length).toBeLessThanOrEqual(3);
+      expect(e.cuandoParar).toMatch(/\b4\b/);
+      expect(e.cuandoParar).toMatch(/punzante/i);
+    }
+  });
+
+  it("TST-F2-001 los ids de las alternativas existen y no son el propio ejercicio ni de carga alta para esa zona", () => {
+    const ids = new Set(BIBLIOTECA.map((e) => e.id));
+    for (const e of BIBLIOTECA) {
+      for (const z of e.cargaAltaPara) expect(e.alternativas[z]?.length ?? 0).toBeGreaterThan(0);
+      for (const [zona, alts] of Object.entries(e.alternativas)) {
+        for (const a of alts) {
+          expect(ids.has(a)).toBe(true);
+          expect(a).not.toBe(e.id);
+          expect(ej(a).cargaAltaPara).not.toContain(zona);
+        }
+      }
+    }
+  });
+
+  it("TST-F2-002 un ejercicio al que le falta el campo de zonas hace fallar el control y lo nombra", () => {
+    const { cargaAltaPara: _quitado, ...sinZonas } = ej("EJ-015");
+    const problemas = controlarBiblioteca([...BIBLIOTECA.filter((e) => e.id !== "EJ-015"), sinZonas]);
+    expect(problemas.some((p) => p.includes("EJ-015") && p.includes("cargaAltaPara"))).toBe(true);
+  });
+
+  it("TST-F2-002 el control también ve pasos de más, cuándo parar sin umbral e ids repetidos", () => {
+    const base = ej("EJ-003");
+    const malo = { ...base, pasos: ["a", "b", "c", "d", "e", "f"], cuandoParar: "Pará si te cansás." };
+    const problemas = controlarBiblioteca([malo, base]);
+    expect(problemas.some((p) => p.includes("pasos"))).toBe(true);
+    expect(problemas.some((p) => p.includes("cuandoParar"))).toBe(true);
+    expect(problemas.some((p) => p.includes("repetido"))).toBe(true);
+  });
+});
+
+describe("ids que no se reutilizan (REQ-F2-09)", () => {
+  it("TST-F2-020 sin ids repetidos, ninguno está en retirados y ninguno del histórico desapareció sin retirarse", () => {
+    const ids = BIBLIOTECA.map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id in RETIRADOS).toBe(false);
+    for (const id of historicos.ids) expect(ids.includes(id) || id in RETIRADOS).toBe(true);
+  });
+
+  it("TST-F2-019 un renombre se ve en todo el historial: el registro guarda solo el id", () => {
+    const sesiones = Array.from({ length: 20 }, (_, i) => ({ id: `S${i}`, ejercicioId: "EJ-043", carga: 0, reps: 10 }));
+    const renombrada = BIBLIOTECA.map((e) => (e.id === "EJ-043" ? { ...e, nombre: "Remo sentado con banda" } : e));
+    for (const s of sesiones) {
+      expect(nombreDe(s.ejercicioId, [], renombrada)).toBe("Remo sentado con banda");
+      expect(nombreDe(s.ejercicioId)).toBe("Remo con banda");
+    }
+    // El renombre no toca los datos del registro.
+    expect(sesiones.every((s) => s.carga === 0 && s.reps === 10)).toBe(true);
+  });
+
+  it("TST-F2-020 un ejercicio retirado se ve con su último nombre y marca, y no se puede sumar a una rutina nueva", () => {
+    const retirados = { "EJ-043": "Remo con banda" };
+    const sinEl = BIBLIOTECA.filter((e) => e.id !== "EJ-043");
+    expect(nombreDe("EJ-043", [], sinEl, retirados)).toBe("Remo con banda");
+    expect(estaRetirado("EJ-043", retirados)).toBe(true);
+    expect(estaRetirado("EJ-043")).toBe(false);
+    expect(controlarBiblioteca(BIBLIOTECA, retirados).some((p) => p.includes("EJ-043") && p.includes("retirado"))).toBe(
+      true,
+    );
+  });
+
+  it("TST-F2-020 el nombre de un ejercicio propio se busca después de la biblioteca y los retirados", () => {
+    expect(nombreDe("P-1", [{ id: "P-1", nombre: "Remo Hammer" }])).toBe("Remo Hammer");
+    expect(nombreDe("P-2", [{ id: "P-1", nombre: "Remo Hammer" }])).toBeUndefined();
+  });
+});
+
+describe("alternativas (REQ-F2-03)", () => {
+  it("TST-F2-005 gimnasio con lumbar: la alternativa del peso muerto es de bisagra, sin carga alta lumbar (hip thrust con barra)", () => {
+    const alt = alternativaPara(ej("EJ-015"), ["lumbar"], perfil(), []);
+    expect(alt).not.toBeNull();
+    expect(alt?.patron).toBe("bisagra de cadera");
+    expect(alt?.cargaAltaPara).not.toContain("lumbar");
+    expect(alt?.id).toBe("EJ-018");
+  });
+
+  it("TST-F2-006 gimnasio con lumbar y rodilla: la alternativa de la sentadilla trasera no es la búlgara, no carga ninguna de las dos y la prensa está entre las opciones de rodilla", () => {
+    const alt = alternativaPara(ej("EJ-001"), ["lumbar", "rodilla"], perfil(), []);
+    expect(alt).not.toBeNull();
+    expect(alt?.id).not.toBe("EJ-007");
+    expect(alt?.cargaAltaPara.some((z) => ["lumbar", "rodilla"].includes(z))).toBe(false);
+    // PAR-43: la primera de lumbar es el hip thrust; la prensa es la primera de rodilla.
+    expect(alt?.id).toBe("EJ-018");
+    expect(ej("EJ-001").alternativas.rodilla?.[0]).toBe("EJ-006");
+  });
+
+  it("TST-F2-006 la zona del dolor recién reportada también se evita y un bloqueado no se propone", () => {
+    const sinPrensa = alternativaPara(ej("EJ-001"), ["lumbar"], perfil(), ["EJ-006"], "rodilla");
+    expect(sinPrensa).not.toBeNull();
+    expect(sinPrensa?.id).not.toBe("EJ-006");
+    expect(sinPrensa?.cargaAltaPara).not.toContain("rodilla");
+    expect(sinPrensa?.cargaAltaPara).not.toContain("lumbar");
+  });
+
+  it("TST-F2-006 sin ninguna alternativa devuelve null", () => {
+    const todos = BIBLIOTECA.filter((e) => e.patron === "core").map((e) => e.id);
+    expect(alternativaPara(ej("EJ-058"), [], perfil(), todos)).toBeNull();
+  });
+
+  it("TST-F2-007 para cada lugar, equipo en casa, patrón y zona hay al menos 1 ejercicio disponible sin carga alta para esa zona", () => {
+    const equipos = ["mancuernas", "bandas", "barra de dominadas"];
+    const combinaciones: Pick<Perfil, "lugar" | "equipo">[] = [{ lugar: "gimnasio", equipo: [] }];
+    for (let m = 1; m < 8; m++) {
+      combinaciones.push({ lugar: "casa", equipo: equipos.filter((_, i) => (m >> i) & 1) });
+    }
+    expect(combinaciones).toHaveLength(8);
+    const faltan: string[] = [];
+    for (const p of combinaciones) {
+      for (const patron of PATRONES_FUERZA) {
+        for (const zona of ZONAS_CARGA) {
+          const hay = BIBLIOTECA.some(
+            (e) => e.tipo === "fuerza" && e.patron === patron && disponible(e, p) && !e.cargaAltaPara.includes(zona),
+          );
+          if (!hay) faltan.push(`${p.lugar} ${p.equipo.join("+")} ${patron} ${zona}`);
+        }
+      }
+    }
+    expect(faltan).toEqual([]);
+  });
+
+  it("TST-F2-007 cada ejercicio de carga alta tiene alternativa para cada zona que carga, en todas las combinaciones de zonas (2⁷ = 128)", () => {
+    const sin: string[] = [];
+    for (const e of BIBLIOTECA.filter((x) => x.cargaAltaPara.length > 0 && x.tipo === "fuerza")) {
+      for (let m = 0; m < 128; m++) {
+        const zonas: string[] = ZONAS_CARGA.filter((_, i) => (m >> i) & 1);
+        if (!e.cargaAltaPara.some((z) => zonas.includes(z))) continue;
+        for (const lugar of [
+          { lugar: "gimnasio", equipo: [] as string[] },
+          { lugar: "casa", equipo: [] as string[] },
+        ]) {
+          if (!disponible(e, lugar)) continue;
+          if (alternativaPara(e, zonas, lugar, []) === null) sin.push(`${e.id} ${lugar.lugar} ${zonas.join("+")}`);
+        }
+      }
+    }
+    expect(sin).toEqual([]);
+  });
+});
+
+describe("alternativas de PAR-43 (aprobado por Mauro)", () => {
+  // Tabla escrita a mano desde PAR-43, con los ids de la biblioteca, en el orden en que PAR-43 las lista.
+  const PAR43: Record<string, string[]> = {
+    // hip thrust (con barra y con mancuerna), prensa, sentadilla goblet, remo con apoyo en el pecho, press sentado con respaldo
+    lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035"],
+    // press sentado con respaldo con mancuernas, jalón al pecho, sentadilla goblet, prensa
+    cervical: ["EJ-035", "EJ-047", "EJ-003", "EJ-006"],
+    // press con mancuernas agarre neutro, flexiones con agarre neutro, jalón al pecho agarre neutro, remo con apoyo en el pecho
+    hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040"],
+    // extensión de tríceps en polea con cuerda, curl martillo, press con agarre neutro, sentadilla goblet
+    "codo y muñeca": ["EJ-056", "EJ-054", "EJ-026", "EJ-003"],
+    // puente de glúteos, prensa, abducción en máquina, peso muerto rumano con mancuernas
+    cadera: ["EJ-020", "EJ-006", "EJ-014", "EJ-017"],
+    // prensa con rodilla hasta 90°, sentadilla a cajón, hip thrust, peso muerto rumano
+    rodilla: ["EJ-006", "EJ-004", "EJ-018", "EJ-019", "EJ-017"],
+    // elevación de talones sentado, prensa, hip thrust, bicicleta fija
+    tobillo: ["EJ-013", "EJ-006", "EJ-018", "EJ-019", "EJ-063"],
+  };
+
+  it("TST-F2-005 cada ejercicio de carga alta propone primero las alternativas que PAR-43 lista para su zona, en ese orden", () => {
+    for (const e of BIBLIOTECA.filter((x) => x.cargaAltaPara.length > 0)) {
+      for (const zona of e.cargaAltaPara) {
+        const esperado = (PAR43[zona] ?? []).filter((id) => id !== e.id && !ej(id).cargaAltaPara.includes(zona));
+        expect(e.alternativas[zona]?.slice(0, esperado.length), `${e.id} ${zona}`).toEqual(esperado);
+      }
+    }
+  });
+
+  it("TST-F2-005 casos concretos: el press banca con hombro va a las de PAR-43 (incluidos el jalón neutro y el remo con apoyo, sin el press sentado) y el curl martillo es solo de codo", () => {
+    const hombro = ej("EJ-025").alternativas.hombro ?? [];
+    expect(hombro.slice(0, 4)).toEqual(["EJ-026", "EJ-030", "EJ-048", "EJ-040"]);
+    expect(hombro).not.toContain("EJ-035");
+    for (const e of BIBLIOTECA) {
+      for (const [zona, alts] of Object.entries(e.alternativas)) {
+        if (alts.includes("EJ-054")) expect(zona, e.id).toBe("codo y muñeca");
+      }
+    }
+    expect(ej("EJ-052").alternativas["codo y muñeca"]?.[0]).toBe("EJ-056");
+    expect(ej("EJ-012").alternativas.tobillo?.slice(0, 2)).toEqual(["EJ-013", "EJ-006"]);
+    expect(ej("EJ-011").alternativas.rodilla?.slice(0, 2)).toEqual(["EJ-006", "EJ-004"]);
+  });
+
+  it("TST-F2-007 en las 128 combinaciones de zonas, y con cada zona de dolor, ninguna salida de alternativaPara carga alta para las zonas a evitar", () => {
+    const perfiles = [
+      { lugar: "gimnasio", equipo: [] as string[] },
+      { lugar: "casa", equipo: ["mancuernas", "bandas", "barra de dominadas"] },
+      { lugar: "casa", equipo: [] as string[] },
+    ];
+    for (const e of BIBLIOTECA.filter((x) => x.cargaAltaPara.length > 0)) {
+      for (let m = 0; m < 128; m++) {
+        const zonas: string[] = ZONAS_CARGA.filter((_, i) => (m >> i) & 1);
+        for (const p of perfiles) {
+          for (const dolor of [undefined, ...ZONAS_CARGA]) {
+            const evitar = dolor === undefined ? zonas : [...new Set([...zonas, dolor])];
+            const alt = alternativaPara(e, zonas, p, [], dolor);
+            if (alt === null) continue;
+            expect(
+              alt.cargaAltaPara.some((z) => evitar.includes(z)),
+              `${e.id} ${zonas.join("+")} dolor ${dolor}`,
+            ).toBe(false);
+            expect(disponible(alt, p)).toBe(true);
+            expect(alt.id).not.toBe(e.id);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe("la biblioteca sin conexión (REQ-F2-08)", () => {
+  it("TST-F2-017 10 fichas al azar se ven completas desde los datos del bundle, sin ningún pedido", () => {
+    const fetchEspia = vi.fn();
+    vi.stubGlobal("fetch", fetchEspia);
+    for (let i = 0; i < 10; i++) {
+      const e = BIBLIOTECA[(i * 17 + 5) % BIBLIOTECA.length];
+      expect(e).toBeDefined();
+      if (e === undefined) continue;
+      expect(controlarBiblioteca([e], RETIRADOS, BIBLIOTECA)).toEqual([]);
+    }
+    expect(fetchEspia).not.toHaveBeenCalled();
+  });
+
+  it("TST-F2-018 buscar y abrir fichas no hace ningún pedido de red", () => {
+    const fetchEspia = vi.fn();
+    vi.stubGlobal("fetch", fetchEspia);
+    expect(ejercicioPorId("EJ-047")).toBeDefined();
+    expect(nombreDe("EJ-047")).toBeDefined();
+    expect(fetchEspia).not.toHaveBeenCalled();
+  });
+});
