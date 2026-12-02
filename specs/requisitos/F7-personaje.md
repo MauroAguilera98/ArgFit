@@ -1,0 +1,284 @@
+---
+version: 0.1.0
+---
+
+# F7 · Personaje: XP, nivel y atributos (requisitos)
+
+Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.5.0 (F7, P4, P5, PAR-01 a PAR-29, PAR-41, PAR-42, PAR-49, PAR-55). XP, niveles y atributos no son código crítico (`claude/agentes.md` §1.1), pero son funciones puras con tests de invariantes.
+
+Changelog: 0.1.0 (2026-12-02) primer borrador.
+
+## Historias de usuario
+
+- Como persona que entrena, quiero ver que mi personaje sube de nivel con cada sesión, para tener ganas de volver.
+- Como persona que quiere progreso real, quiero que cada atributo salga de mis medidas y me diga de dónde sale cada número.
+- Como persona que faltó unas semanas, quiero no perder lo ganado.
+
+## Ejemplos calculados con un script
+
+| Caso | Cálculo | Resultado |
+|---|---|---|
+| XP acumulada para llegar al nivel 2, 3, 5, 10, 20, 50, 100 (PAR-08) | suma de 200 + 50 × (n − 1) | 200 · 450 · 1.100 · 3.600 · 12.350 · 68.600 · 262.350 |
+| Nivel con 199 · 200 · 449 · 450 XP | | 1 · 2 · 2 · 3 |
+| Sesión de fuerza con 9 de 15 series (PAR-02) | 100 × 9 ÷ 15 | 60 XP |
+| Fuerza: sentadilla 80 kg × 8 y press banca 60 kg × 8, 75 kg de peso corporal, hombre | 1RM 101,3 → 54,0 · 1RM 76 → 57,9 · promedio 55,97 | 55 |
+| Fuerza: sentadilla 50 kg × 8, 60 kg de peso corporal, mujer (estándar × 0,70, PAR-49) | 63,3 ÷ 60 ÷ 1,75 = 0,603 | 60 |
+| Misma sentadilla de 80 kg × 8, 75 kg, sin dato de sexo (× 0,85) | 101,3 ÷ 75 ÷ 2,125 = 0,636 | 63 |
+
+Los puntajes de atributos son enteros redondeados hacia abajo al final del cálculo `[SUPUESTO: igual que F3]`.
+
+## Requisitos
+
+### REQ-F7-01 · XP por sesión de fuerza · Must
+
+CUANDO la persona termina una sesión de fuerza, EL SISTEMA DEBE sumar 100 XP si la completó (PAR-01), o 100 × series hechas ÷ series planificadas redondeado hacia abajo si quedó incompleta (PAR-02). Una sesión adaptada por dolor (REQ-F6-10) cuenta igual.
+
+#### TST-F7-001 · feliz
+Dado una sesión con 15 de 15 series
+Cuando la persona la termina
+Entonces suma 100 XP
+
+#### TST-F7-002 · negativo
+Dado una sesión con 9 de 15 series
+Cuando la persona la termina
+Entonces suma 60 XP y no 100
+
+#### TST-F7-003 · borde
+Dado una sesión con 0 series hechas
+Cuando la persona la termina
+Entonces suma 0 XP y la sesión queda registrada igual
+
+### REQ-F7-02 · XP por sesión de movilidad o postura · Must
+
+CUANDO la persona termina una sesión de movilidad o postura, EL SISTEMA DEBE sumar 50 XP si la completó (PAR-03), o 50 × ejercicios hechos ÷ planificados redondeado hacia abajo si quedó incompleta `[SUPUESTO: misma regla que PAR-02]`. El calentamiento y el cierre de una sesión de fuerza no suman XP aparte.
+
+#### TST-F7-004 · feliz
+Dado una sesión de movilidad de 6 ejercicios completa
+Cuando la persona la termina
+Entonces suma 50 XP
+
+#### TST-F7-005 · negativo
+Dado una sesión de fuerza con su calentamiento hecho
+Cuando la persona la termina
+Entonces suma 100 XP en total, sin XP extra por el calentamiento
+
+### REQ-F7-03 · Topes de XP por día · Must
+
+EL SISTEMA NO DEBE sumar más de 250 XP por día (PAR-06) ni dar XP a más de una sesión de fuerza por día (PAR-07); la segunda sesión se registra igual, con 0 XP. El día empieza a las 04:00 (PAR-55).
+
+#### TST-F7-006 · feliz
+Dado una sesión de fuerza (100), una de movilidad (50) y 3 misiones (60) en el mismo día
+Cuando se suma la XP
+Entonces el día da 210 XP
+
+#### TST-F7-007 · negativo
+Dado una sesión de fuerza ya hecha hoy
+Cuando la persona hace una segunda sesión de fuerza
+Entonces la segunda queda registrada con 0 XP
+
+#### TST-F7-008 · borde
+Dado una sesión de fuerza a las 23:00 y otra a las 03:30 del día siguiente
+Cuando se suma la XP
+Entonces la segunda cuenta para el mismo día y da 0 XP
+
+#### TST-F7-009 · negativo
+Dado un día con 240 XP
+Cuando la persona cumple una misión de 20 XP
+Entonces el día queda en 250 XP
+
+### REQ-F7-04 · Nivel · Must
+
+EL SISTEMA DEBE calcular el nivel con la XP total según PAR-08, hasta el nivel 100 (PAR-09). Faltar NUNCA DEBE restar XP ni nivel (PAR-11); solo borrar un registro resta exactamente la XP que ese registro había dado.
+
+#### TST-F7-010 · feliz
+Dado 449 XP
+Cuando la persona termina una sesión de fuerza
+Entonces queda con 549 XP y nivel 3
+
+#### TST-F7-011 · negativo
+Dado una persona en nivel 12 que no abre la app durante 10 semanas
+Cuando vuelve
+Entonces sigue en nivel 12 con la misma XP
+
+#### TST-F7-012 · borde
+Dado 262.350 XP (nivel 100)
+Cuando la persona suma 100 XP
+Entonces la XP sube a 262.450 y el nivel sigue en 100
+
+### REQ-F7-05 · Mismo resultado al recalcular · Must
+
+EL SISTEMA DEBE dar exactamente la misma XP, el mismo nivel y los mismos atributos al recalcular todo desde los registros, sin importar el orden en que se cargaron (P5).
+
+#### TST-F7-032 · feliz
+Dado 3 sesiones de fuerza completas en días distintos y 2 misiones cumplidas
+Cuando se recalcula todo desde cero
+Entonces la XP total es 340 y el nivel es 1, igual que antes de recalcular
+
+#### TST-F7-013 · riesgo
+Dado 1.000 historiales generados al azar
+Cuando se recalcula todo desde cero dos veces y con los registros en otro orden
+Entonces la XP, el nivel y los atributos son idénticos en las tres corridas
+
+#### TST-F7-014 · negativo
+Dado una sesión borrada que había dado 100 XP
+Cuando se recalcula desde cero
+Entonces la XP total es la misma que tenía la app después de borrarla
+
+### REQ-F7-06 · Atributo Fuerza · Must
+
+EL SISTEMA DEBE calcular Fuerza como el promedio de los puntajes de los ejercicios base con datos (PAR-23), usando para cada uno el mejor 1RM estimado (PAR-24) de las últimas 8 semanas `[SUPUESTO: la misma ventana que PAR-41]`, el último peso corporal y el estándar de PAR-25 ajustado por sexo (PAR-49). Las series de más de 10 reps no cuentan.
+
+#### TST-F7-015 · feliz
+Dado un hombre de 75 kg con sentadilla 80 kg × 8 y press banca 60 kg × 8
+Cuando se calcula Fuerza
+Entonces da 55
+
+#### TST-F7-016 · negativo
+Dado la misma persona que además registra sentadilla 60 kg × 15
+Cuando se calcula Fuerza
+Entonces la serie de 15 reps no cambia el resultado
+
+#### TST-F7-017 · borde
+Dado una mujer de 60 kg con sentadilla 50 kg × 8 y ningún otro ejercicio base
+Cuando se calcula Fuerza
+Entonces da 60
+
+### REQ-F7-07 · Movilidad, Postura y Resistencia · Must
+
+EL SISTEMA DEBE calcular Movilidad (PAR-26), Postura (PAR-27) y Resistencia (PAR-28) con el último test completo de cada uno (REQ-F3-07). SI no hay ningún test completo de un atributo, ENTONCES EL SISTEMA DEBE mostrarlo como "sin medir", nunca como 0 ni como rango E.
+
+#### TST-F7-018 · feliz
+Dado un test de movilidad con zonas 2, 3, 1, 2, 3
+Cuando se calcula Movilidad
+Entonces da 55, rango C
+
+#### TST-F7-019 · negativo
+Dado una persona que nunca hizo el chequeo de postura
+Cuando abre su personaje
+Entonces Postura dice "sin medir" con un acceso al chequeo
+
+### REQ-F7-08 · Atributo Disciplina · Must
+
+EL SISTEMA DEBE calcular Disciplina según PAR-29 en las últimas 4 semanas sin contar las semanas de pausa, con la definición de "días planificados" que decida Mauro en D17. Con menos de 4 semanas de uso, usa las semanas que hay; antes de la primera semana completa, se muestra "sin medir".
+
+#### TST-F7-020 · feliz
+Dado un plan de 3 días y 10 de 12 sesiones hechas en 4 semanas
+Cuando se calcula Disciplina
+Entonces da 83 con la opción a de D17 (o 92 con la b)
+
+#### TST-F7-021 · negativo
+Dado 4 semanas con 1 semana de pausa declarada
+Cuando se calcula Disciplina
+Entonces se usan las 3 semanas sin pausa y la de pausa no baja el puntaje
+
+#### TST-F7-022 · borde
+Dado una persona con 4 días de uso
+Cuando abre su personaje
+Entonces Disciplina dice "sin medir"
+
+### REQ-F7-09 · Rangos sin castigo · Must
+
+EL SISTEMA DEBE mostrar para cada atributo el puntaje actual y el mejor rango alcanzado (PAR-21, PAR-22). SI pasan 8 semanas sin datos nuevos de ese atributo (PAR-41), ENTONCES el rango se muestra atenuado como "a revalidar", sin bajar, y la app propone el test o una sesión con sus ejercicios base. CUANDO llega una medida nueva, el rango sale de esa medida, aunque sea más bajo (PAR-42).
+
+#### TST-F7-023 · feliz
+Dado Movilidad con mejor rango B y puntaje actual 55 (C), con un test de hace 3 semanas
+Cuando la persona abre su personaje
+Entonces ve rango B con "55 hoy" al lado
+
+#### TST-F7-024 · negativo
+Dado Movilidad con rango B y el último test hace 9 semanas
+Cuando la persona abre su personaje
+Entonces ve B atenuado con "a revalidar" y la propuesta del test
+Y el rango no bajó
+
+#### TST-F7-025 · borde
+Dado Movilidad "a revalidar" en B
+Cuando el re-test da 45 (C)
+Entonces el rango pasa a C y el mejor rango vuelve a contarse desde esa medida
+
+### REQ-F7-10 · De dónde sale cada número · Must
+
+EL SISTEMA DEBE mostrar, con un toque sobre el nivel o un atributo, la fórmula en palabras y los datos que usó (ej. "Fuerza 55: sentadilla 54 y press banca 57, promedio; peso corporal 75 kg").
+
+#### TST-F7-026 · feliz
+Dado Fuerza 55
+Cuando la persona la toca
+Entonces ve los dos ejercicios con su puntaje, el peso corporal y la fórmula
+
+#### TST-F7-027 · negativo
+Dado Resistencia calculada solo con la plancha
+Cuando la persona la toca
+Entonces la explicación dice que las flexiones no se midieron
+
+### REQ-F7-11 · Pantalla de personaje · Must
+
+EL SISTEMA DEBE mostrar en una pantalla el nivel, la XP actual y la que falta para el siguiente, y los 5 atributos con puntaje y rango (en texto, no solo en color, con contraste AA), y abrirla en menos de 1 s con 1 año de datos (PAR-67).
+
+#### TST-F7-028 · feliz
+Dado 1 año de datos
+Cuando la persona abre su personaje
+Entonces ve nivel, XP y 5 atributos en menos de 1 s
+
+#### TST-F7-029 · negativo
+Dado una persona que usa lector de pantalla
+Cuando recorre los atributos
+Entonces el lector anuncia nombre, puntaje y rango de cada uno, sin depender del color
+
+### REQ-F7-12 · Subir de nivel o de rango · Should
+
+CUANDO la persona sube de nivel o de rango, EL SISTEMA DEBE mostrar un aviso de festejo que se cierra con 1 toque y no tapa el registro de una sesión en curso (se muestra al terminarla). Sin sonidos si el dispositivo está en silencio.
+
+#### TST-F7-030 · feliz
+Dado 3.550 XP
+Cuando la persona termina una sesión de fuerza
+Entonces al terminar ve el aviso de nivel 10 y lo cierra con 1 toque
+
+#### TST-F7-031 · negativo
+Dado una sesión en curso
+Cuando una misión cumplida hace subir de nivel
+Entonces el aviso espera a que termine la sesión
+
+## Decisiones para Mauro
+
+| # | Pregunta | Opciones | Recomendación |
+|---|---|---|---|
+| D17 | ¿Qué cuenta en Disciplina (PAR-29)? | a) Solo los días de entrenamiento: sesiones hechas ÷ sesiones planificadas · b) Todos los días: los descansos cuentan siempre como cumplidos | a: con b, no entrenar nada en 4 semanas con un plan de 3 días da 57 puntos (16 descansos de 28 días), lo que no es honesto (P5). Con a, el descanso igual no resta (P4) |
+
+## Riesgos: cómo lastima, pierde datos o filtra datos
+
+| Riesgo | Cómo pasa | Qué lo frena |
+|---|---|---|
+| Lastima | La XP empuja a entrenar más. | Topes por día (REQ-F7-03): una segunda sesión no da XP. |
+| Lastima | Querer subir Fuerza lleva a cargar de más. | Fuerza usa series de hasta 10 reps y los topes de F6 siguen. |
+| Pierde datos | XP o nivel que cambian sin explicación. | Recalcular da lo mismo (REQ-F7-05) y cada número se explica (REQ-F7-10). |
+| Filtra datos | Peso y sexo son datos personales. | Quedan en el dispositivo (P2). |
+
+## Casos de uso indebido
+
+- Registrar sesiones falsas para subir de nivel: topes de XP por día.
+- Cargar un 1RM inventado: no se puede verificar; solo afecta su propio puntaje.
+
+## Fuera de alcance de F7
+
+- Comparar niveles o atributos con otras personas.
+- Clases, equipo, monedas o tienda.
+- XP por logros (F11).
+
+## Baterías de la Fase 2
+
+| Batería | Aplica | Dónde |
+|---|---|---|
+| Datos | Sí | Recalcular desde cero: REQ-F7-05. Borrar resta XP: TST-F7-014. |
+| Tiempo | Sí | Día de las 04:00: TST-F7-008. Semanas sin datos: REQ-F7-09. |
+| Reglas | Sí | Bordes de nivel: TST-F7-010, 012. Topes: REQ-F7-03. Reps fuera de rango: TST-F7-016. |
+| Seguridad física | Sí | REQ-F7-03 y riesgos. |
+| UI | Sí | Lector y contraste: TST-F7-029. |
+| Rendimiento | Sí | REQ-F7-11. |
+
+## Checklist
+
+- [x] Cada REQ tiene al menos un TST feliz y uno negativo.
+- [x] Medible: XP, niveles y puntajes calculados con un script.
+- [x] Sin tecnologías nombradas.
+- [x] Sin contradicciones con el alcance 0.5.0 (ventana de 8 semanas para Fuerza y XP proporcional de movilidad: supuestos nuevos, marcados).
+- [ ] D17: la decide Mauro.

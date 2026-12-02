@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 72 REQ · 0 DES · 181 TST (0 con test en el código) · 0 TASK.
+Totales: 109 REQ · 0 DES · 270 TST (0 con test en el código) · 0 TASK.
 
 ## Por requisito
 
@@ -19,6 +19,16 @@ Totales: 72 REQ · 0 DES · 181 TST (0 con test en el código) · 0 TASK.
 | REQ-F1-09 | specs/requisitos/F1-inicio-perfil.md | Must | — | TST-F1-025, TST-F1-026 | — |
 | REQ-F1-10 | specs/requisitos/F1-inicio-perfil.md | Must | — | TST-F1-027, TST-F1-028 | — |
 | REQ-F1-11 | specs/requisitos/F1-inicio-perfil.md | Could | — | TST-F1-029, TST-F1-030 | — |
+| REQ-F10-01 | specs/requisitos/F10-evolucion.md | Should | — | TST-F10-001, TST-F10-002 | — |
+| REQ-F10-02 | specs/requisitos/F10-evolucion.md | Should | — | TST-F10-003, TST-F10-004 | — |
+| REQ-F10-03 | specs/requisitos/F10-evolucion.md | Should | — | TST-F10-005, TST-F10-006 | — |
+| REQ-F10-04 | specs/requisitos/F10-evolucion.md | Should | — | TST-F10-007, TST-F10-008 | — |
+| REQ-F10-05 | specs/requisitos/F10-evolucion.md | Should | — | TST-F10-009, TST-F10-010 | — |
+| REQ-F10-06 | specs/requisitos/F10-evolucion.md | Should | — | TST-F10-011, TST-F10-012 | — |
+| REQ-F11-01 | specs/requisitos/F11-logros.md | Could | — | TST-F11-001, TST-F11-002 | — |
+| REQ-F11-02 | specs/requisitos/F11-logros.md | Could | — | TST-F11-003, TST-F11-004 | — |
+| REQ-F11-03 | specs/requisitos/F11-logros.md | Could | — | TST-F11-005, TST-F11-006 | — |
+| REQ-F11-04 | specs/requisitos/F11-logros.md | Could | — | TST-F11-007, TST-F11-008 | — |
 | REQ-F2-01 | specs/requisitos/F2-biblioteca.md | Must | — | TST-F2-001, TST-F2-002 | — |
 | REQ-F2-02 | specs/requisitos/F2-biblioteca.md | Must | — | TST-F2-003, TST-F2-004 | — |
 | REQ-F2-03 | specs/requisitos/F2-biblioteca.md | Must | — | TST-F2-005, TST-F2-006, TST-F2-007 | — |
@@ -80,6 +90,33 @@ Totales: 72 REQ · 0 DES · 181 TST (0 con test en el código) · 0 TASK.
 | REQ-F6-14 | specs/requisitos/F6-progresion-seguridad.md | Must | — | TST-F6-038, TST-F6-039 | — |
 | REQ-F6-15 | specs/requisitos/F6-progresion-seguridad.md | Must | — | TST-F6-040, TST-F6-041 | — |
 | REQ-F6-16 | specs/requisitos/F6-progresion-seguridad.md | Must | — | TST-F6-042, TST-F6-043 | — |
+| REQ-F7-01 | specs/requisitos/F7-personaje.md | Must | — | TST-F7-001, TST-F7-002, TST-F7-003 | — |
+| REQ-F7-02 | specs/requisitos/F7-personaje.md | Must | — | TST-F7-004, TST-F7-005 | — |
+| REQ-F7-03 | specs/requisitos/F7-personaje.md | Must | — | TST-F7-006, TST-F7-007, TST-F7-008, TST-F7-009 | — |
+| REQ-F7-04 | specs/requisitos/F7-personaje.md | Must | — | TST-F7-010, TST-F7-011, TST-F7-012 | — |
+| REQ-F7-05 | specs/requisitos/F7-personaje.md | Must | — | TST-F7-032, TST-F7-013, TST-F7-014 | — |
+| REQ-F7-06 | specs/requisitos/F7-personaje.md | Must | — | TST-F7-015, TST-F7-016, TST-F7-017 | — |
+| REQ-F7-07 | specs/requisitos/F7-personaje.md | Must | — | TST-F7-018, TST-F7-019 | — |
+| REQ-F7-08 | specs/requisitos/F7-personaje.md | Must | — | TST-F7-020, TST-F7-021, TST-F7-022 | — |
+| REQ-F7-09 | specs/requisitos/F7-personaje.md | Must | — | TST-F7-023, TST-F7-024, TST-F7-025 | — |
+| REQ-F7-10 | specs/requisitos/F7-personaje.md | Must | — | TST-F7-026, TST-F7-027 | — |
+| REQ-F7-11 | specs/requisitos/F7-personaje.md | Must | — | TST-F7-028, TST-F7-029 | — |
+| REQ-F7-12 | specs/requisitos/F7-personaje.md | Should | — | TST-F7-030, TST-F7-031 | — |
+| REQ-F8-01 | specs/requisitos/F8-misiones-racha.md | Should | — | TST-F8-001, TST-F8-002, TST-F8-003 | — |
+| REQ-F8-02 | specs/requisitos/F8-misiones-racha.md | Should | — | TST-F8-004, TST-F8-005, TST-F8-006 | — |
+| REQ-F8-03 | specs/requisitos/F8-misiones-racha.md | Should | — | TST-F8-007, TST-F8-008 | — |
+| REQ-F8-04 | specs/requisitos/F8-misiones-racha.md | Should | — | TST-F8-009, TST-F8-010 | — |
+| REQ-F8-05 | specs/requisitos/F8-misiones-racha.md | Should | — | TST-F8-011, TST-F8-012, TST-F8-013 | — |
+| REQ-F8-06 | specs/requisitos/F8-misiones-racha.md | Should | — | TST-F8-014, TST-F8-015, TST-F8-016 | — |
+| REQ-F8-07 | specs/requisitos/F8-misiones-racha.md | Must | — | TST-F8-017, TST-F8-018 | — |
+| REQ-F8-08 | specs/requisitos/F8-misiones-racha.md | Should | — | TST-F8-019, TST-F8-020 | — |
+| REQ-F9-01 | specs/requisitos/F9-mis-datos.md | Must | — | TST-F9-001, TST-F9-002 | — |
+| REQ-F9-02 | specs/requisitos/F9-mis-datos.md | Must | — | TST-F9-003, TST-F9-004, TST-F9-005, TST-F9-006 | — |
+| REQ-F9-03 | specs/requisitos/F9-mis-datos.md | Must | — | TST-F9-007, TST-F9-008 | — |
+| REQ-F9-04 | specs/requisitos/F9-mis-datos.md | Must | — | TST-F9-009, TST-F9-010 | — |
+| REQ-F9-05 | specs/requisitos/F9-mis-datos.md | Must | — | TST-F9-011, TST-F9-012 | — |
+| REQ-F9-06 | specs/requisitos/F9-mis-datos.md | Must | — | TST-F9-013, TST-F9-014, TST-F9-015 | — |
+| REQ-F9-07 | specs/requisitos/F9-mis-datos.md | Must | — | TST-F9-016, TST-F9-017 | — |
 
 ## Por TST
 
@@ -115,6 +152,26 @@ Totales: 72 REQ · 0 DES · 181 TST (0 con test en el código) · 0 TASK.
 | TST-F1-028 | REQ-F1-10 | negativo | — | — |
 | TST-F1-029 | REQ-F1-11 | feliz | — | — |
 | TST-F1-030 | REQ-F1-11 | negativo | — | — |
+| TST-F10-001 | REQ-F10-01 | feliz | — | — |
+| TST-F10-002 | REQ-F10-01 | negativo | — | — |
+| TST-F10-003 | REQ-F10-02 | feliz | — | — |
+| TST-F10-004 | REQ-F10-02 | negativo | — | — |
+| TST-F10-005 | REQ-F10-03 | feliz | — | — |
+| TST-F10-006 | REQ-F10-03 | negativo | — | — |
+| TST-F10-007 | REQ-F10-04 | feliz | — | — |
+| TST-F10-008 | REQ-F10-04 | negativo | — | — |
+| TST-F10-009 | REQ-F10-05 | feliz | — | — |
+| TST-F10-010 | REQ-F10-05 | negativo | — | — |
+| TST-F10-011 | REQ-F10-06 | feliz | — | — |
+| TST-F10-012 | REQ-F10-06 | negativo | — | — |
+| TST-F11-001 | REQ-F11-01 | feliz | — | — |
+| TST-F11-002 | REQ-F11-01 | negativo | — | — |
+| TST-F11-003 | REQ-F11-02 | feliz | — | — |
+| TST-F11-004 | REQ-F11-02 | negativo | — | — |
+| TST-F11-005 | REQ-F11-03 | feliz | — | — |
+| TST-F11-006 | REQ-F11-03 | negativo | — | — |
+| TST-F11-007 | REQ-F11-04 | feliz | — | — |
+| TST-F11-008 | REQ-F11-04 | negativo | — | — |
 | TST-F2-001 | REQ-F2-01 | feliz | — | — |
 | TST-F2-002 | REQ-F2-01 | negativo | — | — |
 | TST-F2-003 | REQ-F2-02 | feliz | — | — |
@@ -266,3 +323,72 @@ Totales: 72 REQ · 0 DES · 181 TST (0 con test en el código) · 0 TASK.
 | TST-F6-041 | REQ-F6-15 | negativo | — | — |
 | TST-F6-042 | REQ-F6-16 | feliz | — | — |
 | TST-F6-043 | REQ-F6-16 | negativo | — | — |
+| TST-F7-001 | REQ-F7-01 | feliz | — | — |
+| TST-F7-002 | REQ-F7-01 | negativo | — | — |
+| TST-F7-003 | REQ-F7-01 | borde | — | — |
+| TST-F7-004 | REQ-F7-02 | feliz | — | — |
+| TST-F7-005 | REQ-F7-02 | negativo | — | — |
+| TST-F7-006 | REQ-F7-03 | feliz | — | — |
+| TST-F7-007 | REQ-F7-03 | negativo | — | — |
+| TST-F7-008 | REQ-F7-03 | borde | — | — |
+| TST-F7-009 | REQ-F7-03 | negativo | — | — |
+| TST-F7-010 | REQ-F7-04 | feliz | — | — |
+| TST-F7-011 | REQ-F7-04 | negativo | — | — |
+| TST-F7-012 | REQ-F7-04 | borde | — | — |
+| TST-F7-032 | REQ-F7-05 | feliz | — | — |
+| TST-F7-013 | REQ-F7-05 | riesgo | — | — |
+| TST-F7-014 | REQ-F7-05 | negativo | — | — |
+| TST-F7-015 | REQ-F7-06 | feliz | — | — |
+| TST-F7-016 | REQ-F7-06 | negativo | — | — |
+| TST-F7-017 | REQ-F7-06 | borde | — | — |
+| TST-F7-018 | REQ-F7-07 | feliz | — | — |
+| TST-F7-019 | REQ-F7-07 | negativo | — | — |
+| TST-F7-020 | REQ-F7-08 | feliz | — | — |
+| TST-F7-021 | REQ-F7-08 | negativo | — | — |
+| TST-F7-022 | REQ-F7-08 | borde | — | — |
+| TST-F7-023 | REQ-F7-09 | feliz | — | — |
+| TST-F7-024 | REQ-F7-09 | negativo | — | — |
+| TST-F7-025 | REQ-F7-09 | borde | — | — |
+| TST-F7-026 | REQ-F7-10 | feliz | — | — |
+| TST-F7-027 | REQ-F7-10 | negativo | — | — |
+| TST-F7-028 | REQ-F7-11 | feliz | — | — |
+| TST-F7-029 | REQ-F7-11 | negativo | — | — |
+| TST-F7-030 | REQ-F7-12 | feliz | — | — |
+| TST-F7-031 | REQ-F7-12 | negativo | — | — |
+| TST-F8-001 | REQ-F8-01 | feliz | — | — |
+| TST-F8-002 | REQ-F8-01 | negativo | — | — |
+| TST-F8-003 | REQ-F8-01 | borde | — | — |
+| TST-F8-004 | REQ-F8-02 | feliz | — | — |
+| TST-F8-005 | REQ-F8-02 | negativo | — | — |
+| TST-F8-006 | REQ-F8-02 | borde | — | — |
+| TST-F8-007 | REQ-F8-03 | feliz | — | — |
+| TST-F8-008 | REQ-F8-03 | negativo | — | — |
+| TST-F8-009 | REQ-F8-04 | feliz | — | — |
+| TST-F8-010 | REQ-F8-04 | negativo | — | — |
+| TST-F8-011 | REQ-F8-05 | feliz | — | — |
+| TST-F8-012 | REQ-F8-05 | negativo | — | — |
+| TST-F8-013 | REQ-F8-05 | borde | — | — |
+| TST-F8-014 | REQ-F8-06 | feliz | — | — |
+| TST-F8-015 | REQ-F8-06 | negativo | — | — |
+| TST-F8-016 | REQ-F8-06 | borde | — | — |
+| TST-F8-017 | REQ-F8-07 | feliz | — | — |
+| TST-F8-018 | REQ-F8-07 | negativo | — | — |
+| TST-F8-019 | REQ-F8-08 | feliz | — | — |
+| TST-F8-020 | REQ-F8-08 | negativo | — | — |
+| TST-F9-001 | REQ-F9-01 | feliz | — | — |
+| TST-F9-002 | REQ-F9-01 | negativo | — | — |
+| TST-F9-003 | REQ-F9-02 | feliz | — | — |
+| TST-F9-004 | REQ-F9-02 | negativo | — | — |
+| TST-F9-005 | REQ-F9-02 | negativo | — | — |
+| TST-F9-006 | REQ-F9-02 | riesgo | — | — |
+| TST-F9-007 | REQ-F9-03 | feliz | — | — |
+| TST-F9-008 | REQ-F9-03 | negativo | — | — |
+| TST-F9-009 | REQ-F9-04 | feliz | — | — |
+| TST-F9-010 | REQ-F9-04 | negativo | — | — |
+| TST-F9-011 | REQ-F9-05 | feliz | — | — |
+| TST-F9-012 | REQ-F9-05 | negativo | — | — |
+| TST-F9-013 | REQ-F9-06 | feliz | — | — |
+| TST-F9-014 | REQ-F9-06 | negativo | — | — |
+| TST-F9-015 | REQ-F9-06 | riesgo | — | — |
+| TST-F9-016 | REQ-F9-07 | feliz | — | — |
+| TST-F9-017 | REQ-F9-07 | negativo | — | — |

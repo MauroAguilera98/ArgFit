@@ -1,0 +1,188 @@
+---
+version: 0.1.0
+---
+
+# F8 · Misiones y racha (requisitos)
+
+Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.5.0 (F8, P1, P4, PAR-04 a PAR-06, PAR-50 a PAR-56).
+
+Changelog: 0.1.0 (2026-12-02) primer borrador.
+
+## Historias de usuario
+
+- Como persona que entrena, quiero una razón chica para abrir la app cada día, alineada con mi plan.
+- Como persona que se enfermó, quiero pausar sin perder mi racha.
+- Como persona que no cumplió una misión, quiero que no pase nada malo.
+
+## Requisitos
+
+### REQ-F8-01 · Tres misiones diarias desde el plan · Should
+
+EL SISTEMA DEBE generar a las 04:00 de cada día (PAR-55) 3 misiones diarias que salen del plan (PAR-50): en día de entrenamiento, al menos una es "completá la sesión de hoy"; en día de descanso, son livianas (caminar, respirar, movilidad suave). Las misiones se eligen de una lista fija con una regla determinista: los mismos datos dan las mismas misiones. `[SUPUESTO: la lista de misiones se arma en el diseño; Mauro la aprueba]`
+
+#### TST-F8-001 · feliz
+Dado un martes de entrenamiento con cadera como zona débil
+Cuando la persona abre la app a las 08:00
+Entonces ve 3 misiones, entre ellas "completá la sesión de hoy" y una de movilidad de cadera
+
+#### TST-F8-002 · negativo
+Dado un día de descanso
+Cuando la persona abre la app
+Entonces ninguna misión pide entrenar fuerza
+
+#### TST-F8-003 · borde
+Dado las misiones del lunes
+Cuando la persona abre la app el martes a las 03:00
+Entonces todavía ve las misiones del lunes
+
+### REQ-F8-02 · Las misiones se cumplen solas · Should
+
+CUANDO un registro cumple una misión (sesión terminada, minutos de movilidad, chequeo hecho), EL SISTEMA DEBE marcarla cumplida y sumar 20 XP (PAR-04), dentro del tope diario (PAR-06). Las misiones sin registro posible (caminar, respirar) se marcan con 1 toque. Una misma misión da XP una sola vez.
+
+#### TST-F8-004 · feliz
+Dado la misión "completá la sesión de hoy"
+Cuando la persona termina la sesión
+Entonces la misión queda cumplida y suma 20 XP
+
+#### TST-F8-005 · negativo
+Dado una misión ya cumplida
+Cuando la persona la toca de nuevo o termina otra sesión
+Entonces no suma XP otra vez
+
+#### TST-F8-006 · borde
+Dado un chequeo de dolor de 5 que adaptó la sesión (REQ-F6-10)
+Cuando la persona termina la sesión adaptada
+Entonces "completá la sesión de hoy" queda cumplida
+
+### REQ-F8-03 · Misión semanal · Should
+
+CUANDO la semana termina (lunes 04:00) con al menos 2/3 de las sesiones planificadas hechas, redondeado para arriba (PAR-53), EL SISTEMA DEBE sumar 150 XP (PAR-05) a esa semana.
+
+#### TST-F8-007 · feliz
+Dado un plan de 3 días y 2 sesiones hechas
+Cuando termina la semana
+Entonces la semana queda cumplida y suma 150 XP
+
+#### TST-F8-008 · negativo
+Dado un plan de 4 días y 2 sesiones hechas
+Cuando termina la semana
+Entonces la semana no queda cumplida (hacían falta 3) y no suma XP
+
+### REQ-F8-04 · No cumplir no castiga · Should
+
+SI una misión vence sin cumplirse, ENTONCES EL SISTEMA NO DEBE restar XP, rachas ni rangos, ni mostrar mensajes de culpa, cuentas regresivas ni urgencia (PAR-52, P4). Medida: 0 textos de la app con culpa o urgencia en la revisión de textos.
+
+#### TST-F8-009 · feliz
+Dado 3 misiones del lunes sin cumplir
+Cuando llega el martes
+Entonces aparecen las 3 del martes y la XP no cambió
+
+#### TST-F8-010 · negativo
+Dado el catálogo de textos de la app
+Cuando se revisa con la lista de palabras prohibidas (por ejemplo "perdiste", "última oportunidad", "fallaste")
+Entonces no aparece ninguna
+
+### REQ-F8-05 · Racha semanal · Should
+
+EL SISTEMA DEBE contar la racha como semanas cumplidas seguidas (PAR-54): una semana no cumplida la corta a 0, una semana de pausa la deja igual. La racha no se compra ni se recupera.
+
+#### TST-F8-011 · feliz
+Dado una racha de 5 semanas
+Cuando termina una semana cumplida
+Entonces la racha pasa a 6
+
+#### TST-F8-012 · negativo
+Dado una racha de 5 semanas
+Cuando termina una semana no cumplida
+Entonces la racha pasa a 0
+
+#### TST-F8-013 · borde
+Dado una racha de 5 semanas y la semana siguiente en pausa
+Cuando termina la pausa
+Entonces la racha sigue en 5
+
+### REQ-F8-06 · Pausas declaradas · Should
+
+EL SISTEMA DEBE permitir declarar una pausa (vacaciones, enfermedad u otra) de 1 a 4 semanas seguidas (PAR-56), que empieza en la semana actual o en una futura, se puede terminar antes y no tiene límite por año. Durante la pausa no hay misiones de entrenamiento, la racha queda congelada y Disciplina no cuenta esas semanas. Al volver, la carga sigue REQ-F6-07 (D13). `[SUPUESTO: la semana actual se puede declarar en pausa aunque ya haya empezado; las semanas pasadas no]`
+
+#### TST-F8-014 · feliz
+Dado una persona que se enferma un miércoles
+Cuando declara pausa por 2 semanas
+Entonces la semana actual y la siguiente quedan en pausa y la racha no se corta
+
+#### TST-F8-015 · negativo
+Dado una persona
+Cuando intenta declarar una pausa de 5 semanas o una pausa para la semana pasada
+Entonces el sistema lo rechaza y explica el rango válido
+
+#### TST-F8-016 · borde
+Dado una pausa de 4 semanas que ya terminó
+Cuando la persona declara otra pausa la semana siguiente
+Entonces se permite
+
+### REQ-F8-07 · Las misiones nunca empujan contra la seguridad · Must
+
+EL SISTEMA NO DEBE proponer misiones que pidan más carga, más series que las del plan, una segunda sesión de fuerza en el día ni entrenar un ejercicio bloqueado o con dolor del día de 4 o más.
+
+#### TST-F8-017 · feliz
+Dado el catálogo de misiones
+Cuando se revisa
+Entonces ninguna pide carga, series extra ni una segunda sesión
+
+#### TST-F8-018 · negativo
+Dado un chequeo de dolor de 7 (proponer descanso)
+Cuando se generan las misiones del día
+Entonces son las de día de descanso
+
+### REQ-F8-08 · Zona horaria y reloj · Should
+
+EL SISTEMA DEBE calcular días y semanas con la hora local del dispositivo. SI la zona horaria o el reloj cambian, ENTONCES NO DEBE generar misiones duplicadas para un mismo día ni dar dos veces la XP de una misión.
+
+#### TST-F8-019 · feliz
+Dado una persona que viaja de Buenos Aires a Madrid
+Cuando abre la app al llegar
+Entonces ve las misiones del día local, sin duplicados
+
+#### TST-F8-020 · negativo
+Dado una misión cumplida hoy
+Cuando el reloj se atrasa 6 horas
+Entonces la misión no se puede volver a cumplir ni sumar XP
+
+## Riesgos: cómo lastima, pierde datos o filtra datos
+
+| Riesgo | Cómo pasa | Qué lo frena |
+|---|---|---|
+| Lastima | Una misión empuja a entrenar con dolor o de más. | REQ-F8-07. |
+| Lastima | La racha presiona a entrenar enfermo. | Pausas declaradas (REQ-F8-06) y racha semanal en vez de diaria. |
+| Pierde datos | Cambio de reloj duplica o borra misiones. | REQ-F8-08. |
+| Filtra datos | No aplica: todo queda en el dispositivo (P2). | — |
+
+## Casos de uso indebido
+
+- Declarar pausas seguidas para no cortar nunca la racha: se permite; la racha no da XP y Disciplina no cuenta esas semanas.
+- Marcar misiones manuales sin hacerlas: 20 XP por misión dentro del tope diario.
+
+## Fuera de alcance de F8
+
+- Notificaciones push y recordatorios con la app cerrada.
+- Misiones con amigos, jefes o eventos.
+- Comprar o recuperar rachas.
+
+## Baterías de la Fase 2
+
+| Batería | Aplica | Dónde |
+|---|---|---|
+| Datos | Sí | XP de misión una sola vez: TST-F8-005, 020. |
+| Tiempo | Sí | 04:00: TST-F8-003. Fin de semana: REQ-F8-03. Zona horaria y reloj: REQ-F8-08. Semanas sin entrenar: REQ-F8-05, 06. |
+| Reglas | Sí | 2/3 redondeado: TST-F8-007, 008. Tope diario: REQ-F8-02. |
+| Seguridad física | Sí | REQ-F8-07. |
+| UI | Sí, en parte | Misiones con 1 toque, PAR-65, por la DoD. |
+| Rendimiento | No | Pocas misiones por día. |
+
+## Checklist
+
+- [x] Cada REQ tiene al menos un TST feliz y uno negativo.
+- [x] Medible: XP, semanas, horas, textos prohibidos.
+- [x] Sin tecnologías nombradas.
+- [x] Sin contradicciones con el alcance 0.5.0.
+- [ ] Lista de misiones: se arma en el diseño y la aprueba Mauro.

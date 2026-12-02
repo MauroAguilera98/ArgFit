@@ -43,6 +43,12 @@ version: 0.1.1
 | 2026-12-02 | `specs/00-index.md` | 0.1.11 | Versión de F3 |
 | 2026-12-02 | `specs/requisitos/` F2 a F5 | 0.3.1 · 0.2.1 · 0.1.1 · 0.1.1 | OK de Mauro al lote 2; D14 respondida |
 | 2026-12-02 | `specs/00-index.md` | 0.1.12 | F2 a F5 aprobados |
+| 2026-12-02 | `specs/requisitos/F7-personaje.md` | 0.1.0 | Borrador: 12 REQ, 32 TST, D17 (Disciplina) |
+| 2026-12-02 | `specs/requisitos/F8-misiones-racha.md` | 0.1.0 | Borrador: 8 REQ, 20 TST |
+| 2026-12-02 | `specs/requisitos/F9-mis-datos.md` | 0.1.0 | Borrador: 7 REQ, 17 TST |
+| 2026-12-02 | `specs/requisitos/F10-evolucion.md` | 0.1.0 | Borrador: 6 REQ, 12 TST |
+| 2026-12-02 | `specs/requisitos/F11-logros.md` | 0.1.0 | Borrador: 4 REQ, 8 TST, D18 (lista de logros) |
+| 2026-12-02 | `specs/00-index.md` | 0.1.13 | Archivos de requisitos de F7 a F11 |
 
 ## Revisión (cierres de TASK y de fase)
 
