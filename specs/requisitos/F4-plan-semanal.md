@@ -1,12 +1,12 @@
 ---
-version: 0.3.1
+version: 0.4.0
 ---
 
 # F4 · Plan semanal (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -257,12 +257,18 @@ Entonces ve la propuesta nueva (por ejemplo, sumar ejercicios de nivel intermedi
 
 ### REQ-F4-11 · Sesiones de movilidad y postura · Should
 
-EL SISTEMA DEBE proponer 2 sesiones de movilidad o postura por semana, de 8 a 20 minutos, en días de descanso, armadas con las zonas débiles y la postura, como opcionales. `[SUPUESTO: 2 por semana, como la semana tipo de PAR-10]`
+EL SISTEMA DEBE proponer 2 sesiones de movilidad o postura por semana, de 8 a 20 minutos, en días de descanso, armadas con las zonas débiles y la postura, como opcionales. CON 6 días de entrenamiento, EL SISTEMA DEBE proponer 1 en el día de descanso y la otra como bloque opcional de 8 minutos al final de la sesión de fuerza más corta de la semana, que cuenta como sesión de movilidad aparte (D23). `[SUPUESTO: 2 por semana, como la semana tipo de PAR-10]`
 
 #### TST-F4-026 · feliz
 Dado un plan de 3 días con hombros como zona débil
 Cuando la persona ve su semana
 Entonces hay 2 sesiones de movilidad opcionales en días de descanso, de 8 a 20 minutos, con ejercicios de hombros
+
+#### TST-F4-035 · borde
+Dado un plan de 6 días con el domingo de descanso
+Cuando la persona ve su semana
+Entonces hay 1 sesión de movilidad opcional el domingo
+Y 1 bloque opcional de movilidad de 8 minutos al final de la sesión de fuerza más corta de la semana
 
 #### TST-F4-027 · negativo
 Dado un plan de 4 días

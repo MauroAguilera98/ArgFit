@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 111 REQ · 28 DES · 277 TST (0 con test en el código) · 0 TASK.
+Totales: 111 REQ · 28 DES · 278 TST (0 con test en el código) · 0 TASK.
 
 ## Por requisito
 
@@ -59,7 +59,7 @@ Totales: 111 REQ · 28 DES · 277 TST (0 con test en el código) · 0 TASK.
 | REQ-F4-10 | specs/requisitos/F4-plan-semanal.md | Must | DES-D2-07, DES-F4-03 | TST-F4-023, TST-F4-024, TST-F4-025 | — |
 | REQ-F4-12 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-01, DES-F4-02 | TST-F4-028, TST-F4-029, TST-F4-030, TST-F4-031 | — |
 | REQ-F4-13 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-02 | TST-F4-032, TST-F4-033, TST-F4-034 | — |
-| REQ-F4-11 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-03 | TST-F4-026, TST-F4-027 | — |
+| REQ-F4-11 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-03 | TST-F4-026, TST-F4-035, TST-F4-027 | — |
 | REQ-F5-01 | specs/requisitos/F5-registro-sesion.md | Must | — | TST-F5-001, TST-F5-002 | — |
 | REQ-F5-02 | specs/requisitos/F5-registro-sesion.md | Must | — | TST-F5-003, TST-F5-004 | — |
 | REQ-F5-03 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-02 | TST-F5-005, TST-F5-006 | — |
@@ -251,6 +251,7 @@ Totales: 111 REQ · 28 DES · 277 TST (0 con test en el código) · 0 TASK.
 | TST-F4-033 | REQ-F4-13 | negativo | — | — |
 | TST-F4-034 | REQ-F4-13 | negativo | — | — |
 | TST-F4-026 | REQ-F4-11 | feliz | — | — |
+| TST-F4-035 | REQ-F4-11 | borde | — | — |
 | TST-F4-027 | REQ-F4-11 | negativo | — | — |
 | TST-F5-001 | REQ-F5-01 | feliz | — | — |
 | TST-F5-002 | REQ-F5-01 | negativo | — | — |

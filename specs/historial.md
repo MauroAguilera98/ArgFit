@@ -90,3 +90,6 @@ version: 0.1.1
 | 2026-12-02 | `specs/diseno/F4-plan.md` | 0.1.0 | Fase 3, lote 2: armador de plantillas por huecos, 19 huecos, 11 días, 10 tipos, días por defecto, calentamiento y cierre, verificado en 184.320 combinaciones; decisiones D22 y D23 |
 | 2026-12-02 | `specs/diseno/F8-misiones.md` | 0.1.0 | Fase 3, lote 2: lista fija de 11 misiones y regla determinista para elegir las 3 del día |
 | 2026-12-02 | `specs/00-index.md` | 0.1.20 | Diseño del lote 2 y lote 1 aprobado |
+| 2026-12-02 | `specs/requisitos/F4-plan-semanal.md` | 0.4.0 | D23: con 6 días, bloque de movilidad de 8 minutos tras la sesión más corta (REQ-F4-11, TST-F4-035 nuevo) |
+| 2026-12-02 | `specs/diseno/F4-plan.md` | 0.2.0 | D23 respondida: b) |
+| 2026-12-02 | `specs/00-index.md` | 0.1.21 | Versiones por D23 |

@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.2.0
 ---
 
 # F4 · Plan semanal (diseño)
 
 Estado: **borrador, espera el OK de Mauro.** Deriva de `specs/requisitos/F4-plan-semanal.md` 0.3.1 y de `specs/01-alcance.md` 0.9.0 (PAR-38, PAR-43, PAR-55, PAR-57, PAR-58, PAR-59). Usa la biblioteca de F2 (ids `EJ-…`) y las funciones puras de D3. Lote 2 de la Fase 3.
 
-Changelog: 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-02) D23 respondida por Mauro: b) con 6 días, bloque de 8 minutos tras la sesión más corta. 0.1.0 (2026-12-02) primer borrador.
 
 Todo lo de este archivo (huecos, días, tipos, duraciones y ejemplos) sale de un prototipo del armador que se corrió contra la biblioteca aprobada.
 
@@ -106,9 +106,10 @@ Días propuestos por defecto (se cambian en el plan):
 | 3 | lunes, miércoles y viernes | martes y jueves |
 | 4 | lunes, martes, jueves y viernes | miércoles y sábado |
 | 5 | lunes, martes, miércoles, viernes y sábado | jueves y domingo |
-| 6 | lunes a sábado | domingo (una sola, D23) |
+| 6 | lunes a sábado | domingo, y un bloque de 8 minutos al final de la sesión de fuerza más corta (D23) |
 
 - Cada día de entrenamiento tiene su sesión fija dentro de la semana (1.ª, 2.ª, …). En `T3a` las semanas alternan A, B, A y B, A, B según la paridad de la semana contada desde que empezó el plan.
+- Con 6 días (D23): la segunda sesión es un bloque opcional de 8 minutos al final de la sesión de fuerza con menor duración estimada de la semana (si empatan, la primera). Se registra como sesión de movilidad aparte (50 XP dentro del tope diario, REQ-F7-02); su tiempo no cuenta para los minutos de la sesión de fuerza. En `T6` de gimnasio cae en un día de pull.
 - Sesiones de movilidad: de los días de descanso, el primero de la semana y después el primero que no sea vecino de ese. Duran de 8 a 20 minutos con ejercicios de las 2 zonas débiles y de postura (o generales sin test).
 - Mover una sesión solo dentro de la misma semana (lunes 04:00 a lunes 04:00): se guarda como movimiento en la tabla `plan` (D2).
 
@@ -184,10 +185,11 @@ Cubre: REQ-F4-08
 | ID | Pregunta | Opciones | Recomendada |
 |---|---|---|---|
 | D22 | En sesiones de 30 minutos, los ejercicios obligatorios del día (los que aseguran los patrones) no entran con 3 series. ¿Qué hacemos? | a) Ese día pasa a 2 series por ejercicio · b) El core se hace dentro del calentamiento · c) Se dejan afuera y avisa que falta un patrón | a) |
-| D23 | Con 6 días hay un solo día de descanso y REQ-F4-11 pide 2 sesiones de movilidad en días de descanso. | a) Se propone 1 sola, el domingo · b) La segunda va como bloque de 8 minutos al final de una sesión de fuerza | a) |
+| D23 | Con 6 días hay un solo día de descanso y REQ-F4-11 pide 2 sesiones de movilidad en días de descanso. | a) Se propone 1 sola, el domingo · b) La segunda va como bloque de 8 minutos al final de una sesión de fuerza | **Respondida (2026-12-02): b)** |
 
 ## Checklist
 
 - [x] Cada DES tiene su línea "Cubre".
 - [x] Plantillas concretas por día, verificadas contra la biblioteca en todas las combinaciones.
-- [ ] D22 y D23 respondidas y OK de Mauro.
+- [x] D23 respondida: b).
+- [ ] D22 respondida y OK de Mauro.
