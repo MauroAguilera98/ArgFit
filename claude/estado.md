@@ -2,9 +2,10 @@
 Reemplaza a `handoff.md` y `pasos-al-volver.md` de Infiltown. §0 y §1 se leen al arrancar cada chat; el resto es historial (grep).
 
 ## 0. Fase actual
-Fase 3 cerrada (PR #10 mergeado). Fase 4 (tareas) en borrador: 39 TASK en 7 lotes (`specs/tareas/00-lotes.md`), espera el OK de Mauro. Después, Fase 5 desde el lote 1 (base). Antes de TASK-F1-01, Mauro aprueba el texto del aviso y de las 7 preguntas de aptitud. Mauro pidió gastar menos tokens.
+Fase 3 cerrada (PR #10 mergeado). Fase 4 cerrada (PR #11): 39 TASK en 7 lotes (`specs/tareas/00-lotes.md`). Fase 5 en curso: lote 1 (base). Textos del aviso, aptitud y términos aprobados (D42, REQ-F1-12). Mauro pidió gastar menos tokens.
 
 ## 1. Lo último
+- 2026-12-02: PR #11 mergeado (Fase 4 cerrada). D42: aviso, 7 preguntas y términos aprobados (REQ-F1-12). Lote 1 en curso.
 - 2026-12-02: PR #10 mergeado (Fase 3 cerrada). Fase 4 en borrador: 39 TASK, 7 lotes.
 - 2026-12-02: Fase 3 aprobada: "todas como recomendás" (D28 a D41, a). Enmiendas en alcance 0.12.0 y requisitos F1, F4 a F8.
 - 2026-12-02: segunda revisión crítica de la Fase 3: fallas corregidas; D28 a D37 abiertas para Mauro; hueco de DES en F1, F2, F3, F10 y F11 detectado.
@@ -25,8 +26,7 @@ Fase 3 cerrada (PR #10 mergeado). Fase 4 (tareas) en borrador: 39 TASK en 7 lote
 
 ## 2. Lo que tiene que hacer Mauro
 - Dar el OK (o correcciones) a la configuración.
-- Dar el OK a la Fase 4 (lotes y TASK).
-- Aprobar el texto del aviso de salud y de las 7 preguntas de aptitud antes del lote 3.
+- Antes del lanzamiento público: contacto en los términos y revisión de un abogado y de un profesional de la salud (PAR-45).
 
 ## 3. Historial
 (vacío)

@@ -142,3 +142,7 @@ version: 0.1.1
   3. Escrituras concurrentes o tardías (dos pestañas, pestaña congelada): candado, `meta.generacion` y e2e con dos contextos (TASK-D2-02).
   4. Safari en iPhone: sin Web Locks ni `persist()` en algunas versiones; e2e en WebKit móvil y alternativa con `BroadcastChannel` (TASK-D1-02, TASK-D2-02).
   5. Rendimiento con un año de datos en gama media: presupuestos medidos en e2e con CPU ×4 (TASK-F5-03, TASK-F10-02).
+| 2026-12-02 | `specs/tareas/` | — | OK de Mauro: PR #11 mergeado; Fase 4 cerrada |
+| 2026-12-02 | `specs/requisitos/F1-inicio-perfil.md` | 0.5.0 | D42: Mauro aprueba el aviso de salud, las 7 preguntas y los términos de uso y privacidad (contacto pendiente); REQ-F1-12 con TST-F1-031 y 032 |
+| 2026-12-02 | `specs/diseno/F1-inicio.md`, `specs/tareas/F1-inicio-tareas.md` | 0.3.0 · 0.2.0 | D42: pantalla de términos en DES-F1-01 y TASK-F1-01 |
+| 2026-12-02 | `specs/00-index.md` | 0.1.30 | Versiones y estados |

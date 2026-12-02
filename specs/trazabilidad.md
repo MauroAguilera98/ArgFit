@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 111 REQ · 48 DES · 286 TST (0 con test en el código) · 39 TASK.
+Totales: 112 REQ · 48 DES · 288 TST (4 con test en el código) · 39 TASK.
 
 ## Por requisito
 
@@ -19,6 +19,7 @@ Totales: 111 REQ · 48 DES · 286 TST (0 con test en el código) · 39 TASK.
 | REQ-F1-09 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D1-01, DES-D1-05 | TST-F1-025, TST-F1-026 | TASK-F1-02 |
 | REQ-F1-10 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D1-06 | TST-F1-027, TST-F1-028 | TASK-F1-02 |
 | REQ-F1-11 | specs/requisitos/F1-inicio-perfil.md | Could | DES-F1-02 | TST-F1-029, TST-F1-030 | TASK-F1-02 |
+| REQ-F1-12 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-01 | TST-F1-031, TST-F1-032 | TASK-F1-01 |
 | REQ-F10-01 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-001, TST-F10-002 | TASK-F10-01 |
 | REQ-F10-02 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-003, TST-F10-004 | TASK-F10-01 |
 | REQ-F10-03 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-005, TST-F10-006 | TASK-F10-01 |
@@ -154,6 +155,8 @@ Totales: 111 REQ · 48 DES · 286 TST (0 con test en el código) · 39 TASK.
 | TST-F1-028 | REQ-F1-10 | negativo | TASK-F1-02 | — |
 | TST-F1-029 | REQ-F1-11 | feliz | TASK-F1-02 | — |
 | TST-F1-030 | REQ-F1-11 | negativo | TASK-F1-02 | — |
+| TST-F1-031 | REQ-F1-12 | feliz | TASK-F1-01 | — |
+| TST-F1-032 | REQ-F1-12 | negativo | TASK-F1-01 | — |
 | TST-F10-001 | REQ-F10-01 | feliz | TASK-F10-01 | — |
 | TST-F10-002 | REQ-F10-01 | negativo | TASK-F10-01 | — |
 | TST-F10-003 | REQ-F10-02 | feliz | TASK-F10-01 | — |
@@ -265,8 +268,8 @@ Totales: 111 REQ · 48 DES · 286 TST (0 con test en el código) · 39 TASK.
 | TST-F5-009 | REQ-F5-05 | feliz | TASK-D2-02 | — |
 | TST-F5-010 | REQ-F5-05 | negativo | TASK-D2-02 | — |
 | TST-F5-011 | REQ-F5-05 | negativo | TASK-D2-02 | — |
-| TST-F5-012 | REQ-F5-06 | feliz | TASK-D1-02 | — |
-| TST-F5-013 | REQ-F5-06 | negativo | TASK-D1-02 | — |
+| TST-F5-012 | REQ-F5-06 | feliz | TASK-D1-02 | e2e/sin-conexion.spec.ts |
+| TST-F5-013 | REQ-F5-06 | negativo | TASK-D1-02 | e2e/sin-conexion.spec.ts |
 | TST-F5-014 | REQ-F5-07 | feliz | TASK-D2-02 | — |
 | TST-F5-015 | REQ-F5-07 | negativo | TASK-D2-02 | — |
 | TST-F5-016 | REQ-F5-08 | feliz | TASK-D2-03 | — |
@@ -408,5 +411,5 @@ Totales: 111 REQ · 48 DES · 286 TST (0 con test en el código) · 39 TASK.
 | TST-F9-013 | REQ-F9-06 | feliz | TASK-D2-06 | — |
 | TST-F9-014 | REQ-F9-06 | negativo | TASK-D2-06 | — |
 | TST-F9-015 | REQ-F9-06 | riesgo | TASK-D2-06 | — |
-| TST-F9-016 | REQ-F9-07 | feliz | TASK-D1-01 | — |
-| TST-F9-017 | REQ-F9-07 | negativo | TASK-D1-01 | — |
+| TST-F9-016 | REQ-F9-07 | feliz | TASK-D1-01 | src/app/sin-red.test.ts, e2e/sin-red.spec.ts |
+| TST-F9-017 | REQ-F9-07 | negativo | TASK-D1-01 | e2e/sin-red.spec.ts |
