@@ -12,7 +12,7 @@ import type { Candado } from "../data/candado";
 import type { EstadoInicio } from "../data/inicio";
 import { guardarRutina } from "../data/rutinas";
 import { idDeSerie } from "../data/series";
-import { empezarSesion } from "../data/sesiones";
+import { editarSesion, empezarSesion } from "../data/sesiones";
 import type { Ejercicio, Serie, Sesion } from "../domain/tipos";
 import { Sesion as PantallaSesion } from "../features/sesion/Sesion";
 import { alternativaDe, armarFichas, conHistoria, crearServiciosSesion, leerEntorno, SesionRuta } from "./rutasSesion";
@@ -379,5 +379,68 @@ describe("empezar la sesión (REQ-F5-01)", () => {
     expect(await screen.findByText(/no hay ejercicios de esta sesión para vos/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Empezar" })).toBeNull();
     expect(screen.getByRole("link", { name: /movilidad suave/i })).toHaveAttribute("href", "/sesion/movilidad");
+  });
+});
+
+describe("retomar la sesión en curso (REQ-F5-15)", () => {
+  const ej = (ejercicioId: string) => ({ ejercicioId, series: 3, repsMin: 8, repsMax: 12, descansoSeg: 60 });
+  const estado = (): EstadoInicio => ({
+    aviso: null,
+    perfil: perfil(),
+    aptitudes: [{ id: "apt-1", fecha: HOY, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+  const candado = { esDueno: () => true };
+  const abrirEnCurso = async () => {
+    await empezarSesion(
+      { db, generacion: base.generacion, candado },
+      {
+        id: "ses-ret",
+        tipo: "fuerza",
+        ahora: Date.now() - 60_000,
+        versionRutinaId: null,
+        diaDeRutina: null,
+        fotoPlan: [ej("EJ-001"), ej("EJ-025")],
+        chequeoZonas: [],
+      },
+    );
+    return vi.spyOn(db.sesiones, "toArray");
+  };
+  const retomar = async () => {
+    const r = render(<SesionRuta base={base} estado={estado()} />);
+    await screen.findByRole("heading", { name: "Sesión de fuerza" });
+    r.unmount();
+  };
+
+  afterEach(() => vi.useRealTimers());
+
+  it("TST-F5-031 retomar dos veces seguidas sin escribir nada lee el historial una sola vez", async () => {
+    const historial = await abrirEnCurso();
+    await retomar();
+    expect(historial).toHaveBeenCalledTimes(1);
+    await retomar();
+    expect(historial).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F5-031 una escritura entre medio (una marca, una serie) vuelve a leer el historial", async () => {
+    const historial = await abrirEnCurso();
+    await retomar();
+    await editarSesion(
+      { db, generacion: base.generacion, candado },
+      "ses-ret",
+      { marcasHecho: ["cal:EJ-060"] },
+      Date.now(),
+    );
+    await retomar();
+    expect(historial).toHaveBeenCalledTimes(2);
+  });
+
+  it("TST-F5-031 pasados 5 minutos se vuelve a leer: lo que depende de la hora no queda viejo", async () => {
+    const historial = await abrirEnCurso();
+    await retomar();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 6 * 60_000 });
+    await retomar();
+    expect(historial).toHaveBeenCalledTimes(2);
   });
 });

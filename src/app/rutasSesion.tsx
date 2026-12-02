@@ -16,6 +16,7 @@ import { leerBloqueados, leerRutinaVigente } from "../data/rutinas";
 import { asignarZonaDolor, type Contexto, guardarSerie } from "../data/series";
 import { editarSesion, empezarSesion, leerSesionEnCurso, revisarAbandonada, terminarSesion } from "../data/sesiones";
 import { ahoraEfectiva, leerTests } from "../data/tests";
+import { versionDeDatos } from "../data/versionDatos";
 import { adaptarDia } from "../domain/adaptarDia";
 import { ultimoPesoCorporal } from "../domain/atributos";
 import {
@@ -126,30 +127,23 @@ export async function leerEntorno(db: ArgFitDb, ahora: number) {
 }
 export type EntornoLeido = Awaited<ReturnType<typeof leerEntorno>>;
 
+const INDICE_SERIES = "[ejercicioId+diaLogico]";
+
 /**
- * Las series de los ejercicios que la biblioteca no conoce (retirados o de otra versión), sin recorrer el índice entero:
- * en el orden del índice `[ejercicioId+diaLogico]` son los huecos entre los ids conocidos, y cada hueco es una consulta
- * de rango. Con el historial de 1 año es la parte barata de abrir la sesión (REQ-F5-15).
+ * Los ids de ejercicio que tienen series, uno por uno saltando de un id al siguiente por el índice
+ * `[ejercicioId+diaLogico]`: son unas pocas consultas (una por ejercicio con historial), no un recorrido de las 5.000 series
+ * ni una consulta por cada ejercicio de la biblioteca (REQ-F5-15).
  */
-async function seriesDeIdsDesconocidos(db: ArgFitDb, conocidos: readonly string[]): Promise<Serie[]> {
-  const orden = [...conocidos].sort();
-  const indice = (db: ArgFitDb) => db.series.where("[ejercicioId+diaLogico]");
-  const lotes = await db.transaction("r", db.series, () =>
-    Promise.all([
-      // Antes del primero conocido, entre cada par y después del último.
-      ...orden.map((id, i) =>
-        i === 0
-          ? indice(db).below([id, Dexie.minKey]).toArray()
-          : indice(db)
-              .between([orden[i - 1] ?? "", Dexie.maxKey], [id, Dexie.minKey], false, false)
-              .toArray(),
-      ),
-      indice(db)
-        .above([orden[orden.length - 1] ?? "", Dexie.maxKey])
-        .toArray(),
-    ]),
-  );
-  return lotes.flat();
+async function idsConSeries(db: ArgFitDb): Promise<string[]> {
+  return db.transaction("r", db.series, async () => {
+    const ids: string[] = [];
+    let fila = await db.series.orderBy(INDICE_SERIES).first();
+    while (fila !== undefined) {
+      ids.push(fila.ejercicioId);
+      fila = await db.series.where(INDICE_SERIES).above([fila.ejercicioId, Dexie.maxKey]).first();
+    }
+    return ids;
+  });
 }
 
 /**
@@ -160,17 +154,17 @@ async function seriesDeIdsDesconocidos(db: ArgFitDb, conocidos: readonly string[
 export async function conHistoria(db: ArgFitDb, e: EntornoLeido, ids: readonly string[] | null): Promise<EntornoLeido> {
   const patrones = new Set(e.fichas.filter((f) => ids?.includes(f.id)).map((f) => f.patron));
   const conocidos = new Set(e.fichas.map((f) => f.id));
-  const delPatron = e.fichas.filter((f) => ids === null || patrones.has(f.patron)).map((f) => f.id);
-  const desconocidos = ids === null ? [] : await seriesDeIdsDesconocidos(db, [...conocidos]);
+  const delPatron = new Set(e.fichas.filter((f) => ids === null || patrones.has(f.patron)).map((f) => f.id));
+  // Solo se piden los ejercicios que tienen series, y las de los ids que la biblioteca no conoce se leen todas.
+  const conSeries = ids === null ? [] : await idsConSeries(db);
+  const aLeer = conSeries.filter((id) => delPatron.has(id) || !conocidos.has(id));
   const [sesiones, porEjercicio] = await Promise.all([
     db.sesiones.toArray(),
     ids === null
       ? db.series.toArray()
       : Promise.all(
-          delPatron.map((id) =>
-            db.series.where("[ejercicioId+diaLogico]").between([id, Dexie.minKey], [id, Dexie.maxKey]).toArray(),
-          ),
-        ).then((lotes) => [...lotes.flat(), ...desconocidos]),
+          aLeer.map((id) => db.series.where(INDICE_SERIES).between([id, Dexie.minKey], [id, Dexie.maxKey]).toArray()),
+        ).then((lotes) => lotes.flat()),
   ]);
   return { ...e, sesiones, series: porEjercicio };
 }
@@ -341,6 +335,19 @@ function fichasDeSesion(e: EntornoLeido, entorno: Entorno, sesion: Sesion, serie
   return { items, fichas: armarFichas(e, entorno, items, ahora) };
 }
 
+/**
+ * La sesión que se retoma, ya armada: volver a la pantalla sin haber escrito nada no vuelve a leer el historial (REQ-F5-15).
+ * Vale mientras no cambie ningún dato (`versionDeDatos`, también por escrituras de otras pestañas), no cambie el día lógico y
+ * no pasen 5 minutos: las cargas sugeridas y el cierre de una sesión abandonada dependen de la hora. `[SUPUESTO]` 5 minutos.
+ */
+const VIGENCIA_RETOMAR_MS = 5 * 60_000;
+type Retomada = { version: number; dia: string; hasta: number; vista: Extract<Vista, { t: "sesion" }> };
+const retomadas = new WeakMap<ArgFitDb, Retomada>();
+const retomadaVigente = (db: ArgFitDb, ahora: number): Retomada | null => {
+  const r = retomadas.get(db);
+  return r !== undefined && r.version === versionDeDatos() && r.dia === diaLogico(ahora) && ahora < r.hasta ? r : null;
+};
+
 export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
   const [, irA] = useLocation();
   const [vista, setVista] = useState<Vista>({ t: "cargando" });
@@ -364,12 +371,24 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
     const baja = candado.alCambiar((c) => vivo && setDuena(c === "dueno"));
     (async () => {
       const ctx = contextoDe(base, candado);
+      const rapida = retomadaVigente(base.db, Date.now());
+      if (rapida !== null) {
+        const mia = await candado.tomar();
+        if (!vivo) return;
+        setDuena(mia);
+        return setVista(rapida.vista);
+      }
+      const versionAlLeer = versionDeDatos();
       // Solo si hay una sesión en curso puede haber una abandonada que cerrar (REQ-F5-04): sin ella no se escribe nada.
       const hayEnCurso = (await base.db.sesiones.where("estado").equals("en curso").count()) > 0;
       const cerrada = hayEnCurso ? await revisarAbandonada(ctx, Date.now()) : null;
-      const ahora = await ahoraEfectiva(base.db);
-      const liviano = await leerEntorno(base.db, ahora);
-      const abierta = await leerSesionEnCurso(base.db);
+      // La hora, lo liviano y la sesión en curso no dependen entre sí: se leen a la vez.
+      const hora = ahoraEfectiva(base.db);
+      const [ahora, liviano, abierta] = await Promise.all([
+        hora,
+        hora.then((h) => leerEntorno(base.db, h)),
+        leerSesionEnCurso(base.db),
+      ]);
       if (!vivo) return;
       if (abierta !== null && abierta.sesion.tipo === "movilidad") return irA("/sesion/movilidad");
       if (abierta !== null) {
@@ -386,8 +405,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
           ahora,
         );
         if (!vivo) return;
-        setDuena(mia);
-        setVista({
+        const vistaAbierta: Extract<Vista, { t: "sesion" }> = {
           t: "sesion",
           sesion: abierta.sesion,
           series: abierta.series,
@@ -395,7 +413,18 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
           bloques: bloquesDe(e, perfil),
           plan: items,
           ejercicios: e.fichas,
-        });
+        };
+        // Si algo se escribió mientras se leía, lo leído puede estar viejo: no se guarda para la próxima.
+        if (versionDeDatos() === versionAlLeer && cerrada === null) {
+          retomadas.set(base.db, {
+            version: versionAlLeer,
+            dia: diaLogico(Date.now()),
+            hasta: Date.now() + VIGENCIA_RETOMAR_MS,
+            vista: vistaAbierta,
+          });
+        }
+        setDuena(mia);
+        setVista(vistaAbierta);
         return;
       }
       const e = liviano;

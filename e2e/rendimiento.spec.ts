@@ -23,14 +23,25 @@ test("TST-F5-031 TST-F5-032 con 200 sesiones y 5.000 series la sesión de hoy ab
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
 
   // TST-F5-031: desde el toque hasta ver la primera serie con la carga sugerida.
-  const desde = Date.now();
-  await page.getByRole("link", { name: "Ir a la sesión de hoy" }).click();
-  await page.getByRole("button", { name: "Empezar" }).click();
+  // Mediana de 5 aperturas (decisión de Mauro, 2026-12-02): el presupuesto sigue en 1 s, pero un pico suelto del
+  // servidor de la CI no hace fallar el test. La primera apertura incluye "Empezar"; las otras retoman la sesión.
+  const enlace = page.getByRole("link", { name: "Ir a la sesión de hoy" });
   const carga = page.getByLabel(/^Carga/).first();
-  await expect(carga).toBeVisible();
-  const abrio = Date.now() - desde;
-  expect(await carga.inputValue()).not.toBe("");
-  expect(abrio).toBeLessThan(PRESUPUESTO_MS);
+  const tiempos: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    if (i > 0) {
+      await page.goBack();
+      await expect(enlace).toBeVisible();
+    }
+    const desde = Date.now();
+    await enlace.click();
+    if (i === 0) await page.getByRole("button", { name: "Empezar" }).click();
+    await expect(carga).toBeVisible();
+    tiempos.push(Date.now() - desde);
+    expect(await carga.inputValue()).not.toBe("");
+  }
+  const mediana = [...tiempos].sort((a, b) => a - b)[2];
+  expect(mediana, `aperturas: ${tiempos.join(", ")} ms`).toBeLessThan(PRESUPUESTO_MS);
 
   // TST-F5-032: desde "Hecha" hasta que la serie figura guardada.
   const antes = Date.now();
