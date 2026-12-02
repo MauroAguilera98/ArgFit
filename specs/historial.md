@@ -64,6 +64,7 @@ version: 0.1.1
 | 2026-12-02 | `specs/00-index.md` | 0.1.17 | Versiones del alcance, F1 y F4 |
 | 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.2.1 | D20 abierta (carga inicial según nivel) |
 | 2026-12-02 | `specs/00-index.md` | 0.1.18 | Versión de F6 |
+| 2026-12-02 | `specs/00-index.md` | 0.1.19 | Merge con la Fase 3, lote 1 (alcance 0.9.0 sobre 0.7.0 de D19) |
 
 ## Revisión (cierres de TASK y de fase)
 
@@ -73,3 +74,12 @@ version: 0.1.1
 | 2026-12-02 | Cierre del lote 1 de la Fase 2 (F1 y F6) | OK de Mauro y D11 a D13 en el chat; `npm run specs` OK · 27 REQ · 76 TST |
 | 2026-12-02 | Cierre del lote 2 de la Fase 2 (F2 a F5) | OK de Mauro en el chat; `npm run specs` OK · 72 REQ · 181 TST |
 | 2026-12-02 | Cierre del lote 3 y de la Fase 2 (F1 a F11) | OK de Mauro en el chat; D11 a D18 respondidas; `npm run specs` OK · 109 REQ · 270 TST |
+| 2026-12-02 | `specs/diseno/D1-arquitectura.md` | 0.1.0 | Fase 3, lote 1: stack confirmado sin cambios, carpetas de src/, lo derivado no se guarda, service worker, nada sale del dispositivo, presupuestos y diagramas de secuencia |
+| 2026-12-02 | `specs/diseno/D2-datos.md` | 0.1.0 | Fase 3, lote 1: esquema de IndexedDB v1, guardar sin perder ni duplicar, dos pestañas, formato de exportación, migraciones con fixtures, persistencia y fechas |
+| 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.1.0 | Fase 3, lote 1: XP y nivel, atributos, sugerencia de carga, dolor y bloqueos, zonas y modo prudente, test de propiedades, racha; decisión D19 abierta |
+| 2026-12-02 | `specs/00-index.md` | 0.1.16 | Archivos de diseño del lote 1 |
+| 2026-12-02 | `specs/01-alcance.md` | 0.7.0 | D19: al borrar, la XP del día se recalcula con lo que queda (PAR-11) |
+| 2026-12-02 | `specs/requisitos/F5-registro-sesion.md` | 0.2.0 | D19 en REQ-F5-08 |
+| 2026-12-02 | `specs/requisitos/F7-personaje.md` | 0.3.0 | D19 en REQ-F7-04 |
+| 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.2.0 | D19 respondida: a) recalcular siempre |
+| 2026-12-02 | `specs/00-index.md` | 0.1.17 | Versiones por D19 |

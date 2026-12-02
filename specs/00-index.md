@@ -1,5 +1,5 @@
 ---
-version: 0.1.18
+version: 0.1.19
 ---
 
 # Mapa de specs
@@ -12,13 +12,15 @@ version: 0.1.18
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.3.1 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.2.1 | aprobado |
 | `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.3.0 | aprobado |
-| `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.1.1 | aprobado |
-| `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.2.1 | aprobado |
+| `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.2.0 | aprobado |
+| `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.3.0 | aprobado |
 | `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.1.1 | aprobado |
 | `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.1.1 | aprobado |
 | `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.1.1 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.1.1 | aprobado |
-| `specs/diseno/` | 3 Diseño | — | sin empezar |
+| `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.1.0 | borrador |
+| `specs/diseno/D2-datos.md` | 3 Diseño | 0.1.0 | borrador |
+| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.2.0 | borrador |
 | `specs/tareas/` | 4 Tareas | — | sin empezar |
 | `specs/trazabilidad.md` | generado (`npm run specs:matriz`) | — | — |
 | `specs/historial.md` | changelog y revisiones | 0.1.0 | vigente |
