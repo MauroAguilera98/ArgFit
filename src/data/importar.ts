@@ -1,13 +1,13 @@
 // REQ-F9-02 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
-import { diasEntre } from "../domain/tiempo";
-import type { Serie } from "../domain/tipos";
+import { reconstruirPuntajes } from "../domain/puntajes";
+import type { Atributo, Serie } from "../domain/tipos";
 import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
 import { motivosInvalidos } from "../domain/validacion";
 import { avisarCierre, type EntornoCandado } from "./candado";
 import type { ArgFitDb } from "./db";
-import { escribir } from "./escribir";
+import { reemplazarTodo } from "./escribir";
 import {
   type DatosPorTabla,
   ESQUEMA_ACTUAL,
@@ -16,6 +16,7 @@ import {
   type Migracion,
   migrarHasta,
 } from "./migraciones";
+import { diaValido } from "./series";
 
 export type CodigoImportacion =
   | "ARGFIT-D2-ARCHIVO"
@@ -25,6 +26,8 @@ export type CodigoImportacion =
   | "ARGFIT-D2-REFERENCIA"
   | "ARGFIT-D2-EN-CURSO"
   | "ARGFIT-D2-RANGO"
+  | "ARGFIT-D2-FUTURO"
+  | "ARGFIT-D2-TAMANO"
   | "ARGFIT-D2-MIGRACION-ARCHIVO";
 
 /**
@@ -252,15 +255,83 @@ export const validarFormaV1: Validador = (datos) => {
 };
 
 const entre = (v: unknown, min: number, max: number) => typeof v === "number" && v >= min && v <= max;
-const diaValido = (d: unknown): boolean => {
-  if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
-  try {
-    diasEntre(d, d);
-    return true;
-  } catch {
-    return false;
-  }
+
+const rango = (tabla: string, id: string, campo: string): never => {
+  throw new ErrorImportacion("ARGFIT-D2-RANGO", { tabla, id, campo });
 };
+const enteroEntre = (v: unknown, min: number, max: number) => Number.isInteger(v) && entre(v, min, max);
+
+/**
+ * Rangos de las demás tablas (DES-D2-04 paso 4). `[SUPUESTO]` La spec fija PAR-40 y el paso del equipo; los límites de días,
+ * minutos, series, repeticiones y descanso de abajo son topes de sensatez, no valores de negocio: lo que ninguna pantalla
+ * de la app puede producir se rechaza.
+ */
+function validarRangosV1(datos: DatosPorTabla): void {
+  for (const p of datos.perfil as { id: string; diasPorSemana: number; minutosPorSesion: number }[]) {
+    if (!enteroEntre(p.diasPorSemana, 0, 7)) rango("perfil", p.id, "diasPorSemana");
+    if (!enteroEntre(p.minutosPorSesion, 0, 600)) rango("perfil", p.id, "minutosPorSesion");
+  }
+  for (const e of datos.ejerciciosPropios as { id: string; paso: number }[]) {
+    // Paso de 0,25 a 5 kg en centésimas (PAR-40, REQ-F2-06).
+    if (!enteroEntre(e.paso, 25, 500)) rango("ejerciciosPropios", e.id, "paso");
+  }
+  for (const p of datos.plan as {
+    id: string;
+    desde: number;
+    diasSemana: number[];
+    movimientos: { de: string; a: string }[];
+  }[]) {
+    if (p.desde < 0) rango("plan", p.id, "desde");
+    if (p.diasSemana.length > 7 || !p.diasSemana.every((d) => enteroEntre(d, 0, 7))) rango("plan", p.id, "diasSemana");
+    if (!p.movimientos.every((m) => diaValido(m.de) && diaValido(m.a))) rango("plan", p.id, "movimientos");
+  }
+  const ejercicioValido = (e: { series: number; repsMin: number; repsMax: number }) =>
+    enteroEntre(e.series, 1, 20) &&
+    enteroEntre(e.repsMin, 1, 100) &&
+    enteroEntre(e.repsMax, 1, 100) &&
+    e.repsMin <= e.repsMax;
+  for (const v of datos.versionesRutina as {
+    id: string;
+    creadaEn: number;
+    dias: { ejercicios: { series: number; repsMin: number; repsMax: number; descansoSeg: number }[] }[];
+  }[]) {
+    if (v.creadaEn < 0) rango("versionesRutina", v.id, "creadaEn");
+    for (const d of v.dias) {
+      for (const e of d.ejercicios) {
+        if (!ejercicioValido(e)) rango("versionesRutina", v.id, "ejercicios");
+        if (!enteroEntre(e.descansoSeg, 0, 3600)) rango("versionesRutina", v.id, "descansoSeg");
+      }
+    }
+  }
+  for (const s of datos.sesiones as {
+    id: string;
+    inicio: number;
+    creadaEn: number;
+    fotoPlan: { series: number; repsMin: number; repsMax: number }[];
+  }[]) {
+    if (s.inicio < 0) rango("sesiones", s.id, "inicio");
+    if (s.creadaEn < 0) rango("sesiones", s.id, "creadaEn");
+    if (!s.fotoPlan.every(ejercicioValido)) rango("sesiones", s.id, "fotoPlan");
+  }
+  for (const s of datos.series as { id: string; confirmadaEn: number }[]) {
+    if (s.confirmadaEn < 0) rango("series", s.id, "confirmadaEn");
+  }
+  for (const t of datos.tests as { id: string; fecha: number }[]) if (t.fecha < 0) rango("tests", t.id, "fecha");
+  for (const m of datos.misionesDia as { diaLogico: string; guardadaEn: number }[]) {
+    if (!diaValido(m.diaLogico) || m.guardadaEn < 0) rango("misionesDia", m.diaLogico, "diaLogico");
+  }
+  for (const m of datos.misiones as { id: string; diaLogico: string; hechaEn: number }[]) {
+    if (!diaValido(m.diaLogico)) rango("misiones", m.id, "diaLogico");
+    if (m.hechaEn < 0) rango("misiones", m.id, "hechaEn");
+  }
+  for (const p of datos.pausas as { id: string; semanaDesde: string; semanaHasta: string }[]) {
+    if (!diaValido(p.semanaDesde)) rango("pausas", p.id, "semanaDesde");
+    if (!diaValido(p.semanaHasta) || p.semanaHasta < p.semanaDesde) rango("pausas", p.id, "semanaHasta");
+  }
+  for (const f of datos.puntajesMedidos as { id: string; diaLogico: string }[]) {
+    if (!diaValido(f.diaLogico)) rango("puntajesMedidos", f.id, "diaLogico");
+  }
+}
 
 /**
  * Esquema actual (DES-D2-04 paso 4): ids únicos por tabla, referencias (series → sesiones; el id de serie de un bloqueo no
@@ -332,6 +403,7 @@ export const validarActualV1: Validador = (datos) => {
       });
     }
   }
+  validarRangosV1(datos);
   for (const f of datos.puntajesMedidos as { id: string; puntaje: number }[]) {
     if (!entre(f.puntaje, 0, 100))
       throw new ErrorImportacion("ARGFIT-D2-RANGO", { tabla: "puntajesMedidos", id: f.id, campo: "puntaje" });
@@ -341,35 +413,94 @@ export const validarActualV1: Validador = (datos) => {
 /** El validador de cada versión del esquema; el de la actual es el que mira ids, referencias y rangos. */
 export const VALIDADORES: Readonly<Record<number, Validador>> = { 1: validarActualV1 };
 
+/** Tamaño máximo del archivo: 10 MB `[SUPUESTO]` (un año de datos pesa ≈ 1,5 MB). */
+export const LIMITE_ARCHIVO_BYTES = 10 * 1024 * 1024;
+/** Un hecho no puede ser de más de 1 día en el futuro respecto de la hora de la importación `[SUPUESTO]`. */
+const MARGEN_FUTURO_MS = 86_400_000;
+/** La generación del archivo solo cuenta si es un entero de 0 a 1.000.000 `[SUPUESTO]`; si no, se ignora. */
+const GENERACION_MAXIMA = 1_000_000;
+
 export type OpcionesPreparar = {
   esquemaActual?: number;
   migraciones?: Readonly<Record<number, Migracion>>;
   /** Un validador por versión: el del archivo y el de la actual. */
   validadores?: Readonly<Record<number, Validador>>;
+  /** La hora de la importación (por defecto, la del reloj): con ella se rechazan los hechos del futuro. */
+  ahora?: number;
 };
 
 export type ImportacionPreparada = {
-  /** Los datos ya migrados al esquema actual y validados. */
+  /** Los datos ya migrados al esquema actual, validados y con los puntajes medidos recalculados. */
   datos: DatosPorTabla;
   esquemaArchivo: number;
   /** Para avisar en la confirmación: el archivo trae una sesión en curso. */
   hayEnCurso: boolean;
+  /** La generación del archivo si es razonable (entero de 0 a 1.000.000); si no, 0. */
   generacionArchivo: number;
-  maxAhoraArchivo: number;
+  /** El instante más alto de un hecho importado: `maxAhora` sale de acá, no del archivo. */
+  maxAhoraHechos: number;
 };
 
-const numeroDeMeta = (datos: DatosPorTabla, clave: string): number => {
+const numeroDeMeta = (datos: DatosPorTabla, clave: string): number | null => {
   const fila = (datos.meta as { clave: string; valor: unknown }[] | undefined)?.find((f) => f.clave === clave);
-  return typeof fila?.valor === "number" && Number.isFinite(fila.valor) ? fila.valor : 0;
+  return typeof fila?.valor === "number" ? fila.valor : null;
 };
+
+/** Los instantes de los hechos (serie, sesión, test, misión): de ahí sale `maxAhora` (DES-D3-01). */
+function instantesDeHechos(datos: DatosPorTabla): { tabla: string; id: string; campo: string; instante: number }[] {
+  const lista: { tabla: string; id: string; campo: string; instante: number }[] = [];
+  const anotar = (tabla: string, id: string, campo: string, instante: number | null) => {
+    if (instante !== null) lista.push({ tabla, id, campo, instante });
+  };
+  for (const s of datos.series as { id: string; confirmadaEn: number }[])
+    anotar("series", s.id, "confirmadaEn", s.confirmadaEn);
+  for (const s of datos.sesiones as { id: string; inicio: number; fin: number | null; creadaEn: number }[]) {
+    anotar("sesiones", s.id, "inicio", s.inicio);
+    anotar("sesiones", s.id, "fin", s.fin);
+    anotar("sesiones", s.id, "creadaEn", s.creadaEn);
+  }
+  for (const t of datos.tests as { id: string; fecha: number }[]) anotar("tests", t.id, "fecha", t.fecha);
+  for (const m of datos.misiones as { id: string; hechaEn: number }[]) anotar("misiones", m.id, "hechaEn", m.hechaEn);
+  return lista;
+}
+
+const ATRIBUTOS_RECALCULADOS: readonly Atributo[] = ["fuerza", "movilidad", "postura", "resistencia", "disciplina"];
+
+/**
+ * Los puntajes medidos no se importan: se reconstruyen desde los hechos (DES-D3-02, P5). Así un archivo no puede traer un
+ * rango "mejor alcanzado" que los hechos no sostienen.
+ */
+function recalcularPuntajes(datos: DatosPorTabla, ahoraEf: number): DatosPorTabla {
+  const meta = datos.meta as { clave: string; valor: unknown }[];
+  const aviso = (meta.find((f) => f.clave === "inicio")?.valor as { aviso?: { fecha?: unknown } } | undefined)?.aviso;
+  const perfil = (datos.perfil as { sexo: string }[])[0];
+  const hechos = {
+    sesiones: datos.sesiones as never[],
+    series: datos.series as never[],
+    planes: datos.plan as never[],
+    pausas: datos.pausas as never[],
+    tests: datos.tests as never[],
+    perfil: { sexo: perfil?.sexo ?? "" },
+    inicio: typeof aviso?.fecha === "number" ? aviso.fecha : null,
+  };
+  try {
+    const filas = ATRIBUTOS_RECALCULADOS.flatMap((a) => reconstruirPuntajes(a, "0000-01-01", hechos, ahoraEf));
+    return { ...datos, puntajesMedidos: filas };
+  } catch {
+    throw new ErrorImportacion("ARGFIT-D2-FORMA", { tabla: "puntajesMedidos" });
+  }
+}
 
 /**
  * Pasos 1 a 4 de DES-D2-04: leer y parsear, validar con el esquema DEL ARCHIVO, migrar en memoria hasta el actual y validar
  * de nuevo con el actual. No toca la base. Lanza `ErrorImportacion` y nada más: sin detalles del texto del archivo.
+ * Un hecho de más de 1 día en el futuro rechaza el archivo; `maxAhora` y los puntajes salen de los hechos, no del archivo.
  */
 export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesPreparar = {}): ImportacionPreparada {
   const actual = opciones.esquemaActual ?? ESQUEMA_ACTUAL;
   const validadores = opciones.validadores ?? VALIDADORES;
+  const ahora = opciones.ahora ?? Date.now();
+  if (textoDelArchivo.length > LIMITE_ARCHIVO_BYTES) throw new ErrorImportacion("ARGFIT-D2-TAMANO");
   let archivo: ReturnType<typeof leerArchivo>;
   try {
     archivo = leerArchivo(textoDelArchivo);
@@ -390,13 +521,24 @@ export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesP
   const delActual = validadores[actual];
   if (delActual === undefined) throw new ErrorImportacion("ARGFIT-D2-FORMA");
   delActual(datos);
+  const hechos = instantesDeHechos(datos);
+  for (const h of hechos) {
+    if (h.instante > ahora + MARGEN_FUTURO_MS) {
+      throw new ErrorImportacion("ARGFIT-D2-FUTURO", { tabla: h.tabla, id: h.id, campo: h.campo });
+    }
+  }
+  const maxAhoraHechos = hechos.reduce((m, h) => Math.max(m, h.instante), 0);
+  const generacion = numeroDeMeta(datos, "generacion");
   const sesiones = datos.sesiones as { estado: string }[];
   return {
-    datos,
+    datos: recalcularPuntajes(datos, Math.max(ahora, maxAhoraHechos)),
     esquemaArchivo: archivo.esquema,
     hayEnCurso: sesiones.some((s) => s.estado === "en curso"),
-    generacionArchivo: numeroDeMeta(datos, "generacion"),
-    maxAhoraArchivo: numeroDeMeta(datos, "maxAhora"),
+    generacionArchivo:
+      generacion !== null && Number.isSafeInteger(generacion) && generacion >= 0 && generacion <= GENERACION_MAXIMA
+        ? generacion
+        : 0,
+    maxAhoraHechos,
   };
 }
 
@@ -405,19 +547,20 @@ const META_PROPIA = ["esquema", "generacion", "maxAhora", "ultimaExportacion", "
 
 /**
  * Pasos 6 y 7: avisa a las otras pestañas que cierren y reemplaza todo en UNA transacción (tablas y `meta`, salvo
- * `persistencia`, que es del dispositivo). `generacion` = máx(actual, archivo) + 1, `maxAhora` = máx(actual, archivo) y
- * `ultimaExportacion` = ahora. Si la transacción falla, se aborta entera y los datos anteriores quedan completos.
+ * `persistencia`, que es del dispositivo). `generacion` = máx(actual, la del archivo si es razonable) + 1, `maxAhora` =
+ * máx(actual, el de los hechos importados) y `ultimaExportacion` = ahora. Si la transacción falla, se aborta entera y los
+ * datos anteriores quedan completos.
  */
 export async function importarDatos(
   db: ArgFitDb,
   generacion: number,
   preparada: ImportacionPreparada,
   ahora: number,
-  entorno: Pick<EntornoCandado, "canal">,
+  entorno: Pick<EntornoCandado, "canal" | "idPestana">,
 ): Promise<void> {
   avisarCierre(entorno);
   const tablas = db.tables.filter((t) => t !== db.meta);
-  await escribir(db, tablas, { generacion, reemplazaMeta: true }, async () => {
+  await reemplazarTodo(db, generacion, async () => {
     const metaActual = await db.meta.toArray();
     const numeroActual = (clave: string) => {
       const v = metaActual.find((f) => f.clave === clave)?.valor;
@@ -437,7 +580,7 @@ export async function importarDatos(
     await db.meta.bulkAdd([
       { clave: "esquema", valor: ESQUEMA_ACTUAL },
       { clave: "generacion", valor: Math.max(numeroActual("generacion"), preparada.generacionArchivo) + 1 },
-      { clave: "maxAhora", valor: Math.max(numeroActual("maxAhora"), preparada.maxAhoraArchivo) },
+      { clave: "maxAhora", valor: Math.max(numeroActual("maxAhora"), preparada.maxAhoraHechos) },
       { clave: "ultimaExportacion", valor: ahora },
     ]);
     if (persistencia !== undefined) await db.meta.put(persistencia);

@@ -4,6 +4,11 @@
 // Todo el entorno del navegador entra como argumento: así se prueba sin navegador y sin reloj real.
 
 export const NOMBRE_CANDADO = "argfit-sesion";
+/**
+ * Lock corto que serializa las escrituras de series entre pestañas. Es OTRO nombre que el de propiedad: ese lo tiene la
+ * dueña todo el tiempo que dura la sesión, y pedirlo para escribir sería un deadlock `[SUPUESTO]`.
+ */
+export const NOMBRE_LOCK_ESCRITURA = "argfit-escritura";
 export const CANAL_SESION = "argfit-sesion";
 export const CANAL_DATOS = "argfit-datos";
 
@@ -39,6 +44,9 @@ export type EntornoCandado = {
    */
   idPestana?: string;
 };
+
+/** Cada cuánto reintenta "Seguir en esta pestaña" mientras espera que la dueña suelte `[SUPUESTO]`. */
+const PASO_REINTENTO_MS = 50;
 
 const ID_PESTANA = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
@@ -83,7 +91,8 @@ export type Candado = {
   cerrar: () => void;
 };
 
-type Mensaje = { t: "seguir" | "soltado" | "quien" | "latido" };
+/** `de` es el id de la pestaña que lo manda: con él se desempata un "quién" simultáneo sin Web Locks. */
+type Mensaje = { t: "seguir" | "soltado" | "quien" | "latido"; de?: string };
 const esMensaje = (m: unknown): m is Mensaje =>
   typeof m === "object" &&
   m !== null &&
@@ -95,8 +104,12 @@ export function crearCandado(entorno: EntornoCandado): Candado {
   const esperaMs = entorno.esperaMs ?? 200;
   const sueltaMs = entorno.sueltaMs ?? 2000;
   const canal = entorno.canal(CANAL_SESION);
+  const miId = entorno.idPestana ?? ID_PESTANA;
   let actual: EstadoCandado = "libre";
   let dueno = false;
+  /** El `tomar()` que está en vuelo: los que llegan mientras tanto comparten su resultado. */
+  let enVuelo: Promise<boolean> | null = null;
+  let preguntando = false;
   let liberarLock: (() => void) | null = null;
   let latido: ReturnType<typeof setInterval> | null = null;
   let alguienVivo = false;
@@ -117,13 +130,15 @@ export function crearCandado(entorno: EntornoCandado): Candado {
     if (latido !== null) clearInterval(latido);
     latido = null;
     cambiar("libre");
-    canal.enviar({ t: "soltado" } satisfies Mensaje);
+    canal.enviar({ t: "soltado", de: miId } satisfies Mensaje);
   };
 
   canal.alRecibir((m) => {
     if (!esMensaje(m)) return;
     if (m.t === "seguir") soltar();
-    else if (m.t === "quien" && dueno) canal.enviar({ t: "latido" } satisfies Mensaje);
+    else if (m.t === "quien" && dueno) canal.enviar({ t: "latido", de: miId } satisfies Mensaje);
+    else if (m.t === "quien" && preguntando && typeof m.de === "string" && m.de < miId)
+      alguienVivo = true; // empate: gana el id menor
     else if (m.t === "latido") alguienVivo = true;
     else if (m.t === "soltado" && actual === "otra-pestana") cambiar("libre");
     for (const e of [...esperas]) {
@@ -166,29 +181,46 @@ export function crearCandado(entorno: EntornoCandado): Candado {
 
   const tomarPorLatido = async (): Promise<boolean> => {
     alguienVivo = false;
-    canal.enviar({ t: "quien" } satisfies Mensaje);
-    await esperar("latido", esperaMs);
+    preguntando = true;
+    canal.enviar({ t: "quien", de: miId } satisfies Mensaje);
+    try {
+      await esperar("latido", esperaMs);
+    } finally {
+      preguntando = false;
+    }
     if (alguienVivo) return false;
-    latido = setInterval(() => canal.enviar({ t: "latido" } satisfies Mensaje), latidoMs);
+    latido = setInterval(() => canal.enviar({ t: "latido", de: miId } satisfies Mensaje), latidoMs);
     return true;
   };
 
-  const tomar = async (): Promise<boolean> => {
-    if (dueno) return true;
+  const intentar = async (): Promise<boolean> => {
     const ok = locks !== undefined ? await tomarConLocks(locks) : await tomarPorLatido();
-    dueno = ok;
-    cambiar(ok ? "dueno" : "otra-pestana");
-    return ok;
+    // Un "no" que llega tarde no le quita el candado a quien ya lo tiene; un "sí" siempre cuenta.
+    if (ok) dueno = true;
+    cambiar(dueno ? "dueno" : "otra-pestana");
+    return dueno;
+  };
+
+  const tomar = (): Promise<boolean> => {
+    if (dueno) return Promise.resolve(true);
+    enVuelo ??= intentar().finally(() => {
+      enVuelo = null;
+    });
+    return enVuelo;
   };
 
   return {
     tomar,
     async seguirAqui() {
       if (await tomar()) return true;
-      const suelta = esperar("soltado", sueltaMs);
-      canal.enviar({ t: "seguir" } satisfies Mensaje);
-      await suelta;
-      return tomar();
+      const limite = Date.now() + sueltaMs;
+      canal.enviar({ t: "seguir", de: miId } satisfies Mensaje);
+      // La dueña avisa "soltado" y el navegador libera el lock un instante después: se reintenta hasta `sueltaMs` (2 s).
+      while (Date.now() < limite) {
+        await esperar("soltado", Math.min(PASO_REINTENTO_MS, Math.max(1, limite - Date.now())));
+        if (await tomar()) return true;
+      }
+      return false;
     },
     soltar,
     esDueno: () => dueno,

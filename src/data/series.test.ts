@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import type { Perfil, Serie, Sesion, TestFisico } from "../domain/tipos";
-import { ErrorCandado } from "./candado";
+import { ErrorCandado, type LocksLike, NOMBRE_LOCK_ESCRITURA } from "./candado";
 import { type ArgFitDb, crearDb, leerGeneracion, leerMaxAhora } from "./db";
 import { ErrorGeneracion, ErrorGuardado } from "./escribir";
 import {
@@ -294,6 +294,110 @@ describe("dos pestañas y pestaña congelada (DES-D2-03)", () => {
     await db.sesiones.put(sesion({ estado: "incompleta", fin: T0 + 10 }));
     await expect(guardarSerie(ctx, datos(serieBase(1)))).rejects.toMatchObject({ codigo: "ARGFIT-D2-SESION-CERRADA" });
     expect(await db.series.count()).toBe(0);
+  });
+});
+
+describe("lo que trae una serie se valida (DES-D2-02, PAR-40)", () => {
+  const rechaza = async (serie: Serie, o: Partial<DatosSerie> = {}) => {
+    await expect(guardarSerie(ctx, datos(serie, o))).rejects.toMatchObject({ codigo: "ARGFIT-D2-SERIE-INVALIDA" });
+    expect(await db.series.count()).toBe(0);
+  };
+
+  it("TST-F5-005 la carga ingresada tiene que ser un número finito y no negativo", async () => {
+    for (const mala of [Number.NaN, Number.POSITIVE_INFINITY, -1])
+      await rechaza(serieBase(1, { cargaIngresada: mala }));
+  });
+
+  it("TST-F5-005 la unidad solo puede ser kg o lb", async () => {
+    await rechaza(serieBase(1, { unidad: "stone" as never }));
+  });
+
+  it("TST-F5-005 en kg, carga y carga ingresada coinciden y la carga va de a 0,25 kg", async () => {
+    await rechaza(serieBase(1, { carga: 8000, cargaIngresada: 79 })); // dice 79 kg y guarda 80
+    await rechaza(serieBase(2, { carga: 8010, cargaIngresada: 80.1 })); // 80,1 kg no es un paso de 0,25
+    const ok = await guardarSerie(ctx, datos(serieBase(3, { carga: 8025, cargaIngresada: 80.25 })));
+    expect(ok.yaExistia).toBe(false);
+  });
+
+  it("TST-F5-005 en lb, la carga guardada es la conversión a kg de lo ingresado (±1 centésima)", async () => {
+    await rechaza(serieBase(1, { unidad: "lb", cargaIngresada: 176.5, carga: 8000 })); // 176,5 lb son 80,06 kg
+    const ok = await guardarSerie(ctx, datos(serieBase(2, { unidad: "lb", cargaIngresada: 176.5, carga: 8005 })));
+    expect(ok.serie.carga).toBe(8005);
+  });
+
+  it("TST-F5-005 el día lógico tiene que ser una fecha real y la de la sesión de la serie", async () => {
+    await rechaza(serieBase(1, { diaLogico: "2026-02-31" }));
+    await rechaza(serieBase(2, { diaLogico: "ayer" }));
+    await rechaza(serieBase(3, { diaLogico: "2026-12-03" })); // fecha válida, pero la sesión es del 2026-12-02
+  });
+
+  it("TST-F5-005 una serie confirmada más de 5 minutos después de la hora real se rechaza; con 5 minutos justos, no", async () => {
+    const serie = serieBase(1, { confirmadaEn: T0 + 5 * 60_000 + 1 });
+    await rechaza(serie, { ahora: T0 });
+    const justo = await guardarSerie(ctx, datos(serieBase(2, { confirmadaEn: T0 + 5 * 60_000 }), { ahora: T0 }));
+    expect(justo.yaExistia).toBe(false);
+    expect(await leerMaxAhora(db)).toBe(T0 + 5 * 60_000);
+  });
+});
+
+describe("el registro pide un lock de escritura alrededor de la transacción (DES-D2-03)", () => {
+  /** Un `navigator.locks` de mentira que anota qué se pidió y deja correr de a uno por nombre. */
+  const crearLocks = () => {
+    const eventos: string[] = [];
+    const colas = new Map<string, Promise<unknown>>();
+    const locks: LocksLike = {
+      request: (nombre, opciones, callback) => {
+        eventos.push(`pide:${nombre}:${opciones.mode ?? ""}`);
+        const previo = colas.get(nombre) ?? Promise.resolve();
+        const corre = previo.then(async () => {
+          eventos.push("entra");
+          try {
+            return await callback({ name: nombre });
+          } finally {
+            eventos.push("sale");
+          }
+        });
+        colas.set(
+          nombre,
+          corre.catch(() => undefined),
+        );
+        return corre;
+      },
+    };
+    return { locks, eventos };
+  };
+
+  it("TST-F5-015 guardar una serie pide el lock exclusivo y la escritura ocurre adentro", async () => {
+    const { locks, eventos } = crearLocks();
+    const real = db.series.put.bind(db.series);
+    vi.spyOn(db.series, "put").mockImplementation(((fila: Serie) => {
+      eventos.push("escribe");
+      return real(fila);
+    }) as never);
+    await guardarSerie({ ...ctx, locks }, datos(serieBase(1)));
+    expect(eventos).toEqual([`pide:${NOMBRE_LOCK_ESCRITURA}:exclusive`, "entra", "escribe", "sale"]);
+  });
+
+  it("TST-F5-015 dos registros a la vez no se pisan: el segundo entra cuando el primero salió", async () => {
+    const { locks, eventos } = crearLocks();
+    await Promise.all([
+      guardarSerie({ ...ctx, locks }, datos(serieBase(1))),
+      guardarSerie({ ...ctx, locks }, datos(serieBase(2))),
+    ]);
+    expect(eventos.filter((e) => e === "entra" || e === "sale")).toEqual(["entra", "sale", "entra", "sale"]);
+    expect(await db.series.count()).toBe(2);
+  });
+
+  it("TST-F5-015 un error adentro del lock llega a quien llamó y el lock se suelta", async () => {
+    const { locks, eventos } = crearLocks();
+    const sinCandado: Contexto = { ...ctx, locks, candado: { esDueno: () => false } };
+    await expect(guardarSerie(sinCandado, datos(serieBase(1)))).rejects.toBeInstanceOf(ErrorCandado);
+    expect(eventos.at(-1)).toBe("sale");
+  });
+
+  it("TST-F5-015 sin Web Locks (locks indefinido) se guarda igual", async () => {
+    const r = await guardarSerie({ ...ctx, locks: undefined }, datos(serieBase(1)));
+    expect(r.yaExistia).toBe(false);
   });
 });
 

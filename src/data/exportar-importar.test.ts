@@ -11,7 +11,14 @@ import type { CanalLike } from "./candado";
 import { type ArgFitDb, crearDb, leerGeneracion, leerMaxAhora } from "./db";
 import { ErrorGeneracion } from "./escribir";
 import { exportarDatos, exportarRespaldo, nombreDeArchivo } from "./exportar";
-import { ErrorImportacion, importarDatos, prepararImportacion, validarActualV1, validarFormaV1 } from "./importar";
+import {
+  ErrorImportacion,
+  importarDatos,
+  LIMITE_ARCHIVO_BYTES,
+  prepararImportacion,
+  validarActualV1,
+  validarFormaV1,
+} from "./importar";
 import { type ArchivoDatos, abrirDinamico, type DatosPorTabla } from "./migraciones";
 
 const crudos = import.meta.glob("./migraciones/fixtures/e1.json", { query: "?raw", import: "default", eager: true });
@@ -49,7 +56,7 @@ async function foto(base: ArgFitDb): Promise<Record<string, unknown[]>> {
 }
 
 async function importarTexto(base: ArgFitDb, texto: string, ahora = AHORA): Promise<void> {
-  await importarDatos(base, await leerGeneracion(base), prepararImportacion(texto), ahora, entorno());
+  await importarDatos(base, await leerGeneracion(base), prepararImportacion(texto, { ahora }), ahora, entorno());
 }
 
 beforeEach(async () => {
@@ -161,6 +168,13 @@ describe("exportar (DES-D2-04)", () => {
     ).rejects.toThrow();
     expect(await db.meta.get("ultimaExportacion")).toBeUndefined();
   });
+
+  it("TST-F9-002 si falla anotar la fecha DESPUÉS de entregar, el archivo ya salió: no se informa error", async () => {
+    vi.spyOn(db.meta, "put").mockRejectedValue(new Error("disco lleno"));
+    const r = await exportarDatos(db, 0, AHORA, async () => "hecha");
+    expect(r.estado).toBe("hecha");
+    expect(await db.meta.get("ultimaExportacion")).toBeUndefined();
+  });
 });
 
 describe("exportar el respaldo cuando la migración falló (REQ-F9-06)", () => {
@@ -223,6 +237,67 @@ describe("importar (DES-D2-04)", () => {
     expect(meta.esquema).toBe(1);
     expect(meta.persistencia).toEqual({ concedida: true, avisoVisto: true });
     expect(await leerMaxAhora(db)).toBe(9_999_999_999_999);
+  });
+
+  /** El archivo del fixture con una fila de `meta` cambiada (o agregada). */
+  const conMeta = (clave: string, valor: unknown): ArchivoDatos => {
+    const a = clonar();
+    const filas = a.datos.meta as { clave: string; valor: unknown }[];
+    const fila = filas.find((f) => f.clave === clave);
+    if (fila === undefined) filas.push({ clave, valor });
+    else fila.valor = valor;
+    return a;
+  };
+  const metaDe = async (base: ArgFitDb) =>
+    Object.fromEntries((await base.meta.toArray()).map((f) => [f.clave, f.valor]));
+
+  it("TST-F9-003 un maxAhora enorme del archivo no se usa: maxAhora sale de los hechos importados", async () => {
+    await importarTexto(db, JSON.stringify(conMeta("maxAhora", 9_999_999_999_999)));
+    const meta = await metaDe(db);
+    const hechos = prepararImportacion(FIXTURE, { ahora: AHORA }).maxAhoraHechos;
+    expect(meta.maxAhora).toBe(hechos);
+    expect(hechos).toBeLessThan(AHORA + 86_400_000);
+  });
+
+  it("TST-F9-003 una generación absurda del archivo se ignora y la nueva es la local más uno", async () => {
+    for (const absurda of [Number.MAX_SAFE_INTEGER, 2_000_000, -4, 1.5, "7"]) {
+      const base = await otraBase();
+      await importarTexto(base, JSON.stringify(conMeta("generacion", absurda)));
+      expect((await metaDe(base)).generacion).toBe(1); // la local era 0
+    }
+  });
+
+  it("TST-F9-003 la generación nueva supera la local y la del archivo cuando esta es razonable", async () => {
+    await db.meta.put({ clave: "generacion", valor: 10 });
+    await importarTexto(db, JSON.stringify(conMeta("generacion", 3)));
+    expect((await metaDe(db)).generacion).toBe(11);
+    await importarTexto(db, JSON.stringify(conMeta("generacion", 500)));
+    expect((await metaDe(db)).generacion).toBe(501);
+  });
+
+  it("TST-F9-004 un archivo de más de 10 MB se rechaza por tamaño antes de leerlo y no cambia nada", async () => {
+    await importarTexto(db, FIXTURE);
+    const antes = await foto(db);
+    const grande = " ".repeat(LIMITE_ARCHIVO_BYTES + 1);
+    expect(() => prepararImportacion(grande, { ahora: AHORA })).toThrowError("ARGFIT-D2-TAMANO");
+    expect(await foto(db)).toEqual(antes);
+  });
+
+  it("TST-F9-004 los puntajes medidos del archivo no se importan: se recalculan desde los hechos", async () => {
+    const archivo = clonar();
+    const original = await (async () => {
+      const base = await otraBase();
+      await importarTexto(base, FIXTURE);
+      return (await base.puntajesMedidos.toArray()) as unknown[];
+    })();
+    (archivo.datos.puntajesMedidos as { puntaje: number }[]).forEach((f) => {
+      f.puntaje = 100;
+    });
+    (archivo.datos.puntajesMedidos as unknown[]).push({ ...(original[0] as object), id: "bogus", puntaje: 100 });
+    await importarTexto(db, JSON.stringify(archivo));
+    const filas = (await db.puntajesMedidos.toArray()) as { id: string }[];
+    expect(filas.some((f) => f.id === "bogus")).toBe(false);
+    expect(filas).toEqual(original);
   });
 
   it("TST-F9-004 un archivo cortado a la mitad se rechaza como incompleto y los datos actuales no cambian", async () => {
@@ -316,6 +391,102 @@ describe("importar (DES-D2-04)", () => {
       poner("ajustesEjercicio", "paso", 10),
       { codigo: "ARGFIT-D2-RANGO", tabla: "ajustesEjercicio", campo: "paso" },
     ],
+    [
+      "paso de un ejercicio propio de 10 centésimas",
+      poner("ejerciciosPropios", "paso", 10),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "ejerciciosPropios", campo: "paso" },
+    ],
+    [
+      "paso de un ejercicio propio de 6 kg",
+      poner("ejerciciosPropios", "paso", 600),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "ejerciciosPropios", campo: "paso" },
+    ],
+    [
+      "8 días por semana",
+      poner("perfil", "diasPorSemana", 8),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "diasPorSemana" },
+    ],
+    [
+      "días por semana con decimales",
+      poner("perfil", "diasPorSemana", 2.5),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "diasPorSemana" },
+    ],
+    [
+      "minutos por sesión negativos",
+      poner("perfil", "minutosPorSesion", -1),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "minutosPorSesion" },
+    ],
+    [
+      "un día del plan fuera de la semana",
+      poner("plan", "diasSemana", [1, 9]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "plan", campo: "diasSemana" },
+    ],
+    [
+      "una rutina con 0 series",
+      (a) => {
+        const v = primera(a, "versionesRutina") as { dias: { ejercicios: { series: number }[] }[] };
+        (v.dias[0]?.ejercicios[0] as { series: number }).series = 0;
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "versionesRutina", campo: "ejercicios" },
+    ],
+    [
+      "una rutina con repsMin mayor que repsMax",
+      (a) => {
+        const v = primera(a, "versionesRutina") as { dias: { ejercicios: { repsMin: number; repsMax: number }[] }[] };
+        const e = v.dias[0]?.ejercicios[0] as { repsMin: number; repsMax: number };
+        [e.repsMin, e.repsMax] = [12, 6];
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "versionesRutina", campo: "ejercicios" },
+    ],
+    [
+      "una foto de plan con 1000 repeticiones",
+      (a) => {
+        const s = (a.datos.sesiones as { fotoPlan: { repsMax: number }[] }[]).find((x) => x.fotoPlan.length > 0);
+        if (s?.fotoPlan[0] === undefined) throw new Error("el fixture trae fotos de plan");
+        s.fotoPlan[0].repsMax = 1000;
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "sesiones", campo: "fotoPlan" },
+    ],
+    [
+      "un día lógico de sesión inexistente",
+      poner("sesiones", "diaLogico", "2026-02-31"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "sesiones", campo: "diaLogico" },
+    ],
+    [
+      "un día lógico de misión inexistente",
+      poner("misiones", "diaLogico", "2026-13-01"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "misiones", campo: "diaLogico" },
+    ],
+    [
+      "un día lógico de misiones del día mal escrito",
+      poner("misionesDia", "diaLogico", "ayer"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "misionesDia", campo: "diaLogico" },
+    ],
+    [
+      "una pausa que termina antes de empezar",
+      poner("pausas", "semanaHasta", "2000-01-03"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "pausas", campo: "semanaHasta" },
+    ],
+    [
+      "la fecha de un test negativa",
+      poner("tests", "fecha", -5),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "tests", campo: "fecha" },
+    ],
+    [
+      "una serie confirmada 2 días en el futuro",
+      poner("series", "confirmadaEn", AHORA + 2 * 86_400_000),
+      { codigo: "ARGFIT-D2-FUTURO", tabla: "series", campo: "confirmadaEn" },
+    ],
+    [
+      "un test fechado en el futuro",
+      poner("tests", "fecha", AHORA + 3 * 86_400_000),
+      { codigo: "ARGFIT-D2-FUTURO", tabla: "tests", campo: "fecha" },
+    ],
+    [
+      "una misión cumplida en el futuro",
+      poner("misiones", "hechaEn", AHORA + 30 * 86_400_000),
+      { codigo: "ARGFIT-D2-FUTURO", tabla: "misiones", campo: "hechaEn" },
+    ],
   ];
   for (const [titulo, romper, esperado] of invalidos) {
     it(`TST-F9-004 rechaza el archivo entero con ${titulo}, dice qué dato y dónde, y no cambia nada`, async () => {
@@ -328,7 +499,7 @@ describe("importar (DES-D2-04)", () => {
         await importarDatos(
           db,
           await leerGeneracion(db),
-          prepararImportacion(JSON.stringify(archivo)),
+          prepararImportacion(JSON.stringify(archivo), { ahora: AHORA }),
           AHORA,
           entorno(),
         );
@@ -470,6 +641,32 @@ describe("pantalla Mis datos (DES-D2-04)", () => {
     montar(s);
     elegir(JSON.stringify({ ...clonar(), esquema: 9 }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/versión más nueva/);
+    expect(s.importar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-004 un archivo de más de 10 MB se descarta sin leerlo y dice que es demasiado grande", async () => {
+    const s = servicios();
+    montar(s);
+    const grande = new File(["{}"], "datos.json", { type: "application/json" });
+    Object.defineProperty(grande, "size", { value: LIMITE_ARCHIVO_BYTES + 1 });
+    const leer = vi.spyOn(grande, "text");
+    fireEvent.change(screen.getByLabelText("Importar un archivo de ArgFit"), { target: { files: [grande] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(/demasiado grande/);
+    expect(leer).not.toHaveBeenCalled();
+    expect(s.importar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-004 un dato de fecha futura se rechaza con un mensaje que lo dice, sin el valor", async () => {
+    const s = servicios({ preparar: (t) => prepararImportacion(t, { ahora: AHORA }) });
+    montar(s);
+    const a = clonar();
+    (a.datos.tests as { fecha: number }[]).forEach((t) => {
+      t.fecha = AHORA + 5 * 86_400_000;
+    });
+    elegir(JSON.stringify(a));
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent(/fecha futura/);
+    expect(alerta).not.toHaveTextContent(String(AHORA + 5 * 86_400_000));
     expect(s.importar).not.toHaveBeenCalled();
   });
 

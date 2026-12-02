@@ -393,6 +393,47 @@ describe("editar y borrar con cascada (REQ-F5-08)", () => {
   });
 });
 
+describe("las sesiones se validan al cerrarlas y editarlas (REQ-F5-04, REQ-F5-08, REQ-F5-14)", () => {
+  it("TST-F5-016 pasar una sesión a 'completa' pide un fin finito, no anterior al inicio", async () => {
+    const inicio = local(2026, 11, 23);
+    await cargarCompleta("a", "2026-11-23", inicio);
+    await db.sesiones.update("a", { estado: "incompleta", fin: null });
+    for (const fin of [null, Number.NaN, Number.POSITIVE_INFINITY, inicio - 1]) {
+      await expect(editarSesion(ctx, "a", { estado: "completa", fin }, AHORA)).rejects.toMatchObject({
+        codigo: "ARGFIT-D2-SESION-INVALIDA",
+      });
+    }
+    // Sin tocar el fin, que sigue nulo, tampoco.
+    await expect(editarSesion(ctx, "a", { estado: "completa" }, AHORA)).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-SESION-INVALIDA",
+    });
+    expect(await db.sesiones.get("a")).toMatchObject({ estado: "incompleta", fin: null });
+    const ok = await editarSesion(ctx, "a", { estado: "completa", fin: inicio + HORA }, AHORA);
+    expect(ok).toMatchObject({ estado: "completa", fin: inicio + HORA });
+  });
+
+  it("TST-F5-008 terminar una sesión con un reloj anterior a su inicio (o inválido) se rechaza y la sesión sigue en curso", async () => {
+    await empezarSesion(ctx, nueva());
+    for (const ahora of [AHORA - 1, Number.NaN]) {
+      await expect(terminarSesion(ctx, "s1", ahora, "completa")).rejects.toMatchObject({
+        codigo: "ARGFIT-D2-SESION-INVALIDA",
+      });
+    }
+    expect(await db.sesiones.get("s1")).toMatchObject({ estado: "en curso", fin: null });
+    const t = await terminarSesion(ctx, "s1", AHORA, "completa"); // fin = inicio es válido
+    expect(t.fin).toBe(AHORA);
+  });
+
+  it("TST-F5-029 guardar una olvidada con una serie de otro día se rechaza y no la cierra", async () => {
+    await cargarSesion("o1", "2026-11-30");
+    await db.series.put(serie("o1", "2026-11-29", 1, local(2026, 11, 30, 12, 5)));
+    await expect(guardarOlvidada(ctx, "o1", { estado: "completa", ahora: AHORA })).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-SESION-INVALIDA",
+    });
+    expect((await db.sesiones.get("o1"))?.estado).toBe("cargando despues");
+  });
+});
+
 describe("cargar una sesión olvidada (REQ-F5-14)", () => {
   it("TST-F5-029 hoy es jueves: la del lunes figura el lunes, a las 12:00, 'cargando después', y se ordena por su día", async () => {
     await cargarCompleta("hoy", "2026-12-03", local(2026, 12, 3, 9));

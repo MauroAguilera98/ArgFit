@@ -98,9 +98,13 @@ export async function exportarDatos(
   const archivo = await construirArchivo(db, ahora);
   const estado = await entregar(archivo);
   if (estado === "hecha") {
-    await escribir(db, [], { generacion }, async () => {
-      await db.meta.put({ clave: "ultimaExportacion", valor: ahora });
-    });
+    try {
+      await escribir(db, [], { generacion }, async () => {
+        await db.meta.put({ clave: "ultimaExportacion", valor: ahora });
+      });
+    } catch {
+      // El archivo ya salió: anotar la fecha es un detalle. Reportar un error acá le haría repetir una exportación buena.
+    }
   }
   return { estado, nombre: archivo.nombre, bytes: new TextEncoder().encode(archivo.texto).length };
 }

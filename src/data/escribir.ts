@@ -3,6 +3,7 @@
 import type { Table } from "dexie";
 import type { Instante } from "../domain/tiempo";
 import type { ArgFitDb } from "./db";
+import { ESQUEMA_ACTUAL } from "./migraciones";
 
 /** La generación cambió desde que la pestaña la leyó (importar o borrar todo en otra pestaña): no se guardó nada. */
 export class ErrorGeneracion extends Error {
@@ -63,17 +64,64 @@ export type OpcionesEscritura = {
    * [SUPUESTO] DES-D2-07 dice "al abrir y en cada escritura" y DES-D3-01 (más nuevo) dice "solo con hechos": se sigue D3-01.
    */
   hechoEn?: Instante;
-  /**
-   * Solo para importar y borrar todo (DES-D2-04): `fn` reemplaza la base entera y fija `meta.generacion` y
-   * `meta.maxAhora` por su cuenta. Sigue verificándose la generación que leyó la pestaña antes de ejecutar `fn`.
-   * [SUPUESTO] `escribir()` no tenía este caso: la importación cambia la generación, que `escribir()` prohíbe a `fn`.
-   */
-  reemplazaMeta?: boolean;
 };
+
+type Reglas = {
+  /** Importar y borrar todo pueden cambiar `meta.generacion` y `meta.maxAhora`; las demás escrituras, nunca. */
+  puedeCambiarMeta: boolean;
+};
+
+const esEnteroSeguro = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v);
+const numeroDe = (fila: { valor: unknown } | undefined): number => {
+  const v = fila?.valor;
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
+};
+
+/**
+ * Transacción común: verifica la generación que leyó la pestaña, ejecuta `fn` y revisa `meta`. Interna a `src/data/`:
+ * `escribir()` la usa con `puedeCambiarMeta: false`; solo `reemplazarTodo` y `vaciarTodo` la usan de otra forma.
+ */
+function transaccion<T>(
+  db: ArgFitDb,
+  tablas: readonly Table[],
+  generacion: number,
+  reglas: Reglas,
+  fn: () => Promise<T>,
+  hechoEn?: Instante,
+  despues?: (antes: { generacion: number; maxAhora: number }) => Promise<void>,
+): Promise<T> {
+  const conMeta = tablas.includes(db.meta) ? tablas : [...tablas, db.meta];
+  return db
+    .transaction("rw", [...conMeta], async () => {
+      const filaGeneracion = await db.meta.get("generacion");
+      const actual = filaGeneracion?.valor;
+      if ((typeof actual === "number" ? actual : 0) !== generacion) throw new ErrorGeneracion();
+      const filaMax = await db.meta.get("maxAhora");
+      const resultado = await fn();
+      const [generacionDespues, maxDespues] = [await db.meta.get("generacion"), await db.meta.get("maxAhora")];
+      if (!reglas.puedeCambiarMeta) {
+        // `generacion` y `maxAhora` son de `escribir()`: si `fn` los tocó (aunque sea por otro camino), se aborta todo.
+        if (JSON.stringify([generacionDespues, maxDespues]) !== JSON.stringify([filaGeneracion, filaMax])) {
+          throw new ErrorEscritura("ARGFIT-D2-META");
+        }
+      } else if (despues !== undefined) {
+        await despues({ generacion, maxAhora: numeroDe(filaMax) });
+      }
+      if (hechoEn !== undefined) {
+        const maxPrevio = numeroDe(await db.meta.get("maxAhora"));
+        if (hechoEn > maxPrevio) await db.meta.put({ clave: "maxAhora", valor: hechoEn });
+      }
+      return resultado;
+    })
+    .catch((e: unknown) => {
+      throw traducirFalla(e);
+    });
+}
 
 /**
  * Una transacción `rw` sobre `tablas` más `meta`. Dentro de la transacción, antes de ejecutar `fn`, verifica que
  * `meta.generacion` sea la que leyó la pestaña; si no, no se ejecuta ni se guarda nada. Si `fn` falla, se aborta todo.
+ * `fn` no puede tocar `meta.generacion` ni `meta.maxAhora`.
  */
 export function escribir<T>(
   db: ArgFitDb,
@@ -84,29 +132,35 @@ export function escribir<T>(
   if (opciones.hechoEn !== undefined && !Number.isFinite(opciones.hechoEn)) {
     return Promise.reject(new ErrorEscritura("ARGFIT-D2-HECHO"));
   }
-  const conMeta = tablas.includes(db.meta) ? tablas : [...tablas, db.meta];
-  return db
-    .transaction("rw", [...conMeta], async () => {
-      const filaGeneracion = await db.meta.get("generacion");
-      const actual = filaGeneracion?.valor;
-      if ((typeof actual === "number" ? actual : 0) !== opciones.generacion) throw new ErrorGeneracion();
-      const filaMax = await db.meta.get("maxAhora");
-      const resultado = await fn();
-      // `generacion` y `maxAhora` son de `escribir()`: si `fn` los tocó (aunque sea por otro camino), se aborta todo.
-      if (opciones.reemplazaMeta !== true) {
-        const [generacionDespues, maxDespues] = [await db.meta.get("generacion"), await db.meta.get("maxAhora")];
-        if (JSON.stringify([generacionDespues, maxDespues]) !== JSON.stringify([filaGeneracion, filaMax])) {
-          throw new ErrorEscritura("ARGFIT-D2-META");
-        }
-      }
-      if (opciones.hechoEn !== undefined) {
-        const previo = (await db.meta.get("maxAhora"))?.valor;
-        const maxPrevio = typeof previo === "number" && Number.isFinite(previo) ? previo : 0;
-        if (opciones.hechoEn > maxPrevio) await db.meta.put({ clave: "maxAhora", valor: opciones.hechoEn });
-      }
-      return resultado;
-    })
-    .catch((e: unknown) => {
-      throw traducirFalla(e);
-    });
+  return transaccion(db, tablas, opciones.generacion, { puedeCambiarMeta: false }, fn, opciones.hechoEn);
+}
+
+/**
+ * Importar (DES-D2-04): `fn` vacía y carga todas las tablas, `meta` incluida. Se aborta todo si la generación no sube a un
+ * entero seguro o si `maxAhora` baja. Interna a `src/data/`: ninguna feature puede pisar `generacion` ni `maxAhora`.
+ */
+export function reemplazarTodo<T>(db: ArgFitDb, generacion: number, fn: () => Promise<T>): Promise<T> {
+  return transaccion(db, db.tables, generacion, { puedeCambiarMeta: true }, fn, undefined, async (antes) => {
+    const nueva = (await db.meta.get("generacion"))?.valor;
+    const max = (await db.meta.get("maxAhora"))?.valor;
+    const maxValido = max === undefined || (typeof max === "number" && Number.isFinite(max) && max >= antes.maxAhora);
+    if (!esEnteroSeguro(nueva) || nueva <= antes.generacion || !maxValido) throw new ErrorEscritura("ARGFIT-D2-META");
+  });
+}
+
+/**
+ * Borrar todo (DES-D2-04): en una transacción vacía todas las tablas y deja solo `esquema` y la generación siguiente
+ * (`máx(actual + 1, minima)`), que devuelve. `maxAhora` se descarta: no queda ningún hecho. Interna a `src/data/`.
+ */
+export async function vaciarTodo(db: ArgFitDb, generacion: number, minima = 0): Promise<number> {
+  const siguiente = Math.max(generacion + 1, minima);
+  if (!esEnteroSeguro(siguiente)) throw new ErrorEscritura("ARGFIT-D2-META");
+  await transaccion(db, db.tables, generacion, { puedeCambiarMeta: true }, async () => {
+    for (const tabla of db.tables) await tabla.clear();
+    await db.meta.bulkAdd([
+      { clave: "esquema", valor: ESQUEMA_ACTUAL },
+      { clave: "generacion", valor: siguiente },
+    ]);
+  });
+  return siguiente;
 }

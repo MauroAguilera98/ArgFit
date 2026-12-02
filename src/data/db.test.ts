@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diaLogico, horaEfectiva } from "../domain/tiempo";
 import { NOMBRES_TABLAS, type Serie, type Sesion } from "../domain/tipos";
 import { type ArgFitDb, abrirBase, crearDb, ESQUEMA_V1, leerGeneracion, leerMaxAhora } from "./db";
-import { ErrorGeneracion, escribir } from "./escribir";
+import { ErrorGeneracion, escribir, reemplazarTodo, vaciarTodo } from "./escribir";
 import { abrirConRespaldo } from "./migraciones";
 
 let db: ArgFitDb;
@@ -334,5 +334,75 @@ describe("abrir la base de la app (REQ-F9-06)", () => {
       expect((await r.db.meta.get("esquema"))?.valor).toBe(1);
       r.db.close();
     }
+  });
+});
+
+describe("escribir() no deja pisar generación ni maxAhora (DES-D2-02)", () => {
+  it("TST-F8-020 una feature no puede pisar generacion ni maxAhora, ni siquiera pidiendo reemplazaMeta", async () => {
+    const generacion = await leerGeneracion(db);
+    for (const clave of ["generacion", "maxAhora"] as const) {
+      await expect(
+        escribir(db, [], { generacion, reemplazaMeta: true } as never, async () => {
+          await db.meta.put({ clave, valor: 9_999 });
+        }),
+      ).rejects.toMatchObject({ codigo: "ARGFIT-D2-META" });
+    }
+    expect(await leerGeneracion(db)).toBe(generacion);
+    expect(await leerMaxAhora(db)).toBe(0);
+  });
+
+  it("TST-F9-006 reemplazarTodo exige que la generación suba (a un entero seguro) y que maxAhora no baje", async () => {
+    await db.meta.put({ clave: "generacion", valor: 5 });
+    await db.meta.put({ clave: "maxAhora", valor: 1_000 });
+    const casos: [string, number | string, number][] = [
+      ["no sube", 5, 1_000],
+      ["baja", 4, 1_000],
+      ["no es entero", 6.5, 1_000],
+      ["no es seguro", Number.MAX_SAFE_INTEGER + 2, 1_000],
+      ["no es número", "7", 1_000],
+      ["maxAhora baja", 6, 999],
+    ];
+    for (const [titulo, gen, max] of casos) {
+      await expect(
+        reemplazarTodo(db, 5, async () => {
+          await db.meta.put({ clave: "generacion", valor: gen });
+          await db.meta.put({ clave: "maxAhora", valor: max });
+        }),
+        titulo,
+      ).rejects.toMatchObject({ codigo: "ARGFIT-D2-META" });
+      // Se aborta todo: la base sigue como estaba.
+      expect([await leerGeneracion(db), await leerMaxAhora(db)], titulo).toEqual([5, 1_000]);
+    }
+    await reemplazarTodo(db, 5, async () => {
+      await db.meta.put({ clave: "generacion", valor: 6 });
+      await db.meta.put({ clave: "maxAhora", valor: 1_000 });
+    });
+    expect(await leerGeneracion(db)).toBe(6);
+  });
+
+  it("TST-F9-006 reemplazarTodo con la generación vieja de una pestaña congelada no ejecuta nada", async () => {
+    await db.meta.put({ clave: "generacion", valor: 5 });
+    const fn = vi.fn(async () => undefined);
+    await expect(reemplazarTodo(db, 4, fn)).rejects.toBeInstanceOf(ErrorGeneracion);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-007 vaciarTodo deja todas las tablas vacías con la generación siguiente (o la mínima pedida) y sin maxAhora", async () => {
+    await db.meta.put({ clave: "generacion", valor: 5 });
+    await db.meta.put({ clave: "maxAhora", valor: 1_000 });
+    await db.sesiones.put(sesion());
+    await db.series.put(serie(1));
+    expect(await vaciarTodo(db, 5, 9)).toBe(9);
+    for (const t of db.tables.filter((x) => x.name !== "meta")) expect(await t.count(), t.name).toBe(0);
+    expect((await db.meta.toArray()).map((f) => f.clave).sort()).toEqual(["esquema", "generacion"]);
+    expect(await leerGeneracion(db)).toBe(9);
+    expect(await vaciarTodo(db, 9)).toBe(10);
+  });
+
+  it("TST-F9-007 vaciarTodo desde una pestaña con la generación vieja no borra nada", async () => {
+    await db.meta.put({ clave: "generacion", valor: 5 });
+    await db.sesiones.put(sesion());
+    await expect(vaciarTodo(db, 4)).rejects.toBeInstanceOf(ErrorGeneracion);
+    expect(await db.sesiones.count()).toBe(1);
   });
 });

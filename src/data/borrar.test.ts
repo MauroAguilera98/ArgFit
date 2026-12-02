@@ -11,8 +11,9 @@ import { AvisoPersistencia, MisDatos, RecordatorioExportar } from "../features/d
 import { borrarTodo } from "./borrar";
 import type { CanalLike } from "./candado";
 import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
-import { ErrorGeneracion } from "./escribir";
+import { ErrorGeneracion, escribir } from "./escribir";
 import { importarDatos, prepararImportacion } from "./importar";
+import { ESQUEMA_ACTUAL } from "./migraciones";
 import {
   DIAS_PARA_RECORDAR,
   DIAS_SIN_VOLVER,
@@ -36,6 +37,7 @@ let enviados: { canal: string; mensaje: unknown }[];
 const abiertas: ArgFitDb[] = [];
 
 const entorno = () => ({
+  esperaBloqueoMs: 100,
   almacenes: [{ clear: vi.fn() }, { clear: vi.fn() }],
   canal: (canal: string): CanalLike => ({
     enviar: (mensaje) => {
@@ -114,7 +116,6 @@ describe("borrar todo (DES-D2-04)", () => {
     // La pestaña congelada que vuelve: su conexión quedó cerrada, y si se reabriera, la generación ya no es la suya.
     const generacionNueva = await leerGeneracion(nueva);
     expect(generacionNueva).toBeGreaterThan(generacionVieja);
-    const { escribir } = await import("./escribir");
     await expect(
       escribir(nueva, [nueva.sesiones], { generacion: generacionVieja }, async () => undefined),
     ).rejects.toBeInstanceOf(ErrorGeneracion);
@@ -134,6 +135,98 @@ describe("borrar todo (DES-D2-04)", () => {
     ]);
     colgada.close();
     expect(r).toEqual({ estado: "bloqueado" });
+  });
+});
+
+describe("borrar todo: orden y pestañas congeladas (DES-D2-04)", () => {
+  it("TST-F9-007 limpia localStorage y sessionStorage ANTES de borrar la base", async () => {
+    const orden: string[] = [];
+    const e = entorno();
+    for (const a of e.almacenes) a.clear.mockImplementation(() => void orden.push("limpiar"));
+    const borrar = db.delete.bind(db);
+    vi.spyOn(db, "delete").mockImplementation((() => {
+      orden.push("borrar");
+      return borrar();
+    }) as never);
+    await borrarTodo(db, await leerGeneracion(db), e);
+    expect(orden).toEqual(["limpiar", "limpiar", "borrar"]);
+  });
+
+  it("TST-F9-007 si la otra pestaña suelta la base poco después del aviso de bloqueo, el borrado se completa", async () => {
+    await cargarFixture(db);
+    const colgada = await new Promise<IDBDatabase>((ok, mal) => {
+      const req = indexedDB.open(nombre);
+      req.onsuccess = () => ok(req.result);
+      req.onerror = () => mal(req.error);
+    });
+    // Cierra después de que salte "blocked" (como una pestaña que recibe el aviso por BroadcastChannel un instante tarde).
+    setTimeout(() => colgada.close(), 30);
+    const r = await borrarTodo(db, await leerGeneracion(db), { ...entorno(), esperaBloqueoMs: 1000 });
+    expect(r).toEqual({ estado: "borrado" });
+    expect(await db.sesiones.count()).toBe(0);
+  });
+
+  it("TST-F9-007 también los limpia cuando el borrado queda bloqueado por otra pestaña", async () => {
+    await cargarFixture(db);
+    const colgada = await new Promise<IDBDatabase>((ok, mal) => {
+      const req = indexedDB.open(nombre);
+      req.onsuccess = () => ok(req.result);
+      req.onerror = () => mal(req.error);
+    });
+    const e = entorno();
+    const r = await borrarTodo(db, await leerGeneracion(db), e);
+    colgada.close();
+    expect(r).toEqual({ estado: "bloqueado" });
+    for (const a of e.almacenes) expect(a.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F9-007 también los limpia cuando el borrado falla después, y el error sigue arriba", async () => {
+    vi.spyOn(db, "delete").mockRejectedValue(new Error("falla del navegador"));
+    const e = entorno();
+    await expect(borrarTodo(db, await leerGeneracion(db), e)).rejects.toThrow();
+    for (const a of e.almacenes) expect(a.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F9-007 una pestaña congelada con la generación vieja no borra nada, ni limpia el almacenamiento, ni avisa", async () => {
+    await cargarFixture(db);
+    const vieja = (await leerGeneracion(db)) - 1;
+    const e = entorno();
+    const antes = await db.series.count();
+    await expect(borrarTodo(db, vieja, e)).rejects.toBeInstanceOf(ErrorGeneracion);
+    expect(await db.series.count()).toBe(antes);
+    for (const a of e.almacenes) expect(a.clear).not.toHaveBeenCalled();
+    expect(enviados).toHaveLength(0);
+  });
+
+  it("TST-F9-007 la base recién borrada nace con la generación siguiente a la que borró y con el esquema actual", async () => {
+    await cargarFixture(db);
+    const anterior = await leerGeneracion(db);
+    await borrarTodo(db, anterior, entorno());
+    const nueva = await abrir();
+    expect(await leerGeneracion(nueva)).toBe(anterior + 1);
+    expect((await nueva.meta.get("esquema"))?.valor).toBe(ESQUEMA_ACTUAL);
+    // Ninguna pestaña que recuerde una generación anterior (0 a `anterior`) puede escribir en la base nueva.
+    for (const vieja of [0, 1, anterior]) {
+      await expect(
+        escribir(nueva, [nueva.perfil], { generacion: vieja }, async () => undefined),
+      ).rejects.toBeInstanceOf(ErrorGeneracion);
+    }
+  });
+
+  it("TST-F9-007 si otra pestaña creó la base vacía antes de que se reabra, igual queda por encima de la vieja", async () => {
+    await cargarFixture(db);
+    const anterior = await leerGeneracion(db);
+    vi.spyOn(db, "open").mockImplementation((async () => {
+      // Una pestaña ajena crea la base con la generación 0 (la de una instalación nueva) antes que esta.
+      const intrusa = crearDb(nombre);
+      await intrusa.open();
+      intrusa.close();
+      return Object.getPrototypeOf(db).open.call(db);
+    }) as never);
+    await borrarTodo(db, anterior, entorno());
+    vi.restoreAllMocks();
+    const nueva = await abrir();
+    expect(await leerGeneracion(nueva)).toBeGreaterThan(anterior);
   });
 });
 

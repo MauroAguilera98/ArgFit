@@ -190,11 +190,14 @@ export function terminarSesion(
   estado: "completa" | "incompleta",
 ): Promise<Sesion> {
   const { db, generacion } = c;
+  if (!Number.isFinite(ahora)) return Promise.reject(new ErrorSesion("ARGFIT-D2-SESION-INVALIDA"));
   return escribir(db, tablasSesion(db), { generacion, hechoEn: ahora }, async () => {
     const sesion = await db.sesiones.get(id);
     if (sesion === undefined) throw new ErrorSesion("ARGFIT-D2-SESION-NO-EXISTE");
     if (sesion.estado !== "en curso") throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
     exigirDuena(c, sesion);
+    // Un reloj atrasado daría un `fin` anterior al inicio: la sesión sigue en curso.
+    if (ahora < sesion.inicio) throw new ErrorSesion("ARGFIT-D2-SESION-INVALIDA");
     const terminada: Sesion = { ...sesion, estado, fin: ahora };
     await db.sesiones.put(terminada);
     await reescribirPuntajes(db, terminada.diaLogico, horaEfectiva(ahora, Math.max(await maxAhora(db), ahora)), [
@@ -228,7 +231,9 @@ export function editarSesion(c: Contexto, id: string, cambios: CambiosSesion, ah
       ...(cambios.marcasHecho !== undefined ? { marcasHecho: [...cambios.marcasHecho] } : {}),
     };
     const estadoValido = ["completa", "incompleta"].includes(editada.estado) || editada.estado === sesion.estado;
-    if (!estadoValido || (editada.fin !== null && !(editada.fin >= editada.inicio))) {
+    const finValido = editada.fin === null || (Number.isFinite(editada.fin) && editada.fin >= editada.inicio);
+    // Una sesión completa tiene un `fin` real: sin él no se puede calcular su duración ni cerrarla bien.
+    if (!estadoValido || !finValido || (editada.estado === "completa" && editada.fin === null)) {
       throw new ErrorSesion("ARGFIT-D2-SESION-INVALIDA");
     }
     await db.sesiones.put(editada);
@@ -336,6 +341,11 @@ export function guardarOlvidada(
     const sesion = await db.sesiones.get(id);
     if (sesion === undefined) throw new ErrorSesion("ARGFIT-D2-SESION-NO-EXISTE");
     if (sesion.estado !== "cargando despues") throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
+    // Todas sus series tienen que caer en el día de la sesión.
+    const delOtroDia = (await db.series.where("sesionId").equals(id).toArray()).some(
+      (x) => x.diaLogico !== sesion.diaLogico,
+    );
+    if (delOtroDia) throw new ErrorSesion("ARGFIT-D2-SESION-INVALIDA");
     const guardada: Sesion = { ...sesion, estado: d.estado, fin: sesion.inicio + minutos * 60_000 };
     await db.sesiones.put(guardada);
     await reescribirPuntajes(db, guardada.diaLogico, horaEfectiva(d.ahora, await maxAhora(db)), [

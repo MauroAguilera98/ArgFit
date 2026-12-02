@@ -2,7 +2,7 @@
 // "Mis datos" (DES-D2-04, DES-D2-06): estado del almacenamiento, exportar con su aviso de datos de salud, importar con su
 // confirmación y borrar todo. Presenta y pide: las reglas están en `data/`.
 import { useRef, useState } from "react";
-import type { ImportacionPreparada } from "../../data/importar";
+import { ErrorImportacion, type ImportacionPreparada, LIMITE_ARCHIVO_BYTES } from "../../data/importar";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { boton, pantalla } from "../estilos";
 import { BorrarTodo } from "./BorrarTodo";
@@ -37,6 +37,9 @@ const SIN_VER: Record<string, string> = {
   "ARGFIT-D2-ARCHIVO": "El archivo está incompleto o no es un archivo de ArgFit. No cambiamos tus datos.",
   "ARGFIT-D2-ESQUEMA-NUEVO":
     "El archivo es de una versión más nueva de ArgFit. Actualizá la app y probá de nuevo. No cambiamos tus datos.",
+  "ARGFIT-D2-TAMANO": "El archivo es demasiado grande para ser de ArgFit (más de 10 MB). No cambiamos tus datos.",
+  "ARGFIT-D2-FUTURO":
+    "El archivo trae un dato con fecha futura, que no puede ser de tus entrenamientos. No cambiamos tus datos.",
 };
 
 /** Qué decirle a la persona cuando el archivo no se puede importar (sin valores: solo qué dato y dónde). */
@@ -86,6 +89,8 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
     setMensaje(null);
     setError(null);
     try {
+      // El tamaño se mira antes de leer: un archivo enorme no entra en memoria (DES-D2-04).
+      if (archivo.size > LIMITE_ARCHIVO_BYTES) throw new ErrorImportacion("ARGFIT-D2-TAMANO");
       setPendiente({ tipo: "confirmar-importar", preparada: servicios.preparar(await leerTexto(archivo)) });
     } catch (e) {
       setError(mensajeDeImportacion(e));

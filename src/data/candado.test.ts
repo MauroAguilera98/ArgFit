@@ -7,6 +7,7 @@ import {
   crearCandado,
   type EntornoCandado,
   type LocksLike,
+  NOMBRE_CANDADO,
 } from "./candado";
 
 afterEach(() => {
@@ -14,19 +15,25 @@ afterEach(() => {
 });
 
 /** Un "navegador" con sus pestañas: comparten los locks y los canales por nombre, como en el navegador real. */
-function crearNavegador(conLocks: boolean) {
+function crearNavegador(conLocks: boolean, opciones: { liberaTardeMs?: number; contestaTardeMs?: number } = {}) {
   const tomados = new Set<string>();
+  const pedidos: string[] = [];
   const canales: { nombre: string; recibir: ((m: unknown) => void) | null }[] = [];
   const locks: LocksLike = {
-    request: async (nombre, opciones, callback) => {
+    request: async (nombre, pedido, callback) => {
+      pedidos.push(nombre);
       if (tomados.has(nombre)) {
-        if (opciones.ifAvailable === true) return callback(null);
+        // El "no" puede llegar tarde, cuando la situación ya cambió.
+        if (opciones.contestaTardeMs !== undefined) await new Promise((r) => setTimeout(r, opciones.contestaTardeMs));
+        if (pedido.ifAvailable === true) return callback(null);
         throw new Error("el fake solo admite ifAvailable");
       }
       tomados.add(nombre);
       try {
         return await callback({ name: nombre });
       } finally {
+        // Un navegador real puede tardar en liberar el lock aunque el callback ya terminó.
+        if (opciones.liberaTardeMs !== undefined) await new Promise((r) => setTimeout(r, opciones.liberaTardeMs));
         tomados.delete(nombre);
       }
     },
@@ -55,7 +62,7 @@ function crearNavegador(conLocks: boolean) {
       };
     },
   });
-  return { pestana };
+  return { pestana, pedidos, locks };
 }
 
 describe("candado de la sesión (DES-D2-03)", () => {
@@ -114,6 +121,76 @@ describe("candado de la sesión (DES-D2-03)", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(visto).toEqual(["libre"]);
+  });
+});
+
+describe("candado: carreras y reintentos (DES-D2-03)", () => {
+  it("TST-F5-014 dos tomar() a la vez comparten un solo pedido de lock y dan lo mismo", async () => {
+    const nav = crearNavegador(true);
+    const a = crearCandado(nav.pestana());
+    const [uno, dos] = await Promise.all([a.tomar(), a.tomar()]);
+    expect([uno, dos]).toEqual([true, true]);
+    expect(nav.pedidos).toHaveLength(1);
+    expect(a.esDueno()).toBe(true);
+  });
+
+  it("TST-F5-014 un 'no' tardío de un tomar() en vuelo no deja a la pestaña sin candado aunque el lock sea suyo", async () => {
+    const nav = crearNavegador(true, { contestaTardeMs: 30 });
+    const a = crearCandado(nav.pestana());
+    const b = crearCandado(nav.pestana());
+    await a.tomar();
+    const primero = b.tomar(); // el lock está tomado: contesta "no" a los 30 ms
+    a.soltar();
+    await new Promise((r) => setTimeout(r, 5)); // el navegador libera el lock
+    const segundo = await b.tomar(); // el lock ya está libre
+    await primero;
+    await new Promise((r) => setTimeout(r, 60));
+    // Coherencia: si B dice que es la dueña, el lock es suyo (A no lo consigue); si no, el lock está libre.
+    const aConsigue = await a.tomar();
+    expect(b.esDueno()).toBe(!aConsigue);
+    expect(b.esDueno()).toBe(segundo || b.esDueno());
+  });
+
+  it("TST-F5-015 'Seguir en esta pestaña' reintenta hasta 2 s si el lock se libera después del aviso de soltado", async () => {
+    const nav = crearNavegador(true, { liberaTardeMs: 150 });
+    const a = crearCandado(nav.pestana());
+    const b = crearCandado({ ...nav.pestana(), sueltaMs: 2000 });
+    await a.tomar();
+    expect(await b.tomar()).toBe(false);
+    expect(await b.seguirAqui()).toBe(true); // con un solo intento tras el aviso daría false
+    expect([a.esDueno(), b.esDueno()]).toEqual([false, true]);
+  });
+
+  it("TST-F5-015 'Seguir en esta pestaña' se rinde pasados 2 s si el lock sigue tomado por una pestaña colgada", async () => {
+    vi.useFakeTimers();
+    const nav = crearNavegador(true);
+    const b = crearCandado({ ...nav.pestana(), sueltaMs: 2000 });
+    // Una pestaña colgada: tiene el lock y no escucha el canal.
+    void nav.locks.request(NOMBRE_CANDADO, { ifAvailable: true }, () => new Promise(() => undefined));
+    await vi.advanceTimersByTimeAsync(0);
+    let resultado: boolean | null = null;
+    void b.seguirAqui().then((r) => {
+      resultado = r;
+    });
+    await vi.advanceTimersByTimeAsync(1900);
+    expect(resultado).toBeNull(); // sigue reintentando
+    await vi.advanceTimersByTimeAsync(300);
+    expect(resultado).toBe(false);
+    expect(b.esDueno()).toBe(false);
+  });
+
+  it("TST-F5-014 sin Web Locks, si dos pestañas preguntan 'quién' a la vez gana la de id menor y la otra queda sin sesión", async () => {
+    vi.useFakeTimers();
+    const nav = crearNavegador(false);
+    const chica = crearCandado({ ...nav.pestana(), idPestana: "a-1" });
+    const grande = crearCandado({ ...nav.pestana(), idPestana: "b-2" });
+    const t1 = grande.tomar();
+    const t2 = chica.tomar();
+    await vi.advanceTimersByTimeAsync(120);
+    expect([await t1, await t2]).toEqual([false, true]);
+    expect([chica.esDueno(), grande.esDueno()]).toEqual([true, false]);
+    chica.cerrar();
+    grande.cerrar();
   });
 });
 

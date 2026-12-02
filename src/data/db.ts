@@ -53,6 +53,12 @@ export class ArgFitDb extends Dexie {
   declare puntajesMedidos: TablaDe<"puntajesMedidos">;
   declare pausas: TablaDe<"pausas">;
 
+  /**
+   * Generación con la que nace una base nueva. 0 en una instalación nueva; `borrarTodo` la sube por encima de la de la base
+   * que borra, así una base recién borrada nunca coincide con la generación que una pestaña vieja todavía recuerda.
+   */
+  generacionAlCrear = 0;
+
   constructor(nombre: string) {
     super(nombre);
     // Cada versión nueva suma acá su `this.version(N).stores(…).upgrade(…)` con su `migrarAeN` (DES-D2-05).
@@ -60,8 +66,8 @@ export class ArgFitDb extends Dexie {
     // Base nueva: esquema 1 y generación 0 (la generación sube al importar o borrar todo, DES-D2-03).
     this.on("populate", (tx) => {
       tx.table("meta").bulkAdd([
-        { clave: "esquema", valor: 1 },
-        { clave: "generacion", valor: 0 },
+        { clave: "esquema", valor: ESQUEMA_ACTUAL },
+        { clave: "generacion", valor: this.generacionAlCrear },
       ]);
     });
   }

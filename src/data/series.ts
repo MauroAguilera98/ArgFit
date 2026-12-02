@@ -6,15 +6,43 @@ import { zonasDeclaradas } from "../catalogo/biblioteca";
 import { desbloqueosDe, estadoEjercicio, type ReaccionDolor, reaccionDolor } from "../domain/progresion/dolor";
 import { type HechosPuntajes, reescribirDesde } from "../domain/puntajes";
 import { inicioDeDia } from "../domain/semana";
-import { horaEfectiva, semanaDe } from "../domain/tiempo";
+import { diasEntre, horaEfectiva, semanaDe } from "../domain/tiempo";
 import type { Atributo, DiaLogico, Ejercicio, Instante, ModoCarga, Serie, Sesion } from "../domain/tipos";
-import { motivosInvalidos } from "../domain/validacion";
-import { type Candado, ErrorCandado } from "./candado";
+import { motivosInvalidos, RANGOS } from "../domain/validacion";
+import { type Candado, ErrorCandado, type LocksLike, NOMBRE_LOCK_ESCRITURA } from "./candado";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
 
 /** Qué necesita toda escritura de la pestaña: la base, la generación que leyó al abrir y el candado de la sesión. */
-export type Contexto = { db: ArgFitDb; generacion: number; candado: Pick<Candado, "esDueno"> };
+export type Contexto = {
+  db: ArgFitDb;
+  generacion: number;
+  candado: Pick<Candado, "esDueno">;
+  /** `navigator.locks`: si está, el registro de series corre dentro de un lock exclusivo de escritura (DES-D2-03). */
+  locks?: LocksLike | undefined;
+};
+
+/** Cuánto puede adelantarse la hora de confirmación de una serie a la hora real de la escritura `[SUPUESTO]`. */
+const MARGEN_CONFIRMACION_MS = 5 * 60_000;
+/** kg → centésimas de kg por lb (0,45359237 kg). Tolerancia de una centésima por el redondeo de cada pantalla. */
+const CENTESIMAS_POR_LB = 45.359237;
+
+/** `AAAA-MM-DD` que existe en el calendario. */
+export function diaValido(d: unknown): boolean {
+  if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  try {
+    diasEntre(d, d);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Corre `fn` dentro del lock de escritura si hay Web Locks; si no, directo. El error de `fn` llega tal cual. */
+function conLockDeEscritura<T>(c: Contexto, fn: () => Promise<T>): Promise<T> {
+  if (c.locks === undefined) return fn();
+  return c.locks.request(NOMBRE_LOCK_ESCRITURA, { mode: "exclusive" }, fn) as Promise<T>;
+}
 
 export type DatosSerie = {
   /** La serie tal como la confirma la persona: `id` determinista (`idDeSerie`), valores y `confirmadaEn`. */
@@ -58,9 +86,25 @@ function tieneIdDeterminista(s: Serie): boolean {
   return m !== null && m[2] === s.ejercicioId;
 }
 
+/** `cargaIngresada` y `unidad` dicen lo mismo que `carga` (PAR-40: se elige kg o lb y se guarda en kg). */
+function cargaCoherente(s: Serie): boolean {
+  if (!Number.isFinite(s.cargaIngresada) || s.cargaIngresada < 0) return false;
+  if (s.unidad === "kg") {
+    const pasos = s.cargaIngresada / RANGOS.pasoKg;
+    return Math.abs(pasos - Math.round(pasos)) < 1e-9 && s.carga === Math.round(s.cargaIngresada * 100);
+  }
+  if (s.unidad === "lb") return Math.abs(s.carga - s.cargaIngresada * CENTESIMAS_POR_LB) <= 1;
+  return false;
+}
+
 function validar(serie: Serie, modo: ModoCarga): void {
   if (!tieneIdDeterminista(serie)) throw new ErrorSerie("ARGFIT-D2-SERIE-ID");
-  if (!Number.isFinite(serie.confirmadaEn) || motivosInvalidos(serie, modo).length > 0) {
+  if (
+    !Number.isFinite(serie.confirmadaEn) ||
+    motivosInvalidos(serie, modo).length > 0 ||
+    !cargaCoherente(serie) ||
+    !diaValido(serie.diaLogico)
+  ) {
     throw new ErrorSerie("ARGFIT-D2-SERIE-INVALIDA");
   }
 }
@@ -191,32 +235,41 @@ async function escribirBloqueo(db: ArgFitDb, serie: Serie, reaccion: ReaccionDol
  */
 export async function guardarSerie(c: Contexto, d: DatosSerie): Promise<ResultadoSerie> {
   validar(d.serie, d.modo);
+  // La hora de confirmación no puede adelantarse a la hora real de esta escritura más de 5 minutos: así una serie no
+  // empuja `meta.maxAhora` al futuro.
+  if (d.serie.confirmadaEn > d.ahora + MARGEN_CONFIRMACION_MS) throw new ErrorSerie("ARGFIT-D2-SERIE-INVALIDA");
   const { db, generacion } = c;
-  return escribir(db, tablasSerie(db), { generacion, hechoEn: d.serie.confirmadaEn }, async () => {
-    const sesion = await exigirSesion(c, d.serie.sesionId, true);
-    const existente = await db.series.get(d.serie.id);
-    if (existente !== undefined) {
-      return { serie: existente, yaExistia: true, reaccion: await reaccionDe(db, existente, d.ejercicios) };
+  return conLockDeEscritura(c, () =>
+    escribir(db, tablasSerie(db), { generacion, hechoEn: d.serie.confirmadaEn }, () => guardarAdentro(c, d)),
+  );
+}
+
+async function guardarAdentro(c: Contexto, d: DatosSerie): Promise<ResultadoSerie> {
+  const { db } = c;
+  const sesion = await exigirSesion(c, d.serie.sesionId, true);
+  if (sesion !== undefined && sesion.diaLogico !== d.serie.diaLogico) throw new ErrorSerie("ARGFIT-D2-SERIE-INVALIDA");
+  const existente = await db.series.get(d.serie.id);
+  if (existente !== undefined) {
+    return { serie: existente, yaExistia: true, reaccion: await reaccionDe(db, existente, d.ejercicios) };
+  }
+  await db.series.put(d.serie);
+  const reaccion = await reaccionDe(db, d.serie, d.ejercicios);
+  await escribirBloqueo(db, d.serie, reaccion, d.ahora);
+  if (d.sobreTope === true) {
+    const id = `${d.serie.id}:sobre-tope`;
+    if ((await db.confirmaciones.get(id)) === undefined) {
+      await db.confirmaciones.put({
+        id,
+        tipo: "sobre-tope",
+        ejercicioId: d.serie.ejercicioId,
+        zona: null,
+        fecha: d.serie.confirmadaEn,
+      });
     }
-    await db.series.put(d.serie);
-    const reaccion = await reaccionDe(db, d.serie, d.ejercicios);
-    await escribirBloqueo(db, d.serie, reaccion, d.ahora);
-    if (d.sobreTope === true) {
-      const id = `${d.serie.id}:sobre-tope`;
-      if ((await db.confirmaciones.get(id)) === undefined) {
-        await db.confirmaciones.put({
-          id,
-          tipo: "sobre-tope",
-          ejercicioId: d.serie.ejercicioId,
-          zona: null,
-          fecha: d.serie.confirmadaEn,
-        });
-      }
-    }
-    const ahoraEf = horaEfectiva(d.ahora, Math.max(await leerNumero(db, "maxAhora"), d.serie.confirmadaEn));
-    await reescribirPuntajes(db, d.serie.diaLogico, ahoraEf, atributosDe(sesion));
-    return { serie: d.serie, yaExistia: false, reaccion };
-  });
+  }
+  const ahoraEf = horaEfectiva(d.ahora, Math.max(await leerNumero(db, "maxAhora"), d.serie.confirmadaEn));
+  await reescribirPuntajes(db, d.serie.diaLogico, ahoraEf, atributosDe(sesion));
+  return { serie: d.serie, yaExistia: false, reaccion };
 }
 
 /**
