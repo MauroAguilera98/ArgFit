@@ -1,0 +1,80 @@
+// REQ-F5-09 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TASK-F5-02
+// Terminar la sesión (DES-F5-02): resumen con series hechas sobre planificadas, ejercicios cortados por dolor y la próxima
+// carga de cada ejercicio con su explicación. Completa si se hicieron todas las series planificadas (PAR-02).
+import { Link } from "wouter";
+import { hayCorteDolor } from "../../domain/progresion/bajadas";
+import { type EjercicioPlanificado, posicionYNumero, type Serie } from "../../domain/tipos";
+import { lista, pantalla } from "../estilos";
+
+export type ResumenSesion = {
+  hechas: number;
+  planificadas: number;
+  completa: boolean;
+  /** Ids de los ejercicios en los que hubo un dolor que cortó (4 o más, o punzante). */
+  cortados: string[];
+};
+
+/**
+ * Series de trabajo hechas sobre las planificadas de la foto del plan. Las series de una posición cuentan hasta lo planificado
+ * en ella, también las de una alternativa por dolor, que ocupa la misma posición (DES-F5-01). Completa solo si están todas.
+ */
+export function resumirSesion(fotoPlan: readonly EjercicioPlanificado[], series: readonly Serie[]): ResumenSesion {
+  const trabajo = series.filter((s) => !s.calentamiento);
+  let hechas = 0;
+  let planificadas = 0;
+  fotoPlan.forEach((e, posicion) => {
+    planificadas += e.series;
+    hechas += Math.min(e.series, trabajo.filter((s) => posicionYNumero(s).posicion === posicion).length);
+  });
+  const cortados = [...new Set(trabajo.filter(hayCorteDolor).map((s) => s.ejercicioId))];
+  return { hechas, planificadas, completa: planificadas > 0 && hechas === planificadas, cortados };
+}
+
+export type ProximaCarga = { ejercicioId: string; nombre: string; carga: string; explicacion: string };
+
+export type DatosResumen = ResumenSesion & {
+  /** Qué se contó: series de fuerza o ejercicios de una sesión de movilidad. */
+  cuenta: "series" | "ejercicios";
+  nombres: Readonly<Record<string, string>>;
+  proximas: readonly ProximaCarga[];
+};
+
+export function Resumen({ datos }: { datos: DatosResumen }) {
+  const unidad = datos.cuenta === "series" ? "series" : "ejercicios";
+  return (
+    <main style={pantalla}>
+      <h1>Sesión terminada</h1>
+      <p role="status">
+        {datos.completa ? "Sesión completa" : "Sesión incompleta"}: {datos.hechas} de {datos.planificadas} {unidad}.
+      </p>
+      {datos.cortados.length > 0 && (
+        <section aria-labelledby="titulo-cortados">
+          <h2 id="titulo-cortados">Ejercicios cortados por dolor</h2>
+          <ul style={lista}>
+            {datos.cortados.map((id) => (
+              <li key={id}>{datos.nombres[id] ?? "Un ejercicio"}</li>
+            ))}
+          </ul>
+          <p>Si el dolor sigue o vuelve, consultá a un profesional de la salud.</p>
+        </section>
+      )}
+      {datos.proximas.length > 0 && (
+        <section aria-labelledby="titulo-proximas">
+          <h2 id="titulo-proximas">Próximas cargas</h2>
+          <ul style={lista}>
+            {datos.proximas.map((p) => (
+              <li key={p.ejercicioId}>
+                <strong>{p.nombre}</strong>: {p.carga}. {p.explicacion}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <p>
+        <Link href="/" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
+          Volver al plan
+        </Link>
+      </p>
+    </main>
+  );
+}

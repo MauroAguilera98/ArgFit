@@ -1,0 +1,301 @@
+// REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01
+// Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px, teclado decimal ("82,5" y "82.5"), validación
+// con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
+import { type CSSProperties, useId, useRef, useState } from "react";
+import { ErrorCandado } from "../../data/candado";
+import { kgTexto, superaTopeSemanal } from "../../domain/progresion/topes";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
+import type { Centesimas, ModoCarga, Unidad } from "../../domain/tipos";
+import { cargaEscrita, centesimasALb, PASO_VISTA } from "../../domain/unidades";
+import { RANGOS, validarCargaEscrita } from "../../domain/validacion";
+import { boton } from "../estilos";
+import { EscalaDolor } from "./Dolor";
+
+export type ValoresSerie = { carga: string; reps: string; rir: string };
+export type SerieValida = {
+  carga: Centesimas;
+  cargaIngresada: number;
+  reps: number | null;
+  segundos: number | null;
+  rir: number;
+};
+export type ErroresSerie = Partial<Record<keyof ValoresSerie, string>>;
+
+/** Kg máximos de PAR-40 en lb, para el tope de los botones: 500 kg = 1.102,3 lb. */
+const MAX_LB_CENTESIMAS = 110_230;
+const MENSAJE_LB = "La carga va de 0 a 1.102,3 lb.";
+const MENSAJE_KG = "La carga va de 0 a 500 kg, de a 0,25.";
+const MENSAJE_OTRA_PESTANA = 'Esta sesión la tiene abierta otra pestaña. Seguí en esa o tocá "Seguir en esta pestaña".';
+
+const entero = (t: string): number | null => (/^-?\d+$/.test(t.trim()) ? Number(t.trim()) : null);
+
+/** Valida lo escrito contra PAR-40. En lb el rango se muestra convertido. */
+export function validarValores(
+  v: ValoresSerie,
+  modo: ModoCarga,
+  unidad: Unidad,
+): { ok: true; valor: SerieValida } | { ok: false; errores: ErroresSerie } {
+  const errores: ErroresSerie = {};
+  let carga = 0;
+  let ingresada = 0;
+  if (modo === "kg") {
+    const c = cargaEscrita(v.carga, unidad);
+    if (c === null) errores.carga = unidad === "kg" ? `Falta la carga. ${MENSAJE_KG}` : `Falta la carga. ${MENSAJE_LB}`;
+    else if (unidad === "kg" ? !validarCargaEscrita(c.ingresada).ok : c.centesimas > RANGOS.cargaMax) {
+      errores.carga = unidad === "kg" ? MENSAJE_KG : MENSAJE_LB;
+    } else {
+      carga = c.centesimas;
+      ingresada = c.ingresada;
+    }
+  }
+  const n = entero(v.reps);
+  const [min, max] = modo === "segundos" ? [0, RANGOS.planchaMax] : [RANGOS.repsMin, RANGOS.repsMax];
+  if (n === null || n < min || n > max) {
+    errores.reps =
+      modo === "segundos" ? `Los segundos van de ${min} a ${max}.` : `Las repeticiones van de ${min} a ${max}.`;
+  }
+  const rir = entero(v.rir);
+  if (rir === null || rir < RANGOS.rirMin || rir > RANGOS.rirMax) {
+    errores.rir = `El RIR va de ${RANGOS.rirMin} a ${RANGOS.rirMax}.`;
+  }
+  if (Object.keys(errores).length > 0 || n === null || rir === null) return { ok: false, errores };
+  return {
+    ok: true,
+    valor: {
+      carga,
+      cargaIngresada: ingresada,
+      reps: modo === "segundos" ? null : n,
+      segundos: modo === "segundos" ? n : null,
+      rir,
+    },
+  };
+}
+
+/** Texto de una carga en kg (centésimas) en la unidad de la persona, para precargar el campo. */
+export const cargaComoTexto = (centesimasKg: Centesimas, unidad: Unidad): string =>
+  kgTexto(unidad === "kg" ? centesimasKg : centesimasALb(centesimasKg));
+
+type PropsCampo = {
+  id: string;
+  etiqueta: string;
+  /** Nombre corto para los botones: "Más carga", "Menos RIR". */
+  nombre: string;
+  valor: string;
+  error: string | undefined;
+  decimal?: boolean;
+  soloLectura: boolean;
+  alCambiar: (v: string) => void;
+  alRestar: () => void;
+  alSumar: () => void;
+};
+
+const estiloCampo: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  minHeight: 44,
+  fontSize: 16,
+  padding: "8px 12px",
+  boxSizing: "border-box",
+  textAlign: "center",
+};
+
+function Campo(p: PropsCampo) {
+  const idError = `${p.id}-error`;
+  return (
+    <div style={{ margin: "8px 0" }}>
+      <label htmlFor={p.id} style={{ display: "block" }}>
+        {p.etiqueta}
+      </label>
+      <div style={{ display: "flex", gap: 4 }}>
+        <button
+          type="button"
+          style={boton}
+          aria-label={`Menos ${p.nombre}`}
+          disabled={p.soloLectura}
+          onClick={p.alRestar}
+        >
+          −
+        </button>
+        <input
+          id={p.id}
+          style={estiloCampo}
+          type="text"
+          inputMode={p.decimal === true ? "decimal" : "numeric"}
+          autoComplete="off"
+          value={p.valor}
+          readOnly={p.soloLectura}
+          aria-invalid={p.error !== undefined}
+          aria-describedby={p.error !== undefined ? idError : undefined}
+          onChange={(e) => p.alCambiar(e.target.value)}
+        />
+        <button type="button" style={boton} aria-label={`Más ${p.nombre}`} disabled={p.soloLectura} onClick={p.alSumar}>
+          +
+        </button>
+      </div>
+      {p.error !== undefined && (
+        <p id={idError} role="alert" style={{ margin: "4px 0 0", fontWeight: 700 }}>
+          {p.error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+type Extra = { dolor: number; punzante: boolean; sobreTope: boolean };
+type Props = {
+  etiqueta: string;
+  modo: ModoCarga;
+  unidad: Unidad;
+  /** Paso del equipo en centésimas de kg (solo con carga en kg). */
+  paso: Centesimas;
+  inicial: ValoresSerie;
+  /** Carga de referencia de la semana y modo estricto, para avisar de una carga sobre el tope semanal (REQ-F6-03). */
+  referencia: Centesimas | null;
+  estricto: boolean;
+  soloLectura: boolean;
+  alConfirmar: (valor: SerieValida, extra: Extra) => Promise<void>;
+};
+
+/** Suma `delta` centésimas (de la unidad) a lo escrito, sin salirse de 0 ni del máximo. */
+function mover(texto: string, delta: number, unidad: Unidad): string {
+  const c = cargaEscrita(texto, unidad);
+  const actual = c === null ? 0 : Math.round(c.ingresada * 100);
+  const tope = unidad === "kg" ? RANGOS.cargaMax : MAX_LB_CENTESIMAS;
+  return kgTexto(Math.min(tope, Math.max(0, actual + delta)));
+}
+
+export function SerieForm(p: Props) {
+  const base = useId();
+  const [v, setV] = useState<ValoresSerie>(p.inicial);
+  const [errores, setErrores] = useState<ErroresSerie>({});
+  const [dolor, setDolor] = useState(0);
+  const [punzante, setPunzante] = useState(false);
+  const [pendiente, setPendiente] = useState<{ valor: SerieValida; extra: Extra } | null>(null);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const ocupado = useRef(false);
+  const pasoCarga = p.unidad === "kg" ? Math.max(1, p.paso) : PASO_VISTA.lb;
+  const cambiar = (campo: keyof ValoresSerie, valor: string) => {
+    setV((x) => ({ ...x, [campo]: valor }));
+    setErrores((e) => ({ ...e, [campo]: undefined }));
+  };
+  const sumarEntero = (campo: "reps" | "rir", delta: number, min: number, max: number) => {
+    const actual = entero(v[campo]) ?? min;
+    cambiar(campo, String(Math.min(max, Math.max(min, actual + delta))));
+  };
+  const pasoReps = p.modo === "segundos" ? 5 : 1;
+  const [minReps, maxReps] = p.modo === "segundos" ? [0, RANGOS.planchaMax] : [RANGOS.repsMin, RANGOS.repsMax];
+
+  async function guardar(valor: SerieValida, extra: Extra) {
+    if (ocupado.current) return; // un doble toque no guarda dos veces
+    ocupado.current = true;
+    setFallo(null);
+    try {
+      await p.alConfirmar(valor, extra);
+    } catch (e) {
+      setFallo(e instanceof ErrorCandado ? MENSAJE_OTRA_PESTANA : MENSAJE_ERROR_GUARDAR);
+    } finally {
+      ocupado.current = false;
+    }
+  }
+
+  function confirmar() {
+    const r = validarValores(v, p.modo, p.unidad);
+    if (!r.ok) {
+      setErrores(r.errores);
+      return;
+    }
+    const sobreTope =
+      p.modo === "kg" && p.referencia !== null && superaTopeSemanal(r.valor.carga, p.referencia, p.estricto);
+    const extra = { dolor, punzante, sobreTope };
+    if (sobreTope) setPendiente({ valor: r.valor, extra });
+    else void guardar(r.valor, extra);
+  }
+
+  return (
+    <form
+      aria-label={p.etiqueta}
+      onSubmit={(e) => {
+        e.preventDefault();
+        confirmar();
+      }}
+    >
+      <p style={{ margin: "8px 0 0", fontWeight: 700 }}>{p.etiqueta}</p>
+      {p.modo === "kg" && (
+        <Campo
+          id={`${base}-carga`}
+          etiqueta={`Carga (${p.unidad})`}
+          nombre="carga"
+          valor={v.carga}
+          error={errores.carga}
+          decimal
+          soloLectura={p.soloLectura}
+          alCambiar={(x) => cambiar("carga", x)}
+          alRestar={() => cambiar("carga", mover(v.carga, -pasoCarga, p.unidad))}
+          alSumar={() => cambiar("carga", mover(v.carga, pasoCarga, p.unidad))}
+        />
+      )}
+      <Campo
+        id={`${base}-reps`}
+        etiqueta={p.modo === "segundos" ? "Segundos" : "Repeticiones"}
+        nombre={p.modo === "segundos" ? "segundos" : "repeticiones"}
+        valor={v.reps}
+        error={errores.reps}
+        soloLectura={p.soloLectura}
+        alCambiar={(x) => cambiar("reps", x)}
+        alRestar={() => sumarEntero("reps", -pasoReps, minReps, maxReps)}
+        alSumar={() => sumarEntero("reps", pasoReps, minReps, maxReps)}
+      />
+      <Campo
+        id={`${base}-rir`}
+        etiqueta="RIR (repeticiones que te quedaban)"
+        nombre="RIR"
+        valor={v.rir}
+        error={errores.rir}
+        soloLectura={p.soloLectura}
+        alCambiar={(x) => cambiar("rir", x)}
+        alRestar={() => sumarEntero("rir", -1, RANGOS.rirMin, RANGOS.rirMax)}
+        alSumar={() => sumarEntero("rir", 1, RANGOS.rirMin, RANGOS.rirMax)}
+      />
+      <EscalaDolor
+        valor={dolor}
+        punzante={punzante}
+        deshabilitado={p.soloLectura}
+        alCambiar={(d, z) => {
+          setDolor(d);
+          setPunzante(z);
+        }}
+      />
+      {pendiente !== null && (
+        <div
+          role="alertdialog"
+          aria-label="Carga sobre el tope semanal"
+          style={{ border: "3px solid", padding: 12, margin: "8px 0" }}
+        >
+          <p style={{ margin: 0 }}>
+            Esa carga supera el tope semanal de aumento que sugiere la app. ¿Confirmás que querés registrarla así?
+          </p>
+          <button
+            type="button"
+            style={boton}
+            onClick={() => {
+              const { valor, extra } = pendiente;
+              setPendiente(null);
+              void guardar(valor, extra);
+            }}
+          >
+            Confirmar y guardar
+          </button>{" "}
+          <button type="button" style={boton} onClick={() => setPendiente(null)}>
+            Cambiar la carga
+          </button>
+        </div>
+      )}
+      {fallo !== null && <p role="alert">{fallo}</p>}
+      <p>
+        <button type="submit" style={{ ...boton, width: "100%" }} disabled={p.soloLectura || pendiente !== null}>
+          Hecha
+        </button>
+      </p>
+    </form>
+  );
+}

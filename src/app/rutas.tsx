@@ -1,4 +1,4 @@
-// REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05
+// REQ-F5-01 · REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-F5-01
 import { useLiveQuery } from "dexie-react-hooks";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, Redirect, Route, Router, Switch, useLocation, useParams } from "wouter";
@@ -29,7 +29,6 @@ import {
   pedirPersistencia,
 } from "../data/persistencia";
 import { desbloqueosDe, estadoEjercicio } from "../domain/progresion/dolor";
-import { puedeEntrenar } from "../domain/puedeEntrenar";
 import { Biblioteca } from "../features/biblioteca/Biblioteca";
 import { propioComoFicha } from "../features/biblioteca/buscar";
 import { EjercicioPropioForm } from "../features/biblioteca/EjercicioPropio";
@@ -38,6 +37,7 @@ import { AvisoPersistencia, MisDatos, RecordatorioExportar, type ServiciosDatos 
 import { Inicio, inicioCompleto, type ServiciosInicio } from "../features/inicio/Inicio";
 import { Terminos } from "../features/inicio/Terminos";
 import { EvaluacionRuta, PerfilRuta, PlanRuta, RutinaPropiaRuta } from "./rutasPlan";
+import { MovilidadRuta, SesionRuta } from "./rutasSesion";
 
 type Base = { db: ArgFitDb; generacion: number };
 
@@ -175,17 +175,6 @@ function FichaRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
   );
 }
 
-/** Ninguna ruta que crea una sesión se abre sin `puedeEntrenar` (DES-F1-03); sin eso se vuelve al inicio. */
-function SesionRuta({ estado }: { estado: EstadoInicio }) {
-  if (!puedeEntrenar(estado.perfil, estado.aptitudes)) return <Redirect to="/inicio" />;
-  return (
-    <main style={{ padding: 16 }}>
-      <p>El registro de sesiones llega en una próxima versión.</p>
-      <Link href="/">Volver al inicio</Link>
-    </main>
-  );
-}
-
 /** `localStorage` y `sessionStorage`, si el navegador los deja usar (en modo privado pueden fallar). */
 function almacenesDelNavegador(): { clear: () => void }[] {
   const lista: { clear: () => void }[] = [];
@@ -293,7 +282,8 @@ function Contenido({ base }: { base: Base }) {
       <Route path="/biblioteca">{protegida(<BibliotecaRuta base={base} estado={estado} />)}</Route>
       <Route path="/biblioteca/nuevo">{protegida(<NuevoPropioRuta base={base} estado={estado} />)}</Route>
       <Route path="/biblioteca/:id">{protegida(<FichaRuta base={base} estado={estado} />)}</Route>
-      <Route path="/sesion/*?">{protegida(<SesionRuta estado={estado} />)}</Route>
+      <Route path="/sesion/movilidad">{protegida(<MovilidadRuta base={base} estado={estado} />)}</Route>
+      <Route path="/sesion/*?">{protegida(<SesionRuta base={base} estado={estado} />)}</Route>
       <Route component={NoEncontrada} />
     </Switch>
   );

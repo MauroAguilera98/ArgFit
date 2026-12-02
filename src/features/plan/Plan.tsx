@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · TASK-F4-02
+// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · TASK-F4-02 · TASK-F5-01
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
 import { type ReactNode, useMemo, useState } from "react";
@@ -279,6 +279,11 @@ function Hoy({ datos }: Pick<Props, "datos">) {
           </li>
         ))}
       </ul>
+      <p>
+        <Link href="/sesion" style={enlace}>
+          Ir a la sesión de hoy
+        </Link>
+      </p>
       <h3>Ejercicios</h3>
       {sesion.avisos.map((a) => (
         <p key={a} role="status">
@@ -337,6 +342,11 @@ function Movilidad({ datos }: Pick<Props, "datos">) {
           <li>Bloque de {minutosDe(bloque.duracionSeg)} min al final de la sesión de fuerza más corta</li>
         )}
       </ul>
+      <p>
+        <Link href="/sesion/movilidad" style={enlace}>
+          Hacer una sesión de movilidad
+        </Link>
+      </p>
       <p>Si no las hacés, tu semana igual cuenta como cumplida con tus sesiones de fuerza.</p>
     </section>
   );

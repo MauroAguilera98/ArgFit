@@ -1,0 +1,201 @@
+// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · TST-F5-021 · TST-F5-022 · TASK-F5-01
+// El dolor en la serie (DES-F5-01): 1 toque abre la escala de 0 a 10, 1 toque elige, "punzante" es 1 más. Con 4 o más o
+// punzante el ejercicio se corta: la pantalla pregunta la zona y ofrece la alternativa, pero nunca un botón para seguir.
+// Colores del sistema (`Highlight`, `Canvas`…): garantizan contraste en claro y en oscuro sin tokens propios.
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { ZONAS_CARGA } from "../../catalogo/biblioteca";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
+import type { Ejercicio } from "../../domain/tipos";
+import { RANGOS } from "../../domain/validacion";
+import { boton } from "../estilos";
+
+/** Dolor desde el que se corta el ejercicio (PAR-34): solo para el texto; la regla vive en `domain/progresion`. */
+const DOLOR_AVISO = 4;
+const OTRA_ZONA = "otra";
+
+const seleccionado: CSSProperties = { background: "Highlight", color: "HighlightText", fontWeight: 700 };
+
+type PropsEscala = {
+  valor: number;
+  punzante: boolean;
+  alCambiar: (valor: number, punzante: boolean) => void;
+  deshabilitado?: boolean;
+};
+
+/** Escala de 0 a 10 y "punzante" para una serie. El valor de partida es 0 sin tocar nada (TST-F5-022). */
+export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false }: PropsEscala) {
+  const [abierta, setAbierta] = useState(false);
+  const corta = valor >= DOLOR_AVISO || punzante;
+  const valores = Array.from({ length: RANGOS.dolorMax - RANGOS.dolorMin + 1 }, (_v, i) => i + RANGOS.dolorMin);
+  return (
+    <div>
+      <button
+        type="button"
+        style={{ ...boton, ...(corta ? { border: "4px solid", fontWeight: 700 } : {}) }}
+        aria-expanded={abierta}
+        aria-label={`Marcar dolor, ahora ${valor} de 10${punzante ? ", punzante" : ""}`}
+        disabled={deshabilitado}
+        onClick={() => setAbierta(!abierta)}
+      >
+        Dolor: {valor} de 10{punzante ? " · punzante" : ""}
+      </button>
+      {abierta && (
+        <fieldset style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8, border: 0, padding: 0 }}>
+          <legend style={{ position: "absolute", left: -9999 }}>Escala de dolor</legend>
+          {valores.map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-label={`Dolor ${n}`}
+              aria-pressed={valor === n}
+              style={{ ...boton, padding: "8px 0", ...(valor === n ? seleccionado : {}) }}
+              onClick={() => {
+                alCambiar(n, punzante);
+                setAbierta(false);
+              }}
+            >
+              {n}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-pressed={punzante}
+            style={{ ...boton, ...(punzante ? seleccionado : {}) }}
+            onClick={() => alCambiar(valor, !punzante)}
+          >
+            Punzante
+          </button>
+        </fieldset>
+      )}
+      {corta && (
+        <p role="status" style={{ fontWeight: 700, margin: "8px 0 0" }}>
+          Con dolor de {DOLOR_AVISO} o más, o punzante, la app corta el ejercicio.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export type ResultadoZona = {
+  /** Alternativa filtrada también por la zona que se acaba de elegir, o `null` si no hay. */
+  alternativa: Ejercicio | null;
+  /** La zona no estaba declarada en el perfil: se ofrece declararla (D38). */
+  zonaNoDeclarada: boolean;
+};
+
+type PropsCorte = {
+  /** La zona ya elegida, o `null` si todavía se pregunta. */
+  zona: string | null;
+  sugerirProfesional: boolean;
+  /** Lo que se hace cuando se elige la zona: guarda y devuelve la alternativa. */
+  alElegirZona: (zona: string) => Promise<ResultadoZona>;
+  /** Para una sesión retomada: busca la alternativa de una zona ya guardada. */
+  alBuscarAlternativa: () => Promise<Ejercicio | null>;
+  alUsarAlternativa: (e: Ejercicio) => Promise<void>;
+  alDeclarar: (zona: string) => Promise<void>;
+  soloLectura: boolean;
+};
+
+/** El ejercicio se cortó por dolor: zona (1 toque), alternativa o seguir con el próximo. Nunca un "seguir con este". */
+export function CorteDolor(p: PropsCorte) {
+  const [zona, setZona] = useState<string | null>(p.zona);
+  const [alternativa, setAlternativa] = useState<Ejercicio | null | undefined>(undefined);
+  const [noDeclarada, setNoDeclarada] = useState(false);
+  const [declarada, setDeclarada] = useState(false);
+  const [fallo, setFallo] = useState(false);
+  const ocupado = useRef(false);
+  // Solo al abrir (sesión retomada con la zona ya guardada): la función de la pantalla cambia en cada dibujo.
+  const buscar = useRef(p.alBuscarAlternativa);
+  buscar.current = p.alBuscarAlternativa;
+  const zonaAlAbrir = useRef(p.zona);
+  useEffect(() => {
+    if (zonaAlAbrir.current === null) return;
+    let vivo = true;
+    buscar.current().then(
+      (a) => vivo && setAlternativa(a),
+      () => vivo && setFallo(true),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  async function elegir(z: string) {
+    if (ocupado.current) return;
+    ocupado.current = true;
+    setFallo(false);
+    try {
+      const r = await p.alElegirZona(z);
+      setZona(z);
+      setAlternativa(r.alternativa);
+      setNoDeclarada(r.zonaNoDeclarada && z !== OTRA_ZONA);
+    } catch {
+      setFallo(true); // sin detalle: ni la zona ni el dolor van a un mensaje de error
+    } finally {
+      ocupado.current = false;
+    }
+  }
+
+  return (
+    <section aria-label="Ejercicio cortado por dolor" style={{ border: "4px solid", padding: 12, margin: "8px 0" }}>
+      <p style={{ fontWeight: 700, margin: 0 }}>Cortamos este ejercicio por el dolor.</p>
+      {p.sugerirProfesional && (
+        <p role="status">
+          Si el dolor sigue o vuelve, consultá a un profesional de la salud antes de volver a este ejercicio.
+        </p>
+      )}
+      {zona === null ? (
+        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend>¿Dónde te duele?</legend>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {[...ZONAS_CARGA, OTRA_ZONA].map((z) => (
+              <button key={z} type="button" style={boton} disabled={p.soloLectura} onClick={() => void elegir(z)}>
+                {z === OTRA_ZONA ? "Otra zona" : z}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ) : (
+        <>
+          {noDeclarada && !declarada && (
+            <p>
+              Esa zona no está en tu perfil.{" "}
+              <button
+                type="button"
+                style={boton}
+                disabled={p.soloLectura}
+                onClick={() =>
+                  void p.alDeclarar(zona).then(
+                    () => setDeclarada(true),
+                    () => setFallo(true),
+                  )
+                }
+              >
+                Declarar esta zona
+              </button>
+            </p>
+          )}
+          {declarada && <p role="status">Listo: la zona quedó en tu perfil y se cuida en lo que sigue.</p>}
+          {alternativa === undefined ? (
+            <p>Buscando una alternativa…</p>
+          ) : alternativa === null ? (
+            <p>No hay una alternativa disponible para vos. Seguí con el próximo ejercicio.</p>
+          ) : (
+            <p>
+              Alternativa: {alternativa.nombre}.{" "}
+              <button
+                type="button"
+                style={boton}
+                disabled={p.soloLectura}
+                onClick={() => void p.alUsarAlternativa(alternativa).catch(() => setFallo(true))}
+              >
+                Hacer esta alternativa
+              </button>
+            </p>
+          )}
+        </>
+      )}
+      {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
+    </section>
+  );
+}

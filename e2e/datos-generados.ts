@@ -1,0 +1,118 @@
+// REQ-F5-15 · REQ-F5-16 · TST-F5-031 · TST-F5-032 · TST-F5-033 · TASK-F5-03
+// Apoyo de los e2e de la sesión: el inicio hasta tener un plan y un generador de 1 año de datos (200 sesiones y 5.000 series,
+// PAR-61 y PAR-67) que se escribe directo en IndexedDB, sin red. Los datos son inventados y no tienen nada de una persona real.
+import { expect, type Page } from "@playwright/test";
+import { diaLogico } from "../src/domain/tiempo";
+import type { Serie, Sesion } from "../src/domain/tipos";
+
+/** Un miércoles al mediodía: con 3 días por semana (lunes, miércoles y viernes) hoy toca sesión. */
+export const HOY = new Date(2026, 11, 2, 12, 0, 0);
+
+const NOMBRE_BASE = "argfit";
+/** Ejercicios de la rutina de hoy en las plantillas de 3 días: los mismos de los datos generados, así hay historial. */
+const EJERCICIOS = ["EJ-001", "EJ-025", "EJ-039", "EJ-006", "EJ-015"] as const;
+
+export type Opciones = { zonas?: string[] };
+
+/** Acepta el aviso, completa el perfil (fuerza, intermedio, gimnasio, 3 días) y elige el primer plan. */
+export async function llegarAlPlan(page: Page, { zonas = [] }: Opciones = {}): Promise<void> {
+  await page.clock.install({ time: HOY });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Acepto" }).click();
+  await page.getByLabel("Tu edad").fill("30");
+  await page.getByRole("button", { name: "Seguir" }).click();
+  for (let i = 1; i <= 7; i++) {
+    await page
+      .getByRole("group", { name: new RegExp(`^${i}\\. `) })
+      .getByLabel("No", { exact: true })
+      .check();
+  }
+  await page.getByRole("button", { name: "Seguir" }).click();
+  for (const nombre of [/^Fuerza/, /^Intermedio/, /^Gimnasio/, /^3$/, /^45 minutos/, /^No$/]) {
+    await page.getByRole("button", { name: nombre }).click();
+  }
+  for (const zona of zonas) await page.getByLabel(new RegExp(`^${zona}$`, "i")).check();
+  if (zonas.length === 0) await page.getByLabel("Ninguna").check();
+  await page.getByRole("button", { name: "Seguir" }).click();
+  await page.getByRole("button", { name: /^Prefiero no decirlo/ }).click();
+  await page.getByRole("button", { name: "Listo" }).click();
+  await expect(page.getByRole("heading", { name: "Tu plan" })).toBeVisible();
+  await page.getByRole("button", { name: "Usar este plan" }).click();
+  await expect(page.getByRole("heading", { name: /Sesión de hoy/ })).toBeVisible();
+}
+
+/** Sesiones de fuerza de 1 año hacia atrás desde ayer: 200 sesiones de 25 series (5 ejercicios × 5), con cargas que suben. */
+export function generarAnio(ahora: Date = HOY): { sesiones: Sesion[]; series: Serie[] } {
+  const sesiones: Sesion[] = [];
+  const series: Serie[] = [];
+  for (let n = 0; n < 200; n++) {
+    // Cada 1,8 días hacia atrás: 200 sesiones en 360 días.
+    const dias = 1 + Math.floor(n * 1.8);
+    const inicio = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - dias, 18, 0, 0).getTime();
+    const id = `ses-gen-${String(n).padStart(3, "0")}`;
+    const dia = diaLogico(inicio);
+    sesiones.push({
+      id,
+      tipo: "fuerza",
+      diaLogico: dia,
+      inicio,
+      fin: inicio + 3_600_000,
+      creadaEn: inicio,
+      estado: "completa",
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: EJERCICIOS.map((ejercicioId) => ({ ejercicioId, series: 5, repsMin: 6, repsMax: 10 })),
+      marcasHecho: [],
+      chequeoZonas: [],
+      cerradaSola: false,
+      cargadaDespues: false,
+    });
+    EJERCICIOS.forEach((ejercicioId, posicion) => {
+      for (let numero = 1; numero <= 5; numero++) {
+        // 40 kg al principio del año y 2,5 kg más cada 20 sesiones: números enteros, en centésimas de kg.
+        const carga = 4000 + Math.floor((199 - n) / 20) * 250;
+        series.push({
+          id: `${id}:${posicion}:${ejercicioId}:${numero}`,
+          sesionId: id,
+          ejercicioId,
+          diaLogico: dia,
+          carga,
+          cargaIngresada: carga / 100,
+          unidad: "kg",
+          reps: 8,
+          segundos: null,
+          rir: 2,
+          calentamiento: false,
+          dolor: 0,
+          punzante: false,
+          zonaDolor: null,
+          confirmadaEn: inicio + posicion * 600_000 + numero * 90_000,
+        });
+      }
+    });
+  }
+  return { sesiones, series };
+}
+
+/** Escribe sesiones y series directo en IndexedDB (la app ya creó la base). Con los datos de una persona de mentira. */
+export async function sembrar(page: Page, datos: { sesiones: Sesion[]; series: Serie[] }): Promise<void> {
+  await page.evaluate(
+    ({ nombre, sesiones, series }) =>
+      new Promise<void>((ok, fallo) => {
+        const abrir = indexedDB.open(nombre);
+        abrir.onerror = () => fallo(new Error("ARGFIT-E2E-ABRIR"));
+        abrir.onsuccess = () => {
+          const db = abrir.result;
+          const tx = db.transaction(["sesiones", "series"], "readwrite");
+          for (const s of sesiones) tx.objectStore("sesiones").put(s);
+          for (const s of series) tx.objectStore("series").put(s);
+          tx.oncomplete = () => {
+            db.close();
+            ok();
+          };
+          tx.onerror = () => fallo(new Error("ARGFIT-E2E-ESCRIBIR"));
+        };
+      }),
+    { nombre: NOMBRE_BASE, ...datos },
+  );
+}

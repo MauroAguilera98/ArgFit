@@ -1,0 +1,140 @@
+// REQ-F6-10 · REQ-F5-16 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04
+// Chequeo de zonas al empezar (DES-F5-04): una fila por zona declarada y la escala de 0 a 10. Con 1 zona, elegir el número
+// es el único toque. Con 4 o más muestra qué ejercicios salen y por cuáles se cambian; con 7 o más propone descansar.
+// Muestra y pide; la sesión adaptada la calcula `adaptarDia` (dominio), que entra como `adaptar`.
+import { useEffect, useRef, useState } from "react";
+import { nombreDe } from "../../catalogo/biblioteca";
+import type { ChequeoZonas as Chequeo, SesionAdaptada } from "../../domain/adaptarDia";
+import { RANGOS } from "../../domain/validacion";
+import { boton, pantalla } from "../estilos";
+
+type Props = {
+  /** Zonas declaradas (sin "ninguna"). Sin zonas no se pregunta nada. */
+  zonas: readonly string[];
+  adaptar: (chequeo: Chequeo) => SesionAdaptada;
+  /** Empezar con esta sesión (la planificada o la adaptada) y lo que marcó la persona. */
+  alEmpezar: (chequeo: Chequeo, adaptada: SesionAdaptada) => void;
+  /** "Descansar hoy": no se crea ninguna sesión. */
+  alDescansar: () => void;
+  /** Ofrece la sesión de movilidad suave en lugar de la de fuerza. */
+  alMovilidad: () => void;
+  nombres?: (id: string) => string;
+};
+
+const ESCALA = Array.from({ length: RANGOS.dolorMax - RANGOS.dolorMin + 1 }, (_v, i) => i + RANGOS.dolorMin);
+
+export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilidad, nombres }: Props) {
+  const [valores, setValores] = useState<Record<string, number>>({});
+  const [propuesta, setPropuesta] = useState<{ chequeo: Chequeo; adaptada: SesionAdaptada } | null>(null);
+  const nombre = nombres ?? ((id: string) => nombreDe(id) ?? "un ejercicio tuyo");
+  const sinPreguntar = useRef(false);
+
+  function seguir(chequeo: Chequeo) {
+    const adaptada = adaptar(chequeo);
+    if (adaptada.zonasAEvitar.length === 0 && !adaptada.proponerDescanso) alEmpezar(chequeo, adaptada);
+    else setPropuesta({ chequeo, adaptada });
+  }
+
+  // Sin zonas declaradas no hay pregunta (TST-F6-031): se sigue con la sesión tal como está.
+  useEffect(() => {
+    if (zonas.length === 0 && !sinPreguntar.current) {
+      sinPreguntar.current = true;
+      alEmpezar({}, adaptar({}));
+    }
+  });
+
+  if (zonas.length === 0) return null;
+
+  if (propuesta !== null) {
+    const { chequeo, adaptada } = propuesta;
+    return (
+      <main style={pantalla}>
+        <h1>Tu sesión de hoy</h1>
+        {adaptada.proponerDescanso && (
+          <section aria-labelledby="titulo-descanso" style={{ border: "3px solid", padding: 12 }}>
+            <h2 id="titulo-descanso">Hoy conviene descansar</h2>
+            <p>
+              Marcaste un dolor de 7 o más. Te sugerimos descansar y consultar a un profesional de la salud antes de
+              volver a entrenar.
+            </p>
+            <button type="button" style={{ ...boton, width: "100%" }} onClick={alDescansar}>
+              Descansar hoy
+            </button>
+          </section>
+        )}
+        {adaptada.cambios.length > 0 && (
+          <section aria-labelledby="titulo-cambios">
+            <h2 id="titulo-cambios">Qué cambia hoy</h2>
+            <ul>
+              {adaptada.cambios.map((c) => (
+                <li key={c.ejercicioId}>
+                  Sale {nombre(c.ejercicioId)}
+                  {c.sustitutoId === null ? ", sin reemplazo." : `, lo cambiamos por ${nombre(c.sustitutoId)}.`}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {adaptada.cambios.length === 0 && !adaptada.proponerDescanso && <p>La sesión sigue como estaba planificada.</p>}
+        <p>
+          <button type="button" style={{ ...boton, width: "100%" }} onClick={() => alEmpezar(chequeo, adaptada)}>
+            {adaptada.proponerDescanso ? "Entrenar igual" : "Empezar la sesión adaptada"}
+          </button>
+        </p>
+        {adaptada.movilidadSuave !== null && (
+          <p>
+            <button type="button" style={{ ...boton, width: "100%" }} onClick={alMovilidad}>
+              Hacer movilidad suave en su lugar
+            </button>
+          </p>
+        )}
+      </main>
+    );
+  }
+
+  const completo = zonas.every((z) => valores[z] !== undefined);
+  return (
+    <main style={pantalla}>
+      <h1>¿Cómo están tus zonas hoy?</h1>
+      <p>Marcá el dolor de cada zona de 0 (nada) a 10 (el peor).</p>
+      {zonas.map((z) => (
+        <fieldset key={z} style={{ margin: "16px 0", border: 0, padding: 0 }}>
+          <legend style={{ fontWeight: 700, padding: 0, marginBottom: 8 }}>Zona: {z}</legend>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+            {ESCALA.map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={valores[z] === n}
+                style={{
+                  ...boton,
+                  padding: "8px 0",
+                  ...(valores[z] === n ? { background: "Highlight", color: "HighlightText", fontWeight: 700 } : {}),
+                }}
+                onClick={() => {
+                  const nuevos = { ...valores, [z]: n };
+                  setValores(nuevos);
+                  if (zonas.length === 1) seguir(nuevos);
+                }}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      {zonas.length > 1 && (
+        <p>
+          <button
+            type="button"
+            style={{ ...boton, width: "100%" }}
+            disabled={!completo}
+            onClick={() => seguir(valores)}
+          >
+            Seguir
+          </button>
+        </p>
+      )}
+    </main>
+  );
+}
