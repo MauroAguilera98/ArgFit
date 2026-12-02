@@ -2,7 +2,7 @@
 // Pregunta de edad (DES-F1-01): entero de 18 a 100. Con menos de 18 explica que la app es para mayores y deja corregir;
 // no se guarda nada.
 import { useRef, useState } from "react";
-import { MENSAJE_EDAD, validarEdad } from "../../domain/puedeEntrenar";
+import { MENSAJE_EDAD, MENSAJE_ERROR_GUARDAR, validarEdad } from "../../domain/puedeEntrenar";
 import { boton, campo, pantalla } from "../estilos";
 
 type Props = { alGuardar: (edad: number) => void | Promise<void> };
@@ -12,6 +12,7 @@ export function Edad({ alGuardar }: Props) {
   const [error, setError] = useState(false);
   const [menor, setMenor] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const [fallo, setFallo] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
 
   async function seguir() {
@@ -22,8 +23,12 @@ export function Edad({ alGuardar }: Props) {
     if (r.tipo === "invalida") return void ref.current?.focus();
     if (r.tipo !== "ok") return;
     setGuardando(true);
+    setFallo(false);
     try {
       await alGuardar(r.edad);
+    } catch {
+      // Sin la edad ni el detalle del error (DES-D1-05): solo el aviso genérico.
+      setFallo(true);
     } finally {
       setGuardando(false);
     }
@@ -69,6 +74,11 @@ export function Edad({ alGuardar }: Props) {
       {error && (
         <p id="error-edad" role="alert">
           <strong>{MENSAJE_EDAD}</strong>
+        </p>
+      )}
+      {fallo && (
+        <p role="alert">
+          <strong>{MENSAJE_ERROR_GUARDAR}</strong>
         </p>
       )}
       <p>

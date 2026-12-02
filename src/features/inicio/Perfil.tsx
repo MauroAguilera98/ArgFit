@@ -7,6 +7,7 @@ import {
   type CampoPerfil,
   EQUIPOS_EN_CASA,
   MENSAJE_EQUIPO,
+  MENSAJE_ERROR_GUARDAR,
   NIVELES,
   OBJETIVOS,
   primeraSinResponder,
@@ -37,6 +38,7 @@ export function Perfil({ perfil, respondidas, alResponder }: Props) {
   const campo = primeraSinResponder(respondidas, perfil.lugar);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fallo, setFallo] = useState(false);
   // Elegidas con varias opciones (equipo y zonas) y unidades, antes de confirmar.
   const [equipo, setEquipo] = useState<string[] | null>(null);
   const [zonas, setZonas] = useState<string[] | null>(null);
@@ -54,12 +56,16 @@ export function Perfil({ perfil, respondidas, alResponder }: Props) {
       return;
     }
     setError(null);
+    setFallo(false);
     setOcupado(true);
     try {
       await alResponder(r);
       setEquipo(null);
       setZonas(null);
       setUnidades(null);
+    } catch {
+      // Sin la respuesta ni el detalle del error (DES-D1-05): solo el aviso genérico.
+      setFallo(true);
     } finally {
       setOcupado(false);
     }
@@ -285,6 +291,11 @@ export function Perfil({ perfil, respondidas, alResponder }: Props) {
       {error !== null && (
         <p role="alert">
           <strong>{campo === "equipo" ? MENSAJE_EQUIPO : error}</strong>
+        </p>
+      )}
+      {fallo && (
+        <p role="alert">
+          <strong>{MENSAJE_ERROR_GUARDAR}</strong>
         </p>
       )}
     </main>

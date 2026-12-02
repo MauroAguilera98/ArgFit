@@ -2,7 +2,7 @@
 // El inicio como una sola cadena: aviso → edad → aptitud → perfil. Muestra la primera pantalla que falta (retomar) y,
 // con todo completo, lo que pasa como `children`. [SUPUESTO] El contenedor no está en las filas de las TASK: une las
 // pantallas de F1-01 y F1-02 sin sumar reglas (las reglas están en `domain/puedeEntrenar.ts`).
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { AVISO_VERSION } from "../../catalogo/aviso";
 import type { EstadoInicio } from "../../data/inicio";
 import { perfilListo, type RespuestaPerfil } from "../../domain/puedeEntrenar";
@@ -14,7 +14,9 @@ import { Perfil } from "./Perfil";
 export type ServiciosInicio = {
   aceptarAviso: () => Promise<void>;
   guardarEdad: (edad: number) => Promise<void>;
-  guardarAptitud: (respuestas: boolean[]) => Promise<void>;
+  guardarAptitud: (respuestas: boolean[], id: string) => Promise<void>;
+  /** La persona tocó "Seguir" en la recomendación médica de esa respuesta de aptitud. */
+  marcarRecomendacionVista: (aptitudId: string) => Promise<void>;
   responderPerfil: (r: RespuestaPerfil) => Promise<void>;
   exportar?: (() => void) | undefined;
   borrar?: (() => void) | undefined;
@@ -32,29 +34,22 @@ export function inicioCompleto(e: EstadoInicio): boolean {
 
 type Props = { estado: EstadoInicio; servicios: ServiciosInicio; children?: ReactNode };
 
+/** La recomendación médica pendiente: la última respuesta tiene un "sí", no tiene el visto bueno y no se tocó "Seguir". */
+function recomendacionPendiente(e: EstadoInicio): string | null {
+  const ultima = e.aptitudes[e.aptitudes.length - 1];
+  if (ultima === undefined || ultima.vistoBuenoMedico || !ultima.respuestas.some(Boolean)) return null;
+  return e.recomendacionVista === ultima.id ? null : ultima.id;
+}
+
 export function Inicio({ estado, servicios, children }: Props) {
-  const [recomendando, setRecomendando] = useState(false);
   if (estado.aviso?.version !== AVISO_VERSION) {
     return <Aviso alAceptar={servicios.aceptarAviso} alExportar={servicios.exportar} alBorrar={servicios.borrar} />;
   }
   if (estado.perfil === null) return <Edad alGuardar={servicios.guardarEdad} />;
-  if (recomendando) return <RecomendacionMedica alSeguir={() => setRecomendando(false)} />;
-  if (estado.aptitudes.length === 0) {
-    return (
-      <Aptitud
-        alResponder={async (respuestas) => {
-          // Se marca antes de guardar: al recargar el estado no se ve de pasada la pantalla siguiente.
-          setRecomendando(respuestas.some(Boolean));
-          try {
-            await servicios.guardarAptitud(respuestas);
-          } catch (e) {
-            setRecomendando(false);
-            throw e;
-          }
-        }}
-      />
-    );
-  }
+  // Persistida: si cierra la app antes de tocar "Seguir", al volver se muestra de nuevo.
+  const pendiente = recomendacionPendiente(estado);
+  if (pendiente !== null) return <RecomendacionMedica alSeguir={() => servicios.marcarRecomendacionVista(pendiente)} />;
+  if (estado.aptitudes.length === 0) return <Aptitud alResponder={servicios.guardarAptitud} />;
   if (!perfilListo(estado.respondidas, estado.perfil.lugar)) {
     return <Perfil perfil={estado.perfil} respondidas={estado.respondidas} alResponder={servicios.responderPerfil} />;
   }

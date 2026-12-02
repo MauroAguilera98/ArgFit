@@ -16,6 +16,17 @@ const DOLOR_BLOQUEO = 7;
 const DOLOR_REPETIDO = 4;
 
 const dolorDesde = (s: Pick<Serie, "dolor">, minimo: number) => dolorValido(s.dolor) && s.dolor >= minimo;
+/**
+ * [SUPUESTO] Un dolor fuera de 0 a 10 (o no entero) no se puede leer: ante la duda corta y bloquea (fail-closed), igual
+ * que un dolor de 7 o más. La spec no define el caso.
+ */
+const dolorIlegible = (s: Pick<Serie, "dolor">) => !dolorValido(s.dolor);
+const terminada = (s: Pick<Sesion, "estado">) => s.estado === "completa" || s.estado === "incompleta";
+/** Cuándo se escribió la serie: la hora de la serie, salvo en una sesión cargada después, que se escribió al crearla. */
+const escritaEn = (s: Serie, sesiones: ReadonlyMap<string, Sesion>): number => {
+  const sesion = sesiones.get(s.sesionId);
+  return sesion?.cargadaDespues === true ? Math.max(s.confirmadaEn, sesion.creadaEn) : s.confirmadaEn;
+};
 
 export type HistorialDolor = { sesiones: readonly Sesion[]; series: readonly Serie[] };
 
@@ -67,9 +78,19 @@ export function reaccionDolor(serie: Serie, historial: HistorialDolor, entorno: 
   const cortar = hayCorteDolor(serie);
   const series = [...historial.series.filter((s) => s.id !== serie.id), serie];
   const lista = sesionesDelEjercicio(serie.ejercicioId, historial.sesiones, series);
+  // La sesión de la serie siempre es la actual, esté o no en `historial.sesiones` (puede estar cargándose todavía): si
+  // no está, la vecina es la última terminada anterior a la serie.
   const i = lista.findIndex((x) => x.sesion.id === serie.sesionId);
-  const vecinaAlta = i >= 0 && (lista[i - 1]?.alto === true || lista[i + 1]?.alto === true);
-  const bloquear = dolorDesde(serie, DOLOR_BLOQUEO) || (dolorDesde(serie, DOLOR_REPETIDO) && vecinaAlta);
+  const previas = lista.filter(
+    (x, j) =>
+      terminada(x.sesion) && (i >= 0 ? j < i : x.sesion.inicio < serie.confirmadaEn) && x.sesion.id !== serie.sesionId,
+  );
+  const siguiente = i >= 0 ? lista[i + 1] : undefined;
+  const vecinaAlta =
+    previas[previas.length - 1]?.alto === true ||
+    (siguiente !== undefined && terminada(siguiente.sesion) && siguiente.alto);
+  const bloquear =
+    dolorIlegible(serie) || dolorDesde(serie, DOLOR_BLOQUEO) || (dolorDesde(serie, DOLOR_REPETIDO) && vecinaAlta);
   if (!cortar && !bloquear) {
     return {
       cortar: false,
@@ -138,12 +159,14 @@ export function reconciliarBloqueos(
   ahora: number,
 ): Bloqueo[] {
   const existentes = new Set(bloqueos.map((b) => b.id));
+  const porId = new Map(sesiones.map((x) => [x.id, x]));
   const nuevos: Bloqueo[] = [];
   const ejercicios = [...new Set(series.map((s) => s.ejercicioId))].sort();
   for (const ejercicioId of ejercicios) {
     const lista = sesionesDelEjercicio(ejercicioId, sesiones, series);
     const disparan = new Map<string, Serie>();
-    for (const x of lista) for (const s of x.series) if (dolorDesde(s, DOLOR_BLOQUEO)) disparan.set(s.id, s);
+    for (const x of lista)
+      for (const s of x.series) if (dolorIlegible(s) || dolorDesde(s, DOLOR_BLOQUEO)) disparan.set(s.id, s);
     lista.forEach((x, i) => {
       const anterior = lista[i - 1];
       if (!x.alto || anterior === undefined || !anterior.alto) return;
@@ -154,10 +177,12 @@ export function reconciliarBloqueos(
     const propios = desbloqueos.filter((d) => d.ejercicioId === ejercicioId);
     let cubierta: Serie | null = null;
     for (const t of ordenados) {
-      const levantado = propios.some((d) => d.fecha > t.confirmadaEn);
+      // Se compara con el instante en que se escribió la serie, no con su hora de origen: una sesión cargada después
+      // pudo escribirse con posterioridad a un desbloqueo.
+      const escrita = escritaEn(t, porId);
+      const levantado = propios.some((d) => d.fecha > escrita);
       const yaCubierta =
-        cubierta !== null &&
-        !propios.some((d) => d.fecha > (cubierta as Serie).confirmadaEn && d.fecha <= t.confirmadaEn);
+        cubierta !== null && !propios.some((d) => d.fecha > escritaEn(cubierta as Serie, porId) && d.fecha <= escrita);
       if (existentes.has(t.id)) {
         cubierta = t;
       } else if (!levantado && !yaCubierta) {

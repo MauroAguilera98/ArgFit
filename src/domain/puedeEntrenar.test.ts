@@ -92,6 +92,12 @@ describe("puedeEntrenar (REQ-F1-06, DES-F1-03)", () => {
     expect(faltaParaEntrenar(viejo, [])).toEqual(["aviso", "aptitud", "zonas"]);
   });
 
+  it("TST-F1-018 un perfil sin avisoAceptado (fila vieja o dañada) no puede entrenar y no rompe: falta el aviso", () => {
+    const dañado = { ...perfil(), avisoAceptado: undefined } as unknown as Perfil; // dato raro de IndexedDB, fuera del tipo
+    expect(puedeEntrenar(dañado, [aptitud()])).toBe(false);
+    expect(faltaParaEntrenar(dañado, [aptitud()])).toEqual(["aviso"]);
+  });
+
   it("TST-F1-018 una edad menor de 18 en el perfil (dato raro) tampoco habilita", () => {
     expect(puedeEntrenar(perfil({ edad: 17 }), [aptitud()])).toBe(false);
     expect(faltaParaEntrenar(perfil({ edad: 17 }), [aptitud()])).toEqual(["edad"]);

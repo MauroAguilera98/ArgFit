@@ -89,7 +89,8 @@ describe("reaccionDolor: el corte (REQ-F6-04, PAR-34)", () => {
     expect(r.pedirZona).toBe(false);
     expect(r.alternativa).not.toBeNull();
     expect(r.alternativa?.cargaAltaPara).not.toContain("hombro");
-    expect(r.alternativa?.patron).toBe("empuje");
+    // PAR-43: el press militar no declara hombro como zona de carga alta; se usa la lista de hombro (primero el jalón neutro, EJ-026).
+    expect(r.alternativa?.id).toBe("EJ-026");
     expect(r.bloquear).toBe(false);
   });
 
@@ -155,9 +156,10 @@ describe("reaccionDolor: el corte (REQ-F6-04, PAR-34)", () => {
   });
 
   it("TST-F6-010 si no queda ninguna alternativa corta igual, lo dice y la sesión sigue", () => {
-    const core = BIBLIOTECA.filter((e) => e.patron === "core").map((e) => e.id);
+    // Con PAR-43 las alternativas cruzan patrones: para que no quede ninguna, se bloquea todo menos el ejercicio.
+    const todos = BIBLIOTECA.filter((e) => e.id !== "EJ-058").map((e) => e.id);
     const hoy = sesion("hoy", hace(0), "EJ-058", [{ dolor: 6, zona: "lumbar" }]);
-    const r = reaccion([hoy], "hoy", [], core);
+    const r = reaccion([hoy], "hoy", [], todos);
     expect(r.cortar).toBe(true);
     expect(r.alternativa).toBeNull();
     expect(r.sinAlternativa).toBe(true);
@@ -220,6 +222,55 @@ describe("reaccionDolor: el bloqueo (REQ-F6-05, PAR-35)", () => {
   });
 });
 
+describe("reaccionDolor: sesión que no está en el historial y dolor inválido (fail-closed)", () => {
+  /** La serie de hoy, con una sesión que todavía no está en `historial.sesiones` (se está cargando). */
+  function reaccionSinSesion(previas: ReturnType<typeof sesion>[], dolor: number) {
+    const hoy = sesion("hoy", hace(0), "EJ-015", [{ dolor, zona: "lumbar" }]);
+    const serie = hoy.series[0];
+    if (serie === undefined) throw new Error("sin serie");
+    return reaccionDolor(serie, juntar(...previas), entorno());
+  }
+
+  it("TST-F6-013 si la sesión de la serie no está en el historial, la vecina es la última terminada anterior: con 4 y 4 bloquea", () => {
+    const r = reaccionSinSesion([sesion("antes", hace(4), "EJ-015", [{ dolor: 4 }])], 4);
+    expect(r.cortar).toBe(true);
+    expect(r.bloquear).toBe(true);
+    expect(r.sugerirProfesional).toBe(true);
+  });
+
+  it("TST-F6-015 sin sesión en el historial y con la última anterior sin dolor, o con dolor en una sesión muy anterior, solo corta", () => {
+    const sana = reaccionSinSesion([sesion("antes", hace(4), "EJ-015", [{ dolor: 0 }])], 4);
+    expect(sana).toMatchObject({ cortar: true, bloquear: false });
+    const lejana = reaccionSinSesion(
+      [sesion("a", hace(20), "EJ-015", [{ dolor: 5 }]), sesion("b", hace(4), "EJ-015", [{ dolor: 1 }])],
+      4,
+    );
+    expect(lejana.bloquear).toBe(false);
+  });
+
+  it("TST-F6-015 sin sesión en el historial, una sesión posterior a la serie con dolor 4 no cuenta como la anterior", () => {
+    const futura = sesion("futura", AHORA + 2 * dia, "EJ-015", [{ dolor: 4 }]);
+    expect(reaccionSinSesion([futura], 4)).toMatchObject({ cortar: true, bloquear: false });
+  });
+
+  it("TST-F6-013 una sesión anterior que sigue abierta (en curso) no es una 'terminada' y no cuenta como vecina", () => {
+    const abierta = sesion("abierta", hace(4), "EJ-015", [{ dolor: 4 }]);
+    abierta.sesion.estado = "en curso";
+    expect(reaccionSinSesion([abierta], 4).bloquear).toBe(false);
+  });
+
+  it("TST-F6-010 un dolor inválido (NaN, 11, −1, 2,5) corta y además bloquea: ante la duda, frena y consulta", () => {
+    for (const dolor of [Number.NaN, 11, -1, 2.5]) {
+      const r = reaccionSinSesion([], dolor);
+      expect(r, String(dolor)).toMatchObject({ cortar: true, bloquear: true, sugerirProfesional: true });
+    }
+  });
+
+  it("TST-F6-011 un dolor válido de 3 sigue sin cortar ni bloquear aunque la sesión no esté en el historial", () => {
+    expect(reaccionSinSesion([], 3)).toMatchObject({ cortar: false, bloquear: false });
+  });
+});
+
 describe("reconciliarBloqueos al abrir (DES-D3-04)", () => {
   const fecha = (b: Bloqueo[]) => b.map((x) => x.fecha);
 
@@ -263,6 +314,36 @@ describe("reconciliarBloqueos al abrir (DES-D3-04)", () => {
     expect(
       fecha(reconciliarBloqueos(h.sesiones, h.series, [], [{ ejercicioId: "EJ-015", fecha: hace(20) }], AHORA)),
     ).toEqual([AHORA]);
+  });
+
+  it("TST-F6-014 una serie con dolor 8 de una sesión cargada después del desbloqueo se compara por cuándo se escribió, no por su hora de origen", () => {
+    // La sesión es de hace 10 días, pero se cargó hace 2: el desbloqueo de hace 5 es anterior a esa escritura.
+    const cargada = sesion("vieja", hace(10), "EJ-015", [{ dolor: 8 }]);
+    cargada.sesion.estado = "completa";
+    cargada.sesion.cargadaDespues = true;
+    cargada.sesion.creadaEn = hace(2);
+    const h = juntar(cargada);
+    const desbloqueo = [{ ejercicioId: "EJ-015", fecha: hace(5) }];
+    expect(reconciliarBloqueos(h.sesiones, h.series, [], desbloqueo, AHORA)).toEqual([
+      { id: "vieja:0:EJ-015:1", ejercicioId: "EJ-015", fecha: AHORA },
+    ]);
+    // Si el desbloqueo es posterior a la escritura (hace 1 día), sí quedó levantado.
+    expect(reconciliarBloqueos(h.sesiones, h.series, [], [{ ejercicioId: "EJ-015", fecha: hace(1) }], AHORA)).toEqual(
+      [],
+    );
+  });
+
+  it("TST-F6-014 una sesión normal sigue comparándose por la hora de la serie, aunque su creadaEn sea anterior al desbloqueo", () => {
+    const normal = sesion("hoy2", hace(10), "EJ-015", [{ dolor: 8 }]);
+    const h = juntar(normal);
+    expect(reconciliarBloqueos(h.sesiones, h.series, [], [{ ejercicioId: "EJ-015", fecha: hace(5) }], AHORA)).toEqual(
+      [],
+    );
+  });
+
+  it("TST-F6-013 un dolor inválido también dispara el bloqueo que falta (misma regla que al confirmar la serie)", () => {
+    const h = juntar(sesion("hoy", hace(0), "EJ-015", [{ dolor: Number.NaN }]));
+    expect(reconciliarBloqueos(h.sesiones, h.series, [], [], AHORA).map((b) => b.id)).toEqual(["hoy:0:EJ-015:1"]);
   });
 
   it("TST-F6-013 el orden de las listas de entrada no cambia el resultado", () => {

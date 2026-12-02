@@ -11,6 +11,7 @@ import {
   guardarAptitud,
   guardarEdad,
   leerEstadoInicio,
+  marcarRecomendacionVista,
   responderPerfil,
 } from "./inicio";
 
@@ -81,7 +82,7 @@ describe("aptitud y visto bueno (REQ-F1-03, REQ-F1-04)", () => {
 
   it("TST-F1-007 con 7 'no' queda una fila de aptitud y el modo prudente apagado", async () => {
     await conPerfil();
-    await guardarAptitud(db, gen, NO, 7_000);
+    await guardarAptitud(db, gen, NO, 7_000, "apt-7000");
     const e = await leerEstadoInicio(db);
     expect(e.aptitudes).toHaveLength(1);
     expect(modoPrudenteActivo(e.aptitudes)).toBe(false);
@@ -89,13 +90,13 @@ describe("aptitud y visto bueno (REQ-F1-03, REQ-F1-04)", () => {
 
   it("TST-F1-009 con menos de 7 respuestas no se guarda nada", async () => {
     await conPerfil();
-    await expect(guardarAptitud(db, gen, NO.slice(0, 6), 7_000)).rejects.toThrow();
+    await expect(guardarAptitud(db, gen, NO.slice(0, 6), 7_000, "apt-7000")).rejects.toThrow();
     expect(await db.aptitud.count()).toBe(0);
   });
 
   it("TST-F1-008 un sí activa el modo prudente y TST-F1-010 el visto bueno lo apaga y guarda la fecha", async () => {
     await conPerfil();
-    await guardarAptitud(db, gen, [false, false, false, false, true, false, false], 7_000);
+    await guardarAptitud(db, gen, [false, false, false, false, true, false, false], 7_000, "apt-7000");
     expect(modoPrudenteActivo((await leerEstadoInicio(db)).aptitudes)).toBe(true);
     await confirmarVistoBueno(db, gen, 8_000);
     const e = await leerEstadoInicio(db);
@@ -105,18 +106,58 @@ describe("aptitud y visto bueno (REQ-F1-03, REQ-F1-04)", () => {
 
   it("TST-F1-011 volver a responder crea otra fila (nunca pisa) y un sí nuevo vuelve a activar el modo prudente", async () => {
     await conPerfil();
-    await guardarAptitud(db, gen, [false, false, false, false, true, false, false], 7_000);
+    await guardarAptitud(db, gen, [false, false, false, false, true, false, false], 7_000, "apt-7000");
     await confirmarVistoBueno(db, gen, 8_000);
-    await guardarAptitud(db, gen, [false, false, true, false, false, false, false], 9_000);
+    await guardarAptitud(db, gen, [false, false, true, false, false, false, false], 9_000, "apt-9000");
     const e = await leerEstadoInicio(db);
     expect(e.aptitudes).toHaveLength(2);
     expect(modoPrudenteActivo(e.aptitudes)).toBe(true);
   });
 
-  it("TST-F1-007 un doble toque con el mismo instante no duplica la fila", async () => {
+  it("TST-F1-007 un doble toque no duplica la fila: con el mismo id y dos instantes distintos queda una sola", async () => {
     await conPerfil();
-    await Promise.all([guardarAptitud(db, gen, NO, 7_000), guardarAptitud(db, gen, NO, 7_000)]);
+    await Promise.all([
+      guardarAptitud(db, gen, NO, 7_000, "apt-toque"),
+      guardarAptitud(db, gen, NO, 7_001, "apt-toque"),
+    ]);
     expect(await db.aptitud.count()).toBe(1);
+    // Gana la primera escritura: la segunda no la pisa.
+    expect((await db.aptitud.get("apt-toque"))?.fecha).toBe(7_000);
+  });
+
+  it("TST-F1-011 dos respuestas con ids distintos son dos filas, aunque sean del mismo instante", async () => {
+    await conPerfil();
+    await guardarAptitud(db, gen, NO, 7_000, "apt-a");
+    await guardarAptitud(db, gen, NO, 7_000, "apt-b");
+    expect(await db.aptitud.count()).toBe(2);
+  });
+
+  it("TST-F1-009 un id vacío o con una fecha no finita no guarda nada", async () => {
+    await conPerfil();
+    await expect(guardarAptitud(db, gen, NO, 7_000, "")).rejects.toThrow();
+    await expect(guardarAptitud(db, gen, NO, Number.NaN, "apt-x")).rejects.toThrow();
+    expect(await db.aptitud.count()).toBe(0);
+  });
+
+  it("TST-F1-008 la recomendación médica queda como vista solo al tocar Seguir y eso se guarda con el id de la fila", async () => {
+    await conPerfil();
+    expect((await leerEstadoInicio(db)).recomendacionVista).toBeNull();
+    await guardarAptitud(db, gen, [false, false, false, false, true, false, false], 7_000, "apt-si");
+    expect((await leerEstadoInicio(db)).recomendacionVista).toBeNull();
+    await marcarRecomendacionVista(db, gen, "apt-si");
+    const e = await leerEstadoInicio(db);
+    expect(e.recomendacionVista).toBe("apt-si");
+    // Lo demás de meta.inicio sigue intacto.
+    expect(e.aviso).toEqual({ version: "1", fecha: 5_000 });
+  });
+
+  it("TST-F1-008 las demás escrituras del inicio no borran la marca de recomendación vista", async () => {
+    await conPerfil();
+    await guardarAptitud(db, gen, [true, false, false, false, false, false, false], 7_000, "apt-si");
+    await marcarRecomendacionVista(db, gen, "apt-si");
+    await responderPerfil(db, gen, { campo: "objetivo", valor: "fuerza" });
+    await aceptarAviso(db, gen, "1", 9_000);
+    expect((await leerEstadoInicio(db)).recomendacionVista).toBe("apt-si");
   });
 });
 
@@ -157,7 +198,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06)", () => {
   it("TST-F1-016 'ninguna' queda como respuesta explícita y TST-F1-018 con aptitud habilita entrenar", async () => {
     await conPerfil();
     await responderPerfil(db, gen, { campo: "zonas", valor: ["ninguna"] });
-    await guardarAptitud(db, gen, NO, 7_000);
+    await guardarAptitud(db, gen, NO, 7_000, "apt-7000");
     const e = await leerEstadoInicio(db);
     expect(puedeEntrenar(e.perfil, e.aptitudes)).toBe(true);
   });

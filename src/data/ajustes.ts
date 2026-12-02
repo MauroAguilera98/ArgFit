@@ -1,6 +1,8 @@
 // REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-016 · TASK-F2-03
 // Paso y carga mínima del equipo, y ejercicios propios (DES-F2-04). Toda escritura pasa por `escribir()`.
 // Las reglas de F6 solo usan `pasoDe` y `cargaMinimaDe` (vía `ejercicioCarga`); lo guardado vale más que la ficha.
+import { ZONAS_CARGA } from "../catalogo/biblioteca";
+import { ZONA_NINGUNA } from "../domain/puedeEntrenar";
 import type { AjusteEjercicio, Centesimas, Ejercicio, EjercicioCarga, EjercicioPropio } from "../domain/tipos";
 import { RANGOS } from "../domain/validacion";
 import type { ArgFitDb } from "./db";
@@ -88,8 +90,37 @@ export async function guardarAjuste(db: ArgFitDb, generacion: number, ajuste: Aj
   });
 }
 
-/** Guarda un ejercicio propio; el id se genera antes de guardar, así un doble toque no lo duplica (pisa la misma fila). */
+export const NOMBRE_PROPIO_MAX = 60;
+
+/** Código con el que `guardarPropio` rechaza un ejercicio propio incompleto (sin datos de la persona, DES-D1-05). */
+export const ERROR_PROPIO = "ARGFIT-F2-PROPIO";
+
+/**
+ * Respuesta explícita sobre las zonas que carga mucho (REQ-F2-07): al menos una zona de la lista, o exactamente
+ * `["ninguna"]`. Una lista vacía es "sin responder", no "ninguna".
+ */
+export function zonasPropioValidas(zonas: readonly string[]): boolean {
+  if (!Array.isArray(zonas) || zonas.length === 0) return false;
+  if (zonas.length === 1 && zonas[0] === ZONA_NINGUNA) return true;
+  return zonas.every((z) => (ZONAS_CARGA as readonly string[]).includes(z));
+}
+
+/**
+ * Guarda un ejercicio propio; el id se genera antes de guardar, así un doble toque no lo duplica (pisa la misma fila).
+ * Rechaza con `ARGFIT-F2-PROPIO` un nombre vacío o de más de 60 caracteres, zonas sin responder o un paso que no sea un
+ * número finito mayor que 0, aunque la pantalla ya lo controle.
+ */
 export async function guardarPropio(db: ArgFitDb, generacion: number, propio: EjercicioPropio): Promise<void> {
+  const nombre = propio.nombre.trim();
+  if (
+    nombre === "" ||
+    nombre.length > NOMBRE_PROPIO_MAX ||
+    !zonasPropioValidas(propio.zonasCargaAlta) ||
+    !Number.isFinite(propio.paso) ||
+    !(propio.paso > 0)
+  ) {
+    throw new RangeError(ERROR_PROPIO);
+  }
   await escribir(db, [db.ejerciciosPropios], { generacion }, async () => {
     await db.ejerciciosPropios.put(propio);
   });

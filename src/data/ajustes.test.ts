@@ -120,13 +120,52 @@ describe("ajustes y ejercicios propios guardados (REQ-F2-06, REQ-F2-07)", () => 
       equipo: "máquina",
       modo: "reps",
       paso: 250,
-      zonasCargaAlta: [],
+      zonasCargaAlta: ["ninguna"],
     };
     const generacion = await leerGeneracion(db);
     await Promise.all([guardarPropio(db, generacion, propio), guardarPropio(db, generacion, propio)]);
     expect(await db.ejerciciosPropios.toArray()).toEqual([propio]);
     await expect(guardarPropio(db, generacion + 1, { ...propio, id: "P-2" })).rejects.toBeInstanceOf(ErrorGeneracion);
     expect(await db.ejerciciosPropios.get("P-2")).toBeUndefined();
+  });
+
+  describe("TST-F2-015 guardarPropio valida y rechaza con un código", () => {
+    const valido: EjercicioPropio = {
+      id: "P-v",
+      nombre: "Remo en máquina Hammer",
+      tipo: "fuerza",
+      patron: "tirón",
+      equipo: "máquina",
+      modo: "reps",
+      paso: 250,
+      zonasCargaAlta: ["lumbar"],
+    };
+    const casos: [string, Partial<EjercicioPropio>][] = [
+      ["nombre vacío", { nombre: "" }],
+      ["nombre de solo espacios", { nombre: "   " }],
+      ["zonas sin responder (lista vacía no es 'ninguna')", { zonasCargaAlta: [] }],
+      ["zonas con 'ninguna' junto a otra", { zonasCargaAlta: ["ninguna", "lumbar"] }],
+      ["una zona que no existe", { zonasCargaAlta: ["codo"] }],
+      ["paso 0", { paso: 0 }],
+      ["paso negativo", { paso: -250 }],
+      ["paso NaN", { paso: Number.NaN }],
+      ["paso infinito", { paso: Number.POSITIVE_INFINITY }],
+    ];
+    for (const [nombre, cambio] of casos) {
+      it(`TST-F2-015 ${nombre}: se rechaza con ARGFIT-F2-PROPIO y no se guarda nada`, async () => {
+        const generacion = await leerGeneracion(db);
+        await expect(guardarPropio(db, generacion, { ...valido, ...cambio })).rejects.toThrow("ARGFIT-F2-PROPIO");
+        expect(await db.ejerciciosPropios.count()).toBe(0);
+      });
+    }
+
+    it("TST-F2-014 con una zona, con 'ninguna' (['ninguna']) y con varias zonas se guarda", async () => {
+      const generacion = await leerGeneracion(db);
+      await guardarPropio(db, generacion, { ...valido, id: "P-1", zonasCargaAlta: ["lumbar"] });
+      await guardarPropio(db, generacion, { ...valido, id: "P-2", zonasCargaAlta: ["ninguna"] });
+      await guardarPropio(db, generacion, { ...valido, id: "P-3", zonasCargaAlta: ["lumbar", "rodilla"] });
+      expect(await db.ejerciciosPropios.count()).toBe(3);
+    });
   });
 
   it("TST-F2-013 un paso fuera de rango no se guarda aunque llegue hasta la capa de datos", async () => {

@@ -121,11 +121,14 @@ describe("alternativas (REQ-F2-03)", () => {
     expect(alt?.id).toBe("EJ-018");
   });
 
-  it("TST-F2-006 gimnasio con lumbar y rodilla: la alternativa de la sentadilla trasera no es la búlgara y sí hay una (prensa)", () => {
+  it("TST-F2-006 gimnasio con lumbar y rodilla: la alternativa de la sentadilla trasera no es la búlgara, no carga ninguna de las dos y la prensa está entre las opciones de rodilla", () => {
     const alt = alternativaPara(ej("EJ-001"), ["lumbar", "rodilla"], perfil(), []);
+    expect(alt).not.toBeNull();
     expect(alt?.id).not.toBe("EJ-007");
-    expect(alt?.id).toBe("EJ-006");
     expect(alt?.cargaAltaPara.some((z) => ["lumbar", "rodilla"].includes(z))).toBe(false);
+    // PAR-43: la primera de lumbar es el hip thrust; la prensa es la primera de rodilla.
+    expect(alt?.id).toBe("EJ-018");
+    expect(ej("EJ-001").alternativas.rodilla?.[0]).toBe("EJ-006");
   });
 
   it("TST-F2-006 la zona del dolor recién reportada también se evita y un bloqueado no se propone", () => {
@@ -178,6 +181,75 @@ describe("alternativas (REQ-F2-03)", () => {
       }
     }
     expect(sin).toEqual([]);
+  });
+});
+
+describe("alternativas de PAR-43 (aprobado por Mauro)", () => {
+  // Tabla escrita a mano desde PAR-43, con los ids de la biblioteca, en el orden en que PAR-43 las lista.
+  const PAR43: Record<string, string[]> = {
+    // hip thrust (con barra y con mancuerna), prensa, sentadilla goblet, remo con apoyo en el pecho, press sentado con respaldo
+    lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035"],
+    // press sentado con respaldo con mancuernas, jalón al pecho, sentadilla goblet, prensa
+    cervical: ["EJ-035", "EJ-047", "EJ-003", "EJ-006"],
+    // press con mancuernas agarre neutro, flexiones con agarre neutro, jalón al pecho agarre neutro, remo con apoyo en el pecho
+    hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040"],
+    // extensión de tríceps en polea con cuerda, curl martillo, press con agarre neutro, sentadilla goblet
+    "codo y muñeca": ["EJ-056", "EJ-054", "EJ-026", "EJ-003"],
+    // puente de glúteos, prensa, abducción en máquina, peso muerto rumano con mancuernas
+    cadera: ["EJ-020", "EJ-006", "EJ-014", "EJ-017"],
+    // prensa con rodilla hasta 90°, sentadilla a cajón, hip thrust, peso muerto rumano
+    rodilla: ["EJ-006", "EJ-004", "EJ-018", "EJ-019", "EJ-017"],
+    // elevación de talones sentado, prensa, hip thrust, bicicleta fija
+    tobillo: ["EJ-013", "EJ-006", "EJ-018", "EJ-019", "EJ-063"],
+  };
+
+  it("TST-F2-005 cada ejercicio de carga alta propone primero las alternativas que PAR-43 lista para su zona, en ese orden", () => {
+    for (const e of BIBLIOTECA.filter((x) => x.cargaAltaPara.length > 0)) {
+      for (const zona of e.cargaAltaPara) {
+        const esperado = (PAR43[zona] ?? []).filter((id) => id !== e.id && !ej(id).cargaAltaPara.includes(zona));
+        expect(e.alternativas[zona]?.slice(0, esperado.length), `${e.id} ${zona}`).toEqual(esperado);
+      }
+    }
+  });
+
+  it("TST-F2-005 casos concretos: el press banca con hombro va a las de PAR-43 (incluidos el jalón neutro y el remo con apoyo, sin el press sentado) y el curl martillo es solo de codo", () => {
+    const hombro = ej("EJ-025").alternativas.hombro ?? [];
+    expect(hombro.slice(0, 4)).toEqual(["EJ-026", "EJ-030", "EJ-048", "EJ-040"]);
+    expect(hombro).not.toContain("EJ-035");
+    for (const e of BIBLIOTECA) {
+      for (const [zona, alts] of Object.entries(e.alternativas)) {
+        if (alts.includes("EJ-054")) expect(zona, e.id).toBe("codo y muñeca");
+      }
+    }
+    expect(ej("EJ-052").alternativas["codo y muñeca"]?.[0]).toBe("EJ-056");
+    expect(ej("EJ-012").alternativas.tobillo?.slice(0, 2)).toEqual(["EJ-013", "EJ-006"]);
+    expect(ej("EJ-011").alternativas.rodilla?.slice(0, 2)).toEqual(["EJ-006", "EJ-004"]);
+  });
+
+  it("TST-F2-007 en las 128 combinaciones de zonas, y con cada zona de dolor, ninguna salida de alternativaPara carga alta para las zonas a evitar", () => {
+    const perfiles = [
+      { lugar: "gimnasio", equipo: [] as string[] },
+      { lugar: "casa", equipo: ["mancuernas", "bandas", "barra de dominadas"] },
+      { lugar: "casa", equipo: [] as string[] },
+    ];
+    for (const e of BIBLIOTECA.filter((x) => x.cargaAltaPara.length > 0)) {
+      for (let m = 0; m < 128; m++) {
+        const zonas: string[] = ZONAS_CARGA.filter((_, i) => (m >> i) & 1);
+        for (const p of perfiles) {
+          for (const dolor of [undefined, ...ZONAS_CARGA]) {
+            const evitar = dolor === undefined ? zonas : [...new Set([...zonas, dolor])];
+            const alt = alternativaPara(e, zonas, p, [], dolor);
+            if (alt === null) continue;
+            expect(
+              alt.cargaAltaPara.some((z) => evitar.includes(z)),
+              `${e.id} ${zonas.join("+")} dolor ${dolor}`,
+            ).toBe(false);
+            expect(disponible(alt, p)).toBe(true);
+            expect(alt.id).not.toBe(e.id);
+          }
+        }
+      }
+    }
   });
 });
 

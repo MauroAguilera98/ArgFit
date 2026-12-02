@@ -9,6 +9,8 @@ export const ZONA_NINGUNA = "ninguna";
 export const EDAD_MIN = 18;
 export const EDAD_MAX = 100;
 export const MENSAJE_EDAD = `La edad va de ${EDAD_MIN} a ${EDAD_MAX} años.`;
+/** [SUPUESTO] Texto genérico cuando una escritura falla: no lleva datos de la persona ni el detalle del error. */
+export const MENSAJE_ERROR_GUARDAR = "No se pudo guardar. Probá de nuevo; si sigue, recargá la app.";
 export const MENSAJE_EQUIPO = "El MVP necesita al menos mancuernas, bandas o barra de dominadas.";
 export const EQUIPOS_EN_CASA = ["mancuernas", "bandas", "barra de dominadas"] as const;
 export const OBJETIVOS = ["fuerza", "movilidad y postura", "equilibrado"] as const;
@@ -40,7 +42,8 @@ export function faltaParaEntrenar(
   versionVigente: string = AVISO_VERSION,
 ): Falta[] {
   const falta: Falta[] = [];
-  if (perfil?.avisoAceptado.version !== versionVigente) falta.push("aviso");
+  // `avisoAceptado` puede faltar en una fila vieja o dañada: se trata como aviso sin aceptar.
+  if (perfil?.avisoAceptado?.version !== versionVigente) falta.push("aviso");
   if (perfil === null || perfil === undefined || !(perfil.edad >= EDAD_MIN && perfil.edad <= EDAD_MAX))
     falta.push("edad");
   if (aptitudes.length === 0) falta.push("aptitud");

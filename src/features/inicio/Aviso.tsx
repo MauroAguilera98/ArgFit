@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { AVISO } from "../../catalogo/aviso";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { boton, lista, pantalla } from "../estilos";
 
 type Props = {
@@ -26,11 +27,16 @@ function conNegrita(texto: string) {
 
 export function Aviso({ alAceptar, alExportar, alBorrar }: Props) {
   const [guardando, setGuardando] = useState(false);
+  const [fallo, setFallo] = useState(false);
   async function aceptar() {
     if (guardando) return;
     setGuardando(true);
+    setFallo(false);
     try {
       await alAceptar();
+    } catch {
+      // Sin datos ni detalle del error (DES-D1-05): solo el aviso genérico y el botón sigue disponible.
+      setFallo(true);
     } finally {
       setGuardando(false);
     }
@@ -52,6 +58,11 @@ export function Aviso({ alAceptar, alExportar, alBorrar }: Props) {
           Términos y privacidad
         </Link>
       </p>
+      {fallo && (
+        <p role="alert">
+          <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+        </p>
+      )}
       <button type="button" style={boton} onClick={() => void aceptar()}>
         {AVISO.boton}
       </button>

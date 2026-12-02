@@ -1,5 +1,6 @@
 // REQ-F2-04 · REQ-F2-07 · TST-F2-008 · TST-F2-009 · TASK-F2-02
 // Búsqueda por nombre sin mayúsculas ni tildes y filtros combinados con Y (DES-F2-03). Pura y en memoria.
+import { ZONA_NINGUNA } from "../../domain/puedeEntrenar";
 import type { Ejercicio, EjercicioPropio } from "../../domain/tipos";
 
 /** Minúsculas y sin tildes ni diacríticos: "Jalón" y "jalon" son lo mismo. */
@@ -67,6 +68,7 @@ export function opcionesDeFiltros(lista: readonly Ejercicio[]) {
  * (los escribe la persona solo si el diseño lo pide), lugar "gimnasio y casa" y nivel principiante.
  */
 export function propioComoFicha(p: EjercicioPropio): Ejercicio {
+  const conCarga = p.equipo !== "peso corporal" && p.paso > 0;
   return {
     id: p.id,
     nombre: p.nombre,
@@ -76,9 +78,12 @@ export function propioComoFicha(p: EjercicioPropio): Ejercicio {
     equipo: equipoDePropio(p.equipo),
     lugar: "gimnasio y casa",
     nivel: "principiante",
-    cargaAltaPara: p.zonasCargaAlta,
-    paso: p.modo === "segundos" ? "segundos" : p.paso > 0 ? p.paso : "reps",
-    cargaMinima: Math.max(p.paso, 0),
+    // "ninguna" es la respuesta explícita de que no carga zonas: la ficha no marca ninguna.
+    cargaAltaPara: p.zonasCargaAlta.filter((z) => z !== ZONA_NINGUNA),
+    // [SUPUESTO] Un propio por repeticiones con equipo que lleva carga (todo menos peso corporal) va en kg y usa su paso;
+    // con peso corporal va en reps, sin carga. Por segundos siempre va en segundos.
+    paso: p.modo === "segundos" ? "segundos" : conCarga ? p.paso : "reps",
+    cargaMinima: p.modo !== "segundos" && conCarga ? p.paso : 0,
     alternativas: {},
     pasos: [],
     errores: [],

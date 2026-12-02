@@ -1,8 +1,9 @@
 // REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-005 · TST-F1-010 · TST-F1-017 · TST-F1-019 · TASK-F1-01 · TASK-F1-02
 // Escrituras y lecturas del inicio (DES-F1-01, DES-F1-02, DES-F1-03). Todo pasa por `escribir()`; cada respuesta se
 // guarda en su propia transacción junto con la marca de "respondida" (nunca un perfil a medias marcado como listo).
-// [SUPUESTO] `meta.inicio` guarda `{ aviso, respondidas }`: el aviso aceptado antes de que exista el perfil y qué
-// preguntas ya se respondieron (el perfil se crea con valores vacíos y estas marcas dicen cuáles son de verdad).
+// [SUPUESTO] `meta.inicio` guarda `{ aviso, respondidas, recomendacionVista }`: el aviso aceptado antes de que exista el
+// perfil, qué preguntas ya se respondieron (el perfil se crea con valores vacíos y estas marcas dicen cuáles son de
+// verdad) y el id de la fila de aptitud cuya recomendación médica la persona ya vio y siguió.
 import { EDAD_MAX, EDAD_MIN, type RespuestaPerfil, validarRespuesta, ZONA_NINGUNA } from "../domain/puedeEntrenar";
 import type { Aptitud, Instante, Perfil } from "../domain/tipos";
 import type { ArgFitDb } from "./db";
@@ -14,16 +15,24 @@ export type EstadoInicio = {
   perfil: Perfil | null;
   aptitudes: Aptitud[];
   respondidas: string[];
+  /** Id de la fila de aptitud cuya recomendación médica ya se vio ("Seguir"), o null. */
+  recomendacionVista: string | null;
 };
 
-type MetaInicio = { aviso: AvisoAceptado | null; respondidas: string[] };
+type MetaInicio = { aviso: AvisoAceptado | null; respondidas: string[]; recomendacionVista: string | null };
 
-const esMetaInicio = (v: unknown): v is MetaInicio =>
+/** Un `meta.inicio` guardado antes de que existiera `recomendacionVista` no la trae: se lee como sin ver. */
+const esMetaInicio = (v: unknown): v is Omit<MetaInicio, "recomendacionVista"> & { recomendacionVista?: unknown } =>
   typeof v === "object" && v !== null && "respondidas" in v && Array.isArray((v as MetaInicio).respondidas);
 
 async function leerMeta(db: ArgFitDb): Promise<MetaInicio> {
   const valor = (await db.meta.get("inicio"))?.valor;
-  return esMetaInicio(valor) ? valor : { aviso: null, respondidas: [] };
+  if (!esMetaInicio(valor)) return { aviso: null, respondidas: [], recomendacionVista: null };
+  return {
+    aviso: valor.aviso,
+    respondidas: valor.respondidas,
+    recomendacionVista: typeof valor.recomendacionVista === "string" ? valor.recomendacionVista : null,
+  };
 }
 
 export async function leerEstadoInicio(db: ArgFitDb): Promise<EstadoInicio> {
@@ -33,6 +42,7 @@ export async function leerEstadoInicio(db: ArgFitDb): Promise<EstadoInicio> {
     perfil: perfil ?? null,
     aptitudes: aptitudes.sort((a, b) => a.fecha - b.fecha || (a.id < b.id ? -1 : 1)),
     respondidas: meta.respondidas,
+    recomendacionVista: meta.recomendacionVista,
   };
 }
 
@@ -73,19 +83,40 @@ export async function guardarEdad(db: ArgFitDb, generacion: number, edad: number
   });
 }
 
-/** Una fila nueva por cada vez que se responde (nunca se pisa); el id sale de la fecha, así un doble toque no duplica. */
+/**
+ * Una fila nueva por cada vez que se responde (nunca se pisa). El `id` lo genera la pantalla antes de guardar y vale
+ * para todos los toques de esa respuesta: si la fila ya existe, no se escribe de nuevo (un doble toque no duplica,
+ * aunque el instante sea otro).
+ */
 export async function guardarAptitud(
   db: ArgFitDb,
   generacion: number,
   respuestas: readonly boolean[],
   fecha: Instante,
+  id: string,
 ): Promise<void> {
-  if (respuestas.length !== 7 || respuestas.some((r) => typeof r !== "boolean") || !Number.isFinite(fecha)) {
+  if (
+    respuestas.length !== 7 ||
+    respuestas.some((r) => typeof r !== "boolean") ||
+    !Number.isFinite(fecha) ||
+    id.trim() === ""
+  ) {
     throw new RangeError("ARGFIT-F1-APTITUD");
   }
   await escribir(db, [db.aptitud, db.perfil], { generacion }, async () => {
     if ((await db.perfil.get("yo")) === undefined) throw new Error("ARGFIT-F1-PERFIL");
-    await db.aptitud.put({ id: `apt-${fecha}`, fecha, respuestas: [...respuestas], vistoBuenoMedico: false });
+    if ((await db.aptitud.get(id)) !== undefined) return;
+    await db.aptitud.put({ id, fecha, respuestas: [...respuestas], vistoBuenoMedico: false });
+  });
+}
+
+/** La persona tocó "Seguir" en la recomendación médica de esa fila de aptitud: al reabrir la app no se repite. */
+export async function marcarRecomendacionVista(db: ArgFitDb, generacion: number, aptitudId: string): Promise<void> {
+  if (aptitudId.trim() === "") throw new RangeError("ARGFIT-F1-APTITUD");
+  await escribir(db, [db.aptitud], { generacion }, async () => {
+    if ((await db.aptitud.get(aptitudId)) === undefined) throw new Error("ARGFIT-F1-APTITUD");
+    const meta = await leerMeta(db);
+    await db.meta.put({ clave: "inicio", valor: { ...meta, recomendacionVista: aptitudId } satisfies MetaInicio });
   });
 }
 

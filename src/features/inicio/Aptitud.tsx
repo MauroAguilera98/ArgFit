@@ -2,15 +2,21 @@
 // Cuestionario de aptitud (7 preguntas, sí o no, sin nada elegido) y salida del modo prudente (DES-F1-01).
 import { useRef, useState } from "react";
 import { APTITUD } from "../../catalogo/aviso";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { boton, pantalla } from "../estilos";
 
-type Props = { alResponder: (respuestas: boolean[]) => void | Promise<void> };
+type Props = {
+  /** `id` lo genera esta pantalla antes de guardar y es el mismo en todos los toques y reintentos de esta respuesta. */
+  alResponder: (respuestas: boolean[], id: string) => void | Promise<void>;
+};
 
 /** "Seguir" está siempre habilitado: si falta alguna, el foco va a la primera sin responder y se anuncia. */
 export function Aptitud({ alResponder }: Props) {
   const [resp, setResp] = useState<(boolean | null)[]>(() => APTITUD.preguntas.map(() => null));
   const [faltan, setFaltan] = useState<number[]>([]);
   const [guardando, setGuardando] = useState(false);
+  const [fallo, setFallo] = useState(false);
+  const idRespuesta = useRef(`apt-${crypto.randomUUID()}`);
   const primeras = useRef<(HTMLInputElement | null)[]>([]);
 
   async function seguir() {
@@ -20,8 +26,15 @@ export function Aptitud({ alResponder }: Props) {
     const primera = sinResponder[0];
     if (primera !== undefined) return void primeras.current[primera]?.focus();
     setGuardando(true);
+    setFallo(false);
     try {
-      await alResponder(resp.map((r) => r === true));
+      await alResponder(
+        resp.map((r) => r === true),
+        idRespuesta.current,
+      );
+    } catch {
+      // Sin las respuestas ni el detalle del error (DES-D1-05): solo el aviso genérico; lo elegido se conserva.
+      setFallo(true);
     } finally {
       setGuardando(false);
     }
@@ -75,6 +88,11 @@ export function Aptitud({ alResponder }: Props) {
       <div aria-live="assertive" style={{ position: "absolute", left: -9999 }}>
         {faltan.length > 0 ? `Falta responder la pregunta ${(faltan[0] ?? 0) + 1}` : ""}
       </div>
+      {fallo && (
+        <p role="alert">
+          <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+        </p>
+      )}
       <button type="button" style={boton} onClick={() => void seguir()}>
         Seguir
       </button>
@@ -83,12 +101,31 @@ export function Aptitud({ alResponder }: Props) {
 }
 
 /** Pantalla con algún "sí": recomienda consultar a un médico y avisa que queda el modo prudente. */
-export function RecomendacionMedica({ alSeguir }: { alSeguir: () => void }) {
+export function RecomendacionMedica({ alSeguir }: { alSeguir: () => void | Promise<void> }) {
+  const [fallo, setFallo] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  async function seguir() {
+    if (guardando) return;
+    setGuardando(true);
+    setFallo(false);
+    try {
+      await alSeguir();
+    } catch {
+      setFallo(true);
+    } finally {
+      setGuardando(false);
+    }
+  }
   return (
     <main style={pantalla}>
       <h1>Consultá a un médico</h1>
       <p role="status">{APTITUD.conSi}</p>
-      <button type="button" style={boton} onClick={alSeguir}>
+      {fallo && (
+        <p role="alert">
+          <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+        </p>
+      )}
+      <button type="button" style={boton} onClick={() => void seguir()}>
         Seguir
       </button>
     </main>
@@ -105,6 +142,17 @@ type PropsVisto = {
 /** En el perfil: "Tengo el visto bueno de un médico" con confirmación, y "Volver a responder el cuestionario". */
 export function VistoBueno({ activo, alConfirmar, alVolverAResponder }: PropsVisto) {
   const [confirmando, setConfirmando] = useState(false);
+  const [fallo, setFallo] = useState(false);
+  async function confirmar() {
+    setFallo(false);
+    try {
+      await alConfirmar();
+      setConfirmando(false);
+    } catch {
+      // Sin detalle del error (DES-D1-05): el aviso genérico y la confirmación sigue abierta para reintentar.
+      setFallo(true);
+    }
+  }
   return (
     <section>
       {activo && (
@@ -118,14 +166,12 @@ export function VistoBueno({ activo, alConfirmar, alVolverAResponder }: PropsVis
           {confirmando && (
             <div role="alertdialog" aria-label="Confirmar el visto bueno">
               <p>¿Confirmás que un médico te dio el visto bueno para entrenar?</p>
-              <button
-                type="button"
-                style={boton}
-                onClick={async () => {
-                  await alConfirmar();
-                  setConfirmando(false);
-                }}
-              >
+              {fallo && (
+                <p role="alert">
+                  <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+                </p>
+              )}
+              <button type="button" style={boton} onClick={() => void confirmar()}>
                 Confirmo
               </button>{" "}
               <button type="button" style={boton} onClick={() => setConfirmando(false)}>

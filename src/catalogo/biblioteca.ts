@@ -1,7 +1,7 @@
 // REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01
 // [SUPUESTO] textos borrador: revisión profesional antes del lanzamiento (PAR-45)
 // La biblioteca de 162 ejercicios como datos tipados (DES-F2-01). Tabla de la spec (D14); textos propios, generales y
-// prudentes: no son indicación médica. Las alternativas por zona salen de PAR-43 (primero) y después del mismo patrón.
+// prudentes: no son indicación médica. Las alternativas por zona son las de PAR-43 (aprobado por Mauro), en su orden, y después el resto del mismo patrón.
 // [SUPUESTO] "músculos" no está en la tabla de la spec: es una lista corta propia por ejercicio.
 // [SUPUESTO] `cargaMinima` = el paso del ejercicio (en centésimas de kg) y 0 en los de reps o segundos; la persona la edita (REQ-F2-06).
 import type { Ejercicio, EjercicioPropio } from "../domain/tipos";
@@ -21,10 +21,10 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {
-      lumbar: ["EJ-006", "EJ-003", "EJ-004", "EJ-013"],
-      cervical: ["EJ-006", "EJ-003", "EJ-004", "EJ-013"],
-      cadera: ["EJ-014", "EJ-006", "EJ-003", "EJ-004"],
-      rodilla: ["EJ-006", "EJ-003", "EJ-004", "EJ-013"],
+      lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-005", "EJ-008"],
+      cervical: ["EJ-035", "EJ-047", "EJ-003", "EJ-006", "EJ-005", "EJ-008", "EJ-010", "EJ-072"],
+      cadera: ["EJ-020", "EJ-006", "EJ-014", "EJ-017", "EJ-005", "EJ-008", "EJ-010", "EJ-072"],
+      rodilla: ["EJ-006", "EJ-004", "EJ-018", "EJ-019", "EJ-017", "EJ-005", "EJ-008", "EJ-010"],
     },
     pasos: [
       "Apoyá la barra sobre la espalda alta y sacala del soporte con los pies al ancho de los hombros",
@@ -48,9 +48,9 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {
-      "codo y muñeca": ["EJ-006", "EJ-003", "EJ-004", "EJ-013"],
-      cadera: ["EJ-014", "EJ-006", "EJ-003", "EJ-004"],
-      rodilla: ["EJ-006", "EJ-003", "EJ-004", "EJ-013"],
+      "codo y muñeca": ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-005", "EJ-008", "EJ-010", "EJ-072"],
+      cadera: ["EJ-020", "EJ-006", "EJ-014", "EJ-017", "EJ-005", "EJ-008", "EJ-010", "EJ-072"],
+      rodilla: ["EJ-006", "EJ-004", "EJ-018", "EJ-019", "EJ-017", "EJ-005", "EJ-008", "EJ-010"],
     },
     pasos: [
       "Apoyá la barra sobre los hombros por delante, con los codos altos",
@@ -162,8 +162,8 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {
-      cadera: ["EJ-003", "EJ-004", "EJ-072", "EJ-005"],
-      rodilla: ["EJ-003", "EJ-004", "EJ-072", "EJ-005"],
+      cadera: ["EJ-020", "EJ-006", "EJ-014", "EJ-017", "EJ-005", "EJ-008", "EJ-010", "EJ-072"],
+      rodilla: ["EJ-006", "EJ-004", "EJ-018", "EJ-019", "EJ-017", "EJ-005", "EJ-008", "EJ-010"],
     },
     pasos: [
       "Apoyá el empeine de la pierna de atrás en un banco y sostené las mancuernas a los costados",
@@ -209,7 +209,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {
-      tobillo: ["EJ-003", "EJ-004", "EJ-072", "EJ-005"],
+      tobillo: ["EJ-013", "EJ-006", "EJ-018", "EJ-019", "EJ-063", "EJ-005", "EJ-008", "EJ-010"],
     },
     pasos: [
       "Sostené una mancuerna en cada mano a los costados",
@@ -255,7 +255,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {
-      rodilla: ["EJ-006", "EJ-003", "EJ-004", "EJ-013"],
+      rodilla: ["EJ-006", "EJ-004", "EJ-018", "EJ-019", "EJ-017", "EJ-005", "EJ-008", "EJ-010"],
     },
     pasos: [
       "Sentate con la espalda apoyada y el almohadón del rodillo sobre los tobillos",
@@ -279,7 +279,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {
-      tobillo: ["EJ-013", "EJ-006", "EJ-003", "EJ-004"],
+      tobillo: ["EJ-013", "EJ-006", "EJ-018", "EJ-019", "EJ-063", "EJ-005", "EJ-008", "EJ-010"],
     },
     pasos: [
       "Apoyá los hombros bajo las almohadillas y la punta de los pies en el borde",
@@ -347,7 +347,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {
-      lumbar: ["EJ-018", "EJ-019", "EJ-020", "EJ-021"],
+      lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-021", "EJ-022"],
     },
     pasos: [
       "Parate con la barra sobre el empeine y los pies al ancho de la cadera",
@@ -371,7 +371,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {
-      lumbar: ["EJ-018", "EJ-019", "EJ-020", "EJ-021"],
+      lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-021", "EJ-022"],
     },
     pasos: [
       "Apoyá la barra sobre la espalda alta con las rodillas apenas flexionadas",
@@ -395,7 +395,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {
-      lumbar: ["EJ-019", "EJ-020", "EJ-021", "EJ-075"],
+      lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-021", "EJ-075"],
     },
     pasos: [
       "Sostené las mancuernas por delante de los muslos con las rodillas apenas flexionadas",
@@ -551,7 +551,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {
-      lumbar: ["EJ-019", "EJ-020", "EJ-021", "EJ-075"],
+      lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-021", "EJ-075"],
     },
     pasos: [
       "Sostené una mancuerna y apoyate en una pierna con la rodilla apenas flexionada",
@@ -575,7 +575,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 125,
     cargaMinima: 125,
     alternativas: {
-      hombro: ["EJ-026", "EJ-035", "EJ-030", "EJ-056"],
+      hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
     },
     pasos: [
       "Acostate en el banco con los pies apoyados y agarrá la barra algo más ancho que los hombros",
@@ -731,8 +731,8 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 125,
     cargaMinima: 125,
     alternativas: {
-      hombro: ["EJ-026", "EJ-035", "EJ-030", "EJ-056"],
-      "codo y muñeca": ["EJ-056", "EJ-026", "EJ-035", "EJ-030"],
+      hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
+      "codo y muñeca": ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
     },
     pasos: [
       "Sostenete en las paralelas con los brazos estirados y el torso apenas inclinado",
@@ -778,8 +778,8 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 125,
     cargaMinima: 125,
     alternativas: {
-      lumbar: ["EJ-026", "EJ-035", "EJ-030", "EJ-056"],
-      cervical: ["EJ-026", "EJ-035", "EJ-030", "EJ-056"],
+      lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-027", "EJ-028"],
+      cervical: ["EJ-035", "EJ-047", "EJ-003", "EJ-006", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
     },
     pasos: [
       "Agarrá la barra a la altura de los hombros con los glúteos y el abdomen firmes",
@@ -891,7 +891,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {
-      lumbar: ["EJ-040", "EJ-048", "EJ-047", "EJ-041"],
+      lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-041", "EJ-042"],
     },
     pasos: [
       "Inclinate desde la cadera con la barra colgando y la espalda firme",
@@ -1025,7 +1025,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 125,
     cargaMinima: 125,
     alternativas: {
-      hombro: ["EJ-040", "EJ-041", "EJ-054", "EJ-043"],
+      hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040", "EJ-041", "EJ-043", "EJ-044", "EJ-046"],
     },
     pasos: [
       "Colocá el lastre de forma segura y agarrate de la barra",
@@ -1159,7 +1159,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {
-      cervical: ["EJ-040", "EJ-048", "EJ-047", "EJ-041"],
+      cervical: ["EJ-035", "EJ-047", "EJ-003", "EJ-006", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
     },
     pasos: [
       "Sostené la barra por delante de los muslos con los brazos estirados",
@@ -1183,7 +1183,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 125,
     cargaMinima: 125,
     alternativas: {
-      "codo y muñeca": ["EJ-054", "EJ-053", "EJ-040", "EJ-048"],
+      "codo y muñeca": ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
     },
     pasos: [
       "Agarrá la barra con las palmas hacia arriba y los codos pegados al cuerpo",
@@ -1251,7 +1251,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 125,
     cargaMinima: 125,
     alternativas: {
-      "codo y muñeca": ["EJ-056", "EJ-026", "EJ-035", "EJ-030"],
+      "codo y muñeca": ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
     },
     pasos: [
       "Acostate en un banco con la barra sobre el pecho y los brazos estirados",
@@ -1451,7 +1451,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {
-      lumbar: ["EJ-018", "EJ-019", "EJ-020", "EJ-021"],
+      lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-021", "EJ-022"],
     },
     pasos: [
       "Parate dentro de la barra hexagonal con los pies al ancho de la cadera",
@@ -3113,7 +3113,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {
-      lumbar: ["EJ-083", "EJ-084", "EJ-085", "EJ-086"],
+      lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-083", "EJ-084"],
     },
     pasos: [
       "Acostate boca abajo con las manos bajo los hombros",
@@ -3137,7 +3137,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {
-      lumbar: ["EJ-083", "EJ-084", "EJ-085", "EJ-086"],
+      lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-083", "EJ-084"],
     },
     pasos: [
       "Sentate con las piernas abiertas y un brazo al costado",
@@ -3161,7 +3161,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {
-      lumbar: ["EJ-083", "EJ-084", "EJ-085", "EJ-086"],
+      lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-083", "EJ-084"],
     },
     pasos: [
       "Acostate boca arriba con las rodillas flexionadas y subí la cadera",
@@ -3603,6 +3603,20 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
 ];
 
 /** Las 7 zonas sensibles (PAR-38, REQ-F1-05). */
+/**
+ * Alternativas por zona según PAR-43, en orden. Es la lista de cabecera de cada `alternativas[zona]`; también sirve para
+ * una zona de dolor que el ejercicio no declara como de carga alta.
+ */
+export const ALTERNATIVAS_PAR43: Readonly<Record<string, readonly string[]>> = {
+  lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035"],
+  cervical: ["EJ-035", "EJ-047", "EJ-003", "EJ-006"],
+  hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040"],
+  "codo y muñeca": ["EJ-056", "EJ-054", "EJ-026", "EJ-003"],
+  cadera: ["EJ-020", "EJ-006", "EJ-014", "EJ-017"],
+  rodilla: ["EJ-006", "EJ-004", "EJ-018", "EJ-019", "EJ-017"],
+  tobillo: ["EJ-013", "EJ-006", "EJ-018", "EJ-019", "EJ-063"],
+};
+
 export const ZONAS_CARGA = ["lumbar", "cervical", "hombro", "codo y muñeca", "cadera", "rodilla", "tobillo"] as const;
 
 /** Patrones de fuerza que cubren las alternativas (REQ-F2-03). */

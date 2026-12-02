@@ -12,6 +12,7 @@ import {
   guardarAptitud,
   guardarEdad,
   leerEstadoInicio,
+  marcarRecomendacionVista,
   responderPerfil,
 } from "../data/inicio";
 import { desbloqueosDe, estadoEjercicio } from "../domain/progresion/dolor";
@@ -63,7 +64,8 @@ function Protegida({ base, estado, children }: { base: Base; estado: EstadoInici
     return {
       aceptarAviso: () => aceptarAviso(db, generacion, AVISO_VERSION, Date.now()),
       guardarEdad: (edad) => guardarEdad(db, generacion, edad, Date.now()),
-      guardarAptitud: (respuestas) => guardarAptitud(db, generacion, respuestas, Date.now()),
+      guardarAptitud: (respuestas, id) => guardarAptitud(db, generacion, respuestas, Date.now(), id),
+      marcarRecomendacionVista: (id) => marcarRecomendacionVista(db, generacion, id),
       responderPerfil: (r) => responderPerfil(db, generacion, r),
     };
   }, [base]);

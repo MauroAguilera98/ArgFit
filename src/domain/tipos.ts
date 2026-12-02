@@ -73,6 +73,7 @@ export type EjercicioPropio = {
   modo: ModoEjercicio;
   /** Paso de carga en centésimas de kg. */
   paso: Centesimas;
+  /** Respuesta explícita: una o más zonas, o `["ninguna"]`. Una lista vacía es "sin responder" y no se guarda. */
   zonasCargaAlta: string[];
 };
 

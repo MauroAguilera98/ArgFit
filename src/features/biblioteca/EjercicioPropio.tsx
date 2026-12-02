@@ -3,7 +3,8 @@
 // señala lo que falta en vez de estar deshabilitado (patrón de DES-F1-01).
 import { type FormEvent, useRef, useState } from "react";
 import { PATRONES_FUERZA, ZONAS_CARGA } from "../../catalogo/biblioteca";
-import { MENSAJE_PASO, parsearKg, validarPaso } from "../../data/ajustes";
+import { MENSAJE_PASO, NOMBRE_PROPIO_MAX, parsearKg, validarPaso } from "../../data/ajustes";
+import { ZONA_NINGUNA } from "../../domain/puedeEntrenar";
 import type { EjercicioPropio, ModoEjercicio, TipoSesion } from "../../domain/tipos";
 import { boton, campo, pantalla } from "../estilos";
 
@@ -14,7 +15,6 @@ type Props = {
 };
 
 const EQUIPOS = ["peso corporal", "mancuernas", "bandas", "barra", "barra de dominadas", "máquina", "polea"];
-const NOMBRE_MAX = 60;
 const ZONAS_MOVILIDAD = [
   "hombros",
   "columna torácica",
@@ -49,7 +49,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
   const [equipo, setEquipo] = useState("peso corporal");
   const [modo, setModo] = useState<ModoEjercicio>("reps");
   const [pasoTexto, setPasoTexto] = useState("");
-  /** `null` = sin responder; `[]` = "Ninguna"; si no, las zonas marcadas. */
+  /** `null` = sin responder; `[]` = "Ninguna" marcada; si no, las zonas marcadas. Destildar todo vuelve a `null`. */
   const [zonas, setZonas] = useState<string[] | null>(null);
   const [falta, setFalta] = useState<ReadonlySet<string>>(new Set());
   const [errorNombre, setErrorNombre] = useState<string | null>(null);
@@ -62,8 +62,11 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
   const alternarZona = (z: string) =>
     setZonas((previas) => {
       const actuales = previas ?? [];
-      return actuales.includes(z) ? actuales.filter((x) => x !== z) : [...actuales, z];
+      const nuevas = actuales.includes(z) ? actuales.filter((x) => x !== z) : [...actuales, z];
+      // Sin ninguna zona marcada la pregunta queda sin responder: "Ninguna" solo vale si la persona la marca.
+      return nuevas.length === 0 ? null : nuevas;
     });
+  const alternarNinguna = () => setZonas((previas) => (previas !== null && previas.length === 0 ? null : []));
   const marcadasDeclaradas = (zonas ?? []).filter((z) => zonasDeclaradas.includes(z));
 
   async function enviar(e: FormEvent) {
@@ -73,7 +76,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
     const limpio = nombre.trim();
     let errNombre: string | null = null;
     if (limpio === "") faltan.add("nombre");
-    else if (limpio.length > NOMBRE_MAX) errNombre = `El nombre va de 1 a ${NOMBRE_MAX} caracteres.`;
+    else if (limpio.length > NOMBRE_PROPIO_MAX) errNombre = `El nombre va de 1 a ${NOMBRE_PROPIO_MAX} caracteres.`;
     const kg = parsearKg(pasoTexto);
     const paso = validarPaso(kg);
     let errPaso: string | null = null;
@@ -90,7 +93,16 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
     if (!paso.ok || zonas === null) return;
     setGuardando(true);
     try {
-      await alGuardar({ id, nombre: limpio, tipo, patron, equipo, modo, paso: paso.centesimas, zonasCargaAlta: zonas });
+      await alGuardar({
+        id,
+        nombre: limpio,
+        tipo,
+        patron,
+        equipo,
+        modo,
+        paso: paso.centesimas,
+        zonasCargaAlta: zonas.length === 0 ? [ZONA_NINGUNA] : zonas,
+      });
     } finally {
       setGuardando(false);
     }
@@ -194,7 +206,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
             <input
               type="checkbox"
               checked={zonas !== null && zonas.length === 0}
-              onChange={() => setZonas([])}
+              onChange={alternarNinguna}
               style={{ width: 24, height: 24 }}
             />
             Ninguna

@@ -10,9 +10,10 @@ const CORRIDAS = 10_000;
 const SEMILLA = 20_261_202;
 
 // ============================================================================================================
-// ORÁCULO. Escrito aparte, desde PAR-32, PAR-33, PAR-36, PAR-37 y PAR-44. No importa nada de `progresion/` (solo los
-// tipos y, más abajo, el motor que se prueba): la fecha, el lunes, la base, la referencia y el modo estricto se
-// derivan acá, de las etiquetas, las zonas, el cuestionario y el historial, sin usar el contexto del motor.
+// ORÁCULO. Escrito aparte, desde PAR-32, PAR-33, PAR-36, PAR-37 y PAR-44. El oráculo (`oraculo`) no importa nada de
+// `progresion/`: la fecha, el lunes, la base, la referencia y el modo estricto se derivan acá, de las etiquetas, las
+// zonas, el cuestionario y el historial. Solo el armado de la entrada del motor (`sugerir`) usa `modoPrudenteActivo`,
+// que es del motor: así, si esa función se equivoca, el oráculo (que decide el modo estricto por su cuenta) lo detecta.
 // ============================================================================================================
 const MS_DIA = 86_400_000;
 /** PAR-32 y PAR-33 (normal) y PAR-44 (estricto), en milésimas. */
@@ -329,8 +330,9 @@ describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
         conCarga++;
         if (s.regla === "doble-progresion") subieron++;
         expect(s.carga ?? Number.POSITIVE_INFINITY, v.motivos.join(", ")).toBeLessThanOrEqual(v.cota);
-        // Los topes de sesión y de semana, de nuevo, sin el cálculo del oráculo: nunca más que base × 1,05.
-        expect((s.carga ?? 0) * 1000).toBeLessThanOrEqual(v.cota * 1000);
+        // La misma cota en milésimas de kg (enteros), para que un decimal de punto flotante no oculte un exceso. La cota
+        // ya es el mínimo de los topes y de la bajada más baja que aplica; el motor puede quedar por debajo, nunca por encima.
+        expect(Math.round((s.carga ?? 0) * 1000)).toBeLessThanOrEqual(Math.round(v.cota * 1000));
       }),
       { numRuns: CORRIDAS, seed: SEMILLA },
     );

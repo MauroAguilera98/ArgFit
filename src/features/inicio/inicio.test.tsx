@@ -6,7 +6,12 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { APTITUD, AVISO, AVISO_VERSION, TERMINOS } from "../../catalogo/aviso";
 import type { EstadoInicio } from "../../data/inicio";
-import { primeraSinResponder, type RespuestaPerfil, ZONA_NINGUNA } from "../../domain/puedeEntrenar";
+import {
+  MENSAJE_ERROR_GUARDAR,
+  primeraSinResponder,
+  type RespuestaPerfil,
+  ZONA_NINGUNA,
+} from "../../domain/puedeEntrenar";
 import type { Perfil as PerfilGuardado } from "../../domain/tipos";
 import { Aptitud, VistoBueno } from "./Aptitud";
 import { Aviso } from "./Aviso";
@@ -38,6 +43,7 @@ const vacio = (o: Partial<EstadoInicio> = {}): EstadoInicio => ({
   perfil: null,
   aptitudes: [],
   respondidas: [],
+  recomendacionVista: null,
   ...o,
 });
 
@@ -61,11 +67,12 @@ function Arnes({ inicial = vacio(), servicios }: { inicial?: EstadoInicio; servi
       })),
     guardarEdad: async (edad) =>
       setE((x) => ({ ...x, perfil: x.perfil === null ? perfilBase({ edad }) : { ...x.perfil, edad } })),
-    guardarAptitud: async (respuestas) =>
+    guardarAptitud: async (respuestas, id) =>
       setE((x) => ({
         ...x,
-        aptitudes: [...x.aptitudes, { id: `a${x.aptitudes.length}`, fecha: 1, respuestas, vistoBuenoMedico: false }],
+        aptitudes: [...x.aptitudes, { id, fecha: 1, respuestas, vistoBuenoMedico: false }],
       })),
+    marcarRecomendacionVista: async (id) => setE((x) => ({ ...x, recomendacionVista: id })),
     responderPerfil: async (r: RespuestaPerfil) =>
       setE((x) => {
         if (x.perfil === null) return x;
@@ -94,20 +101,53 @@ function Arnes({ inicial = vacio(), servicios }: { inicial?: EstadoInicio; servi
     </Inicio>
   );
 }
+const specF1 = import.meta.glob("/specs/requisitos/F1-inicio-perfil.md", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+
+/** El aviso de salud de la sección "Textos aprobados (D42)" de la spec, sin el formato Markdown. */
+function avisoAprobado() {
+  const md = Object.values(specF1)[0] ?? "";
+  const desde = md.indexOf("## Textos aprobados (D42)");
+  const bloque = md.slice(desde).split("### Aviso de salud")[1]?.split("### Cuestionario")[0] ?? "";
+  const lineas = bloque
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l !== "" && !l.startsWith("("));
+  const sinFormato = (t: string) => t.replace(/\*\*/g, "");
+  const titulo = sinFormato(lineas.find((l) => l.startsWith("**Antes")) ?? "");
+  const puntos = lineas.filter((l) => l.startsWith("- ")).map((l) => sinFormato(l.slice(2)));
+  const prosa = lineas.filter((l) => !l.startsWith("- ") && !l.startsWith("**Antes") && !l.startsWith("["));
+  const boton = (lineas.find((l) => l.startsWith("[")) ?? "").replace(/^\[\s*|\s*\]$/g, "");
+  return { titulo, intro: prosa[0] ?? "", puntos, cierre: prosa[1] ?? "", boton, aprobadoLeido: desde >= 0 };
+}
 const esperar = () => act(async () => {});
 
 describe("aviso de salud y términos (REQ-F1-01, REQ-F1-12)", () => {
-  it("TST-F1-001 el aviso muestra el texto aprobado y 'Acepto' lo acepta con un toque", async () => {
+  it("TST-F1-001 el aviso muestra el texto aprobado en la spec (sección 'Textos aprobados (D42)') y 'Acepto' lo acepta con un toque", async () => {
+    // El texto esperado se lee del archivo de la spec, no de constantes de la app (no hay `fs`: se importa en crudo).
+    const aprobado = avisoAprobado();
+    expect(aprobado.aprobadoLeido).toBe(true);
+    expect(aprobado.puntos).toHaveLength(5);
     const alAceptar = vi.fn();
     render(<Aviso alAceptar={alAceptar} />);
-    expect(screen.getByRole("heading", { name: AVISO.titulo })).toBeInTheDocument();
-    for (const punto of AVISO.puntos)
-      expect(
-        screen.getByText(punto.replace(/^Si algo te duele, pará\./, "").trim() || "x", { exact: false }),
-      ).toBeInTheDocument();
-    expect(screen.getByText(AVISO.cierre)).toBeInTheDocument();
+    expect(AVISO.titulo).toBe(aprobado.titulo);
+    expect(AVISO.intro).toBe(aprobado.intro);
+    expect([...AVISO.puntos]).toEqual(aprobado.puntos);
+    expect(AVISO.cierre).toBe(aprobado.cierre);
+    expect(AVISO.boton).toBe(aprobado.boton);
+    expect(screen.getByRole("heading", { name: aprobado.titulo })).toBeInTheDocument();
+    expect(screen.getByText(aprobado.intro)).toBeInTheDocument();
+    for (const punto of aprobado.puntos) {
+      // Un punto puede tener una frase en negrita (`<strong>`): se compara por el texto completo del ítem.
+      const item = screen.getAllByRole("listitem").find((li) => li.textContent === punto);
+      expect(item, punto).toBeDefined();
+    }
+    expect(screen.getByText(aprobado.cierre)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /más tarde/i })).toBeNull();
-    tocar(boton(AVISO.boton));
+    tocar(boton(aprobado.boton));
     await esperar();
     expect(alAceptar).toHaveBeenCalledTimes(1);
   });
@@ -218,7 +258,7 @@ describe("cuestionario de aptitud (REQ-F1-03, REQ-F1-04)", () => {
     for (let i = 1; i <= 7; i++) responder(i, "No");
     tocar(boton("Seguir"));
     await esperar();
-    expect(alResponder).toHaveBeenCalledWith([false, false, false, false, false, false, false]);
+    expect(alResponder).toHaveBeenCalledWith([false, false, false, false, false, false, false], expect.any(String));
   });
 
   it("TST-F1-009 con 6 de 7 respondidas señala la primera sin responder, mueve el foco y no avanza", async () => {
@@ -287,6 +327,145 @@ describe("cuestionario de aptitud (REQ-F1-03, REQ-F1-04)", () => {
     expect(screen.queryByRole("button", { name: /visto bueno/i })).toBeNull();
     fireEvent.click(boton(/volver a responder/i));
     expect(volver).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("la recomendación médica se repite hasta tocar Seguir (REQ-F1-03, TST-F1-008)", () => {
+  const conSi = {
+    id: "apt-si",
+    fecha: 1,
+    respuestas: [false, false, false, false, true, false, false],
+    vistoBuenoMedico: false,
+  };
+  const base = (o: Partial<EstadoInicio> = {}) =>
+    vacio({ aviso: { version: AVISO_VERSION, fecha: 1 }, perfil: perfilBase(), aptitudes: [conSi], ...o });
+  const servicios = (o: Partial<ServiciosInicio> = {}): ServiciosInicio => ({
+    aceptarAviso: vi.fn(),
+    guardarEdad: vi.fn(),
+    guardarAptitud: vi.fn(),
+    responderPerfil: vi.fn(),
+    marcarRecomendacionVista: vi.fn(),
+    ...o,
+  });
+
+  it("TST-F1-008 si la última respuesta tiene un 'sí' y no tocó Seguir, al reabrir la app se vuelve a ver la recomendación", () => {
+    render(<Inicio estado={base()} servicios={servicios()} />);
+    expect(screen.getByRole("status")).toHaveTextContent(APTITUD.conSi);
+    expect(screen.queryByRole("heading", { name: /objetivo/i })).toBeNull();
+  });
+
+  it("TST-F1-008 tocar Seguir guarda que la vio, con el id de esa respuesta", async () => {
+    const marcar = vi.fn(async () => {});
+    render(<Inicio estado={base()} servicios={servicios({ marcarRecomendacionVista: marcar })} />);
+    tocar(boton("Seguir"));
+    await esperar();
+    expect(marcar).toHaveBeenCalledWith("apt-si");
+  });
+
+  it("TST-F1-008 ya vista, o con el visto bueno dado, o con todo 'no', no se muestra", () => {
+    const casos = [
+      base({ recomendacionVista: "apt-si" }),
+      base({ aptitudes: [{ ...conSi, vistoBuenoMedico: true }] }),
+      base({ aptitudes: [{ ...conSi, respuestas: [false, false, false, false, false, false, false] }] }),
+    ];
+    for (const estado of casos) {
+      const { unmount } = render(<Inicio estado={estado} servicios={servicios()} />);
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(screen.getByRole("heading", { name: /objetivo/i })).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("TST-F1-008 una respuesta nueva con 'sí' vuelve a mostrar la recomendación aunque la anterior ya se hubiera visto", () => {
+    const nueva = { ...conSi, id: "apt-nueva", fecha: 2 };
+    render(
+      <Inicio estado={base({ aptitudes: [conSi, nueva], recomendacionVista: "apt-si" })} servicios={servicios()} />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(APTITUD.conSi);
+  });
+
+  it("TST-F1-008 si guardar que la vio falla, se avisa sin datos y se puede reintentar", async () => {
+    const marcar = vi
+      .fn<(id: string) => Promise<void>>()
+      .mockRejectedValueOnce(new Error("ARGFIT-D2-GENERACION"))
+      .mockResolvedValueOnce(undefined);
+    render(<Inicio estado={base()} servicios={servicios({ marcarRecomendacionVista: marcar })} />);
+    tocar(boton("Seguir"));
+    await esperar();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    tocar(boton("Seguir"));
+    await esperar();
+    expect(marcar).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("si guardar falla, se avisa sin mostrar datos y se puede reintentar (REQ-F1-01, REQ-F1-02, REQ-F1-03, REQ-F1-04)", () => {
+  const generacion = () => new Error("ARGFIT-D2-GENERACION casi-secreto-30");
+
+  it("TST-F1-001 el aviso: si aceptar falla muestra el mensaje y el botón sigue disponible", async () => {
+    const alAceptar = vi.fn<() => Promise<void>>().mockRejectedValueOnce(generacion()).mockResolvedValueOnce(undefined);
+    render(<Aviso alAceptar={alAceptar} />);
+    tocar(boton(AVISO.boton));
+    await esperar();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(document.body.textContent).not.toContain("casi-secreto");
+    tocar(boton(AVISO.boton));
+    await esperar();
+    expect(alAceptar).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F1-004 la edad: si guardar falla muestra el mensaje, sin la edad ni el error, y se puede reintentar", async () => {
+    const alGuardar = vi.fn<(e: number) => Promise<void>>().mockRejectedValueOnce(generacion()).mockResolvedValueOnce();
+    render(<Edad alGuardar={alGuardar} />);
+    fireEvent.change(screen.getByLabelText(/tu edad/i), { target: { value: "34" } });
+    tocar(boton("Seguir"));
+    await esperar();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(screen.getByRole("alert").textContent).not.toMatch(/34|casi-secreto/);
+    tocar(boton("Seguir"));
+    await esperar();
+    expect(alGuardar).toHaveBeenCalledTimes(2);
+  });
+
+  it("TST-F1-007 la aptitud: si guardar falla muestra el mensaje, conserva lo elegido y reintenta con el mismo id", async () => {
+    const alResponder = vi
+      .fn<(r: boolean[], id: string) => Promise<void>>()
+      .mockRejectedValueOnce(generacion())
+      .mockResolvedValueOnce(undefined);
+    render(<Aptitud alResponder={alResponder} />);
+    for (let i = 1; i <= 7; i++) {
+      const grupo = screen.getByRole("group", { name: new RegExp(`^${i}\\. `) });
+      const no = Array.from(grupo.querySelectorAll("label"))
+        .find((l) => l.textContent === "No")
+        ?.querySelector("input");
+      if (!no) throw new Error("sin radio");
+      tocar(no);
+    }
+    tocar(boton("Seguir"));
+    await esperar();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(document.body.textContent).not.toContain("casi-secreto");
+    tocar(boton("Seguir"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(alResponder.mock.calls[1]?.[1]).toBe(alResponder.mock.calls[0]?.[1]);
+  });
+
+  it("TST-F1-010 el visto bueno: si confirmar falla muestra el mensaje y se puede reintentar", async () => {
+    const alConfirmar = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(generacion())
+      .mockResolvedValueOnce(undefined);
+    render(<VistoBueno activo alConfirmar={alConfirmar} alVolverAResponder={vi.fn()} />);
+    fireEvent.click(boton(/visto bueno de un médico/i));
+    fireEvent.click(boton("Confirmo"));
+    await esperar();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(document.body.textContent).not.toContain("casi-secreto");
+    fireEvent.click(boton("Confirmo"));
+    await esperar();
+    expect(alConfirmar).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -456,6 +635,22 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     );
     expect(screen.queryByRole("heading", { name: "Tu plan" })).toBeNull();
     expect(screen.getByRole("button", { name: "Listo" })).toBeInTheDocument();
+  });
+
+  it("TST-F1-017 si guardar una respuesta falla, se avisa sin datos y se puede reintentar", async () => {
+    const alResponder = vi
+      .fn<(r: RespuestaPerfil) => Promise<void>>()
+      .mockRejectedValueOnce(new Error("ARGFIT-D2-GENERACION casi-secreto"))
+      .mockResolvedValueOnce(undefined);
+    render(<Perfil perfil={perfilBase()} respondidas={[]} alResponder={alResponder} />);
+    opcion("Fuerza");
+    await esperar();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(document.body.textContent).not.toContain("casi-secreto");
+    opcion("Fuerza");
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("TST-F1-027 todos los botones y opciones del inicio miden 44 px o más de alto", () => {

@@ -1,7 +1,7 @@
 // REQ-F2-02 · REQ-F2-03 · REQ-F6-04 · TST-F2-003 · TST-F2-004 · TST-F2-005 · TST-F2-006 · TASK-F2-02
 // `disponible` y `alternativaPara` (DES-F2-02). Funciones puras: el mismo filtro lo usan el armador, las alternativas y
 // las recomendaciones.
-import { BIBLIOTECA } from "../catalogo/biblioteca";
+import { ALTERNATIVAS_PAR43, BIBLIOTECA } from "../catalogo/biblioteca";
 import { proponibles } from "./progresion/zonas";
 import type { Ejercicio, Perfil } from "./tipos";
 
@@ -20,7 +20,7 @@ export function disponible(ejercicio: Pick<Ejercicio, "lugar" | "equipo">, perfi
 
 /**
  * Alternativa a un ejercicio: de `alternativas[zona]` (primero la zona del dolor, después las del propio ejercicio) la
- * primera disponible, sin carga alta para ninguna zona a evitar (las declaradas más la del dolor) y no bloqueada; si
+ * primera disponible (si el ejercicio no trae lista para la zona del dolor, la de PAR-43), sin carga alta para ninguna zona a evitar (las declaradas más la del dolor) y no bloqueada; si
  * ninguna, la primera del mismo patrón con las mismas condiciones, en el orden de la biblioteca; si ninguna, `null`.
  */
 export function alternativaPara(
@@ -44,7 +44,9 @@ export function alternativaPara(
   );
   const porId = new Map(posibles.map((e) => [e.id, e]));
   for (const z of ordenZonas) {
-    for (const id of ejercicio.alternativas[z] ?? []) {
+    // Una zona del dolor que el ejercicio no declara usa la lista de PAR-43 de esa zona.
+    const lista = ejercicio.alternativas[z] ?? (z === zonaDolor ? ALTERNATIVAS_PAR43[z] : undefined) ?? [];
+    for (const id of lista) {
       const e = porId.get(id);
       if (e !== undefined) return e;
     }
