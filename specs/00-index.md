@@ -1,5 +1,5 @@
 ---
-version: 0.1.38
+version: 0.1.39
 ---
 
 # Mapa de specs
@@ -37,7 +37,7 @@ version: 0.1.38
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
 | `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
-| `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
+| `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.1.2 | aprobado |
 | `specs/tareas/F7-personaje-tareas.md` | 4 Tareas | 0.1.0 | aprobado |
 | `specs/tareas/F8-misiones-tareas.md` | 4 Tareas | 0.1.0 | aprobado |
 | `specs/tareas/F10-evolucion-tareas.md` | 4 Tareas | 0.1.0 | aprobado |
