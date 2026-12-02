@@ -138,6 +138,10 @@ version: 0.1.1
 | 2026-12-02 | `specs/01-alcance.md` | 0.14.0 | D44: prueba gratis de 7 días (PAR-71) |
 | 2026-12-02 | `specs/requisitos/F12-suscripcion-cuentas.md` | 0.3.1 | D44 = a (REQ-F12-12, TST-F12-027 y 028) y OK de Mauro: 12 REQ, 28 TST |
 | 2026-12-02 | `specs/00-index.md` | 0.1.32 | Alcance 0.14.0 y F12 aprobados |
+| 2026-12-02 | `specs/diseno/F12-suscripcion.md` | 0.1.0 | Borrador del diseño de F12: 6 DES, proveedores como `[SUPUESTO]` |
+| 2026-12-02 | `specs/tareas/F12-suscripcion-tareas.md` | 0.1.0 | Borrador de tareas de F12: 6 TASK críticas |
+| 2026-12-02 | `specs/tareas/00-lotes.md` | 0.2.0 | Lote 8: F12, después del MVP |
+| 2026-12-02 | `specs/00-index.md` | 0.1.33 | Diseño y tareas de F12 |
 
 ## Cierre de la Fase 4 (borrador, espera el OK de Mauro)
 
