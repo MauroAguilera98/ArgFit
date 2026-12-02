@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 111 REQ · 48 DES · 286 TST (0 con test en el código) · 39 TASK.
+Totales: 122 REQ · 48 DES · 311 TST (0 con test en el código) · 39 TASK.
 
 ## Por requisito
 
@@ -29,6 +29,17 @@ Totales: 111 REQ · 48 DES · 286 TST (0 con test en el código) · 39 TASK.
 | REQ-F11-02 | specs/requisitos/F11-logros.md | Could | DES-D1-03, DES-F11-01 | TST-F11-003, TST-F11-004 | TASK-F11-01 |
 | REQ-F11-03 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-005, TST-F11-006 | TASK-F11-01 |
 | REQ-F11-04 | specs/requisitos/F11-logros.md | Could | DES-F11-02 | TST-F11-007, TST-F11-008 | TASK-F11-01 |
+| REQ-F12-01 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-001, TST-F12-002 | — |
+| REQ-F12-02 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-003, TST-F12-004, TST-F12-005 | — |
+| REQ-F12-03 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-006, TST-F12-007 | — |
+| REQ-F12-04 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-008, TST-F12-009 | — |
+| REQ-F12-05 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-010, TST-F12-011 | — |
+| REQ-F12-06 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-012, TST-F12-013, TST-F12-025 | — |
+| REQ-F12-07 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-014, TST-F12-015, TST-F12-016 | — |
+| REQ-F12-08 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-017, TST-F12-018 | — |
+| REQ-F12-09 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-019, TST-F12-020 | — |
+| REQ-F12-10 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-021, TST-F12-022 | — |
+| REQ-F12-11 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-023, TST-F12-024 | — |
 | REQ-F2-01 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-01 | TST-F2-001, TST-F2-002 | TASK-F2-01 |
 | REQ-F2-02 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-003, TST-F2-004 | TASK-F2-02 |
 | REQ-F2-03 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-005, TST-F2-006, TST-F2-007 | TASK-F2-01 |
@@ -174,6 +185,31 @@ Totales: 111 REQ · 48 DES · 286 TST (0 con test en el código) · 39 TASK.
 | TST-F11-006 | REQ-F11-03 | negativo | TASK-F11-01 | — |
 | TST-F11-007 | REQ-F11-04 | feliz | TASK-F11-01 | — |
 | TST-F11-008 | REQ-F11-04 | negativo | TASK-F11-01 | — |
+| TST-F12-001 | REQ-F12-01 | feliz | — | — |
+| TST-F12-002 | REQ-F12-01 | negativo | — | — |
+| TST-F12-003 | REQ-F12-02 | feliz | — | — |
+| TST-F12-004 | REQ-F12-02 | negativo | — | — |
+| TST-F12-005 | REQ-F12-02 | riesgo | — | — |
+| TST-F12-006 | REQ-F12-03 | feliz | — | — |
+| TST-F12-007 | REQ-F12-03 | negativo | — | — |
+| TST-F12-008 | REQ-F12-04 | feliz | — | — |
+| TST-F12-009 | REQ-F12-04 | negativo | — | — |
+| TST-F12-010 | REQ-F12-05 | feliz | — | — |
+| TST-F12-011 | REQ-F12-05 | negativo | — | — |
+| TST-F12-012 | REQ-F12-06 | feliz | — | — |
+| TST-F12-013 | REQ-F12-06 | borde | — | — |
+| TST-F12-025 | REQ-F12-06 | negativo | — | — |
+| TST-F12-014 | REQ-F12-07 | feliz | — | — |
+| TST-F12-015 | REQ-F12-07 | negativo | — | — |
+| TST-F12-016 | REQ-F12-07 | borde | — | — |
+| TST-F12-017 | REQ-F12-08 | feliz | — | — |
+| TST-F12-018 | REQ-F12-08 | negativo | — | — |
+| TST-F12-019 | REQ-F12-09 | feliz | — | — |
+| TST-F12-020 | REQ-F12-09 | negativo | — | — |
+| TST-F12-021 | REQ-F12-10 | feliz | — | — |
+| TST-F12-022 | REQ-F12-10 | negativo | — | — |
+| TST-F12-023 | REQ-F12-11 | negativo | — | — |
+| TST-F12-024 | REQ-F12-11 | feliz | — | — |
 | TST-F2-001 | REQ-F2-01 | feliz | TASK-F2-01 | — |
 | TST-F2-002 | REQ-F2-01 | negativo | TASK-F2-01 | — |
 | TST-F2-003 | REQ-F2-02 | feliz | TASK-F2-02 | — |

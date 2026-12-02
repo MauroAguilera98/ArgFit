@@ -5,6 +5,7 @@ Reemplaza a `handoff.md` y `pasos-al-volver.md` de Infiltown. §0 y §1 se leen 
 Fase 3 cerrada (PR #10 mergeado). Fase 4 (tareas) en borrador: 39 TASK en 7 lotes (`specs/tareas/00-lotes.md`), espera el OK de Mauro. Después, Fase 5 desde el lote 1 (base). Antes de TASK-F1-01, Mauro aprueba el texto del aviso y de las 7 preguntas de aptitud. Mauro pidió gastar menos tokens.
 
 ## 1. Lo último
+- 2026-12-02: F12 (suscripción, cuentas y roles, post-MVP) en borrador: alcance 0.13.0 y `specs/requisitos/F12-suscripcion-cuentas.md` 0.1.0. D42 = a (Google Play primero), D43 = a (cuenta externa, Google o correo). Abiertas D44 (prueba gratis) y D45 (cómo pagan en iPhone). Rama aparte del lote 1.
 - 2026-12-02: PR #10 mergeado (Fase 3 cerrada). Fase 4 en borrador: 39 TASK, 7 lotes.
 - 2026-12-02: Fase 3 aprobada: "todas como recomendás" (D28 a D41, a). Enmiendas en alcance 0.12.0 y requisitos F1, F4 a F8.
 - 2026-12-02: segunda revisión crítica de la Fase 3: fallas corregidas; D28 a D37 abiertas para Mauro; hueco de DES en F1, F2, F3, F10 y F11 detectado.

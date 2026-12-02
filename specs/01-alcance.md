@@ -1,12 +1,12 @@
 ---
-version: 0.12.0
+version: 0.13.0
 ---
 
 # ArgFit · Alcance y reglas del juego (Fase 1)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.3.3).** Cualquier cambio pasa por versión y changelog.
 
-Changelog: 0.12.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): PAR-07, PAR-11 y PAR-29. 0.11.0 (2026-12-02) D24: el tope semanal se mide contra la carga con la que empezó la semana (PAR-33). D25: los ejercicios sin carga en kg progresan +2 reps hasta 15 o +5 s hasta 60 s, después una variante más difícil (PAR-30). D26: la misión semanal va aparte del tope diario (PAR-06). D27: un archivo importado con un valor fuera de rango se rechaza entero. 0.10.0 (2026-12-02) D20: carga inicial sugerida según marca del test, nivel y zonas (PAR-59, REQ-F6-14). 0.9.0 (2026-12-02) Pedido de Mauro: el nivel de experiencia (principiante, intermedio, avanzado) lo elige cada persona y cambia las recomendaciones (PAR-59); la app es para todos los niveles. 0.8.0 (2026-12-02) D21: de 1 a 6 días por semana para todas las personas, con tipos de rutina según los días (PAR-58); siempre al menos 1 día de descanso. 0.7.0 (2026-12-02) D19: al borrar un registro, la XP se recalcula con los registros que quedan (PAR-11). 0.6.0 (2026-12-02) D17: Disciplina cuenta solo los días de entrenamiento (PAR-29). 0.5.0 (2026-12-02) D15: el peso muerto rumano (con mancuernas y a una pierna) se suma a la lista lumbar de PAR-43. 0.4.0 (2026-12-02) D11: Mauro aprueba las listas de carga alta de cervical, hombro, codo y muñeca, cadera, rodilla y tobillo (PAR-43). 0.3.3 (2026-12-02) OK de Mauro; D7 (lista lumbar como está) y D9 (gimnasio y casa con equipo) cerradas. 0.3.2 (2026-12-02) Mauro confirma el enfoque general: cada persona edita su rutina cuando quiera y la app recomienda según lo que declara (F4, PAR-57). 0.3.1 (2026-12-02) D10 decidida: grupo de prueba primero. 0.3.0 (2026-12-02) la app es para todo público: el onboarding pregunta lugar, equipo, días y zonas sensibles a cada persona, y las reglas se adaptan a lo que declare; las respuestas de Mauro pasan a ser su perfil de usuario de prueba; cuestionario de aptitud, edad mínima y ajuste por sexo; lanzamiento público condicionado (D10). 0.2.0 (2026-12-02) respuestas de Mauro: rutina por plantilla o propia con recomendaciones, gimnasio, lesión lumbar, rango que baja solo tras inactividad larga y re-test, sin validación profesional en el corto plazo, estándares de fuerza elegidos por Claude. 0.1.0 (2026-12-01) primer borrador.
+Changelog: 0.13.0 (2026-12-02) F12 (suscripción, cuentas y roles) entra como feature posterior al MVP: precios (PAR-68, PAR-69), uso sin conexión hasta la fecha de cobro (PAR-70), qué guarda el servidor (P2), D42 y D43 respondidas. 0.12.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): PAR-07, PAR-11 y PAR-29. 0.11.0 (2026-12-02) D24: el tope semanal se mide contra la carga con la que empezó la semana (PAR-33). D25: los ejercicios sin carga en kg progresan +2 reps hasta 15 o +5 s hasta 60 s, después una variante más difícil (PAR-30). D26: la misión semanal va aparte del tope diario (PAR-06). D27: un archivo importado con un valor fuera de rango se rechaza entero. 0.10.0 (2026-12-02) D20: carga inicial sugerida según marca del test, nivel y zonas (PAR-59, REQ-F6-14). 0.9.0 (2026-12-02) Pedido de Mauro: el nivel de experiencia (principiante, intermedio, avanzado) lo elige cada persona y cambia las recomendaciones (PAR-59); la app es para todos los niveles. 0.8.0 (2026-12-02) D21: de 1 a 6 días por semana para todas las personas, con tipos de rutina según los días (PAR-58); siempre al menos 1 día de descanso. 0.7.0 (2026-12-02) D19: al borrar un registro, la XP se recalcula con los registros que quedan (PAR-11). 0.6.0 (2026-12-02) D17: Disciplina cuenta solo los días de entrenamiento (PAR-29). 0.5.0 (2026-12-02) D15: el peso muerto rumano (con mancuernas y a una pierna) se suma a la lista lumbar de PAR-43. 0.4.0 (2026-12-02) D11: Mauro aprueba las listas de carga alta de cervical, hombro, codo y muñeca, cadera, rodilla y tobillo (PAR-43). 0.3.3 (2026-12-02) OK de Mauro; D7 (lista lumbar como está) y D9 (gimnasio y casa con equipo) cerradas. 0.3.2 (2026-12-02) Mauro confirma el enfoque general: cada persona edita su rutina cuando quiera y la app recomienda según lo que declara (F4, PAR-57). 0.3.1 (2026-12-02) D10 decidida: grupo de prueba primero. 0.3.0 (2026-12-02) la app es para todo público: el onboarding pregunta lugar, equipo, días y zonas sensibles a cada persona, y las reglas se adaptan a lo que declare; las respuestas de Mauro pasan a ser su perfil de usuario de prueba; cuestionario de aptitud, edad mínima y ajuste por sexo; lanzamiento público condicionado (D10). 0.2.0 (2026-12-02) respuestas de Mauro: rutina por plantilla o propia con recomendaciones, gimnasio, lesión lumbar, rango que baja solo tras inactividad larga y re-test, sin validación profesional en el corto plazo, estándares de fuerza elegidos por Claude. 0.1.0 (2026-12-01) primer borrador.
 
 ## 1. Contexto
 
@@ -20,7 +20,7 @@ Changelog: 0.12.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): PAR-07,
 | Dónde entrena | Lo elige cada persona en el inicio: gimnasio completo o casa con equipo básico (mancuernas, bandas, barra de dominadas) Solo peso corporal queda para después del MVP (D9). Días por semana (1 a 6, PAR-58) y minutos por sesión (30, 45 o 60), también a elección. Mauro: gimnasio. |
 | Salud y postura | Cada persona puede declarar zonas sensibles o lesiones: lumbar, cervical, hombro, codo y muñeca, cadera, rodilla, tobillo. Las reglas de §3.4 se aplican por zona. La lumbar es la primera zona que se especifica completa, porque es el caso de Mauro y uno de los más comunes. La postura se trabaja por salud general. |
 | Quién arma la rutina | Cada persona elige una rutina plantilla o carga la suya. La app recomienda: ajusta cargas, suma movilidad y postura según el test, propone alternativas para ejercicios contraindicados y avisa si a la rutina le falta un patrón de movimiento. |
-| Negocio | Sin precios, pagos ni publicidad en el MVP. |
+| Negocio | Sin precios, pagos ni publicidad en el MVP: el grupo de prueba usa la app gratis. Antes del lanzamiento público entra F12: suscripción de 1,99 USD por mes o 12 USD por año (PAR-68, PAR-69), cobrada por la tienda de apps (D42), sin publicidad. Las cuentas admin y tester no pagan. |
 | Referencia | Investigación de mercado: https://claude.ai/artifact/JR1L3DD4XPdXHavJGD4Mf9. Se toman ideas del género, sin copiar nombres, textos, arte ni interfaz de otras apps. |
 
 ## 2. Principios
@@ -30,7 +30,7 @@ Todo requisito, diseño y test se valida contra estos principios. Si dos chocan,
 | ID | Principio | Cómo se mide |
 |---|---|---|
 | P1 | **Seguridad física primero.** La app no diagnostica ni trata. La progresión de carga tiene topes numéricos (PAR-30 a PAR-38). El dolor o una lesión declarada siempre ganan sobre la progresión. La app avisa con claridad que no reemplaza a un profesional, y hace un cuestionario de aptitud antes del primer entrenamiento (PAR-47). Como las reglas de salud no las validó un profesional, son conservadoras por defecto y el lanzamiento público espera a esa revisión (PAR-45, D10). | 0 sugerencias de carga por encima de los topes en los tests de reglas. Aviso aceptado antes del primer uso. Dolor ≥ PAR-34 corta el ejercicio en el 100 % de los casos. |
-| P2 | **Privacidad.** Los datos personales y de salud quedan en el dispositivo. No sale nada sin consentimiento explícito. Exportar y borrar todo se puede en cualquier momento. | 0 pedidos de red con datos del usuario en el MVP. Exportar completo en ≤ 3 toques. Borrar todo deja 0 registros. |
+| P2 | **Privacidad.** Los datos personales y de salud quedan en el dispositivo. No sale nada sin consentimiento explícito. Exportar y borrar todo se puede en cualquier momento. | 0 pedidos de red con datos del usuario en el MVP. Desde F12, el servidor recibe solo cuenta, correo, rol y estado de la suscripción (REQ-F12-02); nunca entrenamientos ni datos de salud. Exportar completo en ≤ 3 toques. Borrar todo deja 0 registros. |
 | P3 | **Integridad de datos.** Ninguna sesión, medida o XP se pierde ni se duplica: sin conexión, al cerrar a mitad de guardar, al actualizar la app o al migrar datos. | 0 pérdidas y 0 duplicados en los tests de cierre a mitad, doble tap, dos pestañas y migración. Una serie queda guardada ≤ 1 s después de confirmarla. |
 | P4 | **Motivar sin castigar.** Faltar nunca te quita nivel, XP ni rangos. Nada de progreso pago, urgencia falsa ni patrones oscuros. El descanso planificado cuenta como cumplido. | 0 reglas que resten XP, nivel o rango por inactividad. 0 temporizadores de urgencia o mensajes de culpa. |
 | P5 | **Progreso honesto.** Atributos y niveles salen de registros y medidas reales, con reglas deterministas: los mismos datos dan siempre el mismo resultado, y cada número explica de dónde sale. | Recalcular desde cero da el mismo XP, nivel y atributos. Cada atributo muestra su fórmula y sus datos fuente. |
@@ -144,6 +144,14 @@ Todo lo de esta sección es consejo de salud: **lo decide Mauro**. No hay valida
 | PAR-66 | Registrar una serie | ≤ 3 toques si repite la carga y las reps de la serie anterior | toques | Que registrar no corte el entrenamiento. |
 | PAR-67 | Historial grande | Con 1 año de datos (≈ 200 sesiones, 5.000 series) el historial abre en < 1 s | s | Que la app no se ponga lenta con el uso. |
 
+### 3.7 Suscripción (F12, después del MVP)
+
+| ID | Nombre | Valor | Unidad | Por qué |
+|---|---|---|---|---|
+| PAR-68 | Precio mensual | 1,99 | USD por mes | Decisión de Mauro (2026-12-02). Admin y tester no pagan. |
+| PAR-69 | Precio anual | 12 | USD por año | Decisión de Mauro (2026-12-02): equivale a 1 USD por mes. |
+| PAR-70 | Uso sin conexión | Hasta la fecha de fin del período pagado guardada en la última verificación; después, bloqueo hasta verificar con conexión (exportar y borrar siguen disponibles) | fecha | Decisión de Mauro (2026-12-02): se entrena sin internet en el gimnasio sin regalar períodos impagos. |
+
 ## 4. Features del MVP
 
 En orden de prioridad. Cada una tendrá su archivo de requisitos en la Fase 2.
@@ -164,17 +172,23 @@ En orden de prioridad. Cada una tendrá su archivo de requisitos en la Fase 2.
 
 La instalación como app y el uso sin conexión no son una feature aparte: los cubren P3, P6 y el diseño base de la Fase 3.
 
+### Después del MVP, antes del lanzamiento público
+
+| ID | Feature | Qué incluye | Prioridad |
+|---|---|---|---|
+| F12 | Suscripción, cuentas y roles | Cuenta con Google o enlace por correo (D43), roles persona, tester y admin (los dos últimos gratis, asignados a mano por Mauro), planes mensual y anual por la tienda de apps (D42), uso sin conexión hasta la fecha de cobro y bloqueo después sin verificar (PAR-70), exportar y borrar siempre disponibles. Requisitos en `specs/requisitos/F12-suscripcion-cuentas.md`. | Must para el lanzamiento público |
+
 ### Fuera de alcance del MVP
 
 - Cámara: contador de reps y análisis de postura.
-- Cuentas, servidor y sincronización entre dispositivos.
+- Cuentas y servidor (entran con F12, después del MVP). Sincronización de entrenamientos entre dispositivos.
 - Amigos, rankings, gremios, jefes, equipo, monedas o tienda.
 - Recomendaciones con IA y generación automática de rutinas desde cero.
 - Lanzamiento público, hasta que se cumpla PAR-45.
 - Entrenamiento solo con peso corporal, sin equipo (D9).
 - Integración con relojes o con Apple Health y Google Fit.
 - Nutrición y calorías.
-- Precios, pagos y publicidad.
+- Precios y pagos (entran con F12, después del MVP). Publicidad.
 - Notificaciones push.
 - Videos propios de ejercicios.
 
@@ -202,3 +216,5 @@ D2 y D3 eran sobre Mauro como usuario: desde 0.3.0 son su perfil de prueba, y la
 | D27 | ¿Qué pasa al importar un valor fuera de rango? | a) Se rechaza el archivo entero (2026-12-02) | REQ-F9-02, REQ-F6-16 |
 | D17 | ¿Qué cuenta en Disciplina? | Solo los días de entrenamiento (2026-12-02) | PAR-29, F7 |
 | D15 | ¿Peso muerto rumano en la lista lumbar? | Sí, como opción que se mantiene confirmando (2026-12-02) | PAR-43, F2 |
+| D42 | ¿Cómo se cobra la suscripción? | a) Por la tienda de apps: Google Play primero, App Store después; implica empaquetar la PWA como app de Android (2026-12-02) | F12, PAR-68, PAR-69 |
+| D43 | ¿Dónde viven las cuentas y con qué login? | a) Servicio de cuentas externo, con Google o enlace por correo, sin contraseña (2026-12-02) | F12, P2 |
