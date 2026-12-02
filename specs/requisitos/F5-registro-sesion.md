@@ -6,7 +6,7 @@ version: 0.3.0
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F5, P3, P6, PAR-02, PAR-07, PAR-11, PAR-34, PAR-40, PAR-55, PAR-61, PAR-66, PAR-67). Las sugerencias de carga y las reacciones al dolor son de F6; la XP, de F7.
 
-Changelog: 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08. 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -138,9 +138,9 @@ Cuando la persona la corrige a 80 kg
 Entonces la próxima carga sugerida se recalcula con 80 kg
 
 #### TST-F5-017 · negativo
-Dado una sesión completa que dio 100 XP
+Dado una sesión completa que dio 100 XP y cumplió la misión "Completá la sesión de hoy" (20 XP)
 Cuando la persona la borra y confirma
-Entonces la XP total baja exactamente 100
+Entonces la XP total baja exactamente 120 (D32)
 Y si cancela, no cambia nada
 
 ### REQ-F5-09 · Terminar la sesión · Must

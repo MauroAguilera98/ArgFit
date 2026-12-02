@@ -1,0 +1,23 @@
+---
+version: 0.1.0
+---
+
+# Lotes de la Fase 5 (orden de implementación)
+
+Estado: **borrador, espera el OK de Mauro.** 39 TASK en 10 archivos (`specs/tareas/`). Una rama y un PR por lote (`lote/<n>-<tema>`); Mauro revisa y mergea. Dentro de un lote, las TASK van en el orden de la tabla cuando una depende de otra del mismo lote. Las críticas llevan dos verificadores críticos; las demás, uno.
+
+Changelog: 0.1.0 (2026-12-02) primer borrador.
+
+| Lote | Tema | TASK | Críticas | Depende de |
+|---|---|---|---|---|
+| 1 | Base | TASK-D1-01, TASK-D1-02, TASK-D2-01, TASK-D2-06 | 3 de 4 | — |
+| 2 | Motor de reglas | TASK-D3-01, TASK-D3-02, TASK-D3-03, TASK-D3-04, TASK-D3-06, TASK-D3-08 | 3 de 6 | lote 1 |
+| 3 | Biblioteca, inicio y dolor | TASK-F2-01, TASK-F2-02, TASK-F2-03, TASK-F1-01, TASK-F1-02, TASK-D3-05, TASK-D3-07 | 7 de 7 | lotes 1 y 2 |
+| 4 | Datos de la sesión | TASK-D2-02, TASK-D2-03, TASK-D2-04, TASK-D2-05 | 4 de 4 | lotes 1 a 3 |
+| 5 | Plan y evaluación | TASK-F4-01, TASK-F4-04, TASK-F4-02, TASK-F4-03, TASK-F3-01, TASK-F3-02, TASK-F3-03, TASK-F1-03 | 6 de 8 | lotes 2 y 3 |
+| 6 | Registro de la sesión | TASK-F5-01, TASK-F5-04, TASK-F5-02, TASK-F5-03 | 2 de 4 | lotes 4 y 5 |
+| 7 | Personaje, misiones, evolución y logros | TASK-F7-01, TASK-F8-01, TASK-F8-02, TASK-F10-01, TASK-F10-02, TASK-F11-01 | 1 de 6 | lotes 2, 5 y 6 |
+
+Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
+
+**Antes de TASK-F1-01** Mauro aprueba el texto del aviso de salud y las 7 preguntas de aptitud (`[NECESITA ACLARACIÓN]` en REQ-F1-01 y REQ-F1-03). El resto de los lotes no espera por eso.

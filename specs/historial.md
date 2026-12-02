@@ -127,3 +127,18 @@ version: 0.1.1
 | 2026-12-02 | `specs/diseno/` (11 archivos) | PATCH | OK de Mauro: "todas como recomendás" (D28 a D41, todas a). Diseño aprobado |
 | 2026-12-02 | Cierre de la Fase 3 | — | Tres pasadas de dos verificadores críticos; 111 REQ con DES; `npm run specs` OK · 48 DES |
 | 2026-12-02 | `specs/00-index.md` | 0.1.28 | Versiones y estados |
+| 2026-12-02 | `specs/requisitos/F5-registro-sesion.md` | 0.3.0 | TST-F5-017 alineado con D32: borrar la sesión resta también la misión que cumplía (120 XP) |
+| 2026-12-02 | `specs/tareas/` (11 archivos) | 0.1.0 | Fase 4: 39 TASK en 7 lotes; cada REQ y cada TST con su TASK |
+| 2026-12-02 | `specs/00-index.md` | 0.1.29 | Archivos de tareas |
+
+## Cierre de la Fase 4 (borrador, espera el OK de Mauro)
+
+- **Matriz:** `npm run specs` OK · 111 REQ · 286 TST · 48 DES · 39 TASK. Todos los REQ tienen DES y TASK; todos los TST tienen TASK.
+- **Huecos:** texto del aviso de salud (REQ-F1-01) y de las 7 preguntas de aptitud (REQ-F1-03), `[NECESITA ACLARACIÓN]`; frenan solo TASK-F1-01.
+- **Contradicciones:** ninguna abierta. TST-F5-017 se alineó con D32 en esta fase.
+- **Top 5 de riesgos:**
+  1. Reglas de salud sin validación profesional (PAR-45): mitigado con reglas conservadoras, test de propiedades con oráculo independiente (TASK-D3-07) y grupo de prueba de hasta 20 personas.
+  2. Pérdida de datos locales (el navegador borra, una migración falla): `persist()`, recordatorio de exportar, fixtures por versión y upgrade atómico (TASK-D2-05, TASK-D2-06).
+  3. Escrituras concurrentes o tardías (dos pestañas, pestaña congelada): candado, `meta.generacion` y e2e con dos contextos (TASK-D2-02).
+  4. Safari en iPhone: sin Web Locks ni `persist()` en algunas versiones; e2e en WebKit móvil y alternativa con `BroadcastChannel` (TASK-D1-02, TASK-D2-02).
+  5. Rendimiento con un año de datos en gama media: presupuestos medidos en e2e con CPU ×4 (TASK-F5-03, TASK-F10-02).
