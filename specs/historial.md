@@ -15,6 +15,7 @@ version: 0.1.0
 | 2026-12-02 | `specs/00-index.md` | 0.1.2 | Versión del alcance |
 | 2026-12-02 | `specs/01-alcance.md` | 0.3.0 | La app es para todo público: zonas sensibles por persona (PAR-38, 43, 44, 46), cuestionario de aptitud (PAR-47), edad mínima (PAR-48), ajuste por sexo (PAR-49), lanzamiento público condicionado (PAR-45, D10), lugares del MVP (D9). D8 sale |
 | 2026-12-02 | `specs/00-index.md` | 0.1.3 | Versión del alcance |
+| 2026-12-02 | `specs/01-alcance.md` | 0.3.1 | D10: grupo de prueba primero, público después de la revisión profesional |
 
 ## Revisión (cierres de TASK y de fase)
 
