@@ -17,6 +17,8 @@ import { type DatosSesion, type FichaSesion, type ServiciosSesion, Sesion } from
 
 afterEach(cleanup);
 
+type DatosResumenMinimo = Awaited<ReturnType<ServiciosSesion["terminar"]>>;
+
 const PRESS = BIBLIOTECA.find((e) => e.id === "EJ-025") as Ejercicio; // press banca con barra, paso 1,25 kg
 let base: BaseDePrueba;
 let db: BaseDePrueba["db"];
@@ -88,6 +90,7 @@ async function servicios(o: Partial<ServiciosSesion> = {}): Promise<ServiciosSes
     marcar: async () => undefined,
     terminar: vi.fn().mockResolvedValue({ sesion: null, series: [], proximas: [] }),
     seguirAqui: async () => true,
+    sugerirProfesional: async (serie) => (await db.bloqueos.get(serie.id)) !== undefined,
     ...o,
   };
 }
@@ -257,6 +260,64 @@ describe("registrar una serie (DES-F5-01)", () => {
   });
 });
 
+describe("carga sobre el tope con el diálogo abierto (REQ-F6-03, REQ-F6-04)", () => {
+  const conReferencia = (): FichaSesion => {
+    const f = ficha();
+    return {
+      ...f,
+      sugerencia: { ...f.sugerencia, datos: { ...f.sugerencia.datos, referencia: 10000, estricto: false } },
+    };
+  };
+  const abrirDialogo = async () => {
+    const sesion = await abrirSesion();
+    const previa = serieGuardada(1, { diaLogico: sesion.diaLogico });
+    const guardar = vi.fn(async (serie: Serie, sobreTope: boolean) => {
+      const ctx = { db, generacion: base.generacion, candado: { esDueno: () => true } };
+      return guardarSerie(ctx, { serie, modo: "kg", ejercicios: BIBLIOTECA, ahora: Date.now(), sobreTope });
+    });
+    render(
+      <Sesion
+        datos={datos(sesion, [previa], { fichas: [conReferencia()] })}
+        servicios={await servicios({ guardar })}
+      />,
+    );
+    escribir(/^Carga/, "115");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await screen.findByRole("alertdialog");
+    return guardar;
+  };
+
+  it("TST-F6-008 el diálogo es modal y deja fijas la carga, las repeticiones y el RIR mientras está abierto", async () => {
+    await abrirDialogo();
+    expect(screen.getByRole("alertdialog")).toHaveAttribute("aria-modal", "true");
+    for (const campo of [/^Carga \(/, /^Repeticiones/, /^RIR/])
+      expect(screen.getByLabelText(campo)).toHaveAttribute("readonly");
+    for (const n of ["Más carga", "Menos repeticiones", "Más RIR"])
+      expect(screen.getByRole("button", { name: n })).toBeDisabled();
+  });
+
+  it("TST-F6-008 con el diálogo abierto, subir el dolor a 8 y confirmar guarda esa serie con dolor 8, la corta y la bloquea", async () => {
+    const guardar = await abrirDialogo();
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dolor 8" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+    await waitFor(() =>
+      expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ dolor: 8, carga: 11500 }), true),
+    );
+    expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
+    expect(await db.bloqueos.count()).toBe(1);
+    expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("TST-F6-008 confirmar sin tocar el dolor guarda con dolor 0 y sin cortar", async () => {
+    const guardar = await abrirDialogo();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+    await waitFor(() => expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ dolor: 0 }), true));
+    expect(screen.queryByText(/dónde te duele/i)).toBeNull();
+  });
+});
+
 describe("dolor sin frenar (REQ-F5-10)", () => {
   it("TST-F5-021 marcar dolor 5 en 2 toques y confirmar corta el ejercicio y pregunta la zona; no hay botón para seguir", async () => {
     const sesion = await abrirSesion();
@@ -308,6 +369,50 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     expect(screen.queryByRole("button", { name: /seguir con este ejercicio|una serie más/i })).toBeNull();
   });
 
+  it("TST-F5-021 con dolor 3 la serie queda guardada y el ejercicio sigue; con 4 se corta (borde de PAR-34)", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dolor 3" }));
+    expect(screen.queryByText(/corta el ejercicio/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect(await screen.findByRole("form", { name: /Serie 2 de 3/ })).toBeInTheDocument();
+    expect(screen.queryByText(/dónde te duele/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dolor 4" }));
+    expect(screen.getByText(/corta el ejercicio/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
+    expect(screen.queryByRole("form", { name: /Serie 3 de 3/ })).toBeNull();
+  });
+
+  it("TST-F5-021 el aviso de consultar a un profesional sale de lo guardado: al recargar la sesión sigue ahí", async () => {
+    const sesion = await abrirSesion();
+    const primera = render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dolor 7" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByText(/profesional/i)).toBeInTheDocument();
+    primera.unmount();
+    // Recarga: la pantalla vuelve a armarse con lo guardado, sin la reacción de esa serie.
+    render(<Sesion datos={datos(sesion, await guardadas())} servicios={await servicios()} />);
+    expect(await screen.findByText(/profesional/i)).toBeInTheDocument();
+  });
+
+  it("TST-F5-021 con dolor 4 el aviso de profesional no aparece al recargar (solo hay bloqueo con 7 o más)", async () => {
+    const sesion = await abrirSesion();
+    const primera = render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dolor 4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await screen.findByText(/dónde te duele/i);
+    primera.unmount();
+    render(<Sesion datos={datos(sesion, await guardadas())} servicios={await servicios()} />);
+    await screen.findByText(/dónde te duele/i);
+    expect(screen.queryByText(/profesional/i)).toBeNull();
+  });
+
   it("TST-F5-021 si el dolor está en una zona no declarada se ofrece declararla con un toque", async () => {
     const sesion = await abrirSesion();
     const declararZona = vi.fn().mockResolvedValue(undefined);
@@ -332,6 +437,35 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Dolor 6" }));
     expect(screen.getByRole("button", { name: /^Marcar dolor/ })).toHaveTextContent("6");
     expect(screen.getByText(/corta el ejercicio/i)).toBeInTheDocument();
+  });
+});
+
+describe("modo prudente y terminar (REQ-F6-11, REQ-F5-09)", () => {
+  it("TST-F6-032 con el modo prudente activo la sesión lo dice y explica cómo apagarlo desde el perfil", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion, [], { modoPrudente: true })} servicios={await servicios()} />);
+    const aviso = screen.getByRole("status", { name: /modo prudente/i });
+    expect(aviso).toHaveTextContent(/apagar/i);
+    expect(within(aviso).getByRole("link", { name: /perfil/i })).toHaveAttribute("href", "/perfil");
+  });
+
+  it("TST-F6-033 sin modo prudente no aparece el aviso", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion, [], { modoPrudente: false })} servicios={await servicios()} />);
+    expect(screen.queryByRole("status", { name: /modo prudente/i })).toBeNull();
+  });
+
+  it("TST-F5-018 dos toques seguidos en 'Terminar sesión' cierran una sola vez", async () => {
+    const sesion = await abrirSesion();
+    let sale: (v: DatosResumenMinimo) => void = () => undefined;
+    const terminar = vi.fn(() => new Promise<DatosResumenMinimo>((r) => (sale = r)));
+    render(<Sesion datos={datos(sesion)} servicios={await servicios({ terminar: terminar as never })} />);
+    const b = screen.getByRole("button", { name: "Terminar sesión" });
+    fireEvent.click(b);
+    fireEvent.click(b);
+    expect(terminar).toHaveBeenCalledTimes(1);
+    sale({ hechas: 0, planificadas: 3, completa: false, cortados: [], cuenta: "series", nombres: {}, proximas: [] });
+    expect(await screen.findByRole("status")).toHaveTextContent(/incompleta/i);
   });
 });
 
@@ -425,6 +559,76 @@ describe("chequeo de zonas al empezar (DES-F5-04)", () => {
     render(<ChequeoZonas {...p} />);
     await waitFor(() => expect(p.alEmpezar).toHaveBeenCalledWith({}, expect.anything()));
     expect(screen.queryByRole("button", { name: "5" })).toBeNull();
+  });
+
+  it("TST-F6-029 si la adaptación deja 0 ejercicios no se ofrece empezar: solo movilidad suave o descansar", async () => {
+    const soloLumbar = [{ ejercicioId: "EJ-001", series: 3, repsMin: 6, repsMax: 10, descansoSeg: 90 }];
+    const alEmpezar = vi.fn();
+    const alMovilidad = vi.fn();
+    const alDescansar = vi.fn();
+    render(
+      <ChequeoZonas
+        zonas={["lumbar"]}
+        adaptar={(c) =>
+          // Sin biblioteca de reemplazos: el único ejercicio sale sin sustituto.
+          adaptarDia(c, soloLumbar, {
+            perfil: perfil(["lumbar"]),
+            tests: [],
+            bloqueados: [],
+            biblioteca: BIBLIOTECA.filter((e) => e.id === "EJ-001"),
+          })
+        }
+        alEmpezar={alEmpezar}
+        alDescansar={alDescansar}
+        alMovilidad={alMovilidad}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "5" }));
+    expect(await screen.findByText(/no queda ningún ejercicio/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /empezar|entrenar igual/i })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /movilidad suave/i }));
+    expect(alMovilidad).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Descansar hoy" }));
+    expect(alDescansar).toHaveBeenCalled();
+    expect(alEmpezar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F6-031 sin zonas declaradas y con un día vacío tampoco se empieza: se ofrece movilidad o descansar", async () => {
+    const alEmpezar = vi.fn();
+    render(
+      <ChequeoZonas
+        zonas={[]}
+        adaptar={() => adaptarDia({}, [], { perfil: perfil([]), tests: [], bloqueados: [] })}
+        alEmpezar={alEmpezar}
+        alDescansar={vi.fn()}
+        alMovilidad={vi.fn()}
+      />,
+    );
+    expect(await screen.findByRole("button", { name: "Descansar hoy" })).toBeInTheDocument();
+    expect(alEmpezar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F6-029 sin zonas declaradas pero con dolor reciente en la rodilla (D38) se explica qué cambia antes de empezar", async () => {
+    const p = props([]);
+    const hoy = Date.now();
+    render(
+      <ChequeoZonas
+        {...p}
+        adaptar={(c) =>
+          adaptarDia(c, dia, {
+            perfil: perfil([]),
+            tests: [],
+            bloqueados: [],
+            zonasDolor: [{ zona: "rodilla", fecha: hoy - 86_400_000 }],
+            ahora: hoy,
+          })
+        }
+      />,
+    );
+    expect(await screen.findByText(/Sentadilla trasera con barra/)).toBeInTheDocument();
+    expect(p.alEmpezar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /sesión adaptada/i }));
+    expect(p.alEmpezar).toHaveBeenCalledTimes(1);
   });
 
   it("TST-F6-028 los botones de la escala miden 44 px o más", () => {

@@ -6,6 +6,7 @@ import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
 import { armarSesionMovilidad, type PasoMovilidad } from "./calentamiento";
 import { alternativaPara } from "./disponible";
 import type { PerfilPlan } from "./plan";
+import { type DolorZona, zonasDolorVigentes } from "./progresion/zonas";
 import type { Ejercicio, EjercicioDeRutina, TestFisico } from "./tipos";
 import { dolorValido } from "./validacion";
 
@@ -24,6 +25,10 @@ export type EntornoAdaptar = {
   bloqueados: readonly string[];
   /** Biblioteca más los ejercicios propios como fichas. */
   biblioteca?: readonly Ejercicio[];
+  /** Zonas no declaradas en las que dolió hace poco (D38): se evitan durante 14 días desde la serie. */
+  zonasDolor?: readonly DolorZona[];
+  /** Instante de hoy, para contar los 14 días. Sin él, todo dolor de `zonasDolor` cuenta como reciente (fail-closed). */
+  ahora?: number;
 };
 
 export type CambioDeEjercicio = { ejercicioId: string; sustitutoId: string | null };
@@ -46,7 +51,7 @@ export const descartaPorZona = (e: Pick<Ejercicio, "cargaAltaPara">, zonas: read
   e.cargaAltaPara.some((z) => zonas.includes(z));
 
 /** Un dolor fuera de 0 a 10 no se puede leer: ante la duda se lo trata como 7 o más (igual que `dolor.ts`). */
-const dolorDe = (valor: number): number => (dolorValido(valor) ? valor : DOLOR_DESCANSO);
+const dolorDe = (valor: number | undefined): number => (dolorValido(valor) ? valor : DOLOR_DESCANSO);
 
 export function adaptarDia(
   chequeo: ChequeoZonas,
@@ -54,12 +59,18 @@ export function adaptarDia(
   entorno: EntornoAdaptar,
 ): SesionAdaptada {
   const biblioteca = entorno.biblioteca ?? BIBLIOTECA;
-  const declaradas = zonasDeclaradas(entorno.perfil.zonasSensibles);
-  const valores = declaradas.map((z) => ({ zona: z, dolor: dolorDe(chequeo[z] ?? 0) }));
-  const zonasAEvitar = valores
-    .filter((v) => v.dolor >= DOLOR_ADAPTAR)
-    .map((v) => v.zona)
-    .sort();
+  const propias = zonasDeclaradas(entorno.perfil.zonasSensibles);
+  // Una zona declarada sin valor en el chequeo cuenta como 7 (fail-closed): `dolorDe` lo trata como ilegible.
+  const valores = propias.map((z) => ({ zona: z, dolor: dolorDe(chequeo[z]) }));
+  // Sin `ahora` no se pueden contar los 14 días: todo dolor de `zonasDolor` cuenta como reciente (fail-closed).
+  const delDolor = entorno.zonasDolor ?? [];
+  const extras = (
+    entorno.ahora === undefined ? delDolor.map((d) => d.zona) : zonasDolorVigentes(delDolor, entorno.ahora)
+  ).filter((z) => !propias.includes(z));
+  const declaradas = [...new Set([...propias, ...extras])];
+  const zonasAEvitar = [
+    ...new Set([...valores.filter((v) => v.dolor >= DOLOR_ADAPTAR).map((v) => v.zona), ...extras]),
+  ].sort();
   const proponerDescanso = valores.some((v) => v.dolor >= DOLOR_DESCANSO);
   if (zonasAEvitar.length === 0) {
     return {
@@ -98,7 +109,12 @@ export function adaptarDia(
     ejercicios,
     cambios,
     zonasAEvitar,
-    movilidadSuave: armarSesionMovilidad(0, entorno.perfil, entorno.tests, entorno.bloqueados).ejercicios,
+    movilidadSuave: armarSesionMovilidad(
+      0,
+      { ...entorno.perfil, zonasSensibles: [...entorno.perfil.zonasSensibles, ...extras] },
+      entorno.tests,
+      entorno.bloqueados,
+    ).ejercicios,
     proponerDescanso,
     sugerirProfesional: proponerDescanso,
   };

@@ -3,10 +3,11 @@
 // sobre-tope, los puntajes medidos de ese día en adelante y `meta.maxAhora`. Todo pasa por `escribir()`.
 import Dexie from "dexie";
 import { zonasDeclaradas } from "../catalogo/biblioteca";
+import { ESTANDARES_PAR25 } from "../domain/atributos";
 import { desbloqueosDe, estadoEjercicio, type ReaccionDolor, reaccionDolor } from "../domain/progresion/dolor";
 import { type HechosPuntajes, reescribirDesde } from "../domain/puntajes";
 import { inicioDeDia } from "../domain/semana";
-import { diasEntre, horaEfectiva, semanaDe } from "../domain/tiempo";
+import { diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import type { Atributo, DiaLogico, Ejercicio, Instante, ModoCarga, Serie, Sesion } from "../domain/tipos";
 import { motivosInvalidos, RANGOS } from "../domain/validacion";
 import { type Candado, ErrorCandado, type LocksLike, NOMBRE_LOCK_ESCRITURA } from "./candado";
@@ -151,6 +152,36 @@ async function leerInicio(db: ArgFitDb): Promise<Instante | null> {
   return typeof fecha === "number" && Number.isFinite(fecha) ? fecha : null;
 }
 
+/** Días hacia atrás desde el día tocado que miden las filas de ese día: 8 semanas de Fuerza y 4 de Disciplina, más la semana de arranque. */
+const DIAS_PREVIOS_PUNTAJES = 63;
+
+/**
+ * Las sesiones y series que hacen falta para reescribir las filas de `desde` en adelante, leídas por índice (DES-D3-02):
+ * las sesiones de la ventana (más la primera, que fija desde cuándo se miden las semanas), las series de los ejercicios
+ * base de la ventana y las series de esas sesiones. Con un año de datos no se lee el resto.
+ */
+async function leerHechosDesde(db: ArgFitDb, desde: DiaLogico): Promise<{ sesiones: Sesion[]; series: Serie[] }> {
+  const piso = sumarDias(desde, -DIAS_PREVIOS_PUNTAJES);
+  const [enVentana, primera, base] = await Promise.all([
+    db.sesiones.where("diaLogico").aboveOrEqual(piso).toArray(),
+    db.sesiones.orderBy("diaLogico").first(),
+    Promise.all(
+      Object.keys(ESTANDARES_PAR25).map((id) =>
+        db.series.where("[ejercicioId+diaLogico]").between([id, piso], [id, Dexie.maxKey], true, true).toArray(),
+      ),
+    ),
+  ]);
+  const deSesiones = await db.series
+    .where("sesionId")
+    .anyOf(enVentana.map((s) => s.id))
+    .toArray();
+  const series = new Map<string, Serie>();
+  for (const s of [...base.flat(), ...deSesiones]) series.set(s.id, s);
+  const sesiones =
+    primera === undefined || enVentana.some((s) => s.id === primera.id) ? enVentana : [primera, ...enVentana];
+  return { sesiones, series: [...series.values()] };
+}
+
 /**
  * Reescribe, dentro de la transacción en curso, los puntajes medidos de `desde` en adelante (DES-D3-02): las filas de
  * días anteriores no se tocan (P4). Fuerza siempre; Disciplina cuando cambia una sesión terminada (sus filas son
@@ -162,9 +193,8 @@ export async function reescribirPuntajes(
   ahoraEf: Instante,
   atributos: readonly Atributo[],
 ): Promise<void> {
-  const [sesiones, series, planes, pausas, tests, perfil, existentes, inicio] = await Promise.all([
-    db.sesiones.toArray(),
-    db.series.toArray(),
+  const [{ sesiones, series }, planes, pausas, tests, perfil, existentes, inicio] = await Promise.all([
+    leerHechosDesde(db, desde),
     db.plan.toArray(),
     db.pausas.toArray(),
     db.tests.toArray(),
@@ -279,47 +309,53 @@ async function guardarAdentro(c: Contexto, d: DatosSerie): Promise<ResultadoSeri
 export async function editarSerie(c: Contexto, d: DatosSerie): Promise<ResultadoSerie> {
   validar(d.serie, d.modo);
   const { db, generacion } = c;
-  return escribir(db, tablasSerie(db), { generacion }, async () => {
-    const existente = await db.series.get(d.serie.id);
-    if (existente === undefined) throw new ErrorSerie("ARGFIT-D2-SERIE-NO-EXISTE");
-    const sesion = await exigirSesion(c, existente.sesionId, false);
-    const nueva: Serie = {
-      ...d.serie,
-      sesionId: existente.sesionId,
-      ejercicioId: existente.ejercicioId,
-      diaLogico: existente.diaLogico,
-      confirmadaEn: existente.confirmadaEn,
-    };
-    await db.series.put(nueva);
-    const reaccion = await reaccionDe(db, nueva, d.ejercicios);
-    await escribirBloqueo(db, nueva, reaccion, d.ahora);
-    const ahoraEf = horaEfectiva(d.ahora, await leerNumero(db, "maxAhora"));
-    await reescribirPuntajes(db, nueva.diaLogico, ahoraEf, atributosDe(sesion));
-    return { serie: nueva, yaExistia: true, reaccion };
-  });
+  return conLockDeEscritura(c, () =>
+    escribir(db, tablasSerie(db), { generacion }, async () => {
+      const existente = await db.series.get(d.serie.id);
+      if (existente === undefined) throw new ErrorSerie("ARGFIT-D2-SERIE-NO-EXISTE");
+      const sesion = await exigirSesion(c, existente.sesionId, false);
+      const nueva: Serie = {
+        ...d.serie,
+        sesionId: existente.sesionId,
+        ejercicioId: existente.ejercicioId,
+        diaLogico: existente.diaLogico,
+        confirmadaEn: existente.confirmadaEn,
+      };
+      await db.series.put(nueva);
+      const reaccion = await reaccionDe(db, nueva, d.ejercicios);
+      await escribirBloqueo(db, nueva, reaccion, d.ahora);
+      const ahoraEf = horaEfectiva(d.ahora, await leerNumero(db, "maxAhora"));
+      await reescribirPuntajes(db, nueva.diaLogico, ahoraEf, atributosDe(sesion));
+      return { serie: nueva, yaExistia: true, reaccion };
+    }),
+  );
 }
 
 /** Borrar una serie es borrar su fila: su bloqueo se queda (DES-D3-04) y los puntajes de ese día se reescriben. */
 export async function borrarSerie(c: Contexto, id: string, ahora: Instante): Promise<void> {
   const { db, generacion } = c;
-  await escribir(db, tablasSerie(db), { generacion }, async () => {
-    const existente = await db.series.get(id);
-    if (existente === undefined) return;
-    const sesion = await exigirSesion(c, existente.sesionId, false);
-    await db.series.delete(id);
-    const ahoraEf = horaEfectiva(ahora, await leerNumero(db, "maxAhora"));
-    await reescribirPuntajes(db, existente.diaLogico, ahoraEf, atributosDe(sesion));
-  });
+  await conLockDeEscritura(c, () =>
+    escribir(db, tablasSerie(db), { generacion }, async () => {
+      const existente = await db.series.get(id);
+      if (existente === undefined) return;
+      const sesion = await exigirSesion(c, existente.sesionId, false);
+      await db.series.delete(id);
+      const ahoraEf = horaEfectiva(ahora, await leerNumero(db, "maxAhora"));
+      await reescribirPuntajes(db, existente.diaLogico, ahoraEf, atributosDe(sesion));
+    }),
+  );
 }
 
 /** La zona del dolor se agrega después de confirmar la serie, con otra escritura (DES-D2-02). */
 export async function asignarZonaDolor(c: Contexto, id: string, zona: string): Promise<void> {
   const { db, generacion } = c;
   if (zona.trim() === "") throw new ErrorSerie("ARGFIT-D2-SERIE-INVALIDA");
-  await escribir(db, tablasSerie(db), { generacion }, async () => {
-    const existente = await db.series.get(id);
-    if (existente === undefined) throw new ErrorSerie("ARGFIT-D2-SERIE-NO-EXISTE");
-    await exigirSesion(c, existente.sesionId, false);
-    await db.series.put({ ...existente, zonaDolor: zona });
-  });
+  await conLockDeEscritura(c, () =>
+    escribir(db, tablasSerie(db), { generacion }, async () => {
+      const existente = await db.series.get(id);
+      if (existente === undefined) throw new ErrorSerie("ARGFIT-D2-SERIE-NO-EXISTE");
+      await exigirSesion(c, existente.sesionId, false);
+      await db.series.put({ ...existente, zonaDolor: zona });
+    }),
+  );
 }

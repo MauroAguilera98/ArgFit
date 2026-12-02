@@ -2,6 +2,7 @@
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
+import { Link } from "wouter";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import type { ReaccionDolor } from "../../domain/progresion/dolor";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
@@ -49,12 +50,16 @@ export type DatosSesion = {
   /** Esta pestaña es la que registra (DES-D2-03). */
   duena: boolean;
   bloques?: readonly BloqueSesion[];
+  /** El modo prudente está activo: se avisa en cada sesión y cómo apagarlo (REQ-F6-11). */
+  modoPrudente?: boolean;
 };
 
 export type ServiciosSesion = {
   guardar: (serie: Serie, sobreTope: boolean) => Promise<{ serie: Serie; yaExistia: boolean; reaccion: ReaccionDolor }>;
   asignarZona: (serie: Serie, zona: string) => Promise<ResultadoZona>;
   alternativa: (serie: Serie) => Promise<Ejercicio | null>;
+  /** Si lo guardado pide consultar a un profesional (el ejercicio quedó bloqueado): sobrevive a recargar. */
+  sugerirProfesional: (serie: Serie) => Promise<boolean>;
   fichaDe: (posicion: number, ejercicio: Ejercicio) => Promise<FichaSesion>;
   declararZona: (zona: string) => Promise<void>;
   marcar: (marcas: string[]) => Promise<void>;
@@ -99,6 +104,10 @@ export function Sesion({ datos, servicios }: Props) {
   const [descanso, setDescanso] = useState<{ n: number; seg: number } | null>(null);
   const [resumen, setResumen] = useState<DatosResumen | null>(null);
   const [fallo, setFallo] = useState(false);
+  const terminando = useRef(false);
+  // Qué cortes piden consultar a un profesional, según lo guardado: así el aviso no depende de la reacción de esta carga.
+  const [profesional, setProfesional] = useState<Record<string, boolean>>({});
+  const consultados = useRef(new Set<string>());
   const conteoDescanso = useRef(0);
 
   const nombres = (e: Ejercicio) => e.nombre;
@@ -155,12 +164,28 @@ export function Sesion({ datos, servicios }: Props) {
     }
   }
 
+  // Los cortes por dolor que hay en pantalla (también los de una sesión retomada): se consulta una vez por serie.
+  useEffect(() => {
+    for (const s of series) {
+      if (s.calentamiento || !hayCorteDolor(s) || consultados.current.has(s.id)) continue;
+      consultados.current.add(s.id);
+      servicios.sugerirProfesional(s).then(
+        (si) => setProfesional((x) => ({ ...x, [s.id]: si })),
+        () => consultados.current.delete(s.id),
+      );
+    }
+  }, [series, servicios]);
+
   async function terminar() {
+    if (terminando.current) return; // un doble toque no cierra dos veces
+    terminando.current = true;
     setFallo(false);
     try {
       setResumen(await servicios.terminar());
     } catch {
       setFallo(true);
+    } finally {
+      terminando.current = false;
     }
   }
 
@@ -169,6 +194,14 @@ export function Sesion({ datos, servicios }: Props) {
   return (
     <main style={pantalla}>
       <h1>Sesión de fuerza</h1>
+      {datos.modoPrudente === true && (
+        <section role="status" aria-label="Modo prudente activo" style={{ border: "3px solid", padding: 12 }}>
+          <p style={{ margin: 0 }}>
+            Modo prudente activo: las cargas suben más despacio en todos los ejercicios. Para apagarlo, entrá a{" "}
+            <Link href="/perfil">tu perfil</Link> y tocá "Tengo el visto bueno de un médico".
+          </p>
+        </section>
+      )}
       {!duena && (
         <section role="status" aria-label="Sesión abierta en otra pestaña" style={{ border: "3px solid", padding: 12 }}>
           <p style={{ margin: 0 }}>Esta sesión está abierta en otra pestaña. Acá la podés mirar, pero no registrar.</p>
@@ -220,7 +253,9 @@ export function Sesion({ datos, servicios }: Props) {
               <CorteDolor
                 key={corte.id}
                 zona={corte.zonaDolor}
-                sugerirProfesional={reacciones[corte.id]?.sugerirProfesional ?? false}
+                sugerirProfesional={
+                  (reacciones[corte.id]?.sugerirProfesional ?? false) || profesional[corte.id] === true
+                }
                 soloLectura={!duena}
                 alElegirZona={async (zona) => {
                   const r = await servicios.asignarZona(corte, zona);

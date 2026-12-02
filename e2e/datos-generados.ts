@@ -116,3 +116,24 @@ export async function sembrar(page: Page, datos: { sesiones: Sesion[]; series: S
     { nombre: NOMBRE_BASE, ...datos },
   );
 }
+
+/** Las filas de una tabla de IndexedDB tal como están guardadas ahora (para comprobar lo que la app escribió). */
+export async function leerFilas(page: Page, tabla: string): Promise<Record<string, unknown>[]> {
+  return page.evaluate(
+    ({ nombre, almacen }) =>
+      new Promise<Record<string, unknown>[]>((ok, fallo) => {
+        const abrir = indexedDB.open(nombre);
+        abrir.onerror = () => fallo(new Error("ARGFIT-E2E-ABRIR"));
+        abrir.onsuccess = () => {
+          const db = abrir.result;
+          const pedido = db.transaction(almacen, "readonly").objectStore(almacen).getAll();
+          pedido.onerror = () => fallo(new Error("ARGFIT-E2E-LEER"));
+          pedido.onsuccess = () => {
+            db.close();
+            ok(pedido.result as Record<string, unknown>[]);
+          };
+        };
+      }),
+    { nombre: NOMBRE_BASE, almacen: tabla },
+  );
+}

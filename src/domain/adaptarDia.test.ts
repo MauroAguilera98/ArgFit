@@ -1,4 +1,4 @@
-// REQ-F6-10 · REQ-F6-04 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04
+// REQ-F6-10 · REQ-F6-04 · REQ-F6-04 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { adaptarDia, DOLOR_ADAPTAR, DOLOR_DESCANSO, descartaPorZona } from "./adaptarDia";
@@ -99,5 +99,35 @@ describe("adaptarDia (DES-D3-04)", () => {
     if (f === undefined) return;
     expect(descartaPorZona(f, ["lumbar"])).toBe(true);
     expect(descartaPorZona(f, ["codo y muñeca"])).toBe(false);
+  });
+
+  it("TST-F6-029 una zona declarada sin valor en el chequeo cuenta como 7 o más: ante la duda se descansa", () => {
+    const r = adaptarDia({}, DIA, entorno(["lumbar"]));
+    expect(r.proponerDescanso).toBe(true);
+    expect(r.zonasAEvitar).toEqual(["lumbar"]);
+    // Las otras zonas sí tienen valor: solo la que falta cuenta como 7.
+    const dos = adaptarDia({ lumbar: 1 }, DIA, entorno(["lumbar", "rodilla"]));
+    expect(dos.proponerDescanso).toBe(true);
+    expect(dos.zonasAEvitar).toEqual(["rodilla"]);
+  });
+
+  it("TST-F6-029 un dolor reciente en una zona no declarada (D38) saca los ejercicios de carga alta de esa zona durante 14 días", () => {
+    const fecha = new Date(2026, 11, 1, 10).getTime();
+    const con = (dias: number) =>
+      adaptarDia({}, DIA, {
+        ...entorno([]),
+        zonasDolor: [{ zona: "rodilla", fecha }],
+        ahora: new Date(2026, 11, 1 + dias, 12).getTime(),
+      });
+    for (const dias of [1, 14]) {
+      const r = con(dias);
+      expect(r.zonasAEvitar).toEqual(["rodilla"]);
+      expect(r.cambios[0]?.ejercicioId).toBe("EJ-001");
+      for (const e of r.ejercicios) expect(ficha(e.ejercicioId)?.cargaAltaPara ?? []).not.toContain("rodilla");
+      expect(r.proponerDescanso).toBe(false);
+    }
+    const dia15 = con(15);
+    expect(dia15.cambios).toEqual([]);
+    expect(dia15.ejercicios).toEqual(DIA);
   });
 });

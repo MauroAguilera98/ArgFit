@@ -177,6 +177,7 @@ const serviciosVacios = (o: Partial<ServiciosSesion> = {}): ServiciosSesion => (
   guardar: vi.fn(),
   asignarZona: vi.fn(),
   alternativa: async () => null,
+  sugerirProfesional: async () => false,
   fichaDe: vi.fn(),
   declararZona: vi.fn(),
   marcar: async () => undefined,

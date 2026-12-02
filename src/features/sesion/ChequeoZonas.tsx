@@ -29,27 +29,49 @@ export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilid
   const nombre = nombres ?? ((id: string) => nombreDe(id) ?? "un ejercicio tuyo");
   const sinPreguntar = useRef(false);
 
+  // Se empieza directo solo si no hay nada que explicar y queda al menos un ejercicio que hacer.
   function seguir(chequeo: Chequeo) {
     const adaptada = adaptar(chequeo);
-    if (adaptada.zonasAEvitar.length === 0 && !adaptada.proponerDescanso) alEmpezar(chequeo, adaptada);
-    else setPropuesta({ chequeo, adaptada });
+    if (adaptada.zonasAEvitar.length === 0 && !adaptada.proponerDescanso && adaptada.ejercicios.length > 0) {
+      alEmpezar(chequeo, adaptada);
+    } else setPropuesta({ chequeo, adaptada });
   }
 
-  // Sin zonas declaradas no hay pregunta (TST-F6-031): se sigue con la sesión tal como está.
+  // Sin zonas declaradas no hay pregunta (TST-F6-031): se sigue con la sesión tal como está, salvo que haya un dolor
+  // reciente en una zona no declarada (D38) o que no quede ningún ejercicio: ahí se explica antes.
   useEffect(() => {
     if (zonas.length === 0 && !sinPreguntar.current) {
       sinPreguntar.current = true;
-      alEmpezar({}, adaptar({}));
+      seguir({});
     }
   });
 
-  if (zonas.length === 0) return null;
+  if (zonas.length === 0 && propuesta === null) return null;
 
   if (propuesta !== null) {
     const { chequeo, adaptada } = propuesta;
     return (
       <main style={pantalla}>
         <h1>Tu sesión de hoy</h1>
+        {adaptada.ejercicios.length === 0 && (
+          <section aria-labelledby="titulo-vacia">
+            <h2 id="titulo-vacia">Hoy no hay ejercicios para vos</h2>
+            <p>
+              Con lo que marcaste, no queda ningún ejercicio de la sesión sin cargar esa zona. Podés hacer movilidad
+              suave o descansar hoy.
+            </p>
+            <button type="button" style={{ ...boton, width: "100%" }} onClick={alMovilidad}>
+              Hacer movilidad suave
+            </button>
+            {!adaptada.proponerDescanso && (
+              <p>
+                <button type="button" style={{ ...boton, width: "100%" }} onClick={alDescansar}>
+                  Descansar hoy
+                </button>
+              </p>
+            )}
+          </section>
+        )}
         {adaptada.proponerDescanso && (
           <section aria-labelledby="titulo-descanso" style={{ border: "3px solid", padding: 12 }}>
             <h2 id="titulo-descanso">Hoy conviene descansar</h2>
@@ -75,13 +97,19 @@ export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilid
             </ul>
           </section>
         )}
-        {adaptada.cambios.length === 0 && !adaptada.proponerDescanso && <p>La sesión sigue como estaba planificada.</p>}
-        <p>
-          <button type="button" style={{ ...boton, width: "100%" }} onClick={() => alEmpezar(chequeo, adaptada)}>
-            {adaptada.proponerDescanso ? "Entrenar igual" : "Empezar la sesión adaptada"}
-          </button>
-        </p>
-        {adaptada.movilidadSuave !== null && (
+        {adaptada.ejercicios.length > 0 && (
+          <>
+            {adaptada.cambios.length === 0 && !adaptada.proponerDescanso && (
+              <p>La sesión sigue como estaba planificada.</p>
+            )}
+            <p>
+              <button type="button" style={{ ...boton, width: "100%" }} onClick={() => alEmpezar(chequeo, adaptada)}>
+                {adaptada.proponerDescanso ? "Entrenar igual" : "Empezar la sesión adaptada"}
+              </button>
+            </p>
+          </>
+        )}
+        {adaptada.ejercicios.length > 0 && adaptada.movilidadSuave !== null && (
           <p>
             <button type="button" style={{ ...boton, width: "100%" }} onClick={alMovilidad}>
               Hacer movilidad suave en su lugar

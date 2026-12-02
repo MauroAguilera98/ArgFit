@@ -1,7 +1,7 @@
 // REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01
 // Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px, teclado decimal ("82,5" y "82.5"), validación
 // con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
-import { type CSSProperties, useId, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { ErrorCandado } from "../../data/candado";
 import { kgTexto, superaTopeSemanal } from "../../domain/progresion/topes";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
@@ -170,7 +170,12 @@ export function SerieForm(p: Props) {
   const [errores, setErrores] = useState<ErroresSerie>({});
   const [dolor, setDolor] = useState(0);
   const [punzante, setPunzante] = useState(false);
-  const [pendiente, setPendiente] = useState<{ valor: SerieValida; extra: Extra } | null>(null);
+  const [pendiente, setPendiente] = useState(false);
+  const dialogo = useRef<HTMLDivElement>(null);
+  // El diálogo es modal: al abrirse el foco pasa a él (la carga, las reps y el RIR quedan fijos hasta decidir).
+  useEffect(() => {
+    if (pendiente) dialogo.current?.focus();
+  }, [pendiente]);
   const [fallo, setFallo] = useState<string | null>(null);
   const ocupado = useRef(false);
   const pasoCarga = p.unidad === "kg" ? Math.max(1, p.paso) : PASO_VISTA.lb;
@@ -198,17 +203,34 @@ export function SerieForm(p: Props) {
     }
   }
 
-  function confirmar() {
+  /** Lo que se guardaría con lo que hay en pantalla ahora: el dolor puede haber cambiado con el diálogo abierto. */
+  function armar() {
     const r = validarValores(v, p.modo, p.unidad);
-    if (!r.ok) {
-      setErrores(r.errores);
-      return;
-    }
+    if (!r.ok) return { errores: r.errores };
     const sobreTope =
       p.modo === "kg" && p.referencia !== null && superaTopeSemanal(r.valor.carga, p.referencia, p.estricto);
-    const extra = { dolor, punzante, sobreTope };
-    if (sobreTope) setPendiente({ valor: r.valor, extra });
-    else void guardar(r.valor, extra);
+    return { valor: r.valor, extra: { dolor, punzante, sobreTope } };
+  }
+
+  function confirmar() {
+    const a = armar();
+    if (a.valor === undefined) {
+      setErrores(a.errores ?? {});
+      return;
+    }
+    if (a.extra.sobreTope) setPendiente(true);
+    else void guardar(a.valor, a.extra);
+  }
+
+  // "Confirmar y guardar" vuelve a leer la pantalla: guarda el dolor de ahora, no el de cuando se abrió el diálogo.
+  function confirmarSobreTope() {
+    const a = armar();
+    setPendiente(false);
+    if (a.valor === undefined) {
+      setErrores(a.errores ?? {});
+      return;
+    }
+    void guardar(a.valor, a.extra);
   }
 
   return (
@@ -228,7 +250,7 @@ export function SerieForm(p: Props) {
           valor={v.carga}
           error={errores.carga}
           decimal
-          soloLectura={p.soloLectura}
+          soloLectura={p.soloLectura || pendiente}
           alCambiar={(x) => cambiar("carga", x)}
           alRestar={() => cambiar("carga", mover(v.carga, -pasoCarga, p.unidad))}
           alSumar={() => cambiar("carga", mover(v.carga, pasoCarga, p.unidad))}
@@ -240,7 +262,7 @@ export function SerieForm(p: Props) {
         nombre={p.modo === "segundos" ? "segundos" : "repeticiones"}
         valor={v.reps}
         error={errores.reps}
-        soloLectura={p.soloLectura}
+        soloLectura={p.soloLectura || pendiente}
         alCambiar={(x) => cambiar("reps", x)}
         alRestar={() => sumarEntero("reps", -pasoReps, minReps, maxReps)}
         alSumar={() => sumarEntero("reps", pasoReps, minReps, maxReps)}
@@ -251,7 +273,7 @@ export function SerieForm(p: Props) {
         nombre="RIR"
         valor={v.rir}
         error={errores.rir}
-        soloLectura={p.soloLectura}
+        soloLectura={p.soloLectura || pendiente}
         alCambiar={(x) => cambiar("rir", x)}
         alRestar={() => sumarEntero("rir", -1, RANGOS.rirMin, RANGOS.rirMax)}
         alSumar={() => sumarEntero("rir", 1, RANGOS.rirMin, RANGOS.rirMax)}
@@ -265,34 +287,29 @@ export function SerieForm(p: Props) {
           setPunzante(z);
         }}
       />
-      {pendiente !== null && (
+      {pendiente && (
         <div
+          ref={dialogo}
+          tabIndex={-1}
           role="alertdialog"
+          aria-modal="true"
           aria-label="Carga sobre el tope semanal"
           style={{ border: "3px solid", padding: 12, margin: "8px 0" }}
         >
           <p style={{ margin: 0 }}>
             Esa carga supera el tope semanal de aumento que sugiere la app. ¿Confirmás que querés registrarla así?
           </p>
-          <button
-            type="button"
-            style={boton}
-            onClick={() => {
-              const { valor, extra } = pendiente;
-              setPendiente(null);
-              void guardar(valor, extra);
-            }}
-          >
+          <button type="button" style={boton} onClick={confirmarSobreTope}>
             Confirmar y guardar
           </button>{" "}
-          <button type="button" style={boton} onClick={() => setPendiente(null)}>
+          <button type="button" style={boton} onClick={() => setPendiente(false)}>
             Cambiar la carga
           </button>
         </div>
       )}
       {fallo !== null && <p role="alert">{fallo}</p>}
       <p>
-        <button type="submit" style={{ ...boton, width: "100%" }} disabled={p.soloLectura || pendiente !== null}>
+        <button type="submit" style={{ ...boton, width: "100%" }} disabled={p.soloLectura || pendiente}>
           Hecha
         </button>
       </p>

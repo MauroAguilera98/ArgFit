@@ -2,6 +2,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
+import { reconstruirPuntajes } from "../domain/puntajes";
 import type { Perfil, Serie, Sesion, TestFisico } from "../domain/tipos";
 import { ErrorCandado, type LocksLike, NOMBRE_LOCK_ESCRITURA } from "./candado";
 import { type ArgFitDb, crearDb, leerGeneracion, leerMaxAhora } from "./db";
@@ -395,6 +396,37 @@ describe("el registro pide un lock de escritura alrededor de la transacción (DE
     expect(eventos.at(-1)).toBe("sale");
   });
 
+  it("TST-F5-015 asignar la zona, editar y borrar una serie también piden el lock exclusivo, con la escritura adentro", async () => {
+    const { locks, eventos } = crearLocks();
+    const con = { ...ctx, locks };
+    const s = serieBase(1, { dolor: 5 });
+    await guardarSerie(con, datos(s));
+    eventos.length = 0;
+    await asignarZonaDolor(con, s.id, "hombro");
+    await editarSerie(con, datos({ ...s, reps: 9 }));
+    await borrarSerie(con, s.id, T0 + 900_000);
+    const pedidos = eventos.filter((e) => e.startsWith("pide:"));
+    expect(pedidos).toEqual(Array(3).fill(`pide:${NOMBRE_LOCK_ESCRITURA}:exclusive`));
+    expect(eventos.filter((e) => e === "entra" || e === "sale")).toEqual([
+      "entra",
+      "sale",
+      "entra",
+      "sale",
+      "entra",
+      "sale",
+    ]);
+  });
+
+  it("TST-F5-015 dos escrituras mezcladas (zona y edición) a la vez entran una por vez", async () => {
+    const { locks, eventos } = crearLocks();
+    const con = { ...ctx, locks };
+    const s = serieBase(1, { dolor: 5 });
+    await guardarSerie(con, datos(s));
+    eventos.length = 0;
+    await Promise.all([asignarZonaDolor(con, s.id, "hombro"), editarSerie(con, datos({ ...s, reps: 9 }))]);
+    expect(eventos.filter((e) => e === "entra" || e === "sale")).toEqual(["entra", "sale", "entra", "sale"]);
+  });
+
   it("TST-F5-015 sin Web Locks (locks indefinido) se guarda igual", async () => {
     const r = await guardarSerie({ ...ctx, locks: undefined }, datos(serieBase(1)));
     expect(r.yaExistia).toBe(false);
@@ -468,6 +500,52 @@ describe("sesión olvidada (DES-D2-02)", () => {
 });
 
 describe("rendimiento (REQ-F5-03)", () => {
+  it("TST-F5-005 guardar una serie no lee las series de más de 63 días atrás y deja los puntajes que da la lectura completa (DES-D3-02)", async () => {
+    // Una serie base vieja (fuera de la ventana de 8 semanas), una reciente (dentro) y sus sesiones.
+    const viejo = "2026-06-01";
+    const reciente = "2026-11-20";
+    await db.sesiones.bulkPut([
+      sesion({ id: "viejo", estado: "completa", diaLogico: viejo, fin: T0 }),
+      sesion({ id: "reciente", estado: "completa", diaLogico: reciente, fin: T0 }),
+    ]);
+    await db.series.bulkPut([
+      serieBase(1, {
+        id: idDeSerie("viejo", 0, "sentadilla", 1),
+        sesionId: "viejo",
+        ejercicioId: "sentadilla",
+        diaLogico: viejo,
+      }),
+      serieBase(1, {
+        id: idDeSerie("reciente", 0, "sentadilla", 1),
+        sesionId: "reciente",
+        ejercicioId: "sentadilla",
+        diaLogico: reciente,
+      }),
+    ]);
+    const todas = vi.spyOn(db.series, "toArray");
+    await guardarSerie(ctx, datos(serieBase(1)));
+    expect(todas).not.toHaveBeenCalled();
+    const [sesiones, series, planes, pausas, tests, existentes] = await Promise.all([
+      db.sesiones.toArray(),
+      db.series.toArray(),
+      db.plan.toArray(),
+      db.pausas.toArray(),
+      db.tests.toArray(),
+      db.puntajesMedidos.toArray(),
+    ]);
+    const completa = reconstruirPuntajes(
+      "fuerza",
+      DIA,
+      { sesiones, series, planes, pausas, tests, perfil: { sexo: "hombre" }, inicio: null },
+      T0 + 60_000,
+    );
+    const guardadas = existentes.filter((f) => f.atributo === "fuerza" && f.diaLogico >= DIA);
+    expect(completa.length).toBeGreaterThan(0);
+    expect(guardadas.map((f) => [f.id, f.puntaje])).toEqual(completa.map((f) => [f.id, f.puntaje]));
+    // El ejercicio de la serie reciente cuenta (está en la ventana); el de la vieja, no.
+    expect(guardadas[0]?.datos.ejercicios).toBe(2);
+  });
+
   it("TST-F5-005 confirmar una serie con un año de datos tarda 1 s o menos", async () => {
     const sesiones: Sesion[] = [];
     const series: Serie[] = [];

@@ -4,6 +4,7 @@
 // Colores del sistema (`Highlight`, `Canvas`…): garantizan contraste en claro y en oscuro sin tokens propios.
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
+import { ZONA_OTRA } from "../../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Ejercicio } from "../../domain/tipos";
 import { RANGOS } from "../../domain/validacion";
@@ -11,7 +12,6 @@ import { boton } from "../estilos";
 
 /** Dolor desde el que se corta el ejercicio (PAR-34): solo para el texto; la regla vive en `domain/progresion`. */
 const DOLOR_AVISO = 4;
-const OTRA_ZONA = "otra";
 
 const seleccionado: CSSProperties = { background: "Highlight", color: "HighlightText", fontWeight: 700 };
 
@@ -128,7 +128,7 @@ export function CorteDolor(p: PropsCorte) {
       const r = await p.alElegirZona(z);
       setZona(z);
       setAlternativa(r.alternativa);
-      setNoDeclarada(r.zonaNoDeclarada && z !== OTRA_ZONA);
+      setNoDeclarada(r.zonaNoDeclarada && z !== ZONA_OTRA);
     } catch {
       setFallo(true); // sin detalle: ni la zona ni el dolor van a un mensaje de error
     } finally {
@@ -148,9 +148,9 @@ export function CorteDolor(p: PropsCorte) {
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend>¿Dónde te duele?</legend>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {[...ZONAS_CARGA, OTRA_ZONA].map((z) => (
+            {[...ZONAS_CARGA, ZONA_OTRA].map((z) => (
               <button key={z} type="button" style={boton} disabled={p.soloLectura} onClick={() => void elegir(z)}>
-                {z === OTRA_ZONA ? "Otra zona" : z}
+                {z === ZONA_OTRA ? "Otra zona" : z}
               </button>
             ))}
           </div>

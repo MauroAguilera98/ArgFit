@@ -28,9 +28,17 @@ import { sesionDeHoy } from "../domain/dias";
 import { alternativaPara } from "../domain/disponible";
 import { desbloqueosDe } from "../domain/progresion/dolor";
 import { sugerirCarga } from "../domain/progresion/sugerirCarga";
-import { modoPrudenteActivo } from "../domain/progresion/zonas";
-import { puedeEntrenar } from "../domain/puedeEntrenar";
+import {
+  DIAS_ESTRICTOS_DOLOR_ZONA,
+  type DolorZona,
+  modoPrudenteActivo,
+  ZONA_OTRA,
+  zonasDolorNoDeclaradas,
+  zonasDolorVigentes,
+} from "../domain/progresion/zonas";
+import { MENSAJE_ERROR_GUARDAR, puedeEntrenar } from "../domain/puedeEntrenar";
 import { ejerciciosDeHoy } from "../domain/rutinaPropia";
+import { diaLogico, sumarDias } from "../domain/tiempo";
 import {
   type ContextoCarga,
   type Ejercicio,
@@ -78,35 +86,80 @@ const contextoDe = (base: Base, candado: Candado): Contexto => ({
 const chequeoComoTexto = (chequeo: Readonly<Record<string, number>>): string[] =>
   Object.entries(chequeo).map(([zona, dolor]) => `${zona}:${dolor}`);
 
-type PlanDeEjercicio = EjercicioDeRutina;
+export type PlanDeEjercicio = EjercicioDeRutina;
 
-type Entorno = { perfil: Perfil; aptitudes: EstadoInicio["aptitudes"] };
+export type Entorno = { perfil: Perfil; aptitudes: EstadoInicio["aptitudes"] };
+
+/**
+ * Las series de los últimos días con una zona de dolor anotada (D38), leídas por el índice de las sesiones recientes: de
+ * ahí sale, sin guardar nada más, en qué zonas no declaradas dolió hace poco. Quedan unos días de más; el corte de 14 días
+ * lo hace `zonasDolorVigentes`.
+ */
+async function leerSeriesConZonaReciente(db: ArgFitDb, ahora: number): Promise<Serie[]> {
+  const desde = sumarDias(diaLogico(ahora), -(DIAS_ESTRICTOS_DOLOR_ZONA + 2));
+  const recientes = await db.sesiones.where("diaLogico").aboveOrEqual(desde).toArray();
+  if (recientes.length === 0) return [];
+  const series = await db.series
+    .where("sesionId")
+    .anyOf(recientes.map((x) => x.id))
+    .toArray();
+  return series.filter((x) => x.zonaDolor !== null);
+}
 
 /** Lo liviano: plan, tests, bloqueos, ajustes y ejercicios propios. El historial (sesiones y series) se lee aparte. */
-async function leerEntorno(db: ArgFitDb) {
-  const [tests, confirmaciones, propios, ajustes, bloqueados, vigente] = await Promise.all([
+export async function leerEntorno(db: ArgFitDb, ahora: number) {
+  const [tests, confirmaciones, propios, ajustes, bloqueados, vigente, recientes] = await Promise.all([
     leerTests(db),
     db.confirmaciones.toArray(),
     db.ejerciciosPropios.toArray(),
     db.ajustesEjercicio.toArray(),
     leerBloqueados(db),
     leerRutinaVigente(db),
+    leerSeriesConZonaReciente(db, ahora),
   ]);
   const fichas: readonly Ejercicio[] = [...BIBLIOTECA, ...propios.map(propioComoFicha)];
   const sesiones: Sesion[] = [];
   const series: Serie[] = [];
-  return { sesiones, series, tests, confirmaciones, propios, ajustes, bloqueados, vigente, fichas };
+  return { ahora, sesiones, series, recientes, tests, confirmaciones, propios, ajustes, bloqueados, vigente, fichas };
 }
-type EntornoLeido = Awaited<ReturnType<typeof leerEntorno>>;
+export type EntornoLeido = Awaited<ReturnType<typeof leerEntorno>>;
+
+/**
+ * Las series de los ejercicios que la biblioteca no conoce (retirados o de otra versión), sin recorrer el índice entero:
+ * en el orden del índice `[ejercicioId+diaLogico]` son los huecos entre los ids conocidos, y cada hueco es una consulta
+ * de rango. Con el historial de 1 año es la parte barata de abrir la sesión (REQ-F5-15).
+ */
+async function seriesDeIdsDesconocidos(db: ArgFitDb, conocidos: readonly string[]): Promise<Serie[]> {
+  const orden = [...conocidos].sort();
+  const indice = (db: ArgFitDb) => db.series.where("[ejercicioId+diaLogico]");
+  const lotes = await db.transaction("r", db.series, () =>
+    Promise.all([
+      // Antes del primero conocido, entre cada par y después del último.
+      ...orden.map((id, i) =>
+        i === 0
+          ? indice(db).below([id, Dexie.minKey]).toArray()
+          : indice(db)
+              .between([orden[i - 1] ?? "", Dexie.maxKey], [id, Dexie.minKey], false, false)
+              .toArray(),
+      ),
+      indice(db)
+        .above([orden[orden.length - 1] ?? "", Dexie.maxKey])
+        .toArray(),
+    ]),
+  );
+  return lotes.flat();
+}
 
 /**
  * El historial que usan las cargas sugeridas. Con `ids` solo las series de los ejercicios de los mismos patrones que ellos
- * (el freno por dolor mira todo el patrón, DES-D3-03): con 1 año de datos son una fracción de las 5.000 series (REQ-F5-15).
- * Sin `ids`, todo. `[SUPUESTO]` Una serie de un id que la biblioteca no conoce no se lee: hoy no hay ejercicios retirados.
+ * (el freno por dolor mira todo el patrón, DES-D3-03) y las de los ejercicios que la biblioteca no conoce, que frenan por
+ * `dolorSinPatron` (fail-closed): con 1 año de datos son una fracción de las 5.000 series (REQ-F5-15). Sin `ids`, todo.
  */
-async function conHistoria(db: ArgFitDb, e: EntornoLeido, ids: readonly string[] | null): Promise<EntornoLeido> {
+export async function conHistoria(db: ArgFitDb, e: EntornoLeido, ids: readonly string[] | null): Promise<EntornoLeido> {
   const patrones = new Set(e.fichas.filter((f) => ids?.includes(f.id)).map((f) => f.patron));
+  const conocidos = new Set(e.fichas.map((f) => f.id));
   const delPatron = e.fichas.filter((f) => ids === null || patrones.has(f.patron)).map((f) => f.id);
+  const desconocidos = ids === null ? [] : await seriesDeIdsDesconocidos(db, [...conocidos]);
   const [sesiones, porEjercicio] = await Promise.all([
     db.sesiones.toArray(),
     ids === null
@@ -115,13 +168,17 @@ async function conHistoria(db: ArgFitDb, e: EntornoLeido, ids: readonly string[]
           delPatron.map((id) =>
             db.series.where("[ejercicioId+diaLogico]").between([id, Dexie.minKey], [id, Dexie.maxKey]).toArray(),
           ),
-        ).then((lotes) => lotes.flat()),
+        ).then((lotes) => [...lotes.flat(), ...desconocidos]),
   ]);
   return { ...e, sesiones, series: porEjercicio };
 }
 
+/** Dolores en zonas no declaradas (D38) que siguen dentro de los 14 días: se evitan como si fueran declaradas. */
+export const zonasDolorDe = (e: Pick<EntornoLeido, "recientes">, declaradas: readonly string[]): DolorZona[] =>
+  zonasDolorNoDeclaradas(e.recientes, declaradas);
+
 /** La carga sugerida de cada ejercicio con su historial; una ficha por posición (DES-F5-01, DES-D3-03). */
-function armarFichas(
+export function armarFichas(
   e: EntornoLeido,
   entorno: Entorno,
   items: readonly (PlanDeEjercicio & { posicion: number })[],
@@ -140,6 +197,8 @@ function armarFichas(
   });
   const marcas = [...e.tests].filter((t) => t.tipo === "fuerza").sort((a, b) => a.fecha - b.fecha);
   const ultimaMarcas = marcas[marcas.length - 1];
+  const declaradas = zonasDeclaradas(entorno.perfil.zonasSensibles);
+  const zonasDolor = zonasDolorDe(e, declaradas);
   const fichasSesion: FichaSesion[] = [];
   for (const it of items) {
     const ficha = e.fichas.find((x) => x.id === it.ejercicioId);
@@ -148,7 +207,8 @@ function armarFichas(
     const base = ejercicioCarga(ficha, ajuste, null);
     const clave = claveFuerza.find(([, id]) => id === ficha.id)?.[0];
     const contexto: ContextoCarga = {
-      zonasDeclaradas: zonasDeclaradas(entorno.perfil.zonasSensibles),
+      zonasDeclaradas: declaradas,
+      zonasDolor,
       modoPrudente: modoPrudenteActivo(entorno.aptitudes),
       patrones,
       desbloqueos: desbloqueosDe(e.confirmaciones),
@@ -178,6 +238,34 @@ function armarFichas(
     });
   }
   return fichasSesion;
+}
+
+/**
+ * La alternativa a un ejercicio cortado por dolor, sin carga alta para ninguna zona declarada ni para las zonas no
+ * declaradas donde dolió hace menos de 14 días (D38). Con "Otra zona" no se sabe cuál fue: `[SUPUESTO]` fail-closed, se
+ * evitan todas las zonas que el ejercicio cortado carga alto. Sin ejercicio en la biblioteca, no hay alternativa.
+ */
+export async function alternativaDe(
+  db: ArgFitDb,
+  perfil: Perfil,
+  serie: Pick<Serie, "ejercicioId">,
+  zona: string | null,
+): Promise<Ejercicio | null> {
+  const ahora = await ahoraEfectiva(db);
+  const e = await leerEntorno(db, ahora);
+  const ficha = e.fichas.find((x) => x.id === serie.ejercicioId);
+  if (ficha === undefined) return null;
+  const declaradas = zonasDeclaradas(perfil.zonasSensibles);
+  const cercanas = zonasDolorVigentes(zonasDolorDe(e, declaradas), ahora);
+  const delEjercicio = zona === ZONA_OTRA ? ficha.cargaAltaPara : [];
+  return alternativaPara(
+    ficha,
+    [...new Set([...declaradas, ...cercanas, ...delEjercicio])],
+    perfilDisponible(perfil),
+    e.bloqueados,
+    zona,
+    e.fichas,
+  );
 }
 
 const perfilDisponible = (p: Perfil) => ({ lugar: p.lugar, equipo: p.equipo });
@@ -255,6 +343,13 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
   const [, irA] = useLocation();
   const [vista, setVista] = useState<Vista>({ t: "cargando" });
   const [duena, setDuena] = useState(false);
+  const empezando = useRef(false);
+  const [falloAlEmpezar, setFalloAlEmpezar] = useState<{
+    e: EntornoLeido;
+    indice: number;
+    chequeo: Readonly<Record<string, number>>;
+    adaptados: PlanDeEjercicio[];
+  } | null>(null);
   const idNueva = useRef(`ses-${crypto.randomUUID()}`);
   const historia = useRef<{ ids: string[]; lectura: Promise<EntornoLeido> } | null>(null);
   const candado = candadoDeLaPestana();
@@ -270,12 +365,12 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       // Solo si hay una sesión en curso puede haber una abandonada que cerrar (REQ-F5-04): sin ella no se escribe nada.
       const hayEnCurso = (await base.db.sesiones.where("estado").equals("en curso").count()) > 0;
       const cerrada = hayEnCurso ? await revisarAbandonada(ctx, Date.now()) : null;
-      const liviano = await leerEntorno(base.db);
+      const ahora = await ahoraEfectiva(base.db);
+      const liviano = await leerEntorno(base.db, ahora);
       const abierta = await leerSesionEnCurso(base.db);
       if (!vivo) return;
       if (abierta !== null && abierta.sesion.tipo === "movilidad") return irA("/sesion/movilidad");
       if (abierta !== null) {
-        const ahora = await ahoraEfectiva(base.db);
         const mia = await candado.tomar();
         const e = await conHistoria(base.db, liviano, [
           ...abierta.sesion.fotoPlan.map((f) => f.ejercicioId),
@@ -303,7 +398,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       }
       const e = liviano;
       if (e.vigente === null) return setVista({ t: "sinPlan" });
-      const hoy = sesionDeHoy(await ahoraEfectiva(base.db), e.vigente.plan);
+      const hoy = sesionDeHoy(ahora, e.vigente.plan);
       if (hoy === null) {
         // Hoy no hay sesión en el plan: se puede entrenar igual con cualquier día de la rutina `[SUPUESTO]`.
         const opciones = e.vigente.version.dias.map((d, indice) => ({
@@ -349,43 +444,54 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
     chequeo: Readonly<Record<string, number>>,
     adaptados: PlanDeEjercicio[],
   ) {
-    const ahora = Date.now();
-    const mia = await candado.tomar();
-    const fotoPlan: EjercicioPlanificado[] = adaptados.map((a) => ({
-      ejercicioId: a.ejercicioId,
-      series: a.series,
-      repsMin: a.repsMin,
-      repsMax: a.repsMax,
-    }));
-    const r = await empezarSesion(contextoDe(base, candado), {
-      id: idNueva.current,
-      tipo: "fuerza",
-      ahora,
-      versionRutinaId: e.vigente?.version.id ?? null,
-      diaDeRutina: indice,
-      fotoPlan,
-      chequeoZonas: chequeoComoTexto(chequeo),
-    });
-    // El historial leído al abrir sigue valiendo: la sesión recién creada todavía no tiene series. Si el plan adaptado trae un
-    // ejercicio de otro patrón que los del día, se vuelve a leer con ese también.
-    const ids = adaptados.map((a) => a.ejercicioId);
-    const previa = historia.current;
-    const leido =
-      previa !== null && ids.every((id) => previa.ids.includes(id))
-        ? await previa.lectura
-        : await conHistoria(base.db, e, [...(previa?.ids ?? []), ...ids]);
-    const nuevo = { ...leido, sesiones: [...leido.sesiones, r.sesion] };
-    const { items: plan, fichas } = fichasDeSesion(nuevo, entorno, r.sesion, [], ahora);
-    setDuena(mia);
-    setVista({
-      t: "sesion",
-      sesion: r.sesion,
-      series: [],
-      fichas,
-      bloques: bloquesDe(nuevo, perfil as Perfil),
-      plan,
-      ejercicios: e.fichas,
-    });
+    if (empezando.current) return; // un doble toque no abre dos sesiones
+    empezando.current = true;
+    setFalloAlEmpezar(null);
+    try {
+      const ahora = Date.now();
+      const efectiva = await ahoraEfectiva(base.db);
+      const mia = await candado.tomar();
+      const fotoPlan: EjercicioPlanificado[] = adaptados.map((a) => ({
+        ejercicioId: a.ejercicioId,
+        series: a.series,
+        repsMin: a.repsMin,
+        repsMax: a.repsMax,
+      }));
+      const r = await empezarSesion(contextoDe(base, candado), {
+        id: idNueva.current,
+        tipo: "fuerza",
+        ahora,
+        versionRutinaId: e.vigente?.version.id ?? null,
+        diaDeRutina: indice,
+        fotoPlan,
+        chequeoZonas: chequeoComoTexto(chequeo),
+      });
+      // El historial leído al abrir sigue valiendo: la sesión recién creada todavía no tiene series. Si el plan adaptado
+      // trae un ejercicio de otro patrón que los del día, se vuelve a leer con ese también.
+      const ids = adaptados.map((a) => a.ejercicioId);
+      const previa = historia.current;
+      const leido =
+        previa !== null && ids.every((id) => previa.ids.includes(id))
+          ? await previa.lectura
+          : await conHistoria(base.db, e, [...(previa?.ids ?? []), ...ids]);
+      const nuevo = { ...leido, sesiones: [...leido.sesiones, r.sesion] };
+      const { items: plan, fichas } = fichasDeSesion(nuevo, entorno, r.sesion, [], efectiva);
+      setDuena(mia);
+      setVista({
+        t: "sesion",
+        sesion: r.sesion,
+        series: [],
+        fichas,
+        bloques: bloquesDe(nuevo, perfil as Perfil),
+        plan,
+        ejercicios: e.fichas,
+      });
+    } catch {
+      // Sin detalle: ni la zona ni el dolor del chequeo van a un mensaje de error.
+      setFalloAlEmpezar({ e, indice, chequeo, adaptados });
+    } finally {
+      empezando.current = false;
+    }
   }
 
   if (vista.t === "cargando") return null;
@@ -438,15 +544,25 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
             </li>
           ))}
         </ul>
-        <p>
-          <button
-            type="button"
-            style={{ ...boton, width: "100%" }}
-            onClick={() => setVista({ t: "chequeo", entorno: v.entorno, items: v.items, indice: v.indice })}
-          >
-            Empezar
-          </button>
-        </p>
+        {v.items.length === 0 ? (
+          <p>
+            Hoy no hay ejercicios de esta sesión para vos. Podés hacer{" "}
+            <Link href="/sesion/movilidad" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
+              movilidad suave
+            </Link>{" "}
+            o descansar.
+          </p>
+        ) : (
+          <p>
+            <button
+              type="button"
+              style={{ ...boton, width: "100%" }}
+              onClick={() => setVista({ t: "chequeo", entorno: v.entorno, items: v.items, indice: v.indice })}
+            >
+              Empezar
+            </button>
+          </p>
+        )}
         <Link href="/" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
           Volver al plan
         </Link>
@@ -456,6 +572,21 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
   if (vista.t === "chequeo") {
     const v = vista;
     const zonas = zonasDeclaradas(perfil.zonasSensibles);
+    if (falloAlEmpezar !== null) {
+      const f = falloAlEmpezar;
+      return (
+        <main style={pantalla}>
+          <p role="alert">No se pudo empezar la sesión. {MENSAJE_ERROR_GUARDAR}</p>
+          <button
+            type="button"
+            style={{ ...boton, width: "100%" }}
+            onClick={() => void empezar(f.e, f.indice, f.chequeo, f.adaptados)}
+          >
+            Reintentar
+          </button>
+        </main>
+      );
+    }
     return (
       <ChequeoZonas
         zonas={zonas}
@@ -466,6 +597,8 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
             tests: v.entorno.tests,
             bloqueados: v.entorno.bloqueados,
             biblioteca: v.entorno.fichas,
+            zonasDolor: zonasDolorDe(v.entorno, zonas),
+            ahora: v.entorno.ahora,
           })
         }
         alEmpezar={(chequeo, adaptada) => void empezar(v.entorno, v.indice, chequeo, adaptada.ejercicios)}
@@ -490,6 +623,113 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       }
     />
   );
+}
+
+/** Los servicios de la pantalla de la sesión con la base real: guardar, zona, alternativa, marcas y terminar. */
+export function crearServiciosSesion(a: {
+  base: Base;
+  candado: Candado;
+  entorno: Entorno;
+  sesion: Sesion;
+  plan: readonly PlanDeEjercicio[];
+  ejercicios: readonly Ejercicio[];
+  alDeclarar: (zona: string) => Promise<void>;
+}): ServiciosSesion {
+  const { base, candado, entorno, sesion, plan, alDeclarar } = a;
+  const { perfil } = entorno;
+  const ctx = contextoDe(base, candado);
+  return {
+    guardar: async (serie, sobreTope) => {
+      // Las fichas se leyeron al abrir: guardar una serie no vuelve a leer todo el historial (REQ-F5-03).
+      const ficha = a.ejercicios.find((x) => x.id === serie.ejercicioId);
+      const modo = ficha === undefined || typeof ficha.paso === "number" ? "kg" : ficha.paso;
+      return guardarSerie(ctx, { serie, modo, ejercicios: a.ejercicios, ahora: Date.now(), sobreTope });
+    },
+    asignarZona: async (serie, zona) => {
+      await asignarZonaDolor(ctx, serie.id, zona);
+      return {
+        alternativa: await alternativaDe(base.db, perfil, serie, zona),
+        zonaNoDeclarada: zona !== ZONA_OTRA && !zonasDeclaradas(perfil.zonasSensibles).includes(zona),
+      };
+    },
+    alternativa: (serie) => alternativaDe(base.db, perfil, serie, serie.zonaDolor),
+    // El aviso de consultar a un profesional sale de lo guardado: el bloqueo de la serie se escribe con ella (DES-D3-04).
+    sugerirProfesional: async (serie) => (await base.db.bloqueos.get(serie.id)) !== undefined,
+    fichaDe: async (posicion, ejercicio) => {
+      const original = plan[posicion];
+      const ahora = await ahoraEfectiva(base.db);
+      const e = await conHistoria(base.db, await leerEntorno(base.db, ahora), [ejercicio.id]);
+      const [ficha] = armarFichas(
+        e,
+        entorno,
+        [
+          {
+            ejercicioId: ejercicio.id,
+            posicion,
+            series: original?.series ?? 3,
+            repsMin: original?.repsMin ?? 8,
+            repsMax: original?.repsMax ?? 12,
+            descansoSeg: original?.descansoSeg ?? DESCANSO_POR_DEFECTO_SEG,
+          },
+        ],
+        ahora,
+      );
+      if (ficha === undefined) throw new Error("ARGFIT-F5-FICHA");
+      return ficha;
+    },
+    declararZona: alDeclarar,
+    marcar: async (marcas) => {
+      await editarSesion(ctx, sesion.id, { marcasHecho: marcas }, Date.now());
+    },
+    terminar: async () => {
+      const series = await base.db.series.where("sesionId").equals(sesion.id).toArray();
+      const r = resumirSesion(sesion.fotoPlan, series);
+      await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta");
+      candado.soltar();
+      // La sesión ya está cerrada: si lo que sigue falla, el resumen se muestra igual, sin las próximas cargas.
+      const ids = [...new Set(series.filter((s) => !s.calentamiento).map((s) => s.ejercicioId))];
+      const sinProximas = {
+        ...r,
+        cuenta: "series",
+        nombres: Object.fromEntries([...ids, ...r.cortados].map((id) => [id, nombreDe(id) ?? "un ejercicio tuyo"])),
+        proximas: [],
+      } satisfies DatosResumen;
+      try {
+        // Próxima carga de cada ejercicio hecho, con el historial que ya incluye esta sesión.
+        const ahora = await ahoraEfectiva(base.db);
+        const e = await conHistoria(base.db, await leerEntorno(base.db, ahora), ids);
+        const items = ids.map((id, posicion) => {
+          const foto = sesion.fotoPlan.find((f) => f.ejercicioId === id);
+          return {
+            posicion,
+            ejercicioId: id,
+            series: foto?.series ?? 3,
+            repsMin: foto?.repsMin ?? 8,
+            repsMax: foto?.repsMax ?? 12,
+            descansoSeg: DESCANSO_POR_DEFECTO_SEG,
+          };
+        });
+        const fichas = armarFichas(e, entorno, items, ahora);
+        return {
+          ...r,
+          cuenta: "series",
+          nombres: Object.fromEntries([...ids, ...r.cortados].map((id) => [id, nombreCorto(e, id)])),
+          proximas: fichas.map((f) => ({
+            ejercicioId: f.ejercicio.id,
+            nombre: f.ejercicio.nombre,
+            carga:
+              f.sugerencia.carga === null
+                ? "sin carga en kg"
+                : `${cargaComoTexto(f.sugerencia.carga, perfil.unidades)} ${perfil.unidades}`,
+            explicacion: f.sugerencia.explicacion,
+          })),
+        } satisfies DatosResumen;
+      } catch {
+        return sinProximas;
+      }
+    },
+    seguirAqui: () => candado.seguirAqui(),
+  };
 }
 
 function SesionEnCurso({
@@ -519,102 +759,14 @@ function SesionEnCurso({
       unidad: perfil.unidades,
       duena,
       bloques: vista.bloques,
+      modoPrudente: modoPrudenteActivo(entorno.aptitudes),
     }),
-    [sesion, vivas, vista.series, vista.fichas, vista.bloques, perfil.unidades, duena],
+    [sesion, vivas, vista.series, vista.fichas, vista.bloques, perfil.unidades, duena, entorno.aptitudes],
   );
-  const servicios: ServiciosSesion = useMemo(() => {
-    const ctx = contextoDe(base, candado);
-    const alternativaDe = async (serie: Serie, zona: string | null) => {
-      const e = await leerEntorno(base.db);
-      const ficha = e.fichas.find((x) => x.id === serie.ejercicioId);
-      if (ficha === undefined) return { e, alternativa: null };
-      const alternativa = alternativaPara(
-        ficha,
-        zonasDeclaradas(perfil.zonasSensibles),
-        perfilDisponible(perfil),
-        e.bloqueados,
-        zona,
-        e.fichas,
-      );
-      return { e, alternativa };
-    };
-    return {
-      guardar: async (serie, sobreTope) => {
-        // Las fichas se leyeron al abrir: guardar una serie no vuelve a leer todo el historial (REQ-F5-03).
-        const ficha = vista.ejercicios.find((x) => x.id === serie.ejercicioId);
-        const modo = ficha === undefined || typeof ficha.paso === "number" ? "kg" : ficha.paso;
-        return guardarSerie(ctx, { serie, modo, ejercicios: vista.ejercicios, ahora: Date.now(), sobreTope });
-      },
-      asignarZona: async (serie, zona) => {
-        await asignarZonaDolor(ctx, serie.id, zona);
-        const { alternativa } = await alternativaDe(serie, zona);
-        return { alternativa, zonaNoDeclarada: !zonasDeclaradas(perfil.zonasSensibles).includes(zona) };
-      },
-      alternativa: async (serie) => (await alternativaDe(serie, serie.zonaDolor)).alternativa,
-      fichaDe: async (posicion, ejercicio) => {
-        const original = plan[posicion];
-        const e = await conHistoria(base.db, await leerEntorno(base.db), [ejercicio.id]);
-        const [ficha] = armarFichas(
-          e,
-          entorno,
-          [
-            {
-              ejercicioId: ejercicio.id,
-              posicion,
-              series: original?.series ?? 3,
-              repsMin: original?.repsMin ?? 8,
-              repsMax: original?.repsMax ?? 12,
-              descansoSeg: original?.descansoSeg ?? DESCANSO_POR_DEFECTO_SEG,
-            },
-          ],
-          await ahoraEfectiva(base.db),
-        );
-        if (ficha === undefined) throw new Error("ARGFIT-F5-FICHA");
-        return ficha;
-      },
-      declararZona: alDeclarar,
-      marcar: async (marcas) => {
-        await editarSesion(ctx, sesion.id, { marcasHecho: marcas }, Date.now());
-      },
-      terminar: async () => {
-        const series = await base.db.series.where("sesionId").equals(sesion.id).toArray();
-        const r = resumirSesion(sesion.fotoPlan, series);
-        await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta");
-        candado.soltar();
-        // Próxima carga de cada ejercicio hecho, con el historial que ya incluye esta sesión.
-        const e = await conHistoria(base.db, await leerEntorno(base.db), null);
-        const ids = [...new Set(series.filter((s) => !s.calentamiento).map((s) => s.ejercicioId))];
-        const items = ids.map((id, posicion) => {
-          const foto = sesion.fotoPlan.find((f) => f.ejercicioId === id);
-          return {
-            posicion,
-            ejercicioId: id,
-            series: foto?.series ?? 3,
-            repsMin: foto?.repsMin ?? 8,
-            repsMax: foto?.repsMax ?? 12,
-            descansoSeg: DESCANSO_POR_DEFECTO_SEG,
-          };
-        });
-        const fichas = armarFichas(e, entorno, items, await ahoraEfectiva(base.db));
-        const nombres = Object.fromEntries([...ids, ...r.cortados].map((id) => [id, nombreCorto(e, id)]));
-        return {
-          ...r,
-          cuenta: "series",
-          nombres,
-          proximas: fichas.map((f) => ({
-            ejercicioId: f.ejercicio.id,
-            nombre: f.ejercicio.nombre,
-            carga:
-              f.sugerencia.carga === null
-                ? "sin carga en kg"
-                : `${cargaComoTexto(f.sugerencia.carga, perfil.unidades)} ${perfil.unidades}`,
-            explicacion: f.sugerencia.explicacion,
-          })),
-        } satisfies DatosResumen;
-      },
-      seguirAqui: () => candado.seguirAqui(),
-    };
-  }, [base, candado, entorno, perfil, plan, sesion, alDeclarar, vista.ejercicios]);
+  const servicios: ServiciosSesion = useMemo(
+    () => crearServiciosSesion({ base, candado, entorno, sesion, plan, ejercicios: vista.ejercicios, alDeclarar }),
+    [base, candado, entorno, sesion, plan, alDeclarar, vista.ejercicios],
+  );
   return <PantallaSesion datos={datos} servicios={servicios} />;
 }
 

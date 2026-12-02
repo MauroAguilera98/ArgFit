@@ -298,6 +298,11 @@ export type ContextoCarga = {
   marca1RM: Centesimas | null;
   /** Rango de la rutina con la fecha de su versión, para cuando es más nueva que la última sesión. */
   rutina: { repsMin: number; repsMax: number; creadaEn: Instante } | null;
+  /**
+   * Zonas no declaradas en las que dolió (4 o más o punzante) y el instante de la última serie (D38): durante 14 días
+   * los ejercicios de carga alta para esa zona van en modo estricto. Se saca de las series guardadas.
+   */
+  zonasDolor?: { zona: string; fecha: Instante }[];
 };
 
 export type ReglaCarga =
