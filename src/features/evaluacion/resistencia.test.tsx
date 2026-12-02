@@ -1,0 +1,290 @@
+// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TASK-F3-02
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  MENSAJE_RANGO_FLEXIONES,
+  MENSAJE_RANGO_PLANCHA,
+  MENSAJE_REPS_MARCA,
+  marcasPedibles,
+  unRMEstimado,
+} from "../../data/tests";
+import { MarcasFuerza, unRMTexto } from "./MarcasFuerza";
+import { AVISO_FLEXIONES, RECORDATORIO_LUMBAR, Resistencia } from "./Resistencia";
+
+afterEach(cleanup);
+
+/** Reloj de prueba: avanza solo cuando se lo pido. */
+const relojFalso = () => {
+  let t = 1_000;
+  return {
+    reloj: () => t,
+    avanzar: (ms: number) => {
+      t += ms;
+    },
+  };
+};
+
+describe("flexiones y plancha (REQ-F3-03)", () => {
+  it("TST-F3-006 sin zonas declaradas, 20 flexiones y 90 s de plancha quedan guardados y la medida da 50", async () => {
+    const { reloj, avanzar } = relojFalso();
+    const alMedir = vi.fn();
+    render(
+      <Resistencia
+        zonasSensibles={["ninguna"]}
+        alMedir={alMedir}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Cantidad de flexiones"), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    await screen.findByRole("heading", { name: "Plancha" });
+    fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+    avanzar(90_000);
+    fireEvent.click(screen.getByRole("button", { name: "Paré" }));
+    await screen.findByText(/Listo: plancha de 90 s/);
+    expect(alMedir).toHaveBeenCalledWith("flexiones", 20, false);
+    expect(alMedir).toHaveBeenCalledWith("plancha", 90, false);
+  });
+
+  it("TST-F3-007 a los 45 s, 'me duele la zona lumbar' detiene el cronómetro, guarda 45 s y recuerda consultar si el dolor sigue", async () => {
+    const { reloj, avanzar } = relojFalso();
+    const alMedir = vi.fn();
+    render(
+      <Resistencia
+        zonasSensibles={[]}
+        flexionesGuardadas={20}
+        alMedir={alMedir}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+    avanzar(45_000);
+    fireEvent.click(screen.getByRole("button", { name: "Me duele la zona lumbar" }));
+    await screen.findByText(RECORDATORIO_LUMBAR);
+    expect(alMedir).toHaveBeenCalledWith("plancha", 45, false);
+    // El cronómetro quedó detenido: aunque pase el tiempo, no cambia ni se guarda de nuevo.
+    avanzar(30_000);
+    expect(alMedir).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F3-007 el botón 'Paré' ocupa la mitad inferior de la pantalla y todos los botones miden 44 px o más", () => {
+    const { reloj } = relojFalso();
+    render(
+      <Resistencia
+        zonasSensibles={[]}
+        flexionesGuardadas={0}
+        alMedir={vi.fn()}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+    const pare = screen.getByRole("button", { name: "Paré" });
+    expect(pare.style.height).toBe("50vh");
+    expect(pare.style.position).toBe("fixed");
+    expect(pare.style.bottom).toBe("0px");
+    for (const b of screen.getAllByRole("button"))
+      expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+  });
+
+  it("TST-F3-009 la plancha para sola al llegar a 600 s y guarda 600", async () => {
+    vi.useFakeTimers();
+    try {
+      const { reloj, avanzar } = relojFalso();
+      const alMedir = vi.fn();
+      render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={10}
+          alMedir={alMedir}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={reloj}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      avanzar(700_000);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+      expect(alMedir).toHaveBeenCalledWith("plancha", 600, false);
+      expect(alMedir).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("TST-F3-008 con zona hombro declarada ve el aviso y la opción de saltear; si saltea, la medida usa solo la plancha", async () => {
+    const { reloj, avanzar } = relojFalso();
+    const alMedir = vi.fn();
+    render(
+      <Resistencia
+        zonasSensibles={["hombro"]}
+        alMedir={alMedir}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    expect(screen.getByText(AVISO_FLEXIONES)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hacerla igual" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Saltear" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+    avanzar(90_000);
+    fireEvent.click(screen.getByRole("button", { name: "Paré" }));
+    await screen.findByText(/flexiones salteadas/);
+    expect(alMedir).toHaveBeenCalledTimes(1);
+    expect(alMedir).toHaveBeenCalledWith("plancha", 90, true);
+  });
+
+  it("TST-F3-008 con codo y muñeca el aviso también aparece; sin esas zonas no", () => {
+    const { reloj } = relojFalso();
+    const { unmount } = render(
+      <Resistencia
+        zonasSensibles={["codo y muñeca"]}
+        alMedir={vi.fn()}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    expect(screen.getByText(AVISO_FLEXIONES)).toBeInTheDocument();
+    unmount();
+    render(
+      <Resistencia
+        zonasSensibles={["lumbar", "rodilla"]}
+        alMedir={vi.fn()}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    expect(screen.queryByText(AVISO_FLEXIONES)).toBeNull();
+  });
+
+  it("TST-F3-009 150 flexiones o 700 s de plancha se rechazan mostrando el rango válido y no se guardan", async () => {
+    const alMedir = vi.fn();
+    render(<Resistencia zonasSensibles={[]} alMedir={alMedir} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Cantidad de flexiones"), { target: { value: "150" } });
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_RANGO_FLEXIONES);
+    expect(alMedir).not.toHaveBeenCalled();
+    cleanup();
+    render(
+      <Resistencia
+        zonasSensibles={[]}
+        flexionesGuardadas={5}
+        alMedir={alMedir}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Segundos de plancha"), { target: { value: "700" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar plancha" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_RANGO_PLANCHA);
+    expect(alMedir).not.toHaveBeenCalled();
+  });
+});
+
+describe("marcas de fuerza (REQ-F3-04)", () => {
+  it("TST-F3-010 el 1RM de 80 kg × 8 es 101,33 kg y se muestra con un decimal", () => {
+    expect(unRMEstimado(8000, 8)).toBe(10133);
+    expect(unRMTexto(10133)).toBe("101,3");
+  });
+
+  it("TST-F3-010 la pantalla guarda el 1RM y lo muestra con un decimal", async () => {
+    const alGuardar = vi.fn();
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "sentadilla", ejercicioId: "EJ-001" }]}
+        unidades="kg"
+        alGuardar={alGuardar}
+        alPosponer={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "75" } });
+    fireEvent.change(screen.getByLabelText(/^Carga de/), { target: { value: "80" } });
+    fireEvent.change(screen.getByLabelText(/^Repeticiones de/), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    await waitFor(() =>
+      expect(alGuardar).toHaveBeenCalledWith({
+        marcas: [{ clave: "sentadilla", cargaCentesimas: 8000, reps: 8 }],
+        pesoCorporal: 75,
+      }),
+    );
+    expect(await screen.findByText(/1RM estimado 101,3 kg/)).toBeInTheDocument();
+  });
+
+  it("TST-F3-010 con unidades en libras, el 1RM y el mensaje de peso corporal se muestran en lb", async () => {
+    const alGuardar = vi.fn();
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "sentadilla", ejercicioId: "EJ-001" }]}
+        unidades="lb"
+        alGuardar={alGuardar}
+        alPosponer={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "20" } });
+    fireEvent.change(screen.getByLabelText(/^Carga de/), { target: { value: "176" } });
+    fireEvent.change(screen.getByLabelText(/^Repeticiones de/), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent("lb");
+    expect(alerta).not.toHaveTextContent("kg");
+    expect(alGuardar).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "165" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    const hecho = await screen.findByText(/1RM estimado/);
+    expect(hecho).toHaveTextContent("lb");
+    expect(hecho).not.toHaveTextContent("kg");
+    // 176 lb = 79,83 kg; × (30 + 8) ÷ 30 = 101,12 kg = 222,9 lb.
+    expect(hecho).toHaveTextContent("222,");
+  });
+
+  it("TST-F3-011 80 kg × 12 se rechaza explicando que solo vale de 1 a 10 repeticiones y no se guarda", async () => {
+    const alGuardar = vi.fn();
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "sentadilla", ejercicioId: "EJ-001" }]}
+        unidades="kg"
+        alGuardar={alGuardar}
+        alPosponer={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "75" } });
+    fireEvent.change(screen.getByLabelText(/^Carga de/), { target: { value: "80" } });
+    fireEvent.change(screen.getByLabelText(/^Repeticiones de/), { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_REPS_MARCA);
+    expect(alGuardar).not.toHaveBeenCalled();
+    expect(unRMEstimado(8000, 12)).toBeNull();
+    expect(unRMEstimado(8000, 0)).toBeNull();
+  });
+
+  it("TST-F3-012 con zona lumbar no se pide sentadilla trasera ni peso muerto convencional y se ofrecen prensa e hip thrust", () => {
+    const claves = marcasPedibles({ lugar: "gimnasio", equipo: [], zonasSensibles: ["lumbar"] }, []).map(
+      (m) => m.clave,
+    );
+    expect(claves).not.toContain("sentadilla");
+    expect(claves).not.toContain("peso-muerto");
+    expect(claves).toContain("prensa");
+    expect(claves).toContain("hip-thrust");
+    // Sin zonas se piden los 8 ejercicios base, y ninguna marca sin repeticiones de 1 a 10 se acepta como máximo.
+    expect(marcasPedibles({ lugar: "gimnasio", equipo: [], zonasSensibles: ["ninguna"] }, [])).toHaveLength(8);
+  });
+
+  it("TST-F3-012 en casa solo con mancuernas no se piden ejercicios de gimnasio y un ejercicio bloqueado no se pide", () => {
+    const casa = marcasPedibles({ lugar: "casa", equipo: ["mancuernas"], zonasSensibles: ["ninguna"] }, []);
+    expect(casa.map((m) => m.clave)).not.toContain("prensa");
+    const bloqueado = marcasPedibles({ lugar: "gimnasio", equipo: [], zonasSensibles: ["ninguna"] }, ["EJ-025"]);
+    expect(bloqueado.map((m) => m.clave)).not.toContain("press-banca");
+  });
+});

@@ -1,4 +1,4 @@
-// REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06
+// REQ-F6-04 · REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06
 import { describe, expect, it } from "vitest";
 import { diaLogico } from "../tiempo";
 import type { Aptitud, Confirmacion, ContextoCarga, EjercicioCarga, Serie, Sesion } from "../tipos";
@@ -10,6 +10,7 @@ import {
   marcarCargaAlta,
   modoPrudenteActivo,
   proponibles,
+  zonasDolorNoDeclaradas,
 } from "./zonas";
 
 const local = (a: number, m: number, d: number, h = 12, min = 0) => new Date(a, m - 1, d, h, min).getTime();
@@ -348,5 +349,69 @@ describe("estricto 14 días después de un desbloqueo (REQ-F6-05, D12)", () => {
       desbloqueos: [{ ejercicioId: "peso-muerto", fecha: AHORA }],
     });
     expect(esModoEstricto(e, c, AHORA)).toEqual({ estricto: true, motivos: ["zona", "prudente", "desbloqueo"] });
+  });
+});
+
+describe("dolor en una zona no declarada: estricto 14 días (D38, REQ-F6-04)", () => {
+  const dolorEn = (zona: string | null, dolor: number, confirmadaEn: number, punzante = false): Serie => ({
+    ...(registrar("d", confirmadaEn, "sentadilla", tres(60, 2)).series[0] as Serie),
+    dolor,
+    punzante,
+    zonaDolor: zona,
+    confirmadaEn,
+  });
+
+  it("TST-F6-004 solo cuentan las series que cortaron, con una zona real que la persona no declaró", () => {
+    const t0 = local(2026, 12, 1, 10);
+    const r = (series: Serie[], declaradas: string[]) => zonasDolorNoDeclaradas(series, declaradas);
+    expect(r([dolorEn("rodilla", 8, t0)], [])).toEqual([{ zona: "rodilla", fecha: t0 }]);
+    expect(r([dolorEn("rodilla", 4, t0)], [])).toHaveLength(1);
+    expect(r([dolorEn("rodilla", 0, t0, true)], [])).toHaveLength(1);
+    expect(r([dolorEn("rodilla", 3, t0)], [])).toEqual([]);
+    expect(r([dolorEn("rodilla", 8, t0)], ["rodilla"])).toEqual([]);
+    expect(r([dolorEn(null, 8, t0)], [])).toEqual([]);
+    expect(r([dolorEn("otra", 8, t0)], [])).toEqual([]);
+  });
+
+  it("TST-F6-004 de una misma zona queda la fecha de la serie más reciente", () => {
+    const t0 = local(2026, 12, 1, 10);
+    const lista = zonasDolorNoDeclaradas([dolorEn("rodilla", 5, t0), dolorEn("rodilla", 6, t0 + DIA_MS)], []);
+    expect(lista).toEqual([{ zona: "rodilla", fecha: t0 + DIA_MS }]);
+  });
+
+  it("TST-F6-004 rodilla sin declarar con dolor 8: al día siguiente un ejercicio de carga alta para rodilla va en estricto, el día 14 también y el 15 vuelve a los topes normales", () => {
+    const serieDolor = dolorEn("rodilla", 8, local(2026, 12, 1, 10));
+    const zonasDolor = zonasDolorNoDeclaradas([serieDolor], []);
+    const prensa = ejercicioCarga({ id: "prensa", cargaAltaPara: ["rodilla"] });
+    const otra = ejercicioCarga({ id: "remo", cargaAltaPara: ["lumbar"] });
+    const el = (dias: number, e: EjercicioCarga) =>
+      esModoEstricto(e, contexto({ zonasDolor }), local(2026, 12, 1 + dias, 12));
+    expect(el(1, prensa)).toEqual({ estricto: true, motivos: ["dolor-zona"] });
+    expect(el(14, prensa).estricto).toBe(true);
+    expect(el(15, prensa).estricto).toBe(false);
+    expect(el(1, otra).estricto).toBe(false);
+    // Sin la zona en el contexto no pasa nada.
+    expect(esModoEstricto(prensa, contexto(), local(2026, 12, 2, 12)).estricto).toBe(false);
+  });
+
+  it("TST-F6-004 con la zona ya declarada el motivo es la zona, una sola vez", () => {
+    const e = ejercicioCarga({ id: "prensa", cargaAltaPara: ["rodilla"] });
+    const r = esModoEstricto(
+      e,
+      contexto({ zonasDeclaradas: ["rodilla"], zonasDolor: [{ zona: "rodilla", fecha: AHORA }] }),
+      AHORA,
+    );
+    expect(r.motivos).toEqual(["zona"]);
+  });
+
+  it("TST-F6-004 la carga sugerida de ese ejercicio usa los topes estrictos (RIR 3 para subir) durante los 14 días", () => {
+    const e = ejercicioCarga({ id: "prensa", cargaAltaPara: ["rodilla"], paso: 250 });
+    const hace5 = AHORA - 5 * DIA_MS;
+    const h = registrar("d", hace5, "prensa", tres(70, 2));
+    const zonasDolor = [{ zona: "rodilla", fecha: hace5 }];
+    expect(kg(sugerirCarga(e, h, contexto(), AHORA).carga)).toBe(72.5); // normal: RIR 2 alcanza
+    const estricto = sugerirCarga(e, h, contexto({ zonasDolor }), AHORA);
+    expect(estricto.datos.estricto).toBe(true);
+    expect(kg(estricto.carga)).toBe(70); // estricto: RIR 2 no alcanza
   });
 });

@@ -3,7 +3,8 @@
 // El modo estricto sale de la etiqueta del ejercicio, no de la confirmación: confirmar "mantener" solo evita que se
 // vuelva a preguntar; los topes siguen iguales.
 import { diaLogico, diasEntre } from "../tiempo";
-import type { Aptitud, Confirmacion, ContextoCarga, EjercicioCarga, Instante } from "../tipos";
+import type { Aptitud, Confirmacion, ContextoCarga, EjercicioCarga, Instante, Serie } from "../tipos";
+import { hayCorteDolor } from "./bajadas";
 
 /** Tipo de la confirmación de "mantener un ejercicio de carga alta". [SUPUESTO] el nombre lo fija F1/F4; acá se lee, no se crea. */
 export const CONFIRMACION_MANTENER = "mantener-carga-alta";
@@ -15,12 +16,41 @@ export function cargaAltaPara(ejercicio: Pick<EjercicioCarga, "cargaAltaPara">, 
   return ejercicio.cargaAltaPara.filter((z) => zonas.includes(z));
 }
 
-export type MotivoEstricto = "zona" | "prudente" | "desbloqueo";
+/** Días de topes estrictos después de un dolor en una zona no declarada (D38): el día 14 todavía cuenta. */
+export const DIAS_ESTRICTOS_DOLOR_ZONA = 14;
+/** "Otra zona": la persona no supo decir dónde dolió. No es una zona de la ficha. */
+export const ZONA_OTRA = "otra";
+
+export type DolorZona = NonNullable<ContextoCarga["zonasDolor"]>[number];
+
+/**
+ * Las zonas que no declaró y en las que le dolió de verdad (4 o más o punzante, PAR-34), con la fecha de la última serie.
+ * Sale de lo ya guardado (`zonaDolor` de las series): no hay un dato nuevo que guardar.
+ */
+export function zonasDolorNoDeclaradas(series: readonly Serie[], declaradas: readonly string[]): DolorZona[] {
+  const ultimas = new Map<string, Instante>();
+  for (const s of series) {
+    const zona = s.zonaDolor;
+    if (zona === null || zona === ZONA_OTRA || declaradas.includes(zona) || !hayCorteDolor(s)) continue;
+    ultimas.set(zona, Math.max(ultimas.get(zona) ?? s.confirmadaEn, s.confirmadaEn));
+  }
+  return [...ultimas].map(([zona, fecha]) => ({ zona, fecha })).sort((a, b) => (a.zona < b.zona ? -1 : 1));
+}
+
+/** Las zonas de `zonasDolor` cuyo dolor sigue dentro de los 14 días (D38). */
+export function zonasDolorVigentes(lista: readonly DolorZona[], ahora: Instante): string[] {
+  const hoy = diaLogico(ahora);
+  return [
+    ...new Set(lista.filter((d) => diasEntre(diaLogico(d.fecha), hoy) <= DIAS_ESTRICTOS_DOLOR_ZONA).map((d) => d.zona)),
+  ];
+}
+
+export type MotivoEstricto = "zona" | "prudente" | "desbloqueo" | "dolor-zona";
 
 /** Paso 4: estricto si hay etiqueta de carga alta para una zona declarada, modo prudente, o menos de 14 días de un desbloqueo. */
 export function esModoEstricto(
   ejercicio: Pick<EjercicioCarga, "id" | "cargaAltaPara">,
-  contexto: Pick<ContextoCarga, "zonasDeclaradas" | "modoPrudente" | "desbloqueos">,
+  contexto: Pick<ContextoCarga, "zonasDeclaradas" | "modoPrudente" | "desbloqueos" | "zonasDolor">,
   ahora: Instante,
 ): { estricto: boolean; motivos: MotivoEstricto[] } {
   const motivos: MotivoEstricto[] = [];
@@ -31,6 +61,11 @@ export function esModoEstricto(
     (d) => d.ejercicioId === ejercicio.id && diasEntre(diaLogico(d.fecha), hoy) < DIAS_ESTRICTOS_DESBLOQUEO,
   );
   if (reciente) motivos.push("desbloqueo");
+  // D38: dolor en una zona que no declaró, hace 14 días o menos, y el ejercicio carga alto esa zona.
+  const doleCerca = (contexto.zonasDolor ?? []).some(
+    (d) => ejercicio.cargaAltaPara.includes(d.zona) && diasEntre(diaLogico(d.fecha), hoy) <= DIAS_ESTRICTOS_DOLOR_ZONA,
+  );
+  if (doleCerca && !motivos.includes("zona")) motivos.push("dolor-zona");
   return { estricto: motivos.length > 0, motivos };
 }
 

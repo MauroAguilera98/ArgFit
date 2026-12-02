@@ -1,0 +1,281 @@
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01
+// El armador de plantillas (DES-F4-01, DES-F4-02). Funciones puras: arma por huecos con el filtro único de zonas y
+// bloqueos (`proponibles`) y el mismo `disponible` que la biblioteca. Aritmética entera (segundos).
+// [SUPUESTO] `armarSemana(tipo, perfil, bloqueos, opciones)` no recibe `zonasDebiles` como el borrador del diseño: las
+// zonas débiles solo sirven al calentamiento, que arma `calentamiento.ts` (TASK-F4-02); acá no se usan.
+import { BIBLIOTECA, PATRONES_FUERZA, zonasDeclaradas } from "../catalogo/biblioteca";
+import {
+  CLASES,
+  DIAS,
+  HUECOS,
+  type IdDia,
+  type IdTipo,
+  TIPOS,
+  type TipoDeRutina,
+  tipoPorId,
+} from "../catalogo/plantillas";
+import { disponible } from "./disponible";
+import { proponibles } from "./progresion/zonas";
+import type { Ejercicio, EjercicioDeRutina, Perfil } from "./tipos";
+
+export type PerfilPlan = Pick<Perfil, "lugar" | "equipo" | "experiencia" | "minutosPorSesion" | "zonasSensibles"> &
+  Partial<Pick<Perfil, "trabajoSentado" | "diasPorSemana">>;
+
+export const SERIES_POR_DEFECTO = 3;
+/** Calentamiento y cierre que entran en la duración estimada (DES-F4-01, punto 4). */
+export const CALENTAMIENTO_SEG = 300;
+export const CIERRE_SEG = 180;
+/** Tiempo bajo tensión que se cuenta por serie, además del descanso. */
+export const SEG_POR_SERIE = 45;
+
+const PORID = new Map(BIBLIOTECA.map((e) => [e.id, e]));
+
+/** Remo invertido en barra baja: pide barra de dominadas en casa (DES-F4-01) `[SUPUESTO]`. */
+const ID_REMO_INVERTIDO = "EJ-065";
+
+/**
+ * ¿La persona puede hacer este ejercicio y la app puede proponérselo? Lugar y equipo, nivel (PAR-59), carga alta para
+ * una zona declarada (PAR-43) y bloqueo por dolor (PAR-35).
+ */
+export function proponible(
+  ejercicio: Ejercicio,
+  perfil: Pick<PerfilPlan, "lugar" | "equipo" | "experiencia" | "zonasSensibles">,
+  bloqueados: readonly string[],
+): boolean {
+  if (!disponible(ejercicio, perfil)) return false;
+  if (
+    ejercicio.id === ID_REMO_INVERTIDO &&
+    perfil.lugar !== "gimnasio" &&
+    !perfil.equipo.includes("barra de dominadas")
+  )
+    return false;
+  if (perfil.experiencia === "principiante" && ejercicio.nivel === "intermedio") return false;
+  return proponibles([ejercicio], zonasDeclaradas(perfil.zonasSensibles), bloqueados).length === 1;
+}
+
+/** Duración estimada en segundos: calentamiento + series × (45 s + descanso) + cierre si corresponde (DES-F4-01). */
+export function duracionSeg(
+  ejercicios: readonly Pick<EjercicioDeRutina, "series" | "descansoSeg">[],
+  conCierre: boolean,
+): number {
+  const series = ejercicios.reduce((a, e) => a + e.series * (SEG_POR_SERIE + e.descansoSeg), 0);
+  return CALENTAMIENTO_SEG + series + (conCierre ? CIERRE_SEG : 0);
+}
+
+/** Minutos para mostrar: redondeo al entero más cercano (a la mitad, hacia arriba). */
+export const minutosDe = (seg: number): number => Math.floor((seg + 30) / 60);
+
+export type SesionPlan = {
+  dia: IdDia;
+  nombre: string;
+  ejercicios: EjercicioDeRutina[];
+  /** Huecos obligatorios sin ningún candidato (todos bloqueados o fuera de zona): REQ-F4-06 avisa el patrón. */
+  omitidos: string[];
+  duracionSeg: number;
+  conCierre: boolean;
+};
+
+export type OpcionesArmado = {
+  /** La sesión termina con el cierre de postura (REQ-F4-05); lo decide `calentamiento.ts`. */
+  conCierre?: boolean;
+  /** Si no viene, los minutos del perfil. */
+  minutos?: number;
+};
+
+/**
+ * Elige un candidato distinto por hueco (en orden de preferencia) llenando la mayor cantidad de huecos posible. Con
+ * pocos huecos (hasta 5) alcanza una búsqueda exhaustiva ordenada por preferencia.
+ */
+function asignarObligatorios(candidatosPorHueco: readonly (readonly string[])[]): (string | null)[] {
+  let mejor: (string | null)[] = candidatosPorHueco.map(() => null);
+  let mejorLlenos = -1;
+  const actual: (string | null)[] = [];
+  const buscar = (i: number, llenos: number, usados: Set<string>): void => {
+    if (i === candidatosPorHueco.length) {
+      // Solo reemplaza si llena más: a igual cantidad queda el primero hallado, que es el de mejor preferencia.
+      if (llenos > mejorLlenos) {
+        mejorLlenos = llenos;
+        mejor = [...actual];
+      }
+      return;
+    }
+    // Cota: aunque se llenen todos los que faltan, no se supera al mejor.
+    if (llenos + (candidatosPorHueco.length - i) <= mejorLlenos) return;
+    for (const id of candidatosPorHueco[i] ?? []) {
+      if (usados.has(id)) continue;
+      usados.add(id);
+      actual[i] = id;
+      buscar(i + 1, llenos + 1, usados);
+      usados.delete(id);
+    }
+    actual[i] = null;
+    buscar(i + 1, llenos, usados);
+  };
+  buscar(0, 0, new Set());
+  return mejor;
+}
+
+export function armarSesion(
+  dia: IdDia,
+  perfil: PerfilPlan,
+  bloqueados: readonly string[],
+  opciones: OpcionesArmado = {},
+): SesionPlan {
+  const plantilla = DIAS[dia];
+  const conCierre = opciones.conCierre ?? false;
+  const limiteSeg = (opciones.minutos ?? perfil.minutosPorSesion) * 60;
+  const ejercicios: EjercicioDeRutina[] = [];
+  const usados = new Set<string>();
+  const omitidos: string[] = [];
+  const elegir = (candidatos: readonly string[]): string | null => {
+    for (const id of candidatos) {
+      const e = PORID.get(id);
+      if (e !== undefined && !usados.has(id) && proponible(e, perfil, bloqueados)) return id;
+    }
+    return null;
+  };
+  const agregar = (id: string, clase: "P" | "A" | "C") => {
+    const c = CLASES[clase];
+    usados.add(id);
+    ejercicios.push({
+      ejercicioId: id,
+      series: SERIES_POR_DEFECTO,
+      repsMin: c.repsMin,
+      repsMax: c.repsMax,
+      descansoSeg: c.descansoSeg,
+    });
+  };
+  // Obligatorios: siempre completos con 3 series, aunque pasen los minutos (D22). Se asignan de modo que ningún hueco
+  // quede vacío por haber gastado el único candidato de otro: primero la asignación más completa y, entre esas, la
+  // de mejor orden de preferencia (el primer hueco decide primero).
+  const asignacion = asignarObligatorios(
+    plantilla.obligatorios.map((o) =>
+      HUECOS[o.hueco].candidatos.filter((id) => {
+        const e = PORID.get(id);
+        return e !== undefined && proponible(e, perfil, bloqueados);
+      }),
+    ),
+  );
+  plantilla.obligatorios.forEach((o, i) => {
+    const id = asignacion[i] ?? null;
+    if (id === null) omitidos.push(o.hueco);
+    else agregar(id, o.clase);
+  });
+  // Opcionales en orden: si no entra lo saltea y sigue con el próximo.
+  for (const o of plantilla.opcionales) {
+    const id = elegir(HUECOS[o.hueco].candidatos);
+    if (id === null) continue;
+    const c = CLASES[o.clase];
+    const con = [...ejercicios, { series: SERIES_POR_DEFECTO, descansoSeg: c.descansoSeg }];
+    if (duracionSeg(con, conCierre) <= limiteSeg) agregar(id, o.clase);
+  }
+  return {
+    dia,
+    nombre: plantilla.nombre,
+    ejercicios,
+    omitidos,
+    duracionSeg: duracionSeg(ejercicios, conCierre),
+    conCierre,
+  };
+}
+
+/** Los patrones de fuerza que aparecen en una lista de ejercicios de la biblioteca (los desconocidos no cuentan). */
+export function patronesDe(
+  ids: readonly string[],
+  patronDe: (id: string) => string | undefined = patronBiblioteca,
+): string[] {
+  const vistos = new Set<string>();
+  for (const id of ids) {
+    const p = patronDe(id);
+    if (p !== undefined) vistos.add(p);
+  }
+  return PATRONES_FUERZA.filter((p) => vistos.has(p));
+}
+
+const patronBiblioteca = (id: string): string | undefined => PORID.get(id)?.patron;
+
+/** Los patrones de PAR-… (empuje, tirón, piernas, bisagra de cadera, core) que no están en la lista. */
+export function patronesQueFaltan(
+  ids: readonly string[],
+  patronDe: (id: string) => string | undefined = patronBiblioteca,
+): string[] {
+  const hay = new Set(patronesDe(ids, patronDe));
+  return PATRONES_FUERZA.filter((p) => !hay.has(p));
+}
+
+/** ¿La sesión cumple lo que pide su clase de día (REQ-F4-02)? Devuelve lo que le falta, o vacío. */
+export function requisitosFaltantes(dia: IdDia, ids: readonly string[]): string[] {
+  const hay = new Set(patronesDe(ids));
+  return DIAS[dia].requisito.filter((alguno) => !alguno.some((p) => hay.has(p))).map((alguno) => alguno.join(" o "));
+}
+
+export type OpcionesSemana = OpcionesArmado & {
+  /** En T3a las semanas alternan A, B, A y B, A, B (DES-F4-03): número de semana desde que empezó el plan. */
+  semanaDesdeInicio?: number;
+};
+
+/** Los días del tipo, con la alternancia de T3a según la paridad de la semana. */
+export function diasDelTipo(tipo: TipoDeRutina, semanaDesdeInicio = 0): readonly IdDia[] {
+  if (tipo.id === "T3a" && semanaDesdeInicio % 2 === 1) return ["CC_B", "CC_A", "CC_B"];
+  return tipo.sesiones;
+}
+
+/** Arma todas las sesiones de un tipo (DES-F4-01). Pura: mismo perfil y bloqueos, misma semana. */
+export function armarSemana(
+  tipo: IdTipo,
+  perfil: PerfilPlan,
+  bloqueados: readonly string[],
+  opciones: OpcionesSemana = {},
+): SesionPlan[] {
+  const t = tipoPorId(tipo);
+  if (t === undefined) throw new RangeError("ARGFIT-F4-TIPO");
+  return diasDelTipo(t, opciones.semanaDesdeInicio ?? 0).map((d) => armarSesion(d, perfil, bloqueados, opciones));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tipos y días recomendados (DES-F4-02, PAR-58, PAR-59).
+// ---------------------------------------------------------------------------------------------------------------
+
+export const DIAS_MIN = 1;
+export const DIAS_MAX = 6;
+export const MENSAJE_DIAS = "Los días por semana van de 1 a 6: hace falta al menos 1 día de descanso.";
+export const AVISO_PRINCIPIANTE_MUCHOS_DIAS =
+  "Con 5 o 6 días conviene empezar con menos; podés seguir igual si querés.";
+
+export function diasValidos(dias: number): boolean {
+  return Number.isInteger(dias) && dias >= DIAS_MIN && dias <= DIAS_MAX;
+}
+
+/** Todos los tipos para esos días, el recomendado primero (REQ-F4-12). */
+export function tiposPara(dias: number, nivel: string): TipoDeRutina[] {
+  if (!diasValidos(dias)) return [];
+  const recomendado = tipoRecomendado(dias, nivel);
+  const todos = TIPOS.filter((t) => t.dias === dias);
+  return [...todos.filter((t) => t.id === recomendado), ...todos.filter((t) => t.id !== recomendado)];
+}
+
+/** Con 3 días, T3a para principiante e intermedio y T3b para avanzado; con los demás, el primero de la tabla. */
+export function tipoRecomendado(dias: number, nivel: string): IdTipo {
+  if (!diasValidos(dias)) throw new RangeError("ARGFIT-F4-DIAS");
+  if (dias === 3) return nivel === "avanzado" ? "T3b" : "T3a";
+  const primero = TIPOS.find((t) => t.dias === dias);
+  if (primero === undefined) throw new RangeError("ARGFIT-F4-DIAS");
+  return primero.id;
+}
+
+/** Días recomendados para el nivel (PAR-59): principiante 2 a 3, intermedio 3 a 4, avanzado 4 a 6. */
+export function diasRecomendados(nivel: string): { min: number; max: number } {
+  if (nivel === "principiante") return { min: 2, max: 3 };
+  if (nivel === "intermedio") return { min: 3, max: 4 };
+  return { min: 4, max: 6 };
+}
+
+/** Aviso sin bloqueo de REQ-F4-12: principiante con 5 o 6 días. `null` si no corresponde. */
+export function avisoDias(dias: number, nivel: string): string | null {
+  return nivel === "principiante" && (dias === 5 || dias === 6) ? AVISO_PRINCIPIANTE_MUCHOS_DIAS : null;
+}
+
+/** Sumar un día más allá de 6 no se puede (REQ-F4-12, TST-F4-030). */
+export function puedeSumarDia(diasActuales: number): { ok: true } | { ok: false; motivo: string } {
+  return diasActuales >= DIAS_MAX ? { ok: false, motivo: MENSAJE_DIAS } : { ok: true };
+}

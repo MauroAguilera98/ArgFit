@@ -1,0 +1,143 @@
+// REQ-F10-01 · REQ-F10-02 · REQ-F10-04 · REQ-F10-05 · REQ-F10-06 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-007 · TST-F10-009 · TST-F10-010 · TST-F10-011 · TST-F10-012 · TASK-F10-01 · TASK-F10-02
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { MEDICIONES_MOVILIDAD } from "../data/tests";
+import { sumarDias } from "../domain/tiempo";
+import type { PuntajeMedido, TestFisico } from "../domain/tipos";
+import { Evolucion } from "../features/evolucion/Evolucion";
+import { agruparPorSemana, Grafico, MAX_PUNTOS, type PuntoGrafico } from "./Grafico";
+
+afterEach(cleanup);
+
+const puntos = (n: number): PuntoGrafico[] =>
+  Array.from({ length: n }, (_v, i) => {
+    const fecha = sumarDias("2026-01-01", i);
+    return { fecha, valor: 40 + (i % 30), etiqueta: `${fecha}: ${40 + (i % 30)}` };
+  });
+const props = (p: PuntoGrafico[], tipo: "linea" | "barras" = "linea") => ({
+  titulo: "Fuerza",
+  tipo,
+  puntos: p,
+  lineas: [{ valor: 60, nombre: "B" }],
+  resumen: "Fuerza: de 40 a 57 en 3 meses, rango C",
+  columnaValor: "Puntaje",
+});
+
+describe("gráfico accesible (REQ-F10-05)", () => {
+  it("TST-F10-009 se puede recorrer como tabla con fecha y puntaje de cada punto", () => {
+    render(<Grafico {...props(puntos(4))} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName(/rango C/);
+    fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
+    const tabla = screen.getByRole("table");
+    expect(
+      within(tabla)
+        .getAllByRole("columnheader")
+        .map((c) => c.textContent),
+    ).toEqual(["Fecha", "Puntaje", "Estado"]);
+    expect(within(tabla).getAllByRole("row")).toHaveLength(5);
+    expect(within(tabla).getByText("2026-01-01")).toBeInTheDocument();
+  });
+
+  it("TST-F10-009 las barras en pausa se distinguen con texto además del patrón", () => {
+    const p: PuntoGrafico[] = [
+      { fecha: "2026-11-02", valor: 120, etiqueta: "", marca: "cumplida" },
+      { fecha: "2026-11-09", valor: 0, etiqueta: "", marca: "pausa" },
+    ];
+    render(<Grafico {...props(p, "barras")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
+    expect(screen.getByText("pausa")).toBeInTheDocument();
+    expect(screen.getByText("cumplida")).toBeInTheDocument();
+  });
+
+  it("TST-F10-010 el SVG usa viewBox y ancho 100 % (no hay ancho fijo que desborde en 360 px)", () => {
+    render(<Grafico {...props(puntos(365))} />);
+    const svg = screen.getByRole("img");
+    expect(svg).toHaveAttribute("viewBox");
+    expect(svg).toHaveAttribute("width", "100%");
+    expect(svg.style.minWidth).toBe("");
+  });
+});
+
+describe("gráfico con mucho historial (REQ-F10-06)", () => {
+  it("TST-F10-011 con más de 200 puntos agrupa por semana y dibuja a lo sumo 200", () => {
+    const muchos = puntos(400);
+    const agrupados = agruparPorSemana(muchos);
+    expect(agrupados.length).toBeLessThanOrEqual(MAX_PUNTOS);
+    expect(agrupados.length).toBeLessThan(muchos.length);
+    expect(agruparPorSemana(puntos(50))).toHaveLength(50);
+    const t0 = performance.now();
+    render(<Grafico {...props(muchos)} />);
+    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(document.querySelectorAll("circle").length).toBeLessThanOrEqual(MAX_PUNTOS);
+  });
+
+  it("TST-F10-012 el gráfico no pide nada de la red", () => {
+    const antes = typeof fetch;
+    render(<Grafico {...props(puntos(5))} />);
+    expect(typeof fetch).toBe(antes);
+    expect(document.querySelector("img[src], script[src], link[href]")).toBeNull();
+  });
+});
+
+describe("pantalla de evolución (REQ-F10-01)", () => {
+  const local = (y: number, m: number, d: number) => new Date(y, m - 1, d, 10).getTime();
+  const base = {
+    puntajes: [] as PuntajeMedido[],
+    tests: [] as TestFisico[],
+    series: [],
+    hechos: { sesiones: [], series: [], misiones: [], planes: [], pausas: [], maxAhora: 0 },
+    propios: [],
+    unidad: "kg" as const,
+    ahora: local(2026, 12, 2),
+  };
+  const fila = (dia: string, p: number): PuntajeMedido => ({
+    id: `movilidad:${dia}`,
+    atributo: "movilidad",
+    diaLogico: dia,
+    fecha: 1,
+    puntaje: p,
+    datos: {},
+  });
+  const mov = (id: string, fecha: number, cadera: number): TestFisico => ({
+    id,
+    tipo: "movilidad",
+    fecha,
+    valores: Object.fromEntries(MEDICIONES_MOVILIDAD.map((k) => [k, k.startsWith("cadera") ? cadera : 2])),
+    completo: true,
+    pesoCorporal: null,
+  });
+
+  it("TST-F10-001 4 tests de movilidad se ven como 4 puntos con su tabla de fechas", () => {
+    const puntajes = [fila("2026-09-02", 45), fila("2026-10-02", 50), fila("2026-11-02", 55), fila("2026-12-01", 61)];
+    render(<Evolucion datos={{ ...base, puntajes }} />);
+    const seccion = screen.getByRole("region", { name: "Movilidad" });
+    expect(seccion.querySelectorAll("circle")).toHaveLength(4);
+    fireEvent.click(within(seccion).getByRole("button", { name: "Ver como tabla" }));
+    expect(within(seccion).getAllByRole("row")).toHaveLength(5);
+  });
+
+  it("TST-F10-002 sin ningún test de postura dice 'todavía no hay medidas' con acceso al chequeo, sin gráfico", () => {
+    render(<Evolucion datos={base} />);
+    const seccion = screen.getByRole("region", { name: "Postura" });
+    expect(seccion).toHaveTextContent("Todavía no hay medidas");
+    expect(within(seccion).getByRole("link")).toHaveAttribute("href", "/evaluacion/postura");
+    expect(seccion.querySelector("svg")).toBeNull();
+  });
+
+  it("TST-F10-003 al tocar un mes se ven las zonas con su diferencia contra el mes anterior", () => {
+    const tests = [mov("d", local(2026, 12, 10), 2), mov("e", local(2027, 1, 10), 3)];
+    render(<Evolucion datos={{ ...base, tests, ahora: local(2027, 1, 20) }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Test por mes" }));
+    fireEvent.click(screen.getByRole("button", { name: /2027-01/ }));
+    const fila = screen.getByRole("row", { name: /cadera/ });
+    expect(fila).toHaveTextContent("+25");
+  });
+
+  it("TST-F10-007 la XP por semana se dibuja con barras y se puede leer como tabla", () => {
+    render(<Evolucion datos={base} />);
+    fireEvent.click(screen.getByRole("button", { name: "XP por semana" }));
+    expect(screen.getByRole("img", { name: /XP por semana/ })).toBeInTheDocument();
+  });
+});

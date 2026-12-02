@@ -1,0 +1,195 @@
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F4-034 · TASK-F1-03
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ejercicioPorId } from "../../catalogo/biblioteca";
+import { ejerciciosQueVuelven } from "../../domain/rutinaPropia";
+import type { Aptitud, Perfil } from "../../domain/tipos";
+import { EditarPerfil, type ServiciosPerfil } from "./EditarPerfil";
+
+afterEach(cleanup);
+
+const NO = [false, false, false, false, false, false, false];
+const SI_MAREOS = [false, false, false, false, true, false, false];
+const perfilBase = (o: Partial<Perfil> = {}): Perfil => ({
+  id: "yo",
+  avisoAceptado: { version: "1", fecha: 1 },
+  edad: 30,
+  objetivo: "equilibrado",
+  experiencia: "intermedio",
+  lugar: "gimnasio",
+  equipo: [],
+  diasPorSemana: 3,
+  minutosPorSesion: 45,
+  trabajoSentado: false,
+  zonasSensibles: ["ninguna"],
+  sexo: "hombre",
+  unidades: "kg",
+  ...o,
+});
+const aptitud = (id: string, respuestas: boolean[], vistoBuenoMedico = false): Aptitud => ({
+  id,
+  fecha: 10,
+  respuestas,
+  vistoBuenoMedico,
+});
+const servicios = (o: Partial<ServiciosPerfil> = {}): ServiciosPerfil => ({
+  responder: vi.fn().mockResolvedValue(undefined),
+  guardarEdad: vi.fn().mockResolvedValue(undefined),
+  sacarZonas: vi.fn().mockResolvedValue(undefined),
+  confirmarVistoBueno: vi.fn().mockResolvedValue(undefined),
+  guardarAptitud: vi.fn().mockResolvedValue(undefined),
+  ...o,
+});
+const cambiar = (campo: string) => fireEvent.click(screen.getByRole("button", { name: `Cambiar ${campo}` }));
+
+describe("editar datos del perfil (REQ-F1-07)", () => {
+  it("TST-F1-021 al sacar la zona lumbar y cancelar la confirmación, la zona sigue declarada y nada se guarda", async () => {
+    const s = servicios();
+    render(
+      <EditarPerfil
+        perfil={perfilBase({ zonasSensibles: ["lumbar"] })}
+        aptitudes={[aptitud("a", NO)]}
+        idsEnRutina={["EJ-001"]}
+        servicios={s}
+      />,
+    );
+    cambiar("zonas sensibles");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lumbar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    const dialogo = screen.getByRole("alertdialog");
+    expect(dialogo).toHaveTextContent("Vas a sacar: lumbar");
+    // Dice qué ejercicios vuelven: la sentadilla trasera está en la rutina y deja de ir marcada.
+    expect(dialogo).toHaveTextContent("Sentadilla trasera con barra (está en tu rutina");
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
+    expect(s.sacarZonas).not.toHaveBeenCalled();
+    expect(s.responder).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("TST-F1-021 al confirmar la pantalla llama a sacar las zonas con las que salen y las que quedan", async () => {
+    const s = servicios();
+    render(
+      <EditarPerfil
+        perfil={perfilBase({ zonasSensibles: ["lumbar", "hombro"] })}
+        aptitudes={[aptitud("a", NO)]}
+        idsEnRutina={[]}
+        servicios={s}
+      />,
+    );
+    cambiar("zonas sensibles");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lumbar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    await waitFor(() => expect(s.sacarZonas).toHaveBeenCalledWith(["lumbar"], ["hombro"]));
+  });
+
+  it("TST-F1-021 los ejercicios que vuelven son los de carga alta solo para la zona que sale; los que chocan con otra zona que queda no", () => {
+    const v = ejerciciosQueVuelven(["lumbar"], ["lumbar", "rodilla"], ["EJ-001", "EJ-025"]);
+    const sentadilla = ejercicioPorId("EJ-001");
+    expect(sentadilla?.cargaAltaPara).toContain("rodilla");
+    // La sentadilla trasera también carga rodilla: con rodilla declarada no vuelve.
+    expect(v.enRutina).not.toContain("EJ-001");
+    const solo = ejerciciosQueVuelven(["lumbar"], ["lumbar"], ["EJ-001"]);
+    expect(solo.enRutina).toContain("EJ-001");
+    for (const id of [...solo.enRutina, ...solo.enBiblioteca])
+      expect(ejercicioPorId(id)?.cargaAltaPara).toContain("lumbar");
+  });
+
+  it("TST-F1-022 al editar la edad y escribir 16 se rechaza y se conserva la anterior", async () => {
+    const s = servicios();
+    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />);
+    cambiar("edad");
+    fireEvent.change(screen.getByLabelText("Tu edad"), { target: { value: "16" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("18 a 100");
+    expect(s.guardarEdad).not.toHaveBeenCalled();
+    expect(screen.getByText("Edad:").closest("li")).toHaveTextContent("30");
+  });
+
+  it("TST-F1-022 una edad válida se guarda por el servicio", async () => {
+    const s = servicios();
+    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />);
+    cambiar("edad");
+    fireEvent.change(screen.getByLabelText("Tu edad"), { target: { value: "31" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(s.guardarEdad).toHaveBeenCalledWith(31));
+  });
+
+  it("TST-F1-023 cambiar las unidades a lb guarda solo `unidades` por el mismo camino del cuestionario", async () => {
+    const s = servicios();
+    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />);
+    cambiar("unidades");
+    fireEvent.click(screen.getByRole("radio", { name: "Libras (lb)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "unidades", valor: "lb" }));
+  });
+
+  it("TST-F4-034 un cambio de nivel muestra los días recomendados para ese nivel sin impedir otra elección", () => {
+    render(
+      <EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={servicios()} />,
+    );
+    cambiar("nivel");
+    fireEvent.click(screen.getByRole("radio", { name: "Avanzado" }));
+    expect(screen.getByText(/4 a 6 días por semana/)).toBeInTheDocument();
+    cleanup();
+    render(
+      <EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={servicios()} />,
+    );
+    cambiar("días por semana");
+    expect(screen.getAllByRole("radio")).toHaveLength(6);
+  });
+});
+
+describe("modo prudente desde el perfil (REQ-F1-04)", () => {
+  it("TST-F1-010 con el modo prudente activo, 'Tengo el visto bueno de un médico' con confirmación llama al servicio", async () => {
+    const s = servicios();
+    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", SI_MAREOS)]} idsEnRutina={[]} servicios={s} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tengo el visto bueno de un médico" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmo" }));
+    await waitFor(() => expect(s.confirmarVistoBueno).toHaveBeenCalledTimes(1));
+  });
+
+  it("TST-F1-012 al abrir la confirmación del visto bueno y cancelarla, el modo prudente sigue activo", () => {
+    const s = servicios();
+    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", SI_MAREOS)]} idsEnRutina={[]} servicios={s} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tengo el visto bueno de un médico" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(s.confirmarVistoBueno).not.toHaveBeenCalled();
+    expect(screen.getByText(/El modo prudente está activo/)).toBeInTheDocument();
+  });
+
+  it("TST-F1-011 con el modo prudente apagado, volver a responder con 'sí' en mareos manda las respuestas con un id nuevo", async () => {
+    const s = servicios();
+    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO, true)]} idsEnRutina={[]} servicios={s} />);
+    expect(screen.queryByText(/El modo prudente está activo/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Volver a responder el cuestionario" }));
+    const marcar = (n: number, valor: string) =>
+      fireEvent.click(
+        screen.getByRole("group", { name: new RegExp(`^${n}\\. `) }).querySelectorAll("input")[
+          valor === "si" ? 0 : 1
+        ] as Element,
+      );
+    for (let i = 1; i <= 7; i++) marcar(i, i === 5 ? "si" : "no");
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    await waitFor(() => expect(s.guardarAptitud).toHaveBeenCalledWith(SI_MAREOS, expect.stringMatching(/^apt-/)));
+    // Con algún "sí" aparece la recomendación médica (REQ-F1-03), como en el cuestionario de la primera vez.
+    expect(await screen.findByRole("heading", { name: "Consultá a un médico" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    expect(await screen.findByText(/Respondiste el cuestionario de nuevo/)).toBeInTheDocument();
+  });
+
+  it("TST-F1-011 volver a responder con todo en 'no' no muestra la recomendación médica", async () => {
+    const s = servicios();
+    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO, true)]} idsEnRutina={[]} servicios={s} />);
+    fireEvent.click(screen.getByRole("button", { name: "Volver a responder el cuestionario" }));
+    for (let i = 1; i <= 7; i++)
+      fireEvent.click(
+        screen.getByRole("group", { name: new RegExp(`^${i}\\. `) }).querySelectorAll("input")[1] as Element,
+      );
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    expect(await screen.findByText(/Respondiste el cuestionario de nuevo/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Consultá a un médico" })).toBeNull();
+  });
+});

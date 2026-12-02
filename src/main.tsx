@@ -1,14 +1,15 @@
-// REQ-F9-07 · REQ-F5-06 · TST-F9-016 · TST-F5-012 · TASK-D1-01
+// REQ-F9-07 · REQ-F5-06 · TST-F9-016 · TST-F5-012 · TASK-D1-01 · TASK-D2-03
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ActualizacionDisponible } from "./app/ActualizacionDisponible";
-import { Rutas } from "./app/rutas";
+import { Rutas, useSesionEnCurso } from "./app/rutas";
 import { registrarServiceWorker } from "./app/sw-registro";
 
 function App() {
   const [hayVersionNueva, setHayVersionNueva] = useState(false);
   const aplicar = useRef<() => Promise<void>>(() => Promise.resolve());
   const registrado = useRef(false);
+  const sesionEnCurso = useSesionEnCurso();
 
   useEffect(() => {
     if (registrado.current) return;
@@ -18,10 +19,9 @@ function App() {
 
   return (
     <>
-      {/* [SUPUESTO] Todavía no existen las sesiones (TASK-D2-03): hasta entonces nunca hay una en curso. */}
       <ActualizacionDisponible
         hayVersionNueva={hayVersionNueva}
-        sesionEnCurso={false}
+        sesionEnCurso={sesionEnCurso}
         aplicar={() => void aplicar.current()}
       />
       <Rutas />

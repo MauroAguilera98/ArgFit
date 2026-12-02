@@ -1,0 +1,284 @@
+// REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-005 · TST-F10-007 · TASK-F10-01
+// Pantalla de evolución (DES-F10-01): un gráfico por atributo, el test de movilidad por mes, la carga por ejercicio y la XP por
+// semana. Solo lee: los puntos salen de las funciones de `domain/evolucion.ts`. Sin datos en el rango dice qué hace falta.
+import { useState } from "react";
+import { Link } from "wouter";
+import { nombreDe } from "../../catalogo/biblioteca";
+import {
+  RANGOS_FECHAS,
+  type RangoFechas,
+  serieAtributo,
+  serieEjercicio,
+  testsPorMes,
+  xpPorSemana,
+} from "../../domain/evolucion";
+import { ATRIBUTOS_ORDEN, NOMBRE_ATRIBUTO } from "../../domain/personaje";
+import type { Atributo, EjercicioPropio, PuntajeMedido, Serie, TestFisico, Unidad } from "../../domain/tipos";
+import type { HechosXp } from "../../domain/xp";
+import { Grafico } from "../../ui/Grafico";
+import { boton, campo, lista, pantalla } from "../estilos";
+
+export type DatosEvolucion = {
+  puntajes: readonly PuntajeMedido[];
+  tests: readonly TestFisico[];
+  series: readonly Serie[];
+  hechos: HechosXp;
+  propios: readonly Pick<EjercicioPropio, "id" | "nombre">[];
+  unidad: Unidad;
+  ahora: number;
+};
+
+type Vista = "atributos" | "tests" | "carga" | "xp";
+const VISTAS: readonly { id: Vista; nombre: string }[] = [
+  { id: "atributos", nombre: "Atributos" },
+  { id: "tests", nombre: "Test por mes" },
+  { id: "carga", nombre: "Carga por ejercicio" },
+  { id: "xp", nombre: "XP por semana" },
+];
+
+const FALTA: Record<Atributo, { texto: string; ruta: string; enlace: string }> = {
+  fuerza: {
+    texto: "Todavía no hay medidas de fuerza. Cargá tus marcas para ver tu evolución.",
+    ruta: "/evaluacion/fuerza",
+    enlace: "Ir a las marcas de fuerza",
+  },
+  movilidad: {
+    texto: "Todavía no hay medidas. Hacé tu primer test para ver tu movilidad.",
+    ruta: "/evaluacion/movilidad",
+    enlace: "Ir al test de movilidad",
+  },
+  postura: {
+    texto: "Todavía no hay medidas. Hacé tu primer chequeo para ver tu postura.",
+    ruta: "/evaluacion/postura",
+    enlace: "Ir al chequeo de postura",
+  },
+  resistencia: {
+    texto: "Todavía no hay medidas. Hacé tu primer test para ver tu resistencia.",
+    ruta: "/evaluacion/resistencia",
+    enlace: "Ir al test de resistencia",
+  },
+  disciplina: {
+    texto: "Todavía no hay medidas. Tu disciplina se mide con tus primeras sesiones.",
+    ruta: "/",
+    enlace: "Ir al plan",
+  },
+};
+
+const enlace = { display: "inline-block", minHeight: 44, lineHeight: "44px" } as const;
+
+export function Evolucion({ datos }: { datos: DatosEvolucion }) {
+  const [vista, setVista] = useState<Vista>("atributos");
+  const [rango, setRango] = useState<RangoFechas>("6m");
+  const [mes, setMes] = useState<string | null>(null);
+  const ejercicios = [...new Set(datos.series.filter((s) => !s.calentamiento).map((s) => s.ejercicioId))].sort();
+  const [ejercicio, setEjercicio] = useState<string | null>(null);
+  const elegido = ejercicio ?? ejercicios[0] ?? null;
+  const ahoraEf = Math.max(datos.ahora, datos.hechos.maxAhora);
+  return (
+    <main style={pantalla}>
+      <h1>Tu evolución</h1>
+      <nav aria-label="Qué ver" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {VISTAS.map((v) => (
+          <button key={v.id} type="button" style={boton} aria-pressed={vista === v.id} onClick={() => setVista(v.id)}>
+            {v.nombre}
+          </button>
+        ))}
+      </nav>
+      <p>
+        <label>
+          Período{" "}
+          <select style={campo} value={rango} onChange={(e) => setRango(e.target.value as RangoFechas)}>
+            {RANGOS_FECHAS.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+      </p>
+
+      {vista === "atributos" &&
+        ATRIBUTOS_ORDEN.map((a) => {
+          const s = serieAtributo(datos.puntajes, a, rango, ahoraEf);
+          const nombre = NOMBRE_ATRIBUTO[a];
+          const primero = s.puntos[0];
+          const ultimo = s.puntos[s.puntos.length - 1];
+          if (primero === undefined || ultimo === undefined) {
+            return (
+              <section key={a} aria-label={nombre}>
+                <h2>{nombre}</h2>
+                <p>{FALTA[a].texto}</p>
+                <Link href={FALTA[a].ruta} style={enlace}>
+                  {FALTA[a].enlace}
+                </Link>
+              </section>
+            );
+          }
+          return (
+            <section key={a} aria-label={nombre}>
+              <h2>{nombre}</h2>
+              <Grafico
+                titulo={nombre}
+                tipo="linea"
+                puntos={s.puntos.map((p) => ({ ...p }))}
+                lineas={s.lineas.map((l) => ({ valor: l.desde, nombre: l.rango }))}
+                resumen={`${nombre}: de ${primero.valor} a ${ultimo.valor} en ${RANGOS_FECHAS.find((r) => r.id === rango)?.nombre.toLowerCase()}, rango ${s.rango}`}
+                columnaValor="Puntaje"
+              />
+            </section>
+          );
+        })}
+
+      {vista === "tests" &&
+        (() => {
+          const meses = testsPorMes(datos.tests);
+          if (meses.length === 0) {
+            return (
+              <section aria-label="Test por mes">
+                <p>{FALTA.movilidad.texto}</p>
+                <Link href={FALTA.movilidad.ruta} style={enlace}>
+                  {FALTA.movilidad.enlace}
+                </Link>
+              </section>
+            );
+          }
+          const abierto = meses.find((m) => m.mes === mes);
+          return (
+            <section aria-label="Test por mes">
+              <h2>Movilidad por mes</h2>
+              <ul style={lista}>
+                {meses.map((m) => (
+                  <li key={m.mes}>
+                    <button
+                      type="button"
+                      style={boton}
+                      aria-pressed={mes === m.mes}
+                      onClick={() => setMes(mes === m.mes ? null : m.mes)}
+                    >
+                      {m.mes}: {m.puntaje} de 100
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {abierto !== undefined && (
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <caption>Zonas de {abierto.mes} contra el mes anterior</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" style={{ textAlign: "left" }}>
+                        Zona
+                      </th>
+                      <th scope="col" style={{ textAlign: "left" }}>
+                        Puntaje
+                      </th>
+                      <th scope="col" style={{ textAlign: "left" }}>
+                        Diferencia
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {abierto.zonas.map((z) => (
+                      <tr key={z.zona}>
+                        <th scope="row" style={{ textAlign: "left", fontWeight: "normal" }}>
+                          {z.zona}
+                        </th>
+                        <td>{z.puntaje}</td>
+                        <td>
+                          {z.diferencia === null
+                            ? "sin mes anterior"
+                            : z.diferencia > 0
+                              ? `+${z.diferencia}`
+                              : String(z.diferencia)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+          );
+        })()}
+
+      {vista === "carga" &&
+        (elegido === null ? (
+          <p>Todavía no hay series registradas. Tu carga aparece después de tu primera sesión.</p>
+        ) : (
+          (() => {
+            const s = serieEjercicio(datos.series, elegido, datos.unidad, rango, ahoraEf);
+            const nombre = nombreDe(elegido, datos.propios) ?? "Un ejercicio tuyo";
+            const medida =
+              s.tipo === "1rm"
+                ? `1RM estimado en ${s.unidad}`
+                : s.tipo === "reps"
+                  ? "Repeticiones máximas"
+                  : "Mejor tiempo en segundos";
+            return (
+              <section aria-label="Carga por ejercicio">
+                <p>
+                  <label>
+                    Ejercicio{" "}
+                    <select style={campo} value={elegido} onChange={(e) => setEjercicio(e.target.value)}>
+                      {ejercicios.map((id) => (
+                        <option key={id} value={id}>
+                          {nombreDe(id, datos.propios) ?? "Un ejercicio tuyo"}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </p>
+                {s.puntos.length === 0 ? (
+                  <p>No hay registros de {nombre} en este período.</p>
+                ) : (
+                  <Grafico
+                    titulo={`${nombre}: ${medida}`}
+                    tipo="linea"
+                    puntos={s.puntos}
+                    resumen={`${nombre}: ${s.puntos.length} ${s.puntos.length === 1 ? "sesión" : "sesiones"}, ${medida.toLowerCase()}.`}
+                    columnaValor={
+                      s.tipo === "1rm" ? "1RM (centésimas)" : s.tipo === "reps" ? "Repeticiones" : "Segundos"
+                    }
+                  />
+                )}
+                {s.nota !== null && <p role="note">{s.nota}</p>}
+              </section>
+            );
+          })()
+        ))}
+
+      {vista === "xp" &&
+        (() => {
+          const semanas = xpPorSemana(
+            datos.hechos,
+            rango === "todo" ? "todo" : rango === "3m" ? "12s" : rango,
+            datos.ahora,
+          );
+          return (
+            <section aria-label="XP por semana">
+              <Grafico
+                titulo="XP por semana"
+                tipo="barras"
+                puntos={semanas.map((s) => ({
+                  fecha: s.semana,
+                  valor: s.xp,
+                  etiqueta: s.etiqueta,
+                  marca:
+                    s.estado === "en pausa"
+                      ? ("pausa" as const)
+                      : s.estado === "cumplida"
+                        ? ("cumplida" as const)
+                        : null,
+                }))}
+                resumen={`${semanas.length} semanas: ${semanas.filter((s) => s.estado === "cumplida").length} cumplidas y ${semanas.filter((s) => s.estado === "en pausa").length} en pausa.`}
+                columnaValor="XP"
+              />
+            </section>
+          );
+        })()}
+      <p>
+        <Link href="/personaje" style={enlace}>
+          Volver al personaje
+        </Link>
+      </p>
+    </main>
+  );
+}

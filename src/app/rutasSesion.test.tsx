@@ -1,0 +1,446 @@
+// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04
+// @vitest-environment jsdom
+// La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
+// declaradas (D38), alternativa por dolor y los servicios reales de la pantalla al terminar.
+import "fake-indexeddb/auto";
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BIBLIOTECA } from "../catalogo/biblioteca";
+import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
+import type { Candado } from "../data/candado";
+import type { EstadoInicio } from "../data/inicio";
+import { guardarRutina } from "../data/rutinas";
+import { idDeSerie } from "../data/series";
+import { editarSesion, empezarSesion } from "../data/sesiones";
+import type { Ejercicio, Serie, Sesion } from "../domain/tipos";
+import { Sesion as PantallaSesion } from "../features/sesion/Sesion";
+import { alternativaDe, armarFichas, conHistoria, crearServiciosSesion, leerEntorno, SesionRuta } from "./rutasSesion";
+
+afterEach(cleanup);
+
+const DIA_MS = 86_400_000;
+const HOY = new Date(2026, 11, 2, 12, 0).getTime();
+const SENTADILLA = BIBLIOTECA.find((e) => e.id === "EJ-001") as Ejercicio;
+const PRESS = BIBLIOTECA.find((e) => e.id === "EJ-025") as Ejercicio;
+
+type Perfil = NonNullable<EstadoInicio["perfil"]>;
+const perfil = (o: Partial<Perfil> = {}): Perfil => ({
+  id: "yo",
+  avisoAceptado: { version: "1", fecha: HOY },
+  edad: 30,
+  objetivo: "fuerza",
+  experiencia: "intermedio",
+  lugar: "gimnasio",
+  equipo: [],
+  diasPorSemana: 3,
+  minutosPorSesion: 60,
+  trabajoSentado: false,
+  zonasSensibles: ["ninguna"],
+  sexo: "hombre",
+  unidades: "kg",
+  ...o,
+});
+
+let base: BaseDePrueba;
+let db: BaseDePrueba["db"];
+beforeEach(async () => {
+  base = await abrirBaseDePrueba();
+  db = base.db;
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await cerrarBaseDePrueba(base);
+});
+
+/** Una sesión terminada hace `hace` días, con las series que se pidan (id determinista, como en la app). */
+async function sesionPasada(id: string, hace: number, series: Partial<Serie>[], estado: Sesion["estado"] = "completa") {
+  const inicio = HOY - hace * DIA_MS;
+  const dia = new Date(inicio);
+  const diaLogico = `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, "0")}-${String(dia.getDate()).padStart(2, "0")}`;
+  await db.sesiones.put({
+    id,
+    tipo: "fuerza",
+    diaLogico,
+    inicio,
+    fin: inicio + 3_600_000,
+    creadaEn: inicio,
+    estado,
+    versionRutinaId: null,
+    diaDeRutina: null,
+    fotoPlan: [...new Set(series.map((s) => s.ejercicioId ?? "EJ-001"))].map((ejercicioId) => ({
+      ejercicioId,
+      series: 3,
+      repsMin: 6,
+      repsMax: 10,
+    })),
+    marcasHecho: [],
+    chequeoZonas: [],
+    cerradaSola: false,
+    cargadaDespues: false,
+  });
+  await db.series.bulkPut(
+    series.map((s, i) => {
+      const ejercicioId = s.ejercicioId ?? "EJ-001";
+      return {
+        id: idDeSerie(id, 0, ejercicioId, i + 1),
+        sesionId: id,
+        ejercicioId,
+        diaLogico,
+        carga: 8000,
+        cargaIngresada: 80,
+        unidad: "kg",
+        reps: 10,
+        segundos: null,
+        rir: 3,
+        calentamiento: false,
+        dolor: 0,
+        punzante: false,
+        zonaDolor: null,
+        confirmadaEn: inicio + i * 60_000,
+        ...s,
+      } satisfies Serie;
+    }),
+  );
+}
+
+const item = (ejercicioId: string) => ({
+  ejercicioId,
+  posicion: 0,
+  series: 3,
+  repsMin: 6,
+  repsMax: 10,
+  descansoSeg: 90,
+});
+
+describe("conHistoria: qué series se leen (DES-D3-03, REQ-F5-15)", () => {
+  it("TST-F6-010 lee también las series de un ejercicio que la biblioteca no conoce, y el freno por dolor sin patrón se indica", async () => {
+    // [dolor 5 en un ejercicio retirado, una sesión de press]: el desconocido frena todos los patrones (fail-closed).
+    await sesionPasada("a", 20, [{ ejercicioId: "EJ-RETIRADO", dolor: 5 }]);
+    await sesionPasada("b", 13, [{ ejercicioId: PRESS.id }, { ejercicioId: PRESS.id }, { ejercicioId: PRESS.id }]);
+    const leido = await conHistoria(db, await leerEntorno(db, HOY), [PRESS.id]);
+    expect(leido.series.some((s) => s.ejercicioId === "EJ-RETIRADO")).toBe(true);
+    // Con una rutina vigente la regla del freno por dolor se evalúa (sin ella la sugerencia es "sin-plan").
+    const vigente = { version: { id: "v1", creadaEn: HOY - 60 * DIA_MS } } as unknown as typeof leido.vigente;
+    const e = { ...leido, vigente };
+    const [ficha] = armarFichas(e, { perfil: perfil(), aptitudes: [] }, [item(PRESS.id)], HOY);
+    expect(ficha?.sugerencia.regla).toBe("freno-dolor");
+    expect(ficha?.sugerencia.datos.dolorSinPatron).toBe(true);
+  });
+
+  it("TST-F6-010 no lee las series de patrones que no tienen nada que ver con los ejercicios pedidos", async () => {
+    await sesionPasada("a", 5, [{ ejercicioId: SENTADILLA.id }, { ejercicioId: PRESS.id }]);
+    const e = await conHistoria(db, await leerEntorno(db, HOY), [PRESS.id]);
+    expect(e.series.map((s) => s.ejercicioId)).toEqual([PRESS.id]);
+  });
+
+  it("TST-F6-010 sin ids lee todo el historial", async () => {
+    await sesionPasada("a", 5, [{ ejercicioId: SENTADILLA.id }, { ejercicioId: PRESS.id }]);
+    const e = await conHistoria(db, await leerEntorno(db, HOY), null);
+    expect(e.series).toHaveLength(2);
+  });
+});
+
+describe("armarFichas: dolor en una zona no declarada (D38, REQ-F6-08)", () => {
+  /** Press de la semana anterior y una sentadilla con dolor 8 en la rodilla hace `hace` días. */
+  async function conDolorDeRodilla(hace: number, zona: string | null = "rodilla") {
+    await sesionPasada("previa", hace + 7, [{ ejercicioId: SENTADILLA.id }, { ejercicioId: SENTADILLA.id }]);
+    await sesionPasada("dolor", hace, [{ ejercicioId: SENTADILLA.id, dolor: 8, zonaDolor: zona }]);
+  }
+  const estricta = async (ahora: number, zonas: string[] = ["ninguna"]) => {
+    const e = await conHistoria(db, await leerEntorno(db, ahora), [SENTADILLA.id]);
+    const [ficha] = armarFichas(
+      e,
+      { perfil: perfil({ zonasSensibles: zonas }), aptitudes: [] },
+      [item(SENTADILLA.id)],
+      ahora,
+    );
+    return ficha?.sugerencia.datos.estricto;
+  };
+
+  it("TST-F6-004 con dolor 8 en la rodilla (sin declarar) el día siguiente la sentadilla va con topes estrictos", async () => {
+    await conDolorDeRodilla(1);
+    expect(await estricta(HOY)).toBe(true);
+  });
+
+  it("TST-F6-004 el día 14 sigue estricta y el día 15 vuelve a lo normal", async () => {
+    await conDolorDeRodilla(14);
+    expect(await estricta(HOY)).toBe(true);
+    await cerrarBaseDePrueba(base);
+    base = await abrirBaseDePrueba();
+    db = base.db;
+    await conDolorDeRodilla(15);
+    expect(await estricta(HOY)).toBe(false);
+  });
+
+  it("TST-F6-004 sin zona anotada en la serie, o con 'Otra zona', no hay modo estricto por dolor de zona", async () => {
+    await conDolorDeRodilla(1, null);
+    expect(await estricta(HOY)).toBe(false);
+    await cerrarBaseDePrueba(base);
+    base = await abrirBaseDePrueba();
+    db = base.db;
+    await conDolorDeRodilla(1, "otra");
+    expect(await estricta(HOY)).toBe(false);
+  });
+
+  it("TST-F6-004 un ejercicio que no carga alto esa zona no cambia (el press con dolor en la rodilla)", async () => {
+    await conDolorDeRodilla(1);
+    const e = await conHistoria(db, await leerEntorno(db, HOY), [PRESS.id]);
+    const [ficha] = armarFichas(e, { perfil: perfil(), aptitudes: [] }, [item(PRESS.id)], HOY);
+    expect(ficha?.sugerencia.datos.estricto).toBe(false);
+  });
+});
+
+describe("alternativaDe: 'Otra zona' evita todo lo que carga alto el ejercicio cortado (REQ-F6-04)", () => {
+  it("TST-F6-004 con 'otra' la alternativa no carga alto ninguna zona del ejercicio de la sentadilla", async () => {
+    const alt = await alternativaDe(db, perfil(), { ejercicioId: SENTADILLA.id }, "otra");
+    expect(alt).not.toBeNull();
+    for (const z of SENTADILLA.cargaAltaPara) expect(alt?.cargaAltaPara).not.toContain(z);
+  });
+
+  it("TST-F6-004 con una zona concreta se evita esa zona y las declaradas", async () => {
+    const alt = await alternativaDe(
+      db,
+      perfil({ zonasSensibles: ["lumbar"] }),
+      { ejercicioId: SENTADILLA.id },
+      "rodilla",
+    );
+    expect(alt?.cargaAltaPara ?? []).not.toContain("rodilla");
+    expect(alt?.cargaAltaPara ?? []).not.toContain("lumbar");
+  });
+
+  it("TST-F6-004 un ejercicio que la biblioteca no conoce no tiene alternativa", async () => {
+    expect(await alternativaDe(db, perfil(), { ejercicioId: "EJ-RETIRADO" }, "otra")).toBeNull();
+  });
+});
+
+describe("servicios reales de la sesión (REQ-F5-09)", () => {
+  const candado: Candado = {
+    tomar: async () => true,
+    seguirAqui: async () => true,
+    soltar: vi.fn(),
+    esDueno: () => true,
+    estado: () => "dueno",
+    alCambiar: () => () => undefined,
+    cerrar: () => undefined,
+  };
+
+  async function abrir() {
+    const ctx = { db, generacion: base.generacion, candado };
+    const { sesion } = await empezarSesion(ctx, {
+      id: "ses-real",
+      tipo: "fuerza",
+      ahora: Date.now() - 60_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 1, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+    });
+    const aptitudes: EstadoInicio["aptitudes"] = [];
+    const entorno = { perfil: perfil(), aptitudes };
+    const e = await leerEntorno(db, Date.now());
+    const servicios = crearServiciosSesion({
+      base,
+      candado,
+      entorno,
+      sesion,
+      plan: [{ ...item(PRESS.id) }],
+      ejercicios: e.fichas,
+      alDeclarar: async () => undefined,
+    });
+    const fichas = armarFichas(e, entorno, [item(PRESS.id)], Date.now());
+    render(<PantallaSesion datos={{ sesion, series: [], fichas, unidad: "kg", duena: true }} servicios={servicios} />);
+    return sesion;
+  }
+
+  it("TST-F5-018 terminar con los servicios reales cierra la sesión y muestra el resumen con la próxima carga", async () => {
+    await abrir();
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await db.series.count()).toBe(1));
+    fireEvent.click(await screen.findByRole("button", { name: "Terminar sesión" }));
+    expect(await screen.findByText(/Sesión completa: 1 de 1/)).toBeInTheDocument();
+    expect((await db.sesiones.get("ses-real"))?.estado).toBe("completa");
+    expect(await screen.findByText(/Press banca con barra/)).toBeInTheDocument();
+  });
+
+  it("TST-F5-018 si falla el paso posterior al cierre, el resumen se muestra igual (sin próximas cargas) y la sesión queda cerrada", async () => {
+    await abrir();
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await db.series.count()).toBe(1));
+    vi.spyOn(db.ejerciciosPropios, "toArray").mockRejectedValue(new Error("ARGFIT-PRUEBA"));
+    fireEvent.click(await screen.findByRole("button", { name: "Terminar sesión" }));
+    expect(await screen.findByText(/Sesión completa: 1 de 1/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect((await db.sesiones.get("ses-real"))?.estado).toBe("completa");
+  });
+
+  it("TST-F5-021 el aviso de profesional del servicio sale del bloqueo guardado", async () => {
+    await abrir();
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dolor 8" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByText(/profesional/i)).toBeInTheDocument();
+    expect(await db.bloqueos.count()).toBe(1);
+  });
+
+  it("TST-F6-004 elegir 'Otra zona' guarda la zona y ofrece una alternativa sin carga alta en las zonas de la sentadilla", async () => {
+    const ctxBase = { db, generacion: base.generacion, candado };
+    await empezarSesion(ctxBase, {
+      id: "ses-otra",
+      tipo: "fuerza",
+      ahora: Date.now() - 60_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: SENTADILLA.id, series: 3, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+    });
+    const e = await leerEntorno(db, Date.now());
+    const servicios = crearServiciosSesion({
+      base,
+      candado,
+      entorno: { perfil: perfil(), aptitudes: [] },
+      sesion: (await db.sesiones.get("ses-otra")) as Sesion,
+      plan: [item(SENTADILLA.id)],
+      ejercicios: e.fichas,
+      alDeclarar: async () => undefined,
+    });
+    const serie: Serie = {
+      id: idDeSerie("ses-otra", 0, SENTADILLA.id, 1),
+      sesionId: "ses-otra",
+      ejercicioId: SENTADILLA.id,
+      diaLogico: (await db.sesiones.get("ses-otra"))?.diaLogico ?? "",
+      carga: 8000,
+      cargaIngresada: 80,
+      unidad: "kg",
+      reps: 8,
+      segundos: null,
+      rir: 2,
+      calentamiento: false,
+      dolor: 6,
+      punzante: false,
+      zonaDolor: null,
+      confirmadaEn: Date.now() - 1000,
+    };
+    await servicios.guardar(serie, false);
+    const r = await servicios.asignarZona(serie, "otra");
+    expect(r.zonaNoDeclarada).toBe(false);
+    expect(r.alternativa).not.toBeNull();
+    for (const z of SENTADILLA.cargaAltaPara) expect(r.alternativa?.cargaAltaPara).not.toContain(z);
+    expect((await db.series.get(serie.id))?.zonaDolor).toBe("otra");
+  });
+});
+
+describe("empezar la sesión (REQ-F5-01)", () => {
+  const ej = (ejercicioId: string) => ({ ejercicioId, series: 3, repsMin: 8, repsMax: 12, descansoSeg: 60 });
+  const dias = [
+    { nombre: "Día A", ejercicios: ["EJ-001", "EJ-025", "EJ-039", "EJ-015", "EJ-060"].map(ej) },
+    { nombre: "Día B", ejercicios: ["EJ-006", "EJ-026", "EJ-042", "EJ-018", "EJ-062"].map(ej) },
+  ];
+  /** Una rutina de 2 días con entrenamiento hoy y otro día de la semana. */
+  async function conRutinaDeHoy() {
+    const hoy = new Date().getDay() === 0 ? 7 : new Date().getDay();
+    await guardarRutina(db, base.generacion, {
+      rutina: { id: "r1", nombre: "Mi rutina", origen: "propia" },
+      versionId: "v1",
+      planId: "p1",
+      dias,
+      diasSemana: [hoy, (hoy % 7) + 1],
+      ahora: Date.now() - 10 * DIA_MS,
+    });
+  }
+  const estado = (): EstadoInicio => ({
+    aviso: null,
+    perfil: perfil(),
+    aptitudes: [{ id: "apt-1", fecha: HOY, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+
+  it("TST-F5-001 si falla el alta de la sesión se avisa sin detalles y 'Reintentar' la abre con la misma sesión", async () => {
+    await conRutinaDeHoy();
+    render(<SesionRuta base={base} estado={estado()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+    vi.spyOn(db.sesiones, "put").mockRejectedValueOnce(new Error("ARGFIT-PRUEBA"));
+    // Sin zonas declaradas el chequeo sigue solo; el primer intento falla.
+    const reintentar = await screen.findByRole("button", { name: "Reintentar" });
+    expect(screen.getByRole("alert")).toHaveTextContent(/No se pudo empezar/);
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/ARGFIT-PRUEBA/);
+    expect(await db.sesiones.count()).toBe(0);
+    fireEvent.click(reintentar);
+    expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
+    expect(await db.sesiones.count()).toBe(1);
+  });
+
+  it("TST-F5-001 si los ejercicios del día quedaron todos bloqueados y sin reemplazo no hay botón 'Empezar'", async () => {
+    await conRutinaDeHoy();
+    // Con todos los ejercicios bloqueados por dolor tampoco hay reemplazos: nada que hacer hoy.
+    await db.bloqueos.bulkPut(BIBLIOTECA.map((x) => ({ id: `b-${x.id}`, ejercicioId: x.id, fecha: HOY })));
+    render(<SesionRuta base={base} estado={estado()} />);
+    expect(await screen.findByText(/no hay ejercicios de esta sesión para vos/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Empezar" })).toBeNull();
+    expect(screen.getByRole("link", { name: /movilidad suave/i })).toHaveAttribute("href", "/sesion/movilidad");
+  });
+});
+
+describe("retomar la sesión en curso (REQ-F5-15)", () => {
+  const ej = (ejercicioId: string) => ({ ejercicioId, series: 3, repsMin: 8, repsMax: 12, descansoSeg: 60 });
+  const estado = (): EstadoInicio => ({
+    aviso: null,
+    perfil: perfil(),
+    aptitudes: [{ id: "apt-1", fecha: HOY, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+  const candado = { esDueno: () => true };
+  const abrirEnCurso = async () => {
+    await empezarSesion(
+      { db, generacion: base.generacion, candado },
+      {
+        id: "ses-ret",
+        tipo: "fuerza",
+        ahora: Date.now() - 60_000,
+        versionRutinaId: null,
+        diaDeRutina: null,
+        fotoPlan: [ej("EJ-001"), ej("EJ-025")],
+        chequeoZonas: [],
+      },
+    );
+    return vi.spyOn(db.sesiones, "toArray");
+  };
+  const retomar = async () => {
+    const r = render(<SesionRuta base={base} estado={estado()} />);
+    await screen.findByRole("heading", { name: "Sesión de fuerza" });
+    r.unmount();
+  };
+
+  afterEach(() => vi.useRealTimers());
+
+  it("TST-F5-031 retomar dos veces seguidas sin escribir nada lee el historial una sola vez", async () => {
+    const historial = await abrirEnCurso();
+    await retomar();
+    expect(historial).toHaveBeenCalledTimes(1);
+    await retomar();
+    expect(historial).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F5-031 una escritura entre medio (una marca, una serie) vuelve a leer el historial", async () => {
+    const historial = await abrirEnCurso();
+    await retomar();
+    await editarSesion(
+      { db, generacion: base.generacion, candado },
+      "ses-ret",
+      { marcasHecho: ["cal:EJ-060"] },
+      Date.now(),
+    );
+    await retomar();
+    expect(historial).toHaveBeenCalledTimes(2);
+  });
+
+  it("TST-F5-031 pasados 5 minutos se vuelve a leer: lo que depende de la hora no queda viejo", async () => {
+    const historial = await abrirEnCurso();
+    await retomar();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 6 * 60_000 });
+    await retomar();
+    expect(historial).toHaveBeenCalledTimes(2);
+  });
+});

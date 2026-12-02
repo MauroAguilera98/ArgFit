@@ -1,0 +1,369 @@
+// REQ-F8-02 · REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03
+// Sesiones (DES-D2-02, DES-D1-03, DES-F5-03): empezar sin duplicar, cierre a las 12 h, retomar, editar, borrar en cascada
+// con reescritura de puntajes y cargar una sesión olvidada. Todo pasa por `escribir()`; XP, nivel y racha no se guardan.
+import { diaLogico, diasEntre, horaEfectiva, sumarDias } from "../domain/tiempo";
+import {
+  type DiaLogico,
+  type EjercicioPlanificado,
+  type EstadoSesion,
+  type Instante,
+  ordenarSeries,
+  type Serie,
+  type Sesion,
+  type TipoSesion,
+} from "../domain/tipos";
+import { ErrorCandado } from "./candado";
+import type { ArgFitDb } from "./db";
+import { escribir } from "./escribir";
+import { cumplirSolasEn, reevaluarMisionesDelDia } from "./progreso";
+import { type Contexto, reescribirPuntajes } from "./series";
+
+/** Más de 12 horas sin series nuevas: la sesión en curso se cierra sola como incompleta (REQ-F5-04) `[SUPUESTO: 12 horas]`. */
+export const DOCE_HORAS = 12 * 3_600_000;
+/** Duración de una sesión olvidada si la persona no la escribe: 60 min `[SUPUESTO]` (DES-D2-02). */
+export const DURACION_OLVIDADA_MIN = 60;
+/** Hasta cuántos días atrás se puede cargar una sesión olvidada (REQ-F5-14). */
+export const DIAS_ATRAS_OLVIDADA = 7;
+
+export type CodigoSesion =
+  | "ARGFIT-D2-SESION-NO-EXISTE"
+  | "ARGFIT-D2-SESION-CERRADA"
+  | "ARGFIT-D2-SESION-INVALIDA"
+  | "ARGFIT-D2-FECHA-RANGO";
+
+/** Error de datos de una sesión. Solo un código (y, en el rango de fechas, los límites válidos): sin datos de salud. */
+export class ErrorSesion extends Error {
+  readonly codigo: CodigoSesion;
+  readonly desde: DiaLogico | undefined;
+  readonly hasta: DiaLogico | undefined;
+  constructor(codigo: CodigoSesion, rango?: { desde: DiaLogico; hasta: DiaLogico }) {
+    super(codigo);
+    this.name = "ErrorSesion";
+    this.codigo = codigo;
+    this.desde = rango?.desde;
+    this.hasta = rango?.hasta;
+  }
+}
+
+/** Tablas de la transacción de una sesión: escritura en sesiones, series y puntajes; lectura en el resto (DES-D3-02). */
+const tablasSesion = (db: ArgFitDb) => [
+  db.sesiones,
+  db.series,
+  db.puntajesMedidos,
+  db.perfil,
+  db.tests,
+  db.plan,
+  db.pausas,
+  db.misionesDia,
+  db.misiones,
+];
+
+/** `máx(inicio, última serie)`: desde cuándo cuentan las 12 h (DES-D2-02). */
+export function instanteDeActividad(
+  sesion: Pick<Sesion, "inicio">,
+  series: readonly Pick<Serie, "confirmadaEn">[],
+): Instante {
+  return series.reduce((m, s) => Math.max(m, s.confirmadaEn), sesion.inicio);
+}
+
+/** Una sesión en curso con más de 12 h sin actividad. Las `cargando después` no se cierran solas. */
+export function esAbandonada(
+  sesion: Pick<Sesion, "estado" | "inicio">,
+  series: readonly Pick<Serie, "confirmadaEn">[],
+  ahora: Instante,
+): boolean {
+  return sesion.estado === "en curso" && ahora - instanteDeActividad(sesion, series) > DOCE_HORAS;
+}
+
+const exigirDuena = (c: Contexto, sesion: Sesion) => {
+  if (sesion.estado === "en curso" && !c.candado.esDueno()) throw new ErrorCandado();
+};
+
+async function maxAhora(db: ArgFitDb): Promise<number> {
+  const v = (await db.meta.get("maxAhora"))?.valor;
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
+}
+
+/** Cierra una sesión abandonada como incompleta, con `fin` = su último instante de actividad, y reescribe Disciplina. */
+async function cerrarPorAbandono(
+  db: ArgFitDb,
+  sesion: Sesion,
+  series: readonly Serie[],
+  ahora: Instante,
+): Promise<Sesion> {
+  const cerrada: Sesion = {
+    ...sesion,
+    estado: "incompleta",
+    fin: instanteDeActividad(sesion, series),
+    cerradaSola: true,
+  };
+  await db.sesiones.put(cerrada);
+  await reescribirPuntajes(db, cerrada.diaLogico, horaEfectiva(ahora, await maxAhora(db)), ["disciplina"]);
+  return cerrada;
+}
+
+async function cerrarAbandonadas(db: ArgFitDb, ahora: Instante): Promise<Sesion | null> {
+  const enCurso = await db.sesiones.where("estado").equals("en curso").toArray();
+  let cerrada: Sesion | null = null;
+  for (const sesion of enCurso) {
+    const series = await db.series.where("sesionId").equals(sesion.id).toArray();
+    if (esAbandonada(sesion, series, ahora)) cerrada = await cerrarPorAbandono(db, sesion, series, ahora);
+  }
+  return cerrada;
+}
+
+export type DatosSesionNueva = {
+  /** Se genera antes de tocar "Empezar": todos los toques de un mismo intento traen el mismo. */
+  id: string;
+  tipo: TipoSesion;
+  ahora: Instante;
+  versionRutinaId: string | null;
+  diaDeRutina: number | null;
+  /** La foto del plan: lo que tocaba ese día, con el rango vigente de cada ejercicio (DES-D2-01). */
+  fotoPlan: EjercicioPlanificado[];
+  chequeoZonas: string[];
+};
+
+export type ResultadoEmpezar = {
+  sesion: Sesion;
+  /** `false` si ya había una sesión en curso (o esta misma): se devuelve en vez de crear otra (REQ-F5-05). */
+  creada: boolean;
+  /** La sesión abandonada que se cerró en esta misma transacción, para avisarlo (REQ-F5-04). */
+  cerradaPorAbandono: Sesion | null;
+};
+
+/** Empezar: una transacción que cierra la abandonada, busca una sesión en curso y, si no hay, crea la nueva. */
+export function empezarSesion(c: Contexto, d: DatosSesionNueva): Promise<ResultadoEmpezar> {
+  const { db, generacion } = c;
+  return escribir(db, tablasSesion(db), { generacion, hechoEn: d.ahora }, async () => {
+    const cerradaPorAbandono = await cerrarAbandonadas(db, d.ahora);
+    const propia = await db.sesiones.get(d.id);
+    if (propia !== undefined) return { sesion: propia, creada: false, cerradaPorAbandono };
+    const enCurso = (await db.sesiones.where("estado").equals("en curso").toArray())[0];
+    if (enCurso !== undefined) return { sesion: enCurso, creada: false, cerradaPorAbandono };
+    const sesion: Sesion = {
+      id: d.id,
+      tipo: d.tipo,
+      diaLogico: diaLogico(d.ahora),
+      inicio: d.ahora,
+      fin: null,
+      creadaEn: d.ahora,
+      estado: "en curso",
+      versionRutinaId: d.versionRutinaId,
+      diaDeRutina: d.diaDeRutina,
+      fotoPlan: d.fotoPlan,
+      marcasHecho: [],
+      chequeoZonas: d.chequeoZonas,
+      cerradaSola: false,
+      cargadaDespues: false,
+    };
+    await db.sesiones.put(sesion);
+    return { sesion, creada: true, cerradaPorAbandono };
+  });
+}
+
+/** Al abrir la app: si la sesión en curso pasó las 12 h, se cierra como incompleta y se devuelve para avisarlo. */
+export function revisarAbandonada(c: Contexto, ahora: Instante): Promise<Sesion | null> {
+  const { db, generacion } = c;
+  return escribir(db, tablasSesion(db), { generacion }, () => cerrarAbandonadas(db, ahora));
+}
+
+/** La sesión en curso con todas sus series guardadas, en el orden fijo, para mostrarla y ofrecer seguir o terminarla. */
+export async function leerSesionEnCurso(db: ArgFitDb): Promise<{ sesion: Sesion; series: Serie[] } | null> {
+  const sesion = (await db.sesiones.where("estado").equals("en curso").toArray())[0];
+  if (sesion === undefined) return null;
+  const series = await db.series.where("sesionId").equals(sesion.id).toArray();
+  return { sesion, series: ordenarSeries(series, [sesion]) };
+}
+
+/** Lo que queda abierto al abrir la app: la sesión en curso y las `cargando después` sin guardar (retomar o descartar). */
+export async function leerPendientes(db: ArgFitDb): Promise<{ enCurso: Sesion | null; cargandoDespues: Sesion[] }> {
+  const [enCurso, cargandoDespues] = await Promise.all([
+    db.sesiones.where("estado").equals("en curso").toArray(),
+    db.sesiones.where("estado").equals("cargando despues").toArray(),
+  ]);
+  return { enCurso: enCurso[0] ?? null, cargandoDespues };
+}
+
+/** Terminar la sesión en curso (completa o incompleta): `fin` = ahora. */
+export function terminarSesion(
+  c: Contexto,
+  id: string,
+  ahora: Instante,
+  estado: "completa" | "incompleta",
+  /** Claves de las marcas del calentamiento y del cierre de la pantalla, para M02 y M03 (DES-F8-01). */
+  claves?: { cal: readonly string[]; cierre: readonly string[] },
+): Promise<Sesion> {
+  const { db, generacion } = c;
+  if (!Number.isFinite(ahora)) return Promise.reject(new ErrorSesion("ARGFIT-D2-SESION-INVALIDA"));
+  return escribir(db, tablasSesion(db), { generacion, hechoEn: ahora }, async () => {
+    const sesion = await db.sesiones.get(id);
+    if (sesion === undefined) throw new ErrorSesion("ARGFIT-D2-SESION-NO-EXISTE");
+    if (sesion.estado !== "en curso") throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
+    exigirDuena(c, sesion);
+    // Un reloj atrasado daría un `fin` anterior al inicio: la sesión sigue en curso.
+    if (ahora < sesion.inicio) throw new ErrorSesion("ARGFIT-D2-SESION-INVALIDA");
+    const terminada: Sesion = { ...sesion, estado, fin: ahora };
+    await db.sesiones.put(terminada);
+    await reescribirPuntajes(db, terminada.diaLogico, horaEfectiva(ahora, Math.max(await maxAhora(db), ahora)), [
+      "fuerza",
+      "disciplina",
+    ]);
+    // Las misiones que esta sesión cumple se marcan solas, con la misma transacción (REQ-F8-02).
+    await cumplirSolasEn(db, terminada.diaLogico, ahora, claves);
+    return terminada;
+  });
+}
+
+export type CambiosSesion = {
+  estado?: Extract<EstadoSesion, "completa" | "incompleta">;
+  fin?: Instante | null;
+  marcasHecho?: string[];
+};
+
+/**
+ * Editar una sesión registrada. `[SUPUESTO]` Solo se edita lo que no cambia su día: el estado terminado, el fin y las
+ * marcas de hecho; para cambiar de día se borra y se carga de nuevo. Reescribe los puntajes de ese día en adelante.
+ */
+export function editarSesion(c: Contexto, id: string, cambios: CambiosSesion, ahora: Instante): Promise<Sesion> {
+  const { db, generacion } = c;
+  return escribir(db, tablasSesion(db), { generacion }, async () => {
+    const sesion = await db.sesiones.get(id);
+    if (sesion === undefined) throw new ErrorSesion("ARGFIT-D2-SESION-NO-EXISTE");
+    exigirDuena(c, sesion);
+    const editada: Sesion = {
+      ...sesion,
+      ...(cambios.estado !== undefined ? { estado: cambios.estado } : {}),
+      ...(cambios.fin !== undefined ? { fin: cambios.fin } : {}),
+      ...(cambios.marcasHecho !== undefined ? { marcasHecho: [...cambios.marcasHecho] } : {}),
+    };
+    const estadoValido = ["completa", "incompleta"].includes(editada.estado) || editada.estado === sesion.estado;
+    const finValido = editada.fin === null || (Number.isFinite(editada.fin) && editada.fin >= editada.inicio);
+    // Una sesión completa tiene un `fin` real: sin él no se puede calcular su duración ni cerrarla bien.
+    if (!estadoValido || !finValido || (editada.estado === "completa" && editada.fin === null)) {
+      throw new ErrorSesion("ARGFIT-D2-SESION-INVALIDA");
+    }
+    await db.sesiones.put(editada);
+    await reescribirPuntajes(db, editada.diaLogico, horaEfectiva(ahora, await maxAhora(db)), ["fuerza", "disciplina"]);
+    // Si se quitaron marcas o se cambió el estado, las misiones de ese día se reevalúan (D32).
+    await reevaluarMisionesDelDia(db, editada.diaLogico);
+    await cumplirSolasEn(db, editada.diaLogico, ahora);
+    return editada;
+  });
+}
+
+/**
+ * Borrar una sesión: la sesión y todas sus series, en una transacción (nunca quedan series huérfanas). La XP se recalcula
+ * sola (no se guarda) y los puntajes medidos de ese día en adelante se reescriben. Sus bloqueos se quedan (DES-D3-04).
+ * La confirmación de "borrar" es de la pantalla: esta función solo se llama con el "sí".
+ */
+export function borrarSesion(c: Contexto, id: string, ahora: Instante): Promise<void> {
+  const { db, generacion } = c;
+  return escribir(db, tablasSesion(db), { generacion }, async () => {
+    const sesion = await db.sesiones.get(id);
+    if (sesion === undefined) return;
+    exigirDuena(c, sesion);
+    await db.series.bulkDelete(await db.series.where("sesionId").equals(id).primaryKeys());
+    await db.sesiones.delete(id);
+    // D32: también se restan las misiones que dependían de esta sesión.
+    await reevaluarMisionesDelDia(db, sesion.diaLogico);
+    await reescribirPuntajes(db, sesion.diaLogico, horaEfectiva(ahora, await maxAhora(db)), ["fuerza", "disciplina"]);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Sesión olvidada (REQ-F5-14, DES-F5-03)
+// ---------------------------------------------------------------------------------------------------------------
+
+export type ResultadoFecha = { ok: true } | { ok: false; desde: DiaLogico; hasta: DiaLogico };
+
+/** De hasta 7 días atrás y nunca en el futuro (el día lógico de `ahora` es el último válido). */
+export function validarFechaOlvidada(fecha: DiaLogico, ahora: Instante): ResultadoFecha {
+  const hasta = diaLogico(ahora);
+  const desde = sumarDias(hasta, -DIAS_ATRAS_OLVIDADA);
+  try {
+    const atras = diasEntre(fecha, hasta);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fecha) && atras >= 0 && atras <= DIAS_ATRAS_OLVIDADA) return { ok: true };
+  } catch {
+    // fecha mal escrita: se trata como fuera de rango
+  }
+  return { ok: false, desde, hasta };
+}
+
+/** 12:00 locales del día elegido `[SUPUESTO]` (DES-D2-02). */
+function mediodia(dia: DiaLogico): Instante {
+  const [a, m, d] = dia.split("-").map(Number) as [number, number, number];
+  return new Date(a, m - 1, d, 12, 0, 0, 0).getTime();
+}
+
+export type DatosSesionOlvidada = {
+  /** Se genera al abrir el formulario: un doble toque escribe la misma fila (DES-D2-02). */
+  id: string;
+  tipo: TipoSesion;
+  fecha: DiaLogico;
+  ahora: Instante;
+  fotoPlan: EjercicioPlanificado[];
+  versionRutinaId?: string | null;
+  diaDeRutina?: number | null;
+};
+
+/** Crea la sesión `cargando después` en la fecha elegida; no le aplica la regla de 12 h. */
+export function cargarSesionOlvidada(c: Contexto, d: DatosSesionOlvidada): Promise<Sesion> {
+  const { db, generacion } = c;
+  const valida = validarFechaOlvidada(d.fecha, d.ahora);
+  if (!valida.ok) {
+    return Promise.reject(new ErrorSesion("ARGFIT-D2-FECHA-RANGO", { desde: valida.desde, hasta: valida.hasta }));
+  }
+  return escribir(db, tablasSesion(db), { generacion, hechoEn: d.ahora }, async () => {
+    const existente = await db.sesiones.get(d.id);
+    if (existente !== undefined) return existente;
+    const sesion: Sesion = {
+      id: d.id,
+      tipo: d.tipo,
+      diaLogico: d.fecha,
+      inicio: mediodia(d.fecha),
+      fin: null,
+      creadaEn: d.ahora,
+      estado: "cargando despues",
+      versionRutinaId: d.versionRutinaId ?? null,
+      diaDeRutina: d.diaDeRutina ?? null,
+      fotoPlan: d.fotoPlan,
+      marcasHecho: [],
+      chequeoZonas: [],
+      cerradaSola: false,
+      cargadaDespues: true,
+    };
+    await db.sesiones.put(sesion);
+    return sesion;
+  });
+}
+
+/** Guarda la sesión olvidada: queda completa o incompleta, con `fin` = inicio + la duración (60 min si no la escribe). */
+export function guardarOlvidada(
+  c: Contexto,
+  id: string,
+  d: { estado: "completa" | "incompleta"; duracionMin?: number | null; ahora: Instante },
+): Promise<Sesion> {
+  const { db, generacion } = c;
+  const minutos = d.duracionMin ?? DURACION_OLVIDADA_MIN;
+  if (!Number.isInteger(minutos) || minutos < 1 || minutos > 1440) {
+    return Promise.reject(new ErrorSesion("ARGFIT-D2-SESION-INVALIDA"));
+  }
+  return escribir(db, tablasSesion(db), { generacion }, async () => {
+    const sesion = await db.sesiones.get(id);
+    if (sesion === undefined) throw new ErrorSesion("ARGFIT-D2-SESION-NO-EXISTE");
+    if (sesion.estado !== "cargando despues") throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
+    // Todas sus series tienen que caer en el día de la sesión.
+    const delOtroDia = (await db.series.where("sesionId").equals(id).toArray()).some(
+      (x) => x.diaLogico !== sesion.diaLogico,
+    );
+    if (delOtroDia) throw new ErrorSesion("ARGFIT-D2-SESION-INVALIDA");
+    const guardada: Sesion = { ...sesion, estado: d.estado, fin: sesion.inicio + minutos * 60_000 };
+    await db.sesiones.put(guardada);
+    await reescribirPuntajes(db, guardada.diaLogico, horaEfectiva(d.ahora, await maxAhora(db)), [
+      "fuerza",
+      "disciplina",
+    ]);
+    return guardada;
+  });
+}

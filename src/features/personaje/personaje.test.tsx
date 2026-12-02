@@ -1,0 +1,172 @@
+// REQ-F11-04 · REQ-F7-11 · REQ-F7-12 · TST-F11-007 · TST-F11-008 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01 · TASK-F11-01
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { filasDeLogros } from "../../domain/logros";
+import { festejoPendiente, fusionarMarca, type HechosPersonaje, marcaDe, personajeDe } from "../../domain/personaje";
+import { sumarDias } from "../../domain/tiempo";
+import type { Atributo, Plan, PuntajeMedido, Serie, Sesion } from "../../domain/tipos";
+import { nivelDe } from "../../domain/xp";
+import { Logros } from "../logros/Logros";
+import { Festejo } from "./Festejo";
+import { Personaje } from "./Personaje";
+
+afterEach(cleanup);
+
+const local = (y: number, m: number, d: number, h = 10) => new Date(y, m - 1, d, h).getTime();
+const HOY = local(2026, 12, 2);
+const plan: Plan = { id: "p", desde: local(2025, 1, 1), versionRutinaId: "v", diasSemana: [1, 3, 5], movimientos: [] };
+
+/** Un año de datos: 3 sesiones por semana con 5 series cada una, un puntaje por semana y atributo. */
+function unAnio(): HechosPersonaje {
+  const sesiones: Sesion[] = [];
+  const series: Serie[] = [];
+  const puntajes: PuntajeMedido[] = [];
+  const atributos: Atributo[] = ["fuerza", "movilidad", "postura", "resistencia", "disciplina"];
+  for (let semana = 0; semana < 52; semana++) {
+    const lunes = sumarDias("2025-12-01", 7 * semana);
+    for (const d of [0, 2, 4]) {
+      const dia = sumarDias(lunes, d);
+      const id = `s-${dia}`;
+      sesiones.push({
+        id,
+        tipo: "fuerza",
+        diaLogico: dia,
+        inicio: local(2025, 12, 1) + (semana * 7 + d) * 86_400_000,
+        fin: local(2025, 12, 1) + (semana * 7 + d) * 86_400_000 + 1,
+        creadaEn: 1,
+        estado: "completa",
+        versionRutinaId: null,
+        diaDeRutina: null,
+        fotoPlan: [{ ejercicioId: "EJ-001", series: 5, repsMin: 5, repsMax: 8 }],
+        marcasHecho: [],
+        chequeoZonas: [],
+        cerradaSola: false,
+        cargadaDespues: false,
+      });
+      for (let n = 1; n <= 5; n++) {
+        series.push({
+          id: `${id}:0:EJ-001:${n}`,
+          sesionId: id,
+          ejercicioId: "EJ-001",
+          diaLogico: dia,
+          carga: 5000,
+          cargaIngresada: 50,
+          unidad: "kg",
+          reps: 5,
+          segundos: null,
+          rir: 2,
+          calentamiento: false,
+          dolor: 0,
+          punzante: false,
+          zonaDolor: null,
+          confirmadaEn: 1,
+        });
+      }
+    }
+    for (const atributo of atributos) {
+      puntajes.push({
+        id: `${atributo}:${lunes}`,
+        atributo,
+        diaLogico: lunes,
+        fecha: local(2025, 12, 1),
+        puntaje: Math.min(100, 30 + semana),
+        datos: { medidas: semana },
+      });
+    }
+  }
+  return { sesiones, series, misiones: [], planes: [plan], pausas: [], maxAhora: 0, puntajes };
+}
+
+describe("pantalla de personaje (REQ-F7-11)", () => {
+  it("TST-F7-028 con 1 año de datos se calcula y se muestra en menos de 1 s con nivel, XP y 5 atributos", () => {
+    const h = unAnio();
+    const t0 = performance.now();
+    const p = personajeDe(h, HOY);
+    render(<Personaje personaje={p} />);
+    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(screen.getByRole("heading", { level: 2, name: `Nivel ${p.nivel}` })).toBeInTheDocument();
+    expect(p.xp).toBeGreaterThan(0);
+    expect(p.atributos).toHaveLength(5);
+    expect(p.xpEnNivel + p.xpParaSiguiente).toBeGreaterThan(0);
+  });
+
+  it("TST-F7-029 cada atributo se lee con nombre, puntaje y rango en texto, sin depender del color", () => {
+    const p = personajeDe(unAnio(), HOY);
+    render(<Personaje personaje={p} />);
+    const items = within(
+      screen.getByRole("heading", { name: "Atributos" }).closest("section") as HTMLElement,
+    ).getAllByRole("listitem");
+    for (const a of p.atributos) {
+      const fila = items.find((li) => li.textContent?.startsWith(a.nombre));
+      expect(fila).toBeDefined();
+      if (a.puntaje !== null) expect(fila).toHaveTextContent(new RegExp(`${a.puntaje} de 100, rango ${a.rango}`));
+    }
+  });
+
+  it("TST-F7-029 un atributo sin medir dice 'sin medir' y no un cero", () => {
+    const p = personajeDe({ ...unAnio(), puntajes: [] }, HOY);
+    render(<Personaje personaje={p} />);
+    expect(screen.getAllByText(/sin medir/).length).toBe(5);
+  });
+});
+
+describe("festejo (REQ-F7-12)", () => {
+  it("TST-F7-030 con 3.550 XP, al terminar la sesión sube al nivel 10 y el aviso se cierra con 1 toque", () => {
+    expect(nivelDe(3550).nivel).toBe(9);
+    expect(nivelDe(3650).nivel).toBe(10);
+    const antes = { nivel: nivelDe(3550).nivel, rangos: {} };
+    const festejo = festejoPendiente({ nivel: nivelDe(3650).nivel, rangos: {} }, antes);
+    const cerrar = vi.fn();
+    render(<Festejo festejo={festejo} enCurso={false} alCerrar={cerrar} />);
+    expect(screen.getByText(/nivel 10/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(cerrar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F7-031 con una sesión en curso el aviso espera y aparece al terminarla", () => {
+    const festejo = festejoPendiente({ nivel: 10, rangos: {} }, { nivel: 9, rangos: {} });
+    const { rerender } = render(<Festejo festejo={festejo} enCurso={true} alCerrar={vi.fn()} />);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    rerender(<Festejo festejo={festejo} enCurso={false} alCerrar={vi.fn()} />);
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("TST-F7-031 varias subidas juntas van en un solo aviso", () => {
+    const f = festejoPendiente(
+      { nivel: 10, rangos: { fuerza: "B", movilidad: "C" } },
+      { nivel: 9, rangos: { fuerza: "C", movilidad: "C" } },
+    );
+    render(<Festejo festejo={f} logros={["sesiones-10"]} enCurso={false} alCerrar={vi.fn()} />);
+    expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("TST-F7-031 si un borrado baja la XP no hay festejo, y la marca no baja (volver a subir no repite)", () => {
+    const ultimo = { nivel: 10, rangos: { fuerza: "B" as const } };
+    const baja = { nivel: 8, rangos: { fuerza: "C" as const } };
+    expect(festejoPendiente(baja, ultimo)).toBeNull();
+    expect(fusionarMarca(baja, ultimo)).toEqual(ultimo);
+    expect(festejoPendiente({ nivel: 10, rangos: { fuerza: "B" } }, fusionarMarca(baja, ultimo))).toBeNull();
+    expect(marcaDe(personajeDe(unAnio(), HOY)).nivel).toBeGreaterThan(1);
+  });
+});
+
+describe("pantalla de logros (REQ-F11-04)", () => {
+  it("TST-F11-007 los ganados llevan fecha y los pendientes su condición en palabras, en elementos de lista con texto", () => {
+    const h = unAnio();
+    render(<Logros filas={filasDeLogros({ ...h, tests: [] }, HOY)} />);
+    const items = screen.getAllByRole("listitem");
+    expect(items.some((li) => /^Ganado: .*, el \d{4}-\d{2}-\d{2}\./.test(li.textContent ?? ""))).toBe(true);
+    expect(items.some((li) => /^Pendiente: /.test(li.textContent ?? ""))).toBe(true);
+  });
+
+  it("TST-F11-008 sin ningún logro se ve la lista completa con condiciones y sin mensajes de culpa", () => {
+    const vacio = { ...unAnio(), sesiones: [], series: [], puntajes: [], tests: [] };
+    render(<Logros filas={filasDeLogros(vacio, HOY)} />);
+    expect(screen.getByText(/Todavía no ganaste logros/)).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").every((li) => /^Pendiente: /.test(li.textContent ?? ""))).toBe(true);
+    expect(document.body.textContent).not.toMatch(/fallaste|perdiste|culpa/i);
+  });
+});

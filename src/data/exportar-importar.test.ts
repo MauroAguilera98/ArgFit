@@ -1,0 +1,723 @@
+// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import "fake-indexeddb/auto";
+import { createElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Serie, Sesion } from "../domain/tipos";
+import { MisDatos, type ServiciosDatos } from "../features/datos/MisDatos";
+import type { CanalLike } from "./candado";
+import { type ArgFitDb, crearDb, leerGeneracion, leerMaxAhora } from "./db";
+import { ErrorGeneracion } from "./escribir";
+import { exportarDatos, exportarRespaldo, nombreDeArchivo } from "./exportar";
+import {
+  ErrorImportacion,
+  importarDatos,
+  LIMITE_ARCHIVO_BYTES,
+  prepararImportacion,
+  validarActualV1,
+  validarFormaV1,
+} from "./importar";
+import { type ArchivoDatos, abrirDinamico, type DatosPorTabla } from "./migraciones";
+
+const crudos = import.meta.glob("./migraciones/fixtures/e1.json", { query: "?raw", import: "default", eager: true });
+const FIXTURE = Object.values(crudos)[0] as string;
+const archivoFixture = (): ArchivoDatos => JSON.parse(FIXTURE) as ArchivoDatos;
+const clonar = (): ArchivoDatos => structuredClone(archivoFixture());
+const AHORA = new Date(2026, 11, 2, 15, 30).getTime();
+
+let db: ArgFitDb;
+let nombre: string;
+let enviados: { canal: string; mensaje: unknown }[];
+
+const entorno = () => ({
+  canal: (canal: string): CanalLike => ({
+    enviar: (mensaje) => {
+      enviados.push({ canal, mensaje });
+    },
+    alRecibir: () => undefined,
+    cerrar: () => undefined,
+  }),
+});
+
+const abrir = async (n: string): Promise<ArgFitDb> => {
+  const base = crearDb(n);
+  await base.open();
+  return base;
+};
+const bases: ArgFitDb[] = [];
+
+/** Todas las tablas de una base, para comparar "antes" y "después". Recorre `db.tables`, no una lista a mano. */
+async function foto(base: ArgFitDb): Promise<Record<string, unknown[]>> {
+  const r: Record<string, unknown[]> = {};
+  for (const t of base.tables) r[t.name] = await t.toArray();
+  return r;
+}
+
+async function importarTexto(base: ArgFitDb, texto: string, ahora = AHORA): Promise<void> {
+  await importarDatos(base, await leerGeneracion(base), prepararImportacion(texto, { ahora }), ahora, entorno());
+}
+
+beforeEach(async () => {
+  nombre = `argfit-test-${crypto.randomUUID()}`;
+  db = await abrir(nombre);
+  bases.push(db);
+  enviados = [];
+});
+afterEach(async () => {
+  cleanup();
+  vi.restoreAllMocks();
+  for (const b of bases.splice(0)) {
+    b.close();
+    await b.delete();
+  }
+});
+
+const otraBase = async () => {
+  const b = await abrir(`argfit-test-${crypto.randomUUID()}`);
+  bases.push(b);
+  return b;
+};
+
+describe("exportar (DES-D2-04)", () => {
+  it("TST-F9-001 con 200 sesiones y 5.000 series el archivo sale en menos de 3 s, con la versión y la fecha en el nombre", async () => {
+    const sesiones: Sesion[] = [];
+    const series: Serie[] = [];
+    for (let i = 0; i < 200; i++) {
+      const dia = `2026-${String(1 + Math.floor(i / 28)).padStart(2, "0")}-${String(1 + (i % 28)).padStart(2, "0")}`;
+      sesiones.push({
+        id: `s${i}`,
+        tipo: "fuerza",
+        diaLogico: dia,
+        inicio: 1_000 + i,
+        fin: 5_000 + i,
+        creadaEn: 1_000 + i,
+        estado: "completa",
+        versionRutinaId: null,
+        diaDeRutina: null,
+        fotoPlan: [],
+        marcasHecho: [],
+        chequeoZonas: [],
+        cerradaSola: false,
+        cargadaDespues: false,
+      });
+      for (let j = 0; j < 25; j++) {
+        series.push({
+          id: `s${i}:${j % 5}:sentadilla:${j + 1}`,
+          sesionId: `s${i}`,
+          ejercicioId: "sentadilla",
+          diaLogico: dia,
+          carga: 8000,
+          cargaIngresada: 80,
+          unidad: "kg",
+          reps: 8,
+          segundos: null,
+          rir: 2,
+          calentamiento: false,
+          dolor: 0,
+          punzante: false,
+          zonaDolor: null,
+          confirmadaEn: 2_000 + j,
+        });
+      }
+    }
+    await db.sesiones.bulkPut(sesiones);
+    await db.series.bulkPut(series);
+    let texto = "";
+    const t = performance.now();
+    const r = await exportarDatos(db, 0, AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    expect(performance.now() - t).toBeLessThan(3000);
+    expect(r.nombre).toBe("argfit-datos-e1-2026-12-02.json");
+    expect(r.nombre).toBe(nombreDeArchivo(AHORA));
+    const archivo = JSON.parse(texto) as ArchivoDatos;
+    expect(archivo).toMatchObject({ formato: "argfit", esquema: 1, exportadoEn: new Date(AHORA).toISOString() });
+    expect(archivo.datos.series).toHaveLength(5000);
+    expect(archivo.datos.sesiones).toHaveLength(200);
+  });
+
+  it("TST-F9-001 el archivo trae todas las tablas de la base (se recorre db.tables) y no la persistencia del dispositivo", async () => {
+    await db.meta.put({ clave: "persistencia", valor: { concedida: true, avisoVisto: true } });
+    let texto = "";
+    await exportarDatos(db, 0, AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    const archivo = JSON.parse(texto) as ArchivoDatos;
+    expect(Object.keys(archivo.datos).sort()).toEqual(db.tables.map((t) => t.name).sort());
+    expect((archivo.datos.meta as { clave: string }[]).map((f) => f.clave)).not.toContain("persistencia");
+    expect(archivo).toHaveProperty("calculado.xp");
+  });
+
+  it("TST-F9-002 si la persona cancela, no se guarda ninguna exportación; si sale bien, se anota la fecha", async () => {
+    const cancelada = await exportarDatos(db, 0, AHORA, async () => "cancelada");
+    expect(cancelada.estado).toBe("cancelada");
+    expect(await db.meta.get("ultimaExportacion")).toBeUndefined();
+    await exportarDatos(db, 0, AHORA, async () => "hecha");
+    expect((await db.meta.get("ultimaExportacion"))?.valor).toBe(AHORA);
+  });
+
+  it("TST-F9-002 si la entrega falla, no se anota la exportación y el error sigue arriba", async () => {
+    await expect(
+      exportarDatos(db, 0, AHORA, async () => {
+        throw new Error("fallo del share");
+      }),
+    ).rejects.toThrow();
+    expect(await db.meta.get("ultimaExportacion")).toBeUndefined();
+  });
+
+  it("TST-F9-002 si falla anotar la fecha DESPUÉS de entregar, el archivo ya salió: no se informa error", async () => {
+    vi.spyOn(db.meta, "put").mockRejectedValue(new Error("disco lleno"));
+    const r = await exportarDatos(db, 0, AHORA, async () => "hecha");
+    expect(r.estado).toBe("hecha");
+    expect(await db.meta.get("ultimaExportacion")).toBeUndefined();
+  });
+});
+
+describe("exportar el respaldo cuando la migración falló (REQ-F9-06)", () => {
+  it("TST-F9-014 la base se abre sin versiones y se exportan los datos tal como estaban, con su esquema", async () => {
+    await importarTexto(db, FIXTURE);
+    const series = await db.series.count();
+    db.close();
+    const respaldo = await abrirDinamico(nombre);
+    let texto = "";
+    const estado = await exportarRespaldo(respaldo, AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    respaldo.close();
+    expect(estado).toBe("hecha");
+    const archivo = JSON.parse(texto) as ArchivoDatos;
+    expect(archivo).toMatchObject({ formato: "argfit", esquema: 1 });
+    expect(archivo.datos.series).toHaveLength(series);
+    // Lo exportado se puede volver a importar.
+    expect(prepararImportacion(texto).datos.series).toHaveLength(series);
+    db = await abrir(nombre);
+    bases.push(db);
+  });
+});
+
+describe("importar (DES-D2-04)", () => {
+  it("TST-F9-003 exportar e importar da los mismos datos, y exportar de nuevo da el mismo contenido", async () => {
+    await importarTexto(db, FIXTURE);
+    let texto1 = "";
+    await exportarDatos(db, await leerGeneracion(db), AHORA, async (a) => {
+      texto1 = a.texto;
+      return "hecha";
+    });
+    const otra = await otraBase();
+    await importarTexto(otra, texto1);
+    const [a, b] = [await foto(db), await foto(otra)];
+    // La generación y la última exportación cambian por diseño (DES-D2-04); todo lo demás es idéntico.
+    const sinMetaPropia = (f: Record<string, unknown[]>) =>
+      (f.meta as { clave: string }[]).filter((x) => !["generacion", "ultimaExportacion"].includes(x.clave));
+    for (const tabla of db.tables.map((t) => t.name).filter((n) => n !== "meta"))
+      expect(b[tabla], tabla).toEqual(a[tabla]);
+    expect(sinMetaPropia(b)).toEqual(sinMetaPropia(a));
+    // Y los datos del archivo original quedaron tal cual en la base.
+    const original = archivoFixture().datos;
+    for (const tabla of ["sesiones", "series", "tests", "perfil", "bloqueos"]) {
+      expect((a[tabla] as unknown[]).length, tabla).toBe(original[tabla]?.length);
+    }
+  });
+
+  it("TST-F9-003 la importación fija generación, maxAhora y última exportación, y conserva la persistencia del dispositivo", async () => {
+    await db.meta.bulkPut([
+      { clave: "persistencia", valor: { concedida: true, avisoVisto: true } },
+      { clave: "maxAhora", valor: 9_999_999_999_999 },
+    ]);
+    await importarTexto(db, FIXTURE);
+    const meta = Object.fromEntries((await db.meta.toArray()).map((f) => [f.clave, f.valor]));
+    expect(meta.generacion).toBe(Math.max(0, 3) + 1); // la del archivo es 3 y la local 0
+    expect(meta.maxAhora).toBe(9_999_999_999_999); // máx(actual, archivo): atrasar nunca baja
+    expect(meta.ultimaExportacion).toBe(AHORA);
+    expect(meta.esquema).toBe(1);
+    expect(meta.persistencia).toEqual({ concedida: true, avisoVisto: true });
+    expect(await leerMaxAhora(db)).toBe(9_999_999_999_999);
+  });
+
+  /** El archivo del fixture con una fila de `meta` cambiada (o agregada). */
+  const conMeta = (clave: string, valor: unknown): ArchivoDatos => {
+    const a = clonar();
+    const filas = a.datos.meta as { clave: string; valor: unknown }[];
+    const fila = filas.find((f) => f.clave === clave);
+    if (fila === undefined) filas.push({ clave, valor });
+    else fila.valor = valor;
+    return a;
+  };
+  const metaDe = async (base: ArgFitDb) =>
+    Object.fromEntries((await base.meta.toArray()).map((f) => [f.clave, f.valor]));
+
+  it("TST-F9-003 un maxAhora enorme del archivo no se usa: maxAhora sale de los hechos importados", async () => {
+    await importarTexto(db, JSON.stringify(conMeta("maxAhora", 9_999_999_999_999)));
+    const meta = await metaDe(db);
+    const hechos = prepararImportacion(FIXTURE, { ahora: AHORA }).maxAhoraHechos;
+    expect(meta.maxAhora).toBe(hechos);
+    expect(hechos).toBeLessThan(AHORA + 86_400_000);
+  });
+
+  it("TST-F9-003 una generación absurda del archivo se ignora y la nueva es la local más uno", async () => {
+    for (const absurda of [Number.MAX_SAFE_INTEGER, 2_000_000, -4, 1.5, "7"]) {
+      const base = await otraBase();
+      await importarTexto(base, JSON.stringify(conMeta("generacion", absurda)));
+      expect((await metaDe(base)).generacion).toBe(1); // la local era 0
+    }
+  });
+
+  it("TST-F9-003 la generación nueva supera la local y la del archivo cuando esta es razonable", async () => {
+    await db.meta.put({ clave: "generacion", valor: 10 });
+    await importarTexto(db, JSON.stringify(conMeta("generacion", 3)));
+    expect((await metaDe(db)).generacion).toBe(11);
+    await importarTexto(db, JSON.stringify(conMeta("generacion", 500)));
+    expect((await metaDe(db)).generacion).toBe(501);
+  });
+
+  it("TST-F9-004 un archivo de más de 10 MB se rechaza por tamaño antes de leerlo y no cambia nada", async () => {
+    await importarTexto(db, FIXTURE);
+    const antes = await foto(db);
+    const grande = " ".repeat(LIMITE_ARCHIVO_BYTES + 1);
+    expect(() => prepararImportacion(grande, { ahora: AHORA })).toThrowError("ARGFIT-D2-TAMANO");
+    expect(await foto(db)).toEqual(antes);
+  });
+
+  it("TST-F9-004 los puntajes medidos del archivo no se importan: se recalculan desde los hechos", async () => {
+    const archivo = clonar();
+    const original = await (async () => {
+      const base = await otraBase();
+      await importarTexto(base, FIXTURE);
+      return (await base.puntajesMedidos.toArray()) as unknown[];
+    })();
+    (archivo.datos.puntajesMedidos as { puntaje: number }[]).forEach((f) => {
+      f.puntaje = 100;
+    });
+    (archivo.datos.puntajesMedidos as unknown[]).push({ ...(original[0] as object), id: "bogus", puntaje: 100 });
+    await importarTexto(db, JSON.stringify(archivo));
+    const filas = (await db.puntajesMedidos.toArray()) as { id: string }[];
+    expect(filas.some((f) => f.id === "bogus")).toBe(false);
+    expect(filas).toEqual(original);
+  });
+
+  it("TST-F9-004 un archivo cortado a la mitad se rechaza como incompleto y los datos actuales no cambian", async () => {
+    await importarTexto(db, FIXTURE);
+    const antes = await foto(db);
+    const mitad = FIXTURE.slice(0, Math.floor(FIXTURE.length / 2));
+    expect(() => prepararImportacion(mitad)).toThrow(ErrorImportacion);
+    expect(() => prepararImportacion(mitad)).toThrowError("ARGFIT-D2-ARCHIVO");
+    expect(await foto(db)).toEqual(antes);
+  });
+
+  it("TST-F9-005 un archivo de una versión de esquema más nueva se rechaza y no cambia nada", async () => {
+    const nuevo = { ...clonar(), esquema: 2 };
+    const error = (() => {
+      try {
+        prepararImportacion(JSON.stringify(nuevo));
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect(error).toMatchObject({ codigo: "ARGFIT-D2-ESQUEMA-NUEVO" });
+    expect((await db.sesiones.count()) + (await db.series.count())).toBe(0);
+  });
+
+  /** La primera fila de una tabla del fixture, para romperle un campo. */
+  const primera = (a: ArchivoDatos, tabla: string): Record<string, unknown> => {
+    const fila = a.datos[tabla]?.[0];
+    if (typeof fila !== "object" || fila === null) throw new Error(`el fixture no trae filas de ${tabla}`);
+    return fila as Record<string, unknown>;
+  };
+  const poner = (tabla: string, campo: string, valor: unknown) => (a: ArchivoDatos) => {
+    primera(a, tabla)[campo] = valor;
+  };
+  const invalidos: [string, (a: ArchivoDatos) => void, Partial<ErrorImportacion>][] = [
+    [
+      "otro formato",
+      (a) => {
+        (a as { formato: string }).formato = "otra-app";
+      },
+      { codigo: "ARGFIT-D2-ARCHIVO" },
+    ],
+    [
+      "sin una tabla",
+      (a) => {
+        delete a.datos.series;
+      },
+      { codigo: "ARGFIT-D2-ARCHIVO", tabla: "series" },
+    ],
+    [
+      "una tabla que no existe",
+      (a) => {
+        a.datos.inventada = [];
+      },
+      { codigo: "ARGFIT-D2-FORMA", tabla: "inventada" },
+    ],
+    [
+      "un id repetido",
+      (a) => {
+        a.datos.sesiones?.push(structuredClone(primera(a, "sesiones")));
+      },
+      { codigo: "ARGFIT-D2-DUPLICADO", tabla: "sesiones" },
+    ],
+    [
+      "una serie sin sesión",
+      poner("series", "sesionId", "no-existe"),
+      { codigo: "ARGFIT-D2-REFERENCIA", tabla: "series", campo: "sesionId" },
+    ],
+    [
+      "dos sesiones en curso",
+      (a) => {
+        for (const s of (a.datos.sesiones ?? []).slice(0, 2)) (s as { estado: string }).estado = "en curso";
+      },
+      { codigo: "ARGFIT-D2-EN-CURSO", tabla: "sesiones" },
+    ],
+    ["reps en cero", poner("series", "reps", 0), { codigo: "ARGFIT-D2-RANGO", tabla: "series", campo: "reps" }],
+    ["carga de 600 kg", poner("series", "carga", 60_000), { codigo: "ARGFIT-D2-RANGO", campo: "carga" }],
+    ["dolor de 11", poner("series", "dolor", 11), { codigo: "ARGFIT-D2-RANGO", campo: "dolor" }],
+    [
+      "reps escritas como texto",
+      poner("series", "reps", "8"),
+      { codigo: "ARGFIT-D2-FORMA", tabla: "series", campo: "reps" },
+    ],
+    [
+      "peso corporal de 29 kg",
+      poner("tests", "pesoCorporal", 29),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "tests", campo: "pesoCorporal" },
+    ],
+    ["edad de 17", poner("perfil", "edad", 17), { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "edad" }],
+    [
+      "paso del equipo de 10 centésimas",
+      poner("ajustesEjercicio", "paso", 10),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "ajustesEjercicio", campo: "paso" },
+    ],
+    [
+      "paso de un ejercicio propio de 10 centésimas",
+      poner("ejerciciosPropios", "paso", 10),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "ejerciciosPropios", campo: "paso" },
+    ],
+    [
+      "paso de un ejercicio propio de 6 kg",
+      poner("ejerciciosPropios", "paso", 600),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "ejerciciosPropios", campo: "paso" },
+    ],
+    [
+      "8 días por semana",
+      poner("perfil", "diasPorSemana", 8),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "diasPorSemana" },
+    ],
+    [
+      "días por semana con decimales",
+      poner("perfil", "diasPorSemana", 2.5),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "diasPorSemana" },
+    ],
+    [
+      "minutos por sesión negativos",
+      poner("perfil", "minutosPorSesion", -1),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "minutosPorSesion" },
+    ],
+    [
+      "un día del plan fuera de la semana",
+      poner("plan", "diasSemana", [1, 9]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "plan", campo: "diasSemana" },
+    ],
+    [
+      "una rutina con 0 series",
+      (a) => {
+        const v = primera(a, "versionesRutina") as { dias: { ejercicios: { series: number }[] }[] };
+        (v.dias[0]?.ejercicios[0] as { series: number }).series = 0;
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "versionesRutina", campo: "ejercicios" },
+    ],
+    [
+      "una rutina con repsMin mayor que repsMax",
+      (a) => {
+        const v = primera(a, "versionesRutina") as { dias: { ejercicios: { repsMin: number; repsMax: number }[] }[] };
+        const e = v.dias[0]?.ejercicios[0] as { repsMin: number; repsMax: number };
+        [e.repsMin, e.repsMax] = [12, 6];
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "versionesRutina", campo: "ejercicios" },
+    ],
+    [
+      "una foto de plan con 1000 repeticiones",
+      (a) => {
+        const s = (a.datos.sesiones as { fotoPlan: { repsMax: number }[] }[]).find((x) => x.fotoPlan.length > 0);
+        if (s?.fotoPlan[0] === undefined) throw new Error("el fixture trae fotos de plan");
+        s.fotoPlan[0].repsMax = 1000;
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "sesiones", campo: "fotoPlan" },
+    ],
+    [
+      "un día lógico de sesión inexistente",
+      poner("sesiones", "diaLogico", "2026-02-31"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "sesiones", campo: "diaLogico" },
+    ],
+    [
+      "un día lógico de misión inexistente",
+      poner("misiones", "diaLogico", "2026-13-01"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "misiones", campo: "diaLogico" },
+    ],
+    [
+      "una misión que no está en el catálogo",
+      poner("misiones", "misionId", "M99"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "misiones", campo: "misionId" },
+    ],
+    [
+      "un id de misión que no es día:misión",
+      poner("misiones", "id", "cualquiera"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "misiones", campo: "id" },
+    ],
+    [
+      "un día lógico de misiones del día mal escrito",
+      poner("misionesDia", "diaLogico", "ayer"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "misionesDia", campo: "diaLogico" },
+    ],
+    [
+      "una pausa que termina antes de empezar",
+      poner("pausas", "semanaHasta", "2000-01-03"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "pausas", campo: "semanaHasta" },
+    ],
+    [
+      "la fecha de un test negativa",
+      poner("tests", "fecha", -5),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "tests", campo: "fecha" },
+    ],
+    [
+      "una serie confirmada 2 días en el futuro",
+      poner("series", "confirmadaEn", AHORA + 2 * 86_400_000),
+      { codigo: "ARGFIT-D2-FUTURO", tabla: "series", campo: "confirmadaEn" },
+    ],
+    [
+      "un test fechado en el futuro",
+      poner("tests", "fecha", AHORA + 3 * 86_400_000),
+      { codigo: "ARGFIT-D2-FUTURO", tabla: "tests", campo: "fecha" },
+    ],
+    [
+      "una misión cumplida en el futuro",
+      poner("misiones", "hechaEn", AHORA + 30 * 86_400_000),
+      { codigo: "ARGFIT-D2-FUTURO", tabla: "misiones", campo: "hechaEn" },
+    ],
+  ];
+  for (const [titulo, romper, esperado] of invalidos) {
+    it(`TST-F9-004 rechaza el archivo entero con ${titulo}, dice qué dato y dónde, y no cambia nada`, async () => {
+      await importarTexto(db, FIXTURE);
+      const antes = await foto(db);
+      const archivo = clonar();
+      romper(archivo);
+      let error: unknown;
+      try {
+        await importarDatos(
+          db,
+          await leerGeneracion(db),
+          prepararImportacion(JSON.stringify(archivo), { ahora: AHORA }),
+          AHORA,
+          entorno(),
+        );
+      } catch (e) {
+        error = e;
+      }
+      expect(error).toBeInstanceOf(ErrorImportacion);
+      expect(error).toMatchObject(esperado);
+      // Solo el código en el mensaje: ni valores ni textos del archivo (DES-D1-05).
+      expect((error as Error).message).toBe((error as ErrorImportacion).codigo);
+      expect(await foto(db)).toEqual(antes);
+      expect(enviados).toHaveLength(1); // solo el cierre de la importación válida inicial
+    });
+  }
+
+  it("TST-F9-006 si la transacción falla a mitad, quedan los datos anteriores completos, no una mezcla", async () => {
+    await importarTexto(db, FIXTURE);
+    const antes = await foto(db);
+    const otro = clonar();
+    (otro.datos.sesiones as Sesion[]).splice(10);
+    (otro.datos.series as Serie[]).splice(10);
+    const preparada = prepararImportacion(JSON.stringify(otro));
+    const series = db.table("series");
+    const real = series.bulkAdd.bind(series);
+    let llamadas = 0;
+    vi.spyOn(series, "bulkAdd").mockImplementation(((filas: Serie[]) => {
+      llamadas++;
+      return llamadas === 1 ? Promise.reject(new Error("se cerró la pestaña")) : real(filas);
+    }) as never);
+    await expect(importarDatos(db, await leerGeneracion(db), preparada, AHORA, entorno())).rejects.toThrow();
+    expect(await foto(db)).toEqual(antes);
+  });
+
+  it("TST-F9-006 una pestaña congelada que importa con una generación vieja no cambia nada", async () => {
+    await importarTexto(db, FIXTURE);
+    const antes = await foto(db);
+    const preparada = prepararImportacion(FIXTURE);
+    await expect(importarDatos(db, 0, preparada, AHORA, entorno())).rejects.toBeInstanceOf(ErrorGeneracion);
+    expect(await foto(db)).toEqual(antes);
+  });
+
+  it("TST-F9-006 antes de tocar la base se avisa a las otras pestañas; si el archivo es inválido, no se avisa", async () => {
+    expect(() => prepararImportacion("{")).toThrow();
+    expect(enviados).toHaveLength(0);
+    await importarTexto(db, FIXTURE);
+    expect(enviados).toMatchObject([{ canal: "argfit-datos", mensaje: { t: "cerrar" } }]);
+  });
+
+  it("TST-F9-003 un archivo de una versión más vieja se migra en memoria y se valida de nuevo con el esquema actual", () => {
+    const original = FIXTURE;
+    const preparada = prepararImportacion(original, {
+      esquemaActual: 2,
+      migraciones: {
+        2: (datos) =>
+          ({
+            ...datos,
+            meta: [...(datos.meta ?? []), { clave: "inicio", valor: { aviso: null, respondidas: [] } }],
+          }) as DatosPorTabla,
+      },
+      validadores: { 1: validarFormaV1, 2: validarActualV1 },
+    });
+    expect(preparada.esquemaArchivo).toBe(1);
+    expect((preparada.datos.meta as { clave: string }[]).filter((f) => f.clave === "inicio")).toHaveLength(1);
+    expect(JSON.stringify(archivoFixture())).toBe(JSON.stringify(JSON.parse(original)));
+  });
+
+  it("TST-F9-004 si la migración del archivo falla, se rechaza y no se toca nada", () => {
+    expect(() =>
+      prepararImportacion(FIXTURE, {
+        esquemaActual: 2,
+        migraciones: {
+          2: () => {
+            throw new Error("migración rota");
+          },
+        },
+        validadores: { 1: validarFormaV1, 2: validarActualV1 },
+      }),
+    ).toThrowError("ARGFIT-D2-MIGRACION-ARCHIVO");
+  });
+
+  it("TST-F9-003 la confirmación avisa si el archivo trae una sesión en curso", () => {
+    const a = clonar();
+    const sesiones = a.datos.sesiones as { estado: string }[];
+    for (const s of sesiones) if (s.estado === "en curso") s.estado = "completa";
+    expect(prepararImportacion(JSON.stringify(a)).hayEnCurso).toBe(false);
+    if (sesiones[0] !== undefined) sesiones[0].estado = "en curso";
+    expect(prepararImportacion(JSON.stringify(a)).hayEnCurso).toBe(true);
+  });
+});
+
+describe("pantalla Mis datos (DES-D2-04)", () => {
+  const servicios = (o: Partial<ServiciosDatos> = {}): ServiciosDatos => ({
+    exportar: vi.fn().mockResolvedValue("hecha"),
+    preparar: prepararImportacion,
+    importar: vi.fn().mockResolvedValue(undefined),
+    borrar: vi.fn().mockResolvedValue(undefined),
+    ...o,
+  });
+  const montar = (s: ServiciosDatos, extra: { hayEnCurso?: boolean } = {}) => {
+    const alTerminar = vi.fn();
+    render(createElement(MisDatos, { persistencia: true, servicios: s, alTerminar, ...extra }));
+    return alTerminar;
+  };
+  const elegir = (texto: string) => {
+    const entrada = screen.getByLabelText("Importar un archivo de ArgFit");
+    fireEvent.change(entrada, { target: { files: [new File([texto], "datos.json", { type: "application/json" })] } });
+  };
+
+  it("TST-F9-001 desde Mis datos exportar son 2 toques (con el del menú, 3): el botón y 'Exportar' del aviso de datos de salud", async () => {
+    const s = servicios();
+    montar(s);
+    fireEvent.click(screen.getByRole("button", { name: "Exportar mis datos" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent(/datos de salud/);
+    expect(s.exportar).not.toHaveBeenCalled(); // el archivo no se arma hasta aceptar el aviso
+    fireEvent.click(screen.getByRole("button", { name: "Exportar" }));
+    await vi.waitFor(() => expect(s.exportar).toHaveBeenCalledTimes(1));
+  });
+
+  it("TST-F9-002 al cancelar en el aviso de datos de salud no se genera ningún archivo", () => {
+    const s = servicios();
+    montar(s);
+    fireEvent.click(screen.getByRole("button", { name: "Exportar mis datos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(s.exportar).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("TST-F9-004 un archivo cortado a la mitad muestra 'incompleto' y no ofrece reemplazar", async () => {
+    const s = servicios();
+    montar(s);
+    elegir(FIXTURE.slice(0, FIXTURE.length / 2));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/incompleto/);
+    expect(screen.queryByRole("button", { name: "Reemplazar mis datos" })).toBeNull();
+    expect(s.importar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-005 un archivo de una versión más nueva dice que hay que actualizar la app", async () => {
+    const s = servicios();
+    montar(s);
+    elegir(JSON.stringify({ ...clonar(), esquema: 9 }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/versión más nueva/);
+    expect(s.importar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-004 un archivo de más de 10 MB se descarta sin leerlo y dice que es demasiado grande", async () => {
+    const s = servicios();
+    montar(s);
+    const grande = new File(["{}"], "datos.json", { type: "application/json" });
+    Object.defineProperty(grande, "size", { value: LIMITE_ARCHIVO_BYTES + 1 });
+    const leer = vi.spyOn(grande, "text");
+    fireEvent.change(screen.getByLabelText("Importar un archivo de ArgFit"), { target: { files: [grande] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(/demasiado grande/);
+    expect(leer).not.toHaveBeenCalled();
+    expect(s.importar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-004 un dato de fecha futura se rechaza con un mensaje que lo dice, sin el valor", async () => {
+    const s = servicios({ preparar: (t) => prepararImportacion(t, { ahora: AHORA }) });
+    montar(s);
+    const a = clonar();
+    (a.datos.tests as { fecha: number }[]).forEach((t) => {
+      t.fecha = AHORA + 5 * 86_400_000;
+    });
+    elegir(JSON.stringify(a));
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent(/fecha futura/);
+    expect(alerta).not.toHaveTextContent(String(AHORA + 5 * 86_400_000));
+    expect(s.importar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-004 un dato fuera de rango dice en qué tabla y campo, sin el valor", async () => {
+    const a = clonar();
+    (a.datos.series?.[0] as { dolor: number }).dolor = 11;
+    montar(servicios());
+    elegir(JSON.stringify(a));
+    const aviso = await screen.findByRole("alert");
+    expect(aviso).toHaveTextContent(/series/);
+    expect(aviso).toHaveTextContent(/dolor/);
+    expect(aviso.textContent).not.toMatch(/\b11\b/);
+  });
+
+  it("TST-F9-003 un archivo válido pide confirmar que reemplaza todo, avisa de la sesión en curso, y cancelar no importa", async () => {
+    const s = servicios();
+    montar(s, { hayEnCurso: true });
+    elegir(FIXTURE);
+    const dialogo = await screen.findByRole("alertdialog");
+    expect(dialogo).toHaveTextContent(/reemplaza todos tus datos/);
+    expect(dialogo).toHaveTextContent(/sesión en curso/);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(s.importar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-003 al confirmar se importa una sola vez aunque se toque varias veces, y la app se recarga", async () => {
+    const s = servicios();
+    const alTerminar = montar(s);
+    elegir(FIXTURE);
+    const boton = await screen.findByRole("button", { name: "Reemplazar mis datos" });
+    for (let i = 0; i < 3; i++) fireEvent.click(boton);
+    await vi.waitFor(() => expect(alTerminar).toHaveBeenCalledTimes(1));
+    expect(s.importar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F9-006 si el reemplazo falla, lo dice, no recarga y los datos siguen como estaban", async () => {
+    const s = servicios({ importar: vi.fn().mockRejectedValue(new Error("falla")) });
+    const alTerminar = montar(s);
+    elegir(FIXTURE);
+    fireEvent.click(await screen.findByRole("button", { name: "Reemplazar mis datos" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/No cambiamos tus datos/);
+    expect(alTerminar).not.toHaveBeenCalled();
+  });
+});

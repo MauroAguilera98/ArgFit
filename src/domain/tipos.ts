@@ -24,7 +24,9 @@ export type ClaveMeta =
   | "inicio"
   | "ultimoFestejado"
   | "logrosAvisados"
-  | "retestDescartado";
+  | "retestDescartado"
+  /** Chequeo de zonas de un día en que la persona eligió "Descansar hoy" (no crea sesión): `{ diaLogico, chequeo }`. */
+  | "chequeoDescanso";
 
 export type FilaMeta = { clave: ClaveMeta; valor: unknown };
 
@@ -151,7 +153,13 @@ export type TestFisico = {
   pesoCorporal: number | null;
 };
 
-export type MisionesDia = { diaLogico: DiaLogico; misiones: string[]; guardadaEn: Instante };
+export type MisionesDia = {
+  diaLogico: DiaLogico;
+  misiones: string[];
+  guardadaEn: Instante;
+  /** Claves de las marcas del calentamiento y del cierre de ese día (M02 y M03): hace falta para reevaluar al editar o borrar. */
+  claves?: { cal: string[]; cierre: string[] };
+};
 /** `id` = `diaLogico:misionId` (DES-D2-01). */
 export type MisionHecha = { id: string; diaLogico: DiaLogico; misionId: string; hechaEn: Instante };
 
@@ -298,6 +306,11 @@ export type ContextoCarga = {
   marca1RM: Centesimas | null;
   /** Rango de la rutina con la fecha de su versión, para cuando es más nueva que la última sesión. */
   rutina: { repsMin: number; repsMax: number; creadaEn: Instante } | null;
+  /**
+   * Zonas no declaradas en las que dolió (4 o más o punzante) y el instante de la última serie (D38): durante 14 días
+   * los ejercicios de carga alta para esa zona van en modo estricto. Se saca de las series guardadas.
+   */
+  zonasDolor?: { zona: string; fecha: Instante }[];
 };
 
 export type ReglaCarga =

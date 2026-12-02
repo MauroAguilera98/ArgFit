@@ -1,0 +1,163 @@
+// REQ-F5-16 · REQ-F1-10 · TST-F5-033 · TST-F5-034 · TASK-F5-03
+// [SUPUESTO] No se puede instalar `axe-core`: la revisión automática de accesibilidad es un chequeo propio (roles, nombres
+// accesibles, objetivos de 44 px, contraste AA de lo que se ve en pantalla, foco visible y recorrido solo con teclado).
+import { expect, type Page, test } from "@playwright/test";
+import { llegarAlPlan } from "./datos-generados";
+
+test.use({ viewport: { width: 360, height: 740 } });
+
+type Falla = string;
+
+/** Revisa la pantalla actual: devuelve una lista de fallas (vacía si no hay). Corre dentro de la página. */
+async function revisar(page: Page): Promise<Falla[]> {
+  return page.evaluate(() => {
+    const fallas: string[] = [];
+    const oscuro = matchMedia("(prefers-color-scheme: dark)").matches;
+    const luminancia = ([r, g, b]: number[]) => {
+      const f = (c: number) => {
+        const x = (c ?? 0) / 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(r ?? 0) + 0.7152 * f(g ?? 0) + 0.0722 * f(b ?? 0);
+    };
+    const canal = (css: string): number[] | null => {
+      const m = /rgba?\(([^)]+)\)/.exec(css);
+      if (m === null) return null;
+      const p = (m[1] ?? "").split(/[ ,/]+/).map(Number);
+      return (p[3] ?? 1) === 0 ? null : p.slice(0, 3);
+    };
+    const fondoDe = (el: Element): number[] => {
+      for (let e: Element | null = el; e !== null; e = e.parentElement) {
+        const c = canal(getComputedStyle(e).backgroundColor);
+        if (c !== null) return c;
+      }
+      // `color-scheme: light dark`: el lienzo del navegador.
+      return oscuro ? [18, 18, 18] : [255, 255, 255];
+    };
+    const nombreAccesible = (el: Element): string => {
+      const aria = el.getAttribute("aria-label") ?? "";
+      if (aria.trim() !== "") return aria;
+      const por = el.getAttribute("aria-labelledby");
+      if (por !== null)
+        return por
+          .split(" ")
+          .map((i) => document.getElementById(i)?.textContent ?? "")
+          .join(" ")
+          .trim();
+      if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) {
+        return Array.from(el.labels ?? [])
+          .map((l) => l.textContent ?? "")
+          .join(" ")
+          .trim();
+      }
+      return (el.textContent ?? "").trim();
+    };
+    if (document.documentElement.scrollWidth > window.innerWidth) fallas.push("scroll horizontal");
+    for (const el of Array.from(document.querySelectorAll("button, a[href], input:not([type=hidden]), select"))) {
+      const caja = el.getBoundingClientRect();
+      if (caja.width === 0 && caja.height === 0) continue;
+      const nombre = nombreAccesible(el);
+      if (nombre === "") fallas.push(`sin nombre accesible: <${el.tagName.toLowerCase()}>`);
+      const chico = caja.height < 44 || caja.width < 44;
+      // Las casillas y opciones dentro de una etiqueta de 44 px de alto cuentan por la etiqueta.
+      const etiqueta = el.closest("label");
+      const alto = etiqueta === null ? caja.height : Math.max(caja.height, etiqueta.getBoundingClientRect().height);
+      const ancho = etiqueta === null ? caja.width : Math.max(caja.width, etiqueta.getBoundingClientRect().width);
+      if (chico && (alto < 44 || ancho < 44))
+        fallas.push(`objetivo menor de 44 px: ${nombre} (${Math.round(ancho)}×${Math.round(alto)})`);
+    }
+    // Contraste AA (4,5) del texto visible, contra el fondo efectivo.
+    const visitados = new Set<Element>();
+    for (const nodo of Array.from(document.querySelectorAll("main *, header *, footer *"))) {
+      const propio = Array.from(nodo.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "");
+      if (!propio || visitados.has(nodo)) continue;
+      visitados.add(nodo);
+      const estilo = getComputedStyle(nodo);
+      if (estilo.visibility === "hidden" || estilo.display === "none") continue;
+      const texto = canal(estilo.color);
+      if (texto === null) continue;
+      const a = luminancia(texto);
+      const b = luminancia(fondoDe(nodo));
+      const contraste = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      const grande =
+        Number.parseFloat(estilo.fontSize) >= 24 ||
+        (Number.parseFloat(estilo.fontSize) >= 18.66 && Number(estilo.fontWeight) >= 700);
+      if (contraste < (grande ? 3 : 4.5))
+        fallas.push(`contraste ${contraste.toFixed(2)}: ${(nodo.textContent ?? "").trim().slice(0, 30)}`);
+    }
+    return fallas;
+  });
+}
+
+const foco = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.activeElement;
+    if (el === null || el === document.body) return null;
+    const estilo = getComputedStyle(el);
+    const visible = estilo.outlineStyle !== "none" && Number.parseFloat(estilo.outlineWidth) > 0;
+    const nombre = el.getAttribute("aria-label") ?? (el.textContent ?? "").trim();
+    return { nombre, visible };
+  });
+
+/** Tab hasta que el foco esté en un control con ese nombre; devuelve si el foco se veía. */
+async function tabHasta(page: Page, nombre: RegExp): Promise<void> {
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press("Tab");
+    const f = await foco(page);
+    if (f !== null && nombre.test(f.nombre)) {
+      expect(f.visible, `foco visible en ${f.nombre}`).toBe(true);
+      return;
+    }
+  }
+  throw new Error(`el foco no llegó a ${nombre}`);
+}
+
+for (const esquema of ["light", "dark"] as const) {
+  test(`TST-F5-033 en 360 px y modo ${esquema === "dark" ? "oscuro" : "claro"} se registra una sesión solo con teclado, sin scroll horizontal ni fallas en la revisión`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: esquema });
+    await llegarAlPlan(page);
+    expect(await revisar(page), "plan").toEqual([]);
+    await page.getByRole("link", { name: "Ir a la sesión de hoy" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Empezar" })).toBeVisible();
+    expect(await revisar(page), "previa").toEqual([]);
+    await page.getByRole("button", { name: "Empezar" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Sesión de fuerza" })).toBeVisible();
+    expect(await revisar(page), "sesión").toEqual([]);
+
+    // Serie 1: del foco al botón "Hecha" con Tab y confirmar con Enter.
+    await tabHasta(page, /^Hecha$/);
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/^Serie 1: /).first()).toBeVisible();
+    expect(await revisar(page), "sesión con una serie").toEqual([]);
+
+    // Terminar también con el teclado.
+    await tabHasta(page, /^Terminar sesión$/);
+    await page.keyboard.press("Space");
+    await expect(page.getByRole("heading", { name: "Sesión terminada" })).toBeVisible();
+    expect(await revisar(page), "resumen").toEqual([]);
+  });
+}
+
+test("TST-F5-034 un valor inválido deja un aviso con el rango válido, ligado al campo para que el lector lo anuncie", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.getByRole("link", { name: "Ir a la sesión de hoy" }).click();
+  await page.getByRole("button", { name: "Empezar" }).click();
+  const reps = page.getByLabel(/^Repeticiones/).first();
+  await reps.fill("0");
+  await page.getByRole("button", { name: "Hecha" }).first().click();
+  const aviso = page.getByRole("alert").first();
+  await expect(aviso).toContainText("1 a 100");
+  await expect(reps).toHaveAttribute("aria-invalid", "true");
+  const idAviso = await reps.getAttribute("aria-describedby");
+  expect(idAviso).not.toBeNull();
+  await expect(page.locator(`#${idAviso}`)).toContainText("1 a 100");
+  // Nada se guardó con el valor inválido.
+  await expect(page.getByText(/^Serie 1: /)).toHaveCount(0);
+  expect(await revisar(page), "sesión con error").toEqual([]);
+});

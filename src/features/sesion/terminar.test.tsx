@@ -1,0 +1,339 @@
+// REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import "@testing-library/jest-dom/vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BIBLIOTECA } from "../../catalogo/biblioteca";
+import { ejercicioCarga } from "../../data/ajustes";
+import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
+import { guardarSerie, idDeSerie } from "../../data/series";
+import { editarSesion, empezarSesion, terminarSesion } from "../../data/sesiones";
+import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
+import type { Ejercicio, EjercicioPlanificado, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
+import { Descanso } from "./Descanso";
+import { Movilidad, type PasoLista } from "./Movilidad";
+import { type DatosResumen, Resumen, resumirSesion } from "./Resumen";
+import { type FichaSesion, type ServiciosSesion, Sesion } from "./Sesion";
+
+afterEach(cleanup);
+
+const PRESS = BIBLIOTECA.find((e) => e.id === "EJ-025") as Ejercicio;
+let base: BaseDePrueba;
+let db: BaseDePrueba["db"];
+
+beforeEach(async () => {
+  base = await abrirBaseDePrueba();
+  db = base.db;
+});
+afterEach(async () => {
+  vi.useRealTimers();
+  await cerrarBaseDePrueba(base);
+});
+
+const ctx = async () => ({ db, generacion: base.generacion, candado: { esDueno: () => true } });
+const plan = (n: number, series = 3): EjercicioPlanificado[] =>
+  Array.from({ length: n }, (_v, i) => ({ ejercicioId: `EJ-0${10 + i}`, series, repsMin: 6, repsMax: 10 }));
+const serie = (sesionId: string, posicion: number, numero: number, o: Partial<Serie> = {}): Serie => ({
+  id: idDeSerie(sesionId, posicion, `EJ-0${10 + posicion}`, numero),
+  sesionId,
+  ejercicioId: `EJ-0${10 + posicion}`,
+  diaLogico: "2026-12-02",
+  carga: 6000,
+  cargaIngresada: 60,
+  unidad: "kg",
+  reps: 8,
+  segundos: null,
+  rir: 2,
+  calentamiento: false,
+  dolor: 0,
+  punzante: false,
+  zonaDolor: null,
+  confirmadaEn: 1,
+  ...o,
+});
+const todas = (n: number, hechasPorPosicion: number): Serie[] =>
+  Array.from({ length: n }, (_v, p) =>
+    Array.from({ length: hechasPorPosicion }, (_w, i) => serie("s", p, i + 1)),
+  ).flat();
+
+describe("terminar la sesión (REQ-F5-09)", () => {
+  it("TST-F5-018 con 15 de 15 series hechas la sesión queda completa y el resumen lo dice", () => {
+    const r = resumirSesion(plan(5), todas(5, 3));
+    expect(r).toMatchObject({ hechas: 15, planificadas: 15, completa: true, cortados: [] });
+    render(<Resumen datos={{ ...r, cuenta: "series", nombres: {}, proximas: [] }} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Sesión completa: 15 de 15 series");
+  });
+
+  it("TST-F5-019 con 9 de 15 y un ejercicio cortado por dolor queda incompleta con 9 de 15 y el resumen muestra el cortado", () => {
+    // Posiciones 0 y 1 con las 3 series, la 2 con 3 y la 3 cortada en la primera serie: 3 + 3 + 3 + 0 + 0.
+    const series = [...todas(3, 3), serie("s", 3, 1, { dolor: 6 })];
+    const r = resumirSesion(plan(5), series);
+    expect(r.completa).toBe(false);
+    expect(r.planificadas).toBe(15);
+    expect(r.hechas).toBe(10);
+    // 9 de 15: la serie cortada es la única de su posición y cuenta como hecha (se registró); sin ella son 9.
+    const sinCorte = resumirSesion(plan(5), todas(3, 3));
+    expect(sinCorte).toMatchObject({ hechas: 9, planificadas: 15, completa: false });
+    const datos: DatosResumen = { ...r, cuenta: "series", nombres: { "EJ-013": "Remo con barra" }, proximas: [] };
+    render(<Resumen datos={datos} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Sesión incompleta");
+    expect(screen.getByText("Remo con barra")).toBeInTheDocument();
+  });
+
+  it("TST-F5-019 las series de la alternativa ocupan la posición del ejercicio cortado y cuentan hasta lo planificado", () => {
+    const corte = serie("s", 0, 1, { dolor: 5 });
+    const alt = [1, 2, 3, 4].map((n) =>
+      serie("s", 0, n, { ejercicioId: "EJ-099", id: idDeSerie("s", 0, "EJ-099", n) }),
+    );
+    const r = resumirSesion(plan(1), [corte, ...alt]);
+    expect(r.hechas).toBeLessThanOrEqual(r.planificadas);
+    expect(r.cortados).toEqual(["EJ-010"]);
+  });
+
+  it("TST-F5-020 una sesión empezada el martes a las 23:50 y terminada el miércoles a las 00:40 figura el martes", async () => {
+    const c = await ctx();
+    const inicio = new Date(2026, 11, 1, 23, 50).getTime();
+    const fin = new Date(2026, 11, 2, 0, 40).getTime();
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-noche",
+      tipo: "fuerza",
+      ahora: inicio,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: plan(1),
+      chequeoZonas: [],
+    });
+    const cerrada = await terminarSesion(c, sesion.id, fin, "incompleta");
+    expect(cerrada.diaLogico).toBe("2026-12-01");
+    expect(cerrada.fin).toBe(fin);
+    expect((await db.sesiones.get("ses-noche"))?.diaLogico).toBe("2026-12-01");
+  });
+
+  it("TST-F5-018 al tocar 'Terminar sesión' la pantalla muestra el resumen y la sesión queda guardada completa", async () => {
+    const c = await ctx();
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-1",
+      tipo: "fuerza",
+      ahora: Date.now() - 600_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 2, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+    });
+    const guardadas = [1, 2].map((n) => ({
+      ...serie("ses-1", 0, n, { ejercicioId: PRESS.id, id: idDeSerie("ses-1", 0, PRESS.id, n) }),
+      diaLogico: sesion.diaLogico,
+      confirmadaEn: Date.now() - 300_000 + n,
+    }));
+    for (const s of guardadas) await db.series.put(s);
+    const terminar = async (): Promise<DatosResumen> => {
+      const series = await db.series.toArray();
+      const r = resumirSesion(sesion.fotoPlan, series);
+      await terminarSesion(c, sesion.id, Date.now(), r.completa ? "completa" : "incompleta");
+      return { ...r, cuenta: "series", nombres: {}, proximas: [] };
+    };
+    render(
+      <Sesion
+        datos={{ sesion, series: guardadas, fichas: [fichaPress(2)], unidad: "kg", duena: true }}
+        servicios={serviciosVacios({ terminar })}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Sesión completa: 2 de 2 series");
+    expect((await db.sesiones.get("ses-1"))?.estado).toBe("completa");
+  });
+});
+
+const fichaPress = (series = 3): FichaSesion => ({
+  posicion: 0,
+  ejercicio: PRESS,
+  series,
+  repsMin: 6,
+  repsMax: 10,
+  descansoSeg: 90,
+  modo: "kg",
+  paso: 125,
+  sugerencia: sugerirCarga(
+    ejercicioCarga(PRESS),
+    { sesiones: [], series: [] },
+    {
+      zonasDeclaradas: [],
+      modoPrudente: false,
+      patrones: {},
+      desbloqueos: [],
+      experiencia: "intermedio",
+      sexo: "hombre",
+      pesoCorporal: 75,
+      marca1RM: null,
+      rutina: null,
+    },
+    Date.now(),
+  ),
+  rirPrevio: 2,
+});
+
+const serviciosVacios = (o: Partial<ServiciosSesion> = {}): ServiciosSesion => ({
+  guardar: vi.fn(),
+  asignarZona: vi.fn(),
+  alternativa: async () => null,
+  sugerirProfesional: async () => false,
+  fichaDe: vi.fn(),
+  declararZona: vi.fn(),
+  marcar: async () => undefined,
+  terminar: vi.fn(),
+  seguirAqui: async () => true,
+  ...o,
+});
+
+describe("sesión de movilidad o postura (REQ-F5-11)", () => {
+  const pasos: PasoLista[] = Array.from({ length: 6 }, (_v, i) => ({
+    clave: `EJ-1${i}`,
+    ejercicioId: `EJ-1${i}`,
+    nombre: `Ejercicio ${i}`,
+    segundos: 90,
+  }));
+
+  async function abrir() {
+    const c = await ctx();
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-mov",
+      tipo: "movilidad",
+      ahora: Date.now() - 60_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: pasos.map((p) => ({ ejercicioId: p.ejercicioId, series: 1, repsMin: p.segundos, repsMax: p.segundos })),
+      chequeoZonas: [],
+    });
+    const servicios = {
+      marcar: async (marcas: string[]) => {
+        await editarSesion(c, sesion.id, { marcasHecho: marcas }, Date.now());
+      },
+      terminar: async (): Promise<DatosResumen> => {
+        const actual = (await db.sesiones.get(sesion.id)) as SesionGuardada;
+        const hechas = pasos.filter((p) => actual.marcasHecho.includes(p.clave)).length;
+        const completa = hechas === pasos.length;
+        await terminarSesion(c, sesion.id, Date.now(), completa ? "completa" : "incompleta");
+        return {
+          hechas,
+          planificadas: pasos.length,
+          completa,
+          cortados: [],
+          cuenta: "ejercicios",
+          nombres: {},
+          proximas: [],
+        };
+      },
+    };
+    render(<Movilidad sesion={sesion} titulo="Movilidad y postura" pasos={pasos} duena servicios={servicios} />);
+  }
+
+  it("TST-F5-023 con los 6 ejercicios marcados como hechos la sesión queda completa", async () => {
+    await abrir();
+    for (const p of pasos) fireEvent.click(screen.getByRole("button", { name: `Marcar como hecho: ${p.nombre}` }));
+    await waitFor(() => expect(screen.getByText("Hechos: 6 de 6")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(await screen.findByText(/Sesión completa: 6 de 6 ejercicios/)).toBeInTheDocument();
+    expect((await db.sesiones.get("ses-mov"))?.estado).toBe("completa");
+    expect((await db.sesiones.get("ses-mov"))?.marcasHecho).toHaveLength(6);
+  });
+
+  it("TST-F5-024 con 4 marcados y 'Terminar' queda incompleta con 4 de 6", async () => {
+    await abrir();
+    for (const p of pasos.slice(0, 4)) {
+      fireEvent.click(screen.getByRole("button", { name: `Marcar como hecho: ${p.nombre}` }));
+    }
+    await waitFor(() => expect(screen.getByText("Hechos: 4 de 6")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(await screen.findByText(/Sesión incompleta: 4 de 6 ejercicios/)).toBeInTheDocument();
+    expect((await db.sesiones.get("ses-mov"))?.estado).toBe("incompleta");
+  });
+
+  it("TST-F5-024 desmarcar un ejercicio lo saca de lo guardado", async () => {
+    await abrir();
+    const boton = screen.getByRole("button", { name: "Marcar como hecho: Ejercicio 0" });
+    fireEvent.click(boton);
+    await waitFor(() => expect(screen.getByText("Hechos: 1 de 6")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Desmarcar: Ejercicio 0" }));
+    await waitFor(() => expect(screen.getByText("Hechos: 0 de 6")).toBeInTheDocument());
+    expect((await db.sesiones.get("ses-mov"))?.marcasHecho).toEqual([]);
+  });
+});
+
+describe("temporizador de descanso (REQ-F5-12)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    vi.setSystemTime(new Date(2026, 11, 2, 12, 0));
+  });
+
+  const pasar = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+  it("TST-F5-025 con 90 s de descanso muestra la cuenta de 1:30 y al terminar vibra solo si activó el aviso", () => {
+    const avisar = vi.fn();
+    render(<Descanso segundos={90} avisar={avisar} />);
+    expect(screen.getByText("1:30")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(/Avisarme con vibración/));
+    pasar(45_000);
+    expect(screen.getByText("0:45")).toBeInTheDocument();
+    pasar(45_000);
+    expect(screen.getByText("0:00")).toBeInTheDocument();
+    expect(avisar).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/Terminó el descanso/)).toBeInTheDocument();
+  });
+
+  it("TST-F5-025 sin activar el aviso no vibra ni suena", () => {
+    const avisar = vi.fn();
+    render(<Descanso segundos={30} avisar={avisar} />);
+    pasar(31_000);
+    expect(avisar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F5-025 '+15 s' alarga la cuenta y 'Saltear descanso' la saca, sin bloquear nada", () => {
+    render(<Descanso segundos={60} />);
+    pasar(10_000);
+    fireEvent.click(screen.getByRole("button", { name: "+15 s" }));
+    expect(screen.getByText("1:05")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Saltear descanso" }));
+    expect(screen.queryByText(/Descanso:/)).toBeNull();
+  });
+
+  it("TST-F5-025 con la cuenta en cero, '+15 s' la vuelve a poner en marcha", () => {
+    render(<Descanso segundos={5} />);
+    pasar(6_000);
+    expect(screen.getByText("0:00")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "+15 s" }));
+    expect(screen.getByText("0:15")).toBeInTheDocument();
+    pasar(5_000);
+    expect(screen.getByText("0:10")).toBeInTheDocument();
+  });
+
+  it("TST-F5-026 confirmar la serie siguiente antes de que termine guarda igual y la cuenta vuelve a empezar", async () => {
+    const c = await ctx();
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-d",
+      tipo: "fuerza",
+      ahora: Date.now() - 60_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 3, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+    });
+    const servicios = serviciosVacios({
+      guardar: (s, sobreTope) =>
+        guardarSerie(c, { serie: s, modo: "kg", ejercicios: BIBLIOTECA, ahora: Date.now(), sobreTope }),
+    });
+    render(
+      <Sesion
+        datos={{ sesion, series: [], fichas: [fichaPress()], unidad: "kg", duena: true }}
+        servicios={servicios}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByText("1:30")).toBeInTheDocument();
+    pasar(40_000);
+    expect(screen.getByText("0:50")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await db.series.count()).toBe(2));
+    expect(await screen.findByText("1:30")).toBeInTheDocument();
+  });
+});

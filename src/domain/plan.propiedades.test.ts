@@ -1,0 +1,210 @@
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-04 · REQ-F4-11 · TST-F4-002 · TST-F4-003 · TST-F4-004 · TST-F4-009 · TASK-F4-01 · TASK-F4-02
+// Las 184.320 combinaciones de DES-F4-01 (10 tipos × 8 lugares y equipos × 3 niveles × 128 zonas × 3 duraciones ×
+// con o sin cierre) y el test de propiedades con bloqueos al azar.
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { BIBLIOTECA, ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
+import { HUECOS, TIPOS } from "../catalogo/plantillas";
+import { armarBloqueMovilidad, armarCalentamiento, armarSesionMovilidad, cierrePostura } from "./calentamiento";
+import { armarSemana, duracionSeg, type PerfilPlan, patronesQueFaltan, requisitosFaltantes } from "./plan";
+
+const EQUIPOS_CASA = ["mancuernas", "bandas", "barra de dominadas"] as const;
+/** Gimnasio y los 7 subconjuntos no vacíos del equipo de casa (REQ-F1-05: casa pide al menos un equipo). */
+const LUGARES: Pick<PerfilPlan, "lugar" | "equipo">[] = [
+  { lugar: "gimnasio", equipo: [] },
+  ...Array.from({ length: 7 }, (_, i) => ({
+    lugar: "casa",
+    equipo: EQUIPOS_CASA.filter((_e, j) => ((i + 1) >> j) & 1),
+  })),
+];
+const NIVELES = ["principiante", "intermedio", "avanzado"] as const;
+const MINUTOS = [30, 45, 60] as const;
+const zonasDe = (mascara: number): string[] => ZONAS_CARGA.filter((_z, j) => (mascara >> j) & 1);
+
+/**
+ * Oráculo independiente del filtro de producción (no usa `proponible`, `disponible` ni `proponibles`): se cuenta a mano con
+ * los campos de la ficha. Un ejercicio vale si no carga mucho ninguna zona declarada, no está bloqueado y el equipo
+ * alcanza (peso corporal siempre; gimnasio todo; casa solo lo que no es de gimnasio con su equipo).
+ */
+function violaciones(
+  id: string,
+  perfil: PerfilPlan,
+  zonas: readonly string[],
+  bloqueados: readonly string[],
+): string[] {
+  const f = ficha(id);
+  const malas: string[] = [];
+  if (bloqueados.includes(id)) malas.push("bloqueado");
+  if (f.cargaAltaPara.some((z) => zonas.includes(z))) malas.push("carga alta en una zona declarada");
+  const equipoOk =
+    f.equipo === "peso corporal" ||
+    perfil.lugar === "gimnasio" ||
+    (f.lugar !== "gimnasio" && perfil.equipo.includes(f.equipo));
+  // EJ-065 (remo invertido) en casa necesita la barra de dominadas aunque su ficha diga otro equipo (REQ-F4-01).
+  const remoSinBarra = id === "EJ-065" && perfil.lugar !== "gimnasio" && !perfil.equipo.includes("barra de dominadas");
+  if (!equipoOk || remoSinBarra) malas.push("equipo que no tiene");
+  return malas;
+}
+
+const ficha = (id: string) => {
+  const e = ejercicioPorId(id);
+  if (e === undefined) throw new Error(`falta ${id}`);
+  return e;
+};
+
+describe("armarSemana: todas las combinaciones (DES-F4-01)", () => {
+  it("TST-F4-003 las 184.320 combinaciones: 0 huecos obligatorios vacíos, patrones por sesión y por semana, minutos y filtros", () => {
+    let combinaciones = 0;
+    const fallas: string[] = [];
+    for (const tipo of TIPOS) {
+      for (const lugar of LUGARES) {
+        for (const experiencia of NIVELES) {
+          for (let mascara = 0; mascara < 128; mascara++) {
+            const zonas = zonasDe(mascara);
+            for (const minutos of MINUTOS) {
+              for (const conCierre of [false, true]) {
+                combinaciones += 1;
+                const perfil: PerfilPlan = {
+                  ...lugar,
+                  experiencia,
+                  minutosPorSesion: minutos,
+                  zonasSensibles: zonas.length === 0 ? ["ninguna"] : zonas,
+                };
+                const semana = armarSemana(tipo.id, perfil, [], { conCierre });
+                const clave = `${tipo.id} ${lugar.lugar}:${lugar.equipo.join("+")} ${experiencia} ${zonas.join("+")} ${minutos} ${conCierre}`;
+                const todos: string[] = [];
+                for (const s of semana) {
+                  const idsDeSesion = s.ejercicios.map((e) => e.ejercicioId);
+                  todos.push(...idsDeSesion);
+                  if (s.omitidos.length > 0) fallas.push(`${clave}: hueco vacío ${s.omitidos.join(",")}`);
+                  if (requisitosFaltantes(s.dia, idsDeSesion).length > 0) fallas.push(`${clave}: ${s.dia} sin patrón`);
+                  if (new Set(idsDeSesion).size !== idsDeSesion.length) fallas.push(`${clave}: ejercicio repetido`);
+                  if (duracionSeg(s.ejercicios, conCierre) !== s.duracionSeg) fallas.push(`${clave}: duración`);
+                  for (const e of s.ejercicios) if (e.series !== 3) fallas.push(`${clave}: series ${e.series}`);
+                  for (const id of idsDeSesion) {
+                    const malas = violaciones(id, perfil, zonas, []);
+                    if (malas.length > 0) fallas.push(`${clave}: ${id} ${malas.join(", ")}`);
+                  }
+                }
+                if (patronesQueFaltan(todos).length > 0)
+                  fallas.push(`${clave}: semana sin ${patronesQueFaltan(todos)}`);
+                // Solo los obligatorios pueden pasar los minutos elegidos (REQ-F4-01, D22).
+                for (const s of semana) {
+                  const soloOblig = armarSemana(tipo.id, perfil, [], { conCierre, minutos: 0 }).find(
+                    (x) => x.dia === s.dia,
+                  );
+                  if (s.duracionSeg > Math.max(minutos * 60, soloOblig?.duracionSeg ?? 0))
+                    fallas.push(`${clave}: ${s.dia} pasa los minutos`);
+                }
+                if (fallas.length > 20) break;
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(combinaciones).toBe(184_320);
+    expect(fallas.slice(0, 20)).toEqual([]);
+  }, 600_000);
+});
+
+describe("armarSemana: bloqueos al azar (DES-F4-01)", () => {
+  it("TST-F4-004 ningún ejercicio bloqueado ni de carga alta en las sesiones; un hueco obligatorio vacío solo si todos sus candidatos están bloqueados", () => {
+    const idsBiblioteca = BIBLIOTECA.map((e) => e.id);
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...TIPOS.map((t) => t.id)),
+        fc.constantFrom(...LUGARES),
+        fc.constantFrom(...NIVELES),
+        fc.integer({ min: 0, max: 127 }),
+        fc.uniqueArray(fc.constantFrom(...idsBiblioteca), { maxLength: 80 }),
+        (tipo, lugar, experiencia, mascara, bloqueados) => {
+          const zonas = zonasDe(mascara);
+          const perfil: PerfilPlan = {
+            ...lugar,
+            experiencia,
+            minutosPorSesion: 45,
+            zonasSensibles: zonas.length === 0 ? ["ninguna"] : zonas,
+          };
+          const semana = armarSemana(tipo, perfil, bloqueados);
+          for (const s of semana) {
+            for (const e of s.ejercicios) expect(violaciones(e.ejercicioId, perfil, zonas, bloqueados)).toEqual([]);
+            for (const hueco of s.omitidos) {
+              const candidatos = HUECOS[hueco as keyof typeof HUECOS].candidatos;
+              // Los que la persona podía hacer sin ningún bloqueo (mismo oráculo, nivel incluido).
+              const sinBloqueo = candidatos.filter(
+                (id) =>
+                  violaciones(id, perfil, zonas, []).length === 0 &&
+                  !(experiencia === "principiante" && ficha(id).nivel === "intermedio"),
+              );
+              // Vacío solo si cada candidato que la persona podía hacer está bloqueado o ya lo usa otro hueco del día
+              // (dos huecos no pueden repetir el mismo ejercicio).
+              const enElDia = s.ejercicios.map((e) => e.ejercicioId);
+              expect(sinBloqueo.every((id) => bloqueados.includes(id) || enElDia.includes(id))).toBe(true);
+            }
+          }
+        },
+      ),
+      { numRuns: 300 },
+    );
+  });
+});
+
+describe("calentamiento, cierre y movilidad: bloqueos y zonas al azar (REQ-F4-04, REQ-F4-11)", () => {
+  it("TST-F4-009 ningún ejercicio del calentamiento, del cierre de postura, de las sesiones de movilidad ni del bloque de 8 minutos está bloqueado o carga una zona declarada", () => {
+    const idsBiblioteca = BIBLIOTECA.map((e) => e.id);
+    const tests = [
+      {
+        id: "t1",
+        tipo: "movilidad" as const,
+        fecha: 1,
+        valores: Object.fromEntries(
+          ["hombros", "toracica", "cadera", "isquiotibiales", "tobillos"].flatMap((z, i) => [
+            [`${z}_izquierdo`, 1 + (i % 4)],
+            [`${z}_derecho`, 1 + ((i + 1) % 4)],
+          ]),
+        ),
+        completo: true,
+        pesoCorporal: null,
+      },
+      {
+        id: "t2",
+        tipo: "postura" as const,
+        fecha: 1,
+        valores: { cabeza: 1, hombros: 1, lumbar: 2, pelvis: 1 },
+        completo: true,
+        pesoCorporal: null,
+      },
+    ];
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...LUGARES),
+        fc.constantFrom(...NIVELES),
+        fc.integer({ min: 0, max: 127 }),
+        fc.uniqueArray(fc.constantFrom(...idsBiblioteca), { maxLength: 120 }),
+        fc.boolean(),
+        fc.boolean(),
+        (lugar, experiencia, mascara, bloqueados, conTests, sentado) => {
+          const zonas = zonasDe(mascara);
+          const perfil: PerfilPlan & { trabajoSentado: boolean } = {
+            ...lugar,
+            experiencia,
+            minutosPorSesion: 45,
+            zonasSensibles: zonas.length === 0 ? ["ninguna"] : zonas,
+            trabajoSentado: sentado,
+          };
+          const t = conTests ? tests : [];
+          const pasos = [
+            ...armarCalentamiento(perfil, t, bloqueados).ejercicios,
+            ...(cierrePostura(perfil, t, bloqueados)?.ejercicios ?? []),
+            ...armarSesionMovilidad(0, perfil, t, bloqueados).ejercicios,
+            ...armarSesionMovilidad(1, perfil, t, bloqueados).ejercicios,
+            ...armarBloqueMovilidad(perfil, t, bloqueados).ejercicios,
+          ];
+          for (const p of pasos) expect(violaciones(p.ejercicioId, perfil, zonas, bloqueados)).toEqual([]);
+        },
+      ),
+      { numRuns: 300 },
+    );
+  });
+});

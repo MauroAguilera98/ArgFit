@@ -1,0 +1,248 @@
+// REQ-F4-04 · REQ-F4-05 · REQ-F4-11 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-026 · TST-F4-035 · TST-F3-014 · TASK-F4-02
+// Calentamiento por zonas débiles, cierre de postura y sesiones o bloque de movilidad (DES-F4-04, DES-F4-03). Funciones
+// puras. Todo pasa por el mismo filtro que los ejercicios de fuerza (`proponible`): zonas declaradas, bloqueos, equipo
+// y nivel. Segundos enteros.
+import { BIBLIOTECA } from "../catalogo/biblioteca";
+import { postura, puntajeDeTest, ZONAS_MOVILIDAD } from "./atributos";
+import { type PerfilPlan, proponible } from "./plan";
+import type { Ejercicio, TestFisico } from "./tipos";
+
+/** Clave de zona del test → patrón de la biblioteca. */
+export const PATRON_DE_ZONA: Readonly<Record<string, string>> = {
+  hombros: "hombros",
+  toracica: "columna torácica",
+  cadera: "cadera",
+  isquiotibiales: "isquiotibiales",
+  tobillos: "tobillos",
+};
+/** Zonas del calentamiento general (sin test): hombros, columna torácica, cadera y tobillos (DES-F4-04). */
+export const ZONAS_GENERALES = ["hombros", "toracica", "cadera", "tobillos"] as const;
+
+export const SEG_CALENTAMIENTO = 75;
+export const SEG_CIERRE = 60;
+export const SEG_MOVILIDAD = 90;
+export const SEG_BLOQUE = 80;
+/** Postura por debajo de este puntaje pide cierre (REQ-F4-05). */
+export const POSTURA_BAJA = 60;
+export const AVISO_SIN_TEST = "Calentamiento general: falta el test de movilidad.";
+
+export type PasoMovilidad = { ejercicioId: string; segundos: number };
+
+const porFecha = (a: TestFisico, b: TestFisico) => a.fecha - b.fecha || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/** El último test de movilidad completo y válido (un test a medias no lo reemplaza, REQ-F3-07). */
+export function ultimoTestMovilidad(tests: readonly TestFisico[]): TestFisico | null {
+  const validos = tests.filter((t) => puntajeDeTest("movilidad", t) !== null).sort(porFecha);
+  return validos[validos.length - 1] ?? null;
+}
+
+/** Valor de una zona: el lado peor (menor entre `<zona>` y `<zona>_<lado>`). */
+function valorDeZona(valores: Readonly<Record<string, number>>, zona: string): number {
+  const v = Object.entries(valores)
+    .filter(([k]) => k === zona || k.startsWith(`${zona}_`))
+    .map(([, x]) => x);
+  return v.length === 0 ? 4 : Math.min(...v);
+}
+
+/**
+ * Las 2 zonas de movilidad más bajas del último test completo (el lado peor, PAR-26); a igual puntaje, el orden de las
+ * zonas. `null` si no hay test completo: no se inventa una zona débil (REQ-F3-05).
+ */
+export function zonasDebiles(tests: readonly TestFisico[]): string[] | null {
+  const t = ultimoTestMovilidad(tests);
+  if (t === null) return null;
+  return ZONAS_MOVILIDAD.map((z, i) => ({ z, i, v: valorDeZona(t.valores, z) }))
+    .sort((a, b) => a.v - b.v || a.i - b.i)
+    .slice(0, 2)
+    .map((x) => x.z);
+}
+
+const ficha = (e: Ejercicio): Ejercicio => e;
+
+/** Ejercicios de movilidad de una zona que la persona puede hacer, en el orden de la biblioteca. */
+export function ejerciciosDeZona(zona: string, perfil: PerfilPlan, bloqueados: readonly string[]): Ejercicio[] {
+  const patron = PATRON_DE_ZONA[zona];
+  return BIBLIOTECA.filter(
+    (e) => e.tipo === "movilidad" && e.patron === patron && proponible(ficha(e), perfil, bloqueados),
+  );
+}
+
+const suma = (pasos: readonly PasoMovilidad[]) => pasos.reduce((a, p) => a + p.segundos, 0);
+
+export type Calentamiento = {
+  ejercicios: PasoMovilidad[];
+  /** Zonas que trabaja, en orden. Vacío si es general. */
+  zonas: string[];
+  general: boolean;
+  duracionSeg: number;
+  aviso: string | null;
+};
+
+/**
+ * Calentamiento de 5 minutos (REQ-F4-04): 4 ejercicios de 75 s, 2 por cada zona débil. Sin test de movilidad: 1 por zona
+ * de hombros, columna torácica, cadera y tobillos, con el aviso de que falta el test. `zonasFijas` (las que la persona
+ * aceptó, REQ-F3-08) manda sobre las del último test.
+ */
+export function armarCalentamiento(
+  perfil: PerfilPlan,
+  tests: readonly TestFisico[],
+  bloqueados: readonly string[],
+  zonasFijas: readonly string[] | null = null,
+): Calentamiento {
+  const debiles = zonasFijas ?? zonasDebiles(tests);
+  const general = debiles === null;
+  const zonas = general ? [...ZONAS_GENERALES] : [...debiles];
+  const porZona = general ? 1 : 2;
+  const pasos: PasoMovilidad[] = [];
+  const usados = new Set<string>();
+  for (const z of zonas) {
+    for (const e of ejerciciosDeZona(z, perfil, bloqueados).slice(0, porZona)) {
+      pasos.push({ ejercicioId: e.id, segundos: SEG_CALENTAMIENTO });
+      usados.add(e.id);
+    }
+  }
+  // Con menos de 4 ejercicios (zonas con pocos candidatos) se completa con otras zonas hasta llegar a 4 minutos o más.
+  for (const z of ZONAS_MOVILIDAD) {
+    if (pasos.length >= 4) break;
+    for (const e of ejerciciosDeZona(z, perfil, bloqueados)) {
+      if (pasos.length >= 4) break;
+      if (!usados.has(e.id)) {
+        usados.add(e.id);
+        pasos.push({ ejercicioId: e.id, segundos: SEG_CALENTAMIENTO });
+      }
+    }
+  }
+  return {
+    ejercicios: pasos,
+    zonas: general ? [] : zonas,
+    general,
+    duracionSeg: suma(pasos),
+    aviso: general ? AVISO_SIN_TEST : null,
+  };
+}
+
+export type Cierre = { ejercicios: PasoMovilidad[]; duracionSeg: number };
+
+/** ¿Corresponde el cierre de postura? Puntaje menor a 60 o trabajo sentado (REQ-F4-05). Sin test y sin trabajo sentado, no. */
+export function correspondeCierre(perfil: Pick<PerfilPlan, "trabajoSentado">, tests: readonly TestFisico[]): boolean {
+  const v = postura(tests).valor;
+  return perfil.trabajoSentado === true || (v !== null && v < POSTURA_BAJA);
+}
+
+function ejerciciosDePostura(perfil: PerfilPlan, bloqueados: readonly string[]): Ejercicio[] {
+  return BIBLIOTECA.filter((e) => e.tipo === "postura" && proponible(ficha(e), perfil, bloqueados));
+}
+
+/** Cierre de 3 minutos: 3 ejercicios de postura de 60 s. `null` si no corresponde o no quedan al menos 2 minutos. */
+export function cierrePostura(
+  perfil: PerfilPlan,
+  tests: readonly TestFisico[],
+  bloqueados: readonly string[],
+): Cierre | null {
+  if (!correspondeCierre(perfil, tests)) return null;
+  const pasos = ejerciciosDePostura(perfil, bloqueados)
+    .slice(0, 3)
+    .map((e) => ({ ejercicioId: e.id, segundos: SEG_CIERRE }));
+  return suma(pasos) < 120 ? null : { ejercicios: pasos, duracionSeg: suma(pasos) };
+}
+
+/** `n` elementos de la lista desde `desde`, dando la vuelta si hace falta, sin repetir. */
+function tomar<T>(lista: readonly T[], desde: number, n: number): T[] {
+  if (lista.length === 0) return [];
+  const salida: T[] = [];
+  for (let i = 0; i < Math.min(n, lista.length); i++) salida.push(lista[(desde + i) % lista.length] as T);
+  return salida;
+}
+
+export type SesionMovilidad = { variante: number; ejercicios: PasoMovilidad[]; duracionSeg: number };
+
+/**
+ * Sesión de movilidad y postura (REQ-F4-11): de las 2 zonas débiles (o las generales sin test) 3 ejercicios por zona y 2 de
+ * postura, de 90 s. La variante 1 toma otros ejercicios que la 0. Dura de 8 a 20 minutos con los candidatos de la biblioteca.
+ */
+export function armarSesionMovilidad(
+  variante: 0 | 1,
+  perfil: PerfilPlan,
+  tests: readonly TestFisico[],
+  bloqueados: readonly string[],
+): SesionMovilidad {
+  const debiles = zonasDebiles(tests);
+  const zonas = debiles ?? [...ZONAS_GENERALES];
+  const porZona = debiles === null ? 2 : 3;
+  const pasos: PasoMovilidad[] = [];
+  for (const z of zonas) {
+    const pool = ejerciciosDeZona(z, perfil, bloqueados);
+    for (const e of tomar(pool, variante * porZona, porZona))
+      pasos.push({ ejercicioId: e.id, segundos: SEG_MOVILIDAD });
+  }
+  for (const e of tomar(ejerciciosDePostura(perfil, bloqueados), variante * 2, 2)) {
+    pasos.push({ ejercicioId: e.id, segundos: SEG_MOVILIDAD });
+  }
+  return { variante, ejercicios: pasos, duracionSeg: suma(pasos) };
+}
+
+/** Bloque opcional de 8 minutos al final de la sesión de fuerza más corta (6 días, D23): 6 ejercicios de 80 s. */
+export function armarBloqueMovilidad(
+  perfil: PerfilPlan,
+  tests: readonly TestFisico[],
+  bloqueados: readonly string[],
+): SesionMovilidad {
+  const zonas = zonasDebiles(tests) ?? [...ZONAS_GENERALES];
+  const pools = zonas.map((z) => ejerciciosDeZona(z, perfil, bloqueados));
+  const pasos: PasoMovilidad[] = [];
+  // De a uno por zona, en vueltas, hasta los 6 ejercicios (8 minutos).
+  for (let vuelta = 0; pasos.length < 6 && vuelta < 6; vuelta++) {
+    for (const pool of pools) {
+      const e = pool[vuelta];
+      if (e !== undefined && pasos.length < 6) pasos.push({ ejercicioId: e.id, segundos: SEG_BLOQUE });
+    }
+  }
+  return { variante: 0, ejercicios: pasos, duracionSeg: suma(pasos) };
+}
+
+/** Posición de la sesión con menor duración estimada (si empatan, la primera); -1 si no hay sesiones. */
+export function indiceMasCorta(duracionesSeg: readonly number[]): number {
+  let mejor = -1;
+  duracionesSeg.forEach((d, i) => {
+    if (mejor === -1 || d < (duracionesSeg[mejor] ?? Number.MAX_SAFE_INTEGER)) mejor = i;
+  });
+  return mejor;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Calentamiento vigente (REQ-F3-08): un test nuevo propone cambiarlo y la persona lo acepta o lo rechaza.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Tipos de `Confirmacion` del calentamiento. [SUPUESTO] la zona guarda las zonas unidas con "|"; no hay tabla nueva. */
+export const CONFIRMACION_CALENTAMIENTO_ACEPTADO = "calentamiento-aceptado";
+export const CONFIRMACION_CALENTAMIENTO_RECHAZADO = "calentamiento-rechazado";
+export const unirZonas = (zonas: readonly string[]): string => zonas.join("|");
+const separarZonas = (z: string): string[] => z.split("|").filter((x) => x !== "");
+
+type Decision = { tipo: string; zona: string | null; fecha: number };
+
+/**
+ * Zonas con las que se arma el calentamiento ahora: las de la última propuesta aceptada; si no hubo, las del primer test
+ * completo (el que dio la base). `null` = general (sin test completo).
+ */
+export function calentamientoVigente(tests: readonly TestFisico[], decisiones: readonly Decision[]): string[] | null {
+  const aceptadas = decisiones
+    .filter((d) => d.tipo === CONFIRMACION_CALENTAMIENTO_ACEPTADO && d.zona !== null)
+    .sort((a, b) => a.fecha - b.fecha);
+  const ultima = aceptadas[aceptadas.length - 1];
+  if (ultima?.zona != null) return separarZonas(ultima.zona);
+  const primero = tests.filter((t) => puntajeDeTest("movilidad", t) !== null).sort(porFecha)[0];
+  return primero === undefined ? null : zonasDebiles([primero]);
+}
+
+/** Zonas nuevas que propone el último test completo, o null si no cambia nada o ya se rechazó esa misma propuesta. */
+export function calentamientoPropuesto(tests: readonly TestFisico[], decisiones: readonly Decision[]): string[] | null {
+  const nuevas = zonasDebiles(tests);
+  if (nuevas === null) return null;
+  const vigente = calentamientoVigente(tests, decisiones);
+  if (vigente !== null && unirZonas(vigente) === unirZonas(nuevas)) return null;
+  const rechazada = decisiones.some(
+    (d) => d.tipo === CONFIRMACION_CALENTAMIENTO_RECHAZADO && d.zona === unirZonas(nuevas),
+  );
+  return rechazada ? null : nuevas;
+}

@@ -57,6 +57,17 @@ type RegistroEjercicio = {
 
 const terminada = (s: Sesion) => s.estado === "completa" || s.estado === "incompleta";
 
+/** Las series de cada sesión, cada lista en el orden de entrada: una pasada en vez de una por sesión (REQ-F5-15). */
+function agruparPorSesion(series: readonly Serie[]): Map<string, Serie[]> {
+  const porSesion = new Map<string, Serie[]>();
+  for (const s of series) {
+    const lista = porSesion.get(s.sesionId);
+    if (lista === undefined) porSesion.set(s.sesionId, [s]);
+    else lista.push(s);
+  }
+  return porSesion;
+}
+
 function registros(ejercicio: EjercicioCarga, h: HistorialPatron): { regs: RegistroEjercicio[]; marcadas: string[] } {
   const sesiones = ordenarSesiones(h.sesiones.filter(terminada));
   const propias = ordenarSeries(h.series, h.sesiones).filter((s) => s.ejercicioId === ejercicio.id);
@@ -64,8 +75,9 @@ function registros(ejercicio: EjercicioCarga, h: HistorialPatron): { regs: Regis
   const { validas, marcadas } = separarSeries(propias, ejercicio.modo);
   const validasIds = new Set(validas.map((s) => s.id));
   const regs: RegistroEjercicio[] = [];
+  const propiasDeSesion = agruparPorSesion(propias);
   for (const sesion of sesiones) {
-    const trabajoTodas = propias.filter((s) => s.sesionId === sesion.id && !s.calentamiento);
+    const trabajoTodas = (propiasDeSesion.get(sesion.id) ?? []).filter((s) => !s.calentamiento);
     const foto = sesion.fotoPlan.find((e) => e.ejercicioId === ejercicio.id);
     const planificadas = foto === undefined ? null : foto.series;
     // Las planificadas son las primeras N tal como se cargaron; una inválida no se reemplaza por una extra.
@@ -136,10 +148,13 @@ export function sugerirCarga(
   const topes = estricto ? TOPES.estricto : TOPES.normal;
   const { regs, marcadas } = registros(ejercicio, historial);
   // Reloj atrasado: `ahora` es anterior al instante de la última sesión (inicio o última serie confirmada).
-  const instantes = [...historial.sesiones.map((x) => x.inicio), ...historial.series.map((x) => x.confirmadaEn)].filter(
-    Number.isFinite,
-  );
-  const reloj = relojAtrasado(ahora, instantes.length === 0 ? null : Math.max(...instantes));
+  let ultimoInstante: number | null = null;
+  const verInstante = (t: number) => {
+    if (Number.isFinite(t) && (ultimoInstante === null || t > ultimoInstante)) ultimoInstante = t;
+  };
+  for (const x of historial.sesiones) verInstante(x.inicio);
+  for (const x of historial.series) verInstante(x.confirmadaEn);
+  const reloj = relojAtrasado(ahora, ultimoInstante);
   const ultima = regs[regs.length - 1];
   if (ultima === undefined) {
     // Paso 2: primera vez en este ejercicio (D20).
@@ -170,9 +185,10 @@ export function sugerirCarga(
   // [SUPUESTO] Un ejercicio con dolor que no está en `contexto.patrones` frena todos los patrones mientras dure la
   // ventana (fail-closed) y `datos.dolorSinPatron` lo indica.
   const patronDe = (id: string) => (id === ejercicio.id ? ejercicio.patron : contexto.patrones[id]);
+  const seriesDeSesion = agruparPorSesion(historial.series);
   const porSesion = ordenarSesiones(historial.sesiones)
     .map((sesion) => {
-      const propias = historial.series.filter((x) => x.sesionId === sesion.id);
+      const propias = seriesDeSesion.get(sesion.id) ?? [];
       const delPatron = propias.filter((x) => patronDe(x.ejercicioId) === ejercicio.patron);
       const sinPatron = propias.filter((x) => patronDe(x.ejercicioId) === undefined && hayCorteDolor(x));
       return { sesion, delPatron, sinPatron, series: [...delPatron, ...sinPatron] };

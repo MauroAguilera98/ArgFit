@@ -1,0 +1,82 @@
+// REQ-F7-11 · TST-F7-028 · TST-F7-029 · TASK-F7-01
+// Pantalla de personaje (DES-D1-06): nivel, XP actual y la que falta, y los 5 atributos con puntaje y rango en texto (no solo
+// en color). Cada número trae de dónde sale (la regla y los datos de la última medida). No calcula nada: muestra lo que
+// devuelve `personajeDe`.
+import { Link } from "wouter";
+import type { Personaje as DatosPersonaje } from "../../domain/personaje";
+import { lista, pantalla } from "../estilos";
+
+const enlace = { display: "inline-block", minHeight: 44, lineHeight: "44px" } as const;
+
+export function Personaje({ personaje: p }: { personaje: DatosPersonaje }) {
+  return (
+    <main style={pantalla}>
+      <h1>Tu personaje</h1>
+      <section aria-labelledby="titulo-nivel">
+        <h2 id="titulo-nivel">Nivel {p.nivel}</h2>
+        <p>
+          {p.xp} XP en total.{" "}
+          {p.xpParaSiguiente > 0
+            ? `Te faltan ${p.xpParaSiguiente} XP para el nivel ${p.nivel + 1}.`
+            : "Llegaste al nivel máximo."}
+        </p>
+        <progress
+          max={p.xpEnNivel + p.xpParaSiguiente || 1}
+          value={p.xpEnNivel}
+          aria-label={`Progreso al nivel ${p.nivel + 1}`}
+          style={{ width: "100%", height: 16 }}
+        />
+        {p.explicacion.length > 0 && (
+          <details>
+            <summary style={{ minHeight: 44 }}>De dónde sale tu XP</summary>
+            <ul style={lista}>
+              {p.explicacion.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+      <section aria-labelledby="titulo-atributos">
+        <h2 id="titulo-atributos">Atributos</h2>
+        <ul style={lista}>
+          {p.atributos.map((a) => (
+            <li key={a.atributo}>
+              <strong>{a.nombre}</strong>:{" "}
+              {a.puntaje === null || a.rango === null
+                ? "sin medir"
+                : `${a.puntaje} de 100, rango ${a.rango}${a.aRevalidar ? " (a revalidar con una medida nueva)" : ""}`}
+              <details>
+                <summary style={{ minHeight: 44 }}>De dónde sale {a.nombre}</summary>
+                <p>{a.regla}</p>
+                {a.datos.length > 0 && (
+                  <ul style={lista}>
+                    {a.datos.map(([k, v]) => (
+                      <li key={k}>
+                        {k}: {v}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </details>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <nav style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+        <Link href="/evolucion" style={enlace}>
+          Evolución
+        </Link>
+        <Link href="/logros" style={enlace}>
+          Logros
+        </Link>
+        <Link href="/semana" style={enlace}>
+          Semana y pausas
+        </Link>
+        <Link href="/" style={enlace}>
+          Volver al plan
+        </Link>
+      </nav>
+    </main>
+  );
+}

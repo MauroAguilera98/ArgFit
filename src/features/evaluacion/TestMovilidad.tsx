@@ -1,0 +1,139 @@
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-002 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-018 · TASK-F3-01
+// Recorrido de un test por mediciones (DES-F3-01): una pantalla por medición con la imagen guía, los puntajes como botones
+// de 44 px y el recordatorio de parar ante dolor. Cada "Seguir" guarda esa medición; al volver se retoma en la primera sin
+// valor. Se puede saltear una pantalla o terminar después: ningún test es obligatorio.
+import { useState } from "react";
+import { PRUEBAS_MOVILIDAD, type Prueba, type TipoTest } from "../../data/tests";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
+import type { TestFisico } from "../../domain/tipos";
+import { boton, pantalla } from "../estilos";
+
+export const RECORDATORIO_DOLOR = "Si duele, pará y marcá hasta donde llegaste";
+export const MENSAJE_ELEGIR = "Elegí un puntaje o marcá que no la hiciste (Saltear esta).";
+
+export type PropsRecorrido = {
+  titulo: string;
+  tipo: Extract<TipoTest, "movilidad" | "postura">;
+  pruebas: readonly Prueba[];
+  /** El test a medias (o null si todavía no empezó): las mediciones con valor no se vuelven a pedir. */
+  test: TestFisico | null;
+  alMedir: (clave: string, valor: number) => void | Promise<void>;
+  /** Terminó el recorrido (todas medidas o salteadas): sigue al resultado. */
+  alTerminar: () => void;
+  /** "Terminar después": vuelve al plan; lo medido queda guardado. */
+  alPosponer: () => void;
+};
+
+export function Recorrido({ titulo, pruebas, test, alMedir, alTerminar, alPosponer }: PropsRecorrido) {
+  const [saltadas, setSaltadas] = useState<string[]>([]);
+  const [elegido, setElegido] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const hechas = pruebas.filter((p) => typeof test?.valores[p.clave] === "number").length;
+  const actual = pruebas.find((p) => typeof test?.valores[p.clave] !== "number" && !saltadas.includes(p.clave));
+  const numero = actual === undefined ? pruebas.length : pruebas.indexOf(actual) + 1;
+
+  async function seguir() {
+    if (actual === undefined || guardando) return;
+    if (elegido === null) return setError(MENSAJE_ELEGIR);
+    setGuardando(true);
+    setError(null);
+    try {
+      await alMedir(actual.clave, elegido);
+      setElegido(null);
+    } catch {
+      // Sin datos de salud en el aviso (DES-D1-05): solo el aviso genérico.
+      setError(MENSAJE_ERROR_GUARDAR);
+    } finally {
+      setGuardando(false);
+    }
+  }
+  function saltear() {
+    if (actual === undefined) return;
+    setSaltadas((s) => [...s, actual.clave]);
+    setElegido(null);
+    setError(null);
+  }
+
+  if (actual === undefined) {
+    return (
+      <main style={pantalla}>
+        <h1>{titulo}</h1>
+        <p role="status">
+          Terminaste el recorrido: {hechas} de {pruebas.length} mediciones guardadas.
+        </p>
+        <button type="button" style={boton} onClick={alTerminar}>
+          Ver resultado
+        </button>
+      </main>
+    );
+  }
+  return (
+    <main style={pantalla}>
+      <h1>{titulo}</h1>
+      <p aria-live="polite">
+        Medición {numero} de {pruebas.length}
+      </p>
+      <h2>{actual.titulo}</h2>
+      <figure style={{ margin: "0 0 12px" }}>
+        {/* [SUPUESTO] Las imágenes guía llegan con el contenido final: por ahora, el recuadro con la consigna. */}
+        <div
+          role="img"
+          aria-label={`Imagen guía: ${actual.consigna}`}
+          style={{ border: "1px dashed #6b7280", borderRadius: 8, padding: 24, textAlign: "center" }}
+        >
+          Imagen guía
+        </div>
+        <figcaption>{actual.consigna}</figcaption>
+      </figure>
+      <p role="note">
+        <strong>{RECORDATORIO_DOLOR}.</strong>
+      </p>
+      <fieldset style={{ display: "grid", gap: 8, border: "none", padding: 0, margin: 0 }}>
+        <legend>Puntaje</legend>
+        {actual.criterios.map((c, i) => (
+          <button
+            // El criterio es único por posición dentro de la prueba.
+            key={c}
+            type="button"
+            style={{
+              ...boton,
+              textAlign: "left",
+              fontWeight: elegido === i ? 700 : 400,
+              outline: elegido === i ? "3px solid #2563eb" : "none",
+            }}
+            aria-pressed={elegido === i}
+            onClick={() => {
+              setElegido(i);
+              setError(null);
+            }}
+          >
+            {i}: {c}
+          </button>
+        ))}
+      </fieldset>
+      {error !== null && (
+        <p role="alert">
+          <strong>{error}</strong>
+        </p>
+      )}
+      <p>
+        <button type="button" style={boton} disabled={guardando} onClick={() => void seguir()}>
+          Seguir
+        </button>{" "}
+        <button type="button" style={boton} onClick={saltear}>
+          Saltear esta
+        </button>{" "}
+        <button type="button" style={boton} onClick={alPosponer}>
+          Terminar después
+        </button>
+      </p>
+    </main>
+  );
+}
+
+type Props = Omit<PropsRecorrido, "titulo" | "tipo" | "pruebas">;
+
+export function TestMovilidad(props: Props) {
+  return <Recorrido {...props} titulo="Test de movilidad" tipo="movilidad" pruebas={PRUEBAS_MOVILIDAD} />;
+}

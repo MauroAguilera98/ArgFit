@@ -1,7 +1,8 @@
-// REQ-F8-08 · REQ-F9-06 · TST-F8-019 · TST-F8-020 · TASK-D2-01
+// REQ-F8-08 · REQ-F9-06 · TST-F8-019 · TST-F8-020 · TST-F9-014 · TASK-D2-01 · TASK-D2-03
 // Esquema de IndexedDB, versión 1 (DES-D2-01). Todas las tablas, con la clave y los índices del diseño.
 import Dexie, { type Table } from "dexie";
 import type { FilasPorTabla, NombreTabla } from "../domain/tipos";
+import { ESQUEMA_ACTUAL } from "./migraciones";
 
 export const NOMBRE_BASE = "argfit";
 
@@ -52,6 +53,12 @@ export class ArgFitDb extends Dexie {
   declare puntajesMedidos: TablaDe<"puntajesMedidos">;
   declare pausas: TablaDe<"pausas">;
 
+  /**
+   * Generación con la que nace una base nueva. 0 en una instalación nueva; `borrarTodo` la sube por encima de la de la base
+   * que borra, así una base recién borrada nunca coincide con la generación que una pestaña vieja todavía recuerda.
+   */
+  generacionAlCrear = 0;
+
   constructor(nombre: string) {
     super(nombre);
     // Cada versión nueva suma acá su `this.version(N).stores(…).upgrade(…)` con su `migrarAeN` (DES-D2-05).
@@ -59,11 +66,26 @@ export class ArgFitDb extends Dexie {
     // Base nueva: esquema 1 y generación 0 (la generación sube al importar o borrar todo, DES-D2-03).
     this.on("populate", (tx) => {
       tx.table("meta").bulkAdd([
-        { clave: "esquema", valor: 1 },
-        { clave: "generacion", valor: 0 },
+        { clave: "esquema", valor: ESQUEMA_ACTUAL },
+        { clave: "generacion", valor: this.generacionAlCrear },
       ]);
     });
   }
+}
+
+/**
+ * Abre la base de la app y compara `meta.esquema` con la versión del código. Dexie abre sin error una base más nueva que la
+ * declarada, así que se la trata acá como `VersionError`: `abrirConRespaldo` la devuelve como "versión más nueva" y la app
+ * pide actualizar en vez de escribir con un esquema viejo (REQ-F9-06). Va como `abrir` de `abrirConRespaldo`.
+ */
+export async function abrirBase(db: ArgFitDb): Promise<ArgFitDb> {
+  await db.open();
+  const esquema = (await db.meta.get("esquema"))?.valor;
+  if (typeof esquema === "number" && esquema > ESQUEMA_ACTUAL) {
+    db.close();
+    throw Object.assign(new Error("ARGFIT-D2-VERSION-NUEVA"), { name: "VersionError" });
+  }
+  return db;
 }
 
 export function crearDb(nombre: string = NOMBRE_BASE): ArgFitDb {
