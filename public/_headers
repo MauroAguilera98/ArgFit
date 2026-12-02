@@ -1,0 +1,3 @@
+# REQ-F9-10 · TASK-F9-03 (D47, D48): Cloudflare Pages agrega esta cabecera a todas las respuestas.
+/*
+  X-Robots-Tag: noindex, nofollow

@@ -1,10 +1,12 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02
 // "Mis datos" (DES-D2-04, DES-D2-06): estado del almacenamiento, exportar con su aviso de datos de salud, importar con su
 // confirmación y borrar todo. Presenta y pide: las reglas están en `data/`.
 import { useRef, useState } from "react";
+import { URL_REPORTE, VERSION_APP } from "../../app/version";
 import { ErrorImportacion, type ImportacionPreparada, LIMITE_ARCHIVO_BYTES } from "../../data/importar";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { boton, pantalla } from "../estilos";
+import { AcercaDe } from "./AcercaDe";
 import { BorrarTodo } from "./BorrarTodo";
 
 /** Lo que la pantalla le pide a la app. Cada servicio ya sabe de la base, la generación y el reloj. */
@@ -208,6 +210,8 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
           Borrar todo
         </button>
       </p>
+
+      <AcercaDe version={VERSION_APP} urlReporte={URL_REPORTE} />
     </main>
   );
 }

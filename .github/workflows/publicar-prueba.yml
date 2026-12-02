@@ -1,0 +1,41 @@
+# REQ-F9-10 · TASK-F9-03 (D47): publica la app del grupo de prueba en Cloudflare Pages.
+# Solo a mano: al empujar una etiqueta `prueba-v*` (la crea Mauro) o con "Run workflow". Nunca desde `main`.
+# Antes de publicar corre tipos, Biome, Vitest y el build. Configuración en docs/publicar-prueba.md.
+name: Publicar prueba
+
+on:
+  push:
+    tags: ["prueba-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-prueba
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Publicar en Cloudflare Pages
+    runs-on: ubuntu-latest
+    environment: prueba
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          ARGFIT_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('manual-{0}', github.sha) }}
+          VITE_URL_REPORTE: ${{ vars.URL_REPORTE }}
+      - name: Subir a Cloudflare Pages
+        run: npx --yes wrangler@4 pages deploy dist --project-name "${{ vars.CLOUDFLARE_PROYECTO || 'argfit' }}" --branch main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

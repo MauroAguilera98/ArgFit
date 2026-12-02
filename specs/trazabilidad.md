@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 124 REQ · 54 DES · 316 TST (288 con test en el código) · 45 TASK.
+Totales: 127 REQ · 54 DES · 322 TST (294 con test en el código) · 48 TASK.
 
 ## Por requisito
 
@@ -132,6 +132,9 @@ Totales: 124 REQ · 54 DES · 316 TST (288 con test en el código) · 45 TASK.
 | REQ-F9-05 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-06 | TST-F9-011, TST-F9-012 | TASK-D2-05 |
 | REQ-F9-06 | specs/requisitos/F9-mis-datos.md | Must | DES-D1-04, DES-D2-05 | TST-F9-013, TST-F9-014, TST-F9-015 | TASK-D2-06 |
 | REQ-F9-07 | specs/requisitos/F9-mis-datos.md | Must | DES-D1-01, DES-D1-05 | TST-F9-016, TST-F9-017 | TASK-D1-01 |
+| REQ-F9-08 | specs/requisitos/F9-mis-datos.md | Should | — | TST-F9-018, TST-F9-019 | TASK-F9-01 |
+| REQ-F9-09 | specs/requisitos/F9-mis-datos.md | Should | — | TST-F9-020, TST-F9-021 | TASK-F9-02 |
+| REQ-F9-10 | specs/requisitos/F9-mis-datos.md | Must | — | TST-F9-022, TST-F9-023 | TASK-F9-03 |
 
 ## Por TST
 
@@ -453,3 +456,9 @@ Totales: 124 REQ · 54 DES · 316 TST (288 con test en el código) · 45 TASK.
 | TST-F9-015 | REQ-F9-06 | riesgo | TASK-D2-06 | src/data/migraciones/migraciones.test.ts, e2e/dos-pestanas.spec.ts |
 | TST-F9-016 | REQ-F9-07 | feliz | TASK-D1-01 | src/app/dependencias.test.ts, src/app/sin-red.test.ts, e2e/sin-red.spec.ts |
 | TST-F9-017 | REQ-F9-07 | negativo | TASK-D1-01 | e2e/sin-red.spec.ts |
+| TST-F9-018 | REQ-F9-08 | feliz | TASK-F9-01 | src/app/version.test.ts, src/features/datos/AcercaDe.test.tsx |
+| TST-F9-019 | REQ-F9-08 | negativo | TASK-F9-01 | src/app/version.test.ts |
+| TST-F9-020 | REQ-F9-09 | feliz | TASK-F9-02 | src/app/version.test.ts, src/features/datos/AcercaDe.test.tsx |
+| TST-F9-021 | REQ-F9-09 | negativo | TASK-F9-02 | src/app/version.test.ts, src/features/datos/AcercaDe.test.tsx |
+| TST-F9-022 | REQ-F9-10 | feliz | TASK-F9-03 | src/app/noindex.test.ts |
+| TST-F9-023 | REQ-F9-10 | negativo | TASK-F9-03 | src/app/noindex.test.ts |

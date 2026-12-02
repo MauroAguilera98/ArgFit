@@ -1,0 +1,3 @@
+# REQ-F9-10 · TASK-F9-03: grupo de prueba, sitio cerrado a los buscadores hasta PAR-45.
+User-agent: *
+Disallow: /
