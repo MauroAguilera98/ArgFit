@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 122 REQ · 48 DES · 311 TST (0 con test en el código) · 39 TASK.
+Totales: 122 REQ · 48 DES · 312 TST (0 con test en el código) · 39 TASK.
 
 ## Por requisito
 
@@ -32,7 +32,7 @@ Totales: 122 REQ · 48 DES · 311 TST (0 con test en el código) · 39 TASK.
 | REQ-F12-01 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-001, TST-F12-002 | — |
 | REQ-F12-02 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-003, TST-F12-004, TST-F12-005 | — |
 | REQ-F12-03 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-006, TST-F12-007 | — |
-| REQ-F12-04 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-008, TST-F12-009 | — |
+| REQ-F12-04 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-008, TST-F12-009, TST-F12-026 | — |
 | REQ-F12-05 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-010, TST-F12-011 | — |
 | REQ-F12-06 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-012, TST-F12-013, TST-F12-025 | — |
 | REQ-F12-07 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-014, TST-F12-015, TST-F12-016 | — |
@@ -194,6 +194,7 @@ Totales: 122 REQ · 48 DES · 311 TST (0 con test en el código) · 39 TASK.
 | TST-F12-007 | REQ-F12-03 | negativo | — | — |
 | TST-F12-008 | REQ-F12-04 | feliz | — | — |
 | TST-F12-009 | REQ-F12-04 | negativo | — | — |
+| TST-F12-026 | REQ-F12-04 | borde | — | — |
 | TST-F12-010 | REQ-F12-05 | feliz | — | — |
 | TST-F12-011 | REQ-F12-05 | negativo | — | — |
 | TST-F12-012 | REQ-F12-06 | feliz | — | — |

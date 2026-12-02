@@ -130,9 +130,11 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F5-registro-sesion.md` | 0.3.0 | TST-F5-017 alineado con D32: borrar la sesión resta también la misión que cumplía (120 XP) |
 | 2026-12-02 | `specs/tareas/` (11 archivos) | 0.1.0 | Fase 4: 39 TASK en 7 lotes; cada REQ y cada TST con su TASK |
 | 2026-12-02 | `specs/00-index.md` | 0.1.29 | Archivos de tareas |
-| 2026-12-02 | `specs/01-alcance.md` | 0.13.0 | F12 después del MVP: Negocio, P2, PAR-68 a PAR-70, fuera de alcance, D42 y D43 |
+| 2026-12-02 | `specs/01-alcance.md` | 0.13.0 | F12 después del MVP: Negocio, P2, PAR-68 a PAR-70, fuera de alcance, D42, D43 y D45 |
 | 2026-12-02 | `specs/requisitos/F12-suscripcion-cuentas.md` | 0.1.0 | Borrador de F12: 11 REQ, 25 TST; abiertas D44 (prueba gratis) y D45 (pago en iPhone) |
 | 2026-12-02 | `specs/00-index.md` | 0.1.30 | Alcance 0.13.0 y archivo de F12 |
+| 2026-12-02 | `specs/requisitos/F12-suscripcion-cuentas.md` | 0.2.0 | D45 = a: en iPhone y web se paga por la web hasta estar en App Store; TST-F12-026 |
+| 2026-12-02 | `specs/00-index.md` | 0.1.31 | Versión de F12 |
 
 ## Cierre de la Fase 4 (borrador, espera el OK de Mauro)
 

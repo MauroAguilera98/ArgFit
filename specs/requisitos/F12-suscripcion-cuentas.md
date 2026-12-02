@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.2.0
 ---
 
 # F12 · Suscripción, cuentas y roles (requisitos)
 
-Estado: **borrador, espera el OK de Mauro y las decisiones D44 y D45.** Deriva de `specs/01-alcance.md` 0.13.0 (F12, P2, P4, PAR-68 a PAR-70). Es una feature **posterior al MVP**: el grupo de prueba (hasta 20 personas, D10) usa la app gratis, y F12 tiene que estar lista antes del lanzamiento público. Es código crítico (`CLAUDE.md`): toca datos personales, auth, sincronización con un servidor y pagos.
+Estado: **borrador, espera el OK de Mauro y la decisión D44.** Deriva de `specs/01-alcance.md` 0.13.0 (F12, P2, P4, PAR-68 a PAR-70). Es una feature **posterior al MVP**: el grupo de prueba (hasta 20 personas, D10) usa la app gratis, y F12 tiene que estar lista antes del lanzamiento público. Es código crítico (`CLAUDE.md`): toca datos personales, auth, sincronización con un servidor y pagos.
 
-Changelog: 0.1.0 (2026-12-02) primer borrador, con D42 = a (cobro por Google Play primero, App Store después) y D43 = a (cuenta externa con Google o enlace por correo, sin contraseña), con lo que Mauro ya decidió (precios, roles gratis, uso sin conexión hasta la fecha de cobro, qué guarda el servidor).
+Changelog: 0.2.0 (2026-12-02) D45 = a: mientras la app no esté en App Store, en iPhone y en la web se paga por la web (REQ-F12-04). 0.1.0 (2026-12-02) primer borrador, con D42 = a (cobro por Google Play primero, App Store después) y D43 = a (cuenta externa con Google o enlace por correo, sin contraseña), con lo que Mauro ya decidió (precios, roles gratis, uso sin conexión hasta la fecha de cobro, qué guarda el servidor).
 
 ## Lo que ya decidió Mauro
 
@@ -17,6 +17,7 @@ Changelog: 0.1.0 (2026-12-02) primer borrador, con D42 = a (cobro por Google Pla
 | Sin conexión | La app se usa hasta la fecha de fin del período pagado. Pasada esa fecha, si no se conectó para verificar la renovación, queda bloqueada hasta reconectarse (PAR-70). |
 | Siempre disponible | Aunque esté bloqueada, se puede exportar y borrar todo (P2, F9). |
 | Cobro (D42 = a) | Por la tienda de apps: Google Play primero, App Store después. La app se empaqueta como app de Android además de la PWA. |
+| Pago en iPhone y web (D45 = a) | Mientras la app no esté en App Store, en iPhone se usa la versión web instalable y se paga por la web con un medio de pago web. |
 | Cuentas (D43 = a) | Servicio de cuentas externo, login con Google o con enlace por correo, sin contraseñas. |
 | Privacidad | El servidor guarda solo la cuenta, el rol y el estado de la suscripción. Los entrenamientos y los datos de salud siguen en el dispositivo. |
 
@@ -81,7 +82,7 @@ Entonces el servidor lo rechaza y el rol no cambia
 
 ### REQ-F12-04 · Planes y precio · Must
 
-EL SISTEMA DEBE ofrecer dos planes, mensual (PAR-68) y anual (PAR-69), que se compran por la tienda de apps del dispositivo (D42: primero la de Android, después la de iOS); en la versión web y en dispositivos sin tienda habilitada, la persona inicia sesión con una cuenta que ya tiene la suscripción. EL SISTEMA DEBE mostrar el precio final en la moneda que corresponda antes de confirmar, cuándo se renueva y cómo cancelar. Cancelar DEBE estar a 3 toques o menos desde la pantalla de cuenta. EL SISTEMA NO DEBE usar temporizadores, mensajes de culpa ni contenido o progreso exclusivo para quien paga más allá de poder usar la app (P4).
+EL SISTEMA DEBE ofrecer dos planes, mensual (PAR-68) y anual (PAR-69), que se compran por la tienda de apps del dispositivo (D42: primero la de Android, después la de iOS) y, en la versión web y en iPhone mientras la app no esté en la tienda de iOS, con un medio de pago web (D45). Una suscripción comprada por cualquiera de las dos vías DEBE habilitar la misma cuenta en todos los dispositivos, y desde la app de Android NO DEBE ofrecerse el pago web. EL SISTEMA DEBE mostrar el precio final en la moneda que corresponda antes de confirmar, cuándo se renueva y cómo cancelar. Cancelar DEBE estar a 3 toques o menos desde la pantalla de cuenta. EL SISTEMA NO DEBE usar temporizadores, mensajes de culpa ni contenido o progreso exclusivo para quien paga más allá de poder usar la app (P4).
 
 #### TST-F12-008 · feliz
 Dado una persona con rol `persona` sin suscripción
@@ -92,6 +93,11 @@ Entonces ve los dos planes con precio final, fecha de renovación y cómo cancel
 Dado la pantalla de planes
 Cuando se revisan sus textos y elementos
 Entonces no hay temporizadores, cuentas regresivas ni mensajes de culpa
+
+#### TST-F12-026 · borde
+Dado una persona que pagó por la web desde iPhone
+Cuando inicia sesión con la misma cuenta en Android
+Entonces usa la app completa sin volver a pagar
 
 ### REQ-F12-05 · Verificar la suscripción · Must
 
@@ -208,7 +214,6 @@ Entonces la app funciona completa
 
 | # | Pregunta | Opciones | Recomendación |
 |---|---|---|---|
-| D45 | ¿Cómo pagan las personas con iPhone mientras la app no está en App Store? (pueden usar la versión web instalable) | a) por la web, con un medio de pago web (~5 %), solo en iPhone y web; b) solo entran con una cuenta que ya pagó en Android; c) solo tester y admin hasta que salga la app de iOS | a). No deja afuera a nadie con iPhone; ArgFit maneja reembolsos y facturas de esos pagos. |
 | D44 | ¿Hay prueba gratis para quien llega después del lanzamiento? | a) 7 días; b) 14 días; c) sin prueba | a). Alcanza para 2 o 3 sesiones; las tiendas la manejan solas. |
 
-Respondidas (2026-12-02): D42 = a) Google Play primero, App Store después. D43 = a) servicio de cuentas externo, Google o enlace por correo. Qué servicio concreto se usa lo fija el diseño (Fase 3 de F12).
+Respondidas (2026-12-02): D42 = a) Google Play primero, App Store después. D43 = a) servicio de cuentas externo, Google o enlace por correo. D45 = a) en iPhone y web se paga por la web hasta que la app esté en App Store. Qué servicio concreto se usa lo fija el diseño (Fase 3 de F12).
