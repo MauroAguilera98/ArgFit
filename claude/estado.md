@@ -2,9 +2,10 @@
 Reemplaza a `handoff.md` y `pasos-al-volver.md` de Infiltown. §0 y §1 se leen al arrancar cada chat; el resto es historial (grep).
 
 ## 0. Fase actual
-Fase 3 (diseño): cierre en curso. Lotes 1 y 2 mergeados (PR #7 y #8). Segunda revisión crítica corregida en D1 0.3.0, D2 0.3.0, D3 0.4.0, F4-plan 0.4.1, F5-registro 0.2.0 y F8-misiones 0.2.1 (PR #10). Abiertas D28 a D37 (tabla al final de D3; el texto ya usa la recomendada). Lote 3 escrito: F1-inicio, F2-biblioteca, F3-evaluacion, F10-evolucion y F11-logros (0.1.0); los 111 REQ tienen DES. Tercera pasada hecha (la última de 3): fallas de diseño corregidas (D3 0.5.0, D2 0.4.0 y el resto). Sigue: Mauro responde D28 a D41 y da el OK; después, cierre y Fase 4.
+Fase 3 (diseño) aprobada: D28 a D41 respondidas por Mauro (todas a); cierra al mergear el PR #10. Sigue la Fase 4 (tareas): `specs/tareas/<F>-tareas.md`, empezando por las TASK base. Mauro pidió gastar menos tokens: sin más rondas de revisión del diseño y con menos esfuerzo en lo mecánico.
 
 ## 1. Lo último
+- 2026-12-02: Fase 3 aprobada: "todas como recomendás" (D28 a D41, a). Enmiendas en alcance 0.12.0 y requisitos F1, F4 a F8.
 - 2026-12-02: segunda revisión crítica de la Fase 3: fallas corregidas; D28 a D37 abiertas para Mauro; hueco de DES en F1, F2, F3, F10 y F11 detectado.
 - 2026-12-02: revisión crítica de la Fase 3 (dos verificadores): fallas corregidas; D24 a D27 respondidas por Mauro, todas a).
 - 2026-12-02: Fase 3, lote 2: `specs/diseno/F4-plan.md` (plantillas por huecos, verificadas en 184.320 combinaciones) y `F8-misiones.md`. D22 respondida: los obligatorios van completos con 3 series aunque pasen los minutos (F4 0.5.0). D23 respondida: b) bloque de 8 minutos tras la sesión más corta (F4 0.4.0).
@@ -23,7 +24,7 @@ Fase 3 (diseño): cierre en curso. Lotes 1 y 2 mergeados (PR #7 y #8). Segunda r
 
 ## 2. Lo que tiene que hacer Mauro
 - Dar el OK (o correcciones) a la configuración.
-- Responder D28 a D41 (tabla al final de `specs/diseno/D3-motor-reglas.md`) y dar el OK al diseño.
+- Mergear el PR #10 (cierre de la Fase 3).
 
 ## 3. Historial
 (vacío)

@@ -1,12 +1,12 @@
 ---
-version: 0.3.0
+version: 0.3.1
 ---
 
 # F8 · Misiones (diseño)
 
-Estado: **corregido después de la revisión crítica; espera el OK de Mauro (0.2.0).** Deriva de `specs/requisitos/F8-misiones-racha.md` 0.1.1 y de `specs/01-alcance.md` 0.9.0 (PAR-04, PAR-06, PAR-50, PAR-52, PAR-55). La racha, la semana cumplida y las pausas están en D3 (DES-D3-07); las fechas y los ids sin duplicados, en D2 (DES-D2-07). Lote 2 de la Fase 3.
+Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F8-misiones-racha.md` 0.1.1 y de `specs/01-alcance.md` 0.9.0 (PAR-04, PAR-06, PAR-50, PAR-52, PAR-55). La racha, la semana cumplida y las pausas están en D3 (DES-D3-07); las fechas y los ids sin duplicados, en D2 (DES-D2-07). Lote 2 de la Fase 3.
 
-Changelog: 0.3.0 (2026-12-02) Tercera revisión crítica: M01 pide una sesión hecha; M20 con la misma regla que la sugerencia de re-test (con descarte); zonas de M02 y M14 y lista con dolor de 7 o más según D41 (recomendada). 0.2.1 (2026-12-02) Segunda revisión crítica: M02 nombra la zona más débil (TST-F8-001); el chequeo con 7 o más conserva las misiones ya cumplidas. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: las 3 misiones del día se calculan con hechos anteriores a ese día y se guardan; así un test o un cambio de perfil posterior no cambia misiones ya cumplidas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: M01 pide una sesión hecha; M20 con la misma regla que la sugerencia de re-test (con descarte); zonas de M02 y M14 y lista con dolor de 7 o más según D41 (recomendada). 0.2.1 (2026-12-02) Segunda revisión crítica: M02 nombra la zona más débil (TST-F8-001); el chequeo con 7 o más conserva las misiones ya cumplidas. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: las 3 misiones del día se calculan con hechos anteriores a ese día y se guardan; así un test o un cambio de perfil posterior no cambia misiones ya cumplidas. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F8-01 · Lista fija de misiones
 
@@ -41,8 +41,8 @@ Cubre: REQ-F8-01, REQ-F8-07, REQ-F8-08
 2. **Día de descanso:** si hay sesión de movilidad propuesta, M11 primero. Las que faltan salen de la rueda [M10, M12, M13, M14, y M15 si hay trabajo sentado], empezando en la posición `número de día lógico mod largo de la rueda` (número de día lógico = días desde el 1 de enero de 1970) y siguiendo en orden.
 3. **Re-test:** si toca (M20), reemplaza a la última misión del día.
 4. **Semana de pausa:** todos los días se tratan como descanso, sin M11 ni M20.
-5. **Chequeo de zonas con 7 o más** (REQ-F6-10) `[pendiente de D41; opción recomendada]`: las 3 del día se cambian por M13, M12 y M16 ("Descansá hoy", 1 toque); no sale M10 (caminar).
-6. **Zona de M02 y M14** `[pendiente de D41; opción recomendada]`: la zona más baja del test que no esté declarada ni haya tenido dolor en el chequeo de hoy; si no queda ninguna, el texto no nombra zona ("movilidad suave de hoy"). Con 4 o más, la lista no cambia: M01 se cumple con la sesión adaptada.
+5. **Chequeo de zonas con 7 o más** (REQ-F6-10) (D41, respondida por Mauro: a): las 3 del día se cambian por M13, M12 y M16 ("Descansá hoy", 1 toque); no sale M10 (caminar).
+6. **Zona de M02 y M14** (D41, respondida por Mauro: a): la zona más baja del test que no esté declarada ni haya tenido dolor en el chequeo de hoy; si no queda ninguna, el texto no nombra zona ("movilidad suave de hoy"). Con 4 o más, la lista no cambia: M01 se cumple con la sesión adaptada.
 
 **Con qué datos:** solo con hechos anteriores al día (perfil, plan, tests y pausas como estaban al empezar ese día lógico, más el chequeo del día). La lista se guarda en `misionesDia` (D2) la primera vez que se abre la app ese día y ya no se recalcula: si después un test apaga el cierre de postura, o el test de hoy hace que "re-test" ya no toque, las misiones cumplidas ese día siguen valiendo (P4). El chequeo de zonas con 7 o más (paso 5) es la única excepción: reemplaza las misiones de ese día que todavía no se cumplieron; las ya cumplidas se conservan con su XP. Un día en que no se abre la app no tiene misiones.
 
@@ -61,4 +61,4 @@ Ejemplos (calculados con la regla):
 
 - [x] Cada DES tiene su línea "Cubre".
 - [x] Lista fija con cómo se cumple cada misión.
-- [ ] OK de Mauro a la lista y a los textos.
+- [x] OK de Mauro a la lista y a los textos.

@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.2.1
 ---
 
 # F2 · Biblioteca de ejercicios (diseño)
 
-Estado: **borrador, espera la revisión y el OK de Mauro.** Deriva de `specs/requisitos/F2-biblioteca.md` 0.3.1 (lista de 162 ejercicios aprobada en D14), PAR-31, PAR-34 y PAR-43. La biblioteca es datos del bundle (D1, `src/catalogo/`); lo que edita la persona va en D2 (`ajustesEjercicio`, `ejerciciosPropios`). Lote 3 de la Fase 3.
+Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F2-biblioteca.md` 0.3.1 (lista de 162 ejercicios aprobada en D14), PAR-31, PAR-34 y PAR-43. La biblioteca es datos del bundle (D1, `src/catalogo/`); lo que edita la persona va en D2 (`ajustesEjercicio`, `ejerciciosPropios`). Lote 3 de la Fase 3.
 
-Changelog: 0.2.0 (2026-12-02) Tercera revisión crítica: alternativa que excluye la zona del dolor, caso sin alternativa, ejercicio retirado que no se suma, "sin resultados" y "Guardar" que señala lo que falta. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: alternativa que excluye la zona del dolor, caso sin alternativa, ejercicio retirado que no se suma, "sin resultados" y "Guardar" que señala lo que falta. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F2-01 · La biblioteca como datos tipados
 
@@ -46,4 +46,4 @@ Cubre: REQ-F2-06, REQ-F2-07
 ## Checklist
 
 - [x] Cada DES tiene su línea "Cubre".
-- [ ] Revisión y OK de Mauro.
+- [x] Revisión y OK de Mauro.

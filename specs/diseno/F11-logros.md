@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.2.1
 ---
 
 # F11 · Logros (diseño)
 
-Estado: **borrador, espera la revisión y el OK de Mauro.** Deriva de `specs/requisitos/F11-logros.md` (lista aprobada en D18), P4 y P5. Los logros se calculan, no se guardan (D1, DES-D1-03). Lote 3 de la Fase 3.
+Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F11-logros.md` (lista aprobada en D18), P4 y P5. Los logros se calculan, no se guardan (D1, DES-D1-03). Lote 3 de la Fase 3.
 
-Changelog: 0.2.0 (2026-12-02) Tercera revisión crítica: las sesiones se cuentan una por día (la que da XP); estado vacío. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: las sesiones se cuentan una por día (la que da XP); estado vacío. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F11-01 · Cálculo de los logros
 
@@ -40,4 +40,4 @@ Cubre: REQ-F11-04
 ## Checklist
 
 - [x] Cada DES tiene su línea "Cubre".
-- [ ] Revisión y OK de Mauro.
+- [x] Revisión y OK de Mauro.

@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.2.1
 ---
 
 # F10 · Evolución (diseño)
 
-Estado: **borrador, espera la revisión y el OK de Mauro.** Deriva de `specs/requisitos/F10-evolucion.md`, PAR-21, PAR-24 y PAR-67. Gráficos en SVG propio, sin librería (D1, DES-D1-01). Lote 3 de la Fase 3.
+Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F10-evolucion.md`, PAR-21, PAR-24 y PAR-67. Gráficos en SVG propio, sin librería (D1, DES-D1-01). Lote 3 de la Fase 3.
 
-Changelog: 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F10-01 · Datos de cada gráfico
 
@@ -34,4 +34,4 @@ Cubre: REQ-F10-05, REQ-F10-06
 ## Checklist
 
 - [x] Cada DES tiene su línea "Cubre".
-- [ ] Revisión y OK de Mauro.
+- [x] Revisión y OK de Mauro.

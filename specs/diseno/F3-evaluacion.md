@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.2.1
 ---
 
 # F3 · Evaluación inicial y re-test (diseño)
 
-Estado: **borrador, espera la revisión y el OK de Mauro.** Es código crítico (`CLAUDE.md`): datos de salud y una prueba física (plancha y flexiones). Deriva de `specs/requisitos/F3-evaluacion.md`, PAR-21, PAR-24 a PAR-28 y PAR-39. Los datos van en D2 (`tests`, `puntajesMedidos`, `meta`); los puntajes, en D3 (DES-D3-02). Lote 3 de la Fase 3.
+Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Es código crítico (`CLAUDE.md`): datos de salud y una prueba física (plancha y flexiones). Deriva de `specs/requisitos/F3-evaluacion.md`, PAR-21, PAR-24 a PAR-28 y PAR-39. Los datos van en D2 (`tests`, `puntajesMedidos`, `meta`); los puntajes, en D3 (DES-D3-02). Lote 3 de la Fase 3.
 
-Changelog: 0.2.0 (2026-12-02) Tercera revisión crítica: flexiones salteadas por zona no dejan el test incompleto; parseo del peso. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: flexiones salteadas por zona no dejan el test incompleto; parseo del peso. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F3-01 · Recorrido del test y guardado por medición
 
@@ -39,4 +39,4 @@ Cubre: REQ-F3-06, REQ-F3-08, REQ-F3-09
 ## Checklist
 
 - [x] Cada DES tiene su línea "Cubre".
-- [ ] Revisión de dos verificadores críticos y OK de Mauro.
+- [x] Revisión de dos verificadores críticos y OK de Mauro.

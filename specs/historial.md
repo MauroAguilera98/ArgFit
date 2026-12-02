@@ -122,3 +122,8 @@ version: 0.1.1
 | 2026-12-02 | `specs/00-index.md` | 0.1.26 | Archivos del lote 3 |
 | 2026-12-02 | `specs/diseno/` D1 0.3.1, D2 0.4.0, D3 0.5.0, F1 0.2.0, F2 0.2.0, F3 0.2.0, F5 0.3.0, F8 0.3.0, F10 0.2.0, F11 0.2.0 | — | Tercera revisión crítica (la última de 3): fallas de diseño corregidas; D31, D35 y D36 con recomendación revisada; D38 a D41 abiertas |
 | 2026-12-02 | `specs/00-index.md` | 0.1.27 | Versiones del diseño |
+| 2026-12-02 | `specs/01-alcance.md` | 0.12.0 | D32, D33 y D37 respondidas (a): PAR-07, PAR-11 y PAR-29 |
+| 2026-12-02 | `specs/requisitos/` F1 0.4.0, F4 0.6.0, F5 0.3.0, F6 0.5.0, F7 0.4.0, F8 0.3.0 | — | D32, D33, D36, D37, D39 y D40 respondidas (a): REQ-F1-01, peso corporal, REQ-F4-02, REQ-F5-08, REQ-F6-01, REQ-F7-03, REQ-F7-04, REQ-F8-03 |
+| 2026-12-02 | `specs/diseno/` (11 archivos) | PATCH | OK de Mauro: "todas como recomendás" (D28 a D41, todas a). Diseño aprobado |
+| 2026-12-02 | Cierre de la Fase 3 | — | Tres pasadas de dos verificadores críticos; 111 REQ con DES; `npm run specs` OK · 48 DES |
+| 2026-12-02 | `specs/00-index.md` | 0.1.28 | Versiones y estados |

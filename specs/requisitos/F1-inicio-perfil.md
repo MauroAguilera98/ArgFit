@@ -1,12 +1,12 @@
 ---
-version: 0.3.0
+version: 0.4.0
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -33,13 +33,13 @@ Changelog: 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: princ
 | Sexo | mujer · hombre · prefiero no decirlo | no | PAR-49 (F7) |
 | Unidades | kg · lb | sí (kg por defecto) | PAR-40 |
 
-`[SUPUESTO: el peso corporal no se pide en F1; se pide en F3 junto con las marcas de fuerza, porque solo lo usa el atributo Fuerza (PAR-23).]`
+Peso corporal (D40, respondida por Mauro: a): opcional, de 30 a 250 kg, se carga en el perfil fuera del camino más corto y se actualiza en el test de marcas de F3; sin él, Fuerza queda sin medir.
 
 ## Requisitos
 
 ### REQ-F1-01 · Aviso de salud antes de usar la app · Must
 
-CUANDO la persona abre la app sin haber aceptado la versión vigente del aviso de salud, EL SISTEMA DEBE mostrar el aviso completo (la app no diagnostica ni trata, no reemplaza a un profesional, y ante dolor hay que parar) y NO DEBE mostrar ninguna otra pantalla hasta que la persona lo acepte con un toque explícito. El sistema guarda la versión del texto y la fecha de aceptación. `[NECESITA ACLARACIÓN: texto final del aviso; lo aprueba Mauro antes de la Fase 5]`
+CUANDO la persona abre la app sin haber aceptado la versión vigente del aviso de salud, EL SISTEMA DEBE mostrar el aviso completo (la app no diagnostica ni trata, no reemplaza a un profesional, y ante dolor hay que parar) y NO DEBE mostrar ninguna otra pantalla hasta que la persona lo acepte con un toque explícito, salvo exportar y borrar sus datos (P2, D39). El sistema guarda la versión del texto y la fecha de aceptación. `[NECESITA ACLARACIÓN: texto final del aviso; lo aprueba Mauro antes de la Fase 5]`
 
 #### TST-F1-001 · feliz
 Dado que la app se abre por primera vez

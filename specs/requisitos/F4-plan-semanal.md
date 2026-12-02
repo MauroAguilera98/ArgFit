@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F4 · Plan semanal (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -61,7 +61,7 @@ Y muestra una duración estimada de más de 30 minutos sin recortar series
 
 ### REQ-F4-02 · La plantilla respeta zonas, equipo y experiencia · Must
 
-EL SISTEMA NO DEBE incluir en una plantilla ejercicios de carga alta para una zona declarada (REQ-F6-08), ejercicios sin el equipo disponible (REQ-F2-02), ni ejercicios de nivel intermedio si la persona eligió el nivel principiante. Cada sesión de cuerpo completo DEBE tener al menos un ejercicio de piernas o bisagra, uno de empuje y uno de tirón; cada sesión de torso, empuje y tirón; cada sesión de piernas, piernas y bisagra; cada sesión de push, empuje; cada sesión de pull, tirón. Cada semana DEBE cubrir los 5 patrones.
+EL SISTEMA NO DEBE incluir en una plantilla ejercicios de carga alta para una zona declarada (REQ-F6-08), ejercicios sin el equipo disponible (REQ-F2-02), ni ejercicios de nivel intermedio si la persona eligió el nivel principiante. Cada sesión de cuerpo completo DEBE tener al menos un ejercicio de piernas o bisagra, uno de empuje y uno de tirón; cada sesión de torso, empuje y tirón; cada sesión de piernas, piernas y bisagra; cada sesión de push, empuje; cada sesión de pull, tirón. Cada semana DEBE cubrir los 5 patrones. SI los bloqueos por dolor dejan un hueco sin ningún candidato, ENTONCES EL SISTEMA DEBE saltear ese hueco y mostrar el aviso de patrón faltante (REQ-F4-06) (D37).
 
 #### TST-F4-003 · feliz
 Dado una persona con zonas lumbar y hombro y nivel principiante
