@@ -4,9 +4,9 @@ version: 0.3.0
 
 # F4 · Plan semanal (requisitos)
 
-Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.8.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
+Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D19: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -212,7 +212,7 @@ Entonces la sesión del martes todavía figura como la de hoy
 
 ### REQ-F4-12 · Elegir el tipo de rutina · Must
 
-EL SISTEMA DEBE permitir elegir de 1 a 6 días por semana y, para esos días, cualquiera de los tipos de PAR-58, mostrando cuál es el recomendado y qué se entrena cada día. SI la persona eligió el nivel principiante y elige 5 o 6 días, ENTONCES EL SISTEMA DEBE avisar que conviene empezar con menos días y permitirle seguir igual (D19). EL SISTEMA NO DEBE permitir 7 días de entrenamiento por semana.
+EL SISTEMA DEBE permitir elegir de 1 a 6 días por semana y, para esos días, cualquiera de los tipos de PAR-58, mostrando cuál es el recomendado y qué se entrena cada día. SI la persona eligió el nivel principiante y elige 5 o 6 días, ENTONCES EL SISTEMA DEBE avisar que conviene empezar con menos días y permitirle seguir igual (D21). EL SISTEMA NO DEBE permitir 7 días de entrenamiento por semana.
 
 #### TST-F4-028 · feliz
 Dado un perfil de gimnasio con 3 días
