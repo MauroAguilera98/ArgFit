@@ -1,10 +1,11 @@
-// REQ-F8-08 · REQ-F9-06 · TST-F8-019 · TST-F8-020 · TASK-D2-01
+// REQ-F8-08 · REQ-F9-06 · TST-F8-019 · TST-F8-020 · TST-F9-014 · TASK-D2-01 · TASK-D2-03
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diaLogico, horaEfectiva } from "../domain/tiempo";
 import { NOMBRES_TABLAS, type Serie, type Sesion } from "../domain/tipos";
-import { type ArgFitDb, crearDb, ESQUEMA_V1, leerGeneracion, leerMaxAhora } from "./db";
+import { type ArgFitDb, abrirBase, crearDb, ESQUEMA_V1, leerGeneracion, leerMaxAhora } from "./db";
 import { ErrorGeneracion, escribir } from "./escribir";
+import { abrirConRespaldo } from "./migraciones";
 
 let db: ArgFitDb;
 let nombre: string;
@@ -302,5 +303,36 @@ describe("meta.maxAhora y reloj (DES-D2-07)", () => {
     const filas = await db.misionesDia.toArray();
     expect(filas.map((f) => f.diaLogico).sort()).toEqual(["2026-12-02", "2026-12-03"]);
     expect(filas.find((f) => f.diaLogico === "2026-12-02")?.guardadaEn).toBe(salida); // el pasado no se tocó
+  });
+});
+
+describe("abrir la base de la app (REQ-F9-06)", () => {
+  it("TST-F9-014 una base con meta.esquema más nuevo que el del código se informa como 'versión más nueva', sin escribir nada", async () => {
+    await db.meta.put({ clave: "esquema", valor: 2 });
+    const antes = await db.meta.toArray();
+    db.close();
+    const r = await abrirConRespaldo((alBloquear) => {
+      const otra = crearDb(nombre);
+      otra.on("blocked", alBloquear);
+      return abrirBase(otra);
+    }, nombre);
+    expect(r).toEqual({ estado: "version-mas-nueva", codigo: "ARGFIT-D2-VERSION-NUEVA" });
+    db = crearDb(nombre);
+    await db.open();
+    expect(await db.meta.toArray()).toEqual(antes);
+  });
+
+  it("TST-F9-014 con el esquema del código (o una base nueva) abre normalmente", async () => {
+    db.close();
+    const r = await abrirConRespaldo((alBloquear) => {
+      const otra = crearDb(nombre);
+      otra.on("blocked", alBloquear);
+      return abrirBase(otra);
+    }, nombre);
+    expect(r.estado).toBe("ok");
+    if (r.estado === "ok") {
+      expect((await r.db.meta.get("esquema"))?.valor).toBe(1);
+      r.db.close();
+    }
   });
 });

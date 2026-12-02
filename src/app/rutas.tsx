@@ -1,11 +1,15 @@
-// REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03
+// REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05
 import { useLiveQuery } from "dexie-react-hooks";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, Redirect, Route, Router, Switch, useLocation, useParams } from "wouter";
 import { AVISO_VERSION } from "../catalogo/aviso";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { guardarAjuste, guardarPropio } from "../data/ajustes";
-import { type ArgFitDb, crearDb, leerGeneracion } from "../data/db";
+import { borrarTodo } from "../data/borrar";
+import { alCerrarPorOtraPestana, entornoDelNavegador } from "../data/candado";
+import { type ArgFitDb, abrirBase, alCambiarVersion, crearDb, leerGeneracion, NOMBRE_BASE } from "../data/db";
+import { entregarArchivo, exportarDatos, exportarRespaldo } from "../data/exportar";
+import { importarDatos, prepararImportacion } from "../data/importar";
 import {
   aceptarAviso,
   type EstadoInicio,
@@ -15,13 +19,23 @@ import {
   marcarRecomendacionVista,
   responderPerfil,
 } from "../data/inicio";
+import { type AperturaDeBase, abrirConRespaldo } from "../data/migraciones";
+import {
+  debeAvisarPersistencia,
+  descartarRecordatorio,
+  leerPersistencia,
+  leerRecordatorio,
+  marcarAvisoPersistenciaVisto,
+  pedirPersistencia,
+} from "../data/persistencia";
 import { desbloqueosDe, estadoEjercicio } from "../domain/progresion/dolor";
 import { puedeEntrenar } from "../domain/puedeEntrenar";
 import { Biblioteca } from "../features/biblioteca/Biblioteca";
 import { propioComoFicha } from "../features/biblioteca/buscar";
 import { EjercicioPropioForm } from "../features/biblioteca/EjercicioPropio";
 import { Ficha } from "../features/biblioteca/Ficha";
-import { Inicio, type ServiciosInicio } from "../features/inicio/Inicio";
+import { AvisoPersistencia, MisDatos, RecordatorioExportar, type ServiciosDatos } from "../features/datos/MisDatos";
+import { Inicio, inicioCompleto, type ServiciosInicio } from "../features/inicio/Inicio";
 import { Terminos } from "../features/inicio/Terminos";
 
 type Base = { db: ArgFitDb; generacion: number };
@@ -44,9 +58,33 @@ function NoEncontrada() {
   );
 }
 
-function Plan() {
+/** Avisos de datos en la pantalla principal: recordatorio de exportar (REQ-F9-05) y almacenamiento sin garantía (REQ-F9-04). */
+function AvisosDeDatos({ base }: { base: Base }) {
+  const [, irA] = useLocation();
+  const recordatorio = useLiveQuery(() => leerRecordatorio(base.db, Date.now()).catch(() => false), [base.db]);
+  const persistencia = useLiveQuery(() => leerPersistencia(base.db).catch(() => null), [base.db]);
+  return (
+    <>
+      {recordatorio === true && (
+        <RecordatorioExportar
+          alExportar={() => irA("/mis-datos")}
+          alDescartar={() => void descartarRecordatorio(base.db, base.generacion, Date.now()).catch(() => undefined)}
+        />
+      )}
+      {persistencia !== undefined && debeAvisarPersistencia(persistencia) && (
+        <AvisoPersistencia
+          alExportar={() => irA("/mis-datos")}
+          alEntendido={() => void marcarAvisoPersistenciaVisto(base.db, base.generacion).catch(() => undefined)}
+        />
+      )}
+    </>
+  );
+}
+
+function Plan({ base }: { base: Base }) {
   return (
     <main style={{ padding: 16 }}>
+      <AvisosDeDatos base={base} />
       <h1>Tu plan</h1>
       <p>
         <Link href="/biblioteca" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
@@ -59,16 +97,20 @@ function Plan() {
 
 /** Todo lo que no es la pantalla de términos pasa por el inicio: sin aviso vigente no se ve nada más (REQ-F1-01). */
 function Protegida({ base, estado, children }: { base: Base; estado: EstadoInicio; children: ReactNode }) {
+  const [, irA] = useLocation();
   const servicios: ServiciosInicio = useMemo(() => {
     const { db, generacion } = base;
     return {
+      // D39: exportar y borrar los datos se ofrecen en el aviso de salud, sin aceptarlo.
+      exportar: () => irA("/mis-datos"),
+      borrar: () => irA("/mis-datos/borrar"),
       aceptarAviso: () => aceptarAviso(db, generacion, AVISO_VERSION, Date.now()),
       guardarEdad: (edad) => guardarEdad(db, generacion, edad, Date.now()),
       guardarAptitud: (respuestas, id) => guardarAptitud(db, generacion, respuestas, Date.now(), id),
       marcarRecomendacionVista: (id) => marcarRecomendacionVista(db, generacion, id),
       responderPerfil: (r) => responderPerfil(db, generacion, r),
     };
-  }, [base]);
+  }, [base, irA]);
   return (
     <Inicio estado={estado} servicios={servicios}>
       {children}
@@ -157,8 +199,76 @@ function SesionRuta({ estado }: { estado: EstadoInicio }) {
   );
 }
 
+/** `localStorage` y `sessionStorage`, si el navegador los deja usar (en modo privado pueden fallar). */
+function almacenesDelNavegador(): { clear: () => void }[] {
+  const lista: { clear: () => void }[] = [];
+  for (const nombre of ["localStorage", "sessionStorage"] as const) {
+    try {
+      lista.push(window[nombre]);
+    } catch {
+      // Sin acceso: no hay nada nuestro que limpiar ahí.
+    }
+  }
+  return lista;
+}
+
+/** "Mis datos": se abre sin aceptar el aviso de salud, para poder exportar o borrar antes (D39, REQ-F1-01). */
+function MisDatosRuta({ base, inicial }: { base: Base; inicial?: "borrar" }) {
+  const persistencia = useLiveQuery(
+    async () => (await leerPersistencia(base.db).catch(() => null))?.concedida ?? null,
+    [base.db],
+  );
+  const hayEnCurso =
+    useLiveQuery(
+      () =>
+        base.db.sesiones
+          .where("estado")
+          .equals("en curso")
+          .count()
+          .then((n) => n > 0)
+          .catch(() => false),
+      [base.db],
+    ) ?? false;
+  const servicios: ServiciosDatos = useMemo(() => {
+    const { db, generacion } = base;
+    return {
+      exportar: async () => (await exportarDatos(db, generacion, Date.now(), entregarArchivo)).estado,
+      preparar: prepararImportacion,
+      importar: (preparada) => importarDatos(db, generacion, preparada, Date.now(), entornoDelNavegador()),
+      borrar: async () => {
+        const r = await borrarTodo(db, generacion, { ...entornoDelNavegador(), almacenes: almacenesDelNavegador() });
+        if (r.estado === "bloqueado")
+          throw Object.assign(new Error("ARGFIT-D2-BLOQUEADA"), { codigo: "ARGFIT-D2-BLOQUEADA" });
+      },
+    };
+  }, [base]);
+  return (
+    <>
+      <MisDatos
+        persistencia={persistencia ?? null}
+        hayEnCurso={hayEnCurso}
+        servicios={servicios}
+        {...(inicial !== undefined ? { inicial } : {})}
+        alTerminar={() => window.location.assign("/")}
+      />
+      <p style={{ padding: "0 16px" }}>
+        <Link href="/" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
+          Volver al inicio
+        </Link>
+      </p>
+    </>
+  );
+}
+
 function Contenido({ base }: { base: Base }) {
   const estado = useLiveQuery(() => leerEstadoInicio(base.db), [base.db]);
+  const completo = estado !== undefined && inicioCompleto(estado);
+  // Al terminar el inicio se le pide al navegador que no borre los datos (REQ-F9-04); se guarda el resultado una vez.
+  useEffect(() => {
+    if (!completo) return;
+    const almacenamiento = typeof navigator === "undefined" ? undefined : navigator.storage;
+    void pedirPersistencia(base.db, base.generacion, almacenamiento).catch(() => undefined);
+  }, [completo, base]);
   // Hasta leer lo guardado no se muestra nada: un aviso que parpadea invitaría a aceptar de nuevo.
   if (estado === undefined) return null;
   const protegida = (hijo: ReactNode) => (
@@ -169,7 +279,13 @@ function Contenido({ base }: { base: Base }) {
   return (
     <Switch>
       <Route path="/terminos" component={Terminos} />
-      <Route path="/">{protegida(<Plan />)}</Route>
+      <Route path="/mis-datos">
+        <MisDatosRuta base={base} />
+      </Route>
+      <Route path="/mis-datos/borrar">
+        <MisDatosRuta base={base} inicial="borrar" />
+      </Route>
+      <Route path="/">{protegida(<Plan base={base} />)}</Route>
       {/* Con el perfil listo, la dirección del inicio lleva al plan y no cambia nada (REQ-F1-11). */}
       <Route path="/inicio">{protegida(<Redirect to="/" />)}</Route>
       <Route path="/biblioteca">{protegida(<BibliotecaRuta base={base} estado={estado} />)}</Route>
@@ -181,19 +297,110 @@ function Contenido({ base }: { base: Base }) {
   );
 }
 
+type Problema = Exclude<AperturaDeBase<ArgFitDb>, { estado: "ok" }>;
+type Apertura = { tipo: "abriendo" } | { tipo: "lista"; base: Base } | { tipo: "problema"; problema: Problema };
+
+const estiloAviso = { padding: 16, maxWidth: 640, margin: "0 auto", fontSize: 16, lineHeight: 1.4 } as const;
+const estiloBoton = { minHeight: 44, minWidth: 44, padding: "8px 16px", fontSize: 16, cursor: "pointer" } as const;
+
+/** Otra pestaña cambió los datos o la versión, o hubo una actualización: esta ya no escribe y pide recargar (DES-D2-03). */
+function PedirRecarga({ motivo }: { motivo: "datos" | "version" }) {
+  return (
+    <main style={estiloAviso}>
+      <p role="alert">
+        {motivo === "datos"
+          ? "Tus datos cambiaron en otra pestaña: recargá."
+          : "Hay una versión nueva de ArgFit abierta en otra pestaña: recargá."}
+      </p>
+      <button type="button" style={estiloBoton} onClick={() => window.location.reload()}>
+        Recargar
+      </button>
+    </main>
+  );
+}
+
+/** La base no se pudo abrir (REQ-F9-06): se dice qué pasa y, si hay datos, se ofrece exportarlos tal como estaban. */
+function ProblemaDeBase({ problema }: { problema: Problema }) {
+  const [salida, setSalida] = useState<string | null>(null);
+  const texto: Record<Problema["estado"], string> = {
+    bloqueada: "Hay otra pestaña de ArgFit abierta con una versión vieja. Cerrala y recargá.",
+    "version-mas-nueva": "Tus datos son de una versión más nueva de ArgFit. Actualizá la app: no cambiamos tus datos.",
+    "migracion-fallida":
+      "No pudimos actualizar tus datos a la versión nueva, pero siguen como estaban. Exportalos para tener una copia.",
+    ilegible: "No pudimos abrir los datos de ArgFit en este dispositivo.",
+  };
+  return (
+    <main style={estiloAviso}>
+      <p role="alert">{texto[problema.estado]}</p>
+      {problema.estado === "migracion-fallida" && (
+        <p>
+          <button
+            type="button"
+            style={estiloBoton}
+            onClick={() =>
+              void exportarRespaldo(problema.respaldo, Date.now(), entregarArchivo).then(
+                (r) => setSalida(r === "hecha" ? "Listo: tus datos quedaron guardados en el archivo." : null),
+                () => setSalida("No se pudo exportar. Probá de nuevo."),
+              )
+            }
+          >
+            Exportar mis datos
+          </button>
+        </p>
+      )}
+      {salida !== null && <p role="status">{salida}</p>}
+      <button type="button" style={estiloBoton} onClick={() => window.location.reload()}>
+        Recargar
+      </button>
+    </main>
+  );
+}
+
 function ConBase() {
-  const [base, setBase] = useState<Base | null>(null);
+  const [apertura, setApertura] = useState<Apertura>({ tipo: "abriendo" });
+  const [otraPestana, setOtraPestana] = useState<"datos" | "version" | null>(null);
   useEffect(() => {
     let vivo = true;
     const db = obtenerBase();
-    void leerGeneracion(db).then((generacion) => {
-      if (vivo) setBase({ db, generacion });
+    const bajas: (() => void)[] = [];
+    // `abrirBase` compara `meta.esquema` con el del código: una base más nueva se informa como "versión más nueva".
+    void abrirConRespaldo((alBloquear) => {
+      db.on("blocked", alBloquear);
+      return abrirBase(db);
+    }, NOMBRE_BASE).then(async (r) => {
+      if (!vivo) return;
+      if (r.estado !== "ok") return setApertura({ tipo: "problema", problema: r });
+      // Otra pestaña actualizó la base, importó o borró todo: esta cierra su conexión y pide recargar (DES-D2-03, DES-D2-05).
+      alCambiarVersion(db, () => setOtraPestana("version"));
+      bajas.push(alCerrarPorOtraPestana(db, () => setOtraPestana("datos"), entornoDelNavegador()));
+      const generacion = await leerGeneracion(db);
+      if (vivo) setApertura({ tipo: "lista", base: { db, generacion } });
     });
     return () => {
       vivo = false;
+      for (const baja of bajas) baja();
     };
   }, []);
-  return base === null ? null : <Contenido base={base} />;
+  if (otraPestana !== null) return <PedirRecarga motivo={otraPestana} />;
+  if (apertura.tipo === "problema") return <ProblemaDeBase problema={apertura.problema} />;
+  return apertura.tipo === "lista" ? <Contenido base={apertura.base} /> : null;
+}
+
+/** ¿Hay una sesión en curso? La actualización de la app espera a que termine (DES-D1-04). */
+export function useSesionEnCurso(): boolean {
+  const db = obtenerBase();
+  return (
+    useLiveQuery(
+      () =>
+        db.sesiones
+          .where("estado")
+          .equals("en curso")
+          .count()
+          .then((n) => n > 0)
+          .catch(() => false),
+      [db],
+    ) ?? false
+  );
 }
 
 export function Rutas() {
@@ -204,7 +411,10 @@ export function Rutas() {
       </header>
       <ConBase />
       <footer style={{ padding: 16 }}>
-        <nav>
+        <nav style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <Link href="/mis-datos" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
+            Mis datos
+          </Link>
           <Link href="/terminos" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
             Términos y privacidad
           </Link>

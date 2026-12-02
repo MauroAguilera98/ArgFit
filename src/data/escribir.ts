@@ -1,4 +1,4 @@
-// REQ-F8-08 · REQ-F9-06 · TST-F8-020 · TASK-D2-01
+// REQ-F8-08 · REQ-F9-06 · REQ-F5-13 · REQ-F9-02 · REQ-F9-03 · TST-F8-020 · TST-F5-027 · TST-F9-006 · TASK-D2-01 · TASK-D2-02 · TASK-D2-04
 // Punto único de escritura de la app (DES-D2-02): toda escritura pasa por `escribir()`.
 import type { Table } from "dexie";
 import type { Instante } from "../domain/tiempo";
@@ -24,6 +24,36 @@ export class ErrorEscritura extends Error {
   }
 }
 
+/**
+ * El dispositivo no pudo guardar (REQ-F5-13): sin espacio, o base cerrada (por una actualización o por importar o borrar
+ * desde otra pestaña). La transacción se abortó entera. Solo un código: sin datos de salud.
+ */
+export class ErrorGuardado extends Error {
+  readonly codigo: "ARGFIT-D2-SIN-ESPACIO" | "ARGFIT-D2-BASE-CERRADA";
+  constructor(codigo: "ARGFIT-D2-SIN-ESPACIO" | "ARGFIT-D2-BASE-CERRADA") {
+    super(codigo);
+    this.name = "ErrorGuardado";
+    this.codigo = codigo;
+  }
+}
+
+const nombreDe = (e: unknown): string =>
+  typeof e === "object" && e !== null && typeof (e as { name?: unknown }).name === "string"
+    ? (e as { name: string }).name
+    : "";
+const internoDe = (e: unknown): unknown =>
+  typeof e === "object" && e !== null ? (e as { inner?: unknown }).inner : undefined;
+
+/** Convierte las fallas de almacenamiento en `ErrorGuardado`; cualquier otro error pasa tal cual. */
+export function traducirFalla(e: unknown): unknown {
+  const nombres = [nombreDe(e), nombreDe(internoDe(e))];
+  if (nombres.includes("QuotaExceededError")) return new ErrorGuardado("ARGFIT-D2-SIN-ESPACIO");
+  if (nombres.some((n) => n === "DatabaseClosedError" || n === "InvalidStateError" || n === "BlockedError")) {
+    return new ErrorGuardado("ARGFIT-D2-BASE-CERRADA");
+  }
+  return e;
+}
+
 export type OpcionesEscritura = {
   /** La `meta.generacion` que la pestaña leyó al abrir. */
   generacion: number;
@@ -33,6 +63,12 @@ export type OpcionesEscritura = {
    * [SUPUESTO] DES-D2-07 dice "al abrir y en cada escritura" y DES-D3-01 (más nuevo) dice "solo con hechos": se sigue D3-01.
    */
   hechoEn?: Instante;
+  /**
+   * Solo para importar y borrar todo (DES-D2-04): `fn` reemplaza la base entera y fija `meta.generacion` y
+   * `meta.maxAhora` por su cuenta. Sigue verificándose la generación que leyó la pestaña antes de ejecutar `fn`.
+   * [SUPUESTO] `escribir()` no tenía este caso: la importación cambia la generación, que `escribir()` prohíbe a `fn`.
+   */
+  reemplazaMeta?: boolean;
 };
 
 /**
@@ -48,22 +84,29 @@ export function escribir<T>(
   if (opciones.hechoEn !== undefined && !Number.isFinite(opciones.hechoEn)) {
     return Promise.reject(new ErrorEscritura("ARGFIT-D2-HECHO"));
   }
-  return db.transaction("rw", [...tablas, db.meta], async () => {
-    const filaGeneracion = await db.meta.get("generacion");
-    const actual = filaGeneracion?.valor;
-    if ((typeof actual === "number" ? actual : 0) !== opciones.generacion) throw new ErrorGeneracion();
-    const filaMax = await db.meta.get("maxAhora");
-    const resultado = await fn();
-    // `generacion` y `maxAhora` son de `escribir()`: si `fn` los tocó (aunque sea por otro camino), se aborta todo.
-    const [generacionDespues, maxDespues] = [await db.meta.get("generacion"), await db.meta.get("maxAhora")];
-    if (JSON.stringify([generacionDespues, maxDespues]) !== JSON.stringify([filaGeneracion, filaMax])) {
-      throw new ErrorEscritura("ARGFIT-D2-META");
-    }
-    if (opciones.hechoEn !== undefined) {
-      const previo = (await db.meta.get("maxAhora"))?.valor;
-      const maxPrevio = typeof previo === "number" && Number.isFinite(previo) ? previo : 0;
-      if (opciones.hechoEn > maxPrevio) await db.meta.put({ clave: "maxAhora", valor: opciones.hechoEn });
-    }
-    return resultado;
-  });
+  const conMeta = tablas.includes(db.meta) ? tablas : [...tablas, db.meta];
+  return db
+    .transaction("rw", [...conMeta], async () => {
+      const filaGeneracion = await db.meta.get("generacion");
+      const actual = filaGeneracion?.valor;
+      if ((typeof actual === "number" ? actual : 0) !== opciones.generacion) throw new ErrorGeneracion();
+      const filaMax = await db.meta.get("maxAhora");
+      const resultado = await fn();
+      // `generacion` y `maxAhora` son de `escribir()`: si `fn` los tocó (aunque sea por otro camino), se aborta todo.
+      if (opciones.reemplazaMeta !== true) {
+        const [generacionDespues, maxDespues] = [await db.meta.get("generacion"), await db.meta.get("maxAhora")];
+        if (JSON.stringify([generacionDespues, maxDespues]) !== JSON.stringify([filaGeneracion, filaMax])) {
+          throw new ErrorEscritura("ARGFIT-D2-META");
+        }
+      }
+      if (opciones.hechoEn !== undefined) {
+        const previo = (await db.meta.get("maxAhora"))?.valor;
+        const maxPrevio = typeof previo === "number" && Number.isFinite(previo) ? previo : 0;
+        if (opciones.hechoEn > maxPrevio) await db.meta.put({ clave: "maxAhora", valor: opciones.hechoEn });
+      }
+      return resultado;
+    })
+    .catch((e: unknown) => {
+      throw traducirFalla(e);
+    });
 }

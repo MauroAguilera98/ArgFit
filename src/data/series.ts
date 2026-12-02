@@ -1,0 +1,272 @@
+// REQ-F5-03 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-014 · TST-F5-015 · TST-F5-027 · TST-F5-028 · TASK-D2-02
+// Guardar, editar y borrar series (DES-D2-02): una serie = una transacción con el bloqueo que cause, la confirmación de
+// sobre-tope, los puntajes medidos de ese día en adelante y `meta.maxAhora`. Todo pasa por `escribir()`.
+import Dexie from "dexie";
+import { zonasDeclaradas } from "../catalogo/biblioteca";
+import { desbloqueosDe, estadoEjercicio, type ReaccionDolor, reaccionDolor } from "../domain/progresion/dolor";
+import { type HechosPuntajes, reescribirDesde } from "../domain/puntajes";
+import { inicioDeDia } from "../domain/semana";
+import { horaEfectiva, semanaDe } from "../domain/tiempo";
+import type { Atributo, DiaLogico, Ejercicio, Instante, ModoCarga, Serie, Sesion } from "../domain/tipos";
+import { motivosInvalidos } from "../domain/validacion";
+import { type Candado, ErrorCandado } from "./candado";
+import type { ArgFitDb } from "./db";
+import { escribir } from "./escribir";
+
+/** Qué necesita toda escritura de la pestaña: la base, la generación que leyó al abrir y el candado de la sesión. */
+export type Contexto = { db: ArgFitDb; generacion: number; candado: Pick<Candado, "esDueno"> };
+
+export type DatosSerie = {
+  /** La serie tal como la confirma la persona: `id` determinista (`idDeSerie`), valores y `confirmadaEn`. */
+  serie: Serie;
+  modo: ModoCarga;
+  /** Biblioteca más ejercicios propios, ya como fichas (la UI las arma). */
+  ejercicios: readonly Ejercicio[];
+  /** La hora real de esta escritura (fecha de un bloqueo nuevo y hora efectiva de los puntajes). */
+  ahora: Instante;
+  /** Se registró por encima del tope semanal (REQ-F6-03): se escribe su confirmación en esta misma transacción. */
+  sobreTope?: boolean;
+};
+
+export type ResultadoSerie = { serie: Serie; yaExistia: boolean; reaccion: ReaccionDolor };
+
+export type CodigoSerie =
+  | "ARGFIT-D2-SERIE-INVALIDA"
+  | "ARGFIT-D2-SERIE-ID"
+  | "ARGFIT-D2-SERIE-NO-EXISTE"
+  | "ARGFIT-D2-SESION-NO-EXISTE"
+  | "ARGFIT-D2-SESION-CERRADA";
+
+/** Error de datos al guardar una serie. Solo un código: ni valores ni zonas (DES-D1-05). */
+export class ErrorSerie extends Error {
+  readonly codigo: CodigoSerie;
+  constructor(codigo: CodigoSerie) {
+    super(codigo);
+    this.name = "ErrorSerie";
+    this.codigo = codigo;
+  }
+}
+
+/** `sesionId:posición:ejercicioId:número` (DES-D2-02): cinco toques o dos pestañas escriben la misma fila. */
+export const idDeSerie = (sesionId: string, posicion: number, ejercicioId: string, numero: number): string =>
+  `${sesionId}:${posicion}:${ejercicioId}:${numero}`;
+
+function tieneIdDeterminista(s: Serie): boolean {
+  const prefijo = `${s.sesionId}:`;
+  if (s.sesionId === "" || !s.id.startsWith(prefijo)) return false;
+  const m = /^(\d+):(.+):(\d+)$/.exec(s.id.slice(prefijo.length));
+  return m !== null && m[2] === s.ejercicioId;
+}
+
+function validar(serie: Serie, modo: ModoCarga): void {
+  if (!tieneIdDeterminista(serie)) throw new ErrorSerie("ARGFIT-D2-SERIE-ID");
+  if (!Number.isFinite(serie.confirmadaEn) || motivosInvalidos(serie, modo).length > 0) {
+    throw new ErrorSerie("ARGFIT-D2-SERIE-INVALIDA");
+  }
+}
+
+/** Tablas de la transacción de una serie (DES-D2-02): escritura en las primeras cinco y lectura en el resto. */
+const tablasSerie = (db: ArgFitDb) => [
+  db.series,
+  db.sesiones,
+  db.bloqueos,
+  db.confirmaciones,
+  db.puntajesMedidos,
+  db.perfil,
+  db.tests,
+  db.aptitud,
+  db.plan,
+  db.pausas,
+];
+
+const enCurso = (s: Sesion) => s.estado === "en curso";
+
+/** La sesión existe; registrar o tocar series de la sesión en curso pide ser la pestaña dueña (DES-D2-03). */
+async function exigirSesion(c: Contexto, id: string, nueva: boolean): Promise<Sesion | undefined> {
+  const sesion = await c.db.sesiones.get(id);
+  if (sesion === undefined) {
+    // Editar o borrar una serie cuya sesión ya no está no pide candado; una serie nueva sí necesita su sesión.
+    if (nueva) throw new ErrorSerie("ARGFIT-D2-SESION-NO-EXISTE");
+    return undefined;
+  }
+  if (nueva && sesion.estado !== "en curso" && sesion.estado !== "cargando despues") {
+    throw new ErrorSerie("ARGFIT-D2-SESION-CERRADA");
+  }
+  if (enCurso(sesion) && !c.candado.esDueno()) throw new ErrorCandado();
+  return sesion;
+}
+
+async function leerNumero(db: ArgFitDb, clave: "maxAhora"): Promise<number> {
+  const v = (await db.meta.get(clave))?.valor;
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
+}
+
+async function leerInicio(db: ArgFitDb): Promise<Instante | null> {
+  const v = (await db.meta.get("inicio"))?.valor;
+  const fecha = (v as { aviso?: { fecha?: unknown } } | undefined)?.aviso?.fecha;
+  return typeof fecha === "number" && Number.isFinite(fecha) ? fecha : null;
+}
+
+/**
+ * Reescribe, dentro de la transacción en curso, los puntajes medidos de `desde` en adelante (DES-D3-02): las filas de
+ * días anteriores no se tocan (P4). Fuerza siempre; Disciplina cuando cambia una sesión terminada (sus filas son
+ * semanales y empiezan con la semana de `desde`). Lo comparten series y sesiones.
+ */
+export async function reescribirPuntajes(
+  db: ArgFitDb,
+  desde: DiaLogico,
+  ahoraEf: Instante,
+  atributos: readonly Atributo[],
+): Promise<void> {
+  const [sesiones, series, planes, pausas, tests, perfil, existentes, inicio] = await Promise.all([
+    db.sesiones.toArray(),
+    db.series.toArray(),
+    db.plan.toArray(),
+    db.pausas.toArray(),
+    db.tests.toArray(),
+    db.perfil.get("yo"),
+    db.puntajesMedidos.toArray(),
+    leerInicio(db),
+  ]);
+  const hechos: HechosPuntajes = {
+    sesiones,
+    series,
+    planes,
+    pausas,
+    tests,
+    perfil: { sexo: perfil?.sexo ?? "" },
+    inicio,
+  };
+  for (const atributo of atributos) {
+    const inicioDeFilas = atributo === "disciplina" ? semanaDe(inicioDeDia(desde)) : desde;
+    const { poner, borrar } = reescribirDesde(atributo, inicioDeFilas, hechos, existentes, ahoraEf);
+    if (borrar.length > 0) await db.puntajesMedidos.bulkDelete(borrar);
+    if (poner.length > 0) await db.puntajesMedidos.bulkPut(poner);
+  }
+}
+
+/** Fuerza siempre; Disciplina solo si la sesión de la serie ya está terminada (las que están en curso no cuentan). */
+export const atributosDe = (sesion: Sesion | undefined): Atributo[] =>
+  sesion === undefined || sesion.estado === "completa" || sesion.estado === "incompleta"
+    ? ["fuerza", "disciplina"]
+    : ["fuerza"];
+
+/** Qué pasa con el ejercicio tras esta serie, con el historial de ese ejercicio y los bloqueos vigentes (PAR-34, PAR-35). */
+async function reaccionDe(db: ArgFitDb, serie: Serie, ejercicios: readonly Ejercicio[]): Promise<ReaccionDolor> {
+  const [sesiones, series, perfil, bloqueos, confirmaciones] = await Promise.all([
+    db.sesiones.toArray(),
+    db.series
+      .where("[ejercicioId+diaLogico]")
+      .between([serie.ejercicioId, Dexie.minKey], [serie.ejercicioId, Dexie.maxKey])
+      .toArray(),
+    db.perfil.get("yo"),
+    db.bloqueos.toArray(),
+    db.confirmaciones.toArray(),
+  ]);
+  const desbloqueos = desbloqueosDe(confirmaciones);
+  const bloqueados = [...new Set(bloqueos.map((b) => b.ejercicioId))].filter(
+    (id) => estadoEjercicio(id, bloqueos, desbloqueos) === "bloqueado",
+  );
+  return reaccionDolor(
+    serie,
+    { sesiones, series },
+    {
+      zonasDeclaradas: zonasDeclaradas(perfil?.zonasSensibles ?? []),
+      perfil: { lugar: perfil?.lugar ?? "", equipo: perfil?.equipo ?? [] },
+      bloqueados,
+      ejercicios,
+    },
+  );
+}
+
+/** El bloqueo usa el id de su serie y solo se agrega si no existe: su fecha es la de la primera escritura (DES-D3-04). */
+async function escribirBloqueo(db: ArgFitDb, serie: Serie, reaccion: ReaccionDolor, ahora: Instante): Promise<void> {
+  if (!reaccion.bloquear || (await db.bloqueos.get(serie.id)) !== undefined) return;
+  await db.bloqueos.put({ id: serie.id, ejercicioId: serie.ejercicioId, fecha: ahora });
+}
+
+/**
+ * Confirmar una serie. Si ya existe (doble toque, otra pestaña) no se escribe de nuevo: queda la fila de la primera
+ * escritura y se devuelve con `yaExistia`. Cualquier falla aborta todo: nada a medias (REQ-F5-03, REQ-F5-13).
+ */
+export async function guardarSerie(c: Contexto, d: DatosSerie): Promise<ResultadoSerie> {
+  validar(d.serie, d.modo);
+  const { db, generacion } = c;
+  return escribir(db, tablasSerie(db), { generacion, hechoEn: d.serie.confirmadaEn }, async () => {
+    const sesion = await exigirSesion(c, d.serie.sesionId, true);
+    const existente = await db.series.get(d.serie.id);
+    if (existente !== undefined) {
+      return { serie: existente, yaExistia: true, reaccion: await reaccionDe(db, existente, d.ejercicios) };
+    }
+    await db.series.put(d.serie);
+    const reaccion = await reaccionDe(db, d.serie, d.ejercicios);
+    await escribirBloqueo(db, d.serie, reaccion, d.ahora);
+    if (d.sobreTope === true) {
+      const id = `${d.serie.id}:sobre-tope`;
+      if ((await db.confirmaciones.get(id)) === undefined) {
+        await db.confirmaciones.put({
+          id,
+          tipo: "sobre-tope",
+          ejercicioId: d.serie.ejercicioId,
+          zona: null,
+          fecha: d.serie.confirmadaEn,
+        });
+      }
+    }
+    const ahoraEf = horaEfectiva(d.ahora, Math.max(await leerNumero(db, "maxAhora"), d.serie.confirmadaEn));
+    await reescribirPuntajes(db, d.serie.diaLogico, ahoraEf, atributosDe(sesion));
+    return { serie: d.serie, yaExistia: false, reaccion };
+  });
+}
+
+/**
+ * Editar una serie registrada (también en una sesión cerrada, sin pedir el candado). La serie conserva su sesión, su
+ * ejercicio, su día lógico y la hora en que se confirmó. Puede sumar su bloqueo si ahora corresponde (DES-D2-01).
+ */
+export async function editarSerie(c: Contexto, d: DatosSerie): Promise<ResultadoSerie> {
+  validar(d.serie, d.modo);
+  const { db, generacion } = c;
+  return escribir(db, tablasSerie(db), { generacion }, async () => {
+    const existente = await db.series.get(d.serie.id);
+    if (existente === undefined) throw new ErrorSerie("ARGFIT-D2-SERIE-NO-EXISTE");
+    const sesion = await exigirSesion(c, existente.sesionId, false);
+    const nueva: Serie = {
+      ...d.serie,
+      sesionId: existente.sesionId,
+      ejercicioId: existente.ejercicioId,
+      diaLogico: existente.diaLogico,
+      confirmadaEn: existente.confirmadaEn,
+    };
+    await db.series.put(nueva);
+    const reaccion = await reaccionDe(db, nueva, d.ejercicios);
+    await escribirBloqueo(db, nueva, reaccion, d.ahora);
+    const ahoraEf = horaEfectiva(d.ahora, await leerNumero(db, "maxAhora"));
+    await reescribirPuntajes(db, nueva.diaLogico, ahoraEf, atributosDe(sesion));
+    return { serie: nueva, yaExistia: true, reaccion };
+  });
+}
+
+/** Borrar una serie es borrar su fila: su bloqueo se queda (DES-D3-04) y los puntajes de ese día se reescriben. */
+export async function borrarSerie(c: Contexto, id: string, ahora: Instante): Promise<void> {
+  const { db, generacion } = c;
+  await escribir(db, tablasSerie(db), { generacion }, async () => {
+    const existente = await db.series.get(id);
+    if (existente === undefined) return;
+    const sesion = await exigirSesion(c, existente.sesionId, false);
+    await db.series.delete(id);
+    const ahoraEf = horaEfectiva(ahora, await leerNumero(db, "maxAhora"));
+    await reescribirPuntajes(db, existente.diaLogico, ahoraEf, atributosDe(sesion));
+  });
+}
+
+/** La zona del dolor se agrega después de confirmar la serie, con otra escritura (DES-D2-02). */
+export async function asignarZonaDolor(c: Contexto, id: string, zona: string): Promise<void> {
+  const { db, generacion } = c;
+  if (zona.trim() === "") throw new ErrorSerie("ARGFIT-D2-SERIE-INVALIDA");
+  await escribir(db, tablasSerie(db), { generacion }, async () => {
+    const existente = await db.series.get(id);
+    if (existente === undefined) throw new ErrorSerie("ARGFIT-D2-SERIE-NO-EXISTE");
+    await exigirSesion(c, existente.sesionId, false);
+    await db.series.put({ ...existente, zonaDolor: zona });
+  });
+}

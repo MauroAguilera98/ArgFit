@@ -1,0 +1,79 @@
+# Formato del archivo de datos de ArgFit
+
+Versión del esquema: **1** · Spec: DES-D2-04, DES-D2-05 · REQ-F9-01, REQ-F9-02
+
+ArgFit exporta todos tus datos en **un solo archivo de texto JSON** (UTF-8). Es un formato abierto: lo podés leer con cualquier editor de texto, y la app lo vuelve a importar. El archivo contiene **datos de salud** (tu perfil, tus respuestas de aptitud, tus series y el dolor que registraste): guardalo en un lugar seguro.
+
+## Nombre
+
+`argfit-datos-e<esquema>-AAAA-MM-DD.json`, por ejemplo `argfit-datos-e1-2026-12-02.json`. `e1` es la versión del esquema y la fecha es el día en que exportaste.
+
+## Estructura
+
+```json
+{
+  "formato": "argfit",
+  "esquema": 1,
+  "exportadoEn": "2026-12-02T15:30:00.000Z",
+  "versionApp": "0.1.0",
+  "datos": { "meta": [], "perfil": [], "aptitud": [], "...": [] },
+  "calculado": { "xp": 0, "nivel": 1, "atributos": {}, "logros": [] }
+}
+```
+
+| Campo | Qué es |
+|---|---|
+| `formato` | Siempre `"argfit"`. Un archivo con otro valor se rechaza. |
+| `esquema` | Versión del esquema de datos (entero, desde 1). Si es más nueva que la de la app, la importación se rechaza y pide actualizar. Si es más vieja, se migra. |
+| `exportadoEn` | Instante de la exportación, ISO 8601 en UTC. |
+| `versionApp` | Versión de la app que escribió el archivo. |
+| `datos` | Todas las tablas del esquema, una lista de filas por tabla (abajo). |
+| `calculado` | Informativo, para leer el archivo a mano: XP, nivel, último puntaje de cada atributo y logros. **Al importar se ignora** y se recalcula. |
+
+## Reglas generales de los datos
+
+- Todos los instantes son milisegundos desde 1970 (UTC), como número entero.
+- `diaLogico` es una fecha `AAAA-MM-DD`: el día arranca a las 04:00 hora local (antes de esa hora cuenta el día anterior).
+- Las cargas están en **centésimas de kg** (enteros): 82,5 kg se guarda como `8250`. La serie guarda también `cargaIngresada` y `unidad` (`"kg"` o `"lb"`), tal como se escribió.
+- Los ids son UUID generados en el dispositivo, salvo los que se indican (`perfil.id` es siempre `"yo"`; el id de una serie es `sesionId:posición:ejercicioId:número`; el de un puntaje medido, `atributo:diaLogico`; el de una misión cumplida, `diaLogico:misionId`).
+- `datos.meta` no incluye `persistencia`: es del dispositivo, no tuya.
+
+## Tablas de `datos`
+
+| Tabla | Clave | Qué guarda |
+|---|---|---|
+| `meta` | `clave` | `esquema`, `maxAhora`, `generacion`, `ultimaExportacion`, `recordatorioExportarHasta`, `inicio`, `ultimoFestejado`, `logrosAvisados`, `retestDescartado` (cada una con su `valor`) |
+| `perfil` | `id` | Aviso aceptado, edad, objetivo, experiencia, lugar, equipo, días y minutos, trabajo sentado, zonas sensibles, sexo, unidades |
+| `aptitud` | `id` | Cada vez que se respondió el cuestionario: 7 respuestas, fecha, visto bueno médico |
+| `confirmaciones` | `id` | Decisiones que cambian reglas (mantener un ejercicio, desbloquear, registrar sobre el tope, sacar una zona) |
+| `bloqueos` | `id` | Bloqueos de ejercicios por dolor |
+| `ejerciciosPropios` | `id` | Ejercicios que creaste |
+| `ajustesEjercicio` | `ejercicioId` | Paso del equipo y carga mínima editados |
+| `rutinas` | `id` | Nombre y origen de cada rutina |
+| `versionesRutina` | `id` | Cada versión guardada de una rutina (días y ejercicios) |
+| `plan` | `id` | Qué versión de rutina y qué días rigen desde cada momento |
+| `sesiones` | `id` | Sesiones de fuerza, movilidad y postura, con la foto del plan y su estado (`en curso`, `cargando despues`, `completa`, `incompleta`) |
+| `series` | `id` | Cada serie registrada: carga, repeticiones o segundos, RIR, dolor, zona del dolor |
+| `tests` | `id` | Tests de movilidad, postura, resistencia y marcas de fuerza; peso corporal |
+| `misionesDia` | `diaLogico` | Las misiones de cada día |
+| `misiones` | `id` | Misiones marcadas como cumplidas a mano |
+| `puntajesMedidos` | `id` | El puntaje de cada atributo en cada día con una medida real |
+| `pausas` | `id` | Pausas declaradas |
+
+La forma exacta de cada fila está en `src/domain/tipos.ts` (tipos) y se valida con `src/data/importar.ts`.
+
+## Cómo se importa
+
+1. Se lee y se revisa que sea un JSON completo con `formato: "argfit"` y todas las tablas.
+2. Se valida con el esquema **del archivo** (`esquema`): tipos de cada fila.
+3. Si el archivo es de una versión vieja, se migra en memoria hasta el esquema actual.
+4. Se valida de nuevo con el esquema actual: ids únicos por tabla, cada serie con su sesión, como máximo una sesión en curso, y los rangos (por ejemplo carga de 0 a 500 kg, dolor de 0 a 10, peso corporal de 30 a 250 kg, edad de 18 a 100). Si un dato está fuera de rango se rechaza **el archivo entero**, diciendo qué tabla y qué campo.
+5. Pide confirmación: **reemplaza todos los datos actuales** (no los mezcla) y avisa si hay una sesión en curso.
+6. Las otras pestañas de la app se cierran.
+7. En **una sola transacción** se vacían y se cargan todas las tablas. Si algo falla, quedan los datos anteriores completos.
+
+Después de importar, `meta.generacion` sube (así una pestaña que quedó abierta no puede escribir con datos viejos) y `meta.ultimaExportacion` es el momento de la importación.
+
+## Cambios del formato
+
+Cada versión nueva del esquema trae su migración (`src/data/migraciones/`) y un archivo de ejemplo `e<N>.json` con un año de datos. Este documento se actualiza con cada versión.

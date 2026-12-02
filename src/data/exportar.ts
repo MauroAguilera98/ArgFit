@@ -1,0 +1,154 @@
+// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TASK-D2-04
+// Exportar todos los datos (DES-D2-04): una transacción de lectura sobre todas las tablas (foto consistente), un JSON
+// documentado en `docs/formato-datos.md`, y `meta.ultimaExportacion` solo cuando la entrega salió bien.
+import type Dexie from "dexie";
+import { diaLogico } from "../domain/tiempo";
+import type { Atributo, Instante, MisionHecha, Pausa, Plan, PuntajeMedido, Serie, Sesion } from "../domain/tipos";
+import { nivelDe, xpTotal } from "../domain/xp";
+import type { ArgFitDb } from "./db";
+import { escribir } from "./escribir";
+import { type ArchivoDatos, type DatosPorTabla, ESQUEMA_ACTUAL, leerTodoDinamico } from "./migraciones";
+
+/** Versión de la app que escribe el archivo (DES-D2-04). `[SUPUESTO]` fija hasta que el build la inyecte. */
+export const VERSION_APP = "0.1.0";
+
+/** `meta.persistencia` es del dispositivo, no de la persona: no viaja en el archivo (DES-D2-04). */
+export const CLAVES_META_DEL_DISPOSITIVO: readonly string[] = ["persistencia"];
+
+/** Lo que `calculado` deja para leer el archivo a mano; al importar se ignora y se recalcula. */
+export type Calculado = { xp: number; nivel: number; atributos: Partial<Record<Atributo, number>>; logros: string[] };
+export type ArchivoExportado = ArchivoDatos & { calculado: Calculado };
+
+/** `argfit-datos-e1-AAAA-MM-DD.json`: la versión del esquema y el día lógico en el nombre (REQ-F9-01). */
+export const nombreDeArchivo = (ahora: Instante): string => `argfit-datos-e${ESQUEMA_ACTUAL}-${diaLogico(ahora)}.json`;
+
+/** Lee todas las tablas en una sola transacción de solo lectura, sin `meta.persistencia`. Recorre `db.tables`. */
+export async function leerDatosParaExportar(db: Dexie): Promise<DatosPorTabla> {
+  const datos = await leerTodoDinamico(db);
+  const meta = datos.meta;
+  if (meta !== undefined) {
+    datos.meta = meta.filter((f) => !CLAVES_META_DEL_DISPOSITIVO.includes((f as { clave?: string }).clave ?? ""));
+  }
+  return datos;
+}
+
+const lista = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : []);
+
+/** XP, nivel y puntajes actuales, calculados con las funciones de `domain/` desde los mismos datos que se exportan. */
+export function calcularInformativo(datos: DatosPorTabla, ahora: Instante): Calculado {
+  const maxAhora = lista<{ clave: string; valor: unknown }>(datos.meta).find((f) => f.clave === "maxAhora")?.valor;
+  const xp = xpTotal(
+    {
+      sesiones: lista<Sesion>(datos.sesiones),
+      series: lista<Serie>(datos.series),
+      misiones: lista<MisionHecha>(datos.misiones).map((m) => ({
+        id: m.id,
+        diaLogico: m.diaLogico,
+        instante: m.hechaEn,
+      })),
+      planes: lista<Plan>(datos.plan),
+      pausas: lista<Pausa>(datos.pausas),
+      maxAhora: typeof maxAhora === "number" ? maxAhora : 0,
+    },
+    ahora,
+  ).xp;
+  const atributos: Partial<Record<Atributo, number>> = {};
+  const filas = lista<PuntajeMedido>(datos.puntajesMedidos).sort((a, b) =>
+    a.diaLogico === b.diaLogico ? 0 : a.diaLogico < b.diaLogico ? -1 : 1,
+  );
+  for (const f of filas) atributos[f.atributo] = f.puntaje;
+  // [SUPUESTO] Los logros (F11) no existen todavía: la lista queda vacía hasta que haya con qué calcularlos.
+  return { xp, nivel: nivelDe(xp).nivel, atributos, logros: [] };
+}
+
+/** Arma el archivo (función pura). `exportadoEn` va en ISO UTC. */
+export function armarArchivo(datos: DatosPorTabla, ahora: Instante): ArchivoExportado {
+  return {
+    formato: "argfit",
+    esquema: ESQUEMA_ACTUAL,
+    exportadoEn: new Date(ahora).toISOString(),
+    versionApp: VERSION_APP,
+    datos,
+    calculado: calcularInformativo(datos, ahora),
+  };
+}
+
+export type ArchivoListo = { nombre: string; texto: string };
+
+export async function construirArchivo(db: Dexie, ahora: Instante): Promise<ArchivoListo> {
+  const datos = await leerDatosParaExportar(db);
+  return { nombre: nombreDeArchivo(ahora), texto: JSON.stringify(armarArchivo(datos, ahora)) };
+}
+
+/** `hecha` solo cuando la descarga arrancó o el share se resolvió bien; `cancelada` si la persona canceló. */
+export type Entrega = (archivo: ArchivoListo) => Promise<"hecha" | "cancelada">;
+
+export type ResultadoExportar = { estado: "hecha" | "cancelada"; nombre: string; bytes: number };
+
+/**
+ * Exporta: arma el archivo, lo entrega y, solo si la entrega salió bien, escribe `meta.ultimaExportacion`.
+ * El aviso de datos de salud lo muestra la pantalla antes de llamar acá: cancelar el aviso no llega a esta función.
+ */
+export async function exportarDatos(
+  db: ArgFitDb,
+  generacion: number,
+  ahora: Instante,
+  entregar: Entrega,
+): Promise<ResultadoExportar> {
+  const archivo = await construirArchivo(db, ahora);
+  const estado = await entregar(archivo);
+  if (estado === "hecha") {
+    await escribir(db, [], { generacion }, async () => {
+      await db.meta.put({ clave: "ultimaExportacion", valor: ahora });
+    });
+  }
+  return { estado, nombre: archivo.nombre, bytes: new TextEncoder().encode(archivo.texto).length };
+}
+
+/** Entrega en el navegador: `navigator.share` con el archivo si se puede; si no, una descarga. */
+export const entregarArchivo: Entrega = async ({ nombre, texto }) => {
+  const archivo = new File([texto], nombre, { type: "application/json" });
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.canShare === "function" &&
+    navigator.canShare({ files: [archivo] })
+  ) {
+    try {
+      await navigator.share({ files: [archivo], title: nombre });
+      return "hecha";
+    } catch (e) {
+      if ((e as { name?: string }).name === "AbortError") return "cancelada";
+      // Falló por otra razón: se intenta la descarga.
+    }
+  }
+  const url = URL.createObjectURL(archivo);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombre;
+  document.body.append(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return "hecha";
+};
+
+/**
+ * Exportar la base tal como está cuando la migración falló (REQ-F9-06): se abre en modo dinámico (sin versiones) y se escribe
+ * el archivo con el esquema que tenga en disco, sin `calculado` (las filas pueden tener la forma de una versión vieja).
+ */
+export async function exportarRespaldo(
+  respaldo: Dexie,
+  ahora: Instante,
+  entregar: Entrega,
+): Promise<"hecha" | "cancelada"> {
+  const datos = await leerDatosParaExportar(respaldo);
+  const esquema = lista<{ clave: string; valor: unknown }>(datos.meta).find((f) => f.clave === "esquema")?.valor;
+  const archivo = {
+    formato: "argfit",
+    esquema: typeof esquema === "number" ? esquema : ESQUEMA_ACTUAL,
+    exportadoEn: new Date(ahora).toISOString(),
+    versionApp: VERSION_APP,
+    datos,
+  };
+  return entregar({ nombre: nombreDeArchivo(ahora), texto: JSON.stringify(archivo) });
+}
