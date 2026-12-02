@@ -1,0 +1,233 @@
+// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ejercicioPorId } from "../../catalogo/biblioteca";
+import { ejercicioCarga, parsearKg, pasoDe, validarCargaMinima, validarPaso } from "../../data/ajustes";
+import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
+import { esModoEstricto } from "../../domain/progresion/zonas";
+import type { AjusteEjercicio, ContextoCarga, Ejercicio, EjercicioPropio } from "../../domain/tipos";
+import { Biblioteca } from "./Biblioteca";
+import { propioComoFicha } from "./buscar";
+import { EjercicioPropioForm } from "./EjercicioPropio";
+import { PasoEquipo } from "./Ficha";
+
+afterEach(cleanup);
+
+const ej = (id: string): Ejercicio => {
+  const e = ejercicioPorId(id);
+  if (e === undefined) throw new Error(`falta ${id}`);
+  return e;
+};
+
+const contexto = (zonas: string[] = []): ContextoCarga => ({
+  zonasDeclaradas: zonas,
+  modoPrudente: false,
+  patrones: {},
+  desbloqueos: [],
+  experiencia: "intermedio",
+  sexo: "hombre",
+  pesoCorporal: 75,
+  marca1RM: null,
+  rutina: null,
+});
+const AHORA = new Date(2026, 11, 2, 12, 0).getTime();
+
+describe("paso y carga mínima del equipo (REQ-F2-06)", () => {
+  it("TST-F2-013 un paso de 0 o de 10 kg se rechaza y dice el rango válido; también uno que no va de a 0,25", () => {
+    for (const malo of [0, 10, 0.1, 5.25, -1, Number.NaN]) {
+      const r = validarPaso(malo);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.motivo).toMatch(/0,25.*5/);
+    }
+    expect(validarPaso(0.25)).toEqual({ ok: true, centesimas: 25 });
+    expect(validarPaso(5)).toEqual({ ok: true, centesimas: 500 });
+    expect(validarCargaMinima(501).ok).toBe(false);
+    expect(validarCargaMinima(-1).ok).toBe(false);
+    expect(validarCargaMinima(20)).toEqual({ ok: true, centesimas: 2000 });
+  });
+
+  it("TST-F2-013 el texto con coma o con punto se lee igual y lo que no es un número da null", () => {
+    expect(parsearKg("1,25")).toBe(1.25);
+    expect(parsearKg("0.5")).toBe(0.5);
+    expect(parsearKg("")).toBeNull();
+    expect(parsearKg("1e2")).toBeNull();
+    expect(parsearKg("abc")).toBeNull();
+  });
+
+  it("TST-F2-012 un ejercicio por repeticiones o por segundos no lleva paso en kg", () => {
+    expect(ejercicioCarga(ej("EJ-029"), null).modo).toBe("reps");
+    const ajuste: AjusteEjercicio = { ejercicioId: "EJ-029", paso: 50, cargaMinima: null };
+    expect(pasoDe(ej("EJ-029"), ajuste)).toBe(0);
+  });
+
+  it("TST-F2-013 en la ficha, un paso de 10 kg no se guarda y se ve el rango; uno válido se guarda", async () => {
+    const alGuardar = vi.fn();
+    render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={alGuardar} />);
+    const campo = screen.getByLabelText(/paso de tu equipo/i);
+    fireEvent.change(campo, { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: /guardar paso/i }));
+    expect(alGuardar).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/0,25.*5/);
+    fireEvent.change(campo, { target: { value: "0,5" } });
+    fireEvent.click(screen.getByRole("button", { name: /guardar paso/i }));
+    await waitFor(() => expect(alGuardar).toHaveBeenCalledWith({ ejercicioId: "EJ-025", paso: 50, cargaMinima: null }));
+  });
+
+  it("TST-F2-012 los botones del paso miden 44 px como mínimo y suben y bajan de a 0,25 kg", () => {
+    render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={vi.fn()} />);
+    const mas = screen.getByRole("button", { name: /subir el paso/i });
+    const menos = screen.getByRole("button", { name: /bajar el paso/i });
+    for (const b of [mas, menos]) expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+    fireEvent.click(mas);
+    expect(screen.getByLabelText(/paso de tu equipo/i)).toHaveValue("1,5");
+    fireEvent.click(menos);
+    fireEvent.click(menos);
+    expect(screen.getByLabelText(/paso de tu equipo/i)).toHaveValue("1");
+  });
+});
+
+describe("ejercicio propio (REQ-F2-07)", () => {
+  const rellenar = (nombre: string) => {
+    fireEvent.change(screen.getByLabelText(/^nombre/i), { target: { value: nombre } });
+    fireEvent.change(screen.getByLabelText(/^tipo/i), { target: { value: "fuerza" } });
+    fireEvent.change(screen.getByLabelText(/patrón o zona/i), { target: { value: "tirón" } });
+    fireEvent.change(screen.getByLabelText(/^equipo/i), { target: { value: "máquina" } });
+    fireEvent.click(screen.getByLabelText(/repeticiones/i));
+    fireEvent.change(screen.getByLabelText(/^paso/i), { target: { value: "2,5" } });
+  };
+
+  it("TST-F2-014 sin zonas declaradas, crea 'Remo en máquina Hammer' con zonas 'ninguna' y queda listo para una rutina y para registrar series", async () => {
+    const alGuardar = vi.fn();
+    render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={alGuardar} />);
+    rellenar("Remo en máquina Hammer");
+    fireEvent.click(screen.getByLabelText("Ninguna"));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
+    const propio = alGuardar.mock.calls[0]?.[0] as EjercicioPropio;
+    expect(propio).toMatchObject({
+      nombre: "Remo en máquina Hammer",
+      patron: "tirón",
+      equipo: "máquina",
+      modo: "reps",
+      paso: 250,
+      zonasCargaAlta: ["ninguna"],
+    });
+    expect(propio.id).toMatch(/^P-/);
+    // Después se puede buscar y registrar con las reglas de carga, como uno de la biblioteca ("ninguna" no es una zona).
+    const carga = ejercicioCarga(propioComoFicha(propio), null);
+    expect(carga).toMatchObject({ id: propio.id, modo: "kg", paso: 250, cargaAltaPara: [] });
+    expect(sugerirCarga(carga, { sesiones: [], series: [] }, contexto(), AHORA).regla).toBe("primera-vez");
+  });
+
+  it("TST-F2-015 sin responder la pregunta de zonas no se guarda, se señala la pregunta y el foco va ahí", () => {
+    const alGuardar = vi.fn();
+    render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={alGuardar} />);
+    rellenar("Remo en máquina Hammer");
+    // Nada preseleccionado: ni una zona ni "Ninguna".
+    for (const c of screen.getAllByRole("checkbox")) expect(c).not.toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(alGuardar).not.toHaveBeenCalled();
+    expect(screen.getByText("Falta responder")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /carga mucho alguna de estas zonas/i })).toHaveFocus();
+  });
+
+  it("TST-F2-015 destildar la última zona deja la pregunta sin responder: no queda 'Ninguna' marcada y no se guarda", () => {
+    const alGuardar = vi.fn();
+    render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={alGuardar} />);
+    rellenar("Remo en máquina Hammer");
+    fireEvent.click(screen.getByLabelText("lumbar"));
+    fireEvent.click(screen.getByLabelText("lumbar"));
+    expect(screen.getByLabelText("lumbar")).not.toBeChecked();
+    expect(screen.getByLabelText("Ninguna")).not.toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(alGuardar).not.toHaveBeenCalled();
+    expect(screen.getAllByText("Falta responder")).toHaveLength(1);
+  });
+
+  it("TST-F2-015 destildar 'Ninguna' también deja la pregunta sin responder", () => {
+    const alGuardar = vi.fn();
+    render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={alGuardar} />);
+    rellenar("Remo en máquina Hammer");
+    fireEvent.click(screen.getByLabelText("Ninguna"));
+    fireEvent.click(screen.getByLabelText("Ninguna"));
+    expect(screen.getByLabelText("Ninguna")).not.toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F2-012 un propio por repeticiones: con equipo que lleva carga va en kg con su paso; con peso corporal, en reps sin carga; por segundos, en segundos", () => {
+    const base: EjercicioPropio = {
+      id: "P-m",
+      nombre: "X",
+      tipo: "fuerza",
+      patron: "tirón",
+      equipo: "máquina",
+      modo: "reps",
+      paso: 250,
+      zonasCargaAlta: ["lumbar"],
+    };
+    expect(propioComoFicha(base)).toMatchObject({ paso: 250, cargaMinima: 250, cargaAltaPara: ["lumbar"] });
+    expect(propioComoFicha({ ...base, equipo: "mancuernas" })).toMatchObject({ paso: 250 });
+    expect(propioComoFicha({ ...base, equipo: "peso corporal" })).toMatchObject({ paso: "reps", cargaMinima: 0 });
+    expect(propioComoFicha({ ...base, modo: "segundos" })).toMatchObject({ paso: "segundos", cargaMinima: 0 });
+    expect(propioComoFicha({ ...base, modo: "segundos", equipo: "peso corporal" })).toMatchObject({ paso: "segundos" });
+  });
+
+  it("TST-F2-015 'Ninguna' y las zonas se excluyen entre sí, y sin nombre tampoco se guarda", () => {
+    const alGuardar = vi.fn();
+    render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={alGuardar} />);
+    fireEvent.click(screen.getByLabelText("lumbar"));
+    fireEvent.click(screen.getByLabelText("rodilla"));
+    fireEvent.click(screen.getByLabelText("Ninguna"));
+    expect(screen.getByLabelText("lumbar")).not.toBeChecked();
+    expect(screen.getByLabelText("rodilla")).not.toBeChecked();
+    fireEvent.click(screen.getByLabelText("lumbar"));
+    expect(screen.getByLabelText("Ninguna")).not.toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(alGuardar).not.toHaveBeenCalled();
+    expect(screen.getAllByText("Falta responder").length).toBeGreaterThan(0);
+  });
+
+  it("TST-F2-015 el nombre va de 1 a 60 caracteres", () => {
+    const alGuardar = vi.fn();
+    render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={alGuardar} />);
+    rellenar("x".repeat(61));
+    fireEvent.click(screen.getByLabelText("Ninguna"));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(alGuardar).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/60/);
+  });
+
+  it("TST-F2-016 con zona lumbar, 'Peso muerto sumo' marcado como lumbar queda marcado y usa los topes estrictos de REQ-F6-09", async () => {
+    const alGuardar = vi.fn();
+    render(<EjercicioPropioForm zonasDeclaradas={["lumbar"]} alGuardar={alGuardar} />);
+    rellenar("Peso muerto sumo");
+    fireEvent.click(screen.getByLabelText("lumbar"));
+    expect(screen.getByRole("status")).toHaveTextContent(/lumbar/);
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
+    const propio = alGuardar.mock.calls[0]?.[0] as EjercicioPropio;
+    expect(propio.zonasCargaAlta).toEqual(["lumbar"]);
+    const carga = ejercicioCarga(propioComoFicha(propio), null);
+    expect(esModoEstricto(carga, { zonasDeclaradas: ["lumbar"], modoPrudente: false, desbloqueos: [] }, AHORA)).toEqual(
+      {
+        estricto: true,
+        motivos: ["zona"],
+      },
+    );
+    // En la lista aparece marcado con el nombre de la zona.
+    cleanup();
+    render(
+      <Biblioteca
+        perfil={{ lugar: "gimnasio", equipo: [], zonasSensibles: ["lumbar"] }}
+        bloqueados={[]}
+        alCrearPropio={vi.fn()}
+        propios={[propio]}
+      />,
+    );
+    const marca = screen.getByText("Peso muerto sumo").closest("li");
+    expect(marca).toHaveTextContent(/carga alta para lumbar/i);
+  });
+});

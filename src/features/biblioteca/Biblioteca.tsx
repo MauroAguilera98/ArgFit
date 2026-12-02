@@ -1,0 +1,150 @@
+// REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02
+// Lista de la biblioteca con búsqueda, filtros y marca de carga alta para las zonas declaradas (DES-F2-02, DES-F2-03).
+import { useMemo, useState } from "react";
+import { Link } from "wouter";
+import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
+import { alternativaPara } from "../../domain/disponible";
+import { cargaAltaPara } from "../../domain/progresion/zonas";
+import type { Ejercicio, EjercicioPropio, Perfil } from "../../domain/tipos";
+import { boton, campo, lista, pantalla } from "../estilos";
+import { buscar, crearIndice, type Filtros, opcionesDeFiltros, propioComoFicha } from "./buscar";
+
+export type PerfilBiblioteca = Pick<Perfil, "lugar" | "equipo" | "zonasSensibles">;
+
+type Props = {
+  perfil: PerfilBiblioteca;
+  bloqueados: readonly string[];
+  alCrearPropio: () => void;
+  propios?: readonly EjercicioPropio[];
+  /** Ids retirados: se ven en el historial, no acá (REQ-F2-09). */
+  retirados?: readonly string[];
+  biblioteca?: readonly Ejercicio[];
+};
+
+const FILTROS: { clave: keyof Filtros; etiqueta: string }[] = [
+  { clave: "tipo", etiqueta: "Tipo" },
+  { clave: "patron", etiqueta: "Patrón" },
+  { clave: "musculo", etiqueta: "Músculo" },
+  { clave: "equipo", etiqueta: "Equipo" },
+  { clave: "zona", etiqueta: "Zona de movilidad" },
+];
+
+export function Biblioteca({
+  perfil,
+  bloqueados,
+  alCrearPropio,
+  propios = [],
+  retirados = [],
+  biblioteca = BIBLIOTECA,
+}: Props) {
+  const [texto, setTexto] = useState("");
+  const [filtros, setFiltros] = useState<Filtros>({});
+  const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set());
+  const zonas = zonasDeclaradas(perfil.zonasSensibles);
+  const todos = useMemo(
+    () => [...biblioteca.filter((e) => !retirados.includes(e.id)), ...propios.map(propioComoFicha)],
+    [biblioteca, propios, retirados],
+  );
+  const indice = useMemo(() => crearIndice(todos), [todos]);
+  const opciones = useMemo(() => opcionesDeFiltros(todos), [todos]);
+  const resultados = useMemo(() => buscar(indice, texto, filtros), [indice, texto, filtros]);
+
+  const alternar = (id: string) =>
+    setAbiertas((previas) => {
+      const nuevas = new Set(previas);
+      if (!nuevas.delete(id)) nuevas.add(id);
+      return nuevas;
+    });
+
+  return (
+    <main style={pantalla}>
+      <h1>Biblioteca</h1>
+      <label style={{ display: "grid", gap: 4 }}>
+        Buscar ejercicio
+        <input
+          type="search"
+          style={campo}
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          autoComplete="off"
+        />
+      </label>
+      <div
+        style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", marginTop: 8 }}
+      >
+        {FILTROS.map(({ clave, etiqueta }) => (
+          <label key={clave} style={{ display: "grid", gap: 4 }}>
+            {etiqueta}
+            <select
+              style={campo}
+              value={filtros[clave] ?? ""}
+              onChange={(e) => {
+                const { [clave]: _quitado, ...resto } = filtros;
+                setFiltros(e.target.value === "" ? resto : { ...resto, [clave]: e.target.value });
+              }}
+            >
+              <option value="">Todos</option>
+              {opciones[clave].map((o) => (
+                <option key={o} value={o}>
+                  {o}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      <p role="status" aria-live="polite">
+        {resultados.length === 0 ? "No encontramos ese ejercicio" : `${resultados.length} ejercicios`}
+      </p>
+      {resultados.length === 0 ? (
+        <button type="button" style={boton} onClick={alCrearPropio}>
+          Crear un ejercicio propio
+        </button>
+      ) : (
+        <ul style={lista}>
+          {resultados.map((e) => {
+            const choca = cargaAltaPara(e, zonas);
+            const alt = abiertas.has(e.id) ? alternativaPara(e, zonas, perfil, bloqueados, null, biblioteca) : null;
+            return (
+              <li key={e.id} style={{ border: "1px solid #9ca3af", borderRadius: 8, padding: 12 }}>
+                <Link
+                  href={`/biblioteca/${e.id}`}
+                  style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}
+                >
+                  {e.nombre}
+                </Link>
+                <div>
+                  {e.tipo} · {e.patron} · {e.equipo}
+                </div>
+                {choca.length > 0 && (
+                  <div>
+                    <strong>Carga alta para {choca.join(", ")}</strong>{" "}
+                    <button
+                      type="button"
+                      style={boton}
+                      aria-expanded={abiertas.has(e.id)}
+                      onClick={() => alternar(e.id)}
+                    >
+                      Ver alternativa
+                    </button>
+                    {abiertas.has(e.id) && (
+                      <p>
+                        {alt === null ? (
+                          "No hay una alternativa disponible con tu equipo y tus zonas."
+                        ) : (
+                          <>
+                            Alternativa: <Link href={`/biblioteca/${alt.id}`}>{alt.nombre}</Link>
+                          </>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </main>
+  );
+}

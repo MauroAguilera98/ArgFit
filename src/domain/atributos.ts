@@ -1,0 +1,316 @@
+// REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TASK-D3-02
+// Atributos y rangos (DES-D3-02). Funciones puras; el puntaje de cada día se guarda como hecho (`puntajes.ts`).
+// [SUPUESTO] Los tipos de test son "movilidad", "postura", "resistencia" y "fuerza"; sus `valores` usan las claves de
+// abajo (F3 las fija al guardar). Las marcas de fuerza guardan el 1RM estimado de cada ejercicio en centésimas de kg.
+import { contarSemana, enPausa, type HechosSemana, inicioDeDia } from "./semana";
+import { diaLogico, diasEntre, semanaDe, sumarDias } from "./tiempo";
+import type { Atributo, Instante, Pausa, Perfil, PuntajeMedido, Serie, TestFisico } from "./tipos";
+
+export type Rango = "E" | "D" | "C" | "B" | "A" | "S";
+type Dato = number | string | null;
+export type Medicion = {
+  /** Puntaje entero de 0 a 100, o null si el atributo está "sin medir". */
+  valor: number | null;
+  regla: string;
+  explicacion: string;
+  datos: Record<string, Dato | ReadonlyArray<Record<string, Dato>>>;
+};
+
+/** Estándares de PAR-25 en milésimas de peso corporal, por clave estable del ejercicio base. */
+export const ESTANDARES_PAR25: Readonly<Record<string, number>> = {
+  sentadilla: 2500,
+  "peso-muerto": 3000,
+  "press-banca": 1750,
+  "press-militar": 1100,
+  "remo-con-apoyo": 1500,
+  dominada: 1800,
+  prensa: 5000,
+  "hip-thrust": 3000,
+};
+
+export const ZONAS_MOVILIDAD = ["hombros", "toracica", "cadera", "isquiotibiales", "tobillos"] as const;
+export const ITEMS_POSTURA = ["cabeza", "hombros", "lumbar", "pelvis"] as const;
+
+const SEMANAS_VENTANA = 8;
+const DIAS_VENTANA = SEMANAS_VENTANA * 7;
+/** Margen contra el error de la coma flotante antes de redondear hacia abajo. */
+const EPS = 1e-9;
+const abajo = (x: number) => Math.floor(x + EPS);
+
+export function rangoDe(puntaje: number): Rango {
+  if (!(puntaje >= 0 && puntaje <= 100)) throw new RangeError("ARGFIT-A01: el puntaje va de 0 a 100");
+  if (puntaje < 20) return "E";
+  if (puntaje < 40) return "D";
+  if (puntaje < 60) return "C";
+  if (puntaje < 75) return "B";
+  if (puntaje < 90) return "A";
+  return "S";
+}
+
+const porFecha = (a: TestFisico, b: TestFisico) => a.fecha - b.fecha || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/** Último peso corporal cargado (kg), de cualquier test. */
+export function ultimoPesoCorporal(tests: readonly TestFisico[]): number | null {
+  const conPeso = tests.filter((t) => t.pesoCorporal !== null).sort(porFecha);
+  const ultimo = conPeso[conPeso.length - 1];
+  return ultimo?.pesoCorporal ?? null;
+}
+
+/** Factor de PAR-49 en milésimas. [SUPUESTO] el sexo se guarda como "mujer" u "hombre"; otro valor o vacío = sin dato. */
+function factorSexo(sexo: string): number {
+  const s = sexo.trim().toLowerCase();
+  return s === "mujer" ? 700 : s === "hombre" ? 1000 : 850;
+}
+
+/** Fuerza (PAR-23): promedio de los puntajes de los ejercicios base de las últimas 8 semanas, hacia abajo al final. */
+export function fuerza(
+  series: readonly Serie[],
+  tests: readonly TestFisico[],
+  perfil: Pick<Perfil, "sexo">,
+  ahora: Instante,
+  estandares: Readonly<Record<string, number>> = ESTANDARES_PAR25,
+): Medicion {
+  const regla =
+    "Promedio de los puntajes de los ejercicios base de las últimas 8 semanas: 100 × mín(1, 1RM estimado ÷ peso corporal ÷ estándar del ejercicio). 1RM = peso × (1 + reps ÷ 30), con series de 1 a 10 reps.";
+  const peso = ultimoPesoCorporal(tests.filter((t) => t.fecha <= ahora));
+  if (peso === null) {
+    return {
+      valor: null,
+      regla,
+      explicacion: "Fuerza sin medir: falta tu peso corporal.",
+      datos: { pesoCorporal: null, ejercicios: [] },
+    };
+  }
+  const hoy = diaLogico(ahora);
+  const enVentana = (dia: string) => {
+    const d = diasEntre(dia, hoy);
+    return d >= 0 && d < DIAS_VENTANA;
+  };
+  // Mejor 1RM por ejercicio, en centésimas de kg (coma flotante: se redondea hacia abajo solo el promedio final).
+  const mejor = new Map<string, number>();
+  const anotar = (id: string, rm: number) => mejor.set(id, Math.max(mejor.get(id) ?? 0, rm));
+  for (const s of series) {
+    if (s.calentamiento || !(s.ejercicioId in estandares) || !enVentana(s.diaLogico)) continue;
+    if (s.reps === null || !Number.isInteger(s.reps) || s.reps < 1 || s.reps > 10 || !(s.carga > 0)) continue;
+    anotar(s.ejercicioId, (s.carga * (30 + s.reps)) / 30);
+  }
+  for (const t of tests) {
+    if (t.tipo !== "fuerza" || t.fecha > ahora || !enVentana(diaLogico(t.fecha))) continue;
+    for (const [id, rm] of Object.entries(t.valores)) if (id in estandares && rm > 0) anotar(id, rm);
+  }
+  const factor = factorSexo(perfil.sexo);
+  const ejercicios = [...mejor.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([ejercicioId, rm]) => {
+      const estandar = estandares[ejercicioId] ?? 0;
+      const puntaje = Math.min(100, (100 * rm) / (peso * 100 * (estandar / 1000) * (factor / 1000)));
+      return { ejercicioId, rm1: Math.round(rm), puntaje: Math.round(puntaje * 100) / 100 };
+    });
+  if (ejercicios.length === 0) {
+    return {
+      valor: null,
+      regla,
+      explicacion:
+        "Fuerza sin medir: no hay series de ejercicios base de 1 a 10 repeticiones en las últimas 8 semanas.",
+      datos: { pesoCorporal: peso, ejercicios: [] },
+    };
+  }
+  const promedio = ejercicios.reduce((a, e) => a + e.puntaje, 0) / ejercicios.length;
+  const valor = Math.min(100, abajo(promedio));
+  const detalle = ejercicios.map((e) => `${e.ejercicioId} ${abajo(e.puntaje)}`).join(" y ");
+  return {
+    valor,
+    regla,
+    explicacion: `Fuerza ${valor}: ${detalle}, promedio; peso corporal ${peso} kg.`,
+    datos: { pesoCorporal: peso, ejercicios },
+  };
+}
+
+const enRango = (x: number | undefined, min: number, max: number): x is number =>
+  x !== undefined && Number.isFinite(x) && x >= min && x <= max;
+
+/** Valor de una zona o ítem: el menor entre `<clave>` y `<clave>_<lado>` (el lado peor, PAR-26). */
+function peorLado(valores: Record<string, number>, clave: string): number | undefined {
+  const vistos = Object.entries(valores)
+    .filter(([k]) => k === clave || k.startsWith(`${clave}_`))
+    .map(([, v]) => v);
+  return vistos.length === 0 ? undefined : Math.min(...vistos);
+}
+
+/** Puntaje de un test, o null si el test no sirve (incompleto, con valores fuera de rango o con faltantes). */
+export function puntajeDeTest(atributo: Atributo, t: TestFisico): number | null {
+  if (!t.completo || t.tipo !== atributo) return null;
+  if (atributo === "movilidad") {
+    const v = ZONAS_MOVILIDAD.map((z) => peorLado(t.valores, z));
+    if (!v.every((x) => enRango(x, 0, 4))) return null;
+    return abajo((100 * v.reduce((a, b) => a + b, 0)) / 20);
+  }
+  if (atributo === "postura") {
+    const v = ITEMS_POSTURA.map((z) => peorLado(t.valores, z));
+    if (!v.every((x) => enRango(x, 0, 3))) return null;
+    return abajo((100 * v.reduce((a, b) => a + b, 0)) / 12);
+  }
+  if (atributo === "resistencia") {
+    const f = t.valores.flexiones;
+    const p = t.valores.plancha;
+    if ((f !== undefined && !enRango(f, 0, Number.MAX_SAFE_INTEGER)) || (p !== undefined && !enRango(p, 0, 600)))
+      return null;
+    const partes = [
+      f === undefined ? null : Math.min(100, (100 * f) / 40),
+      p === undefined ? null : Math.min(100, (100 * p) / 180),
+    ].filter((x): x is number => x !== null);
+    if (partes.length === 0) return null;
+    return abajo(partes.reduce((a, b) => a + b, 0) / partes.length);
+  }
+  return null;
+}
+
+function ultimoTest(atributo: Atributo, tests: readonly TestFisico[]): { test: TestFisico; puntaje: number } | null {
+  const validos = tests.filter((t) => puntajeDeTest(atributo, t) !== null).sort(porFecha);
+  const test = validos[validos.length - 1];
+  if (test === undefined) return null;
+  return { test, puntaje: puntajeDeTest(atributo, test) ?? 0 };
+}
+
+const sinMedir = (nombre: string, regla: string, que: string): Medicion => ({
+  valor: null,
+  regla,
+  explicacion: `${nombre} sin medir: ${que}`,
+  datos: { test: null },
+});
+
+export function movilidad(tests: readonly TestFisico[]): Medicion {
+  const regla = "100 × suma de las 5 zonas (el lado peor de cada una, de 0 a 4) ÷ 20.";
+  const u = ultimoTest("movilidad", tests);
+  if (u === null) return sinMedir("Movilidad", regla, "todavía no hay un test completo.");
+  return {
+    valor: u.puntaje,
+    regla,
+    explicacion: `Movilidad ${u.puntaje}: tu último test completo.`,
+    datos: { test: u.test.id, fecha: u.test.fecha },
+  };
+}
+
+export function postura(tests: readonly TestFisico[]): Medicion {
+  const regla = "100 × suma de los 4 ítems del chequeo (de 0 a 3) ÷ 12.";
+  const u = ultimoTest("postura", tests);
+  if (u === null) return sinMedir("Postura", regla, "todavía no hay un chequeo completo.");
+  return {
+    valor: u.puntaje,
+    regla,
+    explicacion: `Postura ${u.puntaje}: tu último chequeo completo.`,
+    datos: { test: u.test.id, fecha: u.test.fecha },
+  };
+}
+
+export function resistencia(tests: readonly TestFisico[]): Medicion {
+  const regla = "Promedio de las pruebas medidas: flexiones (40 = 100 puntos) y plancha (180 s = 100 puntos).";
+  const u = ultimoTest("resistencia", tests);
+  if (u === null) return sinMedir("Resistencia", regla, "todavía no hay un test completo.");
+  const f = u.test.valores.flexiones ?? null;
+  const p = u.test.valores.plancha ?? null;
+  const falta = [
+    f === null ? "las flexiones no se midieron" : null,
+    p === null ? "la plancha no se midió" : null,
+  ].filter(Boolean);
+  return {
+    valor: u.puntaje,
+    regla,
+    explicacion: `Resistencia ${u.puntaje}${falta.length > 0 ? `: ${falta.join(" y ")}, así que se calculó con la otra prueba` : ""}.`,
+    datos: { test: u.test.id, flexiones: f, plancha: p },
+  };
+}
+
+/**
+ * Disciplina (PAR-29): por cada una de las últimas 4 semanas cerradas sin pausa y con plan, `mín(hechas, planificadas)`;
+ * Σ ÷ Σ planificadas × 100, hacia abajo. `[SUPUESTO]` la semana del alta no cuenta si empezó a mitad: una semana cuenta
+ * si su lunes 04:00 es igual o posterior al `inicio` de uso (null = todas cuentan).
+ */
+export function disciplina(
+  hechos: HechosSemana,
+  pausas: readonly Pausa[],
+  inicio: Instante | null,
+  ahora: Instante,
+): Medicion {
+  const regla =
+    "100 × Σ mín(sesiones hechas, planificadas) ÷ Σ planificadas, en las últimas 4 semanas cerradas, sin las semanas en pausa ni las que no tenían plan.";
+  const actual = semanaDe(ahora);
+  const semanas: { semana: string; hechas: number; planificadas: number }[] = [];
+  for (let k = 1; k <= 4; k++) {
+    const semana = sumarDias(actual, -7 * k);
+    if (enPausa(semana, pausas)) continue;
+    if (inicio !== null && inicioDeDia(semana) < inicio) continue;
+    const c = contarSemana(semana, hechos);
+    if (c.planificadas === 0) continue;
+    semanas.push({ ...c, hechas: Math.min(c.hechas, c.planificadas) });
+  }
+  const planificadas = semanas.reduce((a, s) => a + s.planificadas, 0);
+  if (planificadas === 0) {
+    return {
+      valor: null,
+      regla,
+      explicacion: "Disciplina sin medir: todavía no hay una semana completa con plan.",
+      datos: { semanas: [] },
+    };
+  }
+  const hechas = semanas.reduce((a, s) => a + s.hechas, 0);
+  const valor = Math.floor((100 * hechas) / planificadas);
+  return {
+    valor,
+    regla,
+    explicacion: `Disciplina ${valor}: ${hechas} sesiones de ${planificadas} planificadas en ${semanas.length} semanas (las semanas en pausa no cuentan).`,
+    datos: {
+      hechas,
+      planificadas,
+      semanas: semanas.map((s) => ({ semana: s.semana, hechas: s.hechas, planificadas: s.planificadas })),
+    },
+  };
+}
+
+export type RangoMostrado = {
+  /** Mejor rango alcanzado desde la última revalidación, o null si el atributo está sin medir. */
+  rango: Rango | null;
+  /** Puntaje de la medida más reciente ("55 hoy"). */
+  puntajeActual: number | null;
+  /** Ocho semanas o más sin medidas: el rango se muestra atenuado, sin bajar (PAR-41). */
+  aRevalidar: boolean;
+};
+
+/**
+ * Rango mostrado (PAR-21, PAR-22, PAR-41, PAR-42) con las filas de UN atributo. Una pausa de 8 semanas o más entre
+ * dos medidas (o hasta hoy) marca el inicio de una ventana nueva: la medida que la abre fija el rango aunque sea
+ * más baja. Con la hora efectiva como `ahora`, el tiempo solo atenúa, nunca baja el rango.
+ */
+export function rangoMostrado(
+  filas: readonly PuntajeMedido[],
+  ahora: Instante,
+): { valor: RangoMostrado; regla: string; datos: { filas: number; desde: string | null; ultima: string | null } } {
+  const regla =
+    "Mejor rango alcanzado desde la última revalidación; se atenúa a las 8 semanas sin medidas y solo baja con una medida nueva.";
+  const orden = [...filas].sort((a, b) =>
+    a.diaLogico < b.diaLogico ? -1 : a.diaLogico > b.diaLogico ? 1 : a.id < b.id ? -1 : 1,
+  );
+  const ultima = orden[orden.length - 1];
+  if (ultima === undefined) {
+    return {
+      valor: { rango: null, puntajeActual: null, aRevalidar: false },
+      regla,
+      datos: { filas: 0, desde: null, ultima: null },
+    };
+  }
+  let inicioVentana = 0;
+  for (let i = 1; i < orden.length; i++) {
+    const antes = orden[i - 1];
+    const fila = orden[i];
+    if (antes !== undefined && fila !== undefined && diasEntre(antes.diaLogico, fila.diaLogico) >= DIAS_VENTANA)
+      inicioVentana = i;
+  }
+  const ventana = orden.slice(inicioVentana);
+  const mejor = Math.max(...ventana.map((f) => f.puntaje));
+  const aRevalidar = diasEntre(ultima.diaLogico, diaLogico(ahora)) >= DIAS_VENTANA;
+  return {
+    valor: { rango: rangoDe(mejor), puntajeActual: ultima.puntaje, aRevalidar },
+    regla,
+    datos: { filas: ventana.length, desde: ventana[0]?.diaLogico ?? null, ultima: ultima.diaLogico },
+  };
+}

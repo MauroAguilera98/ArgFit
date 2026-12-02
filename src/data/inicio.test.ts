@@ -1,0 +1,215 @@
+// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-005 · TST-F1-010 · TST-F1-011 · TST-F1-017 · TST-F1-019 · TST-F1-032 · TASK-F1-01 · TASK-F1-02
+import "fake-indexeddb/auto";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { modoPrudenteActivo } from "../domain/progresion/zonas";
+import { puedeEntrenar } from "../domain/puedeEntrenar";
+import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
+import { ErrorGeneracion } from "./escribir";
+import {
+  aceptarAviso,
+  confirmarVistoBueno,
+  guardarAptitud,
+  guardarEdad,
+  leerEstadoInicio,
+  marcarRecomendacionVista,
+  responderPerfil,
+} from "./inicio";
+
+let db: ArgFitDb;
+let gen: number;
+beforeEach(async () => {
+  db = crearDb(`argfit-test-${crypto.randomUUID()}`);
+  await db.open();
+  gen = await leerGeneracion(db);
+});
+afterEach(async () => {
+  db.close();
+  await db.delete();
+});
+
+const NO = [false, false, false, false, false, false, false];
+
+describe("aviso y edad (REQ-F1-01, REQ-F1-02, REQ-F1-12)", () => {
+  it("TST-F1-001 aceptar guarda la versión y la fecha, y todavía no crea el perfil", async () => {
+    await aceptarAviso(db, gen, "1", 5_000);
+    const e = await leerEstadoInicio(db);
+    expect(e.aviso).toEqual({ version: "1", fecha: 5_000 });
+    expect(e.perfil).toBeNull();
+  });
+
+  it("TST-F1-002 sin aceptar el aviso no se guarda la edad ni nada del perfil", async () => {
+    await expect(guardarEdad(db, gen, 30, 6_000)).rejects.toThrow();
+    expect(await db.perfil.count()).toBe(0);
+    expect((await leerEstadoInicio(db)).aviso).toBeNull();
+  });
+
+  it("TST-F1-005 con 17 años no se crea ningún perfil ni respuesta; con 18 sí, con el aviso y la edad", async () => {
+    await aceptarAviso(db, gen, "1", 5_000);
+    await expect(guardarEdad(db, gen, 17, 6_000)).rejects.toThrow();
+    for (const edad of [0, 101, 25.5, Number.NaN]) await expect(guardarEdad(db, gen, edad, 6_000)).rejects.toThrow();
+    expect(await db.perfil.count()).toBe(0);
+    expect(await db.aptitud.count()).toBe(0);
+    await guardarEdad(db, gen, 18, 6_000);
+    const p = (await leerEstadoInicio(db)).perfil;
+    expect(p?.edad).toBe(18);
+    expect(p?.avisoAceptado).toEqual({ version: "1", fecha: 5_000 });
+  });
+
+  it("TST-F1-003 una versión nueva del aviso se acepta sin borrar ningún dato anterior", async () => {
+    await aceptarAviso(db, gen, "1", 5_000);
+    await guardarEdad(db, gen, 30, 6_000);
+    await responderPerfil(db, gen, { campo: "objetivo", valor: "fuerza" });
+    await aceptarAviso(db, gen, "2", 9_000);
+    const e = await leerEstadoInicio(db);
+    expect(e.aviso).toEqual({ version: "2", fecha: 9_000 });
+    expect(e.perfil?.avisoAceptado).toEqual({ version: "2", fecha: 9_000 });
+    expect(e.perfil?.edad).toBe(30);
+    expect(e.perfil?.objetivo).toBe("fuerza");
+    expect(e.respondidas).toEqual(["objetivo"]);
+  });
+
+  it("TST-F1-032 la escritura pasa por escribir(): con otra generación no se guarda nada", async () => {
+    await expect(aceptarAviso(db, gen + 1, "1", 5_000)).rejects.toBeInstanceOf(ErrorGeneracion);
+    expect((await leerEstadoInicio(db)).aviso).toBeNull();
+  });
+});
+
+describe("aptitud y visto bueno (REQ-F1-03, REQ-F1-04)", () => {
+  async function conPerfil() {
+    await aceptarAviso(db, gen, "1", 5_000);
+    await guardarEdad(db, gen, 30, 6_000);
+  }
+
+  it("TST-F1-007 con 7 'no' queda una fila de aptitud y el modo prudente apagado", async () => {
+    await conPerfil();
+    await guardarAptitud(db, gen, NO, 7_000, "apt-7000");
+    const e = await leerEstadoInicio(db);
+    expect(e.aptitudes).toHaveLength(1);
+    expect(modoPrudenteActivo(e.aptitudes)).toBe(false);
+  });
+
+  it("TST-F1-009 con menos de 7 respuestas no se guarda nada", async () => {
+    await conPerfil();
+    await expect(guardarAptitud(db, gen, NO.slice(0, 6), 7_000, "apt-7000")).rejects.toThrow();
+    expect(await db.aptitud.count()).toBe(0);
+  });
+
+  it("TST-F1-008 un sí activa el modo prudente y TST-F1-010 el visto bueno lo apaga y guarda la fecha", async () => {
+    await conPerfil();
+    await guardarAptitud(db, gen, [false, false, false, false, true, false, false], 7_000, "apt-7000");
+    expect(modoPrudenteActivo((await leerEstadoInicio(db)).aptitudes)).toBe(true);
+    await confirmarVistoBueno(db, gen, 8_000);
+    const e = await leerEstadoInicio(db);
+    expect(modoPrudenteActivo(e.aptitudes)).toBe(false);
+    expect(e.aptitudes[0]?.vistoBuenoEn).toBe(8_000);
+  });
+
+  it("TST-F1-011 volver a responder crea otra fila (nunca pisa) y un sí nuevo vuelve a activar el modo prudente", async () => {
+    await conPerfil();
+    await guardarAptitud(db, gen, [false, false, false, false, true, false, false], 7_000, "apt-7000");
+    await confirmarVistoBueno(db, gen, 8_000);
+    await guardarAptitud(db, gen, [false, false, true, false, false, false, false], 9_000, "apt-9000");
+    const e = await leerEstadoInicio(db);
+    expect(e.aptitudes).toHaveLength(2);
+    expect(modoPrudenteActivo(e.aptitudes)).toBe(true);
+  });
+
+  it("TST-F1-007 un doble toque no duplica la fila: con el mismo id y dos instantes distintos queda una sola", async () => {
+    await conPerfil();
+    await Promise.all([
+      guardarAptitud(db, gen, NO, 7_000, "apt-toque"),
+      guardarAptitud(db, gen, NO, 7_001, "apt-toque"),
+    ]);
+    expect(await db.aptitud.count()).toBe(1);
+    // Gana la primera escritura: la segunda no la pisa.
+    expect((await db.aptitud.get("apt-toque"))?.fecha).toBe(7_000);
+  });
+
+  it("TST-F1-011 dos respuestas con ids distintos son dos filas, aunque sean del mismo instante", async () => {
+    await conPerfil();
+    await guardarAptitud(db, gen, NO, 7_000, "apt-a");
+    await guardarAptitud(db, gen, NO, 7_000, "apt-b");
+    expect(await db.aptitud.count()).toBe(2);
+  });
+
+  it("TST-F1-009 un id vacío o con una fecha no finita no guarda nada", async () => {
+    await conPerfil();
+    await expect(guardarAptitud(db, gen, NO, 7_000, "")).rejects.toThrow();
+    await expect(guardarAptitud(db, gen, NO, Number.NaN, "apt-x")).rejects.toThrow();
+    expect(await db.aptitud.count()).toBe(0);
+  });
+
+  it("TST-F1-008 la recomendación médica queda como vista solo al tocar Seguir y eso se guarda con el id de la fila", async () => {
+    await conPerfil();
+    expect((await leerEstadoInicio(db)).recomendacionVista).toBeNull();
+    await guardarAptitud(db, gen, [false, false, false, false, true, false, false], 7_000, "apt-si");
+    expect((await leerEstadoInicio(db)).recomendacionVista).toBeNull();
+    await marcarRecomendacionVista(db, gen, "apt-si");
+    const e = await leerEstadoInicio(db);
+    expect(e.recomendacionVista).toBe("apt-si");
+    // Lo demás de meta.inicio sigue intacto.
+    expect(e.aviso).toEqual({ version: "1", fecha: 5_000 });
+  });
+
+  it("TST-F1-008 las demás escrituras del inicio no borran la marca de recomendación vista", async () => {
+    await conPerfil();
+    await guardarAptitud(db, gen, [true, false, false, false, false, false, false], 7_000, "apt-si");
+    await marcarRecomendacionVista(db, gen, "apt-si");
+    await responderPerfil(db, gen, { campo: "objetivo", valor: "fuerza" });
+    await aceptarAviso(db, gen, "1", 9_000);
+    expect((await leerEstadoInicio(db)).recomendacionVista).toBe("apt-si");
+  });
+});
+
+describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06)", () => {
+  async function conPerfil() {
+    await aceptarAviso(db, gen, "1", 5_000);
+    await guardarEdad(db, gen, 30, 6_000);
+  }
+
+  it("TST-F1-017 cada respuesta se guarda al tocar, con las anteriores intactas, y queda en 'respondidas'", async () => {
+    await conPerfil();
+    await responderPerfil(db, gen, { campo: "objetivo", valor: "fuerza" });
+    await responderPerfil(db, gen, { campo: "dias", valor: 3 });
+    const e = await leerEstadoInicio(db);
+    expect(e.perfil).toMatchObject({ objetivo: "fuerza", diasPorSemana: 3, edad: 30 });
+    expect(e.respondidas).toEqual(["objetivo", "dias"]);
+  });
+
+  it("TST-F1-014 una respuesta inválida no se guarda ni se marca respondida", async () => {
+    await conPerfil();
+    await expect(responderPerfil(db, gen, { campo: "zonas", valor: [] })).rejects.toThrow();
+    await expect(responderPerfil(db, gen, { campo: "equipo", valor: [] })).rejects.toThrow();
+    const e = await leerEstadoInicio(db);
+    expect(e.respondidas).toEqual([]);
+    expect(e.perfil?.zonasSensibles).toEqual([]);
+  });
+
+  it("TST-F1-019 una escritura rechazada no deja nada a medias: ni el dato ni la marca de respondida", async () => {
+    await conPerfil();
+    await expect(responderPerfil(db, gen + 1, { campo: "sentado", valor: true })).rejects.toBeInstanceOf(
+      ErrorGeneracion,
+    );
+    const e = await leerEstadoInicio(db);
+    expect(e.respondidas).toEqual([]);
+    expect(e.perfil?.trabajoSentado).toBe(false);
+  });
+
+  it("TST-F1-016 'ninguna' queda como respuesta explícita y TST-F1-018 con aptitud habilita entrenar", async () => {
+    await conPerfil();
+    await responderPerfil(db, gen, { campo: "zonas", valor: ["ninguna"] });
+    await guardarAptitud(db, gen, NO, 7_000, "apt-7000");
+    const e = await leerEstadoInicio(db);
+    expect(puedeEntrenar(e.perfil, e.aptitudes)).toBe(true);
+  });
+
+  it("TST-F1-017 elegir gimnasio descarta un equipo de casa guardado antes", async () => {
+    await conPerfil();
+    await responderPerfil(db, gen, { campo: "lugar", valor: "casa" });
+    await responderPerfil(db, gen, { campo: "equipo", valor: ["bandas"] });
+    await responderPerfil(db, gen, { campo: "lugar", valor: "gimnasio" });
+    const e = await leerEstadoInicio(db);
+    expect(e.perfil?.equipo).toEqual([]);
+    expect(e.respondidas).not.toContain("equipo");
+  });
+});

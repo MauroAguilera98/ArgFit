@@ -1,12 +1,12 @@
 ---
-version: 0.4.0
+version: 0.5.0
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -39,7 +39,7 @@ Peso corporal (D40, respondida por Mauro: a): opcional, de 30 a 250 kg, se carga
 
 ### REQ-F1-01 · Aviso de salud antes de usar la app · Must
 
-CUANDO la persona abre la app sin haber aceptado la versión vigente del aviso de salud, EL SISTEMA DEBE mostrar el aviso completo (la app no diagnostica ni trata, no reemplaza a un profesional, y ante dolor hay que parar) y NO DEBE mostrar ninguna otra pantalla hasta que la persona lo acepte con un toque explícito, salvo exportar y borrar sus datos (P2, D39). El sistema guarda la versión del texto y la fecha de aceptación. `[NECESITA ACLARACIÓN: texto final del aviso; lo aprueba Mauro antes de la Fase 5]`
+CUANDO la persona abre la app sin haber aceptado la versión vigente del aviso de salud, EL SISTEMA DEBE mostrar el aviso completo (la app no diagnostica ni trata, no reemplaza a un profesional, y ante dolor hay que parar) y NO DEBE mostrar ninguna otra pantalla hasta que la persona lo acepte con un toque explícito, salvo exportar y borrar sus datos (P2, D39). El sistema guarda la versión del texto y la fecha de aceptación. El texto es el de "Textos aprobados" (D42).
 
 #### TST-F1-001 · feliz
 Dado que la app se abre por primera vez
@@ -83,7 +83,7 @@ Y no avanza
 
 ### REQ-F1-03 · Cuestionario de aptitud · Must
 
-EL SISTEMA DEBE pedir las 7 preguntas de sí o no de PAR-47 antes de la primera sesión de entrenamiento, con una respuesta explícita en cada una (sin opción preseleccionada). SI alguna respuesta es "sí", ENTONCES EL SISTEMA DEBE recomendar consultar a un médico antes de empezar y activar el modo prudente (REQ-F6-11) en todos los ejercicios. `[NECESITA ACLARACIÓN: texto final de las 7 preguntas; lo aprueba Mauro]`
+EL SISTEMA DEBE pedir las 7 preguntas de sí o no de PAR-47 antes de la primera sesión de entrenamiento, con una respuesta explícita en cada una (sin opción preseleccionada). SI alguna respuesta es "sí", ENTONCES EL SISTEMA DEBE recomendar consultar a un médico antes de empezar y activar el modo prudente (REQ-F6-11) en todos los ejercicios. Las preguntas son las de "Textos aprobados" (D42).
 
 #### TST-F1-007 · feliz
 Dado que la persona declaró una edad válida
@@ -255,6 +255,78 @@ Dado que la persona tiene el perfil listo
 Cuando entra a la dirección de inicio por un enlace directo
 Entonces el sistema la lleva a su plan
 Y el perfil no cambia
+
+### REQ-F1-12 · Términos y privacidad · Must
+
+EL SISTEMA DEBE mostrar los términos de uso y privacidad de "Textos aprobados" (D42) desde un enlace en la pantalla del aviso de salud y desde el menú en cualquier momento, sin conexión. Aceptar el aviso DEBE incluir aceptar la versión vigente de los términos, y EL SISTEMA DEBE guardar esa versión con la fecha. CUANDO cambia la versión de los términos, EL SISTEMA DEBE volver a pedir la aceptación como en REQ-F1-01.
+
+#### TST-F1-031 · feliz
+Dado que la persona está en la pantalla del aviso de salud
+Cuando toca "Términos y privacidad"
+Entonces ve los 8 puntos de los términos y vuelve al aviso con 1 toque
+
+#### TST-F1-032 · negativo
+Dado una persona que aceptó la versión 1 de los términos
+Cuando la app trae la versión 2
+Entonces vuelve a ver el aviso con los términos nuevos antes de cualquier otra pantalla, salvo exportar y borrar sus datos
+
+## Textos aprobados (D42)
+
+Aprobados por Mauro el 2026-12-02. Antes del lanzamiento público los revisan un profesional de la salud y un abogado (PAR-45). Viven en `src/catalogo/aviso.ts` con su número de versión.
+
+### Aviso de salud (versión 1)
+
+**Antes de empezar**
+
+ArgFit te ayuda a ordenar tu entrenamiento de fuerza, movilidad y postura. No es un servicio médico.
+
+- No diagnostica ni trata lesiones o enfermedades, y no reemplaza a un médico, un kinesiólogo ni un profesor de educación física.
+- Las sugerencias de carga son reglas generales y conservadoras. No conocen tu cuerpo como un profesional que te ve en persona.
+- **Si algo te duele, pará.** Con un dolor de 4 o más sobre 10, o con un dolor punzante, la app corta ese ejercicio. Si el dolor sigue o vuelve, consultá a un profesional.
+- Si tenés una lesión, una enfermedad o estás embarazada, consultá a un médico antes de empezar.
+- Tus datos quedan solo en este dispositivo. Nada se manda a internet.
+
+Entrenás bajo tu responsabilidad.
+
+[ Acepto ]
+
+### Cuestionario de aptitud (7 preguntas, sí o no)
+
+Intro: *Antes de tu primer entrenamiento, respondé estas 7 preguntas. Si alguna es "sí", te vamos a recomendar que consultes a un médico y vamos a ir más despacio con las cargas hasta que te dé el visto bueno.*
+
+1. ¿Algún médico te dijo que tenés un problema del corazón, o que solo deberías hacer actividad física con control médico?
+2. ¿Sentís dolor en el pecho cuando hacés actividad física, o lo sentiste en el último mes estando en reposo?
+3. ¿Te mareaste hasta perder el equilibrio o te desmayaste alguna vez en el último año?
+4. ¿Tenés algún problema en huesos, articulaciones o columna que empeore cuando hacés ejercicio?
+5. ¿Tomás medicación para la presión o para el corazón?
+6. ¿Estás embarazada o tuviste un parto en los últimos 6 meses?
+7. ¿Hay alguna otra razón médica por la que no deberías hacer actividad física?
+
+Pantalla con algún "sí": *Te recomendamos consultar a un médico antes de empezar. Mientras tanto, la app va a ir con cuidado: sube las cargas a la mitad de lo normal en todos los ejercicios. Cuando tengas el visto bueno, avisá desde tu perfil.*
+
+Nota: la pregunta 6 suma "o tuviste un parto en los últimos 6 meses" a lo que dice PAR-47 (embarazo). Si no la querés, se saca.
+
+### Términos de uso, privacidad y derechos (versión 1)
+
+> **Borrador, no es asesoramiento legal.** Antes del lanzamiento público tiene que revisarlo un abogado, igual que un profesional de la salud revisa las reglas (PAR-45). En Argentina, por ejemplo, la Ley 24.240 de Defensa del Consumidor no permite renunciar a toda responsabilidad, y la Ley 25.326 regula los datos personales, sobre todo los de salud. Para el grupo de prueba de hasta 20 personas alcanza como aviso claro.
+
+Se muestra con un enlace "Términos y privacidad" en la pantalla del aviso de salud, y queda siempre en el menú. Aceptar el aviso incluye aceptar estos términos; la versión y la fecha se guardan juntas.
+
+**1. Qué es ArgFit.** Una herramienta para registrar y ordenar tu entrenamiento. Es información general, no un servicio médico, de kinesiología ni de entrenamiento personal.
+
+**2. Uso bajo tu responsabilidad.** Vos decidís qué ejercicios hacés, con qué carga y cómo. ArgFit no supervisa tu técnica ni tu estado de salud, y no se hace responsable por lesiones, daños o perjuicios que resulten de cómo uses la app o de seguir sus sugerencias, en la medida en que la ley lo permita. Si tenés dudas sobre tu salud, consultá a un profesional antes de entrenar.
+
+**3. Mayores de 18.** La app es solo para personas mayores de edad.
+
+**4. Tus datos.** Todo lo que cargás (perfil, respuestas de salud, entrenamientos) se guarda solo en este dispositivo. ArgFit no tiene servidores, no manda tus datos a internet ni los comparte con nadie. Podés exportarlos o borrarlos cuando quieras desde "Mis datos". Si borrás los datos del navegador o cambiás de celular sin exportar, se pierden: no hay copia en otro lado.
+
+**5. Sin garantías.** La app se ofrece "tal como está". Puede tener errores, y las reglas de carga son generales y pueden cambiar en versiones nuevas.
+
+**6. Derechos reservados.** © 2026 Mauro Aguilera. Todos los derechos reservados. El nombre ArgFit, el diseño, el código, los textos de los ejercicios y las imágenes son propiedad de su autor. No se pueden copiar, distribuir ni usar con fines comerciales sin permiso.
+
+**7. Cambios.** Si estos términos o el aviso de salud cambian, la app te los muestra de nuevo para que los aceptes. Mientras tanto, podés exportar o borrar tus datos igual (D39).
+
+**8. Contacto.** `[NECESITA ACLARACIÓN: contacto; Mauro no pone ninguno por ahora, se completa antes del lanzamiento público]`
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

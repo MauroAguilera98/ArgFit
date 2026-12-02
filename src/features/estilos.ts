@@ -1,0 +1,17 @@
+// REQ-F1-10 · REQ-F2-01 · TST-F1-017 · TASK-F2-02
+// Estilos compartidos de las pantallas: objetivos táctiles de 44 px como mínimo y 16 px de margen (REQ-F1-10).
+import type { CSSProperties } from "react";
+
+export const boton: CSSProperties = {
+  minHeight: 44,
+  minWidth: 44,
+  padding: "8px 16px",
+  fontSize: 16,
+  cursor: "pointer",
+};
+
+export const campo: CSSProperties = { minHeight: 44, fontSize: 16, padding: "8px 12px", boxSizing: "border-box" };
+
+export const pantalla: CSSProperties = { padding: 16, maxWidth: 640, margin: "0 auto", fontSize: 16, lineHeight: 1.4 };
+
+export const lista: CSSProperties = { listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 };

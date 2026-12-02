@@ -1,0 +1,173 @@
+// REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02
+// Ficha de un ejercicio: cómo se hace, errores, cuándo parar y las zonas que carga (DES-F2-01, DES-F2-02).
+import { useState } from "react";
+import { Link } from "wouter";
+import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
+import { MENSAJE_CARGA_MINIMA, MENSAJE_PASO, parsearKg, validarCargaMinima, validarPaso } from "../../data/ajustes";
+import { alternativaPara } from "../../domain/disponible";
+import { kgTexto } from "../../domain/progresion/topes";
+import { cargaAltaPara } from "../../domain/progresion/zonas";
+import type { AjusteEjercicio, Ejercicio } from "../../domain/tipos";
+import { boton, campo, lista, pantalla } from "../estilos";
+import type { PerfilBiblioteca } from "./Biblioteca";
+
+type Props = {
+  ejercicio: Ejercicio;
+  perfil: PerfilBiblioteca;
+  bloqueados: readonly string[];
+  retirado?: boolean;
+  biblioteca?: readonly Ejercicio[];
+  /** Si viene, la ficha deja editar el paso y la carga mínima del equipo (REQ-F2-06). */
+  ajuste?: { actual: AjusteEjercicio | null; alGuardar: (a: AjusteEjercicio) => void | Promise<void> };
+};
+
+const textoPaso = (e: Ejercicio) =>
+  typeof e.paso === "number" ? `${kgTexto(e.paso)} kg` : e.paso === "segundos" ? "por segundos" : "por repeticiones";
+
+export function Ficha({ ejercicio: e, perfil, bloqueados, retirado = false, biblioteca = BIBLIOTECA, ajuste }: Props) {
+  const zonas = zonasDeclaradas(perfil.zonasSensibles);
+  const choca = cargaAltaPara(e, zonas);
+  const [viendo, setViendo] = useState(false);
+  const alt = viendo ? alternativaPara(e, zonas, perfil, bloqueados, null, biblioteca) : null;
+  return (
+    <main style={pantalla}>
+      <h1>{e.nombre}</h1>
+      {retirado && (
+        <p role="status">Este ejercicio está retirado: queda en tu historial, pero no se puede sumar a una rutina.</p>
+      )}
+      {choca.length > 0 && (
+        <section role="note" style={{ border: "2px solid #b45309", borderRadius: 8, padding: 12 }}>
+          <strong>Carga alta para {choca.join(", ")}</strong>
+          <div>
+            <button type="button" style={boton} aria-expanded={viendo} onClick={() => setViendo((v) => !v)}>
+              Ver alternativa
+            </button>
+          </div>
+          {viendo && (
+            <p data-testid="alternativa">
+              {alt === null ? (
+                "No hay una alternativa disponible con tu equipo y tus zonas."
+              ) : (
+                <>
+                  Alternativa: <Link href={`/biblioteca/${alt.id}`}>{alt.nombre}</Link>
+                </>
+              )}
+            </p>
+          )}
+        </section>
+      )}
+      <dl>
+        <dt>Tipo</dt>
+        <dd>{e.tipo}</dd>
+        <dt>{e.tipo === "movilidad" ? "Zona" : "Patrón"}</dt>
+        <dd>{e.patron}</dd>
+        <dt>Músculos</dt>
+        <dd>{e.musculos.join(", ")}</dd>
+        <dt>Equipo</dt>
+        <dd>{e.equipo}</dd>
+        <dt>Dónde</dt>
+        <dd>{e.lugar}</dd>
+        <dt>Nivel</dt>
+        <dd>{e.nivel}</dd>
+        <dt>Zonas que carga mucho</dt>
+        <dd>{e.cargaAltaPara.length === 0 ? "ninguna" : e.cargaAltaPara.join(", ")}</dd>
+        <dt>Paso</dt>
+        <dd>{textoPaso(e)}</dd>
+      </dl>
+      {ajuste !== undefined && !retirado && (
+        <PasoEquipo ejercicio={e} ajuste={ajuste.actual} alGuardar={ajuste.alGuardar} />
+      )}
+      <h2>Cómo se hace</h2>
+      <ol>
+        {e.pasos.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ol>
+      {e.errores.length > 0 && (
+        <>
+          <h2>Errores comunes</h2>
+          <ul style={lista}>
+            {e.errores.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      <h2>Cuándo parar</h2>
+      <p>{e.cuandoParar}</p>
+    </main>
+  );
+}
+
+type PropsPaso = {
+  ejercicio: Ejercicio;
+  ajuste: AjusteEjercicio | null;
+  alGuardar: (ajuste: AjusteEjercicio) => void | Promise<void>;
+};
+
+/** "Paso de tu equipo" (REQ-F2-06): de 0,25 a 5 kg con botones de 44 px, y la carga mínima del equipo (D2). */
+export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
+  const fichaPaso = typeof ejercicio.paso === "number" ? ejercicio.paso : null;
+  const [paso, setPaso] = useState(fichaPaso === null ? "" : kgTexto(ajuste?.paso ?? fichaPaso));
+  const [minima, setMinima] = useState(kgTexto(ajuste?.cargaMinima ?? ejercicio.cargaMinima));
+  const [error, setError] = useState<string | null>(null);
+  if (fichaPaso === null) return null;
+
+  const mover = (delta: number) => {
+    const kg = parsearKg(paso);
+    if (kg === null) return;
+    const nuevo = Math.min(5, Math.max(0.25, Math.round((kg + delta) * 100) / 100));
+    setPaso(kgTexto(Math.round(nuevo * 100)));
+    setError(null);
+  };
+  async function guardar() {
+    const p = validarPaso(parsearKg(paso));
+    const m = validarCargaMinima(parsearKg(minima));
+    if (!p.ok || !m.ok) {
+      setError(!p.ok ? MENSAJE_PASO : MENSAJE_CARGA_MINIMA);
+      return;
+    }
+    setError(null);
+    // Si coincide con la ficha se guarda null: así un cambio de la ficha en una actualización sigue valiendo.
+    await alGuardar({
+      ejercicioId: ejercicio.id,
+      paso: p.centesimas === fichaPaso ? null : p.centesimas,
+      cargaMinima: m.centesimas === ejercicio.cargaMinima ? null : m.centesimas,
+    });
+  }
+  return (
+    <section>
+      <h2>Tu equipo</h2>
+      <div style={{ display: "flex", alignItems: "end", gap: 8, flexWrap: "wrap" }}>
+        <button type="button" style={boton} aria-label="Bajar el paso" onClick={() => mover(-0.25)}>
+          −
+        </button>
+        <label style={{ display: "grid", gap: 4 }}>
+          Paso de tu equipo (kg)
+          <input
+            style={{ ...campo, width: 96 }}
+            inputMode="decimal"
+            value={paso}
+            onChange={(e) => setPaso(e.target.value)}
+          />
+        </label>
+        <button type="button" style={boton} aria-label="Subir el paso" onClick={() => mover(0.25)}>
+          +
+        </button>
+      </div>
+      <label style={{ display: "grid", gap: 4, marginTop: 8 }}>
+        Carga mínima de tu equipo (kg)
+        <input
+          style={{ ...campo, width: 96 }}
+          inputMode="decimal"
+          value={minima}
+          onChange={(e) => setMinima(e.target.value)}
+        />
+      </label>
+      {error !== null && <p role="alert">{error}</p>}
+      <button type="button" style={{ ...boton, marginTop: 8 }} onClick={() => void guardar()}>
+        Guardar paso y carga mínima
+      </button>
+    </section>
+  );
+}

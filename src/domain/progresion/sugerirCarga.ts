@@ -1,0 +1,412 @@
+// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TASK-D3-03
+// Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
+import { diasEntre, semanaDe } from "../tiempo";
+import type {
+  BajadaCarga,
+  Centesimas,
+  ContextoCarga,
+  EjercicioCarga,
+  Instante,
+  ReglaCarga,
+  Serie,
+  Sesion,
+  Sugerencia,
+} from "../tipos";
+import { compararSesiones, ordenarSeries, ordenarSesiones } from "../tipos";
+import { RANGOS, relojAtrasado, separarSeries } from "../validacion";
+import {
+  bajadaGanadora,
+  bajadasDeCarga,
+  diasSinEntrenar,
+  esMalaSesion,
+  frenoPorDolor,
+  hayCorteDolor,
+  PORCENTAJE_DESBLOQUEO,
+  PORCENTAJE_MALA_SESION,
+  porcentajePorPausa,
+  rangoBajado,
+} from "./bajadas";
+import { cargaInicial, datosIniciales } from "./inicial";
+import {
+  acotarSemanal,
+  kgTexto,
+  maximoPorTope,
+  SALTO_REPS,
+  SALTO_SEGUNDOS,
+  superaTope,
+  TOPE_REPS,
+  TOPE_SEGUNDOS,
+  TOPES,
+} from "./topes";
+import { esModoEstricto } from "./zonas";
+
+export type HistorialPatron = { sesiones: readonly Sesion[]; series: readonly Serie[] };
+
+/** Una sesión terminada con las series de trabajo de este ejercicio, en el orden fijo. */
+type RegistroEjercicio = {
+  sesion: Sesion;
+  trabajo: Serie[];
+  /** Series planificadas válidas: las primeras N de la sesión en el orden fijo, sin reemplazar las inválidas por extras. */
+  plan: Serie[];
+  /** Alguna de las series planificadas está fuera de PAR-40: no se sube. */
+  planInvalida: boolean;
+  /** Series planificadas de la foto del plan, o null si el ejercicio no estaba en la foto. */
+  planificadas: number | null;
+  rango: { min: number; max: number } | null;
+};
+
+const terminada = (s: Sesion) => s.estado === "completa" || s.estado === "incompleta";
+
+function registros(ejercicio: EjercicioCarga, h: HistorialPatron): { regs: RegistroEjercicio[]; marcadas: string[] } {
+  const sesiones = ordenarSesiones(h.sesiones.filter(terminada));
+  const propias = ordenarSeries(h.series, h.sesiones).filter((s) => s.ejercicioId === ejercicio.id);
+  // Paso 1: se ignoran las series fuera de PAR-40 y quedan marcadas para revisión (también las de calentamiento).
+  const { validas, marcadas } = separarSeries(propias, ejercicio.modo);
+  const validasIds = new Set(validas.map((s) => s.id));
+  const regs: RegistroEjercicio[] = [];
+  for (const sesion of sesiones) {
+    const trabajoTodas = propias.filter((s) => s.sesionId === sesion.id && !s.calentamiento);
+    const foto = sesion.fotoPlan.find((e) => e.ejercicioId === ejercicio.id);
+    const planificadas = foto === undefined ? null : foto.series;
+    // Las planificadas son las primeras N tal como se cargaron; una inválida no se reemplaza por una extra.
+    const planTodas = planificadas === null ? trabajoTodas : trabajoTodas.slice(0, planificadas);
+    const plan = planTodas.filter((s) => validasIds.has(s.id));
+    if (plan.length === 0) continue;
+    regs.push({
+      sesion,
+      trabajo: trabajoTodas.filter((s) => validasIds.has(s.id)),
+      plan,
+      planInvalida: plan.length < planTodas.length,
+      planificadas,
+      rango: foto === undefined ? null : { min: foto.repsMin, max: foto.repsMax },
+    });
+  }
+  return { regs, marcadas };
+}
+
+const baseDe = (r: RegistroEjercicio): Centesimas => Math.min(...r.plan.map((s) => s.carga));
+
+function cumple(
+  ejercicio: EjercicioCarga,
+  r: RegistroEjercicio,
+  base: Centesimas,
+  max: number,
+  rirExigido: number,
+): boolean {
+  if (r.planificadas === null || r.planificadas <= 0 || r.planInvalida || r.plan.length < r.planificadas) return false;
+  return r.plan.every((s) => {
+    if (s.rir === null || s.rir < rirExigido) return false;
+    if (ejercicio.modo === "segundos") return s.segundos !== null && s.segundos >= max;
+    if (ejercicio.modo === "kg" && s.carga !== base) return false;
+    return s.reps !== null && s.reps >= max;
+  });
+}
+
+function rangoVigente(r: RegistroEjercicio, contexto: ContextoCarga): { min: number; max: number } {
+  if (contexto.rutina !== null && contexto.rutina.creadaEn > r.sesion.inicio) {
+    return { min: contexto.rutina.repsMin, max: contexto.rutina.repsMax };
+  }
+  return (
+    r.rango ??
+    (contexto.rutina === null ? { min: 0, max: 0 } : { min: contexto.rutina.repsMin, max: contexto.rutina.repsMax })
+  );
+}
+
+export function sugerirCarga(
+  ejercicio: EjercicioCarga,
+  historial: HistorialPatron,
+  contexto: ContextoCarga,
+  ahora: Instante,
+): Sugerencia {
+  if (!Number.isFinite(ahora)) {
+    // La hora no sirve: no hay nada que calcular ni nada que subir.
+    return {
+      carga: null,
+      repsMin: 0,
+      repsMax: null,
+      segMax: null,
+      regla: "sin-sugerencia",
+      explicacion: "Sin sugerencia: la fecha del dispositivo no es válida. Revisá el reloj.",
+      datos: datosIniciales(TOPES.normal.rir),
+      topeSesion: null,
+      topeSemana: null,
+    };
+  }
+  const estricto = esModoEstricto(ejercicio, contexto, ahora).estricto;
+  const topes = estricto ? TOPES.estricto : TOPES.normal;
+  const { regs, marcadas } = registros(ejercicio, historial);
+  // Reloj atrasado: `ahora` es anterior al instante de la última sesión (inicio o última serie confirmada).
+  const instantes = [...historial.sesiones.map((x) => x.inicio), ...historial.series.map((x) => x.confirmadaEn)].filter(
+    Number.isFinite,
+  );
+  const reloj = relojAtrasado(ahora, instantes.length === 0 ? null : Math.max(...instantes));
+  const ultima = regs[regs.length - 1];
+  if (ultima === undefined) {
+    // Paso 2: primera vez en este ejercicio (D20).
+    const inicial = cargaInicial(ejercicio, contexto);
+    return {
+      ...inicial,
+      datos: {
+        ...inicial.datos,
+        rirExigido: topes.rir,
+        estricto,
+        marcadasParaRevision: marcadas,
+        relojAtrasado: reloj,
+      },
+    };
+  }
+  const rango = rangoVigente(ultima, contexto);
+  const lunes = semanaDe(ahora);
+  const antesDelLunes = regs.filter((r) => r.sesion.diaLogico < lunes);
+  const refReg = antesDelLunes[antesDelLunes.length - 1] ?? regs.find((r) => r.sesion.diaLogico >= lunes) ?? ultima;
+  const sinCarga = ejercicio.modo !== "kg";
+  const base = sinCarga ? null : baseDe(ultima);
+  let referencia = sinCarga ? null : baseDe(refReg);
+  const rirExigido = topes.rir;
+  const seriesPlan = ultima.plan;
+  const cumpleSubida = cumple(ejercicio, ultima, base ?? 0, rango.max, rirExigido);
+
+  // Paso 6: freno por dolor del patrón (se lee en todas las series, de cualquier sesión, también válidas o no).
+  // [SUPUESTO] Un ejercicio con dolor que no está en `contexto.patrones` frena todos los patrones mientras dure la
+  // ventana (fail-closed) y `datos.dolorSinPatron` lo indica.
+  const patronDe = (id: string) => (id === ejercicio.id ? ejercicio.patron : contexto.patrones[id]);
+  const porSesion = ordenarSesiones(historial.sesiones)
+    .map((sesion) => {
+      const propias = historial.series.filter((x) => x.sesionId === sesion.id);
+      const delPatron = propias.filter((x) => patronDe(x.ejercicioId) === ejercicio.patron);
+      const sinPatron = propias.filter((x) => patronDe(x.ejercicioId) === undefined && hayCorteDolor(x));
+      return { sesion, delPatron, sinPatron, series: [...delPatron, ...sinPatron] };
+    })
+    .filter((x) => x.series.length > 0);
+  const terminadasP = porSesion.filter((x) => terminada(x.sesion));
+  const abiertasP = porSesion.filter((x) => !terminada(x.sesion));
+  const frenado = frenoPorDolor(terminadasP, abiertasP);
+  const dolorSinPatron = frenado && [...terminadasP.slice(-2), ...abiertasP].some((x) => x.sinPatron.length > 0);
+  const delPatron = terminadasP.filter((x) => x.delPatron.length > 0);
+  const ultimaDelPatron = delPatron[delPatron.length - 1];
+  const diasSinPatron = ultimaDelPatron === undefined ? null : diasSinEntrenar(ultimaDelPatron.sesion.diaLogico, ahora);
+
+  // Paso 5: bajadas (cada una sobre la base; gana la más baja, sin acumular).
+  const ultimasDos = regs.slice(-2);
+  const dosMalas =
+    ultimasDos.length === 2 && ultimasDos.every((r) => esMalaSesion(r.trabajo, r.rango?.min ?? null, ejercicio.modo));
+  const desbloqueo = contexto.desbloqueos
+    .filter((d) => d.ejercicioId === ejercicio.id)
+    .reduce<number | null>((m, d) => (m === null || d.fecha > m ? d.fecha : m), null);
+  const desbloqueoPendiente = desbloqueo !== null && desbloqueo > ultima.sesion.inicio;
+
+  // D28: si la primera sesión de esta semana vino de una bajada (pausa, mala sesión o desbloqueo), la referencia semanal
+  // es el mínimo entre la referencia y la carga bajada durante toda la semana, no solo en la sesión siguiente.
+  const primeraSemana = regs.find((r) => r.sesion.diaLogico >= lunes);
+  const previaAlLunes = antesDelLunes[antesDelLunes.length - 1];
+  if (!sinCarga && referencia !== null && primeraSemana !== undefined && previaAlLunes !== undefined) {
+    const baseP = baseDe(previaAlLunes);
+    const patronAntes = delPatron.filter((x) => compararSesiones(x.sesion, primeraSemana.sesion) < 0);
+    const ultimaAntes = patronAntes[patronAntes.length - 1];
+    const dosAntes = antesDelLunes.slice(-2);
+    const desbloqueoAntes = contexto.desbloqueos.some(
+      (d) =>
+        d.ejercicioId === ejercicio.id &&
+        d.fecha > previaAlLunes.sesion.inicio &&
+        d.fecha <= primeraSemana.sesion.inicio,
+    );
+    const bajadaSemana = bajadaGanadora(
+      bajadasDeCarga({
+        base: baseP,
+        paso: ejercicio.paso,
+        cargaMinima: ejercicio.cargaMinima,
+        diasSinPatron:
+          ultimaAntes === undefined ? null : diasEntre(ultimaAntes.sesion.diaLogico, primeraSemana.sesion.diaLogico),
+        dosMalas:
+          dosAntes.length === 2 && dosAntes.every((r) => esMalaSesion(r.trabajo, r.rango?.min ?? null, ejercicio.modo)),
+        desbloqueoPendiente: desbloqueoAntes,
+      }).filter((b) => b.carga < baseP),
+    );
+    if (bajadaSemana !== null) referencia = Math.min(referencia, bajadaSemana.carga);
+  }
+
+  let regla: ReglaCarga = ultima.planificadas === null ? "sin-plan" : "misma-carga";
+  let carga: Centesimas | null = base;
+  let subeRango = false;
+  let bajadas: BajadaCarga[] = [];
+  let bajaMax: { porcentaje: number; regla: ReglaCarga } | null = null;
+
+  // Paso 7: progresión. Sube solo con todas las series planificadas hechas, con la carga base, al tope y con el RIR exigido.
+  const subir = cumpleSubida && !frenado && !reloj;
+  if (cumpleSubida && !subir) regla = frenado ? "freno-dolor" : "reloj-atrasado";
+  if (subir) {
+    if (base !== null && referencia !== null && ejercicio.paso > 0) {
+      const propuesta = base + ejercicio.paso;
+      if (superaTope(propuesta, base, topes.sesion) || superaTope(propuesta, referencia, topes.semana)) {
+        subeRango = true;
+      } else {
+        carga = propuesta;
+        regla = "doble-progresion";
+      }
+    } else {
+      subeRango = true;
+    }
+  }
+
+  if (base !== null) {
+    bajadas = bajadasDeCarga({
+      base,
+      paso: ejercicio.paso,
+      cargaMinima: ejercicio.cargaMinima,
+      diasSinPatron,
+      dosMalas,
+      desbloqueoPendiente,
+    }).filter((b) => b.carga < base);
+    const ganadora = bajadaGanadora(bajadas);
+    if (ganadora !== null && carga !== null && ganadora.carga < carga) {
+      carga = ganadora.carga;
+      regla = ganadora.regla;
+      subeRango = false;
+      referencia = Math.min(referencia ?? ganadora.carga, ganadora.carga);
+    }
+  } else {
+    const porcentajes: { regla: ReglaCarga; porcentaje: number }[] = [];
+    if (desbloqueoPendiente) porcentajes.push({ regla: "bajada-desbloqueo", porcentaje: PORCENTAJE_DESBLOQUEO });
+    const pausa = diasSinPatron === null ? 0 : porcentajePorPausa(diasSinPatron);
+    if (pausa > 0) porcentajes.push({ regla: "bajada-pausa", porcentaje: pausa });
+    if (dosMalas) porcentajes.push({ regla: "bajada-mala-sesion", porcentaje: PORCENTAJE_MALA_SESION });
+    // Sin carga en kg no hay carga que bajar: la bajada acorta el tope del rango (D29). `carga` queda en 0.
+    bajadas = porcentajes.map((b) => ({ ...b, carga: 0 }));
+    bajaMax = porcentajes.reduce<{ porcentaje: number; regla: ReglaCarga } | null>(
+      (m, b) => (m === null || b.porcentaje > m.porcentaje ? b : m),
+      null,
+    );
+    if (bajaMax !== null) {
+      regla = bajaMax.regla;
+      subeRango = false;
+    }
+  }
+
+  // Paso 8: acotar siempre al tope semanal.
+  let acotada = false;
+  if (carga !== null && referencia !== null) {
+    const r = acotarSemanal(carga, referencia, topes.semana, ejercicio.paso);
+    carga = r.carga;
+    acotada = r.acotada;
+  }
+  if (carga !== null && carga > RANGOS.cargaMax) {
+    // PAR-40: ninguna salida pasa de 500 kg.
+    carga = RANGOS.cargaMax;
+    if (regla === "doble-progresion") regla = "misma-carga";
+  }
+  const esBajada = regla.startsWith("bajada-");
+  if (acotada && !esBajada) {
+    regla = "tope-semanal";
+    subeRango = false;
+  } else if (subeRango) {
+    regla = "sube-rango";
+  }
+
+  // Rango: sube +2 reps (o +5 s) hasta 15 reps (60 s); al llegar, propone una variante. Las bajadas lo acortan (D29).
+  const salto = ejercicio.modo === "segundos" ? SALTO_SEGUNDOS : SALTO_REPS;
+  const techo = ejercicio.modo === "segundos" ? TOPE_SEGUNDOS : TOPE_REPS;
+  const alTecho = rango.max >= techo;
+  const nuevoMax =
+    bajaMax !== null
+      ? rangoBajado(rango.max, rango.min, bajaMax.porcentaje, ejercicio.modo)
+      : subeRango
+        ? Math.max(rango.max, Math.min(techo, rango.max + salto))
+        : rango.max;
+  const variante: Sugerencia["variante"] =
+    subeRango && alTecho
+      ? { patron: ejercicio.patron, criterio: sinCarga ? "mas-dificil" : "saltos-mas-chicos" }
+      : undefined;
+  const bajada = bajadas.find((b) => b.regla === regla);
+
+  const sugerencia: Sugerencia = {
+    carga,
+    repsMin: rango.min,
+    repsMax: ejercicio.modo === "segundos" ? null : nuevoMax,
+    segMax: ejercicio.modo === "segundos" ? nuevoMax : null,
+    regla,
+    explicacion: explicar(ejercicio, regla, {
+      carga,
+      base,
+      referencia,
+      paso: ejercicio.paso,
+      series: seriesPlan.length,
+      max: rango.max,
+      nuevoMax,
+      rir: rirExigido,
+      sesion: topes.sesion,
+      semana: topes.semana,
+      variante: variante !== undefined,
+      porcentaje: bajada?.porcentaje ?? 0,
+      dias: diasSinPatron ?? 0,
+      minimo: rango.min,
+    }),
+    datos: {
+      base,
+      referencia,
+      rirExigido,
+      estricto,
+      seriesPlanificadas: ultima.planificadas ?? ultima.plan.length,
+      seriesUsadas: seriesPlan.length,
+      marcadasParaRevision: marcadas,
+      relojAtrasado: reloj,
+      dolorSinPatron,
+      diasSinPatron,
+      bajadas,
+    },
+    topeSesion: base === null ? null : maximoPorTope(base, topes.sesion),
+    topeSemana: referencia === null ? null : maximoPorTope(referencia, topes.semana),
+  };
+  return variante === undefined ? sugerencia : { ...sugerencia, variante };
+}
+
+type DatosTexto = {
+  carga: Centesimas | null;
+  base: Centesimas | null;
+  referencia: Centesimas | null;
+  paso: Centesimas;
+  series: number;
+  max: number;
+  nuevoMax: number;
+  rir: number;
+  sesion: number;
+  semana: number;
+  variante: boolean;
+  porcentaje: number;
+  dias: number;
+  minimo: number;
+};
+
+const pct = (milesimas: number) => String(milesimas / 10).replace(".", ",");
+
+function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): string {
+  const unidad = ejercicio.modo === "segundos" ? "s" : "reps";
+  const cargaTxt = d.carga === null ? "" : `${kgTexto(d.carga)} kg: `;
+  switch (regla) {
+    case "doble-progresion":
+      return `${cargaTxt}+${kgTexto(d.paso)} kg porque hiciste las ${d.series} series de ${d.max} con RIR ${d.rir}.`;
+    case "sube-rango": {
+      const motivo =
+        d.carga === null
+          ? `hiciste las ${d.series} series de ${d.max} ${unidad} con RIR ${d.rir}`
+          : `subir ${kgTexto(d.paso)} kg pasaría el tope por sesión (${pct(d.sesion)} %) o el semanal (${pct(d.semana)} %)`;
+      const fin = d.variante ? ` Ya estás en ${d.nuevoMax} ${unidad}: probá una variante del mismo patrón.` : "";
+      return `${cargaTxt}el tope del rango sube a ${d.nuevoMax} ${unidad} porque ${motivo}.${fin}`;
+    }
+    case "tope-semanal":
+      return `${cargaTxt}bajamos al tope semanal (${pct(d.semana)} % sobre ${kgTexto(d.referencia ?? 0)} kg).`;
+    case "bajada-mala-sesion":
+      return `${cargaTxt}−${d.porcentaje} % porque 2 sesiones seguidas no llegaron al mínimo del rango (${d.minimo} ${unidad}) o terminaron con RIR 0.`;
+    case "bajada-pausa":
+      return `${cargaTxt}−${d.porcentaje} % porque pasaron ${d.dias} días sin entrenar este patrón.`;
+    case "bajada-desbloqueo":
+      return `${cargaTxt}−${d.porcentaje} % al volver después de desbloquear el ejercicio, con topes más bajos por 14 días.`;
+    case "freno-dolor":
+      return `${cargaTxt}misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube.`;
+    case "reloj-atrasado":
+      return `${cargaTxt}misma carga: la fecha del dispositivo es anterior a tu última sesión; revisá el reloj antes de subir.`;
+    case "sin-plan":
+      return `${cargaTxt}misma carga: la última sesión no tenía este ejercicio en el plan, así que no se sube.`;
+    default:
+      return `${cargaTxt}misma carga: todavía no hiciste las ${d.series} series al tope (${d.max} ${unidad}) con RIR ${d.rir} o más.`;
+  }
+}

@@ -1,0 +1,151 @@
+// REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TASK-D3-08
+// Semana cumplida, racha y pausas (DES-D3-07). Funciones puras: la hora entra como argumento.
+// [SUPUESTO] `ahora` en `racha` y `validarPausa` es la hora que decide el llamador: para la racha, la hora efectiva
+// `máx(ahora, meta.maxAhora)` (DES-D3, reglas comunes); para validar una pausa nueva, la hora real del dispositivo.
+import { diasEntre, semanaDe, sumarDias } from "./tiempo";
+import type { DiaLogico, Instante, Pausa, Plan, Serie, Sesion } from "./tipos";
+
+const HORA_DE_CORTE = 4;
+
+/** Instante local de las 04:00 de un día lógico (el lunes 04:00 abre la semana, PAR-55). */
+export function inicioDeDia(dia: DiaLogico): Instante {
+  sumarDias(dia, 0); // valida el formato y que la fecha exista
+  const [a, m, d] = dia.split("-").map(Number) as [number, number, number];
+  return new Date(a, m - 1, d, HORA_DE_CORTE, 0, 0, 0).getTime();
+}
+
+/** ⌈2n/3⌉ en enteros: ⌊(2n + 2) / 3⌋ (PAR-53). */
+export function minimoParaCumplir(planificadas: number): number {
+  return Math.floor((2 * planificadas + 2) / 3);
+}
+
+/** Planificadas de una semana: días de entrenamiento del plan vigente el lunes 04:00 de esa semana `[SUPUESTO]`. */
+export function planificadasDe(semana: DiaLogico, planes: readonly Plan[]): number {
+  const lunes = inicioDeDia(semana);
+  let vigente: Plan | null = null;
+  for (const p of planes) {
+    if (p.desde <= lunes && (vigente === null || p.desde > vigente.desde)) vigente = p;
+  }
+  return vigente === null ? 0 : new Set(vigente.diasSemana).size;
+}
+
+const dolorDeCorte = (s: Serie) => s.dolor >= 4 || s.punzante;
+
+/**
+ * Sesión hecha (D31): sesión de fuerza terminada con al menos una serie de trabajo, o cortada por dolor.
+ * Una sesión en curso no cuenta todavía; una vacía, tampoco.
+ */
+export function sesionHecha(sesion: Sesion, series: readonly Serie[]): boolean {
+  if (sesion.tipo !== "fuerza") return false;
+  if (sesion.estado !== "completa" && sesion.estado !== "incompleta") return false;
+  return series.some((s) => s.sesionId === sesion.id && (!s.calentamiento || dolorDeCorte(s)));
+}
+
+export type HechosSemana = { sesiones: readonly Sesion[]; series: readonly Serie[]; planes: readonly Plan[] };
+export type SemanaContada = { semana: DiaLogico; hechas: number; planificadas: number };
+export type EstadoDeSemana = "cumplida" | "no cumplida" | "en pausa" | "sin plan";
+export type EstadoSemana = SemanaContada & { estado: EstadoDeSemana; minimo: number };
+
+/** La semana (lunes) está dentro de alguna pausa declarada. */
+export function enPausa(semana: DiaLogico, pausas: readonly Pausa[]): boolean {
+  return pausas.some((p) => p.semanaDesde <= semana && semana <= p.semanaHasta);
+}
+
+/** Cuenta las sesiones hechas y las planificadas de una semana. */
+export function contarSemana(semana: DiaLogico, hechos: HechosSemana): SemanaContada {
+  const ultimo = sumarDias(semana, 6);
+  const hechas = hechos.sesiones.filter(
+    (s) => s.diaLogico >= semana && s.diaLogico <= ultimo && sesionHecha(s, hechos.series),
+  ).length;
+  return { semana, hechas, planificadas: planificadasDe(semana, hechos.planes) };
+}
+
+function clasificar(c: SemanaContada, pausas: readonly Pausa[]): EstadoSemana {
+  const minimo = minimoParaCumplir(c.planificadas);
+  let estado: EstadoDeSemana;
+  if (enPausa(c.semana, pausas)) estado = "en pausa";
+  else if (c.planificadas === 0) estado = "sin plan";
+  else estado = c.hechas >= minimo ? "cumplida" : "no cumplida";
+  return { ...c, estado, minimo };
+}
+
+export function estadoSemana(semana: DiaLogico, hechos: HechosSemana, pausas: readonly Pausa[]): EstadoSemana {
+  return clasificar(contarSemana(semana, hechos), pausas);
+}
+
+export function semanaCumplida(semana: DiaLogico, hechos: HechosSemana, pausas: readonly Pausa[] = []): boolean {
+  return estadoSemana(semana, hechos, pausas).estado === "cumplida";
+}
+
+/**
+ * Racha (PAR-54): semanas cerradas hacia atrás; cumplida suma 1, en pausa o sin plan no suman ni cortan, no cumplida
+ * corta. La semana en curso suma solo cuando se cumple. Una semana que falta en la lista corta `[SUPUESTO]`: el
+ * llamador pasa todas las semanas desde la primera con plan.
+ */
+export function racha(semanas: readonly SemanaContada[], pausas: readonly Pausa[], ahora: Instante): number {
+  const porSemana = new Map(semanas.map((s) => [s.semana, s]));
+  const actual = semanaDe(ahora);
+  const primera = semanas.reduce<DiaLogico | null>((min, s) => (min === null || s.semana < min ? s.semana : min), null);
+  if (primera === null) return 0;
+  let total = 0;
+  const enCurso = porSemana.get(actual);
+  if (enCurso !== undefined && clasificar(enCurso, pausas).estado === "cumplida") total += 1;
+  for (let w = sumarDias(actual, -7); w >= primera; w = sumarDias(w, -7)) {
+    const c = porSemana.get(w);
+    if (c === undefined) break;
+    const { estado } = clasificar(c, pausas);
+    if (estado === "en pausa" || estado === "sin plan") continue;
+    if (estado === "cumplida") total += 1;
+    else break;
+  }
+  return total;
+}
+
+export type ResultadoPausa =
+  | { ok: true }
+  | { ok: false; codigo: "formato" | "orden" | "duracion" | "pasada" | "superpuesta"; motivo: string };
+
+const esLunes = (dia: DiaLogico) => semanaDe(inicioDeDia(dia)) === dia;
+const falla = (codigo: Extract<ResultadoPausa, { ok: false }>["codigo"], motivo: string): ResultadoPausa => ({
+  ok: false,
+  codigo,
+  motivo,
+});
+
+/** REQ-F8-06: de 1 a 4 semanas seguidas, desde la semana actual o una futura, sin superponerse con otra pausa. */
+export function validarPausa(
+  pausa: Pick<Pausa, "id" | "semanaDesde" | "semanaHasta">,
+  pausas: readonly Pausa[],
+  ahora: Instante,
+): ResultadoPausa {
+  let lunes: boolean;
+  try {
+    lunes = esLunes(pausa.semanaDesde) && esLunes(pausa.semanaHasta);
+  } catch {
+    return falla("formato", "Las fechas de la pausa no son válidas.");
+  }
+  if (!lunes) return falla("formato", "La pausa se declara por semanas completas, de lunes a lunes.");
+  const dias = diasEntre(pausa.semanaDesde, pausa.semanaHasta);
+  if (dias < 0) return falla("orden", "La pausa tiene que terminar en la misma semana en que empieza o después.");
+  const semanas = dias / 7 + 1;
+  if (semanas < 1 || semanas > 4) return falla("duracion", "Una pausa dura de 1 a 4 semanas seguidas.");
+  if (pausa.semanaDesde < semanaDe(ahora)) {
+    return falla("pasada", "La pausa empieza en la semana actual o en una futura, no en una pasada.");
+  }
+  const choca = pausas.some(
+    (o) => o.id !== pausa.id && o.semanaDesde <= pausa.semanaHasta && pausa.semanaDesde <= o.semanaHasta,
+  );
+  if (choca) return falla("superpuesta", "Esas semanas ya están dentro de otra pausa.");
+  return { ok: true };
+}
+
+/**
+ * Terminar antes cierra la pausa al final de la semana actual; las semanas que faltaban dejan de estar en pausa.
+ * `[SUPUESTO]` una pausa que todavía no empezó se cancela entera (devuelve null); una ya terminada no cambia.
+ */
+export function terminarPausaAntes(pausa: Pausa, ahora: Instante): Pausa | null {
+  const actual = semanaDe(ahora);
+  if (pausa.semanaDesde > actual) return null;
+  if (pausa.semanaHasta <= actual) return pausa;
+  return { ...pausa, semanaHasta: actual, terminoAntes: true };
+}
