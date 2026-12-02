@@ -1,4 +1,4 @@
-// REQ-F9-06 · REQ-F8-08 · REQ-F7-05 · REQ-F6-12 · TST-F8-019 · TST-F9-013 · TST-F7-013 · TST-F6-041 · TASK-D2-01 · TASK-D3-01 · TASK-D3-03
+// REQ-F9-06 · REQ-F8-08 · REQ-F7-05 · REQ-F6-12 · TST-F8-019 · TST-F9-013 · TST-F7-013 · TST-F6-041 · TASK-D2-01 · TASK-D3-01 · TASK-D3-03 · TASK-F2-01 · TASK-F1-01
 // Tipos compartidos de las filas guardadas (DES-D2-01). Solo hechos: XP, nivel, racha y logros se calculan (DES-D1-03).
 // [SUPUESTO] El diseño enumera qué guarda cada tabla pero no cada campo; los nombres y tipos de abajo salen de esa
 // descripción y las TASK de cada feature los afinan (con su migración si cambia el almacenamiento).
@@ -44,7 +44,14 @@ export type Perfil = {
   unidades: Unidad;
 };
 
-export type Aptitud = { id: string; fecha: Instante; respuestas: boolean[]; vistoBuenoMedico: boolean };
+export type Aptitud = {
+  id: string;
+  fecha: Instante;
+  respuestas: boolean[];
+  vistoBuenoMedico: boolean;
+  /** Fecha en que la persona confirmó el visto bueno de un médico (REQ-F1-04). [SUPUESTO] campo opcional: no cambia el esquema. */
+  vistoBuenoEn?: Instante;
+};
 
 export type Confirmacion = {
   id: string;
@@ -336,4 +343,46 @@ export type Sugerencia = {
   topeSemana: Centesimas | null;
   /** Al llegar al tope del rango (15 reps o 60 s) la app propone una variante del mismo patrón. */
   variante?: { patron: string; criterio: "saltos-mas-chicos" | "mas-dificil" };
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Biblioteca de ejercicios (F2). [SUPUESTO] El tipo `Ejercicio` se agrega acá (lote 3): DES-F2-01 lo ubica en
+// `domain/tipos.ts` y la fila de TASK-F2-01 no lista este archivo.
+// ---------------------------------------------------------------------------------------------------------------
+
+export type EquipoEjercicio =
+  | "barra"
+  | "mancuernas"
+  | "peso corporal"
+  | "bandas"
+  | "máquina"
+  | "polea"
+  | "barra de dominadas";
+export type LugarEjercicio = "gimnasio" | "gimnasio y casa";
+export type NivelEjercicio = "principiante" | "intermedio";
+
+/** Ficha de un ejercicio de la biblioteca (DES-F2-01). `paso` en centésimas de kg, o `"reps"` / `"segundos"` si no lleva kg. */
+export type Ejercicio = {
+  /** `EJ-NNN`: no se reutiliza nunca (REQ-F2-09). */
+  id: string;
+  nombre: string;
+  tipo: TipoSesion;
+  /** Patrón de fuerza, zona de movilidad o "postura". */
+  patron: string;
+  musculos: string[];
+  equipo: EquipoEjercicio;
+  lugar: LugarEjercicio;
+  nivel: NivelEjercicio;
+  /** Zonas para las que carga mucho (PAR-43); vacío = "ninguna". */
+  cargaAltaPara: string[];
+  paso: Centesimas | "reps" | "segundos";
+  cargaMinima: Centesimas;
+  /** Alternativas por zona (ids), en orden de preferencia. */
+  alternativas: Record<string, string[]>;
+  /** Cómo se hace: 1 a 5 pasos. */
+  pasos: string[];
+  /** Errores comunes: 0 a 3. */
+  errores: string[];
+  /** Cuándo parar: dolor de 4 o más, o punzante (PAR-34). */
+  cuandoParar: string;
 };

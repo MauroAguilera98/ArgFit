@@ -1,0 +1,426 @@
+// REQ-F6-13 · TST-F6-044 · TST-F6-036 · TST-F6-037 · TASK-D3-07
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import type { Aptitud, Desbloqueo, EjercicioCarga, Serie, Sesion } from "../tipos";
+import { sugerirCarga } from "./sugerirCarga";
+import { modoPrudenteActivo } from "./zonas";
+
+// REQ-F6-13 pide 10.000 historiales: corren en unos 2 s, así que no hace falta una variable de entorno que los baje.
+const CORRIDAS = 10_000;
+const SEMILLA = 20_261_202;
+
+// ============================================================================================================
+// ORÁCULO. Escrito aparte, desde PAR-32, PAR-33, PAR-36, PAR-37 y PAR-44. No importa nada de `progresion/` (solo los
+// tipos y, más abajo, el motor que se prueba): la fecha, el lunes, la base, la referencia y el modo estricto se
+// derivan acá, de las etiquetas, las zonas, el cuestionario y el historial, sin usar el contexto del motor.
+// ============================================================================================================
+const MS_DIA = 86_400_000;
+/** PAR-32 y PAR-33 (normal) y PAR-44 (estricto), en milésimas. */
+const TOPE_SESION = { normal: 50, estricto: 25 } as const;
+const TOPE_SEMANA = { normal: 100, estricto: 50 } as const;
+
+/** Número de día lógico (día local con corte a las 04:00, PAR-55). */
+function numeroDeDia(t: number): number {
+  const f = new Date(t);
+  const d = f.getHours() < 4 ? new Date(f.getFullYear(), f.getMonth(), f.getDate() - 1) : f;
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / MS_DIA);
+}
+/** El lunes de la semana de un número de día (el 0 de la época fue jueves). */
+const lunesDe = (n: number) => n - ((n + 3) % 7);
+const numero = (id: string) => Number(id.split(":").pop());
+
+type Caso = {
+  ejercicio: EjercicioCarga;
+  sesiones: Sesion[];
+  series: Serie[];
+  zonas: string[];
+  aptitudes: Aptitud[];
+  desbloqueos: Desbloqueo[];
+  ahora: number;
+};
+
+type Veredicto = { cota: number | null; motivos: string[] };
+
+/** Cuánto tiene que valer como máximo la sugerencia según las reglas, o null si no hay carga en kg. */
+function oraculo(c: Caso): Veredicto {
+  const motivos: string[] = [];
+  if (c.ejercicio.modo !== "kg") return { cota: null, motivos };
+  const terminadas = c.sesiones
+    .filter((s) => s.estado === "completa" || s.estado === "incompleta")
+    .sort((a, b) => (a.diaLogico !== b.diaLogico ? (a.diaLogico < b.diaLogico ? -1 : 1) : a.inicio - b.inicio));
+  const propios = c.series.filter((s) => s.ejercicioId === c.ejercicio.id);
+  const registros = terminadas
+    .map((sesion) => {
+      const trabajo = propios
+        .filter((s) => s.sesionId === sesion.id && !s.calentamiento)
+        .sort((a, b) => numero(a.id) - numero(b.id));
+      const foto = sesion.fotoPlan.find((e) => e.ejercicioId === c.ejercicio.id);
+      const plan = foto === undefined ? trabajo : trabajo.slice(0, foto.series);
+      return { sesion, trabajo, plan, planificadas: foto?.series ?? null, minimo: foto?.repsMin ?? null };
+    })
+    .filter((r) => r.plan.length > 0);
+  const ultima = registros[registros.length - 1];
+  if (ultima === undefined) return { cota: null, motivos: ["sin historial: no se compara"] };
+  const baseDe = (r: (typeof registros)[number]) => Math.min(...r.plan.map((s) => s.carga));
+  const base = baseDe(ultima);
+
+  // Modo estricto (PAR-44): etiquetas de la ficha contra las zonas, cuestionario sin visto bueno, o desbloqueo reciente (D12).
+  const hoy = numeroDeDia(c.ahora);
+  const ultimaAptitud = [...c.aptitudes].sort((a, b) => a.fecha - b.fecha).pop();
+  const prudente = ultimaAptitud?.respuestas.includes(true) === true && ultimaAptitud.vistoBuenoMedico === false;
+  const desbloqueoReciente = c.desbloqueos.some(
+    (d) => d.ejercicioId === c.ejercicio.id && hoy - numeroDeDia(d.fecha) < 14,
+  );
+  const estricto = c.ejercicio.cargaAltaPara.some((z) => c.zonas.includes(z)) || prudente || desbloqueoReciente;
+  const k = estricto ? "estricto" : "normal";
+
+  // Referencia semanal (PAR-33): la carga de la última sesión antes del lunes; si no hay, la primera de esta semana.
+  const lunes = lunesDe(hoy);
+  const antes = registros.filter((r) => numeroDeDia(r.sesion.inicio) < lunes);
+  const refReg = antes[antes.length - 1] ?? registros.find((r) => numeroDeDia(r.sesion.inicio) >= lunes) ?? ultima;
+  const referencia = baseDe(refReg);
+
+  let cota = Number.POSITIVE_INFINITY;
+  const acotar = (valor: number, motivo: string) => {
+    if (valor < cota) cota = valor;
+    motivos.push(motivo);
+  };
+  // PAR-32 y PAR-33 en aritmética entera, siempre, aunque la base ya pasara el tope.
+  acotar(Math.floor((base * (1000 + TOPE_SESION[k])) / 1000), "tope por sesión");
+  acotar(Math.floor((referencia * (1000 + TOPE_SEMANA[k])) / 1000), "tope semanal");
+
+  // Dolor en el patrón en las 2 últimas sesiones terminadas, o en una abierta; y reloj atrasado: no sube.
+  const delPatron = (s: Sesion) => c.series.filter((x) => x.sesionId === s.id);
+  const corta = (x: Serie) => x.dolor >= 4 || x.punzante;
+  const conPatron = terminadas.filter((s) => delPatron(s).length > 0);
+  const abiertas = c.sesiones.filter(
+    (s) => s.estado !== "completa" && s.estado !== "incompleta" && delPatron(s).length > 0,
+  );
+  if ([...conPatron.slice(-2), ...abiertas].some((s) => delPatron(s).some(corta))) acotar(base, "dolor en el patrón");
+  const ultimoInstante = Math.max(...c.sesiones.map((s) => s.inicio), ...c.series.map((s) => s.confirmadaEn));
+  if (c.ahora < ultimoInstante) acotar(base, "reloj atrasado");
+  // Sin todas las series planificadas hechas, no sube.
+  if (ultima.planificadas !== null && ultima.plan.length < ultima.planificadas) acotar(base, "series sin hacer");
+
+  // Bajadas (PAR-36 y PAR-37): cada una sobre la base, sin acumular; la carga no pasa de la más baja que aplica.
+  const bajada = (pct: number, motivo: string) => {
+    const piso = Math.max(c.ejercicio.cargaMinima, Math.floor((base * (100 - pct)) / 100));
+    if (piso < base) acotar(piso, motivo);
+  };
+  const ultimasDos = registros.slice(-2);
+  const mala = (r: (typeof registros)[number]) =>
+    r.trabajo.some((s) => s.rir === 0 || (r.minimo !== null && (s.reps ?? 0) < r.minimo));
+  if (ultimasDos.length === 2 && ultimasDos.every(mala)) bajada(10, "bajada por mala sesión");
+  const ultimaPatron = conPatron[conPatron.length - 1];
+  if (ultimaPatron !== undefined) {
+    const dias = hoy - numeroDeDia(ultimaPatron.inicio);
+    if (dias >= 56) bajada(30, "bajada por pausa de 56 días o más");
+    else if (dias >= 28) bajada(20, "bajada por pausa de 28 a 55 días");
+    else if (dias >= 14) bajada(10, "bajada por pausa de 14 a 27 días");
+  }
+  return { cota, motivos };
+}
+
+// ============================================================================================================
+// GENERADOR de historiales válidos (PAR-40): cargas de 0 a 500 kg, también en lb, reps 1–100, RIR 0–5, dolor 0–10.
+// ============================================================================================================
+const AHORA_BASE = new Date(2026, 11, 2, 12, 0).getTime(); // miércoles 2/12/2026
+const ZONAS = ["lumbar", "cervical", "hombro", "codo y muñeca", "cadera", "rodilla", "tobillo"];
+const PASOS = [25, 50, 100, 125, 200, 250, 500]; // 0,25 a 5 kg
+
+const dolorArb = fc.oneof(
+  { weight: 7, arbitrary: fc.constant(0) },
+  { weight: 3, arbitrary: fc.integer({ min: 0, max: 10 }) },
+);
+
+type DefSesion = {
+  offset: number;
+  hora: number;
+  estado: Sesion["estado"];
+  plan: number;
+  trabajo: number;
+  calentamiento: boolean;
+  min: number;
+  max: number;
+  kg: number;
+  lb: boolean;
+  menor: boolean;
+  /** Cumple todo lo que pide la subida: todas las series, al tope del rango y con RIR 3 (la que los topes tienen que frenar). */
+  perfecta: boolean;
+  series: { reps: number; rir: number | null; dolor: number; punzante: boolean }[];
+};
+
+const serieArb = fc.record({
+  reps: fc.integer({ min: 1, max: 30 }),
+  rir: fc.option(fc.integer({ min: 0, max: 5 }), { nil: null }),
+  dolor: dolorArb,
+  punzante: fc.oneof({ weight: 9, arbitrary: fc.constant(false) }, { weight: 1, arbitrary: fc.constant(true) }),
+});
+const sesionArb = fc.record({
+  offset: fc.integer({ min: 0, max: 150 }),
+  hora: fc.integer({ min: 0, max: 23 }),
+  estado: fc.oneof(
+    { weight: 12, arbitrary: fc.constant<Sesion["estado"]>("completa") },
+    { weight: 3, arbitrary: fc.constant<Sesion["estado"]>("incompleta") },
+    { weight: 1, arbitrary: fc.constant<Sesion["estado"]>("en curso") },
+    { weight: 1, arbitrary: fc.constant<Sesion["estado"]>("cargando despues") },
+  ),
+  plan: fc.integer({ min: 1, max: 4 }),
+  trabajo: fc.integer({ min: 0, max: 5 }),
+  calentamiento: fc.boolean(),
+  min: fc.integer({ min: 4, max: 10 }),
+  max: fc.integer({ min: 8, max: 20 }),
+  kg: fc.integer({ min: 0, max: 2000 }), // × 0,25 kg: de 0 a 500 kg
+  lb: fc.integer({ min: 0, max: 2 }).map((n) => n === 0),
+  menor: fc.boolean(),
+  perfecta: fc.oneof({ weight: 2, arbitrary: fc.constant(true) }, { weight: 3, arbitrary: fc.constant(false) }),
+  series: fc.array(serieArb, { minLength: 6, maxLength: 6 }),
+});
+
+function armarCaso(
+  defs: DefSesion[],
+  otras: DefSesion[],
+  paso: number,
+  minimoMult: number,
+  modo: EjercicioCarga["modo"],
+  cargaAlta: string[],
+  zonas: string[],
+  respuestas: boolean[][],
+  visto: boolean,
+  desbloqueo: number | null,
+  atraso: number,
+  dias: number,
+): Caso {
+  const ahora = AHORA_BASE + dias * MS_DIA - atraso * MS_DIA;
+  const ejercicio: EjercicioCarga = {
+    id: "EJ-X",
+    patron: "empuje",
+    modo,
+    paso,
+    cargaMinima: Math.min(50_000, paso * minimoMult),
+    cargaAltaPara: cargaAlta,
+    estandar: null,
+  };
+  const sesiones: Sesion[] = [];
+  const series: Serie[] = [];
+  const agregar = (d: DefSesion, i: number, ejercicioId: string, prefijo: string) => {
+    // Un offset repetido para el mismo ejercicio se descarta: una sesión por día basta.
+    const inicio = AHORA_BASE - d.offset * MS_DIA + (d.hora - 12) * 3_600_000;
+    const id = `${prefijo}${i}`;
+    const dia = new Date(numeroDeDia(inicio) * MS_DIA).toISOString().slice(0, 10);
+    sesiones.push({
+      id,
+      tipo: "fuerza",
+      diaLogico: dia,
+      inicio,
+      fin: inicio + 3_600_000,
+      creadaEn: inicio,
+      estado: d.estado,
+      versionRutinaId: "v1",
+      diaDeRutina: 0,
+      fotoPlan: [{ ejercicioId, series: d.plan, repsMin: d.min, repsMax: Math.max(d.min, d.max) }],
+      marcasHecho: [],
+      chequeoZonas: [],
+      cerradaSola: false,
+      cargadaDespues: false,
+    });
+    const n = (d.calentamiento ? 1 : 0) + (d.perfecta ? d.plan : d.trabajo);
+    const lb = d.lb ? Math.round(((d.kg * 25 * 100) / 4_535_923.7) * 100) : 0;
+    for (let j = 0; j < n; j++) {
+      const cruda = d.series[j % d.series.length];
+      if (cruda === undefined) continue;
+      const s = d.perfecta ? { reps: Math.max(d.min, d.max), rir: 3, dolor: 0, punzante: false } : cruda;
+      const esCalentamiento = d.calentamiento && j === 0;
+      const base = d.lb ? Math.min(50_000, Math.round(lb * 45.359237)) : d.kg * 25;
+      // Una serie más liviana que las otras: la base de la sesión es la más baja.
+      const carga = d.menor && !d.perfecta && j % 2 === 1 ? Math.max(0, base - 2 * paso) : base;
+      series.push({
+        id: `${id}:0:${ejercicioId}:${j + 1}`,
+        sesionId: id,
+        ejercicioId,
+        diaLogico: dia,
+        carga,
+        cargaIngresada: d.lb ? lb : carga / 100,
+        unidad: d.lb ? "lb" : "kg",
+        reps: modo === "segundos" ? null : s.reps,
+        segundos: modo === "segundos" ? s.reps : null,
+        rir: s.rir,
+        calentamiento: esCalentamiento,
+        dolor: s.dolor,
+        punzante: s.punzante,
+        zonaDolor: null,
+        confirmadaEn: inicio + (j + 1) * 60_000,
+      });
+    }
+  };
+  const unicos = (l: DefSesion[]) => l.filter((d, i) => l.findIndex((x) => x.offset === d.offset) === i);
+  unicos(defs).forEach((d, i) => {
+    agregar(d, i, "EJ-X", "s");
+  });
+  unicos(otras).forEach((d, i) => {
+    agregar(d, i, "EJ-OTRO", "o");
+  });
+  const aptitudes: Aptitud[] = respuestas.map((r, i) => ({
+    id: `a${i}`,
+    fecha: AHORA_BASE - (respuestas.length - i) * 5 * MS_DIA,
+    respuestas: r,
+    vistoBuenoMedico: i === respuestas.length - 1 ? visto : false,
+  }));
+  const desbloqueos: Desbloqueo[] =
+    desbloqueo === null ? [] : [{ ejercicioId: "EJ-X", fecha: ahora - desbloqueo * MS_DIA }];
+  return { ejercicio, sesiones, series, zonas, aptitudes, desbloqueos, ahora };
+}
+
+const casoArb = fc
+  .tuple(
+    fc.array(sesionArb, { minLength: 0, maxLength: 7 }),
+    fc.array(sesionArb, { minLength: 0, maxLength: 3 }),
+    fc.constantFrom(...PASOS),
+    fc.integer({ min: 0, max: 8 }),
+    fc.oneof(
+      { weight: 8, arbitrary: fc.constant<EjercicioCarga["modo"]>("kg") },
+      { weight: 1, arbitrary: fc.constant<EjercicioCarga["modo"]>("reps") },
+      { weight: 1, arbitrary: fc.constant<EjercicioCarga["modo"]>("segundos") },
+    ),
+    fc.subarray(ZONAS, { maxLength: 3 }),
+    fc.subarray(ZONAS),
+    fc.array(fc.array(fc.boolean(), { minLength: 7, maxLength: 7 }), { minLength: 0, maxLength: 2 }),
+    fc.boolean(),
+    fc.option(fc.integer({ min: 0, max: 40 }), { nil: null }),
+    fc.integer({ min: 0, max: 3 }).map((n) => (n === 0 ? 1 + n : 0)),
+    fc.integer({ min: 0, max: 14 }),
+  )
+  .map(([a, b, p, m, modo, alta, zonas, resp, visto, desb, atraso, dias]) =>
+    armarCaso(a, b, p, m, modo, alta, zonas, resp, visto, desb, atraso, dias),
+  );
+
+const sugerir = (c: Caso, invertir = false) => {
+  const contexto = {
+    zonasDeclaradas: c.zonas,
+    modoPrudente: modoPrudenteActivo(c.aptitudes),
+    patrones: { "EJ-X": "empuje", "EJ-OTRO": "empuje" },
+    desbloqueos: c.desbloqueos,
+    experiencia: "intermedio",
+    sexo: "hombre",
+    pesoCorporal: 75,
+    marca1RM: null,
+    rutina: null,
+  };
+  const h = invertir
+    ? { sesiones: [...c.sesiones].reverse(), series: [...c.series].reverse() }
+    : { sesiones: c.sesiones, series: c.series };
+  return sugerirCarga(c.ejercicio, h, contexto, c.ahora);
+};
+
+describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
+  it(`TST-F6-036 ${CORRIDAS} historiales al azar: 0 sugerencias sobre los topes, las bajadas, el freno por dolor y el reloj (lb y modos sin kg incluidos)`, () => {
+    let conCarga = 0;
+    let subieron = 0;
+    fc.assert(
+      fc.property(casoArb, (c) => {
+        const s = sugerir(c);
+        const v = oraculo(c);
+        if (c.ejercicio.modo !== "kg") {
+          expect(s.carga).toBeNull();
+          return;
+        }
+        if (v.cota === null) return;
+        expect(s.carga, `${v.motivos.join(", ")}`).not.toBeNull();
+        conCarga++;
+        if (s.regla === "doble-progresion") subieron++;
+        expect(s.carga ?? Number.POSITIVE_INFINITY, v.motivos.join(", ")).toBeLessThanOrEqual(v.cota);
+        // Los topes de sesión y de semana, de nuevo, sin el cálculo del oráculo: nunca más que base × 1,05.
+        expect((s.carga ?? 0) * 1000).toBeLessThanOrEqual(v.cota * 1000);
+      }),
+      { numRuns: CORRIDAS, seed: SEMILLA },
+    );
+    // El test no es vacío: hay historiales con carga y hay sugerencias que suben (las que los topes tienen que frenar).
+    expect(conCarga).toBeGreaterThan(1000);
+    expect(subieron).toBeGreaterThan(50);
+  }, 600_000);
+
+  it("TST-F6-037 con dolor de 4 o más en el patrón en la última sesión, ninguna sugerencia es mayor que la carga anterior (y el mismo historial en otro orden da lo mismo)", () => {
+    fc.assert(
+      fc.property(casoArb, (c) => {
+        expect(sugerir(c, true)).toEqual(sugerir(c));
+      }),
+      { numRuns: Math.min(CORRIDAS, 2000), seed: SEMILLA + 1 },
+    );
+    const dolor = fc.record({
+      kg: fc.integer({ min: 40, max: 4000 }),
+      dolor: fc.integer({ min: 4, max: 10 }),
+      reps: fc.integer({ min: 6, max: 10 }),
+    });
+    fc.assert(
+      fc.property(dolor, fc.constantFrom(...PASOS), ({ kg, dolor: d, reps }, paso) => {
+        const inicio = AHORA_BASE - 2 * MS_DIA;
+        const caso = armarCaso(
+          [
+            {
+              offset: 2,
+              hora: 12,
+              estado: "completa",
+              plan: 3,
+              trabajo: 3,
+              calentamiento: false,
+              min: 6,
+              max: reps,
+              kg,
+              lb: false,
+              menor: false,
+              perfecta: false,
+              series: Array.from({ length: 6 }, (_, i) => ({ reps, rir: 3, dolor: i === 1 ? d : 0, punzante: false })),
+            },
+          ],
+          [],
+          paso,
+          1,
+          "kg",
+          [],
+          [],
+          [],
+          false,
+          null,
+          0,
+          0,
+        );
+        expect(inicio).toBeLessThan(caso.ahora);
+        const base = Math.min(...caso.series.map((s) => s.carga));
+        expect(sugerir(caso).carga ?? 0).toBeLessThanOrEqual(base);
+      }),
+      { numRuns: 500, seed: SEMILLA + 2 },
+    );
+  }, 600_000);
+
+  it("TST-F6-044 sentadilla con 100 kg de referencia, rango completo con RIR 2 y paso de 2,5 kg: 4 sesiones en la semana dan 102,5, 105, 107,5 y 110 kg, y la quinta sigue en 110", () => {
+    const lunes = new Date(2026, 10, 30, 18, 0).getTime(); // lunes 30/11/2026
+    const previo = new Date(2026, 10, 27, 18, 0).getTime(); // viernes anterior: referencia de la semana
+    const base: Omit<DefSesion, "offset" | "kg"> = {
+      hora: 18,
+      estado: "completa",
+      plan: 3,
+      trabajo: 3,
+      calentamiento: false,
+      min: 6,
+      max: 10,
+      lb: false,
+      menor: false,
+      perfecta: false,
+      series: Array.from({ length: 6 }, () => ({ reps: 10, rir: 2, dolor: 0, punzante: false })),
+    };
+    const diasDesdeBase = (t: number) => Math.round((AHORA_BASE - t) / MS_DIA);
+    const sugerencias: number[] = [];
+    const defs: DefSesion[] = [{ ...base, offset: diasDesdeBase(previo), kg: 400 }]; // 100 kg
+    for (let i = 0; i < 5; i++) {
+      const dia = lunes + i * MS_DIA;
+      const caso = armarCaso(defs, [], 250, 1, "kg", [], [], [], false, null, 0, 0);
+      // "Ahora" es el día siguiente a la última sesión hecha de esta semana.
+      const casoAhora: Caso = { ...caso, ahora: Math.max(dia, lunes) + 6 * 3_600_000 };
+      const s = sugerir(casoAhora);
+      sugerencias.push(s.carga ?? 0);
+      const kgNuevo = Math.round((s.carga ?? 0) / 25);
+      defs.push({ ...base, offset: diasDesdeBase(dia), kg: kgNuevo });
+    }
+    expect(sugerencias.slice(0, 5).map((c) => c / 100)).toEqual([102.5, 105, 107.5, 110, 110]);
+  });
+});

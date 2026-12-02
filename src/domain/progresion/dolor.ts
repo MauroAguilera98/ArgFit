@@ -1,0 +1,170 @@
+// REQ-F6-04 · REQ-F6-05 · TST-F6-010 · TST-F6-011 · TST-F6-012 · TST-F6-013 · TST-F6-014 · TST-F6-045 · TST-F6-046 · TST-F6-015 · TASK-D3-05
+// Dolor, bloqueos y desbloqueos (DES-D3-04). Funciones puras. El freno por patrón (sin subidas en las 2 sesiones
+// siguientes) vive en `bajadas.ts` / `sugerirCarga.ts` y se reutiliza: acá solo se decide qué pasa con el ejercicio.
+import { alternativaPara, type PerfilDisponible } from "../disponible";
+import type { Bloqueo, Confirmacion, Desbloqueo, Ejercicio, Serie, Sesion } from "../tipos";
+import { ordenarSeries, ordenarSesiones } from "../tipos";
+import { dolorValido } from "../validacion";
+import { hayCorteDolor } from "./bajadas";
+
+/** Tipo de la confirmación que desbloquea un ejercicio (PAR-35). [SUPUESTO] el nombre lo fija F6; acá se lee, no se crea. */
+export const CONFIRMACION_DESBLOQUEO = "desbloqueo";
+
+/** Dolor de 7 o más: bloquea de entrada (PAR-35). */
+const DOLOR_BLOQUEO = 7;
+/** Dolor de 4 o más en 2 sesiones seguidas del mismo ejercicio bloquea (PAR-35). */
+const DOLOR_REPETIDO = 4;
+
+const dolorDesde = (s: Pick<Serie, "dolor">, minimo: number) => dolorValido(s.dolor) && s.dolor >= minimo;
+
+export type HistorialDolor = { sesiones: readonly Sesion[]; series: readonly Serie[] };
+
+export type EntornoDolor = {
+  zonasDeclaradas: readonly string[];
+  perfil: PerfilDisponible;
+  /** Ids de ejercicios bloqueados. */
+  bloqueados: readonly string[];
+  /** Biblioteca más los ejercicios propios, ya como fichas. */
+  ejercicios: readonly Ejercicio[];
+};
+
+export type ReaccionDolor = {
+  /** Se termina el ejercicio en esta sesión, sin más series. */
+  cortar: boolean;
+  /** Se bloquea el ejercicio y sale de la rutina (la escritura la hace la transacción de la serie). */
+  bloquear: boolean;
+  /** Falta saber la zona del dolor: se pregunta con 1 toque. */
+  pedirZona: boolean;
+  /** Alternativa que no carga las zonas declaradas ni la del dolor, disponible y no bloqueada. */
+  alternativa: Ejercicio | null;
+  /** Se cortó pero no queda ninguna alternativa: se dice y la sesión sigue con el próximo ejercicio. */
+  sinAlternativa: boolean;
+  sugerirProfesional: boolean;
+};
+
+type SesionDelEjercicio = { sesion: Sesion; series: Serie[]; alto: boolean };
+
+/** Las sesiones que incluyen el ejercicio, en el orden fijo, con la marca de si tuvieron dolor de 4 o más. */
+function sesionesDelEjercicio(
+  ejercicioId: string,
+  sesiones: readonly Sesion[],
+  series: readonly Serie[],
+): SesionDelEjercicio[] {
+  const propias = ordenarSeries(
+    series.filter((s) => s.ejercicioId === ejercicioId),
+    sesiones,
+  );
+  return ordenarSesiones(sesiones)
+    .map((sesion) => {
+      const delaSesion = propias.filter((s) => s.sesionId === sesion.id);
+      return { sesion, series: delaSesion, alto: delaSesion.some((s) => dolorDesde(s, DOLOR_REPETIDO)) };
+    })
+    .filter((x) => x.series.length > 0);
+}
+
+/** La serie recién confirmada: qué pasa con el ejercicio (PAR-34 y PAR-35). */
+export function reaccionDolor(serie: Serie, historial: HistorialDolor, entorno: EntornoDolor): ReaccionDolor {
+  const cortar = hayCorteDolor(serie);
+  const series = [...historial.series.filter((s) => s.id !== serie.id), serie];
+  const lista = sesionesDelEjercicio(serie.ejercicioId, historial.sesiones, series);
+  const i = lista.findIndex((x) => x.sesion.id === serie.sesionId);
+  const vecinaAlta = i >= 0 && (lista[i - 1]?.alto === true || lista[i + 1]?.alto === true);
+  const bloquear = dolorDesde(serie, DOLOR_BLOQUEO) || (dolorDesde(serie, DOLOR_REPETIDO) && vecinaAlta);
+  if (!cortar && !bloquear) {
+    return {
+      cortar: false,
+      bloquear: false,
+      pedirZona: false,
+      alternativa: null,
+      sinAlternativa: false,
+      sugerirProfesional: false,
+    };
+  }
+  const ejercicio = entorno.ejercicios.find((e) => e.id === serie.ejercicioId);
+  const alternativa =
+    ejercicio === undefined
+      ? null
+      : alternativaPara(
+          ejercicio,
+          entorno.zonasDeclaradas,
+          entorno.perfil,
+          entorno.bloqueados,
+          serie.zonaDolor,
+          entorno.ejercicios,
+        );
+  return {
+    cortar: true,
+    bloquear,
+    pedirZona: serie.zonaDolor === null,
+    alternativa,
+    sinAlternativa: alternativa === null,
+    sugerirProfesional: bloquear,
+  };
+}
+
+/** Los desbloqueos de las filas de `confirmaciones` de tipo desbloqueo. */
+export function desbloqueosDe(
+  confirmaciones: readonly Pick<Confirmacion, "tipo" | "ejercicioId" | "fecha">[],
+): Desbloqueo[] {
+  return confirmaciones
+    .filter((c) => c.tipo === CONFIRMACION_DESBLOQUEO)
+    .map((c) => ({ ejercicioId: c.ejercicioId, fecha: c.fecha }));
+}
+
+/** Libre o bloqueado: un bloqueo solo lo levanta un desbloqueo posterior al último bloqueo (uno del mismo instante no alcanza). */
+export function estadoEjercicio(
+  ejercicioId: string,
+  bloqueos: readonly Pick<Bloqueo, "ejercicioId" | "fecha">[],
+  desbloqueos: readonly Desbloqueo[],
+): "libre" | "bloqueado" {
+  const propios = bloqueos.filter((b) => b.ejercicioId === ejercicioId);
+  if (propios.length === 0) return "libre";
+  const ultimo = Math.max(...propios.map((b) => b.fecha));
+  return desbloqueos.some((d) => d.ejercicioId === ejercicioId && d.fecha > ultimo) ? "libre" : "bloqueado";
+}
+
+/**
+ * Al abrir: los bloqueos que faltan (dolor de 7 o más, o de 4 o más en 2 sesiones seguidas del mismo ejercicio), con la
+ * misma regla que al confirmar la serie: id = id de la serie que lo causó y fecha = `ahora` (la de esta primera
+ * escritura). Nunca reescribe uno existente. No agrega si hay un desbloqueo posterior a esa serie, ni uno que ya esté
+ * cubierto por una serie anterior sin desbloqueo en el medio. [SUPUESTO] Estas dos salvedades evitan volver a bloquear
+ * algo que la persona ya desbloqueó; la spec no las nombra.
+ */
+export function reconciliarBloqueos(
+  sesiones: readonly Sesion[],
+  series: readonly Serie[],
+  bloqueos: readonly Pick<Bloqueo, "id">[],
+  desbloqueos: readonly Desbloqueo[],
+  ahora: number,
+): Bloqueo[] {
+  const existentes = new Set(bloqueos.map((b) => b.id));
+  const nuevos: Bloqueo[] = [];
+  const ejercicios = [...new Set(series.map((s) => s.ejercicioId))].sort();
+  for (const ejercicioId of ejercicios) {
+    const lista = sesionesDelEjercicio(ejercicioId, sesiones, series);
+    const disparan = new Map<string, Serie>();
+    for (const x of lista) for (const s of x.series) if (dolorDesde(s, DOLOR_BLOQUEO)) disparan.set(s.id, s);
+    lista.forEach((x, i) => {
+      const anterior = lista[i - 1];
+      if (!x.alto || anterior === undefined || !anterior.alto) return;
+      const primera = x.series.find((s) => dolorDesde(s, DOLOR_REPETIDO));
+      if (primera !== undefined) disparan.set(primera.id, primera);
+    });
+    const ordenados = ordenarSeries([...disparan.values()], sesiones);
+    const propios = desbloqueos.filter((d) => d.ejercicioId === ejercicioId);
+    let cubierta: Serie | null = null;
+    for (const t of ordenados) {
+      const levantado = propios.some((d) => d.fecha > t.confirmadaEn);
+      const yaCubierta =
+        cubierta !== null &&
+        !propios.some((d) => d.fecha > (cubierta as Serie).confirmadaEn && d.fecha <= t.confirmadaEn);
+      if (existentes.has(t.id)) {
+        cubierta = t;
+      } else if (!levantado && !yaCubierta) {
+        nuevos.push({ id: t.id, ejercicioId, fecha: ahora });
+        cubierta = t;
+      }
+    }
+  }
+  return nuevos;
+}

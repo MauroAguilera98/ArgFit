@@ -1,0 +1,145 @@
+// REQ-F1-03 · REQ-F1-04 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TASK-F1-01
+// Cuestionario de aptitud (7 preguntas, sí o no, sin nada elegido) y salida del modo prudente (DES-F1-01).
+import { useRef, useState } from "react";
+import { APTITUD } from "../../catalogo/aviso";
+import { boton, pantalla } from "../estilos";
+
+type Props = { alResponder: (respuestas: boolean[]) => void | Promise<void> };
+
+/** "Seguir" está siempre habilitado: si falta alguna, el foco va a la primera sin responder y se anuncia. */
+export function Aptitud({ alResponder }: Props) {
+  const [resp, setResp] = useState<(boolean | null)[]>(() => APTITUD.preguntas.map(() => null));
+  const [faltan, setFaltan] = useState<number[]>([]);
+  const [guardando, setGuardando] = useState(false);
+  const primeras = useRef<(HTMLInputElement | null)[]>([]);
+
+  async function seguir() {
+    if (guardando) return;
+    const sinResponder = resp.flatMap((r, i) => (r === null ? [i] : []));
+    setFaltan(sinResponder);
+    const primera = sinResponder[0];
+    if (primera !== undefined) return void primeras.current[primera]?.focus();
+    setGuardando(true);
+    try {
+      await alResponder(resp.map((r) => r === true));
+    } finally {
+      setGuardando(false);
+    }
+  }
+  const elegir = (i: number, valor: boolean) => {
+    setResp((r) => r.map((x, j) => (j === i ? valor : x)));
+    setFaltan((f) => f.filter((j) => j !== i));
+  };
+
+  return (
+    <main style={pantalla}>
+      <h1>Antes de entrenar</h1>
+      <p>{APTITUD.intro}</p>
+      {APTITUD.preguntas.map((pregunta, i) => (
+        <fieldset
+          key={pregunta}
+          style={{ border: "1px solid #9ca3af", borderRadius: 8, margin: "0 0 12px", padding: 12 }}
+        >
+          <legend>
+            {i + 1}. {pregunta}
+          </legend>
+          {([true, false] as const).map((valor) => (
+            <label
+              key={String(valor)}
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, marginRight: 24 }}
+            >
+              <input
+                ref={
+                  valor
+                    ? (el) => {
+                        primeras.current[i] = el;
+                      }
+                    : undefined
+                }
+                type="radio"
+                name={`aptitud-${i}`}
+                checked={resp[i] === valor}
+                onChange={() => elegir(i, valor)}
+                style={{ width: 24, height: 24 }}
+              />
+              {valor ? "Sí" : "No"}
+            </label>
+          ))}
+          {faltan.includes(i) && (
+            <p style={{ margin: "4px 0 0" }}>
+              <strong>Falta responder</strong>
+            </p>
+          )}
+        </fieldset>
+      ))}
+      <div aria-live="assertive" style={{ position: "absolute", left: -9999 }}>
+        {faltan.length > 0 ? `Falta responder la pregunta ${(faltan[0] ?? 0) + 1}` : ""}
+      </div>
+      <button type="button" style={boton} onClick={() => void seguir()}>
+        Seguir
+      </button>
+    </main>
+  );
+}
+
+/** Pantalla con algún "sí": recomienda consultar a un médico y avisa que queda el modo prudente. */
+export function RecomendacionMedica({ alSeguir }: { alSeguir: () => void }) {
+  return (
+    <main style={pantalla}>
+      <h1>Consultá a un médico</h1>
+      <p role="status">{APTITUD.conSi}</p>
+      <button type="button" style={boton} onClick={alSeguir}>
+        Seguir
+      </button>
+    </main>
+  );
+}
+
+type PropsVisto = {
+  /** El modo prudente está activo. */
+  activo: boolean;
+  alConfirmar: () => void | Promise<void>;
+  alVolverAResponder: () => void;
+};
+
+/** En el perfil: "Tengo el visto bueno de un médico" con confirmación, y "Volver a responder el cuestionario". */
+export function VistoBueno({ activo, alConfirmar, alVolverAResponder }: PropsVisto) {
+  const [confirmando, setConfirmando] = useState(false);
+  return (
+    <section>
+      {activo && (
+        <>
+          <p role="status">El modo prudente está activo: las cargas suben a la mitad de lo normal.</p>
+          {!confirmando && (
+            <button type="button" style={boton} onClick={() => setConfirmando(true)}>
+              Tengo el visto bueno de un médico
+            </button>
+          )}
+          {confirmando && (
+            <div role="alertdialog" aria-label="Confirmar el visto bueno">
+              <p>¿Confirmás que un médico te dio el visto bueno para entrenar?</p>
+              <button
+                type="button"
+                style={boton}
+                onClick={async () => {
+                  await alConfirmar();
+                  setConfirmando(false);
+                }}
+              >
+                Confirmo
+              </button>{" "}
+              <button type="button" style={boton} onClick={() => setConfirmando(false)}>
+                Cancelar
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      <p>
+        <button type="button" style={boton} onClick={alVolverAResponder}>
+          Volver a responder el cuestionario
+        </button>
+      </p>
+    </section>
+  );
+}
