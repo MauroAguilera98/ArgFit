@@ -1,12 +1,12 @@
 ---
-version: 0.1.1
+version: 0.2.0
 ---
 
 # F9 · Mis datos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F9, P2, P3, PAR-67). Es código crítico (`CLAUDE.md`): toca datos personales y de salud, la persistencia local y sus migraciones.
 
-Changelog: 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -131,6 +131,48 @@ Entonces ningún pedido contiene datos suyos
 Dado la app sin conexión
 Cuando la persona exporta, importa y borra todo
 Entonces las tres cosas funcionan
+
+### REQ-F9-08 · Versión visible · Should
+
+EL SISTEMA DEBE mostrar en "Mis datos" la versión de la app que está usando la persona, también sin conexión, para que pueda citarla al reportar un problema. Medida: la versión mostrada es la del build en el 100 % de los casos.
+
+#### TST-F9-018 · feliz
+Dado un build con la versión "prueba-v3"
+Cuando la persona abre "Mis datos"
+Entonces ve "Versión prueba-v3"
+
+#### TST-F9-019 · negativo
+Dado un build sin versión asignada
+Cuando la persona abre "Mis datos"
+Entonces ve una versión de desarrollo y no un texto vacío
+
+### REQ-F9-09 · Reportar un problema · Should
+
+CUANDO la persona toca "Reportar un problema" en "Mis datos", EL SISTEMA DEBE abrir el formulario externo de reportes (D49) en otra pestaña o en el navegador, sin agregarle ningún dato de la persona ni de la app al link (REQ-F9-07). SI el build no tiene un formulario configurado, o el link no es seguro, ENTONCES EL SISTEMA NO DEBE mostrar la opción. Medida: el link abierto es exactamente el configurado; 0 datos agregados.
+
+#### TST-F9-020 · feliz
+Dado un build con el formulario "https://forms.gle/abc"
+Cuando la persona abre "Mis datos"
+Entonces "Reportar un problema" abre exactamente ese link en otra pestaña, sin enviar el origen
+
+#### TST-F9-021 · negativo
+Dado un build sin formulario o con un link que no empieza con "https://"
+Cuando la persona abre "Mis datos"
+Entonces no aparece "Reportar un problema"
+
+### REQ-F9-10 · Sitio no indexado durante el grupo de prueba · Must
+
+MIENTRAS no se cumpla PAR-45, EL SISTEMA DEBE pedir a los buscadores que no indexen ninguna página de la app publicada (D48). Medida: el build publica la indicación de no indexar en la página y en sus respuestas.
+
+#### TST-F9-022 · feliz
+Dado el build publicado
+Cuando un buscador pide cualquier página
+Entonces recibe la indicación de no indexar
+
+#### TST-F9-023 · negativo
+Dado el build
+Cuando se busca un archivo que permita indexar
+Entonces no hay ninguno: robots.txt cierra todo el sitio
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

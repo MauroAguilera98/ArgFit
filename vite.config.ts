@@ -27,7 +27,13 @@ function iconoProvisorio(): Plugin {
   };
 }
 
+// REQ-F9-08 (TASK-F9-01): la versión que ve la persona. La publicación pone la etiqueta en `ARGFIT_VERSION`
+// (`prueba-v3`); en desarrollo y en la CI queda `<version>-dev`. Sin @types/node: se lee el entorno con un tipo mínimo.
+const entorno = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+const VERSION_BUILD = entorno.ARGFIT_VERSION?.trim() || `${entorno.npm_package_version ?? "0.0.0"}-dev`;
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(VERSION_BUILD) },
   plugins: [
     react(),
     cspSoloEnBuild(),

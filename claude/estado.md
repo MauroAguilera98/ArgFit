@@ -2,10 +2,11 @@
 Reemplaza a `handoff.md` y `pasos-al-volver.md` de Infiltown. §0 y §1 se leen al arrancar cada chat; el resto es historial (grep).
 
 ## 0. Fase actual
-Fase 5: los 7 lotes implementados. Lotes 1 a 3 mergeados (PR #13); lotes 4 a 7 en el PR #14 para revisión y merge de Mauro. Pendiente: OK a los archivos de apoyo del lote 7 (tareas F7, F8, F10 y F11) y la aclaración de DES-F8-02 contra D41. Antes del lanzamiento: revisión profesional de los textos de los 162 ejercicios y abogado para los términos. Mauro pidió gastar menos tokens.
+Fase 5: los 7 lotes del MVP mergeados (PR #13 y #14). Grupo de prueba en preparación: plan aprobado (D47 a D51) y lote 9 (versión visible, "Reportar un problema", publicación en Cloudflare Pages) en PR para el OK de Mauro. Siguen los textos para testers y la configuración de Cloudflare (docs/publicar-prueba.md). Antes del lanzamiento: revisión profesional de los textos de los 162 ejercicios y abogado para los términos. Mauro pidió gastar menos tokens.
 
 ## 1. Lo último
 
+- 2026-12-02: plan del grupo de prueba aprobado (D47 a D51, alcance 0.15.0; doc https://claude.ai/artifact/LBiKCMNdNhfAZGg2g839bp). Lote 9 (TASK-F9-01 a 03) implementado: 940 tests.
 - 2026-12-02: lotes 4 a 7 en el PR #14 (928 tests, 27 e2e), cada uno con dos verificadores críticos y sus fallas corregidas (historial). lb a kg al más cercano (D2 0.5.0).
 - 2026-12-02: F12 (suscripción, cuentas y roles, post-MVP) con requisitos 0.3.1, diseño 0.1.1 y 6 TASK (lote 8) aprobados, en el PR #12. D43 = a (Google Play primero), D44 = a (cuenta externa, Google o correo), D45 = a (prueba gratis de 7 días), D46 = a (iPhone y web pagan por la web hasta estar en App Store). Proveedores de cuentas y de pago web como [SUPUESTO] a confirmar antes del lote 8.
 - 2026-12-02: PR #11 mergeado (Fase 4 cerrada). D42: aviso, 7 preguntas y términos aprobados (REQ-F1-12). Lote 1 en curso.
