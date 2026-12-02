@@ -2,9 +2,11 @@
 Reemplaza a `handoff.md` y `pasos-al-volver.md` de Infiltown. §0 y §1 se leen al arrancar cada chat; el resto es historial (grep).
 
 ## 0. Fase actual
-Fase 3 cerrada (PR #10 mergeado). Fase 4 cerrada (PR #11): 39 TASK en 7 lotes (`specs/tareas/00-lotes.md`). Fase 5 en curso: lote 1 (base). Textos del aviso, aptitud y términos aprobados (D42, REQ-F1-12). Mauro pidió gastar menos tokens.
+Fase 5: los 7 lotes implementados. Lotes 1 a 3 mergeados (PR #13); lotes 4 a 7 en el PR #14 para revisión y merge de Mauro. Pendiente: OK a los archivos de apoyo del lote 7 (tareas F7, F8, F10 y F11) y la aclaración de DES-F8-02 contra D41. Antes del lanzamiento: revisión profesional de los textos de los 162 ejercicios y abogado para los términos. Mauro pidió gastar menos tokens.
 
 ## 1. Lo último
+
+- 2026-12-02: lotes 4 a 7 en el PR #14 (928 tests, 27 e2e), cada uno con dos verificadores críticos y sus fallas corregidas (historial). lb a kg al más cercano (D2 0.5.0).
 - 2026-12-02: F12 (suscripción, cuentas y roles, post-MVP) con requisitos 0.3.1, diseño 0.1.1 y 6 TASK (lote 8) aprobados, en el PR #12. D43 = a (Google Play primero), D44 = a (cuenta externa, Google o correo), D45 = a (prueba gratis de 7 días), D46 = a (iPhone y web pagan por la web hasta estar en App Store). Proveedores de cuentas y de pago web como [SUPUESTO] a confirmar antes del lote 8.
 - 2026-12-02: PR #11 mergeado (Fase 4 cerrada). D42: aviso, 7 preguntas y términos aprobados (REQ-F1-12). Lote 1 en curso.
 - 2026-12-02: PR #10 mergeado (Fase 3 cerrada). Fase 4 en borrador: 39 TASK, 7 lotes.
