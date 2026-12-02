@@ -1,0 +1,166 @@
+---
+version: 0.1.0
+---
+
+# D1 · Arquitectura y stack (diseño)
+
+Estado: **borrador, espera el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, P5, P6, PAR-60 a PAR-67) y de los requisitos aprobados de F1 a F11. Lote 1 de la Fase 3: arquitectura (este archivo), datos (`D2-datos.md`) y motor de reglas (`D3-motor-reglas.md`). Las plantillas de cada día y la lista de misiones van en el lote 2, después de la enmienda de días y tipos de división (alcance y F4).
+
+Changelog: 0.1.0 (2026-12-02) primer borrador.
+
+## DES-D1-01 · Stack confirmado
+
+Cubre: REQ-F5-06, REQ-F2-08, REQ-F9-07, REQ-F1-09
+
+Se confirma el stack que estaba como `[SUPUESTO]` en `CLAUDE.md`, sin cambios. Por eso no hay que tocar `CLAUDE.md`, `scripts/juez.mjs`, el hook ni la CI.
+
+| Pieza | Elección | Por qué | Alternativa descartada |
+|---|---|---|---|
+| Lenguaje | TypeScript estricto (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) | Las reglas de seguridad física y la XP son números: los tipos atajan unidades y nulos. | JavaScript: sin red para el motor de reglas. |
+| UI | React 19 + Vite | Ecosistema conocido por el Implementer, carga dividida por pantalla. | Preact (más liviano, pero menos probado con las librerías de PWA y tests). Se reevalúa si PAR-62 no entra. |
+| Ruteo | `wouter` (≈ 2 KB) | Alcanza para 10 pantallas; React Router pesa 10 veces más. | React Router. |
+| Instalable y sin conexión | `vite-plugin-pwa` (Workbox), modo `prompt` | Precache de todo el bundle; la actualización espera a que no haya una sesión en curso (DES-D1-04). | Service worker a mano. |
+| Datos locales | IndexedDB con Dexie 4 (`dexie-react-hooks` para `useLiveQuery`) | Transacciones, índices compuestos, migraciones por versión y aviso entre pestañas. Ver D2. | `localStorage` (sin transacciones ni índices, 5 MB). |
+| Fechas | Funciones propias en `src/domain/tiempo.ts` | Solo se necesita "día lógico" (04:00) y "semana" (lunes 04:00); una librería suma KB. | date-fns, Day.js. |
+| Gráficos (F10) | SVG propio, sin librería | 4 tipos de gráfico simples; cuidar PAR-62. | Recharts (≈ 100 KB). |
+| Validación de datos | Validadores propios en `src/domain/validacion.ts` | Los mismos rangos de PAR-40 sirven al registro, a las reglas y a la importación. | zod. |
+| Tests | Vitest + Testing Library + `fake-indexeddb`; `fast-check` para propiedades (REQ-F6-13, REQ-F7-05) | Pruebas puras rápidas y 10.000 historiales al azar. | — |
+| e2e | Playwright (Chromium y WebKit móvil) | Sin conexión, dos pestañas, 360 px, cero pedidos de red. | Cypress. |
+| Lint y formato | Biome | Ya configurado. | ESLint + Prettier. |
+| Backend, analytics, IA | **Ninguno** en el MVP | P2: los datos de salud quedan en el dispositivo. | — |
+
+Dependencias de producción: `react`, `react-dom`, `wouter`, `dexie`, `dexie-react-hooks`. Instalarlas pide permiso en la TASK base.
+
+## DES-D1-02 · Carpetas de `src/` y dónde viven las reglas
+
+Cubre: REQ-F7-05, REQ-F6-15
+
+```
+src/
+  domain/        reglas puras: sin React, sin Dexie, sin Date.now() (la hora entra como argumento)
+    tipos.ts         tipos compartidos (Serie, Sesion, Perfil, …)
+    tiempo.ts        diaLogico(), semanaDe(), diasEntre()  (PAR-55)
+    validacion.ts    rangos de PAR-40, kg ↔ lb
+    xp.ts            XP por registro, tope diario, nivel (PAR-01 a PAR-11)
+    atributos.ts     Fuerza, Movilidad, Postura, Resistencia, Disciplina, rangos (PAR-20 a PAR-29, 41, 42, 49)
+    progresion/      sugerirCarga() y sus reglas (PAR-30 a PAR-38, 43, 44, 46, 47)
+    semana.ts        semana cumplida, racha, pausas (PAR-53, 54, 56)
+    misiones.ts      generación determinista (lote 2)
+    plan.ts          patrones faltantes, duración estimada, recomendaciones (F4; plantillas en el lote 2)
+    logros.ts        (F11)
+  catalogo/      biblioteca de F2 como datos (JSON tipado) y plantillas (lote 2)
+  data/          Dexie: esquema, migraciones, repositorios, exportar, importar, borrar (D2)
+  app/           arranque, rutas, registro del service worker, bloqueo entre pestañas
+  features/      una carpeta por feature con sus pantallas: inicio, biblioteca, evaluacion, plan, sesion, personaje, misiones, datos, evolucion, logros
+  ui/            componentes comunes (botones de 44 px, stepper +/−, diálogo, gráfico SVG)
+```
+
+Reglas de dependencia (las controla un test de Vitest que lee los `import`):
+- `domain/` no importa nada de `data/`, `features/`, `app/` ni `ui/`.
+- `features/` lee y escribe solo a través de `data/` y calcula solo con `domain/`.
+- Todo número que ve la persona (XP, nivel, atributos, carga sugerida) sale de una función de `domain/` que devuelve el valor **y su explicación** (`{ valor, regla, datos }`), para REQ-F6-15 y REQ-F7-10.
+
+## DES-D1-03 · Lo derivado no se guarda
+
+Cubre: REQ-F7-05, REQ-F11-02, REQ-F5-08
+
+Se guardan solo **hechos**: perfil, respuestas, tests, rutinas, sesiones, series, misiones marcadas, pausas y confirmaciones. XP, nivel, atributos, rangos, bloqueos por dolor, racha, semana cumplida y logros **se calculan** cada vez desde los hechos con las funciones de `domain/`.
+
+- Ventaja: recalcular desde cero da siempre lo mismo (P5), editar o borrar una serie no deja nada desincronizado, y las migraciones solo mueven hechos.
+- Costo medido sobre el caso de PAR-67 (200 sesiones, 5.000 series): calcular todo es recorrer arrays en memoria; presupuesto ≤ 50 ms en un celular de gama media, que entra en el segundo de REQ-F5-15 y REQ-F7-11. Lo prueba un test de rendimiento con datos generados (TASK de la Fase 4).
+- Lo único que se guarda "calculado" es la **foto del plan** dentro de cada sesión (qué ejercicios y cuántas series tocaban), porque es un hecho de ese día y el plan puede cambiar después (REQ-F4-07).
+
+## DES-D1-04 · Service worker, caché y actualizaciones
+
+Cubre: REQ-F2-08, REQ-F5-06, REQ-F9-06
+
+- **Precache:** HTML, JS, CSS, íconos, la biblioteca y las fotos guía de los tests. Nada más. El service worker no guarda ningún dato de la persona (esos viven solo en IndexedDB).
+- **Sin caché en tiempo de ejecución** de otras URLs: la app no pide nada a la red una vez instalada.
+- **Actualización en modo `prompt`:** cuando hay versión nueva, la app muestra "Hay una versión nueva" y la aplica al tocar, salvo que haya una sesión en curso: en ese caso espera a que termine. Así una actualización nunca corta una serie a medio guardar (P3).
+- Si otra pestaña tiene abierta una versión vieja de la base, Dexie recibe `versionchange`: esa pestaña cierra la base y pide recargar (D2, DES-D2-05).
+
+## DES-D1-05 · Nada sale del dispositivo
+
+Cubre: REQ-F9-07, REQ-F1-09
+
+- El código de la app no llama a `fetch`, `XMLHttpRequest`, `sendBeacon` ni WebSocket. Lo controla un test que busca esas llamadas en `src/` (fuera de los tests).
+- `Content-Security-Policy` en el HTML: `default-src 'self'; connect-src 'self'; img-src 'self' data: blob:`; sin scripts ni fuentes de terceros.
+- e2e: un recorrido completo (inicio, test, sesión, exportar) con Playwright registra todos los pedidos; pasa con 0 pedidos a otro origen y 0 pedidos con cuerpo después de la carga inicial.
+- Exportar genera el archivo en el navegador (`Blob` + descarga o `navigator.share` con el archivo); sale del dispositivo solo si la persona lo comparte.
+
+## DES-D1-06 · Presupuestos de rendimiento y accesibilidad
+
+Cubre: REQ-F5-15, REQ-F7-11, REQ-F10-06, REQ-F1-10, REQ-F5-16
+
+| Presupuesto | Cómo se cumple | Cómo se mide |
+|---|---|---|
+| Carga inicial (PAR-60, PAR-62) | Carga dividida por pantalla (`React.lazy`): el inicio solo trae la pantalla de hoy. La biblioteca (≈ 60 KB de JSON) va en su propio chunk. | Script en la CI que suma el JS inicial comprimido con gzip: falla si pasa 200 KB. Lighthouse móvil en el PR de la TASK base. |
+| Uso diario (PAR-61, PAR-67) | Lecturas por índice (D2), cálculo en memoria (DES-D1-03), sin bloqueo del hilo principal más de 50 ms. | Test e2e con 1 año de datos generados: la sesión de hoy, el personaje y el historial abren en < 1 s con CPU ×4 más lenta. |
+| Pantalla (PAR-63 a PAR-65) | Diseño en una columna desde 360 px, tokens de color revisados en claro y oscuro, objetivos de 44 px en `ui/`. | Playwright a 360 px sin scroll horizontal; `axe-core` en cada pantalla, 0 fallas AA. |
+| Registro (PAR-66) | Cada serie viene precargada; confirmar es 1 toque si se repite (F5). | Test e2e que cuenta toques. |
+
+## Diagramas de secuencia
+
+Registrar una serie (detalle de datos en D2; reglas en D3):
+
+```mermaid
+sequenceDiagram
+  actor P as Persona
+  participant UI as features/sesion
+  participant D as data (Dexie)
+  participant M as domain
+  P->>UI: Confirmar serie (id ya generado al mostrarla)
+  UI->>UI: Deshabilita el botón
+  UI->>M: validarSerie(valores) (PAR-40)
+  M-->>UI: ok
+  UI->>D: transacción: put(serie con id fijo)
+  D-->>UI: guardada (≤ 1 s)
+  alt dolor ≥ 4 o punzante
+    UI->>M: reaccionDolor(historial) (PAR-34, 35)
+    M-->>UI: cortar ejercicio, alternativa, bloqueo si toca
+  end
+  UI-->>P: Serie guardada, descanso y serie siguiente
+```
+
+Subir de nivel:
+
+```mermaid
+sequenceDiagram
+  actor P as Persona
+  participant UI as features/sesion
+  participant D as data (Dexie)
+  participant M as domain/xp
+  P->>UI: Terminar sesión
+  UI->>D: transacción: sesión completa o incompleta
+  UI->>D: leer hechos (sesiones, misiones)
+  UI->>M: xpTotal(hechos) antes y después
+  M-->>UI: nivel 9 → 10, con explicación
+  UI-->>P: Resumen y aviso de festejo (se cierra con 1 toque)
+```
+
+Regresión por dolor:
+
+```mermaid
+sequenceDiagram
+  actor P as Persona
+  participant UI as features/sesion
+  participant D as data (Dexie)
+  participant M as domain/progresion
+  P->>UI: Dolor 7 en press banca
+  UI->>D: guardar serie con dolor
+  UI->>M: estadoEjercicio(historial)
+  M-->>UI: bloqueado (PAR-35), alternativa: press con mancuernas agarre neutro
+  UI-->>P: Ejercicio cortado y bloqueado, sugiere consultar a un profesional
+  Note over P,UI: Días después
+  P->>UI: Desbloquear (confirma el aviso)
+  UI->>D: guardar confirmación de desbloqueo
+  UI->>M: sugerirCarga(press banca)
+  M-->>UI: 60 kg − 30 % = 42 → 41,25 kg (paso 1,25), topes a la mitad 14 días
+```
+
+## Checklist
+
+- [x] Cada DES tiene su línea "Cubre".
+- [x] Stack con justificación y alternativa.
+- [x] Presupuestos de P6 con forma de medirlos.
+- [ ] OK de Mauro.

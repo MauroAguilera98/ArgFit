@@ -1,12 +1,12 @@
 ---
-version: 0.1.1
+version: 0.2.0
 ---
 
 # F5 · Registro de sesión (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F5, P3, P6, PAR-02, PAR-07, PAR-11, PAR-34, PAR-40, PAR-55, PAR-61, PAR-66, PAR-67). Las sugerencias de carga y las reacciones al dolor son de F6; la XP, de F7.
 
-Changelog: 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -130,7 +130,7 @@ Y la sesión tiene exactamente las series confirmadas en B y antes en A
 
 ### REQ-F5-08 · Editar o borrar una serie o una sesión · Must
 
-EL SISTEMA DEBE permitir editar y borrar series y sesiones registradas, con confirmación para borrar. CUANDO se edita o se borra, EL SISTEMA DEBE recalcular las sugerencias de F6 y la XP de F7; borrar resta exactamente la XP que ese registro había dado (PAR-11).
+EL SISTEMA DEBE permitir editar y borrar series y sesiones registradas, con confirmación para borrar. CUANDO se edita o se borra, EL SISTEMA DEBE recalcular las sugerencias de F6 y la XP de F7; borrar resta exactamente la XP que ese registro había dado (PAR-11), salvo que otro registro del mismo día estuviera recortado por el tope diario: ese recupera lo que le faltaba (D19).
 
 #### TST-F5-016 · feliz
 Dado una sesión de ayer con una serie de 80 kg cargada por error como 85 kg
