@@ -96,3 +96,6 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F4-plan-semanal.md` | 0.5.0 | D22: los obligatorios del día van completos aunque pasen los minutos (REQ-F4-01, TST-F4-036 nuevo) |
 | 2026-12-02 | `specs/diseno/F4-plan.md` | 0.3.0 | D22 respondida: 3 series siempre en los obligatorios |
 | 2026-12-02 | `specs/00-index.md` | 0.1.22 | Versiones por D22 |
+| 2026-12-02 | `specs/01-alcance.md` | 0.10.0 | D20: carga inicial sugerida según marca del test, nivel y zonas (PAR-59) |
+| 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.3.0 | D20 respondida (a): REQ-F6-14 sugiere la carga inicial; TST-F6-038 y 039 ajustados, TST-F6-047 a 050 nuevos |
+| 2026-12-02 | `specs/00-index.md` | 0.1.23 | Versiones del alcance y F6 |
