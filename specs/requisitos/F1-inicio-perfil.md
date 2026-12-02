@@ -1,0 +1,301 @@
+---
+version: 0.1.0
+---
+
+# F1 · Inicio y perfil (requisitos)
+
+Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.3.3 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
+
+Changelog: 0.1.0 (2026-12-02) primer borrador.
+
+## Historias de usuario
+
+- Como persona que entra por primera vez, quiero entender en menos de 2 minutos qué hace la app y qué no, y dejar mi perfil listo, para empezar a entrenar ese mismo día.
+- Como persona con una zona sensible, quiero declararla al inicio y cambiarla cuando quiera, para que la app no me proponga ejercicios que me lastimen.
+- Como persona con una condición médica, quiero que la app me frene y me sugiera consultar antes de empezar, para no ponerme en riesgo por entusiasmo.
+- Como Mauro, quiero que nadie menor de 18 años pueda crear un perfil, porque las reglas están pensadas para adultos.
+
+## Datos del perfil
+
+| Dato | Opciones o rango | Obligatorio | Uso |
+|---|---|---|---|
+| Aviso de salud | aceptado (con versión y fecha) | sí | P1 |
+| Edad | 18 a 100 años, entero `[SUPUESTO: tope 100 para rechazar errores de tipeo]` | sí | PAR-48 |
+| Cuestionario de aptitud | 7 respuestas sí o no (PAR-47) | sí, antes de la primera sesión | Modo prudente (REQ-F6-11) |
+| Objetivo | fuerza · movilidad y postura · equilibrado `[SUPUESTO]` | sí | F4 |
+| Experiencia | menos de 6 meses · 6 meses a 2 años · más de 2 años `[SUPUESTO: "más de 2 años" se trata como intermedio en el MVP]` | sí | F4 |
+| Lugar | gimnasio · casa con equipo | sí | F2, F4 |
+| Equipo en casa | mancuernas · bandas · barra de dominadas (al menos 1) | sí, si el lugar es casa | F2, F4 |
+| Días por semana | 2 · 3 · 4 | sí | F4, F8 |
+| Minutos por sesión | 30 · 45 · 60 | sí | F4 |
+| Trabajo sentado | 6 horas o más por día: sí o no `[SUPUESTO: umbral de 6 h]` | sí | F4 (más postura) |
+| Zonas sensibles | lumbar · cervical · hombro · codo y muñeca · cadera · rodilla · tobillo (varias), o "ninguna" | sí, con respuesta explícita | PAR-38, PAR-43, PAR-46 |
+| Sexo | mujer · hombre · prefiero no decirlo | no | PAR-49 (F7) |
+| Unidades | kg · lb | sí (kg por defecto) | PAR-40 |
+
+`[SUPUESTO: el peso corporal no se pide en F1; se pide en F3 junto con las marcas de fuerza, porque solo lo usa el atributo Fuerza (PAR-23).]`
+
+## Requisitos
+
+### REQ-F1-01 · Aviso de salud antes de usar la app · Must
+
+CUANDO la persona abre la app sin haber aceptado la versión vigente del aviso de salud, EL SISTEMA DEBE mostrar el aviso completo (la app no diagnostica ni trata, no reemplaza a un profesional, y ante dolor hay que parar) y NO DEBE mostrar ninguna otra pantalla hasta que la persona lo acepte con un toque explícito. El sistema guarda la versión del texto y la fecha de aceptación. `[NECESITA ACLARACIÓN: texto final del aviso; lo aprueba Mauro antes de la Fase 5]`
+
+#### TST-F1-001 · feliz
+Dado que la app se abre por primera vez
+Cuando la persona lee el aviso y toca "Acepto"
+Entonces pasa a la pregunta de edad
+Y queda guardada la versión del aviso con la fecha de hoy
+
+#### TST-F1-002 · negativo
+Dado que la app se abre por primera vez
+Cuando la persona intenta ir a cualquier otra pantalla (atrás, un enlace directo o recargar) sin aceptar
+Entonces vuelve a ver el aviso
+Y no se guarda ningún dato del perfil
+
+#### TST-F1-003 · borde
+Dado que la persona aceptó la versión 1 del aviso
+Cuando una actualización de la app trae la versión 2 del aviso
+Entonces al abrir la app ve la versión 2 y tiene que aceptarla antes de seguir
+Y sus datos anteriores siguen intactos
+
+### REQ-F1-02 · Edad mínima · Must
+
+SI la persona declara una edad menor a 18 años (PAR-48), ENTONCES EL SISTEMA DEBE explicar que la app es solo para mayores de edad, NO DEBE crear el perfil ni guardar ninguna respuesta del cuestionario, y DEBE permitir corregir la edad por si fue un error de tipeo. `[SUPUESTO: no se bloquea el dispositivo después de una edad menor, porque la edad no se puede verificar y bloquear solo castiga un error de tipeo]`
+
+#### TST-F1-004 · feliz
+Dado que la persona aceptó el aviso
+Cuando declara 18 años
+Entonces pasa al cuestionario de aptitud
+
+#### TST-F1-005 · negativo
+Dado que la persona aceptó el aviso
+Cuando declara 17 años
+Entonces ve el mensaje de edad mínima
+Y no puede avanzar al cuestionario
+Y el almacenamiento del dispositivo no tiene ningún perfil ni respuesta
+
+#### TST-F1-006 · borde
+Dado que la persona está en la pregunta de edad
+Cuando escribe 0, −5, 101, 25,5 o deja el campo vacío
+Entonces el sistema rechaza el valor con un mensaje que dice el rango válido (18 a 100)
+Y no avanza
+
+### REQ-F1-03 · Cuestionario de aptitud · Must
+
+EL SISTEMA DEBE pedir las 7 preguntas de sí o no de PAR-47 antes de la primera sesión de entrenamiento, con una respuesta explícita en cada una (sin opción preseleccionada). SI alguna respuesta es "sí", ENTONCES EL SISTEMA DEBE recomendar consultar a un médico antes de empezar y activar el modo prudente (REQ-F6-11) en todos los ejercicios. `[NECESITA ACLARACIÓN: texto final de las 7 preguntas; lo aprueba Mauro]`
+
+#### TST-F1-007 · feliz
+Dado que la persona declaró una edad válida
+Cuando responde "no" a las 7 preguntas
+Entonces pasa al cuestionario de perfil
+Y el modo prudente queda apagado
+
+#### TST-F1-008 · negativo
+Dado que la persona está en el cuestionario de aptitud
+Cuando responde "sí" en la pregunta de medicación para presión o corazón
+Entonces ve la recomendación de consultar a un médico antes de empezar
+Y el modo prudente queda activado para todos los ejercicios
+
+#### TST-F1-009 · negativo
+Dado que la persona respondió 6 de las 7 preguntas
+Cuando intenta avanzar
+Entonces el sistema le señala la pregunta sin responder
+Y no avanza
+
+### REQ-F1-04 · Salir del modo prudente y volver a responder · Must
+
+CUANDO la persona con el modo prudente activo confirma que un médico le dio el visto bueno para entrenar, EL SISTEMA DEBE apagar el modo prudente y guardar la fecha de esa confirmación. EL SISTEMA DEBE permitir volver a responder el cuestionario de aptitud en cualquier momento desde el perfil; un "sí" nuevo vuelve a activar el modo prudente.
+
+#### TST-F1-010 · feliz
+Dado que la persona tiene el modo prudente activo
+Cuando entra al perfil, toca "Tengo el visto bueno de un médico" y confirma el aviso
+Entonces el modo prudente se apaga
+Y queda guardada la fecha de la confirmación
+
+#### TST-F1-011 · negativo
+Dado que la persona tiene el modo prudente apagado
+Cuando vuelve a responder el cuestionario y marca "sí" en mareos o desmayos
+Entonces el modo prudente se activa de nuevo
+Y la próxima sesión ya usa los topes a la mitad
+
+#### TST-F1-012 · negativo
+Dado que la persona tiene el modo prudente activo
+Cuando abre la confirmación del visto bueno y la cancela
+Entonces el modo prudente sigue activo
+
+### REQ-F1-05 · Cuestionario de perfil corto · Must
+
+EL SISTEMA DEBE pedir los datos de la tabla "Datos del perfil" (salvo aviso, edad y aptitud) en 10 pantallas o menos, cada pregunta respondible con 1 o 2 toques, de modo que el camino más corto desde el aviso hasta el perfil listo lleve 25 toques o menos. La pregunta de zonas sensibles DEBE exigir una respuesta explícita: marcar zonas o marcar "ninguna". Objetivo de uso: mediana de 2 minutos o menos en el grupo de prueba.
+
+#### TST-F1-013 · feliz
+Dado que la persona respondió el cuestionario de aptitud
+Cuando elige gimnasio, 3 días, 45 minutos, zona lumbar y el resto de las respuestas
+Entonces el perfil queda listo y ve su primera pantalla de plan
+Y el recorrido completo usó 25 toques o menos
+
+#### TST-F1-014 · negativo
+Dado que la persona está en la pregunta de zonas sensibles
+Cuando intenta avanzar sin marcar ninguna zona ni "ninguna"
+Entonces el sistema le pide una respuesta
+Y no avanza
+
+#### TST-F1-015 · negativo
+Dado que la persona eligió "casa con equipo"
+Cuando no marca ningún equipo
+Entonces el sistema explica que el MVP necesita al menos mancuernas, bandas o barra de dominadas
+Y no avanza
+
+#### TST-F1-016 · borde
+Dado que la persona marcó "lumbar" y "rodilla"
+Cuando después marca "ninguna"
+Entonces se desmarcan lumbar y rodilla
+Y el sistema muestra que quedó "ninguna"
+
+### REQ-F1-06 · Retomar el inicio a mitad · Must
+
+SI la persona cierra la app durante el inicio, ENTONCES EL SISTEMA DEBE retomar en la primera pregunta sin responder, con las respuestas anteriores intactas, y NO DEBE permitir empezar una sesión de entrenamiento mientras falten el aviso, la edad, el cuestionario de aptitud o la respuesta de zonas sensibles.
+
+#### TST-F1-017 · feliz
+Dado que la persona respondió hasta "días por semana"
+Cuando cierra la pestaña y vuelve a abrir la app
+Entonces ve la pregunta de "minutos por sesión"
+Y las respuestas anteriores siguen cargadas
+
+#### TST-F1-018 · negativo
+Dado que la persona aceptó el aviso y declaró la edad, pero no respondió el cuestionario de aptitud
+Cuando intenta abrir una sesión de entrenamiento por un enlace directo
+Entonces el sistema la lleva al cuestionario de aptitud
+Y no se crea ninguna sesión
+
+#### TST-F1-019 · riesgo
+Dado que la persona confirma la última pregunta del inicio
+Cuando la pestaña se cierra antes de terminar de guardar
+Entonces al volver encuentra el perfil completo, o la última pregunta para confirmar de nuevo
+Y nunca un perfil a medias marcado como listo
+
+### REQ-F1-07 · Editar el perfil después · Must
+
+EL SISTEMA DEBE permitir editar cualquier dato del perfil en cualquier momento, salvo la edad por debajo de 18. CUANDO cambia un dato que usan las recomendaciones (zonas sensibles, lugar, equipo, días o duración), EL SISTEMA DEBE recalcular las recomendaciones (PAR-57) antes de la próxima sesión, sin cambiar la rutina sin que la persona lo acepte y sin borrar el historial. Sumar una zona sensible se aplica desde la próxima sesión. SI la persona saca una zona sensible, ENTONCES EL SISTEMA DEBE pedir una confirmación que diga qué ejercicios vuelven a proponerse.
+
+#### TST-F1-020 · feliz
+Dado que la persona no tenía zonas sensibles y su rutina tiene sentadilla trasera con barra
+Cuando suma la zona lumbar
+Entonces la sentadilla trasera aparece marcada con la alternativa sugerida en la próxima sesión
+Y su historial de sesiones no cambia
+
+#### TST-F1-021 · negativo
+Dado que la persona tiene la zona lumbar declarada
+Cuando la saca y cancela la confirmación
+Entonces la zona lumbar sigue declarada
+Y las recomendaciones no cambian
+
+#### TST-F1-022 · negativo
+Dado que la persona edita su edad
+Cuando escribe 16
+Entonces el sistema rechaza el cambio y conserva la edad anterior
+
+### REQ-F1-08 · Unidades kg o lb · Must
+
+EL SISTEMA DEBE mostrar y pedir las cargas en la unidad elegida y guardarlas siempre en kg (1 lb = 0,45359237 kg). CUANDO la persona cambia de unidad, EL SISTEMA DEBE mostrar los mismos registros convertidos, sin modificar ningún valor guardado.
+
+#### TST-F1-023 · feliz
+Dado que la persona eligió lb
+Cuando registra una serie de 100 lb
+Entonces queda guardada como 45,36 kg (2 decimales)
+Y se muestra como 100 lb
+
+#### TST-F1-024 · negativo
+Dado que la persona tiene 50 sesiones registradas en kg
+Cuando cambia a lb y después vuelve a kg
+Entonces cada carga mostrada es idéntica a la original
+Y ningún valor guardado cambió
+
+### REQ-F1-09 · Los datos del perfil no salen del dispositivo · Must
+
+EL SISTEMA NO DEBE enviar a la red ningún dato del perfil, del cuestionario de aptitud ni de las zonas sensibles (P2). Medida: 0 pedidos de red con datos de la persona durante el inicio y la edición del perfil.
+
+#### TST-F1-025 · feliz
+Dado que se registran todos los pedidos de red de la app
+Cuando la persona completa el inicio con zona lumbar y un "sí" en el cuestionario de aptitud
+Entonces ningún pedido de red contiene datos del perfil
+
+#### TST-F1-026 · negativo
+Dado que el dispositivo no tiene conexión
+Cuando la persona completa el inicio
+Entonces el perfil queda listo igual
+Y no aparece ningún error de red
+
+### REQ-F1-10 · Inicio accesible en un celular chico · Must
+
+EL SISTEMA DEBE permitir completar el inicio en una pantalla de 360 px de ancho sin scroll horizontal, solo con teclado y con lector de pantalla, con objetivos táctiles de 44 × 44 px o más y contraste AA en modo claro y oscuro (PAR-63 a PAR-65).
+
+#### TST-F1-027 · feliz
+Dado una pantalla de 360 px de ancho en modo oscuro
+Cuando la persona completa el inicio solo con teclado
+Entonces llega al perfil listo sin scroll horizontal
+Y la revisión automática de accesibilidad no encuentra fallas de contraste ni de etiquetas
+
+#### TST-F1-028 · negativo
+Dado que la persona usa lector de pantalla
+Cuando llega a una pregunta sin responder y toca "Siguiente"
+Entonces el lector anuncia qué falta responder
+
+### REQ-F1-11 · Un perfil por dispositivo · Could
+
+MIENTRAS exista un perfil en el dispositivo, EL SISTEMA NO DEBE ofrecer crear otro; para empezar de cero, la persona usa "borrar todo" de F9.
+
+#### TST-F1-029 · feliz
+Dado que la persona tiene el perfil listo
+Cuando abre la app
+Entonces ve su plan y no el inicio
+
+#### TST-F1-030 · negativo
+Dado que la persona tiene el perfil listo
+Cuando entra a la dirección de inicio por un enlace directo
+Entonces el sistema la lleva a su plan
+Y el perfil no cambia
+
+## Riesgos: cómo lastima, pierde datos o filtra datos
+
+| Riesgo | Cómo pasa | Qué lo frena |
+|---|---|---|
+| Lastima | La persona marca "ninguna" zona aunque tenga una lesión, o responde "no" a todo para evitar los topes. | No se puede verificar. El aviso lo explica, el chequeo diario de dolor (REQ-F6-10) y el corte por dolor (REQ-F6-04) siguen activos para todos. |
+| Lastima | Un menor miente la edad. | No se puede verificar. Las reglas siguen siendo conservadoras para todos. |
+| Lastima | Alguien con modo prudente confirma un visto bueno que no tiene. | Confirmación explícita con aviso y fecha guardada; no se puede verificar. |
+| Pierde datos | Cerrar a mitad del inicio. | REQ-F1-06. |
+| Filtra datos | Zonas sensibles y cuestionario de aptitud son datos de salud. | REQ-F1-09; sin cuentas ni servidor. |
+| Filtra datos | Otra persona usa el mismo celular y ve el perfil. | Fuera de alcance del MVP (sin bloqueo con clave); se depende del bloqueo del celular. |
+
+## Casos de uso indebido
+
+- Responder el inicio al azar para llegar rápido al plan: la app no lo impide, pero el plan resultante nunca supera los topes de F6.
+- Intentar crear varios perfiles para "resetear" el modo prudente: hay un solo perfil (REQ-F1-11) y borrar todo borra también el historial.
+- Cambiar la edad a menos de 18 después: rechazado (TST-F1-022).
+
+## Fuera de alcance de F1
+
+- Cuentas, inicio de sesión y varios perfiles por dispositivo.
+- Bloqueo de la app con clave o huella.
+- Pedir el peso corporal (va en F3).
+- Idiomas además del español.
+- Verificar la edad o el visto bueno médico.
+
+## Baterías de la Fase 2
+
+| Batería | Aplica | Dónde |
+|---|---|---|
+| Datos: offline, cierre a mitad, dos pestañas, actualización, migración, almacenamiento borrado | Sí, en parte | Offline y cierre a mitad: TST-F1-019, 026. Actualización: TST-F1-003. Dos pestañas, migración y almacenamiento borrado se cubren en F9 y en el diseño base. |
+| Tiempo | No | El perfil no depende de la fecha, salvo la fecha de aceptación que solo se guarda. |
+| Reglas: entradas inválidas | Sí | TST-F1-006, 022, 024. |
+| Seguridad física | Sí | REQ-F1-03, 04, 07. |
+| UI: doble tap, 360 px, teclado, lector, modo oscuro | Sí | REQ-F1-10. Doble tap en "Acepto": idempotente por diseño (un solo perfil). |
+| Rendimiento | No | El inicio no carga historial; lo cubre PAR-60. |
+
+## Checklist
+
+- [x] Cada REQ tiene al menos un TST feliz y uno negativo.
+- [x] Medible: toques, pantallas, rangos, 0 pedidos de red, 360 px.
+- [x] Sin tecnologías nombradas.
+- [x] Sin contradicciones con el alcance 0.3.3.
+- [ ] Textos del aviso y del cuestionario de aptitud: los aprueba Mauro.
