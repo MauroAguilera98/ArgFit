@@ -1,12 +1,12 @@
 ---
-version: 0.3.1
+version: 0.3.2
 ---
 
 # ArgFit · Alcance y reglas del juego (Fase 1)
 
-Estado: **borrador 0.3.0, en revisión hasta el OK de Mauro.** Los valores de PAR, los principios y el alcance los decide Mauro; acá van como propuesta.
+Estado: **borrador 0.3.2, en revisión hasta el OK de Mauro.** Los valores de PAR, los principios y el alcance los decide Mauro; acá van como propuesta.
 
-Changelog: 0.3.1 (2026-12-02) D10 decidida: grupo de prueba primero. 0.3.0 (2026-12-02) la app es para todo público: el onboarding pregunta lugar, equipo, días y zonas sensibles a cada persona, y las reglas se adaptan a lo que declare; las respuestas de Mauro pasan a ser su perfil de usuario de prueba; cuestionario de aptitud, edad mínima y ajuste por sexo; lanzamiento público condicionado (D10). 0.2.0 (2026-12-02) respuestas de Mauro: rutina por plantilla o propia con recomendaciones, gimnasio, lesión lumbar, rango que baja solo tras inactividad larga y re-test, sin validación profesional en el corto plazo, estándares de fuerza elegidos por Claude. 0.1.0 (2026-12-01) primer borrador.
+Changelog: 0.3.2 (2026-12-02) Mauro confirma el enfoque general: cada persona edita su rutina cuando quiera y la app recomienda según lo que declara (F4, PAR-57). 0.3.1 (2026-12-02) D10 decidida: grupo de prueba primero. 0.3.0 (2026-12-02) la app es para todo público: el onboarding pregunta lugar, equipo, días y zonas sensibles a cada persona, y las reglas se adaptan a lo que declare; las respuestas de Mauro pasan a ser su perfil de usuario de prueba; cuestionario de aptitud, edad mínima y ajuste por sexo; lanzamiento público condicionado (D10). 0.2.0 (2026-12-02) respuestas de Mauro: rutina por plantilla o propia con recomendaciones, gimnasio, lesión lumbar, rango que baja solo tras inactividad larga y re-test, sin validación profesional en el corto plazo, estándares de fuerza elegidos por Claude. 0.1.0 (2026-12-01) primer borrador.
 
 ## 1. Contexto
 
@@ -126,6 +126,7 @@ Todo lo de esta sección es consejo de salud: **lo decide Mauro**. No hay valida
 | PAR-53 | Semana cumplida | ≥ 2/3 de las sesiones planificadas (redondeado para arriba: 2 de 3, 3 de 4) | sesiones | Deja margen para un imprevisto por semana. |
 | PAR-54 | Racha | Semanas cumplidas seguidas. Una semana no cumplida la corta; una semana de pausa declarada la congela. No se compra ni se recupera pagando. | semanas | Racha semanal en vez de diaria: el descanso es parte del plan. |
 | PAR-55 | Inicio del día y de la semana | Día: 04:00 hora local. Semana: lunes 04:00. | hora | Entrenar a las 00:30 cuenta para el día anterior. |
+| PAR-57 | Cuándo se recalculan las recomendaciones | Al cambiar el perfil (zonas sensibles, lugar, equipo, días o duración), al terminar un test o re-test, y al editar la rutina. Las recomendaciones se proponen; nunca cambian la rutina sin que la persona las acepte, salvo quitar un ejercicio bloqueado por dolor (PAR-35). | — | Mauro: la app es general y cada uno va editando su rutina con recomendaciones según lo que declara (poca movilidad, problemas en una zona). |
 | PAR-56 | Pausas declaradas | Hasta 4 semanas seguidas por pausa, sin límite de pausas por año | semanas | Vacaciones o enfermedad no rompen la racha ni bajan Disciplina. |
 
 ### 3.6 Presupuestos de P6
@@ -150,7 +151,7 @@ En orden de prioridad. Cada una tendrá su archivo de requisitos en la Fase 2.
 | F1 | Inicio y perfil | Aviso de salud aceptado, edad (PAR-48), cuestionario de aptitud (PAR-47) y cuestionario de menos de 2 minutos: objetivo, experiencia, lugar y equipo, días y duración, trabajo sentado, zonas sensibles, sexo opcional y unidades kg o lb. Todo se puede editar después. | Must |
 | F2 | Biblioteca de ejercicios | ~80 ejercicios para gimnasio y casa con equipo básico, con etiquetas (músculo, patrón, equipamiento, zona de movilidad, nivel, zonas que carga) y alternativas por zona sensible. Texto propio, sin videos en el MVP. | Must |
 | F3 | Evaluación inicial y re-test | Test de movilidad (5 zonas por lado), chequeo de postura (4 ítems), resistencia (flexiones y plancha) y marcas de fuerza opcionales. Historial de cada test. | Must |
-| F4 | Plan semanal | Elegir una rutina plantilla según lugar, días (2, 3 o 4) y duración (ej. Full Body 2 o 3 días, Upper/Lower 4 días) o cargar una propia. La app recomienda: calentamiento de movilidad y cierre de postura según las zonas más débiles del test, alternativas para ejercicios que cargan una zona declarada y un aviso si a la rutina le falta un patrón (empuje, tirón, piernas, bisagra de cadera, core). | Must |
+| F4 | Plan semanal | Elegir una rutina plantilla según lugar, días (2, 3 o 4) y duración (ej. Full Body 2 o 3 días, Upper/Lower 4 días) o cargar una propia. La app recomienda: calentamiento de movilidad y cierre de postura según las zonas más débiles del test, alternativas para ejercicios que cargan una zona declarada y un aviso si a la rutina le falta un patrón (empuje, tirón, piernas, bisagra de cadera, core). Cada persona edita su rutina cuando quiera (sumar, sacar o cambiar ejercicios), y las recomendaciones se recalculan cada vez que cambia lo que declaró (PAR-57). | Must |
 | F5 | Registro de sesión | Series con carga, reps, RIR y dolor, funciona sin conexión, guarda cada serie al confirmarla y se recupera si se cierra a mitad. | Must |
 | F6 | Progresión y seguridad | Reglas de PAR-30 a PAR-49: próxima carga sugerida, topes, cortes por dolor, chequeo de zonas declaradas, cuestionario de aptitud, regresión después de una pausa, lesiones declaradas. | Must |
 | F7 | Personaje: XP, nivel y atributos | Reglas de PAR-01 a PAR-29 y PAR-41 a PAR-42, pantalla de personaje con nivel, 5 atributos con rango y de dónde sale cada número. | Must |
