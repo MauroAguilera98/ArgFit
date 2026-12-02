@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.1.1
 ---
 
 # F8 · Misiones y racha (requisitos)
 
-Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.5.0 (F8, P1, P4, PAR-04 a PAR-06, PAR-50 a PAR-56).
+Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F8, P1, P4, PAR-04 a PAR-06, PAR-50 a PAR-56).
 
-Changelog: 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 

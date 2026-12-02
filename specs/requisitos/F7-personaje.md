@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.2.1
 ---
 
 # F7 · Personaje: XP, nivel y atributos (requisitos)
 
-Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.6.0 (F7, P4, P5, PAR-01 a PAR-29, PAR-41, PAR-42, PAR-49, PAR-55). XP, niveles y atributos no son código crítico (`claude/agentes.md` §1.1), pero son funciones puras con tests de invariantes.
+Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.6.0 (F7, P4, P5, PAR-01 a PAR-29, PAR-41, PAR-42, PAR-49, PAR-55). XP, niveles y atributos no son código crítico (`claude/agentes.md` §1.1), pero son funciones puras con tests de invariantes.
 
-Changelog: 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 

@@ -52,6 +52,8 @@ version: 0.1.1
 | 2026-12-02 | `specs/01-alcance.md` | 0.6.0 | D17: Disciplina solo con días de entrenamiento (PAR-29) |
 | 2026-12-02 | `specs/requisitos/F7-personaje.md` | 0.2.0 | D17 respondida |
 | 2026-12-02 | `specs/00-index.md` | 0.1.14 | Versiones del alcance y de F7 |
+| 2026-12-02 | `specs/requisitos/` F7 a F11 | 0.2.1 · 0.1.1 · 0.1.1 · 0.1.1 · 0.1.1 | OK de Mauro al lote 3; D18 respondida |
+| 2026-12-02 | `specs/00-index.md` | 0.1.15 | Fase 2 aprobada |
 
 ## Revisión (cierres de TASK y de fase)
 
@@ -60,3 +62,4 @@ version: 0.1.1
 | 2026-12-02 | Cierre de la Fase 1 | OK de Mauro en el chat del proyecto; `npm run specs` OK · 57 PAR |
 | 2026-12-02 | Cierre del lote 1 de la Fase 2 (F1 y F6) | OK de Mauro y D11 a D13 en el chat; `npm run specs` OK · 27 REQ · 76 TST |
 | 2026-12-02 | Cierre del lote 2 de la Fase 2 (F2 a F5) | OK de Mauro en el chat; `npm run specs` OK · 72 REQ · 181 TST |
+| 2026-12-02 | Cierre del lote 3 y de la Fase 2 (F1 a F11) | OK de Mauro en el chat; D11 a D18 respondidas; `npm run specs` OK · 109 REQ · 270 TST |

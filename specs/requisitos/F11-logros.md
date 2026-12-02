@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.1.1
 ---
 
 # F11 · Logros (requisitos)
 
-Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.5.0 (F11, P1, P4, P5).
+Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F11, P1, P4, P5).
 
-Changelog: 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.1.1 (2026-12-02) OK de Mauro; D18 respondida (lista de logros como está). 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -14,7 +14,7 @@ Changelog: 0.1.0 (2026-12-02) primer borrador.
 
 ## Lista de logros
 
-`[SUPUESTO: lista propuesta; Mauro la aprueba con D18]`
+Lista aprobada por Mauro (D18).
 
 | Logro | Cuándo se gana |
 |---|---|
@@ -90,7 +90,7 @@ Entonces ve la lista completa con las condiciones, sin mensajes de culpa
 
 | # | Pregunta | Opciones | Recomendación |
 |---|---|---|---|
-| D18 | ¿La lista de logros de arriba? | a) Como está · b) Sumar o sacar logros (decime cuáles) | a: son hitos reales que no empujan a cargar de más ni a entrenar con dolor |
+| D18 | ¿La lista de logros de arriba? | a) Como está · b) Sumar o sacar logros (decime cuáles) | **Respondida (2026-12-02): a) como está** |
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 
@@ -126,4 +126,4 @@ Entonces ve la lista completa con las condiciones, sin mensajes de culpa
 - [x] Medible: condiciones con número.
 - [x] Sin tecnologías nombradas.
 - [x] Sin contradicciones con el alcance 0.5.0.
-- [ ] D18: la decide Mauro.
+- [x] D18: respondida.
