@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.1.1
 ---
 
 # F12 · Suscripción, cuentas y roles (tareas)
 
-Estado: **borrador, espera el OK de Mauro.** Deriva de `specs/diseno/F12-suscripcion.md`. Posterior al MVP (lote 8). Todas son críticas según `CLAUDE.md` (auth, pagos, datos personales). Antes de TASK-F12-04 y TASK-F12-06, Mauro confirma el proveedor de cuentas y de pago web (`[SUPUESTO]` del diseño). Cada TASK dura un día o menos y el test va antes del código.
+Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/diseno/F12-suscripcion.md`. Posterior al MVP (lote 8). Todas son críticas según `CLAUDE.md` (auth, pagos, datos personales). Antes de TASK-F12-04 y TASK-F12-06, Mauro confirma el proveedor de cuentas y de pago web (`[SUPUESTO]` del diseño). Cada TASK dura un día o menos y el test va antes del código.
 
-Changelog: 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|

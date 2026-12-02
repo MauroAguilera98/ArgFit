@@ -142,6 +142,9 @@ version: 0.1.1
 | 2026-12-02 | `specs/tareas/F12-suscripcion-tareas.md` | 0.1.0 | Borrador de tareas de F12: 6 TASK críticas |
 | 2026-12-02 | `specs/tareas/00-lotes.md` | 0.2.0 | Lote 8: F12, después del MVP |
 | 2026-12-02 | `specs/00-index.md` | 0.1.33 | Diseño y tareas de F12 |
+| 2026-12-02 | `specs/diseno/F12-suscripcion.md` | 0.1.1 | OK de Mauro |
+| 2026-12-02 | `specs/tareas/F12-suscripcion-tareas.md` | 0.1.1 | OK de Mauro |
+| 2026-12-02 | `specs/00-index.md` | 0.1.34 | Diseño y tareas de F12 aprobados |
 
 ## Cierre de la Fase 4 (borrador, espera el OK de Mauro)
 

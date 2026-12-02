@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.1.1
 ---
 
 # F12 · Suscripción, cuentas y roles (diseño)
 
-Estado: **borrador, sin OK de Mauro.** Deriva de `specs/requisitos/F12-suscripcion-cuentas.md` 0.3.1 (aprobado) y de P2, P3 y P4. Es posterior al MVP (lote 8, `specs/tareas/00-lotes.md`). Todo lo que nombra un servicio de terceros va como `[SUPUESTO]`: la elección concreta del proveedor la confirma Mauro antes de implementar (CLAUDE.md: sumar un tercero lo decide Mauro).
+Estado: **aprobado por Mauro el 2026-12-02 (0.1.1), con los proveedores todavía como `[SUPUESTO]`.** Deriva de `specs/requisitos/F12-suscripcion-cuentas.md` 0.3.1 (aprobado) y de P2, P3 y P4. Es posterior al MVP (lote 8, `specs/tareas/00-lotes.md`). Todo lo que nombra un servicio de terceros va como `[SUPUESTO]`: la elección concreta del proveedor la confirma Mauro antes de implementar (CLAUDE.md: sumar un tercero lo decide Mauro).
 
-Changelog: 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F12-01 · Qué sale del dispositivo
 
@@ -64,4 +64,4 @@ Cubre: REQ-F12-04, REQ-F12-12
 ## Checklist
 
 - [x] Cada DES tiene su línea "Cubre".
-- [ ] OK de Mauro.
+- [x] OK de Mauro.
