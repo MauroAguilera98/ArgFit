@@ -1,0 +1,478 @@
+// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TASK-D3-03
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { diaLogico } from "../tiempo";
+import type { ContextoCarga, EjercicioCarga, Serie, Sesion } from "../tipos";
+import { sugerirCarga } from "./sugerirCarga";
+import { acotarSemanal, bajarAlPaso, kgTexto, maximoPorTope, superaTope, superaTopeSemanal, TOPES } from "./topes";
+
+const local = (a: number, m: number, d: number, h = 12, min = 0) => new Date(a, m - 1, d, h, min).getTime();
+/** Miércoles 2/12/2026; la semana en curso abrió el lunes 30/11 a las 04:00. */
+const AHORA = local(2026, 12, 2);
+const SENT = "EJ-SENT";
+
+const ejercicio = (parcial: Partial<EjercicioCarga> = {}): EjercicioCarga => ({
+  id: SENT,
+  patron: "sentadilla",
+  modo: "kg",
+  paso: 250,
+  cargaMinima: 2000,
+  cargaAltaPara: [],
+  estandar: 2500,
+  ...parcial,
+});
+const contexto = (parcial: Partial<ContextoCarga> = {}): ContextoCarga => ({
+  zonasDeclaradas: [],
+  modoPrudente: false,
+  patrones: { [SENT]: "sentadilla", "EJ-BANCA": "empuje", "EJ-MILI": "empuje", "EJ-PESO": "bisagra" },
+  desbloqueos: [],
+  experiencia: "intermedio",
+  sexo: "hombre",
+  pesoCorporal: 75,
+  marca1RM: null,
+  rutina: null,
+  ...parcial,
+});
+
+type Def = {
+  kg: number;
+  reps: number;
+  rir?: number | null;
+  calentamiento?: boolean;
+  dolor?: number;
+  punzante?: boolean;
+};
+type Reg = { sesiones: Sesion[]; series: Serie[] };
+
+/** Una sesión con las series de un ejercicio (posición 0) y la foto del plan con su rango. */
+function registrar(
+  id: string,
+  inicio: number,
+  defs: Def[],
+  opciones: { ejercicioId?: string; planificadas?: number; min?: number; max?: number; estado?: Sesion["estado"] } = {},
+): Reg {
+  const ejercicioId = opciones.ejercicioId ?? SENT;
+  const sesion: Sesion = {
+    id,
+    tipo: "fuerza",
+    diaLogico: diaLogico(inicio),
+    inicio,
+    fin: inicio + 3_600_000,
+    creadaEn: inicio,
+    estado: opciones.estado ?? "completa",
+    versionRutinaId: "v1",
+    diaDeRutina: 0,
+    fotoPlan: [
+      {
+        ejercicioId,
+        series: opciones.planificadas ?? defs.length,
+        repsMin: opciones.min ?? 6,
+        repsMax: opciones.max ?? 10,
+      },
+    ],
+    marcasHecho: [],
+    chequeoZonas: [],
+    cerradaSola: false,
+    cargadaDespues: false,
+  };
+  const series = defs.map(
+    (d, i): Serie => ({
+      id: `${id}:0:${ejercicioId}:${i + 1}`,
+      sesionId: id,
+      ejercicioId,
+      diaLogico: sesion.diaLogico,
+      carga: Math.round(d.kg * 100),
+      cargaIngresada: d.kg,
+      unidad: "kg",
+      reps: d.reps,
+      segundos: null,
+      rir: d.rir === undefined ? 2 : d.rir,
+      calentamiento: d.calentamiento ?? false,
+      dolor: d.dolor ?? 0,
+      punzante: d.punzante ?? false,
+      zonaDolor: null,
+      confirmadaEn: inicio + (i + 1) * 60_000,
+    }),
+  );
+  return { sesiones: [sesion], series };
+}
+const juntar = (...regs: Reg[]): Reg => ({
+  sesiones: regs.flatMap((r) => r.sesiones),
+  series: regs.flatMap((r) => r.series),
+});
+const tres = (kg: number, reps = 10, rir: number | null = 2): Def[] => [0, 1, 2].map(() => ({ kg, reps, rir }));
+/** Sesión de la semana pasada (viernes 27/11) con 3 series. */
+const previa = (kg: number, reps = 10, rir: number | null = 2) =>
+  registrar("previa", local(2026, 11, 27, 18), tres(kg, reps, rir));
+const sugerir = (e: EjercicioCarga, h: Reg, c = contexto(), ahora = AHORA) => sugerirCarga(e, h, c, ahora);
+const kg = (c: number | null) => (c === null ? null : c / 100);
+
+describe("aritmética entera de los topes (DES-D3, reglas comunes)", () => {
+  it("TST-F6-005 100 kg con tope de 2,5 % deja exactamente 102,5 kg (en coma flotante 100 × 1,025 daría 102,4999…)", () => {
+    expect(maximoPorTope(10000, TOPES.estricto.sesion)).toBe(10250);
+    expect(superaTope(10250, 10000, TOPES.estricto.sesion)).toBe(false);
+    expect(superaTope(10251, 10000, TOPES.estricto.sesion)).toBe(true);
+    expect(superaTope(4200, 4000, TOPES.normal.sesion)).toBe(false); // 40 → 42 es justo 5 %
+    expect(superaTope(2100, 2000, TOPES.normal.sesion)).toBe(false);
+    expect(superaTope(2200, 2000, TOPES.normal.sesion)).toBe(true); // 20 → 22 es 10 %
+  });
+
+  it("TST-F6-007 acotar al paso: el tope se redondea hacia abajo al paso, y una carga ≤ tope queda como está", () => {
+    expect(bajarAlPaso(7700, 250)).toBe(7500);
+    expect(bajarAlPaso(7500, 250)).toBe(7500);
+    expect(acotarSemanal(1900, 1800, 1000, 200)).toEqual({ carga: 1900, acotada: false }); // 19 kg con paso 2 sigue en 19
+    expect(acotarSemanal(11500, 10000, TOPES.normal.semana, 250)).toEqual({ carga: 11000, acotada: true });
+    expect(acotarSemanal(7750, 7000, TOPES.normal.semana, 250)).toEqual({ carga: 7500, acotada: true }); // tope 77 → 75
+  });
+
+  it("TST-F6-008 una carga escrita a mano sobre el tope semanal pide aviso; justo en el tope, no", () => {
+    expect(superaTopeSemanal(11500, 10000, false)).toBe(true);
+    expect(superaTopeSemanal(11000, 10000, false)).toBe(false);
+    expect(superaTopeSemanal(10500, 10000, true)).toBe(false);
+    expect(superaTopeSemanal(10501, 10000, true)).toBe(true); // modo estricto: 5 %
+  });
+
+  it("TST-F6-040 los números se muestran con coma y sin ceros de más", () => {
+    expect(kgTexto(8250)).toBe("82,5");
+    expect(kgTexto(8000)).toBe("80");
+    expect(kgTexto(4750)).toBe("47,5");
+    expect(kgTexto(125)).toBe("1,25");
+  });
+});
+
+describe("doble progresión (REQ-F6-01, PAR-30, PAR-31)", () => {
+  it("TST-F6-001 sentadilla 80 kg, 3 series de 10 con RIR 2: la próxima carga es 82,5 kg", () => {
+    const s = sugerir(ejercicio(), previa(80));
+    expect(kg(s.carga)).toBe(82.5);
+    expect(s.regla).toBe("doble-progresion");
+    expect(s.repsMax).toBe(10);
+  });
+
+  it("TST-F6-002 con 10, 10 y 9 reps la carga queda en 80 kg", () => {
+    const h = registrar("previa", local(2026, 11, 27, 18), [
+      { kg: 80, reps: 10 },
+      { kg: 80, reps: 10 },
+      { kg: 80, reps: 9 },
+    ]);
+    expect(kg(sugerir(ejercicio(), h).carga)).toBe(80);
+  });
+
+  it("TST-F6-003 con una serie de RIR 1 la carga queda en 80 kg; sin RIR cargado tampoco sube", () => {
+    const uno = registrar("previa", local(2026, 11, 27, 18), [
+      { kg: 80, reps: 10, rir: 2 },
+      { kg: 80, reps: 10, rir: 1 },
+      { kg: 80, reps: 10, rir: 2 },
+    ]);
+    expect(kg(sugerir(ejercicio(), uno).carga)).toBe(80);
+    const sinRir = registrar("previa", local(2026, 11, 27, 18), [
+      { kg: 80, reps: 10, rir: null },
+      { kg: 80, reps: 10, rir: 2 },
+      { kg: 80, reps: 10, rir: 2 },
+    ]);
+    expect(kg(sugerir(ejercicio(), sinRir).carga)).toBe(80);
+  });
+
+  it("TST-F6-001 con 1 de 3 series hechas no sube: faltan series planificadas", () => {
+    const h = registrar("previa", local(2026, 11, 27, 18), [{ kg: 80, reps: 10 }], { planificadas: 3 });
+    const s = sugerir(ejercicio(), h);
+    expect(kg(s.carga)).toBe(80);
+    expect(s.regla).toBe("misma-carga");
+  });
+
+  it("TST-F6-001 las series de calentamiento no cuentan para subir ni para la base", () => {
+    const h = registrar("previa", local(2026, 11, 27, 18), [{ kg: 40, reps: 10, calentamiento: true }, ...tres(80)], {
+      planificadas: 3,
+    });
+    expect(kg(sugerir(ejercicio(), h).carga)).toBe(82.5);
+  });
+
+  it("TST-F6-001 con series piramidales (90, 100, 110) la base es 90 y no sube porque no todas tienen la carga base", () => {
+    const h = registrar("previa", local(2026, 11, 27, 18), [
+      { kg: 90, reps: 10 },
+      { kg: 100, reps: 10 },
+      { kg: 110, reps: 10 },
+    ]);
+    const s = sugerir(ejercicio(), h);
+    expect(s.datos.base).toBe(9000);
+    expect(kg(s.carga)).toBe(90);
+  });
+
+  it("TST-F6-001 una serie extra más pesada fuera de las planificadas no sube la base", () => {
+    const h = registrar("previa", local(2026, 11, 27, 18), [...tres(80), { kg: 100, reps: 4 }], { planificadas: 3 });
+    const s = sugerir(ejercicio(), h);
+    expect(s.datos.base).toBe(8000);
+  });
+
+  it("TST-F6-001 sin foto del ejercicio en el plan de la última sesión no sube", () => {
+    const r = previa(80);
+    const sinFoto = { ...r, sesiones: r.sesiones.map((s) => ({ ...s, fotoPlan: [] })) };
+    const s = sugerir(ejercicio(), sinFoto);
+    expect(kg(s.carga)).toBe(80);
+    expect(s.regla).toBe("sin-plan");
+  });
+
+  it("TST-F6-001 solo cuenta la última sesión del ejercicio, en el orden fijo, aunque se carguen al revés", () => {
+    const vieja = registrar("vieja", local(2026, 11, 20, 18), tres(70));
+    const nueva = previa(80);
+    const a = sugerir(ejercicio(), juntar(vieja, nueva));
+    const b = sugerir(ejercicio(), juntar(nueva, vieja));
+    expect(kg(a.carga)).toBe(82.5);
+    expect(b).toEqual(a);
+  });
+
+  it("TST-F6-001 una sesión en curso no cuenta como la última", () => {
+    const enCurso = registrar("hoy", local(2026, 12, 2, 9), [{ kg: 60, reps: 3 }], { estado: "en curso" });
+    expect(kg(sugerir(ejercicio(), juntar(previa(80), enCurso)).carga)).toBe(82.5);
+  });
+});
+
+describe("tope por sesión (REQ-F6-02, PAR-32)", () => {
+  it("TST-F6-004 elevación lateral 8 kg, rango 10–12, paso 1,25: 8 kg con rango hasta 14", () => {
+    const h = registrar("previa", local(2026, 11, 27, 18), tres(8, 12), { ejercicioId: "EJ-LAT", min: 10, max: 12 });
+    const s = sugerir(ejercicio({ id: "EJ-LAT", paso: 125, cargaMinima: 100 }), h);
+    expect(kg(s.carga)).toBe(8);
+    expect(s.repsMin).toBe(10);
+    expect(s.repsMax).toBe(14);
+    expect(s.regla).toBe("sube-rango");
+  });
+
+  it("TST-F6-005 20 kg con salto de 2 kg (10 %): la carga no pasa de 21 kg, es 20, y el rango sube +2", () => {
+    const s = sugerir(ejercicio({ paso: 200 }), previa(20));
+    expect(kg(s.carga)).toBe(20);
+    expect(s.repsMax).toBe(12);
+    // Con 40 kg y salto de 2 kg es justo 5 %: sube.
+    expect(kg(sugerir(ejercicio({ paso: 200 }), previa(40)).carga)).toBe(42);
+  });
+
+  it("TST-F6-006 con rango 13–15 que llega a 15 y un salto que pasa el 5 %: carga y rango iguales y propone una variante", () => {
+    const h = registrar("previa", local(2026, 11, 27, 18), tres(8, 15), { min: 13, max: 15 });
+    const s = sugerir(ejercicio({ paso: 125, cargaMinima: 100 }), h);
+    expect(kg(s.carga)).toBe(8);
+    expect(s.repsMax).toBe(15);
+    expect(s.variante).toEqual({ patron: "sentadilla", criterio: "saltos-mas-chicos" });
+  });
+
+  it("TST-F6-005 el rango sube de a 2 y nunca pasa de 15: 12 → 14 → 15", () => {
+    const base = (max: number) =>
+      sugerir(ejercicio({ paso: 200 }), registrar("previa", local(2026, 11, 27, 18), tres(20, max), { min: 8, max }));
+    expect(base(12).repsMax).toBe(14);
+    expect(base(14).repsMax).toBe(15);
+    expect(base(14).variante).toBeUndefined();
+    expect(base(15).repsMax).toBe(15);
+    expect(base(15).variante).toBeDefined();
+  });
+});
+
+describe("ejercicios sin carga en kg (D25)", () => {
+  const flexiones = (max: number, rir = 2, hechas = 3) =>
+    sugerir(
+      ejercicio({ id: "EJ-FLEX", patron: "empuje", modo: "reps", paso: 0, cargaMinima: 0, estandar: null }),
+      registrar(
+        "previa",
+        local(2026, 11, 27, 18),
+        Array.from({ length: hechas }, () => ({ kg: 0, reps: max, rir })),
+        {
+          ejercicioId: "EJ-FLEX",
+          planificadas: 3,
+          min: 8,
+          max,
+        },
+      ),
+      contexto({ patrones: { "EJ-FLEX": "empuje" } }),
+    );
+
+  it("TST-F6-052 flexiones sin carga, rango 8–12: el tope sube de a 2 (14, después 15) y nunca pasa de 15", () => {
+    expect(flexiones(12).carga).toBeNull();
+    expect(flexiones(12).repsMax).toBe(14);
+    expect(flexiones(14).repsMax).toBe(15);
+    expect(flexiones(15).repsMax).toBe(15);
+  });
+
+  it("TST-F6-052 al llegar a 15 la app sugiere una variante más difícil", () => {
+    expect(flexiones(15).variante).toEqual({ patron: "empuje", criterio: "mas-dificil" });
+    expect(flexiones(14).variante).toBeUndefined();
+  });
+
+  it("TST-F6-052 si no todas las series llegan al tope con RIR 2 el rango no cambia", () => {
+    expect(flexiones(12, 1).repsMax).toBe(12);
+    expect(flexiones(12, 2, 2).repsMax).toBe(12);
+  });
+
+  it("TST-F6-052 por segundos sube +5 s hasta 60 s y ahí propone la variante", () => {
+    const plancha = (max: number) =>
+      sugerirCarga(
+        ejercicio({ id: "EJ-PLAN", modo: "segundos", paso: 0, cargaMinima: 0, estandar: null }),
+        (() => {
+          const r = registrar("previa", local(2026, 11, 27, 18), tres(0, 1), { ejercicioId: "EJ-PLAN", min: 30, max });
+          return { ...r, series: r.series.map((x) => ({ ...x, reps: null, segundos: max })) };
+        })(),
+        contexto({ patrones: { "EJ-PLAN": "core" } }),
+        AHORA,
+      );
+    expect(plancha(45).segMax).toBe(50);
+    expect(plancha(58).segMax).toBe(60);
+    expect(plancha(60).segMax).toBe(60);
+    expect(plancha(60).variante?.criterio).toBe("mas-dificil");
+    expect(plancha(45).carga).toBeNull();
+    expect(plancha(45).repsMax).toBeNull();
+  });
+});
+
+describe("tope por semana (REQ-F6-03, PAR-33)", () => {
+  /** Sesiones de esta semana empezando de `referencia` (la carga de la semana pasada) y repitiendo lo que sugiere. */
+  function simular(referencia: number, paso: number, vueltas: number) {
+    let h: Reg = registrar("previa", local(2026, 11, 27, 18), tres(referencia));
+    const cargas: number[] = [];
+    for (let i = 0; i < vueltas; i++) {
+      const s = sugerir(ejercicio({ paso }), h, contexto(), local(2026, 12, 6, 12));
+      const c = s.carga ?? 0;
+      cargas.push(c);
+      h = juntar(h, registrar(`s${i}`, local(2026, 11, 30, 5 + i), tres(c / 100)));
+    }
+    return cargas;
+  }
+
+  it("TST-F6-007 referencia 100 kg: ninguna carga sugerida de la semana supera 110 kg, aunque se cumplan las condiciones siempre", () => {
+    const cargas = simular(100, 250, 8);
+    expect(Math.max(...cargas)).toBe(11000);
+    for (const c of cargas) expect(c).toBeLessThanOrEqual(11000);
+    expect(cargas.slice(0, 4)).toEqual([10250, 10500, 10750, 11000]);
+  });
+
+  it("TST-F6-007 hoy en 107,5 sube a 110; hoy en 110 se queda en 110 y sube el rango", () => {
+    const en = (hoy: number) =>
+      sugerir(ejercicio(), juntar(previa(100), registrar("hoy", local(2026, 11, 30, 9), tres(hoy))));
+    expect(kg(en(107.5).carga)).toBe(110);
+    const tope = en(110);
+    expect(kg(tope.carga)).toBe(110);
+    expect(tope.regla).toBe("sube-rango");
+    expect(tope.repsMax).toBe(12);
+  });
+
+  it("TST-F6-009 con 115 kg confirmados a mano y referencia de 100, la sugerencia baja a 110 kg y lo explica", () => {
+    const s = sugerir(ejercicio(), juntar(previa(100), registrar("hoy", local(2026, 11, 30, 9), tres(115))));
+    expect(kg(s.carga)).toBe(110);
+    expect(s.regla).toBe("tope-semanal");
+    expect(s.explicacion).toContain("110");
+    expect(s.explicacion).toMatch(/tope semanal/);
+    expect(s.datos.referencia).toBe(10000);
+    expect(s.topeSemana).toBe(11000);
+  });
+
+  it("TST-F6-051 volvió de una pausa a 70 kg antes del lunes: con 72,5 y 75 en la semana, el siguiente queda en 75 con el rango +2", () => {
+    const h = juntar(
+      registrar("antigua", local(2026, 10, 20, 18), tres(100)),
+      registrar("previa", local(2026, 11, 27, 18), tres(70)),
+      registrar("lun", local(2026, 11, 30, 18), tres(72.5)),
+      registrar("mar", local(2026, 12, 1, 18), tres(75)),
+    );
+    const s = sugerir(ejercicio(), h);
+    expect(kg(s.carga)).toBe(75);
+    expect(s.repsMax).toBe(12);
+    expect(s.topeSemana).toBe(7700);
+  });
+
+  it("TST-F6-007 un ejercicio nuevo esta semana toma como referencia su primera carga de trabajo de la semana", () => {
+    const h = juntar(
+      registrar("lun", local(2026, 11, 30, 9), tres(60)),
+      registrar("mar", local(2026, 12, 1, 9), tres(66)),
+    );
+    const s = sugerir(ejercicio(), h);
+    expect(s.datos.referencia).toBe(6000);
+    expect(kg(s.carga)).toBe(66); // 66 + 2,5 = 68,5 > 66 (tope semanal)
+  });
+
+  it("TST-F6-007 la referencia es la carga con la que empezó la semana, no la última de la semana pasada si hubo varias", () => {
+    const h = juntar(
+      registrar("a", local(2026, 11, 24, 18), tres(90)),
+      registrar("b", local(2026, 11, 27, 18), tres(100)),
+    );
+    expect(sugerir(ejercicio(), h).datos.referencia).toBe(10000);
+  });
+});
+
+describe("la sugerencia explica de dónde sale y es determinista (REQ-F6-15)", () => {
+  it("TST-F6-040 una sugerencia de 82,5 kg trae la regla y las series que la produjeron", () => {
+    const s = sugerir(ejercicio(), previa(80));
+    expect(s.explicacion).toContain("82,5");
+    expect(s.explicacion).toMatch(/3 series de 10/);
+    expect(s.explicacion).toMatch(/RIR 2/);
+    expect(s.datos.seriesUsadas).toBe(3);
+    expect(s.datos.seriesPlanificadas).toBe(3);
+    expect(s.datos.rirExigido).toBe(2);
+    expect(s.datos.base).toBe(8000);
+  });
+
+  it("TST-F6-041 el mismo historial cargado dos veces desde cero, o en otro orden, da resultados idénticos", () => {
+    const hist = () =>
+      juntar(registrar("a", local(2026, 11, 20, 18), tres(77.5)), registrar("b", local(2026, 11, 27, 18), tres(80)));
+    const uno = sugerir(ejercicio(), hist());
+    const dos = sugerir(ejercicio(), hist());
+    const h = hist();
+    const alReves = sugerir(ejercicio(), { sesiones: [...h.sesiones].reverse(), series: [...h.series].reverse() });
+    expect(dos).toEqual(uno);
+    expect(alReves).toEqual(uno);
+  });
+
+  it("TST-F6-041 no muta los datos que recibe", () => {
+    const h = previa(80);
+    const copia = structuredClone(h);
+    sugerir(ejercicio(), h);
+    expect(h).toEqual(copia);
+  });
+});
+
+describe("la regla más baja gana, sin acumular (REQ-F6-12)", () => {
+  it("TST-F6-035 pausa de 30 días y 2 malas sesiones antes de la pausa: −20 % y no −28 % (sentadilla 80 kg → 62,5 kg)", () => {
+    const mala = (id: string, d: number) =>
+      registrar(id, local(2026, 10, d, 18), [
+        { kg: 80, reps: 5 },
+        { kg: 80, reps: 5 },
+        { kg: 80, reps: 5 },
+      ]);
+    const h = juntar(mala("m1", 25), mala("m2", 30));
+    const s = sugerir(ejercicio(), h, contexto(), local(2026, 11, 29, 12));
+    expect(kg(s.carga)).toBe(62.5);
+    expect(s.datos.bajadas.map((b) => b.regla).sort()).toEqual(["bajada-mala-sesion", "bajada-pausa"]);
+  });
+
+  it("TST-F6-034 pausa de 30 días con modo prudente: −20 % y los topes del modo prudente", () => {
+    const h = registrar("previa", local(2026, 11, 2, 18), tres(80));
+    const s = sugerir(ejercicio(), h, contexto({ modoPrudente: true }), local(2026, 12, 2, 12));
+    expect(kg(s.carga)).toBe(62.5);
+    expect(s.datos.estricto).toBe(true);
+    expect(s.datos.rirExigido).toBe(3);
+  });
+});
+
+describe("la sugerencia respeta los topes aunque la historia sea cualquiera (invariante)", () => {
+  it("TST-F6-007 carga sugerida ≤ referencia × 1,10 y, si no hay bajada, ≤ base × 1,05 (o igual a la base) en enteros", () => {
+    const sesion = fc.record({
+      dia: fc.integer({ min: 0, max: 20 }),
+      kg: fc.integer({ min: 20, max: 200 }).map((n) => n * 2.5),
+      reps: fc.integer({ min: 4, max: 12 }),
+      rir: fc.integer({ min: 0, max: 4 }),
+      hechas: fc.integer({ min: 1, max: 4 }),
+    });
+    fc.assert(
+      fc.property(fc.array(sesion, { minLength: 1, maxLength: 6 }), fc.constantFrom(125, 250, 200, 500), (ss, paso) => {
+        const regs = ss.map((x, i) =>
+          registrar(
+            `s${i}`,
+            local(2026, 11, 10 + x.dia, 18),
+            Array.from({ length: x.hechas }, () => ({ kg: x.kg, reps: x.reps, rir: x.rir })),
+            { planificadas: 3 },
+          ),
+        );
+        const s = sugerir(ejercicio({ paso }), juntar(...regs));
+        const base = s.datos.base;
+        const ref = s.datos.referencia;
+        if (s.carga === null || base === null || ref === null) return;
+        expect(s.carga * 1000).toBeLessThanOrEqual(ref * 1100);
+        expect(s.carga).toBeLessThanOrEqual(Math.floor((base * 1050) / 1000));
+        expect(s.carga).toBeGreaterThanOrEqual(0);
+      }),
+      { numRuns: 300, seed: 20261202 },
+    );
+  });
+});

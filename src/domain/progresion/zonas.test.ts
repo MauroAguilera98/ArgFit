@@ -1,0 +1,348 @@
+// REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06
+import { describe, expect, it } from "vitest";
+import { diaLogico } from "../tiempo";
+import type { Aptitud, Confirmacion, ContextoCarga, EjercicioCarga, Serie, Sesion } from "../tipos";
+import { sugerirCarga } from "./sugerirCarga";
+import {
+  cargaAltaPara,
+  type EjercicioDeFicha,
+  esModoEstricto,
+  marcarCargaAlta,
+  modoPrudenteActivo,
+  proponibles,
+} from "./zonas";
+
+const local = (a: number, m: number, d: number, h = 12, min = 0) => new Date(a, m - 1, d, h, min).getTime();
+const AHORA = local(2026, 12, 2);
+const DIA_MS = 86_400_000;
+const ZONAS = ["lumbar", "cervical", "hombro", "codo-muneca", "cadera", "rodilla", "tobillo"] as const;
+
+// Biblioteca mínima armada con las listas de PAR-43 (el catálogo real llega con F2): id, zonas de carga alta y alternativas.
+const ficha = (id: string, cargaAltaPara: string[], alternativas: Record<string, string[]> = {}): EjercicioDeFicha => ({
+  id,
+  cargaAltaPara,
+  alternativas,
+});
+const BIBLIOTECA: EjercicioDeFicha[] = [
+  ficha("peso-muerto", ["lumbar"], { lumbar: ["hip-thrust", "prensa"] }),
+  ficha("buenos-dias", ["lumbar"], { lumbar: ["hip-thrust"] }),
+  ficha("sentadilla-trasera", ["lumbar", "cervical"], { lumbar: ["goblet"], cervical: ["goblet", "prensa"] }),
+  ficha("remo-barra", ["lumbar"], { lumbar: ["remo-apoyo"] }),
+  ficha("press-militar-barra", ["lumbar", "cervical", "hombro"], { lumbar: ["press-sentado"] }),
+  ficha("sentadilla-profunda", ["cadera", "rodilla"], { cadera: ["prensa"] }),
+  ficha("hip-thrust", []),
+  ficha("prensa", []),
+  ficha("goblet", []),
+  ficha("remo-apoyo", []),
+  ficha("press-sentado", []),
+  ficha("cobra-activa", ["lumbar"]),
+];
+
+describe("zonas declaradas (REQ-F6-08, PAR-38, PAR-43)", () => {
+  it("TST-F6-022 con zona lumbar declarada, ninguna plantilla trae peso muerto, buenos días, sentadilla trasera, remo con barra ni press militar de pie", () => {
+    const salida = proponibles(BIBLIOTECA, ["lumbar"], []).map((e) => e.id);
+    for (const prohibido of [
+      "peso-muerto",
+      "buenos-dias",
+      "sentadilla-trasera",
+      "remo-barra",
+      "press-militar-barra",
+      "cobra-activa",
+    ]) {
+      expect(salida).not.toContain(prohibido);
+    }
+    expect(salida).toContain("hip-thrust");
+    expect(salida).toContain("prensa");
+  });
+
+  it("TST-F6-022 para cada una de las 128 combinaciones de zonas, el filtro único no deja pasar carga alta ni bloqueados", () => {
+    for (let mascara = 0; mascara < 128; mascara++) {
+      const zonas = ZONAS.filter((_, i) => (mascara >> i) & 1);
+      const bloqueados = mascara % 2 === 0 ? ["prensa"] : ["hip-thrust", "goblet"];
+      const salida = proponibles(BIBLIOTECA, zonas, bloqueados);
+      for (const e of salida) {
+        expect(e.cargaAltaPara.some((z) => zonas.includes(z as (typeof ZONAS)[number]))).toBe(false);
+        expect(bloqueados).not.toContain(e.id);
+      }
+      // Y no saca de más: todo lo que no choca, entra.
+      const esperado = BIBLIOTECA.filter(
+        (e) => !e.cargaAltaPara.some((z) => zonas.includes(z as (typeof ZONAS)[number])) && !bloqueados.includes(e.id),
+      );
+      expect(salida.map((e) => e.id)).toEqual(esperado.map((e) => e.id));
+    }
+  });
+
+  it("TST-F6-022 sin zonas declaradas no se saca nada, salvo lo bloqueado", () => {
+    expect(proponibles(BIBLIOTECA, [], [])).toHaveLength(BIBLIOTECA.length);
+    expect(proponibles(BIBLIOTECA, [], ["peso-muerto"]).map((e) => e.id)).not.toContain("peso-muerto");
+  });
+
+  it("TST-F6-023 un peso muerto en una rutina propia con zona lumbar aparece marcado con la sugerencia de hip thrust y no se reemplaza solo", () => {
+    const rutina = [BIBLIOTECA[0], BIBLIOTECA[6]].filter((e): e is EjercicioDeFicha => e !== undefined);
+    const copia = structuredClone(rutina);
+    const marcas = marcarCargaAlta(rutina, ["lumbar"], [], BIBLIOTECA, []);
+    expect(marcas).toHaveLength(1);
+    expect(marcas[0]).toMatchObject({
+      ejercicioId: "peso-muerto",
+      zonas: ["lumbar"],
+      alternativa: "hip-thrust",
+      pedirConfirmacion: true,
+    });
+    expect(rutina).toEqual(copia);
+  });
+
+  it("TST-F6-023 la alternativa sugerida no es de carga alta para ninguna zona declarada ni está bloqueada", () => {
+    const m = marcarCargaAlta([BIBLIOTECA[0] as EjercicioDeFicha], ["lumbar"], [], BIBLIOTECA, ["hip-thrust"]);
+    expect(m[0]?.alternativa).toBe("prensa");
+    const sin = marcarCargaAlta([BIBLIOTECA[0] as EjercicioDeFicha], ["lumbar"], [], BIBLIOTECA, [
+      "hip-thrust",
+      "prensa",
+    ]);
+    expect(sin[0]?.alternativa).toBeNull();
+  });
+
+  it("TST-F6-024 si la persona confirmó mantener el ejercicio no se le vuelve a pedir, y el modo estricto sigue", () => {
+    const confirmacion: Confirmacion = {
+      id: "c1",
+      tipo: "mantener-carga-alta",
+      ejercicioId: "peso-muerto",
+      zona: "lumbar",
+      fecha: AHORA - DIA_MS,
+    };
+    const marcas = marcarCargaAlta([BIBLIOTECA[0] as EjercicioDeFicha], ["lumbar"], [confirmacion], BIBLIOTECA, []);
+    expect(marcas[0]?.pedirConfirmacion).toBe(false);
+    expect(marcas[0]?.alternativa).toBe("hip-thrust");
+    const e = ejercicioCarga({ id: "peso-muerto", cargaAltaPara: ["lumbar"] });
+    expect(esModoEstricto(e, contexto({ zonasDeclaradas: ["lumbar"] }), AHORA)).toEqual({
+      estricto: true,
+      motivos: ["zona"],
+    });
+  });
+
+  it("TST-F6-024 una confirmación de otro ejercicio no vale para este", () => {
+    const otra: Confirmacion = {
+      id: "c1",
+      tipo: "mantener-carga-alta",
+      ejercicioId: "buenos-dias",
+      zona: "lumbar",
+      fecha: AHORA,
+    };
+    expect(
+      marcarCargaAlta([BIBLIOTECA[0] as EjercicioDeFicha], ["lumbar"], [otra], BIBLIOTECA, [])[0]?.pedirConfirmacion,
+    ).toBe(true);
+  });
+
+  it("TST-F6-022 con varias zonas, un ejercicio que está en la lista de más de una se trata con la regla más estricta (basta una)", () => {
+    const e = ejercicioCarga({ cargaAltaPara: ["lumbar", "cervical"] });
+    expect(cargaAltaPara(e, ["cervical"])).toEqual(["cervical"]);
+    expect(cargaAltaPara(e, ["cervical", "lumbar", "rodilla"]).sort()).toEqual(["cervical", "lumbar"]);
+    expect(cargaAltaPara(e, ["hombro"])).toEqual([]);
+    expect(esModoEstricto(e, contexto({ zonasDeclaradas: ["cervical"] }), AHORA).estricto).toBe(true);
+    expect(esModoEstricto(e, contexto({ zonasDeclaradas: ["hombro"] }), AHORA).estricto).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+type Def = { kg: number; reps: number; rir?: number | null };
+type Reg = { sesiones: Sesion[]; series: Serie[] };
+
+function ejercicioCarga(parcial: Partial<EjercicioCarga> = {}): EjercicioCarga {
+  return {
+    id: "EJ-X",
+    patron: "bisagra",
+    modo: "kg",
+    paso: 250,
+    cargaMinima: 2000,
+    cargaAltaPara: [],
+    estandar: 3000,
+    ...parcial,
+  };
+}
+function contexto(parcial: Partial<ContextoCarga> = {}): ContextoCarga {
+  return {
+    zonasDeclaradas: [],
+    modoPrudente: false,
+    patrones: {},
+    desbloqueos: [],
+    experiencia: "intermedio",
+    sexo: "hombre",
+    pesoCorporal: 75,
+    marca1RM: null,
+    rutina: null,
+    ...parcial,
+  };
+}
+function registrar(id: string, inicio: number, ejercicioId: string, defs: Def[], max = 10): Reg {
+  const sesion: Sesion = {
+    id,
+    tipo: "fuerza",
+    diaLogico: diaLogico(inicio),
+    inicio,
+    fin: inicio + 3_600_000,
+    creadaEn: inicio,
+    estado: "completa",
+    versionRutinaId: "v1",
+    diaDeRutina: 0,
+    fotoPlan: [{ ejercicioId, series: defs.length, repsMin: 6, repsMax: max }],
+    marcasHecho: [],
+    chequeoZonas: [],
+    cerradaSola: false,
+    cargadaDespues: false,
+  };
+  const series = defs.map(
+    (d, i): Serie => ({
+      id: `${id}:0:${ejercicioId}:${i + 1}`,
+      sesionId: id,
+      ejercicioId,
+      diaLogico: sesion.diaLogico,
+      carga: Math.round(d.kg * 100),
+      cargaIngresada: d.kg,
+      unidad: "kg",
+      reps: d.reps,
+      segundos: null,
+      rir: d.rir === undefined ? 2 : d.rir,
+      calentamiento: false,
+      dolor: 0,
+      punzante: false,
+      zonaDolor: null,
+      confirmadaEn: inicio + (i + 1) * 60_000,
+    }),
+  );
+  return { sesiones: [sesion], series };
+}
+const tres = (kg: number, rir: number, reps = 10): Def[] => [0, 1, 2].map(() => ({ kg, reps, rir }));
+const previa = (id: string, ejercicioId: string, kg: number, rir: number, max = 10) =>
+  registrar(id, local(2026, 11, 27, 18), ejercicioId, tres(kg, rir, max), max);
+const kg = (c: number | null) => (c === null ? null : c / 100);
+
+describe("progresión de ejercicios de carga alta mantenidos (REQ-F6-09, PAR-44)", () => {
+  const lumbar = contexto({ zonasDeclaradas: ["lumbar"] });
+
+  it("TST-F6-025 peso muerto mantenido con zona lumbar, 100 kg y paso de 2,5 kg: con todas las series al tope con RIR 3 sugiere 102,5 kg", () => {
+    const e = ejercicioCarga({ id: "peso-muerto", cargaAltaPara: ["lumbar"] });
+    const s = sugerirCarga(e, previa("p", "peso-muerto", 100, 3), lumbar, AHORA);
+    expect(kg(s.carga)).toBe(102.5);
+    expect(s.datos.estricto).toBe(true);
+    expect(s.datos.rirExigido).toBe(3);
+    expect(s.topeSesion).toBe(10250);
+    expect(s.topeSemana).toBe(10500);
+  });
+
+  it("TST-F6-026 el mismo ejercicio con RIR 2 se queda en 100 kg", () => {
+    const e = ejercicioCarga({ id: "peso-muerto", cargaAltaPara: ["lumbar"] });
+    const s = sugerirCarga(e, previa("p", "peso-muerto", 100, 2), lumbar, AHORA);
+    expect(kg(s.carga)).toBe(100);
+    expect(s.regla).toBe("misma-carga");
+    // Sin la zona declarada, el mismo historial sí sube (RIR 2 alcanza).
+    expect(kg(sugerirCarga(e, previa("p", "peso-muerto", 100, 2), contexto(), AHORA).carga)).toBe(102.5);
+  });
+
+  it("TST-F6-027 sentadilla trasera mantenida con zona lumbar, 80 kg y paso de 2,5 kg (3,1 %): con RIR 3 queda en 80 kg y sube el tope de reps", () => {
+    const e = ejercicioCarga({ id: "trasera", patron: "sentadilla", cargaAltaPara: ["lumbar"], estandar: 2500 });
+    const s = sugerirCarga(e, previa("p", "trasera", 80, 3), lumbar, AHORA);
+    expect(kg(s.carga)).toBe(80);
+    expect(s.regla).toBe("sube-rango");
+    expect(s.repsMax).toBe(12);
+  });
+
+  it("TST-F6-027 la zona de otro lado del cuerpo no vuelve estricto un ejercicio", () => {
+    const e = ejercicioCarga({ id: "trasera", patron: "sentadilla", cargaAltaPara: ["lumbar"] });
+    const s = sugerirCarga(e, previa("p", "trasera", 80, 2), contexto({ zonasDeclaradas: ["hombro"] }), AHORA);
+    expect(s.datos.estricto).toBe(false);
+    expect(kg(s.carga)).toBe(82.5);
+  });
+});
+
+describe("modo prudente (REQ-F6-11, REQ-F1-03, PAR-47)", () => {
+  const prudente = contexto({ modoPrudente: true });
+
+  it("TST-F6-032 con modo prudente, press con mancuernas en 20 kg y paso de 2 kg, con RIR 3: sugiere 20 kg y sube el tope de reps", () => {
+    const e = ejercicioCarga({ id: "press-man", patron: "empuje", paso: 200, estandar: null });
+    const s = sugerirCarga(e, previa("p", "press-man", 20, 3), prudente, AHORA);
+    expect(kg(s.carga)).toBe(20);
+    expect(s.repsMax).toBe(12);
+    expect(s.datos.estricto).toBe(true);
+  });
+
+  it("TST-F6-033 con modo prudente, prensa en 120 kg y paso de 2,5 kg (2,1 %): con RIR 2 queda en 120 kg; con RIR 3 sube a 122,5", () => {
+    const e = ejercicioCarga({ id: "prensa", patron: "sentadilla", estandar: 5000 });
+    expect(kg(sugerirCarga(e, previa("p", "prensa", 120, 2), prudente, AHORA).carga)).toBe(120);
+    expect(kg(sugerirCarga(e, previa("p", "prensa", 120, 3), prudente, AHORA).carga)).toBe(122.5);
+  });
+
+  it("TST-F6-033 el modo prudente activado a mitad de semana, con referencia de 100 kg y base de 110: el tope semanal pasa a 105 kg", () => {
+    const e = ejercicioCarga({ id: "prensa", patron: "sentadilla", estandar: 5000 });
+    const h = {
+      sesiones: [
+        ...previa("p", "prensa", 100, 2).sesiones,
+        ...registrar("hoy", local(2026, 11, 30, 9), "prensa", tres(110, 3)).sesiones,
+      ],
+      series: [
+        ...previa("p", "prensa", 100, 2).series,
+        ...registrar("hoy", local(2026, 11, 30, 9), "prensa", tres(110, 3)).series,
+      ],
+    };
+    const s = sugerirCarga(e, h, prudente, AHORA);
+    expect(kg(s.carga)).toBe(105);
+    expect(s.regla).toBe("tope-semanal");
+    expect(s.explicacion).toMatch(/5 %/);
+    // Con el modo normal, esa misma historia llega a 110.
+    expect(kg(sugerirCarga(e, h, contexto(), AHORA).carga)).toBe(110);
+  });
+
+  it("TST-F6-032 el modo prudente está activo si la última respuesta del cuestionario tiene algún sí y no hay visto bueno médico", () => {
+    const apt = (id: string, fecha: number, respuestas: boolean[], vistoBuenoMedico = false): Aptitud => ({
+      id,
+      fecha,
+      respuestas,
+      vistoBuenoMedico,
+    });
+    const no = Array.from({ length: 7 }, () => false);
+    const unSi = [...no.slice(0, 3), true, ...no.slice(4)];
+    expect(modoPrudenteActivo([])).toBe(false);
+    expect(modoPrudenteActivo([apt("a", 1, unSi)])).toBe(true);
+    expect(modoPrudenteActivo([apt("a", 1, unSi, true)])).toBe(false);
+    expect(modoPrudenteActivo([apt("a", 1, no)])).toBe(false);
+    // Vale la última respuesta, sin importar el orden en que vengan.
+    expect(modoPrudenteActivo([apt("b", 2, no), apt("a", 1, unSi)])).toBe(false);
+    expect(modoPrudenteActivo([apt("a", 1, no), apt("b", 2, unSi)])).toBe(true);
+  });
+});
+
+describe("estricto 14 días después de un desbloqueo (REQ-F6-05, D12)", () => {
+  it("TST-F6-045 menos de 14 días desde un desbloqueo es estricto; a los 14 vuelven los topes normales", () => {
+    const e = ejercicioCarga({ id: "peso-muerto" });
+    const con = (dias: number) =>
+      esModoEstricto(
+        e,
+        contexto({ desbloqueos: [{ ejercicioId: "peso-muerto", fecha: AHORA - dias * DIA_MS }] }),
+        AHORA,
+      );
+    expect(con(0)).toEqual({ estricto: true, motivos: ["desbloqueo"] });
+    expect(con(13).estricto).toBe(true);
+    expect(con(14).estricto).toBe(false);
+    expect(esModoEstricto(e, contexto({ desbloqueos: [{ ejercicioId: "otro", fecha: AHORA }] }), AHORA).estricto).toBe(
+      false,
+    );
+  });
+
+  it("TST-F6-045 el desbloqueado usa topes de 2,5 % y 5 % con RIR 3 para subir durante los 14 días", () => {
+    const e = ejercicioCarga({ id: "peso-muerto", paso: 250 });
+    const hace5 = AHORA - 5 * DIA_MS;
+    const ctx = contexto({ desbloqueos: [{ ejercicioId: "peso-muerto", fecha: hace5 - DIA_MS }] });
+    const h = registrar("d", hace5, "peso-muerto", tres(70, 2));
+    expect(kg(sugerirCarga(e, h, ctx, AHORA).carga)).toBe(70); // RIR 2 no alcanza en modo estricto
+    expect(kg(sugerirCarga(e, registrar("d", hace5, "peso-muerto", tres(70, 3)), ctx, AHORA).carga)).toBe(70); // 72,5 es 3,6 % > 2,5 %
+    expect(kg(sugerirCarga(e, registrar("d", hace5, "peso-muerto", tres(100, 3)), ctx, AHORA).carga)).toBe(102.5);
+  });
+
+  it("TST-F6-045 los motivos se acumulan y se devuelven en un orden fijo", () => {
+    const e = ejercicioCarga({ id: "peso-muerto", cargaAltaPara: ["lumbar"] });
+    const c = contexto({
+      zonasDeclaradas: ["lumbar"],
+      modoPrudente: true,
+      desbloqueos: [{ ejercicioId: "peso-muerto", fecha: AHORA }],
+    });
+    expect(esModoEstricto(e, c, AHORA)).toEqual({ estricto: true, motivos: ["zona", "prudente", "desbloqueo"] });
+  });
+});
