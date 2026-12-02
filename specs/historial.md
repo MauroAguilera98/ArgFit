@@ -130,6 +130,21 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F5-registro-sesion.md` | 0.3.0 | TST-F5-017 alineado con D32: borrar la sesión resta también la misión que cumplía (120 XP) |
 | 2026-12-02 | `specs/tareas/` (11 archivos) | 0.1.0 | Fase 4: 39 TASK en 7 lotes; cada REQ y cada TST con su TASK |
 | 2026-12-02 | `specs/00-index.md` | 0.1.29 | Archivos de tareas |
+| 2026-12-02 | `specs/01-alcance.md` | 0.13.0 | F12 después del MVP: Negocio, P2, PAR-68 a PAR-70, fuera de alcance, D43, D44 y D46 |
+| 2026-12-02 | `specs/requisitos/F12-suscripcion-cuentas.md` | 0.1.0 | Borrador de F12: 11 REQ, 25 TST; abiertas D45 (prueba gratis) y D46 (pago en iPhone) |
+| 2026-12-02 | `specs/00-index.md` | 0.1.30 | Alcance 0.13.0 y archivo de F12 |
+| 2026-12-02 | `specs/requisitos/F12-suscripcion-cuentas.md` | 0.2.0 | D46 = a: en iPhone y web se paga por la web hasta estar en App Store; TST-F12-026 |
+| 2026-12-02 | `specs/00-index.md` | 0.1.31 | Versión de F12 |
+| 2026-12-02 | `specs/01-alcance.md` | 0.14.0 | D45: prueba gratis de 7 días (PAR-71) |
+| 2026-12-02 | `specs/requisitos/F12-suscripcion-cuentas.md` | 0.3.1 | D45 = a (REQ-F12-12, TST-F12-027 y 028) y OK de Mauro: 12 REQ, 28 TST |
+| 2026-12-02 | `specs/00-index.md` | 0.1.32 | Alcance 0.14.0 y F12 aprobados |
+| 2026-12-02 | `specs/diseno/F12-suscripcion.md` | 0.1.0 | Borrador del diseño de F12: 6 DES, proveedores como `[SUPUESTO]` |
+| 2026-12-02 | `specs/tareas/F12-suscripcion-tareas.md` | 0.1.0 | Borrador de tareas de F12: 6 TASK críticas |
+| 2026-12-02 | `specs/tareas/00-lotes.md` | 0.2.0 | Lote 8: F12, después del MVP |
+| 2026-12-02 | `specs/00-index.md` | 0.1.33 | Diseño y tareas de F12 |
+| 2026-12-02 | `specs/diseno/F12-suscripcion.md` | 0.1.1 | OK de Mauro |
+| 2026-12-02 | `specs/tareas/F12-suscripcion-tareas.md` | 0.1.1 | OK de Mauro |
+| 2026-12-02 | `specs/00-index.md` | 0.1.34 | Diseño y tareas de F12 aprobados |
 
 ## Cierre de la Fase 4 (borrador, espera el OK de Mauro)
 
@@ -152,3 +167,4 @@ version: 0.1.1
 | 2026-12-02 | Lote 2: TASK-D3-01, D3-02, D3-08 (cerradas) y D3-03, D3-04, D3-06, para revisar (críticas) | Juez OK: tipos 0, Biome 0, Vitest 262/262, build OK; CI del PR #13 verde. Dos verificadores críticos coincidieron en 3 fallas de seguridad, corregidas con tests rojos primero: dolor con dato roto o en sesión sin cerrar no frenaba (ahora frena, y un ejercicio sin patrón frena todos: [SUPUESTO] fail-closed); la referencia semanal tras una bajada regía solo una sesión (D28, ahora toda la semana); carga inicial sin rango ni tope (ahora pide el dato y toda salida se acota a 500 kg). Menores corregidas: paso de 0,25 kg, reloj atrasado por instante, serie planificada inválida no sube, `ahora` inválido sin excepción. Tests de propiedades con oráculo calculado aparte. Sin segunda pasada de verificadores (ahorro de tokens). TST-F6-010, 045 y 046 usados también en tests del lote 2 (son de TASK-D3-05). |
 | 2026-12-02 | Lote 3: TASK-F2-01, F2-02, F2-03, D3-05, D3-07, F1-01, F1-02, para revisar (críticas) | Juez: tipos 0, Biome 0, Vitest 438/438, build OK, e2e 11/11; paso 7 FALLA por archivos fuera de fila (`rutas.tsx`, `tipos.ts`, `Inicio.tsx`, `src/data/inicio.ts` y su test, `src/data/ajustes.test.ts`, `index.html`, `estilos.ts`, `biblioteca.test.tsx`): sumarlos a las filas toca 3 archivos de tareas, queda para el OK de Mauro. Dos verificadores críticos: 0 fallas en corte por dolor, oráculo de 10.000 historiales, zonas de los 162 ejercicios (0 diferencias con la tabla) y textos D42 (literales). Corregido: bloqueo por dolor 4+4 fallaba abierto si la sesión no estaba en el historial; dolor ilegible ahora bloquea ([SUPUESTO] fail-closed); reconciliar por instante de escritura; alternativas reordenadas según PAR-43; ejercicio propio validado también en datos (`["ninguna"]` explícito); recomendación médica persiste; doble toque de aptitud. [SUPUESTO]: textos de los 162 ejercicios son borrador (PAR-45); propio por reps con equipo de carga va en kg. Pendiente para TASK-F1-03 (lote 5): visto bueno y volver a responder la aptitud; exportar y borrar en el aviso (F9). Sin axe (instalar dependencias pide permiso). |
 | 2026-12-02 | `specs/tareas/F1-inicio-tareas.md`, `specs/tareas/F2-biblioteca-tareas.md` | 0.2.1 · 0.1.1 | OK de Mauro: archivos de apoyo del lote 3 sumados a sus filas (juez paso 7). PR #13 (lotes 1 a 3) mergeado a pedido de Mauro. |
+| 2026-12-02 | `specs/00-index.md` | 0.1.36 | Une main (F12, PR #12) con la rama de los lotes 4 a 7; matriz regenerada |
