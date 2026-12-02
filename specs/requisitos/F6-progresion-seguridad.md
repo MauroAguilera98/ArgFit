@@ -1,12 +1,12 @@
 ---
-version: 0.1.1
+version: 0.2.0
 ---
 
 # F6 · Progresión y seguridad (requisitos)
 
-Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.3.3 (P1, P5, PAR-30 a PAR-40, PAR-43 a PAR-47, PAR-55, PAR-57). Todo lo de este archivo es consejo de salud: lo decide Mauro. Sin validación profesional todavía (PAR-45), así que ante la duda gana la opción más prudente.
+Estado: **aprobado por Mauro el 2026-12-02 (0.2.0).** Deriva de `specs/01-alcance.md` 0.4.0 (P1, P5, PAR-30 a PAR-40, PAR-43 a PAR-47, PAR-55, PAR-57). Todo lo de este archivo es consejo de salud: lo decide Mauro. Sin validación profesional todavía (PAR-45), así que ante la duda gana la opción más prudente.
 
-Changelog: 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
+Changelog: 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
 
 ## Historias de usuario
 
@@ -122,7 +122,7 @@ Entonces el ejercicio se corta igual que con dolor 4
 
 ### REQ-F6-05 · Dolor que bloquea un ejercicio · Must
 
-SI la persona registra dolor de 7 o más en un ejercicio, o dolor de 4 o más en ese ejercicio en 2 sesiones seguidas (PAR-35), ENTONCES EL SISTEMA DEBE bloquear el ejercicio, sacarlo de la rutina sin pedir aceptación (excepción de PAR-57), proponer una alternativa y sugerir consultar a un profesional. EL SISTEMA DEBE permitir desbloquearlo solo confirmando el aviso; la carga al volver sigue D12.
+SI la persona registra dolor de 7 o más en un ejercicio, o dolor de 4 o más en ese ejercicio en 2 sesiones seguidas (PAR-35), ENTONCES EL SISTEMA DEBE bloquear el ejercicio, sacarlo de la rutina sin pedir aceptación (excepción de PAR-57), proponer una alternativa y sugerir consultar a un profesional. EL SISTEMA DEBE permitir desbloquearlo solo confirmando el aviso. CUANDO se desbloquea, EL SISTEMA DEBE sugerir la última carga de ese ejercicio menos 30 %, redondeada hacia abajo al paso del equipo, y aplicarle los topes de REQ-F6-09 durante los 14 días siguientes (D12).
 
 #### TST-F6-013 · feliz
 Dado un ejercicio con dolor 4 en la sesión anterior
@@ -134,6 +134,17 @@ Y ve la sugerencia de consultar a un profesional y una alternativa
 Dado un ejercicio bloqueado
 Cuando la persona intenta agregarlo a una sesión sin confirmar el aviso
 Entonces el sistema no lo agrega
+
+#### TST-F6-045 · feliz
+Dado un peso muerto bloqueado con última carga de 100 kg y paso de 2,5 kg
+Cuando la persona lo desbloquea confirmando el aviso
+Entonces la carga sugerida es 70 kg
+Y durante 14 días ese ejercicio usa topes de 2,5 % por sesión y 5 % por semana con RIR 3 para subir
+
+#### TST-F6-046 · negativo
+Dado un ejercicio desbloqueado hace 15 días, sin zona declarada ni modo prudente
+Cuando se cumple la condición de subida con RIR 2
+Entonces vuelven los topes normales y la carga sube
 
 #### TST-F6-015 · borde
 Dado un ejercicio con dolor 4 hace 3 sesiones y sin dolor en las 2 siguientes
@@ -156,7 +167,7 @@ Entonces la carga sugerida no baja
 
 ### REQ-F6-07 · Regresión después de una pausa · Must
 
-CUANDO la persona vuelve a hacer un patrón después de 14 días o más sin registrarlo (contando días según PAR-55), EL SISTEMA DEBE sugerir para cada ejercicio de ese patrón su última carga menos 10 % (14 a 27 días), 20 % (28 a 55) o 30 % (56 o más), redondeada hacia abajo al paso del equipo (PAR-37). Las semanas de pausa declarada (PAR-56) cuentan como días sin entrenar para esta regla. `[SUPUESTO: la pausa declarada protege la racha, no la carga; volver de vacaciones igual pide regresión]`
+CUANDO la persona vuelve a hacer un patrón después de 14 días o más sin registrarlo (contando días según PAR-55), EL SISTEMA DEBE sugerir para cada ejercicio de ese patrón su última carga menos 10 % (14 a 27 días), 20 % (28 a 55) o 30 % (56 o más), redondeada hacia abajo al paso del equipo (PAR-37). Las semanas de pausa declarada (PAR-56) cuentan como días sin entrenar para esta regla. Decisión de Mauro (D13): la pausa protege la racha, no la carga.
 
 #### TST-F6-018 · feliz
 Dado un press banca con última carga de 60 kg y paso de 1,25 kg
@@ -354,8 +365,8 @@ Listas conservadoras, armadas sin un profesional. Los nombres finales se ajustan
 | # | Pregunta | Opciones | Recomendación |
 |---|---|---|---|
 | D11 | ¿Las listas por zona de arriba? | a) Como están · b) Más estrictas (sumar ejercicios que nombres) · c) Corregir algunas | **Respondida (2026-12-02): a) como están** |
-| D12 | ¿Con qué carga vuelve un ejercicio que se desbloquea después de un bloqueo por dolor (REQ-F6-05)? | a) −30 % de la última carga y topes a la mitad por 2 semanas · b) −20 % y topes normales · c) Como si fuera la primera vez (la persona elige con RIR 3 o más) | a: es lo más prudente y coincide con la regresión más fuerte de PAR-37 |
-| D13 | ¿La pausa declarada (vacaciones, enfermedad) también pide regresión de carga al volver (REQ-F6-07)? | a) Sí, cuenta como días sin entrenar · b) No, congela la carga como congela la racha | a: después de una enfermedad el cuerpo vuelve más débil aunque la racha se proteja |
+| D12 | ¿Con qué carga vuelve un ejercicio que se desbloquea después de un bloqueo por dolor (REQ-F6-05)? | a) −30 % de la última carga y topes a la mitad por 2 semanas · b) −20 % y topes normales · c) Como si fuera la primera vez (la persona elige con RIR 3 o más) | **Respondida (2026-12-02): a)** |
+| D13 | ¿La pausa declarada (vacaciones, enfermedad) también pide regresión de carga al volver (REQ-F6-07)? | a) Sí, cuenta como días sin entrenar · b) No, congela la carga como congela la racha | **Respondida (2026-12-02): a) sí** |
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 
@@ -372,7 +383,7 @@ Listas conservadoras, armadas sin un profesional. Los nombres finales se ajustan
 ## Casos de uso indebido
 
 - Registrar RIR 2 o más siempre, aunque no sea cierto, para subir más rápido: los topes por sesión y por semana siguen (REQ-F6-13).
-- Desbloquear un ejercicio bloqueado sin consultar a nadie: se permite con confirmación (es su cuerpo), con la carga de D12.
+- Desbloquear un ejercicio bloqueado sin consultar a nadie: se permite con confirmación (es su cuerpo), con −30 % y topes a la mitad por 14 días (D12).
 - Sacar la zona sensible para que vuelvan los ejercicios: se permite con confirmación (REQ-F1-07).
 - Atrasar el reloj para forzar subidas: REQ-F6-16 no sube cargas.
 
@@ -402,4 +413,4 @@ Listas conservadoras, armadas sin un profesional. Los nombres finales se ajustan
 - [x] Sin tecnologías nombradas.
 - [x] Sin contradicciones con el alcance 0.3.3 (el +2 reps de REQ-F6-02 y la prioridad de REQ-F6-12 son supuestos nuevos, marcados).
 - [x] D11: aprobada, PAR-43 en el alcance 0.4.0.
-- [ ] D12 y D13: las decide Mauro.
+- [x] D12 y D13: respondidas.

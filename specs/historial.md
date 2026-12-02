@@ -25,9 +25,13 @@ version: 0.1.1
 | 2026-12-02 | `specs/01-alcance.md` | 0.4.0 | D11: listas de carga alta de las demás zonas en PAR-43 |
 | 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.1.1 | D11 respondida |
 | 2026-12-02 | `specs/00-index.md` | 0.1.6 | Versiones del alcance y de F6 |
+| 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.2.0 | OK de Mauro; D12 (−30 % y topes a la mitad 14 días al desbloquear) y D13 (la pausa declarada pide regresión) |
+| 2026-12-02 | `specs/requisitos/F1-inicio-perfil.md` | 0.1.1 | OK de Mauro |
+| 2026-12-02 | `specs/00-index.md` | 0.1.7 | F1 y F6 aprobados |
 
 ## Revisión (cierres de TASK y de fase)
 
 | Fecha | Qué | Evidencia |
 |---|---|---|
 | 2026-12-02 | Cierre de la Fase 1 | OK de Mauro en el chat del proyecto; `npm run specs` OK · 57 PAR |
+| 2026-12-02 | Cierre del lote 1 de la Fase 2 (F1 y F6) | OK de Mauro y D11 a D13 en el chat; `npm run specs` OK · 27 REQ · 76 TST |
