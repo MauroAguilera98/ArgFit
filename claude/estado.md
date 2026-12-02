@@ -2,9 +2,10 @@
 Reemplaza a `handoff.md` y `pasos-al-volver.md` de Infiltown. §0 y §1 se leen al arrancar cada chat; el resto es historial (grep).
 
 ## 0. Fase actual
-Fase 2 (requisitos): en curso. Fase 1 cerrada el 2026-12-02 con el OK de Mauro (`specs/01-alcance.md` 0.3.3).
+Fase 3 (diseño): sin empezar. Fase 2 cerrada el 2026-12-02 con el OK de Mauro (requisitos de F1 a F11 en `specs/requisitos/`, alcance 0.6.0).
 
 ## 1. Lo último
+- 2026-12-02: Fase 2 aprobada: lote 3 (F7 a F11) con D17 y D18. Sigue la Fase 3: stack, datos, motor de reglas y plantillas concretas por día.
 - 2026-12-02: Fase 2, lote 2 (F2 a F5) aprobado, en el PR #4. Sigue el lote 3: F7 a F11 (personaje, misiones, mis datos, evolución y logros).
 - 2026-12-02: Fase 2, lote 1 (F1 y F6) aprobado con D11 a D13. Sigue el lote 2: F2 a F5 (biblioteca con la lista de ejercicios para que Mauro la apruebe, evaluación, plan y registro).
 - 2026-12-02: Fase 1 aprobada. Sigue la Fase 2: requisitos por feature, de F1 a F11.

@@ -1,0 +1,172 @@
+---
+version: 0.1.1
+---
+
+# F9 · Mis datos (requisitos)
+
+Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F9, P2, P3, PAR-67). Es código crítico (`CLAUDE.md`): toca datos personales y de salud, la persistencia local y sus migraciones.
+
+Changelog: 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+
+## Historias de usuario
+
+- Como persona que guarda datos de salud en el celular, quiero sacar una copia cuando quiera y borrarlo todo cuando quiera.
+- Como persona que cambia de celular, quiero pasar mis datos con un archivo.
+- Como persona que no sabe que el navegador puede borrar datos, quiero que la app me avise y me recuerde hacer una copia.
+
+## Requisitos
+
+### REQ-F9-01 · Exportar todo · Must
+
+EL SISTEMA DEBE exportar, en 3 toques o menos desde cualquier pantalla principal (P2), un único archivo con todos los datos de la persona (perfil, cuestionario de aptitud, zonas, tests, rutinas, ejercicios propios, sesiones, series, misiones, pausas y logros) en un formato de texto abierto y documentado, con la versión del esquema de datos y la fecha en el nombre. Antes de guardarlo, EL SISTEMA DEBE avisar que el archivo contiene datos de salud. Con 1 año de datos, el archivo DEBE estar listo en menos de 3 s.
+
+#### TST-F9-001 · feliz
+Dado 1 año de datos (200 sesiones y 5.000 series)
+Cuando la persona exporta
+Entonces recibe un archivo con todos los registros en menos de 3 s, en 3 toques o menos
+Y el archivo trae la versión del esquema y la fecha en el nombre
+
+#### TST-F9-002 · negativo
+Dado una persona que toca "exportar"
+Cuando cancela en el aviso de datos de salud
+Entonces no se genera ningún archivo
+
+### REQ-F9-02 · Importar · Must
+
+CUANDO la persona importa un archivo exportado, EL SISTEMA DEBE validarlo entero antes de tocar nada y, con una confirmación que diga que reemplaza todos los datos actuales, reemplazarlos de una sola vez `[SUPUESTO: reemplazar, no mezclar; mezclar dos historiales puede duplicar sesiones]`. SI el archivo es inválido, está incompleto o es de una versión de esquema más nueva que la de la app, ENTONCES EL SISTEMA DEBE rechazarlo sin cambiar ningún dato y decir por qué. Un archivo de una versión más vieja se migra (REQ-F9-06). Medida: exportar e importar da exactamente los mismos datos.
+
+#### TST-F9-003 · feliz
+Dado un archivo exportado de otro celular
+Cuando la persona lo importa y confirma
+Entonces la app tiene exactamente los mismos datos que el archivo
+Y exportar de nuevo da un archivo con el mismo contenido
+
+#### TST-F9-004 · negativo
+Dado un archivo cortado a la mitad
+Cuando la persona lo importa
+Entonces ve "el archivo está incompleto" y sus datos actuales no cambian
+
+#### TST-F9-005 · negativo
+Dado un archivo de una versión de esquema más nueva
+Cuando la persona lo importa
+Entonces ve que tiene que actualizar la app y sus datos no cambian
+
+#### TST-F9-006 · riesgo
+Dado un import en curso
+Cuando la pestaña se cierra a mitad
+Entonces al volver están los datos anteriores completos o los nuevos completos, nunca una mezcla
+
+### REQ-F9-03 · Borrar todo · Must
+
+CUANDO la persona pide borrar todo y confirma en dos pasos (un aviso y escribir la palabra "BORRAR"), EL SISTEMA DEBE eliminar todos sus datos del dispositivo, incluidas copias en caché, y volver al aviso de salud del inicio. Medida: 0 registros de la persona después de borrar (P2). La app ofrece exportar antes.
+
+#### TST-F9-007 · feliz
+Dado una persona con 1 año de datos
+Cuando borra todo y escribe "BORRAR"
+Entonces el almacenamiento queda con 0 registros suyos y la app muestra el aviso de salud
+
+#### TST-F9-008 · negativo
+Dado el paso de escribir la palabra
+Cuando la persona escribe "borra" o cancela
+Entonces no se borra nada
+
+### REQ-F9-04 · Almacenamiento que el navegador puede borrar · Must
+
+EL SISTEMA DEBE pedir al navegador que no borre los datos de la app por su cuenta. SI el navegador no lo garantiza, ENTONCES EL SISTEMA DEBE mostrarlo una vez en el inicio y siempre en "Mis datos", con un acceso a exportar.
+
+#### TST-F9-009 · feliz
+Dado un navegador que garantiza el almacenamiento
+Cuando la persona entra a "Mis datos"
+Entonces ve "tus datos están protegidos en este dispositivo"
+
+#### TST-F9-010 · negativo
+Dado un navegador que no lo garantiza
+Cuando la persona termina el inicio
+Entonces ve el aviso una vez con el acceso a exportar
+Y "Mis datos" lo sigue mostrando
+
+### REQ-F9-05 · Recordatorio de exportar · Must
+
+SI pasaron 30 días o más desde la última exportación (o desde la primera sesión, si nunca exportó), ENTONCES EL SISTEMA DEBE mostrar al abrir la app un recordatorio de exportar que se descarta con 1 toque y no vuelve por 7 días `[SUPUESTO: 30 y 7 días]`. Sin notificaciones con la app cerrada.
+
+#### TST-F9-011 · feliz
+Dado una última exportación hace 31 días
+Cuando la persona abre la app
+Entonces ve el recordatorio y lo puede descartar con 1 toque
+
+#### TST-F9-012 · negativo
+Dado un recordatorio descartado hace 3 días
+Cuando la persona abre la app
+Entonces no lo ve
+
+### REQ-F9-06 · Actualizar la app sin perder datos · Must
+
+CUANDO una actualización cambia el esquema de datos, EL SISTEMA DEBE migrar todos los datos de una sola vez, sin perder ni duplicar registros (P3). SI la migración falla, ENTONCES EL SISTEMA DEBE dejar los datos como estaban, avisar y ofrecer exportarlos. Cada versión del esquema DEBE poder migrarse desde todas las anteriores.
+
+#### TST-F9-013 · feliz
+Dado datos en la versión 1 del esquema
+Cuando la app se actualiza a la versión 3
+Entonces todos los registros siguen ahí, con los mismos valores, en la versión 3
+
+#### TST-F9-014 · negativo
+Dado una migración que falla a mitad
+Cuando la persona abre la app
+Entonces sus datos siguen en la versión anterior, completos, y ve el aviso con la opción de exportar
+
+#### TST-F9-015 · riesgo
+Dado la app abierta en dos pestañas
+Cuando una se actualiza y migra
+Entonces la otra avisa que hay que recargar y no escribe datos con el esquema viejo
+
+### REQ-F9-07 · Nada sale del dispositivo · Must
+
+EL SISTEMA NO DEBE enviar a la red ningún dato de la persona en ninguna pantalla del MVP; el archivo exportado solo sale si la persona lo comparte por su cuenta (P2). Medida: 0 pedidos de red con datos de la persona en un recorrido completo de la app.
+
+#### TST-F9-016 · feliz
+Dado que se registran todos los pedidos de red
+Cuando la persona hace inicio, test, una sesión, exporta e importa
+Entonces ningún pedido contiene datos suyos
+
+#### TST-F9-017 · negativo
+Dado la app sin conexión
+Cuando la persona exporta, importa y borra todo
+Entonces las tres cosas funcionan
+
+## Riesgos: cómo lastima, pierde datos o filtra datos
+
+| Riesgo | Cómo pasa | Qué lo frena |
+|---|---|---|
+| Pierde datos | El navegador borra el almacenamiento. | REQ-F9-04, 05. |
+| Pierde datos | Una migración o un import fallan a mitad. | REQ-F9-02, 06: todo o nada. |
+| Pierde datos | Borrar todo por error. | Dos pasos y ofrecer exportar antes (REQ-F9-03). |
+| Filtra datos | El archivo exportado tiene datos de salud. | Aviso antes de guardarlo (REQ-F9-01). `[SUPUESTO: sin cifrado del archivo en el MVP]` |
+| Filtra datos | Un pedido de red con datos. | REQ-F9-07. |
+
+## Casos de uso indebido
+
+- Editar el archivo exportado a mano para inventar progreso e importarlo: se valida la estructura y los rangos (PAR-40); los valores fuera de rango se rechazan.
+- Importar el archivo de otra persona: se permite; reemplaza todos los datos con confirmación.
+
+## Fuera de alcance de F9
+
+- Copias automáticas en la nube y sincronización.
+- Cifrado del archivo exportado.
+- Mezclar dos historiales.
+
+## Baterías de la Fase 2
+
+| Batería | Aplica | Dónde |
+|---|---|---|
+| Datos | Sí | Cierre a mitad del import: TST-F9-006. Dos pestañas: TST-F9-015. Actualización y migración: REQ-F9-06. Almacenamiento borrado: REQ-F9-04, 05. Sin conexión: TST-F9-017. |
+| Tiempo | Sí | 30 y 7 días: REQ-F9-05. |
+| Reglas | Sí | Archivo inválido o con valores fuera de rango: TST-F9-004 y casos de uso indebido. |
+| Seguridad física | No | F9 no cambia reglas de entrenamiento; los datos de salud se protegen (P2). |
+| UI | Sí, en parte | Exportar en 3 toques: TST-F9-001. Confirmaciones con teclado y lector, por la DoD. |
+| Rendimiento | Sí | Exportar 1 año en menos de 3 s. |
+
+## Checklist
+
+- [x] Cada REQ tiene al menos un TST feliz y uno negativo.
+- [x] Medible: toques, segundos, días, 0 registros, 0 pedidos de red.
+- [x] Sin tecnologías nombradas.
+- [x] Sin contradicciones con el alcance 0.5.0.
