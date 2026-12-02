@@ -327,7 +327,7 @@ Totales: 124 REQ · 54 DES · 316 TST (288 con test en el código) · 45 TASK.
 | TST-F5-028 | REQ-F5-13 | negativo | TASK-D2-02 | src/data/series.test.ts |
 | TST-F5-029 | REQ-F5-14 | feliz | TASK-D2-03 | src/data/sesiones.test.ts |
 | TST-F5-030 | REQ-F5-14 | negativo | TASK-D2-03 | src/data/sesiones.test.ts |
-| TST-F5-031 | REQ-F5-15 | feliz | TASK-F5-03 | e2e/rendimiento.spec.ts |
+| TST-F5-031 | REQ-F5-15 | feliz | TASK-F5-03 | src/app/rutasSesion.test.tsx, e2e/rendimiento.spec.ts |
 | TST-F5-032 | REQ-F5-15 | negativo | TASK-F5-03 | e2e/rendimiento.spec.ts |
 | TST-F5-033 | REQ-F5-16 | feliz | TASK-F5-03 | e2e/accesibilidad.spec.ts |
 | TST-F5-034 | REQ-F5-16 | negativo | TASK-F5-03 | src/features/sesion/sesion.test.tsx, e2e/accesibilidad.spec.ts |
