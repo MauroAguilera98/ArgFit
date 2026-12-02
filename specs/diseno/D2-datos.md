@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.1.1
 ---
 
 # D2 · Datos, persistencia y migraciones (diseño)
 
-Estado: **borrador, espera el OK de Mauro.** Es código crítico (`CLAUDE.md`): persistencia local, migraciones y datos de salud. Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, PAR-40, PAR-55, PAR-67) y de F1, F4, F5, F8 y F9.
+Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Es código crítico (`CLAUDE.md`): persistencia local, migraciones y datos de salud. Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, PAR-40, PAR-55, PAR-67) y de F1, F4, F5, F8 y F9.
 
-Changelog: 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-D2-01 · Esquema de IndexedDB, versión 1
 

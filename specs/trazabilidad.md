@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 111 REQ · 20 DES · 277 TST (0 con test en el código) · 0 TASK.
+Totales: 111 REQ · 28 DES · 279 TST (0 con test en el código) · 0 TASK.
 
 ## Por requisito
 
@@ -47,19 +47,19 @@ Totales: 111 REQ · 20 DES · 277 TST (0 con test en el código) · 0 TASK.
 | REQ-F3-07 | specs/requisitos/F3-evaluacion.md | Must | — | TST-F3-018, TST-F3-019 | — |
 | REQ-F3-08 | specs/requisitos/F3-evaluacion.md | Must | — | TST-F3-020, TST-F3-021 | — |
 | REQ-F3-09 | specs/requisitos/F3-evaluacion.md | Must | — | TST-F3-022, TST-F3-023, TST-F3-024 | — |
-| REQ-F4-01 | specs/requisitos/F4-plan-semanal.md | Must | — | TST-F4-001, TST-F4-002 | — |
-| REQ-F4-02 | specs/requisitos/F4-plan-semanal.md | Must | — | TST-F4-003, TST-F4-004 | — |
-| REQ-F4-03 | specs/requisitos/F4-plan-semanal.md | Must | — | TST-F4-005, TST-F4-006, TST-F4-007 | — |
-| REQ-F4-04 | specs/requisitos/F4-plan-semanal.md | Must | — | TST-F4-008, TST-F4-009 | — |
-| REQ-F4-05 | specs/requisitos/F4-plan-semanal.md | Must | — | TST-F4-010, TST-F4-011 | — |
-| REQ-F4-06 | specs/requisitos/F4-plan-semanal.md | Must | — | TST-F4-012, TST-F4-013, TST-F4-014 | — |
-| REQ-F4-07 | specs/requisitos/F4-plan-semanal.md | Must | DES-D2-01 | TST-F4-015, TST-F4-016, TST-F4-017 | — |
-| REQ-F4-08 | specs/requisitos/F4-plan-semanal.md | Must | — | TST-F4-018, TST-F4-019, TST-F4-020 | — |
-| REQ-F4-09 | specs/requisitos/F4-plan-semanal.md | Should | — | TST-F4-021, TST-F4-022 | — |
-| REQ-F4-10 | specs/requisitos/F4-plan-semanal.md | Must | DES-D2-07 | TST-F4-023, TST-F4-024, TST-F4-025 | — |
-| REQ-F4-12 | specs/requisitos/F4-plan-semanal.md | Must | — | TST-F4-028, TST-F4-029, TST-F4-030, TST-F4-031 | — |
-| REQ-F4-13 | specs/requisitos/F4-plan-semanal.md | Must | — | TST-F4-032, TST-F4-033, TST-F4-034 | — |
-| REQ-F4-11 | specs/requisitos/F4-plan-semanal.md | Should | — | TST-F4-026, TST-F4-027 | — |
+| REQ-F4-01 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-01, DES-F4-02 | TST-F4-001, TST-F4-002, TST-F4-036 | — |
+| REQ-F4-02 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-01 | TST-F4-003, TST-F4-004 | — |
+| REQ-F4-03 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-05 | TST-F4-005, TST-F4-006, TST-F4-007 | — |
+| REQ-F4-04 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-04 | TST-F4-008, TST-F4-009 | — |
+| REQ-F4-05 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-04 | TST-F4-010, TST-F4-011 | — |
+| REQ-F4-06 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-05 | TST-F4-012, TST-F4-013, TST-F4-014 | — |
+| REQ-F4-07 | specs/requisitos/F4-plan-semanal.md | Must | DES-D2-01, DES-F4-05 | TST-F4-015, TST-F4-016, TST-F4-017 | — |
+| REQ-F4-08 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-06 | TST-F4-018, TST-F4-019, TST-F4-020 | — |
+| REQ-F4-09 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-05 | TST-F4-021, TST-F4-022 | — |
+| REQ-F4-10 | specs/requisitos/F4-plan-semanal.md | Must | DES-D2-07, DES-F4-03 | TST-F4-023, TST-F4-024, TST-F4-025 | — |
+| REQ-F4-12 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-01, DES-F4-02 | TST-F4-028, TST-F4-029, TST-F4-030, TST-F4-031 | — |
+| REQ-F4-13 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-02 | TST-F4-032, TST-F4-033, TST-F4-034 | — |
+| REQ-F4-11 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-03 | TST-F4-026, TST-F4-035, TST-F4-027 | — |
 | REQ-F5-01 | specs/requisitos/F5-registro-sesion.md | Must | — | TST-F5-001, TST-F5-002 | — |
 | REQ-F5-02 | specs/requisitos/F5-registro-sesion.md | Must | — | TST-F5-003, TST-F5-004 | — |
 | REQ-F5-03 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-02 | TST-F5-005, TST-F5-006 | — |
@@ -104,14 +104,14 @@ Totales: 111 REQ · 20 DES · 277 TST (0 con test en el código) · 0 TASK.
 | REQ-F7-10 | specs/requisitos/F7-personaje.md | Must | DES-D3-02 | TST-F7-026, TST-F7-027 | — |
 | REQ-F7-11 | specs/requisitos/F7-personaje.md | Must | DES-D1-06 | TST-F7-028, TST-F7-029 | — |
 | REQ-F7-12 | specs/requisitos/F7-personaje.md | Should | — | TST-F7-030, TST-F7-031 | — |
-| REQ-F8-01 | specs/requisitos/F8-misiones-racha.md | Should | — | TST-F8-001, TST-F8-002, TST-F8-003 | — |
-| REQ-F8-02 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-01 | TST-F8-004, TST-F8-005, TST-F8-006 | — |
+| REQ-F8-01 | specs/requisitos/F8-misiones-racha.md | Should | DES-F8-01, DES-F8-02 | TST-F8-001, TST-F8-002, TST-F8-003 | — |
+| REQ-F8-02 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-01, DES-F8-01 | TST-F8-004, TST-F8-005, TST-F8-006 | — |
 | REQ-F8-03 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-01 | TST-F8-007, TST-F8-008 | — |
-| REQ-F8-04 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-07 | TST-F8-009, TST-F8-010 | — |
+| REQ-F8-04 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-07, DES-F8-01 | TST-F8-009, TST-F8-010 | — |
 | REQ-F8-05 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-07 | TST-F8-011, TST-F8-012, TST-F8-013 | — |
 | REQ-F8-06 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-07 | TST-F8-014, TST-F8-015, TST-F8-016 | — |
-| REQ-F8-07 | specs/requisitos/F8-misiones-racha.md | Must | DES-D3-04 | TST-F8-017, TST-F8-018 | — |
-| REQ-F8-08 | specs/requisitos/F8-misiones-racha.md | Should | DES-D2-07 | TST-F8-019, TST-F8-020 | — |
+| REQ-F8-07 | specs/requisitos/F8-misiones-racha.md | Must | DES-D3-04, DES-F8-02 | TST-F8-017, TST-F8-018 | — |
+| REQ-F8-08 | specs/requisitos/F8-misiones-racha.md | Should | DES-D2-07, DES-F8-02 | TST-F8-019, TST-F8-020 | — |
 | REQ-F9-01 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-01, DES-D2-04 | TST-F9-001, TST-F9-002 | — |
 | REQ-F9-02 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-04, DES-D2-05 | TST-F9-003, TST-F9-004, TST-F9-005, TST-F9-006 | — |
 | REQ-F9-03 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-04 | TST-F9-007, TST-F9-008 | — |
@@ -220,6 +220,7 @@ Totales: 111 REQ · 20 DES · 277 TST (0 con test en el código) · 0 TASK.
 | TST-F3-024 | REQ-F3-09 | borde | — | — |
 | TST-F4-001 | REQ-F4-01 | feliz | — | — |
 | TST-F4-002 | REQ-F4-01 | negativo | — | — |
+| TST-F4-036 | REQ-F4-01 | borde | — | — |
 | TST-F4-003 | REQ-F4-02 | feliz | — | — |
 | TST-F4-004 | REQ-F4-02 | negativo | — | — |
 | TST-F4-005 | REQ-F4-03 | feliz | — | — |
@@ -251,6 +252,7 @@ Totales: 111 REQ · 20 DES · 277 TST (0 con test en el código) · 0 TASK.
 | TST-F4-033 | REQ-F4-13 | negativo | — | — |
 | TST-F4-034 | REQ-F4-13 | negativo | — | — |
 | TST-F4-026 | REQ-F4-11 | feliz | — | — |
+| TST-F4-035 | REQ-F4-11 | borde | — | — |
 | TST-F4-027 | REQ-F4-11 | negativo | — | — |
 | TST-F5-001 | REQ-F5-01 | feliz | — | — |
 | TST-F5-002 | REQ-F5-01 | negativo | — | — |
