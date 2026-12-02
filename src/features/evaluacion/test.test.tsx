@@ -1,0 +1,219 @@
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MEDICIONES_MOVILIDAD } from "../../data/tests";
+import { AVISO_SIN_TEST, armarCalentamiento } from "../../domain/calentamiento";
+import type { TestFisico } from "../../domain/tipos";
+import { Resultado } from "./Resultado";
+import { MENSAJE_ELEGIR, TestMovilidad } from "./TestMovilidad";
+import { TestPostura } from "./TestPostura";
+
+afterEach(cleanup);
+
+const T0 = new Date(2026, 10, 2, 12, 0).getTime();
+
+describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
+  const conLados = (n: number): TestFisico => ({
+    id: "m1",
+    tipo: "movilidad",
+    fecha: T0,
+    valores: Object.fromEntries(MEDICIONES_MOVILIDAD.slice(0, n).map((k) => [k, 2])),
+    completo: false,
+    pesoCorporal: null,
+  });
+
+  it("TST-F3-018 con 6 de 10 mediciones guardadas, la pantalla retoma en la séptima", () => {
+    render(<TestMovilidad test={conLados(6)} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    expect(screen.getByText(/Medición 7 de 10/)).toBeInTheDocument();
+  });
+
+  it("TST-F3-002 en isquiotibiales derecho, avanzar sin elegir pide elegir un puntaje o saltear y no avanza", () => {
+    // Las mediciones 1 a 7 (hasta isquiotibiales izquierdo) están hechas: la 8 es isquiotibiales derecho.
+    const alMedir = vi.fn();
+    render(<TestMovilidad test={conLados(7)} alMedir={alMedir} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: /Isquiotibiales, lado derecho/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ELEGIR);
+    expect(alMedir).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: /Isquiotibiales, lado derecho/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Saltear esta" })).toBeInTheDocument();
+  });
+
+  it("TST-F3-002 cada pantalla recuerda parar ante dolor, tiene 5 puntajes y botones de 44 px", () => {
+    render(<TestMovilidad test={null} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    expect(screen.getByText(/Si duele, pará y marcá hasta donde llegaste/)).toBeInTheDocument();
+    const puntajes = screen.getAllByRole("button", { pressed: false });
+    expect(puntajes).toHaveLength(5);
+    for (const b of screen.getAllByRole("button"))
+      expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+  });
+
+  it("TST-F3-004 la postura se mide con 4 pantallas de 0 a 3", () => {
+    render(<TestPostura test={null} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    expect(screen.getByText(/Medición 1 de 4/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { pressed: false })).toHaveLength(4);
+  });
+
+  it("TST-F3-002 elegir un puntaje y tocar Seguir guarda esa medición con ese valor", async () => {
+    const alMedir = vi.fn().mockResolvedValue(undefined);
+    render(<TestMovilidad test={null} alMedir={alMedir} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^3:/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    await waitFor(() => expect(alMedir).toHaveBeenCalledWith("hombros_izquierdo", 3));
+  });
+
+  it("TST-F3-013 se puede saltear una pantalla o terminar después y seguir sin hacer el test", () => {
+    const alPosponer = vi.fn();
+    render(<TestMovilidad test={null} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={alPosponer} />);
+    fireEvent.click(screen.getByRole("button", { name: "Saltear esta" }));
+    expect(screen.getByText(/Medición 2 de 10/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Terminar después" }));
+    expect(alPosponer).toHaveBeenCalledOnce();
+  });
+
+  it("TST-F3-013 si se saltean todas el recorrido termina y ofrece ver el resultado, sin escribir nada", () => {
+    const alTerminar = vi.fn();
+    render(<TestPostura test={null} alMedir={vi.fn()} alTerminar={alTerminar} alPosponer={vi.fn()} />);
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Saltear esta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ver resultado" }));
+    expect(alTerminar).toHaveBeenCalledOnce();
+  });
+
+  it("TST-F3-014 sin test de movilidad, el calentamiento es general, dice que falta el test y no inventa una zona débil", () => {
+    const c = armarCalentamiento(
+      { lugar: "gimnasio", equipo: [], experiencia: "intermedio", minutosPorSesion: 45, zonasSensibles: ["ninguna"] },
+      [],
+      [],
+    );
+    expect(c.general).toBe(true);
+    expect(c.aviso).toBe(AVISO_SIN_TEST);
+    expect(c.zonas).toEqual([]);
+  });
+});
+
+describe("pantalla de resultado (REQ-F3-09, REQ-F3-06, REQ-F3-08)", () => {
+  const AHORA = new Date(2026, 11, 2, 12, 0).getTime();
+  const test = (
+    id: string,
+    tipo: TestFisico["tipo"],
+    fecha: number,
+    valores: Record<string, number>,
+    completo = true,
+  ): TestFisico => ({
+    id,
+    tipo,
+    fecha,
+    valores,
+    completo,
+    pesoCorporal: null,
+  });
+  const lados = (zonas: number[], derecho: number[] = zonas): Record<string, number> => {
+    const claves = ["hombros", "toracica", "cadera", "isquiotibiales", "tobillos"];
+    return Object.fromEntries(
+      claves.flatMap((z, i) => [
+        [`${z}_izquierdo`, zonas[i] ?? 0],
+        [`${z}_derecho`, derecho[i] ?? 0],
+      ]),
+    );
+  };
+  const props = (tests: TestFisico[], extra: Partial<Parameters<typeof Resultado>[0]> = {}) => ({
+    tests,
+    ahoraEf: AHORA,
+    descartadoEn: null,
+    propuestas: [],
+    alRehacer: vi.fn(),
+    alDescartarRetest: vi.fn(),
+    alAceptar: vi.fn(),
+    alRechazar: vi.fn(),
+    ...extra,
+  });
+
+  it("TST-F3-022 con zonas 2, 3, 1, 2, 3 ve global 55 y las zonas 50, 75, 25, 50 y 75 con su rango en texto, los días al re-test y rehacer ahora", () => {
+    const alRehacer = vi.fn();
+    render(<Resultado {...props([test("m1", "movilidad", AHORA, lados([2, 3, 1, 2, 3]))], { alRehacer })} />);
+    const fila = (nombre: RegExp) => screen.getByText(nombre).closest("li");
+    expect(fila(/Movilidad \(global\)/)).toHaveTextContent("55 · rango C");
+    expect(fila(/^Hombros/)).toHaveTextContent("50 · rango C");
+    expect(fila(/Columna torácica/)).toHaveTextContent("75 · rango A");
+    expect(fila(/^Cadera/)).toHaveTextContent("25 · rango D");
+    expect(fila(/Isquiotibiales/)).toHaveTextContent("50");
+    expect(fila(/Tobillos/)).toHaveTextContent("75");
+    expect(fila(/Movilidad \(global\)/)).toHaveTextContent("primer test");
+    expect(screen.getByText(/Próximo test sugerido en 28 días/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Rehacer ahora" }));
+    expect(alRehacer).toHaveBeenCalledWith("movilidad");
+  });
+
+  it("TST-F3-023 con la postura salteada, postura figura como sin medir y no como 0", () => {
+    render(
+      <Resultado
+        {...props([
+          test("m1", "movilidad", AHORA, lados([2, 3, 1, 2, 3])),
+          test("p1", "postura", AHORA, { cabeza: 2 }, false),
+        ])}
+      />,
+    );
+    const fila = screen
+      .getAllByText(/^Postura$/)
+      .map((e) => e.closest("li"))
+      .find((li) => li !== null);
+    expect(fila).toHaveTextContent("sin medir");
+    expect(fila).not.toHaveTextContent(/\b0\b/);
+  });
+
+  it("TST-F3-024 hombros con 4 de un lado y 2 del otro figura con 50 y la marca de asimetría", () => {
+    render(<Resultado {...props([test("m1", "movilidad", AHORA, lados([2, 3, 1, 2, 3], [4, 3, 1, 2, 3]))])} />);
+    const fila = screen.getByText(/^Hombros/).closest("li");
+    expect(fila).toHaveTextContent("50 · rango C");
+    expect(fila).toHaveTextContent("asimetría entre lados");
+  });
+
+  it("TST-F3-015 con un test de hace 28 días ve la sugerencia de re-test y los puntajes anteriores al lado; descartar no bloquea nada", () => {
+    const hace = AHORA - 28 * 86_400_000;
+    const alDescartarRetest = vi.fn();
+    render(
+      <Resultado
+        {...props(
+          [
+            test("m1", "movilidad", hace, lados([2, 3, 1, 2, 3])),
+            test("m0", "movilidad", hace - 60 * 86_400_000, lados([1, 1, 1, 1, 1])),
+          ],
+          { alDescartarRetest },
+        )}
+      />,
+    );
+    expect(screen.getByText(/Pasaron 4 semanas/)).toBeInTheDocument();
+    expect(screen.getAllByText(/antes: 25/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Ahora no" }));
+    expect(alDescartarRetest).toHaveBeenCalledOnce();
+  });
+
+  it("TST-F3-017 con la sugerencia descartada esta semana no se muestra", () => {
+    const hace = AHORA - 40 * 86_400_000;
+    render(
+      <Resultado {...props([test("m1", "movilidad", hace, lados([2, 3, 1, 2, 3]))], { descartadoEn: "2026-11-30" })} />,
+    );
+    expect(screen.queryByText(/Pasaron 4 semanas/)).toBeNull();
+  });
+
+  it("TST-F3-020 el test nuevo muestra 'Esto cambia en tu plan' con la propuesta del calentamiento y la rutina no cambia sola", () => {
+    const alAceptar = vi.fn();
+    const alRechazar = vi.fn();
+    render(
+      <Resultado
+        {...props([test("m1", "movilidad", AHORA, lados([0, 3, 3, 3, 3]))], {
+          propuestas: [{ id: "calentamiento:hombros|toracica", tipo: "calentamiento", a: ["hombros", "toracica"] }],
+          alAceptar,
+          alRechazar,
+        })}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Esto cambia en tu plan" })).toBeInTheDocument();
+    expect(alAceptar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));
+    expect(alRechazar).toHaveBeenCalledOnce();
+    expect(alAceptar).not.toHaveBeenCalled();
+  });
+});

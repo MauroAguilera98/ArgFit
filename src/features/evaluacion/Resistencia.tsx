@@ -1,0 +1,260 @@
+// REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02
+// Prueba de resistencia (DES-F3-02): flexiones con aviso de zona (hombro o codo y muñeca) y plancha con cronómetro en
+// pantalla, botón "Paré" en la mitad inferior y corte por dolor lumbar. El cronómetro usa `performance.now()` (no el reloj
+// de pared): el inicio queda guardado, así el tiempo corrido cuenta aunque la app pase a segundo plano.
+import { useEffect, useRef, useState } from "react";
+import { MAX_FLEXIONES, MAX_PLANCHA, MENSAJE_RANGO_FLEXIONES, MENSAJE_RANGO_PLANCHA } from "../../data/tests";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
+import { boton, campo, pantalla } from "../estilos";
+
+export const ZONAS_QUE_CARGAN_FLEXIONES = ["hombro", "codo y muñeca"] as const;
+export const AVISO_FLEXIONES =
+  "La prueba de flexiones carga el hombro o el codo y la muñeca. Podés hacerla igual o saltearla.";
+export const RECORDATORIO_LUMBAR =
+  "Cortaste por dolor lumbar. Si el dolor sigue, consultá a un profesional de la salud.";
+
+type Props = {
+  zonasSensibles: readonly string[];
+  /** Las flexiones ya medidas (retomar): se pasa directo a la plancha. */
+  flexionesGuardadas?: number | null;
+  alMedir: (clave: "flexiones" | "plancha", valor: number, salteadaPorZona?: boolean) => void | Promise<void>;
+  alTerminar: () => void;
+  alPosponer: () => void;
+  /** Reloj monótono en milisegundos (por defecto `performance.now`); inyectable para las pruebas. */
+  reloj?: () => number;
+};
+
+type Fase = "flexiones" | "plancha" | "listo";
+
+export function Resistencia({
+  zonasSensibles,
+  flexionesGuardadas = null,
+  alMedir,
+  alTerminar,
+  alPosponer,
+  reloj,
+}: Props) {
+  const ahora = reloj ?? (() => performance.now());
+  const avisar = ZONAS_QUE_CARGAN_FLEXIONES.some((z) => zonasSensibles.includes(z));
+  const [fase, setFase] = useState<Fase>(flexionesGuardadas === null ? "flexiones" : "plancha");
+  const [confirmoAviso, setConfirmoAviso] = useState(!avisar);
+  const [saltearFlexiones, setSaltearFlexiones] = useState(false);
+  const [flexiones, setFlexiones] = useState(flexionesGuardadas ?? 0);
+  const [error, setError] = useState<string | null>(null);
+  const [corriendo, setCorriendo] = useState(false);
+  const [segundos, setSegundos] = useState(0);
+  const [manual, setManual] = useState("");
+  const [corteLumbar, setCorteLumbar] = useState(false);
+  const inicio = useRef(0);
+  const guardando = useRef(false);
+
+  const segundosCorridos = () => Math.min(MAX_PLANCHA, Math.floor((ahora() - inicio.current) / 1000));
+
+  async function guardar(clave: "flexiones" | "plancha", valor: number, salteada = false): Promise<boolean> {
+    if (guardando.current) return false;
+    guardando.current = true;
+    try {
+      await alMedir(clave, valor, salteada);
+      return true;
+    } catch {
+      // Sin datos de salud en el aviso (DES-D1-05).
+      setError(MENSAJE_ERROR_GUARDAR);
+      return false;
+    } finally {
+      guardando.current = false;
+    }
+  }
+
+  async function confirmarFlexiones() {
+    setError(null);
+    if (!Number.isInteger(flexiones) || flexiones < 0 || flexiones > MAX_FLEXIONES)
+      return setError(MENSAJE_RANGO_FLEXIONES);
+    if (await guardar("flexiones", flexiones)) setFase("plancha");
+  }
+
+  async function cerrarPlancha(valor: number, porDolor: boolean) {
+    setCorriendo(false);
+    setSegundos(valor);
+    if (porDolor) setCorteLumbar(true);
+    if (await guardar("plancha", valor, saltearFlexiones)) setFase("listo");
+  }
+
+  // El cronómetro se actualiza con el reloj monótono; al llegar al tope de 600 s para solo.
+  // `cerrarPlancha` y `segundosCorridos` solo leen refs y estado estable de esta fase.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: el intervalo se rearma solo al arrancar o parar
+  useEffect(() => {
+    if (!corriendo) return;
+    const id = setInterval(() => {
+      const s = segundosCorridos();
+      setSegundos(s);
+      if (s >= MAX_PLANCHA) void cerrarPlancha(MAX_PLANCHA, false);
+    }, 200);
+    return () => clearInterval(id);
+  }, [corriendo]);
+
+  async function confirmarManual() {
+    setError(null);
+    const t = manual.trim();
+    const n = /^\d+$/.test(t) ? Number(t) : Number.NaN;
+    if (!Number.isInteger(n) || n < 0 || n > MAX_PLANCHA) return setError(MENSAJE_RANGO_PLANCHA);
+    await cerrarPlancha(n, false);
+  }
+
+  if (fase === "listo") {
+    return (
+      <main style={pantalla}>
+        <h1>Prueba de resistencia</h1>
+        {corteLumbar && <p role="alert">{RECORDATORIO_LUMBAR}</p>}
+        <p role="status">
+          Listo: plancha de {segundos} s{saltearFlexiones ? " (flexiones salteadas)" : `, ${flexiones} flexiones`}.
+        </p>
+        <button type="button" style={boton} onClick={alTerminar}>
+          Ver resultado
+        </button>
+      </main>
+    );
+  }
+
+  if (fase === "flexiones") {
+    if (avisar && !confirmoAviso) {
+      return (
+        <main style={pantalla}>
+          <h1>Flexiones</h1>
+          <p role="note">{AVISO_FLEXIONES}</p>
+          <button type="button" style={boton} onClick={() => setConfirmoAviso(true)}>
+            Hacerla igual
+          </button>{" "}
+          <button
+            type="button"
+            style={boton}
+            onClick={() => {
+              setSaltearFlexiones(true);
+              setFase("plancha");
+            }}
+          >
+            Saltear
+          </button>
+        </main>
+      );
+    }
+    return (
+      <main style={pantalla}>
+        <h1>Flexiones</h1>
+        <p>Hacé todas las flexiones seguidas que puedas con buena técnica y cargá la cantidad. Si duele, pará.</p>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <button
+            type="button"
+            style={boton}
+            aria-label="Una menos"
+            onClick={() => setFlexiones((n) => Math.max(0, n - 1))}
+          >
+            −
+          </button>
+          <input
+            aria-label="Cantidad de flexiones"
+            inputMode="numeric"
+            style={{ ...campo, width: 90, textAlign: "center" }}
+            value={Number.isNaN(flexiones) ? "" : flexiones}
+            onChange={(ev) => setFlexiones(ev.target.value.trim() === "" ? Number.NaN : Number(ev.target.value))}
+          />
+          <button
+            type="button"
+            style={boton}
+            aria-label="Una más"
+            onClick={() => setFlexiones((n) => (Number.isNaN(n) ? 1 : n + 1))}
+          >
+            +
+          </button>
+        </div>
+        {error !== null && (
+          <p role="alert">
+            <strong>{error}</strong>
+          </p>
+        )}
+        <p>
+          <button type="button" style={boton} onClick={() => void confirmarFlexiones()}>
+            Seguir
+          </button>{" "}
+          <button type="button" style={boton} onClick={alPosponer}>
+            Terminar después
+          </button>
+        </p>
+      </main>
+    );
+  }
+
+  return (
+    <main style={{ ...pantalla, paddingBottom: corriendo ? "52vh" : 16 }}>
+      <h1>Plancha</h1>
+      <p>Sostené la plancha frontal con buena técnica. Si duele la zona lumbar, cortá.</p>
+      <p role="timer" aria-live="off" style={{ fontSize: 48, fontWeight: 700, margin: "8px 0" }}>
+        {segundos} s
+      </p>
+      {!corriendo && (
+        <>
+          <button
+            type="button"
+            style={boton}
+            onClick={() => {
+              inicio.current = ahora();
+              setSegundos(0);
+              setCorriendo(true);
+            }}
+          >
+            Empezar
+          </button>
+          <p>
+            <label>
+              O cargá los segundos a mano{" "}
+              <input
+                aria-label="Segundos de plancha"
+                inputMode="numeric"
+                style={{ ...campo, width: 110 }}
+                value={manual}
+                onChange={(ev) => setManual(ev.target.value)}
+              />
+            </label>{" "}
+            <button type="button" style={boton} onClick={() => void confirmarManual()}>
+              Confirmar plancha
+            </button>
+          </p>
+        </>
+      )}
+      {corriendo && (
+        <>
+          <button type="button" style={boton} onClick={() => void cerrarPlancha(segundosCorridos(), true)}>
+            Me duele la zona lumbar
+          </button>
+          <button
+            type="button"
+            onClick={() => void cerrarPlancha(segundosCorridos(), false)}
+            style={{
+              ...boton,
+              position: "fixed",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: "50vh",
+              fontSize: 32,
+              fontWeight: 700,
+            }}
+          >
+            Paré
+          </button>
+        </>
+      )}
+      {error !== null && (
+        <p role="alert">
+          <strong>{error}</strong>
+        </p>
+      )}
+      {!corriendo && (
+        <p>
+          <button type="button" style={boton} onClick={alPosponer}>
+            Terminar después
+          </button>
+        </p>
+      )}
+    </main>
+  );
+}

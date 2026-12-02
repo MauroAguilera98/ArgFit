@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-005 · TST-F1-010 · TST-F1-017 · TST-F1-019 · TASK-F1-01 · TASK-F1-02
+// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-005 · TST-F1-010 · TST-F1-017 · TST-F1-019 · REQ-F1-07 · TST-F1-020 · TST-F1-021 · TASK-F1-01 · TASK-F1-02 · TASK-F1-03
 // Escrituras y lecturas del inicio (DES-F1-01, DES-F1-02, DES-F1-03). Todo pasa por `escribir()`; cada respuesta se
 // guarda en su propia transacción junto con la marca de "respondida" (nunca un perfil a medias marcado como listo).
 // [SUPUESTO] `meta.inicio` guarda `{ aviso, respondidas, recomendacionVista }`: el aviso aceptado antes de que exista el
@@ -176,5 +176,44 @@ export async function responderPerfil(db: ArgFitDb, generacion: number, r: Respu
     if (!respondidas.includes(r.campo)) respondidas.push(r.campo);
     await db.perfil.put(nuevo);
     await db.meta.put({ clave: "inicio", valor: { ...meta, respondidas } satisfies MetaInicio });
+  });
+}
+
+/** Tipo de la confirmación de sacar una zona sensible (REQ-F1-07). Lleva su `zona`. */
+export const CONFIRMACION_SACAR_ZONA = "sacar-zona";
+
+/**
+ * Saca una o más zonas sensibles en una sola transacción: las filas de `confirmaciones` (una por zona, id determinista:
+ * repetir no duplica) y el perfil con las zonas que quedan (`["ninguna"]` si no queda ninguna). Si algo falla, no se guarda nada.
+ */
+export async function sacarZonas(
+  db: ArgFitDb,
+  generacion: number,
+  zonasQueSalen: readonly string[],
+  zonasNuevas: readonly string[],
+  fecha: Instante,
+  idBase: string,
+): Promise<void> {
+  const nuevas = zonasNuevas.length === 0 ? [ZONA_NINGUNA] : [...zonasNuevas];
+  if (
+    zonasQueSalen.length === 0 ||
+    validarRespuesta({ campo: "zonas", valor: nuevas }) !== null ||
+    !Number.isFinite(fecha) ||
+    idBase.trim() === ""
+  )
+    throw new RangeError("ARGFIT-F1-RESPUESTA");
+  await escribir(db, [db.perfil, db.confirmaciones], { generacion }, async () => {
+    const perfil = await db.perfil.get("yo");
+    if (perfil === undefined) throw new Error("ARGFIT-F1-PERFIL");
+    for (const zona of zonasQueSalen) {
+      await db.confirmaciones.put({
+        id: `${idBase}:${zona}`,
+        tipo: CONFIRMACION_SACAR_ZONA,
+        ejercicioId: "",
+        zona,
+        fecha,
+      });
+    }
+    await db.perfil.put({ ...perfil, zonasSensibles: nuevas });
   });
 }

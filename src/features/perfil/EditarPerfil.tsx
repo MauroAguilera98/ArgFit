@@ -1,0 +1,416 @@
+// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-024 · TASK-F1-03
+// Editar el perfil después del inicio (DES-F1-04): cada dato se cambia con las mismas reglas del cuestionario, sacar una
+// zona pide una confirmación que dice qué ejercicios vuelven a proponerse, y unidades kg o lb cambia solo `perfil.unidades`.
+// Acá también viven el visto bueno médico y volver a responder la aptitud (REQ-F1-04). La UI muestra y pide; las reglas están
+// en `domain/`.
+import { useState } from "react";
+import { Link } from "wouter";
+import { nombreDe, ZONAS_CARGA } from "../../catalogo/biblioteca";
+import { diasRecomendados } from "../../domain/plan";
+import { modoPrudenteActivo } from "../../domain/progresion/zonas";
+import {
+  EQUIPOS_EN_CASA,
+  MENSAJE_EDAD,
+  MENSAJE_ERROR_GUARDAR,
+  NIVELES,
+  OBJETIVOS,
+  type RespuestaPerfil,
+  SEXOS,
+  validarEdad,
+  validarRespuesta,
+  ZONA_NINGUNA,
+} from "../../domain/puedeEntrenar";
+import { ejerciciosQueVuelven } from "../../domain/rutinaPropia";
+import type { Aptitud as AptitudGuardada, Perfil } from "../../domain/tipos";
+import { boton, campo, lista, pantalla } from "../estilos";
+import { Aptitud, VistoBueno } from "../inicio/Aptitud";
+
+export type ServiciosPerfil = {
+  responder: (r: RespuestaPerfil) => Promise<void>;
+  guardarEdad: (edad: number) => Promise<void>;
+  /** Saca las zonas y deja las nuevas; escribe la confirmación de cada una en la misma transacción. */
+  sacarZonas: (salen: string[], nuevas: string[]) => Promise<void>;
+  confirmarVistoBueno: () => Promise<void>;
+  guardarAptitud: (respuestas: boolean[], id: string) => Promise<void>;
+};
+
+type Props = {
+  perfil: Perfil;
+  aptitudes: readonly AptitudGuardada[];
+  /** Ids de los ejercicios de la rutina vigente (para decir cuáles dejan de ir marcados al sacar una zona). */
+  idsEnRutina: readonly string[];
+  servicios: ServiciosPerfil;
+};
+
+type Campo =
+  | "edad"
+  | "objetivo"
+  | "experiencia"
+  | "lugar"
+  | "equipo"
+  | "dias"
+  | "minutos"
+  | "sentado"
+  | "zonas"
+  | "sexo"
+  | "unidades";
+
+const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const DIAS_OPCIONES = [1, 2, 3, 4, 5, 6] as const;
+const MINUTOS_OPCIONES = [30, 45, 60] as const;
+
+type Opcion = { valor: string; texto: string };
+const unicas = (campo: Campo): Opcion[] | null => {
+  switch (campo) {
+    case "objetivo":
+      return OBJETIVOS.map((v) => ({ valor: v, texto: mayuscula(v) }));
+    case "experiencia":
+      return NIVELES.map((v) => ({ valor: v, texto: mayuscula(v) }));
+    case "lugar":
+      return [
+        { valor: "gimnasio", texto: "Gimnasio" },
+        { valor: "casa", texto: "Casa" },
+      ];
+    case "dias":
+      return DIAS_OPCIONES.map((v) => ({ valor: String(v), texto: String(v) }));
+    case "minutos":
+      return MINUTOS_OPCIONES.map((v) => ({ valor: String(v), texto: `${v} minutos` }));
+    case "sentado":
+      return [
+        { valor: "si", texto: "Sí" },
+        { valor: "no", texto: "No" },
+      ];
+    case "sexo":
+      return [...SEXOS.map((v) => ({ valor: v, texto: mayuscula(v) })), { valor: "", texto: "Prefiero no cargarlo" }];
+    case "unidades":
+      return [
+        { valor: "kg", texto: "Kilos (kg)" },
+        { valor: "lb", texto: "Libras (lb)" },
+      ];
+    default:
+      return null;
+  }
+};
+
+const ETIQUETA: Record<Campo, string> = {
+  edad: "Edad",
+  objetivo: "Objetivo",
+  experiencia: "Nivel",
+  lugar: "Lugar",
+  equipo: "Equipo en casa",
+  dias: "Días por semana",
+  minutos: "Minutos por sesión",
+  sentado: "Trabajo sentado",
+  zonas: "Zonas sensibles",
+  sexo: "Sexo",
+  unidades: "Unidades",
+};
+
+function valorTexto(p: Perfil, c: Campo): string {
+  switch (c) {
+    case "edad":
+      return String(p.edad);
+    case "equipo":
+      return p.equipo.length === 0 ? "—" : p.equipo.join(", ");
+    case "dias":
+      return p.diasPorSemana === 0 ? "—" : String(p.diasPorSemana);
+    case "minutos":
+      return p.minutosPorSesion === 0 ? "—" : `${p.minutosPorSesion} min`;
+    case "sentado":
+      return p.trabajoSentado ? "Sí" : "No";
+    case "zonas":
+      return p.zonasSensibles.length === 0 ? "—" : p.zonasSensibles.join(", ");
+    case "sexo":
+      return p.sexo === "" ? "Sin cargar" : p.sexo;
+    default:
+      return (p[c] as string) === "" ? "—" : mayuscula(String(p[c]));
+  }
+}
+
+function actual(p: Perfil, c: Campo): string {
+  if (c === "dias") return String(p.diasPorSemana);
+  if (c === "minutos") return String(p.minutosPorSesion);
+  if (c === "sentado") return p.trabajoSentado ? "si" : "no";
+  if (c === "edad") return String(p.edad);
+  return typeof p[c as keyof Perfil] === "string" ? (p[c as keyof Perfil] as string) : "";
+}
+
+function aRespuesta(c: Campo, v: string): RespuestaPerfil | null {
+  switch (c) {
+    case "objetivo":
+      return { campo: "objetivo", valor: v as (typeof OBJETIVOS)[number] };
+    case "experiencia":
+      return { campo: "experiencia", valor: v as (typeof NIVELES)[number] };
+    case "lugar":
+      return { campo: "lugar", valor: v as "gimnasio" | "casa" };
+    case "dias":
+      return { campo: "dias", valor: Number(v) };
+    case "minutos":
+      return { campo: "minutos", valor: Number(v) as 30 | 45 | 60 };
+    case "sentado":
+      return { campo: "sentado", valor: v === "si" };
+    case "sexo":
+      return { campo: "sexo", valor: v as (typeof SEXOS)[number] | "" };
+    case "unidades":
+      return { campo: "unidades", valor: v as "kg" | "lb" };
+    default:
+      return null;
+  }
+}
+
+export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Props) {
+  const [editando, setEditando] = useState<Campo | null>(null);
+  const [elegido, setElegido] = useState("");
+  const [multiples, setMultiples] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [confirmando, setConfirmando] = useState<{ salen: string[]; nuevas: string[] } | null>(null);
+  const [reResponder, setReResponder] = useState(false);
+
+  const campos: Campo[] = [
+    "edad",
+    "objetivo",
+    "experiencia",
+    "lugar",
+    ...(perfil.lugar === "casa" ? (["equipo"] as const) : []),
+    "dias",
+    "minutos",
+    "sentado",
+    "zonas",
+    "sexo",
+    "unidades",
+  ];
+
+  async function correr(accion: () => Promise<void>, mensaje: string) {
+    if (ocupado) return;
+    setOcupado(true);
+    setError(null);
+    try {
+      await accion();
+      setAviso(mensaje);
+      setEditando(null);
+      setConfirmando(null);
+    } catch {
+      // Sin datos de salud en el aviso (DES-D1-05).
+      setError(MENSAJE_ERROR_GUARDAR);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  function abrir(c: Campo) {
+    setEditando(c);
+    setError(null);
+    setAviso(null);
+    setConfirmando(null);
+    setElegido(actual(perfil, c));
+    setMultiples(
+      c === "equipo"
+        ? [...perfil.equipo]
+        : c === "zonas"
+          ? perfil.zonasSensibles.filter((z) => z !== ZONA_NINGUNA)
+          : [],
+    );
+  }
+
+  function guardar() {
+    if (editando === null) return;
+    if (editando === "edad") {
+      // Menor de 18 o fuera de formato: se rechaza y queda la edad anterior.
+      const r = validarEdad(elegido);
+      if (r.tipo !== "ok") return setError(MENSAJE_EDAD);
+      return void correr(() => servicios.guardarEdad(r.edad), "Edad actualizada.");
+    }
+    if (editando === "equipo" || editando === "zonas") {
+      const valor = editando === "zonas" && multiples.length === 0 ? [ZONA_NINGUNA] : multiples;
+      const resp: RespuestaPerfil = editando === "equipo" ? { campo: "equipo", valor } : { campo: "zonas", valor };
+      const motivo = validarRespuesta(resp);
+      if (motivo !== null) return setError(motivo);
+      if (editando === "zonas") {
+        const hoy = perfil.zonasSensibles.filter((z) => z !== ZONA_NINGUNA);
+        const salen = hoy.filter((z) => !multiples.includes(z));
+        if (salen.length > 0) return setConfirmando({ salen, nuevas: multiples });
+        return void correr(
+          () => servicios.responder(resp),
+          multiples.length > hoy.length ? "Zona sumada: se aplica desde tu próxima sesión." : "Zonas actualizadas.",
+        );
+      }
+      return void correr(() => servicios.responder(resp), "Equipo actualizado.");
+    }
+    const resp = aRespuesta(editando, elegido);
+    const motivo = resp === null ? "Falta elegir una opción." : validarRespuesta(resp);
+    if (resp === null || motivo !== null) return setError(motivo ?? "Falta elegir una opción.");
+    void correr(() => servicios.responder(resp), "Listo: guardado. Si cambia lo que se recomienda, lo ves en tu plan.");
+  }
+
+  const prudente = modoPrudenteActivo([...aptitudes]);
+  if (reResponder) {
+    return (
+      <>
+        <Aptitud
+          alResponder={async (respuestas, id) => {
+            await servicios.guardarAptitud(respuestas, id);
+            setReResponder(false);
+            setAviso("Respondiste el cuestionario de nuevo.");
+          }}
+        />
+        <p style={{ padding: "0 16px" }}>
+          <button type="button" style={boton} onClick={() => setReResponder(false)}>
+            Cancelar
+          </button>
+        </p>
+      </>
+    );
+  }
+
+  const opciones = editando === null ? null : unicas(editando);
+  const vuelven =
+    confirmando === null ? null : ejerciciosQueVuelven(confirmando.salen, perfil.zonasSensibles, idsEnRutina);
+  return (
+    <main style={pantalla}>
+      <h1>Mi perfil</h1>
+      {aviso !== null && <p role="status">{aviso}</p>}
+      <ul style={lista}>
+        {campos.map((c) => (
+          <li key={c} style={{ border: "1px solid #9ca3af", borderRadius: 8, padding: 12 }}>
+            <strong>{ETIQUETA[c]}:</strong> {valorTexto(perfil, c)}{" "}
+            {editando !== c && (
+              <button
+                type="button"
+                style={boton}
+                onClick={() => abrir(c)}
+                aria-label={`Cambiar ${ETIQUETA[c].toLowerCase()}`}
+              >
+                Cambiar
+              </button>
+            )}
+            {editando === c && (
+              <div>
+                {c === "edad" && (
+                  <label style={{ display: "block", margin: "8px 0" }}>
+                    Tu edad
+                    <input
+                      style={{ ...campo, display: "block" }}
+                      inputMode="numeric"
+                      value={elegido}
+                      onChange={(ev) => setElegido(ev.target.value)}
+                    />
+                  </label>
+                )}
+                {opciones !== null && (
+                  <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
+                    <legend>{ETIQUETA[c]}</legend>
+                    {opciones.map((o) => (
+                      <label key={o.valor} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
+                        <input
+                          type="radio"
+                          name={`campo-${c}`}
+                          style={{ width: 24, height: 24 }}
+                          checked={elegido === o.valor}
+                          onChange={() => setElegido(o.valor)}
+                        />
+                        {o.texto}
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+                {c === "experiencia" && elegido !== "" && (
+                  <p>
+                    Para este nivel recomendamos {diasRecomendados(elegido).min} a {diasRecomendados(elegido).max} días
+                    por semana (podés elegir otra cantidad).
+                  </p>
+                )}
+                {(c === "equipo" || c === "zonas") && (
+                  <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
+                    <legend>{ETIQUETA[c]}</legend>
+                    {(c === "equipo" ? EQUIPOS_EN_CASA : ZONAS_CARGA).map((o) => (
+                      <label key={o} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
+                        <input
+                          type="checkbox"
+                          style={{ width: 24, height: 24 }}
+                          checked={multiples.includes(o)}
+                          onChange={() => setMultiples((m) => (m.includes(o) ? m.filter((x) => x !== o) : [...m, o]))}
+                        />
+                        {mayuscula(o)}
+                      </label>
+                    ))}
+                    {c === "zonas" && <p>Sin ninguna marcada, queda "Ninguna".</p>}
+                  </fieldset>
+                )}
+                {error !== null && (
+                  <p role="alert">
+                    <strong>{error}</strong>
+                  </p>
+                )}
+                <button type="button" style={boton} disabled={ocupado} onClick={guardar}>
+                  Guardar
+                </button>{" "}
+                <button type="button" style={boton} onClick={() => setEditando(null)}>
+                  Cancelar
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      {confirmando !== null && vuelven !== null && (
+        <div
+          role="alertdialog"
+          aria-label="Confirmar que sacás una zona"
+          style={{ border: "2px solid #b45309", borderRadius: 8, padding: 12, marginTop: 12 }}
+        >
+          <p>
+            <strong>Vas a sacar: {confirmando.salen.join(", ")}.</strong> Estos ejercicios vuelven a proponerse:
+          </p>
+          <ul>
+            {vuelven.enRutina.map((id) => (
+              <li key={id}>{nombreDe(id) ?? id} (está en tu rutina y deja de ir marcado)</li>
+            ))}
+            {vuelven.enBiblioteca.slice(0, 8).map((id) => (
+              <li key={id}>{nombreDe(id) ?? id}</li>
+            ))}
+          </ul>
+          {vuelven.enBiblioteca.length > 8 && <p>Y {vuelven.enBiblioteca.length - 8} más de la biblioteca.</p>}
+          {vuelven.enRutina.length + vuelven.enBiblioteca.length === 0 && (
+            <p>Ninguno: no cambia nada de lo que se propone.</p>
+          )}
+          {error !== null && (
+            <p role="alert">
+              <strong>{error}</strong>
+            </p>
+          )}
+          <button
+            type="button"
+            style={boton}
+            disabled={ocupado}
+            onClick={() =>
+              void correr(
+                () => servicios.sacarZonas(confirmando.salen, confirmando.nuevas),
+                "Zona sacada: se aplica desde tu próxima sesión.",
+              )
+            }
+          >
+            Confirmar
+          </button>{" "}
+          <button type="button" style={boton} onClick={() => setConfirmando(null)}>
+            Cancelar
+          </button>
+        </div>
+      )}
+
+      <h2>Salud</h2>
+      <VistoBueno
+        activo={prudente}
+        alConfirmar={servicios.confirmarVistoBueno}
+        alVolverAResponder={() => setReResponder(true)}
+      />
+      <p>
+        <Link href="/" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
+          Volver al plan
+        </Link>
+      </p>
+    </main>
+  );
+}

@@ -37,6 +37,7 @@ import { Ficha } from "../features/biblioteca/Ficha";
 import { AvisoPersistencia, MisDatos, RecordatorioExportar, type ServiciosDatos } from "../features/datos/MisDatos";
 import { Inicio, inicioCompleto, type ServiciosInicio } from "../features/inicio/Inicio";
 import { Terminos } from "../features/inicio/Terminos";
+import { EvaluacionRuta, PerfilRuta, PlanRuta, RutinaPropiaRuta } from "./rutasPlan";
 
 type Base = { db: ArgFitDb; generacion: number };
 
@@ -78,20 +79,6 @@ function AvisosDeDatos({ base }: { base: Base }) {
         />
       )}
     </>
-  );
-}
-
-function Plan({ base }: { base: Base }) {
-  return (
-    <main style={{ padding: 16 }}>
-      <AvisosDeDatos base={base} />
-      <h1>Tu plan</h1>
-      <p>
-        <Link href="/biblioteca" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
-          Biblioteca de ejercicios
-        </Link>
-      </p>
-    </main>
   );
 }
 
@@ -285,7 +272,22 @@ function Contenido({ base }: { base: Base }) {
       <Route path="/mis-datos/borrar">
         <MisDatosRuta base={base} inicial="borrar" />
       </Route>
-      <Route path="/">{protegida(<Plan base={base} />)}</Route>
+      <Route path="/">
+        {protegida(<PlanRuta base={base} estado={estado} avisos={<AvisosDeDatos base={base} />} />)}
+      </Route>
+      <Route path="/plan/rutina">{protegida(<RutinaPropiaRuta base={base} estado={estado} />)}</Route>
+      <Route path="/evaluacion">{protegida(<EvaluacionRuta base={base} estado={estado} cual="resultado" />)}</Route>
+      <Route path="/evaluacion/movilidad">
+        {protegida(<EvaluacionRuta base={base} estado={estado} cual="movilidad" />)}
+      </Route>
+      <Route path="/evaluacion/postura">
+        {protegida(<EvaluacionRuta base={base} estado={estado} cual="postura" />)}
+      </Route>
+      <Route path="/evaluacion/resistencia">
+        {protegida(<EvaluacionRuta base={base} estado={estado} cual="resistencia" />)}
+      </Route>
+      <Route path="/evaluacion/fuerza">{protegida(<EvaluacionRuta base={base} estado={estado} cual="fuerza" />)}</Route>
+      <Route path="/perfil">{protegida(<PerfilRuta base={base} estado={estado} />)}</Route>
       {/* Con el perfil listo, la dirección del inicio lleva al plan y no cambia nada (REQ-F1-11). */}
       <Route path="/inicio">{protegida(<Redirect to="/" />)}</Route>
       <Route path="/biblioteca">{protegida(<BibliotecaRuta base={base} estado={estado} />)}</Route>

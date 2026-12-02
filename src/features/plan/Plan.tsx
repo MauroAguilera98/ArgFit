@@ -1,0 +1,361 @@
+// REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · TASK-F4-02
+// La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
+// calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
+import { type ReactNode, useMemo, useState } from "react";
+import { Link } from "wouter";
+import { nombreDe } from "../../catalogo/biblioteca";
+import { DIAS, type IdTipo } from "../../catalogo/plantillas";
+import {
+  armarBloqueMovilidad,
+  armarCalentamiento,
+  armarSesionMovilidad,
+  calentamientoVigente,
+  cierrePostura,
+  indiceMasCorta,
+} from "../../domain/calentamiento";
+import { diasDeMovilidad, diasPropuestos, moverSesion, NOMBRES_DIA, sesionDeHoy, vistaSemana } from "../../domain/dias";
+import { avisoDias, DIAS_MAX, DIAS_MIN, diasRecomendados, diasValidos, minutosDe, tiposPara } from "../../domain/plan";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
+import {
+  type PerfilRecomendaciones,
+  type Propuesta,
+  type RutinaActual,
+  recomendaciones,
+} from "../../domain/recomendaciones";
+import { semanaDe, sumarDias } from "../../domain/tiempo";
+import type { Confirmacion, Plan as PlanGuardado, TestFisico, VersionRutina } from "../../domain/tipos";
+import { boton, lista, pantalla } from "../estilos";
+import { Recomendaciones } from "./Recomendaciones";
+
+export type DatosPlan = {
+  perfil: PerfilRecomendaciones & { trabajoSentado: boolean };
+  /** El plan vigente con su rutina y su versión, o null si todavía no eligió. */
+  vigente: { origen: "plantilla" | "propia"; tipo: IdTipo | null; version: VersionRutina; plan: PlanGuardado } | null;
+  tests: readonly TestFisico[];
+  bloqueados: readonly string[];
+  confirmaciones: readonly Confirmacion[];
+  ahora: number;
+};
+
+export type ServiciosPlan = {
+  /** Guarda la plantilla elegida (rutina, versión y plan) con esos días de la semana. */
+  elegirPlantilla: (tipo: IdTipo, diasSemana: number[]) => Promise<void>;
+  aceptar: (p: Propuesta, nueva: RutinaActual, sugerencia?: string) => Promise<void>;
+  rechazar: (p: Propuesta) => Promise<void>;
+  mover: (movimientos: PlanGuardado["movimientos"]) => Promise<void>;
+};
+
+type Props = {
+  datos: DatosPlan;
+  servicios: ServiciosPlan;
+  avisos?: ReactNode;
+  alAceptarNueva: (n: RutinaActual, p: Propuesta, s?: string) => RutinaActual;
+};
+
+const nombre = (id: string) => nombreDe(id) ?? "un ejercicio tuyo";
+const enlace = { display: "inline-block", minHeight: 44, lineHeight: "44px" } as const;
+
+function ElegirTipo({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
+  const { perfil } = datos;
+  const [dias, setDias] = useState(diasValidos(perfil.diasPorSemana) ? perfil.diasPorSemana : 3);
+  const tipos = tiposPara(dias, perfil.experiencia);
+  const [tipo, setTipo] = useState<IdTipo | null>(null);
+  const elegido = tipos.find((t) => t.id === tipo)?.id ?? tipos[0]?.id;
+  const [fallo, setFallo] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const rec = diasRecomendados(perfil.experiencia);
+  const aviso = avisoDias(dias, perfil.experiencia);
+  async function usar() {
+    if (elegido === undefined || guardando) return;
+    setGuardando(true);
+    setFallo(false);
+    try {
+      await servicios.elegirPlantilla(elegido, diasPropuestos(dias));
+    } catch {
+      setFallo(true);
+    } finally {
+      setGuardando(false);
+    }
+  }
+  return (
+    <section aria-labelledby="titulo-tipos">
+      <h2 id="titulo-tipos">Elegí tu tipo de rutina</h2>
+      <p>
+        Para tu nivel te recomendamos {rec.min === rec.max ? rec.min : `${rec.min} a ${rec.max}`} días por semana. Podés
+        elegir otra cantidad.
+      </p>
+      <label>
+        Días por semana{" "}
+        <select
+          style={{ minHeight: 44, fontSize: 16 }}
+          value={dias}
+          onChange={(ev) => {
+            setDias(Number(ev.target.value));
+            setTipo(null);
+          }}
+        >
+          {Array.from({ length: DIAS_MAX - DIAS_MIN + 1 }, (_v, i) => i + DIAS_MIN).map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </select>
+      </label>
+      {aviso !== null && <p role="status">{aviso}</p>}
+      <fieldset style={{ border: "none", padding: 0, margin: "12px 0" }}>
+        <legend>
+          Tipos de rutina para {dias} {dias === 1 ? "día" : "días"}
+        </legend>
+        <ul style={lista}>
+          {tipos.map((t, i) => (
+            <li key={t.id}>
+              <label style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "flex-start" }}>
+                <input
+                  type="radio"
+                  name="tipo"
+                  checked={elegido === t.id}
+                  onChange={() => setTipo(t.id)}
+                  style={{ width: 24, height: 24 }}
+                />
+                <span>
+                  <strong>{t.nombre}</strong>
+                  {i === 0 ? " (recomendado)" : ""}
+                  <br />
+                  {t.sesiones.map((s, k) => `Día ${k + 1}: ${nombreDia(s)}`).join(" · ")}
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+      {fallo && (
+        <p role="alert">
+          <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+        </p>
+      )}
+      <button type="button" style={boton} onClick={() => void usar()} disabled={guardando}>
+        Usar este plan
+      </button>{" "}
+      <Link href="/plan/rutina" style={enlace}>
+        Armar mi propia rutina
+      </Link>
+    </section>
+  );
+}
+
+const nombreDia = (id: string) => DIAS[id as keyof typeof DIAS]?.nombre ?? id;
+
+function Semana({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
+  const { vigente, ahora, perfil } = datos;
+  const [error, setError] = useState<string | null>(null);
+  const [fallo, setFallo] = useState(false);
+  if (vigente === null) return null;
+  const semana = semanaDe(ahora);
+  const movilidad = diasDeMovilidad(vigente.plan.diasSemana);
+  const vista = vistaSemana(semana, vigente.plan, movilidad);
+  const hoy = sesionDeHoy(ahora, vigente.plan)?.diaLogico ?? null;
+  const seis = vigente.plan.diasSemana.length === 6;
+  const duraciones = vigente.version.dias.map((d) =>
+    d.ejercicios.reduce((a, e) => a + e.series * (45 + e.descansoSeg), 0),
+  );
+  const corta = seis ? indiceMasCorta(duraciones) : -1;
+  async function mover(de: string, a: string) {
+    setError(null);
+    setFallo(false);
+    const r = moverSesion(vigente?.plan ?? { diasSemana: [], movimientos: [] }, de, a);
+    if (!r.ok) return setError(r.motivo);
+    try {
+      await servicios.mover(r.movimientos);
+    } catch {
+      setFallo(true);
+    }
+  }
+  return (
+    <section aria-labelledby="titulo-semana">
+      <h2 id="titulo-semana">Tu semana</h2>
+      {error !== null && (
+        <p role="alert">
+          <strong>{error}</strong>
+        </p>
+      )}
+      {fallo && (
+        <p role="alert">
+          <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+        </p>
+      )}
+      <ul style={lista}>
+        {vista.map((d) => {
+          const nombreSesion = d.fuerza === null ? null : (vigente.version.dias[d.fuerza]?.nombre ?? "Sesión");
+          const libres = vista.filter((x) => x.fuerza === null && x.diaLogico !== d.diaLogico);
+          return (
+            <li
+              key={d.diaLogico}
+              aria-current={d.diaLogico === hoy ? "date" : undefined}
+              style={{
+                border: d.diaLogico === hoy ? "2px solid #2563eb" : "1px solid #9ca3af",
+                borderRadius: 8,
+                padding: 12,
+              }}
+            >
+              <strong>{NOMBRES_DIA[d.numero - 1]}</strong>
+              {d.diaLogico === hoy ? " (hoy)" : ""}:{" "}
+              {nombreSesion ?? (d.movilidad ? "Movilidad y postura (opcional)" : "Descanso")}
+              {d.fuerza !== null && corta === d.fuerza && (
+                <span> · con bloque de movilidad de 8 minutos al final (opcional)</span>
+              )}
+              {d.fuerza !== null && (
+                <label style={{ display: "block", marginTop: 8 }}>
+                  Mover esta sesión a{" "}
+                  <select
+                    aria-label={`Mover la sesión del ${NOMBRES_DIA[d.numero - 1]}`}
+                    style={{ minHeight: 44, fontSize: 16 }}
+                    value=""
+                    onChange={(ev) => {
+                      if (ev.target.value !== "") void mover(d.diaLogico, ev.target.value);
+                    }}
+                  >
+                    <option value="">Elegí un día</option>
+                    {libres.map((l) => (
+                      <option key={l.diaLogico} value={l.diaLogico}>
+                        {NOMBRES_DIA[l.numero - 1]}
+                      </option>
+                    ))}
+                    <option value={sumarDias(semana, 7)}>El lunes de la semana que viene</option>
+                  </select>
+                </label>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p>Perfil de {perfil.minutosPorSesion} minutos por sesión.</p>
+    </section>
+  );
+}
+
+function Hoy({ datos }: Pick<Props, "datos">) {
+  const { perfil, vigente, tests, bloqueados, confirmaciones, ahora } = datos;
+  const hoy = vigente === null ? null : sesionDeHoy(ahora, vigente.plan);
+  const calentamiento = useMemo(
+    () => armarCalentamiento(perfil, tests, bloqueados, calentamientoVigente(tests, confirmaciones)),
+    [perfil, tests, bloqueados, confirmaciones],
+  );
+  const cierre = useMemo(() => cierrePostura(perfil, tests, bloqueados), [perfil, tests, bloqueados]);
+  if (vigente === null || hoy === null) return null;
+  const dia = vigente.version.dias[hoy.indice];
+  const minutos = (seg: number) => Math.max(1, minutosDe(seg));
+  return (
+    <section aria-labelledby="titulo-hoy">
+      <h2 id="titulo-hoy">Sesión de hoy: {dia?.nombre ?? "Sesión"}</h2>
+      <h3>Calentamiento ({minutos(calentamiento.duracionSeg)} min)</h3>
+      {calentamiento.aviso !== null && (
+        <p role="status">
+          {calentamiento.aviso}{" "}
+          <Link href="/evaluacion" style={enlace}>
+            Hacer el test
+          </Link>
+        </p>
+      )}
+      <ul>
+        {calentamiento.ejercicios.map((e) => (
+          <li key={e.ejercicioId}>
+            {nombre(e.ejercicioId)} · {e.segundos} s
+          </li>
+        ))}
+      </ul>
+      <h3>Ejercicios</h3>
+      <ul>
+        {(dia?.ejercicios ?? []).map((e) => (
+          <li key={e.ejercicioId}>
+            {nombre(e.ejercicioId)} · {e.series} × {e.repsMin} a {e.repsMax}
+          </li>
+        ))}
+      </ul>
+      {cierre !== null && (
+        <>
+          <h3>Cierre de postura ({minutos(cierre.duracionSeg)} min)</h3>
+          <ul>
+            {cierre.ejercicios.map((e) => (
+              <li key={e.ejercicioId}>
+                {nombre(e.ejercicioId)} · {e.segundos} s
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Movilidad({ datos }: Pick<Props, "datos">) {
+  const { perfil, vigente, tests, bloqueados } = datos;
+  if (vigente === null) return null;
+  const opcionales = diasDeMovilidad(vigente.plan.diasSemana);
+  const sesiones = opcionales.map((_d, i) => armarSesionMovilidad(i === 0 ? 0 : 1, perfil, tests, bloqueados));
+  const seis = vigente.plan.diasSemana.length === 6;
+  const bloque = seis ? armarBloqueMovilidad(perfil, tests, bloqueados) : null;
+  return (
+    <section aria-labelledby="titulo-movilidad">
+      <h2 id="titulo-movilidad">Movilidad y postura (opcional)</h2>
+      <ul style={lista}>
+        {sesiones.map((s, i) => (
+          <li key={`${opcionales[i]}`}>
+            {NOMBRES_DIA[(opcionales[i] ?? 1) - 1]}: {minutosDe(s.duracionSeg)} min, {s.ejercicios.length} ejercicios
+          </li>
+        ))}
+        {bloque !== null && (
+          <li>Bloque de {minutosDe(bloque.duracionSeg)} min al final de la sesión de fuerza más corta</li>
+        )}
+      </ul>
+      <p>Si no las hacés, tu semana igual cuenta como cumplida con tus sesiones de fuerza.</p>
+    </section>
+  );
+}
+
+export function Plan({ datos, servicios, avisos, alAceptarNueva }: Props) {
+  const { perfil, vigente, tests, bloqueados, confirmaciones } = datos;
+  const rutina = useMemo<RutinaActual | null>(
+    () => (vigente === null ? null : { origen: vigente.origen, tipo: vigente.tipo, dias: vigente.version.dias }),
+    [vigente],
+  );
+  const propuestas = useMemo(
+    () => (rutina === null ? [] : recomendaciones(perfil, rutina, tests, bloqueados, confirmaciones)),
+    [perfil, rutina, tests, bloqueados, confirmaciones],
+  );
+  return (
+    <main style={pantalla}>
+      {avisos}
+      <h1>Tu plan</h1>
+      {vigente === null ? (
+        <ElegirTipo datos={datos} servicios={servicios} />
+      ) : (
+        <>
+          <Hoy datos={datos} />
+          <Semana datos={datos} servicios={servicios} />
+          <Movilidad datos={datos} />
+          {rutina !== null && (
+            <Recomendaciones
+              propuestas={propuestas}
+              alAceptar={(p, s) => servicios.aceptar(p, alAceptarNueva(rutina, p, s), s)}
+              alRechazar={servicios.rechazar}
+            />
+          )}
+        </>
+      )}
+      <nav style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+        <Link href="/plan/rutina" style={enlace}>
+          Mi rutina propia
+        </Link>
+        <Link href="/evaluacion" style={enlace}>
+          Test de movilidad y postura
+        </Link>
+        <Link href="/biblioteca" style={enlace}>
+          Biblioteca de ejercicios
+        </Link>
+        <Link href="/perfil" style={enlace}>
+          Mi perfil
+        </Link>
+      </nav>
+    </main>
+  );
+}

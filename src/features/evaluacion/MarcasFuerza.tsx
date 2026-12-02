@@ -1,0 +1,154 @@
+// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TASK-F3-02
+// Marcas de fuerza opcionales (DES-F3-02): carga y repeticiones (1 a 10) de una serie reciente de cada ejercicio base y el
+// peso corporal. Se guarda el 1RM estimado (PAR-24). Nunca se pide ni propone un máximo de 1 repetición al fallo.
+import { useState } from "react";
+import { nombreDe } from "../../catalogo/biblioteca";
+import {
+  type MarcaCargada,
+  type MarcaPedible,
+  MENSAJE_PESO,
+  MENSAJE_REPS_MARCA,
+  REPS_MARCA_MAX,
+  REPS_MARCA_MIN,
+  unRMEstimado,
+} from "../../data/tests";
+import { kgTexto } from "../../domain/progresion/topes";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
+import type { Unidad } from "../../domain/tipos";
+import { cargaEscrita, parsearCentesimas } from "../../domain/unidades";
+import { RANGOS } from "../../domain/validacion";
+import { boton, campo, lista, pantalla } from "../estilos";
+
+type Props = {
+  /** Lo que se pide, ya filtrado por zonas y equipo (`marcasPedibles`). */
+  pedibles: readonly MarcaPedible[];
+  unidades: Unidad;
+  alGuardar: (r: { marcas: MarcaCargada[]; pesoCorporal: number }) => void | Promise<void>;
+  alPosponer: () => void;
+};
+
+/** 1RM para mostrar con un decimal, hacia abajo ("101,3"). */
+export const unRMTexto = (centesimas: number): string => kgTexto(Math.floor(centesimas / 10) * 10);
+export const MENSAJE_CARGA = "Escribí la carga con números (por ejemplo 80 u 82,5).";
+export const MENSAJE_SIN_MARCAS = "Cargá al menos una marca: son opcionales, pero hace falta una para guardar.";
+
+export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Props) {
+  const [cargas, setCargas] = useState<Record<string, string>>({});
+  const [reps, setReps] = useState<Record<string, string>>({});
+  const [peso, setPeso] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const [hecho, setHecho] = useState<Record<string, number> | null>(null);
+
+  async function guardar() {
+    if (guardando) return;
+    setError(null);
+    const marcas: MarcaCargada[] = [];
+    for (const p of pedibles) {
+      const c = (cargas[p.clave] ?? "").trim();
+      const r = (reps[p.clave] ?? "").trim();
+      if (c === "" && r === "") continue;
+      const carga = cargaEscrita(c, unidades);
+      if (carga === null || carga.centesimas <= 0) return setError(MENSAJE_CARGA);
+      const n = /^\d+$/.test(r) ? Number(r) : Number.NaN;
+      if (!Number.isInteger(n) || n < REPS_MARCA_MIN || n > REPS_MARCA_MAX) return setError(MENSAJE_REPS_MARCA);
+      if (unRMEstimado(carga.centesimas, n) === null) return setError(MENSAJE_CARGA);
+      marcas.push({ clave: p.clave, cargaCentesimas: carga.centesimas, reps: n });
+    }
+    if (marcas.length === 0) return setError(MENSAJE_SIN_MARCAS);
+    const pesoCent = parsearCentesimas(peso);
+    const pesoKg =
+      pesoCent === null
+        ? Number.NaN
+        : (unidades === "kg" ? pesoCent : (cargaEscrita(peso, unidades)?.centesimas ?? 0)) / 100;
+    if (!(pesoKg >= RANGOS.pesoMin && pesoKg <= RANGOS.pesoMax)) return setError(MENSAJE_PESO);
+    setGuardando(true);
+    try {
+      await alGuardar({ marcas, pesoCorporal: pesoKg });
+      const rm: Record<string, number> = {};
+      for (const m of marcas) rm[m.clave] = unRMEstimado(m.cargaCentesimas, m.reps) ?? 0;
+      setHecho(rm);
+    } catch {
+      setError(MENSAJE_ERROR_GUARDAR);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  if (hecho !== null) {
+    return (
+      <main style={pantalla}>
+        <h1>Marcas de fuerza</h1>
+        <ul style={lista}>
+          {Object.entries(hecho).map(([clave, rm]) => (
+            <li key={clave}>
+              {nombreDe(pedibles.find((p) => p.clave === clave)?.ejercicioId ?? "") ?? clave}: 1RM estimado{" "}
+              {unRMTexto(rm)} kg
+            </li>
+          ))}
+        </ul>
+      </main>
+    );
+  }
+  return (
+    <main style={pantalla}>
+      <h1>Marcas de fuerza (opcional)</h1>
+      <p>
+        Cargá una serie reciente de {REPS_MARCA_MIN} a {REPS_MARCA_MAX} repeticiones. No hace falta probar un máximo: la
+        app lo estima.
+      </p>
+      <label style={{ display: "block", marginBottom: 12 }}>
+        Peso corporal ({unidades})
+        <input
+          aria-label="Peso corporal"
+          inputMode="decimal"
+          style={{ ...campo, display: "block" }}
+          value={peso}
+          onChange={(ev) => setPeso(ev.target.value)}
+        />
+      </label>
+      <ul style={lista}>
+        {pedibles.map((p) => (
+          <li key={p.clave} style={{ border: "1px solid #9ca3af", borderRadius: 8, padding: 12 }}>
+            <strong>{nombreDe(p.ejercicioId) ?? p.clave}</strong>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <label>
+                Carga ({unidades})
+                <input
+                  aria-label={`Carga de ${nombreDe(p.ejercicioId) ?? p.clave}`}
+                  inputMode="decimal"
+                  style={{ ...campo, display: "block", width: 120 }}
+                  value={cargas[p.clave] ?? ""}
+                  onChange={(ev) => setCargas((c) => ({ ...c, [p.clave]: ev.target.value }))}
+                />
+              </label>
+              <label>
+                Repeticiones
+                <input
+                  aria-label={`Repeticiones de ${nombreDe(p.ejercicioId) ?? p.clave}`}
+                  inputMode="numeric"
+                  style={{ ...campo, display: "block", width: 120 }}
+                  value={reps[p.clave] ?? ""}
+                  onChange={(ev) => setReps((c) => ({ ...c, [p.clave]: ev.target.value }))}
+                />
+              </label>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {error !== null && (
+        <p role="alert">
+          <strong>{error}</strong>
+        </p>
+      )}
+      <p>
+        <button type="button" style={boton} disabled={guardando} onClick={() => void guardar()}>
+          Guardar marcas
+        </button>{" "}
+        <button type="button" style={boton} onClick={alPosponer}>
+          Hacerlo después
+        </button>
+      </p>
+    </main>
+  );
+}
