@@ -222,6 +222,33 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     expect(await screen.findByText(/1RM estimado 101,3 kg/)).toBeInTheDocument();
   });
 
+  it("TST-F3-010 con unidades en libras, el 1RM y el mensaje de peso corporal se muestran en lb", async () => {
+    const alGuardar = vi.fn();
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "sentadilla", ejercicioId: "EJ-001" }]}
+        unidades="lb"
+        alGuardar={alGuardar}
+        alPosponer={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "20" } });
+    fireEvent.change(screen.getByLabelText(/^Carga de/), { target: { value: "176" } });
+    fireEvent.change(screen.getByLabelText(/^Repeticiones de/), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent("lb");
+    expect(alerta).not.toHaveTextContent("kg");
+    expect(alGuardar).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "165" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    const hecho = await screen.findByText(/1RM estimado/);
+    expect(hecho).toHaveTextContent("lb");
+    expect(hecho).not.toHaveTextContent("kg");
+    // 176 lb = 79,83 kg; × (30 + 8) ÷ 30 = 101,12 kg = 222,9 lb.
+    expect(hecho).toHaveTextContent("222,");
+  });
+
   it("TST-F3-011 80 kg × 12 se rechaza explicando que solo vale de 1 a 10 repeticiones y no se guarda", async () => {
     const alGuardar = vi.fn();
     render(

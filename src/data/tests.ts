@@ -11,6 +11,7 @@ import type { Atributo, Instante, Perfil, TestFisico } from "../domain/tipos";
 import { RANGOS } from "../domain/validacion";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
+import { leerBloqueados } from "./rutinas";
 import { reescribirPuntajes } from "./series";
 
 export type TipoTest = "movilidad" | "postura" | "resistencia" | "fuerza";
@@ -154,6 +155,11 @@ async function maxAhoraDe(db: ArgFitDb): Promise<number> {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
 
+/** La hora de ahora con el candado contra el reloj hacia atrás: máx(ahora, máximo visto) (DES-D2-01). */
+export async function ahoraEfectiva(db: ArgFitDb, ahora: Instante = Date.now()): Promise<Instante> {
+  return horaEfectiva(ahora, await maxAhoraDe(db));
+}
+
 /** Guarda una medición (en su propia transacción) y, si completa el test, escribe su puntaje medido del día. */
 export async function guardarMedicion(db: ArgFitDb, generacion: number, e: EntradaMedicion): Promise<TestFisico> {
   const rango = rangoDeMedicion(e.tipo, e.clave);
@@ -166,6 +172,11 @@ export async function guardarMedicion(db: ArgFitDb, generacion: number, e: Entra
     async () => {
       const previo = await db.tests.get(e.testId);
       if (previo !== undefined && previo.tipo !== e.tipo) throw new RangeError("ARGFIT-F3-TIPO");
+      // Un test completo no se reescribe: rehacerlo es una fila nueva. Repetir el mismo toque no cambia nada.
+      if (previo?.completo === true) {
+        if (previo.valores[e.clave] === e.valor) return previo;
+        throw new RangeError("ARGFIT-F3-COMPLETO");
+      }
       const base: TestFisico = previo ?? {
         id: e.testId,
         tipo: e.tipo,
@@ -229,11 +240,35 @@ export async function guardarMarcas(
     throw new RangeError("ARGFIT-F3-RANGO");
   return escribir(
     db,
-    [db.tests, db.puntajesMedidos, db.sesiones, db.series, db.plan, db.pausas, db.perfil],
+    [
+      db.tests,
+      db.puntajesMedidos,
+      db.sesiones,
+      db.series,
+      db.plan,
+      db.pausas,
+      db.perfil,
+      db.bloqueos,
+      db.confirmaciones,
+    ],
     { generacion, hechoEn: e.ahora },
     async () => {
       const valores: Record<string, number> = {};
       for (const x of rm) if (x.rm !== null) valores[x.clave] = x.rm;
+      // Solo las marcas que se piden con el perfil de hoy (sin carga alta para una zona declarada, sin bloqueados).
+      const perfil = await db.perfil.get("yo");
+      const pedibles = perfil === undefined ? [] : marcasPedibles(perfil, await leerBloqueados(db));
+      if (e.marcas.some((m) => !pedibles.some((p) => p.clave === m.clave))) throw new RangeError("ARGFIT-F3-CLAVE");
+      const previo = await db.tests.get(e.testId);
+      if (previo !== undefined && previo.tipo !== "fuerza") throw new RangeError("ARGFIT-F3-TIPO");
+      if (previo !== undefined) {
+        const igual =
+          previo.pesoCorporal === e.pesoCorporal &&
+          Object.keys(valores).length === Object.keys(previo.valores).length &&
+          Object.entries(valores).every(([k, v]) => previo.valores[k] === v);
+        if (igual) return previo;
+        throw new RangeError("ARGFIT-F3-COMPLETO");
+      }
       const fila: TestFisico = {
         id: e.testId,
         tipo: "fuerza",

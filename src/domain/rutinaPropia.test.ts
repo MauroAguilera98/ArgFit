@@ -1,4 +1,4 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-021 · TST-F4-022 · TASK-F4-03
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-008 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-021 · TST-F4-022 · TASK-F4-03
 import { describe, expect, it } from "vitest";
 import { ejercicioPorId } from "../catalogo/biblioteca";
 import type { PerfilPlan } from "./plan";
@@ -6,13 +6,16 @@ import {
   agregarEjercicio,
   avisoDuracion,
   type DiaRutina,
+  ejerciciosDeHoy,
   MOTIVO_BLOQUEADO,
   marcasDeRutina,
   patronesFaltantes,
+  reemplazarControlado,
+  rutinaSinBloqueados,
   validarEjercicioDeRutina,
   validarRutinaPropia,
 } from "./rutinaPropia";
-import type { EjercicioDeRutina } from "./tipos";
+import type { EjercicioDeRutina, EjercicioPropio } from "./tipos";
 
 const perfil = (p: Partial<PerfilPlan> = {}): PerfilPlan => ({
   lugar: "gimnasio",
@@ -162,5 +165,74 @@ describe("duración de la rutina propia (REQ-F4-09)", () => {
     };
     expect(avisoDuracion(dia3300, 50).aviso).toBe(false);
     expect(avisoDuracion(dia3300, 49).aviso).toBe(true);
+  });
+});
+
+describe("sesión de hoy con bloqueos y marcas (REQ-F4-08, REQ-F4-12)", () => {
+  const propio = (zonasCargaAlta: string[]): EjercicioPropio => ({
+    id: "propio-1",
+    nombre: "Mi remo raro",
+    tipo: "fuerza",
+    patron: "tirón",
+    equipo: "mancuernas",
+    modo: "reps",
+    paso: 250,
+    zonasCargaAlta,
+  });
+
+  it("TST-F4-008 un ejercicio bloqueado no se muestra como planeado: se reemplaza por su alternativa y se avisa, sin pedir aceptación", () => {
+    const d = dia("A", ["EJ-025", "EJ-001", "EJ-039"]);
+    const hoy = ejerciciosDeHoy(d, perfil(), ["EJ-025"], [], []);
+    expect(hoy.ejercicios.map((x) => x.ejercicio.ejercicioId)).not.toContain("EJ-025");
+    const sustituido = hoy.ejercicios.find((x) => x.sustituyeA === "EJ-025");
+    expect(sustituido).toBeDefined();
+    expect(ejercicioPorId(sustituido?.ejercicio.ejercicioId ?? "")?.patron).toBe(ejercicioPorId("EJ-025")?.patron);
+    expect(hoy.avisos).toHaveLength(1);
+    // Conserva series y repeticiones del ejercicio original.
+    expect(sustituido?.ejercicio.series).toBe(3);
+  });
+
+  it("TST-F4-008 un bloqueado sin alternativa sale de la sesión con aviso; sin bloqueados no cambia nada", () => {
+    const d = dia("A", ["EJ-001", "EJ-039"]);
+    const igual = ejerciciosDeHoy(d, perfil(), [], [], []);
+    expect(igual.avisos).toEqual([]);
+    expect(igual.ejercicios.map((x) => x.ejercicio.ejercicioId)).toEqual(["EJ-001", "EJ-039"]);
+    const sin = ejerciciosDeHoy(dia("A", ["propio-1"]), perfil(), ["propio-1"], [], [propio(["ninguna"])]);
+    expect(sin.ejercicios).toEqual([]);
+    expect(sin.avisos).toHaveLength(1);
+  });
+
+  it("TST-F4-007 un ejercicio que quedó con carga alta para una zona declarada después va marcado en la sesión de hoy", () => {
+    const hoy = ejerciciosDeHoy(dia("A", ["EJ-001", "EJ-039"]), perfil({ zonasSensibles: ["lumbar"] }), [], [], []);
+    const marcado = hoy.ejercicios.find((x) => x.ejercicio.ejercicioId === "EJ-001");
+    expect(marcado?.marca?.zonas).toEqual(["lumbar"]);
+    expect(marcado?.marca?.alternativa).not.toBeNull();
+  });
+
+  it("TST-F4-007 un ejercicio propio con carga alta lumbar también se marca, sin alternativa de la ficha", () => {
+    const marcas = marcasDeRutina([dia("A", ["propio-1"])], ["lumbar"], [], [], [propio(["lumbar"])]);
+    expect(marcas).toHaveLength(1);
+    expect(marcas[0]).toMatchObject({ ejercicioId: "propio-1", zonas: ["lumbar"], alternativa: null });
+    expect(marcasDeRutina([dia("A", ["propio-1"])], ["lumbar"], [], [], [propio(["ninguna"])])).toEqual([]);
+    expect(marcasDeRutina([dia("A", ["propio-1"])], ["rodilla"], [], [], [propio(["lumbar"])])).toEqual([]);
+  });
+
+  it("TST-F4-007 reemplazar una fila por un ejercicio bloqueado pide el desbloqueo y, sin confirmar, no cambia", () => {
+    const d = dia("A", ["EJ-001", "EJ-039"]);
+    const sin = reemplazarControlado(d, 0, "EJ-025", ["EJ-025"]);
+    expect(sin.ok).toBe(false);
+    if (!sin.ok) expect(sin.requiereDesbloqueo).toBe(true);
+    const con = reemplazarControlado(d, 0, "EJ-025", ["EJ-025"], true);
+    expect(con.ok && con.dia.ejercicios[0]?.ejercicioId).toBe("EJ-025");
+    // Dejar el mismo ejercicio, o uno libre, no pide nada.
+    expect(reemplazarControlado(d, 0, "EJ-006", ["EJ-025"]).ok).toBe(true);
+    expect(reemplazarControlado(d, 5, "EJ-006", []).ok).toBe(false);
+  });
+
+  it("TST-F4-008 la rutina sin bloqueados no contiene ningún id bloqueado", () => {
+    const dias = [dia("A", ["EJ-025", "EJ-001"]), dia("B", ["EJ-039", "EJ-025"])];
+    const limpia = rutinaSinBloqueados(dias, perfil(), ["EJ-025"], []);
+    expect(limpia.flatMap((d) => d.ejercicios.map((e) => e.ejercicioId))).not.toContain("EJ-025");
+    expect(limpia.map((d) => d.ejercicios.length)).toEqual(dias.map((d) => d.ejercicios.length));
   });
 });

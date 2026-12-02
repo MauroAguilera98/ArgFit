@@ -22,8 +22,15 @@ import {
   type RutinaActual,
   recomendaciones,
 } from "../../domain/recomendaciones";
+import { ejerciciosDeHoy } from "../../domain/rutinaPropia";
 import { semanaDe, sumarDias } from "../../domain/tiempo";
-import type { Confirmacion, Plan as PlanGuardado, TestFisico, VersionRutina } from "../../domain/tipos";
+import type {
+  Confirmacion,
+  EjercicioPropio,
+  Plan as PlanGuardado,
+  TestFisico,
+  VersionRutina,
+} from "../../domain/tipos";
 import { boton, lista, pantalla } from "../estilos";
 import { Recomendaciones } from "./Recomendaciones";
 
@@ -34,6 +41,8 @@ export type DatosPlan = {
   tests: readonly TestFisico[];
   bloqueados: readonly string[];
   confirmaciones: readonly Confirmacion[];
+  /** Ejercicios propios de la persona (nombres y zonas de carga alta). */
+  propios?: readonly EjercicioPropio[];
   ahora: number;
 };
 
@@ -52,7 +61,7 @@ type Props = {
   alAceptarNueva: (n: RutinaActual, p: Propuesta, s?: string) => RutinaActual;
 };
 
-const nombre = (id: string) => nombreDe(id) ?? "un ejercicio tuyo";
+const nombre = (id: string, propios: readonly EjercicioPropio[] = []) => nombreDe(id, propios) ?? "un ejercicio tuyo";
 const enlace = { display: "inline-block", minHeight: 44, lineHeight: "44px" } as const;
 
 function ElegirTipo({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
@@ -234,7 +243,7 @@ function Semana({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
 }
 
 function Hoy({ datos }: Pick<Props, "datos">) {
-  const { perfil, vigente, tests, bloqueados, confirmaciones, ahora } = datos;
+  const { perfil, vigente, tests, bloqueados, confirmaciones, ahora, propios = [] } = datos;
   const hoy = vigente === null ? null : sesionDeHoy(ahora, vigente.plan);
   const calentamiento = useMemo(
     () => armarCalentamiento(perfil, tests, bloqueados, calentamientoVigente(tests, confirmaciones)),
@@ -244,6 +253,13 @@ function Hoy({ datos }: Pick<Props, "datos">) {
   if (vigente === null || hoy === null) return null;
   const dia = vigente.version.dias[hoy.indice];
   const minutos = (seg: number) => Math.max(1, minutosDe(seg));
+  const sesion = ejerciciosDeHoy(
+    dia ?? { nombre: "Sesión", ejercicios: [] },
+    perfil,
+    bloqueados,
+    confirmaciones,
+    propios,
+  );
   return (
     <section aria-labelledby="titulo-hoy">
       <h2 id="titulo-hoy">Sesión de hoy: {dia?.nombre ?? "Sesión"}</h2>
@@ -264,10 +280,24 @@ function Hoy({ datos }: Pick<Props, "datos">) {
         ))}
       </ul>
       <h3>Ejercicios</h3>
+      {sesion.avisos.map((a) => (
+        <p key={a} role="status">
+          {a}
+        </p>
+      ))}
       <ul>
-        {(dia?.ejercicios ?? []).map((e) => (
+        {sesion.ejercicios.map(({ ejercicio: e, marca }) => (
           <li key={e.ejercicioId}>
-            {nombre(e.ejercicioId)} · {e.series} × {e.repsMin} a {e.repsMax}
+            {nombre(e.ejercicioId, propios)} · {e.series} × {e.repsMin} a {e.repsMax}
+            {marca !== undefined && (
+              <span>
+                {" "}
+                · Carga alta para {marca.zonas.join(" y ")}.{" "}
+                {marca.alternativa === null
+                  ? "No hay una alternativa disponible."
+                  : `Alternativa sugerida: ${nombre(marca.alternativa, propios)}.`}
+              </span>
+            )}
           </li>
         ))}
       </ul>

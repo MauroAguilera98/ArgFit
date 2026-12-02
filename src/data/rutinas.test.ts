@@ -2,13 +2,24 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ejercicioPorId } from "../catalogo/biblioteca";
+import { CONFIRMACION_CALENTAMIENTO_ACEPTADO } from "../domain/calentamiento";
 import { sugerirCarga } from "../domain/progresion/sugerirCarga";
+import { CONFIRMACION_MANTENER } from "../domain/progresion/zonas";
+import { CONFIRMACION_RECHAZADA, type Propuesta } from "../domain/recomendaciones";
 import { type DiaRutina, reemplazarEjercicio, sacarEjercicio, validarRutinaPropia } from "../domain/rutinaPropia";
 import { diaLogico } from "../domain/tiempo";
 import type { ContextoCarga, EjercicioDeRutina, Serie, Sesion } from "../domain/tipos";
 import { ejercicioCarga } from "./ajustes";
 import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
-import { guardarRutina, leerRutinaVigente } from "./rutinas";
+import {
+  aceptarCalentamiento,
+  desbloquearEjercicio,
+  guardarDiasSemana,
+  guardarMovimientos,
+  guardarRutina,
+  leerRutinaVigente,
+  rechazarPropuesta,
+} from "./rutinas";
 
 const ej = (ejercicioId: string, parcial: Partial<EjercicioDeRutina> = {}): EjercicioDeRutina => ({
   ejercicioId,
@@ -184,5 +195,122 @@ describe("guardar una rutina larga (REQ-F4-09)", () => {
       ahora: 1,
     });
     expect(await db.versionesRutina.count()).toBe(1);
+  });
+});
+
+describe("la rutina no guarda ids inexistentes ni bloqueados (REQ-F4-08, REQ-F6-05)", () => {
+  const entrada = (dias: DiaRutina[], planId = "p1") => ({
+    rutina: { id: "r1", nombre: "Mi rutina", origen: "propia" as const },
+    versionId: `v-${planId}`,
+    planId,
+    dias,
+    diasSemana: [1],
+    ahora: 1_000,
+  });
+
+  it("TST-F4-007 un id que no está en la biblioteca ni entre los propios se rechaza y no escribe nada", async () => {
+    await expect(guardarRutina(db, gen, entrada([dia("A", ["EJ-999"])]))).rejects.toThrow(/ARGFIT-F4-EJERCICIO/);
+    expect(await db.versionesRutina.count()).toBe(0);
+    expect(await db.plan.count()).toBe(0);
+  });
+
+  it("TST-F4-007 un ejercicio propio guardado sí se acepta", async () => {
+    await db.ejerciciosPropios.put({
+      id: "propio-1",
+      nombre: "Mi remo",
+      tipo: "fuerza",
+      patron: "tirón",
+      equipo: "mancuernas",
+      modo: "reps",
+      paso: 250,
+      zonasCargaAlta: ["ninguna"],
+    });
+    await guardarRutina(db, gen, entrada([dia("A", ["propio-1"])]));
+    expect(await db.versionesRutina.count()).toBe(1);
+  });
+
+  it("TST-F4-007 un ejercicio bloqueado por dolor sin un desbloqueo posterior se rechaza; con el desbloqueo se guarda", async () => {
+    await db.bloqueos.put({ id: "b1", ejercicioId: "EJ-001", fecha: 500 });
+    await expect(guardarRutina(db, gen, entrada([dia("A", ["EJ-001"])]))).rejects.toThrow(/ARGFIT-F4-BLOQUEADO/);
+    expect(await db.versionesRutina.count()).toBe(0);
+    await db.confirmaciones.put({ id: "d1", tipo: "desbloqueo", ejercicioId: "EJ-001", zona: null, fecha: 600 });
+    await guardarRutina(db, gen, entrada([dia("A", ["EJ-001"])]));
+    expect(await db.versionesRutina.count()).toBe(1);
+  });
+});
+
+describe("validaciones de los días y los movimientos (REQ-F4-10)", () => {
+  const base = async () => {
+    await guardarRutina(db, gen, {
+      rutina: { id: "r1", nombre: "Mi rutina", origen: "propia" },
+      versionId: "v1",
+      planId: "p1",
+      dias: [dia("A", ["EJ-001"]), dia("B", ["EJ-006"])],
+      diasSemana: [1, 4],
+      ahora: 1,
+    });
+  };
+
+  it("TST-F4-023 los días de la semana van de 1 a 7, sin repetir, y tantos como días de rutina", async () => {
+    await base();
+    await expect(guardarDiasSemana(db, gen, "p1", [1, 8])).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    await expect(guardarDiasSemana(db, gen, "p1", [2, 2])).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    await expect(guardarDiasSemana(db, gen, "p1", [2])).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    await guardarDiasSemana(db, gen, "p1", [2, 5]);
+    expect((await db.plan.get("p1"))?.diasSemana).toEqual([2, 5]);
+  });
+
+  it("TST-F4-023 un movimiento con una fecha inválida se rechaza y no cambia el plan", async () => {
+    await base();
+    await expect(guardarMovimientos(db, gen, "p1", [{ de: "ayer", a: "2026-12-03" }])).rejects.toThrow(
+      /ARGFIT-F4-PLAN/,
+    );
+    await expect(guardarMovimientos(db, gen, "p1", [{ de: "2026-02-30", a: "2026-12-03" }])).rejects.toThrow(
+      /ARGFIT-F4-PLAN/,
+    );
+    expect((await db.plan.get("p1"))?.movimientos).toEqual([]);
+    await guardarMovimientos(db, gen, "p1", [{ de: "2026-12-01", a: "2026-12-03" }]);
+    expect((await db.plan.get("p1"))?.movimientos).toEqual([{ de: "2026-12-01", a: "2026-12-03" }]);
+  });
+});
+
+describe("decisiones de la persona con ids deterministas (REQ-F4-08, REQ-F6-05)", () => {
+  const cambio = (motivo: "carga-alta" | "equipo"): Propuesta => ({
+    id: `ejercicio:0:0:EJ-025:EJ-026`,
+    tipo: "cambiar-ejercicio",
+    dia: 0,
+    posicion: 0,
+    de: "EJ-025",
+    a: "EJ-026",
+    motivo,
+  });
+
+  it("TST-F4-019 rechazar una propuesta de carga alta escribe una sola fila (mantener) y repetir el toque no la duplica", async () => {
+    await rechazarPropuesta(db, gen, cambio("carga-alta"), ["hombro"], 100);
+    await rechazarPropuesta(db, gen, cambio("carga-alta"), ["hombro"], 100);
+    const filas = await db.confirmaciones.toArray();
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toMatchObject({ tipo: CONFIRMACION_MANTENER, ejercicioId: "EJ-025", zona: "hombro" });
+  });
+
+  it("TST-F4-018 rechazar cualquier otra propuesta escribe una sola fila de rechazo con id determinista", async () => {
+    await rechazarPropuesta(db, gen, cambio("equipo"), ["ninguna"], 100);
+    await rechazarPropuesta(db, gen, cambio("equipo"), ["ninguna"], 101);
+    const filas = await db.confirmaciones.toArray();
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toMatchObject({ tipo: CONFIRMACION_RECHAZADA, ejercicioId: cambio("equipo").id });
+    await rechazarPropuesta(db, gen, { id: "calentamiento:a|b", tipo: "calentamiento", a: ["a", "b"] }, [], 102);
+    expect(await db.confirmaciones.count()).toBe(2);
+  });
+
+  it("TST-F4-020 aceptar un calentamiento y desbloquear un ejercicio usan ids deterministas: repetir no duplica", async () => {
+    await aceptarCalentamiento(db, gen, ["hombros", "cadera"], 100);
+    await aceptarCalentamiento(db, gen, ["hombros", "cadera"], 200);
+    await desbloquearEjercicio(db, gen, "EJ-001", 300);
+    await desbloquearEjercicio(db, gen, "EJ-001", 400);
+    const filas = await db.confirmaciones.toArray();
+    expect(filas).toHaveLength(2);
+    expect(filas.find((f) => f.tipo === "desbloqueo")?.fecha).toBe(400);
+    expect(filas.find((f) => f.tipo === CONFIRMACION_CALENTAMIENTO_ACEPTADO)?.zona).toBe("hombros|cadera");
   });
 });

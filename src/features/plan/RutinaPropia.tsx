@@ -16,7 +16,7 @@ import {
   modoDe,
   type PerfilRutina,
   patronesFaltantes,
-  reemplazarEjercicio,
+  reemplazarControlado,
   reordenarEjercicio,
   sacarEjercicio,
   validarEjercicioDeRutina,
@@ -53,7 +53,8 @@ export function RutinaPropia({
   const [nombreRutina, setNombreRutina] = useState(inicial?.nombre ?? "Mi rutina");
   const [dias, setDias] = useState<RutinaEditable["dias"]>(inicial?.dias ?? []);
   const [aSumar, setASumar] = useState<Record<number, string>>({});
-  const [pendiente, setPendiente] = useState<{ dia: number; ejercicioId: string } | null>(null);
+  const [pendiente, setPendiente] = useState<{ dia: number; ejercicioId: string; pos: number | null } | null>(null);
+  const [desbloqueados, setDesbloqueados] = useState<readonly string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -67,6 +68,8 @@ export function RutinaPropia({
   ];
   const modos = (id: string) => modoDe(id, propios);
   const rutinas = dias.map((d) => d.rutina);
+  // Los bloqueados que la persona todavía no desbloqueó en esta pantalla.
+  const vigentes = bloqueados.filter((id) => !desbloqueados.includes(id));
 
   const poner = (dia: number, f: (d: DiaRutina) => DiaRutina) =>
     setDias((ds) => ds.map((d) => (d.dia === dia ? { ...d, rutina: f(d.rutina) } : d)));
@@ -85,9 +88,18 @@ export function RutinaPropia({
     const id = aSumar[dia] ?? opciones[0]?.id;
     const actual = dias.find((d) => d.dia === dia)?.rutina;
     if (id === undefined || actual === undefined) return;
-    const r = agregarEjercicio(actual, id, bloqueados);
+    const r = agregarEjercicio(actual, id, vigentes);
     if (r.ok) return poner(dia, () => r.dia);
-    if (r.requiereDesbloqueo) return setPendiente({ dia, ejercicioId: id });
+    if (r.requiereDesbloqueo) return setPendiente({ dia, ejercicioId: id, pos: null });
+    setError(r.motivo);
+  }
+  /** Cambiar la fila por otro ejercicio pasa por el mismo control que sumar: uno bloqueado pide el desbloqueo. */
+  function reemplazar(dia: number, pos: number, id: string) {
+    const actual = dias.find((d) => d.dia === dia)?.rutina;
+    if (actual === undefined) return;
+    const r = reemplazarControlado(actual, pos, id, vigentes);
+    if (r.ok) return poner(dia, () => r.dia);
+    if (r.requiereDesbloqueo) return setPendiente({ dia, ejercicioId: id, pos });
     setError(r.motivo);
   }
   async function confirmarDesbloqueo() {
@@ -95,9 +107,13 @@ export function RutinaPropia({
     setFallo(false);
     try {
       await alDesbloquear(pendiente.ejercicioId);
+      setDesbloqueados((d) => [...d, pendiente.ejercicioId]);
       const actual = dias.find((d) => d.dia === pendiente.dia)?.rutina;
       if (actual !== undefined) {
-        const r = agregarEjercicio(actual, pendiente.ejercicioId, bloqueados, true);
+        const r =
+          pendiente.pos === null
+            ? agregarEjercicio(actual, pendiente.ejercicioId, bloqueados, true)
+            : reemplazarControlado(actual, pendiente.pos, pendiente.ejercicioId, bloqueados, true);
         if (r.ok) poner(pendiente.dia, () => r.dia);
       }
       setPendiente(null);
@@ -111,6 +127,11 @@ export function RutinaPropia({
     setFallo(false);
     const v = validarRutinaPropia({ nombre: nombreRutina, dias: rutinas }, modos);
     if (!v.ok) return setError(v.motivo);
+    const sigueBloqueado = rutinas.flatMap((d) => d.ejercicios).find((e) => vigentes.includes(e.ejercicioId));
+    if (sigueBloqueado !== undefined)
+      return setError(
+        `${nombre(sigueBloqueado.ejercicioId, propios)} está bloqueado por dolor: cambialo o sacalo para guardar la rutina.`,
+      );
     setGuardando(true);
     try {
       await alGuardar({ nombre: nombreRutina.trim(), dias: rutinas, diasSemana: dias.map((d) => d.dia) });
@@ -122,7 +143,7 @@ export function RutinaPropia({
     }
   }
 
-  const marcas = marcasDeRutina(rutinas, perfil.zonasSensibles, confirmaciones, bloqueados);
+  const marcas = marcasDeRutina(rutinas, perfil.zonasSensibles, confirmaciones, bloqueados, propios);
   const faltantes = patronesFaltantes(rutinas, perfil, bloqueados);
   const cambio = (dia: number, pos: number, k: keyof Omit<EjercicioDeRutina, "ejercicioId">, valor: string) =>
     poner(dia, (d) => cambiarEjercicio(d, pos, { [k]: valor === "" ? 0 : Number(valor) }));
@@ -187,7 +208,7 @@ export function RutinaPropia({
                       <select
                         style={{ minHeight: 44, fontSize: 16, maxWidth: "100%" }}
                         value={e.ejercicioId}
-                        onChange={(ev) => poner(dia, (d) => reemplazarEjercicio(d, pos, ev.target.value))}
+                        onChange={(ev) => reemplazar(dia, pos, ev.target.value)}
                       >
                         {!opciones.some((o) => o.id === e.ejercicioId) && (
                           <option value={e.ejercicioId}>{nombre(e.ejercicioId, propios)}</option>

@@ -3,6 +3,7 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fuerza, movilidad, postura, resistencia } from "../domain/atributos";
 import { zonasDeMovilidad } from "../domain/retest";
+import type { Perfil } from "../domain/tipos";
 import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
 import {
   guardarMarcas,
@@ -104,7 +105,27 @@ describe("guardado por medición (DES-F3-01)", () => {
   });
 });
 
+const perfilDe = (o: Partial<Perfil> = {}): Perfil => ({
+  id: "yo",
+  avisoAceptado: { version: "1", fecha: 1 },
+  edad: 30,
+  objetivo: "equilibrado",
+  experiencia: "intermedio",
+  lugar: "gimnasio",
+  equipo: [],
+  diasPorSemana: 3,
+  minutosPorSesion: 45,
+  trabajoSentado: false,
+  zonasSensibles: ["ninguna"],
+  sexo: "hombre",
+  unidades: "kg",
+  ...o,
+});
+
 describe("resistencia y marcas de fuerza (DES-F3-02)", () => {
+  beforeEach(async () => {
+    await db.perfil.put(perfilDe());
+  });
   const guardar = (clave: "flexiones" | "plancha", valor: number, salteadaPorZona = false) =>
     guardarMedicion(db, gen, { testId: "r1", tipo: "resistencia", clave, valor, salteadaPorZona, ahora: T0 });
 
@@ -164,5 +185,55 @@ describe("resistencia y marcas de fuerza (DES-F3-02)", () => {
       }),
     ).rejects.toThrow(/ARGFIT-F3-RANGO/);
     expect(await db.tests.count()).toBe(0);
+  });
+
+  it("TST-F3-012 una clave que no está entre las marcas pedibles se rechaza: con zona lumbar no se guarda la sentadilla", async () => {
+    await db.perfil.put(perfilDe({ zonasSensibles: ["lumbar"] }));
+    const marca = (clave: string) => ({
+      testId: `f-${clave}`,
+      marcas: [{ clave, cargaCentesimas: 8000, reps: 8 }],
+      pesoCorporal: 75,
+      ahora: T0,
+    });
+    await expect(guardarMarcas(db, gen, marca("sentadilla"))).rejects.toThrow(/ARGFIT-F3-CLAVE/);
+    await expect(guardarMarcas(db, gen, marca("no-existe"))).rejects.toThrow(/ARGFIT-F3-CLAVE/);
+    expect(await db.tests.count()).toBe(0);
+    await guardarMarcas(db, gen, marca("prensa"));
+    expect(await db.tests.count()).toBe(1);
+  });
+
+  it("TST-F3-010 un id de otro tipo de test o con otras marcas no se pisa: se rechaza y la fila queda como estaba", async () => {
+    await guardar("plancha", 90, true);
+    const sobreResistencia = {
+      testId: "r1",
+      marcas: [{ clave: "sentadilla", cargaCentesimas: 8000, reps: 8 }],
+      pesoCorporal: 75,
+      ahora: T0,
+    };
+    await expect(guardarMarcas(db, gen, sobreResistencia)).rejects.toThrow(/ARGFIT-F3-TIPO/);
+    expect((await db.tests.get("r1"))?.tipo).toBe("resistencia");
+    const f1 = { ...sobreResistencia, testId: "f1" };
+    await guardarMarcas(db, gen, f1);
+    // El mismo toque otra vez es la misma fila; otras marcas con el mismo id no la reescriben.
+    await guardarMarcas(db, gen, f1);
+    expect(await db.tests.where("tipo").equals("fuerza").count()).toBe(1);
+    await expect(
+      guardarMarcas(db, gen, { ...f1, marcas: [{ clave: "sentadilla", cargaCentesimas: 9000, reps: 8 }] }),
+    ).rejects.toThrow(/ARGFIT-F3-COMPLETO/);
+    expect((await db.tests.get("f1"))?.valores.sentadilla).toBe(10133);
+  });
+
+  it("TST-F3-018 un test completo no se sobrescribe con otro valor (rehacer es una fila nueva), pero repetir el mismo toque es inocuo", async () => {
+    await guardar("flexiones", 20);
+    await guardar("plancha", 90);
+    const puntajes = JSON.stringify(await db.puntajesMedidos.toArray());
+    await guardar("plancha", 90);
+    expect(JSON.stringify(await db.puntajesMedidos.toArray())).toBe(puntajes);
+    await expect(guardar("plancha", 120)).rejects.toThrow(/ARGFIT-F3-COMPLETO/);
+    expect((await db.tests.get("r1"))?.valores.plancha).toBe(90);
+    await guardarMedicion(db, gen, { testId: "r2", tipo: "resistencia", clave: "flexiones", valor: 25, ahora: T0 + 1 });
+    await guardarMedicion(db, gen, { testId: "r2", tipo: "resistencia", clave: "plancha", valor: 120, ahora: T0 + 1 });
+    expect(await db.tests.count()).toBe(2);
+    expect((await db.puntajesMedidos.toArray()).some((p) => p.atributo === "resistencia")).toBe(true);
   });
 });

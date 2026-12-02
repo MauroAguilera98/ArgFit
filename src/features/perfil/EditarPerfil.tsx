@@ -23,7 +23,7 @@ import {
 import { ejerciciosQueVuelven } from "../../domain/rutinaPropia";
 import type { Aptitud as AptitudGuardada, Perfil } from "../../domain/tipos";
 import { boton, campo, lista, pantalla } from "../estilos";
-import { Aptitud, VistoBueno } from "../inicio/Aptitud";
+import { Aptitud, RecomendacionMedica, VistoBueno } from "../inicio/Aptitud";
 
 export type ServiciosPerfil = {
   responder: (r: RespuestaPerfil) => Promise<void>;
@@ -167,6 +167,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
   const [ocupado, setOcupado] = useState(false);
   const [confirmando, setConfirmando] = useState<{ salen: string[]; nuevas: string[] } | null>(null);
   const [reResponder, setReResponder] = useState(false);
+  const [recomendarMedico, setRecomendarMedico] = useState(false);
 
   const campos: Campo[] = [
     "edad",
@@ -245,6 +246,8 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
   }
 
   const prudente = modoPrudenteActivo([...aptitudes]);
+  // Con algún "sí" se recomienda consultar a un médico, igual que la primera vez (REQ-F1-03).
+  if (recomendarMedico) return <RecomendacionMedica alSeguir={() => setRecomendarMedico(false)} />;
   if (reResponder) {
     return (
       <>
@@ -252,6 +255,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
           alResponder={async (respuestas, id) => {
             await servicios.guardarAptitud(respuestas, id);
             setReResponder(false);
+            setRecomendarMedico(respuestas.some(Boolean));
             setAviso("Respondiste el cuestionario de nuevo.");
           }}
         />

@@ -6,7 +6,6 @@ import { nombreDe } from "../../catalogo/biblioteca";
 import {
   type MarcaCargada,
   type MarcaPedible,
-  MENSAJE_PESO,
   MENSAJE_REPS_MARCA,
   REPS_MARCA_MAX,
   REPS_MARCA_MIN,
@@ -15,7 +14,7 @@ import {
 import { kgTexto } from "../../domain/progresion/topes";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Unidad } from "../../domain/tipos";
-import { cargaEscrita, parsearCentesimas } from "../../domain/unidades";
+import { cargaEscrita, centesimasALb, etiquetaUnidad, parsearCentesimas } from "../../domain/unidades";
 import { RANGOS } from "../../domain/validacion";
 import { boton, campo, lista, pantalla } from "../estilos";
 
@@ -29,6 +28,17 @@ type Props = {
 
 /** 1RM para mostrar con un decimal, hacia abajo ("101,3"). */
 export const unRMTexto = (centesimas: number): string => kgTexto(Math.floor(centesimas / 10) * 10);
+/** 1RM en la unidad del perfil, con un decimal hacia abajo ("101,3 kg" o "223,3 lb"). */
+export const rmEnUnidad = (centesimasKg: number, unidades: Unidad): string =>
+  unidades === "kg"
+    ? `${unRMTexto(centesimasKg)} kg`
+    : `${kgTexto(Math.floor(centesimasALb(centesimasKg) / 10) * 10)} lb`;
+
+/** El rango del peso corporal en la unidad del perfil (RANGOS está en kg). */
+export const mensajePeso = (unidades: Unidad): string => {
+  const en = (kg: number) => (unidades === "kg" ? String(kg) : kgTexto(Math.round(centesimasALb(kg * 100) / 10) * 10));
+  return `El peso corporal va de ${en(RANGOS.pesoMin)} a ${en(RANGOS.pesoMax)} ${etiquetaUnidad(unidades)}.`;
+};
 export const MENSAJE_CARGA = "Escribí la carga con números (por ejemplo 80 u 82,5).";
 export const MENSAJE_SIN_MARCAS = "Cargá al menos una marca: son opcionales, pero hace falta una para guardar.";
 
@@ -61,7 +71,7 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
       pesoCent === null
         ? Number.NaN
         : (unidades === "kg" ? pesoCent : (cargaEscrita(peso, unidades)?.centesimas ?? 0)) / 100;
-    if (!(pesoKg >= RANGOS.pesoMin && pesoKg <= RANGOS.pesoMax)) return setError(MENSAJE_PESO);
+    if (!(pesoKg >= RANGOS.pesoMin && pesoKg <= RANGOS.pesoMax)) return setError(mensajePeso(unidades));
     setGuardando(true);
     try {
       await alGuardar({ marcas, pesoCorporal: pesoKg });
@@ -83,7 +93,7 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
           {Object.entries(hecho).map(([clave, rm]) => (
             <li key={clave}>
               {nombreDe(pedibles.find((p) => p.clave === clave)?.ejercicioId ?? "") ?? clave}: 1RM estimado{" "}
-              {unRMTexto(rm)} kg
+              {rmEnUnidad(rm, unidades)}
             </li>
           ))}
         </ul>

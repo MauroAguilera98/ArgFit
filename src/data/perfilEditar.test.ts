@@ -1,6 +1,7 @@
 // REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · TST-F1-010 · TST-F1-011 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TASK-F1-03
 import "fake-indexeddb/auto";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import Dexie from "dexie";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ejercicioPorId } from "../catalogo/biblioteca";
 import { modoPrudenteActivo } from "../domain/progresion/zonas";
 import { marcasDeRutina } from "../domain/rutinaPropia";
@@ -83,21 +84,42 @@ describe("guardado del perfil editado (DES-F1-04)", () => {
 
   it("TST-F1-021 al confirmar, escribe la confirmación de sacar zona con su zona y el perfil en una sola transacción", async () => {
     await crearPerfil(["lumbar", "hombro"]);
-    await sacarZonas(db, gen, ["lumbar"], ["hombro"], 50, "sz-1");
+    await sacarZonas(db, gen, ["lumbar"], 50, "sz-1");
     const e = await leerEstadoInicio(db);
     expect(e.perfil?.zonasSensibles).toEqual(["hombro"]);
     const c = await db.confirmaciones.toArray();
     expect(c).toEqual([
       { id: "sz-1:lumbar", tipo: CONFIRMACION_SACAR_ZONA, ejercicioId: "", zona: "lumbar", fecha: 50 },
     ]);
-    // Repetir el mismo toque no duplica; sacar la última deja "ninguna".
-    await sacarZonas(db, gen, ["lumbar"], ["hombro"], 50, "sz-1");
+    // Repetir el mismo toque no duplica ni rompe: la zona ya no está y la confirmación es la misma fila.
+    await sacarZonas(db, gen, ["lumbar"], 50, "sz-1").catch(() => undefined);
     expect(await db.confirmaciones.count()).toBe(1);
-    await sacarZonas(db, gen, ["hombro"], [], 60, "sz-2");
+    await sacarZonas(db, gen, ["hombro"], 60, "sz-2");
     expect((await leerEstadoInicio(db)).perfil?.zonasSensibles).toEqual(["ninguna"]);
-    // Una lista inválida no escribe nada.
-    await expect(sacarZonas(db, gen, ["lumbar"], ["rodilla2"], 70, "sz-3")).rejects.toThrow(/ARGFIT-F1-RESPUESTA/);
+  });
+
+  it("TST-F1-021 la resta se hace sobre el perfil leído dentro de la transacción y una zona que no estaba declarada se rechaza sin escribir", async () => {
+    await crearPerfil(["lumbar", "hombro"]);
+    await expect(sacarZonas(db, gen, ["rodilla"], 70, "sz-3")).rejects.toThrow(/ARGFIT-F1-RESPUESTA/);
+    await expect(sacarZonas(db, gen, [], 70, "sz-4")).rejects.toThrow(/ARGFIT-F1-RESPUESTA/);
+    expect(await db.confirmaciones.count()).toBe(0);
+    expect((await leerEstadoInicio(db)).perfil?.zonasSensibles).toEqual(["lumbar", "hombro"]);
+    // Dos pantallas que sacan zonas distintas no se pisan: cada una resta sobre el perfil que hay en ese momento.
+    await sacarZonas(db, gen, ["lumbar"], 80, "sz-5");
+    await sacarZonas(db, gen, ["hombro"], 81, "sz-6");
+    expect((await leerEstadoInicio(db)).perfil?.zonasSensibles).toEqual(["ninguna"]);
     expect(await db.confirmaciones.count()).toBe(2);
+  });
+
+  it("TST-F1-021 si falla a mitad de la transacción, ni la confirmación ni el perfil quedan escritos", async () => {
+    await crearPerfil(["lumbar", "hombro"]);
+    const espia = vi
+      .spyOn(db.perfil, "put")
+      .mockImplementation(() => Dexie.Promise.reject(new Error("falla de prueba")));
+    await expect(sacarZonas(db, gen, ["lumbar"], 90, "sz-7")).rejects.toThrow();
+    espia.mockRestore();
+    expect(await db.confirmaciones.count()).toBe(0);
+    expect((await leerEstadoInicio(db)).perfil?.zonasSensibles).toEqual(["lumbar", "hombro"]);
   });
 
   it("TST-F1-022 una edad de 16 se rechaza y no escribe", async () => {

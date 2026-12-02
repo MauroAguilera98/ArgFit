@@ -161,4 +161,27 @@ describe("recomendaciones (DES-F4-06)", () => {
       recomendaciones(perfil(), rutina, [primero, segundo], [], rechazada).some((p) => p.tipo === "calentamiento"),
     ).toBe(false);
   });
+
+  it("TST-F4-018 aceptar un cambio con un ejercicio bloqueado antes en el día lo aplica al ejercicio correcto, no a otro por posición", () => {
+    const p = perfil({ zonasSensibles: ["lumbar"] });
+    const base = { series: 3, repsMin: 8, repsMax: 12, descansoSeg: 60 };
+    const rutina: RutinaActual = {
+      origen: "propia",
+      tipo: null,
+      dias: [
+        {
+          nombre: "A",
+          ejercicios: ["EJ-025", "EJ-001", "EJ-039"].map((ejercicioId) => ({ ...base, ejercicioId })),
+        },
+      ],
+    };
+    const props = recomendaciones(p, rutina, [], ["EJ-025"]);
+    const cambio = props.find((x) => x.tipo === "cambiar-ejercicio" && x.de === "EJ-001");
+    expect(cambio?.tipo).toBe("cambiar-ejercicio");
+    if (cambio?.tipo !== "cambiar-ejercicio") return;
+    const nueva = aceptar(rutina, cambio, p, ["EJ-025"]);
+    expect(ids(nueva)).toEqual(["EJ-025", cambio.a, "EJ-039"]);
+    // Nunca toca a un ejercicio distinto del que dice la propuesta.
+    expect(ids(nueva).filter((id) => id !== cambio.a)).toEqual(["EJ-025", "EJ-039"]);
+  });
 });

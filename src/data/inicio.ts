@@ -184,27 +184,26 @@ export const CONFIRMACION_SACAR_ZONA = "sacar-zona";
 
 /**
  * Saca una o más zonas sensibles en una sola transacción: las filas de `confirmaciones` (una por zona, id determinista:
- * repetir no duplica) y el perfil con las zonas que quedan (`["ninguna"]` si no queda ninguna). Si algo falla, no se guarda nada.
+ * repetir no duplica) y el perfil con las zonas que quedan (`["ninguna"]` si no queda ninguna). El perfil se lee dentro de
+ * la transacción y la resta se hace sobre ese perfil: una zona que no estaba declarada se rechaza. Si algo falla, no se
+ * guarda nada.
  */
 export async function sacarZonas(
   db: ArgFitDb,
   generacion: number,
   zonasQueSalen: readonly string[],
-  zonasNuevas: readonly string[],
   fecha: Instante,
   idBase: string,
 ): Promise<void> {
-  const nuevas = zonasNuevas.length === 0 ? [ZONA_NINGUNA] : [...zonasNuevas];
-  if (
-    zonasQueSalen.length === 0 ||
-    validarRespuesta({ campo: "zonas", valor: nuevas }) !== null ||
-    !Number.isFinite(fecha) ||
-    idBase.trim() === ""
-  )
+  if (zonasQueSalen.length === 0 || !Number.isFinite(fecha) || idBase.trim() === "")
     throw new RangeError("ARGFIT-F1-RESPUESTA");
   await escribir(db, [db.perfil, db.confirmaciones], { generacion }, async () => {
     const perfil = await db.perfil.get("yo");
     if (perfil === undefined) throw new Error("ARGFIT-F1-PERFIL");
+    if (zonasQueSalen.some((z) => !perfil.zonasSensibles.includes(z))) throw new RangeError("ARGFIT-F1-RESPUESTA");
+    const quedan = perfil.zonasSensibles.filter((z) => !zonasQueSalen.includes(z));
+    const nuevas = quedan.length === 0 ? [ZONA_NINGUNA] : quedan;
+    if (validarRespuesta({ campo: "zonas", valor: nuevas }) !== null) throw new RangeError("ARGFIT-F1-RESPUESTA");
     for (const zona of zonasQueSalen) {
       await db.confirmaciones.put({
         id: `${idBase}:${zona}`,

@@ -1,4 +1,4 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-024 · TASK-F1-03
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F4-034 · TASK-F1-03
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -126,7 +126,7 @@ describe("editar datos del perfil (REQ-F1-07)", () => {
     await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "unidades", valor: "lb" }));
   });
 
-  it("TST-F1-024 un cambio de nivel muestra los días recomendados para ese nivel sin impedir otra elección", () => {
+  it("TST-F4-034 un cambio de nivel muestra los días recomendados para ese nivel sin impedir otra elección", () => {
     render(
       <EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={servicios()} />,
     );
@@ -174,5 +174,22 @@ describe("modo prudente desde el perfil (REQ-F1-04)", () => {
     for (let i = 1; i <= 7; i++) marcar(i, i === 5 ? "si" : "no");
     fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
     await waitFor(() => expect(s.guardarAptitud).toHaveBeenCalledWith(SI_MAREOS, expect.stringMatching(/^apt-/)));
+    // Con algún "sí" aparece la recomendación médica (REQ-F1-03), como en el cuestionario de la primera vez.
+    expect(await screen.findByRole("heading", { name: "Consultá a un médico" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    expect(await screen.findByText(/Respondiste el cuestionario de nuevo/)).toBeInTheDocument();
+  });
+
+  it("TST-F1-011 volver a responder con todo en 'no' no muestra la recomendación médica", async () => {
+    const s = servicios();
+    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO, true)]} idsEnRutina={[]} servicios={s} />);
+    fireEvent.click(screen.getByRole("button", { name: "Volver a responder el cuestionario" }));
+    for (let i = 1; i <= 7; i++)
+      fireEvent.click(
+        screen.getByRole("group", { name: new RegExp(`^${i}\\. `) }).querySelectorAll("input")[1] as Element,
+      );
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    expect(await screen.findByText(/Respondiste el cuestionario de nuevo/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Consultá a un médico" })).toBeNull();
   });
 });

@@ -67,6 +67,11 @@ export function recomendaciones(
   const dias = quitarBloqueados(rutina.dias, bloqueados);
   const zonas = zonasDeclaradas(perfil.zonasSensibles);
   const vistos = new Set<string>();
+  // Cada ejercicio no bloqueado con su posición en la rutina SIN filtrar: las propuestas se refieren siempre a esa posición.
+  const vigentes = (d: DiaRutina) =>
+    d.ejercicios.flatMap((e, posicion): [typeof e, number][] =>
+      bloqueados.includes(e.ejercicioId) ? [] : [[e, posicion]],
+    );
   const agregarCambio = (dia: number, posicion: number, de: string, a: string) => {
     const lugar = `${dia}:${posicion}`;
     const motivo = motivoDe(de, perfil);
@@ -87,23 +92,26 @@ export function recomendaciones(
   // 2. Ejercicios de una plantilla: cada diferencia con lo que armaría hoy es una propuesta.
   if (tipoIdeal !== null && rutina.origen === "plantilla") {
     const ideal = armarSemana(tipoIdeal, perfil, bloqueados, { conCierre: correspondeCierre(perfil, tests) });
-    dias.forEach((d, i) => {
+    // Se compara contra lo que armaría hoy sin los bloqueados, pero la posición que se propone es la de la rutina real.
+    rutina.dias.forEach((d, i) => {
       const nuevo = ideal[i]?.ejercicios ?? [];
-      const actuales = new Set(d.ejercicios.map((e) => e.ejercicioId));
-      d.ejercicios.forEach((e, j) => {
-        const b = nuevo[j]?.ejercicioId;
-        if (b !== undefined && b !== e.ejercicioId && !actuales.has(b)) agregarCambio(i, j, e.ejercicioId, b);
+      const vivos = vigentes(d);
+      const actuales = new Set(vivos.map(([e]) => e.ejercicioId));
+      vivos.forEach(([e, posicion], k) => {
+        const b = nuevo[k]?.ejercicioId;
+        if (b !== undefined && b !== e.ejercicioId && !actuales.has(b)) agregarCambio(i, posicion, e.ejercicioId, b);
       });
     });
   }
   // 3. Cualquier ejercicio que ya no se puede proponer (carga alta, equipo, nivel): su alternativa, sin reemplazarlo solo.
-  dias.forEach((d, i) => {
-    d.ejercicios.forEach((e, j) => {
+  rutina.dias.forEach((d, i) => {
+    for (const [e, posicion] of vigentes(d)) {
       const ficha = PORID.get(e.ejercicioId);
-      if (ficha === undefined || proponible(ficha, perfil, bloqueados)) return;
+      if (ficha === undefined || proponible(ficha, perfil, bloqueados)) continue;
       const alt = alternativaPara(ficha, zonas, perfil, bloqueados);
-      if (alt !== null && !d.ejercicios.some((x) => x.ejercicioId === alt.id)) agregarCambio(i, j, ficha.id, alt.id);
-    });
+      if (alt !== null && !d.ejercicios.some((x) => x.ejercicioId === alt.id))
+        agregarCambio(i, posicion, ficha.id, alt.id);
+    }
   });
   // 4. Patrones que faltan en la semana, con hasta 3 sugerencias.
   if (rutina.origen === "propia" || tipoIdeal === rutina.tipo) {
@@ -127,6 +135,15 @@ export function recomendaciones(
 }
 
 /**
+ * Posición del ejercicio que la propuesta quiere cambiar: la guardada si ahí sigue estando `de`; si la rutina cambió
+ * desde que se calculó, el primer lugar del día con ese ejercicio; si ya no está, -1 (no cambia nada).
+ */
+function lugarDe(d: DiaRutina, p: { posicion: number; de: string }): number {
+  if (d.ejercicios[p.posicion]?.ejercicioId === p.de) return p.posicion;
+  return d.ejercicios.findIndex((e) => e.ejercicioId === p.de);
+}
+
+/**
  * Aplica una propuesta aceptada y devuelve la rutina nueva (la anterior no se modifica). El calentamiento no cambia la
  * rutina: lo registra quien llama como confirmación. `sugerencia` elige uno de los ejercicios de un patrón faltante.
  */
@@ -147,7 +164,7 @@ export function aceptar(
             : {
                 ...d,
                 ejercicios: d.ejercicios.map((e, j) =>
-                  j === propuesta.posicion ? { ...e, ejercicioId: propuesta.a } : e,
+                  j === lugarDe(d, propuesta) ? { ...e, ejercicioId: propuesta.a } : e,
                 ),
               },
         ),
@@ -164,10 +181,8 @@ export function aceptar(
       const id = sugerencia ?? propuesta.sugerencias[0];
       if (id === undefined || rutina.dias.length === 0) return rutina;
       // Va al día con menos ejercicios (el primero si empatan).
-      const destino = rutina.dias.reduce(
-        (m, d, i) => (d.ejercicios.length < (rutina.dias[m]?.ejercicios.length ?? 99) ? i : m),
-        0,
-      );
+      const cuenta = (d: DiaRutina) => d.ejercicios.filter((e) => !bloqueados.includes(e.ejercicioId)).length;
+      const destino = rutina.dias.reduce((m, d, i) => (cuenta(d) < cuenta(rutina.dias[m] ?? d) ? i : m), 0);
       return {
         ...rutina,
         dias: rutina.dias.map((d, i) =>

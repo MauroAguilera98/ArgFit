@@ -1,11 +1,12 @@
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-015 · TST-F4-016 · TST-F4-021 · TST-F4-022 · REQ-F1-07 · TST-F1-020 · TASK-F4-03 · TASK-F1-03
 // Rutina propia (DES-F4-05): validación con los rangos de REQ-F4-03, patrones faltantes con sugerencias, duración
 // estimada, ejercicios bloqueados y edición. Funciones puras sobre `VersionRutina["dias"]`; la UI no calcula reglas.
-import { BIBLIOTECA, PATRONES_FUERZA, zonasDeclaradas } from "../catalogo/biblioteca";
+import { BIBLIOTECA, nombreDe, PATRONES_FUERZA, zonasDeclaradas } from "../catalogo/biblioteca";
 import { HUECOS, type IdHueco } from "../catalogo/plantillas";
+import { alternativaPara } from "./disponible";
 import { duracionSeg, minutosDe, type PerfilPlan, patronesDe, proponible } from "./plan";
 import { marcarCargaAlta } from "./progresion/zonas";
-import type { Confirmacion, EjercicioDeRutina, ModoEjercicio, VersionRutina } from "./tipos";
+import type { Confirmacion, EjercicioDeRutina, EjercicioPropio, ModoEjercicio, VersionRutina } from "./tipos";
 
 export type DiaRutina = VersionRutina["dias"][number];
 
@@ -126,21 +127,84 @@ export function avisoDuracion(dia: DiaRutina, minutosPerfil: number, conCierre =
 // Ejercicios marcados y bloqueados
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Carga alta para zonas declaradas, con su alternativa; no reemplaza nada solo (REQ-F6-08). */
+/**
+ * Carga alta para zonas declaradas, con su alternativa; no reemplaza nada solo (REQ-F6-08). Un ejercicio propio se marca
+ * por las zonas que la persona dijo que le cargan mucho (`zonasCargaAlta`); no trae alternativas de ficha.
+ */
 export function marcasDeRutina(
   dias: readonly DiaRutina[],
   zonasSensibles: readonly string[],
   confirmaciones: readonly Pick<Confirmacion, "tipo" | "ejercicioId">[],
   bloqueados: readonly string[],
+  propios: readonly Pick<EjercicioPropio, "id" | "zonasCargaAlta">[] = [],
 ) {
   const ids = new Set(idsDeRutina(dias));
+  const deFicha = BIBLIOTECA.filter((e) => ids.has(e.id));
+  const deLaPersona = propios
+    .filter((p) => ids.has(p.id))
+    .map((p) => ({ id: p.id, cargaAltaPara: p.zonasCargaAlta, alternativas: {} }));
   return marcarCargaAlta(
-    BIBLIOTECA.filter((e) => ids.has(e.id)),
+    [...deFicha, ...deLaPersona],
     zonasDeclaradas(zonasSensibles),
     confirmaciones,
     BIBLIOTECA,
     bloqueados,
   );
+}
+
+export type EjercicioDeHoy = {
+  ejercicio: EjercicioDeRutina;
+  /** Id del ejercicio bloqueado al que reemplaza por hoy. */
+  sustituyeA?: string;
+  marca?: ReturnType<typeof marcasDeRutina>[number];
+};
+
+/**
+ * La sesión de hoy tal como se muestra (REQ-F4-08): un ejercicio bloqueado por dolor no figura como planeado; se cambia por
+ * su alternativa (sin pedir aceptación) o, si no hay ninguna, sale de hoy, y en los dos casos se avisa. La rutina guardada no
+ * se toca. Un ejercicio de carga alta para una zona declarada después va marcado, sin reemplazarlo solo.
+ */
+export function ejerciciosDeHoy(
+  dia: DiaRutina,
+  perfil: PerfilPlan,
+  bloqueados: readonly string[],
+  confirmaciones: readonly Pick<Confirmacion, "tipo" | "ejercicioId">[],
+  propios: readonly EjercicioPropio[],
+): { ejercicios: EjercicioDeHoy[]; avisos: string[] } {
+  const zonas = zonasDeclaradas(perfil.zonasSensibles);
+  const avisos: string[] = [];
+  const nombre = (id: string) => nombreDe(id, propios) ?? "un ejercicio tuyo";
+  const usados = new Set(dia.ejercicios.map((e) => e.ejercicioId));
+  const ejercicios: EjercicioDeHoy[] = [];
+  for (const e of dia.ejercicios) {
+    if (!bloqueados.includes(e.ejercicioId)) {
+      ejercicios.push({ ejercicio: e });
+      continue;
+    }
+    const ficha = BIBLIOTECA.find((x) => x.id === e.ejercicioId);
+    const alt = ficha === undefined ? null : alternativaPara(ficha, zonas, perfil, bloqueados);
+    if (alt !== null && !usados.has(alt.id)) {
+      usados.add(alt.id);
+      ejercicios.push({ ejercicio: { ...e, ejercicioId: alt.id }, sustituyeA: e.ejercicioId });
+      avisos.push(`${nombre(e.ejercicioId)} está bloqueado por dolor: hoy hacés ${alt.nombre}.`);
+    } else {
+      avisos.push(`${nombre(e.ejercicioId)} está bloqueado por dolor y no hay una alternativa: hoy no va.`);
+    }
+  }
+  const marcas = marcasDeRutina(
+    [{ nombre: dia.nombre, ejercicios: ejercicios.map((x) => x.ejercicio) }],
+    perfil.zonasSensibles,
+    confirmaciones,
+    bloqueados,
+    propios,
+  );
+  return {
+    ejercicios: ejercicios.map((x) => {
+      const marca = marcas.find((m) => m.ejercicioId === x.ejercicio.ejercicioId);
+      return marca === undefined ? x : { ...x, marca };
+    }),
+    avisos,
+  };
 }
 
 export type ResultadoAgregar =
@@ -175,6 +239,38 @@ export function agregarEjercicio(
 
 export function sacarEjercicio(dia: DiaRutina, posicion: number): DiaRutina {
   return { ...dia, ejercicios: dia.ejercicios.filter((_e, i) => i !== posicion) };
+}
+
+/**
+ * Cambia el ejercicio de una fila por otro por el mismo camino que sumar a mano: uno bloqueado por dolor pide el
+ * desbloqueo y, sin confirmar, no se cambia (REQ-F6-05). Si no cambia el ejercicio, no hay nada que controlar.
+ */
+export function reemplazarControlado(
+  dia: DiaRutina,
+  posicion: number,
+  ejercicioId: string,
+  bloqueados: readonly string[],
+  desbloqueado = false,
+): ResultadoAgregar {
+  const actual = dia.ejercicios[posicion];
+  if (actual === undefined)
+    return { ok: false, requiereDesbloqueo: false, motivo: "Ese ejercicio ya no está en el día." };
+  if (actual.ejercicioId !== ejercicioId && bloqueados.includes(ejercicioId) && !desbloqueado)
+    return { ok: false, requiereDesbloqueo: true, motivo: MOTIVO_BLOQUEADO };
+  return { ok: true, dia: reemplazarEjercicio(dia, posicion, ejercicioId) };
+}
+
+/** Los días de la rutina como quedan hoy: cada ejercicio bloqueado por dolor, cambiado por su alternativa o sacado (REQ-F4-08). */
+export function rutinaSinBloqueados(
+  dias: readonly DiaRutina[],
+  perfil: PerfilPlan,
+  bloqueados: readonly string[],
+  propios: readonly EjercicioPropio[] = [],
+): DiaRutina[] {
+  return dias.map((d) => ({
+    ...d,
+    ejercicios: ejerciciosDeHoy(d, perfil, bloqueados, [], propios).ejercicios.map((x) => x.ejercicio),
+  }));
 }
 
 export function reemplazarEjercicio(dia: DiaRutina, posicion: number, ejercicioId: string): DiaRutina {
