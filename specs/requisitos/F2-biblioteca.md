@@ -1,12 +1,12 @@
 ---
-version: 0.3.0
+version: 0.3.1
 ---
 
 # F2 · Biblioteca de ejercicios (requisitos)
 
-Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.4.0 (F2, PAR-31, PAR-38, PAR-43, D9, D11). La lista de ejercicios de abajo es la propuesta para D14.
+Estado: **aprobado por Mauro el 2026-12-02 (0.3.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F2, PAR-31, PAR-38, PAR-43, D9, D11). La lista de ejercicios de abajo es la propuesta para D14.
 
-Changelog: 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
+Changelog: 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
 
 ## Historias de usuario
 
@@ -335,7 +335,7 @@ Y el ejercicio no se puede sumar a una rutina nueva
 
 | # | Pregunta | Opciones | Recomendación |
 |---|---|---|---|
-| D14 | ¿La lista de 162 ejercicios de arriba? | a) Como está · b) Sumar o sacar ejercicios (decime cuáles) · c) Cambiar el reparto (más fuerza, más movilidad o más postura) | a: cubre todos los patrones en cada lugar y zona, y deja afuera los ejercicios que solo suman riesgo |
+| D14 | ¿La lista de 162 ejercicios de arriba? | a) Como está · b) Sumar o sacar ejercicios (decime cuáles) · c) Cambiar el reparto (más fuerza, más movilidad o más postura) | **Respondida (2026-12-02): a) como está, ampliada a 162** |
 | D15 | ¿Sumamos el peso muerto rumano (con mancuernas y a una pierna) a la lista lumbar de PAR-43? | a) Sí · b) No, se queda como está | **Respondida (2026-12-02): a) sí.** Queda como opción: quien declara la zona lumbar lo puede mantener confirmando, con los topes de REQ-F6-09 |
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
@@ -378,4 +378,4 @@ Y el ejercicio no se puede sumar a una rutina nueva
 - [x] Sin tecnologías nombradas.
 - [x] Sin contradicciones con el alcance 0.4.0.
 - [x] D15: respondida.
-- [ ] D14: la decide Mauro (lista ampliada a 162).
+- [x] D14: respondida.
