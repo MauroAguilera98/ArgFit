@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 71 REQ · 0 DES · 178 TST (0 con test en el código) · 0 TASK.
+Totales: 72 REQ · 0 DES · 181 TST (0 con test en el código) · 0 TASK.
 
 ## Por requisito
 
@@ -36,6 +36,7 @@ Totales: 71 REQ · 0 DES · 178 TST (0 con test en el código) · 0 TASK.
 | REQ-F3-06 | specs/requisitos/F3-evaluacion.md | Must | — | TST-F3-015, TST-F3-016, TST-F3-017 | — |
 | REQ-F3-07 | specs/requisitos/F3-evaluacion.md | Must | — | TST-F3-018, TST-F3-019 | — |
 | REQ-F3-08 | specs/requisitos/F3-evaluacion.md | Must | — | TST-F3-020, TST-F3-021 | — |
+| REQ-F3-09 | specs/requisitos/F3-evaluacion.md | Must | — | TST-F3-022, TST-F3-023, TST-F3-024 | — |
 | REQ-F4-01 | specs/requisitos/F4-plan-semanal.md | Must | — | TST-F4-001, TST-F4-002 | — |
 | REQ-F4-02 | specs/requisitos/F4-plan-semanal.md | Must | — | TST-F4-003, TST-F4-004 | — |
 | REQ-F4-03 | specs/requisitos/F4-plan-semanal.md | Must | — | TST-F4-005, TST-F4-006, TST-F4-007 | — |
@@ -155,6 +156,9 @@ Totales: 71 REQ · 0 DES · 178 TST (0 con test en el código) · 0 TASK.
 | TST-F3-019 | REQ-F3-07 | negativo | — | — |
 | TST-F3-020 | REQ-F3-08 | feliz | — | — |
 | TST-F3-021 | REQ-F3-08 | negativo | — | — |
+| TST-F3-022 | REQ-F3-09 | feliz | — | — |
+| TST-F3-023 | REQ-F3-09 | negativo | — | — |
+| TST-F3-024 | REQ-F3-09 | borde | — | — |
 | TST-F4-001 | REQ-F4-01 | feliz | — | — |
 | TST-F4-002 | REQ-F4-01 | negativo | — | — |
 | TST-F4-003 | REQ-F4-02 | feliz | — | — |

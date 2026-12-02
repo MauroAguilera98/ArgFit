@@ -39,6 +39,8 @@ version: 0.1.1
 | 2026-12-02 | `specs/00-index.md` | 0.1.9 | Versiones del alcance, F2 y F3 |
 | 2026-12-02 | `specs/requisitos/F2-biblioteca.md` | 0.3.0 | Movilidad ampliada a 72 ejercicios con la referencia de Mauro; total 162 |
 | 2026-12-02 | `specs/00-index.md` | 0.1.10 | Versión de F2 |
+| 2026-12-02 | `specs/requisitos/F3-evaluacion.md` | 0.2.0 | REQ-F3-09: resultado del test con puntaje global y por zona de 0 a 100 |
+| 2026-12-02 | `specs/00-index.md` | 0.1.11 | Versión de F3 |
 
 ## Revisión (cierres de TASK y de fase)
 

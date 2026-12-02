@@ -1,12 +1,12 @@
 ---
-version: 0.1.1
+version: 0.2.0
 ---
 
 # F3 · Evaluación inicial y re-test (requisitos)
 
 Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.4.0 (F3, PAR-20, PAR-23 a PAR-28, PAR-39, PAR-40, PAR-57). Los puntajes y rangos que salen de estos tests se muestran en F7; acá se especifica cómo se toman y se guardan las medidas.
 
-Changelog: 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -188,6 +188,28 @@ Entonces la app propone cambiar el calentamiento a hombros y espera que la perso
 Dado la misma propuesta
 Cuando la persona la rechaza
 Entonces el calentamiento sigue siendo de cadera y tobillos
+
+### REQ-F3-09 · Resultado del test en una pantalla · Must
+
+CUANDO la persona termina un test, EL SISTEMA DEBE mostrar en una pantalla: el puntaje global de movilidad de 0 a 100 (el de PAR-26), el puntaje de cada zona de 0 a 100 (zona de 0 a 4 × 25, con el lado peor), el de postura y el de resistencia, cada uno con su rango y su color según PAR-21, la fecha, la asimetría por zona (si los lados difieren en 2 o más), cuántos días faltan para el re-test sugerido (PAR-39), la opción de rehacerlo ahora y el puntaje del test anterior al lado. Los colores DEBEN cumplir contraste AA y el rango DEBE estar también en texto, no solo en color. `[SUPUESTO: se escala de a 25 por zona en vez de cambiar las pruebas a 0–100, porque las pruebas de autoevaluación con imagen guía no dan una precisión mayor; el global se mueve de a 5 puntos]`
+
+Ejemplo: zonas 2, 3, 1, 2, 3 → hombros 50, columna torácica 75, cadera 25, isquiotibiales 50, tobillos 75, global 55.
+
+#### TST-F3-022 · feliz
+Dado un test de movilidad con zonas 2, 3, 1, 2, 3
+Cuando la persona lo termina
+Entonces ve global 55 y las zonas 50, 75, 25, 50 y 75, cada una con su rango en texto
+Y ve "próximo test sugerido en 28 días" y la opción de rehacerlo
+
+#### TST-F3-023 · negativo
+Dado un test con postura salteada
+Cuando la persona ve el resultado
+Entonces postura figura como "sin medir" y no como 0
+
+#### TST-F3-024 · borde
+Dado hombros con 4 de un lado y 2 del otro
+Cuando la persona ve el resultado
+Entonces hombros figura con 50 y la marca de asimetría
 
 ## Decisiones para Mauro
 
