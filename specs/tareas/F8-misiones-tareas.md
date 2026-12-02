@@ -1,0 +1,14 @@
+---
+version: 0.1.0
+---
+
+# F8 · Misiones y racha (tareas)
+
+Estado: **borrador, espera el OK de Mauro.** Deriva del diseño aprobado (`specs/diseno/`, Fase 3). Cada TASK dura un día o menos, cita sus REQ, TST y DES, y el test se escribe antes que el código. Crítico según `CLAUDE.md`. El orden de los lotes está en `specs/tareas/00-lotes.md`.
+
+Changelog: 0.1.0 (2026-12-02) primer borrador.
+
+| ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
+|---|---|---|---|---|---|---|---|---|
+| TASK-F8-01 | `misionesDelDia` guardadas por día, misiones que se cumplen solas o con 1 toque, lista sin riesgo | REQ-F8-01, REQ-F8-02, REQ-F8-07 | TST-F8-001, TST-F8-002, TST-F8-003, TST-F8-004, TST-F8-005, TST-F8-006, TST-F8-017, TST-F8-018 | DES-D3-01, DES-D3-04, DES-F8-01, DES-F8-02 | TASK-D3-01, TASK-F4-02 | — | sí | `src/domain/misiones.ts`, `src/domain/misiones.test.ts`, `src/features/misiones/Misiones.tsx` |
+| TASK-F8-02 | Misión semanal, racha y pausas en pantalla | REQ-F8-03 | TST-F8-007, TST-F8-008, TST-F8-021 | DES-D3-01 | TASK-D3-08, TASK-F8-01 | — | no | `src/features/misiones/Semana.tsx`, `src/features/misiones/Pausas.tsx`, `src/features/misiones/semana.test.tsx` |

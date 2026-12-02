@@ -1,5 +1,5 @@
 ---
-version: 0.1.28
+version: 0.1.29
 ---
 
 # Mapa de specs
@@ -29,6 +29,17 @@ version: 0.1.28
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
+| `specs/tareas/00-lotes.md` | 4 Tareas | 0.1.0 | borrador |
+| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.1.0 | borrador |
+| `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.1.0 | borrador |
+| `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.1.0 | borrador |
+| `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.1.0 | borrador |
+| `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.1.0 | borrador |
+| `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.1.0 | borrador |
+| `specs/tareas/F7-personaje-tareas.md` | 4 Tareas | 0.1.0 | borrador |
+| `specs/tareas/F8-misiones-tareas.md` | 4 Tareas | 0.1.0 | borrador |
+| `specs/tareas/F10-evolucion-tareas.md` | 4 Tareas | 0.1.0 | borrador |
+| `specs/tareas/F11-logros-tareas.md` | 4 Tareas | 0.1.0 | borrador |
 | `specs/tareas/` | 4 Tareas | — | sin empezar |
 | `specs/trazabilidad.md` | generado (`npm run specs:matriz`) | — | — |
 | `specs/historial.md` | changelog y revisiones | 0.1.0 | vigente |

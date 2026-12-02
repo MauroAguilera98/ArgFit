@@ -1,0 +1,14 @@
+---
+version: 0.1.0
+---
+
+# F10 · Evolución (tareas)
+
+Estado: **borrador, espera el OK de Mauro.** Deriva del diseño aprobado (`specs/diseno/`, Fase 3). Cada TASK dura un día o menos, cita sus REQ, TST y DES, y el test se escribe antes que el código. Crítico según `CLAUDE.md`. El orden de los lotes está en `specs/tareas/00-lotes.md`.
+
+Changelog: 0.1.0 (2026-12-02) primer borrador.
+
+| ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
+|---|---|---|---|---|---|---|---|---|
+| TASK-F10-01 | Funciones de evolución (atributo, test por mes, carga por ejercicio, XP por semana) y sus pantallas | REQ-F10-01, REQ-F10-02, REQ-F10-03, REQ-F10-04 | TST-F10-001, TST-F10-002, TST-F10-003, TST-F10-004, TST-F10-005, TST-F10-006, TST-F10-007, TST-F10-008 | DES-F10-01 | TASK-D3-01, TASK-D3-02 | — | no | `src/domain/evolucion.ts`, `src/domain/evolucion.test.ts`, `src/features/evolucion/Evolucion.tsx` |
+| TASK-F10-02 | Gráfico SVG accesible con vista de tabla y e2e de rendimiento con 1 año | REQ-F10-05, REQ-F10-06 | TST-F10-009, TST-F10-010, TST-F10-011, TST-F10-012 | DES-D1-06, DES-F10-02 | TASK-F10-01, TASK-F5-03 | — | no | `src/ui/Grafico.tsx`, `src/ui/grafico.test.tsx`, `e2e/evolucion.spec.ts` |
