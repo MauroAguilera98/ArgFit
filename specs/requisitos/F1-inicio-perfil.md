@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.3.0
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
-Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.7.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
+Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.8.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.2.0 (2026-12-02) D19: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D19: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -23,7 +23,7 @@ Changelog: 0.2.0 (2026-12-02) D19: días por semana de 1 a 6 (PAR-58). 0.1.1 (20
 | Edad | 18 a 100 años, entero `[SUPUESTO: tope 100 para rechazar errores de tipeo]` | sí | PAR-48 |
 | Cuestionario de aptitud | 7 respuestas sí o no (PAR-47) | sí, antes de la primera sesión | Modo prudente (REQ-F6-11) |
 | Objetivo | fuerza · movilidad y postura · equilibrado `[SUPUESTO]` | sí | F4 |
-| Experiencia | menos de 6 meses · 6 meses a 2 años · más de 2 años `[SUPUESTO: "más de 2 años" se trata como intermedio en el MVP]` | sí | F4 |
+| Nivel de experiencia | principiante · intermedio · avanzado, cada uno con una descripción de una línea (PAR-59), sin opción preseleccionada | sí | F4, F6 |
 | Lugar | gimnasio · casa con equipo | sí | F2, F4 |
 | Equipo en casa | mancuernas · bandas · barra de dominadas (al menos 1) | sí, si el lugar es casa | F2, F4 |
 | Días por semana | 1 a 6 (PAR-58) | sí | F4, F8 |

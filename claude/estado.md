@@ -5,6 +5,7 @@ Reemplaza a `handoff.md` y `pasos-al-volver.md` de Infiltown. §0 y §1 se leen 
 Fase 3 (diseño): sin empezar. Fase 2 cerrada el 2026-12-02 con el OK de Mauro (requisitos de F1 a F11 en `specs/requisitos/`, alcance 0.6.0).
 
 ## 1. Lo último
+- 2026-12-02: nivel de experiencia elegido por cada persona (PAR-59, alcance 0.8.0). Pendiente D20: carga inicial sugerida según nivel o marcas.
 - 2026-12-02: D19 (enmienda de la Fase 2): de 1 a 6 días por semana con tipos de rutina (cuerpo completo, torso/piernas, push/pull/piernas; PAR-58). Alcance 0.7.0, F1 0.2.0, F4 0.2.0.
 - 2026-12-02: Fase 2 aprobada: lote 3 (F7 a F11) con D17 y D18. Sigue la Fase 3: stack, datos, motor de reglas y plantillas concretas por día.
 - 2026-12-02: Fase 2, lote 2 (F2 a F5) aprobado, en el PR #4. Sigue el lote 3: F7 a F11 (personaje, misiones, mis datos, evolución y logros).

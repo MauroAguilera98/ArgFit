@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.3.0
 ---
 
 # F4 · Plan semanal (requisitos)
 
-Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.7.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
+Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.8.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.2.0 (2026-12-02) D19: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D19: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -55,10 +55,10 @@ Y ningún ejercicio pide barra, máquina ni polea
 
 ### REQ-F4-02 · La plantilla respeta zonas, equipo y experiencia · Must
 
-EL SISTEMA NO DEBE incluir en una plantilla ejercicios de carga alta para una zona declarada (REQ-F6-08), ejercicios sin el equipo disponible (REQ-F2-02), ni ejercicios de nivel intermedio si la persona declaró menos de 6 meses de experiencia. Cada sesión de cuerpo completo DEBE tener al menos un ejercicio de piernas o bisagra, uno de empuje y uno de tirón; cada sesión de torso, empuje y tirón; cada sesión de piernas, piernas y bisagra; cada sesión de push, empuje; cada sesión de pull, tirón. Cada semana DEBE cubrir los 5 patrones.
+EL SISTEMA NO DEBE incluir en una plantilla ejercicios de carga alta para una zona declarada (REQ-F6-08), ejercicios sin el equipo disponible (REQ-F2-02), ni ejercicios de nivel intermedio si la persona eligió el nivel principiante. Cada sesión de cuerpo completo DEBE tener al menos un ejercicio de piernas o bisagra, uno de empuje y uno de tirón; cada sesión de torso, empuje y tirón; cada sesión de piernas, piernas y bisagra; cada sesión de push, empuje; cada sesión de pull, tirón. Cada semana DEBE cubrir los 5 patrones.
 
 #### TST-F4-003 · feliz
-Dado una persona con zonas lumbar y hombro y menos de 6 meses de experiencia
+Dado una persona con zonas lumbar y hombro y nivel principiante
 Cuando se arma su plantilla de gimnasio
 Entonces no hay ejercicios de carga alta para lumbar ni hombro
 Y todos son de nivel principiante
@@ -212,7 +212,7 @@ Entonces la sesión del martes todavía figura como la de hoy
 
 ### REQ-F4-12 · Elegir el tipo de rutina · Must
 
-EL SISTEMA DEBE permitir elegir de 1 a 6 días por semana y, para esos días, cualquiera de los tipos de PAR-58, mostrando cuál es el recomendado y qué se entrena cada día. SI la persona declaró menos de 6 meses de experiencia y elige 5 o 6 días, ENTONCES EL SISTEMA DEBE avisar que conviene empezar con menos días y permitirle seguir igual (D19). EL SISTEMA NO DEBE permitir 7 días de entrenamiento por semana.
+EL SISTEMA DEBE permitir elegir de 1 a 6 días por semana y, para esos días, cualquiera de los tipos de PAR-58, mostrando cuál es el recomendado y qué se entrena cada día. SI la persona eligió el nivel principiante y elige 5 o 6 días, ENTONCES EL SISTEMA DEBE avisar que conviene empezar con menos días y permitirle seguir igual (D19). EL SISTEMA NO DEBE permitir 7 días de entrenamiento por semana.
 
 #### TST-F4-028 · feliz
 Dado un perfil de gimnasio con 3 días
@@ -221,7 +221,7 @@ Entonces ve cuerpo completo (recomendado), push/pull/piernas y torso/piernas/cue
 Y al elegir push/pull/piernas la rutina tiene un día de empuje, uno de tirón y uno de piernas
 
 #### TST-F4-029 · negativo
-Dado una persona con menos de 6 meses de experiencia
+Dado una persona de nivel principiante
 Cuando elige 6 días
 Entonces ve el aviso de empezar con menos días
 Y si confirma, queda con push/pull/piernas dos veces
@@ -235,6 +235,25 @@ Entonces el sistema explica que hace falta al menos 1 día de descanso y no lo s
 Dado una persona que elige 1 día
 Cuando se arma la rutina
 Entonces es una sesión de cuerpo completo que cubre empuje, tirón, piernas, bisagra de cadera y core
+
+### REQ-F4-13 · Recomendación según el nivel · Must
+
+EL SISTEMA DEBE mostrar en el inicio y al cambiar el nivel los días recomendados para ese nivel (principiante 2 o 3, intermedio 3 o 4, avanzado 4 a 6) sin impedir otra elección, y proponer el tipo de rutina recomendado según los días y el nivel (PAR-59). CUANDO la persona cambia de nivel, EL SISTEMA DEBE recalcular las recomendaciones (REQ-F4-08) sin cambiar la rutina sin que la persona lo acepte.
+
+#### TST-F4-032 · feliz
+Dado una persona de nivel avanzado que elige 3 días
+Cuando termina el inicio
+Entonces se propone push/pull/piernas como tipo recomendado
+
+#### TST-F4-033 · negativo
+Dado una persona de nivel principiante que elige 3 días
+Cuando termina el inicio
+Entonces se propone cuerpo completo A, B y A, y no push/pull/piernas
+
+#### TST-F4-034 · negativo
+Dado una persona que pasa de principiante a intermedio
+Cuando abre su plan
+Entonces ve la propuesta nueva (por ejemplo, sumar ejercicios de nivel intermedio) y su rutina no cambia hasta que la acepta
 
 ### REQ-F4-11 · Sesiones de movilidad y postura · Should
 
@@ -255,7 +274,7 @@ Entonces su semana sigue contando como cumplida si hizo las sesiones de fuerza q
 | Riesgo | Cómo pasa | Qué lo frena |
 |---|---|---|
 | Lastima | Una rutina propia con demasiado volumen. | Aviso de duración (REQ-F4-09); los topes de F6 limitan la carga, no el volumen `[SUPUESTO: sin tope de series por semana en el MVP]`. |
-| Lastima | Un principiante con ejercicios técnicos. | REQ-F4-02 (nivel). En la rutina propia se permite, con los topes de F6. |
+| Lastima | Un principiante con ejercicios técnicos. | REQ-F4-02 y REQ-F4-13 (nivel elegido). En la rutina propia se permite, con los topes de F6. |
 | Lastima | Aceptar sin leer una recomendación. | Nunca se proponen ejercicios de carga alta para zonas declaradas. |
 | Pierde datos | Editar o cambiar de plantilla. | REQ-F4-07. |
 | Filtra datos | No aplica: la rutina queda en el dispositivo (P2). | — |

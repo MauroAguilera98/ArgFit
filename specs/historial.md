@@ -58,6 +58,10 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F1-inicio-perfil.md` | 0.2.0 | D19: días de 1 a 6 |
 | 2026-12-02 | `specs/requisitos/F4-plan-semanal.md` | 0.2.0 | D19: tipos de rutina, REQ-F4-12 |
 | 2026-12-02 | `specs/00-index.md` | 0.1.16 | Versiones del alcance, F1 y F4 |
+| 2026-12-02 | `specs/01-alcance.md` | 0.8.0 | Nivel de experiencia elegido por la persona (PAR-59) |
+| 2026-12-02 | `specs/requisitos/F1-inicio-perfil.md` | 0.3.0 | Nivel principiante, intermedio o avanzado |
+| 2026-12-02 | `specs/requisitos/F4-plan-semanal.md` | 0.3.0 | REQ-F4-13: recomendación según el nivel |
+| 2026-12-02 | `specs/00-index.md` | 0.1.17 | Versiones del alcance, F1 y F4 |
 
 ## Revisión (cierres de TASK y de fase)
 
