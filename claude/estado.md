@@ -2,7 +2,7 @@
 Reemplaza a `handoff.md` y `pasos-al-volver.md` de Infiltown. §0 y §1 se leen al arrancar cada chat; el resto es historial (grep).
 
 ## 0. Fase actual
-Fase 3 (diseño): cierre en curso. Lotes 1 y 2 mergeados (PR #7 y #8). Segunda revisión crítica corregida en D1 0.3.0, D2 0.3.0, D3 0.4.0, F4-plan 0.4.1, F5-registro 0.2.0 y F8-misiones 0.2.1 (PR #10). Abiertas D28 a D37 (tabla al final de D3; el texto ya usa la recomendada). Falta diseño (DES) para 32 REQ de F1, F2, F3, F10 y F11: va como lote 3. Sigue: decisiones de Mauro, lote 3, tercera pasada y cierre.
+Fase 3 (diseño): cierre en curso. Lotes 1 y 2 mergeados (PR #7 y #8). Segunda revisión crítica corregida en D1 0.3.0, D2 0.3.0, D3 0.4.0, F4-plan 0.4.1, F5-registro 0.2.0 y F8-misiones 0.2.1 (PR #10). Abiertas D28 a D37 (tabla al final de D3; el texto ya usa la recomendada). Lote 3 escrito: F1-inicio, F2-biblioteca, F3-evaluacion, F10-evolucion y F11-logros (0.1.0); los 111 REQ tienen DES. Sigue: decisiones de Mauro, tercera pasada (la última de las 3) y cierre.
 
 ## 1. Lo último
 - 2026-12-02: segunda revisión crítica de la Fase 3: fallas corregidas; D28 a D37 abiertas para Mauro; hueco de DES en F1, F2, F3, F10 y F11 detectado.

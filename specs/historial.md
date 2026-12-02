@@ -118,3 +118,5 @@ version: 0.1.1
 | 2026-12-02 | `specs/diseno/F5-registro.md` | 0.2.0 | Segunda revisión crítica: alternativa por dolor sin pisar series, parseo con coma, DES-F5-04 chequeo de zonas, sesión olvidada |
 | 2026-12-02 | `specs/diseno/F8-misiones.md` | 0.2.1 | Segunda revisión crítica: M02 con la zona más débil; el chequeo con 7 o más conserva las misiones cumplidas |
 | 2026-12-02 | `specs/00-index.md` | 0.1.25 | Versiones del diseño |
+| 2026-12-02 | `specs/diseno/F1-inicio.md`, `F2-biblioteca.md`, `F3-evaluacion.md`, `F10-evolucion.md`, `F11-logros.md` | 0.1.0 | Lote 3 de la Fase 3: diseño de los 32 REQ que no tenían DES |
+| 2026-12-02 | `specs/00-index.md` | 0.1.26 | Archivos del lote 3 |

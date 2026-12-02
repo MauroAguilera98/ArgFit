@@ -1,5 +1,5 @@
 ---
-version: 0.1.25
+version: 0.1.26
 ---
 
 # Mapa de specs
@@ -24,6 +24,11 @@ version: 0.1.25
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.2.0 | en revisión |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.2.1 | en revisión |
 | `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.4.0 | en revisión |
+| `specs/diseno/F1-inicio.md` | 3 Diseño | 0.1.0 | borrador |
+| `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.1.0 | borrador |
+| `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.1.0 | borrador |
+| `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.1.0 | borrador |
+| `specs/diseno/F11-logros.md` | 3 Diseño | 0.1.0 | borrador |
 | `specs/tareas/` | 4 Tareas | — | sin empezar |
 | `specs/trazabilidad.md` | generado (`npm run specs:matriz`) | — | — |
 | `specs/historial.md` | changelog y revisiones | 0.1.0 | vigente |

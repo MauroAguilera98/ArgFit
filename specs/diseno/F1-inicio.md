@@ -1,0 +1,62 @@
+---
+version: 0.1.0
+---
+
+# F1 · Inicio y perfil (diseño)
+
+Estado: **borrador, espera la revisión y el OK de Mauro.** Es código crítico (`CLAUDE.md`): datos personales y de salud (perfil, aptitud, zonas). Deriva de `specs/requisitos/F1-inicio-perfil.md`, PAR-47, PAR-48, PAR-57 y PAR-58. Los datos están en D2 (`perfil`, `aptitud`, `confirmaciones`, `meta.inicio`) y las reglas de modo prudente en D3 (DES-D3-05). Lote 3 de la Fase 3.
+
+Changelog: 0.1.0 (2026-12-02) primer borrador.
+
+## DES-F1-01 · Aviso de salud, edad y cuestionario de aptitud
+
+Cubre: REQ-F1-01, REQ-F1-02, REQ-F1-03, REQ-F1-04
+
+- **Aviso:** el texto vive en `src/catalogo/aviso.ts` con un número de versión. Al abrir, `app/` compara `perfil.aviso.version` (o `meta.inicio.aviso` si todavía no hay perfil) con la vigente; si no coincide, el router solo deja ver la pantalla del aviso. Un solo botón "Acepto"; no hay "más tarde". Se guarda versión y fecha. Cambiar el texto sube la versión y vuelve a pedirlo, sin borrar nada. `[NECESITA ACLARACIÓN: texto final, de REQ-F1-01]`
+- **Edad:** campo numérico con teclado numérico, de 18 a 100. Hasta que la edad es válida, el aviso aceptado y la edad viven solo en `meta.inicio` (no hay perfil). Con menos de 18: pantalla que explica que la app es para mayores, botón "Corregir la edad" y nada más; no se crea `perfil` ni se guarda ninguna respuesta de aptitud. Con 18 o más se crea `perfil` con el aviso y la edad en una transacción.
+- **Aptitud:** una pantalla con las 7 preguntas de PAR-47, cada una con "Sí" y "No" sin nada elegido; "Seguir" se habilita con las 7 respondidas. Se guarda una fila nueva en `aptitud` (nunca se pisa). Con algún sí: pantalla con la recomendación de consultar a un médico y aviso de que queda el modo prudente (DES-D3-05). `[NECESITA ACLARACIÓN: texto de las 7 preguntas, de REQ-F1-03]`
+- **Salir del modo prudente:** en el perfil, "Un médico me dio el visto bueno" con confirmación; se guarda la fecha en esa fila de `aptitud`. "Volver a responder" crea otra fila; un sí nuevo sin visto bueno vuelve a prender el modo prudente desde la próxima sugerencia.
+
+## DES-F1-02 · Cuestionario de perfil
+
+Cubre: REQ-F1-05, REQ-F1-11
+
+Una pregunta por pantalla; con respuesta única, tocar la opción guarda y avanza (1 toque); con varias, opciones más "Seguir" (2 toques o más). Cada respuesta se guarda en `perfil` al tocar, en su propia transacción.
+
+| # | Pantalla | Toques en el camino más corto |
+|---|---|---|
+| 1 | Objetivo | 1 |
+| 2 | Nivel de experiencia (con la línea de PAR-59) | 1 |
+| 3 | Lugar | 1 |
+| 4 | Equipo en casa (solo si eligió casa; al menos 1) | 0 con gimnasio, 2 con casa |
+| 5 | Días por semana (1 a 6) | 1 |
+| 6 | Minutos por sesión | 1 |
+| 7 | Trabajo sentado | 1 |
+| 8 | Zonas sensibles: chips de las 7 zonas y "Ninguna" (excluyente), "Seguir" deshabilitado sin respuesta | 2 ("Ninguna" + Seguir) |
+| 9 | Sexo, con "Prefiero no decirlo" y "Saltear" | 1 |
+| 10 | Unidades (kg elegido) y "Listo" | 1 |
+
+Camino más corto: 10 toques en 9 pantallas. Con aviso (1), edad (2 dígitos + Seguir = 3) y aptitud (7 + Seguir = 8), el total desde el aviso es 22 ≤ 25. Lo cuenta un e2e (TST-F1-013).
+
+- **Un perfil:** `perfil` tiene id fijo `"yo"`; no hay pantalla para crear otro. Para empezar de cero, "Borrar todo" (DES-D2-04).
+
+## DES-F1-03 · Retomar a mitad y qué bloquea entrenar
+
+Cubre: REQ-F1-06
+
+- `meta.inicio` guarda el último paso completado. Al abrir con el inicio sin terminar, se va a la primera pantalla sin respuesta (las respuestas ya guardadas aparecen elegidas).
+- `puedeEntrenar(perfil, aptitud)` (pura, en `domain/`) es falsa mientras falten aviso vigente, edad, una fila de aptitud o la respuesta de zonas. El botón "Empezar" y la ruta de la sesión la consultan; sin ella, muestran qué falta con un acceso directo.
+
+## DES-F1-04 · Editar el perfil y unidades
+
+Cubre: REQ-F1-07, REQ-F1-08
+
+- Cada dato se edita con la misma pantalla del cuestionario. La edad no acepta menos de 18.
+- Cambiar zonas, lugar, equipo, días o minutos corre `recomendaciones` (DES-F4-06) y deja las propuestas para aceptar una por una antes de la próxima sesión; la rutina no cambia sola y el historial no se toca. Una zona nueva aplica desde la próxima sesión (la sesión en curso sigue con su foto del plan).
+- Sacar una zona: pantalla con la lista de ejercicios que vuelven a proponerse (los de carga alta para esa zona en la biblioteca y la rutina); confirmar escribe una fila de `confirmaciones` de tipo sacar-zona con su `zona`.
+- **Unidades:** cambiar kg ↔ lb cambia solo `perfil.unidades`. Las series guardan kg en centésimas y lo escrito (D2); se muestra lo escrito si coincide la unidad y, si no, la conversión con 1 lb = 0,45359237 kg redondeada al paso de visualización (0,25 kg o 0,5 lb). No se reescribe ninguna fila.
+
+## Checklist
+
+- [x] Cada DES tiene su línea "Cubre".
+- [ ] Revisión de dos verificadores críticos y OK de Mauro.
