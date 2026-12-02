@@ -147,3 +147,4 @@ version: 0.1.1
 | 2026-12-02 | `specs/diseno/F1-inicio.md`, `specs/tareas/F1-inicio-tareas.md` | 0.3.0 · 0.2.0 | D42: pantalla de términos en DES-F1-01 y TASK-F1-01 |
 | 2026-12-02 | `specs/00-index.md` | 0.1.30 | Versiones y estados |
 | 2026-12-02 | `specs/diseno/D2-datos.md`, `specs/tareas/D-base-tareas.md` | 0.4.2 · 0.1.1 | [AUTO] Lote 1: `maxAhora` solo con hechos; TASK-D1-01 suma config de Playwright, noConsole y test de dependencias |
+| 2026-12-02 | `specs/tareas/D-base-tareas.md` | 0.1.2 | [AUTO] TASK-D1-02 suma el test de la actualización con sesión en curso |

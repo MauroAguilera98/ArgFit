@@ -411,5 +411,5 @@ Totales: 112 REQ · 48 DES · 288 TST (9 con test en el código) · 39 TASK.
 | TST-F9-013 | REQ-F9-06 | feliz | TASK-D2-06 | src/data/migraciones/migraciones.test.ts |
 | TST-F9-014 | REQ-F9-06 | negativo | TASK-D2-06 | src/data/migraciones/migraciones.test.ts |
 | TST-F9-015 | REQ-F9-06 | riesgo | TASK-D2-06 | src/data/migraciones/migraciones.test.ts |
-| TST-F9-016 | REQ-F9-07 | feliz | TASK-D1-01 | src/app/sin-red.test.ts, e2e/sin-red.spec.ts |
+| TST-F9-016 | REQ-F9-07 | feliz | TASK-D1-01 | src/app/dependencias.test.ts, src/app/sin-red.test.ts, e2e/sin-red.spec.ts |
 | TST-F9-017 | REQ-F9-07 | negativo | TASK-D1-01 | e2e/sin-red.spec.ts |
