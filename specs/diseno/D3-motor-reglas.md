@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.2.0
 ---
 
 # D3 · Motor de reglas (diseño)
 
 Estado: **borrador, espera el OK de Mauro.** Las reglas de progresión de carga, dolor y zonas son código crítico (seguridad física). Deriva de `specs/01-alcance.md` 0.6.0 (PAR-01 a PAR-57) y de F6, F7 y F8. Todas las reglas son funciones puras en `src/domain/` (D1, DES-D1-02): reciben los hechos y la hora como argumentos y devuelven `{ valor, regla, datos }`.
 
-Changelog: 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-02) D19 respondida por Mauro: a) recalcular siempre. 0.1.0 (2026-12-02) primer borrador.
 
 Todos los ejemplos de este archivo se calcularon con un script (prototipo del motor) antes de escribirlos.
 
@@ -34,7 +34,7 @@ Algoritmo de `xpTotal`, determinista (REQ-F7-05):
 | Día: fuerza 100, movilidad 50, 3 misiones de 20, otra movilidad 50 | 100 + 50 + 60 = 210; la segunda movilidad recibe 40 | 250 |
 | Sesión de fuerza con 9 de 15 series | ⌊100 × 9 ÷ 15⌋ | 60 |
 
-**Decisión D19 para Mauro** (borrar con el tope del día). PAR-11 dice que borrar resta "exactamente la XP que ese registro había dado". Con el recálculo, si se borra la primera movilidad del día del ejemplo (que dio 50), la segunda deja de estar topeada y pasa de 40 a 50: el total baja 40, no 50.
+**Decisión D19** (borrar con el tope del día). **Respondida por Mauro (2026-12-02): a) recalcular siempre.** PAR-11, REQ-F5-08 y REQ-F7-04 quedan enmendados con esta aclaración. PAR-11 dice que borrar resta "exactamente la XP que ese registro había dado". Con el recálculo, si se borra la primera movilidad del día del ejemplo (que dio 50), la segunda deja de estar topeada y pasa de 40 a 50: el total baja 40, no 50.
 - a) **Recalcular siempre** (recomendada): el total es siempre el que sale de los registros que quedan, P5 se cumple sin excepciones, y el caso solo pasa en días que tocaron el tope. La explicación lo dice ("la otra movilidad ahora suma 10 más").
 - b) Libro de XP: cada registro guarda la XP que dio y borrar resta eso; recalcular desde cero puede dar distinto que el libro después de un borrado, lo que choca con REQ-F7-05.
 - c) Recalcular, pero sin que un borrado suba la XP de otro registro del mismo día: más reglas, más difícil de explicar.
@@ -156,5 +156,5 @@ racha(semanas, pausas, ahora): number             // PAR-54
 - [x] Cada DES tiene su línea "Cubre".
 - [x] Ejemplos calculados con el prototipo del motor.
 - [x] Orden de prioridad de F6 explícito.
-- [ ] D19 respondida por Mauro.
+- [x] D19 respondida por Mauro: a).
 - [ ] Revisión de dos verificadores críticos y OK de Mauro.

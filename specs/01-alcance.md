@@ -1,12 +1,12 @@
 ---
-version: 0.6.0
+version: 0.7.0
 ---
 
 # ArgFit · Alcance y reglas del juego (Fase 1)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.3.3).** Cualquier cambio pasa por versión y changelog.
 
-Changelog: 0.6.0 (2026-12-02) D17: Disciplina cuenta solo los días de entrenamiento (PAR-29). 0.5.0 (2026-12-02) D15: el peso muerto rumano (con mancuernas y a una pierna) se suma a la lista lumbar de PAR-43. 0.4.0 (2026-12-02) D11: Mauro aprueba las listas de carga alta de cervical, hombro, codo y muñeca, cadera, rodilla y tobillo (PAR-43). 0.3.3 (2026-12-02) OK de Mauro; D7 (lista lumbar como está) y D9 (gimnasio y casa con equipo) cerradas. 0.3.2 (2026-12-02) Mauro confirma el enfoque general: cada persona edita su rutina cuando quiera y la app recomienda según lo que declara (F4, PAR-57). 0.3.1 (2026-12-02) D10 decidida: grupo de prueba primero. 0.3.0 (2026-12-02) la app es para todo público: el onboarding pregunta lugar, equipo, días y zonas sensibles a cada persona, y las reglas se adaptan a lo que declare; las respuestas de Mauro pasan a ser su perfil de usuario de prueba; cuestionario de aptitud, edad mínima y ajuste por sexo; lanzamiento público condicionado (D10). 0.2.0 (2026-12-02) respuestas de Mauro: rutina por plantilla o propia con recomendaciones, gimnasio, lesión lumbar, rango que baja solo tras inactividad larga y re-test, sin validación profesional en el corto plazo, estándares de fuerza elegidos por Claude. 0.1.0 (2026-12-01) primer borrador.
+Changelog: 0.7.0 (2026-12-02) D19: al borrar un registro, la XP se recalcula con los registros que quedan (PAR-11). 0.6.0 (2026-12-02) D17: Disciplina cuenta solo los días de entrenamiento (PAR-29). 0.5.0 (2026-12-02) D15: el peso muerto rumano (con mancuernas y a una pierna) se suma a la lista lumbar de PAR-43. 0.4.0 (2026-12-02) D11: Mauro aprueba las listas de carga alta de cervical, hombro, codo y muñeca, cadera, rodilla y tobillo (PAR-43). 0.3.3 (2026-12-02) OK de Mauro; D7 (lista lumbar como está) y D9 (gimnasio y casa con equipo) cerradas. 0.3.2 (2026-12-02) Mauro confirma el enfoque general: cada persona edita su rutina cuando quiera y la app recomienda según lo que declara (F4, PAR-57). 0.3.1 (2026-12-02) D10 decidida: grupo de prueba primero. 0.3.0 (2026-12-02) la app es para todo público: el onboarding pregunta lugar, equipo, días y zonas sensibles a cada persona, y las reglas se adaptan a lo que declare; las respuestas de Mauro pasan a ser su perfil de usuario de prueba; cuestionario de aptitud, edad mínima y ajuste por sexo; lanzamiento público condicionado (D10). 0.2.0 (2026-12-02) respuestas de Mauro: rutina por plantilla o propia con recomendaciones, gimnasio, lesión lumbar, rango que baja solo tras inactividad larga y re-test, sin validación profesional en el corto plazo, estándares de fuerza elegidos por Claude. 0.1.0 (2026-12-01) primer borrador.
 
 ## 1. Contexto
 
@@ -70,7 +70,7 @@ Una feature está terminada cuando:
 | PAR-08 | XP para pasar del nivel n al n+1 | 200 + 50 × (n − 1) | XP | Curva lineal suave: los primeros niveles llegan rápido y después cada nivel cuesta un poco más, sin muros. |
 | PAR-09 | Nivel máximo | 100 | nivel | Con una semana tipo (PAR-10) se llega en unos 6 años: alcanza para que no se termine. |
 | PAR-10 | Semana tipo de referencia | 3 fuerza + 2 movilidad + 70 % de misiones diarias + la semanal = 844 | XP por semana | Base para calibrar la curva. Con esa semana: nivel 10 a las 4,3 semanas, nivel 20 a las 14,6, nivel 50 a las 81. |
-| PAR-11 | Pérdida de XP o nivel por faltar | 0 | XP | P4. Solo se resta XP si borrás un registro, y es exactamente la XP que ese registro había dado. |
+| PAR-11 | Pérdida de XP o nivel por faltar | 0 | XP | P4. Solo se resta XP si borrás un registro, y es exactamente la XP que ese registro había dado. La XP del día se recalcula con los registros que quedan: si otro registro de ese día estaba recortado por el tope (PAR-06), recupera lo que le faltaba (D19). |
 
 Ejemplos (calculados con un script): nivel 2 pide 200 XP; nivel 5, 1.100 XP acumulados; nivel 10, 3.600; nivel 20, 12.350; nivel 50, 68.600; nivel 100, 262.350.
 

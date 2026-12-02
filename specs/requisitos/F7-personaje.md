@@ -1,12 +1,12 @@
 ---
-version: 0.2.1
+version: 0.3.0
 ---
 
 # F7 · Personaje: XP, nivel y atributos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.6.0 (F7, P4, P5, PAR-01 a PAR-29, PAR-41, PAR-42, PAR-49, PAR-55). XP, niveles y atributos no son código crítico (`claude/agentes.md` §1.1), pero son funciones puras con tests de invariantes.
 
-Changelog: 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -88,7 +88,7 @@ Entonces el día queda en 250 XP
 
 ### REQ-F7-04 · Nivel · Must
 
-EL SISTEMA DEBE calcular el nivel con la XP total según PAR-08, hasta el nivel 100 (PAR-09). Faltar NUNCA DEBE restar XP ni nivel (PAR-11); solo borrar un registro resta exactamente la XP que ese registro había dado.
+EL SISTEMA DEBE calcular el nivel con la XP total según PAR-08, hasta el nivel 100 (PAR-09). Faltar NUNCA DEBE restar XP ni nivel (PAR-11); solo borrar un registro resta exactamente la XP que ese registro había dado, salvo que otro registro del mismo día estuviera recortado por el tope diario: ese recupera lo que le faltaba (D19).
 
 #### TST-F7-010 · feliz
 Dado 449 XP

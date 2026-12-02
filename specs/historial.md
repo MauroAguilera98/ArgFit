@@ -67,3 +67,8 @@ version: 0.1.1
 | 2026-12-02 | `specs/diseno/D2-datos.md` | 0.1.0 | Fase 3, lote 1: esquema de IndexedDB v1, guardar sin perder ni duplicar, dos pestañas, formato de exportación, migraciones con fixtures, persistencia y fechas |
 | 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.1.0 | Fase 3, lote 1: XP y nivel, atributos, sugerencia de carga, dolor y bloqueos, zonas y modo prudente, test de propiedades, racha; decisión D19 abierta |
 | 2026-12-02 | `specs/00-index.md` | 0.1.16 | Archivos de diseño del lote 1 |
+| 2026-12-02 | `specs/01-alcance.md` | 0.7.0 | D19: al borrar, la XP del día se recalcula con lo que queda (PAR-11) |
+| 2026-12-02 | `specs/requisitos/F5-registro-sesion.md` | 0.2.0 | D19 en REQ-F5-08 |
+| 2026-12-02 | `specs/requisitos/F7-personaje.md` | 0.3.0 | D19 en REQ-F7-04 |
+| 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.2.0 | D19 respondida: a) recalcular siempre |
+| 2026-12-02 | `specs/00-index.md` | 0.1.17 | Versiones por D19 |
