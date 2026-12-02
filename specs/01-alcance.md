@@ -1,0 +1,193 @@
+---
+version: 0.3.3
+---
+
+# ArgFit · Alcance y reglas del juego (Fase 1)
+
+Estado: **aprobado por Mauro el 2026-12-02 (0.3.3).** Cualquier cambio pasa por versión y changelog.
+
+Changelog: 0.3.3 (2026-12-02) OK de Mauro; D7 (lista lumbar como está) y D9 (gimnasio y casa con equipo) cerradas. 0.3.2 (2026-12-02) Mauro confirma el enfoque general: cada persona edita su rutina cuando quiera y la app recomienda según lo que declara (F4, PAR-57). 0.3.1 (2026-12-02) D10 decidida: grupo de prueba primero. 0.3.0 (2026-12-02) la app es para todo público: el onboarding pregunta lugar, equipo, días y zonas sensibles a cada persona, y las reglas se adaptan a lo que declare; las respuestas de Mauro pasan a ser su perfil de usuario de prueba; cuestionario de aptitud, edad mínima y ajuste por sexo; lanzamiento público condicionado (D10). 0.2.0 (2026-12-02) respuestas de Mauro: rutina por plantilla o propia con recomendaciones, gimnasio, lesión lumbar, rango que baja solo tras inactividad larga y re-test, sin validación profesional en el corto plazo, estándares de fuerza elegidos por Claude. 0.1.0 (2026-12-01) primer borrador.
+
+## 1. Contexto
+
+| Tema | Definición |
+|---|---|
+| Para quién | Cualquier persona adulta que entrena sola, sin entrenador, de principiante a intermedia. Cada una declara su lugar de entrenamiento, equipo, días y zonas sensibles, y la app se adapta. Mauro es el primer usuario y el perfil de prueba principal. `[SUPUESTO: un perfil por dispositivo; solo en español en el MVP]` |
+| Qué es | Una app para entrenar fuerza, movilidad y postura donde tu personaje sube de nivel con tus registros y medidas reales. |
+| Plataforma | Web app instalable (PWA), pensada para el celular durante el entrenamiento; también se usa en escritorio. Funciona sin conexión. |
+| Objetivo del MVP | Que Mauro y un grupo de prueba entrenen al menos 3 veces por semana durante 8 semanas seguidas usando solo la app, que vean mejorar sus medidas de fuerza, movilidad y postura, y que nadie reporte una lesión causada por una sugerencia de la app. |
+| Equipo | Mauro decide; Claude especifica e implementa. Una persona, plan Pro. No hay un profesional de la salud en el proyecto en el corto plazo. |
+| Dónde entrena | Lo elige cada persona en el inicio: gimnasio completo o casa con equipo básico (mancuernas, bandas, barra de dominadas) Solo peso corporal queda para después del MVP (D9). Días por semana (2, 3 o 4) y minutos por sesión (30, 45 o 60), también a elección. Mauro: gimnasio. |
+| Salud y postura | Cada persona puede declarar zonas sensibles o lesiones: lumbar, cervical, hombro, codo y muñeca, cadera, rodilla, tobillo. Las reglas de §3.4 se aplican por zona. La lumbar es la primera zona que se especifica completa, porque es el caso de Mauro y uno de los más comunes. La postura se trabaja por salud general. |
+| Quién arma la rutina | Cada persona elige una rutina plantilla o carga la suya. La app recomienda: ajusta cargas, suma movilidad y postura según el test, propone alternativas para ejercicios contraindicados y avisa si a la rutina le falta un patrón de movimiento. |
+| Negocio | Sin precios, pagos ni publicidad en el MVP. |
+| Referencia | Investigación de mercado: https://claude.ai/artifact/JR1L3DD4XPdXHavJGD4Mf9. Se toman ideas del género, sin copiar nombres, textos, arte ni interfaz de otras apps. |
+
+## 2. Principios
+
+Todo requisito, diseño y test se valida contra estos principios. Si dos chocan, gana el de número menor.
+
+| ID | Principio | Cómo se mide |
+|---|---|---|
+| P1 | **Seguridad física primero.** La app no diagnostica ni trata. La progresión de carga tiene topes numéricos (PAR-30 a PAR-38). El dolor o una lesión declarada siempre ganan sobre la progresión. La app avisa con claridad que no reemplaza a un profesional, y hace un cuestionario de aptitud antes del primer entrenamiento (PAR-47). Como las reglas de salud no las validó un profesional, son conservadoras por defecto y el lanzamiento público espera a esa revisión (PAR-45, D10). | 0 sugerencias de carga por encima de los topes en los tests de reglas. Aviso aceptado antes del primer uso. Dolor ≥ PAR-34 corta el ejercicio en el 100 % de los casos. |
+| P2 | **Privacidad.** Los datos personales y de salud quedan en el dispositivo. No sale nada sin consentimiento explícito. Exportar y borrar todo se puede en cualquier momento. | 0 pedidos de red con datos del usuario en el MVP. Exportar completo en ≤ 3 toques. Borrar todo deja 0 registros. |
+| P3 | **Integridad de datos.** Ninguna sesión, medida o XP se pierde ni se duplica: sin conexión, al cerrar a mitad de guardar, al actualizar la app o al migrar datos. | 0 pérdidas y 0 duplicados en los tests de cierre a mitad, doble tap, dos pestañas y migración. Una serie queda guardada ≤ 1 s después de confirmarla. |
+| P4 | **Motivar sin castigar.** Faltar nunca te quita nivel, XP ni rangos. Nada de progreso pago, urgencia falsa ni patrones oscuros. El descanso planificado cuenta como cumplido. | 0 reglas que resten XP, nivel o rango por inactividad. 0 temporizadores de urgencia o mensajes de culpa. |
+| P5 | **Progreso honesto.** Atributos y niveles salen de registros y medidas reales, con reglas deterministas: los mismos datos dan siempre el mismo resultado, y cada número explica de dónde sale. | Recalcular desde cero da el mismo XP, nivel y atributos. Cada atributo muestra su fórmula y sus datos fuente. |
+| P6 | **Móvil primero y accesible.** | Ver presupuestos en PAR-60 a PAR-67. |
+
+### Definition of Done global
+
+Una feature está terminada cuando:
+1. Cada REQ tiene al menos un TST feliz y uno negativo, y pasan en la CI.
+2. Pasa las baterías de la Fase 2 que le aplican (datos, tiempo, reglas, seguridad física, UI, rendimiento), o la spec justifica por qué no aplican.
+3. Funciona sin conexión y en una pantalla de 360 px, con teclado y lector de pantalla.
+4. Cumple los presupuestos de P6.
+5. `npm run specs` y `npm run specs:matriz` no muestran huecos para esa feature.
+6. Si es código crítico, tiene la revisión de dos verificadores críticos y el OK de Mauro.
+7. Mauro la probó en su celular.
+
+## 3. Reglas del juego
+
+### 3.1 Cómo encaja todo
+
+- **Nivel general**: sale de la XP total, que se gana entrenando, haciendo movilidad y cumpliendo misiones. Mide **constancia**. Nunca baja.
+- **Atributos** (Fuerza, Movilidad, Postura, Resistencia, Disciplina): cada uno es un puntaje de 0 a 100 que sale de medidas reales. Miden **cómo está tu cuerpo**. Cada atributo tiene un rango de E a S.
+- **Misiones y racha semanal**: dan una razón para abrir la app hoy y suman XP y Disciplina.
+- No hay monedas, equipo ni tienda: todo lo que se muestra tiene un uso y se explica.
+
+### 3.2 XP y niveles
+
+| ID | Nombre | Valor | Unidad | Por qué |
+|---|---|---|---|---|
+| PAR-01 | XP por sesión de fuerza completada | 100 | XP | Es la acción principal; vale lo mismo larga o corta para no premiar el sobreentrenamiento. |
+| PAR-02 | XP por sesión de fuerza incompleta | 100 × series hechas ÷ series planificadas, redondeado hacia abajo | XP | Cortar a la mitad (por dolor, tiempo o cansancio) suma lo hecho, sin castigo. |
+| PAR-03 | XP por sesión de movilidad o postura completada | 50 | XP | Sesiones más cortas (8 a 20 min), pero igual de importantes para el objetivo. |
+| PAR-04 | XP por misión diaria cumplida | 20 | XP | Recompensa chica y frecuente. |
+| PAR-05 | XP por misión semanal cumplida | 150 | XP | Premia la semana completa, no cada día. |
+| PAR-06 | Tope de XP por día | 250 | XP | Entrenar dos veces el mismo día no da más: no incentiva el sobreentrenamiento. Cubre 1 fuerza + 1 movilidad + 3 misiones (210). |
+| PAR-07 | Sesiones de fuerza que dan XP por día | 1 | sesión | Misma razón que PAR-06. Una segunda sesión se registra igual, sin XP. |
+| PAR-08 | XP para pasar del nivel n al n+1 | 200 + 50 × (n − 1) | XP | Curva lineal suave: los primeros niveles llegan rápido y después cada nivel cuesta un poco más, sin muros. |
+| PAR-09 | Nivel máximo | 100 | nivel | Con una semana tipo (PAR-10) se llega en unos 6 años: alcanza para que no se termine. |
+| PAR-10 | Semana tipo de referencia | 3 fuerza + 2 movilidad + 70 % de misiones diarias + la semanal = 844 | XP por semana | Base para calibrar la curva. Con esa semana: nivel 10 a las 4,3 semanas, nivel 20 a las 14,6, nivel 50 a las 81. |
+| PAR-11 | Pérdida de XP o nivel por faltar | 0 | XP | P4. Solo se resta XP si borrás un registro, y es exactamente la XP que ese registro había dado. |
+
+Ejemplos (calculados con un script): nivel 2 pide 200 XP; nivel 5, 1.100 XP acumulados; nivel 10, 3.600; nivel 20, 12.350; nivel 50, 68.600; nivel 100, 262.350.
+
+### 3.3 Atributos y rangos
+
+| ID | Nombre | Valor | Unidad | Por qué |
+|---|---|---|---|---|
+| PAR-20 | Escala de cada atributo | 0 a 100, entero | puntos | Una escala común para comparar y mostrar rangos. |
+| PAR-21 | Rangos por puntaje | E 0–19 · D 20–39 · C 40–59 · B 60–74 · A 75–89 · S 90–100 | puntos | Los rangos altos son más angostos: cuestan más, como en la vida real. |
+| PAR-22 | Rango que se muestra | El mejor alcanzado, mientras haya datos recientes de ese atributo. El puntaje actual se muestra al lado. | — | P4: faltar unas semanas no te quita el rango. P5: el puntaje actual sigue siendo honesto. |
+| PAR-41 | Inactividad que pone un rango "a revalidar" | 8 semanas sin datos nuevos de ese atributo (sesiones con sus ejercicios, o su test) | semanas | Decisión de Mauro: el rango puede bajar, pero solo después de mucho tiempo sin entrar. Coincide con la regresión más fuerte de PAR-37. |
+| PAR-42 | Cómo se revalida | La app propone el test de ese atributo (o una sesión con sus ejercicios base). El nuevo rango sale de esa medida, aunque sea más bajo. Hasta que se haga, el rango se muestra atenuado con la etiqueta "a revalidar", sin bajar. | — | El rango baja por una medida real, nunca por un temporizador (P4 y P5). |
+| PAR-23 | Fuerza | Promedio de los puntajes de los ejercicios base registrados. Puntaje de un ejercicio = 100 × mín(1, 1RM estimado ÷ peso corporal ÷ estándar del ejercicio). | puntos | Normalizar por ejercicio y por peso corporal evita rangos injustos entre ejercicios (la queja principal de las apps de rangos de fuerza). |
+| PAR-24 | Fórmula del 1RM estimado | peso × (1 + reps ÷ 30) (Epley), solo con series de 1 a 10 reps | kg | Fórmula estándar; arriba de 10 reps es poco precisa. |
+| PAR-25 | Estándares para puntaje 100 (× peso corporal) | Sentadilla 2,5 · Peso muerto 3,0 · Press banca 1,75 · Press militar 1,1 · Remo con apoyo 1,5 · Dominada (peso corporal + lastre) 1,8 · Prensa de piernas 5,0 · Hip thrust 3,0 | × peso corporal | Elegidos por Claude a pedido de Mauro. 100 puntos ≈ nivel de élite amateur de las tablas públicas de fuerza relativa, así S (90+) cuesta años y la escala no se satura rápido (la queja de las apps de rangos de fuerza). Con esto, en sentadilla: 0,5 × peso corporal → 20 (D), 1,0 → 40 (C), 1,5 → 60 (B), 2,0 → 80 (A), 2,25 → 90 (S). Prensa e hip thrust tienen estándares más altos porque se mueve más peso con menos carga en la columna: son las alternativas para quien declara la zona lumbar. Ejemplo: sentadilla 80 kg × 8 con 75 kg de peso corporal → 1RM 101,3 kg → 54 (C). `[SUPUESTO: se recalibran después de 4 semanas de datos reales si algún ejercicio queda desparejo]` |
+| PAR-49 | Ajuste de los estándares por sexo | Sexo declarado opcional. Mujer: estándares × 0,70. Hombre: × 1,00. Sin dato: × 0,85. | factor | Las tablas públicas de fuerza relativa muestran diferencias grandes entre sexos; sin ajuste, los rangos serían injustos para la mitad del público. El dato queda en el dispositivo (P2). `[SUPUESTO: factores aproximados, se recalibran con datos]` |
+| PAR-26 | Movilidad | 5 zonas (hombros, columna torácica, cadera, isquiotibiales, tobillos), autoevaluadas con foto guía de 0 a 4 por lado. Zona = el lado peor. Atributo = 100 × suma ÷ 20. Las pruebas no cargan la zona lumbar: isquiotibiales con elevación de pierna boca arriba, no tocando la punta de los pies de pie. | puntos | Usar el lado peor marca la asimetría como lo que hay que mejorar. Ejemplo: 2, 3, 1, 2, 3 → 55 (C). |
+| PAR-27 | Postura | Chequeo de 4 ítems (test de pared para cabeza, hombros, zona lumbar y pelvis) de 0 a 3 cada uno. Atributo = 100 × suma ÷ 12. | puntos | Autoevaluación simple con foto guía, sin cámara en el MVP. |
+| PAR-28 | Resistencia | Promedio de dos pruebas: flexiones seguidas con buena técnica (40 = 100 puntos) y plancha frontal (180 s = 100 puntos). La plancha se corta ante cualquier dolor lumbar y cuenta el tiempo hasta ahí. | puntos | Medida real y repetible, en vez de inferirla del volumen (que ya cuenta en XP y Disciplina). |
+| PAR-29 | Disciplina | 100 × (sesiones hechas + descansos planificados respetados) ÷ días planificados, en las últimas 4 semanas sin contar semanas de pausa. | puntos | Mide la constancia. Las semanas de pausa declarada (vacaciones, enfermedad) no cuentan. |
+| PAR-39 | Frecuencia del re-test de movilidad, postura y resistencia | Cada 4 semanas se sugiere; nunca se obliga | semanas | La mejora tarda semanas en verse; re-testear más seguido mete ruido. |
+
+### 3.4 Progresión de carga y seguridad física
+
+Todo lo de esta sección es consejo de salud: **lo decide Mauro**. No hay validación profesional en el corto plazo (D5), así que los valores son conservadores. Como la app es para todo público, cada regla se aplica según lo que la persona declara, y en caso de duda gana la opción más prudente.
+
+| ID | Nombre | Valor | Unidad | Por qué |
+|---|---|---|---|---|
+| PAR-30 | Método de progresión | Doble progresión: cada ejercicio tiene un rango de reps (ej. 6 a 10). Cuando todas las series llegan al tope con 2 o más reps en reserva (RIR), sube la carga. | — | Simple, predecible y sin IA. |
+| PAR-31 | Aumento de carga por paso | Tren inferior +2,5 kg · tren superior +1,25 kg (o el menor salto disponible del equipo) | kg | Saltos chicos y constantes. |
+| PAR-32 | Tope de aumento por sesión | 5 % de la carga anterior por ejercicio | % | Que ningún salto sea brusco, aunque el redondeo del equipo empuje para arriba. Si el menor salto supera el 5 %, se suben reps en vez de carga. |
+| PAR-33 | Tope de aumento por semana | 10 % por ejercicio | % | Límite duro, aunque la persona lo intente forzar a mano: la app avisa y pide confirmar. |
+| PAR-34 | Dolor que corta un ejercicio | Dolor ≥ 4 de 10, o dolor punzante | escala 0–10 | Se registra en cada ejercicio. El ejercicio se corta, se sugiere una alternativa sin esa zona y no se suma carga en ese patrón por 2 sesiones. |
+| PAR-35 | Dolor que bloquea un ejercicio | Dolor ≥ 7 de 10, o dolor ≥ 4 en 2 sesiones seguidas | escala 0–10 | El ejercicio queda bloqueado hasta que la persona lo desbloquee confirmando el aviso, y la app sugiere consultar a un profesional. |
+| PAR-36 | Bajada por mala sesión | −10 % si 2 sesiones seguidas no llegan al mínimo del rango de reps o terminan con 0 RIR | % | Fatiga acumulada: bajar un poco y volver a subir. |
+| PAR-37 | Regresión después de una pausa (por patrón de movimiento) | 14–27 días: −10 % · 28–55 días: −20 % · 56 días o más: −30 % | días · % | `[SUPUESTO]` Volver más liviano después de un parón reduce el riesgo de lesión. |
+| PAR-38 | Zona sensible o lesión declarada | Los ejercicios con carga alta para esa zona no se proponen; si ya estaban en la rutina, se marcan y se sugiere una alternativa. La persona puede mantenerlos confirmando una vez por ejercicio. Las zonas se pueden declarar o sacar en cualquier momento. | — | La lesión gana sobre la progresión (P1). Las listas por zona las aprueba Mauro. |
+| PAR-43 | Ejercicios de carga alta por zona | Cada ejercicio de la biblioteca lleva etiquetas de las zonas que carga mucho. Lumbar (completa):  peso muerto convencional, buenos días, sentadilla trasera con barra, remo con barra inclinado, press militar de pie con barra. Alternativas sugeridas: hip thrust, prensa, sentadilla goblet, remo con apoyo en el pecho, press sentado con respaldo. Cervical, hombro, codo y muñeca, cadera, rodilla y tobillo: las listas se arman en la Fase 2 con la biblioteca (F2). | — | Lista lumbar aprobada por Mauro (D7); las demás las aprueba en la Fase 2. Listas conservadoras armadas sin un profesional. En lumbar son ejercicios donde la columna sostiene mucha carga o se inclina con peso. |
+| PAR-44 | Progresión en ejercicios de carga alta para una zona declarada, mantenidos a mano | Tope por sesión 2,5 % y por semana 5 % (la mitad de PAR-32 y PAR-33) · RIR mínimo para subir: 3 | % · reps | Si la persona decide hacerlos igual, la app sube más despacio y deja más margen. |
+| PAR-45 | Condición para el lanzamiento público | Decisión de Mauro (D10): el MVP se usa con un grupo de prueba de hasta 20 personas conocidas; el lanzamiento público (tiendas o link abierto) espera a que un profesional (kinesiólogo o profesor de educación física) revise PAR-30 a PAR-48 y los textos de salud. | personas | Una regla mal calibrada lastima a alguien que Mauro no conoce y no puede avisar. Con un grupo chico, los problemas aparecen y se corrigen antes. |
+| PAR-46 | Chequeo de zonas declaradas antes de entrenar | Una pregunta de dolor de 0 a 10 por cada zona declarada al empezar cada sesión (con 1 zona, un toque). Con 4 o más, ese día la app propone solo ejercicios sin carga alta para esa zona y una sesión de movilidad suave; con 7 o más, propone descansar y sugiere consultar a un profesional. | escala 0–10 | Un toque por sesión. El dolor del día gana sobre el plan (P1), sin perder XP: elegir la sesión suave suma XP normal. |
+| PAR-47 | Cuestionario de aptitud | 7 preguntas de sí o no antes del primer entrenamiento (problema cardíaco, dolor en el pecho, mareos o desmayos, problema óseo o articular que empeore con ejercicio, medicación para presión o corazón, embarazo, otra razón médica). Con algún sí: la app recomienda consultar a un médico antes de empezar y aplica topes a la mitad (como PAR-44) en todos los ejercicios hasta que la persona confirme que tiene el visto bueno. Se puede responder de nuevo en cualquier momento. | preguntas | `[SUPUESTO: inspirado en los cuestionarios de aptitud física de uso público; el texto final lo aprueba Mauro]`. Es la protección mínima para un público general sin profesional en el proyecto. |
+| PAR-48 | Edad mínima | 18 | años | Las reglas y estándares están pensados para adultos. Menores de 18 no pueden crear el perfil. |
+| PAR-40 | Rangos válidos de entrada | Carga 0–500 kg (paso 0,25) · reps 1–100 · RIR 0–5 · peso corporal 30–250 kg · dolor 0–10 · plancha 0–600 s | — | Rechazar errores de tipeo (999 kg, 0 reps, negativos). Se elige kg o lb; internamente se guarda en kg. |
+
+### 3.5 Misiones y racha
+
+| ID | Nombre | Valor | Unidad | Por qué |
+|---|---|---|---|---|
+| PAR-50 | Misiones diarias | 3 por día, salen del plan: ej. "completá la sesión de hoy", "10 min de movilidad de cadera", "chequeo de postura de 2 min". En día de descanso son livianas (caminar, respirar, estirar). | misiones | Una razón para abrir la app cada día, siempre alineada con el plan. |
+| PAR-51 | Misión semanal | 1 por semana: cumplir la semana del plan (PAR-53) | misión | Premia la semana completa. |
+| PAR-52 | Misión no cumplida | Vence sin consecuencia: no resta XP ni rachas | — | P4. |
+| PAR-53 | Semana cumplida | ≥ 2/3 de las sesiones planificadas (redondeado para arriba: 2 de 3, 3 de 4) | sesiones | Deja margen para un imprevisto por semana. |
+| PAR-54 | Racha | Semanas cumplidas seguidas. Una semana no cumplida la corta; una semana de pausa declarada la congela. No se compra ni se recupera pagando. | semanas | Racha semanal en vez de diaria: el descanso es parte del plan. |
+| PAR-55 | Inicio del día y de la semana | Día: 04:00 hora local. Semana: lunes 04:00. | hora | Entrenar a las 00:30 cuenta para el día anterior. |
+| PAR-57 | Cuándo se recalculan las recomendaciones | Al cambiar el perfil (zonas sensibles, lugar, equipo, días o duración), al terminar un test o re-test, y al editar la rutina. Las recomendaciones se proponen; nunca cambian la rutina sin que la persona las acepte, salvo quitar un ejercicio bloqueado por dolor (PAR-35). | — | Mauro: la app es general y cada uno va editando su rutina con recomendaciones según lo que declara (poca movilidad, problemas en una zona). |
+| PAR-56 | Pausas declaradas | Hasta 4 semanas seguidas por pausa, sin límite de pausas por año | semanas | Vacaciones o enfermedad no rompen la racha ni bajan Disciplina. |
+
+### 3.6 Presupuestos de P6
+
+| ID | Nombre | Valor | Unidad | Por qué |
+|---|---|---|---|---|
+| PAR-60 | Primera carga | < 2 s en celular de gama media con 4G | s | Abrir la app en el gimnasio no puede ser un trámite. |
+| PAR-61 | Carga ya instalada, sin conexión | < 1 s | s | Uso diario. |
+| PAR-62 | JavaScript inicial | ≤ 200 KB comprimido | KB | Sostiene PAR-60. |
+| PAR-63 | Ancho mínimo | 360 px sin scroll horizontal | px | Celulares chicos. |
+| PAR-64 | Contraste | WCAG 2.2 AA (4,5:1 texto, 3:1 elementos grandes), en modo claro y oscuro | relación | Legible con transpiración y luz de gimnasio. |
+| PAR-65 | Objetivos táctiles | ≥ 44 × 44 px | px | Usarla con las manos cansadas. |
+| PAR-66 | Registrar una serie | ≤ 3 toques si repite la carga y las reps de la serie anterior | toques | Que registrar no corte el entrenamiento. |
+| PAR-67 | Historial grande | Con 1 año de datos (≈ 200 sesiones, 5.000 series) el historial abre en < 1 s | s | Que la app no se ponga lenta con el uso. |
+
+## 4. Features del MVP
+
+En orden de prioridad. Cada una tendrá su archivo de requisitos en la Fase 2.
+
+| ID | Feature | Qué incluye | Prioridad |
+|---|---|---|---|
+| F1 | Inicio y perfil | Aviso de salud aceptado, edad (PAR-48), cuestionario de aptitud (PAR-47) y cuestionario de menos de 2 minutos: objetivo, experiencia, lugar y equipo, días y duración, trabajo sentado, zonas sensibles, sexo opcional y unidades kg o lb. Todo se puede editar después. | Must |
+| F2 | Biblioteca de ejercicios | ~80 ejercicios para gimnasio y casa con equipo básico, con etiquetas (músculo, patrón, equipamiento, zona de movilidad, nivel, zonas que carga) y alternativas por zona sensible. Texto propio, sin videos en el MVP. | Must |
+| F3 | Evaluación inicial y re-test | Test de movilidad (5 zonas por lado), chequeo de postura (4 ítems), resistencia (flexiones y plancha) y marcas de fuerza opcionales. Historial de cada test. | Must |
+| F4 | Plan semanal | Elegir una rutina plantilla según lugar, días (2, 3 o 4) y duración (ej. Full Body 2 o 3 días, Upper/Lower 4 días) o cargar una propia. La app recomienda: calentamiento de movilidad y cierre de postura según las zonas más débiles del test, alternativas para ejercicios que cargan una zona declarada y un aviso si a la rutina le falta un patrón (empuje, tirón, piernas, bisagra de cadera, core). Cada persona edita su rutina cuando quiera (sumar, sacar o cambiar ejercicios), y las recomendaciones se recalculan cada vez que cambia lo que declaró (PAR-57). | Must |
+| F5 | Registro de sesión | Series con carga, reps, RIR y dolor, funciona sin conexión, guarda cada serie al confirmarla y se recupera si se cierra a mitad. | Must |
+| F6 | Progresión y seguridad | Reglas de PAR-30 a PAR-49: próxima carga sugerida, topes, cortes por dolor, chequeo de zonas declaradas, cuestionario de aptitud, regresión después de una pausa, lesiones declaradas. | Must |
+| F7 | Personaje: XP, nivel y atributos | Reglas de PAR-01 a PAR-29 y PAR-41 a PAR-42, pantalla de personaje con nivel, 5 atributos con rango y de dónde sale cada número. | Must |
+| F8 | Misiones y racha | Reglas de PAR-50 a PAR-56, incluidas las pausas declaradas. | Should |
+| F9 | Mis datos | Exportar todo a un archivo, importarlo y borrar todo. Aviso si el navegador puede borrar los datos y recordatorio de exportar. | Must |
+| F10 | Evolución | Gráficos simples de cada atributo, carga por ejercicio y XP por semana. | Should |
+| F11 | Logros | Insignias por hitos reales (primera sesión, 10 sesiones, primera semana cumplida, subir un rango). | Could |
+
+La instalación como app y el uso sin conexión no son una feature aparte: los cubren P3, P6 y el diseño base de la Fase 3.
+
+### Fuera de alcance del MVP
+
+- Cámara: contador de reps y análisis de postura.
+- Cuentas, servidor y sincronización entre dispositivos.
+- Amigos, rankings, gremios, jefes, equipo, monedas o tienda.
+- Recomendaciones con IA y generación automática de rutinas desde cero.
+- Lanzamiento público, hasta que se cumpla PAR-45.
+- Entrenamiento solo con peso corporal, sin equipo (D9).
+- Integración con relojes o con Apple Health y Google Fit.
+- Nutrición y calorías.
+- Precios, pagos y publicidad.
+- Notificaciones push.
+- Videos propios de ejercicios.
+
+## 5. Decisiones de Mauro
+
+D2 y D3 eran sobre Mauro como usuario: desde 0.3.0 son su perfil de prueba, y la app pregunta lo mismo a cada persona. D8 (sus días de entrenamiento) ya no hace falta: cada persona elige 2, 3 o 4 días.
+
+| # | Pregunta | Respuesta (2026-12-02) | Dónde impacta |
+|---|---|---|---|
+| D1 | ¿Quién arma la rutina? | Entre b y c: plantilla o rutina propia, con recomendaciones de la app | F4 |
+| D2 | ¿Dónde y con qué entrenás? | Mauro: gimnasio. Cada persona lo elige en F1 | Contexto, F1, F2 |
+| D3 | ¿Molestias, lesiones y postura? | Mauro: lumbar. La app es para todo público: cualquiera declara sus zonas y las reglas se ajustan | P1, PAR-26, PAR-28, PAR-38, PAR-43, PAR-44, PAR-46, F1 |
+| D4 | ¿El rango puede bajar? | Sí, solo después de mucho tiempo sin entrar, con un test que lo revalide | PAR-22, PAR-41, PAR-42 |
+| D5 | ¿Validación profesional? | No en el corto plazo | P1, PAR-45 |
+| D6 | Estándares de fuerza | Que los elija Claude | PAR-25 |
+| D7 | Lista lumbar (PAR-43) | Como está propuesta | PAR-43 |
+| D9 | ¿Qué lugares cubre el MVP? | Gimnasio y casa con equipo básico; solo peso corporal, después | Contexto, F2, F4 |
+| D10 | ¿Cuándo se abre al público? | Grupo de prueba de hasta 20 personas primero; público después de la revisión profesional | P1, PAR-45 |
