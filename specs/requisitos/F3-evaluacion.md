@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.1.1
 ---
 
 # F3 · Evaluación inicial y re-test (requisitos)
 
 Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.4.0 (F3, PAR-20, PAR-23 a PAR-28, PAR-39, PAR-40, PAR-57). Los puntajes y rangos que salen de estos tests se muestran en F7; acá se especifica cómo se toman y se guardan las medidas.
 
-Changelog: 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -193,7 +193,7 @@ Entonces el calentamiento sigue siendo de cadera y tobillos
 
 | # | Pregunta | Opciones | Recomendación |
 |---|---|---|---|
-| D16 | ¿Los criterios de las pruebas de movilidad y postura de la tabla? | a) Como están · b) Más simples (3 niveles en vez de 5) · c) Cambiar alguna prueba | a: 5 niveles muestran la mejora mes a mes; las imágenes guía hacen que se puedan responder sin medir con transportador |
+| D16 | ¿Los criterios de las pruebas de movilidad y postura de la tabla? | a) Como están · b) Más simples (3 niveles en vez de 5) · c) Cambiar alguna prueba | **Respondida (2026-12-02): a) como están** |
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 
@@ -232,4 +232,4 @@ Entonces el calentamiento sigue siendo de cadera y tobillos
 - [x] Medible: escalas, rangos, días, ejemplos calculados.
 - [x] Sin tecnologías nombradas.
 - [x] Sin contradicciones con el alcance 0.4.0 (flexiones opcionales con hombro o codo y muñeca, y redondeo hacia abajo: supuestos nuevos, marcados).
-- [ ] D16: la decide Mauro.
+- [x] D16: respondida.
