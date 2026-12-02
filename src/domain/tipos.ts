@@ -303,7 +303,9 @@ export type ReglaCarga =
   | "bajada-desbloqueo"
   | "freno-dolor"
   | "reloj-atrasado"
-  | "sin-plan";
+  | "sin-plan"
+  | "sin-dato"
+  | "sin-sugerencia";
 
 export type BajadaCarga = { regla: ReglaCarga; carga: Centesimas; porcentaje: number };
 
@@ -324,6 +326,8 @@ export type Sugerencia = {
     seriesUsadas: number;
     marcadasParaRevision: string[];
     relojAtrasado: boolean;
+    /** Hubo dolor en un ejercicio que no está en `contexto.patrones`: por prudencia frena todos los patrones (fail-closed). */
+    dolorSinPatron: boolean;
     diasSinPatron: number | null;
     bajadas: BajadaCarga[];
   };

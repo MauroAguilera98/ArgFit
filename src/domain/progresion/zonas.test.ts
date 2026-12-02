@@ -55,20 +55,24 @@ describe("zonas declaradas (REQ-F6-08, PAR-38, PAR-43)", () => {
     expect(salida).toContain("prensa");
   });
 
-  it("TST-F6-022 para cada una de las 128 combinaciones de zonas, el filtro único no deja pasar carga alta ni bloqueados", () => {
+  it("TST-F6-022 para cada una de las 128 combinaciones de zonas, el filtro único da exactamente lo que dice la tabla de PAR-43", () => {
+    // Oráculo escrito aparte, a mano desde PAR-43: qué ejercicios de esta biblioteca prohíbe cada zona.
+    const PROHIBIDOS: Record<(typeof ZONAS)[number], string[]> = {
+      lumbar: ["peso-muerto", "buenos-dias", "sentadilla-trasera", "remo-barra", "press-militar-barra", "cobra-activa"],
+      cervical: ["sentadilla-trasera", "press-militar-barra"],
+      hombro: ["press-militar-barra"],
+      "codo-muneca": [],
+      cadera: ["sentadilla-profunda"],
+      rodilla: ["sentadilla-profunda"],
+      tobillo: [],
+    };
+    const TODOS = BIBLIOTECA.map((e) => e.id);
     for (let mascara = 0; mascara < 128; mascara++) {
       const zonas = ZONAS.filter((_, i) => (mascara >> i) & 1);
       const bloqueados = mascara % 2 === 0 ? ["prensa"] : ["hip-thrust", "goblet"];
-      const salida = proponibles(BIBLIOTECA, zonas, bloqueados);
-      for (const e of salida) {
-        expect(e.cargaAltaPara.some((z) => zonas.includes(z as (typeof ZONAS)[number]))).toBe(false);
-        expect(bloqueados).not.toContain(e.id);
-      }
-      // Y no saca de más: todo lo que no choca, entra.
-      const esperado = BIBLIOTECA.filter(
-        (e) => !e.cargaAltaPara.some((z) => zonas.includes(z as (typeof ZONAS)[number])) && !bloqueados.includes(e.id),
-      );
-      expect(salida.map((e) => e.id)).toEqual(esperado.map((e) => e.id));
+      const fuera = new Set([...zonas.flatMap((z) => PROHIBIDOS[z]), ...bloqueados]);
+      const esperado = TODOS.filter((id) => !fuera.has(id));
+      expect(proponibles(BIBLIOTECA, zonas, bloqueados).map((e) => e.id)).toEqual(esperado);
     }
   });
 

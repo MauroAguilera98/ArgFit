@@ -123,6 +123,11 @@ describe("datos fuera de rango y reloj (REQ-F6-16, PAR-40)", () => {
     expect(motivosInvalidos(serieCon({ rir: 6 }), "kg")).not.toEqual([]);
     expect(motivosInvalidos(serieCon({ rir: 5 }), "kg")).toEqual([]);
     expect(motivosInvalidos(serieCon({ rir: null }), "kg")).toEqual([]);
+    expect(motivosInvalidos(serieCon({ dolor: 0 }), "kg")).toEqual([]);
+    expect(motivosInvalidos(serieCon({ dolor: 10 }), "kg")).toEqual([]);
+    for (const dolor of [Number.NaN, 11, -1, 2.5, Number.POSITIVE_INFINITY, undefined as unknown as number]) {
+      expect(motivosInvalidos(serieCon({ dolor }), "kg")).toContain("dolor");
+    }
     expect(motivosInvalidos(serieCon({ reps: null, segundos: 601 }), "segundos")).not.toEqual([]);
     expect(motivosInvalidos(serieCon({ reps: null, segundos: 600 }), "segundos")).toEqual([]);
   });
@@ -165,6 +170,9 @@ describe("datos fuera de rango y reloj (REQ-F6-16, PAR-40)", () => {
     expect(validarCargaEscrita(82.5)).toEqual({ ok: true });
     expect(validarCargaEscrita(500)).toEqual({ ok: true });
     expect(validarCargaEscrita(0)).toEqual({ ok: true });
+    // PAR-40: la carga va de a 0,25 kg.
+    for (const ok of [0.25, 82.25, 82.5, 82.75, 100]) expect(validarCargaEscrita(ok)).toEqual({ ok: true });
+    for (const mala of [82.3, 82.1, 0.1, 0.35, 20.01]) expect(validarCargaEscrita(mala).ok).toBe(false);
   });
 
   it("TST-F6-043 con la última sesión el 10 de marzo y el reloj en el 5 de marzo no se sugieren subidas y se avisa", () => {
@@ -173,12 +181,19 @@ describe("datos fuera de rango y reloj (REQ-F6-16, PAR-40)", () => {
     expect(kg(s.carga)).toBe(80);
     expect(s.regla).toBe("reloj-atrasado");
     expect(s.datos.relojAtrasado).toBe(true);
-    expect(relojAtrasado(local(2026, 3, 5, 12), diaLogico(local(2026, 3, 10, 18)))).toBe(true);
-    // El mismo día o después no es reloj atrasado y ahí sí sube.
-    expect(relojAtrasado(local(2026, 3, 10, 20), "2026-03-10")).toBe(false);
-    expect(relojAtrasado(local(2026, 3, 10, 2), "2026-03-10")).toBe(true); // 02:00 todavía es el día lógico anterior
-    expect(sugerirHoy(ejercicio(), h, contexto(), local(2026, 3, 12, 12)).datos.relojAtrasado).toBe(false);
+    // Se compara contra el instante de la última sesión (inicio o última serie), no contra el día lógico.
+    const ultima = local(2026, 3, 10, 18, 3); // la última serie se confirmó a las 18:03
+    expect(relojAtrasado(local(2026, 3, 5, 12), ultima)).toBe(true);
+    expect(relojAtrasado(local(2026, 3, 10, 12), ultima)).toBe(true); // mismo día, seis horas antes
+    expect(relojAtrasado(ultima - 1, ultima)).toBe(true);
+    expect(relojAtrasado(ultima, ultima)).toBe(false);
+    expect(relojAtrasado(local(2026, 3, 10, 20), ultima)).toBe(false);
     expect(relojAtrasado(AHORA, null)).toBe(false);
+    expect(sugerirHoy(ejercicio(), h, contexto(), local(2026, 3, 12, 12)).datos.relojAtrasado).toBe(false);
+    // Misma fecha pero horas antes de la última serie: tampoco sube.
+    const mismoDia = sugerirHoy(ejercicio(), h, contexto(), local(2026, 3, 10, 12));
+    expect(mismoDia.regla).toBe("reloj-atrasado");
+    expect(mismoDia.datos.relojAtrasado).toBe(true);
   });
 });
 
@@ -476,5 +491,122 @@ describe("primera vez en un ejercicio (REQ-F6-14, D20, PAR-59)", () => {
     expect(s.carga).toBeNull();
     expect(s.repsMin).toBe(8);
     expect(s.repsMax).toBe(12);
+  });
+});
+
+describe("dolor que no puede dejar de frenar (revisión crítica, DES-D3-03 pasos 1 y 6)", () => {
+  const defsBanca = tres(80);
+  const empuje = (id: string, dias: number, ejercicioId: string, defs: Def[], estado: Sesion["estado"] = "completa") =>
+    registrar(id, hace(dias), defs, { ejercicioId, estado });
+  const banca = () => ejercicio({ id: "EJ-BANCA", patron: "empuje", paso: 250, cargaMinima: 2000, estandar: 1750 });
+  const s0 = () => empuje("s0", 9, "EJ-BANCA", defsBanca);
+  const conDolor = (r: Reg, dolor: number): Reg => ({ ...r, series: r.series.map((x) => ({ ...x, dolor })) });
+  const militar = (dolor: number, estado: Sesion["estado"] = "completa") =>
+    conDolor(
+      empuje(
+        "a",
+        2,
+        "EJ-MILI",
+        [
+          { kg: 40, reps: 8 },
+          { kg: 40, reps: 8 },
+        ],
+        estado,
+      ),
+      dolor,
+    );
+
+  it("TST-F6-010 un dolor que no es un entero de 0 a 10 (NaN, indefinido, 11, −1, 2,5) cuenta como corte y no sube", () => {
+    for (const dolor of [Number.NaN, undefined as unknown as number, 11, -1, 2.5]) {
+      const s = sugerirHoy(banca(), juntar(s0(), militar(dolor)), contexto());
+      expect(s.regla).toBe("freno-dolor");
+      expect(kg(s.carga)).toBe(80);
+    }
+    // Un 3 válido sigue sin frenar (el borde de abajo del corte).
+    expect(kg(sugerirHoy(banca(), juntar(s0(), militar(3)), contexto()).carga)).toBe(82.5);
+  });
+
+  it("TST-F6-010 el dolor de una sesión en curso o cargada después también frena; la base sigue saliendo de una sesión terminada", () => {
+    for (const estado of ["en curso", "cargando despues"] as const) {
+      const s = sugerirHoy(banca(), juntar(s0(), militar(6, estado)), contexto());
+      expect(s.regla).toBe("freno-dolor");
+      expect(s.datos.base).toBe(8000);
+    }
+    // Una sesión en curso sin dolor no corre la ventana: el corte de la sesión terminada sigue dentro de las 2 últimas.
+    const a = militar(6);
+    const b = empuje("b", 1, "EJ-BANCA", defsBanca);
+    const enCurso = empuje("hoy", 0.5, "EJ-BANCA", [{ kg: 80, reps: 3 }], "en curso");
+    expect(sugerirHoy(banca(), juntar(a, b, enCurso), contexto()).regla).toBe("freno-dolor");
+  });
+
+  it("TST-F6-010 un ejercicio con dolor que no está en los patrones conocidos frena todos los patrones mientras dure la ventana, y se indica", () => {
+    const raro = (dolor: number) => empuje("a", 20, "EJ-RARO", [{ kg: 10, reps: 8, dolor }]);
+    const b = empuje("b", 13, "EJ-BANCA", defsBanca);
+    const c = empuje("c", 6, "EJ-BANCA", defsBanca);
+    const frenada = sugerirHoy(banca(), juntar(raro(5), b), contexto());
+    expect(frenada.regla).toBe("freno-dolor");
+    expect(frenada.datos.dolorSinPatron).toBe(true);
+    // Sin dolor en ese ejercicio desconocido, no frena ni lo marca.
+    const libre = sugerirHoy(banca(), juntar(raro(0), b), contexto());
+    expect(kg(libre.carga)).toBe(82.5);
+    expect(libre.datos.dolorSinPatron).toBe(false);
+    // La ventana es la de siempre: [raro, b] frena; [b, c] ya no.
+    expect(sugerirHoy(banca(), juntar(raro(5), b, c), contexto()).regla).toBe("doble-progresion");
+  });
+});
+
+describe("carga inicial con datos fuera de rango (revisión crítica, PAR-40)", () => {
+  const sentadilla = ejercicio();
+  const inicial = (c: Partial<ContextoCarga>, e = sentadilla) => cargaInicial(e, contexto(c));
+
+  it("TST-F6-050 un peso corporal de 2500, Infinity, NaN, 0 o fuera de 30–250 kg no da carga: sin dato, y se pide", () => {
+    for (const pesoCorporal of [2500, Number.POSITIVE_INFINITY, Number.NaN, 0, -75, 29.99, 250.01]) {
+      const r = inicial({ experiencia: "avanzado", pesoCorporal });
+      expect(r.carga).toBeNull();
+      expect(r.regla).toBe("sin-dato");
+      expect(r.explicacion.length).toBeGreaterThan(0);
+    }
+    // Los bordes válidos sí dan número: 30 % × 2,5 × 30 kg = 22,5 → 22,5 con paso de 2,5; con 250 kg → 187,5.
+    expect(kg(inicial({ experiencia: "intermedio", pesoCorporal: 30 }).carga)).toBe(22.5);
+    expect(kg(inicial({ experiencia: "intermedio", pesoCorporal: 250 }).carga)).toBe(187.5);
+  });
+
+  it("TST-F6-047 una marca de 90000 (900 kg), Infinity, NaN, 0 o negativa no da carga: sin dato; 50000 (500 kg) es el máximo válido", () => {
+    for (const marca1RM of [90000, 50001, Number.POSITIVE_INFINITY, Number.NaN, 0, -100]) {
+      const r = inicial({ experiencia: "principiante", marca1RM });
+      expect(r.carga).toBeNull();
+      expect(r.regla).toBe("sin-dato");
+    }
+    expect(kg(inicial({ marca1RM: 50000 }).carga)).toBe(300); // 60 % de 500 kg
+  });
+
+  it("TST-F6-048 con zona declarada o modo prudente la carga mínima sigue ganando aunque los datos estén mal (no los usa)", () => {
+    const trasera = ejercicio({ id: "EJ-TRAS", cargaAltaPara: ["lumbar"] });
+    expect(kg(inicial({ zonasDeclaradas: ["lumbar"], marca1RM: 90000, pesoCorporal: 2500 }, trasera).carga)).toBe(20);
+    expect(kg(inicial({ modoPrudente: true, marca1RM: Number.NaN }).carga)).toBe(20);
+  });
+
+  it("TST-F6-050 sin peso corporal cargado (null) sigue dando la carga mínima del equipo, no sin dato", () => {
+    expect(kg(inicial({ experiencia: "avanzado", pesoCorporal: null }).carga)).toBe(20);
+  });
+});
+
+describe("la serie planificada inválida no se reemplaza por una extra (revisión crítica)", () => {
+  it("TST-F6-042 con 3 planificadas y la 2ª en 999 kg, aunque haya una 4ª válida, no se sube", () => {
+    const h = registrar(
+      "previa",
+      local(2026, 11, 27, 18),
+      [
+        { kg: 80, reps: 10 },
+        { kg: 999, reps: 10 },
+        { kg: 80, reps: 10 },
+        { kg: 80, reps: 10 },
+      ],
+      { planificadas: 3 },
+    );
+    const s = sugerirHoy(ejercicio(), h);
+    expect(kg(s.carga)).toBe(80);
+    expect(s.regla).toBe("misma-carga");
+    expect(s.datos.marcadasParaRevision).toEqual(["previa:0:EJ-SENT:2"]);
   });
 });

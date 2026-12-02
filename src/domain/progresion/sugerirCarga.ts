@@ -1,6 +1,6 @@
 // REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TASK-D3-03
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
-import { semanaDe } from "../tiempo";
+import { diasEntre, semanaDe } from "../tiempo";
 import type {
   BajadaCarga,
   Centesimas,
@@ -12,20 +12,21 @@ import type {
   Sesion,
   Sugerencia,
 } from "../tipos";
-import { ordenarSeries, ordenarSesiones } from "../tipos";
-import { relojAtrasado, separarSeries } from "../validacion";
+import { compararSesiones, ordenarSeries, ordenarSesiones } from "../tipos";
+import { RANGOS, relojAtrasado, separarSeries } from "../validacion";
 import {
   bajadaGanadora,
   bajadasDeCarga,
   diasSinEntrenar,
   esMalaSesion,
   frenoPorDolor,
+  hayCorteDolor,
   PORCENTAJE_DESBLOQUEO,
   PORCENTAJE_MALA_SESION,
   porcentajePorPausa,
   rangoBajado,
 } from "./bajadas";
-import { cargaInicial } from "./inicial";
+import { cargaInicial, datosIniciales } from "./inicial";
 import {
   acotarSemanal,
   kgTexto,
@@ -45,6 +46,10 @@ export type HistorialPatron = { sesiones: readonly Sesion[]; series: readonly Se
 type RegistroEjercicio = {
   sesion: Sesion;
   trabajo: Serie[];
+  /** Series planificadas válidas: las primeras N de la sesión en el orden fijo, sin reemplazar las inválidas por extras. */
+  plan: Serie[];
+  /** Alguna de las series planificadas está fuera de PAR-40: no se sube. */
+  planInvalida: boolean;
   /** Series planificadas de la foto del plan, o null si el ejercicio no estaba en la foto. */
   planificadas: number | null;
   rango: { min: number; max: number } | null;
@@ -54,32 +59,32 @@ const terminada = (s: Sesion) => s.estado === "completa" || s.estado === "incomp
 
 function registros(ejercicio: EjercicioCarga, h: HistorialPatron): { regs: RegistroEjercicio[]; marcadas: string[] } {
   const sesiones = ordenarSesiones(h.sesiones.filter(terminada));
-  const series = ordenarSeries(h.series, h.sesiones);
+  const propias = ordenarSeries(h.series, h.sesiones).filter((s) => s.ejercicioId === ejercicio.id);
   // Paso 1: se ignoran las series fuera de PAR-40 y quedan marcadas para revisión (también las de calentamiento).
-  const { validas, marcadas } = separarSeries(
-    series.filter((s) => s.ejercicioId === ejercicio.id),
-    ejercicio.modo,
-  );
+  const { validas, marcadas } = separarSeries(propias, ejercicio.modo);
+  const validasIds = new Set(validas.map((s) => s.id));
   const regs: RegistroEjercicio[] = [];
   for (const sesion of sesiones) {
-    const trabajo = validas.filter((s) => s.sesionId === sesion.id && !s.calentamiento);
-    if (trabajo.length === 0) continue;
+    const trabajoTodas = propias.filter((s) => s.sesionId === sesion.id && !s.calentamiento);
     const foto = sesion.fotoPlan.find((e) => e.ejercicioId === ejercicio.id);
+    const planificadas = foto === undefined ? null : foto.series;
+    // Las planificadas son las primeras N tal como se cargaron; una inválida no se reemplaza por una extra.
+    const planTodas = planificadas === null ? trabajoTodas : trabajoTodas.slice(0, planificadas);
+    const plan = planTodas.filter((s) => validasIds.has(s.id));
+    if (plan.length === 0) continue;
     regs.push({
       sesion,
-      trabajo,
-      planificadas: foto === undefined ? null : foto.series,
+      trabajo: trabajoTodas.filter((s) => validasIds.has(s.id)),
+      plan,
+      planInvalida: plan.length < planTodas.length,
+      planificadas,
       rango: foto === undefined ? null : { min: foto.repsMin, max: foto.repsMax },
     });
   }
   return { regs, marcadas };
 }
 
-/** Series de trabajo planificadas de una sesión: las primeras N en el orden fijo (las extra no suben la base). */
-const planificadasDe = (r: RegistroEjercicio): Serie[] =>
-  r.planificadas === null ? r.trabajo : r.trabajo.slice(0, r.planificadas);
-
-const baseDe = (r: RegistroEjercicio): Centesimas => Math.min(...planificadasDe(r).map((s) => s.carga));
+const baseDe = (r: RegistroEjercicio): Centesimas => Math.min(...r.plan.map((s) => s.carga));
 
 function cumple(
   ejercicio: EjercicioCarga,
@@ -88,8 +93,8 @@ function cumple(
   max: number,
   rirExigido: number,
 ): boolean {
-  if (r.planificadas === null || r.planificadas <= 0 || r.trabajo.length < r.planificadas) return false;
-  return planificadasDe(r).every((s) => {
+  if (r.planificadas === null || r.planificadas <= 0 || r.planInvalida || r.plan.length < r.planificadas) return false;
+  return r.plan.every((s) => {
     if (s.rir === null || s.rir < rirExigido) return false;
     if (ejercicio.modo === "segundos") return s.segundos !== null && s.segundos >= max;
     if (ejercicio.modo === "kg" && s.carga !== base) return false;
@@ -113,14 +118,28 @@ export function sugerirCarga(
   contexto: ContextoCarga,
   ahora: Instante,
 ): Sugerencia {
+  if (!Number.isFinite(ahora)) {
+    // La hora no sirve: no hay nada que calcular ni nada que subir.
+    return {
+      carga: null,
+      repsMin: 0,
+      repsMax: null,
+      segMax: null,
+      regla: "sin-sugerencia",
+      explicacion: "Sin sugerencia: la fecha del dispositivo no es válida. Revisá el reloj.",
+      datos: datosIniciales(TOPES.normal.rir),
+      topeSesion: null,
+      topeSemana: null,
+    };
+  }
   const estricto = esModoEstricto(ejercicio, contexto, ahora).estricto;
   const topes = estricto ? TOPES.estricto : TOPES.normal;
   const { regs, marcadas } = registros(ejercicio, historial);
-  const ultimoDia = historial.sesiones.reduce<string | null>(
-    (m, x) => (m === null || x.diaLogico > m ? x.diaLogico : m),
-    null,
+  // Reloj atrasado: `ahora` es anterior al instante de la última sesión (inicio o última serie confirmada).
+  const instantes = [...historial.sesiones.map((x) => x.inicio), ...historial.series.map((x) => x.confirmadaEn)].filter(
+    Number.isFinite,
   );
-  const reloj = relojAtrasado(ahora, ultimoDia);
+  const reloj = relojAtrasado(ahora, instantes.length === 0 ? null : Math.max(...instantes));
   const ultima = regs[regs.length - 1];
   if (ultima === undefined) {
     // Paso 2: primera vez en este ejercicio (D20).
@@ -144,18 +163,26 @@ export function sugerirCarga(
   const base = sinCarga ? null : baseDe(ultima);
   let referencia = sinCarga ? null : baseDe(refReg);
   const rirExigido = topes.rir;
-  const seriesPlan = planificadasDe(ultima);
+  const seriesPlan = ultima.plan;
   const cumpleSubida = cumple(ejercicio, ultima, base ?? 0, rango.max, rirExigido);
 
-  // Paso 6: freno por dolor del patrón (se lee en todas las series) y reloj atrasado.
+  // Paso 6: freno por dolor del patrón (se lee en todas las series, de cualquier sesión, también válidas o no).
+  // [SUPUESTO] Un ejercicio con dolor que no está en `contexto.patrones` frena todos los patrones mientras dure la
+  // ventana (fail-closed) y `datos.dolorSinPatron` lo indica.
   const patronDe = (id: string) => (id === ejercicio.id ? ejercicio.patron : contexto.patrones[id]);
-  const delPatron = ordenarSesiones(historial.sesiones.filter(terminada))
-    .map((sesion) => ({
-      sesion,
-      series: historial.series.filter((x) => x.sesionId === sesion.id && patronDe(x.ejercicioId) === ejercicio.patron),
-    }))
+  const porSesion = ordenarSesiones(historial.sesiones)
+    .map((sesion) => {
+      const propias = historial.series.filter((x) => x.sesionId === sesion.id);
+      const delPatron = propias.filter((x) => patronDe(x.ejercicioId) === ejercicio.patron);
+      const sinPatron = propias.filter((x) => patronDe(x.ejercicioId) === undefined && hayCorteDolor(x));
+      return { sesion, delPatron, sinPatron, series: [...delPatron, ...sinPatron] };
+    })
     .filter((x) => x.series.length > 0);
-  const frenado = frenoPorDolor(delPatron);
+  const terminadasP = porSesion.filter((x) => terminada(x.sesion));
+  const abiertasP = porSesion.filter((x) => !terminada(x.sesion));
+  const frenado = frenoPorDolor(terminadasP, abiertasP);
+  const dolorSinPatron = frenado && [...terminadasP.slice(-2), ...abiertasP].some((x) => x.sinPatron.length > 0);
+  const delPatron = terminadasP.filter((x) => x.delPatron.length > 0);
   const ultimaDelPatron = delPatron[delPatron.length - 1];
   const diasSinPatron = ultimaDelPatron === undefined ? null : diasSinEntrenar(ultimaDelPatron.sesion.diaLogico, ahora);
 
@@ -167,6 +194,36 @@ export function sugerirCarga(
     .filter((d) => d.ejercicioId === ejercicio.id)
     .reduce<number | null>((m, d) => (m === null || d.fecha > m ? d.fecha : m), null);
   const desbloqueoPendiente = desbloqueo !== null && desbloqueo > ultima.sesion.inicio;
+
+  // D28: si la primera sesión de esta semana vino de una bajada (pausa, mala sesión o desbloqueo), la referencia semanal
+  // es el mínimo entre la referencia y la carga bajada durante toda la semana, no solo en la sesión siguiente.
+  const primeraSemana = regs.find((r) => r.sesion.diaLogico >= lunes);
+  const previaAlLunes = antesDelLunes[antesDelLunes.length - 1];
+  if (!sinCarga && referencia !== null && primeraSemana !== undefined && previaAlLunes !== undefined) {
+    const baseP = baseDe(previaAlLunes);
+    const patronAntes = delPatron.filter((x) => compararSesiones(x.sesion, primeraSemana.sesion) < 0);
+    const ultimaAntes = patronAntes[patronAntes.length - 1];
+    const dosAntes = antesDelLunes.slice(-2);
+    const desbloqueoAntes = contexto.desbloqueos.some(
+      (d) =>
+        d.ejercicioId === ejercicio.id &&
+        d.fecha > previaAlLunes.sesion.inicio &&
+        d.fecha <= primeraSemana.sesion.inicio,
+    );
+    const bajadaSemana = bajadaGanadora(
+      bajadasDeCarga({
+        base: baseP,
+        paso: ejercicio.paso,
+        cargaMinima: ejercicio.cargaMinima,
+        diasSinPatron:
+          ultimaAntes === undefined ? null : diasEntre(ultimaAntes.sesion.diaLogico, primeraSemana.sesion.diaLogico),
+        dosMalas:
+          dosAntes.length === 2 && dosAntes.every((r) => esMalaSesion(r.trabajo, r.rango?.min ?? null, ejercicio.modo)),
+        desbloqueoPendiente: desbloqueoAntes,
+      }).filter((b) => b.carga < baseP),
+    );
+    if (bajadaSemana !== null) referencia = Math.min(referencia, bajadaSemana.carga);
+  }
 
   let regla: ReglaCarga = ultima.planificadas === null ? "sin-plan" : "misma-carga";
   let carga: Centesimas | null = base;
@@ -232,6 +289,11 @@ export function sugerirCarga(
     carga = r.carga;
     acotada = r.acotada;
   }
+  if (carga !== null && carga > RANGOS.cargaMax) {
+    // PAR-40: ninguna salida pasa de 500 kg.
+    carga = RANGOS.cargaMax;
+    if (regla === "doble-progresion") regla = "misma-carga";
+  }
   const esBajada = regla.startsWith("bajada-");
   if (acotada && !esBajada) {
     regla = "tope-semanal";
@@ -248,7 +310,7 @@ export function sugerirCarga(
     bajaMax !== null
       ? rangoBajado(rango.max, rango.min, bajaMax.porcentaje, ejercicio.modo)
       : subeRango
-        ? Math.min(techo, rango.max + salto)
+        ? Math.max(rango.max, Math.min(techo, rango.max + salto))
         : rango.max;
   const variante: Sugerencia["variante"] =
     subeRango && alTecho
@@ -283,10 +345,11 @@ export function sugerirCarga(
       referencia,
       rirExigido,
       estricto,
-      seriesPlanificadas: ultima.planificadas ?? ultima.trabajo.length,
+      seriesPlanificadas: ultima.planificadas ?? ultima.plan.length,
       seriesUsadas: seriesPlan.length,
       marcadasParaRevision: marcadas,
       relojAtrasado: reloj,
+      dolorSinPatron,
       diasSinPatron,
       bajadas,
     },

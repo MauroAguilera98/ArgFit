@@ -2,6 +2,7 @@
 // Bajadas de carga (DES-D3-03 paso 5) y freno por dolor (paso 6). Cada bajada se calcula sola y gana la más baja.
 import { diaLogico, diasEntre } from "../tiempo";
 import type { BajadaCarga, Centesimas, Instante, ModoCarga, ReglaCarga, Serie } from "../tipos";
+import { dolorValido } from "../validacion";
 import { bajarAlPaso } from "./topes";
 
 /** PAR-37: −10 % de 14 a 27 días, −20 % de 28 a 55, −30 % de 56 en adelante. */
@@ -83,12 +84,16 @@ export function rangoBajado(max: number, minimo: number, porcentaje: number, mod
 }
 
 /** Un corte por dolor (PAR-34): dolor de 4 o más, o punzante, en cualquier serie (calentamiento incluido). */
-export const hayCorteDolor = (s: Serie) => s.dolor >= 4 || s.punzante;
+/** Un dolor que no es un entero de 0 a 10 (NaN, indefinido, fuera de rango) cuenta como corte: ante la duda, frena. */
+export const hayCorteDolor = (s: Serie) => s.punzante === true || !dolorValido(s.dolor) || s.dolor >= 4;
 
 /**
- * Freno por dolor del patrón: en las 2 últimas sesiones terminadas que incluyeron el patrón hubo un corte en cualquier
- * ejercicio de ese patrón. `sesionesDelPatron` viene en el orden fijo y con las series de esas sesiones y ese patrón.
+ * Freno por dolor del patrón: en las 2 últimas sesiones terminadas que incluyeron el patrón hubo un corte, o hay un corte
+ * en una sesión que todavía no terminó (en curso o cargada después). Las listas traen solo las series que importan.
  */
-export function frenoPorDolor(sesionesDelPatron: readonly { series: readonly Serie[] }[]): boolean {
-  return sesionesDelPatron.slice(-2).some((s) => s.series.some(hayCorteDolor));
+export function frenoPorDolor(
+  terminadas: readonly { series: readonly Serie[] }[],
+  abiertas: readonly { series: readonly Serie[] }[] = [],
+): boolean {
+  return [...terminadas.slice(-2), ...abiertas].some((s) => s.series.some(hayCorteDolor));
 }
