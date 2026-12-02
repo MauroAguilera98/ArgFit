@@ -1,12 +1,12 @@
 ---
-version: 0.1.1
+version: 0.2.0
 ---
 
 # D1 · Arquitectura y stack (diseño)
 
-Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, P5, P6, PAR-60 a PAR-67) y de los requisitos aprobados de F1 a F11. Lote 1 de la Fase 3: arquitectura (este archivo), datos (`D2-datos.md`) y motor de reglas (`D3-motor-reglas.md`). Las plantillas de cada día y la lista de misiones van en el lote 2, después de la enmienda de días y tipos de división (alcance y F4).
+Estado: **corregido después de la revisión crítica; espera el OK de Mauro (0.2.0).** Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, P5, P6, PAR-60 a PAR-67) y de los requisitos aprobados de F1 a F11. Lote 1 de la Fase 3: arquitectura (este archivo), datos (`D2-datos.md`) y motor de reglas (`D3-motor-reglas.md`). Las plantillas de cada día y la lista de misiones van en el lote 2, después de la enmienda de días y tipos de división (alcance y F4).
 
-Changelog: 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-02) Correcciones de la revisión crítica: el e2e exige 0 pedidos después de la carga (con o sin cuerpo, también imágenes), CSP con `form-action` y `base-uri`. 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-D1-01 · Stack confirmado
 
@@ -84,8 +84,8 @@ Cubre: REQ-F2-08, REQ-F5-06, REQ-F9-06
 Cubre: REQ-F9-07, REQ-F1-09
 
 - El código de la app no llama a `fetch`, `XMLHttpRequest`, `sendBeacon` ni WebSocket. Lo controla un test que busca esas llamadas en `src/` (fuera de los tests).
-- `Content-Security-Policy` en el HTML: `default-src 'self'; connect-src 'self'; img-src 'self' data: blob:`; sin scripts ni fuentes de terceros.
-- e2e: un recorrido completo (inicio, test, sesión, exportar) con Playwright registra todos los pedidos; pasa con 0 pedidos a otro origen y 0 pedidos con cuerpo después de la carga inicial.
+- `Content-Security-Policy` en el HTML: `default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; form-action 'self'; base-uri 'self'`; sin scripts ni fuentes de terceros.
+- e2e: un recorrido completo (inicio, test, sesión, exportar) con Playwright registra todos los pedidos; pasa con 0 pedidos a otro origen y **0 pedidos de cualquier tipo** (con o sin cuerpo, imágenes incluidas) después de la carga inicial, salvo los archivos de la lista del precache. Así un dato en la URL de una imagen tampoco puede salir.
 - Exportar genera el archivo en el navegador (`Blob` + descarga o `navigator.share` con el archivo); sale del dispositivo solo si la persona lo comparte.
 
 ## DES-D1-06 · Presupuestos de rendimiento y accesibilidad

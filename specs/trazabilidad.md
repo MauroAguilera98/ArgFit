@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 111 REQ · 28 DES · 279 TST (0 con test en el código) · 0 TASK.
+Totales: 111 REQ · 32 DES · 279 TST (0 con test en el código) · 0 TASK.
 
 ## Por requisito
 
@@ -60,27 +60,27 @@ Totales: 111 REQ · 28 DES · 279 TST (0 con test en el código) · 0 TASK.
 | REQ-F4-12 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-01, DES-F4-02 | TST-F4-028, TST-F4-029, TST-F4-030, TST-F4-031 | — |
 | REQ-F4-13 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-02 | TST-F4-032, TST-F4-033, TST-F4-034 | — |
 | REQ-F4-11 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-03 | TST-F4-026, TST-F4-035, TST-F4-027 | — |
-| REQ-F5-01 | specs/requisitos/F5-registro-sesion.md | Must | — | TST-F5-001, TST-F5-002 | — |
-| REQ-F5-02 | specs/requisitos/F5-registro-sesion.md | Must | — | TST-F5-003, TST-F5-004 | — |
+| REQ-F5-01 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-001, TST-F5-002 | — |
+| REQ-F5-02 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-003, TST-F5-004 | — |
 | REQ-F5-03 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-02 | TST-F5-005, TST-F5-006 | — |
 | REQ-F5-04 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-02 | TST-F5-007, TST-F5-008 | — |
 | REQ-F5-05 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-02 | TST-F5-009, TST-F5-010, TST-F5-011 | — |
 | REQ-F5-06 | specs/requisitos/F5-registro-sesion.md | Must | DES-D1-01, DES-D1-04 | TST-F5-012, TST-F5-013 | — |
 | REQ-F5-07 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-03 | TST-F5-014, TST-F5-015 | — |
 | REQ-F5-08 | specs/requisitos/F5-registro-sesion.md | Must | DES-D1-03 | TST-F5-016, TST-F5-017 | — |
-| REQ-F5-09 | specs/requisitos/F5-registro-sesion.md | Must | — | TST-F5-018, TST-F5-019, TST-F5-020 | — |
-| REQ-F5-10 | specs/requisitos/F5-registro-sesion.md | Must | — | TST-F5-021, TST-F5-022 | — |
-| REQ-F5-11 | specs/requisitos/F5-registro-sesion.md | Must | — | TST-F5-023, TST-F5-024 | — |
-| REQ-F5-12 | specs/requisitos/F5-registro-sesion.md | Should | — | TST-F5-025, TST-F5-026 | — |
+| REQ-F5-09 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-02 | TST-F5-018, TST-F5-019, TST-F5-020 | — |
+| REQ-F5-10 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-021, TST-F5-022 | — |
+| REQ-F5-11 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-02 | TST-F5-023, TST-F5-024 | — |
+| REQ-F5-12 | specs/requisitos/F5-registro-sesion.md | Should | DES-F5-02 | TST-F5-025, TST-F5-026 | — |
 | REQ-F5-13 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-02 | TST-F5-027, TST-F5-028 | — |
-| REQ-F5-14 | specs/requisitos/F5-registro-sesion.md | Could | — | TST-F5-029, TST-F5-030 | — |
+| REQ-F5-14 | specs/requisitos/F5-registro-sesion.md | Could | DES-D2-02, DES-F5-03 | TST-F5-029, TST-F5-030 | — |
 | REQ-F5-15 | specs/requisitos/F5-registro-sesion.md | Must | DES-D1-06 | TST-F5-031, TST-F5-032 | — |
 | REQ-F5-16 | specs/requisitos/F5-registro-sesion.md | Must | DES-D1-06 | TST-F5-033, TST-F5-034 | — |
 | REQ-F6-01 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-001, TST-F6-002, TST-F6-003 | — |
 | REQ-F6-02 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-004, TST-F6-005, TST-F6-006 | — |
-| REQ-F6-03 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-007, TST-F6-008, TST-F6-009 | — |
+| REQ-F6-03 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03, DES-F5-01 | TST-F6-007, TST-F6-008, TST-F6-009 | — |
 | REQ-F6-04 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-04 | TST-F6-010, TST-F6-011, TST-F6-012 | — |
-| REQ-F6-05 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-04 | TST-F6-013, TST-F6-014, TST-F6-045, TST-F6-046, TST-F6-015 | — |
+| REQ-F6-05 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-04, DES-F4-05 | TST-F6-013, TST-F6-014, TST-F6-045, TST-F6-046, TST-F6-015 | — |
 | REQ-F6-06 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-016, TST-F6-017 | — |
 | REQ-F6-07 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-018, TST-F6-019, TST-F6-020, TST-F6-021 | — |
 | REQ-F6-08 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-05 | TST-F6-022, TST-F6-023, TST-F6-024 | — |
@@ -103,7 +103,7 @@ Totales: 111 REQ · 28 DES · 279 TST (0 con test en el código) · 0 TASK.
 | REQ-F7-09 | specs/requisitos/F7-personaje.md | Must | DES-D3-02 | TST-F7-023, TST-F7-024, TST-F7-025 | — |
 | REQ-F7-10 | specs/requisitos/F7-personaje.md | Must | DES-D3-02 | TST-F7-026, TST-F7-027 | — |
 | REQ-F7-11 | specs/requisitos/F7-personaje.md | Must | DES-D1-06 | TST-F7-028, TST-F7-029 | — |
-| REQ-F7-12 | specs/requisitos/F7-personaje.md | Should | — | TST-F7-030, TST-F7-031 | — |
+| REQ-F7-12 | specs/requisitos/F7-personaje.md | Should | DES-D3-08 | TST-F7-030, TST-F7-031 | — |
 | REQ-F8-01 | specs/requisitos/F8-misiones-racha.md | Should | DES-F8-01, DES-F8-02 | TST-F8-001, TST-F8-002, TST-F8-003 | — |
 | REQ-F8-02 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-01, DES-F8-01 | TST-F8-004, TST-F8-005, TST-F8-006 | — |
 | REQ-F8-03 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-01 | TST-F8-007, TST-F8-008 | — |

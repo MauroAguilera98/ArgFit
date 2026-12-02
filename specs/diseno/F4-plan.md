@@ -1,12 +1,12 @@
 ---
-version: 0.3.0
+version: 0.4.0
 ---
 
 # F4 · Plan semanal (diseño)
 
-Estado: **borrador, espera el OK de Mauro.** Deriva de `specs/requisitos/F4-plan-semanal.md` 0.3.1 y de `specs/01-alcance.md` 0.9.0 (PAR-38, PAR-43, PAR-55, PAR-57, PAR-58, PAR-59). Usa la biblioteca de F2 (ids `EJ-…`) y las funciones puras de D3. Lote 2 de la Fase 3.
+Estado: **corregido después de la revisión crítica; espera el OK de Mauro (0.4.0).** Deriva de `specs/requisitos/F4-plan-semanal.md` 0.5.0 y de `specs/01-alcance.md` 0.9.0 (PAR-38, PAR-43, PAR-55, PAR-57, PAR-58, PAR-59). Usa la biblioteca de F2 (ids `EJ-…`) y las funciones puras de D3. Lote 2 de la Fase 3.
 
-Changelog: 0.3.0 (2026-12-02) D22 respondida por Mauro: los obligatorios van siempre completos con 3 series aunque pasen los minutos. 0.2.0 (2026-12-02) D23 respondida por Mauro: b) con 6 días, bloque de 8 minutos tras la sesión más corta. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.0 (2026-12-02) Correcciones de la revisión crítica: el armador recibe los bloqueos; "saltea y sigue" con los opcionales; el remo invertido pide barra; tirón con mancuernas como último candidato; filtro de zonas también en calentamiento, movilidad y cierre; agregar a mano un ejercicio bloqueado pasa por el desbloqueo. 0.3.0 (2026-12-02) D22 respondida por Mauro: los obligatorios van siempre completos con 3 series aunque pasen los minutos. 0.2.0 (2026-12-02) D23 respondida por Mauro: b) con 6 días, bloque de 8 minutos tras la sesión más corta. 0.1.0 (2026-12-02) primer borrador.
 
 Todo lo de este archivo (huecos, días, tipos, duraciones y ejemplos) sale de un prototipo del armador que se corrió contra la biblioteca aprobada.
 
@@ -16,10 +16,10 @@ Cubre: REQ-F4-01, REQ-F4-02, REQ-F4-12
 
 Una plantilla no es una lista fija de ejercicios: es una lista de **huecos** por día. Cada hueco tiene candidatos de la biblioteca en orden de preferencia, y el armador toma el primero que la persona puede hacer. Así una sola plantilla sirve para gimnasio y casa, para cada nivel y para cada combinación de zonas, sin armar cientos de rutinas a mano.
 
-`armarSemana(tipo, perfil, zonasDebiles) → Sesion[]`, en `src/domain/plan.ts`, función pura:
-1. Para cada hueco del día, en orden, toma el primer candidato que: se hace en el lugar de la persona (en casa, con su equipo o con peso corporal), no es de nivel intermedio si la persona eligió principiante (PAR-59), no es de carga alta para ninguna zona declarada (PAR-43) y no se usó ya ese día.
+`armarSemana(tipo, perfil, zonasDebiles, bloqueos) → Sesion[]`, en `src/domain/plan.ts`, función pura:
+1. Para cada hueco del día, en orden, toma el primer candidato que: se hace en el lugar de la persona (en casa, con su equipo o con peso corporal), no es de nivel intermedio si la persona eligió principiante (PAR-59), no es de carga alta para ninguna zona declarada (PAR-43), no está bloqueado por dolor (PAR-35) y no se usó ya ese día. El remo invertido en barra baja (EJ-065) cuenta como que pide barra de dominadas `[SUPUESTO]`.
 2. Mete primero los huecos **obligatorios**, siempre con 3 series, aunque pasen los minutos elegidos: los minutos son una guía, no un límite (D22). La app muestra la duración estimada y nunca cuenta para atrás.
-3. Agrega los opcionales en orden mientras la duración estimada siga dentro de los minutos.
+3. Recorre los opcionales en orden: si uno entra en los minutos lo agrega, y si no entra lo saltea y sigue con el próximo.
 4. Duración estimada (F4): calentamiento de 5 min + series × (45 s + descanso) + cierre de 3 min si corresponde (REQ-F4-05).
 
 Clases de hueco (rangos por defecto de F4): **P** principal, 6 a 10 reps, 90 s de descanso · **A** accesorio, 10 a 15 reps, 60 s · **C** core, 20 a 45 s, 60 s. Con 3 series, un P suma 6,75 min y un A o C, 5,25 min.
@@ -42,15 +42,15 @@ Verificación del prototipo: las 184.320 combinaciones (10 tipos × gimnasio o c
 | `PEC_ACC` Pecho accesorio | EJ-033 Aperturas en polea → EJ-027 Press inclinado con mancuernas → EJ-031 Press de pecho con banda → EJ-029 Flexiones de brazos |
 | `HOM_LAT` Hombro lateral | EJ-070 Elevaciones laterales en polea → EJ-037 Elevaciones laterales con mancuernas |
 | `TRI` Tríceps | EJ-056 Extensión de tríceps en polea con cuerda → EJ-057 Extensión de tríceps con banda |
-| `TIR_H` Tirón horizontal | EJ-039 Remo con barra inclinado → EJ-042 Remo sentado en polea → EJ-040 Remo con apoyo en el pecho con mancuernas → EJ-041 Remo con mancuerna a una mano apoyado en banco → EJ-043 Remo con banda → EJ-065 Remo invertido en barra baja |
-| `TIR_V` Tirón vertical | EJ-044 Dominadas → EJ-047 Jalón al pecho en polea → EJ-048 Jalón al pecho agarre neutro → EJ-046 Dominadas asistidas con banda → EJ-067 Jalón con banda → EJ-065 Remo invertido en barra baja |
+| `TIR_H` Tirón horizontal | EJ-039 Remo con barra inclinado → EJ-042 Remo sentado en polea → EJ-040 Remo con apoyo en el pecho con mancuernas → EJ-041 Remo con mancuerna a una mano apoyado en banco → EJ-043 Remo con banda → EJ-065 Remo invertido en barra baja → EJ-066 Pájaros con mancuernas (aperturas invertidas) |
+| `TIR_V` Tirón vertical | EJ-044 Dominadas → EJ-047 Jalón al pecho en polea → EJ-048 Jalón al pecho agarre neutro → EJ-046 Dominadas asistidas con banda → EJ-067 Jalón con banda → EJ-065 Remo invertido en barra baja → EJ-041 Remo con mancuerna a una mano apoyado en banco → EJ-043 Remo con banda |
 | `TIR_POST` Hombro posterior | EJ-049 Face pull en polea → EJ-050 Face pull con banda → EJ-066 Pájaros con mancuernas (aperturas invertidas) |
 | `BIC` Bíceps | EJ-053 Curl con mancuernas → EJ-068 Curl en polea → EJ-054 Curl martillo con mancuernas |
 | `GEM` Pantorrillas | EJ-013 Elevación de talones sentado → EJ-012 Elevación de talones de pie con carga |
 | `CORE1` Core 1 | EJ-060 Dead bug → EJ-062 Pallof press con banda o polea → EJ-058 Plancha frontal → EJ-061 Bird dog |
 | `CORE2` Core 2 | EJ-062 Pallof press con banda o polea → EJ-059 Plancha lateral → EJ-077 Leñador con banda o polea → EJ-061 Bird dog → EJ-058 Plancha frontal |
 
-Los candidatos terminan siempre en uno de peso corporal o con bandas, por eso los huecos obligatorios nunca quedan vacíos en casa.
+Con cualquier equipo de casa, los huecos obligatorios siempre tienen candidato (verificado). Si los bloqueos por dolor dejan un hueco obligatorio sin candidato, el hueco se omite y la app muestra el aviso de patrón faltante (REQ-F4-06): la seguridad gana sobre cubrir el patrón.
 
 ### Días
 
@@ -117,15 +117,17 @@ Días propuestos por defecto (se cambian en el plan):
 
 Cubre: REQ-F4-04, REQ-F4-05
 
-- Calentamiento de 5 minutos: 4 ejercicios de movilidad de 75 s, 2 por cada zona débil, en el orden de la biblioteca y sin carga alta para zonas declaradas. Sin test de movilidad: 1 por zona en hombros, columna torácica, cadera y tobillos, con el aviso de que falta el test.
+- **El filtro de zonas y bloqueos aplica a todo lo que se propone acá** (calentamiento, cierre y sesiones o bloques de movilidad), igual que en los ejercicios de fuerza. Por ejemplo, la cobra activa, el arcoíris y el puente con alcance no salen para quien declaró la zona lumbar (DES-D3-05).
+- Calentamiento de 5 minutos: 4 ejercicios de movilidad de 75 s, 2 por cada zona débil, en el orden de la biblioteca. Sin test de movilidad: 1 por zona en hombros, columna torácica, cadera y tobillos, con el aviso de que falta el test.
 - Cierre de postura de 3 minutos: 3 ejercicios de postura de 60 s, si el último puntaje de postura es menor a 60 o hay trabajo sentado.
 
 ## DES-F4-05 · Rutina propia, avisos y edición
 
-Cubre: REQ-F4-03, REQ-F4-06, REQ-F4-07, REQ-F4-09
+Cubre: REQ-F4-03, REQ-F4-06, REQ-F4-07, REQ-F4-09, REQ-F6-05
 
 - La rutina propia usa la misma forma que una plantilla ya armada (días con ejercicios, series, rango y descanso) y se valida con los rangos de REQ-F4-03.
 - `patronesFaltantes(rutina)` devuelve los patrones que no aparecen en la semana y hasta 3 sugerencias por patrón con el mismo filtro del armador.
+- Sumar a mano un ejercicio bloqueado por dolor pasa por el mismo desbloqueo de REQ-F6-05 (aviso, −30 %, topes estrictos 14 días); sin confirmar, no se agrega.
 - `duracionEstimada(dia)` da el aviso de REQ-F4-09 si supera en más de 10 % los minutos del perfil.
 - Cada edición guarda una versión nueva de la rutina (D2, `versionesRutina`) desde la próxima sesión; las sesiones guardan su foto del plan, así el historial no cambia.
 
@@ -158,7 +160,7 @@ Cubre: REQ-F4-08
 | Sesión | Series | Duración estimada | Ejercicios |
 |---|---|---|---|
 | Cuerpo completo A | 3 | 35,75 min | Sentadilla goblet con mancuerna · Press con mancuernas en banco plano, agarre neutro · Remo con apoyo en el pecho con mancuernas · Hip thrust con mancuerna · Dead bug |
-| Cuerpo completo B | 3 | 35,75 min | Hip thrust con mancuerna · Press sentado con respaldo con mancuernas · Remo invertido en barra baja · Subida a cajón con mancuernas · Plancha lateral |
+| Cuerpo completo B | 3 | 35,75 min | Hip thrust con mancuerna · Press sentado con respaldo con mancuernas · Remo con mancuerna a una mano apoyado en banco · Subida a cajón con mancuernas · Plancha lateral |
 
 **Casa con todo el equipo básico, principiante, 4 días, 45 minutos, zona rodilla**
 

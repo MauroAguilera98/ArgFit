@@ -1,0 +1,39 @@
+---
+version: 0.1.0
+---
+
+# F5 · Registro de la sesión (diseño)
+
+Estado: **borrador, espera el OK de Mauro.** Deriva de `specs/requisitos/F5-registro-sesion.md` 0.2.0, PAR-34, PAR-40 y PAR-66. Cubre los requisitos de F5 que no estaban en D1 ni D2, como pidió la revisión crítica. Los datos están en D2 y las reglas en D3.
+
+Changelog: 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
+
+## DES-F5-01 · Registrar una serie
+
+Cubre: REQ-F5-01, REQ-F5-02, REQ-F5-10, REQ-F6-03
+
+- Cada serie aparece precargada con la carga sugerida (DES-D3-03) o la de la serie anterior, las reps del tope del rango y el último RIR. Si se repite todo, confirmar es 1 toque sobre "Hecha" (PAR-66: 3 toques o menos contando abrir el ejercicio).
+- Cambiar un valor: botones − y + de 44 × 44 px (carga de a un paso del equipo, reps de a 1, RIR de a 1) y el teclado numérico al tocar el número. 2 toques o menos por valor.
+- Validación con `validarSerie` de `domain/validacion.ts` (PAR-40, y en lb el rango convertido): un valor fuera de rango deja el botón deshabilitado y muestra el rango válido debajo del campo; la serie no se guarda.
+- Dolor: 1 toque abre la escala de 0 a 10 y 1 toque elige; "punzante" es un toque más. Con 4 o más o punzante, antes de mostrar la serie siguiente corre `reaccionDolor` (DES-D3-04): pregunta la zona, corta el ejercicio, propone la alternativa filtrada y, si toca, guarda el bloqueo en la misma transacción que la serie.
+- Carga escrita sobre el tope semanal: aviso y confirmación antes de guardar (DES-D3-03).
+
+## DES-F5-02 · Descanso, terminar y sesiones de movilidad
+
+Cubre: REQ-F5-09, REQ-F5-11, REQ-F5-12
+
+- Temporizador de descanso: arranca al confirmar la serie con el descanso del ejercicio; botones "saltear" y "+15 s"; al terminar, vibración o sonido opcional (respeta el modo silencio). Solo con la app abierta. No es una cuenta regresiva de urgencia: no bloquea nada ni cambia la XP.
+- Terminar: resumen con series hechas sobre planificadas, ejercicios cortados por dolor y la próxima carga de cada ejercicio con su explicación. Completa si se hicieron todas las series planificadas; si no, incompleta (PAR-02). El día lógico es el del inicio (DES-D2-07). El festejo pendiente, si hay, aparece después del resumen (DES-D3-08).
+- Movilidad, postura, calentamiento y cierre: lista de ejercicios con tiempo o reps y una marca de hecho por ejercicio (1 toque), guardada en la sesión (D2). La sesión de movilidad queda completa si se marcan todos.
+
+## DES-F5-03 · Cargar una sesión olvidada
+
+Cubre: REQ-F5-14
+
+- Desde el historial, "Cargar una sesión de otro día": elegir una fecha de hasta 7 días atrás (nunca futura) y la sesión del plan. Se registra igual que una sesión normal, con el día lógico y el inicio de esa fecha y `creadaEn` = ahora (DES-D2-02).
+- Cuenta para la progresión, la XP y la semana de ese día. Si esa semana ya cerró, la misión semanal y la racha se recalculan (son derivadas).
+
+## Checklist
+
+- [x] Cada DES tiene su línea "Cubre".
+- [ ] OK de Mauro.

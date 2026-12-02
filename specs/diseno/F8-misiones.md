@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.2.0
 ---
 
 # F8 · Misiones (diseño)
 
-Estado: **borrador, espera el OK de Mauro.** Deriva de `specs/requisitos/F8-misiones-racha.md` 0.1.1 y de `specs/01-alcance.md` 0.9.0 (PAR-04, PAR-06, PAR-50, PAR-52, PAR-55). La racha, la semana cumplida y las pausas están en D3 (DES-D3-07); las fechas y los ids sin duplicados, en D2 (DES-D2-07). Lote 2 de la Fase 3.
+Estado: **corregido después de la revisión crítica; espera el OK de Mauro (0.2.0).** Deriva de `specs/requisitos/F8-misiones-racha.md` 0.1.1 y de `specs/01-alcance.md` 0.9.0 (PAR-04, PAR-06, PAR-50, PAR-52, PAR-55). La racha, la semana cumplida y las pausas están en D3 (DES-D3-07); las fechas y los ids sin duplicados, en D2 (DES-D2-07). Lote 2 de la Fase 3.
 
-Changelog: 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-02) Correcciones de la revisión crítica: las 3 misiones del día se calculan con hechos anteriores a ese día y se guardan; así un test o un cambio de perfil posterior no cambia misiones ya cumplidas. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F8-01 · Lista fija de misiones
 
@@ -26,7 +26,7 @@ Cada misión vale 20 XP (PAR-04) dentro del tope de 250 por día (PAR-06). "Sola
 | M13 | Respirá lento con el abdomen, 3 minutos | Descanso | 1 toque |
 | M14 | Estirá suave tu zona más baja del test, 5 minutos (o hombros, sin test) | Descanso | 1 toque |
 | M15 | Parate y movete 5 minutos por cada 2 horas sentado | Descanso, con trabajo sentado declarado | 1 toque |
-| M20 | Hacé el re-test sugerido | Cualquier día, si pasaron 28 días o más desde el último test (PAR-39) | Sola: terminar el test |
+| M20 | Hacé el re-test sugerido | Cualquier día, si al empezar el día pasaron 28 días o más desde el último test (PAR-39) | Sola: terminar el test ese día |
 
 Los textos no tienen urgencia ni culpa (P4): no hay cuentas regresivas, y una misión que vence desaparece sin mensaje (PAR-52).
 
@@ -41,6 +41,8 @@ Cubre: REQ-F8-01, REQ-F8-07, REQ-F8-08
 3. **Re-test:** si toca (M20), reemplaza a la última misión del día.
 4. **Semana de pausa:** todos los días se tratan como descanso, sin M11 ni M20.
 5. **Chequeo de zonas con 7 o más** (REQ-F6-10): las 3 del día se cambian por M13, M10 y M12. Con 4 o más, la lista no cambia: M01 se cumple con la sesión adaptada.
+
+**Con qué datos:** solo con hechos anteriores al día (perfil, plan, tests y pausas como estaban al empezar ese día lógico, más el chequeo del día). La lista se guarda en `misionesDia` (D2) la primera vez que se abre la app ese día y ya no se recalcula: si después un test apaga el cierre de postura, o el test de hoy hace que "re-test" ya no toque, las misiones cumplidas ese día siguen valiendo (P4). El chequeo de zonas con 7 o más (paso 5) es la única excepción: reemplaza la lista guardada de ese día. Un día en que no se abre la app no tiene misiones.
 
 Los mismos datos dan siempre las mismas 3 misiones. Ninguna pide más carga, más series, una segunda sesión ni un ejercicio bloqueado (REQ-F8-07): la lista no tiene misiones de ese tipo, y el test de propiedades de D3 (DES-D3-06) también recorre `misionesDelDia`.
 

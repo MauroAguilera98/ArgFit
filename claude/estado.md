@@ -2,9 +2,10 @@
 Reemplaza a `handoff.md` y `pasos-al-volver.md` de Infiltown. §0 y §1 se leen al arrancar cada chat; el resto es historial (grep).
 
 ## 0. Fase actual
-Fase 3 (diseño): en curso. Lote 1 (D1 a D3) aprobado y mergeado (PR #7). Lote 2 (plantillas de F4 y misiones de F8) en revisión de Mauro, con D22 y D23 respondidas. Después: cierre de la Fase 3 con dos verificadores críticos sobre D2 y D3.
+Fase 3 (diseño): cierre en curso. Lotes 1 y 2 mergeados (PR #7 y #8). Dos verificadores críticos encontraron fallas de lógica; están corregidas en D1 0.2.0, D2 0.2.0, D3 0.3.0, F4-plan 0.4.0, F5-registro 0.1.0 y F8-misiones 0.2.0. Esperan a Mauro D24 (referencia del tope semanal), D25 (progresión sin kg), D26 (misión semanal y tope diario) y D27 (importar con valores fuera de rango). Después: segunda pasada de verificación y cierre.
 
 ## 1. Lo último
+- 2026-12-02: revisión crítica de la Fase 3 (dos verificadores): fallas corregidas; D24 a D27 abiertas con opciones a/b en D2 y D3.
 - 2026-12-02: Fase 3, lote 2: `specs/diseno/F4-plan.md` (plantillas por huecos, verificadas en 184.320 combinaciones) y `F8-misiones.md`. D22 respondida: los obligatorios van completos con 3 series aunque pasen los minutos (F4 0.5.0). D23 respondida: b) bloque de 8 minutos tras la sesión más corta (F4 0.4.0).
 - 2026-12-02: nivel de experiencia elegido por cada persona (PAR-59, alcance 0.9.0). Pendiente D20: carga inicial sugerida según nivel o marcas.
 - 2026-12-02: D21 (enmienda de la Fase 2): de 1 a 6 días por semana con tipos de rutina (cuerpo completo, torso/piernas, push/pull/piernas; PAR-58). Alcance 0.8.0, F1 0.2.0, F4 0.2.0.
