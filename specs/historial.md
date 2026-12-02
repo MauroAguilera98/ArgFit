@@ -120,3 +120,5 @@ version: 0.1.1
 | 2026-12-02 | `specs/00-index.md` | 0.1.25 | Versiones del diseño |
 | 2026-12-02 | `specs/diseno/F1-inicio.md`, `F2-biblioteca.md`, `F3-evaluacion.md`, `F10-evolucion.md`, `F11-logros.md` | 0.1.0 | Lote 3 de la Fase 3: diseño de los 32 REQ que no tenían DES |
 | 2026-12-02 | `specs/00-index.md` | 0.1.26 | Archivos del lote 3 |
+| 2026-12-02 | `specs/diseno/` D1 0.3.1, D2 0.4.0, D3 0.5.0, F1 0.2.0, F2 0.2.0, F3 0.2.0, F5 0.3.0, F8 0.3.0, F10 0.2.0, F11 0.2.0 | — | Tercera revisión crítica (la última de 3): fallas de diseño corregidas; D31, D35 y D36 con recomendación revisada; D38 a D41 abiertas |
+| 2026-12-02 | `specs/00-index.md` | 0.1.27 | Versiones del diseño |

@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.2.0
 ---
 
 # F10 · Evolución (diseño)
 
 Estado: **borrador, espera la revisión y el OK de Mauro.** Deriva de `specs/requisitos/F10-evolucion.md`, PAR-21, PAR-24 y PAR-67. Gráficos en SVG propio, sin librería (D1, DES-D1-01). Lote 3 de la Fase 3.
 
-Changelog: 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F10-01 · Datos de cada gráfico
 
@@ -21,7 +21,7 @@ Cada gráfico sale de una función pura de `domain/evolucion.ts` que devuelve un
 | Carga por ejercicio (REQ-F10-03) | `serieEjercicio(series, ejercicioId, unidad)` | cada sesión con ese ejercicio: el mejor 1RM estimado de sus series de trabajo de 1 a 10 reps (PAR-24); en ejercicios por segundos o sin kg, el mejor tiempo o las mejores reps. En la unidad del perfil |
 | XP por semana (REQ-F10-04) | `xpPorSemana(hechos, rango)` | cada semana (12 por defecto), con marca de cumplida o en pausa, usando la misma `xpTotal` de DES-D3-01 |
 
-Las series marcadas para revisión (DES-D2-04) no entran en el 1RM.
+Las series marcadas para revisión (DES-D2-04) no entran en el 1RM. Un ejercicio con carga que solo tiene series de más de 10 reps muestra las reps máximas con la nota "el 1RM se calcula con series de 1 a 10 reps" (TST-F10-006). Sin datos en el rango elegido, cada gráfico muestra un texto que dice qué hace falta ("Hacé tu primer test para ver tu movilidad") en vez de un gráfico vacío.
 
 ## DES-F10-02 · Componente de gráfico accesible y rápido
 

@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.3.0
 ---
 
 # F5 · Registro de la sesión (diseño)
 
 Estado: **borrador, espera el OK de Mauro.** Deriva de `specs/requisitos/F5-registro-sesion.md` 0.2.0, PAR-34, PAR-40 y PAR-66. Cubre los requisitos de F5 que no estaban en D1 ni D2, como pidió la revisión crítica. Los datos están en D2 y las reglas en D3.
 
-Changelog: 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
+Changelog: 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
 
 ## DES-F5-01 · Registrar una serie
 
@@ -15,7 +15,7 @@ Cubre: REQ-F5-01, REQ-F5-02, REQ-F5-10, REQ-F6-03
 - Cada serie aparece precargada con la carga sugerida (DES-D3-03) o la de la serie anterior, las reps del tope del rango y el último RIR. Si se repite todo, confirmar es 1 toque sobre "Hecha" (PAR-66: 3 toques o menos contando abrir el ejercicio).
 - Cambiar un valor: botones − y + de 44 × 44 px (carga de a un paso del equipo, reps de a 1, RIR de a 1) y el teclado numérico decimal al tocar el número; acepta "82,5" y "82.5" (parseo de D2). 2 toques o menos por valor.
 - Validación con `validarSerie` de `domain/validacion.ts` (PAR-40, y en lb el rango convertido): un valor fuera de rango deja el botón deshabilitado y muestra el rango válido debajo del campo; la serie no se guarda.
-- Dolor: 1 toque abre la escala de 0 a 10 y 1 toque elige; "punzante" es un toque más. Con 4 o más o punzante, antes de mostrar la serie siguiente corre `reaccionDolor` (DES-D3-04): pregunta la zona, corta el ejercicio, propone la alternativa filtrada y, si toca, guarda el bloqueo en la misma transacción que la serie. La alternativa ocupa la misma posición del ejercicio cortado; su id de serie lleva su propio `ejercicioId`, así las series del ejercicio cortado no se pisan (DES-D2-02). Editar una serie ya guardada corre la misma reacción y puede escribir un bloqueo, nunca borrarlo.
+- Dolor: 1 toque abre la escala de 0 a 10 y 1 toque elige; "punzante" es un toque más. Con 4 o más o punzante, `reaccionDolor` (DES-D3-04) corre **antes** de guardar: la serie y el bloqueo, si toca, se guardan juntos con la zona en blanco; después la app pregunta la zona (1 toque), la agrega a la serie, corta el ejercicio y propone la alternativa filtrada también por esa zona, o dice que no hay y sigue con el próximo. `[pendiente de D38; opción recomendada]` Si la zona no estaba declarada, ofrece declararla (1 toque) y, mientras, aplica el modo estricto a los ejercicios de carga alta para esa zona por 14 días. La alternativa ocupa la misma posición del ejercicio cortado; su id de serie lleva su propio `ejercicioId`, así las series del ejercicio cortado no se pisan (DES-D2-02). Editar una serie ya guardada corre la misma reacción y puede escribir un bloqueo, nunca borrarlo.
 - Carga escrita sobre el tope semanal: aviso y confirmación antes de guardar (DES-D3-03).
 
 ## DES-F5-02 · Descanso, terminar y sesiones de movilidad
