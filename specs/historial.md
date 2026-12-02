@@ -54,6 +54,17 @@ version: 0.1.1
 | 2026-12-02 | `specs/00-index.md` | 0.1.14 | Versiones del alcance y de F7 |
 | 2026-12-02 | `specs/requisitos/` F7 a F11 | 0.2.1 · 0.1.1 · 0.1.1 · 0.1.1 · 0.1.1 | OK de Mauro al lote 3; D18 respondida |
 | 2026-12-02 | `specs/00-index.md` | 0.1.15 | Fase 2 aprobada |
+| 2026-12-02 | `specs/01-alcance.md` | 0.8.0 | D21: de 1 a 6 días con tipos de rutina (PAR-58) |
+| 2026-12-02 | `specs/requisitos/F1-inicio-perfil.md` | 0.2.0 | D21: días de 1 a 6 |
+| 2026-12-02 | `specs/requisitos/F4-plan-semanal.md` | 0.2.0 | D21: tipos de rutina, REQ-F4-12 |
+| 2026-12-02 | `specs/00-index.md` | 0.1.16 | Versiones del alcance, F1 y F4 |
+| 2026-12-02 | `specs/01-alcance.md` | 0.9.0 | Nivel de experiencia elegido por la persona (PAR-59) |
+| 2026-12-02 | `specs/requisitos/F1-inicio-perfil.md` | 0.3.0 | Nivel principiante, intermedio o avanzado |
+| 2026-12-02 | `specs/requisitos/F4-plan-semanal.md` | 0.3.0 | REQ-F4-13: recomendación según el nivel |
+| 2026-12-02 | `specs/00-index.md` | 0.1.17 | Versiones del alcance, F1 y F4 |
+| 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.2.1 | D20 abierta (carga inicial según nivel) |
+| 2026-12-02 | `specs/00-index.md` | 0.1.18 | Versión de F6 |
+| 2026-12-02 | `specs/00-index.md` | 0.1.19 | Merge con la Fase 3, lote 1 (alcance 0.9.0 sobre 0.7.0 de D19) |
 
 ## Revisión (cierres de TASK y de fase)
 

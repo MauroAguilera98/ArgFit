@@ -1,12 +1,12 @@
 ---
-version: 0.1.1
+version: 0.3.0
 ---
 
 # F4 · Plan semanal (requisitos)
 
-Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
+Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -17,23 +17,34 @@ Changelog: 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Definiciones
 
-- **Plantillas:** Full Body 2 días (A y B), Full Body 3 días (A, B, A y después B, A, B) y Torso/Piernas 4 días (torso A, piernas A, torso B, piernas B), para gimnasio y para casa con equipo: 6 plantillas base. `[SUPUESTO: qué ejercicio va en cada día se arma en el diseño con la biblioteca aprobada (D14), y Mauro lo aprueba]`
+- **Tipos de rutina (PAR-58):**
+
+| Días | Tipos (el primero es el recomendado) |
+|---|---|
+| 1 | Cuerpo completo |
+| 2 | Cuerpo completo A y B |
+| 3 | Cuerpo completo A, B y A (alternando B, A y B la semana siguiente) · Push, pull y piernas · Torso, piernas y cuerpo completo |
+| 4 | Torso y piernas dos veces (torso A, piernas A, torso B, piernas B) · Cuerpo completo cuatro veces |
+| 5 | Torso y piernas + push, pull y piernas · Push, pull y piernas + torso y piernas |
+| 6 | Push, pull y piernas dos veces |
+
+  Push = empuje (pecho, hombros, tríceps); pull = tirón (espalda, bíceps); piernas = piernas y bisagra de cadera; el core se reparte en la semana. Son 11 tipos, para gimnasio y para casa con equipo. `[SUPUESTO: qué ejercicio va en cada día se arma en el diseño con la biblioteca aprobada (D14), y Mauro lo aprueba]`
 - **Rangos por defecto:** ejercicios de patrón principal (sentadillas, bisagras, presses, remos, dominadas) 6 a 10 reps con 3 series; accesorios 10 a 15 reps con 3 series; core por tiempo, 20 a 45 s con 3 series `[SUPUESTO]`.
 - **Duración estimada** = calentamiento + suma de series × (45 s + descanso) + cierre. Descanso: 90 s en patrón principal, 60 s en accesorios y core `[SUPUESTO]`.
 - **Zonas débiles:** las 2 zonas de movilidad con menor puntaje en el último test completo; si empatan, gana el orden de la tabla de F3.
 
-Ejemplo: Mauro (gimnasio, 3 días, 45 minutos, zona lumbar, más de 2 años) recibe Full Body 3 días de gimnasio sin los 5 ejercicios de la lista lumbar, con hip thrust, prensa, remo con apoyo en el pecho y press sentado con respaldo en su lugar.
+Ejemplo: Mauro (gimnasio, 3 días, 45 minutos, zona lumbar, más de 2 años) recibe cuerpo completo A, B y A de gimnasio sin los ejercicios de la lista lumbar, con hip thrust, prensa, remo con apoyo en el pecho y press sentado con respaldo en su lugar.
 
 ## Requisitos
 
 ### REQ-F4-01 · Plantilla según el perfil · Must
 
-CUANDO la persona termina el inicio, EL SISTEMA DEBE proponer la plantilla que corresponde a sus días (2 → Full Body 2 días, 3 → Full Body 3 días, 4 → Torso/Piernas 4 días) y a su lugar, con la cantidad de ejercicios que hace que la duración estimada no supere los minutos elegidos. La persona puede elegir otra plantilla o cargar la suya.
+CUANDO la persona termina el inicio, EL SISTEMA DEBE proponer el tipo recomendado para sus días (PAR-58) y su lugar, con la cantidad de ejercicios que hace que la duración estimada no supere los minutos elegidos. La persona puede elegir otra plantilla o cargar la suya.
 
 #### TST-F4-001 · feliz
 Dado un perfil de gimnasio, 3 días y 45 minutos
 Cuando termina el inicio
-Entonces se propone Full Body 3 días de gimnasio
+Entonces se propone cuerpo completo A, B y A de gimnasio
 Y la duración estimada de cada sesión es de 45 minutos o menos
 
 #### TST-F4-002 · negativo
@@ -44,10 +55,10 @@ Y ningún ejercicio pide barra, máquina ni polea
 
 ### REQ-F4-02 · La plantilla respeta zonas, equipo y experiencia · Must
 
-EL SISTEMA NO DEBE incluir en una plantilla ejercicios de carga alta para una zona declarada (REQ-F6-08), ejercicios sin el equipo disponible (REQ-F2-02), ni ejercicios de nivel intermedio si la persona declaró menos de 6 meses de experiencia. Cada sesión de Full Body DEBE tener al menos un ejercicio de piernas o bisagra, uno de empuje y uno de tirón, y cada semana DEBE cubrir los 5 patrones.
+EL SISTEMA NO DEBE incluir en una plantilla ejercicios de carga alta para una zona declarada (REQ-F6-08), ejercicios sin el equipo disponible (REQ-F2-02), ni ejercicios de nivel intermedio si la persona eligió el nivel principiante. Cada sesión de cuerpo completo DEBE tener al menos un ejercicio de piernas o bisagra, uno de empuje y uno de tirón; cada sesión de torso, empuje y tirón; cada sesión de piernas, piernas y bisagra; cada sesión de push, empuje; cada sesión de pull, tirón. Cada semana DEBE cubrir los 5 patrones.
 
 #### TST-F4-003 · feliz
-Dado una persona con zonas lumbar y hombro y menos de 6 meses de experiencia
+Dado una persona con zonas lumbar y hombro y nivel principiante
 Cuando se arma su plantilla de gimnasio
 Entonces no hay ejercicios de carga alta para lumbar ni hombro
 Y todos son de nivel principiante
@@ -55,12 +66,12 @@ Y la semana cubre empuje, tirón, piernas, bisagra de cadera y core
 
 #### TST-F4-004 · negativo
 Dado la misma persona
-Cuando se revisa cada sesión de Full Body
+Cuando se revisa cada sesión de cuerpo completo
 Entonces ninguna sesión queda sin empuje, sin tirón o sin piernas ni bisagra
 
 ### REQ-F4-03 · Rutina propia · Must
 
-EL SISTEMA DEBE permitir armar una rutina propia de 1 a 7 días por semana con ejercicios de la biblioteca o propios (REQ-F2-07), con series (1 a 10), rango de reps (mínimo de 1 a 100 y máximo mayor o igual al mínimo) o rango de segundos para los ejercicios por tiempo, y descanso (0 a 600 s). Los ejercicios de carga alta para una zona declarada quedan marcados con su alternativa (REQ-F6-08).
+EL SISTEMA DEBE permitir armar una rutina propia de 1 a 6 días por semana (siempre al menos 1 día de descanso, PAR-58) con ejercicios de la biblioteca o propios (REQ-F2-07), con series (1 a 10), rango de reps (mínimo de 1 a 100 y máximo mayor o igual al mínimo) o rango de segundos para los ejercicios por tiempo, y descanso (0 a 600 s). Los ejercicios de carga alta para una zona declarada quedan marcados con su alternativa (REQ-F6-08).
 
 #### TST-F4-005 · feliz
 Dado una persona que arma "Mi rutina" de 2 días
@@ -142,7 +153,7 @@ Entonces la sesión en curso no cambia
 Y la próxima ya no tiene ese ejercicio
 
 #### TST-F4-017 · borde
-Dado una persona que pasa de Full Body 3 días a Torso/Piernas 4 días
+Dado una persona que pasa de cuerpo completo de 3 días a torso y piernas de 4 días
 Cuando abre la primera sesión nueva con press banca
 Entonces la carga sugerida sale de su último press banca (F6)
 
@@ -164,7 +175,7 @@ Entonces el press banca sigue en la rutina, marcado, con los topes de REQ-F6-09 
 #### TST-F4-020 · negativo
 Dado un perfil que pasa de 3 a 2 días por semana
 Cuando se recalculan las recomendaciones
-Entonces la app propone Full Body 2 días pero la rutina actual no cambia hasta que la persona acepta
+Entonces la app propone cuerpo completo A y B pero la rutina actual no cambia hasta que la persona acepta
 
 ### REQ-F4-09 · Duración de la rutina propia · Should
 
@@ -199,6 +210,51 @@ Dado un plan con sesión el martes
 Cuando la persona abre la app el miércoles a las 02:00
 Entonces la sesión del martes todavía figura como la de hoy
 
+### REQ-F4-12 · Elegir el tipo de rutina · Must
+
+EL SISTEMA DEBE permitir elegir de 1 a 6 días por semana y, para esos días, cualquiera de los tipos de PAR-58, mostrando cuál es el recomendado y qué se entrena cada día. SI la persona eligió el nivel principiante y elige 5 o 6 días, ENTONCES EL SISTEMA DEBE avisar que conviene empezar con menos días y permitirle seguir igual (D21). EL SISTEMA NO DEBE permitir 7 días de entrenamiento por semana.
+
+#### TST-F4-028 · feliz
+Dado un perfil de gimnasio con 3 días
+Cuando la persona abre los tipos de rutina
+Entonces ve cuerpo completo (recomendado), push/pull/piernas y torso/piernas/cuerpo completo, con lo que se entrena cada día
+Y al elegir push/pull/piernas la rutina tiene un día de empuje, uno de tirón y uno de piernas
+
+#### TST-F4-029 · negativo
+Dado una persona de nivel principiante
+Cuando elige 6 días
+Entonces ve el aviso de empezar con menos días
+Y si confirma, queda con push/pull/piernas dos veces
+
+#### TST-F4-030 · negativo
+Dado una persona con 6 días elegidos
+Cuando intenta sumar un séptimo día a su rutina propia o a la plantilla
+Entonces el sistema explica que hace falta al menos 1 día de descanso y no lo suma
+
+#### TST-F4-031 · borde
+Dado una persona que elige 1 día
+Cuando se arma la rutina
+Entonces es una sesión de cuerpo completo que cubre empuje, tirón, piernas, bisagra de cadera y core
+
+### REQ-F4-13 · Recomendación según el nivel · Must
+
+EL SISTEMA DEBE mostrar en el inicio y al cambiar el nivel los días recomendados para ese nivel (principiante 2 o 3, intermedio 3 o 4, avanzado 4 a 6) sin impedir otra elección, y proponer el tipo de rutina recomendado según los días y el nivel (PAR-59). CUANDO la persona cambia de nivel, EL SISTEMA DEBE recalcular las recomendaciones (REQ-F4-08) sin cambiar la rutina sin que la persona lo acepte.
+
+#### TST-F4-032 · feliz
+Dado una persona de nivel avanzado que elige 3 días
+Cuando termina el inicio
+Entonces se propone push/pull/piernas como tipo recomendado
+
+#### TST-F4-033 · negativo
+Dado una persona de nivel principiante que elige 3 días
+Cuando termina el inicio
+Entonces se propone cuerpo completo A, B y A, y no push/pull/piernas
+
+#### TST-F4-034 · negativo
+Dado una persona que pasa de principiante a intermedio
+Cuando abre su plan
+Entonces ve la propuesta nueva (por ejemplo, sumar ejercicios de nivel intermedio) y su rutina no cambia hasta que la acepta
+
 ### REQ-F4-11 · Sesiones de movilidad y postura · Should
 
 EL SISTEMA DEBE proponer 2 sesiones de movilidad o postura por semana, de 8 a 20 minutos, en días de descanso, armadas con las zonas débiles y la postura, como opcionales. `[SUPUESTO: 2 por semana, como la semana tipo de PAR-10]`
@@ -218,7 +274,7 @@ Entonces su semana sigue contando como cumplida si hizo las sesiones de fuerza q
 | Riesgo | Cómo pasa | Qué lo frena |
 |---|---|---|
 | Lastima | Una rutina propia con demasiado volumen. | Aviso de duración (REQ-F4-09); los topes de F6 limitan la carga, no el volumen `[SUPUESTO: sin tope de series por semana en el MVP]`. |
-| Lastima | Un principiante con ejercicios técnicos. | REQ-F4-02 (nivel). En la rutina propia se permite, con los topes de F6. |
+| Lastima | Un principiante con ejercicios técnicos. | REQ-F4-02 y REQ-F4-13 (nivel elegido). En la rutina propia se permite, con los topes de F6. |
 | Lastima | Aceptar sin leer una recomendación. | Nunca se proponen ejercicios de carga alta para zonas declaradas. |
 | Pierde datos | Editar o cambiar de plantilla. | REQ-F4-07. |
 | Filtra datos | No aplica: la rutina queda en el dispositivo (P2). | — |
