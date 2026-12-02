@@ -28,6 +28,11 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.2.0 | OK de Mauro; D12 (−30 % y topes a la mitad 14 días al desbloquear) y D13 (la pausa declarada pide regresión) |
 | 2026-12-02 | `specs/requisitos/F1-inicio-perfil.md` | 0.1.1 | OK de Mauro |
 | 2026-12-02 | `specs/00-index.md` | 0.1.7 | F1 y F6 aprobados |
+| 2026-12-02 | `specs/requisitos/F2-biblioteca.md` | 0.1.0 | Borrador: 9 REQ, 20 TST, lista de 85 ejercicios (D14) y D15 |
+| 2026-12-02 | `specs/requisitos/F3-evaluacion.md` | 0.1.0 | Borrador: 8 REQ, 21 TST, criterios de las pruebas (D16) |
+| 2026-12-02 | `specs/requisitos/F4-plan-semanal.md` | 0.1.0 | Borrador: 11 REQ, 27 TST |
+| 2026-12-02 | `specs/requisitos/F5-registro-sesion.md` | 0.1.0 | Borrador: 16 REQ, 34 TST |
+| 2026-12-02 | `specs/00-index.md` | 0.1.8 | Archivos de requisitos de F2 a F5 |
 
 ## Revisión (cierres de TASK y de fase)
 

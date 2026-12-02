@@ -1,0 +1,255 @@
+---
+version: 0.1.0
+---
+
+# F4 · Plan semanal (requisitos)
+
+Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.4.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
+
+Changelog: 0.1.0 (2026-12-02) primer borrador.
+
+## Historias de usuario
+
+- Como persona que no sabe armar una rutina, quiero elegir una plantilla que encaje con mis días y mi tiempo, para empezar hoy.
+- Como persona que ya tiene su rutina, quiero cargarla y que la app me avise qué le falta.
+- Como persona con poca movilidad de cadera, quiero que el calentamiento trabaje justo eso, sin tener que pensarlo.
+- Como persona que cambia de gimnasio o de horario, quiero editar mi rutina cuando quiera sin perder mi historial.
+
+## Definiciones
+
+- **Plantillas:** Full Body 2 días (A y B), Full Body 3 días (A, B, A y después B, A, B) y Torso/Piernas 4 días (torso A, piernas A, torso B, piernas B), para gimnasio y para casa con equipo: 6 plantillas base. `[SUPUESTO: qué ejercicio va en cada día se arma en el diseño con la biblioteca aprobada (D14), y Mauro lo aprueba]`
+- **Rangos por defecto:** ejercicios de patrón principal (sentadillas, bisagras, presses, remos, dominadas) 6 a 10 reps con 3 series; accesorios 10 a 15 reps con 3 series; core por tiempo, 20 a 45 s con 3 series `[SUPUESTO]`.
+- **Duración estimada** = calentamiento + suma de series × (45 s + descanso) + cierre. Descanso: 90 s en patrón principal, 60 s en accesorios y core `[SUPUESTO]`.
+- **Zonas débiles:** las 2 zonas de movilidad con menor puntaje en el último test completo; si empatan, gana el orden de la tabla de F3.
+
+Ejemplo: Mauro (gimnasio, 3 días, 45 minutos, zona lumbar, más de 2 años) recibe Full Body 3 días de gimnasio sin los 5 ejercicios de la lista lumbar, con hip thrust, prensa, remo con apoyo en el pecho y press sentado con respaldo en su lugar.
+
+## Requisitos
+
+### REQ-F4-01 · Plantilla según el perfil · Must
+
+CUANDO la persona termina el inicio, EL SISTEMA DEBE proponer la plantilla que corresponde a sus días (2 → Full Body 2 días, 3 → Full Body 3 días, 4 → Torso/Piernas 4 días) y a su lugar, con la cantidad de ejercicios que hace que la duración estimada no supere los minutos elegidos. La persona puede elegir otra plantilla o cargar la suya.
+
+#### TST-F4-001 · feliz
+Dado un perfil de gimnasio, 3 días y 45 minutos
+Cuando termina el inicio
+Entonces se propone Full Body 3 días de gimnasio
+Y la duración estimada de cada sesión es de 45 minutos o menos
+
+#### TST-F4-002 · negativo
+Dado un perfil de casa con mancuernas, 4 días y 30 minutos
+Cuando se arma la plantilla
+Entonces ninguna sesión supera 30 minutos estimados
+Y ningún ejercicio pide barra, máquina ni polea
+
+### REQ-F4-02 · La plantilla respeta zonas, equipo y experiencia · Must
+
+EL SISTEMA NO DEBE incluir en una plantilla ejercicios de carga alta para una zona declarada (REQ-F6-08), ejercicios sin el equipo disponible (REQ-F2-02), ni ejercicios de nivel intermedio si la persona declaró menos de 6 meses de experiencia. Cada sesión de Full Body DEBE tener al menos un ejercicio de piernas o bisagra, uno de empuje y uno de tirón, y cada semana DEBE cubrir los 5 patrones.
+
+#### TST-F4-003 · feliz
+Dado una persona con zonas lumbar y hombro y menos de 6 meses de experiencia
+Cuando se arma su plantilla de gimnasio
+Entonces no hay ejercicios de carga alta para lumbar ni hombro
+Y todos son de nivel principiante
+Y la semana cubre empuje, tirón, piernas, bisagra de cadera y core
+
+#### TST-F4-004 · negativo
+Dado la misma persona
+Cuando se revisa cada sesión de Full Body
+Entonces ninguna sesión queda sin empuje, sin tirón o sin piernas ni bisagra
+
+### REQ-F4-03 · Rutina propia · Must
+
+EL SISTEMA DEBE permitir armar una rutina propia de 1 a 7 días por semana con ejercicios de la biblioteca o propios (REQ-F2-07), con series (1 a 10), rango de reps (mínimo de 1 a 100 y máximo mayor o igual al mínimo) o rango de segundos para los ejercicios por tiempo, y descanso (0 a 600 s). Los ejercicios de carga alta para una zona declarada quedan marcados con su alternativa (REQ-F6-08).
+
+#### TST-F4-005 · feliz
+Dado una persona que arma "Mi rutina" de 2 días
+Cuando suma 5 ejercicios por día con 3 series de 8 a 12
+Entonces la rutina queda guardada y es su plan activo
+
+#### TST-F4-006 · negativo
+Dado la misma persona
+Cuando pone un rango de 12 a 8 reps o 0 series
+Entonces el sistema rechaza el valor y dice el rango válido
+
+#### TST-F4-007 · negativo
+Dado una persona con zona rodilla
+Cuando suma la sentadilla búlgara a su rutina
+Entonces el ejercicio queda marcado con la alternativa sugerida
+Y no se reemplaza solo
+
+### REQ-F4-04 · Calentamiento de movilidad por zonas débiles · Must
+
+EL SISTEMA DEBE proponer al inicio de cada sesión de fuerza un calentamiento de 4 a 6 minutos con ejercicios de movilidad de las 2 zonas débiles. Sin test de movilidad, el calentamiento es general y lo dice (REQ-F3-05).
+
+#### TST-F4-008 · feliz
+Dado un test de movilidad con cadera 1 y tobillos 2 como zonas más bajas
+Cuando la persona abre la sesión de hoy
+Entonces el calentamiento tiene ejercicios de cadera y de tobillos y dura entre 4 y 6 minutos
+
+#### TST-F4-009 · negativo
+Dado una persona sin test de movilidad
+Cuando abre la sesión de hoy
+Entonces el calentamiento es general y dice que falta el test
+
+### REQ-F4-05 · Cierre de postura · Must
+
+SI el último puntaje de postura es menor a 60 o la persona declaró trabajo sentado, ENTONCES EL SISTEMA DEBE proponer al final de cada sesión de fuerza un cierre de postura de 2 a 4 minutos con ejercicios de postura de la biblioteca.
+
+#### TST-F4-010 · feliz
+Dado una persona con trabajo sentado
+Cuando abre la sesión de hoy
+Entonces la sesión termina con un cierre de postura de 2 a 4 minutos
+
+#### TST-F4-011 · negativo
+Dado una persona con postura 75 y sin trabajo sentado
+Cuando abre la sesión de hoy
+Entonces la sesión no tiene cierre de postura propuesto
+
+### REQ-F4-06 · Aviso de patrón faltante · Must
+
+SI a la rutina de la semana le falta alguno de los patrones empuje, tirón, piernas, bisagra de cadera o core, ENTONCES EL SISTEMA DEBE avisarlo con 1 a 3 ejercicios sugeridos para cubrirlo, sin carga alta para las zonas declaradas y con el equipo disponible.
+
+#### TST-F4-012 · feliz
+Dado una rutina propia con empuje, tirón, piernas y core
+Cuando la persona la guarda
+Entonces ve el aviso de que falta bisagra de cadera con sugerencias como hip thrust o puente de glúteos
+
+#### TST-F4-013 · negativo
+Dado una rutina con los 5 patrones
+Cuando la persona la guarda
+Entonces no ve ningún aviso de patrón
+
+#### TST-F4-014 · borde
+Dado una persona de casa con solo barra de dominadas y zona lumbar a la que le falta bisagra
+Cuando ve el aviso
+Entonces las sugerencias son de peso corporal sin carga alta lumbar, como puente de glúteos
+
+### REQ-F4-07 · Editar la rutina cuando quiera · Must
+
+EL SISTEMA DEBE permitir sumar, sacar, reemplazar y reordenar ejercicios, y cambiar series, rangos y descansos en cualquier momento, sin borrar ni cambiar el historial. Un cambio hecho con una sesión en curso se aplica desde la sesión siguiente. Cambiar de plantilla conserva el historial y la última carga de cada ejercicio.
+
+#### TST-F4-015 · feliz
+Dado una rutina con remo con barra y 10 sesiones registradas
+Cuando la persona lo reemplaza por remo sentado en polea
+Entonces las 10 sesiones siguen mostrando remo con barra
+Y la próxima sesión tiene remo sentado en polea
+
+#### TST-F4-016 · negativo
+Dado una sesión en curso
+Cuando la persona saca un ejercicio de la rutina
+Entonces la sesión en curso no cambia
+Y la próxima ya no tiene ese ejercicio
+
+#### TST-F4-017 · borde
+Dado una persona que pasa de Full Body 3 días a Torso/Piernas 4 días
+Cuando abre la primera sesión nueva con press banca
+Entonces la carga sugerida sale de su último press banca (F6)
+
+### REQ-F4-08 · Recomendaciones que se recalculan · Must
+
+CUANDO cambia el perfil (zonas, lugar, equipo, días o duración), termina un test o se edita la rutina (PAR-57), EL SISTEMA DEBE recalcular las recomendaciones en menos de 1 s y mostrarlas como propuestas que la persona acepta o rechaza una por una. EL SISTEMA NO DEBE cambiar la rutina sin aceptación, salvo sacar un ejercicio bloqueado por dolor (REQ-F6-05).
+
+#### TST-F4-018 · feliz
+Dado una persona que suma la zona hombro
+Cuando abre su plan
+Entonces ve la propuesta de cambiar press banca con barra por press con mancuernas agarre neutro
+Y si la acepta, la rutina cambia
+
+#### TST-F4-019 · negativo
+Dado la misma propuesta
+Cuando la persona la rechaza
+Entonces el press banca sigue en la rutina, marcado, con los topes de REQ-F6-09 si lo mantiene
+
+#### TST-F4-020 · negativo
+Dado un perfil que pasa de 3 a 2 días por semana
+Cuando se recalculan las recomendaciones
+Entonces la app propone Full Body 2 días pero la rutina actual no cambia hasta que la persona acepta
+
+### REQ-F4-09 · Duración de la rutina propia · Should
+
+SI la duración estimada de una sesión de la rutina propia supera en más de 10 % los minutos elegidos en el perfil, ENTONCES EL SISTEMA DEBE avisarlo con la duración estimada, sin impedir guardarla.
+
+#### TST-F4-021 · feliz
+Dado un perfil de 45 minutos
+Cuando la persona arma una sesión de 40 minutos estimados
+Entonces no ve aviso
+
+#### TST-F4-022 · negativo
+Dado un perfil de 45 minutos
+Cuando arma una sesión de 55 minutos estimados
+Entonces ve el aviso con "55 min estimados" y puede guardarla igual
+
+### REQ-F4-10 · Días de la semana · Must
+
+EL SISTEMA DEBE permitir elegir qué días de la semana se entrena, mover una sesión a otro día de la misma semana y marcar los demás como descanso. El día y la semana empiezan según PAR-55 (04:00 y lunes 04:00).
+
+#### TST-F4-023 · feliz
+Dado un plan de lunes, miércoles y viernes
+Cuando la persona mueve la sesión del miércoles al jueves
+Entonces el jueves muestra esa sesión y el miércoles queda como descanso
+
+#### TST-F4-024 · negativo
+Dado el mismo plan
+Cuando la persona intenta mover la sesión del viernes al lunes de la semana siguiente
+Entonces el sistema explica que solo se mueve dentro de la misma semana
+
+#### TST-F4-025 · borde
+Dado un plan con sesión el martes
+Cuando la persona abre la app el miércoles a las 02:00
+Entonces la sesión del martes todavía figura como la de hoy
+
+### REQ-F4-11 · Sesiones de movilidad y postura · Should
+
+EL SISTEMA DEBE proponer 2 sesiones de movilidad o postura por semana, de 8 a 20 minutos, en días de descanso, armadas con las zonas débiles y la postura, como opcionales. `[SUPUESTO: 2 por semana, como la semana tipo de PAR-10]`
+
+#### TST-F4-026 · feliz
+Dado un plan de 3 días con hombros como zona débil
+Cuando la persona ve su semana
+Entonces hay 2 sesiones de movilidad opcionales en días de descanso, de 8 a 20 minutos, con ejercicios de hombros
+
+#### TST-F4-027 · negativo
+Dado un plan de 4 días
+Cuando la persona saltea las 2 sesiones de movilidad
+Entonces su semana sigue contando como cumplida si hizo las sesiones de fuerza que pide PAR-53
+
+## Riesgos: cómo lastima, pierde datos o filtra datos
+
+| Riesgo | Cómo pasa | Qué lo frena |
+|---|---|---|
+| Lastima | Una rutina propia con demasiado volumen. | Aviso de duración (REQ-F4-09); los topes de F6 limitan la carga, no el volumen `[SUPUESTO: sin tope de series por semana en el MVP]`. |
+| Lastima | Un principiante con ejercicios técnicos. | REQ-F4-02 (nivel). En la rutina propia se permite, con los topes de F6. |
+| Lastima | Aceptar sin leer una recomendación. | Nunca se proponen ejercicios de carga alta para zonas declaradas. |
+| Pierde datos | Editar o cambiar de plantilla. | REQ-F4-07. |
+| Filtra datos | No aplica: la rutina queda en el dispositivo (P2). | — |
+
+## Casos de uso indebido
+
+- Cargar 7 días de piernas pesadas: se permite; avisan la duración y el patrón faltante, y los topes de carga siguen.
+- Rechazar todas las recomendaciones: se permite; los ejercicios siguen marcados y con topes más bajos.
+
+## Fuera de alcance de F4
+
+- Generar rutinas desde cero con IA.
+- Periodización (bloques, semanas de descarga programadas).
+- Tope de series por semana.
+- Planes solo con peso corporal (D9).
+
+## Baterías de la Fase 2
+
+| Batería | Aplica | Dónde |
+|---|---|---|
+| Datos | Sí | Editar y cambiar de plantilla sin perder historial: REQ-F4-07. |
+| Tiempo | Sí | Día y semana desde las 04:00: TST-F4-025. |
+| Reglas | Sí | Valores inválidos: TST-F4-006. Duración: REQ-F4-09. |
+| Seguridad física | Sí | REQ-F4-02, 06, 08. |
+| UI | Sí, en parte | Editar la rutina en 360 px con teclado y lector, por la DoD. |
+| Rendimiento | Sí | Recalcular en menos de 1 s: REQ-F4-08. |
+
+## Checklist
+
+- [x] Cada REQ tiene al menos un TST feliz y uno negativo.
+- [x] Medible: minutos, cantidad de patrones, rangos, 1 s.
+- [x] Sin tecnologías nombradas.
+- [x] Sin contradicciones con el alcance 0.4.0.
+- [ ] Plantillas concretas: se arman en el diseño y las aprueba Mauro.
