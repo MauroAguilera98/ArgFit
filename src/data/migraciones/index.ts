@@ -43,13 +43,27 @@ export function migrarHasta(
   return actual;
 }
 
-/** Lee y revisa la forma de un archivo exportado (no valida cada fila: eso es de la importación, DES-D2-04). */
+/**
+ * Lee y revisa la forma de un archivo exportado (no valida cada fila: eso es de la importación, DES-D2-04).
+ * Si algo está mal lanza solo `ARGFIT-D2-ARCHIVO`: ni el mensaje del parser ni el texto del archivo (datos de salud, DES-D1-05).
+ */
 export function leerArchivo(texto: string): ArchivoDatos {
-  const crudo: unknown = JSON.parse(texto);
-  if (typeof crudo !== "object" || crudo === null) throw new Error("ARGFIT-D2-ARCHIVO");
+  let crudo: unknown;
+  try {
+    crudo = JSON.parse(texto);
+  } catch {
+    throw new Error("ARGFIT-D2-ARCHIVO"); // sin `cause`: el error original puede citar un pedazo del archivo
+  }
+  if (typeof crudo !== "object" || crudo === null || Array.isArray(crudo)) throw new Error("ARGFIT-D2-ARCHIVO");
   const a = crudo as Record<string, unknown>;
   const datos = a.datos;
-  if (a.formato !== "argfit" || typeof a.esquema !== "number" || typeof datos !== "object" || datos === null) {
+  if (
+    a.formato !== "argfit" ||
+    typeof a.esquema !== "number" ||
+    typeof datos !== "object" ||
+    datos === null ||
+    Array.isArray(datos)
+  ) {
     throw new Error("ARGFIT-D2-ARCHIVO");
   }
   for (const filas of Object.values(datos)) if (!Array.isArray(filas)) throw new Error("ARGFIT-D2-ARCHIVO");
@@ -104,24 +118,51 @@ export async function leerTodoDinamico(db: Dexie): Promise<DatosPorTabla> {
 
 export type AperturaDeBase<T extends Dexie> =
   | { estado: "ok"; db: T }
+  /** Otra pestaña con la versión vieja no soltó la base: la UI pide cerrar las otras pestañas. */
+  | { estado: "bloqueada"; codigo: "ARGFIT-D2-BLOQUEADA" }
+  /** La base en disco es de una versión más nueva que la app (`VersionError`): hay que actualizar, no es una migración rota. */
+  | { estado: "version-mas-nueva"; codigo: "ARGFIT-D2-VERSION-NUEVA" }
   | { estado: "migracion-fallida"; codigo: "ARGFIT-D2-MIGRACION"; respaldo: Dexie }
   | { estado: "ilegible"; codigo: "ARGFIT-D2-ILEGIBLE" };
 
+const esVersionError = (e: unknown): boolean =>
+  typeof e === "object" && e !== null && (e as { name?: unknown }).name === "VersionError";
+
 /**
- * Abre la base de la app. Si la apertura (la migración) falla, los datos quedaron como estaban: se abre la misma base
- * en modo dinámico para ofrecer exportarlos y la UI muestra el aviso. Solo códigos, nunca valores (DES-D1-05).
+ * Abre la base de la app. `abrir` recibe `alBloquear`, que tiene que enganchar a `db.on("blocked", …)`: si otra pestaña
+ * vieja no suelta la base, Dexie espera sin fallar, y acá se devuelve `bloqueada` en vez de quedar colgados.
+ * Si la apertura falla por la migración, los datos quedaron como estaban: se abre la misma base en modo dinámico para
+ * ofrecer exportarlos. Si falla por `VersionError`, es una base más nueva que la app. Solo códigos, nunca valores.
  */
 export async function abrirConRespaldo<T extends Dexie>(
-  abrir: () => Promise<T>,
+  abrir: (alBloquear: () => void) => Promise<T>,
   nombre: string,
 ): Promise<AperturaDeBase<T>> {
+  let avisarBloqueo: () => void = () => undefined;
+  const bloqueo = new Promise<"bloqueada">((ok) => {
+    avisarBloqueo = () => ok("bloqueada");
+  });
+  const intento = abrir(() => avisarBloqueo());
+  const primero = await Promise.race([
+    intento.then(
+      (db) => ({ db }) as const,
+      (error: unknown) => ({ error }) as const,
+    ),
+    bloqueo,
+  ]);
+  if (primero === "bloqueada") {
+    // Cuando la otra pestaña suelte la base, la apertura pendiente termina: esa conexión sobrante se cierra.
+    intento.then(
+      (db) => db.close(),
+      () => undefined,
+    );
+    return { estado: "bloqueada", codigo: "ARGFIT-D2-BLOQUEADA" };
+  }
+  if ("db" in primero) return { estado: "ok", db: primero.db };
+  if (esVersionError(primero.error)) return { estado: "version-mas-nueva", codigo: "ARGFIT-D2-VERSION-NUEVA" };
   try {
-    return { estado: "ok", db: await abrir() };
+    return { estado: "migracion-fallida", codigo: "ARGFIT-D2-MIGRACION", respaldo: await abrirDinamico(nombre) };
   } catch {
-    try {
-      return { estado: "migracion-fallida", codigo: "ARGFIT-D2-MIGRACION", respaldo: await abrirDinamico(nombre) };
-    } catch {
-      return { estado: "ilegible", codigo: "ARGFIT-D2-ILEGIBLE" };
-    }
+    return { estado: "ilegible", codigo: "ARGFIT-D2-ILEGIBLE" };
   }
 }

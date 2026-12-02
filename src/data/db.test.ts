@@ -1,6 +1,6 @@
 // REQ-F8-08 · REQ-F9-06 · TST-F8-019 · TST-F8-020 · TASK-D2-01
 import "fake-indexeddb/auto";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diaLogico, horaEfectiva } from "../domain/tiempo";
 import { NOMBRES_TABLAS, type Serie, type Sesion } from "../domain/tipos";
 import { type ArgFitDb, crearDb, ESQUEMA_V1, leerGeneracion, leerMaxAhora } from "./db";
@@ -15,6 +15,7 @@ beforeEach(async () => {
   await db.open();
 });
 afterEach(async () => {
+  vi.unstubAllEnvs();
   db.close();
   await db.delete();
 });
@@ -57,13 +58,13 @@ const serie = (n: number, o: Partial<Serie> = {}): Serie => ({
 });
 
 describe("esquema v1 (DES-D2-01)", () => {
-  it("DES-D2-01 la base tiene exactamente las 17 tablas del diseño y ninguna más", () => {
+  it("TST-F8-019 (DES-D2-01) la base tiene exactamente las 17 tablas del diseño y ninguna más", () => {
     expect(db.tables.map((t) => t.name).sort()).toEqual([...NOMBRES_TABLAS].sort());
     expect(Object.keys(ESQUEMA_V1).sort()).toEqual([...NOMBRES_TABLAS].sort());
     expect(db.verno).toBe(1);
   });
 
-  it("DES-D2-01 cada tabla tiene la clave y los índices del diseño", () => {
+  it("TST-F8-019 (DES-D2-01) cada tabla tiene la clave y los índices del diseño", () => {
     // Escrito a mano desde la tabla de DES-D2-01: es el oráculo, no se deriva del código.
     const esperado: Record<string, { clave: string; indices: string[] }> = {
       meta: { clave: "clave", indices: [] },
@@ -97,13 +98,13 @@ describe("esquema v1 (DES-D2-01)", () => {
     }
   });
 
-  it("DES-D2-01 una base nueva nace con meta.esquema = 1 y meta.generacion = 0", async () => {
+  it("TST-F8-019 (DES-D2-01) una base nueva nace con meta.esquema = 1 y meta.generacion = 0", async () => {
     expect((await db.meta.get("esquema"))?.valor).toBe(1);
     expect(await leerGeneracion(db)).toBe(0);
     expect(await leerMaxAhora(db)).toBe(0);
   });
 
-  it("DES-D2-01 se busca por los índices compuestos del diseño", async () => {
+  it("TST-F8-019 (DES-D2-01) se busca por los índices compuestos del diseño", async () => {
     await db.sesiones.bulkPut([sesion({ id: "a", tipo: "fuerza" }), sesion({ id: "b", tipo: "movilidad" })]);
     await db.series.bulkPut([serie(1), serie(2, { ejercicioId: "sentadilla", id: "s1:1:sentadilla:1" })]);
     expect(
@@ -114,7 +115,7 @@ describe("esquema v1 (DES-D2-01)", () => {
 });
 
 describe("escribir() (DES-D2-02)", () => {
-  it("DES-D2-02 escribe en una transacción junto con meta.maxAhora", async () => {
+  it("TST-F8-020 (DES-D2-02) escribe en una transacción junto con meta.maxAhora", async () => {
     const generacion = await leerGeneracion(db);
     await escribir(db, [db.sesiones, db.series], { generacion, hechoEn: 5_000 }, async () => {
       await db.sesiones.put(sesion());
@@ -124,7 +125,7 @@ describe("escribir() (DES-D2-02)", () => {
     expect(await leerMaxAhora(db)).toBe(5_000);
   });
 
-  it("DES-D2-02 si algo falla a mitad no se escribe nada, ni siquiera maxAhora", async () => {
+  it("TST-F8-020 (DES-D2-02) si algo falla a mitad no se escribe nada, ni siquiera maxAhora", async () => {
     const generacion = await leerGeneracion(db);
     await expect(
       escribir(db, [db.sesiones, db.series], { generacion, hechoEn: 9_000 }, async () => {
@@ -138,7 +139,7 @@ describe("escribir() (DES-D2-02)", () => {
     expect(await leerMaxAhora(db)).toBe(0);
   });
 
-  it("DES-D2-02 con otra generación (importó o borró otra pestaña) no guarda nada y avisa con un código", async () => {
+  it("TST-F8-020 (DES-D2-02) con otra generación (importó o borró otra pestaña) no guarda nada y avisa con un código", async () => {
     const vieja = await leerGeneracion(db); // la que leyó la pestaña al abrir
     await db.meta.put({ clave: "generacion", valor: vieja + 1 }); // otra pestaña importó
     let llamadas = 0;
@@ -153,7 +154,7 @@ describe("escribir() (DES-D2-02)", () => {
     expect(llamadas).toBe(0); // ni siquiera se llegó a ejecutar la escritura
   });
 
-  it("DES-D2-02 la generación vale 0 si la fila no existe (base recién borrada)", async () => {
+  it("TST-F8-020 (DES-D2-02) la generación vale 0 si la fila no existe (base recién borrada)", async () => {
     await db.meta.delete("generacion");
     await escribir(db, [db.series], { generacion: 0 }, async () => {
       await db.series.put(serie(1));
@@ -161,7 +162,7 @@ describe("escribir() (DES-D2-02)", () => {
     expect(await db.series.count()).toBe(1);
   });
 
-  it("DES-D2-02 sin hechoEn (no es un hecho nuevo) no toca meta.maxAhora", async () => {
+  it("TST-F8-020 (DES-D2-02) sin hechoEn (no es un hecho nuevo) no toca meta.maxAhora", async () => {
     const generacion = await leerGeneracion(db);
     await escribir(db, [db.series], { generacion, hechoEn: 7_000 }, async () => {
       await db.series.put(serie(1));
@@ -172,7 +173,7 @@ describe("escribir() (DES-D2-02)", () => {
     expect(await leerMaxAhora(db)).toBe(7_000);
   });
 
-  it("DES-D2-02 solo puede tocar las tablas que declara (más meta)", async () => {
+  it("TST-F8-020 (DES-D2-02) solo puede tocar las tablas que declara (más meta)", async () => {
     const generacion = await leerGeneracion(db);
     await expect(
       escribir(db, [db.series], { generacion }, async () => {
@@ -180,6 +181,58 @@ describe("escribir() (DES-D2-02)", () => {
       }),
     ).rejects.toThrow();
     expect(await db.sesiones.count()).toBe(0);
+  });
+});
+
+describe("escribir() no se puede saltear ni usar mal (DES-D2-02)", () => {
+  it("TST-F8-020 (DES-D2-02) rechaza un hechoEn que no es un número finito, sin ejecutar nada", async () => {
+    const generacion = await leerGeneracion(db);
+    for (const hechoEn of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      let llamadas = 0;
+      await expect(
+        escribir(db, [db.series], { generacion, hechoEn }, async () => {
+          llamadas++;
+          await db.series.put(serie(1));
+        }),
+      ).rejects.toMatchObject({ codigo: "ARGFIT-D2-HECHO" });
+      expect(llamadas).toBe(0);
+    }
+    expect(await db.series.count()).toBe(0);
+    expect(await leerMaxAhora(db)).toBe(0);
+  });
+
+  it("TST-F8-020 (DES-D2-02) rechaza y deshace un fn que escribe meta.generacion o meta.maxAhora por su cuenta", async () => {
+    const generacion = await leerGeneracion(db);
+    const maliciosos: { nombre: string; fn: () => Promise<unknown> }[] = [
+      { nombre: "sube la generación", fn: () => db.meta.put({ clave: "generacion", valor: generacion + 5 }) },
+      { nombre: "baja el máximo", fn: () => db.meta.put({ clave: "maxAhora", valor: 1 }) },
+      { nombre: "inventa un máximo", fn: () => db.meta.put({ clave: "maxAhora", valor: 9_999_999 }) },
+      { nombre: "borra la generación", fn: () => db.meta.delete("generacion") },
+      { nombre: "vacía meta", fn: () => db.meta.clear() },
+    ];
+    await escribir(db, [db.series], { generacion, hechoEn: 4_000 }, async () => {
+      await db.series.put(serie(1));
+    });
+    for (const { nombre, fn } of maliciosos) {
+      await expect(
+        escribir(db, [db.series], { generacion }, async () => {
+          await db.series.put(serie(2));
+          await fn();
+        }),
+        nombre,
+      ).rejects.toMatchObject({ codigo: "ARGFIT-D2-META" });
+    }
+    expect(await leerGeneracion(db)).toBe(generacion);
+    expect(await leerMaxAhora(db)).toBe(4_000);
+    expect(await db.series.count()).toBe(1); // ninguna de las escrituras con la serie 2 quedó
+  });
+
+  it("TST-F8-020 (DES-D2-02) sí deja escribir otras claves de meta, como la última exportación", async () => {
+    const generacion = await leerGeneracion(db);
+    await escribir(db, [], { generacion }, async () => {
+      await db.meta.put({ clave: "ultimaExportacion", valor: 123 });
+    });
+    expect((await db.meta.get("ultimaExportacion"))?.valor).toBe(123);
   });
 });
 
@@ -198,44 +251,56 @@ describe("meta.maxAhora y reloj (DES-D2-07)", () => {
     expect(await db.series.count()).toBe(2);
   });
 
-  it("TST-F8-020 una misión cumplida hoy no se puede volver a cumplir con el reloj atrasado 6 horas: sigue habiendo una sola fila", async () => {
+  it("TST-F8-020 (DES-D2-07) una misión cumplida hoy no se duplica aunque el reloj se atrase: 5 intentos, una sola fila", async () => {
     const generacion = await leerGeneracion(db);
     const cumplida = new Date(2026, 11, 2, 15, 0).getTime();
+    // Lo que hará la app: el día lógico sale de la hora efectiva y la fila usa el id determinista `diaLogico:misionId`.
     const marcar = async (ahora: number) => {
-      const maxAhora = await leerMaxAhora(db);
-      const dia = diaLogico(horaEfectiva(ahora, maxAhora)); // el día se calcula con la hora efectiva
+      const dia = diaLogico(horaEfectiva(ahora, await leerMaxAhora(db)));
       await escribir(db, [db.misiones], { generacion, hechoEn: ahora }, async () => {
-        const id = `${dia}:M01`;
-        if ((await db.misiones.get(id)) === undefined) {
-          await db.misiones.add({ id, diaLogico: dia, misionId: "M01", hechaEn: ahora });
-        }
+        await db.misiones.put({ id: `${dia}:M01`, diaLogico: dia, misionId: "M01", hechaEn: ahora });
       });
     };
     await marcar(cumplida);
-    await marcar(cumplida - 6 * 3_600_000);
-    // Atrasarlo cruzando la medianoche lógica tampoco abre un día nuevo.
-    await marcar(new Date(2026, 11, 1, 23, 0).getTime());
+    // Reloj atrasado 6 h, 7 h y 12 h (esta última cruza la medianoche lógica), y de nuevo el mismo instante.
+    for (const atraso of [6, 7, 12, 0]) await marcar(cumplida - atraso * 3_600_000);
     const filas = await db.misiones.toArray();
     expect(filas.map((f) => f.id)).toEqual(["2026-12-02:M01"]);
-    expect(filas[0]?.hechaEn).toBe(cumplida); // la primera vez; las demás no la reescriben
+    expect(await leerMaxAhora(db)).toBe(cumplida);
   });
 
-  it("TST-F8-019 al viajar, las misiones del día quedan una por día lógico, sin duplicados ni recalcular el pasado", async () => {
+  it("TST-F8-020 (DES-D2-02) la misión no se puede volver a cumplir si otra pestaña cambió la generación: se rechaza y sigue habiendo una fila", async () => {
     const generacion = await leerGeneracion(db);
-    const guardar = (dia: string, hechoEn: number) =>
-      escribir(db, [db.misionesDia], { generacion, hechoEn }, async () => {
-        // Una vez guardadas no se recalculan: solo se agrega si no existe (DES-D2-01).
-        if ((await db.misionesDia.get(dia)) === undefined) {
-          await db.misionesDia.add({ diaLogico: dia, misiones: ["M01", "M02", "M03"], guardadaEn: hechoEn });
-        }
+    const ahora = new Date(2026, 11, 2, 15, 0).getTime();
+    const marcar = (gen: number) =>
+      escribir(db, [db.misiones], { generacion: gen, hechoEn: ahora }, async () => {
+        const dia = diaLogico(ahora);
+        await db.misiones.put({ id: `${dia}:M01`, diaLogico: dia, misionId: "M01", hechaEn: ahora });
       });
-    const enBuenosAires = new Date("2026-12-02T23:00:00Z").getTime(); // 20:00 en Buenos Aires
-    const enMadrid = new Date("2026-12-03T08:00:00Z").getTime(); // 09:00 en Madrid
-    await guardar("2026-12-02", enBuenosAires);
-    await guardar("2026-12-03", enMadrid);
-    await guardar("2026-12-03", enMadrid + 60_000); // abre la app de nuevo
-    const dias = (await db.misionesDia.toArray()).map((f) => f.diaLogico).sort();
-    expect(dias).toEqual(["2026-12-02", "2026-12-03"]);
-    expect((await db.misionesDia.get("2026-12-02"))?.guardadaEn).toBe(enBuenosAires);
+    await marcar(generacion);
+    await db.meta.put({ clave: "generacion", valor: generacion + 1 });
+    await expect(marcar(generacion)).rejects.toBeInstanceOf(ErrorGeneracion);
+    expect(await db.misiones.count()).toBe(1);
+  });
+
+  it("TST-F8-019 (DES-D2-07) al viajar de Buenos Aires a Madrid hay una fila de misiones por día lógico, sin duplicados ni recalcular el pasado", async () => {
+    const generacion = await leerGeneracion(db);
+    const abrirApp = async (ahora: number, misiones: string[]) => {
+      const dia = diaLogico(horaEfectiva(ahora, await leerMaxAhora(db)));
+      await escribir(db, [db.misionesDia], { generacion, hechoEn: ahora }, async () => {
+        await db.misionesDia.put({ diaLogico: dia, misiones, guardadaEn: ahora });
+      });
+    };
+    vi.stubEnv("TZ", "America/Argentina/Buenos_Aires");
+    const salida = new Date(2026, 11, 2, 20, 0).getTime(); // 20:00 en Buenos Aires
+    await abrirApp(salida, ["M01", "M02", "M03"]);
+    vi.stubEnv("TZ", "Europe/Madrid");
+    const llegada = new Date(2026, 11, 3, 9, 0).getTime(); // 09:00 en Madrid
+    for (const minutos of [0, 1, 30]) await abrirApp(llegada + minutos * 60_000, ["M01", "M02", "M04"]);
+    // Y el reloj del teléfono vuelve hacia atrás 6 horas mientras tanto: sigue siendo el mismo día lógico.
+    await abrirApp(llegada - 6 * 3_600_000, ["M01", "M02", "M04"]);
+    const filas = await db.misionesDia.toArray();
+    expect(filas.map((f) => f.diaLogico).sort()).toEqual(["2026-12-02", "2026-12-03"]);
+    expect(filas.find((f) => f.diaLogico === "2026-12-02")?.guardadaEn).toBe(salida); // el pasado no se tocó
   });
 });

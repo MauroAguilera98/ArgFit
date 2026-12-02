@@ -27,6 +27,7 @@ function resolver(desde: string, especificador: string): string | null {
   return partes.join("/");
 }
 
+const sinExtension = (ruta: string): string => ruta.replace(/\.(?:tsx?|m?js)$/, "");
 const carpetaDe = (ruta: string): string | undefined => ruta.split("/")[2]; // "/src/<carpeta>/…"
 
 /** Imports de `archivo` que rompen las reglas de DES-D1-02. */
@@ -45,6 +46,15 @@ function violaciones(archivo: string, texto: string): string[] {
     }
     if (carpeta === "features" && (esp === "dexie" || esp.startsWith("dexie/"))) {
       rotas.push(`${archivo} importa ${esp}: features/ lee y escribe solo a través de data/`);
+    }
+    // `data/db` expone la instancia de la base: con ella una feature se salta `escribir()`. Solo se usan
+    // los módulos de data/ que exportan funciones (series, sesiones, exportar…).
+    if (
+      carpeta === "features" &&
+      destino !== null &&
+      (sinExtension(destino) === "/src/data/db" || destino.startsWith("/src/data/db/"))
+    ) {
+      rotas.push(`${archivo} importa ${esp}: features/ no puede usar la instancia de la base, solo funciones de data/`);
     }
   }
   return rotas;
@@ -79,7 +89,7 @@ describe("reglas de dependencia (DES-D1-02)", () => {
     expect(rotas).toEqual([]);
   });
 
-  it("TST-F9-016 src/features/ no importa Dexie directo", () => {
+  it("TST-F9-016 src/features/ no importa Dexie directo ni la instancia de data/db", () => {
     const rotas = Object.keys(fuentes)
       .filter((a) => carpetaDe(a) === "features")
       .flatMap((a) => violaciones(a, fuentes[a] ?? ""));

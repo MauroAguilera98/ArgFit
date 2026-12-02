@@ -110,6 +110,47 @@ describe("fixtures e<N> (DES-D2-05)", () => {
   });
 });
 
+describe("leerArchivo (DES-D2-04)", () => {
+  it("TST-F9-013 un archivo roto da solo el código ARGFIT-D2-ARCHIVO, sin el texto del archivo ni el mensaje del parser", () => {
+    const secreto = "DATO-DE-SALUD-34-ANIOS";
+    for (const texto of [
+      `{"perfil": "${secreto}`,
+      `no es json ${secreto}`,
+      "",
+      `{"formato": "argfit", "x": ${secreto}}`,
+    ]) {
+      let error: unknown;
+      try {
+        leerArchivo(texto);
+      } catch (e) {
+        error = e;
+      }
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toBe("ARGFIT-D2-ARCHIVO");
+      expect((error as Error).cause).toBeUndefined();
+      expect(String(error)).not.toContain(secreto);
+    }
+  });
+
+  it("TST-F9-013 rechaza lo que no tiene la forma del archivo: otro formato, datos que son un array, tablas que no son listas", () => {
+    const valido = { formato: "argfit", esquema: 1, exportadoEn: "", versionApp: "", datos: { sesiones: [] } };
+    expect(() => leerArchivo(JSON.stringify(valido))).not.toThrow();
+    const casos: unknown[] = [
+      null,
+      [],
+      "texto",
+      { ...valido, formato: "otro" },
+      { ...valido, esquema: "1" },
+      { ...valido, datos: [] },
+      { ...valido, datos: [[]] },
+      { ...valido, datos: null },
+      { ...valido, datos: { sesiones: {} } },
+    ];
+    for (const caso of casos)
+      expect(() => leerArchivo(JSON.stringify(caso)), JSON.stringify(caso)).toThrow("ARGFIT-D2-ARCHIVO");
+  });
+});
+
 describe("migrarAeN en cadena (REQ-F9-06)", () => {
   it("TST-F9-013 cada fixture llega al esquema actual sin perder ni duplicar filas", () => {
     for (let n = 1; n <= ESQUEMA_ACTUAL; n++) {
@@ -234,6 +275,54 @@ describe("upgrade real con fake-indexeddb (DES-D2-05)", () => {
       return db;
     }, nombre);
     expect(resultado.estado).toBe("ok");
+  });
+
+  it("TST-F9-014 si otra pestaña vieja no suelta la base, avisa que cierre las otras pestañas y no se cuelga", async () => {
+    const e1 = fixture(1);
+    const nombre = nombreNuevo();
+    await sembrarV1(nombre, e1.datos);
+    // Una pestaña vieja que no cierra su conexión al recibir `versionchange` (un IndexedDB "crudo", sin Dexie).
+    const pestanaVieja = await new Promise<IDBDatabase>((ok, mal) => {
+      const pedido = indexedDB.open(nombre);
+      pedido.onsuccess = () => ok(pedido.result);
+      pedido.onerror = () => mal(pedido.error);
+    });
+    try {
+      const sinRespuesta = Symbol("colgada");
+      const resultado = await Promise.race([
+        abrirConRespaldo(async (alBloquear) => {
+          const db = abrirComoV2(nombre, aV2);
+          db.on("blocked", alBloquear);
+          await db.open();
+          return db;
+        }, nombre),
+        new Promise<typeof sinRespuesta>((ok) => setTimeout(() => ok(sinRespuesta), 2000)),
+      ]);
+      expect(resultado).not.toBe(sinRespuesta);
+      expect(resultado).toEqual({ estado: "bloqueada", codigo: "ARGFIT-D2-BLOQUEADA" });
+    } finally {
+      pestanaVieja.close(); // al soltarla, la apertura pendiente termina y la app cierra esa conexión sobrante
+    }
+    await new Promise((ok) => setTimeout(ok, 100));
+  });
+
+  it("TST-F9-014 una base de una versión más nueva (VersionError) no se confunde con una migración fallida", async () => {
+    const nombre = nombreNuevo();
+    const resultado = await abrirConRespaldo(async () => {
+      throw new DOMException("la base es de una versión más nueva", "VersionError");
+    }, nombre);
+    expect(resultado).toEqual({ estado: "version-mas-nueva", codigo: "ARGFIT-D2-VERSION-NUEVA" });
+    expect(await Dexie.exists(nombre)).toBe(false); // y no se abrió ningún respaldo ni se creó nada
+  });
+
+  it("TST-F9-014 cualquier otro error al abrir sí es una migración fallida y ofrece el respaldo", async () => {
+    const nombre = nombreNuevo();
+    await sembrarV1(nombre, fixture(1).datos);
+    const resultado = await abrirConRespaldo(async () => {
+      throw new Error("falla simulada");
+    }, nombre);
+    expect(resultado.estado).toBe("migracion-fallida");
+    if (resultado.estado === "migracion-fallida") registrar(resultado.respaldo);
   });
 
   it("TST-F9-014 el modo dinámico abre una base que ya existe sin declararle versiones ni crearla si no existe", async () => {

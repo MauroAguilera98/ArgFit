@@ -51,6 +51,16 @@ describe("día lógico (PAR-55, DES-D2-07)", () => {
   it("TST-F8-019 rechaza instantes que no son un número finito", () => {
     expect(() => diaLogico(Number.NaN)).toThrow(RangeError);
     expect(() => diaLogico(Number.POSITIVE_INFINITY)).toThrow(RangeError);
+    expect(() => diaLogico(Number.NEGATIVE_INFINITY)).toThrow(RangeError);
+  });
+
+  it("TST-F8-019 rechaza instantes finitos que no forman una fecha válida o se salen de los años 1000 a 9999", () => {
+    const limiteDeDate = 8.64e15; // el mayor instante que Date acepta
+    expect(() => diaLogico(limiteDeDate + 1)).toThrow(RangeError);
+    expect(() => diaLogico(-limiteDeDate - 1)).toThrow(RangeError);
+    expect(() => diaLogico(Date.UTC(10000, 0, 2))).toThrow(RangeError);
+    expect(() => diaLogico(-1e14)).toThrow(RangeError);
+    expect(diaLogico(Date.UTC(9999, 5, 1, 12))).toBe("9999-06-01"); // el borde válido sigue andando
   });
 
   it("TST-F8-019 contra un oráculo independiente (UTC − 4 h) coincide en 2.000 instantes al azar", () => {
@@ -105,6 +115,15 @@ describe("días entre fechas", () => {
         expect(diasEntre("2026-12-02", sumarDias("2026-12-02", n))).toBe(n);
       }),
     );
+  });
+
+  it("TST-F8-019 sumarDias rechaza cantidades que no son enteras y resultados fuera de rango", () => {
+    for (const n of [0.5, -1.25, Number.NaN, Number.POSITIVE_INFINITY, 1e20]) {
+      expect(() => sumarDias("2026-12-01", n), String(n)).toThrow(RangeError);
+    }
+    expect(() => sumarDias("9999-12-31", 1)).toThrow(RangeError);
+    expect(() => sumarDias("1000-01-01", -1)).toThrow(RangeError);
+    expect(sumarDias("2026-12-01", 0)).toBe("2026-12-01");
   });
 
   it("TST-F8-019 rechaza fechas que no son AAAA-MM-DD válidas", () => {

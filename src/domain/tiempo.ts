@@ -12,8 +12,16 @@ export const HORA_DE_CORTE = 4;
 const MS_POR_DIA = 86_400_000;
 const FORMATO_DIA = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+/** Años que la app acepta: el formato `AAAA` de cuatro cifras y un `Date` sin sorpresas con los años de dos cifras. */
+const ANIO_MIN = 1000;
+const ANIO_MAX = 9999;
+
 const dos = (n: number) => String(n).padStart(2, "0");
-const formatear = (anio: number, mes: number, dia: number): DiaLogico => `${anio}-${dos(mes)}-${dos(dia)}`;
+function formatear(anio: number, mes: number, dia: number): DiaLogico {
+  // `!(a && b)` y no `a || b`: un NaN (fecha inválida) también se rechaza.
+  if (!(anio >= ANIO_MIN && anio <= ANIO_MAX)) throw new RangeError("ARGFIT-T03: fecha fuera de rango");
+  return `${anio}-${dos(mes)}-${dos(dia)}`;
+}
 
 /** Milisegundos UTC de la medianoche de un día; valida el formato y que la fecha exista. */
 function utcDeDia(dia: DiaLogico): number {
@@ -41,6 +49,7 @@ export function diaLogico(instante: Instante): DiaLogico {
 
 /** Suma (o resta) días enteros a un día lógico, sin depender de la zona horaria. */
 export function sumarDias(dia: DiaLogico, n: number): DiaLogico {
+  if (!Number.isInteger(n)) throw new RangeError("ARGFIT-T04: la cantidad de días tiene que ser entera");
   const f = new Date(utcDeDia(dia) + n * MS_POR_DIA);
   return formatear(f.getUTCFullYear(), f.getUTCMonth() + 1, f.getUTCDate());
 }

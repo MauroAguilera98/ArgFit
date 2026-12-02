@@ -14,6 +14,16 @@ export class ErrorGeneracion extends Error {
   }
 }
 
+/** Uso indebido de `escribir()`: `hechoEn` no finito, o un `fn` que tocó `meta.generacion` o `meta.maxAhora`. */
+export class ErrorEscritura extends Error {
+  readonly codigo: "ARGFIT-D2-HECHO" | "ARGFIT-D2-META";
+  constructor(codigo: "ARGFIT-D2-HECHO" | "ARGFIT-D2-META") {
+    super(codigo);
+    this.name = "ErrorEscritura";
+    this.codigo = codigo;
+  }
+}
+
 export type OpcionesEscritura = {
   /** La `meta.generacion` que la pestaña leyó al abrir. */
   generacion: number;
@@ -35,10 +45,20 @@ export function escribir<T>(
   opciones: OpcionesEscritura,
   fn: () => Promise<T>,
 ): Promise<T> {
+  if (opciones.hechoEn !== undefined && !Number.isFinite(opciones.hechoEn)) {
+    return Promise.reject(new ErrorEscritura("ARGFIT-D2-HECHO"));
+  }
   return db.transaction("rw", [...tablas, db.meta], async () => {
-    const actual = (await db.meta.get("generacion"))?.valor;
+    const filaGeneracion = await db.meta.get("generacion");
+    const actual = filaGeneracion?.valor;
     if ((typeof actual === "number" ? actual : 0) !== opciones.generacion) throw new ErrorGeneracion();
+    const filaMax = await db.meta.get("maxAhora");
     const resultado = await fn();
+    // `generacion` y `maxAhora` son de `escribir()`: si `fn` los tocó (aunque sea por otro camino), se aborta todo.
+    const [generacionDespues, maxDespues] = [await db.meta.get("generacion"), await db.meta.get("maxAhora")];
+    if (JSON.stringify([generacionDespues, maxDespues]) !== JSON.stringify([filaGeneracion, filaMax])) {
+      throw new ErrorEscritura("ARGFIT-D2-META");
+    }
     if (opciones.hechoEn !== undefined) {
       const previo = (await db.meta.get("maxAhora"))?.valor;
       const maxPrevio = typeof previo === "number" && Number.isFinite(previo) ? previo : 0;

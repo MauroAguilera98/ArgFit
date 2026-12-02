@@ -38,7 +38,9 @@ test("TST-F9-016 el recorrido del esqueleto no hace pedidos a otro origen ni des
   await expect(page.getByRole("heading", { name: "ArgFit" })).toBeVisible();
   await page.waitForTimeout(1000);
 
-  expect(pedidos.length).toBeGreaterThan(antes - 1); // hubo pedidos que mirar
+  // El recorrido (ir a /no-existe y volver) hizo al menos dos navegaciones: si el registro de pedidos no anda, esto falla.
+  expect(pedidos.length - antes).toBeGreaterThanOrEqual(2);
+  expect(pedidos.some((p) => p.despuesDeCarga && p.request.isNavigationRequest())).toBe(true);
   expect(violacionesCsp).toEqual([]);
 
   // 0 pedidos a otro origen, en toda la corrida.
