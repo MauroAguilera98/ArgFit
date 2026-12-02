@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.2.1
 ---
 
 # D3 · Motor de reglas (diseño)
 
-Estado: **borrador, espera el OK de Mauro.** Las reglas de progresión de carga, dolor y zonas son código crítico (seguridad física). Deriva de `specs/01-alcance.md` 0.6.0 (PAR-01 a PAR-57) y de F6, F7 y F8. Todas las reglas son funciones puras en `src/domain/` (D1, DES-D1-02): reciben los hechos y la hora como argumentos y devuelven `{ valor, regla, datos }`.
+Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Las reglas de progresión de carga, dolor y zonas son código crítico (seguridad física). Deriva de `specs/01-alcance.md` 0.6.0 (PAR-01 a PAR-57) y de F6, F7 y F8. Todas las reglas son funciones puras en `src/domain/` (D1, DES-D1-02): reciben los hechos y la hora como argumentos y devuelven `{ valor, regla, datos }`.
 
-Changelog: 0.2.0 (2026-12-02) D19 respondida por Mauro: a) recalcular siempre. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.2.0 (2026-12-02) D19 respondida por Mauro: a) recalcular siempre. 0.1.0 (2026-12-02) primer borrador.
 
 Todos los ejemplos de este archivo se calcularon con un script (prototipo del motor) antes de escribirlos.
 

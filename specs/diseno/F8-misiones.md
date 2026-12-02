@@ -1,0 +1,60 @@
+---
+version: 0.1.0
+---
+
+# F8 · Misiones (diseño)
+
+Estado: **borrador, espera el OK de Mauro.** Deriva de `specs/requisitos/F8-misiones-racha.md` 0.1.1 y de `specs/01-alcance.md` 0.9.0 (PAR-04, PAR-06, PAR-50, PAR-52, PAR-55). La racha, la semana cumplida y las pausas están en D3 (DES-D3-07); las fechas y los ids sin duplicados, en D2 (DES-D2-07). Lote 2 de la Fase 3.
+
+Changelog: 0.1.0 (2026-12-02) primer borrador.
+
+## DES-F8-01 · Lista fija de misiones
+
+Cubre: REQ-F8-01, REQ-F8-02, REQ-F8-04
+
+Cada misión vale 20 XP (PAR-04) dentro del tope de 250 por día (PAR-06). "Sola" quiere decir que se cumple con un registro; "1 toque", que la persona la marca.
+
+| ID | Texto en la app | Cuándo puede salir | Cómo se cumple |
+|---|---|---|---|
+| M01 | Completá la sesión de hoy | Día de entrenamiento | Sola: terminar la sesión de fuerza del día (completa o incompleta) |
+| M02 | Hacé el calentamiento de movilidad | Día de entrenamiento | Sola: marcar todo el calentamiento |
+| M03 | Terminá con el cierre de postura | Día de entrenamiento con cierre (REQ-F4-05) | Sola: marcar todo el cierre |
+| M04 | Anotá el RIR de todas tus series | Día de entrenamiento sin cierre | Sola: todas las series de trabajo del día con RIR |
+| M10 | Caminá 20 minutos | Descanso | 1 toque |
+| M11 | Hacé tu sesión de movilidad de hoy | Descanso con sesión de movilidad propuesta (DES-F4-03) | Sola: terminar esa sesión |
+| M12 | Revisá tu postura contra la pared, 2 minutos | Descanso | 1 toque |
+| M13 | Respirá lento con el abdomen, 3 minutos | Descanso | 1 toque |
+| M14 | Estirá suave tu zona más baja del test, 5 minutos (o hombros, sin test) | Descanso | 1 toque |
+| M15 | Parate y movete 5 minutos por cada 2 horas sentado | Descanso, con trabajo sentado declarado | 1 toque |
+| M20 | Hacé el re-test sugerido | Cualquier día, si pasaron 28 días o más desde el último test (PAR-39) | Sola: terminar el test |
+
+Los textos no tienen urgencia ni culpa (P4): no hay cuentas regresivas, y una misión que vence desaparece sin mensaje (PAR-52).
+
+## DES-F8-02 · Regla para elegir las 3 del día
+
+Cubre: REQ-F8-01, REQ-F8-07, REQ-F8-08
+
+`misionesDelDia(diaLogico, plan, perfil, tests, pausas, chequeo) → [3 ids]`, función pura en `src/domain/misiones.ts`:
+
+1. **Día de entrenamiento:** M01, M02, y M03 si el día tiene cierre o, si no, M04.
+2. **Día de descanso:** si hay sesión de movilidad propuesta, M11 primero. Las que faltan salen de la rueda [M10, M12, M13, M14, y M15 si hay trabajo sentado], empezando en la posición `número de día lógico mod largo de la rueda` (número de día lógico = días desde el 1 de enero de 1970) y siguiendo en orden.
+3. **Re-test:** si toca (M20), reemplaza a la última misión del día.
+4. **Semana de pausa:** todos los días se tratan como descanso, sin M11 ni M20.
+5. **Chequeo de zonas con 7 o más** (REQ-F6-10): las 3 del día se cambian por M13, M10 y M12. Con 4 o más, la lista no cambia: M01 se cumple con la sesión adaptada.
+
+Los mismos datos dan siempre las mismas 3 misiones. Ninguna pide más carga, más series, una segunda sesión ni un ejercicio bloqueado (REQ-F8-07): la lista no tiene misiones de ese tipo, y el test de propiedades de D3 (DES-D3-06) también recorre `misionesDelDia`.
+
+Ejemplos (calculados con la regla):
+
+| Caso | Misiones |
+|---|---|
+| Mauro, lunes de entrenamiento con cierre de postura | M01 · M02 · M03 |
+| Persona sin trabajo sentado, martes 1 de diciembre de 2026, descanso con movilidad propuesta (día 20.788; rueda de 4: 20.788 mod 4 = 0) | M11 · M10 · M12 |
+| El mismo martes con re-test vencido | M11 · M10 · M20 |
+| Día de entrenamiento con dolor 8 en la zona lumbar en el chequeo | M13 · M10 · M12 |
+
+## Checklist
+
+- [x] Cada DES tiene su línea "Cubre".
+- [x] Lista fija con cómo se cumple cada misión.
+- [ ] OK de Mauro a la lista y a los textos.

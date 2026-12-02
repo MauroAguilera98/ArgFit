@@ -1,12 +1,12 @@
 ---
-version: 0.3.0
+version: 0.3.1
 ---
 
 # F4 · Plan semanal (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -28,7 +28,7 @@ Changelog: 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (re
 | 5 | Torso y piernas + push, pull y piernas · Push, pull y piernas + torso y piernas |
 | 6 | Push, pull y piernas dos veces |
 
-  Push = empuje (pecho, hombros, tríceps); pull = tirón (espalda, bíceps); piernas = piernas y bisagra de cadera; el core se reparte en la semana. Son 11 tipos, para gimnasio y para casa con equipo. `[SUPUESTO: qué ejercicio va en cada día se arma en el diseño con la biblioteca aprobada (D14), y Mauro lo aprueba]`
+  Push = empuje (pecho, hombros, tríceps); pull = tirón (espalda, bíceps); piernas = piernas y bisagra de cadera; el core se reparte en la semana. Son 10 tipos, para gimnasio y para casa con equipo. `[SUPUESTO: qué ejercicio va en cada día se arma en el diseño con la biblioteca aprobada (D14), y Mauro lo aprueba]`
 - **Rangos por defecto:** ejercicios de patrón principal (sentadillas, bisagras, presses, remos, dominadas) 6 a 10 reps con 3 series; accesorios 10 a 15 reps con 3 series; core por tiempo, 20 a 45 s con 3 series `[SUPUESTO]`.
 - **Duración estimada** = calentamiento + suma de series × (45 s + descanso) + cierre. Descanso: 90 s en patrón principal, 60 s en accesorios y core `[SUPUESTO]`.
 - **Zonas débiles:** las 2 zonas de movilidad con menor puntaje en el último test completo; si empatan, gana el orden de la tabla de F3.

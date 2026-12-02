@@ -83,3 +83,10 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F7-personaje.md` | 0.3.0 | D19 en REQ-F7-04 |
 | 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.2.0 | D19 respondida: a) recalcular siempre |
 | 2026-12-02 | `specs/00-index.md` | 0.1.17 | Versiones por D19 |
+| 2026-12-02 | `specs/diseno/D1-arquitectura.md` | 0.1.1 | OK de Mauro (lote 1) |
+| 2026-12-02 | `specs/diseno/D2-datos.md` | 0.1.1 | OK de Mauro (lote 1) |
+| 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.2.1 | OK de Mauro (lote 1) |
+| 2026-12-02 | `specs/requisitos/F4-plan-semanal.md` | 0.3.1 | Corrección: 10 tipos de rutina, no 11 |
+| 2026-12-02 | `specs/diseno/F4-plan.md` | 0.1.0 | Fase 3, lote 2: armador de plantillas por huecos, 19 huecos, 11 días, 10 tipos, días por defecto, calentamiento y cierre, verificado en 184.320 combinaciones; decisiones D22 y D23 |
+| 2026-12-02 | `specs/diseno/F8-misiones.md` | 0.1.0 | Fase 3, lote 2: lista fija de 11 misiones y regla determinista para elegir las 3 del día |
+| 2026-12-02 | `specs/00-index.md` | 0.1.20 | Diseño del lote 2 y lote 1 aprobado |
