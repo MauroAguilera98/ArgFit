@@ -3,7 +3,7 @@
 // de festejo. Lee con consultas vivas y escribe solo por las funciones de `data/`.
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import type { ArgFitDb } from "../data/db";
 import {
   asegurarMisionesDelDia,
@@ -31,6 +31,9 @@ import { Personaje } from "../features/personaje/Personaje";
 
 type Base = { db: ArgFitDb; generacion: number };
 
+/** Lo emite la pantalla de la sesión al terminarla: despierta el cálculo del festejo. */
+export const EVENTO_SESION_TERMINADA = "argfit:sesion-terminada";
+
 /** Misiones de hoy en la pantalla principal: se guarda la lista del día al abrir y se marcan las que ya se cumplieron solas. */
 export function MisionesHoy({ base }: { base: Base }) {
   const { db, generacion } = base;
@@ -40,14 +43,18 @@ export function MisionesHoy({ base }: { base: Base }) {
   useEffect(() => {
     if (chequeo === undefined) return;
     let vivo = true;
-    void asegurarMisionesDelDia(db, generacion, Date.now())
-      .then(async (v) => {
-        if (vivo) setHoy(v);
-        await cumplirSolas(db, generacion, Date.now());
-      })
-      .catch(() => undefined);
+    // Un momento después de abrir: si la persona ya se va a la sesión, esto no compite con su apertura (DES-D1-06).
+    const t = setTimeout(() => {
+      void asegurarMisionesDelDia(db, generacion, Date.now())
+        .then(async (v) => {
+          if (vivo) setHoy(v);
+          await cumplirSolas(db, generacion, Date.now());
+        })
+        .catch(() => undefined);
+    }, 1000);
     return () => {
       vivo = false;
+      clearTimeout(t);
     };
   }, [db, generacion, chequeo]);
   const dia = hoy?.dia;
@@ -152,11 +159,24 @@ export function AvisoDeProgreso({ base }: { base: Base }) {
     const t = setTimeout(() => setListo(true), 2500);
     return () => clearTimeout(t);
   }, []);
+  // En `/sesion` no corre nada de esto al abrir (DES-D1-06): solo cuando la sesión termina, para festejar en el resumen.
+  const [ruta] = useLocation();
+  const enSesion = ruta.startsWith("/sesion");
+  const [terminada, setTerminada] = useState(false);
+  useEffect(() => {
+    const alTerminar = () => setTerminada(true);
+    window.addEventListener(EVENTO_SESION_TERMINADA, alTerminar);
+    return () => window.removeEventListener(EVENTO_SESION_TERMINADA, alTerminar);
+  }, []);
+  useEffect(() => {
+    if (!enSesion) setTerminada(false);
+  }, [enSesion]);
+  const calcular = listo && (!enSesion || terminada);
   const estado = useLiveQuery(async () => {
-    if (!listo) return { enCurso: false, h: null };
+    if (!calcular) return { enCurso: false, h: null };
     if ((await db.sesiones.where("estado").equals("en curso").count()) > 0) return { enCurso: true, h: null };
     return { enCurso: false, h: await leerHechos(db) };
-  }, [db, listo]);
+  }, [db, calcular]);
   const h = estado?.h;
   const enCurso = estado?.enCurso ?? false;
   const avisos = useLiveQuery(() => leerAvisos(db), [db]);

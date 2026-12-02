@@ -62,6 +62,7 @@ import {
   Sesion as PantallaSesion,
   type ServiciosSesion,
 } from "../features/sesion/Sesion";
+import { EVENTO_SESION_TERMINADA } from "./rutasProgreso";
 
 type Base = { db: ArgFitDb; generacion: number };
 type Perfil = NonNullable<EstadoInicio["perfil"]>;
@@ -697,6 +698,7 @@ export function crearServiciosSesion(a: {
       const r = resumirSesion(sesion.fotoPlan, series);
       await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta", claves);
       candado.soltar();
+      window.dispatchEvent(new Event(EVENTO_SESION_TERMINADA));
       // La sesión ya está cerrada: si lo que sigue falla, el resumen se muestra igual, sin las próximas cargas.
       const ids = [...new Set(series.filter((s) => !s.calentamiento).map((s) => s.ejercicioId))];
       const sinProximas = {
@@ -867,6 +869,7 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
           const actual = (await base.db.sesiones.get(sesion.id)) ?? sesion;
           const r = resumirMarcas(pasos, actual.marcasHecho);
           await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta");
+          window.dispatchEvent(new Event(EVENTO_SESION_TERMINADA));
           candado.soltar();
           return { ...r, cortados: [], cuenta: "ejercicios", nombres: {}, proximas: [] };
         },
