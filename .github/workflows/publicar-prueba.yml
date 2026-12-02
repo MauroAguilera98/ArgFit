@@ -1,5 +1,6 @@
 # REQ-F9-10 · TASK-F9-03 (D47): publica la app del grupo de prueba en Cloudflare Pages.
 # Solo a mano: al empujar una etiqueta `prueba-v*` (la crea Mauro) o con "Run workflow". Nunca desde `main`.
+# Usa secretos y variables del repo (no un environment: en un repo privado con GitHub gratis no hay environments).
 # Antes de publicar corre tipos, Biome, Vitest y el build. Configuración en docs/publicar-prueba.md.
 name: Publicar prueba
 
@@ -19,7 +20,6 @@ jobs:
   publicar:
     name: Publicar en Cloudflare Pages
     runs-on: ubuntu-latest
-    environment: prueba
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
