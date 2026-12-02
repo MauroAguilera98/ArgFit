@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 111 REQ · 20 DES · 277 TST (0 con test en el código) · 0 TASK.
+Totales: 111 REQ · 20 DES · 281 TST (0 con test en el código) · 0 TASK.
 
 ## Por requisito
 
@@ -89,7 +89,7 @@ Totales: 111 REQ · 20 DES · 277 TST (0 con test en el código) · 0 TASK.
 | REQ-F6-11 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-05 | TST-F6-032, TST-F6-033 | — |
 | REQ-F6-12 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-034, TST-F6-035 | — |
 | REQ-F6-13 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-06 | TST-F6-044, TST-F6-036, TST-F6-037 | — |
-| REQ-F6-14 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-038, TST-F6-039 | — |
+| REQ-F6-14 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-038, TST-F6-039, TST-F6-047, TST-F6-048, TST-F6-049, TST-F6-050 | — |
 | REQ-F6-15 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D1-02, DES-D3-03 | TST-F6-040, TST-F6-041 | — |
 | REQ-F6-16 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D2-07, DES-D3-03 | TST-F6-042, TST-F6-043 | — |
 | REQ-F7-01 | specs/requisitos/F7-personaje.md | Must | DES-D3-01 | TST-F7-001, TST-F7-002, TST-F7-003 | — |
@@ -328,6 +328,10 @@ Totales: 111 REQ · 20 DES · 277 TST (0 con test en el código) · 0 TASK.
 | TST-F6-037 | REQ-F6-13 | negativo | — | — |
 | TST-F6-038 | REQ-F6-14 | feliz | — | — |
 | TST-F6-039 | REQ-F6-14 | negativo | — | — |
+| TST-F6-047 | REQ-F6-14 | feliz | — | — |
+| TST-F6-048 | REQ-F6-14 | negativo | — | — |
+| TST-F6-049 | REQ-F6-14 | negativo | — | — |
+| TST-F6-050 | REQ-F6-14 | borde | — | — |
 | TST-F6-040 | REQ-F6-15 | feliz | — | — |
 | TST-F6-041 | REQ-F6-15 | negativo | — | — |
 | TST-F6-042 | REQ-F6-16 | feliz | — | — |

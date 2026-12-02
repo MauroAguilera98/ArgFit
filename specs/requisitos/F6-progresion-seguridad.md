@@ -1,12 +1,12 @@
 ---
-version: 0.2.1
+version: 0.3.0
 ---
 
 # F6 · Progresión y seguridad (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.0).** Deriva de `specs/01-alcance.md` 0.4.0 (P1, P5, PAR-30 a PAR-40, PAR-43 a PAR-47, PAR-55, PAR-57). Todo lo de este archivo es consejo de salud: lo decide Mauro. Sin validación profesional todavía (PAR-45), así que ante la duda gana la opción más prudente.
 
-Changelog: 0.2.1 (2026-12-02) D20 abierta: carga inicial sugerida según nivel o marcas; REQ-F6-14 sigue vigente hasta la respuesta. 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
+Changelog: 0.3.0 (2026-12-02) D20 respondida (a): carga inicial sugerida según marca del test, nivel y zonas (REQ-F6-14, TST-F6-038, 039, 047 a 050). 0.2.1 (2026-12-02) D20 abierta: carga inicial sugerida según nivel o marcas; REQ-F6-14 sigue vigente hasta la respuesta. 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
 
 ## Historias de usuario
 
@@ -306,17 +306,55 @@ Entonces ninguna es mayor que la carga anterior
 
 ### REQ-F6-14 · Primera vez en un ejercicio · Must
 
-SI un ejercicio no tiene registros, ENTONCES EL SISTEMA NO DEBE sugerir una carga; DEBE pedir a la persona que elija una carga con la que termine todas las series con 3 o más de RIR. `[NECESITA ACLARACIÓN: D20, Mauro pidió sugerir cargas iniciales según el nivel; este requisito cambia con la respuesta]`
+SI un ejercicio no tiene registros, ENTONCES EL SISTEMA DEBE sugerir una carga inicial con la regla de PAR-59 (D20), redondeada hacia abajo al paso del equipo, mostrar de dónde sale (REQ-F6-15) y pedir a la persona que la ajuste para terminar todas las series con 3 o más de RIR. La regla, en este orden:
+
+1. Con zona sensible declarada para ese ejercicio (mantenido a mano) o con modo prudente: la carga mínima del equipo.
+2. Con una marca de fuerza de ese ejercicio en el test (F3): 60 % de su 1RM estimado (PAR-24).
+3. Sin marca: principiante, la carga mínima del equipo; intermedio, 30 %, y avanzado, 40 % del estándar de PAR-25 × peso corporal × factor de PAR-49.
+4. Si el ejercicio no tiene estándar en PAR-25 o falta el peso corporal: la carga mínima del equipo.
+
+La carga mínima del equipo es la menor disponible: barra sola, mancuerna más liviana o primera placa de la máquina. La persona PUEDE cambiar la carga sugerida antes de confirmar la serie.
+
+Ejemplos calculados con un script:
+
+| Caso | Cálculo | Sugerencia |
+|---|---|---|
+| Sentadilla, intermedio, hombre de 75 kg | 0,30 × 2,5 × 1,00 × 75 = 56,25 → paso 2,5 | 55 kg |
+| Sentadilla, avanzado, hombre de 75 kg | 0,40 × 2,5 × 1,00 × 75 = 75 | 75 kg |
+| Sentadilla, intermedio, mujer de 60 kg | 0,30 × 2,5 × 0,70 × 60 = 31,5 → paso 2,5 | 30 kg |
+| Press banca, avanzado, 80 kg, sin sexo declarado | 0,40 × 1,75 × 0,85 × 80 = 47,6 → paso 1,25 | 47,5 kg |
+| Sentadilla con marca en el test de 1RM 100 kg | 0,60 × 100 | 60 kg |
+| Sentadilla trasera mantenida con zona lumbar | regla 1 | barra sola |
 
 #### TST-F6-038 · feliz
-Dado un ejercicio sin registros
-Cuando la persona abre la sesión
-Entonces el campo de carga está vacío con la indicación de elegir una carga cómoda con RIR 3 o más
+Dado una persona intermedia, hombre de 75 kg, sin marcas en el test y sin registros de sentadilla
+Cuando abre la sesión con sentadilla
+Entonces la carga sugerida es 55 kg, con la regla que la produjo y la indicación de ajustarla para terminar con RIR 3 o más
 
 #### TST-F6-039 · negativo
-Dado un ejercicio sin registros
-Cuando la persona intenta confirmar una serie sin carga
+Dado un ejercicio sin registros y con carga sugerida
+Cuando la persona borra la carga e intenta confirmar una serie sin carga
 Entonces el sistema pide la carga y no registra la serie
+
+#### TST-F6-047 · feliz
+Dado una marca de sentadilla en el test con 1RM estimado de 100 kg y sin registros de sentadilla
+Cuando abre la sesión con sentadilla
+Entonces la carga sugerida es 60 kg, aunque su nivel sea principiante
+
+#### TST-F6-048 · negativo
+Dado una persona avanzada con zona lumbar declarada que mantuvo la sentadilla trasera, con una marca de 1RM 140 kg
+Cuando abre la sesión con sentadilla trasera por primera vez
+Entonces la carga sugerida es la carga mínima del equipo, no 84 kg
+
+#### TST-F6-049 · negativo
+Dado una persona principiante sin marcas y sin registros de press banca
+Cuando abre la sesión con press banca
+Entonces la carga sugerida es la carga mínima del equipo
+
+#### TST-F6-050 · borde
+Dado una persona avanzada sin peso corporal cargado, o un ejercicio sin estándar en PAR-25
+Cuando abre la sesión con ese ejercicio por primera vez
+Entonces la carga sugerida es la carga mínima del equipo
 
 ### REQ-F6-15 · Cada sugerencia explica de dónde sale · Must
 
@@ -366,7 +404,7 @@ Listas conservadoras, armadas sin un profesional. Los nombres finales se ajustan
 |---|---|---|---|
 | D11 | ¿Las listas por zona de arriba? | a) Como están · b) Más estrictas (sumar ejercicios que nombres) · c) Corregir algunas | **Respondida (2026-12-02): a) como están** |
 | D12 | ¿Con qué carga vuelve un ejercicio que se desbloquea después de un bloqueo por dolor (REQ-F6-05)? | a) −30 % de la última carga y topes a la mitad por 2 semanas · b) −20 % y topes normales · c) Como si fuera la primera vez (la persona elige con RIR 3 o más) | **Respondida (2026-12-02): a)** |
-| D20 | ¿Cómo se sugiere la carga de la primera vez en un ejercicio (REQ-F6-14, PAR-59)? | a) Con marca del test, 60 % del 1RM estimado; sin marca, principiante con la carga mínima del equipo, intermedio 30 % y avanzado 40 % del estándar de PAR-25 × peso corporal (ajustado por PAR-49); con zona sensible en ese ejercicio o modo prudente, la carga mínima · b) Solo con marca del test · c) Como está: la persona elige | **Pendiente.** Recomendación: a |
+| D20 | ¿Cómo se sugiere la carga de la primera vez en un ejercicio (REQ-F6-14, PAR-59)? | a) Con marca del test, 60 % del 1RM estimado; sin marca, principiante con la carga mínima del equipo, intermedio 30 % y avanzado 40 % del estándar de PAR-25 × peso corporal (ajustado por PAR-49); con zona sensible en ese ejercicio o modo prudente, la carga mínima · b) Solo con marca del test · c) Como está: la persona elige | **Respondida (2026-12-02): a)**, regla en REQ-F6-14 y PAR-59 |
 | D13 | ¿La pausa declarada (vacaciones, enfermedad) también pide regresión de carga al volver (REQ-F6-07)? | a) Sí, cuenta como días sin entrenar · b) No, congela la carga como congela la racha | **Respondida (2026-12-02): a) sí** |
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos

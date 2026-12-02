@@ -83,3 +83,6 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F7-personaje.md` | 0.3.0 | D19 en REQ-F7-04 |
 | 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.2.0 | D19 respondida: a) recalcular siempre |
 | 2026-12-02 | `specs/00-index.md` | 0.1.17 | Versiones por D19 |
+| 2026-12-02 | `specs/01-alcance.md` | 0.10.0 | D20: carga inicial sugerida según marca del test, nivel y zonas (PAR-59) |
+| 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.3.0 | D20 respondida (a): REQ-F6-14 sugiere la carga inicial; TST-F6-038 y 039 ajustados, TST-F6-047 a 050 nuevos |
+| 2026-12-02 | `specs/00-index.md` | 0.1.20 | Versiones del alcance y F6 |
