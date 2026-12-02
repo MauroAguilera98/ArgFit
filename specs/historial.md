@@ -49,6 +49,9 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F10-evolucion.md` | 0.1.0 | Borrador: 6 REQ, 12 TST |
 | 2026-12-02 | `specs/requisitos/F11-logros.md` | 0.1.0 | Borrador: 4 REQ, 8 TST, D18 (lista de logros) |
 | 2026-12-02 | `specs/00-index.md` | 0.1.13 | Archivos de requisitos de F7 a F11 |
+| 2026-12-02 | `specs/01-alcance.md` | 0.6.0 | D17: Disciplina solo con días de entrenamiento (PAR-29) |
+| 2026-12-02 | `specs/requisitos/F7-personaje.md` | 0.2.0 | D17 respondida |
+| 2026-12-02 | `specs/00-index.md` | 0.1.14 | Versiones del alcance y de F7 |
 
 ## Revisión (cierres de TASK y de fase)
 

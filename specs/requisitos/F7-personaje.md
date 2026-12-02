@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.2.0
 ---
 
 # F7 · Personaje: XP, nivel y atributos (requisitos)
 
-Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.5.0 (F7, P4, P5, PAR-01 a PAR-29, PAR-41, PAR-42, PAR-49, PAR-55). XP, niveles y atributos no son código crítico (`claude/agentes.md` §1.1), pero son funciones puras con tests de invariantes.
+Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.6.0 (F7, P4, P5, PAR-01 a PAR-29, PAR-41, PAR-42, PAR-49, PAR-55). XP, niveles y atributos no son código crítico (`claude/agentes.md` §1.1), pero son funciones puras con tests de invariantes.
 
-Changelog: 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -159,12 +159,12 @@ Entonces Postura dice "sin medir" con un acceso al chequeo
 
 ### REQ-F7-08 · Atributo Disciplina · Must
 
-EL SISTEMA DEBE calcular Disciplina según PAR-29 en las últimas 4 semanas sin contar las semanas de pausa, con la definición de "días planificados" que decida Mauro en D17. Con menos de 4 semanas de uso, usa las semanas que hay; antes de la primera semana completa, se muestra "sin medir".
+EL SISTEMA DEBE calcular Disciplina según PAR-29 en las últimas 4 semanas sin contar las semanas de pausa, como sesiones hechas ÷ sesiones planificadas (D17), redondeado hacia abajo; una sesión movida dentro de la semana cuenta. Con menos de 4 semanas de uso, usa las semanas que hay; antes de la primera semana completa, se muestra "sin medir".
 
 #### TST-F7-020 · feliz
 Dado un plan de 3 días y 10 de 12 sesiones hechas en 4 semanas
 Cuando se calcula Disciplina
-Entonces da 83 con la opción a de D17 (o 92 con la b)
+Entonces da 83
 
 #### TST-F7-021 · negativo
 Dado 4 semanas con 1 semana de pausa declarada
@@ -242,7 +242,7 @@ Entonces el aviso espera a que termine la sesión
 
 | # | Pregunta | Opciones | Recomendación |
 |---|---|---|---|
-| D17 | ¿Qué cuenta en Disciplina (PAR-29)? | a) Solo los días de entrenamiento: sesiones hechas ÷ sesiones planificadas · b) Todos los días: los descansos cuentan siempre como cumplidos | a: con b, no entrenar nada en 4 semanas con un plan de 3 días da 57 puntos (16 descansos de 28 días), lo que no es honesto (P5). Con a, el descanso igual no resta (P4) |
+| D17 | ¿Qué cuenta en Disciplina (PAR-29)? | a) Solo los días de entrenamiento · b) Todos los días | **Respondida (2026-12-02): a)** |
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 
@@ -281,4 +281,4 @@ Entonces el aviso espera a que termine la sesión
 - [x] Medible: XP, niveles y puntajes calculados con un script.
 - [x] Sin tecnologías nombradas.
 - [x] Sin contradicciones con el alcance 0.5.0 (ventana de 8 semanas para Fuerza y XP proporcional de movilidad: supuestos nuevos, marcados).
-- [ ] D17: la decide Mauro.
+- [x] D17: respondida (PAR-29 en el alcance 0.6.0).

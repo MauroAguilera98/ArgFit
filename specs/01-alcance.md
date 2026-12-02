@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # ArgFit · Alcance y reglas del juego (Fase 1)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.3.3).** Cualquier cambio pasa por versión y changelog.
 
-Changelog: 0.5.0 (2026-12-02) D15: el peso muerto rumano (con mancuernas y a una pierna) se suma a la lista lumbar de PAR-43. 0.4.0 (2026-12-02) D11: Mauro aprueba las listas de carga alta de cervical, hombro, codo y muñeca, cadera, rodilla y tobillo (PAR-43). 0.3.3 (2026-12-02) OK de Mauro; D7 (lista lumbar como está) y D9 (gimnasio y casa con equipo) cerradas. 0.3.2 (2026-12-02) Mauro confirma el enfoque general: cada persona edita su rutina cuando quiera y la app recomienda según lo que declara (F4, PAR-57). 0.3.1 (2026-12-02) D10 decidida: grupo de prueba primero. 0.3.0 (2026-12-02) la app es para todo público: el onboarding pregunta lugar, equipo, días y zonas sensibles a cada persona, y las reglas se adaptan a lo que declare; las respuestas de Mauro pasan a ser su perfil de usuario de prueba; cuestionario de aptitud, edad mínima y ajuste por sexo; lanzamiento público condicionado (D10). 0.2.0 (2026-12-02) respuestas de Mauro: rutina por plantilla o propia con recomendaciones, gimnasio, lesión lumbar, rango que baja solo tras inactividad larga y re-test, sin validación profesional en el corto plazo, estándares de fuerza elegidos por Claude. 0.1.0 (2026-12-01) primer borrador.
+Changelog: 0.6.0 (2026-12-02) D17: Disciplina cuenta solo los días de entrenamiento (PAR-29). 0.5.0 (2026-12-02) D15: el peso muerto rumano (con mancuernas y a una pierna) se suma a la lista lumbar de PAR-43. 0.4.0 (2026-12-02) D11: Mauro aprueba las listas de carga alta de cervical, hombro, codo y muñeca, cadera, rodilla y tobillo (PAR-43). 0.3.3 (2026-12-02) OK de Mauro; D7 (lista lumbar como está) y D9 (gimnasio y casa con equipo) cerradas. 0.3.2 (2026-12-02) Mauro confirma el enfoque general: cada persona edita su rutina cuando quiera y la app recomienda según lo que declara (F4, PAR-57). 0.3.1 (2026-12-02) D10 decidida: grupo de prueba primero. 0.3.0 (2026-12-02) la app es para todo público: el onboarding pregunta lugar, equipo, días y zonas sensibles a cada persona, y las reglas se adaptan a lo que declare; las respuestas de Mauro pasan a ser su perfil de usuario de prueba; cuestionario de aptitud, edad mínima y ajuste por sexo; lanzamiento público condicionado (D10). 0.2.0 (2026-12-02) respuestas de Mauro: rutina por plantilla o propia con recomendaciones, gimnasio, lesión lumbar, rango que baja solo tras inactividad larga y re-test, sin validación profesional en el corto plazo, estándares de fuerza elegidos por Claude. 0.1.0 (2026-12-01) primer borrador.
 
 ## 1. Contexto
 
@@ -90,7 +90,7 @@ Ejemplos (calculados con un script): nivel 2 pide 200 XP; nivel 5, 1.100 XP acum
 | PAR-26 | Movilidad | 5 zonas (hombros, columna torácica, cadera, isquiotibiales, tobillos), autoevaluadas con foto guía de 0 a 4 por lado. Zona = el lado peor. Atributo = 100 × suma ÷ 20. Las pruebas no cargan la zona lumbar: isquiotibiales con elevación de pierna boca arriba, no tocando la punta de los pies de pie. | puntos | Usar el lado peor marca la asimetría como lo que hay que mejorar. Ejemplo: 2, 3, 1, 2, 3 → 55 (C). |
 | PAR-27 | Postura | Chequeo de 4 ítems (test de pared para cabeza, hombros, zona lumbar y pelvis) de 0 a 3 cada uno. Atributo = 100 × suma ÷ 12. | puntos | Autoevaluación simple con foto guía, sin cámara en el MVP. |
 | PAR-28 | Resistencia | Promedio de dos pruebas: flexiones seguidas con buena técnica (40 = 100 puntos) y plancha frontal (180 s = 100 puntos). La plancha se corta ante cualquier dolor lumbar y cuenta el tiempo hasta ahí. | puntos | Medida real y repetible, en vez de inferirla del volumen (que ya cuenta en XP y Disciplina). |
-| PAR-29 | Disciplina | 100 × (sesiones hechas + descansos planificados respetados) ÷ días planificados, en las últimas 4 semanas sin contar semanas de pausa. | puntos | Mide la constancia. Las semanas de pausa declarada (vacaciones, enfermedad) no cuentan. |
+| PAR-29 | Disciplina | 100 × sesiones hechas ÷ sesiones planificadas, en las últimas 4 semanas sin contar semanas de pausa (D17). Los días de descanso no suman ni restan. | puntos | Mide la constancia. Las semanas de pausa declarada (vacaciones, enfermedad) no cuentan. |
 | PAR-39 | Frecuencia del re-test de movilidad, postura y resistencia | Cada 4 semanas se sugiere; nunca se obliga | semanas | La mejora tarda semanas en verse; re-testear más seguido mete ruido. |
 
 ### 3.4 Progresión de carga y seguridad física
@@ -192,4 +192,5 @@ D2 y D3 eran sobre Mauro como usuario: desde 0.3.0 son su perfil de prueba, y la
 | D9 | ¿Qué lugares cubre el MVP? | Gimnasio y casa con equipo básico; solo peso corporal, después | Contexto, F2, F4 |
 | D10 | ¿Cuándo se abre al público? | Grupo de prueba de hasta 20 personas primero; público después de la revisión profesional | P1, PAR-45 |
 | D11 | Listas de carga alta de las demás zonas (PAR-43) | Como están propuestas (2026-12-02) | PAR-43, F2, F6 |
+| D17 | ¿Qué cuenta en Disciplina? | Solo los días de entrenamiento (2026-12-02) | PAR-29, F7 |
 | D15 | ¿Peso muerto rumano en la lista lumbar? | Sí, como opción que se mantiene confirmando (2026-12-02) | PAR-43, F2 |
