@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 112 REQ · 48 DES · 288 TST (4 con test en el código) · 39 TASK.
+Totales: 112 REQ · 48 DES · 288 TST (9 con test en el código) · 39 TASK.
 
 ## Por requisito
 
@@ -394,8 +394,8 @@ Totales: 112 REQ · 48 DES · 288 TST (4 con test en el código) · 39 TASK.
 | TST-F8-016 | REQ-F8-06 | borde | TASK-D3-08 | — |
 | TST-F8-017 | REQ-F8-07 | feliz | TASK-F8-01 | — |
 | TST-F8-018 | REQ-F8-07 | negativo | TASK-F8-01 | — |
-| TST-F8-019 | REQ-F8-08 | feliz | TASK-D2-01 | — |
-| TST-F8-020 | REQ-F8-08 | negativo | TASK-D2-01 | — |
+| TST-F8-019 | REQ-F8-08 | feliz | TASK-D2-01 | src/data/db.test.ts, src/domain/tiempo.test.ts |
+| TST-F8-020 | REQ-F8-08 | negativo | TASK-D2-01 | src/data/db.test.ts, src/domain/tiempo.test.ts |
 | TST-F9-001 | REQ-F9-01 | feliz | TASK-D2-04 | — |
 | TST-F9-002 | REQ-F9-01 | negativo | TASK-D2-04 | — |
 | TST-F9-003 | REQ-F9-02 | feliz | TASK-D2-04 | — |
@@ -408,8 +408,8 @@ Totales: 112 REQ · 48 DES · 288 TST (4 con test en el código) · 39 TASK.
 | TST-F9-010 | REQ-F9-04 | negativo | TASK-D2-05 | — |
 | TST-F9-011 | REQ-F9-05 | feliz | TASK-D2-05 | — |
 | TST-F9-012 | REQ-F9-05 | negativo | TASK-D2-05 | — |
-| TST-F9-013 | REQ-F9-06 | feliz | TASK-D2-06 | — |
-| TST-F9-014 | REQ-F9-06 | negativo | TASK-D2-06 | — |
-| TST-F9-015 | REQ-F9-06 | riesgo | TASK-D2-06 | — |
+| TST-F9-013 | REQ-F9-06 | feliz | TASK-D2-06 | src/data/migraciones/migraciones.test.ts |
+| TST-F9-014 | REQ-F9-06 | negativo | TASK-D2-06 | src/data/migraciones/migraciones.test.ts |
+| TST-F9-015 | REQ-F9-06 | riesgo | TASK-D2-06 | src/data/migraciones/migraciones.test.ts |
 | TST-F9-016 | REQ-F9-07 | feliz | TASK-D1-01 | src/app/sin-red.test.ts, e2e/sin-red.spec.ts |
 | TST-F9-017 | REQ-F9-07 | negativo | TASK-D1-01 | e2e/sin-red.spec.ts |

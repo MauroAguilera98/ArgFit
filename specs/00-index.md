@@ -1,5 +1,5 @@
 ---
-version: 0.1.30
+version: 0.1.31
 ---
 
 # Mapa de specs
@@ -19,7 +19,7 @@ version: 0.1.30
 | `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.1.1 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.1.1 | aprobado |
 | `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.3.2 | aprobado |
-| `specs/diseno/D2-datos.md` | 3 Diseño | 0.4.1 | aprobado |
+| `specs/diseno/D2-datos.md` | 3 Diseño | 0.4.2 | aprobado |
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.4.2 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.3.1 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.3.1 | aprobado |
@@ -30,7 +30,7 @@ version: 0.1.30
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/tareas/00-lotes.md` | 4 Tareas | 0.1.0 | aprobado |
-| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.1.0 | aprobado |
+| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.2.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.1.0 | aprobado |
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.1.0 | aprobado |

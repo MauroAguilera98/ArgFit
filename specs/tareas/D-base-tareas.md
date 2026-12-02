@@ -1,16 +1,16 @@
 ---
-version: 0.1.0
+version: 0.1.1
 ---
 
 # D · Base, datos y motor de reglas (tareas)
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** Deriva del diseño aprobado (`specs/diseno/`, Fase 3). Cada TASK dura un día o menos, cita sus REQ, TST y DES, y el test se escribe antes que el código. Crítico según `CLAUDE.md`. El orden de los lotes está en `specs/tareas/00-lotes.md`.
 
-Changelog: 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.1.1 (2026-12-02) [AUTO] TASK-D1-01 suma `playwright.config.mjs`, `biome.json` (noConsole, DES-D1-05) y el test de dependencias (DES-D1-02). 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|
-| TASK-D1-01 | Proyecto base: Vite, React 19, TypeScript estricto, wouter, Biome, Vitest y Playwright; CI con specs, tipos, lint, tests, build, peso del JS inicial (≤ 200 KB gzip) y e2e; CSP y test que prohíbe red | REQ-F9-07 | TST-F9-016, TST-F9-017 | DES-D1-01, DES-D1-05 | — | [P] | sí | `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `src/main.tsx`, `src/app/rutas.tsx`, `scripts/peso-bundle.mjs`, `.github/workflows/ci.yml`, `src/app/sin-red.test.ts`, `e2e/sin-red.spec.ts` |
+| TASK-D1-01 | Proyecto base: Vite, React 19, TypeScript estricto, wouter, Biome, Vitest y Playwright; CI con specs, tipos, lint, tests, build, peso del JS inicial (≤ 200 KB gzip) y e2e; CSP y test que prohíbe red | REQ-F9-07 | TST-F9-016, TST-F9-017 | DES-D1-01, DES-D1-05 | — | [P] | sí | `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `src/main.tsx`, `src/app/rutas.tsx`, `scripts/peso-bundle.mjs`, `.github/workflows/ci.yml`, `src/app/sin-red.test.ts`, `e2e/sin-red.spec.ts`, `playwright.config.mjs`, `biome.json`, `src/app/dependencias.test.ts` |
 | TASK-D1-02 | PWA instalable y sin conexión: precache, sin caché en tiempo de ejecución, actualización en modo prompt que espera a que no haya sesión en curso | REQ-F5-06 | TST-F5-012, TST-F5-013 | DES-D1-01, DES-D1-04 | TASK-D1-01 | — | no | `vite.config.ts`, `src/app/sw-registro.ts`, `src/app/ActualizacionDisponible.tsx`, `e2e/sin-conexion.spec.ts` |
 | TASK-D2-01 | Día lógico y semana (`tiempo.ts`), esquema IndexedDB v1 con todas las tablas, `escribir()` con chequeo de `meta.generacion` y `meta.maxAhora` | REQ-F8-08 | TST-F8-019, TST-F8-020 | DES-D2-07, DES-F8-02 | TASK-D1-01 | — | sí | `src/domain/tiempo.ts`, `src/domain/tiempo.test.ts`, `src/domain/tipos.ts`, `src/data/db.ts`, `src/data/escribir.ts`, `src/data/db.test.ts` |
 | TASK-D2-02 | Guardar series: transacción con bloqueo, confirmación y puntajes; id determinista; doble tap; sin espacio; candado y pestañas congeladas | REQ-F5-03, REQ-F5-05, REQ-F5-07, REQ-F5-13 | TST-F5-005, TST-F5-006, TST-F5-009, TST-F5-010, TST-F5-011, TST-F5-014, TST-F5-015, TST-F5-027, TST-F5-028 | DES-D2-02, DES-D2-03 | TASK-D2-01, TASK-D3-05 | — | sí | `src/data/series.ts`, `src/data/series.test.ts`, `src/data/candado.ts`, `src/data/candado.test.ts`, `e2e/dos-pestanas.spec.ts` |
