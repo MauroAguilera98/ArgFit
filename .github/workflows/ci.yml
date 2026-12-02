@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  specs:
+    name: Control de specs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/revisar-specs.mjs
+
+  app:
+    name: Tipos, lint, tests, build y e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Hasta que la TASK base cree el proyecto (package-lock.json), el resto de los pasos se saltea.
+      - id: proyecto
+        run: |
+          if [ -f package-lock.json ]; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "existe=false" >> "$GITHUB_OUTPUT"; echo "Todavía no hay package-lock.json: se saltea."; fi
+      - if: steps.proyecto.outputs.existe == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.proyecto.outputs.existe == 'true'
+        run: npm ci
+      - if: steps.proyecto.outputs.existe == 'true'
+        run: npm run typecheck
+      - if: steps.proyecto.outputs.existe == 'true'
+        run: npm run lint
+      - if: steps.proyecto.outputs.existe == 'true'
+        run: npm test
+      - if: steps.proyecto.outputs.existe == 'true'
+        run: npm run build
+      - if: steps.proyecto.outputs.existe == 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.proyecto.outputs.existe == 'true'
+        run: npm run e2e

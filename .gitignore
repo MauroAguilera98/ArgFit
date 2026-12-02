@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+
+# Claude Code: lo personal y los borradores del orquestador
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+claude/borradores/
