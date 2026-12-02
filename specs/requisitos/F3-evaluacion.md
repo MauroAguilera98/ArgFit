@@ -1,0 +1,257 @@
+---
+version: 0.2.1
+---
+
+# F3 · Evaluación inicial y re-test (requisitos)
+
+Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F3, PAR-20, PAR-23 a PAR-28, PAR-39, PAR-40, PAR-57). Los puntajes y rangos que salen de estos tests se muestran en F7; acá se especifica cómo se toman y se guardan las medidas.
+
+Changelog: 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
+
+## Historias de usuario
+
+- Como persona que empieza, quiero saber en 10 minutos cómo está mi movilidad, mi postura y mi resistencia, para que la app me recomiende qué trabajar.
+- Como persona que entrena hace un mes, quiero repetir el test y comparar, para ver si mejoré.
+- Como persona con una zona sensible, quiero que ningún test me pida algo que me lastime.
+
+## Pruebas
+
+Criterios `[SUPUESTO: armados por Claude con pruebas de autoevaluación de uso público; los aprueba Mauro con D16]`. Cada prueba tiene una imagen guía con las marcas de cada puntaje. Ninguna carga la zona lumbar (PAR-26) ni pide un máximo de fuerza.
+
+**Movilidad (PAR-26), 0 a 4 por lado; la zona vale el lado peor.**
+
+| Zona | Prueba | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| Hombros | Espalda y cadera contra la pared, brazo estirado sube por delante | < 90° | 90–119° | 120–149° | 150–169° | Toca la pared (≥ 170°) |
+| Columna torácica | Sentado, palo sobre los hombros, girar el tronco | < 15° | 15–29° | 30–44° | 45–59° | ≥ 60° |
+| Cadera | Sentado al borde de una silla, llevar el pie hacia afuera con la rodilla quieta (rotación interna) | < 10° | 10–19° | 20–29° | 30–39° | ≥ 40° |
+| Isquiotibiales | Boca arriba, elevar una pierna recta | < 45° | 45–59° | 60–69° | 70–79° | ≥ 80° |
+| Tobillos | Rodilla a la pared con el talón apoyado: distancia del dedo gordo a la pared | < 2 cm | 2–4 cm | 5–7 cm | 8–11 cm | ≥ 12 cm |
+
+**Postura (PAR-27), test de pared, 0 a 3 por ítem:** cabeza (la nuca toca la pared sin levantar el mentón), hombros (los dos tocan la pared sin forzar), zona lumbar (entra justo una mano plana), pelvis (sin inclinación visible en la imagen guía). 3 = cumple sin esfuerzo, 2 = cumple con esfuerzo, 1 = casi, 0 = lejos.
+
+**Resistencia (PAR-28):** flexiones seguidas con buena técnica (40 = 100 puntos) y plancha frontal (180 s = 100 puntos), cada una con tope de 100.
+
+**Fuerza (PAR-23, PAR-24), opcional:** una serie reciente de 1 a 10 reps por ejercicio base, más el peso corporal.
+
+Ejemplos (calculados con un script; los puntajes son enteros redondeados hacia abajo `[SUPUESTO: hacia abajo para no inflar, P5]`):
+
+| Caso | Cálculo | Puntaje |
+|---|---|---|
+| Movilidad 2, 3, 1, 2, 3 | 100 × 11 ÷ 20 | 55 |
+| Postura 2, 1, 3, 2 | 100 × 8 ÷ 12 = 66,7 | 66 |
+| Resistencia: 20 flexiones y 90 s | (50 + 50) ÷ 2 | 50 |
+| Resistencia: 30 flexiones y 200 s | (75 + 100) ÷ 2 = 87,5 | 87 |
+| Resistencia: sin flexiones, 90 s | solo la plancha | 50 |
+
+## Requisitos
+
+### REQ-F3-01 · Test de movilidad · Must
+
+EL SISTEMA DEBE guiar el test de movilidad de las 5 zonas, por lado, con la imagen guía y los criterios de la tabla, guardar el puntaje de 0 a 4 de cada lado y calcular cada zona con el lado peor. Cada pantalla DEBE recordar que se para ante dolor.
+
+#### TST-F3-001 · feliz
+Dado una persona que empieza el test de movilidad
+Cuando responde las 10 mediciones (5 zonas por 2 lados)
+Entonces queda guardado cada lado y cada zona con su lado peor
+
+#### TST-F3-002 · negativo
+Dado una persona en la medición de isquiotibiales derecho
+Cuando intenta avanzar sin elegir un puntaje
+Entonces el sistema le pide elegir uno o marcar "no la hice"
+Y no avanza
+
+#### TST-F3-003 · borde
+Dado hombros 4 y 1 por lado
+Cuando se calcula la zona
+Entonces la zona hombros vale 1 y se marca la asimetría
+
+### REQ-F3-02 · Chequeo de postura · Must
+
+EL SISTEMA DEBE guiar el chequeo de postura de 4 ítems con imagen guía y guardar el puntaje de 0 a 3 de cada uno.
+
+#### TST-F3-004 · feliz
+Dado una persona que hace el chequeo de postura
+Cuando responde 2, 1, 3 y 2
+Entonces quedan guardados los 4 ítems y la medida da 66 puntos
+
+#### TST-F3-005 · negativo
+Dado el mismo chequeo
+Cuando la persona deja un ítem sin responder
+Entonces el chequeo queda incompleto y no se calcula la medida de postura
+
+### REQ-F3-03 · Prueba de resistencia · Must
+
+EL SISTEMA DEBE tomar la prueba de flexiones (cantidad, 0 a 100) y la de plancha con un cronómetro en pantalla y un botón grande de "paré" (0 a 600 s). La plancha DEBE cortarse y guardar el tiempo hasta ahí si la persona marca dolor lumbar. SI la persona tiene declarada hombro o codo y muñeca, ENTONCES EL SISTEMA DEBE avisar que la prueba de flexiones carga esa zona y ofrecer saltearla; sin flexiones, la medida usa solo la plancha.
+
+#### TST-F3-006 · feliz
+Dado una persona sin zonas declaradas
+Cuando hace 20 flexiones y sostiene la plancha 90 s
+Entonces quedan guardados 20 y 90 s, y la medida da 50
+
+#### TST-F3-007 · negativo
+Dado una persona en la plancha a los 45 s
+Cuando toca "me duele la zona lumbar"
+Entonces el cronómetro se detiene y queda guardado 45 s
+Y se muestra el recordatorio de consultar si el dolor sigue
+
+#### TST-F3-008 · negativo
+Dado una persona con zona hombro declarada
+Cuando llega a la prueba de flexiones
+Entonces ve el aviso y la opción de saltearla
+Y si la saltea, la medida usa solo la plancha
+
+#### TST-F3-009 · borde
+Dado una persona que escribe 150 flexiones o una plancha de 700 s
+Cuando confirma
+Entonces el sistema rechaza el valor y muestra el rango válido
+
+### REQ-F3-04 · Marcas de fuerza opcionales · Should
+
+EL SISTEMA DEBE permitir cargar, para cada ejercicio base de PAR-25, una serie reciente de 1 a 10 reps (carga y reps) y el peso corporal (30 a 250 kg), y guardar el 1RM estimado por PAR-24. EL SISTEMA NO DEBE pedir ni proponer una prueba de máximo (1 rep al fallo). SI un ejercicio base tiene carga alta para una zona declarada, ENTONCES no se pide su marca y se ofrece la de su alternativa.
+
+#### TST-F3-010 · feliz
+Dado un peso corporal de 75 kg
+Cuando la persona carga sentadilla 80 kg × 8
+Entonces queda guardado un 1RM estimado de 101,3 kg
+
+#### TST-F3-011 · negativo
+Dado la carga de marcas
+Cuando la persona escribe 80 kg × 12
+Entonces el sistema explica que solo vale de 1 a 10 reps y no lo guarda
+
+#### TST-F3-012 · negativo
+Dado una persona con zona lumbar
+Cuando abre las marcas de fuerza
+Entonces no se le pide sentadilla trasera ni peso muerto convencional
+Y se le ofrecen prensa e hip thrust
+
+### REQ-F3-05 · Ningún test es obligatorio · Must
+
+EL SISTEMA DEBE permitir saltear cualquier prueba o el test entero y empezar a entrenar igual. Las recomendaciones de F4 que dependen de un test faltante usan valores neutros `[SUPUESTO: movilidad general sin zona prioritaria, sin cierre de postura extra]` y lo dicen.
+
+#### TST-F3-013 · feliz
+Dado una persona que terminó el inicio
+Cuando toca "hacerlo después" en el test
+Entonces llega a su plan y puede empezar una sesión
+
+#### TST-F3-014 · negativo
+Dado la misma persona
+Cuando abre su plan
+Entonces el calentamiento dice que es general porque falta el test de movilidad
+Y no inventa una zona débil
+
+### REQ-F3-06 · Re-test e historial · Must
+
+EL SISTEMA DEBE guardar cada test con su fecha sin pisar los anteriores, mostrar la comparación con el anterior y sugerir el re-test a las 4 semanas del último (PAR-39), sin obligarlo y sin repetir la sugerencia más de una vez por semana.
+
+#### TST-F3-015 · feliz
+Dado un test de movilidad hace 28 días
+Cuando la persona abre la app
+Entonces ve la sugerencia de re-test
+Y al hacerlo ve la diferencia por zona contra el anterior
+
+#### TST-F3-016 · negativo
+Dado un test de movilidad hace 20 días
+Cuando la persona abre la app
+Entonces no ve la sugerencia de re-test
+
+#### TST-F3-017 · borde
+Dado una sugerencia de re-test descartada el lunes
+Cuando la persona abre la app el jueves
+Entonces no la ve de nuevo hasta el lunes siguiente
+
+### REQ-F3-07 · Test a mitad · Must
+
+SI la persona cierra la app en medio de un test, ENTONCES EL SISTEMA DEBE conservar cada medición confirmada y retomar en la primera sin responder; un test incompleto no reemplaza al último completo.
+
+#### TST-F3-018 · feliz
+Dado 6 de 10 mediciones de movilidad confirmadas
+Cuando la persona cierra la pestaña y vuelve
+Entonces retoma en la séptima con las 6 guardadas
+
+#### TST-F3-019 · negativo
+Dado un test de movilidad completo de hace un mes y uno nuevo a medias
+Cuando se calcula la medida de movilidad
+Entonces se usa el de hace un mes
+
+### REQ-F3-08 · Un test nuevo recalcula las recomendaciones · Must
+
+CUANDO la persona termina un test o un re-test, EL SISTEMA DEBE recalcular las recomendaciones de F4 (PAR-57) y mostrar qué cambió, sin cambiar la rutina sin que la persona lo acepte.
+
+#### TST-F3-020 · feliz
+Dado un calentamiento de cadera y tobillos
+Cuando el re-test muestra hombros como la zona más débil
+Entonces la app propone cambiar el calentamiento a hombros y espera que la persona acepte
+
+#### TST-F3-021 · negativo
+Dado la misma propuesta
+Cuando la persona la rechaza
+Entonces el calentamiento sigue siendo de cadera y tobillos
+
+### REQ-F3-09 · Resultado del test en una pantalla · Must
+
+CUANDO la persona termina un test, EL SISTEMA DEBE mostrar en una pantalla: el puntaje global de movilidad de 0 a 100 (el de PAR-26), el puntaje de cada zona de 0 a 100 (zona de 0 a 4 × 25, con el lado peor), el de postura y el de resistencia, cada uno con su rango y su color según PAR-21, la fecha, la asimetría por zona (si los lados difieren en 2 o más), cuántos días faltan para el re-test sugerido (PAR-39), la opción de rehacerlo ahora y el puntaje del test anterior al lado. Los colores DEBEN cumplir contraste AA y el rango DEBE estar también en texto, no solo en color. `[SUPUESTO: se escala de a 25 por zona en vez de cambiar las pruebas a 0–100, porque las pruebas de autoevaluación con imagen guía no dan una precisión mayor; el global se mueve de a 5 puntos]`
+
+Ejemplo: zonas 2, 3, 1, 2, 3 → hombros 50, columna torácica 75, cadera 25, isquiotibiales 50, tobillos 75, global 55.
+
+#### TST-F3-022 · feliz
+Dado un test de movilidad con zonas 2, 3, 1, 2, 3
+Cuando la persona lo termina
+Entonces ve global 55 y las zonas 50, 75, 25, 50 y 75, cada una con su rango en texto
+Y ve "próximo test sugerido en 28 días" y la opción de rehacerlo
+
+#### TST-F3-023 · negativo
+Dado un test con postura salteada
+Cuando la persona ve el resultado
+Entonces postura figura como "sin medir" y no como 0
+
+#### TST-F3-024 · borde
+Dado hombros con 4 de un lado y 2 del otro
+Cuando la persona ve el resultado
+Entonces hombros figura con 50 y la marca de asimetría
+
+## Decisiones para Mauro
+
+| # | Pregunta | Opciones | Recomendación |
+|---|---|---|---|
+| D16 | ¿Los criterios de las pruebas de movilidad y postura de la tabla? | a) Como están · b) Más simples (3 niveles en vez de 5) · c) Cambiar alguna prueba | **Respondida (2026-12-02): a) como están** |
+
+## Riesgos: cómo lastima, pierde datos o filtra datos
+
+| Riesgo | Cómo pasa | Qué lo frena |
+|---|---|---|
+| Lastima | Forzar una prueba para sacar más puntaje. | Recordatorio de parar ante dolor en cada pantalla; ninguna prueba pide un máximo. |
+| Lastima | La plancha o las flexiones con una zona sensible. | REQ-F3-03: corte por dolor lumbar y flexiones opcionales con hombro o codo y muñeca. |
+| Pierde datos | Cerrar a mitad. | REQ-F3-07. |
+| Filtra datos | Medidas corporales y peso son datos de salud. | Quedan en el dispositivo (P2). |
+
+## Casos de uso indebido
+
+- Responder puntajes altos sin hacer las pruebas: no se puede verificar; solo afecta el puntaje propio (F7) y las recomendaciones.
+- Repetir el test todos los días: se permite; la sugerencia es cada 4 semanas.
+
+## Fuera de alcance de F3
+
+- Medir con la cámara.
+- Pruebas de máximo de fuerza.
+- Medidas corporales (cintura, grasa) y fotos de progreso.
+
+## Baterías de la Fase 2
+
+| Batería | Aplica | Dónde |
+|---|---|---|
+| Datos | Sí | Cierre a mitad: REQ-F3-07. Historial: REQ-F3-06. |
+| Tiempo | Sí | 4 semanas y una sugerencia por semana: TST-F3-015 a 017. |
+| Reglas | Sí | Entradas inválidas: TST-F3-009, 011. Redondeo: ejemplos. |
+| Seguridad física | Sí | REQ-F3-03, 04. |
+| UI | Sí | Cronómetro y botón "paré" con objetivos de 44 px (PAR-65). |
+| Rendimiento | No | Pocas medidas por test. |
+
+## Checklist
+
+- [x] Cada REQ tiene al menos un TST feliz y uno negativo.
+- [x] Medible: escalas, rangos, días, ejemplos calculados.
+- [x] Sin tecnologías nombradas.
+- [x] Sin contradicciones con el alcance 0.4.0 (flexiones opcionales con hombro o codo y muñeca, y redondeo hacia abajo: supuestos nuevos, marcados).
+- [x] D16: respondida.

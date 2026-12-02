@@ -1,0 +1,303 @@
+---
+version: 0.1.1
+---
+
+# F5 · Registro de sesión (requisitos)
+
+Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F5, P3, P6, PAR-02, PAR-07, PAR-11, PAR-34, PAR-40, PAR-55, PAR-61, PAR-66, PAR-67). Las sugerencias de carga y las reacciones al dolor son de F6; la XP, de F7.
+
+Changelog: 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+
+## Historias de usuario
+
+- Como persona en el gimnasio, quiero registrar una serie en 3 toques, para no cortar el entrenamiento.
+- Como persona sin señal en el sótano del gimnasio, quiero que todo funcione igual.
+- Como persona a la que se le cerró la app a mitad de sesión, quiero volver y encontrar todo lo que hice.
+
+## Definiciones
+
+- **Serie:** carga (kg, guardada en kg aunque se muestre en lb, REQ-F1-08), reps o segundos, RIR y dolor (0 a 10 y "punzante" sí o no). Dolor arranca en 0 ("sin dolor") y RIR en el último valor usado en ese ejercicio.
+- **Sesión en curso:** abierta y sin terminar. Hay como máximo una por dispositivo.
+- **Fecha de la sesión:** el día (PAR-55) en que empezó.
+- Ejercicios por tiempo (plancha, plancha lateral): se registran en segundos (0 a 600) y la doble progresión de REQ-F6-01 usa segundos en vez de reps, sin carga `[SUPUESTO]`.
+
+## Requisitos
+
+### REQ-F5-01 · Registrar una serie rápido · Must
+
+EL SISTEMA DEBE precargar cada serie con la carga sugerida (F6) o la de la serie anterior, las reps del rango y el último RIR, y permitir confirmarla en 3 toques o menos si se repite la carga y las reps de la serie anterior (PAR-66). Cambiar un valor DEBE llevar 2 toques o menos por valor con botones de más y menos, además del teclado.
+
+#### TST-F5-001 · feliz
+Dado la serie 1 de press banca registrada con 60 kg × 8, RIR 2, sin dolor
+Cuando la persona registra la serie 2 igual
+Entonces la confirma en 3 toques o menos
+
+#### TST-F5-002 · negativo
+Dado la misma serie 2
+Cuando la persona cambia las reps a 7 con el botón de menos y confirma
+Entonces queda guardada con 7 reps y los demás valores precargados
+
+### REQ-F5-02 · Valores válidos · Must
+
+SI la persona intenta confirmar un valor fuera de PAR-40 (carga 0 a 500 kg en pasos de 0,25; reps 1 a 100; RIR 0 a 5; dolor 0 a 10; segundos 0 a 600), ENTONCES EL SISTEMA DEBE rechazarlo con el rango válido y no guardar la serie. En lb, el rango se muestra convertido (0 a 1.102,3 lb).
+
+#### TST-F5-003 · feliz
+Dado una serie con 82,25 kg × 6, RIR 3
+Cuando la persona confirma
+Entonces la serie queda guardada
+
+#### TST-F5-004 · negativo
+Dado una serie
+Cuando la persona escribe 999 kg, 0 reps, −1 de RIR, 82,3 kg o deja la carga vacía
+Entonces el sistema rechaza cada caso con el rango válido y no guarda nada
+
+### REQ-F5-03 · Cada serie queda guardada al confirmarla · Must
+
+CUANDO la persona confirma una serie, EL SISTEMA DEBE dejarla guardada en el dispositivo en 1 s o menos (P3), antes de mostrar la serie siguiente como lista, con o sin conexión.
+
+#### TST-F5-005 · feliz
+Dado una sesión en curso sin conexión
+Cuando la persona confirma una serie y cierra la pestaña 1 s después
+Entonces al volver la serie está guardada
+
+#### TST-F5-006 · negativo
+Dado una sesión en curso
+Cuando la pestaña se cierra mientras se guarda una serie
+Entonces al volver la serie está guardada completa o no está, nunca a medias, y la sesión sigue abierta
+
+### REQ-F5-04 · Retomar una sesión a mitad · Must
+
+CUANDO la persona abre la app con una sesión en curso, EL SISTEMA DEBE mostrarla con todas las series guardadas y ofrecer seguir o terminarla. SI la sesión lleva más de 12 horas sin series nuevas, ENTONCES EL SISTEMA DEBE terminarla como incompleta con lo hecho (PAR-02) y avisarlo al abrir. `[SUPUESTO: 12 horas]`
+
+#### TST-F5-007 · feliz
+Dado una sesión con 7 series guardadas
+Cuando la persona cierra la app y vuelve a los 20 minutos
+Entonces ve la sesión con las 7 series y la opción de seguir
+
+#### TST-F5-008 · negativo
+Dado una sesión con la última serie hace 13 horas
+Cuando la persona abre la app
+Entonces la sesión figura terminada como incompleta con sus series
+Y ve el aviso
+
+### REQ-F5-05 · Doble tap sin duplicados · Must
+
+EL SISTEMA NO DEBE crear más de una serie, ni más de una sesión, por muchas veces que se toque el botón de confirmar o de empezar. Medida: 0 duplicados con 5 toques en 300 ms.
+
+#### TST-F5-009 · feliz
+Dado una serie lista para confirmar
+Cuando la persona toca confirmar una vez
+Entonces hay 1 serie nueva
+
+#### TST-F5-010 · negativo
+Dado una serie lista para confirmar
+Cuando se toca confirmar 5 veces en 300 ms
+Entonces hay 1 serie nueva
+
+#### TST-F5-011 · negativo
+Dado el plan de hoy
+Cuando se toca "empezar sesión" 3 veces seguidas
+Entonces hay 1 sesión en curso
+
+### REQ-F5-06 · Funciona sin conexión · Must
+
+EL SISTEMA DEBE permitir empezar, registrar, editar y terminar sesiones sin conexión, con 0 pedidos de red necesarios y 0 mensajes de error de red.
+
+#### TST-F5-012 · feliz
+Dado la app instalada y sin conexión
+Cuando la persona hace una sesión completa
+Entonces la sesión queda terminada y guardada
+
+#### TST-F5-013 · negativo
+Dado la conexión que se corta en la serie 4
+Cuando la persona sigue registrando
+Entonces no ve ningún error y todas las series quedan guardadas
+
+### REQ-F5-07 · Dos pestañas · Must
+
+MIENTRAS haya una sesión en curso abierta en otra pestaña o ventana, EL SISTEMA DEBE mostrarla en solo lectura con un aviso y la opción de seguir en esta, sin perder ni duplicar series. Medida: 0 pérdidas y 0 duplicados registrando alternadamente en dos pestañas.
+
+#### TST-F5-014 · feliz
+Dado una sesión en curso en la pestaña A
+Cuando la persona abre la pestaña B
+Entonces B muestra la sesión en solo lectura con el aviso
+
+#### TST-F5-015 · negativo
+Dado la sesión en A y B, con B tomada para seguir
+Cuando la persona intenta confirmar una serie en A
+Entonces A avisa que la sesión sigue en otra pestaña y no guarda
+Y la sesión tiene exactamente las series confirmadas en B y antes en A
+
+### REQ-F5-08 · Editar o borrar una serie o una sesión · Must
+
+EL SISTEMA DEBE permitir editar y borrar series y sesiones registradas, con confirmación para borrar. CUANDO se edita o se borra, EL SISTEMA DEBE recalcular las sugerencias de F6 y la XP de F7; borrar resta exactamente la XP que ese registro había dado (PAR-11).
+
+#### TST-F5-016 · feliz
+Dado una sesión de ayer con una serie de 80 kg cargada por error como 85 kg
+Cuando la persona la corrige a 80 kg
+Entonces la próxima carga sugerida se recalcula con 80 kg
+
+#### TST-F5-017 · negativo
+Dado una sesión completa que dio 100 XP
+Cuando la persona la borra y confirma
+Entonces la XP total baja exactamente 100
+Y si cancela, no cambia nada
+
+### REQ-F5-09 · Terminar la sesión · Must
+
+CUANDO la persona termina la sesión, EL SISTEMA DEBE mostrar un resumen (series hechas sobre planificadas, ejercicios cortados por dolor, próximas cargas) y guardarla como completa si hizo todas las series planificadas o como incompleta si no. La sesión toma la fecha del día en que empezó (PAR-55).
+
+#### TST-F5-018 · feliz
+Dado una sesión con 15 de 15 series hechas
+Cuando la persona toca "terminar"
+Entonces ve el resumen y la sesión queda completa
+
+#### TST-F5-019 · negativo
+Dado una sesión con 9 de 15 series y un ejercicio cortado por dolor
+Cuando la persona toca "terminar"
+Entonces la sesión queda incompleta con 9 de 15
+Y el resumen muestra el ejercicio cortado
+
+#### TST-F5-020 · borde
+Dado una sesión empezada el martes a las 23:50
+Cuando la persona la termina el miércoles a las 00:40
+Entonces la sesión figura el martes
+
+### REQ-F5-10 · Registrar el dolor sin frenar · Must
+
+EL SISTEMA DEBE permitir marcar el dolor de cada serie con 1 toque para abrir la escala y 1 toque para elegir, y "punzante" con 1 toque más. CUANDO el dolor es de 4 o más o punzante, EL SISTEMA DEBE aplicar REQ-F6-04 antes de mostrar la serie siguiente.
+
+#### TST-F5-021 · feliz
+Dado una serie de sentadilla goblet
+Cuando la persona marca dolor 5 en 2 toques y confirma
+Entonces el ejercicio se corta y aparece la pregunta de zona (REQ-F6-04)
+
+#### TST-F5-022 · negativo
+Dado una serie sin tocar la escala de dolor
+Cuando la persona confirma
+Entonces queda guardada con dolor 0
+
+### REQ-F5-11 · Sesión de movilidad o postura · Must
+
+EL SISTEMA DEBE permitir hacer y registrar sesiones de movilidad y postura (y el calentamiento y el cierre) como una lista de ejercicios con tiempo o reps y una marca de hecho por ejercicio; la sesión queda completa si se marcan todos.
+
+#### TST-F5-023 · feliz
+Dado una sesión de movilidad de 6 ejercicios
+Cuando la persona marca los 6 como hechos
+Entonces la sesión queda completa
+
+#### TST-F5-024 · negativo
+Dado la misma sesión
+Cuando la persona marca 4 y termina
+Entonces queda incompleta con 4 de 6
+
+### REQ-F5-12 · Temporizador de descanso · Should
+
+CUANDO la persona confirma una serie, EL SISTEMA DEBE mostrar una cuenta regresiva con el descanso del ejercicio, que se puede saltear o alargar de a 15 s, con aviso sonoro o vibración opcional al terminar, mientras la app esté abierta. `[SUPUESTO: sin notificaciones con la app cerrada, que están fuera de alcance]`
+
+#### TST-F5-025 · feliz
+Dado un ejercicio con 90 s de descanso
+Cuando la persona confirma una serie
+Entonces ve la cuenta de 90 s y al terminar suena el aviso si lo activó
+
+#### TST-F5-026 · negativo
+Dado la cuenta en curso
+Cuando la persona confirma la serie siguiente antes de que termine
+Entonces la serie se guarda igual y la cuenta vuelve a empezar
+
+### REQ-F5-13 · Sin espacio para guardar · Must
+
+SI el dispositivo no puede guardar una serie (almacenamiento lleno o bloqueado), ENTONCES EL SISTEMA DEBE avisarlo en 1 s, mantener los valores en pantalla para reintentar y sugerir exportar los datos (F9), sin marcar la serie como guardada.
+
+#### TST-F5-027 · feliz
+Dado un guardado que falla por falta de espacio
+Cuando la persona libera espacio y toca "reintentar"
+Entonces la serie se guarda una sola vez
+
+#### TST-F5-028 · negativo
+Dado un guardado que falla
+Cuando la persona mira la sesión
+Entonces la serie aparece como "sin guardar" y no figura en el historial
+
+### REQ-F5-14 · Cargar una sesión olvidada · Could
+
+EL SISTEMA DEBE permitir registrar una sesión de hasta 7 días atrás, nunca en el futuro, con la fecha elegida; cuenta para la progresión y las reglas como si se hubiera hecho ese día.
+
+#### TST-F5-029 · feliz
+Dado que hoy es jueves
+Cuando la persona carga la sesión del lunes
+Entonces figura el lunes y la próxima carga sugerida la tiene en cuenta
+
+#### TST-F5-030 · negativo
+Dado que hoy es jueves
+Cuando intenta cargar una sesión para el sábado o para hace 10 días
+Entonces el sistema lo rechaza y dice el rango válido
+
+### REQ-F5-15 · Abrir la sesión rápido con mucho historial · Must
+
+EL SISTEMA DEBE abrir la sesión de hoy con sus cargas sugeridas en menos de 1 s con la app ya instalada, aun con 1 año de datos (200 sesiones y 5.000 series, PAR-61 y PAR-67), en un celular de gama media.
+
+#### TST-F5-031 · feliz
+Dado 200 sesiones y 5.000 series registradas
+Cuando la persona abre la sesión de hoy sin conexión
+Entonces la ve con las cargas sugeridas en menos de 1 s
+
+#### TST-F5-032 · negativo
+Dado el mismo historial
+Cuando la persona confirma una serie
+Entonces la serie queda guardada en 1 s o menos
+
+### REQ-F5-16 · Registro accesible · Must
+
+EL SISTEMA DEBE permitir registrar una sesión completa en 360 px sin scroll horizontal, solo con teclado y con lector de pantalla, con botones de 44 × 44 px o más y contraste AA en modo claro y oscuro.
+
+#### TST-F5-033 · feliz
+Dado una pantalla de 360 px en modo oscuro
+Cuando la persona registra una sesión solo con teclado
+Entonces la termina sin scroll horizontal y la revisión automática de accesibilidad no encuentra fallas
+
+#### TST-F5-034 · negativo
+Dado una persona con lector de pantalla
+Cuando confirma una serie con un valor inválido
+Entonces el lector anuncia el error y el rango válido
+
+## Riesgos: cómo lastima, pierde datos o filtra datos
+
+| Riesgo | Cómo pasa | Qué lo frena |
+|---|---|---|
+| Lastima | Registrar dolor lleva tantos toques que la persona no lo hace. | REQ-F5-10: 2 toques. |
+| Lastima | Un error de tipeo (800 kg) dispara una sugerencia absurda. | REQ-F5-02 y los topes de F6. |
+| Pierde datos | Cierre a mitad, sin conexión, dos pestañas, almacenamiento lleno. | REQ-F5-03, 04, 06, 07, 13. |
+| Pierde datos | El navegador borra los datos. | Aviso y exportar en F9. |
+| Duplica datos | Doble tap. | REQ-F5-05. |
+| Filtra datos | Dolor por serie es dato de salud. | Queda en el dispositivo (P2). |
+
+## Casos de uso indebido
+
+- Registrar sesiones que no se hicieron para subir de nivel: se permite (es su progreso); el tope de XP por día (PAR-06) y una sesión de fuerza con XP por día (PAR-07) lo limitan.
+- Cargar sesiones viejas en masa: hasta 7 días atrás (REQ-F5-14).
+
+## Fuera de alcance de F5
+
+- Notificaciones con la app cerrada.
+- Contar reps con la cámara.
+- Sincronizar entre dispositivos.
+- Registro por voz.
+
+## Baterías de la Fase 2
+
+| Batería | Aplica | Dónde |
+|---|---|---|
+| Datos | Sí | Sin conexión: REQ-F5-06. Cierre a mitad: REQ-F5-03, 04. Dos pestañas: REQ-F5-07. Almacenamiento: REQ-F5-13. Actualización y migración: diseño base y F9. |
+| Tiempo | Sí | Medianoche y 04:00: TST-F5-020. Sesión abierta 12 h: TST-F5-008. Fechas pasadas y futuras: TST-F5-030. Cambio de zona horaria: la sesión guarda la hora local de inicio `[SUPUESTO]`. |
+| Reglas | Sí | Entradas inválidas: TST-F5-004. Borrar resta XP: TST-F5-017. |
+| Seguridad física | Sí | Dolor: REQ-F5-10. |
+| UI | Sí | Doble tap: REQ-F5-05. 360 px, teclado, lector, modo oscuro: REQ-F5-16. |
+| Rendimiento | Sí | REQ-F5-15. |
+
+## Checklist
+
+- [x] Cada REQ tiene al menos un TST feliz y uno negativo.
+- [x] Medible: toques, 1 s, 300 ms, 12 h, 7 días, 5.000 series.
+- [x] Sin tecnologías nombradas.
+- [x] Sin contradicciones con el alcance 0.4.0.

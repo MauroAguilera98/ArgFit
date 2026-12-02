@@ -28,6 +28,21 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.2.0 | OK de Mauro; D12 (−30 % y topes a la mitad 14 días al desbloquear) y D13 (la pausa declarada pide regresión) |
 | 2026-12-02 | `specs/requisitos/F1-inicio-perfil.md` | 0.1.1 | OK de Mauro |
 | 2026-12-02 | `specs/00-index.md` | 0.1.7 | F1 y F6 aprobados |
+| 2026-12-02 | `specs/requisitos/F2-biblioteca.md` | 0.1.0 | Borrador: 9 REQ, 20 TST, lista de 85 ejercicios (D14) y D15 |
+| 2026-12-02 | `specs/requisitos/F3-evaluacion.md` | 0.1.0 | Borrador: 8 REQ, 21 TST, criterios de las pruebas (D16) |
+| 2026-12-02 | `specs/requisitos/F4-plan-semanal.md` | 0.1.0 | Borrador: 11 REQ, 27 TST |
+| 2026-12-02 | `specs/requisitos/F5-registro-sesion.md` | 0.1.0 | Borrador: 16 REQ, 34 TST |
+| 2026-12-02 | `specs/00-index.md` | 0.1.8 | Archivos de requisitos de F2 a F5 |
+| 2026-12-02 | `specs/requisitos/F2-biblioteca.md` | 0.2.0 | Lista ampliada a 134 ejercicios (pedido de Mauro); D15 respondida |
+| 2026-12-02 | `specs/01-alcance.md` | 0.5.0 | D15: peso muerto rumano en la lista lumbar de PAR-43 |
+| 2026-12-02 | `specs/requisitos/F3-evaluacion.md` | 0.1.1 | D16 respondida |
+| 2026-12-02 | `specs/00-index.md` | 0.1.9 | Versiones del alcance, F2 y F3 |
+| 2026-12-02 | `specs/requisitos/F2-biblioteca.md` | 0.3.0 | Movilidad ampliada a 72 ejercicios con la referencia de Mauro; total 162 |
+| 2026-12-02 | `specs/00-index.md` | 0.1.10 | Versión de F2 |
+| 2026-12-02 | `specs/requisitos/F3-evaluacion.md` | 0.2.0 | REQ-F3-09: resultado del test con puntaje global y por zona de 0 a 100 |
+| 2026-12-02 | `specs/00-index.md` | 0.1.11 | Versión de F3 |
+| 2026-12-02 | `specs/requisitos/` F2 a F5 | 0.3.1 · 0.2.1 · 0.1.1 · 0.1.1 | OK de Mauro al lote 2; D14 respondida |
+| 2026-12-02 | `specs/00-index.md` | 0.1.12 | F2 a F5 aprobados |
 
 ## Revisión (cierres de TASK y de fase)
 
@@ -35,3 +50,4 @@ version: 0.1.1
 |---|---|---|
 | 2026-12-02 | Cierre de la Fase 1 | OK de Mauro en el chat del proyecto; `npm run specs` OK · 57 PAR |
 | 2026-12-02 | Cierre del lote 1 de la Fase 2 (F1 y F6) | OK de Mauro y D11 a D13 en el chat; `npm run specs` OK · 27 REQ · 76 TST |
+| 2026-12-02 | Cierre del lote 2 de la Fase 2 (F2 a F5) | OK de Mauro en el chat; `npm run specs` OK · 72 REQ · 181 TST |
