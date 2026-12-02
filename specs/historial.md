@@ -37,6 +37,8 @@ version: 0.1.1
 | 2026-12-02 | `specs/01-alcance.md` | 0.5.0 | D15: peso muerto rumano en la lista lumbar de PAR-43 |
 | 2026-12-02 | `specs/requisitos/F3-evaluacion.md` | 0.1.1 | D16 respondida |
 | 2026-12-02 | `specs/00-index.md` | 0.1.9 | Versiones del alcance, F2 y F3 |
+| 2026-12-02 | `specs/requisitos/F2-biblioteca.md` | 0.3.0 | Movilidad ampliada a 72 ejercicios con la referencia de Mauro; total 162 |
+| 2026-12-02 | `specs/00-index.md` | 0.1.10 | Versión de F2 |
 
 ## Revisión (cierres de TASK y de fase)
 

@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.3.0
 ---
 
 # F2 · Biblioteca de ejercicios (requisitos)
 
 Estado: **borrador, esperando el OK de Mauro.** Deriva de `specs/01-alcance.md` 0.4.0 (F2, PAR-31, PAR-38, PAR-43, D9, D11). La lista de ejercicios de abajo es la propuesta para D14.
 
-Changelog: 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
+Changelog: 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
 
 ## Historias de usuario
 
@@ -16,7 +16,7 @@ Changelog: 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilida
 
 ## Lista de ejercicios propuesta (D14)
 
-134 ejercicios: 78 de fuerza (incluida la bicicleta fija como acondicionamiento suave), 45 de movilidad (las 5 zonas del test de PAR-26, más cuello y muñecas) y 11 de postura. Movilidad por zona: hombros 9, columna torácica 8, cadera 11, isquiotibiales 6, tobillos 6, cuello 3, muñecas 2. Los de isquiotibiales no cargan la zona lumbar (sin tocarse la punta de los pies de pie, PAR-26). "Carga alta para" sale de PAR-43 (D7 y D11). "Paso" es el menor aumento sugerido (PAR-31); "reps" quiere decir que progresa por repeticiones o por banda, no por kg. Nivel: "intermedio" pide técnica previa; la app no lo propone en las plantillas a quien declara menos de 6 meses de experiencia.
+162 ejercicios: 78 de fuerza (incluida la bicicleta fija como acondicionamiento suave), 72 de movilidad (las 5 zonas del test de PAR-26, más aductores, cuello y muñecas) y 12 de postura. Movilidad por zona: cadera 17, hombros 13, columna torácica 11, aductores 9, isquiotibiales 8, tobillos 8, muñecas 3, cuello 3. Los ejercicios de movilidad que mueven mucho la zona lumbar (cobra activa, arcoíris, puente con alcance) quedan marcados como carga alta lumbar, para que no se propongan a quien la declara. Los de isquiotibiales no cargan la zona lumbar (sin tocarse la punta de los pies de pie, PAR-26). "Carga alta para" sale de PAR-43 (D7 y D11). "Paso" es el menor aumento sugerido (PAR-31); "reps" quiere decir que progresa por repeticiones o por banda, no por kg. Nivel: "intermedio" pide técnica previa; la app no lo propone en las plantillas a quien declara menos de 6 meses de experiencia.
 
 Cómo se mapearon las listas de PAR-43 a la biblioteca:
 - "Sentadilla profunda con barra" (cadera y rodilla) son la sentadilla trasera y la frontal con barra.
@@ -114,7 +114,7 @@ Cómo se mapearon las listas de PAR-43 a la biblioteca:
 | EJ-087 | Estiramiento de flexores de cadera semiarrodillado | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
 | EJ-088 | Cadera 90/90 | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
 | EJ-089 | Figura 4 boca arriba | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-090 | Rana de aductores | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-090 | Rana activa | movilidad | aductores | peso corporal | gimnasio y casa | principiante | — | reps |
 | EJ-091 | Estiramiento de isquiotibiales boca arriba con banda | movilidad | isquiotibiales | bandas | gimnasio y casa | principiante | — | reps |
 | EJ-092 | Elevación activa de pierna recta boca arriba | movilidad | isquiotibiales | peso corporal | gimnasio y casa | principiante | — | reps |
 | EJ-093 | Rodilla a la pared (tobillo) | movilidad | tobillos | peso corporal | gimnasio y casa | principiante | — | reps |
@@ -131,9 +131,9 @@ Cómo se mapearon las listas de PAR-43 a la biblioteca:
 | EJ-104 | Círculos de cadera en cuadrupedia | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
 | EJ-105 | Sentadilla profunda asistida sostenida | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
 | EJ-106 | Estocada profunda con rotación de tronco | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-107 | Mariposa sentado | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-107 | Mariposa activa sentado | movilidad | aductores | peso corporal | gimnasio y casa | principiante | — | reps |
 | EJ-108 | Balanceos de pierna adelante y atrás | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-109 | Balanceos laterales de pierna | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-109 | Balanceos laterales de pierna | movilidad | aductores | peso corporal | gimnasio y casa | principiante | — | reps |
 | EJ-110 | Estiramiento de glúteo sentado | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
 | EJ-111 | Bisagra con palo en la espalda | movilidad | isquiotibiales | peso corporal | gimnasio y casa | principiante | — | reps |
 | EJ-112 | Deslizamiento de isquios boca arriba con toalla | movilidad | isquiotibiales | peso corporal | gimnasio y casa | principiante | — | reps |
@@ -143,22 +143,50 @@ Cómo se mapearon las listas de PAR-43 a la biblioteca:
 | EJ-116 | Estiramiento de sóleo con rodilla flexionada | movilidad | tobillos | peso corporal | gimnasio y casa | principiante | — | reps |
 | EJ-117 | Movilidad de tobillo con banda | movilidad | tobillos | bandas | gimnasio y casa | principiante | — | reps |
 | EJ-118 | Elevación de puntas de pie contra la pared (tibial) | movilidad | tobillos | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-119 | Inclinaciones y rotaciones suaves de cuello | movilidad | cuello | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-120 | Estiramiento de trapecio superior | movilidad | cuello | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-121 | Estiramiento del elevador de la escápula | movilidad | cuello | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-122 | Movilidad de muñecas en cuadrupedia | movilidad | muñecas | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-123 | Estiramiento de flexores y extensores de muñeca | movilidad | muñecas | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-124 | Retracción de mentón | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-125 | Ángeles en la pared | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-126 | Y-T-W boca abajo | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-127 | Retracción escapular con banda | postura | postura | bandas | gimnasio y casa | principiante | — | reps |
-| EJ-128 | Inclinación pélvica boca arriba | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-129 | Respiración diafragmática 90/90 | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-130 | Separación de banda con brazos rectos | postura | postura | bandas | gimnasio y casa | principiante | — | reps |
-| EJ-131 | Deslizamiento escapular en la pared | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-132 | Protracción escapular en cuadrupedia | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-133 | Extensión de cadera boca abajo | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
-| EJ-134 | Postura de pared sostenida con respiración | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-119 | Transición de cadera 0 a 90 sentado | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-120 | Rotaciones externas de cadera en 90/90 | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-121 | Rotaciones internas de cadera en 90/90 | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-122 | Paloma activa | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-123 | Rodilla al pecho alternada de pie | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-124 | Tirón de tibia al pecho de pie | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-125 | Estocada con brazos arriba | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-126 | Estiramiento de cuádriceps semiarrodillado contra la pared | movilidad | cadera | peso corporal | gimnasio y casa | intermedio | — | reps |
+| EJ-127 | Estocada de caballero alternada | movilidad | cadera | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-128 | Rotación en rana alternada | movilidad | aductores | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-129 | V sentado activa | movilidad | aductores | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-130 | V de pie activa | movilidad | aductores | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-131 | Balanceo de aductores en cuadrupedia | movilidad | aductores | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-132 | Hilo de la aguja de aductores | movilidad | aductores | peso corporal | gimnasio y casa | intermedio | — | reps |
+| EJ-133 | Cosaco asistido | movilidad | aductores | peso corporal | gimnasio y casa | intermedio | — | reps |
+| EJ-134 | Patada de isquios alternada de pie | movilidad | isquiotibiales | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-135 | Bisagra activa con manos en la pared | movilidad | isquiotibiales | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-136 | Rezo de dorsal en el piso | movilidad | hombros | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-137 | Rezo con codos en un cajón | movilidad | hombros | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-138 | Estiramiento activo de dorsal en la pared | movilidad | hombros | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-139 | Estiramiento activo de pectoral en la pared | movilidad | hombros | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-140 | Cobra activa | movilidad | columna torácica | peso corporal | gimnasio y casa | principiante | lumbar | reps |
+| EJ-141 | Arcoíris sentado con piernas abiertas | movilidad | columna torácica | peso corporal | gimnasio y casa | principiante | lumbar | reps |
+| EJ-142 | Puente con alcance de brazo | movilidad | columna torácica | peso corporal | gimnasio y casa | intermedio | lumbar | reps |
+| EJ-143 | Activación de pantorrilla alternada en la pared | movilidad | tobillos | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-144 | Bajada lenta de pantorrilla alternada | movilidad | tobillos | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-145 | Estiramiento activo de dedos y muñeca en cuadrupedia | movilidad | muñecas | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-146 | Inclinaciones y rotaciones suaves de cuello | movilidad | cuello | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-147 | Estiramiento de trapecio superior | movilidad | cuello | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-148 | Estiramiento del elevador de la escápula | movilidad | cuello | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-149 | Movilidad de muñecas en cuadrupedia | movilidad | muñecas | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-150 | Estiramiento de flexores y extensores de muñeca | movilidad | muñecas | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-151 | Retracción de mentón | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-152 | Ángeles en la pared | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-153 | Blackburn alternado boca abajo | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-154 | Y-T-W boca abajo | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-155 | Retracción escapular con banda | postura | postura | bandas | gimnasio y casa | principiante | — | reps |
+| EJ-156 | Inclinación pélvica boca arriba | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-157 | Respiración diafragmática 90/90 | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-158 | Separación de banda con brazos rectos | postura | postura | bandas | gimnasio y casa | principiante | — | reps |
+| EJ-159 | Deslizamiento escapular en la pared | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-160 | Protracción escapular en cuadrupedia | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-161 | Extensión de cadera boca abajo | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
+| EJ-162 | Postura de pared sostenida con respiración | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
 
 Cobertura comprobada con un script sobre esta tabla: para el gimnasio y para la casa con cualquier combinación de mancuernas, bandas y barra de dominadas, cada patrón (empuje, tirón, piernas, bisagra de cadera, core) tiene 2 ejercicios o más, y al menos 1 sin carga alta para cada una de las 7 zonas.
 
@@ -166,7 +194,7 @@ Cobertura comprobada con un script sobre esta tabla: para el gimnasio y para la 
 
 ### REQ-F2-01 · Ficha completa de cada ejercicio · Must
 
-EL SISTEMA DEBE tener para cada ejercicio de la biblioteca: nombre, tipo, patrón o zona de movilidad, músculos principales, equipo, dónde se hace, nivel, zonas que carga mucho (o "ninguna"), paso del equipo, alternativas por zona, y un texto propio con cómo se hace (5 pasos o menos), hasta 3 errores comunes y cuándo parar (dolor de 4 o más, o punzante: PAR-34). Medida: 100 % de los ejercicios con todos los campos; 0 textos copiados de otras apps.
+EL SISTEMA DEBE tener para cada ejercicio de la biblioteca: nombre, tipo, patrón o zona de movilidad, músculos principales, equipo, dónde se hace, nivel, zonas que carga mucho (o "ninguna"), paso del equipo, alternativas por zona, y un texto propio en español con cómo se hace (5 pasos o menos), hasta 3 errores comunes y cuándo parar (dolor de 4 o más, o punzante: PAR-34). Medida: 100 % de los ejercicios con todos los campos y con nombre y texto en español; 0 nombres ni textos copiados de otras apps.
 
 #### TST-F2-001 · feliz
 Dado la biblioteca completa
@@ -307,7 +335,7 @@ Y el ejercicio no se puede sumar a una rutina nueva
 
 | # | Pregunta | Opciones | Recomendación |
 |---|---|---|---|
-| D14 | ¿La lista de 134 ejercicios de arriba? | a) Como está · b) Sumar o sacar ejercicios (decime cuáles) · c) Cambiar el reparto (más fuerza, más movilidad o más postura) | a: cubre todos los patrones en cada lugar y zona, y deja afuera los ejercicios que solo suman riesgo |
+| D14 | ¿La lista de 162 ejercicios de arriba? | a) Como está · b) Sumar o sacar ejercicios (decime cuáles) · c) Cambiar el reparto (más fuerza, más movilidad o más postura) | a: cubre todos los patrones en cada lugar y zona, y deja afuera los ejercicios que solo suman riesgo |
 | D15 | ¿Sumamos el peso muerto rumano (con mancuernas y a una pierna) a la lista lumbar de PAR-43? | a) Sí · b) No, se queda como está | **Respondida (2026-12-02): a) sí.** Queda como opción: quien declara la zona lumbar lo puede mantener confirmando, con los topes de REQ-F6-09 |
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
@@ -350,4 +378,4 @@ Y el ejercicio no se puede sumar a una rutina nueva
 - [x] Sin tecnologías nombradas.
 - [x] Sin contradicciones con el alcance 0.4.0.
 - [x] D15: respondida.
-- [ ] D14: la decide Mauro (lista ampliada).
+- [ ] D14: la decide Mauro (lista ampliada a 162).
