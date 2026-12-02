@@ -96,10 +96,18 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F4-plan-semanal.md` | 0.5.0 | D22: los obligatorios del día van completos aunque pasen los minutos (REQ-F4-01, TST-F4-036 nuevo) |
 | 2026-12-02 | `specs/diseno/F4-plan.md` | 0.3.0 | D22 respondida: 3 series siempre en los obligatorios |
 | 2026-12-02 | `specs/00-index.md` | 0.1.22 | Versiones por D22 |
+| 2026-12-02 | `specs/01-alcance.md` | 0.10.0 | D20: carga inicial sugerida según marca del test, nivel y zonas (PAR-59) |
+| 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.3.0 | D20 respondida (a): REQ-F6-14 sugiere la carga inicial; TST-F6-038 y 039 ajustados, TST-F6-047 a 050 nuevos |
+| 2026-12-02 | `specs/00-index.md` | 0.1.23 | Versiones del alcance y F6 |
 | 2026-12-02 | `specs/diseno/D1-arquitectura.md` | 0.2.0 | Revisión crítica: 0 pedidos después de la carga, CSP más estricta |
 | 2026-12-02 | `specs/diseno/D2-datos.md` | 0.2.0 | Revisión crítica: tablas bloqueos, puntajesMedidos y misionesDia; id determinista de series; sesión vacía, olvidada y borrada; importar y borrar con otras pestañas; upgrade real testeado; unidades en lb; D27 abierta |
 | 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.3.0 | Revisión crítica: aritmética entera, orden fijo, tope semanal que acota toda salida, modo estricto por etiqueta, freno por patrón, progresión con todas las series, bloqueo como hecho, Disciplina ≤ 100, rango guardado, festejo, pausas, carga inicial de D20, ejercicios sin kg; D24 a D26 abiertas |
 | 2026-12-02 | `specs/diseno/F4-plan.md` | 0.4.0 | Revisión crítica: bloqueos en el armador, saltea y sigue, remo invertido con barra, filtro de zonas en movilidad y cierre |
 | 2026-12-02 | `specs/diseno/F5-registro.md` | 0.1.0 | Nuevo: registro de serie, descanso, terminar, movilidad y sesión olvidada |
 | 2026-12-02 | `specs/diseno/F8-misiones.md` | 0.2.0 | Revisión crítica: misiones del día con hechos anteriores y guardadas |
-| 2026-12-02 | `specs/00-index.md` | 0.1.23 | Diseño en revisión después de la revisión crítica |
+| 2026-12-02 | `specs/00-index.md` | 0.1.24 | Diseño en revisión después de la revisión crítica |
+| 2026-12-02 | `specs/01-alcance.md` | 0.11.0 | D24 (PAR-33), D25 (PAR-30), D26 (PAR-06) y D27 respondidas |
+| 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.4.0 | D24 (referencia semanal, TST-F6-051), D25 (REQ-F6-02, TST-F6-052), D27 (REQ-F6-16, TST-F6-042) |
+| 2026-12-02 | `specs/requisitos/F8-misiones-racha.md` | 0.2.0 | D26: misión semanal aparte del tope diario (TST-F8-021) |
+| 2026-12-02 | `specs/diseno/D2-datos.md` | 0.2.0 | D27 aplicada |
+| 2026-12-02 | `specs/diseno/D3-motor-reglas.md` | 0.3.0 | D24, D25 y D26 aplicadas |
