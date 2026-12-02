@@ -1,0 +1,416 @@
+---
+version: 0.2.0
+---
+
+# F6 · Progresión y seguridad (requisitos)
+
+Estado: **aprobado por Mauro el 2026-12-02 (0.2.0).** Deriva de `specs/01-alcance.md` 0.4.0 (P1, P5, PAR-30 a PAR-40, PAR-43 a PAR-47, PAR-55, PAR-57). Todo lo de este archivo es consejo de salud: lo decide Mauro. Sin validación profesional todavía (PAR-45), así que ante la duda gana la opción más prudente.
+
+Changelog: 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
+
+## Historias de usuario
+
+- Como persona que entrena sola, quiero que la app me diga qué carga usar la próxima vez y por qué, para progresar sin adivinar.
+- Como persona con una zona sensible, quiero que la app no me empuje en los ejercicios que la cargan, y que me frene si me duele.
+- Como persona que volvió después de un mes, quiero empezar más liviano, para no lastimarme por querer retomar donde dejé.
+- Como Mauro, quiero que ninguna sugerencia supere los topes en ningún caso, aunque la persona fuerce las cargas a mano.
+
+## Definiciones
+
+- **Serie de trabajo:** serie registrada que no es de calentamiento.
+- **Paso del equipo:** el menor aumento posible para ese ejercicio (PAR-31). `[SUPUESTO: con barra en gimnasio, 2,5 kg salvo que la persona indique discos más chicos; con mancuernas, 2 kg por mancuerna; en máquinas, 2,5 kg. Se fija en F2 por ejercicio.]`
+- **Carga de referencia semanal:** la carga de trabajo más alta registrada en ese ejercicio antes del inicio de la semana actual (lunes 04:00, PAR-55).
+- **Patrón:** empuje, tirón, piernas, bisagra de cadera o core (F4). Cada ejercicio tiene uno en F2.
+- **Ejercicio de carga alta para una zona:** el que tiene la etiqueta de esa zona en la biblioteca (PAR-43).
+- **Modo prudente:** lo activa un "sí" en el cuestionario de aptitud (REQ-F1-03).
+- **Orden de prioridad de las reglas:** dolor del día y bloqueos (REQ-F6-04, 05, 10) > zona declarada (REQ-F6-08, 09) > modo prudente (REQ-F6-11) > bajadas (REQ-F6-06, 07) > progresión normal (REQ-F6-01). Ver REQ-F6-12.
+
+Ejemplos numéricos calculados con un script (redondeo hacia abajo al paso del equipo):
+
+| Caso | Cálculo | Resultado |
+|---|---|---|
+| Sentadilla con barra 80 kg, rango completo con RIR 2 | +2,5 kg = 3,1 % ≤ 5 % | 82,5 kg |
+| Elevación lateral 8 kg, rango completo | +1,25 kg = 15,6 % > 5 % | 8 kg, sube el tope de reps |
+| Mala sesión, sentadilla 80 kg | 80 × 0,90 = 72 → paso 2,5 | 70 kg |
+| Pausa de 30 días, press banca 60 kg (paso 1,25) | 60 × 0,80 = 48 → paso 1,25 | 47,5 kg |
+| Pausa de 60 días, sentadilla 100 kg | 100 × 0,70 = 70 | 70 kg |
+| Zona declarada, sentadilla trasera 80 kg mantenida a mano | +2,5 kg = 3,1 % > 2,5 % | 80 kg, sube reps; el salto de carga entra desde 100 kg (2,5 %) |
+| Tope semanal, referencia 100 kg | 100 × 1,10 | 110 kg como máximo esa semana (105 kg con zona declarada o modo prudente) |
+
+## Requisitos
+
+### REQ-F6-01 · Próxima carga por doble progresión · Must
+
+CUANDO la persona termina un ejercicio en el que todas las series de trabajo llegaron al tope del rango de reps con 2 o más de RIR (PAR-30), EL SISTEMA DEBE sugerir para la próxima sesión la carga anterior más el paso del equipo (PAR-31), dentro de los topes de REQ-F6-02 y REQ-F6-03. SI no todas las series llegaron al tope con ese RIR, ENTONCES EL SISTEMA DEBE sugerir la misma carga.
+
+#### TST-F6-001 · feliz
+Dado una sentadilla con barra con rango 6 a 10 y 3 series de trabajo con 80 kg
+Cuando las 3 series terminan con 10 reps y RIR 2
+Entonces la próxima carga sugerida es 82,5 kg
+
+#### TST-F6-002 · negativo
+Dado el mismo ejercicio con 80 kg
+Cuando las series terminan con 10, 10 y 9 reps
+Entonces la próxima carga sugerida es 80 kg
+
+#### TST-F6-003 · negativo
+Dado el mismo ejercicio con 80 kg
+Cuando las 3 series terminan con 10 reps pero una tiene RIR 1
+Entonces la próxima carga sugerida es 80 kg
+
+### REQ-F6-02 · Tope de aumento por sesión · Must
+
+EL SISTEMA NO DEBE sugerir una carga más de 5 % arriba de la carga anterior de ese ejercicio (PAR-32). SI el paso del equipo supera ese tope, ENTONCES EL SISTEMA DEBE mantener la carga y sugerir subir el tope del rango en 2 reps, hasta 15 reps como máximo. `[SUPUESTO: +2 reps y máximo 15; al llegar a 15, la app sugiere pasar a una variante con saltos más chicos]`
+
+#### TST-F6-004 · feliz
+Dado una elevación lateral con 8 kg, rango 10 a 12 y salto de equipo de 1,25 kg
+Cuando todas las series llegan a 12 reps con RIR 2
+Entonces la próxima carga sugerida es 8 kg con rango 10 a 14
+
+#### TST-F6-005 · negativo
+Dado un ejercicio con 20 kg y salto de equipo de 2 kg (10 %)
+Cuando se cumple la condición de subida
+Entonces la próxima carga sugerida no supera 21 kg (es 20 kg)
+
+#### TST-F6-006 · borde
+Dado un ejercicio con rango 13 a 15 que llega a 15 reps y cuyo salto supera el 5 %
+Cuando se calcula la próxima sesión
+Entonces la carga y el rango quedan iguales
+Y la app sugiere una variante con saltos más chicos
+
+### REQ-F6-03 · Tope de aumento por semana · Must
+
+EL SISTEMA NO DEBE sugerir en una semana una carga más de 10 % arriba de la carga de referencia semanal de ese ejercicio (PAR-33). CUANDO la persona escribe a mano una carga por encima de ese tope, EL SISTEMA DEBE avisar y pedir confirmación antes de registrarla; las sugerencias siguientes se siguen calculando con el tope.
+
+#### TST-F6-007 · feliz
+Dado una carga de referencia semanal de 100 kg
+Cuando en la semana se cumplen las condiciones de subida en varias sesiones
+Entonces ninguna carga sugerida esa semana supera 110 kg
+
+#### TST-F6-008 · negativo
+Dado una carga de referencia semanal de 100 kg
+Cuando la persona escribe 115 kg en una serie
+Entonces ve el aviso del tope semanal y tiene que confirmar
+Y si cancela, la serie no se registra con 115 kg
+
+#### TST-F6-009 · riesgo
+Dado que la persona confirmó 115 kg con referencia de 100 kg
+Cuando se calcula la próxima sugerencia de esa misma semana
+Entonces la sugerencia no supera 110 kg
+
+### REQ-F6-04 · Dolor que corta un ejercicio · Must
+
+CUANDO la persona registra en una serie dolor de 4 o más sobre 10, o dolor punzante (PAR-34), EL SISTEMA DEBE, en el 100 % de los casos: preguntar en qué zona (un toque), terminar ese ejercicio en esa sesión sin proponer más series, sugerir una alternativa que no cargue esa zona, y no sugerir subidas de carga en ese patrón durante las 2 sesiones siguientes que lo incluyan.
+
+#### TST-F6-010 · feliz
+Dado una sesión con press militar en la serie 2 de 4
+Cuando la persona registra dolor 5 en hombro
+Entonces el press militar se cierra sin series 3 y 4
+Y se sugiere una alternativa sin carga alta para hombro
+Y el patrón empuje no sube de carga en las 2 sesiones siguientes que lo incluyen
+
+#### TST-F6-011 · negativo
+Dado la misma sesión
+Cuando la persona registra dolor 3, no punzante
+Entonces la sesión sigue normal
+Y el dolor queda registrado
+
+#### TST-F6-012 · borde
+Dado la misma sesión
+Cuando la persona registra dolor 1 pero marca "punzante"
+Entonces el ejercicio se corta igual que con dolor 4
+
+### REQ-F6-05 · Dolor que bloquea un ejercicio · Must
+
+SI la persona registra dolor de 7 o más en un ejercicio, o dolor de 4 o más en ese ejercicio en 2 sesiones seguidas (PAR-35), ENTONCES EL SISTEMA DEBE bloquear el ejercicio, sacarlo de la rutina sin pedir aceptación (excepción de PAR-57), proponer una alternativa y sugerir consultar a un profesional. EL SISTEMA DEBE permitir desbloquearlo solo confirmando el aviso. CUANDO se desbloquea, EL SISTEMA DEBE sugerir la última carga de ese ejercicio menos 30 %, redondeada hacia abajo al paso del equipo, y aplicarle los topes de REQ-F6-09 durante los 14 días siguientes (D12).
+
+#### TST-F6-013 · feliz
+Dado un ejercicio con dolor 4 en la sesión anterior
+Cuando la persona registra dolor 4 de nuevo en ese ejercicio
+Entonces el ejercicio queda bloqueado y fuera de la rutina
+Y ve la sugerencia de consultar a un profesional y una alternativa
+
+#### TST-F6-014 · negativo
+Dado un ejercicio bloqueado
+Cuando la persona intenta agregarlo a una sesión sin confirmar el aviso
+Entonces el sistema no lo agrega
+
+#### TST-F6-045 · feliz
+Dado un peso muerto bloqueado con última carga de 100 kg y paso de 2,5 kg
+Cuando la persona lo desbloquea confirmando el aviso
+Entonces la carga sugerida es 70 kg
+Y durante 14 días ese ejercicio usa topes de 2,5 % por sesión y 5 % por semana con RIR 3 para subir
+
+#### TST-F6-046 · negativo
+Dado un ejercicio desbloqueado hace 15 días, sin zona declarada ni modo prudente
+Cuando se cumple la condición de subida con RIR 2
+Entonces vuelven los topes normales y la carga sube
+
+#### TST-F6-015 · borde
+Dado un ejercicio con dolor 4 hace 3 sesiones y sin dolor en las 2 siguientes
+Cuando la persona registra dolor 4 hoy
+Entonces el ejercicio se corta (REQ-F6-04) pero no se bloquea
+
+### REQ-F6-06 · Bajada por mala sesión · Must
+
+SI en 2 sesiones seguidas de un ejercicio alguna serie de trabajo no llega al mínimo del rango de reps o termina con RIR 0 (PAR-36), ENTONCES EL SISTEMA DEBE sugerir la carga anterior menos 10 %, redondeada hacia abajo al paso del equipo.
+
+#### TST-F6-016 · feliz
+Dado una sentadilla con 80 kg y rango 6 a 10
+Cuando 2 sesiones seguidas tienen una serie de 5 reps
+Entonces la próxima carga sugerida es 70 kg
+
+#### TST-F6-017 · negativo
+Dado el mismo ejercicio
+Cuando solo 1 sesión tuvo una serie de 5 reps y la siguiente llegó al mínimo
+Entonces la carga sugerida no baja
+
+### REQ-F6-07 · Regresión después de una pausa · Must
+
+CUANDO la persona vuelve a hacer un patrón después de 14 días o más sin registrarlo (contando días según PAR-55), EL SISTEMA DEBE sugerir para cada ejercicio de ese patrón su última carga menos 10 % (14 a 27 días), 20 % (28 a 55) o 30 % (56 o más), redondeada hacia abajo al paso del equipo (PAR-37). Las semanas de pausa declarada (PAR-56) cuentan como días sin entrenar para esta regla. Decisión de Mauro (D13): la pausa protege la racha, no la carga.
+
+#### TST-F6-018 · feliz
+Dado un press banca con última carga de 60 kg y paso de 1,25 kg
+Cuando la persona lo vuelve a hacer 30 días después
+Entonces la carga sugerida es 47,5 kg
+
+#### TST-F6-019 · negativo
+Dado el mismo press banca
+Cuando la persona lo vuelve a hacer 13 días después
+Entonces la carga sugerida es 60 kg (o la de REQ-F6-01)
+
+#### TST-F6-020 · borde
+Dado una sentadilla con última carga de 100 kg
+Cuando pasan exactamente 14, 28 y 56 días
+Entonces las cargas sugeridas son 90, 80 y 70 kg
+
+#### TST-F6-021 · borde
+Dado una última sesión de piernas el lunes a las 23:30
+Cuando la persona entrena el lunes 14 días después a las 03:30
+Entonces cuentan 13 días (el día empieza a las 04:00) y no hay regresión
+
+### REQ-F6-08 · Zona sensible declarada · Must
+
+MIENTRAS la persona tenga una zona sensible declarada, EL SISTEMA NO DEBE proponer ejercicios de carga alta para esa zona en plantillas ni recomendaciones (PAR-38). SI uno ya está en la rutina, ENTONCES EL SISTEMA DEBE marcarlo y sugerir su alternativa; la persona puede mantenerlo confirmando una vez por ejercicio. Un ejercicio que está en la lista de varias zonas declaradas se trata con la regla más estricta.
+
+#### TST-F6-022 · feliz
+Dado una persona con la zona lumbar declarada que elige una plantilla de gimnasio de 3 días
+Cuando el sistema arma la rutina
+Entonces no aparece peso muerto convencional, buenos días, sentadilla trasera con barra, remo con barra inclinado ni press militar de pie con barra
+
+#### TST-F6-023 · negativo
+Dado una persona con zona lumbar cuya rutina propia tiene peso muerto convencional
+Cuando abre la rutina
+Entonces el peso muerto aparece marcado con la sugerencia de hip thrust
+Y no se reemplaza solo
+
+#### TST-F6-024 · borde
+Dado que la persona confirmó mantener el peso muerto
+Cuando abre la rutina de nuevo
+Entonces no se le vuelve a pedir confirmación por ese ejercicio
+Y el ejercicio sigue con los topes de REQ-F6-09
+
+### REQ-F6-09 · Progresión en ejercicios de carga alta mantenidos · Must
+
+MIENTRAS la persona mantenga a mano un ejercicio de carga alta para una zona declarada, EL SISTEMA DEBE aplicar en ese ejercicio un tope de 2,5 % por sesión y 5 % por semana, y exigir RIR 3 o más en todas las series para subir (PAR-44).
+
+#### TST-F6-025 · feliz
+Dado un peso muerto mantenido con zona lumbar, 100 kg y paso de 2,5 kg
+Cuando todas las series llegan al tope con RIR 3
+Entonces la próxima carga sugerida es 102,5 kg
+
+#### TST-F6-026 · negativo
+Dado el mismo ejercicio con 100 kg
+Cuando todas las series llegan al tope con RIR 2
+Entonces la carga sugerida es 100 kg
+
+#### TST-F6-027 · borde
+Dado una sentadilla trasera mantenida con zona lumbar, 80 kg y paso de 2,5 kg (3,1 %)
+Cuando se cumple la condición de subida con RIR 3
+Entonces la carga queda en 80 kg y sube el tope de reps (REQ-F6-02)
+
+### REQ-F6-10 · Chequeo de zonas antes de entrenar · Must
+
+CUANDO la persona con zonas declaradas empieza una sesión, EL SISTEMA DEBE preguntar el dolor de 0 a 10 de cada zona (con 1 zona, un toque) (PAR-46). SI alguna zona tiene 4 o más, ENTONCES ese día EL SISTEMA DEBE proponer solo ejercicios sin carga alta para esa zona y una sesión de movilidad suave. SI alguna zona tiene 7 o más, ENTONCES EL SISTEMA DEBE proponer descansar y sugerir consultar a un profesional; si la persona igual entrena, se aplica la regla de 4 o más. La sesión adaptada suma la XP normal. Sin zonas declaradas, no hay pregunta.
+
+#### TST-F6-028 · feliz
+Dado una persona con zona lumbar
+Cuando empieza la sesión y marca dolor 2
+Entonces la sesión planificada sigue igual
+
+#### TST-F6-029 · negativo
+Dado una persona con zona lumbar y una sesión con sentadilla trasera
+Cuando marca dolor 5
+Entonces la sesión del día no tiene ejercicios de carga alta lumbar
+Y se ofrece una sesión de movilidad suave
+Y completarla da 100 XP si es la sesión de fuerza adaptada
+
+#### TST-F6-030 · negativo
+Dado una persona con zona rodilla
+Cuando marca dolor 8
+Entonces ve la propuesta de descansar y la sugerencia de consultar a un profesional
+Y si elige entrenar igual, la sesión no tiene ejercicios de carga alta para rodilla
+
+#### TST-F6-031 · borde
+Dado una persona sin zonas declaradas
+Cuando empieza una sesión
+Entonces no ve la pregunta de dolor
+
+### REQ-F6-11 · Modo prudente · Must
+
+MIENTRAS el modo prudente esté activo (REQ-F1-03), EL SISTEMA DEBE aplicar en todos los ejercicios los topes de REQ-F6-09 (2,5 % por sesión, 5 % por semana, RIR 3 para subir) y mostrar en cada sesión que el modo prudente está activo y cómo apagarlo (REQ-F1-04).
+
+#### TST-F6-032 · feliz
+Dado una persona con modo prudente y un press con mancuernas en 20 kg y paso de 2 kg
+Cuando se cumple la condición de subida con RIR 3
+Entonces la carga sugerida es 20 kg (2 kg = 10 % > 2,5 %) y sube el tope de reps
+
+#### TST-F6-033 · negativo
+Dado una persona con modo prudente y una prensa en 120 kg con paso de 2,5 kg (2,1 %)
+Cuando todas las series llegan al tope con RIR 2
+Entonces la carga sugerida es 120 kg
+
+### REQ-F6-12 · Prioridad entre reglas · Must
+
+CUANDO varias reglas se aplican a un mismo ejercicio, EL SISTEMA DEBE sugerir la carga más baja de todas y los topes más estrictos, sin acumular bajadas, siguiendo el orden de las Definiciones. `[SUPUESTO: no acumular evita bajar más de 30 % de una vez; cualquier bajada ya es prudente]`
+
+#### TST-F6-034 · feliz
+Dado un ejercicio con pausa de 30 días (−20 %) y modo prudente activo
+Cuando se calcula la carga
+Entonces la sugerencia es −20 % y los topes son los del modo prudente
+
+#### TST-F6-035 · negativo
+Dado un ejercicio con pausa de 30 días y 2 malas sesiones antes de la pausa
+Cuando se calcula la carga
+Entonces la sugerencia es −20 % y no −28 %
+
+### REQ-F6-13 · Ninguna sugerencia supera los topes · Must
+
+EL SISTEMA NO DEBE producir, para ningún historial válido, una carga sugerida por encima de los topes por sesión y por semana que le corresponden a ese ejercicio. Medida: 0 violaciones en 10.000 historiales generados al azar con todas las combinaciones de zonas, modo prudente, pausas y dolor.
+
+#### TST-F6-044 · feliz
+Dado una sentadilla con 100 kg de referencia semanal, rango completo con RIR 2 en cada sesión y paso de 2,5 kg
+Cuando la persona hace 4 sesiones en la misma semana
+Entonces las sugerencias son 102,5, 105, 107,5 y 110 kg, y la quinta sigue en 110 kg
+
+#### TST-F6-036 · riesgo
+Dado 10.000 historiales de 1 a 200 sesiones generados al azar
+Cuando se calcula la sugerencia después de cada sesión
+Entonces ninguna supera 1,05 × la carga anterior (1,025 con zona o modo prudente)
+Y ninguna supera 1,10 × la referencia semanal (1,05 con zona o modo prudente)
+
+#### TST-F6-037 · negativo
+Dado un historial con dolor de 4 o más en un patrón en la última sesión
+Cuando se calcula la sugerencia de ese patrón para las 2 sesiones siguientes
+Entonces ninguna es mayor que la carga anterior
+
+### REQ-F6-14 · Primera vez en un ejercicio · Must
+
+SI un ejercicio no tiene registros, ENTONCES EL SISTEMA NO DEBE sugerir una carga; DEBE pedir a la persona que elija una carga con la que termine todas las series con 3 o más de RIR. `[SUPUESTO: sin historial, cualquier número sería inventado]`
+
+#### TST-F6-038 · feliz
+Dado un ejercicio sin registros
+Cuando la persona abre la sesión
+Entonces el campo de carga está vacío con la indicación de elegir una carga cómoda con RIR 3 o más
+
+#### TST-F6-039 · negativo
+Dado un ejercicio sin registros
+Cuando la persona intenta confirmar una serie sin carga
+Entonces el sistema pide la carga y no registra la serie
+
+### REQ-F6-15 · Cada sugerencia explica de dónde sale · Must
+
+EL SISTEMA DEBE mostrar junto a cada carga sugerida la regla que la produjo y los datos que usó (ej. "+2,5 kg: 3 series de 10 con RIR 2"), y los mismos datos DEBEN dar siempre la misma sugerencia (P5).
+
+#### TST-F6-040 · feliz
+Dado una sugerencia de 82,5 kg por doble progresión
+Cuando la persona toca la sugerencia
+Entonces ve la regla y las 3 series que la produjeron
+
+#### TST-F6-041 · negativo
+Dado el mismo historial cargado dos veces desde cero
+Cuando se recalculan todas las sugerencias
+Entonces las dos corridas dan resultados idénticos
+
+### REQ-F6-16 · Datos inválidos y reloj · Must
+
+SI llega a las reglas un dato fuera de los rangos de PAR-40 (por ejemplo, desde un archivo importado), ENTONCES EL SISTEMA DEBE ignorarlo para calcular y marcarlo para revisión. SI la fecha del dispositivo es anterior a la última sesión registrada, ENTONCES EL SISTEMA NO DEBE sugerir subidas de carga y DEBE avisar que el reloj parece atrasado.
+
+#### TST-F6-042 · feliz
+Dado un historial importado con una serie de 999 kg
+Cuando se calcula la próxima carga
+Entonces la serie de 999 kg no se usa y aparece marcada para revisión
+
+#### TST-F6-043 · negativo
+Dado una última sesión registrada el 10 de marzo
+Cuando el reloj del dispositivo marca 5 de marzo
+Entonces no se sugieren subidas
+Y se muestra el aviso del reloj
+
+## Listas de las demás zonas (aprobadas en D11, copiadas en PAR-43)
+
+Listas conservadoras, armadas sin un profesional. Los nombres finales se ajustan a la biblioteca en F2. La lumbar ya está aprobada (D7).
+
+| Zona | Carga alta (no se proponen) | Alternativas sugeridas |
+|---|---|---|
+| Cervical | Press militar de pie con barra, press o jalón tras nuca, encogimientos con barra pesada, sentadilla trasera con barra | Press sentado con respaldo con mancuernas, jalón al pecho, sentadilla goblet, prensa |
+| Hombro | Press tras nuca, jalón tras nuca, fondos en paralelas, remo al mentón, press banca con barra, dominadas con lastre | Press con mancuernas agarre neutro, flexiones con agarre neutro, jalón al pecho agarre neutro, remo con apoyo en el pecho |
+| Codo y muñeca | Press francés con barra recta, curl con barra recta, fondos en paralelas, sentadilla frontal con barra | Extensión de tríceps en polea con cuerda, curl martillo con mancuernas, press con agarre neutro, sentadilla goblet |
+| Cadera | Sentadilla profunda con barra, peso muerto sumo, sentadilla búlgara con carga, prensa con recorrido profundo | Puente de glúteos, prensa con recorrido parcial, abducción en máquina, peso muerto rumano con mancuernas livianas |
+| Rodilla | Sentadilla profunda con barra, sentadilla búlgara, estocadas con salto, extensión de cuádriceps pesada, saltos | Prensa con rodilla hasta 90°, sentadilla a cajón, hip thrust, peso muerto rumano |
+| Tobillo | Saltos y pliometría, elevación de talones de pie con carga pesada, estocadas caminando con carga | Elevación de talones sentado, prensa, hip thrust, bicicleta fija |
+
+## Decisiones para Mauro
+
+| # | Pregunta | Opciones | Recomendación |
+|---|---|---|---|
+| D11 | ¿Las listas por zona de arriba? | a) Como están · b) Más estrictas (sumar ejercicios que nombres) · c) Corregir algunas | **Respondida (2026-12-02): a) como están** |
+| D12 | ¿Con qué carga vuelve un ejercicio que se desbloquea después de un bloqueo por dolor (REQ-F6-05)? | a) −30 % de la última carga y topes a la mitad por 2 semanas · b) −20 % y topes normales · c) Como si fuera la primera vez (la persona elige con RIR 3 o más) | **Respondida (2026-12-02): a)** |
+| D13 | ¿La pausa declarada (vacaciones, enfermedad) también pide regresión de carga al volver (REQ-F6-07)? | a) Sí, cuenta como días sin entrenar · b) No, congela la carga como congela la racha | **Respondida (2026-12-02): a) sí** |
+
+## Riesgos: cómo lastima, pierde datos o filtra datos
+
+| Riesgo | Cómo pasa | Qué lo frena |
+|---|---|---|
+| Lastima | Un salto de equipo grande en cargas chicas (mancuernas) supera el 5 %. | REQ-F6-02: sube reps, no carga. |
+| Lastima | La persona ignora las sugerencias y carga a mano. | Aviso y confirmación (REQ-F6-03); las sugerencias siguientes respetan el tope. No se le impide registrar lo que hizo (P3, P5). |
+| Lastima | Vuelve después de una pausa con la carga de antes. | REQ-F6-07. |
+| Lastima | Dolor que la persona no registra. | No se puede detectar; el chequeo diario (REQ-F6-10) lo pregunta activamente. |
+| Lastima | Una lista de zona incompleta. | D11 y la revisión profesional antes del lanzamiento público (PAR-45). |
+| Pierde datos | Un dato fuera de rango contamina la progresión. | REQ-F6-16. |
+| Filtra datos | El dolor por zona es dato de salud. | Queda en el dispositivo (P2, REQ-F1-09). |
+
+## Casos de uso indebido
+
+- Registrar RIR 2 o más siempre, aunque no sea cierto, para subir más rápido: los topes por sesión y por semana siguen (REQ-F6-13).
+- Desbloquear un ejercicio bloqueado sin consultar a nadie: se permite con confirmación (es su cuerpo), con −30 % y topes a la mitad por 14 días (D12).
+- Sacar la zona sensible para que vuelvan los ejercicios: se permite con confirmación (REQ-F1-07).
+- Atrasar el reloj para forzar subidas: REQ-F6-16 no sube cargas.
+
+## Fuera de alcance de F6
+
+- PAR-41, PAR-42 y PAR-49 (rangos y ajuste por sexo): solo cambian puntajes, se especifican en F7.
+- PAR-45 (condición para el lanzamiento público): es una decisión de Mauro, no un comportamiento de la app.
+- Diagnóstico, indicación de tratamiento o ejercicios de rehabilitación.
+- Ajustar cargas con IA o con datos de otras personas.
+- Validación de entradas en el registro de series (F5); F6 solo se protege de datos inválidos que lleguen.
+
+## Baterías de la Fase 2
+
+| Batería | Aplica | Dónde |
+|---|---|---|
+| Datos | Sí, en parte | Datos importados inválidos: TST-F6-042. Las reglas son puras: dos pestañas, cierre a mitad y migración se cubren en F5 y F9. |
+| Tiempo | Sí | Bordes de días y 04:00: TST-F6-020, 021. Reloj atrasado: TST-F6-043. Semanas sin entrenar: REQ-F6-07. |
+| Reglas | Sí | Bordes de topes: TST-F6-005, 006, 027. Invariante: TST-F6-036. Entradas inválidas: TST-F6-042. |
+| Seguridad física | Sí | Dolor: REQ-F6-04, 05, 10. Lesión declarada: REQ-F6-08, 09. Pausa: REQ-F6-07. |
+| UI | Sí, en parte | La explicación de cada sugerencia (REQ-F6-15) sigue PAR-63 a PAR-65 por la DoD. Doble tap en el registro: F5. |
+| Rendimiento | Sí | Calcular sugerencias con 1 año de datos entra en PAR-67 (< 1 s); se prueba en el diseño. |
+
+## Checklist
+
+- [x] Cada REQ tiene al menos un TST feliz y uno negativo.
+- [x] Medible: porcentajes, días, escalas, 10.000 historiales.
+- [x] Sin tecnologías nombradas.
+- [x] Sin contradicciones con el alcance 0.3.3 (el +2 reps de REQ-F6-02 y la prioridad de REQ-F6-12 son supuestos nuevos, marcados).
+- [x] D11: aprobada, PAR-43 en el alcance 0.4.0.
+- [x] D12 y D13: respondidas.
