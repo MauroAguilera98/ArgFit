@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 124 REQ · 54 DES · 316 TST (250 con test en el código) · 45 TASK.
+Totales: 124 REQ · 54 DES · 316 TST (253 con test en el código) · 45 TASK.
 
 ## Por requisito
 
@@ -310,14 +310,14 @@ Totales: 124 REQ · 54 DES · 316 TST (250 con test en el código) · 45 TASK.
 | TST-F5-011 | REQ-F5-05 | negativo | TASK-D2-02 | src/data/sesiones.test.ts |
 | TST-F5-012 | REQ-F5-06 | feliz | TASK-D1-02 | src/app/ActualizacionDisponible.test.tsx, e2e/sin-conexion.spec.ts |
 | TST-F5-013 | REQ-F5-06 | negativo | TASK-D1-02 | e2e/sin-conexion.spec.ts |
-| TST-F5-014 | REQ-F5-07 | feliz | TASK-D2-02 | src/data/candado.test.ts, src/data/series.test.ts, src/features/sesion/sesion.test.tsx, e2e/dos-pestanas.spec.ts |
-| TST-F5-015 | REQ-F5-07 | negativo | TASK-D2-02 | src/data/candado.test.ts, src/data/series.test.ts, e2e/dos-pestanas.spec.ts |
+| TST-F5-014 | REQ-F5-07 | feliz | TASK-D2-02 | src/data/candado.test.ts, src/data/series.test.ts, src/features/sesion/sesion.test.tsx, e2e/dos-pestanas.spec.ts, e2e/sesion.spec.ts |
+| TST-F5-015 | REQ-F5-07 | negativo | TASK-D2-02 | src/data/candado.test.ts, src/data/series.test.ts, e2e/dos-pestanas.spec.ts, e2e/sesion.spec.ts |
 | TST-F5-016 | REQ-F5-08 | feliz | TASK-D2-03 | src/data/series.test.ts, src/data/sesiones.test.ts |
 | TST-F5-017 | REQ-F5-08 | negativo | TASK-D2-03 | src/data/sesiones.test.ts |
 | TST-F5-018 | REQ-F5-09 | feliz | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
 | TST-F5-019 | REQ-F5-09 | negativo | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
 | TST-F5-020 | REQ-F5-09 | borde | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
-| TST-F5-021 | REQ-F5-10 | feliz | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
+| TST-F5-021 | REQ-F5-10 | feliz | TASK-F5-01 | src/features/sesion/sesion.test.tsx, e2e/sesion.spec.ts |
 | TST-F5-022 | REQ-F5-10 | negativo | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
 | TST-F5-023 | REQ-F5-11 | feliz | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
 | TST-F5-024 | REQ-F5-11 | negativo | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
@@ -327,10 +327,10 @@ Totales: 124 REQ · 54 DES · 316 TST (250 con test en el código) · 45 TASK.
 | TST-F5-028 | REQ-F5-13 | negativo | TASK-D2-02 | src/data/series.test.ts |
 | TST-F5-029 | REQ-F5-14 | feliz | TASK-D2-03 | src/data/sesiones.test.ts |
 | TST-F5-030 | REQ-F5-14 | negativo | TASK-D2-03 | src/data/sesiones.test.ts |
-| TST-F5-031 | REQ-F5-15 | feliz | TASK-F5-03 | — |
-| TST-F5-032 | REQ-F5-15 | negativo | TASK-F5-03 | — |
-| TST-F5-033 | REQ-F5-16 | feliz | TASK-F5-03 | — |
-| TST-F5-034 | REQ-F5-16 | negativo | TASK-F5-03 | src/features/sesion/sesion.test.tsx |
+| TST-F5-031 | REQ-F5-15 | feliz | TASK-F5-03 | e2e/rendimiento.spec.ts |
+| TST-F5-032 | REQ-F5-15 | negativo | TASK-F5-03 | e2e/rendimiento.spec.ts |
+| TST-F5-033 | REQ-F5-16 | feliz | TASK-F5-03 | e2e/accesibilidad.spec.ts |
+| TST-F5-034 | REQ-F5-16 | negativo | TASK-F5-03 | src/features/sesion/sesion.test.tsx, e2e/accesibilidad.spec.ts |
 | TST-F6-001 | REQ-F6-01 | feliz | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-002 | REQ-F6-01 | negativo | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-003 | REQ-F6-01 | negativo | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |
@@ -363,7 +363,7 @@ Totales: 124 REQ · 54 DES · 316 TST (250 con test en el código) · 45 TASK.
 | TST-F6-026 | REQ-F6-09 | negativo | TASK-D3-06 | src/domain/progresion/zonas.test.ts |
 | TST-F6-027 | REQ-F6-09 | borde | TASK-D3-06 | src/domain/progresion/sugerirCarga.test.ts, src/domain/progresion/zonas.test.ts |
 | TST-F6-028 | REQ-F6-10 | feliz | TASK-F5-04 | src/domain/adaptarDia.test.ts, src/features/sesion/sesion.test.tsx |
-| TST-F6-029 | REQ-F6-10 | negativo | TASK-F5-04 | src/domain/adaptarDia.test.ts, src/features/sesion/sesion.test.tsx |
+| TST-F6-029 | REQ-F6-10 | negativo | TASK-F5-04 | src/domain/adaptarDia.test.ts, src/features/sesion/sesion.test.tsx, e2e/sesion.spec.ts |
 | TST-F6-030 | REQ-F6-10 | negativo | TASK-F5-04 | src/domain/adaptarDia.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F6-031 | REQ-F6-10 | borde | TASK-F5-04 | src/domain/adaptarDia.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F6-032 | REQ-F6-11 | feliz | TASK-D3-06 | src/domain/progresion/zonas.test.ts |
