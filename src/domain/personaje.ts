@@ -1,0 +1,101 @@
+// REQ-F7-11 · REQ-F7-12 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01
+// Personaje (nivel, XP y 5 atributos) y festejo al subir de nivel o de rango (DES-D3-08). Funciones puras: todo se
+// calcula desde los hechos; solo `meta.ultimoFestejado` se guarda y nunca baja.
+import { type Rango, rangoMostrado } from "./atributos";
+import type { Atributo, PuntajeMedido } from "./tipos";
+import { type HechosXp, nivelDe, xpTotal } from "./xp";
+
+export const ATRIBUTOS_ORDEN: readonly Atributo[] = ["fuerza", "movilidad", "postura", "resistencia", "disciplina"];
+export const NOMBRE_ATRIBUTO: Readonly<Record<Atributo, string>> = {
+  fuerza: "Fuerza",
+  movilidad: "Movilidad",
+  postura: "Postura",
+  resistencia: "Resistencia",
+  disciplina: "Disciplina",
+};
+const ORDEN_RANGO: readonly Rango[] = ["E", "D", "C", "B", "A", "S"];
+
+export type AtributoVista = {
+  atributo: Atributo;
+  nombre: string;
+  /** Puntaje de la medida más reciente, o null si está sin medir. */
+  puntaje: number | null;
+  rango: Rango | null;
+  aRevalidar: boolean;
+  /** De dónde sale el número: la regla y los datos de la última medida. */
+  regla: string;
+  datos: [string, string][];
+};
+
+export type Personaje = {
+  xp: number;
+  nivel: number;
+  xpEnNivel: number;
+  xpParaSiguiente: number;
+  explicacion: string[];
+  atributos: AtributoVista[];
+};
+
+export type HechosPersonaje = HechosXp & { puntajes: readonly PuntajeMedido[] };
+
+export function personajeDe(h: HechosPersonaje, ahora: number): Personaje {
+  const r = xpTotal(h, ahora);
+  const n = nivelDe(r.xp);
+  const ahoraEf = Math.max(ahora, h.maxAhora);
+  const atributos = ATRIBUTOS_ORDEN.map((atributo): AtributoVista => {
+    const filas = h.puntajes.filter((f) => f.atributo === atributo);
+    const m = rangoMostrado(filas, ahoraEf);
+    const ultima = [...filas]
+      .sort((a, b) => (a.diaLogico < b.diaLogico ? -1 : a.diaLogico > b.diaLogico ? 1 : 0))
+      .pop();
+    return {
+      atributo,
+      nombre: NOMBRE_ATRIBUTO[atributo],
+      puntaje: m.valor.puntajeActual,
+      rango: m.valor.rango,
+      aRevalidar: m.valor.aRevalidar,
+      regla: m.regla,
+      datos: Object.entries(ultima?.datos ?? {}).map(([k, v]) => [k, String(v)]),
+    };
+  });
+  return { ...n, xp: r.xp, explicacion: r.explicacion, atributos };
+}
+
+/** Lo último festejado (`meta.ultimoFestejado`): nivel y rango de cada atributo. */
+export type Marca = { nivel: number; rangos: Partial<Record<Atributo, Rango>> };
+export type Festejo = { nivel: number | null; rangos: { atributo: Atributo; rango: Rango }[] };
+
+export const marcaDe = (p: Pick<Personaje, "nivel" | "atributos">): Marca => ({
+  nivel: p.nivel,
+  rangos: Object.fromEntries(p.atributos.filter((a) => a.rango !== null).map((a) => [a.atributo, a.rango])),
+});
+
+const indice = (r: Rango | undefined) => (r === undefined ? -1 : ORDEN_RANGO.indexOf(r));
+
+/**
+ * Lo que subió desde la última marca, en un solo aviso; null si nada subió. Si un borrado baja la XP no hay festejo ni aviso
+ * negativo (DES-D3-08). [SUPUESTO] Sin marca guardada se parte de nivel 1 y sin rangos.
+ */
+export function festejoPendiente(actual: Marca, ultimo: Marca | null): Festejo | null {
+  const base = ultimo ?? { nivel: 1, rangos: {} };
+  const nivel = actual.nivel > base.nivel ? actual.nivel : null;
+  const rangos = ATRIBUTOS_ORDEN.flatMap((atributo) => {
+    const r = actual.rangos[atributo];
+    return r !== undefined && indice(r) > indice(base.rangos[atributo]) ? [{ atributo, rango: r }] : [];
+  });
+  return nivel === null && rangos.length === 0 ? null : { nivel, rangos };
+}
+
+/** La marca nueva a guardar: nunca baja, así volver a subir al mismo nivel no repite el festejo. */
+export function fusionarMarca(actual: Marca, ultimo: Marca | null): Marca {
+  const base = ultimo ?? { nivel: 1, rangos: {} };
+  const rangos: Partial<Record<Atributo, Rango>> = { ...base.rangos };
+  for (const a of ATRIBUTOS_ORDEN) {
+    const r = actual.rangos[a];
+    if (r !== undefined && indice(r) > indice(rangos[a])) rangos[a] = r;
+  }
+  return { nivel: Math.max(base.nivel, actual.nivel), rangos };
+}
+
+/** ¿Se muestra ahora? No tapa una sesión en curso: espera a que termine (REQ-F7-12). */
+export const sePuedeFestejar = (hayEnCurso: boolean): boolean => !hayEnCurso;

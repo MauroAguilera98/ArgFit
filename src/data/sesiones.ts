@@ -1,4 +1,4 @@
-// REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03
+// REQ-F8-02 · REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03
 // Sesiones (DES-D2-02, DES-D1-03, DES-F5-03): empezar sin duplicar, cierre a las 12 h, retomar, editar, borrar en cascada
 // con reescritura de puntajes y cargar una sesión olvidada. Todo pasa por `escribir()`; XP, nivel y racha no se guardan.
 import { diaLogico, diasEntre, horaEfectiva, sumarDias } from "../domain/tiempo";
@@ -15,6 +15,7 @@ import {
 import { ErrorCandado } from "./candado";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
+import { cumplirSolasEn, quitarMisionesDeSesion } from "./progreso";
 import { type Contexto, reescribirPuntajes } from "./series";
 
 /** Más de 12 horas sin series nuevas: la sesión en curso se cierra sola como incompleta (REQ-F5-04) `[SUPUESTO: 12 horas]`. */
@@ -53,6 +54,8 @@ const tablasSesion = (db: ArgFitDb) => [
   db.tests,
   db.plan,
   db.pausas,
+  db.misionesDia,
+  db.misiones,
 ];
 
 /** `máx(inicio, última serie)`: desde cuándo cuentan las 12 h (DES-D2-02). */
@@ -188,6 +191,8 @@ export function terminarSesion(
   id: string,
   ahora: Instante,
   estado: "completa" | "incompleta",
+  /** Claves de las marcas del calentamiento y del cierre de la pantalla, para M02 y M03 (DES-F8-01). */
+  claves?: { cal: readonly string[]; cierre: readonly string[] },
 ): Promise<Sesion> {
   const { db, generacion } = c;
   if (!Number.isFinite(ahora)) return Promise.reject(new ErrorSesion("ARGFIT-D2-SESION-INVALIDA"));
@@ -204,6 +209,8 @@ export function terminarSesion(
       "fuerza",
       "disciplina",
     ]);
+    // Las misiones que esta sesión cumple se marcan solas, con la misma transacción (REQ-F8-02).
+    await cumplirSolasEn(db, terminada.diaLogico, ahora, claves);
     return terminada;
   });
 }
@@ -255,6 +262,8 @@ export function borrarSesion(c: Contexto, id: string, ahora: Instante): Promise<
     exigirDuena(c, sesion);
     await db.series.bulkDelete(await db.series.where("sesionId").equals(id).primaryKeys());
     await db.sesiones.delete(id);
+    // D32: también se restan las misiones que dependían de esta sesión.
+    await quitarMisionesDeSesion(db, sesion.diaLogico, sesion.tipo);
     await reescribirPuntajes(db, sesion.diaLogico, horaEfectiva(ahora, await maxAhora(db)), ["fuerza", "disciplina"]);
   });
 }

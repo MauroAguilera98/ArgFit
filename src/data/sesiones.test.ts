@@ -261,6 +261,34 @@ describe("editar y borrar con cascada (REQ-F5-08)", () => {
     expect(await db.series.where("sesionId").equals("a").count()).toBe(3);
   });
 
+  it("TST-F5-017 borrar la sesión que dio 100 XP y cumplió 'Completá la sesión de hoy' baja la XP exactamente 120 (D32)", async () => {
+    const dia = diaLogico(AHORA);
+    await db.misionesDia.put({ diaLogico: dia, misiones: ["M01", "M10", "M12"], guardadaEn: AHORA });
+    await empezarSesion(ctx, nueva({ fotoPlan: [{ ejercicioId: "press-banca", series: 3, repsMin: 6, repsMax: 10 }] }));
+    for (let n = 1; n <= 3; n++) await registrar("s1", dia, n, AHORA + n * 60_000);
+    await terminarSesion(ctx, "s1", AHORA + 10 * 60_000, "completa");
+    const conMisiones = async () => ({
+      ...(await hechosXp(db)),
+      misiones: (await db.misiones.toArray()).map((m) => ({ id: m.id, diaLogico: m.diaLogico, instante: m.hechaEn })),
+    });
+    expect((await db.misiones.toArray()).map((m) => m.misionId)).toEqual(["M01"]);
+    const antes = xpTotal(await conMisiones(), AHORA).xp;
+    expect(antes).toBe(120);
+    await borrarSesion(ctx, "s1", AHORA + 20 * 60_000);
+    expect(antes - xpTotal(await conMisiones(), AHORA).xp).toBe(120);
+    expect(await db.misiones.count()).toBe(0);
+  });
+
+  it("TST-F5-017 si hay otra sesión de fuerza hecha ese día, borrar una no resta la misión", async () => {
+    const dia = diaLogico(AHORA);
+    await db.misionesDia.put({ diaLogico: dia, misiones: ["M01", "M10", "M12"], guardadaEn: AHORA });
+    await cargarCompleta("a", dia, AHORA);
+    await cargarCompleta("b", dia, AHORA + 2 * HORA);
+    await db.misiones.put({ id: `${dia}:M01`, diaLogico: dia, misionId: "M01", hechaEn: AHORA });
+    await borrarSesion(ctx, "b", AHORA + 3 * HORA);
+    expect(await db.misiones.count()).toBe(1);
+  });
+
   it("TST-F5-017 si el borrado falla a mitad no cambia nada: ni series, ni sesión, ni puntajes", async () => {
     await cargarCompleta("a", "2026-11-23", local(2026, 11, 23));
     const antes = [await db.series.count(), await db.sesiones.count(), await db.puntajesMedidos.toArray()] as const;

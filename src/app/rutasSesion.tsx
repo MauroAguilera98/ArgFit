@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04
+// REQ-F8-02 · REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04
 // Rutas de la sesión (conexión de las pantallas de `features/sesion` con los datos). [SUPUESTO] Este archivo no está en las
 // filas de las TASK: las pantallas no importan la base y `rutas.tsx` no debe crecer con la lógica de cada feature.
 // Toda escritura pasa por `data/series.ts` y `data/sesiones.ts`; las reglas son funciones de `domain/`.
@@ -633,9 +633,14 @@ export function crearServiciosSesion(a: {
   sesion: Sesion;
   plan: readonly PlanDeEjercicio[];
   ejercicios: readonly Ejercicio[];
+  /** Bloques de calentamiento y cierre: sus claves dicen cuándo se cumplen M02 y M03 (DES-F8-01). */
+  bloques?: readonly BloqueSesion[];
   alDeclarar: (zona: string) => Promise<void>;
 }): ServiciosSesion {
   const { base, candado, entorno, sesion, plan, alDeclarar } = a;
+  const clavesDe = (titulo: string) =>
+    (a.bloques ?? []).filter((b) => b.titulo === titulo).flatMap((b) => b.pasos.map((p) => p.clave));
+  const claves = { cal: clavesDe("Calentamiento"), cierre: clavesDe("Cierre de postura") };
   const { perfil } = entorno;
   const ctx = contextoDe(base, candado);
   return {
@@ -684,7 +689,7 @@ export function crearServiciosSesion(a: {
     terminar: async () => {
       const series = await base.db.series.where("sesionId").equals(sesion.id).toArray();
       const r = resumirSesion(sesion.fotoPlan, series);
-      await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta");
+      await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta", claves);
       candado.soltar();
       // La sesión ya está cerrada: si lo que sigue falla, el resumen se muestra igual, sin las próximas cargas.
       const ids = [...new Set(series.filter((s) => !s.calentamiento).map((s) => s.ejercicioId))];
@@ -764,8 +769,18 @@ function SesionEnCurso({
     [sesion, vivas, vista.series, vista.fichas, vista.bloques, perfil.unidades, duena, entorno.aptitudes],
   );
   const servicios: ServiciosSesion = useMemo(
-    () => crearServiciosSesion({ base, candado, entorno, sesion, plan, ejercicios: vista.ejercicios, alDeclarar }),
-    [base, candado, entorno, sesion, plan, alDeclarar, vista.ejercicios],
+    () =>
+      crearServiciosSesion({
+        base,
+        candado,
+        entorno,
+        sesion,
+        plan,
+        ejercicios: vista.ejercicios,
+        bloques: vista.bloques,
+        alDeclarar,
+      }),
+    [base, candado, entorno, sesion, plan, alDeclarar, vista.ejercicios, vista.bloques],
   );
   return <PantallaSesion datos={datos} servicios={servicios} />;
 }

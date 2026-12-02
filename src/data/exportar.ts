@@ -1,9 +1,20 @@
-// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TASK-D2-04
+// REQ-F11-02 · REQ-F9-01 · REQ-F9-02 · TST-F11-003 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TASK-D2-04
 // Exportar todos los datos (DES-D2-04): una transacción de lectura sobre todas las tablas (foto consistente), un JSON
 // documentado en `docs/formato-datos.md`, y `meta.ultimaExportacion` solo cuando la entrega salió bien.
 import type Dexie from "dexie";
+import { logros } from "../domain/logros";
 import { diaLogico } from "../domain/tiempo";
-import type { Atributo, Instante, MisionHecha, Pausa, Plan, PuntajeMedido, Serie, Sesion } from "../domain/tipos";
+import type {
+  Atributo,
+  Instante,
+  MisionHecha,
+  Pausa,
+  Plan,
+  PuntajeMedido,
+  Serie,
+  Sesion,
+  TestFisico,
+} from "../domain/tipos";
 import { nivelDe, xpTotal } from "../domain/xp";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
@@ -37,28 +48,26 @@ const lista = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : []);
 /** XP, nivel y puntajes actuales, calculados con las funciones de `domain/` desde los mismos datos que se exportan. */
 export function calcularInformativo(datos: DatosPorTabla, ahora: Instante): Calculado {
   const maxAhora = lista<{ clave: string; valor: unknown }>(datos.meta).find((f) => f.clave === "maxAhora")?.valor;
-  const xp = xpTotal(
-    {
-      sesiones: lista<Sesion>(datos.sesiones),
-      series: lista<Serie>(datos.series),
-      misiones: lista<MisionHecha>(datos.misiones).map((m) => ({
-        id: m.id,
-        diaLogico: m.diaLogico,
-        instante: m.hechaEn,
-      })),
-      planes: lista<Plan>(datos.plan),
-      pausas: lista<Pausa>(datos.pausas),
-      maxAhora: typeof maxAhora === "number" ? maxAhora : 0,
-    },
-    ahora,
-  ).xp;
+  const hechos = {
+    sesiones: lista<Sesion>(datos.sesiones),
+    series: lista<Serie>(datos.series),
+    misiones: lista<MisionHecha>(datos.misiones).map((m) => ({
+      id: m.id,
+      diaLogico: m.diaLogico,
+      instante: m.hechaEn,
+    })),
+    planes: lista<Plan>(datos.plan),
+    pausas: lista<Pausa>(datos.pausas),
+    maxAhora: typeof maxAhora === "number" ? maxAhora : 0,
+  };
+  const xp = xpTotal(hechos, ahora).xp;
   const atributos: Partial<Record<Atributo, number>> = {};
-  const filas = lista<PuntajeMedido>(datos.puntajesMedidos).sort((a, b) =>
-    a.diaLogico === b.diaLogico ? 0 : a.diaLogico < b.diaLogico ? -1 : 1,
-  );
+  const puntajes = lista<PuntajeMedido>(datos.puntajesMedidos);
+  const filas = [...puntajes].sort((a, b) => (a.diaLogico === b.diaLogico ? 0 : a.diaLogico < b.diaLogico ? -1 : 1));
   for (const f of filas) atributos[f.atributo] = f.puntaje;
-  // [SUPUESTO] Los logros (F11) no existen todavía: la lista queda vacía hasta que haya con qué calcularlos.
-  return { xp, nivel: nivelDe(xp).nivel, atributos, logros: [] };
+  // Los logros se calculan con las mismas funciones de `domain/` (F11); al importar se ignoran y se recalculan.
+  const ganados = logros({ ...hechos, tests: lista<TestFisico>(datos.tests), puntajes }, ahora).map((l) => l.id);
+  return { xp, nivel: nivelDe(xp).nivel, atributos, logros: ganados };
 }
 
 /** Arma el archivo (función pura). `exportadoEn` va en ISO UTC. */

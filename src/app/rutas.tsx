@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-F5-01
+// REQ-F8-01 · REQ-F7-11 · REQ-F10-01 · REQ-F11-04 · TASK-F8-01 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F5-01 · REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-F5-01
 import { useLiveQuery } from "dexie-react-hooks";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, Redirect, Route, Router, Switch, useLocation, useParams } from "wouter";
@@ -37,6 +37,7 @@ import { AvisoPersistencia, MisDatos, RecordatorioExportar, type ServiciosDatos 
 import { Inicio, inicioCompleto, type ServiciosInicio } from "../features/inicio/Inicio";
 import { Terminos } from "../features/inicio/Terminos";
 import { EvaluacionRuta, PerfilRuta, PlanRuta, RutinaPropiaRuta } from "./rutasPlan";
+import { AvisoDeProgreso, EvolucionRuta, LogrosRuta, MisionesHoy, PersonajeRuta, SemanaRuta } from "./rutasProgreso";
 import { MovilidadRuta, SesionRuta } from "./rutasSesion";
 
 type Base = { db: ArgFitDb; generacion: number };
@@ -253,39 +254,60 @@ function Contenido({ base }: { base: Base }) {
     </Protegida>
   );
   return (
-    <Switch>
-      <Route path="/terminos" component={Terminos} />
-      <Route path="/mis-datos">
-        <MisDatosRuta base={base} />
-      </Route>
-      <Route path="/mis-datos/borrar">
-        <MisDatosRuta base={base} inicial="borrar" />
-      </Route>
-      <Route path="/">
-        {protegida(<PlanRuta base={base} estado={estado} avisos={<AvisosDeDatos base={base} />} />)}
-      </Route>
-      <Route path="/plan/rutina">{protegida(<RutinaPropiaRuta base={base} estado={estado} />)}</Route>
-      <Route path="/evaluacion">{protegida(<EvaluacionRuta base={base} estado={estado} cual="resultado" />)}</Route>
-      <Route path="/evaluacion/movilidad">
-        {protegida(<EvaluacionRuta base={base} estado={estado} cual="movilidad" />)}
-      </Route>
-      <Route path="/evaluacion/postura">
-        {protegida(<EvaluacionRuta base={base} estado={estado} cual="postura" />)}
-      </Route>
-      <Route path="/evaluacion/resistencia">
-        {protegida(<EvaluacionRuta base={base} estado={estado} cual="resistencia" />)}
-      </Route>
-      <Route path="/evaluacion/fuerza">{protegida(<EvaluacionRuta base={base} estado={estado} cual="fuerza" />)}</Route>
-      <Route path="/perfil">{protegida(<PerfilRuta base={base} estado={estado} />)}</Route>
-      {/* Con el perfil listo, la dirección del inicio lleva al plan y no cambia nada (REQ-F1-11). */}
-      <Route path="/inicio">{protegida(<Redirect to="/" />)}</Route>
-      <Route path="/biblioteca">{protegida(<BibliotecaRuta base={base} estado={estado} />)}</Route>
-      <Route path="/biblioteca/nuevo">{protegida(<NuevoPropioRuta base={base} estado={estado} />)}</Route>
-      <Route path="/biblioteca/:id">{protegida(<FichaRuta base={base} estado={estado} />)}</Route>
-      <Route path="/sesion/movilidad">{protegida(<MovilidadRuta base={base} estado={estado} />)}</Route>
-      <Route path="/sesion/*?">{protegida(<SesionRuta base={base} estado={estado} />)}</Route>
-      <Route component={NoEncontrada} />
-    </Switch>
+    <>
+      {/* Una sola vez para todas las pantallas: no se vuelve a calcular al cambiar de ruta (DES-D1-06). */}
+      {completo && <AvisoDeProgreso base={base} />}
+      <Switch>
+        <Route path="/terminos" component={Terminos} />
+        <Route path="/mis-datos">
+          <MisDatosRuta base={base} />
+        </Route>
+        <Route path="/mis-datos/borrar">
+          <MisDatosRuta base={base} inicial="borrar" />
+        </Route>
+        <Route path="/">
+          {protegida(
+            <PlanRuta
+              base={base}
+              estado={estado}
+              avisos={
+                <>
+                  <AvisosDeDatos base={base} />
+                  <MisionesHoy base={base} />
+                </>
+              }
+            />,
+          )}
+        </Route>
+        <Route path="/plan/rutina">{protegida(<RutinaPropiaRuta base={base} estado={estado} />)}</Route>
+        <Route path="/evaluacion">{protegida(<EvaluacionRuta base={base} estado={estado} cual="resultado" />)}</Route>
+        <Route path="/evaluacion/movilidad">
+          {protegida(<EvaluacionRuta base={base} estado={estado} cual="movilidad" />)}
+        </Route>
+        <Route path="/evaluacion/postura">
+          {protegida(<EvaluacionRuta base={base} estado={estado} cual="postura" />)}
+        </Route>
+        <Route path="/evaluacion/resistencia">
+          {protegida(<EvaluacionRuta base={base} estado={estado} cual="resistencia" />)}
+        </Route>
+        <Route path="/evaluacion/fuerza">
+          {protegida(<EvaluacionRuta base={base} estado={estado} cual="fuerza" />)}
+        </Route>
+        <Route path="/personaje">{protegida(<PersonajeRuta base={base} />)}</Route>
+        <Route path="/evolucion">{protegida(<EvolucionRuta base={base} />)}</Route>
+        <Route path="/logros">{protegida(<LogrosRuta base={base} />)}</Route>
+        <Route path="/semana">{protegida(<SemanaRuta base={base} />)}</Route>
+        <Route path="/perfil">{protegida(<PerfilRuta base={base} estado={estado} />)}</Route>
+        {/* Con el perfil listo, la dirección del inicio lleva al plan y no cambia nada (REQ-F1-11). */}
+        <Route path="/inicio">{protegida(<Redirect to="/" />)}</Route>
+        <Route path="/biblioteca">{protegida(<BibliotecaRuta base={base} estado={estado} />)}</Route>
+        <Route path="/biblioteca/nuevo">{protegida(<NuevoPropioRuta base={base} estado={estado} />)}</Route>
+        <Route path="/biblioteca/:id">{protegida(<FichaRuta base={base} estado={estado} />)}</Route>
+        <Route path="/sesion/movilidad">{protegida(<MovilidadRuta base={base} estado={estado} />)}</Route>
+        <Route path="/sesion/*?">{protegida(<SesionRuta base={base} estado={estado} />)}</Route>
+        <Route component={NoEncontrada} />
+      </Switch>
+    </>
   );
 }
 
@@ -395,6 +417,13 @@ export function useSesionEnCurso(): boolean {
   );
 }
 
+const ENLACES = [
+  { ruta: "/personaje", nombre: "Personaje" },
+  { ruta: "/evolucion", nombre: "Evolución" },
+  { ruta: "/logros", nombre: "Logros" },
+  { ruta: "/semana", nombre: "Semana y pausas" },
+] as const;
+
 export function Rutas() {
   return (
     <Router>
@@ -404,6 +433,11 @@ export function Rutas() {
       <ConBase />
       <footer style={{ padding: 16 }}>
         <nav style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          {ENLACES.map((e) => (
+            <Link key={e.ruta} href={e.ruta} style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
+              {e.nombre}
+            </Link>
+          ))}
           <Link href="/mis-datos" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
             Mis datos
           </Link>
