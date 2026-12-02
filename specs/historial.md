@@ -135,6 +135,9 @@ version: 0.1.1
 | 2026-12-02 | `specs/00-index.md` | 0.1.30 | Alcance 0.13.0 y archivo de F12 |
 | 2026-12-02 | `specs/requisitos/F12-suscripcion-cuentas.md` | 0.2.0 | D45 = a: en iPhone y web se paga por la web hasta estar en App Store; TST-F12-026 |
 | 2026-12-02 | `specs/00-index.md` | 0.1.31 | Versión de F12 |
+| 2026-12-02 | `specs/01-alcance.md` | 0.14.0 | D44: prueba gratis de 7 días (PAR-71) |
+| 2026-12-02 | `specs/requisitos/F12-suscripcion-cuentas.md` | 0.3.1 | D44 = a (REQ-F12-12, TST-F12-027 y 028) y OK de Mauro: 12 REQ, 28 TST |
+| 2026-12-02 | `specs/00-index.md` | 0.1.32 | Alcance 0.14.0 y F12 aprobados |
 
 ## Cierre de la Fase 4 (borrador, espera el OK de Mauro)
 

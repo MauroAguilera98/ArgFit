@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.3.1
 ---
 
 # F12 · Suscripción, cuentas y roles (requisitos)
 
-Estado: **borrador, espera el OK de Mauro y la decisión D44.** Deriva de `specs/01-alcance.md` 0.13.0 (F12, P2, P4, PAR-68 a PAR-70). Es una feature **posterior al MVP**: el grupo de prueba (hasta 20 personas, D10) usa la app gratis, y F12 tiene que estar lista antes del lanzamiento público. Es código crítico (`CLAUDE.md`): toca datos personales, auth, sincronización con un servidor y pagos.
+Estado: **aprobado por Mauro el 2026-12-02 (0.3.1).** Deriva de `specs/01-alcance.md` 0.14.0 (F12, P2, P4, PAR-68 a PAR-71). Es una feature **posterior al MVP**: el grupo de prueba (hasta 20 personas, D10) usa la app gratis, y F12 tiene que estar lista antes del lanzamiento público. Es código crítico (`CLAUDE.md`): toca datos personales, auth, sincronización con un servidor y pagos.
 
-Changelog: 0.2.0 (2026-12-02) D45 = a: mientras la app no esté en App Store, en iPhone y en la web se paga por la web (REQ-F12-04). 0.1.0 (2026-12-02) primer borrador, con D42 = a (cobro por Google Play primero, App Store después) y D43 = a (cuenta externa con Google o enlace por correo, sin contraseña), con lo que Mauro ya decidió (precios, roles gratis, uso sin conexión hasta la fecha de cobro, qué guarda el servidor).
+Changelog: 0.3.1 (2026-12-02) OK de Mauro. 0.3.0 (2026-12-02) D44 = a: prueba gratis de 7 días (REQ-F12-12, PAR-71). 0.2.0 (2026-12-02) D45 = a: mientras la app no esté en App Store, en iPhone y en la web se paga por la web (REQ-F12-04). 0.1.0 (2026-12-02) primer borrador, con D42 = a (cobro por Google Play primero, App Store después) y D43 = a (cuenta externa con Google o enlace por correo, sin contraseña), con lo que Mauro ya decidió (precios, roles gratis, uso sin conexión hasta la fecha de cobro, qué guarda el servidor).
 
 ## Lo que ya decidió Mauro
 
@@ -210,10 +210,21 @@ Dado un período vigente y la hora del celular adelantada 1 hora por cambio de h
 Cuando la persona abre la app sin conexión antes de la fecha de fin
 Entonces la app funciona completa
 
-## Decisiones abiertas
+### REQ-F12-12 · Prueba gratis · Should
 
-| # | Pregunta | Opciones | Recomendación |
-|---|---|---|---|
-| D44 | ¿Hay prueba gratis para quien llega después del lanzamiento? | a) 7 días; b) 14 días; c) sin prueba | a). Alcanza para 2 o 3 sesiones; las tiendas la manejan solas. |
+CUANDO una persona con rol `persona` inicia su primera suscripción, EL SISTEMA DEBE ofrecerle una prueba gratis de 7 días (PAR-71), mostrando antes de confirmar el día exacto en que empieza el cobro y cómo cancelar. EL SISTEMA DEBE ofrecer la prueba una sola vez por cuenta. Al terminar la prueba sin cancelar, el cobro del plan elegido empieza ese día. Durante la prueba valen las mismas reglas de uso sin conexión de REQ-F12-06.
 
-Respondidas (2026-12-02): D42 = a) Google Play primero, App Store después. D43 = a) servicio de cuentas externo, Google o enlace por correo. D45 = a) en iPhone y web se paga por la web hasta que la app esté en App Store. Qué servicio concreto se usa lo fija el diseño (Fase 3 de F12).
+#### TST-F12-027 · feliz
+Dado una cuenta nueva con rol `persona`
+Cuando elige un plan y confirma
+Entonces ve la fecha exacta del primer cobro, 7 días después
+Y usa la app completa durante esos 7 días sin pagar
+
+#### TST-F12-028 · negativo
+Dado una cuenta que ya usó su prueba y canceló
+Cuando vuelve a suscribirse
+Entonces no se le ofrece otra prueba gratis y ve el cobro desde el primer día
+
+## Decisiones
+
+Respondidas (2026-12-02): D42 = a) Google Play primero, App Store después. D43 = a) servicio de cuentas externo, Google o enlace por correo. D44 = a) prueba gratis de 7 días. D45 = a) en iPhone y web se paga por la web hasta que la app esté en App Store. Qué servicio concreto de cuentas y de pago web se usa lo fija el diseño de F12.

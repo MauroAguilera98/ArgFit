@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-02. No se edita a mano.
 
-Totales: 122 REQ · 48 DES · 312 TST (0 con test en el código) · 39 TASK.
+Totales: 123 REQ · 48 DES · 314 TST (0 con test en el código) · 39 TASK.
 
 ## Por requisito
 
@@ -40,6 +40,7 @@ Totales: 122 REQ · 48 DES · 312 TST (0 con test en el código) · 39 TASK.
 | REQ-F12-09 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-019, TST-F12-020 | — |
 | REQ-F12-10 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-021, TST-F12-022 | — |
 | REQ-F12-11 | specs/requisitos/F12-suscripcion-cuentas.md | Must | — | TST-F12-023, TST-F12-024 | — |
+| REQ-F12-12 | specs/requisitos/F12-suscripcion-cuentas.md | Should | — | TST-F12-027, TST-F12-028 | — |
 | REQ-F2-01 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-01 | TST-F2-001, TST-F2-002 | TASK-F2-01 |
 | REQ-F2-02 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-003, TST-F2-004 | TASK-F2-02 |
 | REQ-F2-03 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-005, TST-F2-006, TST-F2-007 | TASK-F2-01 |
@@ -211,6 +212,8 @@ Totales: 122 REQ · 48 DES · 312 TST (0 con test en el código) · 39 TASK.
 | TST-F12-022 | REQ-F12-10 | negativo | — | — |
 | TST-F12-023 | REQ-F12-11 | negativo | — | — |
 | TST-F12-024 | REQ-F12-11 | feliz | — | — |
+| TST-F12-027 | REQ-F12-12 | feliz | — | — |
+| TST-F12-028 | REQ-F12-12 | negativo | — | — |
 | TST-F2-001 | REQ-F2-01 | feliz | TASK-F2-01 | — |
 | TST-F2-002 | REQ-F2-01 | negativo | TASK-F2-01 | — |
 | TST-F2-003 | REQ-F2-02 | feliz | TASK-F2-02 | — |
