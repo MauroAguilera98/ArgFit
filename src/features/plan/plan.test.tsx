@@ -43,7 +43,6 @@ const servicios = (): ServiciosPlan => ({
   elegirPlantilla: vi.fn().mockResolvedValue(undefined),
   aceptar: vi.fn().mockResolvedValue(undefined),
   rechazar: vi.fn().mockResolvedValue(undefined),
-  mover: vi.fn().mockResolvedValue(undefined),
   guardarDias: vi.fn().mockResolvedValue(undefined),
   guardarMovilidad: vi.fn().mockResolvedValue(undefined),
 });
@@ -141,42 +140,19 @@ describe("semana a mitad de semana (REQ-F4-14)", () => {
       vigente: { origen: "propia", tipo: null, version: v, plan: { ...plan, diasSemana: [2, 4, 6] } },
     });
   };
-  const fila = (dia: string) => {
-    const semana = screen.getByRole("region", { name: "Tu semana" });
-    const f = within(semana)
-      .getAllByRole("listitem")
-      .find((li) => li.textContent?.startsWith(dia));
-    if (f === undefined) throw new Error(`sin fila de ${dia}`);
-    return f;
-  };
 
-  it("TST-F4-037 hoy figura marcado aunque sea de descanso y la sesión del martes dice que ya pasó, sin selector", () => {
+  it("TST-F4-037 la fila de la semana marca hoy aunque sea de descanso y la sesión del martes como pasada", () => {
     verPlan(tresDias());
-    expect(fila("miércoles")).toHaveAttribute("aria-current", "date");
-    expect(fila("miércoles")).toHaveTextContent("(hoy)");
-    expect(fila("martes")).toHaveTextContent(/ya pasó/);
-    expect(fila("martes")).toHaveTextContent(/semana que viene/);
-    expect(within(fila("martes")).queryByRole("combobox")).toBeNull();
+    const semana = screen.getByRole("region", { name: "Esta semana" });
+    expect(within(semana).getByLabelText(/^miércoles: .* \(hoy\)$/)).toHaveAttribute("aria-current", "date");
+    expect(within(semana).getByLabelText("martes: ya pasó")).toBeInTheDocument();
   });
 
-  it("TST-F4-038 el selector muestra el día actual de la sesión y no ofrece días pasados", () => {
+  it("TST-F4-038 'Tu plan' no trae la lista de 7 días ni selectores para mover sesiones", () => {
     verPlan(tresDias());
-    const selector = within(fila("jueves")).getByRole("combobox") as HTMLSelectElement;
-    expect(selector.selectedOptions[0]?.textContent).toBe("jueves");
-    const opciones = Array.from(selector.options).map((o) => o.textContent ?? "");
-    expect(opciones.some((o) => /lunes$|martes$|Elegí/i.test(o) && !/semana que viene/.test(o))).toBe(false);
-    expect(opciones).toContain("viernes");
-  });
-
-  it("TST-F4-038 elegir otro día mueve la sesión; dejar el mismo no hace nada", () => {
-    const s = servicios();
-    verPlan(tresDias(), s);
-    const selector = within(fila("jueves")).getByRole("combobox") as HTMLSelectElement;
-    fireEvent.change(selector, { target: { value: selector.value } });
-    expect(s.mover).not.toHaveBeenCalled();
-    const viernes = Array.from(selector.options).find((o) => o.textContent === "viernes");
-    fireEvent.change(selector, { target: { value: viernes?.value ?? "" } });
-    expect(s.mover).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("heading", { name: "Tu semana" })).toBeNull();
+    expect(screen.queryByText(/Mover esta sesión/)).toBeNull();
+    expect(screen.queryByLabelText(/Mover la sesión/)).toBeNull();
   });
 });
 
@@ -319,23 +295,25 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     await waitFor(() => expect(s.guardarMovilidad).toHaveBeenCalledWith([]));
   });
 
-  it("TST-F4-051 la semana muestra la movilidad también en un día de fuerza y en uno de descanso", () => {
+  const sesionesMovilidad = () => {
+    const sec = screen.getByRole("heading", { name: "Movilidad y postura (opcional)", level: 2 }).closest("section");
+    return within(sec as HTMLElement).queryAllByRole("listitem");
+  };
+
+  it("TST-F4-051 la lista de movilidad trae los días elegidos, también uno de fuerza", () => {
     verPlan(conDos({ ...planDos, diasMovilidad: [1, 6] }));
-    const semana = screen.getByRole("heading", { name: "Tu semana" }).closest("section") as HTMLElement;
-    const items = within(semana).getAllByRole("listitem");
-    expect(items[0]).toHaveTextContent("más movilidad y postura");
-    expect(items[5]).toHaveTextContent("Movilidad y postura (opcional)");
-    expect(items[2]).not.toHaveTextContent("movilidad");
+    const items = sesionesMovilidad();
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent(/^lunes:/);
+    expect(items[1]).toHaveTextContent(/^sábado:/);
   });
 
   it("TST-F4-052 TST-F4-053 sin elegir se ven los propuestos; con la lista vacía, ningún día de movilidad", () => {
     verPlan(conDos());
-    const sem = () => screen.getByRole("heading", { name: "Tu semana" }).closest("section") as HTMLElement;
-    expect(within(sem()).getAllByText(/Movilidad y postura \(opcional\)/).length).toBeGreaterThan(0);
+    expect(sesionesMovilidad().length).toBeGreaterThan(0);
     cleanup();
     verPlan(conDos({ ...planDos, diasMovilidad: [] }));
-    expect(within(sem()).queryByText(/Movilidad y postura \(opcional\)/)).toBeNull();
-    expect(within(sem()).queryByText(/más movilidad/)).toBeNull();
+    expect(sesionesMovilidad()).toHaveLength(0);
   });
 
   it("si el guardado falla se avisa", async () => {

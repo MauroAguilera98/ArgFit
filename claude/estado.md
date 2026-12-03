@@ -6,6 +6,8 @@ Fase 5: los 7 lotes del MVP mergeados (PR #13 y #14). Grupo de prueba en prepara
 
 ## 1. Lo último
 
+- 2026-12-03: D62 (TASK-F4-08): Mauro pidió sacar de "Tu plan" la lista de 7 días de "Tu semana" con "Mover esta sesión". La semana se ve en la fila compacta y los días se eligen en "Días de tu rutina". REQ-F4-14 y TST-F4-037/038 reescritos; el modelo conserva los movimientos de sesión (sin pantalla). PR #24 (D61) mergeado.
+
 - 2026-12-03: lote 15 (D61, TASK-F4-07): el día de cada sesión de la rutina se elige en "Días de tu rutina" y la movilidad y postura es un recuadro opcional con días propios que pueden repetir los de fuerza (`Plan.diasMovilidad`, opcional, sin migración). Crítica, dos verificadores críticos con sus fallas corregidas; queda para revisar hasta el OK de Mauro. La rutina propia sigue con sus 7 casillas.
 
 - 2026-12-03: lote 14 en el PR #23 (TASK-D4-17 a 19): cuestionario con "Volver" y resumen editable, sesión de a un ejercicio y descanso con pausa. TASK-D4-17 y 18 son críticas y quedan para revisar. Para decidir: si el resumen puede cambiar las zonas sensibles sin la confirmación de REQ-F1-07.

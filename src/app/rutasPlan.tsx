@@ -20,7 +20,6 @@ import {
   desbloquearEjercicio,
   guardarDiasMovilidad,
   guardarDiasSemana,
-  guardarMovimientos,
   guardarRutina,
   leerBloqueados,
   leerRutinaVigente,
@@ -158,9 +157,6 @@ function useServiciosPlan(
       },
       guardarMovilidad: async (dias) => {
         if (vigente !== null) await guardarDiasMovilidad(db, generacion, vigente.plan.id, dias);
-      },
-      mover: async (movimientos) => {
-        if (vigente !== null) await guardarMovimientos(db, generacion, vigente.plan.id, movimientos);
       },
     };
   }, [base, perfil, vigente, bloqueados, tests, propios]);
