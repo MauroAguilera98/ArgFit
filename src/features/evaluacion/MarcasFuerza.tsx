@@ -1,6 +1,7 @@
 // REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TASK-F3-02
 // Marcas de fuerza opcionales (DES-F3-02): carga y repeticiones (1 a 10) de una serie reciente de cada ejercicio base y el
 // peso corporal. Se guarda el 1RM estimado (PAR-24). Nunca se pide ni propone un máximo de 1 repetición al fallo.
+// En la dominada se pide el lastre (vacío o 0 = sin lastre): su carga es peso corporal + lastre (PAR-25).
 import { useState } from "react";
 import { nombreDe } from "../../catalogo/biblioteca";
 import {
@@ -40,6 +41,9 @@ export const mensajePeso = (unidades: Unidad): string => {
   return `El peso corporal va de ${en(RANGOS.pesoMin)} a ${en(RANGOS.pesoMax)} ${etiquetaUnidad(unidades)}.`;
 };
 export const MENSAJE_CARGA = "Escribí la carga con números (por ejemplo 80 u 82,5).";
+export const MENSAJE_LASTRE = "Escribí el lastre con números, o dejalo vacío si hacés las dominadas sin lastre.";
+/** Ejercicios cuya carga es peso corporal + lastre (PAR-25). */
+export const CON_PESO_CORPORAL: readonly string[] = ["dominada"];
 export const MENSAJE_SIN_MARCAS = "Cargá al menos una marca: son opcionales, pero hace falta una para guardar.";
 
 export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Props) {
@@ -53,25 +57,35 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
   async function guardar() {
     if (guardando) return;
     setError(null);
-    const marcas: MarcaCargada[] = [];
-    for (const p of pedibles) {
-      const c = (cargas[p.clave] ?? "").trim();
-      const r = (reps[p.clave] ?? "").trim();
-      if (c === "" && r === "") continue;
-      const carga = cargaEscrita(c, unidades);
-      if (carga === null || carga.centesimas <= 0) return setError(MENSAJE_CARGA);
-      const n = /^\d+$/.test(r) ? Number(r) : Number.NaN;
-      if (!Number.isInteger(n) || n < REPS_MARCA_MIN || n > REPS_MARCA_MAX) return setError(MENSAJE_REPS_MARCA);
-      if (unRMEstimado(carga.centesimas, n) === null) return setError(MENSAJE_CARGA);
-      marcas.push({ clave: p.clave, cargaCentesimas: carga.centesimas, reps: n });
-    }
-    if (marcas.length === 0) return setError(MENSAJE_SIN_MARCAS);
     const pesoCent = parsearCentesimas(peso);
     const pesoKg =
       pesoCent === null
         ? Number.NaN
         : (unidades === "kg" ? pesoCent : (cargaEscrita(peso, unidades)?.centesimas ?? 0)) / 100;
-    if (!(pesoKg >= RANGOS.pesoMin && pesoKg <= RANGOS.pesoMax)) return setError(mensajePeso(unidades));
+    const pesoValido = pesoKg >= RANGOS.pesoMin && pesoKg <= RANGOS.pesoMax;
+    const marcas: MarcaCargada[] = [];
+    for (const p of pedibles) {
+      const c = (cargas[p.clave] ?? "").trim();
+      const r = (reps[p.clave] ?? "").trim();
+      if (c === "" && r === "") continue;
+      let centesimas: number;
+      if (CON_PESO_CORPORAL.includes(p.clave)) {
+        const lastre = c === "" ? 0 : (cargaEscrita(c, unidades)?.centesimas ?? null);
+        if (lastre === null || lastre < 0) return setError(MENSAJE_LASTRE);
+        if (!pesoValido) return setError(mensajePeso(unidades));
+        centesimas = Math.round(pesoKg * 100) + lastre;
+      } else {
+        const carga = cargaEscrita(c, unidades);
+        if (carga === null || carga.centesimas <= 0) return setError(MENSAJE_CARGA);
+        centesimas = carga.centesimas;
+      }
+      const n = /^\d+$/.test(r) ? Number(r) : Number.NaN;
+      if (!Number.isInteger(n) || n < REPS_MARCA_MIN || n > REPS_MARCA_MAX) return setError(MENSAJE_REPS_MARCA);
+      if (unRMEstimado(centesimas, n) === null) return setError(MENSAJE_CARGA);
+      marcas.push({ clave: p.clave, cargaCentesimas: centesimas, reps: n });
+    }
+    if (marcas.length === 0) return setError(MENSAJE_SIN_MARCAS);
+    if (!pesoValido) return setError(mensajePeso(unidades));
     setGuardando(true);
     try {
       await alGuardar({ marcas, pesoCorporal: pesoKg });
@@ -123,9 +137,9 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
             <strong>{nombreDe(p.ejercicioId) ?? p.clave}</strong>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <label>
-                Carga ({unidades})
+                {CON_PESO_CORPORAL.includes(p.clave) ? `Lastre (${unidades}, opcional)` : `Carga (${unidades})`}
                 <input
-                  aria-label={`Carga de ${nombreDe(p.ejercicioId) ?? p.clave}`}
+                  aria-label={`${CON_PESO_CORPORAL.includes(p.clave) ? "Lastre" : "Carga"} de ${nombreDe(p.ejercicioId) ?? p.clave}`}
                   inputMode="decimal"
                   style={{ ...campo, display: "block", width: 120 }}
                   value={cargas[p.clave] ?? ""}

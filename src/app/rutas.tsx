@@ -280,18 +280,22 @@ function Contenido({ base }: { base: Base }) {
           )}
         </Route>
         <Route path="/plan/rutina">{protegida(<RutinaPropiaRuta base={base} estado={estado} />)}</Route>
-        <Route path="/evaluacion">{protegida(<EvaluacionRuta base={base} estado={estado} cual="resultado" />)}</Route>
+        {/* La key remonta la pantalla al cambiar de test: cada uno arranca con su propio id de fila (si no, el segundo
+            test reusaba el id del primero y no se guardaba). */}
+        <Route path="/evaluacion">
+          {protegida(<EvaluacionRuta key="resultado" base={base} estado={estado} cual="resultado" />)}
+        </Route>
         <Route path="/evaluacion/movilidad">
-          {protegida(<EvaluacionRuta base={base} estado={estado} cual="movilidad" />)}
+          {protegida(<EvaluacionRuta key="movilidad" base={base} estado={estado} cual="movilidad" />)}
         </Route>
         <Route path="/evaluacion/postura">
-          {protegida(<EvaluacionRuta base={base} estado={estado} cual="postura" />)}
+          {protegida(<EvaluacionRuta key="postura" base={base} estado={estado} cual="postura" />)}
         </Route>
         <Route path="/evaluacion/resistencia">
-          {protegida(<EvaluacionRuta base={base} estado={estado} cual="resistencia" />)}
+          {protegida(<EvaluacionRuta key="resistencia" base={base} estado={estado} cual="resistencia" />)}
         </Route>
         <Route path="/evaluacion/fuerza">
-          {protegida(<EvaluacionRuta base={base} estado={estado} cual="fuerza" />)}
+          {protegida(<EvaluacionRuta key="fuerza" base={base} estado={estado} cual="fuerza" />)}
         </Route>
         <Route path="/personaje">{protegida(<PersonajeRuta base={base} />)}</Route>
         <Route path="/evolucion">{protegida(<EvolucionRuta base={base} />)}</Route>

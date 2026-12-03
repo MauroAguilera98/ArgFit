@@ -1,0 +1,46 @@
+// REQ-F3-02 · REQ-F3-04 · TST-F3-004 · TST-F3-010 · TASK-F3-01 · TASK-F3-02
+import { expect, test } from "@playwright/test";
+import { llegarAlPlan } from "./datos-generados";
+
+test.use({ viewport: { width: 360, height: 740 } });
+
+// Bug del grupo de prueba: abrir un test después de otro reusaba el id del primero y el guardado fallaba por tipo.
+test("TST-F3-004 el chequeo de postura guarda después de abrir el resultado y el test de movilidad", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.goto("/evaluacion");
+  await page.getByRole("button", { name: "Hacer el test de movilidad" }).click();
+  await page.getByRole("button", { name: /^4: / }).click();
+  await page.getByRole("button", { name: "Seguir" }).click();
+  await expect(page.getByText("Medición 2 de 10")).toBeVisible();
+  for (let i = 2; i <= 10; i++) await page.getByRole("button", { name: "Saltear esta" }).click();
+  await page.getByRole("button", { name: "Ver resultado" }).click();
+  await page.getByRole("button", { name: "Hacer el chequeo de postura" }).click();
+  for (let i = 1; i <= 4; i++) {
+    await page.getByRole("button", { name: /^3: / }).click();
+    await page.getByRole("button", { name: "Seguir" }).click();
+  }
+  await expect(page.getByRole("status")).toContainText("4 de 4 mediciones guardadas");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("TST-F3-010 las marcas de fuerza guardan después de abrir el resultado, con dominadas sin lastre", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.goto("/evaluacion");
+  // Antes, un recorrido de postura en la misma visita: el id de la fila quedaba tomado por ese test.
+  await page.getByRole("button", { name: "Hacer el chequeo de postura" }).click();
+  await page.getByRole("button", { name: /^3: / }).click();
+  await page.getByRole("button", { name: "Seguir" }).click();
+  for (let i = 2; i <= 4; i++) await page.getByRole("button", { name: "Saltear esta" }).click();
+  await page.getByRole("button", { name: "Ver resultado" }).click();
+  await page.getByRole("button", { name: /marcas de fuerza/i }).click();
+  await page.getByLabel("Peso corporal").fill("75");
+  await page.getByLabel("Carga de Sentadilla trasera con barra").fill("80");
+  await page.getByLabel("Repeticiones de Sentadilla trasera con barra").fill("8");
+  await page.getByLabel("Repeticiones de Dominadas").fill("10");
+  await page.getByRole("button", { name: "Guardar marcas" }).click();
+  await expect(page.getByText(/Dominadas: 1RM estimado 100 kg/)).toBeVisible();
+});
