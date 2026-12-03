@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-03. No se edita a mano.
 
-Totales: 132 REQ · 60 DES · 334 TST (303 con test en el código) · 60 TASK.
+Totales: 134 REQ · 60 DES · 339 TST (308 con test en el código) · 62 TASK.
 
 ## Por requisito
 
@@ -77,6 +77,7 @@ Totales: 132 REQ · 60 DES · 334 TST (303 con test en el código) · 60 TASK.
 | REQ-F4-11 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-03 | TST-F4-026, TST-F4-035, TST-F4-027 | TASK-F4-02 |
 | REQ-F4-14 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-03 | TST-F4-037, TST-F4-038 | TASK-F4-05 |
 | REQ-F4-15 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-03 | TST-F4-039, TST-F4-040, TST-F4-041 | TASK-F4-05 |
+| REQ-F4-16 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-03 | TST-F4-042, TST-F4-043, TST-F4-044 | TASK-F4-06 |
 | REQ-F5-01 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-001, TST-F5-002 | TASK-F5-01 |
 | REQ-F5-02 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-003, TST-F5-004 | TASK-F5-01 |
 | REQ-F5-03 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-02 | TST-F5-005, TST-F5-006 | TASK-D2-02 |
@@ -93,6 +94,7 @@ Totales: 132 REQ · 60 DES · 334 TST (303 con test en el código) · 60 TASK.
 | REQ-F5-14 | specs/requisitos/F5-registro-sesion.md | Could | DES-D2-02, DES-F5-03 | TST-F5-029, TST-F5-030 | TASK-D2-03 |
 | REQ-F5-15 | specs/requisitos/F5-registro-sesion.md | Must | DES-D1-06 | TST-F5-031, TST-F5-032 | TASK-F5-03 |
 | REQ-F5-16 | specs/requisitos/F5-registro-sesion.md | Must | DES-D1-06 | TST-F5-033, TST-F5-034 | TASK-F5-03 |
+| REQ-F5-17 | specs/requisitos/F5-registro-sesion.md | Should | DES-F5-01 | TST-F5-035, TST-F5-036 | TASK-F5-05 |
 | REQ-F6-01 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-001, TST-F6-002, TST-F6-003 | TASK-D3-03 |
 | REQ-F6-02 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-004, TST-F6-005, TST-F6-006, TST-F6-052 | TASK-D3-03 |
 | REQ-F6-03 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03, DES-F5-01 | TST-F6-007, TST-F6-008, TST-F6-009, TST-F6-051 | TASK-D3-03 |
@@ -315,6 +317,9 @@ Totales: 132 REQ · 60 DES · 334 TST (303 con test en el código) · 60 TASK.
 | TST-F4-039 | REQ-F4-15 | feliz | TASK-F4-05 | src/features/plan/plan.test.tsx |
 | TST-F4-040 | REQ-F4-15 | borde | TASK-F4-05 | src/features/plan/plan.test.tsx |
 | TST-F4-041 | REQ-F4-15 | negativo | TASK-F4-05 | src/features/plan/plan.test.tsx |
+| TST-F4-042 | REQ-F4-16 | feliz | TASK-F4-06 | src/features/plan/plan.test.tsx |
+| TST-F4-043 | REQ-F4-16 | borde | TASK-F4-06 | src/features/plan/plan.test.tsx |
+| TST-F4-044 | REQ-F4-16 | negativo | TASK-F4-06 | src/features/plan/plan.test.tsx |
 | TST-F5-001 | REQ-F5-01 | feliz | TASK-F5-01 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx |
 | TST-F5-002 | REQ-F5-01 | negativo | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
 | TST-F5-003 | REQ-F5-02 | feliz | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
@@ -349,6 +354,8 @@ Totales: 132 REQ · 60 DES · 334 TST (303 con test en el código) · 60 TASK.
 | TST-F5-032 | REQ-F5-15 | negativo | TASK-F5-03 | e2e/rendimiento.spec.ts |
 | TST-F5-033 | REQ-F5-16 | feliz | TASK-F5-03 | e2e/accesibilidad.spec.ts |
 | TST-F5-034 | REQ-F5-16 | negativo | TASK-F5-03 | src/features/sesion/sesion.test.tsx, e2e/accesibilidad.spec.ts |
+| TST-F5-035 | REQ-F5-17 | feliz | TASK-F5-05 | src/features/sesion/sesion.test.tsx |
+| TST-F5-036 | REQ-F5-17 | negativo | TASK-F5-05 | src/features/sesion/sesion.test.tsx |
 | TST-F6-001 | REQ-F6-01 | feliz | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-002 | REQ-F6-01 | negativo | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-003 | REQ-F6-01 | negativo | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |

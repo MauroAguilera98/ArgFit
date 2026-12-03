@@ -44,7 +44,7 @@ import {
   recomendaciones,
 } from "../domain/recomendaciones";
 import { idsDeRutina, rutinaSinBloqueados } from "../domain/rutinaPropia";
-import { horaEfectiva, semanaDe } from "../domain/tiempo";
+import { diaLogico, horaEfectiva, semanaDe } from "../domain/tiempo";
 import type { EjercicioPropio, Perfil, TestFisico } from "../domain/tipos";
 import { MarcasFuerza } from "../features/evaluacion/MarcasFuerza";
 import { Resistencia } from "../features/evaluacion/Resistencia";
@@ -79,7 +79,14 @@ function useDatos(base: Base) {
   const propios = useLiveQuery(() => db.ejerciciosPropios.toArray(), [db]);
   // Ids bloqueados por dolor (REQ-F6-05): un bloqueo sin un desbloqueo posterior.
   const bloqueados = useLiveQuery(() => leerBloqueados(db), [db]);
-  return { vigente, tests, confirmaciones, maxAhora, descartado, propios, bloqueados };
+  // La sesión de fuerza de hoy (día lógico): `null` si no empezó; `undefined` mientras carga (REQ-F4-16).
+  const sesionHoy = useLiveQuery(async () => {
+    const hoy = diaLogico(horaEfectiva(Date.now(), Number((await db.meta.get("maxAhora"))?.valor ?? 0)));
+    const delDia = await db.sesiones.where("[tipo+diaLogico]").equals(["fuerza", hoy]).toArray();
+    if (delDia.some((x) => x.estado === "en curso")) return "en curso" as const;
+    return delDia.some((x) => x.estado === "completa" || x.estado === "incompleta") ? ("terminada" as const) : null;
+  }, [db]);
+  return { vigente, tests, confirmaciones, maxAhora, descartado, propios, bloqueados, sesionHoy };
 }
 
 /** Aceptar y rechazar propuestas: cada una por separado; la rutina cambia solo al aceptar (REQ-F4-08). */
@@ -165,7 +172,8 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
     d.confirmaciones === undefined ||
     d.bloqueados === undefined ||
     d.propios === undefined ||
-    d.maxAhora === undefined
+    d.maxAhora === undefined ||
+    d.sesionHoy === undefined
   )
     return null;
   const bloqueados = d.bloqueados;
@@ -188,6 +196,7 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
         confirmaciones: d.confirmaciones,
         propios: d.propios,
         ahora: horaEfectiva(Date.now(), d.maxAhora),
+        sesionDeHoy: d.sesionHoy,
       }}
       servicios={servicios}
       alAceptarNueva={(rutina, p, s) => aplicarPropuesta(rutina, p, perfil, bloqueados, s)}

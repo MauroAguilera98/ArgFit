@@ -13,6 +13,7 @@ import { adaptarDia } from "../../domain/adaptarDia";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import type { Ejercicio, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
 import { ChequeoZonas } from "./ChequeoZonas";
+import { TEXTO_RIR } from "./Serie";
 import { type DatosSesion, type FichaSesion, type ServiciosSesion, Sesion } from "./Sesion";
 
 afterEach(cleanup);
@@ -637,5 +638,23 @@ describe("chequeo de zonas al empezar (DES-F5-04)", () => {
       expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
       expect(Number.parseInt(b.style.minWidth, 10)).toBeGreaterThanOrEqual(44);
     }
+  });
+});
+
+describe("explicar el RIR (REQ-F5-17)", () => {
+  it("TST-F5-035 junto al campo del RIR hay una explicación plegada que se abre con un toque", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    const resumen = screen.getByText("¿Qué es el RIR?");
+    expect(resumen.closest("details")).not.toHaveAttribute("open");
+    fireEvent.click(resumen);
+    expect(resumen.closest("details")).toHaveAttribute("open");
+    expect(screen.getByText(TEXTO_RIR)).toBeInTheDocument();
+  });
+
+  it("TST-F5-036 la explicación define el RIR y no da indicaciones de carga ni de salud", () => {
+    expect(TEXTO_RIR).toMatch(/repeticiones/);
+    expect(TEXTO_RIR).not.toMatch(/\b(kg|lb)\b/i);
+    expect(TEXTO_RIR).not.toMatch(/\b(subí|bajá|usá|tomá|dolor|lesión|médico)\b/i);
   });
 });

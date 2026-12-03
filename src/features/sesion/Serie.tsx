@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01
+// REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01
 // Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px, teclado decimal ("82,5" y "82.5"), validación
 // con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
@@ -10,6 +10,10 @@ import { cargaEscrita, centesimasALb, PASO_VISTA } from "../../domain/unidades";
 import { RANGOS, validarCargaEscrita } from "../../domain/validacion";
 import { boton } from "../estilos";
 import { EscalaDolor } from "./Dolor";
+
+/** Qué es el RIR, en una frase simple (REQ-F5-17). Explica; no aconseja cuánta carga usar. */
+export const TEXTO_RIR =
+  "RIR son las repeticiones que te quedaban en reserva al terminar la serie: cuántas más habrías podido hacer con buena técnica. 0 es que no podías hacer ninguna más; 2, que te quedaban 2. Respondé con sinceridad: la app usa este número para decidir si te conviene subir la carga.";
 
 export type ValoresSerie = { carga: string; reps: string; rir: string };
 export type SerieValida = {
@@ -87,6 +91,8 @@ type PropsCampo = {
   alCambiar: (v: string) => void;
   alRestar: () => void;
   alSumar: () => void;
+  /** Una explicación corta, plegada bajo el campo. */
+  ayuda?: { titulo: string; texto: string };
 };
 
 const estiloCampo: CSSProperties = {
@@ -132,6 +138,14 @@ function Campo(p: PropsCampo) {
           +
         </button>
       </div>
+      {p.ayuda !== undefined && (
+        <details>
+          <summary style={{ minHeight: 44, display: "flex", alignItems: "center", cursor: "pointer" }}>
+            {p.ayuda.titulo}
+          </summary>
+          <p style={{ margin: "0 0 8px" }}>{p.ayuda.texto}</p>
+        </details>
+      )}
       {p.error !== undefined && (
         <p id={idError} role="alert" style={{ margin: "4px 0 0", fontWeight: 700 }}>
           {p.error}
@@ -271,6 +285,7 @@ export function SerieForm(p: Props) {
         id={`${base}-rir`}
         etiqueta="RIR (repeticiones que te quedaban)"
         nombre="RIR"
+        ayuda={{ titulo: "¿Qué es el RIR?", texto: TEXTO_RIR }}
         valor={v.rir}
         error={errores.rir}
         soloLectura={p.soloLectura || pendiente}

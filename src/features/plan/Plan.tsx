@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TASK-F4-02 · TASK-F4-05 · TASK-F5-01
+// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
 import { type ReactNode, useMemo, useState } from "react";
@@ -44,6 +44,8 @@ export type DatosPlan = {
   /** Ejercicios propios de la persona (nombres y zonas de carga alta). */
   propios?: readonly EjercicioPropio[];
   ahora: number;
+  /** La sesión de fuerza de hoy: en curso, o terminada (completa o incompleta); null si no empezó (REQ-F4-16). */
+  sesionDeHoy?: "en curso" | "terminada" | null;
 };
 
 export type ServiciosPlan = {
@@ -246,40 +248,55 @@ function Semana({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
   );
 }
 
-/** El siguiente paso con un plan elegido (REQ-F4-15): la sesión de hoy, si no el test, si no el personaje. */
+/** El siguiente paso con un plan elegido (REQ-F4-15, REQ-F4-16): retomar, entrenar, el test o el personaje. */
 export function pasoSiguiente(
   hayPlan: boolean,
   hayHoy: boolean,
   hayTests: boolean,
+  sesionHoy: "en curso" | "terminada" | null = null,
 ): { href: string; texto: string } | null {
   if (!hayPlan) return null;
-  if (hayHoy) return { href: "/sesion", texto: "Seguir: empezar a entrenar" };
+  if (sesionHoy === "en curso") return { href: "/sesion", texto: "Seguir: retomar la sesión de hoy" };
+  if (hayHoy && sesionHoy === null) return { href: "/sesion", texto: "Seguir: empezar a entrenar" };
   if (!hayTests) return { href: "/evaluacion", texto: "Seguir: hacer el test de movilidad y postura" };
   return { href: "/personaje", texto: "Seguir: ver mi personaje" };
 }
 
 function Seguir({ datos }: Pick<Props, "datos">) {
-  const { vigente, ahora, tests } = datos;
+  const { vigente, ahora, tests, sesionDeHoy: estadoHoy = null } = datos;
   const paso = pasoSiguiente(
     vigente !== null,
     vigente !== null && sesionDeHoy(ahora, vigente.plan) !== null,
     tests.length > 0,
+    estadoHoy,
   );
   if (paso === null) return null;
   return (
-    <p>
-      <Link
-        href={paso.href}
-        style={{ ...boton, display: "inline-flex", alignItems: "center", boxSizing: "border-box" }}
-      >
-        {paso.texto}
-      </Link>
-    </p>
+    <>
+      {estadoHoy === "terminada" && <p role="status">Ya terminaste la sesión de hoy.</p>}
+      <p>
+        <Link
+          href={paso.href}
+          style={{ ...boton, display: "inline-flex", alignItems: "center", boxSizing: "border-box" }}
+        >
+          {paso.texto}
+        </Link>
+      </p>
+    </>
   );
 }
 
 function Hoy({ datos }: Pick<Props, "datos">) {
-  const { perfil, vigente, tests, bloqueados, confirmaciones, ahora, propios = [] } = datos;
+  const {
+    perfil,
+    vigente,
+    tests,
+    bloqueados,
+    confirmaciones,
+    ahora,
+    propios = [],
+    sesionDeHoy: estadoHoy = null,
+  } = datos;
   const hoy = vigente === null ? null : sesionDeHoy(ahora, vigente.plan);
   const calentamiento = useMemo(
     () => armarCalentamiento(perfil, tests, bloqueados, calentamientoVigente(tests, confirmaciones)),
@@ -315,11 +332,15 @@ function Hoy({ datos }: Pick<Props, "datos">) {
           </li>
         ))}
       </ul>
-      <p>
-        <Link href="/sesion" style={enlace}>
-          Ir a la sesión de hoy
-        </Link>
-      </p>
+      {estadoHoy === "terminada" ? (
+        <p role="status">Ya terminaste esta sesión hoy.</p>
+      ) : (
+        <p>
+          <Link href="/sesion" style={enlace}>
+            {estadoHoy === "en curso" ? "Retomar la sesión de hoy" : "Ir a la sesión de hoy"}
+          </Link>
+        </p>
+      )}
       <h3>Ejercicios</h3>
       {sesion.avisos.map((a) => (
         <p key={a} role="status">

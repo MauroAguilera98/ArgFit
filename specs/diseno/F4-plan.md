@@ -1,12 +1,12 @@
 ---
-version: 0.4.3
+version: 0.4.4
 ---
 
 # F4 · Plan semanal (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F4-plan-semanal.md` 0.5.0 y de `specs/01-alcance.md` 0.9.0 (PAR-38, PAR-43, PAR-55, PAR-57, PAR-58, PAR-59). Usa la biblioteca de F2 (ids `EJ-…`) y las funciones puras de D3. Lote 2 de la Fase 3.
 
-Changelog: 0.4.3 (2026-12-03) DES-F4-03 cubre REQ-F4-14 y REQ-F4-15 (arreglos de la prueba de Mauro). 0.4.2 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.4.1 (2026-12-02) Segunda revisión crítica: test de propiedades con bloqueos y filtro de zonas en calentamiento, cierre y movilidad; rutina propia de 1 a 6 días con el séptimo deshabilitado. 0.4.0 (2026-12-02) Correcciones de la revisión crítica: el armador recibe los bloqueos; "saltea y sigue" con los opcionales; el remo invertido pide barra; tirón con mancuernas como último candidato; filtro de zonas también en calentamiento, movilidad y cierre; agregar a mano un ejercicio bloqueado pasa por el desbloqueo. 0.3.0 (2026-12-02) D22 respondida por Mauro: los obligatorios van siempre completos con 3 series aunque pasen los minutos. 0.2.0 (2026-12-02) D23 respondida por Mauro: b) con 6 días, bloque de 8 minutos tras la sesión más corta. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.4 (2026-12-03) DES-F4-03 cubre REQ-F4-16. 0.4.3 (2026-12-03) DES-F4-03 cubre REQ-F4-14 y REQ-F4-15 (arreglos de la prueba de Mauro). 0.4.2 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.4.1 (2026-12-02) Segunda revisión crítica: test de propiedades con bloqueos y filtro de zonas en calentamiento, cierre y movilidad; rutina propia de 1 a 6 días con el séptimo deshabilitado. 0.4.0 (2026-12-02) Correcciones de la revisión crítica: el armador recibe los bloqueos; "saltea y sigue" con los opcionales; el remo invertido pide barra; tirón con mancuernas como último candidato; filtro de zonas también en calentamiento, movilidad y cierre; agregar a mano un ejercicio bloqueado pasa por el desbloqueo. 0.3.0 (2026-12-02) D22 respondida por Mauro: los obligatorios van siempre completos con 3 series aunque pasen los minutos. 0.2.0 (2026-12-02) D23 respondida por Mauro: b) con 6 días, bloque de 8 minutos tras la sesión más corta. 0.1.0 (2026-12-02) primer borrador.
 
 Todo lo de este archivo (huecos, días, tipos, duraciones y ejemplos) sale de un prototipo del armador que se corrió contra la biblioteca aprobada.
 
@@ -95,7 +95,7 @@ Cubre: REQ-F4-01, REQ-F4-13, REQ-F4-12
 
 ## DES-F4-03 · Días de la semana y orden de las sesiones
 
-Cubre: REQ-F4-10, REQ-F4-11, REQ-F4-14, REQ-F4-15
+Cubre: REQ-F4-10, REQ-F4-11, REQ-F4-14, REQ-F4-15, REQ-F4-16
 
 Días propuestos por defecto (se cambian en el plan):
 
@@ -113,6 +113,7 @@ Días propuestos por defecto (se cambian en el plan):
 - Sesiones de movilidad: de los días de descanso, el primero de la semana y después el primero que no sea vecino de ese. Duran de 8 a 20 minutos con ejercicios de las 2 zonas débiles y de postura (o generales sin test).
 - Mover una sesión solo dentro de la misma semana (lunes 04:00 a lunes 04:00): se guarda como movimiento en la tabla `plan` (D2).
 - A mitad de semana (REQ-F4-14): "hoy" es el día lógico de `ahora` y se marca aunque sea de descanso; una sesión de un día anterior a hoy se muestra como "ya pasó: sigue el <día> de la semana que viene", sin selector, y los días anteriores a hoy no son destino. El selector de cada sesión tiene el día actual como valor seleccionado.
+- Después de entrenar (REQ-F4-16): "Tu plan" lee la sesión de fuerza de hoy (día lógico): en curso → "Seguir: retomar la sesión de hoy"; terminada (completa o incompleta) → "Ya terminaste la sesión de hoy" y sin enlace para empezarla, "Seguir" va al test o al personaje.
 - Seguir (REQ-F4-15): con plan elegido, un botón al pie con un solo destino: la sesión de hoy si hay; si no, el test de movilidad y postura mientras no haya tests; si no, el personaje.
 
 ## DES-F4-04 · Calentamiento y cierre
