@@ -72,8 +72,14 @@ export const PESTANAS = [
   },
 ] as const;
 
-/** Rutas que cuelgan de otra pestaña: Logros y Preferencias son de Mi perfil; Semana y pausas es del Plan (D63). */
-const ALIAS: Readonly<Record<string, string>> = { "/logros": "/personaje", "/perfil": "/personaje", "/semana": "/" };
+/** Rutas que cuelgan de otra pestaña: Logros y Preferencias son de Mi perfil; Semana y pausas, Mis rutinas y el creador son del Plan (D63, D66). */
+const ALIAS: Readonly<Record<string, string>> = {
+  "/logros": "/personaje",
+  "/perfil": "/personaje",
+  "/semana": "/",
+  "/plan/rutinas": "/",
+  "/plan/rutina": "/",
+};
 
 /** La pestaña activa: la de la ruta exacta, o la que es prefijo de la ruta (la ficha `/biblioteca/EJ-001` es Biblioteca). */
 export function pestanaActiva(ruta: string): string | null {

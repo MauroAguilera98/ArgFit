@@ -104,4 +104,21 @@ describe("navegación inferior (DES-D4-03)", () => {
     );
     expect(screen.getByRole("link", { name: "Mis rutinas" })).not.toHaveAttribute("aria-current");
   });
+
+  it("TST-F4-055 la pestaña Plan queda marcada en Mis rutinas y en el creador, sin marcar otra", () => {
+    for (const ruta of ["/plan/rutinas", "/plan/rutina"]) {
+      expect(pestanaActiva(ruta)).toBe("/");
+      render(
+        <Router hook={memoryLocation({ path: ruta }).hook}>
+          <NavegacionInferior />
+        </Router>,
+      );
+      const marcados = within(screen.getByRole("navigation", { name: "Principal" }))
+        .getAllByRole("link")
+        .filter((l) => l.getAttribute("aria-current") === "page");
+      expect(marcados).toHaveLength(1);
+      expect(marcados[0]).toHaveAttribute("href", "/");
+      cleanup();
+    }
+  });
 });
