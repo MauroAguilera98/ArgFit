@@ -1,7 +1,7 @@
-// REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TASK-F2-02
+// REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TST-F2-026 · TST-F2-027 · TASK-F2-02 · TASK-F2-04
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
-import { alternativaPara, disponible } from "./disponible";
+import { alternativaPara, disponible, EN_MULTIUSO } from "./disponible";
 import type { Ejercicio, Perfil } from "./tipos";
 
 type P = Pick<Perfil, "lugar" | "equipo">;
@@ -36,14 +36,16 @@ describe("disponible (DES-F2-02)", () => {
 
   it("TST-F2-004 el peso corporal está siempre disponible, en casa sin equipo y en el gimnasio", () => {
     for (const lugar of ["casa", "gimnasio"]) {
-      expect(disponible({ lugar: "gimnasio y casa", equipo: "peso corporal" }, { lugar, equipo: [] })).toBe(true);
+      expect(disponible({ id: "EJ-X", lugar: "gimnasio y casa", equipo: "peso corporal" }, { lugar, equipo: [] })).toBe(
+        true,
+      );
     }
   });
 
   it("TST-F2-003 un ejercicio de gimnasio no está disponible en casa aunque el equipo coincida; el de la barra de dominadas sí con ella", () => {
-    expect(disponible({ lugar: "gimnasio", equipo: "mancuernas" }, { lugar: "casa", equipo: ["mancuernas"] })).toBe(
-      false,
-    );
+    expect(
+      disponible({ id: "EJ-X", lugar: "gimnasio", equipo: "mancuernas" }, { lugar: "casa", equipo: ["mancuernas"] }),
+    ).toBe(false);
     expect(disponible(ej("EJ-044"), { lugar: "casa", equipo: ["barra de dominadas"] })).toBe(true);
     expect(disponible(ej("EJ-044"), { lugar: "casa", equipo: ["bandas"] })).toBe(false);
   });
@@ -56,6 +58,34 @@ describe("disponible (DES-F2-02)", () => {
     for (const a of [base, otra]) {
       expect(a?.cargaAltaPara ?? []).not.toContain("hombro");
       expect(a === null || disponible(a, casaMancuernasBandas)).toBe(true);
+    }
+  });
+});
+
+describe("máquina multiuso en casa (D65)", () => {
+  const conMultiuso: P = { lugar: "casa", equipo: ["máquina multiuso"] };
+  it("TST-F2-026 con la máquina multiuso aparecen los de polea y sus estaciones (jalón, press de pecho, curl femoral)", () => {
+    for (const id of ["EJ-047", "EJ-042", "EJ-028", "EJ-011", "EJ-022"])
+      expect(disponible(ej(id), conMultiuso)).toBe(true);
+    expect(BIBLIOTECA.filter((e) => e.equipo === "polea").every((e) => disponible(e, conMultiuso))).toBe(true);
+  });
+  it("TST-F2-027 la prensa, las paralelas y la barra no se dan por incluidas, ni la polea sin la máquina", () => {
+    for (const id of ["EJ-006", "EJ-032", "EJ-036", "EJ-063"]) expect(disponible(ej(id), conMultiuso)).toBe(false);
+    expect(BIBLIOTECA.filter((e) => e.equipo === "barra").some((e) => disponible(e, conMultiuso))).toBe(false);
+    expect(disponible(ej("EJ-047"), casaMancuernasBandas)).toBe(false);
+  });
+  it("TST-F2-026 con la máquina se suma exactamente lo de polea y EN_MULTIUSO, también junto con otro equipo", () => {
+    const combinado: P = { lugar: "casa", equipo: ["mancuernas", "bandas", "máquina multiuso"] };
+    for (const e of BIBLIOTECA) {
+      const extra = e.equipo === "polea" || EN_MULTIUSO.includes(e.id);
+      expect(disponible(e, conMultiuso)).toBe(e.equipo === "peso corporal" || extra);
+      expect(disponible(e, combinado)).toBe(disponible(e, casaMancuernasBandas) || extra);
+    }
+  });
+  it("TST-F2-026 las alternativas con solo la máquina multiuso quedan dentro de lo disponible", () => {
+    for (const base of BIBLIOTECA) {
+      const otra = alternativaPara(base, base.cargaAltaPara ?? [], conMultiuso, []);
+      expect(otra === null || disponible(otra, conMultiuso)).toBe(true);
     }
   });
 });

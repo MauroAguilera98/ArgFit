@@ -88,11 +88,14 @@ export function pestanaActiva(ruta: string): string | null {
 export function Encabezado() {
   return (
     <header className="encabezado">
-      <Emblema />
-      {/* Es un título (h2) porque los e2e de sin conexión lo usan como señal de que la app cargó. */}
-      <h2 className="marca">
-        Arg<span>Fit</span>
-      </h2>
+      {/* Tocar el emblema o el nombre lleva al plan (D65). */}
+      <Link href="/" className="marca-enlace" aria-label="ArgFit, ir al plan">
+        <Emblema />
+        {/* Es un título (h2) porque los e2e de sin conexión lo usan como señal de que la app cargó. */}
+        <h2 className="marca">
+          Arg<span>Fit</span>
+        </h2>
+      </Link>
     </header>
   );
 }

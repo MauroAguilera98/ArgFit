@@ -65,26 +65,26 @@ describe("paso y carga mínima del equipo (REQ-F2-06)", () => {
   it("TST-F2-013 en la ficha, un paso de 10 kg no se guarda y se ve el rango; uno válido se guarda", async () => {
     const alGuardar = vi.fn();
     render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={alGuardar} />);
-    const campo = screen.getByLabelText(/paso de tu equipo/i);
+    const campo = screen.getByLabelText(/aumento de peso de tu equipo/i);
     fireEvent.change(campo, { target: { value: "10" } });
-    fireEvent.click(screen.getByRole("button", { name: /guardar paso/i }));
+    fireEvent.click(screen.getByRole("button", { name: /guardar aumento de peso/i }));
     expect(alGuardar).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(/0,25.*5/);
     fireEvent.change(campo, { target: { value: "0,5" } });
-    fireEvent.click(screen.getByRole("button", { name: /guardar paso/i }));
+    fireEvent.click(screen.getByRole("button", { name: /guardar aumento de peso/i }));
     await waitFor(() => expect(alGuardar).toHaveBeenCalledWith({ ejercicioId: "EJ-025", paso: 50, cargaMinima: null }));
   });
 
   it("TST-F2-012 los botones del paso miden 44 px como mínimo y suben y bajan de a 0,25 kg", () => {
     render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={vi.fn()} />);
-    const mas = screen.getByRole("button", { name: /subir el paso/i });
-    const menos = screen.getByRole("button", { name: /bajar el paso/i });
+    const mas = screen.getByRole("button", { name: /subir el aumento de peso/i });
+    const menos = screen.getByRole("button", { name: /bajar el aumento de peso/i });
     for (const b of [mas, menos]) expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
     fireEvent.click(mas);
-    expect(screen.getByLabelText(/paso de tu equipo/i)).toHaveValue("1,5");
+    expect(screen.getByLabelText(/aumento de peso de tu equipo/i)).toHaveValue("1,5");
     fireEvent.click(menos);
     fireEvent.click(menos);
-    expect(screen.getByLabelText(/paso de tu equipo/i)).toHaveValue("1");
+    expect(screen.getByLabelText(/aumento de peso de tu equipo/i)).toHaveValue("1");
   });
 });
 
@@ -95,7 +95,7 @@ describe("ejercicio propio (REQ-F2-07)", () => {
     fireEvent.change(screen.getByLabelText(/patrón o zona/i), { target: { value: "tirón" } });
     fireEvent.change(screen.getByLabelText(/^equipo/i), { target: { value: "máquina" } });
     fireEvent.click(screen.getByLabelText(/repeticiones/i));
-    fireEvent.change(screen.getByLabelText(/^paso/i), { target: { value: "2,5" } });
+    fireEvent.change(screen.getByLabelText(/^aumento de peso/i), { target: { value: "2,5" } });
   };
 
   it("TST-F2-014 sin zonas declaradas, crea 'Remo en máquina Hammer' con zonas 'ninguna' y queda listo para una rutina y para registrar series", async () => {

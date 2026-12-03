@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F2 · Biblioteca de ejercicios (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.3.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F2, PAR-31, PAR-38, PAR-43, D9, D11). La lista de ejercicios de abajo es la propuesta para D14.
 
-Changelog: 0.5.0 (2026-12-03) D60: REQ-F2-11 Filtro por tipo con opciones visibles y lista con tipo, zona y equipo (TST-F2-024 y 025). 0.4.0 (2026-12-03) D52, D56 y D58 (alcance 0.16.0): REQ-F2-10 Ilustración de cada ejercicio con TST-F2-021 a 023; las ilustraciones propias dejan de estar fuera de alcance. 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
+Changelog: 0.6.0 (2026-12-03) D65: REQ-F2-02 con la máquina multiuso (TST-F2-026 y 027) y REQ-F2-06 se muestra como "Aumento de peso". 0.5.0 (2026-12-03) D60: REQ-F2-11 Filtro por tipo con opciones visibles y lista con tipo, zona y equipo (TST-F2-024 y 025). 0.4.0 (2026-12-03) D52, D56 y D58 (alcance 0.16.0): REQ-F2-10 Ilustración de cada ejercicio con TST-F2-021 a 023; las ilustraciones propias dejan de estar fuera de alcance. 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
 
 ## Historias de usuario
 
@@ -209,7 +209,7 @@ Entonces el control de la biblioteca falla y nombra el ejercicio y el campo
 
 ### REQ-F2-02 · Filtrar por el lugar y el equipo del perfil · Must
 
-EL SISTEMA DEBE proponer, en plantillas, alternativas y recomendaciones, solo ejercicios que se pueden hacer con el lugar y el equipo declarados en el perfil (REQ-F1-05). Los de peso corporal están disponibles en cualquier lugar.
+EL SISTEMA DEBE proponer, en plantillas, alternativas y recomendaciones, solo ejercicios que se pueden hacer con el lugar y el equipo declarados en el perfil (REQ-F1-05). Los de peso corporal están disponibles en cualquier lugar. La máquina multiuso de casa habilita los de polea y las estaciones de extensión de cuádriceps, curl femoral y press de pecho (D65) `[SUPUESTO: lo que trae una máquina multiuso común]`.
 
 #### TST-F2-003 · feliz
 Dado una persona que entrena en casa con mancuernas y bandas
@@ -220,6 +220,16 @@ Entonces todas las opciones usan mancuernas, bandas o peso corporal
 Dado la misma persona
 Cuando se arma su plantilla
 Entonces no aparece ningún ejercicio con barra, máquina, polea ni barra de dominadas
+
+#### TST-F2-026 · feliz
+Dado una persona que entrena en casa con máquina multiuso
+Cuando se arma su plantilla o pide alternativas
+Entonces pueden aparecer los ejercicios de polea, la extensión de cuádriceps, el curl femoral y el press de pecho en máquina
+
+#### TST-F2-027 · negativo
+Dado la misma persona
+Cuando se arma su plantilla
+Entonces no aparecen la prensa de piernas, los fondos en paralelas, el press de hombros en máquina ni los de barra
 
 ### REQ-F2-03 · Alternativas para cada ejercicio de carga alta · Must
 
@@ -271,7 +281,7 @@ Entonces ve las zonas que carga como dato, sin marca de alerta
 
 ### REQ-F2-06 · Paso del equipo editable · Should
 
-EL SISTEMA DEBE permitir cambiar el paso de cada ejercicio entre 0,25 y 5 kg (por ejemplo, si el gimnasio tiene discos chicos); las reglas de F6 usan ese paso.
+EL SISTEMA DEBE permitir cambiar el paso de cada ejercicio entre 0,25 y 5 kg (por ejemplo, si el gimnasio tiene discos chicos); las reglas de F6 usan ese paso. En pantalla se llama "Aumento de peso" (D65).
 
 #### TST-F2-012 · feliz
 Dado el press banca con paso de 1,25 kg

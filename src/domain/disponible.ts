@@ -1,4 +1,4 @@
-// REQ-F2-02 · REQ-F2-03 · REQ-F6-04 · TST-F2-003 · TST-F2-004 · TST-F2-005 · TST-F2-006 · TASK-F2-02
+// REQ-F2-02 · REQ-F2-03 · REQ-F6-04 · TST-F2-003 · TST-F2-004 · TST-F2-005 · TST-F2-006 · TST-F2-026 · TST-F2-027 · TASK-F2-02 · TASK-F2-04
 // `disponible` y `alternativaPara` (DES-F2-02). Funciones puras: el mismo filtro lo usan el armador, las alternativas y
 // las recomendaciones.
 import { ALTERNATIVAS_PAR43, BIBLIOTECA } from "../catalogo/biblioteca";
@@ -7,13 +7,27 @@ import type { Ejercicio, Perfil } from "./tipos";
 
 export type PerfilDisponible = Pick<Perfil, "lugar" | "equipo">;
 
+/** La máquina multiuso de casa (D65): equipo declarado, no un equipo de la biblioteca. */
+export const MAQUINA_MULTIUSO = "máquina multiuso";
+
+/**
+ * [SUPUESTO] Lo que se puede hacer en una máquina multiuso de casa (multigimnasio): todo lo de polea (alta y baja) y estas
+ * estaciones comunes: extensión de cuádriceps, curl femoral y press de pecho. La prensa, las paralelas, los talones, la
+ * abducción, el press de hombros y la bicicleta no se dan por incluidos.
+ */
+export const EN_MULTIUSO: readonly string[] = ["EJ-011", "EJ-022", "EJ-028"];
+
+const enMultiuso = (e: Pick<Ejercicio, "id" | "equipo">) => e.equipo === "polea" || EN_MULTIUSO.includes(e.id);
+
 /**
  * El lugar coincide (o es "gimnasio y casa") y, en casa, el equipo del ejercicio está entre el declarado. Peso corporal
- * siempre. [SUPUESTO] En el gimnasio hay todo el equipo de la biblioteca (también bandas y barra de dominadas).
+ * siempre. [SUPUESTO] En el gimnasio hay todo el equipo de la biblioteca (también bandas y barra de dominadas). Con la
+ * máquina multiuso en casa, también lo de `EN_MULTIUSO` y lo de polea (D65).
  */
-export function disponible(ejercicio: Pick<Ejercicio, "lugar" | "equipo">, perfil: PerfilDisponible): boolean {
+export function disponible(ejercicio: Pick<Ejercicio, "id" | "lugar" | "equipo">, perfil: PerfilDisponible): boolean {
   if (ejercicio.equipo === "peso corporal") return true;
   if (perfil.lugar === "gimnasio") return true;
+  if (perfil.equipo.includes(MAQUINA_MULTIUSO) && enMultiuso(ejercicio)) return true;
   if (ejercicio.lugar === "gimnasio") return false;
   return perfil.equipo.includes(ejercicio.equipo);
 }

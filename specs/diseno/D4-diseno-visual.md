@@ -1,12 +1,12 @@
 ---
-version: 0.6.1
+version: 0.7.0
 ---
 
 # D4 · Diseño visual e ilustraciones (diseño)
 
 Estado: **aprobado por Mauro (2026-12-03, plan con D52 a D58: todas a).** Deriva de `specs/01-alcance.md` 0.16.0 (P6, PAR-63 a PAR-65, PAR-72), REQ-F1-10, REQ-F1-13, REQ-F2-10, REQ-F3-01, REQ-F3-02, REQ-F7-11 y REQ-F7-13. Plan: https://claude.ai/artifact/RmVeSm9WsHDQ7rSM3g778v. Sin librerías nuevas: CSS propio y SVG propio (DES-D1-01).
 
-Changelog: 0.6.1 (2026-12-03) D64 (ajuste de Mauro): las insignias de logros van en la sección Logros, no en Personaje (DES-D4-12). 0.6.0 (2026-12-03) D64: DES-D4-11 (Biblioteca en grilla) y DES-D4-12 (Mi perfil con cabecera, barras e insignias). 0.5.0 (2026-12-03) D63: DES-D4-03 con "Mi perfil" (personaje, logros y editar perfil), "Semana y pausas" dentro del plan y sin pie. 0.4.0 (2026-12-03) D60 (con la revisión crítica: tarjetas ocultas, resumen solo si faltaba el perfil): DES-D4-09 (cuestionario con volver y resumen) y DES-D4-10 (sesión de a un ejercicio y descanso con pausa). 0.3.0 (2026-12-03) D60: navegación de 5 pestañas con Evolución (DES-D4-03) y DES-D4-08 (plan en dos columnas, tarjeta de hoy, semana compacta, filtro de tipo). 0.2.0 (2026-12-03) D59: paleta y tipografía del diseño de v0 de Mauro, navegación lateral en escritorio y DES-D4-07 (goniómetro semanal). 0.1.1 (2026-12-03) DES-D4-04: borrar todo ya limpia `localStorage`. 0.1.0 (2026-12-03) primer borrador, con el plan aprobado.
+Changelog: 0.7.0 (2026-12-03) D65: el emblema y el nombre del encabezado llevan al plan (DES-D4-03). 0.6.1 (2026-12-03) D64 (ajuste de Mauro): las insignias de logros van en la sección Logros, no en Personaje (DES-D4-12). 0.6.0 (2026-12-03) D64: DES-D4-11 (Biblioteca en grilla) y DES-D4-12 (Mi perfil con cabecera, barras e insignias). 0.5.0 (2026-12-03) D63: DES-D4-03 con "Mi perfil" (personaje, logros y editar perfil), "Semana y pausas" dentro del plan y sin pie. 0.4.0 (2026-12-03) D60 (con la revisión crítica: tarjetas ocultas, resumen solo si faltaba el perfil): DES-D4-09 (cuestionario con volver y resumen) y DES-D4-10 (sesión de a un ejercicio y descanso con pausa). 0.3.0 (2026-12-03) D60: navegación de 5 pestañas con Evolución (DES-D4-03) y DES-D4-08 (plan en dos columnas, tarjeta de hoy, semana compacta, filtro de tipo). 0.2.0 (2026-12-03) D59: paleta y tipografía del diseño de v0 de Mauro, navegación lateral en escritorio y DES-D4-07 (goniómetro semanal). 0.1.1 (2026-12-03) DES-D4-04: borrar todo ya limpia `localStorage`. 0.1.0 (2026-12-03) primer borrador, con el plan aprobado.
 
 ## DES-D4-01 · Tokens de color y tema
 
@@ -47,7 +47,7 @@ Cubre: REQ-F1-10
 
 Cubre: REQ-F1-10
 
-- Encabezado fijo arriba con el emblema (DES-D4-05) y el nombre ArgFit.
+- Encabezado fijo arriba con el emblema (DES-D4-05) y el nombre ArgFit; los dos son un solo link al plan (`/`, D65).
 - Navegación inferior fija con 5 pestañas de 44 px o más: Plan (`/`), Biblioteca, Evolución, Mi perfil (`/personaje`) y Mis datos, cada una con ícono SVG y texto, y `aria-current="page"` en la activa (D63). Mis datos sigue como pestaña propia para exportar en 3 toques (REQ-F9-01).
 - Barra de secciones (una `nav` de links, con `aria-current`): en Mi perfil, Personaje (`/personaje`), Logros (`/logros`) y Preferencias (`/perfil`, editar perfil); en el Plan, Plan (`/`) y Semana y pausas (`/semana`). La pestaña activa de la navegación inferior es la del grupo: `/logros` y `/perfil` marcan Mi perfil, `/semana` marca Plan. Las URL no cambian (D63).
 - Sin pie "Más". "Términos y privacidad" se llega desde el aviso del inicio y desde Mis datos, siempre a `/terminos`. Se quitan los links repetidos de las pantallas ("Volver al personaje", "Biblioteca de ejercicios", "Mi perfil", "Logros", "Semana y pausas"). La sesión se abre desde la tarjeta de hoy del plan; no tiene pestaña propia.

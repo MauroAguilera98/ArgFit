@@ -1,12 +1,12 @@
 ---
-version: 0.3.2
+version: 0.3.3
 ---
 
 # D1 · Arquitectura y stack (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, P5, P6, PAR-60 a PAR-67) y de los requisitos aprobados de F1 a F11. Lote 1 de la Fase 3: arquitectura (este archivo), datos (`D2-datos.md`) y motor de reglas (`D3-motor-reglas.md`). Las plantillas de cada día y la lista de misiones van en el lote 2, después de la enmienda de días y tipos de división (alcance y F4).
 
-Changelog: 0.3.2 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.1 (2026-12-02) Tercera revisión crítica: diagrama de registro con serie y bloqueo en una transacción, pedidos del service worker permitidos en el e2e, e2e solo con teclado. 0.3.0 (2026-12-02) Segunda revisión crítica: DES-D1-03 alineado con D2 y D3 (bloqueos, puntajes medidos y misiones del día son hechos guardados), diagrama de dolor con la escritura del bloqueo en la misma transacción, regla de lint contra `console.*` con datos. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: el e2e exige 0 pedidos después de la carga (con o sin cuerpo, también imágenes), CSP con `form-action` y `base-uri`. 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.3 (2026-12-03) D65: el aviso de versión nueva es un recuadro flotante abajo al centro. 0.3.2 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.1 (2026-12-02) Tercera revisión crítica: diagrama de registro con serie y bloqueo en una transacción, pedidos del service worker permitidos en el e2e, e2e solo con teclado. 0.3.0 (2026-12-02) Segunda revisión crítica: DES-D1-03 alineado con D2 y D3 (bloqueos, puntajes medidos y misiones del día son hechos guardados), diagrama de dolor con la escritura del bloqueo en la misma transacción, regla de lint contra `console.*` con datos. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: el e2e exige 0 pedidos después de la carga (con o sin cuerpo, también imágenes), CSP con `form-action` y `base-uri`. 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-D1-01 · Stack confirmado
 
@@ -76,7 +76,7 @@ Cubre: REQ-F2-08, REQ-F5-06, REQ-F9-06
 
 - **Precache:** HTML, JS, CSS, íconos, la biblioteca y las fotos guía de los tests. Nada más. El service worker no guarda ningún dato de la persona (esos viven solo en IndexedDB).
 - **Sin caché en tiempo de ejecución** de otras URLs: la app no pide nada a la red una vez instalada.
-- **Actualización en modo `prompt`:** cuando hay versión nueva, la app muestra "Hay una versión nueva" y la aplica al tocar, salvo que haya una sesión en curso: en ese caso espera a que termine. Así una actualización nunca corta una serie a medio guardar (P3).
+- **Actualización en modo `prompt`:** cuando hay versión nueva, la app muestra "Hay una versión nueva" en un recuadro flotante abajo al centro (encima de la navegación, con la superficie de la app y un borde amarillo que brilla; sin animación con "reducir movimiento", D65) y la aplica al tocar, salvo que haya una sesión en curso: en ese caso espera a que termine. Así una actualización nunca corta una serie a medio guardar (P3).
 - Si otra pestaña tiene abierta una versión vieja de la base, Dexie recibe `versionchange`: esa pestaña cierra la base y pide recargar (D2, DES-D2-05).
 
 ## DES-D1-05 · Nada sale del dispositivo

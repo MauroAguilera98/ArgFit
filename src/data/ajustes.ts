@@ -11,7 +11,7 @@ import { escribir } from "./escribir";
 /** REQ-F2-06: el paso va de 0,25 a 5 kg, de a 0,25. */
 export const PASO_MIN = 25;
 export const PASO_MAX = 500;
-export const MENSAJE_PASO = "El paso va de 0,25 a 5 kg, de a 0,25.";
+export const MENSAJE_PASO = "El aumento de peso va de 0,25 a 5 kg, de a 0,25.";
 export const MENSAJE_CARGA_MINIMA = "La carga mínima va de 0 a 500 kg, de a 0,25.";
 
 export type Validacion = { ok: true; centesimas: Centesimas } | { ok: false; motivo: string };

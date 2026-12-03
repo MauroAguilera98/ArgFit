@@ -11,8 +11,8 @@ export const EDAD_MAX = 100;
 export const MENSAJE_EDAD = `La edad va de ${EDAD_MIN} a ${EDAD_MAX} años.`;
 /** [SUPUESTO] Texto genérico cuando una escritura falla: no lleva datos de la persona ni el detalle del error. */
 export const MENSAJE_ERROR_GUARDAR = "No se pudo guardar. Probá de nuevo; si sigue, recargá la app.";
-export const MENSAJE_EQUIPO = "El MVP necesita al menos mancuernas, bandas o barra de dominadas.";
-export const EQUIPOS_EN_CASA = ["mancuernas", "bandas", "barra de dominadas"] as const;
+export const MENSAJE_EQUIPO = "El MVP necesita al menos mancuernas, bandas, barra de dominadas o máquina multiuso.";
+export const EQUIPOS_EN_CASA = ["mancuernas", "bandas", "barra de dominadas", "máquina multiuso"] as const;
 export const OBJETIVOS = ["fuerza", "movilidad y postura", "equilibrado"] as const;
 export const NIVELES = ["principiante", "intermedio", "avanzado"] as const;
 export const SEXOS = ["mujer", "hombre", "prefiero no decirlo"] as const;

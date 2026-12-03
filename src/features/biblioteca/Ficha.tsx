@@ -78,7 +78,7 @@ export function Ficha({ ejercicio: e, perfil, bloqueados, retirado = false, bibl
         <dd>{e.nivel}</dd>
         <dt>Zonas que carga mucho</dt>
         <dd>{e.cargaAltaPara.length === 0 ? "ninguna" : e.cargaAltaPara.join(", ")}</dd>
-        <dt>Paso</dt>
+        <dt>Aumento de peso</dt>
         <dd>{textoPaso(e)}</dd>
       </dl>
       {ajuste !== undefined && !retirado && (
@@ -146,11 +146,11 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
     <section>
       <h2>Tu equipo</h2>
       <div style={{ display: "flex", alignItems: "end", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" style={boton} aria-label="Bajar el paso" onClick={() => mover(-0.25)}>
+        <button type="button" style={boton} aria-label="Bajar el aumento de peso" onClick={() => mover(-0.25)}>
           −
         </button>
         <label style={{ display: "grid", gap: 4 }}>
-          Paso de tu equipo (kg)
+          Aumento de peso de tu equipo (kg)
           <input
             style={{ ...campo, width: 96 }}
             inputMode="decimal"
@@ -158,7 +158,7 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
             onChange={(e) => setPaso(e.target.value)}
           />
         </label>
-        <button type="button" style={boton} aria-label="Subir el paso" onClick={() => mover(0.25)}>
+        <button type="button" style={boton} aria-label="Subir el aumento de peso" onClick={() => mover(0.25)}>
           +
         </button>
       </div>
@@ -173,7 +173,7 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
       </label>
       {error !== null && <p role="alert">{error}</p>}
       <button className="primario" type="button" style={{ ...boton, marginTop: 8 }} onClick={() => void guardar()}>
-        Guardar paso y carga mínima
+        Guardar aumento de peso y carga mínima
       </button>
     </section>
   );

@@ -1,12 +1,12 @@
 ---
-version: 0.7.0
+version: 0.8.0
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -25,7 +25,7 @@ Changelog: 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del
 | Objetivo | fuerza · movilidad y postura · equilibrado `[SUPUESTO]` | sí | F4 |
 | Nivel de experiencia | principiante · intermedio · avanzado, cada uno con una descripción de una línea (PAR-59), sin opción preseleccionada | sí | F4, F6 |
 | Lugar | gimnasio · casa con equipo | sí | F2, F4 |
-| Equipo en casa | mancuernas · bandas · barra de dominadas (al menos 1) | sí, si el lugar es casa | F2, F4 |
+| Equipo en casa | mancuernas · bandas · barra de dominadas · máquina multiuso (al menos 1, D65) | sí, si el lugar es casa | F2, F4 |
 | Días por semana | 1 a 6 (PAR-58) | sí | F4, F8 |
 | Minutos por sesión | 30 · 45 · 60 | sí | F4 |
 | Trabajo sentado | 6 horas o más por día: sí o no `[SUPUESTO: umbral de 6 h]` | sí | F4 (más postura) |
@@ -143,7 +143,7 @@ Y no avanza
 #### TST-F1-015 · negativo
 Dado que la persona eligió "casa con equipo"
 Cuando no marca ningún equipo
-Entonces el sistema explica que el MVP necesita al menos mancuernas, bandas o barra de dominadas
+Entonces el sistema explica que el MVP necesita al menos mancuernas, bandas, barra de dominadas o máquina multiuso
 Y no avanza
 
 #### TST-F1-016 · borde
