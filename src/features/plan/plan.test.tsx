@@ -1,4 +1,4 @@
-// REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05
+// REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -198,5 +198,26 @@ describe("siguiente paso (REQ-F4-15)", () => {
     verPlan(datos({ vigente: null }));
     expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
     expect(pasoSiguiente(false, true, true)).toBeNull();
+  });
+});
+
+describe("después de entrenar (REQ-F4-16)", () => {
+  it("TST-F4-042 con la sesión de hoy terminada no se ofrece empezarla de nuevo y 'Seguir' lleva al paso que sigue", () => {
+    verPlan(datos({ sesionDeHoy: "terminada" }));
+    expect(screen.queryByRole("link", { name: /empezar a entrenar|Ir a la sesión de hoy/ })).toBeNull();
+    expect(screen.getAllByRole("status").some((e) => /Ya terminaste/.test(e.textContent ?? ""))).toBe(true);
+    expect(screen.getByRole("link", { name: /Seguir: hacer el test/ })).toHaveAttribute("href", "/evaluacion");
+  });
+
+  it("TST-F4-043 con la sesión de hoy en curso, 'Seguir' la retoma", () => {
+    verPlan(datos({ sesionDeHoy: "en curso" }));
+    expect(screen.getByRole("link", { name: "Seguir: retomar la sesión de hoy" })).toHaveAttribute("href", "/sesion");
+    expect(screen.getByRole("link", { name: "Retomar la sesión de hoy" })).toHaveAttribute("href", "/sesion");
+  });
+
+  it("TST-F4-044 una sesión de hoy sin empezar sigue ofreciendo empezar; terminada, nunca", () => {
+    expect(pasoSiguiente(true, true, true, null)?.texto).toBe("Seguir: empezar a entrenar");
+    expect(pasoSiguiente(true, true, true, "terminada")?.href).toBe("/personaje");
+    expect(pasoSiguiente(true, true, false, "terminada")?.href).toBe("/evaluacion");
   });
 });

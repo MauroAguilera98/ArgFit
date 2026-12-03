@@ -1,12 +1,12 @@
 ---
-version: 0.7.0
+version: 0.8.0
 ---
 
 # F4 · Plan semanal (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.8.0 (2026-12-03) Prueba de Mauro: REQ-F4-16 (después de entrenar hoy, "Seguir" no repite la sesión). 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -313,6 +313,25 @@ Entonces "Seguir" lleva a la sesión de hoy
 Dado que la persona todavía no eligió un plan
 Cuando abre "Tu plan"
 Entonces no hay botón "Seguir"
+
+### REQ-F4-16 · Después de entrenar hoy · Must
+
+CUANDO la sesión de fuerza de hoy ya está terminada (completa o incompleta), EL SISTEMA NO DEBE ofrecer empezarla de nuevo en "Tu plan": DEBE decir que ya la terminó y llevar con "Seguir" al paso que sigue (REQ-F4-15). CUANDO está en curso, "Seguir" DEBE retomarla. Medida: 0 enlaces a empezar la sesión de hoy con la sesión de hoy terminada.
+
+#### TST-F4-042 · feliz
+Dado un plan con sesión hoy y esa sesión terminada
+Cuando la persona abre "Tu plan"
+Entonces no hay botón para empezarla, dice que ya la terminó y "Seguir" lleva al siguiente paso
+
+#### TST-F4-043 · borde
+Dado la sesión de hoy en curso
+Cuando la persona abre "Tu plan"
+Entonces "Seguir" la retoma
+
+#### TST-F4-044 · negativo
+Dado un plan con sesión hoy sin empezar
+Cuando la persona abre "Tu plan"
+Entonces "Seguir" ofrece empezar a entrenar; con la sesión terminada nunca lo ofrece
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

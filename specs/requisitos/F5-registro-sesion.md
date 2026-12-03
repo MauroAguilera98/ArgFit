@@ -1,12 +1,12 @@
 ---
-version: 0.3.0
+version: 0.4.0
 ---
 
 # F5 · Registro de sesión (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F5, P3, P6, PAR-02, PAR-07, PAR-11, PAR-34, PAR-40, PAR-55, PAR-61, PAR-66, PAR-67). Las sugerencias de carga y las reacciones al dolor son de F6; la XP, de F7.
 
-Changelog: 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -260,6 +260,20 @@ Entonces la termina sin scroll horizontal y la revisión automática de accesibi
 Dado una persona con lector de pantalla
 Cuando confirma una serie con un valor inválido
 Entonces el lector anuncia el error y el rango válido
+
+### REQ-F5-17 · Explicar el RIR · Should
+
+EL SISTEMA DEBE mostrar, junto al campo del RIR de cada serie, una explicación corta y plegada de qué es el RIR (las repeticiones que quedaban en reserva al terminar la serie), con un ejemplo y la razón por la que se pide. La explicación NO DEBE indicar cuánta carga usar ni dar consejos de salud. Medida: la explicación se abre con 1 toque; 0 indicaciones de carga o de salud en el texto. `[SUPUESTO: el texto lo aprueba Mauro]`
+
+#### TST-F5-035 · feliz
+Dado una serie por registrar
+Cuando la persona toca "¿Qué es el RIR?"
+Entonces se abre la explicación junto al campo del RIR
+
+#### TST-F5-036 · negativo
+Dado el texto de la explicación
+Cuando se revisa
+Entonces define el RIR y no nombra cargas, unidades, dolor ni indicaciones
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

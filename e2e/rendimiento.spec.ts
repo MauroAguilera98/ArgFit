@@ -1,4 +1,4 @@
-// REQ-F5-15 · REQ-F5-03 · TST-F5-031 · TST-F5-032 · TASK-F5-03
+// REQ-F5-15 · REQ-F5-03 · REQ-F4-16 · TST-F5-031 · TST-F5-032 · TASK-F5-03 · TASK-F4-06
 import { expect, test } from "@playwright/test";
 import { generarAnio, llegarAlPlan, sembrar } from "./datos-generados";
 
@@ -17,7 +17,7 @@ test("TST-F5-031 TST-F5-032 con 200 sesiones y 5.000 series la sesión de hoy ab
   expect(datos.series).toHaveLength(5000);
   await sembrar(page, datos);
   await page.reload();
-  await expect(page.getByRole("link", { name: "Ir a la sesión de hoy" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Ir a la sesión de hoy$/ })).toBeVisible();
   await context.setOffline(true);
   const cdp = await context.newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
@@ -25,7 +25,8 @@ test("TST-F5-031 TST-F5-032 con 200 sesiones y 5.000 series la sesión de hoy ab
   // TST-F5-031: desde el toque hasta ver la primera serie con la carga sugerida.
   // Mediana de 5 aperturas (decisión de Mauro, 2026-12-02): el presupuesto sigue en 1 s, pero un pico suelto del
   // servidor de la CI no hace fallar el test. La primera apertura incluye "Empezar"; las otras retoman la sesión.
-  const enlace = page.getByRole("link", { name: "Ir a la sesión de hoy" });
+  // Con la sesión en curso (desde la 2.ª apertura) el enlace dice "Retomar" (REQ-F4-16).
+  const enlace = page.getByRole("link", { name: /^(Ir a|Retomar) la sesión de hoy$/ });
   const carga = page.getByLabel(/^Carga/).first();
   const tiempos: number[] = [];
   for (let i = 0; i < 5; i++) {
