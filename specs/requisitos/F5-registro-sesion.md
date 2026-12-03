@@ -1,12 +1,12 @@
 ---
-version: 0.4.0
+version: 0.5.0
 ---
 
 # F5 · Registro de sesión (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F5, P3, P6, PAR-02, PAR-07, PAR-11, PAR-34, PAR-40, PAR-55, PAR-61, PAR-66, PAR-67). Las sugerencias de carga y las reacciones al dolor son de F6; la XP, de F7.
 
-Changelog: 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.5.0 (2026-12-03) D60: REQ-F5-18 Sesión de a un ejercicio (TST-F5-037 a 039) y REQ-F5-19 Pausar el descanso (TST-F5-040 y 041). 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -274,6 +274,41 @@ Entonces se abre la explicación junto al campo del RIR
 Dado el texto de la explicación
 Cuando se revisa
 Entonces define el RIR y no nombra cargas, unidades, dolor ni indicaciones
+
+### REQ-F5-18 · Sesión de a un ejercicio · Must
+
+MIENTRAS la persona registra una sesión de fuerza, EL SISTEMA DEBE mostrar un ejercicio a la vez con "Ejercicio N de M", las series hechas sobre las series de toda la sesión y el estado de cada ejercicio (hecho, en curso o pendiente), y permitir pasar al ejercicio siguiente o volver al anterior en cualquier momento sin perder lo registrado. Al retomar una sesión, EL SISTEMA DEBE abrir en el primer ejercicio al que le faltan series. EL SISTEMA NO DEBE ocultar un corte por dolor (REQ-F5-10): queda en el ejercicio donde pasó, con su aviso y su alternativa, y sigue ahí al volver. "Terminar sesión" está disponible en cualquier ejercicio.
+
+#### TST-F5-037 · feliz
+Dado una sesión de 3 ejercicios de 3 series cada uno, con una serie hecha del primero
+Cuando la persona abre la sesión
+Entonces ve "Ejercicio 1 de 3" y solo el formulario de ese ejercicio, con "1 de 9 series"
+Y al completar las 3 series ve "Ejercicio hecho" y, con "Siguiente ejercicio", pasa al 2 de 3 sin ver el formulario del primero
+
+#### TST-F5-038 · negativo
+Dado un corte por dolor en el primer ejercicio
+Cuando la persona pasa al segundo y vuelve al primero
+Entonces el corte, su aviso y su alternativa siguen ahí
+Y las series del segundo ejercicio no se mezclan con las del primero
+
+#### TST-F5-039 · borde
+Dado una sesión retomada con el primero y el segundo ejercicio completos
+Cuando la persona la abre
+Entonces ve "Ejercicio 3 de 3"
+
+### REQ-F5-19 · Pausar el descanso · Could
+
+MIENTRAS corre la cuenta regresiva del descanso (REQ-F5-12), EL SISTEMA DEBE permitir pausarla y seguirla. En pausa, la cuenta no avanza y no suena el aviso.
+
+#### TST-F5-040 · feliz
+Dado la cuenta de descanso con 60 s restantes
+Cuando la persona toca "Pausar", espera y toca "Seguir"
+Entonces la cuenta se quedó en 60 s mientras estuvo en pausa y sigue desde ahí
+
+#### TST-F5-041 · negativo
+Dado la cuenta pausada
+Cuando la persona confirma la serie siguiente
+Entonces la serie se guarda igual y la cuenta vuelve a empezar, sin quedar en pausa
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 
