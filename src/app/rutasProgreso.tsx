@@ -78,8 +78,9 @@ const useHechos = (db: ArgFitDb) => useLiveQuery(() => leerHechos(db), [db]);
 export function PersonajeRuta({ base }: { base: Base }) {
   const h = useHechos(base.db);
   const personaje = useMemo(() => (h === undefined ? null : personajeDe(h, Date.now())), [h]);
+  const filas = useMemo(() => (h === undefined ? [] : filasDeLogros(h, Date.now())), [h]);
   if (personaje === null) return null;
-  return <Personaje personaje={personaje} />;
+  return <Personaje personaje={personaje} logros={filas} />;
 }
 
 export function EvolucionRuta({ base }: { base: Base }) {

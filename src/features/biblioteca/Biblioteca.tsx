@@ -1,13 +1,15 @@
-// REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02
+// TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02
 // Lista de la biblioteca con búsqueda, filtros y marca de carga alta para las zonas declaradas (DES-F2-02, DES-F2-03).
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { alternativaPara } from "../../domain/disponible";
 import { cargaAltaPara } from "../../domain/progresion/zonas";
 import type { Ejercicio, EjercicioPropio, Perfil } from "../../domain/tipos";
-import { boton, campo, lista, pantalla } from "../estilos";
+import { boton, campo, pantalla } from "../estilos";
 import { buscar, crearIndice, type Filtros, opcionesDeFiltros, propioComoFicha } from "./buscar";
+
+const IlustracionTarjeta = lazy(() => import("./IlustracionTarjeta"));
 
 export type PerfilBiblioteca = Pick<Perfil, "lugar" | "equipo" | "zonasSensibles">;
 
@@ -69,13 +71,29 @@ export function Biblioteca({
       <h1>Biblioteca</h1>
       <label style={{ display: "grid", gap: 4 }}>
         Buscar ejercicio
-        <input
-          type="search"
-          style={campo}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          autoComplete="off"
-        />
+        <span className="buscador">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="11" cy="11" r="6" />
+            <path d="M16 16l4 4" />
+          </svg>
+          <input
+            type="search"
+            style={campo}
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            autoComplete="off"
+          />
+          {texto !== "" && (
+            <button
+              type="button"
+              className="buscador-limpiar"
+              aria-label="Limpiar búsqueda"
+              onClick={() => setTexto("")}
+            >
+              ×
+            </button>
+          )}
+        </span>
       </label>
       <fieldset className="chips-tipo">
         <legend>Tipo</legend>
@@ -127,16 +145,16 @@ export function Biblioteca({
           Crear un ejercicio propio
         </button>
       ) : (
-        <ul style={lista}>
+        <ul className="grilla-ejercicios">
           {resultados.map((e) => {
             const choca = cargaAltaPara(e, zonas);
             const alt = abiertas.has(e.id) ? alternativaPara(e, zonas, perfil, bloqueados, null, biblioteca) : null;
             return (
-              <li key={e.id} className="tarjeta">
-                <Link
-                  href={`/biblioteca/${e.id}`}
-                  style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}
-                >
+              <li key={e.id} className="tarjeta tarjeta-ejercicio">
+                <Suspense fallback={<div className="tarjeta-imagen" aria-hidden="true" />}>
+                  <IlustracionTarjeta id={e.id} nombre={e.nombre} tipo={e.tipo} />
+                </Suspense>
+                <Link href={`/biblioteca/${e.id}`} className="tarjeta-nombre">
                   {e.nombre}
                 </Link>
                 <div className="texto-suave">

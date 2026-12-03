@@ -1,4 +1,4 @@
-// REQ-F11-04 · REQ-F7-11 · REQ-F7-12 · TST-F11-007 · TST-F11-008 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01 · TASK-F11-01
+// REQ-F11-04 · REQ-F7-11 · REQ-F7-12 · TST-F11-007 · TST-F11-008 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01 · TASK-F11-01 · TASK-D4-22
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { filasDeLogros } from "../../domain/logros";
 import { festejoPendiente, fusionarMarca, type HechosPersonaje, marcaDe, personajeDe } from "../../domain/personaje";
 import { sumarDias } from "../../domain/tiempo";
-import type { Atributo, Plan, PuntajeMedido, Serie, Sesion } from "../../domain/tipos";
+import type { Atributo, DiaLogico, Plan, PuntajeMedido, Serie, Sesion } from "../../domain/tipos";
 import { nivelDe } from "../../domain/xp";
 import { Logros } from "../logros/Logros";
 import { Festejo } from "./Festejo";
@@ -168,5 +168,28 @@ describe("pantalla de logros (REQ-F11-04)", () => {
     expect(screen.getByText(/Todavía no ganaste logros/)).toBeInTheDocument();
     expect(screen.getAllByRole("listitem").every((li) => /^Pendiente: /.test(li.textContent ?? ""))).toBe(true);
     expect(document.body.textContent).not.toMatch(/fallaste|perdiste|culpa/i);
+  });
+});
+
+describe("insignias de logros en Mi perfil (D64)", () => {
+  it("TST-F7-029 los logros ganados y los pendientes se distinguen por texto, no solo por el ícono", () => {
+    const filas = [
+      { id: "L1", titulo: "Primera sesión", condicion: "c", fecha: "2026-12-01" as DiaLogico, progreso: null },
+      { id: "L2", titulo: "10 sesiones", condicion: "c", fecha: null, progreso: { actual: 1, meta: 10 } },
+    ];
+    render(<Personaje personaje={personajeDe(unAnio(), HOY)} logros={filas} />);
+    const sec = screen.getByRole("heading", { name: "Insignias" }).closest("section") as HTMLElement;
+    expect(sec).toHaveTextContent("1 de 2 ganadas");
+    const items = within(sec).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Primera sesión, ganada");
+    expect(items[1]).toHaveTextContent("10 sesiones, pendiente");
+  });
+
+  it("TST-F7-029 sin logros no hay sección de insignias; el atributo sin medir tiene su barra vacía", () => {
+    const p = personajeDe({ ...unAnio(), puntajes: [] }, HOY);
+    render(<Personaje personaje={p} />);
+    expect(screen.queryByRole("heading", { name: "Insignias" })).toBeNull();
+    for (const barra of screen.getAllByRole("progressbar", { name: /sin medir/ }))
+      expect(barra).toHaveAttribute("value", "0");
   });
 });
