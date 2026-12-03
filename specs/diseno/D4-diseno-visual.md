@@ -113,5 +113,5 @@ Cubre: REQ-F1-14
 Cubre: REQ-F5-18, REQ-F5-19
 
 - `Sesion.tsx` guarda en estado el ejercicio actual (índice en `fichas`) y dibuja solo su tarjeta (series hechas, formulario de la serie, `CorteDolor`, "Ejercicio hecho"). Arriba: "Ejercicio N de M", "X de Y series" con una barra `progress` y la lista de ejercicios como botones que saltan a uno (estado en texto: hecho, en curso, pendiente). Abajo: "Anterior" y "Siguiente ejercicio". Los servicios, el guardado idempotente, los cortes y las alternativas no cambian: la pantalla solo decide qué tarjeta se ve.
-- Inicial: el primer ejercicio con series que faltan y sin corte pendiente; si todos están completos, el último.
+- Inicial: el primer ejercicio que no está hecho; un ejercicio cortado por dolor cuenta como no hecho, así su aviso se ve al retomar. Si todos están hechos, el último.
 - El descanso (`Descanso.tsx`) suma "Pausar" y "Seguir": al pausar guarda los segundos restantes y detiene la cuenta; al seguir recalcula el fin. Cada serie confirmada reinicia la cuenta sin pausa (REQ-F5-12, `key`).
