@@ -1,12 +1,12 @@
 ---
-version: 0.10.0
+version: 0.11.0
 ---
 
 # Lotes de la Fase 5 (orden de implementación)
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** 45 TASK en 11 archivos (`specs/tareas/`). Una rama y un PR por lote (`lote/<n>-<tema>`); Mauro revisa y mergea. Dentro de un lote, las TASK van en el orden de la tabla cuando una depende de otra del mismo lote. Las críticas llevan dos verificadores críticos; las demás, uno.
 
-Changelog: 0.10.0 (2026-12-03) lote 16: TASK-D4-20 (D63). 0.9.0 (2026-12-03) lote 15: TASK-F4-08 (D62). 0.8.0 (2026-12-03) lote 15: TASK-F4-07 (días por sesión, D61). 0.7.0 (2026-12-03) lote 14: cuestionario con resumen y sesión de a un ejercicio (D60). 0.6.0 (2026-12-03) lote 13: resto del brief de v0 en pantallas no críticas (D60). 0.5.0 (2026-12-03) lote 12: diseño de v0 de Mauro (D59). 0.4.1 (2026-12-03) se unen la 0.4.0 (lotes 10 y 11) y la 0.3.2 de main (lote 9 suma TASK-F4-06 y TASK-F5-05). 0.4.0 (2026-12-03) lotes 10 (diseño visual) y 11 (ilustraciones), D52 a D58. 0.3.2 (2026-12-03) lote 9 suma TASK-F4-06 y TASK-F5-05 (prueba de Mauro). 0.3.1 (2026-12-03) lote 9 suma TASK-F4-05 (arreglos de "Tu plan" de la prueba). 0.3.0 (2026-12-02) lote 9 (grupo de prueba, D47 a D49). 0.2.0 (2026-12-02) lote 8 (F12, después del MVP). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.11.0 (2026-12-03) lote 17: TASK-D4-21 y 22 (D64). 0.10.0 (2026-12-03) lote 16: TASK-D4-20 (D63). 0.9.0 (2026-12-03) lote 15: TASK-F4-08 (D62). 0.8.0 (2026-12-03) lote 15: TASK-F4-07 (días por sesión, D61). 0.7.0 (2026-12-03) lote 14: cuestionario con resumen y sesión de a un ejercicio (D60). 0.6.0 (2026-12-03) lote 13: resto del brief de v0 en pantallas no críticas (D60). 0.5.0 (2026-12-03) lote 12: diseño de v0 de Mauro (D59). 0.4.1 (2026-12-03) se unen la 0.4.0 (lotes 10 y 11) y la 0.3.2 de main (lote 9 suma TASK-F4-06 y TASK-F5-05). 0.4.0 (2026-12-03) lotes 10 (diseño visual) y 11 (ilustraciones), D52 a D58. 0.3.2 (2026-12-03) lote 9 suma TASK-F4-06 y TASK-F5-05 (prueba de Mauro). 0.3.1 (2026-12-03) lote 9 suma TASK-F4-05 (arreglos de "Tu plan" de la prueba). 0.3.0 (2026-12-02) lote 9 (grupo de prueba, D47 a D49). 0.2.0 (2026-12-02) lote 8 (F12, después del MVP). 0.1.0 (2026-12-02) primer borrador.
 
 | Lote | Tema | TASK | Críticas | Depende de |
 |---|---|---|---|---|
@@ -25,6 +25,7 @@ Changelog: 0.10.0 (2026-12-03) lote 16: TASK-D4-20 (D63). 0.9.0 (2026-12-03) lot
 | 13 | Plan, biblioteca y navegación de v0 (D60) | TASK-D4-14, TASK-D4-15, TASK-D4-16 | 0 de 3 | lote 12 |
 | 14 | Cuestionario y sesión de v0 (D60, críticos) | TASK-D4-17, TASK-D4-18, TASK-D4-19 | 0 de 3 | lote 13 |
 | 16 | Navegación sin duplicados (D63) | TASK-D4-20 | 0 de 1 | lote 13 |
+| 17 | Biblioteca en grilla y Mi perfil de referencia (D64) | TASK-D4-21, TASK-D4-22 | 0 de 2 | lote 16 |
 
 Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
 

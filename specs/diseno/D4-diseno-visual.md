@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.1
 ---
 
 # D4 · Diseño visual e ilustraciones (diseño)
 
 Estado: **aprobado por Mauro (2026-12-03, plan con D52 a D58: todas a).** Deriva de `specs/01-alcance.md` 0.16.0 (P6, PAR-63 a PAR-65, PAR-72), REQ-F1-10, REQ-F1-13, REQ-F2-10, REQ-F3-01, REQ-F3-02, REQ-F7-11 y REQ-F7-13. Plan: https://claude.ai/artifact/RmVeSm9WsHDQ7rSM3g778v. Sin librerías nuevas: CSS propio y SVG propio (DES-D1-01).
 
-Changelog: 0.5.0 (2026-12-03) D63: DES-D4-03 con "Mi perfil" (personaje, logros y editar perfil), "Semana y pausas" dentro del plan y sin pie. 0.4.0 (2026-12-03) D60 (con la revisión crítica: tarjetas ocultas, resumen solo si faltaba el perfil): DES-D4-09 (cuestionario con volver y resumen) y DES-D4-10 (sesión de a un ejercicio y descanso con pausa). 0.3.0 (2026-12-03) D60: navegación de 5 pestañas con Evolución (DES-D4-03) y DES-D4-08 (plan en dos columnas, tarjeta de hoy, semana compacta, filtro de tipo). 0.2.0 (2026-12-03) D59: paleta y tipografía del diseño de v0 de Mauro, navegación lateral en escritorio y DES-D4-07 (goniómetro semanal). 0.1.1 (2026-12-03) DES-D4-04: borrar todo ya limpia `localStorage`. 0.1.0 (2026-12-03) primer borrador, con el plan aprobado.
+Changelog: 0.6.1 (2026-12-03) D64 (ajuste de Mauro): las insignias de logros van en la sección Logros, no en Personaje (DES-D4-12). 0.6.0 (2026-12-03) D64: DES-D4-11 (Biblioteca en grilla) y DES-D4-12 (Mi perfil con cabecera, barras e insignias). 0.5.0 (2026-12-03) D63: DES-D4-03 con "Mi perfil" (personaje, logros y editar perfil), "Semana y pausas" dentro del plan y sin pie. 0.4.0 (2026-12-03) D60 (con la revisión crítica: tarjetas ocultas, resumen solo si faltaba el perfil): DES-D4-09 (cuestionario con volver y resumen) y DES-D4-10 (sesión de a un ejercicio y descanso con pausa). 0.3.0 (2026-12-03) D60: navegación de 5 pestañas con Evolución (DES-D4-03) y DES-D4-08 (plan en dos columnas, tarjeta de hoy, semana compacta, filtro de tipo). 0.2.0 (2026-12-03) D59: paleta y tipografía del diseño de v0 de Mauro, navegación lateral en escritorio y DES-D4-07 (goniómetro semanal). 0.1.1 (2026-12-03) DES-D4-04: borrar todo ya limpia `localStorage`. 0.1.0 (2026-12-03) primer borrador, con el plan aprobado.
 
 ## DES-D4-01 · Tokens de color y tema
 
@@ -117,3 +117,19 @@ Cubre: REQ-F5-18, REQ-F5-19
 - `Sesion.tsx` guarda en estado el ejercicio actual (índice en `fichas`) y muestra solo su tarjeta (series hechas, formulario de la serie, `CorteDolor`, "Ejercicio hecho"); las demás tarjetas siguen montadas y ocultas (`hidden`), así no se pierde su estado, por ejemplo la zona por declarar de un corte por dolor. Arriba: "Ejercicio N de M", "X de Y series" con una barra `progress` y la lista de ejercicios como botones que saltan a uno (estado en texto: hecho, en curso, pendiente). Abajo: "Anterior" y "Siguiente ejercicio". Los servicios, el guardado idempotente, los cortes y las alternativas no cambian: la pantalla solo decide qué tarjeta se ve.
 - Inicial: el primer ejercicio que no está hecho; un ejercicio cortado por dolor cuenta como no hecho, así su aviso se ve al retomar. Si todos están hechos, el último.
 - El descanso (`Descanso.tsx`) suma "Pausar" y "Seguir": al pausar guarda los segundos restantes y detiene la cuenta (con la cuenta ya vencida no hay pausa); al seguir recalcula el fin. Cada serie confirmada reinicia la cuenta sin pausa (REQ-F5-12, `key`).
+
+## DES-D4-11 · Biblioteca en grilla
+
+Cubre: REQ-F2-11, REQ-F2-10
+
+- Los ejercicios se ven como tarjetas en una grilla de 2 columnas en el celular (3 desde 600 px y 4 desde 960 px), cada una con la imagen arriba, el nombre en negrita y debajo tipo, patrón y equipo. La búsqueda lleva un ícono de lupa y un botón para limpiarla; los filtros de tipo siguen como chips y el activo se ve relleno (D64).
+- La imagen es la ilustración propia del ejercicio, cargada con la misma carga diferida que la ficha (PAR-62, no entra en el JS inicial); los ejercicios sin ilustración muestran un espacio limpio con la inicial del tipo. Las fotos reales quedan para antes del lanzamiento público (D60).
+- La marca "Carga alta para …" y "Ver alternativa" siguen dentro de la tarjeta. Sin resultados, el aviso y el botón de crear un ejercicio propio no cambian.
+
+## DES-D4-12 · Mi perfil con cabecera y barras, e insignias en Logros
+
+Cubre: REQ-F7-11, REQ-F11-04
+
+- Cabecera: una insignia circular con el nivel, "Nivel N" y los XP; debajo, la barra de progreso al nivel siguiente. No hay avatar ni nombre porque la app no los guarda (D64).
+- Atributos: cada uno con su nombre, el puntaje y rango escritos y una barra proporcional al puntaje; sin medir se ve la barra vacía y "sin medir". El detalle de dónde sale cada número sigue.
+- Insignias de logros, en la sección Logros (arriba de la lista, no en Personaje; ajuste de Mauro): una cuadrícula con todos los logros; los ganados con una medalla, los pendientes con un candado y atenuados. El estado va escrito (no solo el ícono) y la lista completa con fechas y avances sigue en la sección Logros.

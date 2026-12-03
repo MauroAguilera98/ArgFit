@@ -1,4 +1,4 @@
-// REQ-F7-11 · TST-F7-028 · TST-F7-029 · TASK-F7-01
+// REQ-F7-11 · TST-F7-028 · TST-F7-029 · TASK-F7-01 · TASK-D4-22
 // Pantalla de personaje (DES-D1-06): nivel, XP actual y la que falta, y los 5 atributos con puntaje y rango en texto (no solo
 // en color). Cada número trae de dónde sale (la regla y los datos de la última medida). No calcula nada: muestra lo que
 // devuelve `personajeDe`.
@@ -9,7 +9,10 @@ export function Personaje({ personaje: p }: { personaje: DatosPersonaje }) {
   return (
     <main style={pantalla}>
       <h1>Tu personaje</h1>
-      <section aria-labelledby="titulo-nivel">
+      <section aria-labelledby="titulo-nivel" className="tarjeta cabecera-perfil">
+        <span className="insignia-nivel" aria-hidden="true">
+          {p.nivel}
+        </span>
         <h2 id="titulo-nivel">Nivel {p.nivel}</h2>
         <p>
           {p.xp} XP en total.{" "}
@@ -21,7 +24,7 @@ export function Personaje({ personaje: p }: { personaje: DatosPersonaje }) {
           max={p.xpEnNivel + p.xpParaSiguiente || 1}
           value={p.xpEnNivel}
           aria-label={`Progreso al nivel ${p.nivel + 1}`}
-          style={{ width: "100%", height: 16 }}
+          className="barra-nivel"
         />
         {p.explicacion.length > 0 && (
           <details>
@@ -43,6 +46,12 @@ export function Personaje({ personaje: p }: { personaje: DatosPersonaje }) {
               {a.puntaje === null || a.rango === null
                 ? "sin medir"
                 : `${a.puntaje} de 100, rango ${a.rango}${a.aRevalidar ? " (a revalidar con una medida nueva)" : ""}`}
+              <progress
+                className="barra-atributo"
+                max={100}
+                value={a.puntaje ?? 0}
+                aria-label={`${a.nombre}: ${a.puntaje === null ? "sin medir" : `${a.puntaje} de 100`}`}
+              />
               <details>
                 <summary style={{ minHeight: 44 }}>De dónde sale {a.nombre}</summary>
                 <p>{a.regla}</p>

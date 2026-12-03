@@ -1,4 +1,4 @@
-// REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02
+// REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -154,5 +154,26 @@ describe("filtro de tipo visible (REQ-F2-11)", () => {
     expect(screen.getByRole("button", { name: "Crear un ejercicio propio" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Todos" }));
     expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
+  });
+});
+
+describe("grilla de tarjetas (D64)", () => {
+  it("TST-F2-024 la lista es una grilla y el botón de limpiar vacía la búsqueda", () => {
+    render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={() => {}} />);
+    expect(screen.queryByRole("button", { name: "Limpiar búsqueda" })).toBeNull();
+    const caja = screen.getByLabelText("Buscar ejercicio");
+    fireEvent.change(caja, { target: { value: "jalon" } });
+    expect(screen.getAllByRole("listitem").every((li) => li.classList.contains("tarjeta-ejercicio"))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Limpiar búsqueda" }));
+    expect(caja).toHaveValue("");
+  });
+
+  it("TST-F2-025 cada tarjeta trae su link con el nombre del ejercicio", () => {
+    render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={() => {}} />);
+    const sentadilla = ej("EJ-001");
+    expect(screen.getByRole("link", { name: sentadilla.nombre })).toHaveAttribute(
+      "href",
+      `/biblioteca/${sentadilla.id}`,
+    );
   });
 });
