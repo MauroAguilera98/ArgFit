@@ -1,0 +1,10 @@
+// REQ-F9-10 · TASK-F9-03 (D47): la app del grupo de prueba como Worker de solo archivos estáticos en Cloudflare.
+// Sin código de servidor: Cloudflare sirve `dist/` tal cual, con `public/_headers` (noindex) aplicado.
+{
+  "name": "argfit",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

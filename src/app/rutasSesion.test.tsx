@@ -13,6 +13,7 @@ import type { EstadoInicio } from "../data/inicio";
 import { guardarRutina } from "../data/rutinas";
 import { idDeSerie } from "../data/series";
 import { editarSesion, empezarSesion } from "../data/sesiones";
+import { HORA_DE_CORTE } from "../domain/tiempo";
 import type { Ejercicio, Serie, Sesion } from "../domain/tipos";
 import { Sesion as PantallaSesion } from "../features/sesion/Sesion";
 import { alternativaDe, armarFichas, conHistoria, crearServiciosSesion, leerEntorno, SesionRuta } from "./rutasSesion";
@@ -338,7 +339,10 @@ describe("empezar la sesión (REQ-F5-01)", () => {
   ];
   /** Una rutina de 2 días con entrenamiento hoy y otro día de la semana. */
   async function conRutinaDeHoy() {
-    const hoy = new Date().getDay() === 0 ? 7 : new Date().getDay();
+    // El día de la rutina es el día lógico (PAR-55, corte a las 04:00), no el del calendario: entre las 00:00 y
+    // las 04:00 todavía es el día anterior.
+    const referencia = new Date(Date.now() - HORA_DE_CORTE * 60 * 60_000);
+    const hoy = referencia.getDay() === 0 ? 7 : referencia.getDay();
     await guardarRutina(db, base.generacion, {
       rutina: { id: "r1", nombre: "Mi rutina", origen: "propia" },
       versionId: "v1",
