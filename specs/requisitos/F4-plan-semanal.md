@@ -1,12 +1,12 @@
 ---
-version: 0.13.0
+version: 0.14.0
 ---
 
 # F4 · Plan semanal (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.13.0 (2026-12-03) D66: creador de rutinas: Mis rutinas (REQ-F4-19), división o en blanco (REQ-F4-20), días con nombre y grupos musculares (REQ-F4-21), panel para añadir ejercicios (REQ-F4-22) y resumen fijo (REQ-F4-23), TST-F4-054 a 063. 0.12.0 (2026-12-03) D62: REQ-F4-10 sin pantalla para mover una sesión de una semana; REQ-F4-14 pasa a la fila compacta de la semana (TST-F4-037 y 038 reescritos). 0.11.0 (2026-12-03) D61: REQ-F4-10 con el día elegido por sesión (TST-F4-049 y 050) y REQ-F4-11 con recuadro opcional de movilidad con días propios y repetibles (TST-F4-051 a 053). 0.10.0 (2026-12-03) D60: REQ-F4-18 Sesión de hoy y semana de un vistazo (TST-F4-047 y 048). 0.9.0 (2026-12-03) D59: REQ-F4-17 Progreso de la semana en el plan, con TST-F4-045 y 046. 0.8.0 (2026-12-03) Prueba de Mauro: REQ-F4-16 (después de entrenar hoy, "Seguir" no repite la sesión). 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.14.0 (2026-12-03) D68: REQ-F4-06 con el triángulo de atención (TST-F4-068 y 069), REQ-F4-21 con íconos centrados (TST-F4-064 y 065) y REQ-F4-22 con partes del cuerpo, sin "Movilidad" en los grupos y ejercicios elegidos aparte (TST-F4-061 reescrito, TST-F4-066 y 067). 0.13.0 (2026-12-03) D66: creador de rutinas: Mis rutinas (REQ-F4-19), división o en blanco (REQ-F4-20), días con nombre y grupos musculares (REQ-F4-21), panel para añadir ejercicios (REQ-F4-22) y resumen fijo (REQ-F4-23), TST-F4-054 a 063. 0.12.0 (2026-12-03) D62: REQ-F4-10 sin pantalla para mover una sesión de una semana; REQ-F4-14 pasa a la fila compacta de la semana (TST-F4-037 y 038 reescritos). 0.11.0 (2026-12-03) D61: REQ-F4-10 con el día elegido por sesión (TST-F4-049 y 050) y REQ-F4-11 con recuadro opcional de movilidad con días propios y repetibles (TST-F4-051 a 053). 0.10.0 (2026-12-03) D60: REQ-F4-18 Sesión de hoy y semana de un vistazo (TST-F4-047 y 048). 0.9.0 (2026-12-03) D59: REQ-F4-17 Progreso de la semana en el plan, con TST-F4-045 y 046. 0.8.0 (2026-12-03) Prueba de Mauro: REQ-F4-16 (después de entrenar hoy, "Seguir" no repite la sesión). 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -125,7 +125,7 @@ Entonces la sesión no tiene cierre de postura propuesto
 
 ### REQ-F4-06 · Aviso de patrón faltante · Must
 
-SI a la rutina de la semana le falta alguno de los patrones empuje, tirón, piernas, bisagra de cadera o core, ENTONCES EL SISTEMA DEBE avisarlo con 1 a 3 ejercicios sugeridos para cubrirlo, sin carga alta para las zonas declaradas y con el equipo disponible.
+SI a la rutina de la semana le falta alguno de los patrones empuje, tirón, piernas, bisagra de cadera o core, ENTONCES EL SISTEMA DEBE avisarlo con 1 a 3 ejercicios sugeridos para cubrirlo, sin carga alta para las zonas declaradas y con el equipo disponible. Cada aviso empieza con un triángulo de atención amarillo, que acompaña al texto y no lo reemplaza.
 
 #### TST-F4-012 · feliz
 Dado una rutina propia con empuje, tirón, piernas y core
@@ -141,6 +141,17 @@ Entonces no ve ningún aviso de patrón
 Dado una persona de casa con solo barra de dominadas y zona lumbar a la que le falta bisagra
 Cuando ve el aviso
 Entonces las sugerencias son de peso corporal sin carga alta lumbar, como puente de glúteos
+
+#### TST-F4-068 · feliz
+Dado una rutina propia a la que le falta bisagra de cadera
+Cuando la persona ve el aviso
+Entonces el aviso empieza con un triángulo amarillo
+Y el texto dice "A tu semana le falta bisagra de cadera" con sus sugerencias
+
+#### TST-F4-069 · negativo
+Dado una rutina con los 5 patrones
+Cuando la persona ve la pantalla
+Entonces no aparece ningún triángulo de atención
 
 ### REQ-F4-07 · Editar la rutina cuando quiera · Must
 
@@ -424,7 +435,7 @@ Y si cancela, la rutina sigue con los 4 días y sus ejercicios
 
 ### REQ-F4-21 · Días con nombre y grupos musculares · Should
 
-EL SISTEMA DEBE mostrar en cada día de la rutina su nombre editable (1 a 30 caracteres), los grupos musculares principales y secundarios que salen de sus ejercicios (REQ-F2-01) y acciones para agregar, duplicar, subir, bajar y quitar el día, y para subir, bajar y quitar cada ejercicio. SI se quita un día con ejercicios, ENTONCES EL SISTEMA DEBE pedir confirmación. Con 6 días, agregar y duplicar quedan deshabilitados por el día de descanso (PAR-58).
+EL SISTEMA DEBE mostrar en cada día de la rutina su nombre editable (1 a 30 caracteres), los grupos musculares principales y secundarios que salen de sus ejercicios (REQ-F2-01) y acciones para agregar, duplicar, subir, bajar y quitar el día, y para subir, bajar y quitar cada ejercicio. Subir y bajar se muestran como flechas y quitar como un tacho de basura rojo; los tres, centrados en la fila y con la misma separación, cada uno con su nombre para el lector de pantalla ("Subir <ejercicio>", "Bajar <ejercicio>", "Quitar <ejercicio>"). SI se quita un día con ejercicios, ENTONCES EL SISTEMA DEBE pedir confirmación. Con 6 días, agregar y duplicar quedan deshabilitados por el día de descanso (PAR-58).
 
 #### TST-F4-058 · feliz
 Dado un día "Empuje" con press de banca y press militar
@@ -438,9 +449,20 @@ Cuando la persona intenta agregar o duplicar un día, o quita el de 3 ejercicios
 Entonces agregar y duplicar están deshabilitados con el motivo
 Y quitar el día pide confirmación antes de borrarlo
 
+#### TST-F4-064 · feliz
+Dado un día con 3 ejercicios
+Cuando la persona ve la fila del segundo
+Entonces ve una flecha hacia arriba, una hacia abajo y un tacho de basura rojo, centrados y con la misma separación
+Y el lector de pantalla los anuncia como "Subir <ejercicio>", "Bajar <ejercicio>" y "Quitar <ejercicio>"
+
+#### TST-F4-065 · negativo
+Dado el mismo día
+Cuando la persona ve la fila del primero y la del último
+Entonces la flecha hacia arriba del primero y la flecha hacia abajo del último están deshabilitadas
+
 ### REQ-F4-22 · Añadir ejercicios sin salir del creador · Should
 
-EL SISTEMA DEBE ofrecer, dentro del creador y para el día que se está editando, un panel de ejercicios de la biblioteca y propios con búsqueda por nombre, grupo muscular y tipo (fuerza, movilidad, postura), con el filtro de grupos del día puesto de entrada si salió de una división, y un botón "Añadir" en cada resultado que suma el ejercicio sin cerrar el panel. El ejercicio entra con los valores iniciales de la rutina propia y editables; los ejercicios por tiempo piden segundos y no reps. SI el ejercicio ya está en ese día, ENTONCES EL SISTEMA DEBE avisarlo y sumarlo igual si la persona confirma. Los de carga alta para una zona declarada quedan marcados (REQ-F4-03) y los bloqueados por dolor pasan por el desbloqueo (REQ-F6-05).
+EL SISTEMA DEBE ofrecer, dentro del creador y para el día que se está editando, un panel de ejercicios de la biblioteca y propios con búsqueda por nombre, grupo muscular y tipo (fuerza, movilidad, postura), con el filtro de grupos del día puesto de entrada si salió de una división, y un botón "Añadir" en cada resultado que suma el ejercicio sin cerrar el panel. Los grupos no incluyen "Movilidad" (ya está en el tipo). Los ejercicios de movilidad y de postura dicen de qué parte del cuerpo son, junto al tipo ("Movilidad · Cadera", "Postura · Espalda alta") `[SUPUESTO: en movilidad, la zona de la ficha; en postura, su primer músculo]`. Los ejercicios que el día ya tiene salen de la lista general y se muestran en un recuadro aparte, "Ya elegidos", que se abre y se cierra, con un botón para quitar cada uno. El ejercicio entra con los valores iniciales de la rutina propia y editables; los ejercicios por tiempo piden segundos y no reps. Los de carga alta para una zona declarada quedan marcados (REQ-F4-03) y los bloqueados por dolor pasan por el desbloqueo (REQ-F6-05).
 
 #### TST-F4-060 · feliz
 Dado el día "Pierna" con el panel abierto
@@ -450,9 +472,21 @@ Y el panel sigue abierto en el mismo día
 
 #### TST-F4-061 · negativo
 Dado el día "Pierna" que ya tiene la sentadilla goblet
-Cuando la persona la añade de nuevo
-Entonces el sistema avisa que ya está en ese día
-Y solo la suma si confirma
+Cuando la persona abre el panel
+Entonces la sentadilla goblet no está en la lista general
+Y aparece en el recuadro "Ya elegidos (1)", donde se puede quitar
+
+#### TST-F4-066 · feliz
+Dado el panel de ejercicios con tipo "Movilidad" y un ejercicio de cadera y otro de postura de espalda alta
+Cuando la persona ve los resultados
+Entonces el de cadera dice "Movilidad · Cadera"
+Y el de postura dice "Postura · Espalda alta"
+
+#### TST-F4-067 · negativo
+Dado el panel de ejercicios
+Cuando la persona mira los grupos musculares
+Entonces no hay un grupo "Movilidad" entre ellos
+Y el tipo "Movilidad" sigue estando en el filtro de tipo
 
 ### REQ-F4-23 · Resumen fijo y guardar · Should
 
