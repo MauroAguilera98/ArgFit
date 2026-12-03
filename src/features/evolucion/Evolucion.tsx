@@ -274,11 +274,6 @@ export function Evolucion({ datos }: { datos: DatosEvolucion }) {
             </section>
           );
         })()}
-      <p>
-        <Link href="/personaje" style={enlace}>
-          Volver al personaje
-        </Link>
-      </p>
     </main>
   );
 }

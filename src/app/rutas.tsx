@@ -36,10 +36,11 @@ import { Ficha } from "../features/biblioteca/Ficha";
 import { AvisoPersistencia, MisDatos, RecordatorioExportar, type ServiciosDatos } from "../features/datos/MisDatos";
 import { Inicio, inicioCompleto, type ServiciosInicio } from "../features/inicio/Inicio";
 import { Terminos } from "../features/inicio/Terminos";
-import { Encabezado, NavegacionInferior, Pie } from "./Navegacion";
+import { Encabezado, NavegacionInferior } from "./Navegacion";
 import { EvaluacionRuta, PerfilRuta, PlanRuta, RutinaPropiaRuta } from "./rutasPlan";
 import { AvisoDeProgreso, EvolucionRuta, LogrosRuta, MisionesHoy, PersonajeRuta, SemanaRuta } from "./rutasProgreso";
 import { MovilidadRuta, SesionRuta } from "./rutasSesion";
+import { SeccionesPerfil, SeccionesPlan } from "./SubNavegacion";
 
 type Base = { db: ArgFitDb; generacion: number };
 
@@ -268,16 +269,19 @@ function Contenido({ base }: { base: Base }) {
         </Route>
         <Route path="/">
           {protegida(
-            <PlanRuta
-              base={base}
-              estado={estado}
-              avisos={
-                <>
-                  <AvisosDeDatos base={base} />
-                  <MisionesHoy base={base} />
-                </>
-              }
-            />,
+            <>
+              <SeccionesPlan />
+              <PlanRuta
+                base={base}
+                estado={estado}
+                avisos={
+                  <>
+                    <AvisosDeDatos base={base} />
+                    <MisionesHoy base={base} />
+                  </>
+                }
+              />
+            </>,
           )}
         </Route>
         <Route path="/plan/rutina">{protegida(<RutinaPropiaRuta base={base} estado={estado} />)}</Route>
@@ -298,11 +302,39 @@ function Contenido({ base }: { base: Base }) {
         <Route path="/evaluacion/fuerza">
           {protegida(<EvaluacionRuta key="fuerza" base={base} estado={estado} cual="fuerza" />)}
         </Route>
-        <Route path="/personaje">{protegida(<PersonajeRuta base={base} />)}</Route>
+        <Route path="/personaje">
+          {protegida(
+            <>
+              <SeccionesPerfil />
+              <PersonajeRuta base={base} />
+            </>,
+          )}
+        </Route>
         <Route path="/evolucion">{protegida(<EvolucionRuta base={base} />)}</Route>
-        <Route path="/logros">{protegida(<LogrosRuta base={base} />)}</Route>
-        <Route path="/semana">{protegida(<SemanaRuta base={base} />)}</Route>
-        <Route path="/perfil">{protegida(<PerfilRuta base={base} estado={estado} />)}</Route>
+        <Route path="/logros">
+          {protegida(
+            <>
+              <SeccionesPerfil />
+              <LogrosRuta base={base} />
+            </>,
+          )}
+        </Route>
+        <Route path="/semana">
+          {protegida(
+            <>
+              <SeccionesPlan />
+              <SemanaRuta base={base} />
+            </>,
+          )}
+        </Route>
+        <Route path="/perfil">
+          {protegida(
+            <>
+              <SeccionesPerfil />
+              <PerfilRuta base={base} estado={estado} />
+            </>,
+          )}
+        </Route>
         {/* Con el perfil listo, la dirección del inicio lleva al plan y no cambia nada (REQ-F1-11). */}
         <Route path="/inicio">{protegida(<Redirect to="/" />)}</Route>
         <Route path="/biblioteca">{protegida(<BibliotecaRuta base={base} estado={estado} />)}</Route>
@@ -427,7 +459,6 @@ export function Rutas() {
     <Router>
       <Encabezado />
       <ConBase />
-      <Pie />
       <NavegacionInferior />
     </Router>
   );

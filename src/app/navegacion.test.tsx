@@ -5,7 +5,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import { NavegacionInferior, PESTANAS, Pie, pestanaActiva } from "./Navegacion";
+import { NavegacionInferior, PESTANAS, pestanaActiva } from "./Navegacion";
+import { SeccionesPerfil, SeccionesPlan } from "./SubNavegacion";
 
 afterEach(cleanup);
 
@@ -14,28 +15,59 @@ describe("navegación inferior (DES-D4-03)", () => {
     expect(pestanaActiva("/")).toBe("/");
     expect(pestanaActiva("/biblioteca/EJ-001")).toBe("/biblioteca");
     expect(pestanaActiva("/mis-datos")).toBe("/mis-datos");
+    // D63: Logros y Preferencias son de Mi perfil; Semana y pausas es del Plan.
+    expect(pestanaActiva("/logros")).toBe("/personaje");
+    expect(pestanaActiva("/perfil")).toBe("/personaje");
+    expect(pestanaActiva("/semana")).toBe("/");
     expect(pestanaActiva("/evolucion")).toBe("/evolucion");
     expect(pestanaActiva("/bibliotecaria")).toBeNull();
   });
 
-  it("TST-F1-027 las 5 pestañas son links con nombre y solo la activa tiene aria-current", () => {
+  it("TST-F1-027 las 5 pestañas son links con nombre y solo la activa tiene aria-current; no hay pie", () => {
     const { hook } = memoryLocation({ path: "/personaje" });
     render(
       <Router hook={hook}>
         <NavegacionInferior />
-        <Pie />
       </Router>,
     );
     const nav = screen.getByRole("navigation", { name: "Principal" });
     const links = within(nav).getAllByRole("link");
     expect(links).toHaveLength(PESTANAS.length);
     expect(links.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual([
-      "Personaje",
+      "Mi perfil",
     ]);
-    // Un solo link "Mis datos" en toda la página (los e2e lo buscan por nombre).
+    // Un solo link "Mis datos" y ninguno de "Personaje" ni "Más": sin destinos repetidos (D63).
     expect(screen.getAllByRole("link", { name: "Mis datos" })).toHaveLength(1);
-    // Evolución es pestaña (D60): ya no se repite en el pie, que conserva el resto.
     expect(screen.getAllByRole("link", { name: "Evolución" })).toHaveLength(1);
-    expect(within(screen.getByRole("navigation", { name: "Más" })).getByRole("link", { name: "Logros" })).toBeVisible();
+    expect(screen.queryByRole("navigation", { name: "Más" })).toBeNull();
+  });
+
+  it("TST-F1-027 la barra de Mi perfil marca la sección actual y la del plan trae Semana y pausas", () => {
+    const perfil = memoryLocation({ path: "/logros" });
+    render(
+      <Router hook={perfil.hook}>
+        <SeccionesPerfil />
+      </Router>,
+    );
+    const barra = screen.getByRole("navigation", { name: "Secciones de Mi perfil" });
+    const marcados = within(barra)
+      .getAllByRole("link")
+      .filter((l) => l.getAttribute("aria-current") === "page");
+    expect(marcados.map((l) => l.textContent)).toEqual(["Logros"]);
+    expect(
+      within(barra)
+        .getAllByRole("link")
+        .map((l) => l.textContent),
+    ).toEqual(["Personaje", "Logros", "Preferencias"]);
+    cleanup();
+    const plan = memoryLocation({ path: "/semana" });
+    render(
+      <Router hook={plan.hook}>
+        <SeccionesPlan />
+      </Router>,
+    );
+    const barraPlan = screen.getByRole("navigation", { name: "Secciones del plan" });
+    expect(within(barraPlan).getByRole("link", { name: "Semana y pausas" })).toHaveAttribute("aria-current", "page");
+    expect(within(barraPlan).getByRole("link", { name: "Plan" })).not.toHaveAttribute("aria-current");
   });
 });

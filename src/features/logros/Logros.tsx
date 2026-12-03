@@ -1,7 +1,6 @@
 // REQ-F11-04 · REQ-F11-03 · TST-F11-007 · TST-F11-008 · TASK-F11-01
 // Pantalla de logros (DES-F11-02): ganados con su fecha y pendientes con la condición en palabras y el avance. El estado va
 // en texto (no solo en un ícono) y cada fila es un elemento de lista completo para el lector de pantalla. Sin culpa (P4).
-import { Link } from "wouter";
 import type { FilaLogro } from "../../domain/logros";
 import { lista, pantalla } from "../estilos";
 
@@ -35,11 +34,6 @@ export function Logros({ filas }: { filas: readonly FilaLogro[] }) {
           ))}
         </ul>
       </section>
-      <p>
-        <Link href="/personaje" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
-          Volver al personaje
-        </Link>
-      </p>
     </main>
   );
 }

@@ -1,5 +1,5 @@
 // REQ-F1-10 · TST-F1-027 · TASK-D4-02 · TASK-D4-14 · DES-D4-03
-// Encabezado con el emblema, navegación inferior de 5 pestañas y pie con el resto de los links (DES-D4-03).
+// Encabezado con el emblema, navegación inferior de 5 pestañas (DES-D4-03).
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { Emblema } from "../ui/Emblema";
@@ -52,7 +52,7 @@ export const PESTANAS = [
   },
   {
     ruta: "/personaje",
-    nombre: "Personaje",
+    nombre: "Mi perfil",
     icono: (
       <Icono>
         <path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" />
@@ -72,14 +72,13 @@ export const PESTANAS = [
   },
 ] as const;
 
-export const ENLACES_PIE = [
-  { ruta: "/logros", nombre: "Logros" },
-  { ruta: "/semana", nombre: "Semana y pausas" },
-  { ruta: "/terminos", nombre: "Términos y privacidad" },
-] as const;
+/** Rutas que cuelgan de otra pestaña: Logros y Preferencias son de Mi perfil; Semana y pausas es del Plan (D63). */
+const ALIAS: Readonly<Record<string, string>> = { "/logros": "/personaje", "/perfil": "/personaje", "/semana": "/" };
 
 /** La pestaña activa: la de la ruta exacta, o la que es prefijo de la ruta (la ficha `/biblioteca/EJ-001` es Biblioteca). */
 export function pestanaActiva(ruta: string): string | null {
+  const alias = ALIAS[ruta];
+  if (alias !== undefined) return alias;
   const exacta = PESTANAS.find((p) => p.ruta === ruta);
   if (exacta) return exacta.ruta;
   const prefijo = PESTANAS.find((p) => p.ruta !== "/" && ruta.startsWith(`${p.ruta}/`));
@@ -110,19 +109,5 @@ export function NavegacionInferior() {
         </Link>
       ))}
     </nav>
-  );
-}
-
-export function Pie() {
-  return (
-    <footer className="pie">
-      <nav aria-label="Más">
-        {ENLACES_PIE.map((e) => (
-          <Link key={e.ruta} href={e.ruta}>
-            {e.nombre}
-          </Link>
-        ))}
-      </nav>
-    </footer>
   );
 }

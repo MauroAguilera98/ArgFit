@@ -456,12 +456,6 @@ export function Plan({ datos, servicios, avisos, alAceptarNueva }: Props) {
         <Link href="/evaluacion" style={enlace}>
           Test de movilidad y postura
         </Link>
-        <Link href="/biblioteca" style={enlace}>
-          Biblioteca de ejercicios
-        </Link>
-        <Link href="/perfil" style={enlace}>
-          Mi perfil
-        </Link>
       </nav>
     </main>
   );

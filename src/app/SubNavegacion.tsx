@@ -1,0 +1,32 @@
+// REQ-F1-10 · TST-F1-027 · TASK-D4-20 · DES-D4-03
+// Barra de secciones de un grupo: Mi perfil (Personaje, Logros, Preferencias) y Plan (Plan, Semana y pausas). Son links a
+// las mismas URL de siempre; la activa lleva `aria-current` (D63).
+import { Link, useLocation } from "wouter";
+
+type Seccion = { ruta: string; nombre: string };
+
+const PERFIL: readonly Seccion[] = [
+  { ruta: "/personaje", nombre: "Personaje" },
+  { ruta: "/logros", nombre: "Logros" },
+  { ruta: "/perfil", nombre: "Preferencias" },
+];
+const PLAN: readonly Seccion[] = [
+  { ruta: "/", nombre: "Plan" },
+  { ruta: "/semana", nombre: "Semana y pausas" },
+];
+
+function Barra({ etiqueta, secciones }: { etiqueta: string; secciones: readonly Seccion[] }) {
+  const [ruta] = useLocation();
+  return (
+    <nav className="secciones" aria-label={etiqueta}>
+      {secciones.map((s) => (
+        <Link key={s.ruta} href={s.ruta} aria-current={ruta === s.ruta ? "page" : undefined}>
+          {s.nombre}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export const SeccionesPerfil = () => <Barra etiqueta="Secciones de Mi perfil" secciones={PERFIL} />;
+export const SeccionesPlan = () => <Barra etiqueta="Secciones del plan" secciones={PLAN} />;
