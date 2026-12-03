@@ -6,6 +6,10 @@ Fase 5: los 7 lotes del MVP mergeados (PR #13 y #14). Grupo de prueba en prepara
 
 ## 1. Lo último
 
+- 2026-12-03: lote 10 (diseño: tema Fragua claro/oscuro, navegación inferior, selector de tema, emblema) y piloto de 10 ilustraciones SVG (TASK-D4-01 a 06) en un PR. Espera el OK de Mauro al piloto antes de TASK-D4-07 y 08, y los tramos del personaje antes de TASK-D4-11.
+
+- 2026-12-03: plan de diseño visual e ilustraciones aprobado (D52 a D58, todas a; paleta Fragua). Specs: alcance 0.16.0, REQ-F1-13, REQ-F2-10, REQ-F7-13, `specs/diseno/D4-diseno-visual.md`, lotes 10 y 11 (TASK-D4-01 a 11). Doc: https://claude.ai/artifact/RmVeSm9WsHDQ7rSM3g778v
+
 - 2026-12-02: plan del grupo de prueba aprobado (D47 a D51, alcance 0.15.0; doc https://claude.ai/artifact/LBiKCMNdNhfAZGg2g839bp). Lote 9 (TASK-F9-01 a 03) implementado: 940 tests.
 - 2026-12-02: lotes 4 a 7 en el PR #14 (928 tests, 27 e2e), cada uno con dos verificadores críticos y sus fallas corregidas (historial). lb a kg al más cercano (D2 0.5.0).
 - 2026-12-02: F12 (suscripción, cuentas y roles, post-MVP) con requisitos 0.3.1, diseño 0.1.1 y 6 TASK (lote 8) aprobados, en el PR #12. D43 = a (Google Play primero), D44 = a (cuenta externa, Google o correo), D45 = a (prueba gratis de 7 días), D46 = a (iPhone y web pagan por la web hasta estar en App Store). Proveedores de cuentas y de pago web como [SUPUESTO] a confirmar antes del lote 8.

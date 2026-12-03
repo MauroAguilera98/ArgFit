@@ -172,7 +172,7 @@ export function Resistencia({
           </p>
         )}
         <p>
-          <button type="button" style={boton} onClick={() => void confirmarFlexiones()}>
+          <button className="primario" type="button" style={boton} onClick={() => void confirmarFlexiones()}>
             Seguir
           </button>{" "}
           <button type="button" style={boton} onClick={alPosponer}>
@@ -193,6 +193,7 @@ export function Resistencia({
       {!corriendo && (
         <>
           <button
+            className="primario"
             type="button"
             style={boton}
             onClick={() => {

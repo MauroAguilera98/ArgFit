@@ -314,7 +314,7 @@ export function SerieForm(p: Props) {
           <p style={{ margin: 0 }}>
             Esa carga supera el tope semanal de aumento que sugiere la app. ¿Confirmás que querés registrarla así?
           </p>
-          <button type="button" style={boton} onClick={confirmarSobreTope}>
+          <button className="primario" type="button" style={boton} onClick={confirmarSobreTope}>
             Confirmar y guardar
           </button>{" "}
           <button type="button" style={boton} onClick={() => setPendiente(false)}>
@@ -324,7 +324,12 @@ export function SerieForm(p: Props) {
       )}
       {fallo !== null && <p role="alert">{fallo}</p>}
       <p>
-        <button type="submit" style={{ ...boton, width: "100%" }} disabled={p.soloLectura || pendiente}>
+        <button
+          className="primario"
+          type="submit"
+          style={{ ...boton, width: "100%" }}
+          disabled={p.soloLectura || pendiente}
+        >
           Hecha
         </button>
       </p>

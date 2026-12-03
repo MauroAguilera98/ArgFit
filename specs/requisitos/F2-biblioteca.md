@@ -1,12 +1,12 @@
 ---
-version: 0.3.1
+version: 0.4.0
 ---
 
 # F2 · Biblioteca de ejercicios (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.3.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F2, PAR-31, PAR-38, PAR-43, D9, D11). La lista de ejercicios de abajo es la propuesta para D14.
 
-Changelog: 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
+Changelog: 0.4.0 (2026-12-03) D52, D56 y D58 (alcance 0.16.0): REQ-F2-10 Ilustración de cada ejercicio con TST-F2-021 a 023; las ilustraciones propias dejan de estar fuera de alcance. 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
 
 ## Historias de usuario
 
@@ -331,6 +331,26 @@ Cuando la persona abre su historial
 Entonces las 5 sesiones siguen ahí con el último nombre y la marca "retirado"
 Y el ejercicio no se puede sumar a una rutina nueva
 
+### REQ-F2-10 · Ilustración de cada ejercicio · Must
+
+EL SISTEMA DEBE mostrar en la ficha de cada ejercicio de la biblioteca una ilustración propia con la posición de inicio y la final, con un texto alternativo que nombra el ejercicio y las dos posiciones, que muestre lo mismo que los pasos escritos sin sumar indicaciones, que se vea completa sin conexión y que respete el tope de peso de PAR-72. SI el dispositivo pide reducir el movimiento, ENTONCES EL SISTEMA DEBE mostrar las dos posiciones quietas, una al lado de la otra.
+
+#### TST-F2-021 · feliz
+Dado la app instalada y sin conexión
+Cuando la persona abre la ficha de "Sentadilla trasera con barra"
+Entonces ve la ilustración con la posición de inicio y la final
+Y el lector de pantalla anuncia el nombre del ejercicio y las dos posiciones
+
+#### TST-F2-022 · negativo
+Dado una actualización que suma un ejercicio sin ilustración
+Cuando corren los controles de la app
+Entonces fallan y nombran el código del ejercicio que falta
+
+#### TST-F2-023 · borde
+Dado un dispositivo que pide reducir el movimiento
+Cuando la persona abre una ficha
+Entonces las dos posiciones se ven quietas, una al lado de la otra
+
 ## Decisiones para Mauro
 
 | # | Pregunta | Opciones | Recomendación |
@@ -355,7 +375,7 @@ Y el ejercicio no se puede sumar a una rutina nueva
 
 ## Fuera de alcance de F2
 
-- Videos, animaciones y fotos propias (las imágenes guía de los tests van en F3).
+- Videos y fotos (las ilustraciones propias entran con REQ-F2-10; las guías de los tests van en F3).
 - Ejercicios solo con peso corporal como programa completo (D9); los de peso corporal de la tabla se usan como parte de una rutina.
 - Pliometría y saltos.
 - Ejercicios de rehabilitación.

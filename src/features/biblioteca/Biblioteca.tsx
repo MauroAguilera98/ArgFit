@@ -106,7 +106,7 @@ export function Biblioteca({
             const choca = cargaAltaPara(e, zonas);
             const alt = abiertas.has(e.id) ? alternativaPara(e, zonas, perfil, bloqueados, null, biblioteca) : null;
             return (
-              <li key={e.id} style={{ border: "1px solid #9ca3af", borderRadius: 8, padding: 12 }}>
+              <li key={e.id} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
                 <Link
                   href={`/biblioteca/${e.id}`}
                   style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}

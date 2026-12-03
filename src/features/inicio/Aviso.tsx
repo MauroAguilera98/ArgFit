@@ -63,7 +63,7 @@ export function Aviso({ alAceptar, alExportar, alBorrar }: Props) {
           <strong>{MENSAJE_ERROR_GUARDAR}</strong>
         </p>
       )}
-      <button type="button" style={boton} onClick={() => void aceptar()}>
+      <button className="primario" type="button" style={boton} onClick={() => void aceptar()}>
         {AVISO.boton}
       </button>
       {(alExportar !== undefined || alBorrar !== undefined) && (
@@ -77,7 +77,7 @@ export function Aviso({ alAceptar, alExportar, alBorrar }: Props) {
           )}
           {alBorrar !== undefined && (
             <li>
-              <button type="button" style={boton} onClick={alBorrar}>
+              <button className="peligro" type="button" style={boton} onClick={alBorrar}>
                 Borrar todo
               </button>
             </li>

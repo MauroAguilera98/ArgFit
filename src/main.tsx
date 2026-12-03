@@ -1,9 +1,11 @@
-// REQ-F9-07 · REQ-F5-06 · TST-F9-016 · TST-F5-012 · TASK-D1-01 · TASK-D2-03
+// REQ-F9-07 · REQ-F5-06 · TST-F9-016 · TST-F5-012 · TASK-D1-01 · TASK-D2-03 · REQ-F1-13 · TST-F1-033 · TASK-D4-01 · TASK-D4-04
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import "./ui/tema.css";
 import { ActualizacionDisponible } from "./app/ActualizacionDisponible";
 import { Rutas, useSesionEnCurso } from "./app/rutas";
 import { registrarServiceWorker } from "./app/sw-registro";
+import { aplicarTema, leerTema } from "./ui/tema";
 
 function App() {
   const [hayVersionNueva, setHayVersionNueva] = useState(false);
@@ -28,6 +30,9 @@ function App() {
     </>
   );
 }
+
+// REQ-F1-13: el tema guardado se aplica antes de montar, para que la primera pantalla ya salga con él.
+aplicarTema(leerTema());
 
 const raiz = document.getElementById("root");
 if (raiz === null) throw new Error("ARGFIT-001: falta el elemento #root");

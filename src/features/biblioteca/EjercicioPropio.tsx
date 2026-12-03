@@ -109,7 +109,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
   }
 
   const aviso = (clave: string) =>
-    falta.has(clave) ? <p style={{ color: "#b91c1c", margin: "4px 0" }}>Falta responder</p> : null;
+    falta.has(clave) ? <p style={{ color: "var(--peligro)", margin: "4px 0" }}>Falta responder</p> : null;
   const resumen = [...falta].join(", ");
 
   return (
@@ -189,7 +189,11 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
         </label>
         {aviso("paso")}
         {errorPaso !== null && <p role="alert">{errorPaso}</p>}
-        <fieldset ref={refZonas} tabIndex={-1} style={{ border: "1px solid #9ca3af", borderRadius: 8, padding: 12 }}>
+        <fieldset
+          ref={refZonas}
+          tabIndex={-1}
+          style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}
+        >
           <legend>¿Carga mucho alguna de estas zonas?</legend>
           {ZONAS_CARGA.map((z) => (
             <label key={z} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44 }}>
@@ -222,7 +226,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
         <div aria-live="polite" style={{ position: "absolute", left: -9999 }}>
           {resumen === "" ? "" : `Falta responder: ${resumen}`}
         </div>
-        <button type="submit" style={boton}>
+        <button className="primario" type="submit" style={boton}>
           Guardar
         </button>
       </form>

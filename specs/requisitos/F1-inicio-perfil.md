@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -269,6 +269,21 @@ Entonces ve los 8 puntos de los términos y vuelve al aviso con 1 toque
 Dado una persona que aceptó la versión 1 de los términos
 Cuando la app trae la versión 2
 Entonces vuelve a ver el aviso con los términos nuevos antes de cualquier otra pantalla, salvo exportar y borrar sus datos
+
+### REQ-F1-13 · Tema claro y oscuro · Should
+
+EL SISTEMA DEBE mostrarse en tema claro u oscuro según el modo del dispositivo y ofrecer en "Mis datos" un selector Automático, Claro u Oscuro que se aplica al instante, se recuerda en el dispositivo y mantiene el contraste AA en los dos temas (PAR-64). La preferencia de tema no es un dato personal y no viaja en la exportación.
+
+#### TST-F1-033 · feliz
+Dado un celular en modo oscuro y el selector en Automático
+Cuando la persona elige Claro
+Entonces la app cambia a claro sin recargar
+Y al volver a abrirla sigue en claro
+
+#### TST-F1-034 · negativo
+Dado un valor de tema guardado que no es Automático, Claro ni Oscuro
+Cuando la persona abre la app
+Entonces la app usa Automático y no muestra ningún error
 
 ## Textos aprobados (D42)
 

@@ -277,7 +277,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
       {aviso !== null && <p role="status">{aviso}</p>}
       <ul style={lista}>
         {campos.map((c) => (
-          <li key={c} style={{ border: "1px solid #9ca3af", borderRadius: 8, padding: 12 }}>
+          <li key={c} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
             <strong>{ETIQUETA[c]}:</strong> {valorTexto(perfil, c)}{" "}
             {editando !== c && (
               <button
@@ -347,7 +347,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
                     <strong>{error}</strong>
                   </p>
                 )}
-                <button type="button" style={boton} disabled={ocupado} onClick={guardar}>
+                <button className="primario" type="button" style={boton} disabled={ocupado} onClick={guardar}>
                   Guardar
                 </button>{" "}
                 <button type="button" style={boton} onClick={() => setEditando(null)}>
@@ -363,7 +363,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
         <div
           role="alertdialog"
           aria-label="Confirmar que sacás una zona"
-          style={{ border: "2px solid #b45309", borderRadius: 8, padding: 12, marginTop: 12 }}
+          style={{ border: "2px solid var(--cuidado)", borderRadius: 8, padding: 12, marginTop: 12 }}
         >
           <p>
             <strong>Vas a sacar: {confirmando.salen.join(", ")}.</strong> Estos ejercicios vuelven a proponerse:
@@ -386,6 +386,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
             </p>
           )}
           <button
+            className="primario"
             type="button"
             style={boton}
             disabled={ocupado}

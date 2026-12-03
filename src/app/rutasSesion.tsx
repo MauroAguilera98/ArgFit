@@ -586,6 +586,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         ) : (
           <p>
             <button
+              className="primario"
               type="button"
               style={{ ...boton, width: "100%" }}
               onClick={() => setVista({ t: "chequeo", entorno: v.entorno, items: v.items, indice: v.indice })}

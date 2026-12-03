@@ -1,0 +1,83 @@
+// REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TASK-D4-01 · DES-D4-01
+// Contraste AA (PAR-64) de los tokens de tema.css, en claro y oscuro. Lee la hoja: si alguien cambia un color, el test lo ve.
+import { describe, expect, it } from "vitest";
+import css from "./tema.css?raw";
+
+function tokensDe(bloque: string): Record<string, string> {
+  const tokens: Record<string, string> = {};
+  for (const m of bloque.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})\s*;/gi)) {
+    const [, nombre, valor] = m;
+    if (nombre && valor) tokens[nombre] = valor.toLowerCase();
+  }
+  return tokens;
+}
+
+function bloque(selector: RegExp): string {
+  const m = css.match(selector);
+  if (!m?.[1]) throw new Error(`falta el bloque ${selector}`);
+  return m[1];
+}
+
+const claro = tokensDe(bloque(/^:root\s*\{([^}]*)\}/m));
+const oscuroForzado = tokensDe(bloque(/:root\[data-tema="oscuro"\]\s*\{([^}]*)\}/));
+const oscuroMedia = tokensDe(bloque(/:root:not\(\[data-tema="claro"\]\)\s*\{([^}]*)\}/));
+
+function luminancia(hex: string): number {
+  const canal = (i: number) => {
+    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * canal(1) + 0.7152 * canal(3) + 0.0722 * canal(5);
+}
+
+function contraste(a: string, b: string): number {
+  const [l1, l2] = [luminancia(a), luminancia(b)].sort((x, y) => y - x) as [number, number];
+  return (l1 + 0.05) / (l2 + 0.05);
+}
+
+// [frente, fondo, mínimo]
+const PARES: [string, string, number][] = [
+  ["texto", "fondo", 4.5],
+  ["texto", "superficie", 4.5],
+  ["texto", "superficie-2", 4.5],
+  ["texto-suave", "fondo", 4.5],
+  ["texto-suave", "superficie", 4.5],
+  ["sobre-acento", "acento", 4.5],
+  ["acento", "fondo", 4.5],
+  ["acento", "superficie", 4.5],
+  ["borde", "superficie", 3],
+  ["peligro", "superficie", 4.5],
+  ["peligro", "fondo", 4.5],
+  ["cuidado", "superficie", 4.5],
+  ["bien", "superficie", 4.5],
+];
+
+describe("TST-F1-027 contraste AA de los tokens", () => {
+  it("TST-F1-027 el oscuro forzado y el oscuro del dispositivo usan los mismos colores", () => {
+    expect(oscuroMedia).toEqual(oscuroForzado);
+  });
+
+  for (const [nombre, tokens] of [
+    ["claro", claro],
+    ["oscuro", oscuroForzado],
+  ] as const) {
+    it(`TST-F1-027 tema ${nombre}: cada par cumple AA`, () => {
+      const fallas: string[] = [];
+      for (const [frente, fondo, minimo] of PARES) {
+        const a = tokens[frente];
+        const b = tokens[fondo];
+        if (!a || !b) {
+          fallas.push(`falta --${frente} o --${fondo}`);
+          continue;
+        }
+        const c = contraste(a, b);
+        if (c < minimo) fallas.push(`--${frente} sobre --${fondo}: ${c.toFixed(2)} < ${minimo}`);
+      }
+      expect(fallas).toEqual([]);
+    });
+  }
+
+  it("TST-F1-027 el borde de un control con poco contraste se detecta (borde rechazado)", () => {
+    expect(contraste("#e5e7eb", "#ffffff")).toBeLessThan(3);
+  });
+});

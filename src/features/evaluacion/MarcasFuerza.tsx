@@ -119,7 +119,7 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
       </label>
       <ul style={lista}>
         {pedibles.map((p) => (
-          <li key={p.clave} style={{ border: "1px solid #9ca3af", borderRadius: 8, padding: 12 }}>
+          <li key={p.clave} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
             <strong>{nombreDe(p.ejercicioId) ?? p.clave}</strong>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <label>
@@ -152,7 +152,7 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
         </p>
       )}
       <p>
-        <button type="button" style={boton} disabled={guardando} onClick={() => void guardar()}>
+        <button className="primario" type="button" style={boton} disabled={guardando} onClick={() => void guardar()}>
           Guardar marcas
         </button>{" "}
         <button type="button" style={boton} onClick={alPosponer}>

@@ -144,7 +144,7 @@ function ElegirTipo({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
           <strong>{MENSAJE_ERROR_GUARDAR}</strong>
         </p>
       )}
-      <button type="button" style={boton} onClick={() => void usar()} disabled={guardando}>
+      <button className="primario" type="button" style={boton} onClick={() => void usar()} disabled={guardando}>
         Usar este plan
       </button>{" "}
       <Link href="/plan/rutina" style={enlace}>
@@ -206,7 +206,7 @@ function Semana({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
               key={d.diaLogico}
               aria-current={d.diaLogico === hoy ? "date" : undefined}
               style={{
-                border: d.diaLogico === hoy ? "2px solid #2563eb" : "1px solid #9ca3af",
+                border: d.diaLogico === hoy ? "2px solid var(--acento)" : "1px solid var(--borde)",
                 borderRadius: 8,
                 padding: 12,
               }}

@@ -82,7 +82,13 @@ export function BorrarTodo({ alExportar, alBorrar, alCancelar }: Props) {
         <p role="alert">Hay otra pestaña de ArgFit abierta que no se cierra. Cerrala y probá de nuevo.</p>
       )}
       <p>
-        <button type="button" style={boton} disabled={palabra !== PALABRA_BORRAR} onClick={() => void borrar()}>
+        <button
+          className="peligro"
+          type="button"
+          style={boton}
+          disabled={palabra !== PALABRA_BORRAR}
+          onClick={() => void borrar()}
+        >
           Borrar todo
         </button>{" "}
         <button type="button" style={boton} onClick={alCancelar}>

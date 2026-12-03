@@ -154,6 +154,7 @@ export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilid
       {zonas.length > 1 && (
         <p>
           <button
+            className="primario"
             type="button"
             style={{ ...boton, width: "100%" }}
             disabled={!completo}

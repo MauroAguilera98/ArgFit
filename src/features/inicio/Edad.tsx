@@ -82,7 +82,7 @@ export function Edad({ alGuardar }: Props) {
         </p>
       )}
       <p>
-        <button type="button" style={boton} onClick={() => void seguir()}>
+        <button className="primario" type="button" style={boton} onClick={() => void seguir()}>
           Seguir
         </button>
       </p>

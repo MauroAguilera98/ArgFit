@@ -1,6 +1,6 @@
-// REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02
+// REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06
 // Ficha de un ejercicio: cómo se hace, errores, cuándo parar y las zonas que carga (DES-F2-01, DES-F2-02).
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "wouter";
 import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { MENSAJE_CARGA_MINIMA, MENSAJE_PASO, parsearKg, validarCargaMinima, validarPaso } from "../../data/ajustes";
@@ -10,6 +10,9 @@ import { cargaAltaPara } from "../../domain/progresion/zonas";
 import type { AjusteEjercicio, Ejercicio } from "../../domain/tipos";
 import { boton, campo, lista, pantalla } from "../estilos";
 import type { PerfilBiblioteca } from "./Biblioteca";
+
+// REQ-F2-10: la ilustración carga aparte (PAR-72); mientras llega, la ficha ya se ve completa.
+const IlustracionFicha = lazy(() => import("./IlustracionFicha"));
 
 type Props = {
   ejercicio: Ejercicio;
@@ -36,7 +39,7 @@ export function Ficha({ ejercicio: e, perfil, bloqueados, retirado = false, bibl
         <p role="status">Este ejercicio está retirado: queda en tu historial, pero no se puede sumar a una rutina.</p>
       )}
       {choca.length > 0 && (
-        <section role="note" style={{ border: "2px solid #b45309", borderRadius: 8, padding: 12 }}>
+        <section role="note" style={{ border: "2px solid var(--cuidado)", borderRadius: 8, padding: 12 }}>
           <strong>Carga alta para {choca.join(", ")}</strong>
           <div>
             <button type="button" style={boton} aria-expanded={viendo} onClick={() => setViendo((v) => !v)}>
@@ -56,6 +59,10 @@ export function Ficha({ ejercicio: e, perfil, bloqueados, retirado = false, bibl
           )}
         </section>
       )}
+      {/* REQ-F2-10: después del aviso de carga alta, que sigue primero. */}
+      <Suspense fallback={null}>
+        <IlustracionFicha id={e.id} nombre={e.nombre} />
+      </Suspense>
       <dl>
         <dt>Tipo</dt>
         <dd>{e.tipo}</dd>
@@ -165,7 +172,7 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
         />
       </label>
       {error !== null && <p role="alert">{error}</p>}
-      <button type="button" style={{ ...boton, marginTop: 8 }} onClick={() => void guardar()}>
+      <button className="primario" type="button" style={{ ...boton, marginTop: 8 }} onClick={() => void guardar()}>
         Guardar paso y carga mínima
       </button>
     </section>
