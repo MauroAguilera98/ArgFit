@@ -755,4 +755,13 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
     expect(screen.getByRole("heading", { name: "Tu plan" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Revisá tus respuestas" })).toBeNull();
   });
+
+  it("TST-F1-038 un aviso nuevo con el perfil ya completo no muestra el resumen al reaceptarlo", async () => {
+    const e = base(TODAS);
+    render(<Arnes inicial={{ ...e, aviso: { version: "aviso-viejo", fecha: 1 } }} />);
+    fireEvent.click(boton(AVISO.boton));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "Tu plan" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Revisá tus respuestas" })).toBeNull();
+  });
 });

@@ -77,7 +77,7 @@ test("TST-F1-013 TST-F1-025 TST-F1-029 TST-F1-030 el inicio completo con zona lu
   await tocar(() => page.getByRole("button", { name: "Confirmar y ver mi plan" }).click());
 
   await expect(page.getByRole("heading", { name: "Tu plan" })).toBeVisible();
-  // El camino más corto son 22 toques; con el "sí" de aptitud suma 1 (la pantalla de recomendación) y 1 la elección del sí.
+  // El camino más corto son 23 toques (con el de confirmar el resumen); con el "sí" de aptitud suma 1 (la pantalla de recomendación) y 1 la elección del sí.
   expect(toques).toBeLessThanOrEqual(25);
 
   // REQ-F1-09: ni un pedido a otro origen ni uno con cuerpo, y ningún dato del perfil en una URL.

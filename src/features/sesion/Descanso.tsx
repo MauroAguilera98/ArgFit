@@ -63,7 +63,8 @@ export function Descanso({ segundos, avisar = vibrar, alTerminar }: Props) {
               onClick={() => {
                 const r = Math.max(0, Math.ceil((fin.current - Date.now()) / 1000));
                 setRestan(r);
-                setPausadoCon(r);
+                // Con la cuenta ya vencida no hay nada que pausar: queda terminada.
+                if (r > 0) setPausadoCon(r);
               }}
             >
               Pausar

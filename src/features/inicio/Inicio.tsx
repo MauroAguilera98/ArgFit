@@ -43,8 +43,9 @@ function recomendacionPendiente(e: EstadoInicio): string | null {
 }
 
 export function Inicio({ estado, servicios, children }: Props) {
-  // REQ-F1-14: si el inicio estaba incompleto al abrir, al terminar el cuestionario se muestra el resumen hasta confirmar.
-  const [conResumen] = useState(() => !inicioCompleto(estado));
+  // REQ-F1-14: al terminar el cuestionario se muestra el resumen hasta confirmar.
+  // Solo si al abrir faltaba el perfil entero o alguna pregunta: un aviso nuevo o una aptitud nueva no lo piden.
+  const [conResumen] = useState(() => estado.perfil === null || !perfilListo(estado.respondidas, estado.perfil.lugar));
   const [confirmado, setConfirmado] = useState(false);
   const [editando, setEditando] = useState<CampoPerfil | null>(null);
   if (estado.aviso?.version !== AVISO_VERSION) {

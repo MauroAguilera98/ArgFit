@@ -276,7 +276,7 @@ export function Sesion({ datos, servicios }: Props) {
           </details>
         </section>
       )}
-      {fichas.slice(actual, actual + 1).map((f) => {
+      {fichas.map((f, indice) => {
         const delPuesto = series
           .filter((s) => !s.calentamiento && posicionYNumero(s).posicion === f.posicion)
           .sort(porNumero);
@@ -285,7 +285,14 @@ export function Sesion({ datos, servicios }: Props) {
         const siguiente = propias.reduce((m, s) => Math.max(m, posicionYNumero(s).numero), 0) + 1;
         const idTitulo = `ejercicio-${f.posicion}`;
         return (
-          <section key={f.posicion} className="tarjeta" aria-labelledby={idTitulo} style={{ margin: "16px 0" }}>
+          // Las demás tarjetas quedan montadas y ocultas: así no se pierde nada de su estado (zona por declarar, alternativa).
+          <section
+            key={f.posicion}
+            hidden={indice !== actual}
+            className="tarjeta"
+            aria-labelledby={idTitulo}
+            style={{ margin: "16px 0" }}
+          >
             <h2 id={idTitulo}>
               {nombres(f.ejercicio)} · {f.series} × {f.repsMin} a {f.repsMax}
             </h2>

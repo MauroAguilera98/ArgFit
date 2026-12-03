@@ -668,17 +668,17 @@ describe("sesión de a un ejercicio (REQ-F5-18)", () => {
 
   it("TST-F5-037 muestra un ejercicio a la vez con su progreso y 'Siguiente ejercicio' pasa al próximo", async () => {
     const sesion = await abrirSesion();
-    const previas = [
-      de(PRESS, 0, 1, { diaLogico: sesion.diaLogico }),
-      de(PRESS, 0, 2, { diaLogico: sesion.diaLogico }),
-    ];
+    const previas = [de(PRESS, 0, 1, { diaLogico: sesion.diaLogico })];
     await db.series.bulkPut(previas);
     render(<Sesion datos={datos(sesion, previas, { fichas: tres() })} servicios={await servicios()} />);
     expect(screen.getByText("Ejercicio 1 de 3")).toBeInTheDocument();
-    expect(screen.getByText(/2 de 9 series/)).toBeInTheDocument();
-    expect(screen.getAllByLabelText(/^Carga/)).toHaveLength(1);
+    expect(screen.getByText(/1 de 9 series/)).toBeInTheDocument();
+    // Un solo formulario a la vista; el resto de las tarjetas queda oculto.
+    expect(screen.getAllByRole("button", { name: "Hecha" })).toHaveLength(1);
     expect(screen.queryByRole("heading", { name: new RegExp(SENTADILLA.nombre) })).toBeNull();
     tocar(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    tocar(await screen.findByRole("button", { name: "Hecha" }));
     expect(await screen.findByText("Ejercicio hecho.")).toBeInTheDocument();
     expect(screen.getByText(/3 de 9 series/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
@@ -698,11 +698,12 @@ describe("sesión de a un ejercicio (REQ-F5-18)", () => {
     expect(screen.getByText("Ejercicio 1 de 3")).toBeInTheDocument();
     expect(screen.getByText(/dónde te duele/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
-    expect(screen.queryByText(/dónde te duele/i)).toBeNull();
+    // El corte sigue montado, solo oculto: no se pierde su estado (zona por declarar, alternativa).
+    expect(screen.getByText(/dónde te duele/i)).not.toBeVisible();
     tocar(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await guardadas()).toHaveLength(2));
     fireEvent.click(screen.getByRole("button", { name: "Ejercicio anterior" }));
-    expect(screen.getByText(/dónde te duele/i)).toBeInTheDocument();
+    expect(screen.getByText(/dónde te duele/i)).toBeVisible();
     const todas = await guardadas();
     expect(todas.filter((x) => x.ejercicioId === PRESS.id)).toHaveLength(1);
     expect(todas.filter((x) => x.ejercicioId === SENTADILLA.id)).toHaveLength(1);
@@ -718,5 +719,15 @@ describe("sesión de a un ejercicio (REQ-F5-18)", () => {
     expect(screen.getByText("Ejercicio 3 de 3")).toBeInTheDocument();
     expect(screen.getByText(/6 de 9 series/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Siguiente ejercicio" })).toBeDisabled();
+  });
+
+  it("TST-F5-037 con un solo ejercicio no hay botones para pasar y con ninguno no se rompe", async () => {
+    const sesion = await abrirSesion();
+    const { unmount } = render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    expect(screen.getByText("Ejercicio 1 de 1")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Siguiente ejercicio" })).toBeNull();
+    unmount();
+    render(<Sesion datos={datos(sesion, [], { fichas: [] })} servicios={await servicios()} />);
+    expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
   });
 });
