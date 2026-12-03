@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-03. No se edita a mano.
 
-Totales: 150 REQ · 69 DES · 389 TST (354 con test en el código) · 83 TASK.
+Totales: 150 REQ · 69 DES · 389 TST (358 con test en el código) · 83 TASK.
 
 ## Por requisito
 
@@ -504,10 +504,10 @@ Totales: 150 REQ · 69 DES · 389 TST (354 con test en el código) · 83 TASK.
 | TST-F7-031 | REQ-F7-12 | negativo | TASK-F7-01 | src/data/progreso.test.ts, src/features/personaje/personaje.test.tsx |
 | TST-F7-033 | REQ-F7-13 | feliz | TASK-D4-11 | — |
 | TST-F7-034 | REQ-F7-13 | negativo | TASK-D4-11 | — |
-| TST-F7-035 | REQ-F7-14 | feliz | TASK-F7-02 | — |
-| TST-F7-036 | REQ-F7-14 | negativo | TASK-F7-02 | — |
-| TST-F7-037 | REQ-F7-14 | borde | TASK-F7-02 | — |
-| TST-F7-038 | REQ-F7-14 | negativo | TASK-F7-02 | — |
+| TST-F7-035 | REQ-F7-14 | feliz | TASK-F7-02 | src/domain/atributos.test.ts, src/features/personaje/personaje.test.tsx |
+| TST-F7-036 | REQ-F7-14 | negativo | TASK-F7-02 | src/domain/atributos.test.ts, src/domain/evolucion.test.ts, src/features/personaje/personaje.test.tsx |
+| TST-F7-037 | REQ-F7-14 | borde | TASK-F7-02 | src/domain/atributos.test.ts, src/features/personaje/personaje.test.tsx |
+| TST-F7-038 | REQ-F7-14 | negativo | TASK-F7-02 | src/features/personaje/personaje.test.tsx |
 | TST-F8-001 | REQ-F8-01 | feliz | TASK-F8-01 | src/domain/misiones.test.ts |
 | TST-F8-002 | REQ-F8-01 | negativo | TASK-F8-01 | src/domain/misiones.test.ts |
 | TST-F8-003 | REQ-F8-01 | borde | TASK-F8-01 | src/data/progreso.test.ts |
