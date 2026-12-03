@@ -15,8 +15,8 @@ function cspSoloEnBuild(): Plugin {
 }
 
 // TASK-D4-05 (DES-D4-05): el emblema de ArgFit (escudo con una pesa, el mismo de src/ui/Emblema.tsx) como ícono de la
-// app, con los colores del tema oscuro. Se emite como asset del build. [SUPUESTO] Los PNG para iOS llegan después.
-const ICONO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#15171c"/><g transform="translate(64 64) scale(6)"><path d="M32 4 L56 12 V30 C56 45 46 55 32 60 C18 55 8 45 8 30 V12 Z" fill="#ff8a3d" stroke="#eef0f3" stroke-width="3" stroke-linejoin="round"/><g fill="#1a1206"><rect x="18" y="29" width="28" height="6" rx="2"/><rect x="16" y="21" width="6" height="22" rx="2"/><rect x="42" y="21" width="6" height="22" rx="2"/><rect x="11" y="25" width="4" height="14" rx="1.5"/><rect x="49" y="25" width="4" height="14" rx="1.5"/></g></g></svg>`;
+// app, con la paleta de D59 sobre azul noche. Se emite como asset del build. [SUPUESTO] Los PNG para iOS llegan después.
+const ICONO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f1b2d"/><g transform="translate(64 64) scale(6)"><path d="M32 4 L56 12 V30 C56 45 46 55 32 60 C18 55 8 45 8 30 V12 Z" fill="#f2b705" stroke="#edeff2" stroke-width="3" stroke-linejoin="round"/><g fill="#0f1b2d"><rect x="18" y="29" width="28" height="6" rx="2"/><rect x="16" y="21" width="6" height="22" rx="2"/><rect x="42" y="21" width="6" height="22" rx="2"/><rect x="11" y="25" width="4" height="14" rx="1.5"/><rect x="49" y="25" width="4" height="14" rx="1.5"/></g></g></svg>`;
 function iconoProvisorio(): Plugin {
   return {
     name: "argfit-icono-provisorio",
@@ -51,8 +51,8 @@ export default defineConfig({
         start_url: "/",
         scope: "/",
         display: "standalone",
-        background_color: "#15171c",
-        theme_color: "#15171c",
+        background_color: "#0f1b2d",
+        theme_color: "#0f1b2d",
         icons: [{ src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
       },
       workbox: {

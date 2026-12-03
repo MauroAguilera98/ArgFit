@@ -1,57 +1,98 @@
-/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · DES-D4-01 · DES-D4-02 */
-/* Paleta Fragua (D53): grafito con naranja brasa. Claro por defecto, oscuro según el dispositivo; data-tema fuerza uno
-   (DES-D4-04). Los pares de contraste AA se controlan en tema-contraste.test.ts, que lee este archivo. */
+/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 */
+/* Paleta del diseño de Mauro (D59): azul noche, azul argentino, amarillo sol, gris tiza y blanco. Claro por defecto,
+   oscuro según el dispositivo; data-tema fuerza uno (DES-D4-04). Los pares de contraste AA se controlan en
+   tema-contraste.test.ts, que lee este archivo. Barlow y Barlow Condensed (OFL) viven en ./fuentes: sin red externa. */
+
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fuentes/barlow-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fuentes/barlow-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fuentes/barlow-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fuentes/barlow-condensed-700.woff2") format("woff2");
+}
 
 :root {
   color-scheme: light;
-  --fondo: #f6f5f2;
+  --fondo: #edeff2;
   --superficie: #ffffff;
-  --superficie-2: #efede8;
-  --borde: #8a857b;
-  --texto: #1b1d22;
-  --texto-suave: #555b66;
-  --acento: #a8410a;
+  --superficie-2: #e1e5eb;
+  --borde: #7a8597;
+  --texto: #0f1b2d;
+  --texto-suave: #4a5568;
+  --acento: #1e5fa8;
   --sobre-acento: #ffffff;
+  --primario: #f2b705;
+  --sobre-primario: #0f1b2d;
   --peligro: #b42318;
   --cuidado: #8a5a00;
   --bien: #1f7a3d;
-  --sombra: 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 8px rgb(0 0 0 / 0.06);
+  --sombra: 0 1px 2px rgb(15 27 45 / 0.08), 0 2px 8px rgb(15 27 45 / 0.06);
   --radio: 12px;
   --alto-nav: 64px;
-  --fuente: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fuente: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --fuente-titulos: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+  --ancho-lateral: 232px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
     color-scheme: dark;
-    --fondo: #15171c;
-    --superficie: #1f232b;
-    --superficie-2: #2a2f39;
-    --borde: #6b7280;
-    --texto: #eef0f3;
-    --texto-suave: #aab1bd;
-    --acento: #ff8a3d;
-    --sobre-acento: #1a1206;
-    --peligro: #ff8080;
-    --cuidado: #fbbf24;
-    --bien: #4ade80;
+    --fondo: #0f1b2d;
+    --superficie: #17263d;
+    --superficie-2: #22344f;
+    --borde: #6b7c96;
+    --texto: #edeff2;
+    --texto-suave: #a9b4c4;
+    --acento: #7fb2ec;
+    --sobre-acento: #0f1b2d;
+    --primario: #f2b705;
+    --sobre-primario: #0f1b2d;
+    --peligro: #ff8a80;
+    --cuidado: #f2b705;
+    --bien: #6fd69a;
     --sombra: 0 1px 2px rgb(0 0 0 / 0.4);
   }
 }
 
 :root[data-tema="oscuro"] {
   color-scheme: dark;
-  --fondo: #15171c;
-  --superficie: #1f232b;
-  --superficie-2: #2a2f39;
-  --borde: #6b7280;
-  --texto: #eef0f3;
-  --texto-suave: #aab1bd;
-  --acento: #ff8a3d;
-  --sobre-acento: #1a1206;
-  --peligro: #ff8080;
-  --cuidado: #fbbf24;
-  --bien: #4ade80;
+  --fondo: #0f1b2d;
+  --superficie: #17263d;
+  --superficie-2: #22344f;
+  --borde: #6b7c96;
+  --texto: #edeff2;
+  --texto-suave: #a9b4c4;
+  --acento: #7fb2ec;
+  --sobre-acento: #0f1b2d;
+  --primario: #f2b705;
+  --sobre-primario: #0f1b2d;
+  --peligro: #ff8a80;
+  --cuidado: #f2b705;
+  --bien: #6fd69a;
   --sombra: 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
@@ -82,24 +123,24 @@ h1,
 h2,
 h3,
 h4 {
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   margin: 1.2em 0 0.5em;
 }
 
 h1 {
-  font-size: 1.75rem;
-  font-weight: 800;
+  font-size: 2.1rem;
 }
 
 h2 {
-  font-size: 1.3rem;
-  font-weight: 700;
+  font-size: 1.45rem;
 }
 
 h3 {
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-size: 1.15rem;
 }
 
 main > h1:first-child {
@@ -171,9 +212,11 @@ button[aria-pressed="true"] {
 }
 
 button.primario {
-  background: var(--acento);
-  border-color: var(--acento);
-  color: var(--sobre-acento);
+  background: var(--primario);
+  border-color: var(--primario);
+  color: var(--sobre-primario);
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 button.primario:hover:not(:disabled) {
@@ -358,9 +401,7 @@ section[role="alert"] {
 }
 
 .encabezado .marca {
-  font-size: 1.15rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: 1.4rem;
   margin: 0;
   color: var(--texto);
 }
@@ -398,6 +439,7 @@ section[role="alert"] {
 
 .nav-inferior a[aria-current="page"] {
   color: var(--acento);
+  box-shadow: inset 0 3px 0 var(--acento);
 }
 
 .nav-inferior svg {
@@ -514,4 +556,86 @@ main li[style*="border"] {
   .ilustracion-quieta {
     display: grid;
   }
+}
+
+/* Escritorio (DES-D4-03, D59): la navegación pasa a una columna a la izquierda. */
+@media (min-width: 960px) {
+  body {
+    padding-bottom: 0;
+    padding-left: var(--ancho-lateral);
+  }
+
+  .encabezado {
+    margin-left: calc(-1 * var(--ancho-lateral));
+    padding-left: 24px;
+  }
+
+  .nav-inferior {
+    top: 0;
+    bottom: 0;
+    right: auto;
+    width: var(--ancho-lateral);
+    padding: 76px 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-top: 0;
+    border-right: 1px solid var(--superficie-2);
+    box-shadow: none;
+    z-index: 9;
+  }
+
+  .nav-inferior a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 48px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+
+  .nav-inferior a[aria-current="page"] {
+    background: var(--superficie-2);
+    box-shadow: inset 3px 0 0 var(--acento);
+  }
+}
+
+/* Goniómetro de la semana (DES-D4-07) */
+.goniometro {
+  margin: 12px 0;
+  text-align: center;
+}
+
+.goniometro svg {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  margin: 0 auto;
+}
+
+.goniometro-rotulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--texto-suave);
+}
+
+.goniometro-dato {
+  margin: -36px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--texto-suave);
+}
+
+.goniometro-numero {
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  font-size: 2.4rem;
+  line-height: 1;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
 }

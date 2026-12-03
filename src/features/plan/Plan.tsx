@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01
+// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
 import { type ReactNode, useMemo, useState } from "react";
@@ -31,6 +31,7 @@ import type {
   TestFisico,
   VersionRutina,
 } from "../../domain/tipos";
+import { Goniometro } from "../../ui/Goniometro";
 import { boton, lista, pantalla } from "../estilos";
 import { Recomendaciones } from "./Recomendaciones";
 
@@ -46,6 +47,8 @@ export type DatosPlan = {
   ahora: number;
   /** La sesión de fuerza de hoy: en curso, o terminada (completa o incompleta); null si no empezó (REQ-F4-16). */
   sesionDeHoy?: "en curso" | "terminada" | null;
+  /** REQ-F4-17: sesiones de fuerza hechas y planificadas en la semana en curso (de `contarSemana`). */
+  semanaActual?: { hechas: number; planificadas: number } | null;
 };
 
 export type ServiciosPlan = {
@@ -427,6 +430,9 @@ export function Plan({ datos, servicios, avisos, alAceptarNueva }: Props) {
         <ElegirTipo datos={datos} servicios={servicios} />
       ) : (
         <>
+          {datos.semanaActual != null && (
+            <Goniometro hechas={datos.semanaActual.hechas} planificadas={datos.semanaActual.planificadas} />
+          )}
           <Hoy datos={datos} />
           <Semana datos={datos} servicios={servicios} />
           <Movilidad datos={datos} />

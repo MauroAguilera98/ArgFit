@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03
+// REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · TASK-D4-13
 // Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
 import { useLiveQuery } from "dexie-react-hooks";
@@ -14,6 +14,7 @@ import {
   responderPerfil,
   sacarZonas,
 } from "../data/inicio";
+import { leerHechos } from "../data/progreso";
 import {
   aceptarCalentamiento,
   desbloquearEjercicio,
@@ -44,6 +45,7 @@ import {
   recomendaciones,
 } from "../domain/recomendaciones";
 import { idsDeRutina, rutinaSinBloqueados } from "../domain/rutinaPropia";
+import { contarSemana } from "../domain/semana";
 import { diaLogico, horaEfectiva, semanaDe } from "../domain/tiempo";
 import type { EjercicioPropio, Perfil, TestFisico } from "../domain/tipos";
 import { MarcasFuerza } from "../features/evaluacion/MarcasFuerza";
@@ -154,8 +156,24 @@ function useServiciosPlan(
   }, [base, perfil, vigente, bloqueados, tests, propios]);
 }
 
+/**
+ * REQ-F4-17: hechas y planificadas de la semana en curso con la regla de F8 (contarSemana). En la semana en que se
+ * eligió el plan, F8 la cuenta sin plan (0 planificadas): la meta del medidor son los días del plan vigente.
+ */
+function semanaDelPlan(
+  hechos: Awaited<ReturnType<typeof leerHechos>> | null | undefined,
+  diasPlan: readonly unknown[] | null,
+  ahora: Parameters<typeof semanaDe>[0],
+): { hechas: number; planificadas: number } | null {
+  if (hechos == null || diasPlan === null) return null;
+  const c = contarSemana(semanaDe(ahora), hechos);
+  return { hechas: c.hechas, planificadas: c.planificadas > 0 ? c.planificadas : new Set(diasPlan).size };
+}
+
 export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoInicio; avisos: ReactNode }) {
   const d = useDatos(base);
+  // REQ-F4-17: las sesiones hechas y planificadas de esta semana, con la regla de F8 (contarSemana).
+  const hechos = useLiveQuery(() => leerHechos(base.db).catch(() => null), [base.db]);
   const perfil = estado.perfil;
   const servicios = useServiciosPlan(
     base,
@@ -197,6 +215,7 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
         propios: d.propios,
         ahora: horaEfectiva(Date.now(), d.maxAhora),
         sesionDeHoy: d.sesionHoy,
+        semanaActual: semanaDelPlan(hechos, d.vigente?.plan.diasSemana ?? null, horaEfectiva(Date.now(), d.maxAhora)),
       }}
       servicios={servicios}
       alAceptarNueva={(rutina, p, s) => aplicarPropuesta(rutina, p, perfil, bloqueados, s)}
