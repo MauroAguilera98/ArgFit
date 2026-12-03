@@ -10,7 +10,7 @@ import {
   marcasPedibles,
   unRMEstimado,
 } from "../../data/tests";
-import { MarcasFuerza, unRMTexto } from "./MarcasFuerza";
+import { AYUDA_REPS, MarcasFuerza, unRMTexto } from "./MarcasFuerza";
 import { AVISO_FLEXIONES, RECORDATORIO_LUMBAR, Resistencia } from "./Resistencia";
 
 afterEach(cleanup);
@@ -324,6 +324,8 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     fireEvent.change(screen.getByLabelText(/^Repeticiones de/), { target: { value: "12" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_REPS_MARCA);
+    // La pantalla explica qué hacer con más de 10: sumar peso hasta quedar en el rango.
+    expect(screen.getByText(AYUDA_REPS)).toBeInTheDocument();
     expect(alGuardar).not.toHaveBeenCalled();
     expect(unRMEstimado(8000, 12)).toBeNull();
     expect(unRMEstimado(8000, 0)).toBeNull();

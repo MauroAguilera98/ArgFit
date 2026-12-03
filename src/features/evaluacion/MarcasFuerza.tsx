@@ -41,6 +41,7 @@ export const mensajePeso = (unidades: Unidad): string => {
   return `El peso corporal va de ${en(RANGOS.pesoMin)} a ${en(RANGOS.pesoMax)} ${etiquetaUnidad(unidades)}.`;
 };
 export const MENSAJE_CARGA = "Escribí la carga con números (por ejemplo 80 u 82,5).";
+export const AYUDA_REPS = `Si hacés más de ${REPS_MARCA_MAX} repeticiones, sumá peso (en las dominadas, lastre) hasta quedar entre ${REPS_MARCA_MIN} y ${REPS_MARCA_MAX}.`;
 export const MENSAJE_LASTRE = "Escribí el lastre con números, o dejalo vacío si hacés las dominadas sin lastre.";
 /** Ejercicios cuya carga es peso corporal + lastre (PAR-25). */
 export const CON_PESO_CORPORAL: readonly string[] = ["dominada"];
@@ -121,6 +122,7 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
         Cargá una serie reciente de {REPS_MARCA_MIN} a {REPS_MARCA_MAX} repeticiones. No hace falta probar un máximo: la
         app lo estima.
       </p>
+      <p>{AYUDA_REPS}</p>
       <label style={{ display: "block", marginBottom: 12 }}>
         Peso corporal ({unidades})
         <input
