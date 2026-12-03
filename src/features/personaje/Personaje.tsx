@@ -2,12 +2,10 @@
 // Pantalla de personaje (DES-D1-06): nivel, XP actual y la que falta, y los 5 atributos con puntaje y rango en texto (no solo
 // en color). Cada número trae de dónde sale (la regla y los datos de la última medida). No calcula nada: muestra lo que
 // devuelve `personajeDe`.
-import type { FilaLogro } from "../../domain/logros";
 import type { Personaje as DatosPersonaje } from "../../domain/personaje";
 import { lista, pantalla } from "../estilos";
-import { Insignias } from "./Insignias";
 
-export function Personaje({ personaje: p, logros = [] }: { personaje: DatosPersonaje; logros?: readonly FilaLogro[] }) {
+export function Personaje({ personaje: p }: { personaje: DatosPersonaje }) {
   return (
     <main style={pantalla}>
       <h1>Tu personaje</h1>
@@ -71,7 +69,6 @@ export function Personaje({ personaje: p, logros = [] }: { personaje: DatosPerso
           ))}
         </ul>
       </section>
-      <Insignias filas={logros} />
     </main>
   );
 }
