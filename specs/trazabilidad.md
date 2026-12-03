@@ -31,7 +31,7 @@ Totales: 140 REQ · 66 DES · 359 TST (328 con test en el código) · 75 TASK.
 | REQ-F11-01 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-001, TST-F11-002 | TASK-F11-01 |
 | REQ-F11-02 | specs/requisitos/F11-logros.md | Could | DES-D1-03, DES-F11-01 | TST-F11-003, TST-F11-004 | TASK-F11-01 |
 | REQ-F11-03 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-005, TST-F11-006 | TASK-F11-01 |
-| REQ-F11-04 | specs/requisitos/F11-logros.md | Could | DES-D4-12, DES-F11-02 | TST-F11-007, TST-F11-008 | TASK-F11-01 |
+| REQ-F11-04 | specs/requisitos/F11-logros.md | Could | DES-D4-12, DES-F11-02 | TST-F11-007, TST-F11-008 | TASK-D4-22, TASK-F11-01 |
 | REQ-F12-01 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-04 | TST-F12-001, TST-F12-002 | TASK-F12-04 |
 | REQ-F12-02 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-01 | TST-F12-003, TST-F12-004, TST-F12-005 | TASK-F12-01 |
 | REQ-F12-03 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-05 | TST-F12-006, TST-F12-007 | TASK-F12-05 |
@@ -209,7 +209,7 @@ Totales: 140 REQ · 66 DES · 359 TST (328 con test en el código) · 75 TASK.
 | TST-F11-004 | REQ-F11-02 | negativo | TASK-F11-01 | src/domain/logros.test.ts |
 | TST-F11-005 | REQ-F11-03 | feliz | TASK-F11-01 | src/domain/logros.test.ts |
 | TST-F11-006 | REQ-F11-03 | negativo | TASK-F11-01 | src/domain/logros.test.ts |
-| TST-F11-007 | REQ-F11-04 | feliz | TASK-F11-01 | src/domain/logros.test.ts, src/features/personaje/personaje.test.tsx |
+| TST-F11-007 | REQ-F11-04 | feliz | TASK-D4-22, TASK-F11-01 | src/domain/logros.test.ts, src/features/personaje/personaje.test.tsx |
 | TST-F11-008 | REQ-F11-04 | negativo | TASK-F11-01 | src/domain/logros.test.ts, src/features/personaje/personaje.test.tsx |
 | TST-F12-001 | REQ-F12-01 | feliz | TASK-F12-04 | — |
 | TST-F12-002 | REQ-F12-01 | negativo | TASK-F12-04 | — |
