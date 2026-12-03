@@ -206,7 +206,12 @@ export function Perfil({ perfil, respondidas, alResponder }: Props) {
               {mayuscula(e)}
             </label>
           ))}
-          <button type="button" style={boton} onClick={() => void enviar({ campo: "equipo", valor: elegido })}>
+          <button
+            className="primario"
+            type="button"
+            style={boton}
+            onClick={() => void enviar({ campo: "equipo", valor: elegido })}
+          >
             Seguir
           </button>
         </fieldset>
@@ -244,7 +249,12 @@ export function Perfil({ perfil, respondidas, alResponder }: Props) {
             />
             Ninguna
           </label>
-          <button type="button" style={boton} onClick={() => void enviar({ campo: "zonas", valor: elegidas })}>
+          <button
+            className="primario"
+            type="button"
+            style={boton}
+            onClick={() => void enviar({ campo: "zonas", valor: elegidas })}
+          >
             Seguir
           </button>
         </fieldset>
@@ -274,7 +284,12 @@ export function Perfil({ perfil, respondidas, alResponder }: Props) {
             </label>
           ))}
           <p>
-            <button type="button" style={boton} onClick={() => void enviar({ campo: "unidades", valor: actual })}>
+            <button
+              className="primario"
+              type="button"
+              style={boton}
+              onClick={() => void enviar({ campo: "unidades", valor: actual })}
+            >
               Listo
             </button>
           </p>

@@ -36,6 +36,7 @@ import { Ficha } from "../features/biblioteca/Ficha";
 import { AvisoPersistencia, MisDatos, RecordatorioExportar, type ServiciosDatos } from "../features/datos/MisDatos";
 import { Inicio, inicioCompleto, type ServiciosInicio } from "../features/inicio/Inicio";
 import { Terminos } from "../features/inicio/Terminos";
+import { Encabezado, NavegacionInferior, Pie } from "./Navegacion";
 import { EvaluacionRuta, PerfilRuta, PlanRuta, RutinaPropiaRuta } from "./rutasPlan";
 import { AvisoDeProgreso, EvolucionRuta, LogrosRuta, MisionesHoy, PersonajeRuta, SemanaRuta } from "./rutasProgreso";
 import { MovilidadRuta, SesionRuta } from "./rutasSesion";
@@ -417,35 +418,13 @@ export function useSesionEnCurso(): boolean {
   );
 }
 
-const ENLACES = [
-  { ruta: "/personaje", nombre: "Personaje" },
-  { ruta: "/evolucion", nombre: "Evolución" },
-  { ruta: "/logros", nombre: "Logros" },
-  { ruta: "/semana", nombre: "Semana y pausas" },
-] as const;
-
 export function Rutas() {
   return (
     <Router>
-      <header style={{ padding: "8px 16px" }}>
-        <h2 style={{ margin: 0 }}>ArgFit</h2>
-      </header>
+      <Encabezado />
       <ConBase />
-      <footer style={{ padding: 16 }}>
-        <nav style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-          {ENLACES.map((e) => (
-            <Link key={e.ruta} href={e.ruta} style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
-              {e.nombre}
-            </Link>
-          ))}
-          <Link href="/mis-datos" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
-            Mis datos
-          </Link>
-          <Link href="/terminos" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
-            Términos y privacidad
-          </Link>
-        </nav>
-      </footer>
+      <Pie />
+      <NavegacionInferior />
     </Router>
   );
 }

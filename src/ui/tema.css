@@ -1,0 +1,517 @@
+/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · DES-D4-01 · DES-D4-02 */
+/* Paleta Fragua (D53): grafito con naranja brasa. Claro por defecto, oscuro según el dispositivo; data-tema fuerza uno
+   (DES-D4-04). Los pares de contraste AA se controlan en tema-contraste.test.ts, que lee este archivo. */
+
+:root {
+  color-scheme: light;
+  --fondo: #f6f5f2;
+  --superficie: #ffffff;
+  --superficie-2: #efede8;
+  --borde: #8a857b;
+  --texto: #1b1d22;
+  --texto-suave: #555b66;
+  --acento: #a8410a;
+  --sobre-acento: #ffffff;
+  --peligro: #b42318;
+  --cuidado: #8a5a00;
+  --bien: #1f7a3d;
+  --sombra: 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 8px rgb(0 0 0 / 0.06);
+  --radio: 12px;
+  --alto-nav: 64px;
+  --fuente: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    color-scheme: dark;
+    --fondo: #15171c;
+    --superficie: #1f232b;
+    --superficie-2: #2a2f39;
+    --borde: #6b7280;
+    --texto: #eef0f3;
+    --texto-suave: #aab1bd;
+    --acento: #ff8a3d;
+    --sobre-acento: #1a1206;
+    --peligro: #ff8080;
+    --cuidado: #fbbf24;
+    --bien: #4ade80;
+    --sombra: 0 1px 2px rgb(0 0 0 / 0.4);
+  }
+}
+
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --fondo: #15171c;
+  --superficie: #1f232b;
+  --superficie-2: #2a2f39;
+  --borde: #6b7280;
+  --texto: #eef0f3;
+  --texto-suave: #aab1bd;
+  --acento: #ff8a3d;
+  --sobre-acento: #1a1206;
+  --peligro: #ff8080;
+  --cuidado: #fbbf24;
+  --bien: #4ade80;
+  --sombra: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+/* Base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: calc(var(--alto-nav) + env(safe-area-inset-bottom, 0px));
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin: 1.2em 0 0.5em;
+}
+
+h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+main > h1:first-child {
+  margin-top: 0.4em;
+}
+
+p {
+  margin: 0.5em 0;
+}
+
+a {
+  color: var(--acento);
+  font-weight: 600;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+strong {
+  font-weight: 700;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--borde);
+  margin: 16px 0;
+}
+
+/* Botones: el secundario es el de siempre; .primario y .peligro marcan la acción principal o la que borra. */
+button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  min-height: 44px;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 80ms ease;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--acento);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button[aria-pressed="true"] {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+}
+
+button.primario {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+}
+
+button.primario:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+button.peligro {
+  color: var(--peligro);
+  border-color: var(--peligro);
+}
+
+/* Campos */
+input:not([type="radio"]):not([type="checkbox"]):not([type="range"]),
+select,
+textarea {
+  font: inherit;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+select {
+  padding: 8px 12px;
+}
+
+input[type="radio"],
+input[type="checkbox"],
+input[type="range"],
+progress {
+  accent-color: var(--acento);
+}
+
+input[type="radio"],
+input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+  margin: 0 8px 0 0;
+}
+
+label {
+  cursor: pointer;
+}
+
+fieldset {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  min-width: 0;
+}
+
+legend {
+  font-weight: 700;
+  padding: 0 4px;
+}
+
+progress {
+  appearance: none;
+  height: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--superficie-2);
+  border-radius: 999px;
+}
+
+progress::-webkit-progress-value {
+  background: var(--acento);
+  border-radius: 999px;
+}
+
+progress::-moz-progress-bar {
+  background: var(--acento);
+  border-radius: 999px;
+}
+
+details {
+  border-radius: var(--radio);
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 42%) 1fr;
+  gap: 6px 16px;
+  background: var(--superficie);
+  border-radius: var(--radio);
+  padding: 12px 16px;
+  box-shadow: var(--sombra);
+}
+
+dt {
+  color: var(--texto-suave);
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--superficie-2);
+}
+
+/* Avisos: las secciones con rol de estado, nota o alerta ya existen; acá toman aspecto de tarjeta. */
+section[role="status"],
+section[role="note"],
+section[role="alert"],
+section[role="alertdialog"],
+.aviso {
+  background: var(--superficie);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  padding: 12px 16px;
+  margin: 12px 0;
+}
+
+section[role="note"],
+section[role="alert"] {
+  border-left: 4px solid var(--cuidado);
+}
+
+.tarjeta {
+  background: var(--superficie);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  padding: 12px 16px;
+}
+
+.chip {
+  display: inline-block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  color: var(--texto);
+}
+
+.texto-suave {
+  color: var(--texto-suave);
+}
+
+.texto-peligro {
+  color: var(--peligro);
+}
+
+/* Encabezado y navegación (DES-D4-03) */
+.encabezado {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  background: color-mix(in srgb, var(--fondo) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--superficie-2);
+}
+
+.encabezado .marca {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  margin: 0;
+  color: var(--texto);
+}
+
+.encabezado .marca span {
+  color: var(--acento);
+}
+
+.nav-inferior {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--superficie);
+  border-top: 1px solid var(--superficie-2);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-shadow: 0 -2px 12px rgb(0 0 0 / 0.08);
+}
+
+.nav-inferior a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--alto-nav);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+  text-decoration: none;
+}
+
+.nav-inferior a[aria-current="page"] {
+  color: var(--acento);
+}
+
+.nav-inferior svg {
+  width: 24px;
+  height: 24px;
+}
+
+.pie {
+  max-width: 640px;
+  margin: 24px auto 0;
+  padding: 16px;
+  border-top: 1px solid var(--superficie-2);
+}
+
+.pie nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+}
+
+.pie a {
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Las listas de opciones ya tienen borde en línea (estilos de cada pantalla): acá toman fondo de tarjeta. */
+main li[style*="border"] {
+  background: var(--superficie);
+}
+
+/* Ilustraciones de ejercicios (DES-D4-06, D56): alternan inicio y final; con "reducir movimiento", quietas lado a lado. */
+.ilustracion {
+  margin: 12px 0;
+  padding: 8px;
+  background: var(--superficie);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.ilustracion svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+}
+
+.ilustracion-quieta {
+  display: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ilustracion-quieta p {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.fig-a {
+  animation: fig-a 2.4s ease-in-out infinite;
+}
+
+.fig-b {
+  animation: fig-b 2.4s ease-in-out infinite;
+}
+
+@keyframes fig-a {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  50%,
+  90% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes fig-b {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  50%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ilustracion-animada {
+    display: none;
+  }
+
+  .ilustracion-quieta {
+    display: grid;
+  }
+}

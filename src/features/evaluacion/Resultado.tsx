@@ -105,7 +105,10 @@ export function Resultado({
     <main style={pantalla}>
       <h1>Resultado de tus tests</h1>
       {sugerir && (
-        <section role="status" style={{ border: "1px solid #9ca3af", borderRadius: 8, padding: 12, marginBottom: 12 }}>
+        <section
+          role="status"
+          style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12, marginBottom: 12 }}
+        >
           <p style={{ margin: "0 0 8px" }}>
             Pasaron 4 semanas desde tu último test: es buen momento para repetirlo (abajo, "Rehacer ahora").
           </p>

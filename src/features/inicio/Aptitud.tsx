@@ -51,7 +51,7 @@ export function Aptitud({ alResponder }: Props) {
       {APTITUD.preguntas.map((pregunta, i) => (
         <fieldset
           key={pregunta}
-          style={{ border: "1px solid #9ca3af", borderRadius: 8, margin: "0 0 12px", padding: 12 }}
+          style={{ border: "1px solid var(--borde)", borderRadius: 8, margin: "0 0 12px", padding: 12 }}
         >
           <legend>
             {i + 1}. {pregunta}
@@ -93,7 +93,7 @@ export function Aptitud({ alResponder }: Props) {
           <strong>{MENSAJE_ERROR_GUARDAR}</strong>
         </p>
       )}
-      <button type="button" style={boton} onClick={() => void seguir()}>
+      <button className="primario" type="button" style={boton} onClick={() => void seguir()}>
         Seguir
       </button>
     </main>
@@ -125,7 +125,7 @@ export function RecomendacionMedica({ alSeguir }: { alSeguir: () => void | Promi
           <strong>{MENSAJE_ERROR_GUARDAR}</strong>
         </p>
       )}
-      <button type="button" style={boton} onClick={() => void seguir()}>
+      <button className="primario" type="button" style={boton} onClick={() => void seguir()}>
         Seguir
       </button>
     </main>

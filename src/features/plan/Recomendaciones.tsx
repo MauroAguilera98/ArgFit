@@ -66,7 +66,7 @@ export function Recomendaciones({ propuestas, alAceptar, alRechazar }: Props) {
       )}
       <ul style={lista}>
         {propuestas.map((p) => (
-          <li key={p.id} style={{ border: "1px solid #9ca3af", borderRadius: 8, padding: 12 }}>
+          <li key={p.id} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
             <p style={{ margin: "0 0 8px" }}>{texto(p)}</p>
             {p.tipo === "sumar-patron" && p.sugerencias.length > 1 && (
               <label style={{ display: "block", marginBottom: 8 }}>

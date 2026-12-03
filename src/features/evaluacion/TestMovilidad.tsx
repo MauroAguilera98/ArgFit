@@ -118,7 +118,7 @@ export function Recorrido({ titulo, pruebas, test, alMedir, alTerminar, alPospon
         </p>
       )}
       <p>
-        <button type="button" style={boton} disabled={guardando} onClick={() => void seguir()}>
+        <button className="primario" type="button" style={boton} disabled={guardando} onClick={() => void seguir()}>
           Seguir
         </button>{" "}
         <button type="button" style={boton} onClick={saltear}>

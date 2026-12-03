@@ -116,7 +116,13 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios }: Props) {
       />
       {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
       <p>
-        <button type="button" style={{ ...boton, width: "100%" }} disabled={!duena} onClick={() => void terminar()}>
+        <button
+          className="primario"
+          type="button"
+          style={{ ...boton, width: "100%" }}
+          disabled={!duena}
+          onClick={() => void terminar()}
+        >
           Terminar
         </button>
       </p>

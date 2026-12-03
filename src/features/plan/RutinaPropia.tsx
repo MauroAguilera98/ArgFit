@@ -202,7 +202,7 @@ export function RutinaPropia({
                 return (
                   // La posición identifica la fila: el mismo ejercicio puede repetirse en un día.
                   // biome-ignore lint/suspicious/noArrayIndexKey: filas editables ordenadas por posición
-                  <li key={pos} style={{ border: "1px solid #9ca3af", borderRadius: 8, padding: 12 }}>
+                  <li key={pos} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
                     <label>
                       Ejercicio{" "}
                       <select
@@ -340,7 +340,7 @@ export function RutinaPropia({
         </p>
       )}
       {guardada && <p role="status">Listo: es tu plan activo desde la próxima sesión.</p>}
-      <button type="button" style={boton} disabled={guardando} onClick={() => void guardar()}>
+      <button className="primario" type="button" style={boton} disabled={guardando} onClick={() => void guardar()}>
         Guardar rutina
       </button>{" "}
       <Link href="/" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>

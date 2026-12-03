@@ -232,7 +232,7 @@ export function Sesion({ datos, servicios }: Props) {
         const siguiente = propias.reduce((m, s) => Math.max(m, posicionYNumero(s).numero), 0) + 1;
         const idTitulo = `ejercicio-${f.posicion}`;
         return (
-          <section key={f.posicion} aria-labelledby={idTitulo} style={{ margin: "16px 0" }}>
+          <section key={f.posicion} className="tarjeta" aria-labelledby={idTitulo} style={{ margin: "16px 0" }}>
             <h2 id={idTitulo}>
               {nombres(f.ejercicio)} · {f.series} × {f.repsMin} a {f.repsMax}
             </h2>
@@ -302,7 +302,13 @@ export function Sesion({ datos, servicios }: Props) {
       )}
       {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
       <p>
-        <button type="button" style={{ ...boton, width: "100%" }} disabled={!duena} onClick={() => void terminar()}>
+        <button
+          className="primario"
+          type="button"
+          style={{ ...boton, width: "100%" }}
+          disabled={!duena}
+          onClick={() => void terminar()}
+        >
           Terminar sesión
         </button>
       </p>
