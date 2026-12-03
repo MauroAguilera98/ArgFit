@@ -110,7 +110,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
 
   const aviso = (clave: string) =>
     falta.has(clave) ? <p style={{ color: "var(--peligro)", margin: "4px 0" }}>Falta responder</p> : null;
-  const resumen = [...falta].join(", ");
+  const resumen = [...falta].map((c) => (c === "paso" ? "aumento de peso" : c)).join(", ");
 
   return (
     <main style={pantalla}>
