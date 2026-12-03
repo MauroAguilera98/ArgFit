@@ -1,12 +1,12 @@
 ---
-version: 0.8.0
+version: 0.9.0
 ---
 
 # F4 · Plan semanal (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.8.0 (2026-12-03) Prueba de Mauro: REQ-F4-16 (después de entrenar hoy, "Seguir" no repite la sesión). 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.9.0 (2026-12-03) D59: REQ-F4-17 Progreso de la semana en el plan, con TST-F4-045 y 046. 0.8.0 (2026-12-03) Prueba de Mauro: REQ-F4-16 (después de entrenar hoy, "Seguir" no repite la sesión). 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -332,6 +332,21 @@ Entonces "Seguir" la retoma
 Dado un plan con sesión hoy sin empezar
 Cuando la persona abre "Tu plan"
 Entonces "Seguir" ofrece empezar a entrenar; con la sesión terminada nunca lo ofrece
+
+### REQ-F4-17 · Progreso de la semana en el plan · Should
+
+MIENTRAS la persona tiene un plan elegido, EL SISTEMA DEBE mostrar en "Tu plan" cuántas sesiones de fuerza hizo en la semana en curso sobre las planificadas (por ejemplo, "2 de 4 sesiones"), con un medidor en semicírculo como apoyo visual y el mismo dato en texto para el lector de pantalla. El medidor no muestra grados ni otra medida corporal: solo la proporción de sesiones. Con más sesiones hechas que planificadas, el medidor queda lleno y el texto dice el número real.
+
+#### TST-F4-045 · feliz
+Dado un plan de 4 días y 2 sesiones hechas esta semana
+Cuando la persona abre "Tu plan"
+Entonces ve "2 de 4 sesiones" y el medidor a la mitad
+Y el lector de pantalla anuncia "2 de 4 sesiones de fuerza esta semana"
+
+#### TST-F4-046 · negativo
+Dado un plan de 3 días y 4 sesiones hechas esta semana
+Cuando la persona abre "Tu plan"
+Entonces ve "4 de 3 sesiones" y el medidor lleno, sin pasarse del semicírculo ni mostrar un error
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 
