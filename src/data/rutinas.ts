@@ -8,6 +8,7 @@ import {
   CONFIRMACION_CALENTAMIENTO_RECHAZADO,
   unirZonas,
 } from "../domain/calentamiento";
+import { validarDiasMovilidad } from "../domain/dias";
 import { CONFIRMACION_DESBLOQUEO, desbloqueosDe, estadoEjercicio } from "../domain/progresion/dolor";
 import { CONFIRMACION_MANTENER } from "../domain/progresion/zonas";
 import { CONFIRMACION_RECHAZADA, type Propuesta } from "../domain/recomendaciones";
@@ -25,6 +26,8 @@ export type EntradaGuardar = {
   dias: DiaRutina[];
   /** Días de entrenamiento de la semana (1 = lunes … 7 = domingo), tantos como días de rutina. */
   diasSemana: number[];
+  /** Días de movilidad que se conservan (REQ-F4-11); sin el campo valen los propuestos. */
+  diasMovilidad?: number[];
   ahora: Instante;
 };
 
@@ -50,6 +53,8 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
     e.diasSemana.some((d) => !Number.isInteger(d) || d < 1 || d > 7)
   )
     throw new RangeError("ARGFIT-F4-RUTINA");
+  if (e.diasMovilidad !== undefined && !validarDiasMovilidad(e.diasMovilidad).ok)
+    throw new RangeError("ARGFIT-F4-RUTINA");
   const tablas = [db.rutinas, db.versionesRutina, db.plan, db.ejerciciosPropios, db.bloqueos, db.confirmaciones];
   await escribir(db, tablas, { generacion }, async () => {
     // Dentro de la transacción: todos los ids existen y ninguno está bloqueado por dolor sin un desbloqueo posterior.
@@ -67,6 +72,7 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
       desde: e.ahora,
       versionRutinaId: e.versionId,
       diasSemana: [...e.diasSemana],
+      ...(e.diasMovilidad === undefined ? {} : { diasMovilidad: [...e.diasMovilidad] }),
       movimientos: [],
     });
   });
@@ -120,6 +126,21 @@ export async function guardarDiasSemana(
     if (diasSemana.length !== (await db.versionesRutina.get(plan.versionRutinaId))?.dias.length)
       throw new RangeError("ARGFIT-F4-RUTINA");
     await db.plan.put({ ...plan, diasSemana: [...diasSemana], movimientos: [] });
+  });
+}
+
+/** Elige los días de movilidad y postura (REQ-F4-11, D61); pueden repetir los de fuerza. Solo cambia ese campo. */
+export async function guardarDiasMovilidad(
+  db: ArgFitDb,
+  generacion: number,
+  planId: string,
+  diasMovilidad: number[],
+): Promise<void> {
+  if (!validarDiasMovilidad(diasMovilidad).ok) throw new RangeError("ARGFIT-F4-RUTINA");
+  await escribir(db, [db.plan], { generacion }, async () => {
+    const plan = await db.plan.get(planId);
+    if (plan === undefined) throw new Error("ARGFIT-F4-PLAN");
+    await db.plan.put({ ...plan, diasMovilidad: [...diasMovilidad] });
   });
 }
 

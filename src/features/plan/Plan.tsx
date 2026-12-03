@@ -14,7 +14,7 @@ import {
   indiceMasCorta,
 } from "../../domain/calentamiento";
 import {
-  diasDeMovilidad,
+  diasDeMovilidadDelPlan,
   diasPropuestos,
   type EstadoDia,
   estadoDeDia,
@@ -52,6 +52,7 @@ import type {
 } from "../../domain/tipos";
 import { Goniometro } from "../../ui/Goniometro";
 import { boton, lista, pantalla } from "../estilos";
+import { DiasRutina } from "./DiasRutina";
 import { Recomendaciones } from "./Recomendaciones";
 
 export type DatosPlan = {
@@ -78,6 +79,10 @@ export type ServiciosPlan = {
   aceptar: (p: Propuesta, nueva: RutinaActual, sugerencia?: string) => Promise<void>;
   rechazar: (p: Propuesta) => Promise<void>;
   mover: (movimientos: PlanGuardado["movimientos"]) => Promise<void>;
+  /** REQ-F4-10 (D61): el día de cada sesión de la rutina, en orden. */
+  guardarDias: (diasSemana: number[]) => Promise<void>;
+  /** REQ-F4-11 (D61): los días de movilidad y postura (pueden repetir los de fuerza). */
+  guardarMovilidad: (dias: number[]) => Promise<void>;
 };
 
 type Props = {
@@ -186,7 +191,7 @@ function Semana({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
   const [fallo, setFallo] = useState(false);
   if (vigente === null) return null;
   const semana = semanaDe(ahora);
-  const movilidad = diasDeMovilidad(vigente.plan.diasSemana);
+  const movilidad = diasDeMovilidadDelPlan(vigente.plan);
   const vista = vistaSemana(semana, vigente.plan, movilidad);
   // El día de hoy se marca aunque sea de descanso; los anteriores ya pasaron (REQ-F4-14).
   const hoy = diaLogico(ahora);
@@ -238,6 +243,7 @@ function Semana({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
               <strong>{NOMBRES_DIA[d.numero - 1]}</strong>
               {d.diaLogico === hoy ? " (hoy)" : ""}:{" "}
               {nombreSesion ?? (d.movilidad ? "Movilidad y postura (opcional)" : "Descanso")}
+              {d.fuerza !== null && d.movilidad && <span> · más movilidad y postura (opcional)</span>}
               {d.fuerza !== null && pasado && <span> · ya pasó: sigue el {nombreDelDia} de la semana que viene</span>}
               {d.fuerza !== null && corta === d.fuerza && (
                 <span> · con bloque de movilidad de 8 minutos al final (opcional)</span>
@@ -289,7 +295,7 @@ function SemanaCompacta({ datos }: Pick<Props, "datos">) {
   const { vigente, ahora, diasHechos = [] } = datos;
   if (vigente === null) return null;
   const hoy = diaLogico(ahora);
-  const vista = vistaSemana(semanaDe(ahora), vigente.plan, diasDeMovilidad(vigente.plan.diasSemana));
+  const vista = vistaSemana(semanaDe(ahora), vigente.plan, diasDeMovilidadDelPlan(vigente.plan));
   return (
     <section aria-labelledby="titulo-semana-corta" className="tarjeta">
       <h2 id="titulo-semana-corta">Esta semana</h2>
@@ -464,7 +470,7 @@ function Hoy({ datos }: Pick<Props, "datos">) {
 function Movilidad({ datos }: Pick<Props, "datos">) {
   const { perfil, vigente, tests, bloqueados } = datos;
   if (vigente === null) return null;
-  const opcionales = diasDeMovilidad(vigente.plan.diasSemana);
+  const opcionales = diasDeMovilidadDelPlan(vigente.plan);
   const sesiones = opcionales.map((_d, i) => armarSesionMovilidad(i === 0 ? 0 : 1, perfil, tests, bloqueados));
   const seis = vigente.plan.diasSemana.length === 6;
   const bloque = seis ? armarBloqueMovilidad(perfil, tests, bloqueados) : null;
@@ -521,6 +527,13 @@ export function Plan({ datos, servicios, avisos, alAceptarNueva }: Props) {
             </div>
           </div>
           <Semana datos={datos} servicios={servicios} />
+          <DiasRutina
+            key={vigente.plan.id}
+            version={vigente.version}
+            plan={vigente.plan}
+            guardarDias={servicios.guardarDias}
+            guardarMovilidad={servicios.guardarMovilidad}
+          />
           <Movilidad datos={datos} />
           {rutina !== null && (
             <Recomendaciones

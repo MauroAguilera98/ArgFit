@@ -1,4 +1,4 @@
-// REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06
+// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -44,6 +44,8 @@ const servicios = (): ServiciosPlan => ({
   aceptar: vi.fn().mockResolvedValue(undefined),
   rechazar: vi.fn().mockResolvedValue(undefined),
   mover: vi.fn().mockResolvedValue(undefined),
+  guardarDias: vi.fn().mockResolvedValue(undefined),
+  guardarMovilidad: vi.fn().mockResolvedValue(undefined),
 });
 const verPlan = (d: DatosPlan, s = servicios()) =>
   render(
@@ -256,5 +258,72 @@ describe("sesión de hoy y semana de un vistazo (REQ-F4-18)", () => {
     verPlan(conDos({ sesionDeHoy: "en curso" }));
     const retomada = screen.getByRole("region", { name: /Sesión de hoy/ });
     expect(within(retomada).getByRole("link", { name: "Retomar la sesión de hoy" })).toHaveAttribute("href", "/sesion");
+  });
+});
+
+describe("días de la rutina y movilidad con días propios (D61)", () => {
+  const dosSesiones: VersionRutina = {
+    ...version(["EJ-025"]),
+    dias: [
+      { nombre: "Día A", ejercicios: [ej("EJ-025")] },
+      { nombre: "Día B", ejercicios: [ej("EJ-001")] },
+    ],
+  };
+  const planDos: PlanGuardado = { ...plan, diasSemana: [1, 3] };
+  const conDos = (p: PlanGuardado = planDos) =>
+    datos({ vigente: { origen: "propia", tipo: null, version: dosSesiones, plan: p } });
+  const seccion = () => screen.getByRole("region", { name: "Días de tu rutina" });
+
+  it("TST-F4-049 cada sesión tiene su selector de día y se guardan en orden", async () => {
+    const s = servicios();
+    verPlan(conDos(), s);
+    fireEvent.change(within(seccion()).getByLabelText(/Sesión 1: Día A/), { target: { value: "2" } });
+    fireEvent.change(within(seccion()).getByLabelText(/Sesión 2: Día B/), { target: { value: "6" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
+    await waitFor(() => expect(s.guardarDias).toHaveBeenCalledWith([2, 6]));
+    expect(await screen.findByText("Días de la rutina guardados.")).toBeInTheDocument();
+  });
+
+  it("TST-F4-050 una sesión en un día igual o anterior se rechaza con su explicación y no guarda", () => {
+    const s = servicios();
+    verPlan(conDos(), s);
+    fireEvent.change(within(seccion()).getByLabelText(/Sesión 2: Día B/), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Cada sesión va después de la anterior");
+    expect(s.guardarDias).not.toHaveBeenCalled();
+  });
+
+  it("TST-F4-051 la movilidad puede repetir un día de fuerza y se guarda ordenada", async () => {
+    const s = servicios();
+    verPlan(conDos({ ...planDos, diasMovilidad: [] }), s);
+    const caja = within(seccion()).getByRole("group", { name: /Movilidad y postura/ });
+    fireEvent.click(within(caja).getByLabelText("sábado"));
+    fireEvent.click(within(caja).getByLabelText("lunes"));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar movilidad y postura" }));
+    await waitFor(() => expect(s.guardarMovilidad).toHaveBeenCalledWith([1, 6]));
+  });
+
+  it("TST-F4-052 sin días elegidos se ven marcados los propuestos", () => {
+    verPlan(conDos());
+    const caja = within(seccion()).getByRole("group", { name: /Movilidad y postura/ });
+    expect(within(caja).getByLabelText("martes")).toBeChecked();
+    expect(within(caja).getByLabelText("lunes")).not.toBeChecked();
+  });
+
+  it("TST-F4-053 sin ningún día marcado se guarda la lista vacía", async () => {
+    const s = servicios();
+    verPlan(conDos({ ...planDos, diasMovilidad: [2] }), s);
+    const caja = within(seccion()).getByRole("group", { name: /Movilidad y postura/ });
+    fireEvent.click(within(caja).getByLabelText("martes"));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar movilidad y postura" }));
+    await waitFor(() => expect(s.guardarMovilidad).toHaveBeenCalledWith([]));
+  });
+
+  it("si el guardado falla se avisa", async () => {
+    const s = servicios();
+    (s.guardarDias as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("x"));
+    verPlan(conDos(), s);
+    fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos guardar los días");
   });
 });
