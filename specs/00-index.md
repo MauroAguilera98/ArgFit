@@ -39,7 +39,7 @@ version: 0.1.59
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
 | `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.5.0 | aprobado |
 | `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.1.4 | aprobado |
-| `specs/tareas/F7-personaje-tareas.md` | 4 Tareas | 0.2.0 | aprobado |
+| `specs/tareas/F7-personaje-tareas.md` | 4 Tareas | 0.2.1 | aprobado |
 | `specs/tareas/F8-misiones-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
 | `specs/tareas/F10-evolucion-tareas.md` | 4 Tareas | 0.2.1 | aprobado |
 | `specs/tareas/F11-logros-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
