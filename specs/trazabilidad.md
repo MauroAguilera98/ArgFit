@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-03. No se edita a mano.
 
-Totales: 140 REQ · 64 DES · 359 TST (328 con test en el código) · 73 TASK.
+Totales: 140 REQ · 66 DES · 359 TST (328 con test en el código) · 75 TASK.
 
 ## Por requisito
 
@@ -31,7 +31,7 @@ Totales: 140 REQ · 64 DES · 359 TST (328 con test en el código) · 73 TASK.
 | REQ-F11-01 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-001, TST-F11-002 | TASK-F11-01 |
 | REQ-F11-02 | specs/requisitos/F11-logros.md | Could | DES-D1-03, DES-F11-01 | TST-F11-003, TST-F11-004 | TASK-F11-01 |
 | REQ-F11-03 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-005, TST-F11-006 | TASK-F11-01 |
-| REQ-F11-04 | specs/requisitos/F11-logros.md | Could | DES-F11-02 | TST-F11-007, TST-F11-008 | TASK-F11-01 |
+| REQ-F11-04 | specs/requisitos/F11-logros.md | Could | DES-D4-12, DES-F11-02 | TST-F11-007, TST-F11-008 | TASK-F11-01 |
 | REQ-F12-01 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-04 | TST-F12-001, TST-F12-002 | TASK-F12-04 |
 | REQ-F12-02 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-01 | TST-F12-003, TST-F12-004, TST-F12-005 | TASK-F12-01 |
 | REQ-F12-03 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-05 | TST-F12-006, TST-F12-007 | TASK-F12-05 |
@@ -53,8 +53,8 @@ Totales: 140 REQ · 64 DES · 359 TST (328 con test en el código) · 73 TASK.
 | REQ-F2-07 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-04 | TST-F2-014, TST-F2-015, TST-F2-016 | TASK-F2-03 |
 | REQ-F2-08 | specs/requisitos/F2-biblioteca.md | Must | DES-D1-01, DES-D1-04, DES-F2-01 | TST-F2-017, TST-F2-018 | TASK-F2-01 |
 | REQ-F2-09 | specs/requisitos/F2-biblioteca.md | Must | DES-D2-01, DES-F2-01 | TST-F2-019, TST-F2-020 | TASK-F2-01 |
-| REQ-F2-10 | specs/requisitos/F2-biblioteca.md | Must | DES-D4-06 | TST-F2-021, TST-F2-022, TST-F2-023 | TASK-D4-06, TASK-D4-07, TASK-D4-08, TASK-D4-09 |
-| REQ-F2-11 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-08 | TST-F2-024, TST-F2-025 | TASK-D4-16 |
+| REQ-F2-10 | specs/requisitos/F2-biblioteca.md | Must | DES-D4-06, DES-D4-11 | TST-F2-021, TST-F2-022, TST-F2-023 | TASK-D4-06, TASK-D4-07, TASK-D4-08, TASK-D4-09 |
+| REQ-F2-11 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-08, DES-D4-11 | TST-F2-024, TST-F2-025 | TASK-D4-16, TASK-D4-21 |
 | REQ-F3-01 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-F3-01 | TST-F3-001, TST-F3-002, TST-F3-003 | TASK-D4-10, TASK-F3-01 |
 | REQ-F3-02 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-F3-01 | TST-F3-004, TST-F3-005 | TASK-D4-10, TASK-F3-01 |
 | REQ-F3-03 | specs/requisitos/F3-evaluacion.md | Must | DES-F3-02 | TST-F3-006, TST-F3-007, TST-F3-008, TST-F3-009 | TASK-F3-02 |
@@ -127,7 +127,7 @@ Totales: 140 REQ · 64 DES · 359 TST (328 con test en el código) · 73 TASK.
 | REQ-F7-08 | specs/requisitos/F7-personaje.md | Must | DES-D3-02 | TST-F7-020, TST-F7-021, TST-F7-022 | TASK-D3-02 |
 | REQ-F7-09 | specs/requisitos/F7-personaje.md | Must | DES-D3-02 | TST-F7-023, TST-F7-024, TST-F7-025 | TASK-D3-02 |
 | REQ-F7-10 | specs/requisitos/F7-personaje.md | Must | DES-D3-02 | TST-F7-026, TST-F7-027 | TASK-D3-02 |
-| REQ-F7-11 | specs/requisitos/F7-personaje.md | Must | DES-D1-06 | TST-F7-028, TST-F7-029 | TASK-F7-01 |
+| REQ-F7-11 | specs/requisitos/F7-personaje.md | Must | DES-D1-06, DES-D4-12 | TST-F7-028, TST-F7-029 | TASK-D4-22, TASK-F7-01 |
 | REQ-F7-12 | specs/requisitos/F7-personaje.md | Should | DES-D3-08 | TST-F7-030, TST-F7-031 | TASK-F7-01 |
 | REQ-F7-13 | specs/requisitos/F7-personaje.md | Should | DES-D4-06 | TST-F7-033, TST-F7-034 | TASK-D4-11 |
 | REQ-F8-01 | specs/requisitos/F8-misiones-racha.md | Should | DES-F8-01, DES-F8-02 | TST-F8-001, TST-F8-002, TST-F8-003 | TASK-F8-01 |
@@ -262,8 +262,8 @@ Totales: 140 REQ · 64 DES · 359 TST (328 con test en el código) · 73 TASK.
 | TST-F2-021 | REQ-F2-10 | feliz | TASK-D4-06, TASK-D4-07, TASK-D4-08 | src/ui/figura/esqueleto.test.ts, src/ui/figura/figura.test.tsx |
 | TST-F2-022 | REQ-F2-10 | negativo | TASK-D4-09 | — |
 | TST-F2-023 | REQ-F2-10 | borde | TASK-D4-06 | src/ui/figura/figura.test.tsx |
-| TST-F2-024 | REQ-F2-11 | feliz | TASK-D4-16 | src/features/biblioteca/biblioteca.test.tsx |
-| TST-F2-025 | REQ-F2-11 | negativo | TASK-D4-16 | src/features/biblioteca/biblioteca.test.tsx |
+| TST-F2-024 | REQ-F2-11 | feliz | TASK-D4-16, TASK-D4-21 | src/features/biblioteca/biblioteca.test.tsx |
+| TST-F2-025 | REQ-F2-11 | negativo | TASK-D4-16, TASK-D4-21 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F3-001 | REQ-F3-01 | feliz | TASK-D4-10, TASK-F3-01 | src/data/tests.test.ts |
 | TST-F3-002 | REQ-F3-01 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-003 | REQ-F3-01 | borde | TASK-F3-01 | src/data/tests.test.ts |
@@ -462,8 +462,8 @@ Totales: 140 REQ · 64 DES · 359 TST (328 con test en el código) · 73 TASK.
 | TST-F7-025 | REQ-F7-09 | borde | TASK-D3-02 | src/domain/atributos.test.ts, src/domain/puntajes.test.ts |
 | TST-F7-026 | REQ-F7-10 | feliz | TASK-D3-02 | src/domain/atributos.test.ts |
 | TST-F7-027 | REQ-F7-10 | negativo | TASK-D3-02 | src/domain/atributos.test.ts |
-| TST-F7-028 | REQ-F7-11 | feliz | TASK-F7-01 | src/features/personaje/personaje.test.tsx |
-| TST-F7-029 | REQ-F7-11 | negativo | TASK-F7-01 | src/features/personaje/personaje.test.tsx |
+| TST-F7-028 | REQ-F7-11 | feliz | TASK-D4-22, TASK-F7-01 | src/features/personaje/personaje.test.tsx |
+| TST-F7-029 | REQ-F7-11 | negativo | TASK-D4-22, TASK-F7-01 | src/features/personaje/personaje.test.tsx |
 | TST-F7-030 | REQ-F7-12 | feliz | TASK-F7-01 | src/features/personaje/personaje.test.tsx |
 | TST-F7-031 | REQ-F7-12 | negativo | TASK-F7-01 | src/data/progreso.test.ts, src/features/personaje/personaje.test.tsx |
 | TST-F7-033 | REQ-F7-13 | feliz | TASK-D4-11 | — |
