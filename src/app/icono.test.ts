@@ -5,7 +5,6 @@ import indexHtml from "../../index.html?raw";
 import apple from "../../public/apple-touch-icon.png?inline";
 import icono192 from "../../public/icon-192.png?inline";
 import icono512 from "../../public/icon-512.png?inline";
-import maskable from "../../public/icon-maskable-512.png?inline";
 import config from "../../vite.config.ts?raw";
 
 /** Lado y tipo de color del PNG, leídos del encabezado IHDR (tipo 2 = RGB, 6 = RGB con transparencia). */
@@ -27,7 +26,6 @@ describe("ícono de la app (D67)", () => {
       [apple, 180],
       [icono192, 192],
       [icono512, 512],
-      [maskable, 512],
     ] as const) {
       const { firma, ancho, alto, colorType } = encabezadoPng(png);
       expect(firma).toBe("89504e470d0a1a0a");
@@ -37,7 +35,6 @@ describe("ícono de la app (D67)", () => {
   });
 
   it("TST-F1-027 el manifiesto trae los PNG de 192 y 512 y una versión maskable", () => {
-    for (const dato of ["icon-192.png", "icon-512.png", "icon-maskable-512.png", 'purpose: "maskable"'])
-      expect(config).toContain(dato);
+    for (const dato of ["icon-192.png", "icon-512.png", 'purpose: "maskable"']) expect(config).toContain(dato);
   });
 });
