@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-03. No se edita a mano.
 
-Totales: 137 REQ · 62 DES · 345 TST (310 con test en el código) · 67 TASK.
+Totales: 137 REQ · 62 DES · 345 TST (314 con test en el código) · 67 TASK.
 
 ## Por requisito
 
@@ -255,8 +255,8 @@ Totales: 137 REQ · 62 DES · 345 TST (310 con test en el código) · 67 TASK.
 | TST-F2-021 | REQ-F2-10 | feliz | TASK-D4-06, TASK-D4-07, TASK-D4-08 | src/ui/figura/esqueleto.test.ts, src/ui/figura/figura.test.tsx |
 | TST-F2-022 | REQ-F2-10 | negativo | TASK-D4-09 | — |
 | TST-F2-023 | REQ-F2-10 | borde | TASK-D4-06 | src/ui/figura/figura.test.tsx |
-| TST-F2-024 | REQ-F2-11 | feliz | TASK-D4-16 | — |
-| TST-F2-025 | REQ-F2-11 | negativo | TASK-D4-16 | — |
+| TST-F2-024 | REQ-F2-11 | feliz | TASK-D4-16 | src/features/biblioteca/biblioteca.test.tsx |
+| TST-F2-025 | REQ-F2-11 | negativo | TASK-D4-16 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F3-001 | REQ-F3-01 | feliz | TASK-D4-10, TASK-F3-01 | src/data/tests.test.ts |
 | TST-F3-002 | REQ-F3-01 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-003 | REQ-F3-01 | borde | TASK-F3-01 | src/data/tests.test.ts |
@@ -327,8 +327,8 @@ Totales: 137 REQ · 62 DES · 345 TST (310 con test en el código) · 67 TASK.
 | TST-F4-044 | REQ-F4-16 | negativo | TASK-F4-06 | src/features/plan/plan.test.tsx |
 | TST-F4-045 | REQ-F4-17 | feliz | TASK-D4-13 | src/ui/goniometro.test.tsx |
 | TST-F4-046 | REQ-F4-17 | negativo | TASK-D4-13 | src/ui/goniometro.test.tsx |
-| TST-F4-047 | REQ-F4-18 | feliz | TASK-D4-15 | — |
-| TST-F4-048 | REQ-F4-18 | negativo | TASK-D4-15 | — |
+| TST-F4-047 | REQ-F4-18 | feliz | TASK-D4-15 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
+| TST-F4-048 | REQ-F4-18 | negativo | TASK-D4-15 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
 | TST-F5-001 | REQ-F5-01 | feliz | TASK-F5-01 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx |
 | TST-F5-002 | REQ-F5-01 | negativo | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
 | TST-F5-003 | REQ-F5-02 | feliz | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
