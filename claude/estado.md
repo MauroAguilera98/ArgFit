@@ -6,6 +6,8 @@ Fase 5: los 7 lotes del MVP mergeados (PR #13 y #14). Grupo de prueba en prepara
 
 ## 1. Lo último
 
+- 2026-12-03: D63 (TASK-D4-20), segundo brief de v0: navegación sin duplicados. "Personaje" pasa a "Mi perfil" con barra de secciones (Personaje, Logros, Preferencias); "Semana y pausas" es parte del plan; se saca el pie "Más"; Términos queda en el aviso y en Mis datos. 5 pestañas (Mis datos sigue propia para exportar en 3 toques, REQ-F9-01; Mauro lo eligió). Las URL no cambian. Biblioteca y Evolución ya tenían buscador, filtros, ficha y estados vacíos.
+
 - 2026-12-03: D62 (TASK-F4-08): Mauro pidió sacar de "Tu plan" la lista de 7 días de "Tu semana" con "Mover esta sesión". La semana se ve en la fila compacta y los días se eligen en "Días de tu rutina". REQ-F4-14 y TST-F4-037/038 reescritos; el modelo conserva los movimientos de sesión (sin pantalla). PR #24 (D61) mergeado.
 
 - 2026-12-03: lote 15 (D61, TASK-F4-07): el día de cada sesión de la rutina se elige en "Días de tu rutina" y la movilidad y postura es un recuadro opcional con días propios que pueden repetir los de fuerza (`Plan.diasMovilidad`, opcional, sin migración). Crítica, dos verificadores críticos con sus fallas corregidas; queda para revisar hasta el OK de Mauro. La rutina propia sigue con sus 7 casillas.
