@@ -1,12 +1,12 @@
 ---
-version: 0.2.1
+version: 0.3.0
 ---
 
 # F2 · Biblioteca de ejercicios (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F2-biblioteca.md` 0.3.1 (lista de 162 ejercicios aprobada en D14), PAR-31, PAR-34 y PAR-43. La biblioteca es datos del bundle (D1, `src/catalogo/`); lo que edita la persona va en D2 (`ajustesEjercicio`, `ejerciciosPropios`). Lote 3 de la Fase 3.
 
-Changelog: 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: alternativa que excluye la zona del dolor, caso sin alternativa, ejercicio retirado que no se suma, "sin resultados" y "Guardar" que señala lo que falta. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-03) D65: `disponible` con la máquina multiuso. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: alternativa que excluye la zona del dolor, caso sin alternativa, ejercicio retirado que no se suma, "sin resultados" y "Guardar" que señala lo que falta. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F2-01 · La biblioteca como datos tipados
 
@@ -22,7 +22,7 @@ Cubre: REQ-F2-01, REQ-F2-08, REQ-F2-09
 
 Cubre: REQ-F2-02, REQ-F2-03, REQ-F2-05
 
-- `disponible(ejercicio, perfil)` (pura): el lugar coincide (o es "gimnasio y casa") y, en casa, el equipo del ejercicio está entre el declarado; peso corporal siempre. Es el mismo filtro que usan el armador (DES-F4-01), las alternativas (DES-D3-04) y las recomendaciones (DES-F4-06).
+- `disponible(ejercicio, perfil)` (pura): el lugar coincide (o es "gimnasio y casa") y, en casa, el equipo del ejercicio está entre el declarado; peso corporal siempre. Con "máquina multiuso" declarada, también los de polea y los de `EN_MULTIUSO` (EJ-011, EJ-022 y EJ-028), aunque sean de gimnasio (D65). Es el mismo filtro que usan el armador (DES-F4-01), las alternativas (DES-D3-04) y las recomendaciones (DES-F4-06).
 - `alternativaPara(ejercicio, zonas, perfil, bloqueos, zonaDolor?)`: las zonas a evitar son las declaradas más la del dolor recién reportado. Devuelve la primera de `alternativas[zona]` que esté disponible, sin carga alta para ninguna zona a evitar y no bloqueada; si ninguna, la primera del mismo patrón que cumpla lo mismo, en el orden de la biblioteca; si ninguna, `null`, y `reaccionDolor` corta sin alternativa y lo dice (DES-D3-04).
 - **Test de cobertura** (REQ-F2-03): para cada lugar, patrón y zona hay al menos 1 ejercicio disponible sin carga alta para esa zona; y para cada ejercicio, cada combinación de zonas declaradas (2⁷ = 128) y cada zona de dolor, `alternativaPara` devuelve algo o el test lista el caso. Los casos sin alternativa sin bloqueos se resuelven en la biblioteca antes de la Fase 5; con bloqueos, el `null` es válido.
 - En la lista y en la ficha, un ejercicio con carga alta para una zona declarada muestra una etiqueta con el nombre de la zona (texto, no solo color) y un botón "Ver alternativa" (1 toque).
