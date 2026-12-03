@@ -1,12 +1,12 @@
 ---
-version: 0.9.0
+version: 0.10.0
 ---
 
 # F4 · Plan semanal (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.9.0 (2026-12-03) D59: REQ-F4-17 Progreso de la semana en el plan, con TST-F4-045 y 046. 0.8.0 (2026-12-03) Prueba de Mauro: REQ-F4-16 (después de entrenar hoy, "Seguir" no repite la sesión). 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.10.0 (2026-12-03) D60: REQ-F4-18 Sesión de hoy y semana de un vistazo (TST-F4-047 y 048). 0.9.0 (2026-12-03) D59: REQ-F4-17 Progreso de la semana en el plan, con TST-F4-045 y 046. 0.8.0 (2026-12-03) Prueba de Mauro: REQ-F4-16 (después de entrenar hoy, "Seguir" no repite la sesión). 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -347,6 +347,22 @@ Y el lector de pantalla anuncia "2 de 4 sesiones de fuerza esta semana"
 Dado un plan de 3 días y 4 sesiones hechas esta semana
 Cuando la persona abre "Tu plan"
 Entonces ve "4 de 3 sesiones" y el medidor lleno, sin pasarse del semicírculo ni mostrar un error
+
+### REQ-F4-18 · Sesión de hoy y semana de un vistazo · Should
+
+MIENTRAS la persona tiene un plan elegido y hoy toca una sesión de fuerza, EL SISTEMA DEBE mostrar en "Tu plan" una tarjeta con el nombre de la sesión, las etiquetas de lo que incluye (Fuerza, y Movilidad o Postura cuando el calentamiento o el cierre las traen), la duración estimada en minutos, la cantidad de ejercicios y el botón principal para empezar o retomar la sesión. Además, EL SISTEMA DEBE mostrar la semana en una fila de siete días en la que cada día dice con texto su estado: hecha, hoy, pendiente, ya pasó, descanso o movilidad opcional. No muestra datos que la app no calcula (intensidad, XP de la sesión, número de semana del programa).
+
+#### TST-F4-047 · feliz
+Dado un plan de 4 días, hoy día de "Cuerpo completo B" con 6 ejercicios, y una sesión hecha el lunes
+Cuando la persona abre "Tu plan"
+Entonces la tarjeta muestra "Cuerpo completo B", la etiqueta "Fuerza", los minutos estimados, "6 ejercicios" y el botón "Empezar sesión"
+Y la fila de la semana dice "hecha" en el lunes y "hoy" en hoy
+
+#### TST-F4-048 · negativo
+Dado que la sesión de hoy ya terminó
+Cuando la persona abre "Tu plan"
+Entonces la tarjeta dice "Ya terminaste esta sesión hoy" y no ofrece empezarla de nuevo
+Y con la sesión en curso el botón dice "Retomar la sesión de hoy"
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

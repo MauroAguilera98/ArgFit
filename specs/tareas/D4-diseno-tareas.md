@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.3.0
 ---
 
 # D4 · Diseño visual e ilustraciones (tareas)
 
 Estado: **para revisar.** Deriva de `specs/diseno/D4-diseno-visual.md` 0.1.0 (plan aprobado por Mauro, D52 a D58). Lotes 10 y 11 en `specs/tareas/00-lotes.md`. Solo TASK-D4-04 es crítica (escribe en el almacenamiento local y toca borrar todo); las demás son de presentación y no tocan datos ni reglas de seguridad física.
 
-Changelog: 0.2.0 (2026-12-03) D59: TASK-D4-12 (paleta, Barlow y escritorio) y TASK-D4-13 (goniómetro), lote 12. 0.1.1 (2026-12-03) archivos reales de TASK-D4-01 a 06: borrar todo ya limpia `localStorage` (no se toca `borrar.ts`), la ilustración de la ficha va en su propio chunk (`IlustracionFicha.tsx`), Vitest procesa CSS para el test de contraste. 0.1.0 (2026-12-03) primer borrador.
+Changelog: 0.3.0 (2026-12-03) D60: TASK-D4-14 (navegación con Evolución), TASK-D4-15 (tarjeta de hoy y semana compacta) y TASK-D4-16 (filtro de tipo), lote 13. 0.2.0 (2026-12-03) D59: TASK-D4-12 (paleta, Barlow y escritorio) y TASK-D4-13 (goniómetro), lote 12. 0.1.1 (2026-12-03) archivos reales de TASK-D4-01 a 06: borrar todo ya limpia `localStorage` (no se toca `borrar.ts`), la ilustración de la ficha va en su propio chunk (`IlustracionFicha.tsx`), Vitest procesa CSS para el test de contraste. 0.1.0 (2026-12-03) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|
@@ -23,5 +23,8 @@ Changelog: 0.2.0 (2026-12-03) D59: TASK-D4-12 (paleta, Barlow y escritorio) y TA
 | TASK-D4-11 | Figura del personaje por tramo de nivel, con texto alternativo | REQ-F7-13 | TST-F7-033, TST-F7-034 | DES-D4-06 | TASK-D4-06 | — | no | `src/features/personaje/Personaje.tsx`, `src/features/personaje/FiguraPersonaje.tsx`, `src/features/personaje/personaje.test.tsx` |
 | TASK-D4-12 | Paleta y tipografía del diseño de v0 (D59): tokens nuevos con `--primario`, Barlow y Barlow Condensed locales, títulos en mayúsculas, emblema e ícono con la paleta nueva, navegación lateral desde 960 px | REQ-F1-10, REQ-F1-13 | TST-F1-027, TST-F1-033 | DES-D4-01, DES-D4-03, DES-D4-05 | TASK-D4-01 | — | no | `src/ui/tema.css`, `src/ui/tema-contraste.test.ts`, `src/ui/fuentes/*`, `src/ui/tema.ts`, `src/ui/tema.test.ts`, `src/ui/Emblema.tsx`, `index.html`, `vite.config.ts` |
 | TASK-D4-13 | Goniómetro de la semana en "Tu plan" con los datos de `contarSemana` | REQ-F4-17 | TST-F4-045, TST-F4-046 | DES-D4-07 | TASK-D4-12 | — | no | `src/ui/Goniometro.tsx`, `src/ui/goniometro.test.tsx`, `src/features/plan/Plan.tsx`, `src/app/rutasPlan.tsx` |
+| TASK-D4-14 | Quinta pestaña "Evolución" en la navegación y en la columna lateral; el pie deja de repetirla | REQ-F1-10 | TST-F1-027 | DES-D4-03 | TASK-D4-12 | — | no | `src/app/Navegacion.tsx`, `src/app/navegacion.test.tsx`, `src/ui/tema.css` |
+| TASK-D4-15 | Tarjeta de la sesión de hoy con etiquetas, duración y cantidad de ejercicios, lista numerada, semana compacta con estados y dos columnas en escritorio | REQ-F4-18 | TST-F4-047, TST-F4-048 | DES-D4-08 | TASK-D4-12 | — | no | `src/domain/dias.ts`, `src/domain/dias.test.ts`, `src/features/plan/Plan.tsx`, `src/features/plan/plan.test.tsx`, `src/app/rutasPlan.tsx`, `src/ui/tema.css` |
+| TASK-D4-16 | Filtro de tipo como opciones visibles (Todos, Fuerza, Movilidad, Postura) y lista con tipo, zona y equipo | REQ-F2-11 | TST-F2-024, TST-F2-025 | DES-D4-08 | TASK-D4-12 | — | no | `src/features/biblioteca/Biblioteca.tsx`, `src/features/biblioteca/biblioteca.test.tsx`, `src/ui/tema.css` |
 
 Antes de TASK-D4-07, Mauro aprueba el piloto de TASK-D4-06 con capturas. Antes de TASK-D4-11, confirma los tramos (`[SUPUESTO]` en REQ-F7-13).
