@@ -1,12 +1,12 @@
 ---
-version: 0.3.1
+version: 0.4.0
 ---
 
 # Lotes de la Fase 5 (orden de implementación)
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** 45 TASK en 11 archivos (`specs/tareas/`). Una rama y un PR por lote (`lote/<n>-<tema>`); Mauro revisa y mergea. Dentro de un lote, las TASK van en el orden de la tabla cuando una depende de otra del mismo lote. Las críticas llevan dos verificadores críticos; las demás, uno.
 
-Changelog: 0.3.1 (2026-12-03) lote 9 suma TASK-F4-05 (arreglos de "Tu plan" de la prueba). 0.3.0 (2026-12-02) lote 9 (grupo de prueba, D47 a D49). 0.2.0 (2026-12-02) lote 8 (F12, después del MVP). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.0 (2026-12-03) lotes 10 (diseño visual) y 11 (ilustraciones), D52 a D58. 0.3.1 (2026-12-03) lote 9 suma TASK-F4-05 (arreglos de "Tu plan" de la prueba). 0.3.0 (2026-12-02) lote 9 (grupo de prueba, D47 a D49). 0.2.0 (2026-12-02) lote 8 (F12, después del MVP). 0.1.0 (2026-12-02) primer borrador.
 
 | Lote | Tema | TASK | Críticas | Depende de |
 |---|---|---|---|---|
@@ -19,6 +19,8 @@ Changelog: 0.3.1 (2026-12-03) lote 9 suma TASK-F4-05 (arreglos de "Tu plan" de l
 | 7 | Personaje, misiones, evolución y logros | TASK-F7-01, TASK-F8-01, TASK-F8-02, TASK-F10-01, TASK-F10-02, TASK-F11-01 | 1 de 6 | lotes 2, 5 y 6 |
 | 8 | Suscripción, cuentas y roles (F12, después del MVP) | TASK-F12-01 a TASK-F12-06 | 6 de 6 | lotes 1, 4 y 7 |
 | 9 | Grupo de prueba (antes del lote 8) | TASK-F9-01, TASK-F9-02, TASK-F9-03, TASK-F4-05 | 0 de 4 | lotes 1 a 7 |
+| 10 | Diseño visual (D53 a D55) | TASK-D4-01 a TASK-D4-05 | 1 de 5 | lotes 1 a 9 |
+| 11 | Ilustraciones (D52, D56 a D58) | TASK-D4-06 a TASK-D4-11 | 0 de 6 | lote 10 (TASK-D4-01); TASK-D4-07 en adelante esperan el OK del piloto |
 
 Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
 
