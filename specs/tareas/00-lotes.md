@@ -1,12 +1,12 @@
 ---
-version: 0.8.0
+version: 0.9.0
 ---
 
 # Lotes de la Fase 5 (orden de implementación)
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** 45 TASK en 11 archivos (`specs/tareas/`). Una rama y un PR por lote (`lote/<n>-<tema>`); Mauro revisa y mergea. Dentro de un lote, las TASK van en el orden de la tabla cuando una depende de otra del mismo lote. Las críticas llevan dos verificadores críticos; las demás, uno.
 
-Changelog: 0.8.0 (2026-12-03) lote 15: TASK-F4-07 (días por sesión, D61). 0.7.0 (2026-12-03) lote 14: cuestionario con resumen y sesión de a un ejercicio (D60). 0.6.0 (2026-12-03) lote 13: resto del brief de v0 en pantallas no críticas (D60). 0.5.0 (2026-12-03) lote 12: diseño de v0 de Mauro (D59). 0.4.1 (2026-12-03) se unen la 0.4.0 (lotes 10 y 11) y la 0.3.2 de main (lote 9 suma TASK-F4-06 y TASK-F5-05). 0.4.0 (2026-12-03) lotes 10 (diseño visual) y 11 (ilustraciones), D52 a D58. 0.3.2 (2026-12-03) lote 9 suma TASK-F4-06 y TASK-F5-05 (prueba de Mauro). 0.3.1 (2026-12-03) lote 9 suma TASK-F4-05 (arreglos de "Tu plan" de la prueba). 0.3.0 (2026-12-02) lote 9 (grupo de prueba, D47 a D49). 0.2.0 (2026-12-02) lote 8 (F12, después del MVP). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.9.0 (2026-12-03) lote 15: TASK-F4-08 (D62). 0.8.0 (2026-12-03) lote 15: TASK-F4-07 (días por sesión, D61). 0.7.0 (2026-12-03) lote 14: cuestionario con resumen y sesión de a un ejercicio (D60). 0.6.0 (2026-12-03) lote 13: resto del brief de v0 en pantallas no críticas (D60). 0.5.0 (2026-12-03) lote 12: diseño de v0 de Mauro (D59). 0.4.1 (2026-12-03) se unen la 0.4.0 (lotes 10 y 11) y la 0.3.2 de main (lote 9 suma TASK-F4-06 y TASK-F5-05). 0.4.0 (2026-12-03) lotes 10 (diseño visual) y 11 (ilustraciones), D52 a D58. 0.3.2 (2026-12-03) lote 9 suma TASK-F4-06 y TASK-F5-05 (prueba de Mauro). 0.3.1 (2026-12-03) lote 9 suma TASK-F4-05 (arreglos de "Tu plan" de la prueba). 0.3.0 (2026-12-02) lote 9 (grupo de prueba, D47 a D49). 0.2.0 (2026-12-02) lote 8 (F12, después del MVP). 0.1.0 (2026-12-02) primer borrador.
 
 | Lote | Tema | TASK | Críticas | Depende de |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ Changelog: 0.8.0 (2026-12-03) lote 15: TASK-F4-07 (días por sesión, D61). 0.7.
 | 6 | Registro de la sesión | TASK-F5-01, TASK-F5-04, TASK-F5-02, TASK-F5-03 | 2 de 4 | lotes 4 y 5 |
 | 7 | Personaje, misiones, evolución y logros | TASK-F7-01, TASK-F8-01, TASK-F8-02, TASK-F10-01, TASK-F10-02, TASK-F11-01 | 1 de 6 | lotes 2, 5 y 6 |
 | 8 | Suscripción, cuentas y roles (F12, después del MVP) | TASK-F12-01 a TASK-F12-06 | 6 de 6 | lotes 1, 4 y 7 |
-| 9 | Grupo de prueba (antes del lote 8) | TASK-F9-01, TASK-F9-02, TASK-F9-03, TASK-F4-05, TASK-F4-06, TASK-F5-05, TASK-F4-07 | 0 de 7 | lotes 1 a 7 |
+| 9 | Grupo de prueba (antes del lote 8) | TASK-F9-01, TASK-F9-02, TASK-F9-03, TASK-F4-05, TASK-F4-06, TASK-F5-05, TASK-F4-07, TASK-F4-08 | 0 de 8 | lotes 1 a 7 |
 | 10 | Diseño visual (D53 a D55) | TASK-D4-01 a TASK-D4-05 | 1 de 5 | lotes 1 a 9 |
 | 11 | Ilustraciones (D52, D56 a D58) | TASK-D4-06 a TASK-D4-11 | 0 de 6 | lote 10 (TASK-D4-01); TASK-D4-07 en adelante esperan el OK del piloto |
 | 12 | Diseño de v0 de Mauro (D59) | TASK-D4-12, TASK-D4-13 | 0 de 2 | lote 10 |
