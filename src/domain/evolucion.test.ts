@@ -1,3 +1,4 @@
+// REQ-F7-14 · TST-F7-036 · TASK-F7-02
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-004 · TST-F10-005 · TST-F10-006 · TST-F10-007 · TST-F10-008 · TASK-F10-01
 import { describe, expect, it } from "vitest";
@@ -8,7 +9,7 @@ const MEDICIONES_MOVILIDAD = ZONAS_MOVILIDAD.flatMap((z) => [`${z}_izquierdo`, `
 
 import {
   historialReciente,
-  LINEAS_RANGO,
+  lineasRangoDe,
   NOTA_1RM,
   periodo,
   resumenPeriodo,
@@ -72,7 +73,7 @@ describe("evolución de un atributo (REQ-F10-01)", () => {
     const s = serieAtributo(filas, "movilidad", "6m", HOY);
     expect(s.puntos.map((p) => p.valor)).toEqual([45, 50, 55, 61]);
     expect(s.puntos.map((p) => p.fecha)).toEqual([...s.puntos.map((p) => p.fecha)].sort());
-    expect(LINEAS_RANGO.map((l) => l.desde)).toEqual([20, 40, 60, 75, 90]);
+    expect(s.lineas.map((l) => l.desde)).toEqual([20, 40, 60, 75, 90]);
     expect(s.rango).toBe("B");
   });
 
@@ -80,6 +81,20 @@ describe("evolución de un atributo (REQ-F10-01)", () => {
     const filas = [puntaje("2026-03-01", 30), puntaje("2026-11-20", 50), puntaje("2026-11-20", 80, "fuerza")];
     expect(serieAtributo(filas, "movilidad", "3m", HOY).puntos).toHaveLength(1);
     expect(serieAtributo(filas, "movilidad", "todo", HOY).puntos).toHaveLength(2);
+  });
+
+  it("TST-F7-036 las líneas de rango de Fuerza son las de PAR-74 y las de los demás atributos las de PAR-21", () => {
+    expect(lineasRangoDe("fuerza").map((l) => [l.rango, l.desde])).toEqual([
+      ["D", 37],
+      ["C", 50],
+      ["B", 65],
+      ["A", 82],
+      ["S", 100],
+    ]);
+    expect(lineasRangoDe("postura").map((l) => l.desde)).toEqual([20, 40, 60, 75, 90]);
+    const s = serieAtributo([puntaje("2026-12-01", 90, "fuerza")], "fuerza", "3m", HOY);
+    expect(s.lineas).toEqual(lineasRangoDe("fuerza"));
+    expect(s.rango).toBe("A");
   });
 
   it("TST-F10-002 sin ninguna medida no hay puntos (la pantalla dice qué falta, no dibuja un gráfico vacío)", () => {

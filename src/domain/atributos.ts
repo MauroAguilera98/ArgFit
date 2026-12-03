@@ -1,3 +1,4 @@
+// REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TASK-D3-02
 // Atributos y rangos (DES-D3-02). Funciones puras; el puntaje de cada día se guarda como hecho (`puntajes.ts`).
 // [SUPUESTO] Los tipos de test son "movilidad", "postura", "resistencia" y "fuerza"; sus `valores` usan las claves de
@@ -37,14 +38,44 @@ const DIAS_VENTANA = SEMANAS_VENTANA * 7;
 const EPS = 1e-9;
 const abajo = (x: number) => Math.floor(x + EPS);
 
-export function rangoDe(puntaje: number): Rango {
+/** Cortes de rango (puntaje mínimo de D, C, B, A y S): PAR-21, y PAR-74 para Fuerza. */
+export const CORTES_RANGO: Readonly<Record<Atributo, readonly [number, number, number, number, number]>> = {
+  fuerza: [37, 50, 65, 82, 100],
+  movilidad: [20, 40, 60, 75, 90],
+  postura: [20, 40, 60, 75, 90],
+  resistencia: [20, 40, 60, 75, 90],
+  disciplina: [20, 40, 60, 75, 90],
+};
+const RANGOS_ORDEN = ["D", "C", "B", "A", "S"] as const;
+
+export function rangoDe(puntaje: number, atributo: Atributo): Rango {
   if (!(puntaje >= 0 && puntaje <= 100)) throw new RangeError("ARGFIT-A01: el puntaje va de 0 a 100");
-  if (puntaje < 20) return "E";
-  if (puntaje < 40) return "D";
-  if (puntaje < 60) return "C";
-  if (puntaje < 75) return "B";
-  if (puntaje < 90) return "A";
-  return "S";
+  let rango: Rango = "E";
+  CORTES_RANGO[atributo].forEach((corte, i) => {
+    if (puntaje >= corte) rango = RANGOS_ORDEN[i] ?? rango;
+  });
+  return rango;
+}
+
+/** Puntos de la recta de PAR-74: puntaje de Fuerza → percentil de la comunidad. */
+const RECTA_PERCENTIL: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [37, 5],
+  [50, 20],
+  [65, 50],
+  [82, 80],
+  [100, 95],
+];
+
+/** Percentil aproximado de un puntaje de Fuerza (PAR-74): recta por tramos, hacia abajo a un múltiplo de 5. */
+export function percentilAprox(puntaje: number): number {
+  if (!(puntaje >= 0 && puntaje <= 100)) throw new RangeError("ARGFIT-A01: el puntaje va de 0 a 100");
+  for (let i = 1; i < RECTA_PERCENTIL.length; i++) {
+    const [x0, y0] = RECTA_PERCENTIL[i - 1] ?? [0, 0];
+    const [x1, y1] = RECTA_PERCENTIL[i] ?? [100, 95];
+    if (puntaje <= x1) return 5 * Math.floor((y0 + ((y1 - y0) * (puntaje - x0)) / (x1 - x0)) / 5 + EPS);
+  }
+  return 95;
 }
 
 const porFecha = (a: TestFisico, b: TestFisico) => a.fecha - b.fecha || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -56,10 +87,13 @@ export function ultimoPesoCorporal(tests: readonly TestFisico[]): number | null 
   return ultimo?.pesoCorporal ?? null;
 }
 
-/** Factor de PAR-49 en milésimas. [SUPUESTO] el sexo se guarda como "mujer" u "hombre"; otro valor o vacío = sin dato. */
-function factorSexo(sexo: string): number {
+/**
+ * Factor de PAR-73 en milésimas, solo para el puntaje de Fuerza (el de PAR-49 queda en `progresion/inicial.ts`).
+ * [SUPUESTO] el sexo se guarda como "mujer" u "hombre"; otro valor o vacío = sin dato.
+ */
+export function factorSexoRango(sexo: string): number {
   const s = sexo.trim().toLowerCase();
-  return s === "mujer" ? 700 : s === "hombre" ? 1000 : 850;
+  return s === "mujer" ? 850 : s === "hombre" ? 1000 : 925;
 }
 
 /** Fuerza (PAR-23): promedio de los puntajes de los ejercicios base de las últimas 8 semanas, hacia abajo al final. */
@@ -98,7 +132,7 @@ export function fuerza(
     if (t.tipo !== "fuerza" || t.fecha > ahora || !enVentana(diaLogico(t.fecha))) continue;
     for (const [id, rm] of Object.entries(t.valores)) if (id in estandares && rm > 0) anotar(id, rm);
   }
-  const factor = factorSexo(perfil.sexo);
+  const factor = factorSexoRango(perfil.sexo);
   const ejercicios = [...mejor.entries()]
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([ejercicioId, rm]) => {
@@ -309,7 +343,7 @@ export function rangoMostrado(
   const mejor = Math.max(...ventana.map((f) => f.puntaje));
   const aRevalidar = diasEntre(ultima.diaLogico, diaLogico(ahora)) >= DIAS_VENTANA;
   return {
-    valor: { rango: rangoDe(mejor), puntajeActual: ultima.puntaje, aRevalidar },
+    valor: { rango: rangoDe(mejor, ultima.atributo), puntajeActual: ultima.puntaje, aRevalidar },
     regla,
     datos: { filas: ventana.length, desde: ventana[0]?.diaLogico ?? null, ultima: ultima.diaLogico },
   };

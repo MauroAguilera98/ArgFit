@@ -35,7 +35,14 @@ export function zonasDeMovilidad(valores: Readonly<Record<string, number>>): Zon
     const peor = Math.min(...lados);
     const puntaje = peor * 25;
     return [
-      { zona, peor, puntaje, rango: rangoDe(puntaje), lados, asimetria: Math.max(...lados) - peor >= ASIMETRIA_MIN },
+      {
+        zona,
+        peor,
+        puntaje,
+        rango: rangoDe(puntaje, "movilidad"),
+        lados,
+        asimetria: Math.max(...lados) - peor >= ASIMETRIA_MIN,
+      },
     ];
   });
 }
@@ -66,7 +73,7 @@ export function resultadoDe(tests: readonly TestFisico[], tipo: "movilidad" | "p
   const antes = previo === undefined ? null : zonasDeMovilidad(previo.valores);
   return {
     puntaje,
-    rango: puntaje === null ? null : rangoDe(puntaje),
+    rango: puntaje === null ? null : rangoDe(puntaje, tipo),
     fecha: ultimo.fecha,
     anterior: previo === undefined ? null : puntajeDeTest(tipo, previo),
     zonas:

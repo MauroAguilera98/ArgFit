@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F7 · Personaje: XP, nivel y atributos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.6.0 (F7, P4, P5, PAR-01 a PAR-29, PAR-41, PAR-42, PAR-49, PAR-55). XP, niveles y atributos no son código crítico (`claude/agentes.md` §1.1), pero son funciones puras con tests de invariantes.
 
-Changelog: 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-03) D69: REQ-F7-06 con el factor de PAR-73 (TST-F7-017 reescrito: da 49) y REQ-F7-14 rango de Fuerza por percentil (TST-F7-035 a 038). 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -22,8 +22,8 @@ Changelog: 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del persona
 | Nivel con 199 · 200 · 449 · 450 XP | | 1 · 2 · 2 · 3 |
 | Sesión de fuerza con 9 de 15 series (PAR-02) | 100 × 9 ÷ 15 | 60 XP |
 | Fuerza: sentadilla 80 kg × 8 y press banca 60 kg × 8, 75 kg de peso corporal, hombre | 1RM 101,3 → 54,0 · 1RM 76 → 57,9 · promedio 55,97 | 55 |
-| Fuerza: sentadilla 50 kg × 8, 60 kg de peso corporal, mujer (estándar × 0,70, PAR-49) | 63,3 ÷ 60 ÷ 1,75 = 0,603 | 60 |
-| Misma sentadilla de 80 kg × 8, 75 kg, sin dato de sexo (× 0,85) | 101,3 ÷ 75 ÷ 2,125 = 0,636 | 63 |
+| Fuerza: sentadilla 50 kg × 8, 60 kg de peso corporal, mujer (estándar × 0,85, PAR-73) | 63,3 ÷ 60 ÷ 2,125 = 0,497 | 49 |
+| Misma sentadilla de 80 kg × 8, 75 kg, sin dato de sexo (× 0,925, PAR-73) | 101,3 ÷ 75 ÷ 2,3125 = 0,584 | 58 |
 
 Los puntajes de atributos son enteros redondeados hacia abajo al final del cálculo `[SUPUESTO: igual que F3]`.
 
@@ -126,7 +126,7 @@ Entonces la XP total es la misma que tenía la app después de borrarla
 
 ### REQ-F7-06 · Atributo Fuerza · Must
 
-EL SISTEMA DEBE calcular Fuerza como el promedio de los puntajes de los ejercicios base con datos (PAR-23), usando para cada uno el mejor 1RM estimado (PAR-24) de las últimas 8 semanas `[SUPUESTO: la misma ventana que PAR-41]`, el último peso corporal y el estándar de PAR-25 ajustado por sexo (PAR-49). Las series de más de 10 reps no cuentan.
+EL SISTEMA DEBE calcular Fuerza como el promedio de los puntajes de los ejercicios base con datos (PAR-23), usando para cada uno el mejor 1RM estimado (PAR-24) de las últimas 8 semanas `[SUPUESTO: la misma ventana que PAR-41]`, el último peso corporal y el estándar de PAR-25 ajustado por sexo (PAR-73). Las series de más de 10 reps no cuentan.
 
 #### TST-F7-015 · feliz
 Dado un hombre de 75 kg con sentadilla 80 kg × 8 y press banca 60 kg × 8
@@ -141,7 +141,7 @@ Entonces la serie de 15 reps no cambia el resultado
 #### TST-F7-017 · borde
 Dado una mujer de 60 kg con sentadilla 50 kg × 8 y ningún otro ejercicio base
 Cuando se calcula Fuerza
-Entonces da 60
+Entonces da 49
 
 ### REQ-F7-07 · Movilidad, Postura y Resistencia · Must
 
@@ -251,6 +251,34 @@ Entonces ve la figura del segundo tramo y el lector anuncia el nombre del tramo
 Dado una persona que borra la sesión que la había llevado al nivel 10
 Cuando abre su personaje
 Entonces la figura y el nivel coinciden con lo recalculado, sin error
+
+### REQ-F7-14 · Rango de Fuerza por percentil · Should
+
+EL SISTEMA DEBE calcular el rango de Fuerza con los cortes de PAR-74 (no con los de PAR-21) y mostrar, junto al rango, una frase con el percentil aproximado ("alrededor del 50 % de quienes registran sus levantamientos"), el aviso de que son datos autoinformados de una comunidad que entrena más que la población general, y que no es un diagnóstico. Los demás atributos siguen con PAR-21. Un puntaje de Fuerza de 99 es rango A, y solo 100 es S.
+
+#### TST-F7-035 · feliz
+Dado un puntaje de Fuerza de 66
+Cuando la persona abre su personaje
+Entonces ve el rango B
+Y la frase dice alrededor del 50 %, con el aviso de datos autoinformados
+
+#### TST-F7-036 · negativo
+Dado un puntaje de Fuerza de 99
+Cuando la persona abre su personaje
+Entonces el rango es A y no S
+Y con 100 el rango es S
+
+#### TST-F7-037 · borde
+Dado un puntaje de Movilidad de 90 y uno de Fuerza de 90
+Cuando la persona abre su personaje
+Entonces Movilidad es S (PAR-21) y Fuerza es A (PAR-74)
+Y Movilidad no muestra ninguna frase de percentil
+
+#### TST-F7-038 · negativo
+Dado una persona que tiene un rango de Fuerza guardado de antes del cambio
+Cuando abre su personaje
+Entonces el rango se recalcula con PAR-74 desde sus puntajes, sin error
+Y la carga inicial sugerida de un ejercicio nuevo no cambia (sigue con PAR-49)
 
 ## Decisiones para Mauro
 
