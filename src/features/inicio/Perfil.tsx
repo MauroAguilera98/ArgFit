@@ -1,10 +1,11 @@
-// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02
+// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02
 // Cuestionario de perfil: una pregunta por pantalla (DES-F1-02). Con respuesta única, tocar la opción guarda y avanza;
 // con varias, opciones más "Seguir". Retoma en la primera pregunta sin responder, con las respuestas ya dadas elegidas.
 import { useRef, useState } from "react";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
 import {
   type CampoPerfil,
+  camposDelPerfil,
   EQUIPOS_EN_CASA,
   MENSAJE_EQUIPO,
   MENSAJE_ERROR_GUARDAR,
@@ -23,6 +24,9 @@ type Props = {
   perfil: PerfilGuardado;
   respondidas: readonly string[];
   alResponder: (r: RespuestaPerfil) => void | Promise<void>;
+  /** Editar una sola pregunta desde el resumen (REQ-F1-14): se muestra esa y, al responderla, se vuelve al resumen. */
+  campoForzado?: CampoPerfil | null;
+  alTerminarEdicion?: () => void;
 };
 
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -34,8 +38,10 @@ const DESCRIPCION_NIVEL: Record<(typeof NIVELES)[number], string> = {
 
 type OpcionUnica<V> = { valor: V; texto: string; detalle?: string };
 
-export function Perfil({ perfil, respondidas, alResponder }: Props) {
-  const campo = primeraSinResponder(respondidas, perfil.lugar);
+export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, alTerminarEdicion }: Props) {
+  // "Volver" muestra una pregunta ya respondida; si no, la primera sin responder (retomar, REQ-F1-06).
+  const [volviendoA, setVolviendoA] = useState<CampoPerfil | null>(null);
+  const campo = campoForzado ?? volviendoA ?? primeraSinResponder(respondidas, perfil.lugar);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
@@ -63,6 +69,14 @@ export function Perfil({ perfil, respondidas, alResponder }: Props) {
       setEquipo(null);
       setZonas(null);
       setUnidades(null);
+      if (campoForzado !== null) alTerminarEdicion?.();
+      else if (volviendoA !== null) {
+        // Después de corregir una respuesta se sigue por las ya respondidas hasta la primera que falta.
+        const orden = camposDelPerfil(r.campo === "lugar" ? r.valor : perfil.lugar);
+        const siguiente = orden[orden.indexOf(volviendoA) + 1];
+        const hechas = [...respondidas, r.campo];
+        setVolviendoA(siguiente !== undefined && hechas.includes(siguiente) ? siguiente : null);
+      }
     } catch {
       // Sin la respuesta ni el detalle del error (DES-D1-05): solo el aviso genérico.
       setFallo(true);
@@ -299,9 +313,36 @@ export function Perfil({ perfil, respondidas, alResponder }: Props) {
     }
   }
 
+  const orden = camposDelPerfil(perfil.lugar);
+  const posicion = orden.indexOf(campo);
+  function volver() {
+    setError(null);
+    setFallo(false);
+    setEquipo(null);
+    setZonas(null);
+    setUnidades(null);
+    const anterior = orden[posicion - 1];
+    if (anterior !== undefined) setVolviendoA(anterior);
+  }
+
   return (
     <main style={pantalla}>
       <p>{numero(campo)}</p>
+      {campoForzado !== null ? (
+        <p>
+          <button type="button" style={boton} onClick={() => alTerminarEdicion?.()}>
+            Volver al resumen
+          </button>
+        </p>
+      ) : (
+        posicion > 0 && (
+          <p>
+            <button type="button" style={boton} onClick={volver}>
+              Volver
+            </button>
+          </p>
+        )
+      )}
       {cuerpo}
       {error !== null && (
         <p role="alert">

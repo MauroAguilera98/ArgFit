@@ -73,6 +73,8 @@ test("TST-F1-013 TST-F1-025 TST-F1-029 TST-F1-030 el inicio completo con zona lu
   await tocar(() => page.getByRole("button", { name: "Seguir" }).click());
   await opcion(page, /^Prefiero no decirlo/);
   await tocar(() => page.getByRole("button", { name: "Listo" }).click());
+  // REQ-F1-14: el resumen se confirma con un toque, dentro de los 25.
+  await tocar(() => page.getByRole("button", { name: "Confirmar y ver mi plan" }).click());
 
   await expect(page.getByRole("heading", { name: "Tu plan" })).toBeVisible();
   // El camino más corto son 22 toques; con el "sí" de aptitud suma 1 (la pantalla de recomendación) y 1 la elección del sí.
@@ -149,6 +151,8 @@ test("TST-F1-026 sin conexión el inicio se completa igual y no aparece ningún 
   await tocar(() => page.getByRole("button", { name: "Seguir" }).click());
   await opcion(page, /^Saltear/);
   await tocar(() => page.getByRole("button", { name: "Listo" }).click());
+  // REQ-F1-14: el resumen se confirma con un toque, dentro de los 25.
+  await tocar(() => page.getByRole("button", { name: "Confirmar y ver mi plan" }).click());
   await expect(page.getByRole("heading", { name: "Tu plan" })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });

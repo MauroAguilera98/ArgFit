@@ -811,3 +811,65 @@ a.primario:hover {
   outline: 3px solid var(--acento);
   outline-offset: 2px;
 }
+
+/* TASK-D4-17 · DES-D4-09: resumen de las respuestas del perfil. */
+.resumen-perfil {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.resumen-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  background: var(--superficie);
+  border-radius: var(--radio);
+}
+
+.resumen-fila dt {
+  flex: 1 1 100%;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.resumen-fila dd {
+  flex: 1 1 0;
+  margin: 0;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* TASK-D4-18 · DES-D4-10: sesión de a un ejercicio. */
+.pasos-ejercicio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+
+.pasos-ejercicio button[type="button"] {
+  flex: 1 1 140px;
+}
+
+.indice-ejercicios {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+.indice-ejercicios button[type="button"] {
+  width: 100%;
+  text-align: left;
+}
+
+.indice-ejercicios button[aria-current="step"] {
+  border-width: 3px;
+  font-weight: 700;
+}

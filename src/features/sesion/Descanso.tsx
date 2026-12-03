@@ -1,5 +1,5 @@
-// REQ-F5-12 · REQ-F5-16 · TST-F5-025 · TST-F5-026 · TASK-F5-02
-// Temporizador de descanso (DES-F5-02): cuenta regresiva con el descanso del ejercicio, "saltear" y "+15 s", y un aviso
+// REQ-F5-12 · REQ-F5-16 · REQ-F5-19 · TST-F5-025 · TST-F5-026 · TST-F5-040 · TST-F5-041 · TASK-F5-02 · TASK-D4-19
+// Temporizador de descanso (DES-F5-02): cuenta regresiva con el descanso del ejercicio, "pausar", "saltear" y "+15 s", y un aviso
 // opcional al terminar. Solo con la app abierta. No bloquea nada ni cambia la XP. Los segundos son enteros.
 import { useEffect, useRef, useState } from "react";
 import { boton } from "../estilos";
@@ -25,13 +25,15 @@ export function Descanso({ segundos, avisar = vibrar, alTerminar }: Props) {
   const [restan, setRestan] = useState(segundos);
   const [conAviso, setConAviso] = useState(false);
   const [saltado, setSaltado] = useState(false);
+  // REQ-F5-19: con la cuenta en pausa guarda los segundos que quedaban; `null` = corriendo.
+  const [pausadoCon, setPausadoCon] = useState<number | null>(null);
   const avisoRef = useRef({ conAviso, avisar, alTerminar });
   avisoRef.current = { conAviso, avisar, alTerminar };
   const enCero = restan <= 0;
   const terminado = enCero && !saltado;
 
   useEffect(() => {
-    if (saltado || enCero) return;
+    if (saltado || enCero || pausadoCon !== null) return;
     const id = setInterval(() => {
       const r = Math.max(0, Math.ceil((fin.current - Date.now()) / 1000));
       setRestan(r);
@@ -42,7 +44,7 @@ export function Descanso({ segundos, avisar = vibrar, alTerminar }: Props) {
     }, 1000);
     return () => clearInterval(id);
     // Se vuelve a armar al sumar tiempo con la cuenta ya en cero: `restan` cambia de 0 a más.
-  }, [saltado, enCero]);
+  }, [saltado, enCero, pausadoCon]);
 
   if (saltado) return null;
   return (
@@ -50,12 +52,43 @@ export function Descanso({ segundos, avisar = vibrar, alTerminar }: Props) {
       <p style={{ margin: 0 }}>
         Descanso: <output aria-live="off">{mmss(restan)}</output>
       </p>
+      {pausadoCon !== null && <p role="status">Descanso en pausa.</p>}
       {terminado && <p role="status">Terminó el descanso. Seguí cuando quieras.</p>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {!enCero &&
+          (pausadoCon === null ? (
+            <button
+              type="button"
+              style={boton}
+              onClick={() => {
+                const r = Math.max(0, Math.ceil((fin.current - Date.now()) / 1000));
+                setRestan(r);
+                setPausadoCon(r);
+              }}
+            >
+              Pausar
+            </button>
+          ) : (
+            <button
+              type="button"
+              style={boton}
+              onClick={() => {
+                fin.current = Date.now() + pausadoCon * 1000;
+                setPausadoCon(null);
+              }}
+            >
+              Seguir
+            </button>
+          ))}
         <button
           type="button"
           style={boton}
           onClick={() => {
+            if (pausadoCon !== null) {
+              setPausadoCon(pausadoCon + SEGUNDOS_EXTRA);
+              setRestan(pausadoCon + SEGUNDOS_EXTRA);
+              return;
+            }
             // Con la cuenta ya terminada, los 15 s corren desde ahora.
             fin.current = Math.max(fin.current, Date.now()) + SEGUNDOS_EXTRA * 1000;
             setRestan(Math.max(0, Math.ceil((fin.current - Date.now()) / 1000)));
