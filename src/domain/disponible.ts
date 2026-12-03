@@ -9,11 +9,29 @@ export type PerfilDisponible = Pick<Perfil, "lugar" | "equipo">;
 
 /**
  * El lugar coincide (o es "gimnasio y casa") y, en casa, el equipo del ejercicio está entre el declarado. Peso corporal
- * siempre. [SUPUESTO] En el gimnasio hay todo el equipo de la biblioteca (también bandas y barra de dominadas).
+ * siempre. [SUPUESTO] En el gimnasio hay todo el equipo de la biblioteca (también bandas y barra de dominadas). Con la
+ * máquina multiuso en casa, también lo de `EN_MULTIUSO` y lo de polea (D65).
  */
-export function disponible(ejercicio: Pick<Ejercicio, "lugar" | "equipo">, perfil: PerfilDisponible): boolean {
+/** La máquina multiuso de casa (D65): equipo declarado, no un equipo de la biblioteca. */
+export const MAQUINA_MULTIUSO = "máquina multiuso";
+
+/**
+ * [SUPUESTO] Lo que se puede hacer en una máquina multiuso de casa (multigimnasio): todo lo de polea (alta y baja) y estas
+ * estaciones comunes: extensión de cuádriceps, curl femoral y press de pecho. La prensa, las paralelas, los talones, la
+ * abducción, el press de hombros y la bicicleta no se dan por incluidos.
+ */
+export const EN_MULTIUSO: readonly string[] = ["EJ-011", "EJ-022", "EJ-028"];
+
+const enMultiuso = (e: Pick<Ejercicio, "equipo"> & { id?: string }) =>
+  e.equipo === "polea" || (e.id !== undefined && EN_MULTIUSO.includes(e.id));
+
+export function disponible(
+  ejercicio: Pick<Ejercicio, "lugar" | "equipo"> & { id?: string },
+  perfil: PerfilDisponible,
+): boolean {
   if (ejercicio.equipo === "peso corporal") return true;
   if (perfil.lugar === "gimnasio") return true;
+  if (perfil.equipo.includes(MAQUINA_MULTIUSO) && enMultiuso(ejercicio)) return true;
   if (ejercicio.lugar === "gimnasio") return false;
   return perfil.equipo.includes(ejercicio.equipo);
 }

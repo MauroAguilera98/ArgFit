@@ -177,7 +177,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
           ))}
         </fieldset>
         <label style={{ display: "grid", gap: 4 }}>
-          Paso (kg)
+          Aumento de peso (kg)
           <input
             ref={refPaso}
             style={campo}

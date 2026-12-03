@@ -1062,3 +1062,59 @@ a.primario:hover {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* El emblema y el nombre llevan al plan (D65). */
+.marca-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Aviso de versión nueva: abajo al centro, con borde que brilla (D65, DES-D1-04). */
+.aviso-version {
+  position: fixed;
+  left: 50%;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(420px, calc(100% - 32px));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--superficie);
+  color: var(--texto);
+  border: 2px solid var(--primario);
+  border-radius: var(--radio);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--primario) 25%, transparent),
+    0 0 18px color-mix(in srgb, var(--primario) 55%, transparent);
+}
+
+.aviso-version p {
+  margin: 0;
+}
+
+@media (min-width: 960px) {
+  .aviso-version {
+    bottom: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aviso-version {
+    animation: aviso-version-entra 0.3s ease-out;
+  }
+}
+
+@keyframes aviso-version-entra {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}

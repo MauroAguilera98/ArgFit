@@ -1,7 +1,7 @@
-// REQ-F5-06 · TST-F5-012 · TASK-D1-02
+// REQ-F5-06 · TST-F5-012 · TASK-D1-02 · TASK-D4-23
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActualizacionDisponible } from "./ActualizacionDisponible";
 
@@ -67,5 +67,12 @@ describe("actualización en modo prompt (DES-D1-04)", () => {
     expect(doble.actualizar).not.toHaveBeenCalled(); // avisar no activa nada solo
     await aplicar();
     expect(doble.actualizar).toHaveBeenCalledWith(true);
+  });
+
+  it("TST-F5-012 el aviso de versión nueva es un recuadro flotante con la acción principal", () => {
+    render(<ActualizacionDisponible hayVersionNueva sesionEnCurso={false} aplicar={vi.fn()} />);
+    const aviso = screen.getByRole("status");
+    expect(aviso).toHaveClass("aviso-version");
+    expect(within(aviso).getByRole("button", { name: "Actualizar" })).toHaveClass("primario");
   });
 });

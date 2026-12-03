@@ -118,7 +118,7 @@ describe("respuestas del cuestionario de perfil (REQ-F1-05)", () => {
 
   it("TST-F1-015 casa con equipo vacío se rechaza y explica el mínimo", () => {
     const r = validarRespuesta({ campo: "equipo", valor: [] });
-    expect(r).toMatch(/mancuernas, bandas o barra de dominadas/);
+    expect(r).toMatch(/mancuernas, bandas, barra de dominadas o máquina multiuso/);
     expect(validarRespuesta({ campo: "equipo", valor: ["bandas"] })).toBeNull();
     expect(validarRespuesta({ campo: "equipo", valor: ["barra"] })).not.toBeNull();
   });

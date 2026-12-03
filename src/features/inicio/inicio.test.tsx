@@ -555,7 +555,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     fireEvent.click(boton("Seguir"));
     await esperar();
     expect(alResponder).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent("mancuernas, bandas o barra de dominadas");
+    expect(screen.getByRole("alert")).toHaveTextContent("mancuernas, bandas, barra de dominadas o máquina multiuso");
     fireEvent.click(screen.getByLabelText("Bandas"));
     fireEvent.click(boton("Seguir"));
     await esperar();

@@ -1,11 +1,11 @@
-// REQ-F1-10 · TST-F1-027 · TASK-D4-02 · DES-D4-03
+// REQ-F1-10 · TST-F1-027 · TASK-D4-02 · TASK-D4-23 · DES-D4-03
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import { NavegacionInferior, PESTANAS, pestanaActiva } from "./Navegacion";
+import { Encabezado, NavegacionInferior, PESTANAS, pestanaActiva } from "./Navegacion";
 import { SeccionesPerfil, SeccionesPlan } from "./SubNavegacion";
 
 afterEach(cleanup);
@@ -69,5 +69,15 @@ describe("navegación inferior (DES-D4-03)", () => {
     const barraPlan = screen.getByRole("navigation", { name: "Secciones del plan" });
     expect(within(barraPlan).getByRole("link", { name: "Semana y pausas" })).toHaveAttribute("aria-current", "page");
     expect(within(barraPlan).getByRole("link", { name: "Plan" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("TST-F1-027 tocar el emblema o el nombre lleva al plan", () => {
+    const { hook } = memoryLocation({ path: "/biblioteca" });
+    render(
+      <Router hook={hook}>
+        <Encabezado />
+      </Router>,
+    );
+    expect(screen.getByRole("link", { name: "ArgFit, ir al plan" })).toHaveAttribute("href", "/");
   });
 });

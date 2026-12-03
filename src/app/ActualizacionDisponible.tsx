@@ -1,4 +1,4 @@
-// REQ-F5-06 · TST-F5-012 · TASK-D1-02
+// REQ-F5-06 · TST-F5-012 · TASK-D1-02 · TASK-D4-23
 
 type Props = {
   /** Hay una versión nueva esperando (la avisa el service worker). */
@@ -14,15 +14,15 @@ export function ActualizacionDisponible({ hayVersionNueva, sesionEnCurso, aplica
   if (!hayVersionNueva) return null;
   if (sesionEnCurso) {
     return (
-      <div role="status">
+      <div role="status" className="aviso-version">
         <p>Hay una versión nueva. Se podrá aplicar cuando termines la sesión.</p>
       </div>
     );
   }
   return (
-    <div role="status">
+    <div role="status" className="aviso-version">
       <p>Hay una versión nueva.</p>
-      <button type="button" onClick={aplicar}>
+      <button type="button" className="primario" onClick={aplicar}>
         Actualizar
       </button>
     </div>
