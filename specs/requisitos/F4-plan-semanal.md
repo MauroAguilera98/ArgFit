@@ -1,12 +1,12 @@
 ---
-version: 0.11.0
+version: 0.12.0
 ---
 
 # F4 · Plan semanal (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.11.0 (2026-12-03) D61: REQ-F4-10 con el día elegido por sesión (TST-F4-049 y 050) y REQ-F4-11 con recuadro opcional de movilidad con días propios y repetibles (TST-F4-051 a 053). 0.10.0 (2026-12-03) D60: REQ-F4-18 Sesión de hoy y semana de un vistazo (TST-F4-047 y 048). 0.9.0 (2026-12-03) D59: REQ-F4-17 Progreso de la semana en el plan, con TST-F4-045 y 046. 0.8.0 (2026-12-03) Prueba de Mauro: REQ-F4-16 (después de entrenar hoy, "Seguir" no repite la sesión). 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.12.0 (2026-12-03) D62: REQ-F4-10 sin pantalla para mover una sesión de una semana; REQ-F4-14 pasa a la fila compacta de la semana (TST-F4-037 y 038 reescritos). 0.11.0 (2026-12-03) D61: REQ-F4-10 con el día elegido por sesión (TST-F4-049 y 050) y REQ-F4-11 con recuadro opcional de movilidad con días propios y repetibles (TST-F4-051 a 053). 0.10.0 (2026-12-03) D60: REQ-F4-18 Sesión de hoy y semana de un vistazo (TST-F4-047 y 048). 0.9.0 (2026-12-03) D59: REQ-F4-17 Progreso de la semana en el plan, con TST-F4-045 y 046. 0.8.0 (2026-12-03) Prueba de Mauro: REQ-F4-16 (después de entrenar hoy, "Seguir" no repite la sesión). 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -199,7 +199,7 @@ Entonces ve el aviso con "55 min estimados" y puede guardarla igual
 
 ### REQ-F4-10 · Días de la semana · Must
 
-EL SISTEMA DEBE permitir elegir el día de cada sesión de la rutina (Sesión 1, Sesión 2…, cada una después de la anterior y sin repetir día), mover una sesión a otro día de la misma semana y marcar los demás como descanso. El día y la semana empiezan según PAR-55 (04:00 y lunes 04:00).
+EL SISTEMA DEBE permitir elegir el día de cada sesión de la rutina (Sesión 1, Sesión 2…, cada una después de la anterior y sin repetir día), y marcar los demás como descanso. El modelo DEBE admitir mover una sesión a otro día de la misma semana, aunque "Tu plan" ya no ofrece ese movimiento (D62). El día y la semana empiezan según PAR-55 (04:00 y lunes 04:00).
 
 #### TST-F4-023 · feliz
 Dado un plan de lunes, miércoles y viernes
@@ -309,17 +309,17 @@ Entonces la semana no muestra sesiones de movilidad y su semana sigue contando i
 
 ### REQ-F4-14 · La semana a mitad de semana · Must
 
-EL SISTEMA DEBE marcar el día de hoy en "Tu semana" aunque sea de descanso, mostrar las sesiones de los días anteriores a hoy como "ya pasó: sigue la semana que viene" sin permitir moverlas, no ofrecer días anteriores a hoy como destino de un movimiento, y mostrar en el selector de cada sesión el día en que está, no un texto de elegir. Medida: 0 días pasados entre los destinos; el selector siempre muestra el día actual de la sesión.
+EL SISTEMA DEBE marcar el día de hoy en la fila de la semana aunque sea de descanso y mostrar las sesiones de los días anteriores a hoy como "ya pasó". EL SISTEMA NO DEBE mostrar en "Tu plan" una lista de los 7 días con selectores para mover sesiones (D62). Medida: 0 selectores de movimiento en "Tu plan".
 
 #### TST-F4-037 · feliz
 Dado un plan de martes, jueves y sábado y hoy miércoles
 Cuando la persona ve su semana
-Entonces el miércoles figura como hoy y la sesión del martes dice que ya pasó y sigue la semana que viene, sin selector
+Entonces el miércoles figura como hoy y la sesión del martes figura como ya pasó
 
 #### TST-F4-038 · negativo
 Dado el mismo plan
-Cuando la persona abre el selector de la sesión del jueves
-Entonces muestra "jueves", no ofrece días anteriores a hoy y no dice "Elegí un día"
+Cuando la persona abre "Tu plan"
+Entonces no hay una lista de los 7 días ni selectores para mover una sesión
 
 ### REQ-F4-15 · Seguir al siguiente paso · Must
 

@@ -11,14 +11,12 @@ import {
   armarSesionMovilidad,
   calentamientoVigente,
   cierrePostura,
-  indiceMasCorta,
 } from "../../domain/calentamiento";
 import {
   diasDeMovilidadDelPlan,
   diasPropuestos,
   type EstadoDia,
   estadoDeDia,
-  moverSesion,
   NOMBRES_DIA,
   sesionDeHoy,
   vistaSemana,
@@ -41,7 +39,7 @@ import {
   recomendaciones,
 } from "../../domain/recomendaciones";
 import { ejerciciosDeHoy } from "../../domain/rutinaPropia";
-import { diaLogico, semanaDe, sumarDias } from "../../domain/tiempo";
+import { diaLogico, semanaDe } from "../../domain/tiempo";
 import type {
   Confirmacion,
   DiaLogico,
@@ -78,7 +76,6 @@ export type ServiciosPlan = {
   elegirPlantilla: (tipo: IdTipo, diasSemana: number[]) => Promise<void>;
   aceptar: (p: Propuesta, nueva: RutinaActual, sugerencia?: string) => Promise<void>;
   rechazar: (p: Propuesta) => Promise<void>;
-  mover: (movimientos: PlanGuardado["movimientos"]) => Promise<void>;
   /** REQ-F4-10 (D61): el día de cada sesión de la rutina, en orden. */
   guardarDias: (diasSemana: number[]) => Promise<void>;
   /** REQ-F4-11 (D61): los días de movilidad y postura (pueden repetir los de fuerza). */
@@ -184,99 +181,6 @@ function ElegirTipo({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
 }
 
 const nombreDia = (id: string) => DIAS[id as keyof typeof DIAS]?.nombre ?? id;
-
-function Semana({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
-  const { vigente, ahora, perfil } = datos;
-  const [error, setError] = useState<string | null>(null);
-  const [fallo, setFallo] = useState(false);
-  if (vigente === null) return null;
-  const semana = semanaDe(ahora);
-  const movilidad = diasDeMovilidadDelPlan(vigente.plan);
-  const vista = vistaSemana(semana, vigente.plan, movilidad);
-  // El día de hoy se marca aunque sea de descanso; los anteriores ya pasaron (REQ-F4-14).
-  const hoy = diaLogico(ahora);
-  const seis = vigente.plan.diasSemana.length === 6;
-  const duraciones = vigente.version.dias.map((d) =>
-    d.ejercicios.reduce((a, e) => a + e.series * (45 + e.descansoSeg), 0),
-  );
-  const corta = seis ? indiceMasCorta(duraciones) : -1;
-  async function mover(de: string, a: string) {
-    setError(null);
-    setFallo(false);
-    const r = moverSesion(vigente?.plan ?? { diasSemana: [], movimientos: [] }, de, a);
-    if (!r.ok) return setError(r.motivo);
-    try {
-      await servicios.mover(r.movimientos);
-    } catch {
-      setFallo(true);
-    }
-  }
-  return (
-    <section aria-labelledby="titulo-semana">
-      <h2 id="titulo-semana">Tu semana</h2>
-      {error !== null && (
-        <p role="alert">
-          <strong>{error}</strong>
-        </p>
-      )}
-      {fallo && (
-        <p role="alert">
-          <strong>{MENSAJE_ERROR_GUARDAR}</strong>
-        </p>
-      )}
-      <ul style={lista}>
-        {vista.map((d) => {
-          const nombreSesion = d.fuerza === null ? null : (vigente.version.dias[d.fuerza]?.nombre ?? "Sesión");
-          const pasado = d.diaLogico < hoy;
-          const nombreDelDia = NOMBRES_DIA[d.numero - 1];
-          const libres = vista.filter((x) => x.fuerza === null && x.diaLogico !== d.diaLogico && x.diaLogico >= hoy);
-          return (
-            <li
-              key={d.diaLogico}
-              aria-current={d.diaLogico === hoy ? "date" : undefined}
-              style={{
-                border: d.diaLogico === hoy ? "2px solid var(--acento)" : "1px solid var(--borde)",
-                borderRadius: 8,
-                padding: 12,
-              }}
-            >
-              <strong>{NOMBRES_DIA[d.numero - 1]}</strong>
-              {d.diaLogico === hoy ? " (hoy)" : ""}:{" "}
-              {nombreSesion ?? (d.movilidad ? "Movilidad y postura (opcional)" : "Descanso")}
-              {d.fuerza !== null && d.movilidad && <span> · más movilidad y postura (opcional)</span>}
-              {d.fuerza !== null && pasado && <span> · ya pasó: sigue el {nombreDelDia} de la semana que viene</span>}
-              {d.fuerza !== null && corta === d.fuerza && (
-                <span> · con bloque de movilidad de 8 minutos al final (opcional)</span>
-              )}
-              {d.fuerza !== null && !pasado && (
-                <label style={{ display: "block", marginTop: 8 }}>
-                  Mover esta sesión a{" "}
-                  <select
-                    aria-label={`Mover la sesión del ${nombreDelDia}`}
-                    style={{ minHeight: 44, fontSize: 16 }}
-                    value={d.diaLogico}
-                    onChange={(ev) => {
-                      if (ev.target.value !== d.diaLogico) void mover(d.diaLogico, ev.target.value);
-                    }}
-                  >
-                    <option value={d.diaLogico}>{nombreDelDia}</option>
-                    {libres.map((l) => (
-                      <option key={l.diaLogico} value={l.diaLogico}>
-                        {NOMBRES_DIA[l.numero - 1]}
-                      </option>
-                    ))}
-                    <option value={sumarDias(semana, 7)}>El lunes de la semana que viene</option>
-                  </select>
-                </label>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <p>Perfil de {perfil.minutosPorSesion} minutos por sesión.</p>
-    </section>
-  );
-}
 
 /** Lo que se ve debajo de cada letra (entra en 44 px); el lector de pantalla oye el estado completo. */
 const ESTADO_CORTO: Record<EstadoDia, string> = {
@@ -527,7 +431,6 @@ export function Plan({ datos, servicios, avisos, alAceptarNueva }: Props) {
               <Hoy datos={datos} />
             </div>
           </div>
-          <Semana datos={datos} servicios={servicios} />
           <DiasRutina
             key={vigente.plan.id}
             version={vigente.version}
