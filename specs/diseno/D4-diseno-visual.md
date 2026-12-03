@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.4.0
 ---
 
 # D4 · Diseño visual e ilustraciones (diseño)
 
 Estado: **aprobado por Mauro (2026-12-03, plan con D52 a D58: todas a).** Deriva de `specs/01-alcance.md` 0.16.0 (P6, PAR-63 a PAR-65, PAR-72), REQ-F1-10, REQ-F1-13, REQ-F2-10, REQ-F3-01, REQ-F3-02, REQ-F7-11 y REQ-F7-13. Plan: https://claude.ai/artifact/RmVeSm9WsHDQ7rSM3g778v. Sin librerías nuevas: CSS propio y SVG propio (DES-D1-01).
 
-Changelog: 0.2.0 (2026-12-03) D59: paleta y tipografía del diseño de v0 de Mauro, navegación lateral en escritorio y DES-D4-07 (goniómetro semanal). 0.1.1 (2026-12-03) DES-D4-04: borrar todo ya limpia `localStorage`. 0.1.0 (2026-12-03) primer borrador, con el plan aprobado.
+Changelog: 0.4.0 (2026-12-03) D60 (con la revisión crítica: tarjetas ocultas, resumen solo si faltaba el perfil): DES-D4-09 (cuestionario con volver y resumen) y DES-D4-10 (sesión de a un ejercicio y descanso con pausa). 0.3.0 (2026-12-03) D60: navegación de 5 pestañas con Evolución (DES-D4-03) y DES-D4-08 (plan en dos columnas, tarjeta de hoy, semana compacta, filtro de tipo). 0.2.0 (2026-12-03) D59: paleta y tipografía del diseño de v0 de Mauro, navegación lateral en escritorio y DES-D4-07 (goniómetro semanal). 0.1.1 (2026-12-03) DES-D4-04: borrar todo ya limpia `localStorage`. 0.1.0 (2026-12-03) primer borrador, con el plan aprobado.
 
 ## DES-D4-01 · Tokens de color y tema
 
@@ -48,7 +48,7 @@ Cubre: REQ-F1-10
 Cubre: REQ-F1-10
 
 - Encabezado fijo arriba con el emblema (DES-D4-05) y el nombre ArgFit.
-- Navegación inferior fija con 4 pestañas de 44 px o más: Plan (`/`), Biblioteca, Personaje y Mis datos, cada una con ícono SVG y texto, y `aria-current="page"` en la activa. Evolución, Logros, Semana y pausas, y Términos y privacidad siguen como links en el pie de la página.
+- Navegación inferior fija con 5 pestañas de 44 px o más: Plan (`/`), Biblioteca, Evolución, Personaje y Mis datos, cada una con ícono SVG y texto, y `aria-current="page"` en la activa (D60). Logros, Semana y pausas, y Términos y privacidad siguen como links en el pie de la página. La sesión se abre desde la tarjeta de hoy del plan; no tiene pestaña propia.
 - El contenido deja abajo el alto de la barra más el área segura del celular (`env(safe-area-inset-bottom)`), así nada queda tapado.
 - Desde 960 px de ancho (escritorio), la misma navegación pasa a una columna fija a la izquierda y el contenido se corre; no cambia ni el orden ni los nombres (D59).
 
@@ -91,3 +91,27 @@ Cubre: REQ-F4-17
 - Accesible: `role="img"` con `aria-label` "N de M sesiones de fuerza esta semana". Los grados son solo dibujo: no se escriben en ningún lado.
 - Los datos salen de `contarSemana` (`domain/semana.ts`, F8) sobre la semana en curso, calculados en `PlanRuta`; la pantalla no calcula reglas. Sin plan, no se muestra. En la semana en que se eligió el plan, F8 la cuenta sin plan (0 planificadas): ahí la meta del medidor son los días del plan vigente.
 
+## DES-D4-08 · Plan, semana compacta y filtro de tipo
+
+Cubre: REQ-F4-18, REQ-F2-11
+
+- Plan: la tarjeta de hoy (`Hoy` en `Plan.tsx`) arriba, con el título de la sesión, etiquetas (`.chip`), "N min" con `duracionSeg` y `minutosDe` de `domain/plan.ts` (la UI no calcula la regla), "N ejercicios" y el botón `.primario`; la lista de ejercicios va numerada con su dosis. Desde 960 px, el goniómetro y la semana van en una columna y la sesión en la otra.
+- Semana compacta: siete celdas (L, M, X, J, V, S, D) con el estado escrito debajo de la letra en forma corta (hecha, hoy, falta, pasó, libre, mov.) porque en 360 px no entra la palabra entera, y completo en el nombre accesible de la celda ("lunes: hecha"); el estado sale de `estadoDeDia` (`domain/dias.ts`, función pura) con los días de sesión hecha de `contarSemana`/`sesionHecha` (F8). El selector para mover una sesión (REQ-F4-14) se conserva debajo, en "Tu semana".
+- Biblioteca: el filtro de tipo es un grupo de radios con aspecto de chips (Todos, Fuerza, Movilidad, Postura) dentro de un `fieldset` con leyenda "Tipo"; los demás filtros siguen como listas desplegables. Cada ejercicio muestra tipo, zona o patrón y equipo.
+
+## DES-D4-09 · Cuestionario con volver y resumen
+
+Cubre: REQ-F1-14
+
+- `Perfil.tsx` elige la pregunta como hasta ahora (la primera sin responder) salvo que la persona haya tocado "Volver": entonces muestra la anterior con su respuesta elegida; al responderla pasa a la siguiente ya respondida y, al llegar a la primera sin responder, sigue como siempre. Volver y responder usan `responderPerfil` tal cual (re-responder una pregunta ya está permitido y no agrega nada al esquema de D2).
+- `ResumenPerfil.tsx` es una lista de definición (`dl`) con una fila por pregunta (`camposDelPerfil(lugar)`), el valor en texto y un botón "Cambiar" con nombre accesible "Cambiar <pregunta>"; al final, el botón principal "Confirmar y ver mi plan". No interpreta ni recomienda.
+- `Inicio.tsx` decide si hay resumen: se guarda al montar si faltaba el perfil o alguna de sus preguntas (un aviso nuevo o una aptitud nueva no lo piden); con eso en verdad y el perfil ya listo, muestra el resumen hasta que la persona confirma. Cambiar de pestaña antes de confirmar lo salta (el perfil ya está guardado). "Cambiar" abre solo esa pregunta (`Perfil` con `campoForzado`) y al responderla vuelve al resumen. Cambiar el lugar a "Casa con equipo" deja el equipo sin responder: el perfil deja de estar listo y la app lo pide antes de volver al resumen (REQ-F1-05, TST-F1-015).
+- Nada nuevo se guarda: la confirmación del resumen es solo de pantalla.
+
+## DES-D4-10 · Sesión de a un ejercicio y descanso con pausa
+
+Cubre: REQ-F5-18, REQ-F5-19
+
+- `Sesion.tsx` guarda en estado el ejercicio actual (índice en `fichas`) y muestra solo su tarjeta (series hechas, formulario de la serie, `CorteDolor`, "Ejercicio hecho"); las demás tarjetas siguen montadas y ocultas (`hidden`), así no se pierde su estado, por ejemplo la zona por declarar de un corte por dolor. Arriba: "Ejercicio N de M", "X de Y series" con una barra `progress` y la lista de ejercicios como botones que saltan a uno (estado en texto: hecho, en curso, pendiente). Abajo: "Anterior" y "Siguiente ejercicio". Los servicios, el guardado idempotente, los cortes y las alternativas no cambian: la pantalla solo decide qué tarjeta se ve.
+- Inicial: el primer ejercicio que no está hecho; un ejercicio cortado por dolor cuenta como no hecho, así su aviso se ve al retomar. Si todos están hechos, el último.
+- El descanso (`Descanso.tsx`) suma "Pausar" y "Seguir": al pausar guarda los segundos restantes y detiene la cuenta (con la cuenta ya vencida no hay pausa); al seguir recalcula el fin. Cada serie confirmada reinicia la cuenta sin pausa (REQ-F5-12, `key`).

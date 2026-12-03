@@ -417,7 +417,7 @@ section[role="alert"] {
   bottom: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: var(--superficie);
   border-top: 1px solid var(--superficie-2);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -638,4 +638,238 @@ main li[style*="border"] {
   line-height: 1;
   color: var(--texto);
   font-variant-numeric: tabular-nums;
+}
+
+/* TASK-D4-15 · DES-D4-08: tarjeta de hoy, semana compacta y dos columnas del plan en escritorio. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+
+.sesion-datos {
+  margin: 4px 0 12px;
+  color: var(--texto-suave);
+}
+
+a.primario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 24px;
+  border-radius: var(--radio);
+  background: var(--primario);
+  color: var(--sobre-primario);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+a.primario:hover {
+  filter: brightness(1.08);
+}
+
+.ejercicios-hoy {
+  padding-left: 24px;
+}
+
+.plan-columnas {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.plan-lateral,
+.plan-sesion {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.semana-corta {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.semana-corta li {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border: 1px solid var(--superficie-2);
+  border-radius: var(--radio);
+  text-align: center;
+}
+
+.semana-corta li[aria-current="date"] {
+  border: 2px solid var(--acento);
+}
+
+.semana-corta li[data-estado="hecha"] {
+  background: var(--acento);
+  color: var(--sobre-acento);
+  border-color: var(--acento);
+}
+
+.semana-corta li[data-estado="hoy"] {
+  background: var(--primario);
+  color: var(--sobre-primario);
+  border-color: var(--primario);
+}
+
+.semana-letra {
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+
+.semana-estado {
+  font-size: 0.7rem;
+  line-height: 1.1;
+}
+
+.tarjeta > :first-child {
+  margin-top: 0;
+}
+
+@media (min-width: 960px) {
+  .plan-columnas {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .plan-lateral {
+    flex: 0 0 320px;
+  }
+
+  .plan-sesion {
+    flex: 1 1 0;
+  }
+}
+
+/* TASK-D4-16 · DES-D4-08: filtro de tipo como opciones visibles; la elegida lleva una marca de texto además del color. */
+.chips-tipo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.chips-tipo legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.chip-opcion {
+  position: relative;
+  display: inline-flex;
+}
+
+.chips-tipo .chip-opcion input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.chips-tipo .chip-opcion span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--superficie);
+  font-weight: 600;
+}
+
+.chips-tipo .chip-opcion input:checked + span {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.chips-tipo .chip-opcion input:checked + span::before {
+  content: "✓ ";
+  margin-right: 4px;
+}
+
+.chips-tipo .chip-opcion input:focus-visible + span {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+/* TASK-D4-17 · DES-D4-09: resumen de las respuestas del perfil. */
+.resumen-perfil {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.resumen-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  background: var(--superficie);
+  border-radius: var(--radio);
+}
+
+.resumen-fila dt {
+  flex: 1 1 100%;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.resumen-fila dd {
+  flex: 1 1 0;
+  margin: 0;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* TASK-D4-18 · DES-D4-10: sesión de a un ejercicio. */
+.pasos-ejercicio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+
+.pasos-ejercicio button[type="button"] {
+  flex: 1 1 140px;
+}
+
+.indice-ejercicios {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+.indice-ejercicios button[type="button"] {
+  width: 100%;
+  text-align: left;
+}
+
+.indice-ejercicios button[aria-current="step"] {
+  border-width: 3px;
+  font-weight: 700;
 }

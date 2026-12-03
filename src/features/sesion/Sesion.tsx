@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01
+// REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
@@ -88,11 +88,31 @@ function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Uni
   };
 }
 
+type EstadoEjercicio = "hecho" | "en curso" | "pendiente" | "cortado por dolor";
+
+/** Estado de un ejercicio según las series de su puesto (REQ-F5-18); un corte por dolor manda sobre lo demás. */
+function estadoDe(f: FichaSesion, series: readonly Serie[]): { estado: EstadoEjercicio; hechas: number } {
+  const propias = series.filter(
+    (s) => !s.calentamiento && posicionYNumero(s).posicion === f.posicion && s.ejercicioId === f.ejercicio.id,
+  );
+  const hechas = Math.min(f.series, propias.length);
+  if (propias.some(hayCorteDolor)) return { estado: "cortado por dolor", hechas };
+  if (hechas >= f.series) return { estado: "hecho", hechas };
+  return { estado: hechas > 0 ? "en curso" : "pendiente", hechas };
+}
+
+/** El primer ejercicio no hecho (retomar); un corte por dolor cuenta como no hecho, así se ve al volver. Si todos están hechos, el último. */
+function primeroQueFalta(fichas: readonly FichaSesion[], series: readonly Serie[]): number {
+  const i = fichas.findIndex((f) => estadoDe(f, series).estado !== "hecho");
+  return i === -1 ? Math.max(0, fichas.length - 1) : i;
+}
+
 export function Sesion({ datos, servicios }: Props) {
   const { sesion, unidad } = datos;
   const [series, setSeries] = useState<Serie[]>([...datos.series]);
   const [fichas, setFichas] = useState<FichaSesion[]>([...datos.fichas]);
   const [duena, setDuena] = useState(datos.duena);
+  const [elegido, setElegido] = useState(() => primeroQueFalta(datos.fichas, datos.series));
   // La pestaña pierde o recupera la sesión por fuera (otra pestaña tomó "Seguir acá"); sin ser la dueña, lo que se ve
   // es lo que la dueña va guardando.
   useEffect(() => setDuena(datos.duena), [datos.duena]);
@@ -191,6 +211,11 @@ export function Sesion({ datos, servicios }: Props) {
 
   if (resumen !== null) return <Resumen datos={resumen} />;
 
+  const actual = Math.min(elegido, Math.max(0, fichas.length - 1));
+  const estados = fichas.map((f) => estadoDe(f, series));
+  const seriesTotal = fichas.reduce((a, f) => a + f.series, 0);
+  const seriesHechas = estados.reduce((a, e) => a + e.hechas, 0);
+
   return (
     <main style={pantalla}>
       <h1>Sesión de fuerza</h1>
@@ -223,7 +248,35 @@ export function Sesion({ datos, servicios }: Props) {
           alMarcar={(c) => void alternarMarca(c)}
         />
       )}
-      {fichas.map((f) => {
+      {fichas.length > 0 && (
+        <section className="tarjeta" aria-label="Progreso de la sesión" style={{ margin: "16px 0" }}>
+          <p style={{ margin: 0 }}>
+            <strong>
+              Ejercicio {actual + 1} de {fichas.length}
+            </strong>{" "}
+            · {seriesHechas} de {seriesTotal} series
+          </p>
+          <progress max={seriesTotal} value={seriesHechas} aria-label="Series hechas de la sesión" />
+          <details>
+            <summary style={{ minHeight: 44, lineHeight: "44px" }}>Ver todos los ejercicios</summary>
+            <ol className="indice-ejercicios">
+              {fichas.map((f, i) => (
+                <li key={f.posicion}>
+                  <button
+                    type="button"
+                    style={boton}
+                    aria-current={i === actual ? "step" : undefined}
+                    onClick={() => setElegido(i)}
+                  >
+                    {i + 1}. {nombres(f.ejercicio)} · {estados[i]?.estado}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </section>
+      )}
+      {fichas.map((f, indice) => {
         const delPuesto = series
           .filter((s) => !s.calentamiento && posicionYNumero(s).posicion === f.posicion)
           .sort(porNumero);
@@ -232,7 +285,14 @@ export function Sesion({ datos, servicios }: Props) {
         const siguiente = propias.reduce((m, s) => Math.max(m, posicionYNumero(s).numero), 0) + 1;
         const idTitulo = `ejercicio-${f.posicion}`;
         return (
-          <section key={f.posicion} className="tarjeta" aria-labelledby={idTitulo} style={{ margin: "16px 0" }}>
+          // Las demás tarjetas quedan montadas y ocultas: así no se pierde nada de su estado (zona por declarar, alternativa).
+          <section
+            key={f.posicion}
+            hidden={indice !== actual}
+            className="tarjeta"
+            aria-labelledby={idTitulo}
+            style={{ margin: "16px 0" }}
+          >
             <h2 id={idTitulo}>
               {nombres(f.ejercicio)} · {f.series} × {f.repsMin} a {f.repsMax}
             </h2>
@@ -290,6 +350,22 @@ export function Sesion({ datos, servicios }: Props) {
           </section>
         );
       })}
+      {fichas.length > 1 && (
+        <div className="pasos-ejercicio">
+          <button type="button" style={boton} disabled={actual === 0} onClick={() => setElegido(actual - 1)}>
+            Ejercicio anterior
+          </button>
+          <button
+            type="button"
+            className={estados[actual]?.estado === "hecho" ? "primario" : undefined}
+            style={boton}
+            disabled={actual >= fichas.length - 1}
+            onClick={() => setElegido(actual + 1)}
+          >
+            Siguiente ejercicio
+          </button>
+        </div>
+      )}
       {descanso !== null && <Descanso key={descanso.n} segundos={descanso.seg} />}
       {datos.bloques?.[1] !== undefined && (
         <ListaMarcable

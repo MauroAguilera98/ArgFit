@@ -36,6 +36,7 @@ export async function llegarAlPlan(page: Page, { zonas = [] }: Opciones = {}): P
   await page.getByRole("button", { name: "Seguir" }).click();
   await page.getByRole("button", { name: /^Prefiero no decirlo/ }).click();
   await page.getByRole("button", { name: "Listo" }).click();
+  await page.getByRole("button", { name: "Confirmar y ver mi plan" }).click();
   await expect(page.getByRole("heading", { name: "Tu plan" })).toBeVisible();
   await page.getByRole("button", { name: "Usar este plan" }).click();
   await expect(page.getByRole("heading", { name: /Sesión de hoy/ })).toBeVisible();

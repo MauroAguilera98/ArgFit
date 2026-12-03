@@ -1,4 +1,4 @@
-// REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02
+// REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -305,6 +305,33 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
     expect(screen.getByText("0:15")).toBeInTheDocument();
     pasar(5_000);
     expect(screen.getByText("0:10")).toBeInTheDocument();
+  });
+
+  it("TST-F5-040 'Pausar' detiene la cuenta, no suena el aviso en pausa y 'Seguir' la sigue desde ahí", () => {
+    const avisar = vi.fn();
+    render(<Descanso segundos={90} avisar={avisar} />);
+    fireEvent.click(screen.getByLabelText(/Avisarme con vibración/));
+    pasar(30_000);
+    expect(screen.getByText("1:00")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    pasar(120_000);
+    expect(screen.getByText("1:00")).toBeInTheDocument();
+    expect(avisar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    pasar(10_000);
+    expect(screen.getByText("0:50")).toBeInTheDocument();
+  });
+
+  it("TST-F5-041 una cuenta nueva (serie siguiente confirmada) arranca completa y corriendo aunque la anterior estuviera en pausa", () => {
+    const { rerender } = render(<Descanso key={1} segundos={60} />);
+    pasar(10_000);
+    fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    expect(screen.getByText("0:50")).toBeInTheDocument();
+    rerender(<Descanso key={2} segundos={60} />);
+    expect(screen.getByText("1:00")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeInTheDocument();
+    pasar(5_000);
+    expect(screen.getByText("0:55")).toBeInTheDocument();
   });
 
   it("TST-F5-026 confirmar la serie siguiente antes de que termine guarda igual y la cuenta vuelve a empezar", async () => {

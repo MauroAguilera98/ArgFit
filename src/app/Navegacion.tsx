@@ -1,5 +1,5 @@
-// REQ-F1-10 · TST-F1-027 · TASK-D4-02 · DES-D4-03
-// Encabezado con el emblema, navegación inferior de 4 pestañas y pie con el resto de los links (DES-D4-03).
+// REQ-F1-10 · TST-F1-027 · TASK-D4-02 · TASK-D4-14 · DES-D4-03
+// Encabezado con el emblema, navegación inferior de 5 pestañas y pie con el resto de los links (DES-D4-03).
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { Emblema } from "../ui/Emblema";
@@ -41,6 +41,16 @@ export const PESTANAS = [
     ),
   },
   {
+    ruta: "/evolucion",
+    nombre: "Evolución",
+    icono: (
+      <Icono>
+        <path d="M4 19V5M4 19h16" />
+        <path d="M8 15l3-4 3 2 5-6" />
+      </Icono>
+    ),
+  },
+  {
     ruta: "/personaje",
     nombre: "Personaje",
     icono: (
@@ -63,7 +73,6 @@ export const PESTANAS = [
 ] as const;
 
 export const ENLACES_PIE = [
-  { ruta: "/evolucion", nombre: "Evolución" },
   { ruta: "/logros", nombre: "Logros" },
   { ruta: "/semana", nombre: "Semana y pausas" },
   { ruta: "/terminos", nombre: "Términos y privacidad" },

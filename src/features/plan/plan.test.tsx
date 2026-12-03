@@ -1,4 +1,4 @@
-// REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06
+// REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -204,7 +204,7 @@ describe("siguiente paso (REQ-F4-15)", () => {
 describe("después de entrenar (REQ-F4-16)", () => {
   it("TST-F4-042 con la sesión de hoy terminada no se ofrece empezarla de nuevo y 'Seguir' lleva al paso que sigue", () => {
     verPlan(datos({ sesionDeHoy: "terminada" }));
-    expect(screen.queryByRole("link", { name: /empezar a entrenar|Ir a la sesión de hoy/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /empezar a entrenar|Empezar sesión/ })).toBeNull();
     expect(screen.getAllByRole("status").some((e) => /Ya terminaste/.test(e.textContent ?? ""))).toBe(true);
     expect(screen.getByRole("link", { name: /Seguir: hacer el test/ })).toHaveAttribute("href", "/evaluacion");
   });
@@ -219,5 +219,42 @@ describe("después de entrenar (REQ-F4-16)", () => {
     expect(pasoSiguiente(true, true, true, null)?.texto).toBe("Seguir: empezar a entrenar");
     expect(pasoSiguiente(true, true, true, "terminada")?.href).toBe("/personaje");
     expect(pasoSiguiente(true, true, false, "terminada")?.href).toBe("/evaluacion");
+  });
+});
+
+describe("sesión de hoy y semana de un vistazo (REQ-F4-18)", () => {
+  const dosDias: VersionRutina = {
+    ...version(["EJ-025", "EJ-001", "EJ-039"]),
+    dias: [
+      { nombre: "Día A", ejercicios: ["EJ-025", "EJ-001"].map(ej) },
+      { nombre: "Día B", ejercicios: ["EJ-025", "EJ-001", "EJ-039"].map(ej) },
+    ],
+  };
+  const planDos: PlanGuardado = { ...plan, diasSemana: [1, 3] };
+  const conDos = (o: Partial<DatosPlan> = {}) =>
+    datos({ vigente: { origen: "propia", tipo: null, version: dosDias, plan: planDos }, ...o });
+
+  it("TST-F4-047 la tarjeta de hoy trae etiqueta, minutos, cantidad de ejercicios y el botón; la semana marca hecha y hoy", () => {
+    verPlan(conDos({ diasHechos: ["2026-11-30"] }));
+    const hoy = screen.getByRole("region", { name: /Sesión de hoy: Día B/ });
+    expect(within(hoy).getByText("Fuerza")).toBeInTheDocument();
+    expect(hoy).toHaveTextContent(/\d+ min · 3 ejercicios/);
+    expect(within(hoy).getByRole("link", { name: "Empezar sesión" })).toHaveAttribute("href", "/sesion");
+    const semana = screen.getByRole("region", { name: "Esta semana" });
+    expect(within(semana).getByLabelText("lunes: hecha")).toBeInTheDocument();
+    expect(within(semana).getByLabelText("miércoles: hoy")).toHaveAttribute("aria-current", "date");
+    expect(within(semana).getByLabelText("sábado: descanso")).toBeInTheDocument();
+  });
+
+  it("TST-F4-048 con la sesión terminada no se ofrece empezarla; en curso, el botón la retoma", () => {
+    verPlan(conDos({ sesionDeHoy: "terminada", diasHechos: ["2026-12-02"] }));
+    const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
+    expect(hoy).toHaveTextContent("Ya terminaste esta sesión hoy.");
+    expect(within(hoy).queryByRole("link", { name: "Empezar sesión" })).toBeNull();
+    expect(screen.getByLabelText("miércoles: hecha (hoy)")).toBeInTheDocument();
+    cleanup();
+    verPlan(conDos({ sesionDeHoy: "en curso" }));
+    const retomada = screen.getByRole("region", { name: /Sesión de hoy/ });
+    expect(within(retomada).getByRole("link", { name: "Retomar la sesión de hoy" })).toHaveAttribute("href", "/sesion");
   });
 });

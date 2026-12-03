@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02
+// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { APTITUD, AVISO, AVISO_VERSION, TERMINOS } from "../../catalogo/aviso";
 import type { EstadoInicio } from "../../data/inicio";
 import {
+  MENSAJE_EQUIPO,
   MENSAJE_ERROR_GUARDAR,
   primeraSinResponder,
   type RespuestaPerfil,
@@ -517,6 +518,9 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     await esperar();
     tocar(boton("Listo"));
     await esperar();
+    // REQ-F1-14: el resumen se confirma con un toque, que cuenta dentro de los 25.
+    tocar(boton("Confirmar y ver mi plan"));
+    await esperar();
     expect(screen.getByRole("heading", { name: "Tu plan" })).toBeInTheDocument();
     expect(toques).toBeLessThanOrEqual(25);
   });
@@ -675,5 +679,89 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     fireEvent.click(boton("Saltear"));
     await esperar();
     expect(alResponder).toHaveBeenCalledWith({ campo: "sexo", valor: "" });
+  });
+});
+
+describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
+  const base = (respondidas: string[], o: Partial<PerfilGuardado> = {}) =>
+    vacio({
+      aviso: { version: AVISO_VERSION, fecha: 1 },
+      perfil: perfilBase({
+        objetivo: "fuerza",
+        experiencia: "intermedio",
+        lugar: "gimnasio",
+        diasPorSemana: 3,
+        minutosPorSesion: 45,
+        zonasSensibles: [ZONA_NINGUNA],
+        ...o,
+      }),
+      aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
+      respondidas,
+    });
+  const TODAS = ["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado", "zonas", "sexo", "unidades"];
+
+  it("TST-F1-035 'Volver' muestra la pregunta anterior con su respuesta marcada y, al responder, sigue sin perder nada", async () => {
+    render(<Arnes inicial={base(["objetivo", "experiencia", "lugar"])} />);
+    expect(screen.getByRole("heading", { name: "¿Cuántos días por semana querés entrenar?" })).toBeInTheDocument();
+    fireEvent.click(boton("Volver"));
+    expect(screen.getByRole("heading", { name: "¿Dónde entrenás?" })).toBeInTheDocument();
+    expect(boton("Gimnasio")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(boton("Gimnasio"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "¿Cuántos días por semana querés entrenar?" })).toBeInTheDocument();
+    fireEvent.click(boton("Volver"));
+    fireEvent.click(boton("Volver"));
+    expect(screen.getByRole("heading", { name: "¿Qué nivel de experiencia tenés?" })).toBeInTheDocument();
+    expect(boton(/^Intermedio/)).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("TST-F1-035 la primera pregunta no tiene 'Volver'", () => {
+    render(<Arnes inicial={base([])} />);
+    expect(screen.queryByRole("button", { name: "Volver" })).toBeNull();
+  });
+
+  it("TST-F1-036 el resumen lista las respuestas, cambiar una vuelve al resumen con el valor nuevo y confirmar sigue al plan", async () => {
+    render(<Arnes inicial={base(TODAS.slice(0, 8))} />);
+    fireEvent.click(boton("Listo"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "Revisá tus respuestas" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Tu plan" })).toBeNull();
+    expect(screen.getByText("45 minutos")).toBeInTheDocument();
+    fireEvent.click(boton("Cambiar: minutos por sesión"));
+    fireEvent.click(boton("30 minutos"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "Revisá tus respuestas" })).toBeInTheDocument();
+    expect(screen.getByText("30 minutos")).toBeInTheDocument();
+    fireEvent.click(boton("Confirmar y ver mi plan"));
+    expect(screen.getByRole("heading", { name: "Tu plan" })).toBeInTheDocument();
+  });
+
+  it("TST-F1-037 cambiar el lugar a casa pide el equipo antes de volver al resumen y sin equipo no deja seguir", async () => {
+    render(<Arnes inicial={base(TODAS.slice(0, 8))} />);
+    fireEvent.click(boton("Listo"));
+    await esperar();
+    fireEvent.click(boton("Cambiar: dónde entrenás"));
+    fireEvent.click(boton("Casa con equipo"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "¿Qué equipo tenés en casa?" })).toBeInTheDocument();
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_EQUIPO);
+    expect(screen.queryByRole("heading", { name: "Revisá tus respuestas" })).toBeNull();
+  });
+
+  it("TST-F1-038 con el cuestionario ya completo de una visita anterior se ve el plan, sin resumen", () => {
+    render(<Arnes inicial={base(TODAS)} />);
+    expect(screen.getByRole("heading", { name: "Tu plan" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Revisá tus respuestas" })).toBeNull();
+  });
+
+  it("TST-F1-038 un aviso nuevo con el perfil ya completo no muestra el resumen al reaceptarlo", async () => {
+    const e = base(TODAS);
+    render(<Arnes inicial={{ ...e, aviso: { version: "aviso-viejo", fecha: 1 } }} />);
+    fireEvent.click(boton(AVISO.boton));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "Tu plan" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Revisá tus respuestas" })).toBeNull();
   });
 });

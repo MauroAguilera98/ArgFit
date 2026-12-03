@@ -1,12 +1,12 @@
 ---
-version: 0.4.0
+version: 0.5.0
 ---
 
 # F2 · Biblioteca de ejercicios (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.3.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F2, PAR-31, PAR-38, PAR-43, D9, D11). La lista de ejercicios de abajo es la propuesta para D14.
 
-Changelog: 0.4.0 (2026-12-03) D52, D56 y D58 (alcance 0.16.0): REQ-F2-10 Ilustración de cada ejercicio con TST-F2-021 a 023; las ilustraciones propias dejan de estar fuera de alcance. 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
+Changelog: 0.5.0 (2026-12-03) D60: REQ-F2-11 Filtro por tipo con opciones visibles y lista con tipo, zona y equipo (TST-F2-024 y 025). 0.4.0 (2026-12-03) D52, D56 y D58 (alcance 0.16.0): REQ-F2-10 Ilustración de cada ejercicio con TST-F2-021 a 023; las ilustraciones propias dejan de estar fuera de alcance. 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
 
 ## Historias de usuario
 
@@ -350,6 +350,23 @@ Entonces fallan y nombran el código del ejercicio que falta
 Dado un dispositivo que pide reducir el movimiento
 Cuando la persona abre una ficha
 Entonces las dos posiciones se ven quietas, una al lado de la otra
+
+### REQ-F2-11 · Filtro por tipo y lista legible · Should
+
+CUANDO la persona abre la biblioteca, EL SISTEMA DEBE ofrecer el filtro de tipo como cuatro opciones visibles al mismo tiempo (Todos, Fuerza, Movilidad y Postura), marcar la elegida con un texto que el lector de pantalla anuncia y no solo con el color, y mostrar en cada ejercicio de la lista su tipo, su zona o patrón y su equipo. La búsqueda sigue sin distinguir mayúsculas ni acentos.
+
+#### TST-F2-024 · feliz
+Dado la biblioteca abierta con "Todos" elegido
+Cuando la persona toca "Movilidad"
+Entonces la lista muestra solo ejercicios de movilidad
+Y "Movilidad" queda marcada como elegida para el lector de pantalla
+Y cada ejercicio muestra su tipo, su zona y su equipo
+
+#### TST-F2-025 · negativo
+Dado "Postura" elegida y una búsqueda sin coincidencias
+Cuando la persona mira la lista
+Entonces ve "No encontramos ese ejercicio" y el botón para crear un ejercicio propio
+Y al tocar "Todos" vuelve la lista completa
 
 ## Decisiones para Mauro
 

@@ -1,4 +1,4 @@
-// REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-030 · TASK-F4-02
+// REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-18 · TST-F4-047 · TASK-D4-15 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-030 · TASK-F4-02
 // Días de la semana (DES-F4-03): los propuestos por defecto, qué sesión cae cada día, mover una sesión dentro de la misma
 // semana y qué día es "hoy". Funciones puras: la hora entra como argumento. [SUPUESTO] los días de `Plan.diasSemana` son
 // 1 = lunes … 7 = domingo (el fixture de la migración usa 1 a 7).
@@ -110,4 +110,17 @@ export function vistaSemana(semana: DiaLogico, plan: PlanDias, diasMovilidad: re
     const f = fuerza.get(dia) ?? null;
     return { diaLogico: dia, numero, fuerza: f, movilidad: f === null && diasMovilidad.includes(numero) };
   });
+}
+
+export type EstadoDia = "hecha" | "hoy" | "pendiente" | "ya pasó" | "descanso" | "movilidad opcional";
+
+/**
+ * Estado de un día de la semana para la fila compacta (REQ-F4-18). Un día de fuerza con la sesión hecha es "hecha"; sin
+ * hacer es "hoy", "pendiente" (futuro) o "ya pasó". Los demás son descanso o movilidad opcional.
+ */
+export function estadoDeDia(dia: DiaDeLaSemana, hoy: DiaLogico, hechos: readonly DiaLogico[]): EstadoDia {
+  if (dia.fuerza === null) return dia.movilidad ? "movilidad opcional" : "descanso";
+  if (hechos.includes(dia.diaLogico)) return "hecha";
+  if (dia.diaLogico === hoy) return "hoy";
+  return dia.diaLogico < hoy ? "ya pasó" : "pendiente";
 }

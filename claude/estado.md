@@ -6,6 +6,10 @@ Fase 5: los 7 lotes del MVP mergeados (PR #13 y #14). Grupo de prueba en prepara
 
 ## 1. Lo último
 
+- 2026-12-03: lote 14 en el PR #23 (TASK-D4-17 a 19): cuestionario con "Volver" y resumen editable, sesión de a un ejercicio y descanso con pausa. TASK-D4-17 y 18 son críticas y quedan para revisar. Para decidir: si el resumen puede cambiar las zonas sensibles sin la confirmación de REQ-F1-07.
+
+- 2026-12-03: PR #22 (lote 12, D59) mergeado. Mauro: "hacele caso a v0 en todo menos las fotos" (D60). Lote 13: navegación de 5 pestañas con Evolución, tarjeta de hoy con semana compacta (REQ-F4-18) y filtro de tipo visible (REQ-F2-11). Siguen en el lote 14 (críticos): cuestionario con volver y resumen editable, y sesión de a un ejercicio. Sin datos que la app no tiene: intensidad, XP de la sesión y "semana N de 8". Fotos de ejercicios: mejora antes del lanzamiento público.
+
 - 2026-12-03: lote 12 (D59, diseño de v0 de Mauro): paleta azul noche, azul argentino, amarillo sol y tiza; Barlow local; títulos en mayúsculas; navegación lateral desde 960 px; goniómetro "N de M sesiones" en Tu plan (REQ-F4-17). Quedan fuera del brief, para que decida Mauro: resumen editable del cuestionario, sesión de a un ejercicio, chips de filtro, pestaña Sesión, XP e intensidad en la tarjeta, "Semana N de 8" y calendario compacto.
 
 - 2026-12-03: lote 10 (diseño: tema Fragua claro/oscuro, navegación inferior, selector de tema, emblema) y piloto de 10 ilustraciones SVG (TASK-D4-01 a 06) en un PR. Espera el OK de Mauro al piloto antes de TASK-D4-07 y 08, y los tramos del personaje antes de TASK-D4-11.

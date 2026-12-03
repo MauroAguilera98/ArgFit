@@ -1,12 +1,12 @@
 ---
-version: 0.6.0
+version: 0.7.0
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -342,6 +342,33 @@ Se muestra con un enlace "Términos y privacidad" en la pantalla del aviso de sa
 **7. Cambios.** Si estos términos o el aviso de salud cambian, la app te los muestra de nuevo para que los aceptes. Mientras tanto, podés exportar o borrar tus datos igual (D39).
 
 **8. Contacto.** `[NECESITA ACLARACIÓN: contacto; Mauro no pone ninguno por ahora, se completa antes del lanzamiento público]`
+
+### REQ-F1-14 · Volver y revisar las respuestas del perfil · Should
+
+MIENTRAS la persona responde el cuestionario del perfil, EL SISTEMA DEBE ofrecer volver a la pregunta anterior con su respuesta ya elegida, sin perder las demás respuestas. CUANDO responde la última pregunta, EL SISTEMA DEBE mostrar un resumen con todas las respuestas y, junto a cada una, un botón para cambiarla, y pasar al plan solo cuando la persona confirma el resumen; el toque de confirmar cuenta dentro de los 25 de REQ-F1-05. El resumen NO DEBE interpretar las respuestas ni dar consejos de salud. `[SUPUESTO: el resumen se muestra una sola vez, cuando la persona termina el cuestionario, y no cada vez que abre la app.]`
+
+#### TST-F1-035 · feliz
+Dado la persona en la cuarta pregunta, con tres respondidas
+Cuando toca "Volver"
+Entonces ve la tercera pregunta con su respuesta marcada
+Y al elegir otra respuesta pasa a la cuarta sin haber perdido ninguna de las demás
+
+#### TST-F1-036 · feliz
+Dado la persona que respondió la última pregunta
+Cuando ve el resumen y cambia "Minutos por sesión" de 45 a 30
+Entonces vuelve al resumen con 30 minutos y el perfil guardado dice 30
+Y al tocar "Confirmar y ver mi plan" ve el plan
+
+#### TST-F1-037 · negativo
+Dado el resumen con "Gimnasio" como lugar
+Cuando la persona cambia el lugar a "Casa con equipo"
+Entonces la app le pide el equipo antes de volver al resumen
+Y sin ningún equipo muestra el mínimo del MVP y no deja confirmar el resumen
+
+#### TST-F1-038 · borde
+Dado una persona que ya había completado el cuestionario en una visita anterior
+Cuando abre la app
+Entonces ve su plan directo, sin el resumen
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

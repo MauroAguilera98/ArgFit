@@ -17,7 +17,7 @@ test("TST-F10-010 TST-F10-011 TST-F10-012 la carga de 1 año y la XP por semana 
   expect(datos.series).toHaveLength(5000);
   await sembrar(page, datos);
   await page.reload();
-  await expect(page.getByRole("link", { name: "Ir a la sesión de hoy" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Empezar sesión" })).toBeVisible();
   await context.setOffline(true);
   const cdp = await context.newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });

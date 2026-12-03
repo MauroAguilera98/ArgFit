@@ -14,11 +14,11 @@ describe("navegación inferior (DES-D4-03)", () => {
     expect(pestanaActiva("/")).toBe("/");
     expect(pestanaActiva("/biblioteca/EJ-001")).toBe("/biblioteca");
     expect(pestanaActiva("/mis-datos")).toBe("/mis-datos");
-    expect(pestanaActiva("/evolucion")).toBeNull();
+    expect(pestanaActiva("/evolucion")).toBe("/evolucion");
     expect(pestanaActiva("/bibliotecaria")).toBeNull();
   });
 
-  it("TST-F1-027 las 4 pestañas son links con nombre y solo la activa tiene aria-current", () => {
+  it("TST-F1-027 las 5 pestañas son links con nombre y solo la activa tiene aria-current", () => {
     const { hook } = memoryLocation({ path: "/personaje" });
     render(
       <Router hook={hook}>
@@ -34,8 +34,8 @@ describe("navegación inferior (DES-D4-03)", () => {
     ]);
     // Un solo link "Mis datos" en toda la página (los e2e lo buscan por nombre).
     expect(screen.getAllByRole("link", { name: "Mis datos" })).toHaveLength(1);
-    expect(
-      within(screen.getByRole("navigation", { name: "Más" })).getByRole("link", { name: "Evolución" }),
-    ).toBeVisible();
+    // Evolución es pestaña (D60): ya no se repite en el pie, que conserva el resto.
+    expect(screen.getAllByRole("link", { name: "Evolución" })).toHaveLength(1);
+    expect(within(screen.getByRole("navigation", { name: "Más" })).getByRole("link", { name: "Logros" })).toBeVisible();
   });
 });

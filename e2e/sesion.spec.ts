@@ -9,7 +9,7 @@ test("TST-F5-021 TST-F6-029 recorrido completo: inicio, plan y sesión con una s
   page,
 }) => {
   await llegarAlPlan(page, { zonas: ["Lumbar"] });
-  await page.getByRole("link", { name: "Ir a la sesión de hoy" }).click();
+  await page.getByRole("link", { name: "Empezar sesión" }).click();
   await page.getByRole("button", { name: "Empezar" }).click();
 
   // Chequeo de zonas (REQ-F6-10): con una zona, elegir el número es el único toque.
@@ -54,7 +54,7 @@ test("TST-F5-014 TST-F5-015 con una sesión real, dos pestañas: una registra y 
   context,
 }) => {
   await llegarAlPlan(page);
-  await page.getByRole("link", { name: "Ir a la sesión de hoy" }).click();
+  await page.getByRole("link", { name: "Empezar sesión" }).click();
   await page.getByRole("button", { name: "Empezar" }).click();
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText(/^Serie 1: /)).toBeVisible();

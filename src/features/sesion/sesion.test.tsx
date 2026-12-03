@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-01 · TASK-F5-04
+// REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-01 · TASK-F5-04
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -656,5 +656,78 @@ describe("explicar el RIR (REQ-F5-17)", () => {
     expect(TEXTO_RIR).toMatch(/repeticiones/);
     expect(TEXTO_RIR).not.toMatch(/\b(kg|lb)\b/i);
     expect(TEXTO_RIR).not.toMatch(/\b(subí|bajá|usá|tomá|dolor|lesión|médico)\b/i);
+  });
+});
+
+describe("sesión de a un ejercicio (REQ-F5-18)", () => {
+  const SENTADILLA = BIBLIOTECA.find((e) => e.id === "EJ-001") as Ejercicio;
+  const PESO_MUERTO = BIBLIOTECA.find((e) => e.id === "EJ-039") as Ejercicio;
+  const tres = () => [ficha(PRESS, 0), ficha(SENTADILLA, 1), ficha(PESO_MUERTO, 2)];
+  const de = (e: Ejercicio, posicion: number, n: number, o: Partial<Serie> = {}) =>
+    serieGuardada(n, { id: idDeSerie(sesionId, posicion, e.id, n), ejercicioId: e.id, ...o });
+
+  it("TST-F5-037 muestra un ejercicio a la vez con su progreso y 'Siguiente ejercicio' pasa al próximo", async () => {
+    const sesion = await abrirSesion();
+    const previas = [de(PRESS, 0, 1, { diaLogico: sesion.diaLogico })];
+    await db.series.bulkPut(previas);
+    render(<Sesion datos={datos(sesion, previas, { fichas: tres() })} servicios={await servicios()} />);
+    expect(screen.getByText("Ejercicio 1 de 3")).toBeInTheDocument();
+    expect(screen.getByText(/1 de 9 series/)).toBeInTheDocument();
+    // Un solo formulario a la vista; el resto de las tarjetas queda oculto.
+    expect(screen.getAllByRole("button", { name: "Hecha" })).toHaveLength(1);
+    expect(screen.queryByRole("heading", { name: new RegExp(SENTADILLA.nombre) })).toBeNull();
+    tocar(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    tocar(await screen.findByRole("button", { name: "Hecha" }));
+    expect(await screen.findByText("Ejercicio hecho.")).toBeInTheDocument();
+    expect(screen.getByText(/3 de 9 series/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+    expect(screen.getByText("Ejercicio 2 de 3")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: new RegExp(SENTADILLA.nombre) })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: new RegExp(PRESS.nombre) })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ejercicio anterior" }));
+    expect(screen.getAllByText(/^Serie \d:/)).toHaveLength(3);
+  });
+
+  it("TST-F5-038 un corte por dolor sigue ahí al ir y volver, y las series de cada ejercicio no se mezclan", async () => {
+    const sesion = await abrirSesion();
+    const corte = de(PRESS, 0, 1, { diaLogico: sesion.diaLogico, dolor: 5 });
+    await db.series.put(corte);
+    render(<Sesion datos={datos(sesion, [corte], { fichas: tres() })} servicios={await servicios()} />);
+    // Se retoma en el ejercicio cortado, con su aviso a la vista.
+    expect(screen.getByText("Ejercicio 1 de 3")).toBeInTheDocument();
+    expect(screen.getByText(/dónde te duele/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+    // El corte sigue montado, solo oculto: no se pierde su estado (zona por declarar, alternativa).
+    expect(screen.getByText(/dónde te duele/i)).not.toBeVisible();
+    tocar(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    fireEvent.click(screen.getByRole("button", { name: "Ejercicio anterior" }));
+    expect(screen.getByText(/dónde te duele/i)).toBeVisible();
+    const todas = await guardadas();
+    expect(todas.filter((x) => x.ejercicioId === PRESS.id)).toHaveLength(1);
+    expect(todas.filter((x) => x.ejercicioId === SENTADILLA.id)).toHaveLength(1);
+  });
+
+  it("TST-F5-039 al retomar con los dos primeros completos abre en el tercero", async () => {
+    const sesion = await abrirSesion();
+    const hechas = [
+      ...[1, 2, 3].map((n) => de(PRESS, 0, n, { diaLogico: sesion.diaLogico })),
+      ...[1, 2, 3].map((n) => de(SENTADILLA, 1, n, { diaLogico: sesion.diaLogico })),
+    ];
+    render(<Sesion datos={datos(sesion, hechas, { fichas: tres() })} servicios={await servicios()} />);
+    expect(screen.getByText("Ejercicio 3 de 3")).toBeInTheDocument();
+    expect(screen.getByText(/6 de 9 series/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Siguiente ejercicio" })).toBeDisabled();
+  });
+
+  it("TST-F5-037 con un solo ejercicio no hay botones para pasar y con ninguno no se rompe", async () => {
+    const sesion = await abrirSesion();
+    const { unmount } = render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    expect(screen.getByText("Ejercicio 1 de 1")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Siguiente ejercicio" })).toBeNull();
+    unmount();
+    render(<Sesion datos={datos(sesion, [], { fichas: [] })} servicios={await servicios()} />);
+    expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
   });
 });
