@@ -1,3 +1,4 @@
+// REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F11-04 · REQ-F7-11 · REQ-F7-12 · TST-F11-007 · TST-F11-008 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01 · TASK-F11-01 · TASK-D4-22
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -5,6 +6,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { filasDeLogros } from "../../domain/logros";
 import { festejoPendiente, fusionarMarca, type HechosPersonaje, marcaDe, personajeDe } from "../../domain/personaje";
+import { factorSexo } from "../../domain/progresion/inicial";
 import { sumarDias } from "../../domain/tiempo";
 import type { Atributo, DiaLogico, Plan, PuntajeMedido, Serie, Sesion } from "../../domain/tipos";
 import { nivelDe } from "../../domain/xp";
@@ -109,6 +111,74 @@ describe("pantalla de personaje (REQ-F7-11)", () => {
     const p = personajeDe({ ...unAnio(), puntajes: [] }, HOY);
     render(<Personaje personaje={p} />);
     expect(screen.getAllByText(/sin medir/).length).toBe(5);
+  });
+});
+
+describe("rango de Fuerza por percentil (REQ-F7-14)", () => {
+  const conPuntajes = (fuerza: number, movilidad?: number): HechosPersonaje => ({
+    ...unAnio(),
+    puntajes: [
+      { id: "fuerza:2026-11-30", atributo: "fuerza", diaLogico: "2026-11-30", fecha: HOY, puntaje: fuerza, datos: {} },
+      ...(movilidad === undefined
+        ? []
+        : [
+            {
+              id: "movilidad:2026-11-30",
+              atributo: "movilidad" as const,
+              diaLogico: "2026-11-30" as DiaLogico,
+              fecha: HOY,
+              puntaje: movilidad,
+              datos: {},
+            },
+          ]),
+    ],
+  });
+  const fila = (nombre: string) =>
+    within(screen.getByRole("heading", { name: "Atributos" }).closest("section") as HTMLElement)
+      .getAllByRole("listitem")
+      .find((li) => li.textContent?.startsWith(nombre)) as HTMLElement;
+
+  it("TST-F7-035 con Fuerza 66 se ve el rango B, alrededor del 50 % y el aviso de datos autoinformados", () => {
+    const p = personajeDe(conPuntajes(66), HOY);
+    expect(p.atributos[0]?.percentil).toBe(50);
+    render(<Personaje personaje={p} />);
+    expect(fila("Fuerza")).toHaveTextContent(/66 de 100, rango B/);
+    expect(fila("Fuerza")).toHaveTextContent(/Alrededor del 50 % de quienes registran sus levantamientos\./);
+    expect(fila("Fuerza")).toHaveTextContent(
+      /autoinformados de una comunidad que entrena más que la población general/,
+    );
+    expect(fila("Fuerza")).toHaveTextContent(/no es un diagnóstico/);
+  });
+
+  it("TST-F7-036 con Fuerza 99 el rango es A y no S; con 100 es S", () => {
+    expect(personajeDe(conPuntajes(99), HOY).atributos[0]?.rango).toBe("A");
+    expect(personajeDe(conPuntajes(100), HOY).atributos[0]?.rango).toBe("S");
+  });
+
+  it("TST-F7-037 con 90, Movilidad es S sin frase de percentil y Fuerza es A con ella", () => {
+    const p = personajeDe(conPuntajes(90, 90), HOY);
+    expect(p.atributos.map((a) => [a.atributo, a.rango, a.percentil])).toContainEqual(["movilidad", "S", null]);
+    expect(p.atributos[0]?.rango).toBe("A");
+    render(<Personaje personaje={p} />);
+    expect(fila("Movilidad")).toHaveTextContent(/rango S/);
+    expect(fila("Movilidad")).not.toHaveTextContent(/Alrededor del/);
+    expect(fila("Fuerza")).toHaveTextContent(/rango A/);
+    expect(fila("Fuerza")).toHaveTextContent(/Alrededor del/);
+    expect(p.atributos.filter((a) => a.percentil !== null).map((a) => a.atributo)).toEqual(["fuerza"]);
+  });
+
+  it("TST-F7-037 Fuerza sin medir no muestra ninguna frase de percentil", () => {
+    const p = personajeDe({ ...unAnio(), puntajes: [] }, HOY);
+    expect(p.atributos.every((a) => a.percentil === null)).toBe(true);
+  });
+
+  it("TST-F7-038 un puntaje guardado de antes se recalcula con PAR-74 y la carga inicial sigue con PAR-49", () => {
+    // Antes del cambio, 66 mostraba rango B con PAR-21 y 80 también; ahora se recalcula desde el puntaje guardado.
+    expect(personajeDe(conPuntajes(80), HOY).atributos[0]?.rango).toBe("B");
+    expect(personajeDe(conPuntajes(85), HOY).atributos[0]?.rango).toBe("A");
+    expect(factorSexo("mujer")).toBe(700);
+    expect(factorSexo("hombre")).toBe(1000);
+    expect(factorSexo("")).toBe(850);
   });
 });
 

@@ -166,7 +166,7 @@ export function logros(h: HechosLogros, ahora: number): LogroGanado[] {
       .sort((a, b) => (a.diaLogico < b.diaLogico ? -1 : a.diaLogico > b.diaLogico ? 1 : a.id < b.id ? -1 : 1));
     let mejor = -1;
     filas.forEach((f, i) => {
-      const r = ORDEN_RANGO.indexOf(rangoDe(f.puntaje));
+      const r = ORDEN_RANGO.indexOf(rangoDe(f.puntaje, atributo));
       if (i > 0 && r > mejor) dar(idRango(atributo, ORDEN_RANGO[r] as Rango), f.diaLogico);
       mejor = Math.max(mejor, r);
     });

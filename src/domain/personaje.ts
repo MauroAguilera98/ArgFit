@@ -1,7 +1,8 @@
+// REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-11 · REQ-F7-12 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01
 // Personaje (nivel, XP y 5 atributos) y festejo al subir de nivel o de rango (DES-D3-08). Funciones puras: todo se
 // calcula desde los hechos; solo `meta.ultimoFestejado` se guarda y nunca baja.
-import { type Rango, rangoMostrado } from "./atributos";
+import { percentilAprox, type Rango, rangoMostrado } from "./atributos";
 import type { Atributo, PuntajeMedido } from "./tipos";
 import { type HechosXp, nivelDe, xpTotal } from "./xp";
 
@@ -21,6 +22,8 @@ export type AtributoVista = {
   /** Puntaje de la medida más reciente, o null si está sin medir. */
   puntaje: number | null;
   rango: Rango | null;
+  /** Percentil aproximado de la comunidad (PAR-74): solo Fuerza con puntaje; null en los demás. */
+  percentil: number | null;
   aRevalidar: boolean;
   /** De dónde sale el número: la regla y los datos de la última medida. */
   regla: string;
@@ -53,6 +56,7 @@ export function personajeDe(h: HechosPersonaje, ahora: number): Personaje {
       nombre: NOMBRE_ATRIBUTO[atributo],
       puntaje: m.valor.puntajeActual,
       rango: m.valor.rango,
+      percentil: atributo === "fuerza" && m.valor.puntajeActual !== null ? percentilAprox(m.valor.puntajeActual) : null,
       aRevalidar: m.valor.aRevalidar,
       regla: m.regla,
       datos: Object.entries(ultima?.datos ?? {}).map(([k, v]) => [k, String(v)]),

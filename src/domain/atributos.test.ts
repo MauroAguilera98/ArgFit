@@ -1,9 +1,11 @@
+// REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TASK-D3-02
 import { describe, expect, it } from "vitest";
 import {
   disciplina,
   fuerza,
   movilidad,
+  percentilAprox,
   postura,
   rangoDe,
   rangoMostrado,
@@ -103,8 +105,8 @@ describe("Fuerza (PAR-23, PAR-24, PAR-25, PAR-49)", () => {
     expect(dos).toBe(una);
   });
 
-  it("TST-F7-017 mujer de 60 kg con sentadilla 50 × 8 y ningún otro ejercicio base: Fuerza 60", () => {
-    expect(fuerza([serie("sentadilla", 50, 8)], [conPeso(60)], { sexo: "mujer" }, AHORA).valor).toBe(60);
+  it("TST-F7-017 mujer de 60 kg con sentadilla 50 × 8 y ningún otro ejercicio base: Fuerza 49 (factor de PAR-73)", () => {
+    expect(fuerza([serie("sentadilla", 50, 8)], [conPeso(60)], { sexo: "mujer" }, AHORA).valor).toBe(49);
   });
 
   it("TST-F7-015 el factor por sexo ordena los puntajes: hombre ≤ sin dato ≤ mujer, y ninguno pasa de 100", () => {
@@ -160,7 +162,7 @@ describe("Movilidad, Postura y Resistencia (PAR-26, PAR-27, PAR-28)", () => {
   it("TST-F7-018 zonas 2, 3, 1, 2, 3 dan Movilidad 55, rango C", () => {
     const r = movilidad([test("movilidad", zonas(2, 3, 1, 2, 3))]);
     expect(r.valor).toBe(55);
-    expect(rangoDe(Number(r.valor))).toBe("C");
+    expect(rangoDe(Number(r.valor), "movilidad")).toBe("C");
   });
 
   it("TST-F7-018 cada zona toma el lado peor", () => {
@@ -311,9 +313,9 @@ describe("Rangos sin castigo (PAR-21, PAR-22, PAR-41, PAR-42)", () => {
       [90, "S"],
       [100, "S"],
     ];
-    for (const [p, r] of esperado) expect(rangoDe(p)).toBe(r);
-    expect(() => rangoDe(101)).toThrow(RangeError);
-    expect(() => rangoDe(-1)).toThrow(RangeError);
+    for (const [p, r] of esperado) expect(rangoDe(p, "movilidad")).toBe(r);
+    expect(() => rangoDe(101, "movilidad")).toThrow(RangeError);
+    expect(() => rangoDe(-1, "movilidad")).toThrow(RangeError);
   });
 
   it("TST-F7-023 mejor rango B con puntaje actual 55 (C) y un test de hace 3 semanas: B y 55 hoy", () => {
@@ -348,7 +350,7 @@ describe("Rangos sin castigo (PAR-21, PAR-22, PAR-41, PAR-42)", () => {
 
   it("TST-F7-024 sin filas el rango es sin medir y nunca baja con el paso del tiempo", () => {
     expect(rangoMostrado([], AHORA).valor.rango).toBeNull();
-    const filas = [fila("fuerza", 400, 80)];
+    const filas = [fila("fuerza", 400, 85)]; // 85 es A con PAR-74 (con PAR-21 era 80)
     for (const dias of [0, 60, 365, 3650]) {
       expect(rangoMostrado(filas, AHORA + dias * DIA_MS).valor.rango).toBe("A");
     }
@@ -357,5 +359,95 @@ describe("Rangos sin castigo (PAR-21, PAR-22, PAR-41, PAR-42)", () => {
   it("TST-F7-024 no importa el orden de las filas", () => {
     const filas = [fila("movilidad", 100, 70), fila("movilidad", 30, 45), fila("movilidad", 5, 62)];
     expect(rangoMostrado([...filas].reverse(), AHORA)).toEqual(rangoMostrado(filas, AHORA));
+  });
+});
+
+describe("Rango de Fuerza por percentil (PAR-73, PAR-74)", () => {
+  const ORDEN = ["E", "D", "C", "B", "A", "S"];
+  const atributos: Atributo[] = ["fuerza", "movilidad", "postura", "resistencia", "disciplina"];
+
+  it("TST-F7-035 un puntaje de Fuerza de 66 es rango B y cae alrededor del percentil 50", () => {
+    expect(rangoDe(66, "fuerza")).toBe("B");
+    expect(percentilAprox(66)).toBe(50);
+  });
+
+  it("TST-F7-036 los cortes de Fuerza: 99 es A y solo 100 es S", () => {
+    const esperado: [number, string][] = [
+      [0, "E"],
+      [36, "E"],
+      [37, "D"],
+      [49, "D"],
+      [50, "C"],
+      [64, "C"],
+      [65, "B"],
+      [81, "B"],
+      [82, "A"],
+      [99, "A"],
+      [100, "S"],
+    ];
+    for (const [p, r] of esperado) expect(rangoDe(p, "fuerza")).toBe(r);
+  });
+
+  it("TST-F7-037 con 90, Movilidad es S (PAR-21) y Fuerza es A (PAR-74)", () => {
+    expect(rangoDe(90, "movilidad")).toBe("S");
+    expect(rangoDe(90, "fuerza")).toBe("A");
+    for (const a of ["postura", "resistencia", "disciplina"] as const) expect(rangoDe(90, a)).toBe("S");
+  });
+
+  it("TST-F7-037 rangoMostrado usa el atributo de sus filas", () => {
+    const fila = (atributo: Atributo): PuntajeMedido => ({
+      id: `${atributo}:${diaLogico(AHORA)}`,
+      atributo,
+      diaLogico: diaLogico(AHORA),
+      fecha: AHORA,
+      puntaje: 90,
+      datos: {},
+    });
+    expect(rangoMostrado([fila("fuerza")], AHORA).valor.rango).toBe("A");
+    expect(rangoMostrado([fila("movilidad")], AHORA).valor.rango).toBe("S");
+  });
+
+  it("TST-F7-036 el rango no baja al subir el puntaje, en ningún atributo", () => {
+    for (const a of atributos) {
+      let previo = 0;
+      for (let p = 0; p <= 100; p++) {
+        const i = ORDEN.indexOf(rangoDe(p, a));
+        expect(i).toBeGreaterThanOrEqual(previo);
+        previo = i;
+      }
+    }
+  });
+
+  it("TST-F7-035 el percentil sigue la recta por tramos de PAR-74, redondeado hacia abajo a múltiplo de 5", () => {
+    const esperado: [number, number][] = [
+      [0, 0],
+      [37, 5],
+      [50, 20],
+      [65, 50],
+      [82, 80],
+      [100, 95],
+      [99, 90],
+      [66, 50],
+    ];
+    for (const [p, q] of esperado) expect(percentilAprox(p)).toBe(q);
+    let previo = 0;
+    for (let p = 0; p <= 100; p++) {
+      const q = percentilAprox(p);
+      expect(q % 5).toBe(0);
+      expect(q).toBeGreaterThanOrEqual(previo);
+      previo = q;
+    }
+    expect(() => percentilAprox(101)).toThrow(RangeError);
+    expect(() => percentilAprox(-1)).toThrow(RangeError);
+  });
+
+  it("TST-F7-015 el factor de la mujer en el puntaje de Fuerza es 0,85 y sin dato 0,925", () => {
+    const series = [serie("press-banca", 40, 8)];
+    const v = (sexo: string) => {
+      const e = fuerza(series, [conPeso(60)], { sexo }, AHORA).datos.ejercicios;
+      return Array.isArray(e) ? Number(e[0]?.puntaje) : Number.NaN;
+    };
+    expect(v("hombre")).toBeCloseTo((v("mujer") * 0.85) / 1, 1);
+    expect(v("")).toBeCloseTo((v("hombre") * 1) / 0.925, 1);
   });
 });

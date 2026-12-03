@@ -1,8 +1,9 @@
+// REQ-F7-14 · TST-F7-036 · TASK-F7-02
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-004 · TST-F10-005 · TST-F10-006 · TST-F10-007 · TST-F10-008 · TASK-F10-01
 // Datos de cada gráfico de evolución (DES-F10-01). Funciones puras que recorren arrays en memoria y devuelven puntos
 // `{ fecha, valor, etiqueta }` ya filtrados por el rango elegido, contado hacia atrás desde la hora efectiva. Enteros.
-import { type Rango, rangoDe } from "./atributos";
+import { CORTES_RANGO, type Rango, rangoDe } from "./atributos";
 import { EJERCICIO_PROPIO, GRUPOS, type GruposDeEjercicio, gruposDeId } from "./gruposMusculares";
 import { completos, zonasDeMovilidad } from "./retest";
 import { enPausa, estadoSemana, type HechosSemana, inicioDeDia } from "./semana";
@@ -41,12 +42,13 @@ export function desdeDe(rango: RangoFechas, ahoraEf: number): DiaLogico | null {
 }
 const dentro = (dia: DiaLogico, desde: DiaLogico | null) => desde === null || dia >= desde;
 
-/** Las líneas de rango de PAR-21: el puntaje desde el que empieza cada rango. */
-export const LINEAS_RANGO: readonly { rango: Rango; desde: number }[] = (["D", "C", "B", "A", "S"] as const).map(
-  (rango) => ({ rango, desde: { D: 20, C: 40, B: 60, A: 75, S: 90 }[rango] }),
-);
+export type LineaRango = { rango: Rango; desde: number };
 
-export type SerieAtributo = { puntos: Punto[]; lineas: typeof LINEAS_RANGO; rango: Rango | null };
+/** Las líneas de rango de un atributo: el puntaje desde el que empieza cada rango (PAR-21; Fuerza, PAR-74). */
+export const lineasRangoDe = (atributo: Atributo): readonly LineaRango[] =>
+  (["D", "C", "B", "A", "S"] as const).map((rango, i) => ({ rango, desde: CORTES_RANGO[atributo][i] ?? 0 }));
+
+export type SerieAtributo = { puntos: Punto[]; lineas: readonly LineaRango[]; rango: Rango | null };
 
 /** Atributo (REQ-F10-01): un punto por fila de `puntajesMedidos` del atributo dentro del rango, en orden de fecha. */
 export function serieAtributo(
@@ -61,7 +63,11 @@ export function serieAtributo(
     .sort((a, b) => (a.diaLogico < b.diaLogico ? -1 : a.diaLogico > b.diaLogico ? 1 : a.id < b.id ? -1 : 1))
     .map((f) => ({ fecha: f.diaLogico, valor: f.puntaje, etiqueta: `${f.diaLogico}: ${f.puntaje}` }));
   const ultimo = puntos[puntos.length - 1];
-  return { puntos, lineas: LINEAS_RANGO, rango: ultimo === undefined ? null : rangoDe(ultimo.valor) };
+  return {
+    puntos,
+    lineas: lineasRangoDe(atributo),
+    rango: ultimo === undefined ? null : rangoDe(ultimo.valor, atributo),
+  };
 }
 
 export type ZonaDelMes = { zona: string; puntaje: number; anterior: number | null; diferencia: number | null };
