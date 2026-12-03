@@ -1,12 +1,12 @@
 ---
-version: 0.6.0
+version: 0.7.0
 ---
 
 # F4 · Plan semanal (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -280,6 +280,39 @@ Y 1 bloque opcional de movilidad de 8 minutos al final de la sesión de fuerza m
 Dado un plan de 4 días
 Cuando la persona saltea las 2 sesiones de movilidad
 Entonces su semana sigue contando como cumplida si hizo las sesiones de fuerza que pide PAR-53
+
+### REQ-F4-14 · La semana a mitad de semana · Must
+
+EL SISTEMA DEBE marcar el día de hoy en "Tu semana" aunque sea de descanso, mostrar las sesiones de los días anteriores a hoy como "ya pasó: sigue la semana que viene" sin permitir moverlas, no ofrecer días anteriores a hoy como destino de un movimiento, y mostrar en el selector de cada sesión el día en que está, no un texto de elegir. Medida: 0 días pasados entre los destinos; el selector siempre muestra el día actual de la sesión.
+
+#### TST-F4-037 · feliz
+Dado un plan de martes, jueves y sábado y hoy miércoles
+Cuando la persona ve su semana
+Entonces el miércoles figura como hoy y la sesión del martes dice que ya pasó y sigue la semana que viene, sin selector
+
+#### TST-F4-038 · negativo
+Dado el mismo plan
+Cuando la persona abre el selector de la sesión del jueves
+Entonces muestra "jueves", no ofrece días anteriores a hoy y no dice "Elegí un día"
+
+### REQ-F4-15 · Seguir al siguiente paso · Must
+
+CUANDO la persona tiene un plan elegido, EL SISTEMA DEBE mostrar al pie de "Tu plan" un botón "Seguir" que lleva a la sesión de hoy si hoy hay sesión; si no, al test de movilidad y postura mientras no haya ningún test; si no, a su personaje `[SUPUESTO: ese orden del siguiente paso, a confirmar con Mauro]`. SI todavía no eligió un plan, ENTONCES EL SISTEMA NO DEBE mostrarlo. Medida: 1 botón "Seguir" con un solo destino en cada caso.
+
+#### TST-F4-039 · feliz
+Dado un plan elegido, hoy de descanso y ningún test hecho
+Cuando la persona abre "Tu plan"
+Entonces "Seguir" lleva al test de movilidad y postura
+
+#### TST-F4-040 · borde
+Dado un plan elegido con sesión hoy
+Cuando la persona abre "Tu plan"
+Entonces "Seguir" lleva a la sesión de hoy
+
+#### TST-F4-041 · negativo
+Dado que la persona todavía no eligió un plan
+Cuando abre "Tu plan"
+Entonces no hay botón "Seguir"
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

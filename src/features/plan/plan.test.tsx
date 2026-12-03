@@ -1,4 +1,4 @@
-// REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TASK-F4-02 · TASK-F4-03
+// REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { nombreDe } from "../../catalogo/biblioteca";
 import { aceptar } from "../../domain/recomendaciones";
 import type { Plan as PlanGuardado, VersionRutina } from "../../domain/tipos";
-import { type DatosPlan, Plan, type ServiciosPlan } from "./Plan";
+import { type DatosPlan, Plan, pasoSiguiente, type ServiciosPlan } from "./Plan";
 import { RutinaPropia } from "./RutinaPropia";
 
 afterEach(cleanup);
@@ -123,5 +123,80 @@ describe("rutina propia: reemplazo y guardado con bloqueos (REQ-F6-05)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/bloqueado por dolor/);
     expect(alGuardar).not.toHaveBeenCalled();
+  });
+});
+
+describe("semana a mitad de semana (REQ-F4-14)", () => {
+  // Hoy es miércoles; las sesiones son martes (ya pasó), jueves y sábado.
+  const tresDias = (): DatosPlan => {
+    const v: VersionRutina = {
+      id: "v1",
+      rutinaId: "r1",
+      creadaEn: 1,
+      dias: ["Push A", "Pull A", "Piernas A"].map((nombre) => ({ nombre, ejercicios: [ej("EJ-025")] })),
+    };
+    return datos({
+      vigente: { origen: "propia", tipo: null, version: v, plan: { ...plan, diasSemana: [2, 4, 6] } },
+    });
+  };
+  const fila = (dia: string) => {
+    const semana = screen.getByRole("region", { name: "Tu semana" });
+    const f = within(semana)
+      .getAllByRole("listitem")
+      .find((li) => li.textContent?.startsWith(dia));
+    if (f === undefined) throw new Error(`sin fila de ${dia}`);
+    return f;
+  };
+
+  it("TST-F4-037 hoy figura marcado aunque sea de descanso y la sesión del martes dice que ya pasó, sin selector", () => {
+    verPlan(tresDias());
+    expect(fila("miércoles")).toHaveAttribute("aria-current", "date");
+    expect(fila("miércoles")).toHaveTextContent("(hoy)");
+    expect(fila("martes")).toHaveTextContent(/ya pasó/);
+    expect(fila("martes")).toHaveTextContent(/semana que viene/);
+    expect(within(fila("martes")).queryByRole("combobox")).toBeNull();
+  });
+
+  it("TST-F4-038 el selector muestra el día actual de la sesión y no ofrece días pasados", () => {
+    verPlan(tresDias());
+    const selector = within(fila("jueves")).getByRole("combobox") as HTMLSelectElement;
+    expect(selector.selectedOptions[0]?.textContent).toBe("jueves");
+    const opciones = Array.from(selector.options).map((o) => o.textContent ?? "");
+    expect(opciones.some((o) => /lunes$|martes$|Elegí/i.test(o) && !/semana que viene/.test(o))).toBe(false);
+    expect(opciones).toContain("viernes");
+  });
+
+  it("TST-F4-038 elegir otro día mueve la sesión; dejar el mismo no hace nada", () => {
+    const s = servicios();
+    verPlan(tresDias(), s);
+    const selector = within(fila("jueves")).getByRole("combobox") as HTMLSelectElement;
+    fireEvent.change(selector, { target: { value: selector.value } });
+    expect(s.mover).not.toHaveBeenCalled();
+    const viernes = Array.from(selector.options).find((o) => o.textContent === "viernes");
+    fireEvent.change(selector, { target: { value: viernes?.value ?? "" } });
+    expect(s.mover).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("siguiente paso (REQ-F4-15)", () => {
+  it("TST-F4-039 en un día de descanso y sin tests, 'Seguir' lleva al test de movilidad y postura", () => {
+    verPlan(
+      datos({
+        vigente: { ...(datos().vigente as NonNullable<DatosPlan["vigente"]>), plan: { ...plan, diasSemana: [4] } },
+      }),
+    );
+    expect(screen.getByRole("link", { name: /Seguir: hacer el test/ })).toHaveAttribute("href", "/evaluacion");
+  });
+
+  it("TST-F4-040 con sesión hoy, 'Seguir' lleva a la sesión de hoy; con tests y descanso, al personaje", () => {
+    verPlan(datos());
+    expect(screen.getByRole("link", { name: /Seguir: empezar a entrenar/ })).toHaveAttribute("href", "/sesion");
+    expect(pasoSiguiente(true, false, true)?.href).toBe("/personaje");
+  });
+
+  it("TST-F4-041 sin plan elegido no hay botón 'Seguir'", () => {
+    verPlan(datos({ vigente: null }));
+    expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
+    expect(pasoSiguiente(false, true, true)).toBeNull();
   });
 });

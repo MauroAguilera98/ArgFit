@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · TASK-F4-02 · TASK-F5-01
+// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TASK-F4-02 · TASK-F4-05 · TASK-F5-01
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
 import { type ReactNode, useMemo, useState } from "react";
@@ -23,7 +23,7 @@ import {
   recomendaciones,
 } from "../../domain/recomendaciones";
 import { ejerciciosDeHoy } from "../../domain/rutinaPropia";
-import { semanaDe, sumarDias } from "../../domain/tiempo";
+import { diaLogico, semanaDe, sumarDias } from "../../domain/tiempo";
 import type {
   Confirmacion,
   EjercicioPropio,
@@ -162,7 +162,8 @@ function Semana({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
   const semana = semanaDe(ahora);
   const movilidad = diasDeMovilidad(vigente.plan.diasSemana);
   const vista = vistaSemana(semana, vigente.plan, movilidad);
-  const hoy = sesionDeHoy(ahora, vigente.plan)?.diaLogico ?? null;
+  // El día de hoy se marca aunque sea de descanso; los anteriores ya pasaron (REQ-F4-14).
+  const hoy = diaLogico(ahora);
   const seis = vigente.plan.diasSemana.length === 6;
   const duraciones = vigente.version.dias.map((d) =>
     d.ejercicios.reduce((a, e) => a + e.series * (45 + e.descansoSeg), 0),
@@ -195,7 +196,9 @@ function Semana({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
       <ul style={lista}>
         {vista.map((d) => {
           const nombreSesion = d.fuerza === null ? null : (vigente.version.dias[d.fuerza]?.nombre ?? "Sesión");
-          const libres = vista.filter((x) => x.fuerza === null && x.diaLogico !== d.diaLogico);
+          const pasado = d.diaLogico < hoy;
+          const nombreDelDia = NOMBRES_DIA[d.numero - 1];
+          const libres = vista.filter((x) => x.fuerza === null && x.diaLogico !== d.diaLogico && x.diaLogico >= hoy);
           return (
             <li
               key={d.diaLogico}
@@ -209,21 +212,22 @@ function Semana({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
               <strong>{NOMBRES_DIA[d.numero - 1]}</strong>
               {d.diaLogico === hoy ? " (hoy)" : ""}:{" "}
               {nombreSesion ?? (d.movilidad ? "Movilidad y postura (opcional)" : "Descanso")}
+              {d.fuerza !== null && pasado && <span> · ya pasó: sigue el {nombreDelDia} de la semana que viene</span>}
               {d.fuerza !== null && corta === d.fuerza && (
                 <span> · con bloque de movilidad de 8 minutos al final (opcional)</span>
               )}
-              {d.fuerza !== null && (
+              {d.fuerza !== null && !pasado && (
                 <label style={{ display: "block", marginTop: 8 }}>
                   Mover esta sesión a{" "}
                   <select
-                    aria-label={`Mover la sesión del ${NOMBRES_DIA[d.numero - 1]}`}
+                    aria-label={`Mover la sesión del ${nombreDelDia}`}
                     style={{ minHeight: 44, fontSize: 16 }}
-                    value=""
+                    value={d.diaLogico}
                     onChange={(ev) => {
-                      if (ev.target.value !== "") void mover(d.diaLogico, ev.target.value);
+                      if (ev.target.value !== d.diaLogico) void mover(d.diaLogico, ev.target.value);
                     }}
                   >
-                    <option value="">Elegí un día</option>
+                    <option value={d.diaLogico}>{nombreDelDia}</option>
                     {libres.map((l) => (
                       <option key={l.diaLogico} value={l.diaLogico}>
                         {NOMBRES_DIA[l.numero - 1]}
@@ -239,6 +243,38 @@ function Semana({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
       </ul>
       <p>Perfil de {perfil.minutosPorSesion} minutos por sesión.</p>
     </section>
+  );
+}
+
+/** El siguiente paso con un plan elegido (REQ-F4-15): la sesión de hoy, si no el test, si no el personaje. */
+export function pasoSiguiente(
+  hayPlan: boolean,
+  hayHoy: boolean,
+  hayTests: boolean,
+): { href: string; texto: string } | null {
+  if (!hayPlan) return null;
+  if (hayHoy) return { href: "/sesion", texto: "Seguir: empezar a entrenar" };
+  if (!hayTests) return { href: "/evaluacion", texto: "Seguir: hacer el test de movilidad y postura" };
+  return { href: "/personaje", texto: "Seguir: ver mi personaje" };
+}
+
+function Seguir({ datos }: Pick<Props, "datos">) {
+  const { vigente, ahora, tests } = datos;
+  const paso = pasoSiguiente(
+    vigente !== null,
+    vigente !== null && sesionDeHoy(ahora, vigente.plan) !== null,
+    tests.length > 0,
+  );
+  if (paso === null) return null;
+  return (
+    <p>
+      <Link
+        href={paso.href}
+        style={{ ...boton, display: "inline-flex", alignItems: "center", boxSizing: "border-box" }}
+      >
+        {paso.texto}
+      </Link>
+    </p>
   );
 }
 
@@ -380,6 +416,7 @@ export function Plan({ datos, servicios, avisos, alAceptarNueva }: Props) {
               alRechazar={servicios.rechazar}
             />
           )}
+          <Seguir datos={datos} />
         </>
       )}
       <nav style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
