@@ -1,12 +1,26 @@
+// REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-004 · TST-F10-005 · TST-F10-006 · TST-F10-007 · TST-F10-008 · TASK-F10-01
 import { describe, expect, it } from "vitest";
+import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { ZONAS_MOVILIDAD } from "./atributos";
 
 const MEDICIONES_MOVILIDAD = ZONAS_MOVILIDAD.flatMap((z) => [`${z}_izquierdo`, `${z}_derecho`]);
 
-import { LINEAS_RANGO, NOTA_1RM, serieAtributo, serieEjercicio, testsPorMes, xpPorSemana } from "./evolucion";
-import { sumarDias } from "./tiempo";
-import type { Pausa, Plan, PuntajeMedido, Serie, Sesion, TestFisico } from "./tipos";
+import {
+  historialReciente,
+  LINEAS_RANGO,
+  NOTA_1RM,
+  periodo,
+  resumenPeriodo,
+  serieAtributo,
+  serieEjercicio,
+  seriesPorGrupo,
+  sesionesPorSemana,
+  testsPorMes,
+  xpPorSemana,
+} from "./evolucion";
+import { diaLogico, diasEntre, sumarDias } from "./tiempo";
+import type { Pausa, Plan, PuntajeMedido, Serie, Sesion, TestFisico, VersionRutina } from "./tipos";
 import { centesimasALb } from "./unidades";
 
 const local = (y: number, m: number, d: number, h = 10) => new Date(y, m - 1, d, h).getTime();
@@ -195,5 +209,265 @@ describe("XP por semana (REQ-F10-04)", () => {
     expect(s?.estado).toBe("en pausa");
     expect(s?.etiqueta).toContain("pausa");
     expect(s?.estado).not.toBe("no cumplida");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// TASK-F10-03: período, resumen, sesiones por semana, series por grupo e historial (DES-F10-03)
+// ---------------------------------------------------------------------------------------------------------------
+
+const LUNES_ACTUAL = "2026-11-30";
+const planF: Plan = {
+  id: "pf",
+  desde: local(2026, 1, 1),
+  versionRutinaId: "v",
+  diasSemana: [1, 3, 5],
+  movimientos: [],
+};
+const sesionF = (id: string, dia: string, o: Partial<Sesion> = {}): Sesion => ({
+  id,
+  tipo: "fuerza",
+  diaLogico: dia,
+  inicio: local(2026, 1, 1, 10),
+  fin: local(2026, 1, 1, 11),
+  creadaEn: 1,
+  estado: "completa",
+  versionRutinaId: null,
+  diaDeRutina: null,
+  fotoPlan: [],
+  marcasHecho: [],
+  chequeoZonas: [],
+  cerradaSola: false,
+  cargadaDespues: false,
+  ...o,
+});
+const serieDe = (sesionId: string, dia: string, ejercicioId: string, n: number, o: Partial<Serie> = {}): Serie =>
+  serie(sesionId, dia, { id: `${sesionId}:0:${ejercicioId}:${n}`, ejercicioId, ...o });
+const idEj = (nombre: string) => {
+  const f = BIBLIOTECA.find((e) => e.nombre === nombre);
+  if (f === undefined) throw new Error(nombre);
+  return f.id;
+};
+const BANCA = idEj("Press banca con barra");
+const REMO = idEj("Remo con mancuerna a una mano apoyado en banco");
+
+describe("período (REQ-F10-07)", () => {
+  it("TST-F10-013 Semana es la semana en curso, Mes las últimas 4 semanas y 3 meses las últimas 13, siempre de lunes a domingo", () => {
+    const sem = periodo(HOY, "semana");
+    expect([sem.desde, sem.hasta]).toEqual([LUNES_ACTUAL, "2026-12-06"]);
+    const mes = periodo(HOY, "mes");
+    expect(mes.hasta).toBe(sem.hasta);
+    expect(diasEntre(mes.desde, mes.hasta) + 1).toBe(28);
+    const tres = periodo(HOY, "3meses");
+    expect(diasEntre(tres.desde, tres.hasta) + 1).toBe(13 * 7);
+    for (const p of [sem, mes, tres]) expect(p.desde <= diaLogico(HOY) && diaLogico(HOY) <= p.hasta).toBe(true);
+  });
+
+  it("TST-F10-013 el domingo a la noche sigue en su semana y el lunes a las 3 de la mañana todavía es la semana anterior", () => {
+    expect(periodo(local(2026, 12, 6, 23), "semana").desde).toBe(LUNES_ACTUAL);
+    expect(periodo(local(2026, 12, 7, 3), "semana").desde).toBe(LUNES_ACTUAL);
+    expect(periodo(local(2026, 12, 7, 5), "semana").desde).toBe("2026-12-07");
+  });
+});
+
+describe("resumen del período (REQ-F10-07)", () => {
+  const semanas = [
+    sumarDias(LUNES_ACTUAL, -21),
+    sumarDias(LUNES_ACTUAL, -14),
+    sumarDias(LUNES_ACTUAL, -7),
+    LUNES_ACTUAL,
+  ];
+  // 3 sesiones en las 3 primeras semanas del mes (cumplen: mínimo 2 de 3) y ninguna en la actual: 9 sesiones y 3 semanas.
+  const sesiones = semanas
+    .slice(0, 3)
+    .flatMap((l, i) => [0, 2, 4].map((d, j) => sesionF(`s${i}${j}`, sumarDias(l, d))));
+  const series = sesiones.map((s) => serieDe(s.id, s.diaLogico, BANCA, 1));
+  const base = { sesiones, series, planes: [planF], pausas: [] as Pausa[] };
+
+  it("TST-F10-013 9 sesiones completas en las últimas 4 semanas con 3 cumplidas dan 9 sesiones y 3 de 4 semanas", () => {
+    const r = resumenPeriodo(base, periodo(HOY, "mes"));
+    expect(r.sesiones).toBe(9);
+    expect(r.semanas).toEqual({ cumplidas: 3, total: 4 });
+  });
+
+  it("TST-F10-013 solo cuentan las sesiones de fuerza completas del período: ni incompletas, ni de movilidad, ni de afuera", () => {
+    const extra = [
+      sesionF("inc", sumarDias(LUNES_ACTUAL, 1), { estado: "incompleta" }),
+      sesionF("mov", sumarDias(LUNES_ACTUAL, 1), { tipo: "movilidad" }),
+      sesionF("viejo", sumarDias(LUNES_ACTUAL, -60)),
+    ];
+    const r = resumenPeriodo({ ...base, sesiones: [...sesiones, ...extra] }, periodo(HOY, "mes"));
+    expect(r.sesiones).toBe(9);
+  });
+
+  it("TST-F10-014 sin plan no hay semanas cumplidas y las semanas en pausa no cuentan en el total", () => {
+    expect(resumenPeriodo({ ...base, planes: [] }, periodo(HOY, "mes")).semanas).toBeNull();
+    const pausa: Pausa = {
+      id: "p",
+      semanaDesde: LUNES_ACTUAL,
+      semanaHasta: LUNES_ACTUAL,
+      motivo: "",
+      terminoAntes: false,
+    };
+    expect(resumenPeriodo({ ...base, pausas: [pausa] }, periodo(HOY, "mes")).semanas).toEqual({
+      cumplidas: 3,
+      total: 3,
+    });
+  });
+
+  it("TST-F10-014 sesiones solo de hace 2 meses: la semana elegida da 0 sesiones sin semanas incumplidas inventadas", () => {
+    const viejas = [sesionF("v1", "2026-10-05")];
+    const r = resumenPeriodo(
+      { sesiones: viejas, series: [serieDe("v1", "2026-10-05", BANCA, 1)], planes: [planF], pausas: [] },
+      periodo(HOY, "semana"),
+    );
+    expect(r.sesiones).toBe(0);
+  });
+});
+
+describe("sesiones por semana (REQ-F10-08)", () => {
+  it("TST-F10-015 con 3 meses hay 13 puntos con la fecha de inicio de cada semana y la cuenta de sus sesiones", () => {
+    const sesiones = [sesionF("a", "2026-12-01"), sesionF("b", "2026-12-02"), sesionF("c", "2026-09-08")];
+    const puntos = sesionesPorSemana(sesiones, [], periodo(HOY, "3meses"));
+    expect(puntos).toHaveLength(13);
+    expect(puntos.map((p) => p.dia)).toEqual([...puntos.map((p) => p.dia)].sort());
+    expect(puntos.every((p) => /^\d{1,2} [a-z]{3}$/.test(p.fecha))).toBe(true);
+    expect(puntos[puntos.length - 1]).toMatchObject({ dia: LUNES_ACTUAL, valor: 2 });
+    expect(puntos[0]).toMatchObject({ dia: "2026-09-07", valor: 1 });
+    expect(puntos.reduce((n, p) => n + p.valor, 0)).toBe(sesiones.length);
+  });
+
+  it("TST-F10-015 con Semana hay un punto por día, de lunes a domingo", () => {
+    const puntos = sesionesPorSemana([sesionF("a", "2026-12-02")], [], periodo(HOY, "semana"));
+    expect(puntos.map((p) => p.dia)).toEqual(Array.from({ length: 7 }, (_x, i) => sumarDias(LUNES_ACTUAL, i)));
+    expect(puntos.map((p) => p.valor)).toEqual([0, 0, 1, 0, 0, 0, 0]);
+  });
+
+  it("TST-F10-016 una semana sin sesiones da 0 y una semana en pausa se marca 'pausa' en vez de 0 en rojo", () => {
+    const pausa: Pausa = {
+      id: "p",
+      semanaDesde: "2026-11-16",
+      semanaHasta: "2026-11-16",
+      motivo: "",
+      terminoAntes: false,
+    };
+    const puntos = sesionesPorSemana([sesionF("a", "2026-12-01")], [pausa], periodo(HOY, "mes"));
+    const enPausa = puntos.find((p) => p.dia === "2026-11-16");
+    const vacia = puntos.find((p) => p.dia === "2026-11-23");
+    expect(enPausa?.marca).toBe("pausa");
+    expect(enPausa?.etiqueta).toMatch(/pausa/);
+    expect(vacia).toMatchObject({ valor: 0, marca: null });
+    expect(vacia?.etiqueta).not.toMatch(/pausa/);
+  });
+});
+
+describe("series hechas por grupo (REQ-F10-09)", () => {
+  const p = () => periodo(HOY, "mes");
+  const sesionHoy = "2026-12-01";
+
+  it("TST-F10-017 6 series de press de banca y 4 de remo dan Pecho 6 y Espalda 4, de mayor a menor, sin sumar kilos ni reps", () => {
+    const series = [
+      ...Array.from({ length: 6 }, (_x, i) =>
+        serieDe("s1", sesionHoy, BANCA, i + 1, { carga: 5_000 + i, reps: 8 + i }),
+      ),
+      ...Array.from({ length: 4 }, (_x, i) => serieDe("s1", sesionHoy, REMO, i + 1)),
+    ];
+    expect(seriesPorGrupo(series, p())).toEqual([
+      { grupo: "Pecho", series: 6 },
+      { grupo: "Espalda", series: 4 },
+    ]);
+  });
+
+  it("TST-F10-018 el calentamiento y las series marcadas para revisión no suman, igual que en la carga por ejercicio", () => {
+    const series = [
+      serieDe("s1", sesionHoy, BANCA, 1, { calentamiento: true }),
+      serieDe("s1", sesionHoy, BANCA, 2, { calentamiento: true }),
+      serieDe("s1", sesionHoy, BANCA, 3, { reps: 0 }),
+      serieDe("s1", sesionHoy, BANCA, 4),
+    ];
+    expect(seriesPorGrupo(series, p())).toEqual([{ grupo: "Pecho", series: 1 }]);
+    const sinValidas = series.slice(0, 3);
+    expect(seriesPorGrupo(sinValidas, p())).toEqual([]);
+    // La misma serie que no entra acá tampoco entra en la carga por ejercicio.
+    expect(serieEjercicio(sinValidas, BANCA, "kg", "3m", HOY).puntos).toEqual([]);
+  });
+
+  it("TST-F10-017 solo cuentan las series del período y un ejercicio propio va aparte como 'Ejercicio propio'", () => {
+    const series = [
+      serieDe("s1", sesionHoy, BANCA, 1),
+      serieDe("viejo", "2026-08-01", BANCA, 1),
+      serieDe("s1", sesionHoy, "propio-1", 1),
+      serieDe("s1", sesionHoy, "propio-2", 1),
+    ];
+    expect(seriesPorGrupo(series, p())).toEqual([
+      { grupo: "Ejercicio propio", series: 2 },
+      { grupo: "Pecho", series: 1 },
+    ]);
+  });
+
+  it("TST-F10-017 en un ejercicio por segundos las series válidas son las que tienen tiempo", () => {
+    const plancha = idEj("Plancha frontal");
+    const series = [1, 2].map((n) => serieDe("s1", sesionHoy, plancha, n, { reps: null, segundos: 40, carga: 0 }));
+    expect(seriesPorGrupo(series, p())).toEqual([{ grupo: "Core", series: 2 }]);
+  });
+});
+
+describe("historial reciente (REQ-F10-10)", () => {
+  const version: VersionRutina = {
+    id: "v1",
+    rutinaId: "r1",
+    creadaEn: 1,
+    dias: [
+      { nombre: "Empuje", ejercicios: [] },
+      { nombre: "Tirón", ejercicios: [] },
+    ],
+  };
+  const conDia = (id: string, dia: string, o: Partial<Sesion> = {}) =>
+    sesionF(id, dia, { versionRutinaId: "v1", diaDeRutina: 1, ...o });
+
+  it("TST-F10-019 con 12 sesiones en el mes muestra las 10 más recientes, de la más nueva a la más vieja", () => {
+    const sesiones = Array.from({ length: 12 }, (_x, i) => conDia(`s${i}`, sumarDias("2026-11-10", i * 2)));
+    const series = sesiones.map((s) => serieDe(s.id, s.diaLogico, BANCA, 1));
+    const h = historialReciente(sesiones, series, periodo(HOY, "mes"), [version], "kg");
+    expect(h).toHaveLength(10);
+    const dias = h.map((x) => x.fecha);
+    expect(dias).toEqual([...dias].sort().reverse());
+    expect(h[0]?.fecha).toBe(sumarDias("2026-11-10", 22));
+    expect(h[0]).toMatchObject({ nombreDia: "Tirón", minutos: 60, ejercicios: 1 });
+  });
+
+  it("TST-F10-019 al tocar una sesión se ven sus ejercicios con las series hechas, sin el calentamiento", () => {
+    const s = conDia("s1", "2026-12-01");
+    const series = [
+      serieDe("s1", "2026-12-01", BANCA, 1, { calentamiento: true, carga: 2_000, reps: 10 }),
+      serieDe("s1", "2026-12-01", BANCA, 2, { carga: 6_000, reps: 8, confirmadaEn: 2 }),
+      serieDe("s1", "2026-12-01", BANCA, 3, { carga: 6_250, reps: 7, confirmadaEn: 3 }),
+      serieDe("s1", "2026-12-01", idEj("Plancha frontal"), 1, { reps: null, segundos: 45, carga: 0, confirmadaEn: 4 }),
+    ];
+    const [fila] = historialReciente([s], series, periodo(HOY, "mes"), [version], "kg");
+    expect(fila?.detalle.map((d) => d.ejercicioId)).toEqual([BANCA, idEj("Plancha frontal")]);
+    expect(fila?.detalle[0]?.series).toHaveLength(2);
+    expect(fila?.detalle[0]?.series[0]).toMatch(/8/);
+    expect(fila?.detalle[0]?.series[0]).toMatch(/60/);
+    expect(fila?.detalle[1]?.series).toEqual(["45 s"]);
+    expect(fila?.ejercicios).toBe(2);
+  });
+
+  it("TST-F10-020 una sesión cerrada sola dice 'se cerró sola' y no trae minutos; una en curso no figura", () => {
+    const sola = conDia("sola", "2026-12-01", { cerradaSola: true, fin: local(2026, 12, 1, 23) });
+    const curso = conDia("curso", "2026-12-01", { estado: "en curso", fin: null });
+    const h = historialReciente([sola, curso], [], periodo(HOY, "mes"), [version], "kg");
+    expect(h.map((x) => x.id)).toEqual(["sola"]);
+    expect(h[0]?.cerradaSola).toBe(true);
+    expect(h[0]?.minutos).toBeNull();
+  });
+
+  it("TST-F10-019 una sesión de movilidad no trae día de rutina y las de afuera del período no figuran", () => {
+    const mov = sesionF("mov", "2026-12-01", { tipo: "movilidad" });
+    const vieja = conDia("vieja", "2026-06-01");
+    const h = historialReciente([mov, vieja], [], periodo(HOY, "mes"), [version], "kg");
+    expect(h.map((x) => x.id)).toEqual(["mov"]);
+    expect(h[0]?.nombreDia).toBeNull();
+    expect(h[0]?.tipo).toBe("movilidad");
   });
 });

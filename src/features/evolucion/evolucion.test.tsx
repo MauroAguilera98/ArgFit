@@ -1,0 +1,246 @@
+// REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
+import { BIBLIOTECA } from "../../catalogo/biblioteca";
+import { periodo } from "../../domain/evolucion";
+import { sumarDias } from "../../domain/tiempo";
+import type { Pausa, Plan, Serie, Sesion, VersionRutina } from "../../domain/tipos";
+import { type DatosResumen, ResumenEvolucion } from "./ResumenEvolucion";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+beforeEach(() => {
+  try {
+    sessionStorage.clear();
+  } catch {
+    // sin almacenamiento
+  }
+});
+
+const local = (y: number, m: number, d: number, h = 10) => new Date(y, m - 1, d, h).getTime();
+const HOY = local(2026, 12, 2);
+const LUNES = "2026-11-30";
+const plan: Plan = { id: "p", desde: local(2026, 1, 1), versionRutinaId: "v1", diasSemana: [1, 3, 5], movimientos: [] };
+const version: VersionRutina = {
+  id: "v1",
+  rutinaId: "r1",
+  creadaEn: 1,
+  dias: [
+    { nombre: "Empuje", ejercicios: [] },
+    { nombre: "Tirón", ejercicios: [] },
+  ],
+};
+const idEj = (nombre: string) => {
+  const f = BIBLIOTECA.find((e) => e.nombre === nombre);
+  if (f === undefined) throw new Error(nombre);
+  return f.id;
+};
+const BANCA = idEj("Press banca con barra");
+const REMO = idEj("Remo con mancuerna a una mano apoyado en banco");
+
+const sesion = (id: string, dia: string, o: Partial<Sesion> = {}): Sesion => ({
+  id,
+  tipo: "fuerza",
+  diaLogico: dia,
+  inicio: local(2026, 1, 1, 10),
+  fin: local(2026, 1, 1, 11),
+  creadaEn: 1,
+  estado: "completa",
+  versionRutinaId: "v1",
+  diaDeRutina: 0,
+  fotoPlan: [],
+  marcasHecho: [],
+  chequeoZonas: [],
+  cerradaSola: false,
+  cargadaDespues: false,
+  ...o,
+});
+const serie = (sesionId: string, dia: string, ejercicioId: string, n: number, o: Partial<Serie> = {}): Serie => ({
+  id: `${sesionId}:0:${ejercicioId}:${n}`,
+  sesionId,
+  ejercicioId,
+  diaLogico: dia,
+  carga: 6_000,
+  cargaIngresada: 60,
+  unidad: "kg",
+  reps: 8,
+  segundos: null,
+  rir: 2,
+  calentamiento: false,
+  dolor: 0,
+  punzante: false,
+  zonaDolor: null,
+  confirmadaEn: n,
+  ...o,
+});
+
+const base = (o: Partial<DatosResumen> = {}): DatosResumen => ({
+  sesiones: [],
+  series: [],
+  planes: [plan],
+  pausas: [],
+  versiones: [version],
+  propios: [],
+  unidad: "kg",
+  ahoraEf: HOY,
+  ...o,
+});
+const ver = (d: DatosResumen) =>
+  render(
+    <Router hook={memoryLocation({ path: "/evolucion" }).hook}>
+      <ResumenEvolucion datos={d} />
+    </Router>,
+  );
+const elegirPeriodo = (nombre: string) => fireEvent.click(screen.getByRole("button", { name: nombre }));
+
+/** 9 sesiones en las 3 primeras semanas del mes (3 por semana: la semana se cumple con 2 de 3) y ninguna en la actual. */
+const nueveSesiones = () => {
+  const lunes = [sumarDias(LUNES, -21), sumarDias(LUNES, -14), sumarDias(LUNES, -7)];
+  const sesiones = lunes.flatMap((l, i) => [0, 2, 4].map((d, j) => sesion(`s${i}${j}`, sumarDias(l, d))));
+  return { sesiones, series: sesiones.map((s) => serie(s.id, s.diaLogico, BANCA, 1)) };
+};
+
+describe("período y resumen (REQ-F10-07)", () => {
+  it("TST-F10-013 abre con Mes elegido y dice las sesiones y las semanas cumplidas del período", () => {
+    ver(base(nueveSesiones()));
+    expect(screen.getByRole("button", { name: "Mes" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Semana" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("9 sesiones")).toBeInTheDocument();
+    expect(screen.getByText(/3 de 4 semanas cumplidas/)).toBeInTheDocument();
+  });
+
+  it("TST-F10-013 el período elegido se recuerda en la pestaña al volver a abrir la pantalla", () => {
+    ver(base(nueveSesiones()));
+    elegirPeriodo("3 meses");
+    cleanup();
+    ver(base(nueveSesiones()));
+    expect(screen.getByRole("button", { name: "3 meses" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("TST-F10-013 sin almacenamiento de la pestaña la pantalla abre igual con Mes y cambiar de período no rompe", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("sin acceso");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("sin acceso");
+    });
+    ver(base(nueveSesiones()));
+    expect(screen.getByRole("button", { name: "Mes" })).toHaveAttribute("aria-pressed", "true");
+    elegirPeriodo("Semana");
+    expect(screen.getByRole("button", { name: "Semana" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("TST-F10-014 con sesiones solo de hace 2 meses, Semana dice que no hay sesiones en este período y no un 0", () => {
+    const viejas = [sesion("v1", "2026-10-05")];
+    ver(base({ sesiones: viejas, series: [serie("v1", "2026-10-05", BANCA, 1)] }));
+    elegirPeriodo("Semana");
+    expect(screen.getByText(/No hay sesiones en este período/)).toBeInTheDocument();
+    expect(screen.queryByText(/^0 sesiones/)).toBeNull();
+    expect(screen.queryByText("Todavía no entrenaste.")).toBeNull();
+  });
+
+  it("TST-F10-014 sin ninguna sesión en todo el historial dice 'Todavía no entrenaste' con el acceso al plan", () => {
+    ver(base());
+    expect(screen.getByText("Todavía no entrenaste.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ir al plan" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("region", { name: "Series por grupo muscular" })).toBeNull();
+  });
+});
+
+describe("sesiones por semana (REQ-F10-08)", () => {
+  it("TST-F10-015 con 3 meses hay 13 barras con la fecha de cada semana y la tabla con los mismos valores", () => {
+    const { sesiones, series } = nueveSesiones();
+    const { container } = ver(base({ sesiones, series }));
+    elegirPeriodo("3 meses");
+    expect(container.querySelectorAll("svg rect")).toHaveLength(13);
+    fireEvent.click(screen.getAllByRole("button", { name: "Ver como tabla" })[0] as HTMLElement);
+    const tabla = screen.getByRole("table", { name: "Sesiones por semana" });
+    const filas = within(tabla).getAllByRole("row").slice(1);
+    expect(filas).toHaveLength(13);
+    const valores = filas.map((f) => Number(within(f).getAllByRole("cell")[0]?.textContent));
+    expect(valores.reduce((a, b) => a + b, 0)).toBe(sesiones.length);
+    const fechas = filas.map((f) => within(f).getByRole("rowheader").textContent);
+    expect(new Set(fechas).size).toBe(13);
+  });
+
+  it("TST-F10-016 la semana sin sesiones muestra 0 y la semana en pausa dice pausa", () => {
+    const pausa: Pausa = {
+      id: "p",
+      semanaDesde: "2026-11-16",
+      semanaHasta: "2026-11-16",
+      motivo: "",
+      terminoAntes: false,
+    };
+    ver(base({ ...nueveSesiones(), pausas: [pausa] }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Ver como tabla" })[0] as HTMLElement);
+    const filas = within(screen.getByRole("table", { name: "Sesiones por semana" }))
+      .getAllByRole("row")
+      .slice(1);
+    const textos = filas.map((f) => f.textContent ?? "");
+    expect(textos.filter((t) => /pausa/.test(t))).toHaveLength(1);
+    expect(textos.some((t) => /^30 nov0$/.test(t))).toBe(true);
+  });
+});
+
+describe("series por grupo (REQ-F10-09)", () => {
+  const dia = sumarDias(LUNES, 1);
+  const hechas = (n: number, id: string) => Array.from({ length: n }, (_x, i) => serie("s1", dia, id, i + 1));
+
+  it("TST-F10-017 6 series de press de banca y 4 de remo dan Pecho con 6 series hechas y Espalda con 4", () => {
+    ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(6, BANCA), ...hechas(4, REMO)] }));
+    const bloque = screen.getByRole("region", { name: "Series por grupo muscular" });
+    const filas = within(bloque).getAllByRole("listitem");
+    expect(filas[0]).toHaveTextContent(/Pecho.*6.*series hechas/);
+    expect(filas[1]).toHaveTextContent(/Espalda.*4.*series hechas/);
+    fireEvent.click(within(bloque).getByRole("button", { name: "Ver como tabla" }));
+    expect(within(bloque).getByRole("columnheader", { name: "Series hechas" })).toBeInTheDocument();
+  });
+
+  it("TST-F10-018 el calentamiento y las series para revisión no suman a Pecho; sin series el bloque lo dice sin gráfico", () => {
+    const series = [
+      serie("s1", dia, BANCA, 1, { calentamiento: true }),
+      serie("s1", dia, BANCA, 2, { calentamiento: true }),
+      serie("s1", dia, BANCA, 3, { reps: 0 }),
+    ];
+    ver(base({ sesiones: [sesion("s1", dia)], series }));
+    const bloque = screen.getByRole("region", { name: "Series por grupo muscular" });
+    expect(within(bloque).getByText(/Todavía no hay series/)).toBeInTheDocument();
+    expect(within(bloque).queryAllByRole("listitem")).toHaveLength(0);
+    expect(within(bloque).queryByRole("button", { name: "Ver como tabla" })).toBeNull();
+  });
+});
+
+describe("historial reciente (REQ-F10-10)", () => {
+  const desde = periodo(HOY, "mes").desde;
+
+  it("TST-F10-019 con 12 sesiones muestra las 10 más recientes, de la más nueva a la más vieja, y al tocar una sus ejercicios", () => {
+    const sesiones = Array.from({ length: 12 }, (_x, i) => sesion(`s${i}`, sumarDias(desde, i * 2)));
+    const series = sesiones.map((s) => serie(s.id, s.diaLogico, BANCA, 1));
+    ver(base({ sesiones, series }));
+    const bloque = screen.getByRole("region", { name: "Historial reciente" });
+    const filas = within(bloque).getAllByRole("button");
+    expect(filas).toHaveLength(10);
+    expect(filas[0]).toHaveTextContent(/Empuje/);
+    expect(filas[0]).toHaveTextContent(/60 min/);
+    expect(filas[0]).toHaveTextContent(/1 ejercicio/);
+    expect(filas[0]).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(filas[0] as HTMLElement);
+    expect(filas[0]).toHaveAttribute("aria-expanded", "true");
+    expect(within(bloque).getByText("Press banca con barra")).toBeInTheDocument();
+    expect(within(bloque).getByText(/8 × 60 kg/)).toBeInTheDocument();
+  });
+
+  it("TST-F10-020 una sesión que se cerró sola dice 'se cerró sola' y no muestra minutos", () => {
+    const s = sesion("sola", sumarDias(LUNES, 1), { cerradaSola: true });
+    ver(base({ sesiones: [s], series: [serie("sola", s.diaLogico, BANCA, 1)] }));
+    const fila = within(screen.getByRole("region", { name: "Historial reciente" })).getByRole("button");
+    expect(fila).toHaveTextContent("se cerró sola");
+    expect(fila.textContent ?? "").not.toMatch(/\d+ min/);
+  });
+});
