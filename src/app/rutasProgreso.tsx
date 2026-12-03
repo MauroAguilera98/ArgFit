@@ -3,7 +3,7 @@
 // de festejo. Lee con consultas vivas y escribe solo por las funciones de `data/`.
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import type { ArgFitDb } from "../data/db";
 import {
   asegurarMisionesDelDia,
@@ -137,11 +137,6 @@ export function SemanaRuta({ base }: { base: Base }) {
         alDeclarar={(p) => guardarPausa(db, generacion, p, ahoraEf)}
         alTerminarAntes={(id) => terminarPausa(db, generacion, id, ahoraEf)}
       />
-      <p>
-        <Link href="/personaje" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
-          Volver al personaje
-        </Link>
-      </p>
     </main>
   );
 }

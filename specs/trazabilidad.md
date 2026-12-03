@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-03. No se edita a mano.
 
-Totales: 140 REQ · 64 DES · 359 TST (328 con test en el código) · 72 TASK.
+Totales: 140 REQ · 64 DES · 359 TST (328 con test en el código) · 73 TASK.
 
 ## Por requisito
 
@@ -17,7 +17,7 @@ Totales: 140 REQ · 64 DES · 359 TST (328 con test en el código) · 72 TASK.
 | REQ-F1-07 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-04 | TST-F1-020, TST-F1-021, TST-F1-022 | TASK-F1-03 |
 | REQ-F1-08 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-04 | TST-F1-023, TST-F1-024 | TASK-F1-03 |
 | REQ-F1-09 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D1-01, DES-D1-05 | TST-F1-025, TST-F1-026 | TASK-F1-02 |
-| REQ-F1-10 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D1-06, DES-D4-01, DES-D4-02, DES-D4-03, DES-D4-05 | TST-F1-027, TST-F1-028 | TASK-D4-01, TASK-D4-02, TASK-D4-03, TASK-D4-05, TASK-D4-12, TASK-D4-14, TASK-F1-02 |
+| REQ-F1-10 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D1-06, DES-D4-01, DES-D4-02, DES-D4-03, DES-D4-05 | TST-F1-027, TST-F1-028 | TASK-D4-01, TASK-D4-02, TASK-D4-03, TASK-D4-05, TASK-D4-12, TASK-D4-14, TASK-D4-20, TASK-F1-02 |
 | REQ-F1-11 | specs/requisitos/F1-inicio-perfil.md | Could | DES-F1-02 | TST-F1-029, TST-F1-030 | TASK-F1-02 |
 | REQ-F1-12 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-01 | TST-F1-031, TST-F1-032 | TASK-F1-01 |
 | REQ-F1-13 | specs/requisitos/F1-inicio-perfil.md | Should | DES-D4-01, DES-D4-04 | TST-F1-033, TST-F1-034 | TASK-D4-04, TASK-D4-12 |
@@ -179,7 +179,7 @@ Totales: 140 REQ · 64 DES · 359 TST (328 con test en el código) · 72 TASK.
 | TST-F1-024 | REQ-F1-08 | negativo | TASK-F1-03 | src/domain/unidades.test.ts |
 | TST-F1-025 | REQ-F1-09 | feliz | TASK-F1-02 | e2e/inicio.spec.ts |
 | TST-F1-026 | REQ-F1-09 | negativo | TASK-F1-02 | e2e/inicio.spec.ts |
-| TST-F1-027 | REQ-F1-10 | feliz | TASK-D4-01, TASK-D4-02, TASK-D4-03, TASK-D4-05, TASK-D4-12, TASK-D4-14, TASK-F1-02 | src/app/navegacion.test.tsx, src/features/inicio/inicio.test.tsx, src/ui/tema-contraste.test.ts |
+| TST-F1-027 | REQ-F1-10 | feliz | TASK-D4-01, TASK-D4-02, TASK-D4-03, TASK-D4-05, TASK-D4-12, TASK-D4-14, TASK-D4-20, TASK-F1-02 | src/app/navegacion.test.tsx, src/features/inicio/inicio.test.tsx, src/ui/tema-contraste.test.ts |
 | TST-F1-028 | REQ-F1-10 | negativo | TASK-F1-02 | src/features/inicio/inicio.test.tsx |
 | TST-F1-029 | REQ-F1-11 | feliz | TASK-F1-02 | e2e/inicio.spec.ts |
 | TST-F1-030 | REQ-F1-11 | negativo | TASK-F1-02 | e2e/inicio.spec.ts |

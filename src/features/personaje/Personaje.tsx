@@ -2,11 +2,8 @@
 // Pantalla de personaje (DES-D1-06): nivel, XP actual y la que falta, y los 5 atributos con puntaje y rango en texto (no solo
 // en color). Cada número trae de dónde sale (la regla y los datos de la última medida). No calcula nada: muestra lo que
 // devuelve `personajeDe`.
-import { Link } from "wouter";
 import type { Personaje as DatosPersonaje } from "../../domain/personaje";
 import { lista, pantalla } from "../estilos";
-
-const enlace = { display: "inline-block", minHeight: 44, lineHeight: "44px" } as const;
 
 export function Personaje({ personaje: p }: { personaje: DatosPersonaje }) {
   return (
@@ -63,20 +60,6 @@ export function Personaje({ personaje: p }: { personaje: DatosPersonaje }) {
           ))}
         </ul>
       </section>
-      <nav style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-        <Link href="/evolucion" style={enlace}>
-          Evolución
-        </Link>
-        <Link href="/logros" style={enlace}>
-          Logros
-        </Link>
-        <Link href="/semana" style={enlace}>
-          Semana y pausas
-        </Link>
-        <Link href="/" style={enlace}>
-          Volver al plan
-        </Link>
-      </nav>
     </main>
   );
 }
