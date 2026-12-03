@@ -130,7 +130,7 @@ Entonces la semana sin sesiones muestra 0 y la de pausa dice "pausa"
 
 ### REQ-F10-09 · Series hechas por grupo muscular · Should
 
-EL SISTEMA DEBE mostrar, por grupo muscular, las series hechas en el período, contando solo las series de trabajo (sin calentamiento ni marcadas para revisión) y solo el grupo principal de cada ejercicio (REQ-F4-21), con la unidad escrita como "series hechas" y su vista de tabla. No suma kilos ni reps en ese número. `[SUPUESTO: series del grupo principal, hasta que Mauro elija en la tarjeta]`
+EL SISTEMA DEBE mostrar, por grupo muscular, las series hechas en el período, contando solo las series de trabajo (sin calentamiento ni marcadas para revisión) y solo el grupo principal de cada ejercicio (REQ-F4-21), con la unidad escrita como "series hechas" y su vista de tabla. No suma kilos ni reps en ese número. Decisión de Mauro (D66): series hechas.
 
 #### TST-F10-017 · feliz
 Dado 6 series de press de banca y 4 de remo con mancuerna en el mes
