@@ -1,4 +1,4 @@
-// REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TASK-D4-01 · DES-D4-01
+// REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TASK-D4-01 · TASK-D4-12 · DES-D4-01
 // Contraste AA (PAR-64) de los tokens de tema.css, en claro y oscuro. Lee la hoja: si alguien cambia un color, el test lo ve.
 import { describe, expect, it } from "vitest";
 import css from "./tema.css?raw";
@@ -43,6 +43,7 @@ const PARES: [string, string, number][] = [
   ["texto-suave", "fondo", 4.5],
   ["texto-suave", "superficie", 4.5],
   ["sobre-acento", "acento", 4.5],
+  ["sobre-primario", "primario", 4.5],
   ["acento", "fondo", 4.5],
   ["acento", "superficie", 4.5],
   ["borde", "superficie", 3],

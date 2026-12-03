@@ -1,35 +1,38 @@
 ---
-version: 0.1.1
+version: 0.2.0
 ---
 
 # D4 · Diseño visual e ilustraciones (diseño)
 
 Estado: **aprobado por Mauro (2026-12-03, plan con D52 a D58: todas a).** Deriva de `specs/01-alcance.md` 0.16.0 (P6, PAR-63 a PAR-65, PAR-72), REQ-F1-10, REQ-F1-13, REQ-F2-10, REQ-F3-01, REQ-F3-02, REQ-F7-11 y REQ-F7-13. Plan: https://claude.ai/artifact/RmVeSm9WsHDQ7rSM3g778v. Sin librerías nuevas: CSS propio y SVG propio (DES-D1-01).
 
-Changelog: 0.1.1 (2026-12-03) DES-D4-04: borrar todo ya limpia `localStorage`. 0.1.0 (2026-12-03) primer borrador, con el plan aprobado.
+Changelog: 0.2.0 (2026-12-03) D59: paleta y tipografía del diseño de v0 de Mauro, navegación lateral en escritorio y DES-D4-07 (goniómetro semanal). 0.1.1 (2026-12-03) DES-D4-04: borrar todo ya limpia `localStorage`. 0.1.0 (2026-12-03) primer borrador, con el plan aprobado.
 
 ## DES-D4-01 · Tokens de color y tema
 
 Cubre: REQ-F1-10, REQ-F1-13
 
-- Una sola hoja `src/ui/tema.css`, importada en `main.tsx`. Los colores son variables CSS en `:root` (paleta Fragua, D53): grafito con naranja brasa.
-- Tema: claro por defecto, oscuro con `@media (prefers-color-scheme: dark)`. `html[data-tema="claro"]` y `html[data-tema="oscuro"]` fuerzan uno (DES-D4-04).
-- Tipografía del sistema (D54): `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`, base 16 px, cifras tabulares (`font-variant-numeric: tabular-nums`) en campos y números.
-- Pares de contraste que se controlan con un test que lee la hoja (AA, PAR-64): texto y texto suave sobre fondo y superficie (≥ 4,5:1), texto sobre acento (≥ 4,5:1), acento sobre fondo y superficie (≥ 4,5:1, se usa en links), borde de campos sobre superficie (≥ 3:1), peligro, cuidado y bien sobre superficie (≥ 4,5:1). En los dos temas.
+- Una sola hoja `src/ui/tema.css`, importada en `main.tsx`. Los colores son variables CSS en `:root`. Paleta del diseño de Mauro (D59, reemplaza Fragua): azul noche, azul argentino, amarillo sol, gris tiza y blanco, con sus transparencias.
+- Roles: `--primario` (amarillo sol) es la acción principal de cada pantalla, con texto azul noche encima; `--acento` (azul argentino) es links, progreso, foco, la pestaña activa y el equipo de las ilustraciones.
+- Tema: claro por defecto, oscuro con `@media (prefers-color-scheme: dark)`. `html[data-tema="claro"]` y `html[data-tema="oscuro"]` fuerzan uno (DES-D4-04). En oscuro, el fondo es azul noche y el azul de acción se aclara.
+- Tipografía (D59, reemplaza D54): Barlow (400, 600 y 700) para texto y controles, y Barlow Condensed 700 en mayúsculas para títulos y números grandes. Los archivos woff2 (solo latín, ≈ 90 KB en total) viven en `src/ui/fuentes/` con su licencia OFL y los guarda el service worker, así que funcionan sin conexión; no se piden a ningún servidor externo (DES-D1-05). Si no cargan, se usa la del sistema.
+- Pares de contraste que se controlan con un test que lee la hoja (AA, PAR-64): texto y texto suave sobre fondo y superficie (≥ 4,5:1), texto sobre primario y sobre acento (≥ 4,5:1), acento sobre fondo y superficie (≥ 4,5:1, links), borde de campos sobre superficie (≥ 3:1), peligro, cuidado y bien sobre superficie (≥ 4,5:1). En los dos temas.
 
 | Token | Claro | Oscuro |
 |---|---|---|
-| `--fondo` | #f6f5f2 | #15171c |
-| `--superficie` | #ffffff | #1f232b |
-| `--superficie-2` | #efede8 | #2a2f39 |
-| `--borde` | #8a857b | #6b7280 |
-| `--texto` | #1b1d22 | #eef0f3 |
-| `--texto-suave` | #555b66 | #aab1bd |
-| `--acento` | #a8410a | #ff8a3d |
-| `--sobre-acento` | #ffffff | #1a1206 |
-| `--peligro` | #b42318 | #ff8080 |
-| `--cuidado` | #8a5a00 | #fbbf24 |
-| `--bien` | #1f7a3d | #4ade80 |
+| `--fondo` | #edeff2 | #0f1b2d |
+| `--superficie` | #ffffff | #17263d |
+| `--superficie-2` | #e1e5eb | #22344f |
+| `--borde` | #7a8597 | #6b7c96 |
+| `--texto` | #0f1b2d | #edeff2 |
+| `--texto-suave` | #4a5568 | #a9b4c4 |
+| `--acento` | #1e5fa8 | #7fb2ec |
+| `--sobre-acento` | #ffffff | #0f1b2d |
+| `--primario` | #f2b705 | #f2b705 |
+| `--sobre-primario` | #0f1b2d | #0f1b2d |
+| `--peligro` | #b42318 | #ff8a80 |
+| `--cuidado` | #8a5a00 | #f2b705 |
+| `--bien` | #1f7a3d | #6fd69a |
 
 ## DES-D4-02 · Estilos base y componentes
 
@@ -47,6 +50,7 @@ Cubre: REQ-F1-10
 - Encabezado fijo arriba con el emblema (DES-D4-05) y el nombre ArgFit.
 - Navegación inferior fija con 4 pestañas de 44 px o más: Plan (`/`), Biblioteca, Personaje y Mis datos, cada una con ícono SVG y texto, y `aria-current="page"` en la activa. Evolución, Logros, Semana y pausas, y Términos y privacidad siguen como links en el pie de la página.
 - El contenido deja abajo el alto de la barra más el área segura del celular (`env(safe-area-inset-bottom)`), así nada queda tapado.
+- Desde 960 px de ancho (escritorio), la misma navegación pasa a una columna fija a la izquierda y el contenido se corre; no cambia ni el orden ni los nombres (D59).
 
 ## DES-D4-04 · Selector de tema
 
@@ -78,3 +82,12 @@ Cubre: REQ-F2-10, REQ-F3-01, REQ-F3-02, REQ-F7-13
 - Seguridad física: la ilustración muestra lo mismo que los pasos de la ficha; ninguna pose muestra un error común de la ficha. Las etiquetas de carga alta siguen al lado. Entran en la revisión profesional de PAR-45.
 - Las guías de los tests (REQ-F3-01, REQ-F3-02) usan el mismo motor, con la marca de cada puntaje como una línea de referencia.
 - El personaje (REQ-F7-13) usa la misma figura con equipo por tramo.
+
+## DES-D4-07 · Goniómetro de la semana
+
+Cubre: REQ-F4-17
+
+- `src/ui/Goniometro.tsx`: semicírculo en SVG con una escala de 0 a la meta; el arco lleno va de 0 a 180° según `mín(1, hechas ÷ planificadas)`. Arriba, el rótulo "Tu semana"; en el centro, "hechas de planificadas" en Barlow Condensed; debajo, "sesiones de fuerza".
+- Accesible: `role="img"` con `aria-label` "N de M sesiones de fuerza esta semana". Los grados son solo dibujo: no se escriben en ningún lado.
+- Los datos salen de `contarSemana` (`domain/semana.ts`, F8) sobre la semana en curso, calculados en `PlanRuta`; la pantalla no calcula reglas. Sin plan, no se muestra. En la semana en que se eligió el plan, F8 la cuenta sin plan (0 planificadas): ahí la meta del medidor son los días del plan vigente.
+

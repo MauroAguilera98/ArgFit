@@ -9,7 +9,7 @@ export const CLAVE_TEMA = "argfit.tema";
 export const TEMAS: readonly Tema[] = ["auto", "claro", "oscuro"];
 
 /** Color de la barra del navegador por tema: el `--fondo` de tema.css. */
-const COLOR_BARRA = { claro: "#f6f5f2", oscuro: "#15171c" } as const;
+const COLOR_BARRA = { claro: "#edeff2", oscuro: "#0f1b2d" } as const;
 
 type Almacen = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 

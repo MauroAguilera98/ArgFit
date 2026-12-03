@@ -16,8 +16,8 @@ function almacenEnMemoria() {
 beforeEach(() => {
   document.documentElement.removeAttribute("data-tema");
   document.head.innerHTML =
-    '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f5f2" />' +
-    '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15171c" />';
+    '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#edeff2" />' +
+    '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1b2d" />';
 });
 
 describe("tema (REQ-F1-13)", () => {
@@ -30,7 +30,7 @@ describe("tema (REQ-F1-13)", () => {
     // "Volver a abrir": se lee de nuevo del almacén.
     expect(leerTema(almacen)).toBe("claro");
     for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
-      expect(m.content).toBe("#f6f5f2");
+      expect(m.content).toBe("#edeff2");
     }
   });
 
@@ -46,8 +46,8 @@ describe("tema (REQ-F1-13)", () => {
     expect(document.documentElement.hasAttribute("data-tema")).toBe(false);
     expect(almacen.datos.has(CLAVE_TEMA)).toBe(false);
     const [claro, oscuro] = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
-    expect(claro?.content).toBe("#f6f5f2");
-    expect(oscuro?.content).toBe("#15171c");
+    expect(claro?.content).toBe("#edeff2");
+    expect(oscuro?.content).toBe("#0f1b2d");
   });
 
   it("TST-F1-034 un valor guardado que no es un tema da Automático, sin error", () => {

@@ -6,6 +6,8 @@ Fase 5: los 7 lotes del MVP mergeados (PR #13 y #14). Grupo de prueba en prepara
 
 ## 1. Lo último
 
+- 2026-12-03: lote 12 (D59, diseño de v0 de Mauro): paleta azul noche, azul argentino, amarillo sol y tiza; Barlow local; títulos en mayúsculas; navegación lateral desde 960 px; goniómetro "N de M sesiones" en Tu plan (REQ-F4-17). Quedan fuera del brief, para que decida Mauro: resumen editable del cuestionario, sesión de a un ejercicio, chips de filtro, pestaña Sesión, XP e intensidad en la tarjeta, "Semana N de 8" y calendario compacto.
+
 - 2026-12-03: lote 10 (diseño: tema Fragua claro/oscuro, navegación inferior, selector de tema, emblema) y piloto de 10 ilustraciones SVG (TASK-D4-01 a 06) en un PR. Espera el OK de Mauro al piloto antes de TASK-D4-07 y 08, y los tramos del personaje antes de TASK-D4-11.
 
 - 2026-12-03: plan de diseño visual e ilustraciones aprobado (D52 a D58, todas a; paleta Fragua). Specs: alcance 0.16.0, REQ-F1-13, REQ-F2-10, REQ-F7-13, `specs/diseno/D4-diseno-visual.md`, lotes 10 y 11 (TASK-D4-01 a 11). Doc: https://claude.ai/artifact/RmVeSm9WsHDQ7rSM3g778v
