@@ -253,7 +253,7 @@ export function pasoSiguiente(
   hayTests: boolean,
 ): { href: string; texto: string } | null {
   if (!hayPlan) return null;
-  if (hayHoy) return { href: "/sesion", texto: "Seguir: ir a la sesión de hoy" };
+  if (hayHoy) return { href: "/sesion", texto: "Seguir: empezar a entrenar" };
   if (!hayTests) return { href: "/evaluacion", texto: "Seguir: hacer el test de movilidad y postura" };
   return { href: "/personaje", texto: "Seguir: ver mi personaje" };
 }

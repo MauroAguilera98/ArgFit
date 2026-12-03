@@ -190,7 +190,7 @@ describe("siguiente paso (REQ-F4-15)", () => {
 
   it("TST-F4-040 con sesión hoy, 'Seguir' lleva a la sesión de hoy; con tests y descanso, al personaje", () => {
     verPlan(datos());
-    expect(screen.getByRole("link", { name: /Seguir: ir a la sesión de hoy/ })).toHaveAttribute("href", "/sesion");
+    expect(screen.getByRole("link", { name: /Seguir: empezar a entrenar/ })).toHaveAttribute("href", "/sesion");
     expect(pasoSiguiente(true, false, true)?.href).toBe("/personaje");
   });
 
