@@ -44,6 +44,7 @@ import {
   validarEjercicioDeRutina,
 } from "../../domain/rutinaPropia";
 import type { Confirmacion, EjercicioDeRutina, EjercicioPropio } from "../../domain/tipos";
+import { ErrorEmpezar } from "./MisRutinas";
 import { PanelEjercicios } from "./PanelEjercicios";
 
 export type RutinaEditable = { nombre: string; dias: DiaRutina[] };
@@ -95,6 +96,7 @@ export function RutinaPropia({
   const [intentado, setIntentado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
+  const [falloEmpezar, setFalloEmpezar] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [guardada, setGuardada] = useState(false);
   const [empezada, setEmpezada] = useState(false);
@@ -110,6 +112,8 @@ export function RutinaPropia({
     setDiasEstado(nuevos);
     setGuardada(false);
     setError(null);
+    // Cualquier cambio de los días deja viejo el aviso de cambio de división: se vuelve a pedir y a contar.
+    setCambioDivision(null);
   };
   const poner = (dia: number, f: (d: DiaRutina) => DiaRutina) =>
     aplicar(diasRef.current.map((d, i) => (i === dia ? f(d) : d)));
@@ -132,6 +136,12 @@ export function RutinaPropia({
     const perdidos = ejerciciosQueSePierden(diasRef.current, destino);
     if (perdidos > 0) return setCambioDivision({ destino, perdidos });
     aplicarDivision(destino);
+  }
+  /** La cuenta del aviso se rehace al confirmar: si cambió, se actualiza el aviso y no se aplica nada. */
+  function confirmarDivision(aviso: { destino: Division; perdidos: number }) {
+    const perdidos = ejerciciosQueSePierden(diasRef.current, aviso.destino);
+    if (perdidos !== aviso.perdidos) return setCambioDivision({ destino: aviso.destino, perdidos });
+    aplicarDivision(aviso.destino);
   }
   function aplicarDivision(destino: Division) {
     aplicar(diasRef.current.length === 0 ? diasDeDivision(destino) : cambiarDivision(diasRef.current, destino));
@@ -240,11 +250,13 @@ export function RutinaPropia({
     if (alEmpezar === undefined || guardando) return;
     setGuardando(true);
     setFallo(false);
+    setFalloEmpezar(null);
     try {
       await alEmpezar();
       setEmpezada(true);
-    } catch {
-      setFallo(true);
+    } catch (error) {
+      if (error instanceof ErrorEmpezar) setFalloEmpezar(error.texto);
+      else setFallo(true);
     } finally {
       setGuardando(false);
     }
@@ -261,6 +273,11 @@ export function RutinaPropia({
         {fallo && (
           <p role="alert">
             <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+          </p>
+        )}
+        {falloEmpezar !== null && (
+          <p role="alert">
+            <strong>{falloEmpezar}</strong>
           </p>
         )}
         {!activa && alEmpezar !== undefined && (
@@ -289,6 +306,36 @@ export function RutinaPropia({
   const cambio = (dia: number, pos: number, k: keyof Omit<EjercicioDeRutina, "ejercicioId">, valor: string) =>
     poner(dia, (d) => cambiarEjercicio(d, pos, { [k]: valor === "" ? 0 : Number(valor) }));
   const dePanel = panelDia === null ? undefined : rutinas[panelDia];
+  const avisoDesbloqueo =
+    pendiente === null ? null : (
+      <div role="alertdialog" aria-label="Desbloquear el ejercicio" className="creador-aviso">
+        <p>
+          {nombre(pendiente.ejercicioId, propios)} está bloqueado por dolor. Si lo desbloqueás, arranca con 30 % menos
+          de carga y topes estrictos por 14 días. ¿Querés sumarlo?
+        </p>
+        <button type="button" className="primario" onClick={() => void confirmarDesbloqueo()}>
+          Desbloquear y sumar
+        </button>{" "}
+        <button type="button" onClick={() => setPendiente(null)}>
+          Cancelar
+        </button>
+      </div>
+    );
+  // Con el panel abierto tapa el creador (en móvil): el aviso de desbloqueo y los errores de añadir se ven adentro.
+  const erroresDeAnadir = (
+    <>
+      {error !== null && (
+        <p role="alert" className="creador-error">
+          <strong>{error}</strong>
+        </p>
+      )}
+      {fallo && (
+        <p role="alert" className="creador-error">
+          <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+        </p>
+      )}
+    </>
+  );
   const errorNombre = errorDe("nombre");
   const errorRutina = errorDe("rutina");
 
@@ -338,7 +385,7 @@ export function RutinaPropia({
               {plural(cambioDivision.perdidos, "ejercicio", "ejercicios")} de los días que sobran. Los demás días
               conservan sus ejercicios. ¿Querés cambiar de división?
             </p>
-            <button type="button" className="primario" onClick={() => aplicarDivision(cambioDivision.destino)}>
+            <button type="button" className="primario" onClick={() => confirmarDivision(cambioDivision)}>
               Cambiar de división
             </button>{" "}
             <button type="button" onClick={() => setCambioDivision(null)}>
@@ -593,20 +640,7 @@ export function RutinaPropia({
           </div>
         )}
 
-        {pendiente !== null && (
-          <div role="alertdialog" aria-label="Desbloquear el ejercicio" className="creador-aviso">
-            <p>
-              {nombre(pendiente.ejercicioId, propios)} está bloqueado por dolor. Si lo desbloqueás, arranca con 30 %
-              menos de carga y topes estrictos por 14 días. ¿Querés sumarlo?
-            </p>
-            <button type="button" className="primario" onClick={() => void confirmarDesbloqueo()}>
-              Desbloquear y sumar
-            </button>{" "}
-            <button type="button" onClick={() => setPendiente(null)}>
-              Cancelar
-            </button>
-          </div>
-        )}
+        {dePanel === undefined && avisoDesbloqueo}
         {faltantes.length > 0 && (
           <section aria-label="Patrones que faltan">
             {faltantes.map((f) => (
@@ -644,6 +678,12 @@ export function RutinaPropia({
           }}
           alCancelarRepetido={() => setRepetido(null)}
           alCerrar={cerrarPanel}
+          avisos={
+            <>
+              {avisoDesbloqueo}
+              {erroresDeAnadir}
+            </>
+          }
         />
       )}
 
@@ -652,16 +692,7 @@ export function RutinaPropia({
           {plural(resumen.dias, "día", "días")} · {plural(resumen.ejercicios, "ejercicio", "ejercicios")} ·{" "}
           {plural(resumen.grupos, "grupo", "grupos")}
         </p>
-        {error !== null && (
-          <p role="alert" className="creador-error">
-            <strong>{error}</strong>
-          </p>
-        )}
-        {fallo && (
-          <p role="alert" className="creador-error">
-            <strong>{MENSAJE_ERROR_GUARDAR}</strong>
-          </p>
-        )}
+        {dePanel === undefined && erroresDeAnadir}
         <button className="primario" type="button" disabled={guardando} onClick={() => void guardar()}>
           Guardar rutina
         </button>

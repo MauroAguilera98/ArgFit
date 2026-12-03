@@ -1611,3 +1611,8 @@ button.creador-anadir {
     transform: translateY(24px);
   }
 }
+
+.tarjeta-rutina-aviso {
+  color: var(--cuidado);
+  font-weight: 600;
+}

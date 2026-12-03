@@ -25,6 +25,7 @@ import {
   leerBloqueados,
   leerRutinasPropias,
   leerRutinaVigente,
+  nombresFaltantes,
   rechazarPropuesta,
 } from "../data/rutinas";
 import {
@@ -58,7 +59,7 @@ import { Resultado } from "../features/evaluacion/Resultado";
 import { TestMovilidad } from "../features/evaluacion/TestMovilidad";
 import { TestPostura } from "../features/evaluacion/TestPostura";
 import { EditarPerfil } from "../features/perfil/EditarPerfil";
-import { MisRutinas } from "../features/plan/MisRutinas";
+import { ErrorEmpezar, MisRutinas, TEXTO_SESION_HOY } from "../features/plan/MisRutinas";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
 
 // El creador y su panel pesan: se bajan al abrirlos y quedan en el caché del service worker (PAR-62, 200 KB de JS inicial).
@@ -249,14 +250,37 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
   );
 }
 
+/** "Empezar" con el error traducido a lo que hay que decirle a la persona (REQ-F4-19, DES-F4-07). */
+async function empezarDicho(base: Base, e: { rutinaId: string; planId: string; versionId: string }): Promise<void> {
+  try {
+    await empezarRutina(base.db, base.generacion, { ...e, ahora: await ahoraEfectiva(base.db) });
+  } catch (error) {
+    const codigo = error instanceof Error ? error.message : "";
+    if (codigo.includes("ARGFIT-F4-SESION-HOY")) throw new ErrorEmpezar(TEXTO_SESION_HOY);
+    if (codigo.includes("ARGFIT-F4-EJERCICIO")) {
+      const faltan = await nombresFaltantes(base.db, e.rutinaId);
+      throw new ErrorEmpezar(
+        `No se puede empezar: falta ${faltan.join(", ") || "un ejercicio"}. Editá la rutina para sacarlo o cambiarlo.`,
+      );
+    }
+    if (codigo.includes("ARGFIT-F4-RUTINA"))
+      throw new ErrorEmpezar(
+        "Esta rutina tiene valores fuera de rango o no tiene entre 1 y 6 días: editala y guardala de nuevo.",
+      );
+    throw error;
+  }
+}
+
 /** Mis rutinas (REQ-F4-19): las rutinas propias guardadas; "Empezar" escribe un plan nuevo con el id generado al tocar. */
 export function MisRutinasRuta({ base }: { base: Base }) {
   const rutinas = useLiveQuery(() => leerRutinasPropias(base.db), [base.db]);
   // Un id por rutina que se está por empezar: un doble toque o un reintento escribe la misma fila (idempotente).
-  const idsEmpezar = useRef(new Map<string, string>());
-  if (rutinas === undefined) return null;
+  const idsEmpezar = useRef(new Map<string, { p: string; v: string }>());
+  const bloqueados = useLiveQuery(() => leerBloqueados(base.db), [base.db]);
+  if (rutinas === undefined || bloqueados === undefined) return null;
   return (
     <MisRutinas
+      bloqueados={bloqueados}
       rutinas={rutinas.map((r) => ({
         id: r.rutina.id,
         nombre: r.rutina.nombre,
@@ -264,9 +288,9 @@ export function MisRutinasRuta({ base }: { base: Base }) {
         activa: r.activa,
       }))}
       alEmpezar={async (rutinaId) => {
-        const planId = idsEmpezar.current.get(rutinaId) ?? nuevoId("p");
-        idsEmpezar.current.set(rutinaId, planId);
-        await empezarRutina(base.db, base.generacion, { rutinaId, planId, ahora: await ahoraEfectiva(base.db) });
+        const ids = idsEmpezar.current.get(rutinaId) ?? { p: nuevoId("p"), v: nuevoId("v") };
+        idsEmpezar.current.set(rutinaId, ids);
+        await empezarDicho(base, { rutinaId, planId: ids.p, versionId: ids.v });
         idsEmpezar.current.delete(rutinaId);
       }}
     />
@@ -279,7 +303,7 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
   const d = useDatos(base);
   const guardadas = useLiveQuery(() => leerRutinasPropias(base.db), [base.db]);
   // Ids de la versión y del plan: se fijan al abrir la pantalla, así un doble toque o un reintento no duplican.
-  const ids = useRef({ v: nuevoId("v"), p: nuevoId("p"), r: nuevoId("propia"), e: nuevoId("p") });
+  const ids = useRef({ v: nuevoId("v"), p: nuevoId("p"), r: nuevoId("propia"), e: nuevoId("p"), ev: nuevoId("v") });
   const perfil = estado.perfil;
   if (
     perfil === null ||
@@ -326,7 +350,6 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
             diasSemana: mismos && vigente !== null ? vigente.plan.diasSemana : diasPropuestos(dias.length),
             ...(vigente?.plan.diasMovilidad === undefined ? {} : { diasMovilidad: vigente.plan.diasMovilidad }),
             ahora: await ahoraEfectiva(base.db),
-            sinPlan: !activaAlGuardar,
           });
         }}
         alDesbloquear={async (ejercicioId) =>
@@ -336,10 +359,10 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
           ? {}
           : {
               alEmpezar: async () =>
-                empezarRutina(base.db, base.generacion, {
+                empezarDicho(base, {
                   rutinaId: existente.rutina.id,
                   planId: ids.current.e,
-                  ahora: await ahoraEfectiva(base.db),
+                  versionId: ids.current.ev,
                 }),
             })}
       />

@@ -11,7 +11,7 @@ import { gruposDeEjercicio } from "../../domain/gruposMusculares";
 import type { DiaRutina } from "../../domain/rutinaPropia";
 import type { EjercicioDeRutina, EjercicioPropio } from "../../domain/tipos";
 import { buscar, crearIndice, propioComoFicha } from "../biblioteca/buscar";
-import { MisRutinas, type RutinaDeLaLista, rutaEditar } from "./MisRutinas";
+import { ErrorEmpezar, MisRutinas, type RutinaDeLaLista, rutaEditar, TEXTO_SESION_HOY } from "./MisRutinas";
 import { RutinaPropia } from "./RutinaPropia";
 
 afterEach(() => {
@@ -114,6 +114,28 @@ describe("crear desde una división o en blanco (REQ-F4-20)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cambiar de división" }));
     expect(nombresDeDias()).toEqual(["Empuje", "Tirón", "Pierna"]);
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("TST-F4-057 si se suman ejercicios después del aviso, el aviso se cierra y al volver a elegir cuenta los ejercicios de ahora", () => {
+    montar();
+    elegir("Torso y pierna");
+    abrirPanel(4);
+    anadir("Sentadilla goblet con mancuerna");
+    anadir("Sentadilla trasera con barra");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+    elegir("Empuje, tirón y pierna");
+    expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toHaveTextContent(/2 ejercicios/);
+
+    abrirPanel(4);
+    anadir("Sentadilla frontal con barra");
+    expect(screen.queryByRole("alertdialog", { name: "Cambiar de división" })).toBeNull();
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+    expect(secciones()).toHaveLength(4);
+
+    elegir("Empuje, tirón y pierna");
+    expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toHaveTextContent(/3 ejercicios/);
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar de división" }));
+    expect(secciones()).toHaveLength(3);
   });
 
   it("TST-F4-057 sin ejercicios que se pierdan, cambiar de división no pregunta y los ejercicios del día i pasan al día i", () => {
@@ -305,9 +327,27 @@ describe("añadir ejercicios sin salir del creador (REQ-F4-22)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(filas(secciones()[0] as HTMLElement)).toHaveLength(1);
     anadir("Sentadilla goblet con mancuerna");
-    fireEvent.click(screen.getByRole("button", { name: "Desbloquear y sumar" }));
+    fireEvent.click(within(panel()).getByRole("button", { name: "Desbloquear y sumar" }));
     await waitFor(() => expect(alDesbloquear).toHaveBeenCalledWith(bloqueado));
     await waitFor(() => expect(filas(secciones()[0] as HTMLElement)).toHaveLength(2));
+  });
+
+  it("TST-F4-060 un error al añadir (más de 30 ejercicios en el día) se ve adentro del panel abierto", () => {
+    montar({
+      inicial: {
+        nombre: "R",
+        dias: [
+          dia(
+            "A",
+            Array.from({ length: 30 }, () => "EJ-001"),
+          ),
+        ],
+      },
+    });
+    abrirPanel(1);
+    anadir("Sentadilla goblet con mancuerna");
+    expect(within(panel()).getByRole("alert")).toHaveTextContent(/hasta 30 ejercicios/);
+    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(30);
   });
 
   it("TST-F4-060 'Listo' cierra el panel y devuelve el foco al botón del día; Escape también", () => {
@@ -434,6 +474,15 @@ describe("resumen fijo y guardar (REQ-F4-23)", () => {
     expect(screen.queryByRole("button", { name: "Empezar esta rutina" })).toBeNull();
   });
 
+  it("TST-F4-005 si 'Empezar esta rutina' no se puede porque hoy ya entrenó, lo dice y no confirma", async () => {
+    const alEmpezar = vi.fn().mockRejectedValue(new ErrorEmpezar(TEXTO_SESION_HOY));
+    montar({ inicial: quince(), activaAlGuardar: false, alEmpezar });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Empezar esta rutina" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Podés empezarla mañana");
+    expect(screen.getByRole("status")).toHaveTextContent(/plan activo no cambió/);
+  });
+
   it("TST-F4-063 si el guardado falla se avisa y no se confirma", async () => {
     montar({ inicial: quince(), alGuardar: vi.fn().mockRejectedValue(new Error("x")) });
     fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
@@ -457,10 +506,14 @@ describe("Mis rutinas (REQ-F4-19)", () => {
       activa: false,
     },
   ];
-  const ver = (lista: RutinaDeLaLista[], alEmpezar = vi.fn().mockResolvedValue(undefined)) => {
+  const ver = (
+    lista: RutinaDeLaLista[],
+    alEmpezar = vi.fn().mockResolvedValue(undefined),
+    bloqueados: string[] = [],
+  ) => {
     render(
       <Router hook={memoryLocation({ path: "/plan/rutinas" }).hook}>
-        <MisRutinas rutinas={lista} alEmpezar={alEmpezar} />
+        <MisRutinas rutinas={lista} alEmpezar={alEmpezar} bloqueados={bloqueados} />
       </Router>,
     );
     return alEmpezar;
@@ -509,6 +562,29 @@ describe("Mis rutinas (REQ-F4-19)", () => {
     ver(rutinas, vi.fn().mockRejectedValue(new Error("x")));
     fireEvent.click(screen.getByRole("button", { name: "Empezar Cuerpo completo" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("TST-F4-054 la tarjeta avisa cuántos ejercicios están pausados por dolor y que en la sesión se cambian por una alternativa", () => {
+    const ids = FUERZA.slice(0, 3);
+    ver([{ id: "r", nombre: "Con dolor", dias: [dia("A", [...ids, ids[0] as string])], activa: false }], undefined, [
+      ids[0] as string,
+      ids[1] as string,
+    ]);
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "2 ejercicios pausados por dolor: en la sesión se cambian por una alternativa",
+    );
+    cleanup();
+    ver([{ id: "r", nombre: "Sin dolor", dias: [dia("A", ids)], activa: false }], undefined, ["EJ-999"]);
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("TST-F4-054 con una sesión de hoy, 'Empezar' dice que se puede mañana y no confirma", async () => {
+    ver(rutinas, vi.fn().mockRejectedValue(new ErrorEmpezar(TEXTO_SESION_HOY)));
+    fireEvent.click(screen.getByRole("button", { name: "Empezar Cuerpo completo" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Podés empezarla mañana: hoy ya entrenaste con tu plan actual",
+    );
     expect(screen.queryByRole("status")).toBeNull();
   });
 

@@ -1,7 +1,7 @@
 // REQ-F4-22 · TST-F4-060 · TST-F4-061 · TASK-F4-10
 // Panel de ejercicios del creador (DES-F4-07): biblioteca y propios con búsqueda por nombre, grupo muscular y tipo, y un
 // "Añadir" por resultado que suma sin cerrar el panel. En móvil es una hoja que sube desde abajo; en ≥ 960 px, una columna.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import { EJERCICIO_PROPIO, GRUPOS, type Grupo, gruposDeEjercicio } from "../../domain/gruposMusculares";
 import { marcasDeRutina } from "../../domain/rutinaPropia";
@@ -31,6 +31,8 @@ type Props = {
   alConfirmarRepetido: () => void;
   alCancelarRepetido: () => void;
   alCerrar: () => void;
+  /** Avisos que no pueden quedar detrás del panel (desbloqueo por dolor, errores al añadir). */
+  avisos?: ReactNode;
 };
 
 export function PanelEjercicios({
@@ -45,6 +47,7 @@ export function PanelEjercicios({
   alConfirmarRepetido,
   alCancelarRepetido,
   alCerrar,
+  avisos,
 }: Props) {
   const [texto, setTexto] = useState("");
   const [tipo, setTipo] = useState("");
@@ -151,6 +154,7 @@ export function PanelEjercicios({
           ))}
         </fieldset>
       </div>
+      {avisos}
       {repetido !== null && (
         <div role="alertdialog" aria-label="Ejercicio repetido" className="creador-aviso">
           <p>
