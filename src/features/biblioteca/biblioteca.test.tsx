@@ -1,4 +1,4 @@
-// REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02
+// REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -121,5 +121,38 @@ describe("la ficha (REQ-F2-05)", () => {
   it("TST-F2-020 un ejercicio retirado se ve con la marca 'retirado'", () => {
     render(<Ficha ejercicio={ej("EJ-003")} perfil={perfil()} bloqueados={[]} retirado />);
     expect(screen.getByText(/retirado/i)).toBeInTheDocument();
+  });
+});
+
+describe("filtro de tipo visible (REQ-F2-11)", () => {
+  const ver = () =>
+    render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={vi.fn()} biblioteca={BIBLIOTECA} />);
+
+  it("TST-F2-024 las cuatro opciones se ven juntas, elegir 'Movilidad' filtra y queda marcada para el lector", () => {
+    ver();
+    const grupo = screen.getByRole("group", { name: "Tipo" });
+    const radios = within(grupo).getAllByRole("radio");
+    expect(radios.map((r) => (r as HTMLInputElement).labels?.[0]?.textContent)).toEqual([
+      "Todos",
+      "Fuerza",
+      "Movilidad",
+      "Postura",
+    ]);
+    expect(within(grupo).getByRole("radio", { name: "Todos" })).toBeChecked();
+    fireEvent.click(within(grupo).getByRole("radio", { name: "Movilidad" }));
+    expect(within(grupo).getByRole("radio", { name: "Movilidad" })).toBeChecked();
+    const lista = screen.getAllByRole("listitem");
+    expect(lista.length).toBeGreaterThan(0);
+    expect(lista.every((li) => /^.*Movilidad · /.test(li.textContent ?? ""))).toBe(true);
+  });
+
+  it("TST-F2-025 una búsqueda sin coincidencias en 'Postura' avisa y deja crear uno propio; 'Todos' vuelve la lista", () => {
+    ver();
+    fireEvent.click(screen.getByRole("radio", { name: "Postura" }));
+    fireEvent.change(screen.getByLabelText("Buscar ejercicio"), { target: { value: "sentadilla trasera" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No encontramos ese ejercicio");
+    expect(screen.getByRole("button", { name: "Crear un ejercicio propio" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Todos" }));
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
   });
 });

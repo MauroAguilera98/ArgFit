@@ -119,7 +119,7 @@ for (const esquema of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: esquema });
     await llegarAlPlan(page);
     expect(await revisar(page), "plan").toEqual([]);
-    await page.getByRole("link", { name: "Ir a la sesión de hoy" }).focus();
+    await page.getByRole("link", { name: "Empezar sesión" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Empezar" })).toBeVisible();
     expect(await revisar(page), "previa").toEqual([]);
@@ -146,7 +146,7 @@ test("TST-F5-034 un valor inválido deja un aviso con el rango válido, ligado a
   page,
 }) => {
   await llegarAlPlan(page);
-  await page.getByRole("link", { name: "Ir a la sesión de hoy" }).click();
+  await page.getByRole("link", { name: "Empezar sesión" }).click();
   await page.getByRole("button", { name: "Empezar" }).click();
   const reps = page.getByLabel(/^Repeticiones/).first();
   await reps.fill("0");

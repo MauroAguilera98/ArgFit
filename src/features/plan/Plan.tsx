@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13
+// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
 import { type ReactNode, useMemo, useState } from "react";
@@ -13,8 +13,26 @@ import {
   cierrePostura,
   indiceMasCorta,
 } from "../../domain/calentamiento";
-import { diasDeMovilidad, diasPropuestos, moverSesion, NOMBRES_DIA, sesionDeHoy, vistaSemana } from "../../domain/dias";
-import { avisoDias, DIAS_MAX, DIAS_MIN, diasRecomendados, diasValidos, minutosDe, tiposPara } from "../../domain/plan";
+import {
+  diasDeMovilidad,
+  diasPropuestos,
+  type EstadoDia,
+  estadoDeDia,
+  moverSesion,
+  NOMBRES_DIA,
+  sesionDeHoy,
+  vistaSemana,
+} from "../../domain/dias";
+import {
+  avisoDias,
+  DIAS_MAX,
+  DIAS_MIN,
+  diasRecomendados,
+  diasValidos,
+  duracionSeg,
+  minutosDe,
+  tiposPara,
+} from "../../domain/plan";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import {
   type PerfilRecomendaciones,
@@ -26,6 +44,7 @@ import { ejerciciosDeHoy } from "../../domain/rutinaPropia";
 import { diaLogico, semanaDe, sumarDias } from "../../domain/tiempo";
 import type {
   Confirmacion,
+  DiaLogico,
   EjercicioPropio,
   Plan as PlanGuardado,
   TestFisico,
@@ -49,6 +68,8 @@ export type DatosPlan = {
   sesionDeHoy?: "en curso" | "terminada" | null;
   /** REQ-F4-17: sesiones de fuerza hechas y planificadas en la semana en curso (de `contarSemana`). */
   semanaActual?: { hechas: number; planificadas: number } | null;
+  /** REQ-F4-18: los días lógicos de esta semana con una sesión de fuerza hecha (regla de F8, `sesionHecha`). */
+  diasHechos?: readonly DiaLogico[];
 };
 
 export type ServiciosPlan = {
@@ -251,6 +272,51 @@ function Semana({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
   );
 }
 
+/** Lo que se ve debajo de cada letra (entra en 44 px); el lector de pantalla oye el estado completo. */
+const ESTADO_CORTO: Record<EstadoDia, string> = {
+  hecha: "hecha",
+  hoy: "hoy",
+  pendiente: "falta",
+  "ya pasó": "pasó",
+  descanso: "libre",
+  "movilidad opcional": "mov.",
+};
+
+const INICIAL_DIA = ["L", "M", "X", "J", "V", "S", "D"] as const;
+
+/** REQ-F4-18: la semana en una fila de siete días, con el estado de cada uno escrito (no solo de color). */
+function SemanaCompacta({ datos }: Pick<Props, "datos">) {
+  const { vigente, ahora, diasHechos = [] } = datos;
+  if (vigente === null) return null;
+  const hoy = diaLogico(ahora);
+  const vista = vistaSemana(semanaDe(ahora), vigente.plan, diasDeMovilidad(vigente.plan.diasSemana));
+  return (
+    <section aria-labelledby="titulo-semana-corta" className="tarjeta">
+      <h2 id="titulo-semana-corta">Esta semana</h2>
+      <ol className="semana-corta">
+        {vista.map((d) => {
+          const estado = estadoDeDia(d, hoy, diasHechos);
+          return (
+            <li
+              key={d.diaLogico}
+              data-estado={estado}
+              aria-current={d.diaLogico === hoy ? "date" : undefined}
+              aria-label={`${NOMBRES_DIA[d.numero - 1]}: ${estado}${d.diaLogico === hoy && estado !== "hoy" ? " (hoy)" : ""}`}
+            >
+              <span className="semana-letra" aria-hidden="true">
+                {INICIAL_DIA[d.numero - 1]}
+              </span>
+              <span className="semana-estado" aria-hidden="true">
+                {ESTADO_CORTO[estado]}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 /** El siguiente paso con un plan elegido (REQ-F4-15, REQ-F4-16): retomar, entrenar, el test o el personaje. */
 export function pasoSiguiente(
   hayPlan: boolean,
@@ -316,9 +382,31 @@ function Hoy({ datos }: Pick<Props, "datos">) {
     confirmaciones,
     propios,
   );
+  const duracion = minutos(
+    duracionSeg(
+      sesion.ejercicios.map((x) => x.ejercicio),
+      cierre !== null,
+    ),
+  );
   return (
-    <section aria-labelledby="titulo-hoy">
+    <section aria-labelledby="titulo-hoy" className="tarjeta sesion-hoy">
       <h2 id="titulo-hoy">Sesión de hoy: {dia?.nombre ?? "Sesión"}</h2>
+      <ul className="chips" aria-label="Incluye">
+        <li className="chip">Fuerza</li>
+        {calentamiento.ejercicios.length > 0 && <li className="chip">Movilidad</li>}
+        {cierre !== null && <li className="chip">Postura</li>}
+      </ul>
+      <p className="sesion-datos">
+        <strong>{duracion} min</strong> · {sesion.ejercicios.length}{" "}
+        {sesion.ejercicios.length === 1 ? "ejercicio" : "ejercicios"}
+      </p>
+      {estadoHoy === "terminada" ? (
+        <p role="status">Ya terminaste esta sesión hoy.</p>
+      ) : (
+        <Link href="/sesion" className="primario">
+          {estadoHoy === "en curso" ? "Retomar la sesión de hoy" : "Empezar sesión"}
+        </Link>
+      )}
       <h3>Calentamiento ({minutos(calentamiento.duracionSeg)} min)</h3>
       {calentamiento.aviso !== null && (
         <p role="status">
@@ -335,22 +423,13 @@ function Hoy({ datos }: Pick<Props, "datos">) {
           </li>
         ))}
       </ul>
-      {estadoHoy === "terminada" ? (
-        <p role="status">Ya terminaste esta sesión hoy.</p>
-      ) : (
-        <p>
-          <Link href="/sesion" style={enlace}>
-            {estadoHoy === "en curso" ? "Retomar la sesión de hoy" : "Ir a la sesión de hoy"}
-          </Link>
-        </p>
-      )}
       <h3>Ejercicios</h3>
       {sesion.avisos.map((a) => (
         <p key={a} role="status">
           {a}
         </p>
       ))}
-      <ul>
+      <ol className="ejercicios-hoy">
         {sesion.ejercicios.map(({ ejercicio: e, marca }) => (
           <li key={e.ejercicioId}>
             {nombre(e.ejercicioId, propios)} · {e.series} × {e.repsMin} a {e.repsMax}
@@ -365,7 +444,7 @@ function Hoy({ datos }: Pick<Props, "datos">) {
             )}
           </li>
         ))}
-      </ul>
+      </ol>
       {cierre !== null && (
         <>
           <h3>Cierre de postura ({minutos(cierre.duracionSeg)} min)</h3>
@@ -423,17 +502,24 @@ export function Plan({ datos, servicios, avisos, alAceptarNueva }: Props) {
     [perfil, rutina, tests, bloqueados, confirmaciones],
   );
   return (
-    <main style={pantalla}>
+    <main style={vigente === null ? pantalla : { ...pantalla, maxWidth: 960 }}>
       {avisos}
       <h1>Tu plan</h1>
       {vigente === null ? (
         <ElegirTipo datos={datos} servicios={servicios} />
       ) : (
         <>
-          {datos.semanaActual != null && (
-            <Goniometro hechas={datos.semanaActual.hechas} planificadas={datos.semanaActual.planificadas} />
-          )}
-          <Hoy datos={datos} />
+          <div className="plan-columnas">
+            <div className="plan-lateral">
+              {datos.semanaActual != null && (
+                <Goniometro hechas={datos.semanaActual.hechas} planificadas={datos.semanaActual.planificadas} />
+              )}
+              <SemanaCompacta datos={datos} />
+            </div>
+            <div className="plan-sesion">
+              <Hoy datos={datos} />
+            </div>
+          </div>
           <Semana datos={datos} servicios={servicios} />
           <Movilidad datos={datos} />
           {rutina !== null && (

@@ -1,4 +1,4 @@
-// REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02
+// REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02
 // Lista de la biblioteca con búsqueda, filtros y marca de carga alta para las zonas declaradas (DES-F2-02, DES-F2-03).
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
@@ -21,8 +21,16 @@ type Props = {
   biblioteca?: readonly Ejercicio[];
 };
 
+const TIPOS_VISIBLES = [
+  { valor: "", texto: "Todos" },
+  { valor: "fuerza", texto: "Fuerza" },
+  { valor: "movilidad", texto: "Movilidad" },
+  { valor: "postura", texto: "Postura" },
+] as const;
+
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 const FILTROS: { clave: keyof Filtros; etiqueta: string }[] = [
-  { clave: "tipo", etiqueta: "Tipo" },
   { clave: "patron", etiqueta: "Patrón" },
   { clave: "musculo", etiqueta: "Músculo" },
   { clave: "equipo", etiqueta: "Equipo" },
@@ -69,6 +77,24 @@ export function Biblioteca({
           autoComplete="off"
         />
       </label>
+      <fieldset className="chips-tipo">
+        <legend>Tipo</legend>
+        {TIPOS_VISIBLES.map((t) => (
+          <label key={t.valor} className="chip-opcion">
+            <input
+              type="radio"
+              name="tipo-ejercicio"
+              value={t.valor}
+              checked={(filtros.tipo ?? "") === t.valor}
+              onChange={() => {
+                const { tipo: _quitado, ...resto } = filtros;
+                setFiltros(t.valor === "" ? resto : { ...resto, tipo: t.valor });
+              }}
+            />
+            <span>{t.texto}</span>
+          </label>
+        ))}
+      </fieldset>
       <div
         style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", marginTop: 8 }}
       >
@@ -76,7 +102,7 @@ export function Biblioteca({
           <label key={clave} style={{ display: "grid", gap: 4 }}>
             {etiqueta}
             <select
-              style={campo}
+              style={{ ...campo, width: "100%", minWidth: 0 }}
               value={filtros[clave] ?? ""}
               onChange={(e) => {
                 const { [clave]: _quitado, ...resto } = filtros;
@@ -106,15 +132,15 @@ export function Biblioteca({
             const choca = cargaAltaPara(e, zonas);
             const alt = abiertas.has(e.id) ? alternativaPara(e, zonas, perfil, bloqueados, null, biblioteca) : null;
             return (
-              <li key={e.id} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
+              <li key={e.id} className="tarjeta">
                 <Link
                   href={`/biblioteca/${e.id}`}
                   style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}
                 >
                   {e.nombre}
                 </Link>
-                <div>
-                  {e.tipo} · {e.patron} · {e.equipo}
+                <div className="texto-suave">
+                  {mayuscula(e.tipo)} · {e.patron} · {e.equipo}
                 </div>
                 {choca.length > 0 && (
                   <div>
