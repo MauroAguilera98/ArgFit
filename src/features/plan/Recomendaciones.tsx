@@ -1,4 +1,4 @@
-// REQ-F4-08 · REQ-F3-08 · REQ-F4-13 · TST-F4-018 · TST-F4-019 · TST-F4-020 · TST-F4-034 · TASK-F4-04
+// REQ-F4-06 · REQ-F4-08 · REQ-F3-08 · REQ-F4-13 · TST-F4-018 · TST-F4-019 · TST-F4-020 · TST-F4-034 · TST-F4-068 · TASK-F4-04 · TASK-F4-11
 // Propuestas del plan (DES-F4-06): cada una se acepta o rechaza por separado y la rutina no cambia sola. La UI muestra y
 // pide; las reglas están en `domain/recomendaciones.ts`.
 import { useState } from "react";
@@ -6,6 +6,7 @@ import { nombreDe } from "../../catalogo/biblioteca";
 import { TIPOS } from "../../catalogo/plantillas";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { MotivoCambio, Propuesta } from "../../domain/recomendaciones";
+import { IconoAtencion } from "../../ui/Iconos";
 import { boton, lista } from "../estilos";
 
 type Props = {
@@ -67,7 +68,14 @@ export function Recomendaciones({ propuestas, alAceptar, alRechazar }: Props) {
       <ul style={lista}>
         {propuestas.map((p) => (
           <li key={p.id} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
-            <p style={{ margin: "0 0 8px" }}>{texto(p)}</p>
+            <p style={{ margin: "0 0 8px" }}>
+              {p.tipo === "sumar-patron" && (
+                <>
+                  <IconoAtencion className="icono-atencion" />{" "}
+                </>
+              )}
+              {texto(p)}
+            </p>
             {p.tipo === "sumar-patron" && p.sugerencias.length > 1 && (
               <label style={{ display: "block", marginBottom: 8 }}>
                 Ejercicio a sumar

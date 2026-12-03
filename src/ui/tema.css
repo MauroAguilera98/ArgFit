@@ -48,6 +48,7 @@
   --primario: #f2b705;
   --sobre-primario: #0f1b2d;
   --peligro: #b42318;
+  --atencion: #b7791f;
   --cuidado: #8a5a00;
   --bien: #1f7a3d;
   --sombra: 0 1px 2px rgb(15 27 45 / 0.08), 0 2px 8px rgb(15 27 45 / 0.06);
@@ -72,6 +73,7 @@
     --primario: #f2b705;
     --sobre-primario: #0f1b2d;
     --peligro: #ff8a80;
+    --atencion: #f2b705;
     --cuidado: #f2b705;
     --bien: #6fd69a;
     --sombra: 0 1px 2px rgb(0 0 0 / 0.4);
@@ -91,6 +93,7 @@
   --primario: #f2b705;
   --sobre-primario: #0f1b2d;
   --peligro: #ff8a80;
+  --atencion: #f2b705;
   --cuidado: #f2b705;
   --bien: #6fd69a;
   --sombra: 0 1px 2px rgb(0 0 0 / 0.4);
@@ -1372,7 +1375,8 @@ button.creador-division {
 .creador-dia-acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  justify-content: center;
+  gap: 16px;
   margin: 8px 0;
 }
 
@@ -1424,8 +1428,58 @@ button.creador-division {
 
 .creador-ejercicio-acciones {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* Botones de ícono: 44 × 44, ícono centrado, foco visible por el estilo general de button. */
+.creador-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+}
+
+.icono-atencion {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.2em;
+  color: var(--atencion);
+}
+
+.creador-elegidos {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.creador-elegidos summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.creador-elegidos ul {
+  display: grid;
   gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.creador-elegidos li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .creador-dias-extra {

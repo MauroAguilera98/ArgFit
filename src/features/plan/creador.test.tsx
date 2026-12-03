@@ -1,4 +1,4 @@
-// REQ-F4-03 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TASK-F4-10
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -7,9 +7,10 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import { DIVISIONES } from "../../domain/creadorRutina";
-import { gruposDeEjercicio } from "../../domain/gruposMusculares";
+import { gruposDeEjercicio, parteDelCuerpo } from "../../domain/gruposMusculares";
 import type { DiaRutina } from "../../domain/rutinaPropia";
 import type { EjercicioDeRutina, EjercicioPropio } from "../../domain/tipos";
+import css from "../../ui/tema.css?raw";
 import { buscar, crearIndice, propioComoFicha } from "../biblioteca/buscar";
 import { ErrorEmpezar, MisRutinas, type RutinaDeLaLista, rutaEditar, TEXTO_SESION_HOY } from "./MisRutinas";
 import { RutinaPropia } from "./RutinaPropia";
@@ -284,34 +285,44 @@ describe("añadir ejercicios sin salir del creador (REQ-F4-22)", () => {
     expect(within(fila).queryByLabelText("Reps mín.")).toBeNull();
   });
 
-  it("TST-F4-060 el botón dice 'Añadido' un momento y vuelve a 'Añadir'", () => {
+  it("TST-F4-060 el botón dice 'Añadido' un momento y después el ejercicio pasa a 'Ya elegidos'", () => {
     vi.useFakeTimers();
     abrirPierna();
     const boton = within(panel()).getByRole("button", { name: "Añadir Sentadilla goblet con mancuerna" });
     fireEvent.click(boton);
     expect(boton).toHaveTextContent("Añadido");
+    expect(boton).toBeDisabled();
     act(() => {
       vi.advanceTimersByTime(1600);
     });
-    expect(boton).toHaveTextContent("Añadir");
+    expect(within(panel()).queryByRole("button", { name: /^Añad.* Sentadilla goblet con mancuerna$/ })).toBeNull();
+    expect(within(panel()).getByText("Ya elegidos (1)")).toBeInTheDocument();
   });
 
-  it("TST-F4-061 añadir un ejercicio que ya está en el día avisa y solo lo suma si confirma", () => {
-    montar({ inicial: { nombre: "R", dias: [dia("Pierna", [idDe("Sentadilla goblet con mancuerna")])] } });
+  it("TST-F4-061 el ejercicio que el día ya tiene no está en la lista general y aparece en 'Ya elegidos (1)', donde se puede quitar", () => {
+    const goblet = "Sentadilla goblet con mancuerna";
+    montar({ inicial: { nombre: "R", dias: [dia("Pierna", [idDe(goblet)])] } });
     abrirPanel(1);
-    anadir("Sentadilla goblet con mancuerna");
-    expect(within(panel()).getByRole("alertdialog", { name: "Ejercicio repetido" })).toHaveTextContent(
-      /ya está en Pierna/,
-    );
-    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(1);
-    fireEvent.click(within(panel()).getByRole("button", { name: "No sumarlo" }));
-    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(1);
-    expect(within(panel()).queryByRole("alertdialog")).toBeNull();
+    expect(within(panel()).queryByRole("button", { name: `Añadir ${goblet}` })).toBeNull();
+    const elegidos = within(panel()).getByText("Ya elegidos (1)").closest("details") as HTMLDetailsElement;
+    expect(elegidos).toHaveClass("creador-elegidos");
+    expect(elegidos.open).toBe(true);
+    expect(within(elegidos).getByText(goblet)).toBeInTheDocument();
+    fireEvent.click(within(elegidos).getByRole("button", { name: `Quitar ${goblet}` }));
+    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(0);
+    expect(within(panel()).getByText("Ya elegidos (0)").closest("details")).not.toHaveAttribute("open");
+    expect(within(panel()).getByRole("button", { name: `Añadir ${goblet}` })).toBeInTheDocument();
+  });
 
-    anadir("Sentadilla goblet con mancuerna");
-    fireEvent.click(within(panel()).getByRole("button", { name: "Sumar igual" }));
-    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(2);
-    expect(within(panel()).queryByRole("alertdialog")).toBeNull();
+  it("TST-F4-061 quitar desde 'Ya elegidos' saca una sola aparición cuando el ejercicio está repetido", () => {
+    const goblet = idDe("Sentadilla goblet con mancuerna");
+    montar({ inicial: { nombre: "R", dias: [dia("Pierna", [goblet, goblet])] } });
+    abrirPanel(1);
+    const elegidos = within(panel())
+      .getByText(/^Ya elegidos/)
+      .closest("details") as HTMLElement;
+    fireEvent.click(within(elegidos).getByRole("button", { name: /^Quitar Sentadilla goblet/ }));
+    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(1);
   });
 
   it("TST-F4-060 un ejercicio bloqueado por dolor pasa por el desbloqueo: sin confirmar no se suma, con confirmar sí", async () => {
@@ -593,5 +604,111 @@ describe("Mis rutinas (REQ-F4-19)", () => {
     expect(screen.getByRole("link", { name: "Crear mi primera rutina" })).toHaveAttribute("href", "/plan/rutina");
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: /Empezar/ })).toBeNull();
+  });
+});
+
+describe("acciones con íconos, partes del cuerpo y avisos (REQ-F4-06, REQ-F4-21, REQ-F4-22)", () => {
+  const tres = () => [idDe("Press banca con barra"), idDe("Sentadilla goblet con mancuerna"), "EJ-001"];
+  const filaDe = (n: number) => filas(secciones()[0] as HTMLElement)[n] as HTMLElement;
+
+  it("TST-F4-064 la fila de un ejercicio tiene subir, bajar y quitar como botones de ícono con nombre accesible, en una fila centrada", () => {
+    montar({ inicial: { nombre: "R", dias: [dia("A", tres())] } });
+    const nombre = within(filaDe(1)).getAllByRole("strong")[0]?.textContent ?? "";
+    const acciones = within(filaDe(1)).getByRole("button", { name: `Subir ${nombre}` }).parentElement as HTMLElement;
+    expect(acciones).toHaveClass("creador-ejercicio-acciones");
+    expect(
+      within(acciones)
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label")),
+    ).toEqual([`Subir ${nombre}`, `Bajar ${nombre}`, `Quitar ${nombre}`]);
+    for (const b of within(acciones).getAllByRole("button")) {
+      expect(b.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+      expect(b.textContent).toBe("");
+    }
+    const regla = css.match(/\.creador-ejercicio-acciones\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(regla).toMatch(/justify-content:\s*center/);
+    expect(regla).toMatch(/gap:\s*16px/);
+    expect(css).toMatch(/\.creador-icono\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/);
+    expect(within(acciones).getByRole("button", { name: `Quitar ${nombre}` })).toHaveClass("peligro");
+  });
+
+  it("TST-F4-064 los botones del día (subir, bajar y quitar) también son íconos con su nombre accesible", () => {
+    montar({ inicial: { nombre: "R", dias: [dia("A", ["EJ-001"]), dia("B", ["EJ-006"])] } });
+    const seccion = secciones()[0] as HTMLElement;
+    for (const n of ["Subir el día A", "Bajar el día A", "Quitar el día A"]) {
+      const b = within(seccion).getByRole("button", { name: n });
+      expect(b.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+      expect(b.textContent).toBe("");
+    }
+    expect(css).toMatch(/\.creador-dia-acciones[^{]*\{[^}]*justify-content:\s*center/);
+  });
+
+  it("TST-F4-065 la flecha hacia arriba del primero y la flecha hacia abajo del último están deshabilitadas", () => {
+    montar({ inicial: { nombre: "R", dias: [dia("A", tres())] } });
+    const nombreDe = (n: number) => within(filaDe(n)).getAllByRole("strong")[0]?.textContent ?? "";
+    expect(within(filaDe(0)).getByRole("button", { name: `Subir ${nombreDe(0)}` })).toBeDisabled();
+    expect(within(filaDe(0)).getByRole("button", { name: `Bajar ${nombreDe(0)}` })).toBeEnabled();
+    expect(within(filaDe(2)).getByRole("button", { name: `Bajar ${nombreDe(2)}` })).toBeDisabled();
+    expect(within(filaDe(2)).getByRole("button", { name: `Subir ${nombreDe(2)}` })).toBeEnabled();
+  });
+
+  const unoDe = (tipo: "movilidad" | "postura", patron?: string) => {
+    const e = BIBLIOTECA.find((x) => x.tipo === tipo && (patron === undefined || x.patron === patron));
+    if (e === undefined) throw new Error(`falta un ejercicio de ${tipo}`);
+    return e;
+  };
+
+  it("TST-F4-066 en el panel, movilidad dice 'Movilidad · <zona>' y postura 'Postura · <músculo>', y la fila del día también", () => {
+    const cadera = unoDe("movilidad", "cadera");
+    const postura = unoDe("postura");
+    montar();
+    elegir("En blanco");
+    abrirPanel(1);
+    fireEvent.change(within(panel()).getByLabelText("Tipo"), { target: { value: "movilidad" } });
+    const filaCadera = within(panel()).getByText(cadera.nombre).closest("li") as HTMLElement;
+    expect(filaCadera).toHaveTextContent(`Movilidad · ${parteDelCuerpo(cadera)}`);
+    expect(filaCadera).toHaveTextContent("Movilidad · Cadera");
+    fireEvent.change(within(panel()).getByLabelText("Tipo"), { target: { value: "postura" } });
+    const filaPostura = within(panel()).getByText(postura.nombre).closest("li") as HTMLElement;
+    expect(filaPostura).toHaveTextContent(`Postura · ${parteDelCuerpo(postura)}`);
+    anadir(postura.nombre);
+    expect(filaDe(0)).toHaveTextContent(`Postura · ${parteDelCuerpo(postura)}`);
+    expect(filaDe(0)).not.toHaveTextContent(/^Movilidad$/);
+  });
+
+  it("TST-F4-067 los grupos del panel no incluyen 'Movilidad' y el tipo 'Movilidad' sigue en el filtro de tipo", () => {
+    montar();
+    elegir("En blanco");
+    abrirPanel(1);
+    const chips = within(within(panel()).getByRole("group", { name: "Grupo muscular" })).getAllByRole("button");
+    expect(chips.length).toBeGreaterThan(0);
+    expect(chips.map((c) => c.textContent)).not.toContain("Movilidad");
+    expect(
+      within(within(panel()).getByLabelText("Tipo")).getByRole("option", { name: "Movilidad" }),
+    ).toBeInTheDocument();
+  });
+
+  const cinco = () =>
+    ["empuje", "tirón", "piernas", "bisagra de cadera", "core"].map((p) => {
+      const e = BIBLIOTECA.find((x) => x.tipo === "fuerza" && x.patron === p);
+      if (e === undefined) throw new Error(`falta un ejercicio de ${p}`);
+      return e.id;
+    });
+
+  it("TST-F4-068 cada aviso 'A tu semana le falta …' empieza con el triángulo de atención y el texto sigue ahí", () => {
+    const sinBisagra = cinco().filter((id) => BIBLIOTECA.find((e) => e.id === id)?.patron !== "bisagra de cadera");
+    montar({ inicial: { nombre: "R", dias: [dia("A", sinBisagra)] } });
+    const avisos = within(screen.getByRole("region", { name: "Patrones que faltan" })).getAllByRole("status");
+    expect(avisos).toHaveLength(1);
+    const aviso = avisos[0] as HTMLElement;
+    expect(aviso.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    expect(aviso.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(aviso).toHaveTextContent("A tu semana le falta bisagra de cadera");
+  });
+
+  it("TST-F4-069 con los 5 patrones no aparece ningún aviso ni triángulo de atención", () => {
+    montar({ inicial: { nombre: "R", dias: [dia("A", cinco())] } });
+    expect(screen.queryByRole("region", { name: "Patrones que faltan" })).toBeNull();
+    expect(screen.queryByText(/A tu semana le falta/)).toBeNull();
   });
 });

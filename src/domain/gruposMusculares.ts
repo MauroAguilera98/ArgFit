@@ -1,4 +1,4 @@
-// REQ-F4-19 · REQ-F4-21 · REQ-F10-09 · TST-F4-058 · TST-F10-017 · TASK-F4-09
+// REQ-F4-19 · REQ-F4-21 · REQ-F4-22 · REQ-F10-09 · TST-F4-058 · TST-F4-066 · TST-F10-017 · TASK-F4-09 · TASK-F4-11
 // Grupos musculares (DES-F4-07): 11 grupos y una tabla fija músculo → grupo para toda la biblioteca. El grupo principal de un
 // ejercicio es el del primer músculo de su ficha [SUPUESTO: la biblioteca lista primero el músculo principal]; los demás son
 // secundarios. Funciones puras: las usan el creador de rutinas y Evolución.
@@ -94,4 +94,16 @@ const FICHA_POR_ID: ReadonlyMap<string, Ejercicio> = new Map(BIBLIOTECA.map((e) 
 export function gruposDeId(id: string): GruposDeEjercicio | null {
   const ficha = FICHA_POR_ID.get(id);
   return ficha === undefined ? null : gruposDeEjercicio(ficha);
+}
+
+const capitalizar = (t: string): string => (t === "" ? t : t.charAt(0).toUpperCase() + t.slice(1));
+
+/**
+ * De qué parte del cuerpo es un ejercicio que no es de fuerza (DES-F4-07): en movilidad, la zona de la ficha (`patron`);
+ * en postura, su primer músculo. Con la primera letra en mayúscula. Fuerza: `null` (ahí va el grupo muscular).
+ */
+export function parteDelCuerpo(e: Pick<Ejercicio, "tipo" | "patron" | "musculos">): string | null {
+  if (e.tipo === "movilidad") return capitalizar(e.patron.trim());
+  if (e.tipo === "postura") return capitalizar((e.musculos[0] ?? "").trim());
+  return null;
 }
