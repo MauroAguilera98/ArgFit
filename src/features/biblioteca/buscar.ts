@@ -1,5 +1,7 @@
+// REQ-F4-22 · TST-F4-060 · TASK-F4-10
 // REQ-F2-04 · REQ-F2-07 · TST-F2-008 · TST-F2-009 · TASK-F2-02
 // Búsqueda por nombre sin mayúsculas ni tildes y filtros combinados con Y (DES-F2-03). Pura y en memoria.
+import { gruposDeEjercicio } from "../../domain/gruposMusculares";
 import { ZONA_NINGUNA } from "../../domain/puedeEntrenar";
 import type { Ejercicio, EjercicioPropio } from "../../domain/tipos";
 
@@ -20,8 +22,13 @@ export type Filtros = {
   /** Zona de movilidad. [SUPUESTO] es el `patron` de los ejercicios de movilidad (cadera, hombros, etc.). */
   zona?: string;
 };
+/** Los filtros de la biblioteca más el de grupo muscular del panel del creador (DES-F4-07). */
+export type FiltrosConGrupo = Filtros & {
+  /** Deja los ejercicios cuyo grupo principal es uno de estos. Vacío = todos. */
+  grupos?: readonly string[];
+};
 
-type Entrada = { ejercicio: Ejercicio; nombre: string; musculos: string[] };
+type Entrada = { ejercicio: Ejercicio; nombre: string; musculos: string[]; grupo: string | null };
 export type Indice = readonly Entrada[];
 
 /** Se arma una vez al cargar la biblioteca. */
@@ -30,11 +37,15 @@ export function crearIndice(lista: readonly Ejercicio[]): Indice {
     ejercicio,
     nombre: normalizar(ejercicio.nombre),
     musculos: ejercicio.musculos.map(normalizar),
+    // Un ejercicio de fuerza sin músculos (los propios) no tiene grupo: queda afuera cuando se filtra por grupo.
+    grupo:
+      ejercicio.tipo === "fuerza" && ejercicio.musculos.length === 0 ? null : gruposDeEjercicio(ejercicio).principal,
   }));
 }
 
-export function buscar(indice: Indice, texto: string, filtros: Filtros = {}): Ejercicio[] {
+export function buscar(indice: Indice, texto: string, filtros: FiltrosConGrupo = {}): Ejercicio[] {
   const q = normalizar(texto);
+  const grupos = filtros.grupos ?? [];
   const musculo = filtros.musculo === undefined || filtros.musculo === "" ? null : normalizar(filtros.musculo);
   return indice
     .filter((e) => {
@@ -45,6 +56,7 @@ export function buscar(indice: Indice, texto: string, filtros: Filtros = {}): Ej
       if (filtros.equipo && x.equipo !== filtros.equipo) return false;
       if (filtros.zona && !(x.tipo === "movilidad" && x.patron === filtros.zona)) return false;
       if (musculo !== null && !e.musculos.includes(musculo)) return false;
+      if (grupos.length > 0 && (e.grupo === null || !grupos.includes(e.grupo))) return false;
       return true;
     })
     .map((e) => e.ejercicio);

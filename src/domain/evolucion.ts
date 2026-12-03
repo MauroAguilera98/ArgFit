@@ -1,11 +1,23 @@
+// REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-004 · TST-F10-005 · TST-F10-006 · TST-F10-007 · TST-F10-008 · TASK-F10-01
 // Datos de cada gráfico de evolución (DES-F10-01). Funciones puras que recorren arrays en memoria y devuelven puntos
 // `{ fecha, valor, etiqueta }` ya filtrados por el rango elegido, contado hacia atrás desde la hora efectiva. Enteros.
 import { type Rango, rangoDe } from "./atributos";
+import { EJERCICIO_PROPIO, GRUPOS, type GruposDeEjercicio, gruposDeId } from "./gruposMusculares";
 import { completos, zonasDeMovilidad } from "./retest";
-import { estadoSemana, inicioDeDia } from "./semana";
+import { enPausa, estadoSemana, type HechosSemana, inicioDeDia } from "./semana";
 import { diaLogico, diasEntre, horaEfectiva, semanaDe, sumarDias } from "./tiempo";
-import type { Atributo, DiaLogico, PuntajeMedido, Serie, TestFisico, Unidad } from "./tipos";
+import type {
+  Atributo,
+  DiaLogico,
+  Pausa,
+  PuntajeMedido,
+  Serie,
+  Sesion,
+  TestFisico,
+  Unidad,
+  VersionRutina,
+} from "./tipos";
 import { centesimasALb } from "./unidades";
 import { motivosInvalidos } from "./validacion";
 import { type HechosXp, xpTotal } from "./xp";
@@ -85,6 +97,18 @@ export function testsPorMes(tests: readonly TestFisico[]): MesDeTest[] {
   return salida;
 }
 
+/**
+ * Las series de trabajo de un ejercicio que sirven para contar (sin las marcadas para revisión, DES-D2-04): un ejercicio
+ * por segundos valida el tiempo y el resto las repeticiones. Lo comparten la carga por ejercicio y las series por grupo.
+ */
+function validasDe(propias: readonly Serie[]): { porSegundos: boolean; validas: Serie[] } {
+  const porSegundos = propias.length > 0 && propias.every((s) => s.segundos !== null && s.reps === null);
+  return {
+    porSegundos,
+    validas: propias.filter((s) => motivosInvalidos(s, porSegundos ? "segundos" : "kg").length === 0),
+  };
+}
+
 export type SerieEjercicio = {
   tipo: "1rm" | "reps" | "segundos";
   unidad: Unidad;
@@ -114,8 +138,7 @@ export function serieEjercicio(
 ): SerieEjercicio {
   const desde = desdeDe(rango, ahoraEf);
   const propias = series.filter((s) => s.ejercicioId === ejercicioId && !s.calentamiento);
-  const porSegundos = propias.length > 0 && propias.every((s) => s.segundos !== null && s.reps === null);
-  const validas = propias.filter((s) => motivosInvalidos(s, porSegundos ? "segundos" : "kg").length === 0);
+  const { porSegundos, validas } = validasDe(propias);
   const vistas = validas.filter((s) => dentro(s.diaLogico, desde));
   const mejorPorSesion = (valorDe: (s: Serie) => number | null) => {
     const porSesion = new Map<string, { dia: DiaLogico; valor: number }>();
@@ -198,4 +221,204 @@ export function xpPorSemana(hechos: HechosXp, rango: RangoFechas | "12s", ahora:
     salida.push({ semana, xp, estado, etiqueta: `Semana del ${semana}: ${xp} XP${marca === "" ? "" : `, ${marca}`}` });
   }
   return salida;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Período, resumen, sesiones por semana, series por grupo e historial (DES-F10-03)
+// ---------------------------------------------------------------------------------------------------------------
+
+export type PeriodoId = "semana" | "mes" | "3meses";
+export const PERIODOS: readonly { id: PeriodoId; nombre: string }[] = [
+  { id: "semana", nombre: "Semana" },
+  { id: "mes", nombre: "Mes" },
+  { id: "3meses", nombre: "3 meses" },
+];
+export const PERIODO_INICIAL: PeriodoId = "mes";
+export type Periodo = { id: PeriodoId; desde: DiaLogico; hasta: DiaLogico };
+
+const SEMANAS_DEL_PERIODO: Record<PeriodoId, number> = { semana: 1, mes: 4, "3meses": 13 };
+
+/** Período en días lógicos: la semana en curso (lunes a domingo), las últimas 4 semanas o las últimas 13, contando la actual. */
+export function periodo(ahoraEf: number, id: PeriodoId): Periodo {
+  const lunes = semanaDe(ahoraEf);
+  return { id, desde: sumarDias(lunes, -7 * (SEMANAS_DEL_PERIODO[id] - 1)), hasta: sumarDias(lunes, 6) };
+}
+
+const enPeriodo = (dia: DiaLogico, p: Periodo) => dia >= p.desde && dia <= p.hasta;
+const semanasDe = (p: Periodo): DiaLogico[] => {
+  const lunes: DiaLogico[] = [];
+  for (let l = p.desde; l <= p.hasta; l = sumarDias(l, 7)) lunes.push(l);
+  return lunes;
+};
+const completaDeFuerza = (s: Sesion) => s.tipo === "fuerza" && s.estado === "completa";
+
+export type ResumenPeriodo = {
+  /** Sesiones de fuerza completas del período. */
+  sesiones: number;
+  /** Semanas cumplidas (REQ-F8-05) de las que tuvieron plan y no estuvieron en pausa; `null` si no hay ninguna. */
+  semanas: { cumplidas: number; total: number } | null;
+};
+
+/**
+ * Resumen del período (REQ-F10-07). [SUPUESTO] El total de semanas no cuenta las que estuvieron en pausa ni las anteriores al
+ * primer plan: no se cumplen ni se incumplen, igual que en la racha (REQ-F8-05).
+ */
+export function resumenPeriodo(hechos: HechosSemana & { pausas: readonly Pausa[] }, p: Periodo): ResumenPeriodo {
+  const sesiones = hechos.sesiones.filter((s) => completaDeFuerza(s) && enPeriodo(s.diaLogico, p)).length;
+  const estados = semanasDe(p)
+    .map((l) => estadoSemana(l, hechos, hechos.pausas).estado)
+    .filter((e) => e !== "en pausa" && e !== "sin plan");
+  return {
+    sesiones,
+    semanas:
+      estados.length === 0
+        ? null
+        : { cumplidas: estados.filter((e) => e === "cumplida").length, total: estados.length },
+  };
+}
+
+export type PuntoSesiones = {
+  dia: DiaLogico;
+  /** Fecha legible ("1 dic"; con Semana, "lun 30 nov"). */
+  fecha: string;
+  valor: number;
+  etiqueta: string;
+  marca: "pausa" | null;
+};
+
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"] as const;
+const DIAS_CORTOS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"] as const;
+const fechaCorta = (dia: DiaLogico): string => {
+  const [, m, d] = dia.split("-").map(Number);
+  return `${d} ${MESES[(m ?? 1) - 1]}`;
+};
+const sesionesTexto = (n: number) => `${n} ${n === 1 ? "sesión" : "sesiones"}`;
+
+/**
+ * Un punto por semana (por día con "Semana") con las sesiones de fuerza completas y la fecha de inicio. La semana en pausa se
+ * marca "pausa" y nunca figura como 0 en rojo (REQ-F10-04).
+ */
+export function sesionesPorSemana(sesiones: readonly Sesion[], pausas: readonly Pausa[], p: Periodo): PuntoSesiones[] {
+  const hechas = sesiones.filter((s) => completaDeFuerza(s) && enPeriodo(s.diaLogico, p));
+  if (p.id === "semana") {
+    return Array.from({ length: 7 }, (_x, i) => {
+      const dia = sumarDias(p.desde, i);
+      const valor = hechas.filter((s) => s.diaLogico === dia).length;
+      const marca = enPausa(p.desde, pausas) ? ("pausa" as const) : null;
+      const fecha = `${DIAS_CORTOS[i]} ${fechaCorta(dia)}`;
+      return {
+        dia,
+        fecha,
+        valor,
+        marca,
+        etiqueta: `${fecha}: ${sesionesTexto(valor)}${marca === null ? "" : ", pausa"}`,
+      };
+    });
+  }
+  return semanasDe(p).map((lunes) => {
+    const domingo = sumarDias(lunes, 6);
+    const valor = hechas.filter((s) => s.diaLogico >= lunes && s.diaLogico <= domingo).length;
+    const marca = enPausa(lunes, pausas) ? ("pausa" as const) : null;
+    return {
+      dia: lunes,
+      fecha: fechaCorta(lunes),
+      valor,
+      marca,
+      etiqueta: `Semana del ${fechaCorta(lunes)}: ${marca === null ? sesionesTexto(valor) : "pausa"}`,
+    };
+  });
+}
+
+export type SeriesDeGrupo = { grupo: string; series: number };
+
+/**
+ * Series hechas por grupo muscular en el período (REQ-F10-09): solo las de trabajo (sin calentamiento ni marcadas para
+ * revisión, igual que `serieEjercicio`) y solo el grupo principal del ejercicio. Un ejercicio propio cuenta aparte como
+ * "Ejercicio propio". De mayor a menor; no suma kilos ni repeticiones.
+ */
+export function seriesPorGrupo(
+  series: readonly Serie[],
+  p: Periodo,
+  gruposDe: (id: string) => GruposDeEjercicio | null = gruposDeId,
+): SeriesDeGrupo[] {
+  const porEjercicio = new Map<string, Serie[]>();
+  for (const s of series) {
+    if (s.calentamiento) continue;
+    porEjercicio.set(s.ejercicioId, [...(porEjercicio.get(s.ejercicioId) ?? []), s]);
+  }
+  const conteo = new Map<string, number>();
+  for (const [id, propias] of porEjercicio) {
+    const hechas = validasDe(propias).validas.filter((s) => enPeriodo(s.diaLogico, p)).length;
+    if (hechas === 0) continue;
+    const grupo = gruposDe(id)?.principal ?? EJERCICIO_PROPIO;
+    conteo.set(grupo, (conteo.get(grupo) ?? 0) + hechas);
+  }
+  const orden = (g: string) =>
+    (GRUPOS as readonly string[]).indexOf(g) + (g === EJERCICIO_PROPIO ? GRUPOS.length + 1 : 0);
+  return [...conteo.entries()]
+    .sort(([a, na], [b, nb]) => nb - na || orden(a) - orden(b))
+    .map(([grupo, n]) => ({ grupo, series: n }));
+}
+
+export type SesionDelHistorial = {
+  id: string;
+  fecha: DiaLogico;
+  tipo: Sesion["tipo"];
+  /** Nombre del día de la rutina, de la foto de su versión; `null` en movilidad, postura o si la versión ya no está. */
+  nombreDia: string | null;
+  /** Minutos redondeados; `null` si la sesión se cerró sola o no tiene fin. */
+  minutos: number | null;
+  cerradaSola: boolean;
+  /** Ejercicios distintos con series de trabajo. */
+  ejercicios: number;
+  detalle: { ejercicioId: string; series: string[] }[];
+};
+export const MAX_HISTORIAL = 10;
+
+const textoDeSerie = (s: Serie, unidad: Unidad): string => {
+  if (s.segundos !== null && s.reps === null) return `${s.segundos} s`;
+  const reps = s.reps ?? 0;
+  if (s.carga <= 0) return `${reps} reps`;
+  return `${reps} × ${texto(unidad === "kg" ? s.carga : centesimasALb(s.carga))} ${unidad}`;
+};
+
+/**
+ * Las últimas 10 sesiones terminadas del período (fuerza, movilidad y postura), de la más nueva a la más vieja, con sus
+ * ejercicios y las series hechas (reps × carga o segundos, sin calentamiento) (REQ-F10-10).
+ */
+export function historialReciente(
+  sesiones: readonly Sesion[],
+  series: readonly Serie[],
+  p: Periodo,
+  versiones: readonly VersionRutina[],
+  unidad: Unidad,
+): SesionDelHistorial[] {
+  return sesiones
+    .filter((s) => (s.estado === "completa" || s.estado === "incompleta") && enPeriodo(s.diaLogico, p))
+    .sort((a, b) =>
+      a.diaLogico === b.diaLogico ? b.inicio - a.inicio || (a.id < b.id ? -1 : 1) : a.diaLogico < b.diaLogico ? 1 : -1,
+    )
+    .slice(0, MAX_HISTORIAL)
+    .map((s) => {
+      const propias = series
+        .filter((x) => x.sesionId === s.id && !x.calentamiento)
+        .sort((a, b) => a.confirmadaEn - b.confirmadaEn || (a.id < b.id ? -1 : 1));
+      const porEjercicio = new Map<string, Serie[]>();
+      for (const x of propias) porEjercicio.set(x.ejercicioId, [...(porEjercicio.get(x.ejercicioId) ?? []), x]);
+      const dia =
+        s.diaDeRutina === null ? undefined : versiones.find((v) => v.id === s.versionRutinaId)?.dias[s.diaDeRutina];
+      return {
+        id: s.id,
+        fecha: s.diaLogico,
+        tipo: s.tipo,
+        nombreDia: s.tipo === "fuerza" ? (dia?.nombre ?? null) : null,
+        minutos: s.cerradaSola || s.fin === null ? null : Math.round((s.fin - s.inicio) / 60_000),
+        cerradaSola: s.cerradaSola,
+        ejercicios: porEjercicio.size,
+        detalle: [...porEjercicio.entries()].map(([ejercicioId, lista]) => ({
+          ejercicioId,
+          series: lista.map((x) => textoDeSerie(x, unidad)),
+        })),
+      };
+    });
 }

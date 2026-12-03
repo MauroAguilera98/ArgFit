@@ -44,7 +44,7 @@ test("TST-F10-010 TST-F10-011 TST-F10-012 la carga de 1 año y la XP por semana 
   await page.getByRole("button", { name: "XP por semana" }).click();
   await expect(page.getByRole("img", { name: /XP por semana/ })).toBeVisible();
   expect(Date.now() - antes).toBeLessThan(PRESUPUESTO_MS);
-  await page.getByRole("button", { name: "Ver como tabla" }).click();
+  await page.getByRole("region", { name: "XP por semana" }).getByRole("button", { name: "Ver como tabla" }).click();
   await expect(page.getByRole("table")).toBeVisible();
   const tabla = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   expect(tabla).toBe(true);

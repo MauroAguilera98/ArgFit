@@ -1,3 +1,4 @@
+// REQ-F4-19 · TST-F4-055 · TASK-F4-10
 // REQ-F1-10 · TST-F1-027 · TASK-D4-20 · DES-D4-03
 // Barra de secciones de un grupo: Mi perfil (Personaje, Logros, Preferencias) y Plan (Plan, Semana y pausas). Son links a
 // las mismas URL de siempre; la activa lleva `aria-current` (D63).
@@ -13,6 +14,7 @@ const PERFIL: readonly Seccion[] = [
 const PLAN: readonly Seccion[] = [
   { ruta: "/", nombre: "Plan" },
   { ruta: "/semana", nombre: "Semana y pausas" },
+  { ruta: "/plan/rutinas", nombre: "Mis rutinas" },
 ];
 
 function Barra({ etiqueta, secciones }: { etiqueta: string; secciones: readonly Seccion[] }) {

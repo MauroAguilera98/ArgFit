@@ -1,3 +1,4 @@
+// REQ-F4-19 · TST-F4-055 · TASK-F4-10
 // REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -85,7 +86,7 @@ describe("rutina propia: reemplazo y guardado con bloqueos (REQ-F6-05)", () => {
   const perfil = { ...perfilBase };
   const inicial = {
     nombre: "Mi rutina",
-    dias: [{ dia: 1, rutina: { nombre: "A", ejercicios: [ej("EJ-001"), ej("EJ-039")] } }],
+    dias: [{ nombre: "A", ejercicios: [ej("EJ-001"), ej("EJ-039")] }],
   };
   const montar = (bloqueados: string[], props: { alGuardar?: () => void; alDesbloquear?: () => void } = {}) =>
     render(
@@ -124,6 +125,18 @@ describe("rutina propia: reemplazo y guardado con bloqueos (REQ-F6-05)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/bloqueado por dolor/);
     expect(alGuardar).not.toHaveBeenCalled();
+  });
+});
+
+describe("enlace a la rutina propia (REQ-F4-19)", () => {
+  it("TST-F4-055 con una rutina propia, 'Mi rutina propia' lleva a Mis rutinas; con una plantilla, al creador", () => {
+    verPlan(datos());
+    expect(screen.getByRole("link", { name: "Mi rutina propia" })).toHaveAttribute("href", "/plan/rutinas");
+    cleanup();
+    const d = datos();
+    if (d.vigente === null) throw new Error("falta el plan de prueba");
+    verPlan({ ...d, vigente: { ...d.vigente, origen: "plantilla" } });
+    expect(screen.getByRole("link", { name: "Mi rutina propia" })).toHaveAttribute("href", "/plan/rutina");
   });
 });
 

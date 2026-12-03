@@ -1,3 +1,4 @@
+// REQ-F4-19 · TST-F4-055 · TASK-F4-10
 // REQ-F1-10 · TST-F1-027 · TASK-D4-02 · TASK-D4-23 · DES-D4-03
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -79,5 +80,45 @@ describe("navegación inferior (DES-D4-03)", () => {
       </Router>,
     );
     expect(screen.getByRole("link", { name: "ArgFit, ir al plan" })).toHaveAttribute("href", "/");
+  });
+
+  it("TST-F4-055 la barra del plan trae Mis rutinas y la marca en su ruta; en el plan no está marcada", () => {
+    const enRutinas = memoryLocation({ path: "/plan/rutinas" });
+    render(
+      <Router hook={enRutinas.hook}>
+        <SeccionesPlan />
+      </Router>,
+    );
+    const barra = screen.getByRole("navigation", { name: "Secciones del plan" });
+    const enlaces = within(barra).getAllByRole("link");
+    expect(enlaces.map((l) => l.textContent)).toEqual(["Plan", "Semana y pausas", "Mis rutinas"]);
+    expect(within(barra).getByRole("link", { name: "Mis rutinas" })).toHaveAttribute("href", "/plan/rutinas");
+    expect(enlaces.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual([
+      "Mis rutinas",
+    ]);
+    cleanup();
+    render(
+      <Router hook={memoryLocation({ path: "/" }).hook}>
+        <SeccionesPlan />
+      </Router>,
+    );
+    expect(screen.getByRole("link", { name: "Mis rutinas" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("TST-F4-055 la pestaña Plan queda marcada en Mis rutinas y en el creador, sin marcar otra", () => {
+    for (const ruta of ["/plan/rutinas", "/plan/rutina"]) {
+      expect(pestanaActiva(ruta)).toBe("/");
+      render(
+        <Router hook={memoryLocation({ path: ruta }).hook}>
+          <NavegacionInferior />
+        </Router>,
+      );
+      const marcados = within(screen.getByRole("navigation", { name: "Principal" }))
+        .getAllByRole("link")
+        .filter((l) => l.getAttribute("aria-current") === "page");
+      expect(marcados).toHaveLength(1);
+      expect(marcados[0]).toHaveAttribute("href", "/");
+      cleanup();
+    }
   });
 });

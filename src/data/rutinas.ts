@@ -1,20 +1,22 @@
+// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-055 · TST-F4-062 · TST-F4-063 · TASK-F4-10
 // REQ-F4-03 · REQ-F4-07 · REQ-F4-10 · REQ-F4-08 · TST-F4-005 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-023 · TASK-F4-03
 // Rutinas, versiones y plan (DES-D2-01, DES-F4-05). Toda escritura pasa por `escribir()`. Cada edición guarda una versión
 // nueva y un plan nuevo que rige desde `ahora`: las sesiones tienen su foto del plan y el historial no cambia. También
 // guarda las confirmaciones (mantener, desbloquear, sacar zona, calentamiento), que son decisiones de la persona.
-import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
+import { BIBLIOTECA, nombreDe, zonasDeclaradas } from "../catalogo/biblioteca";
 import {
   CONFIRMACION_CALENTAMIENTO_ACEPTADO,
   CONFIRMACION_CALENTAMIENTO_RECHAZADO,
   unirZonas,
 } from "../domain/calentamiento";
-import { validarDiasMovilidad } from "../domain/dias";
+import { diasPropuestos, validarDiasMovilidad } from "../domain/dias";
 import { CONFIRMACION_DESBLOQUEO, desbloqueosDe, estadoEjercicio } from "../domain/progresion/dolor";
 import { CONFIRMACION_MANTENER } from "../domain/progresion/zonas";
 import { CONFIRMACION_RECHAZADA, type Propuesta } from "../domain/recomendaciones";
 import type { DiaRutina } from "../domain/rutinaPropia";
-import { validarRutinaPropia } from "../domain/rutinaPropia";
-import type { Confirmacion, Instante, Plan, Rutina, VersionRutina } from "../domain/tipos";
+import { modoDe, validarRutinaPropia } from "../domain/rutinaPropia";
+import { diaLogico } from "../domain/tiempo";
+import type { Confirmacion, EjercicioPropio, Instante, Plan, Rutina, Sesion, VersionRutina } from "../domain/tipos";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
 
@@ -43,20 +45,15 @@ export async function leerBloqueados(db: ArgFitDb): Promise<string[]> {
 const ID_DE_BIBLIOTECA = new Set(BIBLIOTECA.map((e) => e.id));
 
 /**
- * Guarda la rutina, su versión nueva y el plan que rige desde ahora, en una transacción. Idempotente por ids. */
+ * Guarda la rutina y su versión nueva, en una transacción; idempotente por ids. La capa de datos decide si también escribe el
+ * `plan` (REQ-F4-23): si la rutina no existía todavía o es la del plan vigente, el plan nuevo rige desde ahora; si es otra
+ * rutina, queda solo en `rutinas` y `versionesRutina` y el plan no cambia, aunque el cliente mande días de la semana.
+ */
 export async function guardarRutina(db: ArgFitDb, generacion: number, e: EntradaGuardar): Promise<void> {
   const v = validarRutinaPropia({ nombre: e.rutina.nombre, dias: e.dias });
-  if (!v.ok || e.diasSemana.length !== e.dias.length || !Number.isFinite(e.ahora))
-    throw new RangeError("ARGFIT-F4-RUTINA");
-  if (
-    new Set(e.diasSemana).size !== e.diasSemana.length ||
-    e.diasSemana.some((d) => !Number.isInteger(d) || d < 1 || d > 7)
-  )
-    throw new RangeError("ARGFIT-F4-RUTINA");
-  if (e.diasMovilidad !== undefined && !validarDiasMovilidad(e.diasMovilidad).ok)
-    throw new RangeError("ARGFIT-F4-RUTINA");
+  if (!v.ok || !Number.isFinite(e.ahora)) throw new RangeError("ARGFIT-F4-RUTINA");
   const tablas = [db.rutinas, db.versionesRutina, db.plan, db.ejerciciosPropios, db.bloqueos, db.confirmaciones];
-  await escribir(db, tablas, { generacion }, async () => {
+  await escribir(db, tablas, { generacion, hechoEn: e.ahora }, async () => {
     // Dentro de la transacción: todos los ids existen y ninguno está bloqueado por dolor sin un desbloqueo posterior.
     const ids = new Set(e.dias.flatMap((d) => d.ejercicios.map((x) => x.ejercicioId)));
     const propios = new Set((await db.ejerciciosPropios.toArray()).map((p) => p.id));
@@ -64,8 +61,20 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
       throw new RangeError("ARGFIT-F4-EJERCICIO");
     const bloqueados = await leerBloqueados(db);
     if ([...ids].some((id) => bloqueados.includes(id))) throw new RangeError("ARGFIT-F4-BLOQUEADO");
+    const conPlan =
+      (await db.rutinas.get(e.rutina.id)) === undefined || (await rutinaDelPlanVigente(db)) === e.rutina.id;
+    if (conPlan) {
+      if (
+        e.diasSemana.length !== e.dias.length ||
+        new Set(e.diasSemana).size !== e.diasSemana.length ||
+        e.diasSemana.some((d) => !Number.isInteger(d) || d < 1 || d > 7) ||
+        (e.diasMovilidad !== undefined && !validarDiasMovilidad(e.diasMovilidad).ok)
+      )
+        throw new RangeError("ARGFIT-F4-RUTINA");
+    }
     await db.rutinas.put(e.rutina);
     await db.versionesRutina.put({ id: e.versionId, rutinaId: e.rutina.id, creadaEn: e.ahora, dias: e.dias });
+    if (!conPlan) return;
     // `plan` nuevo: conserva los días y movimientos del vigente si no se cambian; los días de semana los manda la pantalla.
     await db.plan.put({
       id: e.planId,
@@ -76,6 +85,120 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
       movimientos: [],
     });
   });
+}
+
+/** Id de la rutina del plan vigente (el más reciente por `desde`), o `null` si todavía no hay plan. */
+async function rutinaDelPlanVigente(db: ArgFitDb): Promise<string | null> {
+  const planes = await db.plan.orderBy("desde").toArray();
+  const plan = planes[planes.length - 1];
+  return plan === undefined ? null : ((await db.versionesRutina.get(plan.versionRutinaId))?.rutinaId ?? null);
+}
+
+export type RutinaGuardada = { rutina: Rutina; version: VersionRutina; activa: boolean };
+
+/**
+ * Las rutinas propias guardadas con su última versión (por `creadaEn`), las más recientes primero. `activa` es la de la
+ * versión del plan vigente (REQ-F4-19). Una rutina sin versiones no se lista.
+ */
+export async function leerRutinasPropias(db: ArgFitDb): Promise<RutinaGuardada[]> {
+  const [rutinas, versiones, vigente] = await Promise.all([
+    db.rutinas.toArray(),
+    db.versionesRutina.toArray(),
+    leerRutinaVigente(db),
+  ]);
+  const ultima = new Map<string, VersionRutina>();
+  for (const v of versiones) {
+    const previa = ultima.get(v.rutinaId);
+    if (previa === undefined || v.creadaEn > previa.creadaEn || (v.creadaEn === previa.creadaEn && v.id > previa.id))
+      ultima.set(v.rutinaId, v);
+  }
+  return rutinas
+    .filter((r) => r.origen === "propia")
+    .flatMap((rutina) => {
+      const version = ultima.get(rutina.id);
+      return version === undefined ? [] : [{ rutina, version, activa: vigente?.rutina.id === rutina.id }];
+    })
+    .sort((a, b) => b.version.creadaEn - a.version.creadaEn || (a.rutina.id < b.rutina.id ? -1 : 1));
+}
+
+export type EntradaEmpezar = { rutinaId: string; planId: string; versionId: string; ahora: Instante };
+
+/** Estados de una sesión de fuerza de hoy que impiden empezar otra rutina hasta mañana (REQ-F4-16). */
+const ESTADOS_DE_HOY: readonly Sesion["estado"][] = ["en curso", "cargando despues", "completa"];
+
+/**
+ * "Empezar" una rutina propia guardada (REQ-F4-19): copia su última versión como versión nueva (los mismos días y ejercicios,
+ * `creadaEn` de ahora, así sus rangos rigen la progresión desde ese momento) y escribe un `plan` nuevo con los días propuestos
+ * para esa cantidad, sin días de movilidad ni movimientos. No toca sesiones. Idempotente por `planId` y no escribe nada si la
+ * rutina ya es la del plan vigente. Revalida la rutina (REQ-F4-03, de 1 a 6 días) y que sus ejercicios existan; con una sesión
+ * de fuerza de hoy en curso, cargando después o completa se rechaza (`ARGFIT-F4-SESION-HOY`). Los bloqueados por dolor no la
+ * frenan: la sesión de hoy los cambia por una alternativa (REQ-F4-08).
+ */
+export async function empezarRutina(db: ArgFitDb, generacion: number, e: EntradaEmpezar): Promise<void> {
+  if (e.planId.trim() === "" || e.versionId.trim() === "" || !Number.isFinite(e.ahora))
+    throw new RangeError("ARGFIT-F4-RUTINA");
+  const tablas = [db.rutinas, db.versionesRutina, db.plan, db.ejerciciosPropios, db.sesiones];
+  await escribir(db, tablas, { generacion, hechoEn: e.ahora }, async () => {
+    if ((await db.plan.get(e.planId)) !== undefined) return;
+    if ((await rutinaDelPlanVigente(db)) === e.rutinaId) return;
+    const rutina = await db.rutinas.get(e.rutinaId);
+    if (rutina === undefined || rutina.origen !== "propia") throw new RangeError("ARGFIT-F4-RUTINA");
+    const versiones = (await db.versionesRutina.where("rutinaId").equals(e.rutinaId).toArray()).sort(
+      (a, b) => a.creadaEn - b.creadaEn || (a.id < b.id ? -1 : 1),
+    );
+    const ultima = versiones[versiones.length - 1];
+    if (ultima === undefined) throw new RangeError("ARGFIT-F4-RUTINA");
+    const propios = await db.ejerciciosPropios.toArray();
+    const valida = validarRutinaPropia({ nombre: rutina.nombre, dias: ultima.dias }, (id) => modoDe(id, propios));
+    if (!valida.ok) throw new RangeError("ARGFIT-F4-RUTINA");
+    if (ejerciciosFaltantes(ultima, propios).length > 0) throw new RangeError("ARGFIT-F4-EJERCICIO");
+    const hoy = await db.sesiones
+      .where("[tipo+diaLogico]")
+      .equals(["fuerza", diaLogico(e.ahora)])
+      .toArray();
+    if (hoy.some((s) => ESTADOS_DE_HOY.includes(s.estado))) throw new RangeError("ARGFIT-F4-SESION-HOY");
+    // Versión y plan rigen después de lo que ya hay, aunque el reloj no avance entre dos escrituras.
+    const planes = await db.plan.orderBy("desde").toArray();
+    const vigente = planes[planes.length - 1];
+    const creadaEn = Math.max(e.ahora, ultima.creadaEn + 1);
+    await db.versionesRutina.put({
+      id: e.versionId,
+      rutinaId: e.rutinaId,
+      creadaEn,
+      dias: ultima.dias.map((d) => ({ ...d, ejercicios: d.ejercicios.map((x) => ({ ...x })) })),
+    });
+    await db.plan.put({
+      id: e.planId,
+      desde: vigente === undefined ? creadaEn : Math.max(creadaEn, vigente.desde + 1),
+      versionRutinaId: e.versionId,
+      diasSemana: diasPropuestos(ultima.dias.length),
+      movimientos: [],
+    });
+  });
+}
+
+/** Ids de la versión que ya no existen (ni en la biblioteca ni entre los propios). */
+function ejerciciosFaltantes(version: VersionRutina, propios: readonly Pick<EjercicioPropio, "id">[]): string[] {
+  const hay = new Set(propios.map((p) => p.id));
+  const ids = version.dias.flatMap((d) => d.ejercicios.map((x) => x.ejercicioId));
+  return [...new Set(ids)].filter((id) => !ID_DE_BIBLIOTECA.has(id) && !hay.has(id));
+}
+
+export const TEXTO_PROPIO_FALTANTE = "un ejercicio propio que ya no está";
+
+/**
+ * Los ejercicios de la última versión de la rutina que ya no existen, por su nombre (el de un retirado de la biblioteca) o
+ * "un ejercicio propio que ya no está": para decir qué falta cuando `empezarRutina` rechaza con `ARGFIT-F4-EJERCICIO`.
+ */
+export async function nombresFaltantes(db: ArgFitDb, rutinaId: string): Promise<string[]> {
+  const versiones = (await db.versionesRutina.where("rutinaId").equals(rutinaId).toArray()).sort(
+    (a, b) => a.creadaEn - b.creadaEn || (a.id < b.id ? -1 : 1),
+  );
+  const ultima = versiones[versiones.length - 1];
+  if (ultima === undefined) return [];
+  return ejerciciosFaltantes(ultima, await db.ejerciciosPropios.toArray()).map(
+    (id) => nombreDe(id) ?? TEXTO_PROPIO_FALTANTE,
+  );
 }
 
 export type RutinaVigente = { rutina: Rutina; version: VersionRutina; plan: Plan };

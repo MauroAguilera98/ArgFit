@@ -1,12 +1,12 @@
 ---
-version: 0.1.1
+version: 0.2.0
 ---
 
 # F10 · Evolución (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F10, P5, P6, PAR-67). Toma como referencia la vista de historial mensual del test que pasó Mauro, sin copiar su diseño ni sus textos.
 
-Changelog: 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -98,6 +98,65 @@ Entonces el gráfico aparece en menos de 1 s
 Dado el mismo historial sin conexión
 Cuando abre la XP por semana
 Entonces aparece igual, sin errores de red
+
+### REQ-F10-07 · Período y resumen de sesiones · Should
+
+EL SISTEMA DEBE ofrecer arriba de Evolución los períodos Semana (la semana en curso), Mes (las últimas 4 semanas) y 3 meses (las últimas 13 semanas), con Mes elegido de entrada, y un resumen con las sesiones de fuerza completas del período y, si hay un plan, cuántas semanas del período se cumplieron (REQ-F8-05). SI la persona nunca entrenó, ENTONCES EL SISTEMA DEBE decir que todavía no hay sesiones con un acceso al plan; SI el período elegido no tiene sesiones, ENTONCES EL SISTEMA DEBE decirlo con otro texto, sin culpa (REQ-F8-04).
+
+#### TST-F10-013 · feliz
+Dado 9 sesiones de fuerza completas en las últimas 4 semanas, con 3 semanas cumplidas
+Cuando la persona abre Evolución
+Entonces ve "Mes" elegido, "9 sesiones" y "3 de 4 semanas cumplidas"
+
+#### TST-F10-014 · negativo
+Dado sesiones solo de hace 2 meses
+Cuando la persona elige "Semana"
+Entonces ve que no hay sesiones en este período y no un cero en rojo
+Y sin ninguna sesión en todo el historial ve "Todavía no entrenaste" con el acceso al plan
+
+### REQ-F10-08 · Sesiones por semana · Should
+
+EL SISTEMA DEBE mostrar un gráfico de barras con las sesiones completas de cada semana del período (de cada día con "Semana"), con fechas legibles y su vista de tabla (REQ-F10-05). Las semanas en pausa dicen "pausa" (REQ-F10-04).
+
+#### TST-F10-015 · feliz
+Dado 3 meses con sesiones
+Cuando la persona elige "3 meses"
+Entonces ve 13 barras con la fecha de inicio de cada semana y la tabla con los mismos valores
+
+#### TST-F10-016 · negativo
+Dado una semana sin sesiones y otra en pausa dentro del período
+Cuando la persona ve el gráfico
+Entonces la semana sin sesiones muestra 0 y la de pausa dice "pausa"
+
+### REQ-F10-09 · Series hechas por grupo muscular · Should
+
+EL SISTEMA DEBE mostrar, por grupo muscular, las series hechas en el período, contando solo las series de trabajo (sin calentamiento ni marcadas para revisión) y solo el grupo principal de cada ejercicio (REQ-F4-21), con la unidad escrita como "series hechas" y su vista de tabla. No suma kilos ni reps en ese número. Decisión de Mauro (D66): series hechas.
+
+#### TST-F10-017 · feliz
+Dado 6 series de press de banca y 4 de remo con mancuerna en el mes
+Cuando la persona abre Evolución
+Entonces ve Pecho con 6 series hechas y Espalda con 4
+
+#### TST-F10-018 · negativo
+Dado 2 series de calentamiento y 1 marcada para revisión de press de banca
+Cuando la persona ve las series por grupo
+Entonces esas 3 no suman a Pecho
+Y sin series en el período el bloque dice que todavía no hay series, sin gráfico vacío
+
+### REQ-F10-10 · Historial reciente · Should
+
+EL SISTEMA DEBE listar las últimas 10 sesiones del período con fecha, nombre del día de la rutina, duración en minutos y cantidad de ejercicios, y al tocar una, mostrar sus ejercicios con las series hechas. SI la sesión se cerró sola, ENTONCES EL SISTEMA DEBE decirlo en vez de mostrar una duración.
+
+#### TST-F10-019 · feliz
+Dado 12 sesiones en el mes
+Cuando la persona abre Evolución
+Entonces ve las 10 más recientes, de la más nueva a la más vieja, con fecha, día, minutos y ejercicios
+Y al tocar una ve sus ejercicios y series
+
+#### TST-F10-020 · negativo
+Dado una sesión que se cerró sola
+Cuando aparece en el historial
+Entonces dice "se cerró sola" y no muestra minutos
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

@@ -1,8 +1,10 @@
+// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-055 · TST-F4-062 · TST-F4-063 · TASK-F4-10
 // REQ-F4-03 · REQ-F4-07 · TST-F4-005 · TST-F4-006 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-022 · TASK-F4-03
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ejercicioPorId } from "../catalogo/biblioteca";
 import { CONFIRMACION_CALENTAMIENTO_ACEPTADO } from "../domain/calentamiento";
+import { diasPropuestos } from "../domain/dias";
 import { sugerirCarga } from "../domain/progresion/sugerirCarga";
 import { CONFIRMACION_MANTENER } from "../domain/progresion/zonas";
 import { CONFIRMACION_RECHAZADA, type Propuesta } from "../domain/recomendaciones";
@@ -14,12 +16,16 @@ import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
 import {
   aceptarCalentamiento,
   desbloquearEjercicio,
+  empezarRutina,
   guardarDiasMovilidad,
   guardarDiasSemana,
   guardarMovimientos,
   guardarRutina,
+  leerRutinasPropias,
   leerRutinaVigente,
+  nombresFaltantes,
   rechazarPropuesta,
+  TEXTO_PROPIO_FALTANTE,
 } from "./rutinas";
 
 const ej = (ejercicioId: string, parcial: Partial<EjercicioDeRutina> = {}): EjercicioDeRutina => ({
@@ -340,5 +346,274 @@ describe("decisiones de la persona con ids deterministas (REQ-F4-08, REQ-F6-05)"
     expect(filas).toHaveLength(2);
     expect(filas.find((f) => f.tipo === "desbloqueo")?.fecha).toBe(400);
     expect(filas.find((f) => f.tipo === CONFIRMACION_CALENTAMIENTO_ACEPTADO)?.zona).toBe("hombros|cadera");
+  });
+});
+
+describe("Mis rutinas: empezar y editar (REQ-F4-19, REQ-F4-23)", () => {
+  const torso = [dia("Torso A", CINCO_A), dia("Pierna A", CINCO_B), dia("Torso B", CINCO_A), dia("Pierna B", CINCO_B)];
+  const completo = [dia("A", CINCO_A), dia("B", CINCO_B), dia("C", CINCO_A)];
+  // El cliente manda siempre días de la semana y plan: la capa de datos decide si los escribe.
+  const guardar = (rutinaId: string, nombre: string, dias: DiaRutina[], n: number, ahora: number) =>
+    guardarRutina(db, gen, {
+      rutina: { id: rutinaId, nombre, origen: "propia" },
+      versionId: `v-${rutinaId}-${n}`,
+      planId: `p-${rutinaId}-${n}`,
+      dias,
+      diasSemana: diasPropuestos(dias.length),
+      ahora,
+    });
+  const empezar = (rutinaId: string, planId: string, ahora: number, versionId = `v-${planId}`) =>
+    empezarRutina(db, gen, { rutinaId, planId, versionId, ahora });
+  /** "Cuerpo completo" guardada primero y "Torso y pierna" después: la activa es la segunda. */
+  const dosRutinas = async () => {
+    await guardar("completo", "Cuerpo completo", completo, 1, 1_000);
+    await guardar("torso", "Torso y pierna", torso, 1, 2_000);
+  };
+  const sesion = (id: string, dia: string, estado: Sesion["estado"], tipo: Sesion["tipo"] = "fuerza"): Sesion => ({
+    id,
+    tipo,
+    diaLogico: dia,
+    inicio: 500,
+    fin: estado === "en curso" ? null : 900,
+    creadaEn: 500,
+    estado,
+    versionRutinaId: "v-torso-1",
+    diaDeRutina: 0,
+    fotoPlan: [{ ejercicioId: "EJ-001", series: 3, repsMin: 8, repsMax: 12 }],
+    marcasHecho: [],
+    chequeoZonas: [],
+    cerradaSola: false,
+    cargadaDespues: false,
+  });
+  const activaId = async () => (await leerRutinaVigente(db))?.rutina.id;
+
+  it("TST-F4-055 sin rutinas propias no hay nada que listar y las de plantilla no cuentan", async () => {
+    expect(await leerRutinasPropias(db)).toEqual([]);
+    await db.rutinas.put({ id: "plantilla-x", nombre: "Plantilla", origen: "plantilla" });
+    await db.versionesRutina.put({ id: "vx", rutinaId: "plantilla-x", creadaEn: 1, dias: completo });
+    expect(await leerRutinasPropias(db)).toEqual([]);
+  });
+
+  it("TST-F4-054 'Empezar' en la otra rutina la vuelve el plan activo con los días propuestos y no toca las sesiones", async () => {
+    await dosRutinas();
+    const previa = sesion("s-previa", diaLogico(500), "completa");
+    await db.sesiones.put(previa);
+    expect(await activaId()).toBe("torso");
+    expect((await leerRutinasPropias(db)).filter((r) => r.activa).map((r) => r.rutina.id)).toEqual(["torso"]);
+
+    await empezar("completo", "p-empezar", 3 * 86_400_000);
+
+    const vigente = await leerRutinaVigente(db);
+    expect(vigente?.rutina.id).toBe("completo");
+    expect(vigente?.plan.diasSemana).toEqual(diasPropuestos(3));
+    expect(vigente?.plan.diasMovilidad).toBeUndefined();
+    expect(vigente?.plan.movimientos).toEqual([]);
+    expect(vigente?.version.dias).toEqual(completo);
+    expect(await db.sesiones.toArray()).toEqual([previa]);
+    expect((await leerRutinasPropias(db)).filter((r) => r.activa).map((r) => r.rutina.id)).toEqual(["completo"]);
+  });
+
+  it("TST-F4-054 empezar copia la última versión como versión nueva con creadaEn de ahora y los mismos días", async () => {
+    await dosRutinas();
+    const antes = await db.versionesRutina.where("rutinaId").equals("completo").toArray();
+    const ultima = antes.reduce((a, b) => (b.creadaEn > a.creadaEn ? b : a));
+    await empezar("completo", "p-empezar", 3_000, "v-nueva");
+    const despues = await db.versionesRutina.where("rutinaId").equals("completo").toArray();
+    expect(despues).toHaveLength(antes.length + 1);
+    const nueva = despues.find((v) => v.id === "v-nueva");
+    expect(nueva?.creadaEn).toBeGreaterThan(ultima.creadaEn);
+    expect(nueva?.creadaEn).toBe(3_000);
+    expect(nueva?.dias).toEqual(ultima.dias);
+    expect(nueva?.dias).not.toBe(ultima.dias);
+    expect((await leerRutinaVigente(db))?.version.id).toBe("v-nueva");
+    // La versión de antes sigue intacta.
+    expect(await db.versionesRutina.get(ultima.id)).toEqual(ultima);
+  });
+
+  it("TST-F4-054 empezar es idempotente: repetir el mismo toque no escribe otro plan ni otra versión", async () => {
+    await dosRutinas();
+    await empezar("completo", "p-empezar", 3_000, "v-nueva");
+    const planes = await db.plan.toArray();
+    const versiones = await db.versionesRutina.toArray();
+    await empezar("completo", "p-empezar", 9_000, "v-nueva");
+    expect(await db.plan.toArray()).toEqual(planes);
+    expect(await db.versionesRutina.toArray()).toEqual(versiones);
+  });
+
+  it("TST-F4-054 empezar la rutina que ya es la activa no escribe nada, ni con otro id", async () => {
+    await dosRutinas();
+    const planes = await db.plan.toArray();
+    const versiones = await db.versionesRutina.toArray();
+    await empezar("torso", "p-otro", 5_000, "v-otra");
+    expect(await db.plan.toArray()).toEqual(planes);
+    expect(await db.versionesRutina.toArray()).toEqual(versiones);
+  });
+
+  it("TST-F4-054 el plan y la versión nuevos rigen después de lo que ya hay aunque el reloj no avance", async () => {
+    await guardar("completo", "Cuerpo completo", completo, 1, 1_000);
+    await guardar("torso", "Torso y pierna", torso, 1, 5_000);
+    await empezar("completo", "p-empezar", 4_000);
+    expect((await leerRutinaVigente(db))?.rutina.id).toBe("completo");
+    const vigente = await leerRutinaVigente(db);
+    expect(vigente?.plan.desde).toBeGreaterThan(5_000);
+  });
+
+  it("TST-F4-054 con una sesión de fuerza de hoy en curso, cargando después o completa se rechaza y no escribe nada", async () => {
+    await dosRutinas();
+    const ahora = new Date(2026, 11, 2, 12).getTime();
+    const hoy = diaLogico(ahora);
+    for (const estado of ["en curso", "cargando despues", "completa"] as const) {
+      await db.sesiones.clear();
+      await db.sesiones.put(sesion("s-hoy", hoy, estado));
+      const planes = await db.plan.toArray();
+      const versiones = await db.versionesRutina.toArray();
+      await expect(empezar("completo", `p-${estado}`, ahora)).rejects.toThrow(/ARGFIT-F4-SESION-HOY/);
+      expect(await db.plan.toArray()).toEqual(planes);
+      expect(await db.versionesRutina.toArray()).toEqual(versiones);
+    }
+  });
+
+  it("TST-F4-054 una sesión de otro día, una incompleta de hoy o de movilidad no impiden empezar", async () => {
+    await dosRutinas();
+    const ahora = new Date(2026, 11, 2, 12).getTime();
+    await db.sesiones.bulkPut([
+      sesion("ayer", diaLogico(ahora - 86_400_000), "completa"),
+      sesion("inc", diaLogico(ahora), "incompleta"),
+      sesion("mov", diaLogico(ahora), "completa", "movilidad"),
+    ]);
+    await empezar("completo", "p-empezar", ahora);
+    expect(await activaId()).toBe("completo");
+  });
+
+  it("TST-F4-055 empezar una rutina que no existe, o de plantilla, se rechaza y no escribe nada", async () => {
+    await dosRutinas();
+    const antes = await db.plan.count();
+    await expect(empezar("no-existe", "p-x", 2_000)).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    await db.rutinas.put({ id: "plantilla-x", nombre: "Plantilla", origen: "plantilla" });
+    await db.versionesRutina.put({ id: "vx", rutinaId: "plantilla-x", creadaEn: 1, dias: completo });
+    await expect(empezar("plantilla-x", "p-y", 2_000)).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    expect(await db.plan.count()).toBe(antes);
+  });
+
+  it("TST-F4-055 empezar una rutina con un ejercicio propio que ya no existe se rechaza, lo dice por nombre y no escribe nada", async () => {
+    await db.ejerciciosPropios.put({
+      id: "propio-1",
+      nombre: "Mi remo",
+      tipo: "fuerza",
+      patron: "tirón",
+      equipo: "mancuernas",
+      modo: "reps",
+      paso: 250,
+      zonasCargaAlta: ["ninguna"],
+    });
+    await guardar("con-propio", "Con propio", [dia("A", ["propio-1", "EJ-001"])], 1, 1_000);
+    await guardar("torso", "Torso y pierna", torso, 1, 2_000);
+    await db.ejerciciosPropios.delete("propio-1");
+    const planes = await db.plan.toArray();
+    const versiones = await db.versionesRutina.toArray();
+    await expect(empezar("con-propio", "p-x", 3_000)).rejects.toThrow(/ARGFIT-F4-EJERCICIO/);
+    expect(await db.plan.toArray()).toEqual(planes);
+    expect(await db.versionesRutina.toArray()).toEqual(versiones);
+    expect(await nombresFaltantes(db, "con-propio")).toEqual([TEXTO_PROPIO_FALTANTE]);
+    expect(await nombresFaltantes(db, "torso")).toEqual([]);
+  });
+
+  it("TST-F4-055 empezar revalida los rangos y de 1 a 6 días: una versión guardada fuera de rango se rechaza", async () => {
+    await dosRutinas();
+    await db.versionesRutina.put({
+      id: "v-mala",
+      rutinaId: "completo",
+      creadaEn: 9_000,
+      dias: [{ nombre: "A", ejercicios: [ej("EJ-001", { repsMin: 12, repsMax: 8 })] }],
+    });
+    await expect(empezar("completo", "p-x", 10_000)).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    await db.versionesRutina.put({
+      id: "v-siete",
+      rutinaId: "completo",
+      creadaEn: 11_000,
+      dias: Array.from({ length: 7 }, () => dia("D", CINCO_A)),
+    });
+    await expect(empezar("completo", "p-y", 12_000)).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    expect(await activaId()).toBe("torso");
+  });
+
+  it("TST-F4-054 empezar con una generación vieja no escribe nada", async () => {
+    await dosRutinas();
+    await expect(
+      empezarRutina(db, gen + 1, { rutinaId: "completo", planId: "p-z", versionId: "v-z", ahora: 4_000 }),
+    ).rejects.toThrow();
+    expect(await activaId()).toBe("torso");
+  });
+
+  it("TST-F4-054 empezar sube meta.maxAhora igual que las demás escrituras con hechoEn", async () => {
+    await dosRutinas();
+    const ahora = Date.now() + 5_000;
+    await empezar("completo", "p-empezar", ahora);
+    expect(Number((await db.meta.get("maxAhora"))?.valor)).toBe(ahora);
+  });
+
+  it("TST-F4-062 guardar una rutina que no es la del plan vigente no escribe plan, aunque el cliente mande días de la semana", async () => {
+    await dosRutinas();
+    const planes = await db.plan.toArray();
+    const editada = completo.map((d, i) => (i === 0 ? { ...d, nombre: "A editado" } : d));
+    await guardar("completo", "Cuerpo completo", editada, 2, 3_000);
+    expect(await db.plan.toArray()).toEqual(planes);
+    expect(await activaId()).toBe("torso");
+    const guardada = (await leerRutinasPropias(db)).find((r) => r.rutina.id === "completo");
+    expect(guardada?.version.dias[0]?.nombre).toBe("A editado");
+    expect(guardada?.activa).toBe(false);
+    expect(await db.versionesRutina.where("rutinaId").equals("completo").count()).toBe(2);
+  });
+
+  it("TST-F4-062 una rutina nueva o la del plan vigente sí escribe plan; una nueva puede traer una cantidad de días distinta", async () => {
+    await dosRutinas();
+    expect(await db.plan.count()).toBe(2);
+    await guardar("torso", "Torso y pierna", torso.slice(0, 2), 2, 3_000);
+    expect(await db.plan.count()).toBe(3);
+    expect((await leerRutinaVigente(db))?.plan.diasSemana).toEqual(diasPropuestos(2));
+  });
+
+  it("TST-F4-062 editar la rutina activa deja intactos fotoPlan y versionRutinaId de las sesiones ya hechas", async () => {
+    await dosRutinas();
+    const previa = sesion("s-previa", diaLogico(500), "completa");
+    await db.sesiones.put(previa);
+    await guardar(
+      "torso",
+      "Torso y pierna",
+      torso.map((d, i) => (i === 0 ? dia("Nuevo", ["EJ-006"]) : d)),
+      2,
+      3_000,
+    );
+    const despues = await db.sesiones.get("s-previa");
+    expect(despues?.fotoPlan).toEqual(previa.fotoPlan);
+    expect(despues?.versionRutinaId).toBe(previa.versionRutinaId);
+    expect(await db.versionesRutina.get("v-torso-1")).toBeDefined();
+    expect((await leerRutinaVigente(db))?.version.id).toBe("v-torso-2");
+  });
+
+  it("TST-F4-063 sin plan se mantienen las validaciones: rango, ids inexistentes y bloqueados por dolor", async () => {
+    await dosRutinas();
+    const planes = await db.plan.count();
+    const versiones = await db.versionesRutina.count();
+    const mal = [{ nombre: "A", ejercicios: [ej("EJ-001", { repsMin: 12, repsMax: 8 })] }];
+    await expect(guardar("completo", "Mi rutina", mal, 5, 4_000)).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    await expect(guardar("completo", "Mi rutina", [dia("A", ["EJ-999"])], 6, 4_000)).rejects.toThrow(
+      /ARGFIT-F4-EJERCICIO/,
+    );
+    await db.bloqueos.put({ id: "b1", ejercicioId: "EJ-001", fecha: 500 });
+    await expect(guardar("completo", "Mi rutina", [dia("A", ["EJ-001"])], 7, 4_000)).rejects.toThrow(
+      /ARGFIT-F4-BLOQUEADO/,
+    );
+    expect(await db.versionesRutina.count()).toBe(versiones);
+    expect(await db.plan.count()).toBe(planes);
+  });
+
+  it("TST-F4-062 la rutina más recién guardada va primero y cada una trae solo su última versión", async () => {
+    await dosRutinas();
+    await guardar("torso", "Torso y pierna", torso.slice(0, 2), 2, 3_000);
+    const lista = await leerRutinasPropias(db);
+    expect(lista.map((r) => r.rutina.id)).toEqual(["torso", "completo"]);
+    expect(lista[0]?.version.dias).toHaveLength(2);
+    expect(lista.filter((r) => r.activa)).toHaveLength(1);
   });
 });

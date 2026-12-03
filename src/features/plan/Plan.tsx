@@ -450,7 +450,7 @@ export function Plan({ datos, servicios, avisos, alAceptarNueva }: Props) {
         </>
       )}
       <nav style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-        <Link href="/plan/rutina" style={enlace}>
+        <Link href={vigente?.origen === "propia" ? "/plan/rutinas" : "/plan/rutina"} style={enlace}>
           Mi rutina propia
         </Link>
         <Link href="/evaluacion" style={enlace}>

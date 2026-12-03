@@ -1,4 +1,4 @@
-// REQ-F8-01 · REQ-F8-02 · REQ-F8-03 · REQ-F7-11 · REQ-F7-12 · REQ-F10-01 · REQ-F11-01 · REQ-F11-04 · TST-F8-001 · TST-F7-030 · TST-F7-031 · TST-F10-012 · TST-F11-007 · TASK-F8-01 · TASK-F8-02 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01
+// REQ-F10-07 · TST-F10-013 · TASK-F10-03 · REQ-F8-01 · REQ-F8-02 · REQ-F8-03 · REQ-F7-11 · REQ-F7-12 · REQ-F10-01 · REQ-F11-01 · REQ-F11-04 · TST-F8-001 · TST-F7-030 · TST-F7-031 · TST-F10-012 · TST-F11-007 · TASK-F8-01 · TASK-F8-02 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01
 // Cableado de las pantallas de progreso (misiones, personaje, evolución, logros, semana y pausas) con la base real y del aviso
 // de festejo. Lee con consultas vivas y escribe solo por las funciones de `data/`.
 import { useLiveQuery } from "dexie-react-hooks";
@@ -20,7 +20,7 @@ import { filasDeLogros, logros, logrosSinAvisar } from "../domain/logros";
 import { festejoPendiente, fusionarMarca, marcaDe, personajeDe } from "../domain/personaje";
 import { contarSemana, estadoSemana, inicioDeDia, racha, validarPausa } from "../domain/semana";
 import { horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
-import { pantalla } from "../features/estilos";
+import { boton, pantalla } from "../features/estilos";
 import { Evolucion } from "../features/evolucion/Evolucion";
 import { Logros } from "../features/logros/Logros";
 import { Misiones } from "../features/misiones/Misiones";
@@ -83,10 +83,29 @@ export function PersonajeRuta({ base }: { base: Base }) {
 }
 
 export function EvolucionRuta({ base }: { base: Base }) {
-  const h = useHechos(base.db);
+  // Un reintento vuelve a leer: si la lectura falla (`null`) se avisa y se ofrece reintentar (DES-F10-03).
+  const [intento, setIntento] = useState(0);
+  const h = useLiveQuery(() => leerHechos(base.db).catch(() => null), [base.db, intento]);
   const perfil = useLiveQuery(() => base.db.perfil.get("yo"), [base.db]);
   const propios = useLiveQuery(() => base.db.ejerciciosPropios.toArray(), [base.db]);
-  if (h === undefined || propios === undefined) return null;
+  const versiones = useLiveQuery(() => base.db.versionesRutina.toArray(), [base.db]);
+  if (h === null)
+    return (
+      <main style={pantalla}>
+        <h1>Tu evolución</h1>
+        <p role="alert">No pudimos leer tus datos.</p>
+        <button type="button" style={boton} onClick={() => setIntento((n) => n + 1)}>
+          Reintentar
+        </button>
+      </main>
+    );
+  if (h === undefined || propios === undefined || versiones === undefined)
+    return (
+      <main style={pantalla}>
+        <h1>Tu evolución</h1>
+        <p role="status">Cargando tu evolución…</p>
+      </main>
+    );
   return (
     <Evolucion
       datos={{
@@ -95,6 +114,7 @@ export function EvolucionRuta({ base }: { base: Base }) {
         series: h.series,
         hechos: h,
         propios,
+        versiones,
         unidad: perfil?.unidades ?? "kg",
         ahora: Date.now(),
       }}

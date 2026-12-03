@@ -1,4 +1,4 @@
-// REQ-F8-01 · REQ-F7-11 · REQ-F10-01 · REQ-F11-04 · TASK-F8-01 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F5-01 · REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-F5-01
+// REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F8-01 · REQ-F7-11 · REQ-F10-01 · REQ-F11-04 · TASK-F8-01 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F5-01 · REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-F5-01
 import { useLiveQuery } from "dexie-react-hooks";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, Redirect, Route, Router, Switch, useLocation, useParams } from "wouter";
@@ -37,7 +37,7 @@ import { AvisoPersistencia, MisDatos, RecordatorioExportar, type ServiciosDatos 
 import { Inicio, inicioCompleto, type ServiciosInicio } from "../features/inicio/Inicio";
 import { Terminos } from "../features/inicio/Terminos";
 import { Encabezado, NavegacionInferior } from "./Navegacion";
-import { EvaluacionRuta, PerfilRuta, PlanRuta, RutinaPropiaRuta } from "./rutasPlan";
+import { EvaluacionRuta, MisRutinasRuta, PerfilRuta, PlanRuta, RutinaPropiaRuta } from "./rutasPlan";
 import { AvisoDeProgreso, EvolucionRuta, LogrosRuta, MisionesHoy, PersonajeRuta, SemanaRuta } from "./rutasProgreso";
 import { MovilidadRuta, SesionRuta } from "./rutasSesion";
 import { SeccionesPerfil, SeccionesPlan } from "./SubNavegacion";
@@ -281,6 +281,14 @@ function Contenido({ base }: { base: Base }) {
                   </>
                 }
               />
+            </>,
+          )}
+        </Route>
+        <Route path="/plan/rutinas">
+          {protegida(
+            <>
+              <SeccionesPlan />
+              <MisRutinasRuta base={base} />
             </>,
           )}
         </Route>

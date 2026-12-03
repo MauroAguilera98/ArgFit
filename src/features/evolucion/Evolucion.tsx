@@ -1,3 +1,4 @@
+// REQ-F10-07 · TST-F10-013 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-005 · TST-F10-007 · TASK-F10-01
 // Pantalla de evolución (DES-F10-01): un gráfico por atributo, el test de movilidad por mes, la carga por ejercicio y la XP por
 // semana. Solo lee: los puntos salen de las funciones de `domain/evolucion.ts`. Sin datos en el rango dice qué hace falta.
@@ -13,10 +14,19 @@ import {
   xpPorSemana,
 } from "../../domain/evolucion";
 import { ATRIBUTOS_ORDEN, NOMBRE_ATRIBUTO } from "../../domain/personaje";
-import type { Atributo, EjercicioPropio, PuntajeMedido, Serie, TestFisico, Unidad } from "../../domain/tipos";
+import type {
+  Atributo,
+  EjercicioPropio,
+  PuntajeMedido,
+  Serie,
+  TestFisico,
+  Unidad,
+  VersionRutina,
+} from "../../domain/tipos";
 import type { HechosXp } from "../../domain/xp";
 import { Grafico } from "../../ui/Grafico";
 import { boton, campo, lista, pantalla } from "../estilos";
+import { ResumenEvolucion } from "./ResumenEvolucion";
 
 export type DatosEvolucion = {
   puntajes: readonly PuntajeMedido[];
@@ -24,6 +34,8 @@ export type DatosEvolucion = {
   series: readonly Serie[];
   hechos: HechosXp;
   propios: readonly Pick<EjercicioPropio, "id" | "nombre">[];
+  /** Versiones de rutina: de ahí sale el nombre del día de cada sesión del historial (DES-F10-03). */
+  versiones?: readonly VersionRutina[];
   unidad: Unidad;
   ahora: number;
 };
@@ -77,6 +89,19 @@ export function Evolucion({ datos }: { datos: DatosEvolucion }) {
   return (
     <main style={pantalla}>
       <h1>Tu evolución</h1>
+      <ResumenEvolucion
+        datos={{
+          sesiones: datos.hechos.sesiones,
+          series: datos.series,
+          planes: datos.hechos.planes,
+          pausas: datos.hechos.pausas,
+          versiones: datos.versiones ?? [],
+          propios: datos.propios,
+          unidad: datos.unidad,
+          ahoraEf,
+        }}
+      />
+      <h2>Tus gráficos</h2>
       <nav aria-label="Qué ver" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {VISTAS.map((v) => (
           <button key={v.id} type="button" style={boton} aria-pressed={vista === v.id} onClick={() => setVista(v.id)}>

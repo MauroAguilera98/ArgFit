@@ -1,9 +1,9 @@
-// REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15
+// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15
 // Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
 import { useLiveQuery } from "dexie-react-hooks";
-import { type ReactNode, useMemo, useRef, useState } from "react";
-import { useLocation } from "wouter";
+import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useSearch } from "wouter";
 import { type IdTipo, TIPOS, tipoPorId } from "../catalogo/plantillas";
 import type { ArgFitDb } from "../data/db";
 import {
@@ -18,11 +18,14 @@ import { leerHechos } from "../data/progreso";
 import {
   aceptarCalentamiento,
   desbloquearEjercicio,
+  empezarRutina,
   guardarDiasMovilidad,
   guardarDiasSemana,
   guardarRutina,
   leerBloqueados,
+  leerRutinasPropias,
   leerRutinaVigente,
+  nombresFaltantes,
   rechazarPropuesta,
 } from "../data/rutinas";
 import {
@@ -49,14 +52,18 @@ import { idsDeRutina, rutinaSinBloqueados } from "../domain/rutinaPropia";
 import { contarSemana, sesionHecha } from "../domain/semana";
 import { diaLogico, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import type { DiaLogico, EjercicioPropio, Perfil, TestFisico } from "../domain/tipos";
+import { pantalla } from "../features/estilos";
 import { MarcasFuerza } from "../features/evaluacion/MarcasFuerza";
 import { Resistencia } from "../features/evaluacion/Resistencia";
 import { Resultado } from "../features/evaluacion/Resultado";
 import { TestMovilidad } from "../features/evaluacion/TestMovilidad";
 import { TestPostura } from "../features/evaluacion/TestPostura";
 import { EditarPerfil } from "../features/perfil/EditarPerfil";
+import { ErrorEmpezar, MisRutinas, TEXTO_SESION_HOY } from "../features/plan/MisRutinas";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
-import { RutinaPropia } from "../features/plan/RutinaPropia";
+
+// El creador y su panel pesan: se bajan al abrirlos y quedan en el caché del service worker (PAR-62, 200 KB de JS inicial).
+const RutinaPropia = lazy(() => import("../features/plan/RutinaPropia").then((m) => ({ default: m.RutinaPropia })));
 
 type Base = { db: ArgFitDb; generacion: number };
 type Vigente = Awaited<ReturnType<typeof leerRutinaVigente>>;
@@ -243,53 +250,123 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
   );
 }
 
+/** "Empezar" con el error traducido a lo que hay que decirle a la persona (REQ-F4-19, DES-F4-07). */
+async function empezarDicho(base: Base, e: { rutinaId: string; planId: string; versionId: string }): Promise<void> {
+  try {
+    await empezarRutina(base.db, base.generacion, { ...e, ahora: await ahoraEfectiva(base.db) });
+  } catch (error) {
+    const codigo = error instanceof Error ? error.message : "";
+    if (codigo.includes("ARGFIT-F4-SESION-HOY")) throw new ErrorEmpezar(TEXTO_SESION_HOY);
+    if (codigo.includes("ARGFIT-F4-EJERCICIO")) {
+      const faltan = await nombresFaltantes(base.db, e.rutinaId);
+      throw new ErrorEmpezar(
+        `No se puede empezar: falta ${faltan.join(", ") || "un ejercicio"}. Editá la rutina para sacarlo o cambiarlo.`,
+      );
+    }
+    if (codigo.includes("ARGFIT-F4-RUTINA"))
+      throw new ErrorEmpezar(
+        "Esta rutina tiene valores fuera de rango o no tiene entre 1 y 6 días: editala y guardala de nuevo.",
+      );
+    throw error;
+  }
+}
+
+/** Mis rutinas (REQ-F4-19): las rutinas propias guardadas; "Empezar" escribe un plan nuevo con el id generado al tocar. */
+export function MisRutinasRuta({ base }: { base: Base }) {
+  const rutinas = useLiveQuery(() => leerRutinasPropias(base.db), [base.db]);
+  // Un id por rutina que se está por empezar: un doble toque o un reintento escribe la misma fila (idempotente).
+  const idsEmpezar = useRef(new Map<string, { p: string; v: string }>());
+  const bloqueados = useLiveQuery(() => leerBloqueados(base.db), [base.db]);
+  if (rutinas === undefined || bloqueados === undefined) return null;
+  return (
+    <MisRutinas
+      bloqueados={bloqueados}
+      rutinas={rutinas.map((r) => ({
+        id: r.rutina.id,
+        nombre: r.rutina.nombre,
+        dias: r.version.dias,
+        activa: r.activa,
+      }))}
+      alEmpezar={async (rutinaId) => {
+        const ids = idsEmpezar.current.get(rutinaId) ?? { p: nuevoId("p"), v: nuevoId("v") };
+        idsEmpezar.current.set(rutinaId, ids);
+        await empezarDicho(base, { rutinaId, planId: ids.p, versionId: ids.v });
+        idsEmpezar.current.delete(rutinaId);
+      }}
+    />
+  );
+}
+
+/** Crear (`/plan/rutina`) o editar (`/plan/rutina?id=<rutinaId>`) una rutina propia (REQ-F4-20 a REQ-F4-23). */
 export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
-  const [, irA] = useLocation();
+  const rutinaId = new URLSearchParams(useSearch()).get("id");
   const d = useDatos(base);
+  const guardadas = useLiveQuery(() => leerRutinasPropias(base.db), [base.db]);
   // Ids de la versión y del plan: se fijan al abrir la pantalla, así un doble toque o un reintento no duplican.
-  const ids = useRef({ v: nuevoId("v"), p: nuevoId("p"), r: nuevoId("propia") });
+  const ids = useRef({ v: nuevoId("v"), p: nuevoId("p"), r: nuevoId("propia"), e: nuevoId("p"), ev: nuevoId("v") });
   const perfil = estado.perfil;
   if (
     perfil === null ||
     d.vigente === undefined ||
     d.confirmaciones === undefined ||
     d.bloqueados === undefined ||
-    d.propios === undefined
+    d.propios === undefined ||
+    guardadas === undefined
   )
     return null;
   const vigente = d.vigente;
-  const propia = vigente !== null && vigente.rutina.origen === "propia";
-  const dias = propia ? [...vigente.plan.diasSemana].sort((a, b) => a - b) : [];
+  const existente = rutinaId === null ? undefined : guardadas.find((r) => r.rutina.id === rutinaId);
+  if (rutinaId !== null && existente === undefined)
+    return (
+      <main style={pantalla}>
+        <h1>Editar rutina</h1>
+        <p role="alert">No encontramos esa rutina.</p>
+        <Link href="/plan/rutinas">Volver a Mis rutinas</Link>
+      </main>
+    );
+  // Una rutina nueva o la activa queda como plan activo; otra rutina editada se guarda sin cambiar el plan (REQ-F4-23).
+  const activaAlGuardar = existente === undefined || existente.activa;
   return (
-    <RutinaPropia
-      perfil={perfil}
-      bloqueados={d.bloqueados}
-      confirmaciones={d.confirmaciones}
-      propios={d.propios}
-      {...(propia
-        ? {
-            inicial: {
-              nombre: vigente.rutina.nombre,
-              dias: vigente.version.dias.map((rutina, i) => ({ dia: dias[i] ?? i + 1, rutina })),
-            },
-          }
-        : {})}
-      alGuardar={async ({ nombre, dias: diasRutina, diasSemana }) => {
-        await guardarRutina(base.db, base.generacion, {
-          rutina: { id: propia ? vigente.rutina.id : ids.current.r, nombre, origen: "propia" },
-          versionId: ids.current.v,
-          planId: ids.current.p,
-          dias: diasRutina,
-          diasSemana,
-          ...(vigente?.plan.diasMovilidad === undefined ? {} : { diasMovilidad: vigente.plan.diasMovilidad }),
-          ahora: await ahoraEfectiva(base.db),
-        });
-        irA("/");
-      }}
-      alDesbloquear={async (ejercicioId) =>
-        desbloquearEjercicio(base.db, base.generacion, ejercicioId, await ahoraEfectiva(base.db))
-      }
-    />
+    <Suspense fallback={null}>
+      <RutinaPropia
+        key={rutinaId ?? "nueva"}
+        perfil={perfil}
+        bloqueados={d.bloqueados}
+        confirmaciones={d.confirmaciones}
+        propios={d.propios}
+        activaAlGuardar={activaAlGuardar}
+        {...(existente === undefined
+          ? {}
+          : { inicial: { nombre: existente.rutina.nombre, dias: existente.version.dias } })}
+        alGuardar={async ({ nombre, dias }) => {
+          // Si la cantidad de días no cambió, la activa conserva sus días de la semana; si no, los propuestos (REQ-F4-10).
+          const mismos =
+            existente?.activa === true && vigente !== null && vigente.plan.diasSemana.length === dias.length;
+          await guardarRutina(base.db, base.generacion, {
+            rutina: { id: existente?.rutina.id ?? ids.current.r, nombre, origen: "propia" },
+            versionId: ids.current.v,
+            planId: ids.current.p,
+            dias,
+            diasSemana: mismos && vigente !== null ? vigente.plan.diasSemana : diasPropuestos(dias.length),
+            ...(vigente?.plan.diasMovilidad === undefined ? {} : { diasMovilidad: vigente.plan.diasMovilidad }),
+            ahora: await ahoraEfectiva(base.db),
+          });
+        }}
+        alDesbloquear={async (ejercicioId) =>
+          desbloquearEjercicio(base.db, base.generacion, ejercicioId, await ahoraEfectiva(base.db))
+        }
+        {...(existente === undefined || activaAlGuardar
+          ? {}
+          : {
+              alEmpezar: async () =>
+                empezarDicho(base, {
+                  rutinaId: existente.rutina.id,
+                  planId: ids.current.e,
+                  versionId: ids.current.ev,
+                }),
+            })}
+      />
+    </Suspense>
   );
 }
 
