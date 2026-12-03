@@ -1,11 +1,32 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TASK-F4-03
-// Armar y editar la rutina propia (DES-F4-05): de 1 a 6 días de la semana, ejercicios con series, rango y descanso, los
-// avisos de carga alta, de patrón faltante y de duración. La UI muestra y pide; las reglas están en `domain/rutinaPropia.ts`.
-import { useRef, useState } from "react";
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TASK-F4-03 · TASK-F4-10
+// Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o en blanco, días con nombre y grupos musculares,
+// panel para añadir ejercicios sin salir y resumen fijo con "Guardar rutina". La UI muestra y pide; las reglas están en
+// `domain/creadorRutina.ts` y `domain/rutinaPropia.ts`. No pregunta los días de la semana: una rutina nueva usa los propuestos.
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { BIBLIOTECA, nombreDe } from "../../catalogo/biblioteca";
-import { NOMBRES_DIA } from "../../domain/dias";
-import { DIAS_MAX } from "../../domain/plan";
+import {
+  agregarDia,
+  bajarDia,
+  cambiarDivision,
+  DIVISIONES,
+  type Division,
+  diasDeDivision,
+  duplicarDia,
+  EJERCICIO_PROPIO,
+  ejerciciosQueSePierden,
+  erroresDelCreador,
+  gruposDelDia,
+  gruposSugeridosDelDia,
+  idCampo,
+  MAX_DIAS,
+  MAX_NOMBRE_DIA,
+  quitarDia,
+  resumenDeRutina,
+  subirDia,
+  yaEstaEnElDia,
+} from "../../domain/creadorRutina";
+import { gruposDeId } from "../../domain/gruposMusculares";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import {
   agregarEjercicio,
@@ -14,32 +35,40 @@ import {
   type DiaRutina,
   marcasDeRutina,
   modoDe,
+  NOMBRE_RUTINA_MAX,
   type PerfilRutina,
   patronesFaltantes,
   reemplazarControlado,
   reordenarEjercicio,
   sacarEjercicio,
   validarEjercicioDeRutina,
-  validarRutinaPropia,
 } from "../../domain/rutinaPropia";
 import type { Confirmacion, EjercicioDeRutina, EjercicioPropio } from "../../domain/tipos";
-import { boton, campo, lista, pantalla } from "../estilos";
+import { PanelEjercicios } from "./PanelEjercicios";
 
-export type RutinaEditable = { nombre: string; dias: { dia: number; rutina: DiaRutina }[] };
+export type RutinaEditable = { nombre: string; dias: DiaRutina[] };
 
 type Props = {
   perfil: PerfilRutina & { minutosPorSesion: number };
   bloqueados: readonly string[];
   confirmaciones: readonly Pick<Confirmacion, "tipo" | "ejercicioId">[];
   propios?: readonly EjercicioPropio[];
+  /** Una rutina ya guardada que se edita; sin esto, el creador empieza vacío y pide elegir una división (REQ-F4-20). */
   inicial?: RutinaEditable;
-  alGuardar: (r: { nombre: string; dias: DiaRutina[]; diasSemana: number[] }) => void | Promise<void>;
+  /** Al guardar queda como plan activo (rutina nueva o la activa). `false`: otra rutina editada, el plan no cambia (REQ-F4-23). */
+  activaAlGuardar?: boolean;
+  alGuardar: (r: { nombre: string; dias: DiaRutina[] }) => void | Promise<void>;
   /** La persona confirmó desbloquear un ejercicio bloqueado por dolor para sumarlo (REQ-F6-05). */
   alDesbloquear: (ejercicioId: string) => void | Promise<void>;
+  /** Con la rutina ya guardada y sin ser el plan activo, la opción de empezarla (REQ-F4-23). */
+  alEmpezar?: () => void | Promise<void>;
 };
 
 const OPCIONES = BIBLIOTECA.filter((e) => e.tipo === "fuerza").sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 const nombre = (id: string, propios: readonly EjercicioPropio[]) => nombreDe(id, propios) ?? id;
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+type Pendiente = { dia: number; ejercicioId: string; pos: number | null };
 
 export function RutinaPropia({
   perfil,
@@ -47,55 +76,105 @@ export function RutinaPropia({
   confirmaciones,
   propios = [],
   inicial,
+  activaAlGuardar = true,
   alGuardar,
   alDesbloquear,
+  alEmpezar,
 }: Props) {
-  const [nombreRutina, setNombreRutina] = useState(inicial?.nombre ?? "Mi rutina");
-  const [dias, setDias] = useState<RutinaEditable["dias"]>(inicial?.dias ?? []);
-  const [aSumar, setASumar] = useState<Record<number, string>>({});
-  const [pendiente, setPendiente] = useState<{ dia: number; ejercicioId: string; pos: number | null } | null>(null);
+  const creando = inicial === undefined;
+  const [nombreRutina, setNombreRutina] = useState(inicial?.nombre ?? "");
+  const [dias, setDiasEstado] = useState<DiaRutina[]>(inicial?.dias ?? []);
+  const diasRef = useRef(dias);
+  const [division, setDivision] = useState<Division | null>(null);
+  const [cambioDivision, setCambioDivision] = useState<{ destino: Division; perdidos: number } | null>(null);
+  const [quitando, setQuitando] = useState<number | null>(null);
+  const [panelDia, setPanelDia] = useState<number | null>(null);
+  const [repetido, setRepetido] = useState<{ dia: number; ejercicioId: string } | null>(null);
+  const [pendiente, setPendiente] = useState<Pendiente | null>(null);
   const [desbloqueados, setDesbloqueados] = useState<readonly string[]>([]);
+  const [intentado, setIntentado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [guardada, setGuardada] = useState(false);
-  const lleno = useRef(false);
-  lleno.current = dias.length >= DIAS_MAX;
+  const [empezada, setEmpezada] = useState(false);
+  const [foco, setFoco] = useState<{ id: string; n: number } | null>(null);
+  const volverA = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (foco !== null) document.getElementById(foco.id)?.focus();
+  }, [foco]);
+
+  const aplicar = (nuevos: DiaRutina[]) => {
+    diasRef.current = nuevos;
+    setDiasEstado(nuevos);
+    setGuardada(false);
+    setError(null);
+  };
+  const poner = (dia: number, f: (d: DiaRutina) => DiaRutina) =>
+    aplicar(diasRef.current.map((d, i) => (i === dia ? f(d) : d)));
 
   const opciones = [
     ...OPCIONES.map((e) => ({ id: e.id, nombre: e.nombre })),
     ...propios.filter((p) => p.tipo === "fuerza").map((p) => ({ id: p.id, nombre: p.nombre })),
   ];
   const modos = (id: string) => modoDe(id, propios);
-  const rutinas = dias.map((d) => d.rutina);
   // Los bloqueados que la persona todavía no desbloqueó en esta pantalla.
   const vigentes = bloqueados.filter((id) => !desbloqueados.includes(id));
+  const lleno = dias.length >= MAX_DIAS;
+  const errores = intentado ? erroresDelCreador(nombreRutina, dias, modos) : [];
+  const errorDe = (campo: string, dia?: number) =>
+    errores.find((e) => e.campo === campo && (dia === undefined || ("dia" in e && e.dia === dia)));
 
-  const poner = (dia: number, f: (d: DiaRutina) => DiaRutina) =>
-    setDias((ds) => ds.map((d) => (d.dia === dia ? { ...d, rutina: f(d.rutina) } : d)));
-  const alternar = (n: number) => {
-    setGuardada(false);
-    setDias((ds) => {
-      if (ds.some((d) => d.dia === n)) return ds.filter((d) => d.dia !== n);
-      if (ds.length >= DIAS_MAX) return ds;
-      return [...ds, { dia: n, rutina: { nombre: `${NOMBRES_DIA[n - 1]}`, ejercicios: [] } }].sort(
-        (a, b) => a.dia - b.dia,
-      );
-    });
-  };
+  // --- división (REQ-F4-20) ---
+  function elegirDivision(destino: Division) {
+    if (division?.id === destino.id) return;
+    const perdidos = ejerciciosQueSePierden(diasRef.current, destino);
+    if (perdidos > 0) return setCambioDivision({ destino, perdidos });
+    aplicarDivision(destino);
+  }
+  function aplicarDivision(destino: Division) {
+    aplicar(diasRef.current.length === 0 ? diasDeDivision(destino) : cambiarDivision(diasRef.current, destino));
+    setDivision(destino);
+    setCambioDivision(null);
+    setPanelDia(null);
+    if (nombreRutina.trim() === "" && destino.id !== "en-blanco") setNombreRutina(destino.nombre);
+  }
 
-  function sumar(dia: number) {
-    const id = aSumar[dia] ?? opciones[0]?.id;
-    const actual = dias.find((d) => d.dia === dia)?.rutina;
-    if (id === undefined || actual === undefined) return;
-    const r = agregarEjercicio(actual, id, vigentes);
-    if (r.ok) return poner(dia, () => r.dia);
-    if (r.requiereDesbloqueo) return setPendiente({ dia, ejercicioId: id, pos: null });
-    setError(r.motivo);
+  // --- días (REQ-F4-21) ---
+  function quitar(dia: number) {
+    const d = diasRef.current[dia];
+    if (d === undefined) return;
+    if (d.ejercicios.length > 0) return setQuitando(dia);
+    confirmarQuitar(dia);
+  }
+  function confirmarQuitar(dia: number) {
+    aplicar(quitarDia(diasRef.current, dia));
+    setQuitando(null);
+    setPanelDia((p) => (p === null ? null : p === dia ? null : p > dia ? p - 1 : p));
+  }
+
+  // --- ejercicios (REQ-F4-22) ---
+  /** Suma el ejercicio al día: `true` si entró; si ya estaba o está bloqueado, pregunta primero. */
+  function anadir(dia: number, ejercicioId: string, confirmadoRepetido = false): boolean {
+    const actual = diasRef.current[dia];
+    if (actual === undefined) return false;
+    if (!confirmadoRepetido && yaEstaEnElDia(actual, ejercicioId)) {
+      setRepetido({ dia, ejercicioId });
+      return false;
+    }
+    const r = agregarEjercicio(actual, ejercicioId, vigentes);
+    if (r.ok) {
+      poner(dia, () => r.dia);
+      return true;
+    }
+    if (r.requiereDesbloqueo) setPendiente({ dia, ejercicioId, pos: null });
+    else setError(r.motivo);
+    return false;
   }
   /** Cambiar la fila por otro ejercicio pasa por el mismo control que sumar: uno bloqueado pide el desbloqueo. */
   function reemplazar(dia: number, pos: number, id: string) {
-    const actual = dias.find((d) => d.dia === dia)?.rutina;
+    const actual = diasRef.current[dia];
     if (actual === undefined) return;
     const r = reemplazarControlado(actual, pos, id, vigentes);
     if (r.ok) return poner(dia, () => r.dia);
@@ -108,7 +187,7 @@ export function RutinaPropia({
     try {
       await alDesbloquear(pendiente.ejercicioId);
       setDesbloqueados((d) => [...d, pendiente.ejercicioId]);
-      const actual = dias.find((d) => d.dia === pendiente.dia)?.rutina;
+      const actual = diasRef.current[pendiente.dia];
       if (actual !== undefined) {
         const r =
           pendiente.pos === null
@@ -121,20 +200,35 @@ export function RutinaPropia({
       setFallo(true);
     }
   }
+  function abrirPanel(dia: number) {
+    volverA.current = dia;
+    setPanelDia(dia);
+  }
+  function cerrarPanel() {
+    const dia = volverA.current;
+    setPanelDia(null);
+    setRepetido(null);
+    if (dia !== null) setFoco((f) => ({ id: idCampo.anadir(dia), n: (f?.n ?? 0) + 1 }));
+  }
+
+  // --- guardar (REQ-F4-23) ---
   async function guardar() {
     if (guardando) return;
     setError(null);
     setFallo(false);
-    const v = validarRutinaPropia({ nombre: nombreRutina, dias: rutinas }, modos);
-    if (!v.ok) return setError(v.motivo);
+    setIntentado(true);
+    const faltas = erroresDelCreador(nombreRutina, diasRef.current, modos);
+    const primero = faltas[0];
+    if (primero !== undefined) return setFoco((f) => ({ id: primero.id, n: (f?.n ?? 0) + 1 }));
+    const rutinas = diasRef.current;
     const sigueBloqueado = rutinas.flatMap((d) => d.ejercicios).find((e) => vigentes.includes(e.ejercicioId));
     if (sigueBloqueado !== undefined)
       return setError(
-        `${nombre(sigueBloqueado.ejercicioId, propios)} está bloqueado por dolor: cambialo o sacalo para guardar la rutina.`,
+        `${nombre(sigueBloqueado.ejercicioId, propios)} está bloqueado por dolor: cambialo o quitalo para guardar la rutina.`,
       );
     setGuardando(true);
     try {
-      await alGuardar({ nombre: nombreRutina.trim(), dias: rutinas, diasSemana: dias.map((d) => d.dia) });
+      await alGuardar({ nombre: nombreRutina.trim(), dias: rutinas });
       setGuardada(true);
     } catch {
       setFallo(true);
@@ -142,210 +236,436 @@ export function RutinaPropia({
       setGuardando(false);
     }
   }
+  async function empezar() {
+    if (alEmpezar === undefined || guardando) return;
+    setGuardando(true);
+    setFallo(false);
+    try {
+      await alEmpezar();
+      setEmpezada(true);
+    } catch {
+      setFallo(true);
+    } finally {
+      setGuardando(false);
+    }
+  }
 
+  if (guardada) {
+    const activa = activaAlGuardar || empezada;
+    return (
+      <main className="creador creador-confirmacion">
+        <h1>Rutina guardada</h1>
+        <p role="status">
+          {activa ? "Listo: es tu plan activo desde la próxima sesión." : "Listo: se guardó. Tu plan activo no cambió."}
+        </p>
+        {fallo && (
+          <p role="alert">
+            <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+          </p>
+        )}
+        {!activa && alEmpezar !== undefined && (
+          <p>
+            <button type="button" className="primario" disabled={guardando} onClick={() => void empezar()}>
+              Empezar esta rutina
+            </button>
+          </p>
+        )}
+        <p className="creador-confirmacion-acciones">
+          <Link href="/" className="boton-enlace primario">
+            Ir a mi plan
+          </Link>
+          <Link href="/plan/rutinas" className="boton-enlace">
+            Volver a Mis rutinas
+          </Link>
+        </p>
+      </main>
+    );
+  }
+
+  const rutinas = dias;
   const marcas = marcasDeRutina(rutinas, perfil.zonasSensibles, confirmaciones, bloqueados, propios);
-  const faltantes = patronesFaltantes(rutinas, perfil, bloqueados);
+  const faltantes = rutinas.some((d) => d.ejercicios.length > 0) ? patronesFaltantes(rutinas, perfil, bloqueados) : [];
+  const resumen = resumenDeRutina(rutinas);
   const cambio = (dia: number, pos: number, k: keyof Omit<EjercicioDeRutina, "ejercicioId">, valor: string) =>
     poner(dia, (d) => cambiarEjercicio(d, pos, { [k]: valor === "" ? 0 : Number(valor) }));
+  const dePanel = panelDia === null ? undefined : rutinas[panelDia];
+  const errorNombre = errorDe("nombre");
+  const errorRutina = errorDe("rutina");
 
   return (
-    <main style={pantalla}>
-      <h1>Mi rutina</h1>
-      <label style={{ display: "block", marginBottom: 12 }}>
-        Nombre
-        <input
-          style={{ ...campo, display: "block", width: "100%" }}
-          value={nombreRutina}
-          maxLength={60}
-          onChange={(ev) => setNombreRutina(ev.target.value)}
-        />
-      </label>
-      <fieldset style={{ border: "none", padding: 0 }}>
-        <legend>Días de entrenamiento (de 1 a 6)</legend>
-        {NOMBRES_DIA.map((n, i) => {
-          const marcado = dias.some((d) => d.dia === i + 1);
+    <main className={`creador${dePanel === undefined ? "" : " creador--con-panel"}`}>
+      <div className="creador-contenido">
+        <h1>{creando ? "Nueva rutina" : "Editar rutina"}</h1>
+        <label className="creador-campo">
+          Nombre de la rutina
+          <input
+            className="campo-ancho"
+            id={idCampo.nombre}
+            value={nombreRutina}
+            maxLength={NOMBRE_RUTINA_MAX}
+            aria-invalid={errorNombre !== undefined}
+            aria-describedby={errorNombre === undefined ? undefined : "error-nombre"}
+            onChange={(ev) => {
+              setNombreRutina(ev.target.value);
+              setGuardada(false);
+            }}
+          />
+        </label>
+        {errorNombre !== undefined && (
+          <p id="error-nombre" role="alert" className="creador-error">
+            <strong>{errorNombre.motivo}</strong>
+          </p>
+        )}
+
+        {creando && (
+          <fieldset className="creador-divisiones">
+            <legend>¿Cómo querés empezar?</legend>
+            <div className="creador-divisiones-opciones">
+              {DIVISIONES.map((d) => (
+                <button key={d.id} type="button" aria-pressed={division?.id === d.id} onClick={() => elegirDivision(d)}>
+                  <span>{d.nombre}</span>
+                  <small>{plural(d.dias.length, "día", "días")}</small>
+                </button>
+              ))}
+            </div>
+            <p className="creador-nota">Es una forma de organizar la semana, no una indicación profesional.</p>
+          </fieldset>
+        )}
+        {cambioDivision !== null && (
+          <div role="alertdialog" aria-label="Cambiar de división" className="creador-aviso">
+            <p>
+              Con {cambioDivision.destino.nombre} se pierden{" "}
+              {plural(cambioDivision.perdidos, "ejercicio", "ejercicios")} de los días que sobran. Los demás días
+              conservan sus ejercicios. ¿Querés cambiar de división?
+            </p>
+            <button type="button" className="primario" onClick={() => aplicarDivision(cambioDivision.destino)}>
+              Cambiar de división
+            </button>{" "}
+            <button type="button" onClick={() => setCambioDivision(null)}>
+              Cancelar
+            </button>
+          </div>
+        )}
+        {errorRutina !== undefined && (
+          <p id={idCampo.rutina} tabIndex={-1} role="alert" className="creador-error">
+            <strong>{errorRutina.motivo}</strong>
+          </p>
+        )}
+        {dias.length === 0 && errorRutina === undefined && (
+          <p role="status">Elegí una división o "En blanco" para armar tus días.</p>
+        )}
+
+        {dias.map((rutina, i) => {
+          const grupos = gruposDelDia(rutina);
+          const duracion = avisoDuracion(rutina, perfil.minutosPorSesion);
+          const errorNombreDia = errorDe("nombreDia", i);
+          const errorVacio = errorDe("dia", i);
           return (
-            <label
-              key={n}
-              style={{ display: "inline-flex", gap: 8, alignItems: "center", minHeight: 44, marginRight: 16 }}
-            >
-              <input
-                type="checkbox"
-                style={{ width: 24, height: 24 }}
-                checked={marcado}
-                disabled={!marcado && dias.length >= DIAS_MAX}
-                onChange={() => alternar(i + 1)}
-              />
-              {n}
-            </label>
+            // La posición identifica el día: el nombre es editable y puede repetirse.
+            // biome-ignore lint/suspicious/noArrayIndexKey: días editables ordenados por posición
+            <section key={i} aria-label={`Día ${i + 1}`} className="creador-dia">
+              <div className="creador-dia-cabecera">
+                <h2>Día {i + 1}</h2>
+                <label className="creador-campo">
+                  Nombre del día
+                  <input
+                    className="campo-ancho"
+                    id={idCampo.nombreDia(i)}
+                    value={rutina.nombre}
+                    maxLength={MAX_NOMBRE_DIA}
+                    aria-invalid={errorNombreDia !== undefined}
+                    onChange={(ev) => poner(i, (d) => ({ ...d, nombre: ev.target.value }))}
+                  />
+                </label>
+              </div>
+              {errorNombreDia !== undefined && (
+                <p role="alert" className="creador-error">
+                  <strong>{errorNombreDia.motivo}</strong>
+                </p>
+              )}
+              <div className="creador-dia-acciones">
+                <button
+                  type="button"
+                  aria-label={`Subir el día ${rutina.nombre}`}
+                  disabled={i === 0}
+                  onClick={() => aplicar(subirDia(diasRef.current, i))}
+                >
+                  Subir día
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Bajar el día ${rutina.nombre}`}
+                  disabled={i === dias.length - 1}
+                  onClick={() => aplicar(bajarDia(diasRef.current, i))}
+                >
+                  Bajar día
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Duplicar el día ${rutina.nombre}`}
+                  aria-describedby={lleno ? "motivo-descanso" : undefined}
+                  disabled={lleno}
+                  onClick={() => aplicar(duplicarDia(diasRef.current, i))}
+                >
+                  Duplicar
+                </button>
+                <button
+                  type="button"
+                  className="peligro"
+                  aria-label={`Quitar el día ${rutina.nombre}`}
+                  disabled={dias.length <= 1}
+                  onClick={() => quitar(i)}
+                >
+                  Quitar día
+                </button>
+              </div>
+              {quitando === i && (
+                <div role="alertdialog" aria-label="Quitar el día" className="creador-aviso">
+                  <p>
+                    {rutina.nombre} tiene {plural(rutina.ejercicios.length, "ejercicio", "ejercicios")}. Si lo quitás,
+                    se pierden. ¿Querés quitarlo?
+                  </p>
+                  <button type="button" className="peligro" onClick={() => confirmarQuitar(i)}>
+                    Quitar el día
+                  </button>{" "}
+                  <button type="button" onClick={() => setQuitando(null)}>
+                    Cancelar
+                  </button>
+                </div>
+              )}
+              <p className="creador-grupos-dia">
+                {rutina.ejercicios.length === 0 ? (
+                  "Sin ejercicios todavía."
+                ) : (
+                  <>
+                    {grupos.principales.length > 0 && (
+                      <span>
+                        <strong>Principales:</strong> {grupos.principales.join(", ")}
+                      </span>
+                    )}
+                    {grupos.secundarios.length > 0 && (
+                      <span>
+                        <strong>Secundarios:</strong> {grupos.secundarios.join(", ")}
+                      </span>
+                    )}
+                    {grupos.propios > 0 && (
+                      <span>
+                        {EJERCICIO_PROPIO}: {grupos.propios}
+                      </span>
+                    )}
+                  </>
+                )}
+              </p>
+              <ul className="creador-ejercicios">
+                {rutina.ejercicios.map((e, pos) => {
+                  const v = validarEjercicioDeRutina(e, modos(e.ejercicioId));
+                  const marca = marcas.find((m) => m.ejercicioId === e.ejercicioId);
+                  const g = gruposDeId(e.ejercicioId);
+                  const nom = nombre(e.ejercicioId, propios);
+                  return (
+                    // La posición identifica la fila: el mismo ejercicio puede repetirse en un día.
+                    // biome-ignore lint/suspicious/noArrayIndexKey: filas editables ordenadas por posición
+                    <li key={pos} className="creador-ejercicio">
+                      <p className="creador-ejercicio-nombre">
+                        <strong>{nom}</strong>{" "}
+                        <span className="creador-ejercicio-grupo">{g === null ? EJERCICIO_PROPIO : g.principal}</span>
+                      </p>
+                      <details className="creador-cambiar">
+                        <summary>Cambiar ejercicio</summary>
+                        <label>
+                          Ejercicio{" "}
+                          <select value={e.ejercicioId} onChange={(ev) => reemplazar(i, pos, ev.target.value)}>
+                            {!opciones.some((o) => o.id === e.ejercicioId) && (
+                              <option value={e.ejercicioId}>{nom}</option>
+                            )}
+                            {opciones.map((o) => (
+                              <option key={o.id} value={o.id}>
+                                {o.nombre}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </details>
+                      {marca !== undefined && (
+                        <p role="note">
+                          <strong>Carga alta para {marca.zonas.join(", ")}.</strong>{" "}
+                          {marca.alternativa === null
+                            ? "No hay una alternativa disponible."
+                            : `Alternativa sugerida: ${nombre(marca.alternativa, propios)}.`}
+                        </p>
+                      )}
+                      <div className="creador-valores">
+                        {(
+                          [
+                            ["series", "Series"],
+                            ["repsMin", modos(e.ejercicioId) === "segundos" ? "Segundos mín." : "Reps mín."],
+                            ["repsMax", modos(e.ejercicioId) === "segundos" ? "Segundos máx." : "Reps máx."],
+                            ["descansoSeg", "Descanso (s)"],
+                          ] as const
+                        ).map(([k, etiqueta]) => (
+                          <label key={k}>
+                            {etiqueta}
+                            <input
+                              className="campo-ancho"
+                              id={k === "series" ? idCampo.ejercicio(i, pos) : undefined}
+                              type="number"
+                              inputMode="numeric"
+                              aria-invalid={!v.ok}
+                              value={e[k]}
+                              onChange={(ev) => cambio(i, pos, k, ev.target.value)}
+                            />
+                          </label>
+                        ))}
+                      </div>
+                      {!v.ok && (
+                        <p role="alert" className="creador-error">
+                          <strong>{v.motivo}</strong>
+                        </p>
+                      )}
+                      <div className="creador-ejercicio-acciones">
+                        <button
+                          type="button"
+                          aria-label={`Subir ${nom}`}
+                          disabled={pos === 0}
+                          onClick={() => poner(i, (d) => reordenarEjercicio(d, pos, pos - 1))}
+                        >
+                          Subir
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Bajar ${nom}`}
+                          disabled={pos === rutina.ejercicios.length - 1}
+                          onClick={() => poner(i, (d) => reordenarEjercicio(d, pos, pos + 1))}
+                        >
+                          Bajar
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Quitar ${nom}`}
+                          onClick={() => poner(i, (d) => sacarEjercicio(d, pos))}
+                        >
+                          Quitar
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <button
+                id={idCampo.anadir(i)}
+                type="button"
+                className="primario"
+                aria-invalid={errorVacio !== undefined}
+                onClick={() => abrirPanel(i)}
+              >
+                Añadir ejercicios
+              </button>
+              {errorVacio !== undefined && (
+                <p role="alert" className="creador-error">
+                  <strong>{errorVacio.motivo}</strong>
+                </p>
+              )}
+              {duracion.aviso && (
+                <p role="status">
+                  Este día dura {duracion.texto}: pasa de los {perfil.minutosPorSesion} min de tu perfil. Podés
+                  guardarlo igual.
+                </p>
+              )}
+            </section>
           );
         })}
-      </fieldset>
-      {dias.length >= DIAS_MAX && <p role="status">Hace falta al menos 1 día de descanso: 6 días es el máximo.</p>}
-      {dias.map(({ dia, rutina }) => {
-        const duracion = avisoDuracion(rutina, perfil.minutosPorSesion);
-        return (
-          <section key={dia} aria-label={`Día ${NOMBRES_DIA[dia - 1]}`} style={{ margin: "16px 0" }}>
-            <h2>{NOMBRES_DIA[dia - 1]}</h2>
-            <label>
-              Nombre del día{" "}
-              <input
-                style={campo}
-                value={rutina.nombre}
-                onChange={(ev) => poner(dia, (d) => ({ ...d, nombre: ev.target.value }))}
-              />
-            </label>
-            <ul style={lista}>
-              {rutina.ejercicios.map((e, pos) => {
-                const v = validarEjercicioDeRutina(e, modos(e.ejercicioId));
-                const marca = marcas.find((m) => m.ejercicioId === e.ejercicioId);
-                return (
-                  // La posición identifica la fila: el mismo ejercicio puede repetirse en un día.
-                  // biome-ignore lint/suspicious/noArrayIndexKey: filas editables ordenadas por posición
-                  <li key={pos} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
-                    <label>
-                      Ejercicio{" "}
-                      <select
-                        style={{ minHeight: 44, fontSize: 16, maxWidth: "100%" }}
-                        value={e.ejercicioId}
-                        onChange={(ev) => reemplazar(dia, pos, ev.target.value)}
-                      >
-                        {!opciones.some((o) => o.id === e.ejercicioId) && (
-                          <option value={e.ejercicioId}>{nombre(e.ejercicioId, propios)}</option>
-                        )}
-                        {opciones.map((o) => (
-                          <option key={o.id} value={o.id}>
-                            {o.nombre}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {marca !== undefined && (
-                      <p role="note">
-                        <strong>Carga alta para {marca.zonas.join(", ")}.</strong>{" "}
-                        {marca.alternativa === null
-                          ? "No hay una alternativa disponible."
-                          : `Alternativa sugerida: ${nombre(marca.alternativa, propios)}.`}
-                      </p>
-                    )}
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
-                      {(
-                        [
-                          ["series", "Series"],
-                          ["repsMin", modos(e.ejercicioId) === "segundos" ? "Segundos mín." : "Reps mín."],
-                          ["repsMax", modos(e.ejercicioId) === "segundos" ? "Segundos máx." : "Reps máx."],
-                          ["descansoSeg", "Descanso (s)"],
-                        ] as const
-                      ).map(([k, etiqueta]) => (
-                        <label key={k}>
-                          {etiqueta}
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            style={{ ...campo, width: 90, display: "block" }}
-                            value={e[k]}
-                            onChange={(ev) => cambio(dia, pos, k, ev.target.value)}
-                          />
-                        </label>
-                      ))}
-                    </div>
-                    {!v.ok && (
-                      <p role="alert">
-                        <strong>{v.motivo}</strong>
-                      </p>
-                    )}
-                    <button
-                      type="button"
-                      style={boton}
-                      disabled={pos === 0}
-                      onClick={() => poner(dia, (d) => reordenarEjercicio(d, pos, pos - 1))}
-                    >
-                      Subir
-                    </button>{" "}
-                    <button
-                      type="button"
-                      style={boton}
-                      disabled={pos === rutina.ejercicios.length - 1}
-                      onClick={() => poner(dia, (d) => reordenarEjercicio(d, pos, pos + 1))}
-                    >
-                      Bajar
-                    </button>{" "}
-                    <button type="button" style={boton} onClick={() => poner(dia, (d) => sacarEjercicio(d, pos))}>
-                      Sacar
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <p>
-              <label>
-                Sumar un ejercicio{" "}
-                <select
-                  style={{ minHeight: 44, fontSize: 16, maxWidth: "100%" }}
-                  value={aSumar[dia] ?? opciones[0]?.id}
-                  onChange={(ev) => setASumar((a) => ({ ...a, [dia]: ev.target.value }))}
-                >
-                  {opciones.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.nombre}
-                    </option>
-                  ))}
-                </select>
-              </label>{" "}
-              <button type="button" style={boton} onClick={() => sumar(dia)}>
-                Sumar
-              </button>
-            </p>
-            {duracion.aviso && (
-              <p role="status">
-                Este día dura {duracion.texto}: pasa de los {perfil.minutosPorSesion} min de tu perfil. Podés guardarlo
-                igual.
+
+        {dias.length > 0 && (
+          <div className="creador-dias-extra">
+            <button
+              type="button"
+              aria-describedby={lleno ? "motivo-descanso" : undefined}
+              disabled={lleno}
+              onClick={() => aplicar(agregarDia(diasRef.current))}
+            >
+              Agregar un día
+            </button>
+            {lleno && (
+              <p id="motivo-descanso" role="status">
+                Hace falta al menos 1 día de descanso: 6 días es el máximo.
               </p>
             )}
-          </section>
-        );
-      })}
-      {pendiente !== null && (
-        <div role="alertdialog" aria-label="Desbloquear el ejercicio">
-          <p>
-            {nombre(pendiente.ejercicioId, propios)} está bloqueado por dolor. Si lo desbloqueás, arranca con 30 % menos
-            de carga y topes estrictos por 14 días. ¿Querés sumarlo?
-          </p>
-          <button type="button" style={boton} onClick={() => void confirmarDesbloqueo()}>
-            Desbloquear y sumar
-          </button>{" "}
-          <button type="button" style={boton} onClick={() => setPendiente(null)}>
-            Cancelar
-          </button>
-        </div>
-      )}
-      {faltantes.length > 0 && (
-        <section aria-label="Patrones que faltan">
-          {faltantes.map((f) => (
-            <p key={f.patron} role="status">
-              <strong>A tu semana le falta {f.patron}.</strong>{" "}
-              {f.sugerencias.length > 0 && `Podés sumar: ${f.sugerencias.map((id) => nombre(id, propios)).join(", ")}.`}
+          </div>
+        )}
+
+        {pendiente !== null && (
+          <div role="alertdialog" aria-label="Desbloquear el ejercicio" className="creador-aviso">
+            <p>
+              {nombre(pendiente.ejercicioId, propios)} está bloqueado por dolor. Si lo desbloqueás, arranca con 30 %
+              menos de carga y topes estrictos por 14 días. ¿Querés sumarlo?
             </p>
-          ))}
-        </section>
-      )}
-      {error !== null && (
-        <p role="alert">
-          <strong>{error}</strong>
+            <button type="button" className="primario" onClick={() => void confirmarDesbloqueo()}>
+              Desbloquear y sumar
+            </button>{" "}
+            <button type="button" onClick={() => setPendiente(null)}>
+              Cancelar
+            </button>
+          </div>
+        )}
+        {faltantes.length > 0 && (
+          <section aria-label="Patrones que faltan">
+            {faltantes.map((f) => (
+              <p key={f.patron} role="status">
+                <strong>A tu semana le falta {f.patron}.</strong>{" "}
+                {f.sugerencias.length > 0 &&
+                  `Podés sumar: ${f.sugerencias.map((id) => nombre(id, propios)).join(", ")}.`}
+              </p>
+            ))}
+          </section>
+        )}
+        <p>
+          <Link href="/plan/rutinas">Volver a Mis rutinas</Link>
         </p>
+      </div>
+
+      {dePanel !== undefined && panelDia !== null && (
+        <PanelEjercicios
+          key={panelDia}
+          nombreDia={dePanel.nombre}
+          gruposIniciales={gruposSugeridosDelDia(dePanel.nombre, division) ?? []}
+          propios={propios}
+          zonasSensibles={perfil.zonasSensibles}
+          confirmaciones={confirmaciones}
+          bloqueados={bloqueados}
+          alAnadir={(id) => anadir(panelDia, id)}
+          repetido={
+            repetido === null || repetido.dia !== panelDia
+              ? null
+              : { ejercicioId: repetido.ejercicioId, nombre: nombre(repetido.ejercicioId, propios) }
+          }
+          alConfirmarRepetido={() => {
+            if (repetido !== null) anadir(repetido.dia, repetido.ejercicioId, true);
+            setRepetido(null);
+          }}
+          alCancelarRepetido={() => setRepetido(null)}
+          alCerrar={cerrarPanel}
+        />
       )}
-      {fallo && (
-        <p role="alert">
-          <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+
+      <section className="creador-resumen" aria-label="Resumen de la rutina">
+        <p className="creador-resumen-texto">
+          {plural(resumen.dias, "día", "días")} · {plural(resumen.ejercicios, "ejercicio", "ejercicios")} ·{" "}
+          {plural(resumen.grupos, "grupo", "grupos")}
         </p>
-      )}
-      {guardada && <p role="status">Listo: es tu plan activo desde la próxima sesión.</p>}
-      <button className="primario" type="button" style={boton} disabled={guardando} onClick={() => void guardar()}>
-        Guardar rutina
-      </button>{" "}
-      <Link href="/" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
-        Volver al plan
-      </Link>
+        {error !== null && (
+          <p role="alert" className="creador-error">
+            <strong>{error}</strong>
+          </p>
+        )}
+        {fallo && (
+          <p role="alert" className="creador-error">
+            <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+          </p>
+        )}
+        <button className="primario" type="button" disabled={guardando} onClick={() => void guardar()}>
+          Guardar rutina
+        </button>
+      </section>
     </main>
   );
 }

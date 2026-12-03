@@ -1,0 +1,521 @@
+// REQ-F4-03 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TASK-F4-10
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
+import { BIBLIOTECA } from "../../catalogo/biblioteca";
+import { DIVISIONES } from "../../domain/creadorRutina";
+import { gruposDeEjercicio } from "../../domain/gruposMusculares";
+import type { DiaRutina } from "../../domain/rutinaPropia";
+import type { EjercicioDeRutina, EjercicioPropio } from "../../domain/tipos";
+import { buscar, crearIndice, propioComoFicha } from "../biblioteca/buscar";
+import { MisRutinas, type RutinaDeLaLista, rutaEditar } from "./MisRutinas";
+import { RutinaPropia } from "./RutinaPropia";
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const ej = (ejercicioId: string): EjercicioDeRutina => ({
+  ejercicioId,
+  series: 3,
+  repsMin: 8,
+  repsMax: 12,
+  descansoSeg: 60,
+});
+const idDe = (nombre: string): string => {
+  const f = BIBLIOTECA.find((e) => e.nombre === nombre);
+  if (f === undefined) throw new Error(`falta ${nombre}`);
+  return f.id;
+};
+const dia = (nombre: string, ids: string[] = []): DiaRutina => ({ nombre, ejercicios: ids.map(ej) });
+const FUERZA = BIBLIOTECA.filter((e) => e.tipo === "fuerza").map((e) => e.id);
+const perfil = {
+  lugar: "gimnasio" as const,
+  equipo: [],
+  experiencia: "intermedio" as const,
+  minutosPorSesion: 120,
+  zonasSensibles: ["ninguna"],
+};
+
+type Opciones = {
+  inicial?: { nombre: string; dias: DiaRutina[] };
+  bloqueados?: string[];
+  activaAlGuardar?: boolean;
+  alGuardar?: () => void;
+  alEmpezar?: () => void;
+  alDesbloquear?: () => void;
+  propios?: EjercicioPropio[];
+};
+const montar = (o: Opciones = {}) =>
+  render(
+    <Router hook={memoryLocation({ path: "/plan/rutina" }).hook}>
+      <RutinaPropia
+        perfil={perfil}
+        bloqueados={o.bloqueados ?? []}
+        confirmaciones={[]}
+        propios={o.propios ?? []}
+        {...(o.inicial === undefined ? {} : { inicial: o.inicial })}
+        {...(o.activaAlGuardar === undefined ? {} : { activaAlGuardar: o.activaAlGuardar })}
+        alGuardar={o.alGuardar ?? vi.fn()}
+        alDesbloquear={o.alDesbloquear ?? vi.fn()}
+        {...(o.alEmpezar === undefined ? {} : { alEmpezar: o.alEmpezar })}
+      />
+    </Router>,
+  );
+const elegir = (division: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${division}`) }));
+const secciones = () => screen.getAllByRole("region", { name: /^Día \d+$/ });
+const nombresDeDias = () =>
+  secciones().map((s) => (within(s).getByLabelText("Nombre del día") as HTMLInputElement).value);
+const filas = (seccion: HTMLElement) => within(seccion).queryAllByRole("listitem");
+const abrirPanel = (n: number) =>
+  fireEvent.click(within(secciones()[n - 1] as HTMLElement).getByRole("button", { name: "Añadir ejercicios" }));
+const panel = () => screen.getByRole("dialog");
+const anadir = (nombre: string) => fireEvent.click(within(panel()).getByRole("button", { name: `Añadir ${nombre}` }));
+
+describe("crear desde una división o en blanco (REQ-F4-20)", () => {
+  it("TST-F4-056 'Empuje, tirón y pierna' crea 3 días con su nombre, sin ejercicios, y dice que es una forma de organizar la semana", () => {
+    montar();
+    expect(screen.queryAllByRole("region", { name: /^Día \d+$/ })).toHaveLength(0);
+    elegir("Empuje, tirón y pierna");
+    expect(nombresDeDias()).toEqual(["Empuje", "Tirón", "Pierna"]);
+    for (const s of secciones()) expect(filas(s)).toHaveLength(0);
+    expect(screen.getByText(/forma de organizar la semana, no una indicación profesional/)).toBeInTheDocument();
+  });
+
+  it("TST-F4-056 las 4 opciones son las divisiones de PAR-58 y 'En blanco' crea 1 día", () => {
+    montar();
+    const opciones = within(screen.getByRole("group", { name: "¿Cómo querés empezar?" })).getAllByRole("button");
+    expect(opciones).toHaveLength(DIVISIONES.length);
+    elegir("En blanco");
+    expect(secciones()).toHaveLength(1);
+  });
+
+  it("TST-F4-057 cambiar de división con 2 ejercicios que se pierden avisa y pide confirmar; si cancela, sigue igual", () => {
+    montar();
+    elegir("Torso y pierna");
+    expect(secciones()).toHaveLength(4);
+    abrirPanel(4);
+    anadir("Sentadilla goblet con mancuerna");
+    anadir("Sentadilla trasera con barra");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+    expect(filas(secciones()[3] as HTMLElement)).toHaveLength(2);
+
+    elegir("Empuje, tirón y pierna");
+    expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toHaveTextContent(/2 ejercicios/);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(secciones()).toHaveLength(4);
+    expect(filas(secciones()[3] as HTMLElement)).toHaveLength(2);
+
+    elegir("Empuje, tirón y pierna");
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar de división" }));
+    expect(nombresDeDias()).toEqual(["Empuje", "Tirón", "Pierna"]);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("TST-F4-057 sin ejercicios que se pierdan, cambiar de división no pregunta y los ejercicios del día i pasan al día i", () => {
+    montar();
+    elegir("Cuerpo completo");
+    abrirPanel(1);
+    anadir("Sentadilla goblet con mancuerna");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+    elegir("Torso y pierna");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(nombresDeDias()).toEqual(["Torso A", "Pierna A", "Torso B", "Pierna B"]);
+    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(1);
+  });
+});
+
+describe("días con nombre y grupos musculares (REQ-F4-21)", () => {
+  const empuje = () => ({
+    nombre: "Mi rutina",
+    dias: [dia("Empuje", [idDe("Press banca con barra"), idDe("Press militar de pie con barra")])],
+  });
+
+  it("TST-F4-058 el día Empuje muestra Pecho y Hombros como principales y al duplicarlo aparece 'Empuje (copia)' con los mismos ejercicios", () => {
+    montar({ inicial: empuje() });
+    expect(secciones()[0]).toHaveTextContent(/Principales:\s*Pecho, Hombros/);
+    fireEvent.click(screen.getByRole("button", { name: "Duplicar el día Empuje" }));
+    expect(nombresDeDias()).toEqual(["Empuje", "Empuje (copia)"]);
+    expect(filas(secciones()[1] as HTMLElement)).toHaveLength(2);
+    expect(secciones()[1]).toHaveTextContent(/Principales:\s*Pecho, Hombros/);
+  });
+
+  it("TST-F4-058 cada día se puede subir, bajar y renombrar; los extremos no se mueven", () => {
+    montar({ inicial: { nombre: "R", dias: [dia("A", ["EJ-001"]), dia("B", ["EJ-006"])] } });
+    expect(screen.getByRole("button", { name: "Subir el día A" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Bajar el día B" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Bajar el día A" }));
+    expect(nombresDeDias()).toEqual(["B", "A"]);
+    fireEvent.change(within(secciones()[0] as HTMLElement).getByLabelText("Nombre del día"), {
+      target: { value: "Nuevo" },
+    });
+    expect(nombresDeDias()).toEqual(["Nuevo", "A"]);
+  });
+
+  it("TST-F4-058 un ejercicio se sube, baja y quita dentro de su día", () => {
+    const [a, b] = [idDe("Press banca con barra"), idDe("Sentadilla goblet con mancuerna")];
+    montar({ inicial: { nombre: "R", dias: [dia("A", [a, b])] } });
+    const nombres = () =>
+      filas(secciones()[0] as HTMLElement).map((f) => within(f).getAllByRole("strong")[0]?.textContent);
+    expect(nombres()).toEqual(["Press banca con barra", "Sentadilla goblet con mancuerna"]);
+    fireEvent.click(screen.getByRole("button", { name: "Bajar Press banca con barra" }));
+    expect(nombres()).toEqual(["Sentadilla goblet con mancuerna", "Press banca con barra"]);
+    fireEvent.click(screen.getByRole("button", { name: "Quitar Sentadilla goblet con mancuerna" }));
+    expect(nombres()).toEqual(["Press banca con barra"]);
+  });
+
+  it("TST-F4-059 con 6 días agregar y duplicar quedan deshabilitados con el motivo y quitar un día con ejercicios pide confirmar", () => {
+    const seis = Array.from({ length: 6 }, (_x, i) => dia(`D${i + 1}`, i === 2 ? FUERZA.slice(0, 3) : ["EJ-001"]));
+    montar({ inicial: { nombre: "R", dias: seis } });
+    const agregar = screen.getByRole("button", { name: "Agregar un día" });
+    const duplicar = screen.getByRole("button", { name: "Duplicar el día D3" });
+    expect(agregar).toBeDisabled();
+    expect(duplicar).toBeDisabled();
+    expect(agregar).toHaveAccessibleDescription(/al menos 1 día de descanso/);
+    expect(duplicar).toHaveAccessibleDescription(/al menos 1 día de descanso/);
+    expect(secciones()).toHaveLength(6);
+
+    fireEvent.click(screen.getByRole("button", { name: "Quitar el día D3" }));
+    expect(screen.getByRole("alertdialog", { name: "Quitar el día" })).toHaveTextContent(/3 ejercicios/);
+    expect(secciones()).toHaveLength(6);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(secciones()).toHaveLength(6);
+
+    fireEvent.click(screen.getByRole("button", { name: "Quitar el día D3" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Quitar el día" }));
+    expect(nombresDeDias()).toEqual(["D1", "D2", "D4", "D5", "D6"]);
+    expect(screen.getByRole("button", { name: "Agregar un día" })).toBeEnabled();
+  });
+
+  it("TST-F4-059 un día sin ejercicios se quita sin preguntar y el único día que queda no se puede quitar", () => {
+    montar({ inicial: { nombre: "R", dias: [dia("A", ["EJ-001"]), dia("Vacío")] } });
+    fireEvent.click(screen.getByRole("button", { name: "Quitar el día Vacío" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(nombresDeDias()).toEqual(["A"]);
+    expect(screen.getByRole("button", { name: "Quitar el día A" })).toBeDisabled();
+  });
+});
+
+describe("añadir ejercicios sin salir del creador (REQ-F4-22)", () => {
+  const abrirPierna = () => {
+    montar();
+    elegir("Empuje, tirón y pierna");
+    abrirPanel(3);
+  };
+
+  it("TST-F4-060 el panel abre con el filtro de grupos del día, suma dos ejercicios en orden y queda abierto en el mismo día", () => {
+    abrirPierna();
+    expect(panel()).toHaveAccessibleName("Añadiendo a Pierna");
+    expect(within(panel()).getByRole("button", { name: "Cuádriceps" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel()).getByRole("button", { name: "Pecho" })).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.change(within(panel()).getByLabelText("Buscar por nombre"), { target: { value: "sentadilla" } });
+    const nombres = within(panel())
+      .getAllByRole("button", { name: /^Añadir Sentadilla/ })
+      .map((b) => (b.getAttribute("aria-label") ?? "").replace("Añadir ", ""));
+    expect(nombres.length).toBeGreaterThanOrEqual(2);
+    anadir(nombres[0] as string);
+    anadir(nombres[1] as string);
+
+    const fila = filas(secciones()[2] as HTMLElement).map((f) => within(f).getAllByRole("strong")[0]?.textContent);
+    expect(fila).toEqual([nombres[0], nombres[1]]);
+    expect(panel()).toBeInTheDocument();
+    expect(within(panel()).getByRole("status")).toHaveTextContent("Sumado a Pierna");
+    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(0);
+  });
+
+  it("TST-F4-060 el ejercicio entra con los valores iniciales de la rutina propia y la fila del día se puede editar", () => {
+    abrirPierna();
+    anadir("Sentadilla goblet con mancuerna");
+    const fila = filas(secciones()[2] as HTMLElement)[0] as HTMLElement;
+    expect((within(fila).getByLabelText("Series") as HTMLInputElement).value).toBe("3");
+    expect((within(fila).getByLabelText("Reps mín.") as HTMLInputElement).value).toBe("8");
+    expect((within(fila).getByLabelText("Reps máx.") as HTMLInputElement).value).toBe("12");
+    expect((within(fila).getByLabelText("Descanso (s)") as HTMLInputElement).value).toBe("60");
+    fireEvent.change(within(fila).getByLabelText("Series"), { target: { value: "4" } });
+    expect((within(fila).getByLabelText("Series") as HTMLInputElement).value).toBe("4");
+  });
+
+  it("TST-F4-060 un ejercicio propio por tiempo pide segundos y no repeticiones y figura como 'Ejercicio propio'", () => {
+    const propio: EjercicioPropio = {
+      id: "propio-plancha",
+      nombre: "Mi plancha lateral",
+      tipo: "fuerza",
+      patron: "core",
+      equipo: "peso corporal",
+      modo: "segundos",
+      paso: 0,
+      zonasCargaAlta: ["ninguna"],
+    };
+    montar({ propios: [propio] });
+    elegir("En blanco");
+    abrirPanel(1);
+    fireEvent.change(within(panel()).getByLabelText("Buscar por nombre"), { target: { value: "plancha lateral" } });
+    expect(within(panel()).getByText("Ejercicio propio")).toBeInTheDocument();
+    anadir("Mi plancha lateral");
+    const fila = filas(secciones()[0] as HTMLElement)[0] as HTMLElement;
+    expect(within(fila).getByLabelText("Segundos mín.")).toBeInTheDocument();
+    expect(within(fila).queryByLabelText("Reps mín.")).toBeNull();
+  });
+
+  it("TST-F4-060 el botón dice 'Añadido' un momento y vuelve a 'Añadir'", () => {
+    vi.useFakeTimers();
+    abrirPierna();
+    const boton = within(panel()).getByRole("button", { name: "Añadir Sentadilla goblet con mancuerna" });
+    fireEvent.click(boton);
+    expect(boton).toHaveTextContent("Añadido");
+    act(() => {
+      vi.advanceTimersByTime(1600);
+    });
+    expect(boton).toHaveTextContent("Añadir");
+  });
+
+  it("TST-F4-061 añadir un ejercicio que ya está en el día avisa y solo lo suma si confirma", () => {
+    montar({ inicial: { nombre: "R", dias: [dia("Pierna", [idDe("Sentadilla goblet con mancuerna")])] } });
+    abrirPanel(1);
+    anadir("Sentadilla goblet con mancuerna");
+    expect(within(panel()).getByRole("alertdialog", { name: "Ejercicio repetido" })).toHaveTextContent(
+      /ya está en Pierna/,
+    );
+    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(1);
+    fireEvent.click(within(panel()).getByRole("button", { name: "No sumarlo" }));
+    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(1);
+    expect(within(panel()).queryByRole("alertdialog")).toBeNull();
+
+    anadir("Sentadilla goblet con mancuerna");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Sumar igual" }));
+    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(2);
+    expect(within(panel()).queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("TST-F4-060 un ejercicio bloqueado por dolor pasa por el desbloqueo: sin confirmar no se suma, con confirmar sí", async () => {
+    const bloqueado = idDe("Sentadilla goblet con mancuerna");
+    const alDesbloquear = vi.fn().mockResolvedValue(undefined);
+    montar({ inicial: { nombre: "R", dias: [dia("Pierna", ["EJ-025"])] }, bloqueados: [bloqueado], alDesbloquear });
+    abrirPanel(1);
+    anadir("Sentadilla goblet con mancuerna");
+    expect(screen.getByRole("alertdialog", { name: "Desbloquear el ejercicio" })).toHaveTextContent(
+      /bloqueado por dolor/,
+    );
+    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(1);
+    anadir("Sentadilla goblet con mancuerna");
+    fireEvent.click(screen.getByRole("button", { name: "Desbloquear y sumar" }));
+    await waitFor(() => expect(alDesbloquear).toHaveBeenCalledWith(bloqueado));
+    await waitFor(() => expect(filas(secciones()[0] as HTMLElement)).toHaveLength(2));
+  });
+
+  it("TST-F4-060 'Listo' cierra el panel y devuelve el foco al botón del día; Escape también", () => {
+    abrirPierna();
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Añadir ejercicios" })[2]).toHaveFocus();
+    abrirPanel(1);
+    fireEvent.keyDown(panel(), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("TST-F4-060 el filtro por grupo deja solo ejercicios de ese grupo principal y deja afuera a los propios", () => {
+    const propio = propioComoFicha({
+      id: "propio-1",
+      nombre: "Mi sentadilla",
+      tipo: "fuerza",
+      patron: "piernas",
+      equipo: "peso corporal",
+      modo: "reps",
+      paso: 0,
+      zonasCargaAlta: ["ninguna"],
+    });
+    const indice = crearIndice([...BIBLIOTECA, propio]);
+    const pecho = buscar(indice, "", { grupos: ["Pecho"] });
+    expect(pecho.length).toBeGreaterThan(0);
+    for (const e of pecho) expect(gruposDeEjercicio(e).principal).toBe("Pecho");
+    const piernas = buscar(indice, "sentadilla", { grupos: ["Cuádriceps"] });
+    expect(piernas.some((e) => e.id === "propio-1")).toBe(false);
+    expect(buscar(indice, "sentadilla").some((e) => e.id === "propio-1")).toBe(true);
+    expect(buscar(indice, "", { grupos: [] })).toHaveLength(indice.length);
+    const movilidad = buscar(indice, "", { tipo: "movilidad", grupos: ["Movilidad"] });
+    expect(movilidad.length).toBeGreaterThan(0);
+  });
+});
+
+describe("resumen fijo y guardar (REQ-F4-23)", () => {
+  const quince = () => {
+    const ids = FUERZA.slice(0, 5);
+    return { nombre: "Mi rutina", dias: [dia("A", ids), dia("B", ids), dia("C", ids)] };
+  };
+
+  it("TST-F4-062 el resumen fijo dice los días, los ejercicios y los grupos, y al guardar confirma con 'Ir a mi plan' y 'Volver a Mis rutinas'", async () => {
+    const alGuardar = vi.fn().mockResolvedValue(undefined);
+    montar({ inicial: quince(), alGuardar });
+    const resumen = screen.getByRole("region", { name: "Resumen de la rutina" });
+    expect(resumen).toHaveTextContent(/3 días · 15 ejercicios · \d+ grupos?/);
+    fireEvent.click(within(resumen).getByRole("button", { name: "Guardar rutina" }));
+    await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
+    expect(alGuardar).toHaveBeenCalledWith({ nombre: "Mi rutina", dias: quince().dias });
+    expect(await screen.findByRole("link", { name: "Ir a mi plan" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Volver a Mis rutinas" })).toHaveAttribute("href", "/plan/rutinas");
+    expect(screen.getByRole("status")).toHaveTextContent(/plan activo/);
+    expect(screen.queryByRole("button", { name: "Empezar esta rutina" })).toBeNull();
+  });
+
+  it("TST-F4-062 el resumen sigue el armado: sumar un ejercicio cambia la cuenta", () => {
+    montar({ inicial: { nombre: "R", dias: [dia("A", ["EJ-001"])] } });
+    const resumen = screen.getByRole("region", { name: "Resumen de la rutina" });
+    expect(resumen).toHaveTextContent(/1 día · 1 ejercicio · 1 grupo/);
+    abrirPanel(1);
+    anadir("Press banca con barra");
+    expect(resumen).toHaveTextContent(/1 día · 2 ejercicios · 2 grupos/);
+  });
+
+  it("TST-F4-063 sin nombre y con un día vacío marca el error junto al nombre y junto al día, lleva el foco al nombre y no guarda", async () => {
+    const alGuardar = vi.fn();
+    montar({ alGuardar });
+    elegir("En blanco");
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    const nombre = screen.getByLabelText("Nombre de la rutina");
+    await waitFor(() => expect(nombre).toHaveFocus());
+    expect(nombre).toHaveAttribute("aria-invalid", "true");
+    expect(nombre).toHaveAccessibleDescription(/El nombre va de 1 a 60 letras/);
+    const dia1 = secciones()[0] as HTMLElement;
+    expect(within(dia1).getByRole("alert")).toHaveTextContent(/al menos 1 ejercicio/);
+    expect(alGuardar).not.toHaveBeenCalled();
+    expect(screen.queryByRole("link", { name: "Ir a mi plan" })).toBeNull();
+  });
+
+  it("TST-F4-063 con el nombre puesto el foco va al primer día vacío y los errores se van al corregirlos", async () => {
+    const alGuardar = vi.fn();
+    montar({ alGuardar });
+    elegir("Empuje, tirón y pierna");
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    await waitFor(() =>
+      expect(within(secciones()[0] as HTMLElement).getByRole("button", { name: "Añadir ejercicios" })).toHaveFocus(),
+    );
+    expect(secciones().every((s) => within(s).queryByRole("alert") !== null)).toBe(true);
+    abrirPanel(1);
+    anadir("Press banca con barra");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+    expect(within(secciones()[0] as HTMLElement).queryByRole("alert")).toBeNull();
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F4-063 un valor fuera de rango no se guarda: el error queda junto a la fila y el foco va a ese campo", async () => {
+    const alGuardar = vi.fn();
+    const mala = { ...ej("EJ-001"), series: 0 };
+    montar({ inicial: { nombre: "R", dias: [{ nombre: "A", ejercicios: [mala] }] }, alGuardar });
+    const fila = filas(secciones()[0] as HTMLElement)[0] as HTMLElement;
+    expect(within(fila).getByRole("alert")).toHaveTextContent(/series van de 1 a 10/);
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    await waitFor(() => expect(within(fila).getByLabelText("Series")).toHaveFocus());
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F4-063 un nombre de día vacío se marca junto a ese día", async () => {
+    montar({ inicial: { nombre: "R", dias: [dia("", ["EJ-001"])] } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    const campo = within(secciones()[0] as HTMLElement).getByLabelText("Nombre del día");
+    await waitFor(() => expect(campo).toHaveFocus());
+    expect(within(secciones()[0] as HTMLElement).getByRole("alert")).toHaveTextContent(/1 a 30 letras/);
+  });
+
+  it("TST-F4-005 una rutina nueva o la activa queda como plan activo; otra rutina editada se guarda sin tocar el plan y ofrece empezarla", async () => {
+    const alEmpezar = vi.fn().mockResolvedValue(undefined);
+    montar({ inicial: quince(), activaAlGuardar: false, alEmpezar });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(/plan activo no cambió/);
+    fireEvent.click(screen.getByRole("button", { name: "Empezar esta rutina" }));
+    await waitFor(() => expect(alEmpezar).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/es tu plan activo/));
+    expect(screen.queryByRole("button", { name: "Empezar esta rutina" })).toBeNull();
+  });
+
+  it("TST-F4-063 si el guardado falla se avisa y no se confirma", async () => {
+    montar({ inicial: quince(), alGuardar: vi.fn().mockRejectedValue(new Error("x")) });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ir a mi plan" })).toBeNull();
+  });
+});
+
+describe("Mis rutinas (REQ-F4-19)", () => {
+  const rutinas: RutinaDeLaLista[] = [
+    {
+      id: "r-torso",
+      nombre: "Torso y pierna",
+      dias: [0, 1, 2, 3].map((i) => dia(`T${i}`, FUERZA.slice(0, 2))),
+      activa: true,
+    },
+    {
+      id: "r-completo",
+      nombre: "Cuerpo completo",
+      dias: [0, 1, 2].map((i) => dia(`C${i}`, FUERZA.slice(0, 2))),
+      activa: false,
+    },
+  ];
+  const ver = (lista: RutinaDeLaLista[], alEmpezar = vi.fn().mockResolvedValue(undefined)) => {
+    render(
+      <Router hook={memoryLocation({ path: "/plan/rutinas" }).hook}>
+        <MisRutinas rutinas={lista} alEmpezar={alEmpezar} />
+      </Router>,
+    );
+    return alEmpezar;
+  };
+
+  it("TST-F4-054 cada tarjeta trae nombre, días y grupos, la activa va marcada sin 'Empezar' y 'Editar' lleva a su rutina", () => {
+    ver(rutinas);
+    const tarjetas = screen.getAllByRole("listitem");
+    expect(tarjetas).toHaveLength(2);
+    expect(tarjetas[0]).toHaveTextContent("Torso y pierna");
+    expect(tarjetas[0]).toHaveTextContent(/4 días por semana/);
+    expect(tarjetas[1]).toHaveTextContent(/3 días por semana/);
+    expect(within(tarjetas[0] as HTMLElement).getByText("Plan activo")).toBeInTheDocument();
+    expect(within(tarjetas[1] as HTMLElement).queryByText("Plan activo")).toBeNull();
+    expect(within(tarjetas[0] as HTMLElement).queryByRole("button", { name: /Empezar/ })).toBeNull();
+    expect(
+      within(tarjetas[1] as HTMLElement).getByRole("button", { name: "Empezar Cuerpo completo" }),
+    ).toBeInTheDocument();
+    for (const [i, r] of rutinas.entries()) {
+      expect(within(tarjetas[i] as HTMLElement).getByRole("link", { name: `Editar ${r.nombre}` })).toHaveAttribute(
+        "href",
+        rutaEditar(r.id),
+      );
+    }
+  });
+
+  it("TST-F4-054 la tarjeta muestra hasta 3 grupos principales", () => {
+    const muchos = [dia("A", FUERZA.slice(0, 40))];
+    ver([{ id: "r", nombre: "Muchos", dias: muchos, activa: false }]);
+    const texto = screen.getByRole("listitem").textContent ?? "";
+    const grupos = texto.split("por semana · ")[1]?.split("Editar")[0] ?? "";
+    expect(grupos.split(", ").length).toBeLessThanOrEqual(3);
+    expect(grupos.length).toBeGreaterThan(0);
+  });
+
+  it("TST-F4-054 'Empezar' en 'Cuerpo completo' avisa a quien guarda con su id y confirma que rige desde la próxima sesión", async () => {
+    const alEmpezar = ver(rutinas);
+    fireEvent.click(screen.getByRole("button", { name: "Empezar Cuerpo completo" }));
+    await waitFor(() => expect(alEmpezar).toHaveBeenCalledWith("r-completo"));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      /Cuerpo completo es tu plan activo desde la próxima sesión/,
+    );
+  });
+
+  it("TST-F4-054 si empezar falla se avisa y no se confirma", async () => {
+    ver(rutinas, vi.fn().mockRejectedValue(new Error("x")));
+    fireEvent.click(screen.getByRole("button", { name: "Empezar Cuerpo completo" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("TST-F4-055 sin rutinas propias ve 'Crear mi primera rutina' y ninguna tarjeta inventada", () => {
+    ver([]);
+    expect(screen.getByRole("link", { name: "Crear mi primera rutina" })).toHaveAttribute("href", "/plan/rutina");
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /Empezar/ })).toBeNull();
+  });
+});

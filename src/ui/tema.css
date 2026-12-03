@@ -1240,3 +1240,374 @@ button.evolucion-sesion-fila[aria-expanded="true"] {
     align-items: center;
   }
 }
+
+/* Mis rutinas y creador de rutinas (REQ-F4-19 a REQ-F4-23, DES-F4-07). Móvil primero, 360 px, objetivos de 44 px. */
+.boton-enlace {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.boton-enlace.primario {
+  background: var(--primario);
+  border-color: var(--primario);
+  color: var(--sobre-primario);
+  font-weight: 700;
+}
+
+.mis-rutinas-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.tarjeta-rutina {
+  background: var(--superficie);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  padding: 12px 16px;
+  border-left: 4px solid transparent;
+}
+
+.tarjeta-rutina[aria-current="true"] {
+  border-left-color: var(--primario);
+}
+
+.tarjeta-rutina h2 {
+  margin: 0 0 4px;
+}
+
+.tarjeta-rutina p {
+  margin: 4px 0;
+}
+
+.etiqueta-activa {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--primario);
+  color: var(--sobre-primario);
+  font-weight: 700;
+}
+
+.tarjeta-rutina-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.creador {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 16px calc(150px + env(safe-area-inset-bottom, 0px));
+  line-height: 1.4;
+}
+
+.creador-campo {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  font-weight: 600;
+}
+
+.campo-ancho {
+  width: 100%;
+}
+
+.creador-divisiones-opciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+button.creador-division {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.creador-nota {
+  color: var(--texto-suave);
+}
+
+.creador-aviso {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border: 1.5px solid var(--cuidado);
+  border-radius: var(--radio);
+  background: var(--superficie-2);
+}
+
+.creador-error {
+  margin: 4px 0;
+  color: var(--peligro);
+}
+
+.creador-dia {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.creador-dia h2 {
+  margin: 0;
+}
+
+.creador-dia-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.creador-grupos-dia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--texto-suave);
+}
+
+.creador-ejercicios {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.creador-ejercicio {
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+
+.creador-ejercicio-nombre {
+  margin: 0;
+}
+
+.creador-ejercicio-grupo {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.creador-cambiar summary {
+  min-height: 44px;
+}
+
+.creador-valores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.creador-valores label {
+  display: grid;
+  gap: 4px;
+}
+
+.creador-ejercicio-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.creador-dias-extra {
+  margin: 16px 0;
+}
+
+.creador-confirmacion {
+  padding-bottom: 16px;
+}
+
+.creador-confirmacion-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Resumen fijo: pegado encima de la navegación inferior en móvil (como .aviso-version) y al pie en escritorio. */
+.creador-resumen {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--alto-nav) + env(safe-area-inset-bottom, 0px));
+  z-index: 12;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: var(--superficie);
+  border-top: 1px solid var(--borde);
+  box-shadow: 0 -2px 8px rgb(0 0 0 / 0.12);
+}
+
+.creador-resumen-texto {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-weight: 700;
+}
+
+.creador-resumen .creador-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* Panel de ejercicios: hoja inferior en móvil, columna al lado en escritorio. */
+.creador-panel {
+  position: fixed;
+  top: 8vh;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  overflow-y: auto;
+  padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--fondo);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.3);
+}
+
+.creador-panel-cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  background: var(--fondo);
+}
+
+.creador-panel-cabecera h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.creador-panel-filtros {
+  display: grid;
+  gap: 8px;
+}
+
+.creador-panel-filtros label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.creador-grupos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 8px;
+}
+
+button.creador-chip {
+  min-height: 44px;
+  padding: 4px 12px;
+}
+
+.creador-resultados {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.creador-resultados li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--superficie);
+}
+
+.creador-resultado-grupo,
+.creador-resultado-nota {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.creador-resultado-nota {
+  color: var(--cuidado);
+}
+
+button.creador-anadir {
+  flex: none;
+  min-width: 96px;
+}
+
+@media (min-width: 600px) {
+  .creador-divisiones-opciones {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .creador {
+    padding-bottom: 120px;
+  }
+
+  .creador--con-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: 24px;
+    align-items: start;
+    max-width: 1100px;
+  }
+
+  .creador-resumen {
+    bottom: 0;
+    left: var(--ancho-lateral);
+  }
+
+  .creador-panel {
+    position: sticky;
+    top: 16px;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    z-index: auto;
+    max-height: calc(100vh - 140px);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .creador-panel {
+    animation: creador-panel-sube 0.25s ease-out;
+  }
+}
+
+@keyframes creador-panel-sube {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}

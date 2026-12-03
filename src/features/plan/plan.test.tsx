@@ -85,7 +85,7 @@ describe("rutina propia: reemplazo y guardado con bloqueos (REQ-F6-05)", () => {
   const perfil = { ...perfilBase };
   const inicial = {
     nombre: "Mi rutina",
-    dias: [{ dia: 1, rutina: { nombre: "A", ejercicios: [ej("EJ-001"), ej("EJ-039")] } }],
+    dias: [{ nombre: "A", ejercicios: [ej("EJ-001"), ej("EJ-039")] }],
   };
   const montar = (bloqueados: string[], props: { alGuardar?: () => void; alDesbloquear?: () => void } = {}) =>
     render(
