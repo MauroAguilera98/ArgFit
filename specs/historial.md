@@ -202,4 +202,3 @@ version: 0.1.1
 | 2026-12-03 | `specs/tareas/F4-plan-tareas.md`, `specs/tareas/F10-evolucion-tareas.md` | 0.4.1 · 0.2.1 | Archivos de TASK-F4-10 y TASK-F10-03 ajustados a lo que pide la implementación |
 | 2026-12-03 | `specs/diseno/F4-plan.md` | 0.6.1 | DES-F4-07 tras la revisión crítica del lote 19 (Empezar: copia de versión, sesión de hoy, activa sin efecto) |
 | 2026-12-03 | `specs/01-alcance.md`, `specs/diseno/D4-diseno-visual.md`, `specs/tareas/D4-diseno-tareas.md`, `specs/tareas/00-lotes.md` | 0.26.0 · 0.8.0 · 0.8.0 · 0.14.0 | D67: ícono PNG del emblema para la pantalla de inicio (TASK-D4-24) |
-| 2026-12-03 | `specs/diseno/D4-diseno-visual.md`, `specs/01-alcance.md` | 0.8.1 · 0.26.0 | D67: el ícono es solo el escudo, sin franja azul noche |
