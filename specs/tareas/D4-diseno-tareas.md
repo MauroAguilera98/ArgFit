@@ -1,12 +1,12 @@
 ---
-version: 0.4.0
+version: 0.5.0
 ---
 
 # D4 · Diseño visual e ilustraciones (tareas)
 
 Estado: **para revisar.** Deriva de `specs/diseno/D4-diseno-visual.md` 0.1.0 (plan aprobado por Mauro, D52 a D58). Lotes 10 y 11 en `specs/tareas/00-lotes.md`. TASK-D4-04 (escribe en el almacenamiento local y toca borrar todo), TASK-D4-17 (datos del perfil) y TASK-D4-18 (muestra los cortes por dolor) son críticas; las demás son de presentación y no tocan datos ni reglas de seguridad física.
 
-Changelog: 0.4.0 (2026-12-03) D60: TASK-D4-17 (cuestionario con volver y resumen, crítica), TASK-D4-18 (sesión de a un ejercicio, crítica) y TASK-D4-19 (descanso con pausa), lote 14. 0.3.0 (2026-12-03) D60 (los e2e cambian el nombre del enlace a "Empezar sesión"): TASK-D4-14 (navegación con Evolución), TASK-D4-15 (tarjeta de hoy y semana compacta) y TASK-D4-16 (filtro de tipo), lote 13. 0.2.0 (2026-12-03) D59: TASK-D4-12 (paleta, Barlow y escritorio) y TASK-D4-13 (goniómetro), lote 12. 0.1.1 (2026-12-03) archivos reales de TASK-D4-01 a 06: borrar todo ya limpia `localStorage` (no se toca `borrar.ts`), la ilustración de la ficha va en su propio chunk (`IlustracionFicha.tsx`), Vitest procesa CSS para el test de contraste. 0.1.0 (2026-12-03) primer borrador.
+Changelog: 0.5.0 (2026-12-03) D63: TASK-D4-20 (navegación sin duplicados), lote 15. 0.4.0 (2026-12-03) D60: TASK-D4-17 (cuestionario con volver y resumen, crítica), TASK-D4-18 (sesión de a un ejercicio, crítica) y TASK-D4-19 (descanso con pausa), lote 14. 0.3.0 (2026-12-03) D60 (los e2e cambian el nombre del enlace a "Empezar sesión"): TASK-D4-14 (navegación con Evolución), TASK-D4-15 (tarjeta de hoy y semana compacta) y TASK-D4-16 (filtro de tipo), lote 13. 0.2.0 (2026-12-03) D59: TASK-D4-12 (paleta, Barlow y escritorio) y TASK-D4-13 (goniómetro), lote 12. 0.1.1 (2026-12-03) archivos reales de TASK-D4-01 a 06: borrar todo ya limpia `localStorage` (no se toca `borrar.ts`), la ilustración de la ficha va en su propio chunk (`IlustracionFicha.tsx`), Vitest procesa CSS para el test de contraste. 0.1.0 (2026-12-03) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|
@@ -29,5 +29,6 @@ Changelog: 0.4.0 (2026-12-03) D60: TASK-D4-17 (cuestionario con volver y resumen
 | TASK-D4-17 | Cuestionario del perfil con "Volver" y resumen editable al terminar, con "Confirmar y ver mi plan" | REQ-F1-14 | TST-F1-035, TST-F1-036, TST-F1-037, TST-F1-038 | DES-D4-09 | TASK-D4-12 | — | sí | `src/features/inicio/Perfil.tsx`, `src/features/inicio/ResumenPerfil.tsx`, `src/features/inicio/Inicio.tsx`, `src/features/inicio/inicio.test.tsx`, `e2e/inicio.spec.ts`, `e2e/datos-generados.ts`, `src/ui/tema.css` |
 | TASK-D4-18 | Sesión de fuerza de a un ejercicio con "Ejercicio N de M", progreso de series, salto entre ejercicios y apertura en el primero que falta | REQ-F5-18 | TST-F5-037, TST-F5-038, TST-F5-039 | DES-D4-10 | TASK-D4-12 | — | sí | `src/features/sesion/Sesion.tsx`, `src/features/sesion/sesion.test.tsx`, `src/ui/tema.css` |
 | TASK-D4-19 | Pausar y seguir en el descanso | REQ-F5-19 | TST-F5-040, TST-F5-041 | DES-D4-10 | TASK-D4-12 | — | no | `src/features/sesion/Descanso.tsx`, `src/features/sesion/terminar.test.tsx` |
+| TASK-D4-20 | "Mi perfil" une personaje, logros y editar perfil con barra de secciones; "Semana y pausas" como sección del plan; sin pie "Más"; links repetidos fuera | REQ-F1-10 | TST-F1-027 | DES-D4-03 | TASK-D4-14 | — | no | `src/app/Navegacion.tsx`, `src/app/SubNavegacion.tsx`, `src/app/navegacion.test.tsx`, `src/app/rutas.tsx`, `src/app/rutasProgreso.tsx`, `src/features/plan/Plan.tsx`, `src/features/personaje/Personaje.tsx`, `src/features/logros/Logros.tsx`, `src/features/evolucion/Evolucion.tsx`, `src/features/datos/AcercaDe.tsx`, `src/ui/tema.css`, `e2e/dos-pestanas.spec.ts` |
 
 Antes de TASK-D4-07, Mauro aprueba el piloto de TASK-D4-06 con capturas. Antes de TASK-D4-11, confirma los tramos (`[SUPUESTO]` en REQ-F7-13).
