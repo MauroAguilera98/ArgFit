@@ -1,12 +1,12 @@
 ---
-version: 0.1.0
+version: 0.1.1
 ---
 
 # D4 · Diseño visual e ilustraciones (diseño)
 
 Estado: **aprobado por Mauro (2026-12-03, plan con D52 a D58: todas a).** Deriva de `specs/01-alcance.md` 0.16.0 (P6, PAR-63 a PAR-65, PAR-72), REQ-F1-10, REQ-F1-13, REQ-F2-10, REQ-F3-01, REQ-F3-02, REQ-F7-11 y REQ-F7-13. Plan: https://claude.ai/artifact/RmVeSm9WsHDQ7rSM3g778v. Sin librerías nuevas: CSS propio y SVG propio (DES-D1-01).
 
-Changelog: 0.1.0 (2026-12-03) primer borrador, con el plan aprobado.
+Changelog: 0.1.1 (2026-12-03) DES-D4-04: borrar todo ya limpia `localStorage`. 0.1.0 (2026-12-03) primer borrador, con el plan aprobado.
 
 ## DES-D4-01 · Tokens de color y tema
 
@@ -54,7 +54,7 @@ Cubre: REQ-F1-13
 
 - `src/ui/tema.ts`: `leerTema()` devuelve `"auto" | "claro" | "oscuro"` desde `localStorage["argfit.tema"]`; cualquier otro valor, o un error al leer, da `"auto"` (TST-F1-034). `guardarTema(t)` lo escribe y `aplicarTema(t)` pone o saca `data-tema` en `<html>` y ajusta `<meta name="theme-color">`.
 - `main.tsx` aplica el tema guardado antes de montar React. La CSP no permite scripts en línea, así que no hay script en `index.html`.
-- No usa IndexedDB ni cambia el esquema de D2. No entra en la exportación ni en la importación: no es un dato personal (REQ-F1-13). Borrar todo (REQ-F9-03) también lo borra, para que el dispositivo quede como nuevo `[SUPUESTO]`.
+- No usa IndexedDB ni cambia el esquema de D2. No entra en la exportación ni en la importación: no es un dato personal (REQ-F1-13). Borrar todo (REQ-F9-03) ya vacía `localStorage` entero (DES-D2-04), así que también lo borra.
 - El selector vive en "Mis datos" como grupo de 3 radios (Automático, Claro, Oscuro).
 
 ## DES-D4-05 · Emblema, ícono y manifiesto
