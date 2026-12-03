@@ -1,7 +1,14 @@
-// REQ-F4-21 · REQ-F10-09 · TST-F4-058 · TST-F10-017 · TASK-F4-09
+// REQ-F4-21 · REQ-F4-22 · REQ-F10-09 · TST-F4-058 · TST-F4-066 · TST-F10-017 · TASK-F4-09 · TASK-F4-11
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
-import { GRUPOS, grupoDeMusculo, gruposDeEjercicio, gruposDeId, musculoConocido } from "./gruposMusculares";
+import {
+  GRUPOS,
+  grupoDeMusculo,
+  gruposDeEjercicio,
+  gruposDeId,
+  musculoConocido,
+  parteDelCuerpo,
+} from "./gruposMusculares";
 
 describe("grupos musculares de la biblioteca (DES-F4-07)", () => {
   it("TST-F4-058 cada músculo de toda la biblioteca tiene su grupo en la tabla fija, sin caer al valor por defecto", () => {
@@ -42,5 +49,26 @@ describe("grupos musculares de la biblioteca (DES-F4-07)", () => {
     expect(grupoDeMusculo("músculo inventado")).toBe("Movilidad");
     expect(grupoDeMusculo("PECHO")).toBe("Pecho");
     expect(grupoDeMusculo("biceps")).toBe("Bíceps");
+  });
+});
+
+describe("parte del cuerpo de movilidad y postura (DES-F4-07)", () => {
+  it("TST-F4-066 ningún ejercicio de movilidad o de postura de la biblioteca queda sin parte del cuerpo y empieza con mayúscula", () => {
+    const noFuerza = BIBLIOTECA.filter((e) => e.tipo !== "fuerza");
+    expect(noFuerza.some((e) => e.tipo === "movilidad")).toBe(true);
+    expect(noFuerza.some((e) => e.tipo === "postura")).toBe(true);
+    for (const e of noFuerza) {
+      const parte = parteDelCuerpo(e);
+      expect(parte, `sin parte: ${e.id}`).not.toBeNull();
+      expect(parte?.trim().length ?? 0, `vacía: ${e.id}`).toBeGreaterThan(0);
+      expect(parte?.charAt(0)).toBe(parte?.charAt(0).toUpperCase());
+    }
+  });
+
+  it("TST-F4-066 movilidad usa su zona, postura su primer músculo y fuerza no tiene parte del cuerpo", () => {
+    const base = { patron: "cadera", musculos: ["espalda alta", "hombros"] };
+    expect(parteDelCuerpo({ ...base, tipo: "movilidad" })).toBe("Cadera");
+    expect(parteDelCuerpo({ ...base, tipo: "postura" })).toBe("Espalda alta");
+    expect(parteDelCuerpo({ ...base, tipo: "fuerza" })).toBeNull();
   });
 });

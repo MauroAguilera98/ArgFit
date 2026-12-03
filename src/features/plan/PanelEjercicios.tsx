@@ -1,11 +1,12 @@
-// REQ-F4-22 · TST-F4-060 · TST-F4-061 · TASK-F4-10
+// REQ-F4-22 · TST-F4-060 · TST-F4-061 · TST-F4-066 · TST-F4-067 · TASK-F4-10 · TASK-F4-11
 // Panel de ejercicios del creador (DES-F4-07): biblioteca y propios con búsqueda por nombre, grupo muscular y tipo, y un
 // "Añadir" por resultado que suma sin cerrar el panel. En móvil es una hoja que sube desde abajo; en ≥ 960 px, una columna.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
-import { EJERCICIO_PROPIO, GRUPOS, type Grupo, gruposDeEjercicio } from "../../domain/gruposMusculares";
+import { EJERCICIO_PROPIO, GRUPOS, type Grupo, gruposDeEjercicio, parteDelCuerpo } from "../../domain/gruposMusculares";
 import { marcasDeRutina } from "../../domain/rutinaPropia";
 import type { Confirmacion, EjercicioPropio } from "../../domain/tipos";
+import { IconoTacho } from "../../ui/Iconos";
 import { buscar, crearIndice, propioComoFicha } from "../biblioteca/buscar";
 
 export const MS_ANADIDO = 1500;
@@ -16,6 +17,9 @@ const TIPOS = [
   { id: "postura", nombre: "Postura" },
 ] as const;
 
+/** "Movilidad" es un tipo, no un grupo muscular: no va entre los chips (REQ-F4-22). */
+const GRUPOS_DEL_PANEL = GRUPOS.filter((g) => g !== "Movilidad");
+
 type Props = {
   nombreDia: string;
   /** Grupos del filtro al abrir: los sugeridos del día si salió de una división. */
@@ -24,12 +28,12 @@ type Props = {
   zonasSensibles: readonly string[];
   confirmaciones: readonly Pick<Confirmacion, "tipo" | "ejercicioId">[];
   bloqueados: readonly string[];
+  /** Ids de los ejercicios que el día ya tiene (con repetidos): salen de la lista general y van a "Ya elegidos". */
+  idsDelDia: readonly string[];
+  /** Quita una aparición del ejercicio en el día. */
+  alQuitar: (ejercicioId: string) => void;
   /** Suma el ejercicio al día. Devuelve `true` si lo sumó (y no hizo falta preguntar nada). */
   alAnadir: (ejercicioId: string) => boolean;
-  /** El ejercicio que ya estaba en el día y espera la confirmación de la persona. */
-  repetido: { ejercicioId: string; nombre: string } | null;
-  alConfirmarRepetido: () => void;
-  alCancelarRepetido: () => void;
   alCerrar: () => void;
   /** Avisos que no pueden quedar detrás del panel (desbloqueo por dolor, errores al añadir). */
   avisos?: ReactNode;
@@ -42,10 +46,9 @@ export function PanelEjercicios({
   zonasSensibles,
   confirmaciones,
   bloqueados,
+  idsDelDia,
+  alQuitar,
   alAnadir,
-  repetido,
-  alConfirmarRepetido,
-  alCancelarRepetido,
   alCerrar,
   avisos,
 }: Props) {
@@ -54,6 +57,7 @@ export function PanelEjercicios({
   const [grupos, setGrupos] = useState<readonly string[]>(gruposIniciales);
   const [recien, setRecien] = useState<readonly string[]>([]);
   const [anuncio, setAnuncio] = useState("");
+  const [elegidosCerrado, setElegidosCerrado] = useState(false);
   const buscador = useRef<HTMLInputElement>(null);
   const timers = useRef<number[]>([]);
 
@@ -66,10 +70,19 @@ export function PanelEjercicios({
   );
 
   const indice = useMemo(() => crearIndice([...BIBLIOTECA, ...propios.map(propioComoFicha)]), [propios]);
-  const resultados = useMemo(
+  const encontrados = useMemo(
     () => buscar(indice, texto, { ...(tipo === "" ? {} : { tipo }), grupos }),
     [indice, texto, tipo, grupos],
   );
+  // Los que el día ya tiene salen de la lista; el recién añadido se queda un momento para mostrar "Añadido".
+  const resultados = useMemo(
+    () => encontrados.filter((e) => !idsDelDia.includes(e.id) || recien.includes(e.id)),
+    [encontrados, idsDelDia, recien],
+  );
+  const elegidos = useMemo(() => {
+    const unicos = [...new Set(idsDelDia)];
+    return unicos.map((id) => ({ id, nombre: indice.find((e) => e.ejercicio.id === id)?.ejercicio.nombre ?? id }));
+  }, [idsDelDia, indice]);
   const marcas = useMemo(
     () =>
       marcasDeRutina(
@@ -141,7 +154,7 @@ export function PanelEjercicios({
         </label>
         <fieldset className="creador-grupos">
           <legend>Grupo muscular</legend>
-          {GRUPOS.map((g) => (
+          {GRUPOS_DEL_PANEL.map((g) => (
             <button
               key={g}
               type="button"
@@ -155,22 +168,33 @@ export function PanelEjercicios({
         </fieldset>
       </div>
       {avisos}
-      {repetido !== null && (
-        <div role="alertdialog" aria-label="Ejercicio repetido" className="creador-aviso">
-          <p>
-            <strong>{repetido.nombre}</strong> ya está en {nombreDia}. ¿Querés sumarlo igual?
-          </p>
-          <button type="button" className="primario" onClick={alConfirmarRepetido}>
-            Sumar igual
-          </button>{" "}
-          <button type="button" onClick={alCancelarRepetido}>
-            No sumarlo
-          </button>
-        </div>
-      )}
       <p role="status" className="solo-lector">
         {anuncio}
       </p>
+      <details
+        className="creador-elegidos"
+        open={elegidos.length > 0 && !elegidosCerrado}
+        onToggle={(ev) => {
+          if (elegidos.length > 0) setElegidosCerrado(!ev.currentTarget.open);
+        }}
+      >
+        <summary>Ya elegidos ({elegidos.length})</summary>
+        <ul>
+          {elegidos.map((e) => (
+            <li key={e.id}>
+              <span>{e.nombre}</span>
+              <button
+                type="button"
+                className="peligro creador-icono"
+                aria-label={`Quitar ${e.nombre}`}
+                onClick={() => alQuitar(e.id)}
+              >
+                <IconoTacho />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </details>
       <p aria-live="polite">
         {resultados.length === 0
           ? "No hay ejercicios con esos filtros. Probá sacar un grupo o cambiar la búsqueda."
@@ -179,7 +203,13 @@ export function PanelEjercicios({
       <ul className="creador-resultados">
         {resultados.map((e) => {
           const marca = marcas.find((m) => m.ejercicioId === e.id);
-          const grupo = deBiblioteca.has(e.id) ? gruposDeEjercicio(e).principal : EJERCICIO_PROPIO;
+          const parte = deBiblioteca.has(e.id) ? parteDelCuerpo(e) : null;
+          const grupo =
+            parte === null
+              ? deBiblioteca.has(e.id)
+                ? gruposDeEjercicio(e).principal
+                : EJERCICIO_PROPIO
+              : `${e.tipo === "movilidad" ? "Movilidad" : "Postura"} · ${parte}`;
           const bloqueado = bloqueados.includes(e.id);
           const hecho = recien.includes(e.id);
           return (
@@ -195,6 +225,7 @@ export function PanelEjercicios({
               <button
                 type="button"
                 aria-label={`${hecho ? "Añadido" : "Añadir"} ${e.nombre}`}
+                disabled={hecho}
                 onClick={() => anadir(e.id)}
               >
                 {hecho ? "Añadido" : "Añadir"}

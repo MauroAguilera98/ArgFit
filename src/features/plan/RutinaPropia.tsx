@@ -1,4 +1,4 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TASK-F4-03 · TASK-F4-10
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F4-10 · TASK-F4-11
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o en blanco, días con nombre y grupos musculares,
 // panel para añadir ejercicios sin salir y resumen fijo con "Guardar rutina". La UI muestra y pide; las reglas están en
 // `domain/creadorRutina.ts` y `domain/rutinaPropia.ts`. No pregunta los días de la semana: una rutina nueva usa los propuestos.
@@ -24,9 +24,8 @@ import {
   quitarDia,
   resumenDeRutina,
   subirDia,
-  yaEstaEnElDia,
 } from "../../domain/creadorRutina";
-import { gruposDeId } from "../../domain/gruposMusculares";
+import { gruposDeId, parteDelCuerpo } from "../../domain/gruposMusculares";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import {
   agregarEjercicio,
@@ -44,6 +43,7 @@ import {
   validarEjercicioDeRutina,
 } from "../../domain/rutinaPropia";
 import type { Confirmacion, EjercicioDeRutina, EjercicioPropio } from "../../domain/tipos";
+import { IconoAtencion, IconoFlechaAbajo, IconoFlechaArriba, IconoTacho } from "../../ui/Iconos";
 import { ErrorEmpezar } from "./MisRutinas";
 import { PanelEjercicios } from "./PanelEjercicios";
 
@@ -90,7 +90,6 @@ export function RutinaPropia({
   const [cambioDivision, setCambioDivision] = useState<{ destino: Division; perdidos: number } | null>(null);
   const [quitando, setQuitando] = useState<number | null>(null);
   const [panelDia, setPanelDia] = useState<number | null>(null);
-  const [repetido, setRepetido] = useState<{ dia: number; ejercicioId: string } | null>(null);
   const [pendiente, setPendiente] = useState<Pendiente | null>(null);
   const [desbloqueados, setDesbloqueados] = useState<readonly string[]>([]);
   const [intentado, setIntentado] = useState(false);
@@ -165,14 +164,10 @@ export function RutinaPropia({
   }
 
   // --- ejercicios (REQ-F4-22) ---
-  /** Suma el ejercicio al día: `true` si entró; si ya estaba o está bloqueado, pregunta primero. */
-  function anadir(dia: number, ejercicioId: string, confirmadoRepetido = false): boolean {
+  /** Suma el ejercicio al día: `true` si entró; si está bloqueado, pregunta primero. */
+  function anadir(dia: number, ejercicioId: string): boolean {
     const actual = diasRef.current[dia];
     if (actual === undefined) return false;
-    if (!confirmadoRepetido && yaEstaEnElDia(actual, ejercicioId)) {
-      setRepetido({ dia, ejercicioId });
-      return false;
-    }
     const r = agregarEjercicio(actual, ejercicioId, vigentes);
     if (r.ok) {
       poner(dia, () => r.dia);
@@ -217,7 +212,6 @@ export function RutinaPropia({
   function cerrarPanel() {
     const dia = volverA.current;
     setPanelDia(null);
-    setRepetido(null);
     if (dia !== null) setFoco((f) => ({ id: idCampo.anadir(dia), n: (f?.n ?? 0) + 1 }));
   }
 
@@ -433,19 +427,21 @@ export function RutinaPropia({
               <div className="creador-dia-acciones">
                 <button
                   type="button"
+                  className="creador-icono"
                   aria-label={`Subir el día ${rutina.nombre}`}
                   disabled={i === 0}
                   onClick={() => aplicar(subirDia(diasRef.current, i))}
                 >
-                  Subir día
+                  <IconoFlechaArriba />
                 </button>
                 <button
                   type="button"
+                  className="creador-icono"
                   aria-label={`Bajar el día ${rutina.nombre}`}
                   disabled={i === dias.length - 1}
                   onClick={() => aplicar(bajarDia(diasRef.current, i))}
                 >
-                  Bajar día
+                  <IconoFlechaAbajo />
                 </button>
                 <button
                   type="button"
@@ -458,12 +454,12 @@ export function RutinaPropia({
                 </button>
                 <button
                   type="button"
-                  className="peligro"
+                  className="peligro creador-icono"
                   aria-label={`Quitar el día ${rutina.nombre}`}
                   disabled={dias.length <= 1}
                   onClick={() => quitar(i)}
                 >
-                  Quitar día
+                  <IconoTacho />
                 </button>
               </div>
               {quitando === i && (
@@ -508,6 +504,8 @@ export function RutinaPropia({
                   const v = validarEjercicioDeRutina(e, modos(e.ejercicioId));
                   const marca = marcas.find((m) => m.ejercicioId === e.ejercicioId);
                   const g = gruposDeId(e.ejercicioId);
+                  const ficha = BIBLIOTECA.find((b) => b.id === e.ejercicioId);
+                  const parte = ficha === undefined ? null : parteDelCuerpo(ficha);
                   const nom = nombre(e.ejercicioId, propios);
                   return (
                     // La posición identifica la fila: el mismo ejercicio puede repetirse en un día.
@@ -515,7 +513,13 @@ export function RutinaPropia({
                     <li key={pos} className="creador-ejercicio">
                       <p className="creador-ejercicio-nombre">
                         <strong>{nom}</strong>{" "}
-                        <span className="creador-ejercicio-grupo">{g === null ? EJERCICIO_PROPIO : g.principal}</span>
+                        <span className="creador-ejercicio-grupo">
+                          {parte !== null
+                            ? `${ficha?.tipo === "postura" ? "Postura" : "Movilidad"} · ${parte}`
+                            : g === null
+                              ? EJERCICIO_PROPIO
+                              : g.principal}
+                        </span>
                       </p>
                       <details className="creador-cambiar">
                         <summary>Cambiar ejercicio</summary>
@@ -572,26 +576,29 @@ export function RutinaPropia({
                       <div className="creador-ejercicio-acciones">
                         <button
                           type="button"
+                          className="creador-icono"
                           aria-label={`Subir ${nom}`}
                           disabled={pos === 0}
                           onClick={() => poner(i, (d) => reordenarEjercicio(d, pos, pos - 1))}
                         >
-                          Subir
+                          <IconoFlechaArriba />
                         </button>
                         <button
                           type="button"
+                          className="creador-icono"
                           aria-label={`Bajar ${nom}`}
                           disabled={pos === rutina.ejercicios.length - 1}
                           onClick={() => poner(i, (d) => reordenarEjercicio(d, pos, pos + 1))}
                         >
-                          Bajar
+                          <IconoFlechaAbajo />
                         </button>
                         <button
                           type="button"
+                          className="peligro creador-icono"
                           aria-label={`Quitar ${nom}`}
                           onClick={() => poner(i, (d) => sacarEjercicio(d, pos))}
                         >
-                          Quitar
+                          <IconoTacho />
                         </button>
                       </div>
                     </li>
@@ -645,7 +652,7 @@ export function RutinaPropia({
           <section aria-label="Patrones que faltan">
             {faltantes.map((f) => (
               <p key={f.patron} role="status">
-                <strong>A tu semana le falta {f.patron}.</strong>{" "}
+                <IconoAtencion className="icono-atencion" /> <strong>A tu semana le falta {f.patron}.</strong>{" "}
                 {f.sugerencias.length > 0 &&
                   `Podés sumar: ${f.sugerencias.map((id) => nombre(id, propios)).join(", ")}.`}
               </p>
@@ -667,16 +674,11 @@ export function RutinaPropia({
           confirmaciones={confirmaciones}
           bloqueados={bloqueados}
           alAnadir={(id) => anadir(panelDia, id)}
-          repetido={
-            repetido === null || repetido.dia !== panelDia
-              ? null
-              : { ejercicioId: repetido.ejercicioId, nombre: nombre(repetido.ejercicioId, propios) }
-          }
-          alConfirmarRepetido={() => {
-            if (repetido !== null) anadir(repetido.dia, repetido.ejercicioId, true);
-            setRepetido(null);
+          idsDelDia={dePanel.ejercicios.map((x) => x.ejercicioId)}
+          alQuitar={(id) => {
+            const pos = dePanel.ejercicios.findIndex((x) => x.ejercicioId === id);
+            if (pos >= 0) poner(panelDia, (d) => sacarEjercicio(d, pos));
           }}
-          alCancelarRepetido={() => setRepetido(null)}
           alCerrar={cerrarPanel}
           avisos={
             <>
