@@ -10,7 +10,7 @@ import {
   marcasPedibles,
   unRMEstimado,
 } from "../../data/tests";
-import { MarcasFuerza, unRMTexto } from "./MarcasFuerza";
+import { AYUDA_REPS, MarcasFuerza, unRMTexto } from "./MarcasFuerza";
 import { AVISO_FLEXIONES, RECORDATORIO_LUMBAR, Resistencia } from "./Resistencia";
 
 afterEach(cleanup);
@@ -249,6 +249,66 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     expect(hecho).toHaveTextContent("222,");
   });
 
+  it("TST-F3-010 la dominada sin lastre guarda con el peso corporal como carga, y con lastre los suma (PAR-25)", async () => {
+    const alGuardar = vi.fn();
+    render(
+      <MarcasFuerza
+        pedibles={[
+          { clave: "dominada", ejercicioId: "EJ-044" },
+          { clave: "sentadilla", ejercicioId: "EJ-001" },
+        ]}
+        unidades="kg"
+        alGuardar={alGuardar}
+        alPosponer={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "75" } });
+    fireEvent.change(screen.getByLabelText("Repeticiones de Dominadas"), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    await waitFor(() =>
+      expect(alGuardar).toHaveBeenCalledWith({
+        marcas: [{ clave: "dominada", cargaCentesimas: 7500, reps: 10 }],
+        pesoCorporal: 75,
+      }),
+    );
+    cleanup();
+    const conLastre = vi.fn();
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "dominada", ejercicioId: "EJ-044" }]}
+        unidades="kg"
+        alGuardar={conLastre}
+        alPosponer={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "75" } });
+    fireEvent.change(screen.getByLabelText("Lastre de Dominadas"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Repeticiones de Dominadas"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    await waitFor(() =>
+      expect(conLastre).toHaveBeenCalledWith({
+        marcas: [{ clave: "dominada", cargaCentesimas: 8500, reps: 5 }],
+        pesoCorporal: 75,
+      }),
+    );
+  });
+
+  it("TST-F3-010 la dominada sin peso corporal válido no se guarda", async () => {
+    const alGuardar = vi.fn();
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "dominada", ejercicioId: "EJ-044" }]}
+        unidades="kg"
+        alGuardar={alGuardar}
+        alPosponer={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Repeticiones de Dominadas"), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+
   it("TST-F3-011 80 kg × 12 se rechaza explicando que solo vale de 1 a 10 repeticiones y no se guarda", async () => {
     const alGuardar = vi.fn();
     render(
@@ -264,6 +324,8 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     fireEvent.change(screen.getByLabelText(/^Repeticiones de/), { target: { value: "12" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_REPS_MARCA);
+    // La pantalla explica qué hacer con más de 10: sumar peso hasta quedar en el rango.
+    expect(screen.getByText(AYUDA_REPS)).toBeInTheDocument();
     expect(alGuardar).not.toHaveBeenCalled();
     expect(unRMEstimado(8000, 12)).toBeNull();
     expect(unRMEstimado(8000, 0)).toBeNull();

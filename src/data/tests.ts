@@ -216,7 +216,7 @@ export function unRMEstimado(cargaCentesimas: number, reps: number): number | nu
   return Math.floor((cargaCentesimas * (30 + reps)) / 30);
 }
 
-export const MENSAJE_REPS_MARCA = `Solo vale una serie de ${REPS_MARCA_MIN} a ${REPS_MARCA_MAX} repeticiones.`;
+export const MENSAJE_REPS_MARCA = `Solo vale una serie de ${REPS_MARCA_MIN} a ${REPS_MARCA_MAX} repeticiones. Si hacés más, sumá peso (en las dominadas, lastre) hasta quedar en ese rango.`;
 export const MENSAJE_PESO = `El peso corporal va de ${RANGOS.pesoMin} a ${RANGOS.pesoMax} kg.`;
 
 export type MarcaCargada = { clave: string; cargaCentesimas: number; reps: number };
