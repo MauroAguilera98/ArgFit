@@ -5,6 +5,7 @@ import {
   diasDeMovilidadDelPlan,
   estadoDeDia,
   MENSAJE_ORDEN_SESIONES,
+  sesionesDeSemana,
   validarDiasMovilidad,
   validarDiasPorSesion,
   vistaSemana,
@@ -41,6 +42,21 @@ describe("días por sesión y movilidad con días propios (D61)", () => {
   const LUNES = "2026-11-30" as DiaLogico;
   it("TST-F4-049 martes, jueves y sábado para tres sesiones es válido", () => {
     expect(validarDiasPorSesion([2, 4, 6])).toEqual({ ok: true });
+  });
+  it("TST-F4-049 la semana pone la sesión 1 el martes, la 2 el jueves y la 3 el sábado", () => {
+    const s = sesionesDeSemana(LUNES, { diasSemana: [2, 4, 6], movimientos: [] });
+    expect(s.map((x) => [x.diaLogico, x.indice])).toEqual([
+      ["2026-12-01", 0],
+      ["2026-12-03", 1],
+      ["2026-12-05", 2],
+    ]);
+  });
+  it("TST-F4-053 un dato corrupto de movilidad no rompe: se ignoran los valores inválidos", () => {
+    const corrupto = { diasSemana: [1], diasMovilidad: [3, 3, 9, 1.5] };
+    expect(diasDeMovilidadDelPlan(corrupto)).toEqual([3]);
+    expect(diasDeMovilidadDelPlan({ diasSemana: [1, 3, 5], diasMovilidad: null as unknown as number[] })).toEqual([
+      2, 4,
+    ]);
   });
   it("TST-F4-050 una sesión igual o anterior a la previa se rechaza con su explicación", () => {
     expect(validarDiasPorSesion([2, 2])).toEqual({ ok: false, motivo: MENSAJE_ORDEN_SESIONES });

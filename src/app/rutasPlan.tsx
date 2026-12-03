@@ -285,6 +285,7 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
           planId: ids.current.p,
           dias: diasRutina,
           diasSemana,
+          ...(vigente?.plan.diasMovilidad === undefined ? {} : { diasMovilidad: vigente.plan.diasMovilidad }),
           ahora: await ahoraEfectiva(base.db),
         });
         irA("/");

@@ -123,6 +123,7 @@ export async function guardarDiasSemana(
   await escribir(db, [db.plan, db.versionesRutina], { generacion }, async () => {
     const plan = await db.plan.get(planId);
     if (plan === undefined) throw new Error("ARGFIT-F4-PLAN");
+    if (diasSemana.some((d, i) => i > 0 && d <= (diasSemana[i - 1] ?? 0))) throw new RangeError("ARGFIT-F4-RUTINA");
     if (diasSemana.length !== (await db.versionesRutina.get(plan.versionRutinaId))?.dias.length)
       throw new RangeError("ARGFIT-F4-RUTINA");
     await db.plan.put({ ...plan, diasSemana: [...diasSemana], movimientos: [] });

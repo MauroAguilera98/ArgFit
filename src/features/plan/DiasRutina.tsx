@@ -28,7 +28,13 @@ export function DiasRutina({ version, plan, guardarDias, guardarMovilidad }: Pro
     setErrorDias(null);
     try {
       await guardarDias(dias);
-      setAviso("Días de la rutina guardados.");
+      // Si nunca eligió movilidad, las casillas siguen a los días propuestos para los días nuevos.
+      if (plan.diasMovilidad === undefined) setMovilidad(diasDeMovilidadDelPlan({ diasSemana: dias }));
+      setAviso(
+        plan.movimientos.length > 0
+          ? "Días de la rutina guardados. Se borraron los cambios de día de semanas sueltas."
+          : "Días de la rutina guardados.",
+      );
     } catch {
       setErrorDias(MENSAJE_GUARDAR_DIAS);
     }

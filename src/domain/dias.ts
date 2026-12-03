@@ -41,7 +41,9 @@ export function diasDeMovilidad(entrenamiento: readonly number[]): number[] {
 
 /** Días de movilidad del plan (REQ-F4-11, D61): los elegidos, o los propuestos si nunca eligió. */
 export const diasDeMovilidadDelPlan = (plan: Pick<PlanDias, "diasSemana" | "diasMovilidad">): number[] =>
-  plan.diasMovilidad === undefined ? diasDeMovilidad(plan.diasSemana) : [...plan.diasMovilidad].sort((a, b) => a - b);
+  Array.isArray(plan.diasMovilidad)
+    ? [...new Set(plan.diasMovilidad.filter((d) => Number.isInteger(d) && d >= 1 && d <= 7))].sort((a, b) => a - b)
+    : diasDeMovilidad(plan.diasSemana);
 
 export type ResultadoDias = { ok: true } | { ok: false; motivo: string };
 

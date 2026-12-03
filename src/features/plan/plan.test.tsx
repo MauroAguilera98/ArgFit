@@ -319,6 +319,25 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     await waitFor(() => expect(s.guardarMovilidad).toHaveBeenCalledWith([]));
   });
 
+  it("TST-F4-051 la semana muestra la movilidad también en un día de fuerza y en uno de descanso", () => {
+    verPlan(conDos({ ...planDos, diasMovilidad: [1, 6] }));
+    const semana = screen.getByRole("heading", { name: "Tu semana" }).closest("section") as HTMLElement;
+    const items = within(semana).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("más movilidad y postura");
+    expect(items[5]).toHaveTextContent("Movilidad y postura (opcional)");
+    expect(items[2]).not.toHaveTextContent("movilidad");
+  });
+
+  it("TST-F4-052 TST-F4-053 sin elegir se ven los propuestos; con la lista vacía, ningún día de movilidad", () => {
+    verPlan(conDos());
+    const sem = () => screen.getByRole("heading", { name: "Tu semana" }).closest("section") as HTMLElement;
+    expect(within(sem()).getAllByText(/Movilidad y postura \(opcional\)/).length).toBeGreaterThan(0);
+    cleanup();
+    verPlan(conDos({ ...planDos, diasMovilidad: [] }));
+    expect(within(sem()).queryByText(/Movilidad y postura \(opcional\)/)).toBeNull();
+    expect(within(sem()).queryByText(/más movilidad/)).toBeNull();
+  });
+
   it("si el guardado falla se avisa", async () => {
     const s = servicios();
     (s.guardarDias as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("x"));

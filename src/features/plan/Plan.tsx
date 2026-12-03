@@ -473,7 +473,8 @@ function Movilidad({ datos }: Pick<Props, "datos">) {
   const opcionales = diasDeMovilidadDelPlan(vigente.plan);
   const sesiones = opcionales.map((_d, i) => armarSesionMovilidad(i === 0 ? 0 : 1, perfil, tests, bloqueados));
   const seis = vigente.plan.diasSemana.length === 6;
-  const bloque = seis ? armarBloqueMovilidad(perfil, tests, bloqueados) : null;
+  const bloque =
+    seis && vigente.plan.diasMovilidad === undefined ? armarBloqueMovilidad(perfil, tests, bloqueados) : null;
   return (
     <section aria-labelledby="titulo-movilidad">
       <h2 id="titulo-movilidad">Movilidad y postura (opcional)</h2>
