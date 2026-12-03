@@ -1,0 +1,241 @@
+// REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TASK-F4-09
+// Creador de rutinas (DES-F4-07): divisiones de PAR-58, operaciones sobre los días, grupos musculares de cada día, resumen y
+// errores por campo. Todo puro y sobre copias: la UI no calcula reglas. Los ejercicios se suman, suben y sacan con las
+// funciones de `rutinaPropia.ts` (`agregarEjercicio`, `reordenarEjercicio`, `sacarEjercicio`).
+import { EJERCICIO_PROPIO, GRUPOS, type Grupo, gruposDeId } from "./gruposMusculares";
+import { type DiaRutina, modoDe, NOMBRE_RUTINA_MAX, validarEjercicioDeRutina } from "./rutinaPropia";
+import type { ModoEjercicio } from "./tipos";
+
+export const MAX_NOMBRE_DIA = 30;
+export const MAX_DIAS = 6;
+export { EJERCICIO_PROPIO };
+
+export type IdDivision = "cuerpo-completo" | "torso-pierna" | "empuje-tiron-pierna" | "en-blanco";
+export type DiaDeDivision = { nombre: string; grupos: readonly Grupo[] };
+export type Division = { id: IdDivision; nombre: string; dias: readonly DiaDeDivision[] };
+
+const SIN_MOVILIDAD = GRUPOS.filter((g) => g !== "Movilidad");
+const TORSO: readonly Grupo[] = ["Pecho", "Espalda", "Hombros", "Bíceps", "Tríceps"];
+const PIERNA: readonly Grupo[] = ["Cuádriceps", "Isquiotibiales", "Glúteos", "Pantorrillas", "Core"];
+const EMPUJE: readonly Grupo[] = ["Pecho", "Hombros", "Tríceps"];
+const TIRON: readonly Grupo[] = ["Espalda", "Bíceps"];
+
+/** Las divisiones de PAR-58 y "En blanco" (1 día). Los grupos sugeridos no se guardan. */
+export const DIVISIONES: readonly Division[] = [
+  {
+    id: "cuerpo-completo",
+    nombre: "Cuerpo completo",
+    dias: ["Cuerpo completo A", "Cuerpo completo B", "Cuerpo completo C"].map((nombre) => ({
+      nombre,
+      grupos: SIN_MOVILIDAD,
+    })),
+  },
+  {
+    id: "torso-pierna",
+    nombre: "Torso y pierna",
+    dias: [
+      { nombre: "Torso A", grupos: TORSO },
+      { nombre: "Pierna A", grupos: PIERNA },
+      { nombre: "Torso B", grupos: TORSO },
+      { nombre: "Pierna B", grupos: PIERNA },
+    ],
+  },
+  {
+    id: "empuje-tiron-pierna",
+    nombre: "Empuje, tirón y pierna",
+    dias: [
+      { nombre: "Empuje", grupos: EMPUJE },
+      { nombre: "Tirón", grupos: TIRON },
+      { nombre: "Pierna", grupos: PIERNA },
+    ],
+  },
+  { id: "en-blanco", nombre: "En blanco", dias: [{ nombre: "Día 1", grupos: [] }] },
+];
+
+/** Los días de una división, con su nombre y sin ejercicios. */
+export const diasDeDivision = (d: Division): DiaRutina[] => d.dias.map((x) => ({ nombre: x.nombre, ejercicios: [] }));
+
+/** Grupos sugeridos del día: los de la división si el nombre coincide con uno de sus días; si no, `null`. */
+export function gruposSugeridosDelDia(nombre: string, division: Division | null): readonly Grupo[] | null {
+  if (division === null) return null;
+  return division.dias.find((d) => d.nombre === nombre)?.grupos ?? null;
+}
+
+/** Cuántos ejercicios se pierden al cambiar de división: los de los días que sobran (por posición). */
+export function ejerciciosQueSePierden(dias: readonly DiaRutina[], destino: Division): number {
+  return dias.slice(destino.dias.length).reduce((n, d) => n + d.ejercicios.length, 0);
+}
+
+/** Cambia de división: los días se reemplazan por posición y los ejercicios del día i pasan al día i nuevo. */
+export function cambiarDivision(dias: readonly DiaRutina[], destino: Division): DiaRutina[] {
+  return destino.dias.map((d, i) => ({
+    nombre: d.nombre,
+    ejercicios: (dias[i]?.ejercicios ?? []).map((e) => ({ ...e })),
+  }));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Operaciones sobre los días: copias nuevas. Con 6 días, agregar y duplicar devuelven el mismo arreglo.
+// ---------------------------------------------------------------------------------------------------------------
+
+export const SUFIJO_COPIA = " (copia)";
+const copiaDe = (d: DiaRutina): DiaRutina => ({ ...d, ejercicios: d.ejercicios.map((e) => ({ ...e })) });
+
+export function agregarDia(dias: readonly DiaRutina[]): DiaRutina[] {
+  if (dias.length >= MAX_DIAS) return dias as DiaRutina[];
+  return [...dias.map(copiaDe), { nombre: `Día ${dias.length + 1}`, ejercicios: [] }];
+}
+
+/** Duplica el día (nombre + " (copia)", sin pasar de 30 letras) justo después del original. */
+export function duplicarDia(dias: readonly DiaRutina[], posicion: number): DiaRutina[] {
+  const origen = dias[posicion];
+  if (dias.length >= MAX_DIAS || origen === undefined) return dias as DiaRutina[];
+  const copia = {
+    ...copiaDe(origen),
+    nombre: `${origen.nombre.slice(0, MAX_NOMBRE_DIA - SUFIJO_COPIA.length)}${SUFIJO_COPIA}`,
+  };
+  const lista = dias.map(copiaDe);
+  lista.splice(posicion + 1, 0, copia);
+  return lista;
+}
+
+function mover(dias: readonly DiaRutina[], de: number, a: number): DiaRutina[] {
+  if (de === a || de < 0 || a < 0 || de >= dias.length || a >= dias.length) return dias as DiaRutina[];
+  const lista = dias.map(copiaDe);
+  const [movido] = lista.splice(de, 1);
+  if (movido === undefined) return dias as DiaRutina[];
+  lista.splice(a, 0, movido);
+  return lista;
+}
+export const subirDia = (dias: readonly DiaRutina[], posicion: number): DiaRutina[] =>
+  mover(dias, posicion, posicion - 1);
+export const bajarDia = (dias: readonly DiaRutina[], posicion: number): DiaRutina[] =>
+  mover(dias, posicion, posicion + 1);
+
+/** Quita el día. [SUPUESTO] La rutina necesita al menos 1 día: con uno solo no hace nada. */
+export function quitarDia(dias: readonly DiaRutina[], posicion: number): DiaRutina[] {
+  if (dias.length <= 1 || dias[posicion] === undefined) return dias as DiaRutina[];
+  return dias.filter((_d, i) => i !== posicion).map(copiaDe);
+}
+
+export const yaEstaEnElDia = (dia: DiaRutina, ejercicioId: string): boolean =>
+  dia.ejercicios.some((e) => e.ejercicioId === ejercicioId);
+
+// ---------------------------------------------------------------------------------------------------------------
+// Grupos musculares y resumen
+// ---------------------------------------------------------------------------------------------------------------
+
+export type GruposDelDia = {
+  /** Grupos principales de sus ejercicios, de los más repetidos a los menos. */
+  principales: Grupo[];
+  /** Grupos que solo aparecen como secundarios. */
+  secundarios: Grupo[];
+  /** Ejercicios propios: no tienen músculos y no suman grupos. */
+  propios: number;
+};
+
+const porFrecuencia = (conteo: ReadonlyMap<Grupo, number>): Grupo[] =>
+  [...conteo.entries()].sort(([a, na], [b, nb]) => nb - na || GRUPOS.indexOf(a) - GRUPOS.indexOf(b)).map(([g]) => g);
+
+export function gruposDelDia(dia: DiaRutina): GruposDelDia {
+  const principales = new Map<Grupo, number>();
+  const secundarios = new Set<Grupo>();
+  let propios = 0;
+  for (const e of dia.ejercicios) {
+    const g = gruposDeId(e.ejercicioId);
+    if (g === null) {
+      propios += 1;
+      continue;
+    }
+    principales.set(g.principal, (principales.get(g.principal) ?? 0) + 1);
+    for (const s of g.secundarios) secundarios.add(s);
+  }
+  return {
+    principales: porFrecuencia(principales),
+    secundarios: GRUPOS.filter((g) => secundarios.has(g) && !principales.has(g)),
+    propios,
+  };
+}
+
+/** Grupos principales de toda la rutina, de los más repetidos a los menos (empata el orden de `GRUPOS`). */
+export function gruposDeRutina(dias: readonly DiaRutina[]): Grupo[] {
+  const conteo = new Map<Grupo, number>();
+  for (const d of dias) {
+    for (const e of d.ejercicios) {
+      const g = gruposDeId(e.ejercicioId);
+      if (g !== null) conteo.set(g.principal, (conteo.get(g.principal) ?? 0) + 1);
+    }
+  }
+  return porFrecuencia(conteo);
+}
+
+export type ResumenRutina = { dias: number; ejercicios: number; grupos: number };
+
+/** "N días · M ejercicios · G grupos" [SUPUESTO: los grupos son los principales distintos de toda la rutina]. */
+export const resumenDeRutina = (dias: readonly DiaRutina[]): ResumenRutina => ({
+  dias: dias.length,
+  ejercicios: dias.reduce((n, d) => n + d.ejercicios.length, 0),
+  grupos: gruposDeRutina(dias).length,
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Errores junto a cada campo (REQ-F4-23): el primero recibe el foco.
+// ---------------------------------------------------------------------------------------------------------------
+
+export type ErrorCreador = { id: string; motivo: string } & (
+  | { campo: "nombre" }
+  | { campo: "rutina" }
+  | { campo: "nombreDia"; dia: number }
+  | { campo: "dia"; dia: number }
+  | { campo: "ejercicio"; dia: number; posicion: number }
+);
+
+/** Ids de los campos de la pantalla: el creador los pone en cada control y el foco va al del primer error. */
+export const idCampo = {
+  nombre: "campo-nombre",
+  rutina: "campo-rutina",
+  nombreDia: (dia: number) => `campo-dia-${dia}-nombre`,
+  anadir: (dia: number) => `campo-dia-${dia}-anadir`,
+  ejercicio: (dia: number, posicion: number) => `campo-dia-${dia}-ej-${posicion}`,
+};
+
+/** Todos los errores de la rutina en orden de pantalla: nombre, cantidad de días y, por día, su nombre, vacío y valores. */
+export function erroresDelCreador(
+  nombre: string,
+  dias: readonly DiaRutina[],
+  modos: (id: string) => ModoEjercicio = modoDe,
+): ErrorCreador[] {
+  const errores: ErrorCreador[] = [];
+  const limpio = nombre.trim();
+  if (limpio === "" || limpio.length > NOMBRE_RUTINA_MAX)
+    errores.push({
+      campo: "nombre",
+      id: idCampo.nombre,
+      motivo: `El nombre va de 1 a ${NOMBRE_RUTINA_MAX} letras.`,
+    });
+  if (dias.length < 1 || dias.length > MAX_DIAS)
+    errores.push({
+      campo: "rutina",
+      id: idCampo.rutina,
+      motivo:
+        dias.length < 1 ? "Armá al menos 1 día." : "Hace falta al menos 1 día de descanso: la rutina va de 1 a 6 días.",
+    });
+  dias.forEach((d, dia) => {
+    const largo = d.nombre.trim().length;
+    if (largo < 1 || largo > MAX_NOMBRE_DIA)
+      errores.push({
+        campo: "nombreDia",
+        dia,
+        id: idCampo.nombreDia(dia),
+        motivo: `El nombre del día va de 1 a ${MAX_NOMBRE_DIA} letras.`,
+      });
+    if (d.ejercicios.length < 1)
+      errores.push({ campo: "dia", dia, id: idCampo.anadir(dia), motivo: "Este día necesita al menos 1 ejercicio." });
+    d.ejercicios.forEach((e, posicion) => {
+      const v = validarEjercicioDeRutina(e, modos(e.ejercicioId));
+      if (!v.ok)
+        errores.push({ campo: "ejercicio", dia, posicion, id: idCampo.ejercicio(dia, posicion), motivo: v.motivo });
+    });
+  });
+  return errores;
+}
