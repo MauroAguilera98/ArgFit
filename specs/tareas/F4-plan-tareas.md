@@ -1,12 +1,12 @@
 ---
-version: 0.1.3
+version: 0.2.0
 ---
 
 # F4 · Plan semanal (tareas)
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** Deriva del diseño aprobado (`specs/diseno/`, Fase 3). Cada TASK dura un día o menos, cita sus REQ, TST y DES, y el test se escribe antes que el código. Crítico según `CLAUDE.md`. El orden de los lotes está en `specs/tareas/00-lotes.md`.
 
-Changelog: 0.1.3 (2026-12-03) TASK-F4-06: "Seguir" después de entrenar. 0.1.2 (2026-12-03) TASK-F4-05: arreglos de "Tu plan" que salieron de la prueba de Mauro en el celular. 0.1.1 (2026-12-02) OK de Mauro: archivos de apoyo del lote 5 en sus filas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-03) TASK-F4-07: día por sesión y movilidad con días propios (D61). 0.1.3 (2026-12-03) TASK-F4-06: "Seguir" después de entrenar. 0.1.2 (2026-12-03) TASK-F4-05: arreglos de "Tu plan" que salieron de la prueba de Mauro en el celular. 0.1.1 (2026-12-02) OK de Mauro: archivos de apoyo del lote 5 en sus filas. 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|
@@ -16,3 +16,4 @@ Changelog: 0.1.3 (2026-12-03) TASK-F4-06: "Seguir" después de entrenar. 0.1.2 (
 | TASK-F4-04 | Recomendaciones que se recalculan y se aceptan una por una | REQ-F4-08 | TST-F4-018, TST-F4-019, TST-F4-020 | DES-F4-06 | TASK-F4-01 | — | no | `src/domain/recomendaciones.ts`, `src/domain/recomendaciones.test.ts`, `src/features/plan/Recomendaciones.tsx` |
 | TASK-F4-05 | "Tu semana" a mitad de semana (hoy marcado, días pasados explicados, selector con el día actual) y botón "Seguir" | REQ-F4-14, REQ-F4-15 | TST-F4-037, TST-F4-038, TST-F4-039, TST-F4-040, TST-F4-041 | DES-F4-03 | TASK-F4-02 | — | no | `src/features/plan/Plan.tsx`, `src/features/plan/plan.test.tsx` |
 | TASK-F4-06 | "Seguir" y la sesión de hoy según su estado (sin empezar, en curso, terminada) | REQ-F4-16 | TST-F4-042, TST-F4-043, TST-F4-044 | DES-F4-03 | TASK-F4-05 | — | no | `src/features/plan/Plan.tsx`, `src/features/plan/plan.test.tsx`, `src/app/rutasPlan.tsx`, `e2e/rendimiento.spec.ts` |
+| TASK-F4-07 | Elegir el día de cada sesión y recuadro opcional de movilidad con días propios (guardar, mostrar, exportar e importar) | REQ-F4-10, REQ-F4-11 | TST-F4-049, TST-F4-050, TST-F4-051, TST-F4-052, TST-F4-053 | DES-F4-03, DES-D2-07 | TASK-F4-06 | — | sí | `src/domain/tipos.ts`, `src/domain/dias.ts`, `src/domain/dias.test.ts`, `src/domain/misiones.ts`, `src/data/rutinas.ts`, `src/data/rutinas.test.ts`, `src/data/importar.ts`, `src/data/importar.test.ts`, `src/features/plan/Plan.tsx`, `src/features/plan/DiasRutina.tsx`, `src/features/plan/plan.test.tsx`, `src/app/rutasPlan.tsx`, `e2e/plan-dias.spec.ts` |

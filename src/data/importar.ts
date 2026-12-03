@@ -152,6 +152,7 @@ const FORMA_V1: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     desde: numero,
     versionRutinaId: texto,
     diasSemana: listaDe(entero),
+    diasMovilidad: opcional(listaDe(entero)),
     movimientos: listaDe(objeto({ de: texto, a: texto })),
   },
   sesiones: {
@@ -285,10 +286,18 @@ function validarRangosV1(datos: DatosPorTabla): void {
     id: string;
     desde: number;
     diasSemana: number[];
+    diasMovilidad?: number[];
     movimientos: { de: string; a: string }[];
   }[]) {
     if (p.desde < 0) rango("plan", p.id, "desde");
     if (p.diasSemana.length > 7 || !p.diasSemana.every((d) => enteroEntre(d, 0, 7))) rango("plan", p.id, "diasSemana");
+    if (
+      p.diasMovilidad !== undefined &&
+      (new Set(p.diasMovilidad).size !== p.diasMovilidad.length ||
+        p.diasMovilidad.length > 7 ||
+        !p.diasMovilidad.every((d) => enteroEntre(d, 1, 7)))
+    )
+      rango("plan", p.id, "diasMovilidad");
     if (!p.movimientos.every((m) => diaValido(m.de) && diaValido(m.a))) rango("plan", p.id, "movimientos");
   }
   const ejercicioValido = (e: { series: number; repsMin: number; repsMax: number }) =>

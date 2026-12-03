@@ -1,6 +1,15 @@
-// REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15
+// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15
 import { describe, expect, it } from "vitest";
-import { type DiaDeLaSemana, estadoDeDia } from "./dias";
+import {
+  type DiaDeLaSemana,
+  diasDeMovilidadDelPlan,
+  estadoDeDia,
+  MENSAJE_ORDEN_SESIONES,
+  sesionesDeSemana,
+  validarDiasMovilidad,
+  validarDiasPorSesion,
+  vistaSemana,
+} from "./dias";
 import type { DiaLogico } from "./tipos";
 
 const dia = (n: number, fuerza: number | null, movilidad = false): DiaDeLaSemana => ({
@@ -26,5 +35,48 @@ describe("estadoDeDia", () => {
   it("TST-F4-047 sin fuerza: descanso o movilidad opcional", () => {
     expect(estadoDeDia(dia(6, null), HOY, [])).toBe("descanso");
     expect(estadoDeDia(dia(2, null, true), HOY, [])).toBe("movilidad opcional");
+  });
+});
+
+describe("días por sesión y movilidad con días propios (D61)", () => {
+  const LUNES = "2026-11-30" as DiaLogico;
+  it("TST-F4-049 martes, jueves y sábado para tres sesiones es válido", () => {
+    expect(validarDiasPorSesion([2, 4, 6])).toEqual({ ok: true });
+  });
+  it("TST-F4-049 la semana pone la sesión 1 el martes, la 2 el jueves y la 3 el sábado", () => {
+    const s = sesionesDeSemana(LUNES, { diasSemana: [2, 4, 6], movimientos: [] });
+    expect(s.map((x) => [x.diaLogico, x.indice])).toEqual([
+      ["2026-12-01", 0],
+      ["2026-12-03", 1],
+      ["2026-12-05", 2],
+    ]);
+  });
+  it("TST-F4-053 un dato corrupto de movilidad no rompe: se ignoran los valores inválidos", () => {
+    const corrupto = { diasSemana: [1], diasMovilidad: [3, 3, 9, 1.5] };
+    expect(diasDeMovilidadDelPlan(corrupto)).toEqual([3]);
+    expect(diasDeMovilidadDelPlan({ diasSemana: [1, 3, 5], diasMovilidad: null as unknown as number[] })).toEqual([
+      2, 4,
+    ]);
+  });
+  it("TST-F4-050 una sesión igual o anterior a la previa se rechaza con su explicación", () => {
+    expect(validarDiasPorSesion([2, 2])).toEqual({ ok: false, motivo: MENSAJE_ORDEN_SESIONES });
+    expect(validarDiasPorSesion([4, 2])).toEqual({ ok: false, motivo: MENSAJE_ORDEN_SESIONES });
+    expect(validarDiasPorSesion([1, 2, 3, 4, 5, 6, 7]).ok).toBe(false);
+  });
+  it("TST-F4-051 la movilidad puede repetir un día de fuerza", () => {
+    const plan = { diasSemana: [1, 3], movimientos: [], diasMovilidad: [1, 6] };
+    const vista = vistaSemana(LUNES, plan, diasDeMovilidadDelPlan(plan));
+    expect(vista[0]).toMatchObject({ fuerza: 0, movilidad: true });
+    expect(vista[5]).toMatchObject({ fuerza: null, movilidad: true });
+    expect(vista[2]).toMatchObject({ fuerza: 1, movilidad: false });
+  });
+  it("TST-F4-052 sin elegir, valen los días propuestos", () => {
+    expect(diasDeMovilidadDelPlan({ diasSemana: [1, 3, 5] })).toEqual([2, 4]);
+  });
+  it("TST-F4-053 una lista vacía es válida y no deja movilidad; un día repetido o fuera de rango, no", () => {
+    expect(diasDeMovilidadDelPlan({ diasSemana: [1, 3, 5], diasMovilidad: [] })).toEqual([]);
+    expect(validarDiasMovilidad([]).ok).toBe(true);
+    expect(validarDiasMovilidad([2, 2]).ok).toBe(false);
+    expect(validarDiasMovilidad([0]).ok).toBe(false);
   });
 });

@@ -14,6 +14,7 @@ import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
 import {
   aceptarCalentamiento,
   desbloquearEjercicio,
+  guardarDiasMovilidad,
   guardarDiasSemana,
   guardarMovimientos,
   guardarRutina,
@@ -256,8 +257,35 @@ describe("validaciones de los días y los movimientos (REQ-F4-10)", () => {
     await expect(guardarDiasSemana(db, gen, "p1", [1, 8])).rejects.toThrow(/ARGFIT-F4-RUTINA/);
     await expect(guardarDiasSemana(db, gen, "p1", [2, 2])).rejects.toThrow(/ARGFIT-F4-RUTINA/);
     await expect(guardarDiasSemana(db, gen, "p1", [2])).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    await expect(guardarDiasSemana(db, gen, "p1", [5, 2])).rejects.toThrow(/ARGFIT-F4-RUTINA/);
     await guardarDiasSemana(db, gen, "p1", [2, 5]);
     expect((await db.plan.get("p1"))?.diasSemana).toEqual([2, 5]);
+  });
+
+  it("TST-F4-051 los días de movilidad se guardan, pueden repetir los de fuerza y se validan", async () => {
+    await base();
+    await expect(guardarDiasMovilidad(db, gen, "p1", [3, 8])).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    await expect(guardarDiasMovilidad(db, gen, "p1", [3, 3])).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    expect((await db.plan.get("p1"))?.diasMovilidad).toBeUndefined();
+    await guardarDiasMovilidad(db, gen, "p1", [1, 6]);
+    expect((await db.plan.get("p1"))?.diasMovilidad).toEqual([1, 6]);
+    expect((await db.plan.get("p1"))?.diasSemana).toEqual([1, 4]);
+    await guardarDiasMovilidad(db, gen, "p1", []);
+    expect((await db.plan.get("p1"))?.diasMovilidad).toEqual([]);
+  });
+
+  it("TST-F4-051 guardarRutina conserva los días de movilidad que se le pasan", async () => {
+    await base();
+    await guardarRutina(db, gen, {
+      rutina: { id: "r1", nombre: "Mi rutina", origen: "propia" },
+      versionId: "v2",
+      planId: "p2",
+      dias: [dia("A", ["EJ-001"]), dia("B", ["EJ-006"])],
+      diasSemana: [2, 5],
+      diasMovilidad: [2, 7],
+      ahora: 2,
+    });
+    expect((await db.plan.get("p2"))?.diasMovilidad).toEqual([2, 7]);
   });
 
   it("TST-F4-023 un movimiento con una fecha inválida se rechaza y no cambia el plan", async () => {

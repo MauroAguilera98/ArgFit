@@ -6,6 +6,8 @@ Fase 5: los 7 lotes del MVP mergeados (PR #13 y #14). Grupo de prueba en prepara
 
 ## 1. Lo último
 
+- 2026-12-03: lote 15 (D61, TASK-F4-07): el día de cada sesión de la rutina se elige en "Días de tu rutina" y la movilidad y postura es un recuadro opcional con días propios que pueden repetir los de fuerza (`Plan.diasMovilidad`, opcional, sin migración). Crítica, dos verificadores críticos con sus fallas corregidas; queda para revisar hasta el OK de Mauro. La rutina propia sigue con sus 7 casillas.
+
 - 2026-12-03: lote 14 en el PR #23 (TASK-D4-17 a 19): cuestionario con "Volver" y resumen editable, sesión de a un ejercicio y descanso con pausa. TASK-D4-17 y 18 son críticas y quedan para revisar. Para decidir: si el resumen puede cambiar las zonas sensibles sin la confirmación de REQ-F1-07.
 
 - 2026-12-03: PR #22 (lote 12, D59) mergeado. Mauro: "hacele caso a v0 en todo menos las fotos" (D60). Lote 13: navegación de 5 pestañas con Evolución, tarjeta de hoy con semana compacta (REQ-F4-18) y filtro de tipo visible (REQ-F2-11). Siguen en el lote 14 (críticos): cuestionario con volver y resumen editable, y sesión de a un ejercicio. Sin datos que la app no tiene: intensidad, XP de la sesión y "semana N de 8". Fotos de ejercicios: mejora antes del lanzamiento público.

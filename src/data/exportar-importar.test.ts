@@ -417,6 +417,16 @@ describe("importar (DES-D2-04)", () => {
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "minutosPorSesion" },
     ],
     [
+      "días de movilidad repetidos",
+      poner("plan", "diasMovilidad", [2, 2]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "plan", campo: "diasMovilidad" },
+    ],
+    [
+      "un día de movilidad fuera de la semana",
+      poner("plan", "diasMovilidad", [3, 9]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "plan", campo: "diasMovilidad" },
+    ],
+    [
       "un día del plan fuera de la semana",
       poner("plan", "diasSemana", [1, 9]),
       { codigo: "ARGFIT-D2-RANGO", tabla: "plan", campo: "diasSemana" },

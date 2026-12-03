@@ -4,7 +4,7 @@
 // (`misionesDia`) y no se recalcula; la única excepción es el chequeo de zonas con 7 o más.
 import { ZONAS_MOVILIDAD } from "./atributos";
 import { correspondeCierre } from "./calentamiento";
-import { type PlanDias, sesionesDeSemana, vistaSemana } from "./dias";
+import { diasDeMovilidadDelPlan, type PlanDias, sesionesDeSemana, vistaSemana } from "./dias";
 import { completos, zonasDeMovilidad } from "./retest";
 import { enPausa, inicioDeDia, sesionHecha } from "./semana";
 import { diaLogico as diaDeInstante, diasEntre, semanaDe } from "./tiempo";
@@ -124,8 +124,8 @@ export function misionesDelDia(e: EntradaMisiones): IdMision[] {
   } else {
     const propuesta =
       !pausa &&
-      vistaSemana(semana, e.plan, diasDeMovilidadDe(e.plan)).find((d) => d.diaLogico === e.diaLogico)?.movilidad ===
-        true;
+      vistaSemana(semana, e.plan, diasDeMovilidadDelPlan(e.plan)).find((d) => d.diaLogico === e.diaLogico)
+        ?.movilidad === true;
     const rueda: IdMision[] = ["M10", "M12", "M13", "M14", ...(e.perfil.trabajoSentado ? (["M15"] as const) : [])];
     lista = propuesta ? ["M11"] : [];
     const inicio = ((numeroDeDia(e.diaLogico) % rueda.length) + rueda.length) % rueda.length;
@@ -135,14 +135,6 @@ export function misionesDelDia(e: EntradaMisiones): IdMision[] {
   if (e.retest && !pausa) lista[2] = "M20";
   return lista;
 }
-
-const diasDeMovilidadDe = (plan: PlanDias): number[] => {
-  const descanso = [1, 2, 3, 4, 5, 6, 7].filter((d) => !plan.diasSemana.includes(d));
-  const primero = descanso[0];
-  if (primero === undefined) return [];
-  const segundo = descanso.find((d) => Math.abs(d - primero) > 1);
-  return segundo === undefined ? [primero] : [primero, segundo];
-};
 
 /**
  * Chequeo de 7 o más con la lista ya guardada (DES-F8-02, paso 5): reemplaza las que todavía no se cumplieron por las de

@@ -1,4 +1,4 @@
-// REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-18 · TST-F4-047 · TASK-D4-15 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-030 · TASK-F4-02
+// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-12 · REQ-F4-18 · TST-F4-047 · TASK-D4-15 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-030 · TASK-F4-02
 // Días de la semana (DES-F4-03): los propuestos por defecto, qué sesión cae cada día, mover una sesión dentro de la misma
 // semana y qué día es "hoy". Funciones puras: la hora entra como argumento. [SUPUESTO] los días de `Plan.diasSemana` son
 // 1 = lunes … 7 = domingo (el fixture de la migración usa 1 a 7).
@@ -20,7 +20,7 @@ export const ENTRENAMIENTO_PROPUESTO: Readonly<Record<number, readonly number[]>
 export const MENSAJE_MISMA_SEMANA = "Una sesión solo se mueve dentro de la misma semana (de lunes a domingo).";
 export const MENSAJE_DESCANSO = "Hace falta al menos 1 día de descanso: elegí 6 días o menos.";
 
-export type PlanDias = Pick<Plan, "diasSemana" | "movimientos">;
+export type PlanDias = Pick<Plan, "diasSemana" | "movimientos"> & Partial<Pick<Plan, "diasMovilidad">>;
 
 /** Días de entrenamiento por defecto para esa cantidad de días (vacío si no va de 1 a 6). */
 export function diasPropuestos(n: number): number[] {
@@ -39,6 +39,12 @@ export function diasDeMovilidad(entrenamiento: readonly number[]): number[] {
   return segundo === undefined ? [primero] : [primero, segundo];
 }
 
+/** Días de movilidad del plan (REQ-F4-11, D61): los elegidos, o los propuestos si nunca eligió. */
+export const diasDeMovilidadDelPlan = (plan: Pick<PlanDias, "diasSemana" | "diasMovilidad">): number[] =>
+  Array.isArray(plan.diasMovilidad)
+    ? [...new Set(plan.diasMovilidad.filter((d) => Number.isInteger(d) && d >= 1 && d <= 7))].sort((a, b) => a - b)
+    : diasDeMovilidad(plan.diasSemana);
+
 export type ResultadoDias = { ok: true } | { ok: false; motivo: string };
 
 /** De 1 a 6 días distintos del 1 al 7 (siempre al menos 1 de descanso, PAR-58). */
@@ -47,6 +53,23 @@ export function validarDiasSemana(dias: readonly number[]): ResultadoDias {
     return { ok: false, motivo: "Los días van de lunes (1) a domingo (7), sin repetir." };
   if (dias.length < 1) return { ok: false, motivo: "Elegí al menos 1 día de entrenamiento." };
   if (dias.length > 6) return { ok: false, motivo: MENSAJE_DESCANSO };
+  return { ok: true };
+}
+
+export const MENSAJE_ORDEN_SESIONES = "Cada sesión va después de la anterior: elegí días en orden y sin repetir.";
+
+/** Un día por sesión (REQ-F4-10, D61): de 1 a 6, del 1 al 7, en orden estricto (cada sesión después de la anterior). */
+export function validarDiasPorSesion(dias: readonly number[]): ResultadoDias {
+  const enOrden = dias.every((d, i) => i === 0 || d > (dias[i - 1] ?? 0));
+  if (!enOrden && dias.every((d) => Number.isInteger(d) && d >= 1 && d <= 7))
+    return { ok: false, motivo: MENSAJE_ORDEN_SESIONES };
+  return validarDiasSemana(dias);
+}
+
+/** Días de movilidad: de 0 a 7 días distintos del 1 al 7; pueden repetir los de fuerza (REQ-F4-11, D61). */
+export function validarDiasMovilidad(dias: readonly number[]): ResultadoDias {
+  if (dias.some((d) => !Number.isInteger(d) || d < 1 || d > 7) || new Set(dias).size !== dias.length)
+    return { ok: false, motivo: "Los días van de lunes (1) a domingo (7), sin repetir." };
   return { ok: true };
 }
 
@@ -102,13 +125,13 @@ export type DiaDeLaSemana = {
   movilidad: boolean;
 };
 
-/** Los 7 días de la semana con su sesión de fuerza (índice) y si es de movilidad opcional. */
+/** Los 7 días de la semana con su sesión de fuerza (índice) y si tienen movilidad opcional (puede ser el mismo día, D61). */
 export function vistaSemana(semana: DiaLogico, plan: PlanDias, diasMovilidad: readonly number[]): DiaDeLaSemana[] {
   const fuerza = new Map(sesionesDeSemana(semana, plan).map((s) => [s.diaLogico, s.indice] as const));
   return [1, 2, 3, 4, 5, 6, 7].map((numero) => {
     const dia = sumarDias(semana, numero - 1);
     const f = fuerza.get(dia) ?? null;
-    return { diaLogico: dia, numero, fuerza: f, movilidad: f === null && diasMovilidad.includes(numero) };
+    return { diaLogico: dia, numero, fuerza: f, movilidad: diasMovilidad.includes(numero) };
   });
 }
 

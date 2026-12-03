@@ -102,6 +102,8 @@ export type Plan = {
   desde: Instante;
   versionRutinaId: string;
   diasSemana: number[];
+  /** Días de movilidad y postura elegidos (REQ-F4-11, D61); sin el campo valen los propuestos. */
+  diasMovilidad?: number[];
   movimientos: { de: DiaLogico; a: DiaLogico }[];
 };
 

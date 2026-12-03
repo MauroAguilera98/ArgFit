@@ -18,6 +18,8 @@ import { leerHechos } from "../data/progreso";
 import {
   aceptarCalentamiento,
   desbloquearEjercicio,
+  guardarDiasMovilidad,
+  guardarDiasSemana,
   guardarMovimientos,
   guardarRutina,
   leerBloqueados,
@@ -122,6 +124,8 @@ function useServiciosPlan(
         // Lo bloqueado por dolor no queda en la rutina nueva: se cambia por su alternativa o se saca (REQ-F4-08).
         dias: rutinaSinBloqueados(nueva.dias, perfil, bloqueados, propios),
         diasSemana,
+        // Los días de movilidad elegidos pasan al plan nuevo (REQ-F4-11).
+        ...(vigente?.plan.diasMovilidad === undefined ? {} : { diasMovilidad: vigente.plan.diasMovilidad }),
         ahora: await ahoraEfectiva(db),
       });
     };
@@ -149,6 +153,12 @@ function useServiciosPlan(
         );
       },
       rechazar: async (p) => rechazarPropuesta(db, generacion, p, perfil.zonasSensibles, await ahoraEfectiva(db)),
+      guardarDias: async (diasSemana) => {
+        if (vigente !== null) await guardarDiasSemana(db, generacion, vigente.plan.id, diasSemana);
+      },
+      guardarMovilidad: async (dias) => {
+        if (vigente !== null) await guardarDiasMovilidad(db, generacion, vigente.plan.id, dias);
+      },
       mover: async (movimientos) => {
         if (vigente !== null) await guardarMovimientos(db, generacion, vigente.plan.id, movimientos);
       },
@@ -275,6 +285,7 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
           planId: ids.current.p,
           dias: diasRutina,
           diasSemana,
+          ...(vigente?.plan.diasMovilidad === undefined ? {} : { diasMovilidad: vigente.plan.diasMovilidad }),
           ahora: await ahoraEfectiva(base.db),
         });
         irA("/");
