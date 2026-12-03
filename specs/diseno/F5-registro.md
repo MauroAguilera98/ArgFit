@@ -1,16 +1,18 @@
 ---
-version: 0.3.1
+version: 0.3.2
 ---
 
 # F5 · Registro de la sesión (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F5-registro-sesion.md` 0.2.0, PAR-34, PAR-40 y PAR-66. Cubre los requisitos de F5 que no estaban en D1 ni D2, como pidió la revisión crítica. Los datos están en D2 y las reglas en D3.
 
-Changelog: 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
+Changelog: 0.3.2 (2026-12-03) DES-F5-01 cubre REQ-F5-17. 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
 
 ## DES-F5-01 · Registrar una serie
 
-Cubre: REQ-F5-01, REQ-F5-02, REQ-F5-10, REQ-F6-03
+Cubre: REQ-F5-01, REQ-F5-02, REQ-F5-10, REQ-F5-17, REQ-F6-03
+
+- Junto al campo del RIR, un `<details>` "¿Qué es el RIR?" plegado (summary de 44 px) con el texto de REQ-F5-17: define el RIR con un ejemplo y dice para qué se pide; no habla de cargas ni de salud.
 
 - Cada serie aparece precargada con la carga sugerida (DES-D3-03) o la de la serie anterior, las reps del tope del rango y el último RIR. Si se repite todo, confirmar es 1 toque sobre "Hecha" (PAR-66: 3 toques o menos contando abrir el ejercicio).
 - Cambiar un valor: botones − y + de 44 × 44 px (carga de a un paso del equipo, reps de a 1, RIR de a 1) y el teclado numérico decimal al tocar el número; acepta "82,5" y "82.5" (parseo de D2). 2 toques o menos por valor.
