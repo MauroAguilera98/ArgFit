@@ -73,14 +73,16 @@ describe("navegación inferior (DES-D4-03)", () => {
     expect(within(barraPlan).getByRole("link", { name: "Plan" })).not.toHaveAttribute("aria-current");
   });
 
-  it("TST-F1-040 las dos barras de secciones: botones centrados, 8 px entre ellos, mismo ancho, 44 px y a la fila siguiente si no entran", () => {
+  it("TST-F1-040 las dos barras de secciones: botones centrados, 8 px entre ellos, sin partir palabras, 44 px y a la fila siguiente si no entran", () => {
     const barra = css.match(/\.secciones\s*\{([^}]*)\}/)?.[1] ?? "";
     const link = css.match(/\.secciones a\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(barra).toMatch(/display:\s*flex/);
     expect(barra).toMatch(/flex-wrap:\s*wrap/);
     expect(barra).toMatch(/justify-content:\s*center/);
     expect(barra).toMatch(/gap:\s*8px/);
-    expect(link).toMatch(/flex:\s*1 1 0/);
+    expect(link).toMatch(/flex:\s*1 1 auto/);
+    expect(link).not.toMatch(/overflow-wrap:\s*anywhere/);
+    expect(link).not.toMatch(/min-width:\s*0/);
     expect(link).toMatch(/justify-content:\s*center/);
     expect(link).toMatch(/text-align:\s*center/);
     expect(link).toMatch(/min-height:\s*44px/);

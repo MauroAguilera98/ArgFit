@@ -474,14 +474,13 @@ section[role="alert"] {
 
 .secciones a {
   display: inline-flex;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
-  min-width: 0;
   min-height: 44px;
-  padding: 4px 8px;
+  padding: 4px 12px;
   border-radius: 22px;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   background: var(--superficie-2);
   color: var(--texto);
   font-weight: 600;
