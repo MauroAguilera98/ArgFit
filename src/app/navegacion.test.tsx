@@ -1,11 +1,12 @@
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10
-// REQ-F1-10 · TST-F1-027 · TASK-D4-02 · TASK-D4-23 · DES-D4-03
+// REQ-F1-10 · TST-F1-027 · TST-F1-040 · TASK-D4-02 · TASK-D4-23 · TASK-F7-03 · DES-D4-03 · DES-D4-15
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
+import css from "../ui/tema.css?raw";
 import { Encabezado, NavegacionInferior, PESTANAS, pestanaActiva } from "./Navegacion";
 import { SeccionesPerfil, SeccionesPlan } from "./SubNavegacion";
 
@@ -70,6 +71,39 @@ describe("navegación inferior (DES-D4-03)", () => {
     const barraPlan = screen.getByRole("navigation", { name: "Secciones del plan" });
     expect(within(barraPlan).getByRole("link", { name: "Semana y pausas" })).toHaveAttribute("aria-current", "page");
     expect(within(barraPlan).getByRole("link", { name: "Plan" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("TST-F1-040 las dos barras de secciones: botones centrados, 8 px entre ellos, mismo ancho, 44 px y a la fila siguiente si no entran", () => {
+    const barra = css.match(/\.secciones\s*\{([^}]*)\}/)?.[1] ?? "";
+    const link = css.match(/\.secciones a\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(barra).toMatch(/display:\s*flex/);
+    expect(barra).toMatch(/flex-wrap:\s*wrap/);
+    expect(barra).toMatch(/justify-content:\s*center/);
+    expect(barra).toMatch(/gap:\s*8px/);
+    expect(link).toMatch(/flex:\s*1 1 0/);
+    expect(link).toMatch(/justify-content:\s*center/);
+    expect(link).toMatch(/text-align:\s*center/);
+    expect(link).toMatch(/min-height:\s*44px/);
+    // Las dos barras usan la misma clase, así que pasa lo mismo en Mi perfil y en Plan.
+    for (const [Barra, etiqueta, nombres] of [
+      [SeccionesPerfil, "Secciones de Mi perfil", ["Personaje", "Logros", "Preferencias"]],
+      [SeccionesPlan, "Secciones del plan", ["Plan", "Semana y pausas", "Mis rutinas"]],
+    ] as const) {
+      const { hook } = memoryLocation({ path: "/" });
+      render(
+        <Router hook={hook}>
+          <Barra />
+        </Router>,
+      );
+      const nav = screen.getByRole("navigation", { name: etiqueta });
+      expect(nav).toHaveClass("secciones");
+      expect(
+        within(nav)
+          .getAllByRole("link")
+          .map((l) => l.textContent),
+      ).toEqual(nombres);
+      cleanup();
+    }
   });
 
   it("TST-F1-027 tocar el emblema o el nombre lleva al plan", () => {

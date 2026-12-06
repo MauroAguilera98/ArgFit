@@ -1,16 +1,16 @@
+// REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
-// REQ-F11-04 · REQ-F7-11 · REQ-F7-12 · TST-F11-007 · TST-F11-008 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01 · TASK-F11-01 · TASK-D4-22
+// REQ-F7-11 · REQ-F7-12 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01 · TASK-D4-22
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { filasDeLogros } from "../../domain/logros";
 import { festejoPendiente, fusionarMarca, type HechosPersonaje, marcaDe, personajeDe } from "../../domain/personaje";
 import { factorSexo } from "../../domain/progresion/inicial";
 import { sumarDias } from "../../domain/tiempo";
 import type { Atributo, DiaLogico, Plan, PuntajeMedido, Serie, Sesion } from "../../domain/tipos";
 import { nivelDe } from "../../domain/xp";
-import { Logros } from "../logros/Logros";
+import css from "../../ui/tema.css?raw";
 import { Festejo } from "./Festejo";
 import { Personaje } from "./Personaje";
 
@@ -111,6 +111,63 @@ describe("pantalla de personaje (REQ-F7-11)", () => {
     const p = personajeDe({ ...unAnio(), puntajes: [] }, HOY);
     render(<Personaje personaje={p} />);
     expect(screen.getAllByText(/sin medir/).length).toBe(5);
+  });
+});
+
+describe("de dónde sale cada número (REQ-F7-10)", () => {
+  const conFuerza55 = (): HechosPersonaje => ({
+    ...unAnio(),
+    puntajes: [
+      { id: "fuerza:2026-11-30", atributo: "fuerza", diaLogico: "2026-11-30", fecha: HOY, puntaje: 55, datos: {} },
+    ],
+  });
+
+  it("TST-F7-039 cada atributo ofrece '¿De dónde sale medir X?' y el nivel '¿De dónde sale tu XP?'", () => {
+    const p = personajeDe(conFuerza55(), HOY);
+    render(<Personaje personaje={p} />);
+    expect(p.atributos.map((a) => a.nombre)).toEqual(["Fuerza", "Movilidad", "Postura", "Resistencia", "Disciplina"]);
+    for (const a of p.atributos) {
+      const pista = screen.getByText(`¿De dónde sale medir ${a.nombre}?`);
+      expect(pista.tagName).toBe("SUMMARY");
+      expect(pista).toHaveClass("pista");
+    }
+    const nivel = screen.getByText("¿De dónde sale tu XP?");
+    expect(nivel.tagName).toBe("SUMMARY");
+    expect(nivel).toHaveClass("pista");
+    expect(screen.queryByText(/^De dónde sale/)).toBeNull();
+  });
+
+  it("TST-F7-039 al tocar una pista se ve la fórmula y los datos de siempre", () => {
+    const p = personajeDe(conFuerza55(), HOY);
+    render(<Personaje personaje={p} />);
+    const fuerza = p.atributos[0];
+    expect(fuerza?.regla.length).toBeGreaterThan(0);
+    const pista = screen.getByText("¿De dónde sale medir Fuerza?");
+    const detalle = pista.closest("details") as HTMLDetailsElement;
+    expect(detalle.open).toBe(false);
+    fireEvent.click(pista);
+    expect(detalle.open).toBe(true);
+    expect(detalle).toHaveTextContent(fuerza?.regla ?? "");
+    for (const [k, v] of fuerza?.datos ?? []) expect(detalle).toHaveTextContent(`${k}: ${v}`);
+    fireEvent.click(screen.getByText("¿De dónde sale tu XP?"));
+    for (const t of p.explicacion) expect(screen.getByText(t)).toBeVisible();
+  });
+
+  it("TST-F7-040 las pistas no son un texto aparte para el lector: su nombre es el mismo texto, sin etiqueta ni ocultas", () => {
+    render(<Personaje personaje={personajeDe(conFuerza55(), HOY)} />);
+    const pistas = Array.from(document.querySelectorAll("summary.pista"));
+    expect(pistas).toHaveLength(6);
+    for (const pista of pistas) {
+      expect(pista.getAttribute("aria-label")).toBeNull();
+      expect(pista.closest("[aria-hidden='true']")).toBeNull();
+      expect(pista.textContent).toMatch(/^¿De dónde sale (medir \p{L}+|tu XP)\?$/u);
+    }
+  });
+
+  it("TST-F7-040 la hoja da a .pista el gris tenue y 44 px de alto (el contraste de ese gris está en tema-contraste.test.ts)", () => {
+    const regla = css.match(/summary\.pista\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(regla).toMatch(/color:\s*var\(--texto-tenue\)/);
+    expect(regla).toMatch(/min-height:\s*44px/);
   });
 });
 
@@ -223,39 +280,7 @@ describe("festejo (REQ-F7-12)", () => {
   });
 });
 
-describe("pantalla de logros (REQ-F11-04)", () => {
-  it("TST-F11-007 los ganados llevan fecha y los pendientes su condición en palabras, en elementos de lista con texto", () => {
-    const h = unAnio();
-    render(<Logros filas={filasDeLogros({ ...h, tests: [] }, HOY)} />);
-    const items = screen.getAllByRole("listitem").filter((li) => !li.classList.contains("insignia"));
-    expect(items.some((li) => /^Ganado: .*, el \d{4}-\d{2}-\d{2}\./.test(li.textContent ?? ""))).toBe(true);
-    expect(items.some((li) => /^Pendiente: /.test(li.textContent ?? ""))).toBe(true);
-  });
-
-  it("TST-F11-008 sin ningún logro se ve la lista completa con condiciones y sin mensajes de culpa", () => {
-    const vacio = { ...unAnio(), sesiones: [], series: [], puntajes: [], tests: [] };
-    render(<Logros filas={filasDeLogros(vacio, HOY)} />);
-    expect(screen.getByText(/Todavía no ganaste logros/)).toBeInTheDocument();
-    const filas = screen.getAllByRole("listitem").filter((li) => !li.classList.contains("insignia"));
-    expect(filas.every((li) => /^Pendiente: /.test(li.textContent ?? ""))).toBe(true);
-    expect(document.body.textContent).not.toMatch(/fallaste|perdiste|culpa/i);
-  });
-});
-
-describe("insignias en la sección Logros (D64)", () => {
-  it("TST-F11-007 los logros ganados y los pendientes se distinguen por texto, no solo por el ícono", () => {
-    const filas = [
-      { id: "L1", titulo: "Primera sesión", condicion: "c", fecha: "2026-12-01" as DiaLogico, progreso: null },
-      { id: "L2", titulo: "10 sesiones", condicion: "c", fecha: null, progreso: { actual: 1, meta: 10 } },
-    ];
-    render(<Logros filas={filas} />);
-    const sec = screen.getByRole("heading", { name: "Insignias" }).closest("section") as HTMLElement;
-    expect(sec).toHaveTextContent("1 de 2 ganadas");
-    const items = within(sec).getAllByRole("listitem");
-    expect(items[0]).toHaveTextContent("Primera sesión, ganada");
-    expect(items[1]).toHaveTextContent("10 sesiones, pendiente");
-  });
-
+describe("Mi perfil no repite las insignias (D64)", () => {
   it("TST-F7-029 el atributo sin medir tiene su barra vacía y Mi perfil no repite las insignias", () => {
     const p = personajeDe({ ...unAnio(), puntajes: [] }, HOY);
     render(<Personaje personaje={p} />);
