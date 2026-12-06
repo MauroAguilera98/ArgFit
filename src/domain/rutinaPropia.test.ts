@@ -257,8 +257,11 @@ describe("marcas de carga alta: la alternativa sale de lo disponible (REQ-F2-02)
   it("TST-F2-003 en casa solo con mancuernas y zona lumbar, la marca del ejercicio EJ-017 no sugiere uno que no puede hacer", () => {
     const p = perfil({ lugar: "casa", equipo: ["mancuernas"], zonasSensibles: ["lumbar"] });
     const marcas = marcasDeRutina([dia("A", ["EJ-017"])], p, [], []);
-    expect(marcas.some((m) => m.ejercicioId === "EJ-017")).toBe(true);
-    for (const m of marcas) if (m.alternativa !== null) expect(disponibleOk(m.alternativa, p)).toBe(true);
+    const marca = marcas.find((m) => m.ejercicioId === "EJ-017");
+    // Sigue habiendo una alternativa (no se filtra de más) y es una que la persona puede hacer.
+    const alternativa = marca?.alternativa ?? null;
+    expect(alternativa).not.toBeNull();
+    if (alternativa !== null) expect(disponibleOk(alternativa, p)).toBe(true);
   });
 
   it("TST-F2-003 para varios perfiles y todas las zonas, toda alternativa sugerida es disponible para ese perfil", () => {
@@ -273,8 +276,8 @@ describe("marcas de carga alta: la alternativa sale de lo disponible (REQ-F2-02)
         BIBLIOTECA.map((e) => e.id),
       ),
     ];
-    let sugeridas = 0;
-    for (const base of perfiles)
+    for (const base of perfiles) {
+      let sugeridas = 0;
       for (const zona of ZONAS_CARGA) {
         const p = perfil({ ...base, zonasSensibles: [zona] });
         for (const m of marcasDeRutina(todos, p, [], [])) {
@@ -285,6 +288,8 @@ describe("marcas de carga alta: la alternativa sale de lo disponible (REQ-F2-02)
           );
         }
       }
-    expect(sugeridas).toBeGreaterThan(0);
+      // Cada perfil, también en casa, conserva alternativas: el filtro no deja todo en null.
+      expect(sugeridas, `${base.lugar} con ${base.equipo.join(", ") || "sin equipo"}`).toBeGreaterThan(0);
+    }
   });
 });
