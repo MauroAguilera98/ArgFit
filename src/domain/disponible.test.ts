@@ -1,7 +1,7 @@
 // REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TST-F2-026 · TST-F2-027 · TASK-F2-02 · TASK-F2-04
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
-import { alternativaPara, disponible, EN_MULTIUSO } from "./disponible";
+import { alternativaPara, disponible, EN_MULTIUSO, remoInvertidoSinBarra } from "./disponible";
 import type { Ejercicio, Perfil } from "./tipos";
 
 type P = Pick<Perfil, "lugar" | "equipo">;
@@ -59,6 +59,37 @@ describe("disponible (DES-F2-02)", () => {
       expect(a?.cargaAltaPara ?? []).not.toContain("hombro");
       expect(a === null || disponible(a, casaMancuernasBandas)).toBe(true);
     }
+  });
+});
+
+describe("remo invertido en casa (DES-F4-01)", () => {
+  it("TST-F2-004 en casa sin barra de dominadas ninguna alternativa propone el remo invertido en barra baja", () => {
+    const perfiles: P[] = [
+      { lugar: "casa", equipo: [] },
+      casaMancuernasBandas,
+      { lugar: "casa", equipo: ["máquina multiuso"] },
+    ];
+    const zonasPosibles: (string | null)[] = [
+      null,
+      "lumbar",
+      "hombro",
+      "rodilla",
+      "codo",
+      "muñeca",
+      "cuello",
+      "cadera",
+    ];
+    for (const perfil of perfiles)
+      for (const base of BIBLIOTECA)
+        for (const zona of zonasPosibles) {
+          const otra = alternativaPara(base, base.cargaAltaPara, perfil, [], zona);
+          expect(otra?.id).not.toBe("EJ-065");
+        }
+    // Con la barra de dominadas o en el gimnasio la regla no lo excluye.
+    const remo = ej("EJ-065");
+    expect(remoInvertidoSinBarra(remo, { lugar: "casa", equipo: [] })).toBe(true);
+    expect(remoInvertidoSinBarra(remo, { lugar: "casa", equipo: ["barra de dominadas"] })).toBe(false);
+    expect(remoInvertidoSinBarra(remo, { lugar: "gimnasio", equipo: [] })).toBe(false);
   });
 });
 

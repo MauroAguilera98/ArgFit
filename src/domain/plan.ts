@@ -14,7 +14,7 @@ import {
   type TipoDeRutina,
   tipoPorId,
 } from "../catalogo/plantillas";
-import { disponible } from "./disponible";
+import { disponible, remoInvertidoSinBarra } from "./disponible";
 import { proponibles } from "./progresion/zonas";
 import type { Ejercicio, EjercicioDeRutina, Perfil } from "./tipos";
 
@@ -30,9 +30,6 @@ export const SEG_POR_SERIE = 45;
 
 const PORID = new Map(BIBLIOTECA.map((e) => [e.id, e]));
 
-/** Remo invertido en barra baja: pide barra de dominadas en casa (DES-F4-01) `[SUPUESTO]`. */
-const ID_REMO_INVERTIDO = "EJ-065";
-
 /**
  * ¿La persona puede hacer este ejercicio y la app puede proponérselo? Lugar y equipo, nivel (PAR-59), carga alta para
  * una zona declarada (PAR-43) y bloqueo por dolor (PAR-35).
@@ -43,12 +40,7 @@ export function proponible(
   bloqueados: readonly string[],
 ): boolean {
   if (!disponible(ejercicio, perfil)) return false;
-  if (
-    ejercicio.id === ID_REMO_INVERTIDO &&
-    perfil.lugar !== "gimnasio" &&
-    !perfil.equipo.includes("barra de dominadas")
-  )
-    return false;
+  if (remoInvertidoSinBarra(ejercicio, perfil)) return false;
   if (perfil.experiencia === "principiante" && ejercicio.nivel === "intermedio") return false;
   return proponibles([ejercicio], zonasDeclaradas(perfil.zonasSensibles), bloqueados).length === 1;
 }

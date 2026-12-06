@@ -1,9 +1,9 @@
 ---
 name: verificador
-description: Verificador de la app (Haiku, solo lectura). Compara un artefacto o el código de una TASK no crítica contra la consigna original y un checklist, sin haber visto cómo se produjo. No corrige ni reescribe. Cada pasada es un agente nuevo. Para código crítico usá verificador-critico.
+description: Verificador de la app (Sonnet, solo lectura). Compara un artefacto o el código de una TASK no crítica contra la consigna original y un checklist, sin haber visto cómo se produjo. No corrige ni reescribe. Cada pasada es un agente nuevo. Para código crítico usá verificador-critico.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit, Agent
-model: haiku
+model: sonnet
 effort: medium
 color: yellow
 ---

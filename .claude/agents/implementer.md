@@ -1,8 +1,8 @@
 ---
 name: implementer
-description: Implementer de la app (Sonnet). Escribe el código TypeScript y sus tests de una o más TASK de la Fase 5, o un parche ya decidido, a partir de una consigna cerrada del orquestador. No decide diseño ni toca specs/ ni .claude/ (un hook bloquea Edit y Write ahí, y el juez ataja cualquier otro cambio). Esfuerzo medium; en código crítico (datos personales o de salud, persistencia y migraciones, auth, sincronización, pagos, reglas de seguridad física) lanzalo con effort high.
+description: Implementer de la app (Sonnet; Opus en código crítico). Escribe el código TypeScript y sus tests de una o más TASK de la Fase 5, o un parche ya decidido, a partir de una consigna cerrada del orquestador. No decide diseño ni toca specs/ ni .claude/ (un hook bloquea Edit y Write ahí, y el juez ataja cualquier otro cambio). Esfuerzo high; en código crítico (datos personales o de salud, persistencia y migraciones, auth, sincronización, pagos, reglas de seguridad física) lanzalo con model opus.
 model: sonnet
-effort: medium
+effort: high
 disallowedTools: Agent
 skills:
   - loop-implementacion

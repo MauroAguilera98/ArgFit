@@ -352,9 +352,11 @@ function validarRangosV1(datos: DatosPorTabla): void {
 }
 
 /**
- * Esquema actual (DES-D2-04 paso 4): ids únicos por tabla, referencias (series → sesiones; el id de serie de un bloqueo no
- * se exige), como máximo una sesión en curso y los rangos de PAR-40 y de cada tabla. Dice qué dato y dónde, sin el valor.
- * `[SUPUESTO]` Solo se exigen las referencias que la spec nombra; las de rutinas y plan entran con la Fase de F4.
+ * Esquema actual (DES-D2-04 paso 4): ids únicos por tabla, referencias (series → sesiones, plan → versiones de rutina,
+ * versiones → rutinas; el id de serie de un bloqueo no se exige), como máximo una sesión en curso y los rangos de PAR-40 y
+ * de cada tabla. Dice qué dato y dónde, sin el valor.
+ * `[SUPUESTO]` Solo se exigen las referencias que la spec nombra más las de rutinas y plan: la app nunca borra una rutina
+ * ni una versión, así que un plan huérfano solo sale de un archivo roto y dejaría la app "sin plan" tras pisar los datos.
  */
 export const validarActualV1: Validador = (datos) => {
   validarFormaV1(datos);
@@ -393,6 +395,17 @@ export const validarActualV1: Validador = (datos) => {
       throw new ErrorImportacion("ARGFIT-D2-RANGO", { tabla: "series", id: s.id, campo: motivos[0] });
     if (s.cargaIngresada < 0)
       throw new ErrorImportacion("ARGFIT-D2-RANGO", { tabla: "series", id: s.id, campo: "cargaIngresada" });
+  }
+  const idsRutina = new Set((datos.rutinas as { id: string }[]).map((r) => r.id));
+  const versiones = datos.versionesRutina as { id: string; rutinaId: string }[];
+  for (const v of versiones) {
+    if (!idsRutina.has(v.rutinaId))
+      throw new ErrorImportacion("ARGFIT-D2-REFERENCIA", { tabla: "versionesRutina", id: v.id, campo: "rutinaId" });
+  }
+  const idsVersion = new Set(versiones.map((v) => v.id));
+  for (const p of datos.plan as { id: string; versionRutinaId: string }[]) {
+    if (!idsVersion.has(p.versionRutinaId))
+      throw new ErrorImportacion("ARGFIT-D2-REFERENCIA", { tabla: "plan", id: p.id, campo: "versionRutinaId" });
   }
   for (const t of datos.tests as { id: string; pesoCorporal: number | null }[]) {
     if (t.pesoCorporal !== null && !entre(t.pesoCorporal, 30, 250)) {

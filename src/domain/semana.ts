@@ -2,6 +2,7 @@
 // Semana cumplida, racha y pausas (DES-D3-07). Funciones puras: la hora entra como argumento.
 // [SUPUESTO] `ahora` en `racha` y `validarPausa` es la hora que decide el llamador: para la racha, la hora efectiva
 // `máx(ahora, meta.maxAhora)` (DES-D3, reglas comunes); para validar una pausa nueva, la hora real del dispositivo.
+import { hayCorteDolor } from "./progresion/bajadas";
 import { diasEntre, semanaDe, sumarDias } from "./tiempo";
 import type { DiaLogico, Instante, Pausa, Plan, Serie, Sesion } from "./tipos";
 
@@ -29,16 +30,15 @@ export function planificadasDe(semana: DiaLogico, planes: readonly Plan[]): numb
   return vigente === null ? 0 : new Set(vigente.diasSemana).size;
 }
 
-const dolorDeCorte = (s: Serie) => s.dolor >= 4 || s.punzante;
-
 /**
- * Sesión hecha (D31): sesión de fuerza terminada con al menos una serie de trabajo, o cortada por dolor.
+ * Sesión hecha (D31): sesión de fuerza terminada con al menos una serie de trabajo, o cortada por dolor (el mismo corte
+ * de PAR-34 que frena la progresión: `hayCorteDolor`, que trata un dolor ilegible como corte).
  * Una sesión en curso no cuenta todavía; una vacía, tampoco.
  */
 export function sesionHecha(sesion: Sesion, series: readonly Serie[]): boolean {
   if (sesion.tipo !== "fuerza") return false;
   if (sesion.estado !== "completa" && sesion.estado !== "incompleta") return false;
-  return series.some((s) => s.sesionId === sesion.id && (!s.calentamiento || dolorDeCorte(s)));
+  return series.some((s) => s.sesionId === sesion.id && (!s.calentamiento || hayCorteDolor(s)));
 }
 
 /**

@@ -124,6 +124,14 @@ describe("semana cumplida (PAR-53, DES-D3-07)", () => {
     expect(sesionHecha(soloCalentar, [serie(soloCalentar, 1, { calentamiento: true })])).toBe(false);
   });
 
+  it("TST-F8-012 una sesión cerrada cuya única serie trae un dolor ilegible cuenta como cortada por dolor (PAR-34)", () => {
+    // La única serie es de calentamiento: sin el corte por dolor no habría serie de trabajo y no contaría.
+    for (const dolor of [Number.NaN, 11, -1, 2.5]) {
+      const cortada = sesion("ilegible", "2026-12-01", { estado: "incompleta" });
+      expect(sesionHecha(cortada, [serie(cortada, 1, { calentamiento: true, dolor })])).toBe(true);
+    }
+  });
+
   it("TST-F8-012 una semana con 0 planificadas no cuenta, ni suma ni corta (como una pausa)", () => {
     const e = estadoSemana(LUNES, { sesiones: [], series: [], planes: [] }, []);
     expect(e.estado).toBe("sin plan");
