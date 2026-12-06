@@ -1,10 +1,10 @@
-// REQ-F8-03 · REQ-F8-06 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TASK-F8-01 · TASK-F8-02
+// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { estadoSemana, type HechosSemana, racha, validarPausa } from "../../domain/semana";
-import type { Plan, Serie, Sesion } from "../../domain/tipos";
+import type { Pausa, Plan, Serie, Sesion } from "../../domain/tipos";
 import { xpTotal } from "../../domain/xp";
 import { Misiones } from "./Misiones";
 import { Pausas } from "./Pausas";
@@ -108,7 +108,47 @@ describe("misión semanal (REQ-F8-03)", () => {
       <Semana actual={actual} anteriores={[]} racha={racha([actual], [], CIERRE - 8 * 86_400_000)} xpSemanal={150} />,
     );
     expect(screen.getByRole("status")).toHaveTextContent("2 de 3");
-    expect(screen.getByRole("status")).toHaveTextContent("150 XP");
+    expect(screen.getByText(/150 XP/)).toHaveTextContent("Con 2");
+  });
+});
+
+describe("semana en tarjeta (REQ-F8-10)", () => {
+  const actual = () => estadoSemana(SEMANA, hechos([1, 2, 4, 5], [SEMANA, "2026-11-25"]), []);
+  const anterior = (semana: string, estado: "cumplida" | "no cumplida") => ({
+    ...actual(),
+    semana,
+    estado,
+    hechas: estado === "cumplida" ? 3 : 1,
+  });
+
+  it("TST-F8-024 con 2 de 4 sesiones y mínimo de 3: barra a la mitad con la marca del mínimo, el texto, la racha en insignia y las semanas anteriores escritas", () => {
+    render(
+      <Semana
+        actual={actual()}
+        anteriores={[anterior("2026-11-16", "cumplida"), anterior("2026-11-09", "no cumplida")]}
+        racha={2}
+        xpSemanal={150}
+      />,
+    );
+    const barra = screen.getByRole("progressbar", { name: "Sesiones de la semana" });
+    expect(barra).toHaveAttribute("aria-valuenow", "2");
+    expect(barra).toHaveAttribute("aria-valuemax", "4");
+    expect(barra.firstElementChild).toHaveStyle({ width: "50%" });
+    const marca = screen.getByText(/Mínimo: 3/);
+    expect(marca).toHaveStyle({ left: "75%" });
+    expect(screen.getByRole("status")).toHaveTextContent("Llevás 2 de 4 sesiones");
+    expect(screen.getByText("2 semanas")).toHaveClass("chip");
+    expect(screen.getByText(/Las semanas en pausa no la cortan/)).toBeInTheDocument();
+    const filas = within(screen.getByRole("list", { name: "Semanas anteriores" })).getAllByRole("listitem");
+    expect(filas).toHaveLength(2);
+    expect(within(filas[0] as HTMLElement).getByText("cumplida")).toHaveClass("chip");
+    expect(within(filas[1] as HTMLElement).getByText("sin cumplir")).toHaveClass("chip");
+  });
+
+  it("TST-F8-024 la racha de una sola semana se escribe en singular y sin plan no hay barra", () => {
+    render(<Semana actual={{ ...actual(), planificadas: 0, hechas: 0 }} anteriores={[]} racha={1} xpSemanal={150} />);
+    expect(screen.getByText("1 semana")).toHaveClass("chip");
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 });
 
@@ -136,6 +176,50 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(p.alDeclarar).not.toHaveBeenCalled();
   });
+
+  it("TST-F8-015 el contador de semanas va de 1 a 4: no se puede pedir una pausa de 5", () => {
+    render(<Pausas {...props()} />);
+    const menos = screen.getByRole("button", { name: "Menos semanas" });
+    const mas = screen.getByRole("button", { name: "Más semanas" });
+    expect(menos).toBeDisabled();
+    for (let i = 0; i < 6; i++) fireEvent.click(mas);
+    expect(document.querySelector("output")).toHaveTextContent("4");
+    expect(mas).toBeDisabled();
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("TST-F8-025 una pausa que se superpone con otra: el error aparece junto a las opciones y no se guarda", () => {
+    const otra: Pausa = {
+      id: "otra",
+      semanaDesde: "2026-12-07",
+      semanaHasta: "2026-12-07",
+      motivo: "",
+      terminoAntes: false,
+    };
+    const p = {
+      ...props(),
+      pausas: [otra],
+      validar: (x: Parameters<typeof validarPausa>[0]) => validarPausa(x, [otra], local(2026, 12, 2)),
+    };
+    render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("radio", { name: "La que viene" }));
+    fireEvent.click(screen.getByRole("button", { name: "Más semanas" }));
+    fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
+    const alerta = screen.getByRole("alert");
+    expect(alerta).toHaveTextContent("otra pausa");
+    expect(alerta.closest("form")).toBe(screen.getByRole("radio", { name: "La que viene" }).closest("form"));
+    expect(p.alDeclarar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F8-024 el botón 'Declarar pausa' es el primario y 'Empieza' son tres opciones con una sola elegida", () => {
+    render(<Pausas {...props()} />);
+    expect(screen.getByRole("button", { name: "Declarar pausa" })).toHaveClass("primario");
+    const grupo = screen.getByRole("group", { name: "Empieza" });
+    const radios = within(grupo).getAllByRole("radio");
+    expect(radios.map((r) => (r as HTMLInputElement).checked)).toEqual([true, false, false]);
+    fireEvent.click(screen.getByRole("radio", { name: "En 2 semanas" }));
+    expect(radios.map((r) => (r as HTMLInputElement).checked)).toEqual([false, false, true]);
+  });
 });
 
 describe("misiones en pantalla (REQ-F8-02)", () => {
@@ -151,6 +235,7 @@ describe("misiones en pantalla (REQ-F8-02)", () => {
         alMarcar={marcar}
       />,
     );
+    fireEvent.click(screen.getByRole("button", { name: /Misiones de hoy/ }));
     expect(screen.getByText(/Completá la sesión de hoy/)).toHaveTextContent("cumplida (+20 XP)");
     fireEvent.click(screen.getByRole("button", { name: /Marcar como hecha: Caminá/ }));
     expect(marcar).toHaveBeenCalledWith("M10");
@@ -158,6 +243,7 @@ describe("misiones en pantalla (REQ-F8-02)", () => {
 
   it("TST-F8-005 una misión cumplida no ofrece volver a marcarla", () => {
     render(<Misiones misiones={[{ id: "M10", cumplida: true }]} zona={null} alMarcar={vi.fn(async () => undefined)} />);
+    fireEvent.click(screen.getByRole("button", { name: /Misiones de hoy/ }));
     expect(screen.queryByRole("button", { name: /Marcar como hecha/ })).toBeNull();
   });
 });

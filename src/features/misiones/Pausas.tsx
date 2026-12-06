@@ -1,11 +1,16 @@
-// REQ-F8-06 · TST-F8-015 · TST-F8-016 · TASK-F8-02
-// Pausas (DES-D3-07): se declaran por semanas completas (de 1 a 4), desde la semana actual o una futura, sin superponerse.
-// La validación es la de `validarPausa`; esta pantalla solo pide y muestra.
-import { useState } from "react";
+// REQ-F8-06 · REQ-F8-10 · TST-F8-015 · TST-F8-016 · TST-F8-025 · TASK-F8-02 · TASK-F8-03 · DES-D4-14
+// Pausas (DES-D3-07, DES-D4-14): se declaran por semanas completas (de 1 a 4), desde la semana actual o una futura, sin
+// superponerse. Opciones táctiles de 44 px, sin listas desplegables. La validación es la de `validarPausa`; esta pantalla
+// solo pide y muestra.
+import { useId, useState } from "react";
 import type { ResultadoPausa } from "../../domain/semana";
 import { sumarDias } from "../../domain/tiempo";
 import type { DiaLogico, Pausa } from "../../domain/tipos";
 import { boton, campo, lista } from "../estilos";
+
+const SEMANAS_MIN = 1;
+const SEMANAS_MAX = 4;
+const INICIOS = ["Esta semana", "La que viene", "En 2 semanas"] as const;
 
 type Props = {
   pausas: readonly Pausa[];
@@ -22,20 +27,23 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const nombreInicio = useId();
   const inicio = sumarDias(semanaActual, 7 * desde);
   const fin = sumarDias(inicio, 7 * (semanas - 1));
   return (
-    <section aria-labelledby="titulo-pausas">
+    <section aria-labelledby="titulo-pausas" className="tarjeta pausas-tarjeta">
       <h2 id="titulo-pausas">Pausas</h2>
       {pausas.length === 0 ? (
         <p>No tenés pausas declaradas.</p>
       ) : (
-        <ul style={lista}>
+        <ul style={lista} className="pausas-filas">
           {pausas.map((p) => (
-            <li key={p.id}>
-              Del {p.semanaDesde} al {p.semanaHasta}
-              {p.motivo === "" ? "" : ` (${p.motivo})`}
-              {p.terminoAntes ? ", terminó antes" : ""}{" "}
+            <li key={p.id} className="pausa-fila">
+              <span>
+                Del {p.semanaDesde} al {p.semanaHasta}
+                {p.motivo === "" ? "" : ` (${p.motivo})`}
+                {p.terminoAntes ? ", terminó antes" : ""}
+              </span>
               <button type="button" style={boton} onClick={() => void alTerminarAntes(p.id)}>
                 Terminar pausa
               </button>
@@ -58,36 +66,57 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
           }
         }}
       >
+        <fieldset className="chips-tipo pausa-grupo">
+          <legend className="pausa-leyenda">Empieza</legend>
+          {INICIOS.map((texto, i) => (
+            <label key={texto} className="chip-opcion">
+              <input type="radio" name={nombreInicio} checked={desde === i} onChange={() => setDesde(i)} />
+              <span>{texto}</span>
+            </label>
+          ))}
+        </fieldset>
+        <fieldset className="contador-dias pausa-grupo">
+          <legend className="pausa-leyenda">Semanas</legend>
+          <button
+            type="button"
+            className="contador-boton"
+            aria-label="Menos semanas"
+            disabled={semanas <= SEMANAS_MIN}
+            onClick={() => setSemanas((n) => Math.max(SEMANAS_MIN, n - 1))}
+          >
+            −
+          </button>
+          <output aria-live="polite">{semanas}</output>
+          <span className="contador-unidad" aria-hidden="true">
+            {semanas === 1 ? "semana" : "semanas"}
+          </span>
+          <button
+            type="button"
+            className="contador-boton"
+            aria-label="Más semanas"
+            disabled={semanas >= SEMANAS_MAX}
+            onClick={() => setSemanas((n) => Math.min(SEMANAS_MAX, n + 1))}
+          >
+            +
+          </button>
+        </fieldset>
+        {error !== null && (
+          <p role="alert" className="pausa-error">
+            {error}
+          </p>
+        )}
         <p>
-          <label>
-            Empieza{" "}
-            <select style={campo} value={desde} onChange={(e) => setDesde(Number(e.target.value))}>
-              <option value={0}>esta semana</option>
-              <option value={1}>la semana que viene</option>
-              <option value={2}>en 2 semanas</option>
-            </select>
+          <label className="pausa-motivo">
+            <span className="pausa-motivo-texto">Motivo (opcional)</span>
+            <input
+              style={{ ...campo, width: "100%" }}
+              value={motivo}
+              maxLength={60}
+              onChange={(e) => setMotivo(e.target.value)}
+            />
           </label>
         </p>
-        <p>
-          <label>
-            Semanas{" "}
-            <select style={campo} value={semanas} onChange={(e) => setSemanas(Number(e.target.value))}>
-              {[1, 2, 3, 4].map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </label>
-        </p>
-        <p>
-          <label>
-            Motivo (opcional){" "}
-            <input style={campo} value={motivo} maxLength={60} onChange={(e) => setMotivo(e.target.value)} />
-          </label>
-        </p>
-        {error !== null && <p role="alert">{error}</p>}
-        <button type="submit" style={boton} disabled={ocupado}>
+        <button type="submit" className="primario ancho-completo" disabled={ocupado}>
           Declarar pausa
         </button>
       </form>

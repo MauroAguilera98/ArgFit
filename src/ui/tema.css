@@ -1585,6 +1585,9 @@ button.creador-division {
 .creador-panel-filtros label {
   display: grid;
   gap: 4px;
+}
+
+.pausa-motivo .pausa-motivo-texto {
   font-weight: 600;
 }
 
@@ -1899,4 +1902,151 @@ fieldset.panel-dias {
 
 fieldset.panel-dias {
   margin-bottom: 8px;
+}
+
+/* TASK-F8-03 · DES-D4-14: misiones de hoy plegables, semana y pausas en tarjetas. */
+.panel-plegable > h2 {
+  margin: 0;
+}
+
+.panel-plegable.panel-misiones {
+  margin: 12px 0;
+}
+
+.semana-tarjeta,
+.pausas-tarjeta {
+  margin-top: 16px;
+}
+
+.semana-tarjeta p.semana-llevas {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.semana-barra-grupo {
+  position: relative;
+  padding: 8px 0 28px;
+}
+
+.semana-barra-grupo .semana-barra {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  overflow: hidden;
+}
+
+.semana-barra .semana-barra-relleno {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--acento);
+}
+
+.semana-barra[data-minimo-alcanzado="true"] .semana-barra-relleno {
+  background: var(--exito);
+}
+
+.semana-barra-grupo .semana-minimo-raya {
+  position: absolute;
+  top: 2px;
+  width: 3px;
+  height: 24px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--texto);
+}
+
+.semana-barra-grupo .semana-minimo-rotulo {
+  position: absolute;
+  top: 30px;
+  transform: translateX(-50%);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--texto-suave);
+}
+
+.semana-tarjeta p.semana-racha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.semana-tarjeta ul.semana-filas {
+  margin-top: 12px;
+  border-top: 1px solid var(--borde);
+  padding-top: 8px;
+}
+
+.semana-filas li.semana-fila {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 44px;
+  padding: 4px 0;
+}
+
+.semana-filas .semana-fila-fecha {
+  grid-column: 1;
+  font-weight: 600;
+}
+
+.semana-filas .semana-fila-sesiones {
+  grid-column: 1;
+  grid-row: 2;
+  font-size: 0.9rem;
+}
+
+.semana-filas .semana-chip-estado {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.semana-filas .semana-chip-estado[data-estado="cumplida"] {
+  background: var(--exito);
+  color: var(--sobre-exito);
+}
+
+.pausas-tarjeta ul.pausas-filas {
+  margin-bottom: 12px;
+}
+
+.pausas-filas li.pausa-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.pausas-tarjeta .pausa-grupo {
+  margin: 12px 0;
+}
+
+fieldset.chips-tipo.pausa-grupo,
+fieldset.contador-dias.pausa-grupo {
+  border: 0;
+  padding: 0;
+}
+
+.pausa-grupo .pausa-leyenda {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.pausas-tarjeta p.pausa-error {
+  margin: 8px 0;
+  padding-left: 8px;
+  border-left: 4px solid var(--cuidado);
+}
+
+.pausas-tarjeta label.pausa-motivo {
+  display: grid;
+  gap: 4px;
+}
+
+.pausa-motivo .pausa-motivo-texto {
+  font-weight: 600;
 }
