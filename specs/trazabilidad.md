@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-06. No se edita a mano.
 
-Totales: 150 REQ · 69 DES · 389 TST (358 con test en el código) · 83 TASK.
+Totales: 153 REQ · 70 DES · 401 TST (370 con test en el código) · 85 TASK.
 
 ## Por requisito
 
@@ -78,19 +78,20 @@ Totales: 150 REQ · 69 DES · 389 TST (358 con test en el código) · 83 TASK.
 | REQ-F4-08 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-06 | TST-F4-018, TST-F4-019, TST-F4-020 | TASK-F4-04 |
 | REQ-F4-09 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-05 | TST-F4-021, TST-F4-022 | TASK-F4-03 |
 | REQ-F4-10 | specs/requisitos/F4-plan-semanal.md | Must | DES-D2-07, DES-F4-03 | TST-F4-023, TST-F4-024, TST-F4-025, TST-F4-049, TST-F4-050 | TASK-F4-02, TASK-F4-07 |
-| REQ-F4-12 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-01, DES-F4-02 | TST-F4-028, TST-F4-029, TST-F4-030, TST-F4-031 | TASK-F4-01 |
-| REQ-F4-13 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-02 | TST-F4-032, TST-F4-033, TST-F4-034 | TASK-F4-01 |
-| REQ-F4-11 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-03 | TST-F4-026, TST-F4-035, TST-F4-027, TST-F4-051, TST-F4-052, TST-F4-053 | TASK-F4-02, TASK-F4-07 |
+| REQ-F4-12 | specs/requisitos/F4-plan-semanal.md | Must | DES-D4-14, DES-F4-01, DES-F4-02 | TST-F4-028, TST-F4-029, TST-F4-030, TST-F4-031, TST-F4-070, TST-F4-071 | TASK-F4-01, TASK-F4-12 |
+| REQ-F4-13 | specs/requisitos/F4-plan-semanal.md | Must | DES-D4-14, DES-F4-02 | TST-F4-032, TST-F4-033, TST-F4-034 | TASK-F4-01, TASK-F4-12 |
+| REQ-F4-11 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-14, DES-F4-03 | TST-F4-026, TST-F4-035, TST-F4-027, TST-F4-051, TST-F4-052, TST-F4-053, TST-F4-074, TST-F4-075 | TASK-F4-02, TASK-F4-07, TASK-F4-12 |
 | REQ-F4-14 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-03 | TST-F4-037, TST-F4-038 | TASK-F4-05, TASK-F4-08 |
 | REQ-F4-15 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-03 | TST-F4-039, TST-F4-040, TST-F4-041 | TASK-F4-05 |
 | REQ-F4-16 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-03 | TST-F4-042, TST-F4-043, TST-F4-044 | TASK-F4-06 |
 | REQ-F4-17 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-07 | TST-F4-045, TST-F4-046 | TASK-D4-13 |
-| REQ-F4-18 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-08 | TST-F4-047, TST-F4-048 | TASK-D4-15 |
+| REQ-F4-18 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-08, DES-D4-14 | TST-F4-047, TST-F4-048, TST-F4-072, TST-F4-073 | TASK-D4-15, TASK-F4-12 |
 | REQ-F4-19 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-07 | TST-F4-054, TST-F4-055 | TASK-F4-10 |
 | REQ-F4-20 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-07 | TST-F4-056, TST-F4-057 | TASK-F4-09, TASK-F4-10 |
 | REQ-F4-21 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-13, DES-F4-07 | TST-F4-058, TST-F4-059, TST-F4-064, TST-F4-065 | TASK-F4-09, TASK-F4-10, TASK-F4-11 |
 | REQ-F4-22 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-07 | TST-F4-060, TST-F4-061, TST-F4-066, TST-F4-067 | TASK-F4-09, TASK-F4-10, TASK-F4-11 |
 | REQ-F4-23 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-07 | TST-F4-062, TST-F4-063 | TASK-F4-10 |
+| REQ-F4-24 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-14 | TST-F4-076, TST-F4-077 | TASK-F4-12 |
 | REQ-F5-01 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-001, TST-F5-002 | TASK-F5-01 |
 | REQ-F5-02 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-003, TST-F5-004 | TASK-F5-01 |
 | REQ-F5-03 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-02 | TST-F5-005, TST-F5-006 | TASK-D2-02 |
@@ -148,6 +149,8 @@ Totales: 150 REQ · 69 DES · 389 TST (358 con test en el código) · 83 TASK.
 | REQ-F8-06 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-07 | TST-F8-014, TST-F8-015, TST-F8-016 | TASK-D3-08 |
 | REQ-F8-07 | specs/requisitos/F8-misiones-racha.md | Must | DES-D3-04, DES-F8-02 | TST-F8-017, TST-F8-018 | TASK-F8-01 |
 | REQ-F8-08 | specs/requisitos/F8-misiones-racha.md | Should | DES-D2-07, DES-F8-02 | TST-F8-019, TST-F8-020 | TASK-D2-01 |
+| REQ-F8-09 | specs/requisitos/F8-misiones-racha.md | Should | DES-D4-14 | TST-F8-022, TST-F8-023 | TASK-F8-03 |
+| REQ-F8-10 | specs/requisitos/F8-misiones-racha.md | Should | DES-D4-14 | TST-F8-024, TST-F8-025 | TASK-F8-03 |
 | REQ-F9-01 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-01, DES-D2-04 | TST-F9-001, TST-F9-002 | TASK-D2-04 |
 | REQ-F9-02 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-04, DES-D2-05 | TST-F9-003, TST-F9-004, TST-F9-005, TST-F9-006 | TASK-D2-04 |
 | REQ-F9-03 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-04 | TST-F9-007, TST-F9-008 | TASK-D2-05 |
@@ -339,9 +342,11 @@ Totales: 150 REQ · 69 DES · 389 TST (358 con test en el código) · 83 TASK.
 | TST-F4-049 | REQ-F4-10 | feliz | TASK-F4-07 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx, e2e/plan-dias.spec.ts |
 | TST-F4-050 | REQ-F4-10 | negativo | TASK-F4-07 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-028 | REQ-F4-12 | feliz | TASK-F4-01 | src/domain/plan.test.ts |
-| TST-F4-029 | REQ-F4-12 | negativo | TASK-F4-01 | src/domain/plan.test.ts |
+| TST-F4-029 | REQ-F4-12 | negativo | TASK-F4-01 | src/domain/plan.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-030 | REQ-F4-12 | negativo | TASK-F4-01 | src/domain/calentamiento.test.ts, src/domain/plan.test.ts |
 | TST-F4-031 | REQ-F4-12 | borde | TASK-F4-01 | src/domain/plan.test.ts |
+| TST-F4-070 | REQ-F4-12 | feliz | TASK-F4-12 | src/features/plan/plan.test.tsx |
+| TST-F4-071 | REQ-F4-12 | negativo | TASK-F4-12 | src/domain/plan.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-032 | REQ-F4-13 | feliz | TASK-F4-01 | src/domain/plan.test.ts |
 | TST-F4-033 | REQ-F4-13 | negativo | TASK-F4-01 | src/domain/plan.test.ts |
 | TST-F4-034 | REQ-F4-13 | negativo | TASK-F4-01 | src/domain/plan.test.ts, src/domain/recomendaciones.test.ts, src/features/perfil/editarPerfil.test.tsx |
@@ -351,6 +356,8 @@ Totales: 150 REQ · 69 DES · 389 TST (358 con test en el código) · 83 TASK.
 | TST-F4-051 | REQ-F4-11 | feliz | TASK-F4-07 | src/data/rutinas.test.ts, src/domain/dias.test.ts, src/features/plan/plan.test.tsx, e2e/plan-dias.spec.ts |
 | TST-F4-052 | REQ-F4-11 | borde | TASK-F4-07 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-053 | REQ-F4-11 | negativo | TASK-F4-07 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
+| TST-F4-074 | REQ-F4-11 | feliz | TASK-F4-12 | src/features/plan/plan.test.tsx |
+| TST-F4-075 | REQ-F4-11 | negativo | TASK-F4-12 | src/features/plan/plan.test.tsx |
 | TST-F4-037 | REQ-F4-14 | feliz | TASK-F4-05, TASK-F4-08 | src/features/plan/plan.test.tsx |
 | TST-F4-038 | REQ-F4-14 | negativo | TASK-F4-05, TASK-F4-08 | src/features/plan/plan.test.tsx |
 | TST-F4-039 | REQ-F4-15 | feliz | TASK-F4-05 | src/features/plan/plan.test.tsx |
@@ -361,8 +368,10 @@ Totales: 150 REQ · 69 DES · 389 TST (358 con test en el código) · 83 TASK.
 | TST-F4-044 | REQ-F4-16 | negativo | TASK-F4-06 | src/features/plan/plan.test.tsx |
 | TST-F4-045 | REQ-F4-17 | feliz | TASK-D4-13 | src/ui/goniometro.test.tsx |
 | TST-F4-046 | REQ-F4-17 | negativo | TASK-D4-13 | src/ui/goniometro.test.tsx |
-| TST-F4-047 | REQ-F4-18 | feliz | TASK-D4-15 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
+| TST-F4-047 | REQ-F4-18 | feliz | TASK-D4-15, TASK-F4-12 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-048 | REQ-F4-18 | negativo | TASK-D4-15 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
+| TST-F4-072 | REQ-F4-18 | feliz | TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
+| TST-F4-073 | REQ-F4-18 | negativo | TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
 | TST-F4-054 | REQ-F4-19 | feliz | TASK-F4-10 | src/data/rutinas.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-055 | REQ-F4-19 | negativo | TASK-F4-10 | src/app/navegacion.test.tsx, src/data/rutinas.test.ts, src/features/plan/creador.test.tsx, src/features/plan/plan.test.tsx |
 | TST-F4-056 | REQ-F4-20 | feliz | TASK-F4-09, TASK-F4-10 | src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
@@ -377,6 +386,8 @@ Totales: 150 REQ · 69 DES · 389 TST (358 con test en el código) · 83 TASK.
 | TST-F4-067 | REQ-F4-22 | negativo | TASK-F4-11 | src/features/plan/creador.test.tsx |
 | TST-F4-062 | REQ-F4-23 | feliz | TASK-F4-10 | src/data/rutinas.test.ts, src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-063 | REQ-F4-23 | negativo | TASK-F4-10 | src/data/rutinas.test.ts, src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx |
+| TST-F4-076 | REQ-F4-24 | feliz | TASK-F4-12 | src/features/plan/plan.test.tsx, src/ui/iconos.test.tsx |
+| TST-F4-077 | REQ-F4-24 | negativo | TASK-F4-12 | src/features/plan/plan.test.tsx |
 | TST-F5-001 | REQ-F5-01 | feliz | TASK-F5-01 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx |
 | TST-F5-002 | REQ-F5-01 | negativo | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
 | TST-F5-003 | REQ-F5-02 | feliz | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
@@ -529,6 +540,10 @@ Totales: 150 REQ · 69 DES · 389 TST (358 con test en el código) · 83 TASK.
 | TST-F8-018 | REQ-F8-07 | negativo | TASK-F8-01 | src/data/progreso.test.ts, src/domain/misiones.test.ts |
 | TST-F8-019 | REQ-F8-08 | feliz | TASK-D2-01 | src/data/db.test.ts, src/domain/tiempo.test.ts |
 | TST-F8-020 | REQ-F8-08 | negativo | TASK-D2-01 | src/data/db.test.ts, src/domain/tiempo.test.ts |
+| TST-F8-022 | REQ-F8-09 | feliz | TASK-F8-03 | src/features/misiones/misiones.test.tsx |
+| TST-F8-023 | REQ-F8-09 | negativo | TASK-F8-03 | src/features/misiones/misiones.test.tsx |
+| TST-F8-024 | REQ-F8-10 | feliz | TASK-F8-03 | src/features/misiones/semana.test.tsx |
+| TST-F8-025 | REQ-F8-10 | negativo | TASK-F8-03 | src/features/misiones/semana.test.tsx |
 | TST-F9-001 | REQ-F9-01 | feliz | TASK-D2-04 | src/data/exportar-importar.test.ts, e2e/borrar-todo.spec.ts |
 | TST-F9-002 | REQ-F9-01 | negativo | TASK-D2-04 | src/data/exportar-importar.test.ts, e2e/borrar-todo.spec.ts |
 | TST-F9-003 | REQ-F9-02 | feliz | TASK-D2-04 | src/data/exportar-importar.test.ts, e2e/borrar-todo.spec.ts |

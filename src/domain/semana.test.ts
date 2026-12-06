@@ -1,7 +1,8 @@
-// REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TASK-D3-08
+// REQ-F4-18 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TASK-D3-08
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
+  diasConMovilidadHecha,
   estadoSemana,
   inicioDeDia,
   minimoParaCumplir,
@@ -296,5 +297,42 @@ describe("pausas declaradas (PAR-56, REQ-F8-06)", () => {
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.motivo).not.toMatch(prohibidas);
     }
+  });
+});
+
+describe("días con movilidad hecha (REQ-F4-18, D71)", () => {
+  const mov = (id: string, dia: DiaLogico, parcial: Partial<Sesion> = {}) =>
+    sesion(id, dia, { tipo: "movilidad", diaDeRutina: null, versionRutinaId: null, ...parcial });
+
+  it("TST-F4-072 cuenta las de movilidad y de postura terminadas de la semana, ordenadas y sin repetir", () => {
+    const hechas = [
+      mov("a", "2026-12-01"),
+      mov("b", "2026-12-01"),
+      mov("c", "2026-11-30", { tipo: "postura" }),
+      mov("d", "2026-12-03", { estado: "incompleta", marcasHecho: ["EJ-1"] }),
+    ];
+    expect(diasConMovilidadHecha(LUNES, hechas)).toEqual(["2026-11-30", "2026-12-01", "2026-12-03"]);
+  });
+
+  it("TST-F4-073 no cuenta una en curso, una incompleta sin nada marcado, una de fuerza ni una de otra semana", () => {
+    const no = [
+      mov("a", "2026-12-01", { estado: "en curso", fin: null }),
+      mov("b", "2026-12-02", { estado: "incompleta", marcasHecho: [] }),
+      sesion("c", "2026-12-03"),
+      mov("d", "2026-11-29"),
+      mov("e", "2026-12-07"),
+    ];
+    expect(diasConMovilidadHecha(LUNES, no)).toEqual([]);
+  });
+
+  it("TST-F4-072 cada día devuelto cae dentro de la semana, para cualquier día de partida", () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: -10, max: 20 }), { maxLength: 8 }), (offsets) => {
+        const hechas = offsets.map((o, i) => mov(`m${i}`, sumarDias(LUNES as DiaLogico, o)));
+        const dias = diasConMovilidadHecha(LUNES as DiaLogico, hechas);
+        for (const d of dias) expect(d >= LUNES && d <= sumarDias(LUNES as DiaLogico, 6)).toBe(true);
+        expect(new Set(dias).size).toBe(dias.length);
+      }),
+    );
   });
 });

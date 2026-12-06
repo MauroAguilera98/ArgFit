@@ -1,12 +1,12 @@
 ---
-version: 0.14.0
+version: 0.15.0
 ---
 
 # F4 · Plan semanal (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.14.0 (2026-12-03) D68: REQ-F4-06 con el triángulo de atención (TST-F4-068 y 069), REQ-F4-21 con íconos centrados (TST-F4-064 y 065) y REQ-F4-22 con partes del cuerpo, sin "Movilidad" en los grupos y ejercicios elegidos aparte (TST-F4-061 reescrito, TST-F4-066 y 067). 0.13.0 (2026-12-03) D66: creador de rutinas: Mis rutinas (REQ-F4-19), división o en blanco (REQ-F4-20), días con nombre y grupos musculares (REQ-F4-21), panel para añadir ejercicios (REQ-F4-22) y resumen fijo (REQ-F4-23), TST-F4-054 a 063. 0.12.0 (2026-12-03) D62: REQ-F4-10 sin pantalla para mover una sesión de una semana; REQ-F4-14 pasa a la fila compacta de la semana (TST-F4-037 y 038 reescritos). 0.11.0 (2026-12-03) D61: REQ-F4-10 con el día elegido por sesión (TST-F4-049 y 050) y REQ-F4-11 con recuadro opcional de movilidad con días propios y repetibles (TST-F4-051 a 053). 0.10.0 (2026-12-03) D60: REQ-F4-18 Sesión de hoy y semana de un vistazo (TST-F4-047 y 048). 0.9.0 (2026-12-03) D59: REQ-F4-17 Progreso de la semana en el plan, con TST-F4-045 y 046. 0.8.0 (2026-12-03) Prueba de Mauro: REQ-F4-16 (después de entrenar hoy, "Seguir" no repite la sesión). 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.15.0 (2026-12-03) D71: Plan con tarjetas de opción y contador de días (REQ-F4-12, TST-F4-070 y 071), recomendación coherente con los días elegidos (REQ-F4-13), semana con "hecho" y "pasó" (REQ-F4-18, TST-F4-047 reescrito por pedido de Mauro, TST-F4-072 y 073), recuadro de movilidad plegable (REQ-F4-11, TST-F4-074 y 075) y atajos como tarjetas (REQ-F4-24, TST-F4-076 y 077). 0.14.0 (2026-12-03) D68: REQ-F4-06 con el triángulo de atención (TST-F4-068 y 069), REQ-F4-21 con íconos centrados (TST-F4-064 y 065) y REQ-F4-22 con partes del cuerpo, sin "Movilidad" en los grupos y ejercicios elegidos aparte (TST-F4-061 reescrito, TST-F4-066 y 067). 0.13.0 (2026-12-03) D66: creador de rutinas: Mis rutinas (REQ-F4-19), división o en blanco (REQ-F4-20), días con nombre y grupos musculares (REQ-F4-21), panel para añadir ejercicios (REQ-F4-22) y resumen fijo (REQ-F4-23), TST-F4-054 a 063. 0.12.0 (2026-12-03) D62: REQ-F4-10 sin pantalla para mover una sesión de una semana; REQ-F4-14 pasa a la fila compacta de la semana (TST-F4-037 y 038 reescritos). 0.11.0 (2026-12-03) D61: REQ-F4-10 con el día elegido por sesión (TST-F4-049 y 050) y REQ-F4-11 con recuadro opcional de movilidad con días propios y repetibles (TST-F4-051 a 053). 0.10.0 (2026-12-03) D60: REQ-F4-18 Sesión de hoy y semana de un vistazo (TST-F4-047 y 048). 0.9.0 (2026-12-03) D59: REQ-F4-17 Progreso de la semana en el plan, con TST-F4-045 y 046. 0.8.0 (2026-12-03) Prueba de Mauro: REQ-F4-16 (después de entrenar hoy, "Seguir" no repite la sesión). 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -239,7 +239,7 @@ Entonces el sistema explica que cada sesión va después de la anterior y no gua
 
 ### REQ-F4-12 · Elegir el tipo de rutina · Must
 
-EL SISTEMA DEBE permitir elegir de 1 a 6 días por semana y, para esos días, cualquiera de los tipos de PAR-58, mostrando cuál es el recomendado y qué se entrena cada día. SI la persona eligió el nivel principiante y elige 5 o 6 días, ENTONCES EL SISTEMA DEBE avisar que conviene empezar con menos días y permitirle seguir igual (D21). EL SISTEMA NO DEBE permitir 7 días de entrenamiento por semana.
+EL SISTEMA DEBE permitir elegir de 1 a 6 días por semana y, para esos días, cualquiera de los tipos de PAR-58, mostrando cuál es el recomendado y qué se entrena cada día. SI la persona eligió el nivel principiante y elige 5 o 6 días, ENTONCES EL SISTEMA DEBE avisar que conviene empezar con menos días y permitirle seguir igual (D21). EL SISTEMA NO DEBE permitir 7 días de entrenamiento por semana. EL SISTEMA DEBE pedir los días con un contador de botones − y + (de 1 a 6) y mostrar los tipos como tarjetas de opción: la elegida con borde y un tilde, y el botón principal "Usar este plan" en amarillo sol (D71).
 
 #### TST-F4-028 · feliz
 Dado un perfil de gimnasio con 3 días
@@ -263,9 +263,22 @@ Dado una persona que elige 1 día
 Cuando se arma la rutina
 Entonces es una sesión de cuerpo completo que cubre empuje, tirón, piernas, bisagra de cadera y core
 
+#### TST-F4-070 · feliz
+Dado una persona de nivel avanzado con 3 días en su perfil
+Cuando abre "Elegí tu tipo de rutina"
+Entonces ve el contador de días en 3 con los botones − y +, y las tarjetas de los tipos para 3 días con la elegida marcada con un tilde
+Y al tocar + el contador pasa a 4, las tarjetas muestran los tipos de 4 días y la elección vuelve al tipo recomendado
+
+#### TST-F4-071 · negativo
+Dado la misma persona (recomendado: 4 a 6 días) con 3 días elegidos
+Cuando abre "Elegí tu tipo de rutina"
+Entonces ve una sola frase, "Elegiste 3 días; para tu nivel recomendamos 4 a 6", y el botón "Usar 4 días", y no ve una recomendación suelta que contradiga al contador
+Y si toca "Usar este plan" se guarda con 3 días, y si toca "Usar 4 días" el contador pasa a 4
+Y el botón + no pasa de 6 ni el botón − baja de 1
+
 ### REQ-F4-13 · Recomendación según el nivel · Must
 
-EL SISTEMA DEBE mostrar en el inicio y al cambiar el nivel los días recomendados para ese nivel (principiante 2 o 3, intermedio 3 o 4, avanzado 4 a 6) sin impedir otra elección, y proponer el tipo de rutina recomendado según los días y el nivel (PAR-59). CUANDO la persona cambia de nivel, EL SISTEMA DEBE recalcular las recomendaciones (REQ-F4-08) sin cambiar la rutina sin que la persona lo acepte.
+EL SISTEMA DEBE mostrar en el inicio y al cambiar el nivel los días recomendados para ese nivel (principiante 2 o 3, intermedio 3 o 4, avanzado 4 a 6) sin impedir otra elección, y proponer el tipo de rutina recomendado según los días y el nivel (PAR-59). CUANDO la persona cambia de nivel, EL SISTEMA DEBE recalcular las recomendaciones (REQ-F4-08) sin cambiar la rutina sin que la persona lo acepte. SI los días elegidos quedan fuera del rango recomendado, ENTONCES EL SISTEMA DEBE decirlo en una sola frase (por ejemplo, "Elegiste 3 días; para tu nivel recomendamos 4 a 6") y ofrecer pasar al día recomendado más cercano, sin impedir la elección (D71).
 
 #### TST-F4-032 · feliz
 Dado una persona de nivel avanzado que elige 3 días
@@ -285,6 +298,8 @@ Entonces ve la propuesta nueva (por ejemplo, sumar ejercicios de nivel intermedi
 ### REQ-F4-11 · Sesiones de movilidad y postura · Should
 
 EL SISTEMA DEBE proponer 2 sesiones de movilidad o postura por semana, de 8 a 20 minutos, en días de descanso, armadas con las zonas débiles y la postura, como opcionales. CON 6 días de entrenamiento, EL SISTEMA DEBE proponer 1 en el día de descanso y la otra como bloque opcional de 8 minutos al final de la sesión de fuerza más corta de la semana, que cuenta como sesión de movilidad aparte (D23). `[SUPUESTO: 2 por semana, como la semana tipo de PAR-10]` EL SISTEMA DEBE mostrar las sesiones de movilidad y postura como un recuadro opcional, separado de las sesiones de la rutina, donde la persona elige sus días (D61); esos días pueden repetir los de las sesiones de fuerza. Mientras no los elija, valen los propuestos.
+
+EL SISTEMA DEBE mostrar ese recuadro como un panel que se abre y se cierra con un toque, cerrado al entrar, cuyo título resume los días elegidos, y que se cierra solo al guardar con éxito. SI el guardado falla, ENTONCES EL SISTEMA DEBE dejarlo abierto con el error (D71). Entre las sesiones de la rutina y el botón "Guardar días de la rutina" DEBE haber espacio, para que el botón no se confunda con la última sesión.
 
 #### TST-F4-026 · feliz
 Dado un plan de 3 días con hombros como zona débil
@@ -317,6 +332,17 @@ Entonces ve los días de movilidad propuestos por defecto
 Dado el recuadro de movilidad y postura
 Cuando la persona no marca ningún día y guarda
 Entonces la semana no muestra sesiones de movilidad y su semana sigue contando igual
+
+#### TST-F4-074 · feliz
+Dado un plan con el recuadro de movilidad y postura cerrado
+Cuando la persona lo abre, marca el lunes y el sábado y toca "Guardar movilidad y postura"
+Entonces el recuadro se cierra y su título dice "lunes y sábado"
+Y al volver a abrirlo ve esos días marcados
+
+#### TST-F4-075 · negativo
+Dado el recuadro abierto con dos días marcados
+Cuando el guardado falla
+Entonces el recuadro sigue abierto con los días marcados y el mensaje de error, y no dice que se guardó
 
 ### REQ-F4-14 · La semana a mitad de semana · Must
 
@@ -387,19 +413,32 @@ Entonces ve "4 de 3 sesiones" y el medidor lleno, sin pasarse del semicírculo n
 
 ### REQ-F4-18 · Sesión de hoy y semana de un vistazo · Should
 
-MIENTRAS la persona tiene un plan elegido y hoy toca una sesión de fuerza, EL SISTEMA DEBE mostrar en "Tu plan" una tarjeta con el nombre de la sesión, las etiquetas de lo que incluye (Fuerza, y Movilidad o Postura cuando el calentamiento o el cierre las traen), la duración estimada en minutos, la cantidad de ejercicios y el botón principal para empezar o retomar la sesión. Además, EL SISTEMA DEBE mostrar la semana en una fila de siete días en la que cada día dice con texto su estado: hecha, hoy, pendiente, ya pasó, descanso o movilidad opcional. No muestra datos que la app no calcula (intensidad, XP de la sesión, número de semana del programa).
+MIENTRAS la persona tiene un plan elegido y hoy toca una sesión de fuerza, EL SISTEMA DEBE mostrar en "Tu plan" una tarjeta con el nombre de la sesión, las etiquetas de lo que incluye (Fuerza, y Movilidad o Postura cuando el calentamiento o el cierre las traen), la duración estimada en minutos, la cantidad de ejercicios y el botón principal para empezar o retomar la sesión. Además, EL SISTEMA DEBE mostrar la semana en una fila de siete días: el día con una sesión hecha dice "hecho" en un recuadro verde, el día que pasó con una sesión planificada sin hacer dice "pasó" en un recuadro rojo, y cualquier otro día queda en blanco con la letra gris; el día de hoy se señala con un borde. El nombre accesible de cada día dice su estado completo (hecha, hoy, pendiente, ya pasó, descanso o movilidad opcional) y el color nunca es lo único que lo dice (D71). Una sesión de movilidad o de postura hecha cuenta como día hecho, y un día de movilidad opcional que pasó sin hacerse dice "pasó" `[SUPUESTO: por pedido de Mauro; si prefiere que lo opcional no figure como "pasó", se cambia]`. No muestra datos que la app no calcula (intensidad, XP de la sesión, número de semana del programa).
 
 #### TST-F4-047 · feliz
 Dado un plan de 4 días, hoy día de "Cuerpo completo B" con 6 ejercicios, y una sesión hecha el lunes
 Cuando la persona abre "Tu plan"
 Entonces la tarjeta muestra "Cuerpo completo B", la etiqueta "Fuerza", los minutos estimados, "6 ejercicios" y el botón "Empezar sesión"
-Y la fila de la semana dice "hecha" en el lunes y "hoy" en hoy
+Y la fila de la semana dice "hecho" en el lunes y señala el día de hoy con un borde, sin texto de estado
 
 #### TST-F4-048 · negativo
 Dado que la sesión de hoy ya terminó
 Cuando la persona abre "Tu plan"
 Entonces la tarjeta dice "Ya terminaste esta sesión hoy" y no ofrece empezarla de nuevo
 Y con la sesión en curso el botón dice "Retomar la sesión de hoy"
+
+#### TST-F4-072 · feliz
+Dado un plan con sesiones el lunes, el miércoles y el viernes y movilidad opcional el martes, hoy jueves, con el lunes hecho, el miércoles sin hacer y una sesión de movilidad hecha el martes
+Cuando la persona abre "Tu plan"
+Entonces el lunes y el martes dicen "hecho" en verde y el miércoles dice "pasó" en rojo
+Y el viernes, el sábado y el domingo quedan en blanco con la letra gris, y el jueves lleva el borde de hoy
+
+#### TST-F4-073 · negativo
+Dado el mismo plan, con el martes de movilidad opcional sin hacer
+Cuando la persona abre "Tu plan" el jueves
+Entonces el martes dice "pasó" en rojo y no dice "mov"
+Y el nombre accesible de cada día dice su estado completo (por ejemplo, "viernes: pendiente")
+Y ningún día depende solo del color para decir su estado
 
 ### REQ-F4-19 · Mis rutinas · Should
 
@@ -503,6 +542,22 @@ Dado una rutina sin nombre y con un día vacío
 Cuando la persona toca "Guardar rutina"
 Entonces ve el error junto al nombre y junto al día vacío, el foco va al nombre
 Y la rutina no se guarda
+
+### REQ-F4-24 · Atajos del plan como tarjetas · Should
+
+EL SISTEMA DEBE mostrar en "Tu plan" los atajos "Hacer una sesión de movilidad", "Mi rutina propia" y "Test de movilidad y postura", y en la elección de tipo "Armar mi propia rutina", como tarjetas-botón con un ícono, un título y una línea que explica adónde llevan, de al menos 44 px de alto, y no como enlaces sueltos (D71). SI la persona todavía no eligió un plan, ENTONCES EL SISTEMA NO DEBE mostrar "Hacer una sesión de movilidad".
+
+#### TST-F4-076 · feliz
+Dado una persona con un plan elegido
+Cuando abre "Tu plan"
+Entonces ve las tarjetas-botón "Hacer una sesión de movilidad", "Mi rutina propia" y "Test de movilidad y postura", cada una con ícono, título y una línea de explicación
+Y cada una lleva a su pantalla
+
+#### TST-F4-077 · negativo
+Dado una persona sin plan elegido
+Cuando abre "Tu plan"
+Entonces ve "Armar mi propia rutina" como tarjeta-botón
+Y no ve "Hacer una sesión de movilidad"
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

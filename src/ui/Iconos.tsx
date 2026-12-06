@@ -1,4 +1,4 @@
-// REQ-F4-06 · REQ-F4-21 · TST-F4-064 · TST-F4-068 · TASK-F4-11 · DES-D4-13
+// REQ-F4-06 · REQ-F4-21 · TST-F4-064 · TST-F4-068 · TASK-F4-11 · REQ-F4-12 · REQ-F4-24 · TST-F4-070 · TST-F4-076 · TASK-F4-12 · DES-D4-13 · DES-D4-14
 // Íconos de Lucide (https://lucide.dev), licencia ISC, Copyright (c) Lucide Icons and Contributors: se permite usar, copiar, modificar y distribuir este software con o sin cargo siempre que este aviso aparezca en todas las copias. EL SOFTWARE SE ENTREGA "TAL CUAL", SIN GARANTÍA.
 // SVG en línea (Lucide 0.468.0), sin dependencia. Son decorativos: el nombre accesible lo da el botón o el texto de al lado.
 import type { ReactNode } from "react";
@@ -55,5 +55,50 @@ export const IconoAtencion = (p: Props) => (
     <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
     <path d="M12 9v4" />
     <path d="M12 17h.01" />
+  </Icono>
+);
+
+// REQ-F4-12 · REQ-F4-24 · TST-F4-070 · TST-F4-076 · TASK-F4-12 · DES-D4-14
+export const IconoTilde = (p: Props) => (
+  <Icono {...p}>
+    <path d="M20 6 9 17l-5-5" />
+  </Icono>
+);
+
+export const IconoFlechaDerecha = (p: Props) => (
+  <Icono {...p}>
+    <path d="m9 18 6-6-6-6" />
+  </Icono>
+);
+
+export const IconoChevronAbajo = (p: Props) => (
+  <Icono {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </Icono>
+);
+
+export const IconoPersona = (p: Props) => (
+  <Icono {...p}>
+    <circle cx="12" cy="5" r="1" />
+    <path d="m9 20 3-6 3 6" />
+    <path d="m6 8 6 2 6-2" />
+    <path d="M12 10v4" />
+  </Icono>
+);
+
+export const IconoPlanilla = (p: Props) => (
+  <Icono {...p}>
+    <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+    <path d="M12 11h4" />
+    <path d="M12 16h4" />
+    <path d="M8 11h.01" />
+    <path d="M8 16h.01" />
+  </Icono>
+);
+
+export const IconoPulso = (p: Props) => (
+  <Icono {...p}>
+    <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
   </Icono>
 );

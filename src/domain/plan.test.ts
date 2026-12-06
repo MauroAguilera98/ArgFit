@@ -6,6 +6,9 @@ import {
   armarSemana,
   armarSesion,
   avisoDias,
+  avisoRecomendacion,
+  DIAS_MAX,
+  DIAS_MIN,
   diasDelTipo,
   diasRecomendados,
   minutosDe,
@@ -117,6 +120,46 @@ describe("armarSemana (DES-F4-01)", () => {
     if (t === undefined) throw new Error("falta T3a");
     expect(diasDelTipo(t, 0)).toEqual(["CC_A", "CC_B", "CC_A"]);
     expect(diasDelTipo(t, 1)).toEqual(["CC_B", "CC_A", "CC_B"]);
+  });
+});
+
+describe("avisoRecomendacion (REQ-F4-13, D71)", () => {
+  it("TST-F4-071 dentro del rango del nivel no hay aviso, en los bordes también", () => {
+    for (const [nivel, desde, hasta] of [
+      ["principiante", 2, 3],
+      ["intermedio", 3, 4],
+      ["avanzado", 4, 6],
+    ] as const) {
+      for (let d = desde; d <= hasta; d++) expect(avisoRecomendacion(d, nivel)).toBeNull();
+    }
+  });
+
+  it("TST-F4-071 fuera del rango dice una sola frase y propone el día recomendado más cercano", () => {
+    expect(avisoRecomendacion(3, "avanzado")).toEqual({
+      texto: "Elegiste 3 días; para tu nivel recomendamos 4 a 6",
+      diasSugeridos: 4,
+    });
+    expect(avisoRecomendacion(1, "principiante")?.diasSugeridos).toBe(2);
+    expect(avisoRecomendacion(6, "principiante")?.diasSugeridos).toBe(3);
+    expect(avisoRecomendacion(6, "intermedio")?.diasSugeridos).toBe(4);
+  });
+
+  it("TST-F4-071 el día sugerido siempre cae dentro del rango, para cualquier nivel y días válidos", () => {
+    for (const nivel of ["principiante", "intermedio", "avanzado"]) {
+      const { min, max } = diasRecomendados(nivel);
+      for (let d = DIAS_MIN; d <= DIAS_MAX; d++) {
+        const a = avisoRecomendacion(d, nivel);
+        if (a === null) continue;
+        expect(a.diasSugeridos).toBeGreaterThanOrEqual(min);
+        expect(a.diasSugeridos).toBeLessThanOrEqual(max);
+        expect(a.texto).toContain(`Elegiste ${d} días`);
+      }
+    }
+  });
+
+  it("TST-F4-071 el aviso de principiante con 5 o 6 días sigue como estaba", () => {
+    expect(avisoDias(5, "principiante")).not.toBeNull();
+    expect(avisoDias(4, "principiante")).toBeNull();
   });
 });
 

@@ -51,6 +51,9 @@
   --atencion: #b7791f;
   --cuidado: #8a5a00;
   --bien: #1f7a3d;
+  --exito: #1f7a3d;
+  --sobre-exito: #ffffff;
+  --sobre-peligro: #ffffff;
   --sombra: 0 1px 2px rgb(15 27 45 / 0.08), 0 2px 8px rgb(15 27 45 / 0.06);
   --radio: 12px;
   --alto-nav: 64px;
@@ -76,6 +79,9 @@
     --atencion: #f2b705;
     --cuidado: #f2b705;
     --bien: #6fd69a;
+    --exito: #6fd69a;
+    --sobre-exito: #0f1b2d;
+    --sobre-peligro: #0f1b2d;
     --sombra: 0 1px 2px rgb(0 0 0 / 0.4);
   }
 }
@@ -96,6 +102,9 @@
   --atencion: #f2b705;
   --cuidado: #f2b705;
   --bien: #6fd69a;
+  --exito: #6fd69a;
+  --sobre-exito: #0f1b2d;
+  --sobre-peligro: #0f1b2d;
   --sombra: 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
@@ -719,20 +728,29 @@ a.primario:hover {
   text-align: center;
 }
 
+.semana-corta li {
+  background: var(--superficie);
+  color: var(--texto-suave);
+}
+
 .semana-corta li[aria-current="date"] {
-  border: 2px solid var(--acento);
+  border: 2px solid var(--texto);
 }
 
 .semana-corta li[data-estado="hecha"] {
-  background: var(--acento);
-  color: var(--sobre-acento);
-  border-color: var(--acento);
+  background: var(--exito);
+  color: var(--sobre-exito);
+  border-color: var(--exito);
 }
 
-.semana-corta li[data-estado="hoy"] {
-  background: var(--primario);
-  color: var(--sobre-primario);
-  border-color: var(--primario);
+.semana-corta li[data-estado="ya pasó"] {
+  background: var(--peligro);
+  color: var(--sobre-peligro);
+  border-color: var(--peligro);
+}
+
+.semana-corta li[aria-current="date"][data-estado="hecha"] {
+  border-color: var(--texto);
 }
 
 .semana-letra {
@@ -743,7 +761,9 @@ a.primario:hover {
 
 .semana-estado {
   font-size: 0.7rem;
+  font-weight: 700;
   line-height: 1.1;
+  min-height: 0.77rem;
 }
 
 .tarjeta > :first-child {
@@ -1565,6 +1585,9 @@ button.creador-division {
 .creador-panel-filtros label {
   display: grid;
   gap: 4px;
+}
+
+.pausa-motivo .pausa-motivo-texto {
   font-weight: 600;
 }
 
@@ -1668,5 +1691,362 @@ button.creador-anadir {
 
 .tarjeta-rutina-aviso {
   color: var(--cuidado);
+  font-weight: 600;
+}
+
+/* TASK-F4-12 · DES-D4-14: Plan con tarjetas de opción, contador de días, atajos y panel plegable. */
+button.primario.ancho-completo {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.contador-dias {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 8px 0;
+}
+
+.contador-dias button.contador-boton {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.contador-dias output {
+  min-width: 2ch;
+  text-align: center;
+  font-family: var(--fuente-titulos);
+  font-size: 2.2rem;
+  font-weight: 700;
+}
+
+.contador-dias .contador-unidad {
+  color: var(--texto-suave);
+}
+
+.opciones-tipo {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.opcion {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px 16px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  cursor: pointer;
+}
+
+.opcion[data-elegida="true"] {
+  border-color: var(--acento);
+}
+
+.opcion[data-elegida="true"] strong {
+  font-weight: 800;
+}
+
+.opciones-tipo label.opcion input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.opcion:has(input:focus-visible) {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.opcion-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.opcion-dias {
+  display: block;
+  color: var(--texto-suave);
+}
+
+.opcion-tilde {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.opcion .opcion-tilde svg {
+  width: 18px;
+  height: 18px;
+}
+
+.recomendacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 8px 0;
+}
+
+.recomendacion p {
+  margin: 0;
+}
+
+a.atajo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  color: var(--texto);
+  text-decoration: none;
+}
+
+a.atajo:hover {
+  border-color: var(--acento);
+}
+
+.atajo-icono {
+  flex: 0 0 auto;
+  color: var(--acento);
+}
+
+.atajo-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.atajo-texto small {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.atajo-flecha {
+  flex: 0 0 auto;
+  color: var(--texto-suave);
+}
+
+.atajos {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.dias-rutina-guardar {
+  margin-top: 24px;
+}
+
+.panel-plegable {
+  margin-top: 16px;
+}
+
+.panel-plegable > h3 {
+  margin: 0;
+}
+
+.panel-plegable button.panel-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 16px;
+  text-align: left;
+}
+
+.panel-plegable .panel-encabezado svg {
+  flex: 0 0 auto;
+  transition: transform 120ms ease;
+}
+
+.panel-plegable .panel-encabezado[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.panel-cuerpo {
+  padding: 8px 4px 0;
+}
+
+fieldset.contador-dias,
+fieldset.panel-dias {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+fieldset.panel-dias {
+  margin-bottom: 8px;
+}
+
+/* TASK-F8-03 · DES-D4-14: misiones de hoy plegables, semana y pausas en tarjetas. */
+.panel-plegable > h2 {
+  margin: 0;
+}
+
+.panel-plegable.panel-misiones {
+  margin: 12px 0;
+}
+
+.semana-tarjeta,
+.pausas-tarjeta {
+  margin-top: 16px;
+}
+
+.semana-tarjeta p.semana-llevas {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.semana-barra-grupo {
+  position: relative;
+  padding: 8px 0 28px;
+}
+
+.semana-barra-grupo .semana-barra {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  overflow: hidden;
+}
+
+.semana-barra .semana-barra-relleno {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--acento);
+}
+
+.semana-barra[data-minimo-alcanzado="true"] .semana-barra-relleno {
+  background: var(--exito);
+}
+
+.semana-barra-grupo .semana-minimo-raya {
+  position: absolute;
+  top: 2px;
+  width: 3px;
+  height: 24px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--texto);
+}
+
+.semana-barra-grupo .semana-minimo-rotulo {
+  position: absolute;
+  top: 30px;
+  transform: translateX(-50%);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--texto-suave);
+}
+
+.semana-tarjeta p.semana-racha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.semana-tarjeta ul.semana-filas {
+  margin-top: 12px;
+  border-top: 1px solid var(--borde);
+  padding-top: 8px;
+}
+
+.semana-filas li.semana-fila {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 44px;
+  padding: 4px 0;
+}
+
+.semana-filas .semana-fila-fecha {
+  grid-column: 1;
+  font-weight: 600;
+}
+
+.semana-filas .semana-fila-sesiones {
+  grid-column: 1;
+  grid-row: 2;
+  font-size: 0.9rem;
+}
+
+.semana-filas .semana-chip-estado {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.semana-filas .semana-chip-estado[data-estado="cumplida"] {
+  background: var(--exito);
+  color: var(--sobre-exito);
+}
+
+.pausas-tarjeta ul.pausas-filas {
+  margin-bottom: 12px;
+}
+
+.pausas-filas li.pausa-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.pausas-tarjeta .pausa-grupo {
+  margin: 12px 0;
+}
+
+fieldset.chips-tipo.pausa-grupo,
+fieldset.contador-dias.pausa-grupo {
+  border: 0;
+  padding: 0;
+}
+
+.pausa-grupo .pausa-leyenda {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.pausas-tarjeta p.pausa-error {
+  margin: 8px 0;
+  padding-left: 8px;
+  border-left: 4px solid var(--cuidado);
+}
+
+.pausas-tarjeta label.pausa-motivo {
+  display: grid;
+  gap: 4px;
+}
+
+.pausa-motivo .pausa-motivo-texto {
   font-weight: 600;
 }

@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · TST-F4-071 · TASK-F4-12
 // El armador de plantillas (DES-F4-01, DES-F4-02). Funciones puras: arma por huecos con el filtro único de zonas y
 // bloqueos (`proponibles`) y el mismo `disponible` que la biblioteca. Aritmética entera (segundos).
 // [SUPUESTO] `armarSemana(tipo, perfil, bloqueos, opciones)` no recibe `zonasDebiles` como el borrador del diseño: las
@@ -265,6 +265,19 @@ export function diasRecomendados(nivel: string): { min: number; max: number } {
 /** Aviso sin bloqueo de REQ-F4-12: principiante con 5 o 6 días. `null` si no corresponde. */
 export function avisoDias(dias: number, nivel: string): string | null {
   return nivel === "principiante" && (dias === 5 || dias === 6) ? AVISO_PRINCIPIANTE_MUCHOS_DIAS : null;
+}
+
+export type AvisoRecomendacion = { texto: string; diasSugeridos: number };
+
+/**
+ * REQ-F4-13 (D71): una sola frase cuando los días elegidos quedan fuera del rango del nivel, con el día recomendado
+ * más cercano (el borde del rango). `null` si están dentro. No impide la elección.
+ */
+export function avisoRecomendacion(dias: number, nivel: string): AvisoRecomendacion | null {
+  const { min, max } = diasRecomendados(nivel);
+  if (dias >= min && dias <= max) return null;
+  const rango = min === max ? `${min}` : `${min} a ${max}`;
+  return { texto: `Elegiste ${dias} días; para tu nivel recomendamos ${rango}`, diasSugeridos: dias < min ? min : max };
 }
 
 /** Sumar un día más allá de 6 no se puede (REQ-F4-12, TST-F4-030). */
