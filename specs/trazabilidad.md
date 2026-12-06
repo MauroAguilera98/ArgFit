@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-06. No se edita a mano.
 
-Totales: 153 REQ · 71 DES · 406 TST (370 con test en el código) · 87 TASK.
+Totales: 153 REQ · 71 DES · 406 TST (375 con test en el código) · 87 TASK.
 
 ## Por requisito
 
@@ -188,14 +188,14 @@ Totales: 153 REQ · 71 DES · 406 TST (370 con test en el código) · 87 TASK.
 | TST-F1-020 | REQ-F1-07 | feliz | TASK-F1-03 | src/data/perfilEditar.test.ts |
 | TST-F1-021 | REQ-F1-07 | negativo | TASK-F1-03 | src/data/perfilEditar.test.ts, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-022 | REQ-F1-07 | negativo | TASK-F1-03 | src/data/perfilEditar.test.ts, src/features/perfil/editarPerfil.test.tsx |
-| TST-F1-039 | REQ-F1-07 | feliz | TASK-F1-04 | — |
+| TST-F1-039 | REQ-F1-07 | feliz | TASK-F1-04 | src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-023 | REQ-F1-08 | feliz | TASK-F1-03 | src/data/perfilEditar.test.ts, src/domain/unidades.test.ts, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-024 | REQ-F1-08 | negativo | TASK-F1-03 | src/domain/unidades.test.ts |
 | TST-F1-025 | REQ-F1-09 | feliz | TASK-F1-02 | e2e/inicio.spec.ts |
 | TST-F1-026 | REQ-F1-09 | negativo | TASK-F1-02 | e2e/inicio.spec.ts |
 | TST-F1-027 | REQ-F1-10 | feliz | TASK-D4-01, TASK-D4-02, TASK-D4-03, TASK-D4-05, TASK-D4-12, TASK-D4-14, TASK-D4-20, TASK-D4-23, TASK-D4-24, TASK-F1-02 | src/app/icono.test.ts, src/app/navegacion.test.tsx, src/features/inicio/inicio.test.tsx, src/ui/tema-contraste.test.ts |
 | TST-F1-028 | REQ-F1-10 | negativo | TASK-F1-02 | src/features/inicio/inicio.test.tsx |
-| TST-F1-040 | REQ-F1-10 | feliz | TASK-F7-03 | — |
+| TST-F1-040 | REQ-F1-10 | feliz | TASK-F7-03 | src/app/navegacion.test.tsx |
 | TST-F1-029 | REQ-F1-11 | feliz | TASK-F1-02 | e2e/inicio.spec.ts |
 | TST-F1-030 | REQ-F1-11 | negativo | TASK-F1-02 | e2e/inicio.spec.ts |
 | TST-F1-031 | REQ-F1-12 | feliz | TASK-F1-01 | src/features/inicio/inicio.test.tsx |
@@ -232,9 +232,9 @@ Totales: 153 REQ · 71 DES · 406 TST (370 con test en el código) · 87 TASK.
 | TST-F11-004 | REQ-F11-02 | negativo | TASK-F11-01 | src/domain/logros.test.ts |
 | TST-F11-005 | REQ-F11-03 | feliz | TASK-F11-01 | src/domain/logros.test.ts |
 | TST-F11-006 | REQ-F11-03 | negativo | TASK-F11-01 | src/domain/logros.test.ts |
-| TST-F11-007 | REQ-F11-04 | feliz | TASK-D4-22, TASK-F11-01, TASK-F7-03 | src/domain/logros.test.ts, src/features/personaje/personaje.test.tsx |
-| TST-F11-008 | REQ-F11-04 | negativo | TASK-F11-01, TASK-F7-03 | src/domain/logros.test.ts, src/features/personaje/personaje.test.tsx |
-| TST-F11-009 | REQ-F11-04 | negativo | TASK-F7-03 | — |
+| TST-F11-007 | REQ-F11-04 | feliz | TASK-D4-22, TASK-F11-01, TASK-F7-03 | src/domain/logros.test.ts, src/features/logros/logros.test.tsx |
+| TST-F11-008 | REQ-F11-04 | negativo | TASK-F11-01, TASK-F7-03 | src/domain/logros.test.ts, src/features/logros/logros.test.tsx |
+| TST-F11-009 | REQ-F11-04 | negativo | TASK-F7-03 | src/features/logros/logros.test.tsx |
 | TST-F12-001 | REQ-F12-01 | feliz | TASK-F12-04 | — |
 | TST-F12-002 | REQ-F12-01 | negativo | TASK-F12-04 | — |
 | TST-F12-003 | REQ-F12-02 | feliz | TASK-F12-01 | — |
@@ -512,8 +512,8 @@ Totales: 153 REQ · 71 DES · 406 TST (370 con test en el código) · 87 TASK.
 | TST-F7-025 | REQ-F7-09 | borde | TASK-D3-02 | src/domain/atributos.test.ts, src/domain/puntajes.test.ts |
 | TST-F7-026 | REQ-F7-10 | feliz | TASK-D3-02 | src/domain/atributos.test.ts |
 | TST-F7-027 | REQ-F7-10 | negativo | TASK-D3-02 | src/domain/atributos.test.ts |
-| TST-F7-039 | REQ-F7-10 | feliz | TASK-F7-03 | — |
-| TST-F7-040 | REQ-F7-10 | negativo | TASK-F7-03 | — |
+| TST-F7-039 | REQ-F7-10 | feliz | TASK-F7-03 | src/features/personaje/personaje.test.tsx |
+| TST-F7-040 | REQ-F7-10 | negativo | TASK-F7-03 | src/features/personaje/personaje.test.tsx, src/ui/tema-contraste.test.ts |
 | TST-F7-028 | REQ-F7-11 | feliz | TASK-D4-22, TASK-F7-01 | src/features/personaje/personaje.test.tsx |
 | TST-F7-029 | REQ-F7-11 | negativo | TASK-D4-22, TASK-F7-01 | src/features/personaje/personaje.test.tsx |
 | TST-F7-030 | REQ-F7-12 | feliz | TASK-F7-01 | src/features/personaje/personaje.test.tsx |
