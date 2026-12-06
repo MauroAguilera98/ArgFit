@@ -399,7 +399,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
   });
 });
 
-describe("elegir el tipo de rutina (REQ-F4-12, REQ-F4-13, D70)", () => {
+describe("elegir el tipo de rutina (REQ-F4-12, REQ-F4-13, D71)", () => {
   const avanzado: DatosPlan["perfil"] = { ...perfilBase, experiencia: "avanzado", diasPorSemana: 3 };
   const sinPlan = (perfil = avanzado) => datos({ vigente: null, perfil });
   const contador = () => screen.getByRole("group", { name: "Días por semana" }).querySelector("output");
@@ -484,7 +484,7 @@ describe("elegir el tipo de rutina (REQ-F4-12, REQ-F4-13, D70)", () => {
   });
 });
 
-describe("atajos como tarjetas (REQ-F4-24, D70)", () => {
+describe("atajos como tarjetas (REQ-F4-24, D71)", () => {
   it("TST-F4-076 con plan ve las tres tarjetas-botón con ícono, título y explicación, y cada una lleva a su pantalla", () => {
     verPlan(datos());
     const destinos = {
@@ -513,7 +513,7 @@ describe("atajos como tarjetas (REQ-F4-24, D70)", () => {
   });
 });
 
-describe("la semana con hecho y pasó (REQ-F4-18, D70)", () => {
+describe("la semana con hecho y pasó (REQ-F4-18, D71)", () => {
   // Hoy jueves 3 de diciembre: fuerza lunes, miércoles y viernes; movilidad opcional el martes.
   const JUEVES = new Date(2026, 11, 3, 12, 0).getTime();
   const v: VersionRutina = {

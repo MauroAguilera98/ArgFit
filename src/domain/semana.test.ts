@@ -292,7 +292,7 @@ describe("pausas declaradas (PAR-56, REQ-F8-06)", () => {
   });
 });
 
-describe("días con movilidad hecha (REQ-F4-18, D70)", () => {
+describe("días con movilidad hecha (REQ-F4-18, D71)", () => {
   const mov = (id: string, dia: DiaLogico, parcial: Partial<Sesion> = {}) =>
     sesion(id, dia, { tipo: "movilidad", diaDeRutina: null, versionRutinaId: null, ...parcial });
 

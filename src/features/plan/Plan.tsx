@@ -71,7 +71,7 @@ export type DatosPlan = {
   semanaActual?: { hechas: number; planificadas: number } | null;
   /** REQ-F4-18: los días lógicos de esta semana con una sesión de fuerza hecha (regla de F8, `sesionHecha`). */
   diasHechos?: readonly DiaLogico[];
-  /** REQ-F4-18 (D70): los días lógicos de esta semana con una sesión de movilidad o postura terminada. */
+  /** REQ-F4-18 (D71): los días lógicos de esta semana con una sesión de movilidad o postura terminada. */
   diasMovilidadHechos?: readonly DiaLogico[];
 };
 
@@ -229,7 +229,7 @@ function ElegirTipo({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
 
 const nombreDia = (id: string) => DIAS[id as keyof typeof DIAS]?.nombre ?? id;
 
-/** Lo que se ve debajo de cada letra: solo "hecho" y "pasó"; el lector de pantalla oye el estado completo (D70). */
+/** Lo que se ve debajo de cada letra: solo "hecho" y "pasó"; el lector de pantalla oye el estado completo (D71). */
 const ESTADO_CORTO: Partial<Record<EstadoDia, string>> = {
   hecha: "hecho",
   "ya pasó": "pasó",

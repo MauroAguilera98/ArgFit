@@ -18,7 +18,7 @@ test("TST-F4-049 TST-F4-051 el día de cada sesión y la movilidad se guardan y 
   await seccion.getByRole("button", { name: "Guardar días de la rutina" }).click();
   await expect(seccion.getByText("Días de la rutina guardados.")).toBeVisible();
   // La movilidad repite el primer día de fuerza (martes) y suma el domingo.
-  // El panel de movilidad y postura entra cerrado (REQ-F4-11, D70): se abre antes de marcar los días.
+  // El panel de movilidad y postura entra cerrado (REQ-F4-11, D71): se abre antes de marcar los días.
   const encabezado = seccion.getByRole("button", { name: /^Movilidad y postura \(opcional\)/ });
   await expect(encabezado).toHaveAttribute("aria-expanded", "false");
   await encabezado.click();

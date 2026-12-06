@@ -6,7 +6,7 @@ version: 0.4.0
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F8, P1, P4, PAR-04 a PAR-06, PAR-50 a PAR-56).
 
-Changelog: 0.4.0 (2026-12-03) D70: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.0 (2026-12-03) D71: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -155,7 +155,7 @@ Entonces la misión no se puede volver a cumplir ni sumar XP
 
 ### REQ-F8-09 · Misiones de hoy plegables · Should
 
-EL SISTEMA DEBE mostrar las misiones de hoy como un panel que se abre y se cierra con un toque, cerrado al entrar a la pantalla, cuyo título dice cuántas van cumplidas (por ejemplo, "Misiones de hoy · 1 de 3"). Abierto, cada misión dice con texto su estado y, si es de "1 toque", tiene su botón "Hecha" (REQ-F8-01). Abrir o cerrar el panel NO DEBE cambiar el estado de ninguna misión ni dar XP (D70).
+EL SISTEMA DEBE mostrar las misiones de hoy como un panel que se abre y se cierra con un toque, cerrado al entrar a la pantalla, cuyo título dice cuántas van cumplidas (por ejemplo, "Misiones de hoy · 1 de 3"). Abierto, cada misión dice con texto su estado y, si es de "1 toque", tiene su botón "Hecha" (REQ-F8-01). Abrir o cerrar el panel NO DEBE cambiar el estado de ninguna misión ni dar XP (D71).
 
 #### TST-F8-022 · feliz
 Dado tres misiones de hoy, una cumplida
@@ -171,7 +171,7 @@ Y el lector de pantalla anuncia el panel como abierto o cerrado
 
 ### REQ-F8-10 · Semana y pausas en tarjetas · Should
 
-EL SISTEMA DEBE mostrar en "Semana y pausas" una tarjeta de la semana en curso con una barra de progreso (sesiones hechas sobre las planificadas, con la marca del mínimo de PAR-53) y su texto ("Llevás 2 de 4 sesiones"), la racha como una insignia y las semanas anteriores como filas con su estado escrito; y una tarjeta de pausas donde se elige cuándo empieza y cuántas semanas dura con opciones táctiles de 44 px, sin listas desplegables, y el botón "Declarar pausa" en amarillo sol (D70). Las reglas de las pausas no cambian (REQ-F8-06).
+EL SISTEMA DEBE mostrar en "Semana y pausas" una tarjeta de la semana en curso con una barra de progreso (sesiones hechas sobre las planificadas, con la marca del mínimo de PAR-53) y su texto ("Llevás 2 de 4 sesiones"), la racha como una insignia y las semanas anteriores como filas con su estado escrito; y una tarjeta de pausas donde se elige cuándo empieza y cuántas semanas dura con opciones táctiles de 44 px, sin listas desplegables, y el botón "Declarar pausa" en amarillo sol (D71). Las reglas de las pausas no cambian (REQ-F8-06).
 
 #### TST-F8-024 · feliz
 Dado una semana con 2 de 4 sesiones hechas y mínimo de 3

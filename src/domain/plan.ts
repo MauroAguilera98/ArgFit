@@ -278,7 +278,7 @@ export function avisoDias(dias: number, nivel: string): string | null {
 export type AvisoRecomendacion = { texto: string; diasSugeridos: number };
 
 /**
- * REQ-F4-13 (D70): una sola frase cuando los días elegidos quedan fuera del rango del nivel, con el día recomendado
+ * REQ-F4-13 (D71): una sola frase cuando los días elegidos quedan fuera del rango del nivel, con el día recomendado
  * más cercano (el borde del rango). `null` si están dentro. No impide la elección.
  */
 export function avisoRecomendacion(dias: number, nivel: string): AvisoRecomendacion | null {

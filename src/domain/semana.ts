@@ -42,7 +42,7 @@ export function sesionHecha(sesion: Sesion, series: readonly Serie[]): boolean {
 }
 
 /**
- * Días lógicos de la semana que abre el lunes `semana` con una sesión de movilidad o postura terminada (REQ-F4-18, D70).
+ * Días lógicos de la semana que abre el lunes `semana` con una sesión de movilidad o postura terminada (REQ-F4-18, D71).
  * Terminada = completa, o incompleta con al menos un ejercicio marcado como hecho; una en curso o vacía no cuenta.
  * Sin repetir y ordenados.
  */

@@ -6,7 +6,7 @@ import type { Plan, VersionRutina } from "../../domain/tipos";
 import { IconoChevronAbajo } from "../../ui/Iconos";
 import { boton, campo, lista } from "../estilos";
 
-/** "lunes", "lunes y sábado", "lunes, miércoles y sábado"; "sin días" si no hay ninguno (REQ-F4-11, D70). */
+/** "lunes", "lunes y sábado", "lunes, miércoles y sábado"; "sin días" si no hay ninguno (REQ-F4-11, D71). */
 export function resumenDias(dias: readonly number[]): string {
   const nombres = [...dias].sort((a, b) => a - b).map((d) => NOMBRES_DIA[d - 1] ?? "");
   if (nombres.length === 0) return "sin días";
@@ -29,7 +29,7 @@ export function DiasRutina({ version, plan, guardarDias, guardarMovilidad }: Pro
   const [errorDias, setErrorDias] = useState<string | null>(null);
   const [errorMovilidad, setErrorMovilidad] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  // El panel arranca cerrado, se cierra al guardar con éxito y su título resume los días guardados (REQ-F4-11, D70).
+  // El panel arranca cerrado, se cierra al guardar con éxito y su título resume los días guardados (REQ-F4-11, D71).
   const [abierto, setAbierto] = useState(false);
   const [guardados, setGuardados] = useState<number[]>(() => diasDeMovilidadDelPlan(plan));
   const idPanel = useId();

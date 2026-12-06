@@ -123,7 +123,7 @@ describe("armarSemana (DES-F4-01)", () => {
   });
 });
 
-describe("avisoRecomendacion (REQ-F4-13, D70)", () => {
+describe("avisoRecomendacion (REQ-F4-13, D71)", () => {
   it("TST-F4-071 dentro del rango del nivel no hay aviso, en los bordes también", () => {
     for (const [nivel, desde, hasta] of [
       ["principiante", 2, 3],

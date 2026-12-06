@@ -141,7 +141,7 @@ export type EstadoDia = "hecha" | "hoy" | "pendiente" | "ya pasó" | "descanso" 
  * Estado de un día de la semana para la fila compacta (REQ-F4-18). Un día de fuerza con la sesión hecha es "hecha"; sin
  * hacer es "hoy", "pendiente" (futuro) o "ya pasó". Un día sin fuerza con una sesión de movilidad o postura hecha
  * (`hechosMovilidad`) es "hecha"; sin hacer, la movilidad opcional es "ya pasó" si el día es anterior a hoy y
- * "movilidad opcional" si es hoy o futuro (D70); los demás son descanso.
+ * "movilidad opcional" si es hoy o futuro (D71); los demás son descanso.
  */
 export function estadoDeDia(
   dia: DiaDeLaSemana,
