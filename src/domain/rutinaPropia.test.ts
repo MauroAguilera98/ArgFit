@@ -1,6 +1,7 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-008 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-021 · TST-F4-022 · TASK-F4-03
+// REQ-F2-02 · TST-F2-003 · REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-008 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-021 · TST-F4-022 · TASK-F4-03
 import { describe, expect, it } from "vitest";
-import { ejercicioPorId } from "../catalogo/biblioteca";
+import { BIBLIOTECA, ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
+import { disponible, type PerfilDisponible, remoInvertidoSinBarra } from "./disponible";
 import type { PerfilPlan } from "./plan";
 import {
   agregarEjercicio,
@@ -77,7 +78,7 @@ describe("rutina propia: rangos y validación (REQ-F4-03)", () => {
 
   it("TST-F4-007 con zona rodilla, la sentadilla búlgara queda marcada con la alternativa sugerida y no se reemplaza sola", () => {
     const dias = [dia("A", ["EJ-007", "EJ-025"])];
-    const marcas = marcasDeRutina(dias, ["rodilla"], [], []);
+    const marcas = marcasDeRutina(dias, perfil({ zonasSensibles: ["rodilla"] }), [], []);
     const m = marcas.find((x) => x.ejercicioId === "EJ-007");
     expect(m?.zonas).toContain("rodilla");
     expect(m?.alternativa).not.toBeNull();
@@ -210,11 +211,21 @@ describe("sesión de hoy con bloqueos y marcas (REQ-F4-08, REQ-F4-12)", () => {
   });
 
   it("TST-F4-007 un ejercicio propio con carga alta lumbar también se marca, sin alternativa de la ficha", () => {
-    const marcas = marcasDeRutina([dia("A", ["propio-1"])], ["lumbar"], [], [], [propio(["lumbar"])]);
+    const marcas = marcasDeRutina(
+      [dia("A", ["propio-1"])],
+      perfil({ zonasSensibles: ["lumbar"] }),
+      [],
+      [],
+      [propio(["lumbar"])],
+    );
     expect(marcas).toHaveLength(1);
     expect(marcas[0]).toMatchObject({ ejercicioId: "propio-1", zonas: ["lumbar"], alternativa: null });
-    expect(marcasDeRutina([dia("A", ["propio-1"])], ["lumbar"], [], [], [propio(["ninguna"])])).toEqual([]);
-    expect(marcasDeRutina([dia("A", ["propio-1"])], ["rodilla"], [], [], [propio(["lumbar"])])).toEqual([]);
+    expect(
+      marcasDeRutina([dia("A", ["propio-1"])], perfil({ zonasSensibles: ["lumbar"] }), [], [], [propio(["ninguna"])]),
+    ).toEqual([]);
+    expect(
+      marcasDeRutina([dia("A", ["propio-1"])], perfil({ zonasSensibles: ["rodilla"] }), [], [], [propio(["lumbar"])]),
+    ).toEqual([]);
   });
 
   it("TST-F4-007 reemplazar una fila por un ejercicio bloqueado pide el desbloqueo y, sin confirmar, no cambia", () => {
@@ -234,5 +245,46 @@ describe("sesión de hoy con bloqueos y marcas (REQ-F4-08, REQ-F4-12)", () => {
     const limpia = rutinaSinBloqueados(dias, perfil(), ["EJ-025"], []);
     expect(limpia.flatMap((d) => d.ejercicios.map((e) => e.ejercicioId))).not.toContain("EJ-025");
     expect(limpia.map((d) => d.ejercicios.length)).toEqual(dias.map((d) => d.ejercicios.length));
+  });
+});
+
+describe("marcas de carga alta: la alternativa sale de lo disponible (REQ-F2-02)", () => {
+  const disponibleOk = (id: string, p: PerfilDisponible) => {
+    const e = ejercicioPorId(id);
+    return e !== undefined && disponible(e, p) && !remoInvertidoSinBarra(e, p);
+  };
+
+  it("TST-F2-003 en casa solo con mancuernas y zona lumbar, la marca del ejercicio EJ-017 no sugiere uno que no puede hacer", () => {
+    const p = perfil({ lugar: "casa", equipo: ["mancuernas"], zonasSensibles: ["lumbar"] });
+    const marcas = marcasDeRutina([dia("A", ["EJ-017"])], p, [], []);
+    expect(marcas.some((m) => m.ejercicioId === "EJ-017")).toBe(true);
+    for (const m of marcas) if (m.alternativa !== null) expect(disponibleOk(m.alternativa, p)).toBe(true);
+  });
+
+  it("TST-F2-003 para varios perfiles y todas las zonas, toda alternativa sugerida es disponible para ese perfil", () => {
+    const perfiles: PerfilDisponible[] = [
+      { lugar: "casa", equipo: ["mancuernas"] },
+      { lugar: "casa", equipo: [] },
+      { lugar: "gimnasio", equipo: [] },
+    ];
+    const todos = [
+      dia(
+        "A",
+        BIBLIOTECA.map((e) => e.id),
+      ),
+    ];
+    let sugeridas = 0;
+    for (const base of perfiles)
+      for (const zona of ZONAS_CARGA) {
+        const p = perfil({ ...base, zonasSensibles: [zona] });
+        for (const m of marcasDeRutina(todos, p, [], [])) {
+          if (m.alternativa === null) continue;
+          sugeridas++;
+          expect(disponibleOk(m.alternativa, p), `${m.ejercicioId} → ${m.alternativa} (${p.lugar}, ${zona})`).toBe(
+            true,
+          );
+        }
+      }
+    expect(sugeridas).toBeGreaterThan(0);
   });
 });

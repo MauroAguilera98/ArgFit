@@ -294,7 +294,7 @@ export function RutinaPropia({
   }
 
   const rutinas = dias;
-  const marcas = marcasDeRutina(rutinas, perfil.zonasSensibles, confirmaciones, bloqueados, propios);
+  const marcas = marcasDeRutina(rutinas, perfil, confirmaciones, bloqueados, propios);
   const faltantes = rutinas.some((d) => d.ejercicios.length > 0) ? patronesFaltantes(rutinas, perfil, bloqueados) : [];
   const resumen = resumenDeRutina(rutinas);
   const cambio = (dia: number, pos: number, k: keyof Omit<EjercicioDeRutina, "ejercicioId">, valor: string) =>
@@ -670,7 +670,7 @@ export function RutinaPropia({
           nombreDia={dePanel.nombre}
           gruposIniciales={gruposSugeridosDelDia(dePanel.nombre, division) ?? []}
           propios={propios}
-          zonasSensibles={perfil.zonasSensibles}
+          perfil={perfil}
           confirmaciones={confirmaciones}
           bloqueados={bloqueados}
           alAnadir={(id) => anadir(panelDia, id)}
