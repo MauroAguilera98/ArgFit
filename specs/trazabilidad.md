@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-06. No se edita a mano.
 
-Totales: 153 REQ · 70 DES · 401 TST (366 con test en el código) · 85 TASK.
+Totales: 153 REQ · 70 DES · 401 TST (370 con test en el código) · 85 TASK.
 
 ## Por requisito
 
@@ -262,7 +262,7 @@ Totales: 153 REQ · 70 DES · 401 TST (366 con test en el código) · 85 TASK.
 | TST-F12-028 | REQ-F12-12 | negativo | TASK-F12-06 | — |
 | TST-F2-001 | REQ-F2-01 | feliz | TASK-F2-01 | src/catalogo/biblioteca.test.ts, src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-002 | REQ-F2-01 | negativo | TASK-F2-01 | src/catalogo/biblioteca.test.ts |
-| TST-F2-003 | REQ-F2-02 | feliz | TASK-F2-02 | src/domain/disponible.test.ts |
+| TST-F2-003 | REQ-F2-02 | feliz | TASK-F2-02 | src/domain/disponible.test.ts, src/domain/rutinaPropia.test.ts |
 | TST-F2-004 | REQ-F2-02 | negativo | TASK-F2-02 | src/domain/disponible.test.ts |
 | TST-F2-026 | REQ-F2-02 | feliz | TASK-F2-04 | src/domain/disponible.test.ts |
 | TST-F2-027 | REQ-F2-02 | negativo | TASK-F2-04 | src/domain/disponible.test.ts |
@@ -540,10 +540,10 @@ Totales: 153 REQ · 70 DES · 401 TST (366 con test en el código) · 85 TASK.
 | TST-F8-018 | REQ-F8-07 | negativo | TASK-F8-01 | src/data/progreso.test.ts, src/domain/misiones.test.ts |
 | TST-F8-019 | REQ-F8-08 | feliz | TASK-D2-01 | src/data/db.test.ts, src/domain/tiempo.test.ts |
 | TST-F8-020 | REQ-F8-08 | negativo | TASK-D2-01 | src/data/db.test.ts, src/domain/tiempo.test.ts |
-| TST-F8-022 | REQ-F8-09 | feliz | TASK-F8-03 | — |
-| TST-F8-023 | REQ-F8-09 | negativo | TASK-F8-03 | — |
-| TST-F8-024 | REQ-F8-10 | feliz | TASK-F8-03 | — |
-| TST-F8-025 | REQ-F8-10 | negativo | TASK-F8-03 | — |
+| TST-F8-022 | REQ-F8-09 | feliz | TASK-F8-03 | src/features/misiones/misiones.test.tsx |
+| TST-F8-023 | REQ-F8-09 | negativo | TASK-F8-03 | src/features/misiones/misiones.test.tsx |
+| TST-F8-024 | REQ-F8-10 | feliz | TASK-F8-03 | src/features/misiones/semana.test.tsx |
+| TST-F8-025 | REQ-F8-10 | negativo | TASK-F8-03 | src/features/misiones/semana.test.tsx |
 | TST-F9-001 | REQ-F9-01 | feliz | TASK-D2-04 | src/data/exportar-importar.test.ts, e2e/borrar-todo.spec.ts |
 | TST-F9-002 | REQ-F9-01 | negativo | TASK-D2-04 | src/data/exportar-importar.test.ts, e2e/borrar-todo.spec.ts |
 | TST-F9-003 | REQ-F9-02 | feliz | TASK-D2-04 | src/data/exportar-importar.test.ts, e2e/borrar-todo.spec.ts |

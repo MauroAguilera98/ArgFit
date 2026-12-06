@@ -34,6 +34,9 @@ afterEach(async () => {
 const NO = [false, false, false, false, false, false, false];
 const SI_MAREOS = [false, false, false, false, true, false, false];
 
+// El perfil de estos tests no declara lugar: en el gimnasio toda la biblioteca está disponible para las alternativas.
+const enGimnasio = (zonasSensibles: string[]) => ({ lugar: "gimnasio" as const, equipo: [], zonasSensibles });
+
 async function crearPerfil(zonas: string[]) {
   await aceptarAviso(db, gen, "1", 1);
   await guardarEdad(db, gen, 30, 2);
@@ -72,11 +75,13 @@ describe("guardado del perfil editado (DES-F1-04)", () => {
     };
     await db.sesiones.put(sesion);
     const antes = JSON.stringify(await db.sesiones.toArray());
-    expect(marcasDeRutina(dias, ["ninguna"], [], [])).toEqual([]);
+    expect(marcasDeRutina(dias, enGimnasio(["ninguna"]), [], [])).toEqual([]);
     await responderPerfil(db, gen, { campo: "zonas", valor: ["lumbar"] });
     const perfil = await db.perfil.get("yo");
     expect(perfil?.zonasSensibles).toEqual(["lumbar"]);
-    const marca = marcasDeRutina(dias, perfil?.zonasSensibles ?? [], [], []).find((m) => m.ejercicioId === "EJ-001");
+    const marca = marcasDeRutina(dias, enGimnasio(perfil?.zonasSensibles ?? []), [], []).find(
+      (m) => m.ejercicioId === "EJ-001",
+    );
     expect(marca?.zonas).toEqual(["lumbar"]);
     expect(ejercicioPorId(marca?.alternativa ?? "")?.cargaAltaPara).not.toContain("lumbar");
     expect(JSON.stringify(await db.sesiones.toArray())).toBe(antes);

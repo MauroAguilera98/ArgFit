@@ -2,18 +2,11 @@
 // Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
 import { useLiveQuery } from "dexie-react-hooks";
-import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useSearch } from "wouter";
+import { lazy, type ReactNode, Suspense, useMemo, useRef } from "react";
+import { Link, useSearch } from "wouter";
 import { type IdTipo, TIPOS, tipoPorId } from "../catalogo/plantillas";
 import type { ArgFitDb } from "../data/db";
-import {
-  confirmarVistoBueno,
-  type EstadoInicio,
-  guardarAptitud,
-  guardarEdad,
-  responderPerfil,
-  sacarZonas,
-} from "../data/inicio";
+import type { EstadoInicio } from "../data/inicio";
 import { leerHechos } from "../data/progreso";
 import {
   aceptarCalentamiento,
@@ -28,37 +21,16 @@ import {
   nombresFaltantes,
   rechazarPropuesta,
 } from "../data/rutinas";
-import {
-  ahoraEfectiva,
-  descartarRetest,
-  guardarMarcas,
-  guardarMedicion,
-  leerRetestDescartado,
-  leerTests,
-  marcasPedibles,
-  testAMedias,
-} from "../data/tests";
+import { ahoraEfectiva, leerRetestDescartado, leerTests } from "../data/tests";
 import { correspondeCierre } from "../domain/calentamiento";
 import { diasPropuestos } from "../domain/dias";
 import { armarSemana } from "../domain/plan";
-import {
-  aceptar as aplicarPropuesta,
-  type PerfilRecomendaciones,
-  type Propuesta,
-  type RutinaActual,
-  recomendaciones,
-} from "../domain/recomendaciones";
-import { idsDeRutina, rutinaSinBloqueados } from "../domain/rutinaPropia";
+import { aceptar as aplicarPropuesta, type PerfilRecomendaciones, type RutinaActual } from "../domain/recomendaciones";
+import { rutinaSinBloqueados } from "../domain/rutinaPropia";
 import { contarSemana, diasConMovilidadHecha, sesionHecha } from "../domain/semana";
 import { diaLogico, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import type { DiaLogico, EjercicioPropio, Perfil, TestFisico } from "../domain/tipos";
 import { pantalla } from "../features/estilos";
-import { MarcasFuerza } from "../features/evaluacion/MarcasFuerza";
-import { Resistencia } from "../features/evaluacion/Resistencia";
-import { Resultado } from "../features/evaluacion/Resultado";
-import { TestMovilidad } from "../features/evaluacion/TestMovilidad";
-import { TestPostura } from "../features/evaluacion/TestPostura";
-import { EditarPerfil } from "../features/perfil/EditarPerfil";
 import { ErrorEmpezar, MisRutinas, TEXTO_SESION_HOY } from "../features/plan/MisRutinas";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
 
@@ -68,18 +40,18 @@ const RutinaPropia = lazy(() => import("../features/plan/RutinaPropia").then((m)
 type Base = { db: ArgFitDb; generacion: number };
 type Vigente = Awaited<ReturnType<typeof leerRutinaVigente>>;
 const idRutinaDePlantilla = (tipo: string) => `plantilla-${tipo}`;
-const tipoDeRutina = (id: string): IdTipo | null => {
+export const tipoDeRutina = (id: string): IdTipo | null => {
   const t = id.startsWith("plantilla-") ? tipoPorId(id.slice("plantilla-".length)) : undefined;
   return t?.id ?? null;
 };
-const nuevoId = (prefijo: string) => `${prefijo}-${crypto.randomUUID()}`;
+export const nuevoId = (prefijo: string) => `${prefijo}-${crypto.randomUUID()}`;
 
-function perfilRecomendaciones(p: Perfil): PerfilRecomendaciones & { trabajoSentado: boolean } {
+export function perfilRecomendaciones(p: Perfil): PerfilRecomendaciones & { trabajoSentado: boolean } {
   return { ...p };
 }
 
 /** Todo lo que leen las pantallas. Un campo `undefined` es "todavía cargando": no se arma ni se acepta nada hasta tenerlos. */
-function useDatos(base: Base) {
+export function useDatos(base: Base) {
   const { db } = base;
   const vigente = useLiveQuery(async () => (await leerRutinaVigente(db)) ?? null, [db]);
   const tests = useLiveQuery(() => leerTests(db), [db]);
@@ -100,7 +72,7 @@ function useDatos(base: Base) {
 }
 
 /** Aceptar y rechazar propuestas: cada una por separado; la rutina cambia solo al aceptar (REQ-F4-08). */
-function useServiciosPlan(
+export function useServiciosPlan(
   base: Base,
   perfil: Perfil,
   vigente: Vigente,
@@ -369,151 +341,5 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
             })}
       />
     </Suspense>
-  );
-}
-
-export function EvaluacionRuta({
-  base,
-  estado,
-  cual,
-}: {
-  base: Base;
-  estado: EstadoInicio;
-  cual: "resultado" | "movilidad" | "postura" | "resistencia" | "fuerza";
-}) {
-  const [, irA] = useLocation();
-  const d = useDatos(base);
-  // Un id por tipo de test y por recorrido: abrir de nuevo (rehacer) crea una fila nueva y nunca pisa la anterior.
-  const [idNuevo] = useState(() => nuevoId(`test-${cual}`));
-  const perfil = estado.perfil;
-  const servicios = useServiciosPlan(
-    base,
-    perfil ?? ({} as Perfil),
-    d.vigente ?? null,
-    d.bloqueados ?? [],
-    d.tests ?? [],
-    d.propios ?? [],
-  );
-  if (
-    perfil === null ||
-    d.tests === undefined ||
-    d.vigente === undefined ||
-    d.confirmaciones === undefined ||
-    d.maxAhora === undefined ||
-    d.bloqueados === undefined ||
-    d.propios === undefined
-  )
-    return null;
-  const tests = d.tests;
-  const bloqueados = d.bloqueados;
-  const medir = (tipo: "movilidad" | "postura" | "resistencia") => {
-    const aMedias = testAMedias(tests, tipo);
-    const testId = aMedias?.id ?? idNuevo;
-    return { aMedias, testId };
-  };
-  const volver = () => irA("/evaluacion");
-  if (cual === "movilidad" || cual === "postura") {
-    const { aMedias, testId } = medir(cual);
-    const Pantalla = cual === "movilidad" ? TestMovilidad : TestPostura;
-    return (
-      <Pantalla
-        test={tests.find((t) => t.id === testId) ?? aMedias}
-        alMedir={async (clave, valor) =>
-          void (await guardarMedicion(base.db, base.generacion, {
-            testId,
-            tipo: cual,
-            clave,
-            valor,
-            ahora: await ahoraEfectiva(base.db),
-          }))
-        }
-        alTerminar={volver}
-        alPosponer={() => irA("/")}
-      />
-    );
-  }
-  if (cual === "resistencia") {
-    const { aMedias, testId } = medir("resistencia");
-    const actual = tests.find((t) => t.id === testId) ?? aMedias;
-    return (
-      <Resistencia
-        zonasSensibles={perfil.zonasSensibles}
-        flexionesGuardadas={actual?.valores.flexiones ?? null}
-        alMedir={async (clave, valor, salteadaPorZona) =>
-          void (await guardarMedicion(base.db, base.generacion, {
-            testId,
-            tipo: "resistencia",
-            clave,
-            valor,
-            salteadaPorZona: salteadaPorZona === true,
-            ahora: await ahoraEfectiva(base.db),
-          }))
-        }
-        alTerminar={volver}
-        alPosponer={() => irA("/")}
-      />
-    );
-  }
-  if (cual === "fuerza") {
-    return (
-      <MarcasFuerza
-        pedibles={marcasPedibles(perfil, bloqueados)}
-        unidades={perfil.unidades}
-        alGuardar={async ({ marcas, pesoCorporal }) =>
-          void (await guardarMarcas(base.db, base.generacion, {
-            testId: idNuevo,
-            marcas,
-            pesoCorporal,
-            ahora: await ahoraEfectiva(base.db),
-          }))
-        }
-        alPosponer={() => irA("/")}
-      />
-    );
-  }
-  const ahoraEf = horaEfectiva(Date.now(), d.maxAhora);
-  const rutina: RutinaActual | null =
-    d.vigente === null
-      ? null
-      : { origen: d.vigente.rutina.origen, tipo: tipoDeRutina(d.vigente.rutina.id), dias: d.vigente.version.dias };
-  const propuestas: Propuesta[] =
-    rutina === null ? [] : recomendaciones(perfilRecomendaciones(perfil), rutina, tests, bloqueados, d.confirmaciones);
-  return (
-    <Resultado
-      tests={tests}
-      ahoraEf={ahoraEf}
-      descartadoEn={d.descartado === "" ? null : (d.descartado ?? null)}
-      propuestas={propuestas}
-      alRehacer={(tipo) => irA(`/evaluacion/${tipo}`)}
-      alDescartarRetest={() => descartarRetest(base.db, base.generacion, semanaDe(ahoraEf))}
-      alAceptar={(p, s) =>
-        rutina === null
-          ? Promise.resolve()
-          : servicios.aceptar(p, aplicarPropuesta(rutina, p, perfil, bloqueados, s), s)
-      }
-      alRechazar={servicios.rechazar}
-    />
-  );
-}
-
-export function PerfilRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
-  const d = useDatos(base);
-  const perfil = estado.perfil;
-  if (perfil === null || d.vigente === undefined) return null;
-  const { db, generacion } = base;
-  return (
-    <EditarPerfil
-      perfil={perfil}
-      aptitudes={estado.aptitudes}
-      idsEnRutina={d.vigente === null ? [] : idsDeRutina(d.vigente.version.dias)}
-      servicios={{
-        responder: (r) => responderPerfil(db, generacion, r),
-        guardarEdad: async (edad) => guardarEdad(db, generacion, edad, await ahoraEfectiva(db)),
-        sacarZonas: async (salen) => sacarZonas(db, generacion, salen, await ahoraEfectiva(db), "sacar-zona"),
-        confirmarVistoBueno: async () => confirmarVistoBueno(db, generacion, await ahoraEfectiva(db)),
-        guardarAptitud: async (respuestas, id) =>
-          guardarAptitud(db, generacion, respuestas, await ahoraEfectiva(db), id),
-      }}
-    />
   );
 }

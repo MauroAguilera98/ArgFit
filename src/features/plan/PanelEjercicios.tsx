@@ -1,11 +1,11 @@
-// REQ-F4-22 · TST-F4-060 · TST-F4-061 · TST-F4-066 · TST-F4-067 · TASK-F4-10 · TASK-F4-11
+// REQ-F2-02 · TST-F2-003 · REQ-F4-22 · TST-F4-060 · TST-F4-061 · TST-F4-066 · TST-F4-067 · TASK-F4-10 · TASK-F4-11
 // Panel de ejercicios del creador (DES-F4-07): biblioteca y propios con búsqueda por nombre, grupo muscular y tipo, y un
 // "Añadir" por resultado que suma sin cerrar el panel. En móvil es una hoja que sube desde abajo; en ≥ 960 px, una columna.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import { EJERCICIO_PROPIO, GRUPOS, type Grupo, gruposDeEjercicio, parteDelCuerpo } from "../../domain/gruposMusculares";
 import { marcasDeRutina } from "../../domain/rutinaPropia";
-import type { Confirmacion, EjercicioPropio } from "../../domain/tipos";
+import type { Confirmacion, EjercicioPropio, Perfil } from "../../domain/tipos";
 import { IconoTacho } from "../../ui/Iconos";
 import { buscar, crearIndice, propioComoFicha } from "../biblioteca/buscar";
 
@@ -25,7 +25,8 @@ type Props = {
   /** Grupos del filtro al abrir: los sugeridos del día si salió de una división. */
   gruposIniciales: readonly Grupo[];
   propios: readonly EjercicioPropio[];
-  zonasSensibles: readonly string[];
+  /** Lugar, equipo y zonas: las alternativas sugeridas salen solo de lo que la persona puede hacer (REQ-F2-02). */
+  perfil: Pick<Perfil, "lugar" | "equipo" | "zonasSensibles">;
   confirmaciones: readonly Pick<Confirmacion, "tipo" | "ejercicioId">[];
   bloqueados: readonly string[];
   /** Ids de los ejercicios que el día ya tiene (con repetidos): salen de la lista general y van a "Ya elegidos". */
@@ -43,7 +44,7 @@ export function PanelEjercicios({
   nombreDia,
   gruposIniciales,
   propios,
-  zonasSensibles,
+  perfil,
   confirmaciones,
   bloqueados,
   idsDelDia,
@@ -98,12 +99,12 @@ export function PanelEjercicios({
             })),
           },
         ],
-        zonasSensibles,
+        perfil,
         confirmaciones,
         bloqueados,
         propios,
       ),
-    [resultados, nombreDia, zonasSensibles, confirmaciones, bloqueados, propios],
+    [resultados, nombreDia, perfil, confirmaciones, bloqueados, propios],
   );
 
   const deBiblioteca = useMemo(() => new Set(BIBLIOTECA.map((b) => b.id)), []);

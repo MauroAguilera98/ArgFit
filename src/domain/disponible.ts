@@ -45,6 +45,14 @@ export function remoInvertidoSinBarra(ejercicio: Pick<Ejercicio, "id">, perfil: 
   );
 }
 
+/** Los ejercicios de la biblioteca que la persona puede hacer con su lugar y equipo: filtro único de REQ-F2-02. */
+export function disponiblesPara<T extends Pick<Ejercicio, "id" | "lugar" | "equipo">>(
+  biblioteca: readonly T[],
+  perfil: PerfilDisponible,
+): T[] {
+  return biblioteca.filter((e) => disponible(e, perfil) && !remoInvertidoSinBarra(e, perfil));
+}
+
 /**
  * Alternativa a un ejercicio: de `alternativas[zona]` (primero la zona del dolor, después las del propio ejercicio) la
  * primera disponible (si el ejercicio no trae lista para la zona del dolor, la de PAR-43), sin carga alta para ninguna zona a evitar (las declaradas más la del dolor) y no bloqueada; si
@@ -65,7 +73,7 @@ export function alternativaPara(
     ...Object.keys(ejercicio.alternativas).filter((z) => z !== zonaDolor && !ejercicio.cargaAltaPara.includes(z)),
   ];
   const posibles = proponibles(
-    biblioteca.filter((e) => e.id !== ejercicio.id && disponible(e, perfil) && !remoInvertidoSinBarra(e, perfil)),
+    disponiblesPara(biblioteca, perfil).filter((e) => e.id !== ejercicio.id),
     evitar,
     bloqueados,
   );

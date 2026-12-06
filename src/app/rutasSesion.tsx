@@ -63,7 +63,7 @@ import {
   Sesion as PantallaSesion,
   type ServiciosSesion,
 } from "../features/sesion/Sesion";
-import { EVENTO_SESION_TERMINADA } from "./rutasProgreso";
+import { EVENTO_SESION_TERMINADA } from "./eventos";
 
 type Base = { db: ArgFitDb; generacion: number };
 type Perfil = NonNullable<EstadoInicio["perfil"]>;

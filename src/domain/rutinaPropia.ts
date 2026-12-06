@@ -1,12 +1,12 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-015 · TST-F4-016 · TST-F4-021 · TST-F4-022 · REQ-F1-07 · TST-F1-020 · TASK-F4-03 · TASK-F1-03
+// REQ-F2-02 · TST-F2-003 · REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-015 · TST-F4-016 · TST-F4-021 · TST-F4-022 · REQ-F1-07 · TST-F1-020 · TASK-F4-03 · TASK-F1-03
 // Rutina propia (DES-F4-05): validación con los rangos de REQ-F4-03, patrones faltantes con sugerencias, duración
 // estimada, ejercicios bloqueados y edición. Funciones puras sobre `VersionRutina["dias"]`; la UI no calcula reglas.
 import { BIBLIOTECA, nombreDe, PATRONES_FUERZA, zonasDeclaradas } from "../catalogo/biblioteca";
 import { HUECOS, type IdHueco } from "../catalogo/plantillas";
-import { alternativaPara } from "./disponible";
+import { alternativaPara, disponiblesPara } from "./disponible";
 import { duracionSeg, minutosDe, type PerfilPlan, patronesDe, proponible } from "./plan";
 import { marcarCargaAlta } from "./progresion/zonas";
-import type { Confirmacion, EjercicioDeRutina, EjercicioPropio, ModoEjercicio, VersionRutina } from "./tipos";
+import type { Confirmacion, EjercicioDeRutina, EjercicioPropio, ModoEjercicio, Perfil, VersionRutina } from "./tipos";
 
 export type DiaRutina = VersionRutina["dias"][number];
 
@@ -129,11 +129,12 @@ export function avisoDuracion(dia: DiaRutina, minutosPerfil: number, conCierre =
 
 /**
  * Carga alta para zonas declaradas, con su alternativa; no reemplaza nada solo (REQ-F6-08). Un ejercicio propio se marca
- * por las zonas que la persona dijo que le cargan mucho (`zonasCargaAlta`); no trae alternativas de ficha.
+ * por las zonas que la persona dijo que le cargan mucho (`zonasCargaAlta`); no trae alternativas de ficha. La alternativa sale
+ * solo de lo que la persona puede hacer con su lugar y equipo (REQ-F2-02).
  */
 export function marcasDeRutina(
   dias: readonly DiaRutina[],
-  zonasSensibles: readonly string[],
+  perfil: Pick<Perfil, "lugar" | "equipo" | "zonasSensibles">,
   confirmaciones: readonly Pick<Confirmacion, "tipo" | "ejercicioId">[],
   bloqueados: readonly string[],
   propios: readonly Pick<EjercicioPropio, "id" | "zonasCargaAlta">[] = [],
@@ -145,9 +146,9 @@ export function marcasDeRutina(
     .map((p) => ({ id: p.id, cargaAltaPara: p.zonasCargaAlta, alternativas: {} }));
   return marcarCargaAlta(
     [...deFicha, ...deLaPersona],
-    zonasDeclaradas(zonasSensibles),
+    zonasDeclaradas(perfil.zonasSensibles),
     confirmaciones,
-    BIBLIOTECA,
+    disponiblesPara(BIBLIOTECA, perfil),
     bloqueados,
   );
 }
@@ -193,7 +194,7 @@ export function ejerciciosDeHoy(
   }
   const marcas = marcasDeRutina(
     [{ nombre: dia.nombre, ejercicios: ejercicios.map((x) => x.ejercicio) }],
-    perfil.zonasSensibles,
+    perfil,
     confirmaciones,
     bloqueados,
     propios,
