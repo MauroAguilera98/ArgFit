@@ -1,7 +1,7 @@
-// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15
+// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useId, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { nombreDe } from "../../catalogo/biblioteca";
 import { DIAS, type IdTipo } from "../../catalogo/plantillas";
@@ -23,6 +23,7 @@ import {
 } from "../../domain/dias";
 import {
   avisoDias,
+  avisoRecomendacion,
   DIAS_MAX,
   DIAS_MIN,
   diasRecomendados,
@@ -49,6 +50,7 @@ import type {
   VersionRutina,
 } from "../../domain/tipos";
 import { Goniometro } from "../../ui/Goniometro";
+import { IconoFlechaDerecha, IconoPersona, IconoPlanilla, IconoPulso, IconoTilde } from "../../ui/Iconos";
 import { boton, lista, pantalla } from "../estilos";
 import { DiasRutina } from "./DiasRutina";
 import { Recomendaciones } from "./Recomendaciones";
@@ -69,6 +71,8 @@ export type DatosPlan = {
   semanaActual?: { hechas: number; planificadas: number } | null;
   /** REQ-F4-18: los días lógicos de esta semana con una sesión de fuerza hecha (regla de F8, `sesionHecha`). */
   diasHechos?: readonly DiaLogico[];
+  /** REQ-F4-18 (D70): los días lógicos de esta semana con una sesión de movilidad o postura terminada. */
+  diasMovilidadHechos?: readonly DiaLogico[];
 };
 
 export type ServiciosPlan = {
@@ -92,6 +96,24 @@ type Props = {
 const nombre = (id: string, propios: readonly EjercicioPropio[] = []) => nombreDe(id, propios) ?? "un ejercicio tuyo";
 const enlace = { display: "inline-block", minHeight: 44, lineHeight: "44px" } as const;
 
+/** Tarjeta-botón (DES-D4-14): enlace de 44 px o más con ícono, título, una línea que explica y flecha. */
+function Atajo({ href, icono, titulo, texto }: { href: string; icono: ReactNode; titulo: string; texto: string }) {
+  const idTexto = useId();
+  const idTitulo = useId();
+  return (
+    <Link href={href} className="atajo" aria-labelledby={idTitulo} aria-describedby={idTexto}>
+      <span className="atajo-icono">{icono}</span>
+      <span className="atajo-texto">
+        <strong id={idTitulo}>{titulo}</strong>
+        <small id={idTexto}>{texto}</small>
+      </span>
+      <span className="atajo-flecha">
+        <IconoFlechaDerecha />
+      </span>
+    </Link>
+  );
+}
+
 function ElegirTipo({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
   const { perfil } = datos;
   const [dias, setDias] = useState(diasValidos(perfil.diasPorSemana) ? perfil.diasPorSemana : 3);
@@ -102,6 +124,12 @@ function ElegirTipo({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
   const [guardando, setGuardando] = useState(false);
   const rec = diasRecomendados(perfil.experiencia);
   const aviso = avisoDias(dias, perfil.experiencia);
+  const recomendacion = avisoRecomendacion(dias, perfil.experiencia);
+  // Al cambiar los días, la elección vuelve al tipo recomendado.
+  const cambiarDias = (n: number) => {
+    setDias(n);
+    setTipo(null);
+  };
   async function usar() {
     if (elegido === undefined || guardando) return;
     setGuardando(true);
@@ -117,49 +145,63 @@ function ElegirTipo({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
   return (
     <section aria-labelledby="titulo-tipos">
       <h2 id="titulo-tipos">Elegí tu tipo de rutina</h2>
-      <p>
-        Para tu nivel te recomendamos {rec.min === rec.max ? rec.min : `${rec.min} a ${rec.max}`} días por semana. Podés
-        elegir otra cantidad.
-      </p>
-      <label>
-        Días por semana{" "}
-        <select
-          style={{ minHeight: 44, fontSize: 16 }}
-          value={dias}
-          onChange={(ev) => {
-            setDias(Number(ev.target.value));
-            setTipo(null);
-          }}
+      <fieldset className="contador-dias">
+        <legend className="solo-lector">Días por semana</legend>
+        <button
+          type="button"
+          className="contador-boton"
+          aria-label="Menos días"
+          disabled={dias <= DIAS_MIN}
+          onClick={() => cambiarDias(dias - 1)}
         >
-          {Array.from({ length: DIAS_MAX - DIAS_MIN + 1 }, (_v, i) => i + DIAS_MIN).map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-        </select>
-      </label>
+          −
+        </button>
+        <output aria-live="polite">{dias}</output>
+        <span className="contador-unidad" aria-hidden="true">
+          {dias === 1 ? "día por semana" : "días por semana"}
+        </span>
+        <button
+          type="button"
+          className="contador-boton"
+          aria-label="Más días"
+          disabled={dias >= DIAS_MAX}
+          onClick={() => cambiarDias(dias + 1)}
+        >
+          +
+        </button>
+      </fieldset>
+      {recomendacion === null ? (
+        <p>Para tu nivel recomendamos {rec.min === rec.max ? rec.min : `${rec.min} a ${rec.max}`} días.</p>
+      ) : (
+        <div className="recomendacion">
+          <p>{recomendacion.texto}.</p>
+          <button type="button" onClick={() => cambiarDias(recomendacion.diasSugeridos)}>
+            Usar {recomendacion.diasSugeridos} {recomendacion.diasSugeridos === 1 ? "día" : "días"}
+          </button>
+        </div>
+      )}
       {aviso !== null && <p role="status">{aviso}</p>}
       <fieldset style={{ border: "none", padding: 0, margin: "12px 0" }}>
         <legend>
           Tipos de rutina para {dias} {dias === 1 ? "día" : "días"}
         </legend>
-        <ul style={lista}>
+        <ul className="opciones-tipo">
           {tipos.map((t, i) => (
             <li key={t.id}>
-              <label style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "flex-start" }}>
-                <input
-                  type="radio"
-                  name="tipo"
-                  checked={elegido === t.id}
-                  onChange={() => setTipo(t.id)}
-                  style={{ width: 24, height: 24 }}
-                />
-                <span>
+              <label className="opcion" data-elegida={elegido === t.id}>
+                <input type="radio" name="tipo" checked={elegido === t.id} onChange={() => setTipo(t.id)} />
+                <span className="opcion-texto">
                   <strong>{t.nombre}</strong>
                   {i === 0 ? " (recomendado)" : ""}
-                  <br />
-                  {t.sesiones.map((s, k) => `Día ${k + 1}: ${nombreDia(s)}`).join(" · ")}
+                  <span className="opcion-dias">
+                    {t.sesiones.map((s, k) => `Día ${k + 1}: ${nombreDia(s)}`).join(" · ")}
+                  </span>
                 </span>
+                {elegido === t.id && (
+                  <span className="opcion-tilde" aria-hidden="true">
+                    <IconoTilde />
+                  </span>
+                )}
               </label>
             </li>
           ))}
@@ -170,33 +212,34 @@ function ElegirTipo({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
           <strong>{MENSAJE_ERROR_GUARDAR}</strong>
         </p>
       )}
-      <button className="primario" type="button" style={boton} onClick={() => void usar()} disabled={guardando}>
+      <button className="primario ancho-completo" type="button" onClick={() => void usar()} disabled={guardando}>
         Usar este plan
-      </button>{" "}
-      <Link href="/plan/rutina" style={enlace}>
-        Armar mi propia rutina
-      </Link>
+      </button>
+      <div className="atajos">
+        <Atajo
+          href="/plan/rutina"
+          icono={<IconoPlanilla />}
+          titulo="Armar mi propia rutina"
+          texto="Elegí tus ejercicios y tus días."
+        />
+      </div>
     </section>
   );
 }
 
 const nombreDia = (id: string) => DIAS[id as keyof typeof DIAS]?.nombre ?? id;
 
-/** Lo que se ve debajo de cada letra (entra en 44 px); el lector de pantalla oye el estado completo. */
-const ESTADO_CORTO: Record<EstadoDia, string> = {
-  hecha: "hecha",
-  hoy: "hoy",
-  pendiente: "falta",
+/** Lo que se ve debajo de cada letra: solo "hecho" y "pasó"; el lector de pantalla oye el estado completo (D70). */
+const ESTADO_CORTO: Partial<Record<EstadoDia, string>> = {
+  hecha: "hecho",
   "ya pasó": "pasó",
-  descanso: "libre",
-  "movilidad opcional": "mov.",
 };
 
 const INICIAL_DIA = ["L", "M", "X", "J", "V", "S", "D"] as const;
 
 /** REQ-F4-18: la semana en una fila de siete días, con el estado de cada uno escrito (no solo de color). */
 function SemanaCompacta({ datos }: Pick<Props, "datos">) {
-  const { vigente, ahora, diasHechos = [] } = datos;
+  const { vigente, ahora, diasHechos = [], diasMovilidadHechos = [] } = datos;
   if (vigente === null) return null;
   const hoy = diaLogico(ahora);
   const vista = vistaSemana(semanaDe(ahora), vigente.plan, diasDeMovilidadDelPlan(vigente.plan));
@@ -205,7 +248,7 @@ function SemanaCompacta({ datos }: Pick<Props, "datos">) {
       <h2 id="titulo-semana-corta">Esta semana</h2>
       <ol className="semana-corta">
         {vista.map((d) => {
-          const estado = estadoDeDia(d, hoy, diasHechos);
+          const estado = estadoDeDia(d, hoy, diasHechos, diasMovilidadHechos);
           return (
             <li
               key={d.diaLogico}
@@ -217,7 +260,7 @@ function SemanaCompacta({ datos }: Pick<Props, "datos">) {
                 {INICIAL_DIA[d.numero - 1]}
               </span>
               <span className="semana-estado" aria-hidden="true">
-                {ESTADO_CORTO[estado]}
+                {ESTADO_CORTO[estado] ?? ""}
               </span>
             </li>
           );
@@ -392,11 +435,14 @@ function Movilidad({ datos }: Pick<Props, "datos">) {
           <li>Bloque de {minutosDe(bloque.duracionSeg)} min al final de la sesión de fuerza más corta</li>
         )}
       </ul>
-      <p>
-        <Link href="/sesion/movilidad" style={enlace}>
-          Hacer una sesión de movilidad
-        </Link>
-      </p>
+      <div className="atajos">
+        <Atajo
+          href="/sesion/movilidad"
+          icono={<IconoPersona />}
+          titulo="Hacer una sesión de movilidad"
+          texto="Una sesión corta de movilidad y postura, cuando quieras."
+        />
+      </div>
       <p>Si no las hacés, tu semana igual cuenta como cumplida con tus sesiones de fuerza.</p>
     </section>
   );
@@ -449,13 +495,21 @@ export function Plan({ datos, servicios, avisos, alAceptarNueva }: Props) {
           <Seguir datos={datos} />
         </>
       )}
-      <nav style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-        <Link href={vigente?.origen === "propia" ? "/plan/rutinas" : "/plan/rutina"} style={enlace}>
-          Mi rutina propia
-        </Link>
-        <Link href="/evaluacion" style={enlace}>
-          Test de movilidad y postura
-        </Link>
+      <nav aria-label="Atajos" className="atajos">
+        {vigente !== null && (
+          <Atajo
+            href={vigente.origen === "propia" ? "/plan/rutinas" : "/plan/rutina"}
+            icono={<IconoPlanilla />}
+            titulo="Mi rutina propia"
+            texto="Mirá, creá o editá tus rutinas."
+          />
+        )}
+        <Atajo
+          href="/evaluacion"
+          icono={<IconoPulso />}
+          titulo="Test de movilidad y postura"
+          texto="Medí cómo estás para armar tu calentamiento."
+        />
       </nav>
     </main>
   );

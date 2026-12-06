@@ -1,4 +1,4 @@
-// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15
+// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-072 · TST-F4-073 · TASK-F4-12
 import { describe, expect, it } from "vitest";
 import {
   type DiaDeLaSemana,
@@ -32,9 +32,24 @@ describe("estadoDeDia", () => {
   it("TST-F4-048 un día de fuerza anterior sin hacer es 'ya pasó', no 'pendiente'", () => {
     expect(estadoDeDia(dia(1, 0), HOY, [])).toBe("ya pasó");
   });
-  it("TST-F4-047 sin fuerza: descanso o movilidad opcional", () => {
+  it("TST-F4-047 sin fuerza: descanso o, de hoy en adelante, movilidad opcional", () => {
     expect(estadoDeDia(dia(6, null), HOY, [])).toBe("descanso");
-    expect(estadoDeDia(dia(2, null, true), HOY, [])).toBe("movilidad opcional");
+    expect(estadoDeDia(dia(3, null, true), HOY, [])).toBe("movilidad opcional");
+    expect(estadoDeDia(dia(5, null, true), HOY, [])).toBe("movilidad opcional");
+  });
+  it("TST-F4-072 un día sin fuerza con una sesión de movilidad hecha es 'hecha'", () => {
+    expect(estadoDeDia(dia(2, null, true), HOY, [], ["2026-12-02" as DiaLogico])).toBe("hecha");
+    // También si esa movilidad no estaba entre los días propuestos.
+    expect(estadoDeDia(dia(6, null), HOY, [], ["2026-12-06" as DiaLogico])).toBe("hecha");
+  });
+  it("TST-F4-073 un día de movilidad opcional anterior a hoy y sin hacer es 'ya pasó', no 'movilidad opcional'", () => {
+    expect(estadoDeDia(dia(2, null, true), HOY, [])).toBe("ya pasó");
+    expect(estadoDeDia(dia(2, null, true), HOY, [], ["2026-12-01" as DiaLogico])).toBe("ya pasó");
+    // Un día de descanso que pasó no es "ya pasó": nada estaba planificado.
+    expect(estadoDeDia(dia(2, null), HOY, [])).toBe("descanso");
+  });
+  it("TST-F4-072 la movilidad hecha no cuenta como la sesión de fuerza de ese día", () => {
+    expect(estadoDeDia(dia(1, 0), HOY, [], ["2026-12-01" as DiaLogico])).toBe("ya pasó");
   });
 });
 

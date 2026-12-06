@@ -1,4 +1,4 @@
-// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-12 · REQ-F4-18 · TST-F4-047 · TASK-D4-15 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-030 · TASK-F4-02
+// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-12 · REQ-F4-18 · TST-F4-047 · TASK-D4-15 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-030 · TASK-F4-02 · TST-F4-072 · TST-F4-073 · TASK-F4-12
 // Días de la semana (DES-F4-03): los propuestos por defecto, qué sesión cae cada día, mover una sesión dentro de la misma
 // semana y qué día es "hoy". Funciones puras: la hora entra como argumento. [SUPUESTO] los días de `Plan.diasSemana` son
 // 1 = lunes … 7 = domingo (el fixture de la migración usa 1 a 7).
@@ -139,10 +139,21 @@ export type EstadoDia = "hecha" | "hoy" | "pendiente" | "ya pasó" | "descanso" 
 
 /**
  * Estado de un día de la semana para la fila compacta (REQ-F4-18). Un día de fuerza con la sesión hecha es "hecha"; sin
- * hacer es "hoy", "pendiente" (futuro) o "ya pasó". Los demás son descanso o movilidad opcional.
+ * hacer es "hoy", "pendiente" (futuro) o "ya pasó". Un día sin fuerza con una sesión de movilidad o postura hecha
+ * (`hechosMovilidad`) es "hecha"; sin hacer, la movilidad opcional es "ya pasó" si el día es anterior a hoy y
+ * "movilidad opcional" si es hoy o futuro (D70); los demás son descanso.
  */
-export function estadoDeDia(dia: DiaDeLaSemana, hoy: DiaLogico, hechos: readonly DiaLogico[]): EstadoDia {
-  if (dia.fuerza === null) return dia.movilidad ? "movilidad opcional" : "descanso";
+export function estadoDeDia(
+  dia: DiaDeLaSemana,
+  hoy: DiaLogico,
+  hechos: readonly DiaLogico[],
+  hechosMovilidad: readonly DiaLogico[] = [],
+): EstadoDia {
+  if (dia.fuerza === null) {
+    if (hechosMovilidad.includes(dia.diaLogico)) return "hecha";
+    if (!dia.movilidad) return "descanso";
+    return dia.diaLogico < hoy ? "ya pasó" : "movilidad opcional";
+  }
   if (hechos.includes(dia.diaLogico)) return "hecha";
   if (dia.diaLogico === hoy) return "hoy";
   return dia.diaLogico < hoy ? "ya pasó" : "pendiente";

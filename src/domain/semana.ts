@@ -1,4 +1,4 @@
-// REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TASK-D3-08
+// REQ-F4-18 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TASK-D3-08
 // Semana cumplida, racha y pausas (DES-D3-07). Funciones puras: la hora entra como argumento.
 // [SUPUESTO] `ahora` en `racha` y `validarPausa` es la hora que decide el llamador: para la racha, la hora efectiva
 // `máx(ahora, meta.maxAhora)` (DES-D3, reglas comunes); para validar una pausa nueva, la hora real del dispositivo.
@@ -39,6 +39,25 @@ export function sesionHecha(sesion: Sesion, series: readonly Serie[]): boolean {
   if (sesion.tipo !== "fuerza") return false;
   if (sesion.estado !== "completa" && sesion.estado !== "incompleta") return false;
   return series.some((s) => s.sesionId === sesion.id && (!s.calentamiento || dolorDeCorte(s)));
+}
+
+/**
+ * Días lógicos de la semana que abre el lunes `semana` con una sesión de movilidad o postura terminada (REQ-F4-18, D70).
+ * Terminada = completa, o incompleta con al menos un ejercicio marcado como hecho; una en curso o vacía no cuenta.
+ * Sin repetir y ordenados.
+ */
+export function diasConMovilidadHecha(semana: DiaLogico, sesiones: readonly Sesion[]): DiaLogico[] {
+  const ultimo = sumarDias(semana, 6);
+  const dias = sesiones
+    .filter(
+      (s) =>
+        s.tipo !== "fuerza" &&
+        s.diaLogico >= semana &&
+        s.diaLogico <= ultimo &&
+        (s.estado === "completa" || (s.estado === "incompleta" && s.marcasHecho.length > 0)),
+    )
+    .map((s) => s.diaLogico);
+  return [...new Set(dias)].sort();
 }
 
 export type HechosSemana = { sesiones: readonly Sesion[]; series: readonly Serie[]; planes: readonly Plan[] };

@@ -1,4 +1,4 @@
-// REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TASK-D4-01 · TASK-D4-12 · DES-D4-01
+// REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TASK-D4-01 · TASK-D4-12 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · DES-D4-01
 // Contraste AA (PAR-64) de los tokens de tema.css, en claro y oscuro. Lee la hoja: si alguien cambia un color, el test lo ve.
 import { describe, expect, it } from "vitest";
 import css from "./tema.css?raw";
@@ -53,6 +53,14 @@ const PARES: [string, string, number][] = [
   ["bien", "superficie", 4.5],
 ];
 
+// TST-F4-072: la semana compacta, "hecho" en verde y "pasó" en rojo; la letra gris de los demás días ya está arriba y
+// el borde de hoy (--texto) se apoya en la tarjeta (--superficie).
+const PARES_SEMANA: [string, string, number][] = [
+  ["sobre-exito", "exito", 4.5],
+  ["sobre-peligro", "peligro", 4.5],
+  ["texto", "superficie", 4.5],
+];
+
 describe("TST-F1-027 contraste AA de los tokens", () => {
   it("TST-F1-027 el oscuro forzado y el oscuro del dispositivo usan los mismos colores", () => {
     expect(oscuroMedia).toEqual(oscuroForzado);
@@ -77,6 +85,30 @@ describe("TST-F1-027 contraste AA de los tokens", () => {
       expect(fallas).toEqual([]);
     });
   }
+
+  for (const [nombre, tokens] of [
+    ["claro", claro],
+    ["oscuro", oscuroForzado],
+  ] as const) {
+    it(`TST-F4-072 tema ${nombre}: "hecho" y "pasó" de la semana cumplen 4,5:1 y el borde de hoy se ve`, () => {
+      const fallas: string[] = [];
+      for (const [frente, fondo, minimo] of PARES_SEMANA) {
+        const a = tokens[frente];
+        const b = tokens[fondo];
+        if (!a || !b) {
+          fallas.push(`falta --${frente} o --${fondo}`);
+          continue;
+        }
+        const c = contraste(a, b);
+        if (c < minimo) fallas.push(`--${frente} sobre --${fondo}: ${c.toFixed(2)} < ${minimo}`);
+      }
+      expect(fallas).toEqual([]);
+    });
+  }
+
+  it("TST-F4-073 un texto claro sobre verde claro se detecta como contraste insuficiente (borde rechazado)", () => {
+    expect(contraste("#ffffff", "#6fd69a")).toBeLessThan(4.5);
+  });
 
   it("TST-F1-027 el borde de un control con poco contraste se detecta (borde rechazado)", () => {
     expect(contraste("#e5e7eb", "#ffffff")).toBeLessThan(3);

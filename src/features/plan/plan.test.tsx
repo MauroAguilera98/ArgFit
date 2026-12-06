@@ -1,12 +1,16 @@
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10
-// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06
+// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06 · REQ-F4-12 · REQ-F4-13 · REQ-F4-24 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-074 · TST-F4-075 · TST-F4-076 · TST-F4-077 · TASK-F4-12
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nombreDe } from "../../catalogo/biblioteca";
+import { diasPropuestos } from "../../domain/dias";
+import { avisoRecomendacion, DIAS_MAX, DIAS_MIN, tiposPara } from "../../domain/plan";
 import { aceptar } from "../../domain/recomendaciones";
 import type { Plan as PlanGuardado, VersionRutina } from "../../domain/tipos";
+import css from "../../ui/tema.css?raw";
+import { MENSAJE_GUARDAR_DIAS } from "./DiasRutina";
 import { type DatosPlan, Plan, pasoSiguiente, type ServiciosPlan } from "./Plan";
 import { RutinaPropia } from "./RutinaPropia";
 
@@ -225,16 +229,22 @@ describe("sesión de hoy y semana de un vistazo (REQ-F4-18)", () => {
   const conDos = (o: Partial<DatosPlan> = {}) =>
     datos({ vigente: { origen: "propia", tipo: null, version: dosDias, plan: planDos }, ...o });
 
-  it("TST-F4-047 la tarjeta de hoy trae etiqueta, minutos, cantidad de ejercicios y el botón; la semana marca hecha y hoy", () => {
+  it("TST-F4-047 la tarjeta de hoy trae etiqueta, minutos, cantidad de ejercicios y el botón; la semana dice hecho y marca hoy con borde, sin texto de estado", () => {
     verPlan(conDos({ diasHechos: ["2026-11-30"] }));
     const hoy = screen.getByRole("region", { name: /Sesión de hoy: Día B/ });
     expect(within(hoy).getByText("Fuerza")).toBeInTheDocument();
     expect(hoy).toHaveTextContent(/\d+ min · 3 ejercicios/);
     expect(within(hoy).getByRole("link", { name: "Empezar sesión" })).toHaveAttribute("href", "/sesion");
     const semana = screen.getByRole("region", { name: "Esta semana" });
-    expect(within(semana).getByLabelText("lunes: hecha")).toBeInTheDocument();
-    expect(within(semana).getByLabelText("miércoles: hoy")).toHaveAttribute("aria-current", "date");
+    const lunes = within(semana).getByLabelText("lunes: hecha");
+    expect(lunes).toHaveTextContent("hecho");
+    const miercoles = within(semana).getByLabelText("miércoles: hoy");
+    expect(miercoles).toHaveAttribute("aria-current", "date");
     expect(within(semana).getByLabelText("sábado: descanso")).toBeInTheDocument();
+    // Sin texto de estado: hoy, el descanso y lo pendiente solo llevan su letra.
+    expect(miercoles).toHaveTextContent(/^X$/);
+    expect(within(semana).getByLabelText("sábado: descanso")).toHaveTextContent(/^S$/);
+    expect(semana.textContent ?? "").not.toMatch(/falta|libre|mov\.|hoy/);
   });
 
   it("TST-F4-048 con la sesión terminada no se ofrece empezarla; en curso, el botón la retoma", () => {
@@ -262,6 +272,11 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
   const conDos = (p: PlanGuardado = planDos) =>
     datos({ vigente: { origen: "propia", tipo: null, version: dosSesiones, plan: p } });
   const seccion = () => screen.getByRole("region", { name: "Días de tu rutina" });
+  const botonPanel = () => within(seccion()).getByRole("button", { name: /^Movilidad y postura \(opcional\)/ });
+  const abrirPanel = () => {
+    fireEvent.click(botonPanel());
+    return within(seccion()).getByRole("group", { name: "Días de movilidad y postura" });
+  };
 
   it("TST-F4-049 cada sesión tiene su selector de día y se guardan en orden", async () => {
     const s = servicios();
@@ -285,7 +300,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
   it("TST-F4-051 la movilidad puede repetir un día de fuerza y se guarda ordenada", async () => {
     const s = servicios();
     verPlan(conDos({ ...planDos, diasMovilidad: [] }), s);
-    const caja = within(seccion()).getByRole("group", { name: /Movilidad y postura/ });
+    const caja = abrirPanel();
     fireEvent.click(within(caja).getByLabelText("sábado"));
     fireEvent.click(within(caja).getByLabelText("lunes"));
     fireEvent.click(screen.getByRole("button", { name: "Guardar movilidad y postura" }));
@@ -294,7 +309,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
 
   it("TST-F4-052 sin días elegidos se ven marcados los propuestos", () => {
     verPlan(conDos());
-    const caja = within(seccion()).getByRole("group", { name: /Movilidad y postura/ });
+    const caja = abrirPanel();
     expect(within(caja).getByLabelText("martes")).toBeChecked();
     expect(within(caja).getByLabelText("lunes")).not.toBeChecked();
   });
@@ -302,10 +317,56 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
   it("TST-F4-053 sin ningún día marcado se guarda la lista vacía", async () => {
     const s = servicios();
     verPlan(conDos({ ...planDos, diasMovilidad: [2] }), s);
-    const caja = within(seccion()).getByRole("group", { name: /Movilidad y postura/ });
+    const caja = abrirPanel();
     fireEvent.click(within(caja).getByLabelText("martes"));
     fireEvent.click(screen.getByRole("button", { name: "Guardar movilidad y postura" }));
     await waitFor(() => expect(s.guardarMovilidad).toHaveBeenCalledWith([]));
+  });
+
+  it("TST-F4-074 el panel entra cerrado, se abre con un toque y su título resume los días; al guardar se cierra y los días siguen marcados", async () => {
+    const s = servicios();
+    verPlan(conDos({ ...planDos, diasMovilidad: [] }), s);
+    const boton = botonPanel();
+    expect(boton).toHaveAttribute("aria-expanded", "false");
+    expect(boton).toHaveTextContent("· sin días");
+    const panel = document.getElementById(boton.getAttribute("aria-controls") ?? "");
+    expect(panel).toHaveAttribute("hidden");
+    const caja = abrirPanel();
+    expect(botonPanel()).toHaveAttribute("aria-expanded", "true");
+    expect(panel).not.toHaveAttribute("hidden");
+    fireEvent.click(within(caja).getByLabelText("lunes"));
+    fireEvent.click(within(caja).getByLabelText("sábado"));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar movilidad y postura" }));
+    await waitFor(() => expect(s.guardarMovilidad).toHaveBeenCalledWith([1, 6]));
+    await waitFor(() => expect(botonPanel()).toHaveAttribute("aria-expanded", "false"));
+    expect(botonPanel()).toHaveTextContent("· lunes y sábado");
+    expect(panel).toHaveAttribute("hidden");
+    const reabierta = abrirPanel();
+    expect(within(reabierta).getByLabelText("lunes")).toBeChecked();
+    expect(within(reabierta).getByLabelText("sábado")).toBeChecked();
+    expect(within(reabierta).getByLabelText("martes")).not.toBeChecked();
+  });
+
+  it("TST-F4-075 si el guardado de la movilidad falla, el panel sigue abierto con los días y el error, y no dice que se guardó", async () => {
+    const s = servicios();
+    (s.guardarMovilidad as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("x"));
+    verPlan(conDos({ ...planDos, diasMovilidad: [] }), s);
+    const caja = abrirPanel();
+    fireEvent.click(within(caja).getByLabelText("lunes"));
+    fireEvent.click(within(caja).getByLabelText("sábado"));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar movilidad y postura" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_GUARDAR_DIAS);
+    expect(botonPanel()).toHaveAttribute("aria-expanded", "true");
+    expect(botonPanel()).toHaveTextContent("· sin días");
+    expect(within(caja).getByLabelText("lunes")).toBeChecked();
+    expect(within(caja).getByLabelText("sábado")).toBeChecked();
+    expect(screen.queryByText("Días de movilidad y postura guardados.")).toBeNull();
+  });
+
+  it("TST-F4-074 hay 24 px de espacio entre las sesiones y 'Guardar días de la rutina'", () => {
+    verPlan(conDos());
+    expect(screen.getByRole("button", { name: "Guardar días de la rutina" })).toHaveClass("dias-rutina-guardar");
+    expect(css).toMatch(/\.dias-rutina-guardar\s*\{[^}]*margin-top:\s*24px/);
   });
 
   const sesionesMovilidad = () => {
@@ -335,5 +396,186 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     verPlan(conDos(), s);
     fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos guardar los días");
+  });
+});
+
+describe("elegir el tipo de rutina (REQ-F4-12, REQ-F4-13, D70)", () => {
+  const avanzado: DatosPlan["perfil"] = { ...perfilBase, experiencia: "avanzado", diasPorSemana: 3 };
+  const sinPlan = (perfil = avanzado) => datos({ vigente: null, perfil });
+  const contador = () => screen.getByRole("group", { name: "Días por semana" }).querySelector("output");
+  const radios = () => screen.getAllByRole("radio") as HTMLInputElement[];
+  const tarjeta = (r: HTMLInputElement) => r.closest("label.opcion") as HTMLElement;
+
+  it("TST-F4-070 el contador arranca en los días del perfil, sin selector, y las tarjetas muestran los tipos con la elegida marcada con tilde", () => {
+    verPlan(sinPlan());
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(contador()).toHaveTextContent("3");
+    expect(contador()).toHaveAttribute("aria-live", "polite");
+    const tipos = tiposPara(3, "avanzado");
+    expect(radios()).toHaveLength(tipos.length);
+    const marcados = radios().filter((r) => r.checked);
+    expect(marcados).toHaveLength(1);
+    expect(tarjeta(radios()[0] as HTMLInputElement)).toHaveTextContent("(recomendado)");
+    // Solo la elegida lleva tilde y borde de acento.
+    for (const r of radios()) {
+      expect(tarjeta(r).querySelector("svg") !== null).toBe(r.checked);
+      expect(tarjeta(r).dataset.elegida).toBe(String(r.checked));
+    }
+    expect(css).toMatch(/\.opcion\[data-elegida="true"\]\s*\{[^}]*var\(--acento\)/);
+  });
+
+  it("TST-F4-070 al tocar + el contador sube, las tarjetas son las de los nuevos días y la elección vuelve al recomendado", () => {
+    verPlan(sinPlan());
+    fireEvent.click(radios()[1] as HTMLInputElement);
+    expect(radios()[1]?.checked).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Más días" }));
+    expect(contador()).toHaveTextContent("4");
+    expect(radios()).toHaveLength(tiposPara(4, "avanzado").length);
+    expect(radios()[0]?.checked).toBe(true);
+    expect(radios().filter((r) => r.checked)).toHaveLength(1);
+  });
+
+  it("TST-F4-071 con 3 días y nivel avanzado hay una sola frase con 'Usar 4 días'; 'Usar este plan' guarda con 3 y 'Usar 4 días' pasa el contador a 4", async () => {
+    const s = servicios();
+    verPlan(sinPlan(), s);
+    const aviso = avisoRecomendacion(3, "avanzado");
+    if (aviso === null) throw new Error("el aviso debería existir");
+    expect(screen.getAllByText(/recomendamos/)).toHaveLength(1);
+    expect(screen.getByText(`${aviso.texto}.`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Usar este plan" }));
+    await waitFor(() =>
+      expect(s.elegirPlantilla).toHaveBeenCalledWith(tiposPara(3, "avanzado")[0]?.id, diasPropuestos(3)),
+    );
+    fireEvent.click(screen.getByRole("button", { name: `Usar ${aviso.diasSugeridos} días` }));
+    expect(contador()).toHaveTextContent(String(aviso.diasSugeridos));
+    expect(screen.queryByRole("button", { name: /^Usar \d/ })).toBeNull();
+    expect(screen.getAllByText(/recomendamos/)).toHaveLength(1);
+  });
+
+  it("TST-F4-071 el + no pasa del máximo ni el − baja del mínimo", () => {
+    verPlan(sinPlan());
+    const menos = screen.getByRole("button", { name: "Menos días" });
+    const mas = screen.getByRole("button", { name: "Más días" });
+    for (let i = 0; i < 10; i++) fireEvent.click(menos);
+    expect(contador()).toHaveTextContent(String(DIAS_MIN));
+    expect(menos).toBeDisabled();
+    expect(mas).toBeEnabled();
+    for (let i = 0; i < 10; i++) fireEvent.click(mas);
+    expect(contador()).toHaveTextContent(String(DIAS_MAX));
+    expect(mas).toBeDisabled();
+    expect(menos).toBeEnabled();
+  });
+
+  it("TST-F4-071 con los días dentro del rango no hay botón 'Usar N días' y la frase es la del rango", () => {
+    verPlan(sinPlan({ ...avanzado, diasPorSemana: 5 }));
+    expect(screen.queryByRole("button", { name: /^Usar \d/ })).toBeNull();
+    expect(screen.getAllByText(/recomendamos/)).toHaveLength(1);
+    expect(screen.getByText(/Para tu nivel recomendamos 4 a 6 días/)).toBeInTheDocument();
+  });
+
+  it("TST-F4-029 un principiante con 6 días sigue viendo el aviso de empezar con menos y puede seguir igual", async () => {
+    const s = servicios();
+    verPlan(sinPlan({ ...perfilBase, experiencia: "principiante", diasPorSemana: 6 }), s);
+    expect(screen.getAllByRole("status").some((e) => /conviene empezar con menos/.test(e.textContent ?? ""))).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Usar este plan" }));
+    await waitFor(() => expect(s.elegirPlantilla).toHaveBeenCalled());
+  });
+});
+
+describe("atajos como tarjetas (REQ-F4-24, D70)", () => {
+  it("TST-F4-076 con plan ve las tres tarjetas-botón con ícono, título y explicación, y cada una lleva a su pantalla", () => {
+    verPlan(datos());
+    const destinos = {
+      "Hacer una sesión de movilidad": "/sesion/movilidad",
+      "Mi rutina propia": "/plan/rutinas",
+      "Test de movilidad y postura": "/evaluacion",
+    };
+    for (const [titulo, href] of Object.entries(destinos)) {
+      const a = screen.getByRole("link", { name: titulo });
+      expect(a).toHaveAttribute("href", href);
+      expect(a).toHaveClass("atajo");
+      expect(a.querySelector("svg")).not.toBeNull();
+      const explicacion = document.getElementById(a.getAttribute("aria-describedby") ?? "");
+      expect((explicacion?.textContent ?? "").length).toBeGreaterThan(0);
+      expect(a).toContainElement(explicacion);
+    }
+    expect(css).toMatch(/a\.atajo\s*\{[^}]*min-height:\s*(4[4-9]|[5-9]\d)px/);
+  });
+
+  it("TST-F4-077 sin plan ve 'Armar mi propia rutina' como tarjeta-botón y no 'Hacer una sesión de movilidad'", () => {
+    verPlan(datos({ vigente: null }));
+    const armar = screen.getByRole("link", { name: "Armar mi propia rutina" });
+    expect(armar).toHaveClass("atajo");
+    expect(armar).toHaveAttribute("href", "/plan/rutina");
+    expect(screen.queryByRole("link", { name: "Hacer una sesión de movilidad" })).toBeNull();
+  });
+});
+
+describe("la semana con hecho y pasó (REQ-F4-18, D70)", () => {
+  // Hoy jueves 3 de diciembre: fuerza lunes, miércoles y viernes; movilidad opcional el martes.
+  const JUEVES = new Date(2026, 11, 3, 12, 0).getTime();
+  const v: VersionRutina = {
+    id: "v1",
+    rutinaId: "r1",
+    creadaEn: 1,
+    dias: ["Push A", "Pull A", "Piernas A"].map((nombre) => ({ nombre, ejercicios: [ej("EJ-025")] })),
+  };
+  const conMov = (o: Partial<DatosPlan> = {}) =>
+    datos({
+      vigente: {
+        origen: "propia",
+        tipo: null,
+        version: v,
+        plan: { ...plan, diasSemana: [1, 3, 5], diasMovilidad: [2] },
+      },
+      ahora: JUEVES,
+      diasHechos: ["2026-11-30"],
+      ...o,
+    });
+  const celdas = () => within(screen.getByRole("region", { name: "Esta semana" })).getAllByRole("listitem");
+
+  it("TST-F4-072 lunes y martes dicen hecho en verde, el miércoles pasó en rojo y el resto queda en blanco con solo su letra; el jueves lleva el borde de hoy", () => {
+    verPlan(conMov({ diasMovilidadHechos: ["2026-12-01"] }));
+    const [lun, mar, mie, jue, vie, sab, dom] = celdas() as HTMLElement[];
+    for (const c of [lun, mar]) {
+      expect(c?.dataset.estado).toBe("hecha");
+      expect(c).toHaveTextContent(/hecho$/);
+    }
+    expect(mie?.dataset.estado).toBe("ya pasó");
+    expect(mie).toHaveTextContent(/pasó$/);
+    for (const c of [jue, vie, sab, dom]) expect(c?.textContent ?? "").toMatch(/^[JVSD]$/);
+    expect(jue).toHaveAttribute("aria-current", "date");
+    expect(celdas().filter((c) => c.hasAttribute("aria-current"))).toHaveLength(1);
+    expect(css).toMatch(/data-estado="hecha"\]\s*\{[^}]*var\(--exito\)/);
+    expect(css).toMatch(/data-estado="ya pasó"\]\s*\{[^}]*var\(--peligro\)/);
+  });
+
+  it("TST-F4-073 con el martes de movilidad sin hacer dice pasó y no mov; cada día dice su estado completo en el nombre accesible", () => {
+    verPlan(conMov());
+    const [, mar] = celdas() as [HTMLElement, HTMLElement];
+    expect(mar.dataset.estado).toBe("ya pasó");
+    expect(mar).toHaveTextContent(/pasó$/);
+    expect(mar.textContent).not.toMatch(/mov/i);
+    expect(screen.getByLabelText("martes: ya pasó")).toBeInTheDocument();
+    expect(screen.getByLabelText("viernes: pendiente")).toBeInTheDocument();
+    expect(screen.getByLabelText("sábado: descanso")).toBeInTheDocument();
+    for (const c of celdas()) expect(c.getAttribute("aria-label") ?? "").toMatch(/^\p{L}+: [\p{L} ]+/u);
+  });
+
+  it("TST-F4-073 una movilidad opcional de hoy o de más adelante sigue como 'movilidad opcional', sin texto visible", () => {
+    verPlan(
+      conMov({
+        vigente: {
+          origen: "propia",
+          tipo: null,
+          version: v,
+          plan: { ...plan, diasSemana: [1, 3, 5], diasMovilidad: [4, 6] },
+        },
+      }),
+    );
+    expect(screen.getByLabelText(/^jueves: movilidad opcional/)).toHaveTextContent(/^J$/);
+    expect(screen.getByLabelText("sábado: movilidad opcional")).toHaveTextContent(/^S$/);
   });
 });

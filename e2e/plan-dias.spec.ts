@@ -1,4 +1,4 @@
-// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-051 · TASK-F4-07
+// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-051 · TASK-F4-07 · TST-F4-074 · TASK-F4-12
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
 
@@ -18,13 +18,20 @@ test("TST-F4-049 TST-F4-051 el día de cada sesión y la movilidad se guardan y 
   await seccion.getByRole("button", { name: "Guardar días de la rutina" }).click();
   await expect(seccion.getByText("Días de la rutina guardados.")).toBeVisible();
   // La movilidad repite el primer día de fuerza (martes) y suma el domingo.
-  const caja = seccion.getByRole("group", { name: /Movilidad y postura/ });
+  // El panel de movilidad y postura entra cerrado (REQ-F4-11, D70): se abre antes de marcar los días.
+  const encabezado = seccion.getByRole("button", { name: /^Movilidad y postura \(opcional\)/ });
+  await expect(encabezado).toHaveAttribute("aria-expanded", "false");
+  await encabezado.click();
+  const caja = seccion.getByRole("group", { name: "Días de movilidad y postura" });
   for (const dia of ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]) {
     const marca = caja.getByLabel(dia);
     if ((await marca.isChecked()) !== (dia === "martes" || dia === "domingo")) await marca.click();
   }
   await seccion.getByRole("button", { name: "Guardar movilidad y postura" }).click();
   await expect(seccion.getByText("Días de movilidad y postura guardados.")).toBeVisible();
+  // Al guardar con éxito el panel se cierra y su título resume los días.
+  await expect(encabezado).toHaveAttribute("aria-expanded", "false");
+  await expect(encabezado).toContainText("martes y domingo");
   await page.reload();
   await expect(page.getByRole("region", { name: "Días de tu rutina" }).getByLabel(/^Sesión 1:/)).toHaveValue("2");
   const planes = await leerFilas(page, "plan");
