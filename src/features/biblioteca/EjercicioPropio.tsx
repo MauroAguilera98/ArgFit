@@ -4,7 +4,7 @@
 import { type FormEvent, useRef, useState } from "react";
 import { PATRONES_FUERZA, ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { MENSAJE_PASO, NOMBRE_PROPIO_MAX, parsearKg, validarPaso } from "../../data/ajustes";
-import { ZONA_NINGUNA } from "../../domain/puedeEntrenar";
+import { MENSAJE_ERROR_GUARDAR, ZONA_NINGUNA } from "../../domain/puedeEntrenar";
 import type { EjercicioPropio, ModoEjercicio, TipoSesion } from "../../domain/tipos";
 import { boton, campo, pantalla } from "../estilos";
 
@@ -55,6 +55,8 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
   const [errorNombre, setErrorNombre] = useState<string | null>(null);
   const [errorPaso, setErrorPaso] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  /** El último guardado falló: se avisa y el formulario queda como estaba para reintentar (mismo id). */
+  const [fallo, setFallo] = useState(false);
   const refNombre = useRef<HTMLInputElement>(null);
   const refPaso = useRef<HTMLInputElement>(null);
   const refZonas = useRef<HTMLFieldSetElement>(null);
@@ -92,6 +94,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
     if (faltan.has("zonas")) return void refZonas.current?.focus();
     if (!paso.ok || zonas === null) return;
     setGuardando(true);
+    setFallo(false);
     try {
       await alGuardar({
         id,
@@ -103,6 +106,8 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
         paso: paso.centesimas,
         zonasCargaAlta: zonas.length === 0 ? [ZONA_NINGUNA] : zonas,
       });
+    } catch {
+      setFallo(true);
     } finally {
       setGuardando(false);
     }
@@ -226,6 +231,11 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
         <div aria-live="polite" style={{ position: "absolute", left: -9999 }}>
           {resumen === "" ? "" : `Falta responder: ${resumen}`}
         </div>
+        {fallo && (
+          <p role="alert">
+            <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+          </p>
+        )}
         <button className="primario" type="submit" style={boton}>
           Guardar
         </button>

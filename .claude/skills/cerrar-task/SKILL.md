@@ -12,14 +12,14 @@ TASK de este cierre: $ARGUMENTS
 
 Dos preguntas distintas de `claude/agentes.md`:
 - **¿Se cierra sola?** (§1.3.1) Solo si la columna *Crítico* dice `no` **y** no toca datos personales o de salud, persistencia, auth, sincronización, pagos ni reglas de seguridad física. Si no, termina en "para revisar" y el "hecha" lo marca Mauro.
-- **¿Quién la revisa?** (§1.1) Código crítico: dos `verificador-critico`. El resto: un `verificador`.
+- **¿Quién la revisa?** (§1.1) Código crítico: dos `verificador-critico` (uno Sonnet y otro Opus). El resto: un `verificador`.
 
 ## 1. Juez
 Skill `juez` con las TASK: `npm run juez -- --task <TASK…>`. Tiene que dar OK antes de seguir. Si la TASK vino con un PATCH de spec [AUTO] (primero la spec, §1.3.2), commiteá la spec antes del código y corré el juez con `--base <ese commit>`. Con FALLA, vuelve al Implementer (tope 3 intentos; al cuarto, a Mauro).
 
 ## 2. Verificador
 - **No crítica:** un agente `verificador` nuevo. Consigna: las TASK, sus archivos, la consigna original del Implementer, el checklist de la Fase 5 (`claude/agentes.md` §6) y la salida del juez.
-- **Crítica:** dos `verificador-critico` en paralelo, con la misma consigna y sin ver el uno al otro. Pasa si pasan los dos; una falla que marca uno solo es real.
+- **Crítica:** dos `verificador-critico` en paralelo, uno con el modelo por defecto (Sonnet) y otro lanzado con `model: opus`, con la misma consigna y sin ver el uno al otro. Si marcan fallas y se corrigen, se permite una segunda ronda (tope de 3). Pasa si pasan los dos; una falla que marca uno solo es real.
 - Cada pasada es un agente nuevo. Antes de aplicar una falla de "repetido", "no existe" o "sigue estando", comprobala con un grep. Las fallas de ejecución van al Implementer por `SendMessage`. Con fallas de criterio después de 3 pasadas, se frena y se le llevan a Mauro con opciones a/b/c.
 
 ## 3. Registro

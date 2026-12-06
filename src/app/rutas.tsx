@@ -29,6 +29,7 @@ import {
   pedirPersistencia,
 } from "../data/persistencia";
 import { desbloqueosDe, estadoEjercicio } from "../domain/progresion/dolor";
+import type { EjercicioPropio } from "../domain/tipos";
 import { Biblioteca } from "../features/biblioteca/Biblioteca";
 import { propioComoFicha } from "../features/biblioteca/buscar";
 import { EjercicioPropioForm } from "../features/biblioteca/EjercicioPropio";
@@ -127,9 +128,12 @@ function useBloqueados(db: ArgFitDb): string[] {
   return filas ?? [];
 }
 
+/** Mientras carga, la lista vacía es siempre la misma: un `[]` nuevo por render invalidaría los `useMemo` de la lista. */
+const SIN_PROPIOS: readonly EjercicioPropio[] = [];
+
 function BibliotecaRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
   const [, irA] = useLocation();
-  const propios = useLiveQuery(() => base.db.ejerciciosPropios.toArray(), [base.db]) ?? [];
+  const propios = useLiveQuery(() => base.db.ejerciciosPropios.toArray(), [base.db]) ?? SIN_PROPIOS;
   const bloqueados = useBloqueados(base.db);
   return (
     <Biblioteca
@@ -166,10 +170,12 @@ function FichaRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
       const p = propios?.find((x) => x.id === id);
       return p === undefined ? undefined : propioComoFicha(p);
     })();
-  if (propios === undefined || ajuste === undefined) return null;
+  // Mientras la consulta del ajuste todavía trae el del ejercicio anterior, se espera (no se mezclan ids).
+  if (propios === undefined || ajuste === undefined || (ajuste !== null && ajuste.ejercicioId !== id)) return null;
   if (ejercicio === undefined) return <NoEncontrada />;
   return (
     <Ficha
+      key={ejercicio.id}
       ejercicio={ejercicio}
       perfil={perfilDeLista(estado)}
       bloqueados={bloqueados}

@@ -102,7 +102,8 @@ test("TST-F4-054 'Empezar' en otra rutina la vuelve el plan activo y las sesione
   await expect(primera).toContainText("Plan activo");
   await expect(segunda.getByRole("button", { name: "Empezar Segunda" })).toBeVisible();
   expect(await leerFilas(page, "sesiones")).toEqual(sesionesAntes);
-  const planes = await leerFilas(page, "plan");
+  // El id del plan es aleatorio: el plan vigente es el de `desde` más reciente, no el último por clave.
+  const planes = (await leerFilas(page, "plan")).sort((a, b) => Number(a.desde) - Number(b.desde));
   expect(planes.at(-1)?.diasSemana).toEqual([3]);
   expect(planes.at(-1)?.diasMovilidad).toBeUndefined();
 });

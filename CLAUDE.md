@@ -4,7 +4,7 @@
 Lo que vale para una carpeta va en .claude/rules/; los procedimientos, en .claude/skills/.
 Adaptado de Infiltown 1.1.0. Cambios: 0.1.0 (2026-12-01) primera versión, en revisión hasta el OK de Mauro. -->
 
-Web app instalable (PWA) de Mauro para entrenar fuerza, movilidad y postura, con progresión estilo RPG (XP, niveles, atributos, misiones). Se especifica con Spec-Driven Development liviano. Equipo de una persona: Mauro decide, Claude orquesta.
+Web app instalable (PWA) de Mauro para entrenar fuerza, movilidad y postura, con progresión estilo RPG (XP, niveles, atributos, misiones). Se especifica con Spec-Driven Development liviano. Equipo de una persona: Mauro decide, Claude (Fable) planifica y orquesta.
 
 ## Arranque de cada chat
 1. Decí en una línea en qué fase estamos y qué sigue.
@@ -30,13 +30,14 @@ Web app instalable (PWA) de Mauro para entrenar fuerza, movilidad y postura, con
 - "modo manual" apaga el modo autónomo; "modo autónomo" lo vuelve a prender.
 
 ## Agentes (`.claude/agents/`)
-| Agente | Modelo y esfuerzo | Para |
+| Agente | Modelo y esfuerzo por defecto | Para |
 |---|---|---|
 | `lector` | Haiku, low | Citas textuales de `specs/` con archivo |
-| `implementer` | Sonnet, medium (`effort: high` en crítico) | Código y tests de TASK desde una consigna cerrada; no edita `specs/` ni `.claude/` |
-| `verificador` | Haiku, medium | Revisar una TASK no crítica o un artefacto contra su checklist |
-| `verificador-critico` | Sonnet, high, dos en paralelo | Código crítico (definición arriba) |
+| `implementer` | Sonnet, high (Opus, high, en crítico) | Código y tests de TASK desde una consigna cerrada; no edita `specs/` ni `.claude/` |
+| `verificador` | Sonnet, medium | Revisar una TASK no crítica o un artefacto contra su checklist |
+| `verificador-critico` | Dos en paralelo: uno Sonnet y otro Opus (`model: opus` al lanzarlo), high | Código crítico (definición arriba) |
 
+- El orquestador es Fable: planifica, arma las consignas y elige el modelo y el esfuerzo de cada lanzamiento (`claude/agentes.md` §1.1); la tabla es el reparto por defecto.
 - Si la tarea entra en 2 o 3 llamadas, hacela directo: los agentes son para lotes. Un lanzamiento por lote.
 - Las correcciones van al mismo Implementer por `SendMessage`. Cada pasada del Verificador es un agente nuevo.
 
@@ -62,7 +63,7 @@ TypeScript estricto · React + Vite · `vite-plugin-pwa` (instalable y offline) 
 ## Forma de responder
 - Español rioplatense con voseo. Prosa en español; identificadores, componentes y archivos en inglés.
 - Markdown ejecutivo: tablas y listas, sin relleno. En el chat va solo qué cambió, nunca un doc entero.
-- Cada respuesta que cierra una tarea, una fase o un pedido termina con `**Para lo siguiente:** <Opus | Sonnet> · <esfuerzo> · <directo, o qué agentes y cuántos> · <qué sigue>`. Criterio en `claude/agentes.md` §1.2.
+- Cada respuesta que cierra una tarea, una fase o un pedido termina con `**Para lo siguiente:** <Fable | Opus | Sonnet> · <esfuerzo> · <directo, o qué agentes y cuántos> · <qué sigue>`. Criterio en `claude/agentes.md` §1.2.
 
 ## Git
 - Una rama y un PR por lote (`lote/<n>-<tema>`); `main` solo recibe merges con la CI en verde. Mauro mergea. Sin force-push. Mensajes en español: `TASK-…: <qué>`.
