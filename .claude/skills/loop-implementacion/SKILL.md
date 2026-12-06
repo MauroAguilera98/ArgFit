@@ -11,7 +11,7 @@ v0.1.0 · 2026-12-01 · Adaptada de `loop-fase7` 0.2.1 de Infiltown (Luau → Ty
 | Rol | Quién | Hace | No puede |
 |---|---|---|---|
 | Plan | Orquestador | Toma una TASK (Fase 4) con sus REQ y TST; adelanta toda aclaración antes de lanzar | Lanzar con una duda abierta |
-| Build | Implementer (Sonnet) | Escribe el test de la TASK y después el código | Tocar la spec, los TST ni el criterio de "hecho" |
+| Build | Implementer (Sonnet; Opus en crítico) | Escribe el test de la TASK y después el código | Tocar la spec, los TST ni el criterio de "hecho" |
 | Juez | Scripts y tests (determinista) + Verificador nuevo | Corre lo de §3 y revisa contra el checklist de la Fase 5 | Aprobar "porque se ve bien" |
 
 El "hecho" de una TASK crítica lo marca Mauro: el loop la deja en "para revisar". Las no críticas se cierran solas como "hecha (auto)" si pasan el juez, la CI y un Verificador (`claude/agentes.md` §1.3).

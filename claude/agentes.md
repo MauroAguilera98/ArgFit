@@ -1,42 +1,42 @@
 # agentes · Orquestación de la app
-v0.1.0 · 2026-12-01 · Adaptado de `agentes.md` 1.8.0 de Infiltown. Cómo se reparte el trabajo entre el orquestador y los subagentes sin gastar tokens de más. Para usarlo, Mauro escribe en cualquier chat: "usá los agentes" (o nombra uno). **§1.2 aplica a todos los chats.** **§1.3 (modo autónomo) rige en la Fase 5.** Cada rol es un agente de `.claude/agents/`: este archivo dice quién, cuándo y con qué esfuerzo; el agente, cómo.
+v0.2.0 · 2026-12-06 · Adaptado de `agentes.md` 1.8.0 de Infiltown. Cómo se reparte el trabajo entre el orquestador y los subagentes. Para usarlo, Mauro escribe en cualquier chat: "usá los agentes" (o nombra uno). **§1.2 aplica a todos los chats.** **§1.3 (modo autónomo) rige en la Fase 5.** Cada rol es un agente de `.claude/agents/`: este archivo dice quién, cuándo y con qué esfuerzo; el agente, cómo.
 
 ## 1. Roles
 
 | Rol | Modelo | Agente | Hace | No hace |
 |---|---|---|---|---|
-| Orquestador | Opus (el chat principal) | — | Planifica, decide diseño, escribe consignas, juzga contradicciones, habla con Mauro | No lanza agentes para tareas chicas |
+| Orquestador | Opus (el chat principal); Fable para planificar una fase o una decisión grande | — | Planifica, decide diseño, escribe consignas, juzga contradicciones, habla con Mauro | No lanza agentes para tareas chicas |
 | Lector | Haiku | `lector` | Localiza y extrae **citas textuales** con ID y archivo | No resume ni interpreta |
-| Implementer | Sonnet | `implementer` (un hook le bloquea `specs/` y `.claude/`) | Código TypeScript + tests desde una consigna cerrada; en la Fase 4, borradores de tareas | No decide diseño |
-| Verificador | Haiku · Sonnet (crítico) | `verificador` · `verificador-critico` | Compara lo entregado contra un checklist y la consigna, sin haber visto cómo se produjo | No corrige ni reescribe |
+| Implementer | Sonnet · Opus (crítico) | `implementer` (un hook le bloquea `specs/` y `.claude/`) | Código TypeScript + tests desde una consigna cerrada; en la Fase 4, borradores de tareas | No decide diseño |
+| Verificador | Sonnet · Sonnet + Opus (crítico) | `verificador` · `verificador-critico` | Compara lo entregado contra un checklist y la consigna, sin haber visto cómo se produjo | No corrige ni reescribe |
 
-Plan Pro: el presupuesto es el uso del plan. Fable no se usa.
+Plan Max (desde el 2026-12-06): se gasta más en verificar, que es donde un modelo chico se queda corto. Lo que cuida la calidad del contexto se mantiene: leer solo la parte de `specs/` que pide la tarea (§3).
 
 ## 1.1 Esfuerzo
 
 | Rol | Esfuerzo | Por qué |
 |---|---|---|
 | Lector (Haiku) | `low` | Copia citas |
-| Implementer (Sonnet), Fase 4 y código no crítico | `medium` | Sigue una consigna con reglas claras |
-| Implementer (Sonnet), código crítico | `high` | En datos de salud, persistencia o progresión de carga, un error lastima o borra |
-| Verificador (Haiku) | `medium` | Comparar exige cuidado, no criterio |
-| Verificador (Sonnet), código crítico | `high` | Su trabajo es encontrar cómo se rompe |
+| Implementer (Sonnet), Fase 4 y código no crítico | `high` | Menos idas y vueltas con el juez |
+| Implementer (Opus, `model: opus` al lanzarlo), código crítico | `high` | En datos de salud, persistencia o progresión de carga, un error lastima o borra |
+| Verificador (Sonnet) | `medium` | Comparar exige cuidado; Haiku dejaba pasar fallas |
+| Verificadores críticos (uno Sonnet y otro Opus, `model: opus` al lanzarlo), código crítico | `high` | Su trabajo es encontrar cómo se rompe; dos modelos distintos encuentran fallas distintas |
 
 `max` no se usa en ningún agente. **Orquestador (lo elige Mauro en la app):** `high` para alcance, reglas de niveles y diseño (fases 1 y 3); `medium` para orquestar y ediciones chicas.
 
-**Código crítico** = toca datos personales o de salud (perfil, lesiones, medidas, fotos, exportar y borrar), la persistencia local y sus migraciones, auth, sincronización, pagos, o las reglas de seguridad física (progresión de carga, topes, contraindicaciones, dolor). Lo revisan **dos `verificador-critico` en paralelo**, misma rúbrica, sin ver al otro: pasa si pasan los dos. XP, niveles y misiones no son críticos (no hay economía entre usuarios), pero sus reglas son funciones puras con tests de invariantes.
+**Código crítico** = toca datos personales o de salud (perfil, lesiones, medidas, fotos, exportar y borrar), la persistencia local y sus migraciones, auth, sincronización, pagos, o las reglas de seguridad física (progresión de carga, topes, contraindicaciones, dolor). Lo revisan **dos `verificador-critico` en paralelo** (uno Sonnet y otro Opus), misma rúbrica, sin ver al otro: pasa si pasan los dos. Si marcan fallas y se corrigen, se permite una segunda ronda (tope de 3). XP, niveles y misiones no son críticos (no hay economía entre usuarios), pero sus reglas son funciones puras con tests de invariantes.
 
 ## 1.2 Aviso de modelo, agentes y esfuerzo (todos los chats)
 Cada respuesta que cierre una tarea, una fase o un pedido termina con:
 
-> **Para lo siguiente:** `<Opus | Sonnet>` · `<low | medium | high | xhigh>` · <directo, o qué agentes y cuántos> · <qué sigue y por qué, en ≤ 1 renglón>
+> **Para lo siguiente:** `<Fable | Opus | Sonnet>` · `<low | medium | high | xhigh>` · <directo, o qué agentes y cuántos> · <qué sigue y por qué, en ≤ 1 renglón>
 
-Opus para alcance, diseño, decisiones con criterio, contradicciones y orquestar lotes; Sonnet para tareas acotadas (una TASK no crítica, un PATCH de texto). Ante la duda, el más barato que alcanza.
+Fable para planificar una fase o una decisión grande; Opus para alcance, diseño, decisiones con criterio, contradicciones y orquestar lotes; Sonnet para tareas acotadas (una TASK no crítica, un PATCH de texto).
 
 ## 1.3 Modo autónomo de la Fase 5
 Rige por defecto en la Fase 5; "modo manual" lo apaga y "modo autónomo" lo prende.
 
-1. **Cierre automático de TASK no críticas** (`Crítico: no` y sin tocar lo de §1.1): quedan **"hecha (auto)"** si pasan el juez, la CI del PR y **un** Verificador Haiku. Se anota en `specs/historial.md`. Mauro puede revertir cualquiera. Las críticas quedan "para revisar" hasta su OK.
+1. **Cierre automático de TASK no críticas** (`Crítico: no` y sin tocar lo de §1.1): quedan **"hecha (auto)"** si pasan el juez, la CI del PR y **un** Verificador Sonnet. Se anota en `specs/historial.md`. Mauro puede revertir cualquiera. Las críticas quedan "para revisar" hasta su OK.
 2. **Decide el orquestador (marca [AUTO] y changelog):** nombres de módulos, componentes, campos y archivos; listas que la spec deja abiertas (ej. textos de misiones, íconos); [SUPUESTO] que no cambian un PAR ni un REQ; PATCH de texto sin cambio de comportamiento; orden y agrupación de lotes.
 3. **Decide Mauro (se frena con opciones a/b/c):** valores de PAR, REQ, principios y alcance · todo consejo de salud (contraindicaciones, topes, textos) · qué datos personales se guardan y terceros · precios y pagos · mergear y publicar · borrar o debilitar un TST · una decisión [AUTO] que toque 3 archivos de `specs/` o más.
 4. **Lotes:** de 3 a 10 TASK sin dependencias entre sí ([P]), una rama y un PR por lote, informe de una pantalla (skill `cerrar-task`). Mauro revisa y mergea el PR.
@@ -47,7 +47,7 @@ Rige por defecto en la Fase 5; "modo manual" lo apaga y "modo autónomo" lo pren
 | Fase | Quién | Por qué |
 |---|---|---|
 | 1 Alcance y reglas · 2 Requisitos · 3 Diseño | Orquestador directo | Es criterio; delegarlo no ahorra |
-| 4 Tareas | Directo si son ≤ 20 TASK; si no, Implementer → Verificador (Haiku) | Es voluminoso y mecánico |
+| 4 Tareas | Directo si son ≤ 20 TASK; si no, Implementer → Verificador (Sonnet) | Es voluminoso y mecánico |
 | 5 Implementación | Implementer por TASK → Verificador (dos Sonnet si es crítico) | Las TASK son atómicas y están trazadas |
 
 **Umbral:** si entra en 2–3 llamadas, se hace directo.
@@ -84,4 +84,5 @@ Las reglas fijas de cada rol están en `.claude/agents/<rol>.md` y se cargan sol
 **Fase 5 (código):** encabezado con REQ, TST y TASK · cada `it(` empieza con su TST · reglas como funciones puras fuera de la UI · invariantes y borde rechazado en los tests · nada de datos personales en logs, URLs o red · escrituras idempotentes · la recomendación respeta el tope del PAR y el dolor o la lesión ganan · accesible a 360 px · sin racionalizaciones en el informe. Meta con límite: pasan los tests de la TASK **y** no se borró, salteó ni debilitó ninguno **y** no cambió `specs/` ni `.claude/` **y** el diff solo toca lo que nombra la TASK. Lo determinista lo da el juez.
 
 ## 7. Cambios
+- 0.2.0 (2026-12-06): reparto para el plan Max, aprobado por Mauro: verificador Haiku → Sonnet; verificadores críticos Sonnet + Opus con segunda ronda permitida; implementer Sonnet high (Opus en crítico); Fable para planificar.
 - 0.1.0 (2026-12-01): primera versión, adaptada de Infiltown 1.8.0. Fases 4–7 → 4 y 5; código crítico redefinido para la app; PR por lote en vez de commits en `main`; Jest en Studio y Open Cloud → CI del PR. En revisión hasta el OK de Mauro.

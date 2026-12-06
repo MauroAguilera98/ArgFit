@@ -15,7 +15,7 @@ Un revisor que ya vio el artefacto queda anclado a su primera lectura (en Infilt
 2. **Rúbrica con pasa/falla objetivo.** Cada ítem del checklist se responde OK o FALLA con evidencia (ID y fragmento). "Se ve bien" no es un resultado. Lo que un script decide (`npm run specs`, el juez, los tests) no se le pide al Verificador.
 3. **Antes de aplicar, se comprueba.** Toda falla de "repetido", "no existe" o "sigue estando" se confirma con un grep antes de pedir el cambio.
 4. **Tope de 3 rondas.** Si después de 3 pasadas siguen fallas de criterio (no de ejecución), se frena y se le lleva a Mauro la lista con las opciones.
-5. **Doble revisor solo en código crítico** (`agentes.md` §1.1: datos personales o de salud, persistencia y migraciones, auth, sincronización, pagos, reglas de seguridad física): dos Verificadores Sonnet en paralelo, misma rúbrica, sin ver la revisión del otro. Pasa si los dos pasan; una falla que marca uno solo es real.
+5. **Doble revisor solo en código crítico** (`agentes.md` §1.1: datos personales o de salud, persistencia y migraciones, auth, sincronización, pagos, reglas de seguridad física): dos Verificadores en paralelo (uno Sonnet y otro Opus), misma rúbrica, sin ver la revisión del otro. Pasa si los dos pasan; una falla que marca uno solo es real.
 6. **Lotes grandes: muestra primero.** En un lote de más de 100 ítems, el 2.º revisor de código crítico mira una muestra al azar de 15% (mínimo 5). Si encuentra un patrón, se corrige en todo el lote y se vuelve a muestrear.
 
 ## Costo

@@ -1,6 +1,6 @@
 ---
 name: verificador-critico
-description: Verificador de código crítico de la app (Sonnet, effort high, solo lectura). Revisa una TASK que toca datos personales o de salud, la persistencia local y sus migraciones, auth, sincronización, pagos o las reglas de seguridad física (progresión de carga, topes, contraindicaciones, dolor), buscando cómo se rompe. Se lanzan dos en paralelo con la misma rúbrica, sin ver la revisión del otro; pasa si pasan los dos.
+description: Verificador de código crítico de la app (Sonnet u Opus, effort high, solo lectura). Revisa una TASK que toca datos personales o de salud, la persistencia local y sus migraciones, auth, sincronización, pagos o las reglas de seguridad física (progresión de carga, topes, contraindicaciones, dolor), buscando cómo se rompe. Se lanzan dos en paralelo con la misma rúbrica, uno con el modelo por defecto (Sonnet) y otro con model opus, sin ver la revisión del otro; pasa si pasan los dos.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit, Agent
 model: sonnet
