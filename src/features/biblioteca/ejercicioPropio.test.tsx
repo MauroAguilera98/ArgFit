@@ -7,6 +7,7 @@ import { ejercicioPorId } from "../../catalogo/biblioteca";
 import { ejercicioCarga, parsearKg, pasoDe, validarCargaMinima, validarPaso } from "../../data/ajustes";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import { esModoEstricto } from "../../domain/progresion/zonas";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { AjusteEjercicio, ContextoCarga, Ejercicio, EjercicioPropio } from "../../domain/tipos";
 import { Biblioteca } from "./Biblioteca";
 import { propioComoFicha } from "./buscar";
@@ -137,6 +138,22 @@ describe("ejercicio propio (REQ-F2-07)", () => {
     const carga = ejercicioCarga(propioComoFicha(propio), null);
     expect(carga).toMatchObject({ id: propio.id, modo: "kg", paso: 250, cargaAltaPara: [] });
     expect(sugerirCarga(carga, { sesiones: [], series: [] }, contexto(), AHORA).regla).toBe("primera-vez");
+  });
+
+  it("TST-F2-014 si el guardado falla, se avisa con un alerta y el formulario sigue usable para reintentar", async () => {
+    const alGuardar = vi.fn().mockRejectedValueOnce(new Error("falla de prueba")).mockResolvedValueOnce(undefined);
+    render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={alGuardar} />);
+    rellenar("Remo en máquina Hammer");
+    fireEvent.click(screen.getByLabelText("Ninguna"));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    // Los datos siguen cargados y "Guardar" vuelve a intentar con el mismo ejercicio (mismo id: no se duplica).
+    expect(screen.getByLabelText(/^nombre/i)).toHaveValue("Remo en máquina Hammer");
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(2));
+    const [primero, segundo] = alGuardar.mock.calls.map((c) => c[0] as EjercicioPropio);
+    expect(segundo?.id).toBe(primero?.id);
+    await waitFor(() => expect(screen.queryByText(MENSAJE_ERROR_GUARDAR)).not.toBeInTheDocument());
   });
 
   it("TST-F2-015 sin responder la pregunta de zonas no se guarda, se señala la pregunta y el foco va ahí", () => {

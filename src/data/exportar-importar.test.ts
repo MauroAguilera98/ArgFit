@@ -366,6 +366,16 @@ describe("importar (DES-D2-04)", () => {
       { codigo: "ARGFIT-D2-REFERENCIA", tabla: "series", campo: "sesionId" },
     ],
     [
+      "un plan que apunta a una versión de rutina que no existe",
+      poner("plan", "versionRutinaId", "no-existe"),
+      { codigo: "ARGFIT-D2-REFERENCIA", tabla: "plan", campo: "versionRutinaId" },
+    ],
+    [
+      "una versión de rutina sin su rutina",
+      poner("versionesRutina", "rutinaId", "no-existe"),
+      { codigo: "ARGFIT-D2-REFERENCIA", tabla: "versionesRutina", campo: "rutinaId" },
+    ],
+    [
       "dos sesiones en curso",
       (a) => {
         for (const s of (a.datos.sesiones ?? []).slice(0, 2)) (s as { estado: string }).estado = "en curso";

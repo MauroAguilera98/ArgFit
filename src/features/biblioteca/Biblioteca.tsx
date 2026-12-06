@@ -39,12 +39,16 @@ const FILTROS: { clave: keyof Filtros; etiqueta: string }[] = [
   { clave: "zona", etiqueta: "Zona de movilidad" },
 ];
 
+/** Valores por defecto estables: un `[]` nuevo en cada render invalidaría los `useMemo` en cada tecla. */
+const SIN_PROPIOS: readonly EjercicioPropio[] = [];
+const SIN_RETIRADOS: readonly string[] = [];
+
 export function Biblioteca({
   perfil,
   bloqueados,
   alCrearPropio,
-  propios = [],
-  retirados = [],
+  propios = SIN_PROPIOS,
+  retirados = SIN_RETIRADOS,
   biblioteca = BIBLIOTECA,
 }: Props) {
   const [texto, setTexto] = useState("");

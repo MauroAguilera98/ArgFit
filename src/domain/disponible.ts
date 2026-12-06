@@ -32,6 +32,19 @@ export function disponible(ejercicio: Pick<Ejercicio, "id" | "lugar" | "equipo">
   return perfil.equipo.includes(ejercicio.equipo);
 }
 
+/** Remo invertido en barra baja: pide barra de dominadas en casa (DES-F4-01) `[SUPUESTO]`. */
+export const ID_REMO_INVERTIDO = "EJ-065";
+
+/**
+ * El remo invertido figura como peso corporal, pero fuera del gimnasio pide la barra de dominadas declarada. Regla única
+ * para el armador (`proponible`) y las alternativas.
+ */
+export function remoInvertidoSinBarra(ejercicio: Pick<Ejercicio, "id">, perfil: PerfilDisponible): boolean {
+  return (
+    ejercicio.id === ID_REMO_INVERTIDO && perfil.lugar !== "gimnasio" && !perfil.equipo.includes("barra de dominadas")
+  );
+}
+
 /**
  * Alternativa a un ejercicio: de `alternativas[zona]` (primero la zona del dolor, después las del propio ejercicio) la
  * primera disponible (si el ejercicio no trae lista para la zona del dolor, la de PAR-43), sin carga alta para ninguna zona a evitar (las declaradas más la del dolor) y no bloqueada; si
@@ -52,7 +65,7 @@ export function alternativaPara(
     ...Object.keys(ejercicio.alternativas).filter((z) => z !== zonaDolor && !ejercicio.cargaAltaPara.includes(z)),
   ];
   const posibles = proponibles(
-    biblioteca.filter((e) => e.id !== ejercicio.id && disponible(e, perfil)),
+    biblioteca.filter((e) => e.id !== ejercicio.id && disponible(e, perfil) && !remoInvertidoSinBarra(e, perfil)),
     evitar,
     bloqueados,
   );
