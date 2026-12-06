@@ -4,9 +4,9 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ejercicioPorId } from "../../catalogo/biblioteca";
-import css from "../../ui/tema.css?inline";
 import { ejerciciosQueVuelven } from "../../domain/rutinaPropia";
 import type { Aptitud, Perfil } from "../../domain/tipos";
+import css from "../../ui/tema.css?inline";
 import { EditarPerfil, type ServiciosPerfil } from "./EditarPerfil";
 
 afterEach(cleanup);
