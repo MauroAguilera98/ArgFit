@@ -82,7 +82,9 @@ export function Ficha({ ejercicio: e, perfil, bloqueados, retirado = false, bibl
         <dd>{textoPaso(e)}</dd>
       </dl>
       {ajuste !== undefined && !retirado && (
-        <PasoEquipo ejercicio={e} ajuste={ajuste.actual} alGuardar={ajuste.alGuardar} />
+        // `key`: al pasar de una ficha a otra (por ejemplo, con el enlace a la alternativa) el formulario arranca de
+        // cero; si no, guardaría el aumento de peso del ejercicio anterior con el id del nuevo.
+        <PasoEquipo key={e.id} ejercicio={e} ajuste={ajuste.actual} alGuardar={ajuste.alGuardar} />
       )}
       <h2>Cómo se hace</h2>
       <ol>

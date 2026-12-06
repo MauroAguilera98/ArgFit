@@ -166,10 +166,12 @@ function FichaRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
       const p = propios?.find((x) => x.id === id);
       return p === undefined ? undefined : propioComoFicha(p);
     })();
-  if (propios === undefined || ajuste === undefined) return null;
+  // Mientras la consulta del ajuste todavía trae el del ejercicio anterior, se espera (no se mezclan ids).
+  if (propios === undefined || ajuste === undefined || (ajuste !== null && ajuste.ejercicioId !== id)) return null;
   if (ejercicio === undefined) return <NoEncontrada />;
   return (
     <Ficha
+      key={ejercicio.id}
       ejercicio={ejercicio}
       perfil={perfilDeLista(estado)}
       bloqueados={bloqueados}

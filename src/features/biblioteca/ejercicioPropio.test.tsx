@@ -11,7 +11,7 @@ import type { AjusteEjercicio, ContextoCarga, Ejercicio, EjercicioPropio } from 
 import { Biblioteca } from "./Biblioteca";
 import { propioComoFicha } from "./buscar";
 import { EjercicioPropioForm } from "./EjercicioPropio";
-import { PasoEquipo } from "./Ficha";
+import { Ficha, PasoEquipo } from "./Ficha";
 
 afterEach(cleanup);
 
@@ -85,6 +85,24 @@ describe("paso y carga mínima del equipo (REQ-F2-06)", () => {
     fireEvent.click(menos);
     fireEvent.click(menos);
     expect(screen.getByLabelText(/aumento de peso de tu equipo/i)).toHaveValue("1");
+  });
+});
+
+describe("aumento de peso al cambiar de ficha (REQ-F2-06)", () => {
+  it("TST-F2-012 al pasar de una ficha a otra, el aumento de peso que se ve y se guarda es el del ejercicio nuevo", async () => {
+    const alGuardar = vi.fn();
+    const perfil = { lugar: "gimnasio", equipo: [] as string[], zonasSensibles: [] as string[] };
+    const ajusteEj001: AjusteEjercicio = { ejercicioId: "EJ-001", paso: 100, cargaMinima: null };
+    const { rerender } = render(
+      <Ficha ejercicio={ej("EJ-001")} perfil={perfil} bloqueados={[]} ajuste={{ actual: ajusteEj001, alGuardar }} />,
+    );
+    expect(screen.getByLabelText(/aumento de peso de tu equipo/i)).toHaveValue("1");
+    rerender(<Ficha ejercicio={ej("EJ-003")} perfil={perfil} bloqueados={[]} ajuste={{ actual: null, alGuardar }} />);
+    expect(screen.getByLabelText(/aumento de peso de tu equipo/i)).toHaveValue("2");
+    fireEvent.click(screen.getByRole("button", { name: /guardar aumento de peso/i }));
+    await waitFor(() =>
+      expect(alGuardar).toHaveBeenCalledWith({ ejercicioId: "EJ-003", paso: null, cargaMinima: null }),
+    );
   });
 });
 
