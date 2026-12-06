@@ -2090,3 +2090,29 @@ fieldset.contador-dias.pausa-grupo {
 .pausa-motivo .pausa-motivo-texto {
   font-weight: 600;
 }
+
+/* TASK-F1-04 · DES-D4-15: Preferencias, el texto a la izquierda y "Cambiar" a la derecha. */
+.pref-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+
+.pref-fila .pref-texto {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pref-fila > button.pref-cambiar {
+  flex: none;
+  margin-left: auto;
+}
+
+.pref-fila .pref-editor {
+  flex: 1 1 100%;
+}
