@@ -66,7 +66,7 @@ describe("recomendaciones (DES-F4-06)", () => {
     const props = recomendaciones(despues, rutina, [], [], mantener);
     expect(props.some((p) => p.tipo === "cambiar-ejercicio" && p.de === "EJ-025")).toBe(false);
     expect(ids(rutina)).toContain("EJ-025");
-    const marca = marcasDeRutina(rutina.dias, ["hombro"], mantener, []).find((m) => m.ejercicioId === "EJ-025");
+    const marca = marcasDeRutina(rutina.dias, despues, mantener, []).find((m) => m.ejercicioId === "EJ-025");
     expect(marca?.zonas).toContain("hombro");
     expect(marca?.pedirConfirmacion).toBe(false);
     const ficha = ejercicioPorId("EJ-025");

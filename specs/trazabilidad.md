@@ -1,6 +1,6 @@
 # Trazabilidad REQ → DES → TST → TASK
 
-Generado por `npm run specs:matriz` el 2026-12-03. No se edita a mano.
+Generado por `npm run specs:matriz` el 2026-12-06. No se edita a mano.
 
 Totales: 150 REQ · 69 DES · 389 TST (358 con test en el código) · 83 TASK.
 
@@ -259,7 +259,7 @@ Totales: 150 REQ · 69 DES · 389 TST (358 con test en el código) · 83 TASK.
 | TST-F12-028 | REQ-F12-12 | negativo | TASK-F12-06 | — |
 | TST-F2-001 | REQ-F2-01 | feliz | TASK-F2-01 | src/catalogo/biblioteca.test.ts, src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-002 | REQ-F2-01 | negativo | TASK-F2-01 | src/catalogo/biblioteca.test.ts |
-| TST-F2-003 | REQ-F2-02 | feliz | TASK-F2-02 | src/domain/disponible.test.ts |
+| TST-F2-003 | REQ-F2-02 | feliz | TASK-F2-02 | src/domain/disponible.test.ts, src/domain/rutinaPropia.test.ts |
 | TST-F2-004 | REQ-F2-02 | negativo | TASK-F2-02 | src/domain/disponible.test.ts |
 | TST-F2-026 | REQ-F2-02 | feliz | TASK-F2-04 | src/domain/disponible.test.ts |
 | TST-F2-027 | REQ-F2-02 | negativo | TASK-F2-04 | src/domain/disponible.test.ts |

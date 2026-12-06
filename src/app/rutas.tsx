@@ -1,15 +1,12 @@
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F8-01 · REQ-F7-11 · REQ-F10-01 · REQ-F11-04 · TASK-F8-01 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F5-01 · REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-F5-01
 import { useLiveQuery } from "dexie-react-hooks";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, Redirect, Route, Router, Switch, useLocation, useParams } from "wouter";
 import { AVISO_VERSION } from "../catalogo/aviso";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { guardarAjuste, guardarPropio } from "../data/ajustes";
-import { borrarTodo } from "../data/borrar";
 import { alCerrarPorOtraPestana, entornoDelNavegador } from "../data/candado";
 import { type ArgFitDb, abrirBase, alCambiarVersion, crearDb, leerGeneracion, NOMBRE_BASE } from "../data/db";
-import { entregarArchivo, exportarDatos, exportarRespaldo } from "../data/exportar";
-import { importarDatos, prepararImportacion } from "../data/importar";
 import {
   aceptarAviso,
   type EstadoInicio,
@@ -32,18 +29,40 @@ import { desbloqueosDe, estadoEjercicio } from "../domain/progresion/dolor";
 import type { EjercicioPropio } from "../domain/tipos";
 import { Biblioteca } from "../features/biblioteca/Biblioteca";
 import { propioComoFicha } from "../features/biblioteca/buscar";
-import { EjercicioPropioForm } from "../features/biblioteca/EjercicioPropio";
 import { Ficha } from "../features/biblioteca/Ficha";
-import { AvisoPersistencia, MisDatos, RecordatorioExportar, type ServiciosDatos } from "../features/datos/MisDatos";
+import { AvisoPersistencia, RecordatorioExportar } from "../features/datos/AvisosDatos";
 import { Inicio, inicioCompleto, type ServiciosInicio } from "../features/inicio/Inicio";
 import { Terminos } from "../features/inicio/Terminos";
 import { Encabezado, NavegacionInferior } from "./Navegacion";
-import { EvaluacionRuta, MisRutinasRuta, PerfilRuta, PlanRuta, RutinaPropiaRuta } from "./rutasPlan";
-import { AvisoDeProgreso, EvolucionRuta, LogrosRuta, MisionesHoy, PersonajeRuta, SemanaRuta } from "./rutasProgreso";
-import { MovilidadRuta, SesionRuta } from "./rutasSesion";
+import { AvisoDeProgreso, MisionesHoy } from "./rutasAviso";
+import { MisRutinasRuta, PlanRuta, RutinaPropiaRuta } from "./rutasPlan";
 import { SeccionesPerfil, SeccionesPlan } from "./SubNavegacion";
 
 type Base = { db: ArgFitDb; generacion: number };
+
+// PAR-62 (DES-D1-06): el plan es la pantalla inicial y queda en el chunk principal; el resto se baja al abrirlo y queda en el
+// precache del service worker, así que sin conexión sigue andando.
+const SesionRuta = lazy(() => import("./rutasSesion").then((m) => ({ default: m.SesionRuta })));
+const MovilidadRuta = lazy(() => import("./rutasSesion").then((m) => ({ default: m.MovilidadRuta })));
+const EvaluacionRuta = lazy(() => import("./rutasEvaluacion").then((m) => ({ default: m.EvaluacionRuta })));
+const PerfilRuta = lazy(() => import("./rutasEvaluacion").then((m) => ({ default: m.PerfilRuta })));
+const EvolucionRuta = lazy(() => import("./rutasProgreso").then((m) => ({ default: m.EvolucionRuta })));
+const LogrosRuta = lazy(() => import("./rutasProgreso").then((m) => ({ default: m.LogrosRuta })));
+const PersonajeRuta = lazy(() => import("./rutasProgreso").then((m) => ({ default: m.PersonajeRuta })));
+const SemanaRuta = lazy(() => import("./rutasProgreso").then((m) => ({ default: m.SemanaRuta })));
+const MisDatosRuta = lazy(() => import("./rutasDatos").then((m) => ({ default: m.MisDatosRuta })));
+const EjercicioPropioForm = lazy(() =>
+  import("../features/biblioteca/EjercicioPropio").then((m) => ({ default: m.EjercicioPropioForm })),
+);
+
+/** Mientras se baja una pantalla (la primera vez): un aviso corto y accesible, nunca la pantalla en blanco. */
+function Cargando() {
+  return (
+    <main>
+      <p role="status">Cargando…</p>
+    </main>
+  );
+}
 
 // Una sola base por pestaña; se abre al primer uso. `generacion` se lee al abrir (DES-D2-02).
 let baseUnica: ArgFitDb | null = null;
@@ -104,7 +123,7 @@ function Protegida({ base, estado, children }: { base: Base; estado: EstadoInici
   }, [base, irA]);
   return (
     <Inicio estado={estado} servicios={servicios}>
-      {children}
+      <Suspense fallback={<Cargando />}>{children}</Suspense>
     </Inicio>
   );
 }
@@ -184,67 +203,6 @@ function FichaRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
   );
 }
 
-/** `localStorage` y `sessionStorage`, si el navegador los deja usar (en modo privado pueden fallar). */
-function almacenesDelNavegador(): { clear: () => void }[] {
-  const lista: { clear: () => void }[] = [];
-  for (const nombre of ["localStorage", "sessionStorage"] as const) {
-    try {
-      lista.push(window[nombre]);
-    } catch {
-      // Sin acceso: no hay nada nuestro que limpiar ahí.
-    }
-  }
-  return lista;
-}
-
-/** "Mis datos": se abre sin aceptar el aviso de salud, para poder exportar o borrar antes (D39, REQ-F1-01). */
-function MisDatosRuta({ base, inicial }: { base: Base; inicial?: "borrar" }) {
-  const persistencia = useLiveQuery(
-    async () => (await leerPersistencia(base.db).catch(() => null))?.concedida ?? null,
-    [base.db],
-  );
-  const hayEnCurso =
-    useLiveQuery(
-      () =>
-        base.db.sesiones
-          .where("estado")
-          .equals("en curso")
-          .count()
-          .then((n) => n > 0)
-          .catch(() => false),
-      [base.db],
-    ) ?? false;
-  const servicios: ServiciosDatos = useMemo(() => {
-    const { db, generacion } = base;
-    return {
-      exportar: async () => (await exportarDatos(db, generacion, Date.now(), entregarArchivo)).estado,
-      preparar: prepararImportacion,
-      importar: (preparada) => importarDatos(db, generacion, preparada, Date.now(), entornoDelNavegador()),
-      borrar: async () => {
-        const r = await borrarTodo(db, generacion, { ...entornoDelNavegador(), almacenes: almacenesDelNavegador() });
-        if (r.estado === "bloqueado")
-          throw Object.assign(new Error("ARGFIT-D2-BLOQUEADA"), { codigo: "ARGFIT-D2-BLOQUEADA" });
-      },
-    };
-  }, [base]);
-  return (
-    <>
-      <MisDatos
-        persistencia={persistencia ?? null}
-        hayEnCurso={hayEnCurso}
-        servicios={servicios}
-        {...(inicial !== undefined ? { inicial } : {})}
-        alTerminar={() => window.location.assign("/")}
-      />
-      <p style={{ padding: "0 16px" }}>
-        <Link href="/" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
-          Volver al inicio
-        </Link>
-      </p>
-    </>
-  );
-}
-
 function Contenido({ base }: { base: Base }) {
   const estado = useLiveQuery(() => leerEstadoInicio(base.db), [base.db]);
   const completo = estado !== undefined && inicioCompleto(estado);
@@ -268,10 +226,14 @@ function Contenido({ base }: { base: Base }) {
       <Switch>
         <Route path="/terminos" component={Terminos} />
         <Route path="/mis-datos">
-          <MisDatosRuta base={base} />
+          <Suspense fallback={<Cargando />}>
+            <MisDatosRuta base={base} />
+          </Suspense>
         </Route>
         <Route path="/mis-datos/borrar">
-          <MisDatosRuta base={base} inicial="borrar" />
+          <Suspense fallback={<Cargando />}>
+            <MisDatosRuta base={base} inicial="borrar" />
+          </Suspense>
         </Route>
         <Route path="/">
           {protegida(
@@ -403,10 +365,13 @@ function ProblemaDeBase({ problema }: { problema: Problema }) {
             type="button"
             style={estiloBoton}
             onClick={() =>
-              void exportarRespaldo(problema.respaldo, Date.now(), entregarArchivo).then(
-                (r) => setSalida(r === "hecha" ? "Listo: tus datos quedaron guardados en el archivo." : null),
-                () => setSalida("No se pudo exportar. Probá de nuevo."),
-              )
+              // Se baja al tocar: es un camino raro y no tiene que pesar en la carga inicial (PAR-62).
+              void import("../data/exportar")
+                .then((m) => m.exportarRespaldo(problema.respaldo, Date.now(), m.entregarArchivo))
+                .then(
+                  (r) => setSalida(r === "hecha" ? "Listo: tus datos quedaron guardados en el archivo." : null),
+                  () => setSalida("No se pudo exportar. Probá de nuevo."),
+                )
             }
           >
             Exportar mis datos

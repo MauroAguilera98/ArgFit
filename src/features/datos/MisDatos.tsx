@@ -10,6 +10,9 @@ import { AcercaDe } from "./AcercaDe";
 import { BorrarTodo } from "./BorrarTodo";
 import { SelectorTema } from "./SelectorTema";
 
+// Los avisos de la pantalla inicial viven aparte para que "Mis datos" se cargue solo al abrirla (PAR-62, DES-D1-06).
+export { AvisoPersistencia, RecordatorioExportar } from "./AvisosDatos";
+
 /** Lo que la pantalla le pide a la app. Cada servicio ya sabe de la base, la generación y el reloj. */
 export type ServiciosDatos = {
   exportar: () => Promise<"hecha" | "cancelada">;
@@ -216,39 +219,5 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
       <SelectorTema />
       <AcercaDe version={VERSION_APP} urlReporte={URL_REPORTE} />
     </main>
-  );
-}
-
-/** Recordatorio de exportar (REQ-F9-05): se descarta con 1 toque. */
-export function RecordatorioExportar({ alExportar, alDescartar }: { alExportar: () => void; alDescartar: () => void }) {
-  return (
-    <section role="status" style={{ padding: 16 }}>
-      <p>Hace tiempo que no exportás tus datos. Una copia te cuida si cambiás de celular o se borra el navegador.</p>
-      <p>
-        <button type="button" style={boton} onClick={alExportar}>
-          Exportar ahora
-        </button>{" "}
-        <button type="button" style={boton} onClick={alDescartar}>
-          Descartar
-        </button>
-      </p>
-    </section>
-  );
-}
-
-/** Aviso de que el navegador no garantiza el almacenamiento (REQ-F9-04): una vez en el inicio, con acceso a exportar. */
-export function AvisoPersistencia({ alExportar, alEntendido }: { alExportar: () => void; alEntendido: () => void }) {
-  return (
-    <section role="status" style={{ padding: 16 }}>
-      <p>Tu navegador puede borrar los datos de ArgFit por su cuenta. Exportá una copia para no perderlos.</p>
-      <p>
-        <button type="button" style={boton} onClick={alExportar}>
-          Exportar mis datos
-        </button>{" "}
-        <button type="button" style={boton} onClick={alEntendido}>
-          Entendido
-        </button>
-      </p>
-    </section>
   );
 }
