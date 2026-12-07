@@ -25,8 +25,8 @@ Criterios `[SUPUESTO: armados por Claude con pruebas de autoevaluación de uso p
 | Hombros | Espalda, cadera y cintura contra la pared, brazo estirado sube por delante con el pulgar arriba, sin arquear la espalda | < 90° | 90–119° | 120–149° | 150–169° | Toca la pared (≥ 170°) |
 | Columna torácica | Sentado con las rodillas juntas, palo sobre los hombros, girar el tronco sin mover la cadera | < 15° | 15–29° | 30–44° | 45–59° | ≥ 60° |
 | Cadera | Sentado al borde de una silla, llevar el pie hacia afuera con la rodilla quieta, sin despegar la cola ni inclinar el tronco (rotación interna) | < 10° | 10–19° | 20–29° | 30–39° | ≥ 40° |
-| Isquiotibiales | Boca arriba, elevar una pierna recta con el pie suelto, sin girar la cadera ni despegar la otra | < 45° | 45–59° | 60–69° | 70–79° | ≥ 80° |
-| Tobillos | Descalzo, rodilla a la pared en línea con el segundo dedo y el talón apoyado: distancia máxima del dedo gordo a la pared con la rodilla tocando | < 2 cm | 2–4 cm | 5–7 cm | 8–11 cm | ≥ 12 cm |
+| Isquiotibiales | Boca arriba, elevar una pierna recta con el pie suelto, sin doblar la rodilla, girar la cadera ni despegar la otra | < 45° | 45–59° | 60–69° | 70–79° | ≥ 80° |
+| Tobillos | Descalzo, rodilla a la pared sin despegar el talón: distancia máxima del dedo gordo a la pared con la rodilla tocando | < 2 cm | 2–4 cm | 5–7 cm | 8–11 cm | ≥ 12 cm |
 
 **Postura (PAR-27), test de pared, 0 a 3 por ítem:** cabeza (la nuca toca la pared sin levantar el mentón), hombros (los dos tocan la pared sin forzar), zona lumbar (entra justo una mano plana), pelvis (sin inclinación visible en la imagen guía). 3 = cumple sin esfuerzo, 2 = cumple con esfuerzo, 1 = casi, 0 = lejos.
 

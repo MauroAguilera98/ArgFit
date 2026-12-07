@@ -67,7 +67,7 @@ const CRITERIOS_ZONA: Readonly<Record<string, { titulo: string; consigna: string
   tobillos: {
     titulo: "Tobillos",
     consigna:
-      "Descalzo, rodilla hacia la pared en línea con el segundo dedo y sin despegar el talón: alejá el pie hasta lo máximo en que la rodilla todavía toca y medí la distancia del dedo gordo a la pared.",
+      "Descalzo y sin despegar el talón, llevá la rodilla a la pared: alejá el pie mientras la rodilla siga tocando y medí del dedo gordo a la pared.",
     criterios: ["Menos de 2 cm", "2 a 4 cm", "5 a 7 cm", "8 a 11 cm", "12 cm o más"],
   },
 };
