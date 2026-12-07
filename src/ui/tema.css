@@ -1623,6 +1623,54 @@ summary.pista {
   stroke-width: 2;
 }
 
+/* Mapa del cuerpo (DES-F10-05, REQ-F10-12): pinta lo hecho; los números van en las barras y en la tabla. */
+.mapa-cuerpo {
+  margin: 4px 0 12px;
+}
+
+.mapa-cuerpo-figura {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.mapa-cuerpo-silueta {
+  fill: var(--superficie-2);
+}
+
+.mapa-cuerpo-zona {
+  fill: var(--acento);
+  fill-opacity: 0;
+  stroke: var(--borde);
+  stroke-width: 1;
+  stroke-opacity: 0.5;
+}
+
+.mapa-cuerpo-zona[data-nivel="1"] {
+  fill-opacity: 0.38;
+  stroke-opacity: 1;
+}
+
+.mapa-cuerpo-zona[data-nivel="2"] {
+  stroke-opacity: 1;
+  fill-opacity: 0.66;
+}
+
+.mapa-cuerpo-zona[data-nivel="3"] {
+  fill-opacity: 1;
+  stroke-opacity: 1;
+  stroke: var(--acento);
+}
+
+.mapa-cuerpo-leyenda {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
 .constancia-leyenda {
   list-style: none;
   display: flex;
