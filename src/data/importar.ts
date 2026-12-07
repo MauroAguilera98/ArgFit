@@ -446,8 +446,10 @@ export const VALIDADORES: Readonly<Record<number, Validador>> = { 1: validarActu
 
 /** Tamaño máximo del archivo: 10 MB `[SUPUESTO]` (un año de datos pesa ≈ 1,5 MB). */
 export const LIMITE_ARCHIVO_BYTES = 10 * 1024 * 1024;
-/** Un hecho no puede ser de más de 1 día en el futuro respecto de la hora de la importación `[SUPUESTO]`. */
+/** Un hecho no puede ser de más de 1 día después de la referencia: la hora de la importación o el `maxAhora` del archivo (D70). */
 const MARGEN_FUTURO_MS = 86_400_000;
+/** Techo de la referencia (D70, Mauro: 10 años): el `maxAhora` del archivo no cuenta más allá de 10 años de la hora de la importación. */
+const TECHO_REFERENCIA_MS = 10 * 365 * 86_400_000;
 /** La generación del archivo solo cuenta si es un entero de 0 a 1.000.000 `[SUPUESTO]`; si no, se ignora. */
 const GENERACION_MAXIMA = 1_000_000;
 
@@ -456,7 +458,7 @@ export type OpcionesPreparar = {
   migraciones?: Readonly<Record<number, Migracion>>;
   /** Un validador por versión: el del archivo y el de la actual. */
   validadores?: Readonly<Record<number, Validador>>;
-  /** La hora de la importación (por defecto, la del reloj): con ella se rechazan los hechos del futuro. */
+  /** La hora de la importación (por defecto, la del reloj): con ella y el `maxAhora` del archivo se rechazan los hechos del futuro. */
   ahora?: number;
 };
 
@@ -525,7 +527,10 @@ function recalcularPuntajes(datos: DatosPorTabla, ahoraEf: number): DatosPorTabl
 /**
  * Pasos 1 a 4 de DES-D2-04: leer y parsear, validar con el esquema DEL ARCHIVO, migrar en memoria hasta el actual y validar
  * de nuevo con el actual. No toca la base. Lanza `ErrorImportacion` y nada más: sin detalles del texto del archivo.
- * Un hecho de más de 1 día en el futuro rechaza el archivo; `maxAhora` y los puntajes salen de los hechos, no del archivo.
+ * Un hecho de más de 1 día después de la referencia rechaza el archivo. La referencia es lo más tarde entre la hora del
+ * dispositivo y el `maxAhora` del propio archivo, con un techo de 10 años (D70): un respaldo hecho con el reloj adelantado
+ * se puede importar.
+ * El `maxAhora` que se guarda y los puntajes salen de los hechos, no del archivo.
  */
 export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesPreparar = {}): ImportacionPreparada {
   const actual = opciones.esquemaActual ?? ESQUEMA_ACTUAL;
@@ -553,8 +558,14 @@ export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesP
   if (delActual === undefined) throw new ErrorImportacion("ARGFIT-D2-FORMA");
   delActual(datos);
   const hechos = instantesDeHechos(datos);
+  // D70 (Mauro, 2026-12-07): el `maxAhora` del archivo cuenta solo si es un entero seguro; si no, vale la hora del dispositivo.
+  const maxAhoraArchivo = numeroDeMeta(datos, "maxAhora");
+  const referencia =
+    maxAhoraArchivo !== null && Number.isSafeInteger(maxAhoraArchivo)
+      ? Math.min(Math.max(ahora, maxAhoraArchivo), ahora + TECHO_REFERENCIA_MS)
+      : ahora;
   for (const h of hechos) {
-    if (h.instante > ahora + MARGEN_FUTURO_MS) {
+    if (h.instante > referencia + MARGEN_FUTURO_MS) {
       throw new ErrorImportacion("ARGFIT-D2-FUTURO", { tabla: h.tabla, id: h.id, campo: h.campo });
     }
   }

@@ -224,6 +224,70 @@ describe("importar (DES-D2-04)", () => {
     }
   });
 
+  it("TST-F9-003 un respaldo hecho con el reloj adelantado se importa: los hechos se comparan con el maxAhora del propio archivo (D70)", async () => {
+    const adelanto = 4 * 365 * 86_400_000; // el celular estuvo 4 años adelantado y se registró así
+    const archivo = JSON.parse(FIXTURE) as ArchivoDatos;
+    const series = archivo.datos.series as { confirmadaEn: number }[];
+    const ultima = series.reduce((m, s) => Math.max(m, s.confirmadaEn), 0);
+    const serieAdelantada = series.find((s) => s.confirmadaEn === ultima);
+    if (serieAdelantada === undefined) throw new Error("el fixture no trae series");
+    serieAdelantada.confirmadaEn = AHORA + adelanto;
+    const meta = archivo.datos.meta as { clave: string; valor: unknown }[];
+    const fila = meta.find((f) => f.clave === "maxAhora");
+    if (fila === undefined) meta.push({ clave: "maxAhora", valor: AHORA + adelanto });
+    else fila.valor = AHORA + adelanto;
+    const preparada = prepararImportacion(JSON.stringify(archivo), { ahora: AHORA });
+    expect(preparada.maxAhoraHechos).toBe(AHORA + adelanto);
+    // Un hecho más de 1 día después del maxAhora del propio archivo sigue rechazado.
+    serieAdelantada.confirmadaEn = AHORA + adelanto + 2 * 86_400_000;
+    expect(() => prepararImportacion(JSON.stringify(archivo), { ahora: AHORA })).toThrowError(
+      expect.objectContaining({ codigo: "ARGFIT-D2-FUTURO", tabla: "series", campo: "confirmadaEn" }),
+    );
+  });
+
+  it("TST-F9-004 un respaldo con fechas a más de 10 años de la hora del dispositivo se rechaza aunque su maxAhora lo acompañe (D70)", () => {
+    const diezAnios = 10 * 365 * 86_400_000;
+    const armar = (adelanto: number) => {
+      const archivo = JSON.parse(FIXTURE) as ArchivoDatos;
+      const series = archivo.datos.series as { confirmadaEn: number }[];
+      const serie = series[0];
+      if (serie === undefined) throw new Error("el fixture no trae series");
+      serie.confirmadaEn = AHORA + adelanto;
+      const meta = (archivo.datos.meta as { clave: string; valor: unknown }[]).filter((f) => f.clave !== "maxAhora");
+      meta.push({ clave: "maxAhora", valor: AHORA + adelanto });
+      archivo.datos.meta = meta;
+      return JSON.stringify(archivo);
+    };
+    // Justo en el techo todavía entra; dos días más allá, no.
+    expect(prepararImportacion(armar(diezAnios), { ahora: AHORA }).maxAhoraHechos).toBe(AHORA + diezAnios);
+    expect(() => prepararImportacion(armar(diezAnios + 2 * 86_400_000), { ahora: AHORA })).toThrowError(
+      expect.objectContaining({ codigo: "ARGFIT-D2-FUTURO", tabla: "series", campo: "confirmadaEn" }),
+    );
+  });
+
+  it.each([
+    ["un texto", "2099-01-01"],
+    ["un decimal", 4_070_908_800_000.5],
+    ["un negativo que no es entero seguro", -1e300],
+    ["un número enorme", 1e300],
+    ["nada", null],
+  ])(
+    "TST-F9-004 un maxAhora del archivo que es %s no cuenta: un hecho futuro se rechaza contra la hora del dispositivo",
+    (_, valor) => {
+      const archivo = JSON.parse(FIXTURE) as ArchivoDatos;
+      const series = archivo.datos.series as { confirmadaEn: number }[];
+      const serie = series[0];
+      if (serie === undefined) throw new Error("el fixture no trae series");
+      serie.confirmadaEn = AHORA + 3 * 86_400_000;
+      const meta = (archivo.datos.meta as { clave: string; valor: unknown }[]).filter((f) => f.clave !== "maxAhora");
+      if (valor !== null) meta.push({ clave: "maxAhora", valor });
+      archivo.datos.meta = meta;
+      expect(() => prepararImportacion(JSON.stringify(archivo), { ahora: AHORA })).toThrowError(
+        expect.objectContaining({ codigo: "ARGFIT-D2-FUTURO", tabla: "series", campo: "confirmadaEn" }),
+      );
+    },
+  );
+
   it("TST-F9-003 la importación fija generación, maxAhora y última exportación, y conserva la persistencia del dispositivo", async () => {
     await db.meta.bulkPut([
       { clave: "persistencia", valor: { concedida: true, avisoVisto: true } },
