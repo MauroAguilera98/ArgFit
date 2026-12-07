@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · DES-D4-06
 // Ilustraciones propias de los ejercicios (D52): pose de inicio, pose final y equipo, por código EJ-NNN. Muestran lo mismo
 // que los pasos de la ficha y ningún error común. Piloto de 10 ejercicios para el OK de Mauro (TASK-D4-06); el resto
 // llega con TASK-D4-07 y TASK-D4-08. [SUPUESTO] Entran en la revisión profesional de PAR-45 junto con los textos.
@@ -759,6 +759,194 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       { tipo: "colchoneta", x: [14, 190] },
       { tipo: "banda", de: [8, 144], a: "tobillo" },
     ],
+  },
+  // Cuarta tanda con la figura de contorno: movilidad y postura (D101, TASK-D4-31).
+  // Figura 4 boca arriba: un tobillo sobre la rodilla contraria; el muslo de abajo va hacia el pecho.
+  "EJ-089": {
+    inicio: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { a: [88, 84] },
+      piernaLejos: { hacia: [134, APOYO], doblez: "arriba" },
+      pierna: { hacia: [122, 110], doblez: "arriba" },
+      pie: 150,
+      pieLejos: 90,
+    },
+    final: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { hacia: [98, 114], doblez: "arriba" },
+      piernaLejos: { a: [165, 80] },
+      pierna: { hacia: [108, 102], doblez: "arriba" },
+      pie: 150,
+      pieLejos: 170,
+    },
+    equipo: [{ tipo: "colchoneta", x: [14, 190] }],
+  },
+  // Isquiotibiales boca arriba con banda: la banda en el pie y la pierna estirada hacia el techo; las manos tiran suave.
+  "EJ-091": {
+    inicio: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { hacia: [80, 118], doblez: "abajo" },
+      piernaLejos: { a: [88, 88] },
+      pierna: { a: [140, 140] },
+      pie: -130,
+      pieLejos: 180,
+    },
+    final: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { hacia: [80, 118], doblez: "abajo" },
+      piernaLejos: { a: [88, 88] },
+      pierna: { a: [166, 166] },
+      pie: -104,
+      pieLejos: 180,
+    },
+    equipo: [
+      { tipo: "colchoneta", x: [14, 190] },
+      { tipo: "banda", de: [80, 118], a: "tobillo" },
+    ],
+  },
+  // Tirón de tibia al pecho de pie: parado sobre una pierna; la otra sube cruzada, agarrada del tobillo y la rodilla, sin inclinar el torso.
+  "EJ-124": {
+    inicio: { ...PARADO, brazo: { a: [3, 3] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: {
+      ...PARADO,
+      brazo: { hacia: [123, 47], doblez: "abajo" },
+      brazoLejos: { hacia: [121, 80], doblez: "atras" },
+      pierna: { a: [140, -5] },
+      pie: 80,
+      pieLejos: 90,
+      piernaLejos: { hacia: PIES, doblez: "adelante" },
+    },
+  },
+  // Rezo de dorsal: de rodillas frente a un banco, las manos juntas y los codos apoyados; el pecho va hacia el piso.
+  "EJ-136": {
+    inicio: {
+      cadera: [78, 108],
+      tronco: 110,
+      cabeza: 110,
+      brazo: { hacia: [146, 74], doblez: "adelante" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    final: {
+      cadera: [78, 108],
+      tronco: 95,
+      cabeza: 96,
+      brazo: { hacia: [146, 74], doblez: "adelante" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    equipo: [{ tipo: "banco", x: [130, 184], y: 104 }],
+  },
+  // Dedos y muñeca en cuadrupedia: las palmas no se despegan; el peso va hacia atrás con los brazos estirados.
+  "EJ-145": {
+    inicio: {
+      cadera: [96, 110],
+      tronco: 104,
+      cabeza: 100,
+      brazo: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    final: {
+      cadera: [88, 112],
+      tronco: 106,
+      cabeza: 102,
+      brazo: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [12, -90] },
+      pie: -90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [20, 180] }],
+  },
+  // Blackburn alternado: boca abajo con los brazos a los costados; suben unos centímetros un brazo y la pierna contraria.
+  "EJ-153": {
+    inicio: {
+      cadera: [104, ACOSTADO],
+      tronco: 92,
+      cabeza: 94,
+      brazo: { a: [-88, -90] },
+      pierna: { a: [-91, -93] },
+      pie: -90,
+    },
+    final: {
+      cadera: [104, ACOSTADO],
+      tronco: 92,
+      cabeza: 94,
+      brazo: { a: [-104, -106] },
+      brazoLejos: { a: [-88, -90] },
+      pierna: { a: [-91, -93] },
+      piernaLejos: { a: [-101, -102] },
+      pie: -90,
+      pieLejos: -100,
+    },
+    equipo: [{ tipo: "colchoneta", x: [14, 190] }],
+  },
+  // Inclinación pélvica boca arriba: rodillas flexionadas; la espalda baja se aplasta contra el piso y vuelve.
+  "EJ-156": {
+    inicio: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      curva: -5,
+      brazo: { a: [88, 84] },
+      pierna: { hacia: [134, APOYO], doblez: "arriba" },
+    },
+    final: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { a: [88, 84] },
+      pierna: { hacia: [134, APOYO], doblez: "arriba" },
+    },
+    equipo: [{ tipo: "colchoneta", x: [14, 190] }],
+  },
+  // Respiración 90/90: boca arriba con las piernas sobre una silla, cadera y rodillas a 90°. Posición sostenida.
+  "EJ-157": {
+    inicio: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { hacia: [78, 130], doblez: "arriba" },
+      pierna: { a: [180, 90] },
+      pie: 180,
+    },
+    equipo: [
+      { tipo: "colchoneta", x: [14, 120] },
+      { tipo: "banco", x: [104, 150], y: 108 },
+    ],
+  },
+  // Extensión de cadera boca abajo: las piernas estiradas; una sube unos centímetros sin girar la cadera.
+  "EJ-161": {
+    inicio: {
+      cadera: [104, ACOSTADO],
+      tronco: 92,
+      cabeza: 96,
+      brazo: { a: [-110, 55] },
+      pierna: { a: [-91, -93] },
+      pie: -90,
+    },
+    final: {
+      cadera: [104, ACOSTADO],
+      tronco: 92,
+      cabeza: 96,
+      brazo: { a: [-110, 55] },
+      pierna: { a: [-102, -103] },
+      piernaLejos: { a: [-91, -93] },
+      pie: -100,
+      pieLejos: -90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [14, 190] }],
+  },
+  // Postura de pared sostenida: la espalda y la cabeza en la pared, los pies un paso adelante. Posición sostenida.
+  "EJ-162": {
+    inicio: {
+      cadera: [75, 79],
+      tronco: 183,
+      cabeza: 180,
+      brazo: { a: [2, 2] },
+      pierna: { hacia: [104, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "pared", x: 61 }],
   },
   // Retracción de mentón: parado, la cabeza va hacia atrás sin levantar el mentón. Encuadre del torso para que se note.
   "EJ-151": {

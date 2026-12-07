@@ -1,11 +1,13 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-002 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-018 · TST-F3-025 · TST-F3-026 · TASK-F3-01 · TASK-F3-04
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-002 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-018 · TST-F3-025 · TST-F3-026 · TASK-F3-01 · TASK-F3-04 · TASK-D4-10
 // Recorrido de un test por mediciones (DES-F3-01): una pantalla por medición con la imagen guía, los puntajes como botones
 // de 44 px y el recordatorio de parar ante dolor. Cada "Seguir" guarda esa medición; al volver se retoma en la primera sin
 // valor. Se puede saltear una pantalla o terminar después: ningún test es obligatorio.
 import { useState } from "react";
+import { guiaDe, tieneMarcas } from "../../catalogo/guias";
 import { PRUEBAS_MOVILIDAD, type Prueba, type TipoTest } from "../../data/tests";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { TestFisico } from "../../domain/tipos";
+import { IlustracionEjercicio } from "../../ui/figura/Figura";
 import { boton, pantalla } from "../estilos";
 
 export const RECORDATORIO_DOLOR = "Si duele, pará y marcá hasta donde llegaste";
@@ -24,7 +26,7 @@ export type PropsRecorrido = {
   alPosponer: () => void;
 };
 
-export function Recorrido({ titulo, pruebas, test, alMedir, alTerminar, alPosponer }: PropsRecorrido) {
+export function Recorrido({ titulo, tipo, pruebas, test, alMedir, alTerminar, alPosponer }: PropsRecorrido) {
   const [saltadas, setSaltadas] = useState<string[]>([]);
   const [elegido, setElegido] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +34,7 @@ export function Recorrido({ titulo, pruebas, test, alMedir, alTerminar, alPospon
   const hechas = pruebas.filter((p) => typeof test?.valores[p.clave] === "number").length;
   const actual = pruebas.find((p) => typeof test?.valores[p.clave] !== "number" && !saltadas.includes(p.clave));
   const numero = actual === undefined ? pruebas.length : pruebas.indexOf(actual) + 1;
+  const guia = actual === undefined ? undefined : guiaDe(tipo, actual.clave);
 
   async function seguir() {
     if (actual === undefined || guardando) return;
@@ -86,15 +89,11 @@ export function Recorrido({ titulo, pruebas, test, alMedir, alTerminar, alPospon
       </div>
       <h2>{actual.titulo}</h2>
       <figure style={{ margin: "0 0 12px" }}>
-        {/* [SUPUESTO] Las imágenes guía llegan con el contenido final: por ahora, el recuadro con la consigna. */}
-        <div
-          role="img"
-          aria-label={`Imagen guía: ${actual.consigna}`}
-          style={{ border: "1px dashed #6b7280", borderRadius: 8, padding: 24, textAlign: "center" }}
-        >
-          Imagen guía
-        </div>
-        <figcaption>{actual.consigna}</figcaption>
+        {guia !== undefined && <IlustracionEjercicio nombre={`Imagen guía: ${actual.consigna}`} ilustracion={guia} />}
+        <figcaption>
+          {actual.consigna}
+          {guia !== undefined && tieneMarcas(guia) && " Cada marca azul señala dónde empieza un puntaje."}
+        </figcaption>
       </figure>
       <p role="note">
         <strong>{RECORDATORIO_DOLOR}.</strong>

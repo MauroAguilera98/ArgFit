@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-07: TASK-D4-31 (lote 46, cuarta tanda: EJ-089, 091, 124, 136, 145, 153, 156, 157, 161 y 162) y TASK-D4-10 (imágenes guía de los tests: 5 de movilidad y 4 de postura, en `src/catalogo/guias.ts`). Quedan 41 ejercicios de movilidad y postura sin dibujo. Para charlar con Mauro: marcas de puntaje en torácica, cadera y tobillos, y una guía propia para la pelvis.
 - 2026-12-07: TASK-D4-30 (lote 44): tercera tanda de ilustraciones propias, los 12 de fuerza sin ilustración de fuente abierta (EJ-004, 006, 015, 026, 030, 031, 040, 046, 055, 057, 071 y 075), con banda, tabla y plataforma como equipo nuevo de la figura. Mauro mergeó el PR #71 y pidió también los de fuerza. Espera que mire los dibujos.
 - 2026-12-07: TASK-D4-29 (lote 43): segunda tanda de 10 ilustraciones propias de movilidad con la figura de contorno (EJ-097, 112, 113, 114, 116, 118, 137, 138, 143 y 144). Mauro aprobó la primera tanda (PR #70 mergeado) y pidió que también se dibujen los ejercicios de fuerza que no tienen ilustración de fuente abierta: es la tanda que sigue.
 
