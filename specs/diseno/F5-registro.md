@@ -1,12 +1,12 @@
 ---
-version: 0.4.0
+version: 0.5.0
 ---
 
 # F5 · Registro de la sesión (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F5-registro-sesion.md` 0.2.0, PAR-34, PAR-40 y PAR-66. Cubre los requisitos de F5 que no estaban en D1 ni D2, como pidió la revisión crítica. Los datos están en D2 y las reglas en D3.
 
-Changelog: 0.4.0 (2026-12-07) DES-F5-02: el resumen de cierre abre con la cuenta en grande (REQ-F5-09, reforma 5 de la propuesta de interfaz). 0.3.2 (2026-12-03) DES-F5-01 cubre REQ-F5-17. 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
+Changelog: 0.5.0 (2026-12-07) D109: DES-F5-05, series de aproximación. 0.4.0 (2026-12-07) DES-F5-02: el resumen de cierre abre con la cuenta en grande (REQ-F5-09, reforma 5 de la propuesta de interfaz). 0.3.2 (2026-12-03) DES-F5-01 cubre REQ-F5-17. 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
 
 ## DES-F5-01 · Registrar una serie
 
@@ -43,6 +43,14 @@ Cubre: REQ-F6-10
 - Solo con zonas declaradas. Al tocar "Empezar", antes de la primera serie, una pantalla con una fila por zona y la escala de 0 a 10 (botones de 44 px, sin valor elegido). Con 1 zona, elegir el número es el único toque y sigue sola; con varias, un botón "Seguir" que se habilita cuando todas tienen valor.
 - Se guarda en la sesión (`chequeo de zonas`, D2) y corre `adaptarDia` (DES-D3-04). Con 4 o más, muestra qué ejercicios salen y por cuáles se cambian antes de empezar; con 7 o más, propone descansar con el texto de consultar a un profesional y dos botones: "Descansar hoy" (no crea sesión) y "Entrenar igual" (aplica la regla de 4).
 - La foto del plan de la sesión es la adaptada, así la XP de "completa" se mide contra lo que se propuso ese día (REQ-F6-10, 100 XP).
+
+## DES-F5-05 · Series de aproximación
+
+Cubre: REQ-F5-23
+
+- `seriesDeAproximacion(cargaDeTrabajo, cargaMinima, paso)` (pura, en `domain/`, aritmética entera en centésimas de kg) devuelve hasta 2 series `{ reps, carga }` según PAR-75: 50 % con 8 reps y 75 % con 4, cada carga redondeada hacia abajo a `cargaMinima + n × paso`; descarta la que queda bajo la carga mínima, la que iguala a la anterior y la que no es menor que la carga de trabajo. Con carga de trabajo, mínima o paso no válidos devuelve la lista vacía.
+- `ejerciciosConAproximacion(filas)` marca el primer ejercicio en kg de cada patrón, en el orden de la sesión.
+- La pantalla de la sesión muestra el apartado arriba del formulario de la serie, solo con la preferencia en "sí", nivel intermedio o avanzado, ejercicio marcado y ninguna serie de trabajo de ese ejercicio en la sesión. La carga de trabajo es la sugerida que se precarga en la serie. Es solo texto: no escribe en la base, no arranca el descanso y no entra en la foto del plan. En lb se muestra la conversión de siempre (DES-F1-04).
 
 ## Checklist
 

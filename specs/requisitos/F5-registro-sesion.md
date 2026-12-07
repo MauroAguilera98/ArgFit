@@ -1,12 +1,12 @@
 ---
-version: 0.13.0
+version: 0.14.0
 ---
 
 # F5 · Registro de sesión (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F5, P3, P6, PAR-02, PAR-07, PAR-11, PAR-34, PAR-40, PAR-55, PAR-61, PAR-66, PAR-67). Las sugerencias de carga y las reacciones al dolor son de F6; la XP, de F7.
 
-Changelog: 0.13.0 (2026-12-07) Reforma 5 de la propuesta de interfaz (Mauro: "Hacé lo que veas conveniente"): el resumen de cierre abre con la cuenta de la sesión en grande, sin XP para respetar D60 (REQ-F5-09, TST-F5-057 y 058). 0.12.0 (2026-12-07) D102: el calentamiento y el cierre de postura son opcionales y se hacen como la movilidad, y todo ejercicio de la sesión muestra su imagen y explicación (REQ-F5-21, TST-F5-053 a 056). 0.11.0 (2026-12-07) D87: la app busca una versión nueva al volver a abrirse y cada tanto (REQ-F5-20, TST-F5-051 y 052). 0.10.0 (2026-12-07) D86: la sesión de movilidad se hace de a un ejercicio, con 'Listo' y 'Pasar' (REQ-F5-11, TST-F5-049 y 050). 0.9.0 (2026-12-07) D84: el resumen de cierre es una ventana emergente (REQ-F5-09, TST-F5-048). 0.8.0 (2026-12-07) D82: resumen de cierre con barra de progreso, tarjetas y salida a Evolución (REQ-F5-09, TST-F5-046 y 047). 0.7.0 (2026-12-07) Pedido de Mauro en la prueba: el resumen del RIR tiene que verse como algo que se abre, con una flecha hacia abajo (REQ-F5-17, TST-F5-045). 0.6.0 (2026-12-07) D73 [AUTO]: REQ-F5-16 suma TST-F5-042 a 044 (el foco no sale del aviso de carga sobre el tope semanal y vuelve al cerrarlo; el botón se anuncia ocupado mientras guarda). 0.5.0 (2026-12-03) D60: REQ-F5-18 Sesión de a un ejercicio (TST-F5-037 a 039) y REQ-F5-19 Pausar el descanso (TST-F5-040 y 041). 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.14.0 (2026-12-07) D109: REQ-F5-23, series de aproximación propuestas antes de la primera serie de trabajo, sin registrarse (TST-F5-061 a 064). 0.13.0 (2026-12-07) Reforma 5 de la propuesta de interfaz (Mauro: "Hacé lo que veas conveniente"): el resumen de cierre abre con la cuenta de la sesión en grande, sin XP para respetar D60 (REQ-F5-09, TST-F5-057 y 058). 0.12.0 (2026-12-07) D102: el calentamiento y el cierre de postura son opcionales y se hacen como la movilidad, y todo ejercicio de la sesión muestra su imagen y explicación (REQ-F5-21, TST-F5-053 a 056). 0.11.0 (2026-12-07) D87: la app busca una versión nueva al volver a abrirse y cada tanto (REQ-F5-20, TST-F5-051 y 052). 0.10.0 (2026-12-07) D86: la sesión de movilidad se hace de a un ejercicio, con 'Listo' y 'Pasar' (REQ-F5-11, TST-F5-049 y 050). 0.9.0 (2026-12-07) D84: el resumen de cierre es una ventana emergente (REQ-F5-09, TST-F5-048). 0.8.0 (2026-12-07) D82: resumen de cierre con barra de progreso, tarjetas y salida a Evolución (REQ-F5-09, TST-F5-046 y 047). 0.7.0 (2026-12-07) Pedido de Mauro en la prueba: el resumen del RIR tiene que verse como algo que se abre, con una flecha hacia abajo (REQ-F5-17, TST-F5-045). 0.6.0 (2026-12-07) D73 [AUTO]: REQ-F5-16 suma TST-F5-042 a 044 (el foco no sale del aviso de carga sobre el tope semanal y vuelve al cerrarlo; el botón se anuncia ocupado mientras guarda). 0.5.0 (2026-12-03) D60: REQ-F5-18 Sesión de a un ejercicio (TST-F5-037 a 039) y REQ-F5-19 Pausar el descanso (TST-F5-040 y 041). 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -379,6 +379,33 @@ Entonces la cuenta se quedó en 60 s mientras estuvo en pausa y sigue desde ahí
 Dado la cuenta pausada
 Cuando la persona confirma la serie siguiente
 Entonces la serie se guarda igual y la cuenta vuelve a empezar, sin quedar en pausa
+
+### REQ-F5-23 · Series de aproximación propuestas · Should
+
+MIENTRAS la preferencia de series de aproximación esté en "sí" y el nivel sea intermedio o avanzado (REQ-F1-16), EL SISTEMA DEBE mostrar, en una sesión de fuerza, antes de la primera serie de trabajo del primer ejercicio con carga en kg de cada patrón de movimiento, las series de aproximación de PAR-75 calculadas sobre la carga propuesta para esa serie, en la unidad de la persona, marcadas como opcionales. EL SISTEMA NO DEBE registrarlas, ni contarlas para la XP, la progresión, el descanso o que la sesión quede completa. CUANDO ese ejercicio ya tiene una serie de trabajo registrada en la sesión, EL SISTEMA DEBE dejar de mostrarlas. SI ninguna serie de PAR-75 queda después del redondeo, ENTONCES EL SISTEMA NO DEBE mostrar el apartado.
+
+#### TST-F5-061 · feliz
+Dado un perfil intermedio con la preferencia en "sí" y una sesión cuyo primer ejercicio propone 60 kg, con carga mínima de 20 kg y saltos de 2,5 kg
+Cuando la persona abre ese ejercicio sin series registradas
+Entonces ve "Series de aproximación (opcional)" con 8 repeticiones con 30 kg y 4 repeticiones con 45 kg
+Y al registrar la primera serie de trabajo el apartado deja de verse y la sesión cuenta solo esa serie
+
+#### TST-F5-062 · negativo
+Dado un perfil principiante, o uno intermedio con la preferencia en "no"
+Cuando la persona abre el mismo ejercicio
+Entonces no ve series de aproximación
+
+#### TST-F5-063 · borde
+Dado un ejercicio que propone 22,5 kg, con carga mínima de 20 kg y saltos de 2,5 kg
+Cuando se calculan las series de aproximación
+Entonces no queda ninguna (11,25 y 16,875 kg quedan por debajo de la carga mínima) y el apartado no se muestra
+Y con 30 kg propuestos queda una sola: 4 repeticiones con 22,5 kg
+
+#### TST-F5-064 · negativo
+Dado una sesión con dos ejercicios del mismo patrón de movimiento y la preferencia en "sí"
+Cuando la persona llega al segundo
+Entonces no ve series de aproximación en el segundo
+Y tampoco en un ejercicio sin carga en kg
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 
