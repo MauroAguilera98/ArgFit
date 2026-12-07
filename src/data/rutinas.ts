@@ -1,6 +1,6 @@
 // REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-055 · TST-F4-062 · TST-F4-063 · TASK-F4-10
-// REQ-F4-03 · REQ-F4-07 · REQ-F4-10 · REQ-F4-08 · TST-F4-005 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-023 · TASK-F4-03
+// REQ-F4-03 · REQ-F4-07 · REQ-F4-10 · REQ-F4-08 · TST-F4-005 · TST-F4-006 · TST-F4-020 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-023 · TASK-F4-03
 // Rutinas, versiones y plan (DES-D2-01, DES-F4-05). Toda escritura pasa por `escribir()`. Cada edición guarda una versión
 // nueva y un plan nuevo que rige desde `ahora`: las sesiones tienen su foto del plan y el historial no cambia. También
 // guarda las confirmaciones (mantener, desbloquear, sacar zona, calentamiento), que son decisiones de la persona.
@@ -38,6 +38,11 @@ export type EntradaGuardar = {
    * `ARGFIT-F4-RUTINA-ELIMINADA` y no se escribe nada (sin esto se tomaría por nueva y se volvería el plan activo).
    */
   editaExistente?: boolean;
+  /**
+   * Aceptar una propuesta (o elegir una plantilla) pide que el plan pase a esta rutina aunque ya exista y no sea la vigente
+   * (volver a un tipo de plantilla ya usado). Sin el campo, editar otra rutina no cambia el plan (REQ-F4-23).
+   */
+  activar?: true;
 };
 
 /** Ids con un bloqueo por dolor que ningún desbloqueo posterior levantó (REQ-F6-05). */
@@ -54,24 +59,29 @@ const ID_DE_BIBLIOTECA = new Set(BIBLIOTECA.map((e) => e.id));
 /**
  * Guarda la rutina y su versión nueva, en una transacción; idempotente por ids. La capa de datos decide si también escribe el
  * `plan` (REQ-F4-23): si la rutina no existía todavía o es la del plan vigente, el plan nuevo rige desde ahora; si es otra
- * rutina, queda solo en `rutinas` y `versionesRutina` y el plan no cambia, aunque el cliente mande días de la semana.
+ * rutina, queda solo en `rutinas` y `versionesRutina` y el plan no cambia, aunque el cliente mande días de la semana, salvo
+ * que pida `activar` (aceptar una propuesta del plan).
  * Con `editaExistente` y la rutina ya eliminada rechaza (`ARGFIT-F4-RUTINA-ELIMINADA`) sin escribir nada.
  */
 export async function guardarRutina(db: ArgFitDb, generacion: number, e: EntradaGuardar): Promise<void> {
-  const v = validarRutinaPropia({ nombre: e.rutina.nombre, dias: e.dias });
-  if (!v.ok || !Number.isFinite(e.ahora)) throw new RangeError("ARGFIT-F4-RUTINA");
+  if (!Number.isFinite(e.ahora)) throw new RangeError("ARGFIT-F4-RUTINA");
   const tablas = [db.rutinas, db.versionesRutina, db.plan, db.ejerciciosPropios, db.bloqueos, db.confirmaciones];
   await escribir(db, tablas, { generacion, hechoEn: e.ahora }, async () => {
+    // Los rangos se validan con el modo de cada ejercicio, también de los propios (por segundos van hasta 600), como al
+    // empezar una rutina: por eso los propios se leen dentro de la transacción.
+    const listaPropios = await db.ejerciciosPropios.toArray();
+    const v = validarRutinaPropia({ nombre: e.rutina.nombre, dias: e.dias }, (id) => modoDe(id, listaPropios));
+    if (!v.ok) throw new RangeError("ARGFIT-F4-RUTINA");
     const existente = await db.rutinas.get(e.rutina.id);
     if (e.editaExistente === true && existente === undefined) throw new RangeError("ARGFIT-F4-RUTINA-ELIMINADA");
     // Dentro de la transacción: todos los ids existen y ninguno está bloqueado por dolor sin un desbloqueo posterior.
     const ids = new Set(e.dias.flatMap((d) => d.ejercicios.map((x) => x.ejercicioId)));
-    const propios = new Set((await db.ejerciciosPropios.toArray()).map((p) => p.id));
+    const propios = new Set(listaPropios.map((p) => p.id));
     if ([...ids].some((id) => !ID_DE_BIBLIOTECA.has(id) && !propios.has(id)))
       throw new RangeError("ARGFIT-F4-EJERCICIO");
     const bloqueados = await leerBloqueados(db);
     if ([...ids].some((id) => bloqueados.includes(id))) throw new RangeError("ARGFIT-F4-BLOQUEADO");
-    const conPlan = existente === undefined || (await rutinaDelPlanVigente(db)) === e.rutina.id;
+    const conPlan = e.activar === true || existente === undefined || (await rutinaDelPlanVigente(db)) === e.rutina.id;
     if (conPlan) {
       if (
         e.diasSemana.length !== e.dias.length ||
@@ -85,9 +95,16 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
     await db.versionesRutina.put({ id: e.versionId, rutinaId: e.rutina.id, creadaEn: e.ahora, dias: e.dias });
     if (!conPlan) return;
     // `plan` nuevo: conserva los días y movimientos del vigente si no se cambian; los días de semana los manda la pantalla.
+    // Rige después del vigente aunque el reloj no avance (mismo criterio que `empezarRutina`); un doble toque con el mismo
+    // `planId` conserva el `desde` ya guardado solo si ese plan sigue siendo el vigente: si otro plan entró después
+    // (otra pestaña), lo guardado ahora tiene que regir.
+    const planes = await db.plan.orderBy("desde").toArray();
+    const vigente = planes[planes.length - 1];
+    const desde =
+      vigente === undefined ? e.ahora : vigente.id === e.planId ? vigente.desde : Math.max(e.ahora, vigente.desde + 1);
     await db.plan.put({
       id: e.planId,
-      desde: e.ahora,
+      desde,
       versionRutinaId: e.versionId,
       diasSemana: [...e.diasSemana],
       ...(e.diasMovilidad === undefined ? {} : { diasMovilidad: [...e.diasMovilidad] }),

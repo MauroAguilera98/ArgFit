@@ -985,6 +985,32 @@ a.primario:hover {
   }
 }
 
+/* Filtros plegados de la Biblioteca (DES-F2-05, REQ-F2-15). */
+.mas-filtros {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--borde);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.mas-filtros-flecha {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  transition: transform 0.15s;
+}
+
+.mas-filtros-flecha-abierta {
+  transform: rotate(180deg);
+}
+
 /* TASK-D4-16 · DES-D4-08: filtro de tipo como opciones visibles; la elegida lleva una marca de texto además del color. */
 .chips-tipo {
   display: flex;

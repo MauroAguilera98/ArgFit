@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · REQ-F4-08 · TST-F3-013 · TST-F1-020 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · TASK-D1-01
+// REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · REQ-F4-08 · TST-F3-013 · TST-F1-020 · TST-F1-021 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · TASK-D1-01
 // Rutas de la evaluación y del perfil, aparte de `rutasPlan.tsx` para que se carguen al abrirlas (PAR-62, DES-D1-06): el plan es
 // la pantalla inicial y no tiene que arrastrar estas pantallas. [SUPUESTO] Este archivo no está en las filas de las TASK.
 import { useState } from "react";
@@ -176,7 +176,8 @@ export function PerfilRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       servicios={{
         responder: (r) => responderPerfil(db, generacion, r),
         guardarEdad: async (edad) => guardarEdad(db, generacion, edad, await ahoraEfectiva(db)),
-        sacarZonas: async (salen) => sacarZonas(db, generacion, salen, await ahoraEfectiva(db), "sacar-zona"),
+        sacarZonas: async (salen, nuevas) =>
+          sacarZonas(db, generacion, salen, await ahoraEfectiva(db), "sacar-zona", nuevas),
         confirmarVistoBueno: async () => confirmarVistoBueno(db, generacion, await ahoraEfectiva(db)),
         guardarAptitud: async (respuestas, id) =>
           guardarAptitud(db, generacion, respuestas, await ahoraEfectiva(db), id),

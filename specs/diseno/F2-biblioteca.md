@@ -1,12 +1,12 @@
 ---
-version: 0.4.2
+version: 0.5.0
 ---
 
 # F2 · Biblioteca de ejercicios (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F2-biblioteca.md` 0.3.1 (lista de 162 ejercicios aprobada en D14), PAR-31, PAR-34 y PAR-43. La biblioteca es datos del bundle (D1, `src/catalogo/`); lo que edita la persona va en D2 (`ajustesEjercicio`, `ejerciciosPropios`). Lote 3 de la Fase 3.
 
-Changelog: 0.4.2 (2026-12-07) DES-F2-02: el lector de pantalla lee "Nivel:" antes de la marca. 0.4.1 (2026-12-07) DES-F2-02: la marca de nivel también va en la alternativa del corte por dolor. 0.4.0 (2026-12-07) D76: marca de nivel en la alternativa (DES-F2-02). 0.3.0 (2026-12-03) D65: `disponible` con la máquina multiuso. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: alternativa que excluye la zona del dolor, caso sin alternativa, ejercicio retirado que no se suma, "sin resultados" y "Guardar" que señala lo que falta. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.5.0 (2026-12-07) DES-F2-05: filtros plegados en "Más filtros" (REQ-F2-15, reforma 6 de la propuesta de interfaz). 0.4.2 (2026-12-07) DES-F2-02: el lector de pantalla lee "Nivel:" antes de la marca. 0.4.1 (2026-12-07) DES-F2-02: la marca de nivel también va en la alternativa del corte por dolor. 0.4.0 (2026-12-07) D76: marca de nivel en la alternativa (DES-F2-02). 0.3.0 (2026-12-03) D65: `disponible` con la máquina multiuso. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: alternativa que excluye la zona del dolor, caso sin alternativa, ejercicio retirado que no se suma, "sin resultados" y "Guardar" que señala lo que falta. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F2-01 · La biblioteca como datos tipados
 
@@ -43,6 +43,14 @@ Cubre: REQ-F2-06, REQ-F2-07
 - Un ejercicio retirado (DES-F2-01) se ve en el historial pero no aparece en la búsqueda ni se puede sumar a una rutina nueva.
 - Búsqueda sin resultados: "No encontramos ese ejercicio" con el botón "Crear un ejercicio propio".
 - Ejercicio propio: formulario con nombre (1 a 60 caracteres), tipo, patrón o zona, equipo, si va por reps o por segundos, paso y la pregunta "¿Carga mucho alguna de estas zonas?" con las zonas y "Ninguna", sin nada elegido; "Guardar" sin respuesta señala lo que falta (DES-F1-01). Se guarda en `ejerciciosPropios` con `cargaAltaPara`; desde ese momento `cargaAltaPara` lo trata igual que a uno de la biblioteca (modo estricto, DES-D3-05).
+
+## DES-F2-05 · Filtros plegados
+
+Cubre: REQ-F2-15
+
+- En `Biblioteca.tsx`, los cuatro `select` (patrón, músculo, equipo y zona de movilidad) van dentro de un panel con `hidden` mientras está plegado. Lo abre y lo cierra un botón "Más filtros" con `aria-expanded` y `aria-controls`; arranca cerrado y el estado es solo de la pantalla.
+- El botón muestra entre paréntesis cuántos de esos cuatro filtros tienen valor ("Más filtros (2)"); el tipo no cuenta, porque está a la vista. `filtrosActivos(filtros)` es una función pura exportada.
+- Plegar no cambia los filtros: la búsqueda (`buscar`) y "Limpiar búsqueda" siguen igual. Sin librerías nuevas.
 
 ## Checklist
 
