@@ -1,4 +1,4 @@
-// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02 · TST-F1-041 · TST-F1-042 · TASK-F1-05 · DES-D4-16
+// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TASK-F1-05 · DES-D4-16
 // Cuestionario de perfil: una pregunta por pantalla (DES-F1-02, DES-D4-16). Arriba "N de M" y la barra de progreso; las
 // opciones son tarjetas con un radio (una opción) o una casilla (varias). Elegir no guarda: "Continuar" guarda y avanza.
 // Retoma en la primera pregunta sin responder, con las respuestas ya dadas elegidas.

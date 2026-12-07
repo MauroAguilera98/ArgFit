@@ -1,4 +1,4 @@
-// REQ-F1-03 · REQ-F1-04 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TASK-F1-01 · TST-F1-045 · TASK-F1-05 · DES-D4-16
+// REQ-F1-03 · REQ-F1-04 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TASK-F1-01 · TST-F1-050 · TASK-F1-05 · DES-D4-16
 // Cuestionario de aptitud (7 preguntas, sí o no, sin nada elegido) y salida del modo prudente (DES-F1-01). "Sí" y "No"
 // son dos tarjetas de opción por pregunta, con el radio real adentro (DES-D4-16).
 import { useRef, useState } from "react";

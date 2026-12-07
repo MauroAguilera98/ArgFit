@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TASK-F1-02 · TST-F1-041 · TST-F1-043 · TST-F1-044 · TASK-F1-05
+// REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TASK-F1-02 · TST-F1-046 · TST-F1-048 · TST-F1-049 · TASK-F1-05
 import { expect, type Page, test } from "@playwright/test";
 
 // 360 px de ancho: el celular chico de REQ-F1-10.
@@ -85,7 +85,7 @@ test("TST-F1-013 TST-F1-025 TST-F1-029 TST-F1-030 el inicio completo con zona lu
   await expect(page.getByRole("heading", { name: "Tu plan" })).toBeVisible();
   // Aviso 1 + edad 4 (enfocar, 2 dígitos, Seguir) + aptitud 8 + 6 preguntas de una opción × 2 + zonas 2 + Saltear 1 +
   // unidades 1 + confirmar 1 = 30; con el "sí" de aptitud suma 1 (la pantalla de recomendación).
-  // El tope de REQ-F1-05 (30) es del camino más corto, sin "sí" (lo mide el test unitario); este recorrido lleva uno y suma su pantalla de recomendación (Mauro, D73).
+  // El tope de REQ-F1-05 (30) es del camino más corto, sin "sí" (lo mide el test unitario); este recorrido lleva uno y suma su pantalla de recomendación (Mauro, D74).
   const SI_DE_APTITUD = 1;
   expect(toques).toBeLessThanOrEqual(30 + SI_DE_APTITUD);
 
@@ -164,7 +164,7 @@ test("TST-F1-026 sin conexión el inicio se completa igual y no aparece ningún 
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("TST-F1-032 TST-F1-043 TST-F1-044 desde el aviso se va a Mis datos sin aceptarlo y, al volver, el aviso sigue sin aceptar", async ({
+test("TST-F1-032 TST-F1-048 TST-F1-049 desde el aviso se va a Mis datos sin aceptarlo y, al volver, el aviso sigue sin aceptar", async ({
   page,
 }) => {
   await page.goto("/");

@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-031 · TASK-F1-01 · TST-F1-043 · TST-F1-044 · TASK-F1-05 · DES-D4-16
+// REQ-F1-01 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-031 · TASK-F1-01 · TST-F1-048 · TST-F1-049 · TASK-F1-05 · DES-D4-16
 // Pantalla del aviso de salud (DES-F1-01, DES-D4-16): un solo botón "Acepto", sin "más tarde", el enlace a los términos
 // y el enlace a Mis datos, que se abre sin aceptar el aviso (D39): exportar y borrar viven ahí, no en el aviso.
 import { useState } from "react";

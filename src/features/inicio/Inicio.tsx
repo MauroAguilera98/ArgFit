@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-06 · REQ-F1-11 · REQ-F1-14 · TST-F1-036 · TST-F1-038 · TASK-D4-17 · TST-F1-001 · TST-F1-002 · TST-F1-017 · TST-F1-029 · TST-F1-030 · TASK-F1-01 · TASK-F1-02 · TST-F1-043 · TASK-F1-05
+// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-06 · REQ-F1-11 · REQ-F1-14 · TST-F1-036 · TST-F1-038 · TASK-D4-17 · TST-F1-001 · TST-F1-002 · TST-F1-017 · TST-F1-029 · TST-F1-030 · TASK-F1-01 · TASK-F1-02 · TST-F1-048 · TASK-F1-05
 // El inicio como una sola cadena: aviso → edad → aptitud → perfil. Muestra la primera pantalla que falta (retomar) y,
 // con todo completo, lo que pasa como `children`. [SUPUESTO] El contenedor no está en las filas de las TASK: une las
 // pantallas de F1-01 y F1-02 sin sumar reglas (las reglas están en `domain/puedeEntrenar.ts`).

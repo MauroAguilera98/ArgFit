@@ -1,4 +1,4 @@
-// REQ-F5-15 · REQ-F5-16 · TST-F5-031 · TST-F5-032 · TST-F5-033 · TASK-F5-03 · REQ-F1-05 · TST-F1-041 · TASK-F1-05
+// REQ-F5-15 · REQ-F5-16 · TST-F5-031 · TST-F5-032 · TST-F5-033 · TASK-F5-03 · REQ-F1-05 · TST-F1-046 · TASK-F1-05
 // Apoyo de los e2e de la sesión: el inicio hasta tener un plan y un generador de 1 año de datos (200 sesiones y 5.000 series,
 // PAR-61 y PAR-67) que se escribe directo en IndexedDB, sin red. Los datos son inventados y no tienen nada de una persona real.
 import { expect, type Page } from "@playwright/test";

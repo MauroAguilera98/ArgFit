@@ -1,4 +1,4 @@
-// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-041 · TST-F1-042 · TST-F1-043 · TST-F1-044 · TST-F1-045 · TASK-F1-05
+// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -204,7 +204,7 @@ describe("aviso de salud y términos (REQ-F1-01, REQ-F1-12)", () => {
     expect(screen.getByRole("link", { name: "Términos y privacidad" })).toHaveAttribute("href", "/terminos");
   });
 
-  it("TST-F1-032 TST-F1-043 el aviso muestra los puntos, 'Acepto' amarillo de ancho completo, los términos y el enlace a Mis datos, sin exportar ni borrar", () => {
+  it("TST-F1-032 TST-F1-048 el aviso muestra los puntos, 'Acepto' amarillo de ancho completo, los términos y el enlace a Mis datos, sin exportar ni borrar", () => {
     const aceptarAviso = vi.fn(async () => {});
     const lugar = memoryLocation({ path: "/" });
     render(
@@ -226,14 +226,14 @@ describe("aviso de salud y términos (REQ-F1-01, REQ-F1-12)", () => {
     expect(aceptarAviso).not.toHaveBeenCalled();
   });
 
-  it("TST-F1-043 el texto de 'Acepto' no cambia y es el único botón del aviso", () => {
+  it("TST-F1-048 el texto de 'Acepto' no cambia y es el único botón del aviso", () => {
     // Los textos se comparan con la spec en TST-F1-001: el rediseño no toca el texto aprobado ni su versión.
     expect(AVISO.boton).toBe("Acepto");
     render(<Aviso alAceptar={vi.fn()} />);
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
-  it("TST-F1-044 al volver de Mis datos el aviso sigue sin aceptar y no se guardó ninguna aceptación", () => {
+  it("TST-F1-049 al volver de Mis datos el aviso sigue sin aceptar y no se guardó ninguna aceptación", () => {
     const aceptarAviso = vi.fn(async () => {});
     const lugar = memoryLocation({ path: "/" });
     render(
@@ -338,7 +338,7 @@ describe("cuestionario de aptitud (REQ-F1-03, REQ-F1-04)", () => {
     expect(vivo?.textContent).toMatch(/Falta responder la pregunta 1/);
   });
 
-  it("TST-F1-045 cada pregunta ofrece 'Sí' y 'No' como dos tarjetas de opción, la elegida con un tilde", () => {
+  it("TST-F1-050 cada pregunta ofrece 'Sí' y 'No' como dos tarjetas de opción, la elegida con un tilde", () => {
     render(<Aptitud alResponder={vi.fn()} />);
     const grupos = screen.getAllByRole("group");
     expect(grupos).toHaveLength(7);
@@ -600,7 +600,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(toques).toBeLessThanOrEqual(30);
   });
 
-  it("TST-F1-041 la primera pregunta muestra '1 de 9' con la barra, las opciones como tarjetas, 'Atrás' sin efecto y 'Continuar'", async () => {
+  it("TST-F1-046 la primera pregunta muestra '1 de 9' con la barra, las opciones como tarjetas, 'Atrás' sin efecto y 'Continuar'", async () => {
     render(
       <Arnes
         inicial={vacio({
@@ -638,7 +638,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(screen.getByRole("heading", { name: "¿Qué nivel de experiencia tenés?" })).toBeInTheDocument();
   });
 
-  it("TST-F1-041 elegir una tarjeta no guarda: 'Continuar' guarda la elegida una sola vez", async () => {
+  it("TST-F1-046 elegir una tarjeta no guarda: 'Continuar' guarda la elegida una sola vez", async () => {
     const alResponder = vi.fn();
     render(<Perfil perfil={perfilBase()} respondidas={[]} alResponder={alResponder} />);
     fireEvent.click(tarjeta("Equilibrado"));
@@ -650,7 +650,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(alResponder).toHaveBeenCalledWith({ campo: "objetivo", valor: "fuerza" });
   });
 
-  it("TST-F1-042 'Continuar' sin elegir pide 'Elegí una opción', lleva el foco al grupo, no avanza y no guarda", async () => {
+  it("TST-F1-047 'Continuar' sin elegir pide 'Elegí una opción', lleva el foco al grupo, no avanza y no guarda", async () => {
     const alResponder = vi.fn();
     render(
       <Perfil
@@ -670,7 +670,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("TST-F1-041 al cambiar de pregunta el foco va al grupo de la pregunta nueva, y al abrir no se le roba", async () => {
+  it("TST-F1-046 al cambiar de pregunta el foco va al grupo de la pregunta nueva, y al abrir no se le roba", async () => {
     render(
       <Arnes
         inicial={vacio({
@@ -690,7 +690,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(screen.getByRole("group", { name: /nivel de experiencia/i })).toHaveFocus();
   });
 
-  it("TST-F1-041 el pie con 'Atrás' y 'Continuar' queda pegado abajo y sus botones miden 44 px o más", () => {
+  it("TST-F1-046 el pie con 'Atrás' y 'Continuar' queda pegado abajo y sus botones miden 44 px o más", () => {
     // Pegado abajo, encima de la navegación inferior del celular.
     expect(
       /\.pie-eleccion\s*\{[^}]*position:\s*sticky[^}]*bottom:\s*calc\(var\(--alto-nav\)[^}]*\}/.exec(css),
