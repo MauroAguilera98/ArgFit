@@ -420,6 +420,16 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       expect(corte.querySelector(".marca-nivel")).toBeNull();
     });
 
+    it("TST-F2-028 en una pestaña que no registra, con el corte ya guardado, la marca se ve igual y el botón queda apagado", async () => {
+      const sesion = await abrirSesion();
+      const cortada = serieGuardada(1, { dolor: 5, zonaDolor: "hombro" });
+      const s = await servicios({ alternativa: async () => INTERMEDIO });
+      render(<Sesion datos={datos(sesion, [cortada], { duena: false, experiencia: "principiante" })} servicios={s} />);
+      const corte = await screen.findByRole("region", { name: "Ejercicio cortado por dolor" });
+      expect(await within(corte).findByText("Intermedio")).toHaveClass("marca-nivel-amarillo");
+      expect(within(corte).getByRole("button", { name: "Hacer esta alternativa" })).toBeDisabled();
+    });
+
     it("TST-F2-029 sin el nivel de la persona (sesión armada sin perfil) no hay marca y la alternativa se ofrece igual", async () => {
       const corte = await cortarYVerAlternativa(undefined, INTERMEDIO);
       expect(corte.querySelector(".marca-nivel")).toBeNull();
