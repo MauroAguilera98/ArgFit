@@ -406,15 +406,20 @@ function ConBase() {
     void abrirConRespaldo((alBloquear) => {
       db.on("blocked", alBloquear);
       return abrirBase(db);
-    }, NOMBRE_BASE).then(async (r) => {
-      if (!vivo) return;
-      if (r.estado !== "ok") return setApertura({ tipo: "problema", problema: r });
-      // Otra pestaña actualizó la base, importó o borró todo: esta cierra su conexión y pide recargar (DES-D2-03, DES-D2-05).
-      alCambiarVersion(db, () => setOtraPestana("version"));
-      bajas.push(alCerrarPorOtraPestana(db, () => setOtraPestana("datos"), entornoDelNavegador()));
-      const generacion = await leerGeneracion(db);
-      if (vivo) setApertura({ tipo: "lista", base: { db, generacion } });
-    });
+    }, NOMBRE_BASE)
+      .then(async (r) => {
+        if (!vivo) return;
+        if (r.estado !== "ok") return setApertura({ tipo: "problema", problema: r });
+        // Otra pestaña actualizó la base, importó o borró todo: esta cierra su conexión y pide recargar (DES-D2-03, DES-D2-05).
+        alCambiarVersion(db, () => setOtraPestana("version"));
+        bajas.push(alCerrarPorOtraPestana(db, () => setOtraPestana("datos"), entornoDelNavegador()));
+        const generacion = await leerGeneracion(db);
+        if (vivo) setApertura({ tipo: "lista", base: { db, generacion } });
+      })
+      .catch(() => {
+        // Si abrir o leer la base rechaza (no solo "problema"), se muestra el aviso en vez de dejar la pantalla en blanco.
+        if (vivo) setApertura({ tipo: "problema", problema: { estado: "ilegible", codigo: "ARGFIT-D2-ILEGIBLE" } });
+      });
     return () => {
       vivo = false;
       for (const baja of bajas) baja();

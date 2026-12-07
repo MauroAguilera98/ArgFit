@@ -1,3 +1,4 @@
+// REQ-F11-05 · TST-F11-010 · TST-F11-011 · TASK-D4-43 · DES-D4-31
 // REQ-F7-11 · REQ-F11-04 · TST-F7-028 · TST-F7-029 · TASK-D4-22 · DES-D4-12
 // REQ-F11-04 · TST-F11-007 · TST-F11-008 · TST-F11-009 · TASK-F7-03 · DES-D4-15
 // Insignias de logros: una cuadrícula con todos; los ganados con una medalla y los pendientes con un candado y atenuados.
@@ -32,6 +33,63 @@ function Candado() {
   );
 }
 
+/** Fracción del anillo: de 0 a 1. Sin conteo, con meta de 0 o menos, o sin avance es 0; más que la meta es 1 (TST-F11-011). */
+export function fraccionAvance(progreso: FilaLogro["progreso"]): number {
+  if (progreso === null || !Number.isFinite(progreso.actual) || !Number.isFinite(progreso.meta)) return 0;
+  if (progreso.meta <= 0 || progreso.actual <= 0) return 0;
+  return Math.min(1, progreso.actual / progreso.meta);
+}
+
+/** La insignia pendiente por conteo con más avance (la primera de la lista en empate), o null si no hay ninguna (REQ-F11-05). */
+export function masCercana(filas: readonly FilaLogro[]): FilaLogro | null {
+  let mejor: FilaLogro | null = null;
+  for (const f of filas) {
+    if (f.fecha !== null || f.progreso === null) continue;
+    if (mejor === null || fraccionAvance(f.progreso) > fraccionAvance(mejor.progreso)) mejor = f;
+  }
+  return mejor;
+}
+
+/** Anillo de avance: una pista y un arco proporcional. Es solo dibujo; el número va en texto al lado. */
+function AnilloAvance({ fraccion, grande = false, texto }: { fraccion: number; grande?: boolean; texto?: string }) {
+  const lado = grande ? 72 : 32;
+  const grosor = grande ? 7 : 4;
+  const r = (lado - grosor) / 2;
+  const largo = 2 * Math.PI * r;
+  return (
+    <svg
+      viewBox={`0 0 ${lado} ${lado}`}
+      aria-hidden="true"
+      focusable="false"
+      className={grande ? "anillo-avance grande" : "anillo-avance"}
+      data-fraccion={fraccion.toFixed(2)}
+    >
+      <circle className="anillo-pista" cx={lado / 2} cy={lado / 2} r={r} strokeWidth={grosor} />
+      {fraccion > 0 && (
+        <circle
+          className="anillo-arco"
+          cx={lado / 2}
+          cy={lado / 2}
+          r={r}
+          strokeWidth={grosor}
+          strokeDasharray={`${(largo * fraccion).toFixed(1)} ${largo.toFixed(1)}`}
+          transform={`rotate(-90 ${lado / 2} ${lado / 2})`}
+        />
+      )}
+      {texto !== undefined && (
+        <text
+          className={texto.length > 5 ? "anillo-texto largo" : "anillo-texto"}
+          x={lado / 2}
+          y={lado / 2 + (texto.length > 5 ? 5 : 7)}
+          textAnchor="middle"
+        >
+          {texto}
+        </text>
+      )}
+    </svg>
+  );
+}
+
 export function Insignias({ filas }: { filas: readonly FilaLogro[] }) {
   const [abierta, setAbierta] = useState<string | null>(null);
   const idPanel = useId();
@@ -39,6 +97,8 @@ export function Insignias({ filas }: { filas: readonly FilaLogro[] }) {
   if (filas.length === 0) return null;
   const ganados = filas.filter((f) => f.fecha !== null).length;
   const elegida = filas.find((f) => f.id === abierta);
+  const cercana = masCercana(filas);
+  const falta = cercana?.progreso ? Math.max(0, cercana.progreso.meta - cercana.progreso.actual) : 0;
   const cerrar = () => {
     // Al cerrar con el botón, el foco vuelve a la insignia que se había abierto.
     const id = abierta;
@@ -49,9 +109,32 @@ export function Insignias({ filas }: { filas: readonly FilaLogro[] }) {
     <section aria-labelledby="titulo-insignias">
       <h2 id="titulo-insignias">Insignias</h2>
       <p>{`${ganados} de ${filas.length} ganadas.`}</p>
+      {cercana?.progreso && (
+        <div className="tarjeta insignia-cercana">
+          <AnilloAvance
+            grande
+            fraccion={fraccionAvance(cercana.progreso)}
+            texto={`${cercana.progreso.actual}/${cercana.progreso.meta}`}
+          />
+          <p>
+            <span className="insignia-cercana-rotulo">La más cercana</span>
+            <strong>{cercana.titulo}</strong>
+            <span>{falta > 0 ? `Con ${falta} más la ganás.` : "Ya casi es tuya."}</span>
+          </p>
+        </div>
+      )}
       <ul className="insignias">
         {filas.map((f) => (
-          <li key={f.id} className={f.fecha === null ? "insignia bloqueada" : "insignia ganada"}>
+          <li
+            key={f.id}
+            className={
+              f.fecha !== null
+                ? "insignia ganada"
+                : f.progreso !== null
+                  ? "insignia bloqueada con-avance"
+                  : "insignia bloqueada"
+            }
+          >
             <button
               type="button"
               className="insignia-boton"
@@ -63,9 +146,26 @@ export function Insignias({ filas }: { filas: readonly FilaLogro[] }) {
               }}
               onClick={() => setAbierta(abierta === f.id ? null : f.id)}
             >
-              {f.fecha === null ? <Candado /> : <Medalla />}
+              {f.fecha !== null ? (
+                <Medalla />
+              ) : f.progreso !== null ? (
+                <AnilloAvance fraccion={fraccionAvance(f.progreso)} />
+              ) : (
+                <Candado />
+              )}
               <span>{f.titulo}</span>
-              <span className="solo-lector">{f.fecha === null ? ", pendiente" : ", ganada"}</span>
+              <span className="solo-lector">
+                {f.fecha !== null
+                  ? ", ganada"
+                  : f.progreso !== null
+                    ? `, pendiente, ${f.progreso.actual} de ${f.progreso.meta}`
+                    : ", pendiente"}
+              </span>
+              {f.fecha === null && f.progreso !== null && (
+                <span className="insignia-avance" aria-hidden="true">
+                  {f.progreso.actual}/{f.progreso.meta}
+                </span>
+              )}
             </button>
           </li>
         ))}

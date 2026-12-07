@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · TST-F3-001 · TST-F3-004 · TASK-D4-10 · TASK-D4-33 · DES-D4-06
+// REQ-F3-01 · REQ-F3-02 · TST-F3-001 · TST-F3-004 · TASK-D4-10 · TASK-D4-33 · TASK-D4-37 · DES-D4-06
 // Imágenes guía de los tests (DES-D4-06): la misma figura de contorno de las ilustraciones, una por zona del test de
 // movilidad (sirve para los dos lados) y una por ítem del chequeo de postura. Donde el puntaje se lee como un ángulo que
 // se ve de costado, un punto con su número señala dónde empieza cada puntaje; en las demás, un aro fino rodea lo que hay que mirar (D104) (los cortes de `src/data/tests.ts`).
@@ -87,20 +87,26 @@ export const GUIAS_MOVILIDAD: Readonly<Record<string, Ilustracion>> = {
   // Un pie adelante; la rodilla va hacia la pared y el talón sigue apoyado.
   tobillos: {
     inicio: {
-      cadera: [125, 78],
+      cadera: [128, 78],
       tronco: 180,
       brazo: { hacia: [168, 46], doblez: "abajo" },
-      pierna: { hacia: [150, APOYO], doblez: "adelante" },
+      pierna: { hacia: [152, APOYO], doblez: "adelante" },
       piernaLejos: { hacia: [100, APOYO], doblez: "adelante" },
+      pie: 90,
+      pieLejos: 90,
     },
+    // La rodilla llega a tocar la pared con el talón apoyado.
     final: {
-      cadera: [132, 79],
-      tronco: 178,
-      brazo: { hacia: [168, 46], doblez: "abajo" },
-      pierna: { hacia: [150, APOYO], doblez: "adelante" },
+      cadera: [136, 96],
+      tronco: 176,
+      brazo: { hacia: [168, 60], doblez: "abajo" },
+      pierna: { hacia: [152, APOYO], doblez: "adelante" },
       piernaLejos: { hacia: [100, APOYO], doblez: "adelante" },
+      pie: 90,
+      pieLejos: 90,
     },
-    equipo: [{ tipo: "pared", x: 174 }, aro("pie", 9)],
+    // La cinta en el piso, de la punta del pie a la pared: es la distancia que se mide.
+    equipo: [{ tipo: "pared", x: 174 }, { tipo: "tabla", de: [165, 150], a: [172, 150] }, aro("pie", 9)],
   },
 };
 
@@ -119,7 +125,7 @@ export const GUIAS_POSTURA: Readonly<Record<string, Ilustracion>> = {
   },
   // De los hombros caídos hacia adelante a los dos hombros apoyados en la pared.
   hombros: {
-    inicio: { ...CONTRA_LA_PARED, tronco: 170, cabeza: 160, brazo: { a: [12, 12] } },
+    inicio: { ...CONTRA_LA_PARED, tronco: 175, curva: 2, cabeza: 164, brazo: { a: [14, 10] } },
     final: { ...CONTRA_LA_PARED, cabeza: NUCA_EN_LA_PARED },
     equipo: [PARED, aro("hombro", 13)],
     encuadre: TORSO,
@@ -129,7 +135,7 @@ export const GUIAS_POSTURA: Readonly<Record<string, Ilustracion>> = {
     inicio: {
       ...CONTRA_LA_PARED,
       cabeza: NUCA_EN_LA_PARED,
-      brazo: { hacia: [66, 60], doblez: "adelante" },
+      brazo: { hacia: [63, 61], doblez: "adelante" },
       brazoLejos: { a: [2, 2] },
     },
     equipo: [PARED, aro("lumbar", 12)],

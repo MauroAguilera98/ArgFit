@@ -67,6 +67,32 @@ export function ejerciciosDeZona(zona: string, perfil: PerfilPlan, bloqueados: r
   );
 }
 
+/**
+ * Ejercicios dinámicos de cada zona, en orden de preferencia para calentar antes de fuerza (DES-F4-04).
+ * [SUPUESTO] lista propia de la revisión de contenido (2026-12-07), a confirmar por Mauro y por la revisión profesional:
+ * los estiramientos sostenidos quedan para el cierre y las sesiones de movilidad.
+ */
+export const DINAMICOS_DE_ZONA: Readonly<Record<string, readonly string[]>> = {
+  hombros: ["EJ-080", "EJ-095", "EJ-079"],
+  toracica: ["EJ-083", "EJ-085", "EJ-102"],
+  cadera: ["EJ-106", "EJ-119", "EJ-125", "EJ-108"],
+  isquiotibiales: ["EJ-092", "EJ-111", "EJ-134"],
+  tobillos: ["EJ-093", "EJ-143", "EJ-117"],
+};
+
+/** Los ejercicios de la zona para calentar: primero los dinámicos, en su orden; después el resto, en el de la biblioteca. */
+export function ejerciciosParaCalentar(zona: string, perfil: PerfilPlan, bloqueados: readonly string[]): Ejercicio[] {
+  const dinamicos = DINAMICOS_DE_ZONA[zona] ?? [];
+  const lugar = (e: Ejercicio) => {
+    const i = dinamicos.indexOf(e.id);
+    return i === -1 ? dinamicos.length : i;
+  };
+  return ejerciciosDeZona(zona, perfil, bloqueados)
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => lugar(a.e) - lugar(b.e) || a.i - b.i)
+    .map((x) => x.e);
+}
+
 const suma = (pasos: readonly PasoMovilidad[]) => pasos.reduce((a, p) => a + p.segundos, 0);
 
 export type Calentamiento = {
@@ -79,7 +105,7 @@ export type Calentamiento = {
 };
 
 /**
- * Calentamiento de 5 minutos (REQ-F4-04): 4 ejercicios de 75 s, 2 por cada zona débil. Sin test de movilidad: 1 por zona
+ * Calentamiento de 5 minutos (REQ-F4-04): 4 ejercicios dinámicos de 75 s, 2 por cada zona débil. Sin test de movilidad: 1 por zona
  * de hombros, columna torácica, cadera y tobillos, con el aviso de que falta el test. `zonasFijas` (las que la persona
  * aceptó, REQ-F3-08) manda sobre las del último test.
  */
@@ -96,7 +122,7 @@ export function armarCalentamiento(
   const pasos: PasoMovilidad[] = [];
   const usados = new Set<string>();
   for (const z of zonas) {
-    for (const e of ejerciciosDeZona(z, perfil, bloqueados).slice(0, porZona)) {
+    for (const e of ejerciciosParaCalentar(z, perfil, bloqueados).slice(0, porZona)) {
       pasos.push({ ejercicioId: e.id, segundos: SEG_CALENTAMIENTO });
       usados.add(e.id);
     }
@@ -104,7 +130,7 @@ export function armarCalentamiento(
   // Con menos de 4 ejercicios (zonas con pocos candidatos) se completa con otras zonas hasta llegar a 4 minutos o más.
   for (const z of ZONAS_MOVILIDAD) {
     if (pasos.length >= 4) break;
-    for (const e of ejerciciosDeZona(z, perfil, bloqueados)) {
+    for (const e of ejerciciosParaCalentar(z, perfil, bloqueados)) {
       if (pasos.length >= 4) break;
       if (!usados.has(e.id)) {
         usados.add(e.id);

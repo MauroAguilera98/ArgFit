@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.3.0
 ---
 
 # F11 · Logros (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F11, P1, P4, P5).
 
-Changelog: 0.2.0 (2026-12-06) D72: sin lista "Para ganar"; la condición de una insignia pendiente se ve al tocarla (REQ-F11-04; TST-F11-007 y 008 reescritos por pedido de Mauro; TST-F11-009). 0.1.1 (2026-12-02) OK de Mauro; D18 respondida (lista de logros como está). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-07) Reforma 8 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F11-05, avance a la vista en las insignias y la más cercana destacada (TST-F11-010 y 011). 0.2.0 (2026-12-06) D72: sin lista "Para ganar"; la condición de una insignia pendiente se ve al tocarla (REQ-F11-04; TST-F11-007 y 008 reescritos por pedido de Mauro; TST-F11-009). 0.1.1 (2026-12-02) OK de Mauro; D18 respondida (lista de logros como está). 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -91,6 +91,23 @@ Dado una insignia pendiente con avance de 3 de 7
 Cuando la persona la toca
 Entonces ve su condición en palabras y "llevás 3 de 7"
 Y puede cerrar el detalle, con teclado y con lector de pantalla
+
+### REQ-F11-05 · Avance a la vista · Could
+
+EL SISTEMA DEBE mostrar, en cada insignia pendiente que se gana por conteo, su avance como un anillo que se llena en proporción a lo que lleva sobre la meta, con el texto "N/M", y DEBE destacar arriba de las insignias una sola pendiente, la de mayor avance (en empate, la primera de la lista), con su título y cuánto necesita en palabras ("Con 3 más la ganás", sin decir "te falta"). SI ninguna insignia pendiente se gana por conteo, ENTONCES EL SISTEMA NO DEBE destacar ninguna. El avance también llega al lector de pantalla y no depende solo del color. `[SUPUESTO: destacar una sola insignia no es la lista "Para ganar" que D72 sacó; lo confirma Mauro al verlo. El texto no usa mensajes de culpa.]`
+
+#### TST-F11-010 · feliz
+Dado una insignia pendiente con avance de 7 de 10 y otra con 4 de 12
+Cuando la persona abre "Logros"
+Entonces cada una muestra su anillo lleno al 70 % y al 33 % con "7/10" y "4/12"
+Y arriba se destaca la de 7 de 10 con su título y "Con 3 más la ganás"
+Y el lector de pantalla anuncia el avance de cada insignia
+
+#### TST-F11-011 · negativo
+Dado que ninguna insignia pendiente se gana por conteo, o que todas están ganadas
+Cuando la persona abre "Logros"
+Entonces no se destaca ninguna y las pendientes sin conteo siguen con su candado
+Y un avance mayor que la meta o una meta de 0 no rompe el anillo: se dibuja lleno o vacío
 
 ## Decisiones para Mauro
 

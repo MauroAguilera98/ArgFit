@@ -1,12 +1,13 @@
 // REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
 // Ficha de un ejercicio: cómo se hace, errores, cuándo parar y las zonas que carga (DES-F2-01, DES-F2-02).
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { Link } from "wouter";
 import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { MENSAJE_CARGA_MINIMA, MENSAJE_PASO, parsearKg, validarCargaMinima, validarPaso } from "../../data/ajustes";
 import { alternativaPara } from "../../domain/disponible";
 import { kgTexto } from "../../domain/progresion/topes";
 import { cargaAltaPara } from "../../domain/progresion/zonas";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { AjusteEjercicio, Ejercicio } from "../../domain/tipos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { boton, campo, lista, pantalla } from "../estilos";
@@ -127,6 +128,10 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
   const [paso, setPaso] = useState(fichaPaso === null ? "" : kgTexto(ajuste?.paso ?? fichaPaso));
   const [minima, setMinima] = useState(kgTexto(ajuste?.cargaMinima ?? ejercicio.cargaMinima));
   const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  // El freno al doble toque va en una ref: el estado no se actualiza entre dos toques del mismo render.
+  const ocupado = useRef(false);
+  const [estado, setEstado] = useState<"guardado" | "fallo" | null>(null);
   if (fichaPaso === null) return null;
 
   const mover = (delta: number) => {
@@ -135,6 +140,7 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
     const nuevo = Math.min(5, Math.max(0.25, Math.round((kg + delta) * 100) / 100));
     setPaso(kgTexto(Math.round(nuevo * 100)));
     setError(null);
+    setEstado(null);
   };
   async function guardar() {
     const p = validarPaso(parsearKg(paso));
@@ -143,13 +149,26 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
       setError(!p.ok ? MENSAJE_PASO : MENSAJE_CARGA_MINIMA);
       return;
     }
+    if (ocupado.current) return;
+    ocupado.current = true;
     setError(null);
-    // Si coincide con la ficha se guarda null: así un cambio de la ficha en una actualización sigue valiendo.
-    await alGuardar({
-      ejercicioId: ejercicio.id,
-      paso: p.centesimas === fichaPaso ? null : p.centesimas,
-      cargaMinima: m.centesimas === ejercicio.cargaMinima ? null : m.centesimas,
-    });
+    setEstado(null);
+    setGuardando(true);
+    try {
+      // Si coincide con la ficha se guarda null: así un cambio de la ficha en una actualización sigue valiendo.
+      await alGuardar({
+        ejercicioId: ejercicio.id,
+        paso: p.centesimas === fichaPaso ? null : p.centesimas,
+        cargaMinima: m.centesimas === ejercicio.cargaMinima ? null : m.centesimas,
+      });
+      setEstado("guardado");
+    } catch {
+      // Sin detalle del error (DES-D1-05): solo el aviso genérico.
+      setEstado("fallo");
+    } finally {
+      ocupado.current = false;
+      setGuardando(false);
+    }
   }
   return (
     <section>
@@ -164,7 +183,10 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
             style={{ ...campo, width: 96 }}
             inputMode="decimal"
             value={paso}
-            onChange={(e) => setPaso(e.target.value)}
+            onChange={(e) => {
+              setPaso(e.target.value);
+              setEstado(null);
+            }}
           />
         </label>
         <button type="button" style={boton} aria-label="Subir el aumento de peso" onClick={() => mover(0.25)}>
@@ -177,11 +199,24 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
           style={{ ...campo, width: 96 }}
           inputMode="decimal"
           value={minima}
-          onChange={(e) => setMinima(e.target.value)}
+          onChange={(e) => {
+            setMinima(e.target.value);
+            setEstado(null);
+          }}
         />
       </label>
       {error !== null && <p role="alert">{error}</p>}
-      <button className="primario" type="button" style={{ ...boton, marginTop: 8 }} onClick={() => void guardar()}>
+      {estado === "fallo" && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
+      {estado === "guardado" && <p role="status">Guardado</p>}
+      {/* Mientras guarda se anuncia ocupado sin `disabled`, para no perder el foco (REQ-F5-16). */}
+      <button
+        className="primario"
+        type="button"
+        style={{ ...boton, marginTop: 8 }}
+        aria-disabled={guardando ? "true" : undefined}
+        aria-busy={guardando ? "true" : undefined}
+        onClick={() => void guardar()}
+      >
         Guardar aumento de peso y carga mínima
       </button>
     </section>

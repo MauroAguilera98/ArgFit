@@ -1,6 +1,6 @@
 // REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TASK-F4-13
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-055 · TST-F4-062 · TST-F4-063 · TASK-F4-10
-// REQ-F4-03 · REQ-F4-07 · TST-F4-005 · TST-F4-006 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-022 · TASK-F4-03
+// REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · TST-F4-005 · TST-F4-006 · TST-F4-020 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-022 · TASK-F4-03
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ejercicioPorId } from "../catalogo/biblioteca";
@@ -242,6 +242,32 @@ describe("la rutina no guarda ids inexistentes ni bloqueados (REQ-F4-08, REQ-F6-
       zonasCargaAlta: ["ninguna"],
     });
     await guardarRutina(db, gen, entrada([dia("A", ["propio-1"])]));
+    expect(await db.versionesRutina.count()).toBe(1);
+  });
+
+  it("TST-F4-006 un ejercicio propio por segundos se valida con su rango (120 s se guarda, 601 s no) y uno por reps sigue hasta 100", async () => {
+    const propio = (id: string, modo: "reps" | "segundos") =>
+      db.ejerciciosPropios.put({
+        id,
+        nombre: `Mi ${id}`,
+        tipo: "fuerza",
+        patron: "core",
+        equipo: "peso corporal",
+        modo,
+        paso: 250,
+        zonasCargaAlta: ["ninguna"],
+      });
+    await propio("plancha-propia", "segundos");
+    await propio("remo-propio", "reps");
+    const con = (ejercicioId: string, segundos: number) => [
+      { nombre: "A", ejercicios: [ej(ejercicioId, { repsMin: segundos, repsMax: segundos })] },
+    ];
+    await guardarRutina(db, gen, entrada(con("plancha-propia", 120), "p-120"));
+    expect(await db.versionesRutina.count()).toBe(1);
+    await expect(guardarRutina(db, gen, entrada(con("plancha-propia", 601), "p-601"))).rejects.toThrow(
+      /ARGFIT-F4-RUTINA/,
+    );
+    await expect(guardarRutina(db, gen, entrada(con("remo-propio", 101), "p-101"))).rejects.toThrow(/ARGFIT-F4-RUTINA/);
     expect(await db.versionesRutina.count()).toBe(1);
   });
 
@@ -572,6 +598,106 @@ describe("Mis rutinas: empezar y editar (REQ-F4-19, REQ-F4-23)", () => {
     expect(guardada?.version.dias[0]?.nombre).toBe("A editado");
     expect(guardada?.activa).toBe(false);
     expect(await db.versionesRutina.where("rutinaId").equals("completo").count()).toBe(2);
+  });
+
+  it("TST-F4-020 aceptar volver a un tipo ya usado (T3a → T4a → T3a) con `activar` vuelve a hacer regir T3a", async () => {
+    const plantilla = (tipo: string, dias: DiaRutina[], n: number, ahora: number, activar?: true) =>
+      guardarRutina(db, gen, {
+        rutina: { id: `plantilla-${tipo}`, nombre: tipo, origen: "plantilla" },
+        versionId: `v-${tipo}-${n}`,
+        planId: `p-${tipo}-${n}`,
+        dias,
+        diasSemana: diasPropuestos(dias.length),
+        ahora,
+        ...(activar === undefined ? {} : { activar }),
+      });
+    await plantilla("T3a", completo, 1, 1_000);
+    await plantilla("T4a", torso, 1, 2_000, true);
+    expect(await activaId()).toBe("plantilla-T4a");
+    // Sin pedirlo, guardar una rutina que existe y no es la vigente no cambia el plan (el caso que protege REQ-F4-23).
+    await plantilla("T3a", completo, 2, 3_000);
+    expect(await activaId()).toBe("plantilla-T4a");
+    // Aceptar la propuesta pide que el plan pase a esa rutina: rige T3a con su versión nueva y sus días.
+    await plantilla("T3a", completo, 3, 4_000, true);
+    const vigente = await leerRutinaVigente(db);
+    expect(vigente?.rutina.id).toBe("plantilla-T3a");
+    expect(vigente?.version.id).toBe("v-T3a-3");
+    expect(vigente?.plan.diasSemana).toEqual(diasPropuestos(3));
+    // Con `activar` se validan los días de la semana igual que con una rutina nueva.
+    await expect(
+      guardarRutina(db, gen, {
+        rutina: { id: "plantilla-T4a", nombre: "T4a", origen: "plantilla" },
+        versionId: "v-T4a-mal",
+        planId: "p-T4a-mal",
+        dias: torso,
+        diasSemana: [1, 2],
+        ahora: 5_000,
+        activar: true,
+      }),
+    ).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    expect(await activaId()).toBe("plantilla-T3a");
+  });
+
+  it("TST-F4-020 con el reloj quieto, aceptar una propuesta con `activar` después de empezar una propia rige lo aceptado; un doble toque no mueve el plan", async () => {
+    const AHORA = 5_000;
+    const aceptar = () =>
+      guardarRutina(db, gen, {
+        rutina: { id: "plantilla-T3a", nombre: "T3a", origen: "plantilla" },
+        versionId: "v-T3a-2",
+        planId: "p-T3a-2",
+        dias: completo,
+        diasSemana: diasPropuestos(3),
+        ahora: AHORA,
+        activar: true,
+      });
+    await guardar("torso", "Torso y pierna", torso, 1, AHORA);
+    // Elegir la plantilla la deja vigente; volver a la propia con `empezarRutina` pasa por delante.
+    await guardarRutina(db, gen, {
+      rutina: { id: "plantilla-T3a", nombre: "T3a", origen: "plantilla" },
+      versionId: "v-T3a-1",
+      planId: "p-T3a-1",
+      dias: completo,
+      diasSemana: diasPropuestos(3),
+      ahora: AHORA,
+    });
+    // `empezarRutina` deja su plan por delante del vigente aunque el reloj no avance.
+    await empezar("torso", "p-empezar", AHORA);
+    expect(await activaId()).toBe("torso");
+    const empezado = await db.plan.get("p-empezar");
+    await aceptar();
+    expect(await activaId()).toBe("plantilla-T3a");
+    const aceptado = await db.plan.get("p-T3a-2");
+    expect(aceptado?.desde).toBeGreaterThan(empezado?.desde ?? Number.POSITIVE_INFINITY);
+    // Doble toque: mismo plan, mismo `desde`, y sigue rigiendo lo aceptado.
+    await aceptar();
+    expect((await db.plan.get("p-T3a-2"))?.desde).toBe(aceptado?.desde);
+    expect(await db.plan.where("id").equals("p-T3a-2").count()).toBe(1);
+    expect(await activaId()).toBe("plantilla-T3a");
+  });
+
+  it("TST-F4-020 si otro plan entró después (otra pestaña), volver a guardar con el mismo planId hace regir lo guardado", async () => {
+    const aceptar = (ahora: number, dias: DiaRutina[]) =>
+      guardarRutina(db, gen, {
+        rutina: { id: "plantilla-T3a", nombre: "T3a", origen: "plantilla" },
+        versionId: "v-T3a-2",
+        planId: "p-T3a-2",
+        dias,
+        diasSemana: diasPropuestos(3),
+        ahora,
+        activar: true,
+      });
+    await guardar("torso", "Torso y pierna", torso, 1, 500);
+    await aceptar(1_000, completo);
+    expect(await activaId()).toBe("plantilla-T3a");
+    // Otra pestaña empieza la propia: su plan pasa a ser el vigente.
+    await empezar("torso", "p-otra", 2_000);
+    expect(await activaId()).toBe("torso");
+    // La primera pestaña guarda de nuevo con sus mismos ids: tiene que regir, no quedar con el `desde` viejo.
+    await aceptar(3_000, completo);
+    expect(await activaId()).toBe("plantilla-T3a");
+    expect((await db.plan.get("p-T3a-2"))?.desde).toBeGreaterThan(
+      (await db.plan.get("p-otra"))?.desde ?? Number.POSITIVE_INFINITY,
+    );
   });
 
   it("TST-F4-062 una rutina nueva o la del plan vigente sí escribe plan; una nueva puede traer una cantidad de días distinta", async () => {
