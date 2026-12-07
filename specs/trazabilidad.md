@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 154 REQ · 73 DES · 424 TST (393 con test en el código) · 91 TASK.
+Totales: 155 REQ · 74 DES · 428 TST (393 con test en el código) · 93 TASK.
 
 ## Por requisito
 
@@ -19,7 +19,7 @@ Totales: 154 REQ · 73 DES · 424 TST (393 con test en el código) · 91 TASK.
 | REQ-F1-09 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D1-01, DES-D1-05 | TST-F1-025, TST-F1-026 | TASK-F1-02 |
 | REQ-F1-10 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D1-06, DES-D4-01, DES-D4-02, DES-D4-03, DES-D4-05, DES-D4-15 | TST-F1-027, TST-F1-028, TST-F1-040 | TASK-D4-01, TASK-D4-02, TASK-D4-03, TASK-D4-05, TASK-D4-12, TASK-D4-14, TASK-D4-20, TASK-D4-23, TASK-D4-24, TASK-F1-02, TASK-F7-03 |
 | REQ-F1-11 | specs/requisitos/F1-inicio-perfil.md | Could | DES-F1-02 | TST-F1-029, TST-F1-030 | TASK-F1-02 |
-| REQ-F1-12 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-01 | TST-F1-031, TST-F1-032 | TASK-F1-01 |
+| REQ-F1-12 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-19, DES-F1-01 | TST-F1-031, TST-F1-032, TST-F1-051, TST-F1-052 | TASK-F1-01, TASK-F1-06 |
 | REQ-F1-13 | specs/requisitos/F1-inicio-perfil.md | Should | DES-D4-01, DES-D4-04 | TST-F1-033, TST-F1-034 | TASK-D4-04, TASK-D4-12 |
 | REQ-F1-14 | specs/requisitos/F1-inicio-perfil.md | Should | DES-D4-09, DES-D4-16 | TST-F1-035, TST-F1-036, TST-F1-037, TST-F1-038 | TASK-D4-17, TASK-F1-05 |
 | REQ-F1-15 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D1-06 | TST-F1-041, TST-F1-042 | TASK-F5-06 |
@@ -60,6 +60,7 @@ Totales: 154 REQ · 73 DES · 424 TST (393 con test en el código) · 91 TASK.
 | REQ-F2-09 | specs/requisitos/F2-biblioteca.md | Must | DES-D2-01, DES-F2-01 | TST-F2-019, TST-F2-020 | TASK-F2-01 |
 | REQ-F2-10 | specs/requisitos/F2-biblioteca.md | Must | DES-D4-06, DES-D4-11 | TST-F2-021, TST-F2-022, TST-F2-023 | TASK-D4-06, TASK-D4-07, TASK-D4-08, TASK-D4-09 |
 | REQ-F2-11 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-08, DES-D4-11 | TST-F2-024, TST-F2-025 | TASK-D4-16, TASK-D4-21 |
+| REQ-F2-12 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-19 | TST-F2-030, TST-F2-031 | TASK-F2-06 |
 | REQ-F3-01 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-F3-01 | TST-F3-001, TST-F3-002, TST-F3-003 | TASK-D4-10, TASK-F3-01 |
 | REQ-F3-02 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-F3-01 | TST-F3-004, TST-F3-005 | TASK-D4-10, TASK-F3-01 |
 | REQ-F3-03 | specs/requisitos/F3-evaluacion.md | Must | DES-F3-02 | TST-F3-006, TST-F3-007, TST-F3-008, TST-F3-009 | TASK-F3-02 |
@@ -206,6 +207,8 @@ Totales: 154 REQ · 73 DES · 424 TST (393 con test en el código) · 91 TASK.
 | TST-F1-030 | REQ-F1-11 | negativo | TASK-F1-02 | e2e/inicio.spec.ts |
 | TST-F1-031 | REQ-F1-12 | feliz | TASK-F1-01 | src/features/inicio/inicio.test.tsx |
 | TST-F1-032 | REQ-F1-12 | negativo | TASK-F1-01 | src/data/inicio.test.ts, src/features/inicio/inicio.test.tsx, e2e/borrar-todo.spec.ts, e2e/inicio.spec.ts |
+| TST-F1-051 | REQ-F1-12 | feliz | TASK-F1-06 | — |
+| TST-F1-052 | REQ-F1-12 | negativo | TASK-F1-06 | — |
 | TST-F1-033 | REQ-F1-13 | feliz | TASK-D4-04, TASK-D4-12 | src/features/datos/selectorTema.test.tsx, src/ui/tema.test.ts |
 | TST-F1-034 | REQ-F1-13 | negativo | TASK-D4-04 | src/features/datos/selectorTema.test.tsx, src/ui/tema.test.ts |
 | TST-F1-035 | REQ-F1-14 | feliz | TASK-D4-17, TASK-F1-05 | src/features/inicio/inicio.test.tsx |
@@ -300,6 +303,8 @@ Totales: 154 REQ · 73 DES · 424 TST (393 con test en el código) · 91 TASK.
 | TST-F2-023 | REQ-F2-10 | borde | TASK-D4-06 | src/ui/figura/figura.test.tsx |
 | TST-F2-024 | REQ-F2-11 | feliz | TASK-D4-16, TASK-D4-21 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-025 | REQ-F2-11 | negativo | TASK-D4-16, TASK-D4-21 | src/features/biblioteca/biblioteca.test.tsx |
+| TST-F2-030 | REQ-F2-12 | feliz | TASK-F2-06 | — |
+| TST-F2-031 | REQ-F2-12 | negativo | TASK-F2-06 | — |
 | TST-F3-001 | REQ-F3-01 | feliz | TASK-D4-10, TASK-F3-01 | src/data/tests.test.ts |
 | TST-F3-002 | REQ-F3-01 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-003 | REQ-F3-01 | borde | TASK-F3-01 | src/data/tests.test.ts |
