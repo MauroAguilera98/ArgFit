@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 159 REQ · 81 DES · 463 TST (430 con test en el código) · 106 TASK.
+Totales: 159 REQ · 81 DES · 463 TST (432 con test en el código) · 106 TASK.
 
 ## Por requisito
 
@@ -469,7 +469,7 @@ Totales: 159 REQ · 81 DES · 463 TST (430 con test en el código) · 106 TASK.
 | TST-F5-034 | REQ-F5-16 | negativo | TASK-F5-03 | src/features/sesion/sesion.test.tsx, e2e/accesibilidad.spec.ts |
 | TST-F5-042 | REQ-F5-16 | feliz | TASK-F5-06 | src/features/plan/panelEjercicios.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/foco.test.tsx |
 | TST-F5-043 | REQ-F5-16 | feliz | TASK-F5-06 | src/features/sesion/sesion.test.tsx, src/ui/foco.test.tsx |
-| TST-F5-044 | REQ-F5-16 | negativo | TASK-F5-06 | src/app/rutasSesion.test.tsx, src/features/biblioteca/ejercicioPropio.test.tsx |
+| TST-F5-044 | REQ-F5-16 | negativo | TASK-F5-06 | src/app/rutasSesion.test.tsx, src/features/biblioteca/ejercicioPropio.test.tsx, src/features/sesion/sesion.test.tsx |
 | TST-F5-035 | REQ-F5-17 | feliz | TASK-F5-05 | src/features/sesion/sesion.test.tsx |
 | TST-F5-036 | REQ-F5-17 | negativo | TASK-F5-05 | src/features/sesion/sesion.test.tsx |
 | TST-F5-045 | REQ-F5-17 | borde | TASK-F5-05 | src/features/sesion/sesion.test.tsx |
@@ -478,8 +478,8 @@ Totales: 159 REQ · 81 DES · 463 TST (430 con test en el código) · 106 TASK.
 | TST-F5-039 | REQ-F5-18 | borde | TASK-D4-18 | src/features/sesion/sesion.test.tsx |
 | TST-F5-040 | REQ-F5-19 | feliz | TASK-D4-19 | src/features/sesion/terminar.test.tsx |
 | TST-F5-041 | REQ-F5-19 | negativo | TASK-D4-19 | src/features/sesion/terminar.test.tsx |
-| TST-F5-051 | REQ-F5-20 | feliz | TASK-D1-04 | — |
-| TST-F5-052 | REQ-F5-20 | negativo | TASK-D1-04 | — |
+| TST-F5-051 | REQ-F5-20 | feliz | TASK-D1-04 | src/app/swRegistro.test.ts |
+| TST-F5-052 | REQ-F5-20 | negativo | TASK-D1-04 | src/app/swRegistro.test.ts |
 | TST-F6-001 | REQ-F6-01 | feliz | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-002 | REQ-F6-01 | negativo | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-003 | REQ-F6-01 | negativo | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |

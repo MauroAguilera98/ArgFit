@@ -178,3 +178,13 @@ test("TST-F1-041 al pasar de una pantalla a otra con la navegación inferior, el
   expect(nombre).not.toBe("");
   await expect(page).toHaveTitle(`${nombre} · ArgFit`);
 });
+
+test("TST-F1-041 una dirección que no existe también tiene título: la pestaña no queda en 'ArgFit' a secas", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.goto("/esta-pantalla-no-existe");
+  await expect(page.getByRole("heading", { level: 1, name: "No encontramos esa pantalla" })).toBeVisible();
+  await expect(page).toHaveTitle("No encontramos esa pantalla · ArgFit");
+  await expect(page.getByRole("link", { name: "Volver al inicio" })).toBeVisible();
+});

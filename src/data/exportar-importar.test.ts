@@ -23,6 +23,7 @@ import {
   validarFormaV1,
 } from "./importar";
 import { type ArchivoDatos, abrirDinamico, type DatosPorTabla } from "./migraciones";
+import { guardarChequeoDescanso } from "./progreso";
 import { aceptarCalentamiento, eliminarRutina, guardarRutina, leerRutinaVigente, rechazarPropuesta } from "./rutinas";
 
 const crudos = import.meta.glob("./migraciones/fixtures/e1.json", { query: "?raw", import: "default", eager: true });
@@ -1065,6 +1066,61 @@ describe("importar (DES-D2-04)", () => {
       .filter((c) => c.tipo.startsWith("calentamiento-"))
       .map((c) => c.zona);
     expect(zonas.sort()).toEqual(["cadera|tobillos", "hombros|toracica"]);
+  });
+
+  const conDescanso = (valor: unknown) => {
+    const archivo = clonar();
+    const meta = archivo.datos.meta as { clave: string; valor: unknown }[];
+    archivo.datos.meta = [...meta.filter((f) => f.clave !== "chequeoDescanso"), { clave: "chequeoDescanso", valor }];
+    return JSON.stringify(archivo);
+  };
+
+  it.each([
+    ["una zona que la app no conoce", { diaLogico: "2026-12-01", chequeo: { espalda: 3 } }, "chequeo"],
+    ["una zona con mayúscula", { diaLogico: "2026-12-01", chequeo: { Lumbar: 3 } }, "chequeo"],
+    ["un dolor fuera de la escala", { diaLogico: "2026-12-01", chequeo: { lumbar: 99 } }, "chequeo"],
+    ["un dolor negativo", { diaLogico: "2026-12-01", chequeo: { lumbar: -1 } }, "chequeo"],
+    ["un dolor con decimales", { diaLogico: "2026-12-01", chequeo: { lumbar: 3.5 } }, "chequeo"],
+    ["un dolor escrito como texto", { diaLogico: "2026-12-01", chequeo: { lumbar: "8" } }, "chequeo"],
+    ["un chequeo que es una lista", { diaLogico: "2026-12-01", chequeo: ["lumbar:3"] }, "chequeo"],
+    ["un chequeo que falta", { diaLogico: "2026-12-01" }, "chequeo"],
+    ["un día que no es un día", { diaLogico: "ayer", chequeo: { lumbar: 3 } }, "diaLogico"],
+    ["un día que falta", { chequeo: { lumbar: 3 } }, "diaLogico"],
+    ["un valor que no es un objeto", "lumbar:3", "chequeo"],
+    ["un valor nulo", null, "chequeo"],
+  ])(
+    "TST-F9-004 rechaza el archivo entero si el chequeo del día de descanso trae %s (D96)",
+    async (_t, valor, campo) => {
+      const antes = await db.series.count();
+      await expect(importarTexto(db, conDescanso(valor))).rejects.toMatchObject({
+        codigo: "ARGFIT-D2-RANGO",
+        tabla: "meta",
+        id: "chequeoDescanso",
+        campo,
+      });
+      expect(await db.series.count()).toBe(antes);
+    },
+  );
+
+  it.each([
+    ["dos zonas con los extremos de la escala", { diaLogico: "2026-12-01", chequeo: { lumbar: 0, hombro: 10 } }],
+    ["ninguna zona", { diaLogico: "2026-12-01", chequeo: {} }],
+  ])("TST-F9-003 acepta el chequeo del día de descanso que la app puede escribir: %s", async (_t, valor) => {
+    await importarTexto(db, conDescanso(valor));
+    expect((await db.meta.get("chequeoDescanso"))?.valor).toEqual(valor);
+  });
+
+  it("TST-F9-003 un respaldo con el chequeo de un día de descanso guardado por la app se vuelve a importar", async () => {
+    await importarTexto(db, JSON.stringify(clonar()));
+    const generacion = await leerGeneracion(db);
+    await guardarChequeoDescanso(db, generacion, { lumbar: 4, "codo y muñeca": 0 }, AHORA);
+    let texto = "";
+    await exportarDatos(db, generacion, AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    await importarTexto(db, texto);
+    expect((await db.meta.get("chequeoDescanso"))?.valor).toMatchObject({ chequeo: { lumbar: 4, "codo y muñeca": 0 } });
   });
 
   it.each([
