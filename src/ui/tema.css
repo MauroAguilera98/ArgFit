@@ -119,6 +119,10 @@
 }
 
 html {
+  /* El encabezado fijo y la barra de abajo miden 65 px: al llevar algo a la vista (foco con teclado, volver atrás)
+     no tiene que quedar tapado por ninguno de los dos. */
+  scroll-padding-top: calc(72px + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
