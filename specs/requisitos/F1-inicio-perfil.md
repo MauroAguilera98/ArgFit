@@ -1,12 +1,12 @@
 ---
-version: 0.10.0
+version: 0.12.0
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.12.0 (2026-12-07) Integra REQ-F1-15 de main con D74. main 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.11.0 (2026-12-07) D74: tope de REQ-F1-05 y TST-F1-013 de 25 a 30 toques (con elegir y Continuar el camino más corto da 29; lo eligió Mauro, opción a). 0.10.0 (2026-12-07) D74: cuestionario con barra de progreso, tarjetas, "Atrás" y "Continuar" (REQ-F1-05 y 14, TST-F1-046 y 042; TST-F1-035 reescrito por pedido de Mauro), aviso sin botones de exportar y borrar y con enlace a Mis datos (REQ-F1-01, TST-F1-048 y 044) y aptitud con tarjetas Sí/No (REQ-F1-03, TST-F1-050). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -41,6 +41,8 @@ Peso corporal (D40, respondida por Mauro: a): opcional, de 30 a 250 kg, se carga
 
 CUANDO la persona abre la app sin haber aceptado la versión vigente del aviso de salud, EL SISTEMA DEBE mostrar el aviso completo (la app no diagnostica ni trata, no reemplaza a un profesional, y ante dolor hay que parar) y NO DEBE mostrar ninguna otra pantalla hasta que la persona lo acepte con un toque explícito, salvo exportar y borrar sus datos (P2, D39). El sistema guarda la versión del texto y la fecha de aceptación. El texto es el de "Textos aprobados" (D42).
 
+EN el aviso, EL SISTEMA NO DEBE mostrar los botones de exportar y borrar; DEBE mostrar el botón "Acepto" en amarillo, el enlace a los términos y el enlace "Podés gestionar tus datos desde Mis datos", que lleva a Mis datos sin haber aceptado el aviso (D39, D74).
+
 #### TST-F1-001 · feliz
 Dado que la app se abre por primera vez
 Cuando la persona lee el aviso y toca "Acepto"
@@ -58,6 +60,18 @@ Dado que la persona aceptó la versión 1 del aviso
 Cuando una actualización de la app trae la versión 2 del aviso
 Entonces al abrir la app ve la versión 2 y tiene que aceptarla antes de seguir
 Y sus datos anteriores siguen intactos
+
+#### TST-F1-048 · feliz
+Dado una persona que no aceptó el aviso
+Cuando abre la app
+Entonces ve los puntos del aviso, "Acepto" en amarillo, "Términos y privacidad" y "Podés gestionar tus datos desde Mis datos"
+Y no ve "Exportar mis datos" ni "Borrar todo"
+Y al tocar "Mis datos" ve esa pantalla sin haber aceptado
+
+#### TST-F1-049 · negativo
+Dado una persona que fue a Mis datos desde el aviso
+Cuando vuelve atrás
+Entonces el aviso sigue sin aceptar y no se guardó ninguna aceptación
 
 ### REQ-F1-02 · Edad mínima · Must
 
@@ -103,6 +117,12 @@ Cuando intenta avanzar
 Entonces el sistema le señala la pregunta sin responder
 Y no avanza
 
+#### TST-F1-050 · feliz
+Dado el cuestionario de aptitud
+Cuando la persona lo abre
+Entonces cada pregunta ofrece "Sí" y "No" como dos tarjetas de opción, la elegida con un tilde
+Y las respuestas, el aviso de lo que falta y el resultado son los de siempre
+
 ### REQ-F1-04 · Salir del modo prudente y volver a responder · Must
 
 CUANDO la persona con el modo prudente activo confirma que un médico le dio el visto bueno para entrenar, EL SISTEMA DEBE apagar el modo prudente y guardar la fecha de esa confirmación. EL SISTEMA DEBE permitir volver a responder el cuestionario de aptitud en cualquier momento desde el perfil; un "sí" nuevo vuelve a activar el modo prudente.
@@ -126,13 +146,15 @@ Entonces el modo prudente sigue activo
 
 ### REQ-F1-05 · Cuestionario de perfil corto · Must
 
-EL SISTEMA DEBE pedir los datos de la tabla "Datos del perfil" (salvo aviso, edad y aptitud) en 10 pantallas o menos, cada pregunta respondible con 1 o 2 toques, de modo que el camino más corto desde el aviso hasta el perfil listo lleve 25 toques o menos. La pregunta de zonas sensibles DEBE exigir una respuesta explícita: marcar zonas o marcar "ninguna". Objetivo de uso: mediana de 2 minutos o menos en el grupo de prueba.
+EL SISTEMA DEBE pedir los datos de la tabla "Datos del perfil" (salvo aviso, edad y aptitud) en 10 pantallas o menos, cada pregunta respondible con 1 o 2 toques, de modo que el camino más corto desde el aviso hasta el perfil listo lleve 30 toques o menos. La pregunta de zonas sensibles DEBE exigir una respuesta explícita: marcar zonas o marcar "ninguna". Objetivo de uso: mediana de 2 minutos o menos en el grupo de prueba.
+
+EL SISTEMA DEBE mostrar cada pregunta con una barra de progreso y el texto "N de M", las opciones como tarjetas (la elegida con un tilde) y, al pie, "Atrás" y "Continuar" (D74). En las preguntas de una opción, la persona elige y toca "Continuar", que guarda la respuesta y avanza; en las de varias opciones marca las que quiere y toca "Continuar". SI toca "Continuar" sin elegir, ENTONCES EL SISTEMA DEBE pedirle que elija y no avanzar. En la primera pregunta "Atrás" no hace nada.
 
 #### TST-F1-013 · feliz
 Dado que la persona respondió el cuestionario de aptitud
 Cuando elige gimnasio, 3 días, 45 minutos, zona lumbar y el resto de las respuestas
 Entonces el perfil queda listo y ve su primera pantalla de plan
-Y el recorrido completo usó 25 toques o menos
+Y el recorrido completo usó 30 toques o menos
 
 #### TST-F1-014 · negativo
 Dado que la persona está en la pregunta de zonas sensibles
@@ -151,6 +173,18 @@ Dado que la persona marcó "lumbar" y "rodilla"
 Cuando después marca "ninguna"
 Entonces se desmarcan lumbar y rodilla
 Y el sistema muestra que quedó "ninguna"
+
+#### TST-F1-046 · feliz
+Dado la persona en la primera pregunta del perfil
+Cuando ve la pantalla
+Entonces ve la barra de progreso con "1 de 9", las opciones como tarjetas, "Atrás" sin efecto y "Continuar"
+Y al elegir "Fuerza" la tarjeta lleva un tilde y al tocar "Continuar" el objetivo queda guardado y pasa a "2 de 9"
+
+#### TST-F1-047 · negativo
+Dado la persona en una pregunta sin elegir
+Cuando toca "Continuar"
+Entonces ve que tiene que elegir una opción y no avanza
+Y no se guarda nada
 
 ### REQ-F1-06 · Retomar el inicio a mitad · Must
 
@@ -361,13 +395,13 @@ Se muestra con un enlace "Términos y privacidad" en la pantalla del aviso de sa
 
 ### REQ-F1-14 · Volver y revisar las respuestas del perfil · Should
 
-MIENTRAS la persona responde el cuestionario del perfil, EL SISTEMA DEBE ofrecer volver a la pregunta anterior con su respuesta ya elegida, sin perder las demás respuestas. CUANDO responde la última pregunta, EL SISTEMA DEBE mostrar un resumen con todas las respuestas y, junto a cada una, un botón para cambiarla, y pasar al plan solo cuando la persona confirma el resumen; el toque de confirmar cuenta dentro de los 25 de REQ-F1-05. El resumen NO DEBE interpretar las respuestas ni dar consejos de salud. `[SUPUESTO: el resumen se muestra una sola vez, cuando la persona termina el cuestionario, y no cada vez que abre la app.]`
+MIENTRAS la persona responde el cuestionario del perfil, EL SISTEMA DEBE ofrecer volver a la pregunta anterior con el botón "Atrás", con su respuesta ya elegida y sin perder las demás respuestas. CUANDO responde la última pregunta, EL SISTEMA DEBE mostrar un resumen con todas las respuestas y, junto a cada una, un botón para cambiarla, y pasar al plan solo cuando la persona confirma el resumen; el toque de confirmar cuenta dentro de los 30 de REQ-F1-05. El resumen NO DEBE interpretar las respuestas ni dar consejos de salud. `[SUPUESTO: el resumen se muestra una sola vez, cuando la persona termina el cuestionario, y no cada vez que abre la app.]`
 
 #### TST-F1-035 · feliz
 Dado la persona en la cuarta pregunta, con tres respondidas
-Cuando toca "Volver"
+Cuando toca "Atrás"
 Entonces ve la tercera pregunta con su respuesta marcada
-Y al elegir otra respuesta pasa a la cuarta sin haber perdido ninguna de las demás
+Y al elegir otra respuesta y tocar "Continuar" pasa a la cuarta sin haber perdido ninguna de las demás
 
 #### TST-F1-036 · feliz
 Dado la persona que respondió la última pregunta

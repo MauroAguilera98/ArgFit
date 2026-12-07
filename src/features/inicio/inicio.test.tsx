@@ -1,9 +1,11 @@
-// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02
+// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Route, Router, Switch } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
 import { APTITUD, AVISO, AVISO_VERSION, TERMINOS } from "../../catalogo/aviso";
 import type { EstadoInicio } from "../../data/inicio";
 import {
@@ -14,11 +16,12 @@ import {
   ZONA_NINGUNA,
 } from "../../domain/puedeEntrenar";
 import type { Perfil as PerfilGuardado } from "../../domain/tipos";
+import css from "../../ui/tema.css?inline";
 import { Aptitud, VistoBueno } from "./Aptitud";
 import { Aviso } from "./Aviso";
 import { Edad } from "./Edad";
 import { Inicio, type ServiciosInicio } from "./Inicio";
-import { Perfil } from "./Perfil";
+import { MENSAJE_ELEGIR, Perfil } from "./Perfil";
 import { Terminos } from "./Terminos";
 
 afterEach(cleanup);
@@ -102,6 +105,20 @@ function Arnes({ inicial = vacio(), servicios }: { inicial?: EstadoInicio; servi
     </Inicio>
   );
 }
+/** El inicio con una ruta pública de Mis datos, como en `app/rutas.tsx`: Mis datos no pasa por el aviso. */
+function ConMisDatos({ aceptarAviso }: { aceptarAviso: () => Promise<void> }) {
+  return (
+    <Switch>
+      <Route path="/mis-datos">
+        <h1>Mis datos</h1>
+      </Route>
+      <Route>
+        <Arnes servicios={{ aceptarAviso }} />
+      </Route>
+    </Switch>
+  );
+}
+
 const specF1 = import.meta.glob("/specs/requisitos/F1-inicio-perfil.md", {
   query: "?raw",
   import: "default",
@@ -182,15 +199,54 @@ describe("aviso de salud y términos (REQ-F1-01, REQ-F1-12)", () => {
     expect(screen.getByRole("heading", { name: /nivel de experiencia/i })).toBeInTheDocument();
   });
 
-  it("TST-F1-032 en el aviso nuevo están el enlace a los términos y, si la app los provee, exportar y borrar (D39)", () => {
-    const alExportar = vi.fn();
-    const alBorrar = vi.fn();
-    render(<Aviso alAceptar={vi.fn()} alExportar={alExportar} alBorrar={alBorrar} />);
+  it("TST-F1-032 en el aviso nuevo está el enlace a los términos", () => {
+    render(<Aviso alAceptar={vi.fn()} />);
     expect(screen.getByRole("link", { name: "Términos y privacidad" })).toHaveAttribute("href", "/terminos");
-    tocar(boton("Exportar mis datos"));
-    tocar(boton("Borrar todo"));
-    expect(alExportar).toHaveBeenCalledTimes(1);
-    expect(alBorrar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F1-032 TST-F1-048 el aviso muestra los puntos, 'Acepto' amarillo de ancho completo, los términos y el enlace a Mis datos, sin exportar ni borrar", () => {
+    const aceptarAviso = vi.fn(async () => {});
+    const lugar = memoryLocation({ path: "/" });
+    render(
+      <Router hook={lugar.hook}>
+        <ConMisDatos aceptarAviso={aceptarAviso} />
+      </Router>,
+    );
+    for (const punto of AVISO.puntos)
+      expect(screen.getAllByRole("listitem").some((li) => li.textContent === punto)).toBe(true);
+    expect(boton(AVISO.boton)).toHaveClass("primario", "ancho-completo");
+    expect(screen.getByRole("link", { name: "Términos y privacidad" })).toBeInTheDocument();
+    expect(screen.getByText(/Podés gestionar tus datos desde/)).toBeInTheDocument();
+    const misDatos = screen.getByRole("link", { name: "Mis datos" });
+    expect(misDatos).toHaveAttribute("href", "/mis-datos");
+    expect(screen.queryByRole("button", { name: /Exportar/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Borrar/i })).toBeNull();
+    fireEvent.click(misDatos);
+    expect(screen.getByRole("heading", { name: "Mis datos" })).toBeInTheDocument();
+    expect(aceptarAviso).not.toHaveBeenCalled();
+  });
+
+  it("TST-F1-048 el texto de 'Acepto' no cambia y es el único botón del aviso", () => {
+    // Los textos se comparan con la spec en TST-F1-001: el rediseño no toca el texto aprobado ni su versión.
+    expect(AVISO.boton).toBe("Acepto");
+    render(<Aviso alAceptar={vi.fn()} />);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("TST-F1-049 al volver de Mis datos el aviso sigue sin aceptar y no se guardó ninguna aceptación", () => {
+    const aceptarAviso = vi.fn(async () => {});
+    const lugar = memoryLocation({ path: "/" });
+    render(
+      <Router hook={lugar.hook}>
+        <ConMisDatos aceptarAviso={aceptarAviso} />
+      </Router>,
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Mis datos" }));
+    expect(screen.getByRole("heading", { name: "Mis datos" })).toBeInTheDocument();
+    act(() => lugar.navigate("/"));
+    expect(screen.getByRole("heading", { name: AVISO.titulo })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/tu edad/i)).toBeNull();
+    expect(aceptarAviso).not.toHaveBeenCalled();
   });
 
   it("TST-F1-031 los términos muestran los 8 puntos con el contacto como placeholder visible, y vuelven en 1 toque", () => {
@@ -280,6 +336,31 @@ describe("cuestionario de aptitud (REQ-F1-03, REQ-F1-04)", () => {
     await esperar();
     const vivo = document.querySelector("[aria-live='assertive']");
     expect(vivo?.textContent).toMatch(/Falta responder la pregunta 1/);
+  });
+
+  it("TST-F1-050 cada pregunta ofrece 'Sí' y 'No' como dos tarjetas de opción, la elegida con un tilde", () => {
+    render(<Aptitud alResponder={vi.fn()} />);
+    const grupos = screen.getAllByRole("group");
+    expect(grupos).toHaveLength(7);
+    grupos.forEach((grupo, i) => {
+      const tarjetas = Array.from(grupo.querySelectorAll("label.opcion"));
+      expect(tarjetas.map((t) => t.textContent)).toEqual(["Sí", "No"]);
+      for (const t of tarjetas) {
+        const radio = t.querySelector("input[type='radio']");
+        expect(radio).toHaveAttribute("name", `aptitud-${i}`);
+        expect(radio).not.toBeChecked();
+        expect(t).toHaveAttribute("data-elegida", "false");
+        expect(t.querySelector(".opcion-tilde")).toBeNull();
+      }
+    });
+    responder(3, "No");
+    const [si, no] = Array.from(screen.getByRole("group", { name: /^3\. / }).querySelectorAll("label.opcion"));
+    expect(no).toHaveAttribute("data-elegida", "true");
+    expect(no?.querySelector(".opcion-tilde")).not.toBeNull();
+    expect(si).toHaveAttribute("data-elegida", "false");
+    expect(si?.querySelector(".opcion-tilde")).toBeNull();
+    // Las dos tarjetas van en una fila.
+    expect(/ul\.opciones-fila\s*\{[^}]*grid-template-columns:\s*1fr 1fr[^}]*\}/.exec(css)).not.toBeNull();
   });
 
   it("TST-F1-008 un 'sí' muestra la recomendación de consultar a un médico y avisa del modo prudente antes de seguir", async () => {
@@ -471,22 +552,22 @@ describe("si guardar falla, se avisa sin mostrar datos y se puede reintentar (RE
 });
 
 describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
-  vacio({
-    aviso: { version: AVISO_VERSION, fecha: 1 },
-    perfil: perfilBase(),
-    aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
-  });
-  const opcion = (texto: string) => tocar(boton(new RegExp(`^${texto}`)));
+  /** Elegir una tarjeta (no guarda) y tocar "Continuar" (guarda y avanza): 2 toques. */
+  const tarjeta = (texto: string | RegExp) => screen.getByLabelText(texto);
+  const continuar = () => tocar(boton("Continuar"));
+  const opcion = async (texto: string | RegExp) => {
+    tocar(tarjeta(texto));
+    continuar();
+    await esperar();
+  };
 
-  it("TST-F1-013 de aviso a perfil listo con gimnasio, 3 días, 45 minutos y lumbar: 25 toques o menos", async () => {
+  it("TST-F1-013 de aviso a perfil listo con gimnasio, 3 días, 45 minutos y lumbar: 30 toques o menos", async () => {
     toques = 0;
     render(<Arnes />);
     tocar(boton(AVISO.boton));
     await esperar();
-    for (const d of "30") {
-      toques++; // un dígito = un toque
-      void d;
-    }
+    // Enfocar el campo es un toque y cada dígito escrito es otro.
+    toques += 1 + "30".length;
     fireEvent.change(screen.getByLabelText(/tu edad/i), { target: { value: "30" } });
     tocar(boton("Seguir"));
     await esperar();
@@ -499,33 +580,131 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     }
     tocar(boton("Seguir"));
     await esperar();
-    opcion("Fuerza");
+    // DES-D4-16: cada pregunta de una opción es elegir la tarjeta y tocar "Continuar".
+    await opcion(/^Fuerza/);
+    await opcion(/^Intermedio/);
+    await opcion("Gimnasio");
+    await opcion("3");
+    await opcion("45 minutos");
+    await opcion("No");
+    await opcion("Lumbar");
+    tocar(boton("Saltear"));
     await esperar();
-    opcion("Intermedio");
+    // Las unidades arrancan en kg: "Continuar" solo.
+    continuar();
     await esperar();
-    opcion("Gimnasio");
-    await esperar();
-    opcion("3");
-    await esperar();
-    opcion("45 minutos");
-    await esperar();
-    opcion("No");
-    await esperar();
-    tocar(screen.getByLabelText("Lumbar"));
-    tocar(boton("Seguir"));
-    await esperar();
-    opcion("Prefiero no decirlo");
-    await esperar();
-    tocar(boton("Listo"));
-    await esperar();
-    // REQ-F1-14: el resumen se confirma con un toque, que cuenta dentro de los 25.
+    // REQ-F1-14: el resumen se confirma con un toque, que cuenta dentro de los 30.
     tocar(boton("Confirmar y ver mi plan"));
     await esperar();
     expect(screen.getByRole("heading", { name: "Tu plan" })).toBeInTheDocument();
-    expect(toques).toBeLessThanOrEqual(25);
+    expect(toques).toBeLessThanOrEqual(30);
   });
 
-  it("TST-F1-014 en zonas, 'Seguir' sin marcar nada ni 'Ninguna' pide una respuesta y no avanza", async () => {
+  it("TST-F1-046 la primera pregunta muestra '1 de 9' con la barra, las opciones como tarjetas, 'Atrás' sin efecto y 'Continuar'", async () => {
+    render(
+      <Arnes
+        inicial={vacio({
+          aviso: { version: AVISO_VERSION, fecha: 1 },
+          perfil: perfilBase(),
+          aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
+        })}
+      />,
+    );
+    expect(screen.getByText("1 de 9")).toBeInTheDocument();
+    const barra = screen.getByRole("progressbar");
+    expect(barra).toHaveAttribute("aria-valuenow", "1");
+    expect(barra).toHaveAttribute("aria-valuemax", "9");
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(3);
+    for (const r of radios) {
+      expect(r).not.toBeChecked();
+      expect(r.closest("label")).toHaveClass("opcion");
+    }
+    const atras = boton("Atrás");
+    expect(atras).toBeDisabled();
+    fireEvent.click(atras);
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
+    expect(boton("Continuar")).toHaveClass("primario");
+    fireEvent.click(tarjeta("Fuerza"));
+    expect(tarjeta("Fuerza")).toBeChecked();
+    expect(tarjeta("Fuerza").closest("label")).toHaveAttribute("data-elegida", "true");
+    expect(tarjeta("Fuerza").closest("label")?.querySelector(".opcion-tilde")).not.toBeNull();
+    // Elegir no guarda: sigue en la misma pregunta.
+    expect(screen.getByText("1 de 9")).toBeInTheDocument();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByText("2 de 9")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+    expect(screen.getByRole("heading", { name: "¿Qué nivel de experiencia tenés?" })).toBeInTheDocument();
+  });
+
+  it("TST-F1-046 elegir una tarjeta no guarda: 'Continuar' guarda la elegida una sola vez", async () => {
+    const alResponder = vi.fn();
+    render(<Perfil perfil={perfilBase()} respondidas={[]} alResponder={alResponder} />);
+    fireEvent.click(tarjeta("Equilibrado"));
+    fireEvent.click(tarjeta("Fuerza"));
+    expect(alResponder).not.toHaveBeenCalled();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "objetivo", valor: "fuerza" });
+  });
+
+  it("TST-F1-047 'Continuar' sin elegir pide 'Elegí una opción', lleva el foco al grupo, no avanza y no guarda", async () => {
+    const alResponder = vi.fn();
+    render(
+      <Perfil
+        perfil={perfilBase({ lugar: "gimnasio" })}
+        respondidas={["objetivo", "experiencia", "lugar"]}
+        alResponder={alResponder}
+      />,
+    );
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ELEGIR);
+    expect(screen.getByRole("group", { name: /días por semana/i })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: /días por semana/i })).toBeInTheDocument();
+    // Al elegir, el pedido se va.
+    fireEvent.click(tarjeta("3"));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F1-046 al cambiar de pregunta el foco va al grupo de la pregunta nueva, y al abrir no se le roba", async () => {
+    render(
+      <Arnes
+        inicial={vacio({
+          aviso: { version: AVISO_VERSION, fecha: 1 },
+          perfil: perfilBase({ objetivo: "fuerza", lugar: "gimnasio" }),
+          aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
+          respondidas: ["objetivo"],
+        })}
+      />,
+    );
+    expect(screen.getByRole("group", { name: /nivel de experiencia/i })).not.toHaveFocus();
+    fireEvent.click(tarjeta(/^Intermedio/));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByRole("group", { name: /dónde entrenás/i })).toHaveFocus();
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("group", { name: /nivel de experiencia/i })).toHaveFocus();
+  });
+
+  it("TST-F1-046 el pie con 'Atrás' y 'Continuar' queda pegado abajo y sus botones miden 44 px o más", () => {
+    // Pegado abajo, encima de la navegación inferior del celular.
+    expect(
+      /\.pie-eleccion\s*\{[^}]*position:\s*sticky[^}]*bottom:\s*calc\(var\(--alto-nav\)[^}]*\}/.exec(css),
+    ).not.toBeNull();
+    render(<Perfil perfil={perfilBase()} respondidas={[]} alResponder={vi.fn()} />);
+    const pie = boton("Continuar").parentElement;
+    expect(pie).toHaveClass("pie-eleccion");
+    expect(boton("Atrás").parentElement).toBe(pie);
+    for (const b of [boton("Atrás"), boton("Continuar")])
+      expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+    expect(/\.opcion\s*\{[^}]*min-height:\s*44px[^}]*\}/.exec(css)).not.toBeNull();
+  });
+
+  it("TST-F1-014 en zonas, 'Continuar' sin marcar nada ni 'Ninguna' pide una respuesta y no avanza", async () => {
     const alResponder = vi.fn();
     render(
       <Perfil
@@ -535,7 +714,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
-    fireEvent.click(boton("Seguir"));
+    fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(/zonas sensibles|Ninguna/);
@@ -552,12 +731,14 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: /equipo/i })).toBeInTheDocument();
-    fireEvent.click(boton("Seguir"));
+    expect(screen.getByText("4 de 10")).toBeInTheDocument();
+    fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent("mancuernas, bandas, barra de dominadas o máquina multiuso");
-    fireEvent.click(screen.getByLabelText("Bandas"));
-    fireEvent.click(boton("Seguir"));
+    expect(tarjeta("Bandas")).toHaveAttribute("type", "checkbox");
+    fireEvent.click(tarjeta("Bandas"));
+    fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).toHaveBeenCalledWith({ campo: "equipo", valor: ["bandas"] });
   });
@@ -571,16 +752,17 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
         alResponder={alResponder}
       />,
     );
-    fireEvent.click(screen.getByLabelText("Lumbar"));
-    fireEvent.click(screen.getByLabelText("Rodilla"));
-    fireEvent.click(screen.getByLabelText("Ninguna"));
-    expect(screen.getByLabelText("Lumbar")).not.toBeChecked();
-    expect(screen.getByLabelText("Rodilla")).not.toBeChecked();
-    expect(screen.getByLabelText("Ninguna")).toBeChecked();
-    fireEvent.click(screen.getByLabelText("Lumbar"));
-    expect(screen.getByLabelText("Ninguna")).not.toBeChecked();
-    fireEvent.click(screen.getByLabelText("Ninguna"));
-    fireEvent.click(boton("Seguir"));
+    fireEvent.click(tarjeta("Lumbar"));
+    fireEvent.click(tarjeta("Rodilla"));
+    fireEvent.click(tarjeta("Ninguna"));
+    expect(tarjeta("Lumbar")).not.toBeChecked();
+    expect(tarjeta("Rodilla")).not.toBeChecked();
+    expect(tarjeta("Ninguna")).toBeChecked();
+    fireEvent.click(tarjeta("Lumbar"));
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    fireEvent.click(tarjeta("Ninguna"));
+    expect(alResponder).not.toHaveBeenCalled();
+    fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).toHaveBeenCalledWith({ campo: "zonas", valor: [ZONA_NINGUNA] });
   });
@@ -597,7 +779,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(primeraSinResponder(estado.respondidas, "gimnasio")).toBe("minutos");
   });
 
-  it("TST-F1-013 las unidades arrancan en kg elegido: 'Listo' guarda kg con un solo toque", async () => {
+  it("TST-F1-013 las unidades son dos tarjetas con kg elegido de entrada: 'Continuar' guarda kg con un solo toque", async () => {
     const alResponder = vi.fn();
     render(
       <Perfil
@@ -606,8 +788,10 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
         alResponder={alResponder}
       />,
     );
-    expect(screen.getByLabelText("kg")).toBeChecked();
-    fireEvent.click(boton("Listo"));
+    expect(screen.getAllByRole("radio")).toHaveLength(2);
+    expect(tarjeta("kg")).toBeChecked();
+    expect(tarjeta("kg").closest("label")).toHaveClass("opcion");
+    fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).toHaveBeenCalledWith({ campo: "unidades", valor: "kg" });
   });
@@ -638,7 +822,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
       />,
     );
     expect(screen.queryByRole("heading", { name: "Tu plan" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Listo" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /qué unidad/i })).toBeInTheDocument();
   });
 
   it("TST-F1-017 si guardar una respuesta falla, se avisa sin datos y se puede reintentar", async () => {
@@ -647,11 +831,14 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
       .mockRejectedValueOnce(new Error("ARGFIT-D2-GENERACION casi-secreto"))
       .mockResolvedValueOnce(undefined);
     render(<Perfil perfil={perfilBase()} respondidas={[]} alResponder={alResponder} />);
-    opcion("Fuerza");
+    fireEvent.click(tarjeta("Fuerza"));
+    fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
     expect(document.body.textContent).not.toContain("casi-secreto");
-    opcion("Fuerza");
+    // Lo elegido se conserva: reintentar es tocar "Continuar" otra vez.
+    expect(tarjeta("Fuerza")).toBeChecked();
+    fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
@@ -661,13 +848,15 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     render(<Perfil perfil={perfilBase()} respondidas={[]} alResponder={vi.fn()} />);
     for (const b of screen.getAllByRole("button"))
       expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+    for (const r of screen.getAllByRole("radio")) expect(r.closest("label")).toHaveClass("opcion");
+    expect(/\.opcion\s*\{[^}]*min-height:\s*44px[^}]*\}/.exec(css)).not.toBeNull();
     cleanup();
     render(<Aviso alAceptar={vi.fn()} />);
     for (const b of screen.getAllByRole("button"))
       expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
   });
 
-  it("TST-F1-016 'Saltear' guarda el sexo vacío y lo da por respondido", async () => {
+  it("TST-F1-016 el sexo se elige con tarjetas y 'Saltear' guarda el sexo vacío y lo da por respondido", async () => {
     const alResponder = vi.fn();
     render(
       <Perfil
@@ -676,6 +865,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
         alResponder={alResponder}
       />,
     );
+    expect(tarjeta("Prefiero no decirlo").closest("label")).toHaveClass("opcion");
     fireEvent.click(boton("Saltear"));
     await esperar();
     expect(alResponder).toHaveBeenCalledWith({ campo: "sexo", valor: "" });
@@ -699,36 +889,74 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
       respondidas,
     });
   const TODAS = ["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado", "zonas", "sexo", "unidades"];
+  const tarjeta = (texto: string | RegExp) => screen.getByLabelText(texto);
 
-  it("TST-F1-035 'Volver' muestra la pregunta anterior con su respuesta marcada y, al responder, sigue sin perder nada", async () => {
+  it("TST-F1-035 'Atrás' muestra la pregunta anterior con su respuesta marcada y, al elegir otra y continuar, sigue sin perder nada", async () => {
     render(<Arnes inicial={base(["objetivo", "experiencia", "lugar"])} />);
     expect(screen.getByRole("heading", { name: "¿Cuántos días por semana querés entrenar?" })).toBeInTheDocument();
-    fireEvent.click(boton("Volver"));
+    fireEvent.click(boton("Atrás"));
     expect(screen.getByRole("heading", { name: "¿Dónde entrenás?" })).toBeInTheDocument();
-    expect(boton("Gimnasio")).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(boton("Gimnasio"));
+    expect(tarjeta("Gimnasio")).toBeChecked();
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: "¿Qué nivel de experiencia tenés?" })).toBeInTheDocument();
+    expect(tarjeta(/^Intermedio/)).toBeChecked();
+    fireEvent.click(tarjeta(/^Avanzado/));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    // Sigue por la ya respondida (lugar, con su respuesta) y después la primera que falta.
+    expect(screen.getByRole("heading", { name: "¿Dónde entrenás?" })).toBeInTheDocument();
+    expect(tarjeta("Gimnasio")).toBeChecked();
+    fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByRole("heading", { name: "¿Cuántos días por semana querés entrenar?" })).toBeInTheDocument();
-    fireEvent.click(boton("Volver"));
-    fireEvent.click(boton("Volver"));
-    expect(screen.getByRole("heading", { name: "¿Qué nivel de experiencia tenés?" })).toBeInTheDocument();
-    expect(boton(/^Intermedio/)).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(boton("Atrás"));
+    fireEvent.click(boton("Atrás"));
+    expect(tarjeta(/^Avanzado/)).toBeChecked();
+    fireEvent.click(boton("Atrás"));
+    expect(tarjeta("Fuerza")).toBeChecked();
   });
 
-  it("TST-F1-035 la primera pregunta no tiene 'Volver'", () => {
+  it("TST-F1-035 desde la cuarta pregunta, 'Atrás' muestra la tercera con su respuesta y, al elegir otra y continuar, llega a la cuarta sin perder las demás", async () => {
+    render(<Arnes inicial={base(["objetivo", "experiencia", "lugar"])} />);
+    expect(screen.getByText("4 de 9")).toBeInTheDocument();
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByText("3 de 9")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "¿Dónde entrenás?" })).toBeInTheDocument();
+    expect(tarjeta("Gimnasio")).toBeChecked();
+    // Otra respuesta en la tercera: la cuarta pasa a ser el equipo de casa (la cadena cambia por la respuesta nueva).
+    fireEvent.click(tarjeta("Casa con equipo"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByText("4 de 10")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "¿Qué equipo tenés en casa?" })).toBeInTheDocument();
+    // Las demás respuestas siguen: la tercera con lo nuevo, la segunda y la primera como estaban.
+    fireEvent.click(boton("Atrás"));
+    expect(tarjeta("Casa con equipo")).toBeChecked();
+    fireEvent.click(boton("Atrás"));
+    expect(tarjeta(/^Intermedio/)).toBeChecked();
+    fireEvent.click(boton("Atrás"));
+    expect(tarjeta("Fuerza")).toBeChecked();
+  });
+
+  it("TST-F1-035 en la primera pregunta 'Atrás' está deshabilitado y no hace nada", () => {
     render(<Arnes inicial={base([])} />);
+    expect(boton("Atrás")).toBeDisabled();
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Volver" })).toBeNull();
   });
 
   it("TST-F1-036 el resumen lista las respuestas, cambiar una vuelve al resumen con el valor nuevo y confirmar sigue al plan", async () => {
     render(<Arnes inicial={base(TODAS.slice(0, 8))} />);
-    fireEvent.click(boton("Listo"));
+    fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByRole("heading", { name: "Revisá tus respuestas" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Tu plan" })).toBeNull();
     expect(screen.getByText("45 minutos")).toBeInTheDocument();
     fireEvent.click(boton("Cambiar: minutos por sesión"));
-    fireEvent.click(boton("30 minutos"));
+    expect(tarjeta("45 minutos")).toBeChecked();
+    fireEvent.click(tarjeta("30 minutos"));
+    fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByRole("heading", { name: "Revisá tus respuestas" })).toBeInTheDocument();
     expect(screen.getByText("30 minutos")).toBeInTheDocument();
@@ -736,15 +964,30 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
     expect(screen.getByRole("heading", { name: "Tu plan" })).toBeInTheDocument();
   });
 
+  it("TST-F1-036 al cambiar desde el resumen, 'Atrás' vuelve al resumen sin guardar lo elegido", async () => {
+    render(<Arnes inicial={base(TODAS.slice(0, 8))} />);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    fireEvent.click(boton("Cambiar: minutos por sesión"));
+    expect(boton("Atrás")).toBeEnabled();
+    fireEvent.click(tarjeta("30 minutos"));
+    fireEvent.click(boton("Atrás"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "Revisá tus respuestas" })).toBeInTheDocument();
+    expect(screen.getByText("45 minutos")).toBeInTheDocument();
+    expect(screen.queryByText("30 minutos")).toBeNull();
+  });
+
   it("TST-F1-037 cambiar el lugar a casa pide el equipo antes de volver al resumen y sin equipo no deja seguir", async () => {
     render(<Arnes inicial={base(TODAS.slice(0, 8))} />);
-    fireEvent.click(boton("Listo"));
+    fireEvent.click(boton("Continuar"));
     await esperar();
     fireEvent.click(boton("Cambiar: dónde entrenás"));
-    fireEvent.click(boton("Casa con equipo"));
+    fireEvent.click(tarjeta("Casa con equipo"));
+    fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByRole("heading", { name: "¿Qué equipo tenés en casa?" })).toBeInTheDocument();
-    fireEvent.click(boton("Seguir"));
+    fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_EQUIPO);
     expect(screen.queryByRole("heading", { name: "Revisá tus respuestas" })).toBeNull();

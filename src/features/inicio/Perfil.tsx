@@ -1,13 +1,13 @@
-// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02
-// Cuestionario de perfil: una pregunta por pantalla (DES-F1-02). Con respuesta única, tocar la opción guarda y avanza;
-// con varias, opciones más "Seguir". Retoma en la primera pregunta sin responder, con las respuestas ya dadas elegidas.
-import { useRef, useState } from "react";
+// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TASK-F1-05 · DES-D4-16
+// Cuestionario de perfil: una pregunta por pantalla (DES-F1-02, DES-D4-16). Arriba "N de M" y la barra de progreso; las
+// opciones son tarjetas con un radio (una opción) o una casilla (varias). Elegir no guarda: "Continuar" guarda y avanza.
+// Retoma en la primera pregunta sin responder, con las respuestas ya dadas elegidas.
+import { useEffect, useRef, useState } from "react";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
 import {
   type CampoPerfil,
   camposDelPerfil,
   EQUIPOS_EN_CASA,
-  MENSAJE_EQUIPO,
   MENSAJE_ERROR_GUARDAR,
   NIVELES,
   OBJETIVOS,
@@ -18,6 +18,7 @@ import {
   ZONA_NINGUNA,
 } from "../../domain/puedeEntrenar";
 import type { Perfil as PerfilGuardado } from "../../domain/tipos";
+import { IconoTilde } from "../../ui/Iconos";
 import { boton, pantalla } from "../estilos";
 
 type Props = {
@@ -29,6 +30,9 @@ type Props = {
   alTerminarEdicion?: () => void;
 };
 
+/** Mensaje al tocar "Continuar" sin haber elegido (DES-D4-16). */
+export const MENSAJE_ELEGIR = "Elegí una opción";
+
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const DESCRIPCION_NIVEL: Record<(typeof NIVELES)[number], string> = {
   principiante: "En general, menos de 6 meses entrenando fuerza con constancia.",
@@ -36,27 +40,80 @@ const DESCRIPCION_NIVEL: Record<(typeof NIVELES)[number], string> = {
   avanzado: "Más de 2 años entrenando.",
 };
 
-type OpcionUnica<V> = { valor: V; texto: string; detalle?: string };
+type Opcion<V> = { valor: V; texto: string; detalle?: string };
+
+/** Lo elegido en la pregunta actual y todavía sin guardar. */
+type Borrador = { campo: CampoPerfil; valor: unknown };
+
+/** Una tarjeta de opción (DES-D4-14): el radio o la casilla real adentro, la elegida con borde y tilde. */
+function Tarjeta({
+  tipo,
+  nombre,
+  texto,
+  detalle,
+  elegida,
+  alCambiar,
+}: {
+  tipo: "radio" | "checkbox";
+  nombre: string;
+  texto: string;
+  detalle?: string | undefined;
+  elegida: boolean;
+  alCambiar: () => void;
+}) {
+  return (
+    <li>
+      <label className="opcion" data-elegida={elegida}>
+        <input type={tipo} name={nombre} checked={elegida} onChange={alCambiar} />
+        <span className="opcion-texto">
+          <strong>{texto}</strong>
+          {detalle !== undefined && <span className="opcion-dias">{detalle}</span>}
+        </span>
+        {elegida && (
+          <span className="opcion-tilde" aria-hidden="true">
+            <IconoTilde />
+          </span>
+        )}
+      </label>
+    </li>
+  );
+}
 
 export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, alTerminarEdicion }: Props) {
-  // "Volver" muestra una pregunta ya respondida; si no, la primera sin responder (retomar, REQ-F1-06).
+  // "Atrás" muestra una pregunta ya respondida; si no, la primera sin responder (retomar, REQ-F1-06).
   const [volviendoA, setVolviendoA] = useState<CampoPerfil | null>(null);
   const campo = campoForzado ?? volviendoA ?? primeraSinResponder(respondidas, perfil.lugar);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
-  // Elegidas con varias opciones (equipo y zonas) y unidades, antes de confirmar.
-  const [equipo, setEquipo] = useState<string[] | null>(null);
-  const [zonas, setZonas] = useState<string[] | null>(null);
-  const [unidades, setUnidades] = useState<"kg" | "lb" | null>(null);
+  const [borrador, setBorrador] = useState<Borrador | null>(null);
   const refGrupo = useRef<HTMLFieldSetElement>(null);
+  // Al pasar a otra pregunta el foco va a su grupo (el título se lee como leyenda); en el primer render no se toca.
+  const campoAnterior = useRef(campo);
+  useEffect(() => {
+    if (campoAnterior.current === campo) return;
+    campoAnterior.current = campo;
+    refGrupo.current?.focus();
+  }, [campo]);
 
   if (campo === null) return null;
 
-  async function enviar(r: RespuestaPerfil) {
+  const hecho = (c: CampoPerfil) => respondidas.includes(c);
+  /** Lo elegido ahora: el borrador de esta pregunta, o lo guardado si ya la respondió, o el valor de entrada. */
+  function elegido<V>(guardado: V, deEntrada: V): V {
+    if (borrador !== null && borrador.campo === campo) return borrador.valor as V;
+    return campo !== null && hecho(campo) ? guardado : deEntrada;
+  }
+  function elegir(valor: unknown) {
+    if (campo === null) return;
+    setBorrador({ campo, valor });
+    setError(null);
+  }
+
+  async function enviar(r: RespuestaPerfil | null) {
     if (ocupado) return;
-    const motivo = validarRespuesta(r);
-    if (motivo !== null) {
+    const motivo = r === null ? MENSAJE_ELEGIR : validarRespuesta(r);
+    if (r === null || motivo !== null) {
       setError(motivo);
       refGrupo.current?.focus();
       return;
@@ -66,9 +123,7 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
     setOcupado(true);
     try {
       await alResponder(r);
-      setEquipo(null);
-      setZonas(null);
-      setUnidades(null);
+      setBorrador(null);
       if (campoForzado !== null) alTerminarEdicion?.();
       else if (volviendoA !== null) {
         // Después de corregir una respuesta se sigue por las ya respondidas hasta la primera que falta.
@@ -85,115 +140,110 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
     }
   }
 
-  const numero = (c: CampoPerfil) => {
-    const orden =
-      perfil.lugar === "casa"
-        ? ["objetivo", "experiencia", "lugar", "equipo", "dias", "minutos", "sentado", "zonas", "sexo", "unidades"]
-        : ["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado", "zonas", "sexo", "unidades"];
-    return `Pregunta ${orden.indexOf(c) + 1} de ${orden.length}`;
-  };
+  /** Un grupo de tarjetas con su título como leyenda; el foco va al grupo si falta elegir. */
+  const grupo = (titulo: string, tarjetas: React.ReactNode) => (
+    <fieldset ref={refGrupo} tabIndex={-1} style={{ border: "none", padding: 0, margin: 0 }}>
+      <legend>
+        <h1 style={{ fontSize: "1.4rem" }}>{titulo}</h1>
+      </legend>
+      <ul className="opciones-tipo opciones-eleccion">{tarjetas}</ul>
+    </fieldset>
+  );
 
-  /** Opciones de respuesta única: tocar guarda y avanza. */
+  /** Pregunta de una opción: tarjetas con radio. Devuelve el cuerpo y la respuesta que guardaría "Continuar". */
   function unica<V>(
     titulo: string,
-    opciones: OpcionUnica<V>[],
-    actual: V | null,
+    opciones: Opcion<V>[],
+    guardado: V | null,
     responder: (v: V) => RespuestaPerfil,
-  ) {
-    return (
-      <fieldset ref={refGrupo} tabIndex={-1} style={{ border: "none", padding: 0, margin: 0 }}>
-        <legend>
-          <h1 style={{ fontSize: "1.4rem" }}>{titulo}</h1>
-        </legend>
-        <div style={{ display: "grid", gap: 8 }}>
-          {opciones.map((o) => (
-            <button
-              key={String(o.valor)}
-              type="button"
-              style={{
-                ...boton,
-                textAlign: "left",
-                fontWeight: actual === o.valor ? 700 : 400,
-                borderWidth: actual === o.valor ? 3 : 1,
-              }}
-              aria-pressed={actual === o.valor}
-              onClick={() => void enviar(responder(o.valor))}
-            >
-              {o.texto}
-              {o.detalle !== undefined && <span style={{ display: "block", fontSize: 14 }}>{o.detalle}</span>}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+  ): [React.ReactNode, RespuestaPerfil | null] {
+    const actual = elegido<V | null>(guardado, null);
+    const cuerpo = grupo(
+      titulo,
+      opciones.map((o) => (
+        <Tarjeta
+          key={String(o.valor)}
+          tipo="radio"
+          nombre={`perfil-${campo}`}
+          texto={o.texto}
+          detalle={o.detalle}
+          elegida={actual === o.valor}
+          alCambiar={() => elegir(o.valor)}
+        />
+      )),
     );
+    return [cuerpo, actual === null ? null : responder(actual)];
   }
 
-  const hecho = (c: CampoPerfil) => respondidas.includes(c);
   let cuerpo: React.ReactNode;
+  let respuesta: RespuestaPerfil | null = null;
   switch (campo) {
     case "objetivo":
-      cuerpo = unica(
+      [cuerpo, respuesta] = unica(
         "¿Cuál es tu objetivo?",
         OBJETIVOS.map((o) => ({ valor: o, texto: mayuscula(o) })),
-        hecho("objetivo") ? (perfil.objetivo as (typeof OBJETIVOS)[number]) : null,
+        perfil.objetivo as (typeof OBJETIVOS)[number],
         (valor) => ({ campo: "objetivo", valor }),
       );
       break;
     case "experiencia":
-      cuerpo = unica(
+      [cuerpo, respuesta] = unica(
         "¿Qué nivel de experiencia tenés?",
         NIVELES.map((n) => ({ valor: n, texto: mayuscula(n), detalle: DESCRIPCION_NIVEL[n] })),
-        hecho("experiencia") ? (perfil.experiencia as (typeof NIVELES)[number]) : null,
+        perfil.experiencia as (typeof NIVELES)[number],
         (valor) => ({ campo: "experiencia", valor }),
       );
       break;
     case "lugar":
-      cuerpo = unica<"gimnasio" | "casa">(
+      [cuerpo, respuesta] = unica<"gimnasio" | "casa">(
         "¿Dónde entrenás?",
         [
           { valor: "gimnasio", texto: "Gimnasio" },
           { valor: "casa", texto: "Casa con equipo" },
         ],
-        hecho("lugar") ? (perfil.lugar as "gimnasio" | "casa") : null,
+        perfil.lugar as "gimnasio" | "casa",
         (valor) => ({ campo: "lugar", valor }),
       );
       break;
     case "dias":
-      cuerpo = unica(
+      [cuerpo, respuesta] = unica(
         "¿Cuántos días por semana querés entrenar?",
         [1, 2, 3, 4, 5, 6].map((n) => ({ valor: n, texto: String(n) })),
-        hecho("dias") ? perfil.diasPorSemana : null,
+        perfil.diasPorSemana,
         (valor) => ({ campo: "dias", valor }),
       );
       break;
     case "minutos":
-      cuerpo = unica<30 | 45 | 60>(
+      [cuerpo, respuesta] = unica<30 | 45 | 60>(
         "¿Cuántos minutos por sesión?",
         [30, 45, 60].map((n) => ({ valor: n as 30 | 45 | 60, texto: `${n} minutos` })),
-        hecho("minutos") ? (perfil.minutosPorSesion as 30 | 45 | 60) : null,
+        perfil.minutosPorSesion as 30 | 45 | 60,
         (valor) => ({ campo: "minutos", valor }),
       );
       break;
     case "sentado":
-      cuerpo = unica<boolean>(
+      [cuerpo, respuesta] = unica<boolean>(
         "¿Pasás 6 horas o más por día sentado?",
         [
           { valor: true, texto: "Sí" },
           { valor: false, texto: "No" },
         ],
-        hecho("sentado") ? perfil.trabajoSentado : null,
+        perfil.trabajoSentado,
         (valor) => ({ campo: "sentado", valor }),
       );
       break;
-    case "sexo":
+    case "sexo": {
+      // Saltear guarda el sexo vacío: lo guardado vacío no marca ninguna tarjeta.
+      const [tarjetas, r] = unica<(typeof SEXOS)[number]>(
+        "¿Cuál es tu sexo?",
+        SEXOS.map((s) => ({ valor: s, texto: mayuscula(s) })),
+        perfil.sexo === "" ? null : (perfil.sexo as (typeof SEXOS)[number]),
+        (valor) => ({ campo: "sexo", valor }),
+      );
+      respuesta = r;
       cuerpo = (
         <>
-          {unica<string>(
-            "¿Cuál es tu sexo?",
-            SEXOS.map((s) => ({ valor: s as string, texto: mayuscula(s) })),
-            hecho("sexo") ? perfil.sexo : null,
-            (valor) => ({ campo: "sexo", valor: valor as (typeof SEXOS)[number] }),
-          )}
+          {tarjetas}
           <p>
             <button type="button" style={boton} onClick={() => void enviar({ campo: "sexo", valor: "" })}>
               Saltear
@@ -202,112 +252,69 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
         </>
       );
       break;
+    }
     case "equipo": {
-      const elegido = equipo ?? (hecho("equipo") ? perfil.equipo : []);
-      cuerpo = (
-        <fieldset ref={refGrupo} tabIndex={-1} style={{ border: "none", padding: 0, margin: 0 }}>
-          <legend>
-            <h1 style={{ fontSize: "1.4rem" }}>¿Qué equipo tenés en casa?</h1>
-          </legend>
-          {EQUIPOS_EN_CASA.map((e) => (
-            <label key={e} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44 }}>
-              <input
-                type="checkbox"
-                style={{ width: 24, height: 24 }}
-                checked={elegido.includes(e)}
-                onChange={() => setEquipo(elegido.includes(e) ? elegido.filter((x) => x !== e) : [...elegido, e])}
-              />
-              {mayuscula(e)}
-            </label>
-          ))}
-          <button
-            className="primario"
-            type="button"
-            style={boton}
-            onClick={() => void enviar({ campo: "equipo", valor: elegido })}
-          >
-            Seguir
-          </button>
-        </fieldset>
+      const lista = elegido<string[]>(perfil.equipo, []);
+      respuesta = { campo: "equipo", valor: lista };
+      cuerpo = grupo(
+        "¿Qué equipo tenés en casa?",
+        EQUIPOS_EN_CASA.map((e) => (
+          <Tarjeta
+            key={e}
+            tipo="checkbox"
+            nombre="perfil-equipo"
+            texto={mayuscula(e)}
+            elegida={lista.includes(e)}
+            alCambiar={() => elegir(lista.includes(e) ? lista.filter((x) => x !== e) : [...lista, e])}
+          />
+        )),
       );
       break;
     }
     case "zonas": {
-      const elegidas = zonas ?? (hecho("zonas") ? perfil.zonasSensibles : []);
-      const ninguna = elegidas.includes(ZONA_NINGUNA);
-      cuerpo = (
-        <fieldset ref={refGrupo} tabIndex={-1} style={{ border: "none", padding: 0, margin: 0 }}>
-          <legend>
-            <h1 style={{ fontSize: "1.4rem" }}>¿Tenés alguna zona sensible?</h1>
-          </legend>
-          {ZONAS_CARGA.map((z) => (
-            <label key={z} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44 }}>
-              <input
-                type="checkbox"
-                style={{ width: 24, height: 24 }}
-                checked={!ninguna && elegidas.includes(z)}
-                onChange={() => {
-                  const base = ninguna ? [] : elegidas;
-                  setZonas(base.includes(z) ? base.filter((x) => x !== z) : [...base, z]);
-                }}
-              />
-              {mayuscula(z)}
-            </label>
-          ))}
-          <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44 }}>
-            <input
-              type="checkbox"
-              style={{ width: 24, height: 24 }}
-              checked={ninguna}
-              onChange={() => setZonas(ninguna ? [] : [ZONA_NINGUNA])}
-            />
-            Ninguna
-          </label>
-          <button
-            className="primario"
-            type="button"
-            style={boton}
-            onClick={() => void enviar({ campo: "zonas", valor: elegidas })}
-          >
-            Seguir
-          </button>
-        </fieldset>
-      );
+      const lista = elegido<string[]>(perfil.zonasSensibles, []);
+      const ninguna = lista.includes(ZONA_NINGUNA);
+      respuesta = { campo: "zonas", valor: lista };
+      cuerpo = grupo("¿Tenés alguna zona sensible?", [
+        ...ZONAS_CARGA.map((z) => (
+          <Tarjeta
+            key={z}
+            tipo="checkbox"
+            nombre="perfil-zonas"
+            texto={mayuscula(z)}
+            elegida={!ninguna && lista.includes(z)}
+            alCambiar={() => {
+              const base = ninguna ? [] : lista;
+              elegir(base.includes(z) ? base.filter((x) => x !== z) : [...base, z]);
+            }}
+          />
+        )),
+        <Tarjeta
+          key={ZONA_NINGUNA}
+          tipo="checkbox"
+          nombre="perfil-zonas"
+          texto="Ninguna"
+          elegida={ninguna}
+          alCambiar={() => elegir(ninguna ? [] : [ZONA_NINGUNA])}
+        />,
+      ]);
       break;
     }
     case "unidades": {
-      const actual = unidades ?? (hecho("unidades") ? (perfil.unidades as "kg" | "lb") : "kg");
-      cuerpo = (
-        <fieldset ref={refGrupo} tabIndex={-1} style={{ border: "none", padding: 0, margin: 0 }}>
-          <legend>
-            <h1 style={{ fontSize: "1.4rem" }}>¿En qué unidad cargás el peso?</h1>
-          </legend>
-          {(["kg", "lb"] as const).map((u) => (
-            <label
-              key={u}
-              style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, marginRight: 24 }}
-            >
-              <input
-                type="radio"
-                name="unidades"
-                style={{ width: 24, height: 24 }}
-                checked={actual === u}
-                onChange={() => setUnidades(u)}
-              />
-              {u}
-            </label>
-          ))}
-          <p>
-            <button
-              className="primario"
-              type="button"
-              style={boton}
-              onClick={() => void enviar({ campo: "unidades", valor: actual })}
-            >
-              Listo
-            </button>
-          </p>
-        </fieldset>
+      const actual = elegido<"kg" | "lb">(perfil.unidades as "kg" | "lb", "kg");
+      respuesta = { campo: "unidades", valor: actual };
+      cuerpo = grupo(
+        "¿En qué unidad cargás el peso?",
+        (["kg", "lb"] as const).map((u) => (
+          <Tarjeta
+            key={u}
+            tipo="radio"
+            nombre="perfil-unidades"
+            texto={u}
+            elegida={actual === u}
+            alCambiar={() => elegir(u)}
+          />
+        )),
       );
       break;
     }
@@ -315,38 +322,37 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
 
   const orden = camposDelPerfil(perfil.lugar);
   const posicion = orden.indexOf(campo);
-  function volver() {
+  const primera = campoForzado === null && posicion <= 0;
+  function atras() {
     setError(null);
     setFallo(false);
-    setEquipo(null);
-    setZonas(null);
-    setUnidades(null);
+    setBorrador(null);
+    if (campoForzado !== null) return alTerminarEdicion?.();
     const anterior = orden[posicion - 1];
     if (anterior !== undefined) setVolviendoA(anterior);
   }
 
   return (
     <main style={pantalla}>
-      <p>{numero(campo)}</p>
-      {campoForzado !== null ? (
+      <div className="progreso-pregunta">
         <p>
-          <button type="button" style={boton} onClick={() => alTerminarEdicion?.()}>
-            Volver al resumen
-          </button>
+          {posicion + 1} de {orden.length}
         </p>
-      ) : (
-        posicion > 0 && (
-          <p>
-            <button type="button" style={boton} onClick={volver}>
-              Volver
-            </button>
-          </p>
-        )
-      )}
+        <div
+          className="barra-pregunta"
+          role="progressbar"
+          aria-label="Progreso del cuestionario"
+          aria-valuemin={0}
+          aria-valuenow={posicion + 1}
+          aria-valuemax={orden.length}
+        >
+          <span className="barra-pregunta-relleno" style={{ width: `${((posicion + 1) / orden.length) * 100}%` }} />
+        </div>
+      </div>
       {cuerpo}
       {error !== null && (
         <p role="alert">
-          <strong>{campo === "equipo" ? MENSAJE_EQUIPO : error}</strong>
+          <strong>{error}</strong>
         </p>
       )}
       {fallo && (
@@ -354,6 +360,14 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
           <strong>{MENSAJE_ERROR_GUARDAR}</strong>
         </p>
       )}
+      <div className="pie-eleccion">
+        <button type="button" style={boton} onClick={atras} disabled={primera}>
+          Atrás
+        </button>
+        <button className="primario" type="button" style={boton} onClick={() => void enviar(respuesta)}>
+          Continuar
+        </button>
+      </div>
     </main>
   );
 }

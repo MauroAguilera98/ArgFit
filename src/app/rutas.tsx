@@ -108,20 +108,17 @@ function AvisosDeDatos({ base }: { base: Base }) {
 
 /** Todo lo que no es la pantalla de términos pasa por el inicio: sin aviso vigente no se ve nada más (REQ-F1-01). */
 function Protegida({ base, estado, children }: { base: Base; estado: EstadoInicio; children: ReactNode }) {
-  const [, irA] = useLocation();
+  // D39: exportar y borrar se hacen en Mis datos, ruta pública a la que lleva el enlace del aviso (DES-D4-16).
   const servicios: ServiciosInicio = useMemo(() => {
     const { db, generacion } = base;
     return {
-      // D39: exportar y borrar los datos se ofrecen en el aviso de salud, sin aceptarlo.
-      exportar: () => irA("/mis-datos"),
-      borrar: () => irA("/mis-datos/borrar"),
       aceptarAviso: () => aceptarAviso(db, generacion, AVISO_VERSION, Date.now()),
       guardarEdad: (edad) => guardarEdad(db, generacion, edad, Date.now()),
       guardarAptitud: (respuestas, id) => guardarAptitud(db, generacion, respuestas, Date.now(), id),
       marcarRecomendacionVista: (id) => marcarRecomendacionVista(db, generacion, id),
       responderPerfil: (r) => responderPerfil(db, generacion, r),
     };
-  }, [base, irA]);
+  }, [base]);
   return (
     <Inicio estado={estado} servicios={servicios}>
       <Suspense fallback={<Cargando />}>{children}</Suspense>

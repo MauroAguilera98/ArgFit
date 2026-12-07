@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-06 · REQ-F1-11 · REQ-F1-14 · TST-F1-036 · TST-F1-038 · TASK-D4-17 · TST-F1-001 · TST-F1-002 · TST-F1-017 · TST-F1-029 · TST-F1-030 · TASK-F1-01 · TASK-F1-02
+// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-06 · REQ-F1-11 · REQ-F1-14 · TST-F1-036 · TST-F1-038 · TASK-D4-17 · TST-F1-001 · TST-F1-002 · TST-F1-017 · TST-F1-029 · TST-F1-030 · TASK-F1-01 · TASK-F1-02 · TST-F1-048 · TASK-F1-05
 // El inicio como una sola cadena: aviso → edad → aptitud → perfil. Muestra la primera pantalla que falta (retomar) y,
 // con todo completo, lo que pasa como `children`. [SUPUESTO] El contenedor no está en las filas de las TASK: une las
 // pantallas de F1-01 y F1-02 sin sumar reglas (las reglas están en `domain/puedeEntrenar.ts`).
@@ -19,8 +19,6 @@ export type ServiciosInicio = {
   /** La persona tocó "Seguir" en la recomendación médica de esa respuesta de aptitud. */
   marcarRecomendacionVista: (aptitudId: string) => Promise<void>;
   responderPerfil: (r: RespuestaPerfil) => Promise<void>;
-  exportar?: (() => void) | undefined;
-  borrar?: (() => void) | undefined;
 };
 
 /** ¿Terminó el inicio? Aviso vigente, edad, cuestionario de aptitud y todas las preguntas del perfil. */
@@ -49,7 +47,7 @@ export function Inicio({ estado, servicios, children }: Props) {
   const [confirmado, setConfirmado] = useState(false);
   const [editando, setEditando] = useState<CampoPerfil | null>(null);
   if (estado.aviso?.version !== AVISO_VERSION) {
-    return <Aviso alAceptar={servicios.aceptarAviso} alExportar={servicios.exportar} alBorrar={servicios.borrar} />;
+    return <Aviso alAceptar={servicios.aceptarAviso} />;
   }
   if (estado.perfil === null) return <Edad alGuardar={servicios.guardarEdad} />;
   // Persistida: si cierra la app antes de tocar "Seguir", al volver se muestra de nuevo.

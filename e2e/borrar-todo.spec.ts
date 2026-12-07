@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05 · REQ-F1-01 · TST-F1-032 · TST-F1-048 · TASK-F1-05
 import { type Download, expect, type Page, test } from "@playwright/test";
 
 test.use({ viewport: { width: 360, height: 740 } });
@@ -141,9 +141,14 @@ test("TST-F9-007 borrar todo deja 0 registros, limpia el almacenamiento del nave
   for (const nombre of almacen.caches) expect(nombre).toMatch(/precache/);
 });
 
-test("TST-F9-007 desde el aviso de salud, sin aceptarlo, se ofrece exportar y borrar (D39)", async ({ page }) => {
+test("TST-F9-007 TST-F1-032 TST-F1-048 desde el aviso de salud, sin aceptarlo, el enlace a Mis datos ofrece exportar y borrar (D39)", async ({
+  page,
+}) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Antes de empezar" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Borrar todo" })).toHaveCount(0);
+  await page.getByRole("main").getByRole("link", { name: "Mis datos" }).click();
+  await expect(page.getByRole("button", { name: "Exportar mis datos" })).toBeVisible();
   await page.getByRole("button", { name: "Borrar todo" }).click();
   await expect(page.getByRole("heading", { name: "Borrar todos mis datos" })).toBeVisible();
 });

@@ -1,4 +1,4 @@
-// REQ-F5-15 · REQ-F5-16 · TST-F5-031 · TST-F5-032 · TST-F5-033 · TASK-F5-03
+// REQ-F5-15 · REQ-F5-16 · TST-F5-031 · TST-F5-032 · TST-F5-033 · TASK-F5-03 · REQ-F1-05 · TST-F1-046 · TASK-F1-05
 // Apoyo de los e2e de la sesión: el inicio hasta tener un plan y un generador de 1 año de datos (200 sesiones y 5.000 series,
 // PAR-61 y PAR-67) que se escribe directo en IndexedDB, sin red. Los datos son inventados y no tienen nada de una persona real.
 import { expect, type Page } from "@playwright/test";
@@ -28,14 +28,19 @@ export async function llegarAlPlan(page: Page, { zonas = [] }: Opciones = {}): P
       .check();
   }
   await page.getByRole("button", { name: "Seguir" }).click();
-  for (const nombre of [/^Fuerza/, /^Intermedio/, /^Gimnasio/, /^3$/, /^45 minutos/, /^No$/]) {
-    await page.getByRole("button", { name: nombre }).click();
+  // DES-D4-16: cada pregunta se elige con una tarjeta y se guarda con "Continuar".
+  const continuar = () => page.getByRole("button", { name: "Continuar" }).click();
+  for (const nombre of [/^Fuerza/, /^Intermedio/, "Gimnasio", "3", "45 minutos", "No"]) {
+    await page.getByLabel(nombre, { exact: true }).check();
+    await continuar();
   }
   for (const zona of zonas) await page.getByLabel(new RegExp(`^${zona}$`, "i")).check();
   if (zonas.length === 0) await page.getByLabel("Ninguna").check();
-  await page.getByRole("button", { name: "Seguir" }).click();
-  await page.getByRole("button", { name: /^Prefiero no decirlo/ }).click();
-  await page.getByRole("button", { name: "Listo" }).click();
+  await continuar();
+  await page.getByLabel(/^Prefiero no decirlo/).check();
+  await continuar();
+  // Las unidades arrancan en kg.
+  await continuar();
   await page.getByRole("button", { name: "Confirmar y ver mi plan" }).click();
   await expect(page.getByRole("heading", { name: "Tu plan" })).toBeVisible();
   await page.getByRole("button", { name: "Usar este plan" }).click();

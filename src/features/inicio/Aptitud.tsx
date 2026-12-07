@@ -1,8 +1,10 @@
-// REQ-F1-03 · REQ-F1-04 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TASK-F1-01
-// Cuestionario de aptitud (7 preguntas, sí o no, sin nada elegido) y salida del modo prudente (DES-F1-01).
+// REQ-F1-03 · REQ-F1-04 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TASK-F1-01 · TST-F1-050 · TASK-F1-05 · DES-D4-16
+// Cuestionario de aptitud (7 preguntas, sí o no, sin nada elegido) y salida del modo prudente (DES-F1-01). "Sí" y "No"
+// son dos tarjetas de opción por pregunta, con el radio real adentro (DES-D4-16).
 import { useRef, useState } from "react";
 import { APTITUD } from "../../catalogo/aviso";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
+import { IconoTilde } from "../../ui/Iconos";
 import { boton, pantalla } from "../estilos";
 
 type Props = {
@@ -56,28 +58,35 @@ export function Aptitud({ alResponder }: Props) {
           <legend>
             {i + 1}. {pregunta}
           </legend>
-          {([true, false] as const).map((valor) => (
-            <label
-              key={String(valor)}
-              style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, marginRight: 24 }}
-            >
-              <input
-                ref={
-                  valor
-                    ? (el) => {
-                        primeras.current[i] = el;
-                      }
-                    : undefined
-                }
-                type="radio"
-                name={`aptitud-${i}`}
-                checked={resp[i] === valor}
-                onChange={() => elegir(i, valor)}
-                style={{ width: 24, height: 24 }}
-              />
-              {valor ? "Sí" : "No"}
-            </label>
-          ))}
+          <ul className="opciones-tipo opciones-eleccion opciones-fila">
+            {([true, false] as const).map((valor) => (
+              <li key={String(valor)}>
+                <label className="opcion" data-elegida={resp[i] === valor}>
+                  <input
+                    ref={
+                      valor
+                        ? (el) => {
+                            primeras.current[i] = el;
+                          }
+                        : undefined
+                    }
+                    type="radio"
+                    name={`aptitud-${i}`}
+                    checked={resp[i] === valor}
+                    onChange={() => elegir(i, valor)}
+                  />
+                  <span className="opcion-texto">
+                    <strong>{valor ? "Sí" : "No"}</strong>
+                  </span>
+                  {resp[i] === valor && (
+                    <span className="opcion-tilde" aria-hidden="true">
+                      <IconoTilde />
+                    </span>
+                  )}
+                </label>
+              </li>
+            ))}
+          </ul>
           {faltan.includes(i) && (
             <p style={{ margin: "4px 0 0" }}>
               <strong>Falta responder</strong>

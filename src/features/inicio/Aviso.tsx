@@ -1,16 +1,14 @@
-// REQ-F1-01 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-031 · TASK-F1-01
-// Pantalla del aviso de salud (DES-F1-01): un solo botón "Acepto", sin "más tarde", y el enlace a los términos.
+// REQ-F1-01 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-031 · TASK-F1-01 · TST-F1-048 · TST-F1-049 · TASK-F1-05 · DES-D4-16
+// Pantalla del aviso de salud (DES-F1-01, DES-D4-16): un solo botón "Acepto", sin "más tarde", el enlace a los términos
+// y el enlace a Mis datos, que se abre sin aceptar el aviso (D39): exportar y borrar viven ahí, no en el aviso.
 import { useState } from "react";
 import { Link } from "wouter";
 import { AVISO } from "../../catalogo/aviso";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
-import { boton, lista, pantalla } from "../estilos";
+import { boton, pantalla } from "../estilos";
 
 type Props = {
   alAceptar: () => void | Promise<void>;
-  /** D39: exportar y borrar los datos se pueden hacer sin aceptar el aviso. Se muestran solo si la app los provee. */
-  alExportar?: (() => void) | undefined;
-  alBorrar?: (() => void) | undefined;
 };
 
 /** Pone en negrita la primera oración de un punto ("Si algo te duele, pará."). */
@@ -25,7 +23,7 @@ function conNegrita(texto: string) {
   );
 }
 
-export function Aviso({ alAceptar, alExportar, alBorrar }: Props) {
+export function Aviso({ alAceptar }: Props) {
   const [guardando, setGuardando] = useState(false);
   const [fallo, setFallo] = useState(false);
   async function aceptar() {
@@ -54,7 +52,7 @@ export function Aviso({ alAceptar, alExportar, alBorrar }: Props) {
         <strong>{AVISO.cierre}</strong>
       </p>
       <p>
-        <Link href="/terminos" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
+        <Link href="/terminos" className="aviso-enlace">
           Términos y privacidad
         </Link>
       </p>
@@ -63,27 +61,15 @@ export function Aviso({ alAceptar, alExportar, alBorrar }: Props) {
           <strong>{MENSAJE_ERROR_GUARDAR}</strong>
         </p>
       )}
-      <button className="primario" type="button" style={boton} onClick={() => void aceptar()}>
+      <button className="primario ancho-completo" type="button" style={boton} onClick={() => void aceptar()}>
         {AVISO.boton}
       </button>
-      {(alExportar !== undefined || alBorrar !== undefined) && (
-        <ul style={{ ...lista, marginTop: 16 }}>
-          {alExportar !== undefined && (
-            <li>
-              <button type="button" style={boton} onClick={alExportar}>
-                Exportar mis datos
-              </button>
-            </li>
-          )}
-          {alBorrar !== undefined && (
-            <li>
-              <button className="peligro" type="button" style={boton} onClick={alBorrar}>
-                Borrar todo
-              </button>
-            </li>
-          )}
-        </ul>
-      )}
+      <p className="aviso-mis-datos">
+        Podés gestionar tus datos desde{" "}
+        <Link href="/mis-datos" className="aviso-enlace">
+          Mis datos
+        </Link>
+      </p>
     </main>
   );
 }
