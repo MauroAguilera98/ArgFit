@@ -270,7 +270,14 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
 
   const opciones = editando === null ? null : unicas(editando);
   const vuelven =
-    confirmando === null ? null : ejerciciosQueVuelven(confirmando.salen, perfil.zonasSensibles, idsEnRutina);
+    confirmando === null
+      ? null
+      : ejerciciosQueVuelven(
+          confirmando.salen,
+          // Con las zonas finales: una zona nueva sigue marcando lo que también carga.
+          [...perfil.zonasSensibles, ...confirmando.nuevas],
+          idsEnRutina,
+        );
   return (
     <main style={pantalla}>
       <h1>Mi perfil</h1>
@@ -396,7 +403,9 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
             onClick={() =>
               void correr(
                 () => servicios.sacarZonas(confirmando.salen, confirmando.nuevas),
-                "Zona sacada: se aplica desde tu próxima sesión.",
+                confirmando.nuevas.some((z) => !perfil.zonasSensibles.includes(z))
+                  ? "Zonas actualizadas: se aplica desde tu próxima sesión."
+                  : "Zona sacada: se aplica desde tu próxima sesión.",
               )
             }
           >

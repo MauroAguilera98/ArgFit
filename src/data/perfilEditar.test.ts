@@ -127,6 +127,33 @@ describe("guardado del perfil editado (DES-F1-04)", () => {
     expect((await leerEstadoInicio(db)).perfil?.zonasSensibles).toEqual(["lumbar", "hombro"]);
   });
 
+  it("TST-F1-021 cambiar lumbar por hombro deja hombro declarada y la confirmación de lumbar, en la misma transacción", async () => {
+    await crearPerfil(["lumbar"]);
+    // La pantalla manda las que salen y la selección final (las que quedan y las nuevas).
+    await sacarZonas(db, gen, ["lumbar"], 50, "sz-8", ["hombro"]);
+    expect((await leerEstadoInicio(db)).perfil?.zonasSensibles).toEqual(["hombro"]);
+    expect((await db.confirmaciones.toArray()).map((c) => c.zona)).toEqual(["lumbar"]);
+    // Con otra que queda: se conserva y la nueva se suma una sola vez.
+    await responderPerfil(db, gen, { campo: "zonas", valor: ["hombro", "rodilla"] });
+    await sacarZonas(db, gen, ["rodilla"], 60, "sz-9", ["hombro", "lumbar"]);
+    expect((await leerEstadoInicio(db)).perfil?.zonasSensibles).toEqual(["hombro", "lumbar"]);
+  });
+
+  it("TST-F1-021 si falla al escribir el perfil, ni la confirmación ni la zona nueva quedan; una zona que sale y entra a la vez se rechaza", async () => {
+    await crearPerfil(["lumbar"]);
+    const espia = vi
+      .spyOn(db.perfil, "put")
+      .mockImplementation(() => Dexie.Promise.reject(new Error("falla de prueba")));
+    await expect(sacarZonas(db, gen, ["lumbar"], 90, "sz-10", ["hombro"])).rejects.toThrow();
+    espia.mockRestore();
+    await expect(sacarZonas(db, gen, ["lumbar"], 91, "sz-11", ["lumbar"])).rejects.toThrow(/ARGFIT-F1-RESPUESTA/);
+    await expect(sacarZonas(db, gen, ["lumbar"], 92, "sz-12", ["codo-inventado"])).rejects.toThrow(
+      /ARGFIT-F1-RESPUESTA/,
+    );
+    expect(await db.confirmaciones.count()).toBe(0);
+    expect((await leerEstadoInicio(db)).perfil?.zonasSensibles).toEqual(["lumbar"]);
+  });
+
   it("TST-F1-022 una edad de 16 se rechaza y no escribe", async () => {
     await expect(guardarEdad(db, gen, 16, 3)).rejects.toThrow(/ARGFIT-F1-EDAD/);
   });
