@@ -565,7 +565,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       tronco: -146,
       cabeza: -146,
       brazo: { a: [20, 70] },
-      pierna: { hacia: [146, 96], doblez: "arriba" },
+      pierna: { hacia: [150, 112], doblez: "arriba" },
       pie: 180,
     },
     final: {
@@ -573,7 +573,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       tronco: -146,
       cabeza: -146,
       brazo: { a: [20, 70] },
-      pierna: { hacia: [120, 88], doblez: "arriba" },
+      pierna: { hacia: [132, 118], doblez: "arriba" },
       pie: 180,
     },
     equipo: [
@@ -605,7 +605,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     final: {
       cadera: [110, 114],
       tronco: -90,
-      brazo: { hacia: { desde: "hombro", d: [8, -20] }, doblez: "abajo" },
+      brazo: { a: [75, 180] },
       pierna: { hacia: [150, APOYO], doblez: "arriba" },
     },
     equipo: [
@@ -719,7 +719,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     inicio: {
       cadera: [110, 114],
       tronco: -90,
-      brazo: { hacia: { desde: "hombro", d: [8, -20] }, doblez: "abajo" },
+      brazo: { a: [75, 180] },
       brazoLejos: { a: [90, 90] },
       pierna: { hacia: [150, APOYO], doblez: "arriba" },
     },
