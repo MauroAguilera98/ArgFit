@@ -1,12 +1,12 @@
 ---
-version: 0.1.4
+version: 0.2.0
 ---
 
 # D · Base, datos y motor de reglas (tareas)
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** Deriva del diseño aprobado (`specs/diseno/`, Fase 3). Cada TASK dura un día o menos, cita sus REQ, TST y DES, y el test se escribe antes que el código. Crítico según `CLAUDE.md`. El orden de los lotes está en `specs/tareas/00-lotes.md`.
 
-Changelog: 0.1.4 (2026-12-02) [AUTO] TASK-D2-02 y D2-04 suman los archivos de apoyo del lote 4 (`escribir.ts`, `db.ts`, `rutas.tsx`, `main.tsx`). 0.1.3 (2026-12-02) [AUTO] TASK-D3-01 suma `src/domain/tipos.ts` (los tipos del motor, lote 2). 0.1.2 (2026-12-02) [AUTO] TASK-D1-02 suma el test de `ActualizacionDisponible` (verificadores del lote 1). 0.1.1 (2026-12-02) [AUTO] TASK-D1-01 suma `playwright.config.mjs`, `biome.json` (noConsole, DES-D1-05) y el test de dependencias (DES-D1-02). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-07) D77: TASK-D3-09 (pausa por ejercicio) y TASK-D3-10 (tope de pausas). 0.1.4 (2026-12-02) [AUTO] TASK-D2-02 y D2-04 suman los archivos de apoyo del lote 4 (`escribir.ts`, `db.ts`, `rutas.tsx`, `main.tsx`). 0.1.3 (2026-12-02) [AUTO] TASK-D3-01 suma `src/domain/tipos.ts` (los tipos del motor, lote 2). 0.1.2 (2026-12-02) [AUTO] TASK-D1-02 suma el test de `ActualizacionDisponible` (verificadores del lote 1). 0.1.1 (2026-12-02) [AUTO] TASK-D1-01 suma `playwright.config.mjs`, `biome.json` (noConsole, DES-D1-05) y el test de dependencias (DES-D1-02). 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|
@@ -26,3 +26,5 @@ Changelog: 0.1.4 (2026-12-02) [AUTO] TASK-D2-02 y D2-04 suman los archivos de ap
 | TASK-D3-06 | Zonas declaradas y modo prudente: `cargaAltaPara`, modo estricto por etiqueta, filtro único para todo lo que se propone | REQ-F6-08, REQ-F6-09, REQ-F6-11 | TST-F6-022, TST-F6-023, TST-F6-024, TST-F6-025, TST-F6-026, TST-F6-027, TST-F6-032, TST-F6-033 | DES-D3-05 | TASK-D3-03 | — | sí | `src/domain/progresion/zonas.ts`, `src/domain/progresion/zonas.test.ts` |
 | TASK-D3-07 | Test de propiedades: 10.000 historiales con oráculo independiente, lb incluidas; 0 sugerencias sobre los topes | REQ-F6-13 | TST-F6-044, TST-F6-036, TST-F6-037 | DES-D3-06 | TASK-D3-04, TASK-D3-05, TASK-D3-06 | — | sí | `src/domain/progresion/topes.propiedades.test.ts` |
 | TASK-D3-08 | Semana cumplida, racha y pausas (`semanaCumplida`, `racha`, `validarPausa`), sin castigo por faltar | REQ-F8-04, REQ-F8-05, REQ-F8-06 | TST-F8-009, TST-F8-010, TST-F8-011, TST-F8-012, TST-F8-013, TST-F8-014, TST-F8-015, TST-F8-016 | DES-D3-07, DES-F8-01 | TASK-D2-01 | — | no | `src/domain/semana.ts`, `src/domain/semana.test.ts` |
+| TASK-D3-09 | Regresión tras una pausa medida por ejercicio, con un escalón menos si el patrón se entrenó en los últimos 13 días | REQ-F6-07 | TST-F6-018, TST-F6-019, TST-F6-020, TST-F6-021, TST-F6-053, TST-F6-054, TST-F6-055 | DES-D3-03 | TASK-D3-04 | — | sí | `src/domain/progresion/bajadas.ts`, `src/domain/progresion/bajadas.test.ts`, `src/domain/progresion/sugerirCarga.ts`, `src/domain/progresion/sugerirCarga.test.ts`, `src/domain/progresion/topes.propiedades.test.ts`, `src/domain/tipos.ts` |
+| TASK-D3-10 | `validarPausa` con el tope de 4 semanas de pausa en cualquier tramo de 8 y su mensaje | REQ-F8-06 | TST-F8-015, TST-F8-016, TST-F8-026, TST-F8-027 | DES-D3-07 | TASK-D3-08 | — | sí | `src/domain/semana.ts`, `src/domain/semana.test.ts`, `src/features/misiones/Pausas.tsx`, `src/features/misiones/semana.test.tsx` |

@@ -1,14 +1,16 @@
 // REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
+// REQ-F7-07 · TST-F7-041 · TST-F7-042 · TASK-F7-04
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-11 · REQ-F7-12 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01 · TASK-D4-22
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { puntajeDeTest, resistencia } from "../../domain/atributos";
 import { festejoPendiente, fusionarMarca, type HechosPersonaje, marcaDe, personajeDe } from "../../domain/personaje";
 import { factorSexo } from "../../domain/progresion/inicial";
 import { sumarDias } from "../../domain/tiempo";
-import type { Atributo, DiaLogico, Plan, PuntajeMedido, Serie, Sesion } from "../../domain/tipos";
+import type { Atributo, DiaLogico, Plan, PuntajeMedido, Serie, Sesion, TestFisico } from "../../domain/tipos";
 import { nivelDe } from "../../domain/xp";
 import css from "../../ui/tema.css?raw";
 import { Festejo } from "./Festejo";
@@ -287,5 +289,52 @@ describe("Mi perfil no repite las insignias (D64)", () => {
     expect(screen.queryByRole("heading", { name: "Insignias" })).toBeNull();
     for (const barra of screen.getAllByRole("progressbar", { name: /sin medir/ }))
       expect(barra).toHaveAttribute("value", "0");
+  });
+});
+
+describe("Resistencia provisoria (REQ-F7-07, D77)", () => {
+  const conTest = (valores: Record<string, number>) => {
+    const t: TestFisico = {
+      id: "t-res",
+      tipo: "resistencia",
+      fecha: HOY - 86_400_000,
+      valores,
+      completo: true,
+      pesoCorporal: null,
+    };
+    const puntaje = puntajeDeTest("resistencia", t) ?? 0;
+    const fila: PuntajeMedido = {
+      id: "resistencia:2026-12-01",
+      atributo: "resistencia",
+      diaLogico: "2026-12-01",
+      fecha: t.fecha,
+      puntaje,
+      datos: { tests: 1 },
+    };
+    const p = personajeDe({ ...unAnio(), puntajes: [fila] }, HOY);
+    render(<Personaje personaje={p} resistenciaProvisoria={resistencia([t]).provisorio} />);
+    const item = screen.getByText("Resistencia").closest("li") as HTMLElement;
+    return { item, puntaje };
+  };
+
+  it("TST-F7-041 test sin flexiones y con plancha de 90 s: Resistencia muestra 50 con el aviso de provisorio", () => {
+    const { item, puntaje } = conTest({ plancha: 90 });
+    expect(puntaje).toBe(50);
+    expect(within(item).getByText(/50 de 100/)).toBeInTheDocument();
+    expect(within(item).getByText("Provisorio: medido solo con la plancha")).toBeInTheDocument();
+    cleanup();
+    const otro = conTest({ flexiones: 20 });
+    expect(within(otro.item).getByText("Provisorio: medido solo con las flexiones")).toBeInTheDocument();
+  });
+
+  it("TST-F7-042 test con 20 flexiones y plancha de 90 s: Resistencia muestra 50 sin ningún aviso de provisorio", () => {
+    const { item, puntaje } = conTest({ flexiones: 20, plancha: 90 });
+    expect(puntaje).toBe(50);
+    expect(within(item).getByText(/50 de 100/)).toBeInTheDocument();
+    expect(screen.queryByText(/Provisorio/)).toBeNull();
+    cleanup();
+    // Sin el dato (otras llamadas a la pantalla), tampoco aparece.
+    render(<Personaje personaje={personajeDe(unAnio(), HOY)} />);
+    expect(screen.queryByText(/Provisorio/)).toBeNull();
   });
 });

@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 154 REQ · 73 DES · 424 TST (393 con test en el código) · 91 TASK.
+Totales: 154 REQ · 73 DES · 431 TST (400 con test en el código) · 94 TASK.
 
 ## Por requisito
 
@@ -118,7 +118,7 @@ Totales: 154 REQ · 73 DES · 424 TST (393 con test en el código) · 91 TASK.
 | REQ-F6-04 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-04 | TST-F6-010, TST-F6-011, TST-F6-012 | TASK-D3-05 |
 | REQ-F6-05 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-04, DES-F4-05 | TST-F6-013, TST-F6-014, TST-F6-045, TST-F6-046, TST-F6-015 | TASK-D3-05 |
 | REQ-F6-06 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-016, TST-F6-017 | TASK-D3-04 |
-| REQ-F6-07 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-018, TST-F6-019, TST-F6-020, TST-F6-021 | TASK-D3-04 |
+| REQ-F6-07 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-018, TST-F6-019, TST-F6-020, TST-F6-021, TST-F6-053, TST-F6-054, TST-F6-055 | TASK-D3-04, TASK-D3-09 |
 | REQ-F6-08 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-05 | TST-F6-022, TST-F6-023, TST-F6-024 | TASK-D3-06 |
 | REQ-F6-09 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-05 | TST-F6-025, TST-F6-026, TST-F6-027 | TASK-D3-06 |
 | REQ-F6-10 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-04, DES-F5-04 | TST-F6-028, TST-F6-029, TST-F6-030, TST-F6-031 | TASK-F5-04 |
@@ -134,7 +134,7 @@ Totales: 154 REQ · 73 DES · 424 TST (393 con test en el código) · 91 TASK.
 | REQ-F7-04 | specs/requisitos/F7-personaje.md | Must | DES-D3-01 | TST-F7-010, TST-F7-011, TST-F7-012 | TASK-D3-01 |
 | REQ-F7-05 | specs/requisitos/F7-personaje.md | Must | DES-D1-02, DES-D1-03, DES-D3-01 | TST-F7-032, TST-F7-013, TST-F7-014 | TASK-D3-01 |
 | REQ-F7-06 | specs/requisitos/F7-personaje.md | Must | DES-D3-02 | TST-F7-015, TST-F7-016, TST-F7-017 | TASK-D3-02, TASK-F7-02 |
-| REQ-F7-07 | specs/requisitos/F7-personaje.md | Must | DES-D3-02 | TST-F7-018, TST-F7-019 | TASK-D3-02 |
+| REQ-F7-07 | specs/requisitos/F7-personaje.md | Must | DES-D3-02 | TST-F7-018, TST-F7-019, TST-F7-041, TST-F7-042 | TASK-D3-02, TASK-F7-04 |
 | REQ-F7-08 | specs/requisitos/F7-personaje.md | Must | DES-D3-02 | TST-F7-020, TST-F7-021, TST-F7-022 | TASK-D3-02 |
 | REQ-F7-09 | specs/requisitos/F7-personaje.md | Must | DES-D3-02 | TST-F7-023, TST-F7-024, TST-F7-025 | TASK-D3-02 |
 | REQ-F7-10 | specs/requisitos/F7-personaje.md | Must | DES-D3-02, DES-D4-15 | TST-F7-026, TST-F7-027, TST-F7-039, TST-F7-040 | TASK-D3-02, TASK-F7-03 |
@@ -147,7 +147,7 @@ Totales: 154 REQ · 73 DES · 424 TST (393 con test en el código) · 91 TASK.
 | REQ-F8-03 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-01 | TST-F8-007, TST-F8-008, TST-F8-021 | TASK-F8-02 |
 | REQ-F8-04 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-07, DES-F8-01 | TST-F8-009, TST-F8-010 | TASK-D3-08 |
 | REQ-F8-05 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-07 | TST-F8-011, TST-F8-012, TST-F8-013 | TASK-D3-08 |
-| REQ-F8-06 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-07 | TST-F8-014, TST-F8-015, TST-F8-016 | TASK-D3-08 |
+| REQ-F8-06 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-07 | TST-F8-014, TST-F8-015, TST-F8-016, TST-F8-026, TST-F8-027 | TASK-D3-08, TASK-D3-10 |
 | REQ-F8-07 | specs/requisitos/F8-misiones-racha.md | Must | DES-D3-04, DES-F8-02 | TST-F8-017, TST-F8-018 | TASK-F8-01 |
 | REQ-F8-08 | specs/requisitos/F8-misiones-racha.md | Should | DES-D2-07, DES-F8-02 | TST-F8-019, TST-F8-020 | TASK-D2-01 |
 | REQ-F8-09 | specs/requisitos/F8-misiones-racha.md | Should | DES-D4-14 | TST-F8-022, TST-F8-023 | TASK-F8-03 |
@@ -469,10 +469,13 @@ Totales: 154 REQ · 73 DES · 424 TST (393 con test en el código) · 91 TASK.
 | TST-F6-015 | REQ-F6-05 | borde | TASK-D3-05 | src/domain/progresion/dolor.test.ts |
 | TST-F6-016 | REQ-F6-06 | feliz | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
 | TST-F6-017 | REQ-F6-06 | negativo | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
-| TST-F6-018 | REQ-F6-07 | feliz | TASK-D3-04 | src/domain/progresion/bajadas.test.ts, src/domain/progresion/sugerirCarga.test.ts |
-| TST-F6-019 | REQ-F6-07 | negativo | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
-| TST-F6-020 | REQ-F6-07 | borde | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
-| TST-F6-021 | REQ-F6-07 | borde | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
+| TST-F6-018 | REQ-F6-07 | feliz | TASK-D3-04, TASK-D3-09 | src/domain/progresion/bajadas.test.ts, src/domain/progresion/sugerirCarga.test.ts |
+| TST-F6-019 | REQ-F6-07 | negativo | TASK-D3-04, TASK-D3-09 | src/domain/progresion/bajadas.test.ts |
+| TST-F6-020 | REQ-F6-07 | borde | TASK-D3-04, TASK-D3-09 | src/domain/progresion/bajadas.test.ts |
+| TST-F6-021 | REQ-F6-07 | borde | TASK-D3-04, TASK-D3-09 | src/domain/progresion/bajadas.test.ts |
+| TST-F6-053 | REQ-F6-07 | feliz | TASK-D3-09 | src/domain/progresion/bajadas.test.ts |
+| TST-F6-054 | REQ-F6-07 | negativo | TASK-D3-09 | src/domain/progresion/bajadas.test.ts |
+| TST-F6-055 | REQ-F6-07 | borde | TASK-D3-09 | src/domain/progresion/bajadas.test.ts |
 | TST-F6-022 | REQ-F6-08 | feliz | TASK-D3-06 | src/domain/progresion/zonas.test.ts |
 | TST-F6-023 | REQ-F6-08 | negativo | TASK-D3-06 | src/domain/progresion/zonas.test.ts |
 | TST-F6-024 | REQ-F6-08 | borde | TASK-D3-06 | src/domain/progresion/zonas.test.ts |
@@ -520,6 +523,8 @@ Totales: 154 REQ · 73 DES · 424 TST (393 con test en el código) · 91 TASK.
 | TST-F7-017 | REQ-F7-06 | borde | TASK-D3-02, TASK-F7-02 | src/domain/atributos.test.ts |
 | TST-F7-018 | REQ-F7-07 | feliz | TASK-D3-02 | src/domain/atributos.test.ts |
 | TST-F7-019 | REQ-F7-07 | negativo | TASK-D3-02 | src/domain/atributos.test.ts |
+| TST-F7-041 | REQ-F7-07 | feliz | TASK-F7-04 | src/domain/atributos.test.ts, src/features/personaje/personaje.test.tsx |
+| TST-F7-042 | REQ-F7-07 | negativo | TASK-F7-04 | src/domain/atributos.test.ts, src/features/personaje/personaje.test.tsx |
 | TST-F7-020 | REQ-F7-08 | feliz | TASK-D3-02 | src/domain/atributos.test.ts, src/domain/puntajes.test.ts |
 | TST-F7-021 | REQ-F7-08 | negativo | TASK-D3-02 | src/domain/atributos.test.ts |
 | TST-F7-022 | REQ-F7-08 | borde | TASK-D3-02 | src/domain/atributos.test.ts |
@@ -555,8 +560,10 @@ Totales: 154 REQ · 73 DES · 424 TST (393 con test en el código) · 91 TASK.
 | TST-F8-012 | REQ-F8-05 | negativo | TASK-D3-08 | src/domain/semana.test.ts |
 | TST-F8-013 | REQ-F8-05 | borde | TASK-D3-08 | src/domain/semana.test.ts |
 | TST-F8-014 | REQ-F8-06 | feliz | TASK-D3-08 | src/domain/semana.test.ts |
-| TST-F8-015 | REQ-F8-06 | negativo | TASK-D3-08 | src/domain/semana.test.ts, src/features/misiones/semana.test.tsx |
-| TST-F8-016 | REQ-F8-06 | borde | TASK-D3-08 | src/domain/semana.test.ts, src/features/misiones/semana.test.tsx |
+| TST-F8-015 | REQ-F8-06 | negativo | TASK-D3-08, TASK-D3-10 | src/domain/semana.test.ts, src/features/misiones/semana.test.tsx |
+| TST-F8-016 | REQ-F8-06 | borde | TASK-D3-08, TASK-D3-10 | src/domain/semana.test.ts, src/features/misiones/semana.test.tsx |
+| TST-F8-026 | REQ-F8-06 | feliz | TASK-D3-10 | src/domain/semana.test.ts |
+| TST-F8-027 | REQ-F8-06 | borde | TASK-D3-10 | src/domain/semana.test.ts |
 | TST-F8-017 | REQ-F8-07 | feliz | TASK-F8-01 | src/data/progreso.test.ts, src/domain/misiones.test.ts |
 | TST-F8-018 | REQ-F8-07 | negativo | TASK-F8-01 | src/data/progreso.test.ts, src/domain/misiones.test.ts |
 | TST-F8-019 | REQ-F8-08 | feliz | TASK-D2-01 | src/data/db.test.ts, src/domain/tiempo.test.ts |
