@@ -32,7 +32,7 @@ version: 0.1.85
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.1.1 | aprobado |
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.31.0 | aprobado |
-| `specs/tareas/00-lotes.md` | 4 Tareas | 0.54.0 | aprobado |
+| `specs/tareas/00-lotes.md` | 4 Tareas | 0.55.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.4.0 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.5.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.5.0 | aprobado |
