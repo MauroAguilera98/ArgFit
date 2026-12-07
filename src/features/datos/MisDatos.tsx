@@ -1,8 +1,8 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TASK-D4-04 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TASK-D4-04 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-11 · TASK-F9-06
 // "Mis datos" (DES-D2-04, DES-D2-06, DES-D4-17): estado del almacenamiento, exportar con su aviso de datos de salud, importar
 // con su confirmación y borrar todo, cada sección en una tarjeta. Presenta y pide: las reglas están en `data/`.
 // Antes de confirmar la importación muestra qué trae el archivo válido: nombre y cantidades, sin valores (DES-D4-20).
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { URL_REPORTE, VERSION_APP } from "../../app/version";
 import { ErrorImportacion, type ImportacionPreparada, LIMITE_ARCHIVO_BYTES } from "../../data/importar";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
@@ -35,6 +35,8 @@ type Props = {
   alTerminar: () => void;
   /** Se llega desde el aviso de salud con "Borrar todo": se abre directo el borrado. */
   inicial?: "borrar";
+  /** Un aviso propio de la ruta, arriba de las tarjetas: "Mi reloj estaba mal" (REQ-F9-11). */
+  aviso?: ReactNode;
 };
 
 type Pendiente =
@@ -89,7 +91,7 @@ const leerTexto = (archivo: File): Promise<string> =>
         lector.readAsText(archivo);
       });
 
-export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTerminar, inicial }: Props) {
+export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTerminar, inicial, aviso }: Props) {
   const [pendiente, setPendiente] = useState<Pendiente | null>(inicial === "borrar" ? { tipo: "borrar" } : null);
   /** Nombre del archivo recién exportado: solo se guarda cuando la entrega salió bien. */
   const [exportado, setExportado] = useState<string | null>(null);
@@ -197,6 +199,7 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
           Tu navegador puede borrar los datos de ArgFit por su cuenta. Exportá una copia para no perderlos.
         </p>
       )}
+      {aviso}
       {exportado !== null && (
         <section
           ref={tarjetaExportado}
