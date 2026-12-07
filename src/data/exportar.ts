@@ -74,7 +74,8 @@ export function calcularInformativo(datos: DatosPorTabla, ahora: Instante): Calc
 /**
  * En el archivo, `meta.maxAhora` nunca queda por debajo del último hecho que trae (D93). Después de "Mi reloj estaba mal"
  * la app guarda una hora de referencia más baja que sus registros de fecha futura; si el archivo saliera así, importar lo
- * rechazaría por traer hechos futuros (D70). En un archivo de siempre no cambia nada: `maxAhora` ya es el más alto.
+ * rechazaría por traer hechos futuros (D70). Si ningún hecho supera al `maxAhora` guardado, que es lo de siempre, devuelve
+ * los mismos datos sin tocar. Filas con una forma vieja o rara no se miran: solo cuentan los instantes enteros.
  */
 export function conMaxAhoraDeHechos(datos: DatosPorTabla): DatosPorTabla {
   const meta = lista<{ clave: string; valor: unknown }>(datos.meta);
@@ -82,7 +83,14 @@ export function conMaxAhoraDeHechos(datos: DatosPorTabla): DatosPorTabla {
   const actual = typeof guardado === "number" && Number.isFinite(guardado) ? guardado : 0;
   const tablas = { series: [], sesiones: [], tests: [], misiones: [], ...datos };
   let ultimo = actual;
-  for (const h of instantesDeHechos(tablas)) {
+  let hechos: { instante: number }[] = [];
+  try {
+    hechos = instantesDeHechos(tablas);
+  } catch {
+    // Una base a medio migrar puede traer filas que no son objetos: el respaldo sale igual, sin ajustar.
+    return datos;
+  }
+  for (const h of hechos) {
     if (Number.isSafeInteger(h.instante) && h.instante > ultimo) ultimo = h.instante;
   }
   if (ultimo === actual) return datos;
@@ -183,7 +191,8 @@ export async function exportarRespaldo(
     esquema: typeof esquema === "number" ? esquema : ESQUEMA_ACTUAL,
     exportadoEn: new Date(ahora).toISOString(),
     versionApp: VERSION_APP,
-    datos,
+    // También acá: es el respaldo que más importa, y tiene que poder importarse después de "Mi reloj estaba mal" (D93).
+    datos: conMaxAhoraDeHechos(datos),
   };
   return entregar({ nombre: nombreDeArchivo(ahora), texto: JSON.stringify(archivo) });
 }

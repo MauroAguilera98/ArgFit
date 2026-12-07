@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CanalLike } from "./candado";
 import { type ArgFitDb, crearDb, leerGeneracion, leerMaxAhora } from "./db";
 import { bajarMaxAhora, ErrorGeneracion } from "./escribir";
-import { construirArchivo } from "./exportar";
+import {
+  calcularInformativo,
+  conMaxAhoraDeHechos,
+  construirArchivo,
+  exportarRespaldo,
+  leerDatosParaExportar,
+} from "./exportar";
 import { importarDatos, prepararImportacion } from "./importar";
 import { corregirReloj, ErrorReloj, MARGEN_RELOJ_MS, relojAdelantado } from "./reloj";
 
@@ -102,6 +108,36 @@ describe("Mi reloj estaba mal (REQ-F9-11, DES-D3-01)", () => {
     for (const tabla of ["series", "sesiones", "tests", "misiones"]) expect(despues[tabla]).toEqual(antes[tabla]);
     // El respaldo trae registros de fecha futura: la app vuelve a verlo adelantado y ofrece corregir de nuevo.
     expect(await relojAdelantado(db, hoy)).toBe(true);
+  });
+
+  it("TST-F9-029 el respaldo de una migración fallida también lleva la hora de su último registro", async () => {
+    expect(await corregirReloj({ db, generacion: await leerGeneracion(db) }, hoy)).toBe(true);
+    let texto = "";
+    await exportarRespaldo(db, hoy, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    const archivo = JSON.parse(texto) as { datos: { meta: { clave: string; valor: unknown }[] } };
+    expect(archivo.datos.meta.filter((f) => f.clave === "maxAhora")).toEqual([
+      { clave: "maxAhora", valor: adelantada },
+    ]);
+    expect(() => prepararImportacion(texto, { ahora: hoy })).not.toThrow();
+  });
+
+  it("TST-F9-030 un archivo de siempre sale igual: la hora del archivo solo cambia si un registro la supera", async () => {
+    const datos = await leerDatosParaExportar(db);
+    // Sin corregir nada, `maxAhora` ya es el más alto: son los mismos datos, sin copiar.
+    expect(conMaxAhoraDeHechos(datos)).toBe(datos);
+    // Instantes que no son enteros, o filas con una forma que no se entiende, no mueven la hora del archivo.
+    const raros = { ...datos, tests: [...(datos.tests ?? []), { id: "x", fecha: adelantada + 0.5 }, { id: "y" }] };
+    expect(conMaxAhoraDeHechos(raros)).toBe(raros);
+    const rotos = { ...datos, series: [null] } as unknown as typeof datos;
+    expect(conMaxAhoraDeHechos(rotos)).toBe(rotos);
+    // Lo informativo del archivo se calcula con la hora de referencia de la app, no con la ajustada.
+    await corregirReloj({ db, generacion: await leerGeneracion(db) }, hoy);
+    const corregidos = await leerDatosParaExportar(db);
+    const { texto } = await construirArchivo(db, hoy);
+    expect((JSON.parse(texto) as { calculado: unknown }).calculado).toEqual(calcularInformativo(corregidos, hoy));
   });
 
   it("TST-F9-029 sin ningún hecho anterior a la hora del dispositivo, la hora de referencia se quita", async () => {
