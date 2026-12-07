@@ -359,7 +359,7 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
     fireEvent.click(screen.getByRole("button", { name: "+15 s" }));
     expect(screen.getByText("1:05")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Saltear descanso" }));
-    expect(screen.queryByText(/Descanso:/)).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Descanso" })).toBeNull();
   });
 
   it("TST-F5-025 con la cuenta en cero, '+15 s' la vuelve a poner en marcha", () => {

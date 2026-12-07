@@ -26,7 +26,7 @@ test("TST-F5-021 TST-F6-029 recorrido completo: inicio, plan y sesión con una s
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText("Cortamos este ejercicio por el dolor.")).toBeVisible();
   await expect(page.getByText("¿Dónde te duele?")).toBeVisible();
-  await expect(page.getByText(/consultá a un profesional/)).toBeVisible();
+  await expect(page.getByText(/consultá a un profesional de la salud antes de volver/i)).toBeVisible();
   await page.getByRole("button", { name: "lumbar", exact: true }).click();
 
   // La alternativa va en la misma posición y no carga alto la zona lumbar. El bloqueo quedó escrito.
@@ -41,6 +41,8 @@ test("TST-F5-021 TST-F6-029 recorrido completo: inicio, plan y sesión con una s
   await expect(page.getByRole("button", { name: "Hecha" }).first()).toBeVisible();
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText(/^Serie 1: /).first()).toBeVisible();
+  // El descanso es una ventana: se saltea para seguir (D102).
+  await page.getByRole("button", { name: "Saltear descanso" }).click();
 
   // Terminar: incompleta, con el ejercicio cortado en el resumen y sin empujar a seguir.
   await page.getByRole("button", { name: "Terminar sesión" }).click();
