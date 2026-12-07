@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 163 REQ · 85 DES · 478 TST (445 con test en el código) · 122 TASK.
+Totales: 163 REQ · 86 DES · 478 TST (447 con test en el código) · 123 TASK.
 
 ## Por requisito
 
@@ -89,7 +89,7 @@ Totales: 163 REQ · 85 DES · 478 TST (445 con test en el código) · 122 TASK.
 | REQ-F4-15 | specs/requisitos/F4-plan-semanal.md | Must | DES-D4-24, DES-F4-03 | TST-F4-039, TST-F4-040, TST-F4-041, TST-F4-086, TST-F4-087 | TASK-F4-05, TASK-F4-14 |
 | REQ-F4-16 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-03 | TST-F4-042, TST-F4-043, TST-F4-044, TST-F4-078, TST-F4-079 | TASK-F4-06 |
 | REQ-F4-17 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-07 | TST-F4-045, TST-F4-046 | TASK-D4-13 |
-| REQ-F4-18 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-08, DES-D4-14 | TST-F4-047, TST-F4-048, TST-F4-072, TST-F4-073 | TASK-D4-15, TASK-F4-12 |
+| REQ-F4-18 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-08, DES-D4-14, DES-D4-30 | TST-F4-047, TST-F4-048, TST-F4-072, TST-F4-073 | TASK-D4-15, TASK-D4-38, TASK-F4-12 |
 | REQ-F4-19 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-07 | TST-F4-054, TST-F4-055 | TASK-F4-10 |
 | REQ-F4-20 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-24, DES-F4-07 | TST-F4-056, TST-F4-057, TST-F4-091 | TASK-F4-09, TASK-F4-10, TASK-F4-14 |
 | REQ-F4-21 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-13, DES-F4-07 | TST-F4-058, TST-F4-059, TST-F4-064, TST-F4-065 | TASK-F4-09, TASK-F4-10, TASK-F4-11 |
@@ -409,10 +409,10 @@ Totales: 163 REQ · 85 DES · 478 TST (445 con test en el código) · 122 TASK.
 | TST-F4-079 | REQ-F4-16 | negativo | TASK-F4-06 | src/features/plan/plan.test.tsx |
 | TST-F4-045 | REQ-F4-17 | feliz | TASK-D4-13 | src/ui/goniometro.test.tsx |
 | TST-F4-046 | REQ-F4-17 | negativo | TASK-D4-13 | src/ui/goniometro.test.tsx |
-| TST-F4-047 | REQ-F4-18 | feliz | TASK-D4-15, TASK-F4-12 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
+| TST-F4-047 | REQ-F4-18 | feliz | TASK-D4-15, TASK-D4-38, TASK-F4-12 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-048 | REQ-F4-18 | negativo | TASK-D4-15 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
-| TST-F4-072 | REQ-F4-18 | feliz | TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
-| TST-F4-073 | REQ-F4-18 | negativo | TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
+| TST-F4-072 | REQ-F4-18 | feliz | TASK-D4-38, TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
+| TST-F4-073 | REQ-F4-18 | negativo | TASK-D4-38, TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
 | TST-F4-054 | REQ-F4-19 | feliz | TASK-F4-10 | src/data/rutinas.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-055 | REQ-F4-19 | negativo | TASK-F4-10 | src/app/navegacion.test.tsx, src/data/rutinas.test.ts, src/features/plan/creador.test.tsx, src/features/plan/plan.test.tsx |
 | TST-F4-056 | REQ-F4-20 | feliz | TASK-F4-09, TASK-F4-10 | src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
@@ -585,8 +585,8 @@ Totales: 163 REQ · 85 DES · 478 TST (445 con test en el código) · 122 TASK.
 | TST-F7-043 | REQ-F7-10 | feliz | TASK-F4-14 | src/features/personaje/personaje.test.tsx |
 | TST-F7-028 | REQ-F7-11 | feliz | TASK-D4-22, TASK-F7-01 | src/features/personaje/personaje.test.tsx |
 | TST-F7-029 | REQ-F7-11 | negativo | TASK-D4-22, TASK-F7-01 | src/features/personaje/personaje.test.tsx |
-| TST-F7-044 | REQ-F7-15 | feliz | TASK-D4-37 | — |
-| TST-F7-045 | REQ-F7-15 | negativo | TASK-D4-37 | — |
+| TST-F7-044 | REQ-F7-15 | feliz | TASK-D4-37 | src/features/personaje/personaje.test.tsx, src/ui/radar.test.tsx |
+| TST-F7-045 | REQ-F7-15 | negativo | TASK-D4-37 | src/features/personaje/personaje.test.tsx, src/ui/radar.test.tsx |
 | TST-F7-030 | REQ-F7-12 | feliz | TASK-F7-01 | src/features/personaje/personaje.test.tsx |
 | TST-F7-031 | REQ-F7-12 | negativo | TASK-F7-01 | src/data/progreso.test.ts, src/features/personaje/personaje.test.tsx |
 | TST-F7-033 | REQ-F7-13 | feliz | TASK-D4-11 | — |
