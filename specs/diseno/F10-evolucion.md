@@ -1,12 +1,12 @@
 ---
-version: 0.3.0
+version: 0.3.1
 ---
 
 # F10 · Evolución (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F10-evolucion.md`, PAR-21, PAR-24 y PAR-67. Gráficos en SVG propio, sin librería (D1, DES-D1-01). Lote 3 de la Fase 3.
 
-Changelog: 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.1 (2026-12-07) D80: series por grupo con el secundario a media serie. 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F10-01 · Datos de cada gráfico
 
@@ -38,7 +38,7 @@ Cubre: REQ-F10-07, REQ-F10-08, REQ-F10-09, REQ-F10-10
 - **Período:** `periodo(ahoraEf, "semana" | "mes" | "3meses")` da `{ desde, hasta }` en días lógicos: la semana en curso (lunes a domingo, DES-D2-07), las últimas 4 semanas o las últimas 13, contando la actual. Se recuerda por pestaña con `sessionStorage` (no es un dato personal).
 - **Resumen:** `resumenPeriodo(sesiones, rachas, periodo)` cuenta las sesiones de fuerza con estado "completa" y las semanas cumplidas con la misma regla de la racha (REQ-F8-05). Sin plan, no muestra semanas cumplidas.
 - **Sesiones por semana:** `sesionesPorSemana(sesiones, pausas, periodo)` da un punto por semana (o por día con "Semana") con la etiqueta de la fecha de inicio ("1 dic"), y marca las semanas en pausa. Se dibuja con `ui/Grafico` (barras) y su tabla (DES-F10-02).
-- **Series por grupo:** `seriesPorGrupo(series, periodo, fichas)` cuenta las series con `calentamiento: false` y sin marca de revisión (DES-D2-04), del grupo principal de su ejercicio (DES-F4-07). Ejercicios propios: "Ejercicio propio". Se muestra como barras horizontales ordenadas de mayor a menor, cada una con el número escrito y la unidad "series hechas"; sin gráfico de línea.
+- **Series por grupo:** `seriesPorGrupo(series, periodo, fichas)` cuenta las series con `calentamiento: false` y sin marca de revisión (DES-D2-04), y suma 1 al grupo principal de su ejercicio y 0,5 a cada secundario (DES-F4-07, D80); movilidad y postura suman solo a "Movilidad". Ejercicios propios: "Ejercicio propio". Se muestra como barras horizontales ordenadas de mayor a menor, cada una con el número escrito (coma decimal solo si hace falta) y la unidad "series", con la aclaración "el secundario cuenta media serie"; sin gráfico de línea.
 - **Historial:** `historialReciente(sesiones, series, periodo)` da las últimas 10 sesiones (fuerza, movilidad y postura) del período, de la más nueva a la más vieja: fecha, nombre del día (de la foto de la versión), minutos (`fin − inicio`, redondeado) o "se cerró sola" si `cerradaSola`, y ejercicios distintos. Tocar una fila despliega sus ejercicios con las series hechas (reps × carga o segundos), en la misma pantalla.
 - **Orden de la pantalla:** período, resumen, sesiones por semana, series por grupo, historial y, debajo, los gráficos de atributos, test por mes, carga y XP que ya estaban (DES-F10-01). Estados: sin sesiones nunca, período sin sesiones y cargando ("Cargando tu evolución…"); si la lectura falla, "No pudimos leer tus datos" con reintentar.
 
