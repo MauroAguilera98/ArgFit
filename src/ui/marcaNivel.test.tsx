@@ -16,6 +16,13 @@ describe("marca de nivel (REQ-F2-03, D76)", () => {
     expect(marca).toBeVisible();
   });
 
+  it("TST-F2-028 la marca se lee 'Nivel: Intermedio': la palabra 'Nivel' está en el texto aunque no se vea", () => {
+    render(<MarcaNivel experiencia="principiante" nivel="intermedio" />);
+    const marca = screen.getByText("Intermedio");
+    expect(marca.textContent).toBe("Nivel: Intermedio");
+    expect(marca.querySelector(".solo-lector")).toHaveTextContent("Nivel:");
+  });
+
   it("TST-F2-028 'Avanzado' va en rojo para una principiante y en amarillo para una intermedia", () => {
     const { unmount } = render(<MarcaNivel experiencia="principiante" nivel="avanzado" />);
     expect(screen.getByText("Avanzado")).toHaveClass("marca-nivel", "marca-nivel-rojo");
