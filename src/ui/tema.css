@@ -325,6 +325,41 @@ summary {
   align-items: center;
 }
 
+/* Resumen de un <details> que se ve como algo que se abre: color de acento, subrayado y una flecha hacia abajo que
+   gira al abrirse (REQ-F4-16, REQ-F5-17). */
+summary.desplegable {
+  min-height: 44px;
+  gap: 8px;
+  list-style: none;
+  color: var(--acento);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border-radius: 6px;
+}
+
+summary.desplegable.sin-subrayado {
+  text-decoration: none;
+}
+
+summary.desplegable::-webkit-details-marker {
+  display: none;
+}
+
+summary.desplegable::after {
+  content: "";
+  flex: none;
+  width: 0.65em;
+  height: 0.65em;
+  border-right: 2.5px solid currentColor;
+  border-bottom: 2.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s;
+}
+
+details[open] > summary.desplegable::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
 dl {
   display: grid;
   grid-template-columns: minmax(6.5rem, 42%) 1fr;
@@ -960,6 +995,36 @@ a.primario:hover {
   align-items: center;
   text-decoration: none;
   color: var(--texto);
+}
+
+/* Marca de nivel junto a una alternativa (D76, REQ-F2-03): etiqueta con el nombre del nivel, no solo color. El amarillo es
+   --primario con texto azul noche y el rojo es --peligro con --sobre-peligro; los dos pares cumplen AA en claro y oscuro
+   (tema-contraste.test.ts). */
+.marca-nivel {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.marca-nivel-amarillo {
+  background: var(--primario);
+  color: var(--sobre-primario);
+}
+
+.marca-nivel-rojo {
+  background: var(--peligro);
+  color: var(--sobre-peligro);
+}
+
+/* En la tarjeta de un ejercicio, la marca va abajo a la izquierda. */
+.tarjeta-ejercicio > .marca-nivel {
+  align-self: flex-start;
+  margin-top: auto;
 }
 
 .buscador {

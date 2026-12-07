@@ -1,12 +1,12 @@
-// REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02
+// REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
-import type { Ejercicio } from "../../domain/tipos";
+import type { Ejercicio, EjercicioPropio } from "../../domain/tipos";
 import { Biblioteca } from "./Biblioteca";
-import { buscar, crearIndice, normalizar } from "./buscar";
+import { buscar, crearIndice, normalizar, propioComoFicha } from "./buscar";
 import { Ficha } from "./Ficha";
 
 afterEach(cleanup);
@@ -175,5 +175,62 @@ describe("grilla de tarjetas (D64)", () => {
       "href",
       `/biblioteca/${sentadilla.id}`,
     );
+  });
+});
+
+describe("marca de nivel en la alternativa (REQ-F2-03, D76)", () => {
+  // Un propio de piernas que carga el hombro no trae alternativas de ficha: sale la primera de piernas sin carga alta
+  // para el hombro en el gimnasio, que en la biblioteca real es de nivel intermedio.
+  const propio: EjercicioPropio = {
+    id: "propio-piernas",
+    nombre: "Sentadilla con chaleco",
+    tipo: "fuerza",
+    patron: "piernas",
+    equipo: "mancuernas",
+    modo: "reps",
+    paso: 200,
+    zonasCargaAlta: ["hombro"],
+  };
+  const con = (experiencia: string) => ({ ...perfil(["hombro"]), experiencia });
+
+  const abrirEnLista = (experiencia: string) => {
+    render(<Biblioteca perfil={con(experiencia)} bloqueados={[]} alCrearPropio={vi.fn()} propios={[propio]} />);
+    fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "chaleco" } });
+    const tarjeta = screen.getByText(propio.nombre).closest("li");
+    if (tarjeta === null) throw new Error("falta la tarjeta");
+    fireEvent.click(within(tarjeta).getByRole("button", { name: /ver alternativa/i }));
+    return tarjeta;
+  };
+
+  it("TST-F2-028 una principiante ve la alternativa intermedia en la tarjeta, con la marca 'Intermedio' amarilla", () => {
+    const tarjeta = abrirEnLista("principiante");
+    const parrafo = within(tarjeta).getByText(/^Alternativa:/);
+    expect(within(parrafo).getByRole("link").getAttribute("href")).toMatch(/^\/biblioteca\/EJ-/);
+    const marca = within(tarjeta).getByText("Intermedio");
+    expect(marca).toHaveClass("marca-nivel", "marca-nivel-amarillo");
+    // Abajo a la izquierda: es lo último de la tarjeta.
+    expect(tarjeta.lastElementChild).toBe(marca);
+  });
+
+  it("TST-F2-029 una intermedia ve la misma alternativa en la tarjeta sin ninguna marca de nivel", () => {
+    const tarjeta = abrirEnLista("intermedio");
+    expect(within(tarjeta).getByText(/^Alternativa:/)).toBeInTheDocument();
+    expect(tarjeta.querySelector(".marca-nivel")).toBeNull();
+  });
+
+  it("TST-F2-028 en la ficha, una principiante ve la alternativa intermedia con la marca 'Intermedio' amarilla", () => {
+    render(<Ficha ejercicio={propioComoFicha(propio)} perfil={con("principiante")} bloqueados={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: /ver alternativa/i }));
+    const alt = screen.getByTestId("alternativa");
+    expect(within(alt).getByRole("link")).toBeInTheDocument();
+    expect(within(alt).getByText("Intermedio")).toHaveClass("marca-nivel", "marca-nivel-amarillo");
+  });
+
+  it("TST-F2-029 en la ficha, una intermedia ve la alternativa sin ninguna marca de nivel", () => {
+    render(<Ficha ejercicio={propioComoFicha(propio)} perfil={con("intermedio")} bloqueados={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: /ver alternativa/i }));
+    const alt = screen.getByTestId("alternativa");
+    expect(within(alt).getByRole("link")).toBeInTheDocument();
+    expect(alt.querySelector(".marca-nivel")).toBeNull();
   });
 });

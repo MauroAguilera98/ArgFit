@@ -199,7 +199,7 @@ export function PanelEjercicios({
           if (elegidos.length > 0) setElegidosCerrado(!ev.currentTarget.open);
         }}
       >
-        <summary>Ya elegidos ({elegidos.length})</summary>
+        <summary className="desplegable">Ya elegidos ({elegidos.length})</summary>
         <ul>
           {elegidos.map((e) => (
             <li key={e.id}>
