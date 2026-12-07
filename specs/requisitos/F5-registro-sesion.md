@@ -440,6 +440,7 @@ Y la sesión de fuerza se puede hacer y terminar igual, y queda completa si se h
 Dado una sesión de fuerza con un ejercicio de la biblioteca
 Cuando la persona ve el ejercicio actual
 Entonces ve su explicación ("Cómo se hace", "Errores comunes" y "Cuándo parar") además de la carga y las series
+Y lo mismo ve en la prueba de flexiones, en la plancha y en cada marca de fuerza que se pide
 
 #### TST-F5-056 · negativo
 Dado un ejercicio propio de la persona, que no tiene ficha
