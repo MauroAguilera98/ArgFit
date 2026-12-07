@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · TASK-D4-35 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · TASK-D4-35 · TASK-D4-36 · DES-D4-06
 // Ilustraciones propias de los ejercicios (D52): pose de inicio, pose final y equipo, por código EJ-NNN. Muestran lo mismo
 // que los pasos de la ficha y ningún error común. Piloto de 10 ejercicios para el OK de Mauro (TASK-D4-06); el resto
 // llega con TASK-D4-07 y TASK-D4-08. [SUPUESTO] Entran en la revisión profesional de PAR-45 junto con los textos.
@@ -17,6 +17,48 @@ const EN_LA_PARED = {
   tronco: 183,
   cabeza: 180,
   pierna: { hacia: [104, APOYO], doblez: "adelante" },
+} as const;
+
+// De frente [SUPUESTO, TASK-D4-36]: la misma figura con un brazo y una pierna para cada lado.
+const DE_FRENTE = {
+  ...PARADO,
+  pierna: { hacia: [107, APOYO], doblez: "adelante" },
+  pie: 90,
+  piernaLejos: { hacia: [93, APOYO], doblez: "atras" },
+  pieLejos: -90,
+} as const;
+// De frente con las piernas bien abiertas: la cadera la pone cada pose.
+const ABIERTO = {
+  pierna: { hacia: [134, APOYO], doblez: "adelante" },
+  pie: 90,
+  piernaLejos: { hacia: [62, APOYO], doblez: "atras" },
+  pieLejos: -90,
+} as const;
+// Sentado en 90/90, de costado: la pierna de adelante doblada con el talón hacia adentro y la de atrás hacia atrás.
+const SENTADO_90_90 = {
+  cadera: [92, ACOSTADO],
+  pierna: { a: [84, -86] },
+  pie: 180,
+  piernaLejos: { a: [-84, -92] },
+  pieLejos: -90,
+} as const;
+// Una rodilla en el piso y el otro pie adelante, con el tronco erguido.
+const SEMIARRODILLADO = {
+  cadera: [92, 110],
+  tronco: 180,
+  pierna: { a: [88, 0] },
+  piernaLejos: { a: [0, -90] },
+  pieLejos: -90,
+} as const;
+// En cuatro puntos, visto desde arriba (sin piso): la cabeza a la derecha, las manos adelante y una rodilla abierta.
+const CUADRUPEDIA_ARRIBA = {
+  cadera: [80, 70],
+  tronco: 90,
+  cabeza: 90,
+  brazo: { hacia: [142, 94], doblez: "abajo" },
+  brazoLejos: { hacia: [142, 46], doblez: "arriba" },
+  piernaLejos: { a: [-156, -90] },
+  pieLejos: -90,
 } as const;
 
 export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
@@ -1304,6 +1346,234 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       brazoLejos: { hacia: { desde: "hombro", d: [46, 4] }, doblez: "abajo" },
       pierna: { hacia: PIES, doblez: "adelante" },
     },
+  },
+  // Séptima tanda con la figura de contorno: las 21 que faltaban (D101, TASK-D4-36). [SUPUESTO] Los ejercicios que se
+  // mueven de costado o girando se dibujan de frente (un brazo y una pierna para cada lado) o desde arriba (sin piso).
+  // Rotación externa de hombro, de frente: los codos pegados a las costillas y a 90°; los antebrazos se abren hacia afuera.
+  "EJ-082": {
+    inicio: { ...DE_FRENTE, brazo: { a: [4, 38] }, brazoLejos: { a: [-4, -38] } },
+    final: { ...DE_FRENTE, brazo: { a: [4, 84] }, brazoLejos: { a: [-4, -84] } },
+  },
+  // Libro abierto, visto desde arriba: de costado con las rodillas flexionadas y los brazos al frente; el brazo de arriba se abre hacia atrás.
+  "EJ-083": {
+    inicio: {
+      cadera: [124, 84],
+      tronco: -90,
+      cabeza: -90,
+      brazo: { a: [180, 180] },
+      pierna: { a: [172, 96] },
+      pie: 180,
+    },
+    final: {
+      cadera: [124, 84],
+      tronco: -90,
+      cabeza: -90,
+      brazo: { a: [4, 4] },
+      brazoLejos: { a: [180, 180] },
+      pierna: { a: [172, 96] },
+      pie: 180,
+    },
+    suelo: false,
+  },
+  // Cadera 90/90: sentado con una pierna doblada adelante y la otra hacia atrás; el tronco erguido se inclina suave hacia la de adelante.
+  "EJ-088": {
+    inicio: { ...SENTADO_90_90, tronco: 180, brazo: { a: [12, 50] } },
+    final: { ...SENTADO_90_90, tronco: 152, cabeza: 150, brazo: { hacia: [128, 144], doblez: "arriba" } },
+    equipo: [{ tipo: "colchoneta", x: [10, 190] }],
+  },
+  // Rotación torácica sentado con palo: las manos sostienen el palo en los hombros; el torso gira sin mover la cadera (se ve un codo adelante y otro atrás).
+  "EJ-100": {
+    inicio: {
+      cadera: [90, 97],
+      tronco: 180,
+      brazo: { hacia: { desde: "hombro", d: [5, -3] }, doblez: "abajo" },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [90, 97],
+      tronco: 180,
+      brazo: { hacia: { desde: "hombro", d: [24, -2] }, doblez: "abajo" },
+      brazoLejos: { hacia: { desde: "hombro", d: [-24, -2] }, doblez: "abajo" },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "banco", x: [48, 100], y: 106 }],
+  },
+  // Rotación torácica semiarrodillado: una rodilla en el piso, las manos detrás de la cabeza; el torso gira hacia la pierna de adelante.
+  "EJ-101": {
+    inicio: {
+      ...SEMIARRODILLADO,
+      brazo: { hacia: { desde: "hombro", d: [0, -12] }, doblez: "adelante" },
+    },
+    final: {
+      ...SEMIARRODILLADO,
+      brazo: { hacia: { desde: "hombro", d: [4, -12] }, doblez: "adelante" },
+      brazoLejos: { hacia: { desde: "hombro", d: [-4, -12] }, doblez: "atras" },
+    },
+    equipo: [{ tipo: "colchoneta", x: [30, 170] }],
+  },
+  // Balanceos laterales de pierna, de frente: las manos apoyadas adelante; una pierna va de un lado al otro con control.
+  "EJ-109": {
+    inicio: {
+      ...PARADO,
+      brazo: { a: [72, 118] },
+      brazoLejos: { a: [-72, -118] },
+      pierna: { a: [-22, -22] },
+      pie: -90,
+      piernaLejos: { hacia: [100, APOYO], doblez: "adelante" },
+      pieLejos: 90,
+    },
+    final: {
+      ...PARADO,
+      brazo: { a: [72, 118] },
+      brazoLejos: { a: [-72, -118] },
+      pierna: { a: [44, 44] },
+      pie: 90,
+      piernaLejos: { hacia: [100, APOYO], doblez: "adelante" },
+      pieLejos: 90,
+    },
+  },
+  // Bisagra con palo en la espalda: el palo toca cabeza, espalda alta y cola; la cadera va atrás con las rodillas apenas flexionadas.
+  "EJ-111": {
+    inicio: {
+      ...PARADO,
+      brazo: { hacia: { desde: "hombro", d: [-11, -16] }, doblez: "adelante" },
+      brazoLejos: { hacia: { desde: "cadera", d: [-11, -6] }, doblez: "atras" },
+      pierna: { hacia: PIES, doblez: "adelante" },
+    },
+    final: {
+      cadera: [84, 80],
+      tronco: 118,
+      brazo: { hacia: { desde: "hombro", d: [-2, -22] }, doblez: "adelante" },
+      brazoLejos: { hacia: { desde: "cadera", d: [-10, -12] }, doblez: "atras" },
+      pierna: { hacia: PIES, doblez: "adelante" },
+    },
+    equipo: [{ tipo: "palo", en: "espalda" }],
+  },
+  // Transición de cadera 0 a 90: sentado con las rodillas flexionadas y los pies apoyados; las dos rodillas caen hacia un lado.
+  "EJ-119": {
+    inicio: {
+      cadera: [78, ACOSTADO],
+      tronco: 184,
+      brazo: { a: [60, 96] },
+      pierna: { hacia: [126, APOYO], doblez: "arriba" },
+    },
+    final: { ...SENTADO_90_90, tronco: 180, brazo: { a: [60, 96] } },
+    equipo: [{ tipo: "colchoneta", x: [10, 190] }],
+  },
+  // Rotaciones externas en 90/90: sentado en 90/90; la espinilla de atrás se levanta rotando la cadera y vuelve lento.
+  "EJ-120": {
+    inicio: { ...SENTADO_90_90, tronco: 180, brazo: { a: [12, 50] } },
+    final: { ...SENTADO_90_90, tronco: 180, brazo: { a: [12, 50] }, piernaLejos: { a: [-84, -118] }, pieLejos: -118 },
+    equipo: [{ tipo: "colchoneta", x: [10, 190] }],
+  },
+  // Rotaciones internas en 90/90: sentado con las manos apoyadas atrás; las rodillas pasan de un costado al otro rotando la cadera.
+  "EJ-121": {
+    inicio: {
+      cadera: [84, ACOSTADO],
+      tronco: 196,
+      cabeza: 186,
+      brazo: { hacia: [50, APOYO], doblez: "atras" },
+      pierna: { hacia: [132, APOYO], doblez: "arriba" },
+    },
+    final: {
+      ...SENTADO_90_90,
+      cadera: [84, ACOSTADO],
+      tronco: 196,
+      cabeza: 186,
+      brazo: { hacia: [50, APOYO], doblez: "atras" },
+    },
+    equipo: [{ tipo: "colchoneta", x: [10, 190] }],
+  },
+  // Estocada de caballero alternada, de frente: piernas abiertas; la cadera baja hacia un lado con el torso erguido.
+  "EJ-127": {
+    inicio: { ...ABIERTO, cadera: [98, 84], tronco: 180, brazo: { a: [30, 150] } },
+    final: { ...ABIERTO, cadera: [116, 100], tronco: 180, brazo: { a: [30, 150] } },
+  },
+  // Rotación en rana, vista desde arriba: en cuatro puntos con las rodillas abiertas; la cadera va atrás y una pierna rota hacia afuera.
+  "EJ-128": {
+    inicio: { ...CUADRUPEDIA_ARRIBA, pierna: { a: [-24, -90] }, pie: -90 },
+    final: { ...CUADRUPEDIA_ARRIBA, cadera: [70, 70], pierna: { a: [-24, -50] }, pie: -50 },
+    suelo: false,
+  },
+  // Balanceo de aductores, visto desde arriba: en cuatro puntos con una pierna estirada al costado; la cadera va hacia atrás con control.
+  "EJ-131": {
+    inicio: { ...CUADRUPEDIA_ARRIBA, pierna: { hacia: [84, 144], doblez: "adelante" }, pie: 0 },
+    final: { ...CUADRUPEDIA_ARRIBA, cadera: [68, 70], pierna: { hacia: [84, 144], doblez: "adelante" }, pie: 0 },
+    suelo: false,
+  },
+  // Hilo de la aguja de aductores, visto desde arriba: una pierna estirada al costado; un brazo pasa por debajo del torso.
+  "EJ-132": {
+    inicio: { ...CUADRUPEDIA_ARRIBA, pierna: { hacia: [84, 144], doblez: "adelante" }, pie: 0 },
+    final: {
+      ...CUADRUPEDIA_ARRIBA,
+      pierna: { hacia: [84, 144], doblez: "adelante" },
+      pie: 0,
+      brazo: { hacia: [108, 40], doblez: "adelante" },
+    },
+    suelo: false,
+  },
+  // Cosaco asistido, de frente: piernas bien abiertas; una rodilla se flexiona y la cadera baja hacia ese lado, la otra pierna queda estirada.
+  "EJ-133": {
+    inicio: { ...ABIERTO, cadera: [98, 84], tronco: 180, brazo: { a: [50, 110] } },
+    final: { ...ABIERTO, cadera: [120, 116], tronco: 176, brazo: { a: [50, 110] }, pieLejos: 180 },
+  },
+  // Pectoral en la pared: una mano apoyada con el brazo estirado a la altura del hombro; el torso gira hacia el lado contrario. Posición sostenida.
+  "EJ-139": {
+    inicio: {
+      ...PARADO,
+      brazo: { a: [-90, -90] },
+      brazoLejos: { a: [3, 3] },
+      pierna: { hacia: PIES, doblez: "adelante" },
+    },
+    equipo: [{ tipo: "pared", x: 47 }],
+  },
+  // Arcoíris sentado, de frente: piernas abiertas; un brazo dibuja un arco por encima de la cabeza y el tronco lo acompaña.
+  "EJ-141": {
+    inicio: {
+      cadera: [100, ACOSTADO],
+      tronco: 180,
+      brazo: { a: [70, 70] },
+      brazoLejos: { a: [-40, -80] },
+      pierna: { a: [86, 86] },
+      pie: 180,
+      piernaLejos: { a: [-86, -86] },
+      pieLejos: 180,
+    },
+    final: {
+      cadera: [100, ACOSTADO],
+      tronco: 196,
+      cabeza: 198,
+      brazo: { a: [-168, -140] },
+      brazoLejos: { a: [-40, -80] },
+      pierna: { a: [86, 86] },
+      pie: 180,
+      piernaLejos: { a: [-86, -86] },
+      pieLejos: 180,
+    },
+    equipo: [{ tipo: "colchoneta", x: [10, 190] }],
+  },
+  // Inclinaciones y rotaciones suaves de cuello, de frente: la espalda larga y los hombros bajos; la cabeza se inclina despacio hacia un lado.
+  "EJ-146": {
+    inicio: { ...DE_FRENTE, cabeza: 180, brazo: { a: [6, 6] }, brazoLejos: { a: [-6, -6] } },
+    final: { ...DE_FRENTE, cabeza: 160, brazo: { a: [6, 6] }, brazoLejos: { a: [-6, -6] } },
+    encuadre: [60, 0, 80, 90],
+  },
+  // Trapecio superior, de frente: la oreja va despacio hacia el hombro, sin levantar el hombro contrario.
+  "EJ-147": {
+    inicio: { ...DE_FRENTE, cabeza: 180, brazo: { a: [6, 6] }, brazoLejos: { a: [-6, -6] } },
+    final: { ...DE_FRENTE, cabeza: 210, brazo: { a: [6, 6] }, brazoLejos: { a: [-6, -6] } },
+    encuadre: [60, 0, 80, 90],
+  },
+  // Elevador de la escápula: la cabeza gira hacia un lado y la nariz baja suave hacia la axila, con la espalda derecha.
+  "EJ-148": {
+    inicio: { ...PARADO, cabeza: 180, brazo: { a: [2, 2] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: { ...PARADO, cabeza: 136, brazo: { a: [2, 2] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    encuadre: [60, 0, 80, 90],
+  },
+  // Retracción escapular con banda, de frente: los brazos se abren juntando los omóplatos y vuelven lento.
+  "EJ-155": {
+    inicio: { ...DE_FRENTE, brazo: { a: [62, 62] }, brazoLejos: { a: [-62, -62] } },
+    final: { ...DE_FRENTE, brazo: { a: [92, 92] }, brazoLejos: { a: [-92, -92] } },
   },
   // Retracción de mentón: parado, la cabeza va hacia atrás sin levantar el mentón. Encuadre del torso para que se note.
   "EJ-151": {
