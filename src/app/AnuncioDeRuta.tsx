@@ -27,7 +27,7 @@ export function AnuncioDeRuta() {
 
   useEffect(() => {
     // El foco se mueve solo si la ruta cambió de verdad: ni en la primera carga ni cuando el efecto se repite con la misma.
-    const moverFoco = anterior.current !== null && anterior.current !== ruta;
+    let moverFoco = anterior.current !== null && anterior.current !== ruta;
     anterior.current = ruta;
     let observador: MutationObserver | null = null;
     let limite: number | undefined;
@@ -62,8 +62,10 @@ export function AnuncioDeRuta() {
         attributes: true,
         attributeFilter: ["style", "hidden"],
       });
+      // Pasado el límite ya no se mueve el foco (la persona pudo seguir con otra cosa), pero se sigue esperando el título
+      // para nombrar la pestaña cuando la pantalla llegue.
       limite = window.setTimeout(() => {
-        dejarDeEsperar();
+        moverFoco = false;
         document.title = NOMBRE_APP;
       }, ESPERA_MS);
     }

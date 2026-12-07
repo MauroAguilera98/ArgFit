@@ -75,8 +75,9 @@ export function PanelEjercicios({
     const consulta = consultaColumna();
     if (consulta === null) return;
     const alCambiar = () => setColumna(consulta.matches);
-    consulta.addEventListener("change", alCambiar);
-    return () => consulta.removeEventListener("change", alCambiar);
+    // Hay navegadores viejos sin `addEventListener` en la consulta: ahí queda el valor de cuando se abrió el panel.
+    consulta.addEventListener?.("change", alCambiar);
+    return () => consulta.removeEventListener?.("change", alCambiar);
   }, []);
   useFocoAtrapado(panel, !columna);
   useEffect(() => buscador.current?.focus(), []);
