@@ -245,6 +245,29 @@ describe("importar (DES-D2-04)", () => {
     );
   });
 
+  it.each([
+    ["un texto", "2099-01-01"],
+    ["un decimal", 4_070_908_800_000.5],
+    ["un negativo que no es entero seguro", -1e300],
+    ["un número enorme", 1e300],
+    ["nada", null],
+  ])(
+    "TST-F9-004 un maxAhora del archivo que es %s no cuenta: un hecho futuro se rechaza contra la hora del dispositivo",
+    (_, valor) => {
+      const archivo = JSON.parse(FIXTURE) as ArchivoDatos;
+      const series = archivo.datos.series as { confirmadaEn: number }[];
+      const serie = series[0];
+      if (serie === undefined) throw new Error("el fixture no trae series");
+      serie.confirmadaEn = AHORA + 3 * 86_400_000;
+      const meta = (archivo.datos.meta as { clave: string; valor: unknown }[]).filter((f) => f.clave !== "maxAhora");
+      if (valor !== null) meta.push({ clave: "maxAhora", valor });
+      archivo.datos.meta = meta;
+      expect(() => prepararImportacion(JSON.stringify(archivo), { ahora: AHORA })).toThrowError(
+        expect.objectContaining({ codigo: "ARGFIT-D2-FUTURO", tabla: "series", campo: "confirmadaEn" }),
+      );
+    },
+  );
+
   it("TST-F9-003 la importación fija generación, maxAhora y última exportación, y conserva la persistencia del dispositivo", async () => {
     await db.meta.bulkPut([
       { clave: "persistencia", valor: { concedida: true, avisoVisto: true } },
