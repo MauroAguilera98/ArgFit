@@ -634,6 +634,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
     return (
       <ChequeoZonas
         zonas={zonas}
+        ocupado={ocupado}
         nombres={(id) => nombreCorto(v.entorno, id)}
         adaptar={(chequeo) =>
           adaptarDia(chequeo, v.items, {

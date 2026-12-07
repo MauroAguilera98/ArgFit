@@ -1,4 +1,4 @@
-// REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-042 · TST-F5-043 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06
+// REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -311,6 +311,47 @@ describe("carga sobre el tope con el diálogo abierto (REQ-F6-03, REQ-F6-04)", (
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
+  it("TST-F5-042 con el aviso abierto, la escala de dolor queda dentro del aviso: con teclado se llega a ella sin cerrarlo", async () => {
+    const guardar = await abrirDialogo();
+    const aviso = screen.getByRole("alertdialog");
+    const dolor = within(aviso).getByRole("button", { name: /^Marcar dolor/ });
+    // Tab desde el aviso llega a la escala sin salir de él.
+    const visitados = new Set<Element | null>();
+    for (let i = 0; i < 6; i++) {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Tab" });
+      visitados.add(document.activeElement);
+    }
+    expect(visitados.has(dolor)).toBe(true);
+    fireEvent.click(dolor);
+    fireEvent.click(within(aviso).getByRole("button", { name: "Dolor 6" }));
+    // Sigue habiendo una sola escala en pantalla, con el valor elegido.
+    expect(screen.getAllByRole("button", { name: /^Marcar dolor/ })).toHaveLength(1);
+    fireEvent.click(within(aviso).getByRole("button", { name: "Confirmar y guardar" }));
+    await waitFor(() => expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ dolor: 6 }), true));
+  });
+
+  it("TST-F5-044 mientras la serie se guarda, 'Hecha' se anuncia ocupado y un segundo toque no guarda dos veces", async () => {
+    const sesion = await abrirSesion();
+    let soltar: () => void = () => undefined;
+    const guardar = vi.fn(
+      () =>
+        new Promise<never>((_ok, falla) => {
+          soltar = () => falla(new Error("ARGFIT-PRUEBA"));
+        }),
+    );
+    render(<Sesion datos={datos(sesion, [])} servicios={await servicios({ guardar })} />);
+    escribir(/^Carga/, "60");
+    const hecha = screen.getByRole("button", { name: "Hecha" });
+    expect(hecha).not.toHaveAttribute("aria-busy");
+    fireEvent.click(hecha);
+    fireEvent.click(hecha);
+    await waitFor(() => expect(hecha).toHaveAttribute("aria-busy", "true"));
+    expect(hecha).toHaveAttribute("aria-disabled", "true");
+    expect(guardar).toHaveBeenCalledTimes(1);
+    soltar();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hecha" })).not.toHaveAttribute("aria-busy"));
+  });
+
   it("TST-F5-042 con el aviso abierto, Tab y Mayús + Tab no sacan el foco del aviso", async () => {
     await abrirDialogo();
     const aviso = screen.getByRole("alertdialog");
@@ -600,6 +641,24 @@ describe("chequeo de zonas al empezar (DES-F5-04)", () => {
     expect(toques).toBe(1);
     expect(p.alEmpezar.mock.calls[0]?.[0]).toEqual({ lumbar: 2 });
     expect(p.alEmpezar.mock.calls[0]?.[1].cambios).toEqual([]);
+  });
+
+  it("TST-F5-044 mientras la sesión se abre, los botones que la empiezan se anuncian ocupados", async () => {
+    const p = props(["lumbar", "rodilla"]);
+    const { rerender } = render(<ChequeoZonas {...p} />);
+    const seguir = screen.getByRole("button", { name: "Seguir" });
+    expect(seguir).not.toHaveAttribute("aria-busy");
+    rerender(<ChequeoZonas {...p} ocupado />);
+    expect(seguir).toHaveAttribute("aria-busy", "true");
+    expect(seguir).toHaveAttribute("aria-disabled", "true");
+    // Con una adaptación a la vista, también el botón que empieza la sesión adaptada.
+    cleanup();
+    render(<ChequeoZonas {...props(["lumbar"])} ocupado />);
+    fireEvent.click(screen.getByRole("button", { name: "5" }));
+    expect(await screen.findByRole("button", { name: /Empezar la sesión adaptada|Entrenar igual/ })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
   });
 
   it("TST-F6-029 con dolor 5 lumbar muestra qué ejercicios salen y por cuáles se cambian, y ofrece movilidad suave", async () => {

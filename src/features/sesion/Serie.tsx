@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01
+// REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
 // Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px, teclado decimal ("82,5" y "82.5"), validación
 // con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
@@ -198,6 +198,8 @@ export function SerieForm(p: Props) {
   }, [pendiente]);
   const [fallo, setFallo] = useState<string | null>(null);
   const ocupado = useRef(false);
+  // El ref frena el doble toque en el mismo instante; el estado anuncia el botón ocupado (REQ-F5-16, TST-F5-044).
+  const [guardando, setGuardando] = useState(false);
   const pasoCarga = p.unidad === "kg" ? Math.max(1, p.paso) : PASO_VISTA.lb;
   const cambiar = (campo: keyof ValoresSerie, valor: string) => {
     setV((x) => ({ ...x, [campo]: valor }));
@@ -213,6 +215,7 @@ export function SerieForm(p: Props) {
   async function guardar(valor: SerieValida, extra: Extra) {
     if (ocupado.current) return; // un doble toque no guarda dos veces
     ocupado.current = true;
+    setGuardando(true);
     setFallo(null);
     try {
       await p.alConfirmar(valor, extra);
@@ -220,6 +223,7 @@ export function SerieForm(p: Props) {
       setFallo(e instanceof ErrorCandado ? MENSAJE_OTRA_PESTANA : MENSAJE_ERROR_GUARDAR);
     } finally {
       ocupado.current = false;
+      setGuardando(false);
     }
   }
 
@@ -253,6 +257,17 @@ export function SerieForm(p: Props) {
     void guardar(a.valor, a.extra);
   }
 
+  const escalaDolor = (
+    <EscalaDolor
+      valor={dolor}
+      punzante={punzante}
+      deshabilitado={p.soloLectura}
+      alCambiar={(d, z) => {
+        setDolor(d);
+        setPunzante(z);
+      }}
+    />
+  );
   return (
     <form
       aria-label={p.etiqueta}
@@ -299,15 +314,7 @@ export function SerieForm(p: Props) {
         alRestar={() => sumarEntero("rir", -1, RANGOS.rirMin, RANGOS.rirMax)}
         alSumar={() => sumarEntero("rir", 1, RANGOS.rirMin, RANGOS.rirMax)}
       />
-      <EscalaDolor
-        valor={dolor}
-        punzante={punzante}
-        deshabilitado={p.soloLectura}
-        alCambiar={(d, z) => {
-          setDolor(d);
-          setPunzante(z);
-        }}
-      />
+      {!pendiente && escalaDolor}
       {pendiente && (
         <div
           ref={dialogo}
@@ -320,7 +327,17 @@ export function SerieForm(p: Props) {
           <p style={{ margin: 0 }}>
             Esa carga supera el tope semanal de aumento que sugiere la app. ¿Confirmás que querés registrarla así?
           </p>
-          <button className="primario" type="button" style={boton} onClick={confirmarSobreTope}>
+          {/* La escala de dolor va dentro del aviso mientras está abierto: el foco no sale de acá, así que con teclado
+              también se puede anotar un dolor antes de confirmar (REQ-F5-16). */}
+          {escalaDolor}
+          <button
+            className="primario"
+            type="button"
+            style={boton}
+            aria-disabled={guardando ? "true" : undefined}
+            aria-busy={guardando ? "true" : undefined}
+            onClick={confirmarSobreTope}
+          >
             Confirmar y guardar
           </button>{" "}
           <button type="button" style={boton} onClick={() => setPendiente(false)}>
@@ -336,6 +353,8 @@ export function SerieForm(p: Props) {
           type="submit"
           style={{ ...boton, width: "100%" }}
           disabled={p.soloLectura || pendiente}
+          aria-disabled={guardando ? "true" : undefined}
+          aria-busy={guardando ? "true" : undefined}
         >
           Hecha
         </button>
