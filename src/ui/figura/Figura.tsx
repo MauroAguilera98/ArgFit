@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · TASK-D4-32 · DES-D4-06
 // Dibujo de una ilustración (DES-D4-06): la figura en SVG con su equipo, y el componente que alterna inicio y final
 // (D56). Con "reducir movimiento" se ven las dos quietas, una al lado de la otra: lo decide tema.css, sin JavaScript.
 import type { ReactNode } from "react";
@@ -31,6 +31,8 @@ export type Ilustracion = {
 
 export const ENCUADRE_BASE = [0, 0, 200, 160] as const;
 
+/** La pared sube más allá del cuadro base: los encuadres altos (brazos arriba) la siguen viendo entera. */
+const PARED_ARRIBA = -60;
 const linea = (a: Punto, b: Punto) => `M${a[0].toFixed(1)} ${a[1].toFixed(1)} L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
 /** El lado lejano se corre un poco hacia atrás y arriba para que se vea detrás del cercano. */
 const CORRIMIENTO_LEJOS = "translate(-3 -1.5)";
@@ -107,7 +109,9 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
         break;
       }
       case "pared":
-        piezas.push(<path key={clave} d={linea([e.x, 0], [e.x, SUELO])} stroke="var(--texto-suave)" strokeWidth={3} />);
+        piezas.push(
+          <path key={clave} d={linea([e.x, PARED_ARRIBA], [e.x, SUELO])} stroke="var(--texto-suave)" strokeWidth={3} />,
+        );
         break;
       case "banda": {
         const origen: Punto =

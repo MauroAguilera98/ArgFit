@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · DES-D4-06
 // Ilustraciones propias de los ejercicios (D52): pose de inicio, pose final y equipo, por código EJ-NNN. Muestran lo mismo
 // que los pasos de la ficha y ningún error común. Piloto de 10 ejercicios para el OK de Mauro (TASK-D4-06); el resto
 // llega con TASK-D4-07 y TASK-D4-08. [SUPUESTO] Entran en la revisión profesional de PAR-45 junto con los textos.
@@ -11,6 +11,13 @@ const PIES: readonly [number, number] = [100, APOYO];
 // Acostado boca arriba, con la cabeza a la izquierda: la cadera va a la altura que deja la espalda apoyada (figura de contorno, D101).
 const ACOSTADO = 141;
 const BOCA_ARRIBA = { tronco: -90, cabeza: -92 };
+// Parado con la espalda y la cabeza en la pared (x = 61) y los pies un paso adelante.
+const EN_LA_PARED = {
+  cadera: [75, 79],
+  tronco: 183,
+  cabeza: 180,
+  pierna: { hacia: [104, APOYO], doblez: "adelante" },
+} as const;
 
 export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
   // Sentadilla trasera con barra: de parado a muslos paralelos, la barra en la espalda alta.
@@ -947,6 +954,183 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       pierna: { hacia: [104, APOYO], doblez: "adelante" },
     },
     equipo: [{ tipo: "pared", x: 61 }],
+  },
+  // Quinta tanda con la figura de contorno: movilidad y postura (D101, TASK-D4-32).
+  // Deslizamientos en la pared: espalda, cabeza y brazos en la pared, codos a 90°; los brazos suben sin despegarse.
+  "EJ-080": {
+    inicio: { ...EN_LA_PARED, brazo: { a: [24, 178] } },
+    final: { ...EN_LA_PARED, brazo: { a: [174, 178] } },
+    equipo: [{ tipo: "pared", x: 61 }],
+    encuadre: [0, -26, 200, 186],
+  },
+  // Extensión torácica sobre el respaldo: sentado, las manos detrás de la cabeza; la espalda alta se extiende sobre el respaldo.
+  "EJ-084": {
+    inicio: {
+      cadera: [90, 97],
+      tronco: 180,
+      brazo: { hacia: { desde: "hombro", d: [0, -12] }, doblez: "adelante" },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [90, 97],
+      tronco: 192,
+      cabeza: 204,
+      brazo: { hacia: { desde: "hombro", d: [-4, -12] }, doblez: "adelante" },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [76, 120], y: 106 },
+      { tipo: "tabla", de: [78, 104], a: [78, 72] },
+    ],
+  },
+  // Rana activa: en cuatro puntos con las rodillas abiertas; la cadera va hacia atrás con la espalda neutra.
+  "EJ-090": {
+    inicio: {
+      cadera: [96, 110],
+      tronco: 104,
+      cabeza: 100,
+      brazo: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    final: {
+      cadera: [80, 114],
+      tronco: 101,
+      cabeza: 100,
+      brazo: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [25, -90] },
+      pie: -90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [20, 180] }],
+  },
+  // Tríceps y dorsal por encima de la cabeza: un brazo arriba con el codo flexionado; la otra mano empuja suave el codo.
+  "EJ-099": {
+    inicio: {
+      ...PARADO,
+      brazo: { a: [178, 178] },
+      brazoLejos: { a: [3, 3] },
+      pierna: { hacia: PIES, doblez: "adelante" },
+    },
+    final: {
+      ...PARADO,
+      brazo: { a: [178, -18] },
+      brazoLejos: { hacia: { desde: "hombro", d: [2, -24] }, doblez: "adelante" },
+      pierna: { hacia: PIES, doblez: "adelante" },
+    },
+    encuadre: [0, -26, 200, 186],
+  },
+  // Círculos de cadera en cuadrupedia: una rodilla se levanta y la cadera dibuja círculos amplios.
+  "EJ-104": {
+    inicio: {
+      cadera: [96, 110],
+      tronco: 104,
+      cabeza: 100,
+      brazo: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    final: {
+      cadera: [96, 110],
+      tronco: 104,
+      cabeza: 100,
+      brazo: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [-48, -112] },
+      piernaLejos: { a: [0, -90] },
+      pie: -112,
+      pieLejos: -90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [20, 180] }],
+  },
+  // Glúteo sentado: un tobillo cruzado sobre la rodilla contraria; el tronco se inclina con la espalda larga.
+  "EJ-110": {
+    inicio: {
+      cadera: [90, 97],
+      tronco: 180,
+      brazo: { a: [30, 80] },
+      pierna: { hacia: [134, 102], doblez: "arriba" },
+      pie: 60,
+      piernaLejos: { hacia: [122, APOYO], doblez: "adelante" },
+      pieLejos: 90,
+    },
+    final: {
+      cadera: [90, 97],
+      tronco: 164,
+      cabeza: 162,
+      brazo: { a: [40, 85] },
+      pierna: { hacia: [134, 102], doblez: "arriba" },
+      pie: 60,
+      piernaLejos: { hacia: [122, APOYO], doblez: "adelante" },
+      pieLejos: 90,
+    },
+    equipo: [{ tipo: "banco", x: [48, 100], y: 106 }],
+  },
+  // Cuádriceps semiarrodillado contra la pared: la espinilla de atrás apoyada en la pared; la cadera va hacia atrás, el tronco sube.
+  "EJ-126": {
+    inicio: {
+      cadera: [88, 136],
+      tronco: 140,
+      cabeza: 140,
+      brazo: { hacia: [126, APOYO], doblez: "atras" },
+      pierna: { hacia: [136, APOYO], doblez: "arriba" },
+      piernaLejos: { a: [-71, -174] },
+      pieLejos: 180,
+    },
+    final: {
+      cadera: [74, 118],
+      tronco: 174,
+      cabeza: 176,
+      brazo: { a: [40, 70] },
+      pierna: { hacia: [136, APOYO], doblez: "arriba" },
+      piernaLejos: { a: [-36, -174] },
+      pieLejos: 180,
+    },
+    equipo: [{ tipo: "pared", x: 40 }],
+  },
+  // Ángeles en la pared: espalda, cabeza y brazos en la pared con los codos a 90°; los brazos suben y bajan sin perder el contacto.
+  "EJ-152": {
+    inicio: { ...EN_LA_PARED, brazo: { a: [24, 178] } },
+    final: { ...EN_LA_PARED, brazo: { a: [160, 178] } },
+    equipo: [{ tipo: "pared", x: 61 }],
+    encuadre: [0, -26, 200, 186],
+  },
+  // Deslizamiento escapular en la pared: de frente, los antebrazos apoyados; los brazos suben empujando la pared.
+  "EJ-159": {
+    inicio: {
+      cadera: [138, 74],
+      tronco: 180,
+      brazo: { hacia: [168, 20], doblez: "abajo" },
+      pierna: { hacia: [140, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [138, 74],
+      tronco: 180,
+      brazo: { hacia: [168, -4], doblez: "abajo" },
+      pierna: { hacia: [140, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "pared", x: 174 }],
+    encuadre: [0, -26, 200, 186],
+  },
+  // Protracción escapular en cuadrupedia: los brazos estirados; los omóplatos se separan empujando el piso y vuelven.
+  "EJ-160": {
+    inicio: {
+      cadera: [96, 110],
+      tronco: 104,
+      curva: -3,
+      cabeza: 100,
+      brazo: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    final: {
+      cadera: [96, 110],
+      tronco: 104,
+      curva: 5,
+      cabeza: 100,
+      brazo: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [20, 180] }],
   },
   // Retracción de mentón: parado, la cabeza va hacia atrás sin levantar el mentón. Encuadre del torso para que se note.
   "EJ-151": {
