@@ -299,16 +299,13 @@ export function pasoSiguiente(
 
 function Seguir({ datos }: Pick<Props, "datos">) {
   const { vigente, ahora, tests, sesionDeHoy: estadoHoy = null } = datos;
-  const paso = pasoSiguiente(
-    vigente !== null,
-    vigente !== null && sesionDeHoy(ahora, vigente.plan) !== null,
-    tests.length > 0,
-    estadoHoy,
-  );
+  const hayHoy = vigente !== null && sesionDeHoy(ahora, vigente.plan) !== null;
+  const paso = pasoSiguiente(vigente !== null, hayHoy, tests.length > 0, estadoHoy);
   if (paso === null) return null;
   return (
     <>
-      {estadoHoy === "terminada" && <p role="status">Ya terminaste la sesión de hoy.</p>}
+      {/* Con sesión planificada hoy, la tarjeta de hoy ya dice que terminó: no se repite (REQ-F4-16). */}
+      {estadoHoy === "terminada" && !hayHoy && <p role="status">Ya terminaste la sesión de hoy.</p>}
       <p>
         <Link
           href={paso.href}
@@ -354,25 +351,8 @@ function Hoy({ datos }: Pick<Props, "datos">) {
       cierre !== null,
     ),
   );
-  return (
-    <section aria-labelledby="titulo-hoy" className="tarjeta sesion-hoy">
-      <h2 id="titulo-hoy">Sesión de hoy: {dia?.nombre ?? "Sesión"}</h2>
-      <ul className="chips" aria-label="Incluye">
-        <li className="chip">Fuerza</li>
-        {calentamiento.ejercicios.length > 0 && <li className="chip">Movilidad</li>}
-        {cierre !== null && <li className="chip">Postura</li>}
-      </ul>
-      <p className="sesion-datos">
-        <strong>{duracion} min</strong> · {sesion.ejercicios.length}{" "}
-        {sesion.ejercicios.length === 1 ? "ejercicio" : "ejercicios"}
-      </p>
-      {estadoHoy === "terminada" ? (
-        <p role="status">Ya terminaste esta sesión hoy.</p>
-      ) : (
-        <Link href="/sesion" className="primario">
-          {estadoHoy === "en curso" ? "Retomar la sesión de hoy" : "Empezar sesión"}
-        </Link>
-      )}
+  const detalle = (
+    <>
       <h3>Calentamiento ({minutos(calentamiento.duracionSeg)} min)</h3>
       {calentamiento.aviso !== null && (
         <p role="status">
@@ -427,6 +407,36 @@ function Hoy({ datos }: Pick<Props, "datos">) {
             ))}
           </ul>
         </>
+      )}
+    </>
+  );
+  return (
+    <section aria-labelledby="titulo-hoy" className="tarjeta sesion-hoy">
+      <h2 id="titulo-hoy">Sesión de hoy: {dia?.nombre ?? "Sesión"}</h2>
+      <ul className="chips" aria-label="Incluye">
+        <li className="chip">Fuerza</li>
+        {calentamiento.ejercicios.length > 0 && <li className="chip">Movilidad</li>}
+        {cierre !== null && <li className="chip">Postura</li>}
+      </ul>
+      <p className="sesion-datos">
+        <strong>{duracion} min</strong> · {sesion.ejercicios.length}{" "}
+        {sesion.ejercicios.length === 1 ? "ejercicio" : "ejercicios"}
+      </p>
+      {estadoHoy === "terminada" ? (
+        <p role="status">Ya terminaste la sesión de hoy.</p>
+      ) : (
+        <Link href="/sesion" className="primario">
+          {estadoHoy === "en curso" ? "Retomar la sesión de hoy" : "Empezar sesión"}
+        </Link>
+      )}
+      {estadoHoy === "terminada" ? (
+        // Terminada: la rutina queda plegada bajo una flecha hacia abajo y se abre con un toque (REQ-F4-16).
+        <details className="sesion-terminada">
+          <summary className="desplegable">Ver la sesión</summary>
+          {detalle}
+        </details>
+      ) : (
+        detalle
       )}
     </section>
   );

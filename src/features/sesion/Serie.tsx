@@ -141,9 +141,7 @@ function Campo(p: PropsCampo) {
       </div>
       {p.ayuda !== undefined && (
         <details>
-          <summary style={{ minHeight: 44, display: "flex", alignItems: "center", cursor: "pointer" }}>
-            {p.ayuda.titulo}
-          </summary>
+          <summary className="desplegable">{p.ayuda.titulo}</summary>
           <p style={{ margin: "0 0 8px" }}>{p.ayuda.texto}</p>
         </details>
       )}
