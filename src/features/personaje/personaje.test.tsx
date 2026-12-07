@@ -1,3 +1,4 @@
+// REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-37
 // REQ-F4-24 · TST-F4-088 · TST-F7-043 · TASK-F4-14
 // REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
 // REQ-F7-07 · TST-F7-041 · TST-F7-042 · TASK-F7-04
@@ -114,7 +115,8 @@ describe("pantalla de personaje (REQ-F7-11)", () => {
   it("TST-F7-029 un atributo sin medir dice 'sin medir' y no un cero", () => {
     const p = personajeDe({ ...unAnio(), puntajes: [] }, HOY);
     render(<Personaje personaje={p} />);
-    expect(screen.getAllByText(/sin medir/).length).toBe(5);
+    // El radar (REQ-F7-15) también lo dice en su dibujo: acá se cuenta la lista en texto.
+    expect(screen.getAllByText(/sin medir/, { selector: "li" }).length).toBe(5);
   });
 });
 
@@ -338,7 +340,7 @@ describe("Resistencia provisoria (REQ-F7-07, D77)", () => {
     };
     const p = personajeDe({ ...unAnio(), puntajes: [fila] }, HOY);
     render(<Personaje personaje={p} resistenciaProvisoria={resistencia([t]).provisorio} />);
-    const item = screen.getByText("Resistencia").closest("li") as HTMLElement;
+    const item = screen.getByText("Resistencia", { selector: "strong" }).closest("li") as HTMLElement;
     return { item, puntaje };
   };
 
@@ -361,5 +363,27 @@ describe("Resistencia provisoria (REQ-F7-07, D77)", () => {
     // Sin el dato (otras llamadas a la pantalla), tampoco aparece.
     render(<Personaje personaje={personajeDe(unAnio(), HOY)} />);
     expect(screen.queryByText(/Provisorio/)).toBeNull();
+  });
+});
+
+describe("atributos de un vistazo (REQ-F7-15)", () => {
+  it("TST-F7-044 la pantalla muestra el radar con los 5 atributos y conserva la lista en texto", () => {
+    const p = personajeDe(unAnio(), HOY);
+    render(<Personaje personaje={p} />);
+    const radar = screen.getByRole("img", { name: /^Tus atributos: / });
+    for (const a of p.atributos) {
+      expect(radar.getAttribute("aria-label")).toContain(
+        a.puntaje === null ? `${a.nombre} sin medir` : `${a.nombre} ${a.puntaje} de 100, rango ${a.rango}`,
+      );
+    }
+    expect(radar.querySelectorAll(".radar-punto")).toHaveLength(5);
+    expect(screen.getAllByRole("progressbar", { name: /de 100|sin medir/ })).toHaveLength(5);
+  });
+
+  it("TST-F7-045 sin ninguna medida, el radar dice 'sin medir' en los 5 ejes", () => {
+    const p = personajeDe({ ...unAnio(), puntajes: [] }, HOY);
+    render(<Personaje personaje={p} />);
+    const radar = screen.getByRole("img", { name: /^Tus atributos: / });
+    expect(radar.querySelectorAll(".radar-sin-medir")).toHaveLength(5);
   });
 });

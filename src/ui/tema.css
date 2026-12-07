@@ -1167,6 +1167,67 @@ a.primario:hover {
   margin-top: 4px;
 }
 
+/* Radar de atributos (DES-D4-29, REQ-F7-15). */
+.radar {
+  margin: 0 auto 8px;
+  max-width: 360px;
+}
+
+.radar svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.radar-borde {
+  fill: var(--superficie);
+  stroke: var(--borde);
+  stroke-width: 1.5;
+}
+
+.radar-guia {
+  fill: none;
+  stroke: var(--borde);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.radar-eje {
+  stroke: var(--superficie-2);
+  stroke-width: 1;
+}
+
+.radar-valores {
+  fill: var(--acento);
+  fill-opacity: 0.25;
+  stroke: var(--acento);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.radar-punto {
+  fill: var(--primario);
+  stroke: var(--sobre-primario);
+  stroke-width: 1.5;
+}
+
+.radar-nombre,
+.radar-sin-medir {
+  fill: var(--texto-suave);
+  font-size: 13px;
+}
+
+.radar-sin-medir {
+  font-size: 12px;
+}
+
+.radar-rango {
+  fill: var(--texto);
+  font-family: var(--fuente-titulos);
+  font-size: 22px;
+  font-weight: 700;
+}
+
 .insignias {
   list-style: none;
   padding: 0;
