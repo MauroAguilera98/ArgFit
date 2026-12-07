@@ -213,3 +213,4 @@ version: 0.1.1
 | 2026-12-07 | `specs/diseno/D2-datos.md` | D2 0.5.2 | [SUPUESTO] DES-D2-04 nombra las referencias plan → versión → rutina que importar ya exige (PR #33); queda para revisar con Mauro |
 | 2026-12-07 | `specs/diseno/D2-datos.md` | D2 0.5.3 | D70 (Mauro: sí): importar compara cada hecho con lo más tarde entre la hora del dispositivo y el `maxAhora` del archivo (TST-F9-003, TASK-D2-04) |
 | 2026-12-07 | `specs/requisitos/F2-biblioteca.md`, `specs/diseno/F2-biblioteca.md`, `specs/tareas/F2-biblioteca-tareas.md`, `specs/tareas/00-lotes.md` | F2 req 0.7.0 · F2 diseño 0.4.0 · F2 tareas 0.3.0 · lotes 0.21.0 | D76 (Mauro): la alternativa de un nivel más alto se ofrece igual, con la marca "Intermedio" o "Avanzado" (REQ-F2-03, TST-F2-028 y 029, TASK-F2-05) |
+| 2026-12-07 | `specs/diseno/D2-datos.md` | D2 0.5.4 | D70: techo de 10 años a la referencia de importar (elegido por Mauro; TST-F9-004) |

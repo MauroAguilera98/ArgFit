@@ -245,6 +245,26 @@ describe("importar (DES-D2-04)", () => {
     );
   });
 
+  it("TST-F9-004 un respaldo con fechas a más de 10 años de la hora del dispositivo se rechaza aunque su maxAhora lo acompañe (D70)", () => {
+    const diezAnios = 10 * 365 * 86_400_000;
+    const armar = (adelanto: number) => {
+      const archivo = JSON.parse(FIXTURE) as ArchivoDatos;
+      const series = archivo.datos.series as { confirmadaEn: number }[];
+      const serie = series[0];
+      if (serie === undefined) throw new Error("el fixture no trae series");
+      serie.confirmadaEn = AHORA + adelanto;
+      const meta = (archivo.datos.meta as { clave: string; valor: unknown }[]).filter((f) => f.clave !== "maxAhora");
+      meta.push({ clave: "maxAhora", valor: AHORA + adelanto });
+      archivo.datos.meta = meta;
+      return JSON.stringify(archivo);
+    };
+    // Justo en el techo todavía entra; dos días más allá, no.
+    expect(prepararImportacion(armar(diezAnios), { ahora: AHORA }).maxAhoraHechos).toBe(AHORA + diezAnios);
+    expect(() => prepararImportacion(armar(diezAnios + 2 * 86_400_000), { ahora: AHORA })).toThrowError(
+      expect.objectContaining({ codigo: "ARGFIT-D2-FUTURO", tabla: "series", campo: "confirmadaEn" }),
+    );
+  });
+
   it.each([
     ["un texto", "2099-01-01"],
     ["un decimal", 4_070_908_800_000.5],
