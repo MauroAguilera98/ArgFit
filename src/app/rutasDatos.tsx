@@ -1,6 +1,6 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · TST-F9-001 · TST-F9-009 · TASK-D2-04 · TASK-D2-05 · TASK-D1-01
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · TST-F9-001 · TST-F9-009 · TASK-D2-04 · TASK-D2-05 · TASK-D1-01 · TST-F9-024 · TASK-F9-04
 // Ruta de "Mis datos" (exportar, importar y borrar), aparte de `rutas.tsx` para que se cargue al abrirla (PAR-62, DES-D1-06).
-// [SUPUESTO] Este archivo no está en las filas de las TASK.
+// Desde TASK-F9-04 este archivo está en la fila de una TASK.
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo } from "react";
 import { Link } from "wouter";
@@ -47,7 +47,11 @@ export function MisDatosRuta({ base, inicial }: { base: Base; inicial?: "borrar"
   const servicios: ServiciosDatos = useMemo(() => {
     const { db, generacion } = base;
     return {
-      exportar: async () => (await exportarDatos(db, generacion, Date.now(), entregarArchivo)).estado,
+      // El nombre real del archivo va a la confirmación "Datos exportados" (DES-D4-17).
+      exportar: async () => {
+        const { estado, nombre } = await exportarDatos(db, generacion, Date.now(), entregarArchivo);
+        return { estado, nombre };
+      },
       preparar: prepararImportacion,
       importar: (preparada) => importarDatos(db, generacion, preparada, Date.now(), entornoDelNavegador()),
       borrar: async () => {
@@ -66,8 +70,8 @@ export function MisDatosRuta({ base, inicial }: { base: Base; inicial?: "borrar"
         {...(inicial !== undefined ? { inicial } : {})}
         alTerminar={() => window.location.assign("/")}
       />
-      <p style={{ padding: "0 16px" }}>
-        <Link href="/" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
+      <p className="mis-datos-volver">
+        <Link href="/" className="aviso-enlace">
           Volver al inicio
         </Link>
       </p>
