@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F5 · Registro de la sesión (tareas)
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** Deriva del diseño aprobado (`specs/diseno/`, Fase 3). Cada TASK dura un día o menos, cita sus REQ, TST y DES, y el test se escribe antes que el código. Crítico según `CLAUDE.md`. El orden de los lotes está en `specs/tareas/00-lotes.md`.
 
-Changelog: 0.5.0 (2026-12-07) TASK-F5-09: sesión de movilidad de a un ejercicio (D86). 0.4.0 (2026-12-07) TASK-F5-08: ventana emergente para el resumen de cierre y la rutina guardada (D84). 0.3.0 (2026-12-07) TASK-F5-07: resumen de cierre de la sesión (D82). 0.2.1 (2026-12-07) TASK-F5-05 suma la flecha del resumen del RIR (TST-F5-045) y `src/ui/tema.css`. 0.2.0 (2026-12-07) D73 TASK-F5-06: foco y título al cambiar de pantalla, foco atrapado en los diálogos y botón ocupado mientras guarda. 0.1.4 (2026-12-03) TASK-F5-05: explicar el RIR. 0.1.3 (2026-12-02) [AUTO] TASK-F5-03 suma los archivos de la optimización de retomar la sesión. 0.1.2 (2026-12-02) [AUTO] TASK-F5-04 suma los archivos de D38 (modo estricto de 14 días) y del cableado de la sesión. 0.1.1 (2026-12-02) [AUTO] TASK-F5-01 suma los archivos de apoyo del lote 6 (rutas, enlaces del plan, base de prueba y e2e de la sesión). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-07) TASK-F5-10: calentamiento y cierre opcionales con imagen y pasos (D102). 0.5.0 (2026-12-07) TASK-F5-09: sesión de movilidad de a un ejercicio (D86). 0.4.0 (2026-12-07) TASK-F5-08: ventana emergente para el resumen de cierre y la rutina guardada (D84). 0.3.0 (2026-12-07) TASK-F5-07: resumen de cierre de la sesión (D82). 0.2.1 (2026-12-07) TASK-F5-05 suma la flecha del resumen del RIR (TST-F5-045) y `src/ui/tema.css`. 0.2.0 (2026-12-07) D73 TASK-F5-06: foco y título al cambiar de pantalla, foco atrapado en los diálogos y botón ocupado mientras guarda. 0.1.4 (2026-12-03) TASK-F5-05: explicar el RIR. 0.1.3 (2026-12-02) [AUTO] TASK-F5-03 suma los archivos de la optimización de retomar la sesión. 0.1.2 (2026-12-02) [AUTO] TASK-F5-04 suma los archivos de D38 (modo estricto de 14 días) y del cableado de la sesión. 0.1.1 (2026-12-02) [AUTO] TASK-F5-01 suma los archivos de apoyo del lote 6 (rutas, enlaces del plan, base de prueba y e2e de la sesión). 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|
@@ -19,3 +19,4 @@ Changelog: 0.5.0 (2026-12-07) TASK-F5-09: sesión de movilidad de a un ejercicio
 | TASK-F5-07 | Resumen de cierre con barra de progreso, tarjetas y salida a Evolución | REQ-F5-09 | TST-F5-046, TST-F5-047 | DES-D4-21, DES-F5-02 | TASK-F5-02 | — | no | `src/features/sesion/Resumen.tsx`, `src/features/sesion/terminar.test.tsx`, `src/ui/tema.css` |
 | TASK-F5-08 | Ventana emergente para el resumen de cierre de la sesión y la confirmación de rutina guardada | REQ-F5-09, REQ-F4-23 | TST-F5-048, TST-F4-084 | DES-D4-23, DES-D1-06 | TASK-F5-07 | — | no | `src/ui/Ventana.tsx`, `src/features/sesion/Resumen.tsx`, `src/features/sesion/terminar.test.tsx`, `src/features/plan/RutinaPropia.tsx`, `src/features/plan/creador.test.tsx`, `src/ui/tema.css` |
 | TASK-F5-09 | Sesión de movilidad y postura de a un ejercicio con "Listo" y "Pasar" | REQ-F5-11 | TST-F5-049, TST-F5-050 | DES-D4-25, DES-F5-02 | TASK-F5-02 | — | no | `src/features/sesion/Movilidad.tsx`, `src/features/sesion/terminar.test.tsx`, `src/ui/tema.css` |
+| TASK-F5-10 | Calentamiento y cierre de postura opcionales, de a un ejercicio con imagen, pasos, "Listo", "Pasar" y "Saltear" | REQ-F5-21 | TST-F5-053, TST-F5-054 | DES-D4-28, DES-D4-25 | TASK-F5-09 | — | no | `src/features/sesion/PasoAPaso.tsx`, `src/features/sesion/Movilidad.tsx`, `src/features/sesion/Sesion.tsx`, `src/features/sesion/terminar.test.tsx`, `src/features/sesion/sesion.test.tsx`, `src/ui/tema.css` |

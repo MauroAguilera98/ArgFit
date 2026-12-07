@@ -1,12 +1,12 @@
 ---
-version: 0.11.0
+version: 0.12.0
 ---
 
 # F5 · Registro de sesión (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F5, P3, P6, PAR-02, PAR-07, PAR-11, PAR-34, PAR-40, PAR-55, PAR-61, PAR-66, PAR-67). Las sugerencias de carga y las reacciones al dolor son de F6; la XP, de F7.
 
-Changelog: 0.11.0 (2026-12-07) D87: la app busca una versión nueva al volver a abrirse y cada tanto (REQ-F5-20, TST-F5-051 y 052). 0.10.0 (2026-12-07) D86: la sesión de movilidad se hace de a un ejercicio, con 'Listo' y 'Pasar' (REQ-F5-11, TST-F5-049 y 050). 0.9.0 (2026-12-07) D84: el resumen de cierre es una ventana emergente (REQ-F5-09, TST-F5-048). 0.8.0 (2026-12-07) D82: resumen de cierre con barra de progreso, tarjetas y salida a Evolución (REQ-F5-09, TST-F5-046 y 047). 0.7.0 (2026-12-07) Pedido de Mauro en la prueba: el resumen del RIR tiene que verse como algo que se abre, con una flecha hacia abajo (REQ-F5-17, TST-F5-045). 0.6.0 (2026-12-07) D73 [AUTO]: REQ-F5-16 suma TST-F5-042 a 044 (el foco no sale del aviso de carga sobre el tope semanal y vuelve al cerrarlo; el botón se anuncia ocupado mientras guarda). 0.5.0 (2026-12-03) D60: REQ-F5-18 Sesión de a un ejercicio (TST-F5-037 a 039) y REQ-F5-19 Pausar el descanso (TST-F5-040 y 041). 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.12.0 (2026-12-07) D102: el calentamiento y el cierre de postura son opcionales y se hacen como la movilidad, con imagen y pasos (REQ-F5-21, TST-F5-053 y 054). 0.11.0 (2026-12-07) D87: la app busca una versión nueva al volver a abrirse y cada tanto (REQ-F5-20, TST-F5-051 y 052). 0.10.0 (2026-12-07) D86: la sesión de movilidad se hace de a un ejercicio, con 'Listo' y 'Pasar' (REQ-F5-11, TST-F5-049 y 050). 0.9.0 (2026-12-07) D84: el resumen de cierre es una ventana emergente (REQ-F5-09, TST-F5-048). 0.8.0 (2026-12-07) D82: resumen de cierre con barra de progreso, tarjetas y salida a Evolución (REQ-F5-09, TST-F5-046 y 047). 0.7.0 (2026-12-07) Pedido de Mauro en la prueba: el resumen del RIR tiene que verse como algo que se abre, con una flecha hacia abajo (REQ-F5-17, TST-F5-045). 0.6.0 (2026-12-07) D73 [AUTO]: REQ-F5-16 suma TST-F5-042 a 044 (el foco no sale del aviso de carga sobre el tope semanal y vuelve al cerrarlo; el botón se anuncia ocupado mientras guarda). 0.5.0 (2026-12-03) D60: REQ-F5-18 Sesión de a un ejercicio (TST-F5-037 a 039) y REQ-F5-19 Pausar el descanso (TST-F5-040 y 041). 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -419,3 +419,19 @@ Entonces la app busca la versión nueva y, si la hay, muestra "Hay una versión 
 Dado la app sin conexión o con una búsqueda hecha hace menos de un minuto
 Cuando la persona vuelve a la app
 Entonces no se hace otra búsqueda
+
+### REQ-F5-21 · Calentamiento y cierre opcionales, con imagen y pasos · Should
+
+EL calentamiento y el cierre de postura de una sesión de fuerza DEBEN presentarse como bloques opcionales con su propio apartado: de a un ejercicio, con su ilustración, sus pasos y su tiempo, y con "Listo" y "Pasar" por ejercicio y "Saltear" para todo el bloque (D102). Pasar, saltear o no hacer un bloque NO DEBE cambiar si la sesión de fuerza queda completa ni bloquear "Terminar". La ilustración y los pasos son los de la ficha del ejercicio.
+
+#### TST-F5-053 · feliz
+Dado una sesión de fuerza con calentamiento de 3 ejercicios
+Cuando la persona la abre
+Entonces ve el apartado "Calentamiento" marcado como opcional, con el primer ejercicio, su ilustración y sus pasos
+Y al tocar "Listo" queda marcado y ve el segundo
+
+#### TST-F5-054 · negativo
+Dado el mismo calentamiento
+Cuando la persona toca "Saltear el calentamiento"
+Entonces ninguno queda marcado como hecho y el apartado deja de ofrecer ejercicios
+Y la sesión de fuerza se puede hacer y terminar igual, y queda completa si se hicieron todas las series
