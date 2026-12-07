@@ -1,7 +1,8 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20
 // @vitest-environment jsdom
 // Mis datos con tarjetas (DES-D4-17): confirmación "Datos exportados" con el nombre real del archivo, importación fallida
-// con "Elegir otro archivo" y "Cancelar", y que exportar, importar y borrar siguen andando igual.
+// con "Elegir otro archivo" y "Cancelar", vista previa del archivo válido antes de confirmar (DES-D4-20), y que exportar,
+// importar y borrar siguen andando igual.
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -47,9 +48,9 @@ async function exportarConAviso() {
 }
 
 const entradaArchivo = () => screen.getByLabelText("Importar un archivo de ArgFit") as HTMLInputElement;
-const elegir = (texto = "{}") =>
+const elegir = (texto = "{}", nombre = "datos.json") =>
   fireEvent.change(entradaArchivo(), {
-    target: { files: [new File([texto], "datos.json", { type: "application/json" })] },
+    target: { files: [new File([texto], nombre, { type: "application/json" })] },
   });
 
 describe("datos exportados (REQ-F9-01, DES-D4-17)", () => {
@@ -274,5 +275,282 @@ describe("exportar, importar y borrar siguen andando con las tarjetas (DES-D4-17
     const regla = /\.mis-datos \.mis-datos-acciones > button\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(regla).toMatch(/min-width:\s*44px/);
     expect(regla).toMatch(/min-height:\s*44px/);
+  });
+});
+
+describe("vista previa de la importación (REQ-F9-02, DES-D4-20)", () => {
+  const filas = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `f${i}` }));
+  // Un dato de salud en el archivo: la vista previa no lo lee ni lo muestra.
+  const VALOR_SALUD = "valor-de-salud-que-no-se-muestra";
+  const conDatos = (datos: ImportacionPreparada["datos"]): ImportacionPreparada => ({ ...PREPARADA, datos });
+
+  it("TST-F9-027 un archivo válido muestra 'Archivo ArgFit válido', el nombre y cuántas rutinas, sesiones y series trae, sin importar", async () => {
+    const preparada = conDatos({
+      rutinas: filas(2),
+      sesiones: filas(5),
+      series: filas(40),
+      perfil: [{ id: "perfil", lesiones: VALOR_SALUD }],
+    });
+    const s = servicios({ preparar: vi.fn(() => preparada) });
+    const alTerminar = montar(s);
+    expect(screen.queryByText("Archivo ArgFit válido")).toBeNull();
+    elegir("{}", "argfit-datos-e3-2026-12-01.json");
+    const vista = await screen.findByRole("status");
+    const dialogo = screen.getByRole("alertdialog");
+    expect(within(vista).getByRole("heading", { name: "Archivo ArgFit válido" })).toBeInTheDocument();
+    expect(vista).toHaveTextContent("argfit-datos-e3-2026-12-01.json");
+    expect(vista.querySelector("svg")).not.toBeNull(); // el tilde
+    const lista = vista.querySelector("dl");
+    expect([...(lista?.querySelectorAll("dt") ?? [])].map((dt) => dt.textContent)).toEqual([
+      "Rutinas",
+      "Sesiones",
+      "Series",
+    ]);
+    expect([...(lista?.querySelectorAll("dd") ?? [])].map((dd) => dd.textContent)).toEqual([
+      "2 rutinas",
+      "5 sesiones",
+      "40 series",
+    ]);
+    expect(screen.queryByText(new RegExp(VALOR_SALUD))).toBeNull();
+    // El bloque va antes de la confirmación, dentro de la tarjeta Importar.
+    expect(vista.compareDocumentPosition(dialogo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(vista.closest(".tarjeta")?.querySelector("h2")).toHaveTextContent("Importar");
+    expect(within(dialogo).getByRole("button", { name: "Reemplazar mis datos" })).toBeInTheDocument();
+    expect(within(dialogo).getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
+    expect(s.importar).not.toHaveBeenCalled();
+    expect(alTerminar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-027 cuenta en singular con una fila y 0 con las tablas que el archivo no trae", async () => {
+    montar(servicios({ preparar: vi.fn(() => conDatos({ rutinas: filas(1), sesiones: filas(1) })) }));
+    elegir();
+    const dd = [...((await screen.findByRole("status")).querySelectorAll("dd") ?? [])].map((d) => d.textContent);
+    expect(dd).toEqual(["1 rutina", "1 sesión", "0 series"]);
+  });
+
+  it("TST-F9-027 'Cancelar' cierra la vista previa y la confirmación juntas y el foco vuelve al selector de archivo", async () => {
+    const s = servicios({ preparar: vi.fn(() => conDatos({ rutinas: filas(2) })) });
+    montar(s);
+    elegir();
+    const dialogo = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText("Archivo ArgFit válido")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(entradaArchivo()).toHaveFocus();
+    expect(s.importar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-028 un archivo inválido no muestra la vista previa: sí el motivo, 'No cambiamos tus datos' y 'Elegir otro archivo'", async () => {
+    const s = servicios({
+      preparar: vi.fn(() => {
+        throw new ErrorImportacion("ARGFIT-D2-ARCHIVO");
+      }),
+    });
+    montar(s);
+    elegir("{roto", "roto.json");
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent(/incompleto/);
+    expect(alerta).toHaveTextContent("No cambiamos tus datos.");
+    expect(boton("Elegir otro archivo")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText("Archivo ArgFit válido")).toBeNull();
+    expect(screen.queryByText("roto.json")).toBeNull();
+    expect(document.querySelector(".mis-datos-vista-previa, dl")).toBeNull();
+    expect(s.importar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-028 un archivo inválido después de uno válido saca la vista previa del anterior", async () => {
+    const preparar = vi
+      .fn<ServiciosDatos["preparar"]>()
+      .mockImplementationOnce(() => conDatos({ rutinas: filas(2) }))
+      .mockImplementationOnce(() => {
+        throw new ErrorImportacion("ARGFIT-D2-ESQUEMA-NUEVO");
+      });
+    montar(servicios({ preparar }));
+    elegir("{}", "bueno.json");
+    expect(await screen.findByRole("status")).toHaveTextContent("bueno.json");
+    elegir("{}", "nuevo.json");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/versión más nueva/);
+    expect(screen.queryByText("Archivo ArgFit válido")).toBeNull();
+    expect(screen.queryByText("bueno.json")).toBeNull();
+    expect(boton("Elegir otro archivo")).toBeInTheDocument();
+  });
+
+  it("TST-F9-027 al aparecer la vista previa el foco va a ella", async () => {
+    montar(servicios({ preparar: vi.fn(() => conDatos({ rutinas: filas(2) })) }));
+    elegir();
+    const vista = await screen.findByRole("status");
+    expect(vista).toHaveAttribute("tabindex", "-1");
+    await vi.waitFor(() => expect(vista).toHaveFocus());
+  });
+
+  it("TST-F9-027 'Reemplazar mis datos' importa la misma preparación cuyas cantidades se mostraron", async () => {
+    const preparada = conDatos({ rutinas: filas(3), sesiones: filas(7), series: filas(12) });
+    const s = servicios({ preparar: vi.fn(() => preparada) });
+    const alTerminar = montar(s);
+    elegir();
+    const vista = await screen.findByRole("status");
+    const mostradas = [...vista.querySelectorAll("dd")].map((d) => Number.parseInt(d.textContent ?? "", 10));
+    await act(async () => {
+      fireEvent.click(boton("Reemplazar mis datos"));
+    });
+    expect(s.importar).toHaveBeenCalledTimes(1);
+    const recibida = vi.mocked(s.importar).mock.calls[0]?.[0];
+    expect(recibida).toBe(preparada); // la misma referencia, no una copia ni otra lectura
+    expect([recibida?.datos.rutinas?.length, recibida?.datos.sesiones?.length, recibida?.datos.series?.length]).toEqual(
+      mostradas,
+    );
+    expect(alTerminar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F9-027 con la hoja puesta, la vista previa es una tarjeta con tilde y los botones miden al menos 44 px", async () => {
+    // Se mide el estilo calculado de los elementos de verdad, no la presencia del selector en el texto de la hoja.
+    const hoja = document.createElement("style");
+    hoja.textContent = css;
+    document.head.append(hoja);
+    try {
+      montar(servicios({ preparar: vi.fn(() => conDatos({ rutinas: filas(2) })) }));
+      elegir();
+      const vista = await screen.findByRole("status");
+      const estilo = getComputedStyle(vista);
+      expect(estilo.display).toBe("flex");
+      expect(estilo.borderLeftWidth).toBe("4px");
+      const tilde = vista.querySelector(".mis-datos-tilde");
+      expect(tilde).not.toBeNull();
+      if (tilde !== null) {
+        expect(Number.parseFloat(getComputedStyle(tilde).width)).toBeGreaterThanOrEqual(24);
+        expect(getComputedStyle(tilde).flexShrink).toBe("0");
+      }
+      const lista = vista.querySelector("dl");
+      expect(lista).not.toBeNull();
+      if (lista !== null) expect(getComputedStyle(lista).display).toBe("grid");
+      for (const b of within(screen.getByRole("alertdialog")).getAllByRole("button")) {
+        expect(Number.parseFloat(getComputedStyle(b).minHeight)).toBeGreaterThanOrEqual(44);
+        expect(Number.parseFloat(getComputedStyle(b).minWidth)).toBeGreaterThanOrEqual(44);
+      }
+    } finally {
+      hoja.remove();
+    }
+  });
+});
+
+describe("lecturas superpuestas e importación en curso (REQ-F9-02, DES-D4-20)", () => {
+  /** Un archivo cuya lectura termina cuando el test lo decide: simula uno grande y lento. */
+  const archivoLento = (nombre: string, tamano = 9 * 1024 * 1024) => {
+    let terminar: (texto: string) => void = () => {};
+    const archivo = new File(["{}"], nombre, { type: "application/json" });
+    Object.defineProperty(archivo, "size", { value: tamano });
+    Object.defineProperty(archivo, "text", {
+      value: () =>
+        new Promise<string>((ok) => {
+          terminar = ok;
+        }),
+    });
+    return { archivo, terminar: (texto: string) => terminar(texto) };
+  };
+  const elegirArchivo = (archivo: File) => fireEvent.change(entradaArchivo(), { target: { files: [archivo] } });
+  const filas = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `f${i}` }));
+  const preparada = (n: number): ImportacionPreparada => ({ ...PREPARADA, datos: { rutinas: filas(n) } });
+  /** "valido-N" prepara N rutinas; cualquier otro texto es un archivo roto. */
+  const preparar = vi.fn<ServiciosDatos["preparar"]>((texto) => {
+    const m = /^valido-(\d+)$/.exec(texto);
+    if (m === null) throw new ErrorImportacion("ARGFIT-D2-ARCHIVO");
+    return preparada(Number(m[1]));
+  });
+  afterEach(() => preparar.mockClear());
+
+  it("TST-F9-028 un válido grande y lento seguido de uno inválido deja solo el error del último", async () => {
+    const s = servicios({ preparar });
+    montar(s);
+    const a = archivoLento("a-grande.json");
+    elegirArchivo(a.archivo);
+    elegir("roto", "b-roto.json");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/incompleto/);
+    await act(async () => a.terminar("valido-4"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/incompleto/);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText("a-grande.json")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reemplazar mis datos" })).toBeNull();
+    expect(preparar).not.toHaveBeenCalledWith("valido-4"); // la lectura vieja ni se prepara
+    expect(s.importar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-028 un inválido lento seguido de uno válido deja la vista previa del último y reemplaza con él", async () => {
+    const s = servicios({ preparar });
+    montar(s);
+    const a = archivoLento("a-roto.json", 100);
+    elegirArchivo(a.archivo);
+    elegir("valido-2", "b-bueno.json");
+    const vista = await screen.findByRole("status");
+    expect(vista).toHaveTextContent("b-bueno.json");
+    await act(async () => a.terminar("roto"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("b-bueno.json");
+    expect(screen.getByRole("status")).toHaveTextContent("2 rutinas");
+    await act(async () => {
+      fireEvent.click(boton("Reemplazar mis datos"));
+    });
+    expect(s.importar).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(s.importar).mock.calls[0]?.[0].datos.rutinas).toHaveLength(2);
+  });
+
+  it("TST-F9-028 mientras se lee otro archivo no queda la vista previa ni la confirmación del anterior", async () => {
+    const s = servicios({ preparar });
+    montar(s);
+    elegir("valido-2", "a-bueno.json");
+    expect(await screen.findByRole("status")).toHaveTextContent("a-bueno.json");
+    const b = archivoLento("b-lento.json");
+    elegirArchivo(b.archivo);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText("a-bueno.json")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reemplazar mis datos" })).toBeNull();
+    await act(async () => b.terminar("valido-5"));
+    const vista = screen.getByRole("status");
+    expect(vista).toHaveTextContent("b-lento.json");
+    expect(vista).toHaveTextContent("5 rutinas");
+    expect(s.importar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-003 con la importación en curso 'Cancelar' y el selector quedan deshabilitados y no cambian nada", async () => {
+    const importar = vi.fn<ServiciosDatos["importar"]>(() => new Promise<void>(() => {})); // nunca termina
+    const s = servicios({ preparar, importar });
+    const alTerminar = montar(s);
+    elegir("valido-3", "bueno.json");
+    const dialogo = await screen.findByRole("alertdialog");
+    const cancelar = within(dialogo).getByRole("button", { name: "Cancelar" });
+    expect(cancelar).toBeEnabled();
+    expect(entradaArchivo()).toBeEnabled();
+    await act(async () => {
+      fireEvent.click(within(dialogo).getByRole("button", { name: "Reemplazar mis datos" }));
+    });
+    expect(importar).toHaveBeenCalledTimes(1);
+    expect(cancelar).toBeDisabled();
+    expect(entradaArchivo()).toBeDisabled();
+    fireEvent.click(cancelar);
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument(); // no parece cancelado mientras se reemplaza
+    expect(screen.getByRole("status")).toHaveTextContent("bueno.json");
+    // Aunque llegue un cambio al selector, no se lee ni se prepara otro archivo.
+    preparar.mockClear();
+    elegir("valido-1", "otro.json");
+    await act(async () => {});
+    expect(preparar).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent("bueno.json");
+    expect(importar).toHaveBeenCalledTimes(1);
+    expect(alTerminar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-003 si la importación falla, 'Cancelar' y el selector vuelven a estar disponibles", async () => {
+    const s = servicios({ preparar, importar: vi.fn(async () => Promise.reject(new Error("falla"))) });
+    montar(s);
+    elegir("valido-1");
+    await screen.findByRole("alertdialog");
+    await act(async () => {
+      fireEvent.click(boton("Reemplazar mis datos"));
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("No cambiamos tus datos.");
+    expect(boton("Cancelar")).toBeEnabled();
+    expect(entradaArchivo()).toBeEnabled();
   });
 });

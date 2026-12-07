@@ -1,10 +1,12 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TASK-D4-04 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TASK-D4-04 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20
 // "Mis datos" (DES-D2-04, DES-D2-06, DES-D4-17): estado del almacenamiento, exportar con su aviso de datos de salud, importar
 // con su confirmación y borrar todo, cada sección en una tarjeta. Presenta y pide: las reglas están en `data/`.
+// Antes de confirmar la importación muestra qué trae el archivo válido: nombre y cantidades, sin valores (DES-D4-20).
 import { useEffect, useRef, useState } from "react";
 import { URL_REPORTE, VERSION_APP } from "../../app/version";
 import { ErrorImportacion, type ImportacionPreparada, LIMITE_ARCHIVO_BYTES } from "../../data/importar";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
+import type { NombreTabla } from "../../domain/tipos";
 import { IconoTilde } from "../../ui/Iconos";
 import { AcercaDe } from "./AcercaDe";
 import { BorrarTodo } from "./BorrarTodo";
@@ -37,7 +39,7 @@ type Props = {
 
 type Pendiente =
   | { tipo: "aviso-exportar" }
-  | { tipo: "confirmar-importar"; preparada: ImportacionPreparada }
+  | { tipo: "confirmar-importar"; preparada: ImportacionPreparada; nombre: string }
   | { tipo: "borrar" };
 
 /** Un error a la vista. `archivo`: el archivo elegido no se puede importar, y se ofrece elegir otro o cancelar (D75). */
@@ -64,6 +66,19 @@ export function mensajeDeImportacion(e: unknown): string {
   return `El archivo no se puede importar.${lugar} No cambiamos tus datos.`;
 }
 
+/** Lo que cuenta la vista previa (DES-D4-20): solo cuántas filas trae cada tabla, nunca qué dicen. */
+const CANTIDADES: readonly { tabla: NombreTabla; titulo: string; singular: string; plural: string }[] = [
+  { tabla: "rutinas", titulo: "Rutinas", singular: "rutina", plural: "rutinas" },
+  { tabla: "sesiones", titulo: "Sesiones", singular: "sesión", plural: "sesiones" },
+  { tabla: "series", titulo: "Series", singular: "serie", plural: "series" },
+];
+
+/** "1 rutina", "2 rutinas", "0 rutinas": una tabla ausente del archivo cuenta 0. */
+const cantidadDe = (preparada: ImportacionPreparada, c: (typeof CANTIDADES)[number]): string => {
+  const n = preparada.datos[c.tabla]?.length ?? 0;
+  return `${n} ${n === 1 ? c.singular : c.plural}`;
+};
+
 const leerTexto = (archivo: File): Promise<string> =>
   typeof archivo.text === "function"
     ? archivo.text()
@@ -80,14 +95,24 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
   const [exportado, setExportado] = useState<string | null>(null);
   const [error, setError] = useState<Fallo | null>(null);
   const ocupado = useRef(false);
+  /** La importación está en curso: "Cancelar" y el selector no se ofrecen, porque los datos igual se reemplazan. */
+  const [importando, setImportando] = useState(false);
+  /** Turno de la última lectura de archivo: el resultado de una lectura vieja se descarta si ya se eligió otro. */
+  const lectura = useRef(0);
   const entrada = useRef<HTMLInputElement>(null);
   const botonExportar = useRef<HTMLButtonElement>(null);
   const tarjetaExportado = useRef<HTMLElement>(null);
+  const vistaPrevia = useRef<HTMLElement>(null);
 
   // Al aparecer la confirmación, el foco va a ella: el aviso que la precedía ya no existe y el foco no debe quedar en el body.
   useEffect(() => {
     if (exportado !== null) tarjetaExportado.current?.focus();
   }, [exportado]);
+
+  // Lo mismo con la vista previa de un archivo válido: el lector de pantalla la anuncia antes de la confirmación.
+  useEffect(() => {
+    if (pendiente?.tipo === "confirmar-importar") vistaPrevia.current?.focus();
+  }, [pendiente]);
 
   function abrirAvisoExportar() {
     // Un error de importación abierto no convive con el aviso: serían dos "Cancelar" a la vez.
@@ -114,15 +139,21 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
   }
 
   async function elegirArchivo(archivo: File | undefined) {
-    if (archivo === undefined) return;
+    // Con una importación en curso no se elige otro archivo: el selector está deshabilitado y esto lo asegura.
+    if (archivo === undefined || ocupado.current) return;
+    const turno = ++lectura.current;
+    // Lo del archivo anterior (vista previa, confirmación o error) no convive con la lectura del nuevo.
     setExportado(null);
     setError(null);
+    setPendiente(null);
     try {
       // El tamaño se mira antes de leer: un archivo enorme no entra en memoria (DES-D2-04).
       if (archivo.size > LIMITE_ARCHIVO_BYTES) throw new ErrorImportacion("ARGFIT-D2-TAMANO");
-      setPendiente({ tipo: "confirmar-importar", preparada: servicios.preparar(await leerTexto(archivo)) });
+      const texto = await leerTexto(archivo);
+      if (turno !== lectura.current) return; // ya se eligió otro archivo: este resultado no se muestra
+      setPendiente({ tipo: "confirmar-importar", preparada: servicios.preparar(texto), nombre: archivo.name });
     } catch (e) {
-      // Si había una confirmación de otro archivo válido, no queda abierta junto al error.
+      if (turno !== lectura.current) return;
       setPendiente(null);
       setError({ texto: mensajeDeImportacion(e), archivo: true });
     }
@@ -131,6 +162,7 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
   async function importar(preparada: ImportacionPreparada) {
     if (ocupado.current) return;
     ocupado.current = true;
+    setImportando(true);
     setError(null);
     try {
       await servicios.importar(preparada);
@@ -139,6 +171,7 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
       setError({ texto: `${MENSAJE_ERROR_GUARDAR} No cambiamos tus datos.`, archivo: false });
     } finally {
       ocupado.current = false;
+      setImportando(false);
     }
   }
 
@@ -239,6 +272,7 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
               ref={entrada}
               type="file"
               accept=".json,application/json"
+              disabled={importando}
               onChange={(e) => {
                 void elegirArchivo(e.target.files?.[0]);
                 e.target.value = "";
@@ -266,6 +300,35 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
           </div>
         )}
         {pendiente?.tipo === "confirmar-importar" && (
+          <section
+            ref={vistaPrevia}
+            tabIndex={-1}
+            role="status"
+            className="mis-datos-vista-previa"
+            aria-labelledby="vista-previa-titulo"
+          >
+            <span className="mis-datos-tilde">
+              <IconoTilde className="mis-datos-tilde-icono" />
+            </span>
+            <div>
+              <h3 id="vista-previa-titulo" className="mis-datos-vista-previa-titulo">
+                Archivo ArgFit válido
+              </h3>
+              <p>
+                <strong className="mis-datos-archivo">{pendiente.nombre}</strong>
+              </p>
+              <dl className="mis-datos-cantidades">
+                {CANTIDADES.map((c) => (
+                  <div key={c.tabla}>
+                    <dt>{c.titulo}</dt>
+                    <dd>{cantidadDe(pendiente.preparada, c)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </section>
+        )}
+        {pendiente?.tipo === "confirmar-importar" && (
           <section role="alertdialog" aria-labelledby="importar-titulo">
             <h3 id="importar-titulo">Esto reemplaza todos tus datos</h3>
             <p>Vas a reemplazar todos tus datos actuales por los del archivo. No se puede deshacer.</p>
@@ -279,7 +342,15 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
               <button type="button" onClick={() => void importar(pendiente.preparada)}>
                 Reemplazar mis datos
               </button>
-              <button type="button" onClick={() => setPendiente(null)}>
+              <button
+                type="button"
+                disabled={importando}
+                onClick={() => {
+                  // Cierra la vista previa y la confirmación juntas; el foco vuelve al selector (DES-D4-20).
+                  setPendiente(null);
+                  entrada.current?.focus();
+                }}
+              >
                 Cancelar
               </button>
             </p>

@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 156 REQ · 75 DES · 442 TST (411 con test en el código) · 98 TASK.
+Totales: 156 REQ · 76 DES · 444 TST (413 con test en el código) · 99 TASK.
 
 ## Por requisito
 
@@ -155,7 +155,7 @@ Totales: 156 REQ · 75 DES · 442 TST (411 con test en el código) · 98 TASK.
 | REQ-F8-09 | specs/requisitos/F8-misiones-racha.md | Should | DES-D4-14 | TST-F8-022, TST-F8-023 | TASK-F8-03 |
 | REQ-F8-10 | specs/requisitos/F8-misiones-racha.md | Should | DES-D4-14 | TST-F8-024, TST-F8-025 | TASK-F8-03 |
 | REQ-F9-01 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-01, DES-D2-04, DES-D4-17 | TST-F9-001, TST-F9-002 | TASK-D2-04, TASK-F9-04 |
-| REQ-F9-02 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-04, DES-D2-05, DES-D4-17 | TST-F9-003, TST-F9-004, TST-F9-005, TST-F9-006, TST-F9-024, TST-F9-025, TST-F9-026 | TASK-D2-04, TASK-F9-04 |
+| REQ-F9-02 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-04, DES-D2-05, DES-D4-17, DES-D4-20 | TST-F9-003, TST-F9-004, TST-F9-005, TST-F9-006, TST-F9-024, TST-F9-025, TST-F9-026, TST-F9-027, TST-F9-028 | TASK-D2-04, TASK-F9-04, TASK-F9-05 |
 | REQ-F9-03 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-04 | TST-F9-007, TST-F9-008 | TASK-D2-05 |
 | REQ-F9-04 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-06 | TST-F9-009, TST-F9-010 | TASK-D2-05 |
 | REQ-F9-05 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-06 | TST-F9-011, TST-F9-012 | TASK-D2-05 |
@@ -594,6 +594,8 @@ Totales: 156 REQ · 75 DES · 442 TST (411 con test en el código) · 98 TASK.
 | TST-F9-024 | REQ-F9-02 | feliz | TASK-F9-04 | src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
 | TST-F9-025 | REQ-F9-02 | negativo | TASK-F9-04 | src/features/datos/misDatos.test.tsx |
 | TST-F9-026 | REQ-F9-02 | negativo | TASK-F9-04 | src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
+| TST-F9-027 | REQ-F9-02 | feliz | TASK-F9-05 | src/features/datos/misDatos.test.tsx |
+| TST-F9-028 | REQ-F9-02 | negativo | TASK-F9-05 | src/features/datos/misDatos.test.tsx |
 | TST-F9-007 | REQ-F9-03 | feliz | TASK-D2-05 | src/data/borrar.test.ts, src/data/db.test.ts, e2e/borrar-todo.spec.ts |
 | TST-F9-008 | REQ-F9-03 | negativo | TASK-D2-05 | src/data/borrar.test.ts, src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
 | TST-F9-009 | REQ-F9-04 | feliz | TASK-D2-05 | src/data/borrar.test.ts |
