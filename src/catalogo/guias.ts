@@ -120,7 +120,12 @@ export const GUIAS_POSTURA: Readonly<Record<string, Ilustracion>> = {
   },
   // Una mano plana entre la zona lumbar y la pared.
   lumbar: {
-    inicio: { ...CONTRA_LA_PARED, cabeza: 181, brazo: { hacia: [65, 62], doblez: "atras" }, brazoLejos: { a: [2, 2] } },
+    inicio: {
+      ...CONTRA_LA_PARED,
+      cabeza: 181,
+      brazo: { hacia: [66, 62], doblez: "adelante" },
+      brazoLejos: { a: [2, 2] },
+    },
     equipo: [PARED],
     encuadre: [12, 8, 130, 104],
   },
