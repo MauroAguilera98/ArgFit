@@ -1,5 +1,6 @@
+// REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
-// Arriba de Evolución (DES-F10-03): período, resumen, sesiones por semana, series hechas por grupo muscular e historial
+// Arriba de Evolución (DES-F10-03): período, resumen, sesiones por semana, series por grupo muscular e historial
 // reciente. Solo lee: las cuentas salen de las funciones de `domain/evolucion.ts`. El período se recuerda por pestaña.
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
@@ -13,6 +14,7 @@ import {
   resumenPeriodo,
   seriesPorGrupo,
   sesionesPorSemana,
+  textoSeries,
 } from "../../domain/evolucion";
 import type { EjercicioPropio, Pausa, Plan, Serie, Sesion, Unidad, VersionRutina } from "../../domain/tipos";
 import { Grafico } from "../../ui/Grafico";
@@ -134,6 +136,7 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
               <p>Todavía no hay series en este período.</p>
             ) : (
               <>
+                <p>El secundario cuenta media serie.</p>
                 {!tabla && (
                   <ul style={lista} className="evolucion-grupos">
                     {grupos.map((g) => (
@@ -146,7 +149,7 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
                           />
                         </span>
                         <span className="evolucion-grupo-valor">
-                          <strong>{g.series}</strong> series hechas
+                          <strong>{textoSeries(g.series)}</strong> series
                         </span>
                       </li>
                     ))}
@@ -154,18 +157,18 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
                 )}
                 {tabla && (
                   <table className="evolucion-tabla">
-                    <caption>Series hechas por grupo muscular, {nombrePeriodo.toLowerCase()}</caption>
+                    <caption>Series por grupo muscular, {nombrePeriodo.toLowerCase()}</caption>
                     <thead>
                       <tr>
                         <th scope="col">Grupo</th>
-                        <th scope="col">Series hechas</th>
+                        <th scope="col">Series</th>
                       </tr>
                     </thead>
                     <tbody>
                       {grupos.map((g) => (
                         <tr key={g.grupo}>
                           <th scope="row">{g.grupo}</th>
-                          <td>{g.series}</td>
+                          <td>{textoSeries(g.series)}</td>
                         </tr>
                       ))}
                     </tbody>
