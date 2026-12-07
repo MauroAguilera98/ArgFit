@@ -1,13 +1,27 @@
 // REQ-F7-14 · TST-F7-035 · TST-F7-037 · TASK-F7-02
 // REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
 // REQ-F7-11 · TST-F7-028 · TST-F7-029 · TASK-F7-01 · TASK-D4-22
+// REQ-F7-07 · TST-F7-041 · TST-F7-042 · TASK-F7-04
 // Pantalla de personaje (DES-D1-06): nivel, XP actual y la que falta, y los 5 atributos con puntaje y rango en texto (no solo
 // en color). Cada número trae de dónde sale (la regla y los datos de la última medida). No calcula nada: muestra lo que
 // devuelve `personajeDe`.
+import type { ResistenciaProvisoria } from "../../domain/atributos";
 import type { Personaje as DatosPersonaje } from "../../domain/personaje";
 import { lista, pantalla } from "../estilos";
 
-export function Personaje({ personaje: p }: { personaje: DatosPersonaje }) {
+const TEXTO_PROVISORIO = {
+  plancha: "Provisorio: medido solo con la plancha",
+  flexiones: "Provisorio: medido solo con las flexiones",
+} as const;
+
+export function Personaje({
+  personaje: p,
+  resistenciaProvisoria = null,
+}: {
+  personaje: DatosPersonaje;
+  /** Lo que devuelve `resistencia(tests).provisorio` (REQ-F7-07, D77): la prueba que sí se midió, o null. */
+  resistenciaProvisoria?: ResistenciaProvisoria;
+}) {
   return (
     <main style={pantalla}>
       <h1>Tu personaje</h1>
@@ -48,6 +62,12 @@ export function Personaje({ personaje: p }: { personaje: DatosPersonaje }) {
               {a.puntaje === null || a.rango === null
                 ? "sin medir"
                 : `${a.puntaje} de 100, rango ${a.rango}${a.aRevalidar ? " (a revalidar con una medida nueva)" : ""}`}
+              {a.atributo === "resistencia" && a.puntaje !== null && resistenciaProvisoria !== null && (
+                <>
+                  <br />
+                  <small>{TEXTO_PROVISORIO[resistenciaProvisoria]}</small>
+                </>
+              )}
               {a.percentil !== null && (
                 <>
                   <br />

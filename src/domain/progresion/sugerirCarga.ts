@@ -1,4 +1,4 @@
-// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TASK-D3-03
+// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TASK-D3-03 · TASK-D3-09
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
 import { diasEntre, semanaDe } from "../tiempo";
 import type {
@@ -13,7 +13,7 @@ import type {
   Sugerencia,
 } from "../tipos";
 import { compararSesiones, ordenarSeries, ordenarSesiones } from "../tipos";
-import { RANGOS, relojAtrasado, separarSeries } from "../validacion";
+import { motivosInvalidos, RANGOS, relojAtrasado, separarSeries } from "../validacion";
 import {
   bajadaGanadora,
   bajadasDeCarga,
@@ -167,6 +167,7 @@ export function sugerirCarga(
         estricto,
         marcadasParaRevision: marcadas,
         relojAtrasado: reloj,
+        diasSinEjercicio: null,
       },
     };
   }
@@ -198,9 +199,26 @@ export function sugerirCarga(
   const abiertasP = porSesion.filter((x) => !terminada(x.sesion));
   const frenado = frenoPorDolor(terminadasP, abiertasP);
   const dolorSinPatron = frenado && [...terminadasP.slice(-2), ...abiertasP].some((x) => x.sinPatron.length > 0);
-  const delPatron = terminadasP.filter((x) => x.delPatron.length > 0);
-  const ultimaDelPatron = delPatron[delPatron.length - 1];
-  const diasSinPatron = ultimaDelPatron === undefined ? null : diasSinEntrenar(ultimaDelPatron.sesion.diaLogico, ahora);
+  // Pausa por ejercicio (PAR-37, D77): los días se cuentan desde la última sesión terminada de este ejercicio (la que da
+  // la base). Para el escalón, el patrón cuenta como entrenado con una sesión terminada con series de trabajo de otro
+  // ejercicio del mismo patrón. [SUPUESTO] Ante la duda, sin escalón: no lo dan las sesiones abiertas, las de solo
+  // calentamiento, las de series fuera de rango (PAR-40), ni un ejercicio que no está en `contexto.patrones`. Del otro
+  // ejercicio no se conoce el modo: la serie vale si está en rango contada en repeticiones o en segundos.
+  const serieEnRango = (serie: Serie) =>
+    motivosInvalidos(serie, "kg").length === 0 || motivosInvalidos(serie, "segundos").length === 0;
+  const otrasDelPatron = terminadasP.filter((x) =>
+    x.delPatron.some((serie) => serie.ejercicioId !== ejercicio.id && !serie.calentamiento && serieEnRango(serie)),
+  );
+  const diasSinPatronHasta = (hasta: (dia: string) => number, antesDe?: Sesion): number | null => {
+    const previas =
+      antesDe === undefined ? otrasDelPatron : otrasDelPatron.filter((x) => compararSesiones(x.sesion, antesDe) < 0);
+    const ultimaOtra = previas[previas.length - 1];
+    return ultimaOtra === undefined ? null : hasta(ultimaOtra.sesion.diaLogico);
+  };
+  const diasSinEjercicio = diasSinEntrenar(ultima.sesion.diaLogico, ahora);
+  const diasSinOtro = diasSinPatronHasta((dia) => diasSinEntrenar(dia, ahora));
+  // La última sesión del propio ejercicio también es del patrón: diasSinPatron ≤ diasSinEjercicio.
+  const diasSinPatron = diasSinOtro === null ? diasSinEjercicio : Math.min(diasSinOtro, diasSinEjercicio);
 
   // Paso 5: bajadas (cada una sobre la base; gana la más baja, sin acumular).
   const ultimasDos = regs.slice(-2);
@@ -217,8 +235,9 @@ export function sugerirCarga(
   const previaAlLunes = antesDelLunes[antesDelLunes.length - 1];
   if (!sinCarga && referencia !== null && primeraSemana !== undefined && previaAlLunes !== undefined) {
     const baseP = baseDe(previaAlLunes);
-    const patronAntes = delPatron.filter((x) => compararSesiones(x.sesion, primeraSemana.sesion) < 0);
-    const ultimaAntes = patronAntes[patronAntes.length - 1];
+    const diaVuelta = primeraSemana.sesion.diaLogico;
+    const sinEjercicioAntes = diasEntre(previaAlLunes.sesion.diaLogico, diaVuelta);
+    const sinOtroAntes = diasSinPatronHasta((dia) => diasEntre(dia, diaVuelta), primeraSemana.sesion);
     const dosAntes = antesDelLunes.slice(-2);
     const desbloqueoAntes = contexto.desbloqueos.some(
       (d) =>
@@ -231,8 +250,8 @@ export function sugerirCarga(
         base: baseP,
         paso: ejercicio.paso,
         cargaMinima: ejercicio.cargaMinima,
-        diasSinPatron:
-          ultimaAntes === undefined ? null : diasEntre(ultimaAntes.sesion.diaLogico, primeraSemana.sesion.diaLogico),
+        diasSinEjercicio: sinEjercicioAntes,
+        diasSinPatron: sinOtroAntes === null ? sinEjercicioAntes : Math.min(sinOtroAntes, sinEjercicioAntes),
         dosMalas:
           dosAntes.length === 2 && dosAntes.every((r) => esMalaSesion(r.trabajo, r.rango?.min ?? null, ejercicio.modo)),
         desbloqueoPendiente: desbloqueoAntes,
@@ -269,6 +288,7 @@ export function sugerirCarga(
       base,
       paso: ejercicio.paso,
       cargaMinima: ejercicio.cargaMinima,
+      diasSinEjercicio,
       diasSinPatron,
       dosMalas,
       desbloqueoPendiente,
@@ -283,7 +303,7 @@ export function sugerirCarga(
   } else {
     const porcentajes: { regla: ReglaCarga; porcentaje: number }[] = [];
     if (desbloqueoPendiente) porcentajes.push({ regla: "bajada-desbloqueo", porcentaje: PORCENTAJE_DESBLOQUEO });
-    const pausa = diasSinPatron === null ? 0 : porcentajePorPausa(diasSinPatron);
+    const pausa = porcentajePorPausa(diasSinEjercicio, diasSinPatron);
     if (pausa > 0) porcentajes.push({ regla: "bajada-pausa", porcentaje: pausa });
     if (dosMalas) porcentajes.push({ regla: "bajada-mala-sesion", porcentaje: PORCENTAJE_MALA_SESION });
     // Sin carga en kg no hay carga que bajar: la bajada acorta el tope del rango (D29). `carga` queda en 0.
@@ -353,7 +373,8 @@ export function sugerirCarga(
       semana: topes.semana,
       variante: variante !== undefined,
       porcentaje: bajada?.porcentaje ?? 0,
-      dias: diasSinPatron ?? 0,
+      dias: diasSinEjercicio,
+      escalon: porcentajePorPausa(diasSinEjercicio, diasSinPatron) < porcentajePorPausa(diasSinEjercicio, null),
       minimo: rango.min,
     }),
     datos: {
@@ -367,6 +388,7 @@ export function sugerirCarga(
       relojAtrasado: reloj,
       dolorSinPatron,
       diasSinPatron,
+      diasSinEjercicio,
       bajadas,
     },
     topeSesion: base === null ? null : maximoPorTope(base, topes.sesion),
@@ -389,6 +411,8 @@ type DatosTexto = {
   variante: boolean;
   porcentaje: number;
   dias: number;
+  /** La pausa bajó un escalón menos porque el patrón se entrenó con otro ejercicio en los últimos 13 días. */
+  escalon: boolean;
   minimo: number;
 };
 
@@ -413,7 +437,7 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
     case "bajada-mala-sesion":
       return `${cargaTxt}−${d.porcentaje} % porque 2 sesiones seguidas no llegaron al mínimo del rango (${d.minimo} ${unidad}) o terminaron con RIR 0.`;
     case "bajada-pausa":
-      return `${cargaTxt}−${d.porcentaje} % porque pasaron ${d.dias} días sin entrenar este patrón.`;
+      return `${cargaTxt}−${d.porcentaje} % porque pasaron ${d.dias} días sin hacer este ejercicio${d.escalon ? " (un escalón menos porque entrenaste el mismo patrón en los últimos 13 días)" : ""}.`;
     case "bajada-desbloqueo":
       return `${cargaTxt}−${d.porcentaje} % al volver después de desbloquear el ejercicio, con topes más bajos por 14 días.`;
     case "freno-dolor":
