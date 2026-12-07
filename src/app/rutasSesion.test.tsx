@@ -1,10 +1,10 @@
-// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05
+// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
 // declaradas (D38), alternativa por dolor y los servicios reales de la pantalla al terminar.
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
@@ -225,7 +225,7 @@ describe("alternativaDe: 'Otra zona' evita todo lo que carga alto el ejercicio c
 });
 
 describe("servicios reales de la sesión (REQ-F5-09)", () => {
-  const candado: Candado = {
+  const candadoBase: Candado = {
     tomar: async () => true,
     seguirAqui: async () => true,
     soltar: vi.fn(),
@@ -234,8 +234,23 @@ describe("servicios reales de la sesión (REQ-F5-09)", () => {
     alCambiar: () => () => undefined,
     cerrar: () => undefined,
   };
+  const candado = candadoBase;
 
-  async function abrir() {
+  /** Un candado que deja de ser dueño cuando se suelta: así se ve si `terminar` lo suelta antes de tiempo. */
+  function candadoQueSeSuelta() {
+    let dueno = true;
+    const c: Candado = {
+      ...candado,
+      soltar: vi.fn(() => {
+        dueno = false;
+      }),
+      esDueno: () => dueno,
+      estado: () => (dueno ? "dueno" : "libre"),
+    };
+    return c;
+  }
+
+  async function abrir(candado = candadoBase) {
     const ctx = { db, generacion: base.generacion, candado };
     const { sesion } = await empezarSesion(ctx, {
       id: "ses-real",
@@ -273,15 +288,81 @@ describe("servicios reales de la sesión (REQ-F5-09)", () => {
     expect(await screen.findByText(/Press banca con barra/)).toBeInTheDocument();
   });
 
-  it("TST-F5-018 si falla el paso posterior al cierre, el resumen se muestra igual (sin próximas cargas) y la sesión queda cerrada", async () => {
-    await abrir();
+  it("TST-F5-018 si falla el paso posterior al cierre, el resumen se muestra igual (sin próximas cargas), la sesión queda cerrada y el candado se suelta recién al final", async () => {
+    const c = candadoQueSeSuelta();
+    await abrir(c);
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await db.series.count()).toBe(1));
-    vi.spyOn(db.ejerciciosPropios, "toArray").mockRejectedValue(new Error("ARGFIT-PRUEBA"));
+    const duenoAlFallar: boolean[] = [];
+    vi.spyOn(db.ejerciciosPropios, "toArray").mockImplementation(() => {
+      duenoAlFallar.push(c.esDueno());
+      return Promise.reject(new Error("ARGFIT-PRUEBA")) as never;
+    });
     fireEvent.click(await screen.findByRole("button", { name: "Terminar sesión" }));
     expect(await screen.findByText(/Sesión completa: 1 de 1/)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     expect((await db.sesiones.get("ses-real"))?.estado).toBe("completa");
+    expect(duenoAlFallar.length).toBeGreaterThan(0);
+    expect(duenoAlFallar.every((d) => d)).toBe(true);
+    expect(c.soltar).toHaveBeenCalledTimes(1);
+    expect(c.esDueno()).toBe(false);
+  });
+
+  it("TST-F5-018 terminar mantiene el candado mientras calcula las próximas cargas y lo suelta al final", async () => {
+    const c = candadoQueSeSuelta();
+    const ctx = { db, generacion: base.generacion, candado: c };
+    const { sesion } = await empezarSesion(ctx, {
+      id: "ses-candado",
+      tipo: "fuerza",
+      ahora: Date.now() - 60_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 1, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+    });
+    const e = await leerEntorno(db, Date.now());
+    const servicios = crearServiciosSesion({
+      base,
+      candado: c,
+      entorno: { perfil: perfil(), aptitudes: [] },
+      sesion,
+      plan: [item(PRESS.id)],
+      ejercicios: e.fichas,
+      alDeclarar: async () => undefined,
+    });
+    await servicios.guardar(
+      {
+        id: idDeSerie("ses-candado", 0, PRESS.id, 1),
+        sesionId: "ses-candado",
+        ejercicioId: PRESS.id,
+        diaLogico: sesion.diaLogico,
+        carga: 4000,
+        cargaIngresada: 40,
+        unidad: "kg",
+        reps: 8,
+        segundos: null,
+        rir: 2,
+        calentamiento: false,
+        dolor: 0,
+        punzante: false,
+        zonaDolor: null,
+        confirmadaEn: Date.now() - 1000,
+      },
+      false,
+    );
+    const original = db.ejerciciosPropios.toArray.bind(db.ejerciciosPropios);
+    const duenoAlCalcular: boolean[] = [];
+    vi.spyOn(db.ejerciciosPropios, "toArray").mockImplementation((() => {
+      duenoAlCalcular.push(c.esDueno());
+      return original();
+    }) as never);
+    const resumen = await servicios.terminar();
+    expect(resumen.proximas.map((p) => p.ejercicioId)).toEqual([PRESS.id]);
+    expect(duenoAlCalcular.length).toBeGreaterThan(0);
+    expect(duenoAlCalcular.every((d) => d)).toBe(true);
+    expect(c.soltar).toHaveBeenCalledTimes(1);
+    expect(c.esDueno()).toBe(false);
+    expect((await db.sesiones.get("ses-candado"))?.estado).toBe("completa");
   });
 
   it("TST-F5-021 el aviso de profesional del servicio sale del bloqueo guardado", async () => {
@@ -289,7 +370,8 @@ describe("servicios reales de la sesión (REQ-F5-09)", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dolor 8" }));
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
-    expect(await screen.findByText(/profesional/i)).toBeInTheDocument();
+    // El aviso del corte (no el "Cuándo parar" fijo de la referencia, que ya está en pantalla antes de guardar).
+    expect(await screen.findByText(/consultá a un profesional de la salud antes de volver/i)).toBeInTheDocument();
     expect(await db.bloqueos.count()).toBe(1);
   });
 
@@ -518,6 +600,82 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
     const cerrada = await db.sesiones.get("ses-vieja");
     expect(cerrada?.estado).toBe("incompleta");
     expect(cerrada?.cerradaSola).toBe(true);
+  });
+
+  it("TST-F5-008 un tilde de calentamiento 13 h después no se guarda en la sesión de ayer: se cierra y se avisa", async () => {
+    await abiertaYOlvidada();
+    const calentamiento = screen.getByRole("region", { name: "Calentamiento" });
+    fireEvent.click(within(calentamiento).getAllByRole("button", { name: /^Listo:/ })[0] as HTMLElement);
+    expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    const cerrada = await db.sesiones.get("ses-vieja");
+    expect(cerrada?.estado).toBe("incompleta");
+    expect(cerrada?.cerradaSola).toBe(true);
+    expect(cerrada?.marcasHecho).toEqual([]);
+  });
+
+  it("TST-F5-008 después del cierre por abandono, 'Empezar' abre una sesión nueva y no la que se cerró", async () => {
+    await conRutinaDeHoy();
+    render(<SesionRuta base={base} estado={estado()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+    await screen.findByRole("heading", { name: "Sesión de fuerza" });
+    const [primera] = await db.sesiones.toArray();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 13 * HORA });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await screen.findByText(/pasó 12 horas sin actividad/);
+    fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+    expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
+    const enCurso = await db.sesiones.where("estado").equals("en curso").toArray();
+    expect(enCurso).toHaveLength(1);
+    expect(enCurso[0]?.id).not.toBe(primera?.id);
+    expect((await db.sesiones.get(primera?.id ?? ""))?.estado).toBe("incompleta");
+  });
+
+  /** Una movilidad abierta en la pantalla; después el reloj salta 13 h sin marcas nuevas. */
+  async function movilidadOlvidada() {
+    render(<MovilidadRuta base={base} estado={estado()} />);
+    await screen.findByRole("heading", { name: "Movilidad y postura" });
+    const [abierta] = await db.sesiones.toArray();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 13 * HORA });
+    return abierta as Sesion;
+  }
+
+  it("TST-F5-008 una marca de movilidad 13 h después no cae en la sesión de ayer: se cierra y se avisa", async () => {
+    const abierta = await movilidadOlvidada();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Listo:/ })[0] as HTMLElement);
+    expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    const cerrada = await db.sesiones.get(abierta.id);
+    expect(cerrada?.estado).toBe("incompleta");
+    expect(cerrada?.cerradaSola).toBe(true);
+    expect(cerrada?.marcasHecho).toEqual([]);
+  });
+
+  it("TST-F5-008 terminar la movilidad 13 h después no la da por completa con el día de ayer: se cierra sola y se avisa", async () => {
+    const abierta = await movilidadOlvidada();
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    const cerrada = await db.sesiones.get(abierta.id);
+    expect(cerrada?.estado).toBe("incompleta");
+    expect(cerrada?.cerradaSola).toBe(true);
+    expect(screen.queryByText(/Sesión completa/)).toBeNull();
+  });
+
+  it("TST-F5-008 al volver a la pestaña de la movilidad después de 13 h se cierra como incompleta y se avisa", async () => {
+    const abierta = await movilidadOlvidada();
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    expect((await db.sesiones.get(abierta.id))?.estado).toBe("incompleta");
+    // La pantalla vuelve a abrir una movilidad nueva, no la de ayer.
+    await waitFor(async () => expect(await db.sesiones.where("estado").equals("en curso").count()).toBe(1));
+    expect((await db.sesiones.where("estado").equals("en curso").first())?.id).not.toBe(abierta.id);
+  });
+
+  it("TST-F5-007 la movilidad al volver a la pestaña a los 20 minutos sigue abierta", async () => {
+    const abierta = await movilidadOlvidada();
+    vi.useFakeTimers({ toFake: ["Date"], now: abierta.inicio + 20 * 60_000 });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(screen.queryByText(/pasó 12 horas sin actividad/)).toBeNull();
+    expect((await db.sesiones.get(abierta.id))?.estado).toBe("en curso");
   });
 
   it("TST-F5-007 al volver a la pestaña a los 20 minutos la sesión sigue abierta", async () => {

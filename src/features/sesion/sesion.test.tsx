@@ -12,9 +12,10 @@ import { empezarSesion } from "../../data/sesiones";
 import { adaptarDia } from "../../domain/adaptarDia";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import type { Ejercicio, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
+import { cargaEscrita, PASO_VISTA, parsearCentesimas } from "../../domain/unidades";
 import { ChequeoZonas } from "./ChequeoZonas";
 import { Movilidad } from "./Movilidad";
-import { TEXTO_RIR } from "./Serie";
+import { cargaSugeridaComoTexto, TEXTO_RIR } from "./Serie";
 import { type DatosSesion, type FichaSesion, type ServiciosSesion, Sesion } from "./Sesion";
 
 afterEach(cleanup);
@@ -293,6 +294,37 @@ describe("carga precargada con la unidad cambiada (REQ-F1-08, REQ-F5-01)", () =>
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await guardadas()).toHaveLength(1));
     expect((await guardadas())[0]?.carga).toBeLessThanOrEqual(4500);
+  });
+
+  it("TST-F5-001 la precarga baja a la grilla, no va al más cercano: 45,80 kg se precarga 100,5 lb (no 101) y 45,20 kg, 45 kg", async () => {
+    // 4580 centésimas de kg = 100,97 lb: al más cercano serían 101 lb (45,81 kg), por encima de la sugerencia.
+    expect(cargaSugeridaComoTexto(4580, "lb")).toBe("100,5");
+    // 45,20 kg está a 0,05 de 45,25: al más cercano subiría.
+    expect(cargaSugeridaComoTexto(4520, "kg")).toBe("45");
+    const sesion = await abrirSesion();
+    render(
+      <Sesion
+        datos={datos(sesion, [], { fichas: [conSugerencia(4580)], unidad: "lb" })}
+        servicios={await servicios()}
+      />,
+    );
+    expect(screen.getByLabelText(/^Carga/)).toHaveValue("100,5");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect((await guardadas())[0]?.carga).toBeLessThanOrEqual(4580);
+  });
+
+  it("TST-F5-001 invariante: en kg y en lb la precarga cae en la grilla y, vuelta a kg, nunca supera la sugerencia", () => {
+    for (let sugerida = 0; sugerida <= 50_000; sugerida += 1) {
+      for (const unidad of ["kg", "lb"] as const) {
+        const texto = cargaSugeridaComoTexto(sugerida, unidad);
+        const enUnidad = parsearCentesimas(texto);
+        const enKg = cargaEscrita(texto, unidad)?.centesimas;
+        if (enUnidad === null || enKg === undefined || enUnidad % PASO_VISTA[unidad] !== 0 || enKg > sugerida) {
+          throw new Error(`${sugerida} en ${unidad}: ${texto}`);
+        }
+      }
+    }
   });
 
   it("TST-F5-002 desde una carga fuera de la grilla, los botones − y + caen siempre en la grilla de la unidad", async () => {

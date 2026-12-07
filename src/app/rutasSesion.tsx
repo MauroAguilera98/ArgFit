@@ -296,6 +296,9 @@ function ErrorAlAbrir({ alReintentar }: { alReintentar: () => void }) {
   );
 }
 
+/** El aviso de una sesión que se cerró sola por abandono (REQ-F5-04), en fuerza y en movilidad. */
+const AVISO_CERRADA_SOLA = "Tu sesión anterior pasó 12 horas sin actividad y quedó guardada como incompleta.";
+
 /**
  * La misma revisión de abandono que al abrir (REQ-F5-04), para una pestaña que quedó abierta: si la sesión pasó 12 h sin
  * series nuevas se cierra como incompleta y se devuelve cerrada. También devuelve la que otra pestaña ya cerró por
@@ -428,7 +431,6 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       // Solo si hay una sesión en curso puede haber una abandonada que cerrar (REQ-F5-04): sin ella no se escribe nada.
       const hayEnCurso = (await base.db.sesiones.where("estado").equals("en curso").count()) > 0;
       const cerrada = (hayEnCurso ? await revisarAbandonada(ctx, Date.now()) : null) ?? cerradaAntes.current;
-      cerradaAntes.current = null;
       // La hora, lo liviano y la sesión en curso no dependen entre sí: se leen a la vez.
       const hora = ahoraEfectiva(base.db);
       const [ahora, liviano, abierta] = await Promise.all([
@@ -437,6 +439,8 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         leerSesionEnCurso(base.db),
       ]);
       if (!vivo) return;
+      // Se olvida recién con lo leído: si la lectura falla, el reintento la vuelve a avisar.
+      cerradaAntes.current = null;
       if (abierta !== null && abierta.sesion.tipo === "movilidad") return irA("/sesion/movilidad");
       if (abierta !== null) {
         const mia = await candado.tomar();
@@ -517,6 +521,8 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
   const alAbandonada = useCallback(
     (cerrada: Sesion) => {
       cerradaAntes.current = cerrada;
+      // La próxima sesión es otra: con el mismo id, "Empezar" devolvería la que se acaba de cerrar.
+      idNueva.current = `ses-${crypto.randomUUID()}`;
       retomadas.delete(base.db);
       candado.soltar();
       setVista({ t: "cargando" });
@@ -638,9 +644,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
     return (
       <main style={pantalla}>
         <h1>Sesión de hoy: {v.nombre}</h1>
-        {v.cerradaSola && (
-          <p role="status">Tu sesión anterior pasó 12 horas sin actividad y quedó guardada como incompleta.</p>
-        )}
+        {v.cerradaSola && <p role="status">{AVISO_CERRADA_SOLA}</p>}
         <ul style={lista}>
           {v.items.map((i) => (
             <li key={i.ejercicioId}>
@@ -823,6 +827,8 @@ export function crearServiciosSesion(a: {
     },
     declararZona: alDeclarar,
     marcar: async (marcas) => {
+      // Un tilde de calentamiento o de cierre 13 h después tampoco cae en la sesión de ayer (REQ-F5-04).
+      if (await seCerroSola()) throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
       await editarSesion(ctx, sesion.id, { marcasHecho: marcas }, Date.now());
     },
     terminar: async () => {
@@ -968,10 +974,17 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
   const variante = new URLSearchParams(useSearch()).get("v") === "1" ? 1 : 0;
   const candado = candadoDeLaPestana();
   const idNueva = useRef(`mov-${crypto.randomUUID()}`);
-  const [listo, setListo] = useState<{ sesion: Sesion; duena: boolean; nombres: Record<string, string> } | null>(null);
+  const [listo, setListo] = useState<{
+    sesion: Sesion;
+    duena: boolean;
+    nombres: Record<string, string>;
+    cerradaSola: boolean;
+  } | null>(null);
   // Si falla la revisión o el alta, se avisa con reintento en vez de dejar la pantalla en blanco.
   const [fallo, setFallo] = useState(false);
   const [intento, setIntento] = useState(0);
+  // La movilidad que esta pestaña cerró por abandono sin recargar: se avisa como al abrir (REQ-F5-04).
+  const cerradaAntes = useRef<Sesion | null>(null);
   const perfil = estado.perfil;
   const puede = puedeEntrenar(estado.perfil, estado.aptitudes);
 
@@ -981,7 +994,7 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
     let vivo = true;
     (async () => {
       const ctx = contextoDe(base, candado);
-      await revisarAbandonada(ctx, Date.now());
+      const cerrada = (await revisarAbandonada(ctx, Date.now())) ?? cerradaAntes.current;
       const abierta = await leerSesionEnCurso(base.db);
       if (abierta !== null && abierta.sesion.tipo === "fuerza") return irA("/sesion");
       const mia = await candado.tomar();
@@ -1008,12 +1021,44 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
           })
         ).sesion;
       }
-      if (vivo) setListo({ sesion, duena: mia, nombres: {} });
+      if (!vivo) return;
+      cerradaAntes.current = null;
+      setListo({ sesion, duena: mia, nombres: {}, cerradaSola: cerrada !== null });
     })().catch(() => vivo && setFallo(true));
     return () => {
       vivo = false;
     };
   }, [base, candado, perfil, puede, variante, irA, intento]);
+
+  /** La movilidad pasó 12 h sin actividad y se cerró sola: se vuelve a abrir la pantalla, con el aviso. */
+  const alAbandonada = useCallback(
+    (cerrada: Sesion) => {
+      cerradaAntes.current = cerrada;
+      idNueva.current = `mov-${crypto.randomUUID()}`;
+      candado.soltar();
+      setListo(null);
+      setIntento((n) => n + 1);
+    },
+    [candado],
+  );
+  const abiertaId = listo?.sesion.id;
+  // Al volver a la pestaña, la misma revisión de abandono que al abrir (REQ-F5-04), como en la de fuerza.
+  useEffect(() => {
+    if (abiertaId === undefined) return;
+    let vivo = true;
+    const alVolver = () => {
+      if (document.visibilityState === "hidden") return;
+      abandonoDe(base, candado, abiertaId).then(
+        (cerrada) => vivo && cerrada !== null && alAbandonada(cerrada),
+        () => undefined,
+      );
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => {
+      vivo = false;
+      document.removeEventListener("visibilitychange", alVolver);
+    };
+  }, [base, candado, abiertaId, alAbandonada]);
 
   if (!puede || perfil === null) return <Redirect to="/inicio" />;
   if (fallo) {
@@ -1035,30 +1080,43 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
     segundos: f.repsMin,
   }));
   const ctx = contextoDe(base, candado);
+  /** Antes de escribir, la misma revisión de abandono que al abrir: `true` si la sesión quedó cerrada. */
+  const seCerroSola = async (): Promise<boolean> => {
+    const cerrada = await abandonoDe(base, candado, sesion.id);
+    if (cerrada === null) return false;
+    alAbandonada(cerrada);
+    return true;
+  };
   return (
-    <Movilidad
-      sesion={sesion}
-      titulo="Movilidad y postura"
-      pasos={pasos}
-      duena={listo.duena}
-      alSeguirAqui={async () => {
-        const ok = await candado.seguirAqui();
-        if (ok) setListo((l) => (l === null ? l : { ...l, duena: true }));
-        return ok;
-      }}
-      servicios={{
-        marcar: async (marcas) => {
-          await editarSesion(ctx, sesion.id, { marcasHecho: marcas }, Date.now());
-        },
-        terminar: async () => {
-          const actual = (await base.db.sesiones.get(sesion.id)) ?? sesion;
-          const r = resumirMarcas(pasos, actual.marcasHecho);
-          await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta");
-          window.dispatchEvent(new Event(EVENTO_SESION_TERMINADA));
-          candado.soltar();
-          return { ...r, cortados: [], cuenta: "ejercicios", nombres: {}, proximas: [] };
-        },
-      }}
-    />
+    <>
+      {listo.cerradaSola && <p role="status">{AVISO_CERRADA_SOLA}</p>}
+      <Movilidad
+        key={sesion.id}
+        sesion={sesion}
+        titulo="Movilidad y postura"
+        pasos={pasos}
+        duena={listo.duena}
+        alSeguirAqui={async () => {
+          const ok = await candado.seguirAqui();
+          if (ok) setListo((l) => (l === null ? l : { ...l, duena: true }));
+          return ok;
+        }}
+        servicios={{
+          marcar: async (marcas) => {
+            if (await seCerroSola()) throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
+            await editarSesion(ctx, sesion.id, { marcasHecho: marcas }, Date.now());
+          },
+          terminar: async () => {
+            if (await seCerroSola()) throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
+            const actual = (await base.db.sesiones.get(sesion.id)) ?? sesion;
+            const r = resumirMarcas(pasos, actual.marcasHecho);
+            await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta");
+            window.dispatchEvent(new Event(EVENTO_SESION_TERMINADA));
+            candado.soltar();
+            return { ...r, cortados: [], cuenta: "ejercicios", nombres: {}, proximas: [] };
+          },
+        }}
+      />
+    </>
   );
 }
