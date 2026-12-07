@@ -1,8 +1,8 @@
-// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · DES-D4-06
 // Dibujo de una ilustración (DES-D4-06): la figura en SVG con su equipo, y el componente que alterna inicio y final
 // (D56). Con "reducir movimiento" se ven las dos quietas, una al lado de la otra: lo decide tema.css, sin JavaScript.
 import type { ReactNode } from "react";
-import { APOYO, dir, type Miembro, type Pose, type Punto, puntosDe, SUELO } from "./esqueleto";
+import { APOYO, dir, type Miembro, type Objetivo, type Pose, type Punto, puntosDe, SUELO } from "./esqueleto";
 
 export type Equipo =
   | { readonly tipo: "barra"; readonly en: "manos" | "nuca" }
@@ -10,7 +10,13 @@ export type Equipo =
   | { readonly tipo: "banco"; readonly x: readonly [number, number]; readonly y: number }
   | { readonly tipo: "barraFija"; readonly en: Punto }
   | { readonly tipo: "pared"; readonly x: number }
-  | { readonly tipo: "colchoneta"; readonly x: readonly [number, number] };
+  | { readonly tipo: "colchoneta"; readonly x: readonly [number, number] }
+  /** Una banda elástica, de un punto fijo (o relativo al hombro o la cadera) a las manos o al tobillo del lado cercano. */
+  | { readonly tipo: "banda"; readonly de: Objetivo; readonly a: "manos" | "tobillo" }
+  /** Una tabla recta entre dos puntos: respaldo, banco inclinado o poste de una máquina. */
+  | { readonly tipo: "tabla"; readonly de: Punto; readonly a: Punto }
+  /** La plataforma de una prensa: acompaña la planta del pie del lado cercano. */
+  | { readonly tipo: "plataforma" };
 
 export type Ilustracion = {
   readonly inicio: Pose;
@@ -38,7 +44,7 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
   const piezas: ReactNode[] = [];
   equipo.forEach((e, i) => {
     const clave = `${e.tipo}-${i}`;
-    const esDelante = e.tipo === "barra" || e.tipo === "mancuerna";
+    const esDelante = e.tipo === "barra" || e.tipo === "mancuerna" || e.tipo === "banda";
     if (esDelante !== delante) return;
     switch (e.tipo) {
       case "barra": {
@@ -103,6 +109,56 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
       case "pared":
         piezas.push(<path key={clave} d={linea([e.x, 0], [e.x, SUELO])} stroke="var(--texto-suave)" strokeWidth={3} />);
         break;
+      case "banda": {
+        const origen: Punto =
+          "desde" in e.de
+            ? [
+                (e.de.desde === "hombro" ? ps.hombro : ps.cadera)[0] + e.de.d[0],
+                (e.de.desde === "hombro" ? ps.hombro : ps.cadera)[1] + e.de.d[1],
+              ]
+            : e.de;
+        const destino = e.a === "manos" ? ps.brazo.punta : ps.pierna.punta;
+        piezas.push(
+          <path
+            key={clave}
+            d={linea(origen, destino)}
+            stroke="var(--acento)"
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeDasharray="5 3"
+          />,
+        );
+        break;
+      }
+      case "tabla":
+        piezas.push(
+          <path key={clave} d={linea(e.de, e.a)} stroke="var(--acento)" strokeWidth={6} strokeLinecap="round" />,
+        );
+        break;
+      case "plataforma": {
+        // Perpendicular a la canilla, apoyada en la planta: la planta mira hacia donde empuja la pierna.
+        const { medio, punta, extremo } = ps.pierna;
+        const largo = Math.hypot(punta[0] - medio[0], punta[1] - medio[1]) || 1;
+        const empuje: Punto = [(punta[0] - medio[0]) / largo, (punta[1] - medio[1]) / largo];
+        const centro: Punto = [
+          (punta[0] + extremo[0]) / 2 + empuje[0] * 7,
+          (punta[1] + extremo[1]) / 2 + empuje[1] * 7,
+        ];
+        const lado: Punto = [-empuje[1], empuje[0]];
+        piezas.push(
+          <path
+            key={clave}
+            d={linea(
+              [centro[0] + lado[0] * 22, centro[1] + lado[1] * 22],
+              [centro[0] - lado[0] * 22, centro[1] - lado[1] * 22],
+            )}
+            stroke="var(--acento)"
+            strokeWidth={6}
+            strokeLinecap="round"
+          />,
+        );
+        break;
+      }
       case "colchoneta":
         piezas.push(
           <path
