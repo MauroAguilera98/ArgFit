@@ -334,6 +334,11 @@ summary.desplegable {
   color: var(--acento);
   text-decoration: underline;
   text-underline-offset: 3px;
+  border-radius: 6px;
+}
+
+summary.desplegable.sin-subrayado {
+  text-decoration: none;
 }
 
 summary.desplegable::-webkit-details-marker {
@@ -342,10 +347,11 @@ summary.desplegable::-webkit-details-marker {
 
 summary.desplegable::after {
   content: "";
-  width: 0.55em;
-  height: 0.55em;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
+  flex: none;
+  width: 0.65em;
+  height: 0.65em;
+  border-right: 2.5px solid currentColor;
+  border-bottom: 2.5px solid currentColor;
   transform: translateY(-2px) rotate(45deg);
   transition: transform 0.15s;
 }

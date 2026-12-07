@@ -432,7 +432,7 @@ function Hoy({ datos }: Pick<Props, "datos">) {
       {estadoHoy === "terminada" ? (
         // Terminada: la rutina queda plegada bajo una flecha hacia abajo y se abre con un toque (REQ-F4-16).
         <details className="sesion-terminada">
-          <summary className="desplegable">Ver la sesión</summary>
+          <summary className="desplegable sin-subrayado">Ver la sesión</summary>
           {detalle}
         </details>
       ) : (
