@@ -1,4 +1,4 @@
-// REQ-F2-10 · REQ-F3-02 · TST-F2-021 · TST-F2-023 · TST-F3-004 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · TASK-D4-33 · TASK-D4-34 · DES-D4-06
+// REQ-F2-10 · REQ-F3-02 · TST-F2-021 · TST-F2-023 · TST-F3-004 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · DES-D4-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -33,19 +33,20 @@ describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
   });
 
   it("TST-F2-021 un ejercicio sin ilustración todavía muestra la ficha igual, sin imagen ni error (negativo)", async () => {
-    // El primero de la biblioteca que no tiene ilustración propia, de fuente abierta ni para descargar aparte
-    // (desde la tercera tanda, D101, todos los de fuerza tienen alguna).
-    const sin = BIBLIOTECA.find(
-      (e) => ILUSTRACIONES[e.id] === undefined && ilustracionAbiertaDe(e.id) === undefined && !(e.id in APARTE),
-    )?.id;
-    if (sin === undefined)
-      throw new Error("todos los ejercicios tienen ilustración: este caso negativo necesita otro ejemplo");
-    render(<Ficha ejercicio={ej(sin)} perfil={perfil} bloqueados={[]} />);
+    // Desde la séptima tanda (TASK-D4-36) toda la biblioteca tiene alguna ilustración: el caso que queda sin dibujo
+    // es el de un ejercicio que no está en la biblioteca, como los propios.
+    for (const e of BIBLIOTECA)
+      expect(
+        ILUSTRACIONES[e.id] !== undefined || ilustracionAbiertaDe(e.id) !== undefined || e.id in APARTE,
+        `${e.id} quedó sin ilustración`,
+      ).toBe(true);
+    const propio = { ...ej("EJ-001"), id: "PROPIO-1", nombre: "Mi ejercicio propio" };
+    render(<Ficha ejercicio={propio} perfil={perfil} bloqueados={[]} />);
     // Espera a que cargue el chunk de la ilustración (si hubiera una, aparecería acá).
     await import("../../features/biblioteca/IlustracionFicha");
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByRole("img")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(ej(sin).nombre);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(propio.nombre);
   });
 
   it("TST-F2-021 el aviso de carga alta sigue antes que la ilustración", async () => {
@@ -125,6 +126,21 @@ describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
     const [a, b] = bandas.map((p) => p.getAttribute("d") ?? "");
     expect(a?.split(" L")[0]).toBe(b?.split(" L")[0]);
     expect(a).not.toBe(b);
+  });
+
+  it("TST-F2-021 el palo en la espalda se dibuja con el color del equipo y acompaña la inclinación del tronco", () => {
+    const bisagra = ILUSTRACIONES["EJ-111"];
+    if (bisagra === undefined) throw new Error("falta EJ-111");
+    const { container } = render(
+      <IlustracionEjercicio nombre="Bisagra con palo en la espalda" ilustracion={bisagra} />,
+    );
+    const palos = [...screen.getByTestId("ilustracion-quieta").querySelectorAll('path[stroke="var(--acento)"]')].map(
+      (p) => p.getAttribute("d") ?? "",
+    );
+    expect(palos).toHaveLength(2);
+    expect(palos[0]).not.toBe(palos[1]);
+    for (const camino of container.querySelectorAll("path"))
+      expect(camino.getAttribute("d")).not.toMatch(/NaN|Infinity/);
   });
 
   it("TST-F3-004 el aro de las guías acompaña a la figura y el punto de puntaje lleva su número (D104)", () => {

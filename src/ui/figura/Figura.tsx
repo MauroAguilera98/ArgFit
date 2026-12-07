@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · TASK-D4-32 · TASK-D4-33 · TASK-D4-34 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · TASK-D4-32 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · DES-D4-06
 // Dibujo de una ilustración (DES-D4-06): la figura en SVG con su equipo, y el componente que alterna inicio y final
 // (D56). Con "reducir movimiento" se ven las dos quietas, una al lado de la otra: lo decide tema.css, sin JavaScript.
 import type { ReactNode } from "react";
@@ -17,6 +17,8 @@ export type Equipo =
   | { readonly tipo: "tabla"; readonly de: Punto; readonly a: Punto }
   /** La plataforma de una prensa: acompaña la planta del pie del lado cercano. */
   | { readonly tipo: "plataforma" }
+  /** Un palo pegado a la espalda, de la cabeza a la cadera: acompaña la inclinación del tronco. */
+  | { readonly tipo: "palo"; readonly en: "espalda" }
   /** Marca de las guías de los tests (D104): un aro fino alrededor de una parte del cuerpo; acompaña a la figura en cada pose. */
   | { readonly tipo: "aro"; readonly en: ParteMarcada; readonly radio: number }
   /** Marca de las guías de los tests (D104): un punto chico donde empieza un puntaje, con su número al lado. */
@@ -184,6 +186,19 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
           <path key={clave} d={linea(e.de, e.a)} stroke="var(--acento)" strokeWidth={6} strokeLinecap="round" />,
         );
         break;
+      case "palo": {
+        const largo = Math.hypot(ps.hombro[0] - ps.cadera[0], ps.hombro[1] - ps.cadera[1]) || 1;
+        const eje: Punto = [(ps.hombro[0] - ps.cadera[0]) / largo, (ps.hombro[1] - ps.cadera[1]) / largo];
+        const atras: Punto = [eje[1], -eje[0]];
+        const en = (t: number): Punto => [
+          ps.cadera[0] + eje[0] * t + atras[0] * 12,
+          ps.cadera[1] + eje[1] * t + atras[1] * 12,
+        ];
+        piezas.push(
+          <path key={clave} d={linea(en(-8), en(70))} stroke="var(--acento)" strokeWidth={3} strokeLinecap="round" />,
+        );
+        break;
+      }
       case "plataforma": {
         // Perpendicular a la canilla, apoyada en la planta: la planta mira hacia donde empuja la pierna.
         const { medio, punta, extremo } = ps.pierna;
