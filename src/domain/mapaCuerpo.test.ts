@@ -50,5 +50,13 @@ describe("nivelesCuerpo (DES-F10-05)", () => {
     ]);
     expect(raro.Pecho).toBe(0);
     expect(raro.Core).toBe(3);
+    const noFinito = nivelesCuerpo([
+      { grupo: "Pecho", series: Number.NaN },
+      { grupo: "Espalda", series: Number.POSITIVE_INFINITY },
+      { grupo: "Core", series: 2 },
+    ]);
+    expect(noFinito.Pecho).toBe(0);
+    expect(noFinito.Espalda).toBe(0);
+    expect(noFinito.Core).toBe(3);
   });
 });

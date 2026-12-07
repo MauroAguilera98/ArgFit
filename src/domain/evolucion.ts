@@ -506,7 +506,10 @@ export const NIVELES_CUERPO = 3;
  * dice qué falta ni qué conviene.
  */
 export function nivelesCuerpo(grupos: readonly SeriesDeGrupo[]): Record<GrupoCuerpo, NivelCuerpo> {
-  const series = (g: GrupoCuerpo) => Math.max(0, grupos.find((x) => x.grupo === g)?.series ?? 0);
+  const series = (g: GrupoCuerpo) => {
+    const n = grupos.find((x) => x.grupo === g)?.series ?? 0;
+    return Number.isFinite(n) ? Math.max(0, n) : 0;
+  };
   const maximo = Math.max(0, ...GRUPOS_CUERPO.map(series));
   const nivel = (n: number): NivelCuerpo =>
     n <= 0 || maximo <= 0 ? 0 : (Math.min(NIVELES_CUERPO, Math.ceil((NIVELES_CUERPO * n) / maximo)) as NivelCuerpo);
