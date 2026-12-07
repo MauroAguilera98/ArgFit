@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.3.0
 ---
 
 # F9 · Mis datos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F9, P2, P3, PAR-67). Es código crítico (`CLAUDE.md`): toca datos personales y de salud, la persistencia local y sus migraciones.
 
-Changelog: 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -19,6 +19,8 @@ Changelog: 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Re
 ### REQ-F9-01 · Exportar todo · Must
 
 EL SISTEMA DEBE exportar, en 3 toques o menos desde cualquier pantalla principal (P2), un único archivo con todos los datos de la persona (perfil, cuestionario de aptitud, zonas, tests, rutinas, ejercicios propios, sesiones, series, misiones, pausas y logros) en un formato de texto abierto y documentado, con la versión del esquema de datos y la fecha en el nombre. Antes de guardarlo, EL SISTEMA DEBE avisar que el archivo contiene datos de salud. Con 1 año de datos, el archivo DEBE estar listo en menos de 3 s.
+
+CUANDO el archivo se guardó, EL SISTEMA DEBE mostrar una confirmación con el nombre real del archivo y un botón para volver a Mis datos (D75); NO DEBE decir que se exportó si no se entregó el archivo. SI falla, ENTONCES EL SISTEMA DEBE decirlo y dejar reintentar.
 
 #### TST-F9-001 · feliz
 Dado 1 año de datos (200 sesiones y 5.000 series)
@@ -33,7 +35,7 @@ Entonces no se genera ningún archivo
 
 ### REQ-F9-02 · Importar · Must
 
-CUANDO la persona importa un archivo exportado, EL SISTEMA DEBE validarlo entero antes de tocar nada y, con una confirmación que diga que reemplaza todos los datos actuales, reemplazarlos de una sola vez `[SUPUESTO: reemplazar, no mezclar; mezclar dos historiales puede duplicar sesiones]`. SI el archivo es inválido, está incompleto o es de una versión de esquema más nueva que la de la app, ENTONCES EL SISTEMA DEBE rechazarlo sin cambiar ningún dato y decir por qué. Un archivo de una versión más vieja se migra (REQ-F9-06). Medida: exportar e importar da exactamente los mismos datos.
+CUANDO la persona importa un archivo exportado, EL SISTEMA DEBE validarlo entero antes de tocar nada y, con una confirmación que diga que reemplaza todos los datos actuales, reemplazarlos de una sola vez `[SUPUESTO: reemplazar, no mezclar; mezclar dos historiales puede duplicar sesiones]`. SI el archivo es inválido, está incompleto o es de una versión de esquema más nueva que la de la app, ENTONCES EL SISTEMA DEBE rechazarlo sin cambiar ningún dato, decir por qué y ofrecer "Elegir otro archivo" y "Cancelar" (D75). Un archivo de una versión más vieja se migra (REQ-F9-06). Medida: exportar e importar da exactamente los mismos datos.
 
 #### TST-F9-003 · feliz
 Dado un archivo exportado de otro celular
@@ -55,6 +57,24 @@ Entonces ve que tiene que actualizar la app y sus datos no cambian
 Dado un import en curso
 Cuando la pestaña se cierra a mitad
 Entonces al volver están los datos anteriores completos o los nuevos completos, nunca una mezcla
+
+#### TST-F9-024 · feliz
+Dado una persona que exporta y acepta el aviso de datos de salud
+Cuando el archivo se guarda
+Entonces ve "Datos exportados" con el nombre del archivo (por ejemplo `argfit-datos-e1-2026-12-07.json`)
+Y un botón "Volver a Mis datos"
+
+#### TST-F9-025 · negativo
+Dado una persona que exporta
+Cuando cancela el guardado o el guardado falla
+Entonces no ve "Datos exportados"
+Y si falló ve un aviso con la opción de reintentar
+
+#### TST-F9-026 · negativo
+Dado una persona que elige un archivo inválido
+Cuando la app lo rechaza
+Entonces ve el motivo, que sus datos no cambiaron y los botones "Elegir otro archivo" y "Cancelar"
+Y no ve ningún mensaje de éxito
 
 ### REQ-F9-03 · Borrar todo · Must
 
