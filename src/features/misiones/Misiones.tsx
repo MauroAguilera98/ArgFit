@@ -4,8 +4,12 @@
 // abrirlo o cerrarlo es solo de la pantalla y no toca ninguna misión.
 import { useId, useState } from "react";
 import { CATALOGO_MISIONES, textoDeMision } from "../../domain/misiones";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { IconoChevronAbajo } from "../../ui/Iconos";
 import { boton, lista } from "../estilos";
+
+/** [SUPUESTO] Cuando `alMarcar` devuelve `false`: la misión ya no está en la lista de hoy (cambió el día o no corresponde). */
+export const MENSAJE_MISION_NO_DISPONIBLE = "Esa misión ya no está disponible. Mirá la lista de hoy.";
 
 export type MisionVista = { id: string; cumplida: boolean };
 
@@ -13,12 +17,14 @@ type Props = {
   misiones: readonly MisionVista[];
   /** Zona de M02 y M14 (D41), o null. */
   zona: string | null;
+  /** Devuelve `false` si la marca se rechazó (por ejemplo, la lista ya es de otro día). */
   alMarcar: (id: string) => Promise<unknown>;
 };
 
 export function Misiones({ misiones, zona, alMarcar }: Props) {
   const [ocupada, setOcupada] = useState<string | null>(null);
   const [abierto, setAbierto] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
   const idBoton = useId();
   const idPanel = useId();
   if (misiones.length === 0) return null;
@@ -59,8 +65,12 @@ export function Misiones({ misiones, zona, alMarcar }: Props) {
                     aria-label={`Marcar como hecha: ${texto}`}
                     onClick={async () => {
                       setOcupada(m.id);
+                      setAviso(null);
                       try {
-                        await alMarcar(m.id);
+                        if ((await alMarcar(m.id)) === false) setAviso(MENSAJE_MISION_NO_DISPONIBLE);
+                      } catch {
+                        // Sin detalle del error (DES-D1-05): solo el aviso genérico.
+                        setAviso(MENSAJE_ERROR_GUARDAR);
                       } finally {
                         setOcupada(null);
                       }
@@ -74,6 +84,7 @@ export function Misiones({ misiones, zona, alMarcar }: Props) {
             );
           })}
         </ul>
+        {aviso !== null && <p role="alert">{aviso}</p>}
       </section>
     </div>
   );
