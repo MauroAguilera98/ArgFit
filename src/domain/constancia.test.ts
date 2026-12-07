@@ -91,5 +91,7 @@ describe("constancia de un vistazo (REQ-F10-11)", () => {
     expect(vacio.diasEntrenados).toBe(0);
     expect(pintados(vacio)).toEqual([]);
     expect(constancia([], VIERNES, 0).semanas).toHaveLength(1);
+    expect(constancia([], VIERNES, Number.POSITIVE_INFINITY).semanas).toHaveLength(12);
+    expect(constancia([], VIERNES, Number.NaN).semanas).toHaveLength(12);
   });
 });

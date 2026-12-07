@@ -461,7 +461,7 @@ export const SEMANAS_CONSTANCIA = 12;
 export function constancia(sesiones: readonly Sesion[], ahoraEf: number, semanas = SEMANAS_CONSTANCIA): Constancia {
   const hoy = diaLogico(ahoraEf);
   const lunesActual = semanaDe(ahoraEf);
-  const cantidad = Math.max(1, Math.floor(semanas));
+  const cantidad = Number.isFinite(semanas) ? Math.max(1, Math.floor(semanas)) : SEMANAS_CONSTANCIA;
   const porDia = new Map<DiaLogico, "fuerza" | "movilidad">();
   for (const s of sesiones) {
     if (s.estado !== "completa") continue;
