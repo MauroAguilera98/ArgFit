@@ -45,7 +45,7 @@ export function Resumen({ datos }: { datos: DatosResumen }) {
     <main style={pantalla} className="resumen-cierre">
       <h1>Sesión terminada</h1>
       <section className="tarjeta resumen-cierre-estado" aria-label="Estado de la sesión">
-        <p role="status">
+        <p role="status" className="resumen-cierre-texto">
           {datos.completa ? "Sesión completa" : "Sesión incompleta"}: {datos.hechas} de {datos.planificadas} {unidad}.
         </p>
         <div

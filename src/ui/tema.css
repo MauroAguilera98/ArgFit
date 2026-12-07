@@ -2504,7 +2504,7 @@ section.aviso-eliminar h3 {
   gap: 8px;
 }
 
-.resumen-cierre-estado > p {
+.resumen-cierre-texto {
   margin: 0;
   font-weight: 700;
 }
