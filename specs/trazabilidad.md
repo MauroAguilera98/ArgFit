@@ -204,7 +204,7 @@ Totales: 153 REQ · 72 DES · 411 TST (380 con test en el código) · 88 TASK.
 | TST-F1-029 | REQ-F1-11 | feliz | TASK-F1-02 | e2e/inicio.spec.ts |
 | TST-F1-030 | REQ-F1-11 | negativo | TASK-F1-02 | e2e/inicio.spec.ts |
 | TST-F1-031 | REQ-F1-12 | feliz | TASK-F1-01 | src/features/inicio/inicio.test.tsx |
-| TST-F1-032 | REQ-F1-12 | negativo | TASK-F1-01 | src/data/inicio.test.ts, src/features/inicio/inicio.test.tsx |
+| TST-F1-032 | REQ-F1-12 | negativo | TASK-F1-01 | src/data/inicio.test.ts, src/features/inicio/inicio.test.tsx, e2e/borrar-todo.spec.ts, e2e/inicio.spec.ts |
 | TST-F1-033 | REQ-F1-13 | feliz | TASK-D4-04, TASK-D4-12 | src/features/datos/selectorTema.test.tsx, src/ui/tema.test.ts |
 | TST-F1-034 | REQ-F1-13 | negativo | TASK-D4-04 | src/features/datos/selectorTema.test.tsx, src/ui/tema.test.ts |
 | TST-F1-035 | REQ-F1-14 | feliz | TASK-D4-17, TASK-F1-05 | src/features/inicio/inicio.test.tsx |
