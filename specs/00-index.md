@@ -1,5 +1,5 @@
 ---
-version: 0.1.65
+version: 0.1.66
 ---
 
 # Mapa de specs
@@ -15,7 +15,7 @@ version: 0.1.65
 | `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.7.0 | aprobado |
 | `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.7.0 | aprobado |
 | `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.4.0 | aprobado |
-| `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.2.0 | aprobado |
+| `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.3.0 | aprobado |
 | `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.2.0 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.2.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.3.1 | aprobado |
@@ -31,8 +31,8 @@ version: 0.1.65
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.3.0 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.1.1 | aprobado |
-| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.12.0 | aprobado |
-| `specs/tareas/00-lotes.md` | 4 Tareas | 0.20.0 | aprobado |
+| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.13.0 | aprobado |
+| `specs/tareas/00-lotes.md` | 4 Tareas | 0.21.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.1.4 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.4.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.2.0 | aprobado |
@@ -44,7 +44,7 @@ version: 0.1.65
 | `specs/tareas/F10-evolucion-tareas.md` | 4 Tareas | 0.2.1 | aprobado |
 | `specs/tareas/F11-logros-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
 | `specs/tareas/F12-suscripcion-tareas.md` | 4 Tareas (post-MVP) | 0.1.1 | aprobado |
-| `specs/tareas/F9-prueba-tareas.md` | 4 Tareas (grupo de prueba) | 0.1.1 | aprobado |
+| `specs/tareas/F9-prueba-tareas.md` | 4 Tareas (grupo de prueba) | 0.2.0 | aprobado |
 | `specs/tareas/D4-diseno-tareas.md` | 4 Tareas (diseño e ilustraciones) | 0.8.0 | para revisar |
 | `specs/tareas/` | 4 Tareas | — | sin empezar |
 | `specs/trazabilidad.md` | generado (`npm run specs:matriz`) | — | — |
