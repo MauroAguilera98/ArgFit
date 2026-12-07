@@ -702,6 +702,14 @@ describe("importar (DES-D2-04)", () => {
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "zonasSensibles" },
     ],
     [
+      "preguntas del perfil respondidas y ninguna fila de perfil",
+      (a) => {
+        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["experiencia"] } });
+        a.datos.perfil = [];
+      },
+      { codigo: "ARGFIT-D2-REFERENCIA", tabla: "meta", id: "inicio", campo: "respondidas" },
+    ],
+    [
       "minutos por sesión negativos",
       poner("perfil", "minutosPorSesion", -1),
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "minutosPorSesion" },
@@ -825,6 +833,17 @@ describe("importar (DES-D2-04)", () => {
     await importarTexto(db, JSON.stringify(archivo));
     expect((await db.meta.get("inicio"))?.valor).toMatchObject({ respondidas });
   });
+
+  it.each([null, "x", 3, [], { respondidas: null }, { aviso: null, respondidas: [] }])(
+    "TST-F9-003 sin perfil y con un `meta.inicio` sin preguntas respondidas (%j) el archivo se acepta",
+    async (valor) => {
+      const archivo = clonar();
+      (archivo.datos.meta as unknown[]).push({ clave: "inicio", valor });
+      archivo.datos.perfil = [];
+      await importarTexto(db, JSON.stringify(archivo));
+      expect(await db.perfil.count()).toBe(0);
+    },
+  );
 
   it("TST-F9-003 un `meta.inicio` con otra forma no rompe la importación: sin lista de respondidas no hay cruce", async () => {
     const archivo = clonar();

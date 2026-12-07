@@ -3,7 +3,7 @@
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
 import { esIdMision } from "../domain/misiones";
-import { EQUIPOS_EN_CASA, NIVELES, OBJETIVOS, SEXOS, ZONA_NINGUNA } from "../domain/puedeEntrenar";
+import { CAMPOS_PERFIL, EQUIPOS_EN_CASA, NIVELES, OBJETIVOS, SEXOS, ZONA_NINGUNA } from "../domain/puedeEntrenar";
 import { reconstruirPuntajes } from "../domain/puntajes";
 import type { Atributo, Serie } from "../domain/tipos";
 import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
@@ -280,6 +280,10 @@ function validarRangosV1(datos: DatosPorTabla): void {
   const inicio = (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "inicio")?.valor;
   const lista = esObjeto(inicio) ? inicio.respondidas : undefined;
   const respondidas: unknown[] = Array.isArray(lista) ? lista : [];
+  // Preguntas del perfil respondidas sin fila de perfil: la app crearía un perfil vacío y lo daría por terminado.
+  if (datos.perfil.length === 0 && respondidas.some((c) => (CAMPOS_PERFIL as readonly unknown[]).includes(c))) {
+    throw new ErrorImportacion("ARGFIT-D2-REFERENCIA", { tabla: "meta", id: "inicio", campo: "respondidas" });
+  }
   for (const p of datos.perfil as {
     id: string;
     objetivo: string;
