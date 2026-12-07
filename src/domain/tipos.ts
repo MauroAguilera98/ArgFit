@@ -1,4 +1,4 @@
-// REQ-F9-06 · REQ-F8-08 · REQ-F7-05 · REQ-F6-12 · TST-F8-019 · TST-F9-013 · TST-F7-013 · TST-F6-041 · TASK-D2-01 · TASK-D3-01 · TASK-D3-03 · TASK-F2-01 · TASK-F1-01
+// REQ-F9-06 · REQ-F8-08 · REQ-F7-05 · REQ-F6-12 · TST-F8-019 · TST-F9-013 · TST-F7-013 · TST-F6-041 · TASK-D2-01 · TASK-D3-01 · TASK-D3-03 · TASK-F2-01 · TASK-F1-01 · TASK-D3-09
 // Tipos compartidos de las filas guardadas (DES-D2-01). Solo hechos: XP, nivel, racha y logros se calculan (DES-D1-03).
 // [SUPUESTO] El diseño enumera qué guarda cada tabla pero no cada campo; los nombres y tipos de abajo salen de esa
 // descripción y las TASK de cada feature los afinan (con su migración si cambia el almacenamiento).
@@ -351,7 +351,10 @@ export type Sugerencia = {
     relojAtrasado: boolean;
     /** Hubo dolor en un ejercicio que no está en `contexto.patrones`: por prudencia frena todos los patrones (fail-closed). */
     dolorSinPatron: boolean;
+    /** Días desde la última sesión terminada del patrón, con cualquier ejercicio (null si no hay). */
     diasSinPatron: number | null;
+    /** Días desde la última sesión terminada del ejercicio (PAR-37, D77); null o ausente sin sesiones previas. */
+    diasSinEjercicio?: number | null;
     bajadas: BajadaCarga[];
   };
   /** Carga máxima por sesión y por semana (centésimas de kg), o null si no hay carga base. */

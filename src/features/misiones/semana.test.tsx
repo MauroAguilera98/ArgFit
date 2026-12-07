@@ -1,4 +1,4 @@
-// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03
+// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -174,6 +174,27 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     render(<Pausas {...p} />);
     fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
     expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(p.alDeclarar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F8-016 una pausa que pasa el tope de 4 semanas cada 8 muestra el mensaje con la semana desde la que se puede y no se guarda", () => {
+    const vieja: Pausa = {
+      id: "vieja",
+      semanaDesde: "2026-10-26",
+      semanaHasta: "2026-11-16",
+      motivo: "",
+      terminoAntes: false,
+    };
+    const p = {
+      ...props(),
+      pausas: [vieja],
+      validar: (x: Parameters<typeof validarPausa>[0]) => validarPausa(x, [vieja], local(2026, 12, 2)),
+    };
+    render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
+    const alerta = screen.getByRole("alert");
+    expect(alerta).toHaveTextContent(/hasta 4 semanas de pausa cada 8/);
+    expect(alerta).toHaveTextContent(/desde el 2026-12-21/);
     expect(p.alDeclarar).not.toHaveBeenCalled();
   });
 

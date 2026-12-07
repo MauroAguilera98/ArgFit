@@ -1,4 +1,4 @@
-// REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10
+// REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
 
@@ -106,4 +106,84 @@ test("TST-F4-054 'Empezar' en otra rutina la vuelve el plan activo y las sesione
   const planes = (await leerFilas(page, "plan")).sort((a, b) => Number(a.desde) - Number(b.desde));
   expect(planes.at(-1)?.diasSemana).toEqual([3]);
   expect(planes.at(-1)?.diasMovilidad).toBeUndefined();
+});
+
+test("TST-F4-080 TST-F4-081 TST-F4-082 TST-F4-083 duplicar una rutina y eliminar la copia con confirmación sin tocar sesiones ni el plan activo", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  for (const [nombre, ejercicio] of [
+    ["Primera", "Press banca con barra"],
+    ["Segunda", "Sentadilla trasera con barra"],
+  ] as const) {
+    await page.goto("/plan/rutina");
+    await page.getByRole("button", { name: /^En blanco/ }).click();
+    await page.getByLabel("Nombre de la rutina").fill(nombre);
+    await page.getByRole("button", { name: "Añadir ejercicios" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: `Añadir ${ejercicio}` })
+      .click();
+    await page.getByRole("dialog").getByRole("button", { name: "Listo" }).click();
+    await page.getByRole("button", { name: "Guardar rutina" }).click();
+    await expect(page.getByRole("heading", { name: "Rutina guardada" })).toBeVisible();
+  }
+  await page.getByRole("link", { name: "Volver a Mis rutinas" }).click();
+  const tarjeta = (nombre: string) =>
+    page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: nombre, exact: true }) });
+  const sesionesAntes = await leerFilas(page, "sesiones");
+  const planesAntes = await leerFilas(page, "plan");
+
+  // La activa ("Segunda") ofrece "Duplicar" y no "Eliminar"; Escape cierra el menú.
+  const masSegunda = page.getByRole("button", { name: "Más acciones de Segunda" });
+  const caja = await masSegunda.boundingBox();
+  expect(Math.min(caja?.width ?? 0, caja?.height ?? 0)).toBeGreaterThanOrEqual(44);
+  await masSegunda.click();
+  await expect(page.getByRole("menuitem", { name: "Duplicar" })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: "Eliminar" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(masSegunda).toBeFocused();
+
+  // Duplicar "Primera": la copia aparece, no es la activa, y el plan no cambia.
+  await page.getByRole("button", { name: "Más acciones de Primera" }).click();
+  await page.getByRole("menuitem", { name: "Duplicar" }).click();
+  await expect(page.getByRole("status")).toContainText("Se creó Primera (copia)");
+  await expect(page.getByRole("listitem")).toHaveCount(3);
+  await expect(tarjeta("Primera (copia)")).toContainText("1 día por semana");
+  await expect(tarjeta("Primera (copia)")).not.toContainText("Plan activo");
+  await expect(tarjeta("Segunda")).toContainText("Plan activo");
+  expect(await leerFilas(page, "plan")).toEqual(planesAntes);
+
+  // Eliminar la copia: Cancelar no borra nada; confirmar la saca y el foco vuelve al título.
+  await page.getByRole("button", { name: "Más acciones de Primera (copia)" }).click();
+  await page.getByRole("menuitem", { name: "Eliminar" }).click();
+  const aviso = page.getByRole("alertdialog", { name: "¿Eliminar Primera (copia)?" });
+  await expect(aviso).toContainText("Tus sesiones ya registradas no cambian.");
+  await expect(aviso.getByRole("button", { name: "Cancelar" })).toBeFocused();
+  // Con el aviso abierto, el resto queda inerte: un toque en "Empezar" de esa misma rutina no llega y no se enfoca.
+  const empezarCopia = page.getByRole("button", { name: "Empezar Primera (copia)", exact: true });
+  await empezarCopia.click({ force: true });
+  await expect(aviso).toBeVisible();
+  // Abrir el aviso borró el anuncio de la copia: un "Empezar" que llegara anunciaría el plan nuevo.
+  await expect(page.getByRole("status")).toHaveCount(0);
+  expect(await leerFilas(page, "plan")).toEqual(planesAntes);
+  expect(await empezarCopia.evaluate((b) => (b as HTMLElement).focus() ?? document.activeElement === b)).toBe(false);
+  await aviso.getByRole("button", { name: "Cancelar" }).click();
+  await expect(aviso).toHaveCount(0);
+  await expect(page.getByRole("listitem")).toHaveCount(3);
+
+  await page.getByRole("button", { name: "Más acciones de Primera (copia)" }).click();
+  await page.getByRole("menuitem", { name: "Eliminar" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Eliminar rutina" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("heading", { level: 1, name: "Mis rutinas" })).toBeFocused();
+  await expect(tarjeta("Primera")).toBeVisible();
+  await expect(tarjeta("Segunda")).toContainText("Plan activo");
+
+  const ancho = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(ancho[0]).toBeLessThanOrEqual(ancho[1] ?? 0);
+  expect(await leerFilas(page, "sesiones")).toEqual(sesionesAntes);
+  expect(await leerFilas(page, "plan")).toEqual(planesAntes);
+  expect((await leerFilas(page, "rutinas")).filter((r) => r.origen === "propia")).toHaveLength(2);
 });

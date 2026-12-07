@@ -1,4 +1,4 @@
-// REQ-F9-02 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04
+// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
 import { esIdMision } from "../domain/misiones";
@@ -353,10 +353,12 @@ function validarRangosV1(datos: DatosPorTabla): void {
 
 /**
  * Esquema actual (DES-D2-04 paso 4): ids únicos por tabla, referencias (series → sesiones, plan → versiones de rutina,
- * versiones → rutinas; el id de serie de un bloqueo no se exige), como máximo una sesión en curso y los rangos de PAR-40 y
- * de cada tabla. Dice qué dato y dónde, sin el valor.
- * `[SUPUESTO]` Solo se exigen las referencias que la spec nombra más las de rutinas y plan: la app nunca borra una rutina
- * ni una versión, así que un plan huérfano solo sale de un archivo roto y dejaría la app "sin plan" tras pisar los datos.
+ * versión del plan vigente → rutina; el id de serie de un bloqueo no se exige), como máximo una sesión en curso y los
+ * rangos de PAR-40 y de cada tabla. Dice qué dato y dónde, sin el valor.
+ * `[SUPUESTO]` Solo se exigen las referencias que la spec nombra más las de rutinas y plan: la app nunca borra una
+ * versión, así que un plan huérfano solo sale de un archivo roto y dejaría la app "sin plan" tras pisar los datos.
+ * `[SUPUESTO TASK-F4-13]` Eliminar una rutina (REQ-F4-25) deja sus versiones sin rutina; nunca es la del plan vigente,
+ * así que solo esa se exige.
  */
 export const validarActualV1: Validador = (datos) => {
   validarFormaV1(datos);
@@ -398,15 +400,25 @@ export const validarActualV1: Validador = (datos) => {
   }
   const idsRutina = new Set((datos.rutinas as { id: string }[]).map((r) => r.id));
   const versiones = datos.versionesRutina as { id: string; rutinaId: string }[];
-  for (const v of versiones) {
-    if (!idsRutina.has(v.rutinaId))
-      throw new ErrorImportacion("ARGFIT-D2-REFERENCIA", { tabla: "versionesRutina", id: v.id, campo: "rutinaId" });
-  }
   const idsVersion = new Set(versiones.map((v) => v.id));
-  for (const p of datos.plan as { id: string; versionRutinaId: string }[]) {
+  const planes = datos.plan as { id: string; desde: number; versionRutinaId: string }[];
+  for (const p of planes) {
     if (!idsVersion.has(p.versionRutinaId))
       throw new ErrorImportacion("ARGFIT-D2-REFERENCIA", { tabla: "plan", id: p.id, campo: "versionRutinaId" });
   }
+  // La versión del plan vigente (el `desde` mayor; si empatan, el id mayor, como lo ordena el índice) tiene su rutina:
+  // sin ella la app quedaría "sin plan". Las demás pueden no tenerla: eliminar una rutina deja sus versiones (REQ-F4-25).
+  const vigente = planes.reduce<(typeof planes)[number] | undefined>(
+    (m, p) => (m === undefined || p.desde > m.desde || (p.desde === m.desde && p.id > m.id) ? p : m),
+    undefined,
+  );
+  const delVigente = versiones.find((v) => v.id === vigente?.versionRutinaId);
+  if (delVigente !== undefined && !idsRutina.has(delVigente.rutinaId))
+    throw new ErrorImportacion("ARGFIT-D2-REFERENCIA", {
+      tabla: "versionesRutina",
+      id: delVigente.id,
+      campo: "rutinaId",
+    });
   for (const t of datos.tests as { id: string; pesoCorporal: number | null }[]) {
     if (t.pesoCorporal !== null && !entre(t.pesoCorporal, 30, 250)) {
       throw new ErrorImportacion("ARGFIT-D2-RANGO", { tabla: "tests", id: t.id, campo: "pesoCorporal" });

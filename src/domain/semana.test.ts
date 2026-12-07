@@ -1,4 +1,4 @@
-// REQ-F4-18 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TASK-D3-08
+// REQ-F4-18 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TST-F8-026 · TST-F8-027 · TASK-D3-08 · TASK-D3-10
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
@@ -265,12 +265,96 @@ describe("pausas declaradas (PAR-56, REQ-F8-06)", () => {
     if (!choca.ok) expect(choca.codigo).toBe("superpuesta");
   });
 
-  it("TST-F8-016 una pausa de 4 semanas que ya terminó no impide declarar otra la semana siguiente", () => {
+  it("TST-F8-016 una pausa de 4 semanas que ya terminó: otra enseguida se rechaza y dice desde qué semana se puede (D77)", () => {
     const vieja = pausa("2026-10-26", "2026-11-16", "vieja");
-    // Terminó el 16/11; hoy estamos en la semana del 30/11 y la nueva empieza justo la semana siguiente a la vieja.
-    expect(validarPausa(pausa("2026-11-30", "2026-12-07", "nueva"), [vieja], AHORA)).toEqual({ ok: true });
-    // Editar la misma pausa no choca consigo misma.
+    // Terminó el 16/11; hoy estamos en la semana del 30/11. Una de 2 semanas desde ya deja 6 en pausa entre el 26/10 y el
+    // 14/12. A mano: desde el 14/12 el tramo 2/11–21/12 tendría 3 + 2 = 5; desde el 21/12 todo tramo tiene 4 o menos.
+    const r = validarPausa(pausa("2026-11-30", "2026-12-07", "nueva"), [vieja], AHORA);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.codigo).toBe("tope");
+      expect(r.motivo).toMatch(/hasta 4 semanas de pausa cada 8/);
+      expect(r.motivo).toContain("2026-12-21");
+    }
+    expect(validarPausa(pausa("2026-12-14", "2026-12-21", "nueva"), [vieja], AHORA).ok).toBe(false);
+    expect(validarPausa(pausa("2026-12-21", "2026-12-28", "nueva"), [vieja], AHORA)).toEqual({ ok: true });
+    // Editar la misma pausa no choca consigo misma ni se cuenta dos veces.
     expect(validarPausa(vieja, [vieja], new Date(2026, 9, 27, 12).getTime())).toEqual({ ok: true });
+  });
+
+  it("TST-F8-026 una pausa de 4 semanas que terminó hace 4 semanas: otra de 4 se permite; con 3 semanas libres, no", () => {
+    const vieja = pausa("2026-10-26", "2026-11-16", "vieja");
+    const hoy = new Date(2026, 11, 23, 12).getTime(); // miércoles 23/12: libres 23/11, 30/11, 7/12 y 14/12
+    expect(validarPausa(pausa("2026-12-21", "2027-01-11", "nueva"), [vieja], hoy)).toEqual({ ok: true });
+    const r = validarPausa(pausa("2026-12-14", "2027-01-04", "nueva"), [vieja], new Date(2026, 11, 16, 12).getTime());
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.codigo).toBe("tope");
+      expect(r.motivo).toContain("2026-12-21");
+    }
+  });
+
+  it("TST-F8-027 una pausa de 1 semana que terminó la semana pasada: una de 3 se permite y una de 4 se rechaza", () => {
+    const pasada = pausa("2026-11-23", "2026-11-23", "pasada");
+    expect(validarPausa(pausa("2026-11-30", "2026-12-14", "nueva"), [pasada], AHORA)).toEqual({ ok: true });
+    const r = validarPausa(pausa("2026-11-30", "2026-12-21", "nueva"), [pasada], AHORA);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.codigo).toBe("tope");
+      // A mano: desde el 21/12 el tramo 23/11–11/1 tendría 1 + 4 = 5; desde el 28/12 (4 semanas libres), 1 + 3 = 4.
+      expect(r.motivo).toContain("Podés declarar esta pausa desde el 2026-12-28");
+    }
+  });
+
+  it("TST-F8-027 cuentan también las pausas futuras, y una terminada antes solo hasta su semana real", () => {
+    const futura = pausa("2026-12-21", "2027-01-04", "futura"); // 3 semanas
+    expect(validarPausa(pausa("2026-11-30", "2026-12-07", "nueva"), [futura], AHORA).ok).toBe(false);
+    expect(validarPausa(pausa("2026-11-30", "2026-11-30", "nueva"), [futura], AHORA)).toEqual({ ok: true });
+    // Una de 4 semanas terminada antes al cabo de 1: cuenta 1 semana y deja declarar otra de 3 enseguida.
+    const cortada: Pausa = { ...pausa("2026-11-23", "2026-11-23", "cortada"), terminoAntes: true };
+    expect(validarPausa(pausa("2026-11-30", "2026-12-14", "nueva"), [cortada], AHORA)).toEqual({ ok: true });
+    // Editar una pausa ya guardada (mismo id) a 4 semanas no se suma a su versión anterior.
+    const guardada = pausa("2026-12-07", "2026-12-14", "guardada");
+    expect(validarPausa(pausa("2026-12-07", "2026-12-28", "guardada"), [guardada], AHORA)).toEqual({ ok: true });
+  });
+
+  it("TST-F8-027 propiedad: una pausa aceptada nunca deja más de 4 semanas en pausa en ningún tramo de 8", () => {
+    const semanaArb = fc.integer({ min: -12, max: 20 });
+    fc.assert(
+      fc.property(
+        fc.array(fc.tuple(semanaArb, fc.integer({ min: 1, max: 4 })), { maxLength: 4 }),
+        fc.integer({ min: 0, max: 16 }),
+        fc.integer({ min: 1, max: 4 }),
+        (previas, desde, largo) => {
+          // Pausas guardadas sin superponerse entre sí (como las deja la app).
+          const guardadas: Pausa[] = [];
+          for (const [i, [d, l]] of previas.entries()) {
+            const p = pausa(sumarDias(LUNES, 7 * d), sumarDias(LUNES, 7 * (d + l - 1)), `p${i}`);
+            if (guardadas.every((o) => o.semanaHasta < p.semanaDesde || p.semanaHasta < o.semanaDesde)) {
+              guardadas.push(p);
+            }
+          }
+          const nueva = pausa(sumarDias(LUNES, 7 * desde), sumarDias(LUNES, 7 * (desde + largo - 1)), "nueva");
+          const r = validarPausa(nueva, guardadas, AHORA);
+          const todas = r.ok ? [...guardadas, nueva] : guardadas;
+          const enPausa = (w: DiaLogico) => todas.some((p) => p.semanaDesde <= w && w <= p.semanaHasta);
+          if (r.ok) {
+            for (let w = desde - 7; w <= desde + largo - 1; w++) {
+              let n = 0;
+              for (let k = 0; k < 8; k++) if (enPausa(sumarDias(LUNES, 7 * (w + k)))) n++;
+              expect(n).toBeLessThanOrEqual(4);
+            }
+          } else if (r.codigo === "tope") {
+            // El lunes que propone el mensaje es uno desde el que la misma pausa sí entra.
+            const sugerido = /desde el (\d{4}-\d{2}-\d{2})/.exec(r.motivo)?.[1];
+            expect(sugerido).toBeDefined();
+            const otra = pausa(sugerido as DiaLogico, sumarDias(sugerido as DiaLogico, 7 * (largo - 1)), "nueva");
+            expect(validarPausa(otra, guardadas, AHORA)).toEqual({ ok: true });
+          }
+        },
+      ),
+      { seed: 20261207 },
+    );
   });
 
   it("TST-F8-014 terminar antes cierra la pausa al final de la semana actual y las demás dejan de estar en pausa", () => {
@@ -292,6 +376,7 @@ describe("pausas declaradas (PAR-56, REQ-F8-06)", () => {
       validarPausa(pausa("2026-12-02", "2026-12-02"), [], AHORA),
       validarPausa(pausa("2026-12-07", "2026-11-30"), [], AHORA),
       validarPausa(pausa("2026-11-30", "2026-12-07"), [pausa("2026-12-07", "2026-12-14", "otra")], AHORA),
+      validarPausa(pausa("2026-11-30", "2026-12-07"), [pausa("2026-10-26", "2026-11-16", "otra")], AHORA),
     ];
     for (const r of casos) {
       expect(r.ok).toBe(false);

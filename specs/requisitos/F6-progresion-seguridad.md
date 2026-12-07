@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F6 · Progresión y seguridad (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.0).** Deriva de `specs/01-alcance.md` 0.4.0 (P1, P5, PAR-30 a PAR-40, PAR-43 a PAR-47, PAR-55, PAR-57). Todo lo de este archivo es consejo de salud: lo decide Mauro. Sin validación profesional todavía (PAR-45), así que ante la duda gana la opción más prudente.
 
-Changelog: 0.5.0 (2026-12-02) D36 y D37 respondidas por Mauro (a): REQ-F6-01. 0.4.0 (2026-12-02) D24: la referencia semanal es la carga con la que empezó la semana (TST-F6-051). D25: progresión de los ejercicios sin carga en kg en REQ-F6-02 (TST-F6-052). D27: los archivos importados con valores fuera de rango se rechazan (F9), así que TST-F6-042 pasa a un dato que ya estaba guardado. 0.3.0 (2026-12-02) D20 respondida (a): carga inicial sugerida según marca del test, nivel y zonas (REQ-F6-14, TST-F6-038, 039, 047 a 050). 0.2.1 (2026-12-02) D20 abierta: carga inicial sugerida según nivel o marcas; REQ-F6-14 sigue vigente hasta la respuesta. 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
+Changelog: 0.6.0 (2026-12-07) D77: REQ-F6-07 mide la pausa por ejercicio, con un escalón menos si el patrón se entrenó en los últimos 13 días (TST-F6-018 a 020 aclaran "sin entrenar ese patrón"; TST-F6-053 a 055 nuevos). 0.5.0 (2026-12-02) D36 y D37 respondidas por Mauro (a): REQ-F6-01. 0.4.0 (2026-12-02) D24: la referencia semanal es la carga con la que empezó la semana (TST-F6-051). D25: progresión de los ejercicios sin carga en kg en REQ-F6-02 (TST-F6-052). D27: los archivos importados con valores fuera de rango se rechazan (F9), así que TST-F6-042 pasa a un dato que ya estaba guardado. 0.3.0 (2026-12-02) D20 respondida (a): carga inicial sugerida según marca del test, nivel y zonas (REQ-F6-14, TST-F6-038, 039, 047 a 050). 0.2.1 (2026-12-02) D20 abierta: carga inicial sugerida según nivel o marcas; REQ-F6-14 sigue vigente hasta la respuesta. 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
 
 ## Historias de usuario
 
@@ -178,11 +178,11 @@ Entonces la carga sugerida no baja
 
 ### REQ-F6-07 · Regresión después de una pausa · Must
 
-CUANDO la persona vuelve a hacer un patrón después de 14 días o más sin registrarlo (contando días según PAR-55), EL SISTEMA DEBE sugerir para cada ejercicio de ese patrón su última carga menos 10 % (14 a 27 días), 20 % (28 a 55) o 30 % (56 o más), redondeada hacia abajo al paso del equipo (PAR-37). Las semanas de pausa declarada (PAR-56) cuentan como días sin entrenar para esta regla. Decisión de Mauro (D13): la pausa protege la racha, no la carga.
+CUANDO la persona vuelve a hacer un ejercicio después de 14 días o más sin registrarlo (contando días según PAR-55), EL SISTEMA DEBE sugerir su última carga menos 10 % (14 a 27 días), 20 % (28 a 55) o 30 % (56 o más), redondeada hacia abajo al paso del equipo (PAR-37). SI en los últimos 13 días la persona registró otro ejercicio del mismo patrón de movimiento, ENTONCES la bajada es un escalón menor: sin bajada (14 a 27 días), 10 % (28 a 55) o 20 % (56 o más). Las semanas de pausa declarada (PAR-56) cuentan como días sin entrenar para esta regla. Decisión de Mauro (D13): la pausa protege la racha, no la carga. Decisión de Mauro (D77): se mide por ejercicio y no por patrón.
 
 #### TST-F6-018 · feliz
 Dado un press banca con última carga de 60 kg y paso de 1,25 kg
-Cuando la persona lo vuelve a hacer 30 días después
+Cuando la persona lo vuelve a hacer 30 días después, sin haber entrenado ese patrón
 Entonces la carga sugerida es 47,5 kg
 
 #### TST-F6-019 · negativo
@@ -192,13 +192,28 @@ Entonces la carga sugerida es 60 kg (o la de REQ-F6-01)
 
 #### TST-F6-020 · borde
 Dado una sentadilla con última carga de 100 kg
-Cuando pasan exactamente 14, 28 y 56 días
+Cuando pasan exactamente 14, 28 y 56 días sin entrenar ese patrón
 Entonces las cargas sugeridas son 90, 80 y 70 kg
 
 #### TST-F6-021 · borde
 Dado una última sesión de piernas el lunes a las 23:30
 Cuando la persona entrena el lunes 14 días después a las 03:30
 Entonces cuentan 13 días (el día empieza a las 04:00) y no hay regresión
+
+#### TST-F6-053 · feliz
+Dado una sentadilla búlgara con última carga de 40 kg hace 70 días y una prensa de piernas (mismo patrón) registrada ayer
+Cuando la persona vuelve a hacer la búlgara
+Entonces la carga sugerida es 32 kg (20 % menos), no 40 kg ni 28 kg
+
+#### TST-F6-054 · negativo
+Dado un ejercicio que la persona rota cada 14 días y otro del mismo patrón registrado hace 7 días
+Cuando vuelve a hacer el primero
+Entonces no hay regresión por pausa
+
+#### TST-F6-055 · borde
+Dado un ejercicio con última carga de 100 kg hace 30 días
+Cuando el otro ejercicio del mismo patrón se registró hace 13 días, y cuando se registró hace 14 días
+Entonces las cargas sugeridas son 90 kg y 80 kg
 
 ### REQ-F6-08 · Zona sensible declarada · Must
 
