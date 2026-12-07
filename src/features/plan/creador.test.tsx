@@ -1,4 +1,4 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -109,6 +109,13 @@ describe("crear desde una división o en blanco (REQ-F4-20)", () => {
     expect(opciones).toHaveLength(DIVISIONES.length);
     elegir("En blanco");
     expect(secciones()).toHaveLength(1);
+  });
+
+  it("TST-F4-091 las tarjetas de división no dicen cuántos días tienen", () => {
+    montar();
+    const opciones = within(screen.getByRole("group", { name: "¿Cómo querés empezar?" })).getAllByRole("button");
+    for (const o of opciones) expect(o).not.toHaveTextContent(/\d+ días?/);
+    expect(screen.getByRole("button", { name: /^Empuje, tirón y pierna/ })).toBeInTheDocument();
   });
 
   it("TST-F4-057 cambiar de división con 2 ejercicios que se pierden avisa y pide confirmar; si cancela, sigue igual", () => {

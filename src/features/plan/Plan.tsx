@@ -1,7 +1,7 @@
 // REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
-import { type ReactNode, useId, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
 import { DIAS, type IdTipo } from "../../catalogo/plantillas";
@@ -49,8 +49,9 @@ import type {
   TestFisico,
   VersionRutina,
 } from "../../domain/tipos";
+import { Atajo } from "../../ui/Atajo";
 import { Goniometro } from "../../ui/Goniometro";
-import { IconoFlechaDerecha, IconoPersona, IconoPlanilla, IconoPulso, IconoTilde } from "../../ui/Iconos";
+import { IconoPersona, IconoPlanilla, IconoTilde } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { boton, lista, pantalla } from "../estilos";
 import { DiasRutina } from "./DiasRutina";
@@ -68,6 +69,8 @@ export type DatosPlan = {
   ahora: number;
   /** La sesión de fuerza de hoy: en curso, o terminada (completa o incompleta); null si no empezó (REQ-F4-16). */
   sesionDeHoy?: "en curso" | "terminada" | null;
+  /** Ya vio su personaje (marca local): "Seguir" no se lo ofrece de nuevo (D85). */
+  personajeVisto?: boolean;
   /** REQ-F4-17: sesiones de fuerza hechas y planificadas en la semana en curso (de `contarSemana`). */
   semanaActual?: { hechas: number; planificadas: number } | null;
   /** REQ-F4-18: los días lógicos de esta semana con una sesión de fuerza hecha (regla de F8, `sesionHecha`). */
@@ -110,23 +113,6 @@ function MarcaDeAlternativa({ id, experiencia }: { id: string; experiencia: stri
 const enlace = { display: "inline-block", minHeight: 44, lineHeight: "44px" } as const;
 
 /** Tarjeta-botón (DES-D4-14): enlace de 44 px o más con ícono, título, una línea que explica y flecha. */
-function Atajo({ href, icono, titulo, texto }: { href: string; icono: ReactNode; titulo: string; texto: string }) {
-  const idTexto = useId();
-  const idTitulo = useId();
-  return (
-    <Link href={href} className="atajo" aria-labelledby={idTitulo} aria-describedby={idTexto}>
-      <span className="atajo-icono">{icono}</span>
-      <span className="atajo-texto">
-        <strong id={idTitulo}>{titulo}</strong>
-        <small id={idTexto}>{texto}</small>
-      </span>
-      <span className="atajo-flecha">
-        <IconoFlechaDerecha />
-      </span>
-    </Link>
-  );
-}
-
 function ElegirTipo({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
   const { perfil } = datos;
   const [dias, setDias] = useState(diasValidos(perfil.diasPorSemana) ? perfil.diasPorSemana : 3);
@@ -289,18 +275,21 @@ export function pasoSiguiente(
   hayHoy: boolean,
   hayTests: boolean,
   sesionHoy: "en curso" | "terminada" | null = null,
+  personajeYaVisto = false,
 ): { href: string; texto: string } | null {
   if (!hayPlan) return null;
   if (sesionHoy === "en curso") return { href: "/sesion", texto: "Seguir: retomar la sesión de hoy" };
   if (hayHoy && sesionHoy === null) return { href: "/sesion", texto: "Seguir: empezar a entrenar" };
   if (!hayTests) return { href: "/evaluacion", texto: "Seguir: hacer el test de movilidad y postura" };
+  // Con el personaje ya visto no queda un paso que ofrecer: el botón no aparece (D85).
+  if (personajeYaVisto) return null;
   return { href: "/personaje", texto: "Seguir: ver mi personaje" };
 }
 
 function Seguir({ datos }: Pick<Props, "datos">) {
   const { vigente, ahora, tests, sesionDeHoy: estadoHoy = null } = datos;
   const hayHoy = vigente !== null && sesionDeHoy(ahora, vigente.plan) !== null;
-  const paso = pasoSiguiente(vigente !== null, hayHoy, tests.length > 0, estadoHoy);
+  const paso = pasoSiguiente(vigente !== null, hayHoy, tests.length > 0, estadoHoy, datos.personajeVisto === true);
   if (paso === null) return null;
   return (
     <>
@@ -523,22 +512,6 @@ export function Plan({ datos, servicios, avisos, alAceptarNueva }: Props) {
           <Seguir datos={datos} />
         </>
       )}
-      <nav aria-label="Atajos" className="atajos">
-        {vigente !== null && (
-          <Atajo
-            href={vigente.origen === "propia" ? "/plan/rutinas" : "/plan/rutina"}
-            icono={<IconoPlanilla />}
-            titulo="Mi rutina propia"
-            texto="Mirá, creá o editá tus rutinas."
-          />
-        )}
-        <Atajo
-          href="/evaluacion"
-          icono={<IconoPulso />}
-          titulo="Test de movilidad y postura"
-          texto="Medí cómo estás para armar tu calentamiento."
-        />
-      </nav>
     </main>
   );
 }

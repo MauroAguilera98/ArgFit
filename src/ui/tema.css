@@ -441,6 +441,8 @@ section[role="alert"] {
 
 /* Encabezado y navegación (DES-D4-03) */
 .encabezado {
+  box-sizing: border-box;
+  min-height: var(--alto-encabezado);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -2604,4 +2606,21 @@ section.aviso-eliminar h3 {
 
 .ventana:focus {
   outline: none;
+}
+
+/* Las pestañas del plan y de Mi perfil quedan fijas debajo del encabezado al bajar (D85). */
+:root {
+  --alto-encabezado: calc(64px + env(safe-area-inset-top, 0px));
+}
+
+.secciones {
+  position: sticky;
+  top: var(--alto-encabezado);
+  z-index: 9;
+  padding-bottom: 8px;
+  background: var(--fondo);
+}
+
+summary.desplegable.pista {
+  color: var(--acento);
 }

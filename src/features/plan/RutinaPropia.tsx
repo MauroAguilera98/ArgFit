@@ -383,7 +383,6 @@ export function RutinaPropia({
               {DIVISIONES.map((d) => (
                 <button key={d.id} type="button" aria-pressed={division?.id === d.id} onClick={() => elegirDivision(d)}>
                   <span>{d.nombre}</span>
-                  <small>{plural(d.dias.length, "día", "días")}</small>
                 </button>
               ))}
             </div>
