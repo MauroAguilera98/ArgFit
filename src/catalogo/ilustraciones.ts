@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · DES-D4-06
 // Ilustraciones propias de los ejercicios (D52): pose de inicio, pose final y equipo, por código EJ-NNN. Muestran lo mismo
 // que los pasos de la ficha y ningún error común. Piloto de 10 ejercicios para el OK de Mauro (TASK-D4-06); el resto
 // llega con TASK-D4-07 y TASK-D4-08. [SUPUESTO] Entran en la revisión profesional de PAR-45 junto con los textos.
@@ -338,6 +338,212 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       pierna: { hacia: [138, APOYO], doblez: "arriba" },
     },
     equipo: [{ tipo: "colchoneta", x: [24, 176] }],
+  },
+  // Segunda tanda de movilidad con la figura de contorno (D101, TASK-D4-29).
+  // Dorsal con manos en un banco: de rodillas, las manos en el banco; el pecho baja con la cabeza entre los brazos, sin arquear la zona lumbar.
+  "EJ-097": {
+    inicio: {
+      cadera: [80, 108],
+      tronco: 112,
+      cabeza: 112,
+      brazo: { hacia: [164, 102], doblez: "arriba" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    final: {
+      cadera: [80, 108],
+      tronco: 88,
+      cabeza: 92,
+      brazo: { hacia: [172, 102], doblez: "arriba" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    equipo: [{ tipo: "banco", x: [152, 194], y: 106 }],
+  },
+  // Deslizamiento de isquios: boca arriba; el talón se desliza por el piso hasta estirar la pierna, sin levantar la cadera.
+  "EJ-112": {
+    inicio: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { a: [88, 84] },
+      pierna: { hacia: [126, APOYO], doblez: "arriba" },
+      piernaLejos: { hacia: [136, APOYO], doblez: "arriba" },
+    },
+    final: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { a: [88, 84] },
+      pierna: { a: [86, 86] },
+      pie: 180,
+      piernaLejos: { hacia: [136, APOYO], doblez: "arriba" },
+      pieLejos: 90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [14, 190] }],
+  },
+  // Isquios sentado en el borde de una silla: una pierna estirada con el talón en el piso; el tronco se inclina con la espalda larga.
+  "EJ-113": {
+    inicio: {
+      cadera: [90, 97],
+      tronco: 180,
+      brazo: { a: [20, 70] },
+      pierna: { hacia: [151, 142], doblez: "arriba" },
+      pie: 150,
+      piernaLejos: { hacia: [112, APOYO], doblez: "adelante" },
+      pieLejos: 90,
+    },
+    final: {
+      cadera: [90, 97],
+      tronco: 148,
+      cabeza: 148,
+      brazo: { a: [40, 80] },
+      pierna: { hacia: [151, 142], doblez: "arriba" },
+      pie: 150,
+      piernaLejos: { hacia: [112, APOYO], doblez: "adelante" },
+      pieLejos: 90,
+    },
+    equipo: [{ tipo: "banco", x: [44, 98], y: 106 }],
+  },
+  // Isquios de pie con el talón en un escalón bajo: rodilla casi estirada; el tronco se inclina con la espalda larga.
+  "EJ-114": {
+    inicio: {
+      ...PARADO,
+      brazo: { a: [5, 5] },
+      pierna: { hacia: [150, 128], doblez: "arriba" },
+      pie: 150,
+      piernaLejos: { hacia: PIES, doblez: "adelante" },
+      pieLejos: 90,
+    },
+    final: {
+      cadera: [97, 76],
+      tronco: 142,
+      cabeza: 142,
+      brazo: { a: [8, 8] },
+      pierna: { hacia: [150, 128], doblez: "arriba" },
+      pie: 150,
+      piernaLejos: { hacia: PIES, doblez: "adelante" },
+      pieLejos: 90,
+    },
+    equipo: [{ tipo: "banco", x: [136, 174], y: 132 }],
+  },
+  // Sóleo en la pared: la rodilla de atrás se flexiona y el talón de atrás sigue en el piso.
+  "EJ-116": {
+    inicio: {
+      cadera: [122, 77],
+      tronco: 178,
+      brazo: { hacia: [168, 48], doblez: "abajo" },
+      pierna: { hacia: [152, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [100, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [124, 88],
+      tronco: 176,
+      brazo: { hacia: [168, 56], doblez: "abajo" },
+      pierna: { hacia: [152, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [100, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "pared", x: 174 }],
+  },
+  // Puntas de pie contra la pared: la espalda en la pared y los pies un paso adelante; suben las puntas sin mover las rodillas.
+  "EJ-118": {
+    inicio: {
+      cadera: [78, 78],
+      tronco: 186,
+      cabeza: 180,
+      brazo: { a: [2, 2] },
+      pierna: { hacia: [104, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [78, 78],
+      tronco: 186,
+      cabeza: 180,
+      brazo: { a: [2, 2] },
+      pierna: { hacia: [104, APOYO], doblez: "adelante" },
+      pie: 128,
+    },
+    equipo: [{ tipo: "pared", x: 59 }],
+  },
+  // Rezo con codos en un cajón: de rodillas, los codos apoyados; el pecho baja hacia el piso sin arquear la zona lumbar.
+  "EJ-137": {
+    inicio: {
+      cadera: [80, 108],
+      tronco: 112,
+      cabeza: 112,
+      brazo: { hacia: [152, 77], doblez: "adelante" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    final: {
+      cadera: [80, 108],
+      tronco: 96,
+      cabeza: 98,
+      brazo: { hacia: [152, 77], doblez: "adelante" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    equipo: [{ tipo: "banco", x: [136, 186], y: 105 }],
+  },
+  // Dorsal en la pared: manos en la pared, pasos hacia atrás; el pecho baja con los brazos estirados y la espalda larga.
+  "EJ-138": {
+    inicio: {
+      cadera: [126, 74],
+      tronco: 176,
+      brazo: { hacia: [170, 40], doblez: "abajo" },
+      pierna: { hacia: [128, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [84, 77],
+      tronco: 98,
+      cabeza: 96,
+      brazo: { hacia: [170, 64], doblez: "abajo" },
+      pierna: { hacia: [88, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "pared", x: 174 }],
+  },
+  // Pantorrilla alternada en la pared: manos en la pared y pies un paso atrás; sube un talón mientras el otro baja.
+  "EJ-143": {
+    inicio: {
+      cadera: [114, 75],
+      tronco: 165,
+      brazo: { hacia: [170, 45], doblez: "abajo" },
+      pierna: { hacia: [95, 143], doblez: "adelante" },
+      pie: 62,
+      piernaLejos: { hacia: [94, APOYO], doblez: "adelante" },
+      pieLejos: 90,
+    },
+    final: {
+      cadera: [114, 75],
+      tronco: 165,
+      brazo: { hacia: [170, 45], doblez: "abajo" },
+      pierna: { hacia: [94, APOYO], doblez: "adelante" },
+      pie: 90,
+      piernaLejos: { hacia: [95, 143], doblez: "adelante" },
+      pieLejos: 62,
+    },
+    equipo: [{ tipo: "pared", x: 174 }],
+  },
+  // Bajada lenta de pantorrilla: en el borde de un escalón, con apoyo en la pared; baja un talón lento mientras el otro sube.
+  "EJ-144": {
+    inicio: {
+      cadera: [100, 51.5],
+      tronco: 180,
+      brazo: { hacia: [138, 26], doblez: "abajo" },
+      pierna: { hacia: [100, 126], doblez: "adelante" },
+      piernaLejos: { hacia: [100, 126], doblez: "adelante" },
+    },
+    final: {
+      cadera: [100, 56],
+      tronco: 180,
+      brazo: { hacia: [138, 30], doblez: "abajo" },
+      pierna: { hacia: [100, 131], doblez: "adelante" },
+      pie: 68,
+      piernaLejos: { hacia: [100, 121], doblez: "adelante" },
+      pieLejos: 114,
+    },
+    equipo: [
+      { tipo: "banco", x: [102, 142], y: 130 },
+      { tipo: "pared", x: 144 },
+    ],
+    encuadre: [0, -26, 200, 186],
   },
   // Retracción de mentón: parado, la cabeza va hacia atrás sin levantar el mentón. Encuadre del torso para que se note.
   "EJ-151": {

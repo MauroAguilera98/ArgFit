@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · DES-D4-06
 // Motor de la figura: la cinemática inversa respeta los largos y el doblez, y cada ilustración del piloto entra en su cuadro.
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
@@ -11,12 +11,15 @@ const PILOTO = ["EJ-001", "EJ-017", "EJ-020", "EJ-025", "EJ-029", "EJ-041", "EJ-
 
 // Primera tanda de movilidad con la figura de contorno (D101).
 const TANDA_1 = ["EJ-092", "EJ-093", "EJ-096", "EJ-105", "EJ-123", "EJ-125", "EJ-134", "EJ-135", "EJ-140", "EJ-142"];
+// Segunda tanda (TASK-D4-29).
+const TANDA_2 = ["EJ-097", "EJ-112", "EJ-113", "EJ-114", "EJ-116", "EJ-118", "EJ-137", "EJ-138", "EJ-143", "EJ-144"];
+const TANDAS = [...TANDA_1, ...TANDA_2];
 
 describe("motor de figuras (DES-D4-06)", () => {
-  it("TST-F2-021 la primera tanda de movilidad existe, es de ejercicios de movilidad y ninguno tenía ya otra ilustración", async () => {
+  it("TST-F2-021 cada tanda de movilidad existe, es de ejercicios de movilidad y ninguno tenía ya otra ilustración", async () => {
     const { ilustracionAbiertaDe } = await import("../../catalogo/ilustracionesAbiertas");
     const { APARTE } = await import("../../catalogo/ilustracionesAparte");
-    for (const id of TANDA_1) {
+    for (const id of TANDAS) {
       expect(ILUSTRACIONES[id], id).toBeDefined();
       expect(BIBLIOTECA.find((e) => e.id === id)?.tipo, id).toBe("movilidad");
       expect(ilustracionAbiertaDe(id), `${id} ya tiene una de fuente abierta`).toBeUndefined();
@@ -24,8 +27,8 @@ describe("motor de figuras (DES-D4-06)", () => {
     }
   });
 
-  it("TST-F2-021 en la primera tanda ningún punto de la figura queda bajo el piso", () => {
-    for (const id of TANDA_1) {
+  it("TST-F2-021 en las tandas ningún punto de la figura queda bajo el piso", () => {
+    for (const id of TANDAS) {
       const ilu = ILUSTRACIONES[id];
       if (ilu === undefined) throw new Error(id);
       for (const pose of ilu.final === undefined ? [ilu.inicio] : [ilu.inicio, ilu.final])
