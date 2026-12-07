@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 156 REQ · 78 DES · 448 TST (415 con test en el código) · 101 TASK.
+Totales: 156 REQ · 78 DES · 448 TST (417 con test en el código) · 101 TASK.
 
 ## Por requisito
 
@@ -312,8 +312,8 @@ Totales: 156 REQ · 78 DES · 448 TST (415 con test en el código) · 101 TASK.
 | TST-F3-001 | REQ-F3-01 | feliz | TASK-D4-10, TASK-F3-01 | src/data/tests.test.ts |
 | TST-F3-002 | REQ-F3-01 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-003 | REQ-F3-01 | borde | TASK-F3-01 | src/data/tests.test.ts |
-| TST-F3-025 | REQ-F3-01 | feliz | TASK-F3-04 | — |
-| TST-F3-026 | REQ-F3-01 | negativo | TASK-F3-04 | — |
+| TST-F3-025 | REQ-F3-01 | feliz | TASK-F3-04 | src/features/evaluacion/test.test.tsx |
+| TST-F3-026 | REQ-F3-01 | negativo | TASK-F3-04 | src/features/evaluacion/test.test.tsx |
 | TST-F3-004 | REQ-F3-02 | feliz | TASK-D4-10, TASK-F3-01 | src/data/tests.test.ts, src/features/evaluacion/test.test.tsx, e2e/evaluacion.spec.ts |
 | TST-F3-005 | REQ-F3-02 | negativo | TASK-F3-01 | src/data/tests.test.ts |
 | TST-F3-006 | REQ-F3-03 | feliz | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |
