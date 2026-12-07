@@ -2527,3 +2527,56 @@ section.aviso-eliminar h3 {
 .resumen-cierre-salidas > .boton-enlace {
   flex: 1 1 140px;
 }
+
+.medicion-puntajes {
+  display: grid;
+  gap: 8px;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.medicion-puntaje {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.medicion-puntaje[aria-pressed="true"] {
+  border-color: var(--primario);
+  box-shadow: 0 0 0 2px var(--primario);
+  font-weight: 700;
+}
+
+.medicion-puntaje-numero {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  font-weight: 700;
+}
+
+.medicion-puntaje[aria-pressed="true"] .medicion-puntaje-numero {
+  background: var(--primario);
+  color: var(--sobre-primario);
+}
+
+.medicion-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
