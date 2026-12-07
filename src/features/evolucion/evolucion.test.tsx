@@ -1,3 +1,4 @@
+// REQ-F10-11 · TST-F10-024 · TASK-F10-05
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // @vitest-environment jsdom
@@ -159,7 +160,8 @@ describe("sesiones por semana (REQ-F10-08)", () => {
     const { sesiones, series } = nueveSesiones();
     const { container } = ver(base({ sesiones, series }));
     elegirPeriodo("3 meses");
-    expect(container.querySelectorAll("svg rect")).toHaveLength(13);
+    // Las barras del gráfico; el mapa de constancia (REQ-F10-11) tiene sus propios cuadrados.
+    expect(container.querySelectorAll("svg:not(.constancia-mapa) rect")).toHaveLength(13);
     fireEvent.click(screen.getAllByRole("button", { name: "Ver como tabla" })[0] as HTMLElement);
     const tabla = screen.getByRole("table", { name: "Sesiones por semana" });
     const filas = within(tabla).getAllByRole("row").slice(1);

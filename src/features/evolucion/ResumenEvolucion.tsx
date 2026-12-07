@@ -1,3 +1,4 @@
+// REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
 // Arriba de Evolución (DES-F10-03): período, resumen, sesiones por semana, series por grupo muscular e historial
@@ -6,6 +7,7 @@ import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { nombreDe } from "../../catalogo/biblioteca";
 import {
+  constancia,
   historialReciente,
   PERIODO_INICIAL,
   PERIODOS,
@@ -19,6 +21,7 @@ import {
 import type { EjercicioPropio, Pausa, Plan, Serie, Sesion, Unidad, VersionRutina } from "../../domain/tipos";
 import { Grafico } from "../../ui/Grafico";
 import { lista } from "../estilos";
+import { Constancia } from "./Constancia";
 
 export type DatosResumen = {
   sesiones: readonly Sesion[];
@@ -73,6 +76,8 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
     }),
     [sesiones, series, planes, pausas, versiones, unidad, p],
   );
+  // El mapa de constancia no depende del período elegido (REQ-F10-11).
+  const mapa = useMemo(() => constancia(sesiones, ahoraEf), [sesiones, ahoraEf]);
   const elegir = (nuevo: PeriodoId) => {
     setId(nuevo);
     setAbierta(null);
@@ -84,6 +89,7 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
 
   return (
     <section className="evolucion-resumen" aria-label="Resumen de tu entrenamiento">
+      {sesiones.some((x) => x.estado === "completa") && <Constancia datos={mapa} />}
       <fieldset className="evolucion-periodos">
         <legend className="solo-lector">Período del resumen</legend>
         {PERIODOS.map((x) => (

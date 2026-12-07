@@ -1534,6 +1534,94 @@ summary.pista {
   border: 0;
 }
 
+/* Mapa de constancia (DES-F10-04, REQ-F10-11): el total y la leyenda van en texto. */
+.constancia h2 {
+  margin-bottom: 4px;
+}
+
+.constancia-total {
+  margin: 0 0 12px;
+  color: var(--texto-suave);
+}
+
+.constancia-total strong {
+  font-family: var(--fuente-titulos);
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--texto);
+}
+
+.constancia-mapa {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+}
+
+.constancia-letra {
+  fill: var(--texto-suave);
+  font-size: 11px;
+}
+
+.constancia-dia {
+  fill: var(--superficie-2);
+}
+
+.constancia-dia[data-tipo="fuerza"] {
+  fill: var(--acento);
+}
+
+.constancia-dia[data-tipo="movilidad"] {
+  fill: var(--acento);
+  fill-opacity: 0.45;
+}
+
+.constancia-dia[data-tipo="futuro"] {
+  fill: none;
+  stroke: var(--superficie-2);
+  stroke-width: 1.5;
+}
+
+.constancia-dia[data-hoy="si"] {
+  stroke: var(--texto);
+  stroke-width: 2;
+}
+
+.constancia-leyenda {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 0;
+  margin: 8px 0 16px;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.constancia-leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.constancia-leyenda li::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  background: var(--acento);
+}
+
+.constancia-leyenda li[data-tipo="movilidad"]::before {
+  opacity: 0.45;
+}
+
+.constancia-leyenda li[data-tipo="hoy"]::before {
+  background: var(--superficie-2);
+  border: 2px solid var(--texto);
+}
+
 .evolucion-cifras {
   font-size: 1.15rem;
   margin: 8px 0;

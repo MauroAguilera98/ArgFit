@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 164 REQ · 87 DES · 481 TST (450 con test en el código) · 129 TASK.
+Totales: 165 REQ · 88 DES · 483 TST (452 con test en el código) · 130 TASK.
 
 ## Por requisito
 
@@ -33,6 +33,7 @@ Totales: 164 REQ · 87 DES · 481 TST (450 con test en el código) · 129 TASK.
 | REQ-F10-08 | specs/requisitos/F10-evolucion.md | Should | DES-F10-03 | TST-F10-015, TST-F10-016 | TASK-F10-03 |
 | REQ-F10-09 | specs/requisitos/F10-evolucion.md | Should | DES-F10-03 | TST-F10-017, TST-F10-018, TST-F10-021, TST-F10-022, TST-F10-023 | TASK-F10-03, TASK-F10-04 |
 | REQ-F10-10 | specs/requisitos/F10-evolucion.md | Should | DES-F10-03 | TST-F10-019, TST-F10-020 | TASK-F10-03 |
+| REQ-F10-11 | specs/requisitos/F10-evolucion.md | Should | DES-F10-04 | TST-F10-024, TST-F10-025 | TASK-F10-05 |
 | REQ-F11-01 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-001, TST-F11-002 | TASK-F11-01 |
 | REQ-F11-02 | specs/requisitos/F11-logros.md | Could | DES-D1-03, DES-F11-01 | TST-F11-003, TST-F11-004 | TASK-F11-01 |
 | REQ-F11-03 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-005, TST-F11-006 | TASK-F11-01 |
@@ -249,6 +250,8 @@ Totales: 164 REQ · 87 DES · 481 TST (450 con test en el código) · 129 TASK.
 | TST-F10-023 | REQ-F10-09 | negativo | TASK-F10-04 | src/domain/evolucion.test.ts, src/features/evolucion/evolucion.test.tsx |
 | TST-F10-019 | REQ-F10-10 | feliz | TASK-F10-03 | src/domain/evolucion.test.ts, src/features/evolucion/evolucion.test.tsx |
 | TST-F10-020 | REQ-F10-10 | negativo | TASK-F10-03 | src/domain/evolucion.test.ts, src/features/evolucion/evolucion.test.tsx |
+| TST-F10-024 | REQ-F10-11 | feliz | TASK-F10-05 | src/domain/constancia.test.ts, src/features/evolucion/constancia.test.tsx |
+| TST-F10-025 | REQ-F10-11 | negativo | TASK-F10-05 | src/domain/constancia.test.ts, src/features/evolucion/constancia.test.tsx |
 | TST-F11-001 | REQ-F11-01 | feliz | TASK-F11-01 | src/domain/logros.test.ts |
 | TST-F11-002 | REQ-F11-01 | negativo | TASK-F11-01 | src/data/progreso.test.ts, src/domain/logros.test.ts |
 | TST-F11-003 | REQ-F11-02 | feliz | TASK-F11-01 | src/data/progreso.test.ts, src/domain/logros.test.ts |
