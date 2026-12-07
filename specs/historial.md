@@ -223,3 +223,4 @@ version: 0.1.1
 | 2026-12-07 | `specs/requisitos/F10-evolucion.md`, `specs/tareas/F10-evolucion-tareas.md`, `specs/tareas/00-lotes.md` | F10-evolucion 0.3.0 · F10-evolucion-tareas 0.3.0 · 00-lotes 0.26.0 | D80: series por grupo con secundarios a media serie (REQ-F10-09; TST-F10-021 a 023; TASK-F10-04) |
 | 2026-12-07 | `specs/diseno/F10-evolucion.md` | F10-evolucion 0.3.1 | D80: DES-F10-03 coherente con las series por grupo con secundarios |
 | 2026-12-07 | `specs/requisitos/F10-evolucion.md` | F10-evolucion req 0.3.1 | D80: TST-F10-017 dice "series" |
+| 2026-12-07 | `specs/diseno/F2-biblioteca.md` | F2 diseño 0.4.2 | DES-F2-02: la marca de nivel lleva "Nivel:" para el lector de pantalla (`MarcaNivel.tsx`; TST-F2-028) |
