@@ -81,6 +81,8 @@ export type EjercicioDeFicha = {
   cargaAltaPara: string[];
   /** Alternativas por zona (ids), en orden de preferencia (PAR-43). */
   alternativas: Record<string, string[]>;
+  /** Patrón de movimiento: con él se busca una alternativa cuando ninguna de la ficha sirve (REQ-F2-03). */
+  patron?: string;
 };
 
 /**
@@ -99,7 +101,7 @@ export type MarcaCargaAlta = {
   ejercicioId: string;
   /** Zonas declaradas que chocan con el ejercicio, en orden alfabético. */
   zonas: string[];
-  /** Mejor alternativa de la ficha que pasa el filtro único, o null si no queda ninguna. */
+  /** Mejor alternativa de la ficha que pasa el filtro único; si no hay, la primera del mismo patrón que lo pasa; o null. */
   alternativa: string | null;
   /** Falta que la persona confirme "mantener" (una vez por ejercicio, REQ-F6-08). */
   pedirConfirmacion: boolean;
@@ -107,13 +109,14 @@ export type MarcaCargaAlta = {
 
 /** Marca los ejercicios de carga alta que ya están en una rutina, con su alternativa. No reemplaza nada solo. */
 export function marcarCargaAlta(
-  rutina: readonly Pick<EjercicioDeFicha, "id" | "cargaAltaPara" | "alternativas">[],
+  rutina: readonly Pick<EjercicioDeFicha, "id" | "cargaAltaPara" | "alternativas" | "patron">[],
   zonas: readonly string[],
   confirmaciones: readonly Pick<Confirmacion, "tipo" | "ejercicioId">[],
   biblioteca: readonly EjercicioDeFicha[],
   bloqueados: readonly string[],
 ): MarcaCargaAlta[] {
-  const permitidos = new Set(proponibles(biblioteca, zonas, bloqueados).map((e) => e.id));
+  const proponer = proponibles(biblioteca, zonas, bloqueados);
+  const permitidos = new Set(proponer.map((e) => e.id));
   const marcas: MarcaCargaAlta[] = [];
   for (const e of rutina) {
     const choca = cargaAltaPara(e, zonas).sort();
@@ -122,7 +125,12 @@ export function marcarCargaAlta(
     marcas.push({
       ejercicioId: e.id,
       zonas: choca,
-      alternativa: candidatas.find((id) => permitidos.has(id)) ?? null,
+      // Primero las de la ficha; si ninguna pasa el filtro único, la primera del mismo patrón que sí lo pasa, en el orden
+      // de la biblioteca (REQ-F2-03, DES-D3-05, D94). Un ejercicio propio llega sin patrón y queda sin sugerencia.
+      alternativa:
+        candidatas.find((id) => permitidos.has(id)) ??
+        (e.patron === undefined ? undefined : proponer.find((x) => x.patron === e.patron && x.id !== e.id)?.id) ??
+        null,
       pedirConfirmacion: !confirmaciones.some((c) => c.tipo === CONFIRMACION_MANTENER && c.ejercicioId === e.id),
     });
   }

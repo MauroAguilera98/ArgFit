@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 158 REQ · 81 DES · 461 TST (428 con test en el código) · 105 TASK.
+Totales: 158 REQ · 81 DES · 461 TST (430 con test en el código) · 105 TASK.
 
 ## Por requisito
 
@@ -454,8 +454,8 @@ Totales: 158 REQ · 81 DES · 461 TST (428 con test en el código) · 105 TASK.
 | TST-F5-022 | REQ-F5-10 | negativo | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
 | TST-F5-023 | REQ-F5-11 | feliz | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
 | TST-F5-024 | REQ-F5-11 | negativo | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
-| TST-F5-049 | REQ-F5-11 | feliz | TASK-F5-09 | — |
-| TST-F5-050 | REQ-F5-11 | negativo | TASK-F5-09 | — |
+| TST-F5-049 | REQ-F5-11 | feliz | TASK-F5-09 | src/features/sesion/terminar.test.tsx |
+| TST-F5-050 | REQ-F5-11 | negativo | TASK-F5-09 | src/features/sesion/terminar.test.tsx |
 | TST-F5-025 | REQ-F5-12 | feliz | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
 | TST-F5-026 | REQ-F5-12 | negativo | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
 | TST-F5-027 | REQ-F5-13 | feliz | TASK-D2-02 | src/data/series.test.ts |
