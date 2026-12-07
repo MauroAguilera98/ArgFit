@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · DES-D4-06
 // Motor de la figura: la cinemática inversa respeta los largos y el doblez, y cada ilustración del piloto entra en su cuadro.
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
@@ -13,15 +13,30 @@ const PILOTO = ["EJ-001", "EJ-017", "EJ-020", "EJ-025", "EJ-029", "EJ-041", "EJ-
 const TANDA_1 = ["EJ-092", "EJ-093", "EJ-096", "EJ-105", "EJ-123", "EJ-125", "EJ-134", "EJ-135", "EJ-140", "EJ-142"];
 // Segunda tanda (TASK-D4-29).
 const TANDA_2 = ["EJ-097", "EJ-112", "EJ-113", "EJ-114", "EJ-116", "EJ-118", "EJ-137", "EJ-138", "EJ-143", "EJ-144"];
-const TANDAS = [...TANDA_1, ...TANDA_2];
+// Tercera tanda (TASK-D4-30): los de fuerza que no tienen ilustración de fuente abierta.
+const TANDA_3 = [
+  "EJ-004",
+  "EJ-006",
+  "EJ-015",
+  "EJ-026",
+  "EJ-030",
+  "EJ-031",
+  "EJ-040",
+  "EJ-046",
+  "EJ-055",
+  "EJ-057",
+  "EJ-071",
+  "EJ-075",
+];
+const TANDAS = [...TANDA_1, ...TANDA_2, ...TANDA_3];
 
 describe("motor de figuras (DES-D4-06)", () => {
-  it("TST-F2-021 cada tanda de movilidad existe, es de ejercicios de movilidad y ninguno tenía ya otra ilustración", async () => {
+  it("TST-F2-021 cada tanda existe, es de ejercicios de su tipo (movilidad, o fuerza en la tercera) y ninguno tenía ya otra ilustración", async () => {
     const { ilustracionAbiertaDe } = await import("../../catalogo/ilustracionesAbiertas");
     const { APARTE } = await import("../../catalogo/ilustracionesAparte");
     for (const id of TANDAS) {
       expect(ILUSTRACIONES[id], id).toBeDefined();
-      expect(BIBLIOTECA.find((e) => e.id === id)?.tipo, id).toBe("movilidad");
+      expect(BIBLIOTECA.find((e) => e.id === id)?.tipo, id).toBe(TANDA_3.includes(id) ? "fuerza" : "movilidad");
       expect(ilustracionAbiertaDe(id), `${id} ya tiene una de fuente abierta`).toBeUndefined();
       expect(APARTE[id], `${id} ya tiene una que se descarga aparte`).toBeUndefined();
     }

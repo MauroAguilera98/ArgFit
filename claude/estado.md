@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-07: TASK-D4-30 (lote 44): tercera tanda de ilustraciones propias, los 12 de fuerza sin ilustración de fuente abierta (EJ-004, 006, 015, 026, 030, 031, 040, 046, 055, 057, 071 y 075), con banda, tabla y plataforma como equipo nuevo de la figura. Mauro mergeó el PR #71 y pidió también los de fuerza. Espera que mire los dibujos.
 - 2026-12-07: TASK-D4-29 (lote 43): segunda tanda de 10 ilustraciones propias de movilidad con la figura de contorno (EJ-097, 112, 113, 114, 116, 118, 137, 138, 143 y 144). Mauro aprobó la primera tanda (PR #70 mergeado) y pidió que también se dibujen los ejercicios de fuerza que no tienen ilustración de fuente abierta: es la tanda que sigue.
 
 - 2026-12-07: D101 (TASK-D4-28, lote 42): Mauro eligió que los ejercicios sin ilustración de fuente abierta lleven la figura propia en estilo de contorno, dibujada por Claude, en tandas de 10 que él revisa. La figura de `src/ui/figura/` pasó de trazo grueso a contorno, y entró la primera tanda de movilidad (EJ-092, 093, 096, 105, 123, 125, 134, 135, 140 y 142). Van incluidas en la app (son poses, pesan muy poco). Capturas en `/mnt/project-files/argfit/diseno/lote42-tanda1-*.png`. Sigue: la segunda tanda, cuando Mauro apruebe esta.
