@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 158 REQ · 81 DES · 461 TST (430 con test en el código) · 105 TASK.
+Totales: 158 REQ · 81 DES · 463 TST (432 con test en el código) · 106 TASK.
 
 ## Por requisito
 
@@ -150,7 +150,7 @@ Totales: 158 REQ · 81 DES · 461 TST (430 con test en el código) · 105 TASK.
 | REQ-F8-03 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-01 | TST-F8-007, TST-F8-008, TST-F8-021 | TASK-F8-02 |
 | REQ-F8-04 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-07, DES-F8-01 | TST-F8-009, TST-F8-010 | TASK-D3-08 |
 | REQ-F8-05 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-07 | TST-F8-011, TST-F8-012, TST-F8-013 | TASK-D3-08 |
-| REQ-F8-06 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-07 | TST-F8-014, TST-F8-015, TST-F8-016, TST-F8-026, TST-F8-027 | TASK-D3-08, TASK-D3-10 |
+| REQ-F8-06 | specs/requisitos/F8-misiones-racha.md | Should | DES-D3-07 | TST-F8-014, TST-F8-015, TST-F8-016, TST-F8-028, TST-F8-029, TST-F8-026, TST-F8-027 | TASK-D3-08, TASK-D3-10, TASK-D3-11 |
 | REQ-F8-07 | specs/requisitos/F8-misiones-racha.md | Must | DES-D3-04, DES-F8-02 | TST-F8-017, TST-F8-018 | TASK-F8-01 |
 | REQ-F8-08 | specs/requisitos/F8-misiones-racha.md | Should | DES-D2-07, DES-F8-02 | TST-F8-019, TST-F8-020 | TASK-D2-01 |
 | REQ-F8-09 | specs/requisitos/F8-misiones-racha.md | Should | DES-D4-14 | TST-F8-022, TST-F8-023 | TASK-F8-03 |
@@ -592,6 +592,8 @@ Totales: 158 REQ · 81 DES · 461 TST (430 con test en el código) · 105 TASK.
 | TST-F8-014 | REQ-F8-06 | feliz | TASK-D3-08 | src/domain/semana.test.ts |
 | TST-F8-015 | REQ-F8-06 | negativo | TASK-D3-08, TASK-D3-10 | src/domain/semana.test.ts, src/features/misiones/semana.test.tsx |
 | TST-F8-016 | REQ-F8-06 | borde | TASK-D3-08, TASK-D3-10 | src/domain/semana.test.ts, src/features/misiones/semana.test.tsx |
+| TST-F8-028 | REQ-F8-06 | feliz | TASK-D3-11 | src/data/progreso.test.ts, src/domain/semana.test.ts, src/features/misiones/semana.test.tsx |
+| TST-F8-029 | REQ-F8-06 | negativo | TASK-D3-11 | src/data/progreso.test.ts, src/features/misiones/semana.test.tsx |
 | TST-F8-026 | REQ-F8-06 | feliz | TASK-D3-10 | src/domain/semana.test.ts |
 | TST-F8-027 | REQ-F8-06 | borde | TASK-D3-10 | src/domain/semana.test.ts |
 | TST-F8-017 | REQ-F8-07 | feliz | TASK-F8-01 | src/data/progreso.test.ts, src/domain/misiones.test.ts |

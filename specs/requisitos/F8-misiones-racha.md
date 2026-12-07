@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F8 · Misiones y racha (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F8, P1, P4, PAR-04 a PAR-06, PAR-50 a PAR-56).
 
-Changelog: 0.5.0 (2026-12-07) D77: REQ-F8-06 con el tope de 4 semanas de pausa en cualquier tramo de 8 (TST-F8-016 reescrito por decisión de Mauro; TST-F8-026 y 027 nuevos). 0.4.0 (2026-12-03) D71: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-07) D97 (Mauro, opción a): terminar una pausa la termina ya, con un aviso antes de confirmar; la semana actual vuelve a contar (REQ-F8-06, TST-F8-028 y 029). 0.5.0 (2026-12-07) D77: REQ-F8-06 con el tope de 4 semanas de pausa en cualquier tramo de 8 (TST-F8-016 reescrito por decisión de Mauro; TST-F8-026 y 027 nuevos). 0.4.0 (2026-12-03) D71: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -108,7 +108,7 @@ Entonces la racha sigue en 5
 
 ### REQ-F8-06 · Pausas declaradas · Should
 
-EL SISTEMA DEBE permitir declarar una pausa (vacaciones, enfermedad u otra) de 1 a 4 semanas seguidas (PAR-56), que empieza en la semana actual o en una futura, se puede terminar antes y no tiene límite por año. SI con la pausa nueva quedaran más de 4 semanas en pausa dentro de algún tramo de 8 semanas seguidas, ENTONCES EL SISTEMA DEBE rechazarla y decir desde qué semana se puede declarar (D77). Durante la pausa no hay misiones de entrenamiento, la racha queda congelada y Disciplina no cuenta esas semanas. Al volver, la carga sigue REQ-F6-07 (D13). `[SUPUESTO: la semana actual se puede declarar en pausa aunque ya haya empezado; las semanas pasadas no]`
+EL SISTEMA DEBE permitir declarar una pausa (vacaciones, enfermedad u otra) de 1 a 4 semanas seguidas (PAR-56), que empieza en la semana actual o en una futura, se puede terminar antes y no tiene límite por año. SI con la pausa nueva quedaran más de 4 semanas en pausa dentro de algún tramo de 8 semanas seguidas, ENTONCES EL SISTEMA DEBE rechazarla y decir desde qué semana se puede declarar (D77). Durante la pausa no hay misiones de entrenamiento, la racha queda congelada y Disciplina no cuenta esas semanas. Al volver, la carga sigue REQ-F6-07 (D13). `[SUPUESTO: la semana actual se puede declarar en pausa aunque ya haya empezado; las semanas pasadas no]` CUANDO la persona termina una pausa que ya está corriendo, EL SISTEMA DEBE avisarle antes de confirmar que la semana actual vuelve a contar para la racha y, si confirma, sacar de la pausa la semana actual y las que faltaban (D97). Una pausa que todavía no empezó se cancela sin ese aviso; una que ya pasó no se puede terminar.
 
 #### TST-F8-014 · feliz
 Dado una persona que se enferma un miércoles
@@ -124,6 +124,17 @@ Entonces el sistema lo rechaza y explica el rango válido
 Dado una pausa de 4 semanas que ya terminó
 Cuando la persona declara otra pausa la semana siguiente
 Entonces el sistema la rechaza y dice desde qué semana puede declararla
+
+#### TST-F8-028 · feliz
+Dado una persona con una pausa que cubre la semana actual
+Cuando elige terminar la pausa y confirma después de leer el aviso
+Entonces la semana actual y las que faltaban dejan de estar en pausa
+Y vuelven las misiones de entrenamiento
+
+#### TST-F8-029 · negativo
+Dado el aviso de terminar la pausa abierto
+Cuando la persona elige seguir en pausa
+Entonces la pausa queda como estaba
 
 #### TST-F8-026 · feliz
 Dado una pausa de 4 semanas que terminó hace 4 semanas
