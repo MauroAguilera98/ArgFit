@@ -9,5 +9,11 @@ type Props = { experiencia: string; nivel: NivelEjercicio | "avanzado" };
 export function MarcaNivel({ experiencia, nivel }: Props) {
   const marca = marcaDeNivel(experiencia, nivel);
   if (marca === null) return null;
-  return <span className={`marca-nivel marca-nivel-${marca.tono}`}>{marca.texto}</span>;
+  // "Nivel:" solo para el lector de pantalla: suelta, la palabra "Intermedio" no dice de qué habla.
+  return (
+    <span className={`marca-nivel marca-nivel-${marca.tono}`}>
+      <span className="solo-lector">Nivel: </span>
+      {marca.texto}
+    </span>
+  );
 }

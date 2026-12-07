@@ -26,7 +26,7 @@ version: 0.1.71
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.3.2 | aprobado |
 | `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.7.0 | aprobado |
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.3.1 | aprobado |
-| `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.4.1 | aprobado |
+| `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.4.2 | aprobado |
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.3.1 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
