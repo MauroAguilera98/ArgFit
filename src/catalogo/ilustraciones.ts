@@ -173,7 +173,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       pie: 60,
     },
     final: {
-      cadera: [95, 64],
+      cadera: [96, 55],
       tronco: 180,
       cabeza: 175,
       brazo: { hacia: [100, 10], doblez: "abajo" },
@@ -181,7 +181,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       pie: 60,
     },
     equipo: [{ tipo: "barraFija", en: [100, 10] }],
-    encuadre: [0, -4, 200, 200],
+    encuadre: [0, -16, 200, 200],
     suelo: false,
   },
   // Plancha frontal: antebrazos y punta de los pies en el piso, el cuerpo en línea recta. Posición sostenida.
@@ -651,7 +651,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     final: {
       cadera: [110, 114],
       tronco: -90,
-      brazo: { a: [60, 180] },
+      brazo: { a: [45, 180] },
       pierna: { hacia: [150, APOYO], doblez: "arriba" },
     },
     equipo: [

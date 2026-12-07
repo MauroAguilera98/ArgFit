@@ -112,7 +112,7 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
         piezas.push(
           <g key={clave} stroke="var(--acento)" strokeLinecap="round">
             <path d={linea([x, y], [x, 0])} strokeWidth={2} strokeOpacity={0.6} />
-            <path d={linea([x - 16, 0], [x + 16, 0])} strokeWidth={3} strokeOpacity={0.6} />
+            <path d={linea([x - 16, y], [x + 16, y])} strokeWidth={3} />
             <circle cx={x} cy={y} r={4.5} fill="var(--acento)" />
           </g>,
         );

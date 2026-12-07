@@ -135,8 +135,8 @@ export const GUIAS_POSTURA: Readonly<Record<string, Ilustracion>> = {
     inicio: {
       ...CONTRA_LA_PARED,
       cabeza: NUCA_EN_LA_PARED,
-      brazo: { a: [2, 2] },
-      brazoLejos: { hacia: [65, 61], doblez: "adelante" },
+      brazo: { hacia: [63, 61], doblez: "adelante" },
+      brazoLejos: { a: [2, 2] },
     },
     equipo: [PARED, aro("lumbar", 12)],
     encuadre: TORSO,

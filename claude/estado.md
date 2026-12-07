@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-07: TASK-D4-37 (lote 52): poses corregidas según el informe de revisión de contenido (21 ilustraciones y las guías de tobillos, postura de hombros y lumbar). Esperan decisión de Mauro: guías de torácica, cadera y pelvis, y sumar un aro lumbar a la guía de hombros (cambia D104).
 - 2026-12-07: TASK-D4-36 (lote 51, séptima tanda): los 21 ejercicios que faltaban. Toda la biblioteca tiene ilustración. [SUPUESTO] para revisar con Mauro: los que se mueven de costado o girando van de frente o desde arriba con la misma figura (EJ-082, 083, 109, 127, 128, 131, 132, 133, 141, 146, 147 y 155), y los 90/90 (EJ-088, 119, 120 y 121) quedan aproximados.
 - 2026-12-07: TASK-D4-35 (lote 50, sexta tanda: EJ-079, 086, 102, 115, 117, 122, 129, 130, 149 y 150). Quedan 21 ejercicios de movilidad y postura sin dibujo; casi todos se mueven de frente y la figura de costado los muestra mal: conviene charlarlo con Mauro antes de la séptima tanda.
 - 2026-12-07: TASK-D4-34 (lote 49): la marca de las guías de los tests usa `--marca` (azul en el claro, amarillo en el oscuro), a pedido de Mauro.
