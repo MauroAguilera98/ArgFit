@@ -1,4 +1,4 @@
-// REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02
+// REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -89,6 +89,27 @@ describe("terminar la sesión (REQ-F5-09)", () => {
     const r = resumirSesion(plan(1), [corte, ...alt]);
     expect(r.hechas).toBeLessThanOrEqual(r.planificadas);
     expect(r.cortados).toEqual(["EJ-010"]);
+  });
+
+  it("TST-F5-046 el resumen muestra una barra de 9 sobre 15, '9 de 15 series' y los enlaces a Evolución y al plan", () => {
+    const r = resumirSesion(plan(5), todas(3, 3));
+    render(<Resumen datos={{ ...r, cuenta: "series", nombres: {}, proximas: [] }} />);
+    const barra = screen.getByRole("progressbar");
+    expect(barra).toHaveAttribute("aria-valuenow", "9");
+    expect(barra).toHaveAttribute("aria-valuemax", "15");
+    expect(screen.getByRole("status")).toHaveTextContent("9 de 15 series");
+    expect(screen.getByRole("link", { name: "Ver mi evolución" })).toHaveAttribute("href", "/evolucion");
+    expect(screen.getByRole("link", { name: "Volver al plan" })).toHaveAttribute("href", "/");
+  });
+
+  it("TST-F5-047 sin cortados ni próximas cargas no hay esas secciones y siguen el estado y los enlaces", () => {
+    const r = resumirSesion(plan(5), todas(5, 3));
+    render(<Resumen datos={{ ...r, cuenta: "series", nombres: {}, proximas: [] }} />);
+    expect(screen.queryByText("Ejercicios cortados por dolor")).toBeNull();
+    expect(screen.queryByText("Próximas cargas")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Sesión completa");
+    expect(screen.getByRole("link", { name: "Ver mi evolución" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Volver al plan" })).toBeInTheDocument();
   });
 
   it("TST-F5-020 una sesión empezada el martes a las 23:50 y terminada el miércoles a las 00:40 figura el martes", async () => {

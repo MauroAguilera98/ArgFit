@@ -1,12 +1,12 @@
 ---
-version: 0.2.1
+version: 0.3.0
 ---
 
 # F3 · Evaluación inicial y re-test (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F3, PAR-20, PAR-23 a PAR-28, PAR-39, PAR-40, PAR-57). Los puntajes y rangos que salen de estos tests se muestran en F7; acá se especifica cómo se toman y se guardan las medidas.
 
-Changelog: 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -65,6 +65,21 @@ Y no avanza
 Dado hombros 4 y 1 por lado
 Cuando se calcula la zona
 Entonces la zona hombros vale 1 y se marca la asimetría
+
+EL recorrido de mediciones DEBE mostrar el avance como una barra con su valor en texto ("Medición N de M") y cada puntaje como una tarjeta de al menos 44 px con el número y su criterio, marcada cuando está elegida (D83). No cambia los puntajes, los criterios, el recordatorio de dolor ni lo que se guarda.
+
+#### TST-F3-025 · feliz
+Dado una persona en la medición 7 de 10 del test de movilidad
+Cuando se muestra la pantalla
+Entonces ve una barra de progreso con valor 7 sobre 10 y el texto "Medición 7 de 10"
+Y cada puntaje es un botón de al menos 44 px con su número y su criterio
+Y al tocar uno queda marcado como elegido
+
+#### TST-F3-026 · negativo
+Dado una persona que no eligió ningún puntaje
+Cuando toca "Seguir"
+Entonces ve el aviso de elegir uno o saltear
+Y la barra sigue en el mismo valor y no se guarda nada
 
 ### REQ-F3-02 · Chequeo de postura · Must
 

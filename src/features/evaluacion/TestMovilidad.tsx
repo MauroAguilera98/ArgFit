@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-002 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-018 · TASK-F3-01
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-002 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-018 · TST-F3-025 · TST-F3-026 · TASK-F3-01 · TASK-F3-04
 // Recorrido de un test por mediciones (DES-F3-01): una pantalla por medición con la imagen guía, los puntajes como botones
 // de 44 px y el recordatorio de parar ante dolor. Cada "Seguir" guarda esa medición; al volver se retoma en la primera sin
 // valor. Se puede saltear una pantalla o terminar después: ningún test es obligatorio.
@@ -74,6 +74,16 @@ export function Recorrido({ titulo, pruebas, test, alMedir, alTerminar, alPospon
       <p aria-live="polite">
         Medición {numero} de {pruebas.length}
       </p>
+      <div
+        className="barra-pregunta"
+        role="progressbar"
+        aria-label="Avance del test"
+        aria-valuemin={0}
+        aria-valuenow={numero}
+        aria-valuemax={pruebas.length}
+      >
+        <span className="barra-pregunta-relleno" style={{ width: `${(numero / pruebas.length) * 100}%` }} />
+      </div>
       <h2>{actual.titulo}</h2>
       <figure style={{ margin: "0 0 12px" }}>
         {/* [SUPUESTO] Las imágenes guía llegan con el contenido final: por ahora, el recuadro con la consigna. */}
@@ -89,26 +99,27 @@ export function Recorrido({ titulo, pruebas, test, alMedir, alTerminar, alPospon
       <p role="note">
         <strong>{RECORDATORIO_DOLOR}.</strong>
       </p>
-      <fieldset style={{ display: "grid", gap: 8, border: "none", padding: 0, margin: 0 }}>
+      <fieldset className="medicion-puntajes">
         <legend>Puntaje</legend>
         {actual.criterios.map((c, i) => (
           <button
             // El criterio es único por posición dentro de la prueba.
             key={c}
             type="button"
-            style={{
-              ...boton,
-              textAlign: "left",
-              fontWeight: elegido === i ? 700 : 400,
-              outline: elegido === i ? "3px solid #2563eb" : "none",
-            }}
+            className="medicion-puntaje"
             aria-pressed={elegido === i}
             onClick={() => {
               setElegido(i);
               setError(null);
             }}
           >
-            {i}: {c}
+            <span className="medicion-puntaje-numero" aria-hidden="true">
+              {i}
+            </span>
+            <span>
+              <span className="solo-lector">{i}: </span>
+              {c}
+            </span>
           </button>
         ))}
       </fieldset>
@@ -117,17 +128,17 @@ export function Recorrido({ titulo, pruebas, test, alMedir, alTerminar, alPospon
           <strong>{error}</strong>
         </p>
       )}
-      <p>
+      <div className="medicion-acciones">
         <button className="primario" type="button" style={boton} disabled={guardando} onClick={() => void seguir()}>
           Seguir
-        </button>{" "}
+        </button>
         <button type="button" style={boton} onClick={saltear}>
           Saltear esta
-        </button>{" "}
+        </button>
         <button type="button" style={boton} onClick={alPosponer}>
           Terminar después
         </button>
-      </p>
+      </div>
     </main>
   );
 }
