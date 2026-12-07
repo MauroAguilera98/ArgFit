@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 164 REQ · 87 DES · 480 TST (447 con test en el código) · 124 TASK.
+Totales: 164 REQ · 87 DES · 480 TST (449 con test en el código) · 125 TASK.
 
 ## Por requisito
 
@@ -50,7 +50,7 @@ Totales: 164 REQ · 87 DES · 480 TST (447 con test en el código) · 124 TASK.
 | REQ-F12-10 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-05 | TST-F12-021, TST-F12-022 | TASK-F12-05 |
 | REQ-F12-11 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-02 | TST-F12-023, TST-F12-024 | TASK-F12-02 |
 | REQ-F12-12 | specs/requisitos/F12-suscripcion-cuentas.md | Should | DES-F12-06 | TST-F12-027, TST-F12-028 | TASK-F12-06 |
-| REQ-F2-01 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-01 | TST-F2-001, TST-F2-002 | TASK-F2-01 |
+| REQ-F2-01 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-01 | TST-F2-001, TST-F2-002 | TASK-F2-01, TASK-F2-07 |
 | REQ-F2-02 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-003, TST-F2-004, TST-F2-026, TST-F2-027 | TASK-F2-02, TASK-F2-04 |
 | REQ-F2-03 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-005, TST-F2-006, TST-F2-007, TST-F2-028, TST-F2-029 | TASK-F2-01, TASK-F2-05 |
 | REQ-F2-04 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-03 | TST-F2-008, TST-F2-009 | TASK-F2-02 |
@@ -258,8 +258,8 @@ Totales: 164 REQ · 87 DES · 480 TST (447 con test en el código) · 124 TASK.
 | TST-F11-007 | REQ-F11-04 | feliz | TASK-D4-22, TASK-F11-01, TASK-F7-03 | src/domain/logros.test.ts, src/features/logros/logros.test.tsx |
 | TST-F11-008 | REQ-F11-04 | negativo | TASK-F11-01, TASK-F7-03 | src/domain/logros.test.ts, src/features/logros/logros.test.tsx |
 | TST-F11-009 | REQ-F11-04 | negativo | TASK-F7-03 | src/features/logros/logros.test.tsx |
-| TST-F11-010 | REQ-F11-05 | feliz | TASK-D4-39 | — |
-| TST-F11-011 | REQ-F11-05 | negativo | TASK-D4-39 | — |
+| TST-F11-010 | REQ-F11-05 | feliz | TASK-D4-39 | src/features/logros/logros.test.tsx |
+| TST-F11-011 | REQ-F11-05 | negativo | TASK-D4-39 | src/features/logros/logros.test.tsx |
 | TST-F12-001 | REQ-F12-01 | feliz | TASK-F12-04 | — |
 | TST-F12-002 | REQ-F12-01 | negativo | TASK-F12-04 | — |
 | TST-F12-003 | REQ-F12-02 | feliz | TASK-F12-01 | — |
@@ -288,7 +288,7 @@ Totales: 164 REQ · 87 DES · 480 TST (447 con test en el código) · 124 TASK.
 | TST-F12-024 | REQ-F12-11 | feliz | TASK-F12-02 | — |
 | TST-F12-027 | REQ-F12-12 | feliz | TASK-F12-06 | — |
 | TST-F12-028 | REQ-F12-12 | negativo | TASK-F12-06 | — |
-| TST-F2-001 | REQ-F2-01 | feliz | TASK-F2-01 | src/catalogo/biblioteca.test.ts, src/features/biblioteca/biblioteca.test.tsx |
+| TST-F2-001 | REQ-F2-01 | feliz | TASK-F2-01, TASK-F2-07 | src/catalogo/biblioteca.test.ts, src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-002 | REQ-F2-01 | negativo | TASK-F2-01 | src/catalogo/biblioteca.test.ts |
 | TST-F2-003 | REQ-F2-02 | feliz | TASK-F2-02 | src/domain/disponible.test.ts, src/domain/rutinaPropia.test.ts |
 | TST-F2-004 | REQ-F2-02 | negativo | TASK-F2-02 | src/domain/disponible.test.ts |
