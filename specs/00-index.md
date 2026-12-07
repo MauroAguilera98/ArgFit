@@ -7,7 +7,7 @@ version: 0.1.64
 | Archivo | Fase | Versión | Estado |
 |---|---|---|---|
 | `specs/01-alcance.md` | 1 Alcance y reglas | 0.28.0 | aprobado |
-| `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.10.0 | aprobado |
+| `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.11.0 | aprobado |
 | `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.5.0 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.6.0 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.2.1 | aprobado |
@@ -25,7 +25,7 @@ version: 0.1.64
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.3.2 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.3.2 | aprobado |
 | `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.6.0 | aprobado |
-| `specs/diseno/F1-inicio.md` | 3 Diseño | 0.3.0 | aprobado |
+| `specs/diseno/F1-inicio.md` | 3 Diseño | 0.3.1 | aprobado |
 | `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.3.0 | aprobado |
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.3.0 | aprobado |

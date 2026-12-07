@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 153 REQ · 72 DES · 411 TST (375 con test en el código) · 88 TASK.
+Totales: 153 REQ · 72 DES · 411 TST (380 con test en el código) · 88 TASK.
 
 ## Por requisito
 
@@ -169,15 +169,15 @@ Totales: 153 REQ · 72 DES · 411 TST (375 con test en el código) · 88 TASK.
 | TST-F1-001 | REQ-F1-01 | feliz | TASK-F1-01 | src/data/inicio.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-002 | REQ-F1-01 | negativo | TASK-F1-01 | src/data/inicio.test.ts, src/features/inicio/inicio.test.tsx, e2e/inicio.spec.ts |
 | TST-F1-003 | REQ-F1-01 | borde | TASK-F1-01 | src/data/inicio.test.ts, src/features/inicio/inicio.test.tsx |
-| TST-F1-043 | REQ-F1-01 | feliz | TASK-F1-05 | — |
-| TST-F1-044 | REQ-F1-01 | negativo | TASK-F1-05 | — |
+| TST-F1-043 | REQ-F1-01 | feliz | TASK-F1-05 | src/features/inicio/inicio.test.tsx, e2e/borrar-todo.spec.ts, e2e/inicio.spec.ts |
+| TST-F1-044 | REQ-F1-01 | negativo | TASK-F1-05 | src/features/inicio/inicio.test.tsx, e2e/inicio.spec.ts |
 | TST-F1-004 | REQ-F1-02 | feliz | TASK-F1-01 | src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-005 | REQ-F1-02 | negativo | TASK-F1-01 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-006 | REQ-F1-02 | borde | TASK-F1-01 | src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-007 | REQ-F1-03 | feliz | TASK-F1-01 | src/data/inicio.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-008 | REQ-F1-03 | negativo | TASK-F1-01 | src/data/inicio.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-009 | REQ-F1-03 | negativo | TASK-F1-01 | src/data/inicio.test.ts, src/features/inicio/inicio.test.tsx |
-| TST-F1-045 | REQ-F1-03 | feliz | TASK-F1-05 | — |
+| TST-F1-045 | REQ-F1-03 | feliz | TASK-F1-05 | src/features/inicio/inicio.test.tsx |
 | TST-F1-010 | REQ-F1-04 | feliz | TASK-F1-01 | src/data/inicio.test.ts, src/data/perfilEditar.test.ts, src/features/inicio/inicio.test.tsx, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-011 | REQ-F1-04 | negativo | TASK-F1-01 | src/data/inicio.test.ts, src/data/perfilEditar.test.ts, src/features/inicio/inicio.test.tsx, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-012 | REQ-F1-04 | negativo | TASK-F1-01 | src/features/inicio/inicio.test.tsx, src/features/perfil/editarPerfil.test.tsx |
@@ -185,8 +185,8 @@ Totales: 153 REQ · 72 DES · 411 TST (375 con test en el código) · 88 TASK.
 | TST-F1-014 | REQ-F1-05 | negativo | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-015 | REQ-F1-05 | negativo | TASK-F1-02, TASK-F2-04 | src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-016 | REQ-F1-05 | borde | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx |
-| TST-F1-041 | REQ-F1-05 | feliz | TASK-F1-05 | — |
-| TST-F1-042 | REQ-F1-05 | negativo | TASK-F1-05 | — |
+| TST-F1-041 | REQ-F1-05 | feliz | TASK-F1-05 | src/features/inicio/inicio.test.tsx |
+| TST-F1-042 | REQ-F1-05 | negativo | TASK-F1-05 | src/features/inicio/inicio.test.tsx |
 | TST-F1-017 | REQ-F1-06 | feliz | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx, e2e/inicio.spec.ts |
 | TST-F1-018 | REQ-F1-06 | negativo | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, e2e/inicio.spec.ts |
 | TST-F1-019 | REQ-F1-06 | riesgo | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx |
