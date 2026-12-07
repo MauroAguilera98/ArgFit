@@ -1,4 +1,4 @@
-// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03
+// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05
 // Editar el perfil después del inicio (DES-F1-04): cada dato se cambia con las mismas reglas del cuestionario, sacar una
 // zona pide una confirmación que dice qué ejercicios vuelven a proponerse, y unidades kg o lb cambia solo `perfil.unidades`.
 // Acá también viven el visto bueno médico y volver a responder la aptitud (REQ-F1-04). La UI muestra y pide; las reglas están
@@ -9,6 +9,7 @@ import { nombreDe, ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { diasRecomendados } from "../../domain/plan";
 import { modoPrudenteActivo } from "../../domain/progresion/zonas";
 import {
+  admiteAproximacion,
   EQUIPOS_EN_CASA,
   MENSAJE_EDAD,
   MENSAJE_ERROR_GUARDAR,
@@ -46,6 +47,7 @@ type Campo =
   | "edad"
   | "objetivo"
   | "experiencia"
+  | "seriesAproximacion"
   | "lugar"
   | "equipo"
   | "dias"
@@ -76,6 +78,7 @@ const unicas = (campo: Campo): Opcion[] | null => {
     case "minutos":
       return MINUTOS_OPCIONES.map((v) => ({ valor: String(v), texto: `${v} minutos` }));
     case "sentado":
+    case "seriesAproximacion":
       return [
         { valor: "si", texto: "Sí" },
         { valor: "no", texto: "No" },
@@ -96,6 +99,7 @@ const ETIQUETA: Record<Campo, string> = {
   edad: "Edad",
   objetivo: "Objetivo",
   experiencia: "Nivel",
+  seriesAproximacion: "Series de aproximación",
   lugar: "Lugar",
   equipo: "Equipo en casa",
   dias: "Días por semana",
@@ -118,6 +122,8 @@ function valorTexto(p: Perfil, c: Campo): string {
       return p.minutosPorSesion === 0 ? "—" : `${p.minutosPorSesion} min`;
     case "sentado":
       return p.trabajoSentado ? "Sí" : "No";
+    case "seriesAproximacion":
+      return p.seriesAproximacion === true ? "Sí" : "No";
     case "zonas":
       return p.zonasSensibles.length === 0 ? "—" : p.zonasSensibles.join(", ");
     case "sexo":
@@ -131,6 +137,7 @@ function actual(p: Perfil, c: Campo): string {
   if (c === "dias") return String(p.diasPorSemana);
   if (c === "minutos") return String(p.minutosPorSesion);
   if (c === "sentado") return p.trabajoSentado ? "si" : "no";
+  if (c === "seriesAproximacion") return p.seriesAproximacion === true ? "si" : "no";
   if (c === "edad") return String(p.edad);
   return typeof p[c as keyof Perfil] === "string" ? (p[c as keyof Perfil] as string) : "";
 }
@@ -149,6 +156,8 @@ function aRespuesta(c: Campo, v: string): RespuestaPerfil | null {
       return { campo: "minutos", valor: Number(v) as 30 | 45 | 60 };
     case "sentado":
       return { campo: "sentado", valor: v === "si" };
+    case "seriesAproximacion":
+      return { campo: "seriesAproximacion", valor: v === "si" };
     case "sexo":
       return { campo: "sexo", valor: v as (typeof SEXOS)[number] | "" };
     case "unidades":
@@ -173,6 +182,8 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
     "edad",
     "objetivo",
     "experiencia",
+    // REQ-F1-16: la preferencia figura solo con nivel intermedio o avanzado.
+    ...(admiteAproximacion(perfil.experiencia) ? (["seriesAproximacion"] as const) : []),
     "lugar",
     ...(perfil.lugar === "casa" ? (["equipo"] as const) : []),
     "dias",
