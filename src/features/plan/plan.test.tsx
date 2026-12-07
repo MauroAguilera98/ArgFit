@@ -646,11 +646,12 @@ describe("la sesión terminada se pliega (REQ-F4-16)", () => {
 });
 
 describe("marca de nivel en la alternativa sugerida (REQ-F2-03, D76)", () => {
-  // Biblioteca real: con la cadera declarada y la prensa, la sentadilla a cajón y otra alternativa bloqueadas por dolor,
-  // la alternativa de la sentadilla trasera con barra es el peso muerto rumano con mancuernas, de nivel intermedio.
-  const bloqueados = ["EJ-020", "EJ-006", "EJ-014"];
+  // Biblioteca real: con la zona cervical declarada y las siete primeras alternativas bloqueadas por dolor, la
+  // alternativa de los encogimientos son las dominadas, de nivel intermedio (el peso muerto rumano con mancuernas pasó
+  // a principiante con D107).
+  const bloqueados = ["EJ-035", "EJ-047", "EJ-003", "EJ-006", "EJ-041", "EJ-042", "EJ-043"];
   const conNivel = (experiencia: "principiante" | "intermedio") =>
-    datos({ ids: ["EJ-001"], bloqueados, perfil: { ...perfilBase, experiencia, zonasSensibles: ["cadera"] } });
+    datos({ ids: ["EJ-051"], bloqueados, perfil: { ...perfilBase, experiencia, zonasSensibles: ["cervical"] } });
   const filaSugerida = () => {
     const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
     const fila = within(hoy)
@@ -661,17 +662,17 @@ describe("marca de nivel en la alternativa sugerida (REQ-F2-03, D76)", () => {
   };
 
   it("TST-F2-028 una principiante ve la alternativa intermedia en su plan, con la marca 'Intermedio' amarilla", () => {
-    expect(ejercicioPorId("EJ-017")?.nivel).toBe("intermedio");
+    expect(ejercicioPorId("EJ-044")?.nivel).toBe("intermedio");
     verPlan(conNivel("principiante"));
     const fila = filaSugerida();
-    expect(fila).toHaveTextContent(nombreDe("EJ-017") ?? "?");
+    expect(fila).toHaveTextContent(nombreDe("EJ-044") ?? "?");
     expect(within(fila).getByText("Intermedio")).toHaveClass("marca-nivel", "marca-nivel-amarillo");
   });
 
   it("TST-F2-029 una intermedia ve la misma alternativa en su plan, sin ninguna marca de nivel", () => {
     verPlan(conNivel("intermedio"));
     const fila = filaSugerida();
-    expect(fila).toHaveTextContent(nombreDe("EJ-017") ?? "?");
+    expect(fila).toHaveTextContent(nombreDe("EJ-044") ?? "?");
     expect(fila.querySelector(".marca-nivel")).toBeNull();
   });
 });

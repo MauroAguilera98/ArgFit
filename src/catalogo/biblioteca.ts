@@ -393,7 +393,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     musculos: ["glúteos", "isquiotibiales", "espalda"],
     equipo: "mancuernas",
     lugar: "gimnasio y casa",
-    nivel: "intermedio",
+    nivel: "principiante",
     cargaAltaPara: ["lumbar"],
     paso: 200,
     cargaMinima: 200,

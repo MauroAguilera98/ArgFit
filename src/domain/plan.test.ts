@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · TST-F4-093 · TASK-F2-08
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
 import { TIPOS } from "../catalogo/plantillas";
@@ -15,6 +15,7 @@ import {
   type PerfilPlan,
   patronesDe,
   patronesQueFaltan,
+  proponible,
   puedeSumarDia,
   requisitosFaltantes,
   tipoRecomendado,
@@ -67,6 +68,18 @@ describe("armarSemana (DES-F4-01)", () => {
     for (const e of sesion.ejercicios) expect(e.series).toBe(3);
     expect(sesion.duracionSeg).toBeGreaterThan(30 * 60);
     expect(minutosDe(sesion.duracionSeg)).toBeGreaterThan(30);
+  });
+
+  it("TST-F4-093 una principiante tiene una bisagra con carga (peso muerto rumano con mancuernas), salvo con la zona lumbar declarada", () => {
+    const rumano = ejercicioPorId("EJ-017");
+    if (rumano === undefined) throw new Error("falta EJ-017");
+    expect(rumano.nivel).toBe("principiante");
+    expect(rumano.cargaAltaPara).toContain("lumbar");
+    expect(proponible(rumano, perfilPlan({ experiencia: "principiante" }), [])).toBe(true);
+    expect(proponible(rumano, perfilPlan({ experiencia: "principiante", zonasSensibles: ["lumbar"] }), [])).toBe(false);
+    const ids = (p: PerfilPlan) => armarSemana("T3a", p, []).flatMap((d) => d.ejercicios.map((e) => e.ejercicioId));
+    expect(ids(perfilPlan({ experiencia: "principiante" }))).toContain("EJ-017");
+    expect(ids(perfilPlan({ experiencia: "principiante", zonasSensibles: ["lumbar"] }))).not.toContain("EJ-017");
   });
 
   it("TST-F4-003 zonas lumbar y hombro, principiante: sin carga alta, todos de nivel principiante y la semana cubre los 5 patrones", () => {

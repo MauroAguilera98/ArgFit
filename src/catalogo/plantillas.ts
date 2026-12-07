@@ -53,7 +53,7 @@ export const HUECOS: Readonly<Record<IdHueco, Hueco>> = {
   BIS_A: {
     id: "BIS_A",
     nombre: "Bisagra principal A",
-    candidatos: ["EJ-015", "EJ-064", "EJ-018", "EJ-017", "EJ-019", "EJ-020"],
+    candidatos: ["EJ-015", "EJ-064", "EJ-017", "EJ-018", "EJ-019", "EJ-020"],
   },
   BIS_B: {
     id: "BIS_B",

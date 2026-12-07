@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F2 · Biblioteca (tareas)
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** Deriva del diseño aprobado (`specs/diseno/`, Fase 3). Cada TASK dura un día o menos, cita sus REQ, TST y DES, y el test se escribe antes que el código. Crítico según `CLAUDE.md`. El orden de los lotes está en `specs/tareas/00-lotes.md`.
 
-Changelog: 0.5.0 (2026-12-07) TASK-F2-07: precisiones de técnica en los pasos y errores de 30 fichas (revisión de contenido; siguen siendo borrador, PAR-45). 0.4.1 (2026-12-07) TASK-F2-06: biblioteca sin resultados (D79). 0.3.1 (2026-12-07) TASK-F2-05 suma `Sesion.tsx`: la marca también va en la alternativa del corte por dolor. 0.3.0 (2026-12-07) TASK-F2-05: marca de nivel en la alternativa (D76). 0.2.0 (2026-12-03) TASK-F2-04: máquina multiuso (D65) y "Aumento de peso". 0.1.1 (2026-12-02) OK de Mauro: TASK-F2-01, F2-02 y F2-03 suman los archivos de apoyo del lote 3. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-07) TASK-F2-08: bisagra de cadera para principiantes (D107). 0.5.0 (2026-12-07) TASK-F2-07: precisiones de técnica en los pasos y errores de 30 fichas (revisión de contenido; siguen siendo borrador, PAR-45). 0.4.1 (2026-12-07) TASK-F2-06: biblioteca sin resultados (D79). 0.3.1 (2026-12-07) TASK-F2-05 suma `Sesion.tsx`: la marca también va en la alternativa del corte por dolor. 0.3.0 (2026-12-07) TASK-F2-05: marca de nivel en la alternativa (D76). 0.2.0 (2026-12-03) TASK-F2-04: máquina multiuso (D65) y "Aumento de peso". 0.1.1 (2026-12-02) OK de Mauro: TASK-F2-01, F2-02 y F2-03 suman los archivos de apoyo del lote 3. 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|
@@ -17,3 +17,4 @@ Changelog: 0.5.0 (2026-12-07) TASK-F2-07: precisiones de técnica en los pasos y
 | TASK-F2-05 | Marca de nivel ("Intermedio", "Avanzado") junto a la alternativa cuando es de un nivel más alto que el de la persona | REQ-F2-03 | TST-F2-028, TST-F2-029 | DES-F2-02 | TASK-F2-02 | — | sí | `src/domain/disponible.ts`, `src/domain/disponible.test.ts`, `src/ui/MarcaNivel.tsx`, `src/ui/marcaNivel.test.tsx`, `src/ui/tema.css`, `src/ui/tema-contraste.test.ts`, `src/features/biblioteca/Biblioteca.tsx`, `src/features/biblioteca/biblioteca.test.tsx`, `src/features/biblioteca/Ficha.tsx`, `src/features/biblioteca/ficha.test.tsx`, `src/features/plan/Plan.tsx`, `src/features/plan/plan.test.tsx`, `src/features/plan/RutinaPropia.tsx`, `src/features/plan/creador.test.tsx`, `src/features/sesion/Dolor.tsx`, `src/features/sesion/Sesion.tsx`, `src/features/sesion/sesion.test.tsx`, `src/app/rutas.tsx`, `src/app/rutasPlan.tsx`, `src/app/rutasSesion.tsx`, `src/app/rutasSesion.test.tsx` |
 | TASK-F2-06 | Biblioteca sin resultados: mensajes, sugerencia, "Limpiar búsqueda" y biblioteca vacía | REQ-F2-12 | TST-F2-030, TST-F2-031 | DES-D4-19, DES-F2-02 | TASK-F2-02 | — | no | `src/features/biblioteca/Biblioteca.tsx`, `src/features/biblioteca/biblioteca.test.tsx`, `src/ui/tema.css` |
 | TASK-F2-07 | Precisiones de técnica en 35 textos (pasos y errores comunes) de 30 fichas, sin tocar "Cuándo parar", zonas, niveles ni alternativas. `[SUPUESTO]` textos borrador hasta la revisión profesional (PAR-45) | REQ-F2-01 | TST-F2-001 | DES-F2-01 | TASK-F2-01 | — | no | `src/catalogo/biblioteca.ts` |
+| TASK-F2-08 | EJ-017 pasa a nivel principiante y va antes que el hip thrust con barra en `BIS_A`; la marca de nivel se prueba con otra alternativa intermedia (dominadas) | REQ-F2-01, REQ-F2-03, REQ-F4-02 | TST-F4-093, TST-F2-028, TST-F2-029 | DES-F2-01, DES-F4-01 | TASK-F2-01, TASK-F4-01 | — | sí | `src/catalogo/biblioteca.ts`, `src/catalogo/plantillas.ts`, `src/domain/plan.test.ts`, `src/features/plan/plan.test.tsx`, `src/features/plan/creador.test.tsx` |

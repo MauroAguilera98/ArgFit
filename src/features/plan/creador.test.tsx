@@ -1115,16 +1115,16 @@ describe("acciones con íconos, partes del cuerpo y avisos (REQ-F4-06, REQ-F4-21
 
 describe("marca de nivel en el creador (REQ-F2-03, D76)", () => {
   it("TST-F2-028 una principiante ve la alternativa sugerida intermedia con la marca 'Intermedio' amarilla", () => {
-    // Biblioteca real: cadera declarada y tres alternativas bloqueadas por dolor; queda el peso muerto rumano con
-    // mancuernas (intermedio) como alternativa de la sentadilla trasera con barra.
+    // Biblioteca real: zona cervical declarada y siete alternativas bloqueadas por dolor; quedan las dominadas
+    // (intermedio) como alternativa de los encogimientos.
     render(
       <Router hook={memoryLocation({ path: "/plan/rutina" }).hook}>
         <RutinaPropia
-          perfil={{ ...perfil, experiencia: "principiante", zonasSensibles: ["cadera"] }}
-          bloqueados={["EJ-020", "EJ-006", "EJ-014"]}
+          perfil={{ ...perfil, experiencia: "principiante", zonasSensibles: ["cervical"] }}
+          bloqueados={["EJ-035", "EJ-047", "EJ-003", "EJ-006", "EJ-041", "EJ-042", "EJ-043"]}
           confirmaciones={[]}
           propios={[]}
-          inicial={{ nombre: "Mi rutina", dias: [dia("A", ["EJ-001"])] }}
+          inicial={{ nombre: "Mi rutina", dias: [dia("A", ["EJ-051"])] }}
           alGuardar={vi.fn()}
           alDesbloquear={vi.fn()}
         />
