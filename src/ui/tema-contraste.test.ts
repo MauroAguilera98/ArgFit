@@ -1,4 +1,4 @@
-// REQ-F7-10 · TST-F7-040 · TASK-F7-03 · DES-D4-15
+// REQ-F7-10 · TST-F7-040 · TASK-F7-03 · DES-D4-15 · REQ-F2-03 · TST-F2-028 · TASK-F2-05
 // REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TASK-D4-01 · TASK-D4-12 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · DES-D4-01
 // Contraste AA (PAR-64) de los tokens de tema.css, en claro y oscuro. Lee la hoja: si alguien cambia un color, el test lo ve.
 import { describe, expect, it } from "vitest";
@@ -125,6 +125,30 @@ describe("TST-F1-027 contraste AA de los tokens", () => {
         expect(f).toBeDefined();
         if (f) expect(contraste(tenue, f)).toBeGreaterThanOrEqual(4.5);
       }
+    });
+  }
+
+  // TST-F2-028 (D76): la marca de nivel lee su texto y su fondo de la hoja, así un cambio de token o de regla se ve acá.
+  for (const [nombre, tokens] of [
+    ["claro", claro],
+    ["oscuro", oscuroForzado],
+  ] as const) {
+    it(`TST-F2-028 tema ${nombre}: la marca de nivel amarilla y la roja cumplen 4,5:1`, () => {
+      const fallas: string[] = [];
+      for (const tono of ["amarillo", "rojo"]) {
+        const regla = bloque(new RegExp(`\\.marca-nivel-${tono}\\s*\\{([^}]*)\\}`));
+        const fondo = regla.match(/background:\s*var\(--([\w-]+)\)/)?.[1];
+        const frente = regla.match(/(?:^|;|\s)color:\s*var\(--([\w-]+)\)/)?.[1];
+        const a = frente === undefined ? undefined : tokens[frente];
+        const b = fondo === undefined ? undefined : tokens[fondo];
+        if (!a || !b) {
+          fallas.push(`.marca-nivel-${tono}: falta el color o el fondo (--${frente} sobre --${fondo})`);
+          continue;
+        }
+        const c = contraste(a, b);
+        if (c < 4.5) fallas.push(`.marca-nivel-${tono}: --${frente} sobre --${fondo}: ${c.toFixed(2)} < 4.5`);
+      }
+      expect(fallas).toEqual([]);
     });
   }
 

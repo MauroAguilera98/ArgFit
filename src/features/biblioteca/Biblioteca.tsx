@@ -1,4 +1,4 @@
-// TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02
+// TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
 // Lista de la biblioteca con búsqueda, filtros y marca de carga alta para las zonas declaradas (DES-F2-02, DES-F2-03).
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "wouter";
@@ -6,12 +6,16 @@ import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { alternativaPara } from "../../domain/disponible";
 import { cargaAltaPara } from "../../domain/progresion/zonas";
 import type { Ejercicio, EjercicioPropio, Perfil } from "../../domain/tipos";
+import { MarcaNivel } from "../../ui/MarcaNivel";
 import { boton, campo, pantalla } from "../estilos";
 import { buscar, crearIndice, type Filtros, opcionesDeFiltros, propioComoFicha } from "./buscar";
 
 const IlustracionTarjeta = lazy(() => import("./IlustracionTarjeta"));
 
-export type PerfilBiblioteca = Pick<Perfil, "lugar" | "equipo" | "zonasSensibles">;
+/** `experiencia`: para la marca de nivel de la alternativa (D76); sin ella no se marca nada. */
+export type PerfilBiblioteca = Pick<Perfil, "lugar" | "equipo" | "zonasSensibles"> & {
+  experiencia?: string | undefined;
+};
 
 type Props = {
   perfil: PerfilBiblioteca;
@@ -187,6 +191,10 @@ export function Biblioteca({
                       </p>
                     )}
                   </div>
+                )}
+                {/* D76: abajo a la izquierda de la tarjeta, después del nombre de la alternativa. */}
+                {alt !== null && perfil.experiencia !== undefined && (
+                  <MarcaNivel experiencia={perfil.experiencia} nivel={alt.nivel} />
                 )}
               </li>
             );
