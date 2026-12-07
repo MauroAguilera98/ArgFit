@@ -1,8 +1,8 @@
-// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · DES-D4-06
 // Dibujo de una ilustración (DES-D4-06): la figura en SVG con su equipo, y el componente que alterna inicio y final
 // (D56). Con "reducir movimiento" se ven las dos quietas, una al lado de la otra: lo decide tema.css, sin JavaScript.
 import type { ReactNode } from "react";
-import { APOYO, dir, GROSOR, LARGOS, type Miembro, type Pose, type Punto, puntosDe, SUELO } from "./esqueleto";
+import { APOYO, dir, type Miembro, type Pose, type Punto, puntosDe, SUELO } from "./esqueleto";
 
 export type Equipo =
   | { readonly tipo: "barra"; readonly en: "manos" | "nuca" }
@@ -26,18 +26,8 @@ export type Ilustracion = {
 export const ENCUADRE_BASE = [0, 0, 200, 160] as const;
 
 const linea = (a: Punto, b: Punto) => `M${a[0].toFixed(1)} ${a[1].toFixed(1)} L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
-const camino = (m: Miembro) =>
-  `M${m.raiz[0].toFixed(1)} ${m.raiz[1].toFixed(1)} L${m.medio[0].toFixed(1)} ${m.medio[1].toFixed(1)} L${m.punta[0].toFixed(1)} ${m.punta[1].toFixed(1)} L${m.extremo[0].toFixed(1)} ${m.extremo[1].toFixed(1)}`;
-
-const trazo = {
-  fill: "none",
-  strokeWidth: GROSOR,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-} as const;
-
 /** El lado lejano se corre un poco hacia atrás y arriba para que se vea detrás del cercano. */
-const CORRIMIENTO_LEJOS = "translate(-2.5 -1.5)";
+const CORRIMIENTO_LEJOS = "translate(-3 -1.5)";
 
 function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean): ReactNode[] {
   const ps = puntosDe(pose);
@@ -130,25 +120,102 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
   return piezas;
 }
 
+// Figura de contorno (D101): cada parte del cuerpo es una forma con volumen, de línea fina y relleno del color de la
+// superficie, para acercarse a las ilustraciones de fuente abierta. Los radios están en unidades del cuadro.
+const LINEA = 1.6;
+const DETALLE = 0.9;
+const n1 = (n: number) => n.toFixed(1);
+const entre = (a: Punto, b: Punto, t: number): Punto => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+/** Normal unitaria del segmento de a hacia b. */
+const normal = (a: Punto, b: Punto): Punto => {
+  const largo = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return [-(b[1] - a[1]) / largo, (b[0] - a[0]) / largo];
+};
+const lado = (p: Punto, n: Punto, r: number) => `${n1(p[0] + n[0] * r)} ${n1(p[1] + n[1] * r)}`;
+
+/** Una forma redondeada que se afina de `a` (radio `r1`) a `b` (radio `r2`). */
+function capsula(a: Punto, b: Punto, r1: number, r2: number): string {
+  const n = normal(a, b);
+  return `M${lado(a, n, r1)} L${lado(b, n, r2)} A${r2} ${r2} 0 0 0 ${lado(b, n, -r2)} L${lado(a, n, -r1)} A${r1} ${r1} 0 0 0 ${lado(a, n, r1)} Z`;
+}
+
+const forma = {
+  fill: "var(--superficie)",
+  stroke: "var(--texto)",
+  strokeWidth: LINEA,
+  strokeLinejoin: "round",
+} as const;
+const detalle = { fill: "none", stroke: "var(--texto)", strokeWidth: DETALLE, strokeLinecap: "round" } as const;
+
+function Pierna({ m }: { m: Miembro }) {
+  const n = normal(m.raiz, m.medio);
+  const dobladillo = entre(m.raiz, m.medio, 0.55);
+  return (
+    <g>
+      <path d={capsula(m.punta, m.extremo, 3.6, 2.6)} {...forma} />
+      <path d={capsula(m.medio, m.punta, 5.6, 3.6)} {...forma} />
+      <path d={capsula(m.raiz, m.medio, 9, 6)} {...forma} />
+      {/* El dobladillo del short y la línea del muslo. */}
+      <path d={`M${lado(dobladillo, n, 7.6)} L${lado(dobladillo, n, -7.6)}`} {...detalle} strokeWidth={1.4} />
+      <path
+        d={`M${lado(entre(dobladillo, m.medio, 0.2), n, 2)} L${lado(entre(dobladillo, m.medio, 0.85), n, 1)}`}
+        {...detalle}
+      />
+    </g>
+  );
+}
+
+function Brazo({ m }: { m: Miembro }) {
+  const mitad = entre(m.raiz, m.medio, 0.5);
+  return (
+    <g>
+      <path d={capsula(m.medio, m.punta, 4.2, 2.9)} {...forma} />
+      <circle cx={m.punta[0]} cy={m.punta[1]} r={3.3} {...forma} />
+      <path d={capsula(m.raiz, m.medio, 5.6, 4.2)} {...forma} />
+      <circle cx={m.raiz[0]} cy={m.raiz[1]} r={6.2} {...forma} />
+      <path d={`M${lado(mitad, [0, 0], 0)} L${lado(entre(mitad, m.medio, 0.7), [0, 0], 0)}`} {...detalle} />
+    </g>
+  );
+}
+
 /** Una pose con su equipo, como grupo de SVG. */
 export function FiguraPose({ pose, equipo = [] }: { pose: Pose; equipo?: readonly Equipo[] }) {
   const ps = puntosDe(pose);
-  const espalda = `M${ps.cadera[0].toFixed(1)} ${ps.cadera[1].toFixed(1)} Q${ps.control[0].toFixed(1)} ${ps.control[1].toFixed(1)} ${ps.hombro[0].toFixed(1)} ${ps.hombro[1].toFixed(1)}`;
+  const { cadera, hombro, control } = ps;
+  const n = normal(cadera, hombro);
+  // El tronco sigue la curva de la espalda: más ancho en el pecho que en la cadera.
+  const tronco = `M${lado(cadera, n, 9.5)} Q${lado(control, n, 11)} ${lado(hombro, n, 11.5)} A11.5 11.5 0 0 0 ${lado(hombro, n, -11.5)} Q${lado(control, n, -11)} ${lado(cadera, n, -9.5)} A9.5 9.5 0 0 0 ${lado(cadera, n, 9.5)} Z`;
+  const cintura = entre(cadera, control, 0.55);
+  const giro = (Math.atan2(ps.cabeza[1] - ps.cuello[1], ps.cabeza[0] - ps.cuello[0]) * 180) / Math.PI + 90;
   return (
     <g>
       {piezasDeEquipo(equipo, pose, false)}
-      <g transform={CORRIMIENTO_LEJOS} stroke="var(--texto-suave)" {...trazo}>
-        <path d={camino(ps.piernaLejos)} />
-        <path d={camino(ps.brazoLejos)} />
+      <g transform={CORRIMIENTO_LEJOS} opacity={0.55}>
+        <Pierna m={ps.piernaLejos} />
+        <Brazo m={ps.brazoLejos} />
       </g>
-      <g stroke="var(--texto)" {...trazo}>
-        <path d={camino(ps.pierna)} />
-        <path d={espalda} strokeWidth={GROSOR + 3} />
-        <path d={linea(ps.hombro, ps.cuello)} />
-      </g>
-      <circle cx={ps.cabeza[0]} cy={ps.cabeza[1]} r={LARGOS.cabeza} fill="var(--texto)" />
-      <circle cx={ps.ojo[0]} cy={ps.ojo[1]} r={1.6} fill="var(--superficie)" />
-      <path d={camino(ps.brazo)} stroke="var(--texto)" {...trazo} />
+      <Pierna m={ps.pierna} />
+      <path d={capsula(hombro, ps.cabeza, 4.2, 3.6)} {...forma} />
+      <path d={tronco} {...forma} />
+      {/* La cintura del short, el pectoral y la línea del abdomen. */}
+      <path d={`M${lado(cintura, n, 10)} L${lado(cintura, n, -10)}`} {...detalle} strokeWidth={1.4} />
+      <path
+        d={`M${lado(entre(control, hombro, 0.45), n, -10.5)} Q${lado(entre(control, hombro, 0.3), n, -3)} ${lado(entre(control, hombro, 0.75), n, -1)}`}
+        {...detalle}
+      />
+      <path
+        d={`M${lado(entre(cintura, control, 0.3), n, -5)} L${lado(entre(control, hombro, 0.2), n, -5.5)}`}
+        {...detalle}
+      />
+      <ellipse
+        cx={ps.cabeza[0]}
+        cy={ps.cabeza[1]}
+        rx={6.6}
+        ry={8.2}
+        transform={`rotate(${n1(giro)} ${n1(ps.cabeza[0])} ${n1(ps.cabeza[1])})`}
+        {...forma}
+      />
+      <Brazo m={ps.brazo} />
       {piezasDeEquipo(equipo, pose, true)}
     </g>
   );
