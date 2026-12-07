@@ -64,7 +64,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
   - Resuelto (D92): importar rechaza el respaldo si las zonas de carga alta de un ejercicio propio no son las que la app guarda.
   - `[SUPUESTO]` Importar no controla cómo vienen escritas las zonas de `confirmaciones`, `series.zonaDolor` y `sesiones.chequeoZonas`. Son registros de lo que pasó, no deciden qué ejercicio se marca; una zona mal escrita en un archivo editado a mano no contaría en el seguimiento del dolor de esa zona. Toca reglas de dolor: lo decide Mauro.
 - Pendientes técnicos sin decisión: la marca de carga alta no tiene el fallback "mismo patrón"; editar una sesión acepta un fin futuro; "Mi reloj estaba mal" (DES-D3-01) no existe en el código; `leerHechos` lee tablas enteras (medido: no es lo que demora la apertura de la sesión); el texto de los gráficos queda chico a 360 px.
-  - `[SUPUESTO]` El test de rendimiento (TST-F5-031 y 032) cuenta el tiempo desde antes de que Playwright logre tocar el botón: si la pantalla todavía se acomoda, esa espera se suma y el test falla a veces sin que la app haya tardado. Medido el 2026-12-07 con un año de datos: abrir la sesión tarda cerca de 0,5 s desde el toque (leer el historial, unos 0,2 s). Cambiar desde dónde mide el test lo decide Mauro.
+  - Resuelto (Mauro, 2026-12-07): el test de rendimiento (TST-F5-031 y 032) mide desde el toque real, no desde que Playwright empieza a intentarlo; el tope sigue en 1 s. Medido con un año de datos: abrir la sesión tarda cerca de 0,5 s desde el toque (leer el historial, unos 0,2 s). La primera apertura del test ronda 1,2 s porque incluye el segundo toque en "Empezar"; por eso se mira la mediana.
 
 ## 3. Historial
 (vacío)
