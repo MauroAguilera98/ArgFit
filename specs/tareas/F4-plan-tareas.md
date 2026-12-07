@@ -1,12 +1,12 @@
 ---
-version: 0.7.0
+version: 0.7.1
 ---
 
 # F4 · Plan semanal (tareas)
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** Deriva del diseño aprobado (`specs/diseno/`, Fase 3). Cada TASK dura un día o menos, cita sus REQ, TST y DES, y el test se escribe antes que el código. Crítico según `CLAUDE.md`. El orden de los lotes está en `specs/tareas/00-lotes.md`.
 
-Changelog: 0.7.0 (2026-12-07) TASK-F4-13: duplicar y eliminar una rutina (D76). 0.6.1 (2026-12-03) TASK-F4-12 suma `e2e/plan-dias.spec.ts` (el recuadro de movilidad ahora se abre antes de marcar los días). 0.6.0 (2026-12-03) TASK-F4-12: Plan con tarjetas, contador de días, semana con "hecho" y "pasó" y atajos (D71). 0.5.0 (2026-12-03) TASK-F4-11: ajustes de Crear rutina (D68). 0.4.1 (2026-12-03) TASK-F4-10 suma `Navegacion.tsx` y `Plan.tsx` (pestaña marcada y enlaces a Mis rutinas). 0.4.0 (2026-12-03) TASK-F4-09 y TASK-F4-10: creador de rutinas y Mis rutinas (D66). 0.3.0 (2026-12-03) TASK-F4-08: sacar la lista de 7 días de "Tu plan" (D62). 0.2.0 (2026-12-03) TASK-F4-07: día por sesión y movilidad con días propios (D61). 0.1.3 (2026-12-03) TASK-F4-06: "Seguir" después de entrenar. 0.1.2 (2026-12-03) TASK-F4-05: arreglos de "Tu plan" que salieron de la prueba de Mauro en el celular. 0.1.1 (2026-12-02) OK de Mauro: archivos de apoyo del lote 5 en sus filas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.7.1 (2026-12-07) TASK-F4-13 suma importar.ts, su test e Iconos.tsx (D76, decisión de Mauro). 0.7.0 (2026-12-07) TASK-F4-13: duplicar y eliminar una rutina (D76). 0.6.1 (2026-12-03) TASK-F4-12 suma `e2e/plan-dias.spec.ts` (el recuadro de movilidad ahora se abre antes de marcar los días). 0.6.0 (2026-12-03) TASK-F4-12: Plan con tarjetas, contador de días, semana con "hecho" y "pasó" y atajos (D71). 0.5.0 (2026-12-03) TASK-F4-11: ajustes de Crear rutina (D68). 0.4.1 (2026-12-03) TASK-F4-10 suma `Navegacion.tsx` y `Plan.tsx` (pestaña marcada y enlaces a Mis rutinas). 0.4.0 (2026-12-03) TASK-F4-09 y TASK-F4-10: creador de rutinas y Mis rutinas (D66). 0.3.0 (2026-12-03) TASK-F4-08: sacar la lista de 7 días de "Tu plan" (D62). 0.2.0 (2026-12-03) TASK-F4-07: día por sesión y movilidad con días propios (D61). 0.1.3 (2026-12-03) TASK-F4-06: "Seguir" después de entrenar. 0.1.2 (2026-12-03) TASK-F4-05: arreglos de "Tu plan" que salieron de la prueba de Mauro en el celular. 0.1.1 (2026-12-02) OK de Mauro: archivos de apoyo del lote 5 en sus filas. 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|

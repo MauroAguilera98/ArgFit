@@ -1,5 +1,5 @@
 ---
-version: 0.1.66
+version: 0.1.67
 ---
 
 # Mapa de specs
@@ -20,7 +20,7 @@ version: 0.1.66
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.2.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.3.1 | aprobado |
 | `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.3.4 | aprobado |
-| `specs/diseno/D2-datos.md` | 3 Diseño | 0.5.2 | aprobado |
+| `specs/diseno/D2-datos.md` | 3 Diseño | 0.5.3 | aprobado |
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.7.0 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.3.2 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.3.2 | aprobado |
@@ -37,7 +37,7 @@ version: 0.1.66
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.4.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.2.0 | aprobado |
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
-| `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.7.0 | aprobado |
+| `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.7.1 | aprobado |
 | `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.2.0 | aprobado |
 | `specs/tareas/F7-personaje-tareas.md` | 4 Tareas | 0.3.0 | aprobado |
 | `specs/tareas/F8-misiones-tareas.md` | 4 Tareas | 0.2.0 | aprobado |
