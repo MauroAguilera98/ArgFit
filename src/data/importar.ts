@@ -525,7 +525,9 @@ function recalcularPuntajes(datos: DatosPorTabla, ahoraEf: number): DatosPorTabl
 /**
  * Pasos 1 a 4 de DES-D2-04: leer y parsear, validar con el esquema DEL ARCHIVO, migrar en memoria hasta el actual y validar
  * de nuevo con el actual. No toca la base. Lanza `ErrorImportacion` y nada más: sin detalles del texto del archivo.
- * Un hecho de más de 1 día en el futuro rechaza el archivo; `maxAhora` y los puntajes salen de los hechos, no del archivo.
+ * Un hecho de más de 1 día después de la referencia rechaza el archivo. La referencia es lo más tarde entre la hora del
+ * dispositivo y el `maxAhora` del propio archivo (D70): un respaldo hecho con el reloj adelantado se puede importar.
+ * El `maxAhora` que se guarda y los puntajes salen de los hechos, no del archivo.
  */
 export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesPreparar = {}): ImportacionPreparada {
   const actual = opciones.esquemaActual ?? ESQUEMA_ACTUAL;
@@ -553,8 +555,12 @@ export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesP
   if (delActual === undefined) throw new ErrorImportacion("ARGFIT-D2-FORMA");
   delActual(datos);
   const hechos = instantesDeHechos(datos);
+  // D70 (Mauro, 2026-12-07): el `maxAhora` del archivo cuenta solo si es un entero seguro; si no, vale la hora del dispositivo.
+  const maxAhoraArchivo = numeroDeMeta(datos, "maxAhora");
+  const referencia =
+    maxAhoraArchivo !== null && Number.isSafeInteger(maxAhoraArchivo) ? Math.max(ahora, maxAhoraArchivo) : ahora;
   for (const h of hechos) {
-    if (h.instante > ahora + MARGEN_FUTURO_MS) {
+    if (h.instante > referencia + MARGEN_FUTURO_MS) {
       throw new ErrorImportacion("ARGFIT-D2-FUTURO", { tabla: h.tabla, id: h.id, campo: h.campo });
     }
   }
