@@ -177,6 +177,18 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     expect(p.alDeclarar).not.toHaveBeenCalled();
   });
 
+  it("TST-F8-016 si al guardar la pausa se rechaza (cambió la semana con la pantalla abierta), se muestra el motivo", async () => {
+    const motivo = "La pausa empieza en la semana actual o en una futura, no en una pasada.";
+    const alDeclarar = vi.fn(async (_p: unknown) => {
+      throw Object.assign(new Error("ARGFIT-F8-PAUSA"), { motivo });
+    });
+    render(<Pausas {...props(alDeclarar)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(motivo);
+    // El botón vuelve a quedar disponible para intentar de nuevo.
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Declarar pausa" })).toBeEnabled());
+  });
+
   it("TST-F8-016 una pausa que pasa el tope de 4 semanas cada 8 muestra el mensaje con la semana desde la que se puede y no se guarda", () => {
     const vieja: Pausa = {
       id: "vieja",

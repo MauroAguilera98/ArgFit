@@ -156,6 +156,10 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
           setOcupado(true);
           try {
             await alDeclarar(p);
+          } catch (e) {
+            // La regla se vuelve a revisar al guardar (p. ej. cambió la semana con la pantalla abierta): se dice por qué.
+            const motivo = (e as { motivo?: unknown } | null)?.motivo;
+            setError(typeof motivo === "string" ? motivo : "No se pudo declarar la pausa. Probá de nuevo.");
           } finally {
             setOcupado(false);
           }

@@ -105,7 +105,15 @@ export function SemanaRuta({ base }: { base: Base }) {
         validar={(p) => validarPausa(p, h.pausas, ahoraEf)}
         // La hora se toma al confirmar, no al dibujar: con la pantalla abierta de un domingo a un lunes, la de antes
         // terminaría la pausa como si todavía fuera la semana pasada y sacaría de la pausa una semana ya cerrada.
-        alDeclarar={async (p) => guardarPausa(db, generacion, p, await ahoraEfectiva(db))}
+        alDeclarar={async (p) => {
+          try {
+            await guardarPausa(db, generacion, p, await ahoraEfectiva(db));
+          } catch (e) {
+            // Rechazada al guardar (p. ej. la semana cambió): se vuelve a dibujar con la semana que vale ahora.
+            if (e instanceof ErrorPausa) redibujar((n) => n + 1);
+            throw e;
+          }
+        }}
         alTerminarAntes={async (id) => {
           try {
             await terminarPausa(db, generacion, id, await ahoraEfectiva(db), actual);
