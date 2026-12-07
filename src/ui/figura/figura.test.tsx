@@ -1,4 +1,4 @@
-// REQ-F2-10 · REQ-F3-02 · TST-F2-021 · TST-F2-023 · TST-F3-004 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · DES-D4-06
+// REQ-F2-10 · REQ-F3-02 · TST-F2-021 · TST-F2-023 · TST-F3-004 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · TASK-D4-44 · DES-D4-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -9,10 +9,11 @@ import { ilustracionAbiertaDe } from "../../catalogo/ilustracionesAbiertas";
 import { APARTE } from "../../catalogo/ilustracionesAparte";
 import type { Ejercicio } from "../../domain/tipos";
 import { Ficha } from "../../features/biblioteca/Ficha";
-import { zonaDe } from "../../features/biblioteca/IlustracionFicha";
+import IlustracionFicha, { lupaDe as lupaDeFicha, zonaDe } from "../../features/biblioteca/IlustracionFicha";
 import css from "../tema.css?raw";
 import { type Pose, puntosDe, SUELO, todosLosPuntos } from "./esqueleto";
-import { encuadreDe, FiguraPose, flechaDe, IlustracionEjercicio } from "./Figura";
+import { encuadreDe, FiguraPose, flechaDe, IlustracionEjercicio, lupaDe } from "./Figura";
+import { ladoAfuera, trazoFlecha } from "./flecha";
 
 afterEach(cleanup);
 
@@ -234,6 +235,100 @@ describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
     render(<IlustracionEjercicio nombre="Figura 4" ilustracion={{ ...figura4, zona: "cadera" }} />);
     const quietas = [...screen.getByTestId("ilustracion-quieta").querySelectorAll("svg")];
     for (const svg of quietas) expect(svg.querySelectorAll('[data-marca="aro"]')).toHaveLength(1);
+  });
+
+  it("TST-F2-021 los gestos chicos llevan lupa: tobillos, muñecas y cuello, en vez del aro de zona (TASK-D4-44)", () => {
+    expect(lupaDeFicha("EJ-115")).toBe("pie");
+    expect(lupaDeFicha("EJ-149")).toBe("mano");
+    expect(lupaDeFicha("EJ-146")).toBe("cabeza");
+    // Negativo: una zona grande de movilidad, fuerza y postura no llevan lupa.
+    expect(lupaDeFicha("EJ-089")).toBeUndefined();
+    expect(lupaDeFicha("EJ-001")).toBeUndefined();
+    expect(lupaDeFicha("EJ-152")).toBeUndefined();
+    render(<IlustracionFicha id="EJ-115" nombre="Círculos de tobillo" />);
+    const quietas = [...screen.getByTestId("ilustracion-quieta").querySelectorAll("svg")];
+    expect(quietas).toHaveLength(2);
+    for (const svg of quietas) {
+      expect(svg.querySelectorAll('[data-marca="lupa"]')).toHaveLength(1);
+      // Sin aro de zona suelto: el foco de la lupa ya marca la parte.
+      expect(svg.querySelectorAll(':scope > [data-marca="aro"]')).toHaveLength(0);
+      const lupa = svg.querySelector('[data-marca="lupa"]');
+      for (const c of lupa?.querySelectorAll(":scope > circle[stroke]") ?? [])
+        expect(c.getAttribute("stroke")).toBe("var(--marca)");
+      // Adentro va la misma figura, recortada por un círculo propio de esa lupa.
+      const recorte = lupa?.querySelector("clipPath")?.getAttribute("id");
+      expect(recorte).toBeTruthy();
+      expect(lupa?.querySelector(`[clip-path="url(#${recorte})"] [data-marca="nariz"]`)).not.toBeNull();
+    }
+    const ids = quietas.map((svg) => svg.querySelector("clipPath")?.getAttribute("id"));
+    expect(new Set(ids).size).toBe(2);
+    // Una ficha con zona grande sigue con su aro y sin lupa.
+    cleanup();
+    render(<IlustracionFicha id="EJ-089" nombre="Figura 4" />);
+    expect(screen.getByTestId("ilustracion-quieta").querySelector('[data-marca="lupa"]')).toBeNull();
+  });
+
+  it("TST-F2-021 la lupa entra en el cuadro, no tapa la figura y agranda la parte al doble (TASK-D4-44)", () => {
+    for (const id of [
+      "EJ-093",
+      "EJ-115",
+      "EJ-116",
+      "EJ-117",
+      "EJ-118",
+      "EJ-143",
+      "EJ-144",
+      "EJ-145",
+      "EJ-146",
+      "EJ-147",
+      "EJ-148",
+      "EJ-149",
+      "EJ-150",
+    ]) {
+      const base = ILUSTRACIONES[id];
+      if (base === undefined) throw new Error(`falta ${id}`);
+      const parte = lupaDeFicha(id);
+      if (parte === undefined) throw new Error(`${id} sin lupa`);
+      const ilustracion = { ...base, lupa: parte };
+      const l = lupaDe(ilustracion);
+      if (l === undefined) throw new Error(`${id} sin lupa calculada`);
+      const [x, y, w, h] = encuadreDe(ilustracion);
+      expect(l.centro[0] - l.radio, id).toBeGreaterThanOrEqual(x);
+      expect(l.centro[0] + l.radio, id).toBeLessThanOrEqual(x + w);
+      expect(l.centro[1] - l.radio, id).toBeGreaterThanOrEqual(y);
+      expect(l.centro[1] + l.radio, id).toBeLessThanOrEqual(y + h);
+      // Agranda: como mucho al doble, y nunca achica.
+      expect(l.radio / l.radioFoco, id).toBeGreaterThan(1);
+      expect(l.radio / l.radioFoco, id).toBeLessThanOrEqual(2);
+      // El foco contiene a la parte en las dos poses.
+      const poses = base.final === undefined ? [base.inicio] : [base.inicio, base.final];
+      for (const pose of poses) {
+        const ps = puntosDe(pose);
+        const c = parte === "pie" ? ps.pierna.extremo : parte === "mano" ? ps.brazo.punta : ps.cabeza;
+        expect(Math.hypot(c[0] - l.foco[0], c[1] - l.foco[1]), id).toBeLessThanOrEqual(l.radioFoco);
+        // Ningún punto de la figura queda debajo del círculo agrandado.
+        for (const q of todosLosPuntos(ps))
+          expect(Math.hypot(q[0] - l.centro[0], q[1] - l.centro[1]), id).toBeGreaterThan(l.radio);
+      }
+    }
+    // Negativo: sin `lupa` no hay nada que calcular y el cuadro es el de siempre.
+    const sin = ILUSTRACIONES["EJ-115"];
+    if (sin === undefined) throw new Error("falta EJ-115");
+    expect(lupaDe(sin)).toBeUndefined();
+  });
+
+  it("TST-F2-021 la flecha compartida va del inicio al final, corrida hacia afuera del centro, y escala con el cuadro (TASK-D4-44)", () => {
+    const lado = ladoAfuera([50, 30], [50, 70], [80, 50]);
+    expect(lado[0]).toBeLessThan(0);
+    const t = trazoFlecha([50, 30], [50, 70], lado);
+    const [p0, vertice, p1] = t.puntos as [[number, number], [number, number], [number, number]];
+    expect(p0[1]).toBeLessThan(p1[1]);
+    for (const q of [p0, vertice, p1]) expect(q[0]).toBeLessThan(50);
+    expect(vertice[0]).toBeLessThan(p0[0]);
+    // A media escala, la separación y la punta miden la mitad.
+    const chica = trazoFlecha([50, 30], [50, 70], lado, 0.5);
+    expect(50 - (chica.puntos[0]?.[0] ?? 0)).toBeCloseTo((50 - p0[0]) / 2, 5);
+    // El centro del otro lado da vuelta la flecha.
+    expect(ladoAfuera([50, 30], [50, 70], [20, 50])[0]).toBeGreaterThan(0);
   });
 
   it("TST-F3-004 el aro de las guías acompaña a la figura y el punto de puntaje lleva su número (D104)", () => {

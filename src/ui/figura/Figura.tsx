@@ -1,7 +1,7 @@
-// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · TASK-D4-32 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · TASK-D4-32 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · TASK-D4-44 · DES-D4-06
 // Dibujo de una ilustración (DES-D4-06): la figura en SVG con su equipo, y el componente que alterna inicio y final
 // (D56). Con "reducir movimiento" se ven las dos quietas, una al lado de la otra: lo decide tema.css, sin JavaScript.
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import {
   APOYO,
   dir,
@@ -14,6 +14,7 @@ import {
   SUELO,
   todosLosPuntos,
 } from "./esqueleto";
+import { ladoAfuera, type TrazoFlecha, trazoFlecha } from "./flecha";
 
 export type Equipo =
   | { readonly tipo: "barra"; readonly en: "manos" | "nuca" }
@@ -50,6 +51,8 @@ export type Ilustracion = {
   readonly flecha?: false;
   /** La zona que trabaja: un aro fino que acompaña a la figura (capa común de lectura). */
   readonly zona?: ParteMarcada;
+  /** Gesto chico: un círculo aparte muestra esa parte del cuerpo al doble de tamaño (reemplaza al aro de zona). */
+  readonly lupa?: ParteMarcada;
 };
 
 export const ENCUADRE_BASE = [0, 0, 200, 160] as const;
@@ -427,10 +430,9 @@ function recorrido(inicio: Pose, final: Pose): readonly [Punto, Punto] | undefin
 }
 /** Por debajo de esto el gesto es más chico que el trazo y la flecha no ayuda. */
 const MOVIMIENTO_MINIMO = 20;
-const SEPARACION_FLECHA = 13;
 
 /** La flecha del recorrido (capa común de lectura): curva, corrida hacia afuera del cuerpo, del inicio al final. */
-export function flechaDe(ilustracion: Ilustracion): { cuerpo: string; punta: string; puntos: Punto[] } | undefined {
+export function flechaDe(ilustracion: Ilustracion): TrazoFlecha | undefined {
   const { inicio, final, equipo = [] } = ilustracion;
   // Las guías de los tests ya llevan su marca (D104).
   if (final === undefined || ilustracion.flecha === false) return undefined;
@@ -438,39 +440,14 @@ export function flechaDe(ilustracion: Ilustracion): { cuerpo: string; punta: str
   const par = recorrido(inicio, final);
   if (par === undefined) return undefined;
   const [de, a] = par;
-  const largo = Math.hypot(a[0] - de[0], a[1] - de[1]);
-  const u: Punto = [(a[0] - de[0]) / largo, (a[1] - de[1]) / largo];
-  let lejos: Punto = [-u[1], u[0]];
   // Hacia afuera: del lado contrario al centro del cuerpo en la pose final.
   const ps = puntosDe(final);
   const centro: Punto = [(ps.cadera[0] + ps.hombro[0]) / 2, (ps.cadera[1] + ps.hombro[1]) / 2];
-  const medio: Punto = [(de[0] + a[0]) / 2, (de[1] + a[1]) / 2];
-  if ((centro[0] - medio[0]) * lejos[0] + (centro[1] - medio[1]) * lejos[1] > 0) lejos = [-lejos[0], -lejos[1]];
-  const trazo = (lado0: Punto) => {
-    const en = (t: number, afuera: number): Punto => [
-      de[0] + (a[0] - de[0]) * t + lado0[0] * afuera,
-      de[1] + (a[1] - de[1]) * t + lado0[1] * afuera,
-    ];
-    const p0 = en(0.12, SEPARACION_FLECHA);
-    const p1 = en(0.88, SEPARACION_FLECHA);
-    const c = en(0.5, SEPARACION_FLECHA + largo * 0.16);
-    const ld = Math.hypot(p1[0] - c[0], p1[1] - c[1]) || 1;
-    const d: Punto = [(p1[0] - c[0]) / ld, (p1[1] - c[1]) / ld];
-    const ala = (s: 1 | -1): Punto => [p1[0] - d[0] * 7 - d[1] * 4 * s, p1[1] - d[1] * 7 + d[0] * 4 * s];
-    const xy = (q: Punto) => `${n1(q[0])} ${n1(q[1])}`;
-    const frente: Punto = [p1[0] + d[0] * 2, p1[1] + d[1] * 2];
-    // El punto más alejado de la curva (no su control), para el encuadre.
-    const vertice: Punto = [0.25 * p0[0] + 0.5 * c[0] + 0.25 * p1[0], 0.25 * p0[1] + 0.5 * c[1] + 0.25 * p1[1]];
-    return {
-      cuerpo: `M${xy(p0)} Q${xy(c)} ${xy(p1)}`,
-      punta: `M${xy(frente)} L${xy(ala(1))} L${xy(ala(-1))} Z`,
-      puntos: [p0, vertice, p1, frente, ala(1), ala(-1)],
-    };
-  };
-  const afuera = trazo(lejos);
+  const lejos = ladoAfuera(de, a, centro);
+  const afuera = trazoFlecha(de, a, lejos);
   // Con piso, la flecha no puede quedar por debajo: si pasa, va del otro lado del recorrido.
   const bajoElPiso = ilustracion.suelo !== false && afuera.puntos.some((q) => q[1] > SUELO - 3);
-  return bajoElPiso ? trazo([-lejos[0], -lejos[1]]) : afuera;
+  return bajoElPiso ? trazoFlecha(de, a, [-lejos[0], -lejos[1]]) : afuera;
 }
 
 function Flecha({ ilustracion }: { ilustracion: Ilustracion }) {
@@ -499,7 +476,14 @@ const equipoDe = (ilustracion: Ilustracion): readonly Equipo[] =>
  * flecha) lo llene, con la misma proporción de siempre y el piso a la misma altura.
  */
 export function encuadreDe(ilustracion: Ilustracion): readonly [number, number, number, number] {
-  if (ilustracion.encuadre !== undefined) return ilustracion.encuadre;
+  return lupaDe(ilustracion)?.encuadre ?? cuadroDe(ilustracion);
+}
+
+type Cuadro = readonly [number, number, number, number];
+
+/** El cuadro sin contar la lupa. `extra` suma puntos que también tienen que entrar. */
+function cuadroDe(ilustracion: Ilustracion, extra: readonly Punto[] = []): Cuadro {
+  if (ilustracion.encuadre !== undefined && extra.length === 0) return ilustracion.encuadre;
   const poses = ilustracion.final === undefined ? [ilustracion.inicio] : [ilustracion.inicio, ilustracion.final];
   const pts: Punto[] = [];
   for (const pose of poses) {
@@ -526,6 +510,12 @@ export function encuadreDe(ilustracion: Ilustracion): readonly [number, number, 
     else if (e.tipo === "puntaje") pts.push(e.en, e.rotulo);
   }
   pts.push(...(flechaDe(ilustracion)?.puntos ?? []));
+  if (ilustracion.encuadre !== undefined) {
+    const [ex, ey, ew, eh] = ilustracion.encuadre;
+    pts.length = 0;
+    pts.push([ex + MARGEN, ey + MARGEN], [ex + ew - MARGEN, ey + eh - MARGEN]);
+  }
+  pts.push(...extra);
   const xs = pts.map((q) => q[0]);
   const ys = pts.map((q) => q[1]);
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -538,6 +528,92 @@ export function encuadreDe(ilustracion: Ilustracion): readonly [number, number, 
   return [r((minX + maxX) / 2 - ancho / 2), r(y), r(ancho), r(alto)];
 }
 
+/** Radio del círculo de la lupa, en unidades del cuadro. */
+const RADIO_LUPA = 25;
+/** Lo que la lupa agranda: un círculo de este radio alrededor de la parte (el doble de tamaño). */
+const RADIO_FOCO = RADIO_LUPA / 2;
+/** Aire mínimo entre la lupa y la figura. */
+const DESPEJE_LUPA = 6;
+
+export type LupaCalculada = { foco: Punto; radioFoco: number; centro: Punto; radio: number; encuadre: Cuadro };
+
+/**
+ * Dónde va la lupa de un gesto chico: el foco sigue a la parte del cuerpo (entre el inicio y el final) y el círculo
+ * agrandado va en la esquina de arriba más despejada. Si la figura no deja lugar, el cuadro se ensancha del lado
+ * contrario al foco para hacérselo.
+ */
+export function lupaDe(ilustracion: Ilustracion): LupaCalculada | undefined {
+  if (ilustracion.lupa === undefined) return undefined;
+  const poses = ilustracion.final === undefined ? [ilustracion.inicio] : [ilustracion.inicio, ilustracion.final];
+  const centros = poses.map((pose) => centroDe(puntosDe(pose), ilustracion.lupa as ParteMarcada));
+  const [a, b] = [centros[0] as Punto, centros[centros.length - 1] as Punto];
+  // Si la parte se mueve, el foco se abre para que no se salga de la lupa.
+  const radioFoco = Math.max(RADIO_FOCO, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 8);
+  const medioY = (a[1] + b[1]) / 2;
+  // Con piso, el aro del foco no baja del borde del cuadro.
+  const foco: Punto = [
+    (a[0] + b[0]) / 2,
+    ilustracion.suelo === false ? medioY : Math.min(medioY, SUELO + 4 - radioFoco),
+  ];
+  const figura = poses.flatMap((pose) => todosLosPuntos(puntosDe(pose)));
+  const libre = (c: Punto) => Math.min(...figura.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])));
+  const esquinas = ([x, y, w]: Cuadro): Punto[] => [
+    [x + RADIO_LUPA + 3, y + RADIO_LUPA + 3],
+    [x + w - RADIO_LUPA - 3, y + RADIO_LUPA + 3],
+  ];
+  const base = cuadroDe(ilustracion);
+  const mejor = esquinas(base).reduce((m, c) => (libre(c) > libre(m) ? c : m));
+  if (libre(mejor) >= RADIO_LUPA + DESPEJE_LUPA)
+    return { foco, radioFoco, centro: mejor, radio: RADIO_LUPA, encuadre: base };
+  // No hay esquina libre: se suma una franja del ancho de la lupa del lado contrario al foco.
+  const xs = figura.map((q) => q[0]);
+  const [minX, maxX] = [Math.min(...xs), Math.max(...xs)];
+  const aLaIzquierda = foco[0] - minX > maxX - foco[0];
+  const franja = 2 * RADIO_LUPA + DESPEJE_LUPA;
+  const encuadre = cuadroDe(ilustracion, [[aLaIzquierda ? minX - franja : maxX + franja, foco[1]]]);
+  const centro = esquinas(encuadre)[aLaIzquierda ? 0 : 1] as Punto;
+  return { foco, radioFoco, centro, radio: RADIO_LUPA, encuadre };
+}
+
+/** La lupa: el foco marcado sobre la figura, una línea fina y el círculo con esa parte agrandada. */
+function Lupa({ ilustracion, children }: { ilustracion: Ilustracion; children: ReactNode }) {
+  const l = lupaDe(ilustracion);
+  // Cada lupa tiene su propio recorte: uno compartido deja de andar cuando el primero queda oculto (movimiento reducido).
+  const recorte = useId();
+  if (l === undefined) return null;
+  const { foco, radioFoco, centro, radio } = l;
+  const largo = Math.hypot(centro[0] - foco[0], centro[1] - foco[1]) || 1;
+  const u: Punto = [(centro[0] - foco[0]) / largo, (centro[1] - foco[1]) / largo];
+  return (
+    <g data-marca="lupa">
+      <circle cx={foco[0]} cy={foco[1]} r={radioFoco} fill="none" stroke="var(--marca)" strokeWidth={1.2} />
+      <path
+        d={linea(
+          [foco[0] + u[0] * radioFoco, foco[1] + u[1] * radioFoco],
+          [centro[0] - u[0] * radio, centro[1] - u[1] * radio],
+        )}
+        stroke="var(--marca)"
+        strokeWidth={1}
+      />
+      <clipPath id={recorte}>
+        <circle cx={centro[0]} cy={centro[1]} r={radio} />
+      </clipPath>
+      <circle cx={centro[0]} cy={centro[1]} r={radio} fill="var(--superficie-2)" />
+      <g clipPath={`url(#${recorte})`}>
+        <g
+          transform={`translate(${n1(centro[0])} ${n1(centro[1])}) scale(${(radio / radioFoco).toFixed(2)}) translate(${n1(-foco[0])} ${n1(-foco[1])})`}
+        >
+          {ilustracion.suelo !== false && (
+            <path d={linea([foco[0] - 200, SUELO], [foco[0] + 200, SUELO])} stroke="var(--borde)" strokeWidth={2} />
+          )}
+          {children}
+        </g>
+      </g>
+      <circle cx={centro[0]} cy={centro[1]} r={radio} fill="none" stroke="var(--marca)" strokeWidth={1.6} />
+    </g>
+  );
+}
+
 function Lienzo({ ilustracion, children }: { ilustracion: Ilustracion; children: ReactNode }) {
   const [x, y, w, h] = encuadreDe(ilustracion);
   return (
@@ -546,6 +622,7 @@ function Lienzo({ ilustracion, children }: { ilustracion: Ilustracion; children:
         <path d={linea([x, SUELO], [x + w, SUELO])} stroke="var(--borde)" strokeWidth={2} />
       )}
       {children}
+      <Lupa ilustracion={ilustracion}>{children}</Lupa>
     </svg>
   );
 }
