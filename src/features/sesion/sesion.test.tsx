@@ -1,4 +1,4 @@
-// REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06
+// REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -1086,5 +1086,133 @@ describe("sesión de a un ejercicio (REQ-F5-18)", () => {
     unmount();
     render(<Sesion datos={datos(sesion, [], { fichas: [] })} servicios={await servicios()} />);
     expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
+  });
+});
+
+describe("series de aproximación antes de la primera serie de trabajo (REQ-F5-23, DES-F5-05)", () => {
+  const TITULO = "Series de aproximación (opcional)";
+  const EMPUJE_KG = BIBLIOTECA.filter((e) => e.patron === PRESS.patron && typeof e.paso === "number");
+  const SIN_KG = BIBLIOTECA.find((e) => e.tipo === "fuerza" && typeof e.paso !== "number") as Ejercicio;
+  /** Una ficha que propone `carga` con la carga mínima y el paso del equipo dados (centésimas de kg). */
+  const conCarga = (f: FichaSesion, carga: number, cargaMinima = 2000, paso = 250): FichaSesion => ({
+    ...f,
+    paso,
+    cargaMinima,
+    sugerencia: { ...f.sugerencia, carga },
+  });
+  const apartado = () => screen.queryByRole("region", { name: TITULO });
+
+  it("TST-F5-061 con intermedio y la preferencia en sí se ven 8 reps con 30 kg y 4 con 45 kg; al registrar la primera serie dejan de verse y la sesión cuenta solo esa", async () => {
+    const sesion = await abrirSesion();
+    const d = datos(sesion, [], {
+      fichas: [conCarga(ficha(), 6000)],
+      seriesAproximacion: true,
+      experiencia: "intermedio",
+    });
+    render(<Sesion datos={d} servicios={await servicios()} />);
+    const seccion = apartado();
+    expect(seccion).not.toBeNull();
+    const lineas = within(seccion as HTMLElement)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(lineas).toEqual(["8 repeticiones con 30 kg", "4 repeticiones con 45 kg"]);
+    expect(seccion).toHaveTextContent("No se registran.");
+    // El apartado va arriba del formulario de la serie y no toca la carga precargada.
+    const hecha = screen.getByRole("button", { name: "Hecha" });
+    expect((seccion as HTMLElement).compareDocumentPosition(hecha) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByLabelText(/^Carga/)).toHaveValue("60");
+    expect(await guardadas()).toHaveLength(0);
+    fireEvent.click(hecha);
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    await waitFor(() => expect(apartado()).toBeNull());
+    const [unica] = await guardadas();
+    expect(unica).toMatchObject({ carga: 6000, calentamiento: false });
+    expect(screen.getByRole("region", { name: "Progreso de la sesión" })).toHaveTextContent("1 de 3 series");
+  });
+
+  it("TST-F5-061 en libras las cargas se muestran convertidas como la carga sugerida", async () => {
+    const sesion = await abrirSesion();
+    const d = datos(sesion, [], {
+      fichas: [conCarga(ficha(), 6000)],
+      unidad: "lb",
+      seriesAproximacion: true,
+      experiencia: "avanzado",
+    });
+    render(<Sesion datos={d} servicios={await servicios()} />);
+    const lineas = within(apartado() as HTMLElement)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(lineas).toEqual([
+      `8 repeticiones con ${cargaSugeridaComoTexto(3000, "lb")} lb`,
+      `4 repeticiones con ${cargaSugeridaComoTexto(4500, "lb")} lb`,
+    ]);
+  });
+
+  it("TST-F5-061 con una serie de trabajo ya registrada en ese ejercicio no se muestra; una de calentamiento no cuenta", async () => {
+    const sesion = await abrirSesion();
+    const calentamiento = serieGuardada(1, { diaLogico: sesion.diaLogico, calentamiento: true });
+    const fichas = [conCarga(ficha(), 6000)];
+    const { unmount } = render(
+      <Sesion
+        datos={datos(sesion, [calentamiento], { fichas, seriesAproximacion: true, experiencia: "intermedio" })}
+        servicios={await servicios()}
+      />,
+    );
+    expect(apartado()).not.toBeNull();
+    unmount();
+    const trabajo = serieGuardada(1, { diaLogico: sesion.diaLogico });
+    render(
+      <Sesion
+        datos={datos(sesion, [trabajo], { fichas, seriesAproximacion: true, experiencia: "intermedio" })}
+        servicios={await servicios()}
+      />,
+    );
+    expect(apartado()).toBeNull();
+  });
+
+  it.each([
+    ["principiante con la preferencia en sí", { experiencia: "principiante", seriesAproximacion: true }],
+    ["intermedio con la preferencia en no", { experiencia: "intermedio", seriesAproximacion: false }],
+    ["intermedio sin la preferencia", { experiencia: "intermedio" }],
+    ["sin nivel con la preferencia en sí", { experiencia: "", seriesAproximacion: true }],
+  ])("TST-F5-062 un perfil %s no ve series de aproximación", async (_t, o) => {
+    const sesion = await abrirSesion();
+    render(
+      <Sesion datos={datos(sesion, [], { fichas: [conCarga(ficha(), 6000)], ...o })} servicios={await servicios()} />,
+    );
+    expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
+    expect(screen.queryByText(TITULO)).toBeNull();
+  });
+
+  it("TST-F5-063 si ninguna serie queda después del redondeo, el apartado no se muestra", async () => {
+    const sesion = await abrirSesion();
+    const d = datos(sesion, [], {
+      fichas: [conCarga(ficha(), 2250)],
+      seriesAproximacion: true,
+      experiencia: "intermedio",
+    });
+    render(<Sesion datos={d} servicios={await servicios()} />);
+    expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
+    expect(screen.queryByText(TITULO)).toBeNull();
+  });
+
+  it("TST-F5-064 el segundo ejercicio del mismo patrón y uno sin carga en kg no muestran series de aproximación", async () => {
+    expect(EMPUJE_KG.length).toBeGreaterThanOrEqual(2);
+    const otro = EMPUJE_KG.find((e) => e.id !== PRESS.id) as Ejercicio;
+    const sesion = await abrirSesion();
+    const sinKg: FichaSesion = { ...ficha(SIN_KG, 0), modo: typeof SIN_KG.paso === "number" ? "kg" : SIN_KG.paso };
+    const fichas = [sinKg, conCarga(ficha(PRESS, 1), 6000), conCarga(ficha(otro, 2), 6000)];
+    render(
+      <Sesion
+        datos={datos(sesion, [], { fichas, seriesAproximacion: true, experiencia: "intermedio" })}
+        servicios={await servicios()}
+      />,
+    );
+    // Ejercicio 1 (sin kg): no. Ejercicio 2 (primero del patrón en kg): sí. Ejercicio 3 (mismo patrón): no.
+    expect(apartado()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+    expect(apartado()).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+    expect(apartado()).toBeNull();
   });
 });
