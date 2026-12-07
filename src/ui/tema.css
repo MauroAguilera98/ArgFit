@@ -613,6 +613,16 @@ main li[style*="border"] {
   grid-area: 1 / 1;
 }
 
+/* La flecha del recorrido va encima del dibujo, con su mismo tamaño (D106). */
+.ilustracion .abierta-flecha {
+  width: 100%;
+  max-width: 260px;
+  max-height: none;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
 .ilustracion-credito {
   margin: -6px 0 12px;
   font-size: 0.8rem;
