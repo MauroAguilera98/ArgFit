@@ -1,4 +1,4 @@
-// REQ-F6-02 · REQ-F6-03 · REQ-F6-09 · REQ-F6-11 · TST-F6-005 · TST-F6-007 · TST-F6-008 · TST-F6-040 · TASK-D3-03
+// REQ-F6-02 · REQ-F6-03 · REQ-F6-09 · REQ-F6-11 · TST-F6-005 · TST-F6-007 · TST-F6-008 · TST-F6-040 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-03 · TASK-D3-12
 // Topes de aumento en aritmética entera (DES-D3, reglas comunes): cargas en centésimas de kg y porcentajes en milésimas.
 // Un tope se compara como `nueva × 1000 ≤ base × (1000 + tope)`: así 100 kg con 2,5 % deja exactamente 102,5 kg.
 import type { Centesimas } from "../tipos";
@@ -8,6 +8,13 @@ export const TOPES = {
   normal: { sesion: 50, semana: 100, rir: 2 },
   estricto: { sesion: 25, semana: 50, rir: 3 },
 } as const;
+
+/**
+ * Tope del menor salto del equipo (PAR-32, D108), en milésimas: con todas las series planificadas en 15 reps y el RIR
+ * exigido, la propuesta base + paso puede subir hasta 10 % sobre la base (5 % en modo estricto), siempre dentro del tope
+ * semanal (PAR-33).
+ */
+export const TOPE_SALTO_MINIMO = { normal: 100, estricto: 50 } as const;
 
 /** Tope del rango de repeticiones (REQ-F6-02) y de segundos (D25). */
 export const TOPE_REPS = 15;
