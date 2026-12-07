@@ -6,6 +6,8 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-07: TASK-D3-12 (lote 67, D108, crítica, **para revisar**): con todas las series planificadas en 15 reps o más y el RIR pedido, la carga sube el menor salto del equipo aunque pase el 5 %, hasta el 10 % y sin pasar el tope semanal (regla `salto-minimo`); el tope sugerido del rango ahora se cuenta desde las reps logradas (antes no pasaba de +2). `[SUPUESTO]` para Mauro: en modo estricto (zona declarada, modo prudente, desbloqueo reciente) no aplica nunca.
+
 - 2026-12-07: TASK-F5-11 (lote 64, REQ-F5-09, DES-F5-02): el resumen de cierre abre con lo hecho en grande y "de N series" al lado; el estado y la barra siguen. `[SUPUESTO]` para Mauro: sin XP (D60 sigue igual) y sin guardar imagen.
 - 2026-12-07: TASK-D4-45 (lote 66, D106): flechas cargadas a mano en los 35 dibujos de fuente abierta donde el cálculo no servía (objeto `A_MANO` en `scripts/flechas-abiertas.mjs`); 70 de 77 con flecha. Sin flecha a propósito: EJ-078, 081, 095, 098 y 103, y los 2 de una sola posición. EJ-011 y EJ-014 tenían el inicio y el final al revés de los pasos y se dieron vuelta. Hoja en `/mnt/project-files/argfit/diseno/lote66-flechas-set-abierto.png`.
 - 2026-12-07: TASK-F10-06 (lote 62, REQ-F10-12, DES-F10-05): el bloque de series por grupo de Evolución suma una figura del cuerpo, de frente y de espaldas, con cada grupo pintado en tres tonos según sus series del período. `[SUPUESTO]` para Mauro: pinta lo hecho y no la recuperación, sin ninguna recomendación; tres pasos relativos al grupo con más series.

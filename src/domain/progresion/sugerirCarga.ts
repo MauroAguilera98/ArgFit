@@ -1,4 +1,4 @@
-// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TASK-D3-03 · TASK-D3-09
+// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
 import { diasEntre, semanaDe } from "../tiempo";
 import type {
@@ -35,6 +35,7 @@ import {
   SALTO_SEGUNDOS,
   superaTope,
   TOPE_REPS,
+  TOPE_SALTO_MINIMO,
   TOPE_SEGUNDOS,
   TOPES,
 } from "./topes";
@@ -266,6 +267,15 @@ export function sugerirCarga(
   let bajadas: BajadaCarga[] = [];
   let bajaMax: { porcentaje: number; regla: ReglaCarga } | null = null;
 
+  // Rango: sube +2 reps (o +5 s) hasta 15 reps (60 s) contando desde lo logrado; al llegar, propone una variante.
+  // `logrado` = el mínimo de reps (o segundos) de las series planificadas, nunca menos que el tope del rango vigente y
+  // acotado al techo; solo cuenta si se cumplió la subida (D108).
+  const salto = ejercicio.modo === "segundos" ? SALTO_SEGUNDOS : SALTO_REPS;
+  const techo = ejercicio.modo === "segundos" ? TOPE_SEGUNDOS : TOPE_REPS;
+  const hechoDe = (x: Serie) => (ejercicio.modo === "segundos" ? x.segundos : x.reps) ?? rango.max;
+  const logrado = cumpleSubida ? Math.min(techo, Math.max(rango.max, Math.min(...seriesPlan.map(hechoDe)))) : rango.max;
+  const alTecho = logrado >= techo || rango.max >= techo;
+
   // Paso 7: progresión. Sube solo con todas las series planificadas hechas, con la carga base, al tope y con el RIR exigido.
   const subir = cumpleSubida && !frenado && !reloj;
   if (cumpleSubida && !subir) regla = frenado ? "freno-dolor" : "reloj-atrasado";
@@ -273,7 +283,15 @@ export function sugerirCarga(
     if (base !== null && referencia !== null && ejercicio.paso > 0) {
       const propuesta = base + ejercicio.paso;
       if (superaTope(propuesta, base, topes.sesion) || superaTope(propuesta, referencia, topes.semana)) {
-        subeRango = true;
+        // D108: con todas las series al techo, el menor salto del equipo sube si no pasa el 10 % sobre la base ni el
+        // tope semanal; el rango vuelve al de la rutina. En modo estricto (PAR-44) el tope es el de la sesión: no aplica.
+        const topeSalto = TOPE_SALTO_MINIMO[estricto ? "estricto" : "normal"];
+        if (alTecho && !superaTope(propuesta, base, topeSalto) && !superaTope(propuesta, referencia, topes.semana)) {
+          carga = propuesta;
+          regla = "salto-minimo";
+        } else {
+          subeRango = true;
+        }
       } else {
         carga = propuesta;
         regla = "doble-progresion";
@@ -328,7 +346,7 @@ export function sugerirCarga(
   if (carga !== null && carga > RANGOS.cargaMax) {
     // PAR-40: ninguna salida pasa de 500 kg.
     carga = RANGOS.cargaMax;
-    if (regla === "doble-progresion") regla = "misma-carga";
+    if (regla === "doble-progresion" || regla === "salto-minimo") regla = "misma-carga";
   }
   const esBajada = regla.startsWith("bajada-");
   if (acotada && !esBajada) {
@@ -338,15 +356,12 @@ export function sugerirCarga(
     regla = "sube-rango";
   }
 
-  // Rango: sube +2 reps (o +5 s) hasta 15 reps (60 s); al llegar, propone una variante. Las bajadas lo acortan (D29).
-  const salto = ejercicio.modo === "segundos" ? SALTO_SEGUNDOS : SALTO_REPS;
-  const techo = ejercicio.modo === "segundos" ? TOPE_SEGUNDOS : TOPE_REPS;
-  const alTecho = rango.max >= techo;
+  // Las bajadas acortan el rango (D29); un rango vigente sobre el techo no baja.
   const nuevoMax =
     bajaMax !== null
       ? rangoBajado(rango.max, rango.min, bajaMax.porcentaje, ejercicio.modo)
       : subeRango
-        ? Math.max(rango.max, Math.min(techo, rango.max + salto))
+        ? Math.max(rango.max, Math.min(techo, logrado + salto))
         : rango.max;
   const variante: Sugerencia["variante"] =
     subeRango && alTecho
@@ -367,6 +382,7 @@ export function sugerirCarga(
       paso: ejercicio.paso,
       series: seriesPlan.length,
       max: rango.max,
+      logrado,
       nuevoMax,
       rir: rirExigido,
       sesion: topes.sesion,
@@ -404,6 +420,8 @@ type DatosTexto = {
   paso: Centesimas;
   series: number;
   max: number;
+  /** Reps (o segundos) logradas en todas las series planificadas. */
+  logrado: number;
   nuevoMax: number;
   rir: number;
   sesion: number;
@@ -424,6 +442,8 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
   switch (regla) {
     case "doble-progresion":
       return `${cargaTxt}+${kgTexto(d.paso)} kg porque hiciste las ${d.series} series de ${d.max} con RIR ${d.rir}.`;
+    case "salto-minimo":
+      return `${cargaTxt}+${kgTexto(d.paso)} kg, el menor salto de tu equipo, porque hiciste las ${d.series} series de ${d.logrado} o más con RIR ${d.rir}. El rango vuelve a ${d.minimo} a ${d.max}.`;
     case "sube-rango": {
       const motivo =
         d.carga === null
