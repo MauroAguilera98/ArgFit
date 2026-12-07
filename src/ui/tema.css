@@ -2624,3 +2624,29 @@ section.aviso-eliminar h3 {
 summary.desplegable.pista {
   color: var(--acento);
 }
+
+.paso-movilidad {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.paso-movilidad-texto {
+  margin: 0;
+}
+
+.paso-movilidad-numero {
+  margin: 0;
+  color: var(--acento);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.paso-movilidad-acciones {
+  display: flex;
+  gap: 8px;
+}
+
+.paso-movilidad-boton {
+  flex: 1;
+}
