@@ -251,7 +251,17 @@ describe("sesión de hoy y semana de un vistazo (REQ-F4-18)", () => {
     const sabado = within(semana).getByLabelText("sábado: descanso");
     expect(estadoVisible(sabado)).toBe("");
     expect(sabado).toHaveTextContent(/^SsábadoLibre$/);
-    expect(semana.textContent ?? "").not.toMatch(/falta|libre|mov\.|hoy/);
+    // Ningún estado visible dice otra cosa que "hecho" o "pasó" (D71).
+    const estados = [...semana.querySelectorAll(".camino-estado")].map((e) => e.textContent ?? "");
+    expect(estados).toHaveLength(7);
+    for (const e of estados) expect(e).toMatch(/^(hecho|pasó)?$/);
+    // La parada de hoy es la más grande y lleva borde (DES-D4-30).
+    expect(css).toMatch(
+      /aria-current="date"\] \.camino-nodo\s*\{[^}]*width: 56px[^}]*border: 3px solid var\(--texto\)/,
+    );
+    expect(css).toMatch(/\.camino-nodo\s*\{[^}]*width: 44px/);
+    // La sesión de hoy va antes que el camino, para que el botón de empezar no quede debajo (DES-D4-30).
+    expect(hoy.compareDocumentPosition(semana) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("TST-F4-048 con la sesión terminada no se ofrece empezarla; en curso, el botón la retoma", () => {

@@ -911,7 +911,8 @@ a.primario:hover {
   display: flex;
   flex-direction: column;
   width: max-content;
-  max-width: 176px;
+  max-width: 54cqw;
+  overflow-wrap: anywhere;
   line-height: 1.2;
 }
 
