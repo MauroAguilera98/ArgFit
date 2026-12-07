@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-07: TASK-D4-40 (lote 55, D106): lote A del informe visual. La figura tiene vista de frente por pose, nariz de costado, flecha del recorrido calculada sola, aro de zona en la ficha de movilidad y encuadre automático. [SUPUESTO] para Mauro: flecha y aro con `--marca` (azul en claro, amarillo en oscuro), aro de zona solo en movilidad, y la capa todavía no cubre los dibujos de fuente abierta. Falta del lote A: la lupa para gestos chicos.
 - 2026-12-07: TASK-D4-37 (lote 54): poses corregidas según el informe de revisión de contenido (21 ilustraciones y las guías de tobillos, postura de hombros y lumbar). Esperan decisión de Mauro: guías de torácica, cadera y pelvis, y sumar un aro lumbar a la guía de hombros (cambia D104).
 - 2026-12-07: TASK-D4-43 (lote 58, REQ-F11-05, DES-D4-31): en Logros, cada insignia pendiente por conteo muestra un anillo de avance y "N/M", y arriba se destaca la más cercana ("Con N más la ganás"). `[SUPUESTO]` destacar una sola no es la lista "Para ganar" que sacó D72: lo mira Mauro.
 - 2026-12-07: TASK-D4-42 (lote 57, REQ-F4-18 reescrito, DES-D4-30): en Tu plan la fila "Esta semana" pasa a ser un camino de siete paradas con el día, lo que toca y el estado; la sesión de hoy queda antes del camino. Mismos estados y colores de D71; TST-F4-047, 072 y 073 reescritos. `[SUPUESTO]` reemplaza a la fila de recuadros y hoy va en amarillo: lo mira Mauro. Para charlar: que el lector de pantalla diga también lo que toca cada día.
