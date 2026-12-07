@@ -710,6 +710,14 @@ describe("importar (DES-D2-04)", () => {
       { codigo: "ARGFIT-D2-REFERENCIA", tabla: "meta", id: "inicio", campo: "respondidas" },
     ],
     [
+      "una sola pregunta del perfil respondida (unidades) y ninguna fila de perfil",
+      (a) => {
+        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["unidades"] } });
+        a.datos.perfil = [];
+      },
+      { codigo: "ARGFIT-D2-REFERENCIA", tabla: "meta", id: "inicio", campo: "respondidas" },
+    ],
+    [
       "minutos por sesión negativos",
       poner("perfil", "minutosPorSesion", -1),
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "minutosPorSesion" },
@@ -834,7 +842,15 @@ describe("importar (DES-D2-04)", () => {
     expect((await db.meta.get("inicio"))?.valor).toMatchObject({ respondidas });
   });
 
-  it.each([null, "x", 3, [], { respondidas: null }, { aviso: null, respondidas: [] }])(
+  it.each([
+    null,
+    "x",
+    3,
+    [],
+    { respondidas: null },
+    { aviso: null, respondidas: [] },
+    { respondidas: ["otra", 1, null] },
+  ])(
     "TST-F9-003 sin perfil y con un `meta.inicio` sin preguntas respondidas (%j) el archivo se acepta",
     async (valor) => {
       const archivo = clonar();
