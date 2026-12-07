@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · TST-F9-001 · TST-F9-009 · TASK-D2-04 · TASK-D2-05 · TASK-D1-01 · TST-F9-024 · TASK-F9-04
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · TST-F9-001 · TST-F9-009 · TASK-D2-04 · TASK-D2-05 · TASK-D1-01 · TST-F9-024 · TASK-F9-04 · REQ-F9-11 · TASK-F9-06
 // Ruta de "Mis datos" (exportar, importar y borrar), aparte de `rutas.tsx` para que se cargue al abrirla (PAR-62, DES-D1-06).
 // Desde TASK-F9-04 este archivo está en la fila de una TASK.
 import { useLiveQuery } from "dexie-react-hooks";
@@ -7,10 +7,13 @@ import { Link } from "wouter";
 import { borrarTodo } from "../data/borrar";
 import { entornoDelNavegador } from "../data/candado";
 import type { ArgFitDb } from "../data/db";
+import { ErrorGeneracion } from "../data/escribir";
 import { entregarArchivo, exportarDatos } from "../data/exportar";
 import { importarDatos, prepararImportacion } from "../data/importar";
 import { leerPersistencia } from "../data/persistencia";
+import { corregirReloj, relojAdelantado } from "../data/reloj";
 import { MisDatos, type ServiciosDatos } from "../features/datos/MisDatos";
+import { RelojMal } from "../features/datos/RelojMal";
 
 type Base = { db: ArgFitDb; generacion: number };
 
@@ -44,6 +47,8 @@ export function MisDatosRuta({ base, inicial }: { base: Base; inicial?: "borrar"
           .catch(() => false),
       [base.db],
     ) ?? false;
+  // Se vuelve a mirar con cada escritura: después de corregir deja de estar adelantado.
+  const adelantado = useLiveQuery(() => relojAdelantado(base.db, Date.now()).catch(() => false), [base.db]) ?? false;
   const servicios: ServiciosDatos = useMemo(() => {
     const { db, generacion } = base;
     return {
@@ -67,6 +72,20 @@ export function MisDatosRuta({ base, inicial }: { base: Base; inicial?: "borrar"
         persistencia={persistencia ?? null}
         hayEnCurso={hayEnCurso}
         servicios={servicios}
+        aviso={
+          <RelojMal
+            adelantado={adelantado}
+            alCorregir={async () => {
+              try {
+                await corregirReloj(base, Date.now());
+              } catch (e) {
+                // Otra pestaña reemplazó los datos: se recarga para abrir la base nueva, en vez de ofrecer reintentar.
+                if (e instanceof ErrorGeneracion) window.location.reload();
+                throw e;
+              }
+            }}
+          />
+        }
         {...(inicial !== undefined ? { inicial } : {})}
         alTerminar={() => window.location.assign("/")}
       />
