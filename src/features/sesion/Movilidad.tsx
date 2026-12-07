@@ -1,4 +1,4 @@
-// REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09
+// REQ-F5-07 · TST-F5-014 · TST-F5-015 · REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09
 // Movilidad, postura, calentamiento y cierre (DES-F5-02): un ejercicio por vez con "Listo" y "Pasar" (D86), y la lista
 // completa con una marca de hecho por ejercicio (1 toque), guardada en la sesión. Queda completa si se marcan todos.
 import { useRef, useState } from "react";
@@ -8,6 +8,7 @@ import { boton, lista, pantalla } from "../estilos";
 import { PasoAPaso } from "./PasoAPaso";
 import type { DatosResumen } from "./Resumen";
 import { Resumen } from "./Resumen";
+import { MENSAJE_OTRA_PESTANA } from "./Serie";
 
 export type PasoLista = { clave: string; ejercicioId: string; nombre: string; segundos: number };
 
@@ -61,15 +62,50 @@ export type ServiciosMovilidad = {
   terminar: () => Promise<DatosResumen>;
 };
 
+/**
+ * La sesión la registra otra pestaña (DES-D2-03): solo lectura y "Seguir en esta pestaña". Si no se puede tomar (o falla),
+ * se avisa en vez de no hacer nada. `seguirAqui` devuelve si esta pestaña quedó como dueña.
+ */
+export function AvisoOtraPestana({
+  seguirAqui,
+  alSeguir,
+}: {
+  seguirAqui: () => Promise<boolean>;
+  alSeguir: () => void;
+}) {
+  const [fallo, setFallo] = useState(false);
+  return (
+    <section role="status" aria-label="Sesión abierta en otra pestaña" style={{ border: "3px solid", padding: 12 }}>
+      <p style={{ margin: 0 }}>Esta sesión está abierta en otra pestaña. Acá la podés mirar, pero no registrar.</p>
+      <button
+        type="button"
+        style={boton}
+        onClick={() => {
+          setFallo(false);
+          void seguirAqui().then(
+            (ok) => (ok ? alSeguir() : setFallo(true)),
+            () => setFallo(true),
+          );
+        }}
+      >
+        Seguir en esta pestaña
+      </button>
+      {fallo && <p role="alert">{MENSAJE_OTRA_PESTANA}</p>}
+    </section>
+  );
+}
+
 type Props = {
   sesion: Sesion;
   titulo: string;
   pasos: readonly PasoLista[];
   duena: boolean;
   servicios: ServiciosMovilidad;
+  /** "Seguir en esta pestaña" cuando la sesión la registra otra: si se pasa, se ofrece sin ser la dueña. */
+  alSeguirAqui?: () => Promise<boolean>;
 };
 
-export function Movilidad({ sesion, titulo, pasos, duena, servicios }: Props) {
+export function Movilidad({ sesion, titulo, pasos, duena, servicios, alSeguirAqui }: Props) {
   const [marcas, setMarcas] = useState<string[]>(sesion.marcasHecho);
   const [resumen, setResumen] = useState<DatosResumen | null>(null);
   const [fallo, setFallo] = useState(false);
@@ -105,6 +141,9 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios }: Props) {
   return (
     <main style={pantalla}>
       <h1>{titulo}</h1>
+      {!duena && alSeguirAqui !== undefined && (
+        <AvisoOtraPestana seguirAqui={alSeguirAqui} alSeguir={() => undefined} />
+      )}
       <p role="status">
         Hechos: {hechas} de {planificadas}
       </p>
