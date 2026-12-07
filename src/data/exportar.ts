@@ -1,4 +1,4 @@
-// REQ-F11-02 · REQ-F9-01 · REQ-F9-02 · TST-F11-003 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TASK-D2-04
+// REQ-F11-02 · REQ-F9-01 · REQ-F9-02 · TST-F11-003 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TASK-D2-04 · REQ-F9-11 · TST-F9-029 · TASK-F9-06
 // Exportar todos los datos (DES-D2-04): una transacción de lectura sobre todas las tablas (foto consistente), un JSON
 // documentado en `docs/formato-datos.md`, y `meta.ultimaExportacion` solo cuando la entrega salió bien.
 import type Dexie from "dexie";
@@ -18,6 +18,7 @@ import type {
 import { nivelDe, xpTotal } from "../domain/xp";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
+import { instantesDeHechos } from "./importar";
 import { type ArchivoDatos, type DatosPorTabla, ESQUEMA_ACTUAL, leerTodoDinamico } from "./migraciones";
 
 /** Versión de la app que escribe el archivo (DES-D2-04). `[SUPUESTO]` fija hasta que el build la inyecte. */
@@ -70,14 +71,35 @@ export function calcularInformativo(datos: DatosPorTabla, ahora: Instante): Calc
   return { xp, nivel: nivelDe(xp).nivel, atributos, logros: ganados };
 }
 
-/** Arma el archivo (función pura). `exportadoEn` va en ISO UTC. */
+/**
+ * En el archivo, `meta.maxAhora` nunca queda por debajo del último hecho que trae (D93). Después de "Mi reloj estaba mal"
+ * la app guarda una hora de referencia más baja que sus registros de fecha futura; si el archivo saliera así, importar lo
+ * rechazaría por traer hechos futuros (D70). En un archivo de siempre no cambia nada: `maxAhora` ya es el más alto.
+ */
+export function conMaxAhoraDeHechos(datos: DatosPorTabla): DatosPorTabla {
+  const meta = lista<{ clave: string; valor: unknown }>(datos.meta);
+  const guardado = meta.find((f) => f.clave === "maxAhora")?.valor;
+  const actual = typeof guardado === "number" && Number.isFinite(guardado) ? guardado : 0;
+  const tablas = { series: [], sesiones: [], tests: [], misiones: [], ...datos };
+  let ultimo = actual;
+  for (const h of instantesDeHechos(tablas)) {
+    if (Number.isSafeInteger(h.instante) && h.instante > ultimo) ultimo = h.instante;
+  }
+  if (ultimo === actual) return datos;
+  return {
+    ...datos,
+    meta: [...meta.filter((f) => f.clave !== "maxAhora"), { clave: "maxAhora", valor: ultimo }],
+  };
+}
+
+/** Arma el archivo (función pura). `exportadoEn` va en ISO UTC. Lo informativo se calcula con la hora de referencia de la app. */
 export function armarArchivo(datos: DatosPorTabla, ahora: Instante): ArchivoExportado {
   return {
     formato: "argfit",
     esquema: ESQUEMA_ACTUAL,
     exportadoEn: new Date(ahora).toISOString(),
     versionApp: VERSION_APP,
-    datos,
+    datos: conMaxAhoraDeHechos(datos),
     calculado: calcularInformativo(datos, ahora),
   };
 }

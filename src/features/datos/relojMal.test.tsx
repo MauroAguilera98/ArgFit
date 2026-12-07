@@ -16,6 +16,8 @@ describe("Mi reloj estaba mal en Mis datos (REQ-F9-11)", () => {
     const dialogo = screen.getByRole("alertdialog");
     expect(dialogo).toHaveFocus();
     expect(dialogo).toHaveTextContent(/No se borra/);
+    // Avisa antes de confirmar que los puntos y la racha pueden bajar un tiempo (D93).
+    expect(dialogo).toHaveTextContent(/pueden bajar/);
     fireEvent.click(screen.getByRole("button", { name: "Sí, corregir" }));
     expect(await screen.findByRole("status")).toHaveTextContent(/No se borró/);
     expect(alCorregir).toHaveBeenCalledTimes(1);
@@ -53,6 +55,10 @@ describe("Mi reloj estaba mal en Mis datos (REQ-F9-11)", () => {
     const alerta = await screen.findByRole("alert");
     expect(alCorregir).toHaveBeenCalledTimes(1);
     expect(alerta).not.toHaveTextContent(/dato privado/);
+    // Cancelar y volver a abrir no muestra el error viejo.
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mi reloj estaba mal" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     fallar = false;
     fireEvent.click(screen.getByRole("button", { name: "Sí, corregir" }));
     expect(await screen.findByRole("status")).toBeInTheDocument();

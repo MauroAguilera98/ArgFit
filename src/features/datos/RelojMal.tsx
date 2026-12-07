@@ -47,7 +47,8 @@ export function RelojMal({ adelantado, alCorregir }: Props) {
       <section className="tarjeta mis-datos-tarjeta" aria-labelledby="reloj-titulo">
         <h2 id="reloj-titulo">Mi reloj estaba mal</h2>
         <p ref={resultado} tabIndex={-1} role="status">
-          Listo. ArgFit volvió a contar con la fecha de tu dispositivo. No se borró ningún registro.
+          Listo. ArgFit volvió a contar con la fecha de tu dispositivo. No se borró ningún registro. Si importás un
+          respaldo que tenga registros con fecha futura, vas a tener que corregirlo de nuevo.
         </p>
       </section>
     );
@@ -74,6 +75,10 @@ export function RelojMal({ adelantado, alCorregir }: Props) {
             Si confirmás, ArgFit vuelve a contar con la fecha de tu dispositivo. No se borra ni se cambia ningún
             registro: los que quedaron con fecha futura siguen guardados como están.
           </p>
+          <p>
+            Tus puntos, tu nivel y tu racha pueden bajar por un tiempo: lo que se contó con la fecha adelantada vuelve a
+            contar cuando llegue ese día.
+          </p>
           {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
           <p className="mis-datos-acciones">
             <button
@@ -85,7 +90,14 @@ export function RelojMal({ adelantado, alCorregir }: Props) {
             >
               Sí, corregir
             </button>{" "}
-            <button type="button" disabled={ocupado} onClick={() => setPaso("oferta")}>
+            <button
+              type="button"
+              disabled={ocupado}
+              onClick={() => {
+                setFallo(false);
+                setPaso("oferta");
+              }}
+            >
               Cancelar
             </button>
           </p>

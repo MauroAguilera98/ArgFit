@@ -3,7 +3,8 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CanalLike } from "./candado";
 import { type ArgFitDb, crearDb, leerGeneracion, leerMaxAhora } from "./db";
-import { ErrorGeneracion } from "./escribir";
+import { bajarMaxAhora, ErrorGeneracion } from "./escribir";
+import { construirArchivo } from "./exportar";
 import { importarDatos, prepararImportacion } from "./importar";
 import { corregirReloj, ErrorReloj, MARGEN_RELOJ_MS, relojAdelantado } from "./reloj";
 
@@ -70,6 +71,39 @@ describe("Mi reloj estaba mal (REQ-F9-11, DES-D3-01)", () => {
     expect(await relojAdelantado(db, hoy)).toBe(false);
   });
 
+  it("TST-F9-029 un hecho de justo la hora del dispositivo cuenta, y una sesión en curso con inicio futuro no", async () => {
+    const generacion = await leerGeneracion(db);
+    const serie = (await db.series.toArray()).find((x) => x.confirmadaEn < hoy);
+    if (serie === undefined) throw new Error("el fixture no trae series anteriores");
+    const justo = hoy + 1234;
+    await db.series.update(serie.id, { confirmadaEn: justo });
+    const sesion = (await db.sesiones.toArray())[0];
+    if (sesion === undefined) throw new Error("el fixture no trae sesiones");
+    await db.sesiones.update(sesion.id, { estado: "en curso", inicio: justo + 1, creadaEn: justo + 1, fin: null });
+    expect(await corregirReloj({ db, generacion }, justo)).toBe(true);
+    expect(await leerMaxAhora(db)).toBe(justo);
+  });
+
+  it("TST-F9-029 después de corregir, el respaldo exportado se puede importar: lleva la hora de su último registro", async () => {
+    const generacion = await leerGeneracion(db);
+    expect(await corregirReloj({ db, generacion }, hoy)).toBe(true);
+    const corregida = await leerMaxAhora(db);
+    const antes = await registros(db);
+    const { texto } = await construirArchivo(db, hoy);
+    const archivo = JSON.parse(texto) as { datos: { meta: { clave: string; valor: unknown }[] } };
+    const delArchivo = archivo.datos.meta.filter((f) => f.clave === "maxAhora");
+    expect(delArchivo).toEqual([{ clave: "maxAhora", valor: adelantada }]);
+    // Exportar no cambia la hora de referencia de la app.
+    expect(await leerMaxAhora(db)).toBe(corregida);
+    // Sin ese ajuste, importar rechazaría el archivo por traer hechos futuros (D70).
+    const preparada = prepararImportacion(texto, { ahora: hoy });
+    await importarDatos(db, await leerGeneracion(db), preparada, hoy, entorno());
+    const despues = await registros(db);
+    for (const tabla of ["series", "sesiones", "tests", "misiones"]) expect(despues[tabla]).toEqual(antes[tabla]);
+    // El respaldo trae registros de fecha futura: la app vuelve a verlo adelantado y ofrece corregir de nuevo.
+    expect(await relojAdelantado(db, hoy)).toBe(true);
+  });
+
   it("TST-F9-029 sin ningún hecho anterior a la hora del dispositivo, la hora de referencia se quita", async () => {
     const generacion = await leerGeneracion(db);
     const antes = await registros(db);
@@ -112,6 +146,21 @@ describe("Mi reloj estaba mal (REQ-F9-11, DES-D3-01)", () => {
     const generacion = await leerGeneracion(db);
     await expect(corregirReloj({ db, generacion: generacion - 1 }, hoy)).rejects.toBeInstanceOf(ErrorGeneracion);
     expect(await leerMaxAhora(db)).toBe(adelantada);
+  });
+
+  it("TST-F9-030 la vía que baja la hora de referencia aborta si alguien la sube o toca la generación", async () => {
+    const generacion = await leerGeneracion(db);
+    const meta = await db.meta.toArray();
+    await expect(
+      bajarMaxAhora(db, [], generacion, () => db.meta.put({ clave: "maxAhora", valor: adelantada + 1 })),
+    ).rejects.toMatchObject({ codigo: "ARGFIT-D2-META" });
+    await expect(
+      bajarMaxAhora(db, [], generacion, () => db.meta.put({ clave: "maxAhora", valor: Number.NaN })),
+    ).rejects.toMatchObject({ codigo: "ARGFIT-D2-META" });
+    await expect(
+      bajarMaxAhora(db, [], generacion, () => db.meta.put({ clave: "generacion", valor: generacion + 1 })),
+    ).rejects.toMatchObject({ codigo: "ARGFIT-D2-META" });
+    expect(await db.meta.toArray()).toEqual(meta);
   });
 
   it("TST-F9-030 con una hora de referencia guardada que no es un número no se ofrece, y corregir no escribe nada", async () => {

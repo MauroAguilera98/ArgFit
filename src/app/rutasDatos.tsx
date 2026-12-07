@@ -7,6 +7,7 @@ import { Link } from "wouter";
 import { borrarTodo } from "../data/borrar";
 import { entornoDelNavegador } from "../data/candado";
 import type { ArgFitDb } from "../data/db";
+import { ErrorGeneracion } from "../data/escribir";
 import { entregarArchivo, exportarDatos } from "../data/exportar";
 import { importarDatos, prepararImportacion } from "../data/importar";
 import { leerPersistencia } from "../data/persistencia";
@@ -75,7 +76,13 @@ export function MisDatosRuta({ base, inicial }: { base: Base; inicial?: "borrar"
           <RelojMal
             adelantado={adelantado}
             alCorregir={async () => {
-              await corregirReloj(base, Date.now());
+              try {
+                await corregirReloj(base, Date.now());
+              } catch (e) {
+                // Otra pestaña reemplazó los datos: se recarga para abrir la base nueva, en vez de ofrecer reintentar.
+                if (e instanceof ErrorGeneracion) window.location.reload();
+                throw e;
+              }
             }}
           />
         }
