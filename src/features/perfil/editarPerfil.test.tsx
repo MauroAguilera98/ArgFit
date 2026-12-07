@@ -86,6 +86,47 @@ describe("editar datos del perfil (REQ-F1-07)", () => {
     await waitFor(() => expect(s.sacarZonas).toHaveBeenCalledWith(["lumbar"], ["hombro"]));
   });
 
+  it("TST-F1-021 al cambiar lumbar por rodilla, el diálogo no anuncia que vuelve lo que la rodilla sigue marcando", async () => {
+    const s = servicios();
+    render(
+      <EditarPerfil
+        perfil={perfilBase({ zonasSensibles: ["lumbar"] })}
+        aptitudes={[aptitud("a", NO)]}
+        idsEnRutina={["EJ-001"]}
+        servicios={s}
+      />,
+    );
+    cambiar("zonas sensibles");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lumbar" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Rodilla" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    const dialogo = screen.getByRole("alertdialog");
+    expect(dialogo).toHaveTextContent("Vas a sacar: lumbar");
+    // La sentadilla trasera carga lumbar y rodilla: con rodilla declarada sigue marcada.
+    expect(dialogo).not.toHaveTextContent("Sentadilla trasera con barra");
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Confirmar" }));
+    await waitFor(() => expect(s.sacarZonas).toHaveBeenCalledWith(["lumbar"], ["rodilla"]));
+    // Con una zona nueva, el aviso dice que las zonas cambiaron, no solo que se sacó una.
+    expect(await screen.findByRole("status")).toHaveTextContent("Zonas actualizadas");
+  });
+
+  it("TST-F1-021 sacar una zona sin sumar otra avisa que la zona se sacó", async () => {
+    const s = servicios();
+    render(
+      <EditarPerfil
+        perfil={perfilBase({ zonasSensibles: ["lumbar", "hombro"] })}
+        aptitudes={[aptitud("a", NO)]}
+        idsEnRutina={[]}
+        servicios={s}
+      />,
+    );
+    cambiar("zonas sensibles");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lumbar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Zona sacada");
+  });
+
   it("TST-F1-021 los ejercicios que vuelven son los de carga alta solo para la zona que sale; los que chocan con otra zona que queda no", () => {
     const v = ejerciciosQueVuelven(["lumbar"], ["lumbar", "rodilla"], ["EJ-001", "EJ-025"]);
     const sentadilla = ejercicioPorId("EJ-001");

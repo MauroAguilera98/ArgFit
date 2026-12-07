@@ -186,7 +186,8 @@ export const CONFIRMACION_SACAR_ZONA = "sacar-zona";
  * Saca una o más zonas sensibles en una sola transacción: las filas de `confirmaciones` (una por zona, id determinista:
  * repetir no duplica) y el perfil con las zonas que quedan (`["ninguna"]` si no queda ninguna). El perfil se lee dentro de
  * la transacción y la resta se hace sobre ese perfil: una zona que no estaba declarada se rechaza. Si algo falla, no se
- * guarda nada.
+ * guarda nada. `zonasElegidas` es la selección final de la pantalla (las que quedan y las nuevas): las nuevas se suman en
+ * la misma transacción, así cambiar una zona por otra no pierde la nueva. Una zona que sale y a la vez se elige se rechaza.
  */
 export async function sacarZonas(
   db: ArgFitDb,
@@ -194,15 +195,25 @@ export async function sacarZonas(
   zonasQueSalen: readonly string[],
   fecha: Instante,
   idBase: string,
+  zonasElegidas: readonly string[] = [],
 ): Promise<void> {
-  if (zonasQueSalen.length === 0 || !Number.isFinite(fecha) || idBase.trim() === "")
+  if (
+    zonasQueSalen.length === 0 ||
+    !Number.isFinite(fecha) ||
+    idBase.trim() === "" ||
+    zonasElegidas.some((z) => zonasQueSalen.includes(z))
+  )
     throw new RangeError("ARGFIT-F1-RESPUESTA");
   await escribir(db, [db.perfil, db.confirmaciones], { generacion }, async () => {
     const perfil = await db.perfil.get("yo");
     if (perfil === undefined) throw new Error("ARGFIT-F1-PERFIL");
     if (zonasQueSalen.some((z) => !perfil.zonasSensibles.includes(z))) throw new RangeError("ARGFIT-F1-RESPUESTA");
-    const quedan = perfil.zonasSensibles.filter((z) => !zonasQueSalen.includes(z));
-    const nuevas = quedan.length === 0 ? [ZONA_NINGUNA] : quedan;
+    const quedan = perfil.zonasSensibles.filter((z) => !zonasQueSalen.includes(z) && z !== ZONA_NINGUNA);
+    const entran = zonasElegidas.filter(
+      (z, i) => z !== ZONA_NINGUNA && !quedan.includes(z) && zonasElegidas.indexOf(z) === i,
+    );
+    const finales = [...quedan, ...entran];
+    const nuevas = finales.length === 0 ? [ZONA_NINGUNA] : finales;
     if (validarRespuesta({ campo: "zonas", valor: nuevas }) !== null) throw new RangeError("ARGFIT-F1-RESPUESTA");
     for (const zona of zonasQueSalen) {
       await db.confirmaciones.put({
