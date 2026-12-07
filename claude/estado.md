@@ -2,9 +2,13 @@
 Reemplaza a `handoff.md` y `pasos-al-volver.md` de Infiltown. §0 y §1 se leen al arrancar cada chat; el resto es historial (grep).
 
 ## 0. Fase actual
-Fase 5: los 7 lotes del MVP mergeados (PR #13 y #14). Grupo de prueba en preparación: plan aprobado (D47 a D51) y lote 9 (versión visible, "Reportar un problema", publicación en Cloudflare Pages) en PR para el OK de Mauro. Siguen los textos para testers y la configuración de Cloudflare (docs/publicar-prueba.md). Antes del lanzamiento: revisión profesional de los textos de los 162 ejercicios y abogado para los términos. Mauro pidió gastar menos tokens.
+Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación. En main hasta el PR #37: rediseño (D59 a D72), rango de Fuerza por percentil (D69), y la inspección de diciembre (PR #33, #34 y #37: arreglos, carga por pantallas y accesibilidad, D73). Mauro tiene Claude Max desde el 2026-12-06: Fable orquesta y elige modelo y esfuerzo (`claude/agentes.md` 0.3.0). Antes del lanzamiento: revisión profesional de los textos de los 162 ejercicios y abogado para los términos.
 
 ## 1. Lo último
+
+- 2026-12-07: PR #37 mergeado (D73, TASK-F5-06, crítica): al cambiar de pantalla el foco va al título y la pestaña la nombra (REQ-F1-15), foco atrapado en el aviso del tope semanal y en el panel de ejercicios en celular, botón ocupado al guardar. Mauro dio el OK a los PR listos y pidió dejar como `[SUPUESTO]`, para charlar después, lo que no esté del todo claro: la lista está en §2.
+
+- 2026-12-06: inspección de todo el proyecto con Max (informe: https://claude.ai/artifact/AZsL1opF63QiZsc9AcVz2h). PR #33: la ficha ya no guarda el aumento de peso de otro ejercicio, reparto de modelos para Max, remo invertido sin barra, importar rechaza referencias huérfanas, corte por dolor único. PR #34: carga por pantallas (JS inicial de 196,6 a 162,6 KB; tope 200) y "Alternativa sugerida" según el equipo. PR #35 (D71) y #36 (D72), del hilo de diseño: Plan, semana, misiones y Mi perfil con tarjetas.
 
 - 2026-12-03: D64 (TASK-D4-21 y 22): Mauro mandó un diseño de referencia y dijo "Aplica ese diseño". Biblioteca en grilla de tarjetas (2 columnas en el celular) con ilustración o espacio limpio, lupa y botón de limpiar; Mi perfil con cabecera de nivel, barras de atributos e insignias de logros (candado en las pendientes). Sin avatar ni campana (la app no los tiene); las fotos siguen para antes del lanzamiento público. PR #26 (D63) mergeado.
 
@@ -47,8 +51,14 @@ Fase 5: los 7 lotes del MVP mergeados (PR #13 y #14). Grupo de prueba en prepara
 - 2026-12-01: investigación de mercado hecha (https://claude.ai/artifact/JR1L3DD4XPdXHavJGD4Mf9). Configuración de Claude Code adaptada de Infiltown (CLAUDE.md, agentes, skills, reglas, hooks, juez y control de specs en Node).
 
 ## 2. Lo que tiene que hacer Mauro
-- Dar el OK (o correcciones) a la configuración.
 - Antes del lanzamiento público: contacto en los términos y revisión de un abogado y de un profesional de la salud (PAR-45).
+- Supuestos para revisar y charlar (pedido de Mauro, 2026-12-07). Ninguno cambia el comportamiento hasta que lo decida:
+  - `[SUPUESTO]` Respaldos con fecha futura: hoy un respaldo con una fecha más de un margen adelante de la hora del dispositivo se rechaza (`ARGFIT-D2-FUTURO`), así que un reloj adelantado una vez deja respaldos que no se pueden importar. Recomendación: comparar contra `meta.maxAhora` del propio archivo. Mauro eligió esa opción en una tarjeta; falta su confirmación escrita en el hilo antes de tocar `src/data/importar.ts`, porque afloja una validación del anti-trampa (DES-D3-01). Test rojo guardado fuera del repo.
+  - `[SUPUESTO]` Importar rechaza un plan que apunta a una versión de rutina que no existe, y una versión que apunta a una rutina que no existe (código en main desde el PR #33; anotado en DES-D2-04 0.5.2).
+  - `[SUPUESTO]` "Alternativa sugerida" filtra por zonas, bloqueos y equipo, pero no por nivel: PAR-59 solo habla de las plantillas. Recomendación: no proponer a un principiante un ejercicio de nivel intermedio o avanzado. Es un cambio de alcance de PAR-59 y de seguridad: lo decide Mauro.
+  - `[SUPUESTO]` PAR-37 (la vuelta tras una pausa se mide por patrón), PAR-56 (dos pausas seguidas congelan la racha 8 semanas) y PAR-28 (Resistencia con una sola prueba) quedan como están.
+  - `[SUPUESTO]` Con el aviso del tope semanal abierto, con teclado no se llega a la escala de dolor sin elegir antes "Cambiar la carga" (PR #37). Los botones de empezar del chequeo de zonas y "Hecha" frenan el doble toque pero no se anuncian ocupados. Las pantallas sin título dejan la pestaña en "ArgFit".
+- Pendientes técnicos sin decisión: la marca de carga alta no tiene el fallback "mismo patrón"; editar una sesión acepta un fin futuro; "Mi reloj estaba mal" (DES-D3-01) no existe en el código; `leerHechos` lee tablas enteras; el texto de los gráficos queda chico a 360 px; CI más rápida.
 
 ## 3. Historial
 (vacío)
