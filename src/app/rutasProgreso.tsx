@@ -4,7 +4,8 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
 import type { ArgFitDb } from "../data/db";
-import { guardarPausa, leerHechos, terminarPausa } from "../data/progreso";
+import { ErrorPausa, guardarPausa, leerHechos, terminarPausa } from "../data/progreso";
+import { ahoraEfectiva } from "../data/tests";
 import { resistencia } from "../domain/atributos";
 import { filasDeLogros } from "../domain/logros";
 import { personajeDe } from "../domain/personaje";
@@ -79,6 +80,7 @@ export function LogrosRuta({ base }: { base: Base }) {
 export function SemanaRuta({ base }: { base: Base }) {
   const { db, generacion } = base;
   const h = useHechos(db);
+  const [, redibujar] = useState(0);
   if (h === undefined) return null;
   const ahora = Date.now();
   const ahoraEf = horaEfectiva(ahora, h.maxAhora);
@@ -101,8 +103,26 @@ export function SemanaRuta({ base }: { base: Base }) {
         pausas={h.pausas}
         semanaActual={actual}
         validar={(p) => validarPausa(p, h.pausas, ahoraEf)}
-        alDeclarar={(p) => guardarPausa(db, generacion, p, ahoraEf)}
-        alTerminarAntes={(id) => terminarPausa(db, generacion, id, ahoraEf)}
+        // La hora se toma al confirmar, no al dibujar: con la pantalla abierta de un domingo a un lunes, la de antes
+        // terminaría la pausa como si todavía fuera la semana pasada y sacaría de la pausa una semana ya cerrada.
+        alDeclarar={async (p) => {
+          try {
+            await guardarPausa(db, generacion, p, await ahoraEfectiva(db));
+          } catch (e) {
+            // Rechazada al guardar (p. ej. la semana cambió): se vuelve a dibujar con la semana que vale ahora.
+            if (e instanceof ErrorPausa) redibujar((n) => n + 1);
+            throw e;
+          }
+        }}
+        alTerminarAntes={async (id) => {
+          try {
+            await terminarPausa(db, generacion, id, await ahoraEfectiva(db), actual);
+          } catch (e) {
+            // La semana cambió con la pantalla abierta: se vuelve a dibujar con la semana nueva y la persona decide de nuevo.
+            if (e instanceof ErrorPausa) redibujar((n) => n + 1);
+            throw e;
+          }
+        }}
       />
     </main>
   );

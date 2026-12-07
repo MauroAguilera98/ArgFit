@@ -1,4 +1,4 @@
-// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10
+// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TST-F8-010 · TST-F8-028 · TST-F8-029 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10 · TASK-D3-11
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -177,6 +177,18 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     expect(p.alDeclarar).not.toHaveBeenCalled();
   });
 
+  it("TST-F8-016 si al guardar la pausa se rechaza (cambió la semana con la pantalla abierta), se muestra el motivo", async () => {
+    const motivo = "La pausa empieza en la semana actual o en una futura, no en una pasada.";
+    const alDeclarar = vi.fn(async (_p: unknown) => {
+      throw Object.assign(new Error("ARGFIT-F8-PAUSA"), { motivo });
+    });
+    render(<Pausas {...props(alDeclarar)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(motivo);
+    // El botón vuelve a quedar disponible para intentar de nuevo.
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Declarar pausa" })).toBeEnabled());
+  });
+
   it("TST-F8-016 una pausa que pasa el tope de 4 semanas cada 8 muestra el mensaje con la semana desde la que se puede y no se guarda", () => {
     const vieja: Pausa = {
       id: "vieja",
@@ -230,6 +242,82 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     expect(alerta).toHaveTextContent("otra pausa");
     expect(alerta.closest("form")).toBe(screen.getByRole("radio", { name: "La que viene" }).closest("form"));
     expect(p.alDeclarar).not.toHaveBeenCalled();
+  });
+
+  const guardada = (semanaDesde: string, semanaHasta: string): Pausa => ({
+    id: `pausa-${semanaDesde}`,
+    semanaDesde,
+    semanaHasta,
+    motivo: "",
+    terminoAntes: false,
+  });
+
+  it("TST-F8-028 terminar una pausa que ya corre avisa que la semana vuelve a contar y recién al confirmar la termina", async () => {
+    const p = { ...props(), pausas: [guardada("2026-11-30", "2026-11-30")] };
+    render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar pausa" }));
+    expect(p.alTerminarAntes).not.toHaveBeenCalled();
+    const confirmar = screen.getByRole("button", { name: "Terminar la pausa" });
+    expect(confirmar).toHaveFocus();
+    expect(confirmar).toHaveAccessibleDescription(/esta semana vuelve a contar.*la racha se corta/);
+    fireEvent.click(confirmar);
+    await vi.waitFor(() => expect(p.alTerminarAntes).toHaveBeenCalledWith("pausa-2026-11-30"));
+    expect(p.alTerminarAntes).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Terminar la pausa" })).toBeNull());
+    expect(screen.getByRole("heading", { name: "Pausas" })).toHaveFocus();
+  });
+
+  it("TST-F8-029 'Seguir en pausa' cierra el aviso y no termina nada", () => {
+    const p = { ...props(), pausas: [guardada("2026-11-23", "2026-12-07")] };
+    render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar pausa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Seguir en pausa" }));
+    expect(p.alTerminarAntes).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Terminar la pausa" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Terminar pausa" })).toHaveFocus();
+  });
+
+  it("TST-F8-029 una pausa que ya pasó no ofrece terminarla, y una que todavía no empezó se cancela sin aviso", async () => {
+    const p = { ...props(), pausas: [guardada("2026-11-09", "2026-11-16"), guardada("2026-12-07", "2026-12-14")] };
+    render(<Pausas {...p} />);
+    expect(screen.queryByRole("button", { name: "Terminar pausa" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar pausa" }));
+    await vi.waitFor(() => expect(p.alTerminarAntes).toHaveBeenCalledWith("pausa-2026-12-07"));
+  });
+
+  it("TST-F8-028 mientras se termina, el botón se anuncia ocupado, un segundo toque no la termina dos veces y una falla se avisa", async () => {
+    let fallar: (e: Error) => void = () => undefined;
+    const alTerminarAntes = vi.fn(
+      () =>
+        new Promise<void>((_ok, mal) => {
+          fallar = mal;
+        }),
+    );
+    render(<Pausas {...props()} pausas={[guardada("2026-11-30", "2026-11-30")]} alTerminarAntes={alTerminarAntes} />);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar pausa" }));
+    const confirmar = screen.getByRole("button", { name: "Terminar la pausa" });
+    fireEvent.click(confirmar);
+    fireEvent.click(confirmar);
+    expect(alTerminarAntes).toHaveBeenCalledTimes(1);
+    expect(confirmar).toHaveAttribute("aria-busy", "true");
+    // Con el guardado en curso, "Seguir en pausa" no cierra el aviso.
+    fireEvent.click(screen.getByRole("button", { name: "Seguir en pausa" }));
+    expect(screen.getByRole("button", { name: "Terminar la pausa" })).toBeInTheDocument();
+    fallar(new Error("x"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo cambiar la pausa");
+    // El aviso se cierra y la persona decide de nuevo con lo que la pantalla muestre.
+    expect(screen.queryByRole("button", { name: "Terminar la pausa" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Pausas" })).toHaveFocus();
+    // Al volver a abrir el aviso, el error viejo no queda a la vista.
+    fireEvent.click(screen.getByRole("button", { name: "Terminar pausa" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F8-010 el aviso de terminar la pausa no tiene palabras de culpa ni de urgencia", () => {
+    render(<Pausas {...props()} pausas={[guardada("2026-11-30", "2026-11-30")]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar pausa" }));
+    const prohibidas = /perdiste|última oportunidad|fallaste|culpa|apurate|urgente|ya casi/i;
+    expect(screen.getByText(/esta semana vuelve a contar/).textContent).not.toMatch(prohibidas);
   });
 
   it("TST-F8-024 el botón 'Declarar pausa' es el primario y 'Empieza' son tres opciones con una sola elegida", () => {
