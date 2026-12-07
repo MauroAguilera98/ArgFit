@@ -1,4 +1,4 @@
-// REQ-F2-10 · REQ-F3-02 · TST-F2-021 · TST-F2-023 · TST-F3-004 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · TASK-D4-33 · DES-D4-06
+// REQ-F2-10 · REQ-F3-02 · TST-F2-021 · TST-F2-023 · TST-F3-004 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · TASK-D4-33 · TASK-D4-34 · DES-D4-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -16,6 +16,11 @@ afterEach(cleanup);
 
 const ej = (id: string) => ejercicioPorId(id) as Ejercicio;
 const perfil = { lugar: "gimnasio", equipo: [] as string[], zonasSensibles: [] as string[] };
+
+const puntosDeMarca = (svg: Element | undefined) => [
+  svg?.querySelector('[data-marca="puntaje"] circle')?.getAttribute("fill"),
+  svg?.querySelector('[data-marca="puntaje"] text')?.getAttribute("fill"),
+];
 
 describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
   it("TST-F2-021 la ficha de la sentadilla trasera muestra la ilustración y el lector anuncia el nombre y las dos posiciones", async () => {
@@ -141,7 +146,9 @@ describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
     const aros = quietas.map((svg) => svg.querySelector('circle[data-marca="aro"]'));
     // Un aro por posición, fino y sin relleno, en un lugar distinto porque la cabeza se movió.
     expect(aros[0]?.getAttribute("fill")).toBe("none");
-    expect(aros[0]?.getAttribute("stroke")).toBe("var(--acento)");
+    // Color propio de la marca (amarillo en el tema oscuro), distinto del de las líneas de la figura.
+    expect(aros[0]?.getAttribute("stroke")).toBe("var(--marca)");
+    expect(puntosDeMarca(quietas[0])).toEqual(["var(--marca)", "var(--marca)"]);
     expect(Number(aros[0]?.getAttribute("stroke-width"))).toBeLessThan(2);
     expect(Number(aros[0]?.getAttribute("cx"))).toBeGreaterThan(Number(aros[1]?.getAttribute("cx")));
     // El punto de puntaje queda quieto y trae su número.

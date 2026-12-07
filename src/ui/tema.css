@@ -1,7 +1,8 @@
-/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 */
+/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 · TST-F3-004 · TASK-D4-34 · DES-D4-06 */
 /* Paleta del diseño de Mauro (D59): azul noche, azul argentino, amarillo sol, gris tiza y blanco. Claro por defecto,
    oscuro según el dispositivo; data-tema fuerza uno (DES-D4-04). Los pares de contraste AA se controlan en
-   tema-contraste.test.ts, que lee este archivo. Barlow y Barlow Condensed (OFL) viven en ./fuentes: sin red externa. */
+   tema-contraste.test.ts, que lee este archivo. --marca es el color de las marcas de las guías de los tests: azul en el claro y
+   amarillo en el oscuro, para que no se confunda con las líneas de la figura. Barlow y Barlow Condensed (OFL) viven en ./fuentes: sin red externa. */
 
 @font-face {
   font-family: "Barlow";
@@ -45,6 +46,7 @@
   --texto-suave: #4a5568;
   --texto-tenue: #5c6779;
   --acento: #1e5fa8;
+  --marca: #1e5fa8;
   --sobre-acento: #ffffff;
   --primario: #f2b705;
   --sobre-primario: #0f1b2d;
@@ -74,6 +76,7 @@
     --texto-suave: #a9b4c4;
     --texto-tenue: #bcc6d4;
     --acento: #7fb2ec;
+    --marca: #f2b705;
     --sobre-acento: #0f1b2d;
     --primario: #f2b705;
     --sobre-primario: #0f1b2d;
@@ -98,6 +101,7 @@
   --texto-suave: #a9b4c4;
   --texto-tenue: #bcc6d4;
   --acento: #7fb2ec;
+  --marca: #f2b705;
   --sobre-acento: #0f1b2d;
   --primario: #f2b705;
   --sobre-primario: #0f1b2d;

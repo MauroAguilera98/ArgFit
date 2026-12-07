@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · TASK-D4-32 · TASK-D4-33 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · TASK-D4-32 · TASK-D4-33 · TASK-D4-34 · DES-D4-06
 // Dibujo de una ilustración (DES-D4-06): la figura en SVG con su equipo, y el componente que alterna inicio y final
 // (D56). Con "reducir movimiento" se ven las dos quietas, una al lado de la otra: lo decide tema.css, sin JavaScript.
 import type { ReactNode } from "react";
@@ -137,7 +137,7 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
             cy={c[1]}
             r={e.radio}
             fill="none"
-            stroke="var(--acento)"
+            stroke="var(--marca)"
             strokeWidth={1.3}
           />,
         );
@@ -146,8 +146,8 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
       case "puntaje":
         piezas.push(
           <g key={clave} data-marca="puntaje">
-            <circle cx={e.en[0]} cy={e.en[1]} r={2.2} fill="var(--acento)" />
-            <text x={e.rotulo[0]} y={e.rotulo[1] + 2.8} fontSize={8} textAnchor="middle" fill="var(--acento)">
+            <circle cx={e.en[0]} cy={e.en[1]} r={2.2} fill="var(--marca)" />
+            <text x={e.rotulo[0]} y={e.rotulo[1] + 2.8} fontSize={8} textAnchor="middle" fill="var(--marca)">
               {e.numero}
             </text>
           </g>,

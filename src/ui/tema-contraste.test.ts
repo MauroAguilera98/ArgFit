@@ -1,4 +1,4 @@
-// REQ-F7-10 · TST-F7-040 · TASK-F7-03 · DES-D4-15 · REQ-F2-03 · TST-F2-028 · TASK-F2-05
+// REQ-F7-10 · TST-F7-040 · TASK-F7-03 · DES-D4-15 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · TASK-D4-34
 // REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TASK-D4-01 · TASK-D4-12 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · DES-D4-01
 // Contraste AA (PAR-64) de los tokens de tema.css, en claro y oscuro. Lee la hoja: si alguien cambia un color, el test lo ve.
 import { describe, expect, it } from "vitest";
@@ -54,6 +54,8 @@ const PARES: [string, string, number][] = [
   ["peligro", "fondo", 4.5],
   ["cuidado", "superficie", 4.5],
   ["bien", "superficie", 4.5],
+  // La marca de las guías de los tests (DES-D4-06) sobre la tarjeta de la ilustración.
+  ["marca", "superficie", 4.5],
 ];
 
 // TST-F4-072: la semana compacta, "hecho" en verde y "pasó" en rojo; la letra gris de los demás días ya está arriba y
