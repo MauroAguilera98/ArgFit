@@ -304,6 +304,17 @@ function chequeoValido(chequeo: readonly string[]): boolean {
 
 function validarRangosV1(datos: DatosPorTabla): void {
   const inicio = (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "inicio")?.valor;
+  // D96: el chequeo de zonas de un día de descanso es `{ diaLogico, chequeo: { zona: dolor } }`, como lo guarda la app:
+  // zonas de la biblioteca y dolor entero de 0 a 10. Las misiones del día lo leen (con dolor alto no se propone caminar).
+  const descanso = (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "chequeoDescanso");
+  if (descanso !== undefined) {
+    const v = descanso.valor;
+    const chequeo = esObjeto(v) ? v.chequeo : undefined;
+    if (!esObjeto(chequeo) || !Object.entries(chequeo).every(([zona, dolor]) => esZona(zona) && dolorValido(dolor))) {
+      rango("meta", "chequeoDescanso", "chequeo");
+    }
+    if (!esObjeto(v) || !diaValido(v.diaLogico)) rango("meta", "chequeoDescanso", "diaLogico");
+  }
   const lista = esObjeto(inicio) ? inicio.respondidas : undefined;
   const respondidas: unknown[] = Array.isArray(lista) ? lista : [];
   // Preguntas del perfil respondidas sin fila de perfil: la app crearía un perfil vacío y lo daría por terminado.
