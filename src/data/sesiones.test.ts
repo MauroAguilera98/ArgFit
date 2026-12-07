@@ -463,7 +463,8 @@ describe("las sesiones se validan al cerrarlas y editarlas (REQ-F5-04, REQ-F5-08
     expect(await editarSesion(ctx, "a", { fin: efectiva }, AHORA)).toMatchObject({ fin: efectiva });
     // Con el reloj atrasado cuenta la hora más alta que la app vio (`maxAhora`), no la del dispositivo.
     expect(await editarSesion(ctx, "a", { fin: efectiva }, inicio)).toMatchObject({ fin: efectiva });
-    // Sin tocar el fin, lo demás se sigue pudiendo editar aunque el fin guardado sea de después de `ahora`.
+    // Sin tocar el fin, lo demás se sigue pudiendo editar aunque el fin guardado sea posterior a la hora efectiva.
+    await db.sesiones.update("a", { fin: efectiva + HORA });
     expect(await editarSesion(ctx, "a", { marcasHecho: ["EJ-001"] }, inicio)).toMatchObject({
       marcasHecho: ["EJ-001"],
     });
