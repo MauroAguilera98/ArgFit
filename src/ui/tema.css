@@ -1389,6 +1389,80 @@ summary.pista {
   opacity: 0.6;
 }
 
+.insignia.bloqueada.con-avance {
+  opacity: 0.85;
+}
+
+/* Medallas con avance (DES-D4-31, REQ-F11-05). */
+.anillo-pista,
+.anillo-arco {
+  fill: none;
+}
+
+.anillo-pista {
+  stroke: var(--borde);
+}
+
+.anillo-arco {
+  stroke: var(--acento);
+  stroke-linecap: round;
+}
+
+.anillo-avance.grande {
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+
+.anillo-avance.grande .anillo-pista {
+  stroke: var(--superficie-2);
+}
+
+.anillo-avance.grande .anillo-arco {
+  stroke: var(--primario);
+}
+
+.anillo-texto {
+  fill: var(--texto);
+  font-family: var(--fuente-titulos);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.insignia-avance {
+  font-family: var(--fuente-titulos);
+  font-size: 1rem;
+}
+
+.insignia-cercana {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.insignia-cercana p {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.insignia-cercana strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.4rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.insignia-cercana-rotulo {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
 .solo-lector {
   position: absolute;
   width: 1px;
