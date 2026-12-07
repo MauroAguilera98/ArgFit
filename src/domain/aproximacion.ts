@@ -18,7 +18,7 @@ const enteroValido = (v: number, minimo: number): boolean => Number.isSafeIntege
 
 /**
  * Las series de aproximación para una carga de trabajo (DES-F5-05). Cada carga se redondea hacia abajo a lo que el equipo
- * permite (`cargaMinima + n × paso`); se descarta la que queda bajo la carga mínima, la que iguala a la anterior y la que no
+ * permite (`cargaMinima + n × paso`); se descarta la que queda en 0 kg o bajo la carga mínima, la que iguala a la anterior y la que no
  * queda por debajo de la carga de trabajo. Con una carga de trabajo o un paso que no sean enteros mayores que 0, o una carga
  * mínima que no sea un entero de 0 o más, devuelve la lista vacía.
  */
@@ -35,7 +35,8 @@ export function seriesDeAproximacion(
     const sobreMinima = objetivo - cargaMinima * 100;
     if (sobreMinima < 0) continue;
     const carga = cargaMinima + Math.floor(sobreMinima / (paso * 100)) * paso;
-    if (carga >= cargaDeTrabajo) continue;
+    // Sin carga no hay serie de aproximación: 0 kg aparece con carga mínima 0 y un paso grande.
+    if (carga <= 0 || carga >= cargaDeTrabajo) continue;
     if (series[series.length - 1]?.carga === carga) continue;
     series.push({ reps, carga });
   }

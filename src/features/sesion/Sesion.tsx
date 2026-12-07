@@ -351,8 +351,9 @@ export function Sesion({ datos, servicios }: Props) {
             ) : siguiente <= f.series ? (
               duena && (
                 <>
-                  {/* Solo texto, antes de la primera serie de trabajo de ese ejercicio: no se registra (DES-F5-05). */}
-                  {conAproximacion.has(f.posicion) && propias.length === 0 && f.sugerencia.carga !== null && (
+                  {/* Solo texto, antes de la primera serie de trabajo de ese puesto: no se registra (DES-F5-05). Con una serie de
+                      trabajo en el puesto, aunque sea de un ejercicio reemplazado por dolor, ya no se propone. */}
+                  {conAproximacion.has(f.posicion) && delPuesto.length === 0 && f.sugerencia.carga !== null && (
                     <Aproximacion
                       series={seriesDeAproximacion(
                         f.sugerencia.carga,

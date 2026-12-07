@@ -1170,6 +1170,22 @@ describe("series de aproximación antes de la primera serie de trabajo (REQ-F5-2
     expect(apartado()).toBeNull();
   });
 
+  it("TST-F5-061 con una serie de trabajo de otro ejercicio en ese puesto (reemplazo por dolor) no se muestra", async () => {
+    const sesion = await abrirSesion();
+    const delReemplazado = serieGuardada(1, { diaLogico: sesion.diaLogico, ejercicioId: "EJ-999" });
+    render(
+      <Sesion
+        datos={datos(sesion, [delReemplazado], {
+          fichas: [conCarga(ficha(), 6000)],
+          seriesAproximacion: true,
+          experiencia: "intermedio",
+        })}
+        servicios={await servicios()}
+      />,
+    );
+    expect(apartado()).toBeNull();
+  });
+
   it.each([
     ["principiante con la preferencia en sí", { experiencia: "principiante", seriesAproximacion: true }],
     ["intermedio con la preferencia en no", { experiencia: "intermedio", seriesAproximacion: false }],

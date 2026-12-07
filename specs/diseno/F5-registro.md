@@ -48,9 +48,9 @@ Cubre: REQ-F6-10
 
 Cubre: REQ-F5-23
 
-- `seriesDeAproximacion(cargaDeTrabajo, cargaMinima, paso)` (pura, en `domain/`, aritmética entera en centésimas de kg) devuelve hasta 2 series `{ reps, carga }` según PAR-75: 50 % con 8 reps y 75 % con 4, cada carga redondeada hacia abajo a `cargaMinima + n × paso`; descarta la que queda bajo la carga mínima, la que iguala a la anterior y la que no es menor que la carga de trabajo. Con carga de trabajo, mínima o paso no válidos devuelve la lista vacía.
+- `seriesDeAproximacion(cargaDeTrabajo, cargaMinima, paso)` (pura, en `domain/`, aritmética entera en centésimas de kg) devuelve hasta 2 series `{ reps, carga }` según PAR-75: 50 % con 8 reps y 75 % con 4, cada carga redondeada hacia abajo a `cargaMinima + n × paso`; descarta la que queda en 0 kg o bajo la carga mínima, la que iguala a la anterior y la que no es menor que la carga de trabajo. Con carga de trabajo, mínima o paso no válidos devuelve la lista vacía.
 - `ejerciciosConAproximacion(filas)` marca el primer ejercicio en kg de cada patrón, en el orden de la sesión.
-- La pantalla de la sesión muestra el apartado arriba del formulario de la serie, solo con la preferencia en "sí", nivel intermedio o avanzado, ejercicio marcado y ninguna serie de trabajo de ese ejercicio en la sesión. La carga de trabajo es la sugerida que se precarga en la serie. Es solo texto: no escribe en la base, no arranca el descanso y no entra en la foto del plan. En lb se muestra la conversión de siempre (DES-F1-04).
+- La pantalla de la sesión muestra el apartado arriba del formulario de la serie, solo con la preferencia en "sí", nivel intermedio o avanzado, ejercicio marcado y ninguna serie de trabajo en ese puesto de la sesión (tampoco de un ejercicio reemplazado por dolor: después de un corte por dolor no se proponen). La carga de trabajo es la sugerida que se precarga en la serie. Es solo texto: no escribe en la base, no arranca el descanso y no entra en la foto del plan. En lb se muestra la conversión de siempre (DES-F1-04).
 
 ## Checklist
 
