@@ -677,6 +677,66 @@ describe("importar (DES-D2-04)", () => {
       },
     ],
     [
+      "una serie con una zona de dolor con mayúscula",
+      poner("series", "zonaDolor", "Lumbar"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "series", campo: "zonaDolor" },
+    ],
+    [
+      "una serie con una zona de dolor que la app no conoce",
+      poner("series", "zonaDolor", "espalda"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "series", campo: "zonaDolor" },
+    ],
+    [
+      "una serie con la zona de dolor vacía",
+      poner("series", "zonaDolor", ""),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "series", campo: "zonaDolor" },
+    ],
+    [
+      "una sesión con una zona del chequeo que la app no conoce",
+      poner("sesiones", "chequeoZonas", ["espalda:3"]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "sesiones", campo: "chequeoZonas" },
+    ],
+    [
+      "una sesión con un dolor del chequeo fuera de la escala",
+      poner("sesiones", "chequeoZonas", ["lumbar:11"]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "sesiones", campo: "chequeoZonas" },
+    ],
+    [
+      "una sesión con un dolor del chequeo que no es un número",
+      poner("sesiones", "chequeoZonas", ["lumbar:mucho"]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "sesiones", campo: "chequeoZonas" },
+    ],
+    [
+      "una sesión con un chequeo sin dolor",
+      poner("sesiones", "chequeoZonas", ["lumbar"]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "sesiones", campo: "chequeoZonas" },
+    ],
+    [
+      "una sesión con un chequeo con el dolor vacío",
+      poner("sesiones", "chequeoZonas", ["lumbar:"]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "sesiones", campo: "chequeoZonas" },
+    ],
+    [
+      "una sesión con la misma zona dos veces en el chequeo",
+      poner("sesiones", "chequeoZonas", ["lumbar:2", "lumbar:5"]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "sesiones", campo: "chequeoZonas" },
+    ],
+    [
+      "una confirmación con una zona que la app no conoce",
+      poner("confirmaciones", "zona", "espalda"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "confirmaciones", campo: "zona" },
+    ],
+    [
+      "una confirmación con una zona mal escrita entre varias",
+      poner("confirmaciones", "zona", "lumbar|Rodilla"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "confirmaciones", campo: "zona" },
+    ],
+    [
+      "una confirmación con la zona vacía",
+      poner("confirmaciones", "zona", ""),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "confirmaciones", campo: "zona" },
+    ],
+    [
       "'ninguna' mezclada con una zona sensible",
       poner("perfil", "zonasSensibles", ["ninguna", "rodilla"]),
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "zonasSensibles" },
@@ -906,6 +966,23 @@ describe("importar (DES-D2-04)", () => {
     Object.assign(primera(archivo, "perfil"), campos);
     await importarTexto(db, JSON.stringify(archivo));
     expect(await db.perfil.get("yo")).toMatchObject(campos);
+  });
+
+  it.each([
+    ["una zona de dolor de la biblioteca", "series", "zonaDolor", "rodilla"],
+    ["'otra' como zona de dolor", "series", "zonaDolor", "otra"],
+    ["una serie sin zona de dolor", "series", "zonaDolor", null],
+    ["un chequeo con dos zonas y los extremos de la escala", "sesiones", "chequeoZonas", ["lumbar:0", "hombro:10"]],
+    ["un chequeo vacío", "sesiones", "chequeoZonas", []],
+    ["una confirmación de una zona", "confirmaciones", "zona", "lumbar"],
+    ["una confirmación de varias zonas", "confirmaciones", "zona", "lumbar|rodilla"],
+    ["una confirmación sin zona", "confirmaciones", "zona", null],
+  ])("TST-F9-003 acepta las zonas de dolor que la app puede escribir: %s", async (_titulo, tabla, campo, valor) => {
+    const archivo = clonar();
+    primera(archivo, tabla)[campo] = valor;
+    await importarTexto(db, JSON.stringify(archivo));
+    const filas = await db.table(tabla).toArray();
+    expect(filas.some((f) => JSON.stringify(f[campo]) === JSON.stringify(valor))).toBe(true);
   });
 
   it.each([

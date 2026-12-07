@@ -3,11 +3,12 @@
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
 import { esIdMision } from "../domain/misiones";
+import { ZONA_OTRA } from "../domain/progresion/zonas";
 import { CAMPOS_PERFIL, EQUIPOS_EN_CASA, NIVELES, OBJETIVOS, SEXOS, ZONA_NINGUNA } from "../domain/puedeEntrenar";
 import { reconstruirPuntajes } from "../domain/puntajes";
 import type { Atributo, Serie } from "../domain/tipos";
 import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
-import { motivosInvalidos } from "../domain/validacion";
+import { dolorValido, motivosInvalidos } from "../domain/validacion";
 import { zonasPropioValidas } from "./ajustes";
 import { avisarCierre, type EntornoCandado } from "./candado";
 import type { ArgFitDb } from "./db";
@@ -277,6 +278,23 @@ const enteroEntre = (v: unknown, min: number, max: number) => Number.isInteger(v
  * minutos, series, repeticiones y descanso de abajo son topes de sensatez, no valores de negocio: lo que ninguna pantalla
  * de la app puede producir se rechaza.
  */
+const esZona = (z: string): boolean => (ZONAS_CARGA as readonly string[]).includes(z);
+
+/** `zona:dolor` por cada zona, como lo escribe la app al empezar la sesión (D2): sin zonas repetidas ni otro texto. */
+function chequeoValido(chequeo: readonly string[]): boolean {
+  const vistas = new Set<string>();
+  for (const texto of chequeo) {
+    const partes = texto.split(":");
+    const [zona, dolor] = partes;
+    if (partes.length !== 2 || zona === undefined || dolor === undefined) return false;
+    if (!esZona(zona) || vistas.has(zona)) return false;
+    // Solo dígitos: `Number("")` y `Number(" 3")` darían un número que la app nunca escribe.
+    if (!/^(?:\d|10)$/.test(dolor) || !dolorValido(Number(dolor))) return false;
+    vistas.add(zona);
+  }
+  return true;
+}
+
 function validarRangosV1(datos: DatosPorTabla): void {
   const inicio = (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "inicio")?.valor;
   const lista = esObjeto(inicio) ? inicio.respondidas : undefined;
@@ -367,13 +385,24 @@ function validarRangosV1(datos: DatosPorTabla): void {
     inicio: number;
     creadaEn: number;
     fotoPlan: { series: number; repsMin: number; repsMax: number }[];
+    chequeoZonas: string[];
   }[]) {
+    // D95: el chequeo es `zona:dolor` por cada zona sensible, como lo guarda la app: zona de la biblioteca, dolor entero
+    // de 0 a 10 y cada zona una sola vez. Con otro texto ese dolor no contaría para adaptar el día.
+    if (!chequeoValido(s.chequeoZonas)) rango("sesiones", s.id, "chequeoZonas");
     if (s.inicio < 0) rango("sesiones", s.id, "inicio");
     if (s.creadaEn < 0) rango("sesiones", s.id, "creadaEn");
     if (!s.fotoPlan.every(ejercicioValido)) rango("sesiones", s.id, "fotoPlan");
   }
-  for (const s of datos.series as { id: string; confirmadaEn: number }[]) {
+  for (const s of datos.series as { id: string; confirmadaEn: number; zonaDolor: string | null }[]) {
     if (s.confirmadaEn < 0) rango("series", s.id, "confirmadaEn");
+    // D95: la zona del dolor es una de la biblioteca, "otra" o ninguna (todavía sin elegir). Con otro texto el dolor no
+    // contaría en el seguimiento de esa zona.
+    if (s.zonaDolor !== null && s.zonaDolor !== ZONA_OTRA && !esZona(s.zonaDolor)) rango("series", s.id, "zonaDolor");
+  }
+  for (const c of datos.confirmaciones as { id: string; zona: string | null }[]) {
+    // D95: una confirmación guarda una zona de la biblioteca, varias unidas con "|" (calentamiento) o ninguna.
+    if (c.zona !== null && !c.zona.split("|").every(esZona)) rango("confirmaciones", c.id, "zona");
   }
   for (const t of datos.tests as { id: string; fecha: number }[]) if (t.fecha < 0) rango("tests", t.id, "fecha");
   for (const m of datos.misionesDia as { diaLogico: string; guardadaEn: number }[]) {
