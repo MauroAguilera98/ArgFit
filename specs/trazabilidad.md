@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 156 REQ · 78 DES · 448 TST (417 con test en el código) · 101 TASK.
+Totales: 156 REQ · 79 DES · 450 TST (417 con test en el código) · 102 TASK.
 
 ## Por requisito
 
@@ -92,7 +92,7 @@ Totales: 156 REQ · 78 DES · 448 TST (417 con test en el código) · 101 TASK.
 | REQ-F4-20 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-07 | TST-F4-056, TST-F4-057 | TASK-F4-09, TASK-F4-10 |
 | REQ-F4-21 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-13, DES-F4-07 | TST-F4-058, TST-F4-059, TST-F4-064, TST-F4-065 | TASK-F4-09, TASK-F4-10, TASK-F4-11 |
 | REQ-F4-22 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-07 | TST-F4-060, TST-F4-061, TST-F4-066, TST-F4-067 | TASK-F4-09, TASK-F4-10, TASK-F4-11 |
-| REQ-F4-23 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-07 | TST-F4-062, TST-F4-063 | TASK-F4-10 |
+| REQ-F4-23 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-23, DES-F4-07 | TST-F4-062, TST-F4-063, TST-F4-084 | TASK-F4-10, TASK-F5-08 |
 | REQ-F4-24 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-14 | TST-F4-076, TST-F4-077 | TASK-F4-12 |
 | REQ-F4-25 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-18 | TST-F4-080, TST-F4-081, TST-F4-082, TST-F4-083 | TASK-F4-13 |
 | REQ-F5-01 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-001, TST-F5-002 | TASK-F5-01 |
@@ -103,7 +103,7 @@ Totales: 156 REQ · 78 DES · 448 TST (417 con test en el código) · 101 TASK.
 | REQ-F5-06 | specs/requisitos/F5-registro-sesion.md | Must | DES-D1-01, DES-D1-04 | TST-F5-012, TST-F5-013 | TASK-D1-02, TASK-D4-23 |
 | REQ-F5-07 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-03 | TST-F5-014, TST-F5-015 | TASK-D2-02 |
 | REQ-F5-08 | specs/requisitos/F5-registro-sesion.md | Must | DES-D1-03 | TST-F5-016, TST-F5-017 | TASK-D2-03 |
-| REQ-F5-09 | specs/requisitos/F5-registro-sesion.md | Must | DES-D4-21, DES-F5-02 | TST-F5-018, TST-F5-019, TST-F5-020, TST-F5-046, TST-F5-047 | TASK-F5-02, TASK-F5-07 |
+| REQ-F5-09 | specs/requisitos/F5-registro-sesion.md | Must | DES-D4-21, DES-D4-23, DES-F5-02 | TST-F5-018, TST-F5-019, TST-F5-020, TST-F5-046, TST-F5-047, TST-F5-048 | TASK-F5-02, TASK-F5-07, TASK-F5-08 |
 | REQ-F5-10 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-021, TST-F5-022 | TASK-F5-01 |
 | REQ-F5-11 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-02 | TST-F5-023, TST-F5-024 | TASK-F5-02 |
 | REQ-F5-12 | specs/requisitos/F5-registro-sesion.md | Should | DES-F5-02 | TST-F5-025, TST-F5-026 | TASK-F5-02 |
@@ -412,6 +412,7 @@ Totales: 156 REQ · 78 DES · 448 TST (417 con test en el código) · 101 TASK.
 | TST-F4-067 | REQ-F4-22 | negativo | TASK-F4-11 | src/features/plan/creador.test.tsx |
 | TST-F4-062 | REQ-F4-23 | feliz | TASK-F4-10 | src/data/rutinas.test.ts, src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-063 | REQ-F4-23 | negativo | TASK-F4-10 | src/data/rutinas.test.ts, src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx |
+| TST-F4-084 | REQ-F4-23 | feliz | TASK-F5-08 | — |
 | TST-F4-076 | REQ-F4-24 | feliz | TASK-F4-12 | src/features/plan/plan.test.tsx, src/ui/iconos.test.tsx |
 | TST-F4-077 | REQ-F4-24 | negativo | TASK-F4-12 | src/features/plan/plan.test.tsx |
 | TST-F4-080 | REQ-F4-25 | feliz | TASK-F4-13 | src/data/rutinas.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
@@ -440,6 +441,7 @@ Totales: 156 REQ · 78 DES · 448 TST (417 con test en el código) · 101 TASK.
 | TST-F5-020 | REQ-F5-09 | borde | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
 | TST-F5-046 | REQ-F5-09 | feliz | TASK-F5-07 | src/features/sesion/terminar.test.tsx |
 | TST-F5-047 | REQ-F5-09 | negativo | TASK-F5-07 | src/features/sesion/terminar.test.tsx |
+| TST-F5-048 | REQ-F5-09 | negativo | TASK-F5-08 | — |
 | TST-F5-021 | REQ-F5-10 | feliz | TASK-F5-01 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx, e2e/sesion.spec.ts |
 | TST-F5-022 | REQ-F5-10 | negativo | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
 | TST-F5-023 | REQ-F5-11 | feliz | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
