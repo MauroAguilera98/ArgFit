@@ -825,7 +825,8 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Eliminar rutina" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(TEXTO_ELIMINAR_ACTIVA);
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(botonMenu("Cuerpo completo")).toHaveFocus();
+    // El foco vuelve en un efecto posterior al aviso: se espera, no se lee en el mismo instante.
+    await waitFor(() => expect(botonMenu("Cuerpo completo")).toHaveFocus());
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -835,7 +836,7 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Eliminar rutina" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(TEXTO_YA_NO_EXISTE);
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(document.activeElement).not.toBe(document.body);
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
   });
 
   it("TST-F4-082 si otra pestaña elimina la rutina con el aviso abierto, el aviso se cierra, lo dice y el foco va al título", () => {
