@@ -210,7 +210,7 @@ Entonces no hay ninguno: robots.txt cierra todo el sitio
 
 ### REQ-F9-11 · Corregir un reloj que estuvo adelantado · Should
 
-SI la hora más alta que la app registró está más de 1 día `[SUPUESTO]` adelante de la hora del dispositivo, ENTONCES EL SISTEMA DEBE ofrecer en Mis datos "Mi reloj estaba mal" y, solo con la confirmación de la persona, volver su hora de referencia al instante del último registro que no esté en el futuro, sin borrar ni cambiar ningún registro (D93, Mauro: los registros con fecha futura quedan como están). Medida: después de confirmar, la hora de referencia no supera la hora del dispositivo y hay las mismas series, sesiones, tests y misiones que antes.
+SI la hora más alta que la app registró está más de 1 día `[SUPUESTO]` adelante de la hora del dispositivo, ENTONCES EL SISTEMA DEBE ofrecer en Mis datos "Mi reloj estaba mal" y, solo con la confirmación de la persona, volver su hora de referencia al instante del último registro que no esté en el futuro, sin borrar ni cambiar ningún registro (D93, Mauro: los registros con fecha futura quedan como están), avisando antes de confirmar que los puntos, el nivel y la racha pueden bajar por un tiempo, y de modo que un respaldo exportado después se pueda volver a importar. Medida: después de confirmar, la hora de referencia no supera la hora del dispositivo, hay las mismas series, sesiones, tests y misiones que antes, y el archivo exportado a continuación se importa sin error.
 
 #### TST-F9-029 · feliz
 Dado registros hechos con el reloj adelantado y el reloj ya puesto en hora

@@ -232,3 +232,4 @@ version: 0.1.1
 | 2026-12-07 | `specs/requisitos/F9-mis-datos.md` | F9-mis-datos req 0.5.0 | D93 (Mauro, opción a): REQ-F9-11 "Mi reloj estaba mal", TST-F9-029 y 030; los registros con fecha futura quedan como están |
 | 2026-12-07 | `specs/diseno/D3-motor-reglas.md` | D3 0.7.1 | D93: DES-D3-01 precisa cuándo se ofrece "Mi reloj estaba mal", a qué instante vuelve `meta.maxAhora` y que no toca registros ni puntajes guardados |
 | 2026-12-07 | `specs/tareas/F9-prueba-tareas.md` | F9 tareas 0.4.0 | TASK-F9-06 (crítica): "Mi reloj estaba mal" |
+| 2026-12-07 | `specs/diseno/D2-datos.md` | D2 0.5.9 | D93 (Mauro, opción a tras la revisión crítica): el archivo exportado lleva en `meta.maxAhora` el último hecho que trae, así el respaldo hecho después de "Mi reloj estaba mal" se puede importar; REQ-F9-11 y DES-D3-01 suman el aviso de que los puntos y la racha pueden bajar |
