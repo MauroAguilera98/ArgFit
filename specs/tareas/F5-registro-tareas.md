@@ -1,12 +1,12 @@
 ---
-version: 0.1.4
+version: 0.2.0
 ---
 
 # F5 · Registro de la sesión (tareas)
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** Deriva del diseño aprobado (`specs/diseno/`, Fase 3). Cada TASK dura un día o menos, cita sus REQ, TST y DES, y el test se escribe antes que el código. Crítico según `CLAUDE.md`. El orden de los lotes está en `specs/tareas/00-lotes.md`.
 
-Changelog: 0.1.4 (2026-12-03) TASK-F5-05: explicar el RIR. 0.1.3 (2026-12-02) [AUTO] TASK-F5-03 suma los archivos de la optimización de retomar la sesión. 0.1.2 (2026-12-02) [AUTO] TASK-F5-04 suma los archivos de D38 (modo estricto de 14 días) y del cableado de la sesión. 0.1.1 (2026-12-02) [AUTO] TASK-F5-01 suma los archivos de apoyo del lote 6 (rutas, enlaces del plan, base de prueba y e2e de la sesión). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-07) D72 TASK-F5-06: foco y título al cambiar de pantalla, foco atrapado en los diálogos y botón ocupado mientras guarda. 0.1.4 (2026-12-03) TASK-F5-05: explicar el RIR. 0.1.3 (2026-12-02) [AUTO] TASK-F5-03 suma los archivos de la optimización de retomar la sesión. 0.1.2 (2026-12-02) [AUTO] TASK-F5-04 suma los archivos de D38 (modo estricto de 14 días) y del cableado de la sesión. 0.1.1 (2026-12-02) [AUTO] TASK-F5-01 suma los archivos de apoyo del lote 6 (rutas, enlaces del plan, base de prueba y e2e de la sesión). 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|
@@ -15,3 +15,4 @@ Changelog: 0.1.4 (2026-12-03) TASK-F5-05: explicar el RIR. 0.1.3 (2026-12-02) [A
 | TASK-F5-03 | Generador de 1 año de datos y e2e de rendimiento, 360 px, axe y solo teclado en la sesión | REQ-F5-15, REQ-F5-16 | TST-F5-031, TST-F5-032, TST-F5-033, TST-F5-034 | DES-D1-06 | TASK-F5-02 | — | no | `e2e/datos-generados.ts`, `e2e/rendimiento.spec.ts`, `e2e/accesibilidad.spec.ts`, `src/app/rutasSesion.tsx`, `src/app/rutasSesion.test.tsx`, `src/domain/progresion/sugerirCarga.ts`, `src/data/versionDatos.ts` |
 | TASK-F5-04 | Chequeo de zonas al empezar y sesión adaptada (`adaptarDia`) | REQ-F6-10 | TST-F6-028, TST-F6-029, TST-F6-030, TST-F6-031 | DES-D3-04, DES-F5-04 | TASK-F5-01 | — | sí | `src/features/sesion/ChequeoZonas.tsx`, `src/domain/adaptarDia.ts`, `src/domain/adaptarDia.test.ts`, `src/data/series.ts`, `src/data/series.test.ts`, `src/domain/progresion/zonas.ts`, `src/domain/progresion/zonas.test.ts`, `src/domain/tipos.ts`, `src/app/rutasSesion.test.tsx`, `e2e/datos-generados.ts` |
 | TASK-F5-05 | Explicación plegada de qué es el RIR junto al campo de cada serie | REQ-F5-17 | TST-F5-035, TST-F5-036 | DES-F5-01 | TASK-F5-01 | — | no | `src/features/sesion/Serie.tsx`, `src/features/sesion/sesion.test.tsx` |
+| TASK-F5-06 | Accesibilidad con lector de pantalla: foco y título al cambiar de pantalla, foco atrapado en el aviso del tope semanal y en el panel de ejercicios, y botón ocupado mientras guarda | REQ-F1-15, REQ-F5-16 | TST-F1-039, TST-F1-040, TST-F5-042, TST-F5-043, TST-F5-044 | DES-D1-06 | TASK-F5-03 | — | sí | `src/app/AnuncioDeRuta.tsx`, `src/app/anuncioDeRuta.test.tsx`, `src/app/rutas.tsx`, `src/ui/foco.ts`, `src/ui/foco.test.tsx`, `src/features/sesion/Serie.tsx`, `src/features/sesion/sesion.test.tsx`, `src/features/plan/PanelEjercicios.tsx`, `src/features/plan/panelEjercicios.test.tsx`, `src/features/biblioteca/EjercicioPropio.tsx`, `src/features/biblioteca/ejercicioPropio.test.tsx`, `src/app/rutasSesion.tsx`, `src/app/rutasSesion.test.tsx`, `e2e/accesibilidad.spec.ts` |
