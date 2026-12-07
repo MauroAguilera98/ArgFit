@@ -95,7 +95,7 @@
         "equipo": "ninguno",
         "modo": "segundos",
         "paso": 500,
-        "zonasCargaAlta": []
+        "zonasCargaAlta": ["ninguna"]
       }
     ],
     "ajustesEjercicio": [

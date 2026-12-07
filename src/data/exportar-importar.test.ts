@@ -645,6 +645,33 @@ describe("importar (DES-D2-04)", () => {
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "zonasSensibles" },
     ],
     [
+      "un ejercicio propio con una zona de carga alta con mayúscula",
+      poner("ejerciciosPropios", "zonasCargaAlta", ["Rodilla"]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "ejerciciosPropios", campo: "zonasCargaAlta" },
+    ],
+    [
+      "un ejercicio propio con una zona de carga alta que la app no conoce",
+      poner("ejerciciosPropios", "zonasCargaAlta", ["hombro", "espalda"]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "ejerciciosPropios", campo: "zonasCargaAlta" },
+    ],
+    [
+      "un ejercicio propio con 'ninguna' mezclada con una zona de carga alta",
+      poner("ejerciciosPropios", "zonasCargaAlta", ["ninguna", "rodilla"]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "ejerciciosPropios", campo: "zonasCargaAlta" },
+    ],
+    [
+      "un ejercicio propio sin responder las zonas de carga alta",
+      poner("ejerciciosPropios", "zonasCargaAlta", []),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "ejerciciosPropios", campo: "zonasCargaAlta" },
+    ],
+    [
+      "el segundo ejercicio propio con una zona de carga alta mal escrita",
+      (a) => {
+        (a.datos.ejerciciosPropios?.[1] as Record<string, unknown>).zonasCargaAlta = ["lumbar "];
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "ejerciciosPropios", campo: "zonasCargaAlta" },
+    ],
+    [
       "'ninguna' mezclada con una zona sensible",
       poner("perfil", "zonasSensibles", ["ninguna", "rodilla"]),
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "zonasSensibles" },
@@ -874,6 +901,17 @@ describe("importar (DES-D2-04)", () => {
     Object.assign(primera(archivo, "perfil"), campos);
     await importarTexto(db, JSON.stringify(archivo));
     expect(await db.perfil.get("yo")).toMatchObject(campos);
+  });
+
+  it.each([
+    ["sin zonas de carga alta", ["ninguna"]],
+    ["todas las zonas", [...ZONAS_CARGA]],
+  ])("TST-F9-003 acepta el ejercicio propio que la app puede escribir: %s", async (_titulo, zonas) => {
+    const archivo = clonar();
+    const propio = primera(archivo, "ejerciciosPropios");
+    propio.zonasCargaAlta = zonas;
+    await importarTexto(db, JSON.stringify(archivo));
+    expect((await db.ejerciciosPropios.get(propio.id as string))?.zonasCargaAlta).toEqual(zonas);
   });
 
   for (const [titulo, romper, esperado] of invalidos) {
