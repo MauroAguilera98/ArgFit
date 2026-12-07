@@ -1,4 +1,4 @@
-// REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05
+// REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
@@ -20,11 +20,11 @@ import { mostrarCarga } from "../../domain/unidades";
 import { boton, lista, pantalla } from "../estilos";
 import { Descanso } from "./Descanso";
 import { CorteDolor, type ResultadoZona } from "./Dolor";
-import type { PasoLista } from "./Movilidad";
+import { AvisoOtraPestana, type PasoLista } from "./Movilidad";
 import { PasoAPaso } from "./PasoAPaso";
 import { Referencia } from "./Referencia";
 import { type DatosResumen, Resumen } from "./Resumen";
-import { cargaComoTexto, SerieForm, type SerieValida } from "./Serie";
+import { cargaSugeridaComoTexto, SerieForm, type SerieValida } from "./Serie";
 
 /** Un ejercicio de la sesión en su posición, con lo que hace falta para precargar y validar sus series. */
 export type FichaSesion = {
@@ -86,7 +86,7 @@ function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Uni
   const s = f.sugerencia;
   const reps = f.modo === "segundos" ? (s.segMax ?? f.repsMax) : (s.repsMax ?? f.repsMax);
   return {
-    carga: f.modo === "kg" && s.carga !== null ? cargaComoTexto(s.carga, unidad) : "",
+    carga: f.modo === "kg" && s.carga !== null ? cargaSugeridaComoTexto(s.carga, unidad) : "",
     reps: String(reps),
     rir: String(f.rirPrevio ?? 2),
   };
@@ -119,7 +119,13 @@ export function Sesion({ datos, servicios }: Props) {
   const [elegido, setElegido] = useState(() => primeroQueFalta(datos.fichas, datos.series));
   // La pestaña pierde o recupera la sesión por fuera (otra pestaña tomó "Seguir acá"); sin ser la dueña, lo que se ve
   // es lo que la dueña va guardando.
-  useEffect(() => setDuena(datos.duena), [datos.duena]);
+  // Mientras esta pestaña cierra la sesión, una suelta propia del candado no es "otra pestaña": se ignora hasta el resumen.
+  const cerrando = useRef(false);
+  const duenaDeAfuera = useRef(datos.duena);
+  duenaDeAfuera.current = datos.duena;
+  useEffect(() => {
+    if (!cerrando.current) setDuena(datos.duena);
+  }, [datos.duena]);
   useEffect(() => {
     if (!duena) setSeries([...datos.series]);
   }, [duena, datos.series]);
@@ -203,10 +209,14 @@ export function Sesion({ datos, servicios }: Props) {
   async function terminar() {
     if (terminando.current) return; // un doble toque no cierra dos veces
     terminando.current = true;
+    cerrando.current = true;
     setFallo(false);
     try {
       setResumen(await servicios.terminar());
     } catch {
+      // La sesión no se cerró: vuelve a valer lo que diga el candado.
+      cerrando.current = false;
+      setDuena(duenaDeAfuera.current);
       setFallo(true);
     } finally {
       terminando.current = false;
@@ -231,18 +241,7 @@ export function Sesion({ datos, servicios }: Props) {
           </p>
         </section>
       )}
-      {!duena && (
-        <section role="status" aria-label="Sesión abierta en otra pestaña" style={{ border: "3px solid", padding: 12 }}>
-          <p style={{ margin: 0 }}>Esta sesión está abierta en otra pestaña. Acá la podés mirar, pero no registrar.</p>
-          <button
-            type="button"
-            style={boton}
-            onClick={() => void servicios.seguirAqui().then((ok) => ok && setDuena(true))}
-          >
-            Seguir en esta pestaña
-          </button>
-        </section>
-      )}
+      {!duena && <AvisoOtraPestana seguirAqui={servicios.seguirAqui} alSeguir={() => setDuena(true)} />}
       {datos.bloques?.[0] !== undefined && (
         <PasoAPaso
           titulo={datos.bloques[0].titulo}

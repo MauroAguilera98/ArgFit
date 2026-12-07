@@ -1,4 +1,4 @@
-// REQ-F2-13 · TST-F2-032 · TST-F2-033 · TASK-D4-25 · TASK-D4-26 · DES-D4-26
+// REQ-F2-13 · TST-F2-032 · TST-F2-033 · TASK-D4-25 · TASK-D4-26 · TASK-D4-44 · DES-D4-26
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -28,6 +28,36 @@ describe("ilustración de fuente abierta en la ficha (REQ-F2-13)", () => {
     // El crédito va afuera de la imagen, para que el lector de pantalla también lo lea.
     const credito = screen.getByText(CREDITO);
     expect(img.contains(credito)).toBe(false);
+  });
+
+  it("TST-F2-032 la flecha del recorrido va encima del dibujo final, con el color de la marca y oculta al lector (TASK-D4-44)", () => {
+    render(<IlustracionFicha id="EJ-034" nombre="Press militar de pie con barra" />);
+    const img = screen.getByRole("img", {
+      name: "Press militar de pie con barra: posición de inicio y posición final",
+    });
+    const quieta = within(img).getByTestId("ilustracion-quieta");
+    const flechas = [...quieta.querySelectorAll('svg [data-marca="flecha"]')];
+    // Solo en el cuadro del final, junto al dibujo final.
+    expect(flechas).toHaveLength(1);
+    const pila = flechas[0]?.closest(".abierta-pila");
+    expect(pila?.querySelector<HTMLElement>(".abierta-dibujo")?.style.maskImage).toContain("EJ-034-final.svg");
+    const svg = flechas[0]?.closest("svg");
+    expect(svg).toHaveAttribute("aria-hidden", "true");
+    expect(svg).toHaveAttribute("viewBox", "0 0 100 100");
+    for (const p of flechas[0]?.querySelectorAll("path") ?? []) expect(p.getAttribute("stroke")).toBe("var(--marca)");
+    // La versión animada también la lleva, encima de las dos capas.
+    expect(img.querySelectorAll('.ilustracion-animada [data-marca="flecha"]')).toHaveLength(1);
+    // El press militar sube: la punta queda más arriba que el arranque del trazo.
+    const [cuerpo] = [...(flechas[0]?.querySelectorAll("path") ?? [])];
+    const n = (cuerpo?.getAttribute("d") ?? "").match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [];
+    expect(n[5]).toBeLessThan(n[1] as number);
+  });
+
+  it("TST-F2-032 un dibujo cuya flecha calculada no representa el gesto queda sin flecha (TASK-D4-44, negativo)", () => {
+    render(<IlustracionFicha id="EJ-020" nombre="Puente de glúteos" />);
+    const img = screen.getByRole("img", { name: "Puente de glúteos: posición de inicio y posición final" });
+    expect(img.querySelector(".abierta-dibujo")).not.toBeNull();
+    expect(img.querySelector('[data-marca="flecha"]')).toBeNull();
   });
 
   it("TST-F2-032 las dos posiciones se alternan con el mismo fundido que las propias y quedan quietas con reducir movimiento", () => {

@@ -1,4 +1,4 @@
-// REQ-F5-03 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-011 · TST-F5-014 · TST-F5-015 · TST-F5-016 · TST-F5-027 · TST-F5-028 · TASK-D2-02
+// REQ-F5-03 · REQ-F5-04 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-008 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-011 · TST-F5-014 · TST-F5-015 · TST-F5-016 · TST-F5-027 · TST-F5-028 · TASK-D2-02
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
@@ -105,6 +105,27 @@ afterEach(async () => {
   vi.restoreAllMocks();
   db.close();
   await db.delete();
+});
+
+describe("serie en una sesión abandonada (REQ-F5-04)", () => {
+  const HORA = 3_600_000;
+
+  it("TST-F5-008 una sesión con más de 12 h sin series nuevas no recibe la serie de hoy: se rechaza y no se escribe nada", async () => {
+    await guardarSerie(ctx, datos(serieBase(1)));
+    const ultima = serieBase(1).confirmadaEn;
+    const tarde = serieBase(2, { confirmadaEn: ultima + 12 * HORA + 1 });
+    await expect(guardarSerie(ctx, datos(tarde))).rejects.toMatchObject({ codigo: "ARGFIT-D2-SESION-CERRADA" });
+    expect(await db.series.get(tarde.id)).toBeUndefined();
+    expect(await db.series.count()).toBe(1);
+  });
+
+  it("TST-F5-008 el borde: a las 12 h exactas de la última serie la sesión sigue en curso y la serie se guarda", async () => {
+    await guardarSerie(ctx, datos(serieBase(1)));
+    const ultima = serieBase(1).confirmadaEn;
+    const justo = serieBase(2, { confirmadaEn: ultima + 12 * HORA });
+    expect((await guardarSerie(ctx, datos(justo))).yaExistia).toBe(false);
+    expect(await db.series.count()).toBe(2);
+  });
 });
 
 describe("guardar una serie (DES-D2-02)", () => {

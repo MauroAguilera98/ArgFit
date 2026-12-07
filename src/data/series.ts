@@ -1,4 +1,4 @@
-// REQ-F5-03 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-014 · TST-F5-015 · TST-F5-027 · TST-F5-028 · TASK-D2-02
+// REQ-F5-03 · REQ-F5-04 · TST-F5-008 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-014 · TST-F5-015 · TST-F5-027 · TST-F5-028 · TASK-D2-02
 // Guardar, editar y borrar series (DES-D2-02): una serie = una transacción con el bloqueo que cause, la confirmación de
 // sobre-tope, los puntajes medidos de ese día en adelante y `meta.maxAhora`. Todo pasa por `escribir()`.
 import Dexie from "dexie";
@@ -14,6 +14,7 @@ import { type Candado, ErrorCandado, type LocksLike, NOMBRE_LOCK_ESCRITURA } fro
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
 import { reevaluarMisionesDelDia } from "./progreso";
+import { esAbandonada } from "./sesiones";
 
 /** Qué necesita toda escritura de la pestaña: la base, la generación que leyó al abrir y el candado de la sesión. */
 export type Contexto = {
@@ -284,6 +285,12 @@ async function guardarAdentro(c: Contexto, d: DatosSerie): Promise<ResultadoSeri
   const existente = await db.series.get(d.serie.id);
   if (existente !== undefined) {
     return { serie: existente, yaExistia: true, reaccion: await reaccionDe(db, existente, d.ejercicios) };
+  }
+  // Más de 12 h sin series nuevas a la hora de esta escritura: la sesión ya cuenta como cerrada (REQ-F5-04) y la serie de
+  // hoy no cae en la de ayer. La cierra la revisión de abandono; acá solo se rechaza, dentro de la misma transacción.
+  if (sesion !== undefined && sesion.estado === "en curso") {
+    const previas = await db.series.where("sesionId").equals(sesion.id).toArray();
+    if (esAbandonada(sesion, previas, d.ahora)) throw new ErrorSerie("ARGFIT-D2-SESION-CERRADA");
   }
   await db.series.put(d.serie);
   const reaccion = await reaccionDe(db, d.serie, d.ejercicios);
