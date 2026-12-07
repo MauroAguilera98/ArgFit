@@ -815,8 +815,19 @@ function SesionEnCurso({
       duena,
       bloques: vista.bloques,
       modoPrudente: modoPrudenteActivo(entorno.aptitudes),
+      experiencia: perfil.experiencia,
     }),
-    [sesion, vivas, vista.series, vista.fichas, vista.bloques, perfil.unidades, duena, entorno.aptitudes],
+    [
+      sesion,
+      vivas,
+      vista.series,
+      vista.fichas,
+      vista.bloques,
+      perfil.unidades,
+      perfil.experiencia,
+      duena,
+      entorno.aptitudes,
+    ],
   );
   const servicios: ServiciosSesion = useMemo(
     () =>

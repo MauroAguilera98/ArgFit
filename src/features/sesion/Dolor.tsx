@@ -1,4 +1,4 @@
-// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · TST-F5-021 · TST-F5-022 · TASK-F5-01
+// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05
 // El dolor en la serie (DES-F5-01): 1 toque abre la escala de 0 a 10, 1 toque elige, "punzante" es 1 más. Con 4 o más o
 // punzante el ejercicio se corta: la pantalla pregunta la zona y ofrece la alternativa, pero nunca un botón para seguir.
 // Colores del sistema (`Highlight`, `Canvas`…): garantizan contraste en claro y en oscuro sin tokens propios.
@@ -8,6 +8,7 @@ import { ZONA_OTRA } from "../../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Ejercicio } from "../../domain/tipos";
 import { RANGOS } from "../../domain/validacion";
+import { MarcaNivel } from "../../ui/MarcaNivel";
 import { boton } from "../estilos";
 
 /** Dolor desde el que se corta el ejercicio (PAR-34): solo para el texto; la regla vive en `domain/progresion`. */
@@ -94,6 +95,8 @@ type PropsCorte = {
   alUsarAlternativa: (e: Ejercicio) => Promise<void>;
   alDeclarar: (zona: string) => Promise<void>;
   soloLectura: boolean;
+  /** Nivel que eligió la persona: con él la alternativa de un nivel más alto lleva su marca (D76). Sin él, sin marca. */
+  experiencia?: string | undefined;
 };
 
 /** El ejercicio se cortó por dolor: zona (1 toque), alternativa o seguir con el próximo. Nunca un "seguir con este". */
@@ -183,6 +186,11 @@ export function CorteDolor(p: PropsCorte) {
           ) : (
             <p>
               Alternativa: {alternativa.nombre}.{" "}
+              {p.experiencia !== undefined && (
+                <>
+                  <MarcaNivel experiencia={p.experiencia} nivel={alternativa.nivel} />{" "}
+                </>
+              )}
               <button
                 type="button"
                 style={boton}

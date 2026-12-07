@@ -53,10 +53,11 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 ## 2. Lo que tiene que hacer Mauro
 - Antes del lanzamiento público: contacto en los términos y revisión de un abogado y de un profesional de la salud (PAR-45).
 - Supuestos para revisar y charlar (pedido de Mauro, 2026-12-07). Ninguno cambia el comportamiento hasta que lo decida:
-  - `[SUPUESTO]` Respaldos con fecha futura: hoy un respaldo con una fecha más de un margen adelante de la hora del dispositivo se rechaza (`ARGFIT-D2-FUTURO`), así que un reloj adelantado una vez deja respaldos que no se pueden importar. Recomendación: comparar contra `meta.maxAhora` del propio archivo. Mauro eligió esa opción en una tarjeta; falta su confirmación escrita en el hilo antes de tocar `src/data/importar.ts`, porque afloja una validación del anti-trampa (DES-D3-01). Test rojo guardado fuera del repo.
+  - Resuelto (D70, PR #42): importar compara cada fecha con lo más tarde entre la hora del dispositivo y el `maxAhora` del archivo, con un techo de 10 años que eligió Mauro.
   - `[SUPUESTO]` Importar rechaza un plan que apunta a una versión de rutina que no existe, y una versión que apunta a una rutina que no existe (código en main desde el PR #33; anotado en DES-D2-04 0.5.2).
-  - `[SUPUESTO]` "Alternativa sugerida" filtra por zonas, bloqueos y equipo, pero no por nivel: PAR-59 solo habla de las plantillas. Recomendación: no proponer a un principiante un ejercicio de nivel intermedio o avanzado. Es un cambio de alcance de PAR-59 y de seguridad: lo decide Mauro.
-  - `[SUPUESTO]` PAR-37 (la vuelta tras una pausa se mide por patrón), PAR-56 (dos pausas seguidas congelan la racha 8 semanas) y PAR-28 (Resistencia con una sola prueba) quedan como están.
+  - Resuelto (D76, PR #42 y siguiente): Mauro decidió no filtrar por nivel; la alternativa de un nivel más alto lleva la marca "Intermedio" o "Avanzado", también en el corte por dolor.
+  - Resuelto (D77, PR #44): la vuelta tras una pausa se mide por ejercicio (PAR-37), hasta 4 semanas de pausa cada 8 (PAR-56) y Resistencia "Provisorio" con una sola prueba (PAR-28).
+  - `[SUPUESTO]` El escalón de PAR-37 (un paso menos de bajada si se entrenó el patrón en los últimos 13 días) no lo dan, ante la duda, las sesiones en curso, las de solo calentamiento, las series fuera de rango ni un ejercicio sin patrón conocido.
   - `[SUPUESTO]` Con el aviso del tope semanal abierto, con teclado no se llega a la escala de dolor sin elegir antes "Cambiar la carga" (PR #37). Los botones de empezar del chequeo de zonas y "Hecha" frenan el doble toque pero no se anuncian ocupados. Las pantallas sin título dejan la pestaña en "ArgFit".
 - Pendientes técnicos sin decisión: la marca de carga alta no tiene el fallback "mismo patrón"; editar una sesión acepta un fin futuro; "Mi reloj estaba mal" (DES-D3-01) no existe en el código; `leerHechos` lee tablas enteras; el texto de los gráficos queda chico a 360 px; CI más rápida.
 

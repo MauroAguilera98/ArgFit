@@ -1,4 +1,4 @@
-// REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-042 · TST-F5-043 · TASK-F5-01 · TASK-F5-04 · TASK-F5-06
+// REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-042 · TST-F5-043 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -385,6 +385,45 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     await waitFor(async () => expect((await guardadas())[0]?.zonaDolor).toBe("hombro"));
     expect(await screen.findByRole("button", { name: /Hacer esta alternativa/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
+  });
+
+  describe("marca de nivel en la alternativa del corte por dolor (REQ-F2-03, D76)", () => {
+    const INTERMEDIO = BIBLIOTECA.find((e) => e.nivel === "intermedio" && e.id !== PRESS.id) as Ejercicio;
+    const PRINCIPIANTE = BIBLIOTECA.find((e) => e.nivel === "principiante") as Ejercicio;
+    async function cortarYVerAlternativa(experiencia: string | undefined, alternativa: Ejercicio) {
+      const sesion = await abrirSesion();
+      const s = await servicios({ asignarZona: async () => ({ alternativa, zonaNoDeclarada: false }) });
+      render(<Sesion datos={datos(sesion, [], experiencia === undefined ? {} : { experiencia })} servicios={s} />);
+      fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Dolor 5" }));
+      fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+      fireEvent.click(await screen.findByRole("button", { name: "hombro" }));
+      await screen.findByRole("button", { name: /Hacer esta alternativa/ });
+      return screen.getByRole("region", { name: "Ejercicio cortado por dolor" });
+    }
+
+    it('TST-F2-028 a una persona principiante la alternativa intermedia se le ofrece igual, con la marca "Intermedio"', async () => {
+      const corte = await cortarYVerAlternativa("principiante", INTERMEDIO);
+      expect(within(corte).getByText(new RegExp(INTERMEDIO.nombre))).toBeInTheDocument();
+      const marca = within(corte).getByText("Intermedio");
+      expect(marca).toHaveClass("marca-nivel", "marca-nivel-amarillo");
+      expect(within(corte).getByRole("button", { name: /Hacer esta alternativa/ })).toBeEnabled();
+    });
+
+    it("TST-F2-029 a una persona intermedia no se le muestra ninguna marca en una alternativa intermedia", async () => {
+      const corte = await cortarYVerAlternativa("intermedio", INTERMEDIO);
+      expect(corte.querySelector(".marca-nivel")).toBeNull();
+    });
+
+    it("TST-F2-029 a una persona principiante no se le muestra ninguna marca en una alternativa principiante", async () => {
+      const corte = await cortarYVerAlternativa("principiante", PRINCIPIANTE);
+      expect(corte.querySelector(".marca-nivel")).toBeNull();
+    });
+
+    it("TST-F2-029 sin el nivel de la persona (sesión armada sin perfil) no hay marca y la alternativa se ofrece igual", async () => {
+      const corte = await cortarYVerAlternativa(undefined, INTERMEDIO);
+      expect(corte.querySelector(".marca-nivel")).toBeNull();
+    });
   });
 
   it("TST-F5-021 con dolor punzante y la escala en 0 también corta (1 toque más)", async () => {

@@ -52,6 +52,8 @@ export type DatosSesion = {
   bloques?: readonly BloqueSesion[];
   /** El modo prudente está activo: se avisa en cada sesión y cómo apagarlo (REQ-F6-11). */
   modoPrudente?: boolean;
+  /** Nivel que eligió la persona, para la marca de nivel de la alternativa cuando se corta por dolor (D76). */
+  experiencia?: string;
 };
 
 export type ServiciosSesion = {
@@ -317,6 +319,7 @@ export function Sesion({ datos, servicios }: Props) {
                   (reacciones[corte.id]?.sugerirProfesional ?? false) || profesional[corte.id] === true
                 }
                 soloLectura={!duena}
+                experiencia={datos.experiencia}
                 alElegirZona={async (zona) => {
                   const r = await servicios.asignarZona(corte, zona);
                   poner({ ...corte, zonaDolor: zona });
