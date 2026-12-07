@@ -1,4 +1,4 @@
-// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06
+// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
 // declaradas (D38), alternativa por dolor y los servicios reales de la pantalla al terminar.
@@ -452,6 +452,70 @@ describe("retomar la sesión en curso (REQ-F5-15)", () => {
   };
 
   afterEach(() => vi.useRealTimers());
+
+  describe("marca de nivel en la alternativa de un corte ya guardado (REQ-F2-03, D76)", () => {
+    const zonas = ["lumbar", "hombro", "rodilla", "cadera", "codo y muñeca", "cervical", "tobillo", "otra"];
+    /** Un ejercicio y una zona cuya alternativa real, para esa persona, es de nivel intermedio. */
+    async function parConAlternativaIntermedia(p: Perfil) {
+      for (const e of BIBLIOTECA.filter((x) => x.tipo === "fuerza")) {
+        for (const zona of zonas) {
+          const alt = await alternativaDe(db, p, { ejercicioId: e.id }, zona);
+          if (alt?.nivel === "intermedio") return { ejercicio: e, zona, alt };
+        }
+      }
+      throw new Error("la biblioteca no tiene una alternativa intermedia para probar");
+    }
+    async function retomarConCorte(experiencia: string) {
+      const persona = perfil({ experiencia });
+      const { ejercicio, zona, alt } = await parConAlternativaIntermedia(persona);
+      const r = await empezarSesion(
+        { db, generacion: base.generacion, candado },
+        {
+          id: "ses-corte",
+          tipo: "fuerza",
+          ahora: Date.now() - 60_000,
+          versionRutinaId: null,
+          diaDeRutina: null,
+          fotoPlan: [ej(ejercicio.id)],
+          chequeoZonas: [],
+        },
+      );
+      await db.series.put({
+        id: idDeSerie("ses-corte", 0, ejercicio.id, 1),
+        sesionId: "ses-corte",
+        ejercicioId: ejercicio.id,
+        diaLogico: r.sesion.diaLogico,
+        carga: 2000,
+        cargaIngresada: 20,
+        unidad: "kg",
+        reps: 8,
+        segundos: null,
+        rir: 2,
+        calentamiento: false,
+        dolor: 5,
+        punzante: false,
+        zonaDolor: zona,
+        confirmadaEn: Date.now() - 30_000,
+      });
+      render(<SesionRuta base={base} estado={{ ...estado(), perfil: persona }} />);
+      const corte = await screen.findByRole("region", { name: "Ejercicio cortado por dolor" });
+      await waitFor(() => expect(corte).toHaveTextContent(alt.nombre));
+      expect(screen.getByRole("button", { name: "Hacer esta alternativa" })).toBeInTheDocument();
+      return corte;
+    }
+
+    it('TST-F2-028 al retomar una sesión con un corte, a una persona principiante la alternativa intermedia le llega con la marca "Intermedio"', async () => {
+      const corte = await retomarConCorte("principiante");
+      const marca = corte.querySelector(".marca-nivel");
+      expect(marca).toHaveTextContent("Intermedio");
+      expect(marca).toHaveClass("marca-nivel-amarillo");
+    });
+
+    it("TST-F2-029 al retomar una sesión con un corte, a una persona intermedia la misma alternativa le llega sin marca", async () => {
+      const corte = await retomarConCorte("intermedio");
+      expect(corte.querySelector(".marca-nivel")).toBeNull();
+    });
+  });
 
   it("TST-F5-031 retomar dos veces seguidas sin escribir nada lee el historial una sola vez", async () => {
     const historial = await abrirEnCurso();

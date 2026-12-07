@@ -281,8 +281,8 @@ Totales: 155 REQ · 74 DES · 435 TST (404 con test en el código) · 95 TASK.
 | TST-F2-005 | REQ-F2-03 | feliz | TASK-F2-01 | src/catalogo/biblioteca.test.ts |
 | TST-F2-006 | REQ-F2-03 | negativo | TASK-F2-01 | src/catalogo/biblioteca.test.ts |
 | TST-F2-007 | REQ-F2-03 | riesgo | TASK-F2-01 | src/catalogo/biblioteca.test.ts |
-| TST-F2-028 | REQ-F2-03 | feliz | TASK-F2-05 | src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/creador.test.tsx, src/features/plan/plan.test.tsx, src/ui/marcaNivel.test.tsx, src/ui/tema-contraste.test.ts |
-| TST-F2-029 | REQ-F2-03 | negativo | TASK-F2-05 | src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/plan.test.tsx, src/ui/marcaNivel.test.tsx |
+| TST-F2-028 | REQ-F2-03 | feliz | TASK-F2-05 | src/app/rutasSesion.test.tsx, src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/creador.test.tsx, src/features/plan/plan.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/marcaNivel.test.tsx, src/ui/tema-contraste.test.ts |
+| TST-F2-029 | REQ-F2-03 | negativo | TASK-F2-05 | src/app/rutasSesion.test.tsx, src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/plan.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/marcaNivel.test.tsx |
 | TST-F2-008 | REQ-F2-04 | feliz | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-009 | REQ-F2-04 | negativo | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-010 | REQ-F2-05 | feliz | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
