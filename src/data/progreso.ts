@@ -343,7 +343,7 @@ export function guardarPausa(
   });
 }
 
-/** Terminar antes cierra la pausa al final de la semana actual; una que no empezó se cancela entera. */
+/** Terminar una pausa la termina ya (D97, `terminarPausaAntes`): la semana actual deja de estar en pausa. */
 export function terminarPausa(db: ArgFitDb, generacion: number, id: string, ahora: Instante): Promise<void> {
   return escribir(db, [db.pausas], { generacion }, async () => {
     const p = await db.pausas.get(id);

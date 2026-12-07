@@ -1,4 +1,4 @@
-// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10
+// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TST-F8-028 · TST-F8-029 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10 · TASK-D3-11
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -230,6 +230,66 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     expect(alerta).toHaveTextContent("otra pausa");
     expect(alerta.closest("form")).toBe(screen.getByRole("radio", { name: "La que viene" }).closest("form"));
     expect(p.alDeclarar).not.toHaveBeenCalled();
+  });
+
+  const guardada = (semanaDesde: string, semanaHasta: string): Pausa => ({
+    id: `pausa-${semanaDesde}`,
+    semanaDesde,
+    semanaHasta,
+    motivo: "",
+    terminoAntes: false,
+  });
+
+  it("TST-F8-028 terminar una pausa que ya corre avisa que la semana vuelve a contar y recién al confirmar la termina", async () => {
+    const p = { ...props(), pausas: [guardada("2026-11-30", "2026-11-30")] };
+    render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar pausa" }));
+    expect(p.alTerminarAntes).not.toHaveBeenCalled();
+    const confirmar = screen.getByRole("button", { name: "Terminar la pausa" });
+    expect(confirmar).toHaveFocus();
+    expect(confirmar).toHaveAccessibleDescription(/esta semana vuelve a contar.*la racha se corta/);
+    fireEvent.click(confirmar);
+    await vi.waitFor(() => expect(p.alTerminarAntes).toHaveBeenCalledWith("pausa-2026-11-30"));
+    expect(p.alTerminarAntes).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Terminar la pausa" })).toBeNull());
+  });
+
+  it("TST-F8-029 'Seguir en pausa' cierra el aviso y no termina nada", () => {
+    const p = { ...props(), pausas: [guardada("2026-11-23", "2026-12-07")] };
+    render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar pausa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Seguir en pausa" }));
+    expect(p.alTerminarAntes).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Terminar la pausa" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Terminar pausa" })).toBeInTheDocument();
+  });
+
+  it("TST-F8-029 una pausa que ya pasó no ofrece terminarla, y una que todavía no empezó se cancela sin aviso", async () => {
+    const p = { ...props(), pausas: [guardada("2026-11-09", "2026-11-16"), guardada("2026-12-07", "2026-12-14")] };
+    render(<Pausas {...p} />);
+    expect(screen.queryByRole("button", { name: "Terminar pausa" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar pausa" }));
+    await vi.waitFor(() => expect(p.alTerminarAntes).toHaveBeenCalledWith("pausa-2026-12-07"));
+  });
+
+  it("TST-F8-028 mientras se termina, el botón se anuncia ocupado, un segundo toque no la termina dos veces y una falla se avisa", async () => {
+    let fallar: (e: Error) => void = () => undefined;
+    const alTerminarAntes = vi.fn(
+      () =>
+        new Promise<void>((_ok, mal) => {
+          fallar = mal;
+        }),
+    );
+    render(<Pausas {...props()} pausas={[guardada("2026-11-30", "2026-11-30")]} alTerminarAntes={alTerminarAntes} />);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar pausa" }));
+    const confirmar = screen.getByRole("button", { name: "Terminar la pausa" });
+    fireEvent.click(confirmar);
+    fireEvent.click(confirmar);
+    expect(alTerminarAntes).toHaveBeenCalledTimes(1);
+    expect(confirmar).toHaveAttribute("aria-busy", "true");
+    fallar(new Error("x"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo terminar la pausa");
+    expect(screen.getByRole("button", { name: "Terminar la pausa" })).not.toHaveAttribute("aria-busy");
   });
 
   it("TST-F8-024 el botón 'Declarar pausa' es el primario y 'Empieza' son tres opciones con una sola elegida", () => {

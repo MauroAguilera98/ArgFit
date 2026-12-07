@@ -1,4 +1,4 @@
-// REQ-F4-18 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TST-F8-026 · TST-F8-027 · TASK-D3-08 · TASK-D3-10
+// REQ-F4-18 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TST-F8-026 · TST-F8-027 · TST-F8-028 · TASK-D3-08 · TASK-D3-10 · TASK-D3-11
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
@@ -6,6 +6,7 @@ import {
   estadoSemana,
   inicioDeDia,
   minimoParaCumplir,
+  pausaVigente,
   planificadasDe,
   racha,
   semanaCumplida,
@@ -357,10 +358,23 @@ describe("pausas declaradas (PAR-56, REQ-F8-06)", () => {
     );
   });
 
-  it("TST-F8-014 terminar antes cierra la pausa al final de la semana actual y las demás dejan de estar en pausa", () => {
-    const larga = pausa("2026-11-30", "2026-12-21");
-    const corta = terminarPausaAntes(larga, AHORA);
-    expect(corta).toEqual({ ...larga, semanaHasta: "2026-11-30", terminoAntes: true });
+  it("TST-F8-028 terminar una pausa la termina ya: la semana actual y las que faltaban dejan de estar en pausa (D97)", () => {
+    // Empezó en semanas anteriores: queda hasta la semana pasada, marcada como terminada antes.
+    const larga = pausa("2026-11-16", "2026-12-21");
+    expect(terminarPausaAntes(larga, AHORA)).toEqual({ ...larga, semanaHasta: "2026-11-23", terminoAntes: true });
+    // En su última semana también se corta: la semana actual vuelve a contar.
+    const enSuUltima = pausa("2026-11-23", "2026-11-30");
+    expect(terminarPausaAntes(enSuUltima, AHORA)).toEqual({
+      ...enSuUltima,
+      semanaHasta: "2026-11-23",
+      terminoAntes: true,
+    });
+    // Empezó esta semana (de una semana o de varias): no queda ninguna semana en pausa, se saca entera.
+    expect(terminarPausaAntes(pausa("2026-11-30", "2026-11-30"), AHORA)).toBeNull();
+    expect(terminarPausaAntes(pausa("2026-11-30", "2026-12-21"), AHORA)).toBeNull();
+    // Con la pausa terminada ya no se puede terminar de nuevo: no cubre la semana actual.
+    expect(pausaVigente(larga, AHORA)).toBe(true);
+    expect(pausaVigente(terminarPausaAntes(larga, AHORA) as Pausa, AHORA)).toBe(false);
     // Una pausa que todavía no empezó se cancela entera.
     expect(terminarPausaAntes(pausa("2026-12-14", "2026-12-21"), AHORA)).toBeNull();
     // Una pausa que ya terminó queda como está.

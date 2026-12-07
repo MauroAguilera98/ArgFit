@@ -1,4 +1,4 @@
-// REQ-F4-18 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TST-F8-026 · TST-F8-027 · TASK-D3-08 · TASK-D3-10
+// REQ-F4-18 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TST-F8-026 · TST-F8-027 · TST-F8-028 · TASK-D3-08 · TASK-D3-10 · TASK-D3-11
 // Semana cumplida, racha y pausas (DES-D3-07). Funciones puras: la hora entra como argumento.
 // [SUPUESTO] `ahora` en `racha` y `validarPausa` es la hora que decide el llamador: para la racha, la hora efectiva
 // `máx(ahora, meta.maxAhora)` (DES-D3, reglas comunes); para validar una pausa nueva, la hora real del dispositivo.
@@ -205,13 +205,19 @@ export function validarPausa(
   return { ok: true };
 }
 
+/** La pausa todavía cubre la semana actual o una futura: se puede terminar. Una que ya pasó no cambia. */
+export function pausaVigente(pausa: Pick<Pausa, "semanaHasta">, ahora: Instante): boolean {
+  return pausa.semanaHasta >= semanaDe(ahora);
+}
+
 /**
- * Terminar antes cierra la pausa al final de la semana actual; las semanas que faltaban dejan de estar en pausa.
- * `[SUPUESTO]` una pausa que todavía no empezó se cancela entera (devuelve null); una ya terminada no cambia.
+ * Terminar una pausa la termina ya (D97): la semana actual y las que faltaban dejan de estar en pausa, así que la semana
+ * actual vuelve a contar para la racha. Si la pausa empezó esta semana o todavía no empezó, no le queda ninguna semana y
+ * se saca entera (devuelve null); si empezó antes, queda hasta la semana pasada. Una ya terminada no cambia.
  */
 export function terminarPausaAntes(pausa: Pausa, ahora: Instante): Pausa | null {
   const actual = semanaDe(ahora);
-  if (pausa.semanaDesde > actual) return null;
-  if (pausa.semanaHasta <= actual) return pausa;
-  return { ...pausa, semanaHasta: actual, terminoAntes: true };
+  if (!pausaVigente(pausa, ahora)) return pausa;
+  if (pausa.semanaDesde >= actual) return null;
+  return { ...pausa, semanaHasta: sumarDias(actual, -7), terminoAntes: true };
 }
