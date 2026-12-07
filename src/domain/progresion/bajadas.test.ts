@@ -1,4 +1,4 @@
-// REQ-F6-06 · REQ-F6-07 · REQ-F6-14 · REQ-F6-16 · REQ-F6-04 · REQ-F6-05 · TST-F6-016 · TST-F6-017 · TST-F6-018 · TST-F6-019 · TST-F6-020 · TST-F6-021 · TST-F6-038 · TST-F6-039 · TST-F6-047 · TST-F6-048 · TST-F6-049 · TST-F6-050 · TST-F6-042 · TST-F6-043 · TST-F6-010 · TST-F6-045 · TST-F6-046 · TASK-D3-04
+// REQ-F6-06 · REQ-F6-07 · REQ-F6-14 · REQ-F6-16 · REQ-F6-04 · REQ-F6-05 · TST-F6-016 · TST-F6-017 · TST-F6-018 · TST-F6-019 · TST-F6-020 · TST-F6-021 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-038 · TST-F6-039 · TST-F6-047 · TST-F6-048 · TST-F6-049 · TST-F6-050 · TST-F6-042 · TST-F6-043 · TST-F6-010 · TST-F6-045 · TST-F6-046 · TASK-D3-04 · TASK-D3-09
 import { describe, expect, it } from "vitest";
 import { diaLogico } from "../tiempo";
 import type { ContextoCarga, EjercicioCarga, Serie, Sesion } from "../tipos";
@@ -288,12 +288,12 @@ describe("regresión después de una pausa (REQ-F6-07, PAR-37, D13)", () => {
       kg(sugerirHoy(ejercicio(), registrar("p", new Date(2026, 11, 2 - dias, 18).getTime(), tres(100, 8))).carga);
     expect([14, 28, 56].map(sent)).toEqual([90, 80, 70]);
     expect([27, 55, 120].map(sent)).toEqual([90, 80, 70]);
-    expect(porcentajePorPausa(13)).toBe(0);
-    expect(porcentajePorPausa(14)).toBe(10);
-    expect(porcentajePorPausa(27)).toBe(10);
-    expect(porcentajePorPausa(28)).toBe(20);
-    expect(porcentajePorPausa(55)).toBe(20);
-    expect(porcentajePorPausa(56)).toBe(30);
+    expect(porcentajePorPausa(13, null)).toBe(0);
+    expect(porcentajePorPausa(14, null)).toBe(10);
+    expect(porcentajePorPausa(27, null)).toBe(10);
+    expect(porcentajePorPausa(28, null)).toBe(20);
+    expect(porcentajePorPausa(55, null)).toBe(20);
+    expect(porcentajePorPausa(56, null)).toBe(30);
   });
 
   it("TST-F6-021 última sesión el lunes a las 23:30 y entrenar 14 días después a las 03:30: cuentan 13 días y no hay regresión", () => {
@@ -305,12 +305,15 @@ describe("regresión después de una pausa (REQ-F6-07, PAR-37, D13)", () => {
     expect(kg(sugerirHoy(ejercicio(), h, contexto(), local(2026, 11, 30, 4, 0)).carga)).toBe(90);
   });
 
-  it("TST-F6-018 la pausa se mide sobre el patrón: un ejercicio distinto del mismo patrón entrenado ayer evita la regresión", () => {
+  it("TST-F6-018 la pausa se mide por ejercicio (D77): otro ejercicio del mismo patrón entrenado ayer baja un escalón, no evita la regresión", () => {
     const viejo = registrar("viejo", hace(40), tres(60, 8), { ejercicioId: "EJ-BANCA" });
     const reciente = registrar("reciente", hace(1), tres(30, 8), { ejercicioId: "EJ-MILI" });
     const s = sugerirHoy(ej, juntar(viejo, reciente));
     expect(s.datos.diasSinPatron).toBe(1);
-    expect(kg(s.carga)).toBe(60);
+    expect(s.datos.diasSinEjercicio).toBe(40);
+    // 40 días sin el press banca: −20 %, un escalón menos por el press militar de ayer: −10 %. 60 × 0,90 = 54 → 53,75.
+    expect(s.regla).toBe("bajada-pausa");
+    expect(kg(s.carga)).toBe(53.75);
   });
 
   it("TST-F6-018 sin carga en kg la pausa baja el tope del rango: −10 % → −1 rep, −20 % → −2, −30 % → −3, nunca bajo el mínimo (D29)", () => {
@@ -330,6 +333,113 @@ describe("regresión después de una pausa (REQ-F6-07, PAR-37, D13)", () => {
     expect(rangoBajado(12, 8, 10, "reps")).toBe(11);
     expect(rangoBajado(60, 30, 20, "segundos")).toBe(54);
     expect(rangoBajado(60, 58, 30, "segundos")).toBe(58);
+  });
+});
+
+describe("pausa por ejercicio con un escalón menos si el patrón se entrenó (REQ-F6-07, PAR-37, D77)", () => {
+  const PRENSA = "EJ-PRENSA";
+  const ctx = (parcial: Partial<ContextoCarga> = {}) =>
+    contexto({ patrones: { [SENT]: "sentadilla", [PRENSA]: "sentadilla", "EJ-BANCA": "empuje" }, ...parcial });
+  const propio = (dias: number, kgBase = 100) => registrar("propio", hace(dias), tres(kgBase, 8));
+  const otro = (dias: number, opciones: { estado?: Sesion["estado"]; calentamiento?: boolean } = {}) =>
+    registrar(
+      "otro",
+      hace(dias),
+      [0, 1, 2].map(() => ({ kg: 120, reps: 8, calentamiento: opciones.calentamiento ?? false })),
+      opciones.estado === undefined ? { ejercicioId: PRENSA } : { ejercicioId: PRENSA, estado: opciones.estado },
+    );
+  /** PAR-37 tal como lo escribe la tabla, sin el escalón (la regla vieja, medida sobre los días que se le pasen). */
+  const tabla = (dias: number) => (dias >= 56 ? 30 : dias >= 28 ? 20 : dias >= 14 ? 10 : 0);
+
+  it("TST-F6-053 búlgara de 40 kg hace 70 días y una prensa ayer: 32 kg (−20 %), no 40 ni 28", () => {
+    const bulgara = ejercicio({ id: "EJ-BULG", patron: "sentadilla", paso: 200, cargaMinima: 200 });
+    const h = juntar(registrar("bulg", hace(70), tres(40, 8), { ejercicioId: "EJ-BULG" }), otro(1));
+    const s = sugerirHoy(bulgara, h, ctx({ patrones: { "EJ-BULG": "sentadilla", [PRENSA]: "sentadilla" } }));
+    expect(kg(s.carga)).toBe(32);
+    expect(s.regla).toBe("bajada-pausa");
+    expect(s.datos.bajadas.find((b) => b.regla === "bajada-pausa")?.porcentaje).toBe(20);
+    expect(s.explicacion).toMatch(/70 días sin hacer este ejercicio/);
+  });
+
+  it("TST-F6-054 un ejercicio que se rota cada 14 días con otro del mismo patrón hace 7 días: sin regresión por pausa", () => {
+    const s = sugerirHoy(ejercicio(), juntar(propio(14), otro(7)), ctx());
+    expect(kg(s.carga)).toBe(100);
+    expect(s.datos.bajadas.some((b) => b.regla === "bajada-pausa")).toBe(false);
+    // Sin el otro ejercicio, los mismos 14 días sí bajan (borde rechazado).
+    expect(kg(sugerirHoy(ejercicio(), propio(14), ctx()).carga)).toBe(90);
+  });
+
+  it("TST-F6-055 última carga de 100 kg hace 30 días: con el otro ejercicio hace 13 días, 90 kg; hace 14 días, 80 kg", () => {
+    expect(kg(sugerirHoy(ejercicio(), juntar(propio(30), otro(13)), ctx()).carga)).toBe(90);
+    expect(kg(sugerirHoy(ejercicio(), juntar(propio(30), otro(14)), ctx()).carga)).toBe(80);
+    expect(kg(sugerirHoy(ejercicio(), juntar(propio(60), otro(2)), ctx()).carga)).toBe(80);
+    expect(kg(sugerirHoy(ejercicio(), juntar(propio(60), otro(20)), ctx()).carga)).toBe(70);
+  });
+
+  it("TST-F6-055 el escalón pide una sesión terminada con series de trabajo de otro ejercicio del patrón (ante la duda, sin escalón)", () => {
+    // Sesión en curso, solo calentamiento o de otro patrón: no cuentan, la bajada es la de la tabla.
+    expect(kg(sugerirHoy(ejercicio(), juntar(propio(30), otro(2, { estado: "en curso" })), ctx()).carga)).toBe(80);
+    expect(kg(sugerirHoy(ejercicio(), juntar(propio(30), otro(2, { calentamiento: true })), ctx()).carga)).toBe(80);
+    const banca = registrar("banca", hace(2), tres(60, 8), { ejercicioId: "EJ-BANCA" });
+    expect(kg(sugerirHoy(ejercicio(), juntar(propio(30), banca), ctx()).carga)).toBe(80);
+    // Una sesión del propio ejercicio con solo calentamiento tampoco corta la pausa ni da escalón.
+    const calentar = registrar("calentar", hace(2), [{ kg: 40, reps: 8, calentamiento: true }]);
+    expect(kg(sugerirHoy(ejercicio(), juntar(propio(30), calentar), ctx()).carga)).toBe(80);
+  });
+
+  it("TST-F6-053 sin carga en kg el escalón también aplica: 56 días sin flexiones y press banca ayer → −20 % → −2 reps", () => {
+    const flexEj = ejercicio({
+      id: "EJ-FLEX",
+      patron: "empuje",
+      modo: "reps",
+      paso: 0,
+      cargaMinima: 0,
+      estandar: null,
+    });
+    const flex = registrar(
+      "flex",
+      hace(56),
+      Array.from({ length: 3 }, () => ({ kg: 0, reps: 12 })),
+      { ejercicioId: "EJ-FLEX", min: 8, max: 12 },
+    );
+    const banca = registrar("banca", hace(1), tres(60, 8), { ejercicioId: "EJ-BANCA" });
+    expect(sugerirHoy(flexEj, juntar(flex, banca)).repsMax).toBe(10);
+    expect(sugerirHoy(flexEj, flex).repsMax).toBe(9);
+  });
+
+  it("TST-F6-055 grilla de 0 a 80 días: la regla nueva coincide con PAR-37 y nunca baja menos que la regla vieja por patrón", () => {
+    for (let ej = 0; ej <= 80; ej++) {
+      // El patrón no se entrenó aparte: mismos valores que la tabla.
+      expect(porcentajePorPausa(ej, null)).toBe(tabla(ej));
+      for (let pat = 0; pat <= ej; pat++) {
+        const nueva = porcentajePorPausa(ej, pat);
+        const esperado = tabla(ej) - (pat < 14 && tabla(ej) > 0 ? 10 : 0);
+        expect(nueva).toBe(esperado);
+        // La regla vieja medía los días sin el patrón (el mínimo de los dos): la nueva baja igual o más.
+        expect(nueva).toBeGreaterThanOrEqual(tabla(pat));
+        expect(nueva).toBeGreaterThanOrEqual(0);
+      }
+    }
+    // Una sesión del patrón con fecha futura (reloj atrasado) no está "en los últimos 13 días": sin escalón.
+    expect(porcentajePorPausa(30, -1)).toBe(20);
+  });
+
+  it("TST-F6-055 la referencia semanal (D28) también usa la pausa por ejercicio con el escalón: ninguna sugerencia de esa semana pasa de 70 × 1,10", () => {
+    const domingo = local(2026, 12, 6, 12);
+    // 80 kg el 31/10 (30 días antes del lunes 30/11) y una prensa el 25/11: −10 % → 72 → 70 kg al paso al volver el lunes.
+    let h: Reg = juntar(
+      registrar("vieja", local(2026, 10, 31, 18), tres(80, 8)),
+      registrar("prensa", local(2026, 11, 25, 18), tres(120, 8), { ejercicioId: PRENSA }),
+    );
+    const cargas: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      const s = sugerirCarga(ejercicio(), h, ctx(), domingo);
+      cargas.push(s.carga as number);
+      h = juntar(h, registrar(`s${i}`, local(2026, 11, 30, 5 + i), tres((s.carga as number) / 100)));
+    }
+    // A mano: 70, 72,5 y 75; 77,5 pasaría 70 × 1,10 = 77 (con la referencia de 80 kg habría llegado a 77,5).
+    expect(cargas).toEqual([7000, 7250, 7500, 7500, 7500]);
+    for (const c of cargas) expect(c).toBeLessThanOrEqual(7700);
   });
 });
 

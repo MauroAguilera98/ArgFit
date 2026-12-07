@@ -1,4 +1,4 @@
-// REQ-F6-13 · TST-F6-044 · TST-F6-036 · TST-F6-037 · TASK-D3-07
+// REQ-F6-13 · REQ-F6-07 · TST-F6-044 · TST-F6-036 · TST-F6-037 · TASK-D3-07 · TASK-D3-09
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Aptitud, Desbloqueo, EjercicioCarga, Serie, Sesion } from "../tipos";
@@ -112,13 +112,21 @@ function oraculo(c: Caso): Veredicto {
   const mala = (r: (typeof registros)[number]) =>
     r.trabajo.some((s) => s.rir === 0 || (r.minimo !== null && (s.reps ?? 0) < r.minimo));
   if (ultimasDos.length === 2 && ultimasDos.every(mala)) bajada(10, "bajada por mala sesión");
-  const ultimaPatron = conPatron[conPatron.length - 1];
-  if (ultimaPatron !== undefined) {
-    const dias = hoy - numeroDeDia(ultimaPatron.inicio);
-    if (dias >= 56) bajada(30, "bajada por pausa de 56 días o más");
-    else if (dias >= 28) bajada(20, "bajada por pausa de 28 a 55 días");
-    else if (dias >= 14) bajada(10, "bajada por pausa de 14 a 27 días");
-  }
+  // PAR-37 (D77): por los días sin este ejercicio (desde su última sesión terminada), con un escalón menos si en los
+  // últimos 13 días hay una sesión terminada con series de trabajo de otro ejercicio del patrón (todos son empuje acá).
+  const dias = hoy - numeroDeDia(ultima.sesion.inicio);
+  const patronEntrenado = terminadas.some((s) => {
+    const hace = hoy - numeroDeDia(s.inicio);
+    return (
+      hace >= 0 &&
+      hace <= 13 &&
+      c.series.some((x) => x.sesionId === s.id && x.ejercicioId !== c.ejercicio.id && !x.calentamiento)
+    );
+  });
+  const escalon = patronEntrenado ? 10 : 0;
+  if (dias >= 56) bajada(30 - escalon, "bajada por pausa de 56 días o más");
+  else if (dias >= 28) bajada(20 - escalon, "bajada por pausa de 28 a 55 días");
+  else if (dias >= 14 && escalon === 0) bajada(10, "bajada por pausa de 14 a 27 días");
   return { cota, motivos };
 }
 

@@ -1,4 +1,4 @@
-// REQ-F4-18 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TASK-D3-08
+// REQ-F4-18 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TST-F8-026 · TST-F8-027 · TASK-D3-08 · TASK-D3-10
 // Semana cumplida, racha y pausas (DES-D3-07). Funciones puras: la hora entra como argumento.
 // [SUPUESTO] `ahora` en `racha` y `validarPausa` es la hora que decide el llamador: para la racha, la hora efectiva
 // `máx(ahora, meta.maxAhora)` (DES-D3, reglas comunes); para validar una pausa nueva, la hora real del dispositivo.
@@ -122,7 +122,44 @@ export function racha(semanas: readonly SemanaContada[], pausas: readonly Pausa[
 
 export type ResultadoPausa =
   | { ok: true }
-  | { ok: false; codigo: "formato" | "orden" | "duracion" | "pasada" | "superpuesta"; motivo: string };
+  | { ok: false; codigo: "formato" | "orden" | "duracion" | "pasada" | "superpuesta" | "tope"; motivo: string };
+
+/** PAR-56 (D77): como máximo 4 semanas en pausa dentro de cualquier tramo de 8 semanas seguidas. */
+export const TOPE_SEMANAS_EN_PAUSA = 4;
+export const TRAMO_SEMANAS = 8;
+
+type TramoPausa = Pick<Pausa, "semanaDesde" | "semanaHasta">;
+
+/** Cada tramo de 8 lunes seguidos que toca la pausa nueva tiene 4 semanas en pausa o menos, contando todas. */
+function cumpleTope(nueva: TramoPausa, otras: readonly TramoPausa[]): boolean {
+  const todas = [...otras, nueva];
+  const enPausa = (w: DiaLogico) => todas.some((p) => p.semanaDesde <= w && w <= p.semanaHasta);
+  for (let inicio = sumarDias(nueva.semanaDesde, -7 * (TRAMO_SEMANAS - 1)); inicio <= nueva.semanaHasta; ) {
+    let n = 0;
+    for (let k = 0; k < TRAMO_SEMANAS; k++) if (enPausa(sumarDias(inicio, 7 * k))) n++;
+    if (n > TOPE_SEMANAS_EN_PAUSA) return false;
+    inicio = sumarDias(inicio, 7);
+  }
+  return true;
+}
+
+const seSuperpone = (a: TramoPausa, b: TramoPausa) => a.semanaDesde <= b.semanaHasta && b.semanaDesde <= a.semanaHasta;
+
+/**
+ * El primer lunes después de `desde` desde el que una pausa de `semanas` semanas entra en el tope sin superponerse con
+ * otra. Siempre existe: 8 semanas después de la última pausa guardada no queda ninguna en el tramo.
+ */
+function primerLunesQueEntra(desde: DiaLogico, semanas: number, otras: readonly TramoPausa[]): DiaLogico {
+  const ultima = [desde, ...otras.map((p) => p.semanaHasta)].sort().at(-1) ?? desde;
+  const limite = sumarDias(ultima, 7 * TRAMO_SEMANAS);
+  let lunes = sumarDias(desde, 7);
+  while (lunes < limite) {
+    const candidata = { semanaDesde: lunes, semanaHasta: sumarDias(lunes, 7 * (semanas - 1)) };
+    if (!otras.some((o) => seSuperpone(o, candidata)) && cumpleTope(candidata, otras)) return lunes;
+    lunes = sumarDias(lunes, 7);
+  }
+  return lunes;
+}
 
 const esLunes = (dia: DiaLogico) => semanaDe(inicioDeDia(dia)) === dia;
 const falla = (codigo: Extract<ResultadoPausa, { ok: false }>["codigo"], motivo: string): ResultadoPausa => ({
@@ -131,7 +168,10 @@ const falla = (codigo: Extract<ResultadoPausa, { ok: false }>["codigo"], motivo:
   motivo,
 });
 
-/** REQ-F8-06: de 1 a 4 semanas seguidas, desde la semana actual o una futura, sin superponerse con otra pausa. */
+/**
+ * REQ-F8-06: de 1 a 4 semanas seguidas, desde la semana actual o una futura, sin superponerse con otra pausa y sin pasar
+ * de 4 semanas en pausa en ningún tramo de 8 (PAR-56, D77).
+ */
 export function validarPausa(
   pausa: Pick<Pausa, "id" | "semanaDesde" | "semanaHasta">,
   pausas: readonly Pausa[],
@@ -151,10 +191,17 @@ export function validarPausa(
   if (pausa.semanaDesde < semanaDe(ahora)) {
     return falla("pasada", "La pausa empieza en la semana actual o en una futura, no en una pasada.");
   }
-  const choca = pausas.some(
-    (o) => o.id !== pausa.id && o.semanaDesde <= pausa.semanaHasta && pausa.semanaDesde <= o.semanaHasta,
-  );
-  if (choca) return falla("superpuesta", "Esas semanas ya están dentro de otra pausa.");
+  // Editar una pausa (mismo id) no la cuenta dos veces. Una terminada antes cuenta hasta su `semanaHasta` real.
+  const otras = pausas.filter((o) => o.id !== pausa.id);
+  if (otras.some((o) => seSuperpone(o, pausa)))
+    return falla("superpuesta", "Esas semanas ya están dentro de otra pausa.");
+  if (!cumpleTope(pausa, otras)) {
+    const desde = primerLunesQueEntra(pausa.semanaDesde, semanas, otras);
+    return falla(
+      "tope",
+      `Podés tener hasta ${TOPE_SEMANAS_EN_PAUSA} semanas de pausa cada ${TRAMO_SEMANAS}. Podés declarar esta pausa desde el ${desde}.`,
+    );
+  }
   return { ok: true };
 }
 

@@ -1,5 +1,5 @@
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
-// REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TASK-D3-02
+// REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TST-F7-041 · TST-F7-042 · TASK-D3-02 · TASK-F7-04
 import { describe, expect, it } from "vitest";
 import {
   disciplina,
@@ -7,6 +7,7 @@ import {
   movilidad,
   percentilAprox,
   postura,
+  puntajeDeTest,
   rangoDe,
   rangoMostrado,
   resistencia,
@@ -205,6 +206,31 @@ describe("Movilidad, Postura y Resistencia (PAR-26, PAR-27, PAR-28)", () => {
     expect(r.valor).toBe(50);
     expect(r.datos.flexiones).toBeNull();
     expect(r.explicacion).toMatch(/flexiones/);
+  });
+
+  it("TST-F7-041 Resistencia sin flexiones y con plancha de 90 s: 50, provisoria por la plancha (y al revés, por las flexiones)", () => {
+    const soloPlancha = resistencia([test("resistencia", { plancha: 90 })]);
+    expect(soloPlancha.valor).toBe(50);
+    expect(soloPlancha.provisorio).toBe("plancha");
+    const soloFlexiones = resistencia([test("resistencia", { flexiones: 20 })]);
+    expect(soloFlexiones.valor).toBe(50);
+    expect(soloFlexiones.provisorio).toBe("flexiones");
+    // Manda el último test: uno completo después de uno a medias deja de ser provisorio.
+    const despues = resistencia([
+      test("resistencia", { plancha: 90 }, 10),
+      test("resistencia", { flexiones: 20, plancha: 90 }, 2),
+    ]);
+    expect(despues.provisorio).toBeNull();
+  });
+
+  it("TST-F7-042 Resistencia con 20 flexiones y plancha de 90 s: 50 sin provisorio; sin test, tampoco", () => {
+    const r = resistencia([test("resistencia", { flexiones: 20, plancha: 90 })]);
+    expect(r.valor).toBe(50);
+    expect(r.provisorio).toBeNull();
+    expect(resistencia([]).provisorio).toBeNull();
+    // El puntaje no cambia por ser provisorio: es el mismo que da `puntajeDeTest`.
+    const t = test("resistencia", { plancha: 90 });
+    expect(resistencia([t]).valor).toBe(puntajeDeTest("resistencia", t));
   });
 });
 

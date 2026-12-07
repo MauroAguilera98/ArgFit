@@ -1,5 +1,5 @@
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
-// REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TASK-D3-02
+// REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TST-F7-041 · TST-F7-042 · TASK-D3-02 · TASK-F7-04
 // Atributos y rangos (DES-D3-02). Funciones puras; el puntaje de cada día se guarda como hecho (`puntajes.ts`).
 // [SUPUESTO] Los tipos de test son "movilidad", "postura", "resistencia" y "fuerza"; sus `valores` usan las claves de
 // abajo (F3 las fija al guardar). Las marcas de fuerza guardan el 1RM estimado de cada ejercicio en centésimas de kg.
@@ -237,10 +237,13 @@ export function postura(tests: readonly TestFisico[]): Medicion {
   };
 }
 
-export function resistencia(tests: readonly TestFisico[]): Medicion {
+/** La prueba que sí se midió cuando el último test de Resistencia tiene una sola (D77); null con las dos o sin test. */
+export type ResistenciaProvisoria = "plancha" | "flexiones" | null;
+
+export function resistencia(tests: readonly TestFisico[]): Medicion & { provisorio: ResistenciaProvisoria } {
   const regla = "Promedio de las pruebas medidas: flexiones (40 = 100 puntos) y plancha (180 s = 100 puntos).";
   const u = ultimoTest("resistencia", tests);
-  if (u === null) return sinMedir("Resistencia", regla, "todavía no hay un test completo.");
+  if (u === null) return { ...sinMedir("Resistencia", regla, "todavía no hay un test completo."), provisorio: null };
   const f = u.test.valores.flexiones ?? null;
   const p = u.test.valores.plancha ?? null;
   const falta = [
@@ -252,6 +255,8 @@ export function resistencia(tests: readonly TestFisico[]): Medicion {
     regla,
     explicacion: `Resistencia ${u.puntaje}${falta.length > 0 ? `: ${falta.join(" y ")}, así que se calculó con la otra prueba` : ""}.`,
     datos: { test: u.test.id, flexiones: f, plancha: p },
+    // El puntaje no cambia (PAR-28): solo se avisa que salió de una prueba.
+    provisorio: f === null && p !== null ? "plancha" : p === null && f !== null ? "flexiones" : null,
   };
 }
 
