@@ -1,4 +1,4 @@
-// REQ-F8-02 · REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04
+// REQ-F8-02 · REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06
 // Rutas de la sesión (conexión de las pantallas de `features/sesion` con los datos). [SUPUESTO] Este archivo no está en las
 // filas de las TASK: las pantallas no importan la base y `rutas.tsx` no debe crecer con la lógica de cada feature.
 // Toda escritura pasa por `data/series.ts` y `data/sesiones.ts`; las reglas son funciones de `domain/`.
@@ -353,6 +353,10 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
   const [vista, setVista] = useState<Vista>({ t: "cargando" });
   const [duena, setDuena] = useState(false);
   const empezando = useRef(false);
+  // El ref frena el doble toque en el mismo instante; el estado anuncia el botón ocupado (REQ-F5-16).
+  const [ocupado, setOcupado] = useState(false);
+  // Cuenta las fallas al empezar: el aviso se vuelve a montar en cada una, así el lector de pantalla lo anuncia de nuevo.
+  const [fallas, setFallas] = useState(0);
   const [falloAlEmpezar, setFalloAlEmpezar] = useState<{
     e: EntornoLeido;
     indice: number;
@@ -477,7 +481,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
   ) {
     if (empezando.current) return; // un doble toque no abre dos sesiones
     empezando.current = true;
-    setFalloAlEmpezar(null);
+    setOcupado(true);
     try {
       const ahora = Date.now();
       const efectiva = await ahoraEfectiva(base.db);
@@ -508,6 +512,8 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       const nuevo = { ...leido, sesiones: [...leido.sesiones, r.sesion] };
       const { items: plan, fichas } = fichasDeSesion(nuevo, entorno, r.sesion, [], efectiva);
       setDuena(mia);
+      // El aviso de falla se quita recién al abrir la sesión: mientras se reintenta, "Reintentar" queda a la vista y ocupado.
+      setFalloAlEmpezar(null);
       setVista({
         t: "sesion",
         sesion: r.sesion,
@@ -520,8 +526,10 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
     } catch {
       // Sin detalle: ni la zona ni el dolor del chequeo van a un mensaje de error.
       setFalloAlEmpezar({ e, indice, chequeo, adaptados });
+      setFallas((n) => n + 1);
     } finally {
       empezando.current = false;
+      setOcupado(false);
     }
   }
 
@@ -608,10 +616,14 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       const f = falloAlEmpezar;
       return (
         <main style={pantalla}>
-          <p role="alert">No se pudo empezar la sesión. {MENSAJE_ERROR_GUARDAR}</p>
+          <p key={fallas} role="alert">
+            No se pudo empezar la sesión. {MENSAJE_ERROR_GUARDAR}
+          </p>
           <button
             type="button"
             style={{ ...boton, width: "100%" }}
+            aria-disabled={ocupado ? "true" : undefined}
+            aria-busy={ocupado ? "true" : undefined}
             onClick={() => void empezar(f.e, f.indice, f.chequeo, f.adaptados)}
           >
             Reintentar

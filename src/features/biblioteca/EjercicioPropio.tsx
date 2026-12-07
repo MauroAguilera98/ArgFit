@@ -1,4 +1,4 @@
-// REQ-F2-07 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03
+// REQ-F2-07 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06
 // Formulario del ejercicio propio (DES-F2-04): la pregunta de zonas es obligatoria, sin nada preseleccionado, y "Guardar"
 // señala lo que falta en vez de estar deshabilitado (patrón de DES-F1-01).
 import { type FormEvent, useRef, useState } from "react";
@@ -236,7 +236,14 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
             <strong>{MENSAJE_ERROR_GUARDAR}</strong>
           </p>
         )}
-        <button className="primario" type="submit" style={boton}>
+        {/* Mientras guarda se anuncia ocupado sin `disabled`, para no perder el foco (REQ-F5-16). */}
+        <button
+          className="primario"
+          type="submit"
+          style={boton}
+          aria-disabled={guardando ? "true" : undefined}
+          aria-busy={guardando ? "true" : undefined}
+        >
           Guardar
         </button>
       </form>

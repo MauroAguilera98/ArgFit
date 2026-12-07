@@ -1,4 +1,4 @@
-// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04
+// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
 // declaradas (D38), alternativa por dolor y los servicios reales de la pantalla al terminar.
@@ -373,6 +373,40 @@ describe("empezar la sesión (REQ-F5-01)", () => {
     fireEvent.click(reintentar);
     expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
     expect(await db.sesiones.count()).toBe(1);
+  });
+
+  it("TST-F5-044 mientras 'Reintentar' abre la sesión se anuncia ocupado y un segundo toque no la abre dos veces", async () => {
+    await conRutinaDeHoy();
+    render(<SesionRuta base={base} estado={estado()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+    vi.spyOn(db.sesiones, "put").mockRejectedValueOnce(new Error("ARGFIT-PRUEBA"));
+    const reintentar = await screen.findByRole("button", { name: "Reintentar" });
+    expect(reintentar).not.toHaveAttribute("aria-busy", "true");
+    // El alta queda colgada hasta que la prueba la suelte (con un error, para no dejar una transacción a medias).
+    let soltar: (e: Error) => void = () => undefined;
+    const put = vi.spyOn(db.sesiones, "put").mockImplementation(
+      () =>
+        new Promise((_ok, falla) => {
+          soltar = falla;
+        }) as ReturnType<typeof db.sesiones.put>,
+    );
+    // El espía es el mismo del primer intento: se cuentan solo las llamadas del reintento.
+    put.mockClear();
+    reintentar.focus();
+    fireEvent.click(reintentar);
+    fireEvent.click(reintentar);
+    await waitFor(() => expect(reintentar).toHaveAttribute("aria-busy", "true"));
+    expect(reintentar).toHaveAttribute("aria-disabled", "true");
+    expect(reintentar).not.toBeDisabled();
+    fireEvent.click(reintentar);
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put).toHaveBeenCalledTimes(1);
+    soltar(new Error("ARGFIT-PRUEBA"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Reintentar" })).not.toHaveAttribute("aria-busy", "true"),
+    );
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(await db.sesiones.count()).toBe(0);
   });
 
   it("TST-F5-001 si los ejercicios del día quedaron todos bloqueados y sin reemplazo no hay botón 'Empezar'", async () => {
