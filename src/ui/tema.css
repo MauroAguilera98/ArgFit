@@ -1,4 +1,4 @@
-/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 */
+/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 */
 /* Paleta del diseño de Mauro (D59): azul noche, azul argentino, amarillo sol, gris tiza y blanco. Claro por defecto,
    oscuro según el dispositivo; data-tema fuerza uno (DES-D4-04). Los pares de contraste AA se controlan en
    tema-contraste.test.ts, que lee este archivo. Barlow y Barlow Condensed (OFL) viven en ./fuentes: sin red externa. */
@@ -43,6 +43,7 @@
   --borde: #7a8597;
   --texto: #0f1b2d;
   --texto-suave: #4a5568;
+  --texto-tenue: #5c6779;
   --acento: #1e5fa8;
   --sobre-acento: #ffffff;
   --primario: #f2b705;
@@ -71,6 +72,7 @@
     --borde: #6b7c96;
     --texto: #edeff2;
     --texto-suave: #a9b4c4;
+    --texto-tenue: #bcc6d4;
     --acento: #7fb2ec;
     --sobre-acento: #0f1b2d;
     --primario: #f2b705;
@@ -94,6 +96,7 @@
   --borde: #6b7c96;
   --texto: #edeff2;
   --texto-suave: #a9b4c4;
+  --texto-tenue: #bcc6d4;
   --acento: #7fb2ec;
   --sobre-acento: #0f1b2d;
   --primario: #f2b705;
@@ -465,18 +468,23 @@ section[role="alert"] {
   padding: 8px 16px 0;
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
 }
 
 .secciones a {
   display: inline-flex;
+  flex: 1 1 auto;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 4px 12px;
   border-radius: 22px;
+  overflow-wrap: normal;
   background: var(--superficie-2);
   color: var(--texto);
   font-weight: 600;
+  text-align: center;
   text-decoration: none;
 }
 
@@ -1052,15 +1060,46 @@ a.primario:hover {
 }
 
 .insignia {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 12px 4px;
   border-radius: var(--radio);
   background: var(--superficie-2);
+}
+
+.insignia button.insignia-boton {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  padding: 12px 4px;
+  border: 2px solid transparent;
+  border-radius: var(--radio);
+  background: transparent;
   text-align: center;
   font-size: 0.8rem;
   font-weight: 600;
+}
+
+.insignia button.insignia-boton[aria-expanded="true"] {
+  border-color: var(--acento);
+}
+
+.detalle-insignia {
+  margin-top: 8px;
+}
+
+.detalle-insignia h3 {
+  margin: 0 0 4px;
+}
+
+.detalle-insignia p {
+  margin: 4px 0;
+}
+
+summary.pista {
+  min-height: 44px;
+  color: var(--texto-tenue);
 }
 
 .insignia svg {
@@ -2049,4 +2088,31 @@ fieldset.contador-dias.pausa-grupo {
 
 .pausa-motivo .pausa-motivo-texto {
   font-weight: 600;
+}
+
+/* TASK-F1-04 · DES-D4-15: Preferencias, el texto a la izquierda y "Cambiar" a la derecha. */
+.pref-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+}
+
+.pref-fila .pref-texto {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pref-fila > button.pref-cambiar {
+  flex: none;
+  margin-left: auto;
+}
+
+.pref-fila .pref-editor {
+  flex: 1 1 100%;
 }

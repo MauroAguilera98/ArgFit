@@ -1,3 +1,4 @@
+// REQ-F7-10 · TST-F7-040 · TASK-F7-03 · DES-D4-15
 // REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TASK-D4-01 · TASK-D4-12 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · DES-D4-01
 // Contraste AA (PAR-64) de los tokens de tema.css, en claro y oscuro. Lee la hoja: si alguien cambia un color, el test lo ve.
 import { describe, expect, it } from "vitest";
@@ -42,6 +43,8 @@ const PARES: [string, string, number][] = [
   ["texto", "superficie-2", 4.5],
   ["texto-suave", "fondo", 4.5],
   ["texto-suave", "superficie", 4.5],
+  ["texto-tenue", "fondo", 4.5],
+  ["texto-tenue", "superficie", 4.5],
   ["sobre-acento", "acento", 4.5],
   ["sobre-primario", "primario", 4.5],
   ["acento", "fondo", 4.5],
@@ -105,6 +108,29 @@ describe("TST-F1-027 contraste AA de los tokens", () => {
       expect(fallas).toEqual([]);
     });
   }
+
+  for (const [nombre, tokens] of [
+    ["claro", claro],
+    ["oscuro", oscuroForzado],
+  ] as const) {
+    it(`TST-F7-040 tema ${nombre}: --texto-tenue es más claro que --texto-suave y se lee (4,5:1) sobre la tarjeta y el fondo`, () => {
+      const tenue = tokens["texto-tenue"];
+      const suave = tokens["texto-suave"];
+      expect(tenue).toBeDefined();
+      expect(suave).toBeDefined();
+      if (!tenue || !suave) return;
+      expect(luminancia(tenue)).toBeGreaterThan(luminancia(suave));
+      for (const fondo of ["superficie", "fondo"]) {
+        const f = tokens[fondo];
+        expect(f).toBeDefined();
+        if (f) expect(contraste(tenue, f)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+
+  it("TST-F7-040 un gris demasiado claro sobre la tarjeta blanca se detecta como contraste insuficiente (borde rechazado)", () => {
+    expect(contraste("#9aa3b0", "#ffffff")).toBeLessThan(4.5);
+  });
 
   it("TST-F4-073 un texto claro sobre verde claro se detecta como contraste insuficiente (borde rechazado)", () => {
     expect(contraste("#ffffff", "#6fd69a")).toBeLessThan(4.5);

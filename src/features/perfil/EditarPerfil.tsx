@@ -1,4 +1,4 @@
-// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-024 · TASK-F1-03
+// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03
 // Editar el perfil después del inicio (DES-F1-04): cada dato se cambia con las mismas reglas del cuestionario, sacar una
 // zona pide una confirmación que dice qué ejercicios vuelven a proponerse, y unidades kg o lb cambia solo `perfil.unidades`.
 // Acá también viven el visto bueno médico y volver a responder la aptitud (REQ-F1-04). La UI muestra y pide; las reglas están
@@ -277,11 +277,14 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
       {aviso !== null && <p role="status">{aviso}</p>}
       <ul style={lista}>
         {campos.map((c) => (
-          <li key={c} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
-            <strong>{ETIQUETA[c]}:</strong> {valorTexto(perfil, c)}{" "}
+          <li key={c} className="pref-fila">
+            <span className="pref-texto">
+              <strong>{ETIQUETA[c]}:</strong> {valorTexto(perfil, c)}
+            </span>
             {editando !== c && (
               <button
                 type="button"
+                className="pref-cambiar"
                 style={boton}
                 onClick={() => abrir(c)}
                 aria-label={`Cambiar ${ETIQUETA[c].toLowerCase()}`}
@@ -290,7 +293,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
               </button>
             )}
             {editando === c && (
-              <div>
+              <div className="pref-editor">
                 {c === "edad" && (
                   <label style={{ display: "block", margin: "8px 0" }}>
                     Tu edad

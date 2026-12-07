@@ -1,12 +1,12 @@
 ---
-version: 0.1.1
+version: 0.2.0
 ---
 
 # F11 · Logros (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F11, P1, P4, P5).
 
-Changelog: 0.1.1 (2026-12-02) OK de Mauro; D18 respondida (lista de logros como está). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.0 (2026-12-06) D72: sin lista "Para ganar"; la condición de una insignia pendiente se ve al tocarla (REQ-F11-04; TST-F11-007 y 008 reescritos por pedido de Mauro; TST-F11-009). 0.1.1 (2026-12-02) OK de Mauro; D18 respondida (lista de logros como está). 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -74,17 +74,23 @@ Entonces cuenta para "sesiones" como cualquier otra y no da ningún logro especi
 
 ### REQ-F11-04 · Ver logros · Could
 
-EL SISTEMA DEBE mostrar los logros ganados con su fecha y los que faltan con su condición en palabras, accesibles con lector de pantalla.
+EL SISTEMA DEBE mostrar los logros ganados con su fecha y los que faltan como insignias pendientes; CUANDO la persona toca una insignia pendiente, EL SISTEMA DEBE mostrar su condición en palabras y el avance, accesibles con lector de pantalla. EL SISTEMA NO DEBE mostrar una lista aparte de pendientes ("Para ganar") (D72).
 
 #### TST-F11-007 · feliz
 Dado 3 logros ganados
 Cuando la persona abre "Logros"
-Entonces ve los 3 con fecha y el resto con lo que falta
+Entonces ve los 3 con su fecha y el resto como insignias pendientes, sin una lista aparte de "Para ganar"
 
 #### TST-F11-008 · negativo
 Dado ningún logro ganado
 Cuando abre "Logros"
-Entonces ve la lista completa con las condiciones, sin mensajes de culpa
+Entonces ve todas las insignias como pendientes y, al tocar una, su condición, sin mensajes de culpa
+
+#### TST-F11-009 · negativo
+Dado una insignia pendiente con avance de 3 de 7
+Cuando la persona la toca
+Entonces ve su condición en palabras y "llevás 3 de 7"
+Y puede cerrar el detalle, con teclado y con lector de pantalla
 
 ## Decisiones para Mauro
 
