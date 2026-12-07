@@ -2493,3 +2493,37 @@ section.aviso-eliminar h3 {
     scroll-behavior: smooth;
   }
 }
+
+.resumen-cierre {
+  display: grid;
+  gap: 12px;
+}
+
+.resumen-cierre-estado {
+  display: grid;
+  gap: 8px;
+}
+
+.resumen-cierre-estado > p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.resumen-cierre-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.resumen-cierre-salidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.resumen-cierre-salidas > .boton-enlace {
+  flex: 1 1 140px;
+}
