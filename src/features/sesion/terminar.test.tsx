@@ -1,4 +1,4 @@
-// REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07
+// REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -110,6 +110,22 @@ describe("terminar la sesión (REQ-F5-09)", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Sesión completa");
     expect(screen.getByRole("link", { name: "Ver mi evolución" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Volver al plan" })).toBeInTheDocument();
+  });
+
+  it("TST-F5-048 el resumen es una ventana modal con foco adentro que no se cierra con Escape ni tocando el fondo", async () => {
+    const r = resumirSesion(plan(5), todas(5, 3));
+    const { container } = render(<Resumen datos={{ ...r, cuenta: "series", nombres: {}, proximas: [] }} />);
+    const ventana = screen.getByRole("dialog", { name: "Sesión terminada" });
+    expect(ventana).toHaveAttribute("aria-modal", "true");
+    await waitFor(() => expect(ventana).toHaveFocus());
+    fireEvent.keyDown(ventana, { key: "Escape" });
+    const fondo = container.querySelector(".ventana-fondo") as HTMLElement;
+    fireEvent.click(fondo);
+    expect(screen.getByRole("dialog", { name: "Sesión terminada" })).toBeInTheDocument();
+    const enlace = screen.getByRole("link", { name: "Volver al plan" });
+    enlace.focus();
+    fireEvent.keyDown(enlace, { key: "Tab" });
+    expect(ventana.contains(document.activeElement)).toBe(true);
   });
 
   it("TST-F5-020 una sesión empezada el martes a las 23:50 y terminada el miércoles a las 00:40 figura el martes", async () => {

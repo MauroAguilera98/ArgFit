@@ -1,10 +1,10 @@
-// REQ-F5-09 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-046 · TST-F5-047 · TASK-F5-02 · TASK-F5-07
+// REQ-F5-09 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-046 · TST-F5-047 · TST-F5-048 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08
 // Terminar la sesión (DES-F5-02): resumen con series hechas sobre planificadas, ejercicios cortados por dolor y la próxima
 // carga de cada ejercicio con su explicación. Completa si se hicieron todas las series planificadas (PAR-02).
 import { Link } from "wouter";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import { type EjercicioPlanificado, posicionYNumero, type Serie } from "../../domain/tipos";
-import { pantalla } from "../estilos";
+import { Ventana } from "../../ui/Ventana";
 
 export type ResumenSesion = {
   hechas: number;
@@ -42,59 +42,61 @@ export type DatosResumen = ResumenSesion & {
 export function Resumen({ datos }: { datos: DatosResumen }) {
   const unidad = datos.cuenta === "series" ? "series" : "ejercicios";
   return (
-    <main style={pantalla} className="resumen-cierre">
-      <h1>Sesión terminada</h1>
-      <section className="tarjeta resumen-cierre-estado" aria-label="Estado de la sesión">
-        <p role="status" className="resumen-cierre-texto">
-          {datos.completa ? "Sesión completa" : "Sesión incompleta"}: {datos.hechas} de {datos.planificadas} {unidad}.
+    <Ventana idTitulo="titulo-resumen">
+      <div className="resumen-cierre">
+        <h1 id="titulo-resumen">Sesión terminada</h1>
+        <section className="tarjeta resumen-cierre-estado" aria-label="Estado de la sesión">
+          <p role="status" className="resumen-cierre-texto">
+            {datos.completa ? "Sesión completa" : "Sesión incompleta"}: {datos.hechas} de {datos.planificadas} {unidad}.
+          </p>
+          <div
+            className="barra-pregunta"
+            role="progressbar"
+            aria-label={`Avance de la sesión: ${datos.hechas} de ${datos.planificadas} ${unidad}`}
+            aria-valuemin={0}
+            aria-valuenow={datos.hechas}
+            aria-valuemax={datos.planificadas}
+          >
+            <span
+              className="barra-pregunta-relleno"
+              style={{
+                width: `${datos.planificadas > 0 ? Math.min(100, (datos.hechas / datos.planificadas) * 100) : 0}%`,
+              }}
+            />
+          </div>
+        </section>
+        {datos.cortados.length > 0 && (
+          <section className="tarjeta" aria-labelledby="titulo-cortados">
+            <h2 id="titulo-cortados">Ejercicios cortados por dolor</h2>
+            <ul className="resumen-cierre-lista">
+              {datos.cortados.map((id) => (
+                <li key={id}>{datos.nombres[id] ?? "Un ejercicio"}</li>
+              ))}
+            </ul>
+            <p>Si el dolor sigue o vuelve, consultá a un profesional de la salud.</p>
+          </section>
+        )}
+        {datos.proximas.length > 0 && (
+          <section aria-labelledby="titulo-proximas">
+            <h2 id="titulo-proximas">Próximas cargas</h2>
+            <ul className="resumen-cierre-lista">
+              {datos.proximas.map((p) => (
+                <li key={p.ejercicioId} className="tarjeta">
+                  <strong>{p.nombre}</strong>: {p.carga}. {p.explicacion}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <p className="resumen-cierre-salidas">
+          <Link href="/evolucion" className="boton-enlace">
+            Ver mi evolución
+          </Link>
+          <Link href="/" className="boton-enlace primario">
+            Volver al plan
+          </Link>
         </p>
-        <div
-          className="barra-pregunta"
-          role="progressbar"
-          aria-label={`Avance de la sesión: ${datos.hechas} de ${datos.planificadas} ${unidad}`}
-          aria-valuemin={0}
-          aria-valuenow={datos.hechas}
-          aria-valuemax={datos.planificadas}
-        >
-          <span
-            className="barra-pregunta-relleno"
-            style={{
-              width: `${datos.planificadas > 0 ? Math.min(100, (datos.hechas / datos.planificadas) * 100) : 0}%`,
-            }}
-          />
-        </div>
-      </section>
-      {datos.cortados.length > 0 && (
-        <section className="tarjeta" aria-labelledby="titulo-cortados">
-          <h2 id="titulo-cortados">Ejercicios cortados por dolor</h2>
-          <ul className="resumen-cierre-lista">
-            {datos.cortados.map((id) => (
-              <li key={id}>{datos.nombres[id] ?? "Un ejercicio"}</li>
-            ))}
-          </ul>
-          <p>Si el dolor sigue o vuelve, consultá a un profesional de la salud.</p>
-        </section>
-      )}
-      {datos.proximas.length > 0 && (
-        <section aria-labelledby="titulo-proximas">
-          <h2 id="titulo-proximas">Próximas cargas</h2>
-          <ul className="resumen-cierre-lista">
-            {datos.proximas.map((p) => (
-              <li key={p.ejercicioId} className="tarjeta">
-                <strong>{p.nombre}</strong>: {p.carga}. {p.explicacion}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <p className="resumen-cierre-salidas">
-        <Link href="/evolucion" className="boton-enlace">
-          Ver mi evolución
-        </Link>
-        <Link href="/" className="boton-enlace primario">
-          Volver al plan
-        </Link>
-      </p>
-    </main>
+      </div>
+    </Ventana>
   );
 }
