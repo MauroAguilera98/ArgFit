@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 154 REQ · 73 DES · 419 TST (385 con test en el código) · 90 TASK.
+Totales: 154 REQ · 73 DES · 419 TST (388 con test en el código) · 90 TASK.
 
 ## Por requisito
 
@@ -561,16 +561,16 @@ Totales: 154 REQ · 73 DES · 419 TST (385 con test en el código) · 90 TASK.
 | TST-F8-024 | REQ-F8-10 | feliz | TASK-F8-03 | src/features/misiones/semana.test.tsx |
 | TST-F8-025 | REQ-F8-10 | negativo | TASK-F8-03 | src/features/misiones/semana.test.tsx |
 | TST-F9-001 | REQ-F9-01 | feliz | TASK-D2-04 | src/data/exportar-importar.test.ts, e2e/borrar-todo.spec.ts |
-| TST-F9-002 | REQ-F9-01 | negativo | TASK-D2-04 | src/data/exportar-importar.test.ts, e2e/borrar-todo.spec.ts |
-| TST-F9-003 | REQ-F9-02 | feliz | TASK-D2-04 | src/data/exportar-importar.test.ts, e2e/borrar-todo.spec.ts |
-| TST-F9-004 | REQ-F9-02 | negativo | TASK-D2-04 | src/data/exportar-importar.test.ts |
+| TST-F9-002 | REQ-F9-01 | negativo | TASK-D2-04 | src/data/exportar-importar.test.ts, src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
+| TST-F9-003 | REQ-F9-02 | feliz | TASK-D2-04 | src/data/exportar-importar.test.ts, src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
+| TST-F9-004 | REQ-F9-02 | negativo | TASK-D2-04 | src/data/exportar-importar.test.ts, e2e/borrar-todo.spec.ts |
 | TST-F9-005 | REQ-F9-02 | negativo | TASK-D2-04 | src/data/exportar-importar.test.ts |
 | TST-F9-006 | REQ-F9-02 | riesgo | TASK-D2-04 | src/data/candado.test.ts, src/data/db.test.ts, src/data/exportar-importar.test.ts, e2e/dos-pestanas.spec.ts |
-| TST-F9-024 | REQ-F9-02 | feliz | TASK-F9-04 | — |
-| TST-F9-025 | REQ-F9-02 | negativo | TASK-F9-04 | — |
-| TST-F9-026 | REQ-F9-02 | negativo | TASK-F9-04 | — |
+| TST-F9-024 | REQ-F9-02 | feliz | TASK-F9-04 | src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
+| TST-F9-025 | REQ-F9-02 | negativo | TASK-F9-04 | src/features/datos/misDatos.test.tsx |
+| TST-F9-026 | REQ-F9-02 | negativo | TASK-F9-04 | src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
 | TST-F9-007 | REQ-F9-03 | feliz | TASK-D2-05 | src/data/borrar.test.ts, src/data/db.test.ts, e2e/borrar-todo.spec.ts |
-| TST-F9-008 | REQ-F9-03 | negativo | TASK-D2-05 | src/data/borrar.test.ts, e2e/borrar-todo.spec.ts |
+| TST-F9-008 | REQ-F9-03 | negativo | TASK-D2-05 | src/data/borrar.test.ts, src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
 | TST-F9-009 | REQ-F9-04 | feliz | TASK-D2-05 | src/data/borrar.test.ts |
 | TST-F9-010 | REQ-F9-04 | negativo | TASK-D2-05 | src/data/borrar.test.ts |
 | TST-F9-011 | REQ-F9-05 | feliz | TASK-D2-05 | src/data/borrar.test.ts |
