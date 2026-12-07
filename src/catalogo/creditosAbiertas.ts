@@ -1,5 +1,5 @@
 // REQ-F2-13 · TST-F2-032 · TST-F2-034 · TASK-D4-25 · DES-D4-26
-// Créditos de las ilustraciones de fuente abierta (D97). Van aparte del catálogo para que "Sobre la app" los muestre sin cargar
+// Créditos de las ilustraciones de fuente abierta (D98). Van aparte del catálogo para que "Sobre la app" los muestre sin cargar
 // los dibujos. Las direcciones se escriben como texto: la app no abre sitios de terceros por su cuenta.
 
 /** Autores y licencia, como se muestran junto a cada ilustración (CC BY-SA 4.0 pide nombrarlos). */

@@ -30,7 +30,7 @@ export function AcercaDe({ version, urlReporte }: Props) {
           </a>
         </p>
       )}
-      {/* REQ-F2-13 (D97): CC BY-SA 4.0 pide nombrar a los autores, la licencia, el origen y los cambios. */}
+      {/* REQ-F2-13 (D98): CC BY-SA 4.0 pide nombrar a los autores, la licencia, el origen y los cambios. */}
       <h3>Créditos de las ilustraciones</h3>
       <p>Algunas ilustraciones de ejercicios son obras de otros autores, adaptadas para ArgFit:</p>
       <ul>

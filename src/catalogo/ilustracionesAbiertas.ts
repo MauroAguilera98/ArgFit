@@ -1,11 +1,11 @@
 // REQ-F2-13 · TST-F2-032 · TST-F2-033 · TASK-D4-25 · DES-D4-26
-// Ilustraciones de fuente abierta (D97): dibujos de Everkinetic y de Workout Guide (Bryl Lim), con licencia CC BY-SA 4.0, para
+// Ilustraciones de fuente abierta (D98): dibujos de Everkinetic y de Workout Guide (Bryl Lim), con licencia CC BY-SA 4.0, para
 // los ejercicios básicos de cada grupo muscular. Los archivos están en `./abiertas/` con su LICENCIA.md; van en el empaquetado y
 // el service worker los guarda con el resto, así que se ven sin conexión (REQ-F2-08).
-// [SUPUESTO D97] La lista de básicos la eligió Claude y la revisa Mauro. Entran en la revisión profesional de PAR-45.
+// [SUPUESTO D98] La lista de básicos la eligió Claude y la revisa Mauro. Entran en la revisión profesional de PAR-45.
 import type { Grupo } from "../domain/gruposMusculares";
 
-/** Tope de ejercicios básicos con ilustración incluida por grupo muscular (pedido de Mauro, D97). */
+/** Tope de ejercicios básicos con ilustración incluida por grupo muscular (pedido de Mauro, D98). */
 export const BASICOS_POR_GRUPO = 3;
 
 type Basico = {

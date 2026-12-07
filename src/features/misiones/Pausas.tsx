@@ -1,8 +1,8 @@
-// REQ-F8-06 · REQ-F8-10 · TST-F8-015 · TST-F8-016 · TST-F8-025 · TASK-F8-02 · TASK-F8-03 · DES-D4-14
+// REQ-F8-06 · REQ-F8-10 · TST-F8-015 · TST-F8-016 · TST-F8-025 · TST-F8-028 · TST-F8-029 · TASK-F8-02 · TASK-F8-03 · TASK-D3-11 · DES-D4-14
 // Pausas (DES-D3-07, DES-D4-14): se declaran por semanas completas (de 1 a 4), desde la semana actual o una futura, sin
 // superponerse. Opciones táctiles de 44 px, sin listas desplegables. La validación es la de `validarPausa`; esta pantalla
 // solo pide y muestra.
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ResultadoPausa } from "../../domain/semana";
 import { sumarDias } from "../../domain/tiempo";
 import type { DiaLogico, Pausa } from "../../domain/tipos";
@@ -27,12 +27,62 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  // Terminar una pausa que ya corre devuelve la semana actual a la racha: se confirma con un aviso antes (D97).
+  const [porTerminar, setPorTerminar] = useState<string | null>(null);
+  const [terminando, setTerminando] = useState(false);
+  const frenoTerminar = useRef(false);
+  const confirmar = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (porTerminar !== null) confirmar.current?.focus();
+  }, [porTerminar]);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const volverA = useRef<string | null>(null);
+  // Al cerrar el aviso el foco vuelve a "Terminar pausa"; si la pausa ya no está (se terminó), al título de la tarjeta.
+  useEffect(() => {
+    if (porTerminar !== null || volverA.current === null) return;
+    const id = volverA.current;
+    volverA.current = null;
+    const botonDeLaFila = Array.from(document.querySelectorAll<HTMLElement>("[data-terminar]")).find(
+      (b) => b.dataset.terminar === id,
+    );
+    (botonDeLaFila ?? titulo.current)?.focus();
+  });
+  function cerrarAviso(id: string) {
+    volverA.current = id;
+    setErrorTerminar(false);
+    setPorTerminar(null);
+  }
+  const siOcupado = terminando ? ({ "aria-disabled": "true", "aria-busy": "true" } as const) : {};
+  async function terminar(id: string) {
+    if (frenoTerminar.current) return; // un doble toque no la termina dos veces
+    frenoTerminar.current = true;
+    setTerminando(true);
+    setErrorTerminar(false);
+    try {
+      await alTerminarAntes(id);
+      setPorTerminar(null);
+      // La fila cambia o desaparece: el foco va al título de la tarjeta, no al botón que se va.
+      titulo.current?.focus();
+    } catch {
+      // También si la semana cambió con la pantalla abierta: el aviso se cierra y la pantalla muestra lo que vale ahora.
+      setPorTerminar(null);
+      titulo.current?.focus();
+      setErrorTerminar(true);
+    } finally {
+      frenoTerminar.current = false;
+      setTerminando(false);
+    }
+  }
+  const [errorTerminar, setErrorTerminar] = useState(false);
   const nombreInicio = useId();
+  const idAviso = useId();
   const inicio = sumarDias(semanaActual, 7 * desde);
   const fin = sumarDias(inicio, 7 * (semanas - 1));
   return (
     <section aria-labelledby="titulo-pausas" className="tarjeta pausas-tarjeta">
-      <h2 id="titulo-pausas">Pausas</h2>
+      <h2 id="titulo-pausas" ref={titulo} tabIndex={-1}>
+        Pausas
+      </h2>
       {pausas.length === 0 ? (
         <p>No tenés pausas declaradas.</p>
       ) : (
@@ -44,13 +94,58 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
                 {p.motivo === "" ? "" : ` (${p.motivo})`}
                 {p.terminoAntes ? ", terminó antes" : ""}
               </span>
-              <button type="button" style={boton} onClick={() => void alTerminarAntes(p.id)}>
-                Terminar pausa
-              </button>
+              {p.semanaHasta >= semanaActual &&
+                (p.semanaDesde > semanaActual ? (
+                  // Todavía no empezó: sacarla no cambia la semana actual, así que no hace falta el aviso.
+                  <button type="button" style={boton} {...siOcupado} onClick={() => void terminar(p.id)}>
+                    Cancelar pausa
+                  </button>
+                ) : porTerminar === p.id ? (
+                  <div className="pausa-confirmar">
+                    <p id={idAviso} style={{ margin: "0 0 8px" }}>
+                      Si la terminás, esta semana vuelve a contar: si no llegás a tus días, la racha se corta.
+                    </p>
+                    <button
+                      ref={confirmar}
+                      type="button"
+                      aria-describedby={idAviso}
+                      className="primario"
+                      style={boton}
+                      {...siOcupado}
+                      onClick={() => void terminar(p.id)}
+                    >
+                      Terminar la pausa
+                    </button>{" "}
+                    <button
+                      type="button"
+                      style={boton}
+                      aria-disabled={terminando ? "true" : undefined}
+                      onClick={() => {
+                        // Con el guardado en curso ya no se puede seguir en pausa: no se cierra el aviso.
+                        if (!frenoTerminar.current) cerrarAviso(p.id);
+                      }}
+                    >
+                      Seguir en pausa
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    style={boton}
+                    data-terminar={p.id}
+                    onClick={() => {
+                      setErrorTerminar(false);
+                      setPorTerminar(p.id);
+                    }}
+                  >
+                    Terminar pausa
+                  </button>
+                ))}
             </li>
           ))}
         </ul>
       )}
+      {errorTerminar && <p role="alert">No se pudo cambiar la pausa. Revisala y probá de nuevo.</p>}
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -61,6 +156,10 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
           setOcupado(true);
           try {
             await alDeclarar(p);
+          } catch (e) {
+            // La regla se vuelve a revisar al guardar (p. ej. cambió la semana con la pantalla abierta): se dice por qué.
+            const motivo = (e as { motivo?: unknown } | null)?.motivo;
+            setError(typeof motivo === "string" ? motivo : "No se pudo declarar la pausa. Probá de nuevo.");
           } finally {
             setOcupado(false);
           }

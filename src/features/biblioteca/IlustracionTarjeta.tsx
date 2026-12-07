@@ -1,6 +1,6 @@
 // REQ-F2-11 · REQ-F2-10 · REQ-F2-13 · TST-F2-024 · TST-F2-025 · TST-F2-032 · TASK-D4-21 · TASK-D4-25 · DES-D4-11 · DES-D4-26
 // La imagen de una tarjeta de la biblioteca, en su propio chunk como la de la ficha (PAR-62): la ilustración de fuente abierta
-// si el ejercicio la tiene (D97, una posición quieta), si no la propia, o un espacio limpio con la inicial del tipo. Es decorativa: el nombre ya
+// si el ejercicio la tiene (D98, una posición quieta), si no la propia, o un espacio limpio con la inicial del tipo. Es decorativa: el nombre ya
 // está en la tarjeta.
 import { ilustracionDe } from "../../catalogo/ilustraciones";
 import { ilustracionAbiertaDe } from "../../catalogo/ilustracionesAbiertas";
