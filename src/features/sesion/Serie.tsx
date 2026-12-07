@@ -330,14 +330,7 @@ export function SerieForm(p: Props) {
           {/* La escala de dolor va dentro del aviso mientras está abierto: el foco no sale de acá, así que con teclado
               también se puede anotar un dolor antes de confirmar (REQ-F5-16). */}
           {escalaDolor}
-          <button
-            className="primario"
-            type="button"
-            style={boton}
-            aria-disabled={guardando ? "true" : undefined}
-            aria-busy={guardando ? "true" : undefined}
-            onClick={confirmarSobreTope}
-          >
+          <button className="primario" type="button" style={boton} onClick={confirmarSobreTope}>
             Confirmar y guardar
           </button>{" "}
           <button type="button" style={boton} onClick={() => setPendiente(false)}>

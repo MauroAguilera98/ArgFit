@@ -324,6 +324,8 @@ describe("carga sobre el tope con el diálogo abierto (REQ-F6-03, REQ-F6-04)", (
     expect(visitados.has(dolor)).toBe(true);
     fireEvent.click(dolor);
     fireEvent.click(within(aviso).getByRole("button", { name: "Dolor 6" }));
+    // Al elegir, el foco vuelve al botón del dolor, dentro del aviso.
+    expect(within(aviso).getByRole("button", { name: /^Marcar dolor, ahora 6/ })).toHaveFocus();
     // Sigue habiendo una sola escala en pantalla, con el valor elegido.
     expect(screen.getAllByRole("button", { name: /^Marcar dolor/ })).toHaveLength(1);
     fireEvent.click(within(aviso).getByRole("button", { name: "Confirmar y guardar" }));
