@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 163 REQ · 86 DES · 478 TST (447 con test en el código) · 123 TASK.
+Totales: 164 REQ · 87 DES · 480 TST (447 con test en el código) · 124 TASK.
 
 ## Por requisito
 
@@ -37,6 +37,7 @@ Totales: 163 REQ · 86 DES · 478 TST (447 con test en el código) · 123 TASK.
 | REQ-F11-02 | specs/requisitos/F11-logros.md | Could | DES-D1-03, DES-F11-01 | TST-F11-003, TST-F11-004 | TASK-F11-01 |
 | REQ-F11-03 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-005, TST-F11-006 | TASK-F11-01 |
 | REQ-F11-04 | specs/requisitos/F11-logros.md | Could | DES-D4-12, DES-D4-15, DES-F11-02 | TST-F11-007, TST-F11-008, TST-F11-009 | TASK-D4-22, TASK-F11-01, TASK-F7-03 |
+| REQ-F11-05 | specs/requisitos/F11-logros.md | Could | DES-D4-31 | TST-F11-010, TST-F11-011 | TASK-D4-39 |
 | REQ-F12-01 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-04 | TST-F12-001, TST-F12-002 | TASK-F12-04 |
 | REQ-F12-02 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-01 | TST-F12-003, TST-F12-004, TST-F12-005 | TASK-F12-01 |
 | REQ-F12-03 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-05 | TST-F12-006, TST-F12-007 | TASK-F12-05 |
@@ -257,6 +258,8 @@ Totales: 163 REQ · 86 DES · 478 TST (447 con test en el código) · 123 TASK.
 | TST-F11-007 | REQ-F11-04 | feliz | TASK-D4-22, TASK-F11-01, TASK-F7-03 | src/domain/logros.test.ts, src/features/logros/logros.test.tsx |
 | TST-F11-008 | REQ-F11-04 | negativo | TASK-F11-01, TASK-F7-03 | src/domain/logros.test.ts, src/features/logros/logros.test.tsx |
 | TST-F11-009 | REQ-F11-04 | negativo | TASK-F7-03 | src/features/logros/logros.test.tsx |
+| TST-F11-010 | REQ-F11-05 | feliz | TASK-D4-39 | — |
+| TST-F11-011 | REQ-F11-05 | negativo | TASK-D4-39 | — |
 | TST-F12-001 | REQ-F12-01 | feliz | TASK-F12-04 | — |
 | TST-F12-002 | REQ-F12-01 | negativo | TASK-F12-04 | — |
 | TST-F12-003 | REQ-F12-02 | feliz | TASK-F12-01 | — |
@@ -409,10 +412,10 @@ Totales: 163 REQ · 86 DES · 478 TST (447 con test en el código) · 123 TASK.
 | TST-F4-079 | REQ-F4-16 | negativo | TASK-F4-06 | src/features/plan/plan.test.tsx |
 | TST-F4-045 | REQ-F4-17 | feliz | TASK-D4-13 | src/ui/goniometro.test.tsx |
 | TST-F4-046 | REQ-F4-17 | negativo | TASK-D4-13 | src/ui/goniometro.test.tsx |
-| TST-F4-047 | REQ-F4-18 | feliz | TASK-D4-15, TASK-D4-38, TASK-F4-12 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
+| TST-F4-047 | REQ-F4-18 | feliz | TASK-D4-15, TASK-D4-38, TASK-F4-12 | src/domain/dias.test.ts, src/features/plan/camino.test.tsx, src/features/plan/plan.test.tsx |
 | TST-F4-048 | REQ-F4-18 | negativo | TASK-D4-15 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
-| TST-F4-072 | REQ-F4-18 | feliz | TASK-D4-38, TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
-| TST-F4-073 | REQ-F4-18 | negativo | TASK-D4-38, TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
+| TST-F4-072 | REQ-F4-18 | feliz | TASK-D4-38, TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/camino.test.tsx, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
+| TST-F4-073 | REQ-F4-18 | negativo | TASK-D4-38, TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/camino.test.tsx, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
 | TST-F4-054 | REQ-F4-19 | feliz | TASK-F4-10 | src/data/rutinas.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-055 | REQ-F4-19 | negativo | TASK-F4-10 | src/app/navegacion.test.tsx, src/data/rutinas.test.ts, src/features/plan/creador.test.tsx, src/features/plan/plan.test.tsx |
 | TST-F4-056 | REQ-F4-20 | feliz | TASK-F4-09, TASK-F4-10 | src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
