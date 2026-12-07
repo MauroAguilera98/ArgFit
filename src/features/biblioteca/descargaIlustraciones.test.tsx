@@ -21,12 +21,12 @@ function cacheFalsa(red: (ruta: string) => boolean) {
     keys: async () => [...guardado.keys()].map((ruta) => ({ url: ORIGEN + ruta })),
     match: async (ruta: string) => {
       const cuerpo = guardado.get(ruta);
-      return cuerpo === undefined ? undefined : { blob: async () => ({ ruta }) };
+      return cuerpo === undefined ? undefined : { blob: async () => ({ ruta, type: cuerpo }) };
     },
     addAll: async (rutas: string[]) => {
       pedidos.push(...rutas);
       if (!rutas.every(red)) throw new TypeError("Failed to fetch");
-      for (const ruta of rutas) guardado.set(ruta, "<svg/>");
+      for (const ruta of rutas) guardado.set(ruta, "image/svg+xml");
     },
   };
   const abiertas: string[] = [];
@@ -82,7 +82,7 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
 
   it("TST-F2-035 con todo descargado el recuadro no aparece y la tarjeta de la Biblioteca muestra el dibujo", async () => {
     const { guardado, pedidos } = cacheFalsa(() => true);
-    for (const ruta of RUTAS_APARTE) guardado.set(ruta, "<svg/>");
+    for (const ruta of RUTAS_APARTE) guardado.set(ruta, "image/svg+xml");
     const { container } = render(
       <>
         <DescargaIlustraciones />
@@ -107,10 +107,28 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
 
   it("TST-F2-036 con una sola posición guardada no se muestra una ilustración a medias (negativo)", async () => {
     const { guardado } = cacheFalsa(() => true);
-    guardado.set("/ilustraciones/EJ-098-inicio.svg", "<svg/>");
+    guardado.set("/ilustraciones/EJ-098-inicio.svg", "image/svg+xml");
     const { container } = render(<IlustracionFicha id="EJ-098" nombre={COLGARSE} />);
     await new Promise((listo) => setTimeout(listo, 20));
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("TST-F2-036 si lo guardado no es un dibujo (el servidor contestó una página) no se muestra (negativo)", async () => {
+    const { guardado } = cacheFalsa(() => true);
+    for (const ruta of RUTAS_APARTE) guardado.set(ruta, "text/html");
+    const { container } = render(<IlustracionFicha id="EJ-098" nombre={COLGARSE} />);
+    await new Promise((listo) => setTimeout(listo, 20));
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("TST-F2-035 al pasar de un ejercicio a otro no queda a la vista el dibujo del anterior", async () => {
+    const { guardado } = cacheFalsa(() => true);
+    for (const ruta of RUTAS_APARTE) guardado.set(ruta, "image/svg+xml");
+    const { container, rerender } = render(<IlustracionFicha id="EJ-098" nombre={COLGARSE} />);
+    await screen.findByRole("img", { name: /Colgarse de la barra/ });
+    rerender(<IlustracionFicha id="EJ-106" nombre="Estocada profunda con rotación de tronco" />);
+    expect(container.innerHTML).not.toContain("EJ-098");
+    expect(await screen.findByRole("img", { name: /Estocada profunda/ })).toBeInTheDocument();
   });
 
   it("TST-F2-037 si la descarga falla avisa, no deja nada a medias y se puede reintentar (negativo)", async () => {

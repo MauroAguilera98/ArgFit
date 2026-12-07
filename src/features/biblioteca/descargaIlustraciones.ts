@@ -33,7 +33,19 @@ export async function descargarIlustraciones(): Promise<void> {
 }
 
 /** La ilustración descargada de un ejercicio, leída de la caché. Con una sola posición guardada no devuelve nada. */
-export async function ilustracionAparteDe(id: string): Promise<IlustracionAbierta | undefined> {
+export function ilustracionAparteDe(id: string): Promise<IlustracionAbierta | undefined> {
+  // Una sola lectura por ejercicio aunque la pidan la ficha y la tarjeta a la vez: así no se crean direcciones de más.
+  const enCurso = leyendo.get(id);
+  if (enCurso !== undefined) return enCurso;
+  const lectura = leer(id).finally(() => leyendo.delete(id));
+  leyendo.set(id, lectura);
+  return lectura;
+}
+
+const leyendo = new Map<string, Promise<IlustracionAbierta | undefined>>();
+const esDibujo = (archivo: Blob) => archivo.type.includes("svg");
+
+async function leer(id: string): Promise<IlustracionAbierta | undefined> {
   const cs = almacen();
   if (cs === undefined || APARTE[id] === undefined) return undefined;
   const lista = leidas.get(id);
@@ -45,6 +57,8 @@ export async function ilustracionAparteDe(id: string): Promise<IlustracionAbiert
   ]);
   if (inicio === undefined || final === undefined) return undefined;
   const [a, b] = await Promise.all([inicio.blob(), final.blob()]);
+  // Si el servidor contestó otra cosa en lugar del dibujo (una página, por ejemplo), no se muestra.
+  if (!esDibujo(a) || !esDibujo(b)) return undefined;
   const nueva = { inicio: URL.createObjectURL(a), final: URL.createObjectURL(b) };
   leidas.set(id, nueva);
   return nueva;
@@ -56,10 +70,9 @@ export function useIlustracionAparte(id: string | undefined): IlustracionAbierta
     id === undefined ? undefined : leidas.get(id),
   );
   useEffect(() => {
-    if (id === undefined || APARTE[id] === undefined) {
-      setIlustracion(undefined);
-      return;
-    }
+    // Al cambiar de ejercicio no queda a la vista el dibujo del anterior.
+    setIlustracion(id === undefined ? undefined : leidas.get(id));
+    if (id === undefined || APARTE[id] === undefined) return;
     let vigente = true;
     const leer = () => {
       ilustracionAparteDe(id).then(
@@ -82,4 +95,5 @@ export function useIlustracionAparte(id: string | undefined): IlustracionAbierta
 /** Solo para los tests: olvida lo leído. */
 export function olvidarIlustracionesLeidas() {
   leidas.clear();
+  leyendo.clear();
 }
