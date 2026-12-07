@@ -1414,19 +1414,15 @@ summary.pista {
   height: 72px;
 }
 
-.anillo-avance.grande .anillo-pista {
-  stroke: var(--superficie-2);
-}
-
-.anillo-avance.grande .anillo-arco {
-  stroke: var(--primario);
-}
-
 .anillo-texto {
   fill: var(--texto);
   font-family: var(--fuente-titulos);
   font-size: 20px;
   font-weight: 700;
+}
+
+.anillo-texto.largo {
+  font-size: 14px;
 }
 
 .insignia-avance {

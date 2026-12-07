@@ -77,7 +77,12 @@ function AnilloAvance({ fraccion, grande = false, texto }: { fraccion: number; g
         />
       )}
       {texto !== undefined && (
-        <text className="anillo-texto" x={lado / 2} y={lado / 2 + 7} textAnchor="middle">
+        <text
+          className={texto.length > 5 ? "anillo-texto largo" : "anillo-texto"}
+          x={lado / 2}
+          y={lado / 2 + (texto.length > 5 ? 5 : 7)}
+          textAnchor="middle"
+        >
           {texto}
         </text>
       )}

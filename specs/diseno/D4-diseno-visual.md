@@ -309,5 +309,5 @@ Cubre: REQ-F11-05
 
 - `src/features/personaje/Insignias.tsx`: `fraccionAvance(progreso)` devuelve de 0 a 1 (meta de 0 o menos: 0; más que la meta: 1) y `masCercana(filas)` devuelve la pendiente con conteo de mayor fracción (la primera en empate) o `null`.
 - `AnilloAvance`: círculo en SVG con una pista y un arco (`stroke-dasharray`) proporcional a la fracción. En la cuadrícula reemplaza al candado de las pendientes con conteo y lleva debajo "N/M"; las pendientes sin conteo siguen con el candado y las ganadas con la medalla.
-- Arriba de la cuadrícula, un bloque "La más cercana" con el anillo grande (72 px, arco en `--primario`, "N/M" adentro en Barlow Condensed), el título y "Con N más la ganás". Sin pendiente con conteo, el bloque no se muestra.
+- Arriba de la cuadrícula, un bloque "La más cercana" con el anillo grande (72 px, arco en `--acento` como los chicos, para que se vea también en el tema claro; "N/M" adentro en Barlow Condensed), el título y "Con N más la ganás". Sin pendiente con conteo, el bloque no se muestra.
 - Accesible: el anillo es dibujo (`aria-hidden`); el botón de la insignia suma al nombre ", N de M" y el bloque destacado es texto. El panel de detalle de REQ-F11-04 no cambia. Sin librerías nuevas.
