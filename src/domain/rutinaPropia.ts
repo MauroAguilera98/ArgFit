@@ -141,6 +141,7 @@ export function marcasDeRutina(
 ) {
   const ids = new Set(idsDeRutina(dias));
   const deFicha = BIBLIOTECA.filter((e) => ids.has(e.id));
+  // Los propios van sin `patron` a propósito: se marcan, pero sin sugerencia del mismo patrón (D94, TST-F4-007).
   const deLaPersona = propios
     .filter((p) => ids.has(p.id))
     .map((p) => ({ id: p.id, cargaAltaPara: p.zonasCargaAlta, alternativas: {} }));

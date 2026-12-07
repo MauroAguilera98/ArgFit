@@ -126,7 +126,7 @@ export function marcarCargaAlta(
       ejercicioId: e.id,
       zonas: choca,
       // Primero las de la ficha; si ninguna pasa el filtro único, la primera del mismo patrón que sí lo pasa, en el orden
-      // de la biblioteca, igual que `alternativaPara` (REQ-F2-03, DES-F2-02). Sin patrón conocido no hay sugerencia.
+      // de la biblioteca (REQ-F2-03, DES-D3-05, D94). Un ejercicio propio llega sin patrón y queda sin sugerencia.
       alternativa:
         candidatas.find((id) => permitidos.has(id)) ??
         (e.patron === undefined ? undefined : proponer.find((x) => x.patron === e.patron && x.id !== e.id)?.id) ??
