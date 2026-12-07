@@ -1,12 +1,12 @@
 ---
-version: 0.7.0
+version: 0.8.0
 ---
 
 # F7 · Personaje: XP, nivel y atributos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.6.0 (F7, P4, P5, PAR-01 a PAR-29, PAR-41, PAR-42, PAR-49, PAR-55). XP, niveles y atributos no son código crítico (`claude/agentes.md` §1.1), pero son funciones puras con tests de invariantes.
 
-Changelog: 0.7.0 (2026-12-06) D72: pistas "¿De dónde sale medir X?" en gris claro (REQ-F7-10, TST-F7-039 y 040). 0.6.0 (2026-12-03) D69: REQ-F7-06 con el factor de PAR-73 (TST-F7-017 reescrito: da 49) y REQ-F7-14 rango de Fuerza por percentil (TST-F7-035 a 038). 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.8.0 (2026-12-07) D77: REQ-F7-07 muestra Resistencia como provisoria cuando salió de una sola prueba (TST-F7-041 y 042). 0.7.0 (2026-12-06) D72: pistas "¿De dónde sale medir X?" en gris claro (REQ-F7-10, TST-F7-039 y 040). 0.6.0 (2026-12-03) D69: REQ-F7-06 con el factor de PAR-73 (TST-F7-017 reescrito: da 49) y REQ-F7-14 rango de Fuerza por percentil (TST-F7-035 a 038). 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -145,7 +145,7 @@ Entonces da 49
 
 ### REQ-F7-07 · Movilidad, Postura y Resistencia · Must
 
-EL SISTEMA DEBE calcular Movilidad (PAR-26), Postura (PAR-27) y Resistencia (PAR-28) con el último test completo de cada uno (REQ-F3-07). SI no hay ningún test completo de un atributo, ENTONCES EL SISTEMA DEBE mostrarlo como "sin medir", nunca como 0 ni como rango E.
+EL SISTEMA DEBE calcular Movilidad (PAR-26), Postura (PAR-27) y Resistencia (PAR-28) con el último test completo de cada uno (REQ-F3-07). SI no hay ningún test completo de un atributo, ENTONCES EL SISTEMA DEBE mostrarlo como "sin medir", nunca como 0 ni como rango E. SI el último test de Resistencia midió una sola de sus dos pruebas, ENTONCES EL SISTEMA DEBE mostrar el mismo puntaje con el aviso "Provisorio: medido solo con la plancha" o "Provisorio: medido solo con las flexiones" (PAR-28, D77).
 
 #### TST-F7-018 · feliz
 Dado un test de movilidad con zonas 2, 3, 1, 2, 3
@@ -156,6 +156,16 @@ Entonces da 55, rango C
 Dado una persona que nunca hizo el chequeo de postura
 Cuando abre su personaje
 Entonces Postura dice "sin medir" con un acceso al chequeo
+
+#### TST-F7-041 · feliz
+Dado un test de Resistencia sin flexiones y con plancha de 90 s
+Cuando la persona abre su personaje
+Entonces Resistencia muestra 50 con el aviso "Provisorio: medido solo con la plancha"
+
+#### TST-F7-042 · negativo
+Dado un test de Resistencia con 20 flexiones y plancha de 90 s
+Cuando la persona abre su personaje
+Entonces Resistencia muestra 50 sin ningún aviso de provisorio
 
 ### REQ-F7-08 · Atributo Disciplina · Must
 

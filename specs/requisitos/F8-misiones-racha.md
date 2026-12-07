@@ -1,12 +1,12 @@
 ---
-version: 0.4.0
+version: 0.5.0
 ---
 
 # F8 · Misiones y racha (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F8, P1, P4, PAR-04 a PAR-06, PAR-50 a PAR-56).
 
-Changelog: 0.4.0 (2026-12-03) D71: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.5.0 (2026-12-07) D77: REQ-F8-06 con el tope de 4 semanas de pausa en cualquier tramo de 8 (TST-F8-016 reescrito por decisión de Mauro; TST-F8-026 y 027 nuevos). 0.4.0 (2026-12-03) D71: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -108,7 +108,7 @@ Entonces la racha sigue en 5
 
 ### REQ-F8-06 · Pausas declaradas · Should
 
-EL SISTEMA DEBE permitir declarar una pausa (vacaciones, enfermedad u otra) de 1 a 4 semanas seguidas (PAR-56), que empieza en la semana actual o en una futura, se puede terminar antes y no tiene límite por año. Durante la pausa no hay misiones de entrenamiento, la racha queda congelada y Disciplina no cuenta esas semanas. Al volver, la carga sigue REQ-F6-07 (D13). `[SUPUESTO: la semana actual se puede declarar en pausa aunque ya haya empezado; las semanas pasadas no]`
+EL SISTEMA DEBE permitir declarar una pausa (vacaciones, enfermedad u otra) de 1 a 4 semanas seguidas (PAR-56), que empieza en la semana actual o en una futura, se puede terminar antes y no tiene límite por año. SI con la pausa nueva quedaran más de 4 semanas en pausa dentro de algún tramo de 8 semanas seguidas, ENTONCES EL SISTEMA DEBE rechazarla y decir desde qué semana se puede declarar (D77). Durante la pausa no hay misiones de entrenamiento, la racha queda congelada y Disciplina no cuenta esas semanas. Al volver, la carga sigue REQ-F6-07 (D13). `[SUPUESTO: la semana actual se puede declarar en pausa aunque ya haya empezado; las semanas pasadas no]`
 
 #### TST-F8-014 · feliz
 Dado una persona que se enferma un miércoles
@@ -123,7 +123,17 @@ Entonces el sistema lo rechaza y explica el rango válido
 #### TST-F8-016 · borde
 Dado una pausa de 4 semanas que ya terminó
 Cuando la persona declara otra pausa la semana siguiente
+Entonces el sistema la rechaza y dice desde qué semana puede declararla
+
+#### TST-F8-026 · feliz
+Dado una pausa de 4 semanas que terminó hace 4 semanas
+Cuando la persona declara otra pausa de 4 semanas
 Entonces se permite
+
+#### TST-F8-027 · borde
+Dado una pausa de 1 semana que terminó la semana pasada
+Cuando la persona declara una pausa de 3 semanas, y cuando declara una de 4
+Entonces la de 3 se permite y la de 4 se rechaza
 
 ### REQ-F8-07 · Las misiones nunca empujan contra la seguridad · Must
 
