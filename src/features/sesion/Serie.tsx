@@ -1,6 +1,6 @@
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01
 // REQ-F1-08 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
-// Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px, teclado decimal ("82,5" y "82.5"), validación
+// Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px o más, teclado decimal ("82,5" y "82.5"), validación
 // con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { ErrorCandado } from "../../data/candado";
@@ -110,6 +110,8 @@ type PropsCampo = {
   ayuda?: { titulo: string; texto: string };
   /** El valor principal de la serie (REQ-F5-22): se dibuja en grande, con su unidad al lado. Solo cambia la presentación. */
   principal?: { unidad: string };
+  /** Campo de media columna (REQ-F5-22): menos relleno a los costados, para que entren 3 cifras a 360 px. */
+  angosto?: boolean;
 };
 
 const estiloCampo: CSSProperties = {
@@ -125,29 +127,53 @@ const estiloCampo: CSSProperties = {
 /** El número del valor principal (REQ-F5-22). Va en línea porque los campos de la app ya fijan su tamaño con `style`. */
 const estiloCampoPrincipal: CSSProperties = {
   ...estiloCampo,
+  // Lugar para unas 6 cifras; si no entra junto a los botones (zoom alto), la fila se parte y el número no se corta.
+  minWidth: "3.2em",
   minHeight: 72,
-  padding: "0 4px",
+  padding: "0 2px",
   border: "none",
   borderBottom: "2px solid var(--borde)",
   borderRadius: 0,
   background: "transparent",
   color: "var(--texto)",
   fontFamily: "var(--fuente-titulos)",
-  fontSize: 52,
+  // Tamaño fluido, definido en tema.css: se achica en pantallas angostas y con zoom, así el número no se corta.
+  fontSize: "var(--serie-numero)",
   fontWeight: 700,
   lineHeight: 1,
 };
-const botonPrincipal: CSSProperties = { ...boton, flex: "none", minWidth: 56, minHeight: 56, fontSize: 24 };
+const botonPrincipal: CSSProperties = {
+  ...boton,
+  flex: "none",
+  padding: 0,
+  minWidth: "var(--serie-paso)",
+  minHeight: "var(--serie-paso)",
+  fontSize: 24,
+};
+const estiloCampoAngosto: CSSProperties = { ...estiloCampo, padding: "8px 2px" };
+/** En media columna las dos etiquetas ocupan el mismo alto, así los campos quedan alineados si una se parte en dos líneas. */
+const etiquetaAngosta: CSSProperties = { display: "flex", alignItems: "flex-end", minHeight: "2.9em" };
 
 function Campo(p: PropsCampo) {
   const estiloBoton = p.principal !== undefined ? botonPrincipal : boton;
   const idError = `${p.id}-error`;
   return (
     <div style={{ margin: "8px 0" }} className={p.principal !== undefined ? "serie-principal" : undefined}>
-      <label htmlFor={p.id} style={{ display: "block" }}>
+      <label
+        htmlFor={p.id}
+        style={p.angosto === true ? etiquetaAngosta : { display: "block" }}
+        className={p.principal !== undefined ? "serie-principal-etiqueta" : undefined}
+      >
         {p.etiqueta}
       </label>
-      <div style={{ display: "flex", gap: 4 }} className="serie-campo-fila">
+      <div
+        style={{
+          display: "flex",
+          gap: 4,
+          alignItems: "center",
+          ...(p.principal !== undefined ? { flexWrap: "wrap", justifyContent: "center" } : {}),
+        }}
+      >
         <button
           type="button"
           style={estiloBoton}
@@ -159,7 +185,9 @@ function Campo(p: PropsCampo) {
         </button>
         <input
           id={p.id}
-          style={p.principal !== undefined ? estiloCampoPrincipal : estiloCampo}
+          style={
+            p.principal !== undefined ? estiloCampoPrincipal : p.angosto === true ? estiloCampoAngosto : estiloCampo
+          }
           type="text"
           inputMode={p.decimal === true ? "decimal" : "numeric"}
           autoComplete="off"
@@ -349,7 +377,7 @@ export function SerieForm(p: Props) {
           nombre={p.modo === "segundos" ? "segundos" : "repeticiones"}
           valor={v.reps}
           error={errores.reps}
-          {...(p.modo === "kg" ? {} : { principal: { unidad: p.modo === "segundos" ? "seg" : "reps" } })}
+          {...(p.modo === "kg" ? { angosto: true } : { principal: { unidad: p.modo === "segundos" ? "seg" : "reps" } })}
           soloLectura={p.soloLectura || pendiente}
           alCambiar={(x) => cambiar("reps", x)}
           alRestar={() => sumarEntero("reps", -pasoReps, minReps, maxReps)}
@@ -360,6 +388,7 @@ export function SerieForm(p: Props) {
           etiqueta="RIR (repeticiones que te quedaban)"
           nombre="RIR"
           ayuda={{ titulo: "¿Qué es el RIR?", texto: TEXTO_RIR }}
+          angosto={p.modo === "kg"}
           valor={v.rir}
           error={errores.rir}
           soloLectura={p.soloLectura || pendiente}

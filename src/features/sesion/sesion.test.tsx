@@ -14,6 +14,7 @@ import { adaptarDia } from "../../domain/adaptarDia";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import type { Ejercicio, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
 import { cargaEscrita, PASO_VISTA, parsearCentesimas } from "../../domain/unidades";
+import css from "../../ui/tema.css?raw";
 import { ChequeoZonas } from "./ChequeoZonas";
 import { Movilidad } from "./Movilidad";
 import { cargaSugeridaComoTexto, SerieForm, type SerieValida, TEXTO_RIR } from "./Serie";
@@ -1110,6 +1111,11 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
     return { ...vista, alConfirmar };
   };
   const principales = (c: HTMLElement) => [...c.querySelectorAll(".serie-principal")];
+  /** El tamaño del número principal en el tema: `clamp(mín rem, vw, máx rem)`. Fluido, para que no se corte con zoom. */
+  const numero = () => {
+    const m = /--serie-numero:\s*clamp\(([\d.]+)rem,\s*[\d.]+vw,\s*([\d.]+)rem\)/.exec(css);
+    return { min: Number(m?.[1]), max: Number(m?.[2]) };
+  };
   const px = (e: Element | null, propiedad: "fontSize" | "minHeight" | "minWidth") =>
     Number.parseFloat((e as HTMLElement | null)?.style[propiedad] ?? "");
 
@@ -1121,9 +1127,13 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
     expect(principales(container)).toHaveLength(1);
     expect(principales(container)[0]).toContainElement(carga);
     expect(carga).toHaveValue("60");
-    // El más grande del formulario: su número supera al de los otros dos campos.
-    expect(px(carga, "fontSize")).toBeGreaterThan(px(reps, "fontSize") * 2);
-    expect(px(carga, "fontSize")).toBeGreaterThan(px(rir, "fontSize") * 2);
+    // El más grande del formulario: su tamaño sale del tema; a pantalla normal duplica al de los otros dos campos y, aun
+    // en su mínimo (zoom alto), sigue siendo mayor.
+    expect(carga.style.fontSize).toBe("var(--serie-numero)");
+    expect(numero().max * 16).toBeGreaterThanOrEqual(px(reps, "fontSize") * 2);
+    expect(numero().max * 16).toBeGreaterThanOrEqual(px(rir, "fontSize") * 2);
+    expect(numero().min * 16).toBeGreaterThan(px(reps, "fontSize"));
+    expect(numero().max).toBeGreaterThan(numero().min);
     const unidad = container.querySelector(".serie-principal-unidad");
     expect(unidad).toHaveTextContent(/^kg$/);
     expect(unidad).toHaveAttribute("aria-hidden", "true");
@@ -1143,9 +1153,17 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
 
   it("TST-F5-059 la serie precargada se confirma tal cual con un toque en 'Hecha' y cada botón mide 44 px o más", async () => {
     const { alConfirmar } = ver("kg", { carga: "60", reps: "8", rir: "2" });
+    // Los del valor principal toman su tamaño del tema, que nunca baja de 44 px; los demás lo llevan fijo.
+    const pasoMinimo = Number(/--serie-paso:\s*clamp\((\d+)px,/.exec(css)?.[1]);
+    expect(pasoMinimo).toBeGreaterThanOrEqual(44);
     for (const b of screen.getAllByRole("button", { name: /^(Menos|Más) / })) {
-      expect(px(b, "minHeight")).toBeGreaterThanOrEqual(44);
-      expect(px(b, "minWidth")).toBeGreaterThanOrEqual(44);
+      if (b.closest(".serie-principal") !== null) {
+        expect(b.style.minHeight).toBe("var(--serie-paso)");
+        expect(b.style.minWidth).toBe("var(--serie-paso)");
+      } else {
+        expect(px(b, "minHeight")).toBeGreaterThanOrEqual(44);
+        expect(px(b, "minWidth")).toBeGreaterThanOrEqual(44);
+      }
     }
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(() => expect(alConfirmar).toHaveBeenCalledTimes(1));
@@ -1163,13 +1181,43 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
     expect(screen.getByLabelText(/^RIR/)).toHaveValue("3");
   });
 
+  it("TST-F5-059 con la carga sobre el tope semanal, el valor principal queda fijo mientras el aviso está abierto", () => {
+    render(
+      <SerieForm
+        etiqueta="Serie 1 de 3"
+        modo="kg"
+        unidad="kg"
+        paso={125}
+        inicial={{ carga: "80", reps: "8", rir: "2" }}
+        referencia={6000}
+        estricto={false}
+        soloLectura={false}
+        alConfirmar={vi.fn(async () => {})}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(screen.getByRole("alertdialog", { name: "Carga sobre el tope semanal" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Carga (kg)")).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Más carga" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Menos repeticiones" })).toBeDisabled();
+  });
+
+  it("TST-F5-059 las repeticiones en media columna llevan menos relleno, para que entren 3 cifras a 360 px", () => {
+    ver("kg", { carga: "60", reps: "100", rir: "2" });
+    const reps = screen.getByLabelText("Repeticiones");
+    expect(reps).toHaveValue("100");
+    // Columna de 142 px a 360: 142 − 2 botones de 44 − 2 separaciones de 4 = 46 px de campo; "100" a 16 px mide unos 25.
+    expect(46 - 2 * Number.parseFloat(reps.style.paddingLeft) - 3).toBeGreaterThanOrEqual(25);
+  });
+
   it("TST-F5-060 en un ejercicio por tiempo el valor principal son los segundos y no hay campo de carga", () => {
     const { container } = ver("segundos", { carga: "", reps: "30", rir: "2" });
     expect(screen.queryByLabelText(/^Carga/)).toBeNull();
     const segundos = screen.getByLabelText("Segundos");
     expect(principales(container)).toHaveLength(1);
     expect(principales(container)[0]).toContainElement(segundos);
-    expect(px(segundos, "fontSize")).toBeGreaterThan(px(screen.getByLabelText(/^RIR/), "fontSize") * 2);
+    expect(segundos.style.fontSize).toBe("var(--serie-numero)");
+    expect(px(screen.getByLabelText(/^RIR/), "fontSize")).toBeLessThan(numero().min * 16);
     expect(container.querySelector(".serie-secundarios")).toBeNull();
     cleanup();
     const reps = ver("reps", { carga: "", reps: "12", rir: "1" });
