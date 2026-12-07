@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 164 REQ · 87 DES · 480 TST (449 con test en el código) · 128 TASK.
+Totales: 165 REQ · 88 DES · 482 TST (451 con test en el código) · 129 TASK.
 
 ## Por requisito
 
@@ -33,6 +33,7 @@ Totales: 164 REQ · 87 DES · 480 TST (449 con test en el código) · 128 TASK.
 | REQ-F10-08 | specs/requisitos/F10-evolucion.md | Should | DES-F10-03 | TST-F10-015, TST-F10-016 | TASK-F10-03 |
 | REQ-F10-09 | specs/requisitos/F10-evolucion.md | Should | DES-F10-03 | TST-F10-017, TST-F10-018, TST-F10-021, TST-F10-022, TST-F10-023 | TASK-F10-03, TASK-F10-04 |
 | REQ-F10-10 | specs/requisitos/F10-evolucion.md | Should | DES-F10-03 | TST-F10-019, TST-F10-020 | TASK-F10-03 |
+| REQ-F10-11 | specs/requisitos/F10-evolucion.md | Should | DES-F10-04 | TST-F10-024, TST-F10-025 | TASK-F10-05 |
 | REQ-F11-01 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-001, TST-F11-002 | TASK-F11-01 |
 | REQ-F11-02 | specs/requisitos/F11-logros.md | Could | DES-D1-03, DES-F11-01 | TST-F11-003, TST-F11-004 | TASK-F11-01 |
 | REQ-F11-03 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-005, TST-F11-006 | TASK-F11-01 |
@@ -249,6 +250,8 @@ Totales: 164 REQ · 87 DES · 480 TST (449 con test en el código) · 128 TASK.
 | TST-F10-023 | REQ-F10-09 | negativo | TASK-F10-04 | src/domain/evolucion.test.ts, src/features/evolucion/evolucion.test.tsx |
 | TST-F10-019 | REQ-F10-10 | feliz | TASK-F10-03 | src/domain/evolucion.test.ts, src/features/evolucion/evolucion.test.tsx |
 | TST-F10-020 | REQ-F10-10 | negativo | TASK-F10-03 | src/domain/evolucion.test.ts, src/features/evolucion/evolucion.test.tsx |
+| TST-F10-024 | REQ-F10-11 | feliz | TASK-F10-05 | src/domain/constancia.test.ts, src/features/evolucion/constancia.test.tsx |
+| TST-F10-025 | REQ-F10-11 | negativo | TASK-F10-05 | src/domain/constancia.test.ts, src/features/evolucion/constancia.test.tsx |
 | TST-F11-001 | REQ-F11-01 | feliz | TASK-F11-01 | src/domain/logros.test.ts |
 | TST-F11-002 | REQ-F11-01 | negativo | TASK-F11-01 | src/data/progreso.test.ts, src/domain/logros.test.ts |
 | TST-F11-003 | REQ-F11-02 | feliz | TASK-F11-01 | src/data/progreso.test.ts, src/domain/logros.test.ts |
@@ -600,9 +603,9 @@ Totales: 164 REQ · 87 DES · 480 TST (449 con test en el código) · 128 TASK.
 | TST-F7-038 | REQ-F7-14 | negativo | TASK-F7-02 | src/features/personaje/personaje.test.tsx |
 | TST-F8-001 | REQ-F8-01 | feliz | TASK-F8-01 | src/domain/misiones.test.ts |
 | TST-F8-002 | REQ-F8-01 | negativo | TASK-F8-01 | src/domain/misiones.test.ts |
-| TST-F8-003 | REQ-F8-01 | borde | TASK-F8-01 | src/data/progreso.test.ts |
+| TST-F8-003 | REQ-F8-01 | borde | TASK-F8-01 | src/app/misionesHoy.test.tsx, src/data/progreso.test.ts |
 | TST-F8-004 | REQ-F8-02 | feliz | TASK-F8-01 | src/data/progreso.test.ts, src/features/misiones/semana.test.tsx |
-| TST-F8-005 | REQ-F8-02 | negativo | TASK-F8-01 | src/data/progreso.test.ts, src/features/misiones/semana.test.tsx |
+| TST-F8-005 | REQ-F8-02 | negativo | TASK-F8-01 | src/app/misionesHoy.test.tsx, src/data/progreso.test.ts, src/features/misiones/misiones.test.tsx, src/features/misiones/semana.test.tsx |
 | TST-F8-006 | REQ-F8-02 | borde | TASK-F8-01 | src/data/progreso.test.ts, src/domain/misiones.test.ts |
 | TST-F8-007 | REQ-F8-03 | feliz | TASK-F8-02 | src/features/misiones/semana.test.tsx |
 | TST-F8-008 | REQ-F8-03 | negativo | TASK-F8-02 | src/features/misiones/semana.test.tsx |
@@ -645,7 +648,7 @@ Totales: 164 REQ · 87 DES · 480 TST (449 con test en el código) · 128 TASK.
 | TST-F9-011 | REQ-F9-05 | feliz | TASK-D2-05 | src/data/borrar.test.ts |
 | TST-F9-012 | REQ-F9-05 | negativo | TASK-D2-05 | src/data/borrar.test.ts |
 | TST-F9-013 | REQ-F9-06 | feliz | TASK-D2-06 | src/data/migraciones/migraciones.test.ts |
-| TST-F9-014 | REQ-F9-06 | negativo | TASK-D2-06 | src/data/db.test.ts, src/data/exportar-importar.test.ts, src/data/migraciones/migraciones.test.ts |
+| TST-F9-014 | REQ-F9-06 | negativo | TASK-D2-06 | src/app/rutasBase.test.tsx, src/data/db.test.ts, src/data/exportar-importar.test.ts, src/data/migraciones/migraciones.test.ts |
 | TST-F9-015 | REQ-F9-06 | riesgo | TASK-D2-06 | src/data/migraciones/migraciones.test.ts, e2e/dos-pestanas.spec.ts |
 | TST-F9-016 | REQ-F9-07 | feliz | TASK-D1-01 | src/app/dependencias.test.ts, src/app/sin-red.test.ts, e2e/sin-red.spec.ts |
 | TST-F9-017 | REQ-F9-07 | negativo | TASK-D1-01 | e2e/sin-red.spec.ts |

@@ -1,12 +1,12 @@
 ---
-version: 0.3.1
+version: 0.4.0
 ---
 
 # F10 · Evolución (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F10, P5, P6, PAR-67). Toma como referencia la vista de historial mensual del test que pasó Mauro, sin copiar su diseño ni sus textos.
 
-Changelog: 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.0 (2026-12-07) Reforma 7 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F10-11, constancia de un vistazo (TST-F10-024 y 025). 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -176,6 +176,23 @@ Y al tocar una ve sus ejercicios y series
 Dado una sesión que se cerró sola
 Cuando aparece en el historial
 Entonces dice "se cerró sola" y no muestra minutos
+
+### REQ-F10-11 · Constancia de un vistazo · Should
+
+MIENTRAS la persona tiene al menos una sesión completa, EL SISTEMA DEBE mostrar arriba de Evolución un mapa de las últimas 12 semanas, contando la actual, con un cuadrado por día: el día con una sesión de fuerza completa se pinta de un color, el día con solo una sesión de movilidad o de postura completa de otro más oscuro o más claro, y el día sin sesión queda vacío; hoy lleva un borde y los días que todavía no llegaron no se pintan. Arriba del mapa, EL SISTEMA DEBE decir cuántos días entrenó en esas 12 semanas. El mapa tiene una leyenda en texto y una descripción para el lector de pantalla con los días entrenados de cada semana, y no depende solo del color (REQ-F10-05). El mapa no cambia con el período elegido. `[SUPUESTO: 12 semanas y sin frases que comparen con la semana anterior, para no sumar mensajes que puedan leerse como reproche; lo confirma Mauro al verlo.]`
+
+#### TST-F10-024 · feliz
+Dado 3 sesiones de fuerza completas esta semana (lunes, miércoles y viernes), una de movilidad completa el martes de la semana pasada, y hoy viernes
+Cuando la persona abre Evolución
+Entonces ve un mapa de 12 columnas por 7 filas con esos 4 días pintados, el de movilidad con otro color, y hoy con un borde
+Y arriba dice "4 días entrenados en las últimas 12 semanas"
+Y el lector de pantalla oye cuántos días de fuerza y de movilidad tuvo cada semana con sesiones
+
+#### TST-F10-025 · negativo
+Dado una sesión abandonada, una sesión de hace 13 semanas y dos sesiones completas el mismo día
+Cuando la persona abre Evolución
+Entonces la abandonada y la de hace 13 semanas no se pintan, y el día con dos sesiones cuenta como 1 día entrenado
+Y el sábado y el domingo de esta semana, que todavía no llegaron, no se pintan ni cuentan
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

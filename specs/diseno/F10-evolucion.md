@@ -1,12 +1,12 @@
 ---
-version: 0.3.1
+version: 0.4.0
 ---
 
 # F10 · Evolución (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F10-evolucion.md`, PAR-21, PAR-24 y PAR-67. Gráficos en SVG propio, sin librería (D1, DES-D1-01). Lote 3 de la Fase 3.
 
-Changelog: 0.3.1 (2026-12-07) D80: series por grupo con el secundario a media serie. 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.0 (2026-12-07) DES-F10-04: mapa de constancia de 12 semanas (REQ-F10-11, reforma 7 de la propuesta de interfaz). 0.3.1 (2026-12-07) D80: series por grupo con el secundario a media serie. 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F10-01 · Datos de cada gráfico
 
@@ -41,6 +41,15 @@ Cubre: REQ-F10-07, REQ-F10-08, REQ-F10-09, REQ-F10-10
 - **Series por grupo:** `seriesPorGrupo(series, periodo, fichas)` cuenta las series con `calentamiento: false` y sin marca de revisión (DES-D2-04), y suma 1 al grupo principal de su ejercicio y 0,5 a cada secundario (DES-F4-07, D80); movilidad y postura suman solo a "Movilidad". Ejercicios propios: "Ejercicio propio". Se muestra como barras horizontales ordenadas de mayor a menor, cada una con el número escrito (coma decimal solo si hace falta) y la unidad "series", con la aclaración "el secundario cuenta media serie"; sin gráfico de línea.
 - **Historial:** `historialReciente(sesiones, series, periodo)` da las últimas 10 sesiones (fuerza, movilidad y postura) del período, de la más nueva a la más vieja: fecha, nombre del día (de la foto de la versión), minutos (`fin − inicio`, redondeado) o "se cerró sola" si `cerradaSola`, y ejercicios distintos. Tocar una fila despliega sus ejercicios con las series hechas (reps × carga o segundos), en la misma pantalla.
 - **Orden de la pantalla:** período, resumen, sesiones por semana, series por grupo, historial y, debajo, los gráficos de atributos, test por mes, carga y XP que ya estaban (DES-F10-01). Estados: sin sesiones nunca, período sin sesiones y cargando ("Cargando tu evolución…"); si la lectura falla, "No pudimos leer tus datos" con reintentar.
+
+## DES-F10-04 · Mapa de constancia
+
+Cubre: REQ-F10-11
+
+- `constancia(sesiones, ahoraEf, semanas = 12)` en `domain/evolucion.ts`: función pura que devuelve las semanas de lunes a domingo, de la más vieja a la actual, con sus 7 días. Cada día dice `tipo` ("fuerza" si hubo una sesión de fuerza completa; si no, "movilidad" si hubo una de movilidad o de postura completa; si no, `null`), `hoy` y `futuro`. Devuelve también `diasEntrenados` (días distintos con `tipo`, sin contar los futuros).
+- `src/features/evolucion/Constancia.tsx`: SVG con un cuadrado por día (columnas = semanas, filas = lunes a domingo) y las iniciales de los días a la izquierda. Fuerza en `--acento`, movilidad en `--acento` al 45 %, vacío en `--superficie-2`, hoy con borde `--texto`, futuro solo contorno. Debajo, la leyenda en texto.
+- Accesible: `role="img"` con el total en el `aria-label` y, aparte, una lista solo para lector de pantalla con una línea por semana con sesiones ("Semana del 30 nov: 3 días de fuerza").
+- `ResumenEvolucion` lo muestra antes del selector de período cuando hay alguna sesión. No depende del período. Sin librerías nuevas.
 
 ## Checklist
 
