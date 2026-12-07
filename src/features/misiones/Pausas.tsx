@@ -26,6 +26,8 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
   const [semanas, setSemanas] = useState(1);
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Lo que se acaba de guardar, dicho con texto: sin esto, declarar dos veces lo mismo parecía no hacer nada.
+  const [hecho, setHecho] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   // Terminar una pausa que ya corre devuelve la semana actual a la racha: se confirma con un aviso antes (D97).
   const [porTerminar, setPorTerminar] = useState<string | null>(null);
@@ -150,12 +152,19 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
         onSubmit={async (e) => {
           e.preventDefault();
           const p = { id: `pausa-${inicio}`, semanaDesde: inicio, semanaHasta: fin, motivo };
+          setHecho(null);
           const r = validar(p);
           if (!r.ok) return setError(r.motivo);
+          // La misma pausa otra vez (mismo comienzo y mismo final): no hay nada que guardar, y se dice.
+          const igual = pausas.find((o) => o.id === p.id && o.semanaHasta === fin && o.terminoAntes !== true);
+          if (igual !== undefined) return setError(`Ya tenés una pausa declarada del ${inicio} al ${fin}.`);
+          const cambia = pausas.some((o) => o.id === p.id);
           setError(null);
           setOcupado(true);
           try {
             await alDeclarar(p);
+            setHecho(`${cambia ? "Pausa cambiada" : "Pausa declarada"}: del ${inicio} al ${fin}.`);
+            setMotivo("");
           } catch (e) {
             // La regla se vuelve a revisar al guardar (p. ej. cambió la semana con la pantalla abierta): se dice por qué.
             const motivo = (e as { motivo?: unknown } | null)?.motivo;
@@ -169,7 +178,16 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
           <legend className="pausa-leyenda">Empieza</legend>
           {INICIOS.map((texto, i) => (
             <label key={texto} className="chip-opcion">
-              <input type="radio" name={nombreInicio} checked={desde === i} onChange={() => setDesde(i)} />
+              <input
+                type="radio"
+                name={nombreInicio}
+                checked={desde === i}
+                onChange={() => {
+                  setDesde(i);
+                  setError(null);
+                  setHecho(null);
+                }}
+              />
               <span>{texto}</span>
             </label>
           ))}
@@ -218,6 +236,7 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
         <button type="submit" className="primario ancho-completo" disabled={ocupado}>
           Declarar pausa
         </button>
+        {hecho !== null && <p role="status">{hecho}</p>}
       </form>
     </section>
   );
