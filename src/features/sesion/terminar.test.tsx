@@ -1,4 +1,4 @@
-// REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07
+// REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -110,6 +110,22 @@ describe("terminar la sesión (REQ-F5-09)", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Sesión completa");
     expect(screen.getByRole("link", { name: "Ver mi evolución" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Volver al plan" })).toBeInTheDocument();
+  });
+
+  it("TST-F5-048 el resumen es una ventana modal con foco adentro que no se cierra con Escape ni tocando el fondo", async () => {
+    const r = resumirSesion(plan(5), todas(5, 3));
+    const { container } = render(<Resumen datos={{ ...r, cuenta: "series", nombres: {}, proximas: [] }} />);
+    const ventana = screen.getByRole("dialog", { name: "Sesión terminada" });
+    expect(ventana).toHaveAttribute("aria-modal", "true");
+    await waitFor(() => expect(ventana).toHaveFocus());
+    fireEvent.keyDown(ventana, { key: "Escape" });
+    const fondo = container.querySelector(".ventana-fondo") as HTMLElement;
+    fireEvent.click(fondo);
+    expect(screen.getByRole("dialog", { name: "Sesión terminada" })).toBeInTheDocument();
+    const enlace = screen.getByRole("link", { name: "Volver al plan" });
+    enlace.focus();
+    fireEvent.keyDown(enlace, { key: "Tab" });
+    expect(ventana.contains(document.activeElement)).toBe(true);
   });
 
   it("TST-F5-020 una sesión empezada el martes a las 23:50 y terminada el miércoles a las 00:40 figura el martes", async () => {
@@ -278,6 +294,34 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Desmarcar: Ejercicio 0" }));
     await waitFor(() => expect(screen.getByText("Hechos: 0 de 6")).toBeInTheDocument());
     expect((await db.sesiones.get("ses-mov"))?.marcasHecho).toEqual([]);
+  });
+
+  it("TST-F5-049 'Listo' marca el ejercicio actual como hecho y muestra el siguiente, con la barra en 1 de 6", async () => {
+    await abrir();
+    const tarjeta = () => screen.getByRole("article", { name: "Ejercicio actual" });
+    expect(tarjeta()).toHaveTextContent("Ejercicio 1 de 6");
+    expect(tarjeta()).toHaveTextContent("Ejercicio 0");
+    fireEvent.click(screen.getByRole("button", { name: "Listo: Ejercicio 0" }));
+    await waitFor(() => expect(tarjeta()).toHaveTextContent("Ejercicio 2 de 6"));
+    expect(tarjeta()).toHaveTextContent("Ejercicio 1");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "6");
+    expect((await db.sesiones.get("ses-mov"))?.marcasHecho).toEqual([pasos[0]?.clave]);
+  });
+
+  it("TST-F5-050 'Pasar' sigue al siguiente sin marcarlo y la sesión queda incompleta con 5 de 6", async () => {
+    await abrir();
+    fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 0" }));
+    await waitFor(() =>
+      expect(screen.getByRole("article", { name: "Ejercicio actual" })).toHaveTextContent("Ejercicio 1"),
+    );
+    for (const p of pasos.slice(1)) fireEvent.click(screen.getByRole("button", { name: `Listo: ${p.nombre}` }));
+    await waitFor(() => expect(screen.getByText("Hechos: 5 de 6")).toBeInTheDocument());
+    expect(screen.queryByRole("article", { name: "Ejercicio actual" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(await screen.findByText(/Sesión incompleta: 5 de 6 ejercicios/)).toBeInTheDocument();
+    expect((await db.sesiones.get("ses-mov"))?.estado).toBe("incompleta");
+    expect((await db.sesiones.get("ses-mov"))?.marcasHecho).not.toContain(pasos[0]?.clave);
   });
 });
 

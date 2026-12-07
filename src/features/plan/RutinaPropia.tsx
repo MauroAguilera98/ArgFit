@@ -1,4 +1,4 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o en blanco, días con nombre y grupos musculares,
 // panel para añadir ejercicios sin salir y resumen fijo con "Guardar rutina". La UI muestra y pide; las reglas están en
 // `domain/creadorRutina.ts` y `domain/rutinaPropia.ts`. No pregunta los días de la semana: una rutina nueva usa los propuestos.
@@ -45,6 +45,7 @@ import {
 import type { Confirmacion, EjercicioDeRutina, EjercicioPropio } from "../../domain/tipos";
 import { IconoAtencion, IconoFlechaAbajo, IconoFlechaArriba, IconoTacho } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
+import { Ventana } from "../../ui/Ventana";
 import { ErrorEmpezar } from "./MisRutinas";
 import { PanelEjercicios } from "./PanelEjercicios";
 
@@ -272,37 +273,41 @@ export function RutinaPropia({
   if (guardada) {
     const activa = activaAlGuardar || empezada;
     return (
-      <main className="creador creador-confirmacion">
-        <h1>Rutina guardada</h1>
-        <p role="status">
-          {activa ? "Listo: es tu plan activo desde la próxima sesión." : "Listo: se guardó. Tu plan activo no cambió."}
-        </p>
-        {fallo && (
-          <p role="alert">
-            <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+      <Ventana idTitulo="titulo-rutina-guardada">
+        <div className="creador creador-confirmacion">
+          <h1 id="titulo-rutina-guardada">Rutina guardada</h1>
+          <p role="status">
+            {activa
+              ? "Listo: es tu plan activo desde la próxima sesión."
+              : "Listo: se guardó. Tu plan activo no cambió."}
           </p>
-        )}
-        {falloEmpezar !== null && (
-          <p role="alert">
-            <strong>{falloEmpezar}</strong>
+          {fallo && (
+            <p role="alert">
+              <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+            </p>
+          )}
+          {falloEmpezar !== null && (
+            <p role="alert">
+              <strong>{falloEmpezar}</strong>
+            </p>
+          )}
+          {!activa && alEmpezar !== undefined && (
+            <p>
+              <button type="button" className="primario" disabled={guardando} onClick={() => void empezar()}>
+                Empezar esta rutina
+              </button>
+            </p>
+          )}
+          <p className="creador-confirmacion-acciones">
+            <Link href="/" className="boton-enlace primario">
+              Ir a mi plan
+            </Link>
+            <Link href="/plan/rutinas" className="boton-enlace">
+              Volver a Mis rutinas
+            </Link>
           </p>
-        )}
-        {!activa && alEmpezar !== undefined && (
-          <p>
-            <button type="button" className="primario" disabled={guardando} onClick={() => void empezar()}>
-              Empezar esta rutina
-            </button>
-          </p>
-        )}
-        <p className="creador-confirmacion-acciones">
-          <Link href="/" className="boton-enlace primario">
-            Ir a mi plan
-          </Link>
-          <Link href="/plan/rutinas" className="boton-enlace">
-            Volver a Mis rutinas
-          </Link>
-        </p>
-      </main>
+        </div>
+      </Ventana>
     );
   }
 
@@ -378,7 +383,6 @@ export function RutinaPropia({
               {DIVISIONES.map((d) => (
                 <button key={d.id} type="button" aria-pressed={division?.id === d.id} onClick={() => elegirDivision(d)}>
                   <span>{d.nombre}</span>
-                  <small>{plural(d.dias.length, "día", "días")}</small>
                 </button>
               ))}
             </div>

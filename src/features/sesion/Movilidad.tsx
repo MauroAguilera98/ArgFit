@@ -1,6 +1,6 @@
-// REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TASK-F5-02
-// Movilidad, postura, calentamiento y cierre (DES-F5-02): una lista de ejercicios con su tiempo y una marca de hecho por
-// ejercicio (1 toque), guardada en la sesión. La sesión de movilidad queda completa si se marcan todos.
+// REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09
+// Movilidad, postura, calentamiento y cierre (DES-F5-02): un ejercicio por vez con "Listo" y "Pasar" (D86), y la lista
+// completa con una marca de hecho por ejercicio (1 toque), guardada en la sesión. Queda completa si se marcan todos.
 import { useRef, useState } from "react";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Sesion } from "../../domain/tipos";
@@ -73,6 +73,10 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios }: Props) {
   const [resumen, setResumen] = useState<DatosResumen | null>(null);
   const [fallo, setFallo] = useState(false);
   const { hechas, planificadas } = resumirMarcas(pasos, marcas);
+  // Los que se pasaron en esta pantalla: no se marcan ni se guardan, solo se salta al siguiente (D86).
+  const [pasados, setPasados] = useState<string[]>([]);
+  const actual = pasos.find((p) => !marcas.includes(p.clave) && !pasados.includes(p.clave));
+  const resueltos = pasos.filter((p) => marcas.includes(p.clave) || pasados.includes(p.clave)).length;
 
   // La lista vigente va en una referencia: dos toques seguidos parten de lo último tocado, no de lo último dibujado.
   const vigentes = useRef<string[]>(sesion.marcasHecho);
@@ -107,13 +111,62 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios }: Props) {
       <p role="status">
         Hechos: {hechas} de {planificadas}
       </p>
-      <ListaMarcable
-        titulo="Ejercicios"
-        pasos={pasos}
-        marcas={marcas}
-        soloLectura={!duena}
-        alMarcar={(c) => void alternar(c)}
-      />
+      <div
+        className="barra-pregunta"
+        role="progressbar"
+        aria-label="Avance de la serie"
+        aria-valuemin={0}
+        aria-valuemax={pasos.length}
+        aria-valuenow={resueltos}
+      >
+        <span
+          className="barra-pregunta-relleno"
+          style={{ width: `${pasos.length > 0 ? (resueltos / pasos.length) * 100 : 0}%` }}
+        />
+      </div>
+      {actual !== undefined ? (
+        <article className="tarjeta paso-movilidad" aria-label="Ejercicio actual">
+          <p className="paso-movilidad-numero">
+            Ejercicio {resueltos + 1} de {pasos.length}
+          </p>
+          <h2 className="paso-movilidad-texto">{actual.nombre}</h2>
+          <p className="texto-suave paso-movilidad-texto">{actual.segundos} s</p>
+          <div className="paso-movilidad-acciones">
+            <button
+              type="button"
+              className="paso-movilidad-boton"
+              style={boton}
+              disabled={!duena}
+              aria-label={`Pasar: ${actual.nombre}`}
+              onClick={() => setPasados((x) => [...x, actual.clave])}
+            >
+              Pasar
+            </button>
+            <button
+              type="button"
+              className="primario paso-movilidad-boton"
+              style={boton}
+              disabled={!duena}
+              aria-label={`Listo: ${actual.nombre}`}
+              onClick={() => void alternar(actual.clave)}
+            >
+              Listo
+            </button>
+          </div>
+        </article>
+      ) : (
+        <p role="note">Ya resolviste todos los ejercicios. Tocá Terminar para cerrar la sesión.</p>
+      )}
+      <details>
+        <summary className="desplegable">Ver todos los ejercicios</summary>
+        <ListaMarcable
+          titulo="Ejercicios"
+          pasos={pasos}
+          marcas={marcas}
+          soloLectura={!duena}
+          alMarcar={(c) => void alternar(c)}
+        />
+      </details>
       {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
       <p>
         <button

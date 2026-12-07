@@ -1,4 +1,4 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -109,6 +109,13 @@ describe("crear desde una división o en blanco (REQ-F4-20)", () => {
     expect(opciones).toHaveLength(DIVISIONES.length);
     elegir("En blanco");
     expect(secciones()).toHaveLength(1);
+  });
+
+  it("TST-F4-091 las tarjetas de división no dicen cuántos días tienen", () => {
+    montar();
+    const opciones = within(screen.getByRole("group", { name: "¿Cómo querés empezar?" })).getAllByRole("button");
+    for (const o of opciones) expect(o).not.toHaveTextContent(/\d+ días?/);
+    expect(screen.getByRole("button", { name: /^Empuje, tirón y pierna/ })).toBeInTheDocument();
   });
 
   it("TST-F4-057 cambiar de división con 2 ejercicios que se pierden avisa y pide confirmar; si cancela, sigue igual", () => {
@@ -438,6 +445,24 @@ describe("resumen fijo y guardar (REQ-F4-23)", () => {
     abrirPanel(1);
     anadir("Press banca con barra");
     expect(resumen).toHaveTextContent(/1 día · 2 ejercicios · 2 grupos/);
+  });
+
+  it("TST-F4-084 al guardar, la confirmación es una ventana modal con el título, el foco adentro y Tab que no sale", async () => {
+    const alGuardar = vi.fn().mockResolvedValue(undefined);
+    montar({ inicial: quince(), alGuardar });
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "Resumen de la rutina" })).getByRole("button", {
+        name: "Guardar rutina",
+      }),
+    );
+    const ventana = await screen.findByRole("dialog", { name: "Rutina guardada" });
+    expect(ventana).toHaveAttribute("aria-modal", "true");
+    await waitFor(() => expect(ventana).toHaveFocus());
+    const ultimo = within(ventana).getByRole("link", { name: "Volver a Mis rutinas" });
+    ultimo.focus();
+    fireEvent.keyDown(ultimo, { key: "Tab" });
+    expect(ventana.contains(document.activeElement)).toBe(true);
+    expect(within(ventana).getByRole("link", { name: "Ir a mi plan" })).toBeInTheDocument();
   });
 
   it("TST-F4-063 sin nombre y con un día vacío marca el error junto al nombre y junto al día, lleva el foco al nombre y no guarda", async () => {

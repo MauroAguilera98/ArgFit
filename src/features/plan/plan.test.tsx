@@ -1,3 +1,4 @@
+// REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-16 · TST-F4-078 · TST-F4-079 · TASK-F4-06
 // REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06 · REQ-F4-12 · REQ-F4-13 · REQ-F4-24 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-074 · TST-F4-075 · TST-F4-076 · TST-F4-077 · TASK-F4-12
 // @vitest-environment jsdom
@@ -133,14 +134,10 @@ describe("rutina propia: reemplazo y guardado con bloqueos (REQ-F6-05)", () => {
 });
 
 describe("enlace a la rutina propia (REQ-F4-19)", () => {
-  it("TST-F4-055 con una rutina propia, 'Mi rutina propia' lleva a Mis rutinas; con una plantilla, al creador", () => {
+  it("TST-F4-055 el Plan ya no repite 'Mi rutina propia': crear y editar rutinas se hace en Mis rutinas (D85)", () => {
     verPlan(datos());
-    expect(screen.getByRole("link", { name: "Mi rutina propia" })).toHaveAttribute("href", "/plan/rutinas");
-    cleanup();
-    const d = datos();
-    if (d.vigente === null) throw new Error("falta el plan de prueba");
-    verPlan({ ...d, vigente: { ...d.vigente, origen: "plantilla" } });
-    expect(screen.getByRole("link", { name: "Mi rutina propia" })).toHaveAttribute("href", "/plan/rutina");
+    expect(screen.queryByRole("link", { name: "Mi rutina propia" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Atajos" })).toBeNull();
   });
 });
 
@@ -484,13 +481,45 @@ describe("elegir el tipo de rutina (REQ-F4-12, REQ-F4-13, D71)", () => {
   });
 });
 
+describe("pestañas fijas (REQ-F4-26, D85)", () => {
+  it("TST-F4-089 las pestañas del plan y de Mi perfil quedan fijas justo debajo del encabezado", () => {
+    expect(css).toMatch(/\.secciones\s*\{[^}]*position:\s*sticky[^}]*top:\s*var\(--alto-encabezado\)/);
+    expect(css).toMatch(/\.encabezado\s*\{[^}]*min-height:\s*var\(--alto-encabezado\)/);
+  });
+
+  it("TST-F4-090 las pestañas fijas tienen fondo opaco y quedan por debajo del encabezado", () => {
+    const reglas = (sel: RegExp) => [...css.matchAll(sel)].map((m) => m[1]).join(" ");
+    const secciones = reglas(/\.secciones\s*\{([^}]*)\}/g);
+    const encabezado = reglas(/\.encabezado\s*\{([^}]*)\}/g);
+    expect(secciones).toMatch(/background:\s*var\(--fondo\)/);
+    const z = (b: string) => Number(/z-index:\s*(\d+)/.exec(b)?.[1]);
+    expect(z(secciones)).toBeLessThan(z(encabezado));
+    expect(z(secciones)).toBeGreaterThan(0);
+  });
+});
+
+describe("Seguir con el personaje ya visto (REQ-F4-15, D85)", () => {
+  it("TST-F4-086 con todo hecho y el personaje ya visto, 'Seguir' no aparece", () => {
+    expect(pasoSiguiente(true, false, true, "terminada", true)).toBeNull();
+    expect(pasoSiguiente(true, false, true, null, true)).toBeNull();
+  });
+
+  it("TST-F4-087 sin haber visto el personaje, 'Seguir' lo ofrece; con sesión pendiente o sin test sigue ofreciendo eso primero", () => {
+    expect(pasoSiguiente(true, false, true, null, false)).toEqual({
+      href: "/personaje",
+      texto: "Seguir: ver mi personaje",
+    });
+    expect(pasoSiguiente(true, true, true, null, true)?.href).toBe("/sesion");
+    expect(pasoSiguiente(true, false, false, null, true)?.href).toBe("/evaluacion");
+  });
+});
+
 describe("atajos como tarjetas (REQ-F4-24, D71)", () => {
-  it("TST-F4-076 con plan ve las tres tarjetas-botón con ícono, título y explicación, y cada una lleva a su pantalla", () => {
+  it("TST-F4-076 con plan ve la tarjeta-botón de movilidad con ícono, título y explicación, y lleva a su pantalla; los tests ya no están en el Plan", () => {
     verPlan(datos());
+    expect(screen.queryByRole("link", { name: "Test de movilidad y postura" })).toBeNull();
     const destinos = {
       "Hacer una sesión de movilidad": "/sesion/movilidad",
-      "Mi rutina propia": "/plan/rutinas",
-      "Test de movilidad y postura": "/evaluacion",
     };
     for (const [titulo, href] of Object.entries(destinos)) {
       const a = screen.getByRole("link", { name: titulo });

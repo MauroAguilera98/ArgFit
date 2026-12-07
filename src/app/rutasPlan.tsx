@@ -1,6 +1,7 @@
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13
 // Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
+
 import { useLiveQuery } from "dexie-react-hooks";
 import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
 import { Link, useSearch } from "wouter";
@@ -35,6 +36,7 @@ import type { DiaLogico, EjercicioPropio, Perfil, TestFisico } from "../domain/t
 import { pantalla } from "../features/estilos";
 import { ErrorEmpezar, MisRutinas, TEXTO_SESION_HOY } from "../features/plan/MisRutinas";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
+import { personajeVisto } from "./personajeVisto";
 
 // El creador y su panel pesan: se bajan al abrirlos y quedan en el caché del service worker (PAR-62, 200 KB de JS inicial).
 const RutinaPropia = lazy(() => import("../features/plan/RutinaPropia").then((m) => ({ default: m.RutinaPropia })));
@@ -215,6 +217,7 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
         propios: d.propios,
         ahora: horaEfectiva(Date.now(), d.maxAhora),
         sesionDeHoy: d.sesionHoy,
+        personajeVisto: personajeVisto(),
         semanaActual: semanaDelPlan(hechos, d.vigente?.plan.diasSemana ?? null, horaEfectiva(Date.now(), d.maxAhora)),
         diasHechos: diasConSesionHecha(hechos, horaEfectiva(Date.now(), d.maxAhora)),
         diasMovilidadHechos:

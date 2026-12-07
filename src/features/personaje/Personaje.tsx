@@ -1,3 +1,4 @@
+// REQ-F7-10 · REQ-F4-24 · TST-F4-088 · TASK-F4-14
 // REQ-F7-14 · TST-F7-035 · TST-F7-037 · TASK-F7-02
 // REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
 // REQ-F7-11 · TST-F7-028 · TST-F7-029 · TASK-F7-01 · TASK-D4-22
@@ -5,8 +6,12 @@
 // Pantalla de personaje (DES-D1-06): nivel, XP actual y la que falta, y los 5 atributos con puntaje y rango en texto (no solo
 // en color). Cada número trae de dónde sale (la regla y los datos de la última medida). No calcula nada: muestra lo que
 // devuelve `personajeDe`.
+import { useEffect } from "react";
+import { marcarPersonajeVisto } from "../../app/personajeVisto";
 import type { ResistenciaProvisoria } from "../../domain/atributos";
 import type { Personaje as DatosPersonaje } from "../../domain/personaje";
+import { Atajo } from "../../ui/Atajo";
+import { IconoPulso } from "../../ui/Iconos";
 import { lista, pantalla } from "../estilos";
 
 const TEXTO_PROVISORIO = {
@@ -22,6 +27,8 @@ export function Personaje({
   /** Lo que devuelve `resistencia(tests).provisorio` (REQ-F7-07, D77): la prueba que sí se midió, o null. */
   resistenciaProvisoria?: ResistenciaProvisoria;
 }) {
+  // Ver esta pantalla basta para que "Seguir" del plan deje de ofrecerla (D85).
+  useEffect(() => marcarPersonajeVisto(), []);
   return (
     <main style={pantalla}>
       <h1>Tu personaje</h1>
@@ -44,7 +51,7 @@ export function Personaje({
         />
         {p.explicacion.length > 0 && (
           <details>
-            <summary className="pista">¿De dónde sale tu XP?</summary>
+            <summary className="desplegable pista">¿De dónde sale tu XP?</summary>
             <ul style={lista}>
               {p.explicacion.map((t) => (
                 <li key={t}>{t}</li>
@@ -84,7 +91,7 @@ export function Personaje({
                 aria-label={`${a.nombre}: ${a.puntaje === null ? "sin medir" : `${a.puntaje} de 100`}`}
               />
               <details>
-                <summary className="pista">¿De dónde sale medir {a.nombre}?</summary>
+                <summary className="desplegable pista">¿De dónde sale medir {a.nombre}?</summary>
                 <p>{a.regla}</p>
                 {a.datos.length > 0 && (
                   <ul style={lista}>
@@ -100,6 +107,14 @@ export function Personaje({
           ))}
         </ul>
       </section>
+      <nav aria-label="Tests" className="atajos">
+        <Atajo
+          href="/evaluacion"
+          icono={<IconoPulso />}
+          titulo="Test de movilidad y postura"
+          texto="Medí cómo estás para armar tu calentamiento."
+        />
+      </nav>
     </main>
   );
 }

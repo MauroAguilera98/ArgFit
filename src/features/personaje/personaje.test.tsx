@@ -1,3 +1,4 @@
+// REQ-F4-24 · TST-F4-088 · TST-F7-043 · TASK-F4-14
 // REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
 // REQ-F7-07 · TST-F7-041 · TST-F7-042 · TASK-F7-04
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
@@ -6,6 +7,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { personajeVisto } from "../../app/personajeVisto";
 import { puntajeDeTest, resistencia } from "../../domain/atributos";
 import { festejoPendiente, fusionarMarca, type HechosPersonaje, marcaDe, personajeDe } from "../../domain/personaje";
 import { factorSexo } from "../../domain/progresion/inicial";
@@ -122,6 +124,29 @@ describe("de dónde sale cada número (REQ-F7-10)", () => {
     puntajes: [
       { id: "fuerza:2026-11-30", atributo: "fuerza", diaLogico: "2026-11-30", fecha: HOY, puntaje: 55, datos: {} },
     ],
+  });
+
+  it("TST-F7-043 la pista de cada atributo usa el mismo desplegable que la explicación del RIR", () => {
+    const p = personajeDe(conFuerza55(), HOY);
+    render(<Personaje personaje={p} />);
+    for (const a of p.atributos) {
+      expect(screen.getByText(`¿De dónde sale medir ${a.nombre}?`)).toHaveClass("desplegable");
+    }
+    expect(css).toMatch(/summary\.desplegable\s*\{[^}]*min-height:\s*44px/);
+  });
+
+  it("TST-F4-088 Mi perfil ofrece el 'Test de movilidad y postura' como tarjeta-botón que lleva a /evaluacion", () => {
+    render(<Personaje personaje={personajeDe(conFuerza55(), HOY)} />);
+    const a = screen.getByRole("link", { name: "Test de movilidad y postura" });
+    expect(a).toHaveAttribute("href", "/evaluacion");
+    expect(a).toHaveClass("atajo");
+  });
+
+  it("TST-F4-088 ver el personaje marca que ya se vio (para que 'Seguir' no lo ofrezca de nuevo)", () => {
+    localStorage.clear();
+    expect(personajeVisto()).toBe(false);
+    render(<Personaje personaje={personajeDe(conFuerza55(), HOY)} />);
+    expect(personajeVisto()).toBe(true);
   });
 
   it("TST-F7-039 cada atributo ofrece '¿De dónde sale medir X?' y el nivel '¿De dónde sale tu XP?'", () => {
