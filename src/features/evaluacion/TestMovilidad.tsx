@@ -1,9 +1,9 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-002 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-018 · TST-F3-025 · TST-F3-026 · TASK-F3-01 · TASK-F3-04 · TASK-D4-10
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-002 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-018 · TST-F3-025 · TST-F3-026 · TASK-F3-01 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33
 // Recorrido de un test por mediciones (DES-F3-01): una pantalla por medición con la imagen guía, los puntajes como botones
 // de 44 px y el recordatorio de parar ante dolor. Cada "Seguir" guarda esa medición; al volver se retoma en la primera sin
 // valor. Se puede saltear una pantalla o terminar después: ningún test es obligatorio.
 import { useState } from "react";
-import { guiaDe, tieneMarcas } from "../../catalogo/guias";
+import { guiaDe, objetivoDe, tieneMarcas } from "../../catalogo/guias";
 import { PRUEBAS_MOVILIDAD, type Prueba, type TipoTest } from "../../data/tests";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { TestFisico } from "../../domain/tipos";
@@ -35,6 +35,7 @@ export function Recorrido({ titulo, tipo, pruebas, test, alMedir, alTerminar, al
   const actual = pruebas.find((p) => typeof test?.valores[p.clave] !== "number" && !saltadas.includes(p.clave));
   const numero = actual === undefined ? pruebas.length : pruebas.indexOf(actual) + 1;
   const guia = actual === undefined ? undefined : guiaDe(tipo, actual.clave);
+  const objetivo = actual === undefined ? undefined : objetivoDe(tipo, actual.clave);
 
   async function seguir() {
     if (actual === undefined || guardando) return;
@@ -92,9 +93,19 @@ export function Recorrido({ titulo, tipo, pruebas, test, alMedir, alTerminar, al
         {guia !== undefined && <IlustracionEjercicio nombre={`Imagen guía: ${actual.consigna}`} ilustracion={guia} />}
         <figcaption>
           {actual.consigna}
-          {guia !== undefined && tieneMarcas(guia) && " Cada marca azul señala dónde empieza un puntaje."}
+          {tieneMarcas(tipo, actual.clave) && " Cada punto azul marca dónde empieza el puntaje que tiene al lado."}
         </figcaption>
       </figure>
+      {objetivo !== undefined && (
+        <div>
+          <p>
+            <strong>Qué mide:</strong> {objetivo.mide}
+          </p>
+          <p>
+            <strong>Qué buscás ver:</strong> {objetivo.buscas}
+          </p>
+        </div>
+      )}
       <p role="note">
         <strong>{RECORDATORIO_DOLOR}.</strong>
       </p>

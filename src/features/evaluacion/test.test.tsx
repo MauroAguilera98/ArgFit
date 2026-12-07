@@ -1,9 +1,9 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { guiaDe } from "../../catalogo/guias";
+import { guiaDe, OBJETIVOS_POSTURA } from "../../catalogo/guias";
 import { MEDICIONES_MOVILIDAD, MEDICIONES_POSTURA, PRUEBAS_MOVILIDAD, PRUEBAS_POSTURA } from "../../data/tests";
 import { AVISO_SIN_TEST, armarCalentamiento } from "../../domain/calentamiento";
 import type { TestFisico } from "../../domain/tipos";
@@ -66,18 +66,32 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
       expect(guias).toHaveLength(1);
       expect(guias[0]?.getAttribute("aria-label")).toContain(`Imagen guía: ${consigna}`);
       expect(guias[0]?.querySelector("svg")).not.toBeNull();
+      // La marca se dibuja de verdad, y la leyenda de los puntos solo aparece donde hay puntos.
+      const conPuntos = /^(hombros|isquiotibiales)_/.test(clave);
+      expect(
+        guias[0]?.querySelector(conPuntos ? '[data-marca="puntaje"]' : '[data-marca="aro"]'),
+        clave,
+      ).not.toBeNull();
+      expect(screen.queryByText(/Cada punto azul marca dónde empieza el puntaje/) !== null, clave).toBe(conPuntos);
+      expect(screen.queryByText("Qué mide:")).toBeNull();
       for (const camino of guias[0]?.querySelectorAll("path") ?? [])
         expect(camino.getAttribute("d")).not.toMatch(/NaN|Infinity/);
       cleanup();
     }
-    // Los dos lados de una zona comparten la guía; hombros e isquiotibiales traen las 4 marcas de puntaje.
+    // Los dos lados de una zona comparten la guía.
     expect(guiaDe("movilidad", "hombros_izq")).toBe(guiaDe("movilidad", "hombros_der"));
-    for (const zona of ["hombros_izq", "isquiotibiales_izq"]) {
-      const guia = guiaDe("movilidad", zona);
-      expect(
-        guia?.equipo?.filter((e) => e.tipo === "tabla"),
-        zona,
-      ).toHaveLength(4);
+    // D104: hombros e isquiotibiales traen un punto por puntaje, numerados de 1 a 4; las demás, un aro.
+    for (const clave of MEDICIONES_MOVILIDAD) {
+      const equipo = guiaDe("movilidad", clave)?.equipo ?? [];
+      const numeros = equipo.flatMap((e) => (e.tipo === "puntaje" ? [e.numero] : []));
+      const aros = equipo.filter((e) => e.tipo === "aro");
+      if (/^(hombros|isquiotibiales)_/.test(clave)) {
+        expect(numeros, clave).toEqual([1, 2, 3, 4]);
+        expect(aros, clave).toHaveLength(0);
+      } else {
+        expect(numeros, clave).toEqual([]);
+        expect(aros, clave).toHaveLength(1);
+      }
     }
     expect(guiaDe("movilidad", "codos_izq")).toBeUndefined();
   });
@@ -101,6 +115,17 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
       expect(screen.getByRole("img").getAttribute("aria-label")).toContain(
         `Imagen guía: ${PRUEBAS_POSTURA[n]?.consigna ?? ""}`,
       );
+      // D104: un aro sobre lo que hay que mirar, y debajo qué mide el ítem y qué se busca ver.
+      expect(
+        guia?.equipo?.filter((e) => e.tipo === "aro"),
+        MEDICIONES_POSTURA[n],
+      ).toHaveLength(1);
+      expect(screen.getByRole("img").querySelector('[data-marca="aro"]')).not.toBeNull();
+      const objetivo = OBJETIVOS_POSTURA[MEDICIONES_POSTURA[n] as string];
+      expect(objetivo, MEDICIONES_POSTURA[n]).toBeDefined();
+      expect(screen.getByText("Qué mide:").parentElement).toHaveTextContent(objetivo?.mide ?? "?");
+      expect(screen.getByText("Qué buscás ver:").parentElement).toHaveTextContent(objetivo?.buscas ?? "?");
+      expect(screen.queryByText(/Cada punto azul/)).toBeNull();
       cleanup();
     }
     // La clave "hombros" existe en los dos tests y no se cruzan.

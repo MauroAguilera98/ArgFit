@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · DES-D4-06
+// REQ-F2-10 · REQ-F3-02 · TST-F2-021 · TST-F2-023 · TST-F3-004 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · TASK-D4-33 · DES-D4-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -120,5 +120,36 @@ describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
     const [a, b] = bandas.map((p) => p.getAttribute("d") ?? "");
     expect(a?.split(" L")[0]).toBe(b?.split(" L")[0]);
     expect(a).not.toBe(b);
+  });
+
+  it("TST-F3-004 el aro de las guías acompaña a la figura y el punto de puntaje lleva su número (D104)", () => {
+    const pose = { cadera: [72, 73], tronco: 180, brazo: { a: [2, 2] }, pierna: { a: [0, 0] } } as const;
+    const { container } = render(
+      <IlustracionEjercicio
+        nombre="Imagen guía"
+        ilustracion={{
+          inicio: { ...pose, cabeza: 154 },
+          final: { ...pose, cabeza: 190 },
+          equipo: [
+            { tipo: "aro", en: "cabeza", radio: 12 },
+            { tipo: "puntaje", en: [120, 30], rotulo: [129, 30], numero: 3 },
+          ],
+        }}
+      />,
+    );
+    const quietas = [...screen.getByTestId("ilustracion-quieta").querySelectorAll("svg")];
+    const aros = quietas.map((svg) => svg.querySelector('circle[data-marca="aro"]'));
+    // Un aro por posición, fino y sin relleno, en un lugar distinto porque la cabeza se movió.
+    expect(aros[0]?.getAttribute("fill")).toBe("none");
+    expect(aros[0]?.getAttribute("stroke")).toBe("var(--acento)");
+    expect(Number(aros[0]?.getAttribute("stroke-width"))).toBeLessThan(2);
+    expect(Number(aros[0]?.getAttribute("cx"))).toBeGreaterThan(Number(aros[1]?.getAttribute("cx")));
+    // El punto de puntaje queda quieto y trae su número.
+    const puntos = quietas.map((svg) => svg.querySelector('[data-marca="puntaje"]'));
+    expect(puntos[0]?.querySelector("text")?.textContent).toBe("3");
+    expect(puntos[0]?.querySelector("circle")?.getAttribute("cx")).toBe(
+      puntos[1]?.querySelector("circle")?.getAttribute("cx"),
+    );
+    for (const c of container.querySelectorAll("circle")) expect(c.getAttribute("cx")).not.toMatch(/NaN/);
   });
 });
