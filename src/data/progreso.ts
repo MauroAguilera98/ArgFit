@@ -17,7 +17,7 @@ import { hayCorteDolor } from "../domain/progresion/bajadas";
 import { ZONA_OTRA, zonasDolorNoDeclaradas, zonasDolorVigentes } from "../domain/progresion/zonas";
 import { sugerirRetest } from "../domain/retest";
 import { terminarPausaAntes, validarPausa } from "../domain/semana";
-import { diaLogico, diasEntre, horaEfectiva, sumarDias } from "../domain/tiempo";
+import { diaLogico, diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import type { DiaLogico, Instante, Pausa } from "../domain/tipos";
 import type { MisionCumplida } from "../domain/xp";
 import type { ArgFitDb } from "./db";
@@ -329,6 +329,8 @@ export class ErrorPausa extends Error {
   }
 }
 
+export const MOTIVO_CAMBIO_DE_SEMANA = "Cambió la semana desde que abriste esta pantalla.";
+
 /** Declara una pausa: la valida con la regla de dominio y la guarda (el mismo id escribe la misma fila). */
 export function guardarPausa(
   db: ArgFitDb,
@@ -343,9 +345,19 @@ export function guardarPausa(
   });
 }
 
-/** Terminar antes cierra la pausa al final de la semana actual; una que no empezó se cancela entera. */
-export function terminarPausa(db: ArgFitDb, generacion: number, id: string, ahora: Instante): Promise<void> {
+/** Terminar una pausa la termina ya (D97, `terminarPausaAntes`): la semana actual deja de estar en pausa. */
+export function terminarPausa(
+  db: ArgFitDb,
+  generacion: number,
+  id: string,
+  ahora: Instante,
+  /** La semana que mostraba la pantalla cuando ofreció terminar o cancelar. */
+  semanaVista?: DiaLogico,
+): Promise<void> {
   return escribir(db, [db.pausas], { generacion }, async () => {
+    // Si la semana cambió con la pantalla abierta, lo que se ofreció ya no vale (un "Cancelar" sin aviso podría sacar
+    // de la pausa una semana que ya corre): no se toca nada y la pantalla se vuelve a dibujar.
+    if (semanaVista !== undefined && semanaDe(ahora) !== semanaVista) throw new ErrorPausa(MOTIVO_CAMBIO_DE_SEMANA);
     const p = await db.pausas.get(id);
     if (p === undefined) return;
     const nueva = terminarPausaAntes(p, ahora);

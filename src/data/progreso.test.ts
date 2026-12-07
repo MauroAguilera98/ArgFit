@@ -1,4 +1,4 @@
-// REQ-F11-02 · REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F7-031 · TST-F11-002 · TST-F11-003 · TST-F5-017 · TST-F8-017 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01
+// REQ-F11-02 · REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F7-031 · TST-F11-002 · TST-F11-003 · TST-F5-017 · TST-F8-017 · TST-F8-028 · TST-F8-029 · REQ-F8-06 · TASK-D3-11 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
@@ -11,9 +11,12 @@ import {
   asegurarMisionesDelDia,
   cerrarAvisos,
   guardarChequeoDescanso,
+  guardarPausa,
   leerAvisos,
   leerHechos,
+  MOTIVO_CAMBIO_DE_SEMANA,
   marcarMision,
+  terminarPausa,
 } from "./progreso";
 import { type Contexto, guardarSerie, idDeSerie } from "./series";
 import { borrarSesion, editarSesion, empezarSesion, terminarSesion } from "./sesiones";
@@ -349,5 +352,59 @@ describe("Descansar hoy, D41 y D32 por el camino real", () => {
       confirmadaEn: local(2026, 11, 21, 12),
     });
     expect((await asegurarMisionesDelDia(db, generacion, local(2026, 11, 22, 9)))?.zona).toBeNull();
+  });
+});
+
+describe("terminar una pausa (REQ-F8-06, D97)", () => {
+  it("TST-F8-028 una pausa que empezó esta semana se saca entera; una que venía de antes queda hasta la semana pasada", async () => {
+    // MARTES es de la semana del lunes 30 de noviembre de 2026.
+    await guardarPausa(
+      db,
+      generacion,
+      { id: "a", semanaDesde: "2026-11-30", semanaHasta: "2026-12-07", motivo: "" },
+      MARTES,
+    );
+    await terminarPausa(db, generacion, "a", MARTES);
+    expect(await db.pausas.count()).toBe(0);
+
+    await db.pausas.put({
+      id: "b",
+      semanaDesde: "2026-11-16",
+      semanaHasta: "2026-12-07",
+      motivo: "",
+      terminoAntes: false,
+    });
+    await terminarPausa(db, generacion, "b", MARTES);
+    expect(await db.pausas.get("b")).toMatchObject({ semanaHasta: "2026-11-23", terminoAntes: true });
+    // Terminada, la semana actual queda libre: se puede declarar otra pausa para esta semana.
+    await guardarPausa(
+      db,
+      generacion,
+      { id: "c", semanaDesde: "2026-11-30", semanaHasta: "2026-11-30", motivo: "" },
+      MARTES,
+    );
+    expect(await db.pausas.get("c")).toBeDefined();
+  });
+
+  it("TST-F8-029 si la semana cambió desde que la pantalla ofreció terminar o cancelar, no toca nada y lo dice", async () => {
+    // El domingo la pantalla ofrecía "Cancelar pausa" (sin aviso) para una pausa que empieza el lunes 30.
+    const futura = { id: "f", semanaDesde: "2026-11-30", semanaHasta: "2026-12-07", motivo: "", terminoAntes: false };
+    await db.pausas.put(futura);
+    await expect(terminarPausa(db, generacion, "f", MARTES, "2026-11-23")).rejects.toMatchObject({
+      name: "ErrorPausa",
+      motivo: MOTIVO_CAMBIO_DE_SEMANA,
+    });
+    expect(await db.pausas.toArray()).toEqual([futura]);
+    // Con la semana que corresponde, sí.
+    await terminarPausa(db, generacion, "f", MARTES, "2026-11-30");
+    expect(await db.pausas.count()).toBe(0);
+  });
+
+  it("TST-F8-029 terminar una pausa que ya pasó o que no existe no cambia nada", async () => {
+    const vieja = { id: "v", semanaDesde: "2026-11-09", semanaHasta: "2026-11-16", motivo: "", terminoAntes: false };
+    await db.pausas.put(vieja);
+    await terminarPausa(db, generacion, "v", MARTES);
+    await terminarPausa(db, generacion, "no-existe", MARTES);
+    expect(await db.pausas.toArray()).toEqual([vieja]);
   });
 });

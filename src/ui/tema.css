@@ -2131,6 +2131,11 @@ fieldset.panel-dias {
   gap: 8px 12px;
 }
 
+/* El aviso de terminar la pausa ocupa todo el ancho de la fila, debajo de las fechas. */
+.pausas-filas .pausa-confirmar {
+  flex-basis: 100%;
+}
+
 .pausas-tarjeta .pausa-grupo {
   margin: 12px 0;
 }
