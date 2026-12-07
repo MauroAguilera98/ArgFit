@@ -675,6 +675,31 @@ describe("Mis rutinas: empezar y editar (REQ-F4-19, REQ-F4-23)", () => {
     expect(await activaId()).toBe("plantilla-T3a");
   });
 
+  it("TST-F4-020 si otro plan entró después (otra pestaña), volver a guardar con el mismo planId hace regir lo guardado", async () => {
+    const aceptar = (ahora: number, dias: DiaRutina[]) =>
+      guardarRutina(db, gen, {
+        rutina: { id: "plantilla-T3a", nombre: "T3a", origen: "plantilla" },
+        versionId: "v-T3a-2",
+        planId: "p-T3a-2",
+        dias,
+        diasSemana: diasPropuestos(3),
+        ahora,
+        activar: true,
+      });
+    await guardar("torso", "Torso y pierna", torso, 1, 500);
+    await aceptar(1_000, completo);
+    expect(await activaId()).toBe("plantilla-T3a");
+    // Otra pestaña empieza la propia: su plan pasa a ser el vigente.
+    await empezar("torso", "p-otra", 2_000);
+    expect(await activaId()).toBe("torso");
+    // La primera pestaña guarda de nuevo con sus mismos ids: tiene que regir, no quedar con el `desde` viejo.
+    await aceptar(3_000, completo);
+    expect(await activaId()).toBe("plantilla-T3a");
+    expect((await db.plan.get("p-T3a-2"))?.desde).toBeGreaterThan(
+      (await db.plan.get("p-otra"))?.desde ?? Number.POSITIVE_INFINITY,
+    );
+  });
+
   it("TST-F4-062 una rutina nueva o la del plan vigente sí escribe plan; una nueva puede traer una cantidad de días distinta", async () => {
     await dosRutinas();
     expect(await db.plan.count()).toBe(2);

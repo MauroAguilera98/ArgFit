@@ -96,12 +96,12 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
     if (!conPlan) return;
     // `plan` nuevo: conserva los días y movimientos del vigente si no se cambian; los días de semana los manda la pantalla.
     // Rige después del vigente aunque el reloj no avance (mismo criterio que `empezarRutina`); un doble toque con el mismo
-    // `planId` conserva el `desde` ya guardado.
-    const previo = await db.plan.get(e.planId);
+    // `planId` conserva el `desde` ya guardado solo si ese plan sigue siendo el vigente: si otro plan entró después
+    // (otra pestaña), lo guardado ahora tiene que regir.
     const planes = await db.plan.orderBy("desde").toArray();
     const vigente = planes[planes.length - 1];
     const desde =
-      previo !== undefined ? previo.desde : vigente === undefined ? e.ahora : Math.max(e.ahora, vigente.desde + 1);
+      vigente === undefined ? e.ahora : vigente.id === e.planId ? vigente.desde : Math.max(e.ahora, vigente.desde + 1);
     await db.plan.put({
       id: e.planId,
       desde,
