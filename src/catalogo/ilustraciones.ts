@@ -386,7 +386,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       cadera: [90, 97],
       tronco: 180,
       brazo: { a: [20, 70] },
-      pierna: { hacia: [151, 142], doblez: "arriba" },
+      pierna: { hacia: [145, APOYO], doblez: "arriba" },
       pie: 150,
       piernaLejos: { hacia: [112, APOYO], doblez: "adelante" },
       pieLejos: 90,
@@ -396,7 +396,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       tronco: 148,
       cabeza: 148,
       brazo: { a: [40, 80] },
-      pierna: { hacia: [151, 142], doblez: "arriba" },
+      pierna: { hacia: [145, APOYO], doblez: "arriba" },
       pie: 150,
       piernaLejos: { hacia: [112, APOYO], doblez: "adelante" },
       pieLejos: 90,
@@ -446,21 +446,21 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
   // Puntas de pie contra la pared: la espalda en la pared y los pies un paso adelante; suben las puntas sin mover las rodillas.
   "EJ-118": {
     inicio: {
-      cadera: [78, 78],
-      tronco: 186,
+      cadera: [75, 79],
+      tronco: 183,
       cabeza: 180,
       brazo: { a: [2, 2] },
       pierna: { hacia: [104, APOYO], doblez: "adelante" },
     },
     final: {
-      cadera: [78, 78],
-      tronco: 186,
+      cadera: [75, 79],
+      tronco: 183,
       cabeza: 180,
       brazo: { a: [2, 2] },
       pierna: { hacia: [104, APOYO], doblez: "adelante" },
       pie: 128,
     },
-    equipo: [{ tipo: "pared", x: 59 }],
+    equipo: [{ tipo: "pared", x: 61 }],
   },
   // Rezo con codos en un cajón: de rodillas, los codos apoyados; el pecho baja hacia el piso sin arquear la zona lumbar.
   "EJ-137": {
@@ -491,7 +491,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       pierna: { hacia: [128, APOYO], doblez: "adelante" },
     },
     final: {
-      cadera: [84, 77],
+      cadera: [78, 77],
       tronco: 98,
       cabeza: 96,
       brazo: { hacia: [170, 64], doblez: "abajo" },
@@ -535,9 +535,9 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       tronco: 180,
       brazo: { hacia: [138, 30], doblez: "abajo" },
       pierna: { hacia: [100, 131], doblez: "adelante" },
-      pie: 68,
+      pie: 117,
       piernaLejos: { hacia: [100, 121], doblez: "adelante" },
-      pieLejos: 114,
+      pieLejos: 63,
     },
     equipo: [
       { tipo: "banco", x: [102, 142], y: 130 },
