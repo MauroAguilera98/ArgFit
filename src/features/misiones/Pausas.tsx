@@ -35,6 +35,23 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
   useEffect(() => {
     if (porTerminar !== null) confirmar.current?.focus();
   }, [porTerminar]);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const volverA = useRef<string | null>(null);
+  // Al cerrar el aviso el foco vuelve a "Terminar pausa"; si la pausa ya no está (se terminó), al título de la tarjeta.
+  useEffect(() => {
+    if (porTerminar !== null || volverA.current === null) return;
+    const id = volverA.current;
+    volverA.current = null;
+    const botonDeLaFila = Array.from(document.querySelectorAll<HTMLElement>("[data-terminar]")).find(
+      (b) => b.dataset.terminar === id,
+    );
+    (botonDeLaFila ?? titulo.current)?.focus();
+  });
+  function cerrarAviso(id: string) {
+    volverA.current = id;
+    setErrorTerminar(false);
+    setPorTerminar(null);
+  }
   const siOcupado = terminando ? ({ "aria-disabled": "true", "aria-busy": "true" } as const) : {};
   async function terminar(id: string) {
     if (frenoTerminar.current) return; // un doble toque no la termina dos veces
@@ -43,6 +60,8 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
     setErrorTerminar(false);
     try {
       await alTerminarAntes(id);
+      // La fila cambia o desaparece: el foco va al título de la tarjeta, no al botón que se va.
+      titulo.current?.focus();
       setPorTerminar(null);
     } catch {
       setErrorTerminar(true);
@@ -58,7 +77,9 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
   const fin = sumarDias(inicio, 7 * (semanas - 1));
   return (
     <section aria-labelledby="titulo-pausas" className="tarjeta pausas-tarjeta">
-      <h2 id="titulo-pausas">Pausas</h2>
+      <h2 id="titulo-pausas" ref={titulo} tabIndex={-1}>
+        Pausas
+      </h2>
       {pausas.length === 0 ? (
         <p>No tenés pausas declaradas.</p>
       ) : (
@@ -92,12 +113,20 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
                     >
                       Terminar la pausa
                     </button>{" "}
-                    <button type="button" style={boton} onClick={() => setPorTerminar(null)}>
+                    <button type="button" style={boton} onClick={() => cerrarAviso(p.id)}>
                       Seguir en pausa
                     </button>
                   </div>
                 ) : (
-                  <button type="button" style={boton} onClick={() => setPorTerminar(p.id)}>
+                  <button
+                    type="button"
+                    style={boton}
+                    data-terminar={p.id}
+                    onClick={() => {
+                      setErrorTerminar(false);
+                      setPorTerminar(p.id);
+                    }}
+                  >
                     Terminar pausa
                   </button>
                 ))}

@@ -5,6 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
 import type { ArgFitDb } from "../data/db";
 import { guardarPausa, leerHechos, terminarPausa } from "../data/progreso";
+import { ahoraEfectiva } from "../data/tests";
 import { resistencia } from "../domain/atributos";
 import { filasDeLogros } from "../domain/logros";
 import { personajeDe } from "../domain/personaje";
@@ -101,8 +102,10 @@ export function SemanaRuta({ base }: { base: Base }) {
         pausas={h.pausas}
         semanaActual={actual}
         validar={(p) => validarPausa(p, h.pausas, ahoraEf)}
-        alDeclarar={(p) => guardarPausa(db, generacion, p, ahoraEf)}
-        alTerminarAntes={(id) => terminarPausa(db, generacion, id, ahoraEf)}
+        // La hora se toma al confirmar, no al dibujar: con la pantalla abierta de un domingo a un lunes, la de antes
+        // terminaría la pausa como si todavía fuera la semana pasada y sacaría de la pausa una semana ya cerrada.
+        alDeclarar={async (p) => guardarPausa(db, generacion, p, await ahoraEfectiva(db))}
+        alTerminarAntes={async (id) => terminarPausa(db, generacion, id, await ahoraEfectiva(db))}
       />
     </main>
   );

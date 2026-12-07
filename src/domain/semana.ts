@@ -218,6 +218,8 @@ export function pausaVigente(pausa: Pick<Pausa, "semanaHasta">, ahora: Instante)
 export function terminarPausaAntes(pausa: Pausa, ahora: Instante): Pausa | null {
   const actual = semanaDe(ahora);
   if (!pausaVigente(pausa, ahora)) return pausa;
-  if (pausa.semanaDesde >= actual) return null;
-  return { ...pausa, semanaHasta: sumarDias(actual, -7), terminoAntes: true };
+  const hasta = sumarDias(actual, -7);
+  // También si `semanaDesde` no es un lunes (un archivo importado): nunca queda una pausa que termina antes de empezar.
+  if (pausa.semanaDesde >= actual || pausa.semanaDesde > hasta) return null;
+  return { ...pausa, semanaHasta: hasta, terminoAntes: true };
 }

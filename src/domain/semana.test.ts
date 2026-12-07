@@ -377,9 +377,29 @@ describe("pausas declaradas (PAR-56, REQ-F8-06)", () => {
     expect(pausaVigente(terminarPausaAntes(larga, AHORA) as Pausa, AHORA)).toBe(false);
     // Una pausa que todavía no empezó se cancela entera.
     expect(terminarPausaAntes(pausa("2026-12-14", "2026-12-21"), AHORA)).toBeNull();
+    // Una pausa importada que no empieza en lunes nunca queda terminando antes de empezar: se saca entera.
+    expect(terminarPausaAntes(pausa("2026-11-25", "2026-12-09"), AHORA)).toBeNull();
     // Una pausa que ya terminó queda como está.
     const vieja = pausa("2026-10-26", "2026-11-16");
     expect(terminarPausaAntes(vieja, AHORA)).toEqual(vieja);
+  });
+
+  it("TST-F8-028 terminar una pausa nunca deja en pausa la semana actual, nunca suma semanas y nunca la deja invertida", () => {
+    const lunes = fc.integer({ min: -12, max: 12 }).map((n) => sumarDias("2026-11-30", 7 * n));
+    fc.assert(
+      fc.property(lunes, fc.integer({ min: 0, max: 3 }), (desde, extra) => {
+        const original = pausa(desde, sumarDias(desde, 7 * extra));
+        const r = terminarPausaAntes(original, AHORA);
+        if (r === null) return;
+        expect(pausaVigente(r, AHORA)).toBe(false);
+        expect(r.semanaDesde).toBe(original.semanaDesde);
+        expect(r.semanaHasta <= original.semanaHasta).toBe(true);
+        expect(r.semanaDesde <= r.semanaHasta).toBe(true);
+        // Terminarla de nuevo no cambia nada.
+        expect(terminarPausaAntes(r, AHORA)).toEqual(r);
+      }),
+      { seed: 20261207 },
+    );
   });
 
   it("TST-F8-010 los motivos de rechazo no tienen palabras de culpa ni de urgencia", () => {

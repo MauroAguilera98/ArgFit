@@ -1,4 +1,4 @@
-// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TST-F8-028 · TST-F8-029 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10 · TASK-D3-11
+// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TST-F8-010 · TST-F8-028 · TST-F8-029 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10 · TASK-D3-11
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -252,6 +252,7 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     await vi.waitFor(() => expect(p.alTerminarAntes).toHaveBeenCalledWith("pausa-2026-11-30"));
     expect(p.alTerminarAntes).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Terminar la pausa" })).toBeNull());
+    expect(screen.getByRole("heading", { name: "Pausas" })).toHaveFocus();
   });
 
   it("TST-F8-029 'Seguir en pausa' cierra el aviso y no termina nada", () => {
@@ -261,7 +262,7 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Seguir en pausa" }));
     expect(p.alTerminarAntes).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Terminar la pausa" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Terminar pausa" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Terminar pausa" })).toHaveFocus();
   });
 
   it("TST-F8-029 una pausa que ya pasó no ofrece terminarla, y una que todavía no empezó se cancela sin aviso", async () => {
@@ -290,6 +291,16 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     fallar(new Error("x"));
     expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo terminar la pausa");
     expect(screen.getByRole("button", { name: "Terminar la pausa" })).not.toHaveAttribute("aria-busy");
+    // Al cerrar el aviso, el error viejo no queda a la vista.
+    fireEvent.click(screen.getByRole("button", { name: "Seguir en pausa" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F8-010 el aviso de terminar la pausa no tiene palabras de culpa ni de urgencia", () => {
+    render(<Pausas {...props()} pausas={[guardada("2026-11-30", "2026-11-30")]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar pausa" }));
+    const prohibidas = /perdiste|última oportunidad|fallaste|culpa|apurate|urgente|ya casi/i;
+    expect(screen.getByText(/esta semana vuelve a contar/).textContent).not.toMatch(prohibidas);
   });
 
   it("TST-F8-024 el botón 'Declarar pausa' es el primario y 'Empieza' son tres opciones con una sola elegida", () => {
