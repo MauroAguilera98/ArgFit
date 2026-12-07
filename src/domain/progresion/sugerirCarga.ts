@@ -283,8 +283,8 @@ export function sugerirCarga(
     if (base !== null && referencia !== null && ejercicio.paso > 0) {
       const propuesta = base + ejercicio.paso;
       if (superaTope(propuesta, base, topes.sesion) || superaTope(propuesta, referencia, topes.semana)) {
-        // D108: con todas las series al techo, el menor salto del equipo sube si no pasa el 10 % (5 % en estricto)
-        // sobre la base ni el tope semanal; el rango vuelve al de la rutina.
+        // D108: con todas las series al techo, el menor salto del equipo sube si no pasa el 10 % sobre la base ni el
+        // tope semanal; el rango vuelve al de la rutina. En modo estricto (PAR-44) el tope es el de la sesión: no aplica.
         const topeSalto = TOPE_SALTO_MINIMO[estricto ? "estricto" : "normal"];
         if (alTecho && !superaTope(propuesta, base, topeSalto) && !superaTope(propuesta, referencia, topes.semana)) {
           carga = propuesta;
@@ -443,7 +443,7 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
     case "doble-progresion":
       return `${cargaTxt}+${kgTexto(d.paso)} kg porque hiciste las ${d.series} series de ${d.max} con RIR ${d.rir}.`;
     case "salto-minimo":
-      return `${cargaTxt}+${kgTexto(d.paso)} kg, el menor salto de tu equipo, porque hiciste las ${d.series} series de ${d.logrado} con RIR ${d.rir}. El rango vuelve a ${d.minimo} a ${d.max}.`;
+      return `${cargaTxt}+${kgTexto(d.paso)} kg, el menor salto de tu equipo, porque hiciste las ${d.series} series de ${d.logrado} o más con RIR ${d.rir}. El rango vuelve a ${d.minimo} a ${d.max}.`;
     case "sube-rango": {
       const motivo =
         d.carga === null

@@ -6,7 +6,7 @@ version: 0.7.0
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.0).** Deriva de `specs/01-alcance.md` 0.4.0 (P1, P5, PAR-30 a PAR-40, PAR-43 a PAR-47, PAR-55, PAR-57). Todo lo de este archivo es consejo de salud: lo decide Mauro. Sin validación profesional todavía (PAR-45), así que ante la duda gana la opción más prudente.
 
-Changelog: 0.7.0 (2026-12-07) D108 (Mauro): REQ-F6-02 permite el menor salto del equipo hasta el 10 % con todas las series en 15 reps; el tope sugerido parte de las reps logradas (TST-F6-056 a 060; TST-F6-006 pasa a decir 10 %). 0.6.0 (2026-12-07) D77: REQ-F6-07 mide la pausa por ejercicio, con un escalón menos si el patrón se entrenó en los últimos 13 días (TST-F6-018 a 020 aclaran "sin entrenar ese patrón"; TST-F6-053 a 055 nuevos). 0.5.0 (2026-12-02) D36 y D37 respondidas por Mauro (a): REQ-F6-01. 0.4.0 (2026-12-02) D24: la referencia semanal es la carga con la que empezó la semana (TST-F6-051). D25: progresión de los ejercicios sin carga en kg en REQ-F6-02 (TST-F6-052). D27: los archivos importados con valores fuera de rango se rechazan (F9), así que TST-F6-042 pasa a un dato que ya estaba guardado. 0.3.0 (2026-12-02) D20 respondida (a): carga inicial sugerida según marca del test, nivel y zonas (REQ-F6-14, TST-F6-038, 039, 047 a 050). 0.2.1 (2026-12-02) D20 abierta: carga inicial sugerida según nivel o marcas; REQ-F6-14 sigue vigente hasta la respuesta. 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
+Changelog: 0.7.0 (2026-12-07) D108 (Mauro): REQ-F6-02 permite el menor salto del equipo hasta el 10 % con todas las series en 15 reps (nunca en modo estricto); el tope sugerido parte de las reps logradas (TST-F6-056 a 060; TST-F6-006 pasa a decir 10 %). 0.6.0 (2026-12-07) D77: REQ-F6-07 mide la pausa por ejercicio, con un escalón menos si el patrón se entrenó en los últimos 13 días (TST-F6-018 a 020 aclaran "sin entrenar ese patrón"; TST-F6-053 a 055 nuevos). 0.5.0 (2026-12-02) D36 y D37 respondidas por Mauro (a): REQ-F6-01. 0.4.0 (2026-12-02) D24: la referencia semanal es la carga con la que empezó la semana (TST-F6-051). D25: progresión de los ejercicios sin carga en kg en REQ-F6-02 (TST-F6-052). D27: los archivos importados con valores fuera de rango se rechazan (F9), así que TST-F6-042 pasa a un dato que ya estaba guardado. 0.3.0 (2026-12-02) D20 respondida (a): carga inicial sugerida según marca del test, nivel y zonas (REQ-F6-14, TST-F6-038, 039, 047 a 050). 0.2.1 (2026-12-02) D20 abierta: carga inicial sugerida según nivel o marcas; REQ-F6-14 sigue vigente hasta la respuesta. 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
 
 ## Historias de usuario
 
@@ -60,7 +60,7 @@ Entonces la próxima carga sugerida es 80 kg
 
 ### REQ-F6-02 · Tope de aumento por sesión · Must
 
-EL SISTEMA NO DEBE sugerir una carga más de 5 % arriba de la carga anterior de ese ejercicio (PAR-32). SI el paso del equipo supera ese tope, ENTONCES EL SISTEMA DEBE mantener la carga y sugerir subir el tope del rango en 2 reps, hasta 15 reps como máximo; el tope sugerido parte de las reps que la persona ya logró en todas las series planificadas. CUANDO todas las series planificadas llegan a 15 reps con el RIR exigido, EL SISTEMA DEBE sugerir el menor salto del equipo si no supera el 10 % de la carga anterior (5 % en modo estricto) ni el tope semanal (PAR-33), con el rango de la rutina; si lo supera, EL SISTEMA DEBE mantener la carga y sugerir una variante con saltos más chicos o con carga (D108). En los ejercicios sin carga en kg (peso corporal, bandas o por segundos), CUANDO todas las series planificadas llegan al tope del rango con 2 o más de RIR, EL SISTEMA DEBE subir el tope del rango 2 reps hasta 15, o 5 s hasta 60 s, y al llegar sugerir una variante más difícil (D25).
+EL SISTEMA NO DEBE sugerir una carga más de 5 % arriba de la carga anterior de ese ejercicio (PAR-32), salvo el menor salto del equipo que se describe más abajo (D108). SI el paso del equipo supera ese tope, ENTONCES EL SISTEMA DEBE mantener la carga y sugerir subir el tope del rango en 2 reps, hasta 15 reps como máximo; el tope sugerido parte de las reps que la persona ya logró en todas las series planificadas. CUANDO todas las series planificadas llegan a 15 reps con el RIR exigido, EL SISTEMA DEBE sugerir el menor salto del equipo si no supera el 10 % de la carga anterior ni el tope semanal (PAR-33), con el rango de la rutina, y nunca en modo estricto (PAR-44); si lo supera, EL SISTEMA DEBE mantener la carga y sugerir una variante con saltos más chicos o con carga (D108). En los ejercicios sin carga en kg (peso corporal, bandas o por segundos), CUANDO todas las series planificadas llegan al tope del rango con 2 o más de RIR, EL SISTEMA DEBE subir el tope del rango 2 reps hasta 15, o 5 s hasta 60 s, y al llegar sugerir una variante más difícil (D25).
 
 #### TST-F6-004 · feliz
 Dado una elevación lateral con 8 kg, rango 10 a 12 y salto de equipo de 1,25 kg
@@ -68,8 +68,8 @@ Cuando todas las series llegan a 12 reps con RIR 2
 Entonces la próxima carga sugerida es 8 kg con rango 10 a 14
 
 #### TST-F6-005 · negativo
-Dado un ejercicio con 20 kg y salto de equipo de 2 kg (10 %)
-Cuando se cumple la condición de subida
+Dado un ejercicio con 20 kg, rango 6 a 10 y salto de equipo de 2 kg (10 %)
+Cuando se cumple la condición de subida con las series en 10 reps
 Entonces la próxima carga sugerida no supera 21 kg (es 20 kg)
 
 #### TST-F6-006 · borde
@@ -105,7 +105,7 @@ Entonces el tope sugerido es 12, después 14 y después 15, con la carga en 20 k
 Dado un ejercicio de carga alta para una zona declarada (modo estricto) con 20 kg y salto de equipo de 2 kg (10 %)
 Cuando todas las series planificadas llegan a 15 reps con RIR 3
 Entonces la próxima carga sugerida sigue en 20 kg
-Y con 40 kg (salto de 5 %) sube a 42 kg
+Y con 40 kg (salto de 5 %) también sigue igual, porque en modo estricto el menor salto no aplica
 
 #### TST-F6-060 · negativo
 Dado un ejercicio con 20 kg, salto de 2 kg, todas las series en 15 reps con RIR 2 y dolor en una de las últimas 2 sesiones del patrón
@@ -465,7 +465,7 @@ Listas conservadoras, armadas sin un profesional. Los nombres finales se ajustan
 
 | Riesgo | Cómo pasa | Qué lo frena |
 |---|---|---|
-| Lastima | Un salto de equipo grande en cargas chicas (mancuernas) supera el 5 %. | REQ-F6-02: sube reps, no carga. |
+| Lastima | Un salto de equipo grande en cargas chicas (mancuernas) supera el 5 %. | REQ-F6-02: sube reps, no carga; con todas las series en 15 reps, el menor salto solo si no pasa del 10 % (D108). |
 | Lastima | La persona ignora las sugerencias y carga a mano. | Aviso y confirmación (REQ-F6-03); las sugerencias siguientes respetan el tope. No se le impide registrar lo que hizo (P3, P5). |
 | Lastima | Vuelve después de una pausa con la carga de antes. | REQ-F6-07. |
 | Lastima | Dolor que la persona no registra. | No se puede detectar; el chequeo diario (REQ-F6-10) lo pregunta activamente. |

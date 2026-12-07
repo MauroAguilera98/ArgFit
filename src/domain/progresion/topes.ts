@@ -11,10 +11,10 @@ export const TOPES = {
 
 /**
  * Tope del menor salto del equipo (PAR-32, D108), en milésimas: con todas las series planificadas en 15 reps y el RIR
- * exigido, la propuesta base + paso puede subir hasta 10 % sobre la base (5 % en modo estricto), siempre dentro del tope
- * semanal (PAR-33).
+ * exigido, la propuesta base + paso puede subir hasta 10 % sobre la base, siempre dentro del tope semanal (PAR-33). En modo
+ * estricto (PAR-44) vale lo mismo que el tope por sesión: el menor salto no habilita nada más.
  */
-export const TOPE_SALTO_MINIMO = { normal: 100, estricto: 50 } as const;
+export const TOPE_SALTO_MINIMO = { normal: 100, estricto: TOPES.estricto.sesion } as const;
 
 /** Tope del rango de repeticiones (REQ-F6-02) y de segundos (D25). */
 export const TOPE_REPS = 15;

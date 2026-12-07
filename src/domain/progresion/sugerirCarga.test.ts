@@ -634,7 +634,7 @@ describe("menor salto del equipo hasta el 10 % con todas las series en 15 (REQ-F
     }
   });
 
-  it("TST-F6-059 modo estricto: 20 kg con salto de 2 kg (10 %) sigue en 20; con 40 kg (5 %) sube a 42", () => {
+  it("TST-F6-059 modo estricto: el menor salto no aplica; 20 kg con salto de 2 kg (10 %) y 40 kg (5 %) quedan igual, con variante", () => {
     const e = ejercicio({ paso: 200, cargaAltaPara: ["lumbar"] });
     const c = contexto({ zonasDeclaradas: ["lumbar"] });
     const veinte = sugerir(e, en15(20, 3), c);
@@ -642,8 +642,13 @@ describe("menor salto del equipo hasta el 10 % con todas las series en 15 (REQ-F
     expect(veinte.carga).toBe(2000);
     expect(veinte.variante?.criterio).toBe("saltos-mas-chicos");
     const cuarenta = sugerir(e, en15(40, 3), c);
-    expect(cuarenta.carga).toBe(4200);
-    expect(cuarenta.regla).toBe("salto-minimo");
+    expect(cuarenta.carga).toBe(4000);
+    expect(cuarenta.regla).toBe("sube-rango");
+    expect(cuarenta.variante?.criterio).toBe("saltos-mas-chicos");
+    // 80 kg con paso 2,5 (3,1 %) también pasa el 2,5 % del modo estricto: queda en 80 (TST-F6-027).
+    const ochenta = sugerir(ejercicio({ paso: 250, cargaAltaPara: ["lumbar"] }), en15(80, 3), c);
+    expect(ochenta.carga).toBe(8000);
+    expect(ochenta.regla).toBe("sube-rango");
   });
 
   it("TST-F6-060 20 kg, salto de 2 kg, todas en 15 con RIR 2 y dolor en el patrón: sigue en 20 kg por el freno por dolor", () => {
@@ -658,11 +663,12 @@ describe("menor salto del equipo hasta el 10 % con todas las series en 15 (REQ-F
     expect(s.variante).toBeUndefined();
   });
 
-  it("TST-F6-056 borde entero: un salto de justo 10 % sube y 10 % + 1 centésima no (5 % en estricto)", () => {
+  it("TST-F6-056 borde entero: un salto de justo 10 % sube y 10 % + 1 centésima no (en estricto, el tope por sesión)", () => {
     expect(superaTope(2200, 2000, TOPE_SALTO_MINIMO.normal)).toBe(false);
     expect(superaTope(2201, 2000, TOPE_SALTO_MINIMO.normal)).toBe(true);
-    expect(superaTope(4200, 4000, TOPE_SALTO_MINIMO.estricto)).toBe(false);
-    expect(superaTope(4201, 4000, TOPE_SALTO_MINIMO.estricto)).toBe(true);
+    expect(TOPE_SALTO_MINIMO.estricto).toBe(TOPES.estricto.sesion);
+    expect(superaTope(4100, 4000, TOPE_SALTO_MINIMO.estricto)).toBe(false);
+    expect(superaTope(4101, 4000, TOPE_SALTO_MINIMO.estricto)).toBe(true);
     const justo = sugerir(ejercicio({ paso: 200 }), en15(20));
     expect(justo.carga).toBe(2200);
     const pasado = sugerir(ejercicio({ paso: 201 }), en15(20));

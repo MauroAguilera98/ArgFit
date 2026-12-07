@@ -19,8 +19,8 @@ const MS_DIA = 86_400_000;
 /** PAR-32 y PAR-33 (normal) y PAR-44 (estricto), en milésimas. */
 const TOPE_SESION = { normal: 50, estricto: 25 } as const;
 const TOPE_SEMANA = { normal: 100, estricto: 50 } as const;
-/** PAR-32 con D108: el menor salto del equipo, con todas las series planificadas en 15 reps, hasta 10 % (5 % estricto). */
-const TOPE_SALTO = { normal: 100, estricto: 50 } as const;
+/** PAR-32 con D108: el menor salto del equipo, con todas las series planificadas en 15 reps, hasta 10 %; en estricto no aplica (queda el 2,5 %). */
+const TOPE_SALTO = { normal: 100, estricto: 25 } as const;
 const RIR_EXIGIDO = { normal: 2, estricto: 3 } as const;
 
 /** Número de día lógico (día local con corte a las 04:00, PAR-55). */
@@ -104,7 +104,7 @@ function oraculo(c: Caso): Veredicto {
     ultima.planificadas !== null &&
     ultima.planificadas > 0 &&
     ultima.plan.length >= ultima.planificadas &&
-    ultima.plan.every((s) => (s.reps ?? 0) >= 15 && s.rir !== null && s.rir >= RIR_EXIGIDO[k]);
+    ultima.plan.every((s) => (s.reps ?? 0) >= 15 && s.rir !== null && s.rir >= RIR_EXIGIDO[k] && s.carga === base);
   acotar(Math.floor((referencia * (1000 + TOPE_SEMANA[k])) / 1000), "tope semanal");
 
   // Dolor en el patrón en las 2 últimas sesiones terminadas, o en una abierta; y reloj atrasado: no sube.
@@ -356,7 +356,7 @@ describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
         conCarga++;
         if (s.regla === "doble-progresion") subieron++;
         // Toda subida respecto de la base es ≤ 5 % (2,5 % estricto), o es `salto-minimo` con todas las series planificadas
-        // en 15 o más y ≤ 10 % (5 % estricto); siempre ≤ tope semanal, bajadas y frenos (D108).
+        // en 15 o más y ≤ 10 % (nunca en estricto); siempre ≤ tope semanal, bajadas y frenos (D108).
         let cota = v.cota;
         if (s.regla === "salto-minimo") {
           saltos++;
@@ -429,7 +429,7 @@ describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
     );
   }, 600_000);
 
-  it("TST-F6-056 todas las series planificadas en 15 con RIR 3: la subida es ≤ 5 % (2,5 % estricto), o `salto-minimo` ≤ 10 % (5 % estricto), y siempre ≤ tope semanal", () => {
+  it("TST-F6-056 todas las series planificadas en 15 con RIR 3: la subida es ≤ 5 % (2,5 % estricto), o `salto-minimo` ≤ 10 % (nunca en estricto), y siempre ≤ tope semanal", () => {
     let saltos = 0;
     let frenados = 0;
     const arb = fc.record({
@@ -473,7 +473,8 @@ describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
       { numRuns: 5000, seed: SEMILLA + 3 },
     );
     // No es vacío: hay saltos mínimos y hay casos en que el salto no entra y la carga se queda.
-    expect(saltos).toBeGreaterThan(100);
+    // Los saltos salen solo de la mitad sin modo estricto (79 con esta semilla).
+    expect(saltos).toBeGreaterThan(50);
     expect(frenados).toBeGreaterThan(100);
   });
 
