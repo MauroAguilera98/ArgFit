@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-07: TASK-D4-34 (lote 49): la marca de las guías de los tests usa `--marca` (azul en el claro, amarillo en el oscuro), a pedido de Mauro.
 - 2026-12-07: TASK-D4-33 (lote 48, D104): todas las guías de los tests llevan marca (puntos numerados en hombros e isquiotibiales; aro que acompaña a la figura en las demás) y el chequeo de postura dice "Qué mide" y "Qué buscás ver" (`OBJETIVOS_POSTURA` en `src/catalogo/guias.ts`). Los textos esperan el OK de Mauro.
 - 2026-12-07: TASK-D4-32 (lote 47, quinta tanda: EJ-080, 084, 090, 099, 104, 110, 126, 152, 159 y 160). Quedan 31 ejercicios de movilidad y postura sin dibujo. En curso aparte: marca de los dibujos de los tests (Mauro elige el estilo) y textos "Qué mide" y "Qué buscás ver" del chequeo de postura (rama claude/guias-postura-…).
 - 2026-12-07: TASK-D4-31 (lote 46, cuarta tanda: EJ-089, 091, 124, 136, 145, 153, 156, 157, 161 y 162) y TASK-D4-10 (imágenes guía de los tests: 5 de movilidad y 4 de postura, en `src/catalogo/guias.ts`). Quedan 41 ejercicios de movilidad y postura sin dibujo. Para charlar con Mauro: marcas de puntaje en torácica, cadera y tobillos, y una guía propia para la pelvis.

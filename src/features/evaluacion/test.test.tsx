@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -72,7 +72,7 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
         guias[0]?.querySelector(conPuntos ? '[data-marca="puntaje"]' : '[data-marca="aro"]'),
         clave,
       ).not.toBeNull();
-      expect(screen.queryByText(/Cada punto azul marca dónde empieza el puntaje/) !== null, clave).toBe(conPuntos);
+      expect(screen.queryByText(/Cada punto marca dónde empieza el puntaje/) !== null, clave).toBe(conPuntos);
       expect(screen.queryByText("Qué mide:")).toBeNull();
       for (const camino of guias[0]?.querySelectorAll("path") ?? [])
         expect(camino.getAttribute("d")).not.toMatch(/NaN|Infinity/);
@@ -125,7 +125,7 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
       expect(objetivo, MEDICIONES_POSTURA[n]).toBeDefined();
       expect(screen.getByText("Qué mide:").parentElement).toHaveTextContent(objetivo?.mide ?? "?");
       expect(screen.getByText("Qué buscás ver:").parentElement).toHaveTextContent(objetivo?.buscas ?? "?");
-      expect(screen.queryByText(/Cada punto azul/)).toBeNull();
+      expect(screen.queryByText(/Cada punto marca/)).toBeNull();
       cleanup();
     }
     // La clave "hombros" existe en los dos tests y no se cruzan.
