@@ -1,4 +1,4 @@
-// REQ-F2-13 · TST-F2-032 · TST-F2-033 · TASK-D4-25 · DES-D4-26
+// REQ-F2-13 · TST-F2-032 · TST-F2-033 · TASK-D4-25 · TASK-D4-26 · DES-D4-26
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -52,9 +52,9 @@ describe("ilustración de fuente abierta en la ficha (REQ-F2-13)", () => {
   });
 
   it("TST-F2-033 un ejercicio sin ilustración abierta sigue mostrando la propia, sin el crédito (negativo)", () => {
-    // El remo con mancuerna a una mano tiene ilustración propia y no es de los básicos.
-    render(<IlustracionFicha id="EJ-041" nombre="Remo con mancuerna a una mano apoyado en banco" />);
-    const img = screen.getByRole("img", { name: /Remo con mancuerna a una mano/ });
+    // "Gato y camello" tiene ilustración propia y ninguna de fuente abierta.
+    render(<IlustracionFicha id="EJ-085" nombre="Gato y camello" />);
+    const img = screen.getByRole("img", { name: /Gato y camello/ });
     expect(img.querySelectorAll("svg").length).toBeGreaterThan(0);
     expect(screen.queryByText(CREDITO)).toBeNull();
     expect(document.querySelector(".abierta-dibujo")).toBeNull();

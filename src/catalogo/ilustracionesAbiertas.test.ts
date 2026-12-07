@@ -1,9 +1,9 @@
-// REQ-F2-13 · TST-F2-033 · TASK-D4-25 · DES-D4-26
+// REQ-F2-13 · TST-F2-033 · TASK-D4-25 · TASK-D4-26 · DES-D4-26
 import { describe, expect, it } from "vitest";
 import { gruposDeEjercicio } from "../domain/gruposMusculares";
 import { BIBLIOTECA } from "./biblioteca";
 import { CREDITO_ABIERTAS, FUENTES_ABIERTAS } from "./creditosAbiertas";
-import { BASICOS, BASICOS_POR_GRUPO, ilustracionAbiertaDe } from "./ilustracionesAbiertas";
+import { BASICOS, BASICOS_POR_GRUPO, ilustracionAbiertaDe, OTRAS } from "./ilustracionesAbiertas";
 
 const crudo = (patron: Record<string, unknown>) => patron as Record<string, string>;
 const SVG = crudo(import.meta.glob("./abiertas/*.svg", { query: "?raw", import: "default", eager: true }));
@@ -20,7 +20,12 @@ const bytes = (textos: Record<string, string>) =>
   Object.values(textos).reduce((suma, t) => suma + new TextEncoder().encode(t).length, 0);
 
 /** Motivos por los que un conjunto de básicos no puede entrar (lo que controla TST-F2-033). */
-function problemas(basicos: typeof BASICOS, archivos: Record<string, string>, tope: number): string[] {
+function problemas(
+  basicos: typeof BASICOS,
+  archivos: Record<string, string>,
+  tope: number,
+  otras: typeof OTRAS = OTRAS,
+): string[] {
   const salida: string[] = [];
   const porGrupo = new Map<string, number>();
   for (const [id, b] of Object.entries(basicos)) {
@@ -39,17 +44,28 @@ function problemas(basicos: typeof BASICOS, archivos: Record<string, string>, to
         salida.push(`${id}: falta la posición ${posicion}`);
     if (b.origen.trim() === "") salida.push(`${id}: sin origen`);
   }
+  for (const [id, o] of Object.entries(otras)) {
+    if (basicos[id] !== undefined) salida.push(`${id}: está en básicos y en otras`);
+    if (BIBLIOTECA.find((e) => e.id === id)?.tipo !== "fuerza")
+      salida.push(`${id}: no es un ejercicio de fuerza de la biblioteca`);
+    for (const posicion of o.cuadros.length === 1 ? ["inicio"] : ["inicio", "final"])
+      if (archivos[`./abiertas/${id}-${posicion}.svg`] === undefined)
+        salida.push(`${id}: falta la posición ${posicion}`);
+    if (o.origen.trim() === "") salida.push(`${id}: sin origen`);
+  }
   for (const [grupo, n] of porGrupo) if (n > BASICOS_POR_GRUPO) salida.push(`${grupo}: ${n} básicos, el tope es 3`);
   for (const ruta of Object.keys(archivos)) {
     const id = ruta.match(/(EJ-\d{3})-(?:inicio|final)\.svg$/)?.[1];
-    if (id === undefined || basicos[id] === undefined) salida.push(`${ruta}: archivo sin ejercicio básico`);
+    if (id === undefined || (basicos[id] === undefined && otras[id] === undefined))
+      salida.push(`${ruta}: archivo sin ejercicio en el catálogo`);
   }
   const total = bytes(archivos) + bytes(PROPIAS);
   if (total > tope) salida.push(`peso: ${total} bytes, el tope de PAR-72 es ${tope}`);
   return salida;
 }
 
-const PAR_72 = 600 * 1024;
+// PAR-72 (D99): 1,2 MB = 1.200 KB.
+const PAR_72 = 1200 * 1024;
 
 describe("ilustraciones de fuente abierta (REQ-F2-13, DES-D4-26)", () => {
   it("TST-F2-033 los básicos incluidos pasan los controles: grupo, tope de 3, archivos y peso de PAR-72", () => {
@@ -74,6 +90,26 @@ describe("ilustraciones de fuente abierta (REQ-F2-13, DES-D4-26)", () => {
     expect(problemas(otroGrupo, SVG, PAR_72)).toContain("EJ-025: no trabaja Core");
   });
 
+  it("TST-F2-033 las demás ilustraciones incluidas (D99) también se controlan: en la biblioteca, con sus archivos y sin repetir (negativo)", () => {
+    expect(Object.keys(OTRAS).length).toBeGreaterThan(0);
+    const mala = {
+      ...OTRAS,
+      "EJ-999": { origen: "x", cuadros: [1, 3] },
+      "EJ-025": { origen: "bench-press", cuadros: [1, 3] },
+    } as typeof OTRAS;
+    expect(problemas(BASICOS, SVG, PAR_72, mala)).toEqual(
+      expect.arrayContaining([
+        "EJ-999: no es un ejercicio de fuerza de la biblioteca",
+        "EJ-999: falta la posición inicio",
+        "EJ-025: está en básicos y en otras",
+      ]),
+    );
+    // Un archivo que no está en ninguna de las dos listas se nombra.
+    expect(problemas(BASICOS, SVG, PAR_72, {})).toContain(
+      "./abiertas/EJ-002-inicio.svg: archivo sin ejercicio en el catálogo",
+    );
+  });
+
   it("TST-F2-033 pasar el tope de peso de PAR-72 hace fallar el control (negativo)", () => {
     expect(problemas(BASICOS, SVG, 1024).some((p) => p.startsWith("peso: "))).toBe(true);
   });
@@ -94,8 +130,9 @@ describe("ilustraciones de fuente abierta (REQ-F2-13, DES-D4-26)", () => {
       expect(licencia).toContain(dato);
   });
 
-  it("TST-F2-033 un ejercicio que no es básico no tiene ilustración de fuente abierta", () => {
-    expect(ilustracionAbiertaDe("EJ-002")).toBeUndefined();
+  it("TST-F2-033 un ejercicio fuera del catálogo no tiene ilustración de fuente abierta, y los de las dos listas sí", () => {
+    expect(ilustracionAbiertaDe("EJ-004")).toBeUndefined();
+    expect(ilustracionAbiertaDe("EJ-002")?.final).toBeDefined();
     expect(ilustracionAbiertaDe("EJ-025")?.final).toBeDefined();
     expect(ilustracionAbiertaDe("EJ-058")?.final).toBeUndefined();
   });

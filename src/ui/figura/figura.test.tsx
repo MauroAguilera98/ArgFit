@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-26 · DES-D4-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -26,7 +26,8 @@ describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
   });
 
   it("TST-F2-021 un ejercicio sin ilustración todavía muestra la ficha igual, sin imagen ni error (negativo)", async () => {
-    const sin = ["EJ-002", "EJ-003"].find((id) => ILUSTRACIONES[id] === undefined) ?? "EJ-003";
+    // La sentadilla a cajón no tiene ilustración propia ni de fuente abierta (D99 sumó la de EJ-002 y EJ-003).
+    const sin = ["EJ-004", "EJ-030"].find((id) => ILUSTRACIONES[id] === undefined) ?? "EJ-004";
     render(<Ficha ejercicio={ej(sin)} perfil={perfil} bloqueados={[]} />);
     // Espera a que cargue el chunk de la ilustración (si hubiera una, aparecería acá).
     await import("../../features/biblioteca/IlustracionFicha");
