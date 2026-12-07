@@ -1,10 +1,12 @@
-// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · DES-D4-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ejercicioPorId } from "../../catalogo/biblioteca";
+import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
 import { ILUSTRACIONES } from "../../catalogo/ilustraciones";
+import { ilustracionAbiertaDe } from "../../catalogo/ilustracionesAbiertas";
+import { APARTE } from "../../catalogo/ilustracionesAparte";
 import type { Ejercicio } from "../../domain/tipos";
 import { Ficha } from "../../features/biblioteca/Ficha";
 import css from "../tema.css?raw";
@@ -26,8 +28,13 @@ describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
   });
 
   it("TST-F2-021 un ejercicio sin ilustración todavía muestra la ficha igual, sin imagen ni error (negativo)", async () => {
-    // La sentadilla a cajón no tiene ilustración propia ni de fuente abierta (D99 sumó la de EJ-002 y EJ-003).
-    const sin = ["EJ-004", "EJ-030"].find((id) => ILUSTRACIONES[id] === undefined) ?? "EJ-004";
+    // El primero de la biblioteca que no tiene ilustración propia, de fuente abierta ni para descargar aparte
+    // (desde la tercera tanda, D101, todos los de fuerza tienen alguna).
+    const sin = BIBLIOTECA.find(
+      (e) => ILUSTRACIONES[e.id] === undefined && ilustracionAbiertaDe(e.id) === undefined && !(e.id in APARTE),
+    )?.id;
+    if (sin === undefined)
+      throw new Error("todos los ejercicios tienen ilustración: este caso negativo necesita otro ejemplo");
     render(<Ficha ejercicio={ej(sin)} perfil={perfil} bloqueados={[]} />);
     // Espera a que cargue el chunk de la ilustración (si hubiera una, aparecería acá).
     await import("../../features/biblioteca/IlustracionFicha");
@@ -88,5 +95,30 @@ describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
     const img = await screen.findByRole("img", { name: /Bisagra activa con manos en la pared/ });
     expect(img.querySelectorAll("svg").length).toBeGreaterThan(0);
     expect(screen.queryByText(/CC BY-SA/)).toBeNull();
+  });
+
+  it("TST-F2-021 la banda, la tabla y la plataforma se dibujan con el color del equipo y siguen a la figura", () => {
+    const prensa = ILUSTRACIONES["EJ-006"];
+    const curl = ILUSTRACIONES["EJ-075"];
+    if (prensa === undefined || curl === undefined) throw new Error("faltan EJ-006 o EJ-075");
+    const { container, unmount } = render(<IlustracionEjercicio nombre="Prensa de piernas" ilustracion={prensa} />);
+    const quietas = [...screen.getByTestId("ilustracion-quieta").querySelectorAll("svg")];
+    // Respaldo, asiento y plataforma en cada posición; la plataforma cambia de lugar con el pie.
+    const piezas = (svg: Element) =>
+      [...svg.querySelectorAll('path[stroke="var(--acento)"]')].map((p) => p.getAttribute("d"));
+    expect(piezas(quietas[0] as Element)).toHaveLength(3);
+    expect(piezas(quietas[1] as Element)).toHaveLength(3);
+    expect(piezas(quietas[0] as Element)[2]).not.toBe(piezas(quietas[1] as Element)[2]);
+    expect(piezas(quietas[0] as Element).slice(0, 2)).toEqual(piezas(quietas[1] as Element).slice(0, 2));
+    for (const camino of container.querySelectorAll("path"))
+      expect(camino.getAttribute("d")).not.toMatch(/NaN|Infinity/);
+    unmount();
+    render(<IlustracionEjercicio nombre="Curl femoral con banda" ilustracion={curl} />);
+    const bandas = [...screen.getByTestId("ilustracion-quieta").querySelectorAll("path[stroke-dasharray]")];
+    expect(bandas).toHaveLength(2);
+    // La banda sale del mismo ancla y termina en el tobillo, que se mueve.
+    const [a, b] = bandas.map((p) => p.getAttribute("d") ?? "");
+    expect(a?.split(" L")[0]).toBe(b?.split(" L")[0]);
+    expect(a).not.toBe(b);
   });
 });
