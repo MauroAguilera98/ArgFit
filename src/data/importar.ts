@@ -2,6 +2,7 @@
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
 import { esIdMision } from "../domain/misiones";
+import { NIVELES } from "../domain/puedeEntrenar";
 import { reconstruirPuntajes } from "../domain/puntajes";
 import type { Atributo, Serie } from "../domain/tipos";
 import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
@@ -274,7 +275,17 @@ const enteroEntre = (v: unknown, min: number, max: number) => Number.isInteger(v
  * de la app puede producir se rechaza.
  */
 function validarRangosV1(datos: DatosPorTabla): void {
-  for (const p of datos.perfil as { id: string; diasPorSemana: number; minutosPorSesion: number }[]) {
+  for (const p of datos.perfil as {
+    id: string;
+    experiencia: string;
+    diasPorSemana: number;
+    minutosPorSesion: number;
+  }[]) {
+    // D90: el nivel tiene que ser uno de los que la app escribe. Vacío es un perfil a medio armar (`PERFIL_VACIO`).
+    // Con otro texto la app no reconocería a un principiante y dejaría de cuidarlo como tal.
+    if (p.experiencia !== "" && !(NIVELES as readonly string[]).includes(p.experiencia)) {
+      rango("perfil", p.id, "experiencia");
+    }
     if (!enteroEntre(p.diasPorSemana, 0, 7)) rango("perfil", p.id, "diasPorSemana");
     if (!enteroEntre(p.minutosPorSesion, 0, 600)) rango("perfil", p.id, "minutosPorSesion");
   }

@@ -223,5 +223,7 @@ version: 0.1.1
 | 2026-12-07 | `specs/requisitos/F10-evolucion.md`, `specs/tareas/F10-evolucion-tareas.md`, `specs/tareas/00-lotes.md` | F10-evolucion 0.3.0 · F10-evolucion-tareas 0.3.0 · 00-lotes 0.26.0 | D80: series por grupo con secundarios a media serie (REQ-F10-09; TST-F10-021 a 023; TASK-F10-04) |
 | 2026-12-07 | `specs/diseno/F10-evolucion.md` | F10-evolucion 0.3.1 | D80: DES-F10-03 coherente con las series por grupo con secundarios |
 | 2026-12-07 | `specs/requisitos/F10-evolucion.md` | F10-evolucion req 0.3.1 | D80: TST-F10-017 dice "series" |
+| 2026-12-07 | `specs/diseno/F2-biblioteca.md` | F2 diseño 0.4.2 | DES-F2-02: la marca de nivel lleva "Nivel:" para el lector de pantalla (`MarcaNivel.tsx`; TST-F2-028) |
+| 2026-12-07 | `specs/diseno/D2-datos.md` | D2 0.5.6 | D90 (Mauro, opción a): importar rechaza el archivo si el nivel de experiencia no es principiante, intermedio, avanzado o vacío (`ARGFIT-D2-RANGO`, campo `experiencia`; TST-F9-003 y 004, TASK-D2-04) |
 | 2026-12-07 | `specs/requisitos/F9-mis-datos.md`, `specs/diseno/D4-diseno-visual.md`, `specs/tareas/F9-prueba-tareas.md`, `specs/tareas/00-lotes.md` | F9-mis-datos 0.4.0 · D4-diseno-visual 0.16.0 · F9-prueba-tareas 0.3.0 · 00-lotes 0.27.0 | D81: vista previa de la importación (REQ-F9-02; TST-F9-027 y 028; TASK-F9-05) |
 | 2026-12-07 | `specs/requisitos/F9-mis-datos.md` | F9-mis-datos req 0.4.1 | D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02 |

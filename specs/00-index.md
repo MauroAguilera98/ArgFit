@@ -20,13 +20,13 @@ version: 0.1.72
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.2.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.3.1 | aprobado |
 | `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.3.4 | aprobado |
-| `specs/diseno/D2-datos.md` | 3 Diseño | 0.5.5 | aprobado |
+| `specs/diseno/D2-datos.md` | 3 Diseño | 0.5.6 | aprobado |
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.7.0 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.3.2 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.3.2 | aprobado |
 | `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.7.0 | aprobado |
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.3.1 | aprobado |
-| `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.4.1 | aprobado |
+| `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.4.2 | aprobado |
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.3.1 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |

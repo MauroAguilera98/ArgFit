@@ -67,7 +67,7 @@ La forma exacta de cada fila está en `src/domain/tipos.ts` (tipos) y se valida 
 1. Se lee y se revisa que sea un JSON completo con `formato: "argfit"` y todas las tablas.
 2. Se valida con el esquema **del archivo** (`esquema`): tipos de cada fila.
 3. Si el archivo es de una versión vieja, se migra en memoria hasta el esquema actual.
-4. Se valida de nuevo con el esquema actual: ids únicos por tabla, cada serie con su sesión, como máximo una sesión en curso, y los rangos (por ejemplo carga de 0 a 500 kg, dolor de 0 a 10, peso corporal de 30 a 250 kg, edad de 18 a 100). Si un dato está fuera de rango se rechaza **el archivo entero**, diciendo qué tabla y qué campo.
+4. Se valida de nuevo con el esquema actual: ids únicos por tabla, cada serie con su sesión, como máximo una sesión en curso, y los rangos (por ejemplo carga de 0 a 500 kg, dolor de 0 a 10, peso corporal de 30 a 250 kg, edad de 18 a 100, nivel de experiencia principiante, intermedio o avanzado, o vacío si el perfil está a medio armar). Si un dato está fuera de rango se rechaza **el archivo entero**, diciendo qué tabla y qué campo.
 5. Pide confirmación: **reemplaza todos los datos actuales** (no los mezcla) y avisa si hay una sesión en curso.
 6. Las otras pestañas de la app se cierran.
 7. En **una sola transacción** se vacían y se cargan todas las tablas. Si algo falla, quedan los datos anteriores completos.

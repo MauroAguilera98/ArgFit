@@ -618,6 +618,21 @@ describe("importar (DES-D2-04)", () => {
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "diasPorSemana" },
     ],
     [
+      "el nivel de experiencia con mayúscula",
+      poner("perfil", "experiencia", "Principiante"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "experiencia" },
+    ],
+    [
+      "un nivel de experiencia que la app no conoce",
+      poner("perfil", "experiencia", "experto"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "experiencia" },
+    ],
+    [
+      "el nivel de experiencia con un espacio",
+      poner("perfil", "experiencia", "intermedio "),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "experiencia" },
+    ],
+    [
       "minutos por sesión negativos",
       poner("perfil", "minutosPorSesion", -1),
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "minutosPorSesion" },
@@ -714,6 +729,16 @@ describe("importar (DES-D2-04)", () => {
       { codigo: "ARGFIT-D2-FUTURO", tabla: "misiones", campo: "hechaEn" },
     ],
   ];
+  it.each(["principiante", "intermedio", "avanzado", ""])(
+    "TST-F9-003 acepta el nivel de experiencia que la app puede escribir: '%s' (vacío es un perfil a medio armar)",
+    async (experiencia) => {
+      const archivo = clonar();
+      poner("perfil", "experiencia", experiencia)(archivo);
+      await importarTexto(db, JSON.stringify(archivo));
+      expect((await db.perfil.get("yo"))?.experiencia).toBe(experiencia);
+    },
+  );
+
   for (const [titulo, romper, esperado] of invalidos) {
     it(`TST-F9-004 rechaza el archivo entero con ${titulo}, dice qué dato y dónde, y no cambia nada`, async () => {
       await importarTexto(db, FIXTURE);
