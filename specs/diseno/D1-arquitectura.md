@@ -1,12 +1,12 @@
 ---
-version: 0.4.0
+version: 0.5.0
 ---
 
 # D1 · Arquitectura y stack (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, P5, P6, PAR-60 a PAR-67) y de los requisitos aprobados de F1 a F11. Lote 1 de la Fase 3: arquitectura (este archivo), datos (`D2-datos.md`) y motor de reglas (`D3-motor-reglas.md`). Las plantillas de cada día y la lista de misiones van en el lote 2, después de la enmienda de días y tipos de división (alcance y F4).
 
-Changelog: 0.4.0 (2026-12-07) D87: DES-D1-04 busca versiones nuevas al volver a la app y cabeceras sin caché para el service worker. 0.3.4 (2026-12-07) D73: DES-D1-06 cubre REQ-F1-15 (foco y título al cambiar de pantalla, foco atrapado en los diálogos modales). 0.3.3 (2026-12-03) D65: el aviso de versión nueva es un recuadro flotante abajo al centro. 0.3.2 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.1 (2026-12-02) Tercera revisión crítica: diagrama de registro con serie y bloqueo en una transacción, pedidos del service worker permitidos en el e2e, e2e solo con teclado. 0.3.0 (2026-12-02) Segunda revisión crítica: DES-D1-03 alineado con D2 y D3 (bloqueos, puntajes medidos y misiones del día son hechos guardados), diagrama de dolor con la escritura del bloqueo en la misma transacción, regla de lint contra `console.*` con datos. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: el e2e exige 0 pedidos después de la carga (con o sin cuerpo, también imágenes), CSP con `form-action` y `base-uri`. 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.5.0 (2026-12-07) D100: DES-D1-04 y DES-D1-05 admiten la descarga de ilustraciones que pide la persona (DES-D4-27). 0.4.0 (2026-12-07) D87: DES-D1-04 busca versiones nuevas al volver a la app y cabeceras sin caché para el service worker. 0.3.4 (2026-12-07) D73: DES-D1-06 cubre REQ-F1-15 (foco y título al cambiar de pantalla, foco atrapado en los diálogos modales). 0.3.3 (2026-12-03) D65: el aviso de versión nueva es un recuadro flotante abajo al centro. 0.3.2 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.1 (2026-12-02) Tercera revisión crítica: diagrama de registro con serie y bloqueo en una transacción, pedidos del service worker permitidos en el e2e, e2e solo con teclado. 0.3.0 (2026-12-02) Segunda revisión crítica: DES-D1-03 alineado con D2 y D3 (bloqueos, puntajes medidos y misiones del día son hechos guardados), diagrama de dolor con la escritura del bloqueo en la misma transacción, regla de lint contra `console.*` con datos. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: el e2e exige 0 pedidos después de la carga (con o sin cuerpo, también imágenes), CSP con `form-action` y `base-uri`. 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-D1-01 · Stack confirmado
 
@@ -74,8 +74,8 @@ Se guardan solo **hechos**: perfil, respuestas, tests, rutinas, sesiones, series
 
 Cubre: REQ-F2-08, REQ-F5-06, REQ-F9-06, REQ-F5-20
 
-- **Precache:** HTML, JS, CSS, íconos, la biblioteca y las fotos guía de los tests. Nada más. El service worker no guarda ningún dato de la persona (esos viven solo en IndexedDB).
-- **Sin caché en tiempo de ejecución** de otras URLs: la app no pide nada a la red una vez instalada.
+- **Precache:** HTML, JS, CSS, íconos, la biblioteca y las fotos guía de los tests. Nada más; las ilustraciones que se descargan aparte (D100, DES-D4-27) quedan fuera. El service worker no guarda ningún dato de la persona (esos viven solo en IndexedDB).
+- **Sin caché en tiempo de ejecución** de otras URLs: la app no pide nada a la red una vez instalada, salvo las ilustraciones que la persona pide descargar con su botón (D100, DES-D4-27).
 - **Actualización en modo `prompt`:** cuando hay versión nueva, la app muestra "Hay una versión nueva" en un recuadro flotante abajo al centro (encima de la navegación, con la superficie de la app y un borde amarillo que brilla; sin animación con "reducir movimiento", D65) y la aplica al tocar, salvo que haya una sesión en curso: en ese caso espera a que termine. Así una actualización nunca corta una serie a medio guardar (P3).
 - **Búsqueda de versión nueva (D87):** el navegador solo revisa el service worker al abrir la app de cero, y una app instalada puede pasar días en segundo plano. Por eso la app pide `registration.update()` cuando vuelve a estar visible, cuando recupera la conexión y cada 30 minutos, nunca sin conexión ni más de una vez por minuto. Cloudflare sirve `sw.js`, `index.html` y el manifiesto con `Cache-Control: no-cache` (`public/_headers`) para que la revisión no use una copia vieja.
 - Si otra pestaña tiene abierta una versión vieja de la base, Dexie recibe `versionchange`: esa pestaña cierra la base y pide recargar (D2, DES-D2-05).
@@ -86,7 +86,7 @@ Cubre: REQ-F9-07, REQ-F1-09
 
 - El código de la app no llama a `fetch`, `XMLHttpRequest`, `sendBeacon` ni WebSocket. Lo controla un test que busca esas llamadas en `src/` (fuera de los tests).
 - `Content-Security-Policy` en el HTML: `default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; form-action 'self'; base-uri 'self'`; sin scripts ni fuentes de terceros.
-- e2e: un recorrido completo (inicio, test, sesión, exportar) con Playwright registra todos los pedidos; pasa con 0 pedidos a otro origen y **0 pedidos de cualquier tipo** (con o sin cuerpo, imágenes incluidas) después de la carga inicial, salvo los archivos de la lista del precache y los de la revisión de versión del service worker (`sw.js` y el manifiesto, sin parámetros ni cuerpo). Así un dato en la URL de una imagen tampoco puede salir.
+- e2e: un recorrido completo (inicio, test, sesión, exportar) con Playwright registra todos los pedidos; pasa con 0 pedidos a otro origen y **0 pedidos de cualquier tipo** (con o sin cuerpo, imágenes incluidas) después de la carga inicial, salvo los archivos de la lista del precache y los de la revisión de versión del service worker (`sw.js` y el manifiesto, sin parámetros ni cuerpo). Así un dato en la URL de una imagen tampoco puede salir. Única excepción (D100, DES-D4-27): la descarga de ilustraciones que la persona pide con su botón, que trae archivos fijos del mismo origen, sin parámetros ni cuerpo; el recorrido no toca ese botón y sigue exigiendo 0, y un e2e propio controla que esa descarga pida solo los archivos de su lista.
 - Los datos de salud no van a la consola ni a mensajes de error: Biome con `noConsole` en `src/` (fuera de los tests); los errores muestran un código, no valores.
 - Exportar genera el archivo en el navegador (`Blob` + descarga o `navigator.share` con el archivo); sale del dispositivo solo si la persona lo comparte.
 
