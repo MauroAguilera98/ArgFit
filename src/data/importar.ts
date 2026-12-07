@@ -1,8 +1,9 @@
 // REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
+import { ZONAS_CARGA } from "../catalogo/biblioteca";
 import { esIdMision } from "../domain/misiones";
-import { NIVELES } from "../domain/puedeEntrenar";
+import { CAMPOS_PERFIL, EQUIPOS_EN_CASA, NIVELES, OBJETIVOS, SEXOS, ZONA_NINGUNA } from "../domain/puedeEntrenar";
 import { reconstruirPuntajes } from "../domain/puntajes";
 import type { Atributo, Serie } from "../domain/tipos";
 import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
@@ -90,6 +91,7 @@ const objeto =
   (v) =>
     esObjeto(v) && Object.entries(campos).every(([k, p]) => p(v[k]));
 
+const LUGARES = ["gimnasio", "casa"];
 const TIPOS_SESION = ["fuerza", "movilidad", "postura"];
 const ATRIBUTOS = ["fuerza", "movilidad", "postura", "resistencia", "disciplina"];
 const planificado = objeto({ ejercicioId: texto, series: entero, repsMin: entero, repsMax: entero });
@@ -275,17 +277,44 @@ const enteroEntre = (v: unknown, min: number, max: number) => Number.isInteger(v
  * de la app puede producir se rechaza.
  */
 function validarRangosV1(datos: DatosPorTabla): void {
+  const inicio = (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "inicio")?.valor;
+  const lista = esObjeto(inicio) ? inicio.respondidas : undefined;
+  const respondidas: unknown[] = Array.isArray(lista) ? lista : [];
+  // Preguntas del perfil respondidas sin fila de perfil: la app crearía un perfil vacío y lo daría por terminado.
+  if ((datos.perfil ?? []).length === 0 && respondidas.some((c) => (CAMPOS_PERFIL as readonly unknown[]).includes(c))) {
+    throw new ErrorImportacion("ARGFIT-D2-REFERENCIA", { tabla: "meta", id: "inicio", campo: "respondidas" });
+  }
   for (const p of datos.perfil as {
     id: string;
+    objetivo: string;
     experiencia: string;
+    lugar: string;
+    equipo: string[];
+    zonasSensibles: string[];
+    sexo: string;
     diasPorSemana: number;
     minutosPorSesion: number;
   }[]) {
-    // D90: el nivel tiene que ser uno de los que la app escribe. Vacío es un perfil a medio armar (`PERFIL_VACIO`).
-    // Con otro texto la app no reconocería a un principiante y dejaría de cuidarlo como tal.
-    if (p.experiencia !== "" && !(NIVELES as readonly string[]).includes(p.experiencia)) {
-      rango("perfil", p.id, "experiencia");
+    // D90 y D91: cada respuesta del perfil tiene que ser una de las que la app escribe (`validarRespuesta`), o vacía
+    // si el perfil está a medio armar (`PERFIL_VACIO`). Con otro texto la app no reconocería a un principiante ni
+    // una zona sensible, y dejaría de aplicar sus cuidados.
+    const unoDe = (valores: readonly string[], v: string) => v === "" || valores.includes(v);
+    if (!unoDe(OBJETIVOS, p.objetivo)) rango("perfil", p.id, "objetivo");
+    if (!unoDe(NIVELES, p.experiencia)) rango("perfil", p.id, "experiencia");
+    if (!unoDe(LUGARES, p.lugar)) rango("perfil", p.id, "lugar");
+    if (!unoDe(SEXOS, p.sexo)) rango("perfil", p.id, "sexo");
+    if (!p.equipo.every((e) => (EQUIPOS_EN_CASA as readonly string[]).includes(e))) rango("perfil", p.id, "equipo");
+    // Zonas: sin responder (`[]`), solo "ninguna", o zonas de la biblioteca; "ninguna" nunca va mezclada.
+    const sinZonas = p.zonasSensibles.length === 1 && p.zonasSensibles[0] === ZONA_NINGUNA;
+    if (!sinZonas && !p.zonasSensibles.every((z) => (ZONAS_CARGA as readonly string[]).includes(z))) {
+      rango("perfil", p.id, "zonasSensibles");
     }
+    // Una pregunta que figura como respondida (`meta.inicio.respondidas`) no puede tener su respuesta vacía: la app
+    // daría el perfil por terminado y no volvería a preguntar. "sexo" se puede responder sin valor.
+    if (respondidas.includes("objetivo") && p.objetivo === "") rango("perfil", p.id, "objetivo");
+    if (respondidas.includes("experiencia") && p.experiencia === "") rango("perfil", p.id, "experiencia");
+    if (respondidas.includes("lugar") && p.lugar === "") rango("perfil", p.id, "lugar");
+    if (respondidas.includes("zonas") && p.zonasSensibles.length === 0) rango("perfil", p.id, "zonasSensibles");
     if (!enteroEntre(p.diasPorSemana, 0, 7)) rango("perfil", p.id, "diasPorSemana");
     if (!enteroEntre(p.minutosPorSesion, 0, 600)) rango("perfil", p.id, "minutosPorSesion");
   }

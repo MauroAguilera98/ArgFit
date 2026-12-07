@@ -22,12 +22,12 @@
         "objetivo": "fuerza",
         "experiencia": "intermedio",
         "lugar": "gimnasio",
-        "equipo": ["barra", "mancuernas", "banco"],
+        "equipo": [],
         "diasPorSemana": 3,
         "minutosPorSesion": 60,
         "trabajoSentado": true,
         "zonasSensibles": ["hombro"],
-        "sexo": "no-indica",
+        "sexo": "prefiero no decirlo",
         "unidades": "kg"
       }
     ],

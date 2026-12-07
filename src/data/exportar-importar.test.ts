@@ -5,7 +5,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import "fake-indexeddb/auto";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ZONAS_CARGA } from "../catalogo/biblioteca";
 import { diasPropuestos } from "../domain/dias";
+import { EQUIPOS_EN_CASA, OBJETIVOS, SEXOS } from "../domain/puedeEntrenar";
 import type { Serie, Sesion } from "../domain/tipos";
 import { MisDatos, type ServiciosDatos } from "../features/datos/MisDatos";
 import type { CanalLike } from "./candado";
@@ -633,6 +635,89 @@ describe("importar (DES-D2-04)", () => {
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "experiencia" },
     ],
     [
+      "una zona sensible con mayúscula",
+      poner("perfil", "zonasSensibles", ["Rodilla"]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "zonasSensibles" },
+    ],
+    [
+      "una zona sensible que la app no conoce",
+      poner("perfil", "zonasSensibles", ["lumbar", "espalda"]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "zonasSensibles" },
+    ],
+    [
+      "'ninguna' mezclada con una zona sensible",
+      poner("perfil", "zonasSensibles", ["ninguna", "rodilla"]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "zonasSensibles" },
+    ],
+    [
+      "un lugar que la app no conoce",
+      poner("perfil", "lugar", "Gimnasio"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "lugar" },
+    ],
+    [
+      "un objetivo que la app no conoce",
+      poner("perfil", "objetivo", "hipertrofia"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "objetivo" },
+    ],
+    [
+      "un sexo que la app no conoce",
+      poner("perfil", "sexo", "Hombre"),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "sexo" },
+    ],
+    [
+      "un equipo que la app no conoce",
+      poner("perfil", "equipo", ["mancuernas", "kettlebell"]),
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "equipo" },
+    ],
+    [
+      "el nivel vacío con la pregunta marcada como respondida",
+      (a) => {
+        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["experiencia"] } });
+        primera(a, "perfil").experiencia = "";
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "experiencia" },
+    ],
+    [
+      "el objetivo vacío con la pregunta marcada como respondida",
+      (a) => {
+        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["objetivo"] } });
+        primera(a, "perfil").objetivo = "";
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "objetivo" },
+    ],
+    [
+      "el lugar vacío con la pregunta marcada como respondida",
+      (a) => {
+        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["lugar"] } });
+        primera(a, "perfil").lugar = "";
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "lugar" },
+    ],
+    [
+      "las zonas sin responder con la pregunta marcada como respondida",
+      (a) => {
+        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["zonas"] } });
+        primera(a, "perfil").zonasSensibles = [];
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "zonasSensibles" },
+    ],
+    [
+      "preguntas del perfil respondidas y ninguna fila de perfil",
+      (a) => {
+        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["experiencia"] } });
+        a.datos.perfil = [];
+      },
+      { codigo: "ARGFIT-D2-REFERENCIA", tabla: "meta", id: "inicio", campo: "respondidas" },
+    ],
+    [
+      "una sola pregunta del perfil respondida (unidades) y ninguna fila de perfil",
+      (a) => {
+        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["unidades"] } });
+        a.datos.perfil = [];
+      },
+      { codigo: "ARGFIT-D2-REFERENCIA", tabla: "meta", id: "inicio", campo: "respondidas" },
+    ],
+    [
       "minutos por sesión negativos",
       poner("perfil", "minutosPorSesion", -1),
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "minutosPorSesion" },
@@ -738,6 +823,58 @@ describe("importar (DES-D2-04)", () => {
       expect((await db.perfil.get("yo"))?.experiencia).toBe(experiencia);
     },
   );
+
+  const perfilesValidos: [string, Record<string, unknown>][] = [
+    ["un perfil a medio armar", { objetivo: "", lugar: "", equipo: [], zonasSensibles: [], sexo: "" }],
+    ["sin zonas sensibles", { zonasSensibles: ["ninguna"] }],
+    ["todas las zonas sensibles", { zonasSensibles: [...ZONAS_CARGA] }],
+    ["en casa con todo el equipo", { lugar: "casa", equipo: [...EQUIPOS_EN_CASA] }],
+    ["en el gimnasio", { lugar: "gimnasio", equipo: [] }],
+    ...OBJETIVOS.map((objetivo): [string, Record<string, unknown>] => [`objetivo ${objetivo}`, { objetivo }]),
+    ...SEXOS.map((sexo): [string, Record<string, unknown>] => [`sexo ${sexo}`, { sexo }]),
+  ];
+  it("TST-F9-003 acepta un perfil terminado: todas las preguntas respondidas y cada una con su valor", async () => {
+    const archivo = clonar();
+    const respondidas = ["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado", "zonas", "sexo", "unidades"];
+    (archivo.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas } });
+    primera(archivo, "perfil").sexo = ""; // "sexo" respondida sin valor es válido: la pregunta se puede saltear
+    await importarTexto(db, JSON.stringify(archivo));
+    expect((await db.meta.get("inicio"))?.valor).toMatchObject({ respondidas });
+  });
+
+  it.each([
+    null,
+    "x",
+    3,
+    [],
+    { respondidas: null },
+    { aviso: null, respondidas: [] },
+    { respondidas: ["otra", 1, null] },
+  ])(
+    "TST-F9-003 sin perfil y con un `meta.inicio` sin preguntas respondidas (%j) el archivo se acepta",
+    async (valor) => {
+      const archivo = clonar();
+      (archivo.datos.meta as unknown[]).push({ clave: "inicio", valor });
+      archivo.datos.perfil = [];
+      await importarTexto(db, JSON.stringify(archivo));
+      expect(await db.perfil.count()).toBe(0);
+    },
+  );
+
+  it("TST-F9-003 un `meta.inicio` con otra forma no rompe la importación: sin lista de respondidas no hay cruce", async () => {
+    const archivo = clonar();
+    (archivo.datos.meta as unknown[]).push({ clave: "inicio", valor: { respondidas: "experiencia" } });
+    primera(archivo, "perfil").experiencia = "";
+    await importarTexto(db, JSON.stringify(archivo));
+    expect((await db.perfil.get("yo"))?.experiencia).toBe("");
+  });
+
+  it.each(perfilesValidos)("TST-F9-003 acepta el perfil que la app puede escribir: %s", async (_titulo, campos) => {
+    const archivo = clonar();
+    Object.assign(primera(archivo, "perfil"), campos);
+    await importarTexto(db, JSON.stringify(archivo));
+    expect(await db.perfil.get("yo")).toMatchObject(campos);
+  });
 
   for (const [titulo, romper, esperado] of invalidos) {
     it(`TST-F9-004 rechaza el archivo entero con ${titulo}, dice qué dato y dónde, y no cambia nada`, async () => {
