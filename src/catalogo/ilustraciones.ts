@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · TASK-D4-35 · DES-D4-06
 // Ilustraciones propias de los ejercicios (D52): pose de inicio, pose final y equipo, por código EJ-NNN. Muestran lo mismo
 // que los pasos de la ficha y ningún error común. Piloto de 10 ejercicios para el OK de Mauro (TASK-D4-06); el resto
 // llega con TASK-D4-07 y TASK-D4-08. [SUPUESTO] Entran en la revisión profesional de PAR-45 junto con los textos.
@@ -1131,6 +1131,179 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       pie: -90,
     },
     equipo: [{ tipo: "colchoneta", x: [20, 180] }],
+  },
+  // Sexta tanda con la figura de contorno: movilidad (D101, TASK-D4-35).
+  // Dislocaciones de hombro con banda o palo: los brazos estirados van del frente a por encima de la cabeza y hacia atrás, sin forzar.
+  "EJ-079": {
+    inicio: { ...PARADO, brazo: { a: [62, 62] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: { ...PARADO, brazo: { a: [-162, -162] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    encuadre: [0, -26, 200, 186],
+  },
+  // Hilo de la aguja: en cuatro puntos, un brazo pasa por debajo del otro; el hombro y la cabeza bajan girando el torso.
+  "EJ-086": {
+    inicio: {
+      cadera: [96, 110],
+      tronco: 104,
+      cabeza: 100,
+      brazo: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    final: {
+      cadera: [96, 110],
+      tronco: 97,
+      cabeza: 62,
+      brazo: { hacia: [98, 144], doblez: "abajo" },
+      brazoLejos: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [20, 180] }],
+  },
+  // Extensión torácica en cuadrupedia: una mano detrás de la cabeza; el codo se abre hacia el techo girando el torso, sin mover la cadera.
+  "EJ-102": {
+    inicio: {
+      cadera: [96, 110],
+      tronco: 104,
+      cabeza: 96,
+      brazo: { hacia: { desde: "hombro", d: [10, -3] }, doblez: "abajo" },
+      brazoLejos: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    final: {
+      cadera: [96, 110],
+      tronco: 104,
+      cabeza: 108,
+      brazo: { hacia: { desde: "hombro", d: [10, -6] }, doblez: "arriba" },
+      brazoLejos: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [20, 180] }],
+  },
+  // Círculos de tobillo: sentado con un pie suelto; el tobillo dibuja círculos amplios sin mover la rodilla.
+  "EJ-115": {
+    inicio: {
+      cadera: [90, 97],
+      tronco: 180,
+      brazo: { a: [20, 70] },
+      pierna: { a: [78, 38] },
+      pie: 70,
+      piernaLejos: { hacia: [122, APOYO], doblez: "adelante" },
+      pieLejos: 90,
+    },
+    final: {
+      cadera: [90, 97],
+      tronco: 180,
+      brazo: { a: [20, 70] },
+      pierna: { a: [78, 38] },
+      pie: 140,
+      piernaLejos: { hacia: [122, APOYO], doblez: "adelante" },
+      pieLejos: 90,
+    },
+    equipo: [{ tipo: "banco", x: [48, 100], y: 106 }],
+  },
+  // Movilidad de tobillo con banda: la banda en el empeine, enganchada atrás; la rodilla va hacia adelante sin despegar el talón.
+  "EJ-117": {
+    inicio: {
+      cadera: [102, 77],
+      tronco: 180,
+      brazo: { a: [-20, 40] },
+      pierna: { hacia: [128, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [78, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [111, 80],
+      tronco: 178,
+      brazo: { a: [-20, 40] },
+      pierna: { hacia: [128, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [78, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "banda", de: [36, 146], a: "tobillo" }],
+  },
+  // Paloma activa: una rodilla adelante, la otra pierna estirada hacia atrás; el tronco se inclina suave hacia adelante.
+  "EJ-122": {
+    inicio: {
+      cadera: [96, 132],
+      tronco: 158,
+      cabeza: 162,
+      brazo: { a: [6, 6] },
+      pierna: { a: [75, -86] },
+      pie: -90,
+      piernaLejos: { a: [-78, -86] },
+      pieLejos: -90,
+    },
+    final: {
+      cadera: [96, 132],
+      tronco: 116,
+      cabeza: 112,
+      brazo: { hacia: [150, APOYO], doblez: "atras" },
+      pierna: { a: [75, -86] },
+      pie: -90,
+      piernaLejos: { a: [-78, -86] },
+      pieLejos: -90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [10, 190] }],
+  },
+  // V sentado activa: sentado con las piernas abiertas y la espalda larga; el tronco se inclina con las manos al frente.
+  "EJ-129": {
+    inicio: {
+      cadera: [72, ACOSTADO],
+      tronco: 180,
+      brazo: { a: [35, 75] },
+      pierna: { a: [88, 88] },
+      pie: 180,
+    },
+    final: {
+      cadera: [72, ACOSTADO],
+      tronco: 142,
+      cabeza: 140,
+      brazo: { hacia: [130, 136], doblez: "arriba" },
+      pierna: { a: [88, 88] },
+      pie: 180,
+    },
+    equipo: [{ tipo: "colchoneta", x: [30, 180] }],
+  },
+  // V de pie activa: parado con las piernas abiertas; el tronco se inclina hacia adelante con la espalda larga.
+  "EJ-130": {
+    inicio: { ...PARADO, brazo: { a: [3, 3] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: {
+      cadera: [92, 75],
+      tronco: 104,
+      cabeza: 104,
+      brazo: { a: [2, 2] },
+      pierna: { hacia: PIES, doblez: "adelante" },
+    },
+  },
+  // Movilidad de muñecas en cuadrupedia: las manos bajo los hombros; el peso se mueve suave sobre las muñecas.
+  "EJ-149": {
+    inicio: {
+      cadera: [96, 110],
+      tronco: 104,
+      cabeza: 100,
+      brazo: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    final: {
+      cadera: [104, 110],
+      tronco: 104,
+      cabeza: 100,
+      brazo: { hacia: [139, APOYO], doblez: "atras" },
+      pierna: { a: [-12, -90] },
+      pie: -90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [20, 180] }],
+  },
+  // Flexores y extensores de muñeca: un brazo estirado al frente; la otra mano lleva los dedos suave hacia abajo. Posición sostenida.
+  "EJ-150": {
+    inicio: {
+      ...PARADO,
+      brazo: { a: [90, 90] },
+      brazoLejos: { hacia: { desde: "hombro", d: [46, 4] }, doblez: "abajo" },
+      pierna: { hacia: PIES, doblez: "adelante" },
+    },
   },
   // Retracción de mentón: parado, la cabeza va hacia atrás sin levantar el mentón. Encuadre del torso para que se note.
   "EJ-151": {
