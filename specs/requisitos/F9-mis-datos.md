@@ -1,12 +1,12 @@
 ---
-version: 0.3.0
+version: 0.4.0
 ---
 
 # F9 · Mis datos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F9, P2, P3, PAR-67). Es código crítico (`CLAUDE.md`): toca datos personales y de salud, la persistencia local y sus migraciones.
 
-Changelog: 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.0 (2026-12-07) D81: vista previa del archivo antes de confirmar la importación (REQ-F9-02, TST-F9-027 y 028). 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -75,6 +75,20 @@ Dado una persona que elige un archivo inválido
 Cuando la app lo rechaza
 Entonces ve el motivo, que sus datos no cambiaron y los botones "Elegir otro archivo" y "Cancelar"
 Y no ve ningún mensaje de éxito
+
+ANTES de pedir la confirmación, EL SISTEMA DEBE mostrar, solo si el archivo es válido, qué trae: "Archivo ArgFit válido", el nombre del archivo y cuántas rutinas, sesiones y series contiene, junto con la confirmación de que reemplaza todo (D81). La vista previa NO DEBE interpretar los datos ni mostrar valores de salud.
+
+#### TST-F9-027 · feliz
+Dado un archivo válido con 2 rutinas, 5 sesiones y 40 series
+Cuando la persona lo elige
+Entonces ve "Archivo ArgFit válido", el nombre del archivo, "2 rutinas", "5 sesiones" y "40 series"
+Y ve "Reemplazar mis datos" y "Cancelar" sin que los datos actuales hayan cambiado
+
+#### TST-F9-028 · negativo
+Dado un archivo inválido o incompleto
+Cuando la persona lo elige
+Entonces no ve la vista previa ni "Archivo ArgFit válido"
+Y ve el motivo, "No cambiamos tus datos" y "Elegir otro archivo"
 
 ### REQ-F9-03 · Borrar todo · Must
 
