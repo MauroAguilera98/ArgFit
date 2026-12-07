@@ -562,6 +562,12 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         fotoPlan,
         chequeoZonas: chequeoComoTexto(chequeo),
       });
+      // Un reintento 13 h después cierra por abandono la sesión que el primer intento creó: no se abre una sesión cerrada.
+      if (r.sesion.estado !== "en curso") {
+        setFalloAlEmpezar(null);
+        alAbandonada(r.sesion);
+        return;
+      }
       // El historial leído al abrir sigue valiendo: la sesión recién creada todavía no tiene series. Si el plan adaptado
       // trae un ejercicio de otro patrón que los del día, se vuelve a leer con ese también.
       const ids = adaptados.map((a) => a.ejercicioId);
@@ -985,6 +991,9 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
   const [intento, setIntento] = useState(0);
   // La movilidad que esta pestaña cerró por abandono sin recargar: se avisa como al abrir (REQ-F5-04).
   const cerradaAntes = useRef<Sesion | null>(null);
+  // Tras un cierre por abandono con la pantalla abierta, la movilidad nueva se crea recién cuando la persona la pide.
+  const crearAlAbrir = useRef(true);
+  const [esperando, setEsperando] = useState(false);
   const perfil = estado.perfil;
   const puede = puedeEntrenar(estado.perfil, estado.aptitudes);
 
@@ -999,6 +1008,11 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
       if (abierta !== null && abierta.sesion.tipo === "fuerza") return irA("/sesion");
       const mia = await candado.tomar();
       let sesion = abierta?.sesion;
+      if (sesion === undefined && !crearAlAbrir.current) {
+        candado.soltar();
+        if (vivo) setEsperando(true);
+        return;
+      }
       if (sesion === undefined) {
         const [tests, bloqueados] = [await leerTests(base.db), await leerBloqueados(base.db)];
         const pasos = armarSesionMovilidad(variante, perfil, tests, bloqueados).ejercicios;
@@ -1035,6 +1049,7 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
     (cerrada: Sesion) => {
       cerradaAntes.current = cerrada;
       idNueva.current = `mov-${crypto.randomUUID()}`;
+      crearAlAbrir.current = false;
       candado.soltar();
       setListo(null);
       setIntento((n) => n + 1);
@@ -1069,6 +1084,27 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
           setIntento((n) => n + 1);
         }}
       />
+    );
+  }
+  if (esperando) {
+    return (
+      <main style={pantalla}>
+        <h1>Movilidad y postura</h1>
+        <p role="status">{AVISO_CERRADA_SOLA}</p>
+        <button
+          className="primario"
+          type="button"
+          style={{ ...boton, width: "100%" }}
+          onClick={() => {
+            if (crearAlAbrir.current) return; // un doble toque no abre dos sesiones
+            crearAlAbrir.current = true;
+            setEsperando(false);
+            setIntento((n) => n + 1);
+          }}
+        >
+          Empezar movilidad
+        </button>
+      </main>
     );
   }
   if (listo === null) return null;

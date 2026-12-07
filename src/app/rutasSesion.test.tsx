@@ -664,9 +664,36 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
     document.dispatchEvent(new Event("visibilitychange"));
     expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
     expect((await db.sesiones.get(abierta.id))?.estado).toBe("incompleta");
-    // La pantalla vuelve a abrir una movilidad nueva, no la de ayer.
+    // Nadie pidió otra movilidad: no se crea sola hasta tocar el botón.
+    const empezar = await screen.findByRole("button", { name: "Empezar movilidad" });
+    expect(await db.sesiones.count()).toBe(1);
+    expect(await db.sesiones.where("estado").equals("en curso").count()).toBe(0);
+    fireEvent.click(empezar);
+    fireEvent.click(empezar);
     await waitFor(async () => expect(await db.sesiones.where("estado").equals("en curso").count()).toBe(1));
-    expect((await db.sesiones.where("estado").equals("en curso").first())?.id).not.toBe(abierta.id);
+    expect(await screen.findByRole("button", { name: "Terminar" })).toBeInTheDocument();
+    const enCurso = await db.sesiones.where("estado").equals("en curso").toArray();
+    expect(enCurso).toHaveLength(1);
+    expect(enCurso[0]?.id).not.toBe(abierta.id);
+    expect(await db.sesiones.count()).toBe(2);
+  });
+
+  it("TST-F5-008 tras terminar la movilidad 13 h después no se abre sola una movilidad nueva", async () => {
+    await movilidadOlvidada();
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    await screen.findByRole("button", { name: "Empezar movilidad" });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(await db.sesiones.count()).toBe(1);
+    expect(await db.sesiones.where("estado").equals("en curso").count()).toBe(0);
+  });
+
+  it("TST-F5-008 tras marcar la movilidad 13 h después no se abre sola una movilidad nueva", async () => {
+    await movilidadOlvidada();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Listo:/ })[0] as HTMLElement);
+    await screen.findByRole("button", { name: "Empezar movilidad" });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(await db.sesiones.count()).toBe(1);
+    expect(await db.sesiones.where("estado").equals("en curso").count()).toBe(0);
   });
 
   it("TST-F5-007 la movilidad al volver a la pestaña a los 20 minutos sigue abierta", async () => {
