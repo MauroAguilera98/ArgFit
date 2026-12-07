@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 166 REQ · 89 DES · 484 TST (451 con test en el código) · 130 TASK.
+Totales: 166 REQ · 89 DES · 484 TST (453 con test en el código) · 130 TASK.
 
 ## Por requisito
 
@@ -204,7 +204,7 @@ Totales: 166 REQ · 89 DES · 484 TST (451 con test en el código) · 130 TASK.
 | TST-F1-018 | REQ-F1-06 | negativo | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, e2e/inicio.spec.ts |
 | TST-F1-019 | REQ-F1-06 | riesgo | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-020 | REQ-F1-07 | feliz | TASK-F1-03 | src/data/perfilEditar.test.ts |
-| TST-F1-021 | REQ-F1-07 | negativo | TASK-F1-03 | src/data/perfilEditar.test.ts, src/features/perfil/editarPerfil.test.tsx |
+| TST-F1-021 | REQ-F1-07 | negativo | TASK-F1-03 | src/app/rutasEvaluacion.test.tsx, src/data/perfilEditar.test.ts, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-022 | REQ-F1-07 | negativo | TASK-F1-03 | src/data/perfilEditar.test.ts, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-039 | REQ-F1-07 | feliz | TASK-F1-04 | src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-023 | REQ-F1-08 | feliz | TASK-F1-03 | src/data/perfilEditar.test.ts, src/domain/unidades.test.ts, src/features/perfil/editarPerfil.test.tsx |
@@ -329,8 +329,8 @@ Totales: 166 REQ · 89 DES · 484 TST (451 con test en el código) · 130 TASK.
 | TST-F2-035 | REQ-F2-14 | feliz | TASK-D4-27 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
 | TST-F2-036 | REQ-F2-14 | negativo | TASK-D4-27 | src/catalogo/ilustracionesAparte.test.ts, src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
 | TST-F2-037 | REQ-F2-14 | negativo | TASK-D4-27 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
-| TST-F2-038 | REQ-F2-15 | feliz | TASK-F2-08 | — |
-| TST-F2-039 | REQ-F2-15 | negativo | TASK-F2-08 | — |
+| TST-F2-038 | REQ-F2-15 | feliz | TASK-F2-08 | src/features/biblioteca/biblioteca.test.tsx |
+| TST-F2-039 | REQ-F2-15 | negativo | TASK-F2-08 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F3-001 | REQ-F3-01 | feliz | TASK-D4-10, TASK-D4-33, TASK-D4-37, TASK-F3-01 | src/data/tests.test.ts, src/features/evaluacion/test.test.tsx |
 | TST-F3-002 | REQ-F3-01 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-003 | REQ-F3-01 | borde | TASK-F3-01 | src/data/tests.test.ts |
@@ -379,7 +379,7 @@ Totales: 166 REQ · 89 DES · 484 TST (451 con test en el código) · 130 TASK.
 | TST-F4-017 | REQ-F4-07 | borde | TASK-F4-03 | src/data/rutinas.test.ts |
 | TST-F4-018 | REQ-F4-08 | feliz | TASK-F4-04 | src/data/rutinas.test.ts, src/domain/recomendaciones.test.ts |
 | TST-F4-019 | REQ-F4-08 | negativo | TASK-F4-04 | src/data/rutinas.test.ts, src/domain/recomendaciones.test.ts |
-| TST-F4-020 | REQ-F4-08 | negativo | TASK-F4-04 | src/data/rutinas.test.ts, src/domain/recomendaciones.test.ts |
+| TST-F4-020 | REQ-F4-08 | negativo | TASK-F4-04 | src/app/rutasPlan.test.tsx, src/data/rutinas.test.ts, src/domain/recomendaciones.test.ts |
 | TST-F4-021 | REQ-F4-09 | feliz | TASK-F4-03 | src/domain/rutinaPropia.test.ts |
 | TST-F4-022 | REQ-F4-09 | negativo | TASK-F4-03 | src/data/rutinas.test.ts, src/domain/rutinaPropia.test.ts |
 | TST-F4-023 | REQ-F4-10 | feliz | TASK-F4-02 | src/data/rutinas.test.ts, src/domain/calentamiento.test.ts |
