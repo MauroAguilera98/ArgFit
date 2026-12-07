@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 154 REQ · 70 DES · 406 TST (370 con test en el código) · 86 TASK.
+Totales: 154 REQ · 70 DES · 406 TST (375 con test en el código) · 86 TASK.
 
 ## Por requisito
 
@@ -205,8 +205,8 @@ Totales: 154 REQ · 70 DES · 406 TST (370 con test en el código) · 86 TASK.
 | TST-F1-036 | REQ-F1-14 | feliz | TASK-D4-17 | src/features/inicio/inicio.test.tsx |
 | TST-F1-037 | REQ-F1-14 | negativo | TASK-D4-17 | src/features/inicio/inicio.test.tsx |
 | TST-F1-038 | REQ-F1-14 | borde | TASK-D4-17 | src/features/inicio/inicio.test.tsx |
-| TST-F1-039 | REQ-F1-15 | feliz | TASK-F5-06 | — |
-| TST-F1-040 | REQ-F1-15 | negativo | TASK-F5-06 | — |
+| TST-F1-039 | REQ-F1-15 | feliz | TASK-F5-06 | src/app/anuncioDeRuta.test.tsx, e2e/accesibilidad.spec.ts |
+| TST-F1-040 | REQ-F1-15 | negativo | TASK-F5-06 | src/app/anuncioDeRuta.test.tsx |
 | TST-F10-001 | REQ-F10-01 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-002 | REQ-F10-01 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-003 | REQ-F10-02 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
@@ -425,9 +425,9 @@ Totales: 154 REQ · 70 DES · 406 TST (370 con test en el código) · 86 TASK.
 | TST-F5-032 | REQ-F5-15 | negativo | TASK-F5-03 | e2e/rendimiento.spec.ts |
 | TST-F5-033 | REQ-F5-16 | feliz | TASK-F5-03 | e2e/accesibilidad.spec.ts |
 | TST-F5-034 | REQ-F5-16 | negativo | TASK-F5-03 | src/features/sesion/sesion.test.tsx, e2e/accesibilidad.spec.ts |
-| TST-F5-042 | REQ-F5-16 | feliz | TASK-F5-06 | — |
-| TST-F5-043 | REQ-F5-16 | feliz | TASK-F5-06 | — |
-| TST-F5-044 | REQ-F5-16 | negativo | TASK-F5-06 | — |
+| TST-F5-042 | REQ-F5-16 | feliz | TASK-F5-06 | src/features/plan/panelEjercicios.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/foco.test.tsx |
+| TST-F5-043 | REQ-F5-16 | feliz | TASK-F5-06 | src/features/sesion/sesion.test.tsx, src/ui/foco.test.tsx |
+| TST-F5-044 | REQ-F5-16 | negativo | TASK-F5-06 | src/app/rutasSesion.test.tsx, src/features/biblioteca/ejercicioPropio.test.tsx |
 | TST-F5-035 | REQ-F5-17 | feliz | TASK-F5-05 | src/features/sesion/sesion.test.tsx |
 | TST-F5-036 | REQ-F5-17 | negativo | TASK-F5-05 | src/features/sesion/sesion.test.tsx |
 | TST-F5-037 | REQ-F5-18 | feliz | TASK-D4-18 | src/features/sesion/sesion.test.tsx |

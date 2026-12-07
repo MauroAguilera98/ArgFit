@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Link, Route, Router, Switch } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
@@ -32,6 +32,55 @@ function ConCampo() {
       <h1>Buscar</h1>
       <input ref={campo} aria-label="Buscar ejercicio" />
     </main>
+  );
+}
+
+/** Una pantalla que se baja aparte: tarda 150 ms en llegar. */
+const Diferida = lazy(
+  () =>
+    new Promise<{ default: () => React.JSX.Element }>((resolver) =>
+      setTimeout(
+        () =>
+          resolver({
+            default: () => (
+              <main>
+                <h1>Logros</h1>
+              </main>
+            ),
+          }),
+        150,
+      ),
+    ),
+);
+
+/** Como la app: un solo `Suspense` para todas las rutas, que deja oculta la pantalla anterior mientras baja la nueva. */
+function AppDiferida() {
+  const { hook } = memoryLocation({ path: "/" });
+  return (
+    <Router hook={hook}>
+      <Suspense
+        fallback={
+          <main>
+            <p role="status">Cargando…</p>
+          </main>
+        }
+      >
+        <Switch>
+          <Route path="/">
+            <main>
+              <h1>Tu plan</h1>
+            </main>
+          </Route>
+          <Route path="/logros">
+            <Diferida />
+          </Route>
+        </Switch>
+      </Suspense>
+      <nav aria-label="Principal">
+        <Link href="/logros">Ir a Logros</Link>
+      </nav>
+      <AnuncioDeRuta />
+    </Router>
   );
 }
 
@@ -105,6 +154,18 @@ describe("cambio de pantalla anunciado (REQ-F1-15)", () => {
     await waitFor(() => expect(h1).toHaveFocus());
     expect(Date.now() - antes).toBeLessThan(1000);
     expect(document.title).toBe("Evolución · ArgFit");
+  });
+
+  it("TST-F1-039 una pantalla que se baja aparte: el título oculto de la anterior no cuenta y el foco llega al nuevo", async () => {
+    render(<AppDiferida />);
+    await waitFor(() => expect(document.title).toBe("Tu plan · ArgFit"));
+    ir("Ir a Logros");
+    // Mientras baja, la pantalla anterior sigue en el documento pero oculta: ni el título ni el foco la toman.
+    expect(await screen.findByRole("status")).toHaveTextContent("Cargando…");
+    expect(document.title).toBe("Tu plan · ArgFit");
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Logros" });
+    await waitFor(() => expect(h1).toHaveFocus());
+    expect(document.title).toBe("Logros · ArgFit");
   });
 
   it("TST-F1-039 sin título en 1 s la pestaña queda como 'ArgFit' y el foco no se inventa un destino", async () => {

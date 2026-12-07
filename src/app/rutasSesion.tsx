@@ -355,6 +355,8 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
   const empezando = useRef(false);
   // El ref frena el doble toque en el mismo instante; el estado anuncia el botón ocupado (REQ-F5-16).
   const [ocupado, setOcupado] = useState(false);
+  // Cuenta las fallas al empezar: el aviso se vuelve a montar en cada una, así el lector de pantalla lo anuncia de nuevo.
+  const [fallas, setFallas] = useState(0);
   const [falloAlEmpezar, setFalloAlEmpezar] = useState<{
     e: EntornoLeido;
     indice: number;
@@ -524,6 +526,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
     } catch {
       // Sin detalle: ni la zona ni el dolor del chequeo van a un mensaje de error.
       setFalloAlEmpezar({ e, indice, chequeo, adaptados });
+      setFallas((n) => n + 1);
     } finally {
       empezando.current = false;
       setOcupado(false);
@@ -613,7 +616,9 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       const f = falloAlEmpezar;
       return (
         <main style={pantalla}>
-          <p role="alert">No se pudo empezar la sesión. {MENSAJE_ERROR_GUARDAR}</p>
+          <p key={fallas} role="alert">
+            No se pudo empezar la sesión. {MENSAJE_ERROR_GUARDAR}
+          </p>
           <button
             type="button"
             style={{ ...boton, width: "100%" }}

@@ -3,10 +3,13 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PanelEjercicios } from "./PanelEjercicios";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const perfil = { lugar: "gimnasio" as const, equipo: [], zonasSensibles: ["ninguna"] };
 
@@ -66,5 +69,19 @@ describe("panel de ejercicios modal (REQ-F5-16, DES-D1-06)", () => {
     fireEvent.keyDown(screen.getByLabelText("Buscar por nombre"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(boton).toHaveFocus();
+  });
+
+  it("TST-F5-042 en una pantalla de 960 px o más el panel es una columna: no es modal y Tab sale del panel", () => {
+    vi.stubGlobal("matchMedia", (consulta: string) => ({
+      matches: consulta === "(min-width: 960px)",
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    abrir();
+    const panel = screen.getByRole("dialog");
+    expect(panel).not.toHaveAttribute("aria-modal");
+    expect(screen.getByLabelText("Buscar por nombre")).toHaveFocus();
+    // Nadie cancela el Tab: el navegador puede llevar el foco al resto del creador.
+    expect(fireEvent.keyDown(document.activeElement ?? document.body, { key: "Tab", shiftKey: true })).toBe(true);
   });
 });

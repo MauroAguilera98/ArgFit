@@ -9,17 +9,26 @@ const NOMBRE_APP = "ArgFit";
 /** REQ-F1-15: el foco llega al título en 1 s o menos; pasado ese tiempo se deja de esperar. */
 const ESPERA_MS = 1000;
 
-const tituloDeLaPantalla = (): HTMLElement | null => document.querySelector<HTMLElement>("main h1");
+/** Oculto por `hidden` o por `display: none` en él o en un ancestro (así deja `Suspense` la pantalla anterior mientras baja la nueva). */
+function oculto(el: Element): boolean {
+  for (let n: Element | null = el; n !== null; n = n.parentElement) {
+    if (n.hasAttribute("hidden") || (n instanceof HTMLElement && n.style.display === "none")) return true;
+  }
+  return false;
+}
+
+/** El `h1` a la vista: el de una pantalla oculta no cuenta. */
+const tituloDeLaPantalla = (): HTMLElement | null =>
+  Array.from(document.querySelectorAll<HTMLElement>("main h1")).find((h) => !oculto(h)) ?? null;
 
 export function AnuncioDeRuta() {
   const [ruta] = useLocation();
-  const primeraCarga = useRef(true);
+  const anterior = useRef<string | null>(null);
 
   useEffect(() => {
-    // `ruta` es la dependencia: el efecto corre en cada cambio de pantalla.
-    void ruta;
-    const moverFoco = !primeraCarga.current;
-    primeraCarga.current = false;
+    // El foco se mueve solo si la ruta cambió de verdad: ni en la primera carga ni cuando el efecto se repite con la misma.
+    const moverFoco = anterior.current !== null && anterior.current !== ruta;
+    anterior.current = ruta;
     let observador: MutationObserver | null = null;
     let limite: number | undefined;
     const dejarDeEsperar = () => {
@@ -34,7 +43,7 @@ export function AnuncioDeRuta() {
       // La pantalla ya puso el foco en uno de sus campos (p. ej. el buscador): se respeta (TST-F1-040). Un link de la
       // navegación o del encabezado queda fuera de `main`, así que ahí sí se mueve.
       const activo = document.activeElement;
-      if (activo !== null && activo !== document.body && activo.closest("main") !== null) return;
+      if (activo !== null && activo !== document.body && activo.closest("main") !== null && !oculto(activo)) return;
       h1.setAttribute("tabindex", "-1");
       h1.focus();
     };
@@ -47,7 +56,12 @@ export function AnuncioDeRuta() {
         const h1 = tituloDeLaPantalla();
         if (h1 !== null) anunciar(h1);
       });
-      observador.observe(document.body, { childList: true, subtree: true });
+      observador.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["style", "hidden"],
+      });
       limite = window.setTimeout(() => {
         dejarDeEsperar();
         document.title = NOMBRE_APP;

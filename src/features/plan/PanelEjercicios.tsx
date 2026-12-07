@@ -41,6 +41,10 @@ type Props = {
   avisos?: ReactNode;
 };
 
+/** El mismo corte que `tema.css`: desde 960 px el panel es una columna. `null` donde no hay `matchMedia`. */
+const consultaColumna = (): MediaQueryList | null =>
+  typeof window.matchMedia === "function" ? window.matchMedia("(min-width: 960px)") : null;
+
 export function PanelEjercicios({
   nombreDia,
   gruposIniciales,
@@ -64,9 +68,17 @@ export function PanelEjercicios({
   const timers = useRef<number[]>([]);
   const panel = useRef<HTMLDivElement>(null);
 
-  // Modal mientras está abierto (DES-D1-06): el foco no sale del panel y al cerrarlo vuelve a lo que lo abrió. Va antes de
-  // enfocar el buscador para recordar ese control.
-  useFocoAtrapado(panel, true);
+  // En móvil es una hoja modal (DES-D1-06): el foco no sale del panel y al cerrarlo vuelve a lo que lo abrió. En ≥ 960 px
+  // es una columna al lado del creador y no atrapa nada. Va antes de enfocar el buscador para recordar ese control.
+  const [columna, setColumna] = useState(() => consultaColumna()?.matches ?? false);
+  useEffect(() => {
+    const consulta = consultaColumna();
+    if (consulta === null) return;
+    const alCambiar = () => setColumna(consulta.matches);
+    consulta.addEventListener("change", alCambiar);
+    return () => consulta.removeEventListener("change", alCambiar);
+  }, []);
+  useFocoAtrapado(panel, !columna);
   useEffect(() => buscador.current?.focus(), []);
   useEffect(
     () => () => {
@@ -127,7 +139,7 @@ export function PanelEjercicios({
       ref={panel}
       className="creador-panel"
       role="dialog"
-      aria-modal="true"
+      aria-modal={columna ? undefined : "true"}
       aria-label={`Añadiendo a ${nombreDia}`}
       onKeyDown={(e) => {
         if (e.key === "Escape") alCerrar();

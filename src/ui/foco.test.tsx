@@ -35,6 +35,23 @@ function Prueba() {
   );
 }
 
+/** Un diálogo con la trampa siempre activa dentro de una sección que se puede ocultar, y un control escondido adentro. */
+function Oculta({ seccionOculta }: { seccionOculta: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFocoAtrapado(ref, true);
+  return (
+    <section hidden={seccionOculta}>
+      <div ref={ref} role="dialog" aria-label="Diálogo" tabIndex={-1}>
+        <button type="button">Uno</button>
+        <button type="button" hidden>
+          Escondido
+        </button>
+        <button type="button">Dos</button>
+      </div>
+    </section>
+  );
+}
+
 const tab = (shift = false) =>
   fireEvent.keyDown(document.activeElement ?? document.body, { key: "Tab", shiftKey: shift });
 const enfocado = () => document.activeElement;
@@ -91,5 +108,16 @@ describe("foco atrapado en un diálogo (REQ-F5-16)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(enfocado()).toBe(abrir);
+  });
+
+  it("TST-F5-042 un diálogo que quedó oculto no atrapa el Tab y un control oculto adentro se saltea", () => {
+    const { rerender } = render(<Oculta seccionOculta={false} />);
+    screen.getByRole("button", { name: "Uno" }).focus();
+    tab();
+    // El escondido no entra en la vuelta.
+    expect(screen.getByRole("button", { name: "Dos" })).toHaveFocus();
+    rerender(<Oculta seccionOculta={true} />);
+    // Con la sección oculta la trampa no cancela el Tab: el teclado sigue andando en el resto de la pantalla.
+    expect(tab()).toBe(true);
   });
 });

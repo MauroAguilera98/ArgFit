@@ -14,10 +14,19 @@ const ENFOCABLES = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
-/** Los controles a los que llega Tab dentro de `contenedor`, en orden: sin los deshabilitados ni los de un `details` cerrado. */
+/** Oculto por `hidden`, `inert` o `display: none` en él o en un ancestro: no recibe el foco. */
+function oculto(el: Element): boolean {
+  for (let n: Element | null = el; n !== null; n = n.parentElement) {
+    if (n.hasAttribute("hidden") || n.hasAttribute("inert")) return true;
+    if (n instanceof HTMLElement && n.style.display === "none") return true;
+  }
+  return false;
+}
+
+/** Los controles a los que llega Tab dentro de `contenedor`, en orden: sin los deshabilitados, los ocultos ni los de un `details` cerrado. */
 function enfocables(contenedor: HTMLElement): HTMLElement[] {
   return Array.from(contenedor.querySelectorAll<HTMLElement>(ENFOCABLES)).filter((el) => {
-    if (el.hasAttribute("disabled")) return false;
+    if (el.hasAttribute("disabled") || oculto(el)) return false;
     const plegado = el.closest("details:not([open])");
     // Dentro de un `details` cerrado solo se llega a su propio `summary`.
     return plegado === null || (el.tagName === "SUMMARY" && el.parentElement === plegado);
@@ -30,10 +39,14 @@ export function useFocoAtrapado(ref: RefObject<HTMLElement | null>, activo: bool
     const previo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const alTeclear = (e: KeyboardEvent) => {
       const contenedor = ref.current;
-      if (e.key !== "Tab" || contenedor === null) return;
+      // Un diálogo que quedó oculto (su sección no está a la vista) no atrapa nada: Tab sigue su camino normal.
+      if (e.key !== "Tab" || contenedor === null || oculto(contenedor)) return;
       const lista = enfocables(contenedor);
       e.preventDefault();
-      if (lista.length === 0) return contenedor.focus();
+      if (lista.length === 0) {
+        contenedor.focus();
+        return;
+      }
       const actual = document.activeElement;
       const i = actual instanceof HTMLElement ? lista.indexOf(actual) : -1;
       // Afuera o en el contenedor mismo: Tab va al primero y Mayús + Tab al último.
