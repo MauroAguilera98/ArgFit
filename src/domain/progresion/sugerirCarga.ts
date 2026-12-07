@@ -13,7 +13,7 @@ import type {
   Sugerencia,
 } from "../tipos";
 import { compararSesiones, ordenarSeries, ordenarSesiones } from "../tipos";
-import { RANGOS, relojAtrasado, separarSeries } from "../validacion";
+import { motivosInvalidos, RANGOS, relojAtrasado, separarSeries } from "../validacion";
 import {
   bajadaGanadora,
   bajadasDeCarga,
@@ -202,9 +202,12 @@ export function sugerirCarga(
   // Pausa por ejercicio (PAR-37, D77): los días se cuentan desde la última sesión terminada de este ejercicio (la que da
   // la base). Para el escalón, el patrón cuenta como entrenado con una sesión terminada con series de trabajo de otro
   // ejercicio del mismo patrón. [SUPUESTO] Ante la duda, sin escalón: no lo dan las sesiones abiertas, las de solo
-  // calentamiento, ni un ejercicio que no está en `contexto.patrones`.
+  // calentamiento, las de series fuera de rango (PAR-40), ni un ejercicio que no está en `contexto.patrones`. Del otro
+  // ejercicio no se conoce el modo: la serie vale si está en rango contada en repeticiones o en segundos.
+  const serieEnRango = (serie: Serie) =>
+    motivosInvalidos(serie, "kg").length === 0 || motivosInvalidos(serie, "segundos").length === 0;
   const otrasDelPatron = terminadasP.filter((x) =>
-    x.delPatron.some((serie) => serie.ejercicioId !== ejercicio.id && !serie.calentamiento),
+    x.delPatron.some((serie) => serie.ejercicioId !== ejercicio.id && !serie.calentamiento && serieEnRango(serie)),
   );
   const diasSinPatronHasta = (hasta: (dia: string) => number, antesDe?: Sesion): number | null => {
     const previas =

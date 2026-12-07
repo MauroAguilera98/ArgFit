@@ -199,7 +199,7 @@ export function validarPausa(
     const desde = primerLunesQueEntra(pausa.semanaDesde, semanas, otras);
     return falla(
       "tope",
-      `Podés tener hasta ${TOPE_SEMANAS_EN_PAUSA} semanas de pausa cada ${TRAMO_SEMANAS}. Podés declarar esta pausa desde el ${desde}.`,
+      `Podés tener hasta ${TOPE_SEMANAS_EN_PAUSA} semanas de pausa cada ${TRAMO_SEMANAS} semanas. Podés declarar esta pausa desde el ${desde}.`,
     );
   }
   return { ok: true };

@@ -385,6 +385,15 @@ describe("pausa por ejercicio con un escalón menos si el patrón se entrenó (R
     // Una sesión del propio ejercicio con solo calentamiento tampoco corta la pausa ni da escalón.
     const calentar = registrar("calentar", hace(2), [{ kg: 40, reps: 8, calentamiento: true }]);
     expect(kg(sugerirHoy(ejercicio(), juntar(propio(30), calentar), ctx()).carga)).toBe(80);
+    // Series fuera de rango (PAR-40) del otro ejercicio tampoco: quedan para revisar y no prueban que se entrenó.
+    const rota = otro(2);
+    const invalidas = { ...rota, series: rota.series.map((x) => ({ ...x, reps: 0 })) };
+    expect(kg(sugerirHoy(ejercicio(), juntar(propio(30), invalidas), ctx()).carga)).toBe(80);
+    const sinDolor = { ...rota, series: rota.series.map((x) => ({ ...x, dolor: 11 })) };
+    expect(kg(sugerirHoy(ejercicio(), juntar(propio(30), sinDolor), ctx()).carga)).toBe(80);
+    // Con una sola serie válida alcanza.
+    const unaBuena = { ...rota, series: rota.series.map((x, i) => (i === 0 ? x : { ...x, reps: 0 })) };
+    expect(kg(sugerirHoy(ejercicio(), juntar(propio(30), unaBuena), ctx()).carga)).toBe(90);
   });
 
   it("TST-F6-053 sin carga en kg el escalón también aplica: 56 días sin flexiones y press banca ayer → −20 % → −2 reps", () => {
