@@ -1,10 +1,10 @@
-// REQ-F8-02 · REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05
+// REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05
 // Rutas de la sesión (conexión de las pantallas de `features/sesion` con los datos). [SUPUESTO] Este archivo no está en las
 // filas de las TASK: las pantallas no importan la base y `rutas.tsx` no debe crecer con la lógica de cada feature.
 // Toda escritura pasa por `data/series.ts` y `data/sesiones.ts`; las reglas son funciones de `domain/`.
 import Dexie from "dexie";
 import { useLiveQuery } from "dexie-react-hooks";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { BIBLIOTECA, nombreDe, zonasDeclaradas } from "../catalogo/biblioteca";
 import { ejercicioCarga, pasoDe } from "../data/ajustes";
@@ -13,8 +13,16 @@ import type { ArgFitDb } from "../data/db";
 import { type EstadoInicio, responderPerfil } from "../data/inicio";
 import { guardarChequeoDescanso } from "../data/progreso";
 import { leerBloqueados, leerRutinaVigente } from "../data/rutinas";
-import { asignarZonaDolor, type Contexto, guardarSerie } from "../data/series";
-import { editarSesion, empezarSesion, leerSesionEnCurso, revisarAbandonada, terminarSesion } from "../data/sesiones";
+import { asignarZonaDolor, type Contexto, ErrorSerie, guardarSerie } from "../data/series";
+import {
+  ErrorSesion,
+  editarSesion,
+  empezarSesion,
+  esAbandonada,
+  leerSesionEnCurso,
+  revisarAbandonada,
+  terminarSesion,
+} from "../data/sesiones";
 import { ahoraEfectiva, leerTests } from "../data/tests";
 import { versionDeDatos } from "../data/versionDatos";
 import { adaptarDia } from "../domain/adaptarDia";
@@ -276,6 +284,34 @@ const pasoComoLista = (prefijo: string, pasos: readonly PasoMovilidad[]): Bloque
 
 const nombreCorto = (e: EntornoLeido, id: string) => nombreDe(id, e.propios) ?? "un ejercicio tuyo";
 
+/** No se pudo leer lo que hace falta para abrir la sesión: aviso sin detalles y reintento (el mismo de Evolución). */
+function ErrorAlAbrir({ alReintentar }: { alReintentar: () => void }) {
+  return (
+    <main style={pantalla}>
+      <p role="alert">No pudimos leer tus datos.</p>
+      <button type="button" style={{ ...boton, width: "100%" }} onClick={alReintentar}>
+        Reintentar
+      </button>
+    </main>
+  );
+}
+
+/**
+ * La misma revisión de abandono que al abrir (REQ-F5-04), para una pestaña que quedó abierta: si la sesión pasó 12 h sin
+ * series nuevas se cierra como incompleta y se devuelve cerrada. También devuelve la que otra pestaña ya cerró por
+ * abandono. Primero solo lee: mientras la sesión esté viva no se escribe nada.
+ */
+async function abandonoDe(base: Base, candado: Candado, sesionId: string): Promise<Sesion | null> {
+  const sesion = await base.db.sesiones.get(sesionId);
+  if (sesion === undefined) return null;
+  if (sesion.estado !== "en curso") return sesion.cerradaSola ? sesion : null;
+  const series = await base.db.series.where("sesionId").equals(sesionId).toArray();
+  if (!esAbandonada(sesion, series, Date.now())) return null;
+  await revisarAbandonada(contextoDe(base, candado), Date.now());
+  const cerrada = await base.db.sesiones.get(sesionId);
+  return cerrada !== undefined && cerrada.estado !== "en curso" ? cerrada : null;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Sesión de fuerza
 // ---------------------------------------------------------------------------------------------------------------
@@ -283,6 +319,7 @@ const nombreCorto = (e: EntornoLeido, id: string) => nombreDe(id, e.propios) ?? 
 type Vista =
   | { t: "cargando" }
   | { t: "sinPlan" }
+  | { t: "error" }
   | {
       t: "previa";
       entorno: EntornoLeido;
@@ -365,10 +402,15 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
   } | null>(null);
   const idNueva = useRef(`ses-${crypto.randomUUID()}`);
   const historia = useRef<{ ids: string[]; lectura: Promise<EntornoLeido> } | null>(null);
+  // Una sesión que esta pestaña cerró por abandono sin recargar: la próxima carga la avisa igual que al abrir (REQ-F5-04).
+  const cerradaAntes = useRef<Sesion | null>(null);
+  const [recarga, setRecarga] = useState(0);
+  const [falloDescanso, setFalloDescanso] = useState(false);
   const candado = candadoDeLaPestana();
   const perfil = estado.perfil;
   const puede = puedeEntrenar(estado.perfil, estado.aptitudes);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `recarga` vuelve a armar la pantalla tras un cierre por abandono
   useEffect(() => {
     if (perfil === null || !puede) return;
     let vivo = true;
@@ -385,7 +427,8 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       const versionAlLeer = versionDeDatos();
       // Solo si hay una sesión en curso puede haber una abandonada que cerrar (REQ-F5-04): sin ella no se escribe nada.
       const hayEnCurso = (await base.db.sesiones.where("estado").equals("en curso").count()) > 0;
-      const cerrada = hayEnCurso ? await revisarAbandonada(ctx, Date.now()) : null;
+      const cerrada = (hayEnCurso ? await revisarAbandonada(ctx, Date.now()) : null) ?? cerradaAntes.current;
+      cerradaAntes.current = null;
       // La hora, lo liviano y la sesión en curso no dependen entre sí: se leen a la vez.
       const hora = ahoraEfectiva(base.db);
       const [ahora, liviano, abierta] = await Promise.all([
@@ -463,12 +506,24 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         indice: hoy.indice,
         cerradaSola: cerrada !== null,
       });
-    })().catch(() => vivo && setVista({ t: "sinPlan" }));
+      // "Sin plan" es solo cuando no hay rutina vigente (arriba); una falla de lectura se avisa con reintento.
+    })().catch(() => vivo && setVista({ t: "error" }));
     return () => {
       vivo = false;
       baja();
     };
-  }, [base, candado, perfil, puede, estado.aptitudes, irA]);
+  }, [base, candado, perfil, puede, estado.aptitudes, irA, recarga]);
+
+  const alAbandonada = useCallback(
+    (cerrada: Sesion) => {
+      cerradaAntes.current = cerrada;
+      retomadas.delete(base.db);
+      candado.soltar();
+      setVista({ t: "cargando" });
+      setRecarga((n) => n + 1);
+    },
+    [base, candado],
+  );
 
   if (!puede || perfil === null) return <Redirect to="/inicio" />;
   const entorno = { perfil, aptitudes: estado.aptitudes };
@@ -534,6 +589,16 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
   }
 
   if (vista.t === "cargando") return null;
+  if (vista.t === "error") {
+    return (
+      <ErrorAlAbrir
+        alReintentar={() => {
+          setVista({ t: "cargando" });
+          setRecarga((n) => n + 1);
+        }}
+      />
+    );
+  }
   if (vista.t === "sinPlan") {
     return (
       <main style={pantalla}>
@@ -632,29 +697,42 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       );
     }
     return (
-      <ChequeoZonas
-        zonas={zonas}
-        ocupado={ocupado}
-        nombres={(id) => nombreCorto(v.entorno, id)}
-        adaptar={(chequeo) =>
-          adaptarDia(chequeo, v.items, {
-            perfil,
-            tests: v.entorno.tests,
-            bloqueados: v.entorno.bloqueados,
-            biblioteca: v.entorno.fichas,
-            zonasDolor: zonasDolorDe(v.entorno, zonas),
-            ahora: v.entorno.ahora,
-          })
-        }
-        alEmpezar={(chequeo, adaptada) => void empezar(v.entorno, v.indice, chequeo, adaptada.ejercicios)}
-        alDescansar={(chequeo) => {
-          // El chequeo queda guardado sin crear una sesión: las misiones del día lo leen (D41).
-          void guardarChequeoDescanso(base.db, base.generacion, chequeo, Date.now())
-            .catch(() => undefined)
-            .finally(() => irA("/"));
-        }}
-        alMovilidad={() => irA("/sesion/movilidad")}
-      />
+      <>
+        {falloDescanso && (
+          <p key={fallas} role="alert">
+            {MENSAJE_ERROR_GUARDAR}
+          </p>
+        )}
+        <ChequeoZonas
+          zonas={zonas}
+          ocupado={ocupado}
+          nombres={(id) => nombreCorto(v.entorno, id)}
+          adaptar={(chequeo) =>
+            adaptarDia(chequeo, v.items, {
+              perfil,
+              tests: v.entorno.tests,
+              bloqueados: v.entorno.bloqueados,
+              biblioteca: v.entorno.fichas,
+              zonasDolor: zonasDolorDe(v.entorno, zonas),
+              ahora: v.entorno.ahora,
+            })
+          }
+          alEmpezar={(chequeo, adaptada) => void empezar(v.entorno, v.indice, chequeo, adaptada.ejercicios)}
+          alDescansar={(chequeo) => {
+            // El chequeo queda guardado sin crear una sesión: las misiones del día lo leen (D41). Si no se pudo guardar, no se
+            // sale: se avisa y se puede volver a tocar.
+            setFalloDescanso(false);
+            void guardarChequeoDescanso(base.db, base.generacion, chequeo, Date.now()).then(
+              () => irA("/"),
+              () => {
+                setFalloDescanso(true);
+                setFallas((n) => n + 1);
+              },
+            );
+          }}
+          alMovilidad={() => irA("/sesion/movilidad")}
+        />
+      </>
     );
   }
   return (
@@ -665,6 +743,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       vista={vista}
       duena={duena}
       candado={candado}
+      alAbandonada={alAbandonada}
       alDeclarar={(zona) =>
         responderPerfil(base.db, base.generacion, {
           campo: "zonas",
@@ -686,8 +765,17 @@ export function crearServiciosSesion(a: {
   /** Bloques de calentamiento y cierre: sus claves dicen cuándo se cumplen M02 y M03 (DES-F8-01). */
   bloques?: readonly BloqueSesion[];
   alDeclarar: (zona: string) => Promise<void>;
+  /** La sesión pasó 12 h sin series nuevas y se cerró al ir a guardar o terminar (REQ-F5-04). */
+  alAbandonada?: (cerrada: Sesion) => void;
 }): ServiciosSesion {
   const { base, candado, entorno, sesion, plan, alDeclarar } = a;
+  /** Antes de escribir, la misma revisión de abandono que al abrir: `true` si la sesión quedó cerrada. */
+  const seCerroSola = async (): Promise<boolean> => {
+    const cerrada = await abandonoDe(base, candado, sesion.id);
+    if (cerrada === null) return false;
+    a.alAbandonada?.(cerrada);
+    return true;
+  };
   const clavesDe = (titulo: string) =>
     (a.bloques ?? []).filter((b) => b.titulo === titulo).flatMap((b) => b.pasos.map((p) => p.clave));
   const claves = { cal: clavesDe("Calentamiento"), cierre: clavesDe("Cierre de postura") };
@@ -698,6 +786,7 @@ export function crearServiciosSesion(a: {
       // Las fichas se leyeron al abrir: guardar una serie no vuelve a leer todo el historial (REQ-F5-03).
       const ficha = a.ejercicios.find((x) => x.id === serie.ejercicioId);
       const modo = ficha === undefined || typeof ficha.paso === "number" ? "kg" : ficha.paso;
+      if (await seCerroSola()) throw new ErrorSerie("ARGFIT-D2-SESION-CERRADA");
       return guardarSerie(ctx, { serie, modo, ejercicios: a.ejercicios, ahora: Date.now(), sobreTope });
     },
     asignarZona: async (serie, zona) => {
@@ -737,10 +826,12 @@ export function crearServiciosSesion(a: {
       await editarSesion(ctx, sesion.id, { marcasHecho: marcas }, Date.now());
     },
     terminar: async () => {
+      if (await seCerroSola()) throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
       const series = await base.db.series.where("sesionId").equals(sesion.id).toArray();
       const r = resumirSesion(sesion.fotoPlan, series);
       await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta", claves);
-      candado.soltar();
+      // El candado se suelta recién con el resumen listo (en el `finally`, también si las próximas cargas fallan): soltarlo
+      // antes mostraba un instante el aviso de "otra pestaña" con "Terminar" desactivado.
       window.dispatchEvent(new Event(EVENTO_SESION_TERMINADA));
       // La sesión ya está cerrada: si lo que sigue falla, el resumen se muestra igual, sin las próximas cargas.
       const ids = [...new Set(series.filter((s) => !s.calentamiento).map((s) => s.ejercicioId))];
@@ -782,6 +873,8 @@ export function crearServiciosSesion(a: {
         } satisfies DatosResumen;
       } catch {
         return sinProximas;
+      } finally {
+        candado.soltar();
       }
     },
     seguirAqui: () => candado.seguirAqui(),
@@ -794,6 +887,7 @@ function SesionEnCurso({
   vista,
   duena,
   candado,
+  alAbandonada,
   alDeclarar,
 }: {
   base: Base;
@@ -801,10 +895,27 @@ function SesionEnCurso({
   vista: Extract<Vista, { t: "sesion" }>;
   duena: boolean;
   candado: Candado;
+  alAbandonada: (cerrada: Sesion) => void;
   alDeclarar: (zona: string) => Promise<void>;
 }) {
   const { sesion, plan } = vista;
   const { perfil } = entorno;
+  // Al volver a la pestaña, la misma revisión de abandono que al abrir (REQ-F5-04): pudo pasar la noche con la app abierta.
+  useEffect(() => {
+    let vivo = true;
+    const alVolver = () => {
+      if (document.visibilityState === "hidden") return;
+      abandonoDe(base, candado, sesion.id).then(
+        (cerrada) => vivo && cerrada !== null && alAbandonada(cerrada),
+        () => undefined,
+      );
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => {
+      vivo = false;
+      document.removeEventListener("visibilitychange", alVolver);
+    };
+  }, [base, candado, sesion.id, alAbandonada]);
   // Cuando la dueña es otra pestaña, lo que se ve es lo que ella va guardando.
   const vivas = useLiveQuery(() => base.db.series.where("sesionId").equals(sesion.id).toArray(), [base.db, sesion.id]);
   const datos: DatosSesion = useMemo(
@@ -841,8 +952,9 @@ function SesionEnCurso({
         ejercicios: vista.ejercicios,
         bloques: vista.bloques,
         alDeclarar,
+        alAbandonada,
       }),
-    [base, candado, entorno, sesion, plan, alDeclarar, vista.ejercicios, vista.bloques],
+    [base, candado, entorno, sesion, plan, alDeclarar, alAbandonada, vista.ejercicios, vista.bloques],
   );
   return <PantallaSesion datos={datos} servicios={servicios} />;
 }
@@ -857,9 +969,13 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
   const candado = candadoDeLaPestana();
   const idNueva = useRef(`mov-${crypto.randomUUID()}`);
   const [listo, setListo] = useState<{ sesion: Sesion; duena: boolean; nombres: Record<string, string> } | null>(null);
+  // Si falla la revisión o el alta, se avisa con reintento en vez de dejar la pantalla en blanco.
+  const [fallo, setFallo] = useState(false);
+  const [intento, setIntento] = useState(0);
   const perfil = estado.perfil;
   const puede = puedeEntrenar(estado.perfil, estado.aptitudes);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `intento` vuelve a abrir la sesión tras una falla
   useEffect(() => {
     if (perfil === null || !puede) return;
     let vivo = true;
@@ -893,13 +1009,23 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
         ).sesion;
       }
       if (vivo) setListo({ sesion, duena: mia, nombres: {} });
-    })().catch(() => undefined);
+    })().catch(() => vivo && setFallo(true));
     return () => {
       vivo = false;
     };
-  }, [base, candado, perfil, puede, variante, irA]);
+  }, [base, candado, perfil, puede, variante, irA, intento]);
 
   if (!puede || perfil === null) return <Redirect to="/inicio" />;
+  if (fallo) {
+    return (
+      <ErrorAlAbrir
+        alReintentar={() => {
+          setFallo(false);
+          setIntento((n) => n + 1);
+        }}
+      />
+    );
+  }
   if (listo === null) return null;
   const { sesion } = listo;
   const pasos = sesion.fotoPlan.map((f, i) => ({
@@ -915,6 +1041,11 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
       titulo="Movilidad y postura"
       pasos={pasos}
       duena={listo.duena}
+      alSeguirAqui={async () => {
+        const ok = await candado.seguirAqui();
+        if (ok) setListo((l) => (l === null ? l : { ...l, duena: true }));
+        return ok;
+      }}
       servicios={{
         marcar: async (marcas) => {
           await editarSesion(ctx, sesion.id, { marcasHecho: marcas }, Date.now());

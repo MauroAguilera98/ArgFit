@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
+// REQ-F1-08 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
 // Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px, teclado decimal ("82,5" y "82.5"), validación
 // con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
@@ -30,7 +30,8 @@ export type ErroresSerie = Partial<Record<keyof ValoresSerie, string>>;
 const MAX_LB_CENTESIMAS = 110_230;
 const MENSAJE_LB = "La carga va de 0 a 1.102,3 lb.";
 const MENSAJE_KG = "La carga va de 0 a 500 kg, de a 0,25.";
-const MENSAJE_OTRA_PESTANA = 'Esta sesión la tiene abierta otra pestaña. Seguí en esa o tocá "Seguir en esta pestaña".';
+export const MENSAJE_OTRA_PESTANA =
+  'Esta sesión la tiene abierta otra pestaña. Seguí en esa o tocá "Seguir en esta pestaña".';
 
 const entero = (t: string): number | null => (/^-?\d+$/.test(t.trim()) ? Number(t.trim()) : null);
 
@@ -79,6 +80,18 @@ export function validarValores(
 /** Texto de una carga en kg (centésimas) en la unidad de la persona, para precargar el campo. */
 export const cargaComoTexto = (centesimasKg: Centesimas, unidad: Unidad): string =>
   kgTexto(unidad === "kg" ? centesimasKg : centesimasALb(centesimasKg));
+
+/** Baja un valor (centésimas de la unidad) a la grilla de la unidad: 0,25 kg o 0,5 lb. Nunca sube. */
+const aLaGrilla = (centesimas: number, unidad: Unidad): number =>
+  Math.floor(centesimas / PASO_VISTA[unidad]) * PASO_VISTA[unidad];
+
+/**
+ * La carga sugerida para precargar el campo, en la grilla de la unidad actual: una sugerencia que viene de un historial en
+ * la otra unidad (100 lb = 45,36 kg) no se podría confirmar tal cual. Se redondea hacia abajo, nunca por encima de la
+ * sugerencia `[SUPUESTO]`.
+ */
+export const cargaSugeridaComoTexto = (centesimasKg: Centesimas, unidad: Unidad): string =>
+  kgTexto(aLaGrilla(unidad === "kg" ? centesimasKg : centesimasALb(centesimasKg), unidad));
 
 type PropsCampo = {
   id: string;
@@ -169,12 +182,15 @@ type Props = {
   alConfirmar: (valor: SerieValida, extra: Extra) => Promise<void>;
 };
 
-/** Suma `delta` centésimas (de la unidad) a lo escrito, sin salirse de 0 ni del máximo. */
+/** Suma `delta` centésimas (de la unidad) a lo escrito, sin salirse de 0 ni del máximo, y cae en la grilla de la unidad. */
 function mover(texto: string, delta: number, unidad: Unidad): string {
   const c = cargaEscrita(texto, unidad);
   const actual = c === null ? 0 : Math.round(c.ingresada * 100);
   const tope = unidad === "kg" ? RANGOS.cargaMax : MAX_LB_CENTESIMAS;
-  return kgTexto(Math.min(tope, Math.max(0, actual + delta)));
+  // El resultado cae siempre en la grilla de la unidad, aunque lo escrito no esté en ella; "+" siempre sube algo.
+  let nuevo = aLaGrilla(Math.min(tope, Math.max(0, actual + delta)), unidad);
+  if (delta > 0 && nuevo <= actual) nuevo = aLaGrilla(Math.min(tope, actual + PASO_VISTA[unidad]), unidad);
+  return kgTexto(nuevo);
 }
 
 export function SerieForm(p: Props) {
