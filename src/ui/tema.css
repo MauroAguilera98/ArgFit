@@ -794,7 +794,8 @@ a.primario:hover {
   gap: 16px;
 }
 
-.plan-lateral,
+.plan-medidor,
+.plan-camino,
 .plan-sesion {
   display: flex;
   flex-direction: column;
@@ -802,63 +803,147 @@ a.primario:hover {
   min-width: 0;
 }
 
-.semana-corta {
-  display: flex;
-  gap: 4px;
+.plan-medidor:empty,
+.plan-camino:empty,
+.plan-sesion:empty {
+  display: none;
+}
+
+/* Camino de la semana (DES-D4-30, REQ-F4-18): siete paradas sobre una línea; el estado va escrito, no solo en color. */
+.camino {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 360px;
+  margin: 8px auto 0;
+}
+
+.camino svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.camino-linea,
+.camino-recorrido {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.camino-linea {
+  stroke: var(--borde);
+  stroke-width: 3;
+  stroke-dasharray: 1 9;
+}
+
+.camino-recorrido {
+  stroke: var(--acento);
+  stroke-width: 4;
+}
+
+.camino-paradas {
   list-style: none;
   padding: 0;
-  margin: 8px 0 0;
+  margin: 0;
 }
 
-.semana-corta li {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 2px;
-  border: 1px solid var(--superficie-2);
-  border-radius: var(--radio);
-  text-align: center;
+.camino-parada {
+  position: absolute;
+  width: 0;
+  height: 0;
 }
 
-.semana-corta li {
+.camino-nodo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--borde);
   background: var(--superficie);
   color: var(--texto-suave);
-}
-
-.semana-corta li[aria-current="date"] {
-  border: 2px solid var(--texto);
-}
-
-.semana-corta li[data-estado="hecha"] {
-  background: var(--exito);
-  color: var(--sobre-exito);
-  border-color: var(--exito);
-}
-
-.semana-corta li[data-estado="ya pasó"] {
-  background: var(--peligro);
-  color: var(--sobre-peligro);
-  border-color: var(--peligro);
-}
-
-.semana-corta li[aria-current="date"][data-estado="hecha"] {
-  border-color: var(--texto);
-}
-
-.semana-letra {
   font-family: var(--fuente-titulos);
   font-weight: 700;
   font-size: 1.2rem;
 }
 
-.semana-estado {
-  font-size: 0.7rem;
+.camino-parada[data-tipo="libre"] .camino-nodo {
+  width: 28px;
+  height: 28px;
+  font-size: 0.85rem;
+  border-width: 1px;
+}
+
+.camino-parada[data-estado="hecha"] .camino-nodo {
+  background: var(--exito);
+  color: var(--sobre-exito);
+  border-color: var(--exito);
+}
+
+.camino-parada[data-estado="ya pasó"] .camino-nodo {
+  background: var(--peligro);
+  color: var(--sobre-peligro);
+  border-color: var(--peligro);
+}
+
+.camino-parada[aria-current="date"] .camino-nodo {
+  width: 56px;
+  height: 56px;
+  font-size: 1.5rem;
+  border: 3px solid var(--texto);
+}
+
+.camino-parada[aria-current="date"]:not([data-estado="hecha"]) .camino-nodo {
+  background: var(--primario);
+  color: var(--sobre-primario);
+}
+
+.camino-rotulo {
+  position: absolute;
+  top: 0;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: 176px;
+  line-height: 1.2;
+}
+
+.camino-dia {
   font-weight: 700;
-  line-height: 1.1;
-  min-height: 0.77rem;
+  color: var(--texto);
+}
+
+.camino-dia::first-letter {
+  text-transform: uppercase;
+}
+
+.camino-que {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.camino-estado {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.camino-estado:empty {
+  display: none;
+}
+
+.camino-parada[data-estado="hecha"] .camino-estado {
+  color: var(--exito);
+}
+
+.camino-parada[data-estado="ya pasó"] .camino-estado {
+  color: var(--peligro);
 }
 
 .tarjeta > :first-child {
@@ -867,16 +952,25 @@ a.primario:hover {
 
 @media (min-width: 960px) {
   .plan-columnas {
-    flex-direction: row;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
   }
 
-  .plan-lateral {
-    flex: 0 0 320px;
+  .plan-medidor {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .plan-camino {
+    grid-column: 1;
+    grid-row: 2;
   }
 
   .plan-sesion {
-    flex: 1 1 0;
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
 }
 

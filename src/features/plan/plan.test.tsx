@@ -1,3 +1,4 @@
+// REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-38 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-16 · TST-F4-078 · TST-F4-079 · TASK-F4-06
 // REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06 · REQ-F4-12 · REQ-F4-13 · REQ-F4-24 · TST-F4-078 · TST-F4-092 · TASK-F4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-074 · TST-F4-075 · TST-F4-076 · TST-F4-077 · TASK-F4-12
@@ -17,6 +18,9 @@ import { type DatosPlan, Plan, pasoSiguiente, type ServiciosPlan } from "./Plan"
 import { RutinaPropia } from "./RutinaPropia";
 
 afterEach(cleanup);
+
+/** Texto de estado visible de una parada del camino ("hecho", "pasó" o vacío). */
+const estadoVisible = (parada: HTMLElement) => parada.querySelector(".camino-estado")?.textContent ?? "";
 
 // Un miércoles al mediodía (2 de diciembre de 2026): la sesión de hoy es la única de la semana.
 const AHORA = new Date(2026, 11, 2, 12, 0).getTime();
@@ -241,9 +245,12 @@ describe("sesión de hoy y semana de un vistazo (REQ-F4-18)", () => {
     const miercoles = within(semana).getByLabelText("miércoles: hoy");
     expect(miercoles).toHaveAttribute("aria-current", "date");
     expect(within(semana).getByLabelText("sábado: descanso")).toBeInTheDocument();
-    // Sin texto de estado: hoy, el descanso y lo pendiente solo llevan su letra.
-    expect(miercoles).toHaveTextContent(/^X$/);
-    expect(within(semana).getByLabelText("sábado: descanso")).toHaveTextContent(/^S$/);
+    // Sin texto de estado: hoy, el descanso y lo pendiente llevan el día y lo que toca, nada más.
+    expect(estadoVisible(miercoles)).toBe("");
+    expect(miercoles).toHaveTextContent(/^Xmiércoles/);
+    const sabado = within(semana).getByLabelText("sábado: descanso");
+    expect(estadoVisible(sabado)).toBe("");
+    expect(sabado).toHaveTextContent(/^SsábadoLibre$/);
     expect(semana.textContent ?? "").not.toMatch(/falta|libre|mov\.|hoy/);
   });
 
@@ -587,11 +594,16 @@ describe("la semana con hecho y pasó (REQ-F4-18, D71)", () => {
     }
     expect(mie?.dataset.estado).toBe("ya pasó");
     expect(mie).toHaveTextContent(/pasó$/);
-    for (const c of [jue, vie, sab, dom]) expect(c?.textContent ?? "").toMatch(/^[JVSD]$/);
+    for (const c of [jue, vie, sab, dom]) expect(estadoVisible(c as HTMLElement)).toBe("");
+    // Cada parada dice su día y lo que toca (DES-D4-30).
+    expect(lun).toHaveTextContent(/^LlunesPush Ahecho$/);
+    expect(mar).toHaveTextContent(/^MmartesMovilidadhecho$/);
+    expect(vie).toHaveTextContent(/^VviernesPiernas A$/);
+    expect(sab).toHaveTextContent(/^SsábadoLibre$/);
     expect(jue).toHaveAttribute("aria-current", "date");
     expect(celdas().filter((c) => c.hasAttribute("aria-current"))).toHaveLength(1);
-    expect(css).toMatch(/data-estado="hecha"\]\s*\{[^}]*var\(--exito\)/);
-    expect(css).toMatch(/data-estado="ya pasó"\]\s*\{[^}]*var\(--peligro\)/);
+    expect(css).toMatch(/data-estado="hecha"\] \.camino-nodo\s*\{[^}]*var\(--exito\)/);
+    expect(css).toMatch(/data-estado="ya pasó"\] \.camino-nodo\s*\{[^}]*var\(--peligro\)/);
   });
 
   it("TST-F4-073 con el martes de movilidad sin hacer dice pasó y no mov; cada día dice su estado completo en el nombre accesible", () => {
@@ -599,7 +611,8 @@ describe("la semana con hecho y pasó (REQ-F4-18, D71)", () => {
     const [, mar] = celdas() as [HTMLElement, HTMLElement];
     expect(mar.dataset.estado).toBe("ya pasó");
     expect(mar).toHaveTextContent(/pasó$/);
-    expect(mar.textContent).not.toMatch(/mov/i);
+    expect(estadoVisible(mar)).toBe("pasó");
+    expect(estadoVisible(mar)).not.toMatch(/mov/i);
     expect(screen.getByLabelText("martes: ya pasó")).toBeInTheDocument();
     expect(screen.getByLabelText("viernes: pendiente")).toBeInTheDocument();
     expect(screen.getByLabelText("sábado: descanso")).toBeInTheDocument();
@@ -617,8 +630,8 @@ describe("la semana con hecho y pasó (REQ-F4-18, D71)", () => {
         },
       }),
     );
-    expect(screen.getByLabelText(/^jueves: movilidad opcional/)).toHaveTextContent(/^J$/);
-    expect(screen.getByLabelText("sábado: movilidad opcional")).toHaveTextContent(/^S$/);
+    expect(estadoVisible(screen.getByLabelText(/^jueves: movilidad opcional/))).toBe("");
+    expect(screen.getByLabelText("sábado: movilidad opcional")).toHaveTextContent(/^SsábadoMovilidad$/);
   });
 });
 
