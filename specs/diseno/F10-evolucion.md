@@ -1,12 +1,12 @@
 ---
-version: 0.4.0
+version: 0.5.0
 ---
 
 # F10 · Evolución (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F10-evolucion.md`, PAR-21, PAR-24 y PAR-67. Gráficos en SVG propio, sin librería (D1, DES-D1-01). Lote 3 de la Fase 3.
 
-Changelog: 0.4.0 (2026-12-07) DES-F10-04: mapa de constancia de 12 semanas (REQ-F10-11, reforma 7 de la propuesta de interfaz). 0.3.1 (2026-12-07) D80: series por grupo con el secundario a media serie. 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.5.0 (2026-12-07) DES-F10-05: mapa del cuerpo con lo trabajado (REQ-F10-12, reforma 3 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F10-04: mapa de constancia de 12 semanas (REQ-F10-11, reforma 7 de la propuesta de interfaz). 0.3.1 (2026-12-07) D80: series por grupo con el secundario a media serie. 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F10-01 · Datos de cada gráfico
 
@@ -50,6 +50,15 @@ Cubre: REQ-F10-11
 - `src/features/evolucion/Constancia.tsx`: SVG con un cuadrado por día (columnas = semanas, filas = lunes a domingo) y las iniciales de los días a la izquierda. Fuerza en `--acento`, movilidad en `--acento` al 45 %, vacío en `--superficie-2`, hoy con borde `--texto`, futuro solo contorno. Debajo, la leyenda en texto.
 - Accesible: `role="img"` con el total en el `aria-label` y, aparte, una lista solo para lector de pantalla con una línea por semana con sesiones ("Semana del 30 nov: 3 días de fuerza").
 - `ResumenEvolucion` lo muestra antes del selector de período cuando hay alguna sesión. No depende del período. Sin librerías nuevas.
+
+## DES-F10-05 · Mapa del cuerpo
+
+Cubre: REQ-F10-12
+
+- `nivelesCuerpo(grupos)` en `domain/evolucion.ts`: función pura que recibe lo que devuelve `seriesPorGrupo` y da, para cada grupo de `GRUPOS_CUERPO` (los de `GRUPOS` menos "Movilidad"), un nivel de 0 a 3: 0 sin series y, si no, `ceil(3 × series / máximo)`, con el máximo tomado solo entre los grupos del cuerpo.
+- `src/features/evolucion/MapaCuerpo.tsx`: SVG propio con dos figuras geométricas (de frente y de espaldas). De frente: Hombros, Pecho, Bíceps, Core y Cuádriceps. De espaldas: Hombros, Espalda, Tríceps, Glúteos, Isquiotibiales y Pantorrillas. Cada zona lleva `data-grupo` y `data-nivel`; el color es `--acento` con opacidad por nivel sobre una silueta en `--superficie-2`.
+- Accesible: `role="img"` con las series de cada grupo pintado en el `aria-label`, de mayor a menor; debajo, la leyenda en texto. Los números siguen en las barras y en la tabla.
+- `ResumenEvolucion` la muestra arriba de las barras o de la tabla cuando algún grupo del cuerpo tiene series. Sin librerías nuevas.
 
 ## Checklist
 

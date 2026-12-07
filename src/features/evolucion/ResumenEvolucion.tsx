@@ -1,3 +1,4 @@
+// REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
@@ -22,6 +23,7 @@ import type { EjercicioPropio, Pausa, Plan, Serie, Sesion, Unidad, VersionRutina
 import { Grafico } from "../../ui/Grafico";
 import { lista } from "../estilos";
 import { Constancia } from "./Constancia";
+import { MapaCuerpo } from "./MapaCuerpo";
 
 export type DatosResumen = {
   sesiones: readonly Sesion[];
@@ -143,6 +145,7 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
             ) : (
               <>
                 <p>El secundario cuenta media serie.</p>
+                <MapaCuerpo grupos={grupos} />
                 {!tabla && (
                   <ul style={lista} className="evolucion-grupos">
                     {grupos.map((g) => (
