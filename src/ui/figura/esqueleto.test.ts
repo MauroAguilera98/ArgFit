@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · DES-D4-06
 // Motor de la figura: la cinemática inversa respeta los largos y el doblez, y cada ilustración del piloto entra en su cuadro.
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
@@ -28,15 +28,20 @@ const TANDA_3 = [
   "EJ-071",
   "EJ-075",
 ];
-const TANDAS = [...TANDA_1, ...TANDA_2, ...TANDA_3];
+// Cuarta tanda (TASK-D4-31): movilidad y postura.
+const TANDA_4 = ["EJ-089", "EJ-091", "EJ-124", "EJ-136", "EJ-145", "EJ-153", "EJ-156", "EJ-157", "EJ-161", "EJ-162"];
+const TANDAS = [...TANDA_1, ...TANDA_2, ...TANDA_3, ...TANDA_4];
 
 describe("motor de figuras (DES-D4-06)", () => {
-  it("TST-F2-021 cada tanda existe, es de ejercicios de su tipo (movilidad, o fuerza en la tercera) y ninguno tenía ya otra ilustración", async () => {
+  it("TST-F2-021 cada tanda existe, es de ejercicios de su tipo (movilidad, fuerza en la tercera, movilidad o postura en la cuarta) y ninguno tenía ya otra ilustración", async () => {
     const { ilustracionAbiertaDe } = await import("../../catalogo/ilustracionesAbiertas");
     const { APARTE } = await import("../../catalogo/ilustracionesAparte");
     for (const id of TANDAS) {
       expect(ILUSTRACIONES[id], id).toBeDefined();
-      expect(BIBLIOTECA.find((e) => e.id === id)?.tipo, id).toBe(TANDA_3.includes(id) ? "fuerza" : "movilidad");
+      const tipo = BIBLIOTECA.find((e) => e.id === id)?.tipo;
+      if (TANDA_3.includes(id)) expect(tipo, id).toBe("fuerza");
+      else if (TANDA_4.includes(id)) expect(["movilidad", "postura"], id).toContain(tipo);
+      else expect(tipo, id).toBe("movilidad");
       expect(ilustracionAbiertaDe(id), `${id} ya tiene una de fuente abierta`).toBeUndefined();
       expect(APARTE[id], `${id} ya tiene una que se descarga aparte`).toBeUndefined();
     }
