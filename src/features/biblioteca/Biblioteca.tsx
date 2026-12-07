@@ -1,4 +1,4 @@
-// TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
+// TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06
 // Lista de la biblioteca con búsqueda, filtros y marca de carga alta para las zonas declaradas (DES-F2-02, DES-F2-03).
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "wouter";
@@ -46,6 +46,12 @@ const FILTROS: { clave: keyof Filtros; etiqueta: string }[] = [
 /** Valores por defecto estables: un `[]` nuevo en cada render invalidaría los `useMemo` en cada tecla. */
 const SIN_PROPIOS: readonly EjercicioPropio[] = [];
 const SIN_RETIRADOS: readonly string[] = [];
+
+/** REQ-F2-12: el título según haya texto, solo filtros o ningún ejercicio cargado. */
+const tituloSinResultados = (cargados: number, texto: string) => {
+  if (cargados === 0) return "Todavía no hay ejercicios cargados";
+  return texto.trim() !== "" ? "No encontramos ejercicios con ese nombre" : "No hay ejercicios con esos filtros";
+};
 
 export function Biblioteca({
   perfil,
@@ -96,7 +102,10 @@ export function Biblioteca({
               type="button"
               className="buscador-limpiar"
               aria-label="Limpiar búsqueda"
-              onClick={() => setTexto("")}
+              onClick={() => {
+                setTexto("");
+                setFiltros({});
+              }}
             >
               ×
             </button>
@@ -145,61 +154,81 @@ export function Biblioteca({
           </label>
         ))}
       </div>
-      <p role="status" aria-live="polite">
-        {resultados.length === 0 ? "No encontramos ese ejercicio" : `${resultados.length} ejercicios`}
-      </p>
       {resultados.length === 0 ? (
-        <button type="button" style={boton} onClick={alCrearPropio}>
-          Crear un ejercicio propio
-        </button>
+        <section role="status" aria-live="polite" className="biblioteca-vacia">
+          <h2>{tituloSinResultados(todos.length, texto)}</h2>
+          {todos.length > 0 && (
+            <>
+              <p>Probá con otra palabra o sacá un filtro</p>
+              <button
+                type="button"
+                style={boton}
+                onClick={() => {
+                  setTexto("");
+                  setFiltros({});
+                }}
+              >
+                Limpiar búsqueda
+              </button>
+            </>
+          )}
+          <button type="button" style={boton} onClick={alCrearPropio}>
+            Crear un ejercicio propio
+          </button>
+        </section>
       ) : (
-        <ul className="grilla-ejercicios">
-          {resultados.map((e) => {
-            const choca = cargaAltaPara(e, zonas);
-            const alt = abiertas.has(e.id) ? alternativaPara(e, zonas, perfil, bloqueados, null, biblioteca) : null;
-            return (
-              <li key={e.id} className="tarjeta tarjeta-ejercicio">
-                <Suspense fallback={<div className="tarjeta-imagen" aria-hidden="true" />}>
-                  <IlustracionTarjeta id={e.id} nombre={e.nombre} tipo={e.tipo} />
-                </Suspense>
-                <Link href={`/biblioteca/${e.id}`} className="tarjeta-nombre">
-                  {e.nombre}
-                </Link>
-                <div className="texto-suave">
-                  {mayuscula(e.tipo)} · {e.patron} · {e.equipo}
-                </div>
-                {choca.length > 0 && (
-                  <div>
-                    <strong>Carga alta para {choca.join(", ")}</strong>{" "}
-                    <button
-                      type="button"
-                      style={boton}
-                      aria-expanded={abiertas.has(e.id)}
-                      onClick={() => alternar(e.id)}
-                    >
-                      Ver alternativa
-                    </button>
-                    {abiertas.has(e.id) && (
-                      <p>
-                        {alt === null ? (
-                          "No hay una alternativa disponible con tu equipo y tus zonas."
-                        ) : (
-                          <>
-                            Alternativa: <Link href={`/biblioteca/${alt.id}`}>{alt.nombre}</Link>
-                          </>
-                        )}
-                      </p>
-                    )}
+        <>
+          <p role="status" aria-live="polite">
+            {resultados.length} ejercicios
+          </p>
+          <ul className="grilla-ejercicios">
+            {resultados.map((e) => {
+              const choca = cargaAltaPara(e, zonas);
+              const alt = abiertas.has(e.id) ? alternativaPara(e, zonas, perfil, bloqueados, null, biblioteca) : null;
+              return (
+                <li key={e.id} className="tarjeta tarjeta-ejercicio">
+                  <Suspense fallback={<div className="tarjeta-imagen" aria-hidden="true" />}>
+                    <IlustracionTarjeta id={e.id} nombre={e.nombre} tipo={e.tipo} />
+                  </Suspense>
+                  <Link href={`/biblioteca/${e.id}`} className="tarjeta-nombre">
+                    {e.nombre}
+                  </Link>
+                  <div className="texto-suave">
+                    {mayuscula(e.tipo)} · {e.patron} · {e.equipo}
                   </div>
-                )}
-                {/* D76: abajo a la izquierda de la tarjeta, después del nombre de la alternativa. */}
-                {alt !== null && perfil.experiencia !== undefined && (
-                  <MarcaNivel experiencia={perfil.experiencia} nivel={alt.nivel} />
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  {choca.length > 0 && (
+                    <div>
+                      <strong>Carga alta para {choca.join(", ")}</strong>{" "}
+                      <button
+                        type="button"
+                        style={boton}
+                        aria-expanded={abiertas.has(e.id)}
+                        onClick={() => alternar(e.id)}
+                      >
+                        Ver alternativa
+                      </button>
+                      {abiertas.has(e.id) && (
+                        <p>
+                          {alt === null ? (
+                            "No hay una alternativa disponible con tu equipo y tus zonas."
+                          ) : (
+                            <>
+                              Alternativa: <Link href={`/biblioteca/${alt.id}`}>{alt.nombre}</Link>
+                            </>
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {/* D76: abajo a la izquierda de la tarjeta, después del nombre de la alternativa. */}
+                  {alt !== null && perfil.experiencia !== undefined && (
+                    <MarcaNivel experiencia={perfil.experiencia} nivel={alt.nivel} />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </main>
   );

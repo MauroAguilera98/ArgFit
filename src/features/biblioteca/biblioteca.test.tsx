@@ -1,4 +1,4 @@
-// REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
+// REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -60,11 +60,11 @@ describe("la lista (REQ-F2-04, REQ-F2-05)", () => {
     expect(screen.getByText("Jalón al pecho agarre neutro")).toBeInTheDocument();
   });
 
-  it("TST-F2-009 sin resultados dice 'No encontramos ese ejercicio' y ofrece crear uno propio", () => {
+  it("TST-F2-009 sin resultados dice 'No encontramos ejercicios con ese nombre' y ofrece crear uno propio", () => {
     const alCrear = vi.fn();
     render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={alCrear} />);
     fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "zzz" } });
-    expect(screen.getByText("No encontramos ese ejercicio")).toBeInTheDocument();
+    expect(screen.getByText("No encontramos ejercicios con ese nombre")).toBeInTheDocument();
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Crear un ejercicio propio" }));
     expect(alCrear).toHaveBeenCalledTimes(1);
@@ -150,7 +150,7 @@ describe("filtro de tipo visible (REQ-F2-11)", () => {
     ver();
     fireEvent.click(screen.getByRole("radio", { name: "Postura" }));
     fireEvent.change(screen.getByLabelText("Buscar ejercicio"), { target: { value: "sentadilla trasera" } });
-    expect(screen.getByRole("status")).toHaveTextContent("No encontramos ese ejercicio");
+    expect(screen.getByRole("status")).toHaveTextContent("No encontramos ejercicios con ese nombre");
     expect(screen.getByRole("button", { name: "Crear un ejercicio propio" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Todos" }));
     expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
@@ -232,5 +232,52 @@ describe("marca de nivel en la alternativa (REQ-F2-03, D76)", () => {
     const alt = screen.getByTestId("alternativa");
     expect(within(alt).getByRole("link")).toBeInTheDocument();
     expect(alt.querySelector(".marca-nivel")).toBeNull();
+  });
+});
+
+describe("biblioteca sin resultados (REQ-F2-12, DES-D4-19)", () => {
+  it("TST-F2-030 sin coincidencias avisa, sugiere y 'Limpiar búsqueda' vuelve a mostrar todo sin texto ni filtros", () => {
+    render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={vi.fn()} />);
+    const caja = screen.getByLabelText("Buscar ejercicio");
+    const total = screen.getAllByRole("listitem").length;
+    fireEvent.change(screen.getByLabelText("Patrón"), {
+      target: { value: screen.getAllByRole("option")[1]?.textContent },
+    });
+    fireEvent.change(caja, { target: { value: "zzz" } });
+    const tarjeta = screen.getByRole("status");
+    expect(
+      within(tarjeta).getByRole("heading", { name: "No encontramos ejercicios con ese nombre" }),
+    ).toBeInTheDocument();
+    expect(within(tarjeta).getByText("Probá con otra palabra o sacá un filtro")).toBeInTheDocument();
+    expect(within(tarjeta).getByRole("button", { name: "Crear un ejercicio propio" })).toBeInTheDocument();
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Limpiar búsqueda" }));
+    expect(caja).toHaveValue("");
+    expect(screen.getByLabelText("Patrón")).toHaveValue("");
+    expect(screen.getAllByRole("listitem")).toHaveLength(total);
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+  });
+
+  it("TST-F2-030 con solo filtros dice 'No hay ejercicios con esos filtros'", () => {
+    const solo: Ejercicio[] = [ej("EJ-001")];
+    render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={vi.fn()} biblioteca={solo} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Postura" }));
+    const tarjeta = screen.getByRole("status");
+    expect(within(tarjeta).getByRole("heading", { name: "No hay ejercicios con esos filtros" })).toBeInTheDocument();
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Limpiar búsqueda" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByRole("radio", { name: "Todos" })).toBeChecked();
+  });
+
+  it("TST-F2-031 sin ningún ejercicio dice 'Todavía no hay ejercicios cargados', sin 'Limpiar búsqueda' y con crear uno propio", () => {
+    const alCrear = vi.fn();
+    render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={alCrear} biblioteca={[]} />);
+    const tarjeta = screen.getByRole("status");
+    expect(within(tarjeta).getByRole("heading", { name: "Todavía no hay ejercicios cargados" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Limpiar búsqueda" })).toBeNull();
+    expect(screen.queryByText("Probá con otra palabra o sacá un filtro")).toBeNull();
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Crear un ejercicio propio" }));
+    expect(alCrear).toHaveBeenCalledTimes(1);
   });
 });
