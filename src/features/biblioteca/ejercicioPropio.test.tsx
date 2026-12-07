@@ -1,4 +1,4 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03
+// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -154,6 +154,34 @@ describe("ejercicio propio (REQ-F2-07)", () => {
     const [primero, segundo] = alGuardar.mock.calls.map((c) => c[0] as EjercicioPropio);
     expect(segundo?.id).toBe(primero?.id);
     await waitFor(() => expect(screen.queryByText(MENSAJE_ERROR_GUARDAR)).not.toBeInTheDocument());
+  });
+
+  it("TST-F5-044 mientras el guardado no terminó, 'Guardar' se anuncia ocupado y un segundo toque no guarda dos veces", async () => {
+    let terminar: () => void = () => undefined;
+    const alGuardar = vi.fn(
+      () =>
+        new Promise<void>((resolver) => {
+          terminar = resolver;
+        }),
+    );
+    render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={alGuardar} />);
+    rellenar("Remo en máquina Hammer");
+    fireEvent.click(screen.getByLabelText("Ninguna"));
+    const guardar = screen.getByRole("button", { name: "Guardar" });
+    guardar.focus();
+    fireEvent.click(guardar);
+    fireEvent.click(guardar);
+    await waitFor(() => expect(guardar).toHaveAttribute("aria-busy", "true"));
+    expect(guardar).toHaveAttribute("aria-disabled", "true");
+    // Sigue enfocable (no `disabled`): el foco no se pierde mientras guarda.
+    expect(guardar).not.toBeDisabled();
+    expect(guardar).toHaveFocus();
+    fireEvent.click(guardar);
+    expect(alGuardar).toHaveBeenCalledTimes(1);
+    terminar();
+    await waitFor(() => expect(guardar).not.toHaveAttribute("aria-busy", "true"));
+    expect(guardar).not.toHaveAttribute("aria-disabled", "true");
+    expect(alGuardar).toHaveBeenCalledTimes(1);
   });
 
   it("TST-F2-015 sin responder la pregunta de zonas no se guarda, se señala la pregunta y el foco va ahí", () => {

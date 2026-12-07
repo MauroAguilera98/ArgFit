@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01
+// REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01
 // Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px, teclado decimal ("82,5" y "82.5"), validación
 // con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
@@ -8,6 +8,7 @@ import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Centesimas, ModoCarga, Unidad } from "../../domain/tipos";
 import { cargaEscrita, centesimasALb, PASO_VISTA } from "../../domain/unidades";
 import { RANGOS, validarCargaEscrita } from "../../domain/validacion";
+import { useFocoAtrapado } from "../../ui/foco";
 import { boton } from "../estilos";
 import { EscalaDolor } from "./Dolor";
 
@@ -186,9 +187,16 @@ export function SerieForm(p: Props) {
   const [punzante, setPunzante] = useState(false);
   const [pendiente, setPendiente] = useState(false);
   const dialogo = useRef<HTMLDivElement>(null);
-  // El diálogo es modal: al abrirse el foco pasa a él (la carga, las reps y el RIR quedan fijos hasta decidir).
+  const hecha = useRef<HTMLButtonElement>(null);
+  const estabaPendiente = useRef(false);
+  // Antes del efecto que enfoca el diálogo: así recuerda dónde estaba el foco al abrirse (REQ-F5-16).
+  useFocoAtrapado(dialogo, pendiente);
+  // El diálogo es modal: al abrirse el foco pasa a él (la carga, las reps y el RIR quedan fijos hasta decidir). Al cerrarse
+  // vuelve a "Hecha", que ya está habilitado otra vez (los efectos corren después de actualizar la pantalla).
   useEffect(() => {
     if (pendiente) dialogo.current?.focus();
+    else if (estabaPendiente.current) hecha.current?.focus();
+    estabaPendiente.current = pendiente;
   }, [pendiente]);
   const [fallo, setFallo] = useState<string | null>(null);
   const ocupado = useRef(false);
@@ -325,6 +333,7 @@ export function SerieForm(p: Props) {
       {fallo !== null && <p role="alert">{fallo}</p>}
       <p>
         <button
+          ref={hecha}
           className="primario"
           type="submit"
           style={{ ...boton, width: "100%" }}
