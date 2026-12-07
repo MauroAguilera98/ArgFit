@@ -16,7 +16,7 @@ version: 0.1.71
 | `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.8.0 | aprobado |
 | `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.5.0 | aprobado |
 | `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.3.0 | aprobado |
-| `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.3.0 | aprobado |
+| `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.3.1 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.2.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.3.1 | aprobado |
 | `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.3.4 | aprobado |
