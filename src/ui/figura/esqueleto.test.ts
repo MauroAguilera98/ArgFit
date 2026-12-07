@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · TASK-D4-35 · DES-D4-06
 // Motor de la figura: la cinemática inversa respeta los largos y el doblez, y cada ilustración del piloto entra en su cuadro.
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
@@ -32,7 +32,9 @@ const TANDA_3 = [
 const TANDA_4 = ["EJ-089", "EJ-091", "EJ-124", "EJ-136", "EJ-145", "EJ-153", "EJ-156", "EJ-157", "EJ-161", "EJ-162"];
 // Quinta tanda (TASK-D4-32): movilidad y postura.
 const TANDA_5 = ["EJ-080", "EJ-084", "EJ-090", "EJ-099", "EJ-104", "EJ-110", "EJ-126", "EJ-152", "EJ-159", "EJ-160"];
-const TANDAS = [...TANDA_1, ...TANDA_2, ...TANDA_3, ...TANDA_4, ...TANDA_5];
+// Sexta tanda (TASK-D4-35): movilidad.
+const TANDA_6 = ["EJ-079", "EJ-086", "EJ-102", "EJ-115", "EJ-117", "EJ-122", "EJ-129", "EJ-130", "EJ-149", "EJ-150"];
+const TANDAS = [...TANDA_1, ...TANDA_2, ...TANDA_3, ...TANDA_4, ...TANDA_5, ...TANDA_6];
 
 describe("motor de figuras (DES-D4-06)", () => {
   it("TST-F2-021 cada tanda existe, es de ejercicios de su tipo (movilidad, fuerza en la tercera, movilidad o postura desde la cuarta) y ninguno tenía ya otra ilustración", async () => {
