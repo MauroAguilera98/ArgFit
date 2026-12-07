@@ -22,9 +22,9 @@ const EN_LA_PARED = {
 // De frente [SUPUESTO, TASK-D4-36]: la misma figura con un brazo y una pierna para cada lado.
 const DE_FRENTE = {
   ...PARADO,
-  pierna: { hacia: [107, APOYO], doblez: "adelante" },
+  pierna: { hacia: [106, APOYO], doblez: "adelante" },
   pie: 90,
-  piernaLejos: { hacia: [93, APOYO], doblez: "atras" },
+  piernaLejos: { hacia: [94, APOYO], doblez: "atras" },
   pieLejos: -90,
 } as const;
 // De frente con las piernas bien abiertas: la cadera la pone cada pose.
@@ -1351,8 +1351,8 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
   // mueven de costado o girando se dibujan de frente (un brazo y una pierna para cada lado) o desde arriba (sin piso).
   // Rotación externa de hombro, de frente: los codos pegados a las costillas y a 90°; los antebrazos se abren hacia afuera.
   "EJ-082": {
-    inicio: { ...DE_FRENTE, brazo: { a: [4, 38] }, brazoLejos: { a: [-4, -38] } },
-    final: { ...DE_FRENTE, brazo: { a: [4, 84] }, brazoLejos: { a: [-4, -84] } },
+    inicio: { ...DE_FRENTE, brazo: { a: [4, 62] }, brazoLejos: { a: [-4, -62] } },
+    final: { ...DE_FRENTE, brazo: { a: [4, 100] }, brazoLejos: { a: [-4, -100] } },
   },
   // Libro abierto, visto desde arriba: de costado con las rodillas flexionadas y los brazos al frente; el brazo de arriba se abre hacia atrás.
   "EJ-083": {
@@ -1469,25 +1469,25 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
   // Rotaciones internas en 90/90: sentado con las manos apoyadas atrás; las rodillas pasan de un costado al otro rotando la cadera.
   "EJ-121": {
     inicio: {
-      cadera: [84, ACOSTADO],
+      cadera: [100, ACOSTADO],
       tronco: 196,
       cabeza: 186,
-      brazo: { hacia: [50, APOYO], doblez: "atras" },
-      pierna: { hacia: [132, APOYO], doblez: "arriba" },
+      brazo: { hacia: [64, APOYO], doblez: "atras" },
+      pierna: { hacia: [148, APOYO], doblez: "arriba" },
     },
     final: {
       ...SENTADO_90_90,
-      cadera: [84, ACOSTADO],
+      cadera: [100, ACOSTADO],
       tronco: 196,
       cabeza: 186,
-      brazo: { hacia: [50, APOYO], doblez: "atras" },
+      brazo: { hacia: [64, APOYO], doblez: "atras" },
     },
     equipo: [{ tipo: "colchoneta", x: [10, 190] }],
   },
   // Estocada de caballero alternada, de frente: piernas abiertas; la cadera baja hacia un lado con el torso erguido.
   "EJ-127": {
     inicio: { ...ABIERTO, cadera: [98, 84], tronco: 180, brazo: { a: [30, 150] } },
-    final: { ...ABIERTO, cadera: [116, 100], tronco: 180, brazo: { a: [30, 150] } },
+    final: { ...ABIERTO, cadera: [120, 98], tronco: 180, brazo: { a: [30, 150] } },
   },
   // Rotación en rana, vista desde arriba: en cuatro puntos con las rodillas abiertas; la cadera va atrás y una pierna rota hacia afuera.
   "EJ-128": {
@@ -1497,25 +1497,41 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
   },
   // Balanceo de aductores, visto desde arriba: en cuatro puntos con una pierna estirada al costado; la cadera va hacia atrás con control.
   "EJ-131": {
-    inicio: { ...CUADRUPEDIA_ARRIBA, pierna: { hacia: [84, 144], doblez: "adelante" }, pie: 0 },
-    final: { ...CUADRUPEDIA_ARRIBA, cadera: [68, 70], pierna: { hacia: [84, 144], doblez: "adelante" }, pie: 0 },
+    inicio: { ...CUADRUPEDIA_ARRIBA, pierna: { a: [3, 3] }, pie: 90 },
+    final: { ...CUADRUPEDIA_ARRIBA, cadera: [68, 70], pierna: { hacia: [84, 144], doblez: "adelante" }, pie: 90 },
     suelo: false,
   },
   // Hilo de la aguja de aductores, visto desde arriba: una pierna estirada al costado; un brazo pasa por debajo del torso.
   "EJ-132": {
-    inicio: { ...CUADRUPEDIA_ARRIBA, pierna: { hacia: [84, 144], doblez: "adelante" }, pie: 0 },
+    inicio: { ...CUADRUPEDIA_ARRIBA, pierna: { a: [3, 3] }, pie: 90 },
     final: {
       ...CUADRUPEDIA_ARRIBA,
-      pierna: { hacia: [84, 144], doblez: "adelante" },
-      pie: 0,
+      pierna: { a: [3, 3] },
+      pie: 90,
       brazo: { hacia: [108, 40], doblez: "adelante" },
     },
     suelo: false,
   },
   // Cosaco asistido, de frente: piernas bien abiertas; una rodilla se flexiona y la cadera baja hacia ese lado, la otra pierna queda estirada.
   "EJ-133": {
-    inicio: { ...ABIERTO, cadera: [98, 84], tronco: 180, brazo: { a: [50, 110] } },
-    final: { ...ABIERTO, cadera: [120, 116], tronco: 176, brazo: { a: [50, 110] }, pieLejos: 180 },
+    inicio: {
+      cadera: [102, 90],
+      tronco: 180,
+      brazo: { a: [50, 110] },
+      pierna: { hacia: [148, APOYO], doblez: "adelante" },
+      pie: 90,
+      piernaLejos: { hacia: [56, APOYO], doblez: "atras" },
+      pieLejos: -90,
+    },
+    final: {
+      cadera: [124, 116],
+      tronco: 176,
+      brazo: { a: [50, 110] },
+      pierna: { hacia: [148, APOYO], doblez: "adelante" },
+      pie: 90,
+      piernaLejos: { hacia: [56, APOYO], doblez: "atras" },
+      pieLejos: 180,
+    },
   },
   // Pectoral en la pared: una mano apoyada con el brazo estirado a la altura del hombro; el torso gira hacia el lado contrario. Posición sostenida.
   "EJ-139": {
