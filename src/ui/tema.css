@@ -2955,6 +2955,35 @@ section.aviso-eliminar h3 {
   gap: 8px;
 }
 
+/* Serie en foco (REQ-F5-22, DES-F5-01): el valor principal en grande; el resto, de a dos desde 360 px. Solo presentación.
+   Los tamaños son fluidos: en pantallas angostas o con zoom el número y sus botones se achican en vez de cortarse. */
+:root {
+  --serie-numero: clamp(1.75rem, 11vw, 3rem);
+  --serie-paso: clamp(44px, 15vw, 56px);
+}
+
+.serie-principal-etiqueta {
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.serie-principal-unidad {
+  flex: none;
+  align-self: flex-end;
+  padding-bottom: 12px;
+  color: var(--texto-suave);
+  font-weight: 700;
+}
+
+@media (min-width: 360px) {
+  .serie-secundarios {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 12px;
+    align-items: start;
+  }
+}
+
 /* Cuenta en grande del resumen de cierre (DES-F5-02, TST-F5-057). */
 .resumen-cierre-cuenta {
   display: flex;
