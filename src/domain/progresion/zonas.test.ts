@@ -106,6 +106,41 @@ describe("zonas declaradas (REQ-F6-08, PAR-38, PAR-43)", () => {
     expect(sin[0]?.alternativa).toBeNull();
   });
 
+  it("TST-F6-023 si ninguna alternativa de la ficha sirve, sugiere la primera del mismo patrón que pasa el filtro", () => {
+    const conPatron: EjercicioDeFicha[] = [
+      { ...ficha("peso-muerto", ["lumbar"], { lumbar: ["hip-thrust", "prensa"] }), patron: "bisagra" },
+      { ...ficha("buenos-dias", ["lumbar"]), patron: "bisagra" },
+      { ...ficha("curl-femoral", ["rodilla"]), patron: "bisagra" },
+      { ...ficha("puente-gluteo", []), patron: "bisagra" },
+      { ...ficha("extension-cadera", []), patron: "bisagra" },
+      { ...ficha("hip-thrust", []), patron: "bisagra" },
+      { ...ficha("prensa", []), patron: "empuje-pierna" },
+    ];
+    const pesoMuerto = conPatron[0] as EjercicioDeFicha;
+    const marca = (zonas: string[], bloqueados: string[], biblioteca = conPatron) =>
+      marcarCargaAlta([pesoMuerto], zonas, [], biblioteca, bloqueados)[0]?.alternativa;
+    // Mientras quede una de la ficha, gana la de la ficha, en su orden.
+    expect(marca(["lumbar"], ["hip-thrust"])).toBe("prensa");
+    // Sin ninguna de la ficha: la primera del mismo patrón, en el orden de la biblioteca, que no sea de carga alta para
+    // ninguna zona declarada ni esté bloqueada. Nunca el mismo ejercicio, ni otro de carga alta para la zona.
+    expect(marca(["lumbar"], ["hip-thrust", "prensa"])).toBe("curl-femoral");
+    expect(marca(["lumbar", "rodilla"], ["hip-thrust", "prensa"])).toBe("puente-gluteo");
+    expect(marca(["lumbar", "rodilla"], ["hip-thrust", "prensa", "puente-gluteo"])).toBe("extension-cadera");
+    // Lo que la persona no puede hacer no está en la lista que recibe: no se sugiere.
+    const sinEquipo = conPatron.filter((e) => !["hip-thrust", "prensa", "curl-femoral"].includes(e.id));
+    expect(marca(["lumbar"], [], sinEquipo)).toBe("puente-gluteo");
+    // Si no queda ninguno del patrón, no hay sugerencia: no se inventa una de otro patrón.
+    expect(
+      marca(["lumbar", "rodilla"], ["hip-thrust", "puente-gluteo", "extension-cadera"], conPatron.slice(0, 6)),
+    ).toBeNull();
+    // Un ejercicio propio no trae alternativas de ficha: con su patrón, igual recibe una sugerencia.
+    const propio: EjercicioDeFicha = { id: "mio", cargaAltaPara: ["lumbar"], alternativas: {}, patron: "bisagra" };
+    expect(marcarCargaAlta([propio], ["lumbar"], [], conPatron, [])[0]?.alternativa).toBe("curl-femoral");
+    // Sin patrón conocido no hay con qué buscar: queda sin sugerencia, como antes.
+    const sinPatron: EjercicioDeFicha = { id: "mio", cargaAltaPara: ["lumbar"], alternativas: {} };
+    expect(marcarCargaAlta([sinPatron], ["lumbar"], [], conPatron, [])[0]?.alternativa).toBeNull();
+  });
+
   it("TST-F6-024 si la persona confirmó mantener el ejercicio no se le vuelve a pedir, y el modo estricto sigue", () => {
     const confirmacion: Confirmacion = {
       id: "c1",
