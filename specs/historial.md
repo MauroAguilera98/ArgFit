@@ -224,3 +224,4 @@ version: 0.1.1
 | 2026-12-07 | `specs/diseno/F10-evolucion.md` | F10-evolucion 0.3.1 | D80: DES-F10-03 coherente con las series por grupo con secundarios |
 | 2026-12-07 | `specs/requisitos/F10-evolucion.md` | F10-evolucion req 0.3.1 | D80: TST-F10-017 dice "series" |
 | 2026-12-07 | `specs/requisitos/F9-mis-datos.md`, `specs/diseno/D4-diseno-visual.md`, `specs/tareas/F9-prueba-tareas.md`, `specs/tareas/00-lotes.md` | F9-mis-datos 0.4.0 · D4-diseno-visual 0.16.0 · F9-prueba-tareas 0.3.0 · 00-lotes 0.27.0 | D81: vista previa de la importación (REQ-F9-02; TST-F9-027 y 028; TASK-F9-05) |
+| 2026-12-07 | `specs/requisitos/F9-mis-datos.md` | F9-mis-datos req 0.4.1 | D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02 |

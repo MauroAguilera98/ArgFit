@@ -15,7 +15,7 @@ version: 0.1.72
 | `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.7.0 | aprobado |
 | `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.8.0 | aprobado |
 | `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.5.0 | aprobado |
-| `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.4.0 | aprobado |
+| `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.4.1 | aprobado |
 | `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.3.1 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.2.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.3.1 | aprobado |

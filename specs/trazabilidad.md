@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 156 REQ · 76 DES · 444 TST (411 con test en el código) · 99 TASK.
+Totales: 156 REQ · 76 DES · 444 TST (413 con test en el código) · 99 TASK.
 
 ## Por requisito
 
@@ -594,8 +594,8 @@ Totales: 156 REQ · 76 DES · 444 TST (411 con test en el código) · 99 TASK.
 | TST-F9-024 | REQ-F9-02 | feliz | TASK-F9-04 | src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
 | TST-F9-025 | REQ-F9-02 | negativo | TASK-F9-04 | src/features/datos/misDatos.test.tsx |
 | TST-F9-026 | REQ-F9-02 | negativo | TASK-F9-04 | src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
-| TST-F9-027 | REQ-F9-02 | feliz | TASK-F9-05 | — |
-| TST-F9-028 | REQ-F9-02 | negativo | TASK-F9-05 | — |
+| TST-F9-027 | REQ-F9-02 | feliz | TASK-F9-05 | src/features/datos/misDatos.test.tsx |
+| TST-F9-028 | REQ-F9-02 | negativo | TASK-F9-05 | src/features/datos/misDatos.test.tsx |
 | TST-F9-007 | REQ-F9-03 | feliz | TASK-D2-05 | src/data/borrar.test.ts, src/data/db.test.ts, e2e/borrar-todo.spec.ts |
 | TST-F9-008 | REQ-F9-03 | negativo | TASK-D2-05 | src/data/borrar.test.ts, src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
 | TST-F9-009 | REQ-F9-04 | feliz | TASK-D2-05 | src/data/borrar.test.ts |
