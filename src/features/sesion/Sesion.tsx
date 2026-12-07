@@ -236,8 +236,9 @@ export function Sesion({ datos, servicios }: Props) {
   const seriesTotal = fichas.reduce((a, f) => a + f.series, 0);
   const seriesHechas = estados.reduce((a, e) => a + e.hechas, 0);
   // REQ-F5-23: con la preferencia en sí y nivel intermedio o avanzado, el primer ejercicio en kg de cada patrón.
+  // Después de un corte por dolor no se proponen más en la sesión: un reemplazo puede cambiar de patrón.
   const conAproximacion =
-    datos.seriesAproximacion === true && admiteAproximacion(datos.experiencia ?? "")
+    datos.seriesAproximacion === true && admiteAproximacion(datos.experiencia ?? "") && !series.some(hayCorteDolor)
       ? ejerciciosConAproximacion(
           fichas.map((f) => ({ posicion: f.posicion, patron: f.ejercicio.patron, modo: f.modo })),
         )

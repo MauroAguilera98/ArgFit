@@ -70,7 +70,7 @@ describe("series de aproximación (PAR-75, DES-F5-05)", () => {
     ],
     ["TST-F5-063 la carga de trabajo igual a la mínima no deja ninguna", 2000, 2000, 250, []],
     ["TST-F5-063 con mínima 0 y paso grande no propone una serie de 0 kg", 250, 0, 250, []],
-    ["TST-F5-063 con mínima 0, 6 kg y paso 5 queda solo la que tiene carga", 600, 0, 500, []],
+    ["TST-F5-063 con mínima 0, 6 kg y paso 5 no queda ninguna", 600, 0, 500, []],
     ["TST-F5-063 con mínima 0, 10 kg y paso 5 no hay serie de 0 kg", 1000, 0, 500, [{ reps: 8, carga: 500 }]],
   ])("%s", (_caso, carga, minima, paso, esperado) => {
     const series = seriesDeAproximacion(carga, minima, paso);

@@ -1186,6 +1186,23 @@ describe("series de aproximación antes de la primera serie de trabajo (REQ-F5-2
     expect(apartado()).toBeNull();
   });
 
+  it("TST-F5-061 después de un corte por dolor en la sesión no se muestran en ningún ejercicio", async () => {
+    const sesion = await abrirSesion();
+    const otroPatron: Ejercicio = { ...PRESS, id: "EJ-998", patron: "otro-patron" };
+    const fichas = [conCarga(ficha(), 6000), conCarga(ficha(otroPatron, 1), 6000)];
+    const opciones = { fichas, seriesAproximacion: true, experiencia: "intermedio" };
+    // Control: sin dolor, el segundo ejercicio (otro patrón) sí las muestra.
+    const sinDolor = serieGuardada(1, { diaLogico: sesion.diaLogico });
+    const { unmount } = render(<Sesion datos={datos(sesion, [sinDolor], opciones)} servicios={await servicios()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+    expect(apartado()).not.toBeNull();
+    unmount();
+    const conDolor = serieGuardada(1, { diaLogico: sesion.diaLogico, dolor: 7 });
+    render(<Sesion datos={datos(sesion, [conDolor], opciones)} servicios={await servicios()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+    expect(apartado()).toBeNull();
+  });
+
   it.each([
     ["principiante con la preferencia en sí", { experiencia: "principiante", seriesAproximacion: true }],
     ["intermedio con la preferencia en no", { experiencia: "intermedio", seriesAproximacion: false }],
