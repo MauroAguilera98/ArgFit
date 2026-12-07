@@ -97,7 +97,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     cargaMinima: 200,
     alternativas: {},
     pasos: [
-      "Parate frente a un cajón o silla firme, con los pies al ancho de los hombros",
+      "Parate de espaldas a un cajón o silla firme, con los pies al ancho de los hombros",
       "Bajá hasta rozar el asiento con la cadera atrás",
       "Subí empujando el piso sin tomar impulso",
     ],
@@ -192,7 +192,10 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       "Da un paso largo hacia atrás y bajá la rodilla de atrás hacia el piso",
       "Volvé a la posición inicial empujando con la pierna de adelante",
     ],
-    errores: ["Inclinar el torso hacia adelante", "Perder el equilibrio por un paso muy estrecho"],
+    errores: [
+      "Dejar que la rodilla de adelante se vaya hacia adentro",
+      "Perder el equilibrio por un paso muy estrecho",
+    ],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
@@ -350,11 +353,11 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-021", "EJ-022"],
     },
     pasos: [
-      "Parate con la barra sobre el empeine y los pies al ancho de la cadera",
-      "Agarrá la barra, llevá el pecho adelante y la espalda firme",
+      "Parate con la barra sobre la mitad del pie, cerca de las canillas, y los pies al ancho de la cadera",
+      "Agarrá la barra, bajá la cadera hasta que las canillas toquen la barra y tensá la espalda antes de tirar",
       "Subí empujando el piso hasta quedar parado y bajá controlando",
     ],
-    errores: ["Redondear la espalda", "Tirar de la barra con los brazos en vez de empujar con las piernas"],
+    errores: ["Redondear la espalda", "Alejar la barra de las piernas al subir o al bajar"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
@@ -375,7 +378,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     },
     pasos: [
       "Apoyá la barra sobre la espalda alta con las rodillas apenas flexionadas",
-      "Llevá la cadera hacia atrás hasta que el torso quede casi paralelo al piso",
+      "Llevá la cadera atrás hasta sentir estirar atrás de los muslos, sin perder la espalda neutra",
       "Volvé a la posición inicial empujando la cadera hacia adelante",
     ],
     errores: ["Doblar demasiado las rodillas", "Redondear la espalda"],
@@ -399,7 +402,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     },
     pasos: [
       "Sostené las mancuernas por delante de los muslos con las rodillas apenas flexionadas",
-      "Llevá la cadera atrás y deslizá las mancuernas cerca de las piernas",
+      "Llevá la cadera atrás con las mancuernas pegadas a las piernas hasta pasar apenas las rodillas",
       "Volvé a la posición inicial apretando los glúteos",
     ],
     errores: ["Redondear la espalda", "Separar las mancuernas del cuerpo"],
@@ -421,7 +424,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {},
     pasos: [
       "Apoyá la espalda alta en un banco con la barra sobre la cadera",
-      "Empujá con los pies y subí la cadera hasta que el torso quede recto",
+      "Empujá con los talones y subí hasta alinear hombros, cadera y rodillas, con el mentón adentro",
       "Bajá controlando",
     ],
     errores: ["Arquear la zona lumbar arriba", "Subir con los pies muy lejos o muy cerca"],
@@ -578,8 +581,8 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
     },
     pasos: [
-      "Acostate en el banco con los pies apoyados y agarrá la barra algo más ancho que los hombros",
-      "Bajá la barra hasta rozar el pecho con los codos a unos 45°",
+      "Acostate con los ojos bajo la barra, juntá y bajá los omóplatos y agarrá algo más ancho que los hombros",
+      "Bajá la barra controlando hasta la parte baja del pecho, con los codos a unos 45° del torso",
       "Empujá hasta estirar los brazos",
     ],
     errores: ["Rebotar la barra en el pecho", "Despegar la cadera del banco"],
@@ -783,7 +786,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     },
     pasos: [
       "Agarrá la barra a la altura de los hombros con los glúteos y el abdomen firmes",
-      "Empujá la barra hacia arriba pasando cerca de la cara",
+      "Corré la cara hacia atrás, empujá en línea recta y terminá con la barra sobre la cabeza",
       "Bajá controlando hasta los hombros",
     ],
     errores: ["Arquear la zona lumbar", "Empujar con las piernas"],
@@ -894,7 +897,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-041", "EJ-042"],
     },
     pasos: [
-      "Inclinate desde la cadera con la barra colgando y la espalda firme",
+      "Con las rodillas algo flexionadas, inclinate desde la cadera hasta unos 45° con la espalda firme",
       "Llevá la barra hacia el abdomen llevando los codos atrás",
       "Bajá controlando",
     ],
@@ -1004,7 +1007,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     cargaMinima: 0,
     alternativas: {},
     pasos: [
-      "Agarrate de la barra algo más ancho que los hombros",
+      "Colgate con las palmas hacia adelante, algo más ancho que los hombros, y bajá los hombros lejos de las orejas",
       "Tirá del cuerpo hacia arriba llevando los codos a las costillas",
       "Bajá controlando hasta estirar los brazos",
     ],
@@ -1073,10 +1076,10 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {},
     pasos: [
       "Sentate con los muslos fijos y agarrá la barra algo más ancho que los hombros",
-      "Tirá hacia el pecho llevando los codos abajo",
+      "Bajá los hombros y tirá la barra hacia la parte alta del pecho llevando los codos abajo",
       "Volvé lento hasta estirar los brazos",
     ],
-    errores: ["Inclinarse demasiado hacia atrás", "Tirar con los brazos en vez de con la espalda"],
+    errores: ["Inclinarse demasiado hacia atrás", "Llevar la barra detrás de la nuca"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
@@ -1117,7 +1120,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {},
     pasos: [
       "Enganchá la cuerda en la polea a la altura de la cara",
-      "Tirá hacia la cara abriendo los codos",
+      "Tirá hacia la frente con los codos altos y terminá con las manos al lado de las orejas",
       "Volvé lento",
     ],
     errores: ["Usar demasiada carga", "Subir los hombros hacia las orejas"],
@@ -1139,7 +1142,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {},
     pasos: [
       "Enganchá la banda a la altura de la cara y agarrá los extremos",
-      "Tirá hacia la cara abriendo los codos",
+      "Tirá hacia la frente con los codos altos y terminá con las manos al lado de las orejas",
       "Volvé lento sin soltar la tensión",
     ],
     errores: ["Encoger los hombros", "Soltar la banda de golpe"],
@@ -1368,7 +1371,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       "Estirá un brazo y la pierna contraria sin despegar la espalda baja del piso",
       "Volvé y cambiá de lado",
     ],
-    errores: ["Arquear la zona lumbar", "Mover muy rápido"],
+    errores: ["Arquear la zona lumbar", "Contener la respiración"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
@@ -1455,7 +1458,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     },
     pasos: [
       "Parate dentro de la barra hexagonal con los pies al ancho de la cadera",
-      "Agarrá las manijas con el pecho firme",
+      "Bajá la cadera, agarrá el centro de las manijas y tensá la espalda antes de subir",
       "Subí empujando el piso y bajá controlando",
     ],
     errores: ["Redondear la espalda", "Tirar con los brazos"],
@@ -1807,7 +1810,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {},
     pasos: [
       "Apoyá espalda, cabeza y brazos en la pared con los codos a 90°",
-      "Deslizá los brazos hacia arriba sin despegarlos",
+      "Subí solo hasta donde no se despeguen la espalda baja ni las muñecas",
       "Bajá con calma",
     ],
     errores: ["Despegar la espalda baja de la pared", "Encoger los hombros"],
@@ -1872,7 +1875,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     cargaMinima: 0,
     alternativas: {},
     pasos: [
-      "Acostate de costado con las rodillas flexionadas y los brazos al frente",
+      "Acostate de costado con las rodillas a la altura de la cadera y los brazos al frente",
       "Abrí el brazo de arriba hacia atrás siguiéndolo con la mirada",
       "Volvé y repetí",
     ],
@@ -1917,7 +1920,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {},
     pasos: [
       "Apoyate en cuatro puntos con las manos bajo los hombros",
-      "Redondeá la espalda mirando al ombligo",
+      "Exhalá y redondeá la espalda empujando el piso, desde la pelvis hasta la cabeza",
       "Llevá el pecho hacia adelante y arriba",
     ],
     errores: ["Mover muy rápido", "Dejar caer el cuello"],
@@ -1961,7 +1964,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {},
     pasos: [
       "Arrodillate en una rodilla con el otro pie al frente",
-      "Llevá la cadera adelante apretando el glúteo de atrás",
+      "Meté la cola, apretá el glúteo de atrás y recién ahí llevá la cadera apenas adelante",
       "Mantené respirando con calma",
     ],
     errores: ["Arquear la zona lumbar", "Adelantar demasiado la rodilla"],
@@ -1984,7 +1987,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     pasos: [
       "Sentate con una pierna adelante y otra al costado, ambas a 90°",
       "Mantené el torso erguido",
-      "Inclinate suavemente hacia la pierna de adelante",
+      "Con la espalda larga, inclinate desde la cadera sobre la espinilla de adelante",
     ],
     errores: ["Forzar la postura hasta sentir dolor", "Redondear la espalda"],
     cuandoParar:
@@ -2094,7 +2097,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     pasos: [
       "Parate frente a una pared con un pie adelante",
       "Llevá la rodilla hacia la pared sin levantar el talón",
-      "Volvé y repetí",
+      "Volvé y, si la tocás fácil, alejá un poco el pie",
     ],
     errores: ["Levantar el talón", "Dejar que la rodilla se vaya hacia adentro"],
     cuandoParar:
@@ -2246,7 +2249,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     cargaMinima: 0,
     alternativas: {},
     pasos: [
-      "Sentate derecho con un palo detrás de los hombros",
+      "Sentate derecho con las rodillas juntas y el palo detrás de los hombros",
       "Girá el torso hacia un lado sin mover la cadera",
       "Volvé al centro y cambiá de lado",
     ],
@@ -2378,8 +2381,8 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     cargaMinima: 0,
     alternativas: {},
     pasos: [
-      "Da una estocada larga con las manos al frente",
-      "Girá el torso hacia la pierna de adelante",
+      "Da una estocada larga y apoyá la mano contraria en el piso, por dentro del pie de adelante",
+      "Abrí el otro brazo hacia el techo girando el pecho hacia la pierna de adelante",
       "Volvé y cambiá de lado",
     ],
     errores: ["Forzar la rotación", "Perder el equilibrio"],
@@ -2616,7 +2619,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     cargaMinima: 0,
     alternativas: {},
     pasos: [
-      "Enganchá la banda en un punto fijo y pasala por el empeine",
+      "Enganchá la banda detrás tuyo y pasala por el frente del tobillo, bien abajo",
       "Llevá la rodilla hacia adelante sin despegar el talón",
       "Volvé lento",
     ],
@@ -2811,7 +2814,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {},
     pasos: [
       "Arrodillate frente a una pared con la espinilla apoyada contra ella",
-      "Llevá la cadera hacia atrás hasta sentir el estiramiento",
+      "Apretá el glúteo, meté la cola y subí el torso hasta sentirlo adelante del muslo",
       "Mantené respirando",
     ],
     errores: ["Forzar la rodilla", "Arquear la zona lumbar"],
@@ -3275,7 +3278,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {},
     pasos: [
       "Sentate con la espalda larga",
-      "Inclinate despacio llevando la oreja hacia el hombro",
+      "Llevá despacio la oreja hacia el hombro y bajá el hombro contrario",
       "Mantené respirando",
     ],
     errores: ["Tirar de la cabeza con la mano", "Subir el hombro"],
@@ -3363,7 +3366,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {},
     pasos: [
       "Sentate o parate con la mirada al frente",
-      "Llevá el mentón hacia atrás como haciendo doble mentón",
+      "Deslizá la cabeza hacia atrás en línea recta, sin bajar la mirada",
       "Volvé a la posición inicial",
     ],
     errores: ["Inclinar la cabeza hacia abajo", "Tirar con el cuello"],
@@ -3384,7 +3387,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     cargaMinima: 0,
     alternativas: {},
     pasos: [
-      "Apoyá espalda, cabeza y brazos en la pared con los codos a 90°",
+      "Con los pies un paso adelante y las rodillas flojas, apoyá espalda, cabeza y brazos en la pared con los codos a 90°",
       "Subí y bajá los brazos por la pared",
       "Mantené el contacto",
     ],
@@ -3492,7 +3495,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     pasos: [
       "Acostate boca arriba con las piernas apoyadas sobre una silla a 90°",
       "Inhalá por la nariz inflando las costillas",
-      "Exhalá lento por la boca",
+      "Exhalá largo por la boca hasta sentir que las costillas bajan",
     ],
     errores: ["Elevar los hombros al inhalar", "Hacerlo muy rápido"],
     cuandoParar:
@@ -3593,7 +3596,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {},
     pasos: [
       "Apoyá la espalda en la pared con los pies un paso adelante",
-      "Mantené la postura respirando profundo",
+      "Apoyá la espalda baja, bajá las costillas y respirá lento por la nariz",
       "Soltá y repetí",
     ],
     errores: ["Arquear la zona lumbar", "Contener la respiración"],
