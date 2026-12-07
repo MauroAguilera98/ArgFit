@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MEDICIONES_MOVILIDAD } from "../../data/tests";
 import { AVISO_SIN_TEST, armarCalentamiento } from "../../domain/calentamiento";
 import type { TestFisico } from "../../domain/tipos";
+import css from "../../ui/tema.css?inline";
 import { Resultado } from "./Resultado";
 import { MENSAJE_ELEGIR, TestMovilidad } from "./TestMovilidad";
 import { TestPostura } from "./TestPostura";
@@ -46,14 +47,41 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
     expect(screen.getByText(/Si duele, pará y marcá hasta donde llegaste/)).toBeInTheDocument();
     const puntajes = screen.getAllByRole("button", { pressed: false });
     expect(puntajes).toHaveLength(5);
-    for (const b of screen.getAllByRole("button"))
+    // Los puntajes toman su alto mínimo de la hoja de estilos (D83); el resto, del estilo compartido.
+    expect(css).toMatch(/\.medicion-puntaje \{[^}]*min-height: 44px/);
+    for (const b of screen.getAllByRole("button")) {
+      if (b.classList.contains("medicion-puntaje")) continue;
       expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+    }
   });
 
   it("TST-F3-004 la postura se mide con 4 pantallas de 0 a 3", () => {
     render(<TestPostura test={null} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
     expect(screen.getByText(/Medición 1 de 4/)).toBeInTheDocument();
     expect(screen.getAllByRole("button", { pressed: false })).toHaveLength(4);
+  });
+
+  it("TST-F3-025 en la medición 7 de 10 hay una barra 7 sobre 10 y los puntajes son botones de 44 px que quedan marcados al tocarlos", () => {
+    render(<TestMovilidad test={conLados(6)} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    const barra = screen.getByRole("progressbar");
+    expect(barra).toHaveAttribute("aria-valuenow", "7");
+    expect(barra).toHaveAttribute("aria-valuemax", "10");
+    expect(screen.getByText(/Medición 7 de 10/)).toBeInTheDocument();
+    const puntaje = screen.getByRole("button", { name: /^2:/ });
+    expect(puntaje).toHaveClass("medicion-puntaje");
+    expect(css).toMatch(/\.medicion-puntaje \{[^}]*min-height: 44px/);
+    expect(puntaje).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(puntaje);
+    expect(puntaje).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("TST-F3-026 sin elegir puntaje, Seguir avisa, no guarda y la barra no avanza", () => {
+    const alMedir = vi.fn();
+    render(<TestMovilidad test={conLados(6)} alMedir={alMedir} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ELEGIR);
+    expect(alMedir).not.toHaveBeenCalled();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "7");
   });
 
   it("TST-F3-002 elegir un puntaje y tocar Seguir guarda esa medición con ese valor", async () => {

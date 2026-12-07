@@ -239,12 +239,18 @@ export function editarSesion(c: Contexto, id: string, cambios: CambiosSesion, ah
     };
     const estadoValido = ["completa", "incompleta"].includes(editada.estado) || editada.estado === sesion.estado;
     const finValido = editada.fin === null || (Number.isFinite(editada.fin) && editada.fin >= editada.inicio);
+    const efectiva = horaEfectiva(ahora, await maxAhora(db));
+    // Un `fin` nuevo no puede ser posterior a la hora efectiva (la del dispositivo o la más alta que la app vio): una
+    // sesión no termina en el futuro. Con una hora que no sirve (`NaN` o infinita) no hay contra qué comparar y se
+    // rechaza. El `fin` ya guardado no se vuelve a juzgar: editar solo las marcas sigue andando con el reloj atrasado.
+    const finFuturo =
+      cambios.fin !== undefined && cambios.fin !== null && !(Number.isFinite(ahora) && cambios.fin <= efectiva);
     // Una sesión completa tiene un `fin` real: sin él no se puede calcular su duración ni cerrarla bien.
-    if (!estadoValido || !finValido || (editada.estado === "completa" && editada.fin === null)) {
+    if (!estadoValido || !finValido || finFuturo || (editada.estado === "completa" && editada.fin === null)) {
       throw new ErrorSesion("ARGFIT-D2-SESION-INVALIDA");
     }
     await db.sesiones.put(editada);
-    await reescribirPuntajes(db, editada.diaLogico, horaEfectiva(ahora, await maxAhora(db)), ["fuerza", "disciplina"]);
+    await reescribirPuntajes(db, editada.diaLogico, efectiva, ["fuerza", "disciplina"]);
     // Si se quitaron marcas o se cambió el estado, las misiones de ese día se reevalúan (D32).
     await reevaluarMisionesDelDia(db, editada.diaLogico);
     await cumplirSolasEn(db, editada.diaLogico, ahora);
