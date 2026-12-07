@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.3.1
 ---
 
 # F10 · Evolución (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F10, P5, P6, PAR-67). Toma como referencia la vista de historial mensual del test que pasó Mauro, sin copiar su diseño ni sus textos.
 
-Changelog: 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -128,20 +128,39 @@ Dado una semana sin sesiones y otra en pausa dentro del período
 Cuando la persona ve el gráfico
 Entonces la semana sin sesiones muestra 0 y la de pausa dice "pausa"
 
-### REQ-F10-09 · Series hechas por grupo muscular · Should
+### REQ-F10-09 · Series por grupo muscular · Should
 
-EL SISTEMA DEBE mostrar, por grupo muscular, las series hechas en el período, contando solo las series de trabajo (sin calentamiento ni marcadas para revisión) y solo el grupo principal de cada ejercicio (REQ-F4-21), con la unidad escrita como "series hechas" y su vista de tabla. No suma kilos ni reps en ese número. Decisión de Mauro (D66): series hechas.
+EL SISTEMA DEBE mostrar, por grupo muscular, las series del período, contando solo las series de trabajo (sin calentamiento ni marcadas para revisión). Cada serie suma 1 al grupo principal de su ejercicio y 0,5 a cada grupo secundario (REQ-F4-21) `[SUPUESTO D80: 0,5; a validar con un profesional]`. Los ejercicios de movilidad o postura suman solo a "Movilidad", sin secundarios. El número se escribe "series" con la aclaración "el secundario cuenta media serie", con coma decimal solo si hace falta (7,5), y tiene su vista de tabla. NO DEBE sumar kilos ni repeticiones, ni llamarlas "efectivas" ni dar una cantidad recomendada: no hay un objetivo de series ni una indicación de entrenamiento.
+
+Base física (D80): en la literatura de hipertrofia el volumen se cuenta como series de trabajo por grupo muscular, normalmente por semana; los músculos que acompañan como secundarios reciben un estímulo parcial y una convención usada es contarlos como media serie. No se suman kilos por repeticiones entre ejercicios distintos porque no son comparables entre músculos ni entre máquinas. La app no mide la cercanía al fallo, por eso no dice "series efectivas". Referencias a revisar: Schoenfeld, Ogborn y Krieger (2017), relación dosis-respuesta entre series semanales y masa muscular; estudios que comparan el conteo directo con el fraccionado.
 
 #### TST-F10-017 · feliz
 Dado 6 series de press de banca y 4 de remo con mancuerna en el mes
 Cuando la persona abre Evolución
-Entonces ve Pecho con 6 series hechas y Espalda con 4
+Entonces ve Pecho con 6 series y Espalda con 4
 
 #### TST-F10-018 · negativo
 Dado 2 series de calentamiento y 1 marcada para revisión de press de banca
 Cuando la persona ve las series por grupo
 Entonces esas 3 no suman a Pecho
 Y sin series en el período el bloque dice que todavía no hay series, sin gráfico vacío
+
+#### TST-F10-021 · feliz
+Dado 6 series de press de banca (principal Pecho, secundarios Hombros y Tríceps) en el mes
+Cuando la persona abre Evolución
+Entonces ve Pecho con 6 series y Hombros y Tríceps con 3 series cada uno
+Y la aclaración "el secundario cuenta media serie"
+
+#### TST-F10-022 · negativo
+Dado 4 series de calentamiento y 2 marcadas para revisión de un ejercicio con grupo secundario
+Cuando la persona ve las series por grupo
+Entonces ni el principal ni el secundario suman por esas series
+Y un ejercicio de movilidad suma solo a Movilidad
+
+#### TST-F10-023 · negativo
+Dado cualquier período con series
+Cuando la persona lee el bloque
+Entonces no ve kilos por repeticiones, la palabra "efectivas" ni una cantidad recomendada
 
 ### REQ-F10-10 · Historial reciente · Should
 
