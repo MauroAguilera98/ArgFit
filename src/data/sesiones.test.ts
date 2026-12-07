@@ -444,11 +444,15 @@ describe("las sesiones se validan al cerrarlas y editarlas (REQ-F5-04, REQ-F5-08
     const inicio = local(2026, 11, 23);
     await cargarCompleta("a", "2026-11-23", inicio);
     const antes = await db.sesiones.get("a");
-    const efectiva = Math.max(AHORA, ((await db.meta.get("maxAhora"))?.valor as number | undefined) ?? 0);
+    // La app ya vio `AHORA`: con el reloj en menos infinito, la hora efectiva sería esa y el fin entraría.
+    await db.meta.put({ clave: "maxAhora", valor: AHORA });
+    const efectiva = AHORA;
     for (const [fin, ahora] of [
       [efectiva + 1, AHORA],
       [efectiva + 365 * 24 * HORA, AHORA],
       [inicio + HORA, Number.NaN],
+      [inicio + HORA, Number.POSITIVE_INFINITY],
+      [inicio + HORA, Number.NEGATIVE_INFINITY],
     ] as const) {
       await expect(editarSesion(ctx, "a", { fin }, ahora)).rejects.toMatchObject({
         codigo: "ARGFIT-D2-SESION-INVALIDA",
@@ -458,7 +462,6 @@ describe("las sesiones se validan al cerrarlas y editarlas (REQ-F5-04, REQ-F5-08
     // El borde vale: terminar ahora mismo.
     expect(await editarSesion(ctx, "a", { fin: efectiva }, AHORA)).toMatchObject({ fin: efectiva });
     // Con el reloj atrasado cuenta la hora más alta que la app vio (`maxAhora`), no la del dispositivo.
-    await db.meta.put({ clave: "maxAhora", valor: efectiva });
     expect(await editarSesion(ctx, "a", { fin: efectiva }, inicio)).toMatchObject({ fin: efectiva });
     // Sin tocar el fin, lo demás se sigue pudiendo editar aunque el fin guardado sea de después de `ahora`.
     expect(await editarSesion(ctx, "a", { marcasHecho: ["EJ-001"] }, inicio)).toMatchObject({

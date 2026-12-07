@@ -241,9 +241,10 @@ export function editarSesion(c: Contexto, id: string, cambios: CambiosSesion, ah
     const finValido = editada.fin === null || (Number.isFinite(editada.fin) && editada.fin >= editada.inicio);
     const efectiva = horaEfectiva(ahora, await maxAhora(db));
     // Un `fin` nuevo no puede ser posterior a la hora efectiva (la del dispositivo o la más alta que la app vio): una
-    // sesión no termina en el futuro. Con una hora que no sirve (`NaN`) la comparación falla y se rechaza. El `fin` ya
-    // guardado no se vuelve a juzgar: editar solo las marcas sigue andando con el reloj atrasado.
-    const finFuturo = cambios.fin !== undefined && cambios.fin !== null && !(cambios.fin <= efectiva);
+    // sesión no termina en el futuro. Con una hora que no sirve (`NaN` o infinita) no hay contra qué comparar y se
+    // rechaza. El `fin` ya guardado no se vuelve a juzgar: editar solo las marcas sigue andando con el reloj atrasado.
+    const finFuturo =
+      cambios.fin !== undefined && cambios.fin !== null && !(Number.isFinite(ahora) && cambios.fin <= efectiva);
     // Una sesión completa tiene un `fin` real: sin él no se puede calcular su duración ni cerrarla bien.
     if (!estadoValido || !finValido || finFuturo || (editada.estado === "completa" && editada.fin === null)) {
       throw new ErrorSesion("ARGFIT-D2-SESION-INVALIDA");
