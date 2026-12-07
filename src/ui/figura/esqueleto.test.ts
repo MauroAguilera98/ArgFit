@@ -1,15 +1,38 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · DES-D4-06
 // Motor de la figura: la cinemática inversa respeta los largos y el doblez, y cada ilustración del piloto entra en su cuadro.
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import { ILUSTRACIONES } from "../../catalogo/ilustraciones";
-import { APOYO, articulacion, LARGOS, type Punto, puntosDe, todosLosPuntos } from "./esqueleto";
+import { APOYO, articulacion, LARGOS, type Punto, puntosDe, SUELO, todosLosPuntos } from "./esqueleto";
 import { ENCUADRE_BASE } from "./Figura";
 
 const dist = (a: Punto, b: Punto) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const PILOTO = ["EJ-001", "EJ-017", "EJ-020", "EJ-025", "EJ-029", "EJ-041", "EJ-044", "EJ-058", "EJ-085", "EJ-151"];
 
+// Primera tanda de movilidad con la figura de contorno (D101).
+const TANDA_1 = ["EJ-092", "EJ-093", "EJ-096", "EJ-105", "EJ-123", "EJ-125", "EJ-134", "EJ-135", "EJ-140", "EJ-142"];
+
 describe("motor de figuras (DES-D4-06)", () => {
+  it("TST-F2-021 la primera tanda de movilidad existe, es de ejercicios de movilidad y ninguno tenía ya otra ilustración", async () => {
+    const { ilustracionAbiertaDe } = await import("../../catalogo/ilustracionesAbiertas");
+    const { APARTE } = await import("../../catalogo/ilustracionesAparte");
+    for (const id of TANDA_1) {
+      expect(ILUSTRACIONES[id], id).toBeDefined();
+      expect(BIBLIOTECA.find((e) => e.id === id)?.tipo, id).toBe("movilidad");
+      expect(ilustracionAbiertaDe(id), `${id} ya tiene una de fuente abierta`).toBeUndefined();
+      expect(APARTE[id], `${id} ya tiene una que se descarga aparte`).toBeUndefined();
+    }
+  });
+
+  it("TST-F2-021 en la primera tanda ningún punto de la figura queda bajo el piso", () => {
+    for (const id of TANDA_1) {
+      const ilu = ILUSTRACIONES[id];
+      if (ilu === undefined) throw new Error(id);
+      for (const pose of ilu.final === undefined ? [ilu.inicio] : [ilu.inicio, ilu.final])
+        for (const [, py] of todosLosPuntos(puntosDe(pose))) expect(py, id).toBeLessThanOrEqual(SUELO);
+    }
+  });
+
   it("TST-F2-021 la articulación del medio respeta los dos largos y el lado del doblez", () => {
     const raiz: Punto = [100, 73];
     const objetivo: Punto = [100, 140];

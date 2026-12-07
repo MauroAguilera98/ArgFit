@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-26 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · DES-D4-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -66,5 +66,27 @@ describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
     render(<IlustracionEjercicio nombre="Plancha frontal" ilustracion={ilu} />);
     expect(screen.getByRole("img", { name: /posición a sostener/ })).toBeInTheDocument();
     expect(screen.queryByTestId("ilustracion-quieta")).toBeNull();
+  });
+
+  it("TST-F2-021 la figura es de contorno: línea del color del texto y relleno de la superficie, así sigue al tema claro y al oscuro", () => {
+    const ilu = ILUSTRACIONES["EJ-125"];
+    if (ilu === undefined) throw new Error("falta EJ-125");
+    const { container } = render(<IlustracionEjercicio nombre="Estocada con brazos arriba" ilustracion={ilu} />);
+    expect(
+      screen.getByRole("img", { name: "Estocada con brazos arriba: posición de inicio y posición final" }),
+    ).toBeInTheDocument();
+    const formas = [...container.querySelectorAll('[fill="var(--superficie)"]')];
+    expect(formas.length).toBeGreaterThan(10);
+    for (const f of formas) expect(f.getAttribute("stroke")).toBe("var(--texto)");
+    // Ningún número inválido en los trazos.
+    for (const camino of container.querySelectorAll("path"))
+      expect(camino.getAttribute("d")).not.toMatch(/NaN|Infinity/);
+  });
+
+  it("TST-F2-021 la ficha de un ejercicio de la primera tanda de movilidad muestra su ilustración propia, sin crédito de terceros", async () => {
+    render(<Ficha ejercicio={ej("EJ-135")} perfil={perfil} bloqueados={[]} />);
+    const img = await screen.findByRole("img", { name: /Bisagra activa con manos en la pared/ });
+    expect(img.querySelectorAll("svg").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/CC BY-SA/)).toBeNull();
   });
 });

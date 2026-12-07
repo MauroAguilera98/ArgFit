@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · DES-D4-06
 // Ilustraciones propias de los ejercicios (D52): pose de inicio, pose final y equipo, por código EJ-NNN. Muestran lo mismo
 // que los pasos de la ficha y ningún error común. Piloto de 10 ejercicios para el OK de Mauro (TASK-D4-06); el resto
 // llega con TASK-D4-07 y TASK-D4-08. [SUPUESTO] Entran en la revisión profesional de PAR-45 junto con los textos.
@@ -8,6 +8,9 @@ import type { Ilustracion } from "../ui/figura/Figura";
 
 const PARADO = { cadera: [100, 73] as const, tronco: 180 };
 const PIES: readonly [number, number] = [100, APOYO];
+// Acostado boca arriba, con la cabeza a la izquierda: la cadera va a la altura que deja la espalda apoyada (figura de contorno, D101).
+const ACOSTADO = 141;
+const BOCA_ARRIBA = { tronco: -90, cabeza: -92 };
 
 export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
   // Sentadilla trasera con barra: de parado a muslos paralelos, la barra en la espalda alta.
@@ -171,6 +174,170 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       pie: -90,
     },
     equipo: [{ tipo: "colchoneta", x: [20, 180] }],
+  },
+  // Primera tanda de movilidad con la figura de contorno (D101, TASK-D4-28).
+  // Elevación activa de pierna recta: boca arriba, una pierna doblada; la otra sube estirada, sin doblar la rodilla ni levantar la cadera.
+  "EJ-092": {
+    inicio: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { a: [88, 84] },
+      piernaLejos: { hacia: [134, APOYO], doblez: "arriba" },
+      pierna: { a: [86, 86] },
+      pie: 180,
+      pieLejos: 90,
+    },
+    final: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { a: [88, 84] },
+      piernaLejos: { hacia: [134, APOYO], doblez: "arriba" },
+      pierna: { a: [150, 150] },
+      pie: -120,
+      pieLejos: 90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [14, 190] }],
+  },
+  // Rodilla a la pared: un pie adelante; la rodilla va hacia la pared y el talón no se levanta.
+  "EJ-093": {
+    inicio: {
+      cadera: [125, 78],
+      tronco: 180,
+      brazo: { hacia: [168, 46], doblez: "abajo" },
+      pierna: { hacia: [150, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [100, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [132, 79],
+      tronco: 178,
+      brazo: { hacia: [168, 46], doblez: "abajo" },
+      pierna: { hacia: [150, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [100, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "pared", x: 174 }],
+  },
+  // Deslizamientos en el piso: boca arriba con las rodillas flexionadas; los brazos van por el piso por encima de la cabeza.
+  "EJ-096": {
+    inicio: {
+      ...BOCA_ARRIBA,
+      cadera: [112, ACOSTADO],
+      brazo: { a: [88, 84] },
+      pierna: { hacia: [150, APOYO], doblez: "arriba" },
+    },
+    final: {
+      ...BOCA_ARRIBA,
+      cadera: [112, ACOSTADO],
+      brazo: { a: [-80, -86] },
+      pierna: { hacia: [150, APOYO], doblez: "arriba" },
+    },
+    equipo: [{ tipo: "colchoneta", x: [8, 190] }],
+  },
+  // Sentadilla profunda asistida: en cuclillas con los talones apoyados, sostenido de un soporte firme. Posición sostenida.
+  "EJ-105": {
+    inicio: {
+      cadera: [78, 124],
+      tronco: 158,
+      cabeza: 170,
+      brazo: { hacia: [141, 84], doblez: "abajo" },
+      pierna: { hacia: [100, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "pared", x: 146 }],
+  },
+  // Rodilla al pecho de pie: parado sobre una pierna, la otra rodilla sube y se abraza con la espalda derecha.
+  "EJ-123": {
+    inicio: { ...PARADO, brazo: { a: [3, 3] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: {
+      ...PARADO,
+      brazo: { hacia: [133, 62], doblez: "abajo" },
+      pierna: { a: [122, 8] },
+      pie: 80,
+      pieLejos: 90,
+      piernaLejos: { hacia: PIES, doblez: "adelante" },
+    },
+  },
+  // Estocada con brazos arriba: estocada larga, tronco derecho y brazos por encima de la cabeza.
+  "EJ-125": {
+    inicio: { ...PARADO, brazo: { a: [3, 3] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: {
+      cadera: [98, 100],
+      tronco: 180,
+      brazo: { a: [178, 180] },
+      pierna: { hacia: [142, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [38, 139], doblez: "abajo" },
+      pieLejos: 15,
+    },
+    encuadre: [0, -12, 200, 172],
+  },
+  // Patada de isquios de pie: una pierna sube estirada al frente y la mano contraria va hacia la punta del pie.
+  "EJ-134": {
+    inicio: { ...PARADO, brazo: { a: [3, 3] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: {
+      ...PARADO,
+      brazo: { a: [4, 4] },
+      brazoLejos: { a: [62, 64] },
+      pierna: { a: [70, 70] },
+      pie: 160,
+      pieLejos: 90,
+      piernaLejos: { hacia: PIES, doblez: "adelante" },
+    },
+  },
+  // Bisagra con manos en la pared: la cadera va hacia atrás con la espalda larga y las rodillas apenas flexionadas.
+  "EJ-135": {
+    inicio: {
+      cadera: [114, 74],
+      tronco: 152,
+      cabeza: 158,
+      brazo: { hacia: [168, 73], doblez: "abajo" },
+      pierna: { hacia: [118, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [80, 82],
+      tronco: 100,
+      cabeza: 108,
+      brazo: { hacia: [168, 73], doblez: "abajo" },
+      pierna: { hacia: [118, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "pared", x: 174 }],
+  },
+  // Cobra activa: boca abajo con las manos bajo los hombros; el pecho sube con suavidad, sin estirar del todo los brazos.
+  "EJ-140": {
+    inicio: {
+      cadera: [92, ACOSTADO],
+      tronco: 92,
+      cabeza: 96,
+      brazo: { a: [-110, 55] },
+      pierna: { a: [-91, -93] },
+      pie: -90,
+    },
+    final: {
+      cadera: [92, ACOSTADO],
+      tronco: 126,
+      curva: -5,
+      cabeza: 150,
+      brazo: { hacia: [138, APOYO], doblez: "atras" },
+      pierna: { a: [-91, -93] },
+      pie: -90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [8, 188] }],
+  },
+  // Puente con alcance de brazo: con la cadera arriba, un brazo sube para cruzar hacia el otro lado.
+  "EJ-142": {
+    inicio: {
+      cadera: [93.7, 125.3],
+      tronco: -59,
+      cabeza: -100,
+      brazo: { a: [90, 90] },
+      pierna: { hacia: [138, APOYO], doblez: "arriba" },
+    },
+    final: {
+      cadera: [93.7, 125.3],
+      tronco: -59,
+      cabeza: -100,
+      brazo: { a: [172, 176] },
+      brazoLejos: { a: [90, 90] },
+      pierna: { hacia: [138, APOYO], doblez: "arriba" },
+    },
+    equipo: [{ tipo: "colchoneta", x: [24, 176] }],
   },
   // Retracción de mentón: parado, la cabeza va hacia atrás sin levantar el mentón. Encuadre del torso para que se note.
   "EJ-151": {
