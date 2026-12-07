@@ -1,12 +1,12 @@
 ---
-version: 0.3.2
+version: 0.4.0
 ---
 
 # F5 · Registro de la sesión (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F5-registro-sesion.md` 0.2.0, PAR-34, PAR-40 y PAR-66. Cubre los requisitos de F5 que no estaban en D1 ni D2, como pidió la revisión crítica. Los datos están en D2 y las reglas en D3.
 
-Changelog: 0.3.2 (2026-12-03) DES-F5-01 cubre REQ-F5-17. 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
+Changelog: 0.4.0 (2026-12-07) DES-F5-02: el resumen de cierre abre con la cuenta en grande (REQ-F5-09, reforma 5 de la propuesta de interfaz). 0.3.2 (2026-12-03) DES-F5-01 cubre REQ-F5-17. 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
 
 ## DES-F5-01 · Registrar una serie
 
@@ -26,6 +26,7 @@ Cubre: REQ-F5-09, REQ-F5-11, REQ-F5-12
 
 - Temporizador de descanso: arranca al confirmar la serie con el descanso del ejercicio; botones "saltear" y "+15 s"; al terminar, vibración o sonido opcional (respeta el modo silencio). Solo con la app abierta. No es una cuenta regresiva de urgencia: no bloquea nada ni cambia la XP.
 - Terminar: resumen con series hechas sobre planificadas, ejercicios cortados por dolor y la próxima carga de cada ejercicio con su explicación. Completa si se hicieron todas las series planificadas; si no, incompleta (PAR-02). El día lógico es el del inicio (DES-D2-07). El festejo pendiente, si hay, aparece después del resumen (DES-D3-08).
+- Cuenta en grande (reforma 5 de la propuesta de interfaz): `Resumen.tsx` abre la tarjeta de estado con lo hecho en la tipografía de títulos y "de N series" o "de N ejercicios" al lado. Es decorativa para el lector de pantalla (`aria-hidden`): el estado (`role="status"`) y la barra ya dicen la cuenta. Sin XP (D60), sin datos nuevos y sin librerías.
 - Movilidad, postura, calentamiento y cierre: lista de ejercicios con tiempo o reps y una marca de hecho por ejercicio (1 toque), guardada en la sesión (D2). La sesión de movilidad queda completa si se marcan todos.
 
 ## DES-F5-03 · Cargar una sesión olvidada
