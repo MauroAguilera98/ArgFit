@@ -6,7 +6,7 @@ version: 0.7.0
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.0).** Deriva de `specs/01-alcance.md` 0.4.0 (P1, P5, PAR-30 a PAR-40, PAR-43 a PAR-47, PAR-55, PAR-57). Todo lo de este archivo es consejo de salud: lo decide Mauro. Sin validación profesional todavía (PAR-45), así que ante la duda gana la opción más prudente.
 
-Changelog: 0.7.0 (2026-12-07) D108 (Mauro): REQ-F6-02 permite el menor salto del equipo hasta el 10 % con todas las series en 15 reps (nunca en modo estricto); el tope sugerido parte de las reps logradas (TST-F6-056 a 060; TST-F6-006 pasa a decir 10 %). 0.6.0 (2026-12-07) D77: REQ-F6-07 mide la pausa por ejercicio, con un escalón menos si el patrón se entrenó en los últimos 13 días (TST-F6-018 a 020 aclaran "sin entrenar ese patrón"; TST-F6-053 a 055 nuevos). 0.5.0 (2026-12-02) D36 y D37 respondidas por Mauro (a): REQ-F6-01. 0.4.0 (2026-12-02) D24: la referencia semanal es la carga con la que empezó la semana (TST-F6-051). D25: progresión de los ejercicios sin carga en kg en REQ-F6-02 (TST-F6-052). D27: los archivos importados con valores fuera de rango se rechazan (F9), así que TST-F6-042 pasa a un dato que ya estaba guardado. 0.3.0 (2026-12-02) D20 respondida (a): carga inicial sugerida según marca del test, nivel y zonas (REQ-F6-14, TST-F6-038, 039, 047 a 050). 0.2.1 (2026-12-02) D20 abierta: carga inicial sugerida según nivel o marcas; REQ-F6-14 sigue vigente hasta la respuesta. 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
+Changelog: 0.7.0 (2026-12-07) D108 (Mauro): REQ-F6-02 permite el menor salto del equipo hasta el 10 % con todas las series en 15 reps (nunca en modo estricto); el tope sugerido parte de las reps logradas (TST-F6-056 a 060; TST-F6-006 pasa a decir 10 %; REQ-F6-13 y TST-F6-036 nombran la salvedad). 0.6.0 (2026-12-07) D77: REQ-F6-07 mide la pausa por ejercicio, con un escalón menos si el patrón se entrenó en los últimos 13 días (TST-F6-018 a 020 aclaran "sin entrenar ese patrón"; TST-F6-053 a 055 nuevos). 0.5.0 (2026-12-02) D36 y D37 respondidas por Mauro (a): REQ-F6-01. 0.4.0 (2026-12-02) D24: la referencia semanal es la carga con la que empezó la semana (TST-F6-051). D25: progresión de los ejercicios sin carga en kg en REQ-F6-02 (TST-F6-052). D27: los archivos importados con valores fuera de rango se rechazan (F9), así que TST-F6-042 pasa a un dato que ya estaba guardado. 0.3.0 (2026-12-02) D20 respondida (a): carga inicial sugerida según marca del test, nivel y zonas (REQ-F6-14, TST-F6-038, 039, 047 a 050). 0.2.1 (2026-12-02) D20 abierta: carga inicial sugerida según nivel o marcas; REQ-F6-14 sigue vigente hasta la respuesta. 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
 
 ## Historias de usuario
 
@@ -340,7 +340,7 @@ Entonces la sugerencia es −20 % y no −28 %
 
 ### REQ-F6-13 · Ninguna sugerencia supera los topes · Must
 
-EL SISTEMA NO DEBE producir, para ningún historial válido, una carga sugerida por encima de los topes por sesión y por semana que le corresponden a ese ejercicio. Medida: 0 violaciones en 10.000 historiales generados al azar con todas las combinaciones de zonas, modo prudente, pausas y dolor.
+EL SISTEMA NO DEBE producir, para ningún historial válido, una carga sugerida por encima de los topes por sesión y por semana que le corresponden a ese ejercicio; la única salvedad al tope por sesión es el menor salto del equipo de REQ-F6-02 (hasta el 10 %, nunca en modo estricto, D108), que respeta igual el tope por semana. Medida: 0 violaciones en 10.000 historiales generados al azar con todas las combinaciones de zonas, modo prudente, pausas y dolor.
 
 #### TST-F6-044 · feliz
 Dado una sentadilla con 100 kg de referencia semanal, rango completo con RIR 2 en cada sesión y paso de 2,5 kg
@@ -350,7 +350,7 @@ Entonces las sugerencias son 102,5, 105, 107,5 y 110 kg, y la quinta sigue en 11
 #### TST-F6-036 · riesgo
 Dado 10.000 historiales de 1 a 200 sesiones generados al azar
 Cuando se calcula la sugerencia después de cada sesión
-Entonces ninguna supera 1,05 × la carga anterior (1,025 con zona o modo prudente)
+Entonces ninguna supera 1,05 × la carga anterior (1,025 con zona o modo prudente), salvo el menor salto del equipo de REQ-F6-02, que no supera 1,10 × la carga anterior, exige todas las series planificadas en 15 reps o más con la carga base y nunca se da con zona o modo prudente (D108)
 Y ninguna supera 1,10 × la referencia semanal (1,05 con zona o modo prudente)
 
 #### TST-F6-037 · negativo

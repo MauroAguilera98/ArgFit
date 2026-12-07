@@ -253,7 +253,7 @@ describe("tope por sesión (REQ-F6-02, PAR-32)", () => {
     expect(kg(sugerir(ejercicio({ paso: 200 }), previa(40)).carga)).toBe(42);
   });
 
-  it("TST-F6-006 con rango 13–15 que llega a 15 y un salto que pasa el 5 %: carga y rango iguales y propone una variante", () => {
+  it("TST-F6-006 con rango 13–15 que llega a 15 y un salto que pasa el 10 %: carga y rango iguales y propone una variante", () => {
     const h = registrar("previa", local(2026, 11, 27, 18), tres(8, 15), { min: 13, max: 15 });
     const s = sugerir(ejercicio({ paso: 125, cargaMinima: 100 }), h);
     expect(kg(s.carga)).toBe(8);
