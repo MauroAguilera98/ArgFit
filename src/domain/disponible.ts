@@ -1,9 +1,9 @@
-// REQ-F2-02 · REQ-F2-03 · REQ-F6-04 · TST-F2-003 · TST-F2-004 · TST-F2-005 · TST-F2-006 · TST-F2-026 · TST-F2-027 · TASK-F2-02 · TASK-F2-04
+// REQ-F2-02 · REQ-F2-03 · REQ-F6-04 · TST-F2-003 · TST-F2-004 · TST-F2-005 · TST-F2-006 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05
 // `disponible` y `alternativaPara` (DES-F2-02). Funciones puras: el mismo filtro lo usan el armador, las alternativas y
 // las recomendaciones.
 import { ALTERNATIVAS_PAR43, BIBLIOTECA } from "../catalogo/biblioteca";
 import { proponibles } from "./progresion/zonas";
-import type { Ejercicio, Perfil } from "./tipos";
+import type { Ejercicio, NivelEjercicio, Perfil } from "./tipos";
 
 export type PerfilDisponible = Pick<Perfil, "lugar" | "equipo">;
 
@@ -87,4 +87,22 @@ export function alternativaPara(
     }
   }
   return posibles.find((e) => e.patron === ejercicio.patron) ?? null;
+}
+
+export type MarcaDeNivel = { texto: "Intermedio" | "Avanzado"; tono: "amarillo" | "rojo" };
+
+/**
+ * Marca de nivel de una alternativa (D75): la alternativa se ofrece igual, pero si es de un nivel más alto que el que
+ * declaró la persona lleva el nombre de ese nivel. Principiante con intermedio → "Intermedio" amarillo; principiante con
+ * avanzado → "Avanzado" rojo; intermedio con avanzado → "Avanzado" amarillo; el resto, sin marca. `[SUPUESTO]` La
+ * biblioteca todavía no tiene ejercicios avanzados: la marca "Avanzado" queda lista para cuando los haya.
+ */
+export function marcaDeNivel(experiencia: string, nivelDelEjercicio: NivelEjercicio | "avanzado"): MarcaDeNivel | null {
+  if (experiencia === "principiante") {
+    if (nivelDelEjercicio === "intermedio") return { texto: "Intermedio", tono: "amarillo" };
+    if (nivelDelEjercicio === "avanzado") return { texto: "Avanzado", tono: "rojo" };
+    return null;
+  }
+  if (experiencia === "intermedio" && nivelDelEjercicio === "avanzado") return { texto: "Avanzado", tono: "amarillo" };
+  return null;
 }

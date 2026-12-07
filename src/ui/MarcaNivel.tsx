@@ -1,0 +1,13 @@
+// REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · DES-F2-02
+// Marca de nivel junto a una alternativa (D75). El texto es lo que anuncia el lector de pantalla: el color no es la única
+// señal. La regla vive en `domain/disponible.ts`; acá solo se dibuja.
+import { marcaDeNivel } from "../domain/disponible";
+import type { NivelEjercicio } from "../domain/tipos";
+
+type Props = { experiencia: string; nivel: NivelEjercicio | "avanzado" };
+
+export function MarcaNivel({ experiencia, nivel }: Props) {
+  const marca = marcaDeNivel(experiencia, nivel);
+  if (marca === null) return null;
+  return <span className={`marca-nivel marca-nivel-${marca.tono}`}>{marca.texto}</span>;
+}

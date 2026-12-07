@@ -1,10 +1,10 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F4-10 · TASK-F4-11
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o en blanco, días con nombre y grupos musculares,
 // panel para añadir ejercicios sin salir y resumen fijo con "Guardar rutina". La UI muestra y pide; las reglas están en
 // `domain/creadorRutina.ts` y `domain/rutinaPropia.ts`. No pregunta los días de la semana: una rutina nueva usa los propuestos.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import { BIBLIOTECA, nombreDe } from "../../catalogo/biblioteca";
+import { BIBLIOTECA, ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
 import {
   agregarDia,
   bajarDia,
@@ -44,6 +44,7 @@ import {
 } from "../../domain/rutinaPropia";
 import type { Confirmacion, EjercicioDeRutina, EjercicioPropio } from "../../domain/tipos";
 import { IconoAtencion, IconoFlechaAbajo, IconoFlechaArriba, IconoTacho } from "../../ui/Iconos";
+import { MarcaNivel } from "../../ui/MarcaNivel";
 import { ErrorEmpezar } from "./MisRutinas";
 import { PanelEjercicios } from "./PanelEjercicios";
 
@@ -67,6 +68,18 @@ type Props = {
 
 const OPCIONES = BIBLIOTECA.filter((e) => e.tipo === "fuerza").sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 const nombre = (id: string, propios: readonly EjercicioPropio[]) => nombreDe(id, propios) ?? id;
+
+/** D75: la marca de nivel de una alternativa de la biblioteca; un ejercicio propio no tiene nivel y va sin marca. */
+function MarcaDeAlternativa({ id, experiencia }: { id: string; experiencia: string }) {
+  const ficha = ejercicioPorId(id);
+  if (ficha === undefined) return null;
+  return (
+    <>
+      {" "}
+      <MarcaNivel experiencia={experiencia} nivel={ficha.nivel} />
+    </>
+  );
+}
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 type Pendiente = { dia: number; ejercicioId: string; pos: number | null };
@@ -540,9 +553,14 @@ export function RutinaPropia({
                       {marca !== undefined && (
                         <p role="note">
                           <strong>Carga alta para {marca.zonas.join(", ")}.</strong>{" "}
-                          {marca.alternativa === null
-                            ? "No hay una alternativa disponible."
-                            : `Alternativa sugerida: ${nombre(marca.alternativa, propios)}.`}
+                          {marca.alternativa === null ? (
+                            "No hay una alternativa disponible."
+                          ) : (
+                            <>
+                              {`Alternativa sugerida: ${nombre(marca.alternativa, propios)}.`}
+                              <MarcaDeAlternativa id={marca.alternativa} experiencia={perfil.experiencia} />
+                            </>
+                          )}
                         </p>
                       )}
                       <div className="creador-valores">

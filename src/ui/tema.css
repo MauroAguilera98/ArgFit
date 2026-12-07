@@ -962,6 +962,36 @@ a.primario:hover {
   color: var(--texto);
 }
 
+/* Marca de nivel junto a una alternativa (D75, REQ-F2-03): etiqueta con el nombre del nivel, no solo color. El amarillo es
+   --primario con texto azul noche y el rojo es --peligro con --sobre-peligro; los dos pares cumplen AA en claro y oscuro
+   (tema-contraste.test.ts). */
+.marca-nivel {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.marca-nivel-amarillo {
+  background: var(--primario);
+  color: var(--sobre-primario);
+}
+
+.marca-nivel-rojo {
+  background: var(--peligro);
+  color: var(--sobre-peligro);
+}
+
+/* En la tarjeta de un ejercicio, la marca va abajo a la izquierda. */
+.tarjeta-ejercicio > .marca-nivel {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
 .buscador {
   position: relative;
   display: block;

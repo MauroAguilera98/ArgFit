@@ -1,4 +1,4 @@
-// REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06
+// REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
 // Ficha de un ejercicio: cómo se hace, errores, cuándo parar y las zonas que carga (DES-F2-01, DES-F2-02).
 import { lazy, Suspense, useState } from "react";
 import { Link } from "wouter";
@@ -8,6 +8,7 @@ import { alternativaPara } from "../../domain/disponible";
 import { kgTexto } from "../../domain/progresion/topes";
 import { cargaAltaPara } from "../../domain/progresion/zonas";
 import type { AjusteEjercicio, Ejercicio } from "../../domain/tipos";
+import { MarcaNivel } from "../../ui/MarcaNivel";
 import { boton, campo, lista, pantalla } from "../estilos";
 import type { PerfilBiblioteca } from "./Biblioteca";
 
@@ -53,6 +54,12 @@ export function Ficha({ ejercicio: e, perfil, bloqueados, retirado = false, bibl
               ) : (
                 <>
                   Alternativa: <Link href={`/biblioteca/${alt.id}`}>{alt.nombre}</Link>
+                  {perfil.experiencia !== undefined && (
+                    <>
+                      {" "}
+                      <MarcaNivel experiencia={perfil.experiencia} nivel={alt.nivel} />
+                    </>
+                  )}
                 </>
               )}
             </p>

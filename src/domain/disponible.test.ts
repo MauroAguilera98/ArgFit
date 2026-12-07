@@ -1,7 +1,8 @@
-// REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TST-F2-026 · TST-F2-027 · TASK-F2-02 · TASK-F2-04
+// REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
-import { alternativaPara, disponible, EN_MULTIUSO, remoInvertidoSinBarra } from "./disponible";
+import { alternativaPara, disponible, EN_MULTIUSO, marcaDeNivel, remoInvertidoSinBarra } from "./disponible";
+import { NIVELES } from "./puedeEntrenar";
 import type { Ejercicio, Perfil } from "./tipos";
 
 type P = Pick<Perfil, "lugar" | "equipo">;
@@ -118,5 +119,46 @@ describe("máquina multiuso en casa (D65)", () => {
       const otra = alternativaPara(base, base.cargaAltaPara ?? [], conMultiuso, []);
       expect(otra === null || disponible(otra, conMultiuso)).toBe(true);
     }
+  });
+});
+
+describe("marcaDeNivel (DES-F2-02, D75)", () => {
+  const RANGO: Record<string, number> = { principiante: 0, intermedio: 1, avanzado: 2 };
+
+  it("TST-F2-028 una principiante ve 'Intermedio' en amarillo y 'Avanzado' en rojo; una intermedia, 'Avanzado' en amarillo", () => {
+    expect(marcaDeNivel("principiante", "intermedio")).toEqual({ texto: "Intermedio", tono: "amarillo" });
+    expect(marcaDeNivel("principiante", "avanzado")).toEqual({ texto: "Avanzado", tono: "rojo" });
+    expect(marcaDeNivel("intermedio", "avanzado")).toEqual({ texto: "Avanzado", tono: "amarillo" });
+  });
+
+  it("TST-F2-029 sin marca cuando el ejercicio es del nivel de la persona o de uno más bajo", () => {
+    expect(marcaDeNivel("intermedio", "intermedio")).toBeNull();
+    expect(marcaDeNivel("intermedio", "principiante")).toBeNull();
+    expect(marcaDeNivel("principiante", "principiante")).toBeNull();
+    for (const nivel of NIVELES) expect(marcaDeNivel("avanzado", nivel)).toBeNull();
+  });
+
+  it("TST-F2-028 en las 9 combinaciones hay marca solo si el ejercicio es de un nivel más alto, y su texto es ese nivel", () => {
+    for (const persona of NIVELES) {
+      for (const nivel of NIVELES) {
+        const marca = marcaDeNivel(persona, nivel);
+        const masAlto = (RANGO[nivel] ?? 0) > (RANGO[persona] ?? 0);
+        expect(marca !== null).toBe(masAlto);
+        if (marca !== null) expect(marca.texto.toLowerCase()).toBe(nivel);
+      }
+    }
+  });
+
+  it("TST-F2-028 alternativaPara no filtra por nivel: para un propio de piernas que carga el hombro puede dar uno intermedio", () => {
+    // Un ejercicio propio no trae alternativas de ficha: sale la primera de su patrón sin carga alta para la zona.
+    const propio = { id: "propio-1", patron: "piernas", alternativas: {}, cargaAltaPara: ["hombro"] };
+    const alt = alternativaPara(propio, ["hombro"], { lugar: "gimnasio", equipo: [] }, []);
+    expect(alt).not.toBeNull();
+    expect(alt?.nivel).toBe("intermedio");
+    expect(alt?.cargaAltaPara).not.toContain("hombro");
+    expect(alt === null ? null : marcaDeNivel("principiante", alt.nivel)).toEqual({
+      texto: "Intermedio",
+      tono: "amarillo",
+    });
   });
 });
