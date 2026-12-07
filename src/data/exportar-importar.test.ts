@@ -1,10 +1,11 @@
-// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04
+// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-080 · TASK-F4-13
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import "fake-indexeddb/auto";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { diasPropuestos } from "../domain/dias";
 import type { Serie, Sesion } from "../domain/tipos";
 import { MisDatos, type ServiciosDatos } from "../features/datos/MisDatos";
 import type { CanalLike } from "./candado";
@@ -20,6 +21,7 @@ import {
   validarFormaV1,
 } from "./importar";
 import { type ArchivoDatos, abrirDinamico, type DatosPorTabla } from "./migraciones";
+import { eliminarRutina, guardarRutina, leerRutinaVigente } from "./rutinas";
 
 const crudos = import.meta.glob("./migraciones/fixtures/e1.json", { query: "?raw", import: "default", eager: true });
 const FIXTURE = Object.values(crudos)[0] as string;
@@ -174,6 +176,135 @@ describe("exportar (DES-D2-04)", () => {
     const r = await exportarDatos(db, 0, AHORA, async () => "hecha");
     expect(r.estado).toBe("hecha");
     expect(await db.meta.get("ultimaExportacion")).toBeUndefined();
+  });
+});
+
+describe("ida y vuelta después de eliminar una rutina (REQ-F4-25)", () => {
+  it("TST-F4-080 eliminar una rutina que no es la activa deja sus versiones y el archivo exportado se importa igual", async () => {
+    await importarTexto(db, FIXTURE);
+    const propia = (await db.rutinas.toArray()).find((r) => r.origen === "propia");
+    if (propia === undefined) throw new Error("el fixture trae una rutina propia");
+    await db.versionesRutina.put({ id: "v-casa", rutinaId: propia.id, creadaEn: 1_000, dias: [] });
+    await eliminarRutina(db, await leerGeneracion(db), propia.id);
+    expect(await db.rutinas.get(propia.id)).toBeUndefined();
+    expect(await db.versionesRutina.get("v-casa")).toBeDefined();
+    let texto = "";
+    await exportarDatos(db, await leerGeneracion(db), AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    const otra = await otraBase();
+    await importarTexto(otra, texto);
+    const [a, b] = [await foto(db), await foto(otra)];
+    for (const tabla of ["rutinas", "versionesRutina", "plan", "sesiones", "series"])
+      expect(b[tabla]).toEqual(a[tabla]);
+  });
+});
+
+describe("plan vigente y versiones sin rutina al importar (REQ-F4-25)", () => {
+  type FilaPlan = { id: string; desde: number; versionRutinaId: string };
+  type FilaVersion = { id: string; rutinaId: string };
+  const D_VIEJO = 1_764_547_200_000;
+  const D_NUEVO = 1_781_827_200_000;
+  /**
+   * El fixture con los planes pedidos: cada uno apunta a la versión del fixture (con su rutina) o a una versión cuya
+   * rutina se eliminó (`huerfana`). El resto de cada plan sale del fixture.
+   */
+  const conPlanes = (planes: { id: string; desde: number; huerfana: boolean }[]): ArchivoDatos => {
+    const a = clonar();
+    const molde = (a.datos.plan as FilaPlan[])[0];
+    const version = (a.datos.versionesRutina as FilaVersion[])[0];
+    if (molde === undefined || version === undefined) throw new Error("el fixture trae plan y versiones");
+    a.datos.versionesRutina?.push({ ...structuredClone(version), id: "v-huerfana", rutinaId: "rutina-eliminada" });
+    a.datos.plan = planes.map((p) => ({
+      ...structuredClone(molde),
+      id: p.id,
+      desde: p.desde,
+      versionRutinaId: p.huerfana ? "v-huerfana" : version.id,
+    }));
+    return a;
+  };
+  const preparar = (a: ArchivoDatos) => prepararImportacion(JSON.stringify(a), { ahora: AHORA });
+  const rechazoDe = (a: ArchivoDatos): unknown => {
+    try {
+      preparar(a);
+    } catch (e) {
+      return e;
+    }
+    return null;
+  };
+  const HUERFANA = { codigo: "ARGFIT-D2-REFERENCIA", tabla: "versionesRutina", id: "v-huerfana", campo: "rutinaId" };
+
+  it("TST-F4-080 con dos planes del mismo `desde` rige el de id mayor, como en la app: solo su versión necesita la rutina", async () => {
+    const vigenteHuerfana = conPlanes([
+      { id: "p-a", desde: D_NUEVO, huerfana: false },
+      { id: "p-b", desde: D_NUEVO, huerfana: true },
+    ]);
+    expect(rechazoDe(vigenteHuerfana)).toMatchObject(HUERFANA);
+
+    const viejaHuerfana = conPlanes([
+      { id: "p-a", desde: D_NUEVO, huerfana: true },
+      { id: "p-b", desde: D_NUEVO, huerfana: false },
+    ]);
+    expect(rechazoDe(viejaHuerfana)).toBeNull();
+    await importarTexto(db, JSON.stringify(viejaHuerfana));
+    // La app elige el mismo plan vigente que miró la validación.
+    expect((await leerRutinaVigente(db))?.plan.id).toBe("p-b");
+  });
+
+  it("TST-F4-080 con planes de `desde` distintos, la versión sin rutina se acepta en el plan viejo y se rechaza en el vigente", async () => {
+    // El id del vigente es el menor: lo que decide es `desde`, no el id.
+    const viejo = conPlanes([
+      { id: "z-viejo", desde: D_VIEJO, huerfana: true },
+      { id: "a-vigente", desde: D_NUEVO, huerfana: false },
+    ]);
+    expect(rechazoDe(viejo)).toBeNull();
+    await importarTexto(db, JSON.stringify(viejo));
+    expect((await leerRutinaVigente(db))?.plan.id).toBe("a-vigente");
+
+    const vigente = conPlanes([
+      { id: "z-viejo", desde: D_VIEJO, huerfana: false },
+      { id: "a-vigente", desde: D_NUEVO, huerfana: true },
+    ]);
+    expect(rechazoDe(vigente)).toMatchObject(HUERFANA);
+  });
+
+  it("TST-F4-080 un plan que ya no rige y apunta a la versión de una rutina eliminada sale en el archivo y vuelve igual", async () => {
+    await importarTexto(db, FIXTURE);
+    const gen = await leerGeneracion(db);
+    const noviembre = (d: number): number => new Date(2026, 10, d, 10).getTime();
+    const dias = [
+      { nombre: "A", ejercicios: [{ ejercicioId: "EJ-006", series: 3, repsMin: 8, repsMax: 12, descansoSeg: 60 }] },
+    ];
+    for (const [id, cuando] of [
+      ["vieja", noviembre(3)],
+      ["nueva", noviembre(20)],
+    ] as const)
+      await guardarRutina(db, gen, {
+        rutina: { id: `r-${id}`, nombre: id, origen: "propia" },
+        versionId: `v-${id}`,
+        planId: `p-${id}`,
+        dias,
+        diasSemana: diasPropuestos(dias.length),
+        ahora: cuando,
+      });
+    // "vieja" rigió el lunes 9: su plan queda como historia y su versión, sin rutina.
+    await eliminarRutina(db, gen, "r-vieja");
+    expect(await db.rutinas.get("r-vieja")).toBeUndefined();
+    expect((await db.plan.get("p-vieja"))?.versionRutinaId).toBe("v-vieja");
+    expect((await leerRutinaVigente(db))?.plan.id).toBe("p-nueva");
+
+    let texto = "";
+    await exportarDatos(db, await leerGeneracion(db), AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    const otra = await otraBase();
+    await importarTexto(otra, texto);
+    const [a, b] = [await foto(db), await foto(otra)];
+    for (const tabla of ["rutinas", "versionesRutina", "plan", "sesiones", "series"])
+      expect(b[tabla], tabla).toEqual(a[tabla]);
+    expect((await leerRutinaVigente(otra))?.plan.id).toBe("p-nueva");
   });
 });
 
@@ -371,7 +502,8 @@ describe("importar (DES-D2-04)", () => {
       { codigo: "ARGFIT-D2-REFERENCIA", tabla: "plan", campo: "versionRutinaId" },
     ],
     [
-      "una versión de rutina sin su rutina",
+      // La primera versión del fixture es la del plan vigente: sin su rutina, la app quedaría sin plan.
+      "la versión del plan vigente sin su rutina",
       poner("versionesRutina", "rutinaId", "no-existe"),
       { codigo: "ARGFIT-D2-REFERENCIA", tabla: "versionesRutina", campo: "rutinaId" },
     ],

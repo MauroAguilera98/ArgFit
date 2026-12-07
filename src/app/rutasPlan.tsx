@@ -1,8 +1,8 @@
-// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12
+// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-078 · TST-F4-080 · TASK-F4-13
 // Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
 import { useLiveQuery } from "dexie-react-hooks";
-import { lazy, type ReactNode, Suspense, useMemo, useRef } from "react";
+import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { type IdTipo, TIPOS, tipoPorId } from "../catalogo/plantillas";
 import type { ArgFitDb } from "../data/db";
@@ -11,6 +11,8 @@ import { leerHechos } from "../data/progreso";
 import {
   aceptarCalentamiento,
   desbloquearEjercicio,
+  duplicarRutina,
+  eliminarRutina,
   empezarRutina,
   guardarDiasMovilidad,
   guardarDiasSemana,
@@ -245,11 +247,15 @@ async function empezarDicho(base: Base, e: { rutinaId: string; planId: string; v
   }
 }
 
-/** Mis rutinas (REQ-F4-19): las rutinas propias guardadas; "Empezar" escribe un plan nuevo con el id generado al tocar. */
+/**
+ * Mis rutinas (REQ-F4-19, REQ-F4-25): las rutinas propias guardadas; "Empezar" escribe un plan nuevo y "Duplicar" una
+ * rutina nueva, con los ids generados al tocar; "Eliminar" llega ya confirmado y la capa de datos rechaza la activa.
+ */
 export function MisRutinasRuta({ base }: { base: Base }) {
   const rutinas = useLiveQuery(() => leerRutinasPropias(base.db), [base.db]);
   // Un id por rutina que se está por empezar: un doble toque o un reintento escribe la misma fila (idempotente).
   const idsEmpezar = useRef(new Map<string, { p: string; v: string }>());
+  const idsDuplicar = useRef(new Map<string, { r: string; v: string }>());
   const bloqueados = useLiveQuery(() => leerBloqueados(base.db), [base.db]);
   if (rutinas === undefined || bloqueados === undefined) return null;
   return (
@@ -267,9 +273,26 @@ export function MisRutinasRuta({ base }: { base: Base }) {
         await empezarDicho(base, { rutinaId, planId: ids.p, versionId: ids.v });
         idsEmpezar.current.delete(rutinaId);
       }}
+      alDuplicar={async (rutinaId) => {
+        // Ids de la copia fijados al tocar: un doble toque o un reintento escribe la misma fila (REQ-F4-25).
+        const ids = idsDuplicar.current.get(rutinaId) ?? { r: nuevoId("propia"), v: nuevoId("v") };
+        idsDuplicar.current.set(rutinaId, ids);
+        const nombre = await duplicarRutina(base.db, base.generacion, {
+          rutinaId,
+          nuevaRutinaId: ids.r,
+          versionId: ids.v,
+          ahora: await ahoraEfectiva(base.db),
+        });
+        idsDuplicar.current.delete(rutinaId);
+        return nombre;
+      }}
+      // La pantalla ya evita el doble toque: si la rutina no está, otra pestaña la eliminó y se dice (REQ-F4-25).
+      alEliminar={(rutinaId) => eliminarRutina(base.db, base.generacion, rutinaId, { exigirExistente: true })}
     />
   );
 }
+
+export const TEXTO_RUTINA_ELIMINADA = "Esta rutina ya no existe. Volvé a Mis rutinas.";
 
 /** Crear (`/plan/rutina`) o editar (`/plan/rutina?id=<rutinaId>`) una rutina propia (REQ-F4-20 a REQ-F4-23). */
 export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
@@ -278,6 +301,9 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
   const guardadas = useLiveQuery(() => leerRutinasPropias(base.db), [base.db]);
   // Ids de la versión y del plan: se fijan al abrir la pantalla, así un doble toque o un reintento no duplican.
   const ids = useRef({ v: nuevoId("v"), p: nuevoId("p"), r: nuevoId("propia"), e: nuevoId("p"), ev: nuevoId("v") });
+  // Otra pestaña eliminó la rutina que se editaba: lo dijo `guardarRutina` al guardar, o la lista dejó de traerla.
+  const [eliminada, setEliminada] = useState(false);
+  const seVio = useRef<string | null>(null);
   const perfil = estado.perfil;
   if (
     perfil === null ||
@@ -290,11 +316,14 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
     return null;
   const vigente = d.vigente;
   const existente = rutinaId === null ? undefined : guardadas.find((r) => r.rutina.id === rutinaId);
-  if (rutinaId !== null && existente === undefined)
+  if (existente !== undefined) seVio.current = existente.rutina.id;
+  if (rutinaId !== null && (existente === undefined || eliminada))
     return (
       <main style={pantalla}>
         <h1>Editar rutina</h1>
-        <p role="alert">No encontramos esa rutina.</p>
+        <p role="alert">
+          {eliminada || seVio.current === rutinaId ? TEXTO_RUTINA_ELIMINADA : "No encontramos esa rutina."}
+        </p>
         <Link href="/plan/rutinas">Volver a Mis rutinas</Link>
       </main>
     );
@@ -316,15 +345,22 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
           // Si la cantidad de días no cambió, la activa conserva sus días de la semana; si no, los propuestos (REQ-F4-10).
           const mismos =
             existente?.activa === true && vigente !== null && vigente.plan.diasSemana.length === dias.length;
-          await guardarRutina(base.db, base.generacion, {
-            rutina: { id: existente?.rutina.id ?? ids.current.r, nombre, origen: "propia" },
-            versionId: ids.current.v,
-            planId: ids.current.p,
-            dias,
-            diasSemana: mismos && vigente !== null ? vigente.plan.diasSemana : diasPropuestos(dias.length),
-            ...(vigente?.plan.diasMovilidad === undefined ? {} : { diasMovilidad: vigente.plan.diasMovilidad }),
-            ahora: await ahoraEfectiva(base.db),
-          });
+          try {
+            await guardarRutina(base.db, base.generacion, {
+              rutina: { id: existente?.rutina.id ?? ids.current.r, nombre, origen: "propia" },
+              versionId: ids.current.v,
+              planId: ids.current.p,
+              dias,
+              diasSemana: mismos && vigente !== null ? vigente.plan.diasSemana : diasPropuestos(dias.length),
+              ...(vigente?.plan.diasMovilidad === undefined ? {} : { diasMovilidad: vigente.plan.diasMovilidad }),
+              ahora: await ahoraEfectiva(base.db),
+              // Abierta con `?id=`: si otra pestaña la eliminó, no se recrea ni se vuelve el plan activo.
+              editaExistente: existente !== undefined,
+            });
+          } catch (error) {
+            if (error instanceof Error && error.message.includes("ARGFIT-F4-RUTINA-ELIMINADA")) setEliminada(true);
+            throw error;
+          }
         }}
         alDesbloquear={async (ejercicioId) =>
           desbloquearEjercicio(base.db, base.generacion, ejercicioId, await ahoraEfectiva(base.db))

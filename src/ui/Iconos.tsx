@@ -1,4 +1,4 @@
-// REQ-F4-06 · REQ-F4-21 · TST-F4-064 · TST-F4-068 · TASK-F4-11 · REQ-F4-12 · REQ-F4-24 · TST-F4-070 · TST-F4-076 · TASK-F4-12 · DES-D4-13 · DES-D4-14
+// REQ-F4-06 · REQ-F4-21 · TST-F4-064 · TST-F4-068 · TASK-F4-11 · REQ-F4-12 · REQ-F4-24 · TST-F4-070 · TST-F4-076 · TASK-F4-12 · DES-D4-13 · DES-D4-14 · REQ-F4-25 · TST-F4-079 · TASK-F4-13 · DES-D4-18
 // Íconos de Lucide (https://lucide.dev), licencia ISC, Copyright (c) Lucide Icons and Contributors: se permite usar, copiar, modificar y distribuir este software con o sin cargo siempre que este aviso aparezca en todas las copias. EL SOFTWARE SE ENTREGA "TAL CUAL", SIN GARANTÍA.
 // SVG en línea (Lucide 0.468.0), sin dependencia. Son decorativos: el nombre accesible lo da el botón o el texto de al lado.
 import type { ReactNode } from "react";
@@ -30,6 +30,15 @@ export const IconoFlechaArriba = (p: Props) => (
   <Icono {...p}>
     <path d="m5 12 7-7 7 7" />
     <path d="M12 19V5" />
+  </Icono>
+);
+
+/** Tres puntos verticales (Lucide `ellipsis-vertical`): "Más acciones" de una tarjeta (DES-D4-18). */
+export const IconoMasAcciones = (p: Props) => (
+  <Icono {...p}>
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="12" cy="5" r="1" />
+    <circle cx="12" cy="19" r="1" />
   </Icono>
 );
 

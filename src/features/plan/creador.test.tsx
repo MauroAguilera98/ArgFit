@@ -1,18 +1,34 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F4-25 · TST-F4-078 · TST-F4-079 · TST-F4-080 · TST-F4-081 · TASK-F4-13
 // @vitest-environment jsdom
+import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
+import { RutinaPropiaRuta, TEXTO_RUTINA_ELIMINADA } from "../../app/rutasPlan";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
+import { abrirBaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
+import type { EstadoInicio } from "../../data/inicio";
+import { eliminarRutina, guardarRutina, leerRutinaVigente } from "../../data/rutinas";
 import { DIVISIONES } from "../../domain/creadorRutina";
+import { diasPropuestos } from "../../domain/dias";
 import { gruposDeEjercicio, parteDelCuerpo } from "../../domain/gruposMusculares";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { DiaRutina } from "../../domain/rutinaPropia";
 import type { EjercicioDeRutina, EjercicioPropio } from "../../domain/tipos";
-import css from "../../ui/tema.css?raw";
+import css from "../../ui/tema.css?inline";
 import { buscar, crearIndice, propioComoFicha } from "../biblioteca/buscar";
-import { ErrorEmpezar, MisRutinas, type RutinaDeLaLista, rutaEditar, TEXTO_SESION_HOY } from "./MisRutinas";
+import {
+  ErrorEmpezar,
+  MisRutinas,
+  type RutinaDeLaLista,
+  rutaEditar,
+  TEXTO_ELIMINAR,
+  TEXTO_ELIMINAR_ACTIVA,
+  TEXTO_SESION_HOY,
+  TEXTO_YA_NO_EXISTE,
+} from "./MisRutinas";
 import { RutinaPropia } from "./RutinaPropia";
 
 afterEach(() => {
@@ -521,10 +537,18 @@ describe("Mis rutinas (REQ-F4-19)", () => {
     lista: RutinaDeLaLista[],
     alEmpezar = vi.fn().mockResolvedValue(undefined),
     bloqueados: string[] = [],
+    alDuplicar = vi.fn(async (id: string) => `${lista.find((r) => r.id === id)?.nombre} (copia)`),
+    alEliminar = vi.fn().mockResolvedValue(undefined),
   ) => {
     render(
       <Router hook={memoryLocation({ path: "/plan/rutinas" }).hook}>
-        <MisRutinas rutinas={lista} alEmpezar={alEmpezar} bloqueados={bloqueados} />
+        <MisRutinas
+          rutinas={lista}
+          alEmpezar={alEmpezar}
+          alDuplicar={alDuplicar}
+          alEliminar={alEliminar}
+          bloqueados={bloqueados}
+        />
       </Router>,
     );
     return alEmpezar;
@@ -604,6 +628,356 @@ describe("Mis rutinas (REQ-F4-19)", () => {
     expect(screen.getByRole("link", { name: "Crear mi primera rutina" })).toHaveAttribute("href", "/plan/rutina");
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: /Empezar/ })).toBeNull();
+  });
+});
+
+describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
+  const rutinas: RutinaDeLaLista[] = [
+    {
+      id: "r-torso",
+      nombre: "Torso y pierna",
+      dias: [0, 1, 2, 3].map((i) => dia(`T${i}`, FUERZA.slice(i, i + (i < 2 ? 2 : 1)))),
+      activa: true,
+    },
+    {
+      id: "r-completo",
+      nombre: "Cuerpo completo",
+      dias: [0, 1, 2].map((i) => dia(`C${i}`, FUERZA.slice(0, 2))),
+      activa: false,
+    },
+  ];
+  type Manejadores = {
+    alDuplicar?: (id: string) => Promise<string>;
+    alEliminar?: (id: string) => Promise<void>;
+  };
+  const montarMenu = (m: Manejadores = {}) => {
+    const alDuplicar = vi.fn(
+      m.alDuplicar ?? (async (id: string) => `${rutinas.find((r) => r.id === id)?.nombre} (copia)`),
+    );
+    const alEliminar = vi.fn(m.alEliminar ?? (async () => undefined));
+    const alEmpezar = vi.fn().mockResolvedValue(undefined);
+    render(
+      <Router hook={memoryLocation({ path: "/plan/rutinas" }).hook}>
+        <MisRutinas rutinas={rutinas} alEmpezar={alEmpezar} alDuplicar={alDuplicar} alEliminar={alEliminar} />
+      </Router>,
+    );
+    return { alDuplicar, alEliminar, alEmpezar };
+  };
+  const botonMenu = (nombre: string) => screen.getByRole("button", { name: `Más acciones de ${nombre}` });
+  const abrirMenu = (nombre: string) => {
+    fireEvent.click(botonMenu(nombre));
+    return screen.getByRole("menu", { name: `Acciones de ${nombre}` });
+  };
+
+  it("TST-F4-078 'Duplicar' pide la copia de esa rutina, anuncia 'Se creó <nombre> (copia)' y no la vuelve activa", async () => {
+    const { alDuplicar, alEmpezar } = montarMenu();
+    const boton = botonMenu("Torso y pierna");
+    expect(boton).toHaveAttribute("aria-haspopup", "menu");
+    expect(boton).toHaveAttribute("aria-expanded", "false");
+    const menu = abrirMenu("Torso y pierna");
+    expect(boton).toHaveAttribute("aria-expanded", "true");
+    expect(within(menu).getByRole("menuitem", { name: "Duplicar" })).toHaveFocus();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Duplicar" }));
+    await waitFor(() => expect(alDuplicar).toHaveBeenCalledWith("r-torso"));
+    expect(await screen.findByRole("status")).toHaveTextContent("Se creó Torso y pierna (copia)");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(boton).toHaveFocus();
+    expect(alEmpezar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F4-078 si duplicar falla se avisa con el mensaje de guardado y no se anuncia ninguna copia", async () => {
+    montarMenu({ alDuplicar: async () => Promise.reject(new Error("x")) });
+    fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Duplicar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("TST-F4-079 el menú de la rutina activa trae 'Duplicar' y no 'Eliminar'; el de otra trae los dos", () => {
+    montarMenu();
+    const activa = abrirMenu("Torso y pierna");
+    expect(
+      within(activa)
+        .getAllByRole("menuitem")
+        .map((b) => b.textContent),
+    ).toEqual(["Duplicar"]);
+    fireEvent.click(botonMenu("Torso y pierna"));
+    expect(screen.queryByRole("menu")).toBeNull();
+    const otra = abrirMenu("Cuerpo completo");
+    expect(
+      within(otra)
+        .getAllByRole("menuitem")
+        .map((b) => b.textContent),
+    ).toEqual(["Duplicar", "Eliminar"]);
+  });
+
+  it("TST-F4-079 Escape cierra el menú y devuelve el foco a su botón; las flechas recorren las opciones", () => {
+    montarMenu();
+    const menu = abrirMenu("Cuerpo completo");
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(within(menu).getByRole("menuitem", { name: "Eliminar" })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(within(menu).getByRole("menuitem", { name: "Duplicar" })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(botonMenu("Cuerpo completo")).toHaveFocus();
+    expect(botonMenu("Cuerpo completo")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("TST-F4-080 'Eliminar' pide confirmación con Cancelar enfocado; al confirmar elimina esa rutina y el foco vuelve al título", async () => {
+    const { alEliminar } = montarMenu();
+    fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
+    const aviso = screen.getByRole("alertdialog", { name: "¿Eliminar Cuerpo completo?" });
+    expect(aviso).toHaveTextContent(TEXTO_ELIMINAR);
+    expect(within(aviso).getByRole("button", { name: "Cancelar" })).toHaveFocus();
+    expect(alEliminar).not.toHaveBeenCalled();
+    const confirmar = within(aviso).getByRole("button", { name: "Eliminar rutina" });
+    expect(confirmar).toHaveClass("peligro");
+    fireEvent.click(confirmar);
+    await waitFor(() => expect(alEliminar).toHaveBeenCalledWith("r-completo"));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(screen.getByRole("heading", { level: 1, name: "Mis rutinas" })).toHaveFocus();
+    expect(alEliminar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F4-080 si eliminar falla se avisa con el mensaje de guardado y el aviso sigue abierto", async () => {
+    montarMenu({ alEliminar: async () => Promise.reject(new Error("x")) });
+    fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar rutina" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("TST-F4-081 'Cancelar' (o Escape) cierra el aviso sin eliminar nada y la rutina sigue en la lista", () => {
+    const { alEliminar } = montarMenu();
+    fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(botonMenu("Cuerpo completo")).toHaveFocus();
+    fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(alEliminar).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("TST-F4-079 el botón de más acciones mide al menos 44 px y 'Eliminar' del menú usa el color de peligro", () => {
+    // Con la hoja de estilos de la app puesta, lo que se mide es el estilo calculado de los botones de verdad.
+    const hoja = document.createElement("style");
+    hoja.textContent = css;
+    document.head.append(hoja);
+    try {
+      montarMenu();
+      const boton = botonMenu("Cuerpo completo");
+      expect(Number.parseFloat(getComputedStyle(boton).minHeight)).toBeGreaterThanOrEqual(44);
+      expect(Number.parseFloat(getComputedStyle(boton).minWidth)).toBeGreaterThanOrEqual(44);
+      const menu = abrirMenu("Cuerpo completo");
+      const muestra = document.createElement("span");
+      muestra.style.color = "var(--peligro)";
+      document.body.append(muestra);
+      const peligro = getComputedStyle(muestra).color;
+      muestra.remove();
+      expect(peligro).not.toBe("");
+      expect(getComputedStyle(within(menu).getByRole("menuitem", { name: "Eliminar" })).color).toBe(peligro);
+      expect(getComputedStyle(within(menu).getByRole("menuitem", { name: "Duplicar" })).color).not.toBe(peligro);
+    } finally {
+      hoja.remove();
+    }
+  });
+
+  it("TST-F4-080 con el aviso abierto el resto de la pantalla queda inerte, también 'Empezar' de esa misma rutina", () => {
+    montarMenu();
+    fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
+    const aviso = screen.getByRole("alertdialog");
+    expect(aviso.closest("[inert]")).toBeNull();
+    // `getByRole` no ve lo inerte: se buscan los controles por el DOM.
+    const empezar = document.querySelector('button[aria-label="Empezar Cuerpo completo"]');
+    expect(empezar?.closest("[inert]")).not.toBeNull();
+    for (const control of document.querySelectorAll("main a, main button"))
+      if (!aviso.contains(control)) expect(control.closest("[inert]")).not.toBeNull();
+    fireEvent.click(within(aviso).getByRole("button", { name: "Cancelar" }));
+    expect(document.querySelector("[inert]")).toBeNull();
+  });
+
+  it("TST-F4-080 mientras se elimina, 'Cancelar' queda deshabilitado y Escape no cierra el aviso", async () => {
+    let terminar: () => void = () => undefined;
+    const { alEliminar } = montarMenu({
+      alEliminar: () =>
+        new Promise<void>((ok) => {
+          terminar = ok;
+        }),
+    });
+    fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar rutina" }));
+    const aviso = screen.getByRole("alertdialog");
+    expect(within(aviso).getByRole("button", { name: "Cancelar" })).toBeDisabled();
+    expect(document.activeElement).not.toBe(document.body);
+    fireEvent.keyDown(aviso, { key: "Escape" });
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    await act(async () => terminar());
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(alEliminar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F4-079 si al confirmar la rutina ya es el plan activo, lo dice, cierra el aviso y el foco vuelve a su botón", async () => {
+    montarMenu({ alEliminar: async () => Promise.reject(new RangeError("ARGFIT-F4-RUTINA-ACTIVA")) });
+    fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar rutina" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(TEXTO_ELIMINAR_ACTIVA);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(botonMenu("Cuerpo completo")).toHaveFocus();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("TST-F4-080 si al confirmar la rutina ya no existe, lo dice y cierra el aviso", async () => {
+    montarMenu({ alEliminar: async () => Promise.reject(new RangeError("ARGFIT-F4-RUTINA-ELIMINADA")) });
+    fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar rutina" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(TEXTO_YA_NO_EXISTE);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it("TST-F4-080 si otra pestaña elimina la rutina con el aviso abierto, el aviso se cierra, lo dice y el foco va al título", () => {
+    const props = {
+      alEmpezar: vi.fn(),
+      alDuplicar: vi.fn(async () => "x"),
+      alEliminar: vi.fn(async () => undefined),
+    };
+    const { rerender } = render(
+      <Router hook={memoryLocation({ path: "/plan/rutinas" }).hook}>
+        <MisRutinas rutinas={rutinas} {...props} />
+      </Router>,
+    );
+    fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    rerender(
+      <Router hook={memoryLocation({ path: "/plan/rutinas" }).hook}>
+        <MisRutinas rutinas={rutinas.filter((r) => r.id !== "r-completo")} {...props} />
+      </Router>,
+    );
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent(TEXTO_YA_NO_EXISTE);
+    expect(screen.getByRole("heading", { level: 1, name: "Mis rutinas" })).toHaveFocus();
+    expect(document.querySelector("[inert]")).toBeNull();
+    expect(props.alEliminar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F4-080 un doble clic real (dos clics antes de que la pantalla se vuelva a pintar) escribe una sola vez", async () => {
+    const pendiente = () => new Promise<never>(() => undefined);
+    /** Los clics de un doble clic del navegador, sin que React pinte entre uno y otro. */
+    const dobleClic = (el: HTMLElement) =>
+      act(() => {
+        el.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+        el.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 2 }));
+        el.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, detail: 2 }));
+      });
+    const eliminar = montarMenu({ alEliminar: pendiente });
+    fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
+    dobleClic(screen.getByRole("button", { name: "Eliminar rutina" }));
+    expect(eliminar.alEliminar).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    const duplicar = montarMenu({ alDuplicar: pendiente });
+    dobleClic(within(abrirMenu("Torso y pierna")).getByRole("menuitem", { name: "Duplicar" }));
+    expect(duplicar.alDuplicar).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    const empezar = montarMenu();
+    empezar.alEmpezar.mockImplementation(pendiente);
+    dobleClic(screen.getByRole("button", { name: "Empezar Cuerpo completo" }));
+    expect(empezar.alEmpezar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("editar una rutina que otra pestaña eliminó (REQ-F4-25)", () => {
+  const perfilCompleto: NonNullable<EstadoInicio["perfil"]> = {
+    id: "yo",
+    avisoAceptado: { version: "1", fecha: Date.now() - 30 * 86_400_000 },
+    edad: 30,
+    objetivo: "fuerza",
+    sexo: "hombre",
+    diasPorSemana: 3,
+    trabajoSentado: false,
+    unidades: "kg",
+    ...perfil,
+    equipo: [],
+    zonasSensibles: ["ninguna"],
+  };
+  const estado: EstadoInicio = {
+    aviso: null,
+    perfil: perfilCompleto,
+    aptitudes: [],
+    respondidas: [],
+    recomendacionVista: null,
+  };
+  const dias = [dia("A", FUERZA.slice(0, 2)), dia("B", FUERZA.slice(2, 4))];
+  /** "Otra" guardada primero y "Activa" después (queda como plan activo); el editor se abre con `?id=r-otra`. */
+  const abrirEditor = async () => {
+    const base = await abrirBaseDePrueba();
+    const ahora = Date.now() - 86_400_000;
+    for (const [i, id] of ["r-otra", "r-activa"].entries())
+      await guardarRutina(base.db, base.generacion, {
+        rutina: { id, nombre: id === "r-otra" ? "Otra" : "Activa", origen: "propia" },
+        versionId: `v-${id}`,
+        planId: `p-${id}`,
+        dias,
+        diasSemana: diasPropuestos(dias.length),
+        ahora: ahora + i,
+      });
+    render(
+      <Router hook={memoryLocation({ path: "/plan/rutina?id=r-otra" }).hook}>
+        <RutinaPropiaRuta base={base} estado={estado} />
+      </Router>,
+    );
+    await screen.findByRole("button", { name: "Guardar rutina" });
+    return base;
+  };
+  /** Borra la fila como otra pestaña, por fuera de esta conexión: la lista de esta pestaña todavía no se entera. */
+  const borrarDesdeOtraPestana = (nombre: string, rutinaId: string) =>
+    new Promise<void>((ok, falla) => {
+      const pedido = indexedDB.open(nombre);
+      pedido.onerror = () => falla(pedido.error);
+      pedido.onsuccess = () => {
+        const conexion = pedido.result;
+        const tx = conexion.transaction("rutinas", "readwrite");
+        tx.objectStore("rutinas").delete(rutinaId);
+        tx.oncomplete = () => {
+          conexion.close();
+          ok();
+        };
+        tx.onerror = () => falla(tx.error);
+      };
+    });
+
+  it("TST-F4-080 al guardar, si la rutina ya no existe, el editor lo dice y no la recrea ni la vuelve el plan activo", async () => {
+    const base = await abrirEditor();
+    try {
+      const planes = await base.db.plan.toArray();
+      await borrarDesdeOtraPestana(base.db.name, "r-otra");
+      fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(TEXTO_RUTINA_ELIMINADA);
+      expect(screen.getByRole("link", { name: "Volver a Mis rutinas" })).toHaveAttribute("href", "/plan/rutinas");
+      expect(screen.queryByRole("button", { name: "Guardar rutina" })).toBeNull();
+      expect(await base.db.rutinas.get("r-otra")).toBeUndefined();
+      expect(await base.db.plan.toArray()).toEqual(planes);
+      expect((await leerRutinaVigente(base.db))?.rutina.id).toBe("r-activa");
+    } finally {
+      cleanup();
+      await cerrarBaseDePrueba(base);
+    }
+  });
+
+  it("TST-F4-080 si la lista deja de traer la rutina que se edita, el editor dice que ya no existe", async () => {
+    const base = await abrirEditor();
+    try {
+      await eliminarRutina(base.db, base.generacion, "r-otra");
+      expect(await screen.findByRole("alert")).toHaveTextContent(TEXTO_RUTINA_ELIMINADA);
+      expect(screen.queryByRole("button", { name: "Guardar rutina" })).toBeNull();
+    } finally {
+      cleanup();
+      await cerrarBaseDePrueba(base);
+    }
   });
 });
 
