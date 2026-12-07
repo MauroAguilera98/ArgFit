@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
+// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · TASK-D4-42 · DES-D4-30 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
 import { type ReactNode, useMemo, useState } from "react";
@@ -48,6 +48,7 @@ import { Goniometro } from "../../ui/Goniometro";
 import { IconoPlanilla, IconoTilde } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { boton, pantalla } from "../estilos";
+import { Camino, type ParadaCamino } from "./Camino";
 import { DiasRutina } from "./DiasRutina";
 import { Recomendaciones } from "./Recomendaciones";
 
@@ -230,35 +231,35 @@ const ESTADO_CORTO: Partial<Record<EstadoDia, string>> = {
 
 const INICIAL_DIA = ["L", "M", "X", "J", "V", "S", "D"] as const;
 
-/** REQ-F4-18: la semana en una fila de siete días, con el estado de cada uno escrito (no solo de color). */
+/** REQ-F4-18: la semana como un camino de siete paradas, con el estado de cada una escrito (no solo de color). */
 function SemanaCompacta({ datos }: Pick<Props, "datos">) {
   const { vigente, ahora, diasHechos = [], diasMovilidadHechos = [] } = datos;
   if (vigente === null) return null;
   const hoy = diaLogico(ahora);
   const vista = vistaSemana(semanaDe(ahora), vigente.plan, diasDeMovilidadDelPlan(vigente.plan));
+  const paradas = vista.map((d): ParadaCamino => {
+    const estado = estadoDeDia(d, hoy, diasHechos, diasMovilidadHechos);
+    const tipo = d.fuerza !== null ? "fuerza" : d.movilidad ? "movilidad" : "libre";
+    return {
+      clave: d.diaLogico,
+      letra: INICIAL_DIA[d.numero - 1] ?? "",
+      dia: NOMBRES_DIA[d.numero - 1] ?? "",
+      que:
+        tipo === "fuerza"
+          ? (vigente.version.dias[d.fuerza ?? 0]?.nombre ?? "Fuerza")
+          : tipo === "movilidad"
+            ? "Movilidad"
+            : "Libre",
+      tipo,
+      estado,
+      estadoCorto: ESTADO_CORTO[estado] ?? "",
+      esHoy: d.diaLogico === hoy,
+    };
+  });
   return (
     <section aria-labelledby="titulo-semana-corta" className="tarjeta">
       <h2 id="titulo-semana-corta">Esta semana</h2>
-      <ol className="semana-corta">
-        {vista.map((d) => {
-          const estado = estadoDeDia(d, hoy, diasHechos, diasMovilidadHechos);
-          return (
-            <li
-              key={d.diaLogico}
-              data-estado={estado}
-              aria-current={d.diaLogico === hoy ? "date" : undefined}
-              aria-label={`${NOMBRES_DIA[d.numero - 1]}: ${estado}${d.diaLogico === hoy && estado !== "hoy" ? " (hoy)" : ""}`}
-            >
-              <span className="semana-letra" aria-hidden="true">
-                {INICIAL_DIA[d.numero - 1]}
-              </span>
-              <span className="semana-estado" aria-hidden="true">
-                {ESTADO_CORTO[estado] ?? ""}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+      <Camino paradas={paradas} />
     </section>
   );
 }
@@ -443,15 +444,18 @@ export function Plan({ datos, servicios, avisos, alAceptarNueva }: Props) {
         <ElegirTipo datos={datos} servicios={servicios} />
       ) : (
         <>
+          {/* Medidor, sesión de hoy y camino: en el celular el botón de empezar queda arriba del camino (DES-D4-30). */}
           <div className="plan-columnas">
-            <div className="plan-lateral">
+            <div className="plan-medidor">
               {datos.semanaActual != null && (
                 <Goniometro hechas={datos.semanaActual.hechas} planificadas={datos.semanaActual.planificadas} />
               )}
-              <SemanaCompacta datos={datos} />
             </div>
             <div className="plan-sesion">
               <Hoy datos={datos} />
+            </div>
+            <div className="plan-camino">
+              <SemanaCompacta datos={datos} />
             </div>
           </div>
           <DiasRutina

@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-40 · DES-D4-06
 // Esqueleto de la figura (DES-D4-06): vista de costado, mirando a la derecha, en un cuadro de 200 de ancho con el piso en
 // y = 152. Cada segmento tiene un largo fijo; una pose da la cadera, el ángulo del tronco y cómo va cada brazo y pierna:
 // por ángulos o hacia un punto (cinemática inversa de dos segmentos). Funciones puras, sin React.
@@ -49,6 +49,8 @@ export type Pose = {
   /** Ángulo del pie; por defecto 90 (apoyado, hacia adelante). */
   readonly pie?: number;
   readonly pieLejos?: number;
+  /** Vista de frente (DES-D4-06): hombros y caderas con ancho; `brazo` y `pierna` son los de la derecha del dibujo. */
+  readonly vista?: "frente";
 };
 
 export type Miembro = { readonly raiz: Punto; readonly medio: Punto; readonly punta: Punto; readonly extremo: Punto };
@@ -117,6 +119,9 @@ function miembro(
   return { raiz, medio, punta, extremo: mas(punta, dir(anguloExtremo), lExtremo) };
 }
 
+/** Medio ancho de hombros y de caderas en la vista de frente. */
+export const ANCHO_FRENTE = { hombros: 13, caderas: 7 } as const;
+
 export function puntosDe(p: Pose): Puntos {
   const cadera = p.cadera;
   const dTronco = dir(p.tronco);
@@ -130,11 +135,43 @@ export function puntosDe(p: Pose): Puntos {
   const cuello = mas(hombro, dir(aCabeza), LARGOS.cuello);
   const cabeza = mas(cuello, dir(aCabeza), LARGOS.cabeza);
   const ojo = mas(mas(cabeza, dir(aCabeza - 90), 4), dir(aCabeza), 1.5);
-  const brazo = miembro(hombro, p.brazo, LARGOS.brazo, LARGOS.antebrazo, hombro, cadera, 0, 0);
-  const brazoLejos = miembro(hombro, p.brazoLejos ?? p.brazo, LARGOS.brazo, LARGOS.antebrazo, hombro, cadera, 0, 0);
-  const pierna = miembro(cadera, p.pierna, LARGOS.muslo, LARGOS.canilla, hombro, cadera, p.pie ?? 90, LARGOS.pie);
-  const piernaLejos = miembro(
+  // De frente, los brazos salen de los dos hombros y las piernas de los dos lados de la cadera.
+  const deFrente = p.vista === "frente";
+  const alLado: Punto = [-dTronco[1], dTronco[0]];
+  const raiz = (centro0: Punto, ancho: number, signo: 1 | -1): Punto =>
+    deFrente ? mas(centro0, alLado, ancho * signo) : centro0;
+  const brazo = miembro(
+    raiz(hombro, ANCHO_FRENTE.hombros, 1),
+    p.brazo,
+    LARGOS.brazo,
+    LARGOS.antebrazo,
+    hombro,
     cadera,
+    0,
+    0,
+  );
+  const brazoLejos = miembro(
+    raiz(hombro, ANCHO_FRENTE.hombros, -1),
+    p.brazoLejos ?? p.brazo,
+    LARGOS.brazo,
+    LARGOS.antebrazo,
+    hombro,
+    cadera,
+    0,
+    0,
+  );
+  const pierna = miembro(
+    raiz(cadera, ANCHO_FRENTE.caderas, 1),
+    p.pierna,
+    LARGOS.muslo,
+    LARGOS.canilla,
+    hombro,
+    cadera,
+    p.pie ?? 90,
+    LARGOS.pie,
+  );
+  const piernaLejos = miembro(
+    raiz(cadera, ANCHO_FRENTE.caderas, -1),
     p.piernaLejos ?? p.pierna,
     LARGOS.muslo,
     LARGOS.canilla,

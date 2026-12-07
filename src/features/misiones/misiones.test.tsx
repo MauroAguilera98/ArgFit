@@ -1,4 +1,4 @@
-// REQ-F8-09 · TST-F8-022 · TST-F8-023 · TASK-F8-03
+// REQ-F8-02 · REQ-F8-09 · TST-F8-005 · TST-F8-022 · TST-F8-023 · TASK-F8-03
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -22,8 +22,10 @@ function Pantalla({ alMarcar }: { alMarcar: (id: string) => Promise<unknown> }) 
       misiones={misiones}
       zona={null}
       alMarcar={async (id) => {
-        await alMarcar(id);
+        const ok = await alMarcar(id);
+        if (ok === false) return ok;
         setMisiones((ms) => ms.map((m) => (m.id === id ? { ...m, cumplida: true } : m)));
+        return ok;
       }}
     />
   );
@@ -72,5 +74,29 @@ describe("misiones de hoy plegables (REQ-F8-09)", () => {
     expect(screen.getAllByText(/\+20 XP/, { selector: "strong" })).toHaveLength(1);
     // El lector de pantalla lo anuncia: el botón lleva el estado y apunta a su región.
     expect(encabezado()).toHaveAttribute("aria-controls");
+  });
+});
+
+describe("misión que no se pudo marcar (REQ-F8-02)", () => {
+  it("TST-F8-005 si la marca se rechaza, se ve un aviso y el botón vuelve a estar disponible", async () => {
+    const marcar = vi.fn(async (_id: string) => false);
+    render(<Pantalla alMarcar={marcar} />);
+    fireEvent.click(encabezado());
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Marcar como hecha: Caminá/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/ya no está disponible/);
+    expect(screen.getByRole("button", { name: /Marcar como hecha: Caminá/ })).toBeEnabled();
+    expect(encabezado()).toHaveTextContent("1 de 3");
+  });
+
+  it("TST-F8-005 si guardar la marca falla, se ve el aviso genérico de guardado", async () => {
+    const marcar = vi.fn(async (_id: string) => {
+      throw new Error("falla");
+    });
+    render(<Pantalla alMarcar={marcar} />);
+    fireEvent.click(encabezado());
+    fireEvent.click(screen.getByRole("button", { name: /Marcar como hecha: Caminá/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo guardar");
+    expect(encabezado()).toHaveTextContent("1 de 3");
   });
 });

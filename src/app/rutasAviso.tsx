@@ -2,7 +2,7 @@
 // Lo de progreso que se ve en la pantalla inicial (misiones de hoy y aviso de festejo). Va aparte de `rutasProgreso.tsx` para
 // que las demás pantallas de progreso se carguen al abrirlas (PAR-62, DES-D1-06). [SUPUESTO] No está en las filas de las TASK.
 import { useLiveQuery } from "dexie-react-hooks";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import type { ArgFitDb } from "../data/db";
 import {
@@ -22,42 +22,78 @@ import { EVENTO_SESION_TERMINADA } from "./eventos";
 
 type Base = { db: ArgFitDb; generacion: number };
 
+/** Texto cuando la lista de hoy no se pudo cargar [SUPUESTO]: genérico, sin el detalle del error (DES-D1-05). */
+const MENSAJE_ERROR_MISIONES = "No se pudieron cargar las misiones de hoy. Probá de nuevo; si sigue, recargá la app.";
+
 /** Misiones de hoy en la pantalla principal: se guarda la lista del día al abrir y se marcan las que ya se cumplieron solas. */
 export function MisionesHoy({ base }: { base: Base }) {
   const { db, generacion } = base;
   const [hoy, setHoy] = useState<VistaMisiones | null>(null);
+  const [fallo, setFallo] = useState(false);
+  // Pide la lista del día lógico en curso. Con la app abierta de un día a otro (cambia a las 04:00) vuelve a pedirla.
+  const cargar = useCallback(
+    async (vivo: () => boolean) => {
+      let v: VistaMisiones | null;
+      try {
+        v = await asegurarMisionesDelDia(db, generacion, Date.now());
+      } catch {
+        // Sin detalle del error: un aviso genérico en vez de que el panel desaparezca.
+        if (vivo()) setFallo(true);
+        return;
+      }
+      if (!vivo()) return;
+      setFallo(false);
+      setHoy(v);
+      // Lo que queda sin marcar se reintenta la próxima vez que se pide la lista.
+      await cumplirSolas(db, generacion, Date.now()).catch(() => undefined);
+    },
+    [db, generacion],
+  );
   // La lista se vuelve a pedir cuando cambia el chequeo de hoy (también el de "Descansar hoy"), no solo al montar.
   const chequeo = useLiveQuery(async () => JSON.stringify((await db.meta.get("chequeoDescanso"))?.valor ?? null), [db]);
   useEffect(() => {
     if (chequeo === undefined) return;
     let vivo = true;
     // Un momento después de abrir: si la persona ya se va a la sesión, esto no compite con su apertura (DES-D1-06).
-    const t = setTimeout(() => {
-      void asegurarMisionesDelDia(db, generacion, Date.now())
-        .then(async (v) => {
-          if (vivo) setHoy(v);
-          await cumplirSolas(db, generacion, Date.now());
-        })
-        .catch(() => undefined);
-    }, 1000);
+    const t = setTimeout(() => void cargar(() => vivo), 1000);
     return () => {
       vivo = false;
       clearTimeout(t);
     };
-  }, [db, generacion, chequeo]);
+  }, [cargar, chequeo]);
+  // Al volver a la pestaña (puede ser otro día lógico) se redibuja con las misiones de hoy.
+  useEffect(() => {
+    let vivo = true;
+    const alVolver = () => {
+      if (document.visibilityState === "visible") void cargar(() => vivo);
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => {
+      vivo = false;
+      document.removeEventListener("visibilitychange", alVolver);
+    };
+  }, [cargar]);
   const dia = hoy?.dia;
   const hechas = useLiveQuery(
     async () =>
       dia === undefined ? [] : (await db.misiones.where("id").startsWith(`${dia}:`).toArray()).map((m) => m.misionId),
     [db, dia],
   );
-  if (hoy === null || hechas === undefined) return null;
+  if (hoy === null || hechas === undefined) return fallo ? <p role="alert">{MENSAJE_ERROR_MISIONES}</p> : null;
   return (
-    <Misiones
-      misiones={hoy.misiones.map((m) => ({ id: m.id, cumplida: m.cumplida || hechas.includes(m.id) }))}
-      zona={hoy.zona}
-      alMarcar={(id) => marcarMision(db, generacion, id, Date.now())}
-    />
+    <>
+      {fallo && <p role="alert">{MENSAJE_ERROR_MISIONES}</p>}
+      <Misiones
+        misiones={hoy.misiones.map((m) => ({ id: m.id, cumplida: m.cumplida || hechas.includes(m.id) }))}
+        zona={hoy.zona}
+        alMarcar={async (id) => {
+          const ok = await marcarMision(db, generacion, id, Date.now());
+          // Rechazada: casi siempre cambió el día lógico con la pantalla abierta; se redibuja con la lista de hoy.
+          if (!ok) await cargar(() => true);
+          return ok;
+        }}
+      />
+    </>
   );
 }
 

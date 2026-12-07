@@ -1,3 +1,4 @@
+// REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · DES-D4-29
 // REQ-F7-10 · REQ-F4-24 · TST-F4-088 · TASK-F4-14
 // REQ-F7-14 · TST-F7-035 · TST-F7-037 · TASK-F7-02
 // REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
@@ -12,6 +13,7 @@ import type { ResistenciaProvisoria } from "../../domain/atributos";
 import type { Personaje as DatosPersonaje } from "../../domain/personaje";
 import { Atajo } from "../../ui/Atajo";
 import { IconoPulso } from "../../ui/Iconos";
+import { Radar } from "../../ui/Radar";
 import { lista, pantalla } from "../estilos";
 
 const TEXTO_PROVISORIO = {
@@ -62,6 +64,7 @@ export function Personaje({
       </section>
       <section aria-labelledby="titulo-atributos">
         <h2 id="titulo-atributos">Atributos</h2>
+        <Radar ejes={p.atributos.map((a) => ({ nombre: a.nombre, puntaje: a.puntaje, rango: a.rango }))} />
         <ul style={lista}>
           {p.atributos.map((a) => (
             <li key={a.atributo}>

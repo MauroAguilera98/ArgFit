@@ -11,7 +11,7 @@ import { IlustracionEjercicio } from "../../ui/figura/Figura";
 import { boton, pantalla } from "../estilos";
 
 export const RECORDATORIO_DOLOR = "Si duele, pará y marcá hasta donde llegaste";
-/** Cómo tomar la medida y para qué sirve (D106). [SUPUESTO] textos de la revisión de contenido, a confirmar por Mauro. */
+/** Cómo tomar la medida y para qué sirve (D107). [SUPUESTO] textos de la revisión de contenido, a confirmar por Mauro. */
 export const NOTA_DEL_TEST: Readonly<Record<"movilidad" | "postura", string>> = {
   movilidad:
     "Para estimar mejor el ángulo, filmate de costado o pedile a alguien que mire. Anotá hasta donde llegás sin compensar con otra parte del cuerpo.",

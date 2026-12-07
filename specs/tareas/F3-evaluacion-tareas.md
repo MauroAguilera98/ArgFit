@@ -6,7 +6,7 @@ version: 0.3.0
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** Deriva del diseño aprobado (`specs/diseno/`, Fase 3). Cada TASK dura un día o menos, cita sus REQ, TST y DES, y el test se escribe antes que el código. Crítico según `CLAUDE.md`. El orden de los lotes está en `specs/tareas/00-lotes.md`.
 
-Changelog: 0.3.0 (2026-12-07) TASK-F3-05: consignas con control de compensaciones y notas de los tests (D106). 0.2.0 (2026-12-07) TASK-F3-04: recorrido de mediciones con barra y tarjetas (D83). 0.1.1 (2026-12-02) OK de Mauro: archivos de apoyo del lote 5 en sus filas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-07) TASK-F3-05: consignas con control de compensaciones y notas de los tests (D107). 0.2.0 (2026-12-07) TASK-F3-04: recorrido de mediciones con barra y tarjetas (D83). 0.1.1 (2026-12-02) OK de Mauro: archivos de apoyo del lote 5 en sus filas. 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|
