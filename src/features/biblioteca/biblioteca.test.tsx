@@ -1,3 +1,4 @@
+// REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05
 // REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -5,7 +6,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
 import type { Ejercicio, EjercicioPropio } from "../../domain/tipos";
-import { Biblioteca } from "./Biblioteca";
+import { Biblioteca, filtrosActivos } from "./Biblioteca";
 import { buscar, crearIndice, normalizar, propioComoFicha } from "./buscar";
 import { Ficha } from "./Ficha";
 
@@ -240,6 +241,8 @@ describe("biblioteca sin resultados (REQ-F2-12, DES-D4-19)", () => {
     render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={vi.fn()} />);
     const caja = screen.getByLabelText("Buscar ejercicio");
     const total = screen.getAllByRole("listitem").length;
+    // Los filtros de patrón, músculo, equipo y zona están plegados (REQ-F2-15): se abren para elegir.
+    fireEvent.click(screen.getByRole("button", { name: "Más filtros" }));
     fireEvent.change(screen.getByLabelText("Patrón"), {
       target: { value: screen.getAllByRole("option")[1]?.textContent },
     });
@@ -279,5 +282,61 @@ describe("biblioteca sin resultados (REQ-F2-12, DES-D4-19)", () => {
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     fireEvent.click(within(tarjeta).getByRole("button", { name: "Crear un ejercicio propio" }));
     expect(alCrear).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("filtros plegados (REQ-F2-15, DES-F2-05)", () => {
+  const abrir = () => render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={vi.fn()} />);
+  const elegir = (etiqueta: string) => {
+    const lista = screen.getByLabelText(etiqueta) as HTMLSelectElement;
+    const valor = lista.options[1]?.value ?? "";
+    fireEvent.change(lista, { target: { value: valor } });
+    return valor;
+  };
+
+  it("TST-F2-038 arranca con la búsqueda, el tipo y 'Más filtros'; al tocarlo aparecen los cuatro filtros y cuenta los activos", () => {
+    abrir();
+    expect(screen.getByRole("searchbox", { name: /buscar/i })).toBeVisible();
+    expect(screen.getByRole("radio", { name: /Fuerza/ })).toBeInTheDocument();
+    const boton = screen.getByRole("button", { name: "Más filtros" });
+    expect(boton).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    for (const e of ["Patrón", "Músculo", "Equipo", "Zona de movilidad"])
+      expect(screen.getByLabelText(e)).not.toBeVisible();
+    fireEvent.click(boton);
+    expect(boton).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByRole("combobox")).toHaveLength(4);
+    expect(document.getElementById(boton.getAttribute("aria-controls") ?? "")).toContainElement(
+      screen.getByLabelText("Patrón"),
+    );
+    const total = screen.getAllByRole("listitem").length;
+    elegir("Patrón");
+    expect(boton).toHaveTextContent("Más filtros (1)");
+    expect(screen.getAllByRole("listitem").length).toBeLessThan(total);
+  });
+
+  it("TST-F2-039 plegar no pierde lo elegido, el botón dice cuántos hay y limpiar lo deja sin número", () => {
+    abrir();
+    const boton = screen.getByRole("button", { name: "Más filtros" });
+    fireEvent.click(boton);
+    const patron = elegir("Patrón");
+    const equipo = elegir("Equipo");
+    const filtrados = screen.queryAllByRole("listitem").length;
+    fireEvent.click(boton);
+    expect(boton).toHaveAttribute("aria-expanded", "false");
+    expect(boton).toHaveTextContent("Más filtros (2)");
+    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    expect(screen.queryAllByRole("listitem")).toHaveLength(filtrados);
+    expect(screen.getByLabelText("Patrón")).toHaveValue(patron);
+    expect(screen.getByLabelText("Equipo")).toHaveValue(equipo);
+    // El tipo está a la vista y no cuenta.
+    fireEvent.click(screen.getByRole("radio", { name: /Fuerza/ }));
+    expect(boton).toHaveTextContent("Más filtros (2)");
+    fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "zzz" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Limpiar búsqueda" })[0] as HTMLElement);
+    expect(boton).toHaveTextContent(/^Más filtros$/);
+    expect(filtrosActivos({})).toBe(0);
+    expect(filtrosActivos({ tipo: "fuerza" })).toBe(0);
+    expect(filtrosActivos({ patron: "empuje", zona: "cadera", tipo: "fuerza" })).toBe(2);
   });
 });
