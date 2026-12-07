@@ -1,4 +1,4 @@
-// REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06
+// REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -12,8 +12,10 @@ import { empezarSesion } from "../../data/sesiones";
 import { adaptarDia } from "../../domain/adaptarDia";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import type { Ejercicio, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
+import { cargaEscrita, PASO_VISTA, parsearCentesimas } from "../../domain/unidades";
 import { ChequeoZonas } from "./ChequeoZonas";
-import { TEXTO_RIR } from "./Serie";
+import { Movilidad } from "./Movilidad";
+import { cargaSugeridaComoTexto, TEXTO_RIR } from "./Serie";
 import { type DatosSesion, type FichaSesion, type ServiciosSesion, Sesion } from "./Sesion";
 
 afterEach(cleanup);
@@ -258,6 +260,98 @@ describe("registrar una serie (DES-F5-01)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Confirmar y guardar" }));
     await waitFor(() => expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ carga: 11500 }), true));
     expect((await db.confirmaciones.toArray()).some((c) => c.tipo === "sobre-tope")).toBe(true);
+  });
+});
+
+describe("carga precargada con la unidad cambiada (REQ-F1-08, REQ-F5-01)", () => {
+  /** La ficha con una sugerencia que viene de un historial en la otra unidad (100 lb = 4536 centésimas de kg). */
+  const conSugerencia = (carga: number): FichaSesion => {
+    const f = ficha();
+    return { ...f, sugerencia: { ...f.sugerencia, carga } };
+  };
+
+  it("TST-F5-001 historial en lb y unidad en kg: la carga precargada cae en la grilla de 0,25 kg sin pasarse y se confirma", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion, [], { fichas: [conSugerencia(4536)] })} servicios={await servicios()} />);
+    expect(screen.getByLabelText(/^Carga/)).toHaveValue("45,25");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    const [guardada] = await guardadas();
+    expect(guardada?.carga).toBeLessThanOrEqual(4536);
+    expect((guardada?.carga ?? 1) % 25).toBe(0);
+    expect(screen.queryByText(/de a 0,25/)).toBeNull();
+  });
+
+  it("TST-F5-001 historial en kg y unidad en lb: la carga precargada cae en la grilla de 0,5 lb sin pasarse", async () => {
+    const sesion = await abrirSesion();
+    render(
+      <Sesion
+        datos={datos(sesion, [], { fichas: [conSugerencia(4500)], unidad: "lb" })}
+        servicios={await servicios()}
+      />,
+    );
+    expect(screen.getByLabelText(/^Carga/)).toHaveValue("99");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect((await guardadas())[0]?.carga).toBeLessThanOrEqual(4500);
+  });
+
+  it("TST-F5-001 la precarga baja a la grilla, no va al más cercano: 45,80 kg se precarga 100,5 lb (no 101) y 45,20 kg, 45 kg", async () => {
+    // 4580 centésimas de kg = 100,97 lb: al más cercano serían 101 lb (45,81 kg), por encima de la sugerencia.
+    expect(cargaSugeridaComoTexto(4580, "lb")).toBe("100,5");
+    // 45,20 kg está a 0,05 de 45,25: al más cercano subiría.
+    expect(cargaSugeridaComoTexto(4520, "kg")).toBe("45");
+    const sesion = await abrirSesion();
+    render(
+      <Sesion
+        datos={datos(sesion, [], { fichas: [conSugerencia(4580)], unidad: "lb" })}
+        servicios={await servicios()}
+      />,
+    );
+    expect(screen.getByLabelText(/^Carga/)).toHaveValue("100,5");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect((await guardadas())[0]?.carga).toBeLessThanOrEqual(4580);
+  });
+
+  it("TST-F5-001 invariante: en kg y en lb la precarga cae en la grilla y, vuelta a kg, nunca supera la sugerencia", () => {
+    for (let sugerida = 0; sugerida <= 50_000; sugerida += 1) {
+      for (const unidad of ["kg", "lb"] as const) {
+        const texto = cargaSugeridaComoTexto(sugerida, unidad);
+        const enUnidad = parsearCentesimas(texto);
+        const enKg = cargaEscrita(texto, unidad)?.centesimas;
+        if (enUnidad === null || enKg === undefined || enUnidad % PASO_VISTA[unidad] !== 0 || enKg > sugerida) {
+          throw new Error(`${sugerida} en ${unidad}: ${texto}`);
+        }
+      }
+    }
+  });
+
+  it("TST-F5-002 desde una carga fuera de la grilla, los botones − y + caen siempre en la grilla de la unidad", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    const carga = screen.getByLabelText(/^Carga/) as HTMLInputElement;
+    escribir(/^Carga/, "45,36");
+    tocar(screen.getByRole("button", { name: "Más carga" }));
+    expect(carga.value).toBe("46,5");
+    escribir(/^Carga/, "45,36");
+    tocar(screen.getByRole("button", { name: "Menos carga" }));
+    expect(carga.value).toBe("44");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect((await guardadas())[0]?.carga).toBe(4400);
+  });
+
+  it("TST-F5-002 en lb, desde una carga fuera de la grilla, − y + caen en la grilla de 0,5 lb", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion, [], { unidad: "lb" })} servicios={await servicios()} />);
+    const carga = screen.getByLabelText(/^Carga/) as HTMLInputElement;
+    escribir(/^Carga/, "99,21");
+    tocar(screen.getByRole("button", { name: "Más carga" }));
+    expect(carga.value).toBe("99,5");
+    escribir(/^Carga/, "99,21");
+    tocar(screen.getByRole("button", { name: "Menos carga" }));
+    expect(carga.value).toBe("98,5");
   });
 });
 
@@ -669,6 +763,55 @@ describe("otra pestaña (REQ-F5-07, DES-D2-03)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Seguir en esta pestaña" }));
     await waitFor(() => expect(seguirAqui).toHaveBeenCalled());
     expect(await screen.findByRole("button", { name: "Hecha" })).toBeInTheDocument();
+  });
+
+  it("TST-F5-015 si 'Seguir en esta pestaña' no puede tomar la sesión (o falla) se avisa y sigue de solo lectura", async () => {
+    const sesion = await abrirSesion();
+    const seguirAqui = vi.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(new Error("ARGFIT-PRUEBA"));
+    render(<Sesion datos={datos(sesion, [], { duena: false })} servicios={await servicios({ seguirAqui })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Seguir en esta pestaña" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/otra pestaña/);
+    expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Seguir en esta pestaña" }));
+    await waitFor(() => expect(seguirAqui).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/otra pestaña/);
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/ARGFIT/);
+    expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
+  });
+
+  it("TST-F5-014 la movilidad abierta en otra pestaña queda de solo lectura y ofrece seguir acá", async () => {
+    const sesion = await abrirSesion();
+    const alSeguirAqui = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const pasos = [{ clave: "0:EJ-060", ejercicioId: "EJ-060", nombre: "Paso", segundos: 30 }];
+    const servMov = { marcar: async () => undefined, terminar: vi.fn() };
+    const { rerender } = render(
+      <Movilidad
+        sesion={sesion}
+        titulo="Movilidad"
+        pasos={pasos}
+        duena={false}
+        servicios={servMov}
+        alSeguirAqui={alSeguirAqui}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Terminar" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Seguir en esta pestaña" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/otra pestaña/);
+    fireEvent.click(screen.getByRole("button", { name: "Seguir en esta pestaña" }));
+    await waitFor(() => expect(alSeguirAqui).toHaveBeenCalledTimes(2));
+    // La ruta pasa a ser la dueña y lo avisa con `duena`.
+    rerender(
+      <Movilidad
+        sesion={sesion}
+        titulo="Movilidad"
+        pasos={pasos}
+        duena
+        servicios={servMov}
+        alSeguirAqui={alSeguirAqui}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Terminar" })).not.toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Seguir en esta pestaña" })).toBeNull();
   });
 });
 
