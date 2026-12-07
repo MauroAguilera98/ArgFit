@@ -33,6 +33,8 @@ export const MAX_PUNTOS = 200;
 const ANCHO = 320;
 const ALTO = 160;
 const MARGEN = 8;
+/** Tamaño del texto dentro del dibujo, en unidades del viewBox. */
+const TEXTO = 12;
 
 /** Con más de 200 puntos se queda el último de cada semana (DES-F10-02). */
 export function agruparPorSemana(puntos: readonly PuntoGrafico[]): PuntoGrafico[] {
@@ -106,7 +108,15 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
                 strokeDasharray="4 3"
                 opacity="0.5"
               />
-              <text x={ANCHO - MARGEN} y={y(l.valor) - 2} fontSize="9" textAnchor="end" fill="currentColor">
+              {/* 12 unidades del viewBox: a 360 px de pantalla el dibujo casi no escala, así que son unos 12 px. Cerca del
+                  borde de arriba el nombre va debajo de la línea para que no se corte. */}
+              <text
+                x={ANCHO - MARGEN}
+                y={y(l.valor) - 3 < TEXTO ? y(l.valor) + TEXTO : y(l.valor) - 3}
+                fontSize={TEXTO}
+                textAnchor="end"
+                fill="currentColor"
+              >
                 {l.nombre}
               </text>
             </g>
@@ -141,7 +151,7 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
                     <text
                       x={MARGEN + i * ancho + ancho / 2}
                       y={ALTO - MARGEN - 2}
-                      fontSize="8"
+                      fontSize={TEXTO}
                       textAnchor="middle"
                       fill="currentColor"
                     >
