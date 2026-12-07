@@ -536,7 +536,9 @@ const numeroDeMeta = (datos: DatosPorTabla, clave: string): number | null => {
 };
 
 /** Los instantes de los hechos (serie, sesión, test, misión): de ahí sale `maxAhora` (DES-D3-01). */
-function instantesDeHechos(datos: DatosPorTabla): { tabla: string; id: string; campo: string; instante: number }[] {
+export function instantesDeHechos(
+  datos: DatosPorTabla,
+): { tabla: string; id: string; campo: string; instante: number }[] {
   const lista: { tabla: string; id: string; campo: string; instante: number }[] = [];
   const anotar = (tabla: string, id: string, campo: string, instante: number | null) => {
     if (instante !== null) lista.push({ tabla, id, campo, instante });

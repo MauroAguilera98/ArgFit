@@ -1,4 +1,4 @@
-// REQ-F8-08 · REQ-F9-06 · REQ-F5-13 · REQ-F9-02 · REQ-F9-03 · TST-F8-020 · TST-F5-027 · TST-F9-006 · TASK-D2-01 · TASK-D2-02 · TASK-D2-04
+// REQ-F8-08 · REQ-F9-06 · REQ-F5-13 · REQ-F9-02 · REQ-F9-03 · TST-F8-020 · TST-F5-027 · TST-F9-006 · TASK-D2-01 · TASK-D2-02 · TASK-D2-04 · REQ-F9-11 · TASK-F9-06
 // Punto único de escritura de la app (DES-D2-02): toda escritura pasa por `escribir()`.
 import type { Table } from "dexie";
 import type { Instante } from "../domain/tiempo";
@@ -145,6 +145,28 @@ export function reemplazarTodo<T>(db: ArgFitDb, generacion: number, fn: () => Pr
     const max = (await db.meta.get("maxAhora"))?.valor;
     const maxValido = max === undefined || (typeof max === "number" && Number.isFinite(max) && max >= antes.maxAhora);
     if (!esEnteroSeguro(nueva) || nueva <= antes.generacion || !maxValido) throw new ErrorEscritura("ARGFIT-D2-META");
+  });
+}
+
+/**
+ * "Mi reloj estaba mal" (DES-D3-01, REQ-F9-11): la única escritura que puede bajar `meta.maxAhora`. Se aborta todo si
+ * `fn` cambió la generación, o si `maxAhora` quedó en algo que no es un número finito o subió. Interna a `src/data/`.
+ */
+export function bajarMaxAhora<T>(
+  db: ArgFitDb,
+  tablas: readonly Table[],
+  generacion: number,
+  fn: () => Promise<T>,
+): Promise<T> {
+  return transaccion(db, tablas, generacion, { puedeCambiarMeta: true }, fn, undefined, async (antes) => {
+    const fila = await db.meta.get("maxAhora");
+    const generacionDespues = (await db.meta.get("generacion"))?.valor;
+    const maxValido =
+      fila === undefined ||
+      (typeof fila.valor === "number" && Number.isFinite(fila.valor) && fila.valor <= antes.maxAhora);
+    if ((typeof generacionDespues === "number" ? generacionDespues : 0) !== antes.generacion || !maxValido) {
+      throw new ErrorEscritura("ARGFIT-D2-META");
+    }
   });
 }
 

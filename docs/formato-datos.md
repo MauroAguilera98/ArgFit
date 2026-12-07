@@ -60,6 +60,8 @@ ArgFit exporta todos tus datos en **un solo archivo de texto JSON** (UTF-8). Es 
 | `puntajesMedidos` | `id` | El puntaje de cada atributo en cada día con una medida real |
 | `pausas` | `id` | Pausas declaradas |
 
+`meta.maxAhora` es la hora más alta que registró la app. En el archivo nunca es menor que el último registro que trae; casi siempre ya es así y no cambia nada. Si corregiste el reloj con "Mi reloj estaba mal" y quedaron registros con fecha futura, el archivo lleva la hora de esos registros para que se pueda volver a importar.
+
 La forma exacta de cada fila está en `src/domain/tipos.ts` (tipos) y se valida con `src/data/importar.ts`.
 
 ## Cómo se importa
