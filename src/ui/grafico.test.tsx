@@ -26,6 +26,18 @@ const props = (p: PuntoGrafico[], tipo: "linea" | "barras" = "linea") => ({
 });
 
 describe("gráfico accesible (REQ-F10-05)", () => {
+  it("TST-F10-009 con un solo dato dice el valor y que faltan datos, sin dibujar un punto suelto", () => {
+    const { container } = render(<Grafico {...props(puntos(1))} />);
+    expect(screen.getByRole("note")).toHaveTextContent(/un solo dato: 40.*al menos 2/i);
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("TST-F10-009 con 2 o más datos el eje muestra el máximo, el mínimo y las fechas de los extremos", () => {
+    const { container } = render(<Grafico {...props(puntos(3))} />);
+    const textos = [...container.querySelectorAll("svg text")].map((t) => t.textContent);
+    expect(textos).toEqual(expect.arrayContaining(["60", "0", "2026-01-01", "2026-01-03"]));
+  });
+
   it("TST-F10-009 se puede recorrer como tabla con fecha y puntaje de cada punto", () => {
     render(<Grafico {...props(puntos(4))} />);
     expect(screen.getByRole("img")).toHaveAccessibleName(/rango C/);

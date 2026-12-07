@@ -1,0 +1,107 @@
+// REQ-F5-11 · REQ-F5-21 · TST-F5-049 · TST-F5-050 · TST-F5-053 · TST-F5-054 · TASK-F5-09 · TASK-F5-10 · DES-D4-25 · DES-D4-28
+// Un bloque de ejercicios de a uno (D86, D102): barra de avance, el ejercicio actual con su ilustración, sus pasos y su tiempo,
+// "Listo" (lo marca, se guarda en la sesión) y "Pasar" (sigue sin marcarlo, solo vale en esta pantalla). Si el bloque es
+// opcional (calentamiento, cierre de postura) se puede saltear entero. La lista completa queda plegada para corregir marcas.
+import { useState } from "react";
+import { boton } from "../estilos";
+import { ListaMarcable, type PasoLista } from "./Movilidad";
+import { Referencia } from "./Referencia";
+
+type Props = {
+  titulo: string;
+  pasos: readonly PasoLista[];
+  marcas: readonly string[];
+  soloLectura: boolean;
+  alMarcar: (clave: string) => void;
+  /** Bloque opcional: lleva la etiqueta y se puede saltear entero (D102). */
+  opcional?: boolean;
+};
+
+export function PasoAPaso({ titulo, pasos, marcas, soloLectura, alMarcar, opcional = false }: Props) {
+  const [pasados, setPasados] = useState<string[]>([]);
+  const resuelto = (p: PasoLista) => marcas.includes(p.clave) || pasados.includes(p.clave);
+  const actual = pasos.find((p) => !resuelto(p));
+  const resueltos = pasos.filter(resuelto).length;
+  const nombreBloque = titulo.toLowerCase();
+
+  return (
+    <section aria-label={titulo} className="paso-bloque">
+      <div className="paso-bloque-cabecera">
+        <h2 className="paso-bloque-titulo">{titulo}</h2>
+        {opcional && <span className="chip">Opcional</span>}
+      </div>
+      <div
+        className="barra-pregunta"
+        role="progressbar"
+        aria-label={`Avance: ${titulo}`}
+        aria-valuemin={0}
+        aria-valuemax={pasos.length}
+        aria-valuenow={resueltos}
+      >
+        <span
+          className="barra-pregunta-relleno"
+          style={{ width: `${pasos.length > 0 ? (resueltos / pasos.length) * 100 : 0}%` }}
+        />
+      </div>
+      {actual !== undefined ? (
+        <article className="tarjeta paso-movilidad" aria-label={`Ejercicio actual: ${titulo}`}>
+          <p className="paso-movilidad-numero">
+            Ejercicio {resueltos + 1} de {pasos.length}
+          </p>
+          <h3 className="paso-movilidad-texto">{actual.nombre}</h3>
+          <p className="texto-suave paso-movilidad-texto">{actual.segundos} s</p>
+          <Referencia id={actual.ejercicioId} nombre={actual.nombre} />
+          <div className="paso-movilidad-acciones">
+            <button
+              type="button"
+              className="paso-movilidad-boton"
+              style={boton}
+              disabled={soloLectura}
+              aria-label={`Pasar: ${actual.nombre}`}
+              onClick={() => setPasados((x) => [...x, actual.clave])}
+            >
+              Pasar
+            </button>
+            <button
+              type="button"
+              className="primario paso-movilidad-boton"
+              style={boton}
+              disabled={soloLectura}
+              aria-label={`Listo: ${actual.nombre}`}
+              onClick={() => alMarcar(actual.clave)}
+            >
+              Listo
+            </button>
+          </div>
+          {opcional && (
+            <button
+              type="button"
+              className="paso-bloque-saltear"
+              style={boton}
+              disabled={soloLectura}
+              onClick={() => setPasados(pasos.filter((p) => !marcas.includes(p.clave)).map((p) => p.clave))}
+            >
+              Saltear {nombreBloque === "cierre de postura" ? "el cierre de postura" : `el ${nombreBloque}`}
+            </button>
+          )}
+        </article>
+      ) : (
+        <p role="note">
+          {pasos.length > 0 && resueltos === pasos.length && pasos.every((p) => marcas.includes(p.clave))
+            ? `Listo: hiciste todo el ${nombreBloque}.`
+            : `Resolviste el ${nombreBloque}.`}
+        </p>
+      )}
+      <details>
+        <summary className="desplegable">Ver todos los ejercicios</summary>
+        <ListaMarcable
+          titulo={`Lista de ${nombreBloque}`}
+          pasos={pasos}
+          marcas={marcas}
+          soloLectura={soloLectura}
+          alMarcar={alMarcar}
+        />
+      </details>
+    </section>
+  );
+}

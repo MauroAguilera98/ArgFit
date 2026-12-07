@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TASK-F3-02
+// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TASK-F3-02 · REQ-F5-21 · TST-F5-055 · TASK-F5-10
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -27,6 +27,25 @@ const relojFalso = () => {
 };
 
 describe("flexiones y plancha (REQ-F3-03)", () => {
+  it("TST-F5-055 las flexiones, la plancha y cada marca de fuerza muestran cómo se hacen", () => {
+    const base = { alMedir: vi.fn(), alTerminar: vi.fn(), alPosponer: vi.fn() };
+    const r = render(<Resistencia zonasSensibles={[]} {...base} />);
+    expect(screen.getByText("Cómo se hace")).toBeInTheDocument();
+    r.unmount();
+    const p = render(<Resistencia zonasSensibles={[]} flexionesGuardadas={10} {...base} />);
+    expect(screen.getByText("Cómo se hace")).toBeInTheDocument();
+    p.unmount();
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "sentadilla", ejercicioId: "EJ-001" }]}
+        unidades="kg"
+        alGuardar={vi.fn()}
+        alPosponer={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Cómo se hace")).toBeInTheDocument();
+  });
+
   it("TST-F3-006 sin zonas declaradas, 20 flexiones y 90 s de plancha quedan guardados y la medida da 50", async () => {
     const { reloj, avanzar } = relojFalso();
     const alMedir = vi.fn();

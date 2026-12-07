@@ -18,6 +18,7 @@ import type { Unidad } from "../../domain/tipos";
 import { cargaEscrita, centesimasALb, etiquetaUnidad, parsearCentesimas } from "../../domain/unidades";
 import { RANGOS } from "../../domain/validacion";
 import { boton, campo, lista, pantalla } from "../estilos";
+import { Referencia } from "../sesion/Referencia";
 
 type Props = {
   /** Lo que se pide, ya filtrado por zonas y equipo (`marcasPedibles`). */
@@ -137,6 +138,7 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
         {pedibles.map((p) => (
           <li key={p.clave} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
             <strong>{nombreDe(p.ejercicioId) ?? p.clave}</strong>
+            <Referencia id={p.ejercicioId} nombre={nombreDe(p.ejercicioId) ?? p.clave} />
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <label>
                 {CON_PESO_CORPORAL.includes(p.clave) ? `Lastre (${unidades}, opcional)` : `Carga (${unidades})`}

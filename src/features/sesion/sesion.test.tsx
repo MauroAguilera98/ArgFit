@@ -1,4 +1,4 @@
-// REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06
+// REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -401,6 +401,66 @@ describe("carga sobre el tope con el diálogo abierto (REQ-F6-03, REQ-F6-04)", (
 });
 
 describe("dolor sin frenar (REQ-F5-10)", () => {
+  describe("calentamiento, cierre y referencia (REQ-F5-21, D102)", () => {
+    const otro = BIBLIOTECA.filter((e) => e.id !== PRESS.id).slice(0, 3);
+    const bloque = (titulo: string) => ({
+      titulo,
+      pasos: otro.map((e, i) => ({ clave: `${titulo}-${i}`, ejercicioId: e.id, nombre: e.nombre, segundos: 30 })),
+    });
+
+    it("TST-F5-053 el calentamiento se ve como opcional, con el primer ejercicio y sus pasos; 'Listo' muestra el segundo", async () => {
+      const sesion = await abrirSesion();
+      const marcar = vi.fn().mockResolvedValue(undefined);
+      render(
+        <Sesion
+          datos={datos(sesion, [], { bloques: [bloque("Calentamiento"), bloque("Cierre de postura")] })}
+          servicios={await servicios({ marcar })}
+        />,
+      );
+      const seccion = screen.getByRole("region", { name: "Calentamiento" });
+      expect(within(seccion).getByText("Opcional")).toBeInTheDocument();
+      const tarjeta = within(seccion).getByRole("article", { name: "Ejercicio actual: Calentamiento" });
+      expect(tarjeta).toHaveTextContent("Ejercicio 1 de 3");
+      expect(within(tarjeta).getByText("Cómo se hace")).toBeInTheDocument();
+      fireEvent.click(within(seccion).getByRole("button", { name: `Listo: ${otro[0]?.nombre}` }));
+      await waitFor(() => expect(tarjeta).toHaveTextContent("Ejercicio 2 de 3"));
+      expect(marcar).toHaveBeenCalledWith(["Calentamiento-0"]);
+    });
+
+    it("TST-F5-054 'Saltear el calentamiento' no marca nada y la sesión de fuerza sigue disponible", async () => {
+      const sesion = await abrirSesion();
+      const marcar = vi.fn().mockResolvedValue(undefined);
+      render(
+        <Sesion
+          datos={datos(sesion, [], { bloques: [bloque("Calentamiento")] })}
+          servicios={await servicios({ marcar })}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("article", { name: "Ejercicio actual: Calentamiento" })).toBeNull(),
+      );
+      expect(marcar).not.toHaveBeenCalledWith(expect.arrayContaining(["Calentamiento-0"]));
+      expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
+    });
+
+    it("TST-F5-055 el ejercicio de fuerza actual muestra Cómo se hace, Errores comunes y Cuándo parar", async () => {
+      const sesion = await abrirSesion();
+      render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+      expect(screen.getByText("Cómo se hace")).toBeInTheDocument();
+      expect(screen.getByText("Errores comunes")).toBeInTheDocument();
+      expect(screen.getByText("Cuándo parar")).toBeInTheDocument();
+    });
+
+    it("TST-F5-056 un ejercicio propio sin ficha no muestra explicación y se registra igual", async () => {
+      const sesion = await abrirSesion();
+      const propio = { ...PRESS, id: "EJP-1" } as Ejercicio;
+      render(<Sesion datos={datos(sesion, [], { fichas: [ficha(propio)] })} servicios={await servicios()} />);
+      expect(screen.queryByText("Cómo se hace")).toBeNull();
+      expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
+    });
+  });
+
   it("TST-F5-021 marcar dolor 5 en 2 toques y confirmar corta el ejercicio y pregunta la zona; no hay botón para seguir", async () => {
     const sesion = await abrirSesion();
     render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
@@ -524,11 +584,11 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dolor 7" }));
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
-    expect(await screen.findByText(/profesional/i)).toBeInTheDocument();
+    expect(await screen.findByText(/consultá a un profesional de la salud antes de volver/i)).toBeInTheDocument();
     primera.unmount();
     // Recarga: la pantalla vuelve a armarse con lo guardado, sin la reacción de esa serie.
     render(<Sesion datos={datos(sesion, await guardadas())} servicios={await servicios()} />);
-    expect(await screen.findByText(/profesional/i)).toBeInTheDocument();
+    expect(await screen.findByText(/consultá a un profesional de la salud antes de volver/i)).toBeInTheDocument();
   });
 
   it("TST-F5-021 con dolor 4 el aviso de profesional no aparece al recargar (solo hay bloqueo con 7 o más)", async () => {
@@ -541,7 +601,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     primera.unmount();
     render(<Sesion datos={datos(sesion, await guardadas())} servicios={await servicios()} />);
     await screen.findByText(/dónde te duele/i);
-    expect(screen.queryByText(/profesional/i)).toBeNull();
+    expect(screen.queryByText(/consultá a un profesional de la salud antes de volver/i)).toBeNull();
   });
 
   it("TST-F5-021 si el dolor está en una zona no declarada se ofrece declararla con un toque", async () => {

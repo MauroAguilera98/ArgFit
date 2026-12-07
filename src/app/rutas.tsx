@@ -302,6 +302,14 @@ function Contenido({ base }: { base: Base }) {
             </>,
           )}
         </Route>
+        <Route path="/movilidad">
+          {protegida(
+            <>
+              <SeccionesPerfil />
+              <PlanRuta base={base} estado={estado} avisos={null} vista="movilidad" />
+            </>,
+          )}
+        </Route>
         <Route path="/perfil">
           {protegida(
             <>

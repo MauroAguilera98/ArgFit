@@ -2,6 +2,7 @@
 // Temporizador de descanso (DES-F5-02): cuenta regresiva con el descanso del ejercicio, "pausar", "saltear" y "+15 s", y un aviso
 // opcional al terminar. Solo con la app abierta. No bloquea nada ni cambia la XP. Los segundos son enteros.
 import { useEffect, useRef, useState } from "react";
+import { Ventana } from "../../ui/Ventana";
 import { boton } from "../estilos";
 
 /** Lo que suma el botón "+15 s" (REQ-F5-12). */
@@ -48,9 +49,12 @@ export function Descanso({ segundos, avisar = vibrar, alTerminar }: Props) {
 
   if (saltado) return null;
   return (
-    <section aria-label="Descanso" style={{ margin: "8px 0" }}>
-      <p style={{ margin: 0 }}>
-        Descanso: <output aria-live="off">{mmss(restan)}</output>
+    <Ventana idTitulo="titulo-descanso">
+      <h2 id="titulo-descanso" style={{ margin: 0 }}>
+        Descanso
+      </h2>
+      <p className="descanso-tiempo" style={{ margin: "8px 0" }}>
+        <output aria-live="off">{mmss(restan)}</output>
       </p>
       {pausadoCon !== null && <p role="status">Descanso en pausa.</p>}
       {terminado && <p role="status">Terminó el descanso. Seguí cuando quieras.</p>}
@@ -105,6 +109,6 @@ export function Descanso({ segundos, avisar = vibrar, alTerminar }: Props) {
         <input type="checkbox" checked={conAviso} onChange={(e) => setConAviso(e.target.checked)} /> Avisarme con
         vibración al terminar
       </label>
-    </section>
+    </Ventana>
   );
 }

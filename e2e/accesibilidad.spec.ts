@@ -134,6 +134,10 @@ for (const esquema of ["light", "dark"] as const) {
     await expect(page.getByText(/^Serie 1: /).first()).toBeVisible();
     expect(await revisar(page), "sesión con una serie").toEqual([]);
 
+    // El descanso es una ventana con el foco adentro: se saltea con el teclado.
+    await tabHasta(page, /^Saltear descanso$/);
+    await page.keyboard.press("Enter");
+
     // Terminar también con el teclado.
     await tabHasta(page, /^Terminar sesión$/);
     await page.keyboard.press("Space");

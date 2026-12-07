@@ -5,13 +5,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
 import { DIAS, type IdTipo } from "../../catalogo/plantillas";
-import {
-  armarBloqueMovilidad,
-  armarCalentamiento,
-  armarSesionMovilidad,
-  calentamientoVigente,
-  cierrePostura,
-} from "../../domain/calentamiento";
+import { armarCalentamiento, calentamientoVigente, cierrePostura } from "../../domain/calentamiento";
 import {
   diasDeMovilidadDelPlan,
   diasPropuestos,
@@ -51,9 +45,9 @@ import type {
 } from "../../domain/tipos";
 import { Atajo } from "../../ui/Atajo";
 import { Goniometro } from "../../ui/Goniometro";
-import { IconoPersona, IconoPlanilla, IconoTilde } from "../../ui/Iconos";
+import { IconoPlanilla, IconoTilde } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
-import { boton, lista, pantalla } from "../estilos";
+import { boton, pantalla } from "../estilos";
 import { DiasRutina } from "./DiasRutina";
 import { Recomendaciones } from "./Recomendaciones";
 
@@ -431,40 +425,6 @@ function Hoy({ datos }: Pick<Props, "datos">) {
   );
 }
 
-function Movilidad({ datos }: Pick<Props, "datos">) {
-  const { perfil, vigente, tests, bloqueados } = datos;
-  if (vigente === null) return null;
-  const opcionales = diasDeMovilidadDelPlan(vigente.plan);
-  const sesiones = opcionales.map((_d, i) => armarSesionMovilidad(i === 0 ? 0 : 1, perfil, tests, bloqueados));
-  const seis = vigente.plan.diasSemana.length === 6;
-  const bloque =
-    seis && vigente.plan.diasMovilidad === undefined ? armarBloqueMovilidad(perfil, tests, bloqueados) : null;
-  return (
-    <section aria-labelledby="titulo-movilidad">
-      <h2 id="titulo-movilidad">Movilidad y postura (opcional)</h2>
-      <ul style={lista}>
-        {sesiones.map((s, i) => (
-          <li key={`${opcionales[i]}`}>
-            {NOMBRES_DIA[(opcionales[i] ?? 1) - 1]}: {minutosDe(s.duracionSeg)} min, {s.ejercicios.length} ejercicios
-          </li>
-        ))}
-        {bloque !== null && (
-          <li>Bloque de {minutosDe(bloque.duracionSeg)} min al final de la sesión de fuerza más corta</li>
-        )}
-      </ul>
-      <div className="atajos">
-        <Atajo
-          href="/sesion/movilidad"
-          icono={<IconoPersona />}
-          titulo="Hacer una sesión de movilidad"
-          texto="Una sesión corta de movilidad y postura, cuando quieras."
-        />
-      </div>
-      <p>Si no las hacés, tu semana igual cuenta como cumplida con tus sesiones de fuerza.</p>
-    </section>
-  );
-}
-
 export function Plan({ datos, servicios, avisos, alAceptarNueva }: Props) {
   const { perfil, vigente, tests, bloqueados, confirmaciones } = datos;
   const rutina = useMemo<RutinaActual | null>(
@@ -499,9 +459,7 @@ export function Plan({ datos, servicios, avisos, alAceptarNueva }: Props) {
             version={vigente.version}
             plan={vigente.plan}
             guardarDias={servicios.guardarDias}
-            guardarMovilidad={servicios.guardarMovilidad}
           />
-          <Movilidad datos={datos} />
           {rutina !== null && (
             <Recomendaciones
               propuestas={propuestas}

@@ -20,7 +20,9 @@ import { mostrarCarga } from "../../domain/unidades";
 import { boton, lista, pantalla } from "../estilos";
 import { Descanso } from "./Descanso";
 import { CorteDolor, type ResultadoZona } from "./Dolor";
-import { ListaMarcable, type PasoLista } from "./Movilidad";
+import type { PasoLista } from "./Movilidad";
+import { PasoAPaso } from "./PasoAPaso";
+import { Referencia } from "./Referencia";
 import { type DatosResumen, Resumen } from "./Resumen";
 import { cargaComoTexto, SerieForm, type SerieValida } from "./Serie";
 
@@ -242,12 +244,13 @@ export function Sesion({ datos, servicios }: Props) {
         </section>
       )}
       {datos.bloques?.[0] !== undefined && (
-        <ListaMarcable
+        <PasoAPaso
           titulo={datos.bloques[0].titulo}
           pasos={datos.bloques[0].pasos}
           marcas={marcas}
           soloLectura={!duena}
           alMarcar={(c) => void alternarMarca(c)}
+          opcional
         />
       )}
       {fichas.length > 0 && (
@@ -298,6 +301,7 @@ export function Sesion({ datos, servicios }: Props) {
             <h2 id={idTitulo}>
               {nombres(f.ejercicio)} · {f.series} × {f.repsMin} a {f.repsMax}
             </h2>
+            {indice === actual && <Referencia id={f.ejercicio.id} nombre={nombres(f.ejercicio)} />}
             {delPuesto.length > 0 && (
               <ul style={lista}>
                 {delPuesto.map((s) => (
@@ -371,12 +375,13 @@ export function Sesion({ datos, servicios }: Props) {
       )}
       {descanso !== null && <Descanso key={descanso.n} segundos={descanso.seg} />}
       {datos.bloques?.[1] !== undefined && (
-        <ListaMarcable
+        <PasoAPaso
           titulo={datos.bloques[1].titulo}
           pasos={datos.bloques[1].pasos}
           marcas={marcas}
           soloLectura={!duena}
           alMarcar={(c) => void alternarMarca(c)}
+          opcional
         />
       )}
       {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
