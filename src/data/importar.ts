@@ -281,7 +281,7 @@ function validarRangosV1(datos: DatosPorTabla): void {
     diasPorSemana: number;
     minutosPorSesion: number;
   }[]) {
-    // D80: el nivel tiene que ser uno de los que la app escribe. Vacío es un perfil a medio armar (`PERFIL_VACIO`).
+    // D90: el nivel tiene que ser uno de los que la app escribe. Vacío es un perfil a medio armar (`PERFIL_VACIO`).
     // Con otro texto la app no reconocería a un principiante y dejaría de cuidarlo como tal.
     if (p.experiencia !== "" && !(NIVELES as readonly string[]).includes(p.experiencia)) {
       rango("perfil", p.id, "experiencia");

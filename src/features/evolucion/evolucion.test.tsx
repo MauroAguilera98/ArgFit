@@ -1,4 +1,5 @@
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
+// REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -192,14 +193,14 @@ describe("series por grupo (REQ-F10-09)", () => {
   const dia = sumarDias(LUNES, 1);
   const hechas = (n: number, id: string) => Array.from({ length: n }, (_x, i) => serie("s1", dia, id, i + 1));
 
-  it("TST-F10-017 6 series de press de banca y 4 de remo dan Pecho con 6 series hechas y Espalda con 4", () => {
+  it("TST-F10-017 6 series de press de banca y 4 de remo dan Pecho con 6 series y Espalda con 4", () => {
     ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(6, BANCA), ...hechas(4, REMO)] }));
     const bloque = screen.getByRole("region", { name: "Series por grupo muscular" });
     const filas = within(bloque).getAllByRole("listitem");
-    expect(filas[0]).toHaveTextContent(/Pecho.*6.*series hechas/);
-    expect(filas[1]).toHaveTextContent(/Espalda.*4.*series hechas/);
+    expect(filas[0]).toHaveTextContent(/Pecho.*6.*series/);
+    expect(filas[1]).toHaveTextContent(/Espalda.*4.*series/);
     fireEvent.click(within(bloque).getByRole("button", { name: "Ver como tabla" }));
-    expect(within(bloque).getByRole("columnheader", { name: "Series hechas" })).toBeInTheDocument();
+    expect(within(bloque).getByRole("columnheader", { name: "Series" })).toBeInTheDocument();
   });
 
   it("TST-F10-018 el calentamiento y las series para revisión no suman a Pecho; sin series el bloque lo dice sin gráfico", () => {
@@ -213,6 +214,66 @@ describe("series por grupo (REQ-F10-09)", () => {
     expect(within(bloque).getByText(/Todavía no hay series/)).toBeInTheDocument();
     expect(within(bloque).queryAllByRole("listitem")).toHaveLength(0);
     expect(within(bloque).queryByRole("button", { name: "Ver como tabla" })).toBeNull();
+  });
+});
+
+describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => {
+  const dia = sumarDias(LUNES, 1);
+  const hechas = (n: number, id: string) => Array.from({ length: n }, (_x, i) => serie("s1", dia, id, i + 1));
+  const bloque = () => screen.getByRole("region", { name: "Series por grupo muscular" });
+
+  it("TST-F10-021 6 series de press de banca dan Pecho 6, Hombros 3 y Tríceps 3, con la aclaración y coma decimal solo si hace falta", () => {
+    ver(base({ sesiones: [sesion("s1", dia)], series: hechas(6, BANCA) }));
+    const filas = within(bloque()).getAllByRole("listitem");
+    expect(filas).toHaveLength(3);
+    expect(filas[0]).toHaveTextContent(/^Pecho.*6 series$/);
+    expect(filas[1]).toHaveTextContent(/^Hombros.*3 series$/);
+    expect(filas[2]).toHaveTextContent(/^Tríceps.*3 series$/);
+    expect(within(bloque()).getByText(/el secundario cuenta media serie/i)).toBeInTheDocument();
+    fireEvent.click(within(bloque()).getByRole("button", { name: "Ver como tabla" }));
+    const celdas = within(within(bloque()).getByRole("table")).getAllByRole("row").slice(1);
+    expect(celdas.map((f) => f.textContent)).toEqual(["Pecho6", "Hombros3", "Tríceps3"]);
+  });
+
+  it("TST-F10-021 una media serie se escribe con coma decimal (4,5) y el ancho de la barra sigue al número", () => {
+    const militar = idEj("Press militar de pie con barra");
+    ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(3, BANCA), ...hechas(3, militar)] }));
+    const filas = within(bloque()).getAllByRole("listitem");
+    // Banca ×3: Pecho 3, Hombros 1,5, Tríceps 1,5. Militar ×3: Hombros 3, Tríceps 1,5, Core 1,5 → Hombros 4,5, Pecho 3, Tríceps 3, Core 1,5.
+    expect(filas[0]).toHaveTextContent(/^Hombros.*4,5 series$/);
+    const relleno = (fila: HTMLElement) => fila.querySelector<HTMLElement>(".evolucion-barra-relleno")?.style.width;
+    expect(relleno(filas[0] as HTMLElement)).toBe("100%");
+    expect(relleno(filas[1] as HTMLElement)).toBe("67%");
+  });
+
+  it("TST-F10-022 el calentamiento y las series para revisión no suman a Pecho ni a sus secundarios; movilidad suma solo a Movilidad", () => {
+    const series = [
+      ...[1, 2, 3, 4].map((n) => serie("s1", dia, BANCA, n, { calentamiento: true })),
+      ...[5, 6].map((n) => serie("s1", dia, BANCA, n, { reps: 0 })),
+    ];
+    ver(base({ sesiones: [sesion("s1", dia)], series }));
+    expect(within(bloque()).getByText(/Todavía no hay series/)).toBeInTheDocument();
+    expect(within(bloque()).queryAllByRole("listitem")).toHaveLength(0);
+    cleanup();
+    const dislocaciones = idEj("Dislocaciones de hombro con banda o palo");
+    const movilidad = [1, 2].map((n) => serie("s1", dia, dislocaciones, n, { reps: null, segundos: 30, carga: 0 }));
+    ver(base({ sesiones: [sesion("s1", dia)], series: movilidad }));
+    const filas = within(bloque()).getAllByRole("listitem");
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toHaveTextContent(/^Movilidad.*2 series$/);
+  });
+
+  it("TST-F10-023 el bloque no muestra kilos por repeticiones, la palabra 'efectivas' ni una cantidad recomendada", () => {
+    ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(6, BANCA), ...hechas(4, REMO)] }));
+    const mirar = () => {
+      const texto = bloque().textContent ?? "";
+      expect(texto).not.toMatch(/efectiva/i);
+      expect(texto).not.toMatch(/\bkg\b|\bkilos?\b|\blb\b|\breps?\b|×/i);
+      expect(texto).not.toMatch(/recomend|objetivo|ideal|deberías|por semana/i);
+    };
+    mirar();
+    fireEvent.click(within(bloque()).getByRole("button", { name: "Ver como tabla" }));
+    mirar();
   });
 });
 

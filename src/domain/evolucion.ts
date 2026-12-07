@@ -1,4 +1,5 @@
 // REQ-F7-14 · TST-F7-036 · TASK-F7-02
+// REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-004 · TST-F10-005 · TST-F10-006 · TST-F10-007 · TST-F10-008 · TASK-F10-01
 // Datos de cada gráfico de evolución (DES-F10-01). Funciones puras que recorren arrays en memoria y devuelven puntos
@@ -335,12 +336,20 @@ export function sesionesPorSemana(sesiones: readonly Sesion[], pausas: readonly 
   });
 }
 
+/** `series` puede terminar en .5: cada serie suma 1 al grupo principal y 0,5 a cada secundario (D80). */
 export type SeriesDeGrupo = { grupo: string; series: number };
 
+/** Aporte de una serie a cada grupo secundario de su ejercicio (REQ-F10-09, D80). */
+export const PESO_SECUNDARIO = 0.5;
+
+/** Las series de un grupo escritas para la persona: coma decimal solo si hace falta (7,5; 6). */
+export const textoSeries = (n: number): string => String(n).replace(".", ",");
+
 /**
- * Series hechas por grupo muscular en el período (REQ-F10-09): solo las de trabajo (sin calentamiento ni marcadas para
- * revisión, igual que `serieEjercicio`) y solo el grupo principal del ejercicio. Un ejercicio propio cuenta aparte como
- * "Ejercicio propio". De mayor a menor; no suma kilos ni repeticiones.
+ * Series por grupo muscular en el período (REQ-F10-09): solo las de trabajo (sin calentamiento ni marcadas para revisión,
+ * igual que `serieEjercicio`). Cada serie suma 1 al grupo principal de su ejercicio y 0,5 a cada secundario; movilidad y
+ * postura suman solo a "Movilidad" (sin secundarios). Un ejercicio propio cuenta aparte como "Ejercicio propio". De mayor a
+ * menor, con desempate por el orden de `GRUPOS`; no suma kilos ni repeticiones.
  */
 export function seriesPorGrupo(
   series: readonly Serie[],
@@ -356,8 +365,10 @@ export function seriesPorGrupo(
   for (const [id, propias] of porEjercicio) {
     const hechas = validasDe(propias).validas.filter((s) => enPeriodo(s.diaLogico, p)).length;
     if (hechas === 0) continue;
-    const grupo = gruposDe(id)?.principal ?? EJERCICIO_PROPIO;
-    conteo.set(grupo, (conteo.get(grupo) ?? 0) + hechas);
+    const grupos = gruposDe(id);
+    const suma = (grupo: string, n: number) => conteo.set(grupo, (conteo.get(grupo) ?? 0) + n);
+    suma(grupos?.principal ?? EJERCICIO_PROPIO, hechas);
+    for (const secundario of grupos?.secundarios ?? []) suma(secundario, hechas * PESO_SECUNDARIO);
   }
   const orden = (g: string) =>
     (GRUPOS as readonly string[]).indexOf(g) + (g === EJERCICIO_PROPIO ? GRUPOS.length + 1 : 0);
