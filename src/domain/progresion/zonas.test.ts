@@ -131,7 +131,11 @@ describe("zonas declaradas (REQ-F6-08, PAR-38, PAR-43)", () => {
     expect(marca(["lumbar"], [], sinEquipo)).toBe("puente-gluteo");
     // Si no queda ninguno del patrón, no hay sugerencia: no se inventa una de otro patrón.
     expect(
-      marca(["lumbar", "rodilla"], ["hip-thrust", "puente-gluteo", "extension-cadera"], conPatron.slice(0, 6)),
+      marca(
+        ["lumbar", "rodilla"],
+        ["hip-thrust", "puente-gluteo", "extension-cadera"],
+        [...conPatron.slice(0, 6), { ...ficha("remo-polea", []), patron: "traccion" }],
+      ),
     ).toBeNull();
     // Un ejercicio propio llega sin patrón (D94): queda marcado sin sugerencia, como antes.
     const sinPatron: EjercicioDeFicha = { id: "mio", cargaAltaPara: ["lumbar"], alternativas: {} };
