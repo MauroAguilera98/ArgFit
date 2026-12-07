@@ -1,12 +1,12 @@
 ---
-version: 0.11.1
+version: 0.12.0
 ---
 
 # F2 · Biblioteca de ejercicios (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.3.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F2, PAR-31, PAR-38, PAR-43, D9, D11). La lista de ejercicios de abajo es la propuesta para D14.
 
-Changelog: 0.11.1 (2026-12-07) D100: Mauro elige la descarga con un botón y todas juntas (deja de ser supuesto). 0.11.0 (2026-12-07) D100 (Mauro): REQ-F2-14 Ilustraciones que se descargan aparte (TST-F2-035 a 037). 0.10.0 (2026-12-07) D99 (Mauro): REQ-F2-13 incluye en la app las ilustraciones de fuente abierta de los demás ejercicios, además de los básicos. 0.9.0 (2026-12-07) D98 (Mauro): REQ-F2-13 Ilustración de fuente abierta en los ejercicios básicos (TST-F2-032 a 034). 0.8.0 (2026-12-07) D79: REQ-F2-12 Biblioteca sin resultados (TST-F2-030 y 031). 0.7.0 (2026-12-07) D76 (Mauro): REQ-F2-03 suma la marca de nivel en la alternativa (TST-F2-028 y 029). 0.6.0 (2026-12-03) D65: REQ-F2-02 con la máquina multiuso (TST-F2-026 y 027) y REQ-F2-06 se muestra como "Aumento de peso". 0.5.0 (2026-12-03) D60: REQ-F2-11 Filtro por tipo con opciones visibles y lista con tipo, zona y equipo (TST-F2-024 y 025). 0.4.0 (2026-12-03) D52, D56 y D58 (alcance 0.16.0): REQ-F2-10 Ilustración de cada ejercicio con TST-F2-021 a 023; las ilustraciones propias dejan de estar fuera de alcance. 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
+Changelog: 0.12.0 (2026-12-07) Reforma 6 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F2-15, los filtros de patrón, músculo, equipo y zona quedan plegados en "Más filtros" (TST-F2-038 y 039). 0.11.1 (2026-12-07) D100: Mauro elige la descarga con un botón y todas juntas (deja de ser supuesto). 0.11.0 (2026-12-07) D100 (Mauro): REQ-F2-14 Ilustraciones que se descargan aparte (TST-F2-035 a 037). 0.10.0 (2026-12-07) D99 (Mauro): REQ-F2-13 incluye en la app las ilustraciones de fuente abierta de los demás ejercicios, además de los básicos. 0.9.0 (2026-12-07) D98 (Mauro): REQ-F2-13 Ilustración de fuente abierta en los ejercicios básicos (TST-F2-032 a 034). 0.8.0 (2026-12-07) D79: REQ-F2-12 Biblioteca sin resultados (TST-F2-030 y 031). 0.7.0 (2026-12-07) D76 (Mauro): REQ-F2-03 suma la marca de nivel en la alternativa (TST-F2-028 y 029). 0.6.0 (2026-12-03) D65: REQ-F2-02 con la máquina multiuso (TST-F2-026 y 027) y REQ-F2-06 se muestra como "Aumento de peso". 0.5.0 (2026-12-03) D60: REQ-F2-11 Filtro por tipo con opciones visibles y lista con tipo, zona y equipo (TST-F2-024 y 025). 0.4.0 (2026-12-03) D52, D56 y D58 (alcance 0.16.0): REQ-F2-10 Ilustración de cada ejercicio con TST-F2-021 a 023; las ilustraciones propias dejan de estar fuera de alcance. 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
 
 ## Historias de usuario
 
@@ -453,6 +453,22 @@ Cuando la persona toca "Descargar ilustraciones"
 Entonces ve "No se pudieron descargar. Revisá tu conexión y probá de nuevo."
 Y ninguna ficha muestra una ilustración a medias
 Y puede volver a tocar "Descargar ilustraciones"
+
+### REQ-F2-15 · Filtros plegados · Should
+
+EL SISTEMA DEBE mostrar a la vista, en la Biblioteca, la búsqueda y el filtro de tipo, y dejar los filtros de patrón, músculo, equipo y zona de movilidad plegados detrás de un botón "Más filtros" que arranca cerrado y dice cuántos de esos filtros están activos. CUANDO la persona toca el botón, EL SISTEMA DEBE desplegar o plegar esos filtros sin perder lo elegido, y anunciar al lector de pantalla si están desplegados. `[SUPUESTO: versión simple de la hoja de filtros de la propuesta; los cuatro filtros siguen siendo listas desplegables. Lo confirma Mauro al verlo.]`
+
+#### TST-F2-038 · feliz
+Dado la Biblioteca recién abierta
+Cuando la persona la mira
+Entonces ve la búsqueda, el filtro de tipo y el botón "Más filtros", y no ve los filtros de patrón, músculo, equipo y zona
+Y al tocar "Más filtros" los ve, elige un patrón, y el botón dice "Más filtros (1)"
+
+#### TST-F2-039 · negativo
+Dado un patrón y un equipo elegidos
+Cuando la persona pliega los filtros
+Entonces la lista sigue filtrada, el botón dice "Más filtros (2)" y avisa al lector de pantalla que está plegado
+Y al limpiar la búsqueda el botón vuelve a decir "Más filtros", sin número
 
 ## Decisiones para Mauro
 

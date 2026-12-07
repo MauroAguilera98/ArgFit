@@ -74,7 +74,7 @@ describe("misiones de hoy con la app abierta de un día lógico a otro (REQ-F8-0
     expect(await db.misiones.count()).toBe(0);
     expect((await db.misionesDia.toArray()).map((f) => f.diaLogico).sort()).toEqual(["2026-12-04", "2026-12-05"]);
     // El rechazo se dice en pantalla: el botón no queda "como si nada".
-    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 
   it("TST-F8-003 al volver la pestaña a estar visible el sábado, la pantalla pasa a las misiones del sábado sin tocar nada", async () => {
