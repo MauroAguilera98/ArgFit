@@ -1,12 +1,12 @@
 ---
-version: 0.9.0
+version: 0.10.0
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.9.0 (2026-12-07) D72 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-039 y 040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -178,6 +178,8 @@ Y nunca un perfil a medias marcado como listo
 
 EL SISTEMA DEBE permitir editar cualquier dato del perfil en cualquier momento, salvo la edad por debajo de 18. CUANDO cambia un dato que usan las recomendaciones (zonas sensibles, lugar, equipo, días o duración), EL SISTEMA DEBE recalcular las recomendaciones (PAR-57) antes de la próxima sesión, sin cambiar la rutina sin que la persona lo acepte y sin borrar el historial. Sumar una zona sensible se aplica desde la próxima sesión. SI la persona saca una zona sensible, ENTONCES EL SISTEMA DEBE pedir una confirmación que diga qué ejercicios vuelven a proponerse.
 
+EN la lista de datos de "Preferencias", EL SISTEMA DEBE mostrar en cada fila el nombre y el valor a la izquierda y el botón "Cambiar" a la derecha (D72).
+
 #### TST-F1-020 · feliz
 Dado que la persona no tenía zonas sensibles y su rutina tiene sentadilla trasera con barra
 Cuando suma la zona lumbar
@@ -194,6 +196,12 @@ Y las recomendaciones no cambian
 Dado que la persona edita su edad
 Cuando escribe 16
 Entonces el sistema rechaza el cambio y conserva la edad anterior
+
+#### TST-F1-039 · feliz
+Dado un perfil con edad 30 y lugar gimnasio
+Cuando la persona abre "Preferencias" en una pantalla de 360 px
+Entonces cada fila muestra el nombre y el valor a la izquierda y "Cambiar" a la derecha, con los botones alineados entre sí
+Y no hay scroll horizontal ni texto cortado
 
 ### REQ-F1-08 · Unidades kg o lb · Must
 
@@ -230,6 +238,8 @@ Y no aparece ningún error de red
 
 EL SISTEMA DEBE permitir completar el inicio en una pantalla de 360 px de ancho sin scroll horizontal, solo con teclado y con lector de pantalla, con objetivos táctiles de 44 × 44 px o más y contraste AA en modo claro y oscuro (PAR-63 a PAR-65).
 
+LAS barras de secciones de Mi perfil (Personaje, Logros, Preferencias) y de Plan DEBEN mostrar sus botones centrados, con el mismo espacio entre ellos y de 44 px o más de alto (D72).
+
 #### TST-F1-027 · feliz
 Dado una pantalla de 360 px de ancho en modo oscuro
 Cuando la persona completa el inicio solo con teclado
@@ -240,6 +250,12 @@ Y la revisión automática de accesibilidad no encuentra fallas de contraste ni 
 Dado que la persona usa lector de pantalla
 Cuando llega a una pregunta sin responder y toca "Siguiente"
 Entonces el lector anuncia qué falta responder
+
+#### TST-F1-040 · feliz
+Dado una pantalla de 360 px
+Cuando la persona abre "Mi perfil"
+Entonces ve "Personaje", "Logros" y "Preferencias" centrados, con el mismo espacio entre ellos y de 44 px o más de alto
+Y en "Plan" pasa lo mismo con sus tres botones
 
 ### REQ-F1-11 · Un perfil por dispositivo · Could
 
@@ -374,13 +390,13 @@ Entonces ve su plan directo, sin el resumen
 
 CUANDO la persona pasa de una pantalla a otra, EL SISTEMA DEBE llevar el foco al título de la pantalla nueva y nombrar esa pantalla en el título de la pestaña. SI la pantalla nueva lleva el foco a uno de sus campos al abrirse, EL SISTEMA NO DEBE moverlo al título. Medida: vale para el 100 % de las pantallas a las que se llega navegando; el foco llega al título en 1 s o menos.
 
-#### TST-F1-039 · feliz
+#### TST-F1-041 · feliz
 Dado que la persona usa lector de pantalla
 Cuando pasa de una pantalla a otra
 Entonces el foco queda en el título de la pantalla nueva
 Y el título de la pestaña nombra esa pantalla
 
-#### TST-F1-040 · negativo
+#### TST-F1-042 · negativo
 Dado una pantalla que al abrirse lleva el foco a uno de sus campos
 Cuando la persona llega a esa pantalla
 Entonces el foco queda en ese campo y no pasa al título

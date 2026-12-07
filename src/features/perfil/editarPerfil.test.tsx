@@ -1,4 +1,4 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F4-034 · TASK-F1-03
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ejercicioPorId } from "../../catalogo/biblioteca";
 import { ejerciciosQueVuelven } from "../../domain/rutinaPropia";
 import type { Aptitud, Perfil } from "../../domain/tipos";
+import css from "../../ui/tema.css?inline";
 import { EditarPerfil, type ServiciosPerfil } from "./EditarPerfil";
 
 afterEach(cleanup);
@@ -191,5 +192,44 @@ describe("modo prudente desde el perfil (REQ-F1-04)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
     expect(await screen.findByText(/Respondiste el cuestionario de nuevo/)).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Consultá a un médico" })).toBeNull();
+  });
+});
+
+describe("Preferencias: el texto a la izquierda y Cambiar a la derecha (REQ-F1-07, D72)", () => {
+  it("TST-F1-039 cada fila lleva el nombre y el valor primero y el botón Cambiar al final", () => {
+    render(
+      <EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={servicios()} />,
+    );
+    const botones = screen.getAllByRole("button", { name: /^Cambiar /, hidden: false });
+    expect(botones.length).toBeGreaterThan(0);
+    for (const b of botones) {
+      const fila = b.closest("li");
+      expect(fila).not.toBeNull();
+      expect(fila?.lastElementChild).toBe(b);
+      expect(fila?.firstElementChild?.textContent).toMatch(/:/);
+    }
+  });
+
+  it("TST-F1-039 la hoja pone el texto a la izquierda (crece) y el botón a la derecha (no se encoge)", () => {
+    const fila =
+      /\.pref-fila\s*\{[^}]*display:\s*flex[^}]*flex-wrap:\s*wrap[^}]*background:\s*var\(--superficie\)[^}]*\}/.exec(
+        css,
+      );
+    expect(fila).not.toBeNull();
+    expect(
+      /\.pref-texto\s*\{[^}]*flex:\s*1 1 0[^}]*min-width:\s*0[^}]*overflow-wrap:\s*anywhere[^}]*\}/.exec(css),
+    ).not.toBeNull();
+    expect(/\.pref-fila > button\.pref-cambiar\s*\{[^}]*flex:\s*none[^}]*\}/.exec(css)).not.toBeNull();
+  });
+
+  it("TST-F1-039 al editar un dato, el editor ocupa todo el ancho debajo de la fila y el botón Cambiar se va", () => {
+    render(
+      <EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={servicios()} />,
+    );
+    cambiar("edad");
+    const editor = screen.getByLabelText("Tu edad").closest(".pref-editor");
+    expect(editor).not.toBeNull();
+    expect(/\.pref-editor\s*\{[^}]*flex:\s*1 1 100%[^}]*\}/.exec(css)).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Cambiar edad" })).toBeNull();
   });
 });

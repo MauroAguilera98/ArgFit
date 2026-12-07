@@ -1,4 +1,4 @@
-// REQ-F1-15 · TST-F1-039 · TST-F1-040 · TASK-F5-06 · DES-D1-06
+// REQ-F1-15 · TST-F1-041 · TST-F1-042 · TASK-F5-06 · DES-D1-06
 // Cambio de pantalla anunciado (DES-D1-06): al cambiar de ruta lleva el foco al `h1` de la pantalla nueva y pone
 // "<pantalla> · ArgFit" en el título de la pestaña. Si la pantalla ya enfocó uno de sus campos, no se lo saca. En la
 // primera carga solo pone el título. Sin UI: se monta una vez dentro del `Router`.
@@ -40,7 +40,7 @@ export function AnuncioDeRuta() {
       dejarDeEsperar();
       document.title = `${(h1.textContent ?? "").trim()} · ${NOMBRE_APP}`;
       if (!moverFoco) return;
-      // La pantalla ya puso el foco en uno de sus campos (p. ej. el buscador): se respeta (TST-F1-040). Un link de la
+      // La pantalla ya puso el foco en uno de sus campos (p. ej. el buscador): se respeta (TST-F1-042). Un link de la
       // navegación o del encabezado queda fuera de `main`, así que ahí sí se mueve.
       const activo = document.activeElement;
       if (activo !== null && activo !== document.body && activo.closest("main") !== null && !oculto(activo)) return;

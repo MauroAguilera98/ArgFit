@@ -1,4 +1,4 @@
-// REQ-F1-15 · TST-F1-039 · TST-F1-040 · TASK-F5-06 · DES-D1-06
+// REQ-F1-15 · TST-F1-041 · TST-F1-042 · TASK-F5-06 · DES-D1-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -130,7 +130,7 @@ const ir = (nombre: string) => {
 };
 
 describe("cambio de pantalla anunciado (REQ-F1-15)", () => {
-  it("TST-F1-039 al pasar de una pantalla a otra el foco queda en el título nuevo y la pestaña nombra la pantalla", async () => {
+  it("TST-F1-041 al pasar de una pantalla a otra el foco queda en el título nuevo y la pestaña nombra la pantalla", async () => {
     render(<App />);
     // En la primera carga el título de la pestaña se pone, pero el foco no se mueve.
     await waitFor(() => expect(document.title).toBe("Tu plan · ArgFit"));
@@ -146,7 +146,7 @@ describe("cambio de pantalla anunciado (REQ-F1-15)", () => {
     expect(document.title).toBe("Tu plan · ArgFit");
   });
 
-  it("TST-F1-039 un título que aparece después (datos o pantalla que se baja) recibe el foco en menos de 1 s", async () => {
+  it("TST-F1-041 un título que aparece después (datos o pantalla que se baja) recibe el foco en menos de 1 s", async () => {
     render(<App />);
     const antes = Date.now();
     ir("Ir a Evolución");
@@ -156,7 +156,7 @@ describe("cambio de pantalla anunciado (REQ-F1-15)", () => {
     expect(document.title).toBe("Evolución · ArgFit");
   });
 
-  it("TST-F1-039 una pantalla que se baja aparte: el título oculto de la anterior no cuenta y el foco llega al nuevo", async () => {
+  it("TST-F1-041 una pantalla que se baja aparte: el título oculto de la anterior no cuenta y el foco llega al nuevo", async () => {
     render(<AppDiferida />);
     await waitFor(() => expect(document.title).toBe("Tu plan · ArgFit"));
     ir("Ir a Logros");
@@ -168,7 +168,7 @@ describe("cambio de pantalla anunciado (REQ-F1-15)", () => {
     expect(document.title).toBe("Logros · ArgFit");
   });
 
-  it("TST-F1-039 sin título en 1 s la pestaña queda como 'ArgFit' y el foco no se inventa un destino", async () => {
+  it("TST-F1-041 sin título en 1 s la pestaña queda como 'ArgFit' y el foco no se inventa un destino", async () => {
     render(<App />);
     await waitFor(() => expect(document.title).toBe("Tu plan · ArgFit"));
     ir("Sin título");
@@ -177,7 +177,7 @@ describe("cambio de pantalla anunciado (REQ-F1-15)", () => {
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });
 
-  it("TST-F1-040 una pantalla que enfoca su campo al abrirse lo conserva; el título de la pestaña igual se actualiza", async () => {
+  it("TST-F1-042 una pantalla que enfoca su campo al abrirse lo conserva; el título de la pestaña igual se actualiza", async () => {
     render(<App />);
     ir("Ir a Buscar");
     const campo = await screen.findByLabelText("Buscar ejercicio");
@@ -188,7 +188,7 @@ describe("cambio de pantalla anunciado (REQ-F1-15)", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Buscar" })).not.toHaveFocus();
   });
 
-  it("TST-F1-040 abrir directo en una pantalla que enfoca su campo tampoco le roba el foco", async () => {
+  it("TST-F1-042 abrir directo en una pantalla que enfoca su campo tampoco le roba el foco", async () => {
     render(<App path="/buscar" />);
     await waitFor(() => expect(document.title).toBe("Buscar · ArgFit"));
     expect(screen.getByLabelText("Buscar ejercicio")).toHaveFocus();

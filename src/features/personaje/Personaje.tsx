@@ -1,4 +1,5 @@
 // REQ-F7-14 · TST-F7-035 · TST-F7-037 · TASK-F7-02
+// REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
 // REQ-F7-11 · TST-F7-028 · TST-F7-029 · TASK-F7-01 · TASK-D4-22
 // Pantalla de personaje (DES-D1-06): nivel, XP actual y la que falta, y los 5 atributos con puntaje y rango en texto (no solo
 // en color). Cada número trae de dónde sale (la regla y los datos de la última medida). No calcula nada: muestra lo que
@@ -29,7 +30,7 @@ export function Personaje({ personaje: p }: { personaje: DatosPersonaje }) {
         />
         {p.explicacion.length > 0 && (
           <details>
-            <summary style={{ minHeight: 44 }}>De dónde sale tu XP</summary>
+            <summary className="pista">¿De dónde sale tu XP?</summary>
             <ul style={lista}>
               {p.explicacion.map((t) => (
                 <li key={t}>{t}</li>
@@ -63,7 +64,7 @@ export function Personaje({ personaje: p }: { personaje: DatosPersonaje }) {
                 aria-label={`${a.nombre}: ${a.puntaje === null ? "sin medir" : `${a.puntaje} de 100`}`}
               />
               <details>
-                <summary style={{ minHeight: 44 }}>De dónde sale {a.nombre}</summary>
+                <summary className="pista">¿De dónde sale medir {a.nombre}?</summary>
                 <p>{a.regla}</p>
                 {a.datos.length > 0 && (
                   <ul style={lista}>

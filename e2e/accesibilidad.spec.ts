@@ -1,4 +1,4 @@
-// REQ-F5-16 · REQ-F1-10 · TST-F5-033 · TST-F5-034 · TASK-F5-03 · REQ-F1-15 · TST-F1-039 · TASK-F5-06
+// REQ-F5-16 · REQ-F1-10 · TST-F5-033 · TST-F5-034 · TASK-F5-03 · REQ-F1-15 · TST-F1-041 · TASK-F5-06
 // [SUPUESTO] No se puede instalar `axe-core`: la revisión automática de accesibilidad es un chequeo propio (roles, nombres
 // accesibles, objetivos de 44 px, contraste AA de lo que se ve en pantalla, foco visible y recorrido solo con teclado).
 import { expect, type Page, test } from "@playwright/test";
@@ -162,7 +162,7 @@ test("TST-F5-034 un valor inválido deja un aviso con el rango válido, ligado a
   expect(await revisar(page), "sesión con error").toEqual([]);
 });
 
-test("TST-F1-039 al pasar de una pantalla a otra con la navegación inferior, el foco queda en el título nuevo y la pestaña lo nombra", async ({
+test("TST-F1-041 al pasar de una pantalla a otra con la navegación inferior, el foco queda en el título nuevo y la pestaña lo nombra", async ({
   page,
 }) => {
   await llegarAlPlan(page);
