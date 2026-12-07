@@ -199,9 +199,39 @@ describe("borrar todo: orden y pestañas congeladas (DES-D2-04)", () => {
     for (const tabla of nueva.tables.filter((t) => t.name !== "meta")) expect(await tabla.count(), tabla.name).toBe(0);
     expect((await nueva.meta.toArray()).map((f) => f.clave).sort()).toEqual(["esquema", "generacion"]);
     expect(await leerGeneracion(nueva)).toBeGreaterThan(generacion);
-    // La conexión de esta pestaña queda usable y el almacenamiento del navegador se limpió en cada intento.
+    // La conexión de esta pestaña queda usable. El almacenamiento del navegador se limpió una vez, en el primer intento: los
+    // reintentos no lo tocan, porque para entonces otra pestaña ya pudo haber guardado ahí datos de una base nueva.
     expect(await db.sesiones.count()).toBe(0);
-    for (const a of e.almacenes) expect(a.clear).toHaveBeenCalledTimes(3);
+    for (const a of e.almacenes) expect(a.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F9-007 un reintento viejo no borra la base que otra pestaña creó y usó después del borrado bloqueado", async () => {
+    await cargarFixture(db);
+    const generacion = await leerGeneracion(db);
+    const colgada = await new Promise<IDBDatabase>((ok, mal) => {
+      const req = indexedDB.open(nombre);
+      req.onsuccess = () => ok(req.result);
+      req.onerror = () => mal(req.error);
+    });
+    const e = entorno();
+    expect(await borrarTodo(db, generacion, e)).toEqual({ estado: "bloqueado" });
+    // La otra pestaña se despierta y suelta la base: el borrado pendiente se completa solo. Al recargar crea una base nueva
+    // y la usa (importa datos).
+    colgada.close();
+    const otra = await abrir();
+    await cargarFixture(otra);
+    const sesiones = await otra.sesiones.count();
+    const generacionOtra = await leerGeneracion(otra);
+    expect(sesiones).toBeGreaterThan(0);
+    // Esta pestaña sigue mostrando "cerrala y probá de nuevo" y reintenta con la generación de antes: no borra nada.
+    await expect(borrarTodo(db, generacion, e)).rejects.toBeInstanceOf(ErrorGeneracion);
+    expect(await otra.sesiones.count()).toBe(sesiones);
+    expect(await leerGeneracion(otra)).toBe(generacionOtra);
+    expect(enviados).toEqual([]);
+    for (const a of e.almacenes) expect(a.clear).toHaveBeenCalledTimes(1);
+    // Y tocar de nuevo tampoco: sigue rechazando sin borrar.
+    await expect(borrarTodo(db, generacion, e)).rejects.toBeInstanceOf(ErrorGeneracion);
+    expect(await otra.sesiones.count()).toBe(sesiones);
   });
 
   it("TST-F9-007 también los limpia cuando el borrado falla después, y el error sigue arriba", async () => {

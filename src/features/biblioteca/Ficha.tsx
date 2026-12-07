@@ -1,6 +1,6 @@
 // REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
 // Ficha de un ejercicio: cómo se hace, errores, cuándo parar y las zonas que carga (DES-F2-01, DES-F2-02).
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { Link } from "wouter";
 import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { MENSAJE_CARGA_MINIMA, MENSAJE_PASO, parsearKg, validarCargaMinima, validarPaso } from "../../data/ajustes";
@@ -129,6 +129,8 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
   const [minima, setMinima] = useState(kgTexto(ajuste?.cargaMinima ?? ejercicio.cargaMinima));
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  // El freno al doble toque va en una ref: el estado no se actualiza entre dos toques del mismo render.
+  const ocupado = useRef(false);
   const [estado, setEstado] = useState<"guardado" | "fallo" | null>(null);
   if (fichaPaso === null) return null;
 
@@ -147,7 +149,8 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
       setError(!p.ok ? MENSAJE_PASO : MENSAJE_CARGA_MINIMA);
       return;
     }
-    if (guardando) return;
+    if (ocupado.current) return;
+    ocupado.current = true;
     setError(null);
     setEstado(null);
     setGuardando(true);
@@ -163,6 +166,7 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
       // Sin detalle del error (DES-D1-05): solo el aviso genérico.
       setEstado("fallo");
     } finally {
+      ocupado.current = false;
       setGuardando(false);
     }
   }
