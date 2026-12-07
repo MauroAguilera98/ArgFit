@@ -288,11 +288,16 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     fireEvent.click(confirmar);
     expect(alTerminarAntes).toHaveBeenCalledTimes(1);
     expect(confirmar).toHaveAttribute("aria-busy", "true");
-    fallar(new Error("x"));
-    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo terminar la pausa");
-    expect(screen.getByRole("button", { name: "Terminar la pausa" })).not.toHaveAttribute("aria-busy");
-    // Al cerrar el aviso, el error viejo no queda a la vista.
+    // Con el guardado en curso, "Seguir en pausa" no cierra el aviso.
     fireEvent.click(screen.getByRole("button", { name: "Seguir en pausa" }));
+    expect(screen.getByRole("button", { name: "Terminar la pausa" })).toBeInTheDocument();
+    fallar(new Error("x"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo cambiar la pausa");
+    // El aviso se cierra y la persona decide de nuevo con lo que la pantalla muestre.
+    expect(screen.queryByRole("button", { name: "Terminar la pausa" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Pausas" })).toHaveFocus();
+    // Al volver a abrir el aviso, el error viejo no queda a la vista.
+    fireEvent.click(screen.getByRole("button", { name: "Terminar pausa" }));
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

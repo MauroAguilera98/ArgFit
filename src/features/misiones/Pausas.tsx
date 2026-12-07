@@ -60,10 +60,13 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
     setErrorTerminar(false);
     try {
       await alTerminarAntes(id);
+      setPorTerminar(null);
       // La fila cambia o desaparece: el foco va al título de la tarjeta, no al botón que se va.
       titulo.current?.focus();
-      setPorTerminar(null);
     } catch {
+      // También si la semana cambió con la pantalla abierta: el aviso se cierra y la pantalla muestra lo que vale ahora.
+      setPorTerminar(null);
+      titulo.current?.focus();
       setErrorTerminar(true);
     } finally {
       frenoTerminar.current = false;
@@ -113,7 +116,15 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
                     >
                       Terminar la pausa
                     </button>{" "}
-                    <button type="button" style={boton} onClick={() => cerrarAviso(p.id)}>
+                    <button
+                      type="button"
+                      style={boton}
+                      aria-disabled={terminando ? "true" : undefined}
+                      onClick={() => {
+                        // Con el guardado en curso ya no se puede seguir en pausa: no se cierra el aviso.
+                        if (!frenoTerminar.current) cerrarAviso(p.id);
+                      }}
+                    >
                       Seguir en pausa
                     </button>
                   </div>
@@ -134,7 +145,7 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
           ))}
         </ul>
       )}
-      {errorTerminar && <p role="alert">No se pudo terminar la pausa. Probá de nuevo.</p>}
+      {errorTerminar && <p role="alert">No se pudo cambiar la pausa. Revisala y probá de nuevo.</p>}
       <form
         onSubmit={async (e) => {
           e.preventDefault();

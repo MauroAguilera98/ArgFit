@@ -14,6 +14,7 @@ import {
   guardarPausa,
   leerAvisos,
   leerHechos,
+  MOTIVO_CAMBIO_DE_SEMANA,
   marcarMision,
   terminarPausa,
 } from "./progreso";
@@ -383,6 +384,20 @@ describe("terminar una pausa (REQ-F8-06, D97)", () => {
       MARTES,
     );
     expect(await db.pausas.get("c")).toBeDefined();
+  });
+
+  it("TST-F8-029 si la semana cambió desde que la pantalla ofreció terminar o cancelar, no toca nada y lo dice", async () => {
+    // El domingo la pantalla ofrecía "Cancelar pausa" (sin aviso) para una pausa que empieza el lunes 30.
+    const futura = { id: "f", semanaDesde: "2026-11-30", semanaHasta: "2026-12-07", motivo: "", terminoAntes: false };
+    await db.pausas.put(futura);
+    await expect(terminarPausa(db, generacion, "f", MARTES, "2026-11-23")).rejects.toMatchObject({
+      name: "ErrorPausa",
+      motivo: MOTIVO_CAMBIO_DE_SEMANA,
+    });
+    expect(await db.pausas.toArray()).toEqual([futura]);
+    // Con la semana que corresponde, sí.
+    await terminarPausa(db, generacion, "f", MARTES, "2026-11-30");
+    expect(await db.pausas.count()).toBe(0);
   });
 
   it("TST-F8-029 terminar una pausa que ya pasó o que no existe no cambia nada", async () => {
