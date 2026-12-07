@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05 · REQ-F1-01 · TST-F1-032 · TST-F1-048 · TASK-F1-05
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05 · REQ-F1-01 · TST-F1-032 · TST-F1-048 · TASK-F1-05 · TST-F9-024 · TST-F9-026 · TASK-F9-04
 import { type Download, expect, type Page, test } from "@playwright/test";
 
 test.use({ viewport: { width: 360, height: 740 } });
@@ -46,7 +46,7 @@ const filasPorTabla = (page: Page) =>
       }),
   );
 
-test("TST-F9-001 TST-F9-002 exportar son 3 toques desde la pantalla principal, con el aviso de datos de salud, y cancelar no genera archivo", async ({
+test("TST-F9-001 TST-F9-002 TST-F9-024 exportar son 3 toques desde la pantalla principal, con el aviso de datos de salud, y cancelar no genera archivo", async ({
   page,
 }) => {
   await conPerfil(page);
@@ -71,7 +71,45 @@ test("TST-F9-001 TST-F9-002 exportar son 3 toques desde la pantalla principal, c
   };
   expect(contenido).toMatchObject({ formato: "argfit", esquema: 1 });
   expect(contenido.datos.perfil).toHaveLength(1);
-  await expect(page.getByRole("status")).toContainText("Listo");
+  // D75: la confirmación lleva el nombre real del archivo y vuelve a Mis datos.
+  const exportado = page.getByRole("status").filter({ hasText: "Datos exportados" });
+  await expect(exportado).toContainText(archivo.suggestedFilename());
+  await exportado.getByRole("button", { name: "Volver a Mis datos" }).click();
+  await expect(page.getByText("Datos exportados")).toHaveCount(0);
+});
+
+/** Elige en "Importar" un archivo cortado a la mitad, armado en el navegador (sin archivos ni datos reales). */
+const elegirArchivoRoto = (page: Page) =>
+  page.getByLabel("Importar un archivo de ArgFit").evaluate((entrada: HTMLInputElement) => {
+    const lista = new DataTransfer();
+    lista.items.add(new File(['{"formato":"argfit","esq'], "roto.json", { type: "application/json" }));
+    entrada.files = lista.files;
+    entrada.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+test("TST-F9-026 TST-F9-004 un archivo inválido se rechaza sin tocar los datos y ofrece elegir otro o cancelar", async ({
+  page,
+}) => {
+  // Datos de prueba aislados: el contexto de Playwright arranca vacío y el archivo es un texto cortado, sin datos reales.
+  await conPerfil(page);
+  const antes = await filasPorTabla(page);
+  await page.getByRole("link", { name: "Mis datos" }).click();
+  await elegirArchivoRoto(page);
+  await expect(page.getByRole("alert")).toContainText("incompleto");
+  await expect(page.getByRole("alert")).toContainText("No cambiamos tus datos");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByText("Datos exportados")).toHaveCount(0);
+  expect(await filasPorTabla(page)).toEqual(antes);
+
+  // "Elegir otro archivo" vuelve a abrir el selector del sistema.
+  const selector = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Elegir otro archivo" }).click();
+  expect((await selector).isMultiple()).toBe(false);
+  await elegirArchivoRoto(page);
+  await expect(page.getByRole("alert")).toContainText("incompleto");
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(await filasPorTabla(page)).toEqual(antes);
 });
 
 test("TST-F9-003 importar el propio archivo reemplaza todo con una confirmación y deja los mismos datos", async ({
