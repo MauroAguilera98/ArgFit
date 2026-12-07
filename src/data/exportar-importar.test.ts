@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-080 · TASK-F4-13
+// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -180,7 +180,7 @@ describe("exportar (DES-D2-04)", () => {
 });
 
 describe("ida y vuelta después de eliminar una rutina (REQ-F4-25)", () => {
-  it("TST-F4-080 eliminar una rutina que no es la activa deja sus versiones y el archivo exportado se importa igual", async () => {
+  it("TST-F4-082 eliminar una rutina que no es la activa deja sus versiones y el archivo exportado se importa igual", async () => {
     await importarTexto(db, FIXTURE);
     const propia = (await db.rutinas.toArray()).find((r) => r.origen === "propia");
     if (propia === undefined) throw new Error("el fixture trae una rutina propia");
@@ -235,7 +235,7 @@ describe("plan vigente y versiones sin rutina al importar (REQ-F4-25)", () => {
   };
   const HUERFANA = { codigo: "ARGFIT-D2-REFERENCIA", tabla: "versionesRutina", id: "v-huerfana", campo: "rutinaId" };
 
-  it("TST-F4-080 con dos planes del mismo `desde` rige el de id mayor, como en la app: solo su versión necesita la rutina", async () => {
+  it("TST-F4-082 con dos planes del mismo `desde` rige el de id mayor, como en la app: solo su versión necesita la rutina", async () => {
     const vigenteHuerfana = conPlanes([
       { id: "p-a", desde: D_NUEVO, huerfana: false },
       { id: "p-b", desde: D_NUEVO, huerfana: true },
@@ -252,7 +252,7 @@ describe("plan vigente y versiones sin rutina al importar (REQ-F4-25)", () => {
     expect((await leerRutinaVigente(db))?.plan.id).toBe("p-b");
   });
 
-  it("TST-F4-080 con planes de `desde` distintos, la versión sin rutina se acepta en el plan viejo y se rechaza en el vigente", async () => {
+  it("TST-F4-082 con planes de `desde` distintos, la versión sin rutina se acepta en el plan viejo y se rechaza en el vigente", async () => {
     // El id del vigente es el menor: lo que decide es `desde`, no el id.
     const viejo = conPlanes([
       { id: "z-viejo", desde: D_VIEJO, huerfana: true },
@@ -269,7 +269,7 @@ describe("plan vigente y versiones sin rutina al importar (REQ-F4-25)", () => {
     expect(rechazoDe(vigente)).toMatchObject(HUERFANA);
   });
 
-  it("TST-F4-080 un plan que ya no rige y apunta a la versión de una rutina eliminada sale en el archivo y vuelve igual", async () => {
+  it("TST-F4-082 un plan que ya no rige y apunta a la versión de una rutina eliminada sale en el archivo y vuelve igual", async () => {
     await importarTexto(db, FIXTURE);
     const gen = await leerGeneracion(db);
     const noviembre = (d: number): number => new Date(2026, 10, d, 10).getTime();

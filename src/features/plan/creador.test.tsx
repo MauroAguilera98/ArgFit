@@ -1,4 +1,4 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F4-25 · TST-F4-078 · TST-F4-079 · TST-F4-080 · TST-F4-081 · TASK-F4-13
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -669,7 +669,7 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     return screen.getByRole("menu", { name: `Acciones de ${nombre}` });
   };
 
-  it("TST-F4-078 'Duplicar' pide la copia de esa rutina, anuncia 'Se creó <nombre> (copia)' y no la vuelve activa", async () => {
+  it("TST-F4-080 'Duplicar' pide la copia de esa rutina, anuncia 'Se creó <nombre> (copia)' y no la vuelve activa", async () => {
     const { alDuplicar, alEmpezar } = montarMenu();
     const boton = botonMenu("Torso y pierna");
     expect(boton).toHaveAttribute("aria-haspopup", "menu");
@@ -685,14 +685,14 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     expect(alEmpezar).not.toHaveBeenCalled();
   });
 
-  it("TST-F4-078 si duplicar falla se avisa con el mensaje de guardado y no se anuncia ninguna copia", async () => {
+  it("TST-F4-080 si duplicar falla se avisa con el mensaje de guardado y no se anuncia ninguna copia", async () => {
     montarMenu({ alDuplicar: async () => Promise.reject(new Error("x")) });
     fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Duplicar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("TST-F4-079 el menú de la rutina activa trae 'Duplicar' y no 'Eliminar'; el de otra trae los dos", () => {
+  it("TST-F4-081 el menú de la rutina activa trae 'Duplicar' y no 'Eliminar'; el de otra trae los dos", () => {
     montarMenu();
     const activa = abrirMenu("Torso y pierna");
     expect(
@@ -710,7 +710,7 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     ).toEqual(["Duplicar", "Eliminar"]);
   });
 
-  it("TST-F4-079 Escape cierra el menú y devuelve el foco a su botón; las flechas recorren las opciones", () => {
+  it("TST-F4-081 Escape cierra el menú y devuelve el foco a su botón; las flechas recorren las opciones", () => {
     montarMenu();
     const menu = abrirMenu("Cuerpo completo");
     fireEvent.keyDown(menu, { key: "ArrowDown" });
@@ -723,7 +723,7 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     expect(botonMenu("Cuerpo completo")).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("TST-F4-080 'Eliminar' pide confirmación con Cancelar enfocado; al confirmar elimina esa rutina y el foco vuelve al título", async () => {
+  it("TST-F4-082 'Eliminar' pide confirmación con Cancelar enfocado; al confirmar elimina esa rutina y el foco vuelve al título", async () => {
     const { alEliminar } = montarMenu();
     fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
     const aviso = screen.getByRole("alertdialog", { name: "¿Eliminar Cuerpo completo?" });
@@ -739,7 +739,7 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     expect(alEliminar).toHaveBeenCalledTimes(1);
   });
 
-  it("TST-F4-080 si eliminar falla se avisa con el mensaje de guardado y el aviso sigue abierto", async () => {
+  it("TST-F4-082 si eliminar falla se avisa con el mensaje de guardado y el aviso sigue abierto", async () => {
     montarMenu({ alEliminar: async () => Promise.reject(new Error("x")) });
     fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
     fireEvent.click(screen.getByRole("button", { name: "Eliminar rutina" }));
@@ -747,7 +747,7 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
 
-  it("TST-F4-081 'Cancelar' (o Escape) cierra el aviso sin eliminar nada y la rutina sigue en la lista", () => {
+  it("TST-F4-083 'Cancelar' (o Escape) cierra el aviso sin eliminar nada y la rutina sigue en la lista", () => {
     const { alEliminar } = montarMenu();
     fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
@@ -761,7 +761,7 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("TST-F4-079 el botón de más acciones mide al menos 44 px y 'Eliminar' del menú usa el color de peligro", () => {
+  it("TST-F4-081 el botón de más acciones mide al menos 44 px y 'Eliminar' del menú usa el color de peligro", () => {
     // Con la hoja de estilos de la app puesta, lo que se mide es el estilo calculado de los botones de verdad.
     const hoja = document.createElement("style");
     hoja.textContent = css;
@@ -785,7 +785,7 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     }
   });
 
-  it("TST-F4-080 con el aviso abierto el resto de la pantalla queda inerte, también 'Empezar' de esa misma rutina", () => {
+  it("TST-F4-082 con el aviso abierto el resto de la pantalla queda inerte, también 'Empezar' de esa misma rutina", () => {
     montarMenu();
     fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
     const aviso = screen.getByRole("alertdialog");
@@ -799,7 +799,7 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     expect(document.querySelector("[inert]")).toBeNull();
   });
 
-  it("TST-F4-080 mientras se elimina, 'Cancelar' queda deshabilitado y Escape no cierra el aviso", async () => {
+  it("TST-F4-082 mientras se elimina, 'Cancelar' queda deshabilitado y Escape no cierra el aviso", async () => {
     let terminar: () => void = () => undefined;
     const { alEliminar } = montarMenu({
       alEliminar: () =>
@@ -819,7 +819,7 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     expect(alEliminar).toHaveBeenCalledTimes(1);
   });
 
-  it("TST-F4-079 si al confirmar la rutina ya es el plan activo, lo dice, cierra el aviso y el foco vuelve a su botón", async () => {
+  it("TST-F4-081 si al confirmar la rutina ya es el plan activo, lo dice, cierra el aviso y el foco vuelve a su botón", async () => {
     montarMenu({ alEliminar: async () => Promise.reject(new RangeError("ARGFIT-F4-RUTINA-ACTIVA")) });
     fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
     fireEvent.click(screen.getByRole("button", { name: "Eliminar rutina" }));
@@ -829,7 +829,7 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("TST-F4-080 si al confirmar la rutina ya no existe, lo dice y cierra el aviso", async () => {
+  it("TST-F4-082 si al confirmar la rutina ya no existe, lo dice y cierra el aviso", async () => {
     montarMenu({ alEliminar: async () => Promise.reject(new RangeError("ARGFIT-F4-RUTINA-ELIMINADA")) });
     fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Eliminar" }));
     fireEvent.click(screen.getByRole("button", { name: "Eliminar rutina" }));
@@ -838,7 +838,7 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     expect(document.activeElement).not.toBe(document.body);
   });
 
-  it("TST-F4-080 si otra pestaña elimina la rutina con el aviso abierto, el aviso se cierra, lo dice y el foco va al título", () => {
+  it("TST-F4-082 si otra pestaña elimina la rutina con el aviso abierto, el aviso se cierra, lo dice y el foco va al título", () => {
     const props = {
       alEmpezar: vi.fn(),
       alDuplicar: vi.fn(async () => "x"),
@@ -863,7 +863,7 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     expect(props.alEliminar).not.toHaveBeenCalled();
   });
 
-  it("TST-F4-080 un doble clic real (dos clics antes de que la pantalla se vuelva a pintar) escribe una sola vez", async () => {
+  it("TST-F4-082 un doble clic real (dos clics antes de que la pantalla se vuelva a pintar) escribe una sola vez", async () => {
     const pendiente = () => new Promise<never>(() => undefined);
     /** Los clics de un doble clic del navegador, sin que React pinte entre uno y otro. */
     const dobleClic = (el: HTMLElement) =>
@@ -950,7 +950,7 @@ describe("editar una rutina que otra pestaña eliminó (REQ-F4-25)", () => {
       };
     });
 
-  it("TST-F4-080 al guardar, si la rutina ya no existe, el editor lo dice y no la recrea ni la vuelve el plan activo", async () => {
+  it("TST-F4-082 al guardar, si la rutina ya no existe, el editor lo dice y no la recrea ni la vuelve el plan activo", async () => {
     const base = await abrirEditor();
     try {
       const planes = await base.db.plan.toArray();
@@ -968,7 +968,7 @@ describe("editar una rutina que otra pestaña eliminó (REQ-F4-25)", () => {
     }
   });
 
-  it("TST-F4-080 si la lista deja de traer la rutina que se edita, el editor dice que ya no existe", async () => {
+  it("TST-F4-082 si la lista deja de traer la rutina que se edita, el editor dice que ya no existe", async () => {
     const base = await abrirEditor();
     try {
       await eliminarRutina(base.db, base.generacion, "r-otra");

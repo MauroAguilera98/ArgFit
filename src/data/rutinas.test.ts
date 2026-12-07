@@ -1,4 +1,4 @@
-// REQ-F4-25 · TST-F4-078 · TST-F4-079 · TST-F4-080 · TASK-F4-13
+// REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TASK-F4-13
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-055 · TST-F4-062 · TST-F4-063 · TASK-F4-10
 // REQ-F4-03 · REQ-F4-07 · TST-F4-005 · TST-F4-006 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-022 · TASK-F4-03
 import "fake-indexeddb/auto";
@@ -720,7 +720,7 @@ describe("duplicar y eliminar una rutina (REQ-F4-25)", () => {
     await empezar("completo", "p-empezar", cuando);
   };
 
-  it("TST-F4-078 'Duplicar' crea '<nombre> (copia)' con los mismos 4 días y 6 ejercicios y no cambia el plan activo", async () => {
+  it("TST-F4-080 'Duplicar' crea '<nombre> (copia)' con los mismos 4 días y 6 ejercicios y no cambia el plan activo", async () => {
     await guardar("completo", "Cuerpo completo", completo, NOV(4));
     await guardar("torso", "Torso y pierna", torso, NOV(5));
     const planes = await db.plan.toArray();
@@ -744,7 +744,7 @@ describe("duplicar y eliminar una rutina (REQ-F4-25)", () => {
     expect(await db.versionesRutina.get("v-torso")).toEqual(original);
   });
 
-  it("TST-F4-078 un doble toque con los mismos ids escribe una sola copia; la copia no comparte objetos con la original", async () => {
+  it("TST-F4-080 un doble toque con los mismos ids escribe una sola copia; la copia no comparte objetos con la original", async () => {
     await guardar("torso", "Torso y pierna", torso, NOV(5));
     const entrada = { rutinaId: "torso", nuevaRutinaId: "copia", versionId: "v-copia", ahora: NOV(6) };
     await Promise.all([duplicarRutina(db, gen, entrada), duplicarRutina(db, gen, entrada)]);
@@ -753,14 +753,14 @@ describe("duplicar y eliminar una rutina (REQ-F4-25)", () => {
     expect(await db.plan.count()).toBe(1);
   });
 
-  it("TST-F4-078 un nombre largo se acorta para que la copia entre en el máximo y se pueda guardar", async () => {
+  it("TST-F4-080 un nombre largo se acorta para que la copia entre en el máximo y se pueda guardar", async () => {
     const largo = "x".repeat(60);
     expect(nombreDeCopia(largo).endsWith(SUFIJO_COPIA)).toBe(true);
     expect(validarRutinaPropia({ nombre: nombreDeCopia(largo), dias: torso }).ok).toBe(true);
     expect(nombreDeCopia("  Corta  ")).toBe("Corta (copia)");
   });
 
-  it("TST-F4-078 no se duplica una plantilla ni una rutina que no existe, y nada se escribe", async () => {
+  it("TST-F4-080 no se duplica una plantilla ni una rutina que no existe, y nada se escribe", async () => {
     await db.rutinas.put({ id: "plantilla-x", nombre: "Plantilla", origen: "plantilla" });
     await db.versionesRutina.put({ id: "vx", rutinaId: "plantilla-x", creadaEn: 1, dias: completo });
     for (const rutinaId of ["plantilla-x", "no-existe"])
@@ -771,7 +771,7 @@ describe("duplicar y eliminar una rutina (REQ-F4-25)", () => {
     expect(await db.versionesRutina.count()).toBe(1);
   });
 
-  it("TST-F4-079 la rutina del plan activo no se elimina: se rechaza con un error claro y no cambia nada", async () => {
+  it("TST-F4-081 la rutina del plan activo no se elimina: se rechaza con un error claro y no cambia nada", async () => {
     await conHistoria(NOV(18));
     const antes = { ...(await intactas()), rutinas: await db.rutinas.toArray(), planes: await db.plan.toArray() };
     await expect(eliminarRutina(db, gen, "completo")).rejects.toThrow(/ARGFIT-F4-RUTINA-ACTIVA/);
@@ -780,7 +780,7 @@ describe("duplicar y eliminar una rutina (REQ-F4-25)", () => {
     );
   });
 
-  it("TST-F4-080 eliminar una rutina que no es la activa la saca de Mis rutinas y deja sesiones, series y plan activo iguales", async () => {
+  it("TST-F4-082 eliminar una rutina que no es la activa la saca de Mis rutinas y deja sesiones, series y plan activo iguales", async () => {
     await conHistoria(NOV(18));
     const antes = await intactas();
     const semanas = await planificadas();
@@ -796,7 +796,7 @@ describe("duplicar y eliminar una rutina (REQ-F4-25)", () => {
     expect(await planificadas()).toEqual(semanas);
   });
 
-  it("TST-F4-080 un plan de la rutina que nunca rigió un lunes se quita; las semanas planificadas no cambian", async () => {
+  it("TST-F4-082 un plan de la rutina que nunca rigió un lunes se quita; las semanas planificadas no cambian", async () => {
     await conHistoria(NOV(8));
     const antes = await intactas();
     const semanas = await planificadas();
@@ -807,7 +807,7 @@ describe("duplicar y eliminar una rutina (REQ-F4-25)", () => {
     expect(await planificadas()).toEqual(semanas);
   });
 
-  it("TST-F4-080 un doble toque en eliminar no falla y una generación vieja no borra nada", async () => {
+  it("TST-F4-082 un doble toque en eliminar no falla y una generación vieja no borra nada", async () => {
     await conHistoria(NOV(18));
     await expect(eliminarRutina(db, gen + 1, "torso")).rejects.toBeInstanceOf(ErrorGeneracion);
     expect(await db.rutinas.get("torso")).toBeDefined();
@@ -816,7 +816,7 @@ describe("duplicar y eliminar una rutina (REQ-F4-25)", () => {
     await expect(eliminarRutina(db, gen, "plantilla-ninguna")).resolves.toBeUndefined();
   });
 
-  it("TST-F4-080 una rutina eliminada no se puede empezar y su copia previa sigue entera", async () => {
+  it("TST-F4-082 una rutina eliminada no se puede empezar y su copia previa sigue entera", async () => {
     await conHistoria(NOV(18));
     await duplicarRutina(db, gen, { rutinaId: "torso", nuevaRutinaId: "copia", versionId: "v-copia", ahora: NOV(19) });
     await eliminarRutina(db, gen, "torso");
@@ -824,7 +824,7 @@ describe("duplicar y eliminar una rutina (REQ-F4-25)", () => {
     expect((await leerRutinasPropias(db)).find((r) => r.rutina.id === "copia")?.version.dias).toEqual(torso);
   });
 
-  it("TST-F4-080 editar una rutina que otra pestaña eliminó se rechaza con un error claro y no escribe nada", async () => {
+  it("TST-F4-082 editar una rutina que otra pestaña eliminó se rechaza con un error claro y no escribe nada", async () => {
     await conHistoria(NOV(18));
     await eliminarRutina(db, gen, "torso");
     const antes = {
@@ -854,7 +854,7 @@ describe("duplicar y eliminar una rutina (REQ-F4-25)", () => {
     expect((await leerRutinaVigente(db))?.rutina.id).toBe("completo");
   });
 
-  it("TST-F4-080 con la rutina todavía guardada, editarla con editaExistente se guarda igual que antes", async () => {
+  it("TST-F4-082 con la rutina todavía guardada, editarla con editaExistente se guarda igual que antes", async () => {
     await conHistoria(NOV(18));
     const planes = await db.plan.toArray();
     await guardarRutina(db, gen, {
@@ -872,7 +872,7 @@ describe("duplicar y eliminar una rutina (REQ-F4-25)", () => {
     expect(await db.plan.toArray()).toEqual(planes);
   });
 
-  it("TST-F4-080 eliminar desde la pantalla una rutina que ya no existe se rechaza con un error claro; sin la opción, no falla", async () => {
+  it("TST-F4-082 eliminar desde la pantalla una rutina que ya no existe se rechaza con un error claro; sin la opción, no falla", async () => {
     await conHistoria(NOV(18));
     await eliminarRutina(db, gen, "torso");
     const planes = await db.plan.toArray();

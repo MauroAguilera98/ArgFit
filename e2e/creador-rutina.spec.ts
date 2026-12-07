@@ -1,4 +1,4 @@
-// REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-078 · TST-F4-079 · TST-F4-080 · TST-F4-081 · TASK-F4-13
+// REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
 
@@ -108,7 +108,7 @@ test("TST-F4-054 'Empezar' en otra rutina la vuelve el plan activo y las sesione
   expect(planes.at(-1)?.diasMovilidad).toBeUndefined();
 });
 
-test("TST-F4-078 TST-F4-079 TST-F4-080 TST-F4-081 duplicar una rutina y eliminar la copia con confirmación sin tocar sesiones ni el plan activo", async ({
+test("TST-F4-080 TST-F4-081 TST-F4-082 TST-F4-083 duplicar una rutina y eliminar la copia con confirmación sin tocar sesiones ni el plan activo", async ({
   page,
 }) => {
   await llegarAlPlan(page);

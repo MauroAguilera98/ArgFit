@@ -1,4 +1,4 @@
-// REQ-F4-08 · REQ-F4-19 · REQ-F4-21 · TST-F4-054 · TST-F4-055 · TASK-F4-10 · REQ-F4-25 · TST-F4-078 · TST-F4-079 · TST-F4-080 · TST-F4-081 · TASK-F4-13 · DES-D4-18
+// REQ-F4-08 · REQ-F4-19 · REQ-F4-21 · TST-F4-054 · TST-F4-055 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
 // Mis rutinas (DES-F4-07): cada rutina propia guardada con su nombre, sus días y hasta 3 grupos principales; la activa va
 // marcada y no ofrece "Empezar". La UI muestra y pide: los grupos salen de `domain/creadorRutina.ts`.
 // Menú de la tarjeta (DES-D4-18): "Duplicar" y, si no es la activa, "Eliminar" con confirmación. Mientras el aviso está
