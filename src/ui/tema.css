@@ -2410,6 +2410,7 @@ section.aviso-eliminar {
 
 section.aviso-eliminar h3 {
   margin: 0 0 4px;
+}
 
 /* TASK-F2-06 · DES-D4-19: biblioteca sin resultados (la tarjeta `section[role="status"]` ya existe). */
 .biblioteca-vacia {
