@@ -669,7 +669,12 @@ describe("importar (DES-D2-04)", () => {
       (a) => {
         (a.datos.ejerciciosPropios?.[1] as Record<string, unknown>).zonasCargaAlta = ["lumbar "];
       },
-      { codigo: "ARGFIT-D2-RANGO", tabla: "ejerciciosPropios", campo: "zonasCargaAlta" },
+      {
+        codigo: "ARGFIT-D2-RANGO",
+        tabla: "ejerciciosPropios",
+        id: "0121025a-b1ed-40be-a58f-d769de2a5dac",
+        campo: "zonasCargaAlta",
+      },
     ],
     [
       "'ninguna' mezclada con una zona sensible",

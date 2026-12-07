@@ -322,7 +322,7 @@ function validarRangosV1(datos: DatosPorTabla): void {
   for (const e of datos.ejerciciosPropios as { id: string; paso: number; zonasCargaAlta: string[] }[]) {
     // Paso de 0,25 a 5 kg en centésimas (PAR-40, REQ-F2-06).
     if (!enteroEntre(e.paso, 25, 500)) rango("ejerciciosPropios", e.id, "paso");
-    // D92: las zonas de carga alta son las que la app guarda (`guardarEjercicioPropio`): solo "ninguna", o zonas de
+    // D92: las zonas de carga alta son las que la app guarda (`guardarPropio`): solo "ninguna", o zonas de
     // la biblioteca; nunca vacías. Con otro texto el ejercicio no se marcaría para quien tiene esa zona sensible.
     if (!zonasPropioValidas(e.zonasCargaAlta)) rango("ejerciciosPropios", e.id, "zonasCargaAlta");
   }
