@@ -6,6 +6,8 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-07: D99 (TASK-D4-26, lote 39): Mauro eligió incluir en la app las ilustraciones de fuente abierta de los demás ejercicios y subir PAR-72 a 1,2 MB, en vez de descargarlas aparte. Entran 37 ejercicios de fuerza más (63 de 78 con dibujo abierto; 124 SVG, 1.068 KB en total). El PR #65 (D98, los 26 básicos) ya está en main. Sin dibujo abierto: 15 de fuerza (por técnica, variante distinta, peso o porque el conjunto no los trae) y toda la movilidad y postura. Para decidir Mauro: "Curl con barra recta" usa un dibujo con barra EZ.
+
 - 2026-12-07: D98 (TASK-D4-25, lote 38): Mauro acepta ilustraciones con licencia CC BY-SA 4.0 y pide incluir en la app las de 3 ejercicios básicos por grupo muscular; el resto se descargará aparte. Entraron 26 ejercicios (50 SVG de Everkinetic y Workout Guide, 353 KB; tope de PAR-72: 600 KB), con crédito en la ficha y en "Sobre la app". Investigación: https://claude.ai/artifact/Ha5wrEfg3szd46Xom8LKmw. Para decidir Mauro: la lista de básicos, si le gustan los dibujos y la descarga aparte del resto (cambia DES-D1-04 y DES-D1-05). Cobertura medida del conjunto: 71 de 78 de fuerza por nombre; movilidad y postura, unos 15 de 84.
 
 - 2026-12-07: PR #37 mergeado (D73, TASK-F5-06, crítica): al cambiar de pantalla el foco va al título y la pestaña la nombra (REQ-F1-15), foco atrapado en el aviso del tope semanal y en el panel de ejercicios en celular, botón ocupado al guardar. Mauro dio el OK a los PR listos y pidió dejar como `[SUPUESTO]`, para charlar después, lo que no esté del todo claro: la lista está en §2.
