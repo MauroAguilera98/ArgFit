@@ -6,6 +6,8 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-07: TASK-F3-05 (lote 54, D106 `[SUPUESTO]`): las consignas del test de movilidad nombran la compensación a evitar, el test dice cómo medir (filmarse o pedir ayuda) y el chequeo de postura aclara que es una referencia y no un diagnóstico. Sin cambios en cortes ni datos. Para decidir Mauro: sacar el ítem de pelvis, dónde va el palo en el giro sentado (cambia los cortes) y mostrar la diferencia entre lados en tobillos.
+
 - 2026-12-07: TASK-F4-16 (lote 53, D105 `[SUPUESTO]`): el calentamiento antes de fuerza toma primero los ejercicios dinámicos de cada zona (`DINAMICOS_DE_ZONA` en `src/domain/calentamiento.ts`); los estiramientos sostenidos quedan para el cierre y las sesiones de movilidad. Mauro revisa la lista. Sigue de la revisión de contenido: textos de los tests, series de aproximación, bisagra para principiantes y salto mínimo de carga.
 
 - 2026-12-07: TASK-F2-07 (lote 52): revisión de contenido con mirada de entrenador y de movilidad y postura (informe: https://claude.ai/artifact/EsZY8kmjNs2C6RHZdQuLZ8). Entraron 35 precisiones de técnica en pasos y errores de 30 fichas. Esperan a Mauro: progresión trabada en mancuernas y máquinas (PAR-30 y 32), calentamiento solo dinámico, series de aproximación, bisagra para principiantes, control de compensaciones en los tests, ítem de pelvis y 4 textos (EJ-001, 006, 081 y 151). Los 29 dibujos a corregir van por el hilo de imágenes.

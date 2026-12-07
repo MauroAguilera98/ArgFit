@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -9,7 +9,7 @@ import { AVISO_SIN_TEST, armarCalentamiento } from "../../domain/calentamiento";
 import type { TestFisico } from "../../domain/tipos";
 import css from "../../ui/tema.css?inline";
 import { Resultado } from "./Resultado";
-import { MENSAJE_ELEGIR, TestMovilidad } from "./TestMovilidad";
+import { MENSAJE_ELEGIR, NOTA_DEL_TEST, TestMovilidad } from "./TestMovilidad";
 import { TestPostura } from "./TestPostura";
 
 afterEach(cleanup);
@@ -54,6 +54,19 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
       if (b.classList.contains("medicion-puntaje")) continue;
       expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
     }
+  });
+
+  it("TST-F3-027 el test de movilidad dice cómo medir sin compensar y el chequeo de postura aclara que no es un diagnóstico", () => {
+    render(<TestMovilidad test={null} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    expect(screen.getByText(NOTA_DEL_TEST.movilidad)).toBeInTheDocument();
+    expect(NOTA_DEL_TEST.movilidad).toMatch(/sin compensar/);
+    cleanup();
+    render(<TestPostura test={null} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    expect(screen.getByText(NOTA_DEL_TEST.postura)).toBeInTheDocument();
+    expect(NOTA_DEL_TEST.postura).toMatch(/ni es un diagnóstico/);
+    cleanup();
+    // Cada consigna de movilidad nombra al menos una compensación a evitar.
+    for (const p of PRUEBAS_MOVILIDAD) expect(p.consigna, p.clave).toMatch(/ sin | ni /);
   });
 
   it("TST-F3-001 cada una de las 10 mediciones de movilidad muestra su imagen guía, con la consigna como nombre", () => {

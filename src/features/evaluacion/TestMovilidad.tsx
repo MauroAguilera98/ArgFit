@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-002 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-018 · TST-F3-025 · TST-F3-026 · TASK-F3-01 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-002 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-018 · TST-F3-025 · TST-F3-026 · TASK-F3-01 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05
 // Recorrido de un test por mediciones (DES-F3-01): una pantalla por medición con la imagen guía, los puntajes como botones
 // de 44 px y el recordatorio de parar ante dolor. Cada "Seguir" guarda esa medición; al volver se retoma en la primera sin
 // valor. Se puede saltear una pantalla o terminar después: ningún test es obligatorio.
@@ -11,6 +11,13 @@ import { IlustracionEjercicio } from "../../ui/figura/Figura";
 import { boton, pantalla } from "../estilos";
 
 export const RECORDATORIO_DOLOR = "Si duele, pará y marcá hasta donde llegaste";
+/** Cómo tomar la medida y para qué sirve (D106). [SUPUESTO] textos de la revisión de contenido, a confirmar por Mauro. */
+export const NOTA_DEL_TEST: Readonly<Record<"movilidad" | "postura", string>> = {
+  movilidad:
+    "Para estimar mejor el ángulo, filmate de costado o pedile a alguien que mire. Anotá hasta donde llegás sin compensar con otra parte del cuerpo.",
+  postura:
+    "Es una referencia para elegir ejercicios y ver cómo cambiás con el tiempo: no hay una única postura correcta ni es un diagnóstico.",
+};
 export const MENSAJE_ELEGIR = "Elegí un puntaje o marcá que no la hiciste (Saltear esta).";
 
 export type PropsRecorrido = {
@@ -78,6 +85,7 @@ export function Recorrido({ titulo, tipo, pruebas, test, alMedir, alTerminar, al
       <p aria-live="polite">
         Medición {numero} de {pruebas.length}
       </p>
+      <p>{NOTA_DEL_TEST[tipo]}</p>
       <div
         className="barra-pregunta"
         role="progressbar"
