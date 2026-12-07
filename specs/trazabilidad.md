@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 168 REQ · 90 DES · 496 TST (465 con test en el código) · 137 TASK.
+Totales: 169 REQ · 91 DES · 500 TST (465 con test en el código) · 138 TASK.
 
 ## Por requisito
 
@@ -102,6 +102,7 @@ Totales: 168 REQ · 90 DES · 496 TST (465 con test en el código) · 137 TASK.
 | REQ-F4-24 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-14, DES-D4-24 | TST-F4-076, TST-F4-077, TST-F4-092, TST-F4-088 | TASK-F4-12, TASK-F4-14, TASK-F4-15 |
 | REQ-F4-25 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-18 | TST-F4-080, TST-F4-081, TST-F4-082, TST-F4-083 | TASK-F4-13 |
 | REQ-F4-26 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-24 | TST-F4-089, TST-F4-090 | TASK-F4-14 |
+| REQ-F4-27 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-08 | TST-F4-093, TST-F4-094, TST-F4-095, TST-F4-096 | TASK-F4-17 |
 | REQ-F5-01 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-001, TST-F5-002 | TASK-F5-01 |
 | REQ-F5-02 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-003, TST-F5-004 | TASK-F5-01 |
 | REQ-F5-03 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-02 | TST-F5-005, TST-F5-006 | TASK-D2-02 |
@@ -453,6 +454,10 @@ Totales: 168 REQ · 90 DES · 496 TST (465 con test en el código) · 137 TASK.
 | TST-F4-083 | REQ-F4-25 | negativo | TASK-F4-13 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-089 | REQ-F4-26 | feliz | TASK-F4-14 | src/features/plan/plan.test.tsx |
 | TST-F4-090 | REQ-F4-26 | negativo | TASK-F4-14 | src/features/plan/plan.test.tsx |
+| TST-F4-093 | REQ-F4-27 | feliz | TASK-F4-17 | — |
+| TST-F4-094 | REQ-F4-27 | negativo | TASK-F4-17 | — |
+| TST-F4-095 | REQ-F4-27 | borde | TASK-F4-17 | — |
+| TST-F4-096 | REQ-F4-27 | riesgo | TASK-F4-17 | — |
 | TST-F5-001 | REQ-F5-01 | feliz | TASK-F5-01 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx |
 | TST-F5-002 | REQ-F5-01 | negativo | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
 | TST-F5-003 | REQ-F5-02 | feliz | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
