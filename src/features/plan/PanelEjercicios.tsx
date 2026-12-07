@@ -1,4 +1,4 @@
-// REQ-F2-02 · TST-F2-003 · REQ-F4-22 · TST-F4-060 · TST-F4-061 · TST-F4-066 · TST-F4-067 · TASK-F4-10 · TASK-F4-11
+// REQ-F2-02 · TST-F2-003 · REQ-F4-22 · TST-F4-060 · TST-F4-061 · TST-F4-066 · TST-F4-067 · TASK-F4-10 · TASK-F4-11 · REQ-F5-16 · TST-F5-042 · TASK-F5-06
 // Panel de ejercicios del creador (DES-F4-07): biblioteca y propios con búsqueda por nombre, grupo muscular y tipo, y un
 // "Añadir" por resultado que suma sin cerrar el panel. En móvil es una hoja que sube desde abajo; en ≥ 960 px, una columna.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -6,6 +6,7 @@ import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import { EJERCICIO_PROPIO, GRUPOS, type Grupo, gruposDeEjercicio, parteDelCuerpo } from "../../domain/gruposMusculares";
 import { marcasDeRutina } from "../../domain/rutinaPropia";
 import type { Confirmacion, EjercicioPropio, Perfil } from "../../domain/tipos";
+import { useFocoAtrapado } from "../../ui/foco";
 import { IconoTacho } from "../../ui/Iconos";
 import { buscar, crearIndice, propioComoFicha } from "../biblioteca/buscar";
 
@@ -61,7 +62,11 @@ export function PanelEjercicios({
   const [elegidosCerrado, setElegidosCerrado] = useState(false);
   const buscador = useRef<HTMLInputElement>(null);
   const timers = useRef<number[]>([]);
+  const panel = useRef<HTMLDivElement>(null);
 
+  // Modal mientras está abierto (DES-D1-06): el foco no sale del panel y al cerrarlo vuelve a lo que lo abrió. Va antes de
+  // enfocar el buscador para recordar ese control.
+  useFocoAtrapado(panel, true);
   useEffect(() => buscador.current?.focus(), []);
   useEffect(
     () => () => {
@@ -119,8 +124,10 @@ export function PanelEjercicios({
 
   return (
     <div
+      ref={panel}
       className="creador-panel"
       role="dialog"
+      aria-modal="true"
       aria-label={`Añadiendo a ${nombreDia}`}
       onKeyDown={(e) => {
         if (e.key === "Escape") alCerrar();

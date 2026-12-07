@@ -1,4 +1,4 @@
-// REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-01 · TASK-F5-04
+// REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-042 · TST-F5-043 · TASK-F5-01 · TASK-F5-04 · TASK-F5-06
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -309,6 +309,44 @@ describe("carga sobre el tope con el diálogo abierto (REQ-F6-03, REQ-F6-04)", (
     expect(await db.bloqueos.count()).toBe(1);
     expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("TST-F5-042 con el aviso abierto, Tab y Mayús + Tab no sacan el foco del aviso", async () => {
+    await abrirDialogo();
+    const aviso = screen.getByRole("alertdialog");
+    expect(aviso).toHaveFocus();
+    for (const shiftKey of [false, true]) {
+      for (let i = 0; i < 5; i++) {
+        fireEvent.keyDown(document.activeElement ?? document.body, { key: "Tab", shiftKey });
+        expect(aviso.contains(document.activeElement)).toBe(true);
+        expect(document.activeElement).not.toBe(aviso);
+      }
+    }
+  });
+
+  it("TST-F5-043 elegir 'Cambiar la carga' cierra el aviso y devuelve el foco a 'Hecha', también si se abrió con Enter desde la carga", async () => {
+    await abrirDialogo();
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar la carga" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    const hecha = screen.getByRole("button", { name: "Hecha" });
+    await waitFor(() => expect(hecha).toHaveFocus());
+    expect(hecha).toBeEnabled();
+    // Enter en el campo de la carga envía el formulario: el aviso se abre y al cerrarlo el foco va a "Hecha".
+    const carga = screen.getByLabelText(/^Carga \(/);
+    carga.focus();
+    fireEvent.submit(carga.closest("form") as HTMLFormElement);
+    expect(await screen.findByRole("alertdialog")).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar la carga" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hecha" })).toHaveFocus());
+  });
+
+  it("TST-F5-043 confirmar desde el aviso sin dolor también devuelve el foco a 'Hecha'", async () => {
+    const guardar = await abrirDialogo();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+    await waitFor(() => expect(guardar).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    // Sin dolor la serie no se corta: "Hecha" sigue en pantalla y recibe el foco.
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Hecha" })).toContain(document.activeElement));
   });
 
   it("TST-F6-008 confirmar sin tocar el dolor guarda con dolor 0 y sin cortar", async () => {
