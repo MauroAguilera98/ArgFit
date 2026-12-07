@@ -8,6 +8,7 @@ import { reconstruirPuntajes } from "../domain/puntajes";
 import type { Atributo, Serie } from "../domain/tipos";
 import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
 import { motivosInvalidos } from "../domain/validacion";
+import { zonasPropioValidas } from "./ajustes";
 import { avisarCierre, type EntornoCandado } from "./candado";
 import type { ArgFitDb } from "./db";
 import { reemplazarTodo } from "./escribir";
@@ -318,9 +319,12 @@ function validarRangosV1(datos: DatosPorTabla): void {
     if (!enteroEntre(p.diasPorSemana, 0, 7)) rango("perfil", p.id, "diasPorSemana");
     if (!enteroEntre(p.minutosPorSesion, 0, 600)) rango("perfil", p.id, "minutosPorSesion");
   }
-  for (const e of datos.ejerciciosPropios as { id: string; paso: number }[]) {
+  for (const e of datos.ejerciciosPropios as { id: string; paso: number; zonasCargaAlta: string[] }[]) {
     // Paso de 0,25 a 5 kg en centésimas (PAR-40, REQ-F2-06).
     if (!enteroEntre(e.paso, 25, 500)) rango("ejerciciosPropios", e.id, "paso");
+    // D92: las zonas de carga alta son las que la app guarda (`guardarPropio`): solo "ninguna", o zonas de
+    // la biblioteca; nunca vacías. Con otro texto el ejercicio no se marcaría para quien tiene esa zona sensible.
+    if (!zonasPropioValidas(e.zonasCargaAlta)) rango("ejerciciosPropios", e.id, "zonasCargaAlta");
   }
   for (const p of datos.plan as {
     id: string;
