@@ -6,6 +6,8 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-07: D98 (TASK-D4-25, lote 38): Mauro acepta ilustraciones con licencia CC BY-SA 4.0 y pide incluir en la app las de 3 ejercicios básicos por grupo muscular; el resto se descargará aparte. Entraron 26 ejercicios (50 SVG de Everkinetic y Workout Guide, 353 KB; tope de PAR-72: 600 KB), con crédito en la ficha y en "Sobre la app". Investigación: https://claude.ai/artifact/Ha5wrEfg3szd46Xom8LKmw. Para decidir Mauro: la lista de básicos, si le gustan los dibujos y la descarga aparte del resto (cambia DES-D1-04 y DES-D1-05). Cobertura medida del conjunto: 71 de 78 de fuerza por nombre; movilidad y postura, unos 15 de 84.
+
 - 2026-12-07: PR #37 mergeado (D73, TASK-F5-06, crítica): al cambiar de pantalla el foco va al título y la pestaña la nombra (REQ-F1-15), foco atrapado en el aviso del tope semanal y en el panel de ejercicios en celular, botón ocupado al guardar. Mauro dio el OK a los PR listos y pidió dejar como `[SUPUESTO]`, para charlar después, lo que no esté del todo claro: la lista está en §2.
 
 - 2026-12-06: inspección de todo el proyecto con Max (informe: https://claude.ai/artifact/AZsL1opF63QiZsc9AcVz2h). PR #33: la ficha ya no guarda el aumento de peso de otro ejercicio, reparto de modelos para Max, remo invertido sin barra, importar rechaza referencias huérfanas, corte por dolor único. PR #34: carga por pantallas (JS inicial de 196,6 a 162,6 KB; tope 200) y "Alternativa sugerida" según el equipo. PR #35 (D71) y #36 (D72), del hilo de diseño: Plan, semana, misiones y Mi perfil con tarjetas.
