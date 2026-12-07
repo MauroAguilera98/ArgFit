@@ -1,4 +1,4 @@
-// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F5-017 · TST-F7-030 · TST-F7-031 · TST-F11-002 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01
+// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F5-017 · TST-F7-030 · TST-F7-031 · TST-F11-002 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F4-17 · REQ-F5-15 · TST-F4-045 · TST-F5-031 · TASK-F5-03
 // Escrituras y lecturas del progreso (D2): lista de misiones de cada día, misiones cumplidas, y las marcas del festejo y de
 // los logros avisados. Todo pasa por `escribir()`; XP, nivel, logros y racha no se guardan, se calculan (DES-D1-03).
 
@@ -16,7 +16,7 @@ import type { Marca } from "../domain/personaje";
 import { hayCorteDolor } from "../domain/progresion/bajadas";
 import { ZONA_OTRA, zonasDolorNoDeclaradas, zonasDolorVigentes } from "../domain/progresion/zonas";
 import { sugerirRetest } from "../domain/retest";
-import { terminarPausaAntes, validarPausa } from "../domain/semana";
+import { type HechosSemana, terminarPausaAntes, validarPausa } from "../domain/semana";
 import { diaLogico, diasEntre, horaEfectiva, sumarDias } from "../domain/tiempo";
 import type { DiaLogico, Instante, Pausa } from "../domain/tipos";
 import type { MisionCumplida } from "../domain/xp";
@@ -297,6 +297,21 @@ export async function leerHechos(db: ArgFitDb) {
   };
 }
 export type Hechos = Awaited<ReturnType<typeof leerHechos>>;
+
+/**
+ * Los hechos de una sola semana (lunes a domingo), para el progreso semanal del plan (REQ-F4-17, REQ-F4-18): las
+ * sesiones de esos 7 días por el índice `diaLogico` y solo sus series por `sesionId`. Con un año de datos son unas
+ * decenas de filas en vez de las 5.000 series, y la pantalla del plan no compite con abrir la sesión (REQ-F5-15).
+ */
+export async function leerHechosSemana(db: ArgFitDb, lunes: DiaLogico): Promise<HechosSemana> {
+  const [sesiones, planes] = await Promise.all([
+    db.sesiones.where("diaLogico").between(lunes, sumarDias(lunes, 6), true, true).toArray(),
+    db.plan.toArray(),
+  ]);
+  // Una lectura directa por sesión (son a lo sumo unas pocas por semana): más barato que un cursor que salta entre ids.
+  const lotes = await Promise.all(sesiones.map((x) => db.series.where("sesionId").equals(x.id).toArray()));
+  return { sesiones, series: lotes.flat(), planes };
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Festejo y logros avisados (meta.ultimoFestejado y meta.logrosAvisados)

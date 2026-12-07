@@ -1,18 +1,22 @@
-// REQ-F11-02 · REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F7-031 · TST-F11-002 · TST-F11-003 · TST-F5-017 · TST-F8-017 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01
+// REQ-F11-02 · REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F7-031 · TST-F11-002 · TST-F11-003 · TST-F5-017 · TST-F8-017 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F4-17 · REQ-F5-15 · TST-F4-045 · TST-F4-046 · TST-F5-031 · TASK-F5-03
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { fusionarMarca } from "../domain/personaje";
+import { contarSemana } from "../domain/semana";
+import { sumarDias } from "../domain/tiempo";
 import type { Perfil } from "../domain/tipos";
 import { xpTotal } from "../domain/xp";
 import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
 import { armarArchivo, leerDatosParaExportar } from "./exportar";
+import e1 from "./migraciones/fixtures/e1.json";
 import {
   asegurarMisionesDelDia,
   cerrarAvisos,
   guardarChequeoDescanso,
   leerAvisos,
   leerHechos,
+  leerHechosSemana,
   marcarMision,
 } from "./progreso";
 import { type Contexto, guardarSerie, idDeSerie } from "./series";
@@ -109,6 +113,57 @@ const sesionHecha = async (
   await terminarSesion(ctx, id, ahora + 120_000, "completa", o.claves);
 };
 const xp = async () => xpTotal(await leerHechos(db), local(2026, 12, 2)).xp;
+
+describe("los hechos de una sola semana para el plan (REQ-F4-17, REQ-F5-15)", () => {
+  /** Un año de datos del fixture: 200 sesiones y 5.000 series. */
+  async function sembrarAnio() {
+    await db.sesiones.bulkPut(e1.datos.sesiones as never[]);
+    await db.series.bulkPut(e1.datos.series as never[]);
+  }
+  const lunesDe = (dia: string) => {
+    const [y, m, d] = dia.split("-").map(Number) as [number, number, number];
+    const fecha = new Date(y, m - 1, d);
+    return sumarDias(dia as never, -((fecha.getDay() + 6) % 7));
+  };
+
+  it("TST-F4-045 TST-F5-031 en cada semana del año, las hechas y planificadas son las mismas que leyendo todo", async () => {
+    await sembrarAnio();
+    const todo = await leerHechos(db);
+    expect(todo.sesiones.length).toBeGreaterThanOrEqual(200);
+    const semanas = [...new Set(todo.sesiones.map((x) => lunesDe(x.diaLogico)))];
+    expect(semanas.length).toBeGreaterThan(20);
+    let conHechas = 0;
+    for (const semana of semanas) {
+      const esperado = contarSemana(semana, todo);
+      expect(contarSemana(semana, await leerHechosSemana(db, semana))).toEqual(esperado);
+      if (esperado.hechas > 0) conHechas += 1;
+    }
+    expect(conHechas).toBeGreaterThan(20);
+  });
+
+  it("TST-F5-031 solo trae las sesiones de esa semana y sus series, no el año entero", async () => {
+    await sembrarAnio();
+    const todo = await leerHechos(db);
+    const semana = lunesDe((todo.sesiones[100] as { diaLogico: string }).diaLogico);
+    const h = await leerHechosSemana(db, semana);
+    const ultimo = sumarDias(semana, 6);
+    expect(h.sesiones.length).toBeGreaterThan(0);
+    expect(h.sesiones.length).toBeLessThanOrEqual(7 * 3);
+    expect(h.sesiones.every((x) => x.diaLogico >= semana && x.diaLogico <= ultimo)).toBe(true);
+    const ids = new Set(h.sesiones.map((x) => x.id));
+    expect(h.series.length).toBeGreaterThan(0);
+    expect(h.series.every((x) => ids.has(x.sesionId))).toBe(true);
+    expect(h.series.length).toBe(todo.series.filter((x) => ids.has(x.sesionId)).length);
+    expect(h.series.length).toBeLessThan(todo.series.length / 10);
+  });
+
+  it("TST-F4-046 una semana sin sesiones da 0 hechas y las planificadas del plan", async () => {
+    const h = await leerHechosSemana(db, "2026-11-30" as never);
+    expect(h.sesiones).toEqual([]);
+    expect(h.series).toEqual([]);
+    expect(contarSemana("2026-11-30" as never, h)).toEqual(contarSemana("2026-11-30" as never, await leerHechos(db)));
+  });
+});
 
 describe("lista del día guardada (REQ-F8-01)", () => {
   it("TST-F8-003 las misiones del lunes se ven el martes a las 03:00 y no se recalculan", async () => {

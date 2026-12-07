@@ -7,7 +7,7 @@ import { Link, useSearch } from "wouter";
 import { type IdTipo, TIPOS, tipoPorId } from "../catalogo/plantillas";
 import type { ArgFitDb } from "../data/db";
 import type { EstadoInicio } from "../data/inicio";
-import { leerHechos } from "../data/progreso";
+import { leerHechosSemana } from "../data/progreso";
 import {
   aceptarCalentamiento,
   desbloquearEjercicio,
@@ -29,7 +29,7 @@ import { diasPropuestos } from "../domain/dias";
 import { armarSemana } from "../domain/plan";
 import { aceptar as aplicarPropuesta, type PerfilRecomendaciones, type RutinaActual } from "../domain/recomendaciones";
 import { rutinaSinBloqueados } from "../domain/rutinaPropia";
-import { contarSemana, diasConMovilidadHecha, sesionHecha } from "../domain/semana";
+import { contarSemana, diasConMovilidadHecha, type HechosSemana, sesionHecha } from "../domain/semana";
 import { diaLogico, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import type { DiaLogico, EjercicioPropio, Perfil, TestFisico } from "../domain/tipos";
 import { pantalla } from "../features/estilos";
@@ -148,7 +148,7 @@ export function useServiciosPlan(
  * eligió el plan, F8 la cuenta sin plan (0 planificadas): la meta del medidor son los días del plan vigente.
  */
 function semanaDelPlan(
-  hechos: Awaited<ReturnType<typeof leerHechos>> | null | undefined,
+  hechos: HechosSemana | null | undefined,
   diasPlan: readonly unknown[] | null,
   ahora: Parameters<typeof semanaDe>[0],
 ): { hechas: number; planificadas: number } | null {
@@ -159,7 +159,7 @@ function semanaDelPlan(
 
 /** REQ-F4-18: los días de la semana en curso con una sesión de fuerza hecha, con la regla de F8 (`sesionHecha`). */
 function diasConSesionHecha(
-  hechos: Awaited<ReturnType<typeof leerHechos>> | null | undefined,
+  hechos: HechosSemana | null | undefined,
   ahora: Parameters<typeof semanaDe>[0],
 ): DiaLogico[] {
   if (hechos == null) return [];
@@ -173,7 +173,13 @@ function diasConSesionHecha(
 export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoInicio; avisos: ReactNode }) {
   const d = useDatos(base);
   // REQ-F4-17: las sesiones hechas y planificadas de esta semana, con la regla de F8 (contarSemana).
-  const hechos = useLiveQuery(() => leerHechos(base.db).catch(() => null), [base.db]);
+  // Solo la semana en curso (unas decenas de filas): leer todo el historial acá competía con abrir la sesión (REQ-F5-15).
+  // La semana va en las dependencias: si la app queda abierta y cambia la semana, se vuelve a leer.
+  const semana = d.maxAhora === undefined ? null : semanaDe(horaEfectiva(Date.now(), d.maxAhora));
+  const hechos = useLiveQuery(
+    () => (semana === null ? undefined : leerHechosSemana(base.db, semana).catch(() => null)),
+    [base.db, semana],
+  );
   const perfil = estado.perfil;
   const servicios = useServiciosPlan(
     base,
