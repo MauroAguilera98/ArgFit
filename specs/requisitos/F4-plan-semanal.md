@@ -1,12 +1,12 @@
 ---
-version: 0.18.0
+version: 0.19.0
 ---
 
 # F4 · Plan semanal (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F4, D1, D9, PAR-03, PAR-10, PAR-38, PAR-55, PAR-57). Usa la biblioteca de F2, las medidas de F3 y las reglas de F6.
 
-Changelog: 0.18.0 (2026-12-07) D84: la confirmación de rutina guardada es una ventana emergente (REQ-F4-23, TST-F4-084). 0.17.0 (2026-12-07) D78: REQ-F4-25 Duplicar y eliminar una rutina (TST-F4-080 a 081). 0.16.0 (2026-12-07) Pedido de Mauro en la prueba: con la sesión de hoy terminada, la rutina queda plegada bajo "Ver la sesión" con una flecha hacia abajo (REQ-F4-16, TST-F4-078 y 079); TST-F4-048 dice "Ya terminaste la sesión de hoy". 0.15.0 (2026-12-03) D71: Plan con tarjetas de opción y contador de días (REQ-F4-12, TST-F4-070 y 071), recomendación coherente con los días elegidos (REQ-F4-13), semana con "hecho" y "pasó" (REQ-F4-18, TST-F4-047 reescrito por pedido de Mauro, TST-F4-072 y 073), recuadro de movilidad plegable (REQ-F4-11, TST-F4-074 y 075) y atajos como tarjetas (REQ-F4-24, TST-F4-076 y 077). 0.14.0 (2026-12-03) D68: REQ-F4-06 con el triángulo de atención (TST-F4-068 y 069), REQ-F4-21 con íconos centrados (TST-F4-064 y 065) y REQ-F4-22 con partes del cuerpo, sin "Movilidad" en los grupos y ejercicios elegidos aparte (TST-F4-061 reescrito, TST-F4-066 y 067). 0.13.0 (2026-12-03) D66: creador de rutinas: Mis rutinas (REQ-F4-19), división o en blanco (REQ-F4-20), días con nombre y grupos musculares (REQ-F4-21), panel para añadir ejercicios (REQ-F4-22) y resumen fijo (REQ-F4-23), TST-F4-054 a 063. 0.12.0 (2026-12-03) D62: REQ-F4-10 sin pantalla para mover una sesión de una semana; REQ-F4-14 pasa a la fila compacta de la semana (TST-F4-037 y 038 reescritos). 0.11.0 (2026-12-03) D61: REQ-F4-10 con el día elegido por sesión (TST-F4-049 y 050) y REQ-F4-11 con recuadro opcional de movilidad con días propios y repetibles (TST-F4-051 a 053). 0.10.0 (2026-12-03) D60: REQ-F4-18 Sesión de hoy y semana de un vistazo (TST-F4-047 y 048). 0.9.0 (2026-12-03) D59: REQ-F4-17 Progreso de la semana en el plan, con TST-F4-045 y 046. 0.8.0 (2026-12-03) Prueba de Mauro: REQ-F4-16 (después de entrenar hoy, "Seguir" no repite la sesión). 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.19.0 (2026-12-07) D85: ajustes de pantallas pedidos por Mauro: pestañas fijas (REQ-F4-26, TST-F4-089 y 090), 'Seguir' sin personaje ya visto (REQ-F4-15, TST-F4-086 y 087), divisiones sin días (REQ-F4-20, TST-F4-091), sin 'Mi rutina propia' en el Plan y test de movilidad y postura en Mi perfil (REQ-F4-24, TST-F4-076 reescrito, TST-F4-088). 0.18.0 (2026-12-07) D84: la confirmación de rutina guardada es una ventana emergente (REQ-F4-23, TST-F4-084). 0.17.0 (2026-12-07) D78: REQ-F4-25 Duplicar y eliminar una rutina (TST-F4-080 a 081). 0.16.0 (2026-12-07) Pedido de Mauro en la prueba: con la sesión de hoy terminada, la rutina queda plegada bajo "Ver la sesión" con una flecha hacia abajo (REQ-F4-16, TST-F4-078 y 079); TST-F4-048 dice "Ya terminaste la sesión de hoy". 0.15.0 (2026-12-03) D71: Plan con tarjetas de opción y contador de días (REQ-F4-12, TST-F4-070 y 071), recomendación coherente con los días elegidos (REQ-F4-13), semana con "hecho" y "pasó" (REQ-F4-18, TST-F4-047 reescrito por pedido de Mauro, TST-F4-072 y 073), recuadro de movilidad plegable (REQ-F4-11, TST-F4-074 y 075) y atajos como tarjetas (REQ-F4-24, TST-F4-076 y 077). 0.14.0 (2026-12-03) D68: REQ-F4-06 con el triángulo de atención (TST-F4-068 y 069), REQ-F4-21 con íconos centrados (TST-F4-064 y 065) y REQ-F4-22 con partes del cuerpo, sin "Movilidad" en los grupos y ejercicios elegidos aparte (TST-F4-061 reescrito, TST-F4-066 y 067). 0.13.0 (2026-12-03) D66: creador de rutinas: Mis rutinas (REQ-F4-19), división o en blanco (REQ-F4-20), días con nombre y grupos musculares (REQ-F4-21), panel para añadir ejercicios (REQ-F4-22) y resumen fijo (REQ-F4-23), TST-F4-054 a 063. 0.12.0 (2026-12-03) D62: REQ-F4-10 sin pantalla para mover una sesión de una semana; REQ-F4-14 pasa a la fila compacta de la semana (TST-F4-037 y 038 reescritos). 0.11.0 (2026-12-03) D61: REQ-F4-10 con el día elegido por sesión (TST-F4-049 y 050) y REQ-F4-11 con recuadro opcional de movilidad con días propios y repetibles (TST-F4-051 a 053). 0.10.0 (2026-12-03) D60: REQ-F4-18 Sesión de hoy y semana de un vistazo (TST-F4-047 y 048). 0.9.0 (2026-12-03) D59: REQ-F4-17 Progreso de la semana en el plan, con TST-F4-045 y 046. 0.8.0 (2026-12-03) Prueba de Mauro: REQ-F4-16 (después de entrenar hoy, "Seguir" no repite la sesión). 0.7.0 (2026-12-03) Prueba de Mauro en el celular: REQ-F4-14 (la semana a mitad de semana: hoy marcado, días pasados explicados y fuera de los destinos, el selector muestra el día actual) y REQ-F4-15 (botón para seguir al siguiente paso). 0.6.0 (2026-12-02) D37 respondida por Mauro (a): REQ-F4-02 con el hueco vacío por bloqueos. 0.5.0 (2026-12-02) D22: los ejercicios obligatorios del día van siempre completos aunque la duración estimada pase los minutos elegidos; los minutos son una guía (REQ-F4-01, TST-F4-036). 0.4.0 (2026-12-02) D23: con 6 días, la segunda sesión de movilidad va como bloque opcional de 8 minutos al final de una sesión de fuerza (REQ-F4-11, TST-F4-035). 0.3.1 (2026-12-02) Corrección: son 10 tipos de rutina, no 11 (la tabla de PAR-58 no cambia). 0.3.0 (2026-12-02) Nivel de experiencia (PAR-59): REQ-F4-13 nuevo (recomendación según nivel); los requisitos que decían "menos de 6 meses" ahora dicen "nivel principiante". 0.2.0 (2026-12-02) D21: de 1 a 6 días con tipos de rutina según los días (PAR-58), REQ-F4-01 y REQ-F4-02 actualizados, REQ-F4-12 nuevo (elegir el tipo y aviso a principiantes) y rutina propia de 1 a 6 días. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -360,7 +360,7 @@ Entonces no hay una lista de los 7 días ni selectores para mover una sesión
 
 ### REQ-F4-15 · Seguir al siguiente paso · Must
 
-CUANDO la persona tiene un plan elegido, EL SISTEMA DEBE mostrar al pie de "Tu plan" un botón "Seguir" que lleva a la sesión de hoy si hoy hay sesión; si no, al test de movilidad y postura mientras no haya ningún test; si no, a su personaje `[SUPUESTO: ese orden del siguiente paso, a confirmar con Mauro]`. SI todavía no eligió un plan, ENTONCES EL SISTEMA NO DEBE mostrarlo. Medida: 1 botón "Seguir" con un solo destino en cada caso.
+CUANDO la persona tiene un plan elegido, EL SISTEMA DEBE mostrar al pie de "Tu plan" un botón "Seguir" que lleva a la sesión de hoy si hoy hay sesión; si no, al test de movilidad y postura mientras no haya ningún test; si no, a su personaje `[SUPUESTO: ese orden del siguiente paso, a confirmar con Mauro]`. SI ya vio su personaje y no queda otro paso, ENTONCES EL SISTEMA NO DEBE mostrarlo (D85; la marca de "ya lo vio" se guarda en el dispositivo). SI todavía no eligió un plan, ENTONCES EL SISTEMA NO DEBE mostrarlo. Medida: 1 botón "Seguir" con un solo destino en cada caso.
 
 #### TST-F4-039 · feliz
 Dado un plan elegido, hoy de descanso y ningún test hecho
@@ -376,6 +376,17 @@ Entonces "Seguir" lleva a la sesión de hoy
 Dado que la persona todavía no eligió un plan
 Cuando abre "Tu plan"
 Entonces no hay botón "Seguir"
+
+#### TST-F4-086 · borde
+Dado una persona con plan, sin sesión pendiente hoy, con tests hechos y que ya vio su personaje
+Cuando abre "Tu plan"
+Entonces no ve el botón "Seguir"
+
+#### TST-F4-087 · negativo
+Dado una persona con plan, sin sesión pendiente, con tests hechos y que todavía no vio su personaje
+Cuando abre "Tu plan"
+Entonces "Seguir: ver mi personaje" lleva a su personaje
+Y con una sesión pendiente o sin tests, "Seguir" ofrece eso primero aunque ya haya visto el personaje
 
 ### REQ-F4-16 · Después de entrenar hoy · Must
 
@@ -468,7 +479,7 @@ Y la rutina activa no ofrece "Empezar"
 
 ### REQ-F4-20 · Crear desde una división o en blanco · Should
 
-CUANDO la persona crea una rutina, EL SISTEMA DEBE ofrecer empezar desde una división de PAR-58 (Cuerpo completo de 3 días, Torso y pierna de 4 días, Empuje, tirón y pierna de 3 días) o en blanco (1 día). La división crea los días con su nombre y sus grupos sugeridos, sin ejercicios, y dice que es una forma de organizar la semana, no una indicación profesional. SI la persona cambia de división antes de guardar y algún día con ejercicios se perdería, ENTONCES EL SISTEMA DEBE decir cuántos ejercicios se pierden y pedir confirmación; los días que quedan conservan sus ejercicios.
+CUANDO la persona crea una rutina, EL SISTEMA DEBE ofrecer empezar desde una división de PAR-58 (Cuerpo completo de 3 días, Torso y pierna de 4 días, Empuje, tirón y pierna de 3 días) o en blanco (1 día). La división crea los días con su nombre y sus grupos sugeridos, sin ejercicios, y dice que es una forma de organizar la semana, no una indicación profesional. Las tarjetas de división NO DEBEN decir cuántos días tienen (D85). SI la persona cambia de división antes de guardar y algún día con ejercicios se perdería, ENTONCES EL SISTEMA DEBE decir cuántos ejercicios se pierden y pedir confirmación; los días que quedan conservan sus ejercicios.
 
 #### TST-F4-056 · feliz
 Dado el creador vacío
@@ -481,6 +492,11 @@ Dado "Torso y pierna" con 2 ejercicios en el cuarto día
 Cuando la persona elige "Empuje, tirón y pierna"
 Entonces el sistema avisa que se pierden 2 ejercicios y pide confirmar
 Y si cancela, la rutina sigue con los 4 días y sus ejercicios
+
+#### TST-F4-091 · negativo
+Dado la elección de división al crear una rutina
+Cuando la persona mira las tarjetas
+Entonces ninguna dice cuántos días tiene
 
 ### REQ-F4-21 · Días con nombre y grupos musculares · Should
 
@@ -563,19 +579,25 @@ Y el foco está dentro de la ventana y Tab no sale de ella
 
 ### REQ-F4-24 · Atajos del plan como tarjetas · Should
 
-EL SISTEMA DEBE mostrar en "Tu plan" los atajos "Hacer una sesión de movilidad", "Mi rutina propia" y "Test de movilidad y postura", y en la elección de tipo "Armar mi propia rutina", como tarjetas-botón con un ícono, un título y una línea que explica adónde llevan, de al menos 44 px de alto, y no como enlaces sueltos (D71). SI la persona todavía no eligió un plan, ENTONCES EL SISTEMA NO DEBE mostrar "Hacer una sesión de movilidad".
+EL SISTEMA DEBE mostrar en "Tu plan" el atajo "Hacer una sesión de movilidad", en Mi perfil el atajo "Test de movilidad y postura" (D85) y en la elección de tipo "Armar mi propia rutina", como tarjetas-botón con un ícono, un título y una línea que explica adónde llevan, de al menos 44 px de alto, y no como enlaces sueltos (D71). SI la persona todavía no eligió un plan, ENTONCES EL SISTEMA NO DEBE mostrar "Hacer una sesión de movilidad".
 
 #### TST-F4-076 · feliz
 Dado una persona con un plan elegido
 Cuando abre "Tu plan"
-Entonces ve las tarjetas-botón "Hacer una sesión de movilidad", "Mi rutina propia" y "Test de movilidad y postura", cada una con ícono, título y una línea de explicación
-Y cada una lleva a su pantalla
+Entonces ve la tarjeta-botón "Hacer una sesión de movilidad" con ícono, título y una línea de explicación, y lleva a su pantalla
+Y no ve "Mi rutina propia" (se crea y edita en Mis rutinas) ni "Test de movilidad y postura" (D85)
 
 #### TST-F4-077 · negativo
 Dado una persona sin plan elegido
 Cuando abre "Tu plan"
 Entonces ve "Armar mi propia rutina" como tarjeta-botón
 Y no ve "Hacer una sesión de movilidad"
+
+#### TST-F4-088 · feliz
+Dado una persona en Mi perfil
+Cuando abre su personaje
+Entonces ve la tarjeta-botón "Test de movilidad y postura" que lleva a los tests
+Y "Seguir" del plan deja de ofrecerle ver el personaje
 
 ### REQ-F4-25 · Duplicar y eliminar una rutina · Should
 
@@ -643,3 +665,17 @@ Entonces la rutina sigue en Mis rutinas y no se borró nada
 - [x] Sin tecnologías nombradas.
 - [x] Sin contradicciones con el alcance 0.4.0.
 - [ ] Plantillas concretas: se arman en el diseño y las aprueba Mauro.
+
+### REQ-F4-26 · Pestañas fijas · Should
+
+CUANDO la persona baja por una pantalla con pestañas (Plan, Semana y pausas, Mis rutinas; Personaje, Logros, Preferencias), EL SISTEMA DEBE dejar esas pestañas fijas debajo del encabezado, con fondo opaco para que el contenido no se vea detrás (D85). Medida: 1 barra fija, a la altura del encabezado, sin tapar contenido.
+
+#### TST-F4-089 · feliz
+Dado una persona en una pantalla con pestañas
+Cuando baja con el dedo
+Entonces las pestañas quedan fijas justo debajo del encabezado
+
+#### TST-F4-090 · negativo
+Dado las pestañas fijas con contenido que pasa por debajo
+Cuando se ven
+Entonces tienen fondo opaco y quedan por debajo del encabezado, sin taparlo
