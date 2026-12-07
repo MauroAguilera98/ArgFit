@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 156 REQ · 76 DES · 444 TST (413 con test en el código) · 99 TASK.
+Totales: 157 REQ · 76 DES · 446 TST (415 con test en el código) · 100 TASK.
 
 ## Por requisito
 
@@ -164,6 +164,7 @@ Totales: 156 REQ · 76 DES · 444 TST (413 con test en el código) · 99 TASK.
 | REQ-F9-08 | specs/requisitos/F9-mis-datos.md | Should | — | TST-F9-018, TST-F9-019 | TASK-F9-01 |
 | REQ-F9-09 | specs/requisitos/F9-mis-datos.md | Should | — | TST-F9-020, TST-F9-021 | TASK-F9-02 |
 | REQ-F9-10 | specs/requisitos/F9-mis-datos.md | Must | — | TST-F9-022, TST-F9-023 | TASK-F9-03 |
+| REQ-F9-11 | specs/requisitos/F9-mis-datos.md | Should | — | TST-F9-029, TST-F9-030 | TASK-F9-06 |
 
 ## Por TST
 
@@ -613,3 +614,5 @@ Totales: 156 REQ · 76 DES · 444 TST (413 con test en el código) · 99 TASK.
 | TST-F9-021 | REQ-F9-09 | negativo | TASK-F9-02 | src/app/version.test.ts, src/features/datos/AcercaDe.test.tsx |
 | TST-F9-022 | REQ-F9-10 | feliz | TASK-F9-03 | src/app/noindex.test.ts |
 | TST-F9-023 | REQ-F9-10 | negativo | TASK-F9-03 | src/app/noindex.test.ts |
+| TST-F9-029 | REQ-F9-11 | feliz | TASK-F9-06 | src/data/reloj.test.ts, src/features/datos/relojMal.test.tsx |
+| TST-F9-030 | REQ-F9-11 | negativo | TASK-F9-06 | src/data/reloj.test.ts, src/features/datos/relojMal.test.tsx |

@@ -15,7 +15,7 @@ version: 0.1.72
 | `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.7.0 | aprobado |
 | `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.8.0 | aprobado |
 | `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.5.0 | aprobado |
-| `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.4.1 | aprobado |
+| `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.5.0 | aprobado |
 | `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.3.1 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.2.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.3.1 | aprobado |
@@ -24,7 +24,7 @@ version: 0.1.72
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.7.0 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.3.2 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.3.2 | aprobado |
-| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.7.0 | aprobado |
+| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.7.1 | aprobado |
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.3.1 | aprobado |
 | `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.4.2 | aprobado |
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.2.1 | aprobado |
@@ -44,7 +44,7 @@ version: 0.1.72
 | `specs/tareas/F10-evolucion-tareas.md` | 4 Tareas | 0.3.0 | aprobado |
 | `specs/tareas/F11-logros-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
 | `specs/tareas/F12-suscripcion-tareas.md` | 4 Tareas (post-MVP) | 0.1.1 | aprobado |
-| `specs/tareas/F9-prueba-tareas.md` | 4 Tareas (grupo de prueba) | 0.3.0 | aprobado |
+| `specs/tareas/F9-prueba-tareas.md` | 4 Tareas (grupo de prueba) | 0.4.0 | aprobado |
 | `specs/tareas/D4-diseno-tareas.md` | 4 Tareas (diseño e ilustraciones) | 0.8.0 | para revisar |
 | `specs/tareas/` | 4 Tareas | — | sin empezar |
 | `specs/trazabilidad.md` | generado (`npm run specs:matriz`) | — | — |

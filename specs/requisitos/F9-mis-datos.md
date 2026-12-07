@@ -1,12 +1,12 @@
 ---
-version: 0.4.1
+version: 0.5.0
 ---
 
 # F9 · Mis datos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F9, P2, P3, PAR-67). Es código crítico (`CLAUDE.md`): toca datos personales y de salud, la persistencia local y sus migraciones.
 
-Changelog: 0.4.1 (2026-12-07) D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02. 0.4.0 (2026-12-07) D81: vista previa del archivo antes de confirmar la importación (REQ-F9-02, TST-F9-027 y 028). 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.5.0 (2026-12-07) D93 (Mauro, opción a): "Mi reloj estaba mal" corrige la hora de referencia sin borrar ni cambiar registros (REQ-F9-11, TST-F9-029 y 030). 0.4.1 (2026-12-07) D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02. 0.4.0 (2026-12-07) D81: vista previa del archivo antes de confirmar la importación (REQ-F9-02, TST-F9-027 y 028). 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -207,6 +207,20 @@ Entonces recibe la indicación de no indexar
 Dado el build
 Cuando se busca un archivo que permita indexar
 Entonces no hay ninguno: robots.txt cierra todo el sitio
+
+### REQ-F9-11 · Corregir un reloj que estuvo adelantado · Should
+
+SI la hora más alta que la app registró está más de 1 día `[SUPUESTO]` adelante de la hora del dispositivo, ENTONCES EL SISTEMA DEBE ofrecer en Mis datos "Mi reloj estaba mal" y, solo con la confirmación de la persona, volver su hora de referencia al instante del último registro que no esté en el futuro, sin borrar ni cambiar ningún registro (D93, Mauro: los registros con fecha futura quedan como están). Medida: después de confirmar, la hora de referencia no supera la hora del dispositivo y hay las mismas series, sesiones, tests y misiones que antes.
+
+#### TST-F9-029 · feliz
+Dado registros hechos con el reloj adelantado y el reloj ya puesto en hora
+Cuando la persona confirma "Mi reloj estaba mal"
+Entonces la app vuelve a contar desde el último registro que no está en el futuro y todos sus registros siguen guardados
+
+#### TST-F9-030 · negativo
+Dado que ningún registro está más de 1 día adelante de la hora del dispositivo, o que la persona cancela la confirmación
+Cuando abre Mis datos
+Entonces "Mi reloj estaba mal" no se ofrece, o no cambia nada
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 
