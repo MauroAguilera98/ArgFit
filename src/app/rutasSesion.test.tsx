@@ -696,6 +696,22 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
     expect(await db.sesiones.where("estado").equals("en curso").count()).toBe(0);
   });
 
+  it("TST-F5-008 recargar la pantalla de una movilidad olvidada 13 h la cierra y no abre otra sola", async () => {
+    const { unmount } = render(<MovilidadRuta base={base} estado={estado()} />);
+    await screen.findByRole("heading", { name: "Movilidad y postura" });
+    const [abierta] = await db.sesiones.toArray();
+    unmount();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 13 * HORA });
+    render(<MovilidadRuta base={base} estado={estado()} />);
+    const empezar = await screen.findByRole("button", { name: "Empezar movilidad" });
+    expect(screen.getByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    expect((await db.sesiones.get(abierta?.id ?? ""))?.estado).toBe("incompleta");
+    expect(await db.sesiones.count()).toBe(1);
+    fireEvent.click(empezar);
+    await waitFor(async () => expect(await db.sesiones.where("estado").equals("en curso").count()).toBe(1));
+    expect(await db.sesiones.count()).toBe(2);
+  });
+
   it("TST-F5-007 la movilidad al volver a la pestaña a los 20 minutos sigue abierta", async () => {
     const abierta = await movilidadOlvidada();
     vi.useFakeTimers({ toFake: ["Date"], now: abierta.inicio + 20 * 60_000 });

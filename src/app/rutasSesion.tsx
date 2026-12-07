@@ -1003,9 +1003,15 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
     let vivo = true;
     (async () => {
       const ctx = contextoDe(base, candado);
-      const cerrada = (await revisarAbandonada(ctx, Date.now())) ?? cerradaAntes.current;
+      const recien = await revisarAbandonada(ctx, Date.now());
+      const cerrada = recien ?? cerradaAntes.current;
       const abierta = await leerSesionEnCurso(base.db);
       if (abierta !== null && abierta.sesion.tipo === "fuerza") return irA("/sesion");
+      // Abrir (o recargar) la pantalla con una movilidad vieja que se cierra por abandono no crea otra sola: se pide.
+      if (recien !== null && recien.tipo === "movilidad" && abierta === null) {
+        cerradaAntes.current = recien;
+        crearAlAbrir.current = false;
+      }
       const mia = await candado.tomar();
       let sesion = abierta?.sesion;
       if (sesion === undefined && !crearAlAbrir.current) {
