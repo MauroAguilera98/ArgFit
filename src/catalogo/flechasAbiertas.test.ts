@@ -1,5 +1,6 @@
-// REQ-F2-13 · TST-F2-032 · TASK-D4-44 · DES-D4-26
+// REQ-F2-13 · TST-F2-032 · TASK-D4-44 · TASK-D4-45 · DES-D4-26
 import { describe, expect, it } from "vitest";
+import { BIBLIOTECA } from "./biblioteca";
 import { FLECHAS_ABIERTAS } from "./flechasAbiertas";
 import { ilustracionAbiertaDe } from "./ilustracionesAbiertas";
 import { APARTE } from "./ilustracionesAparte";
@@ -26,7 +27,29 @@ describe("flechas de los dibujos de fuente abierta (D106)", () => {
     }
   });
 
-  it("TST-F2-032 las flechas revisadas a ojo que no representaban el gesto no están (negativo)", () => {
-    for (const id of ["EJ-007", "EJ-020", "EJ-063", "EJ-095"]) expect(FLECHAS_ABIERTAS[id], id).toBeUndefined();
+  it("TST-F2-032 los dibujos sin un recorrido que mostrar no llevan flecha (negativo, TASK-D4-45)", () => {
+    // Camina hacia quien mira, se sostienen, ya trae sus flechas o sus cuadros tienen otro ángulo.
+    for (const id of ["EJ-078", "EJ-081", "EJ-095", "EJ-098", "EJ-103"])
+      expect(FLECHAS_ABIERTAS[id], id).toBeUndefined();
+  });
+
+  it("TST-F2-032 todo dibujo abierto con inicio y final lleva flecha, salvo esos cinco (TASK-D4-45)", () => {
+    const sinRecorrido = new Set(["EJ-078", "EJ-081", "EJ-095", "EJ-098", "EJ-103"]);
+    const conFinal = [
+      ...BIBLIOTECA.map((e) => e.id).filter((id) => ilustracionAbiertaDe(id)?.final !== undefined),
+      ...Object.keys(APARTE),
+    ];
+    expect(conFinal.length).toBeGreaterThan(70);
+    for (const id of conFinal) expect(FLECHAS_ABIERTAS[id] !== undefined, id).toBe(!sinRecorrido.has(id));
+  });
+
+  it("TST-F2-032 las flechas a mano siguen el sentido de los pasos de la ficha (TASK-D4-45)", () => {
+    const sube = (id: string) => (FLECHAS_ABIERTAS[id]?.[3] ?? 0) < (FLECHAS_ABIERTAS[id]?.[1] ?? 0);
+    // Suben: puente de glúteos, extensión de cuádriceps, dominadas con lastre, talones. Bajan: sentadillas y jalones.
+    for (const id of ["EJ-020", "EJ-011", "EJ-045", "EJ-012", "EJ-013"]) expect(sube(id), id).toBe(true);
+    for (const id of ["EJ-003", "EJ-005", "EJ-007", "EJ-047", "EJ-048", "EJ-056"]) expect(sube(id), id).toBe(false);
+    // La abducción abre hacia afuera y los remos traen el agarre hacia el cuerpo.
+    const [x1, , x2] = FLECHAS_ABIERTAS["EJ-042"] ?? [0, 0, 0];
+    expect(x2).toBeLessThan(x1);
   });
 });

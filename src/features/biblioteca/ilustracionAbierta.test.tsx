@@ -1,4 +1,4 @@
-// REQ-F2-13 · TST-F2-032 · TST-F2-033 · TASK-D4-25 · TASK-D4-26 · TASK-D4-44 · DES-D4-26
+// REQ-F2-13 · TST-F2-032 · TST-F2-033 · TASK-D4-25 · TASK-D4-26 · TASK-D4-44 · TASK-D4-45 · DES-D4-26
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -53,11 +53,19 @@ describe("ilustración de fuente abierta en la ficha (REQ-F2-13)", () => {
     expect(n[5]).toBeLessThan(n[1] as number);
   });
 
-  it("TST-F2-032 un dibujo cuya flecha calculada no representa el gesto queda sin flecha (TASK-D4-44, negativo)", () => {
-    render(<IlustracionFicha id="EJ-020" nombre="Puente de glúteos" />);
-    const img = screen.getByRole("img", { name: "Puente de glúteos: posición de inicio y posición final" });
+  it("TST-F2-032 un dibujo sin recorrido que mostrar queda sin flecha (TASK-D4-45, negativo)", () => {
+    render(<IlustracionFicha id="EJ-078" nombre="Paseo del granjero con mancuernas" />);
+    const img = screen.getByRole("img", {
+      name: "Paseo del granjero con mancuernas: posición de inicio y posición final",
+    });
     expect(img.querySelector(".abierta-dibujo")).not.toBeNull();
     expect(img.querySelector('[data-marca="flecha"]')).toBeNull();
+  });
+
+  it("TST-F2-032 un dibujo con la flecha cargada a mano la muestra igual que las calculadas (TASK-D4-45)", () => {
+    render(<IlustracionFicha id="EJ-020" nombre="Puente de glúteos" />);
+    const img = screen.getByRole("img", { name: "Puente de glúteos: posición de inicio y posición final" });
+    expect(within(img).getByTestId("ilustracion-quieta").querySelectorAll('[data-marca="flecha"]')).toHaveLength(1);
   });
 
   it("TST-F2-032 las dos posiciones se alternan con el mismo fundido que las propias y quedan quietas con reducir movimiento", () => {

@@ -12,7 +12,7 @@ type Aparte = {
 };
 
 export const APARTE: Readonly<Record<string, Aparte>> = {
-  "EJ-014": { origen: "hip-abduction-machine", cuadros: [1, 3] },
+  "EJ-014": { origen: "hip-abduction-machine", cuadros: [3, 1] },
   "EJ-063": { origen: "cycling", cuadros: [1, 3] },
   "EJ-064": { origen: "trap-bar-deadlift", cuadros: [1, 3] },
   "EJ-081": { origen: "doorway-chest-stretch", cuadros: [3, 1] },
