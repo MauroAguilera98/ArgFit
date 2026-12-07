@@ -535,7 +535,7 @@ export function RutinaPropia({
                         </span>
                       </p>
                       <details className="creador-cambiar">
-                        <summary>Cambiar ejercicio</summary>
+                        <summary className="desplegable">Cambiar ejercicio</summary>
                         <label>
                           Ejercicio{" "}
                           <select value={e.ejercicioId} onChange={(ev) => reemplazar(i, pos, ev.target.value)}>

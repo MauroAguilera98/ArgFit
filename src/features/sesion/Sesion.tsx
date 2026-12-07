@@ -258,7 +258,7 @@ export function Sesion({ datos, servicios }: Props) {
           </p>
           <progress max={seriesTotal} value={seriesHechas} aria-label="Series hechas de la sesión" />
           <details>
-            <summary style={{ minHeight: 44, lineHeight: "44px" }}>Ver todos los ejercicios</summary>
+            <summary className="desplegable">Ver todos los ejercicios</summary>
             <ol className="indice-ejercicios">
               {fichas.map((f, i) => (
                 <li key={f.posicion}>
