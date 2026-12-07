@@ -108,7 +108,7 @@ Entonces la racha sigue en 5
 
 ### REQ-F8-06 · Pausas declaradas · Should
 
-EL SISTEMA DEBE permitir declarar una pausa (vacaciones, enfermedad u otra) de 1 a 4 semanas seguidas (PAR-56), que empieza en la semana actual o en una futura, se puede terminar antes y no tiene límite por año. SI con la pausa nueva quedaran más de 4 semanas en pausa dentro de algún tramo de 8 semanas seguidas, ENTONCES EL SISTEMA DEBE rechazarla y decir desde qué semana se puede declarar (D77). Durante la pausa no hay misiones de entrenamiento, la racha queda congelada y Disciplina no cuenta esas semanas. Al volver, la carga sigue REQ-F6-07 (D13). `[SUPUESTO: la semana actual se puede declarar en pausa aunque ya haya empezado; las semanas pasadas no]` CUANDO la persona termina una pausa que ya está corriendo, EL SISTEMA DEBE avisarle antes de confirmar que la semana actual vuelve a contar para la racha y, si confirma, sacar de la pausa la semana actual y las que faltaban (D97). Una pausa que todavía no empezó se cancela sin ese aviso; una que ya pasó no se puede terminar.
+EL SISTEMA DEBE permitir declarar una pausa (vacaciones, enfermedad u otra) de 1 a 4 semanas seguidas (PAR-56), que empieza en la semana actual o en una futura, se puede terminar antes y no tiene límite por año. SI con la pausa nueva quedaran más de 4 semanas en pausa dentro de algún tramo de 8 semanas seguidas, ENTONCES EL SISTEMA DEBE rechazarla y decir desde qué semana se puede declarar (D77). Durante la pausa no hay misiones de entrenamiento, la racha queda congelada y Disciplina no cuenta esas semanas. Al volver, la carga sigue REQ-F6-07 (D13). `[SUPUESTO: la semana actual se puede declarar en pausa aunque ya haya empezado; las semanas pasadas no]` CUANDO la persona termina una pausa que ya está corriendo, EL SISTEMA DEBE avisarle antes de confirmar que la semana actual vuelve a contar para la racha y, si confirma, sacar de la pausa la semana actual y las que faltaban (D97). Una pausa que todavía no empezó se cancela sin ese aviso; una que ya pasó no se puede terminar. `[SUPUESTO: la lista de misiones de hoy ya está guardada (REQ-F8-01) y no se rehace al terminar la pausa; las misiones de entrenamiento vuelven al día siguiente]`
 
 #### TST-F8-014 · feliz
 Dado una persona que se enferma un miércoles
@@ -129,7 +129,7 @@ Entonces el sistema la rechaza y dice desde qué semana puede declararla
 Dado una persona con una pausa que cubre la semana actual
 Cuando elige terminar la pausa y confirma después de leer el aviso
 Entonces la semana actual y las que faltaban dejan de estar en pausa
-Y vuelven las misiones de entrenamiento
+Y la semana actual vuelve a contar para la racha
 
 #### TST-F8-029 · negativo
 Dado el aviso de terminar la pausa abierto

@@ -585,7 +585,7 @@ Totales: 158 REQ · 81 DES · 463 TST (432 con test en el código) · 106 TASK.
 | TST-F8-008 | REQ-F8-03 | negativo | TASK-F8-02 | src/features/misiones/semana.test.tsx |
 | TST-F8-021 | REQ-F8-03 | borde | TASK-F8-02 | src/features/misiones/semana.test.tsx |
 | TST-F8-009 | REQ-F8-04 | feliz | TASK-D3-08 | src/domain/semana.test.ts |
-| TST-F8-010 | REQ-F8-04 | negativo | TASK-D3-08 | src/domain/semana.test.ts |
+| TST-F8-010 | REQ-F8-04 | negativo | TASK-D3-08 | src/domain/semana.test.ts, src/features/misiones/semana.test.tsx |
 | TST-F8-011 | REQ-F8-05 | feliz | TASK-D3-08 | src/domain/semana.test.ts |
 | TST-F8-012 | REQ-F8-05 | negativo | TASK-D3-08 | src/domain/semana.test.ts |
 | TST-F8-013 | REQ-F8-05 | borde | TASK-D3-08 | src/domain/semana.test.ts |
