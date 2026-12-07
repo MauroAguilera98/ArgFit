@@ -1,5 +1,5 @@
 ---
-version: 0.1.65
+version: 0.1.66
 ---
 
 # Mapa de specs
@@ -11,8 +11,8 @@ version: 0.1.65
 | `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.5.0 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.7.0 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.2.1 | aprobado |
-| `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.15.0 | aprobado |
-| `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.6.0 | aprobado |
+| `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.16.0 | aprobado |
+| `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.7.0 | aprobado |
 | `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.7.0 | aprobado |
 | `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.4.0 | aprobado |
 | `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.3.0 | aprobado |
@@ -37,8 +37,8 @@ version: 0.1.65
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.4.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.3.0 | aprobado |
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
-| `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.6.1 | aprobado |
-| `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.2.0 | aprobado |
+| `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.6.2 | aprobado |
+| `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.2.1 | aprobado |
 | `specs/tareas/F7-personaje-tareas.md` | 4 Tareas | 0.3.0 | aprobado |
 | `specs/tareas/F8-misiones-tareas.md` | 4 Tareas | 0.2.0 | aprobado |
 | `specs/tareas/F10-evolucion-tareas.md` | 4 Tareas | 0.2.1 | aprobado |

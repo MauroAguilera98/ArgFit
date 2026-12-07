@@ -1,4 +1,4 @@
-// REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
+// REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-16 · TST-F4-078 · TST-F4-079 · TASK-F4-06
 // REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06 · REQ-F4-12 · REQ-F4-13 · REQ-F4-24 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-074 · TST-F4-075 · TST-F4-076 · TST-F4-077 · TASK-F4-12
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -250,7 +250,7 @@ describe("sesión de hoy y semana de un vistazo (REQ-F4-18)", () => {
   it("TST-F4-048 con la sesión terminada no se ofrece empezarla; en curso, el botón la retoma", () => {
     verPlan(conDos({ sesionDeHoy: "terminada", diasHechos: ["2026-12-02"] }));
     const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
-    expect(hoy).toHaveTextContent("Ya terminaste esta sesión hoy.");
+    expect(hoy).toHaveTextContent("Ya terminaste la sesión de hoy.");
     expect(within(hoy).queryByRole("link", { name: "Empezar sesión" })).toBeNull();
     expect(screen.getByLabelText("miércoles: hecha (hoy)")).toBeInTheDocument();
     cleanup();
@@ -577,6 +577,29 @@ describe("la semana con hecho y pasó (REQ-F4-18, D71)", () => {
     );
     expect(screen.getByLabelText(/^jueves: movilidad opcional/)).toHaveTextContent(/^J$/);
     expect(screen.getByLabelText("sábado: movilidad opcional")).toHaveTextContent(/^S$/);
+  });
+});
+
+describe("la sesión terminada se pliega (REQ-F4-16)", () => {
+  it("TST-F4-078 con la sesión de hoy terminada la rutina queda plegada bajo 'Ver la sesión' y se abre con un toque", () => {
+    verPlan(datos({ sesionDeHoy: "terminada" }));
+    const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
+    const resumen = within(hoy).getByText("Ver la sesión");
+    const detalle = resumen.closest("details");
+    expect(detalle).not.toBeNull();
+    expect(detalle).not.toHaveAttribute("open");
+    // La flecha hacia abajo la dibuja la hoja de estilos sobre esta clase; sin ella el resumen no parece abrible.
+    expect(resumen).toHaveClass("desplegable");
+    expect(detalle).toContainElement(within(hoy).getByText(nombreDe("EJ-025") ?? "", { exact: false }));
+    fireEvent.click(resumen);
+    expect(detalle).toHaveAttribute("open");
+  });
+
+  it("TST-F4-079 sin terminar, la rutina de hoy se ve directamente y no hay 'Ver la sesión'", () => {
+    verPlan(datos({ sesionDeHoy: null }));
+    const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
+    expect(within(hoy).queryByText("Ver la sesión")).toBeNull();
+    expect(hoy.querySelector("details")).toBeNull();
   });
 });
 

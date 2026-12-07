@@ -1,4 +1,4 @@
-// REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-042 · TST-F5-043 · TASK-F5-01 · TASK-F5-04 · TASK-F5-06
+// REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-042 · TST-F5-043 · TASK-F5-01 · TASK-F5-04 · TASK-F5-06
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -688,6 +688,12 @@ describe("explicar el RIR (REQ-F5-17)", () => {
     fireEvent.click(resumen);
     expect(resumen.closest("details")).toHaveAttribute("open");
     expect(screen.getByText(TEXTO_RIR)).toBeInTheDocument();
+  });
+
+  it("TST-F5-045 el resumen del RIR se ve como algo que se abre: lleva la clase que le dibuja la flecha", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    expect(screen.getByText("¿Qué es el RIR?")).toHaveClass("desplegable");
   });
 
   it("TST-F5-036 la explicación define el RIR y no da indicaciones de carga ni de salud", () => {
