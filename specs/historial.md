@@ -224,3 +224,4 @@ version: 0.1.1
 | 2026-12-07 | `specs/diseno/F10-evolucion.md` | F10-evolucion 0.3.1 | D80: DES-F10-03 coherente con las series por grupo con secundarios |
 | 2026-12-07 | `specs/requisitos/F10-evolucion.md` | F10-evolucion req 0.3.1 | D80: TST-F10-017 dice "series" |
 | 2026-12-07 | `specs/diseno/D2-datos.md` | D2 0.5.6 | D90 (Mauro, opción a): importar rechaza el archivo si el nivel de experiencia no es principiante, intermedio, avanzado o vacío (`ARGFIT-D2-RANGO`, campo `experiencia`; TST-F9-003 y 004, TASK-D2-04) |
+| 2026-12-07 | `specs/diseno/D2-datos.md` | D2 0.5.7 | D91 (Mauro): importar valida objetivo, lugar, sexo, equipo y zonas sensibles del perfil, y que una pregunta respondida no venga vacía (`ARGFIT-D2-RANGO`; TST-F9-003 y 004, TASK-D2-04). El fixture `e1.json` pasa a tener equipo y sexo que la app escribe |
