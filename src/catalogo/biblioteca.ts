@@ -3048,8 +3048,8 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     cargaMinima: 0,
     alternativas: {},
     pasos: [
-      "Arrodillate frente a un cajón con los codos apoyados",
-      "Bajá el pecho hacia el piso con los brazos estirados",
+      "Arrodillate frente a un cajón con los codos apoyados y las manos juntas",
+      "Bajá el pecho hacia el piso, con los codos doblados y las manos hacia la nuca",
       "Mantené respirando",
     ],
     errores: ["Arquear la zona lumbar", "Forzar el hombro"],
