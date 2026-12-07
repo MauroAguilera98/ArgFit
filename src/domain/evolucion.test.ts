@@ -1,4 +1,5 @@
 // REQ-F7-14 · TST-F7-036 · TASK-F7-02
+// REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-004 · TST-F10-005 · TST-F10-006 · TST-F10-007 · TST-F10-008 · TASK-F10-01
 import { describe, expect, it } from "vitest";
@@ -376,11 +377,11 @@ describe("sesiones por semana (REQ-F10-08)", () => {
   });
 });
 
-describe("series hechas por grupo (REQ-F10-09)", () => {
+describe("series por grupo (REQ-F10-09)", () => {
   const p = () => periodo(HOY, "mes");
   const sesionHoy = "2026-12-01";
 
-  it("TST-F10-017 6 series de press de banca y 4 de remo dan Pecho 6 y Espalda 4, de mayor a menor, sin sumar kilos ni reps", () => {
+  it("TST-F10-017 6 series de press de banca y 4 de remo dan Pecho 6 y Espalda 4 arriba, de mayor a menor, con los secundarios a media serie y sin sumar kilos ni reps", () => {
     const series = [
       ...Array.from({ length: 6 }, (_x, i) =>
         serieDe("s1", sesionHoy, BANCA, i + 1, { carga: 5_000 + i, reps: 8 + i }),
@@ -390,6 +391,10 @@ describe("series hechas por grupo (REQ-F10-09)", () => {
     expect(seriesPorGrupo(series, p())).toEqual([
       { grupo: "Pecho", series: 6 },
       { grupo: "Espalda", series: 4 },
+      // Banca: Hombros y Tríceps a media serie (3 cada uno, desempate por el orden de GRUPOS); remo: Bíceps 2.
+      { grupo: "Hombros", series: 3 },
+      { grupo: "Tríceps", series: 3 },
+      { grupo: "Bíceps", series: 2 },
     ]);
   });
 
@@ -400,7 +405,11 @@ describe("series hechas por grupo (REQ-F10-09)", () => {
       serieDe("s1", sesionHoy, BANCA, 3, { reps: 0 }),
       serieDe("s1", sesionHoy, BANCA, 4),
     ];
-    expect(seriesPorGrupo(series, p())).toEqual([{ grupo: "Pecho", series: 1 }]);
+    expect(seriesPorGrupo(series, p())).toEqual([
+      { grupo: "Pecho", series: 1 },
+      { grupo: "Hombros", series: 0.5 },
+      { grupo: "Tríceps", series: 0.5 },
+    ]);
     const sinValidas = series.slice(0, 3);
     expect(seriesPorGrupo(sinValidas, p())).toEqual([]);
     // La misma serie que no entra acá tampoco entra en la carga por ejercicio.
@@ -417,13 +426,63 @@ describe("series hechas por grupo (REQ-F10-09)", () => {
     expect(seriesPorGrupo(series, p())).toEqual([
       { grupo: "Ejercicio propio", series: 2 },
       { grupo: "Pecho", series: 1 },
+      { grupo: "Hombros", series: 0.5 },
+      { grupo: "Tríceps", series: 0.5 },
     ]);
   });
 
   it("TST-F10-017 en un ejercicio por segundos las series válidas son las que tienen tiempo", () => {
     const plancha = idEj("Plancha frontal");
     const series = [1, 2].map((n) => serieDe("s1", sesionHoy, plancha, n, { reps: null, segundos: 40, carga: 0 }));
-    expect(seriesPorGrupo(series, p())).toEqual([{ grupo: "Core", series: 2 }]);
+    // Plancha frontal: principal Core, secundario Hombros a media serie.
+    expect(seriesPorGrupo(series, p())).toEqual([
+      { grupo: "Core", series: 2 },
+      { grupo: "Hombros", series: 1 },
+    ]);
+  });
+
+  it("TST-F10-021 6 series de press de banca dan Pecho 6 y Hombros y Tríceps 3 cada uno, y 3 de remo dejan a Bíceps en 1,5 (un grupo suma como principal y como secundario)", () => {
+    const banca = Array.from({ length: 6 }, (_x, i) => serieDe("s1", sesionHoy, BANCA, i + 1));
+    expect(seriesPorGrupo(banca, p())).toEqual([
+      { grupo: "Pecho", series: 6 },
+      { grupo: "Hombros", series: 3 },
+      { grupo: "Tríceps", series: 3 },
+    ]);
+    const mezcla = [...banca, ...[1, 2, 3].map((n) => serieDe("s1", sesionHoy, REMO, n))];
+    expect(seriesPorGrupo(mezcla, p()).find((g) => g.grupo === "Bíceps")).toEqual({ grupo: "Bíceps", series: 1.5 });
+    // Un grupo suma como principal y como secundario: Hombros = 2 del press militar + 3 de la banca.
+    const militar = idEj("Press militar de pie con barra");
+    const conMilitar = [...banca, ...[1, 2].map((n) => serieDe("s1", sesionHoy, militar, n))];
+    expect(seriesPorGrupo(conMilitar, p())).toEqual([
+      { grupo: "Pecho", series: 6 },
+      { grupo: "Hombros", series: 5 },
+      { grupo: "Tríceps", series: 4 },
+      { grupo: "Core", series: 1 },
+    ]);
+  });
+
+  it("TST-F10-022 el calentamiento y las series para revisión no suman ni al principal ni al secundario; movilidad suma solo a Movilidad", () => {
+    const series = [
+      ...[1, 2, 3, 4].map((n) => serieDe("s1", sesionHoy, BANCA, n, { calentamiento: true })),
+      ...[5, 6].map((n) => serieDe("s1", sesionHoy, BANCA, n, { reps: 0 })),
+    ];
+    expect(seriesPorGrupo(series, p())).toEqual([]);
+    const dislocaciones = idEj("Dislocaciones de hombro con banda o palo");
+    const movilidad = [1, 2, 3].map((n) =>
+      serieDe("s1", sesionHoy, dislocaciones, n, { reps: null, segundos: 30, carga: 0 }),
+    );
+    expect(seriesPorGrupo(movilidad, p())).toEqual([{ grupo: "Movilidad", series: 3 }]);
+  });
+
+  it("TST-F10-023 el resultado son solo grupos y series: no depende de los kilos ni de las repeticiones", () => {
+    const liviana = Array.from({ length: 3 }, (_x, i) =>
+      serieDe("s1", sesionHoy, BANCA, i + 1, { carga: 1_000, reps: 5 }),
+    );
+    const pesada = Array.from({ length: 3 }, (_x, i) =>
+      serieDe("s1", sesionHoy, BANCA, i + 1, { carga: 20_000, reps: 12 }),
+    );
+    expect(seriesPorGrupo(pesada, p())).toEqual(seriesPorGrupo(liviana, p()));
+    for (const g of seriesPorGrupo(pesada, p())) expect(Object.keys(g).sort()).toEqual(["grupo", "series"]);
   });
 });
 
