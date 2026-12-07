@@ -31,8 +31,11 @@ type Props = {
 
 export const MAX_PUNTOS = 200;
 const ANCHO = 320;
-const ALTO = 160;
+const ALTO = 184;
 const MARGEN = 8;
+/** Espacio a la izquierda para los valores del eje y abajo para las fechas. */
+const IZQ = 34;
+const BAJO = 24;
 /** Tamaño del texto dentro del dibujo, en unidades del viewBox. */
 const TEXTO = 12;
 
@@ -65,9 +68,11 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
   const maximo = Math.max(1, ...valores);
   const minimo = tipo === "barras" ? 0 : Math.min(0, ...valores);
   const rango = Math.max(1, maximo - minimo);
-  const y = (v: number) => ALTO - MARGEN - ((v - minimo) / rango) * (ALTO - 2 * MARGEN);
-  const x = (i: number) => (puntos.length <= 1 ? ANCHO / 2 : MARGEN + (i * (ANCHO - 2 * MARGEN)) / (puntos.length - 1));
-  const ancho = (ANCHO - 2 * MARGEN) / Math.max(1, puntos.length);
+  const base = ALTO - BAJO;
+  const y = (v: number) => base - ((v - minimo) / rango) * (base - 2 * MARGEN);
+  const x = (i: number) =>
+    puntos.length <= 1 ? (IZQ + ANCHO - MARGEN) / 2 : IZQ + (i * (ANCHO - MARGEN - IZQ)) / (puntos.length - 1);
+  const ancho = (ANCHO - MARGEN - IZQ) / Math.max(1, puntos.length);
   const idPatron = `patron-${titulo.replace(/\W+/g, "-")}`;
   return (
     <figure style={{ margin: "16px 0", maxWidth: "100%" }}>
@@ -75,7 +80,14 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
         <strong>{titulo}</strong>
       </figcaption>
       <p>{resumen}</p>
-      {!tabla && (
+      {!tabla && tipo === "linea" && puntos.length < 2 && (
+        <p role="note" className="grafico-pocos">
+          {puntos.length === 0
+            ? "Todavía no hay datos para dibujar."
+            : `Hay un solo dato: ${puntos[0]?.valor} (${columnaValor}, ${puntos[0]?.fecha}). Necesitás al menos 2 para ver la tendencia.`}
+        </p>
+      )}
+      {!tabla && !(tipo === "linea" && puntos.length < 2) && (
         <svg
           viewBox={`0 0 ${ANCHO} ${ALTO}`}
           width="100%"
@@ -89,18 +101,24 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
               <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" strokeWidth="2" />
             </pattern>
           </defs>
-          <line
-            x1={MARGEN}
-            y1={ALTO - MARGEN}
-            x2={ANCHO - MARGEN}
-            y2={ALTO - MARGEN}
-            stroke="currentColor"
-            opacity="0.6"
-          />
+          <line x1={IZQ} y1={base} x2={ANCHO - MARGEN} y2={base} stroke="currentColor" opacity="0.6" />
+          <line x1={IZQ} y1={MARGEN} x2={IZQ} y2={base} stroke="currentColor" opacity="0.6" />
+          <text x={IZQ - 4} y={MARGEN + TEXTO - 2} fontSize={TEXTO} textAnchor="end" fill="currentColor">
+            {Math.round(maximo * 10) / 10}
+          </text>
+          <text x={IZQ - 4} y={base} fontSize={TEXTO} textAnchor="end" fill="currentColor">
+            {Math.round(minimo * 10) / 10}
+          </text>
+          <text x={IZQ} y={ALTO - 4} fontSize={TEXTO} textAnchor="start" fill="currentColor">
+            {puntos[0]?.fecha}
+          </text>
+          <text x={ANCHO - MARGEN} y={ALTO - 4} fontSize={TEXTO} textAnchor="end" fill="currentColor">
+            {puntos.length > 1 ? puntos[puntos.length - 1]?.fecha : ""}
+          </text>
           {lineas.map((l) => (
             <g key={l.nombre}>
               <line
-                x1={MARGEN}
+                x1={IZQ}
                 x2={ANCHO - MARGEN}
                 y1={y(l.valor)}
                 y2={y(l.valor)}
@@ -135,11 +153,11 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
             </>
           ) : (
             puntos.map((p, i) => {
-              const alto = ALTO - MARGEN - y(p.valor);
+              const alto = base - y(p.valor);
               return (
                 <g key={p.clave}>
                   <rect
-                    x={MARGEN + i * ancho + 1}
+                    x={IZQ + i * ancho + 1}
                     y={y(p.valor)}
                     width={Math.max(1, ancho - 2)}
                     height={Math.max(0, alto)}
@@ -149,8 +167,8 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
                   />
                   {p.marca === "pausa" && (
                     <text
-                      x={MARGEN + i * ancho + ancho / 2}
-                      y={ALTO - MARGEN - 2}
+                      x={IZQ + i * ancho + ancho / 2}
+                      y={base - 2}
                       fontSize={TEXTO}
                       textAnchor="middle"
                       fill="currentColor"

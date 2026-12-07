@@ -298,7 +298,7 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
 
   it("TST-F5-049 'Listo' marca el ejercicio actual como hecho y muestra el siguiente, con la barra en 1 de 6", async () => {
     await abrir();
-    const tarjeta = () => screen.getByRole("article", { name: "Ejercicio actual" });
+    const tarjeta = () => screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" });
     expect(tarjeta()).toHaveTextContent("Ejercicio 1 de 6");
     expect(tarjeta()).toHaveTextContent("Ejercicio 0");
     fireEvent.click(screen.getByRole("button", { name: "Listo: Ejercicio 0" }));
@@ -313,11 +313,11 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     await abrir();
     fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 0" }));
     await waitFor(() =>
-      expect(screen.getByRole("article", { name: "Ejercicio actual" })).toHaveTextContent("Ejercicio 1"),
+      expect(screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" })).toHaveTextContent("Ejercicio 1"),
     );
     for (const p of pasos.slice(1)) fireEvent.click(screen.getByRole("button", { name: `Listo: ${p.nombre}` }));
     await waitFor(() => expect(screen.getByText("Hechos: 5 de 6")).toBeInTheDocument());
-    expect(screen.queryByRole("article", { name: "Ejercicio actual" })).toBeNull();
+    expect(screen.queryByRole("article", { name: "Ejercicio actual: Ejercicios" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
     expect(await screen.findByText(/Sesión incompleta: 5 de 6 ejercicios/)).toBeInTheDocument();
     expect((await db.sesiones.get("ses-mov"))?.estado).toBe("incompleta");

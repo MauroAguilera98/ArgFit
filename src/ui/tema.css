@@ -2697,3 +2697,28 @@ summary.desplegable.pista {
 .paso-movilidad-boton {
   flex: 1;
 }
+
+.paso-bloque {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.paso-bloque-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.paso-bloque-titulo {
+  margin: 0;
+}
+
+.paso-bloque-saltear {
+  width: 100%;
+}
+
+.referencia-ejercicio-titulo {
+  margin: 8px 0 4px;
+  font-weight: 700;
+}
