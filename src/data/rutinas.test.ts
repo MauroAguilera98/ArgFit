@@ -638,6 +638,43 @@ describe("Mis rutinas: empezar y editar (REQ-F4-19, REQ-F4-23)", () => {
     expect(await activaId()).toBe("plantilla-T3a");
   });
 
+  it("TST-F4-020 con el reloj quieto, aceptar una propuesta con `activar` después de empezar una propia rige lo aceptado; un doble toque no mueve el plan", async () => {
+    const AHORA = 5_000;
+    const aceptar = () =>
+      guardarRutina(db, gen, {
+        rutina: { id: "plantilla-T3a", nombre: "T3a", origen: "plantilla" },
+        versionId: "v-T3a-2",
+        planId: "p-T3a-2",
+        dias: completo,
+        diasSemana: diasPropuestos(3),
+        ahora: AHORA,
+        activar: true,
+      });
+    await guardar("torso", "Torso y pierna", torso, 1, AHORA);
+    // Elegir la plantilla la deja vigente; volver a la propia con `empezarRutina` pasa por delante.
+    await guardarRutina(db, gen, {
+      rutina: { id: "plantilla-T3a", nombre: "T3a", origen: "plantilla" },
+      versionId: "v-T3a-1",
+      planId: "p-T3a-1",
+      dias: completo,
+      diasSemana: diasPropuestos(3),
+      ahora: AHORA,
+    });
+    // `empezarRutina` deja su plan por delante del vigente aunque el reloj no avance.
+    await empezar("torso", "p-empezar", AHORA);
+    expect(await activaId()).toBe("torso");
+    const empezado = await db.plan.get("p-empezar");
+    await aceptar();
+    expect(await activaId()).toBe("plantilla-T3a");
+    const aceptado = await db.plan.get("p-T3a-2");
+    expect(aceptado?.desde).toBeGreaterThan(empezado?.desde ?? Number.POSITIVE_INFINITY);
+    // Doble toque: mismo plan, mismo `desde`, y sigue rigiendo lo aceptado.
+    await aceptar();
+    expect((await db.plan.get("p-T3a-2"))?.desde).toBe(aceptado?.desde);
+    expect(await db.plan.where("id").equals("p-T3a-2").count()).toBe(1);
+    expect(await activaId()).toBe("plantilla-T3a");
+  });
+
   it("TST-F4-062 una rutina nueva o la del plan vigente sí escribe plan; una nueva puede traer una cantidad de días distinta", async () => {
     await dosRutinas();
     expect(await db.plan.count()).toBe(2);
