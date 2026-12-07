@@ -1,12 +1,12 @@
 ---
-version: 0.10.0
+version: 0.11.1
 ---
 
 # F2 · Biblioteca de ejercicios (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.3.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F2, PAR-31, PAR-38, PAR-43, D9, D11). La lista de ejercicios de abajo es la propuesta para D14.
 
-Changelog: 0.10.0 (2026-12-07) D99 (Mauro): REQ-F2-13 incluye en la app las ilustraciones de fuente abierta de los demás ejercicios, además de los básicos. 0.9.0 (2026-12-07) D98 (Mauro): REQ-F2-13 Ilustración de fuente abierta en los ejercicios básicos (TST-F2-032 a 034). 0.8.0 (2026-12-07) D79: REQ-F2-12 Biblioteca sin resultados (TST-F2-030 y 031). 0.7.0 (2026-12-07) D76 (Mauro): REQ-F2-03 suma la marca de nivel en la alternativa (TST-F2-028 y 029). 0.6.0 (2026-12-03) D65: REQ-F2-02 con la máquina multiuso (TST-F2-026 y 027) y REQ-F2-06 se muestra como "Aumento de peso". 0.5.0 (2026-12-03) D60: REQ-F2-11 Filtro por tipo con opciones visibles y lista con tipo, zona y equipo (TST-F2-024 y 025). 0.4.0 (2026-12-03) D52, D56 y D58 (alcance 0.16.0): REQ-F2-10 Ilustración de cada ejercicio con TST-F2-021 a 023; las ilustraciones propias dejan de estar fuera de alcance. 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
+Changelog: 0.11.1 (2026-12-07) D100: Mauro elige la descarga con un botón y todas juntas (deja de ser supuesto). 0.11.0 (2026-12-07) D100 (Mauro): REQ-F2-14 Ilustraciones que se descargan aparte (TST-F2-035 a 037). 0.10.0 (2026-12-07) D99 (Mauro): REQ-F2-13 incluye en la app las ilustraciones de fuente abierta de los demás ejercicios, además de los básicos. 0.9.0 (2026-12-07) D98 (Mauro): REQ-F2-13 Ilustración de fuente abierta en los ejercicios básicos (TST-F2-032 a 034). 0.8.0 (2026-12-07) D79: REQ-F2-12 Biblioteca sin resultados (TST-F2-030 y 031). 0.7.0 (2026-12-07) D76 (Mauro): REQ-F2-03 suma la marca de nivel en la alternativa (TST-F2-028 y 029). 0.6.0 (2026-12-03) D65: REQ-F2-02 con la máquina multiuso (TST-F2-026 y 027) y REQ-F2-06 se muestra como "Aumento de peso". 0.5.0 (2026-12-03) D60: REQ-F2-11 Filtro por tipo con opciones visibles y lista con tipo, zona y equipo (TST-F2-024 y 025). 0.4.0 (2026-12-03) D52, D56 y D58 (alcance 0.16.0): REQ-F2-10 Ilustración de cada ejercicio con TST-F2-021 a 023; las ilustraciones propias dejan de estar fuera de alcance. 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
 
 ## Historias de usuario
 
@@ -427,6 +427,32 @@ Y un ejercicio sin ilustración de fuente abierta sigue mostrando la propia
 Dado la persona en "Mis datos"
 Cuando lee "Sobre la app"
 Entonces ve los créditos de las ilustraciones: Everkinetic y Bryl Lim, la licencia CC BY-SA 4.0, de dónde salen y qué se les cambió
+
+### REQ-F2-14 · Ilustraciones que se descargan aparte · Should
+
+DONDE hay ilustraciones de ejercicios que no vienen incluidas en la app, EL SISTEMA DEBE ofrecer en la Biblioteca descargarlas todas juntas, diciendo cuántas son y cuánto pesan, y descargarlas solo CUANDO la persona lo pide. CUANDO la descarga termina, EL SISTEMA DEBE mostrar cada una en la ficha y en la tarjeta de su ejercicio con las mismas reglas de REQ-F2-13 (posición de inicio y final, texto alternativo, autores y licencia, quieta si el dispositivo pide reducir el movimiento) y dejarlas disponibles sin conexión. SI la descarga falla o queda incompleta, ENTONCES EL SISTEMA DEBE avisarlo, no mostrar ninguna ilustración a medias y dejar intentarlo de nuevo. EL SISTEMA NO DEBE pedir una ilustración a la red al abrir una ficha ni mandar ningún dato de la persona con la descarga (REQ-F9-07). Medida: 0 pedidos de red por ilustraciones hasta que la persona toca "Descargar ilustraciones"; después de la descarga, 0 pedidos de red al ver las fichas.
+
+D100 (Mauro, 2026-12-07): estas ilustraciones se descargan aparte, con un botón y todas juntas (opción a de la tarjeta): así la descarga la pide la persona y no deja ver qué ejercicios mira. `[SUPUESTO D100: la lista de ilustraciones la eligió Claude y la revisa Mauro; entran en la revisión profesional de PAR-45.]`
+
+#### TST-F2-035 · feliz
+Dado la app instalada, con conexión y sin las ilustraciones que se descargan aparte
+Cuando la persona abre la Biblioteca y toca "Descargar ilustraciones"
+Entonces ve que las ilustraciones quedaron descargadas
+Y la ficha de "Colgarse de la barra (suspensión pasiva)" muestra la posición de inicio y la final con "Ilustración: Everkinetic y Bryl Lim, CC BY-SA 4.0"
+Y sin conexión la sigue mostrando
+
+#### TST-F2-036 · negativo
+Dado la app instalada, con conexión y sin haber descargado las ilustraciones
+Cuando la persona abre la ficha de "Colgarse de la barra (suspensión pasiva)"
+Entonces no ve una ilustración
+Y la app no hace ningún pedido de red
+
+#### TST-F2-037 · negativo
+Dado la app instalada y sin conexión
+Cuando la persona toca "Descargar ilustraciones"
+Entonces ve "No se pudieron descargar. Revisá tu conexión y probá de nuevo."
+Y ninguna ficha muestra una ilustración a medias
+Y puede volver a tocar "Descargar ilustraciones"
 
 ## Decisiones para Mauro
 

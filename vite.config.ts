@@ -62,6 +62,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,webp,ico,json,woff2,webmanifest}"],
+        // DES-D4-27 (D100): las ilustraciones que se descargan aparte no entran en el precache.
+        globIgnores: ["ilustraciones/**"],
         navigateFallback: "index.html",
         cleanupOutdatedCaches: true,
         runtimeCaching: [],
