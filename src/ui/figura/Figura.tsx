@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · TASK-D4-32 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · TASK-D4-32 · TASK-D4-33 · DES-D4-06
 // Dibujo de una ilustración (DES-D4-06): la figura en SVG con su equipo, y el componente que alterna inicio y final
 // (D56). Con "reducir movimiento" se ven las dos quietas, una al lado de la otra: lo decide tema.css, sin JavaScript.
 import type { ReactNode } from "react";
@@ -16,7 +16,13 @@ export type Equipo =
   /** Una tabla recta entre dos puntos: respaldo, banco inclinado o poste de una máquina. */
   | { readonly tipo: "tabla"; readonly de: Punto; readonly a: Punto }
   /** La plataforma de una prensa: acompaña la planta del pie del lado cercano. */
-  | { readonly tipo: "plataforma" };
+  | { readonly tipo: "plataforma" }
+  /** Marca de las guías de los tests (D104): un aro fino alrededor de una parte del cuerpo; acompaña a la figura en cada pose. */
+  | { readonly tipo: "aro"; readonly en: ParteMarcada; readonly radio: number }
+  /** Marca de las guías de los tests (D104): un punto chico donde empieza un puntaje, con su número al lado. */
+  | { readonly tipo: "puntaje"; readonly en: Punto; readonly rotulo: Punto; readonly numero: number };
+
+export type ParteMarcada = "cabeza" | "hombro" | "lumbar" | "cadera" | "pie";
 
 export type Ilustracion = {
   readonly inicio: Pose;
@@ -46,7 +52,8 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
   const piezas: ReactNode[] = [];
   equipo.forEach((e, i) => {
     const clave = `${e.tipo}-${i}`;
-    const esDelante = e.tipo === "barra" || e.tipo === "mancuerna" || e.tipo === "banda";
+    const esDelante =
+      e.tipo === "barra" || e.tipo === "mancuerna" || e.tipo === "banda" || e.tipo === "aro" || e.tipo === "puntaje";
     if (esDelante !== delante) return;
     switch (e.tipo) {
       case "barra": {
@@ -108,6 +115,44 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
         );
         break;
       }
+      case "aro": {
+        const c: Punto =
+          e.en === "cabeza"
+            ? ps.cabeza
+            : e.en === "hombro"
+              ? ps.hombro
+              : e.en === "cadera"
+                ? ps.cadera
+                : e.en === "pie"
+                  ? ps.pierna.extremo
+                  : [
+                      ps.cadera[0] + (ps.hombro[0] - ps.cadera[0]) * 0.3,
+                      ps.cadera[1] + (ps.hombro[1] - ps.cadera[1]) * 0.3,
+                    ];
+        piezas.push(
+          <circle
+            key={clave}
+            data-marca="aro"
+            cx={c[0]}
+            cy={c[1]}
+            r={e.radio}
+            fill="none"
+            stroke="var(--acento)"
+            strokeWidth={1.3}
+          />,
+        );
+        break;
+      }
+      case "puntaje":
+        piezas.push(
+          <g key={clave} data-marca="puntaje">
+            <circle cx={e.en[0]} cy={e.en[1]} r={2.2} fill="var(--acento)" />
+            <text x={e.rotulo[0]} y={e.rotulo[1] + 2.8} fontSize={8} textAnchor="middle" fill="var(--acento)">
+              {e.numero}
+            </text>
+          </g>,
+        );
+        break;
       case "pared":
         piezas.push(
           <path key={clave} d={linea([e.x, PARED_ARRIBA], [e.x, SUELO])} stroke="var(--texto-suave)" strokeWidth={3} />,
