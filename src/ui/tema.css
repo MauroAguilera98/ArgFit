@@ -2411,3 +2411,45 @@ section.aviso-eliminar {
 section.aviso-eliminar h3 {
   margin: 0 0 4px;
 }
+
+/* TASK-F2-06 · DES-D4-19: biblioteca sin resultados (la tarjeta `section[role="status"]` ya existe). */
+.biblioteca-vacia {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.biblioteca-vacia > * {
+  margin: 0;
+}
+
+/* TASK-F1-06 · DES-D4-19: índice de términos con enlaces de 44 px. */
+.terminos-indice ul {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.terminos-indice a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+}
+
+.terminos-punto {
+  scroll-margin-top: 12px;
+}
+
+.terminos-punto:focus-visible {
+  outline: 2px solid var(--acento, currentColor);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

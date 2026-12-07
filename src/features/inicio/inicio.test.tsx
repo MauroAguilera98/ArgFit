@@ -1,7 +1,7 @@
-// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05
+// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route, Router, Switch } from "wouter";
@@ -251,10 +251,48 @@ describe("aviso de salud y términos (REQ-F1-01, REQ-F1-12)", () => {
 
   it("TST-F1-031 los términos muestran los 8 puntos con el contacto como placeholder visible, y vuelven en 1 toque", () => {
     render(<Terminos />);
-    expect(screen.getAllByRole("listitem")).toHaveLength(8);
-    for (const p of TERMINOS.puntos) expect(screen.getByText(p.titulo)).toBeInTheDocument();
+    // El índice (DES-D4-19) suma su propia lista: los 8 puntos son los de la lista sin el `nav`.
+    const puntos = screen.getAllByRole("listitem").filter((li) => li.closest("nav") === null);
+    expect(puntos).toHaveLength(8);
+    for (const p of TERMINOS.puntos) expect(screen.getByText(p.titulo, { selector: "strong" })).toBeInTheDocument();
     expect(screen.getByText(/NECESITA ACLARACIÓN: contacto/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Volver" })).toHaveAttribute("href", "/");
+  });
+});
+
+describe("índice de términos (REQ-F1-12, DES-D4-19)", () => {
+  it("TST-F1-051 el índice trae un enlace por punto y cada uno lleva al punto de la misma pantalla", () => {
+    render(<Terminos />);
+    const indice = screen.getByRole("navigation", { name: "Índice de términos" });
+    const enlaces = within(indice).getAllByRole("link");
+    expect(enlaces).toHaveLength(TERMINOS.puntos.length);
+    enlaces.forEach((a, i) => {
+      expect(a).toHaveAttribute("href", `#punto-${i + 1}`);
+      const punto = document.getElementById(`punto-${i + 1}`);
+      expect(punto).not.toBeNull();
+      expect(punto).toHaveAttribute("tabindex", "-1");
+      expect(punto).toHaveTextContent(TERMINOS.puntos[i]?.titulo ?? "falta");
+    });
+    const tercero = enlaces[2];
+    if (tercero === undefined) throw new Error("falta el enlace 3");
+    fireEvent.click(tercero);
+    expect(document.activeElement).toBe(document.getElementById("punto-3"));
+    expect(
+      /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*html\s*\{\s*scroll-behavior:\s*smooth/.exec(css),
+    ).not.toBeNull();
+    expect(/\.terminos-indice a\s*\{[^}]*min-height:\s*44px/.exec(css)).not.toBeNull();
+  });
+
+  it("TST-F1-052 cada punto conserva su título y su texto aprobados, también con el índice", () => {
+    render(<Terminos />);
+    const puntos = screen.getAllByRole("listitem").filter((li) => li.id.startsWith("punto-"));
+    expect(puntos).toHaveLength(TERMINOS.puntos.length);
+    TERMINOS.puntos.forEach((p, i) => {
+      const li = puntos[i];
+      expect(li?.querySelector("strong")?.textContent).toBe(p.titulo);
+      expect(li?.textContent).toBe(`${p.titulo} ${p.texto}`);
+    });
+    expect(screen.getByText(TERMINOS.borrador)).toBeInTheDocument();
   });
 });
 
