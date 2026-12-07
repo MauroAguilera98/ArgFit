@@ -1,3 +1,4 @@
+// REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06
 // REQ-F10-11 · TST-F10-024 · TASK-F10-05
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
@@ -263,6 +264,25 @@ describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => 
     const filas = within(bloque()).getAllByRole("listitem");
     expect(filas).toHaveLength(1);
     expect(filas[0]).toHaveTextContent(/^Movilidad.*2 series$/);
+  });
+
+  it("TST-F10-026 con series en el cuerpo, el bloque suma la figura y siguen las barras y la tabla", () => {
+    ver(base({ sesiones: [sesion("s1", dia)], series: hechas(6, BANCA) }));
+    expect(
+      within(bloque()).getByRole("img", { name: /Pecho 6 series, Hombros 3 series, Tríceps 3 series/ }),
+    ).toBeInTheDocument();
+    expect(within(bloque()).getAllByRole("listitem")).toHaveLength(3);
+    fireEvent.click(within(bloque()).getByRole("button", { name: "Ver como tabla" }));
+    expect(within(bloque()).getByRole("table")).toBeInTheDocument();
+    expect(within(bloque()).getByRole("img", { name: /Figura del cuerpo/ })).toBeInTheDocument();
+  });
+
+  it("TST-F10-027 con series solo de movilidad no hay figura del cuerpo y sí las barras", () => {
+    const dislocaciones = idEj("Dislocaciones de hombro con banda o palo");
+    const movilidad = [1, 2].map((n) => serie("s1", dia, dislocaciones, n, { reps: null, segundos: 30, carga: 0 }));
+    ver(base({ sesiones: [sesion("s1", dia)], series: movilidad }));
+    expect(within(bloque()).queryByRole("img", { name: /Figura del cuerpo/ })).toBeNull();
+    expect(within(bloque()).getAllByRole("listitem")).toHaveLength(1);
   });
 
   it("TST-F10-023 el bloque no muestra kilos por repeticiones, la palabra 'efectivas' ni una cantidad recomendada", () => {

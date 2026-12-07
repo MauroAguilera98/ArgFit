@@ -1,12 +1,12 @@
 ---
-version: 0.4.0
+version: 0.5.0
 ---
 
 # F10 · Evolución (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F10, P5, P6, PAR-67). Toma como referencia la vista de historial mensual del test que pasó Mauro, sin copiar su diseño ni sus textos.
 
-Changelog: 0.4.0 (2026-12-07) Reforma 7 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F10-11, constancia de un vistazo (TST-F10-024 y 025). 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.5.0 (2026-12-07) Reforma 3 de la propuesta de interfaz: REQ-F10-12, mapa del cuerpo con lo trabajado (TST-F10-026 y 027). 0.4.0 (2026-12-07) Reforma 7 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F10-11, constancia de un vistazo (TST-F10-024 y 025). 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -193,6 +193,23 @@ Dado una sesión abandonada, una sesión de hace 13 semanas y dos sesiones compl
 Cuando la persona abre Evolución
 Entonces la abandonada y la de hace 13 semanas no se pintan, y el día con dos sesiones cuenta como 1 día entrenado
 Y el sábado y el domingo de esta semana, que todavía no llegaron, no se pintan ni cuentan
+
+### REQ-F10-12 · Mapa del cuerpo con lo trabajado · Should
+
+MIENTRAS el período tiene series de trabajo en algún grupo muscular del cuerpo, EL SISTEMA DEBE mostrar, en el bloque de series por grupo, una figura del cuerpo de frente y de espaldas con cada grupo pintado según sus series del período (REQ-F10-09): el grupo con más series lleva el tono más intenso, los demás un tono proporcional en tres pasos, y el grupo sin series queda sin pintar. La figura acompaña a las barras y a la tabla, que siguen mostrando los números; tiene una descripción en texto con las series de cada grupo pintado y una leyenda, y no depende solo del color (REQ-F10-05). "Movilidad" y los ejercicios propios no se pintan en la figura. NO DEBE decir qué grupo conviene entrenar, cuál está descansado o recuperado, ni cuántas series faltan: pinta lo hecho, sin recomendación. `[SUPUESTO: tres pasos de tono relativos al grupo con más series del período, y pintar lo hecho y no la recuperación, para no dar una indicación de entrenamiento; lo confirma Mauro al verlo.]`
+
+#### TST-F10-026 · feliz
+Dado 6 series de press de banca (principal Pecho, secundarios Hombros y Tríceps) en el mes
+Cuando la persona abre Evolución
+Entonces ve la figura del cuerpo con Pecho en el tono más intenso, Hombros y Tríceps en un tono intermedio y el resto sin pintar
+Y el lector de pantalla oye "Pecho 6 series, Hombros 3 series, Tríceps 3 series"
+Y las barras y la vista de tabla siguen estando
+
+#### TST-F10-027 · negativo
+Dado un período con series solo de movilidad o de un ejercicio propio
+Cuando la persona abre Evolución
+Entonces no ve la figura del cuerpo y sí las barras
+Y con series en el cuerpo, la figura no dice qué entrenar, ni "descansado", "recuperado" o "te falta"
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

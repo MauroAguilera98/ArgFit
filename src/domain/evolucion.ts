@@ -1,3 +1,4 @@
+// REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // REQ-F7-14 · TST-F7-036 · TASK-F7-02
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
@@ -6,7 +7,7 @@
 // Datos de cada gráfico de evolución (DES-F10-01). Funciones puras que recorren arrays en memoria y devuelven puntos
 // `{ fecha, valor, etiqueta }` ya filtrados por el rango elegido, contado hacia atrás desde la hora efectiva. Enteros.
 import { CORTES_RANGO, type Rango, rangoDe } from "./atributos";
-import { EJERCICIO_PROPIO, GRUPOS, type GruposDeEjercicio, gruposDeId } from "./gruposMusculares";
+import { EJERCICIO_PROPIO, GRUPOS, type Grupo, type GruposDeEjercicio, gruposDeId } from "./gruposMusculares";
 import { completos, zonasDeMovilidad } from "./retest";
 import { enPausa, estadoSemana, type HechosSemana, inicioDeDia } from "./semana";
 import { diaLogico, diasEntre, horaEfectiva, semanaDe, sumarDias } from "./tiempo";
@@ -490,4 +491,27 @@ export function textoSemanaConstancia(s: SemanaConstancia): string {
   if (s.fuerza > 0) partes.push(`${s.fuerza} ${s.fuerza === 1 ? "día" : "días"} de fuerza`);
   if (s.movilidad > 0) partes.push(`${s.movilidad} ${s.movilidad === 1 ? "día" : "días"} de movilidad`);
   return `Semana del ${fechaCorta(s.lunes)}: ${partes.length === 0 ? "sin sesiones" : partes.join(" y ")}`;
+}
+
+/** Los grupos que se pintan en la figura del cuerpo (DES-F10-05): todos menos "Movilidad". */
+export type GrupoCuerpo = Exclude<Grupo, "Movilidad">;
+export const GRUPOS_CUERPO: readonly GrupoCuerpo[] = GRUPOS.filter((g): g is GrupoCuerpo => g !== "Movilidad");
+
+export type NivelCuerpo = 0 | 1 | 2 | 3;
+export const NIVELES_CUERPO = 3;
+
+/**
+ * Nivel de tono de cada grupo del cuerpo (REQ-F10-12): 0 sin series y, si no, de 1 a 3 en proporción al grupo del cuerpo
+ * con más series del período. "Movilidad" y los ejercicios propios no entran ni mueven la escala. Pinta lo hecho: no
+ * dice qué falta ni qué conviene.
+ */
+export function nivelesCuerpo(grupos: readonly SeriesDeGrupo[]): Record<GrupoCuerpo, NivelCuerpo> {
+  const series = (g: GrupoCuerpo) => {
+    const n = grupos.find((x) => x.grupo === g)?.series ?? 0;
+    return Number.isFinite(n) ? Math.max(0, n) : 0;
+  };
+  const maximo = Math.max(0, ...GRUPOS_CUERPO.map(series));
+  const nivel = (n: number): NivelCuerpo =>
+    n <= 0 || maximo <= 0 ? 0 : (Math.min(NIVELES_CUERPO, Math.ceil((NIVELES_CUERPO * n) / maximo)) as NivelCuerpo);
+  return Object.fromEntries(GRUPOS_CUERPO.map((g) => [g, nivel(series(g))])) as Record<GrupoCuerpo, NivelCuerpo>;
 }
