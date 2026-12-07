@@ -43,8 +43,6 @@ ArgFit exporta todos tus datos en **un solo archivo de texto JSON** (UTF-8). Es 
 | Tabla | Clave | Qué guarda |
 |---|---|---|
 | `meta` | `clave` | `esquema`, `maxAhora`, `generacion`, `ultimaExportacion`, `recordatorioExportarHasta`, `inicio`, `ultimoFestejado`, `logrosAvisados`, `retestDescartado` (cada una con su `valor`) |
-
-`meta.maxAhora` es la hora más alta que registró la app. En el archivo nunca es menor que el último registro que trae: si corregiste el reloj con "Mi reloj estaba mal" y quedaron registros con fecha futura, el archivo lleva la hora de esos registros para que se pueda volver a importar.
 | `perfil` | `id` | Aviso aceptado, edad, objetivo, experiencia, lugar, equipo, días y minutos, trabajo sentado, zonas sensibles, sexo, unidades |
 | `aptitud` | `id` | Cada vez que se respondió el cuestionario: 7 respuestas, fecha, visto bueno médico |
 | `confirmaciones` | `id` | Decisiones que cambian reglas (mantener un ejercicio, desbloquear, registrar sobre el tope, sacar una zona) |
@@ -61,6 +59,8 @@ ArgFit exporta todos tus datos en **un solo archivo de texto JSON** (UTF-8). Es 
 | `misiones` | `id` | Misiones marcadas como cumplidas a mano |
 | `puntajesMedidos` | `id` | El puntaje de cada atributo en cada día con una medida real |
 | `pausas` | `id` | Pausas declaradas |
+
+`meta.maxAhora` es la hora más alta que registró la app. En el archivo nunca es menor que el último registro que trae: si corregiste el reloj con "Mi reloj estaba mal" y quedaron registros con fecha futura, el archivo lleva la hora de esos registros para que se pueda volver a importar.
 
 La forma exacta de cada fila está en `src/domain/tipos.ts` (tipos) y se valida con `src/data/importar.ts`.
 
