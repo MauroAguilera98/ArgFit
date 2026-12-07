@@ -1,9 +1,10 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MEDICIONES_MOVILIDAD } from "../../data/tests";
+import { guiaDe } from "../../catalogo/guias";
+import { MEDICIONES_MOVILIDAD, MEDICIONES_POSTURA, PRUEBAS_MOVILIDAD, PRUEBAS_POSTURA } from "../../data/tests";
 import { AVISO_SIN_TEST, armarCalentamiento } from "../../domain/calentamiento";
 import type { TestFisico } from "../../domain/tipos";
 import css from "../../ui/tema.css?inline";
@@ -53,6 +54,57 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
       if (b.classList.contains("medicion-puntaje")) continue;
       expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
     }
+  });
+
+  it("TST-F3-001 cada una de las 10 mediciones de movilidad muestra su imagen guía, con la consigna como nombre", () => {
+    for (let n = 0; n < MEDICIONES_MOVILIDAD.length; n++) {
+      const clave = MEDICIONES_MOVILIDAD[n] as string;
+      expect(guiaDe("movilidad", clave), clave).toBeDefined();
+      render(<TestMovilidad test={conLados(n)} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+      const consigna = PRUEBAS_MOVILIDAD[n]?.consigna ?? "";
+      const guias = screen.getAllByRole("img");
+      expect(guias).toHaveLength(1);
+      expect(guias[0]?.getAttribute("aria-label")).toContain(`Imagen guía: ${consigna}`);
+      expect(guias[0]?.querySelector("svg")).not.toBeNull();
+      for (const camino of guias[0]?.querySelectorAll("path") ?? [])
+        expect(camino.getAttribute("d")).not.toMatch(/NaN|Infinity/);
+      cleanup();
+    }
+    // Los dos lados de una zona comparten la guía; hombros e isquiotibiales traen las 4 marcas de puntaje.
+    expect(guiaDe("movilidad", "hombros_izq")).toBe(guiaDe("movilidad", "hombros_der"));
+    for (const zona of ["hombros_izq", "isquiotibiales_izq"]) {
+      const guia = guiaDe("movilidad", zona);
+      expect(
+        guia?.equipo?.filter((e) => e.tipo === "tabla"),
+        zona,
+      ).toHaveLength(4);
+    }
+    expect(guiaDe("movilidad", "codos_izq")).toBeUndefined();
+  });
+
+  it("TST-F3-004 cada uno de los 4 ítems de postura muestra su imagen guía contra la pared", () => {
+    for (let n = 0; n < MEDICIONES_POSTURA.length; n++) {
+      const test: TestFisico = {
+        id: "p1",
+        tipo: "postura",
+        fecha: T0,
+        valores: Object.fromEntries(MEDICIONES_POSTURA.slice(0, n).map((k) => [k, 2])),
+        completo: false,
+        pesoCorporal: null,
+      };
+      const guia = guiaDe("postura", MEDICIONES_POSTURA[n] as string);
+      expect(
+        guia?.equipo?.some((e) => e.tipo === "pared"),
+        MEDICIONES_POSTURA[n],
+      ).toBe(true);
+      render(<TestPostura test={test} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+      expect(screen.getByRole("img").getAttribute("aria-label")).toContain(
+        `Imagen guía: ${PRUEBAS_POSTURA[n]?.consigna ?? ""}`,
+      );
+      cleanup();
+    }
+    // La clave "hombros" existe en los dos tests y no se cruzan.
+    expect(guiaDe("postura", "hombros")).not.toBe(guiaDe("movilidad", "hombros_izq"));
   });
 
   it("TST-F3-004 la postura se mide con 4 pantallas de 0 a 3", () => {
