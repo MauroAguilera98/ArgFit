@@ -76,6 +76,33 @@ describe("paso y carga mínima del equipo (REQ-F2-06)", () => {
     await waitFor(() => expect(alGuardar).toHaveBeenCalledWith({ ejercicioId: "EJ-025", paso: 50, cargaMinima: null }));
   });
 
+  it("TST-F2-013 al guardar bien dice 'Guardado'; si falla, muestra el error genérico, y mientras guarda un segundo toque no guarda otra vez", async () => {
+    let soltar: () => void = () => undefined;
+    const alGuardar = vi
+      .fn<() => Promise<void>>()
+      .mockImplementationOnce(() => new Promise<void>((ok) => (soltar = ok)))
+      .mockRejectedValueOnce(new Error("falla"))
+      .mockResolvedValue(undefined);
+    render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={alGuardar} />);
+    const guardar = () => screen.getByRole("button", { name: /guardar aumento de peso/i });
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.click(guardar());
+    fireEvent.click(guardar());
+    await waitFor(() => expect(guardar()).toHaveAttribute("aria-busy", "true"));
+    expect(alGuardar).toHaveBeenCalledTimes(1);
+    soltar();
+    expect(await screen.findByRole("status")).toHaveTextContent("Guardado");
+    expect(guardar()).not.toHaveAttribute("aria-busy", "true");
+    // Segundo intento: falla, sin "Guardado" y con el aviso de siempre.
+    fireEvent.click(guardar());
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(screen.queryByRole("status")).toBeNull();
+    // Tercer intento: sale bien y el error se va.
+    fireEvent.click(guardar());
+    expect(await screen.findByRole("status")).toHaveTextContent("Guardado");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("TST-F2-012 los botones del paso miden 44 px como mínimo y suben y bajan de a 0,25 kg", () => {
     render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={vi.fn()} />);
     const mas = screen.getByRole("button", { name: /subir el aumento de peso/i });

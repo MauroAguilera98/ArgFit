@@ -19,13 +19,22 @@ export type EntornoBorrado = Pick<EntornoCandado, "canal" | "idPestana"> & {
  */
 export type ResultadoBorrado = { estado: "borrado" } | { estado: "bloqueado" };
 
+/**
+ * Un borrado que quedó "bloqueado": los datos ya se vaciaron y `db.delete()` dejó cerrada la conexión de esta pestaña. El
+ * reintento (con la generación que la pantalla recuerda, la de antes) no vuelve a vaciar ni toca la conexión cerrada: pide
+ * el borrado de nuevo y termina igual que uno normal.
+ */
+const bloqueados = new WeakMap<ArgFitDb, { anterior: number; siguiente: number }>();
+
 export async function borrarTodo(db: ArgFitDb, generacion: number, entorno: EntornoBorrado): Promise<ResultadoBorrado> {
+  const previo = bloqueados.get(db);
+  const reintento = previo !== undefined && previo.anterior === generacion;
   // Una pestaña congelada (generación vieja) no borra nada: falla antes de tocar cualquier cosa.
-  if ((await leerGeneracion(db)) !== generacion) throw new ErrorGeneracion();
+  if (!reintento && (await leerGeneracion(db)) !== generacion) throw new ErrorGeneracion();
   // El almacenamiento del navegador se limpia primero: ya sea que el borrado se bloquee o falle, no queda nada nuestro ahí.
   for (const almacen of entorno.almacenes) almacen.clear();
   avisarCierre(entorno);
-  const siguiente = await vaciarTodo(db, generacion);
+  const siguiente = reintento ? previo.siguiente : await vaciarTodo(db, generacion);
   // La base nueva nace con la generación siguiente: la que una pestaña vieja recuerda no puede volver a coincidir.
   db.generacionAlCrear = siguiente;
   let avisarBloqueo: () => void = () => undefined;
@@ -35,7 +44,10 @@ export async function borrarTodo(db: ArgFitDb, generacion: number, entorno: Ento
   db.on("blocked", avisarBloqueo);
   try {
     const borrado = db.delete().then(() => "borrada" as const);
-    const primero = await Promise.race([borrado, bloqueo]);
+    // Si queda pendiente y falla más tarde, no es un error sin atender: el reintento lo vuelve a pedir.
+    borrado.catch(() => undefined);
+    // En un reintento el pedido anterior sigue en cola: este se encola detrás y "blocked" no salta hasta que le toque.
+    const primero = reintento ? "bloqueado" : await Promise.race([borrado, bloqueo]);
     if (primero === "bloqueado") {
       // El aviso salta apenas hay otra conexión abierta, aunque esté por cerrarse (recibe nuestro aviso un instante
       // después): se le da un margen antes de rendirse.
@@ -47,11 +59,15 @@ export async function borrarTodo(db: ArgFitDb, generacion: number, entorno: Ento
       clearTimeout(timer);
       // [SUPUESTO] Si sigue bloqueado, el pedido de borrado queda pendiente en el navegador y se completa cuando la otra
       // pestaña suelte la base; IndexedDB no permite cancelarlo.
-      if (segundo === "bloqueado") return { estado: "bloqueado" };
+      if (segundo === "bloqueado") {
+        bloqueados.set(db, { anterior: reintento ? previo.anterior : generacion, siguiente });
+        return { estado: "bloqueado" };
+      }
     }
   } finally {
     db.on("blocked").unsubscribe(avisarBloqueo);
   }
+  bloqueados.delete(db);
   await db.open();
   // Si otra pestaña creó la base vacía antes (con la generación de una instalación nueva), se la sube por encima.
   const creada = await leerGeneracion(db);
