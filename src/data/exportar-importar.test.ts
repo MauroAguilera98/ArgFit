@@ -23,7 +23,7 @@ import {
   validarFormaV1,
 } from "./importar";
 import { type ArchivoDatos, abrirDinamico, type DatosPorTabla } from "./migraciones";
-import { eliminarRutina, guardarRutina, leerRutinaVigente } from "./rutinas";
+import { aceptarCalentamiento, eliminarRutina, guardarRutina, leerRutinaVigente, rechazarPropuesta } from "./rutinas";
 
 const crudos = import.meta.glob("./migraciones/fixtures/e1.json", { query: "?raw", import: "default", eager: true });
 const FIXTURE = Object.values(crudos)[0] as string;
@@ -723,17 +723,65 @@ describe("importar (DES-D2-04)", () => {
     ],
     [
       "una confirmación con una zona que la app no conoce",
-      poner("confirmaciones", "zona", "espalda"),
-      { codigo: "ARGFIT-D2-RANGO", tabla: "confirmaciones", campo: "zona" },
-    ],
-    [
-      "una confirmación con una zona mal escrita entre varias",
-      poner("confirmaciones", "zona", "lumbar|Rodilla"),
+      (a) => {
+        Object.assign(primera(a, "confirmaciones"), { tipo: "mantener", zona: "espalda" });
+      },
       { codigo: "ARGFIT-D2-RANGO", tabla: "confirmaciones", campo: "zona" },
     ],
     [
       "una confirmación con la zona vacía",
-      poner("confirmaciones", "zona", ""),
+      (a) => {
+        Object.assign(primera(a, "confirmaciones"), { tipo: "mantener", zona: "" });
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "confirmaciones", campo: "zona" },
+    ],
+    [
+      "una confirmación que no es de calentamiento con varias zonas",
+      (a) => {
+        Object.assign(primera(a, "confirmaciones"), { tipo: "mantener", zona: "lumbar|rodilla" });
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "confirmaciones", campo: "zona" },
+    ],
+    [
+      "una confirmación que no es de calentamiento con una zona de movilidad",
+      (a) => {
+        Object.assign(primera(a, "confirmaciones"), { tipo: "sacar-zona", zona: "hombros" });
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "confirmaciones", campo: "zona" },
+    ],
+    [
+      "una confirmación de calentamiento con una zona sensible en vez de una de movilidad",
+      (a) => {
+        Object.assign(primera(a, "confirmaciones"), { tipo: "calentamiento-aceptado", zona: "hombros|lumbar" });
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "confirmaciones", campo: "zona" },
+    ],
+    [
+      "una confirmación de calentamiento con una zona mal escrita",
+      (a) => {
+        Object.assign(primera(a, "confirmaciones"), { tipo: "calentamiento-rechazado", zona: "hombros|Toracica" });
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "confirmaciones", campo: "zona" },
+    ],
+    [
+      "una confirmación de calentamiento con la zona repetida",
+      (a) => {
+        Object.assign(primera(a, "confirmaciones"), { tipo: "calentamiento-aceptado", zona: "cadera|cadera" });
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "confirmaciones", campo: "zona" },
+    ],
+    [
+      "una confirmación de calentamiento sin zonas",
+      (a) => {
+        Object.assign(primera(a, "confirmaciones"), { tipo: "calentamiento-aceptado", zona: null });
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "confirmaciones", campo: "zona" },
+    ],
+    [
+      "una confirmación de calentamiento con la zona vacía",
+      (a) => {
+        Object.assign(primera(a, "confirmaciones"), { tipo: "calentamiento-rechazado", zona: "" });
+      },
       { codigo: "ARGFIT-D2-RANGO", tabla: "confirmaciones", campo: "zona" },
     ],
     [
@@ -974,15 +1022,49 @@ describe("importar (DES-D2-04)", () => {
     ["una serie sin zona de dolor", "series", "zonaDolor", null],
     ["un chequeo con dos zonas y los extremos de la escala", "sesiones", "chequeoZonas", ["lumbar:0", "hombro:10"]],
     ["un chequeo vacío", "sesiones", "chequeoZonas", []],
-    ["una confirmación de una zona", "confirmaciones", "zona", "lumbar"],
-    ["una confirmación de varias zonas", "confirmaciones", "zona", "lumbar|rodilla"],
-    ["una confirmación sin zona", "confirmaciones", "zona", null],
   ])("TST-F9-003 acepta las zonas de dolor que la app puede escribir: %s", async (_titulo, tabla, campo, valor) => {
     const archivo = clonar();
     primera(archivo, tabla)[campo] = valor;
     await importarTexto(db, JSON.stringify(archivo));
     const filas = await db.table(tabla).toArray();
     expect(filas.some((f) => JSON.stringify(f[campo]) === JSON.stringify(valor))).toBe(true);
+  });
+
+  it.each([
+    ["mantener un ejercicio, con la zona sensible", "mantener", "lumbar"],
+    ["sacar una zona sensible", "sacar-zona", "codo y muñeca"],
+    ["pasar el tope, sin zona", "sobre-tope", null],
+    ["un calentamiento aceptado, con dos zonas de movilidad", "calentamiento-aceptado", "hombros|toracica"],
+    ["un calentamiento rechazado, con dos zonas de movilidad", "calentamiento-rechazado", "isquiotibiales|tobillos"],
+    ["un calentamiento con una zona que está en las dos listas", "calentamiento-aceptado", "cadera|hombros"],
+  ])("TST-F9-003 acepta la confirmación que la app puede escribir: %s", async (_titulo, tipo, zona) => {
+    const archivo = clonar();
+    const fila = primera(archivo, "confirmaciones");
+    Object.assign(fila, { tipo, zona });
+    await importarTexto(db, JSON.stringify(archivo));
+    expect(await db.confirmaciones.get(fila.id as string)).toMatchObject({ tipo, zona });
+  });
+
+  it("TST-F9-003 un respaldo con el calentamiento aceptado y otro rechazado por la app se vuelve a importar", async () => {
+    await importarTexto(db, JSON.stringify(clonar()));
+    const generacion = await leerGeneracion(db);
+    await aceptarCalentamiento(db, generacion, ["hombros", "toracica"], AHORA - 2);
+    const propuesta = {
+      id: "calentamiento:cadera|tobillos",
+      tipo: "calentamiento" as const,
+      a: ["cadera", "tobillos"],
+    };
+    await rechazarPropuesta(db, generacion, propuesta, [], AHORA - 1);
+    let texto = "";
+    await exportarDatos(db, generacion, AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    await importarTexto(db, texto);
+    const zonas = (await db.confirmaciones.toArray())
+      .filter((c) => c.tipo.startsWith("calentamiento-"))
+      .map((c) => c.zona);
+    expect(zonas.sort()).toEqual(["cadera|tobillos", "hombros|toracica"]);
   });
 
   it.each([

@@ -2,6 +2,8 @@
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
+import { ZONAS_MOVILIDAD } from "../domain/atributos";
+import { CONFIRMACION_CALENTAMIENTO_ACEPTADO, CONFIRMACION_CALENTAMIENTO_RECHAZADO } from "../domain/calentamiento";
 import { esIdMision } from "../domain/misiones";
 import { ZONA_OTRA } from "../domain/progresion/zonas";
 import { CAMPOS_PERFIL, EQUIPOS_EN_CASA, NIVELES, OBJETIVOS, SEXOS, ZONA_NINGUNA } from "../domain/puedeEntrenar";
@@ -280,6 +282,11 @@ const enteroEntre = (v: unknown, min: number, max: number) => Number.isInteger(v
  */
 const esZona = (z: string): boolean => (ZONAS_CARGA as readonly string[]).includes(z);
 
+const zonasDeCalentamientoValidas = (zonas: readonly string[]): boolean =>
+  zonas.length > 0 &&
+  new Set(zonas).size === zonas.length &&
+  zonas.every((z) => (ZONAS_MOVILIDAD as readonly string[]).includes(z));
+
 /** `zona:dolor` por cada zona, como lo escribe la app al empezar la sesión (D2): sin zonas repetidas ni otro texto. */
 function chequeoValido(chequeo: readonly string[]): boolean {
   const vistas = new Set<string>();
@@ -400,9 +407,15 @@ function validarRangosV1(datos: DatosPorTabla): void {
     // contaría en el seguimiento de esa zona.
     if (s.zonaDolor !== null && s.zonaDolor !== ZONA_OTRA && !esZona(s.zonaDolor)) rango("series", s.id, "zonaDolor");
   }
-  for (const c of datos.confirmaciones as { id: string; zona: string | null }[]) {
-    // D95: una confirmación guarda una zona de la biblioteca, varias unidas con "|" (calentamiento) o ninguna.
-    if (c.zona !== null && !c.zona.split("|").every(esZona)) rango("confirmaciones", c.id, "zona");
+  for (const c of datos.confirmaciones as { id: string; tipo: string; zona: string | null }[]) {
+    // D95: las del calentamiento guardan las zonas de movilidad del test unidas con "|" (otro vocabulario que el de las
+    // zonas sensibles), sin repetir; las demás, una zona de la biblioteca o ninguna.
+    const deCalentamiento =
+      c.tipo === CONFIRMACION_CALENTAMIENTO_ACEPTADO || c.tipo === CONFIRMACION_CALENTAMIENTO_RECHAZADO;
+    const valida = deCalentamiento
+      ? c.zona !== null && zonasDeCalentamientoValidas(c.zona.split("|"))
+      : c.zona === null || esZona(c.zona);
+    if (!valida) rango("confirmaciones", c.id, "zona");
   }
   for (const t of datos.tests as { id: string; fecha: number }[]) if (t.fecha < 0) rango("tests", t.id, "fecha");
   for (const m of datos.misionesDia as { diaLogico: string; guardadaEn: number }[]) {
