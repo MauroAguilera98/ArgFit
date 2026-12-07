@@ -1,4 +1,4 @@
-// REQ-F4-04 · REQ-F4-05 · REQ-F4-10 · REQ-F4-11 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-027 · TASK-F4-02
+// REQ-F4-04 · REQ-F4-05 · REQ-F4-10 · REQ-F4-11 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-027 · TASK-F4-02 · TASK-F4-16
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
 import {
@@ -7,6 +7,7 @@ import {
   armarCalentamiento,
   armarSesionMovilidad,
   cierrePostura,
+  DINAMICOS_DE_ZONA,
   indiceMasCorta,
   PATRON_DE_ZONA,
   zonasDebiles,
@@ -51,6 +52,34 @@ const posturaCon = (n: number): TestFisico =>
 const patronesDeZonas = (ids: string[]) => new Set(ids.map((id) => ejercicioPorId(id)?.patron));
 
 describe("calentamiento (DES-F4-04)", () => {
+  it("TST-F4-008 el calentamiento sale de los ejercicios dinámicos de cada zona débil, no de los estiramientos sostenidos", () => {
+    const c = armarCalentamiento(perfil(), [movilidadCon({ cadera: 1, isquiotibiales: 2 })], []);
+    expect(c.ejercicios.map((e) => e.ejercicioId)).toEqual(["EJ-106", "EJ-119", "EJ-092", "EJ-111"]);
+  });
+
+  it("TST-F4-009 sin test, el calentamiento general toma el primer dinámico de cada zona", () => {
+    const c = armarCalentamiento(perfil(), [], []);
+    expect(c.ejercicios.map((e) => e.ejercicioId)).toEqual(["EJ-080", "EJ-083", "EJ-106", "EJ-093"]);
+  });
+
+  it("TST-F4-008 si los dinámicos de la zona están bloqueados, el calentamiento sigue con el resto de la zona", () => {
+    const bloqueados = [...(DINAMICOS_DE_ZONA.cadera ?? []), ...(DINAMICOS_DE_ZONA.tobillos ?? [])];
+    const c = armarCalentamiento(perfil(), [movilidadCon({ cadera: 1, tobillos: 2 })], bloqueados);
+    expect(c.ejercicios).toHaveLength(4);
+    expect(c.ejercicios.some((e) => bloqueados.includes(e.ejercicioId))).toBe(false);
+    expect(patronesDeZonas(c.ejercicios.map((e) => e.ejercicioId))).toEqual(new Set(["cadera", "tobillos"]));
+  });
+
+  it("los dinámicos de cada zona existen en la biblioteca, son de movilidad y de esa zona", () => {
+    for (const [zona, ids] of Object.entries(DINAMICOS_DE_ZONA)) {
+      for (const id of ids) {
+        const e = ejercicioPorId(id);
+        expect(e?.tipo, id).toBe("movilidad");
+        expect(e?.patron, id).toBe(PATRON_DE_ZONA[zona]);
+      }
+    }
+  });
+
   it("TST-F4-008 con cadera 1 y tobillos 2 como zonas más bajas, el calentamiento es de cadera y tobillos y dura de 4 a 6 minutos", () => {
     const tests = [movilidadCon({ cadera: 1, tobillos: 2, hombros: 3 })];
     expect(zonasDebiles(tests)).toEqual(["cadera", "tobillos"]);
