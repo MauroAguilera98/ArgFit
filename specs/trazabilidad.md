@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 162 REQ · 84 DES · 476 TST (445 con test en el código) · 121 TASK.
+Totales: 163 REQ · 85 DES · 478 TST (445 con test en el código) · 122 TASK.
 
 ## Por requisito
 
@@ -146,6 +146,7 @@ Totales: 162 REQ · 84 DES · 476 TST (445 con test en el código) · 121 TASK.
 | REQ-F7-09 | specs/requisitos/F7-personaje.md | Must | DES-D3-02 | TST-F7-023, TST-F7-024, TST-F7-025 | TASK-D3-02 |
 | REQ-F7-10 | specs/requisitos/F7-personaje.md | Must | DES-D3-02, DES-D4-15, DES-D4-24 | TST-F7-026, TST-F7-027, TST-F7-039, TST-F7-040, TST-F7-043 | TASK-D3-02, TASK-F4-14, TASK-F7-03 |
 | REQ-F7-11 | specs/requisitos/F7-personaje.md | Must | DES-D1-06, DES-D4-12 | TST-F7-028, TST-F7-029 | TASK-D4-22, TASK-F7-01 |
+| REQ-F7-15 | specs/requisitos/F7-personaje.md | Should | DES-D4-29 | TST-F7-044, TST-F7-045 | TASK-D4-37 |
 | REQ-F7-12 | specs/requisitos/F7-personaje.md | Should | DES-D3-08 | TST-F7-030, TST-F7-031 | TASK-F7-01 |
 | REQ-F7-13 | specs/requisitos/F7-personaje.md | Should | DES-D4-06 | TST-F7-033, TST-F7-034 | TASK-D4-11 |
 | REQ-F7-14 | specs/requisitos/F7-personaje.md | Should | DES-D3-02 | TST-F7-035, TST-F7-036, TST-F7-037, TST-F7-038 | TASK-F7-02 |
@@ -584,6 +585,8 @@ Totales: 162 REQ · 84 DES · 476 TST (445 con test en el código) · 121 TASK.
 | TST-F7-043 | REQ-F7-10 | feliz | TASK-F4-14 | src/features/personaje/personaje.test.tsx |
 | TST-F7-028 | REQ-F7-11 | feliz | TASK-D4-22, TASK-F7-01 | src/features/personaje/personaje.test.tsx |
 | TST-F7-029 | REQ-F7-11 | negativo | TASK-D4-22, TASK-F7-01 | src/features/personaje/personaje.test.tsx |
+| TST-F7-044 | REQ-F7-15 | feliz | TASK-D4-37 | — |
+| TST-F7-045 | REQ-F7-15 | negativo | TASK-D4-37 | — |
 | TST-F7-030 | REQ-F7-12 | feliz | TASK-F7-01 | src/features/personaje/personaje.test.tsx |
 | TST-F7-031 | REQ-F7-12 | negativo | TASK-F7-01 | src/data/progreso.test.ts, src/features/personaje/personaje.test.tsx |
 | TST-F7-033 | REQ-F7-13 | feliz | TASK-D4-11 | — |

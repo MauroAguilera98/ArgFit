@@ -1,12 +1,12 @@
 ---
-version: 0.9.0
+version: 0.10.0
 ---
 
 # F7 · Personaje: XP, nivel y atributos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.6.0 (F7, P4, P5, PAR-01 a PAR-29, PAR-41, PAR-42, PAR-49, PAR-55). XP, niveles y atributos no son código crítico (`claude/agentes.md` §1.1), pero son funciones puras con tests de invariantes.
 
-Changelog: 0.9.0 (2026-12-07) D85: las pistas de los atributos usan el desplegable de la explicación del RIR (REQ-F7-10, TST-F7-043; TST-F7-040 reescrito). 0.8.0 (2026-12-07) D77: REQ-F7-07 muestra Resistencia como provisoria cuando salió de una sola prueba (TST-F7-041 y 042). 0.7.0 (2026-12-06) D72: pistas "¿De dónde sale medir X?" en gris claro (REQ-F7-10, TST-F7-039 y 040). 0.6.0 (2026-12-03) D69: REQ-F7-06 con el factor de PAR-73 (TST-F7-017 reescrito: da 49) y REQ-F7-14 rango de Fuerza por percentil (TST-F7-035 a 038). 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.10.0 (2026-12-07) Reforma 4 de la propuesta de interfaz (Mauro: "Dale seguí como querés"): REQ-F7-15, atributos de un vistazo en un dibujo de cinco ejes (TST-F7-044 y 045). 0.9.0 (2026-12-07) D85: las pistas de los atributos usan el desplegable de la explicación del RIR (REQ-F7-10, TST-F7-043; TST-F7-040 reescrito). 0.8.0 (2026-12-07) D77: REQ-F7-07 muestra Resistencia como provisoria cuando salió de una sola prueba (TST-F7-041 y 042). 0.7.0 (2026-12-06) D72: pistas "¿De dónde sale medir X?" en gris claro (REQ-F7-10, TST-F7-039 y 040). 0.6.0 (2026-12-03) D69: REQ-F7-06 con el factor de PAR-73 (TST-F7-017 reescrito: da 49) y REQ-F7-14 rango de Fuerza por percentil (TST-F7-035 a 038). 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -250,6 +250,23 @@ Entonces ve nivel, XP y 5 atributos en menos de 1 s
 Dado una persona que usa lector de pantalla
 Cuando recorre los atributos
 Entonces el lector anuncia nombre, puntaje y rango de cada uno, sin depender del color
+
+### REQ-F7-15 · Atributos de un vistazo · Should
+
+CUANDO la persona abre su personaje, EL SISTEMA DEBE mostrar los 5 atributos juntos en un solo dibujo con un eje por atributo, donde la marca de cada eje queda a una distancia del centro proporcional a su puntaje (0 en el centro, 100 en el borde), y DEBE rotular cada eje con el nombre del atributo y su rango en texto, o "sin medir" si no tiene puntaje, sin quitar el detalle en texto de REQ-F7-11. `[SUPUESTO: el dibujo se suma arriba de la lista de atributos y no la reemplaza; lo confirma Mauro al verlo.]`
+
+#### TST-F7-044 · feliz
+Dado un personaje con Fuerza 60, Movilidad 40, Postura 75, Resistencia 25 y Disciplina 90
+Cuando la persona abre su personaje
+Entonces ve un dibujo con 5 ejes cuyas marcas quedan al 60 %, 40 %, 75 %, 25 % y 90 % del largo de cada eje
+Y cada eje lleva el nombre del atributo y su rango en texto
+Y el lector de pantalla anuncia en una sola descripción el puntaje y el rango de los 5
+
+#### TST-F7-045 · negativo
+Dado un personaje con los 5 atributos sin medir
+Cuando la persona abre su personaje
+Entonces las 5 marcas quedan en el centro y cada eje dice "sin medir"
+Y un puntaje menor que 0 o mayor que 100 se dibuja como 0 o como 100
 
 ### REQ-F7-12 · Subir de nivel o de rango · Should
 
