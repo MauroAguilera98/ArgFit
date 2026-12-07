@@ -76,6 +76,12 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
     }
   }
   const [errorTerminar, setErrorTerminar] = useState(false);
+  /** Cambiar la duración borra el mensaje anterior: hablaba de otras semanas. */
+  function cambiarSemanas(delta: number) {
+    setSemanas((n) => Math.min(SEMANAS_MAX, Math.max(SEMANAS_MIN, n + delta)));
+    setError(null);
+    setHecho(null);
+  }
   const nombreInicio = useId();
   const idAviso = useId();
   const inicio = sumarDias(semanaActual, 7 * desde);
@@ -199,7 +205,7 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
             className="contador-boton"
             aria-label="Menos semanas"
             disabled={semanas <= SEMANAS_MIN}
-            onClick={() => setSemanas((n) => Math.max(SEMANAS_MIN, n - 1))}
+            onClick={() => cambiarSemanas(-1)}
           >
             −
           </button>
@@ -212,7 +218,7 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
             className="contador-boton"
             aria-label="Más semanas"
             disabled={semanas >= SEMANAS_MAX}
-            onClick={() => setSemanas((n) => Math.min(SEMANAS_MAX, n + 1))}
+            onClick={() => cambiarSemanas(1)}
           >
             +
           </button>

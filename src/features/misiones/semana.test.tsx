@@ -270,6 +270,9 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Ya tenés una pausa declarada del 2026-11-30 al 2026-11-30.");
     expect(p.alDeclarar).not.toHaveBeenCalled();
+    // Al cambiar la duración el aviso se va: ya no habla de lo que está elegido.
+    fireEvent.click(screen.getByRole("button", { name: "Más semanas" }));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("TST-F8-015 declarar desde la misma semana con otra duración cambia la pausa y lo confirma", async () => {
