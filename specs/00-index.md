@@ -9,7 +9,7 @@ version: 0.1.78
 | `specs/01-alcance.md` | 1 Alcance y reglas | 0.31.0 | aprobado |
 | `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.13.0 | aprobado |
 | `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.6.0 | aprobado |
-| `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.11.0 | aprobado |
+| `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.11.1 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.3.0 | aprobado |
 | `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.19.0 | aprobado |
 | `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.11.0 | aprobado |

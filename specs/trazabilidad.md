@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 161 REQ · 83 DES · 471 TST (437 con test en el código) · 110 TASK.
+Totales: 161 REQ · 83 DES · 471 TST (440 con test en el código) · 110 TASK.
 
 ## Por requisito
 
@@ -317,9 +317,9 @@ Totales: 161 REQ · 83 DES · 471 TST (437 con test en el código) · 110 TASK.
 | TST-F2-032 | REQ-F2-13 | feliz | TASK-D4-25, TASK-D4-26 | src/features/biblioteca/ilustracionAbierta.test.tsx |
 | TST-F2-033 | REQ-F2-13 | negativo | TASK-D4-25, TASK-D4-26 | src/catalogo/ilustracionesAbiertas.test.ts, src/features/biblioteca/ilustracionAbierta.test.tsx |
 | TST-F2-034 | REQ-F2-13 | feliz | TASK-D4-25 | src/features/datos/AcercaDe.test.tsx |
-| TST-F2-035 | REQ-F2-14 | feliz | TASK-D4-27 | — |
-| TST-F2-036 | REQ-F2-14 | negativo | TASK-D4-27 | — |
-| TST-F2-037 | REQ-F2-14 | negativo | TASK-D4-27 | — |
+| TST-F2-035 | REQ-F2-14 | feliz | TASK-D4-27 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
+| TST-F2-036 | REQ-F2-14 | negativo | TASK-D4-27 | src/catalogo/ilustracionesAparte.test.ts, src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
+| TST-F2-037 | REQ-F2-14 | negativo | TASK-D4-27 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
 | TST-F3-001 | REQ-F3-01 | feliz | TASK-D4-10, TASK-F3-01 | src/data/tests.test.ts |
 | TST-F3-002 | REQ-F3-01 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-003 | REQ-F3-01 | borde | TASK-F3-01 | src/data/tests.test.ts |
