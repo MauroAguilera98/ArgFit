@@ -2359,3 +2359,55 @@ section[role="status"].mis-datos-exportado {
 .mis-datos-archivo {
   overflow-wrap: anywhere;
 }
+
+/* TASK-F4-13 · DES-D4-18: menú de la tarjeta de rutina (duplicar y eliminar) y su aviso. */
+.tarjeta-rutina-menu {
+  position: relative;
+  margin-left: auto;
+}
+
+.boton-mas-acciones {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.menu-acciones {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 168px;
+  padding: 4px;
+  background: var(--superficie);
+  border: 1.5px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.menu-acciones-item {
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+  padding: 8px 12px;
+}
+
+.menu-acciones-item.menu-peligro {
+  color: var(--peligro);
+}
+
+section.aviso-eliminar {
+  margin: 12px 0 0;
+  border-left: 4px solid var(--peligro);
+  box-shadow: none;
+  background: var(--fondo);
+}
+
+section.aviso-eliminar h3 {
+  margin: 0 0 4px;
+}

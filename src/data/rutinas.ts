@@ -1,3 +1,4 @@
+// REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-055 · TST-F4-062 · TST-F4-063 · TASK-F4-10
 // REQ-F4-03 · REQ-F4-07 · REQ-F4-10 · REQ-F4-08 · TST-F4-005 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-023 · TASK-F4-03
 // Rutinas, versiones y plan (DES-D2-01, DES-F4-05). Toda escritura pasa por `escribir()`. Cada edición guarda una versión
@@ -14,8 +15,9 @@ import { CONFIRMACION_DESBLOQUEO, desbloqueosDe, estadoEjercicio } from "../doma
 import { CONFIRMACION_MANTENER } from "../domain/progresion/zonas";
 import { CONFIRMACION_RECHAZADA, type Propuesta } from "../domain/recomendaciones";
 import type { DiaRutina } from "../domain/rutinaPropia";
-import { modoDe, validarRutinaPropia } from "../domain/rutinaPropia";
-import { diaLogico } from "../domain/tiempo";
+import { modoDe, NOMBRE_RUTINA_MAX, validarRutinaPropia } from "../domain/rutinaPropia";
+import { inicioDeDia } from "../domain/semana";
+import { diaLogico, semanaDe, sumarDias } from "../domain/tiempo";
 import type { Confirmacion, EjercicioPropio, Instante, Plan, Rutina, Sesion, VersionRutina } from "../domain/tipos";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
@@ -31,6 +33,11 @@ export type EntradaGuardar = {
   /** Días de movilidad que se conservan (REQ-F4-11); sin el campo valen los propuestos. */
   diasMovilidad?: number[];
   ahora: Instante;
+  /**
+   * La pantalla abrió una rutina que ya existía (`?id=`): si otra pestaña la eliminó mientras tanto, se rechaza con
+   * `ARGFIT-F4-RUTINA-ELIMINADA` y no se escribe nada (sin esto se tomaría por nueva y se volvería el plan activo).
+   */
+  editaExistente?: boolean;
 };
 
 /** Ids con un bloqueo por dolor que ningún desbloqueo posterior levantó (REQ-F6-05). */
@@ -48,12 +55,15 @@ const ID_DE_BIBLIOTECA = new Set(BIBLIOTECA.map((e) => e.id));
  * Guarda la rutina y su versión nueva, en una transacción; idempotente por ids. La capa de datos decide si también escribe el
  * `plan` (REQ-F4-23): si la rutina no existía todavía o es la del plan vigente, el plan nuevo rige desde ahora; si es otra
  * rutina, queda solo en `rutinas` y `versionesRutina` y el plan no cambia, aunque el cliente mande días de la semana.
+ * Con `editaExistente` y la rutina ya eliminada rechaza (`ARGFIT-F4-RUTINA-ELIMINADA`) sin escribir nada.
  */
 export async function guardarRutina(db: ArgFitDb, generacion: number, e: EntradaGuardar): Promise<void> {
   const v = validarRutinaPropia({ nombre: e.rutina.nombre, dias: e.dias });
   if (!v.ok || !Number.isFinite(e.ahora)) throw new RangeError("ARGFIT-F4-RUTINA");
   const tablas = [db.rutinas, db.versionesRutina, db.plan, db.ejerciciosPropios, db.bloqueos, db.confirmaciones];
   await escribir(db, tablas, { generacion, hechoEn: e.ahora }, async () => {
+    const existente = await db.rutinas.get(e.rutina.id);
+    if (e.editaExistente === true && existente === undefined) throw new RangeError("ARGFIT-F4-RUTINA-ELIMINADA");
     // Dentro de la transacción: todos los ids existen y ninguno está bloqueado por dolor sin un desbloqueo posterior.
     const ids = new Set(e.dias.flatMap((d) => d.ejercicios.map((x) => x.ejercicioId)));
     const propios = new Set((await db.ejerciciosPropios.toArray()).map((p) => p.id));
@@ -61,8 +71,7 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
       throw new RangeError("ARGFIT-F4-EJERCICIO");
     const bloqueados = await leerBloqueados(db);
     if ([...ids].some((id) => bloqueados.includes(id))) throw new RangeError("ARGFIT-F4-BLOQUEADO");
-    const conPlan =
-      (await db.rutinas.get(e.rutina.id)) === undefined || (await rutinaDelPlanVigente(db)) === e.rutina.id;
+    const conPlan = existente === undefined || (await rutinaDelPlanVigente(db)) === e.rutina.id;
     if (conPlan) {
       if (
         e.diasSemana.length !== e.dias.length ||
@@ -174,6 +183,114 @@ export async function empezarRutina(db: ArgFitDb, generacion: number, e: Entrada
       diasSemana: diasPropuestos(ultima.dias.length),
       movimientos: [],
     });
+  });
+}
+
+/** La última versión de una rutina (por `creadaEn`; si empatan, el id mayor, como `leerRutinasPropias`), o undefined. */
+async function ultimaVersion(db: ArgFitDb, rutinaId: string): Promise<VersionRutina | undefined> {
+  const versiones = (await db.versionesRutina.where("rutinaId").equals(rutinaId).toArray()).sort(
+    (a, b) => a.creadaEn - b.creadaEn || (a.id < b.id ? -1 : 1),
+  );
+  return versiones[versiones.length - 1];
+}
+
+export const SUFIJO_COPIA = " (copia)";
+
+/**
+ * "<nombre> (copia)" (REQ-F4-25). `[SUPUESTO]` Si no entra en NOMBRE_RUTINA_MAX, se acorta el nombre de origen (no el
+ * sufijo): así la copia siempre se puede editar, guardar y empezar.
+ */
+export function nombreDeCopia(nombre: string): string {
+  const base = nombre
+    .trim()
+    .slice(0, NOMBRE_RUTINA_MAX - SUFIJO_COPIA.length)
+    .trimEnd();
+  return `${base}${SUFIJO_COPIA}`;
+}
+
+export type EntradaDuplicar = {
+  rutinaId: string;
+  /** Ids de la rutina y la versión nuevas: los genera quien llama al tocar (un doble toque escribe la misma fila). */
+  nuevaRutinaId: string;
+  versionId: string;
+  ahora: Instante;
+};
+
+/**
+ * "Duplicar" una rutina propia (REQ-F4-25, DES-D4-18): una rutina nueva con el nombre "<nombre> (copia)" y una versión
+ * nueva con los mismos días y ejercicios que la última versión de la original. No escribe `plan`: la copia no es el plan
+ * activo. No toca sesiones, series, bloqueos ni confirmaciones. Idempotente por `nuevaRutinaId`. Devuelve el nombre de la copia.
+ */
+export async function duplicarRutina(db: ArgFitDb, generacion: number, e: EntradaDuplicar): Promise<string> {
+  if (
+    e.nuevaRutinaId.trim() === "" ||
+    e.versionId.trim() === "" ||
+    e.nuevaRutinaId === e.rutinaId ||
+    !Number.isFinite(e.ahora)
+  )
+    throw new RangeError("ARGFIT-F4-RUTINA");
+  return escribir(db, [db.rutinas, db.versionesRutina], { generacion, hechoEn: e.ahora }, async () => {
+    const ya = await db.rutinas.get(e.nuevaRutinaId);
+    if (ya !== undefined) return ya.nombre;
+    const rutina = await db.rutinas.get(e.rutinaId);
+    if (rutina === undefined || rutina.origen !== "propia") throw new RangeError("ARGFIT-F4-RUTINA");
+    const ultima = await ultimaVersion(db, e.rutinaId);
+    if (ultima === undefined) throw new RangeError("ARGFIT-F4-RUTINA");
+    if ((await db.versionesRutina.get(e.versionId)) !== undefined) throw new RangeError("ARGFIT-F4-RUTINA");
+    const nombre = nombreDeCopia(rutina.nombre);
+    await db.rutinas.put({ id: e.nuevaRutinaId, nombre, origen: "propia" });
+    await db.versionesRutina.put({
+      id: e.versionId,
+      rutinaId: e.nuevaRutinaId,
+      creadaEn: e.ahora,
+      dias: ultima.dias.map((d) => ({ ...d, ejercicios: d.ejercicios.map((x) => ({ ...x })) })),
+    });
+    return nombre;
+  });
+}
+
+/**
+ * ¿El plan rigió algún lunes a las 04:00? Es lo que lee la semana cumplida para contar las sesiones planificadas
+ * (`planificadasDe`): un plan así es historia (racha, Disciplina, XP y logros) y no se borra. Con otro plan del mismo
+ * `desde`, cuál rige depende del orden: se lo trata como usado.
+ */
+function rigioUnLunes(plan: Plan, planes: readonly Plan[]): boolean {
+  if (planes.some((p) => p.id !== plan.id && p.desde === plan.desde)) return true;
+  const siguiente = planes.filter((p) => p.desde > plan.desde).reduce((m, p) => Math.min(m, p.desde), Infinity);
+  const semana = semanaDe(plan.desde);
+  const lunes = inicioDeDia(semana);
+  const primerLunes = lunes >= plan.desde ? lunes : inicioDeDia(sumarDias(semana, 7));
+  return primerLunes < siguiente;
+}
+
+/**
+ * "Eliminar" una rutina propia que no es el plan activo (REQ-F4-25, DES-D4-18). Con la rutina del plan activo rechaza
+ * (`ARGFIT-F4-RUTINA-ACTIVA`) y no escribe nada. Quita la fila de `rutinas` y los planes de esa rutina que nunca rigieron
+ * un lunes (los que sí, cuentan para la semana cumplida y quedan). Deja sus `versionesRutina`: las sesiones y los planes
+ * que quedan las nombran. No toca sesiones, series, bloqueos, confirmaciones ni el plan activo. Una rutina que ya no
+ * existe no escribe nada (un doble toque no falla); con `exigirExistente` (la pantalla, que ya evita el doble toque) se
+ * rechaza con `ARGFIT-F4-RUTINA-ELIMINADA`, para decir que otra pestaña ya la había eliminado.
+ */
+export async function eliminarRutina(
+  db: ArgFitDb,
+  generacion: number,
+  rutinaId: string,
+  opciones: { exigirExistente?: boolean } = {},
+): Promise<void> {
+  if (rutinaId.trim() === "") throw new RangeError("ARGFIT-F4-RUTINA");
+  await escribir(db, [db.rutinas, db.versionesRutina, db.plan], { generacion }, async () => {
+    const rutina = await db.rutinas.get(rutinaId);
+    if (rutina === undefined) {
+      if (opciones.exigirExistente === true) throw new RangeError("ARGFIT-F4-RUTINA-ELIMINADA");
+      return;
+    }
+    if (rutina.origen !== "propia") throw new RangeError("ARGFIT-F4-RUTINA");
+    if ((await rutinaDelPlanVigente(db)) === rutinaId) throw new RangeError("ARGFIT-F4-RUTINA-ACTIVA");
+    const versiones = new Set(await db.versionesRutina.where("rutinaId").equals(rutinaId).primaryKeys());
+    const planes = await db.plan.toArray();
+    const sinUso = planes.filter((p) => versiones.has(p.versionRutinaId) && !rigioUnLunes(p, planes)).map((p) => p.id);
+    if (sinUso.length > 0) await db.plan.bulkDelete(sinUso);
+    await db.rutinas.delete(rutinaId);
   });
 }
 

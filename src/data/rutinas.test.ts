@@ -1,3 +1,4 @@
+// REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TASK-F4-13
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-055 · TST-F4-062 · TST-F4-063 · TASK-F4-10
 // REQ-F4-03 · REQ-F4-07 · TST-F4-005 · TST-F4-006 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-022 · TASK-F4-03
 import "fake-indexeddb/auto";
@@ -9,24 +10,32 @@ import { sugerirCarga } from "../domain/progresion/sugerirCarga";
 import { CONFIRMACION_MANTENER } from "../domain/progresion/zonas";
 import { CONFIRMACION_RECHAZADA, type Propuesta } from "../domain/recomendaciones";
 import { type DiaRutina, reemplazarEjercicio, sacarEjercicio, validarRutinaPropia } from "../domain/rutinaPropia";
-import { diaLogico } from "../domain/tiempo";
-import type { ContextoCarga, EjercicioDeRutina, Serie, Sesion } from "../domain/tipos";
+import { planificadasDe } from "../domain/semana";
+import { diaLogico, semanaDe, sumarDias } from "../domain/tiempo";
+import type { ContextoCarga, EjercicioDeRutina, Instante, Serie, Sesion } from "../domain/tipos";
 import { ejercicioCarga } from "./ajustes";
 import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
+import { ErrorGeneracion } from "./escribir";
 import {
   aceptarCalentamiento,
   desbloquearEjercicio,
+  duplicarRutina,
+  eliminarRutina,
   empezarRutina,
+  guardarConfirmacion,
   guardarDiasMovilidad,
   guardarDiasSemana,
   guardarMovimientos,
   guardarRutina,
   leerRutinasPropias,
   leerRutinaVigente,
+  nombreDeCopia,
   nombresFaltantes,
   rechazarPropuesta,
+  SUFIJO_COPIA,
   TEXTO_PROPIO_FALTANTE,
 } from "./rutinas";
+import { idDeSerie } from "./series";
 
 const ej = (ejercicioId: string, parcial: Partial<EjercicioDeRutina> = {}): EjercicioDeRutina => ({
   ejercicioId,
@@ -615,5 +624,262 @@ describe("Mis rutinas: empezar y editar (REQ-F4-19, REQ-F4-23)", () => {
     expect(lista.map((r) => r.rutina.id)).toEqual(["torso", "completo"]);
     expect(lista[0]?.version.dias).toHaveLength(2);
     expect(lista.filter((r) => r.activa)).toHaveLength(1);
+  });
+});
+
+describe("duplicar y eliminar una rutina (REQ-F4-25)", () => {
+  const NOV = (d: number, h = 10): Instante => new Date(2026, 10, d, h).getTime();
+  // "Torso y pierna": 4 días con 6 ejercicios en total.
+  const torso = [
+    dia("Torso A", ["EJ-001", "EJ-025"]),
+    dia("Pierna A", ["EJ-006"]),
+    dia("Torso B", ["EJ-039", "EJ-015"]),
+    dia("Pierna B", ["EJ-026"]),
+  ];
+  const completo = [dia("A", CINCO_A), dia("B", CINCO_B), dia("C", CINCO_A)];
+  const guardar = (rutinaId: string, nombre: string, dias: DiaRutina[], ahora: Instante) =>
+    guardarRutina(db, gen, {
+      rutina: { id: rutinaId, nombre, origen: "propia" },
+      versionId: `v-${rutinaId}`,
+      planId: `p-${rutinaId}`,
+      dias,
+      diasSemana: diasPropuestos(dias.length),
+      ahora,
+    });
+  const empezar = (rutinaId: string, planId: string, ahora: Instante) =>
+    empezarRutina(db, gen, { rutinaId, planId, versionId: `v-${planId}`, ahora });
+  const sesion = (id: string, inicio: Instante): Sesion => ({
+    id,
+    tipo: "fuerza",
+    diaLogico: diaLogico(inicio),
+    inicio,
+    fin: inicio + 3_600_000,
+    creadaEn: inicio,
+    estado: "completa",
+    versionRutinaId: "v-torso",
+    diaDeRutina: 0,
+    fotoPlan: [{ ejercicioId: "EJ-001", series: 3, repsMin: 8, repsMax: 12 }],
+    marcasHecho: [],
+    chequeoZonas: ["rodilla:2"],
+    cerradaSola: false,
+    cargadaDespues: false,
+  });
+  const serie = (s: Sesion, numero: number): Serie => ({
+    id: idDeSerie(s.id, 0, "EJ-001", numero),
+    sesionId: s.id,
+    ejercicioId: "EJ-001",
+    diaLogico: s.diaLogico,
+    carga: 4000,
+    cargaIngresada: 40,
+    unidad: "kg",
+    reps: 10,
+    segundos: null,
+    rir: 2,
+    calentamiento: false,
+    dolor: numero === 3 ? 4 : 0,
+    punzante: false,
+    zonaDolor: numero === 3 ? "rodilla" : null,
+    confirmadaEn: s.inicio + numero * 60_000,
+  });
+  /** Las tablas que eliminar no debe tocar, leídas tal cual. */
+  const intactas = async () => ({
+    sesiones: await db.sesiones.toArray(),
+    series: await db.series.toArray(),
+    bloqueos: await db.bloqueos.toArray(),
+    confirmaciones: await db.confirmaciones.toArray(),
+    versiones: await db.versionesRutina.toArray(),
+    vigente: await leerRutinaVigente(db),
+  });
+  /** Planificadas de cada semana de octubre a enero: lo que leen la semana cumplida, la racha y la XP. */
+  const planificadas = async () => {
+    const planes = await db.plan.toArray();
+    return Array.from({ length: 16 }, (_, i) => sumarDias(semanaDe(NOV(1)), 7 * (i - 4))).map((semana) =>
+      planificadasDe(semana, planes),
+    );
+  };
+  /**
+   * "Cuerpo completo" y "Torso y pierna" guardadas; 3 sesiones con 3 series cada una con "Torso y pierna", un bloqueo y una
+   * confirmación; después "Empezar" en "Cuerpo completo" (`cuando`), así "Torso y pierna" deja de ser la activa.
+   */
+  const conHistoria = async (cuando: Instante) => {
+    await guardar("completo", "Cuerpo completo", completo, NOV(4));
+    await guardar("torso", "Torso y pierna", torso, NOV(5, 9));
+    for (const [i, d] of [5, 6, 7].entries()) {
+      const s = sesion(`s-${i}`, NOV(d, 18));
+      await db.sesiones.put(s);
+      await db.series.bulkPut([1, 2, 3].map((n) => serie(s, n)));
+    }
+    await db.bloqueos.put({ id: idDeSerie("s-2", 0, "EJ-001", 3), ejercicioId: "EJ-001", fecha: NOV(7, 18) });
+    await guardarConfirmacion(db, gen, {
+      id: "c-1",
+      tipo: "mantener",
+      ejercicioId: "EJ-025",
+      zona: null,
+      fecha: NOV(6),
+    });
+    await empezar("completo", "p-empezar", cuando);
+  };
+
+  it("TST-F4-080 'Duplicar' crea '<nombre> (copia)' con los mismos 4 días y 6 ejercicios y no cambia el plan activo", async () => {
+    await guardar("completo", "Cuerpo completo", completo, NOV(4));
+    await guardar("torso", "Torso y pierna", torso, NOV(5));
+    const planes = await db.plan.toArray();
+    const original = await db.versionesRutina.get("v-torso");
+
+    const nombre = await duplicarRutina(db, gen, {
+      rutinaId: "torso",
+      nuevaRutinaId: "copia",
+      versionId: "v-copia",
+      ahora: NOV(6),
+    });
+
+    expect(nombre).toBe("Torso y pierna (copia)");
+    const copia = (await leerRutinasPropias(db)).find((r) => r.rutina.id === "copia");
+    expect(copia?.rutina).toEqual({ id: "copia", nombre: "Torso y pierna (copia)", origen: "propia" });
+    expect(copia?.version.dias).toEqual(torso);
+    expect(copia?.version.dias.flatMap((d) => d.ejercicios)).toHaveLength(6);
+    expect(copia?.activa).toBe(false);
+    expect(await db.plan.toArray()).toEqual(planes);
+    expect((await leerRutinaVigente(db))?.rutina.id).toBe("torso");
+    expect(await db.versionesRutina.get("v-torso")).toEqual(original);
+  });
+
+  it("TST-F4-080 un doble toque con los mismos ids escribe una sola copia; la copia no comparte objetos con la original", async () => {
+    await guardar("torso", "Torso y pierna", torso, NOV(5));
+    const entrada = { rutinaId: "torso", nuevaRutinaId: "copia", versionId: "v-copia", ahora: NOV(6) };
+    await Promise.all([duplicarRutina(db, gen, entrada), duplicarRutina(db, gen, entrada)]);
+    expect(await db.rutinas.count()).toBe(2);
+    expect(await db.versionesRutina.where("rutinaId").equals("copia").count()).toBe(1);
+    expect(await db.plan.count()).toBe(1);
+  });
+
+  it("TST-F4-080 un nombre largo se acorta para que la copia entre en el máximo y se pueda guardar", async () => {
+    const largo = "x".repeat(60);
+    expect(nombreDeCopia(largo).endsWith(SUFIJO_COPIA)).toBe(true);
+    expect(validarRutinaPropia({ nombre: nombreDeCopia(largo), dias: torso }).ok).toBe(true);
+    expect(nombreDeCopia("  Corta  ")).toBe("Corta (copia)");
+  });
+
+  it("TST-F4-080 no se duplica una plantilla ni una rutina que no existe, y nada se escribe", async () => {
+    await db.rutinas.put({ id: "plantilla-x", nombre: "Plantilla", origen: "plantilla" });
+    await db.versionesRutina.put({ id: "vx", rutinaId: "plantilla-x", creadaEn: 1, dias: completo });
+    for (const rutinaId of ["plantilla-x", "no-existe"])
+      await expect(
+        duplicarRutina(db, gen, { rutinaId, nuevaRutinaId: "copia", versionId: "v-copia", ahora: NOV(6) }),
+      ).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    expect(await db.rutinas.count()).toBe(1);
+    expect(await db.versionesRutina.count()).toBe(1);
+  });
+
+  it("TST-F4-081 la rutina del plan activo no se elimina: se rechaza con un error claro y no cambia nada", async () => {
+    await conHistoria(NOV(18));
+    const antes = { ...(await intactas()), rutinas: await db.rutinas.toArray(), planes: await db.plan.toArray() };
+    await expect(eliminarRutina(db, gen, "completo")).rejects.toThrow(/ARGFIT-F4-RUTINA-ACTIVA/);
+    expect({ ...(await intactas()), rutinas: await db.rutinas.toArray(), planes: await db.plan.toArray() }).toEqual(
+      antes,
+    );
+  });
+
+  it("TST-F4-082 eliminar una rutina que no es la activa la saca de Mis rutinas y deja sesiones, series y plan activo iguales", async () => {
+    await conHistoria(NOV(18));
+    const antes = await intactas();
+    const semanas = await planificadas();
+    expect(antes.sesiones).toHaveLength(3);
+    expect(antes.series).toHaveLength(9);
+
+    await eliminarRutina(db, gen, "torso");
+
+    expect((await leerRutinasPropias(db)).map((r) => r.rutina.id)).toEqual(["completo"]);
+    expect(await intactas()).toEqual(antes);
+    // El plan de "Torso y pierna" rigió los lunes 9 y 16: es historia de la semana cumplida y queda.
+    expect(await db.plan.get("p-torso")).toBeDefined();
+    expect(await planificadas()).toEqual(semanas);
+  });
+
+  it("TST-F4-082 un plan de la rutina que nunca rigió un lunes se quita; las semanas planificadas no cambian", async () => {
+    await conHistoria(NOV(8));
+    const antes = await intactas();
+    const semanas = await planificadas();
+    await eliminarRutina(db, gen, "torso");
+    expect(await db.plan.get("p-torso")).toBeUndefined();
+    expect(await db.plan.get("p-empezar")).toBeDefined();
+    expect(await intactas()).toEqual(antes);
+    expect(await planificadas()).toEqual(semanas);
+  });
+
+  it("TST-F4-082 un doble toque en eliminar no falla y una generación vieja no borra nada", async () => {
+    await conHistoria(NOV(18));
+    await expect(eliminarRutina(db, gen + 1, "torso")).rejects.toBeInstanceOf(ErrorGeneracion);
+    expect(await db.rutinas.get("torso")).toBeDefined();
+    await Promise.all([eliminarRutina(db, gen, "torso"), eliminarRutina(db, gen, "torso")]);
+    expect(await db.rutinas.get("torso")).toBeUndefined();
+    await expect(eliminarRutina(db, gen, "plantilla-ninguna")).resolves.toBeUndefined();
+  });
+
+  it("TST-F4-082 una rutina eliminada no se puede empezar y su copia previa sigue entera", async () => {
+    await conHistoria(NOV(18));
+    await duplicarRutina(db, gen, { rutinaId: "torso", nuevaRutinaId: "copia", versionId: "v-copia", ahora: NOV(19) });
+    await eliminarRutina(db, gen, "torso");
+    await expect(empezar("torso", "p-otra", NOV(20))).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    expect((await leerRutinasPropias(db)).find((r) => r.rutina.id === "copia")?.version.dias).toEqual(torso);
+  });
+
+  it("TST-F4-082 editar una rutina que otra pestaña eliminó se rechaza con un error claro y no escribe nada", async () => {
+    await conHistoria(NOV(18));
+    await eliminarRutina(db, gen, "torso");
+    const antes = {
+      rutinas: await db.rutinas.toArray(),
+      versiones: await db.versionesRutina.toArray(),
+      planes: await db.plan.toArray(),
+      maxAhora: await db.meta.get("maxAhora"),
+    };
+    // La pestaña que tenía abierto el editor con `?id=torso` guarda después de que la otra la eliminó.
+    await expect(
+      guardarRutina(db, gen, {
+        rutina: { id: "torso", nombre: "Torso y pierna", origen: "propia" },
+        versionId: "v-torso-tarde",
+        planId: "p-torso-tarde",
+        dias: torso,
+        diasSemana: diasPropuestos(torso.length),
+        ahora: NOV(20),
+        editaExistente: true,
+      }),
+    ).rejects.toThrow(/ARGFIT-F4-RUTINA-ELIMINADA/);
+    expect({
+      rutinas: await db.rutinas.toArray(),
+      versiones: await db.versionesRutina.toArray(),
+      planes: await db.plan.toArray(),
+      maxAhora: await db.meta.get("maxAhora"),
+    }).toEqual(antes);
+    expect((await leerRutinaVigente(db))?.rutina.id).toBe("completo");
+  });
+
+  it("TST-F4-082 con la rutina todavía guardada, editarla con editaExistente se guarda igual que antes", async () => {
+    await conHistoria(NOV(18));
+    const planes = await db.plan.toArray();
+    await guardarRutina(db, gen, {
+      rutina: { id: "torso", nombre: "Torso y pierna", origen: "propia" },
+      versionId: "v-torso-2",
+      planId: "p-torso-2",
+      // Sin EJ-001, que `conHistoria` deja bloqueado por dolor.
+      dias: [torso[1], torso[3]].filter((d) => d !== undefined),
+      diasSemana: diasPropuestos(2),
+      ahora: NOV(20),
+      editaExistente: true,
+    });
+    expect((await leerRutinasPropias(db)).find((r) => r.rutina.id === "torso")?.version.id).toBe("v-torso-2");
+    // No es la del plan vigente: el plan no cambia.
+    expect(await db.plan.toArray()).toEqual(planes);
+  });
+
+  it("TST-F4-082 eliminar desde la pantalla una rutina que ya no existe se rechaza con un error claro; sin la opción, no falla", async () => {
+    await conHistoria(NOV(18));
+    await eliminarRutina(db, gen, "torso");
+    const planes = await db.plan.toArray();
+    await expect(eliminarRutina(db, gen, "torso", { exigirExistente: true })).rejects.toThrow(
+      /ARGFIT-F4-RUTINA-ELIMINADA/,
+    );
+    await expect(eliminarRutina(db, gen, "torso")).resolves.toBeUndefined();
+    expect(await db.plan.toArray()).toEqual(planes);
   });
 });
