@@ -35,6 +35,7 @@ import { diaLogico, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import type { DiaLogico, EjercicioPropio, Perfil, TestFisico } from "../domain/tipos";
 import { pantalla } from "../features/estilos";
 import { ErrorEmpezar, MisRutinas, TEXTO_SESION_HOY } from "../features/plan/MisRutinas";
+import { MovilidadPerfil } from "../features/plan/MovilidadPerfil";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
 import { personajeVisto } from "./personajeVisto";
 
@@ -172,7 +173,18 @@ function diasConSesionHecha(
     .map((x) => x.diaLogico);
 }
 
-export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoInicio; avisos: ReactNode }) {
+export function PlanRuta({
+  base,
+  estado,
+  avisos,
+  vista = "plan",
+}: {
+  base: Base;
+  estado: EstadoInicio;
+  avisos: ReactNode;
+  /** "movilidad": la sección de Mi perfil con los días y la sesión de movilidad y postura (D103). */
+  vista?: "plan" | "movilidad";
+}) {
   const d = useDatos(base);
   // REQ-F4-17: las sesiones hechas y planificadas de esta semana, con la regla de F8 (contarSemana).
   const hechos = useLiveQuery(() => leerHechos(base.db).catch(() => null), [base.db]);
@@ -197,32 +209,34 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
   )
     return null;
   const bloqueados = d.bloqueados;
+  const datos = {
+    perfil: perfilRecomendaciones(perfil),
+    vigente:
+      d.vigente === null
+        ? null
+        : {
+            origen: d.vigente.rutina.origen,
+            tipo: tipoDeRutina(d.vigente.rutina.id),
+            version: d.vigente.version,
+            plan: d.vigente.plan,
+          },
+    tests: d.tests,
+    bloqueados,
+    confirmaciones: d.confirmaciones,
+    propios: d.propios,
+    ahora: horaEfectiva(Date.now(), d.maxAhora),
+    sesionDeHoy: d.sesionHoy,
+    personajeVisto: personajeVisto(),
+    semanaActual: semanaDelPlan(hechos, d.vigente?.plan.diasSemana ?? null, horaEfectiva(Date.now(), d.maxAhora)),
+    diasHechos: diasConSesionHecha(hechos, horaEfectiva(Date.now(), d.maxAhora)),
+    diasMovilidadHechos:
+      hechos == null ? [] : diasConMovilidadHecha(semanaDe(horaEfectiva(Date.now(), d.maxAhora)), hechos.sesiones),
+  };
+  if (vista === "movilidad") return <MovilidadPerfil datos={datos} servicios={servicios} />;
   return (
     <Plan
       avisos={avisos}
-      datos={{
-        perfil: perfilRecomendaciones(perfil),
-        vigente:
-          d.vigente === null
-            ? null
-            : {
-                origen: d.vigente.rutina.origen,
-                tipo: tipoDeRutina(d.vigente.rutina.id),
-                version: d.vigente.version,
-                plan: d.vigente.plan,
-              },
-        tests: d.tests,
-        bloqueados,
-        confirmaciones: d.confirmaciones,
-        propios: d.propios,
-        ahora: horaEfectiva(Date.now(), d.maxAhora),
-        sesionDeHoy: d.sesionHoy,
-        personajeVisto: personajeVisto(),
-        semanaActual: semanaDelPlan(hechos, d.vigente?.plan.diasSemana ?? null, horaEfectiva(Date.now(), d.maxAhora)),
-        diasHechos: diasConSesionHecha(hechos, horaEfectiva(Date.now(), d.maxAhora)),
-        diasMovilidadHechos:
-          hechos == null ? [] : diasConMovilidadHecha(semanaDe(horaEfectiva(Date.now(), d.maxAhora)), hechos.sesiones),
-      }}
+      datos={datos}
       servicios={servicios}
       alAceptarNueva={(rutina, p, s) => aplicarPropuesta(rutina, p, perfil, bloqueados, s)}
     />

@@ -17,22 +17,30 @@ test("TST-F4-049 TST-F4-051 el día de cada sesión y la movilidad se guardan y 
   for (let i = 0; i < n; i++) await selectores.nth(i).selectOption(String(2 + i));
   await seccion.getByRole("button", { name: "Guardar días de la rutina" }).click();
   await expect(seccion.getByText("Días de la rutina guardados.")).toBeVisible();
-  // La movilidad repite el primer día de fuerza (martes) y suma el domingo.
+  // La movilidad vive en Mi perfil (D103): repite el primer día de fuerza (martes) y suma el domingo.
+  await page.getByRole("link", { name: "Mi perfil" }).first().click();
+  await page
+    .getByRole("navigation", { name: "Secciones de Mi perfil" })
+    .getByRole("link", { name: "Movilidad" })
+    .click();
+  await expect(page.getByRole("heading", { name: "Movilidad y postura", level: 1 })).toBeVisible();
   // El panel de movilidad y postura entra cerrado (REQ-F4-11, D71): se abre antes de marcar los días.
-  const encabezado = seccion.getByRole("button", { name: /^Movilidad y postura \(opcional\)/ });
+  const seccionMov = page.getByRole("main");
+  const encabezado = seccionMov.getByRole("button", { name: /^Días de movilidad y postura/ });
   await expect(encabezado).toHaveAttribute("aria-expanded", "false");
   await encabezado.click();
-  const caja = seccion.getByRole("group", { name: "Días de movilidad y postura" });
+  const caja = seccionMov.getByRole("group", { name: "Días de movilidad y postura" });
   for (const dia of ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]) {
     const marca = caja.getByLabel(dia);
     if ((await marca.isChecked()) !== (dia === "martes" || dia === "domingo")) await marca.click();
   }
-  await seccion.getByRole("button", { name: "Guardar movilidad y postura" }).click();
-  await expect(seccion.getByText("Días de movilidad y postura guardados.")).toBeVisible();
+  await seccionMov.getByRole("button", { name: "Guardar movilidad y postura" }).click();
+  await expect(seccionMov.getByText("Días de movilidad y postura guardados.")).toBeVisible();
   // Al guardar con éxito el panel se cierra y su título resume los días.
   await expect(encabezado).toHaveAttribute("aria-expanded", "false");
   await expect(encabezado).toContainText("martes y domingo");
   await page.reload();
+  await page.getByRole("link", { name: "Plan", exact: true }).first().click();
   await expect(page.getByRole("region", { name: "Días de tu rutina" }).getByLabel(/^Sesión 1:/)).toHaveValue("2");
   const planes = await leerFilas(page, "plan");
   expect(planes.at(-1)?.diasMovilidad).toEqual([2, 7]);

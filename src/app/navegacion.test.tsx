@@ -60,7 +60,7 @@ describe("navegación inferior (DES-D4-03)", () => {
       within(barra)
         .getAllByRole("link")
         .map((l) => l.textContent),
-    ).toEqual(["Personaje", "Logros", "Preferencias"]);
+    ).toEqual(["Personaje", "Logros", "Movilidad", "Preferencias"]);
     cleanup();
     const plan = memoryLocation({ path: "/semana" });
     render(
@@ -88,7 +88,7 @@ describe("navegación inferior (DES-D4-03)", () => {
     expect(link).toMatch(/min-height:\s*44px/);
     // Las dos barras usan la misma clase, así que pasa lo mismo en Mi perfil y en Plan.
     for (const [Barra, etiqueta, nombres] of [
-      [SeccionesPerfil, "Secciones de Mi perfil", ["Personaje", "Logros", "Preferencias"]],
+      [SeccionesPerfil, "Secciones de Mi perfil", ["Personaje", "Logros", "Movilidad", "Preferencias"]],
       [SeccionesPlan, "Secciones del plan", ["Plan", "Semana y pausas", "Mis rutinas"]],
     ] as const) {
       const { hook } = memoryLocation({ path: "/" });

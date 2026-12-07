@@ -9,6 +9,7 @@ type Seccion = { ruta: string; nombre: string };
 const PERFIL: readonly Seccion[] = [
   { ruta: "/personaje", nombre: "Personaje" },
   { ruta: "/logros", nombre: "Logros" },
+  { ruta: "/movilidad", nombre: "Movilidad" },
   { ruta: "/perfil", nombre: "Preferencias" },
 ];
 const PLAN: readonly Seccion[] = [

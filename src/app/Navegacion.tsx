@@ -75,6 +75,7 @@ export const PESTANAS = [
 /** Rutas que cuelgan de otra pestaña: Logros y Preferencias son de Mi perfil; Semana y pausas, Mis rutinas y el creador son del Plan (D63, D66). */
 const ALIAS: Readonly<Record<string, string>> = {
   "/logros": "/personaje",
+  "/movilidad": "/personaje",
   "/perfil": "/personaje",
   "/semana": "/",
   "/plan/rutinas": "/",
