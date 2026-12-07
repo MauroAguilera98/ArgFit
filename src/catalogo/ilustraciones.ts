@@ -813,9 +813,10 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     inicio: { ...PARADO, brazo: { a: [3, 3] }, pierna: { hacia: PIES, doblez: "adelante" } },
     final: {
       ...PARADO,
-      brazo: { hacia: [131, 60], doblez: "abajo" },
-      pierna: { a: [122, 72] },
-      pie: 100,
+      brazo: { hacia: [123, 47], doblez: "abajo" },
+      brazoLejos: { hacia: [121, 80], doblez: "atras" },
+      pierna: { a: [140, -5] },
+      pie: 80,
       pieLejos: 90,
       piernaLejos: { hacia: PIES, doblez: "adelante" },
     },
