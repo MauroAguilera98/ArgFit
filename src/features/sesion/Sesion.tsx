@@ -1,4 +1,4 @@
-// REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01
+// REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
@@ -52,6 +52,8 @@ export type DatosSesion = {
   bloques?: readonly BloqueSesion[];
   /** El modo prudente está activo: se avisa en cada sesión y cómo apagarlo (REQ-F6-11). */
   modoPrudente?: boolean;
+  /** Nivel que eligió la persona, para la marca de nivel de la alternativa cuando se corta por dolor (D76). */
+  experiencia?: string;
 };
 
 export type ServiciosSesion = {
@@ -317,6 +319,7 @@ export function Sesion({ datos, servicios }: Props) {
                   (reacciones[corte.id]?.sugerirProfesional ?? false) || profesional[corte.id] === true
                 }
                 soloLectura={!duena}
+                experiencia={datos.experiencia}
                 alElegirZona={async (zona) => {
                   const r = await servicios.asignarZona(corte, zona);
                   poner({ ...corte, zonaDolor: zona });

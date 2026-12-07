@@ -1,4 +1,4 @@
-// REQ-F8-02 · REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06
+// REQ-F8-02 · REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05
 // Rutas de la sesión (conexión de las pantallas de `features/sesion` con los datos). [SUPUESTO] Este archivo no está en las
 // filas de las TASK: las pantallas no importan la base y `rutas.tsx` no debe crecer con la lógica de cada feature.
 // Toda escritura pasa por `data/series.ts` y `data/sesiones.ts`; las reglas son funciones de `domain/`.
@@ -815,8 +815,19 @@ function SesionEnCurso({
       duena,
       bloques: vista.bloques,
       modoPrudente: modoPrudenteActivo(entorno.aptitudes),
+      experiencia: perfil.experiencia,
     }),
-    [sesion, vivas, vista.series, vista.fichas, vista.bloques, perfil.unidades, duena, entorno.aptitudes],
+    [
+      sesion,
+      vivas,
+      vista.series,
+      vista.fichas,
+      vista.bloques,
+      perfil.unidades,
+      perfil.experiencia,
+      duena,
+      entorno.aptitudes,
+    ],
   );
   const servicios: ServiciosSesion = useMemo(
     () =>
