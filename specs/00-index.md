@@ -22,7 +22,7 @@ version: 0.1.89
 | `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.5.0 | aprobado |
 | `specs/diseno/D2-datos.md` | 3 Diseño | 0.5.11 | aprobado |
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.8.0 | aprobado |
-| `specs/diseno/F5-registro.md` | 3 Diseño | 0.5.0 | aprobado |
+| `specs/diseno/F5-registro.md` | 3 Diseño | 0.5.1 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.3.2 | aprobado |
 | `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.7.3 | aprobado |
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.3.1 | aprobado |
