@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-06 · REQ-F3-07 · TST-F3-001 · TST-F3-004 · TST-F3-005 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TASK-F3-01 · TASK-F3-02
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-06 · REQ-F3-07 · TST-F3-001 · TST-F3-004 · TST-F3-005 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TASK-F3-01 · TASK-F3-02 · TASK-F3-05
 // Pruebas y guardado de los tests (DES-F3-01, DES-F3-02). Cada medición confirmada se escribe en su propia transacción
 // (`escribir()`), así cerrar la app a mitad no pierde nada. Un test es una fila de `tests`: `completo` es falso hasta la
 // última medición requerida. Terminar un test escribe sus `puntajesMedidos` en la misma transacción (DES-D3-02).
@@ -42,27 +42,32 @@ const MAX_POSTURA = 3;
 const CRITERIOS_ZONA: Readonly<Record<string, { titulo: string; consigna: string; criterios: readonly string[] }>> = {
   hombros: {
     titulo: "Hombros",
-    consigna: "Espalda y cadera contra la pared: subí el brazo estirado por delante, sin forzar.",
+    consigna:
+      "Espalda, cadera y cintura contra la pared: subí el brazo estirado por delante con el pulgar arriba, sin forzar ni arquear la espalda.",
     criterios: ["Menos de 90°", "90 a 119°", "120 a 149°", "150 a 169°", "Tocás la pared (170° o más)"],
   },
   toracica: {
     titulo: "Columna torácica",
-    consigna: "Sentado con un palo sobre los hombros: girá el tronco hacia el lado.",
+    consigna:
+      "Sentado con las rodillas juntas y un palo sobre los hombros: girá el tronco hacia el lado sin mover la cadera.",
     criterios: ["Menos de 15°", "15 a 29°", "30 a 44°", "45 a 59°", "60° o más"],
   },
   cadera: {
     titulo: "Cadera",
-    consigna: "Sentado al borde de una silla: llevá el pie hacia afuera con la rodilla quieta.",
+    consigna:
+      "Sentado al borde de una silla: llevá el pie hacia afuera con la rodilla quieta, sin despegar la cola ni inclinar el tronco.",
     criterios: ["Menos de 10°", "10 a 19°", "20 a 29°", "30 a 39°", "40° o más"],
   },
   isquiotibiales: {
     titulo: "Isquiotibiales",
-    consigna: "Boca arriba: elevá una pierna estirada, sin despegar la otra del piso.",
+    consigna:
+      "Boca arriba: elevá una pierna estirada con el pie suelto, sin doblar la rodilla, girar la cadera ni despegar la otra del piso.",
     criterios: ["Menos de 45°", "45 a 59°", "60 a 69°", "70 a 79°", "80° o más"],
   },
   tobillos: {
     titulo: "Tobillos",
-    consigna: "Rodilla hacia la pared con el talón apoyado: medí la distancia del dedo gordo a la pared.",
+    consigna:
+      "Descalzo y sin despegar el talón, llevá la rodilla a la pared: alejá el pie mientras la rodilla siga tocando y medí del dedo gordo a la pared.",
     criterios: ["Menos de 2 cm", "2 a 4 cm", "5 a 7 cm", "8 a 11 cm", "12 cm o más"],
   },
 };
