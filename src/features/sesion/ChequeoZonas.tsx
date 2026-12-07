@@ -1,4 +1,4 @@
-// REQ-F6-10 · REQ-F5-16 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04
+// REQ-F6-10 · REQ-F5-16 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04 · TST-F5-044 · TASK-F5-06
 // Chequeo de zonas al empezar (DES-F5-04): una fila por zona declarada y la escala de 0 a 10. Con 1 zona, elegir el número
 // es el único toque. Con 4 o más muestra qué ejercicios salen y por cuáles se cambian; con 7 o más propone descansar.
 // Muestra y pide; la sesión adaptada la calcula `adaptarDia` (dominio), que entra como `adaptar`.
@@ -19,11 +19,15 @@ type Props = {
   /** Ofrece la sesión de movilidad suave en lugar de la de fuerza. */
   alMovilidad: () => void;
   nombres?: (id: string) => string;
+  /** La sesión se está abriendo: los botones que la empiezan se anuncian ocupados. */
+  ocupado?: boolean;
 };
 
 const ESCALA = Array.from({ length: RANGOS.dolorMax - RANGOS.dolorMin + 1 }, (_v, i) => i + RANGOS.dolorMin);
 
-export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilidad, nombres }: Props) {
+export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilidad, nombres, ocupado = false }: Props) {
+  // Mientras se abre la sesión, los botones que la empiezan se anuncian ocupados (REQ-F5-16, TST-F5-044).
+  const siOcupado = ocupado ? ({ "aria-disabled": "true", "aria-busy": "true" } as const) : {};
   const [valores, setValores] = useState<Record<string, number>>({});
   const [propuesta, setPropuesta] = useState<{ chequeo: Chequeo; adaptada: SesionAdaptada } | null>(null);
   const nombre = nombres ?? ((id: string) => nombreDe(id) ?? "un ejercicio tuyo");
@@ -103,7 +107,12 @@ export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilid
               <p>La sesión sigue como estaba planificada.</p>
             )}
             <p>
-              <button type="button" style={{ ...boton, width: "100%" }} onClick={() => alEmpezar(chequeo, adaptada)}>
+              <button
+                type="button"
+                style={{ ...boton, width: "100%" }}
+                {...siOcupado}
+                onClick={() => alEmpezar(chequeo, adaptada)}
+              >
                 {adaptada.proponerDescanso ? "Entrenar igual" : "Empezar la sesión adaptada"}
               </button>
             </p>
@@ -158,6 +167,7 @@ export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilid
             type="button"
             style={{ ...boton, width: "100%" }}
             disabled={!completo}
+            {...siOcupado}
             onClick={() => seguir(valores)}
           >
             Seguir

@@ -26,11 +26,13 @@ type PropsEscala = {
 /** Escala de 0 a 10 y "punzante" para una serie. El valor de partida es 0 sin tocar nada (TST-F5-022). */
 export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false }: PropsEscala) {
   const [abierta, setAbierta] = useState(false);
+  const resumen = useRef<HTMLButtonElement>(null);
   const corta = valor >= DOLOR_AVISO || punzante;
   const valores = Array.from({ length: RANGOS.dolorMax - RANGOS.dolorMin + 1 }, (_v, i) => i + RANGOS.dolorMin);
   return (
     <div>
       <button
+        ref={resumen}
         type="button"
         style={{ ...boton, ...(corta ? { border: "4px solid", fontWeight: 700 } : {}) }}
         aria-expanded={abierta}
@@ -53,6 +55,8 @@ export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false 
               onClick={() => {
                 alCambiar(n, punzante);
                 setAbierta(false);
+                // El número elegido desaparece al plegarse: el foco vuelve al botón que dice el dolor marcado.
+                resumen.current?.focus();
               }}
             >
               {n}

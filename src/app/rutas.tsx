@@ -75,7 +75,7 @@ const obtenerBase = () => {
 function NoEncontrada() {
   return (
     <main>
-      <p>No encontramos esa pantalla.</p>
+      <h1>No encontramos esa pantalla</h1>
       <p>
         <Link href="/">Volver al inicio</Link>
       </p>
@@ -333,6 +333,7 @@ const estiloBoton = { minHeight: 44, minWidth: 44, padding: "8px 16px", fontSize
 function PedirRecarga({ motivo }: { motivo: "datos" | "version" }) {
   return (
     <main style={estiloAviso}>
+      <h1>Recargá ArgFit</h1>
       <p role="alert">
         {motivo === "datos"
           ? "Tus datos cambiaron en otra pestaña: recargá."
@@ -357,6 +358,7 @@ function ProblemaDeBase({ problema }: { problema: Problema }) {
   };
   return (
     <main style={estiloAviso}>
+      <h1>No se pudieron abrir tus datos</h1>
       <p role="alert">{texto[problema.estado]}</p>
       {problema.estado === "migracion-fallida" && (
         <p>

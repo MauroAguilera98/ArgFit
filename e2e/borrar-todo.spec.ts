@@ -153,6 +153,8 @@ test("TST-F9-007 borrar todo deja 0 registros, limpia el almacenamiento del nave
   await conPerfil(page);
   await page.evaluate(() => {
     localStorage.setItem("prueba", "1");
+    // La marca de "ya viste tu personaje" (D85) también se va: la app queda como recién instalada.
+    localStorage.setItem("argfit.personajeVisto", "1");
     sessionStorage.setItem("prueba", "1");
   });
   expect((await filasPorTabla(page)).perfil).toBe(1);
@@ -170,10 +172,12 @@ test("TST-F9-007 borrar todo deja 0 registros, limpia el almacenamiento del nave
   expect(Object.keys(cuentas).length).toBeGreaterThan(10);
   const almacen = await page.evaluate(async () => ({
     local: localStorage.getItem("prueba"),
+    personajeVisto: localStorage.getItem("argfit.personajeVisto"),
     sesion: sessionStorage.getItem("prueba"),
     caches: await caches.keys(),
   }));
   expect(almacen.local).toBeNull();
+  expect(almacen.personajeVisto).toBeNull();
   expect(almacen.sesion).toBeNull();
   // El service worker no guarda datos de la persona: solo el precache.
   for (const nombre of almacen.caches) expect(nombre).toMatch(/precache/);
