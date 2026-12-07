@@ -1,3 +1,4 @@
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -100,6 +101,52 @@ describe("terminar la sesión (REQ-F5-09)", () => {
     expect(screen.getByRole("status")).toHaveTextContent("9 de 15 series");
     expect(screen.getByRole("link", { name: "Ver mi evolución" })).toHaveAttribute("href", "/evolucion");
     expect(screen.getByRole("link", { name: "Volver al plan" })).toHaveAttribute("href", "/");
+  });
+
+  it("TST-F5-057 con 15 de 15 se ve '15' en grande con 'de 15 series', arriba del estado y de la barra", () => {
+    const r = resumirSesion(plan(5), todas(5, 3));
+    const { container } = render(<Resumen datos={{ ...r, cuenta: "series", nombres: {}, proximas: [] }} />);
+    const numero = container.querySelector(".resumen-cierre-numero");
+    expect(numero).toHaveTextContent(/^15$/);
+    expect(container.querySelector(".resumen-cierre-total")).toHaveTextContent(/^de 15 series$/);
+    const estado = screen.getByRole("status");
+    expect(estado).toHaveTextContent("Sesión completa");
+    const antes = (a: Element | null, b: Element) =>
+      a !== null && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(antes(numero, estado)).toBe(true);
+    expect(antes(estado, screen.getByRole("progressbar"))).toBe(true);
+    cleanup();
+    const movilidad = render(
+      <Resumen
+        datos={{
+          hechas: 4,
+          planificadas: 4,
+          completa: true,
+          cortados: [],
+          cuenta: "ejercicios",
+          nombres: {},
+          proximas: [],
+        }}
+      />,
+    );
+    expect(movilidad.container.querySelector(".resumen-cierre-total")).toHaveTextContent(/^de 4 ejercicios$/);
+  });
+
+  it("TST-F5-058 con 9 de 15 se ve '9' en grande, sin XP ni reproche, y el lector de pantalla oye la cuenta una sola vez", () => {
+    const r = resumirSesion(plan(5), todas(3, 3));
+    const { container } = render(<Resumen datos={{ ...r, cuenta: "series", nombres: {}, proximas: [] }} />);
+    expect(container.querySelector(".resumen-cierre-numero")).toHaveTextContent(/^9$/);
+    expect(container.querySelector(".resumen-cierre-total")).toHaveTextContent(/^de 15 series$/);
+    const texto = document.body.textContent ?? "";
+    expect(texto).not.toMatch(/\bXP\b|puntos|experiencia/i);
+    expect(texto).not.toMatch(/te falt|faltaron|solo|sólo|apenas|deberías|la próxima vez/i);
+    expect(container.querySelector(".resumen-cierre-cuenta")).toHaveAttribute("aria-hidden", "true");
+    // Fuera de lo decorativo, la cuenta "9 de 15 series" aparece una sola vez como texto: en el estado.
+    const leido = [...document.body.querySelectorAll("p, h1, h2, li")]
+      .filter((e) => e.closest('[aria-hidden="true"]') === null)
+      .filter((e) => /9 de 15 series/.test(e.textContent ?? ""));
+    expect(leido).toHaveLength(1);
+    expect(leido[0]).toHaveAttribute("role", "status");
   });
 
   it("TST-F5-047 sin cortados ni próximas cargas no hay esas secciones y siguen el estado y los enlaces", () => {

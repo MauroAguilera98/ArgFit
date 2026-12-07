@@ -2945,6 +2945,27 @@ section.aviso-eliminar h3 {
   gap: 8px;
 }
 
+/* Cuenta en grande del resumen de cierre (DES-F5-02, TST-F5-057). */
+.resumen-cierre-cuenta {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+}
+
+.resumen-cierre-numero {
+  font-family: var(--fuente-titulos);
+  font-size: 4.5rem;
+  font-weight: 700;
+  line-height: 0.9;
+  color: var(--acento);
+}
+
+.resumen-cierre-total {
+  font-size: 1.1rem;
+  color: var(--texto-suave);
+}
+
 .resumen-cierre-texto {
   margin: 0;
   font-weight: 700;

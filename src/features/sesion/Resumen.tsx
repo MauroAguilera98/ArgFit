@@ -1,3 +1,4 @@
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02
 // REQ-F5-09 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-046 · TST-F5-047 · TST-F5-048 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08
 // Terminar la sesión (DES-F5-02): resumen con series hechas sobre planificadas, ejercicios cortados por dolor y la próxima
 // carga de cada ejercicio con su explicación. Completa si se hicieron todas las series planificadas (PAR-02).
@@ -46,6 +47,13 @@ export function Resumen({ datos }: { datos: DatosResumen }) {
       <div className="resumen-cierre">
         <h1 id="titulo-resumen">Sesión terminada</h1>
         <section className="tarjeta resumen-cierre-estado" aria-label="Estado de la sesión">
+          {/* La cuenta en grande es decorativa: el estado de abajo la dice una sola vez (TST-F5-058). */}
+          <p className="resumen-cierre-cuenta" aria-hidden="true">
+            <span className="resumen-cierre-numero">{datos.hechas}</span>
+            <span className="resumen-cierre-total">
+              de {datos.planificadas} {unidad}
+            </span>
+          </p>
           <p role="status" className="resumen-cierre-texto">
             {datos.completa ? "Sesión completa" : "Sesión incompleta"}: {datos.hechas} de {datos.planificadas} {unidad}.
           </p>
