@@ -2360,6 +2360,42 @@ section[role="status"].mis-datos-exportado {
   overflow-wrap: anywhere;
 }
 
+/* TASK-F9-05 · DES-D4-20: vista previa del archivo válido antes de confirmar la importación (nombre y cantidades). */
+.mis-datos-tarjeta > section[role="status"].mis-datos-vista-previa {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1.5px solid var(--borde);
+  border-left: 4px solid var(--bien);
+  box-shadow: none;
+}
+
+.mis-datos-vista-previa-titulo {
+  margin: 0;
+}
+
+.mis-datos-cantidades {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.mis-datos-cantidades > div {
+  min-width: 0;
+}
+
+.mis-datos-cantidades dt {
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+
+.mis-datos-cantidades dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* TASK-F4-13 · DES-D4-18: menú de la tarjeta de rutina (duplicar y eliminar) y su aviso. */
 .tarjeta-rutina-menu {
   position: relative;
