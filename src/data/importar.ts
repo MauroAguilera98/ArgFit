@@ -281,7 +281,7 @@ function validarRangosV1(datos: DatosPorTabla): void {
   const lista = esObjeto(inicio) ? inicio.respondidas : undefined;
   const respondidas: unknown[] = Array.isArray(lista) ? lista : [];
   // Preguntas del perfil respondidas sin fila de perfil: la app crearía un perfil vacío y lo daría por terminado.
-  if (datos.perfil.length === 0 && respondidas.some((c) => (CAMPOS_PERFIL as readonly unknown[]).includes(c))) {
+  if ((datos.perfil ?? []).length === 0 && respondidas.some((c) => (CAMPOS_PERFIL as readonly unknown[]).includes(c))) {
     throw new ErrorImportacion("ARGFIT-D2-REFERENCIA", { tabla: "meta", id: "inicio", campo: "respondidas" });
   }
   for (const p of datos.perfil as {
