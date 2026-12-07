@@ -1,4 +1,4 @@
-// REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-38 · DES-D4-30
+// REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // Camino de la semana (DES-D4-30): siete paradas unidas por una línea, una por día. Solo dibuja lo que recibe: el estado de
 // cada día lo calcula `estadoDeDia` y acá no se decide ninguna regla.
 import type { EstadoDia } from "../../domain/dias";
