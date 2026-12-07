@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Sesion } from "../../domain/tipos";
 import { boton, lista, pantalla } from "../estilos";
+import { PasoAPaso } from "./PasoAPaso";
 import type { DatosResumen } from "./Resumen";
 import { Resumen } from "./Resumen";
 
@@ -73,10 +74,6 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios }: Props) {
   const [resumen, setResumen] = useState<DatosResumen | null>(null);
   const [fallo, setFallo] = useState(false);
   const { hechas, planificadas } = resumirMarcas(pasos, marcas);
-  // Los que se pasaron en esta pantalla: no se marcan ni se guardan, solo se salta al siguiente (D86).
-  const [pasados, setPasados] = useState<string[]>([]);
-  const actual = pasos.find((p) => !marcas.includes(p.clave) && !pasados.includes(p.clave));
-  const resueltos = pasos.filter((p) => marcas.includes(p.clave) || pasados.includes(p.clave)).length;
 
   // La lista vigente va en una referencia: dos toques seguidos parten de lo último tocado, no de lo último dibujado.
   const vigentes = useRef<string[]>(sesion.marcasHecho);
@@ -111,62 +108,13 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios }: Props) {
       <p role="status">
         Hechos: {hechas} de {planificadas}
       </p>
-      <div
-        className="barra-pregunta"
-        role="progressbar"
-        aria-label="Avance de la serie"
-        aria-valuemin={0}
-        aria-valuemax={pasos.length}
-        aria-valuenow={resueltos}
-      >
-        <span
-          className="barra-pregunta-relleno"
-          style={{ width: `${pasos.length > 0 ? (resueltos / pasos.length) * 100 : 0}%` }}
-        />
-      </div>
-      {actual !== undefined ? (
-        <article className="tarjeta paso-movilidad" aria-label="Ejercicio actual">
-          <p className="paso-movilidad-numero">
-            Ejercicio {resueltos + 1} de {pasos.length}
-          </p>
-          <h2 className="paso-movilidad-texto">{actual.nombre}</h2>
-          <p className="texto-suave paso-movilidad-texto">{actual.segundos} s</p>
-          <div className="paso-movilidad-acciones">
-            <button
-              type="button"
-              className="paso-movilidad-boton"
-              style={boton}
-              disabled={!duena}
-              aria-label={`Pasar: ${actual.nombre}`}
-              onClick={() => setPasados((x) => [...x, actual.clave])}
-            >
-              Pasar
-            </button>
-            <button
-              type="button"
-              className="primario paso-movilidad-boton"
-              style={boton}
-              disabled={!duena}
-              aria-label={`Listo: ${actual.nombre}`}
-              onClick={() => void alternar(actual.clave)}
-            >
-              Listo
-            </button>
-          </div>
-        </article>
-      ) : (
-        <p role="note">Ya resolviste todos los ejercicios. Tocá Terminar para cerrar la sesión.</p>
-      )}
-      <details>
-        <summary className="desplegable">Ver todos los ejercicios</summary>
-        <ListaMarcable
-          titulo="Ejercicios"
-          pasos={pasos}
-          marcas={marcas}
-          soloLectura={!duena}
-          alMarcar={(c) => void alternar(c)}
-        />
-      </details>
+      <PasoAPaso
+        titulo="Ejercicios"
+        pasos={pasos}
+        marcas={marcas}
+        soloLectura={!duena}
+        alMarcar={(c) => void alternar(c)}
+      />
       {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
       <p>
         <button

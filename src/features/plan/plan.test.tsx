@@ -1,6 +1,6 @@
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-16 · TST-F4-078 · TST-F4-079 · TASK-F4-06
-// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06 · REQ-F4-12 · REQ-F4-13 · REQ-F4-24 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-074 · TST-F4-075 · TST-F4-076 · TST-F4-077 · TASK-F4-12
+// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06 · REQ-F4-12 · REQ-F4-13 · REQ-F4-24 · TST-F4-078 · TST-F4-092 · TASK-F4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-074 · TST-F4-075 · TST-F4-076 · TST-F4-077 · TASK-F4-12
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -12,6 +12,7 @@ import { aceptar } from "../../domain/recomendaciones";
 import type { Plan as PlanGuardado, VersionRutina } from "../../domain/tipos";
 import css from "../../ui/tema.css?raw";
 import { MENSAJE_GUARDAR_DIAS } from "./DiasRutina";
+import { MovilidadPerfil } from "./MovilidadPerfil";
 import { type DatosPlan, Plan, pasoSiguiente, type ServiciosPlan } from "./Plan";
 import { RutinaPropia } from "./RutinaPropia";
 
@@ -60,6 +61,8 @@ const verPlan = (d: DatosPlan, s = servicios()) =>
       alAceptarNueva={(rutina, p, sug) => aceptar(rutina, p, d.perfil, d.bloqueados, sug)}
     />,
   );
+
+const verMov = (d: DatosPlan, s = servicios()) => render(<MovilidadPerfil datos={d} servicios={s} />);
 
 describe("sesión de hoy con ejercicios bloqueados (REQ-F4-08)", () => {
   it("TST-F4-008 un ejercicio bloqueado no figura como planeado hoy: se avisa y se muestra su alternativa, sin pedir aceptación", () => {
@@ -269,10 +272,11 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
   const conDos = (p: PlanGuardado = planDos) =>
     datos({ vigente: { origen: "propia", tipo: null, version: dosSesiones, plan: p } });
   const seccion = () => screen.getByRole("region", { name: "Días de tu rutina" });
-  const botonPanel = () => within(seccion()).getByRole("button", { name: /^Movilidad y postura \(opcional\)/ });
+  const seccionMov = () => screen.getByRole("main");
+  const botonPanel = () => within(seccionMov()).getByRole("button", { name: /^Días de movilidad y postura/ });
   const abrirPanel = () => {
     fireEvent.click(botonPanel());
-    return within(seccion()).getByRole("group", { name: "Días de movilidad y postura" });
+    return within(seccionMov()).getByRole("group", { name: "Días de movilidad y postura" });
   };
 
   it("TST-F4-049 cada sesión tiene su selector de día y se guardan en orden", async () => {
@@ -296,7 +300,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
 
   it("TST-F4-051 la movilidad puede repetir un día de fuerza y se guarda ordenada", async () => {
     const s = servicios();
-    verPlan(conDos({ ...planDos, diasMovilidad: [] }), s);
+    verMov(conDos({ ...planDos, diasMovilidad: [] }), s);
     const caja = abrirPanel();
     fireEvent.click(within(caja).getByLabelText("sábado"));
     fireEvent.click(within(caja).getByLabelText("lunes"));
@@ -305,7 +309,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
   });
 
   it("TST-F4-052 sin días elegidos se ven marcados los propuestos", () => {
-    verPlan(conDos());
+    verMov(conDos());
     const caja = abrirPanel();
     expect(within(caja).getByLabelText("martes")).toBeChecked();
     expect(within(caja).getByLabelText("lunes")).not.toBeChecked();
@@ -313,7 +317,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
 
   it("TST-F4-053 sin ningún día marcado se guarda la lista vacía", async () => {
     const s = servicios();
-    verPlan(conDos({ ...planDos, diasMovilidad: [2] }), s);
+    verMov(conDos({ ...planDos, diasMovilidad: [2] }), s);
     const caja = abrirPanel();
     fireEvent.click(within(caja).getByLabelText("martes"));
     fireEvent.click(screen.getByRole("button", { name: "Guardar movilidad y postura" }));
@@ -322,7 +326,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
 
   it("TST-F4-074 el panel entra cerrado, se abre con un toque y su título resume los días; al guardar se cierra y los días siguen marcados", async () => {
     const s = servicios();
-    verPlan(conDos({ ...planDos, diasMovilidad: [] }), s);
+    verMov(conDos({ ...planDos, diasMovilidad: [] }), s);
     const boton = botonPanel();
     expect(boton).toHaveAttribute("aria-expanded", "false");
     expect(boton).toHaveTextContent("· sin días");
@@ -347,7 +351,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
   it("TST-F4-075 si el guardado de la movilidad falla, el panel sigue abierto con los días y el error, y no dice que se guardó", async () => {
     const s = servicios();
     (s.guardarMovilidad as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("x"));
-    verPlan(conDos({ ...planDos, diasMovilidad: [] }), s);
+    verMov(conDos({ ...planDos, diasMovilidad: [] }), s);
     const caja = abrirPanel();
     fireEvent.click(within(caja).getByLabelText("lunes"));
     fireEvent.click(within(caja).getByLabelText("sábado"));
@@ -372,7 +376,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
   };
 
   it("TST-F4-051 la lista de movilidad trae los días elegidos, también uno de fuerza", () => {
-    verPlan(conDos({ ...planDos, diasMovilidad: [1, 6] }));
+    verMov(conDos({ ...planDos, diasMovilidad: [1, 6] }));
     const items = sesionesMovilidad();
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent(/^lunes:/);
@@ -380,10 +384,10 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
   });
 
   it("TST-F4-052 TST-F4-053 sin elegir se ven los propuestos; con la lista vacía, ningún día de movilidad", () => {
-    verPlan(conDos());
+    verMov(conDos());
     expect(sesionesMovilidad().length).toBeGreaterThan(0);
     cleanup();
-    verPlan(conDos({ ...planDos, diasMovilidad: [] }));
+    verMov(conDos({ ...planDos, diasMovilidad: [] }));
     expect(sesionesMovilidad()).toHaveLength(0);
   });
 
@@ -515,9 +519,12 @@ describe("Seguir con el personaje ya visto (REQ-F4-15, D85)", () => {
 });
 
 describe("atajos como tarjetas (REQ-F4-24, D71)", () => {
-  it("TST-F4-076 con plan ve la tarjeta-botón de movilidad con ícono, título y explicación, y lleva a su pantalla; los tests ya no están en el Plan", () => {
+  it("TST-F4-076 la tarjeta-botón de movilidad vive en Mi perfil, con ícono, título y explicación, y lleva a su pantalla; el Plan ya no la trae", () => {
     verPlan(datos());
-    expect(screen.queryByRole("link", { name: "Test de movilidad y postura" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Hacer una sesión de movilidad" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Movilidad y postura (opcional)" })).toBeNull();
+    cleanup();
+    verMov(datos());
     const destinos = {
       "Hacer una sesión de movilidad": "/sesion/movilidad",
     };
@@ -531,6 +538,12 @@ describe("atajos como tarjetas (REQ-F4-24, D71)", () => {
       expect(a).toContainElement(explicacion);
     }
     expect(css).toMatch(/a\.atajo\s*\{[^}]*min-height:\s*(4[4-9]|[5-9]\d)px/);
+  });
+
+  it("TST-F4-092 el Plan ya no trae el recuadro de movilidad y postura pero sí los días de cada sesión de fuerza", () => {
+    verPlan(datos());
+    expect(screen.queryByRole("button", { name: /^Días de movilidad y postura/ })).toBeNull();
+    expect(screen.getByRole("region", { name: "Días de tu rutina" })).toBeInTheDocument();
   });
 
   it("TST-F4-077 sin plan ve 'Armar mi propia rutina' como tarjeta-botón y no 'Hacer una sesión de movilidad'", () => {

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { MAX_FLEXIONES, MAX_PLANCHA, MENSAJE_RANGO_FLEXIONES, MENSAJE_RANGO_PLANCHA } from "../../data/tests";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { boton, campo, pantalla } from "../estilos";
+import { Referencia } from "../sesion/Referencia";
 
 export const ZONAS_QUE_CARGAN_FLEXIONES = ["hombro", "codo y muñeca"] as const;
 export const AVISO_FLEXIONES =
@@ -141,6 +142,7 @@ export function Resistencia({
       <main style={pantalla}>
         <h1>Flexiones</h1>
         <p>Hacé todas las flexiones seguidas que puedas con buena técnica y cargá la cantidad. Si duele, pará.</p>
+        <Referencia id="EJ-029" nombre="Flexiones de brazos" />
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <button
             type="button"
@@ -187,6 +189,7 @@ export function Resistencia({
     <main style={{ ...pantalla, paddingBottom: corriendo ? "52vh" : 16 }}>
       <h1>Plancha</h1>
       <p>Sostené la plancha frontal con buena técnica. Si duele la zona lumbar, cortá.</p>
+      <Referencia id="EJ-058" nombre="Plancha frontal" />
       <p role="timer" aria-live="off" style={{ fontSize: 48, fontWeight: 700, margin: "8px 0" }}>
         {segundos} s
       </p>
