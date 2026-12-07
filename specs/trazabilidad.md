@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 169 REQ · 92 DES · 503 TST (463 con test en el código) · 138 TASK.
+Totales: 169 REQ · 92 DES · 503 TST (471 con test en el código) · 138 TASK.
 
 ## Por requisito
 
@@ -231,11 +231,11 @@ Totales: 169 REQ · 92 DES · 503 TST (463 con test en el código) · 138 TASK.
 | TST-F1-038 | REQ-F1-14 | borde | TASK-D4-17 | src/features/inicio/inicio.test.tsx |
 | TST-F1-041 | REQ-F1-15 | feliz | TASK-F5-06 | src/app/anuncioDeRuta.test.tsx, e2e/accesibilidad.spec.ts |
 | TST-F1-042 | REQ-F1-15 | negativo | TASK-F5-06 | src/app/anuncioDeRuta.test.tsx |
-| TST-F1-053 | REQ-F1-16 | feliz | TASK-F1-07 | — |
-| TST-F1-054 | REQ-F1-16 | negativo | TASK-F1-07 | — |
-| TST-F1-055 | REQ-F1-16 | feliz | TASK-F1-07 | — |
-| TST-F1-056 | REQ-F1-16 | negativo | TASK-F1-07 | — |
-| TST-F1-057 | REQ-F1-16 | negativo | TASK-F1-07 | — |
+| TST-F1-053 | REQ-F1-16 | feliz | TASK-F1-07 | src/data/inicio.test.ts, src/features/inicio/inicio.test.tsx |
+| TST-F1-054 | REQ-F1-16 | negativo | TASK-F1-07 | src/data/inicio.test.ts, src/features/inicio/inicio.test.tsx |
+| TST-F1-055 | REQ-F1-16 | feliz | TASK-F1-07 | src/data/inicio.test.ts, src/features/perfil/editarPerfil.test.tsx |
+| TST-F1-056 | REQ-F1-16 | negativo | TASK-F1-07 | src/data/inicio.test.ts, src/features/perfil/editarPerfil.test.tsx |
+| TST-F1-057 | REQ-F1-16 | negativo | TASK-F1-07 | src/data/exportar-importar.test.ts |
 | TST-F10-001 | REQ-F10-01 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-002 | REQ-F10-01 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-003 | REQ-F10-02 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
@@ -511,10 +511,10 @@ Totales: 169 REQ · 92 DES · 503 TST (463 con test en el código) · 138 TASK.
 | TST-F5-039 | REQ-F5-18 | borde | TASK-D4-18 | src/features/sesion/sesion.test.tsx |
 | TST-F5-040 | REQ-F5-19 | feliz | TASK-D4-19 | src/features/sesion/terminar.test.tsx |
 | TST-F5-041 | REQ-F5-19 | negativo | TASK-D4-19 | src/features/sesion/terminar.test.tsx |
-| TST-F5-061 | REQ-F5-23 | feliz | TASK-F5-13 | — |
+| TST-F5-061 | REQ-F5-23 | feliz | TASK-F5-13 | src/app/rutasSesion.test.tsx, src/domain/aproximacion.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F5-062 | REQ-F5-23 | negativo | TASK-F5-13 | — |
-| TST-F5-063 | REQ-F5-23 | borde | TASK-F5-13 | — |
-| TST-F5-064 | REQ-F5-23 | negativo | TASK-F5-13 | — |
+| TST-F5-063 | REQ-F5-23 | borde | TASK-F5-13 | src/features/sesion/sesion.test.tsx |
+| TST-F5-064 | REQ-F5-23 | negativo | TASK-F5-13 | src/domain/aproximacion.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F5-051 | REQ-F5-20 | feliz | TASK-D1-04 | src/app/swRegistro.test.ts |
 | TST-F5-052 | REQ-F5-20 | negativo | TASK-D1-04 | src/app/swRegistro.test.ts |
 | TST-F5-053 | REQ-F5-21 | feliz | TASK-F5-10 | src/features/sesion/sesion.test.tsx |
