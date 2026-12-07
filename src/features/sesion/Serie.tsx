@@ -1,3 +1,4 @@
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01
 // REQ-F1-08 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
 // Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px, teclado decimal ("82,5" y "82.5"), validación
 // con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
@@ -107,6 +108,8 @@ type PropsCampo = {
   alSumar: () => void;
   /** Una explicación corta, plegada bajo el campo. */
   ayuda?: { titulo: string; texto: string };
+  /** El valor principal de la serie (REQ-F5-22): se dibuja en grande, con su unidad al lado. Solo cambia la presentación. */
+  principal?: { unidad: string };
 };
 
 const estiloCampo: CSSProperties = {
@@ -119,17 +122,35 @@ const estiloCampo: CSSProperties = {
   textAlign: "center",
 };
 
+/** El número del valor principal (REQ-F5-22). Va en línea porque los campos de la app ya fijan su tamaño con `style`. */
+const estiloCampoPrincipal: CSSProperties = {
+  ...estiloCampo,
+  minHeight: 72,
+  padding: "0 4px",
+  border: "none",
+  borderBottom: "2px solid var(--borde)",
+  borderRadius: 0,
+  background: "transparent",
+  color: "var(--texto)",
+  fontFamily: "var(--fuente-titulos)",
+  fontSize: 52,
+  fontWeight: 700,
+  lineHeight: 1,
+};
+const botonPrincipal: CSSProperties = { ...boton, flex: "none", minWidth: 56, minHeight: 56, fontSize: 24 };
+
 function Campo(p: PropsCampo) {
+  const estiloBoton = p.principal !== undefined ? botonPrincipal : boton;
   const idError = `${p.id}-error`;
   return (
-    <div style={{ margin: "8px 0" }}>
+    <div style={{ margin: "8px 0" }} className={p.principal !== undefined ? "serie-principal" : undefined}>
       <label htmlFor={p.id} style={{ display: "block" }}>
         {p.etiqueta}
       </label>
-      <div style={{ display: "flex", gap: 4 }}>
+      <div style={{ display: "flex", gap: 4 }} className="serie-campo-fila">
         <button
           type="button"
-          style={boton}
+          style={estiloBoton}
           aria-label={`Menos ${p.nombre}`}
           disabled={p.soloLectura}
           onClick={p.alRestar}
@@ -138,7 +159,7 @@ function Campo(p: PropsCampo) {
         </button>
         <input
           id={p.id}
-          style={estiloCampo}
+          style={p.principal !== undefined ? estiloCampoPrincipal : estiloCampo}
           type="text"
           inputMode={p.decimal === true ? "decimal" : "numeric"}
           autoComplete="off"
@@ -148,7 +169,19 @@ function Campo(p: PropsCampo) {
           aria-describedby={p.error !== undefined ? idError : undefined}
           onChange={(e) => p.alCambiar(e.target.value)}
         />
-        <button type="button" style={boton} aria-label={`Más ${p.nombre}`} disabled={p.soloLectura} onClick={p.alSumar}>
+        {/* La unidad repite lo que ya dice la etiqueta del campo: es decorativa para el lector de pantalla. */}
+        {p.principal !== undefined && (
+          <span className="serie-principal-unidad" aria-hidden="true">
+            {p.principal.unidad}
+          </span>
+        )}
+        <button
+          type="button"
+          style={estiloBoton}
+          aria-label={`Más ${p.nombre}`}
+          disabled={p.soloLectura}
+          onClick={p.alSumar}
+        >
           +
         </button>
       </div>
@@ -300,6 +333,7 @@ export function SerieForm(p: Props) {
           nombre="carga"
           valor={v.carga}
           error={errores.carga}
+          principal={{ unidad: p.unidad }}
           decimal
           soloLectura={p.soloLectura || pendiente}
           alCambiar={(x) => cambiar("carga", x)}
@@ -307,29 +341,33 @@ export function SerieForm(p: Props) {
           alSumar={() => cambiar("carga", mover(v.carga, pasoCarga, p.unidad))}
         />
       )}
-      <Campo
-        id={`${base}-reps`}
-        etiqueta={p.modo === "segundos" ? "Segundos" : "Repeticiones"}
-        nombre={p.modo === "segundos" ? "segundos" : "repeticiones"}
-        valor={v.reps}
-        error={errores.reps}
-        soloLectura={p.soloLectura || pendiente}
-        alCambiar={(x) => cambiar("reps", x)}
-        alRestar={() => sumarEntero("reps", -pasoReps, minReps, maxReps)}
-        alSumar={() => sumarEntero("reps", pasoReps, minReps, maxReps)}
-      />
-      <Campo
-        id={`${base}-rir`}
-        etiqueta="RIR (repeticiones que te quedaban)"
-        nombre="RIR"
-        ayuda={{ titulo: "¿Qué es el RIR?", texto: TEXTO_RIR }}
-        valor={v.rir}
-        error={errores.rir}
-        soloLectura={p.soloLectura || pendiente}
-        alCambiar={(x) => cambiar("rir", x)}
-        alRestar={() => sumarEntero("rir", -1, RANGOS.rirMin, RANGOS.rirMax)}
-        alSumar={() => sumarEntero("rir", 1, RANGOS.rirMin, RANGOS.rirMax)}
-      />
+      {/* Sin carga, el valor principal son las repeticiones o los segundos (REQ-F5-22). */}
+      <div className={p.modo === "kg" ? "serie-secundarios" : undefined}>
+        <Campo
+          id={`${base}-reps`}
+          etiqueta={p.modo === "segundos" ? "Segundos" : "Repeticiones"}
+          nombre={p.modo === "segundos" ? "segundos" : "repeticiones"}
+          valor={v.reps}
+          error={errores.reps}
+          {...(p.modo === "kg" ? {} : { principal: { unidad: p.modo === "segundos" ? "seg" : "reps" } })}
+          soloLectura={p.soloLectura || pendiente}
+          alCambiar={(x) => cambiar("reps", x)}
+          alRestar={() => sumarEntero("reps", -pasoReps, minReps, maxReps)}
+          alSumar={() => sumarEntero("reps", pasoReps, minReps, maxReps)}
+        />
+        <Campo
+          id={`${base}-rir`}
+          etiqueta="RIR (repeticiones que te quedaban)"
+          nombre="RIR"
+          ayuda={{ titulo: "¿Qué es el RIR?", texto: TEXTO_RIR }}
+          valor={v.rir}
+          error={errores.rir}
+          soloLectura={p.soloLectura || pendiente}
+          alCambiar={(x) => cambiar("rir", x)}
+          alRestar={() => sumarEntero("rir", -1, RANGOS.rirMin, RANGOS.rirMax)}
+          alSumar={() => sumarEntero("rir", 1, RANGOS.rirMin, RANGOS.rirMax)}
+        />
+      </div>
       {!pendiente && escalaDolor}
       {pendiente && (
         <div

@@ -1,3 +1,4 @@
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -15,7 +16,7 @@ import type { Ejercicio, Serie, Sesion as SesionGuardada } from "../../domain/ti
 import { cargaEscrita, PASO_VISTA, parsearCentesimas } from "../../domain/unidades";
 import { ChequeoZonas } from "./ChequeoZonas";
 import { Movilidad } from "./Movilidad";
-import { cargaSugeridaComoTexto, TEXTO_RIR } from "./Serie";
+import { cargaSugeridaComoTexto, SerieForm, type SerieValida, TEXTO_RIR } from "./Serie";
 import { type DatosSesion, type FichaSesion, type ServiciosSesion, Sesion } from "./Sesion";
 
 afterEach(cleanup);
@@ -1086,5 +1087,110 @@ describe("sesión de a un ejercicio (REQ-F5-18)", () => {
     unmount();
     render(<Sesion datos={datos(sesion, [], { fichas: [] })} servicios={await servicios()} />);
     expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
+  });
+});
+
+describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
+  type Extra = { dolor: number; punzante: boolean; sobreTope: boolean };
+  const ver = (modo: "kg" | "reps" | "segundos", inicial: { carga: string; reps: string; rir: string }) => {
+    const alConfirmar = vi.fn(async (_valor: SerieValida, _extra: Extra) => {});
+    const vista = render(
+      <SerieForm
+        etiqueta="Serie 2 de 3"
+        modo={modo}
+        unidad="kg"
+        paso={125}
+        inicial={inicial}
+        referencia={null}
+        estricto={false}
+        soloLectura={false}
+        alConfirmar={alConfirmar}
+      />,
+    );
+    return { ...vista, alConfirmar };
+  };
+  const principales = (c: HTMLElement) => [...c.querySelectorAll(".serie-principal")];
+  const px = (e: Element | null, propiedad: "fontSize" | "minHeight" | "minWidth") =>
+    Number.parseFloat((e as HTMLElement | null)?.style[propiedad] ?? "");
+
+  it("TST-F5-059 con carga, '60' es el valor principal con 'kg' al lado y los botones a los costados; reps y RIR van debajo", () => {
+    const { container } = ver("kg", { carga: "60", reps: "8", rir: "2" });
+    const carga = screen.getByLabelText("Carga (kg)");
+    const reps = screen.getByLabelText("Repeticiones");
+    const rir = screen.getByLabelText(/^RIR/);
+    expect(principales(container)).toHaveLength(1);
+    expect(principales(container)[0]).toContainElement(carga);
+    expect(carga).toHaveValue("60");
+    // El más grande del formulario: su número supera al de los otros dos campos.
+    expect(px(carga, "fontSize")).toBeGreaterThan(px(reps, "fontSize") * 2);
+    expect(px(carga, "fontSize")).toBeGreaterThan(px(rir, "fontSize") * 2);
+    const unidad = container.querySelector(".serie-principal-unidad");
+    expect(unidad).toHaveTextContent(/^kg$/);
+    expect(unidad).toHaveAttribute("aria-hidden", "true");
+    const fila = carga.parentElement as HTMLElement;
+    expect([...fila.children].map((e) => e.getAttribute("aria-label") ?? e.tagName)).toEqual([
+      "Menos carga",
+      "INPUT",
+      "SPAN",
+      "Más carga",
+    ]);
+    const secundarios = container.querySelector(".serie-secundarios");
+    expect(secundarios).toContainElement(reps);
+    expect(secundarios).toContainElement(rir);
+    expect(secundarios).not.toContainElement(carga);
+    expect(carga.compareDocumentPosition(reps) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
+  it("TST-F5-059 la serie precargada se confirma tal cual con un toque en 'Hecha' y cada botón mide 44 px o más", async () => {
+    const { alConfirmar } = ver("kg", { carga: "60", reps: "8", rir: "2" });
+    for (const b of screen.getAllByRole("button", { name: /^(Menos|Más) / })) {
+      expect(px(b, "minHeight")).toBeGreaterThanOrEqual(44);
+      expect(px(b, "minWidth")).toBeGreaterThanOrEqual(44);
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(() => expect(alConfirmar).toHaveBeenCalledTimes(1));
+    expect(alConfirmar.mock.calls[0]?.[0]).toMatchObject({ carga: 6000, reps: 8, segundos: null, rir: 2 });
+    expect(alConfirmar.mock.calls[0]?.[1]).toEqual({ dolor: 0, punzante: false, sobreTope: false });
+  });
+
+  it("TST-F5-059 los pasos de los botones no cambian: carga de a un paso del equipo, repeticiones y RIR de a 1", () => {
+    ver("kg", { carga: "60", reps: "8", rir: "2" });
+    fireEvent.click(screen.getByRole("button", { name: "Más carga" }));
+    expect(screen.getByLabelText("Carga (kg)")).toHaveValue("61,25");
+    fireEvent.click(screen.getByRole("button", { name: "Menos repeticiones" }));
+    expect(screen.getByLabelText("Repeticiones")).toHaveValue("7");
+    fireEvent.click(screen.getByRole("button", { name: "Más RIR" }));
+    expect(screen.getByLabelText(/^RIR/)).toHaveValue("3");
+  });
+
+  it("TST-F5-060 en un ejercicio por tiempo el valor principal son los segundos y no hay campo de carga", () => {
+    const { container } = ver("segundos", { carga: "", reps: "30", rir: "2" });
+    expect(screen.queryByLabelText(/^Carga/)).toBeNull();
+    const segundos = screen.getByLabelText("Segundos");
+    expect(principales(container)).toHaveLength(1);
+    expect(principales(container)[0]).toContainElement(segundos);
+    expect(px(segundos, "fontSize")).toBeGreaterThan(px(screen.getByLabelText(/^RIR/), "fontSize") * 2);
+    expect(container.querySelector(".serie-secundarios")).toBeNull();
+    cleanup();
+    const reps = ver("reps", { carga: "", reps: "12", rir: "1" });
+    expect(screen.queryByLabelText(/^Carga/)).toBeNull();
+    expect(principales(reps.container)[0]).toContainElement(screen.getByLabelText("Repeticiones"));
+  });
+
+  it("TST-F5-060 un valor principal fuera de rango no se guarda y el rango válido se lee debajo, ligado al campo", async () => {
+    const { alConfirmar } = ver("segundos", { carga: "", reps: "601", rir: "2" });
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    const segundos = screen.getByLabelText("Segundos");
+    expect(segundos).toHaveAttribute("aria-invalid", "true");
+    const error = document.getElementById(segundos.getAttribute("aria-describedby") ?? "");
+    expect(error).toHaveTextContent(/de 0 a 600/);
+    expect(error).toHaveAttribute("role", "alert");
+    expect(alConfirmar).not.toHaveBeenCalled();
+    cleanup();
+    const kg = ver("kg", { carga: "501", reps: "8", rir: "2" });
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(screen.getByLabelText("Carga (kg)")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent(/de 0 a 500 kg/);
+    expect(kg.alConfirmar).not.toHaveBeenCalled();
   });
 });
