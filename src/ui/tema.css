@@ -615,6 +615,11 @@ main li[style*="border"] {
   color: var(--texto-suave);
 }
 
+/* Recuadro para bajar las ilustraciones que no vienen con la app (DES-D4-27, D100). */
+.descarga-ilustraciones p {
+  margin: 0 0 8px;
+}
+
 .fig-a {
   animation: fig-a 2.4s ease-in-out infinite;
 }
