@@ -35,7 +35,7 @@ export const BASICOS: Readonly<Record<string, Basico>> = {
   "EJ-032": { grupo: "Tríceps", origen: "dip", cuadros: [1, 3] },
   "EJ-001": { grupo: "Cuádriceps", origen: "squat", cuadros: [1, 3] },
   "EJ-003": { grupo: "Cuádriceps", origen: "goblet-squat", cuadros: [3, 1] },
-  "EJ-011": { grupo: "Cuádriceps", origen: "leg-extension", cuadros: [1, 3] },
+  "EJ-011": { grupo: "Cuádriceps", origen: "leg-extension", cuadros: [3, 1] },
   "EJ-017": { grupo: "Isquiotibiales", origen: "dumbbell-romanian-deadlift", cuadros: [3, 1] },
   "EJ-022": { grupo: "Isquiotibiales", origen: "leg-curl", cuadros: [3, 1] },
   "EJ-018": { grupo: "Glúteos", origen: "hip-thrust", cuadros: [3, 1] },

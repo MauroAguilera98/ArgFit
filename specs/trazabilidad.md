@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
 
-Totales: 167 REQ · 90 DES · 489 TST (458 con test en el código) · 134 TASK.
+Totales: 167 REQ · 90 DES · 489 TST (458 con test en el código) · 135 TASK.
 
 ## Por requisito
 
@@ -64,7 +64,7 @@ Totales: 167 REQ · 90 DES · 489 TST (458 con test en el código) · 134 TASK.
 | REQ-F2-10 | specs/requisitos/F2-biblioteca.md | Must | DES-D4-06, DES-D4-11 | TST-F2-021, TST-F2-022, TST-F2-023 | TASK-D4-06, TASK-D4-07, TASK-D4-08, TASK-D4-09, TASK-D4-28, TASK-D4-29, TASK-D4-30, TASK-D4-31, TASK-D4-32, TASK-D4-35, TASK-D4-36, TASK-D4-37, TASK-D4-40, TASK-D4-44 |
 | REQ-F2-11 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-08, DES-D4-11 | TST-F2-024, TST-F2-025 | TASK-D4-16, TASK-D4-21 |
 | REQ-F2-12 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-19 | TST-F2-030, TST-F2-031 | TASK-F2-06 |
-| REQ-F2-13 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-26 | TST-F2-032, TST-F2-033, TST-F2-034 | TASK-D4-25, TASK-D4-26, TASK-D4-44 |
+| REQ-F2-13 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-26 | TST-F2-032, TST-F2-033, TST-F2-034 | TASK-D4-25, TASK-D4-26, TASK-D4-44, TASK-D4-45 |
 | REQ-F2-14 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-27 | TST-F2-035, TST-F2-036, TST-F2-037 | TASK-D4-27 |
 | REQ-F2-15 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-05 | TST-F2-038, TST-F2-039 | TASK-F2-08 |
 | REQ-F3-01 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-D4-22, DES-F3-01 | TST-F3-001, TST-F3-002, TST-F3-003, TST-F3-025, TST-F3-026, TST-F3-027 | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-04, TASK-F3-05 |
@@ -326,7 +326,7 @@ Totales: 167 REQ · 90 DES · 489 TST (458 con test en el código) · 134 TASK.
 | TST-F2-025 | REQ-F2-11 | negativo | TASK-D4-16, TASK-D4-21 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-030 | REQ-F2-12 | feliz | TASK-F2-06 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-031 | REQ-F2-12 | negativo | TASK-F2-06 | src/features/biblioteca/biblioteca.test.tsx |
-| TST-F2-032 | REQ-F2-13 | feliz | TASK-D4-25, TASK-D4-26, TASK-D4-44 | src/catalogo/flechasAbiertas.test.ts, src/features/biblioteca/ilustracionAbierta.test.tsx |
+| TST-F2-032 | REQ-F2-13 | feliz | TASK-D4-25, TASK-D4-26, TASK-D4-44, TASK-D4-45 | src/catalogo/flechasAbiertas.test.ts, src/features/biblioteca/ilustracionAbierta.test.tsx |
 | TST-F2-033 | REQ-F2-13 | negativo | TASK-D4-25, TASK-D4-26 | src/catalogo/ilustracionesAbiertas.test.ts, src/features/biblioteca/ilustracionAbierta.test.tsx |
 | TST-F2-034 | REQ-F2-13 | feliz | TASK-D4-25 | src/features/datos/AcercaDe.test.tsx |
 | TST-F2-035 | REQ-F2-14 | feliz | TASK-D4-27 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
