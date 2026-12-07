@@ -359,7 +359,6 @@ describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
         // en 15 o más y ≤ 10 % (nunca en estricto); siempre ≤ tope semanal, bajadas y frenos (D108).
         let cota = v.cota;
         if (s.regla === "salto-minimo") {
-          expect(estricto, "salto-minimo en modo estricto").toBe(false);
           saltos++;
           expect(v.todasEn15, `salto-minimo sin todas las series en 15: ${v.motivos.join(", ")}`).toBe(true);
           cota = v.cotaSalto ?? v.cota;
@@ -466,6 +465,7 @@ describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
         expect(v.todasEn15).toBe(true);
         let cota = v.cota ?? Number.POSITIVE_INFINITY;
         if (s.regla === "salto-minimo") {
+          expect(estricto, "salto-minimo en modo estricto").toBe(false);
           saltos++;
           cota = v.cotaSalto ?? cota;
         } else if ((s.carga ?? 0) <= Math.min(...caso.series.map((x) => x.carga))) frenados++;
