@@ -1,3 +1,4 @@
+// REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // REQ-F7-14 · TST-F7-036 · TASK-F7-02
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
@@ -438,4 +439,55 @@ export function historialReciente(
         })),
       };
     });
+}
+
+export type DiaConstancia = {
+  dia: DiaLogico;
+  /** "fuerza" si hubo una sesión de fuerza completa; si no, "movilidad" si hubo una de movilidad o de postura completa. */
+  tipo: "fuerza" | "movilidad" | null;
+  hoy: boolean;
+  /** Días de la semana en curso que todavía no llegaron: no se pintan ni cuentan. */
+  futuro: boolean;
+};
+export type SemanaConstancia = { lunes: DiaLogico; dias: DiaConstancia[]; fuerza: number; movilidad: number };
+export type Constancia = { semanas: SemanaConstancia[]; diasEntrenados: number };
+
+export const SEMANAS_CONSTANCIA = 12;
+
+/**
+ * Mapa de constancia (REQ-F10-11, DES-F10-04): las últimas `semanas` semanas de lunes a domingo, de la más vieja a la
+ * actual, con lo que se entrenó cada día. Solo cuentan las sesiones completas; dos sesiones el mismo día son un día.
+ */
+export function constancia(sesiones: readonly Sesion[], ahoraEf: number, semanas = SEMANAS_CONSTANCIA): Constancia {
+  const hoy = diaLogico(ahoraEf);
+  const lunesActual = semanaDe(ahoraEf);
+  const cantidad = Math.max(1, Math.floor(semanas));
+  const porDia = new Map<DiaLogico, "fuerza" | "movilidad">();
+  for (const s of sesiones) {
+    if (s.estado !== "completa") continue;
+    if (s.tipo === "fuerza") porDia.set(s.diaLogico, "fuerza");
+    else if (!porDia.has(s.diaLogico)) porDia.set(s.diaLogico, "movilidad");
+  }
+  let diasEntrenados = 0;
+  const filas = Array.from({ length: cantidad }, (_x, i): SemanaConstancia => {
+    const lunes = sumarDias(lunesActual, -7 * (cantidad - 1 - i));
+    const dias = Array.from({ length: 7 }, (_y, d): DiaConstancia => {
+      const dia = sumarDias(lunes, d);
+      const futuro = dia > hoy;
+      return { dia, tipo: futuro ? null : (porDia.get(dia) ?? null), hoy: dia === hoy, futuro };
+    });
+    const fuerza = dias.filter((d) => d.tipo === "fuerza").length;
+    const movilidad = dias.filter((d) => d.tipo === "movilidad").length;
+    diasEntrenados += fuerza + movilidad;
+    return { lunes, dias, fuerza, movilidad };
+  });
+  return { semanas: filas, diasEntrenados };
+}
+
+/** "Semana del 30 nov: 3 días de fuerza y 1 de movilidad", para el lector de pantalla. */
+export function textoSemanaConstancia(s: SemanaConstancia): string {
+  const partes: string[] = [];
+  if (s.fuerza > 0) partes.push(`${s.fuerza} ${s.fuerza === 1 ? "día" : "días"} de fuerza`);
+  if (s.movilidad > 0) partes.push(`${s.movilidad} ${s.movilidad === 1 ? "día" : "días"} de movilidad`);
+  return `Semana del ${fechaCorta(s.lunes)}: ${partes.length === 0 ? "sin sesiones" : partes.join(" y ")}`;
 }
