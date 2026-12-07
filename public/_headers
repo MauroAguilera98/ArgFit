@@ -1,3 +1,13 @@
 # REQ-F9-10 · TASK-F9-03 (D47, D48): Cloudflare Pages agrega esta cabecera a todas las respuestas.
 /*
   X-Robots-Tag: noindex, nofollow
+
+# D87: el service worker, el HTML y el manifiesto siempre se revalidan, para que una versión nueva se detecte al toque.
+/sw.js
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+/registerSW.js
+  Cache-Control: no-cache
