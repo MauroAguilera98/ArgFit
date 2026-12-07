@@ -6,7 +6,7 @@ version: 0.3.0
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** Deriva del diseño aprobado (`specs/diseno/`, Fase 3). Cada TASK dura un día o menos, cita sus REQ, TST y DES, y el test se escribe antes que el código. Crítico según `CLAUDE.md`. El orden de los lotes está en `specs/tareas/00-lotes.md`.
 
-Changelog: 0.3.0 (2026-12-07) TASK-F2-05: marca de nivel en la alternativa (D75). 0.2.0 (2026-12-03) TASK-F2-04: máquina multiuso (D65) y "Aumento de peso". 0.1.1 (2026-12-02) OK de Mauro: TASK-F2-01, F2-02 y F2-03 suman los archivos de apoyo del lote 3. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-07) TASK-F2-05: marca de nivel en la alternativa (D76). 0.2.0 (2026-12-03) TASK-F2-04: máquina multiuso (D65) y "Aumento de peso". 0.1.1 (2026-12-02) OK de Mauro: TASK-F2-01, F2-02 y F2-03 suman los archivos de apoyo del lote 3. 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|

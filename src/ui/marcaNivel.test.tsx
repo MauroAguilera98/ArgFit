@@ -7,7 +7,7 @@ import { MarcaNivel } from "./MarcaNivel";
 
 afterEach(cleanup);
 
-describe("marca de nivel (REQ-F2-03, D75)", () => {
+describe("marca de nivel (REQ-F2-03, D76)", () => {
   it("TST-F2-028 una principiante ve 'Intermedio' en amarillo, con el nombre del nivel en texto", () => {
     render(<MarcaNivel experiencia="principiante" nivel="intermedio" />);
     const marca = screen.getByText("Intermedio");

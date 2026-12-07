@@ -12,7 +12,7 @@ import { buscar, crearIndice, type Filtros, opcionesDeFiltros, propioComoFicha }
 
 const IlustracionTarjeta = lazy(() => import("./IlustracionTarjeta"));
 
-/** `experiencia`: para la marca de nivel de la alternativa (D75); sin ella no se marca nada. */
+/** `experiencia`: para la marca de nivel de la alternativa (D76); sin ella no se marca nada. */
 export type PerfilBiblioteca = Pick<Perfil, "lugar" | "equipo" | "zonasSensibles"> & {
   experiencia?: string | undefined;
 };
@@ -192,7 +192,7 @@ export function Biblioteca({
                     )}
                   </div>
                 )}
-                {/* D75: abajo a la izquierda de la tarjeta, después del nombre de la alternativa. */}
+                {/* D76: abajo a la izquierda de la tarjeta, después del nombre de la alternativa. */}
                 {alt !== null && perfil.experiencia !== undefined && (
                   <MarcaNivel experiencia={perfil.experiencia} nivel={alt.nivel} />
                 )}

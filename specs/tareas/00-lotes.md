@@ -1,12 +1,12 @@
 ---
-version: 0.21.0
+version: 0.22.0
 ---
 
 # Lotes de la Fase 5 (orden de implementación)
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** 45 TASK en 11 archivos (`specs/tareas/`). Una rama y un PR por lote (`lote/<n>-<tema>`); Mauro revisa y mergea. Dentro de un lote, las TASK van en el orden de la tabla cuando una depende de otra del mismo lote. Las críticas llevan dos verificadores críticos; las demás, uno.
 
-Changelog: 0.21.0 (2026-12-07) lote 27: respaldos con el reloj adelantado (D70) y marca de nivel en la alternativa (D75). 0.20.0 (2026-12-07) lote 26: pantallas de elección del inicio (D74), tras el lote 25 de main. 0.19.0 (main) (2026-12-07) lote 25: accesibilidad con lector de pantalla (D73). 0.18.0 (2026-12-06) lote 24: Mi perfil (D72). 0.17.0 (2026-12-03) lote 23: Plan, semana y misiones con tarjetas (D71). 0.16.0 (2026-12-03) lote 22: rango de Fuerza por percentil (D69). 0.15.0 (2026-12-03) lote 21: ajustes de Crear rutina (D68). 0.14.0 (2026-12-03) lote 20: ícono del emblema en PNG (D67). 0.13.0 (2026-12-03) lote 19: creador de rutinas y Evolución (D66). 0.12.0 (2026-12-03) lote 18: TASK-F2-04 y TASK-D4-23 (D65). 0.11.0 (2026-12-03) lote 17: TASK-D4-21 y 22 (D64). 0.10.0 (2026-12-03) lote 16: TASK-D4-20 (D63). 0.9.0 (2026-12-03) lote 15: TASK-F4-08 (D62). 0.8.0 (2026-12-03) lote 15: TASK-F4-07 (días por sesión, D61). 0.7.0 (2026-12-03) lote 14: cuestionario con resumen y sesión de a un ejercicio (D60). 0.6.0 (2026-12-03) lote 13: resto del brief de v0 en pantallas no críticas (D60). 0.5.0 (2026-12-03) lote 12: diseño de v0 de Mauro (D59). 0.4.1 (2026-12-03) se unen la 0.4.0 (lotes 10 y 11) y la 0.3.2 de main (lote 9 suma TASK-F4-06 y TASK-F5-05). 0.4.0 (2026-12-03) lotes 10 (diseño visual) y 11 (ilustraciones), D52 a D58. 0.3.2 (2026-12-03) lote 9 suma TASK-F4-06 y TASK-F5-05 (prueba de Mauro). 0.3.1 (2026-12-03) lote 9 suma TASK-F4-05 (arreglos de "Tu plan" de la prueba). 0.3.0 (2026-12-02) lote 9 (grupo de prueba, D47 a D49). 0.2.0 (2026-12-02) lote 8 (F12, después del MVP). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.22.0 (2026-12-07) lote 27: respaldos con el reloj adelantado (D70) y marca de nivel en la alternativa (D76). 0.21.0 (2026-12-07) lote 26: Mis datos (D75). 0.20.0 (2026-12-07) lote 26: pantallas de elección del inicio (D74), tras el lote 25 de main. 0.19.0 (main) (2026-12-07) lote 25: accesibilidad con lector de pantalla (D73). 0.18.0 (2026-12-06) lote 24: Mi perfil (D72). 0.17.0 (2026-12-03) lote 23: Plan, semana y misiones con tarjetas (D71). 0.16.0 (2026-12-03) lote 22: rango de Fuerza por percentil (D69). 0.15.0 (2026-12-03) lote 21: ajustes de Crear rutina (D68). 0.14.0 (2026-12-03) lote 20: ícono del emblema en PNG (D67). 0.13.0 (2026-12-03) lote 19: creador de rutinas y Evolución (D66). 0.12.0 (2026-12-03) lote 18: TASK-F2-04 y TASK-D4-23 (D65). 0.11.0 (2026-12-03) lote 17: TASK-D4-21 y 22 (D64). 0.10.0 (2026-12-03) lote 16: TASK-D4-20 (D63). 0.9.0 (2026-12-03) lote 15: TASK-F4-08 (D62). 0.8.0 (2026-12-03) lote 15: TASK-F4-07 (días por sesión, D61). 0.7.0 (2026-12-03) lote 14: cuestionario con resumen y sesión de a un ejercicio (D60). 0.6.0 (2026-12-03) lote 13: resto del brief de v0 en pantallas no críticas (D60). 0.5.0 (2026-12-03) lote 12: diseño de v0 de Mauro (D59). 0.4.1 (2026-12-03) se unen la 0.4.0 (lotes 10 y 11) y la 0.3.2 de main (lote 9 suma TASK-F4-06 y TASK-F5-05). 0.4.0 (2026-12-03) lotes 10 (diseño visual) y 11 (ilustraciones), D52 a D58. 0.3.2 (2026-12-03) lote 9 suma TASK-F4-06 y TASK-F5-05 (prueba de Mauro). 0.3.1 (2026-12-03) lote 9 suma TASK-F4-05 (arreglos de "Tu plan" de la prueba). 0.3.0 (2026-12-02) lote 9 (grupo de prueba, D47 a D49). 0.2.0 (2026-12-02) lote 8 (F12, después del MVP). 0.1.0 (2026-12-02) primer borrador.
 
 | Lote | Tema | TASK | Críticas | Depende de |
 |---|---|---|---|---|
@@ -34,8 +34,9 @@ Changelog: 0.21.0 (2026-12-07) lote 27: respaldos con el reloj adelantado (D70) 
 | 23 | Plan, semana y misiones con tarjetas (D71) | TASK-F4-12, TASK-F8-03 | 0 de 2 | lote 22 |
 | 24 | Mi perfil: pistas, secciones, insignias y Preferencias (D72) | TASK-F7-03, TASK-F1-04 | 0 de 2 | lote 23 |
 | 25 | Accesibilidad con lector de pantalla (D73) | TASK-F5-06 | 1 de 1 | lote 6 |
+| 26 | Mis datos con tarjetas, exportado e importación fallida (D75) | TASK-F9-04 | 0 de 1 | lote 25 |
 | 26 | Pantallas de elección del inicio (D74) | TASK-F1-05 | 0 de 1 | lote 24 |
-| 27 | Respaldos con el reloj adelantado (D70) y marca de nivel en la alternativa (D75) | TASK-D2-04, TASK-F2-05 | 1 de 2 | lote 3 |
+| 27 | Respaldos con el reloj adelantado (D70) y marca de nivel en la alternativa (D76) | TASK-D2-04, TASK-F2-05 | 1 de 2 | lote 3 |
 
 Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
 

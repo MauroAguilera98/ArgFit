@@ -128,7 +128,7 @@ describe("TST-F1-027 contraste AA de los tokens", () => {
     });
   }
 
-  // TST-F2-028 (D75): la marca de nivel lee su texto y su fondo de la hoja, así un cambio de token o de regla se ve acá.
+  // TST-F2-028 (D76): la marca de nivel lee su texto y su fondo de la hoja, así un cambio de token o de regla se ve acá.
   for (const [nombre, tokens] of [
     ["claro", claro],
     ["oscuro", oscuroForzado],

@@ -122,7 +122,7 @@ describe("máquina multiuso en casa (D65)", () => {
   });
 });
 
-describe("marcaDeNivel (DES-F2-02, D75)", () => {
+describe("marcaDeNivel (DES-F2-02, D76)", () => {
   const RANGO: Record<string, number> = { principiante: 0, intermedio: 1, avanzado: 2 };
 
   it("TST-F2-028 una principiante ve 'Intermedio' en amarillo y 'Avanzado' en rojo; una intermedia, 'Avanzado' en amarillo", () => {

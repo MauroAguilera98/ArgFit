@@ -962,7 +962,7 @@ a.primario:hover {
   color: var(--texto);
 }
 
-/* Marca de nivel junto a una alternativa (D75, REQ-F2-03): etiqueta con el nombre del nivel, no solo color. El amarillo es
+/* Marca de nivel junto a una alternativa (D76, REQ-F2-03): etiqueta con el nombre del nivel, no solo color. El amarillo es
    --primario con texto azul noche y el rojo es --peligro con --sobre-peligro; los dos pares cumplen AA en claro y oscuro
    (tema-contraste.test.ts). */
 .marca-nivel {
@@ -2222,4 +2222,105 @@ ul.opciones-fila {
 
 .aviso-mis-datos {
   margin-top: 16px;
+}
+
+/* TASK-F9-04 · DES-D4-17: Mis datos con tarjetas, datos exportados e importación fallida. Móvil primero, 360 px, 44 px. */
+.mis-datos {
+  padding: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.mis-datos-volver {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.tarjeta.mis-datos-tarjeta {
+  margin: 12px 0;
+}
+
+.mis-datos-tarjeta h2:first-child {
+  margin-top: 0;
+}
+
+.mis-datos-tarjeta.mis-datos-peligro {
+  margin-top: 24px;
+  border-left: 4px solid var(--peligro);
+}
+
+.mis-datos-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mis-datos .mis-datos-acciones > button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.mis-datos-campo {
+  display: grid;
+  gap: 4px;
+}
+
+.mis-datos .mis-datos-campo > input[type="file"] {
+  max-width: 100%;
+  padding: 8px;
+}
+
+.mis-datos-tarjeta > section[role="alertdialog"] {
+  border: 1.5px solid var(--borde);
+  box-shadow: none;
+}
+
+.mis-datos-error {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border-left: 4px solid var(--peligro);
+  border-radius: var(--radio);
+  background: var(--superficie-2);
+}
+
+.mis-datos-error > p:first-child {
+  margin-top: 0;
+}
+
+section[role="status"].mis-datos-exportado {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-left: 4px solid var(--bien);
+}
+
+.mis-datos-exportado h2:first-child {
+  margin-top: 0;
+}
+
+.mis-datos-tilde {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bien);
+  color: var(--superficie);
+}
+
+.mis-datos-tilde-icono {
+  width: 22px;
+  height: 22px;
+}
+
+.mis-datos-archivo {
+  overflow-wrap: anywhere;
 }

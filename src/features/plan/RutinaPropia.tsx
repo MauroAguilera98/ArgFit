@@ -69,7 +69,7 @@ type Props = {
 const OPCIONES = BIBLIOTECA.filter((e) => e.tipo === "fuerza").sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 const nombre = (id: string, propios: readonly EjercicioPropio[]) => nombreDe(id, propios) ?? id;
 
-/** D75: la marca de nivel de una alternativa de la biblioteca; un ejercicio propio no tiene nivel y va sin marca. */
+/** D76: la marca de nivel de una alternativa de la biblioteca; un ejercicio propio no tiene nivel y va sin marca. */
 function MarcaDeAlternativa({ id, experiencia }: { id: string; experiencia: string }) {
   const ficha = ejercicioPorId(id);
   if (ficha === undefined) return null;

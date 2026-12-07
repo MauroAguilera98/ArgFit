@@ -92,7 +92,7 @@ export function alternativaPara(
 export type MarcaDeNivel = { texto: "Intermedio" | "Avanzado"; tono: "amarillo" | "rojo" };
 
 /**
- * Marca de nivel de una alternativa (D75): la alternativa se ofrece igual, pero si es de un nivel más alto que el que
+ * Marca de nivel de una alternativa (D76): la alternativa se ofrece igual, pero si es de un nivel más alto que el que
  * declaró la persona lleva el nombre de ese nivel. Principiante con intermedio → "Intermedio" amarillo; principiante con
  * avanzado → "Avanzado" rojo; intermedio con avanzado → "Avanzado" amarillo; el resto, sin marca. `[SUPUESTO]` La
  * biblioteca todavía no tiene ejercicios avanzados: la marca "Avanzado" queda lista para cuando los haya.

@@ -580,7 +580,7 @@ describe("la semana con hecho y pasó (REQ-F4-18, D71)", () => {
   });
 });
 
-describe("marca de nivel en la alternativa sugerida (REQ-F2-03, D75)", () => {
+describe("marca de nivel en la alternativa sugerida (REQ-F2-03, D76)", () => {
   // Biblioteca real: con la cadera declarada y la prensa, la sentadilla a cajón y otra alternativa bloqueadas por dolor,
   // la alternativa de la sentadilla trasera con barra es el peso muerto rumano con mancuernas, de nivel intermedio.
   const bloqueados = ["EJ-020", "EJ-006", "EJ-014"];

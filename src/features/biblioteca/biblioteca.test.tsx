@@ -178,7 +178,7 @@ describe("grilla de tarjetas (D64)", () => {
   });
 });
 
-describe("marca de nivel en la alternativa (REQ-F2-03, D75)", () => {
+describe("marca de nivel en la alternativa (REQ-F2-03, D76)", () => {
   // Un propio de piernas que carga el hombro no trae alternativas de ficha: sale la primera de piernas sin carga alta
   // para el hombro en el gimnasio, que en la biblioteca real es de nivel intermedio.
   const propio: EjercicioPropio = {

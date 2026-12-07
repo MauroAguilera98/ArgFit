@@ -713,7 +713,7 @@ describe("acciones con íconos, partes del cuerpo y avisos (REQ-F4-06, REQ-F4-21
   });
 });
 
-describe("marca de nivel en el creador (REQ-F2-03, D75)", () => {
+describe("marca de nivel en el creador (REQ-F2-03, D76)", () => {
   it("TST-F2-028 una principiante ve la alternativa sugerida intermedia con la marca 'Intermedio' amarilla", () => {
     // Biblioteca real: cadera declarada y tres alternativas bloqueadas por dolor; queda el peso muerto rumano con
     // mancuernas (intermedio) como alternativa de la sentadilla trasera con barra.
