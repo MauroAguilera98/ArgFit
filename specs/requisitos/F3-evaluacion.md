@@ -1,12 +1,12 @@
 ---
-version: 0.3.0
+version: 0.4.0
 ---
 
 # F3 · Evaluación inicial y re-test (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F3, PAR-20, PAR-23 a PAR-28, PAR-39, PAR-40, PAR-57). Los puntajes y rangos que salen de estos tests se muestran en F7; acá se especifica cómo se toman y se guardan las medidas.
 
-Changelog: 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.0 (2026-12-07) D107 `[SUPUESTO]`: las consignas del test de movilidad nombran la compensación a evitar, nota de cómo medir y nota del chequeo de postura (TST-F3-027); los cortes no cambian. 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -22,11 +22,11 @@ Criterios `[SUPUESTO: armados por Claude con pruebas de autoevaluación de uso p
 
 | Zona | Prueba | 0 | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|---|---|
-| Hombros | Espalda y cadera contra la pared, brazo estirado sube por delante | < 90° | 90–119° | 120–149° | 150–169° | Toca la pared (≥ 170°) |
-| Columna torácica | Sentado, palo sobre los hombros, girar el tronco | < 15° | 15–29° | 30–44° | 45–59° | ≥ 60° |
-| Cadera | Sentado al borde de una silla, llevar el pie hacia afuera con la rodilla quieta (rotación interna) | < 10° | 10–19° | 20–29° | 30–39° | ≥ 40° |
-| Isquiotibiales | Boca arriba, elevar una pierna recta | < 45° | 45–59° | 60–69° | 70–79° | ≥ 80° |
-| Tobillos | Rodilla a la pared con el talón apoyado: distancia del dedo gordo a la pared | < 2 cm | 2–4 cm | 5–7 cm | 8–11 cm | ≥ 12 cm |
+| Hombros | Espalda, cadera y cintura contra la pared, brazo estirado sube por delante con el pulgar arriba, sin arquear la espalda | < 90° | 90–119° | 120–149° | 150–169° | Toca la pared (≥ 170°) |
+| Columna torácica | Sentado con las rodillas juntas, palo sobre los hombros, girar el tronco sin mover la cadera | < 15° | 15–29° | 30–44° | 45–59° | ≥ 60° |
+| Cadera | Sentado al borde de una silla, llevar el pie hacia afuera con la rodilla quieta, sin despegar la cola ni inclinar el tronco (rotación interna) | < 10° | 10–19° | 20–29° | 30–39° | ≥ 40° |
+| Isquiotibiales | Boca arriba, elevar una pierna recta con el pie suelto, sin doblar la rodilla, girar la cadera ni despegar la otra | < 45° | 45–59° | 60–69° | 70–79° | ≥ 80° |
+| Tobillos | Descalzo, rodilla a la pared sin despegar el talón: distancia máxima del dedo gordo a la pared con la rodilla tocando | < 2 cm | 2–4 cm | 5–7 cm | 8–11 cm | ≥ 12 cm |
 
 **Postura (PAR-27), test de pared, 0 a 3 por ítem:** cabeza (la nuca toca la pared sin levantar el mentón), hombros (los dos tocan la pared sin forzar), zona lumbar (entra justo una mano plana), pelvis (sin inclinación visible en la imagen guía). 3 = cumple sin esfuerzo, 2 = cumple con esfuerzo, 1 = casi, 0 = lejos.
 
@@ -80,6 +80,12 @@ Dado una persona que no eligió ningún puntaje
 Cuando toca "Seguir"
 Entonces ve el aviso de elegir uno o saltear
 Y la barra sigue en el mismo valor y no se guarda nada
+
+#### TST-F3-027 · feliz
+Dado una persona que abre el test de movilidad o el chequeo de postura
+Cuando ve una medición
+Entonces el test de movilidad dice cómo medir sin compensar y cada consigna nombra qué no hacer
+Y el chequeo de postura aclara que es una referencia y no un diagnóstico
 
 ### REQ-F3-02 · Chequeo de postura · Must
 

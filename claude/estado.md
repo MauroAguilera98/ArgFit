@@ -6,6 +6,8 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-07: TASK-F3-05 (lote 61, D107 `[SUPUESTO]`): las consignas del test de movilidad nombran la compensación a evitar, el test dice cómo medir (filmarse o pedir ayuda) y el chequeo de postura aclara que es una referencia y no un diagnóstico. Sin cambios en cortes ni datos. Para decidir Mauro: sacar el ítem de pelvis, dónde va el palo en el giro sentado (cambia los cortes) y mostrar la diferencia entre lados en tobillos.
+
 - 2026-12-07: TASK-F2-08 (lote 60, REQ-F2-15, DES-F2-05): en la Biblioteca los cuatro desplegables de filtro quedan plegados detrás de "Más filtros", que dice cuántos hay activos; el buscador y el tipo siguen a la vista. `[SUPUESTO]` para Mauro: plegado se ve cuántos filtros hay, no cuáles.
 - 2026-12-07: TASK-F10-05 (lote 59, REQ-F10-11, DES-F10-04): arriba de Evolución, mapa de constancia de las últimas 12 semanas (un cuadrado por día, fuerza y movilidad con distinto tono, hoy con borde) y el total de días entrenados. `[SUPUESTO]` 12 semanas y sin frases que comparen con la semana anterior: lo mira Mauro. Quedan de la propuesta de interfaz: tarjeta de cierre (choca con D60 si muestra XP por sesión: decide Mauro), fichas de la Biblioteca, mapa del cuerpo y serie en foco (crítica).
 - 2026-12-07: TASK-D4-40 (lote 55, D106): lote A del informe visual. La figura tiene vista de frente por pose, nariz de costado, flecha del recorrido calculada sola, aro de zona en la ficha de movilidad y encuadre automático. [SUPUESTO] para Mauro: flecha y aro con `--marca` (azul en claro, amarillo en oscuro), aro de zona solo en movilidad, y la capa todavía no cubre los dibujos de fuente abierta. Falta del lote A: la lupa para gestos chicos.
