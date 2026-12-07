@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · TASK-D4-32 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · TASK-D4-32 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · TASK-D4-37 · DES-D4-06
 // Dibujo de una ilustración (DES-D4-06): la figura en SVG con su equipo, y el componente que alterna inicio y final
 // (D56). Con "reducir movimiento" se ven las dos quietas, una al lado de la otra: lo decide tema.css, sin JavaScript.
 import type { ReactNode } from "react";
@@ -16,7 +16,7 @@ export type Equipo =
   /** Una tabla recta entre dos puntos: respaldo, banco inclinado o poste de una máquina. */
   | { readonly tipo: "tabla"; readonly de: Punto; readonly a: Punto }
   /** La plataforma de una prensa: acompaña la planta del pie del lado cercano. */
-  | { readonly tipo: "plataforma" }
+  | { readonly tipo: "plataforma"; readonly empuje?: Punto }
   /** Un palo pegado a la espalda, de la cabeza a la cadera: acompaña la inclinación del tronco. */
   | { readonly tipo: "palo"; readonly en: "espalda" }
   /** Marca de las guías de los tests (D104): un aro fino alrededor de una parte del cuerpo; acompaña a la figura en cada pose. */
@@ -112,7 +112,8 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
         piezas.push(
           <g key={clave} stroke="var(--acento)" strokeLinecap="round">
             <path d={linea([x, y], [x, 0])} strokeWidth={2} strokeOpacity={0.6} />
-            <circle cx={x} cy={y} r={3.5} fill="var(--acento)" />
+            <path d={linea([x - 16, 0], [x + 16, 0])} strokeWidth={3} strokeOpacity={0.6} />
+            <circle cx={x} cy={y} r={4.5} fill="var(--acento)" />
           </g>,
         );
         break;
@@ -203,7 +204,12 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
         // Perpendicular a la canilla, apoyada en la planta: la planta mira hacia donde empuja la pierna.
         const { medio, punta, extremo } = ps.pierna;
         const largo = Math.hypot(punta[0] - medio[0], punta[1] - medio[1]) || 1;
-        const empuje: Punto = [(punta[0] - medio[0]) / largo, (punta[1] - medio[1]) / largo];
+        // Con `empuje`, la plataforma va sobre un riel fijo y no cambia de ángulo entre el inicio y el final.
+        const fijo = e.empuje === undefined ? undefined : Math.hypot(e.empuje[0], e.empuje[1]) || 1;
+        const empuje: Punto =
+          e.empuje !== undefined && fijo !== undefined
+            ? [e.empuje[0] / fijo, e.empuje[1] / fijo]
+            : [(punta[0] - medio[0]) / largo, (punta[1] - medio[1]) / largo];
         const centro: Punto = [
           (punta[0] + extremo[0]) / 2 + empuje[0] * 7,
           (punta[1] + extremo[1]) / 2 + empuje[1] * 7,

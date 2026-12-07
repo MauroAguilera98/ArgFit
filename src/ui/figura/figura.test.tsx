@@ -1,4 +1,4 @@
-// REQ-F2-10 · REQ-F3-02 · TST-F2-021 · TST-F2-023 · TST-F3-004 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · DES-D4-06
+// REQ-F2-10 · REQ-F3-02 · TST-F2-021 · TST-F2-023 · TST-F3-004 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · TASK-D4-37 · DES-D4-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -116,6 +116,15 @@ describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
     expect(piezas(quietas[1] as Element)).toHaveLength(3);
     expect(piezas(quietas[0] as Element)[2]).not.toBe(piezas(quietas[1] as Element)[2]);
     expect(piezas(quietas[0] as Element).slice(0, 2)).toEqual(piezas(quietas[1] as Element).slice(0, 2));
+    // La plataforma va sobre el riel: se corre, pero no cambia de ángulo entre el inicio y el final (TASK-D4-37).
+    const inclinacion = (d: string | null) => {
+      const [x1, y1, x2, y2] = (d ?? "").match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [];
+      return Math.atan2((y2 ?? 0) - (y1 ?? 0), (x2 ?? 0) - (x1 ?? 0));
+    };
+    expect(inclinacion(piezas(quietas[0] as Element)[2] ?? null)).toBeCloseTo(
+      inclinacion(piezas(quietas[1] as Element)[2] ?? null),
+      3,
+    );
     for (const camino of container.querySelectorAll("path"))
       expect(camino.getAttribute("d")).not.toMatch(/NaN|Infinity/);
     unmount();
