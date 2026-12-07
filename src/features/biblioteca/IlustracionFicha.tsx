@@ -1,10 +1,11 @@
-// REQ-F2-10 · REQ-F2-13 · REQ-F2-14 · TST-F2-021 · TST-F2-032 · TST-F2-035 · TST-F2-036 · TASK-D4-06 · TASK-D4-25 · TASK-D4-27 · DES-D4-06 · DES-D4-26 · DES-D4-27
+// REQ-F2-10 · REQ-F2-13 · REQ-F2-14 · TST-F2-021 · TST-F2-032 · TST-F2-035 · TST-F2-036 · TASK-D4-06 · TASK-D4-25 · TASK-D4-27 · TASK-D4-40 · DES-D4-06 · DES-D4-26 · DES-D4-27
 // La ilustración de la ficha en su propio chunk (PAR-72): ni las poses ni el motor cuentan para el JS inicial (PAR-62).
 // El service worker lo guarda con el resto, así que se ve sin conexión (REQ-F2-08). Si el ejercicio tiene una ilustración de
 // fuente abierta (D98) se muestra esa; si no, la descargada aparte si la persona ya la bajó (D100); si no, la propia.
+import { ejercicioPorId } from "../../catalogo/biblioteca";
 import { ilustracionDe } from "../../catalogo/ilustraciones";
 import { ilustracionAbiertaDe } from "../../catalogo/ilustracionesAbiertas";
-import { IlustracionEjercicio } from "../../ui/figura/Figura";
+import { IlustracionEjercicio, type ParteMarcada } from "../../ui/figura/Figura";
 import { useIlustracionAparte } from "./descargaIlustraciones";
 import { IlustracionAbierta } from "./IlustracionAbierta";
 
@@ -14,5 +15,27 @@ export default function IlustracionFicha({ id, nombre }: { id: string; nombre: s
   const abierta = incluida ?? aparte;
   if (abierta !== undefined) return <IlustracionAbierta nombre={nombre} abierta={abierta} />;
   const ilustracion = ilustracionDe(id);
-  return ilustracion === undefined ? null : <IlustracionEjercicio nombre={nombre} ilustracion={ilustracion} />;
+  if (ilustracion === undefined) return null;
+  const zona = ilustracion.zona ?? zonaDe(id);
+  return (
+    <IlustracionEjercicio nombre={nombre} ilustracion={zona === undefined ? ilustracion : { ...ilustracion, zona }} />
+  );
+}
+
+// [SUPUESTO, TASK-D4-40] El aro de zona repite la zona que la ficha de movilidad ya declara (su patrón); no agrega
+// ninguna indicación nueva. En fuerza y postura no se marca hasta que Mauro lo decida.
+const ZONA_POR_PATRON: Readonly<Record<string, ParteMarcada>> = {
+  hombros: "hombro",
+  "columna torácica": "espalda",
+  cadera: "cadera",
+  aductores: "muslo",
+  isquiotibiales: "muslo",
+  tobillos: "pie",
+  muñecas: "mano",
+  cuello: "cabeza",
+};
+
+export function zonaDe(id: string): ParteMarcada | undefined {
+  const ejercicio = ejercicioPorId(id);
+  return ejercicio?.tipo === "movilidad" ? ZONA_POR_PATRON[ejercicio.patron] : undefined;
 }

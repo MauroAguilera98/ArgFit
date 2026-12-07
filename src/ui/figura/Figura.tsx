@@ -1,8 +1,19 @@
-// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · TASK-D4-32 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · TASK-D4-37 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TST-F2-023 · TASK-D4-06 · TASK-D4-28 · TASK-D4-30 · TASK-D4-32 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · DES-D4-06
 // Dibujo de una ilustración (DES-D4-06): la figura en SVG con su equipo, y el componente que alterna inicio y final
 // (D56). Con "reducir movimiento" se ven las dos quietas, una al lado de la otra: lo decide tema.css, sin JavaScript.
 import type { ReactNode } from "react";
-import { APOYO, dir, type Miembro, type Objetivo, type Pose, type Punto, puntosDe, SUELO } from "./esqueleto";
+import {
+  APOYO,
+  dir,
+  type Miembro,
+  type Objetivo,
+  type Pose,
+  type Punto,
+  type Puntos,
+  puntosDe,
+  SUELO,
+  todosLosPuntos,
+} from "./esqueleto";
 
 export type Equipo =
   | { readonly tipo: "barra"; readonly en: "manos" | "nuca" }
@@ -24,7 +35,7 @@ export type Equipo =
   /** Marca de las guías de los tests (D104): un punto chico donde empieza un puntaje, con su número al lado. */
   | { readonly tipo: "puntaje"; readonly en: Punto; readonly rotulo: Punto; readonly numero: number };
 
-export type ParteMarcada = "cabeza" | "hombro" | "lumbar" | "cadera" | "pie";
+export type ParteMarcada = "cabeza" | "hombro" | "espalda" | "lumbar" | "cadera" | "muslo" | "mano" | "pie";
 
 export type Ilustracion = {
   readonly inicio: Pose;
@@ -35,6 +46,10 @@ export type Ilustracion = {
   readonly encuadre?: readonly [number, number, number, number];
   /** Si se dibuja la línea del piso; por defecto, sí. */
   readonly suelo?: boolean;
+  /** La flecha del recorrido se calcula sola entre el inicio y el final; con `false` no se dibuja. */
+  readonly flecha?: false;
+  /** La zona que trabaja: un aro fino que acompaña a la figura (capa común de lectura). */
+  readonly zona?: ParteMarcada;
 };
 
 export const ENCUADRE_BASE = [0, 0, 200, 160] as const;
@@ -44,6 +59,32 @@ const PARED_ARRIBA = -60;
 const linea = (a: Punto, b: Punto) => `M${a[0].toFixed(1)} ${a[1].toFixed(1)} L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
 /** El lado lejano se corre un poco hacia atrás y arriba para que se vea detrás del cercano. */
 const CORRIMIENTO_LEJOS = "translate(-3 -1.5)";
+
+/** Dónde queda cada parte del cuerpo que se puede marcar con un aro. */
+function centroDe(ps: Puntos, en: ParteMarcada): Punto {
+  const sobreElTronco = (t: number): Punto => [
+    ps.cadera[0] + (ps.hombro[0] - ps.cadera[0]) * t,
+    ps.cadera[1] + (ps.hombro[1] - ps.cadera[1]) * t,
+  ];
+  switch (en) {
+    case "cabeza":
+      return ps.cabeza;
+    case "hombro":
+      return ps.hombro;
+    case "espalda":
+      return sobreElTronco(0.7);
+    case "lumbar":
+      return sobreElTronco(0.3);
+    case "cadera":
+      return ps.cadera;
+    case "muslo":
+      return [(ps.pierna.raiz[0] + ps.pierna.medio[0]) / 2, (ps.pierna.raiz[1] + ps.pierna.medio[1]) / 2];
+    case "mano":
+      return ps.brazo.punta;
+    case "pie":
+      return ps.pierna.extremo;
+  }
+}
 
 function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean): ReactNode[] {
   const ps = puntosDe(pose);
@@ -119,19 +160,7 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
         break;
       }
       case "aro": {
-        const c: Punto =
-          e.en === "cabeza"
-            ? ps.cabeza
-            : e.en === "hombro"
-              ? ps.hombro
-              : e.en === "cadera"
-                ? ps.cadera
-                : e.en === "pie"
-                  ? ps.pierna.extremo
-                  : [
-                      ps.cadera[0] + (ps.hombro[0] - ps.cadera[0]) * 0.3,
-                      ps.cadera[1] + (ps.hombro[1] - ps.cadera[1]) * 0.3,
-                    ];
+        const c = centroDe(ps, e.en);
         piezas.push(
           <circle
             key={clave}
@@ -309,30 +338,53 @@ export function FiguraPose({ pose, equipo = [] }: { pose: Pose; equipo?: readonl
   const ps = puntosDe(pose);
   const { cadera, hombro, control } = ps;
   const n = normal(cadera, hombro);
-  // El tronco sigue la curva de la espalda: más ancho en el pecho que en la cadera.
-  const tronco = `M${lado(cadera, n, 9.5)} Q${lado(control, n, 11)} ${lado(hombro, n, 11.5)} A11.5 11.5 0 0 0 ${lado(hombro, n, -11.5)} Q${lado(control, n, -11)} ${lado(cadera, n, -9.5)} A9.5 9.5 0 0 0 ${lado(cadera, n, 9.5)} Z`;
+  const deFrente = pose.vista === "frente";
+  // De frente el tronco tiene el ancho de los hombros y de la cadera; de costado sigue la curva de la espalda.
+  const [rc, rm, rh] = deFrente ? [13, 15.5, 18] : [9.5, 11, 11.5];
+  const tronco = `M${lado(cadera, n, rc)} Q${lado(control, n, rm)} ${lado(hombro, n, rh)} A${rh} ${rh} 0 0 0 ${lado(hombro, n, -rh)} Q${lado(control, n, -rm)} ${lado(cadera, n, -rc)} A${rc} ${rc} 0 0 0 ${lado(cadera, n, rc)} Z`;
   const cintura = entre(cadera, control, 0.55);
   const giro = (Math.atan2(ps.cabeza[1] - ps.cuello[1], ps.cabeza[0] - ps.cuello[0]) * 180) / Math.PI + 90;
+  // La nariz marca hacia dónde mira la figura de costado (de frente no hace falta).
+  const mira = dir((pose.cabeza ?? pose.tronco) - 90);
+  const nariz = (d: number): Punto => [ps.cabeza[0] + mira[0] * d, ps.cabeza[1] + mira[1] * d];
   return (
     <g>
       {piezasDeEquipo(equipo, pose, false)}
-      <g transform={CORRIMIENTO_LEJOS} opacity={0.55}>
-        <Pierna m={ps.piernaLejos} />
-        <Brazo m={ps.brazoLejos} />
-      </g>
-      <Pierna m={ps.pierna} />
+      {deFrente ? (
+        <g>
+          <Pierna m={ps.piernaLejos} />
+          <Pierna m={ps.pierna} />
+        </g>
+      ) : (
+        <>
+          <g transform={CORRIMIENTO_LEJOS} opacity={0.55}>
+            <Pierna m={ps.piernaLejos} />
+            <Brazo m={ps.brazoLejos} />
+          </g>
+          <Pierna m={ps.pierna} />
+        </>
+      )}
       <path d={capsula(hombro, ps.cabeza, 4.2, 3.6)} {...forma} />
       <path d={tronco} {...forma} />
-      {/* La cintura del short, el pectoral y la línea del abdomen. */}
-      <path d={`M${lado(cintura, n, 10)} L${lado(cintura, n, -10)}`} {...detalle} strokeWidth={1.4} />
-      <path
-        d={`M${lado(entre(control, hombro, 0.45), n, -10.5)} Q${lado(entre(control, hombro, 0.3), n, -3)} ${lado(entre(control, hombro, 0.75), n, -1)}`}
-        {...detalle}
-      />
-      <path
-        d={`M${lado(entre(cintura, control, 0.3), n, -5)} L${lado(entre(control, hombro, 0.2), n, -5.5)}`}
-        {...detalle}
-      />
+      {/* La cintura del short y, de costado, el pectoral y la línea del abdomen. */}
+      <path d={`M${lado(cintura, n, rc + 0.5)} L${lado(cintura, n, -rc - 0.5)}`} {...detalle} strokeWidth={1.4} />
+      {deFrente ? (
+        <path
+          d={`M${lado(entre(cintura, control, 0.3), n, 0)} L${lado(entre(control, hombro, 0.6), n, 0)}`}
+          {...detalle}
+        />
+      ) : (
+        <>
+          <path
+            d={`M${lado(entre(control, hombro, 0.45), n, -10.5)} Q${lado(entre(control, hombro, 0.3), n, -3)} ${lado(entre(control, hombro, 0.75), n, -1)}`}
+            {...detalle}
+          />
+          <path
+            d={`M${lado(entre(cintura, control, 0.3), n, -5)} L${lado(entre(control, hombro, 0.2), n, -5.5)}`}
+            {...detalle}
+          />
+        </>
+      )}
       <ellipse
         cx={ps.cabeza[0]}
         cy={ps.cabeza[1]}
@@ -341,14 +393,153 @@ export function FiguraPose({ pose, equipo = [] }: { pose: Pose; equipo?: readonl
         transform={`rotate(${n1(giro)} ${n1(ps.cabeza[0])} ${n1(ps.cabeza[1])})`}
         {...forma}
       />
+      {!deFrente && <path data-marca="nariz" d={linea(nariz(6.4), nariz(9.4))} {...detalle} strokeWidth={LINEA} />}
+      {deFrente && <Brazo m={ps.brazoLejos} />}
       <Brazo m={ps.brazo} />
       {piezasDeEquipo(equipo, pose, true)}
     </g>
   );
 }
 
+/** El punto que más se mueve entre el inicio y el final: de ahí sale la flecha del recorrido. */
+function recorrido(inicio: Pose, final: Pose): readonly [Punto, Punto] | undefined {
+  const a = puntosDe(inicio);
+  const b = puntosDe(final);
+  const pares: readonly (readonly [Punto, Punto])[] = [
+    [a.brazo.punta, b.brazo.punta],
+    [a.brazoLejos.punta, b.brazoLejos.punta],
+    [a.pierna.punta, b.pierna.punta],
+    [a.piernaLejos.punta, b.piernaLejos.punta],
+    [a.pierna.medio, b.pierna.medio],
+    [a.cabeza, b.cabeza],
+    [a.cadera, b.cadera],
+  ];
+  let mejor: readonly [Punto, Punto] | undefined;
+  let largo = MOVIMIENTO_MINIMO;
+  for (const par of pares) {
+    const d = Math.hypot(par[1][0] - par[0][0], par[1][1] - par[0][1]);
+    if (d > largo) {
+      largo = d;
+      mejor = par;
+    }
+  }
+  return mejor;
+}
+/** Por debajo de esto el gesto es más chico que el trazo y la flecha no ayuda. */
+const MOVIMIENTO_MINIMO = 20;
+const SEPARACION_FLECHA = 13;
+
+/** La flecha del recorrido (capa común de lectura): curva, corrida hacia afuera del cuerpo, del inicio al final. */
+export function flechaDe(ilustracion: Ilustracion): { cuerpo: string; punta: string; puntos: Punto[] } | undefined {
+  const { inicio, final, equipo = [] } = ilustracion;
+  // Las guías de los tests ya llevan su marca (D104).
+  if (final === undefined || ilustracion.flecha === false) return undefined;
+  if (equipo.some((e) => e.tipo === "aro" || e.tipo === "puntaje")) return undefined;
+  const par = recorrido(inicio, final);
+  if (par === undefined) return undefined;
+  const [de, a] = par;
+  const largo = Math.hypot(a[0] - de[0], a[1] - de[1]);
+  const u: Punto = [(a[0] - de[0]) / largo, (a[1] - de[1]) / largo];
+  let lejos: Punto = [-u[1], u[0]];
+  // Hacia afuera: del lado contrario al centro del cuerpo en la pose final.
+  const ps = puntosDe(final);
+  const centro: Punto = [(ps.cadera[0] + ps.hombro[0]) / 2, (ps.cadera[1] + ps.hombro[1]) / 2];
+  const medio: Punto = [(de[0] + a[0]) / 2, (de[1] + a[1]) / 2];
+  if ((centro[0] - medio[0]) * lejos[0] + (centro[1] - medio[1]) * lejos[1] > 0) lejos = [-lejos[0], -lejos[1]];
+  const trazo = (lado0: Punto) => {
+    const en = (t: number, afuera: number): Punto => [
+      de[0] + (a[0] - de[0]) * t + lado0[0] * afuera,
+      de[1] + (a[1] - de[1]) * t + lado0[1] * afuera,
+    ];
+    const p0 = en(0.12, SEPARACION_FLECHA);
+    const p1 = en(0.88, SEPARACION_FLECHA);
+    const c = en(0.5, SEPARACION_FLECHA + largo * 0.16);
+    const ld = Math.hypot(p1[0] - c[0], p1[1] - c[1]) || 1;
+    const d: Punto = [(p1[0] - c[0]) / ld, (p1[1] - c[1]) / ld];
+    const ala = (s: 1 | -1): Punto => [p1[0] - d[0] * 7 - d[1] * 4 * s, p1[1] - d[1] * 7 + d[0] * 4 * s];
+    const xy = (q: Punto) => `${n1(q[0])} ${n1(q[1])}`;
+    const frente: Punto = [p1[0] + d[0] * 2, p1[1] + d[1] * 2];
+    // El punto más alejado de la curva (no su control), para el encuadre.
+    const vertice: Punto = [0.25 * p0[0] + 0.5 * c[0] + 0.25 * p1[0], 0.25 * p0[1] + 0.5 * c[1] + 0.25 * p1[1]];
+    return {
+      cuerpo: `M${xy(p0)} Q${xy(c)} ${xy(p1)}`,
+      punta: `M${xy(frente)} L${xy(ala(1))} L${xy(ala(-1))} Z`,
+      puntos: [p0, vertice, p1, frente, ala(1), ala(-1)],
+    };
+  };
+  const afuera = trazo(lejos);
+  // Con piso, la flecha no puede quedar por debajo: si pasa, va del otro lado del recorrido.
+  const bajoElPiso = ilustracion.suelo !== false && afuera.puntos.some((q) => q[1] > SUELO - 3);
+  return bajoElPiso ? trazo([-lejos[0], -lejos[1]]) : afuera;
+}
+
+function Flecha({ ilustracion }: { ilustracion: Ilustracion }) {
+  const f = flechaDe(ilustracion);
+  if (f === undefined) return null;
+  return (
+    <g data-marca="flecha">
+      <path d={f.cuerpo} fill="none" stroke="var(--marca)" strokeWidth={2.6} strokeLinecap="round" />
+      <path d={f.punta} fill="var(--marca)" stroke="var(--marca)" strokeWidth={1} strokeLinejoin="round" />
+    </g>
+  );
+}
+
+const MARGEN = 14;
+const PROPORCION = ENCUADRE_BASE[2] / ENCUADRE_BASE[3];
+const ALTO_MINIMO = 96;
+
+/** El equipo de la ilustración: el suyo más el aro de la zona que trabaja, si la declara. */
+const equipoDe = (ilustracion: Ilustracion): readonly Equipo[] =>
+  ilustracion.zona === undefined
+    ? (ilustracion.equipo ?? [])
+    : [...(ilustracion.equipo ?? []), { tipo: "aro", en: ilustracion.zona, radio: 13 }];
+
+/**
+ * El cuadro de una ilustración. Si no declara `encuadre`, se calcula para que la figura (las dos poses, su equipo y la
+ * flecha) lo llene, con la misma proporción de siempre y el piso a la misma altura.
+ */
+export function encuadreDe(ilustracion: Ilustracion): readonly [number, number, number, number] {
+  if (ilustracion.encuadre !== undefined) return ilustracion.encuadre;
+  const poses = ilustracion.final === undefined ? [ilustracion.inicio] : [ilustracion.inicio, ilustracion.final];
+  const pts: Punto[] = [];
+  for (const pose of poses) {
+    const ps = puntosDe(pose);
+    pts.push(...todosLosPuntos(ps));
+    for (const e of equipoDe(ilustracion)) {
+      if (e.tipo === "barra") {
+        const c = e.en === "nuca" ? ps.hombro : ps.brazo.punta;
+        pts.push([c[0] - 4, c[1] - 4], [c[0] + 4, c[1] + 4]);
+      } else if (e.tipo === "plataforma") {
+        const c = ps.pierna.extremo;
+        pts.push([c[0] + 12, c[1] - 16], [c[0] + 12, c[1] + 12]);
+      } else if (e.tipo === "aro") {
+        const c = centroDe(ps, e.en);
+        pts.push([c[0] - e.radio + MARGEN / 2, c[1] - e.radio + MARGEN / 2], [c[0] + e.radio - MARGEN / 2, c[1]]);
+      }
+    }
+  }
+  for (const e of equipoDe(ilustracion)) {
+    if (e.tipo === "pared") pts.push([e.x - MARGEN + 4, SUELO], [e.x + MARGEN - 4, SUELO]);
+    else if (e.tipo === "banco") pts.push([e.x[0], e.y], [e.x[1], e.y]);
+    else if (e.tipo === "barraFija") pts.push(e.en, [e.en[0], e.en[1] - 4]);
+    else if (e.tipo === "tabla") pts.push(e.de, e.a);
+    else if (e.tipo === "puntaje") pts.push(e.en, e.rotulo);
+  }
+  pts.push(...(flechaDe(ilustracion)?.puntos ?? []));
+  const xs = pts.map((q) => q[0]);
+  const ys = pts.map((q) => q[1]);
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const conPiso = ilustracion.suelo !== false;
+  const abajo = conPiso ? SUELO + 6 : maxY + MARGEN;
+  const alto = Math.max(abajo - (minY - MARGEN), (maxX - minX + 2 * MARGEN) / PROPORCION, ALTO_MINIMO);
+  const ancho = alto * PROPORCION;
+  const y = conPiso ? abajo - alto : (minY + maxY) / 2 - alto / 2;
+  const r = (v: number) => Math.round(v * 10) / 10;
+  return [r((minX + maxX) / 2 - ancho / 2), r(y), r(ancho), r(alto)];
+}
+
 function Lienzo({ ilustracion, children }: { ilustracion: Ilustracion; children: ReactNode }) {
-  const [x, y, w, h] = ilustracion.encuadre ?? ENCUADRE_BASE;
+  const [x, y, w, h] = encuadreDe(ilustracion);
   return (
     <svg viewBox={`${x} ${y} ${w} ${h}`} aria-hidden="true" focusable="false">
       {ilustracion.suelo !== false && (
@@ -364,7 +555,7 @@ export const textoAlternativo = (nombre: string, ilustracion: Ilustracion) =>
   ilustracion.final === undefined ? `${nombre}: posición a sostener` : `${nombre}: posición de inicio y posición final`;
 
 export function IlustracionEjercicio({ nombre, ilustracion }: { nombre: string; ilustracion: Ilustracion }) {
-  const equipo = ilustracion.equipo ?? [];
+  const equipo = equipoDe(ilustracion);
   const { inicio, final } = ilustracion;
   return (
     <figure className="ilustracion" role="img" aria-label={textoAlternativo(nombre, ilustracion)}>
@@ -384,6 +575,7 @@ export function IlustracionEjercicio({ nombre, ilustracion }: { nombre: string; 
               <g className="fig-b">
                 <FiguraPose pose={final} equipo={equipo} />
               </g>
+              <Flecha ilustracion={ilustracion} />
             </Lienzo>
           </div>
           <div className="ilustracion-quieta" data-testid="ilustracion-quieta">
@@ -394,6 +586,7 @@ export function IlustracionEjercicio({ nombre, ilustracion }: { nombre: string; 
               <div key={rotulo as string}>
                 <Lienzo ilustracion={ilustracion}>
                   <FiguraPose pose={pose as Pose} equipo={equipo} />
+                  {rotulo === "Final" && <Flecha ilustracion={ilustracion} />}
                 </Lienzo>
                 <p aria-hidden="true">{rotulo as string}</p>
               </div>

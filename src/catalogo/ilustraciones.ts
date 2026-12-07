@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · TASK-D4-35 · TASK-D4-36 · TASK-D4-37 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · TASK-D4-35 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · DES-D4-06
 // Ilustraciones propias de los ejercicios (D52): pose de inicio, pose final y equipo, por código EJ-NNN. Muestran lo mismo
 // que los pasos de la ficha y ningún error común. Piloto de 10 ejercicios para el OK de Mauro (TASK-D4-06); el resto
 // llega con TASK-D4-07 y TASK-D4-08. [SUPUESTO] Entran en la revisión profesional de PAR-45 junto con los textos.
@@ -15,6 +15,7 @@ const BOCA_ARRIBA = { tronco: -90, cabeza: -92 };
 // De frente [SUPUESTO, TASK-D4-36]: la misma figura con un brazo y una pierna para cada lado.
 const DE_FRENTE = {
   ...PARADO,
+  vista: "frente",
   pierna: { hacia: [106, APOYO], doblez: "adelante" },
   pie: 90,
   piernaLejos: { hacia: [94, APOYO], doblez: "atras" },
@@ -22,6 +23,7 @@ const DE_FRENTE = {
 } as const;
 // De frente con las piernas bien abiertas: la cadera la pone cada pose.
 const ABIERTO = {
+  vista: "frente",
   pierna: { hacia: [134, APOYO], doblez: "adelante" },
   pie: 90,
   piernaLejos: { hacia: [62, APOYO], doblez: "atras" },
@@ -857,6 +859,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     inicio: { ...DE_FRENTE, brazo: { a: [5, 5] }, brazoLejos: { a: [-5, -5] } },
     final: {
       ...PARADO,
+      vista: "frente",
       brazo: { hacia: [132, 60], doblez: "adelante" },
       brazoLejos: { hacia: [99, 66], doblez: "atras" },
       pierna: { a: [116, -82] },
@@ -1393,6 +1396,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
   "EJ-109": {
     inicio: {
       ...PARADO,
+      vista: "frente",
       brazo: { a: [72, 118] },
       brazoLejos: { a: [-72, -118] },
       pierna: { a: [-22, -22] },
@@ -1402,6 +1406,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     },
     final: {
       ...PARADO,
+      vista: "frente",
       brazo: { a: [72, 118] },
       brazoLejos: { a: [-72, -118] },
       pierna: { a: [44, 44] },
@@ -1493,6 +1498,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
   // Cosaco asistido, de frente: piernas bien abiertas; una rodilla se flexiona y la cadera baja hacia ese lado, la otra pierna queda estirada.
   "EJ-133": {
     inicio: {
+      vista: "frente",
       cadera: [102, 90],
       tronco: 180,
       brazo: { a: [50, 110] },
@@ -1502,6 +1508,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       pieLejos: -90,
     },
     final: {
+      vista: "frente",
       cadera: [124, 116],
       tronco: 176,
       brazo: { a: [50, 110] },
@@ -1524,6 +1531,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
   // Arcoíris sentado, de frente: piernas abiertas; un brazo dibuja un arco por encima de la cabeza y el tronco lo acompaña.
   "EJ-141": {
     inicio: {
+      vista: "frente",
       cadera: [100, ACOSTADO],
       tronco: 180,
       brazo: { a: [70, 70] },
@@ -1534,6 +1542,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       pieLejos: 180,
     },
     final: {
+      vista: "frente",
       cadera: [100, ACOSTADO],
       tronco: 196,
       cabeza: 198,
@@ -1550,13 +1559,13 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
   "EJ-146": {
     inicio: { ...DE_FRENTE, cabeza: 180, brazo: { a: [6, 6] }, brazoLejos: { a: [-6, -6] } },
     final: { ...DE_FRENTE, cabeza: 160, brazo: { a: [6, 6] }, brazoLejos: { a: [-6, -6] } },
-    encuadre: [60, 0, 80, 90],
+    encuadre: [45, -4, 110, 88],
   },
   // Trapecio superior, de frente: la oreja va despacio hacia el hombro, sin levantar el hombro contrario.
   "EJ-147": {
     inicio: { ...DE_FRENTE, cabeza: 180, brazo: { a: [6, 6] }, brazoLejos: { a: [-6, -6] } },
     final: { ...DE_FRENTE, cabeza: 210, brazo: { a: [6, 6] }, brazoLejos: { a: [-6, -6] } },
-    encuadre: [60, 0, 80, 90],
+    encuadre: [45, -4, 110, 88],
   },
   // Elevador de la escápula: la cabeza gira hacia un lado y la nariz baja suave hacia la axila, con la espalda derecha.
   "EJ-148": {
