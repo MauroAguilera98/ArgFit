@@ -31,7 +31,13 @@ export function inicioCompleto(e: EstadoInicio): boolean {
   );
 }
 
-type Props = { estado: EstadoInicio; servicios: ServiciosInicio; children?: ReactNode };
+type Props = {
+  estado: EstadoInicio;
+  servicios: ServiciosInicio;
+  /** La persona confirmó el resumen: quien arma las rutas la lleva al plan, esté en la dirección que esté (TST-F1-036). */
+  alTerminar?: () => void;
+  children?: ReactNode;
+};
 
 /** La recomendación médica pendiente: la última respuesta tiene un "sí", no tiene el visto bueno y no se tocó "Seguir". */
 function recomendacionPendiente(e: EstadoInicio): string | null {
@@ -40,7 +46,7 @@ function recomendacionPendiente(e: EstadoInicio): string | null {
   return e.recomendacionVista === ultima.id ? null : ultima.id;
 }
 
-export function Inicio({ estado, servicios, children }: Props) {
+export function Inicio({ estado, servicios, alTerminar, children }: Props) {
   // REQ-F1-14: al terminar el cuestionario se muestra el resumen hasta confirmar.
   // Solo si al abrir faltaba el perfil entero o alguna pregunta: un aviso nuevo o una aptitud nueva no lo piden.
   const [conResumen] = useState(() => estado.perfil === null || !perfilListo(estado.respondidas, estado.perfil.lugar));
@@ -69,7 +75,16 @@ export function Inicio({ estado, servicios, children }: Props) {
         />
       );
     }
-    return <ResumenPerfil perfil={estado.perfil} alCambiar={setEditando} alConfirmar={() => setConfirmado(true)} />;
+    return (
+      <ResumenPerfil
+        perfil={estado.perfil}
+        alCambiar={setEditando}
+        alConfirmar={() => {
+          setConfirmado(true);
+          alTerminar?.();
+        }}
+      />
+    );
   }
   return <>{children}</>;
 }

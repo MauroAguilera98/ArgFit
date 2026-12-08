@@ -1,7 +1,15 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
-import { DIAS, type IdDia, TIPOS } from "../catalogo/plantillas";
+import {
+  CLASES,
+  DESCANSO_PRINCIPAL_CON_BARRA_SEG,
+  DIAS,
+  descansoDe,
+  type IdDia,
+  PRINCIPALES_CON_BARRA,
+  TIPOS,
+} from "../catalogo/plantillas";
 import {
   armarSemana,
   armarSesion,
@@ -289,5 +297,44 @@ describe("armarSesion con `orden` (DES-F4-08)", () => {
       });
     expect(vistos.length).toBeGreaterThan(0);
     for (const id of vistos) expect(proponible(ficha(id), perfilLumbar, [bloqueado])).toBe(true);
+  });
+});
+
+describe("descanso de los principales con barra (PAR-76, D111)", () => {
+  const todas = () =>
+    TIPOS.flatMap((t) =>
+      (["principiante", "intermedio", "avanzado"] as const).flatMap((experiencia) =>
+        [30, 45, 60].flatMap((minutosPorSesion) =>
+          armarSemana(t.id, perfilPlan({ experiencia, minutosPorSesion }), []).map((s) => ({ s, minutosPorSesion })),
+        ),
+      ),
+    );
+
+  it("TST-F4-097 un principal con barra en un hueco principal descansa 150 s; el resto sigue con el descanso de su clase", () => {
+    const ejercicios = todas().flatMap((x) => x.s.ejercicios);
+    const conBarra = ejercicios.filter(
+      (e) => PRINCIPALES_CON_BARRA.has(e.ejercicioId) && e.repsMin === CLASES.P.repsMin,
+    );
+    expect(conBarra.length).toBeGreaterThan(0);
+    for (const e of conBarra) expect(e.descansoSeg).toBe(DESCANSO_PRINCIPAL_CON_BARRA_SEG);
+    expect(DESCANSO_PRINCIPAL_CON_BARRA_SEG).toBe(150);
+    for (const e of ejercicios.filter((x) => !PRINCIPALES_CON_BARRA.has(x.ejercicioId))) {
+      expect([CLASES.P.descansoSeg, CLASES.A.descansoSeg, CLASES.C.descansoSeg]).toContain(e.descansoSeg);
+    }
+    // Un principal con barra en un hueco de accesorio conserva el descanso de accesorio.
+    expect(descansoDe("EJ-001", "A")).toBe(CLASES.A.descansoSeg);
+    expect(descansoDe("EJ-003", "P")).toBe(CLASES.P.descansoSeg);
+  });
+
+  it("TST-F4-098 el descanso largo cuenta en los minutos: los opcionales entran solo si alcanzan y los obligatorios van siempre", () => {
+    let conBarra = 0;
+    for (const { s, minutosPorSesion } of todas()) {
+      if (s.ejercicios.some((e) => e.descansoSeg === DESCANSO_PRINCIPAL_CON_BARRA_SEG)) conBarra++;
+      const obligatorios = DIAS[s.dia].obligatorios.length;
+      // Con opcionales, la sesión entra en los minutos contando el descanso real; sin ellos puede pasar (D22).
+      if (s.ejercicios.length > obligatorios) expect(s.duracionSeg).toBeLessThanOrEqual(minutosPorSesion * 60);
+      expect(s.ejercicios.length).toBeGreaterThanOrEqual(obligatorios - s.omitidos.length);
+    }
+    expect(conBarra).toBeGreaterThan(0);
   });
 });

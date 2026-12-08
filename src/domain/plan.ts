@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · TST-F4-071 · TASK-F4-12 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · TST-F4-071 · TASK-F4-12 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18
 // El armador de plantillas (DES-F4-01, DES-F4-02). Funciones puras: arma por huecos con el filtro único de zonas y
 // bloqueos (`proponibles`) y el mismo `disponible` que la biblioteca. Aritmética entera (segundos).
 // [SUPUESTO] `armarSemana(tipo, perfil, bloqueos, opciones)` no recibe `zonasDebiles` como el borrador del diseño: las
@@ -7,6 +7,7 @@ import { BIBLIOTECA, PATRONES_FUERZA, zonasDeclaradas } from "../catalogo/biblio
 import {
   CLASES,
   DIAS,
+  descansoDe,
   HUECOS,
   type IdDia,
   type IdTipo,
@@ -159,7 +160,7 @@ export function armarSesion(
       series: SERIES_POR_DEFECTO,
       repsMin: c.repsMin,
       repsMax: c.repsMax,
-      descansoSeg: c.descansoSeg,
+      descansoSeg: descansoDe(id, clase),
     });
   };
   // Obligatorios: siempre completos con 3 series, aunque pasen los minutos (D22). Se asignan de modo que ningún hueco
@@ -175,8 +176,8 @@ export function armarSesion(
   for (const o of plantilla.opcionales) {
     const id = elegir(HUECOS[o.hueco].candidatos);
     if (id === null) continue;
-    const c = CLASES[o.clase];
-    const con = [...ejercicios, { series: SERIES_POR_DEFECTO, descansoSeg: c.descansoSeg }];
+    // El descanso real cuenta (PAR-76): si con él un opcional ya no entra en los minutos, queda afuera (REQ-F4-01).
+    const con = [...ejercicios, { series: SERIES_POR_DEFECTO, descansoSeg: descansoDe(id, o.clase) }];
     if (duracionSeg(con, conCierre) <= limiteSeg) agregar(id, o.clase);
   }
   return {

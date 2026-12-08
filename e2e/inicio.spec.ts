@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TASK-F1-02 · TST-F1-046 · TST-F1-048 · TST-F1-049 · TASK-F1-05
+// REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TST-F1-036 · TASK-F1-02 · TST-F1-046 · TST-F1-048 · TST-F1-049 · TASK-F1-05
 import { expect, type Page, test } from "@playwright/test";
 
 // 360 px de ancho: el celular chico de REQ-F1-10.
@@ -129,6 +129,25 @@ test("TST-F1-002 TST-F1-017 sin aceptar el aviso no se ve otra pantalla; despué
   await expect(page.getByRole("heading", { name: /minutos por sesión/i })).toBeVisible();
   await page.goto("/biblioteca");
   await expect(page.getByRole("heading", { name: /minutos por sesión/i })).toBeVisible();
+});
+
+test("TST-F1-013 TST-F1-036 si durante las preguntas se tocó otra pestaña, al confirmar el resumen igual se ve el plan", async ({
+  page,
+}) => {
+  await aceptarYEdad(page);
+  await aptitud(page);
+  for (const nombre of [/^Fuerza/, /^Intermedio/, "Gimnasio", "3"]) await opcion(page, nombre);
+  // La barra de pestañas está a la vista durante las preguntas: un toque en "Biblioteca" cambia la dirección.
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Biblioteca" }).click();
+  await expect(page).toHaveURL(/\/biblioteca$/);
+  for (const nombre of ["45 minutos", "No", "Ninguna"]) await opcion(page, nombre);
+  await page.getByRole("button", { name: "Saltear" }).click();
+  await continuar(page);
+  await page.getByRole("button", { name: "Confirmar y ver mi plan" }).click();
+  await expect(page.getByRole("heading", { name: "Tu plan" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  const principal = page.getByRole("navigation", { name: "Principal" });
+  await expect(principal.getByRole("link", { name: "Plan" })).toHaveAttribute("aria-current", "page");
 });
 
 test("TST-F1-018 con aviso y edad pero sin aptitud, un enlace directo a una sesión lleva al cuestionario de aptitud", async ({
