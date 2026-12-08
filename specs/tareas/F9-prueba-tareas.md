@@ -6,7 +6,7 @@ version: 0.6.0
 
 Estado: **para revisar.** Deriva del plan del grupo de prueba aprobado por Mauro (D47 a D51, alcance 0.15.0) y de REQ-F9-08 a 10. No es código crítico: no toca datos de la persona, persistencia ni reglas de seguridad física. Lote 9 en `specs/tareas/00-lotes.md`.
 
-Changelog: 0.6.0 (2026-12-08) TASK-F9-08 (crítica): exportar a planilla (D123), lote 82. 0.5.0 (2026-12-07) TASK-F9-07: fuentes, límites y fundamentos en "Sobre la app" (D111), lote 71. 0.4.0 (2026-12-07) TASK-F9-06: "Mi reloj estaba mal" (D93). 0.3.0 (2026-12-07) TASK-F9-05: vista previa de la importación (D81). 0.2.0 (2026-12-07) TASK-F9-04: Mis datos con tarjetas, datos exportados e importación fallida (D75). 0.1.1 (2026-12-03) TASK-F9-03 publica en un Worker de archivos estáticos de Cloudflare (lo que hoy ofrece su panel en vez de Pages) y suma `wrangler.jsonc`. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-08) TASK-F9-08 (crítica): exportar a planilla (D123), lote 83. 0.5.0 (2026-12-07) TASK-F9-07: fuentes, límites y fundamentos en "Sobre la app" (D111), lote 71. 0.4.0 (2026-12-07) TASK-F9-06: "Mi reloj estaba mal" (D93). 0.3.0 (2026-12-07) TASK-F9-05: vista previa de la importación (D81). 0.2.0 (2026-12-07) TASK-F9-04: Mis datos con tarjetas, datos exportados e importación fallida (D75). 0.1.1 (2026-12-03) TASK-F9-03 publica en un Worker de archivos estáticos de Cloudflare (lo que hoy ofrece su panel en vez de Pages) y suma `wrangler.jsonc`. 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|
