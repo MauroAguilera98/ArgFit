@@ -260,7 +260,7 @@ describe("alternativas de PAR-43 (aprobado por Mauro)", () => {
         }
       }
     }
-  });
+  }, 30_000); // recorre 256 combinaciones × 8 dolores × 9 perfiles: en la CI puede pasar los 5 s por defecto
 });
 
 describe("la biblioteca sin conexión (REQ-F2-08)", () => {
