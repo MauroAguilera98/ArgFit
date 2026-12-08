@@ -1,6 +1,6 @@
-// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-F2-09 · TASK-F2-10
+// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-09 · TASK-F2-10 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
 // [SUPUESTO] textos borrador: revisión profesional antes del lanzamiento (PAR-45)
-// La biblioteca de 162 ejercicios como datos tipados (DES-F2-01). Tabla de la spec (D14); textos propios, generales y
+// La biblioteca de 167 ejercicios como datos tipados (DES-F2-01). Tabla de la spec (D14); textos propios, generales y
 // prudentes: no son indicación médica. Las alternativas por zona son las de PAR-43 (aprobado por Mauro), en su orden, y después el resto del mismo patrón.
 // [SUPUESTO] "músculos" no está en la tabla de la spec: es una lista corta propia por ejercicio.
 // [SUPUESTO] `cargaMinima` = el paso del ejercicio (en centésimas de kg) y 0 en los de reps o segundos; la persona la edita (REQ-F2-06).
@@ -3614,6 +3614,133 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     errores: ["Arquear la zona lumbar", "Contener la respiración"],
     cuandoParar:
       "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
+  },
+  // Ejercicios de fuerza nuevos (D117, TASK-F2-11).
+  {
+    id: "EJ-163",
+    nombre: "Elevación de talones a una pierna en un escalón",
+    tipo: "fuerza",
+    patron: "piernas",
+    musculos: ["pantorrillas"],
+    equipo: "peso corporal",
+    lugar: "gimnasio y casa",
+    nivel: "principiante",
+    cargaAltaPara: ["tobillo"],
+    paso: "reps",
+    cargaMinima: 0,
+    alternativas: {
+      tobillo: ["EJ-013", "EJ-006", "EJ-018", "EJ-019", "EJ-063", "EJ-005", "EJ-008", "EJ-010"],
+    },
+    pasos: [
+      "Apoyá la punta de un pie en el borde del escalón y una mano en la pared para el equilibrio",
+      "Dejá la rodilla casi estirada y la otra pierna en el aire",
+      "Bajá el talón despacio por debajo del escalón",
+      "Subí lo más alto que puedas y hacé una pausa arriba",
+    ],
+    errores: ["Rebotar abajo", "Doblar la rodilla para empujar", "Cargar el peso en la mano"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  {
+    id: "EJ-164",
+    nombre: "Press de hombros de pie con banda",
+    tipo: "fuerza",
+    patron: "empuje",
+    musculos: ["hombros", "tríceps"],
+    equipo: "bandas",
+    lugar: "gimnasio y casa",
+    nivel: "principiante",
+    cargaAltaPara: [],
+    paso: "reps",
+    cargaMinima: 0,
+    alternativas: {},
+    pasos: [
+      "Pisá la banda con los dos pies, separados al ancho de la cadera",
+      "Llevá las manos a la altura de los hombros",
+      "Con el abdomen y los glúteos firmes, empujá hacia arriba hasta estirar los brazos",
+      "Bajá lento hasta los hombros",
+    ],
+    errores: ["Arquear la zona lumbar", "Encoger los hombros hacia las orejas", "Soltar la bajada"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  {
+    id: "EJ-165",
+    nombre: "Flexiones en pica (cadera arriba)",
+    tipo: "fuerza",
+    patron: "empuje",
+    musculos: ["hombros", "tríceps"],
+    equipo: "peso corporal",
+    lugar: "gimnasio y casa",
+    nivel: "intermedio",
+    cargaAltaPara: ["hombro", "codo", "muñeca"],
+    paso: "reps",
+    cargaMinima: 0,
+    alternativas: {
+      hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
+      codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
+      muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
+    },
+    pasos: [
+      "Desde la posición de flexión, caminá con los pies hacia las manos",
+      "Subí la cadera hasta formar una V invertida",
+      "Doblá los codos, a unos 45° del cuerpo",
+      "Bajá la cabeza hacia un punto delante de las manos, sin apoyarla",
+      "Empujá hasta estirar los brazos",
+    ],
+    errores: [
+      "Abrir los codos hacia los costados",
+      "Bajar la cadera y convertirlo en una flexión común",
+      "Apoyar la cabeza en el piso o cargar peso en ella",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  {
+    id: "EJ-166",
+    nombre: "Dominadas negativas (bajada lenta)",
+    tipo: "fuerza",
+    patron: "tirón",
+    musculos: ["espalda", "bíceps"],
+    equipo: "barra de dominadas",
+    lugar: "gimnasio y casa",
+    nivel: "principiante",
+    cargaAltaPara: [],
+    paso: "reps",
+    cargaMinima: 0,
+    alternativas: {},
+    pasos: [
+      "Subí a la posición de arriba con un banco o un escalón firme, con el mentón sobre la barra",
+      "Bajá en 3 a 5 segundos hasta estirar los brazos",
+      "Mantené los hombros activos durante toda la bajada",
+      "Apoyá los pies y volvé a subir sin tirar",
+    ],
+    errores: ["Soltarse de golpe abajo", "Bajar en menos de 3 segundos", "Balancearse"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  {
+    id: "EJ-167",
+    nombre: "Paseo con una mancuerna de un solo lado",
+    tipo: "fuerza",
+    patron: "core",
+    musculos: ["oblicuos", "abdomen", "antebrazos"],
+    equipo: "mancuernas",
+    lugar: "gimnasio y casa",
+    nivel: "principiante",
+    cargaAltaPara: [],
+    paso: 200,
+    cargaMinima: 200,
+    alternativas: {},
+    pasos: [
+      "Agarrá una mancuerna con una sola mano, al costado del cuerpo",
+      "Caminá con pasos cortos y el torso derecho",
+      "No te inclines hacia el lado del peso ni hacia el otro",
+      "A la vuelta, cambiá de mano",
+    ],
+    errores: ["Inclinarse hacia el peso", "Encoger el hombro", "Alejar la mancuerna del cuerpo"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
 ];
 
