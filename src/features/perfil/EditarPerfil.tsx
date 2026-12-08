@@ -4,7 +4,6 @@
 // Acá también viven el visto bueno médico y volver a responder la aptitud (REQ-F1-04). La UI muestra y pide; las reglas están
 // en `domain/`.
 import { useState } from "react";
-import { Link } from "wouter";
 import { nombreDe, ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { CONDICIONES } from "../../catalogo/condiciones";
 import { barraYDiscos, DISCOS_POSIBLES, listaDeDiscos, numeroTexto, validarBarraDiscos } from "../../domain/discos";
@@ -571,11 +570,6 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
         alConfirmar={servicios.confirmarVistoBueno}
         alVolverAResponder={() => setReResponder(true)}
       />
-      <p>
-        <Link href="/" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
-          Volver al plan
-        </Link>
-      </p>
     </main>
   );
 }
