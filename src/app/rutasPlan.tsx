@@ -38,7 +38,6 @@ import { pantalla } from "../features/estilos";
 import { ImportarRutina } from "../features/plan/ImportarRutina";
 import { ErrorEmpezar, MisRutinas, TEXTO_SESION_HOY } from "../features/plan/MisRutinas";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
-import { personajeVisto } from "./personajeVisto";
 import { DescargaConectada, estadoDescarga } from "./rutasDescarga";
 
 // El creador y su panel pesan: se bajan al abrirlos y quedan en el caché del service worker (PAR-62, 200 KB de JS inicial).
@@ -219,7 +218,6 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
     propios: d.propios,
     ahora: horaEfectiva(Date.now(), d.maxAhora),
     sesionDeHoy: d.sesionHoy,
-    personajeVisto: personajeVisto(),
     semanaActual: semanaDelPlan(hechos, d.vigente?.plan.diasSemana ?? null, horaEfectiva(Date.now(), d.maxAhora)),
     diasHechos: diasConSesionHecha(hechos, horaEfectiva(Date.now(), d.maxAhora)),
     diasMovilidadHechos:

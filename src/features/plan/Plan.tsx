@@ -66,8 +66,6 @@ export type DatosPlan = {
   ahora: number;
   /** La sesión de fuerza de hoy: en curso, o terminada (completa o incompleta); null si no empezó (REQ-F4-16). */
   sesionDeHoy?: "en curso" | "terminada" | null;
-  /** Ya vio su personaje (marca local): "Seguir" no se lo ofrece de nuevo (D85). */
-  personajeVisto?: boolean;
   /** REQ-F4-17: sesiones de fuerza hechas y planificadas en la semana en curso (de `contarSemana`). */
   semanaActual?: { hechas: number; planificadas: number } | null;
   /** REQ-F4-18: los días lógicos de esta semana con una sesión de fuerza hecha (regla de F8, `sesionHecha`). */
@@ -293,7 +291,7 @@ function SesionEnCurso({ datos }: Pick<Props, "datos">) {
     <section aria-labelledby="titulo-en-curso" className="tarjeta sesion-hoy">
       <h2>
         <span className="sesion-hoy-rotulo" aria-hidden="true">
-          Sesión de hoy:
+          Sin terminar:
         </span>{" "}
         <span id="titulo-en-curso" className="sesion-hoy-nombre">
           Tenés una sesión en curso

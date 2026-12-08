@@ -239,6 +239,8 @@ describe("después de entrenar (REQ-F4-16)", () => {
     const retomar = within(tarjeta).getByRole("link", { name: "Retomar la sesión" });
     expect(retomar).toHaveAttribute("href", "/sesion");
     expect(retomar).toHaveClass("primario");
+    expect(tarjeta).not.toHaveTextContent("Sesión de hoy:");
+    expect(tarjeta).toHaveTextContent("Sin terminar:");
     expect(screen.getAllByRole("link", { name: /etomar/ })).toHaveLength(1);
     expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
     expect(screen.queryByRole("link", { name: "Empezar sesión" })).toBeNull();
@@ -685,7 +687,6 @@ describe("Seguir con el personaje ya visto (REQ-F4-15, D85)", () => {
     verPlan(
       datos({
         vigente: { ...(datos().vigente as NonNullable<DatosPlan["vigente"]>), plan: { ...plan, diasSemana: [4] } },
-        personajeVisto: true,
       }),
     );
     expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
@@ -695,7 +696,6 @@ describe("Seguir con el personaje ya visto (REQ-F4-15, D85)", () => {
     verPlan(
       datos({
         vigente: { ...(datos().vigente as NonNullable<DatosPlan["vigente"]>), plan: { ...plan, diasSemana: [4] } },
-        personajeVisto: false,
       }),
     );
     expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
