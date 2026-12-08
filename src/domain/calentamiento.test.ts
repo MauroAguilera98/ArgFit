@@ -251,6 +251,7 @@ describe("vuelta a la calma (REQ-F5-25)", () => {
     expect(v.some((p) => dinamicos.has(p.ejercicioId))).toBe(false);
     const ids = v.map((p) => p.ejercicioId);
     expect(new Set(ids).size).toBe(3);
+    expect(new Set(ids.map((id) => BIBLIOTECA.find((e) => e.id === id)?.patron)).size).toBe(3);
     for (const id of ids) expect(BIBLIOTECA.find((e) => e.id === id)?.tipo).toBe("movilidad");
   });
 
@@ -265,11 +266,14 @@ describe("vuelta a la calma (REQ-F5-25)", () => {
     expect(otra.some((p) => primera.some((x) => x.ejercicioId === p.ejercicioId))).toBe(false);
     const bloqueados = primera.map((p) => p.ejercicioId);
     expect(vueltaALaCalma(perfil(), [], bloqueados).some((p) => bloqueados.includes(p.ejercicioId))).toBe(false);
-    const conZonas = perfil({ zonasSensibles: ["lumbar", "rodilla"] });
-    for (const p of vueltaALaCalma(conZonas, [], [])) {
-      const e = BIBLIOTECA.find((x) => x.id === p.ejercicioId);
-      expect(e?.cargaAltaPara ?? []).not.toContain("lumbar");
-      expect(e?.cargaAltaPara ?? []).not.toContain("rodilla");
+    // Con cada zona declarada (y con las 2 zonas débiles en todas las del test), nada de carga alta para esa zona.
+    const debilEnTodo = testFisico("movilidad", { hombros: 1, toracica: 1, cadera: 1, isquiotibiales: 1, tobillos: 1 });
+    for (const zona of ZONAS_CARGA) {
+      for (const tests of [[], [debilEnTodo]]) {
+        for (const p of vueltaALaCalma(perfil({ zonasSensibles: [zona] }), tests, [])) {
+          expect(BIBLIOTECA.find((x) => x.id === p.ejercicioId)?.cargaAltaPara ?? []).not.toContain(zona);
+        }
+      }
     }
     const todos = BIBLIOTECA.filter((e) => e.tipo === "movilidad").map((e) => e.id);
     expect(vueltaALaCalma(perfil(), [], todos)).toEqual([]);

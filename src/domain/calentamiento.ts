@@ -179,7 +179,7 @@ export const EJERCICIOS_VUELTA_CALMA = 3;
 export const ZONAS_VUELTA_CALMA = ["isquiotibiales", "cadera", "hombros", "toracica", "tobillos"] as const;
 
 /**
- * Vuelta a la calma (REQ-F5-25, DES-F4-05): estiramientos de movilidad que no son de los dinámicos del calentamiento, uno
+ * Vuelta a la calma (REQ-F5-25, DES-F4-04): estiramientos de movilidad que no son de los dinámicos del calentamiento, uno
  * por zona, empezando por las 2 zonas débiles del último test (o las de la lista si no hay test). Sin repetir lo que ya
  * hace el calentamiento o el cierre (`excluir`). Mismo filtro que todo lo demás (`proponible`). Vacío si no hay candidatos.
  */

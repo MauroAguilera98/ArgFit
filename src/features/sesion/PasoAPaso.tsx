@@ -94,7 +94,7 @@ export function PasoAPaso({ titulo, pasos, marcas, soloLectura, alMarcar, opcion
       ) : (
         <p role="note">
           {pasos.length > 0 && resueltos === pasos.length && pasos.every((p) => marcas.includes(p.clave))
-            ? `Listo: hiciste todo ${conArticulo(titulo)}.`
+            ? `Listo: hiciste ${conArticulo(titulo).startsWith("la ") ? "toda" : "todo"} ${conArticulo(titulo)}.`
             : `Resolviste ${conArticulo(titulo)}.`}
         </p>
       )}

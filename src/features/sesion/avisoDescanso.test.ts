@@ -57,6 +57,15 @@ describe("aviso del fin del descanso (REQ-F5-12)", () => {
     expect(osciladores).toHaveLength(0);
   });
 
+  it("TST-F5-065 si la vibración no se acepta (devuelve false), suenan los dos pitidos", async () => {
+    const vibrar = vi.fn(() => false);
+    Object.defineProperty(navigator, "vibrate", { value: vibrar, configurable: true });
+    const m = await cargar();
+    m.avisarFinDescanso();
+    expect(vibrar).toHaveBeenCalledTimes(1);
+    expect(osciladores).toHaveLength(2);
+  });
+
   it("TST-F5-065 sin vibración suenan dos pitidos y el audio suspendido se reanuda al sonar", async () => {
     const m = await cargar();
     m.prepararSonido();

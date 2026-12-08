@@ -123,7 +123,7 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
             setConAviso(si);
           }}
         />{" "}
-        Avisarme al terminar {puedeVibrar() ? "(vibración)" : "(sonido, este teléfono no vibra desde la app)"}
+        Avisarme al terminar {puedeVibrar() ? "(vibración)" : "(sonido, este dispositivo no vibra desde la app)"}
       </label>
     </Ventana>
   );
