@@ -3404,6 +3404,24 @@ summary.desplegable.pista {
   stroke-width: 1;
 }
 
+/* Sesión cortada en la constancia (REQ-F10-14, pedido de Mauro): raya en diagonal sobre el día y su ítem en la leyenda. */
+.constancia-cortada {
+  stroke: var(--atencion);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.constancia-leyenda li[data-tipo="cortada"]::before {
+  background:
+    linear-gradient(135deg, transparent 42%, var(--atencion) 42%, var(--atencion) 58%, transparent 58%),
+    var(--superficie-2);
+}
+
+.constancia-etiqueta-cortada {
+  color: var(--cuidado);
+  font-weight: 600;
+}
+
 /* Día de la constancia (DES-F10-07, REQ-F10-14): botones transparentes encima de los días con sesión completa. */
 .constancia-lienzo {
   position: relative;

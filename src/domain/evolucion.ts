@@ -1,5 +1,5 @@
 // REQ-F9-13 · TST-F9-034 · TASK-F9-08 · REQ-F10-11 · TST-F10-032 · TASK-D4-48
-// REQ-F10-08 · REQ-F10-10 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09 · DES-F10-03
+// REQ-F10-08 · REQ-F10-10 · TST-F10-031 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09 · DES-F10-03
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
@@ -308,9 +308,15 @@ const DIAS_LARGOS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sáb
 export const fechaDiaConstancia = (dia: DiaLogico, indice: number): string =>
   `${DIAS_LARGOS[indice] ?? ""} ${fechaCorta(dia)}`.trim();
 
-/** "martes 1 dic: 2 sesiones", lo que oye el lector de pantalla en un día que se puede tocar (REQ-F10-14). */
-export const textoDiaConstancia = (d: DiaConstancia, indice: number): string =>
-  `${fechaDiaConstancia(d.dia, indice)}: ${sesionesTexto(d.sesiones)}`;
+/** "martes 1 dic: 2 sesiones" (o "1 sesión, 1 cortada", "1 sesión cortada"), lo que oye el lector de pantalla en un día que se puede tocar (REQ-F10-14). */
+export const textoDiaConstancia = (d: DiaConstancia, indice: number): string => {
+  const cortadas = `${d.cortadas} ${d.cortadas === 1 ? "cortada" : "cortadas"}`;
+  const partes =
+    d.sesiones === 0
+      ? [`${sesionesTexto(d.cortadas)} ${d.cortadas === 1 ? "cortada" : "cortadas"}`]
+      : [sesionesTexto(d.sesiones), ...(d.cortadas > 0 ? [cortadas] : [])];
+  return `${fechaDiaConstancia(d.dia, indice)}: ${partes.join(", ")}`;
+};
 
 /** `series` puede terminar en .5: cada serie suma 1 al grupo principal y 0,5 a cada secundario (D80). */
 export type SeriesDeGrupo = { grupo: string; series: number };
@@ -362,6 +368,8 @@ export type SesionDelHistorial = {
   /** Minutos redondeados; `null` si la sesión se cerró sola o no tiene fin. */
   minutos: number | null;
   cerradaSola: boolean;
+  /** La sesión quedó incompleta: se cortó o se cerró sola (REQ-F10-10). */
+  cortada: boolean;
   /** Ejercicios distintos con series de trabajo. */
   ejercicios: number;
   detalle: { ejercicioId: string; series: string[] }[];
@@ -395,6 +403,7 @@ function sesionDelHistorial(
     nombreDia: s.tipo === "fuerza" ? (dia?.nombre ?? null) : null,
     minutos: s.cerradaSola || s.fin === null ? null : Math.round((s.fin - s.inicio) / 60_000),
     cerradaSola: s.cerradaSola,
+    cortada: s.estado === "incompleta",
     ejercicios: porEjercicio.size,
     detalle: [...porEjercicio.entries()].map(([ejercicioId, lista]) => ({
       ejercicioId,
@@ -404,8 +413,8 @@ function sesionDelHistorial(
 }
 
 /**
- * Las sesiones completas de un día del mapa de constancia (REQ-F10-14, DES-F10-07), con su detalle (REQ-F10-10) y en orden
- * de inicio. El mapa muestra las semanas del período elegido (REQ-F10-08).
+ * Las sesiones completas y las cortadas (incompletas) de un día del mapa de constancia (REQ-F10-14, DES-F10-07), con su
+ * detalle (REQ-F10-10) y en orden de inicio; las cortadas llevan `cortada`. El mapa muestra las semanas del período elegido (REQ-F10-08).
  */
 export function sesionesDelDia(
   sesiones: readonly Sesion[],
@@ -415,7 +424,7 @@ export function sesionesDelDia(
   unidad: Unidad,
 ): SesionDelHistorial[] {
   return sesiones
-    .filter((s) => s.estado === "completa" && s.diaLogico === dia)
+    .filter((s) => (s.estado === "completa" || s.estado === "incompleta") && s.diaLogico === dia)
     .sort((a, b) => a.inicio - b.inicio || (a.id < b.id ? -1 : 1))
     .map((s) => sesionDelHistorial(s, series, versiones, unidad));
 }
@@ -429,6 +438,8 @@ export type DiaConstancia = {
   futuro: boolean;
   /** Sesiones completas de ese día (0 en los futuros); con 1 o más, el día se puede tocar (REQ-F10-14). */
   sesiones: number;
+  /** Sesiones cortadas (incompletas) de ese día: no lo pintan como entrenado, pero se marcan y se pueden tocar (REQ-F10-14). */
+  cortadas: number;
 };
 export type SemanaConstancia = {
   lunes: DiaLogico;
@@ -458,7 +469,9 @@ export function constancia(
   const cantidad = Number.isFinite(semanas) ? Math.max(1, Math.floor(semanas)) : SEMANAS_CONSTANCIA;
   const porDia = new Map<DiaLogico, "fuerza" | "movilidad">();
   const cuantas = new Map<DiaLogico, number>();
+  const cortadas = new Map<DiaLogico, number>();
   for (const s of sesiones) {
+    if (s.estado === "incompleta") cortadas.set(s.diaLogico, (cortadas.get(s.diaLogico) ?? 0) + 1);
     if (s.estado !== "completa") continue;
     cuantas.set(s.diaLogico, (cuantas.get(s.diaLogico) ?? 0) + 1);
     if (s.tipo === "fuerza") porDia.set(s.diaLogico, "fuerza");
@@ -476,6 +489,7 @@ export function constancia(
         hoy: dia === hoy,
         futuro,
         sesiones: futuro ? 0 : (cuantas.get(dia) ?? 0),
+        cortadas: futuro ? 0 : (cortadas.get(dia) ?? 0),
       };
     });
     const fuerza = dias.filter((d) => d.tipo === "fuerza").length;

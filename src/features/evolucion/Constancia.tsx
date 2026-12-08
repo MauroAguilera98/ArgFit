@@ -1,4 +1,4 @@
-// REQ-F10-08 · TST-F10-015 · TST-F10-016 · TASK-F10-09 · DES-F10-04
+// REQ-F10-08 · TST-F10-015 · TST-F10-016 · TASK-F10-09 · DES-F10-04 · REQ-F10-10 · TST-F10-020 · TST-F10-031
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · REQ-F10-11 · TST-F10-032 · TASK-D4-48
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // Mapa de constancia (DES-F10-04): un cuadrado por día de las semanas del período elegido (1, 4 o 13; REQ-F10-08). Solo dibuja lo que devuelve
@@ -39,7 +39,7 @@ const anchoMaximo = (semanas: number): number =>
 
 type Props = {
   datos: DatosConstancia;
-  /** Las sesiones completas de un día, con el detalle del historial reciente (aunque estén fuera del período). */
+  /** Las sesiones completas y cortadas de un día, con su detalle (REQ-F10-10). */
   sesionesDelDia: (dia: DiaLogico) => SesionDelHistorial[];
   propios: readonly Pick<EjercicioPropio, "id" | "nombre">[];
 };
@@ -100,12 +100,28 @@ export function Constancia({ datos, sesionesDelDia, propios }: Props) {
               />
             )),
           )}
+          {/* Una sesión cortada (incompleta) se marca con una raya en diagonal sobre su día (pedido de Mauro, REQ-F10-14). */}
+          {datos.semanas.map((s, i) =>
+            s.dias.map((d, j) =>
+              d.cortadas > 0 ? (
+                <line
+                  key={`cortada-${d.dia}`}
+                  className="constancia-cortada"
+                  data-dia={d.dia}
+                  x1={MARGEN_IZQ + i * PASO + 4}
+                  y1={j * PASO + LADO - 4}
+                  x2={MARGEN_IZQ + i * PASO + LADO - 4}
+                  y2={j * PASO + 4}
+                />
+              ) : null,
+            ),
+          )}
         </svg>
-        {/* Solo los días con alguna sesión completa son botones; los demás quedan como cuadrados del dibujo (TST-F10-031). */}
+        {/* Solo los días con alguna sesión completa o cortada son botones; los demás quedan como cuadrados del dibujo (TST-F10-031). */}
         <div className="constancia-toques">
           {datos.semanas.map((s, i) =>
             s.dias.map((d, j) => {
-              if (d.futuro || d.sesiones === 0) return null;
+              if (d.futuro || d.sesiones + d.cortadas === 0) return null;
               const abierto = elegido?.dia === d.dia;
               return (
                 <button
@@ -134,6 +150,7 @@ export function Constancia({ datos, sesionesDelDia, propios }: Props) {
         <li data-tipo="movilidad">movilidad o postura</li>
         <li data-tipo="hoy">hoy</li>
         {datos.semanas.some((s) => s.pausa) && <li data-tipo="pausa">semana en pausa</li>}
+        {datos.semanas.some((s) => s.dias.some((d) => d.cortadas > 0)) && <li data-tipo="cortada">sesión cortada</li>}
       </ul>
       <ul className="solo-lector">
         {conSesiones.map((s) => (
@@ -150,7 +167,9 @@ export function Constancia({ datos, sesionesDelDia, propios }: Props) {
           {delDia.map((s) => (
             <article key={s.id} className="constancia-detalle-sesion">
               <p className="constancia-detalle-cabeza">
-                <strong>{s.nombreDia ?? TIPO_TEXTO[s.tipo]}</strong> · {duracionYEjercicios(s)}
+                <strong>{s.nombreDia ?? TIPO_TEXTO[s.tipo]}</strong>
+                {s.cortada && <span className="constancia-etiqueta-cortada"> · cortada</span>} ·{" "}
+                {duracionYEjercicios(s)}
               </p>
               <DetalleSesion sesion={s} propios={propios} />
             </article>

@@ -494,10 +494,12 @@ describe("detalle de las sesiones de un día (REQ-F10-10)", () => {
     expect(fila?.ejercicios).toBe(2);
   });
 
-  it("TST-F10-020 una sesión cerrada sola o en curso no figura en el día: solo las completas", () => {
+  it("TST-F10-020 una sesión cerrada sola figura como cortada y sin minutos; una en curso no figura", () => {
     const sola = conDia("sola", "2026-12-01", { estado: "incompleta", cerradaSola: true, fin: local(2026, 12, 1, 23) });
     const curso = conDia("curso", "2026-12-01", { estado: "en curso", fin: null });
-    const ok = conDia("ok", "2026-12-01");
-    expect(sesionesDelDia([sola, curso, ok], [], "2026-12-01", [version], "kg").map((x) => x.id)).toEqual(["ok"]);
+    const ok = conDia("ok", "2026-12-01", { inicio: local(2026, 1, 1, 8), fin: local(2026, 1, 1, 9) });
+    const h = sesionesDelDia([sola, curso, ok], [], "2026-12-01", [version], "kg");
+    expect(h.map((x) => `${x.id}:${x.cortada}`)).toEqual(["ok:false", "sola:true"]);
+    expect(h[1]?.minutos).toBeNull();
   });
 });

@@ -187,13 +187,11 @@ describe("ver un día de la constancia (REQ-F10-14, DES-F10-07)", () => {
     expect(detalle()).toBeNull();
   });
 
-  it("TST-F10-031 los días sin sesión, los que no llegaron y los de solo una sesión incompleta no son botones ni abren nada", () => {
-    const { container } = ver(
-      datos([sesion("a", "2026-12-02"), { ...sesion("i", "2026-12-03"), estado: "incompleta" }], []),
-    );
+  it("TST-F10-031 los días sin sesión y los que no llegaron no son botones ni abren nada", () => {
+    const { container } = ver(datos([sesion("a", "2026-12-02")], []));
     const botones = [...container.querySelectorAll(".constancia-toque")].map((b) => b.getAttribute("data-dia"));
     expect(botones).toEqual(["2026-12-02"]);
-    for (const fecha of ["2026-12-01", "2026-12-03", "2026-12-05"]) {
+    for (const fecha of ["2026-12-01", "2026-12-05"]) {
       const cuadrado = container.querySelector(`rect[data-dia="${fecha}"]`) as Element;
       expect(cuadrado.closest("button")).toBeNull();
       expect(cuadrado).not.toHaveAttribute("role");
@@ -201,7 +199,44 @@ describe("ver un día de la constancia (REQ-F10-14, DES-F10-07)", () => {
       fireEvent.click(cuadrado);
       expect(detalle()).toBeNull();
     }
-    expect(screen.queryByRole("button", { name: /jueves 3 dic|sábado 5 dic|lunes 30 nov/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /sábado 5 dic|lunes 30 nov/ })).toBeNull();
+    expect(container.querySelector(".constancia-cortada")).toBeNull();
+    expect(container.querySelector('.constancia-leyenda li[data-tipo="cortada"]')).toBeNull();
+  });
+
+  it("TST-F10-031 un día con solo una sesión cortada no se pinta como entrenado, lleva la marca y al tocarlo dice 'cortada'", () => {
+    const { container } = ver(
+      datos(
+        [sesion("a", "2026-12-02"), { ...conHora(sesion("i", "2026-12-03"), 20), estado: "incompleta" }],
+        [serie("i", "2026-12-03", "EJ-001", 1)],
+      ),
+    );
+    expect(container.querySelector('rect[data-dia="2026-12-03"]')).toHaveAttribute("data-tipo", "vacio");
+    expect([...container.querySelectorAll(".constancia-cortada")].map((l) => l.getAttribute("data-dia"))).toEqual([
+      "2026-12-03",
+    ]);
+    expect(container.querySelector('.constancia-leyenda li[data-tipo="cortada"]')).toHaveTextContent("sesión cortada");
+    expect(container.querySelector(".constancia-total")).toHaveTextContent("1 día entrenado");
+    fireEvent.click(dia(/^jueves 3 dic: 1 sesión cortada$/));
+    expect(detalle()).toHaveTextContent("Fuerza · cortada · 20 min · 1 ejercicio");
+    expect(detalle()).toHaveTextContent("8 × 60 kg");
+  });
+
+  it("TST-F10-031 un día con una completa y una cortada dice las dos y marca solo la cortada", () => {
+    ver(
+      datos(
+        [
+          conHora(sesion("a", "2026-12-02"), 45),
+          { ...conHora(sesion("i", "2026-12-02", "movilidad"), 5), estado: "incompleta" },
+        ],
+        [],
+      ),
+    );
+    fireEvent.click(dia(/^miércoles 2 dic: 1 sesión, 1 cortada$/));
+    const cabezas = [...(detalle() as HTMLElement).querySelectorAll(".constancia-detalle-cabeza")].map(
+      (c) => c.textContent,
+    );
+    expect(cabezas).toEqual(["Fuerza · 45 min · 0 ejercicios", "Movilidad · cortada · 5 min · 0 ejercicios"]);
   });
 
   it("TST-F10-030 cada día que se puede tocar mide 24 px o más de lado, también a 360 px de ancho", () => {

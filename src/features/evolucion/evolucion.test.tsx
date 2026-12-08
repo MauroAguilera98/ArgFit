@@ -329,18 +329,20 @@ describe("sesiones de un día, sin lista aparte (REQ-F10-10)", () => {
     expect(detalle).not.toHaveTextContent("10 × 20 kg");
   });
 
-  it("TST-F10-020 una sesión que se cerró sola no tiene lista aparte ni se puede tocar su día, y no muestra minutos", () => {
+  it("TST-F10-020 una sesión que se cerró sola se ve tocando su día, marcada como cortada y sin minutos; no hay lista aparte", () => {
     const s = sesion("sola", sumarDias(LUNES, 1), { cerradaSola: true, estado: "incompleta" });
+    const curso = sesion("curso", sumarDias(LUNES, 1), { estado: "en curso", fin: null });
     const { container } = ver(
-      base({ sesiones: [sesion("ok", LUNES), s], series: [serie("sola", s.diaLogico, BANCA, 1)] }),
+      base({ sesiones: [sesion("ok", LUNES), s, curso], series: [serie("sola", s.diaLogico, BANCA, 1)] }),
     );
     expect(screen.queryByText("Últimas sesiones")).toBeNull();
-    expect([...container.querySelectorAll(".constancia-toque")].map((b) => b.getAttribute("data-dia"))).toEqual([
-      LUNES,
-    ]);
     expect(container.querySelector(`rect[data-dia="${s.diaLogico}"]`)).toHaveAttribute("data-tipo", "vacio");
-    expect(screen.queryByText(/se cerró sola/)).toBeNull();
-    // Sus series sí cuentan en las series por grupo.
+    fireEvent.click(screen.getByRole("button", { name: /^martes 1 dic: 1 sesión cortada$/ }));
+    const detalle = screen.getByRole("region", { name: "Sesiones del martes 1 dic" });
+    expect(detalle).toHaveTextContent("Empuje · cortada · se cerró sola · 1 ejercicio");
+    expect(detalle.textContent ?? "").not.toMatch(/\d+ min/);
+    // La sesión en curso no figura, y las series de la cortada cuentan en las series por grupo.
+    expect(detalle.querySelectorAll(".constancia-detalle-sesion")).toHaveLength(1);
     expect(screen.getByRole("region", { name: "Series por grupo muscular" })).toHaveTextContent("Pecho");
   });
 });
