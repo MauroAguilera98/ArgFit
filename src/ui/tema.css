@@ -1672,6 +1672,12 @@ summary.pista {
   stroke-width: 2;
 }
 
+/* Semana en pausa: franja amarilla suave detrás de la columna (pedido de Mauro). */
+.constancia-pausa {
+  fill: var(--primario);
+  fill-opacity: 0.3;
+}
+
 /* Mapa del cuerpo (DES-F10-05, REQ-F10-12): pinta lo hecho; los números van en las barras y en la tabla. */
 .mapa-cuerpo {
   margin: 4px 0 12px;
@@ -1753,6 +1759,11 @@ summary.pista {
 .constancia-leyenda li[data-tipo="hoy"]::before {
   background: var(--superficie-2);
   border: 2px solid var(--texto);
+}
+
+.constancia-leyenda li[data-tipo="pausa"]::before {
+  background: var(--primario);
+  opacity: 0.3;
 }
 
 .evolucion-cifras {
@@ -2689,12 +2700,6 @@ fieldset.panel-dias {
   border: 1px solid var(--borde);
   border-radius: 10px;
   border-left: 4px solid var(--acento);
-}
-
-/* Las pausas que ya pasaron quedan atenuadas: son historial (DES-D4-34). */
-.pausas-filas li.pausa-terminada {
-  border-left-color: var(--borde);
-  color: var(--texto-suave);
 }
 
 .pausa-fila .pausa-datos {

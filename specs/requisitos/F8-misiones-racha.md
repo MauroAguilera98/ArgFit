@@ -6,7 +6,7 @@ version: 0.7.1
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F8, P1, P4, PAR-04 a PAR-06, PAR-50 a PAR-56).
 
-Changelog: 0.7.1 (2026-12-08) Pedido de Mauro ("el botón declarar otra pausa no sirve de nada"): con una pausa vigente no se ofrece otra; TST-F8-030 y 031 reescritos. 0.7.0 (2026-12-08) Pedido de Mauro: con una pausa en curso o por empezar, el formulario de una pausa nueva queda plegado (REQ-F8-10, TST-F8-030 y 031). 0.6.0 (2026-12-07) D97 (Mauro, opción a): terminar una pausa la termina ya, con un aviso antes de confirmar; la semana actual vuelve a contar (REQ-F8-06, TST-F8-028 y 029). 0.5.0 (2026-12-07) D77: REQ-F8-06 con el tope de 4 semanas de pausa en cualquier tramo de 8 (TST-F8-016 reescrito por decisión de Mauro; TST-F8-026 y 027 nuevos). 0.4.0 (2026-12-03) D71: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.7.1 (2026-12-08) Pedido de Mauro ("el botón declarar otra pausa no sirve de nada"): con una pausa vigente no se ofrece otra; TST-F8-030 y 031 reescritos. Pedido de Mauro ("sacá eso que marca una pausa pasada"): la lista muestra solo las pausas en curso o por empezar; las pasadas se marcan en la constancia de Evolución (REQ-F10-11) (TST-F8-032). 0.7.0 (2026-12-08) Pedido de Mauro: con una pausa en curso o por empezar, el formulario de una pausa nueva queda plegado (REQ-F8-10, TST-F8-030 y 031). 0.6.0 (2026-12-07) D97 (Mauro, opción a): terminar una pausa la termina ya, con un aviso antes de confirmar; la semana actual vuelve a contar (REQ-F8-06, TST-F8-028 y 029). 0.5.0 (2026-12-07) D77: REQ-F8-06 con el tope de 4 semanas de pausa en cualquier tramo de 8 (TST-F8-016 reescrito por decisión de Mauro; TST-F8-026 y 027 nuevos). 0.4.0 (2026-12-03) D71: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -194,7 +194,7 @@ Y el lector de pantalla anuncia el panel como abierto o cerrado
 
 EL SISTEMA DEBE mostrar en "Semana y pausas" una tarjeta de la semana en curso con una barra de progreso (sesiones hechas sobre las planificadas, con la marca del mínimo de PAR-53) y su texto ("Llevás 2 de 4 sesiones"), la racha como una insignia y las semanas anteriores como filas con su estado escrito; y una tarjeta de pausas donde se elige cuándo empieza y cuántas semanas dura con opciones táctiles de 44 px, sin listas desplegables, y el botón "Declarar pausa" en amarillo sol (D71). Las reglas de las pausas no cambian (REQ-F8-06).
 
-MIENTRAS haya una pausa en curso o por empezar, EL SISTEMA NO DEBE mostrar debajo de ella las opciones ni un botón para declarar otra; al terminarla o cancelarla vuelven las opciones de siempre, con las mismas reglas. Cada pausa se muestra como una fila con sus fechas ("Del 30 nov al 13 dic"), el motivo y su estado escrito (en curso, por empezar, terminada) (pedido de Mauro, 2026-12-08).
+MIENTRAS haya una pausa en curso o por empezar, EL SISTEMA NO DEBE mostrar debajo de ella las opciones ni un botón para declarar otra; al terminarla o cancelarla vuelven las opciones de siempre, con las mismas reglas. Cada pausa en curso o por empezar se muestra como una fila con sus fechas ("Del 30 nov al 13 dic"), el motivo y su estado escrito (en curso, por empezar); las que ya pasaron o se terminaron antes no se listan, porque quedan marcadas en la constancia de Evolución (REQ-F10-11) (pedidos de Mauro, 2026-12-08).
 
 #### TST-F8-024 · feliz
 Dado una semana con 2 de 4 sesiones hechas y mínimo de 3
@@ -218,6 +218,12 @@ Dado una pausa en curso
 Cuando la persona busca declarar otra antes de terminarla
 Entonces no encuentra cómo hacerlo
 Y al terminar la que corre vuelven las opciones para declarar una nueva
+
+#### TST-F8-032 · negativo
+Dado una pausa que ya pasó y otra terminada antes
+Cuando la persona abre "Semana y pausas"
+Entonces no ve ninguna de las dos en la lista
+Y ve "No tenés pausas en curso ni por empezar." y las opciones para declarar una nueva
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

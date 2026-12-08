@@ -316,168 +316,166 @@ export function MisRutinas({
           <p>Todavía no armaste ninguna rutina propia. Armala a tu medida, desde una división o personalizada.</p>
         </section>
       ) : (
-        <>
-          <ul className="mis-rutinas-lista">
-            {rutinas.map((r) => {
-              const grupos = gruposDeRutina(r.dias).slice(0, MAX_GRUPOS_TARJETA);
-              const pausados = new Set(
-                r.dias.flatMap((d) => d.ejercicios.map((e) => e.ejercicioId)).filter((id) => bloqueados.includes(id)),
-              ).size;
-              return (
-                <li
-                  key={r.id}
-                  className="tarjeta-rutina"
-                  aria-current={r.activa ? "true" : undefined}
-                  inert={inerte && eliminando?.id !== r.id}
-                >
-                  <h2 inert={inerte}>{r.nombre}</h2>
-                  <p inert={inerte}>
-                    {r.dias.length} {r.dias.length === 1 ? "día" : "días"} por semana
-                    {grupos.length > 0 && <> · {grupos.join(", ")}</>}
+        <ul className="mis-rutinas-lista">
+          {rutinas.map((r) => {
+            const grupos = gruposDeRutina(r.dias).slice(0, MAX_GRUPOS_TARJETA);
+            const pausados = new Set(
+              r.dias.flatMap((d) => d.ejercicios.map((e) => e.ejercicioId)).filter((id) => bloqueados.includes(id)),
+            ).size;
+            return (
+              <li
+                key={r.id}
+                className="tarjeta-rutina"
+                aria-current={r.activa ? "true" : undefined}
+                inert={inerte && eliminando?.id !== r.id}
+              >
+                <h2 inert={inerte}>{r.nombre}</h2>
+                <p inert={inerte}>
+                  {r.dias.length} {r.dias.length === 1 ? "día" : "días"} por semana
+                  {grupos.length > 0 && <> · {grupos.join(", ")}</>}
+                </p>
+                {r.activa && (
+                  <p className="etiqueta-activa" inert={inerte}>
+                    Plan activo
                   </p>
-                  {r.activa && (
-                    <p className="etiqueta-activa" inert={inerte}>
-                      Plan activo
-                    </p>
-                  )}
-                  {pausados > 0 && (
-                    <p className="tarjeta-rutina-aviso" role="note" inert={inerte}>
-                      {pausados} {pausados === 1 ? "ejercicio pausado" : "ejercicios pausados"} por dolor: en la sesión
-                      se {pausados === 1 ? "cambia" : "cambian"} por una alternativa.
-                    </p>
-                  )}
-                  <div className="tarjeta-rutina-acciones" inert={inerte}>
-                    <Link href={rutaEditar(r.id)} className="boton-enlace" aria-label={`Editar ${r.nombre}`}>
-                      Editar
-                    </Link>
-                    {!r.activa && (
-                      <button
-                        type="button"
-                        className="primario"
-                        aria-label={`Empezar ${r.nombre}`}
-                        disabled={ocupado !== null}
-                        onClick={() => void empezar(r)}
-                      >
-                        Empezar
-                      </button>
-                    )}
-                    <div className="tarjeta-rutina-menu">
-                      <button
-                        type="button"
-                        className="boton-mas-acciones"
-                        aria-label={`Más acciones de ${r.nombre}`}
-                        aria-haspopup="menu"
-                        aria-expanded={menu === r.id}
-                        aria-controls={menu === r.id ? `menu-${r.id}` : undefined}
-                        ref={(b) => {
-                          if (b === null) botones.current.delete(r.id);
-                          else botones.current.set(r.id, b);
-                        }}
-                        onClick={() => setMenu(menu === r.id ? null : r.id)}
-                      >
-                        <IconoMasAcciones />
-                      </button>
-                      {menu === r.id && (
-                        <div
-                          ref={menuRef}
-                          id={`menu-${r.id}`}
-                          role="menu"
-                          aria-label={`Acciones de ${r.nombre}`}
-                          className="menu-acciones"
-                          onKeyDown={(e) => tecladoMenu(e, r)}
-                          onBlur={(e) => {
-                            const destino = e.relatedTarget as Node | null;
-                            if (
-                              destino !== null &&
-                              !e.currentTarget.contains(destino) &&
-                              destino !== botones.current.get(r.id)
-                            )
-                              setMenu(null);
-                          }}
-                        >
-                          <button
-                            type="button"
-                            role="menuitem"
-                            tabIndex={-1}
-                            className="menu-acciones-item"
-                            onClick={() => duplicar(r)}
-                          >
-                            Duplicar
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            tabIndex={-1}
-                            className="menu-acciones-item"
-                            onClick={() => abrirExportar(r)}
-                          >
-                            Exportar
-                          </button>
-                          {!r.activa && (
-                            <button
-                              type="button"
-                              role="menuitem"
-                              tabIndex={-1}
-                              className="menu-acciones-item menu-peligro"
-                              onClick={() => {
-                                setMenu(null);
-                                setFallo(null);
-                                setListo(null);
-                                setEliminando(r);
-                              }}
-                            >
-                              Eliminar
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  {eliminando?.id === r.id && (
-                    <section
-                      ref={dialogo}
-                      tabIndex={-1}
-                      role="alertdialog"
-                      aria-modal="true"
-                      aria-labelledby={`eliminar-${r.id}-titulo`}
-                      aria-describedby={`eliminar-${r.id}-texto`}
-                      aria-busy={ocupado !== null}
-                      className="aviso-eliminar"
-                      onKeyDown={(e) => {
-                        // Mientras se elimina, Escape no cierra: el resultado lo dice el aviso o el título.
-                        if (e.key === "Escape") {
-                          e.preventDefault();
-                          cancelarEliminar(r);
-                        }
-                      }}
+                )}
+                {pausados > 0 && (
+                  <p className="tarjeta-rutina-aviso" role="note" inert={inerte}>
+                    {pausados} {pausados === 1 ? "ejercicio pausado" : "ejercicios pausados"} por dolor: en la sesión se{" "}
+                    {pausados === 1 ? "cambia" : "cambian"} por una alternativa.
+                  </p>
+                )}
+                <div className="tarjeta-rutina-acciones" inert={inerte}>
+                  <Link href={rutaEditar(r.id)} className="boton-enlace" aria-label={`Editar ${r.nombre}`}>
+                    Editar
+                  </Link>
+                  {!r.activa && (
+                    <button
+                      type="button"
+                      className="primario"
+                      aria-label={`Empezar ${r.nombre}`}
+                      disabled={ocupado !== null}
+                      onClick={() => void empezar(r)}
                     >
-                      <h3 id={`eliminar-${r.id}-titulo`}>¿Eliminar {r.nombre}?</h3>
-                      <p id={`eliminar-${r.id}-texto`}>{TEXTO_ELIMINAR}</p>
-                      <p className="tarjeta-rutina-acciones">
-                        <button
-                          ref={cancelar}
-                          type="button"
-                          disabled={ocupado !== null}
-                          onClick={() => cancelarEliminar(r)}
-                        >
-                          Cancelar
-                        </button>
-                        <button
-                          type="button"
-                          className="peligro"
-                          disabled={ocupado !== null}
-                          onClick={() => void confirmarEliminar(r)}
-                        >
-                          Eliminar rutina
-                        </button>
-                      </p>
-                    </section>
+                      Empezar
+                    </button>
                   )}
-                </li>
-              );
-            })}
-          </ul>
-        </>
+                  <div className="tarjeta-rutina-menu">
+                    <button
+                      type="button"
+                      className="boton-mas-acciones"
+                      aria-label={`Más acciones de ${r.nombre}`}
+                      aria-haspopup="menu"
+                      aria-expanded={menu === r.id}
+                      aria-controls={menu === r.id ? `menu-${r.id}` : undefined}
+                      ref={(b) => {
+                        if (b === null) botones.current.delete(r.id);
+                        else botones.current.set(r.id, b);
+                      }}
+                      onClick={() => setMenu(menu === r.id ? null : r.id)}
+                    >
+                      <IconoMasAcciones />
+                    </button>
+                    {menu === r.id && (
+                      <div
+                        ref={menuRef}
+                        id={`menu-${r.id}`}
+                        role="menu"
+                        aria-label={`Acciones de ${r.nombre}`}
+                        className="menu-acciones"
+                        onKeyDown={(e) => tecladoMenu(e, r)}
+                        onBlur={(e) => {
+                          const destino = e.relatedTarget as Node | null;
+                          if (
+                            destino !== null &&
+                            !e.currentTarget.contains(destino) &&
+                            destino !== botones.current.get(r.id)
+                          )
+                            setMenu(null);
+                        }}
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          tabIndex={-1}
+                          className="menu-acciones-item"
+                          onClick={() => duplicar(r)}
+                        >
+                          Duplicar
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          tabIndex={-1}
+                          className="menu-acciones-item"
+                          onClick={() => abrirExportar(r)}
+                        >
+                          Exportar
+                        </button>
+                        {!r.activa && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            tabIndex={-1}
+                            className="menu-acciones-item menu-peligro"
+                            onClick={() => {
+                              setMenu(null);
+                              setFallo(null);
+                              setListo(null);
+                              setEliminando(r);
+                            }}
+                          >
+                            Eliminar
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {eliminando?.id === r.id && (
+                  <section
+                    ref={dialogo}
+                    tabIndex={-1}
+                    role="alertdialog"
+                    aria-modal="true"
+                    aria-labelledby={`eliminar-${r.id}-titulo`}
+                    aria-describedby={`eliminar-${r.id}-texto`}
+                    aria-busy={ocupado !== null}
+                    className="aviso-eliminar"
+                    onKeyDown={(e) => {
+                      // Mientras se elimina, Escape no cierra: el resultado lo dice el aviso o el título.
+                      if (e.key === "Escape") {
+                        e.preventDefault();
+                        cancelarEliminar(r);
+                      }
+                    }}
+                  >
+                    <h3 id={`eliminar-${r.id}-titulo`}>¿Eliminar {r.nombre}?</h3>
+                    <p id={`eliminar-${r.id}-texto`}>{TEXTO_ELIMINAR}</p>
+                    <p className="tarjeta-rutina-acciones">
+                      <button
+                        ref={cancelar}
+                        type="button"
+                        disabled={ocupado !== null}
+                        onClick={() => cancelarEliminar(r)}
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        className="peligro"
+                        disabled={ocupado !== null}
+                        onClick={() => void confirmarEliminar(r)}
+                      >
+                        Eliminar rutina
+                      </button>
+                    </p>
+                  </section>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
       {/* Crear e importar en la misma fila, del mismo ancho (DES-D4-33, pedido de Mauro). */}
       <p inert={inerte} className="fila-botones mis-rutinas-acciones">

@@ -1,4 +1,4 @@
-// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TST-F8-010 · TST-F8-028 · TST-F8-029 · TST-F8-030 · TST-F8-031 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10 · TASK-D3-11
+// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TST-F8-010 · TST-F8-028 · TST-F8-029 · TST-F8-030 · TST-F8-031 · TST-F8-032 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10 · TASK-D3-11
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -298,6 +298,8 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     const p = { ...props(), pausas: [guardada("2026-11-09", "2026-11-16"), guardada("2026-12-07", "2026-12-14")] };
     render(<Pausas {...p} />);
     expect(screen.queryByRole("button", { name: "Terminar pausa" })).toBeNull();
+    // La que ya pasó ni se lista: queda marcada en la constancia de Evolución.
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Cancelar pausa" }));
     await vi.waitFor(() => expect(p.alTerminarAntes).toHaveBeenCalledWith("pausa-2026-12-07"));
   });
@@ -369,7 +371,18 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     const terminada: Pausa = { ...guardada("2026-11-30", "2026-12-07"), terminoAntes: true };
     render(<Pausas {...props()} pausas={[guardada("2026-11-09", "2026-11-16"), terminada]} />);
     expect(screen.getByRole("button", { name: "Declarar pausa" })).toBeInTheDocument();
-    expect(screen.getAllByText("Terminada")).toHaveLength(2);
+    // Las que ya pasaron o se terminaron antes no se listan (pedido de Mauro): quedan en la constancia de Evolución.
+    expect(screen.queryByRole("listitem")).toBeNull();
+    expect(screen.getByText("No tenés pausas en curso ni por empezar.")).toBeInTheDocument();
+  });
+
+  it("TST-F8-032 una pausa que ya pasó y otra terminada antes no se listan, y se puede declarar una nueva", () => {
+    const terminada: Pausa = { ...guardada("2026-11-30", "2026-12-07"), terminoAntes: true };
+    render(<Pausas {...props()} pausas={[guardada("2026-11-09", "2026-11-16"), terminada]} />);
+    expect(screen.queryByRole("listitem")).toBeNull();
+    expect(screen.queryByText(/Del 9 nov/)).toBeNull();
+    expect(screen.getByText("No tenés pausas en curso ni por empezar.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Declarar pausa" })).toBeInTheDocument();
   });
 
   it("TST-F8-031 al terminar la pausa que corre vuelven las opciones para declarar una nueva", () => {

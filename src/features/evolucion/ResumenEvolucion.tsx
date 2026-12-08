@@ -79,7 +79,7 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
     [sesiones, series, planes, pausas, versiones, unidad, p],
   );
   // El mapa de constancia no depende del período elegido (REQ-F10-11).
-  const mapa = useMemo(() => constancia(sesiones, ahoraEf), [sesiones, ahoraEf]);
+  const mapa = useMemo(() => constancia(sesiones, ahoraEf, undefined, pausas), [sesiones, ahoraEf, pausas]);
   const elegir = (nuevo: PeriodoId) => {
     setId(nuevo);
     setAbierta(null);

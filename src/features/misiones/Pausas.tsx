@@ -19,16 +19,14 @@ const fechaCorta = (dia: DiaLogico): string => {
   return `${d} ${MESES[(m ?? 1) - 1]}`;
 };
 
-type EstadoPausa = "en-curso" | "por-empezar" | "terminada";
+type EstadoPausa = "en-curso" | "por-empezar";
 const TEXTO_ESTADO_PAUSA: Record<EstadoPausa, string> = {
   "en-curso": "En curso",
   "por-empezar": "Por empezar",
-  terminada: "Terminada",
 };
-function estadoDePausa(p: Pausa, semanaActual: DiaLogico): EstadoPausa {
-  if (p.terminoAntes === true || p.semanaHasta < semanaActual) return "terminada";
-  return p.semanaDesde > semanaActual ? "por-empezar" : "en-curso";
-}
+/** Solo para las pausas vigentes: las que ya pasaron no se listan. */
+const estadoDePausa = (p: Pausa, semanaActual: DiaLogico): EstadoPausa =>
+  p.semanaDesde > semanaActual ? "por-empezar" : "en-curso";
 
 type Props = {
   pausas: readonly Pausa[];
@@ -48,7 +46,9 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
   const [hecho, setHecho] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   // Con una pausa en curso o por empezar no se ofrece otra: debajo de la pausa no va nada más (DES-D4-34, pedido de Mauro).
-  const hayVigente = pausas.some((p) => p.semanaHasta >= semanaActual && p.terminoAntes !== true);
+  // Las que ya pasaron no se listan: quedan marcadas en la constancia de Evolución (pedido de Mauro).
+  const vigentes = pausas.filter((p) => p.semanaHasta >= semanaActual && p.terminoAntes !== true);
+  const hayVigente = vigentes.length > 0;
   // Terminar una pausa que ya corre devuelve la semana actual a la racha: se confirma con un aviso antes (D97).
   const [porTerminar, setPorTerminar] = useState<string | null>(null);
   const [terminando, setTerminando] = useState(false);
@@ -111,11 +111,11 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
       <h2 id="titulo-pausas" ref={titulo} tabIndex={-1}>
         Pausas
       </h2>
-      {pausas.length === 0 ? (
-        <p>No tenés pausas declaradas.</p>
+      {vigentes.length === 0 ? (
+        <p>No tenés pausas en curso ni por empezar.</p>
       ) : (
         <ul style={lista} className="pausas-filas">
-          {pausas.map((p) => (
+          {vigentes.map((p) => (
             <li key={p.id} className={`pausa-fila pausa-${estadoDePausa(p, semanaActual)}`}>
               <span className="pausa-datos">
                 <strong className="pausa-fechas">
@@ -124,53 +124,52 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
                 {p.motivo !== "" && <span className="pausa-motivo-fila">{p.motivo}</span>}
               </span>
               <span className="chip pausa-chip">{TEXTO_ESTADO_PAUSA[estadoDePausa(p, semanaActual)]}</span>
-              {p.semanaHasta >= semanaActual &&
-                (p.semanaDesde > semanaActual ? (
-                  // Todavía no empezó: sacarla no cambia la semana actual, así que no hace falta el aviso.
-                  <button type="button" style={boton} {...siOcupado} onClick={() => void terminar(p.id)}>
-                    Cancelar pausa
-                  </button>
-                ) : porTerminar === p.id ? (
-                  <div className="pausa-confirmar">
-                    <p id={idAviso} style={{ margin: "0 0 8px" }}>
-                      Si la terminás, esta semana vuelve a contar: si no llegás a tus días, la racha se corta.
-                    </p>
-                    <button
-                      ref={confirmar}
-                      type="button"
-                      aria-describedby={idAviso}
-                      className="primario"
-                      style={boton}
-                      {...siOcupado}
-                      onClick={() => void terminar(p.id)}
-                    >
-                      Terminar la pausa
-                    </button>{" "}
-                    <button
-                      type="button"
-                      style={boton}
-                      aria-disabled={terminando ? "true" : undefined}
-                      onClick={() => {
-                        // Con el guardado en curso ya no se puede seguir en pausa: no se cierra el aviso.
-                        if (!frenoTerminar.current) cerrarAviso(p.id);
-                      }}
-                    >
-                      Seguir en pausa
-                    </button>
-                  </div>
-                ) : (
+              {p.semanaDesde > semanaActual ? (
+                // Todavía no empezó: sacarla no cambia la semana actual, así que no hace falta el aviso.
+                <button type="button" style={boton} {...siOcupado} onClick={() => void terminar(p.id)}>
+                  Cancelar pausa
+                </button>
+              ) : porTerminar === p.id ? (
+                <div className="pausa-confirmar">
+                  <p id={idAviso} style={{ margin: "0 0 8px" }}>
+                    Si la terminás, esta semana vuelve a contar: si no llegás a tus días, la racha se corta.
+                  </p>
+                  <button
+                    ref={confirmar}
+                    type="button"
+                    aria-describedby={idAviso}
+                    className="primario"
+                    style={boton}
+                    {...siOcupado}
+                    onClick={() => void terminar(p.id)}
+                  >
+                    Terminar la pausa
+                  </button>{" "}
                   <button
                     type="button"
                     style={boton}
-                    data-terminar={p.id}
+                    aria-disabled={terminando ? "true" : undefined}
                     onClick={() => {
-                      setErrorTerminar(false);
-                      setPorTerminar(p.id);
+                      // Con el guardado en curso ya no se puede seguir en pausa: no se cierra el aviso.
+                      if (!frenoTerminar.current) cerrarAviso(p.id);
                     }}
                   >
-                    Terminar pausa
+                    Seguir en pausa
                   </button>
-                ))}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  style={boton}
+                  data-terminar={p.id}
+                  onClick={() => {
+                    setErrorTerminar(false);
+                    setPorTerminar(p.id);
+                  }}
+                >
+                  Terminar pausa
+                </button>
+              )}
             </li>
           ))}
         </ul>

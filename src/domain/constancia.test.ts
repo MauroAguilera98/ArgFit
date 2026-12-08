@@ -1,4 +1,4 @@
-// REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
+// REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04 · TST-F10-032 · TASK-D4-48
 import { describe, expect, it } from "vitest";
 import { constancia, textoSemanaConstancia } from "./evolucion";
 import type { Sesion } from "./tipos";
@@ -93,5 +93,32 @@ describe("constancia de un vistazo (REQ-F10-11)", () => {
     expect(constancia([], VIERNES, 0).semanas).toHaveLength(1);
     expect(constancia([], VIERNES, Number.POSITIVE_INFINITY).semanas).toHaveLength(12);
     expect(constancia([], VIERNES, Number.NaN).semanas).toHaveLength(12);
+  });
+});
+
+describe("semanas en pausa en la constancia (REQ-F10-11)", () => {
+  const pausa = (semanaDesde: string, semanaHasta: string) => ({
+    id: `pausa-${semanaDesde}`,
+    semanaDesde,
+    semanaHasta,
+    motivo: "",
+    terminoAntes: false,
+  });
+
+  it("TST-F10-032 las semanas de una pausa declarada quedan marcadas y las demás no", () => {
+    const c = constancia([], VIERNES, 4, [pausa("2026-11-16", "2026-11-23")]);
+    expect(c.semanas.map((s) => `${s.lunes}:${s.pausa}`)).toEqual([
+      "2026-11-09:false",
+      "2026-11-16:true",
+      "2026-11-23:true",
+      "2026-11-30:false",
+    ]);
+    expect(textoSemanaConstancia(c.semanas[1] as (typeof c.semanas)[number])).toBe(
+      "Semana del 16 nov (en pausa): sin sesiones",
+    );
+  });
+
+  it("TST-F10-032 sin pausas ninguna semana se marca", () => {
+    expect(constancia([], VIERNES, 4).semanas.some((s) => s.pausa)).toBe(false);
   });
 });

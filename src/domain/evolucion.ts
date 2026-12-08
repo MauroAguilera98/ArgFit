@@ -1,4 +1,4 @@
-// REQ-F9-13 · TST-F9-034 · TASK-F9-08
+// REQ-F9-13 · TST-F9-034 · TASK-F9-08 · REQ-F10-11 · TST-F10-032 · TASK-D4-48
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
@@ -494,7 +494,14 @@ export type DiaConstancia = {
   /** Sesiones completas de ese día (0 en los futuros); con 1 o más, el día se puede tocar (REQ-F10-14). */
   sesiones: number;
 };
-export type SemanaConstancia = { lunes: DiaLogico; dias: DiaConstancia[]; fuerza: number; movilidad: number };
+export type SemanaConstancia = {
+  lunes: DiaLogico;
+  dias: DiaConstancia[];
+  fuerza: number;
+  movilidad: number;
+  /** La semana cae dentro de una pausa declarada (REQ-F10-11): se marca en el mapa para seguirla en el tiempo. */
+  pausa: boolean;
+};
 export type Constancia = { semanas: SemanaConstancia[]; diasEntrenados: number };
 
 export const SEMANAS_CONSTANCIA = 12;
@@ -503,7 +510,12 @@ export const SEMANAS_CONSTANCIA = 12;
  * Mapa de constancia (REQ-F10-11, DES-F10-04): las últimas `semanas` semanas de lunes a domingo, de la más vieja a la
  * actual, con lo que se entrenó cada día. Solo cuentan las sesiones completas; dos sesiones el mismo día son un día.
  */
-export function constancia(sesiones: readonly Sesion[], ahoraEf: number, semanas = SEMANAS_CONSTANCIA): Constancia {
+export function constancia(
+  sesiones: readonly Sesion[],
+  ahoraEf: number,
+  semanas = SEMANAS_CONSTANCIA,
+  pausas: readonly Pausa[] = [],
+): Constancia {
   const hoy = diaLogico(ahoraEf);
   const lunesActual = semanaDe(ahoraEf);
   const cantidad = Number.isFinite(semanas) ? Math.max(1, Math.floor(semanas)) : SEMANAS_CONSTANCIA;
@@ -532,7 +544,7 @@ export function constancia(sesiones: readonly Sesion[], ahoraEf: number, semanas
     const fuerza = dias.filter((d) => d.tipo === "fuerza").length;
     const movilidad = dias.filter((d) => d.tipo === "movilidad").length;
     diasEntrenados += fuerza + movilidad;
-    return { lunes, dias, fuerza, movilidad };
+    return { lunes, dias, fuerza, movilidad, pausa: enPausa(lunes, pausas) };
   });
   return { semanas: filas, diasEntrenados };
 }
@@ -542,7 +554,8 @@ export function textoSemanaConstancia(s: SemanaConstancia): string {
   const partes: string[] = [];
   if (s.fuerza > 0) partes.push(`${s.fuerza} ${s.fuerza === 1 ? "día" : "días"} de fuerza`);
   if (s.movilidad > 0) partes.push(`${s.movilidad} ${s.movilidad === 1 ? "día" : "días"} de movilidad`);
-  return `Semana del ${fechaCorta(s.lunes)}: ${partes.length === 0 ? "sin sesiones" : partes.join(" y ")}`;
+  const pausa = s.pausa ? " (en pausa)" : "";
+  return `Semana del ${fechaCorta(s.lunes)}${pausa}: ${partes.length === 0 ? "sin sesiones" : partes.join(" y ")}`;
 }
 
 /** Los grupos que se pintan en la figura del cuerpo (DES-F10-05): todos menos "Movilidad". */

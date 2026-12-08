@@ -6,7 +6,7 @@ version: 0.8.0
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F10, P5, P6, PAR-67). Toma como referencia la vista de historial mensual del test que pasó Mauro, sin copiar su diseño ni sus textos.
 
-Changelog: 0.8.0 (2026-12-08) Pedido de Mauro (tarjeta: "Sí, las dos cosas"): sin "Ir al plan" en Evolución sin sesiones, porque repite la barra (REQ-F10-07 y TST-F10-014). 0.7.0 (2026-12-08) D122: REQ-F10-14, tocar un día del mapa de constancia para ver sus sesiones (TST-F10-030 y 031). 0.6.0 (2026-12-08) Pedido de Mauro (Evolución: "hace desplegables cada uno de los atributos para que ocupe menos espacio"): REQ-F10-13, atributos plegables (TST-F10-028 y 029). 0.5.0 (2026-12-07) Reforma 3 de la propuesta de interfaz: REQ-F10-12, mapa del cuerpo con lo trabajado (TST-F10-026 y 027). 0.4.0 (2026-12-07) Reforma 7 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F10-11, constancia de un vistazo (TST-F10-024 y 025). 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.8.0 (2026-12-08) Pedido de Mauro (tarjeta: "Sí, las dos cosas"): sin "Ir al plan" en Evolución sin sesiones, porque repite la barra (REQ-F10-07 y TST-F10-014). Pedido de Mauro ("no tiene sentido más que marcarlo en la constancia"): REQ-F10-11 marca las semanas en pausa (TST-F10-032). 0.7.0 (2026-12-08) D122: REQ-F10-14, tocar un día del mapa de constancia para ver sus sesiones (TST-F10-030 y 031). 0.6.0 (2026-12-08) Pedido de Mauro (Evolución: "hace desplegables cada uno de los atributos para que ocupe menos espacio"): REQ-F10-13, atributos plegables (TST-F10-028 y 029). 0.5.0 (2026-12-07) Reforma 3 de la propuesta de interfaz: REQ-F10-12, mapa del cuerpo con lo trabajado (TST-F10-026 y 027). 0.4.0 (2026-12-07) Reforma 7 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F10-11, constancia de un vistazo (TST-F10-024 y 025). 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -179,7 +179,7 @@ Entonces dice "se cerró sola" y no muestra minutos
 
 ### REQ-F10-11 · Constancia de un vistazo · Should
 
-MIENTRAS la persona tiene al menos una sesión completa, EL SISTEMA DEBE mostrar arriba de Evolución un mapa de las últimas 12 semanas, contando la actual, con un cuadrado por día: el día con una sesión de fuerza completa se pinta de un color, el día con solo una sesión de movilidad o de postura completa de otro más oscuro o más claro, y el día sin sesión queda vacío; hoy lleva un borde y los días que todavía no llegaron no se pintan. Arriba del mapa, EL SISTEMA DEBE decir cuántos días entrenó en esas 12 semanas. El mapa tiene una leyenda en texto y una descripción para el lector de pantalla con los días entrenados de cada semana, y no depende solo del color (REQ-F10-05). El mapa no cambia con el período elegido. `[SUPUESTO: 12 semanas y sin frases que comparen con la semana anterior, para no sumar mensajes que puedan leerse como reproche; lo confirma Mauro al verlo.]`
+MIENTRAS la persona tiene al menos una sesión completa, EL SISTEMA DEBE mostrar arriba de Evolución un mapa de las últimas 12 semanas, contando la actual, con un cuadrado por día: el día con una sesión de fuerza completa se pinta de un color, el día con solo una sesión de movilidad o de postura completa de otro más oscuro o más claro, y el día sin sesión queda vacío; hoy lleva un borde y los días que todavía no llegaron no se pintan. Arriba del mapa, EL SISTEMA DEBE decir cuántos días entrenó en esas 12 semanas. El mapa tiene una leyenda en texto y una descripción para el lector de pantalla con los días entrenados de cada semana, y no depende solo del color (REQ-F10-05). El mapa no cambia con el período elegido. `[SUPUESTO: 12 semanas y sin frases que comparen con la semana anterior, para no sumar mensajes que puedan leerse como reproche; lo confirma Mauro al verlo.]` LAS semanas que cayeron dentro de una pausa declarada DEBEN quedar marcadas en el mapa, con su ítem en la leyenda y "(en pausa)" en la descripción para el lector de pantalla, para seguirlas en el tiempo (pedido de Mauro, 2026-12-08).
 
 #### TST-F10-024 · feliz
 Dado 3 sesiones de fuerza completas esta semana (lunes, miércoles y viernes), una de movilidad completa el martes de la semana pasada, y hoy viernes
@@ -193,6 +193,13 @@ Dado una sesión abandonada, una sesión de hace 13 semanas y dos sesiones compl
 Cuando la persona abre Evolución
 Entonces la abandonada y la de hace 13 semanas no se pintan, y el día con dos sesiones cuenta como 1 día entrenado
 Y el sábado y el domingo de esta semana, que todavía no llegaron, no se pintan ni cuentan
+
+#### TST-F10-032 · feliz
+Dado una pausa declarada en la semana del 16 de noviembre
+Cuando la persona abre Evolución
+Entonces la columna de esa semana queda marcada en el mapa de constancia y la leyenda dice "semana en pausa"
+Y el lector de pantalla lee "Semana del 16 nov (en pausa)"
+Y sin pausas no hay ninguna semana marcada
 
 ### REQ-F10-12 · Mapa del cuerpo con lo trabajado · Should
 
