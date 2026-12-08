@@ -1,4 +1,4 @@
-// REQ-F4-11 · REQ-F4-24 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TST-F4-074 · TST-F4-075 · TST-F4-078 · TASK-F4-13 · DES-D4-29 · TST-F4-111 · TST-F4-112 · TASK-F4-25
+// REQ-F4-11 · REQ-F4-24 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TST-F4-074 · TST-F4-075 · TST-F4-078 · TASK-F4-13 · DES-D4-29 · TST-F4-111 · TST-F4-112 · TASK-F4-25 · TST-F4-113 · TST-F4-114 · TASK-D4-50
 // Movilidad y postura (opcional) en Mi perfil (D103): los días propios, lo que trae cada día y la sesión de movilidad. Sale del plan.
 import { useId, useState } from "react";
 import { armarBloqueMovilidad, armarSesionMovilidad } from "../../domain/calentamiento";
@@ -6,40 +6,36 @@ import { diasDeMovilidadDelPlan, NOMBRES_DIA, validarDiasMovilidad } from "../..
 import { minutosDe } from "../../domain/plan";
 import { Atajo } from "../../ui/Atajo";
 import { IconoChevronAbajo, IconoPersona, IconoTilde } from "../../ui/Iconos";
-import { boton, lista, pantalla } from "../estilos";
+import { boton, pantalla } from "../estilos";
 import { MENSAJE_GUARDAR_DIAS, resumenDias } from "./DiasRutina";
 import type { DatosPlan, ServiciosPlan } from "./Plan";
 
+/**
+ * Lo que trae la movilidad (D103), sin repetir: los días ya están en el panel de abajo y en "Esta semana" del plan, así
+ * que acá va la tarjeta para hacer una sesión con su duración y la aclaración de que es opcional (pedido de Mauro).
+ */
 function Bloque({ datos }: { datos: DatosPlan }) {
   const { perfil, vigente, tests, bloqueados } = datos;
   if (vigente === null) return null;
-  const opcionales = diasDeMovilidadDelPlan(vigente.plan);
-  const sesiones = opcionales.map((_d, i) => armarSesionMovilidad(i === 0 ? 0 : 1, perfil, tests, bloqueados));
+  const sesion = armarSesionMovilidad(0, perfil, tests, bloqueados);
   const seis = vigente.plan.diasSemana.length === 6;
   const bloque =
     seis && vigente.plan.diasMovilidad === undefined ? armarBloqueMovilidad(perfil, tests, bloqueados) : null;
   return (
-    <section aria-labelledby="titulo-movilidad">
-      <h2 id="titulo-movilidad">Movilidad y postura (opcional)</h2>
-      <ul style={lista}>
-        {sesiones.map((s, i) => (
-          <li key={`${opcionales[i]}`}>
-            {NOMBRES_DIA[(opcionales[i] ?? 1) - 1]}: {minutosDe(s.duracionSeg)} min, {s.ejercicios.length} ejercicios
-          </li>
-        ))}
-        {bloque !== null && (
-          <li>Bloque de {minutosDe(bloque.duracionSeg)} min al final de la sesión de fuerza más corta</li>
-        )}
-      </ul>
+    <section aria-label="Sesión de movilidad">
       <div className="atajos">
         <Atajo
           href="/sesion/movilidad"
           icono={<IconoPersona />}
           titulo="Hacer una sesión de movilidad"
-          texto="Una sesión corta de movilidad y postura, cuando quieras."
+          texto={`Unos ${minutosDe(sesion.duracionSeg)} min de movilidad y postura, cuando quieras.`}
         />
       </div>
-      <p>Si no las hacés, tu semana igual cuenta como cumplida con tus sesiones de fuerza.</p>
+      <p className="texto-suave">
+        Es opcional: si no las hacés, tu semana igual cuenta como cumplida con tus sesiones de fuerza.
+        {bloque !== null &&
+          ` Con 6 días, una va como bloque de ${minutosDe(bloque.duracionSeg)} min al final de la sesión de fuerza más corta.`}
+      </p>
     </section>
   );
 }

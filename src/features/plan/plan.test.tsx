@@ -399,25 +399,46 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     expect(css).toMatch(/\.dias-rutina-guardar\s*\{[^}]*margin-top:\s*24px/);
   });
 
-  const sesionesMovilidad = () => {
-    const sec = screen.getByRole("heading", { name: "Movilidad y postura (opcional)", level: 2 }).closest("section");
-    return within(sec as HTMLElement).queryAllByRole("listitem");
-  };
+  const camino = () => screen.getByRole("region", { name: "Esta semana" });
+  /** Los días que la semana del plan marca como de movilidad, por su nombre. */
+  const diasMovilidadEnCamino = () =>
+    Array.from(camino().querySelectorAll<HTMLElement>('li[data-tipo="movilidad"]')).map(
+      (li) => (li.getAttribute("aria-label") ?? "").split(":")[0]?.toLowerCase() ?? "",
+    );
 
-  it("TST-F4-051 la lista de movilidad trae los días elegidos, también uno de fuerza", () => {
+  it("TST-F4-051 los días de movilidad elegidos, también uno de fuerza, se ven en Mi perfil y en la semana del plan", () => {
     verMov(conDos({ ...planDos, diasMovilidad: [1, 6] }));
-    const items = sesionesMovilidad();
-    expect(items).toHaveLength(2);
-    expect(items[0]).toHaveTextContent(/^lunes:/);
-    expect(items[1]).toHaveTextContent(/^sábado:/);
+    // Mi perfil ya no repite la lista de días arriba del panel (pedido de Mauro): el título del panel los dice.
+    expect(botonPanel()).toHaveTextContent("Días de movilidad y postura · lunes y sábado");
+    expect(screen.queryByRole("heading", { name: "Movilidad y postura (opcional)" })).toBeNull();
+    cleanup();
+    verPlan(conDos({ ...planDos, diasMovilidad: [1, 6] }));
+    expect(diasMovilidadEnCamino()).toContain("sábado");
   });
 
   it("TST-F4-052 TST-F4-053 sin elegir se ven los propuestos; con la lista vacía, ningún día de movilidad", () => {
     verMov(conDos());
-    expect(sesionesMovilidad().length).toBeGreaterThan(0);
+    expect(botonPanel()).not.toHaveTextContent("· sin días");
+    cleanup();
+    verPlan(conDos());
+    expect(diasMovilidadEnCamino().length).toBeGreaterThan(0);
     cleanup();
     verMov(conDos({ ...planDos, diasMovilidad: [] }));
-    expect(sesionesMovilidad()).toHaveLength(0);
+    expect(botonPanel()).toHaveTextContent("· sin días");
+    cleanup();
+    verPlan(conDos({ ...planDos, diasMovilidad: [] }));
+    expect(diasMovilidadEnCamino()).toEqual([]);
+  });
+
+  it("TST-F4-113 Mi perfil > Movilidad trae la tarjeta de la sesión con su duración, lo opcional en una línea y sin título ni lista repetidos", () => {
+    verMov(conDos());
+    const a = screen.getByRole("link", { name: "Hacer una sesión de movilidad" });
+    expect(document.getElementById(a.getAttribute("aria-describedby") ?? "")).toHaveTextContent(
+      /^Unos \d+ min de movilidad y postura, cuando quieras\.$/,
+    );
+    expect(screen.getByText(/^Es opcional: si no las hacés/)).toBeInTheDocument();
+    expect(screen.getAllByRole("heading")).toHaveLength(2);
+    expect(screen.queryByText(/: \d+ min, \d+ ejercicios$/)).toBeNull();
   });
 
   it("TST-F4-111 los días de movilidad son tarjetas que se marcan al tocarlas y, abierto, el título no repite los días", () => {

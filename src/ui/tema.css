@@ -3280,6 +3280,11 @@ section.aviso-eliminar h3 {
   outline: none;
 }
 
+/* TASK-D4-50: el botón que cierra un aviso de un solo botón va a la derecha de la ventana. */
+.ventana .ventana-acciones-derecha {
+  justify-content: flex-end;
+}
+
 /* TASK-D4-49: la tarjeta de la semana de descarga se separa de "Esta semana" con el mismo aire que las otras tarjetas. */
 .descarga-tarjeta {
   margin-top: 16px;
