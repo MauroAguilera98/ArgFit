@@ -1,12 +1,12 @@
 ---
-version: 0.10.0
+version: 0.11.0
 ---
 
 # F4 · Plan semanal (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F4-plan-semanal.md` 0.5.0 y de `specs/01-alcance.md` 0.9.0 (PAR-38, PAR-43, PAR-55, PAR-57, PAR-58, PAR-59). Usa la biblioteca de F2 (ids `EJ-…`) y las funciones puras de D3. Lote 2 de la Fase 3.
 
-Changelog: 0.10.0 (2026-12-07) D111: DES-F4-09, descanso de los principales con barra. 0.9.0 (2026-12-07) D110: DES-F4-08, rutina al azar sobre el mismo armador por huecos (REQ-F4-27). 0.8.0 (2026-12-07) D105: el calentamiento toma primero los ejercicios dinámicos de cada zona (DES-F4-04). 0.7.0 (2026-12-03) D68: DES-F4-07 con los íconos, el recuadro de ejercicios elegidos y las partes del cuerpo. 0.6.1 (2026-12-03) Revisión crítica del lote 19: Empezar copia la versión con fecha nueva, no se puede empezar otra rutina con una sesión de hoy, sin efecto sobre la activa, y la activa se decide en la transacción. 0.6.0 (2026-12-03) D66: DES-F4-07 creador de rutinas, Mis rutinas y grupos musculares. 0.5.1 (2026-12-03) D62: DES-F4-03 sin la lista de 7 días ni el movimiento por semana en pantalla. 0.5.0 (2026-12-03) D61: DES-F4-03 con el día elegido por sesión y la movilidad con días propios. 0.4.4 (2026-12-03) DES-F4-03 cubre REQ-F4-16. 0.4.3 (2026-12-03) DES-F4-03 cubre REQ-F4-14 y REQ-F4-15 (arreglos de la prueba de Mauro). 0.4.2 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.4.1 (2026-12-02) Segunda revisión crítica: test de propiedades con bloqueos y filtro de zonas en calentamiento, cierre y movilidad; rutina propia de 1 a 6 días con el séptimo deshabilitado. 0.4.0 (2026-12-02) Correcciones de la revisión crítica: el armador recibe los bloqueos; "saltea y sigue" con los opcionales; el remo invertido pide barra; tirón con mancuernas como último candidato; filtro de zonas también en calentamiento, movilidad y cierre; agregar a mano un ejercicio bloqueado pasa por el desbloqueo. 0.3.0 (2026-12-02) D22 respondida por Mauro: los obligatorios van siempre completos con 3 series aunque pasen los minutos. 0.2.0 (2026-12-02) D23 respondida por Mauro: b) con 6 días, bloque de 8 minutos tras la sesión más corta. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.11.0 (2026-12-08) D118: DES-F4-10, volumen según el nivel; tabla de PIE_A con el orden de D112. 0.10.0 (2026-12-07) D111: DES-F4-09, descanso de los principales con barra. 0.9.0 (2026-12-07) D110: DES-F4-08, rutina al azar sobre el mismo armador por huecos (REQ-F4-27). 0.8.0 (2026-12-07) D105: el calentamiento toma primero los ejercicios dinámicos de cada zona (DES-F4-04). 0.7.0 (2026-12-03) D68: DES-F4-07 con los íconos, el recuadro de ejercicios elegidos y las partes del cuerpo. 0.6.1 (2026-12-03) Revisión crítica del lote 19: Empezar copia la versión con fecha nueva, no se puede empezar otra rutina con una sesión de hoy, sin efecto sobre la activa, y la activa se decide en la transacción. 0.6.0 (2026-12-03) D66: DES-F4-07 creador de rutinas, Mis rutinas y grupos musculares. 0.5.1 (2026-12-03) D62: DES-F4-03 sin la lista de 7 días ni el movimiento por semana en pantalla. 0.5.0 (2026-12-03) D61: DES-F4-03 con el día elegido por sesión y la movilidad con días propios. 0.4.4 (2026-12-03) DES-F4-03 cubre REQ-F4-16. 0.4.3 (2026-12-03) DES-F4-03 cubre REQ-F4-14 y REQ-F4-15 (arreglos de la prueba de Mauro). 0.4.2 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.4.1 (2026-12-02) Segunda revisión crítica: test de propiedades con bloqueos y filtro de zonas en calentamiento, cierre y movilidad; rutina propia de 1 a 6 días con el séptimo deshabilitado. 0.4.0 (2026-12-02) Correcciones de la revisión crítica: el armador recibe los bloqueos; "saltea y sigue" con los opcionales; el remo invertido pide barra; tirón con mancuernas como último candidato; filtro de zonas también en calentamiento, movilidad y cierre; agregar a mano un ejercicio bloqueado pasa por el desbloqueo. 0.3.0 (2026-12-02) D22 respondida por Mauro: los obligatorios van siempre completos con 3 series aunque pasen los minutos. 0.2.0 (2026-12-02) D23 respondida por Mauro: b) con 6 días, bloque de 8 minutos tras la sesión más corta. 0.1.0 (2026-12-02) primer borrador.
 
 Todo lo de este archivo (huecos, días, tipos, duraciones y ejemplos) sale de un prototipo del armador que se corrió contra la biblioteca aprobada.
 
@@ -18,7 +18,7 @@ Una plantilla no es una lista fija de ejercicios: es una lista de **huecos** por
 
 `armarSemana(tipo, perfil, zonasDebiles, bloqueos) → Sesion[]`, en `src/domain/plan.ts`, función pura:
 1. Para cada hueco del día, en orden, toma el primer candidato que: se hace en el lugar de la persona (en casa, con su equipo o con peso corporal), no es de nivel intermedio si la persona eligió principiante (PAR-59), no es de carga alta para ninguna zona declarada (PAR-43), no está bloqueado por dolor (PAR-35) y no se usó ya ese día. El remo invertido en barra baja (EJ-065) cuenta como que pide barra de dominadas `[SUPUESTO]`.
-2. Mete primero los huecos **obligatorios**, siempre con 3 series, aunque pasen los minutos elegidos: los minutos son una guía, no un límite (D22). La app muestra la duración estimada y nunca cuenta para atrás.
+2. Mete primero los huecos **obligatorios**, siempre con sus series completas (3, o 4 en los principales para intermedio y avanzado, PAR-77), aunque pasen los minutos elegidos: los minutos son una guía, no un límite (D22). La app muestra la duración estimada y nunca cuenta para atrás.
 3. Recorre los opcionales en orden: si uno entra en los minutos lo agrega, y si no entra lo saltea y sigue con el próximo.
 4. Duración estimada (F4): calentamiento de 5 min + series × (45 s + descanso) + cierre de 3 min si corresponde (REQ-F4-05).
 
@@ -30,7 +30,7 @@ Verificación del prototipo: las 184.320 combinaciones (10 tipos × gimnasio o c
 
 | Hueco | Candidatos en orden (se toma el primero que la persona puede hacer) |
 |---|---|
-| `PIE_A` Piernas principal A | EJ-001 Sentadilla trasera con barra → EJ-006 Prensa de piernas (rodilla hasta 90°) → EJ-003 Sentadilla goblet con mancuerna → EJ-010 Subida a cajón con mancuernas → EJ-004 Sentadilla a cajón (con o sin mancuerna) → EJ-005 Sentadilla con banda |
+| `PIE_A` Piernas principal A | EJ-001 Sentadilla trasera con barra → EJ-003 Sentadilla goblet con mancuerna → EJ-006 Prensa de piernas (rodilla hasta 90°) → EJ-010 Subida a cajón con mancuernas → EJ-004 Sentadilla a cajón (con o sin mancuerna) → EJ-005 Sentadilla con banda |
 | `PIE_B` Piernas principal B | EJ-006 Prensa de piernas (rodilla hasta 90°) → EJ-007 Sentadilla búlgara con mancuernas → EJ-010 Subida a cajón con mancuernas → EJ-008 Estocada hacia atrás (con o sin mancuernas) → EJ-004 Sentadilla a cajón (con o sin mancuerna) → EJ-005 Sentadilla con banda |
 | `PIE_ACC` Piernas accesorio | EJ-014 Abducción de cadera en máquina → EJ-074 Abducción de cadera con banda → EJ-072 Sentadilla sumo con mancuerna → EJ-008 Estocada hacia atrás (con o sin mancuernas) |
 | `BIS_A` Bisagra principal A | EJ-015 Peso muerto convencional con barra → EJ-064 Peso muerto con barra hexagonal → EJ-018 Hip thrust con barra → EJ-017 Peso muerto rumano con mancuernas → EJ-019 Hip thrust con mancuerna → EJ-020 Puente de glúteos |
@@ -232,6 +232,14 @@ Cubre: REQ-F4-28
 - `descansoDe(ejercicioId, clase)` (en `src/catalogo/plantillas.ts`, junto a `CLASES`) devuelve `DESCANSO_PRINCIPAL_CON_BARRA_SEG` (150) si la clase es P y el ejercicio está en `PRINCIPALES_CON_BARRA` (PAR-76); si no, el descanso de la clase. Un principal con barra puesto en un hueco de accesorio conserva los 60 s.
 - `armarSesion` guarda en cada ejercicio el descanso de `descansoDe` y lo usa también para decidir si entra un opcional: con un principal con barra puede quedar afuera un opcional que antes entraba (en la tabla de combinaciones, cerca de 4 % de los ejercicios), nunca un obligatorio. Aplica también a la rutina al azar (DES-F4-08), que usa el mismo armador.
 - Las rutinas ya guardadas no cambian: el descanso es parte de la versión de la rutina, y la persona lo puede editar en la rutina propia.
+
+## DES-F4-10 · Volumen según el nivel
+
+Cubre: REQ-F4-29
+
+- `seriesDe(clase, nivel)` (en `src/domain/plan.ts`, junto a `SERIES_POR_DEFECTO`) devuelve `SERIES_PRINCIPAL_ENTRENADO` (4, PAR-77) si la clase es P y el nivel es intermedio o avanzado; si no, 3. `armarSesion` la usa al agregar y al decidir si entra un opcional, igual que el descanso de DES-F4-09.
+- `tiposPara(dias, nivel)` saca T3b (push, pull y piernas) cuando el nivel es principiante y son 3 días. La rutina al azar (DES-F4-08) y "Elegí tu tipo de rutina" ya usan `tiposPara`, así que no ofrecen T3b a principiantes. `tipoRecomendado` no cambia (T3a para principiante).
+- Las rutinas guardadas no cambian: las series son parte de la versión de la rutina.
 
 ## Checklist
 

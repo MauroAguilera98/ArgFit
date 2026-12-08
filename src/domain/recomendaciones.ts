@@ -1,9 +1,9 @@
-// REQ-F4-08 · REQ-F4-13 · REQ-F3-08 · REQ-F6-05 · REQ-F6-08 · TST-F4-018 · TST-F4-019 · TST-F4-020 · TST-F4-034 · TASK-F4-04
+// REQ-F4-08 · REQ-F4-13 · REQ-F3-08 · REQ-F6-05 · REQ-F6-08 · TST-F4-018 · TST-F4-019 · TST-F4-020 · TST-F4-034 · TASK-F4-04 · REQ-F4-29 · TST-F4-100 · TASK-F4-20
 // Recomendaciones que se recalculan (DES-F4-06): compara la rutina actual con lo que daría el armador y con los filtros de
 // zonas y bloqueos; cada diferencia es una propuesta que la persona acepta o rechaza una por una. Pura y en memoria:
 // con 162 ejercicios corre muy por debajo de 1 s. Solo un bloqueo por dolor cambia la rutina sin aceptación.
 import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
-import type { IdTipo } from "../catalogo/plantillas";
+import { CLASES, type IdTipo } from "../catalogo/plantillas";
 import { calentamientoPropuesto, correspondeCierre } from "./calentamiento";
 import { alternativaPara } from "./disponible";
 import { armarSemana, diasValidos, type PerfilPlan, proponible, tipoRecomendado } from "./plan";
@@ -91,7 +91,15 @@ export function recomendaciones(
   }
   // 2. Ejercicios de una plantilla: cada diferencia con lo que armaría hoy es una propuesta.
   if (tipoIdeal !== null && rutina.origen === "plantilla") {
-    const ideal = armarSemana(tipoIdeal, perfil, bloqueados, { conCierre: correspondeCierre(perfil, tests) });
+    // Con las series de los principales con que se guardó la rutina: el volumen del nivel (PAR-77) no cambia una rutina
+    // guardada ni lleva a proponer otros ejercicios por los minutos que suma (D118).
+    const seriesPrincipal = rutina.dias
+      .flatMap((d) => d.ejercicios)
+      .find((e) => e.repsMin === CLASES.P.repsMin)?.series;
+    const ideal = armarSemana(tipoIdeal, perfil, bloqueados, {
+      conCierre: correspondeCierre(perfil, tests),
+      ...(seriesPrincipal === undefined ? {} : { seriesPrincipal }),
+    });
     // Se compara contra lo que armaría hoy sin los bloqueados, pero la posición que se propone es la de la rutina real.
     rutina.dias.forEach((d, i) => {
       const nuevo = ideal[i]?.ejercicios ?? [];
