@@ -1159,6 +1159,49 @@ describe("importar (DES-D2-04)", () => {
     expect(await db.series.count()).toBe(antes);
   });
 
+  it.each([
+    ["la semana que viene", "2026-12-07"],
+    ["dentro de un mes", "2027-01-04"],
+  ])("TST-F6-063 rechaza el archivo entero si trae una semana de descarga futura: %s", async (_t, lunes) => {
+    const antes = await db.series.count();
+    await expect(importarTexto(db, conDescargas(["2026-11-23", lunes]))).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-FUTURO",
+      tabla: "meta",
+      id: "descargas",
+      campo: "valor",
+    });
+    expect(await db.series.count()).toBe(antes);
+    // La de la semana de la importación (y las pasadas) sí entran.
+    await importarTexto(db, conDescargas(["2026-11-23", "2026-11-30"]));
+    expect(await leerDescargas(db)).toEqual(["2026-11-23", "2026-11-30"]);
+  });
+
+  it.each([
+    ["un texto", "sí"],
+    ["un número", 1],
+    ["un valor nulo", null],
+  ])("TST-F6-063 rechaza el archivo entero si una sesión trae la marca de descarga con %s", async (_t, valor) => {
+    const archivo = clonar();
+    primera(archivo, "sesiones").descarga = valor;
+    const antes = await db.series.count();
+    await expect(importarTexto(db, JSON.stringify(archivo))).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-FORMA",
+      tabla: "sesiones",
+      campo: "descarga",
+    });
+    expect(await db.series.count()).toBe(antes);
+  });
+
+  it("TST-F6-063 una sesión marcada como de descarga se importa con la marca; sin la marca queda normal", async () => {
+    const archivo = clonar();
+    const sesion = primera(archivo, "sesiones");
+    sesion.descarga = true;
+    await importarTexto(db, JSON.stringify(archivo));
+    expect((await db.sesiones.get(String(sesion.id)))?.descarga).toBe(true);
+    await importarTexto(db, JSON.stringify(clonar()));
+    expect("descarga" in ((await db.sesiones.get(String(sesion.id))) ?? {})).toBe(false);
+  });
+
   it("TST-F6-063 un respaldo con una semana de descarga guardada por la app se vuelve a importar", async () => {
     await importarTexto(db, JSON.stringify(clonar()));
     const generacion = await leerGeneracion(db);

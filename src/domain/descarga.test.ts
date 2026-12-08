@@ -14,7 +14,7 @@ import {
 import { sugerirCarga } from "./progresion/sugerirCarga";
 import { diaLogico, sumarDias } from "./tiempo";
 import type { ContextoCarga, EjercicioCarga, EjercicioDeRutina, Pausa, Serie, Sesion } from "./tipos";
-import { xpDeRegistro } from "./xp";
+import { xpDeRegistro, xpTotal } from "./xp";
 
 const local = (a: number, m: number, d: number, h = 12) => new Date(a, m - 1, d, h, 0).getTime();
 /** Miércoles 2/12/2026; la semana en curso abrió el lunes 30/11. */
@@ -31,7 +31,7 @@ function registrar(
   id: string,
   inicio: number,
   defs: Def[],
-  o: { planificadas?: number; min?: number; max?: number; estado?: Sesion["estado"] } = {},
+  o: { planificadas?: number; min?: number; max?: number; estado?: Sesion["estado"]; descarga?: boolean } = {},
 ): Reg {
   const sesion: Sesion = {
     id,
@@ -48,6 +48,7 @@ function registrar(
     chequeoZonas: [],
     cerradaSola: false,
     cargadaDespues: false,
+    ...(o.descarga === undefined ? {} : { descarga: o.descarga }),
   };
   const series = defs.map(
     (d, i): Serie => ({
@@ -86,7 +87,7 @@ const ejercicio: EjercicioCarga = {
   cargaAltaPara: [],
   estandar: 2500,
 };
-const contexto = (descargas?: string[]): ContextoCarga => ({
+const contexto = (): ContextoCarga => ({
   zonasDeclaradas: [],
   modoPrudente: false,
   patrones: { [SENT]: "sentadilla" },
@@ -96,7 +97,6 @@ const contexto = (descargas?: string[]): ContextoCarga => ({
   pesoCorporal: 75,
   marca1RM: null,
   rutina: null,
-  ...(descargas === undefined ? {} : { descargas }),
 });
 
 /** Una sesión hecha el miércoles de cada una de las `n` semanas cerradas anteriores a la actual. */
@@ -181,34 +181,92 @@ describe("semana de descarga: la sesión (PAR-78)", () => {
     );
   });
 
-  it("TST-F6-061 en la semana de descarga la carga sugerida es la misma: no sube aunque la última sesión lo permitiera", () => {
+  it("TST-F6-061 una sesión marcada como de descarga con 2 de 2 series en su foto da la XP de una sesión completa", () => {
+    const marcada = registrar("m", local(2026, 12, 1, 18), series(2, 80, 8), { planificadas: 2, descarga: true });
+    const vacios = { misiones: [], planes: [], pausas: [], maxAhora: 0 };
+    const r = xpTotal({ ...marcada, ...vacios }, AHORA);
+    expect(r.xp).toBe(100);
+    const normal = registrar("n", local(2026, 12, 1, 18), series(3, 80, 8));
+    expect(r.xp).toBe(xpTotal({ ...normal, ...vacios }, AHORA).xp);
+  });
+
+  it("TST-F6-061 mientras se registra una sesión de descarga la carga sugerida es la misma: no sube aunque la última lo permitiera", () => {
     const previa = registrar("previa", local(2026, 11, 27, 18), series(3, 80, 10));
     const sin = sugerirCarga(ejercicio, previa, contexto(), AHORA);
     expect(sin.carga).toBe(8250); // sin descarga subiría
-    const con = sugerirCarga(ejercicio, previa, contexto([SEMANA_ACTUAL]), AHORA);
+    // La sesión de descarga en curso (marcada, todavía sin series): se decide por su marca.
+    const enCurso = registrar("hoy", AHORA, [], { estado: "en curso", planificadas: 2, descarga: true });
+    const con = sugerirCarga(ejercicio, juntar(previa, enCurso), contexto(), AHORA);
     expect(con.carga).toBe(8000);
     expect(con.regla).toBe("descarga");
     expect(con.repsMax).toBe(10);
+    // Una sesión en curso sin la marca (empezada antes de la descarga) es normal: sí sube.
+    const normal = registrar("hoy", AHORA, [], { estado: "en curso", planificadas: 3 });
+    expect(sugerirCarga(ejercicio, juntar(previa, normal), contexto(), AHORA).carga).toBe(8250);
   });
 
-  it("TST-F6-061 en la semana de descarga, una sesión de esta semana al tope tampoco sube la siguiente", () => {
+  it("TST-F6-062 una sesión de descarga retomada después del lunes 04:00 sigue sin subir (se mira la marca, no la semana de ahora)", () => {
+    const previa = registrar("previa", local(2026, 11, 27, 18), series(3, 80, 10));
+    // Empezada el domingo 6/12 a la noche en la descarga y retomada el lunes 7/12 a las 05:00 (otra semana).
+    const domingo = local(2026, 12, 6, 23);
+    const enCurso = registrar("dom", domingo, [{ kg: 80, reps: 10 }], {
+      estado: "en curso",
+      planificadas: 2,
+      descarga: true,
+    });
+    const r = sugerirCarga(ejercicio, juntar(previa, enCurso), contexto(), local(2026, 12, 7, 5));
+    expect(r.carga).toBe(8000);
+    expect(r.regla).toBe("descarga");
+  });
+
+  it("TST-F6-061 en la semana de descarga, una sesión de descarga al tope tampoco sube la siguiente", () => {
     const previa = registrar("previa", local(2026, 11, 27, 18), series(3, 80, 8));
-    const lunes = registrar("lunes", local(2026, 11, 30, 18), series(2, 80, 10), { planificadas: 2 });
-    const r = sugerirCarga(ejercicio, juntar(previa, lunes), contexto([SEMANA_ACTUAL]), AHORA);
+    const lunes = registrar("lunes", local(2026, 11, 30, 18), series(2, 80, 10), { planificadas: 2, descarga: true });
+    const r = sugerirCarga(ejercicio, juntar(previa, lunes), contexto(), AHORA);
+    expect(r.carga).toBe(8000);
+    expect(r.datos.base).toBe(8000);
+  });
+
+  it("TST-F6-062 con la descarga empezada el miércoles, la sesión normal del lunes de esa semana sigue contando", () => {
+    // El lunes 30/11 fue normal (3 de 3 al tope): la suba ganada no se pierde.
+    const lunes = registrar("lunes", local(2026, 11, 30, 18), series(3, 80, 10));
+    const enCurso = registrar("mie", AHORA, [], { estado: "en curso", planificadas: 2, descarga: true });
+    // Durante la sesión de descarga no sube; terminada, la base sale del lunes y la suba vuelve.
+    expect(sugerirCarga(ejercicio, juntar(lunes, enCurso), contexto(), AHORA).carga).toBe(8000);
+    const hecha = registrar("mie", AHORA, series(2, 80, 6), { planificadas: 2, descarga: true });
+    const despues = sugerirCarga(ejercicio, juntar(lunes, hecha), contexto(), local(2026, 12, 7, 9));
+    expect(despues.carga).toBe(8250);
+    expect(despues.datos.base).toBe(8000);
+    // Y una mala sesión normal del lunes sigue contando para la bajada (PAR-36).
+    const mala1 = registrar("mala1", local(2026, 11, 25, 18), series(3, 80, 4));
+    const mala2 = registrar("mala2", local(2026, 11, 30, 18), series(3, 80, 4));
+    const conMalas = juntar(mala1, mala2, hecha);
+    expect(sugerirCarga(ejercicio, conMalas, contexto(), local(2026, 12, 7, 9)).regla).toBe("bajada-mala-sesion");
+  });
+
+  it("TST-F6-062 una sesión con la foto reducida cuenta como de descarga por su marca, aunque su semana no esté guardada", () => {
+    // Escenarios 1 y 2: si llegara a guardarse marcada en una semana normal, 2 de 2 al tope igual no sube.
+    const antes = registrar("antes", local(2026, 11, 27, 18), series(3, 80, 8));
+    const marcada = registrar("m", local(2026, 11, 30, 18), series(2, 80, 10), { planificadas: 2, descarga: true });
+    const r = sugerirCarga(ejercicio, juntar(antes, marcada), contexto(), AHORA);
     expect(r.carga).toBe(8000);
     expect(r.datos.base).toBe(8000);
   });
 });
 
 describe("semana de descarga: la progresión la ignora (REQ-F6-17)", () => {
-  // Semana de descarga: la pasada (23/11). Ahora es la semana siguiente.
+  // Las sesiones marcadas son de la semana de descarga pasada (23/11). Ahora es la semana siguiente.
   const antes = registrar("antes", local(2026, 11, 20, 18), series(3, 80, 8));
 
   it("TST-F6-062 todas las series de la descarga al tope del rango no suben la carga de la semana siguiente", () => {
-    const descarga = registrar("desc", local(2026, 11, 25, 18), series(2, 80, 10), { planificadas: 2 });
+    const descarga = registrar("desc", local(2026, 11, 25, 18), series(2, 80, 10), { planificadas: 2, descarga: true });
     const h = juntar(antes, descarga);
-    expect(sugerirCarga(ejercicio, h, contexto(), AHORA).carga).toBe(8250); // contada como normal, subiría
-    const r = sugerirCarga(ejercicio, h, contexto([SEMANA_PASADA]), AHORA);
+    const comoNormal = juntar(
+      antes,
+      registrar("desc", local(2026, 11, 25, 18), series(2, 80, 10), { planificadas: 2 }),
+    );
+    expect(sugerirCarga(ejercicio, comoNormal, contexto(), AHORA).carga).toBe(8250); // contada como normal, subiría
+    const r = sugerirCarga(ejercicio, h, contexto(), AHORA);
     expect(r.carga).toBe(8000);
     expect(r.regla).toBe("misma-carga");
     // La semana siguiente ya no es de descarga: la regla no la nombra.
@@ -218,20 +276,29 @@ describe("semana de descarga: la progresión la ignora (REQ-F6-17)", () => {
   it("TST-F6-062 una sesión floja de la descarga no baja la carga (no cuenta para las 2 malas sesiones)", () => {
     const buena = registrar("buena", local(2026, 11, 11, 18), series(3, 80, 8));
     const mala = registrar("mala", local(2026, 11, 18, 18), series(3, 80, 4));
-    const floja = registrar("floja", local(2026, 11, 25, 18), series(2, 80, 4), { planificadas: 2 });
-    const h = juntar(buena, mala, floja);
-    expect(sugerirCarga(ejercicio, h, contexto(), AHORA).regla).toBe("bajada-mala-sesion");
-    const r = sugerirCarga(ejercicio, h, contexto([SEMANA_PASADA]), AHORA);
+    const floja = { planificadas: 2 };
+    const normal = juntar(buena, mala, registrar("floja", local(2026, 11, 25, 18), series(2, 80, 4), floja));
+    expect(sugerirCarga(ejercicio, normal, contexto(), AHORA).regla).toBe("bajada-mala-sesion");
+    const h = juntar(
+      buena,
+      mala,
+      registrar("floja", local(2026, 11, 25, 18), series(2, 80, 4), { ...floja, descarga: true }),
+    );
+    const r = sugerirCarga(ejercicio, h, contexto(), AHORA);
     expect(r.carga).toBe(8000);
     expect(r.datos.bajadas.some((b) => b.regla === "bajada-mala-sesion")).toBe(false);
   });
 
   it("TST-F6-062 la semana siguiente vuelve con la carga de antes de la descarga, también como referencia del tope", () => {
     // En la descarga la persona usó menos peso: no cambia la base ni la referencia semanal.
-    const liviana = registrar("liviana", local(2026, 11, 25, 18), series(2, 60, 8), { planificadas: 2 });
-    const h = juntar(antes, liviana);
-    expect(sugerirCarga(ejercicio, h, contexto(), AHORA).carga).toBe(6000);
-    const r = sugerirCarga(ejercicio, h, contexto([SEMANA_PASADA]), AHORA);
+    const liviana = { planificadas: 2 };
+    const normal = juntar(antes, registrar("liviana", local(2026, 11, 25, 18), series(2, 60, 8), liviana));
+    expect(sugerirCarga(ejercicio, normal, contexto(), AHORA).carga).toBe(6000);
+    const h = juntar(
+      antes,
+      registrar("liviana", local(2026, 11, 25, 18), series(2, 60, 8), { ...liviana, descarga: true }),
+    );
+    const r = sugerirCarga(ejercicio, h, contexto(), AHORA);
     expect(r.carga).toBe(8000);
     expect(r.datos.base).toBe(8000);
     expect(r.datos.referencia).toBe(8000);
@@ -239,8 +306,8 @@ describe("semana de descarga: la progresión la ignora (REQ-F6-17)", () => {
 
   it("TST-F6-062 una sesión de descarga cuenta como entrenada: la vuelta no baja la carga por pausa", () => {
     const lejos = registrar("lejos", local(2026, 11, 13, 18), series(3, 80, 8));
-    const descarga = registrar("desc", local(2026, 11, 25, 18), series(2, 80, 8), { planificadas: 2 });
-    const r = sugerirCarga(ejercicio, juntar(lejos, descarga), contexto([SEMANA_PASADA]), AHORA);
+    const descarga = registrar("desc", local(2026, 11, 25, 18), series(2, 80, 8), { planificadas: 2, descarga: true });
+    const r = sugerirCarga(ejercicio, juntar(lejos, descarga), contexto(), AHORA);
     expect(r.carga).toBe(8000);
     expect(r.datos.diasSinEjercicio).toBe(7);
     expect(r.datos.bajadas).toEqual([]);
@@ -248,8 +315,11 @@ describe("semana de descarga: la progresión la ignora (REQ-F6-17)", () => {
 
   it("TST-F6-062 el dolor de una sesión de descarga sigue frenando la suba (PAR-34)", () => {
     const alTope = registrar("tope", local(2026, 11, 20, 18), series(3, 80, 10));
-    const conDolor = registrar("dolor", local(2026, 11, 25, 18), [{ kg: 80, reps: 6, dolor: 5 }], { planificadas: 2 });
-    const r = sugerirCarga(ejercicio, juntar(alTope, conDolor), contexto([SEMANA_PASADA]), AHORA);
+    const conDolor = registrar("dolor", local(2026, 11, 25, 18), [{ kg: 80, reps: 6, dolor: 5 }], {
+      planificadas: 2,
+      descarga: true,
+    });
+    const r = sugerirCarga(ejercicio, juntar(alTope, conDolor), contexto(), AHORA);
     expect(r.carga).toBe(8000);
     expect(r.regla).toBe("freno-dolor");
   });

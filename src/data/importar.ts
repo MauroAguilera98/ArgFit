@@ -4,7 +4,7 @@
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
 import { ZONAS_MOVILIDAD } from "../domain/atributos";
 import { CONFIRMACION_CALENTAMIENTO_ACEPTADO, CONFIRMACION_CALENTAMIENTO_RECHAZADO } from "../domain/calentamiento";
-import { descargasValidas } from "../domain/descarga";
+import { descargasDe, descargasValidas } from "../domain/descarga";
 import { esIdMision } from "../domain/misiones";
 import { ZONA_CODO_MUNECA_ANTERIOR, ZONA_OTRA } from "../domain/progresion/zonas";
 import {
@@ -19,6 +19,7 @@ import {
   ZONA_NINGUNA,
 } from "../domain/puedeEntrenar";
 import { reconstruirPuntajes } from "../domain/puntajes";
+import { semanaDe } from "../domain/tiempo";
 import type { Atributo, Serie } from "../domain/tipos";
 import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
 import { dolorValido, motivosInvalidos } from "../domain/validacion";
@@ -192,6 +193,8 @@ const FORMA_V2: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     chequeoZonas: listaDe(texto),
     cerradaSola: booleano,
     cargadaDespues: booleano,
+    // REQ-F6-17: la marca de una sesión de descarga. Otra cosa que no sea un booleano rechaza el archivo entero.
+    descarga: opcional(booleano),
   },
   series: {
     id: texto,
@@ -760,6 +763,15 @@ export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesP
     if (h.instante > referencia + MARGEN_FUTURO_MS) {
       throw new ErrorImportacion("ARGFIT-D2-FUTURO", { tabla: h.tabla, id: h.id, campo: h.campo });
     }
+  }
+  // DES-D3-09: no hay descargas futuras. Un lunes posterior a la semana de la referencia (con el mismo margen de 1 día que
+  // los hechos) dejaría lista una descarga para después: se rechaza el archivo entero.
+  const semanaTope = semanaDe(referencia + MARGEN_FUTURO_MS);
+  const descargas = descargasDe(
+    (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "descargas")?.valor,
+  );
+  if (descargas.some((lunes) => lunes > semanaTope)) {
+    throw new ErrorImportacion("ARGFIT-D2-FUTURO", { tabla: "meta", id: "descargas", campo: "valor" });
   }
   const maxAhoraHechos = hechos.reduce((m, h) => Math.max(m, h.instante), 0);
   const generacion = numeroDeMeta(datos, "generacion");

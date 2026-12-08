@@ -241,7 +241,6 @@ export function armarFichas(
       marca1RM: clave === undefined ? null : (ultimaMarcas?.valores[clave] ?? null),
       rutina:
         e.vigente === null ? null : { repsMin: it.repsMin, repsMax: it.repsMax, creadaEn: e.vigente.version.creadaEn },
-      descargas: e.descargas,
     };
     // Del historial entran las series del mismo patrón (freno por dolor) y las de ejercicios que la biblioteca no conoce.
     const series = e.series.filter((s) => (patrones[s.ejercicioId] ?? ficha.patron) === ficha.patron);
@@ -340,6 +339,9 @@ async function abandonoDe(base: Base, candado: Candado, sesionId: string): Promi
 // Sesión de fuerza
 // ---------------------------------------------------------------------------------------------------------------
 
+/** La previa se rearmó porque la semana de descarga cambió entre abrirla y tocar "Empezar" (REQ-F6-17). */
+export const AVISO_DESCARGA_CAMBIO = "Cambió tu semana de descarga: revisá las series de hoy y volvé a empezar.";
+
 type Vista =
   | { t: "cargando" }
   | { t: "sinPlan" }
@@ -434,6 +436,8 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
   const cerradaAntes = useRef<Sesion | null>(null);
   const [recarga, setRecarga] = useState(0);
   const [falloDescanso, setFalloDescanso] = useState(false);
+  // REQ-F6-17: la previa se volvió a armar porque cambió la semana de descarga al tocar "Empezar".
+  const [rearmada, setRearmada] = useState(false);
   const candado = candadoDeLaPestana();
   const perfil = estado.perfil;
   const puede = puedeEntrenar(estado.perfil, estado.aptitudes);
@@ -586,6 +590,8 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         diaDeRutina: indice,
         fotoPlan,
         chequeoZonas: chequeoComoTexto(chequeo),
+        // REQ-F6-17: con qué semana se armó la foto. Si al empezar ya no coincide, no se empieza (abajo se rearma).
+        descarga: e.enDescarga,
       });
       // Un reintento 13 h después cierra por abandono la sesión que el primer intento creó: no se abre una sesión cerrada.
       if (r.sesion.estado !== "en curso") {
@@ -606,6 +612,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       setDuena(mia);
       // El aviso de falla se quita recién al abrir la sesión: mientras se reintenta, "Reintentar" queda a la vista y ocupado.
       setFalloAlEmpezar(null);
+      setRearmada(false);
       setVista({
         t: "sesion",
         sesion: r.sesion,
@@ -615,7 +622,16 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         plan,
         ejercicios: e.fichas,
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof ErrorSesion && error.codigo === "ARGFIT-D2-SESION-DESCARGA") {
+        // La semana de descarga empezó, terminó o se canceló desde que se armó la previa: no se creó nada. Se vuelve a
+        // armar con las series que tocan ahora (como con la semana vista de las pausas).
+        setFalloAlEmpezar(null);
+        setRearmada(true);
+        setVista({ t: "cargando" });
+        setRecarga((n) => n + 1);
+        return;
+      }
       // Sin detalle: ni la zona ni el dolor del chequeo van a un mensaje de error.
       setFalloAlEmpezar({ e, indice, chequeo, adaptados });
       setFallas((n) => n + 1);
@@ -676,6 +692,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       <main style={pantalla}>
         <h1>Sesión de hoy: {v.nombre}</h1>
         {v.cerradaSola && <p role="status">{AVISO_CERRADA_SOLA}</p>}
+        {rearmada && <p role="status">{AVISO_DESCARGA_CAMBIO}</p>}
         {v.entorno.enDescarga && <p>Semana de descarga: la mitad de las series, con el mismo peso.</p>}
         <ul style={lista}>
           {v.items.map((i) => (

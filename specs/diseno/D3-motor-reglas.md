@@ -199,7 +199,8 @@ Cubre: REQ-F6-17
 - `ofrecerDescarga(sesiones, pausas, descargas, ahora): boolean`: cuenta hacia atrás las semanas cerradas seguidas con al menos una sesión de fuerza hecha, desde la última descarga o el inicio; una semana en pausa o sin fuerza corta la cuenta; con 6 (PAR-78) y sin descarga en la semana actual, ofrece.
 - La descarga se guarda como la semana (lunes del día lógico) en que se declaró, en el dispositivo y en el respaldo, igual que las pausas; cancelar la saca. Solo la semana actual: no hay descargas futuras ni pasadas.
 - `seriesDeDescarga(series) = ⌈series ÷ 2⌉`. La sesión de hoy se arma con la rutina guardada y, si la semana es de descarga, con esas series; la carga sugerida es la misma que daría `sugerirCarga` sin subir (la de la última sesión válida).
-- `sugerirCarga` ignora las sesiones de una semana de descarga para decidir subas y bajadas (PAR-30, PAR-36) y para la base del tope semanal (PAR-33); el dolor (DES-D3-04) las sigue mirando.
+- La sesión de fuerza que se empieza en descarga queda marcada (`descarga: true`). Al empezar se vuelve a mirar la semana (hora efectiva) dentro de la transacción: si la previa se armó en descarga y la semana ya no lo es, o al revés, no se empieza y la pantalla la vuelve a armar.
+- `sugerirCarga` ignora solo las sesiones marcadas para decidir subas y bajadas (PAR-30, PAR-36) y para la base del tope semanal (PAR-33), y no sube mientras la sesión en curso está marcada; el dolor (DES-D3-04) las sigue mirando y los días sin entrenar (PAR-37) se cuentan desde cualquier sesión. Importar valida la marca y rechaza descargas en semanas futuras.
 - Racha, Disciplina, XP y misiones cuentan la semana como una normal (`[SUPUESTO]` PAR-78).
 
 ## Decisiones para Mauro

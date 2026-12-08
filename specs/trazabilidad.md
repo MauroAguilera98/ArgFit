@@ -619,7 +619,7 @@ Totales: 179 REQ · 101 DES · 536 TST (504 con test en el código) · 155 TASK.
 | TST-F6-042 | REQ-F6-16 | feliz | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
 | TST-F6-043 | REQ-F6-16 | negativo | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
 | TST-F6-061 | REQ-F6-17 | feliz | TASK-D3-13 | src/app/rutasDescarga.test.tsx, src/app/rutasSesion.test.tsx, src/data/progreso.test.ts, src/domain/descarga.test.ts, src/features/plan/descarga.test.tsx |
-| TST-F6-062 | REQ-F6-17 | negativo | TASK-D3-13 | src/domain/descarga.test.ts |
+| TST-F6-062 | REQ-F6-17 | negativo | TASK-D3-13 | src/app/rutasSesion.test.tsx, src/data/progreso.test.ts, src/domain/descarga.test.ts |
 | TST-F6-063 | REQ-F6-17 | negativo | TASK-D3-13 | src/app/rutasDescarga.test.tsx, src/app/rutasSesion.test.tsx, src/data/exportar-importar.test.ts, src/data/progreso.test.ts, src/domain/descarga.test.ts, src/features/plan/descarga.test.tsx |
 | TST-F7-001 | REQ-F7-01 | feliz | TASK-D3-01 | src/domain/xp.test.ts |
 | TST-F7-002 | REQ-F7-01 | negativo | TASK-D3-01 | src/domain/xp.test.ts |

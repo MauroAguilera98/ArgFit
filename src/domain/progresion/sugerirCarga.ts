@@ -1,6 +1,5 @@
 // REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
-import { lunesDe } from "../descarga";
 import { diasEntre, semanaDe } from "../tiempo";
 import type {
   BajadaCarga,
@@ -149,13 +148,13 @@ export function sugerirCarga(
   const estricto = esModoEstricto(ejercicio, contexto, ahora).estricto;
   const topes = estricto ? TOPES.estricto : TOPES.normal;
   const { regs: todos, marcadas } = registros(ejercicio, historial);
-  // DES-D3-09 (PAR-78): las sesiones de una semana de descarga no cuentan para subir, para la bajada por mala sesión ni
-  // para la base y la referencia del tope semanal. Sí cuentan como días entrenados (pausa por ejercicio, PAR-37) y para
-  // el dolor (paso 6, que lee todo el historial). Durante la semana de descarga no se sube.
-  const descargas = new Set(contexto.descargas ?? []);
-  const deDescarga = (r: RegistroEjercicio) => descargas.size > 0 && descargas.has(lunesDe(r.sesion.diaLogico));
-  const regs = todos.filter((r) => !deDescarga(r));
-  const enDescarga = descargas.has(semanaDe(ahora));
+  // DES-D3-09 (PAR-78): las sesiones marcadas como de descarga (empezadas con la foto reducida) no cuentan para subir, para
+  // la bajada por mala sesión ni para la base y la referencia del tope semanal. Se decide por la marca de cada sesión, no
+  // por la semana: así una sesión normal de la misma semana (antes de empezar la descarga) sigue contando, y una empezada
+  // con la foto reducida nunca cuenta como normal. Sí cuentan como días entrenados (pausa por ejercicio, PAR-37) y para el
+  // dolor (paso 6, que lee todo el historial). Mientras se registra una sesión de descarga (la en curso) no se sube.
+  const regs = todos.filter((r) => r.sesion.descarga !== true);
+  const enDescarga = historial.sesiones.some((s) => s.estado === "en curso" && s.descarga === true);
   // Reloj atrasado: `ahora` es anterior al instante de la última sesión (inicio o última serie confirmada).
   let ultimoInstante: number | null = null;
   const verInstante = (t: number) => {

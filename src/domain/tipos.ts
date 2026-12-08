@@ -137,6 +137,11 @@ export type Sesion = {
   chequeoZonas: string[];
   cerradaSola: boolean;
   cargadaDespues: boolean;
+  /**
+   * Sesión de fuerza empezada con la foto de una semana de descarga (REQ-F6-17, DES-D3-09): la mitad de las series. La
+   * progresión la ignora para subir, para la bajada por mala sesión y para el tope semanal. Sin índice; ausente = normal.
+   */
+  descarga?: boolean;
 };
 
 export type Serie = {
@@ -326,11 +331,6 @@ export type ContextoCarga = {
    * los ejercicios de carga alta para esa zona van en modo estricto. Se saca de las series guardadas.
    */
   zonasDolor?: { zona: string; fecha: Instante }[];
-  /**
-   * Semanas de descarga (REQ-F6-17, DES-D3-09), como lunes. Sus sesiones no cuentan para subir, para la bajada por mala
-   * sesión ni para la base del tope semanal; el dolor las sigue mirando. Si la semana de `ahora` es de descarga, no sube.
-   */
-  descargas?: readonly DiaLogico[];
 };
 
 export type ReglaCarga =
