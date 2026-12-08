@@ -1,4 +1,4 @@
-// REQ-F1-10 · REQ-F2-01 · TST-F1-017 · TASK-F2-02
+// REQ-F1-10 · REQ-F2-01 · TST-F1-017 · TASK-F2-02 · TASK-D4-52
 // Estilos compartidos de las pantallas: objetivos táctiles de 44 px como mínimo y 16 px de margen (REQ-F1-10).
 import type { CSSProperties } from "react";
 
@@ -7,6 +7,19 @@ export const boton: CSSProperties = {
   minWidth: 44,
   padding: "8px 16px",
   fontSize: 16,
+  cursor: "pointer",
+};
+
+/** DES-D4-35: "−" y "+" de un campo con número, cuadrados de 44 px con el signo grande; iguales en la ficha y la serie. */
+export const botonPaso: CSSProperties = {
+  flex: "none",
+  minHeight: 44,
+  minWidth: 44,
+  width: 44,
+  padding: 0,
+  fontSize: 24,
+  fontWeight: 700,
+  lineHeight: 1,
   cursor: "pointer",
 };
 

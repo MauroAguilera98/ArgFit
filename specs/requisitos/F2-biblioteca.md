@@ -1,12 +1,12 @@
 ---
-version: 0.13.0
+version: 0.14.0
 ---
 
 # F2 · Biblioteca de ejercicios (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.3.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F2, PAR-31, PAR-38, PAR-43, D9, D11). La lista de ejercicios de abajo es la propuesta para D14.
 
-Changelog: 0.13.0 (2026-12-08) D117: suma 5 ejercicios de fuerza que pedía el informe de contenido (EJ-163 a EJ-167): progresiones sin máquina para pantorrilla, hombro y dominadas, y una carga de un solo lado para el core. La lista pasa a 167 (83 de fuerza). `[SUPUESTO]` zonas de carga alta: tobillo en la elevación a una pierna (igual que la de máquina) y hombro, codo y muñeca en las flexiones en pica (codo va junto con muñeca, como en los fondos). Mauro aceptó los supuestos (2026-12-08: "ok a los supuestos, marcalos"); el press con banda queda sin marca lumbar. 0.12.1 (2026-12-08) D113: codo y muñeca son dos zonas; EJ-002, 032, 052 y 055 llevan las dos etiquetas `[SUPUESTO]` y la cobertura se comprueba sobre 8 zonas. 0.12.0 (2026-12-07) Reforma 6 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F2-15, los filtros de patrón, músculo, equipo y zona quedan plegados en "Más filtros" (TST-F2-038 y 039). 0.11.1 (2026-12-07) D100: Mauro elige la descarga con un botón y todas juntas (deja de ser supuesto). 0.11.0 (2026-12-07) D100 (Mauro): REQ-F2-14 Ilustraciones que se descargan aparte (TST-F2-035 a 037). 0.10.0 (2026-12-07) D99 (Mauro): REQ-F2-13 incluye en la app las ilustraciones de fuente abierta de los demás ejercicios, además de los básicos. 0.9.0 (2026-12-07) D98 (Mauro): REQ-F2-13 Ilustración de fuente abierta en los ejercicios básicos (TST-F2-032 a 034). 0.8.0 (2026-12-07) D79: REQ-F2-12 Biblioteca sin resultados (TST-F2-030 y 031). 0.7.0 (2026-12-07) D76 (Mauro): REQ-F2-03 suma la marca de nivel en la alternativa (TST-F2-028 y 029). 0.6.0 (2026-12-03) D65: REQ-F2-02 con la máquina multiuso (TST-F2-026 y 027) y REQ-F2-06 se muestra como "Aumento de peso". 0.5.0 (2026-12-03) D60: REQ-F2-11 Filtro por tipo con opciones visibles y lista con tipo, zona y equipo (TST-F2-024 y 025). 0.4.0 (2026-12-03) D52, D56 y D58 (alcance 0.16.0): REQ-F2-10 Ilustración de cada ejercicio con TST-F2-021 a 023; las ilustraciones propias dejan de estar fuera de alcance. 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
+Changelog: 0.14.0 (2026-12-08) Pedido de Mauro ("no se entiende bien … que es aumento de peso de tu equipo ni carga minima"): REQ-F2-06 nombra los dos datos del equipo en palabras simples, "Salto de peso" y "Peso más liviano", cada uno con su explicación y un ejemplo (TST-F2-040 y 041). `[SUPUESTO]` los nombres y los ejemplos; reemplaza el nombre de D65. 0.13.0 (2026-12-08) D117: suma 5 ejercicios de fuerza que pedía el informe de contenido (EJ-163 a EJ-167): progresiones sin máquina para pantorrilla, hombro y dominadas, y una carga de un solo lado para el core. La lista pasa a 167 (83 de fuerza). `[SUPUESTO]` zonas de carga alta: tobillo en la elevación a una pierna (igual que la de máquina) y hombro, codo y muñeca en las flexiones en pica (codo va junto con muñeca, como en los fondos). Mauro aceptó los supuestos (2026-12-08: "ok a los supuestos, marcalos"); el press con banda queda sin marca lumbar. 0.12.1 (2026-12-08) D113: codo y muñeca son dos zonas; EJ-002, 032, 052 y 055 llevan las dos etiquetas `[SUPUESTO]` y la cobertura se comprueba sobre 8 zonas. 0.12.0 (2026-12-07) Reforma 6 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F2-15, los filtros de patrón, músculo, equipo y zona quedan plegados en "Más filtros" (TST-F2-038 y 039). 0.11.1 (2026-12-07) D100: Mauro elige la descarga con un botón y todas juntas (deja de ser supuesto). 0.11.0 (2026-12-07) D100 (Mauro): REQ-F2-14 Ilustraciones que se descargan aparte (TST-F2-035 a 037). 0.10.0 (2026-12-07) D99 (Mauro): REQ-F2-13 incluye en la app las ilustraciones de fuente abierta de los demás ejercicios, además de los básicos. 0.9.0 (2026-12-07) D98 (Mauro): REQ-F2-13 Ilustración de fuente abierta en los ejercicios básicos (TST-F2-032 a 034). 0.8.0 (2026-12-07) D79: REQ-F2-12 Biblioteca sin resultados (TST-F2-030 y 031). 0.7.0 (2026-12-07) D76 (Mauro): REQ-F2-03 suma la marca de nivel en la alternativa (TST-F2-028 y 029). 0.6.0 (2026-12-03) D65: REQ-F2-02 con la máquina multiuso (TST-F2-026 y 027) y REQ-F2-06 se muestra como "Aumento de peso". 0.5.0 (2026-12-03) D60: REQ-F2-11 Filtro por tipo con opciones visibles y lista con tipo, zona y equipo (TST-F2-024 y 025). 0.4.0 (2026-12-03) D52, D56 y D58 (alcance 0.16.0): REQ-F2-10 Ilustración de cada ejercicio con TST-F2-021 a 023; las ilustraciones propias dejan de estar fuera de alcance. 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
 
 ## Historias de usuario
 
@@ -297,7 +297,7 @@ Entonces ve las zonas que carga como dato, sin marca de alerta
 
 ### REQ-F2-06 · Paso del equipo editable · Should
 
-EL SISTEMA DEBE permitir cambiar el paso de cada ejercicio entre 0,25 y 5 kg (por ejemplo, si el gimnasio tiene discos chicos); las reglas de F6 usan ese paso. En pantalla se llama "Aumento de peso" (D65).
+EL SISTEMA DEBE permitir cambiar el paso de cada ejercicio entre 0,25 y 5 kg (por ejemplo, si el gimnasio tiene discos chicos); las reglas de F6 usan ese paso. En pantalla se llama "Salto de peso" y la carga mínima del equipo, "Peso más liviano"; cada uno lleva debajo una explicación corta con un ejemplo (`[SUPUESTO]` nombres y ejemplos, pedido de Mauro del 2026-12-08; reemplaza el "Aumento de peso" de D65).
 
 #### TST-F2-012 · feliz
 Dado el press banca con paso de 1,25 kg
@@ -308,6 +308,17 @@ Entonces la próxima subida sugerida usa 0,5 kg
 Dado el mismo ejercicio
 Cuando la persona escribe un paso de 0 o de 10 kg
 Entonces el sistema lo rechaza y muestra el rango válido
+
+#### TST-F2-040 · feliz
+Dada la ficha del press banca en "Tu equipo"
+Cuando la persona la mira
+Entonces cada campo dice qué es con un ejemplo, sin las palabras "aumento de peso" ni "carga mínima"
+Y el "+" y el "−" del peso más liviano lo mueven de a un salto de peso
+
+#### TST-F2-041 · negativo
+Dado un peso más liviano de 1 kg con un salto de 2,5 kg
+Cuando la persona toca "−", o escribe 600 kg y guarda
+Entonces el campo queda en 0 y no baja más, y con 600 kg no se guarda y se muestra "El peso más liviano va de 0 a 500 kg, de a 0,25."
 
 ### REQ-F2-07 · Ejercicio propio · Should
 

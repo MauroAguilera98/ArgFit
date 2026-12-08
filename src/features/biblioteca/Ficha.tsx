@@ -1,5 +1,5 @@
 // REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · TASK-D4-51
-// REQ-F1-10 · TST-F1-069 · TASK-D4-46
+// REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TST-F2-040 · TST-F2-041 · TASK-D4-52
 // Ficha de un ejercicio: cómo se hace, errores, cuándo parar y las zonas que carga (DES-F2-01, DES-F2-02).
 import { lazy, Suspense, useId, useRef, useState } from "react";
 import { Link } from "wouter";
@@ -13,7 +13,7 @@ import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { AjusteEjercicio, Ejercicio } from "../../domain/tipos";
 import { AvisoParar, ListaDeErrores, PasosNumerados } from "../../ui/Explicacion";
 import { MarcaNivel } from "../../ui/MarcaNivel";
-import { boton, campo, pantalla } from "../estilos";
+import { boton, botonPaso, campo, pantalla } from "../estilos";
 import type { PerfilBiblioteca } from "./Biblioteca";
 
 // REQ-F2-10: la ilustración carga aparte (PAR-72); mientras llega, la ficha ya se ve completa.
@@ -31,8 +31,13 @@ type Props = {
   condiciones?: readonly string[];
 };
 
+// DES-D4-35: en vez de "Aumento de peso", la fila dice cómo avanza el ejercicio, en palabras simples.
 const textoPaso = (e: Ejercicio) =>
-  typeof e.paso === "number" ? `${kgTexto(e.paso)} kg` : e.paso === "segundos" ? "por segundos" : "por repeticiones";
+  typeof e.paso === "number"
+    ? `sumando ${kgTexto(e.paso)} kg`
+    : e.paso === "segundos"
+      ? "sumando segundos"
+      : "sumando repeticiones";
 
 export function Ficha({
   ejercicio: e,
@@ -105,12 +110,12 @@ export function Ficha({
         <dd>{e.nivel}</dd>
         <dt>Zonas que carga mucho</dt>
         <dd>{e.cargaAltaPara.length === 0 ? "ninguna" : e.cargaAltaPara.join(", ")}</dd>
-        <dt>Aumento de peso</dt>
+        <dt>Cómo progresa</dt>
         <dd>{textoPaso(e)}</dd>
       </dl>
       {ajuste !== undefined && !retirado && (
         // `key`: al pasar de una ficha a otra (por ejemplo, con el enlace a la alternativa) el formulario arranca de
-        // cero; si no, guardaría el aumento de peso del ejercicio anterior con el id del nuevo.
+        // cero; si no, guardaría el salto de peso del ejercicio anterior con el id del nuevo.
         <PasoEquipo key={e.id} ejercicio={e} ajuste={ajuste.actual} alGuardar={ajuste.alGuardar} />
       )}
       <h2>Cómo se hace</h2>
@@ -132,9 +137,13 @@ type PropsPaso = {
   alGuardar: (ajuste: AjusteEjercicio) => void | Promise<void>;
 };
 
-/** "Paso de tu equipo" (REQ-F2-06): de 0,25 a 5 kg con botones de 44 px, y la carga mínima del equipo (D2). */
+/**
+ * "Tu equipo" (REQ-F2-06, DES-D4-35): el salto de peso (de 0,25 a 5 kg) y el peso más liviano que se puede cargar (D2),
+ * cada uno con su explicación y con "−" y "+" de 44 px. El "+" del peso más liviano suma un salto de peso.
+ */
 export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
   const idPaso = useId();
+  const idMinima = useId();
   const fichaPaso = typeof ejercicio.paso === "number" ? ejercicio.paso : null;
   const [paso, setPaso] = useState(fichaPaso === null ? "" : kgTexto(ajuste?.paso ?? fichaPaso));
   const [minima, setMinima] = useState(kgTexto(ajuste?.cargaMinima ?? ejercicio.cargaMinima));
@@ -150,6 +159,17 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
     if (kg === null) return;
     const nuevo = Math.min(5, Math.max(0.25, Math.round((kg + delta) * 100) / 100));
     setPaso(kgTexto(Math.round(nuevo * 100)));
+    setError(null);
+    setEstado(null);
+  };
+  const moverMinima = (signo: 1 | -1) => {
+    const kg = parsearKg(minima);
+    if (kg === null) return;
+    // Sube o baja de a un salto de peso; si el salto no es válido, de a 0,25 kg.
+    const salto = validarPaso(parsearKg(paso));
+    const delta = (salto.ok ? salto.centesimas / 100 : 0.25) * signo;
+    const nuevo = Math.min(500, Math.max(0, Math.round((kg + delta) * 100) / 100));
+    setMinima(kgTexto(Math.round(nuevo * 100)));
     setError(null);
     setEstado(null);
   };
@@ -182,55 +202,82 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
     }
   }
   return (
-    <section>
+    <section className="tu-equipo">
       <h2>Tu equipo</h2>
+      <p className="texto-suave tu-equipo-intro">
+        Contale a la app qué pesos tenés, así te propone cargas que podés armar.
+      </p>
       {/* DES-D4-33: el rótulo va arriba y "−", el campo y "+" quedan en una fila, sin que el "+" baje solo. */}
       <div className="paso-equipo">
-        <label htmlFor={idPaso}>Aumento de peso de tu equipo (kg)</label>
+        <label htmlFor={idPaso}>Salto de peso (kg)</label>
+        <p id={`${idPaso}-ayuda`} className="ayuda-campo">
+          Lo menos que podés sumar de una vez. Por ejemplo, si tus discos más chicos son de 1,25 kg, uno de cada lado
+          suma 2,5 kg. Cuando te toque subir, la app sube de a este salto.
+        </p>
         <div className="paso-equipo-fila">
-          <button type="button" style={boton} aria-label="Bajar el aumento de peso" onClick={() => mover(-0.25)}>
+          <button type="button" style={botonPaso} aria-label="Bajar el salto de peso" onClick={() => mover(-0.25)}>
             −
           </button>
           <input
             id={idPaso}
             style={{ ...campo, width: 96 }}
             inputMode="decimal"
+            aria-describedby={`${idPaso}-ayuda`}
             value={paso}
             onChange={(e) => {
               setPaso(e.target.value);
               setEstado(null);
             }}
           />
-          <button type="button" style={boton} aria-label="Subir el aumento de peso" onClick={() => mover(0.25)}>
+          <button type="button" style={botonPaso} aria-label="Subir el salto de peso" onClick={() => mover(0.25)}>
             +
           </button>
         </div>
       </div>
-      <label style={{ display: "grid", gap: 4, marginTop: 8 }}>
-        Carga mínima de tu equipo (kg)
-        <input
-          style={{ ...campo, width: 96 }}
-          inputMode="decimal"
-          value={minima}
-          onChange={(e) => {
-            setMinima(e.target.value);
-            setEstado(null);
-          }}
-        />
-      </label>
+      <div className="paso-equipo">
+        <label htmlFor={idMinima}>Peso más liviano (kg)</label>
+        <p id={`${idMinima}-ayuda`} className="ayuda-campo">
+          Lo menos que podés cargar: la barra sola, la mancuerna más chica o la primera placa de la máquina. La app
+          nunca te propone menos.
+        </p>
+        <div className="paso-equipo-fila">
+          <button
+            type="button"
+            style={botonPaso}
+            aria-label="Bajar el peso más liviano"
+            onClick={() => moverMinima(-1)}
+          >
+            −
+          </button>
+          <input
+            id={idMinima}
+            style={{ ...campo, width: 96 }}
+            inputMode="decimal"
+            aria-describedby={`${idMinima}-ayuda`}
+            value={minima}
+            onChange={(e) => {
+              setMinima(e.target.value);
+              setEstado(null);
+            }}
+          />
+          <button type="button" style={botonPaso} aria-label="Subir el peso más liviano" onClick={() => moverMinima(1)}>
+            +
+          </button>
+        </div>
+      </div>
       {error !== null && <p role="alert">{error}</p>}
       {estado === "fallo" && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
       {estado === "guardado" && <p role="status">Guardado</p>}
       {/* Mientras guarda se anuncia ocupado sin `disabled`, para no perder el foco (REQ-F5-16). */}
       <button
-        className="primario"
+        className="primario tu-equipo-guardar"
         type="button"
-        style={{ ...boton, marginTop: 8 }}
+        style={boton}
         aria-disabled={guardando ? "true" : undefined}
         aria-busy={guardando ? "true" : undefined}
         onClick={() => void guardar()}
       >
-        Guardar aumento de peso y carga mínima
+        Guardar mi equipo
       </button>
     </section>
   );

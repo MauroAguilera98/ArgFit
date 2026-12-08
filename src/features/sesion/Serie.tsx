@@ -1,4 +1,4 @@
-// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06 · TASK-D4-52
 // REQ-F1-08 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
 // Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px o más, teclado decimal ("82,5" y "82.5"), validación
 // con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
@@ -11,7 +11,7 @@ import type { BarraDiscos, Centesimas, ModoCarga, Unidad } from "../../domain/ti
 import { cargaEscrita, centesimasALb, PASO_VISTA, parsearCentesimas } from "../../domain/unidades";
 import { RANGOS, validarCargaEscrita } from "../../domain/validacion";
 import { useFocoAtrapado } from "../../ui/foco";
-import { boton } from "../estilos";
+import { boton, botonPaso } from "../estilos";
 import { VentanaDiscos } from "./Discos";
 import { EscalaDolor } from "./Dolor";
 
@@ -154,14 +154,17 @@ const botonPrincipal: CSSProperties = {
   padding: 0,
   minWidth: "var(--serie-paso)",
   minHeight: "var(--serie-paso)",
-  fontSize: 24,
+  fontSize: 28,
+  fontWeight: 700,
+  lineHeight: 1,
 };
 const estiloCampoAngosto: CSSProperties = { ...estiloCampo, padding: "8px 2px" };
 /** En media columna las dos etiquetas son cortas (una línea), así los campos quedan alineados. */
 const etiquetaAngosta: CSSProperties = { display: "block" };
 
 function Campo(p: PropsCampo) {
-  const estiloBoton = p.principal !== undefined ? botonPrincipal : boton;
+  // DES-D4-35: el "−" y el "+" de los campos chicos usan `botonPaso` (mismo tamaño que en la ficha); el de la carga, el suyo.
+  const estiloBoton = p.principal !== undefined ? botonPrincipal : botonPaso;
   const idError = `${p.id}-error`;
   return (
     <div style={{ margin: "8px 0" }} className={p.principal !== undefined ? "serie-principal" : undefined}>

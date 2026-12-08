@@ -79,12 +79,12 @@ test("TST-F1-069 las filas de botones de una misma elección tienen el mismo anc
   await page.goto("/semana");
   await esPareja(page.getByRole("group", { name: "Empieza" }));
 
-  // En la ficha, "−", el campo del aumento de peso y "+" quedan en la misma fila, con la misma separación.
+  // En la ficha, "−", el campo del salto de peso y "+" quedan en la misma fila, con la misma separación.
   await page.goto("/biblioteca/EJ-001");
   const controles = [
-    page.getByRole("button", { name: "Bajar el aumento de peso" }),
-    page.getByLabel("Aumento de peso de tu equipo (kg)"),
-    page.getByRole("button", { name: "Subir el aumento de peso" }),
+    page.getByRole("button", { name: "Bajar el salto de peso" }),
+    page.getByLabel("Salto de peso (kg)"),
+    page.getByRole("button", { name: "Subir el salto de peso" }),
   ];
   const c: Caja[] = [];
   for (const l of controles) {
