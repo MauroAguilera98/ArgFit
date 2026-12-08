@@ -1,0 +1,252 @@
+// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11
+// @vitest-environment jsdom
+// "Importar rutina": la pantalla (revisar, motivos con "Cambiar por…" elegido o "Dejar el original", afuera y días vacíos)
+// y la ruta real sobre una base aislada (se guarda sin volverse el plan activo; lo pausado por dolor se desbloquea antes).
+import "fake-indexeddb/auto";
+import "@testing-library/jest-dom/vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
+import { ImportarRutinaRuta } from "../../app/rutasPlan";
+import { ejercicioPorId } from "../../catalogo/biblioteca";
+import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
+import type { EstadoInicio } from "../../data/inicio";
+import { guardarRutina, leerBloqueados, leerRutinasPropias, leerRutinaVigente } from "../../data/rutinas";
+import { diasPropuestos } from "../../domain/dias";
+import type { PerfilImportar } from "../../domain/importarRutina";
+import { type DiaRutina, MOTIVO_BLOQUEADO } from "../../domain/rutinaPropia";
+import { rutinaATexto } from "../../domain/rutinaTexto";
+import type { EjercicioDeRutina, Perfil } from "../../domain/tipos";
+import { ImportarRutina, type RutinaParaGuardar } from "./ImportarRutina";
+
+afterEach(cleanup);
+
+const ej = (ejercicioId: string, o: Partial<EjercicioDeRutina> = {}): EjercicioDeRutina => ({
+  ejercicioId,
+  series: 3,
+  repsMin: 8,
+  repsMax: 12,
+  descansoSeg: 60,
+  ...o,
+});
+const TORSO_Y_PIERNA: { nombre: string; dias: DiaRutina[] } = {
+  nombre: "Torso y pierna",
+  dias: [
+    {
+      nombre: "Torso A",
+      ejercicios: [ej("EJ-025", { series: 4, repsMin: 6, repsMax: 10, descansoSeg: 150 }), ej("EJ-042")],
+    },
+    { nombre: "Pierna A", ejercicios: [ej("EJ-003", { repsMin: 10, repsMax: 15, descansoSeg: 90 })] },
+    { nombre: "Torso B", ejercicios: [ej("EJ-035"), ej("EJ-047")] },
+    { nombre: "Pierna B", ejercicios: [ej("EJ-058", { repsMin: 20, repsMax: 45 })] },
+  ],
+};
+const unDia = (...ids: string[]) =>
+  rutinaATexto({ nombre: "Pegada", dias: [{ nombre: "Día 1", ejercicios: ids.map((id) => ej(id)) }] });
+
+const GIMNASIO: PerfilImportar = { lugar: "gimnasio", equipo: [], zonasSensibles: ["ninguna"] };
+
+function montar(o: { perfil?: PerfilImportar; bloqueados?: string[]; nombres?: string[] } = {}) {
+  const alGuardar = vi.fn(async (_r: RutinaParaGuardar) => undefined);
+  render(
+    <Router hook={memoryLocation({ path: "/plan/rutinas/importar" }).hook}>
+      <ImportarRutina
+        perfil={o.perfil ?? GIMNASIO}
+        bloqueados={o.bloqueados ?? []}
+        nombresExistentes={o.nombres ?? []}
+        alGuardar={alGuardar}
+      />
+    </Router>,
+  );
+  return alGuardar;
+}
+
+const pegarYRevisar = (texto: string) => {
+  fireEvent.change(screen.getByLabelText("Texto de la rutina"), { target: { value: texto } });
+  fireEvent.click(screen.getByRole("button", { name: "Revisar" }));
+};
+const guardar = async () => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+  });
+};
+
+describe("la pantalla de importar (REQ-F4-31, DES-F4-11)", () => {
+  it("TST-F4-104 muestra la rutina día por día antes de guardar y guarda la misma, sin preguntas", async () => {
+    const alGuardar = montar();
+    pegarYRevisar(rutinaATexto(TORSO_Y_PIERNA));
+    expect(alGuardar).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { level: 2, name: "Torso y pierna" })).toHaveFocus();
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(4);
+    expect(screen.queryByRole("radio")).toBeNull();
+    await guardar();
+    expect(alGuardar).toHaveBeenCalledWith({ nombre: "Torso y pierna", dias: TORSO_Y_PIERNA.dias, desbloquear: [] });
+  });
+
+  it("TST-F4-104 con un nombre repetido se guarda con ' (importada)' y lo dice", async () => {
+    const alGuardar = montar({ nombres: ["Torso y pierna"] });
+    pegarYRevisar(rutinaATexto(TORSO_Y_PIERNA));
+    expect(screen.getByRole("heading", { level: 2, name: "Torso y pierna (importada)" })).toBeInTheDocument();
+    await guardar();
+    expect(alGuardar.mock.calls[0]?.[0].nombre).toBe("Torso y pierna (importada)");
+  });
+
+  it("TST-F4-105 'hola', un texto cortado sin días o 11 series dicen qué está mal y no guardan nada", () => {
+    const alGuardar = montar();
+    for (const malo of [
+      "hola",
+      "ArgFit · rutina v1\nTorso y pierna\n",
+      rutinaATexto(TORSO_Y_PIERNA).replace("4 × 6-10", "11 × 6-10"),
+    ]) {
+      pegarYRevisar(malo);
+      expect(screen.getByRole("alert")).toHaveTextContent(/No se guardó nada/);
+      expect(screen.queryByRole("button", { name: "Guardar rutina" })).toBeNull();
+    }
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F4-106 lumbar y peso muerto: el motivo, 'Cambiar por <alternativa>' elegido y 'Dejar el original'", async () => {
+    const perfil: PerfilImportar = { lugar: "gimnasio", equipo: [], zonasSensibles: ["lumbar"] };
+    const alGuardar = montar({ perfil });
+    pegarYRevisar(unDia("EJ-015", "EJ-025"));
+    const grupo = screen.getByRole("group", { name: /Peso muerto convencional con barra/ });
+    expect(grupo).toHaveTextContent(/carga mucho la zona lumbar, que marcaste como sensible/i);
+    const cambiar = within(grupo).getByRole("radio", { name: /^Cambiar por / });
+    const dejar = within(grupo).getByRole("radio", { name: /^Dejar el original/ });
+    expect(cambiar).toBeChecked();
+    expect(dejar).not.toBeChecked();
+    const alternativa = (cambiar.closest("label")?.textContent ?? "").replace("Cambiar por ", "");
+    await guardar();
+    const cambiada = alGuardar.mock.calls[0]?.[0].dias[0]?.ejercicios.map((e) => e.ejercicioId) ?? [];
+    expect(cambiada).not.toContain("EJ-015");
+    expect(ejercicioPorId(cambiada[0] ?? "")?.nombre).toBe(alternativa);
+    expect(ejercicioPorId(cambiada[0] ?? "")?.cargaAltaPara).not.toContain("lumbar");
+
+    fireEvent.click(dejar);
+    expect(dejar).toBeChecked();
+    expect(cambiar).not.toBeChecked();
+    await guardar();
+    expect(alGuardar.mock.calls[1]?.[0].dias[0]?.ejercicios.map((e) => e.ejercicioId)).toEqual(["EJ-015", "EJ-025"]);
+  });
+
+  it("TST-F4-106 pausado por dolor: si se deja, dice que pasa por el desbloqueo y lo pide al guardar", async () => {
+    const alGuardar = montar({ bloqueados: ["EJ-025"] });
+    pegarYRevisar(unDia("EJ-025"));
+    const grupo = screen.getByRole("group", { name: /Press banca con barra/ });
+    expect(grupo).toHaveTextContent(/dolor/);
+    expect(grupo).toHaveTextContent(MOTIVO_BLOQUEADO);
+    fireEvent.click(within(grupo).getByRole("radio", { name: /^Dejar el original/ }));
+    await guardar();
+    expect(alGuardar.mock.calls[0]?.[0].desbloquear).toEqual(["EJ-025"]);
+  });
+
+  it("TST-F4-107 nombra los ejercicios que quedan afuera, dice qué día quedó vacío y no deja guardar", () => {
+    const alGuardar = montar();
+    pegarYRevisar(
+      "ArgFit · rutina v1\nMía\nDía 1 · Raros\n- Remo en mi máquina · 3 × 8-12 · 60 s [propio]\n- Inventado · 3 × 8-12 · 60 s [EJ-999]\nDía 2 · Bien\n- Press banca con barra · 3 × 8-12 · 60 s [EJ-025]\n",
+    );
+    const nota = screen.getByRole("note");
+    expect(nota).toHaveTextContent("Remo en mi máquina");
+    expect(nota).toHaveTextContent("Inventado");
+    expect(screen.getByRole("alert")).toHaveTextContent(/Raros quedó sin ejercicios/);
+    expect(screen.getByRole("button", { name: "Guardar rutina" })).toBeDisabled();
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+});
+
+describe("la ruta de importar con la base (REQ-F4-31)", () => {
+  const perfil: Perfil = {
+    id: "yo",
+    avisoAceptado: { version: "1", fecha: 1 },
+    edad: 30,
+    objetivo: "fuerza",
+    experiencia: "intermedio",
+    lugar: "gimnasio",
+    equipo: [],
+    diasPorSemana: 3,
+    minutosPorSesion: 60,
+    trabajoSentado: false,
+    zonasSensibles: ["ninguna"],
+    condiciones: ["ninguna"],
+    horaEntrenamiento: "",
+    sexo: "hombre",
+    unidades: "kg",
+  };
+  const estado: EstadoInicio = { aviso: null, perfil, aptitudes: [], respondidas: [], recomendacionVista: null };
+  let base: BaseDePrueba | null = null;
+  afterEach(async () => {
+    if (base !== null) await cerrarBaseDePrueba(base);
+    base = null;
+  });
+
+  async function conPlanActivo(b: BaseDePrueba) {
+    const dias = [{ nombre: "A", ejercicios: [ej("EJ-001"), ej("EJ-039")] }];
+    await guardarRutina(b.db, b.generacion, {
+      rutina: { id: "r-activa", nombre: "Torso y pierna", origen: "propia" },
+      versionId: "v-activa",
+      planId: "p-activa",
+      dias,
+      diasSemana: diasPropuestos(1),
+      ahora: 1_000,
+    });
+  }
+
+  function montarRuta(b: BaseDePrueba) {
+    const ubicacion = memoryLocation({ path: "/plan/rutinas/importar", record: true });
+    render(
+      <Router hook={ubicacion.hook}>
+        <ImportarRutinaRuta base={b} estado={estado} />
+      </Router>,
+    );
+    return ubicacion;
+  }
+
+  it("TST-F4-104 la rutina importada queda en Mis rutinas con los mismos días y el plan activo sigue siendo el de antes", async () => {
+    base = await abrirBaseDePrueba();
+    await conPlanActivo(base);
+    const antes = await leerRutinaVigente(base.db);
+    const ubicacion = montarRuta(base);
+    await screen.findByLabelText("Texto de la rutina");
+    pegarYRevisar(rutinaATexto(TORSO_Y_PIERNA));
+    await guardar();
+    await waitFor(() => expect(ubicacion.history?.at(-1)).toBe("/plan/rutinas"));
+    const guardadas = await leerRutinasPropias(base.db);
+    const nueva = guardadas.find((g) => g.rutina.id !== "r-activa");
+    // Ya había una "Torso y pierna": la importada suma " (importada)".
+    expect(nueva?.rutina.nombre).toBe("Torso y pierna (importada)");
+    expect(nueva?.version.dias).toEqual(TORSO_Y_PIERNA.dias);
+    expect(nueva?.activa).toBe(false);
+    const despues = await leerRutinaVigente(base.db);
+    expect(despues?.plan).toEqual(antes?.plan);
+    expect(despues?.rutina.id).toBe("r-activa");
+  });
+
+  it("TST-F4-104 sin ningún plan todavía, la importada tampoco se vuelve el plan activo", async () => {
+    const b = await abrirBaseDePrueba();
+    base = b;
+    montarRuta(b);
+    await screen.findByLabelText("Texto de la rutina");
+    pegarYRevisar(rutinaATexto(TORSO_Y_PIERNA));
+    await guardar();
+    await waitFor(async () => expect(await leerRutinasPropias(b.db)).toHaveLength(1));
+    expect(await b.db.plan.count()).toBe(0);
+  });
+
+  it("TST-F4-106 dejar un ejercicio pausado por dolor lo desbloquea, como en el creador, y la rutina se guarda", async () => {
+    const b = await abrirBaseDePrueba();
+    base = b;
+    await b.db.bloqueos.put({ id: "b1", ejercicioId: "EJ-025", fecha: 500 });
+    expect(await leerBloqueados(b.db)).toEqual(["EJ-025"]);
+    montarRuta(b);
+    await screen.findByLabelText("Texto de la rutina");
+    pegarYRevisar(unDia("EJ-025", "EJ-001"));
+    const grupo = await screen.findByRole("group", { name: /Press banca con barra/ });
+    fireEvent.click(within(grupo).getByRole("radio", { name: /^Dejar el original/ }));
+    await guardar();
+    await waitFor(async () => expect(await leerRutinasPropias(b.db)).toHaveLength(1));
+    expect(await leerBloqueados(b.db)).toEqual([]);
+    const [guardada] = await leerRutinasPropias(b.db);
+    expect(guardada?.version.dias[0]?.ejercicios.map((e) => e.ejercicioId)).toEqual(["EJ-025", "EJ-001"]);
+  });
+});

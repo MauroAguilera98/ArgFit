@@ -1,3 +1,4 @@
+// REQ-F4-31 · TST-F4-104 · TASK-F4-23
 // REQ-F1-10 · TST-F1-027 · TASK-D4-02 · TASK-D4-14 · DES-D4-03
 // Encabezado con el emblema, navegación inferior de 5 pestañas (DES-D4-03).
 import type { ReactNode } from "react";
@@ -79,6 +80,7 @@ const ALIAS: Readonly<Record<string, string>> = {
   "/perfil": "/personaje",
   "/semana": "/",
   "/plan/rutinas": "/",
+  "/plan/rutinas/importar": "/",
   "/plan/rutina": "/",
 };
 

@@ -1,10 +1,11 @@
-// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13
+// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F4-30 · REQ-F4-31 · TST-F4-102 · TST-F4-104 · TST-F4-106 · TASK-F4-22 · TASK-F4-23 · DES-F4-11
 // Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
-import { Link, useSearch } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
+import { useHistoryState } from "wouter/use-browser-location";
 import { type IdTipo, TIPOS, tipoPorId } from "../catalogo/plantillas";
 import type { ArgFitDb } from "../data/db";
 import type { EstadoInicio } from "../data/inicio";
@@ -34,6 +35,7 @@ import { contarSemana, diasConMovilidadHecha, sesionHecha } from "../domain/sema
 import { diaLogico, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import type { DiaLogico, EjercicioPropio, Perfil, TestFisico } from "../domain/tipos";
 import { pantalla } from "../features/estilos";
+import { ImportarRutina } from "../features/plan/ImportarRutina";
 import { ErrorEmpezar, MisRutinas, TEXTO_SESION_HOY } from "../features/plan/MisRutinas";
 import { MovilidadPerfil } from "../features/plan/MovilidadPerfil";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
@@ -278,14 +280,21 @@ async function empezarDicho(base: Base, e: { rutinaId: string; planId: string; v
  */
 export function MisRutinasRuta({ base }: { base: Base }) {
   const rutinas = useLiveQuery(() => leerRutinasPropias(base.db), [base.db]);
+  // Los propios nombran sus ejercicios en el texto exportado (REQ-F4-30).
+  const propios = useLiveQuery(() => base.db.ejerciciosPropios.toArray(), [base.db]);
+  // La confirmación de una rutina recién importada llega en el estado del historial, no en la URL (REQ-F4-31).
+  const estadoHistorial = useHistoryState<{ importada?: unknown } | null>();
+  const importada = typeof estadoHistorial?.importada === "string" ? estadoHistorial.importada : null;
   // Un id por rutina que se está por empezar: un doble toque o un reintento escribe la misma fila (idempotente).
   const idsEmpezar = useRef(new Map<string, { p: string; v: string }>());
   const idsDuplicar = useRef(new Map<string, { r: string; v: string }>());
   const bloqueados = useLiveQuery(() => leerBloqueados(base.db), [base.db]);
-  if (rutinas === undefined || bloqueados === undefined) return null;
+  if (rutinas === undefined || bloqueados === undefined || propios === undefined) return null;
   return (
     <MisRutinas
       bloqueados={bloqueados}
+      propios={propios}
+      aviso={importada === null ? null : `Se guardó ${importada} en Mis rutinas. Tu plan activo no cambió.`}
       rutinas={rutinas.map((r) => ({
         id: r.rutina.id,
         nombre: r.rutina.nombre,
@@ -313,6 +322,40 @@ export function MisRutinasRuta({ base }: { base: Base }) {
       }}
       // La pantalla ya evita el doble toque: si la rutina no está, otra pestaña la eliminó y se dice (REQ-F4-25).
       alEliminar={(rutinaId) => eliminarRutina(base.db, base.generacion, rutinaId, { exigirExistente: true })}
+    />
+  );
+}
+
+/**
+ * "Importar rutina" (`/plan/rutinas/importar`, REQ-F4-31): guarda la rutina revisada sin volverla el plan activo. Lo que
+ * se deja pausado por dolor pasa antes por el mismo desbloqueo que en el creador (REQ-F6-05). Ids fijados al abrir.
+ */
+export function ImportarRutinaRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
+  const guardadas = useLiveQuery(() => leerRutinasPropias(base.db), [base.db]);
+  const bloqueados = useLiveQuery(() => leerBloqueados(base.db), [base.db]);
+  const ids = useRef({ r: nuevoId("propia"), v: nuevoId("v"), p: nuevoId("p") });
+  const [, navegar] = useLocation();
+  const perfil = estado.perfil;
+  if (perfil === null || guardadas === undefined || bloqueados === undefined) return null;
+  return (
+    <ImportarRutina
+      perfil={perfil}
+      bloqueados={bloqueados}
+      nombresExistentes={guardadas.map((g) => g.rutina.nombre)}
+      alGuardar={async ({ nombre, dias, desbloquear }) => {
+        const ahora = await ahoraEfectiva(base.db);
+        for (const id of desbloquear) await desbloquearEjercicio(base.db, base.generacion, id, ahora);
+        await guardarRutina(base.db, base.generacion, {
+          rutina: { id: ids.current.r, nombre, origen: "propia" },
+          versionId: ids.current.v,
+          planId: ids.current.p,
+          dias,
+          diasSemana: diasPropuestos(dias.length),
+          ahora,
+          activar: false,
+        });
+        navegar("/plan/rutinas", { state: { importada: nombre } });
+      }}
     />
   );
 }

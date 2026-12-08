@@ -1,3 +1,4 @@
+// REQ-F4-31 · TST-F4-104 · TASK-F4-23
 // REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-055 · TST-F4-062 · TST-F4-063 · TASK-F4-10
 // REQ-F4-03 · REQ-F4-07 · REQ-F4-10 · REQ-F4-08 · TST-F4-005 · TST-F4-006 · TST-F4-020 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-023 · TASK-F4-03
@@ -41,8 +42,9 @@ export type EntradaGuardar = {
   /**
    * Aceptar una propuesta (o elegir una plantilla) pide que el plan pase a esta rutina aunque ya exista y no sea la vigente
    * (volver a un tipo de plantilla ya usado). Sin el campo, editar otra rutina no cambia el plan (REQ-F4-23).
+   * `false`: guardarla sin volverla el plan activo aunque sea nueva (una rutina importada, REQ-F4-31).
    */
-  activar?: true;
+  activar?: boolean;
 };
 
 /** Ids con un bloqueo por dolor que ningún desbloqueo posterior levantó (REQ-F6-05). */
@@ -81,7 +83,7 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
       throw new RangeError("ARGFIT-F4-EJERCICIO");
     const bloqueados = await leerBloqueados(db);
     if ([...ids].some((id) => bloqueados.includes(id))) throw new RangeError("ARGFIT-F4-BLOQUEADO");
-    const conPlan = e.activar === true || existente === undefined || (await rutinaDelPlanVigente(db)) === e.rutina.id;
+    const conPlan = e.activar ?? (existente === undefined || (await rutinaDelPlanVigente(db)) === e.rutina.id);
     if (conPlan) {
       if (
         e.diasSemana.length !== e.dias.length ||

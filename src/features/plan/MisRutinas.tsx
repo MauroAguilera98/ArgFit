@@ -1,16 +1,22 @@
+// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · REQ-F4-31 · TST-F4-104 · TASK-F4-23 · DES-F4-11
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-08 · REQ-F4-19 · REQ-F4-21 · TST-F4-054 · TST-F4-055 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
 // Mis rutinas (DES-F4-07): cada rutina propia guardada con su nombre, sus días y hasta 3 grupos principales; la activa va
 // marcada y no ofrece "Empezar". La UI muestra y pide: los grupos salen de `domain/creadorRutina.ts`.
 // Menú de la tarjeta (DES-D4-18): "Duplicar" y, si no es la activa, "Eliminar" con confirmación. Mientras el aviso está
 // abierto el resto de la pantalla queda inerte.
+// "Exportar" (DES-F4-11) arma el texto v1 y ofrece compartirlo o copiarlo; si el dispositivo no deja ninguna de las dos,
+// muestra el texto seleccionado para copiarlo a mano. "Importar rutina" lleva a `/plan/rutinas/importar`.
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { gruposDeRutina } from "../../domain/creadorRutina";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { DiaRutina } from "../../domain/rutinaPropia";
+import { rutinaATexto } from "../../domain/rutinaTexto";
+import type { EjercicioPropio } from "../../domain/tipos";
 import { useFocoAtrapado } from "../../ui/foco";
 import { IconoMasAcciones } from "../../ui/Iconos";
+import { Ventana } from "../../ui/Ventana";
 import { pantalla } from "../estilos";
 
 export type RutinaDeLaLista = { id: string; nombre: string; dias: readonly DiaRutina[]; activa: boolean };
@@ -27,6 +33,30 @@ export class ErrorEmpezar extends Error {
 
 export const TEXTO_SESION_HOY = "Podés empezarla mañana: hoy ya entrenaste con tu plan actual.";
 
+/**
+ * Lo que el dispositivo deja hacer con el texto exportado: `null` si no lo ofrece. `compartir` rechaza con un error de
+ * nombre `AbortError` si la persona cancela.
+ */
+export type Compartir = {
+  compartir: ((texto: string, titulo: string) => Promise<void>) | null;
+  copiar: ((texto: string) => Promise<void>) | null;
+};
+
+/** Compartir y copiar del navegador, si existen (DES-F4-11). */
+export function compartirDelNavegador(nav: Partial<Navigator> | undefined = globalThis.navigator): Compartir {
+  const share = nav?.share;
+  const portapapeles = nav?.clipboard;
+  return {
+    compartir: typeof share === "function" ? (texto, titulo) => share.call(nav, { text: texto, title: titulo }) : null,
+    copiar:
+      portapapeles !== undefined && typeof portapapeles.writeText === "function"
+        ? (texto) => portapapeles.writeText(texto)
+        : null,
+  };
+}
+
+const esCancelacion = (e: unknown): boolean => (e as { name?: unknown } | null)?.name === "AbortError";
+
 type Props = {
   /** Ids bloqueados por dolor (REQ-F6-05): la tarjeta avisa cuántos de la rutina quedan pausados. */
   bloqueados?: readonly string[];
@@ -37,7 +67,15 @@ type Props = {
   alDuplicar: (rutinaId: string) => Promise<string>;
   /** "Eliminar" ya confirmado (REQ-F4-25): solo para una rutina que no es la activa. */
   alEliminar: (rutinaId: string) => Promise<void>;
+  /** Ejercicios propios, para nombrarlos en el texto exportado (REQ-F4-30). */
+  propios?: readonly Pick<EjercicioPropio, "id" | "nombre" | "modo">[];
+  /** Compartir y copiar; por defecto, los del navegador. */
+  compartir?: Compartir;
+  /** Confirmación que llega de otra pantalla (la rutina importada, REQ-F4-31). */
+  aviso?: string | null;
 };
+
+type Exportando = { rutina: RutinaDeLaLista; texto: string; manual: boolean; ocupado: boolean };
 
 export const TEXTO_ELIMINAR = "La rutina se borra. Tus sesiones ya registradas no cambian.";
 /** Eliminar rechazado porque, mientras tanto, la rutina pasó a ser el plan activo (`ARGFIT-F4-RUTINA-ACTIVA`). */
@@ -56,13 +94,24 @@ function rechazoDeEliminar(error: unknown): { texto: string; cerrar: boolean } {
 export const MAX_GRUPOS_TARJETA = 3;
 export const rutaEditar = (id: string) => `/plan/rutina?id=${encodeURIComponent(id)}`;
 
-export function MisRutinas({ rutinas, alEmpezar, alDuplicar, alEliminar, bloqueados = [] }: Props) {
+export function MisRutinas({
+  rutinas,
+  alEmpezar,
+  alDuplicar,
+  alEliminar,
+  bloqueados = [],
+  propios = [],
+  compartir: dispositivo,
+  aviso = null,
+}: Props) {
   // Una sola escritura a la vez (empezar, duplicar o eliminar): "Empezar" y "Eliminar rutina" se deshabilitan y un
   // segundo pedido mientras tanto no hace nada. "Más acciones" sigue habilitado para que el foco pueda volver a él.
   // El ref corta un doble clic que llega antes de que React vuelva a pintar (los dos clics ven `ocupado === null`).
   const [ocupado, setOcupado] = useState<string | null>(null);
   const ocupadoRef = useRef<string | null>(null);
-  const [listo, setListo] = useState<string | null>(null);
+  const [listo, setListo] = useState<string | null>(aviso);
+  const [exportando, setExportando] = useState<Exportando | null>(null);
+  const textoManual = useRef<HTMLTextAreaElement>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [eliminando, setEliminando] = useState<RutinaDeLaLista | null>(null);
@@ -106,6 +155,54 @@ export function MisRutinas({ rutinas, alEmpezar, alDuplicar, alEliminar, bloquea
     setFallo(TEXTO_YA_NO_EXISTE);
     setFocoA({ a: "titulo" });
   }, [sigue, ocupado]);
+
+  // El texto para copiar a mano aparece todo seleccionado (DES-F4-11).
+  const manual = exportando?.manual === true;
+  useEffect(() => {
+    if (manual) textoManual.current?.select();
+  }, [manual]);
+
+  function abrirExportar(r: RutinaDeLaLista) {
+    setMenu(null);
+    setFallo(null);
+    setListo(null);
+    const medios = dispositivo ?? compartirDelNavegador();
+    const texto = rutinaATexto({ nombre: r.nombre, dias: r.dias }, propios);
+    // Sin compartir ni copiar, directo al texto para seleccionarlo a mano (TST-F4-103).
+    setExportando({ rutina: r, texto, manual: medios.compartir === null && medios.copiar === null, ocupado: false });
+  }
+
+  function cerrarExportar(confirmacion: string | null) {
+    const id = exportando?.rutina.id;
+    setExportando(null);
+    if (confirmacion !== null) setListo(confirmacion);
+    if (id !== undefined) setFocoA({ a: "boton", id });
+  }
+
+  /** Compartir o copiar. Si compartir falla (sin cancelar) se intenta copiar; si copiar falla, el texto a mano. */
+  async function entregar(como: "compartir" | "copiar") {
+    if (exportando === null || exportando.ocupado) return;
+    const { rutina, texto } = exportando;
+    const medios = dispositivo ?? compartirDelNavegador();
+    setExportando({ ...exportando, ocupado: true });
+    if (como === "compartir" && medios.compartir !== null) {
+      try {
+        await medios.compartir(texto, rutina.nombre);
+        return cerrarExportar(`Compartiste ${rutina.nombre}.`);
+      } catch (e) {
+        if (esCancelacion(e)) return setExportando({ ...exportando, ocupado: false });
+      }
+    }
+    if (medios.copiar !== null) {
+      try {
+        await medios.copiar(texto);
+        return cerrarExportar(`Copiaste ${rutina.nombre}: pegalo donde quieras.`);
+      } catch {
+        // Sin permiso para copiar: queda el texto para seleccionarlo a mano.
+      }
+    }
+    setExportando({ ...exportando, manual: true, ocupado: false });
+  }
 
   /** Marca la escritura en curso; `false` si ya había otra (un doble clic o un toque en otra tarjeta). */
   function tomar(id: string): boolean {
@@ -302,6 +399,15 @@ export function MisRutinas({ rutinas, alEmpezar, alDuplicar, alEliminar, bloquea
                           >
                             Duplicar
                           </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            tabIndex={-1}
+                            className="menu-acciones-item"
+                            onClick={() => abrirExportar(r)}
+                          >
+                            Exportar
+                          </button>
                           {!r.activa && (
                             <button
                               type="button"
@@ -372,6 +478,50 @@ export function MisRutinas({ rutinas, alEmpezar, alDuplicar, alEliminar, bloquea
             </Link>
           </p>
         </>
+      )}
+      <p inert={inerte}>
+        <Link href="/plan/rutinas/importar" className="boton-enlace">
+          Importar rutina
+        </Link>
+      </p>
+      {exportando !== null && (
+        <Ventana idTitulo="exportar-titulo">
+          <h2 id="exportar-titulo">Exportar {exportando.rutina.nombre}</h2>
+          {exportando.manual ? (
+            <>
+              <p>No pudimos copiarlo ni compartirlo: seleccioná el texto y copialo a mano.</p>
+              <label className="creador-campo">
+                Texto de la rutina
+                <textarea ref={textoManual} className="campo-ancho" readOnly rows={10} value={exportando.texto} />
+              </label>
+            </>
+          ) : (
+            <p>
+              Mandá la rutina como texto. No lleva tus datos: ni zonas, ni cargas, ni dolor. Quien la reciba la importa
+              en Mis rutinas.
+            </p>
+          )}
+          <p className="tarjeta-rutina-acciones">
+            {!exportando.manual && (dispositivo ?? compartirDelNavegador()).compartir !== null && (
+              <button
+                type="button"
+                className="primario"
+                disabled={exportando.ocupado}
+                onClick={() => void entregar("compartir")}
+              >
+                Compartir
+              </button>
+            )}
+            {!exportando.manual && (dispositivo ?? compartirDelNavegador()).copiar !== null && (
+              <button type="button" disabled={exportando.ocupado} onClick={() => void entregar("copiar")}>
+                Copiar
+              </button>
+            )}
+            <button type="button" disabled={exportando.ocupado} onClick={() => cerrarExportar(null)}>
+              Cerrar
+            </button>
+          </p>
+        </Ventana>
       )}
       {listo !== null && <p role="status">{listo}</p>}
       {fallo !== null && (
