@@ -1,4 +1,4 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -374,6 +374,7 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
 
 describe("temporizador de descanso (REQ-F5-12)", () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     vi.setSystemTime(new Date(2026, 11, 2, 12, 0));
   });
@@ -384,13 +385,42 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
     const avisar = vi.fn();
     render(<Descanso segundos={90} avisar={avisar} />);
     expect(screen.getByText("1:30")).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText(/Avisarme con vibración/));
+    fireEvent.click(screen.getByLabelText(/Avisarme al terminar/));
     pasar(45_000);
     expect(screen.getByText("0:45")).toBeInTheDocument();
     pasar(45_000);
     expect(screen.getByText("0:00")).toBeInTheDocument();
     expect(avisar).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/Terminó el descanso/)).toBeInTheDocument();
+  });
+
+  it("TST-F5-065 el aviso activado sigue activado en el descanso siguiente y suena sin volver a tildarlo", () => {
+    const avisar = vi.fn();
+    const { rerender } = render(<Descanso key={1} segundos={30} avisar={avisar} />);
+    fireEvent.click(screen.getByLabelText(/Avisarme al terminar/));
+    rerender(<Descanso key={2} segundos={30} avisar={avisar} />);
+    expect(screen.getByLabelText(/Avisarme al terminar/)).toBeChecked();
+    pasar(31_000);
+    expect(avisar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F5-065 sacar el tilde también se recuerda: el descanso siguiente no avisa", () => {
+    const avisar = vi.fn();
+    const { rerender } = render(<Descanso key={1} segundos={30} avisar={avisar} />);
+    const tilde = screen.getByLabelText(/Avisarme al terminar/);
+    fireEvent.click(tilde);
+    fireEvent.click(tilde);
+    rerender(<Descanso key={2} segundos={30} avisar={avisar} />);
+    expect(screen.getByLabelText(/Avisarme al terminar/)).not.toBeChecked();
+    pasar(31_000);
+    expect(avisar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F5-065 sin vibración en el dispositivo (Safari en iPhone) el aviso dice que es con sonido", () => {
+    // jsdom no trae vibración: es el caso de Safari en iPhone.
+    expect(typeof navigator.vibrate).not.toBe("function");
+    render(<Descanso segundos={30} />);
+    expect(screen.getByLabelText("Avisarme al terminar (sonido)")).toBeInTheDocument();
   });
 
   it("TST-F5-025 sin activar el aviso no vibra ni suena", () => {
@@ -422,7 +452,7 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
   it("TST-F5-040 'Pausar' detiene la cuenta, no suena el aviso en pausa y 'Seguir' la sigue desde ahí", () => {
     const avisar = vi.fn();
     render(<Descanso segundos={90} avisar={avisar} />);
-    fireEvent.click(screen.getByLabelText(/Avisarme con vibración/));
+    fireEvent.click(screen.getByLabelText(/Avisarme al terminar/));
     pasar(30_000);
     expect(screen.getByText("1:00")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Pausar" }));

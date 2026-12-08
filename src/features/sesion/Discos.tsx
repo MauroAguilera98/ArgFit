@@ -1,4 +1,4 @@
-// REQ-F5-24 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TASK-F5-14 · DES-F5-06
+// REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06
 // "¿Qué discos pongo?" (DES-F5-06): ventana emergente que solo muestra la barra y los discos de cada lado para la carga
 // escrita. No escribe en el campo ni en la base. La cuenta la hace `discosPorLado` (domain/discos.ts).
 import { useId } from "react";

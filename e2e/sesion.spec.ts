@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04
+// REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04 · REQ-F5-22 · TST-F5-068 · TASK-F5-14
 import { expect, test } from "@playwright/test";
 import { BIBLIOTECA } from "../src/catalogo/biblioteca";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
@@ -76,4 +76,22 @@ test("TST-F5-014 TST-F5-015 con una sesión real, dos pestañas: una registra y 
   await b.getByRole("button", { name: "Hecha" }).first().click();
   await expect(b.getByText(/^Serie 2: /)).toBeVisible();
   await expect(page.getByText(/^Serie 2: /)).toBeVisible();
+});
+
+test("TST-F5-068 el dolor va al lado de 'Hecha' y, con la escala abierta, los números quedan antes de 'Hecha' en pantalla", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.getByRole("link", { name: "Empezar sesión" }).click();
+  await page.getByRole("button", { name: "Empezar" }).click();
+  const dolor = page.getByRole("button", { name: /^Marcar dolor/ }).first();
+  const hecha = page.getByRole("button", { name: "Hecha" }).first();
+  const [d, h] = [await dolor.boundingBox(), await hecha.boundingBox()];
+  // Cerrada: una sola fila.
+  expect(Math.abs((d?.y ?? 0) - (h?.y ?? 100))).toBeLessThan(4);
+  await dolor.click();
+  const diez = await page.getByRole("button", { name: "Dolor 10" }).boundingBox();
+  const hechaAbierta = await hecha.boundingBox();
+  // Abierta: el orden en pantalla es el del teclado (dolor, números, "Hecha").
+  expect((hechaAbierta?.y ?? 0) > (diez?.y ?? 0)).toBe(true);
 });
