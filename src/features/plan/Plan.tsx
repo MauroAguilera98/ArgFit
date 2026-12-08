@@ -280,8 +280,10 @@ export function pasoSiguiente(
   personajeYaVisto = false,
 ): { href: string; texto: string } | null {
   if (!hayPlan) return null;
+  // Con sesión hoy sin terminar, la tarjeta de hoy ya tiene "Empezar sesión" o "Retomar la sesión de hoy": el pie no lo
+  // repite (pedido de Mauro, 2026-12-08). En un día sin sesión en el plan, una sesión en curso solo se retoma desde acá.
+  if (hayHoy && sesionHoy !== "terminada") return null;
   if (sesionHoy === "en curso") return { href: "/sesion", texto: "Seguir: retomar la sesión de hoy" };
-  if (hayHoy && sesionHoy === null) return { href: "/sesion", texto: "Seguir: empezar a entrenar" };
   if (!hayTests) return { href: "/evaluacion", texto: "Seguir: hacer el test de movilidad y postura" };
   // Con el personaje ya visto no queda un paso que ofrecer: el botón no aparece (D85).
   if (personajeYaVisto) return null;

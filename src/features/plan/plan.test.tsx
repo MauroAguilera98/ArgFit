@@ -192,9 +192,11 @@ describe("siguiente paso (REQ-F4-15)", () => {
     expect(screen.getByRole("link", { name: /Seguir: hacer el test/ })).toHaveAttribute("href", "/evaluacion");
   });
 
-  it("TST-F4-040 con sesión hoy, 'Seguir' lleva a la sesión de hoy; con tests y descanso, al personaje", () => {
+  it("TST-F4-040 con sesión hoy sin empezar, la sesión se abre con 'Empezar sesión' y el pie no lo repite con 'Seguir'; con tests y descanso, 'Seguir' lleva al personaje", () => {
     verPlan(datos());
-    expect(screen.getByRole("link", { name: /Seguir: empezar a entrenar/ })).toHaveAttribute("href", "/sesion");
+    expect(screen.getByRole("link", { name: "Empezar sesión" })).toHaveAttribute("href", "/sesion");
+    expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
+    expect(pasoSiguiente(true, true, false, null)).toBeNull();
     expect(pasoSiguiente(true, false, true)?.href).toBe("/personaje");
   });
 
@@ -213,14 +215,21 @@ describe("después de entrenar (REQ-F4-16)", () => {
     expect(screen.getByRole("link", { name: /Seguir: hacer el test/ })).toHaveAttribute("href", "/evaluacion");
   });
 
-  it("TST-F4-043 con la sesión de hoy en curso, 'Seguir' la retoma", () => {
+  it("TST-F4-043 con la sesión de hoy en curso, 'Retomar la sesión de hoy' la retoma y el pie no lo repite; en un día sin sesión en el plan, la retoma 'Seguir'", () => {
     verPlan(datos({ sesionDeHoy: "en curso" }));
-    expect(screen.getByRole("link", { name: "Seguir: retomar la sesión de hoy" })).toHaveAttribute("href", "/sesion");
+    expect(screen.getAllByRole("link", { name: /etomar la sesión de hoy/ })).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Retomar la sesión de hoy" })).toHaveAttribute("href", "/sesion");
+    expect(pasoSiguiente(true, true, true, "en curso")).toBeNull();
+    expect(pasoSiguiente(true, false, true, "en curso")).toEqual({
+      href: "/sesion",
+      texto: "Seguir: retomar la sesión de hoy",
+    });
   });
 
   it("TST-F4-044 una sesión de hoy sin empezar sigue ofreciendo empezar; terminada, nunca", () => {
-    expect(pasoSiguiente(true, true, true, null)?.texto).toBe("Seguir: empezar a entrenar");
+    verPlan(datos());
+    expect(screen.getByRole("link", { name: "Empezar sesión" })).toBeInTheDocument();
+    cleanup();
     expect(pasoSiguiente(true, true, true, "terminada")?.href).toBe("/personaje");
     expect(pasoSiguiente(true, true, false, "terminada")?.href).toBe("/evaluacion");
   });
@@ -643,12 +652,12 @@ describe("Seguir con el personaje ya visto (REQ-F4-15, D85)", () => {
     expect(pasoSiguiente(true, false, true, null, true)).toBeNull();
   });
 
-  it("TST-F4-087 sin haber visto el personaje, 'Seguir' lo ofrece; con sesión pendiente o sin test sigue ofreciendo eso primero", () => {
+  it("TST-F4-087 sin haber visto el personaje, 'Seguir' lo ofrece; sin test ofrece eso primero y con sesión pendiente no aparece", () => {
     expect(pasoSiguiente(true, false, true, null, false)).toEqual({
       href: "/personaje",
       texto: "Seguir: ver mi personaje",
     });
-    expect(pasoSiguiente(true, true, true, null, true)?.href).toBe("/sesion");
+    expect(pasoSiguiente(true, true, true, null, true)).toBeNull();
     expect(pasoSiguiente(true, false, false, null, true)?.href).toBe("/evaluacion");
   });
 });
