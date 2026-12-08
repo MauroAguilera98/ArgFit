@@ -384,10 +384,12 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guardar movilidad y postura" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_GUARDAR_DIAS);
     expect(botonPanel()).toHaveAttribute("aria-expanded", "true");
-    expect(botonPanel()).toHaveTextContent("· sin días");
     expect(within(caja).getByLabelText("lunes")).toBeChecked();
     expect(within(caja).getByLabelText("sábado")).toBeChecked();
     expect(screen.queryByText("Días de movilidad y postura guardados.")).toBeNull();
+    // Abierto el título no repite los días (REQ-F4-32 aplicado a movilidad); al cerrar sigue con los de antes.
+    fireEvent.click(botonPanel());
+    expect(botonPanel()).toHaveTextContent("· sin días");
   });
 
   it("TST-F4-074 hay 24 px de espacio entre las sesiones y 'Guardar días de la rutina'", () => {
@@ -416,6 +418,31 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     cleanup();
     verMov(conDos({ ...planDos, diasMovilidad: [] }));
     expect(sesionesMovilidad()).toHaveLength(0);
+  });
+
+  it("TST-F4-111 los días de movilidad son tarjetas que se marcan al tocarlas y, abierto, el título no repite los días", () => {
+    verMov(conDos({ ...planDos, diasMovilidad: [2] }));
+    expect(botonPanel()).toHaveTextContent("Días de movilidad y postura · martes");
+    const caja = abrirPanel();
+    expect(botonPanel()).toHaveTextContent(/^Días de movilidad y postura$/);
+    const martes = within(caja).getByLabelText("martes");
+    const tarjeta = martes.closest("label") as HTMLElement;
+    expect(tarjeta).toHaveClass("tarjeta", "dias-movilidad-dia");
+    expect(tarjeta.querySelector(".dias-movilidad-marca svg")).not.toBeNull();
+    const sabado = within(caja).getByLabelText("sábado");
+    expect((sabado.closest("label") as HTMLElement).querySelector(".dias-movilidad-marca svg")).toBeNull();
+    fireEvent.click(sabado);
+    expect(sabado).toBeChecked();
+    expect((sabado.closest("label") as HTMLElement).querySelector(".dias-movilidad-marca svg")).not.toBeNull();
+    expect(css).toMatch(/label\.dias-movilidad-dia\s*\{[^}]*min-height:\s*44px/);
+  });
+
+  it("TST-F4-112 sin días de movilidad, ninguna tarjeta lleva tilde y cerrado dice 'sin días'", () => {
+    verMov(conDos({ ...planDos, diasMovilidad: [] }));
+    expect(botonPanel()).toHaveTextContent("Días de movilidad y postura · sin días");
+    const caja = abrirPanel();
+    expect(caja.querySelectorAll(".dias-movilidad-marca svg")).toHaveLength(0);
+    expect(within(caja).getAllByRole("checkbox")).toHaveLength(7);
   });
 
   it("si el guardado falla se avisa", async () => {

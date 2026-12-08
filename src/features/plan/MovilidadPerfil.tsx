@@ -1,11 +1,11 @@
-// REQ-F4-11 · REQ-F4-24 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TST-F4-074 · TST-F4-075 · TST-F4-078 · TASK-F4-13 · DES-D4-29
+// REQ-F4-11 · REQ-F4-24 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TST-F4-074 · TST-F4-075 · TST-F4-078 · TASK-F4-13 · DES-D4-29 · TST-F4-111 · TST-F4-112 · TASK-F4-25
 // Movilidad y postura (opcional) en Mi perfil (D103): los días propios, lo que trae cada día y la sesión de movilidad. Sale del plan.
 import { useId, useState } from "react";
 import { armarBloqueMovilidad, armarSesionMovilidad } from "../../domain/calentamiento";
 import { diasDeMovilidadDelPlan, NOMBRES_DIA, validarDiasMovilidad } from "../../domain/dias";
 import { minutosDe } from "../../domain/plan";
 import { Atajo } from "../../ui/Atajo";
-import { IconoChevronAbajo, IconoPersona } from "../../ui/Iconos";
+import { IconoChevronAbajo, IconoPersona, IconoTilde } from "../../ui/Iconos";
 import { boton, lista, pantalla } from "../estilos";
 import { MENSAJE_GUARDAR_DIAS, resumenDias } from "./DiasRutina";
 import type { DatosPlan, ServiciosPlan } from "./Plan";
@@ -87,22 +87,23 @@ function Panel({
             aria-controls={idPanel}
             onClick={() => setAbierto((a) => !a)}
           >
-            <span>Días de movilidad y postura · {resumenDias(guardados)}</span>
+            <span>
+              Días de movilidad y postura
+              {/* Igual que "Días de tu rutina" (REQ-F4-32): abierto, los días ya están en las tarjetas. */}
+              {!abierto && <span className="panel-atributo-estado"> · {resumenDias(guardados)}</span>}
+            </span>
             <IconoChevronAbajo />
           </button>
         </h3>
         <section id={idPanel} aria-labelledby={idBoton} hidden={!abierto} className="panel-cuerpo">
           <p>Podés repetir los días de tus sesiones de fuerza.</p>
-          <fieldset className="panel-dias">
+          <fieldset className="panel-dias dias-movilidad">
             <legend className="solo-lector">Días de movilidad y postura</legend>
+            {/* Cada día es una tarjeta como las sesiones de "Días de tu rutina" (REQ-F4-11, DES-F4-12). */}
             {NOMBRES_DIA.map((nombre, i) => (
-              <label
-                key={nombre}
-                style={{ display: "inline-flex", gap: 8, alignItems: "center", minHeight: 44, marginRight: 16 }}
-              >
+              <label key={nombre} className="tarjeta dias-sesion dias-movilidad-dia">
                 <input
                   type="checkbox"
-                  style={{ width: 24, height: 24 }}
                   checked={movilidad.includes(i + 1)}
                   onChange={() => {
                     alternar(i + 1);
@@ -110,7 +111,10 @@ function Panel({
                     setAviso(null);
                   }}
                 />
-                {nombre}
+                <span className="dias-sesion-numero dias-movilidad-marca" aria-hidden="true">
+                  {movilidad.includes(i + 1) ? <IconoTilde /> : null}
+                </span>
+                <span className="dias-sesion-nombre">{nombre}</span>
               </label>
             ))}
           </fieldset>
