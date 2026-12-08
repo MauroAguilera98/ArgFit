@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14
 // @vitest-environment jsdom
 // La tarjeta de la semana de descarga cableada con una base aislada: la oferta, empezar y cancelar escriben de verdad.
 import "fake-indexeddb/auto";
@@ -111,6 +111,36 @@ describe("tarjeta de la semana de descarga (REQ-F6-17)", () => {
     fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }));
     await screen.findByRole("region", { name: "Estás en semana de descarga" });
     expect(await leerDescargas(db)).toEqual([SEMANA_ACTUAL]);
+  });
+
+  it("TST-F6-065 con una sesión de fuerza ya hecha esta semana, empezarla pide confirmar y después no se puede cancelar", async () => {
+    await semanasConFuerza(1);
+    await db.sesiones.put({
+      id: "lunes",
+      tipo: "fuerza",
+      diaLogico: SEMANA_ACTUAL,
+      inicio: AHORA - 2 * 86_400_000,
+      fin: AHORA - 2 * 86_400_000 + 3_600_000,
+      creadaEn: AHORA - 2 * 86_400_000,
+      estado: "completa",
+      versionRutinaId: "v1",
+      diaDeRutina: 0,
+      fotoPlan: [{ ejercicioId: "EJ-001", series: 3, repsMin: 6, repsMax: 10 }],
+      marcasHecho: [],
+      chequeoZonas: [],
+      cerradaSola: false,
+      cargadaDespues: false,
+    });
+    render(<Envoltorio lugar="semana" />);
+    const tarjeta = await screen.findByRole("region", { name: "Semana de descarga" });
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }));
+    const aviso = within(tarjeta).getByRole("alertdialog");
+    expect(aviso).toHaveTextContent(/esta semana ya no se va a poder cancelar/);
+    expect(await leerDescargas(db)).toEqual([]);
+    fireEvent.click(within(aviso).getByRole("button", { name: "Empezar igual" }));
+    const enCurso = await screen.findByRole("region", { name: "Estás en semana de descarga" });
+    expect(await leerDescargas(db)).toEqual([SEMANA_ACTUAL]);
+    expect(within(enCurso).queryByRole("button")).toBeNull();
   });
 
   it("TST-F6-063 con una sesión de fuerza ya hecha en la descarga no se ofrece cancelar", async () => {

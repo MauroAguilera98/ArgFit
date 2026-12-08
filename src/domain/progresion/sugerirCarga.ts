@@ -1,4 +1,4 @@
-// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13
+// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TST-F6-064 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TASK-D3-14
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
 import { diasEntre, semanaDe } from "../tiempo";
 import type {
@@ -152,7 +152,8 @@ export function sugerirCarga(
   // DES-D3-09 (PAR-78): las sesiones marcadas como de descarga (empezadas con la foto reducida) cuentan como cualquier
   // otra: dan la base con su carga real, los días entrenados, la referencia semanal y entran en las bajadas y el dolor.
   // Solo dos excepciones, por la marca de cada sesión y no por la semana: nunca habilitan una suba (`cumple`) y nunca
-  // cuentan como sesión mala (`esMala`). Mientras se registra una sesión de descarga (la en curso) no se sube.
+  // cuentan como sesión mala (`esMala`); para buscar las dos malas seguidas se saltean (`dosMalasEn`, D121). Mientras se
+  // registra una sesión de descarga (la en curso) no se sube.
   const { regs, marcadas } = registros(ejercicio, historial);
   // `contexto.enDescarga`: la semana actual es de descarga aunque no haya una sesión marcada en curso (la previa, o el
   // resumen al terminar una sesión de descarga): tampoco se sube.
@@ -235,8 +236,16 @@ export function sugerirCarga(
   // PAR-36: una sesión marcada como de descarga nunca cuenta como mala (DES-D3-09).
   const esMala = (r: RegistroEjercicio) =>
     r.sesion.descarga !== true && esMalaSesion(r.trabajo, r.rango?.min ?? null, ejercicio.modo);
-  const ultimasDos = regs.slice(-2);
-  const dosMalas = ultimasDos.length === 2 && ultimasDos.every(esMala);
+  // D121: para las dos últimas se saltean las sesiones de descarga (mala → descarga → mala baja), pero solo si la última
+  // es normal. Si la última es de descarga no hay bajada por mala sesión: si las dos normales de antes eran malas, la
+  // bajada ya se aplicó al empezar la descarga y su carga ya viene bajada; volver a aplicarla sería una doble bajada.
+  const dosMalasEn = (lista: readonly RegistroEjercicio[]): boolean => {
+    const ultimaDeLista = lista[lista.length - 1];
+    if (ultimaDeLista === undefined || ultimaDeLista.sesion.descarga === true) return false;
+    const normales = lista.filter((r) => r.sesion.descarga !== true).slice(-2);
+    return normales.length === 2 && normales.every(esMala);
+  };
+  const dosMalas = dosMalasEn(regs);
   const desbloqueo = contexto.desbloqueos
     .filter((d) => d.ejercicioId === ejercicio.id)
     .reduce<number | null>((m, d) => (m === null || d.fecha > m ? d.fecha : m), null);
@@ -251,7 +260,6 @@ export function sugerirCarga(
     const diaVuelta = primeraSemana.sesion.diaLogico;
     const sinEjercicioAntes = diasEntre(previaAlLunes.sesion.diaLogico, diaVuelta);
     const sinOtroAntes = diasSinPatronHasta((dia) => diasEntre(dia, diaVuelta), primeraSemana.sesion);
-    const dosAntes = antesDelLunes.slice(-2);
     const desbloqueoAntes = contexto.desbloqueos.some(
       (d) =>
         d.ejercicioId === ejercicio.id &&
@@ -265,7 +273,7 @@ export function sugerirCarga(
         cargaMinima: ejercicio.cargaMinima,
         diasSinEjercicio: sinEjercicioAntes,
         diasSinPatron: sinOtroAntes === null ? sinEjercicioAntes : Math.min(sinOtroAntes, sinEjercicioAntes),
-        dosMalas: dosAntes.length === 2 && dosAntes.every(esMala),
+        dosMalas: dosMalasEn(antesDelLunes),
         desbloqueoPendiente: desbloqueoAntes,
       }).filter((b) => b.carga < baseP),
     );
