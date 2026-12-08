@@ -1,4 +1,4 @@
-// REQ-F4-31 · TST-F4-104 · TASK-F4-23
+// REQ-F4-31 · TST-F4-104 · TASK-F4-23 · TASK-D4-48
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F8-01 · REQ-F7-11 · REQ-F10-01 · REQ-F11-04 · TASK-F8-01 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F5-01 · REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F1-036 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-F5-01 · REQ-F1-15 · TST-F1-041 · TST-F1-042 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F3-02 · TST-F3-028 · TASK-F3-06
 import { useLiveQuery } from "dexie-react-hooks";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
@@ -35,6 +35,7 @@ import { Ficha } from "../features/biblioteca/Ficha";
 import { AvisoPersistencia, RecordatorioExportar } from "../features/datos/AvisosDatos";
 import { Inicio, inicioCompleto, type ServiciosInicio } from "../features/inicio/Inicio";
 import { Terminos } from "../features/inicio/Terminos";
+import { useRegistrarNavegacion, Volver } from "../ui/Volver";
 import { AnuncioDeRuta } from "./AnuncioDeRuta";
 import { Encabezado, NavegacionInferior } from "./Navegacion";
 import { AvisoDeProgreso, MisionesHoy } from "./rutasAviso";
@@ -267,24 +268,63 @@ function Contenido({ base }: { base: Base }) {
             </>,
           )}
         </Route>
-        <Route path="/plan/rutinas/importar">{protegida(<ImportarRutinaRuta base={base} estado={estado} />)}</Route>
-        <Route path="/plan/rutina">{protegida(<RutinaPropiaRuta base={base} estado={estado} />)}</Route>
+        <Route path="/plan/rutinas/importar">
+          {protegida(
+            <>
+              <Volver alternativa="/plan/rutinas" />
+              <ImportarRutinaRuta base={base} estado={estado} />
+            </>,
+          )}
+        </Route>
+        <Route path="/plan/rutina">
+          {protegida(
+            <>
+              <Volver alternativa="/plan/rutinas" />
+              <RutinaPropiaRuta base={base} estado={estado} />
+            </>,
+          )}
+        </Route>
         {/* La key remonta la pantalla al cambiar de test: cada uno arranca con su propio id de fila (si no, el segundo
             test reusaba el id del primero y no se guardaba). */}
         <Route path="/evaluacion">
-          {protegida(<EvaluacionRuta key="resultado" base={base} estado={estado} cual="resultado" />)}
+          {protegida(
+            <>
+              <Volver alternativa="/" />
+              <EvaluacionRuta key="resultado" base={base} estado={estado} cual="resultado" />
+            </>,
+          )}
         </Route>
         <Route path="/evaluacion/movilidad">
-          {protegida(<EvaluacionRuta key="movilidad" base={base} estado={estado} cual="movilidad" />)}
+          {protegida(
+            <>
+              <Volver alternativa="/evaluacion" />
+              <EvaluacionRuta key="movilidad" base={base} estado={estado} cual="movilidad" />
+            </>,
+          )}
         </Route>
         <Route path="/evaluacion/postura">
-          {protegida(<EvaluacionRuta key="postura" base={base} estado={estado} cual="postura" />)}
+          {protegida(
+            <>
+              <Volver alternativa="/evaluacion" />
+              <EvaluacionRuta key="postura" base={base} estado={estado} cual="postura" />
+            </>,
+          )}
         </Route>
         <Route path="/evaluacion/resistencia">
-          {protegida(<EvaluacionRuta key="resistencia" base={base} estado={estado} cual="resistencia" />)}
+          {protegida(
+            <>
+              <Volver alternativa="/evaluacion" />
+              <EvaluacionRuta key="resistencia" base={base} estado={estado} cual="resistencia" />
+            </>,
+          )}
         </Route>
         <Route path="/evaluacion/fuerza">
-          {protegida(<EvaluacionRuta key="fuerza" base={base} estado={estado} cual="fuerza" />)}
+          {protegida(
+            <>
+              <Volver alternativa="/evaluacion" />
+              <EvaluacionRuta key="fuerza" base={base} estado={estado} cual="fuerza" />
+            </>,
+          )}
         </Route>
         <Route path="/personaje">
           {protegida(
@@ -330,8 +370,22 @@ function Contenido({ base }: { base: Base }) {
         {/* Con el perfil listo, la dirección del inicio lleva al plan y no cambia nada (REQ-F1-11). */}
         <Route path="/inicio">{protegida(<Redirect to="/" />)}</Route>
         <Route path="/biblioteca">{protegida(<BibliotecaRuta base={base} estado={estado} />)}</Route>
-        <Route path="/biblioteca/nuevo">{protegida(<NuevoPropioRuta base={base} estado={estado} />)}</Route>
-        <Route path="/biblioteca/:id">{protegida(<FichaRuta base={base} estado={estado} />)}</Route>
+        <Route path="/biblioteca/nuevo">
+          {protegida(
+            <>
+              <Volver alternativa="/biblioteca" />
+              <NuevoPropioRuta base={base} estado={estado} />
+            </>,
+          )}
+        </Route>
+        <Route path="/biblioteca/:id">
+          {protegida(
+            <>
+              <Volver alternativa="/biblioteca" />
+              <FichaRuta base={base} estado={estado} />
+            </>,
+          )}
+        </Route>
         <Route path="/sesion/movilidad">{protegida(<MovilidadRuta base={base} estado={estado} />)}</Route>
         <Route path="/sesion/*?">{protegida(<SesionRuta base={base} estado={estado} />)}</Route>
         <Route component={NoEncontrada} />
@@ -442,6 +496,11 @@ function ConBase() {
   return apertura.tipo === "lista" ? <Contenido base={apertura.base} /> : null;
 }
 
+function RegistrarNavegacion() {
+  useRegistrarNavegacion();
+  return null;
+}
+
 /** ¿Hay una sesión en curso? La actualización de la app espera a que termine (DES-D1-04). */
 export function useSesionEnCurso(): boolean {
   const db = obtenerBase();
@@ -462,6 +521,7 @@ export function useSesionEnCurso(): boolean {
 export function Rutas() {
   return (
     <Router>
+      <RegistrarNavegacion />
       <Encabezado />
       <ConBase />
       <NavegacionInferior />

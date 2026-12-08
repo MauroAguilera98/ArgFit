@@ -1,12 +1,12 @@
 ---
-version: 0.7.0
+version: 0.8.0
 ---
 
 # F10 · Evolución (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F10, P5, P6, PAR-67). Toma como referencia la vista de historial mensual del test que pasó Mauro, sin copiar su diseño ni sus textos.
 
-Changelog: 0.7.0 (2026-12-08) D122: REQ-F10-14, tocar un día del mapa de constancia para ver sus sesiones (TST-F10-030 y 031). 0.6.0 (2026-12-08) Pedido de Mauro (Evolución: "hace desplegables cada uno de los atributos para que ocupe menos espacio"): REQ-F10-13, atributos plegables (TST-F10-028 y 029). 0.5.0 (2026-12-07) Reforma 3 de la propuesta de interfaz: REQ-F10-12, mapa del cuerpo con lo trabajado (TST-F10-026 y 027). 0.4.0 (2026-12-07) Reforma 7 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F10-11, constancia de un vistazo (TST-F10-024 y 025). 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.8.0 (2026-12-08) Pedido de Mauro (tarjeta: "Sí, las dos cosas"): sin "Ir al plan" en Evolución sin sesiones, porque repite la barra (REQ-F10-07 y TST-F10-014). 0.7.0 (2026-12-08) D122: REQ-F10-14, tocar un día del mapa de constancia para ver sus sesiones (TST-F10-030 y 031). 0.6.0 (2026-12-08) Pedido de Mauro (Evolución: "hace desplegables cada uno de los atributos para que ocupe menos espacio"): REQ-F10-13, atributos plegables (TST-F10-028 y 029). 0.5.0 (2026-12-07) Reforma 3 de la propuesta de interfaz: REQ-F10-12, mapa del cuerpo con lo trabajado (TST-F10-026 y 027). 0.4.0 (2026-12-07) Reforma 7 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F10-11, constancia de un vistazo (TST-F10-024 y 025). 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -101,7 +101,7 @@ Entonces aparece igual, sin errores de red
 
 ### REQ-F10-07 · Período y resumen de sesiones · Should
 
-EL SISTEMA DEBE ofrecer arriba de Evolución los períodos Semana (la semana en curso), Mes (las últimas 4 semanas) y 3 meses (las últimas 13 semanas), con Mes elegido de entrada, y un resumen con las sesiones de fuerza completas del período y, si hay un plan, cuántas semanas del período se cumplieron (REQ-F8-05). SI la persona nunca entrenó, ENTONCES EL SISTEMA DEBE decir que todavía no hay sesiones con un acceso al plan; SI el período elegido no tiene sesiones, ENTONCES EL SISTEMA DEBE decirlo con otro texto, sin culpa (REQ-F8-04).
+EL SISTEMA DEBE ofrecer arriba de Evolución los períodos Semana (la semana en curso), Mes (las últimas 4 semanas) y 3 meses (las últimas 13 semanas), con Mes elegido de entrada, y un resumen con las sesiones de fuerza completas del período y, si hay un plan, cuántas semanas del período se cumplieron (REQ-F8-05). SI la persona nunca entrenó, ENTONCES EL SISTEMA DEBE decir que todavía no hay sesiones, sin repetir el acceso al plan de la barra de pestañas; SI el período elegido no tiene sesiones, ENTONCES EL SISTEMA DEBE decirlo con otro texto, sin culpa (REQ-F8-04).
 
 #### TST-F10-013 · feliz
 Dado 9 sesiones de fuerza completas en las últimas 4 semanas, con 3 semanas cumplidas
@@ -112,7 +112,7 @@ Entonces ve "Mes" elegido, "9 sesiones" y "3 de 4 semanas cumplidas"
 Dado sesiones solo de hace 2 meses
 Cuando la persona elige "Semana"
 Entonces ve que no hay sesiones en este período y no un cero en rojo
-Y sin ninguna sesión en todo el historial ve "Todavía no entrenaste" con el acceso al plan
+Y sin ninguna sesión en todo el historial ve "Todavía no entrenaste", sin un "Ir al plan" que repita la barra
 
 ### REQ-F10-08 · Sesiones por semana · Should
 

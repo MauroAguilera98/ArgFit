@@ -66,6 +66,8 @@
   /* DES-D4-33: misma separación en toda fila de botones y ancho mínimo de cada columna antes de pasar a dos filas. */
   --espacio-botones: 8px;
   --ancho-boton-fila: 9rem;
+  /* DES-D4-34: separación común entre tarjetas apiladas de una misma pantalla. */
+  --espacio-tarjetas: 16px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -2576,8 +2578,10 @@ fieldset.panel-dias {
 }
 
 .semana-tarjeta,
+/* Semana y pausas: "Tu semana", "Semana de descarga" y "Pausas" separadas con el espacio común (DES-D4-34). */
+.semana-tarjeta ~ .tarjeta,
 .pausas-tarjeta {
-  margin-top: 16px;
+  margin-top: var(--espacio-tarjetas);
 }
 
 .semana-tarjeta p.semana-llevas {
@@ -2681,6 +2685,35 @@ fieldset.panel-dias {
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  border-left: 4px solid var(--acento);
+}
+
+/* Las pausas que ya pasaron quedan atenuadas: son historial (DES-D4-34). */
+.pausas-filas li.pausa-terminada {
+  border-left-color: var(--borde);
+  color: var(--texto-suave);
+}
+
+.pausa-fila .pausa-datos {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 10rem;
+}
+
+.pausa-fila .pausa-motivo-fila {
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.pausa-fila .pausa-chip {
+  flex: none;
+}
+
+.pausa-fila > button {
+  flex-basis: 100%;
 }
 
 /* El aviso de terminar la pausa ocupa todo el ancho de la fila, debajo de las fechas. */
@@ -2716,12 +2749,6 @@ fieldset.contador-dias.pausa-grupo {
 
 .pausa-motivo .pausa-motivo-texto {
   font-weight: 600;
-}
-
-/* TASK-D4-47 · DES-D4-34: con una pausa vigente, el formulario queda detrás de "Declarar otra pausa". */
-.pausas-tarjeta .pausa-otra {
-  width: 100%;
-  min-height: 44px;
 }
 
 /* TASK-F1-04 · DES-D4-15: Preferencias, el texto a la izquierda y "Cambiar" a la derecha. */
@@ -3412,4 +3439,26 @@ summary.desplegable.pista {
 .serie-cierre .escala-dolor-opciones,
 .serie-cierre .escala-dolor-aviso {
   flex: 1 1 100%;
+}
+
+/* TASK-D4-48 · DES-D4-34: "← Volver" arriba de las subpantallas que se abren desde otra. */
+.volver {
+  max-width: 960px;
+  margin: 8px auto 0;
+  padding: 0 16px;
+}
+
+.volver-enlace {
+  gap: 6px;
+}
+
+/* DES-D4-34: un botón que hoy no se puede usar queda a la vista, apagado, con el motivo debajo. */
+.boton-apagado[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.descarga-motivo {
+  margin-top: 8px;
+  color: var(--texto-suave);
 }

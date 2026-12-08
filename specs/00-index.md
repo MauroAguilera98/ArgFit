@@ -11,12 +11,12 @@ version: 0.1.106
 | `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.9.0 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.13.0 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.5.0 | aprobado |
-| `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.28.0 | aprobado |
+| `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.29.0 | aprobado |
 | `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.18.0 | aprobado |
 | `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.10.0 | aprobado |
-| `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.7.0 | aprobado |
+| `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.7.1 | aprobado |
 | `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.7.1 | aprobado |
-| `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.7.0 | aprobado |
+| `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.8.0 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.3.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.3.1 | aprobado |
 | `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.5.0 | aprobado |

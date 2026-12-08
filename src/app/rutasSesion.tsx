@@ -669,9 +669,6 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
     return (
       <main style={pantalla}>
         <p>Para entrenar, primero elegí tu plan.</p>
-        <Link href="/" className="boton-enlace primario">
-          Ir a mi plan
-        </Link>
       </main>
     );
   }

@@ -1,4 +1,4 @@
-// REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07
+// REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · TASK-D4-48
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
@@ -6,7 +6,6 @@
 // Arriba de Evolución (DES-F10-03): período, resumen, sesiones por semana, series por grupo muscular e historial
 // reciente. Solo lee: las cuentas salen de las funciones de `domain/evolucion.ts`. El período se recuerda por pestaña.
 import { useMemo, useState } from "react";
-import { Link } from "wouter";
 import {
   constancia,
   historialReciente,
@@ -113,9 +112,6 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
           <p>
             <strong>Todavía no entrenaste.</strong> Cuando termines tu primera sesión, acá ves cómo venís.
           </p>
-          <Link href="/" className="boton-enlace">
-            Ir al plan
-          </Link>
         </div>
       ) : (
         <>

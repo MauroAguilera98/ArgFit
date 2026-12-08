@@ -1,4 +1,4 @@
-// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · REQ-F4-31 · TST-F4-104 · TASK-F4-23 · DES-F4-11
+// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · REQ-F4-31 · TST-F4-104 · TASK-F4-23 · DES-F4-11 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-08 · REQ-F4-19 · REQ-F4-21 · TST-F4-054 · TST-F4-055 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
 // Mis rutinas (DES-F4-07): cada rutina propia guardada con su nombre, sus días y hasta 3 grupos principales; la activa va
@@ -121,6 +121,7 @@ export function MisRutinas({
   const botones = useRef(new Map<string, HTMLButtonElement>());
   const menuRef = useRef<HTMLDivElement>(null);
   // A dónde vuelve el foco cuando se cierra el menú o el aviso (se aplica después de que se desmontan).
+  const [avisoEmpezar, setAvisoEmpezar] = useState<string | null>(null);
   const [focoA, setFocoA] = useState<{ a: "titulo" } | { a: "boton"; id: string } | null>(null);
   useFocoAtrapado(dialogo, eliminando !== null);
 
@@ -218,7 +219,7 @@ export function MisRutinas({
     setOcupado(null);
   }
 
-  async function escribirCon(id: string, accion: () => Promise<string>, errorDe: (e: unknown) => string) {
+  async function escribirCon(id: string, accion: () => Promise<string>, errorDe: (e: unknown) => string | null) {
     if (!tomar(id)) return;
     try {
       setListo(await accion());
@@ -236,7 +237,14 @@ export function MisRutinas({
         await alEmpezar(r.id);
         return `Listo: ${r.nombre} es tu plan activo desde la próxima sesión. Tus sesiones anteriores no cambian.`;
       },
-      (error) => (error instanceof ErrorEmpezar ? error.texto : MENSAJE_ERROR_GUARDAR),
+      (error) => {
+        // Lo que impide empezar hoy (ya entrenaste, etc.) va en una ventana con "Aceptar" (pedido de Mauro, DES-D4-34).
+        if (error instanceof ErrorEmpezar) {
+          setAvisoEmpezar(error.texto);
+          return null;
+        }
+        return MENSAJE_ERROR_GUARDAR;
+      },
     );
 
   function duplicar(r: RutinaDeLaLista) {
@@ -306,9 +314,6 @@ export function MisRutinas({
       {rutinas.length === 0 ? (
         <section aria-label="Sin rutinas">
           <p>Todavía no armaste ninguna rutina propia. Armala a tu medida, desde una división o personalizada.</p>
-          <Link href="/plan/rutina" className="boton-enlace primario">
-            Crear mi primera rutina
-          </Link>
         </section>
       ) : (
         <>
@@ -472,14 +477,13 @@ export function MisRutinas({
               );
             })}
           </ul>
-          <p inert={inerte}>
-            <Link href="/plan/rutina" className="boton-enlace">
-              Crear otra rutina
-            </Link>
-          </p>
         </>
       )}
-      <p inert={inerte}>
+      {/* Crear e importar en la misma fila, del mismo ancho (DES-D4-33, pedido de Mauro). */}
+      <p inert={inerte} className="fila-botones mis-rutinas-acciones">
+        <Link href="/plan/rutina" className={rutinas.length === 0 ? "boton-enlace primario" : "boton-enlace"}>
+          {rutinas.length === 0 ? "Crear mi primera rutina" : "Crear otra rutina"}
+        </Link>
         <Link href="/plan/rutinas/importar" className="boton-enlace">
           Importar rutina
         </Link>
@@ -519,6 +523,24 @@ export function MisRutinas({
             )}
             <button type="button" disabled={exportando.ocupado} onClick={() => cerrarExportar(null)}>
               Cerrar
+            </button>
+          </p>
+        </Ventana>
+      )}
+      {avisoEmpezar !== null && (
+        <Ventana idTitulo="aviso-empezar-titulo">
+          <h2 id="aviso-empezar-titulo">Todavía no</h2>
+          <p>{avisoEmpezar}</p>
+          <p className="tarjeta-rutina-acciones">
+            <button
+              type="button"
+              className="primario"
+              onClick={() => {
+                setAvisoEmpezar(null);
+                setFocoA({ a: "titulo" });
+              }}
+            >
+              Aceptar
             </button>
           </p>
         </Ventana>

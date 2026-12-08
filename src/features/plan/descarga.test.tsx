@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -147,5 +147,44 @@ describe("empezar la descarga con una sesión de fuerza en la semana (REQ-F6-17,
     fireEvent.click(empezar());
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(alEmpezar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("cancelar la descarga a la vista (REQ-F1-10, DES-D4-34)", () => {
+  it("TST-F1-077 con una sesión de fuerza ya hecha, 'Cancelar la descarga' se ve apagado con el motivo y tocarlo no cancela", () => {
+    const alCancelar = vi.fn(async () => undefined);
+    render(
+      <Descarga
+        enCurso
+        ofrecida={false}
+        puedeCancelar={false}
+        lugar="semana"
+        alEmpezar={vi.fn(async () => undefined)}
+        alCancelar={alCancelar}
+      />,
+    );
+    const cancelar = screen.getByRole("button", { name: "Cancelar la descarga" });
+    expect(cancelar).toHaveAttribute("aria-disabled", "true");
+    expect(cancelar).toHaveAccessibleDescription("Como ya entrenaste esta semana, la descarga sigue hasta que cierre.");
+    fireEvent.click(cancelar);
+    expect(alCancelar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F1-077 antes de entrenar, 'Cancelar la descarga' está activo y la cancela", async () => {
+    const alCancelar = vi.fn(async () => undefined);
+    render(
+      <Descarga
+        enCurso
+        ofrecida={false}
+        puedeCancelar
+        lugar="semana"
+        alEmpezar={vi.fn(async () => undefined)}
+        alCancelar={alCancelar}
+      />,
+    );
+    const cancelar = screen.getByRole("button", { name: "Cancelar la descarga" });
+    expect(cancelar).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(cancelar);
+    await waitFor(() => expect(alCancelar).toHaveBeenCalledTimes(1));
   });
 });

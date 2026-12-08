@@ -23,7 +23,8 @@ function enlacesSueltos(): string[] {
     if (archivo.endsWith(".test.tsx") || BARRAS.includes(archivo)) continue;
     for (const m of texto.matchAll(/<Link\b([^>]*)>/g)) {
       const atributos = m[1] ?? "";
-      if (/className="[^"]*\b(boton-enlace|primario|atajo|aviso-enlace|tarjeta-nombre)\b/.test(atributos)) continue;
+      if (/className=(?:"|\{)[^>]*\b(boton-enlace|primario|atajo|aviso-enlace|tarjeta-nombre)\b/.test(atributos))
+        continue;
       if (/style=\{\{\s*\.\.\.boton\b/.test(atributos)) continue;
       const href = /href=(\{`[^`]*`\}|"[^"]*"|\{[^}]*\})/.exec(atributos)?.[1] ?? "";
       if (DENTRO_DE_UNA_FRASE.some((d) => d.archivo === archivo && href.includes(d.href))) continue;
