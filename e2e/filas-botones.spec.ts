@@ -1,4 +1,4 @@
-// REQ-F1-10 · TST-F1-069 · TASK-D4-46 · DES-D4-33
+// REQ-F1-10 · TST-F1-069 · TASK-D4-46 · DES-D4-33 · TASK-D4-52
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
 
@@ -81,6 +81,8 @@ test("TST-F1-069 las filas de botones de una misma elección tienen el mismo anc
 
   // En la ficha, "−", el campo del salto de peso y "+" quedan en la misma fila, con la misma separación.
   await page.goto("/biblioteca/EJ-001");
+  // "Salto de peso" arranca plegado (DES-D4-35).
+  await page.getByRole("button", { name: /^Salto de peso ·/ }).click();
   const controles = [
     page.getByRole("button", { name: "Bajar el salto de peso" }),
     page.getByLabel("Salto de peso (kg)"),

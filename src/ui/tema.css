@@ -3650,11 +3650,19 @@ summary.desplegable.pista {
 .paso-equipo {
   display: grid;
   gap: 4px;
-  margin-top: 16px;
 }
 
-.paso-equipo > label {
-  font-weight: 600;
+.tu-equipo-intro {
+  margin-bottom: 8px;
+}
+
+/* DES-D4-35: "Salto de peso" y "Peso más liviano" plegados, uno debajo del otro con la separación de los botones. */
+.panel-plegable.panel-equipo {
+  margin-top: var(--espacio-botones);
+}
+
+.paso-equipo[hidden] {
+  display: none;
 }
 
 /* DES-D4-35: explicación corta de un campo, debajo del rótulo y en texto suave. */
@@ -3666,7 +3674,7 @@ summary.desplegable.pista {
 }
 
 .tu-equipo-intro {
-  margin: 0;
+  margin-top: 0;
 }
 
 .tu-equipo-guardar {

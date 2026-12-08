@@ -105,6 +105,7 @@ describe("paso y carga mínima del equipo (REQ-F2-06)", () => {
 
   it("TST-F2-012 los botones del paso miden 44 px como mínimo y suben y bajan de a 0,25 kg", () => {
     render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={vi.fn()} />);
+    abrirEquipo();
     const mas = screen.getByRole("button", { name: /subir el salto de peso/i });
     const menos = screen.getByRole("button", { name: /bajar el salto de peso/i });
     for (const b of [mas, menos]) expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
@@ -116,9 +117,27 @@ describe("paso y carga mínima del equipo (REQ-F2-06)", () => {
   });
 });
 
+/** "Salto de peso" y "Peso más liviano" arrancan plegados (DES-D4-35): los abre para usar sus botones. */
+const abrirEquipo = () => {
+  for (const nombre of [/^salto de peso ·/i, /^peso más liviano ·/i]) {
+    const b = screen.getByRole("button", { name: nombre });
+    if (b.getAttribute("aria-expanded") !== "true") fireEvent.click(b);
+  }
+};
+
 describe("tu equipo explicado en palabras simples (REQ-F2-06)", () => {
   it("TST-F2-040 cada campo dice qué es con un ejemplo, y el peso más liviano sube y baja de a un salto de peso", () => {
     render(<PasoEquipo ejercicio={ej("EJ-001")} ajuste={null} alGuardar={vi.fn()} />);
+    // Plegados de entrada, con el valor en el encabezado.
+    const encabezado = screen.getByRole("button", { name: "Salto de peso · 2,5 kg" });
+    expect(encabezado).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: /^peso más liviano · .+ kg$/i })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.queryByRole("button", { name: "Subir el salto de peso" })).toBeNull();
+    abrirEquipo();
+    expect(encabezado).toHaveAttribute("aria-expanded", "true");
     const salto = screen.getByLabelText("Salto de peso (kg)");
     const liviano = screen.getByLabelText("Peso más liviano (kg)");
     expect(salto).toHaveAccessibleDescription(/lo menos que podés sumar de una vez/i);
@@ -143,13 +162,18 @@ describe("tu equipo explicado en palabras simples (REQ-F2-06)", () => {
   it("TST-F2-041 el peso más liviano no baja de 0 con el botón y uno fuera de rango se rechaza con el rango en palabras simples", async () => {
     const alGuardar = vi.fn();
     render(<PasoEquipo ejercicio={ej("EJ-001")} ajuste={null} alGuardar={alGuardar} />);
+    abrirEquipo();
     const liviano = screen.getByLabelText("Peso más liviano (kg)");
     fireEvent.change(liviano, { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Bajar el peso más liviano" }));
     expect(liviano).toHaveValue("0");
     fireEvent.change(liviano, { target: { value: "600" } });
+    // Plegado y con un valor fuera de rango: al guardar se abre para mostrar el campo con el error.
+    fireEvent.click(screen.getByRole("button", { name: /^peso más liviano ·/i }));
+    expect(screen.getByRole("button", { name: /^peso más liviano ·/i })).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(screen.getByRole("button", { name: "Guardar mi equipo" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("El peso más liviano va de 0 a 500 kg, de a 0,25.");
+    expect(screen.getByRole("button", { name: /^peso más liviano ·/i })).toHaveAttribute("aria-expanded", "true");
     expect(alGuardar).not.toHaveBeenCalled();
   });
 });

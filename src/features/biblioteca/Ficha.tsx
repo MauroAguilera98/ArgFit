@@ -1,7 +1,7 @@
 // REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · TASK-D4-51
 // REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TST-F2-040 · TST-F2-041 · TASK-D4-52
 // Ficha de un ejercicio: cómo se hace, errores, cuándo parar y las zonas que carga (DES-F2-01, DES-F2-02).
-import { lazy, Suspense, useId, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { notasDeCondiciones } from "../../catalogo/condiciones";
@@ -12,6 +12,7 @@ import { cargaAltaPara } from "../../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { AjusteEjercicio, Ejercicio } from "../../domain/tipos";
 import { AvisoParar, ListaDeErrores, PasosNumerados } from "../../ui/Explicacion";
+import { IconoChevronAbajo } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { boton, botonPaso, campo, pantalla } from "../estilos";
 import type { PerfilBiblioteca } from "./Biblioteca";
@@ -152,6 +153,9 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
   // El freno al doble toque va en una ref: el estado no se actualiza entre dos toques del mismo render.
   const ocupado = useRef(false);
   const [estado, setEstado] = useState<"guardado" | "fallo" | null>(null);
+  // DES-D4-35: los dos campos van plegados, como "Días de tu rutina"; el encabezado dice el valor.
+  const [abiertoPaso, setAbiertoPaso] = useState(false);
+  const [abiertoMinima, setAbiertoMinima] = useState(false);
   if (fichaPaso === null) return null;
 
   const mover = (delta: number) => {
@@ -178,6 +182,9 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
     const m = validarCargaMinima(parsearKg(minima));
     if (!p.ok || !m.ok) {
       setError(!p.ok ? MENSAJE_PASO : MENSAJE_CARGA_MINIMA);
+      // El campo con el error queda a la vista.
+      if (!p.ok) setAbiertoPaso(true);
+      else setAbiertoMinima(true);
       return;
     }
     if (ocupado.current) return;
@@ -207,9 +214,16 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
       <p className="texto-suave tu-equipo-intro">
         Contale a la app qué pesos tenés, así te propone cargas que podés armar.
       </p>
-      {/* DES-D4-33: el rótulo va arriba y "−", el campo y "+" quedan en una fila, sin que el "+" baje solo. */}
-      <div className="paso-equipo">
-        <label htmlFor={idPaso}>Salto de peso (kg)</label>
+      {/* DES-D4-33: "−", el campo y "+" quedan en una fila, sin que el "+" baje solo. */}
+      <PlegableEquipo
+        nombre="Salto de peso"
+        valor={paso}
+        abierto={abiertoPaso}
+        alternar={() => setAbiertoPaso((v) => !v)}
+      >
+        <label htmlFor={idPaso} className="solo-lector">
+          Salto de peso (kg)
+        </label>
         <p id={`${idPaso}-ayuda`} className="ayuda-campo">
           Lo menos que podés sumar de una vez. Por ejemplo, si tus discos más chicos son de 1,25 kg, uno de cada lado
           suma 2,5 kg. Cuando te toque subir, la app sube de a este salto.
@@ -233,9 +247,16 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
             +
           </button>
         </div>
-      </div>
-      <div className="paso-equipo">
-        <label htmlFor={idMinima}>Peso más liviano (kg)</label>
+      </PlegableEquipo>
+      <PlegableEquipo
+        nombre="Peso más liviano"
+        valor={minima}
+        abierto={abiertoMinima}
+        alternar={() => setAbiertoMinima((v) => !v)}
+      >
+        <label htmlFor={idMinima} className="solo-lector">
+          Peso más liviano (kg)
+        </label>
         <p id={`${idMinima}-ayuda`} className="ayuda-campo">
           Lo menos que podés cargar: la barra sola, la mancuerna más chica o la primera placa de la máquina. La app
           nunca te propone menos.
@@ -264,7 +285,7 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
             +
           </button>
         </div>
-      </div>
+      </PlegableEquipo>
       {error !== null && <p role="alert">{error}</p>}
       {estado === "fallo" && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
       {estado === "guardado" && <p role="status">Guardado</p>}
@@ -280,5 +301,42 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
         Guardar mi equipo
       </button>
     </section>
+  );
+}
+
+type PropsPlegable = {
+  nombre: string;
+  /** Lo que dice el campo; el encabezado lo muestra en kg. */
+  valor: string;
+  abierto: boolean;
+  alternar: () => void;
+  children: ReactNode;
+};
+
+/** DES-D4-35: un dato de "Tu equipo" plegado, con el formato de `.panel-plegable` ("Días de tu rutina", atributos). */
+function PlegableEquipo({ nombre, valor, abierto, alternar, children }: PropsPlegable) {
+  const idPanel = useId();
+  const resumen = valor.trim() === "" ? "sin dato" : `${valor.trim()} kg`;
+  return (
+    <div className="panel-plegable panel-equipo">
+      <h3>
+        <button
+          type="button"
+          className="panel-encabezado"
+          aria-expanded={abierto}
+          aria-controls={idPanel}
+          onClick={alternar}
+        >
+          <span>
+            {nombre} <span className="panel-atributo-estado">· {resumen}</span>
+          </span>
+          <IconoChevronAbajo />
+        </button>
+      </h3>
+      {/* Montado y oculto: lo escrito no se pierde al plegar. */}
+      <div id={idPanel} hidden={!abierto} className="panel-cuerpo paso-equipo">
+        {children}
+      </div>
+    </div>
   );
 }
