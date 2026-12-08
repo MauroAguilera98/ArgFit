@@ -136,7 +136,7 @@ test("TST-F1-002 TST-F1-017 sin aceptar el aviso no se ve otra pantalla; despué
   await opcion(page, /^Intermedio/);
   await opcion(page, "Gimnasio");
   await opcion(page, "3");
-  // [NECESITA ACLARACIÓN] TST-F1-017 no nombra el horario: con el orden de DES-F1-06, después de los días va el horario.
+  // TST-F1-017 (0.15.1): después de los días va el horario (DES-F1-06).
   await expect(page.getByRole("heading", { name: /a qué hora/i })).toBeVisible(); // los días ya se guardaron
   await page.reload();
   await expect(page.getByRole("heading", { name: /a qué hora/i })).toBeVisible();

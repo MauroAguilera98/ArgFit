@@ -818,7 +818,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
   });
 
   it("TST-F1-017 si respondió hasta 'días por semana' (y el horario, que va después), al volver ve 'minutos por sesión' con las respuestas anteriores intactas", () => {
-    // [NECESITA ACLARACIÓN] TST-F1-017 no nombra el horario: con el orden de DES-F1-06, después de los días va el horario.
+    // TST-F1-017 (0.15.1): después de los días va el horario; con el horario ya respondido, sigue minutos.
     const estado = vacio({
       aviso: { version: AVISO_VERSION, fecha: 1 },
       perfil: perfilBase({ objetivo: "fuerza", experiencia: "intermedio", lugar: "gimnasio", diasPorSemana: 3 }),

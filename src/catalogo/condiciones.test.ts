@@ -86,6 +86,8 @@ describe("las condiciones no cambian cargas, topes ni ejercicios (REQ-F1-18, DES
       "../domain/adaptarDia.ts",
       "../domain/rutinaPropia.ts",
       "../domain/creadorRutina.ts",
+      "../domain/rutinaAlAzar.ts",
+      "../domain/aproximacion.ts",
       "../data/series.ts",
     ],
     {
@@ -104,7 +106,7 @@ describe("las condiciones no cambian cargas, topes ni ejercicios (REQ-F1-18, DES
     expect(archivos.some((a) => a.endsWith("/data/series.ts"))).toBe(true);
     // El campo del perfil, la lista o sus notas; "condiciones" suelto en un comentario (p. ej. "las mismas condiciones") no cuenta.
     const usaCondiciones =
-      /\.condiciones\b|["'`]condiciones["'`]|\{[^}]*\bcondiciones\b[^}]*\}|CONDICIONES|notasDeCondiciones/;
+      /\.condiciones\b|["'`]condiciones["'`]|\{[^}]*\bcondiciones\b[^}]*\}|CONDICIONES|notasDeCondiciones|\bCondicion\b/;
     for (const a of archivos) {
       expect(reglas[a], a).not.toMatch(usaCondiciones);
       expect(reglas[a], a).not.toMatch(/hiperlaxitud/i);

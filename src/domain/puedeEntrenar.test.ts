@@ -149,7 +149,7 @@ describe("retomar el inicio (REQ-F1-06)", () => {
     CAMPOS_PERFIL.slice(0, CAMPOS_PERFIL.indexOf(campo as never) + 1).filter((c) => c !== "equipo" || lugar === "casa");
 
   it("TST-F1-017 si respondió hasta 'días por semana' (y el horario, que va después, DES-F1-06), retoma en 'minutos por sesión'", () => {
-    // [NECESITA ACLARACIÓN] TST-F1-017 no nombra el horario: con el orden de DES-F1-06, después de los días va el horario.
+    // TST-F1-017 (0.15.1): después de los días va el horario (DES-F1-06).
     expect(primeraSinResponder(hasta("dias"), "gimnasio")).toBe("horario");
     expect(primeraSinResponder(hasta("horario"), "gimnasio")).toBe("minutos");
   });
