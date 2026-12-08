@@ -6,7 +6,7 @@ version: 0.1.93
 
 | Archivo | Fase | Versión | Estado |
 |---|---|---|---|
-| `specs/01-alcance.md` | 1 Alcance y reglas | 0.36.0 | aprobado |
+| `specs/01-alcance.md` | 1 Alcance y reglas | 0.37.0 | aprobado |
 | `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.15.1 | aprobado |
 | `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.7.1 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.12.1 | aprobado |
@@ -32,7 +32,7 @@ version: 0.1.93
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.1.1 | aprobado |
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.33.0 | aprobado |
-| `specs/tareas/00-lotes.md` | 4 Tareas | 0.66.0 | aprobado |
+| `specs/tareas/00-lotes.md` | 4 Tareas | 0.67.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.5.0 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.7.1 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.7.0 | aprobado |

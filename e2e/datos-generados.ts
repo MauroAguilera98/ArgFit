@@ -35,13 +35,13 @@ export async function llegarAlPlan(page: Page, { zonas = [] }: Opciones = {}): P
     await continuar();
   };
   for (const nombre of [/^Fuerza/, /^Intermedio/, "Gimnasio", "3"]) await elegir(nombre);
-  // D114: el horario es opcional.
+  // D115: el horario es opcional.
   await page.getByRole("button", { name: "Saltear" }).click();
   for (const nombre of ["45 minutos", "No"]) await elegir(nombre);
   for (const zona of zonas) await page.getByLabel(new RegExp(`^${zona}$`, "i")).check();
   if (zonas.length === 0) await page.getByLabel("Ninguna").check();
   await continuar();
-  // D113: condiciones con respuesta explícita ("Ninguna" también está en zonas: se espera la pregunta).
+  // D114: condiciones con respuesta explícita ("Ninguna" también está en zonas: se espera la pregunta).
   await expect(page.getByRole("heading", { name: /alguna de estas condiciones/i })).toBeVisible();
   await elegir("Ninguna");
   await page.getByLabel(/^Prefiero no decirlo/).check();

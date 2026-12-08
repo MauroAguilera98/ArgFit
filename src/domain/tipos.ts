@@ -42,9 +42,9 @@ export type Perfil = {
   minutosPorSesion: number;
   trabajoSentado: boolean;
   zonasSensibles: string[];
-  /** Condiciones declaradas (REQ-F1-18, D113): `[]` sin responder, `["ninguna"]` o los ids de `catalogo/condiciones`. */
+  /** Condiciones declaradas (REQ-F1-18, D114): `[]` sin responder, `["ninguna"]` o los ids de `catalogo/condiciones`. */
   condiciones: string[];
-  /** Hora a la que quiere entrenar (REQ-F1-19, D114): `""` sin horario o `"HH:MM"` de 24 horas. */
+  /** Hora a la que quiere entrenar (REQ-F1-19, D115): `""` sin horario o `"HH:MM"` de 24 horas. */
   horaEntrenamiento: string;
   sexo: string;
   unidades: Unidad;

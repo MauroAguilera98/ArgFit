@@ -119,7 +119,7 @@ describe("respuestas del cuestionario de perfil (REQ-F1-05)", () => {
 
   it("TST-F1-016 'ninguna' junto con una zona no es una respuesta válida (se excluyen)", () => {
     expect(validarRespuesta({ campo: "zonas", valor: ["lumbar", ZONA_NINGUNA] })).not.toBeNull();
-    // D112: "muñeca" ya es una zona; la combinada anterior no se puede elegir.
+    // D113: "muñeca" ya es una zona; la combinada anterior no se puede elegir.
     expect(validarRespuesta({ campo: "zonas", valor: ["codo y muñeca"] })).not.toBeNull();
   });
 

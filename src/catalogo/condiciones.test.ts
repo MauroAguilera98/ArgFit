@@ -19,15 +19,15 @@ const specF1 = import.meta.glob("/specs/requisitos/F1-inicio-perfil.md", {
   eager: true,
 }) as Record<string, string>;
 
-/** La sección "Textos de condiciones (D113)" de la spec, sin el formato Markdown. */
+/** La sección "Textos de condiciones (D114)" de la spec, sin el formato Markdown. */
 function textosDeLaSpec(): string {
   const md = Object.values(specF1)[0] ?? "";
-  const desde = md.indexOf("## Textos de condiciones (D113)");
+  const desde = md.indexOf("## Textos de condiciones (D114)");
   const bloque = md.slice(desde).split("\n## ")[0] ?? "";
   return bloque.replace(/\*\*|\*/g, "");
 }
 
-describe("textos de condiciones (D113)", () => {
+describe("textos de condiciones (D114)", () => {
   it("TST-F1-062 la pregunta, la ayuda, la opción, su detalle y las dos notas son los de la spec, tal cual", () => {
     const spec = textosDeLaSpec();
     expect(spec.length).toBeGreaterThan(0);

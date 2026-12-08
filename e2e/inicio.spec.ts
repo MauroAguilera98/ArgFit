@@ -54,7 +54,7 @@ const opcion = async (page: Page, nombre: string | RegExp) => {
   await tocar(() => page.getByLabel(nombre, { exact: true }).check());
   await continuar(page);
 };
-/** D113: "Ninguna" está en zonas y en condiciones; antes de elegir se espera la pregunta de condiciones. */
+/** D114: "Ninguna" está en zonas y en condiciones; antes de elegir se espera la pregunta de condiciones. */
 const sinCondiciones = async (page: Page) => {
   await expect(page.getByRole("heading", { name: /alguna de estas condiciones/i })).toBeVisible();
   await opcion(page, "Ninguna");
@@ -77,14 +77,14 @@ test("TST-F1-013 TST-F1-025 TST-F1-029 TST-F1-030 el inicio completo con zona lu
   await opcion(page, /^Intermedio/);
   await opcion(page, "Gimnasio");
   await opcion(page, "3");
-  // D114: el horario se saltea con 1 toque.
+  // D115: el horario se saltea con 1 toque.
   await sinScrollHorizontal(page);
   await tocar(() => page.getByRole("button", { name: "Saltear" }).click());
   await opcion(page, "45 minutos");
   await opcion(page, "No");
   await sinScrollHorizontal(page);
   await opcion(page, "Lumbar");
-  // D113: condiciones, "Ninguna" + "Continuar".
+  // D114: condiciones, "Ninguna" + "Continuar".
   await expect(page.getByRole("heading", { name: /alguna de estas condiciones/i })).toBeVisible();
   await sinScrollHorizontal(page);
   await opcion(page, "Ninguna");

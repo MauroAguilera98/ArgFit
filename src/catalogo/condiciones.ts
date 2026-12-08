@@ -1,6 +1,6 @@
 // REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09
 // [SUPUESTO] textos escritos sin un profesional: los revisa el profesional de la salud antes del lanzamiento (PAR-45).
-// Condiciones que cambian cómo conviene moverse (D113, DES-F1-06): la lista, los textos de "Textos de condiciones" de la
+// Condiciones que cambian cómo conviene moverse (D114, DES-F1-06): la lista, los textos de "Textos de condiciones" de la
 // spec, tal cual, y `notasDeCondiciones`, pura. Las notas son informativas: no cambian cargas, topes ni ejercicios.
 import type { TipoSesion } from "../domain/tipos";
 

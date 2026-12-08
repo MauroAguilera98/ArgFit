@@ -24,7 +24,7 @@ export type ArchivoDatos = {
 export type Migracion = (datos: DatosPorTabla) => DatosPorTabla;
 
 // ---------------------------------------------------------------------------------------------------------------
-// Migración 2 (DES-D2-08): codo y muñeca separadas (D112) y los campos nuevos del perfil (D113, D114).
+// Migración 2 (DES-D2-08): codo y muñeca separadas (D113) y los campos nuevos del perfil (D114, D115).
 // ---------------------------------------------------------------------------------------------------------------
 
 /** La zona combinada del esquema 1. Mismo valor que `ZONA_CODO_MUNECA_ANTERIOR` (DES-F1-06); acá se escribe sin importar del dominio. */

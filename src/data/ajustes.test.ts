@@ -145,7 +145,7 @@ describe("ajustes y ejercicios propios guardados (REQ-F2-06, REQ-F2-07)", () => 
       ["nombre de solo espacios", { nombre: "   " }],
       ["zonas sin responder (lista vacía no es 'ninguna')", { zonasCargaAlta: [] }],
       ["zonas con 'ninguna' junto a otra", { zonasCargaAlta: ["ninguna", "lumbar"] }],
-      // D112: "codo" ya es una zona; la combinada anterior no se puede elegir en un ejercicio propio.
+      // D113: "codo" ya es una zona; la combinada anterior no se puede elegir en un ejercicio propio.
       ["una zona que no existe", { zonasCargaAlta: ["codo y muñeca"] }],
       ["paso 0", { paso: 0 }],
       ["paso negativo", { paso: -250 }],

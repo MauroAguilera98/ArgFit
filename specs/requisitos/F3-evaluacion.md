@@ -6,7 +6,7 @@ version: 0.4.1
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F3, PAR-20, PAR-23 a PAR-28, PAR-39, PAR-40, PAR-57). Los puntajes y rangos que salen de estos tests se muestran en F7; acá se especifica cómo se toman y se guardan las medidas.
 
-Changelog: 0.4.1 (2026-12-08) D112: el aviso de la prueba de flexiones nombra hombro, codo o muñeca (codo y muñeca son dos zonas). 0.4.0 (2026-12-07) D107 `[SUPUESTO]`: las consignas del test de movilidad nombran la compensación a evitar, nota de cómo medir y nota del chequeo de postura (TST-F3-027); los cortes no cambian. 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.1 (2026-12-08) D113: el aviso de la prueba de flexiones nombra hombro, codo o muñeca (codo y muñeca son dos zonas). 0.4.0 (2026-12-07) D107 `[SUPUESTO]`: las consignas del test de movilidad nombran la compensación a evitar, nota de cómo medir y nota del chequeo de postura (TST-F3-027); los cortes no cambian. 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -103,7 +103,7 @@ Entonces el chequeo queda incompleto y no se calcula la medida de postura
 
 ### REQ-F3-03 · Prueba de resistencia · Must
 
-EL SISTEMA DEBE tomar la prueba de flexiones (cantidad, 0 a 100) y la de plancha con un cronómetro en pantalla y un botón grande de "paré" (0 a 600 s). La plancha DEBE cortarse y guardar el tiempo hasta ahí si la persona marca dolor lumbar. SI la persona tiene declarada hombro, codo o muñeca (D112), ENTONCES EL SISTEMA DEBE avisar que la prueba de flexiones carga esa zona y ofrecer saltearla; sin flexiones, la medida usa solo la plancha.
+EL SISTEMA DEBE tomar la prueba de flexiones (cantidad, 0 a 100) y la de plancha con un cronómetro en pantalla y un botón grande de "paré" (0 a 600 s). La plancha DEBE cortarse y guardar el tiempo hasta ahí si la persona marca dolor lumbar. SI la persona tiene declarada hombro, codo o muñeca (D113), ENTONCES EL SISTEMA DEBE avisar que la prueba de flexiones carga esa zona y ofrecer saltearla; sin flexiones, la medida usa solo la plancha.
 
 #### TST-F3-006 · feliz
 Dado una persona sin zonas declaradas
