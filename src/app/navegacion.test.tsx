@@ -1,4 +1,4 @@
-// REQ-F1-10 · TST-F1-040 · TASK-D4-46
+// REQ-F1-10 · TST-F1-040 · TASK-D4-46 · TASK-D4-53 · DES-D4-36
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10
 // REQ-F1-10 · TST-F1-027 · TST-F1-040 · TASK-D4-02 · TASK-D4-23 · TASK-F7-03 · DES-D4-03 · DES-D4-15
 // @vitest-environment jsdom
@@ -18,7 +18,9 @@ describe("navegación inferior (DES-D4-03)", () => {
     expect(pestanaActiva("/")).toBe("/");
     expect(pestanaActiva("/biblioteca/EJ-001")).toBe("/biblioteca");
     expect(pestanaActiva("/mis-datos")).toBe("/mis-datos");
-    // D63: Logros y Preferencias son de Mi perfil; Semana y pausas es del Plan.
+    // DES-D4-36: /movilidad ya no es una sección de Mi perfil (redirige al plan).
+    expect(pestanaActiva("/movilidad")).toBeNull();
+    // D63: Logros y Preferencias son de Mi perfil; Pausas es del Plan.
     expect(pestanaActiva("/logros")).toBe("/personaje");
     expect(pestanaActiva("/perfil")).toBe("/personaje");
     expect(pestanaActiva("/semana")).toBe("/");
@@ -39,13 +41,15 @@ describe("navegación inferior (DES-D4-03)", () => {
     expect(links.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual([
       "Mi perfil",
     ]);
-    // Un solo link "Mis datos" y ninguno de "Personaje" ni "Más": sin destinos repetidos (D63).
-    expect(screen.getAllByRole("link", { name: "Mis datos" })).toHaveLength(1);
+    // Un solo link "Ajustes" (antes "Mis datos", DES-D4-36) y ninguno de "Personaje" ni "Más": sin destinos repetidos (D63).
+    expect(screen.getAllByRole("link", { name: "Ajustes" })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Ajustes" })).toHaveAttribute("href", "/mis-datos");
+    expect(screen.queryByRole("link", { name: "Mis datos" })).toBeNull();
     expect(screen.getAllByRole("link", { name: "Evolución" })).toHaveLength(1);
     expect(screen.queryByRole("navigation", { name: "Más" })).toBeNull();
   });
 
-  it("TST-F1-027 la barra de Mi perfil marca la sección actual y la del plan trae Semana y pausas", () => {
+  it("TST-F1-027 la barra de Mi perfil marca la sección actual y la del plan trae Pausas", () => {
     const perfil = memoryLocation({ path: "/logros" });
     render(
       <Router hook={perfil.hook}>
@@ -61,7 +65,7 @@ describe("navegación inferior (DES-D4-03)", () => {
       within(barra)
         .getAllByRole("link")
         .map((l) => l.textContent),
-    ).toEqual(["Personaje", "Logros", "Movilidad", "Preferencias"]);
+    ).toEqual(["Personaje", "Logros", "Preferencias"]);
     cleanup();
     const plan = memoryLocation({ path: "/semana" });
     render(
@@ -70,20 +74,21 @@ describe("navegación inferior (DES-D4-03)", () => {
       </Router>,
     );
     const barraPlan = screen.getByRole("navigation", { name: "Secciones del plan" });
-    expect(within(barraPlan).getByRole("link", { name: "Semana y pausas" })).toHaveAttribute("aria-current", "page");
+    expect(within(barraPlan).getByRole("link", { name: "Pausas" })).toHaveAttribute("aria-current", "page");
     expect(within(barraPlan).getByRole("link", { name: "Plan" })).not.toHaveAttribute("aria-current");
   });
 
-  it("TST-F1-040 las dos barras de secciones: botones centrados, 8 px entre ellos, sin partir palabras, 44 px y en 2 × 2 si son 4", () => {
+  it("TST-F1-040 las dos barras de secciones: botones centrados, 8 px entre ellos, sin partir palabras, 44 px y las 3 secciones en una fila", () => {
     const barra = css.match(/\.secciones\s*\{([^}]*)\}/)?.[1] ?? "";
     const link = css.match(/\.secciones a\s*\{([^}]*)\}/)?.[1] ?? "";
-    // DES-D4-33: grilla de columnas parejas con la separación común del tema (8 px); con 4 secciones, 2 × 2.
+    // DES-D4-33: grilla de columnas parejas con la separación común del tema (8 px); las 3 secciones van en una fila (DES-D4-36).
     expect(barra).toMatch(/display:\s*grid/);
     expect(barra).toMatch(/grid-auto-columns:\s*minmax\(max-content,\s*1fr\)/);
     expect(barra).toMatch(/gap:\s*var\(--espacio-botones\)/);
     expect(css).toMatch(/--espacio-botones:\s*8px/);
-    const cuatro = css.match(/\.secciones:has\(> a:nth-child\(4\)\)\s*\{([^}]*)\}/)?.[1] ?? "";
-    expect(cuatro).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+    // Ya no hay barras de 4: sin la grilla de 2 × 2, las 3 secciones quedan en una fila.
+    expect(css).not.toMatch(/\.secciones:has\(> a:nth-child\(4\)\)/);
+    expect(barra).toMatch(/grid-auto-flow:\s*column/);
     expect(link).not.toMatch(/overflow-wrap:\s*anywhere/);
     expect(link).not.toMatch(/min-width:\s*0/);
     expect(link).toMatch(/justify-content:\s*center/);
@@ -91,8 +96,8 @@ describe("navegación inferior (DES-D4-03)", () => {
     expect(link).toMatch(/min-height:\s*44px/);
     // Las dos barras usan la misma clase, así que pasa lo mismo en Mi perfil y en Plan.
     for (const [Barra, etiqueta, nombres] of [
-      [SeccionesPerfil, "Secciones de Mi perfil", ["Personaje", "Logros", "Movilidad", "Preferencias"]],
-      [SeccionesPlan, "Secciones del plan", ["Plan", "Semana y pausas", "Mis rutinas"]],
+      [SeccionesPerfil, "Secciones de Mi perfil", ["Personaje", "Logros", "Preferencias"]],
+      [SeccionesPlan, "Secciones del plan", ["Plan", "Pausas", "Mis rutinas"]],
     ] as const) {
       const { hook } = memoryLocation({ path: "/" });
       render(
@@ -130,7 +135,7 @@ describe("navegación inferior (DES-D4-03)", () => {
     );
     const barra = screen.getByRole("navigation", { name: "Secciones del plan" });
     const enlaces = within(barra).getAllByRole("link");
-    expect(enlaces.map((l) => l.textContent)).toEqual(["Plan", "Semana y pausas", "Mis rutinas"]);
+    expect(enlaces.map((l) => l.textContent)).toEqual(["Plan", "Pausas", "Mis rutinas"]);
     expect(within(barra).getByRole("link", { name: "Mis rutinas" })).toHaveAttribute("href", "/plan/rutinas");
     expect(enlaces.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual([
       "Mis rutinas",

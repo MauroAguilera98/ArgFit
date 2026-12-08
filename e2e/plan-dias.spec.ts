@@ -1,4 +1,4 @@
-// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-051 · TASK-F4-07 · TST-F4-074 · TASK-F4-12 · TST-F4-092 · TASK-F4-15 · REQ-F4-32 · TST-F4-108 · TASK-F4-24
+// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-051 · TASK-F4-07 · TST-F4-074 · TASK-F4-12 · TST-F4-092 · TASK-F4-15 · REQ-F4-32 · TST-F4-108 · TASK-F4-24 · TASK-D4-53
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
 
@@ -22,16 +22,11 @@ test("TST-F4-049 TST-F4-051 el día de cada sesión y la movilidad se guardan y 
   await seccion.getByRole("button", { name: "Guardar días de la rutina" }).click();
   await expect(seccion.getByText("Días de la rutina guardados.")).toBeVisible();
   await expect(encabezadoDias).toHaveAttribute("aria-expanded", "false");
-  // La movilidad vive en Mi perfil (D103): repite el primer día de fuerza (martes) y suma el domingo.
-  await page.getByRole("link", { name: "Mi perfil" }).first().click();
-  await page
-    .getByRole("navigation", { name: "Secciones de Mi perfil" })
-    .getByRole("link", { name: "Movilidad" })
-    .click();
-  await expect(page.getByRole("heading", { name: "Movilidad y postura", level: 1 })).toBeVisible();
+  // La movilidad vive en el Plan (DES-D4-36), en su propio panel plegable debajo de "Días de tu rutina": repite el primer
+  // día de fuerza (martes) y suma el domingo.
+  const seccionMov = page.getByRole("region", { name: "Movilidad y postura" });
   // El panel de movilidad y postura entra cerrado (REQ-F4-11, D71): se abre antes de marcar los días.
-  const seccionMov = page.getByRole("main");
-  const encabezado = seccionMov.getByRole("button", { name: /^Días de movilidad y postura/ });
+  const encabezado = seccionMov.getByRole("button", { name: /^Movilidad y postura/ });
   await expect(encabezado).toHaveAttribute("aria-expanded", "false");
   await encabezado.click();
   const caja = seccionMov.getByRole("group", { name: "Días de movilidad y postura" });
@@ -40,7 +35,7 @@ test("TST-F4-049 TST-F4-051 el día de cada sesión y la movilidad se guardan y 
     if ((await marca.isChecked()) !== (dia === "martes" || dia === "domingo")) await marca.click();
   }
   await seccionMov.getByRole("button", { name: "Guardar movilidad y postura" }).click();
-  await expect(seccionMov.getByText("Días de movilidad y postura guardados.")).toBeVisible();
+  await expect(page.getByText("Días de movilidad y postura guardados.")).toBeVisible();
   // Al guardar con éxito el panel se cierra y su título resume los días.
   await expect(encabezado).toHaveAttribute("aria-expanded", "false");
   await expect(encabezado).toContainText("martes y domingo");

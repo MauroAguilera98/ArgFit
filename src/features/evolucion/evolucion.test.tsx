@@ -1,4 +1,4 @@
-// REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · TASK-D4-51
+// REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · TASK-D4-51 · REQ-F8-10 · TST-F8-024 · TASK-D4-53 · DES-D4-36
 // REQ-F10-11 · TST-F10-024 · TASK-F10-05
 // REQ-F10-08 · REQ-F10-10 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
@@ -10,8 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
+import { estadoSemana, type HechosSemana } from "../../domain/semana";
 import { sumarDias } from "../../domain/tiempo";
 import type { Pausa, Plan, Serie, Sesion, VersionRutina } from "../../domain/tipos";
+import { Semana } from "../misiones/Semana";
 import { type DatosResumen, ResumenEvolucion } from "./ResumenEvolucion";
 
 afterEach(() => {
@@ -380,5 +382,58 @@ describe("sesiones de un día, sin lista aparte (REQ-F10-10)", () => {
     // La sesión en curso no figura, y las series de la cortada cuentan en las series por grupo.
     expect(within(detalle).getAllByRole("article")).toHaveLength(1);
     expect(screen.getByRole("region", { name: "Series por grupo muscular" })).toHaveTextContent("Pecho");
+  });
+});
+
+describe("la semana y la racha en Evolución (REQ-F8-10, DES-D4-36)", () => {
+  const vacios: HechosSemana = { sesiones: [], series: [], planes: [plan] };
+  const semanaActual = estadoSemana(LUNES, vacios, []);
+  const anterior = (semana: string, estado: "cumplida" | "no cumplida") => ({
+    ...semanaActual,
+    semana,
+    estado,
+    hechas: estado === "cumplida" ? 3 : 1,
+  });
+  const verConSemana = (d: DatosResumen) =>
+    render(
+      <Router hook={memoryLocation({ path: "/evolucion" }).hook}>
+        <ResumenEvolucion
+          datos={d}
+          semana={
+            <Semana
+              actual={semanaActual}
+              anteriores={[anterior("2026-11-23", "cumplida"), anterior("2026-11-16", "no cumplida")]}
+              racha={2}
+              xpSemanal={150}
+            />
+          }
+        />
+      </Router>,
+    );
+
+  it("TST-F8-024 'Tu semana' va debajo de la constancia y antes de 'Series por grupo', con la racha y las semanas anteriores plegadas", () => {
+    const { container } = verConSemana(base(nueveSesiones()));
+    const tarjeta = screen.getByRole("heading", { name: "Tu semana" }).closest("section") as HTMLElement;
+    const constancia = container.querySelector(".constancia") as Element;
+    const series = screen.getByRole("region", { name: "Series por grupo muscular" });
+    expect(constancia.compareDocumentPosition(tarjeta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tarjeta.compareDocumentPosition(series) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(tarjeta).getByText("2 semanas")).toHaveClass("chip");
+    // Las semanas anteriores están dentro de un "Semanas anteriores" cerrado; al abrirlo se leen "cumplida" y "sin cumplir".
+    const resumen = within(tarjeta).getByText("Semanas anteriores", { selector: "summary" });
+    const detalle = resumen.closest("details") as HTMLDetailsElement;
+    expect(detalle.open).toBe(false);
+    fireEvent.click(resumen);
+    const filas = within(within(tarjeta).getByRole("list", { name: "Semanas anteriores" })).getAllByRole("listitem");
+    expect(filas.map((f) => f.textContent)).toEqual([
+      expect.stringContaining("cumplida"),
+      expect.stringContaining("sin cumplir"),
+    ]);
+  });
+
+  it("TST-F8-024 sin sesiones todavía, la tarjeta de la semana igual está y la pantalla no se rompe", () => {
+    verConSemana(base());
+    expect(screen.getByRole("heading", { name: "Tu semana" })).toBeInTheDocument();
+    expect(screen.getByText(/Todavía no entrenaste/)).toBeInTheDocument();
   });
 });

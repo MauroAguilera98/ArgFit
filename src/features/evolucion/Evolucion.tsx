@@ -1,10 +1,10 @@
-// REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07 · REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TASK-D4-48
+// REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07 · REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TASK-D4-48 · TASK-D4-53 · DES-D4-36
 // REQ-F10-07 · TST-F10-013 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-005 · TST-F10-007 · TASK-F10-01
 // Pantalla de evolución (DES-F10-01): un gráfico por atributo, el test de movilidad por mes, la carga por ejercicio y la XP por
 // semana. Solo lee: los puntos salen de las funciones de `domain/evolucion.ts`. Sin datos en el rango dice qué hace falta.
 // Cada atributo es un panel plegable (DES-F10-06): cerrado al entrar, con el último puntaje y el rango en el encabezado.
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Link } from "wouter";
 import { nombreDe } from "../../catalogo/biblioteca";
 import {
@@ -43,6 +43,12 @@ export type DatosEvolucion = {
   ahora: number;
 };
 
+type Props = {
+  datos: DatosEvolucion;
+  /** DES-D4-36: la tarjeta "Tu semana" ya dibujada por la ruta, para que esta pantalla no lea datos. */
+  semana?: ReactNode;
+};
+
 type Vista = "atributos" | "tests" | "carga" | "xp";
 const VISTAS: readonly { id: Vista; nombre: string }[] = [
   { id: "atributos", nombre: "Atributos" },
@@ -78,7 +84,7 @@ const FALTA: Record<Atributo, { texto: string; ruta?: string; enlace?: string }>
   },
 };
 
-export function Evolucion({ datos }: { datos: DatosEvolucion }) {
+export function Evolucion({ datos, semana = null }: Props) {
   const [vista, setVista] = useState<Vista>("atributos");
   // [SUPUESTO] DES-F10-06: todos los atributos arrancan cerrados; abrirlos es solo de la pantalla y no se guarda.
   const [abiertos, setAbiertos] = useState<readonly Atributo[]>([]);
@@ -102,6 +108,7 @@ export function Evolucion({ datos }: { datos: DatosEvolucion }) {
           unidad: datos.unidad,
           ahoraEf,
         }}
+        semana={semana}
       />
       <h2>Tus gráficos</h2>
       <nav aria-label="Qué ver" className="fila-botones">

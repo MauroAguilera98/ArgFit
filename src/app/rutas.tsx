@@ -1,4 +1,4 @@
-// REQ-F4-31 · TST-F4-104 · TASK-F4-23 · TASK-D4-48
+// REQ-F4-31 · TST-F4-104 · TASK-F4-23 · TASK-D4-48 · TASK-D4-53 · DES-D4-36
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F8-01 · REQ-F7-11 · REQ-F10-01 · REQ-F11-04 · TASK-F8-01 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F5-01 · REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F1-036 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-F5-01 · REQ-F1-15 · TST-F1-041 · TST-F1-042 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F3-02 · TST-F3-028 · TASK-F3-06
 import { useLiveQuery } from "dexie-react-hooks";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
@@ -32,7 +32,7 @@ import type { EjercicioPropio } from "../domain/tipos";
 import { Biblioteca } from "../features/biblioteca/Biblioteca";
 import { propioComoFicha } from "../features/biblioteca/buscar";
 import { Ficha } from "../features/biblioteca/Ficha";
-import { AvisoPersistencia, RecordatorioExportar } from "../features/datos/AvisosDatos";
+import { AvisoDeCopia, AvisoPersistencia, RecordatorioExportar } from "../features/datos/AvisosDatos";
 import { Inicio, inicioCompleto, type ServiciosInicio } from "../features/inicio/Inicio";
 import { Terminos } from "../features/inicio/Terminos";
 import { useRegistrarNavegacion, Volver } from "../ui/Volver";
@@ -89,10 +89,18 @@ function NoEncontrada() {
 }
 
 /** Avisos de datos en la pantalla principal: recordatorio de exportar (REQ-F9-05) y almacenamiento sin garantía (REQ-F9-04). */
-function AvisosDeDatos({ base }: { base: Base }) {
+export function AvisosDeDatos({ base }: { base: Base }) {
   const [, irA] = useLocation();
   const recordatorio = useLiveQuery(() => leerRecordatorio(base.db, Date.now()).catch(() => false), [base.db]);
   const persistencia = useLiveQuery(() => leerPersistencia(base.db).catch(() => null), [base.db]);
+  const hayPersistencia = persistencia !== undefined && debeAvisarPersistencia(persistencia);
+  const descartarTodo = () => {
+    void descartarRecordatorio(base.db, base.generacion, Date.now()).catch(() => undefined);
+    void marcarAvisoPersistenciaVisto(base.db, base.generacion).catch(() => undefined);
+  };
+  // Con los dos a la vez se dibuja uno solo, que dice lo de los dos (DES-D4-36); con uno, el de siempre.
+  if (recordatorio === true && hayPersistencia)
+    return <AvisoDeCopia alExportar={() => irA("/mis-datos")} alDescartar={descartarTodo} />;
   return (
     <>
       {recordatorio === true && (
@@ -101,7 +109,7 @@ function AvisosDeDatos({ base }: { base: Base }) {
           alDescartar={() => void descartarRecordatorio(base.db, base.generacion, Date.now()).catch(() => undefined)}
         />
       )}
-      {persistencia !== undefined && debeAvisarPersistencia(persistencia) && (
+      {hayPersistencia && (
         <AvisoPersistencia
           alExportar={() => irA("/mis-datos")}
           alEntendido={() => void marcarAvisoPersistenciaVisto(base.db, base.generacion).catch(() => undefined)}
@@ -351,14 +359,7 @@ function Contenido({ base }: { base: Base }) {
             </>,
           )}
         </Route>
-        <Route path="/movilidad">
-          {protegida(
-            <>
-              <SeccionesPerfil />
-              <PlanRuta base={base} estado={estado} avisos={null} vista="movilidad" />
-            </>,
-          )}
-        </Route>
+        <Route path="/movilidad">{protegida(<Redirect to="/" />)}</Route>
         <Route path="/perfil">
           {protegida(
             <>

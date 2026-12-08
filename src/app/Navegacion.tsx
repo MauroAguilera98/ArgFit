@@ -1,5 +1,5 @@
-// REQ-F4-31 · TST-F4-104 · TASK-F4-23
-// REQ-F1-10 · TST-F1-027 · TASK-D4-02 · TASK-D4-14 · DES-D4-03
+// REQ-F4-31 · TST-F4-104 · TASK-F4-23 · TASK-D4-53 · DES-D4-36
+// REQ-F1-10 · TST-F1-027 · TASK-D4-02 · TASK-D4-14 · DES-D4-03 · TASK-D4-53 · DES-D4-36
 // Encabezado con el emblema, navegación inferior de 5 pestañas (DES-D4-03).
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
@@ -63,7 +63,7 @@ export const PESTANAS = [
   },
   {
     ruta: "/mis-datos",
-    nombre: "Mis datos",
+    nombre: "Ajustes",
     icono: (
       <Icono>
         <ellipse cx="12" cy="6" rx="7" ry="3" />
@@ -73,10 +73,9 @@ export const PESTANAS = [
   },
 ] as const;
 
-/** Rutas que cuelgan de otra pestaña: Logros y Preferencias son de Mi perfil; Semana y pausas, Mis rutinas y el creador son del Plan (D63, D66). */
+/** Rutas que cuelgan de otra pestaña: Logros y Preferencias son de Mi perfil; Pausas, Mis rutinas y el creador son del Plan (D63, D66). */
 const ALIAS: Readonly<Record<string, string>> = {
   "/logros": "/personaje",
-  "/movilidad": "/personaje",
   "/perfil": "/personaje",
   "/semana": "/",
   "/plan/rutinas": "/",

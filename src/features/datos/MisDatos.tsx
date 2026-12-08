@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TASK-D4-04 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-11 · TASK-F9-06 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · DES-D2-09
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TASK-D4-04 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-11 · TASK-F9-06 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · DES-D2-09 · TASK-D4-53 · DES-D4-36
 // "Mis datos" (DES-D2-04, DES-D2-06, DES-D4-17): estado del almacenamiento, exportar con su aviso de datos de salud, importar
 // con su confirmación y borrar todo, cada sección en una tarjeta. Presenta y pide: las reglas están en `data/`.
 // Antes de confirmar la importación muestra qué trae el archivo válido: nombre y cantidades, sin valores (DES-D4-20).
@@ -251,254 +251,259 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
 
   return (
     <main className="mis-datos">
-      <h1>Mis datos</h1>
-      {persistencia === true && <p>Tus datos están protegidos en este dispositivo.</p>}
-      {persistencia === false && (
-        <p role="status">
-          Tu navegador puede borrar los datos de ArgFit por su cuenta. Exportá una copia para no perderlos.
-        </p>
-      )}
-      {aviso}
-      {exportado !== null && (
-        <section
-          ref={tarjetaExportado}
-          tabIndex={-1}
-          role="status"
-          className="mis-datos-exportado"
-          aria-labelledby="exportado-titulo"
-        >
-          <span className="mis-datos-tilde">
-            <IconoTilde className="mis-datos-tilde-icono" />
-          </span>
-          <div>
-            <h2 id="exportado-titulo">{exportado.planilla ? "Planilla exportada" : "Datos exportados"}</h2>
-            <p>
-              {exportado.planilla
-                ? "Tus series quedaron guardadas en el archivo "
-                : "Tus datos quedaron guardados en el archivo "}
-              <strong className="mis-datos-archivo">{exportado.nombre}</strong>
-            </p>
-            <p className="mis-datos-acciones">
-              <button
-                type="button"
-                onClick={() => {
-                  const planilla = exportado.planilla;
-                  setExportado(null);
-                  (planilla ? botonPlanilla : botonExportar).current?.focus();
-                }}
-              >
-                Volver a Mis datos
-              </button>
-            </p>
-          </div>
-        </section>
-      )}
-      {error !== null && !error.archivo && <p role="alert">{error.texto}</p>}
-
-      <section className="tarjeta mis-datos-tarjeta" aria-labelledby="exportar-titulo">
-        <h2 id="exportar-titulo">Exportar</h2>
-        <p>Guardá todos tus datos en un archivo.</p>
-        <p className="mis-datos-acciones">
-          <button ref={botonExportar} type="button" onClick={abrirAvisoExportar}>
-            Exportar mis datos
-          </button>
-        </p>
-        {pendiente?.tipo === "aviso-exportar" && (
-          <section role="alertdialog" aria-labelledby="aviso-exportar-titulo">
-            <h3 id="aviso-exportar-titulo">El archivo tiene datos de salud</h3>
-            <p>
-              El archivo incluye tu perfil, tus respuestas de aptitud, tus series y el dolor que registraste. Guardalo
-              en un lugar seguro.
-            </p>
-            <p className="mis-datos-acciones">
-              <button type="button" onClick={() => void exportar()}>
-                Exportar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPendiente(null);
-                  botonExportar.current?.focus();
-                }}
-              >
-                Cancelar
-              </button>
-            </p>
-          </section>
-        )}
-        {servicios.exportarPlanilla !== undefined && (
-          <div className="mis-datos-planilla">
-            <h3 id="planilla-titulo-seccion">Exportar a planilla</h3>
-            <p>
-              Tus series en un archivo para abrir en una planilla de cálculo. No sirve para pasar tus datos a otro
-              dispositivo: para eso usá "Exportar mis datos".
-            </p>
-            <p className="mis-datos-acciones">
-              <button ref={botonPlanilla} type="button" onClick={abrirPlanilla}>
-                Exportar a planilla
-              </button>
-            </p>
-            {pendiente?.tipo === "planilla" && (
-              <Ventana idTitulo="planilla-titulo">
-                <h2 id="planilla-titulo">Exportar a planilla</h2>
-                <p>Elegí las fechas. Si las dejás vacías, va todo.</p>
-                <p className="mis-datos-acciones">
-                  <label className="mis-datos-campo">
-                    Desde
-                    <input
-                      type="date"
-                      value={rango.desde}
-                      onChange={(e) => setRango((r) => ({ ...r, desde: e.target.value }))}
-                    />
-                  </label>
-                  <label className="mis-datos-campo">
-                    Hasta
-                    <input
-                      type="date"
-                      value={rango.hasta}
-                      onChange={(e) => setRango((r) => ({ ...r, hasta: e.target.value }))}
-                    />
-                  </label>
-                </p>
-                <p>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={rango.conDolor}
-                      onChange={(e) => setRango((r) => ({ ...r, conDolor: e.target.checked }))}
-                    />
-                    Sumar el dolor que marqué
-                  </label>
-                </p>
-                <p>
-                  <strong>El archivo tiene datos de salud.</strong> Incluye tus series
-                  {rango.conDolor ? " y el dolor que registraste" : ""}. Guardalo en un lugar seguro.
-                </p>
-                {avisoPlanilla !== null && <p role="alert">{avisoPlanilla}</p>}
-                <p className="mis-datos-acciones">
-                  <button type="button" disabled={entregando} onClick={() => void exportarPlanilla()}>
-                    Exportar
-                  </button>
-                  <button type="button" disabled={entregando} onClick={cerrarPlanilla}>
-                    Cancelar
-                  </button>
-                </p>
-              </Ventana>
-            )}
-          </div>
-        )}
-      </section>
-
-      <section className="tarjeta mis-datos-tarjeta" aria-labelledby="importar-titulo-seccion">
-        <h2 id="importar-titulo-seccion">Importar</h2>
-        <p>Traé tus datos desde un archivo exportado de ArgFit. Reemplaza los que tenés ahora.</p>
-        <p>
-          <label className="mis-datos-campo">
-            Importar un archivo de ArgFit
-            <input
-              ref={entrada}
-              type="file"
-              accept=".json,application/json"
-              disabled={importando}
-              onChange={(e) => {
-                void elegirArchivo(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
-        </p>
-        {error?.archivo === true && (
-          <div className="mis-datos-error">
-            <p role="alert">{error.texto}</p>
-            <p className="mis-datos-acciones">
-              <button type="button" onClick={() => entrada.current?.click()}>
-                Elegir otro archivo
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  entrada.current?.focus();
-                }}
-              >
-                Cancelar
-              </button>
-            </p>
-          </div>
-        )}
-        {pendiente?.tipo === "confirmar-importar" && (
-          <section
-            ref={vistaPrevia}
-            tabIndex={-1}
-            role="status"
-            className="mis-datos-vista-previa"
-            aria-labelledby="vista-previa-titulo"
-          >
-            <span className="mis-datos-tilde">
-              <IconoTilde className="mis-datos-tilde-icono" />
-            </span>
-            <div>
-              <h3 id="vista-previa-titulo" className="mis-datos-vista-previa-titulo">
-                Archivo ArgFit válido
-              </h3>
-              <p>
-                <strong className="mis-datos-archivo">{pendiente.nombre}</strong>
-              </p>
-              <dl className="mis-datos-cantidades">
-                {CANTIDADES.map((c) => (
-                  <div key={c.tabla}>
-                    <dt>{c.titulo}</dt>
-                    <dd>{cantidadDe(pendiente.preparada, c)}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </section>
-        )}
-        {pendiente?.tipo === "confirmar-importar" && (
-          <section role="alertdialog" aria-labelledby="importar-titulo">
-            <h3 id="importar-titulo">Esto reemplaza todos tus datos</h3>
-            <p>Vas a reemplazar todos tus datos actuales por los del archivo. No se puede deshacer.</p>
-            {(hayEnCurso || pendiente.preparada.hayEnCurso) && (
-              <p>
-                {hayEnCurso ? "Hay una sesión en curso en este dispositivo: se va a perder. " : ""}
-                {pendiente.preparada.hayEnCurso ? "El archivo trae una sesión en curso." : ""}
-              </p>
-            )}
-            <p className="mis-datos-acciones">
-              <button type="button" onClick={() => void importar(pendiente.preparada)}>
-                Reemplazar mis datos
-              </button>
-              <button
-                type="button"
-                disabled={importando}
-                onClick={() => {
-                  // Cierra la vista previa y la confirmación juntas; el foco vuelve al selector (DES-D4-20).
-                  setPendiente(null);
-                  entrada.current?.focus();
-                }}
-              >
-                Cancelar
-              </button>
-            </p>
-          </section>
-        )}
-      </section>
-
-      <section className="tarjeta mis-datos-tarjeta mis-datos-peligro" aria-labelledby="borrar-titulo-seccion">
-        <h2 id="borrar-titulo-seccion">Borrar todo</h2>
-        <p>Elimina todos tus datos de este dispositivo. No se puede deshacer.</p>
-        <p className="mis-datos-acciones">
-          <button className="peligro" type="button" onClick={() => setPendiente({ tipo: "borrar" })}>
-            Borrar todo
-          </button>
-        </p>
-      </section>
+      <h1>Ajustes</h1>
 
       <section className="tarjeta mis-datos-tarjeta" aria-labelledby="apariencia-titulo">
         <h2 id="apariencia-titulo">Apariencia</h2>
         <p>Elegí si la app se ve clara, oscura o como el celular.</p>
         <SelectorTema />
+      </section>
+
+      {/* DES-D4-36: el grupo "Mis datos" junta el estado del almacenamiento, exportar, importar y borrar. */}
+      <section aria-labelledby="grupo-mis-datos" className="mis-datos-grupo">
+        <h2 id="grupo-mis-datos">Mis datos</h2>
+        {persistencia === true && <p>Tus datos están protegidos en este dispositivo.</p>}
+        {persistencia === false && (
+          <p role="status">
+            Tu navegador puede borrar los datos de ArgFit por su cuenta. Exportá una copia para no perderlos.
+          </p>
+        )}
+        {aviso}
+        {exportado !== null && (
+          <section
+            ref={tarjetaExportado}
+            tabIndex={-1}
+            role="status"
+            className="mis-datos-exportado"
+            aria-labelledby="exportado-titulo"
+          >
+            <span className="mis-datos-tilde">
+              <IconoTilde className="mis-datos-tilde-icono" />
+            </span>
+            <div>
+              <h3 id="exportado-titulo">{exportado.planilla ? "Planilla exportada" : "Datos exportados"}</h3>
+              <p>
+                {exportado.planilla
+                  ? "Tus series quedaron guardadas en el archivo "
+                  : "Tus datos quedaron guardados en el archivo "}
+                <strong className="mis-datos-archivo">{exportado.nombre}</strong>
+              </p>
+              <p className="mis-datos-acciones">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const planilla = exportado.planilla;
+                    setExportado(null);
+                    (planilla ? botonPlanilla : botonExportar).current?.focus();
+                  }}
+                >
+                  Volver a Mis datos
+                </button>
+              </p>
+            </div>
+          </section>
+        )}
+        {error !== null && !error.archivo && <p role="alert">{error.texto}</p>}
+
+        <section className="tarjeta mis-datos-tarjeta" aria-labelledby="exportar-titulo">
+          <h3 id="exportar-titulo">Exportar</h3>
+          <p>Guardá todos tus datos en un archivo.</p>
+          <p className="mis-datos-acciones">
+            <button ref={botonExportar} type="button" onClick={abrirAvisoExportar}>
+              Exportar mis datos
+            </button>
+          </p>
+          {pendiente?.tipo === "aviso-exportar" && (
+            <section role="alertdialog" aria-labelledby="aviso-exportar-titulo">
+              <h3 id="aviso-exportar-titulo">El archivo tiene datos de salud</h3>
+              <p>
+                El archivo incluye tu perfil, tus respuestas de aptitud, tus series y el dolor que registraste. Guardalo
+                en un lugar seguro.
+              </p>
+              <p className="mis-datos-acciones">
+                <button type="button" onClick={() => void exportar()}>
+                  Exportar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendiente(null);
+                    botonExportar.current?.focus();
+                  }}
+                >
+                  Cancelar
+                </button>
+              </p>
+            </section>
+          )}
+          {servicios.exportarPlanilla !== undefined && (
+            <div className="mis-datos-planilla">
+              <h4 id="planilla-titulo-seccion">Exportar a planilla</h4>
+              <p>
+                Tus series en un archivo para abrir en una planilla de cálculo. No sirve para pasar tus datos a otro
+                dispositivo: para eso usá "Exportar mis datos".
+              </p>
+              <p className="mis-datos-acciones">
+                <button ref={botonPlanilla} type="button" onClick={abrirPlanilla}>
+                  Exportar a planilla
+                </button>
+              </p>
+              {pendiente?.tipo === "planilla" && (
+                <Ventana idTitulo="planilla-titulo">
+                  <h2 id="planilla-titulo">Exportar a planilla</h2>
+                  <p>Elegí las fechas. Si las dejás vacías, va todo.</p>
+                  <p className="mis-datos-acciones">
+                    <label className="mis-datos-campo">
+                      Desde
+                      <input
+                        type="date"
+                        value={rango.desde}
+                        onChange={(e) => setRango((r) => ({ ...r, desde: e.target.value }))}
+                      />
+                    </label>
+                    <label className="mis-datos-campo">
+                      Hasta
+                      <input
+                        type="date"
+                        value={rango.hasta}
+                        onChange={(e) => setRango((r) => ({ ...r, hasta: e.target.value }))}
+                      />
+                    </label>
+                  </p>
+                  <p>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={rango.conDolor}
+                        onChange={(e) => setRango((r) => ({ ...r, conDolor: e.target.checked }))}
+                      />
+                      Sumar el dolor que marqué
+                    </label>
+                  </p>
+                  <p>
+                    <strong>El archivo tiene datos de salud.</strong> Incluye tus series
+                    {rango.conDolor ? " y el dolor que registraste" : ""}. Guardalo en un lugar seguro.
+                  </p>
+                  {avisoPlanilla !== null && <p role="alert">{avisoPlanilla}</p>}
+                  <p className="mis-datos-acciones">
+                    <button type="button" disabled={entregando} onClick={() => void exportarPlanilla()}>
+                      Exportar
+                    </button>
+                    <button type="button" disabled={entregando} onClick={cerrarPlanilla}>
+                      Cancelar
+                    </button>
+                  </p>
+                </Ventana>
+              )}
+            </div>
+          )}
+        </section>
+
+        <section className="tarjeta mis-datos-tarjeta" aria-labelledby="importar-titulo-seccion">
+          <h3 id="importar-titulo-seccion">Importar</h3>
+          <p>Traé tus datos desde un archivo exportado de ArgFit. Reemplaza los que tenés ahora.</p>
+          <p>
+            <label className="mis-datos-campo">
+              Importar un archivo de ArgFit
+              <input
+                ref={entrada}
+                type="file"
+                accept=".json,application/json"
+                disabled={importando}
+                onChange={(e) => {
+                  void elegirArchivo(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </p>
+          {error?.archivo === true && (
+            <div className="mis-datos-error">
+              <p role="alert">{error.texto}</p>
+              <p className="mis-datos-acciones">
+                <button type="button" onClick={() => entrada.current?.click()}>
+                  Elegir otro archivo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    entrada.current?.focus();
+                  }}
+                >
+                  Cancelar
+                </button>
+              </p>
+            </div>
+          )}
+          {pendiente?.tipo === "confirmar-importar" && (
+            <section
+              ref={vistaPrevia}
+              tabIndex={-1}
+              role="status"
+              className="mis-datos-vista-previa"
+              aria-labelledby="vista-previa-titulo"
+            >
+              <span className="mis-datos-tilde">
+                <IconoTilde className="mis-datos-tilde-icono" />
+              </span>
+              <div>
+                <h3 id="vista-previa-titulo" className="mis-datos-vista-previa-titulo">
+                  Archivo ArgFit válido
+                </h3>
+                <p>
+                  <strong className="mis-datos-archivo">{pendiente.nombre}</strong>
+                </p>
+                <dl className="mis-datos-cantidades">
+                  {CANTIDADES.map((c) => (
+                    <div key={c.tabla}>
+                      <dt>{c.titulo}</dt>
+                      <dd>{cantidadDe(pendiente.preparada, c)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </section>
+          )}
+          {pendiente?.tipo === "confirmar-importar" && (
+            <section role="alertdialog" aria-labelledby="importar-titulo">
+              <h3 id="importar-titulo">Esto reemplaza todos tus datos</h3>
+              <p>Vas a reemplazar todos tus datos actuales por los del archivo. No se puede deshacer.</p>
+              {(hayEnCurso || pendiente.preparada.hayEnCurso) && (
+                <p>
+                  {hayEnCurso ? "Hay una sesión en curso en este dispositivo: se va a perder. " : ""}
+                  {pendiente.preparada.hayEnCurso ? "El archivo trae una sesión en curso." : ""}
+                </p>
+              )}
+              <p className="mis-datos-acciones">
+                <button type="button" onClick={() => void importar(pendiente.preparada)}>
+                  Reemplazar mis datos
+                </button>
+                <button
+                  type="button"
+                  disabled={importando}
+                  onClick={() => {
+                    // Cierra la vista previa y la confirmación juntas; el foco vuelve al selector (DES-D4-20).
+                    setPendiente(null);
+                    entrada.current?.focus();
+                  }}
+                >
+                  Cancelar
+                </button>
+              </p>
+            </section>
+          )}
+        </section>
+
+        <section className="tarjeta mis-datos-tarjeta mis-datos-peligro" aria-labelledby="borrar-titulo-seccion">
+          <h3 id="borrar-titulo-seccion">Borrar todo</h3>
+          <p>Elimina todos tus datos de este dispositivo. No se puede deshacer.</p>
+          <p className="mis-datos-acciones">
+            <button className="peligro" type="button" onClick={() => setPendiente({ tipo: "borrar" })}>
+              Borrar todo
+            </button>
+          </p>
+        </section>
       </section>
 
       <div className="tarjeta mis-datos-tarjeta">

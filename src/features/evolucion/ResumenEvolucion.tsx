@@ -1,4 +1,4 @@
-// REQ-F10-07 · TST-F10-013 · TASK-D4-51
+// REQ-F10-07 · TST-F10-013 · TASK-D4-51 · TASK-D4-53 · DES-D4-36
 // REQ-F10-08 · REQ-F10-10 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09 · DES-F10-03
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · TASK-D4-48
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
@@ -8,7 +8,7 @@
 // Arriba de Evolución (DES-F10-03): período, mapa de constancia de ese período, resumen y series por grupo muscular. Las
 // sesiones se ven tocando su día en el mapa (REQ-F10-10, pedido de Mauro: sin gráfico de sesiones por semana ni lista de
 // últimas sesiones aparte). Solo lee: las cuentas salen de `domain/evolucion.ts`. El período se recuerda por pestaña.
-import { useCallback, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import {
   constancia,
   PERIODO_INICIAL,
@@ -56,7 +56,8 @@ function guardarPeriodo(id: PeriodoId): void {
   }
 }
 
-export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
+/** `semana`: la tarjeta "Tu semana" ya dibujada (DES-D4-36); va debajo de la constancia y antes de las series por grupo. */
+export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen; semana?: ReactNode }) {
   const [id, setId] = useState<PeriodoId>(leerPeriodo);
   const [tabla, setTabla] = useState(false);
   const { sesiones, series, planes, pausas, versiones, unidad, ahoraEf } = datos;
@@ -111,6 +112,7 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
           <p>
             <strong>Todavía no entrenaste.</strong> Cuando termines tu primera sesión, acá ves cómo venís.
           </p>
+          {semana}
         </div>
       ) : (
         <>
@@ -133,6 +135,8 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
               )}
             </dl>
           </div>
+
+          {semana}
 
           <section aria-label="Series por grupo muscular">
             <h2>Series por grupo</h2>

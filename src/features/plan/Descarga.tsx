@@ -1,6 +1,6 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48
-// Semana de descarga (DES-D3-09): la tarjeta del plan que la propone y la sección de "Semana y pausas" que la empieza o la
-// cancela a mano. Solo pide y muestra: la regla de cuándo se ofrece es `ofrecerDescarga` y la escritura es de `data/`.
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · TASK-D4-53 · DES-D4-36
+// Semana de descarga (DES-D3-09): la tarjeta del plan que la propone o la muestra en curso, y que la empieza o la cancela.
+// Solo pide y muestra: la regla de cuándo se ofrece es `ofrecerDescarga` y la escritura es de `data/`.
 import { useEffect, useRef, useState } from "react";
 import { TEXTO_PARA_QUE_SIRVE } from "../../domain/descarga";
 import { boton } from "../estilos";
@@ -15,8 +15,6 @@ export type EstadoDescarga = {
 };
 
 type Props = EstadoDescarga & {
-  /** "plan": solo aparece si se ofrece o está en curso. "semana": siempre, para empezarla a mano. */
-  lugar: "plan" | "semana";
   alEmpezar: () => Promise<void>;
   alCancelar: () => Promise<void>;
 };
@@ -27,7 +25,7 @@ const MOTIVO_GENERICO = "No se pudo guardar. Probá de nuevo.";
 export const TEXTO_CONFIRMAR_EMPEZAR =
   "Ya entrenaste fuerza esta semana: si empezás la descarga, esta semana ya no se va a poder cancelar.";
 
-export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, alCancelar }: Props) {
+export function Descarga({ enCurso, ofrecida, puedeCancelar, alEmpezar, alCancelar }: Props) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const freno = useRef(false);
@@ -44,7 +42,8 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
       botonEmpezar.current?.focus();
     }
   }, [confirmando]);
-  if (lugar === "plan" && !enCurso && !ofrecida) return null;
+  // Solo aparece en el Plan, y solo si se ofrece o está en curso (DES-D4-36).
+  if (!enCurso && !ofrecida) return null;
   const pideConfirmar = !puedeCancelar;
 
   async function hacer(accion: () => Promise<void>) {
@@ -70,8 +69,8 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
     setConfirmando(false);
   }
 
-  const idTitulo = `titulo-descarga-${lugar}`;
-  const idAviso = `aviso-descarga-${lugar}`;
+  const idTitulo = "titulo-descarga";
+  const idAviso = "aviso-descarga";
   return (
     <section aria-labelledby={idTitulo} className="tarjeta descarga-tarjeta">
       <h2 id={idTitulo}>{enCurso ? "Estás en semana de descarga" : "Semana de descarga"}</h2>
@@ -92,11 +91,11 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
                 style={boton}
                 className="boton-apagado"
                 aria-disabled="true"
-                aria-describedby={`motivo-descarga-${lugar}`}
+                aria-describedby={"motivo-descarga"}
               >
                 Cancelar la descarga
               </button>
-              <p id={`motivo-descarga-${lugar}`} className="descarga-motivo">
+              <p id={"motivo-descarga"} className="descarga-motivo">
                 Como ya entrenaste esta semana, la descarga sigue hasta que cierre.
               </p>
             </>
@@ -104,9 +103,8 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
         </>
       ) : (
         <>
-          {ofrecida && <p>Llevás varias semanas seguidas entrenando fuerza. Es opcional.</p>}
+          <p>Llevás varias semanas seguidas entrenando fuerza. Es opcional.</p>
           <p>{TEXTO_PARA_QUE_SIRVE}</p>
-          {!ofrecida && <p>Podés empezarla cuando quieras, solo en la semana actual.</p>}
           {confirmando ? (
             <div
               role="alertdialog"

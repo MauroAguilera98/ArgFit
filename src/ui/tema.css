@@ -534,7 +534,7 @@ section[role="alert"] {
   margin: 0 auto;
   padding: 8px 16px 0;
   /* DES-D4-33: hasta 3 secciones van en una fila con la misma separación y el mismo ancho si el texto entra (si no, la
-     más larga toma solo lo que necesita, sin partirse en dos renglones); con 4, grilla de 2 × 2. */
+     más larga toma solo lo que necesita, sin partirse en dos renglones). Mi perfil y el Plan tienen 3 (DES-D4-36). */
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(max-content, 1fr);
@@ -546,7 +546,8 @@ section[role="alert"] {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 4px 8px;
+  /* Poco relleno a los lados: con 3 secciones a 360 px, "Preferencias" entra en una columna pareja (DES-D4-36). */
+  padding: 4px 4px;
   border-radius: 22px;
   overflow-wrap: normal;
   background: var(--superficie-2);
@@ -560,18 +561,6 @@ section[role="alert"] {
 @media (max-width: 359px) {
   .secciones {
     grid-auto-columns: minmax(0, 1fr);
-  }
-}
-
-/* DES-D4-33: con 4 secciones (Mi perfil) van en grilla de 2 × 2, o de 4 en fila si entran; nunca 3 arriba y 1 abajo. */
-.secciones:has(> a:nth-child(4)) {
-  grid-auto-flow: row;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@media (min-width: 600px) {
-  .secciones:has(> a:nth-child(4)) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -2812,10 +2801,15 @@ fieldset.panel-dias {
   font-weight: 700;
 }
 
-.semana-tarjeta ul.semana-filas {
+/* Las semanas anteriores van plegadas (DES-D4-36): la raya y el aire de arriba son del <details>. */
+.semana-tarjeta .semana-anteriores {
   margin-top: 12px;
   border-top: 1px solid var(--borde);
-  padding-top: 8px;
+}
+
+.semana-tarjeta ul.semana-filas {
+  margin-top: 0;
+  padding-top: 4px;
 }
 
 .semana-filas li.semana-fila {
@@ -3161,13 +3155,19 @@ ul.opciones-fila {
   margin: 12px 0;
 }
 
-.mis-datos-tarjeta h2:first-child {
+.mis-datos-tarjeta h2:first-child,
+.mis-datos-tarjeta h3:first-child {
   margin-top: 0;
 }
 
 .mis-datos-tarjeta.mis-datos-peligro {
   margin-top: 24px;
   border-left: 4px solid var(--peligro);
+}
+
+/* DES-D4-36: el título "Mis datos" del grupo va con aire arriba, separado de Apariencia. */
+.mis-datos-grupo > h2 {
+  margin: 24px 0 8px;
 }
 
 .mis-datos-acciones {
@@ -3218,7 +3218,8 @@ section[role="status"].mis-datos-exportado {
   border-left: 4px solid var(--bien);
 }
 
-.mis-datos-exportado h2:first-child {
+.mis-datos-exportado h2:first-child,
+.mis-datos-exportado h3:first-child {
   margin-top: 0;
 }
 
