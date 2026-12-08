@@ -1,12 +1,12 @@
 ---
-version: 0.13.0
+version: 0.14.0
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.13.0 (2026-12-07) D79: REQ-F1-12 suma un índice de puntos en Términos y privacidad (TST-F1-051 y 052); el texto aprobado no cambia. 0.12.0 (2026-12-07) Integra REQ-F1-15 de main con D74. main 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.11.0 (2026-12-07) D74: tope de REQ-F1-05 y TST-F1-013 de 25 a 30 toques (con elegir y Continuar el camino más corto da 29; lo eligió Mauro, opción a). 0.10.0 (2026-12-07) D74: cuestionario con barra de progreso, tarjetas, "Atrás" y "Continuar" (REQ-F1-05 y 14, TST-F1-046 y 042; TST-F1-035 reescrito por pedido de Mauro), aviso sin botones de exportar y borrar y con enlace a Mis datos (REQ-F1-01, TST-F1-048 y 044) y aptitud con tarjetas Sí/No (REQ-F1-03, TST-F1-050). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.14.0 (2026-12-07) D109: REQ-F1-16, pregunta opcional de series de aproximación para intermedios y avanzados, editable en las preferencias (TST-F1-053 a 057). 0.13.0 (2026-12-07) D79: REQ-F1-12 suma un índice de puntos en Términos y privacidad (TST-F1-051 y 052); el texto aprobado no cambia. 0.12.0 (2026-12-07) Integra REQ-F1-15 de main con D74. main 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.11.0 (2026-12-07) D74: tope de REQ-F1-05 y TST-F1-013 de 25 a 30 toques (con elegir y Continuar el camino más corto da 29; lo eligió Mauro, opción a). 0.10.0 (2026-12-07) D74: cuestionario con barra de progreso, tarjetas, "Atrás" y "Continuar" (REQ-F1-05 y 14, TST-F1-046 y 042; TST-F1-035 reescrito por pedido de Mauro), aviso sin botones de exportar y borrar y con enlace a Mis datos (REQ-F1-01, TST-F1-048 y 044) y aptitud con tarjetas Sí/No (REQ-F1-03, TST-F1-050). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -32,6 +32,7 @@ Changelog: 0.13.0 (2026-12-07) D79: REQ-F1-12 suma un índice de puntos en Térm
 | Zonas sensibles | lumbar · cervical · hombro · codo y muñeca · cadera · rodilla · tobillo (varias), o "ninguna" | sí, con respuesta explícita | PAR-38, PAR-43, PAR-46 |
 | Sexo | mujer · hombre · prefiero no decirlo | no | PAR-49 (F7) |
 | Unidades | kg · lb | sí (kg por defecto) | PAR-40 |
+| Series de aproximación | sí o no; solo con nivel intermedio o avanzado (D109) | no (sin respuesta vale no) | REQ-F5-23, PAR-75 |
 
 Peso corporal (D40, respondida por Mauro: a): opcional, de 30 a 250 kg, se carga en el perfil fuera del camino más corto y se actualiza en el test de marcas de F3; sin él, Fuerza queda sin medir.
 
@@ -448,6 +449,38 @@ Y el título de la pestaña nombra esa pantalla
 Dado una pantalla que al abrirse lleva el foco a uno de sus campos
 Cuando la persona llega a esa pantalla
 Entonces el foco queda en ese campo y no pasa al título
+
+### REQ-F1-16 · Pregunta opcional de series de aproximación · Should
+
+CUANDO la persona elige el nivel intermedio o avanzado en el cuestionario de perfil, EL SISTEMA DEBE ofrecer en esa misma pantalla una opción, sin marcar por defecto, para que la app le proponga series de aproximación, con una frase que diga qué son; no marcarla NO DEBE impedir continuar ni sumar pantallas. MIENTRAS el nivel sea principiante o no esté elegido, EL SISTEMA NO DEBE ofrecer la opción. EL SISTEMA DEBE permitir cambiar la respuesta después desde las preferencias del perfil, donde figura solo con nivel intermedio o avanzado. SI la persona pasa su nivel a principiante, ENTONCES EL SISTEMA DEBE dejar la preferencia en "no" (D109).
+
+#### TST-F1-053 · feliz
+Dado que la persona está en la pregunta del nivel de experiencia
+Cuando elige "Intermedio", marca la opción de series de aproximación y toca "Continuar"
+Entonces el perfil guarda el nivel intermedio y la preferencia en "sí"
+Y el cuestionario sigue con la pregunta siguiente, sin una pantalla de más
+
+#### TST-F1-054 · negativo
+Dado que la persona está en la pregunta del nivel de experiencia
+Cuando elige "Principiante"
+Entonces no ve la opción de series de aproximación
+Y al continuar la preferencia queda en "no"
+
+#### TST-F1-055 · feliz
+Dado un perfil de nivel avanzado con la preferencia en "no"
+Cuando la persona toca "Cambiar" en la fila "Series de aproximación" de las preferencias y elige "Sí"
+Entonces la preferencia queda en "sí" y la fila lo muestra
+
+#### TST-F1-056 · negativo
+Dado un perfil de nivel intermedio con la preferencia en "sí"
+Cuando la persona cambia su nivel a principiante
+Entonces la preferencia queda en "no" y la fila "Series de aproximación" deja de figurar en las preferencias
+Y si vuelve a intermedio, la fila figura con "No"
+
+#### TST-F1-057 · negativo
+Dado un archivo de respaldo cuyo perfil trae en la preferencia de series de aproximación un valor que no es sí ni no
+Cuando la persona lo importa
+Entonces la app rechaza el archivo entero y no cambia ningún dato
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

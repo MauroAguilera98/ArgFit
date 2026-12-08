@@ -6,6 +6,8 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-07: TASK-F1-07 y TASK-F5-13 (lote 69, D109, críticas, **para revisar**): series de aproximación. Casilla opcional en la pregunta del nivel para intermedios y avanzados, fila en las preferencias del perfil (`perfil.seriesAproximacion`, opcional, validado al importar) y apartado informativo en la sesión antes de la primera serie de trabajo del primer ejercicio en kg de cada patrón. `[SUPUESTO]` para Mauro: PAR-75 (8 reps al 50 % y 4 al 75 %), dónde va la casilla, en qué ejercicios se proponen y que no se propongan tras un corte por dolor.
+
 - 2026-12-07: TASK-F5-12 (lote 68, REQ-F5-22, DES-F5-01), **para revisar** (crítica): en la sesión, el valor principal de la serie (carga, o repeticiones o segundos si no hay carga) se ve en grande con sus botones a los costados; repeticiones y RIR van debajo, de a dos. Solo presentación: validación, pasos, tope semanal, dolor y guardado no cambian. Doble revisión crítica en dos rondas. `[SUPUESTO]` para Mauro: la carga es el valor principal cuando hay carga.
 - 2026-12-07: TASK-D3-12 (lote 67, D108, crítica, **para revisar**): con todas las series planificadas en 15 reps o más y el RIR pedido, la carga sube el menor salto del equipo aunque pase el 5 %, hasta el 10 % y sin pasar el tope semanal (regla `salto-minimo`); el tope sugerido del rango ahora se cuenta desde las reps logradas (antes no pasaba de +2). `[SUPUESTO]` para Mauro: en modo estricto (zona declarada, modo prudente, desbloqueo reciente) no aplica nunca.
 
