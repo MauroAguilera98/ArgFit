@@ -1,8 +1,8 @@
 # Trazabilidad REQ → DES → TST → TASK
 
-Generado por `npm run specs:matriz` el 2026-12-07. No se edita a mano.
+Generado por `npm run specs:matriz` el 2026-12-08. No se edita a mano.
 
-Totales: 169 REQ · 91 DES · 500 TST (465 con test en el código) · 138 TASK.
+Totales: 169 REQ · 91 DES · 500 TST (469 con test en el código) · 138 TASK.
 
 ## Por requisito
 
@@ -454,10 +454,10 @@ Totales: 169 REQ · 91 DES · 500 TST (465 con test en el código) · 138 TASK.
 | TST-F4-083 | REQ-F4-25 | negativo | TASK-F4-13 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-089 | REQ-F4-26 | feliz | TASK-F4-14 | src/features/plan/plan.test.tsx |
 | TST-F4-090 | REQ-F4-26 | negativo | TASK-F4-14 | src/features/plan/plan.test.tsx |
-| TST-F4-093 | REQ-F4-27 | feliz | TASK-F4-17 | — |
-| TST-F4-094 | REQ-F4-27 | negativo | TASK-F4-17 | — |
-| TST-F4-095 | REQ-F4-27 | borde | TASK-F4-17 | — |
-| TST-F4-096 | REQ-F4-27 | riesgo | TASK-F4-17 | — |
+| TST-F4-093 | REQ-F4-27 | feliz | TASK-F4-17 | src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
+| TST-F4-094 | REQ-F4-27 | negativo | TASK-F4-17 | src/domain/rutinaAlAzar.test.ts |
+| TST-F4-095 | REQ-F4-27 | borde | TASK-F4-17 | src/features/plan/creador.test.tsx |
+| TST-F4-096 | REQ-F4-27 | riesgo | TASK-F4-17 | src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts, src/features/plan/creador.test.tsx |
 | TST-F5-001 | REQ-F5-01 | feliz | TASK-F5-01 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx |
 | TST-F5-002 | REQ-F5-01 | negativo | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
 | TST-F5-003 | REQ-F5-02 | feliz | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
