@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F1 · Inicio y perfil (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Es código crítico (`CLAUDE.md`): datos personales y de salud (perfil, aptitud, zonas). Deriva de `specs/requisitos/F1-inicio-perfil.md`, PAR-47, PAR-48, PAR-57 y PAR-58. Los datos están en D2 (`perfil`, `aptitud`, `confirmaciones`, `meta.inicio`) y las reglas de modo prudente en D3 (DES-D3-05). Lote 3 de la Fase 3.
 
-Changelog: 0.5.0 (2026-12-08) D113 a D115: DES-F1-06, codo y muñeca separadas con el valor anterior en los hechos, condiciones con notas y horario de entrenamiento; orden y cuenta de toques del cuestionario con las dos preguntas nuevas. 0.4.0 (2026-12-07) D109: DES-F1-05, preferencia de series de aproximación. 0.3.1 (2026-12-07) D74: camino más corto de 29 toques, tope 30. 0.3.0 (2026-12-02) D42: textos aprobados y pantalla de términos (REQ-F1-12). 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: el aviso deja exportar y borrar (D39, recomendada), botones que señalan lo que falta en vez de deshabilitarse, parseo de la edad, `puedeEntrenar` en todas las rutas de sesión. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-08) D122: DES-F1-07, barra y discos en Preferencias (REQ-F1-20). 0.5.0 (2026-12-08) D113 a D115: DES-F1-06, codo y muñeca separadas con el valor anterior en los hechos, condiciones con notas y horario de entrenamiento; orden y cuenta de toques del cuestionario con las dos preguntas nuevas. 0.4.0 (2026-12-07) D109: DES-F1-05, preferencia de series de aproximación. 0.3.1 (2026-12-07) D74: camino más corto de 29 toques, tope 30. 0.3.0 (2026-12-02) D42: textos aprobados y pantalla de términos (REQ-F1-12). 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: el aviso deja exportar y borrar (D39, recomendada), botones que señalan lo que falta en vez de deshabilitarse, parseo de la edad, `puedeEntrenar` en todas las rutas de sesión. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F1-01 · Aviso de salud, edad y cuestionario de aptitud
 
@@ -78,6 +78,16 @@ Cubre: REQ-F1-17, REQ-F1-18, REQ-F1-19
 - **Horario:** `perfil.horaEntrenamiento` guarda `""` (sin horario) o `"HH:MM"` de 24 horas, validado con una expresión exacta (`00:00` a `23:59`). La pregunta va después de días por semana, con un campo de hora nativo, "Saltear" (guarda `""`) y "Continuar". Tu plan muestra "Tu horario: HH:MM" en la tarjeta de la sesión de hoy solo si hay horario. En Preferencias, la fila "Horario de entrenamiento" permite cambiarlo o quitarlo. No hay notificaciones.
 - **Orden del cuestionario:** objetivo, experiencia, lugar, equipo (solo en casa), días, horario, minutos, trabajo sentado, zonas, condiciones, sexo, unidades. Camino más corto: 20 toques en 11 pantallas; con aviso (1), edad (3) y aptitud (8) da 32 ≤ 33, y con el foco en el campo de edad que cuenta el test, 33.
 - **Perfil ya listo:** la migración 2 marca "horario" como respondida si la persona ya había respondido los días, así que a quien ya tenía el perfil listo solo se le pide la pregunta de condiciones, y después ve el resumen (REQ-F1-14).
+
+## DES-F1-07 · Barra y discos
+
+Cubre: REQ-F1-20
+
+- `perfil.barraDiscos` es **opcional**, como `perfil.seriesAproximacion` (DES-F1-05): `{ unidad, barra, discos }`, con la barra y los discos en centésimas de esa unidad (20 kg = 2000; 45 lb = 4500). Si falta, o si su `unidad` no es `perfil.unidades`, valen los valores por defecto de la unidad actual. Sin cambio de esquema ni migración (D2).
+- `src/domain/discos.ts` (puro): `DISCOS_POSIBLES[unidad]` con la lista fija de REQ-F1-20 (cada disco guardado tiene que estar en ella, sin repetir, de mayor a menor), `BARRA_POR_DEFECTO`, `validarBarraDiscos(valor)` (barra entera, múltiplo de `PASO_VISTA` de la unidad, de 100 a 5000 en kg y de 200 a 11000 en lb; al menos un disco) y `barraYDiscos(perfil)`, que devuelve lo que usa la calculadora.
+- En Preferencias (`EditarPerfil`), la fila "Mi barra y mis discos" muestra la barra y la lista de discos, y al tocarla, un campo numérico para la barra (con coma o punto) y una casilla por disco, con "Guardar". Guardar escribe solo `perfil.barraDiscos`.
+- Al importar, un `barraDiscos` presente que no pase `validarBarraDiscos` rechaza el archivo entero (D91).
+- Nada de `domain/progresion/`, `domain/plan.ts` ni `domain/recomendaciones.ts` lee `perfil.barraDiscos` ni importa `domain/discos.ts`: un test de arquitectura lo comprueba.
 
 ## Checklist
 

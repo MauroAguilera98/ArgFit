@@ -1,12 +1,12 @@
 ---
-version: 0.6.0
+version: 0.7.0
 ---
 
 # F10 · Evolución (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F10-evolucion.md`, PAR-21, PAR-24 y PAR-67. Gráficos en SVG propio, sin librería (D1, DES-D1-01). Lote 3 de la Fase 3.
 
-Changelog: 0.6.0 (2026-12-08) DES-F10-06: atributos plegables (REQ-F10-13). 0.5.0 (2026-12-07) DES-F10-05: mapa del cuerpo con lo trabajado (REQ-F10-12, reforma 3 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F10-04: mapa de constancia de 12 semanas (REQ-F10-11, reforma 7 de la propuesta de interfaz). 0.3.1 (2026-12-07) D80: series por grupo con el secundario a media serie. 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.7.0 (2026-12-08) D122: DES-F10-07, tocar un día del mapa de constancia (REQ-F10-14). 0.6.0 (2026-12-08) DES-F10-06: atributos plegables (REQ-F10-13). 0.5.0 (2026-12-07) DES-F10-05: mapa del cuerpo con lo trabajado (REQ-F10-12, reforma 3 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F10-04: mapa de constancia de 12 semanas (REQ-F10-11, reforma 7 de la propuesta de interfaz). 0.3.1 (2026-12-07) D80: series por grupo con el secundario a media serie. 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F10-01 · Datos de cada gráfico
 
@@ -68,6 +68,14 @@ Cubre: REQ-F10-13
 - El encabezado dice "Nombre · N · rango X" o "Nombre · sin medidas", con la parte del estado en `--texto-suave`.
 - `Evolucion` guarda en su estado la lista de atributos abiertos (vacía al entrar); no se escribe en ningún lado.
 - Paneles sin tarjeta alrededor, separados por `--espacio-botones` (DES-D4-33), para que la vista cerrada ocupe poco.
+
+## DES-F10-07 · Día de la constancia
+
+Cubre: REQ-F10-14
+
+- En `Constancia`, cada día con al menos una sesión completa es un `button` con `aria-pressed` y un `aria-label` con la fecha y la cantidad de sesiones; los demás siguen siendo celdas sin rol de botón. Cada celda tocable mide 24 px o más de lado, también en 360 px.
+- El día elegido vive en el estado de la pantalla (ninguno al entrar) y no se escribe en ningún lado.
+- Debajo del mapa se muestra el detalle con el mismo componente que abre una sesión del historial reciente (DES-F10-03), con las sesiones completas de ese día aunque estén fuera del período elegido (el mapa no depende del período).
 
 ## Checklist
 
