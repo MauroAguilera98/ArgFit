@@ -1,4 +1,4 @@
-// REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13
+// REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TASK-F4-17
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
 
@@ -186,4 +186,31 @@ test("TST-F4-080 TST-F4-081 TST-F4-082 TST-F4-083 duplicar una rutina y eliminar
   expect(await leerFilas(page, "sesiones")).toEqual(sesionesAntes);
   expect(await leerFilas(page, "plan")).toEqual(planesAntes);
   expect((await leerFilas(page, "rutinas")).filter((r) => r.origen === "propia")).toHaveLength(2);
+});
+
+test("TST-F4-093 'Armar al azar' llena los días del perfil, no guarda nada hasta 'Guardar rutina' y la rutina aparece en Mis rutinas", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.getByRole("link", { name: "Mis rutinas" }).click();
+  await page.getByRole("link", { name: "Crear mi primera rutina" }).click();
+  const planesAntes = await leerFilas(page, "plan");
+
+  await page.getByRole("button", { name: "Armar al azar" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Rutina al azar armada: 3 días." })).toBeVisible();
+  const dias = page.getByRole("region", { name: /^Día \d+$/ });
+  await expect(dias).toHaveCount(3);
+  for (let i = 0; i < 3; i++) expect(await dias.nth(i).getByRole("listitem").count()).toBeGreaterThan(0);
+  await expect(page.getByLabel("Nombre de la rutina")).toHaveValue("Rutina al azar");
+  // Nada se guardó todavía: ni rutinas propias ni plan nuevo.
+  expect((await leerFilas(page, "rutinas")).filter((r) => r.origen === "propia")).toHaveLength(0);
+  expect(await leerFilas(page, "plan")).toEqual(planesAntes);
+
+  await page.getByRole("button", { name: "Guardar rutina" }).click();
+  await expect(page.getByRole("heading", { name: "Rutina guardada" })).toBeVisible();
+  await page.getByRole("link", { name: "Volver a Mis rutinas" }).click();
+  const tarjeta = page.getByRole("listitem").filter({ hasText: "Rutina al azar" });
+  await expect(tarjeta).toContainText("3 días por semana");
+  await expect(tarjeta).toContainText("Plan activo");
+  expect((await leerFilas(page, "rutinas")).filter((r) => r.origen === "propia")).toHaveLength(1);
 });

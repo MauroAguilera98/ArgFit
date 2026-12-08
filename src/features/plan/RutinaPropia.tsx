@@ -1,4 +1,4 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TASK-F4-17
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o en blanco, días con nombre y grupos musculares,
 // panel para añadir ejercicios sin salir y resumen fijo con "Guardar rutina". La UI muestra y pide; las reglas están en
 // `domain/creadorRutina.ts` y `domain/rutinaPropia.ts`. No pregunta los días de la semana: una rutina nueva usa los propuestos.
@@ -27,6 +27,7 @@ import {
 } from "../../domain/creadorRutina";
 import { gruposDeId, parteDelCuerpo } from "../../domain/gruposMusculares";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
+import { NOMBRE_RUTINA_AL_AZAR, rutinaAlAzar } from "../../domain/rutinaAlAzar";
 import {
   agregarEjercicio,
   avisoDuracion,
@@ -52,7 +53,8 @@ import { PanelEjercicios } from "./PanelEjercicios";
 export type RutinaEditable = { nombre: string; dias: DiaRutina[] };
 
 type Props = {
-  perfil: PerfilRutina & { minutosPorSesion: number };
+  /** `diasPorSemana`: cuántos días arma "Armar al azar" (REQ-F4-27). */
+  perfil: PerfilRutina & { minutosPorSesion: number; diasPorSemana: number };
   bloqueados: readonly string[];
   confirmaciones: readonly Pick<Confirmacion, "tipo" | "ejercicioId">[];
   propios?: readonly EjercicioPropio[];
@@ -65,7 +67,12 @@ type Props = {
   alDesbloquear: (ejercicioId: string) => void | Promise<void>;
   /** Con la rutina ya guardada y sin ser el plan activo, la opción de empezarla (REQ-F4-23). */
   alEmpezar?: () => void | Promise<void>;
+  /** Tiradas de 0 inclusive a 1 exclusive para "Armar al azar"; por defecto `Math.random` (los tests pasan una fija). */
+  azar?: () => number;
 };
+
+export const TEXTO_AL_AZAR =
+  "Se arma con tus días, tu nivel, tu equipo y tus zonas declaradas. Podés cambiar lo que quieras antes de guardar.";
 
 const OPCIONES = BIBLIOTECA.filter((e) => e.tipo === "fuerza").sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 const nombre = (id: string, propios: readonly EjercicioPropio[]) => nombreDe(id, propios) ?? id;
@@ -95,6 +102,7 @@ export function RutinaPropia({
   alGuardar,
   alDesbloquear,
   alEmpezar,
+  azar = Math.random,
 }: Props) {
   const creando = inicial === undefined;
   const [nombreRutina, setNombreRutina] = useState(inicial?.nombre ?? "");
@@ -102,6 +110,9 @@ export function RutinaPropia({
   const diasRef = useRef(dias);
   const [division, setDivision] = useState<Division | null>(null);
   const [cambioDivision, setCambioDivision] = useState<{ destino: Division; perdidos: number } | null>(null);
+  /** Aviso de "Armar al azar" con ejercicios cargados: cuántos se reemplazan (REQ-F4-27). */
+  const [reemplazoAlAzar, setReemplazoAlAzar] = useState<number | null>(null);
+  const [armadaAlAzar, setArmadaAlAzar] = useState<{ dias: number; vacios: number } | null>(null);
   const [quitando, setQuitando] = useState<number | null>(null);
   const [panelDia, setPanelDia] = useState<number | null>(null);
   const [pendiente, setPendiente] = useState<Pendiente | null>(null);
@@ -125,8 +136,11 @@ export function RutinaPropia({
     setDiasEstado(nuevos);
     setGuardada(false);
     setError(null);
-    // Cualquier cambio de los días deja viejo el aviso de cambio de división: se vuelve a pedir y a contar.
+    // Cualquier cambio de los días deja viejos los avisos de cambio de división y de rutina al azar: se vuelven a pedir
+    // y a contar.
     setCambioDivision(null);
+    setReemplazoAlAzar(null);
+    setArmadaAlAzar(null);
   };
   const poner = (dia: number, f: (d: DiaRutina) => DiaRutina) =>
     aplicar(diasRef.current.map((d, i) => (i === dia ? f(d) : d)));
@@ -162,6 +176,28 @@ export function RutinaPropia({
     setCambioDivision(null);
     setPanelDia(null);
     if (nombreRutina.trim() === "" && destino.id !== "en-blanco") setNombreRutina(destino.nombre);
+  }
+
+  // --- rutina al azar (REQ-F4-27): llena el creador; no guarda nada hasta "Guardar rutina" ---
+  const ejerciciosCargados = () => diasRef.current.reduce((n, d) => n + d.ejercicios.length, 0);
+  function pedirAlAzar() {
+    const cargados = ejerciciosCargados();
+    if (cargados > 0) return setReemplazoAlAzar(cargados);
+    aplicarAlAzar();
+  }
+  /** Como `confirmarDivision`: si la cuenta cambió desde el aviso, se actualiza el aviso y no se aplica nada. */
+  function confirmarAlAzar(avisados: number) {
+    const cargados = ejerciciosCargados();
+    if (cargados !== avisados) return setReemplazoAlAzar(cargados);
+    aplicarAlAzar();
+  }
+  function aplicarAlAzar() {
+    const r = rutinaAlAzar(perfil, bloqueados, azar);
+    aplicar(r.dias);
+    setDivision(null);
+    setPanelDia(null);
+    if (nombreRutina.trim() === "") setNombreRutina(NOMBRE_RUTINA_AL_AZAR);
+    setArmadaAlAzar({ dias: r.dias.length, vacios: r.dias.filter((d) => d.ejercicios.length === 0).length });
   }
 
   // --- días (REQ-F4-21) ---
@@ -387,7 +423,34 @@ export function RutinaPropia({
               ))}
             </div>
             <p className="creador-nota">Es una forma de organizar la semana, no una indicación profesional.</p>
+            <div className="creador-al-azar">
+              <button type="button" className="creador-al-azar-boton" onClick={pedirAlAzar}>
+                Armar al azar
+              </button>
+              <p className="creador-nota">{TEXTO_AL_AZAR}</p>
+            </div>
           </fieldset>
+        )}
+        {reemplazoAlAzar !== null && (
+          <div role="alertdialog" aria-label="Reemplazar la rutina" className="creador-aviso">
+            <p>
+              {reemplazoAlAzar === 1 ? "Se reemplaza" : "Se reemplazan"}{" "}
+              {plural(reemplazoAlAzar, "ejercicio", "ejercicios")} de la rutina que estás armando.
+            </p>
+            <button type="button" className="primario" onClick={() => confirmarAlAzar(reemplazoAlAzar)}>
+              Reemplazar y armar
+            </button>{" "}
+            <button type="button" onClick={() => setReemplazoAlAzar(null)}>
+              Cancelar
+            </button>
+          </div>
+        )}
+        {armadaAlAzar !== null && (
+          <p role="status">
+            Rutina al azar armada: {plural(armadaAlAzar.dias, "día", "días")}.
+            {armadaAlAzar.vacios > 0 &&
+              ` ${armadaAlAzar.vacios === 1 ? "1 quedó" : `${armadaAlAzar.vacios} quedaron`} sin ejercicios por tu equipo y tus bloqueos: ${armadaAlAzar.vacios === 1 ? "sumale uno o quitalo" : "sumales uno o quitalos"} antes de guardar.`}
+          </p>
         )}
         {cambioDivision !== null && (
           <div role="alertdialog" aria-label="Cambiar de división" className="creador-aviso">

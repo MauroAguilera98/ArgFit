@@ -1921,6 +1921,27 @@ button.creador-division {
   color: var(--texto-suave);
 }
 
+/* "Armar al azar" (REQ-F4-27 · TASK-F4-17): aparte de las divisiones, con su explicación debajo. */
+.creador-al-azar {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borde);
+}
+
+button.creador-al-azar-boton {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-style: dashed;
+  border-color: var(--acento);
+  color: var(--texto);
+  background: var(--superficie-2);
+}
+
+.creador-al-azar .creador-nota {
+  margin: 6px 0 0;
+}
+
 .creador-aviso {
   margin: 12px 0;
   padding: 12px 16px;
