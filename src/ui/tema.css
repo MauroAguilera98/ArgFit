@@ -3467,3 +3467,56 @@ summary.desplegable.pista {
   margin-top: 8px;
   color: var(--texto-suave);
 }
+
+/* TASK-F4-25: los días de movilidad de Mi perfil usan las mismas tarjetas que "Días de tu rutina": círculo con tilde
+   si el día está elegido y vacío con borde si no; toda la tarjeta se toca. */
+fieldset.panel-dias.dias-movilidad {
+  display: grid;
+  gap: var(--espacio-botones);
+}
+
+label.dias-movilidad-dia {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.dias-movilidad-marca {
+  flex: none;
+  background: transparent;
+  border: 2px solid var(--borde);
+}
+
+fieldset.panel-dias label.dias-movilidad-dia .dias-movilidad-marca svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+label.dias-movilidad-dia:has(input:checked) .dias-movilidad-marca {
+  background: var(--acento);
+  border-color: var(--acento);
+}
+
+label.dias-movilidad-dia:has(input:checked) {
+  outline: 2px solid var(--acento);
+  outline-offset: -2px;
+}
+
+label.dias-movilidad-dia:has(input:focus-visible) {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+/* El tilde real queda encima de toda la tarjeta, invisible: se toca en cualquier parte y el lector lo anuncia. */
+fieldset.panel-dias label.dias-movilidad-dia > input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
