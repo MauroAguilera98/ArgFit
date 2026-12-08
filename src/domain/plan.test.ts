@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · TASK-F4-19
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · TASK-F4-19 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TST-F4-101 · TASK-F4-20
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
 import {
@@ -6,6 +6,7 @@ import {
   DESCANSO_PRINCIPAL_CON_BARRA_SEG,
   DIAS,
   descansoDe,
+  HUECOS,
   type IdDia,
   PRINCIPALES_CON_BARRA,
   TIPOS,
@@ -19,6 +20,7 @@ import {
   DIAS_MIN,
   diasDelTipo,
   diasRecomendados,
+  duracionSeg,
   minutosDe,
   type PerfilPlan,
   patronesDe,
@@ -26,6 +28,9 @@ import {
   proponible,
   puedeSumarDia,
   requisitosFaltantes,
+  SERIES_POR_DEFECTO,
+  SERIES_PRINCIPAL_ENTRENADO,
+  seriesDe,
   tipoRecomendado,
   tiposPara,
 } from "./plan";
@@ -174,12 +179,31 @@ describe("avisoRecomendacion (REQ-F4-13, D71)", () => {
 
 describe("tipos de rutina (DES-F4-02, REQ-F4-12, REQ-F4-13)", () => {
   it("TST-F4-028 con 3 días el recomendado es cuerpo completo y hay push/pull/piernas y torso/piernas/cuerpo completo; PPL tiene empuje, tirón y piernas", () => {
-    const tipos = tiposPara(3, "principiante");
+    // La spec dice nivel intermedio (D118): al principiante con 3 días ya no se le ofrece push/pull/piernas (TST-F4-101).
+    const tipos = tiposPara(3, "intermedio");
     expect(tipos.map((t) => t.id)).toEqual(["T3a", "T3b", "T3c"]);
     const ppl = armarSemana("T3b", perfilPlan(), []);
     expect(ppl.map((s) => s.dia)).toEqual(["PUSH_A", "PULL_A", "PIERNAS_A"]);
     const patrones = patronesDe(ids(ppl));
     for (const p of ["empuje", "tirón", "piernas"]) expect(patrones).toContain(p);
+  });
+
+  it("TST-F4-101 principiante con 3 días: cuerpo completo A, B y A y torso, piernas y cuerpo completo, sin push/pull/piernas", () => {
+    expect(tiposPara(3, "principiante").map((t) => t.id)).toEqual(["T3a", "T3c"]);
+    expect(tipoRecomendado(3, "principiante")).toBe("T3a");
+    // Los demás niveles siguen viendo los tres; T3b sigue siendo el recomendado del avanzado.
+    expect(tiposPara(3, "intermedio").map((t) => t.id)).toEqual(["T3a", "T3b", "T3c"]);
+    expect(tiposPara(3, "avanzado").map((t) => t.id)).toEqual(["T3b", "T3a", "T3c"]);
+    // Con los demás días no cambia nada para el principiante.
+    for (const d of [1, 2, 4, 5, 6])
+      expect(tiposPara(d, "principiante").map((t) => t.id)).toEqual(tiposPara(d, "intermedio").map((t) => t.id));
+  });
+
+  it("TST-F4-101 principiante con 6 días sigue viendo push/pull/piernas dos veces, con el aviso de empezar con menos días", () => {
+    const tipos = tiposPara(6, "principiante");
+    expect(tipos.map((t) => t.id)).toEqual(["T6"]);
+    expect(tipos[0]?.sesiones).toEqual(["PUSH_A", "PULL_A", "PIERNAS_A", "PUSH_B", "PULL_B", "PIERNAS_B"]);
+    expect(avisoDias(6, "principiante")).not.toBeNull();
   });
 
   it("TST-F4-029 principiante con 6 días ve el aviso y, si confirma, queda con push/pull/piernas dos veces", () => {
@@ -282,7 +306,8 @@ describe("armarSesion con `orden` (DES-F4-08)", () => {
       expect(new Set(idsDia).size).toBe(idsDia.length);
       expect(con.omitidos).toEqual([]);
       expect(requisitosFaltantes(d, idsDia)).toEqual([]);
-      for (const e of con.ejercicios) expect(e.series).toBe(3);
+      // Perfil intermedio: 4 series en los principales y 3 en el resto (PAR-77, D118).
+      for (const e of con.ejercicios) expect(e.series).toBe(e.repsMin === CLASES.P.repsMin ? 4 : 3);
     }
   });
 
@@ -352,5 +377,107 @@ describe("descanso de los principales con barra (PAR-76, D111)", () => {
       expect(s.ejercicios.length).toBeGreaterThanOrEqual(obligatorios - s.omitidos.length);
     }
     expect(conBarra).toBeGreaterThan(0);
+  });
+});
+
+describe("volumen según el nivel (PAR-77, REQ-F4-29, D118)", () => {
+  const niveles = ["principiante", "intermedio", "avanzado"] as const;
+  /** Cada sesión de cada tipo, nivel y minutos, con el perfil con que se armó. */
+  const todas = (lugar: PerfilPlan["lugar"] = "gimnasio") =>
+    TIPOS.flatMap((t) =>
+      niveles.flatMap((experiencia) =>
+        [30, 45, 60].flatMap((minutosPorSesion) => {
+          const perfil = perfilPlan({ experiencia, minutosPorSesion, lugar });
+          return armarSemana(t.id, perfil, []).map((s) => ({ s, perfil }));
+        }),
+      ),
+    );
+  // Los rangos de reps de cada clase son distintos: el de P identifica al hueco principal.
+  const esPrincipal = (e: { repsMin: number }) => e.repsMin === CLASES.P.repsMin;
+
+  it("TST-F4-099 seriesDe: 4 en los principales para intermedio y avanzado; 3 en accesorios, core y para el principiante", () => {
+    expect(SERIES_PRINCIPAL_ENTRENADO).toBe(4);
+    expect(SERIES_POR_DEFECTO).toBe(3);
+    expect(seriesDe("P", "intermedio")).toBe(4);
+    expect(seriesDe("P", "avanzado")).toBe(4);
+    expect(seriesDe("P", "principiante")).toBe(3);
+    for (const nivel of niveles) {
+      expect(seriesDe("A", nivel)).toBe(3);
+      expect(seriesDe("C", nivel)).toBe(3);
+    }
+    // Un nivel desconocido no suma volumen.
+    expect(seriesDe("P", "")).toBe(3);
+  });
+
+  it("TST-F4-099 intermedio de gimnasio con 60 minutos, tipo recomendado: cada principal con 4 series y cada accesorio y core con 3", () => {
+    const perfil = perfilPlan({ experiencia: "intermedio", minutosPorSesion: 60 });
+    for (let dias = 1; dias <= 6; dias++) {
+      const semana = armarSemana(tipoRecomendado(dias, perfil.experiencia), perfil, []);
+      const ejercicios = semana.flatMap((s) => s.ejercicios);
+      expect(ejercicios.some(esPrincipal)).toBe(true);
+      expect(ejercicios.some((e) => !esPrincipal(e))).toBe(true);
+      for (const e of ejercicios) expect(e.series).toBe(esPrincipal(e) ? 4 : 3);
+    }
+  });
+
+  it("TST-F4-099 en todos los tipos, lugares y minutos, intermedio y avanzado llevan 4 series solo en los principales, y la duración las cuenta", () => {
+    for (const lugar of ["gimnasio", "casa"] as const)
+      for (const { s, perfil } of todas(lugar)) {
+        if (perfil.experiencia === "principiante") continue;
+        for (const e of s.ejercicios) expect(e.series).toBe(esPrincipal(e) ? 4 : 3);
+        expect(s.duracionSeg).toBe(duracionSeg(s.ejercicios, s.conCierre));
+      }
+  });
+
+  it("TST-F4-100 principiante de gimnasio, en cualquier tipo y minutos: todos los ejercicios con 3 series", () => {
+    let n = 0;
+    for (const { s, perfil } of todas()) {
+      if (perfil.experiencia !== "principiante") continue;
+      for (const e of s.ejercicios) {
+        expect(e.series).toBe(3);
+        n++;
+      }
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+
+  it("TST-F4-100 intermedio con 30 minutos: obligatorios completos y un opcional que no entra con 4 series en los principales queda afuera", () => {
+    let afueraPorLasSeries = 0;
+    for (const { s, perfil } of todas()) {
+      if (perfil.experiencia !== "intermedio" || perfil.minutosPorSesion !== 30) continue;
+      const limite = perfil.minutosPorSesion * 60;
+      const plantilla = DIAS[s.dia];
+      const nObligatorios = plantilla.obligatorios.length - s.omitidos.length;
+      expect(s.omitidos).toEqual([]);
+      // Obligatorios: todos, con sus series completas, aunque pasen los minutos (D22).
+      s.ejercicios.slice(0, nObligatorios).forEach((e, i) => {
+        const clase = plantilla.obligatorios[i]?.clase ?? "A";
+        expect(e.series).toBe(seriesDe(clase, perfil.experiencia));
+      });
+      // Opcionales: se repite el recorrido; uno que no está es porque con sus series ya no entraba.
+      const opcionales = s.ejercicios.slice(nObligatorios);
+      const usados = new Set(s.ejercicios.slice(0, nObligatorios).map((e) => e.ejercicioId));
+      let k = 0;
+      for (const o of plantilla.opcionales) {
+        const id = HUECOS[o.hueco].candidatos.find((c) => proponible(ficha(c), perfil, []) && !usados.has(c));
+        if (id === undefined) continue;
+        if (opcionales[k]?.ejercicioId === id) {
+          usados.add(id);
+          k++;
+          continue;
+        }
+        const con = [
+          ...s.ejercicios,
+          { series: seriesDe(o.clase, perfil.experiencia), descansoSeg: descansoDe(id, o.clase) },
+        ];
+        expect(duracionSeg(con, s.conCierre)).toBeGreaterThan(limite);
+        // ¿Con 3 series en todo habría entrado? Entonces quedó afuera por las series de más.
+        const con3 = con.map((e) => ({ ...e, series: SERIES_POR_DEFECTO }));
+        if (duracionSeg(con3, s.conCierre) <= limite) afueraPorLasSeries++;
+      }
+      expect(k).toBe(opcionales.length);
+      if (opcionales.length > 0) expect(s.duracionSeg).toBeLessThanOrEqual(limite);
+    }
+    expect(afueraPorLasSeries).toBeGreaterThan(0);
   });
 });

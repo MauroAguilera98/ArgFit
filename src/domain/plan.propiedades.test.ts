@@ -1,10 +1,10 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-04 · REQ-F4-11 · TST-F4-002 · TST-F4-003 · TST-F4-004 · TST-F4-009 · TASK-F4-01 · TASK-F4-02
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-04 · REQ-F4-11 · TST-F4-002 · TST-F4-003 · TST-F4-004 · TST-F4-009 · TASK-F4-01 · TASK-F4-02 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TASK-F4-20
 // Las 184.320 combinaciones de DES-F4-01 (10 tipos × 8 lugares y equipos × 3 niveles × 128 zonas × 3 duraciones ×
 // con o sin cierre) y el test de propiedades con bloqueos al azar.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
-import { HUECOS, TIPOS } from "../catalogo/plantillas";
+import { CLASES, HUECOS, TIPOS } from "../catalogo/plantillas";
 import { armarBloqueMovilidad, armarCalentamiento, armarSesionMovilidad, cierrePostura } from "./calentamiento";
 import { armarSemana, duracionSeg, type PerfilPlan, patronesQueFaltan, requisitosFaltantes } from "./plan";
 
@@ -80,7 +80,11 @@ describe("armarSemana: todas las combinaciones (DES-F4-01)", () => {
                   if (requisitosFaltantes(s.dia, idsDeSesion).length > 0) fallas.push(`${clave}: ${s.dia} sin patrón`);
                   if (new Set(idsDeSesion).size !== idsDeSesion.length) fallas.push(`${clave}: ejercicio repetido`);
                   if (duracionSeg(s.ejercicios, conCierre) !== s.duracionSeg) fallas.push(`${clave}: duración`);
-                  for (const e of s.ejercicios) if (e.series !== 3) fallas.push(`${clave}: series ${e.series}`);
+                  // 3 series, o 4 en los principales para intermedio y avanzado (PAR-77, D118).
+                  for (const e of s.ejercicios) {
+                    const esperadas = e.repsMin === CLASES.P.repsMin && experiencia !== "principiante" ? 4 : 3;
+                    if (e.series !== esperadas) fallas.push(`${clave}: series ${e.series}`);
+                  }
                   for (const id of idsDeSesion) {
                     const malas = violaciones(id, perfil, zonas, []);
                     if (malas.length > 0) fallas.push(`${clave}: ${id} ${malas.join(", ")}`);
