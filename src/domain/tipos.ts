@@ -139,7 +139,8 @@ export type Sesion = {
   cargadaDespues: boolean;
   /**
    * Sesión de fuerza empezada con la foto de una semana de descarga (REQ-F6-17, DES-D3-09): la mitad de las series. La
-   * progresión la ignora para subir, para la bajada por mala sesión y para el tope semanal. Sin índice; ausente = normal.
+   * progresión la cuenta como cualquier otra, salvo que nunca habilita una suba ni cuenta como mala. Sin índice; ausente =
+   * normal.
    */
   descarga?: boolean;
 };
