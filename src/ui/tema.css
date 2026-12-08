@@ -3155,6 +3155,41 @@ ul.opciones-fila {
   margin: 12px 0;
 }
 
+/* DES-D4-37: el título de Ajustes y, a la derecha, el botón de tema, centrados entre sí. */
+.ajustes-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0.4em 0 0.5em;
+}
+
+main .ajustes-encabezado h1 {
+  margin: 0;
+  min-width: 0;
+}
+
+/* El botón de tema es una píldora con el dibujo del tema elegido y su nombre corto; 44 px de alto como mínimo. */
+.boton-tema {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.boton-tema-icono {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
 .mis-datos-tarjeta h2:first-child,
 .mis-datos-tarjeta h3:first-child {
   margin-top: 0;
@@ -3165,7 +3200,7 @@ ul.opciones-fila {
   border-left: 4px solid var(--peligro);
 }
 
-/* DES-D4-36: el título "Mis datos" del grupo va con aire arriba, separado de Apariencia. */
+/* DES-D4-36: el título "Mis datos" del grupo va con aire arriba, separado del encabezado de Ajustes. */
 .mis-datos-grupo > h2 {
   margin: 24px 0 8px;
 }
