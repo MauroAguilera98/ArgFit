@@ -785,7 +785,9 @@ export function RutinaPropia({
           </section>
         )}
         <p>
-          <Link href="/plan/rutinas">Volver a Mis rutinas</Link>
+          <Link href="/plan/rutinas" className="boton-enlace">
+            Volver a Mis rutinas
+          </Link>
         </p>
       </div>
 

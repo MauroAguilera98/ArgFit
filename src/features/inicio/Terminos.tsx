@@ -12,7 +12,7 @@ export function Terminos() {
     <main style={pantalla}>
       <h1>{TERMINOS.titulo}</h1>
       <p>
-        <Link href="/" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
+        <Link href="/" className="boton-enlace">
           Volver
         </Link>
       </p>

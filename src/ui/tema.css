@@ -1758,12 +1758,6 @@ summary.pista {
   margin: 8px 0;
 }
 
-.evolucion-enlace {
-  display: inline-block;
-  min-height: 44px;
-  line-height: 44px;
-}
-
 .evolucion-grupos li {
   display: grid;
   grid-template-columns: minmax(6.5rem, 34%) 1fr;

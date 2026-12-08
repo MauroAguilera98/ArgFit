@@ -1,4 +1,4 @@
-// REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06
+// REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · REQ-F1-10 · TST-F1-075 · TASK-D4-48
 // REQ-F10-11 · TST-F10-024 · TASK-F10-05
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
@@ -153,6 +153,13 @@ describe("período y resumen (REQ-F10-07)", () => {
     expect(screen.getByText("Todavía no entrenaste.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ir al plan" })).toHaveAttribute("href", "/");
     expect(screen.queryByRole("region", { name: "Series por grupo muscular" })).toBeNull();
+  });
+});
+
+describe("accesos sueltos como botón (REQ-F1-10)", () => {
+  it("TST-F1-075 sin sesiones, 'Ir al plan' se ve como botón y no como enlace azul", () => {
+    ver(base());
+    expect(screen.getByRole("link", { name: "Ir al plan" })).toHaveClass("boton-enlace");
   });
 });
 

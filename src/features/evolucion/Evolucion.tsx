@@ -79,8 +79,6 @@ const FALTA: Record<Atributo, { texto: string; ruta: string; enlace: string }> =
   },
 };
 
-const enlace = { display: "inline-block", minHeight: 44, lineHeight: "44px" } as const;
-
 export function Evolucion({ datos }: { datos: DatosEvolucion }) {
   const [vista, setVista] = useState<Vista>("atributos");
   // [SUPUESTO] DES-F10-06: todos los atributos arrancan cerrados; abrirlos es solo de la pantalla y no se guarda.
@@ -147,7 +145,7 @@ export function Evolucion({ datos }: { datos: DatosEvolucion }) {
             return (
               <section aria-label="Test por mes">
                 <p>{FALTA.movilidad.texto}</p>
-                <Link href={FALTA.movilidad.ruta} style={enlace}>
+                <Link href={FALTA.movilidad.ruta} className="boton-enlace">
                   {FALTA.movilidad.enlace}
                 </Link>
               </section>
@@ -329,7 +327,7 @@ function PanelAtributo({ atributo, puntajes, rango, ahoraEf, abierto, alternar }
           (primero === undefined || ultimo === undefined ? (
             <>
               <p>{FALTA[atributo].texto}</p>
-              <Link href={FALTA[atributo].ruta} style={enlace}>
+              <Link href={FALTA[atributo].ruta} className="boton-enlace">
                 {FALTA[atributo].enlace}
               </Link>
             </>

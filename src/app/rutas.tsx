@@ -79,7 +79,9 @@ function NoEncontrada() {
     <main>
       <h1>No encontramos esa pantalla</h1>
       <p>
-        <Link href="/">Volver al inicio</Link>
+        <Link href="/" className="boton-enlace">
+          Volver al inicio
+        </Link>
       </p>
     </main>
   );

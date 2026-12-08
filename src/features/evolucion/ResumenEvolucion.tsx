@@ -113,7 +113,7 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
           <p>
             <strong>Todavía no entrenaste.</strong> Cuando termines tu primera sesión, acá ves cómo venís.
           </p>
-          <Link href="/" className="evolucion-enlace">
+          <Link href="/" className="boton-enlace">
             Ir al plan
           </Link>
         </div>
