@@ -1,4 +1,4 @@
-// REQ-F1-20 · REQ-F5-24 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TASK-F1-11 · TASK-F5-14
+// REQ-F1-20 · REQ-F5-24 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F1-11 · TASK-F5-15
 import { describe, expect, it } from "vitest";
 import {
   BARRA_POR_DEFECTO,
@@ -101,12 +101,12 @@ describe("barra y discos del perfil (REQ-F1-20, DES-F1-07)", () => {
 describe("qué discos poner (REQ-F5-24, DES-F5-06)", () => {
   const KG = DISCOS_POSIBLES.kg;
 
-  it("TST-F5-065 60 kg con la barra de 20 son 20 de cada lado; 72,5 kg son 25 y 1,25", () => {
+  it("TST-F5-069 60 kg con la barra de 20 son 20 de cada lado; 72,5 kg son 25 y 1,25", () => {
     expect(discosPorLado(6000, 2000, KG)).toEqual({ tipo: "discos", porLado: [2000], total: 6000, exacto: true });
     expect(discosPorLado(7250, 2000, KG)).toEqual({ tipo: "discos", porLado: [2500, 125], total: 7250, exacto: true });
   });
 
-  it("TST-F5-065 a igual peso gana la combinación con menos discos, de mayor a menor", () => {
+  it("TST-F5-069 a igual peso gana la combinación con menos discos, de mayor a menor", () => {
     // 50 por lado: 25 + 25 (2 discos), no 20 + 20 + 10 (3).
     expect(discosPorLado(12000, 2000, KG)).toEqual({
       tipo: "discos",
@@ -119,12 +119,12 @@ describe("qué discos poner (REQ-F5-24, DES-F5-06)", () => {
     expect(r.tipo === "discos" && r.porLado.length).toBe(2);
   });
 
-  it("TST-F5-066 con la carga menor o igual que la barra no hay discos", () => {
+  it("TST-F5-070 con la carga menor o igual que la barra no hay discos", () => {
     expect(discosPorLado(1500, 2000, KG)).toEqual({ tipo: "menor" });
     expect(discosPorLado(2000, 2000, KG)).toEqual({ tipo: "barra sola" });
   });
 
-  it("TST-F5-067 con solo 20 y 10 y 75 kg queda 20 de cada lado y lo más cercano sin pasarse es 60", () => {
+  it("TST-F5-071 con solo 20 y 10 y 75 kg queda 20 de cada lado y lo más cercano sin pasarse es 60", () => {
     expect(discosPorLado(7500, 2000, [2000, 1000])).toEqual({
       tipo: "discos",
       porLado: [2000],
@@ -133,7 +133,7 @@ describe("qué discos poner (REQ-F5-24, DES-F5-06)", () => {
     });
   });
 
-  it("TST-F5-067 en lb con los valores por defecto, 135 lb son 45 de cada lado", () => {
+  it("TST-F5-071 en lb con los valores por defecto, 135 lb son 45 de cada lado", () => {
     expect(discosPorLado(13500, 4500, DISCOS_POSIBLES.lb)).toEqual({
       tipo: "discos",
       porLado: [4500],
@@ -142,11 +142,11 @@ describe("qué discos poner (REQ-F5-24, DES-F5-06)", () => {
     });
   });
 
-  it("TST-F5-067 si no entra ni el disco más chico, va la barra sola como lo más cercano", () => {
+  it("TST-F5-071 si no entra ni el disco más chico, va la barra sola como lo más cercano", () => {
     expect(discosPorLado(2100, 2000, KG)).toEqual({ tipo: "discos", porLado: [], total: 2000, exacto: false });
   });
 
-  it("TST-F5-067 nunca pasa la carga y es el máximo posible (comparado con una búsqueda exhaustiva)", () => {
+  it("TST-F5-071 nunca pasa la carga y es el máximo posible (comparado con una búsqueda exhaustiva)", () => {
     const discos = [2000, 1500, 1000, 250];
     for (let carga = 2125; carga <= 12000; carga += 125) {
       const r = discosPorLado(carga, 2000, discos);

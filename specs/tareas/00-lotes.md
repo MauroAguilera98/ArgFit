@@ -90,7 +90,7 @@ Changelog: 0.76.0 (2026-12-08) lote 82: calculadora de discos y día del mapa de
 | 79 | Semana de descarga opcional (D120) | TASK-D3-13 | 1 de 1 | lote 4 |
 | 80 | Detalles de la semana de descarga (D121) | TASK-D3-14 | 1 de 1 | lote 79 |
 | 81 | Sin salidas repetidas al pie y pausas plegadas (pedido de Mauro) | TASK-D4-47 | 0 de 1 | lote 73 |
-| 82 | Calculadora de discos y día del mapa de constancia (D122) | TASK-F1-11, TASK-F5-14, TASK-F10-08 | 1 de 3 | lotes 59 y 74 |
+| 82 | Calculadora de discos y día del mapa de constancia (D122) | TASK-F1-11, TASK-F5-15, TASK-F10-08 | 1 de 3 | lotes 59 y 74 |
 
 Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
 

@@ -132,7 +132,7 @@ Totales: 182 REQ · 105 DES · 549 TST (517 con test en el código) · 160 TASK.
 | REQ-F5-18 | specs/requisitos/F5-registro-sesion.md | Must | DES-D4-10 | TST-F5-037, TST-F5-038, TST-F5-039 | TASK-D4-18 |
 | REQ-F5-19 | specs/requisitos/F5-registro-sesion.md | Could | DES-D4-10 | TST-F5-040, TST-F5-041 | TASK-D4-19 |
 | REQ-F5-23 | specs/requisitos/F5-registro-sesion.md | Should | DES-F5-05 | TST-F5-061, TST-F5-062, TST-F5-063, TST-F5-064 | TASK-F5-13 |
-| REQ-F5-24 | specs/requisitos/F5-registro-sesion.md | Could | DES-F5-06 | TST-F5-065, TST-F5-066, TST-F5-067 | TASK-F5-14 |
+| REQ-F5-24 | specs/requisitos/F5-registro-sesion.md | Could | DES-F5-06 | TST-F5-069, TST-F5-070, TST-F5-071 | TASK-F5-15 |
 | REQ-F5-22 | specs/requisitos/F5-registro-sesion.md | Should | DES-F5-01 | TST-F5-059, TST-F5-060 | TASK-F5-12 |
 | REQ-F5-20 | specs/requisitos/F5-registro-sesion.md | Should | DES-D1-04 | TST-F5-051, TST-F5-052 | TASK-D1-04 |
 | REQ-F5-21 | specs/requisitos/F5-registro-sesion.md | Should | DES-D4-28 | TST-F5-053, TST-F5-054, TST-F5-055, TST-F5-056 | TASK-F5-10 |
@@ -559,9 +559,9 @@ Totales: 182 REQ · 105 DES · 549 TST (517 con test en el código) · 160 TASK.
 | TST-F5-062 | REQ-F5-23 | negativo | TASK-F5-13 | — |
 | TST-F5-063 | REQ-F5-23 | borde | TASK-F5-13 | src/features/sesion/sesion.test.tsx |
 | TST-F5-064 | REQ-F5-23 | negativo | TASK-F5-13 | src/domain/aproximacion.test.ts, src/features/sesion/sesion.test.tsx |
-| TST-F5-065 | REQ-F5-24 | feliz | TASK-F5-14 | src/domain/discos.test.ts, src/features/sesion/sesion.test.tsx |
-| TST-F5-066 | REQ-F5-24 | negativo | TASK-F5-14 | src/domain/discos.test.ts, src/features/sesion/sesion.test.tsx |
-| TST-F5-067 | REQ-F5-24 | borde | TASK-F5-14 | src/domain/discos.test.ts, src/features/sesion/sesion.test.tsx |
+| TST-F5-069 | REQ-F5-24 | feliz | TASK-F5-15 | src/domain/discos.test.ts, src/features/sesion/sesion.test.tsx |
+| TST-F5-070 | REQ-F5-24 | negativo | TASK-F5-15 | src/domain/discos.test.ts, src/features/sesion/sesion.test.tsx |
+| TST-F5-071 | REQ-F5-24 | borde | TASK-F5-15 | src/domain/discos.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F5-059 | REQ-F5-22 | feliz | TASK-F5-12 | src/features/sesion/sesion.test.tsx |
 | TST-F5-060 | REQ-F5-22 | negativo | TASK-F5-12 | src/features/sesion/sesion.test.tsx |
 | TST-F5-051 | REQ-F5-20 | feliz | TASK-D1-04 | src/app/swRegistro.test.ts |

@@ -6,7 +6,7 @@ version: 0.16.0
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F5, P3, P6, PAR-02, PAR-07, PAR-11, PAR-34, PAR-40, PAR-55, PAR-61, PAR-66, PAR-67). Las sugerencias de carga y las reacciones al dolor son de F6; la XP, de F7.
 
-Changelog: 0.16.0 (2026-12-08) D122: REQ-F5-24, qué discos poner en un ejercicio con barra (TST-F5-065 a 067); solo muestra. 0.15.0 (2026-12-07) D109: REQ-F5-23, series de aproximación propuestas antes de la primera serie de trabajo, sin registrarse (TST-F5-061 a 064). 0.14.0 (2026-12-07) Reforma 2 de la propuesta de interfaz: REQ-F5-22, la serie en foco con el valor principal en grande (TST-F5-059 y 060); solo presentación. 0.13.0 (2026-12-07) Reforma 5 de la propuesta de interfaz (Mauro: "Hacé lo que veas conveniente"): el resumen de cierre abre con la cuenta de la sesión en grande, sin XP para respetar D60 (REQ-F5-09, TST-F5-057 y 058). 0.12.0 (2026-12-07) D102: el calentamiento y el cierre de postura son opcionales y se hacen como la movilidad, y todo ejercicio de la sesión muestra su imagen y explicación (REQ-F5-21, TST-F5-053 a 056). 0.11.0 (2026-12-07) D87: la app busca una versión nueva al volver a abrirse y cada tanto (REQ-F5-20, TST-F5-051 y 052). 0.10.0 (2026-12-07) D86: la sesión de movilidad se hace de a un ejercicio, con 'Listo' y 'Pasar' (REQ-F5-11, TST-F5-049 y 050). 0.9.0 (2026-12-07) D84: el resumen de cierre es una ventana emergente (REQ-F5-09, TST-F5-048). 0.8.0 (2026-12-07) D82: resumen de cierre con barra de progreso, tarjetas y salida a Evolución (REQ-F5-09, TST-F5-046 y 047). 0.7.0 (2026-12-07) Pedido de Mauro en la prueba: el resumen del RIR tiene que verse como algo que se abre, con una flecha hacia abajo (REQ-F5-17, TST-F5-045). 0.6.0 (2026-12-07) D73 [AUTO]: REQ-F5-16 suma TST-F5-042 a 044 (el foco no sale del aviso de carga sobre el tope semanal y vuelve al cerrarlo; el botón se anuncia ocupado mientras guarda). 0.5.0 (2026-12-03) D60: REQ-F5-18 Sesión de a un ejercicio (TST-F5-037 a 039) y REQ-F5-19 Pausar el descanso (TST-F5-040 y 041). 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.16.0 (2026-12-08) D122: REQ-F5-24, qué discos poner en un ejercicio con barra (TST-F5-069 a 067); solo muestra. 0.15.0 (2026-12-07) D109: REQ-F5-23, series de aproximación propuestas antes de la primera serie de trabajo, sin registrarse (TST-F5-061 a 064). 0.14.0 (2026-12-07) Reforma 2 de la propuesta de interfaz: REQ-F5-22, la serie en foco con el valor principal en grande (TST-F5-059 y 060); solo presentación. 0.13.0 (2026-12-07) Reforma 5 de la propuesta de interfaz (Mauro: "Hacé lo que veas conveniente"): el resumen de cierre abre con la cuenta de la sesión en grande, sin XP para respetar D60 (REQ-F5-09, TST-F5-057 y 058). 0.12.0 (2026-12-07) D102: el calentamiento y el cierre de postura son opcionales y se hacen como la movilidad, y todo ejercicio de la sesión muestra su imagen y explicación (REQ-F5-21, TST-F5-053 a 056). 0.11.0 (2026-12-07) D87: la app busca una versión nueva al volver a abrirse y cada tanto (REQ-F5-20, TST-F5-051 y 052). 0.10.0 (2026-12-07) D86: la sesión de movilidad se hace de a un ejercicio, con 'Listo' y 'Pasar' (REQ-F5-11, TST-F5-049 y 050). 0.9.0 (2026-12-07) D84: el resumen de cierre es una ventana emergente (REQ-F5-09, TST-F5-048). 0.8.0 (2026-12-07) D82: resumen de cierre con barra de progreso, tarjetas y salida a Evolución (REQ-F5-09, TST-F5-046 y 047). 0.7.0 (2026-12-07) Pedido de Mauro en la prueba: el resumen del RIR tiene que verse como algo que se abre, con una flecha hacia abajo (REQ-F5-17, TST-F5-045). 0.6.0 (2026-12-07) D73 [AUTO]: REQ-F5-16 suma TST-F5-042 a 044 (el foco no sale del aviso de carga sobre el tope semanal y vuelve al cerrarlo; el botón se anuncia ocupado mientras guarda). 0.5.0 (2026-12-03) D60: REQ-F5-18 Sesión de a un ejercicio (TST-F5-037 a 039) y REQ-F5-19 Pausar el descanso (TST-F5-040 y 041). 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -411,20 +411,20 @@ Y tampoco en un ejercicio sin carga en kg
 
 MIENTRAS una serie es de un ejercicio con barra y su carga escrita es mayor que cero, EL SISTEMA DEBE ofrecer "¿Qué discos pongo?" junto a la carga. Al tocarlo, una ventana emergente muestra para la carga escrita en ese momento la barra y los discos que van de cada lado, del más pesado al más liviano, con la barra y los discos de REQ-F1-20. SI con esos discos no se llega justo, ENTONCES EL SISTEMA DEBE mostrar la combinación más pesada que no pasa la carga y decir "Lo más cercano sin pasarte: X". SI la carga es menor o igual que la barra, ENTONCES EL SISTEMA DEBE decir que con esa carga va la barra sola o que no alcanza. La ventana solo muestra: NO DEBE cambiar la carga escrita, la sugerida ni ningún dato guardado. `[SUPUESTO: la carga de un ejercicio con barra es el total, con la barra incluida; a igual peso, gana la combinación con menos discos.]`
 
-#### TST-F5-065 · feliz
+#### TST-F5-069 · feliz
 Dado una serie de sentadilla trasera con barra con 60 kg y los valores por defecto
 Cuando la persona toca "¿Qué discos pongo?"
 Entonces ve "Barra de 20 kg" y "De cada lado: 20"
 Y con 72,5 kg ve "De cada lado: 25 y 1,25"
 
-#### TST-F5-066 · negativo
+#### TST-F5-070 · negativo
 Dado una serie de un ejercicio con mancuernas
 Cuando la persona la ve
 Entonces no aparece "¿Qué discos pongo?"
 Y en un ejercicio con barra con 15 kg, la ventana dice que la carga es menor que la barra
 Y al cerrar la ventana la carga escrita sigue igual y no se guardó nada
 
-#### TST-F5-067 · borde
+#### TST-F5-071 · borde
 Dado una barra de 20 kg con solo los discos de 20 y 10 marcados
 Cuando la persona pide los discos para 75 kg
 Entonces ve "De cada lado: 20" y "Lo más cercano sin pasarte: 60 kg"
