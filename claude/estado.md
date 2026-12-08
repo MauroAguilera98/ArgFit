@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-08: TASK-F4-21 (lote 77, pedido de Mauro): en "Crear rutina" la opción sin división se llama "Personalizado" (antes "En blanco"); solo texto, el id interno no cambia.
 - 2026-12-08: lote 75 (D117): 5 ejercicios de fuerza nuevos con ficha y dibujo (elevación de talones a una pierna, press de hombros con banda, flexiones en pica, dominadas negativas, paseo con una mancuerna), **para revisar** (crítica: zonas de carga alta).
 
 - 2026-12-08: seguimiento de TASK-D4-46 (lote 73): en la ficha, "−", el campo del aumento de peso y "+" quedan en una fila (antes el "+" bajaba solo en 360 px). Captura en `/mnt/project-files/argfit/diseno/lote73-ficha-mas.png`.
