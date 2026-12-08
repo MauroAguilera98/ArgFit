@@ -526,4 +526,14 @@ describe("semana de descarga guardada (REQ-F6-17, DES-D3-09)", () => {
       motivo: MOTIVO_DESCARGA_CON_SESION,
     });
   });
+
+  it("TST-F6-062 con el reloj atrasado, una sesión de fuerza normal (descarga: false) queda con el día del dispositivo", async () => {
+    // La app ya vio el martes 1/12, sin descarga; el reloj vuelve al domingo 29/11.
+    await db.meta.put({ clave: "maxAhora", valor: MARTES });
+    const atrasado = local(2026, 11, 29, 10);
+    const r = await empezarSesion(ctx, datosFuerza("n", atrasado, false));
+    expect(r.creada).toBe(true);
+    expect(r.sesion.diaLogico).toBe("2026-11-29");
+    expect(r.sesion.descarga).toBeUndefined();
+  });
 });

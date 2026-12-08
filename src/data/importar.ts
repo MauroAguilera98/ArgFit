@@ -478,11 +478,15 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
   }
   for (const s of datos.sesiones as {
     id: string;
+    tipo: string;
     inicio: number;
     creadaEn: number;
     fotoPlan: { series: number; repsMin: number; repsMax: number }[];
     chequeoZonas: string[];
+    descarga?: boolean;
   }[]) {
+    // REQ-F6-17: solo una sesión de fuerza puede ser de descarga; la marca en otra es un dato incoherente (D27).
+    if (s.descarga === true && s.tipo !== "fuerza") rango("sesiones", s.id, "descarga");
     // D95: el chequeo es `zona:dolor` por cada zona sensible, como lo guarda la app: zona de la biblioteca, dolor entero
     // de 0 a 10 y cada zona una sola vez. Con otro texto ese dolor no contaría para adaptar el día.
     if (!chequeoValido(s.chequeoZonas, esZona)) rango("sesiones", s.id, "chequeoZonas");
@@ -719,6 +723,20 @@ function recalcularPuntajes(datos: DatosPorTabla, ahoraEf: number): DatosPorTabl
   }
 }
 
+/** `meta.descargas` sin los lunes posteriores a `semanaTope`. Sin la fila, o sin lunes futuros, los datos quedan igual. */
+function sinDescargasFuturas(datos: DatosPorTabla, semanaTope: string): DatosPorTabla {
+  const meta = datos.meta as { clave: string; valor: unknown }[];
+  const fila = meta.find((f) => f.clave === "descargas");
+  if (fila === undefined) return datos;
+  const descargas = descargasDe(fila.valor);
+  const pasadas = descargas.filter((lunes) => lunes <= semanaTope);
+  if (pasadas.length === descargas.length) return datos;
+  return {
+    ...datos,
+    meta: meta.map((f) => (f === fila ? { ...f, valor: pasadas } : f)) as DatosPorTabla["meta"],
+  };
+}
+
 /**
  * Pasos 1 a 4 de DES-D2-04: leer y parsear, validar con el esquema DEL ARCHIVO, migrar en memoria hasta el actual y validar
  * de nuevo con el actual. No toca la base. Lanza `ErrorImportacion` y nada más: sin detalles del texto del archivo.
@@ -764,15 +782,11 @@ export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesP
       throw new ErrorImportacion("ARGFIT-D2-FUTURO", { tabla: h.tabla, id: h.id, campo: h.campo });
     }
   }
-  // DES-D3-09: no hay descargas futuras. Un lunes posterior a la semana de la referencia (con el mismo margen de 1 día que
-  // los hechos) dejaría lista una descarga para después: se rechaza el archivo entero.
-  const semanaTope = semanaDe(referencia + MARGEN_FUTURO_MS);
-  const descargas = descargasDe(
-    (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "descargas")?.valor,
-  );
-  if (descargas.some((lunes) => lunes > semanaTope)) {
-    throw new ErrorImportacion("ARGFIT-D2-FUTURO", { tabla: "meta", id: "descargas", campo: "valor" });
-  }
+  // DES-D3-09: no hay descargas futuras. Un lunes posterior a la semana de la referencia (sin margen: un domingo no deja
+  // pasar el lunes siguiente) se descarta y el archivo entra igual: con el reloj adelantado, empezar la descarga guarda un
+  // lunes futuro sin dejar un hecho, y ese respaldo se tiene que poder importar (D93). Un lunes mal formado o repetido ya
+  // rechazó el archivo en `validarRangos`.
+  datos = sinDescargasFuturas(datos, semanaDe(referencia));
   const maxAhoraHechos = hechos.reduce((m, h) => Math.max(m, h.instante), 0);
   const generacion = numeroDeMeta(datos, "generacion");
   const sesiones = datos.sesiones as { estado: string }[];

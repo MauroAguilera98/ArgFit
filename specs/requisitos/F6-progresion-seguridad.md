@@ -463,7 +463,7 @@ Listas conservadoras, armadas sin un profesional. Los nombres finales se ajustan
 
 ### REQ-F6-17 · Semana de descarga opcional · Should
 
-CUANDO se cumplen las condiciones de PAR-78, EL SISTEMA DEBE ofrecer en el plan una semana de descarga, sin obligarla, y explicar en una frase para qué sirve. EL SISTEMA DEBE permitir empezarla en la semana actual en cualquier momento y cancelarla mientras no haya ninguna sesión de fuerza de esa semana empezada o hecha; después termina sola al cerrar la semana `[SUPUESTO]`, para que una sesión con la mitad de las series no cuente como normal y suba la carga. MIENTRAS la semana actual es de descarga, EL SISTEMA DEBE proponer en cada ejercicio de fuerza la mitad de las series (redondeando hacia arriba) con la misma carga sugerida y el mismo rango de reps, y NO DEBE subir ni bajar cargas por las sesiones de esa semana ni contarlas para el tope semanal (PAR-33) ni para la bajada por mala sesión (PAR-36). Las reglas de dolor (PAR-34, PAR-35) y las zonas siguen igual. La rutina guardada no cambia: la semana siguiente vuelve a las series de la rutina (D120).
+CUANDO se cumplen las condiciones de PAR-78, EL SISTEMA DEBE ofrecer en el plan una semana de descarga, sin obligarla, y explicar en una frase para qué sirve. EL SISTEMA DEBE permitir empezarla en la semana actual en cualquier momento y cancelarla mientras no haya ninguna sesión de fuerza de esa semana empezada o hecha; después termina sola al cerrar la semana `[SUPUESTO]`, para que una sesión con la mitad de las series no cuente como normal y suba la carga. MIENTRAS la semana actual es de descarga, EL SISTEMA DEBE proponer en cada ejercicio de fuerza la mitad de las series (redondeando hacia arriba) con la misma carga sugerida y el mismo rango de reps, y NO DEBE subir ni bajar cargas por las sesiones hechas en descarga ni contarlas para el tope semanal (PAR-33) ni para la bajada por mala sesión (PAR-36). Las reglas de dolor (PAR-34, PAR-35) y las zonas siguen igual. La rutina guardada no cambia: la semana siguiente vuelve a las series de la rutina (D120).
 
 #### TST-F6-061 · feliz
 Dado una persona con 6 semanas seguidas con fuerza y sin descarga
@@ -476,6 +476,7 @@ Dado una persona en semana de descarga que hace todas las series al tope del ran
 Cuando termina la sesión
 Entonces la carga sugerida para la próxima vez no sube, y una sesión floja de esa semana tampoco la baja
 Y la semana siguiente vuelve a las series de la rutina con la carga de antes de la descarga
+Y si la persona volvía de una pausa y la descarga empezó con la carga bajada (REQ-F6-07), la semana siguiente sigue con esa carga bajada y no con la de antes de la pausa
 
 #### TST-F6-063 · negativo
 Dado una persona con 5 semanas seguidas con fuerza, o con una pausa entre medio

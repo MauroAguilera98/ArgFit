@@ -331,6 +331,11 @@ export type ContextoCarga = {
    * los ejercicios de carga alta para esa zona van en modo estricto. Se saca de las series guardadas.
    */
   zonasDolor?: { zona: string; fecha: Instante }[];
+  /**
+   * REQ-F6-17: la semana actual es de descarga. Con `true` no se sube, igual que con una sesión de descarga en curso
+   * (DES-D3-09). Ausente = no.
+   */
+  enDescarga?: boolean;
 };
 
 export type ReglaCarga =

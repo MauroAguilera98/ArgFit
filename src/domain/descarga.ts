@@ -49,8 +49,8 @@ export function ejerciciosDeLaSemana<T extends Pick<EjercicioDeRutina, "series">
 /**
  * Hay una sesión de fuerza (en curso o terminada) en la semana `semana`. `[SUPUESTO]` Con una así la descarga no se
  * cancela (REQ-F6-17): si la sesión se empezó en la descarga, lleva la marca `descarga` y su foto tiene la mitad de las
- * series; cancelar después dejaría la semana como normal con esa sesión adentro. La sesión guarda su día lógico con la
- * hora efectiva, la misma de la descarga, así cae en esta semana aunque el reloj esté atrasado (DES-D3-09).
+ * series; cancelar después dejaría la semana como normal con esa sesión adentro. Una sesión de descarga guarda su día
+ * lógico con la hora efectiva, la misma de la descarga, así cae en esta semana aunque el reloj esté atrasado (DES-D3-09).
  */
 export function hayFuerzaEnSemana(sesiones: readonly Pick<Sesion, "tipo" | "diaLogico">[], semana: DiaLogico): boolean {
   const domingo = sumarDias(semana, 6);

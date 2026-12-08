@@ -149,9 +149,8 @@ export function empezarSesion(c: Contexto, d: DatosSesionNueva): Promise<Resulta
     if (propia !== undefined) return { sesion: propia, creada: false, cerradaPorAbandono };
     const enCurso = (await db.sesiones.where("estado").equals("en curso").toArray())[0];
     if (enCurso !== undefined) return { sesion: enCurso, creada: false, cerradaPorAbandono };
-    // La semana de la sesión sale de la hora efectiva, la misma con que se guarda la descarga (DES-D3-01, DES-D3-09): con el
-    // reloj atrasado la sesión no cae en una semana ya cerrada ni fuera de su semana de descarga. `inicio` queda con la
-    // hora del dispositivo (las 12 h y el reloj atrasado se miden con ella).
+    // La semana de la descarga se mira con la hora efectiva, la misma con que se guarda (DES-D3-01, DES-D3-09). `inicio`
+    // queda con la hora del dispositivo (las 12 h y el reloj atrasado se miden con ella).
     const efectiva = horaEfectiva(d.ahora, await maxAhora(db));
     const enDescarga =
       d.tipo === "fuerza" && d.descarga !== undefined
@@ -163,8 +162,9 @@ export function empezarSesion(c: Contexto, d: DatosSesionNueva): Promise<Resulta
     const sesion: Sesion = {
       id: d.id,
       tipo: d.tipo,
-      // Solo una sesión de fuerza que trae la marca usa la semana efectiva; las demás quedan como antes (D120).
-      diaLogico: diaLogico(enDescarga === undefined ? d.ahora : efectiva),
+      // Solo una sesión de descarga (pedida y confirmada) usa la hora efectiva para su día lógico: con el reloj atrasado
+      // cae en su semana de descarga. Las demás, también una de fuerza normal, quedan con el día del dispositivo (D120).
+      diaLogico: diaLogico(enDescarga === true ? efectiva : d.ahora),
       inicio: d.ahora,
       fin: null,
       creadaEn: d.ahora,

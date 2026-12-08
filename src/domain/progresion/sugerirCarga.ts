@@ -125,6 +125,37 @@ function rangoVigente(r: RegistroEjercicio, contexto: ContextoCarga): { min: num
   );
 }
 
+/**
+ * DES-D3-09: el techo de la base cuando, después de la última sesión normal del ejercicio, hay sesiones de descarga de ese
+ * ejercicio. La progresión ignora las marcadas, pero si en la descarga la carga bajó por una regla (pausa, mala sesión,
+ * desbloqueo) o la persona la bajó (dolor), volver a la carga de la última normal saltearía esa bajada: los días sin
+ * entrenar ya se cuentan desde la marcada. El techo es lo más alto entre la mayor carga de trabajo registrada en la última
+ * sesión marcada y la que se sugería al empezarla (calculada con el historial anterior a ella, en descarga, sin subir; esa
+ * a su vez ya mira las marcadas anteriores). Una descarga normal no cambia nada: la carga sugerida en la descarga es la de
+ * antes. Sin sesiones marcadas después de la última normal, null.
+ */
+function topeDeVuelta(
+  ejercicio: EjercicioCarga,
+  historial: HistorialPatron,
+  contexto: ContextoCarga,
+  todos: readonly RegistroEjercicio[],
+  ultima: RegistroEjercicio,
+): Centesimas | null {
+  const marcadas = todos.filter((r) => r.sesion.descarga === true && compararSesiones(r.sesion, ultima.sesion) > 0);
+  const ultimaMarcada = marcadas[marcadas.length - 1];
+  if (ultimaMarcada === undefined || ultimaMarcada.trabajo.length === 0) return null;
+  const registrada = Math.max(...ultimaMarcada.trabajo.map((s) => s.carga));
+  const sesiones = historial.sesiones.filter((s) => compararSesiones(s, ultimaMarcada.sesion) < 0);
+  const ids = new Set(sesiones.map((s) => s.id));
+  const sugerida = sugerirCarga(
+    ejercicio,
+    { sesiones, series: historial.series.filter((s) => ids.has(s.sesionId)) },
+    { ...contexto, enDescarga: true },
+    ultimaMarcada.sesion.inicio,
+  ).carga;
+  return sugerida === null ? registrada : Math.max(registrada, sugerida);
+}
+
 export function sugerirCarga(
   ejercicio: EjercicioCarga,
   historial: HistorialPatron,
@@ -154,7 +185,10 @@ export function sugerirCarga(
   // con la foto reducida nunca cuenta como normal. Sí cuentan como días entrenados (pausa por ejercicio, PAR-37) y para el
   // dolor (paso 6, que lee todo el historial). Mientras se registra una sesión de descarga (la en curso) no se sube.
   const regs = todos.filter((r) => r.sesion.descarga !== true);
-  const enDescarga = historial.sesiones.some((s) => s.estado === "en curso" && s.descarga === true);
+  // `contexto.enDescarga`: la semana actual es de descarga aunque no haya una sesión marcada en curso (la previa, o el
+  // resumen al terminar una sesión de descarga): tampoco se sube.
+  const enDescarga =
+    contexto.enDescarga === true || historial.sesiones.some((s) => s.estado === "en curso" && s.descarga === true);
   // Reloj atrasado: `ahora` es anterior al instante de la última sesión (inicio o última serie confirmada).
   let ultimoInstante: number | null = null;
   const verInstante = (t: number) => {
@@ -184,8 +218,12 @@ export function sugerirCarga(
   const antesDelLunes = regs.filter((r) => r.sesion.diaLogico < lunes);
   const refReg = antesDelLunes[antesDelLunes.length - 1] ?? regs.find((r) => r.sesion.diaLogico >= lunes) ?? ultima;
   const sinCarga = ejercicio.modo !== "kg";
-  const base = sinCarga ? null : baseDe(ultima);
-  let referencia = sinCarga ? null : baseDe(refReg);
+  const topeVuelta = sinCarga ? null : topeDeVuelta(ejercicio, historial, contexto, todos, ultima);
+  const baseUltima = sinCarga ? null : baseDe(ultima);
+  const base = baseUltima === null ? null : Math.min(baseUltima, topeVuelta ?? baseUltima);
+  // La vuelta de una descarga que vino más liviana por una bajada no retoma la carga vieja (ver `topeDeVuelta`).
+  const vueltaLimitada = base !== null && baseUltima !== null && base < baseUltima;
+  let referencia = sinCarga ? null : Math.min(baseDe(refReg), topeVuelta ?? baseDe(refReg));
   const rirExigido = topes.rir;
   const seriesPlan = ultima.plan;
   const cumpleSubida = cumple(ejercicio, ultima, base ?? 0, rango.max, rirExigido);
@@ -405,6 +443,7 @@ export function sugerirCarga(
       dias: diasSinEjercicio,
       escalon: porcentajePorPausa(diasSinEjercicio, diasSinPatron) < porcentajePorPausa(diasSinEjercicio, null),
       minimo: rango.min,
+      vuelta: vueltaLimitada,
     }),
     datos: {
       base,
@@ -445,6 +484,8 @@ type DatosTexto = {
   /** La pausa bajó un escalón menos porque el patrón se entrenó con otro ejercicio en los últimos 13 días. */
   escalon: boolean;
   minimo: number;
+  /** La base quedó en la carga de la última sesión de descarga, más baja que la de la última normal (`topeDeVuelta`). */
+  vuelta: boolean;
 };
 
 const pct = (milesimas: number) => String(milesimas / 10).replace(".", ",");
@@ -482,6 +523,8 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
     case "sin-plan":
       return `${cargaTxt}misma carga: la última sesión no tenía este ejercicio en el plan, así que no se sube.`;
     default:
+      if (d.vuelta)
+        return `${cargaTxt}misma carga que en tu semana de descarga: antes de ella la carga había bajado, así que se retoma desde acá.`;
       return `${cargaTxt}misma carga: todavía no hiciste las ${d.series} series al tope (${d.max} ${unidad}) con RIR ${d.rir} o más.`;
   }
 }

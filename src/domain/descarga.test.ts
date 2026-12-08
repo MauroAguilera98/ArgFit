@@ -325,6 +325,64 @@ describe("semana de descarga: la progresión la ignora (REQ-F6-17)", () => {
   });
 });
 
+describe("semana de descarga: la vuelta no saltea una bajada (REQ-F6-17, DES-D3-09)", () => {
+  // Última sesión normal el 30/9 con 100 kg; vuelve el miércoles 25/11, en la semana de descarga.
+  const vieja = registrar("vieja", local(2026, 9, 30, 18), series(3, 100, 8));
+  const vuelta = local(2026, 11, 25, 18);
+
+  it("TST-F6-062 la vuelta tras una pausa hecha en descarga queda en la carga bajada (70 kg), no vuelve a 100", () => {
+    // Al volver se sugieren 70 kg por la pausa.
+    const alVolver = sugerirCarga(ejercicio, vieja, contexto(), vuelta);
+    expect(alVolver.carga).toBe(7000);
+    expect(alVolver.regla).toBe("bajada-pausa");
+    // Hace la sesión de descarga con 70 y la semana siguiente no vuelve a los 100 de antes de la pausa.
+    const desc = registrar("desc", vuelta, series(2, 70, 10), { planificadas: 2, descarga: true });
+    const r = sugerirCarga(ejercicio, juntar(vieja, desc), contexto(), AHORA);
+    expect(r.carga).toBe(7000);
+    expect(r.datos.base).toBe(7000);
+    expect(r.datos.referencia).toBe(7000);
+    expect(r.regla).toBe("misma-carga");
+    expect(r.explicacion).toContain("semana de descarga");
+  });
+
+  it("TST-F6-062 con varias sesiones de descarga tras la pausa, la vuelta sigue en la carga bajada", () => {
+    const d1 = registrar("d1", vuelta, series(2, 70, 10), { planificadas: 2, descarga: true });
+    const d2 = registrar("d2", local(2026, 11, 27, 18), series(2, 70, 10), { planificadas: 2, descarga: true });
+    expect(sugerirCarga(ejercicio, juntar(vieja, d1, d2), contexto(), AHORA).carga).toBe(7000);
+  });
+
+  it("TST-F6-062 si en la descarga tras la pausa usó más que lo sugerido, la vuelta no pasa de esa carga registrada", () => {
+    const desc = registrar("desc", vuelta, series(2, 80, 10), { planificadas: 2, descarga: true });
+    const r = sugerirCarga(ejercicio, juntar(vieja, desc), contexto(), AHORA);
+    expect(r.carga).toBe(8000);
+    expect(r.carga).toBeLessThan(10000);
+  });
+
+  it("TST-F6-062 una descarga normal (sin pausa) vuelve a la misma carga, sin bajar", () => {
+    const antes = registrar("antes", local(2026, 11, 20, 18), series(3, 80, 8));
+    const desc = registrar("desc", vuelta, series(2, 80, 8), { planificadas: 2, descarga: true });
+    const r = sugerirCarga(ejercicio, juntar(antes, desc), contexto(), AHORA);
+    expect(r.carga).toBe(8000);
+    expect(r.datos.base).toBe(8000);
+    expect(r.datos.referencia).toBe(8000);
+    expect(r.regla).toBe("misma-carga");
+    expect(r.datos.bajadas).toEqual([]);
+    // Y si antes de la descarga había cumplido la subida, la semana siguiente sube como sin descarga.
+    const alTope = registrar("tope", local(2026, 11, 20, 18), series(3, 80, 10));
+    const sube = sugerirCarga(ejercicio, juntar(alTope, desc), contexto(), AHORA);
+    expect(sube.carga).toBe(sugerirCarga(ejercicio, alTope, contexto(), AHORA).carga);
+    expect(sube.carga).toBe(8250);
+  });
+
+  it("TST-F6-062 en la semana de descarga sin sesión marcada en curso (resumen o previa) no se sube", () => {
+    const alTope = registrar("tope", local(2026, 11, 27, 18), series(3, 80, 10));
+    expect(sugerirCarga(ejercicio, alTope, contexto(), AHORA).carga).toBe(8250);
+    const r = sugerirCarga(ejercicio, alTope, { ...contexto(), enDescarga: true }, AHORA);
+    expect(r.carga).toBe(8000);
+    expect(r.regla).toBe("descarga");
+  });
+});
+
 describe("semana de descarga: datos guardados", () => {
   it("TST-F6-063 la lista guardada es de lunes sin repetir; otra cosa no vale", () => {
     expect(lunesDe("2026-12-02")).toBe(SEMANA_ACTUAL);

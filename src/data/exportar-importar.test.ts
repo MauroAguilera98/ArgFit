@@ -1162,18 +1162,51 @@ describe("importar (DES-D2-04)", () => {
   it.each([
     ["la semana que viene", "2026-12-07"],
     ["dentro de un mes", "2027-01-04"],
-  ])("TST-F6-063 rechaza el archivo entero si trae una semana de descarga futura: %s", async (_t, lunes) => {
+  ])("TST-F6-063 una semana de descarga futura (%s) se descarta y el archivo entra igual", async (_t, lunes) => {
+    // Con el reloj adelantado, empezar la descarga guarda un lunes futuro sin dejar un hecho: el respaldo se importa (D93).
+    await importarTexto(db, conDescargas(["2026-11-23", "2026-11-30", lunes]));
+    expect(await leerDescargas(db)).toEqual(["2026-11-23", "2026-11-30"]);
+    expect(await db.series.count()).toBeGreaterThan(0);
+  });
+
+  it("TST-F6-063 importado un domingo, el lunes siguiente ya es futuro: se descarta (sin el margen de 1 día)", async () => {
+    const domingo = new Date(2026, 11, 6, 23, 0).getTime();
+    await importarTexto(db, conDescargas(["2026-11-30", "2026-12-07"]), domingo);
+    expect(await leerDescargas(db)).toEqual(["2026-11-30"]);
+    // Al día siguiente, después del lunes 04:00, esa semana ya es la actual y entra.
+    await importarTexto(db, conDescargas(["2026-11-30", "2026-12-07"]), new Date(2026, 11, 7, 9, 0).getTime());
+    expect(await leerDescargas(db)).toEqual(["2026-11-30", "2026-12-07"]);
+  });
+
+  it("TST-F6-063 con un lunes futuro, un lunes mal formado o repetido sigue rechazando el archivo entero", async () => {
+    for (const valor of [
+      ["2026-12-07", "2026-12-08"],
+      ["2026-12-07", "2026-12-07"],
+    ]) {
+      await expect(importarTexto(db, conDescargas(valor))).rejects.toMatchObject({
+        codigo: "ARGFIT-D2-RANGO",
+        tabla: "meta",
+        id: "descargas",
+      });
+    }
+  });
+
+  it.each([
+    ["movilidad", "movilidad"],
+    ["postura", "postura"],
+  ])("TST-F6-063 rechaza el archivo entero si una sesión de %s trae la marca de descarga", async (_t, tipo) => {
+    const archivo = clonar();
+    const sesion = primera(archivo, "sesiones");
+    sesion.tipo = tipo;
+    sesion.descarga = true;
     const antes = await db.series.count();
-    await expect(importarTexto(db, conDescargas(["2026-11-23", lunes]))).rejects.toMatchObject({
-      codigo: "ARGFIT-D2-FUTURO",
-      tabla: "meta",
-      id: "descargas",
-      campo: "valor",
+    await expect(importarTexto(db, JSON.stringify(archivo))).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-RANGO",
+      tabla: "sesiones",
+      id: sesion.id,
+      campo: "descarga",
     });
     expect(await db.series.count()).toBe(antes);
-    // La de la semana de la importación (y las pasadas) sí entran.
-    await importarTexto(db, conDescargas(["2026-11-23", "2026-11-30"]));
-    expect(await leerDescargas(db)).toEqual(["2026-11-23", "2026-11-30"]);
   });
 
   it.each([

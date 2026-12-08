@@ -241,6 +241,9 @@ export function armarFichas(
       marca1RM: clave === undefined ? null : (ultimaMarcas?.valores[clave] ?? null),
       rutina:
         e.vigente === null ? null : { repsMin: it.repsMin, repsMax: it.repsMax, creadaEn: e.vigente.version.creadaEn },
+      // REQ-F6-17: en una semana de descarga no se sube, también sin una sesión marcada en curso (la previa, o las
+      // próximas cargas del resumen al terminar la sesión de descarga).
+      enDescarga: e.enDescarga,
     };
     // Del historial entran las series del mismo patrón (freno por dolor) y las de ejercicios que la biblioteca no conoce.
     const series = e.series.filter((s) => (patrones[s.ejercicioId] ?? ficha.patron) === ficha.patron);

@@ -1131,4 +1131,79 @@ describe("sesión de una semana de descarga (REQ-F6-17, PAR-78)", () => {
     expect(sesion?.fotoPlan.map((f) => f.series)).toEqual([3, 3, 3, 3, 3]);
     expect(sesion?.descarga).toBeUndefined();
   });
+
+  it("TST-F6-062 al terminar una sesión de descarga, las próximas cargas del resumen no suben mientras siga la semana de descarga", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: HOY + 3_600_000 });
+    // Press al tope del rango la semana pasada (3 × 10 con RIR 3, 80 kg): sin descarga, la próxima subiría.
+    const tope = { ejercicioId: PRESS.id };
+    await sesionPasada("antes", 5, [tope, tope, tope]);
+    const entorno = { perfil: perfil(), aptitudes: [] };
+    const sinDescarga = armarFichas(
+      await conHistoria(db, await leerEntorno(db, HOY), [PRESS.id]),
+      entorno,
+      [item(PRESS.id)],
+      HOY,
+    );
+    expect(sinDescarga[0]?.sugerencia.carga).toBeGreaterThan(8000);
+    await empezarDescarga(db, base.generacion, HOY);
+    let dueno = true;
+    const c: Candado = {
+      tomar: async () => true,
+      seguirAqui: async () => true,
+      soltar: vi.fn(() => {
+        dueno = false;
+      }),
+      esDueno: () => dueno,
+      estado: () => (dueno ? "dueno" : "libre"),
+      alCambiar: () => () => undefined,
+      cerrar: () => undefined,
+    };
+    const ctx = { db, generacion: base.generacion, candado: c };
+    const { sesion } = await empezarSesion(ctx, {
+      id: "ses-desc",
+      tipo: "fuerza",
+      ahora: HOY,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 2, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+      descarga: true,
+    });
+    expect(sesion.descarga).toBe(true);
+    const servicios = crearServiciosSesion({
+      base,
+      candado: c,
+      entorno,
+      sesion,
+      plan: [{ ...item(PRESS.id), series: 2 }],
+      ejercicios: (await leerEntorno(db, HOY)).fichas,
+      alDeclarar: async () => undefined,
+    });
+    for (const n of [1, 2]) {
+      await servicios.guardar(
+        {
+          id: idDeSerie("ses-desc", 0, PRESS.id, n),
+          sesionId: "ses-desc",
+          ejercicioId: PRESS.id,
+          diaLogico: sesion.diaLogico,
+          carga: 8000,
+          cargaIngresada: 80,
+          unidad: "kg",
+          reps: 10,
+          segundos: null,
+          rir: 3,
+          calentamiento: false,
+          dolor: 0,
+          punzante: false,
+          zonaDolor: null,
+          confirmadaEn: HOY + n * 60_000,
+        },
+        false,
+      );
+    }
+    const resumen = await servicios.terminar();
+    expect((await db.sesiones.get("ses-desc"))?.estado).toBe("completa");
+    expect(resumen.proximas.map((p) => p.carga)).toEqual(["80 kg"]);
+    expect(resumen.proximas[0]?.explicacion).toContain("semana de descarga");
+  });
 });
