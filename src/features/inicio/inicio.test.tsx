@@ -1,4 +1,4 @@
-// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-069 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10
+// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-069 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -1271,5 +1271,95 @@ describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, R
     ).toBeInTheDocument();
     fireEvent.click(boton("Confirmar y ver mi plan"));
     expect(screen.getByRole("heading", { name: "Tu plan" })).toBeInTheDocument();
+  });
+});
+
+describe("pregunta opcional de series de aproximación (REQ-F1-16, DES-F1-05)", () => {
+  const CASILLA = /^Proponerme series de aproximación/;
+  const enNivel = (o: Partial<PerfilGuardado> = {}, respondidas: string[] = ["objetivo"]) => {
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockResolvedValue(undefined);
+    render(
+      <Perfil perfil={perfilBase({ objetivo: "fuerza", ...o })} respondidas={respondidas} alResponder={alResponder} />,
+    );
+    expect(screen.getByRole("heading", { name: "¿Qué nivel de experiencia tenés?" })).toBeInTheDocument();
+    return alResponder;
+  };
+
+  it("TST-F1-053 con 'Intermedio' aparece la casilla sin marcar con la frase de qué son; marcada, 'Continuar' guarda nivel y preferencia en una respuesta", async () => {
+    const alResponder = enNivel();
+    expect(screen.queryByLabelText(CASILLA)).toBeNull();
+    fireEvent.click(screen.getByLabelText(/^Intermedio/));
+    const casilla = screen.getByLabelText(CASILLA);
+    expect(casilla).toHaveAttribute("type", "checkbox");
+    expect(casilla).not.toBeChecked();
+    expect(casilla.closest("label")).toHaveTextContent(/antes de la primera serie pesada.*No se registran\./);
+    fireEvent.click(casilla);
+    expect(alResponder).not.toHaveBeenCalled();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "experiencia", valor: "intermedio", seriesAproximacion: true });
+  });
+
+  it("TST-F1-053 sin marcar la casilla se puede continuar con un solo toque más y la preferencia queda en no", async () => {
+    const alResponder = enNivel();
+    fireEvent.click(screen.getByLabelText(/^Avanzado/));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "experiencia", valor: "avanzado", seriesAproximacion: false });
+  });
+
+  it("TST-F1-053 en el inicio entero la casilla no suma pantallas: después del nivel sigue el lugar", async () => {
+    render(
+      <Arnes
+        inicial={vacio({
+          aviso: { version: AVISO_VERSION, fecha: 1 },
+          perfil: perfilBase(),
+          aptitudes: [
+            {
+              id: "a",
+              fecha: 1,
+              respuestas: [false, false, false, false, false, false, false],
+              vistoBuenoMedico: false,
+            },
+          ],
+          respondidas: ["objetivo"],
+        })}
+      />,
+    );
+    const total = screen.getByRole("progressbar", { name: "Progreso del cuestionario" }).getAttribute("aria-valuemax");
+    fireEvent.click(screen.getByLabelText(/^Intermedio/));
+    fireEvent.click(screen.getByLabelText(CASILLA));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "¿Dónde entrenás?" })).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Progreso del cuestionario" })).toHaveAttribute(
+      "aria-valuemax",
+      total,
+    );
+  });
+
+  it("TST-F1-053 si el perfil ya tenía la preferencia en sí, al volver a la pregunta la casilla aparece marcada", () => {
+    const perfil = perfilBase({ objetivo: "fuerza", experiencia: "intermedio", seriesAproximacion: true });
+    render(<Perfil perfil={perfil} respondidas={["objetivo", "experiencia"]} alResponder={vi.fn()} />);
+    // Con la pregunta ya respondida el cuestionario sigue en la próxima: se vuelve con "Atrás".
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByLabelText(/^Intermedio/)).toBeChecked();
+    expect(screen.getByLabelText(CASILLA)).toBeChecked();
+  });
+
+  it("TST-F1-054 con 'Principiante' no se ofrece la casilla y al continuar la preferencia queda en no", async () => {
+    const alResponder = enNivel();
+    fireEvent.click(screen.getByLabelText(/^Intermedio/));
+    fireEvent.click(screen.getByLabelText(CASILLA));
+    fireEvent.click(screen.getByLabelText(/^Principiante/));
+    expect(screen.queryByLabelText(CASILLA)).toBeNull();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({
+      campo: "experiencia",
+      valor: "principiante",
+      seriesAproximacion: false,
+    });
   });
 });

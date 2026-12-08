@@ -1,4 +1,4 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-069 · TASK-F1-09 · TASK-F1-10
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-069 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -332,5 +332,53 @@ describe("horario y condiciones en Preferencias (REQ-F1-18, REQ-F1-19)", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Hiperlaxitud" }));
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(s2.responder).toHaveBeenCalledWith({ campo: "condiciones", valor: ["ninguna"] }));
+  });
+});
+
+describe("preferencia de series de aproximación en Mi perfil (REQ-F1-16, DES-F1-05)", () => {
+  const fila = () => screen.queryByText("Series de aproximación:")?.closest("li") ?? null;
+  const pantalla = (perfil: Perfil, s: ServiciosPerfil) => (
+    <EditarPerfil perfil={perfil} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />
+  );
+
+  it("TST-F1-055 con nivel avanzado y la preferencia en no, 'Cambiar' y 'Sí' la guardan en sí y la fila lo muestra", async () => {
+    const s = servicios();
+    const perfil = perfilBase({ experiencia: "avanzado", seriesAproximacion: false });
+    const { rerender } = render(pantalla(perfil, s));
+    expect(fila()).toHaveTextContent("Series de aproximación: No");
+    cambiar("series de aproximación");
+    const opciones = within(screen.getByRole("group", { name: "Series de aproximación" })).getAllByRole("radio");
+    expect(opciones.map((o) => o.closest("label")?.textContent)).toEqual(["Sí", "No"]);
+    expect(screen.getByRole("radio", { name: "No" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Sí" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "seriesAproximacion", valor: true }));
+    expect(s.responder).toHaveBeenCalledTimes(1);
+    rerender(pantalla({ ...perfil, seriesAproximacion: true }, s));
+    expect(fila()).toHaveTextContent("Series de aproximación: Sí");
+  });
+
+  it("TST-F1-055 un perfil intermedio de antes, sin la preferencia guardada, muestra la fila en No", () => {
+    render(pantalla(perfilBase({ experiencia: "intermedio" }), servicios()));
+    expect(fila()).toHaveTextContent("Series de aproximación: No");
+  });
+
+  it("TST-F1-056 con nivel principiante o sin nivel la fila no figura; al volver a intermedio figura con No", async () => {
+    const s = servicios();
+    const perfil = perfilBase({ experiencia: "intermedio", seriesAproximacion: true });
+    const { rerender } = render(pantalla(perfil, s));
+    expect(fila()).toHaveTextContent("Series de aproximación: Sí");
+    cambiar("nivel");
+    fireEvent.click(screen.getByRole("radio", { name: "Principiante" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "experiencia", valor: "principiante" }));
+    // La capa de datos deja la preferencia en "no" en la misma transacción (data/inicio.test.ts).
+    rerender(pantalla({ ...perfil, experiencia: "principiante", seriesAproximacion: false }, s));
+    expect(fila()).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cambiar series de aproximación" })).toBeNull();
+    rerender(pantalla({ ...perfil, experiencia: "", seriesAproximacion: false }, s));
+    expect(fila()).toBeNull();
+    rerender(pantalla({ ...perfil, experiencia: "intermedio", seriesAproximacion: false }, s));
+    expect(fila()).toHaveTextContent("Series de aproximación: No");
   });
 });

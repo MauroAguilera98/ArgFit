@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10
+// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -1529,5 +1529,61 @@ describe("pantalla Mis datos (DES-D2-04)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Reemplazar mis datos" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/No cambiamos tus datos/);
     expect(alTerminar).not.toHaveBeenCalled();
+  });
+});
+
+describe("preferencia de series de aproximación en el respaldo (REQ-F1-16, DES-F1-05)", () => {
+  const conPerfil = (campos: Record<string, unknown>): ArchivoDatos => {
+    const archivo = clonar();
+    const perfil = archivo.datos.perfil?.[0];
+    if (typeof perfil !== "object" || perfil === null) throw new Error("el fixture trae perfil");
+    Object.assign(perfil, campos);
+    return archivo;
+  };
+
+  it.each([
+    ["un texto", { seriesAproximacion: "si" }],
+    ["un número", { seriesAproximacion: 1 }],
+    ["null", { seriesAproximacion: null }],
+    ["sí con nivel principiante", { experiencia: "principiante", seriesAproximacion: true }],
+    ["sí con el nivel vacío", { experiencia: "", seriesAproximacion: true }],
+  ])("TST-F1-057 rechaza el archivo entero con la preferencia en %s y no cambia ningún dato", async (_t, campos) => {
+    await importarTexto(db, FIXTURE);
+    const antes = await foto(db);
+    let error: unknown;
+    try {
+      await importarTexto(db, JSON.stringify(conPerfil(campos)));
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(ErrorImportacion);
+    expect(error).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "seriesAproximacion" });
+    expect(await foto(db)).toEqual(antes);
+  });
+
+  it.each([
+    ["sin la preferencia (respaldo anterior)", {}],
+    ["en no con principiante", { experiencia: "principiante", seriesAproximacion: false }],
+    ["en sí con intermedio", { experiencia: "intermedio", seriesAproximacion: true }],
+    ["en sí con avanzado", { experiencia: "avanzado", seriesAproximacion: true }],
+  ])("TST-F1-057 acepta la preferencia que la app puede escribir: %s", async (_t, campos) => {
+    await importarTexto(db, JSON.stringify(conPerfil(campos)));
+    const perfil = await db.perfil.get("yo");
+    expect(perfil).toMatchObject(campos);
+    if (!("seriesAproximacion" in campos)) expect(perfil?.seriesAproximacion).toBeUndefined();
+  });
+
+  it("TST-F1-057 exportar incluye la preferencia y el archivo vuelve igual al importarlo en otra base", async () => {
+    await importarTexto(db, JSON.stringify(conPerfil({ experiencia: "intermedio", seriesAproximacion: true })));
+    let texto = "";
+    await exportarDatos(db, await leerGeneracion(db), AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    const exportado = JSON.parse(texto) as ArchivoDatos;
+    expect(exportado.datos.perfil?.[0]).toMatchObject({ experiencia: "intermedio", seriesAproximacion: true });
+    const otra = await otraBase();
+    await importarTexto(otra, texto);
+    expect(await otra.perfil.get("yo")).toEqual(await db.perfil.get("yo"));
   });
 });

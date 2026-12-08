@@ -6,7 +6,7 @@ version: 0.5.0
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Es código crítico (`CLAUDE.md`): datos personales y de salud (perfil, aptitud, zonas). Deriva de `specs/requisitos/F1-inicio-perfil.md`, PAR-47, PAR-48, PAR-57 y PAR-58. Los datos están en D2 (`perfil`, `aptitud`, `confirmaciones`, `meta.inicio`) y las reglas de modo prudente en D3 (DES-D3-05). Lote 3 de la Fase 3.
 
-Changelog: 0.5.0 (2026-12-08) D111 a D113: DES-F1-06, codo y muñeca separadas con el valor anterior en los hechos, condiciones con notas y horario de entrenamiento; orden y cuenta de toques del cuestionario con las dos preguntas nuevas. 0.3.1 (2026-12-07) D74: camino más corto de 29 toques, tope 30. 0.3.0 (2026-12-02) D42: textos aprobados y pantalla de términos (REQ-F1-12). 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: el aviso deja exportar y borrar (D39, recomendada), botones que señalan lo que falta en vez de deshabilitarse, parseo de la edad, `puedeEntrenar` en todas las rutas de sesión. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.5.0 (2026-12-08) D111 a D113: DES-F1-06, codo y muñeca separadas con el valor anterior en los hechos, condiciones con notas y horario de entrenamiento; orden y cuenta de toques del cuestionario con las dos preguntas nuevas. 0.4.0 (2026-12-07) D109: DES-F1-05, preferencia de series de aproximación. 0.3.1 (2026-12-07) D74: camino más corto de 29 toques, tope 30. 0.3.0 (2026-12-02) D42: textos aprobados y pantalla de términos (REQ-F1-12). 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: el aviso deja exportar y borrar (D39, recomendada), botones que señalan lo que falta en vez de deshabilitarse, parseo de la edad, `puedeEntrenar` en todas las rutas de sesión. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F1-01 · Aviso de salud, edad y cuestionario de aptitud
 
@@ -58,6 +58,15 @@ Cubre: REQ-F1-07, REQ-F1-08
 - Cambiar zonas, lugar, equipo, días o minutos corre `recomendaciones` (DES-F4-06) y deja las propuestas para aceptar una por una antes de la próxima sesión; la rutina no cambia sola y el historial no se toca. Una zona nueva aplica desde la próxima sesión (la sesión en curso sigue con su foto del plan).
 - Sacar una zona: pantalla con la lista de ejercicios que vuelven a proponerse (los de carga alta para esa zona en la biblioteca y la rutina); confirmar escribe una fila de `confirmaciones` de tipo sacar-zona con su `zona`.
 - **Unidades:** cambiar kg ↔ lb cambia solo `perfil.unidades`. Las series guardan kg en centésimas y lo escrito (D2); se muestra lo escrito si coincide la unidad y, si no, la conversión con 1 lb = 0,45359237 kg redondeada al paso de visualización (0,25 kg o 0,5 lb). No se reescribe ninguna fila.
+
+## DES-F1-05 · Preferencia de series de aproximación
+
+Cubre: REQ-F1-16
+
+- `perfil.seriesAproximacion` es un sí o no **opcional**: si falta vale "no", así los perfiles ya guardados y los respaldos viejos siguen valiendo sin cambiar el esquema (D2).
+- En el cuestionario, la pantalla del nivel suma debajo de las tarjetas una casilla "Proponerme series de aproximación", con la frase "Una o dos series livianas antes de la primera serie pesada de un ejercicio, para entrar en calor con el mismo movimiento. No se registran.", solo con intermedio o avanzado elegido. "Continuar" guarda el nivel y la casilla en la misma escritura; con principiante guarda "no".
+- En las preferencias, la fila "Series de aproximación" (Sí o No) figura solo con nivel intermedio o avanzado y se cambia con dos tarjetas, Sí y No. Cambiar el nivel a principiante escribe "no" en la misma transacción.
+- Al importar, un valor presente que no sea sí o no rechaza el archivo entero (misma regla que el resto del perfil, D91); un "sí" con nivel principiante o vacío también, porque la app no lo escribe.
 
 ## DES-F1-06 · Codo y muñeca separadas, condiciones y horario
 

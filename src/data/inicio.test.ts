@@ -1,8 +1,8 @@
-// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-005 · TST-F1-010 · TST-F1-011 · TST-F1-017 · TST-F1-019 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-069 · TASK-F1-09 · TASK-F1-10
+// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-005 · TST-F1-010 · TST-F1-011 · TST-F1-017 · TST-F1-019 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-069 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TST-F1-056 · TASK-F1-07
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { modoPrudenteActivo } from "../domain/progresion/zonas";
-import { puedeEntrenar } from "../domain/puedeEntrenar";
+import { puedeEntrenar, type RespuestaPerfil, validarRespuesta } from "../domain/puedeEntrenar";
 import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
 import { ErrorGeneracion } from "./escribir";
 import {
@@ -263,5 +263,83 @@ describe("condiciones y horario guardados (REQ-F1-18, REQ-F1-19)", () => {
       await expect(responderPerfil(db, gen, { campo: "horario", valor })).rejects.toThrow();
     expect(await db.perfil.get("yo")).toEqual(antes);
     expect((await leerEstadoInicio(db)).respondidas).not.toContain("horario");
+  });
+});
+
+describe("preferencia de series de aproximación (REQ-F1-16, DES-F1-05)", () => {
+  async function conPerfil() {
+    await aceptarAviso(db, gen, "1", 5_000);
+    await guardarEdad(db, gen, 30, 6_000);
+  }
+
+  it("TST-F1-053 el nivel intermedio con la casilla marcada se guarda en una sola respuesta, con la preferencia en sí", async () => {
+    await conPerfil();
+    await responderPerfil(db, gen, { campo: "experiencia", valor: "intermedio", seriesAproximacion: true });
+    const e = await leerEstadoInicio(db);
+    expect(e.perfil).toMatchObject({ experiencia: "intermedio", seriesAproximacion: true });
+    expect(e.respondidas).toEqual(["experiencia"]);
+  });
+
+  it("TST-F1-054 con principiante la preferencia queda en no aunque la respuesta traiga la casilla en sí", async () => {
+    await conPerfil();
+    await responderPerfil(db, gen, { campo: "experiencia", valor: "principiante", seriesAproximacion: true });
+    expect((await leerEstadoInicio(db)).perfil).toMatchObject({
+      experiencia: "principiante",
+      seriesAproximacion: false,
+    });
+  });
+
+  it("TST-F1-054 una casilla que no es sí ni no se rechaza y no guarda nada", async () => {
+    await conPerfil();
+    const antes = await db.perfil.get("yo");
+    for (const valor of ["si", 1, null]) {
+      const r = { campo: "experiencia", valor: "intermedio", seriesAproximacion: valor } as unknown as RespuestaPerfil;
+      expect(validarRespuesta(r)).not.toBeNull();
+      await expect(responderPerfil(db, gen, r)).rejects.toThrow();
+      const sola = { campo: "seriesAproximacion", valor } as unknown as RespuestaPerfil;
+      expect(validarRespuesta(sola)).not.toBeNull();
+      await expect(responderPerfil(db, gen, sola)).rejects.toThrow();
+    }
+    expect(await db.perfil.get("yo")).toEqual(antes);
+    expect((await leerEstadoInicio(db)).respondidas).toEqual([]);
+  });
+
+  it("TST-F1-055 con nivel avanzado la respuesta propia cambia solo la preferencia, sin tocar las preguntas respondidas", async () => {
+    await conPerfil();
+    await responderPerfil(db, gen, { campo: "experiencia", valor: "avanzado" });
+    const antes = await leerEstadoInicio(db);
+    expect(antes.perfil?.seriesAproximacion).not.toBe(true);
+    await responderPerfil(db, gen, { campo: "seriesAproximacion", valor: true });
+    const despues = await leerEstadoInicio(db);
+    expect(despues.perfil).toEqual({ ...antes.perfil, seriesAproximacion: true });
+    expect(despues.respondidas).toEqual(antes.respondidas);
+    await responderPerfil(db, gen, { campo: "seriesAproximacion", valor: false });
+    expect((await leerEstadoInicio(db)).perfil?.seriesAproximacion).toBe(false);
+  });
+
+  it.each(["principiante", ""] as const)(
+    "TST-F1-055 con nivel '%s' la preferencia en sí se rechaza y no queda guardada",
+    async (nivel) => {
+      await conPerfil();
+      if (nivel !== "") await responderPerfil(db, gen, { campo: "experiencia", valor: nivel });
+      await expect(responderPerfil(db, gen, { campo: "seriesAproximacion", valor: true })).rejects.toThrow();
+      expect((await db.perfil.get("yo"))?.seriesAproximacion).not.toBe(true);
+    },
+  );
+
+  it("TST-F1-056 pasar de intermedio a principiante deja la preferencia en no, y volver a intermedio la deja en no", async () => {
+    await conPerfil();
+    await responderPerfil(db, gen, { campo: "experiencia", valor: "intermedio", seriesAproximacion: true });
+    await responderPerfil(db, gen, { campo: "experiencia", valor: "principiante" });
+    expect((await db.perfil.get("yo"))?.seriesAproximacion).toBe(false);
+    await responderPerfil(db, gen, { campo: "experiencia", valor: "intermedio" });
+    expect(await db.perfil.get("yo")).toMatchObject({ experiencia: "intermedio", seriesAproximacion: false });
+  });
+
+  it("TST-F1-056 cambiar entre intermedio y avanzado sin la casilla conserva la preferencia guardada", async () => {
+    await conPerfil();
+    await responderPerfil(db, gen, { campo: "experiencia", valor: "intermedio", seriesAproximacion: true });
+    await responderPerfil(db, gen, { campo: "experiencia", valor: "avanzado" });
+    expect(await db.perfil.get("yo")).toMatchObject({ experiencia: "avanzado", seriesAproximacion: true });
   });
 });

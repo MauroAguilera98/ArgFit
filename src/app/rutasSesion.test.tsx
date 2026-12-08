@@ -1,4 +1,4 @@
-// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09
+// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
 // declaradas (D38), alternativa por dolor y los servicios reales de la pantalla al terminar.
@@ -1018,5 +1018,48 @@ describe("nota de condiciones arriba de la sesión de movilidad y postura (REQ-F
     await screen.findByRole("heading", { name: "Movilidad y postura" });
     expect(screen.queryByText(nota)).toBeNull();
     for (const c of CONDICIONES) for (const n of Object.values(c.notas)) expect(screen.queryByText(n)).toBeNull();
+  });
+});
+
+describe("series de aproximación en la sesión real (REQ-F5-23, DES-F5-05)", () => {
+  const estado = (o: Partial<Perfil>): EstadoInicio => ({
+    aviso: null,
+    perfil: perfil(o),
+    aptitudes: [{ id: "apt-1", fecha: HOY, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+  const apartado = () => screen.queryByRole("region", { name: "Series de aproximación (opcional)" });
+
+  it("TST-F5-061 las fichas llevan la carga mínima del equipo con el ajuste de la persona", async () => {
+    await db.ajustesEjercicio.put({ ejercicioId: SENTADILLA.id, paso: 500, cargaMinima: 2000 });
+    const e = await conHistoria(db, await leerEntorno(db, HOY), [SENTADILLA.id, PRESS.id]);
+    const [sentadilla, press] = armarFichas(
+      e,
+      { perfil: perfil(), aptitudes: [] },
+      [item(SENTADILLA.id), { ...item(PRESS.id), posicion: 1 }],
+      HOY,
+    );
+    expect(sentadilla).toMatchObject({ paso: 500, cargaMinima: 2000 });
+    expect(press?.cargaMinima).toBe(PRESS.cargaMinima);
+  });
+
+  it.each([
+    ["intermedio con la preferencia en sí la ve", { seriesAproximacion: true }, true],
+    ["intermedio con la preferencia en no no la ve", { seriesAproximacion: false }, false],
+    [
+      "principiante con la preferencia en sí no la ve",
+      { experiencia: "principiante", seriesAproximacion: true },
+      false,
+    ],
+  ])("TST-F5-062 en la sesión abierta desde el plan, un perfil %s", async (_t, o, ve) => {
+    await sesionPasada("previa", 3, [{ ejercicioId: SENTADILLA.id }, { ejercicioId: SENTADILLA.id }]);
+    await conRutinaDeHoy();
+    render(<SesionRuta base={base} estado={estado(o)} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+    expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
+    await screen.findByRole("button", { name: "Hecha" });
+    if (ve) expect(apartado()).not.toBeNull();
+    else expect(apartado()).toBeNull();
   });
 });

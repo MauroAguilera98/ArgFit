@@ -1,4 +1,4 @@
-// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TASK-F1-05 · DES-D4-16 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-069 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10
+// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TASK-F1-05 · DES-D4-16 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-069 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · DES-F1-05
 // Cuestionario de perfil: una pregunta por pantalla (DES-F1-02, DES-D4-16). Arriba "N de M" y la barra de progreso; las
 // opciones son tarjetas con un radio (una opción) o una casilla (varias). Elegir no guarda: "Continuar" guarda y avanza.
 // Retoma en la primera pregunta sin responder, con las respuestas ya dadas elegidas.
@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { AYUDA_CONDICIONES, CONDICIONES, PREGUNTA_CONDICIONES } from "../../catalogo/condiciones";
 import {
+  admiteAproximacion,
   type CampoPerfil,
   camposDelPerfil,
   EQUIPOS_EN_CASA,
@@ -41,6 +42,11 @@ const DESCRIPCION_NIVEL: Record<(typeof NIVELES)[number], string> = {
   intermedio: "Entre 6 meses y 2 años entrenando.",
   avanzado: "Más de 2 años entrenando.",
 };
+
+/** La casilla de series de aproximación en la pregunta del nivel (DES-F1-05). */
+export const TEXTO_APROXIMACION = "Proponerme series de aproximación";
+export const FRASE_APROXIMACION =
+  "Una o dos series livianas antes de la primera serie pesada de un ejercicio, para entrar en calor con el mismo movimiento. No se registran.";
 
 type Opcion<V> = { valor: V; texto: string; detalle?: string };
 
@@ -89,6 +95,8 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
   const [error, setError] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
   const [borrador, setBorrador] = useState<Borrador | null>(null);
+  // La casilla de series de aproximación sin guardar; null = lo guardado en el perfil (sin marcar si nunca se eligió).
+  const [aproximacion, setAproximacion] = useState<boolean | null>(null);
   const refGrupo = useRef<HTMLFieldSetElement>(null);
   // Al pasar a otra pregunta el foco va a su grupo (el título se lee como leyenda); en el primer render no se toca.
   const campoAnterior = useRef(campo);
@@ -126,6 +134,7 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
     try {
       await alResponder(r);
       setBorrador(null);
+      setAproximacion(null);
       if (campoForzado !== null) alTerminarEdicion?.();
       else if (volviendoA !== null) {
         // Después de corregir una respuesta se sigue por las ya respondidas hasta la primera que falta.
@@ -194,14 +203,35 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
         (valor) => ({ campo: "objetivo", valor }),
       );
       break;
-    case "experiencia":
-      [cuerpo, respuesta] = unica(
+    case "experiencia": {
+      // REQ-F1-16: con intermedio o avanzado elegido, una casilla opcional debajo de las tarjetas; se guarda con el nivel.
+      const marcada = aproximacion ?? perfil.seriesAproximacion === true;
+      const [tarjetas, r] = unica(
         "¿Qué nivel de experiencia tenés?",
         NIVELES.map((n) => ({ valor: n, texto: mayuscula(n), detalle: DESCRIPCION_NIVEL[n] })),
         perfil.experiencia as (typeof NIVELES)[number],
-        (valor) => ({ campo: "experiencia", valor }),
+        (valor) => ({ campo: "experiencia", valor, seriesAproximacion: admiteAproximacion(valor) && marcada }),
+      );
+      respuesta = r;
+      cuerpo = (
+        <>
+          {tarjetas}
+          {r?.campo === "experiencia" && admiteAproximacion(r.valor) && (
+            <ul className="opciones-tipo opciones-eleccion">
+              <Tarjeta
+                tipo="checkbox"
+                nombre="perfil-aproximacion"
+                texto={TEXTO_APROXIMACION}
+                detalle={FRASE_APROXIMACION}
+                elegida={marcada}
+                alCambiar={() => setAproximacion(!marcada)}
+              />
+            </ul>
+          )}
+        </>
       );
       break;
+    }
     case "lugar":
       [cuerpo, respuesta] = unica<"gimnasio" | "casa">(
         "¿Dónde entrenás?",
@@ -399,6 +429,7 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
     setError(null);
     setFallo(false);
     setBorrador(null);
+    setAproximacion(null);
     if (campoForzado !== null) return alTerminarEdicion?.();
     const anterior = orden[posicion - 1];
     if (anterior !== undefined) setVolviendoA(anterior);

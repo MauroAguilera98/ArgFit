@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · TST-F4-071 · TASK-F4-12
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · TST-F4-071 · TASK-F4-12 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17
 // El armador de plantillas (DES-F4-01, DES-F4-02). Funciones puras: arma por huecos con el filtro único de zonas y
 // bloqueos (`proponibles`) y el mismo `disponible` que la biblioteca. Aritmética entera (segundos).
 // [SUPUESTO] `armarSemana(tipo, perfil, bloqueos, opciones)` no recibe `zonasDebiles` como el borrador del diseño: las
@@ -72,7 +72,30 @@ export type OpcionesArmado = {
   conCierre?: boolean;
   /** Si no viene, los minutos del perfil. */
   minutos?: number;
+  /**
+   * Reordena los candidatos ya filtrados de cada hueco (DES-F4-08, rutina al azar). Solo puede reordenarlos: si lo que
+   * devuelve no es una permutación exacta de lo que recibió, se ignora y queda el orden de la tabla.
+   */
+  orden?: (candidatos: readonly string[]) => readonly string[];
 };
+
+/** `orden(candidatos)` si devuelve los mismos ids, la misma cantidad y sin repetidos; si no, los candidatos tal cual. */
+function reordenar(candidatos: readonly string[], orden: OpcionesArmado["orden"]): readonly string[] {
+  if (orden === undefined) return candidatos;
+  // `orden` recibe una copia: si la cambia en el lugar, la validación sigue comparando contra los candidatos de verdad.
+  const devuelto: unknown = orden([...candidatos]);
+  if (!Array.isArray(devuelto)) return candidatos;
+  // Se valida una copia ya leída, y esa misma copia es la que se usa.
+  const r: unknown[] = [...devuelto];
+  if (r.length !== candidatos.length) return candidatos;
+  const recibidos = new Set(candidatos);
+  const vistos = new Set<string>();
+  for (const id of r) {
+    if (typeof id !== "string" || !recibidos.has(id) || vistos.has(id)) return candidatos;
+    vistos.add(id);
+  }
+  return recibidos.size === candidatos.length ? [...vistos] : candidatos;
+}
 
 /**
  * Elige un candidato distinto por hueco (en orden de preferencia) llenando la mayor cantidad de huecos posible. Con
@@ -119,13 +142,15 @@ export function armarSesion(
   const ejercicios: EjercicioDeRutina[] = [];
   const usados = new Set<string>();
   const omitidos: string[] = [];
-  const elegir = (candidatos: readonly string[]): string | null => {
-    for (const id of candidatos) {
-      const e = PORID.get(id);
-      if (e !== undefined && !usados.has(id) && proponible(e, perfil, bloqueados)) return id;
-    }
-    return null;
+  const esProponible = (id: string): boolean => {
+    const e = PORID.get(id);
+    return e !== undefined && proponible(e, perfil, bloqueados);
   };
+  /** Los candidatos que la persona puede hacer, en el orden de la tabla o en el de `opciones.orden`. */
+  const candidatosDe = (candidatos: readonly string[]): readonly string[] =>
+    reordenar(candidatos.filter(esProponible), opciones.orden);
+  const elegir = (candidatos: readonly string[]): string | null =>
+    candidatosDe(candidatos).find((id) => !usados.has(id)) ?? null;
   const agregar = (id: string, clase: "P" | "A" | "C") => {
     const c = CLASES[clase];
     usados.add(id);
@@ -140,14 +165,7 @@ export function armarSesion(
   // Obligatorios: siempre completos con 3 series, aunque pasen los minutos (D22). Se asignan de modo que ningún hueco
   // quede vacío por haber gastado el único candidato de otro: primero la asignación más completa y, entre esas, la
   // de mejor orden de preferencia (el primer hueco decide primero).
-  const asignacion = asignarObligatorios(
-    plantilla.obligatorios.map((o) =>
-      HUECOS[o.hueco].candidatos.filter((id) => {
-        const e = PORID.get(id);
-        return e !== undefined && proponible(e, perfil, bloqueados);
-      }),
-    ),
-  );
+  const asignacion = asignarObligatorios(plantilla.obligatorios.map((o) => candidatosDe(HUECOS[o.hueco].candidatos)));
   plantilla.obligatorios.forEach((o, i) => {
     const id = asignacion[i] ?? null;
     if (id === null) omitidos.push(o.hueco);

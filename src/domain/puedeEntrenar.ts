@@ -1,4 +1,4 @@
-// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-069 · TASK-F1-09 · TASK-F1-10
+// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-069 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TASK-F1-07
 // Qué falta para entrenar, parseo de la edad y validación de las respuestas del cuestionario (DES-F1-02, DES-F1-03).
 // Funciones puras. Las zonas sensibles se guardan como `[]` (sin responder), `["ninguna"]` o la lista de zonas.
 import { AVISO_VERSION } from "../catalogo/aviso";
@@ -85,7 +85,8 @@ export type CampoPerfil = (typeof CAMPOS_PERFIL)[number];
 
 export type RespuestaPerfil =
   | { campo: "objetivo"; valor: (typeof OBJETIVOS)[number] }
-  | { campo: "experiencia"; valor: (typeof NIVELES)[number] }
+  /** En el cuestionario lleva la casilla de series de aproximación (REQ-F1-16); sin ella se conserva la guardada. */
+  | { campo: "experiencia"; valor: (typeof NIVELES)[number]; seriesAproximacion?: boolean }
   | { campo: "lugar"; valor: "gimnasio" | "casa" }
   | { campo: "equipo"; valor: string[] }
   | { campo: "dias"; valor: number }
@@ -96,7 +97,13 @@ export type RespuestaPerfil =
   | { campo: "zonas"; valor: string[] }
   | { campo: "condiciones"; valor: string[] }
   | { campo: "sexo"; valor: (typeof SEXOS)[number] | "" }
-  | { campo: "unidades"; valor: "kg" | "lb" };
+  | { campo: "unidades"; valor: "kg" | "lb" }
+  /** Cambia solo la preferencia, desde las preferencias del perfil (DES-F1-05). No es una pregunta del cuestionario. */
+  | { campo: "seriesAproximacion"; valor: boolean };
+
+/** Niveles con los que se ofrecen las series de aproximación (REQ-F1-16, D109). */
+export const NIVELES_CON_APROXIMACION: readonly string[] = ["intermedio", "avanzado"];
+export const admiteAproximacion = (experiencia: string): boolean => NIVELES_CON_APROXIMACION.includes(experiencia);
 
 const FALTA = "Falta responder esta pregunta.";
 
@@ -106,6 +113,7 @@ export function validarRespuesta(r: RespuestaPerfil): string | null {
     case "objetivo":
       return OBJETIVOS.includes(r.valor) ? null : FALTA;
     case "experiencia":
+      if (r.seriesAproximacion !== undefined && typeof r.seriesAproximacion !== "boolean") return FALTA;
       return NIVELES.includes(r.valor) ? null : FALTA;
     case "lugar":
       return r.valor === "gimnasio" || r.valor === "casa" ? null : FALTA;
@@ -136,6 +144,8 @@ export function validarRespuesta(r: RespuestaPerfil): string | null {
       return r.valor === "" || (SEXOS as readonly string[]).includes(r.valor) ? null : FALTA;
     case "unidades":
       return r.valor === "kg" || r.valor === "lb" ? null : FALTA;
+    case "seriesAproximacion":
+      return typeof r.valor === "boolean" ? null : FALTA;
   }
 }
 
