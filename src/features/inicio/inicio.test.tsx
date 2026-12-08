@@ -630,13 +630,13 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     await opcion(/^Intermedio/);
     await opcion("Gimnasio");
     await opcion("3");
-    // D112: el horario es opcional; "Saltear" es 1 toque.
+    // D113: el horario es opcional; "Saltear" es 1 toque.
     tocar(boton("Saltear"));
     await esperar();
     await opcion("45 minutos");
     await opcion("No");
     await opcion("Lumbar");
-    // D111: condiciones con respuesta explícita, "Ninguna" + "Continuar".
+    // D112: condiciones con respuesta explícita, "Ninguna" + "Continuar".
     await opcion("Ninguna");
     tocar(boton("Saltear"));
     await esperar();

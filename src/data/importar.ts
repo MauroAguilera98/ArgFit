@@ -233,7 +233,7 @@ const FORMA_V2: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
 };
 
 /**
- * Forma del esquema 1: la del actual sin los dos campos que suma la migración 2 al perfil (D111, D112). El resto de las
+ * Forma del esquema 1: la del actual sin los dos campos que suma la migración 2 al perfil (D112, D113). El resto de las
  * tablas no cambió de forma (DES-D2-08).
  */
 const { condiciones: _condiciones, horaEntrenamiento: _hora, ...PERFIL_V1 } = FORMA_V2.perfil;
@@ -306,7 +306,7 @@ const enteroEntre = (v: unknown, min: number, max: number) => Number.isInteger(v
 /** Versión del esquema que se valida: cambia el vocabulario de las zonas y los campos del perfil (DES-D2-08). */
 type VersionEsquema = 1 | 2;
 
-/** Las 7 zonas del esquema 1, con la combinada (antes de D110). */
+/** Las 7 zonas del esquema 1, con la combinada (antes de D111). */
 const ZONAS_V1: readonly string[] = [
   "lumbar",
   "cervical",
@@ -392,8 +392,8 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
     const sinZonas = p.zonasSensibles.length === 1 && p.zonasSensibles[0] === ZONA_NINGUNA;
     if (!sinZonas && !p.zonasSensibles.every(esZona)) rango("perfil", p.id, "zonasSensibles");
     if (version === 2) {
-      // D111: condiciones sin responder (`[]`) solo si la pregunta no figura como respondida; si no, "ninguna" o ids de la
-      // lista, como las guarda `responderPerfil`. D112: horario vacío o "HH:MM" de 00:00 a 23:59.
+      // D112: condiciones sin responder (`[]`) solo si la pregunta no figura como respondida; si no, "ninguna" o ids de la
+      // lista, como las guarda `responderPerfil`. D113: horario vacío o "HH:MM" de 00:00 a 23:59.
       const condiciones = p.condiciones ?? [];
       const sinResponder = condiciones.length === 0 && !respondidas.includes("condiciones");
       if (!sinResponder && validarRespuesta({ campo: "condiciones", valor: condiciones }) !== null) {
@@ -614,7 +614,7 @@ function validarActual(datos: DatosPorTabla, version: VersionEsquema): void {
 
 /** Todo lo de arriba con la forma y el vocabulario del esquema 1 (un archivo viejo, antes de migrarlo). */
 export const validarActualV1: Validador = (datos) => validarActual(datos, 1);
-/** Todo lo de arriba con el esquema 2 (D110 a D112): lo que queda después de migrar, y un archivo nuevo. */
+/** Todo lo de arriba con el esquema 2 (D111 a D113): lo que queda después de migrar, y un archivo nuevo. */
 export const validarActualV2: Validador = (datos) => validarActual(datos, 2);
 
 /** El validador de cada versión del esquema: ids, referencias y rangos, con la forma y el vocabulario de esa versión. */

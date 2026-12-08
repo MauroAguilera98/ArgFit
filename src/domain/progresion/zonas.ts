@@ -22,7 +22,7 @@ export const DIAS_ESTRICTOS_DOLOR_ZONA = 14;
 export const ZONA_OTRA = "otra";
 
 /**
- * Valor de antes de D110 (REQ-F1-17): `series.zonaDolor` y `confirmaciones.zona` guardan una sola zona por fila y no se
+ * Valor de antes de D111 (REQ-F1-17): `series.zonaDolor` y `confirmaciones.zona` guardan una sola zona por fila y no se
  * parten en dos al migrar (DES-D2-08). Las pantallas ya no lo ofrecen; solo se lee a través de `zonasDe`.
  */
 export const ZONA_CODO_MUNECA_ANTERIOR = "codo y muñeca";

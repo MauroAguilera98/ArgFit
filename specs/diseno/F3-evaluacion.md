@@ -6,7 +6,7 @@ version: 0.2.2
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Es código crítico (`CLAUDE.md`): datos de salud y una prueba física (plancha y flexiones). Deriva de `specs/requisitos/F3-evaluacion.md`, PAR-21, PAR-24 a PAR-28 y PAR-39. Los datos van en D2 (`tests`, `puntajesMedidos`, `meta`); los puntajes, en D3 (DES-D3-02). Lote 3 de la Fase 3.
 
-Changelog: 0.2.2 (2026-12-08) D110: flexiones con aviso por hombro, codo o muñeca. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: flexiones salteadas por zona no dejan el test incompleto; parseo del peso. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.2 (2026-12-08) D111: flexiones con aviso por hombro, codo o muñeca. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: flexiones salteadas por zona no dejan el test incompleto; parseo del peso. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F3-01 · Recorrido del test y guardado por medición
 
@@ -21,7 +21,7 @@ Cubre: REQ-F3-01, REQ-F3-02, REQ-F3-05, REQ-F3-07
 
 Cubre: REQ-F3-03, REQ-F3-04
 
-- **Flexiones:** si hay zona hombro, codo o muñeca declarada (D110), primero un aviso de que la prueba carga esa zona con "Hacerla igual" y "Saltear". El número se carga con stepper de 0 a 100.
+- **Flexiones:** si hay zona hombro, codo o muñeca declarada (D111), primero un aviso de que la prueba carga esa zona con "Hacerla igual" y "Saltear". El número se carga con stepper de 0 a 100.
 - **Plancha:** cronómetro en pantalla que mide con `performance.now()` (no con la hora del reloj), botón "Paré" que ocupa la mitad inferior de la pantalla y botón "Me duele la zona lumbar", que corta y guarda el tiempo hasta ahí. Tope 600 s: al llegar, para solo. Si la app pasa a segundo plano, el tiempo que corrió se cuenta igual (se guarda el inicio) `[SUPUESTO]`.
 - Sin flexiones, Resistencia usa solo la plancha (PAR-28).
 - **Marcas de fuerza:** para cada ejercicio base de PAR-25, carga y reps (1 a 10) de una serie reciente, y el peso corporal (30 a 250 kg, parseo de D2) en la misma fila del test; se guarda el 1RM estimado (PAR-24) con el dato que lo dio. Ningún texto pide ni propone 1 rep al fallo. Si el ejercicio base tiene carga alta para una zona declarada, se pide la marca de su alternativa (`alternativaPara`, DES-F2-02).

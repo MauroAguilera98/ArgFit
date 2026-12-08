@@ -127,7 +127,7 @@ export function validarRespuesta(r: RespuestaPerfil): string | null {
       return r.valor.length > 0 && reales ? null : "Marcá tus zonas sensibles o elegí Ninguna.";
     }
     case "condiciones": {
-      // Respuesta explícita (D111): solo "ninguna", o condiciones de la lista sin repetir; nunca vacía ni mezclada.
+      // Respuesta explícita (D112): solo "ninguna", o condiciones de la lista sin repetir; nunca vacía ni mezclada.
       if (r.valor.length === 1 && r.valor[0] === ZONA_NINGUNA) return null;
       const conocidas = r.valor.every((c) => IDS_CONDICIONES.includes(c));
       return r.valor.length > 0 && conocidas && new Set(r.valor).size === r.valor.length ? null : MENSAJE_CONDICIONES;

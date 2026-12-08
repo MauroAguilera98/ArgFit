@@ -195,7 +195,7 @@ describe("alternativas de PAR-43 (aprobado por Mauro)", () => {
     // press con mancuernas agarre neutro, flexiones con agarre neutro, jalón al pecho agarre neutro, remo con apoyo en el pecho
     hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040"],
     // extensión de tríceps en polea con cuerda, curl martillo, press con agarre neutro, sentadilla goblet
-    // (D110: la lista de "codo y muñeca" pasa idéntica a cada una de las dos zonas)
+    // (D111: la lista de "codo y muñeca" pasa idéntica a cada una de las dos zonas)
     codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003"],
     muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003"],
     // puente de glúteos, prensa, abducción en máquina, peso muerto rumano con mancuernas
@@ -279,7 +279,7 @@ describe("la biblioteca sin conexión (REQ-F2-08)", () => {
   });
 });
 
-describe("codo y muñeca como zonas separadas (REQ-F1-17, D110)", () => {
+describe("codo y muñeca como zonas separadas (REQ-F1-17, D111)", () => {
   it("TST-F1-058 las zonas son 8, con 'codo' y 'muñeca' en el lugar de la combinada, que ya no aparece en la biblioteca", () => {
     expect(ZONAS_CARGA).toHaveLength(8);
     expect(ZONAS_CARGA.indexOf("codo")).toBe(ZONAS_CARGA.indexOf("hombro") + 1);

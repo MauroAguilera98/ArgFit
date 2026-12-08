@@ -222,7 +222,7 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
       );
       break;
     case "horario": {
-      // REQ-F1-19 (D112): opcional. "Saltear" guarda sin horario con 1 toque; "Continuar" sin hora pide el formato.
+      // REQ-F1-19 (D113): opcional. "Saltear" guarda sin horario con 1 toque; "Continuar" sin hora pide el formato.
       const hora = elegido<string>(perfil.horaEntrenamiento, "");
       respuesta = hora === "" ? null : { campo: "horario", valor: hora };
       sinElegir = MENSAJE_HORARIO;
@@ -338,7 +338,7 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
       break;
     }
     case "condiciones": {
-      // REQ-F1-18 (D111): respuesta explícita, mismo patrón que zonas: casillas y "Ninguna" excluyente.
+      // REQ-F1-18 (D112): respuesta explícita, mismo patrón que zonas: casillas y "Ninguna" excluyente.
       const lista = elegido<string[]>(perfil.condiciones, []);
       const ninguna = lista.includes(ZONA_NINGUNA);
       respuesta = { campo: "condiciones", valor: lista };
