@@ -554,6 +554,13 @@ section[role="alert"] {
   text-decoration: none;
 }
 
+/* Más angosto que 360 px, las columnas pueden partir el texto antes que salirse de la pantalla. */
+@media (max-width: 359px) {
+  .secciones {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+
 /* DES-D4-33: con 4 secciones (Mi perfil) van en grilla de 2 × 2, o de 4 en fila si entran; nunca 3 arriba y 1 abajo. */
 .secciones:has(> a:nth-child(4)) {
   grid-auto-flow: row;

@@ -37,7 +37,7 @@ async function unaFilaPareja(fila: Locator): Promise<void> {
   expect(alto).toBeLessThan(56); // un renglón: ningún texto partido en dos
   const huecos = c.slice(1).map((x, i) => x.x - ((c[i]?.x ?? 0) + (c[i]?.ancho ?? 0)));
   for (const h of huecos) expect(Math.abs(h - (huecos[0] ?? 0))).toBeLessThanOrEqual(1);
-  for (const h of huecos) expect(h).toBeGreaterThanOrEqual(7);
+  for (const h of huecos) expect(h).toBeGreaterThanOrEqual(8);
 }
 
 function mismaSeparacion(c: Caja[], ancho: number): void {
@@ -50,7 +50,7 @@ function mismaSeparacion(c: Caja[], ancho: number): void {
     for (const x of enFila) expect(columnas).toContain(Math.round(x.x));
   }
   for (const h of huecos) expect(Math.abs(h - (huecos[0] ?? 0))).toBeLessThanOrEqual(1);
-  for (const h of huecos) expect(h).toBeGreaterThanOrEqual(7);
+  for (const h of huecos) expect(h).toBeGreaterThanOrEqual(8);
   for (const x of c) expect(x.alto).toBeGreaterThanOrEqual(44);
   // Sin ninguno suelto que se estire a todo el ancho mientras los demás comparten fila.
   if (filas.length > 1) expect(columnas.length).toBeGreaterThan(1);
