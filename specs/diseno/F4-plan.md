@@ -256,7 +256,7 @@ Cubre: REQ-F4-30, REQ-F4-31
 Cubre: REQ-F4-32
 
 - `DiasRutina` (`src/features/plan/DiasRutina.tsx`) usa el patrón de panel plegable (`.panel-plegable`, DES-D4-14) como `MovilidadPerfil`: un `h2` con un botón que lleva `aria-expanded` y `aria-controls`, y debajo el cuerpo con `hidden` mientras está cerrado. La sección conserva su nombre accesible "Días de tu rutina".
-- El encabezado dice "Días de tu rutina · <resumenDias de los días guardados>", con la parte de los días en `--texto-suave` (`.panel-atributo-estado`).
+- Cerrado, el encabezado dice "Días de tu rutina · <resumenDias de los días guardados>", con la parte de los días en `--texto-suave` (`.panel-atributo-estado`); abierto, solo "Días de tu rutina".
 - Estado local: `abierto` (falso al entrar) y `guardados`. Guardar con éxito actualiza `guardados`, cierra el panel y deja el `role="status"` fuera del cuerpo, para que se vea con el panel cerrado. Error o rechazo: el panel queda abierto con el `role="alert"`.
 - Va en tarjeta, como el panel de movilidad. Sin cambios en datos ni en la base.
 

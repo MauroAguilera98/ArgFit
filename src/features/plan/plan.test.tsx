@@ -435,6 +435,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     expect(within(seccion()).queryByRole("combobox")).toBeNull();
     abrirDias();
     expect(botonDias()).toHaveAttribute("aria-expanded", "true");
+    expect(botonDias()).toHaveTextContent(/^Días de tu rutina$/);
     expect(within(seccion()).getAllByRole("combobox")).toHaveLength(2);
     fireEvent.change(within(seccion()).getByLabelText(/Sesión 2: Día B/), { target: { value: "5" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
@@ -448,7 +449,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     expect(within(seccion()).queryByRole("combobox")).toBeNull();
   });
 
-  it("TST-F4-109 con un día rechazado o un guardado que falla, el panel sigue abierto y el título no cambia", async () => {
+  it("TST-F4-109 con un día rechazado o un guardado que falla, el panel sigue abierto y al cerrarlo dice los días de antes", async () => {
     const s = servicios();
     verPlan(conDos(), s);
     abrirDias();
@@ -456,14 +457,15 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Cada sesión va después de la anterior");
     expect(botonDias()).toHaveAttribute("aria-expanded", "true");
-    expect(botonDias()).toHaveTextContent("· lunes y miércoles");
+    expect(botonDias()).toHaveTextContent(/^Días de tu rutina$/);
     (s.guardarDias as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("x"));
     fireEvent.change(within(seccion()).getByLabelText(/Sesión 2: Día B/), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_GUARDAR_DIAS);
     expect(botonDias()).toHaveAttribute("aria-expanded", "true");
-    expect(botonDias()).toHaveTextContent("· lunes y miércoles");
     expect(screen.queryByText("Días de la rutina guardados.")).toBeNull();
+    fireEvent.click(botonDias());
+    expect(botonDias()).toHaveTextContent("Días de tu rutina · lunes y miércoles");
   });
 });
 

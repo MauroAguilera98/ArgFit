@@ -63,7 +63,9 @@ export function DiasRutina({ version, plan, guardarDias }: Props) {
           onClick={() => setAbierto((a) => !a)}
         >
           <span>
-            Días de tu rutina <span className="panel-atributo-estado">· {resumenDias(guardados)}</span>
+            Días de tu rutina
+            {/* Abierto, los días ya están en los selectores: el encabezado no los repite (pedido de Mauro). */}
+            {!abierto && <span className="panel-atributo-estado"> · {resumenDias(guardados)}</span>}
           </span>
           <IconoChevronAbajo />
         </button>
