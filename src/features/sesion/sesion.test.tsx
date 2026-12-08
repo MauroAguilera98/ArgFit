@@ -621,6 +621,50 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
     });
 
+    it("TST-F5-067 con el último ejercicio cortado por dolor y la zona sin responder, el paso al cierre no se resalta", async () => {
+      const sesion = await abrirSesion();
+      const cortada = serieGuardada(1, { diaLogico: sesion.diaLogico, dolor: 5 });
+      await db.series.put(cortada);
+      render(
+        <Sesion
+          datos={datos(sesion, [cortada], { bloques: [bloque("Calentamiento"), bloque("Cierre de postura")] })}
+          servicios={await servicios()}
+        />,
+      );
+      expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Seguir con el cierre de postura" })).not.toHaveClass("primario");
+    });
+
+    it("TST-F5-067 lo pasado en el calentamiento se conserva al ir al cierre y volver", async () => {
+      const sesion = await abrirSesion();
+      render(
+        <Sesion
+          datos={datos(sesion, [], { bloques: [bloque("Calentamiento"), bloque("Cierre de postura")] })}
+          servicios={await servicios()}
+        />,
+      );
+      const cal = screen.getByRole("region", { name: "Calentamiento" });
+      fireEvent.click(within(cal).getByRole("button", { name: `Pasar: ${otro[0]?.nombre}` }));
+      fireEvent.click(screen.getByRole("button", { name: "Seguir con el cierre de postura" }));
+      fireEvent.click(screen.getByRole("button", { name: "Volver a los ejercicios" }));
+      expect(
+        within(screen.getByRole("region", { name: "Calentamiento" })).getByText("Ejercicio 2 de 3"),
+      ).toBeInTheDocument();
+    });
+
+    it("TST-F5-067 sin ejercicios de fuerza se ven el calentamiento y el cierre", async () => {
+      const sesion = await abrirSesion();
+      render(
+        <Sesion
+          datos={datos(sesion, [], { fichas: [], bloques: [bloque("Calentamiento"), bloque("Cierre de postura")] })}
+          servicios={await servicios()}
+        />,
+      );
+      expect(screen.getByRole("region", { name: "Calentamiento" })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Cierre de postura" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Volver a los ejercicios" })).toBeNull();
+    });
+
     it("TST-F5-067 con un solo ejercicio y cierre, el paso al cierre está desde el principio", async () => {
       const sesion = await abrirSesion();
       render(

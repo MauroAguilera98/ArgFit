@@ -150,6 +150,7 @@ export function Sesion({ datos, servicios }: Props) {
   const [enCierre, setEnCierre] = useState(false);
   // Al cambiar de etapa el botón tocado desaparece: el foco pasa al título de la etapa nueva (REQ-F5-16).
   const cierreRef = useRef<HTMLDivElement>(null);
+  const principalRef = useRef<HTMLElement>(null);
   const focoTras = useRef<"cierre" | "ejercicios" | null>(null);
   const cambiarEtapa = (aCierre: boolean) => {
     focoTras.current = aCierre ? "cierre" : "ejercicios";
@@ -164,7 +165,7 @@ export function Sesion({ datos, servicios }: Props) {
     const contenedor =
       destino === "cierre"
         ? cierreRef.current
-        : document.querySelector("section.tarjeta[aria-labelledby]:not([hidden])");
+        : principalRef.current?.querySelector("section.tarjeta[aria-labelledby]:not([hidden])");
     const titulo = contenedor?.querySelector("h2");
     if (titulo instanceof HTMLElement) {
       titulo.tabIndex = -1;
@@ -283,7 +284,7 @@ export function Sesion({ datos, servicios }: Props) {
       : new Set<number>();
 
   return (
-    <main style={pantalla}>
+    <main ref={principalRef} style={pantalla}>
       <h1>Sesión de fuerza</h1>
       {datos.modoPrudente === true && (
         <section role="status" aria-label="Modo prudente activo" style={{ border: "3px solid", padding: 12 }}>
