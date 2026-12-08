@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · TASK-D4-35 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · DES-D4-06 · TASK-F2-10
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · TASK-D4-35 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · DES-D4-06 · TASK-F2-10 · TASK-F2-11
 // Ilustraciones propias de los ejercicios (D52): pose de inicio, pose final y equipo, por código EJ-NNN. Muestran lo mismo
 // que los pasos de la ficha y ningún error común. Piloto de 10 ejercicios para el OK de Mauro (TASK-D4-06); el resto
 // llega con TASK-D4-07 y TASK-D4-08. [SUPUESTO] Entran en la revisión profesional de PAR-45 junto con los textos.
@@ -1583,6 +1583,103 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     inicio: { ...PARADO, cabeza: 158, brazo: { a: [2, 2] }, pierna: { hacia: PIES, doblez: "adelante" } },
     final: { ...PARADO, cabeza: 188, brazo: { a: [2, 2] }, pierna: { hacia: PIES, doblez: "adelante" } },
     encuadre: [60, 0, 80, 90],
+  },
+  // Ejercicios de fuerza nuevos con la figura de contorno (D117, TASK-F2-11).
+  // Elevación de talones a una pierna: la punta del pie en el borde del escalón y una mano en la pared; el talón baja por debajo del escalón y sube alto.
+  "EJ-163": {
+    inicio: {
+      cadera: [99, 58],
+      tronco: 180,
+      brazo: { hacia: [141, 36], doblez: "abajo" },
+      pierna: { hacia: [100, 131.7], doblez: "adelante" },
+      pie: 115,
+      piernaLejos: { a: [8, -75] },
+      pieLejos: -30,
+    },
+    final: {
+      cadera: [101.5, 45],
+      tronco: 180,
+      brazo: { hacia: [141, 23], doblez: "abajo" },
+      pierna: { hacia: [102.9, 118.6], doblez: "adelante" },
+      pie: 40,
+      piernaLejos: { a: [8, -75] },
+      pieLejos: -30,
+    },
+    equipo: [
+      { tipo: "banco", x: [104, 142], y: 130 },
+      { tipo: "pared", x: 146 },
+    ],
+    encuadre: [0, -28, 200, 186],
+  },
+  // Press de hombros de pie con banda, de frente: la banda bajo los pies; de las manos a la altura de los hombros a los brazos estirados arriba.
+  "EJ-164": {
+    inicio: { ...DE_FRENTE, brazo: { a: [40, 175] }, brazoLejos: { a: [-40, -175] } },
+    final: { ...DE_FRENTE, brazo: { a: [172, 180] }, brazoLejos: { a: [-172, -180] } },
+    equipo: [{ tipo: "banda", de: [106, APOYO], a: "manos" }],
+    encuadre: [0, -30, 200, 188],
+  },
+  // Flexiones en pica: la cadera arriba en V invertida; los codos se doblan y la cabeza baja hacia un punto delante de las manos, sin apoyarla.
+  "EJ-165": {
+    inicio: {
+      cadera: [92, 70],
+      tronco: 31.6,
+      cabeza: 10,
+      brazo: { hacia: [140, APOYO], doblez: "atras" },
+      pierna: { hacia: [80, 141], doblez: "adelante" },
+      pie: 50,
+    },
+    final: {
+      cadera: [117.7, 78],
+      tronco: 24.6,
+      cabeza: 50,
+      brazo: { hacia: [140, APOYO], doblez: "atras" },
+      pierna: { hacia: [80, 141], doblez: "adelante" },
+      pie: 50,
+    },
+  },
+  // Dominadas negativas: de la barbilla por encima de la barra baja lento hasta colgar con los brazos estirados.
+  "EJ-166": {
+    inicio: {
+      cadera: [96, 55],
+      tronco: 180,
+      cabeza: 175,
+      brazo: { hacia: [100, 10], doblez: "abajo" },
+      pierna: { a: [8, -18] },
+      pie: 60,
+    },
+    final: {
+      cadera: [100, 103],
+      tronco: 180,
+      brazo: { hacia: [100, 10], doblez: "adelante" },
+      pierna: { a: [8, -18] },
+      pie: 60,
+    },
+    equipo: [{ tipo: "barraFija", en: [100, 10] }],
+    encuadre: [0, -16, 200, 200],
+    suelo: false,
+  },
+  // Paseo con una mancuerna de un lado: camina con pasos cortos, el torso derecho y la mancuerna pegada al costado.
+  "EJ-167": {
+    inicio: {
+      cadera: [100, 76],
+      tronco: 180,
+      brazo: { a: [0, 0] },
+      brazoLejos: { a: [12, 18] },
+      pierna: { hacia: [116, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [84, 146], doblez: "adelante" },
+      pieLejos: 70,
+    },
+    final: {
+      cadera: [100, 76],
+      tronco: 180,
+      brazo: { a: [0, 0] },
+      brazoLejos: { a: [-12, -6] },
+      pierna: { hacia: [84, 146], doblez: "adelante" },
+      pie: 70,
+      piernaLejos: { hacia: [116, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "mancuerna", en: "manoCerca" }],
+    flecha: false,
   },
 };
 

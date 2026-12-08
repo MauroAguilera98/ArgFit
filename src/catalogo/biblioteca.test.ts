@@ -1,4 +1,4 @@
-// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
+// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { alternativaPara, disponible } from "../domain/disponible";
 import type { Ejercicio, Perfil } from "../domain/tipos";
@@ -35,6 +35,12 @@ describe("la ficha de cada ejercicio (DES-F2-01)", () => {
       expect(Array.isArray(e.cargaAltaPara)).toBe(true);
       expect(e.cargaAltaPara.every((z) => (ZONAS_CARGA as readonly string[]).includes(z))).toBe(true);
     }
+  });
+
+  it("TST-F2-001 los ejercicios nuevos de D117 llevan sus zonas de carga alta (elevación a una pierna: tobillo; flexiones en pica: hombro, codo y muñeca)", () => {
+    expect(ejercicioPorId("EJ-163")?.cargaAltaPara).toEqual(["tobillo"]);
+    expect(ejercicioPorId("EJ-165")?.cargaAltaPara).toEqual(["hombro", "codo", "muñeca"]);
+    for (const id of ["EJ-164", "EJ-166", "EJ-167"]) expect(ejercicioPorId(id)?.cargaAltaPara).toEqual([]);
   });
 
   it("TST-F2-001 pasos de 1 a 5, errores de 0 a 3 y cuándo parar menciona dolor de 4 o más y punzante", () => {
@@ -254,7 +260,7 @@ describe("alternativas de PAR-43 (aprobado por Mauro)", () => {
         }
       }
     }
-  });
+  }, 30_000); // recorre 256 combinaciones × 8 dolores × 9 perfiles: en la CI puede pasar los 5 s por defecto
 });
 
 describe("la biblioteca sin conexión (REQ-F2-08)", () => {
@@ -296,7 +302,8 @@ describe("codo y muñeca como zonas separadas (REQ-F1-17, D113)", () => {
     const conCodo = BIBLIOTECA.filter((e) => e.cargaAltaPara.includes("codo"));
     const conMuneca = BIBLIOTECA.filter((e) => e.cargaAltaPara.includes("muñeca"));
     expect(conCodo.map((e) => e.id)).toEqual(conMuneca.map((e) => e.id));
-    expect(conCodo).toHaveLength(4);
+    // Las 4 de la zona combinada más las flexiones en pica (EJ-165, D117), que cargan codo y muñeca.
+    expect(conCodo).toHaveLength(5);
     for (const e of conCodo) {
       expect(e.alternativas.codo, e.id).toBeDefined();
       expect(e.alternativas.muñeca, e.id).toEqual(e.alternativas.codo);
