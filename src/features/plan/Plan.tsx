@@ -271,42 +271,39 @@ function SemanaCompacta({ datos }: Pick<Props, "datos">) {
   );
 }
 
-/** El siguiente paso con un plan elegido (REQ-F4-15, REQ-F4-16): retomar, entrenar, el test o el personaje. */
+/**
+ * El único paso que queda al pie del plan (REQ-F4-15, REQ-F4-16): retomar una sesión en curso en un día sin sesión en el
+ * plan, que no tiene otro acceso. Lo demás se sacó por pedido de Mauro (2026-12-08): la tarjeta de hoy ya tiene "Empezar
+ * sesión" o "Retomar la sesión de hoy", al test se llega desde el calentamiento y desde Mi perfil, y al personaje desde su
+ * pestaña.
+ */
 export function pasoSiguiente(
   hayPlan: boolean,
   hayHoy: boolean,
-  hayTests: boolean,
   sesionHoy: "en curso" | "terminada" | null = null,
-  personajeYaVisto = false,
 ): { href: string; texto: string } | null {
-  if (!hayPlan) return null;
-  // Con sesión hoy sin terminar, la tarjeta de hoy ya tiene "Empezar sesión" o "Retomar la sesión de hoy": el pie no lo
-  // repite (pedido de Mauro, 2026-12-08). En un día sin sesión en el plan, una sesión en curso solo se retoma desde acá.
-  if (hayHoy && sesionHoy !== "terminada") return null;
-  if (sesionHoy === "en curso") return { href: "/sesion", texto: "Seguir: retomar la sesión de hoy" };
-  if (!hayTests) return { href: "/evaluacion", texto: "Seguir: hacer el test de movilidad y postura" };
-  // Con el personaje ya visto no queda un paso que ofrecer: el botón no aparece (D85).
-  if (personajeYaVisto) return null;
-  return { href: "/personaje", texto: "Seguir: ver mi personaje" };
+  if (!hayPlan || hayHoy || sesionHoy !== "en curso") return null;
+  return { href: "/sesion", texto: "Seguir: retomar la sesión de hoy" };
 }
 
 function Seguir({ datos }: Pick<Props, "datos">) {
-  const { vigente, ahora, tests, sesionDeHoy: estadoHoy = null } = datos;
+  const { vigente, ahora, sesionDeHoy: estadoHoy = null } = datos;
   const hayHoy = vigente !== null && sesionDeHoy(ahora, vigente.plan) !== null;
-  const paso = pasoSiguiente(vigente !== null, hayHoy, tests.length > 0, estadoHoy, datos.personajeVisto === true);
-  if (paso === null) return null;
+  const paso = pasoSiguiente(vigente !== null, hayHoy, estadoHoy);
   return (
     <>
       {/* Con sesión planificada hoy, la tarjeta de hoy ya dice que terminó: no se repite (REQ-F4-16). */}
-      {estadoHoy === "terminada" && !hayHoy && <p role="status">Ya terminaste la sesión de hoy.</p>}
-      <p>
-        <Link
-          href={paso.href}
-          style={{ ...boton, display: "inline-flex", alignItems: "center", boxSizing: "border-box" }}
-        >
-          {paso.texto}
-        </Link>
-      </p>
+      {vigente !== null && estadoHoy === "terminada" && !hayHoy && <p role="status">Ya terminaste la sesión de hoy.</p>}
+      {paso !== null && (
+        <p>
+          <Link
+            href={paso.href}
+            style={{ ...boton, display: "inline-flex", alignItems: "center", boxSizing: "border-box" }}
+          >
+            {paso.texto}
+          </Link>
+        </p>
+      )}
     </>
   );
 }
