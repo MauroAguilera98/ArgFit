@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-08. No se edita a mano.
 
-Totales: 179 REQ · 101 DES · 538 TST (506 con test en el código) · 156 TASK.
+Totales: 182 REQ · 104 DES · 546 TST (506 con test en el código) · 159 TASK.
 
 ## Por requisito
 
@@ -27,6 +27,7 @@ Totales: 179 REQ · 101 DES · 538 TST (506 con test en el código) · 156 TASK.
 | REQ-F1-17 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D2-08, DES-F1-06 | TST-F1-058, TST-F1-059, TST-F1-060, TST-F1-061 | TASK-F1-08 |
 | REQ-F1-18 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D2-08, DES-F1-06 | TST-F1-062, TST-F1-063, TST-F1-064, TST-F1-065, TST-F1-066 | TASK-F1-09 |
 | REQ-F1-19 | specs/requisitos/F1-inicio-perfil.md | Should | DES-D2-08, DES-F1-06 | TST-F1-067, TST-F1-068, TST-F1-070 | TASK-F1-10 |
+| REQ-F1-20 | specs/requisitos/F1-inicio-perfil.md | Could | DES-F1-07 | TST-F1-071, TST-F1-072, TST-F1-073 | TASK-F1-11 |
 | REQ-F10-01 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-001, TST-F10-002 | TASK-F10-01 |
 | REQ-F10-02 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-003, TST-F10-004 | TASK-F10-01 |
 | REQ-F10-03 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-005, TST-F10-006 | TASK-F10-01 |
@@ -40,6 +41,7 @@ Totales: 179 REQ · 101 DES · 538 TST (506 con test en el código) · 156 TASK.
 | REQ-F10-11 | specs/requisitos/F10-evolucion.md | Should | DES-F10-04 | TST-F10-024, TST-F10-025 | TASK-F10-05 |
 | REQ-F10-12 | specs/requisitos/F10-evolucion.md | Should | DES-F10-05 | TST-F10-026, TST-F10-027 | TASK-F10-06 |
 | REQ-F10-13 | specs/requisitos/F10-evolucion.md | Should | DES-F10-06 | TST-F10-028, TST-F10-029 | TASK-F10-07 |
+| REQ-F10-14 | specs/requisitos/F10-evolucion.md | Could | DES-F10-07 | TST-F10-030, TST-F10-031 | TASK-F10-08 |
 | REQ-F11-01 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-001, TST-F11-002 | TASK-F11-01 |
 | REQ-F11-02 | specs/requisitos/F11-logros.md | Could | DES-D1-03, DES-F11-01 | TST-F11-003, TST-F11-004 | TASK-F11-01 |
 | REQ-F11-03 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-005, TST-F11-006 | TASK-F11-01 |
@@ -130,6 +132,7 @@ Totales: 179 REQ · 101 DES · 538 TST (506 con test en el código) · 156 TASK.
 | REQ-F5-18 | specs/requisitos/F5-registro-sesion.md | Must | DES-D4-10 | TST-F5-037, TST-F5-038, TST-F5-039 | TASK-D4-18 |
 | REQ-F5-19 | specs/requisitos/F5-registro-sesion.md | Could | DES-D4-10 | TST-F5-040, TST-F5-041 | TASK-D4-19 |
 | REQ-F5-23 | specs/requisitos/F5-registro-sesion.md | Should | DES-F5-05 | TST-F5-061, TST-F5-062, TST-F5-063, TST-F5-064 | TASK-F5-13 |
+| REQ-F5-24 | specs/requisitos/F5-registro-sesion.md | Could | DES-F5-06 | TST-F5-065, TST-F5-066, TST-F5-067 | TASK-F5-14 |
 | REQ-F5-22 | specs/requisitos/F5-registro-sesion.md | Should | DES-F5-01 | TST-F5-059, TST-F5-060 | TASK-F5-12 |
 | REQ-F5-20 | specs/requisitos/F5-registro-sesion.md | Should | DES-D1-04 | TST-F5-051, TST-F5-052 | TASK-D1-04 |
 | REQ-F5-21 | specs/requisitos/F5-registro-sesion.md | Should | DES-D4-28 | TST-F5-053, TST-F5-054, TST-F5-055, TST-F5-056 | TASK-F5-10 |
@@ -259,6 +262,9 @@ Totales: 179 REQ · 101 DES · 538 TST (506 con test en el código) · 156 TASK.
 | TST-F1-067 | REQ-F1-19 | feliz | TASK-F1-10 | src/app/rutasPlan.test.tsx, src/data/exportar-importar.test.ts, src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-068 | REQ-F1-19 | negativo | TASK-F1-10 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-070 | REQ-F1-19 | borde | TASK-F1-10 | src/app/rutasPlan.test.tsx, src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx, src/features/perfil/editarPerfil.test.tsx |
+| TST-F1-071 | REQ-F1-20 | feliz | TASK-F1-11 | — |
+| TST-F1-072 | REQ-F1-20 | negativo | TASK-F1-11 | — |
+| TST-F1-073 | REQ-F1-20 | borde | TASK-F1-11 | — |
 | TST-F10-001 | REQ-F10-01 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-002 | REQ-F10-01 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-003 | REQ-F10-02 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
@@ -288,6 +294,8 @@ Totales: 179 REQ · 101 DES · 538 TST (506 con test en el código) · 156 TASK.
 | TST-F10-027 | REQ-F10-12 | negativo | TASK-F10-06 | src/domain/mapaCuerpo.test.ts, src/features/evolucion/evolucion.test.tsx, src/features/evolucion/mapaCuerpo.test.tsx |
 | TST-F10-028 | REQ-F10-13 | feliz | TASK-F10-07 | src/ui/grafico.test.tsx |
 | TST-F10-029 | REQ-F10-13 | negativo | TASK-F10-07 | src/ui/grafico.test.tsx |
+| TST-F10-030 | REQ-F10-14 | feliz | TASK-F10-08 | — |
+| TST-F10-031 | REQ-F10-14 | negativo | TASK-F10-08 | — |
 | TST-F11-001 | REQ-F11-01 | feliz | TASK-F11-01 | src/domain/logros.test.ts |
 | TST-F11-002 | REQ-F11-01 | negativo | TASK-F11-01 | src/data/progreso.test.ts, src/domain/logros.test.ts |
 | TST-F11-003 | REQ-F11-02 | feliz | TASK-F11-01 | src/data/progreso.test.ts, src/domain/logros.test.ts |
@@ -550,6 +558,9 @@ Totales: 179 REQ · 101 DES · 538 TST (506 con test en el código) · 156 TASK.
 | TST-F5-062 | REQ-F5-23 | negativo | TASK-F5-13 | — |
 | TST-F5-063 | REQ-F5-23 | borde | TASK-F5-13 | src/features/sesion/sesion.test.tsx |
 | TST-F5-064 | REQ-F5-23 | negativo | TASK-F5-13 | src/domain/aproximacion.test.ts, src/features/sesion/sesion.test.tsx |
+| TST-F5-065 | REQ-F5-24 | feliz | TASK-F5-14 | — |
+| TST-F5-066 | REQ-F5-24 | negativo | TASK-F5-14 | — |
+| TST-F5-067 | REQ-F5-24 | borde | TASK-F5-14 | — |
 | TST-F5-059 | REQ-F5-22 | feliz | TASK-F5-12 | src/features/sesion/sesion.test.tsx |
 | TST-F5-060 | REQ-F5-22 | negativo | TASK-F5-12 | src/features/sesion/sesion.test.tsx |
 | TST-F5-051 | REQ-F5-20 | feliz | TASK-D1-04 | src/app/swRegistro.test.ts |

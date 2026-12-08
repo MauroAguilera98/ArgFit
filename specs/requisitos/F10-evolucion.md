@@ -1,12 +1,12 @@
 ---
-version: 0.6.0
+version: 0.7.0
 ---
 
 # F10 · Evolución (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F10, P5, P6, PAR-67). Toma como referencia la vista de historial mensual del test que pasó Mauro, sin copiar su diseño ni sus textos.
 
-Changelog: 0.6.0 (2026-12-08) Pedido de Mauro (Evolución: "hace desplegables cada uno de los atributos para que ocupe menos espacio"): REQ-F10-13, atributos plegables (TST-F10-028 y 029). 0.5.0 (2026-12-07) Reforma 3 de la propuesta de interfaz: REQ-F10-12, mapa del cuerpo con lo trabajado (TST-F10-026 y 027). 0.4.0 (2026-12-07) Reforma 7 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F10-11, constancia de un vistazo (TST-F10-024 y 025). 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.7.0 (2026-12-08) D122: REQ-F10-14, tocar un día del mapa de constancia para ver sus sesiones (TST-F10-030 y 031). 0.6.0 (2026-12-08) Pedido de Mauro (Evolución: "hace desplegables cada uno de los atributos para que ocupe menos espacio"): REQ-F10-13, atributos plegables (TST-F10-028 y 029). 0.5.0 (2026-12-07) Reforma 3 de la propuesta de interfaz: REQ-F10-12, mapa del cuerpo con lo trabajado (TST-F10-026 y 027). 0.4.0 (2026-12-07) Reforma 7 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F10-11, constancia de un vistazo (TST-F10-024 y 025). 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -227,6 +227,22 @@ Dado que no hay ninguna medida
 Cuando la persona abre Fuerza
 Entonces el encabezado dice "sin medidas" y el panel muestra el acceso a las marcas de fuerza
 Y los otros 4 atributos siguen cerrados
+
+### REQ-F10-14 · Ver un día de la constancia · Could
+
+EL SISTEMA DEBE dejar tocar cada día del mapa de constancia (REQ-F10-11) que tiene al menos una sesión completa y, al tocarlo, mostrar debajo del mapa las sesiones completas de ese día con el mismo detalle del historial reciente (REQ-F10-10): nombre del día de la rutina, duración y los ejercicios con sus series hechas. Tocar otro día cambia el detalle y tocar el mismo lo cierra. Los días sin sesión completa y los que todavía no llegaron NO DEBEN poder tocarse. Cada día que se puede tocar mide 24 px o más de lado, y le dice al lector de pantalla la fecha, cuántas sesiones tiene y si está abierto (REQ-F10-05). Abrir o cerrar un día es solo de la pantalla y no cambia ningún dato. `[SUPUESTO: el detalle no muestra XP por sesión, para respetar D60.]`
+
+#### TST-F10-030 · feliz
+Dado una sesión de fuerza completa el lunes y una de movilidad completa el martes de esta semana
+Cuando la persona toca el lunes en el mapa de constancia
+Entonces ve debajo la sesión del lunes con sus ejercicios y sus series
+Y al tocar el martes ve la sesión de movilidad
+Y al tocar el martes otra vez el detalle se cierra
+
+#### TST-F10-031 · negativo
+Dado un día sin sesiones, un día que todavía no llegó y un día con solo una sesión incompleta
+Cuando la persona los toca
+Entonces no se abre ningún detalle y el lector de pantalla no los anuncia como botones
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 
