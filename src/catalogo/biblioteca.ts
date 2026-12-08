@@ -3609,7 +3609,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
   },
 ];
 
-/** Las 8 zonas sensibles (PAR-38, REQ-F1-05); codo y muñeca van separadas desde D111 (REQ-F1-17). */
+/** Las 8 zonas sensibles (PAR-38, REQ-F1-05); codo y muñeca van separadas desde D112 (REQ-F1-17). */
 /**
  * Alternativas por zona según PAR-43, en orden. Es la lista de cabecera de cada `alternativas[zona]`; también sirve para
  * una zona de dolor que el ejercicio no declara como de carga alta.

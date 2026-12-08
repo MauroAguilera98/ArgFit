@@ -66,7 +66,7 @@ export function alternativaPara(
   zonaDolor?: string | null,
   biblioteca: readonly Ejercicio[] = BIBLIOTECA,
 ): Ejercicio | null {
-  // Una zona de dolor guardada antes de D111 ("codo y muñeca") cuenta para las dos zonas (REQ-F1-17, `zonasDe`).
+  // Una zona de dolor guardada antes de D112 ("codo y muñeca") cuenta para las dos zonas (REQ-F1-17, `zonasDe`).
   const delDolor = zonaDolor === undefined || zonaDolor === null ? [] : zonasDe(zonaDolor);
   const evitar = [...new Set([...zonas, ...delDolor])];
   const ordenZonas = [

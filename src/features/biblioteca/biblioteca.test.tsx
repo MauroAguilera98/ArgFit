@@ -107,7 +107,7 @@ describe("la ficha (REQ-F2-05)", () => {
 
   it("TST-F2-011 sin zonas declaradas la ficha muestra las zonas que carga como dato, sin marca de alerta", () => {
     render(<Ficha ejercicio={ej("EJ-032")} perfil={perfil()} bloqueados={[]} />);
-    // D111: codo y muñeca son dos zonas.
+    // D112: codo y muñeca son dos zonas.
     expect(screen.getByText(/hombro, codo, muñeca/i)).toBeInTheDocument();
     expect(screen.queryByText(/carga alta para/i)).toBeNull();
     expect(screen.queryByRole("note")).toBeNull();

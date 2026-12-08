@@ -72,7 +72,7 @@ export type DatosPlan = {
   diasHechos?: readonly DiaLogico[];
   /** REQ-F4-18 (D71): los días lógicos de esta semana con una sesión de movilidad o postura terminada. */
   diasMovilidadHechos?: readonly DiaLogico[];
-  /** REQ-F1-19 (D113): el horario de entrenamiento, `"HH:MM"`; vacío o ausente, sin horario. */
+  /** REQ-F1-19 (D114): el horario de entrenamiento, `"HH:MM"`; vacío o ausente, sin horario. */
   horario?: string;
 };
 
