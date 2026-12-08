@@ -239,7 +239,7 @@ Cubre: REQ-F4-29
 
 - `seriesDe(clase, nivel)` (en `src/domain/plan.ts`, junto a `SERIES_POR_DEFECTO`) devuelve `SERIES_PRINCIPAL_ENTRENADO` (4, PAR-77) si la clase es P y el nivel es intermedio o avanzado; si no, 3. `armarSesion` la usa al agregar y al decidir si entra un opcional, igual que el descanso de DES-F4-09.
 - `tiposPara(dias, nivel)` saca T3b (push, pull y piernas) cuando el nivel es principiante y son 3 días. La rutina al azar (DES-F4-08) y "Elegí tu tipo de rutina" ya usan `tiposPara`, así que no ofrecen T3b a principiantes. `tipoRecomendado` no cambia (T3a para principiante).
-- Las rutinas guardadas no cambian: las series son parte de la versión de la rutina.
+- Las rutinas guardadas no cambian: las series son parte de la versión de la rutina. Para no proponer otros opcionales por el volumen nuevo, `recomendaciones` arma el ideal con las series más repetidas entre las filas principales de la rutina guardada (opción `seriesPrincipal` de `armarSemana`; sin filas principales, 3).
 
 ## Checklist
 

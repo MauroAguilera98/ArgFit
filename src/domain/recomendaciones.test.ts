@@ -10,6 +10,7 @@ import {
   quitarBloqueados,
   type RutinaActual,
   recomendaciones,
+  seriesMasRepetidas,
 } from "./recomendaciones";
 import { marcasDeRutina } from "./rutinaPropia";
 import type { Confirmacion } from "./tipos";
@@ -219,5 +220,13 @@ describe("recomendaciones y el volumen según el nivel (REQ-F4-29, D118)", () =>
       const sem = armarSemana("T3a", p, [], { seriesPrincipal: malo }).flatMap((s) => s.ejercicios);
       expect(sem).toEqual(armarSemana("T3a", p, []).flatMap((s) => s.ejercicios));
     }
+  });
+});
+
+describe("series de la rutina guardada para comparar (D118)", () => {
+  it("TST-F4-100 toma las series más repetidas de las filas principales y, sin filas, 3", () => {
+    expect(seriesMasRepetidas([])).toBe(3);
+    expect(seriesMasRepetidas([{ series: 5 }, { series: 4 }, { series: 4 }])).toBe(4);
+    expect(seriesMasRepetidas([{ series: 3 }, { series: 4 }])).toBe(3);
   });
 });

@@ -6,7 +6,7 @@ import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
 import { CLASES, type IdTipo } from "../catalogo/plantillas";
 import { calentamientoPropuesto, correspondeCierre } from "./calentamiento";
 import { alternativaPara } from "./disponible";
-import { armarSemana, diasValidos, type PerfilPlan, proponible, tipoRecomendado } from "./plan";
+import { armarSemana, diasValidos, type PerfilPlan, proponible, SERIES_POR_DEFECTO, tipoRecomendado } from "./plan";
 import { CONFIRMACION_MANTENER, cargaAltaPara } from "./progresion/zonas";
 import { type DiaRutina, patronesFaltantes } from "./rutinaPropia";
 import type { Confirmacion, Perfil, TestFisico } from "./tipos";
@@ -93,12 +93,13 @@ export function recomendaciones(
   if (tipoIdeal !== null && rutina.origen === "plantilla") {
     // Con las series de los principales con que se guardó la rutina: el volumen del nivel (PAR-77) no cambia una rutina
     // guardada ni lleva a proponer otros ejercicios por los minutos que suma (D118).
-    const seriesPrincipal = rutina.dias
-      .flatMap((d) => d.ejercicios)
-      .find((e) => e.repsMin === CLASES.P.repsMin)?.series;
+    // Las series más repetidas entre las filas principales; sin filas principales, las 3 de antes de PAR-77.
+    const seriesPrincipal = seriesMasRepetidas(
+      rutina.dias.flatMap((d) => d.ejercicios).filter((e) => e.repsMin === CLASES.P.repsMin),
+    );
     const ideal = armarSemana(tipoIdeal, perfil, bloqueados, {
       conCierre: correspondeCierre(perfil, tests),
-      ...(seriesPrincipal === undefined ? {} : { seriesPrincipal }),
+      seriesPrincipal,
     });
     // Se compara contra lo que armaría hoy sin los bloqueados, pero la posición que se propone es la de la rutina real.
     rutina.dias.forEach((d, i) => {
@@ -206,4 +207,19 @@ export function aceptar(
     case "calentamiento":
       return rutina;
   }
+}
+
+/** Las series que más se repiten entre las filas (empate: la menor); sin filas, `SERIES_POR_DEFECTO` (D118). */
+export function seriesMasRepetidas(filas: readonly { series: number }[]): number {
+  const cuenta = new Map<number, number>();
+  for (const f of filas) cuenta.set(f.series, (cuenta.get(f.series) ?? 0) + 1);
+  let mejor = SERIES_POR_DEFECTO;
+  let veces = 0;
+  for (const [series, n] of [...cuenta].sort((a, b) => a[0] - b[0])) {
+    if (n > veces) {
+      mejor = series;
+      veces = n;
+    }
+  }
+  return mejor;
 }
