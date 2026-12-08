@@ -1,4 +1,4 @@
-// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11
+// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-16 · TST-F4-078 · TST-F4-079 · TASK-F4-06
@@ -439,6 +439,16 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     expect(screen.getByText(/^Es opcional: si no las hacés/)).toBeInTheDocument();
     expect(screen.getAllByRole("heading")).toHaveLength(2);
     expect(screen.queryByText(/: \d+ min, \d+ ejercicios$/)).toBeNull();
+  });
+
+  it("TST-F4-114 con 6 días y sin días propios, la línea de lo opcional suma el bloque de 8 minutos", () => {
+    verMov(conDos({ ...planDos, diasSemana: [1, 2, 3, 4, 5, 6] }));
+    expect(screen.getByText(/^Es opcional:/)).toHaveTextContent(
+      /una va como bloque de \d+ min al final de la sesión de fuerza más corta\.$/,
+    );
+    cleanup();
+    verMov(conDos());
+    expect(screen.getByText(/^Es opcional:/)).not.toHaveTextContent("bloque");
   });
 
   it("TST-F4-111 los días de movilidad son tarjetas que se marcan al tocarlas y, abierto, el título no repite los días", () => {
