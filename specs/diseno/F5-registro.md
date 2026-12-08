@@ -1,12 +1,12 @@
 ---
-version: 0.7.0
+version: 0.7.1
 ---
 
 # F5 · Registro de la sesión (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F5-registro-sesion.md` 0.2.0, PAR-34, PAR-40 y PAR-66. Cubre los requisitos de F5 que no estaban en D1 ni D2, como pidió la revisión crítica. Los datos están en D2 y las reglas en D3.
 
-Changelog: 0.7.0 (2026-12-08) D122: DES-F5-06, calculadora de discos (REQ-F5-24). 0.6.0 (2026-12-07) D109: DES-F5-05, series de aproximación. 0.5.1 (2026-12-07) DES-F5-01: tras la revisión crítica, los tamaños del valor principal son fluidos y van por variables del tema. 0.5.0 (2026-12-07) DES-F5-01: la serie en foco, con el valor principal en grande (REQ-F5-22, reforma 2 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F5-02: el resumen de cierre abre con la cuenta en grande (REQ-F5-09, reforma 5 de la propuesta de interfaz). 0.3.2 (2026-12-03) DES-F5-01 cubre REQ-F5-17. 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
+Changelog: 0.7.1 (2026-12-08) DES-F5-06: la calculadora no se ofrece por encima del tope de carga de PAR-40 (revisión crítica). 0.7.0 (2026-12-08) D122: DES-F5-06, calculadora de discos (REQ-F5-24). 0.6.0 (2026-12-07) D109: DES-F5-05, series de aproximación. 0.5.1 (2026-12-07) DES-F5-01: tras la revisión crítica, los tamaños del valor principal son fluidos y van por variables del tema. 0.5.0 (2026-12-07) DES-F5-01: la serie en foco, con el valor principal en grande (REQ-F5-22, reforma 2 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F5-02: el resumen de cierre abre con la cuenta en grande (REQ-F5-09, reforma 5 de la propuesta de interfaz). 0.3.2 (2026-12-03) DES-F5-01 cubre REQ-F5-17. 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
 
 ## DES-F5-01 · Registrar una serie
 
@@ -58,7 +58,7 @@ Cubre: REQ-F5-23
 Cubre: REQ-F5-24
 
 - `discosPorLado(carga, barra, discos)` en `src/domain/discos.ts`, pura y en centésimas de la unidad: si la carga es menor o igual que la barra, devuelve ese caso; si no, busca por programación dinámica la suma por lado más grande que no pasa `(carga − barra) / 2` con discos de sobra de cada peso, y a igual suma la de menos discos. Devuelve los discos de un lado de mayor a menor, el total armado y si es exacto.
-- `Serie` muestra el botón secundario "¿Qué discos pongo?" (44 × 44 px o más) debajo de la carga solo si el ejercicio tiene `equipo: "barra"` y el valor del campo se lee como un número mayor que cero. Abre la ventana emergente común (D84) con: "Barra de X", "De cada lado: …" y, si no es exacto, "Lo más cercano sin pasarte: X". Un dibujo simple de la barra con los discos de cada lado acompaña el texto con `aria-hidden`.
+- `Serie` muestra el botón secundario "¿Qué discos pongo?" (44 × 44 px o más) debajo de la carga solo si el ejercicio tiene `equipo: "barra"` y el valor del campo se lee como un número mayor que cero y no pasa el tope de carga de PAR-40 (500 kg o su equivalente en lb), así el cálculo queda acotado. Abre la ventana emergente común (D84) con: "Barra de X", "De cada lado: …" y, si no es exacto, "Lo más cercano sin pasarte: X". Un dibujo simple de la barra con los discos de cada lado acompaña el texto con `aria-hidden`.
 - Usa el valor escrito en el campo, en la unidad del campo; no escribe en el campo ni en la base.
 
 ## Checklist
