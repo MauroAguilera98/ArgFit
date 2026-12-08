@@ -1,4 +1,4 @@
-// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TST-F8-010 · TST-F8-028 · TST-F8-029 · TST-F8-030 · TST-F8-031 · TST-F8-032 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10 · TASK-D3-11
+// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TST-F8-010 · TST-F8-028 · TST-F8-029 · TST-F8-030 · TST-F8-031 · TST-F8-032 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10 · TASK-D3-11 · REQ-F1-10 · TST-F1-081 · TST-F1-082 · TASK-D4-49
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { estadoSemana, type HechosSemana, racha, validarPausa } from "../../domain/semana";
 import type { Pausa, Plan, Serie, Sesion } from "../../domain/tipos";
 import { xpTotal } from "../../domain/xp";
+import css from "../../ui/tema.css?raw";
 import { Misiones } from "./Misiones";
 import { Pausas } from "./Pausas";
 import { Semana } from "./Semana";
@@ -429,5 +430,35 @@ describe("misiones en pantalla (REQ-F8-02)", () => {
     render(<Misiones misiones={[{ id: "M10", cumplida: true }]} zona={null} alMarcar={vi.fn(async () => undefined)} />);
     fireEvent.click(screen.getByRole("button", { name: /Misiones de hoy/ }));
     expect(screen.queryByRole("button", { name: /Marcar como hecha/ })).toBeNull();
+  });
+});
+
+describe("tarjetas separadas y semanas centradas (REQ-F1-10, TASK-D4-49)", () => {
+  it("TST-F1-081 la tarjeta de la descarga se separa 16 px y el número de semanas va centrado entre − y +", () => {
+    expect(css).toMatch(/\.descarga-tarjeta\s*\{[^}]*margin-top:\s*16px/);
+    const regla = css.match(/\.pausas-tarjeta fieldset\.contador-dias\.pausa-grupo\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(regla).toMatch(/display:\s*grid/);
+    expect(regla).toMatch(/justify-content:\s*center/);
+    expect(regla).toMatch(/grid-template-areas:\s*"menos numero mas"\s*"menos unidad mas"/);
+    expect(css).toMatch(/\.pausas-tarjeta \.contador-dias > output\s*\{[^}]*grid-area:\s*numero/);
+    expect(css).toMatch(/\.pausas-tarjeta \.contador-dias > \.contador-unidad\s*\{[^}]*grid-area:\s*unidad/);
+  });
+
+  it("TST-F1-082 con 1 semana, 'Menos semanas' está apagado y el número no cambia", () => {
+    render(
+      <Pausas
+        pausas={[]}
+        semanaActual="2026-11-30"
+        validar={(p) => validarPausa(p, [], local(2026, 12, 2))}
+        alDeclarar={vi.fn(async () => undefined)}
+        alTerminarAntes={vi.fn(async () => undefined)}
+      />,
+    );
+    const menos = screen.getByRole("button", { name: "Menos semanas" });
+    expect(menos).toBeDisabled();
+    fireEvent.click(menos);
+    const grupo = menos.closest("fieldset") as HTMLElement;
+    expect(within(grupo).getByText("1", { selector: "output" })).toBeInTheDocument();
+    expect(grupo).toHaveClass("contador-dias", "pausa-grupo");
   });
 });
