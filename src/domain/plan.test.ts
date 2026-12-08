@@ -1,7 +1,7 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
-import { TIPOS } from "../catalogo/plantillas";
+import { DIAS, type IdDia, TIPOS } from "../catalogo/plantillas";
 import {
   armarSemana,
   armarSesion,
@@ -15,6 +15,7 @@ import {
   type PerfilPlan,
   patronesDe,
   patronesQueFaltan,
+  proponible,
   puedeSumarDia,
   requisitosFaltantes,
   tipoRecomendado,
@@ -211,5 +212,82 @@ describe("tipos de rutina (DES-F4-02, REQ-F4-12, REQ-F4-13)", () => {
     expect(diasRecomendados("avanzado")).toEqual({ min: 4, max: 6 });
     // Cualquier cantidad de 1 a 6 sigue teniendo tipos para elegir.
     for (let d = 1; d <= 6; d++) expect(tiposPara(d, "principiante").length).toBeGreaterThan(0);
+  });
+});
+
+describe("armarSesion con `orden` (DES-F4-08)", () => {
+  const perfilLumbar = perfilPlan({ zonasSensibles: ["lumbar"] });
+  const dias = Object.keys(DIAS) as IdDia[];
+  const cargaAltaLumbar = BIBLIOTECA.find((e) => e.cargaAltaPara.includes("lumbar"));
+  if (cargaAltaLumbar === undefined) throw new Error("falta un ejercicio de carga alta lumbar");
+  const bloqueado = "EJ-026";
+
+  it("TST-F4-093 sin `orden` o con el orden identidad, cada día sale idéntico", () => {
+    for (const d of dias) {
+      const sin = armarSesion(d, perfilLumbar, [bloqueado]);
+      expect(armarSesion(d, perfilLumbar, [bloqueado], { orden: (c) => c })).toEqual(sin);
+      expect(armarSesion(d, perfilLumbar, [bloqueado], { orden: (c) => [...c] })).toEqual(sin);
+    }
+  });
+
+  it("TST-F4-096 un `orden` tramposo (mete un id de carga alta o bloqueado, repite o saca uno) se ignora y queda el orden de la tabla", () => {
+    const trampas: ((c: readonly string[]) => readonly string[])[] = [
+      (c) => [cargaAltaLumbar.id, ...c.slice(1)],
+      (c) => [bloqueado, ...c.slice(1)],
+      (c) => [cargaAltaLumbar.id, ...c],
+      (c) => [...c.slice(1), bloqueado],
+      (c) => (c.length > 1 ? [c[1] ?? "", c[1] ?? "", ...c.slice(2)] : c),
+      (c) => c.slice(1),
+      () => [],
+      // Cambian en el lugar el arreglo que reciben y lo devuelven: no tienen que pasar por permutación.
+      (c) => {
+        (c as string[])[0] = cargaAltaLumbar.id;
+        return c;
+      },
+      (c) => {
+        (c as string[]).unshift(bloqueado);
+        (c as string[]).pop();
+        return c;
+      },
+      (c) => {
+        if (c.length > 1) (c as string[])[1] = c[0] ?? "";
+        return c;
+      },
+    ];
+    for (const d of dias) {
+      const sin = armarSesion(d, perfilLumbar, [bloqueado]);
+      for (const orden of trampas) {
+        const con = armarSesion(d, perfilLumbar, [bloqueado], { orden });
+        expect(con).toEqual(sin);
+        const idsDia = con.ejercicios.map((e) => e.ejercicioId);
+        expect(idsDia).not.toContain(cargaAltaLumbar.id);
+        expect(idsDia).not.toContain(bloqueado);
+      }
+    }
+  });
+
+  it("TST-F4-096 un `orden` que invierte los candidatos solo cambia la elección entre los que la persona puede hacer", () => {
+    for (const d of dias) {
+      const con = armarSesion(d, perfilLumbar, [bloqueado], { orden: (c) => [...c].reverse() });
+      const idsDia = con.ejercicios.map((e) => e.ejercicioId);
+      for (const id of idsDia) expect(proponible(ficha(id), perfilLumbar, [bloqueado])).toBe(true);
+      expect(new Set(idsDia).size).toBe(idsDia.length);
+      expect(con.omitidos).toEqual([]);
+      expect(requisitosFaltantes(d, idsDia)).toEqual([]);
+      for (const e of con.ejercicios) expect(e.series).toBe(3);
+    }
+  });
+
+  it("TST-F4-096 `orden` recibe solo candidatos que la persona puede hacer", () => {
+    const vistos: string[] = [];
+    for (const d of dias)
+      armarSesion(d, perfilLumbar, [bloqueado], {
+        orden: (c) => {
+          vistos.push(...c);
+          return c;
+        },
+      });
+    expect(vistos.length).toBeGreaterThan(0);
+    for (const id of vistos) expect(proponible(ficha(id), perfilLumbar, [bloqueado])).toBe(true);
   });
 });
