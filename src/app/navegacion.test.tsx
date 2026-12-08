@@ -1,3 +1,4 @@
+// REQ-F1-10 · TST-F1-040 · TASK-D4-46
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10
 // REQ-F1-10 · TST-F1-027 · TST-F1-040 · TASK-D4-02 · TASK-D4-23 · TASK-F7-03 · DES-D4-03 · DES-D4-15
 // @vitest-environment jsdom
@@ -73,14 +74,16 @@ describe("navegación inferior (DES-D4-03)", () => {
     expect(within(barraPlan).getByRole("link", { name: "Plan" })).not.toHaveAttribute("aria-current");
   });
 
-  it("TST-F1-040 las dos barras de secciones: botones centrados, 8 px entre ellos, sin partir palabras, 44 px y a la fila siguiente si no entran", () => {
+  it("TST-F1-040 las dos barras de secciones: botones centrados, 8 px entre ellos, sin partir palabras, 44 px y en 2 × 2 si son 4", () => {
     const barra = css.match(/\.secciones\s*\{([^}]*)\}/)?.[1] ?? "";
     const link = css.match(/\.secciones a\s*\{([^}]*)\}/)?.[1] ?? "";
-    expect(barra).toMatch(/display:\s*flex/);
-    expect(barra).toMatch(/flex-wrap:\s*wrap/);
-    expect(barra).toMatch(/justify-content:\s*center/);
-    expect(barra).toMatch(/gap:\s*8px/);
-    expect(link).toMatch(/flex:\s*1 1 auto/);
+    // DES-D4-33: grilla de columnas parejas con la separación común del tema (8 px); con 4 secciones, 2 × 2.
+    expect(barra).toMatch(/display:\s*grid/);
+    expect(barra).toMatch(/grid-auto-columns:\s*minmax\(max-content,\s*1fr\)/);
+    expect(barra).toMatch(/gap:\s*var\(--espacio-botones\)/);
+    expect(css).toMatch(/--espacio-botones:\s*8px/);
+    const cuatro = css.match(/\.secciones:has\(> a:nth-child\(4\)\)\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(cuatro).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
     expect(link).not.toMatch(/overflow-wrap:\s*anywhere/);
     expect(link).not.toMatch(/min-width:\s*0/);
     expect(link).toMatch(/justify-content:\s*center/);

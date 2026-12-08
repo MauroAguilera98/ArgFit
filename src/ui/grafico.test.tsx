@@ -1,3 +1,4 @@
+// REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-04 · REQ-F10-05 · REQ-F10-06 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-007 · TST-F10-009 · TST-F10-010 · TST-F10-011 · TST-F10-012 · TASK-F10-01 · TASK-F10-02
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -124,6 +125,7 @@ describe("pantalla de evolución (REQ-F10-01)", () => {
   it("TST-F10-001 4 tests de movilidad se ven como 4 puntos con su tabla de fechas", () => {
     const puntajes = [fila("2026-09-02", 45), fila("2026-10-02", 50), fila("2026-11-02", 55), fila("2026-12-01", 61)];
     render(<Evolucion datos={{ ...base, puntajes }} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Movilidad/ }));
     const seccion = screen.getByRole("region", { name: "Movilidad" });
     expect(seccion.querySelectorAll("circle")).toHaveLength(4);
     fireEvent.click(within(seccion).getByRole("button", { name: "Ver como tabla" }));
@@ -132,10 +134,44 @@ describe("pantalla de evolución (REQ-F10-01)", () => {
 
   it("TST-F10-002 sin ningún test de postura dice 'todavía no hay medidas' con acceso al chequeo, sin gráfico", () => {
     render(<Evolucion datos={base} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Postura/ }));
     const seccion = screen.getByRole("region", { name: "Postura" });
     expect(seccion).toHaveTextContent("Todavía no hay medidas");
     expect(within(seccion).getByRole("link")).toHaveAttribute("href", "/evaluacion/postura");
     expect(seccion.querySelector("svg")).toBeNull();
+  });
+
+  it("TST-F10-028 los atributos arrancan cerrados con su último puntaje en el encabezado y se abren y cierran con un toque", () => {
+    const puntajes = [fila("2026-11-02", 55), fila("2026-12-01", 61)];
+    render(<Evolucion datos={{ ...base, puntajes }} />);
+    const encabezados = ["Fuerza", "Movilidad", "Postura", "Resistencia", "Disciplina"].map((n) =>
+      screen.getByRole("button", { name: new RegExp(`^${n} `) }),
+    );
+    for (const b of encabezados) expect(b).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("region", { name: "Movilidad" })).toBeNull();
+    expect(document.querySelector("svg circle")).toBeNull();
+    const movilidad = screen.getByRole("button", { name: /^Movilidad/ });
+    expect(movilidad).toHaveAccessibleName(/^Movilidad · 61 · rango [EDCBAS]$/);
+    fireEvent.click(movilidad);
+    expect(movilidad).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("region", { name: "Movilidad" }).querySelectorAll("circle")).toHaveLength(2);
+    fireEvent.click(movilidad);
+    expect(movilidad).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("region", { name: "Movilidad" })).toBeNull();
+  });
+
+  it("TST-F10-029 sin medidas el encabezado dice 'sin medidas' y abrir un atributo no abre los otros", () => {
+    render(<Evolucion datos={base} />);
+    const fuerza = screen.getByRole("button", { name: /^Fuerza/ });
+    expect(fuerza).toHaveAccessibleName("Fuerza · sin medidas");
+    fireEvent.click(fuerza);
+    const seccion = screen.getByRole("region", { name: "Fuerza" });
+    expect(seccion).toHaveTextContent("Todavía no hay medidas de fuerza");
+    expect(within(seccion).getByRole("link")).toHaveAttribute("href", "/evaluacion/fuerza");
+    for (const n of ["Movilidad", "Postura", "Resistencia", "Disciplina"]) {
+      expect(screen.getByRole("button", { name: new RegExp(`^${n} `) })).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByRole("region", { name: n })).toBeNull();
+    }
   });
 
   it("TST-F10-003 al tocar un mes se ven las zonas con su diferencia contra el mes anterior", () => {

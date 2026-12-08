@@ -1,8 +1,10 @@
+// REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07 · REQ-F1-10 · TST-F1-069 · TASK-D4-46
 // REQ-F10-07 · TST-F10-013 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-005 · TST-F10-007 · TASK-F10-01
 // Pantalla de evolución (DES-F10-01): un gráfico por atributo, el test de movilidad por mes, la carga por ejercicio y la XP por
 // semana. Solo lee: los puntos salen de las funciones de `domain/evolucion.ts`. Sin datos en el rango dice qué hace falta.
-import { useState } from "react";
+// Cada atributo es un panel plegable (DES-F10-06): cerrado al entrar, con el último puntaje y el rango en el encabezado.
+import { useId, useState } from "react";
 import { Link } from "wouter";
 import { nombreDe } from "../../catalogo/biblioteca";
 import {
@@ -25,6 +27,7 @@ import type {
 } from "../../domain/tipos";
 import type { HechosXp } from "../../domain/xp";
 import { Grafico } from "../../ui/Grafico";
+import { IconoChevronAbajo } from "../../ui/Iconos";
 import { boton, campo, lista, pantalla } from "../estilos";
 import { ResumenEvolucion } from "./ResumenEvolucion";
 
@@ -80,6 +83,8 @@ const enlace = { display: "inline-block", minHeight: 44, lineHeight: "44px" } as
 
 export function Evolucion({ datos }: { datos: DatosEvolucion }) {
   const [vista, setVista] = useState<Vista>("atributos");
+  // [SUPUESTO] DES-F10-06: todos los atributos arrancan cerrados; abrirlos es solo de la pantalla y no se guarda.
+  const [abiertos, setAbiertos] = useState<readonly Atributo[]>([]);
   const [rango, setRango] = useState<RangoFechas>("6m");
   const [mes, setMes] = useState<string | null>(null);
   const ejercicios = [...new Set(datos.series.filter((s) => !s.calentamiento).map((s) => s.ejercicioId))].sort();
@@ -102,7 +107,7 @@ export function Evolucion({ datos }: { datos: DatosEvolucion }) {
         }}
       />
       <h2>Tus gráficos</h2>
-      <nav aria-label="Qué ver" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <nav aria-label="Qué ver" className="fila-botones">
         {VISTAS.map((v) => (
           <button key={v.id} type="button" style={boton} aria-pressed={vista === v.id} onClick={() => setVista(v.id)}>
             {v.nombre}
@@ -123,36 +128,17 @@ export function Evolucion({ datos }: { datos: DatosEvolucion }) {
       </p>
 
       {vista === "atributos" &&
-        ATRIBUTOS_ORDEN.map((a) => {
-          const s = serieAtributo(datos.puntajes, a, rango, ahoraEf);
-          const nombre = NOMBRE_ATRIBUTO[a];
-          const primero = s.puntos[0];
-          const ultimo = s.puntos[s.puntos.length - 1];
-          if (primero === undefined || ultimo === undefined) {
-            return (
-              <section key={a} aria-label={nombre}>
-                <h2>{nombre}</h2>
-                <p>{FALTA[a].texto}</p>
-                <Link href={FALTA[a].ruta} style={enlace}>
-                  {FALTA[a].enlace}
-                </Link>
-              </section>
-            );
-          }
-          return (
-            <section key={a} aria-label={nombre}>
-              <h2>{nombre}</h2>
-              <Grafico
-                titulo={nombre}
-                tipo="linea"
-                puntos={s.puntos.map((p) => ({ ...p }))}
-                lineas={s.lineas.map((l) => ({ valor: l.desde, nombre: l.rango }))}
-                resumen={`${nombre}: de ${primero.valor} a ${ultimo.valor} en ${RANGOS_FECHAS.find((r) => r.id === rango)?.nombre.toLowerCase()}, rango ${s.rango}`}
-                columnaValor="Puntaje"
-              />
-            </section>
-          );
-        })}
+        ATRIBUTOS_ORDEN.map((a) => (
+          <PanelAtributo
+            key={a}
+            atributo={a}
+            puntajes={datos.puntajes}
+            rango={rango}
+            ahoraEf={ahoraEf}
+            abierto={abiertos.includes(a)}
+            alternar={() => setAbiertos((xs) => (xs.includes(a) ? xs.filter((x) => x !== a) : [...xs, a]))}
+          />
+        ))}
 
       {vista === "tests" &&
         (() => {
@@ -300,5 +286,64 @@ export function Evolucion({ datos }: { datos: DatosEvolucion }) {
           );
         })()}
     </main>
+  );
+}
+
+type PropsPanel = {
+  atributo: Atributo;
+  puntajes: readonly PuntajeMedido[];
+  rango: RangoFechas;
+  ahoraEf: number;
+  abierto: boolean;
+  alternar: () => void;
+};
+
+/** Un atributo plegable (REQ-F10-13): el encabezado dice el último puntaje y el rango; el gráfico se arma al abrirlo. */
+function PanelAtributo({ atributo, puntajes, rango, ahoraEf, abierto, alternar }: PropsPanel) {
+  const idBoton = useId();
+  const idPanel = useId();
+  const s = serieAtributo(puntajes, atributo, rango, ahoraEf);
+  const nombre = NOMBRE_ATRIBUTO[atributo];
+  const primero = s.puntos[0];
+  const ultimo = s.puntos[s.puntos.length - 1];
+  const estado = ultimo === undefined ? "sin medidas" : `${ultimo.valor} · rango ${s.rango}`;
+  return (
+    <div className="panel-plegable panel-atributo">
+      <h3>
+        <button
+          type="button"
+          id={idBoton}
+          className="panel-encabezado"
+          aria-expanded={abierto}
+          aria-controls={idPanel}
+          onClick={alternar}
+        >
+          <span>
+            {nombre} <span className="panel-atributo-estado">· {estado}</span>
+          </span>
+          <IconoChevronAbajo />
+        </button>
+      </h3>
+      <section id={idPanel} aria-label={nombre} hidden={!abierto} className="panel-cuerpo">
+        {abierto &&
+          (primero === undefined || ultimo === undefined ? (
+            <>
+              <p>{FALTA[atributo].texto}</p>
+              <Link href={FALTA[atributo].ruta} style={enlace}>
+                {FALTA[atributo].enlace}
+              </Link>
+            </>
+          ) : (
+            <Grafico
+              titulo={nombre}
+              tipo="linea"
+              puntos={s.puntos.map((p) => ({ ...p }))}
+              lineas={s.lineas.map((l) => ({ valor: l.desde, nombre: l.rango }))}
+              resumen={`${nombre}: de ${primero.valor} a ${ultimo.valor} en ${RANGOS_FECHAS.find((r) => r.id === rango)?.nombre.toLowerCase()}, rango ${s.rango}`}
+              columnaValor="Puntaje"
+            />
+          ))}
+      </section>
+    </div>
   );
 }

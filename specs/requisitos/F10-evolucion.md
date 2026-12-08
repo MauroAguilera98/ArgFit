@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F10 · Evolución (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F10, P5, P6, PAR-67). Toma como referencia la vista de historial mensual del test que pasó Mauro, sin copiar su diseño ni sus textos.
 
-Changelog: 0.5.0 (2026-12-07) Reforma 3 de la propuesta de interfaz: REQ-F10-12, mapa del cuerpo con lo trabajado (TST-F10-026 y 027). 0.4.0 (2026-12-07) Reforma 7 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F10-11, constancia de un vistazo (TST-F10-024 y 025). 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-08) Pedido de Mauro (Evolución: "hace desplegables cada uno de los atributos para que ocupe menos espacio"): REQ-F10-13, atributos plegables (TST-F10-028 y 029). 0.5.0 (2026-12-07) Reforma 3 de la propuesta de interfaz: REQ-F10-12, mapa del cuerpo con lo trabajado (TST-F10-026 y 027). 0.4.0 (2026-12-07) Reforma 7 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F10-11, constancia de un vistazo (TST-F10-024 y 025). 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -210,6 +210,23 @@ Dado un período con series solo de movilidad o de un ejercicio propio
 Cuando la persona abre Evolución
 Entonces no ve la figura del cuerpo y sí las barras
 Y con series en el cuerpo, la figura no dice qué entrenar, ni "descansado", "recuperado" o "te falta"
+
+### REQ-F10-13 · Atributos plegables · Should
+
+EL SISTEMA DEBE mostrar cada atributo de la vista "Atributos" de Evolución como un panel plegable, uno debajo del otro: el encabezado dice el nombre del atributo y, en texto, el último puntaje con su rango en el período elegido o "sin medidas"; al tocarlo se abre y muestra el gráfico de REQ-F10-01 o el mensaje de qué hace falta, y al tocarlo otra vez se cierra. Abrir un atributo NO DEBE abrir ni cerrar los otros; abrir o cerrar es solo de la pantalla y no cambia ningún dato. El encabezado tiene 44 px o más de alto y le dice al lector de pantalla si está abierto o cerrado (REQ-F10-05). `[SUPUESTO: todos arrancan cerrados al entrar a Evolución y no se recuerda cuáles estaban abiertos; lo confirma Mauro al verlo.]`
+
+#### TST-F10-028 · feliz
+Dado 2 tests de movilidad en el período, el último con 61 puntos
+Cuando la persona abre Evolución
+Entonces ve los 5 atributos cerrados, sin gráfico, y el encabezado de Movilidad dice "61" y su rango
+Y al tocar Movilidad ve su gráfico con 2 puntos
+Y al tocarlo otra vez se cierra
+
+#### TST-F10-029 · negativo
+Dado que no hay ninguna medida
+Cuando la persona abre Fuerza
+Entonces el encabezado dice "sin medidas" y el panel muestra el acceso a las marcas de fuerza
+Y los otros 4 atributos siguen cerrados
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 
