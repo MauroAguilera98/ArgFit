@@ -1,4 +1,4 @@
-// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13
+// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
 // declaradas (D38), alternativa por dolor y los servicios reales de la pantalla al terminar.
@@ -12,6 +12,7 @@ import { CONDICIONES } from "../catalogo/condiciones";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { Candado } from "../data/candado";
 import type { EstadoInicio } from "../data/inicio";
+import { cancelarDescarga, empezarDescarga } from "../data/progreso";
 import { guardarRutina } from "../data/rutinas";
 import { idDeSerie } from "../data/series";
 import { editarSesion, empezarSesion } from "../data/sesiones";
@@ -19,6 +20,7 @@ import { HORA_DE_CORTE } from "../domain/tiempo";
 import type { Ejercicio, Serie, Sesion } from "../domain/tipos";
 import { Sesion as PantallaSesion } from "../features/sesion/Sesion";
 import {
+  AVISO_DESCARGA_CAMBIO,
   alternativaDe,
   armarFichas,
   conHistoria,
@@ -1061,5 +1063,147 @@ describe("series de aproximación en la sesión real (REQ-F5-23, DES-F5-05)", ()
     await screen.findByRole("button", { name: "Hecha" });
     if (ve) expect(apartado()).not.toBeNull();
     else expect(apartado()).toBeNull();
+  });
+});
+
+describe("sesión de una semana de descarga (REQ-F6-17, PAR-78)", () => {
+  const estado = (): EstadoInicio => ({
+    aviso: null,
+    perfil: perfil(),
+    aptitudes: [{ id: "apt-1", fecha: HOY, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+  const seriesDeLaPrevia = () =>
+    screen
+      .getAllByRole("listitem")
+      .map((li) => li.textContent?.match(/· (\d+) × 8 a 12/)?.[1])
+      .filter((x) => x !== undefined);
+
+  it("TST-F6-061 en descarga la sesión de hoy va con 2 series donde la rutina tiene 3, y la foto del plan las guarda así", async () => {
+    await conRutinaDeHoy();
+    await empezarDescarga(db, base.generacion, Date.now());
+    render(<SesionRuta base={base} estado={estado()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+    await screen.findByRole("heading", { name: "Sesión de fuerza" });
+    const [sesion] = await db.sesiones.toArray();
+    expect(sesion?.fotoPlan.map((f) => f.series)).toEqual([2, 2, 2, 2, 2]);
+    expect(sesion?.fotoPlan.map((f) => [f.repsMin, f.repsMax])).toEqual(Array(5).fill([8, 12]));
+    // La sesión queda marcada como de descarga: no habilita una suba ni es mala sesión (DES-D3-09).
+    expect(sesion?.descarga).toBe(true);
+    // La rutina guardada no cambió.
+    const version = await db.versionesRutina.get("v1");
+    expect(version?.dias[0]?.ejercicios.map((e) => e.series)).toEqual([3, 3, 3, 3, 3]);
+  });
+
+  it("TST-F6-063 cancelada la descarga, la previa vuelve a las series de la rutina", async () => {
+    await conRutinaDeHoy();
+    await empezarDescarga(db, base.generacion, Date.now());
+    const { unmount } = render(<SesionRuta base={base} estado={estado()} />);
+    await screen.findByRole("button", { name: "Empezar" });
+    expect(screen.getByText(/Semana de descarga/)).toBeInTheDocument();
+    expect(seriesDeLaPrevia()).toEqual(["2", "2", "2", "2", "2"]);
+    unmount();
+    await cancelarDescarga(db, base.generacion, Date.now());
+    render(<SesionRuta base={base} estado={estado()} />);
+    await screen.findByRole("button", { name: "Empezar" });
+    expect(screen.queryByText(/Semana de descarga/)).toBeNull();
+    expect(seriesDeLaPrevia()).toEqual(["3", "3", "3", "3", "3"]);
+  });
+
+  it("TST-F6-062 si otra pestaña cancela la descarga con la previa abierta, Empezar no crea la sesión reducida y la rearma", async () => {
+    await conRutinaDeHoy();
+    await empezarDescarga(db, base.generacion, Date.now());
+    render(<SesionRuta base={base} estado={estado()} />);
+    await screen.findByRole("button", { name: "Empezar" });
+    expect(seriesDeLaPrevia()).toEqual(["2", "2", "2", "2", "2"]);
+    // La otra pestaña cancela (todavía no hay sesión).
+    await cancelarDescarga(db, base.generacion, Date.now());
+    fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+    expect(await screen.findByText(AVISO_DESCARGA_CAMBIO)).toBeInTheDocument();
+    await waitFor(() => expect(seriesDeLaPrevia()).toEqual(["3", "3", "3", "3", "3"]));
+    expect(await db.sesiones.count()).toBe(0);
+    expect(screen.queryByText(/Semana de descarga/)).toBeNull();
+    // Con la previa rearmada, empieza una sesión normal, sin la marca.
+    fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+    await screen.findByRole("heading", { name: "Sesión de fuerza" });
+    const [sesion] = await db.sesiones.toArray();
+    expect(sesion?.fotoPlan.map((f) => f.series)).toEqual([3, 3, 3, 3, 3]);
+    expect(sesion?.descarga).toBeUndefined();
+  });
+
+  it("TST-F6-062 al terminar una sesión de descarga, las próximas cargas del resumen no suben mientras siga la semana de descarga", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: HOY + 3_600_000 });
+    // Press al tope del rango la semana pasada (3 × 10 con RIR 3, 80 kg): sin descarga, la próxima subiría.
+    const tope = { ejercicioId: PRESS.id };
+    await sesionPasada("antes", 5, [tope, tope, tope]);
+    const entorno = { perfil: perfil(), aptitudes: [] };
+    const sinDescarga = armarFichas(
+      await conHistoria(db, await leerEntorno(db, HOY), [PRESS.id]),
+      entorno,
+      [item(PRESS.id)],
+      HOY,
+    );
+    expect(sinDescarga[0]?.sugerencia.carga).toBeGreaterThan(8000);
+    await empezarDescarga(db, base.generacion, HOY);
+    let dueno = true;
+    const c: Candado = {
+      tomar: async () => true,
+      seguirAqui: async () => true,
+      soltar: vi.fn(() => {
+        dueno = false;
+      }),
+      esDueno: () => dueno,
+      estado: () => (dueno ? "dueno" : "libre"),
+      alCambiar: () => () => undefined,
+      cerrar: () => undefined,
+    };
+    const ctx = { db, generacion: base.generacion, candado: c };
+    const { sesion } = await empezarSesion(ctx, {
+      id: "ses-desc",
+      tipo: "fuerza",
+      ahora: HOY,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 2, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+      descarga: true,
+    });
+    expect(sesion.descarga).toBe(true);
+    const servicios = crearServiciosSesion({
+      base,
+      candado: c,
+      entorno,
+      sesion,
+      plan: [{ ...item(PRESS.id), series: 2 }],
+      ejercicios: (await leerEntorno(db, HOY)).fichas,
+      alDeclarar: async () => undefined,
+    });
+    for (const n of [1, 2]) {
+      await servicios.guardar(
+        {
+          id: idDeSerie("ses-desc", 0, PRESS.id, n),
+          sesionId: "ses-desc",
+          ejercicioId: PRESS.id,
+          diaLogico: sesion.diaLogico,
+          carga: 8000,
+          cargaIngresada: 80,
+          unidad: "kg",
+          reps: 10,
+          segundos: null,
+          rir: 3,
+          calentamiento: false,
+          dolor: 0,
+          punzante: false,
+          zonaDolor: null,
+          confirmadaEn: HOY + n * 60_000,
+        },
+        false,
+      );
+    }
+    const resumen = await servicios.terminar();
+    expect((await db.sesiones.get("ses-desc"))?.estado).toBe("completa");
+    expect(resumen.proximas.map((p) => p.carga)).toEqual(["80 kg"]);
+    expect(resumen.proximas[0]?.explicacion).toContain("semana de descarga");
   });
 });

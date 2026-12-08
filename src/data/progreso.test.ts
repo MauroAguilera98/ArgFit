@@ -1,4 +1,4 @@
-// REQ-F11-02 · REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F7-031 · TST-F11-002 · TST-F11-003 · TST-F5-017 · TST-F8-017 · TST-F8-028 · TST-F8-029 · REQ-F8-06 · TASK-D3-11 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
+// REQ-F11-02 · REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F7-031 · TST-F11-002 · TST-F11-003 · TST-F5-017 · TST-F8-017 · TST-F8-028 · TST-F8-029 · REQ-F8-06 · TASK-D3-11 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
@@ -9,12 +9,17 @@ import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
 import { armarArchivo, leerDatosParaExportar } from "./exportar";
 import {
   asegurarMisionesDelDia,
+  cancelarDescarga,
   cerrarAvisos,
+  ErrorDescarga,
+  empezarDescarga,
   guardarChequeoDescanso,
   guardarPausa,
   leerAvisos,
+  leerDescargas,
   leerHechos,
   MOTIVO_CAMBIO_DE_SEMANA,
+  MOTIVO_DESCARGA_CON_SESION,
   marcarMision,
   terminarPausa,
 } from "./progreso";
@@ -408,5 +413,127 @@ describe("terminar una pausa (REQ-F8-06, D97)", () => {
     await terminarPausa(db, generacion, "v", MARTES);
     await terminarPausa(db, generacion, "no-existe", MARTES);
     expect(await db.pausas.toArray()).toEqual([vieja]);
+  });
+});
+
+describe("semana de descarga guardada (REQ-F6-17, DES-D3-09)", () => {
+  it("TST-F6-061 empezarla guarda el lunes de la semana actual en meta, una sola vez, y viaja en el respaldo", async () => {
+    await empezarDescarga(db, generacion, MARTES);
+    await empezarDescarga(db, generacion, MARTES);
+    expect(await leerDescargas(db)).toEqual(["2026-11-30"]);
+    expect((await leerHechos(db)).descargas).toEqual(["2026-11-30"]);
+    const archivo = armarArchivo(await leerDatosParaExportar(db), local(2026, 12, 1, 9));
+    const meta = archivo.datos.meta as { clave: string; valor: unknown }[];
+    expect(meta.find((f) => f.clave === "descargas")?.valor).toEqual(["2026-11-30"]);
+  });
+
+  it("TST-F6-063 cancelarla la saca y la sesión vuelve a las series de la rutina; una descarga pasada no se toca", async () => {
+    await db.meta.put({ clave: "descargas", valor: ["2026-11-02"] });
+    await empezarDescarga(db, generacion, MARTES);
+    expect(await leerDescargas(db)).toEqual(["2026-11-02", "2026-11-30"]);
+    await cancelarDescarga(db, generacion, MARTES);
+    expect(await leerDescargas(db)).toEqual(["2026-11-02"]);
+    // Cancelar sin descarga en la semana actual no cambia nada.
+    await cancelarDescarga(db, generacion, MARTES);
+    expect(await leerDescargas(db)).toEqual(["2026-11-02"]);
+  });
+
+  it("TST-F6-063 con una sesión de fuerza ya hecha en la descarga no se cancela (sus series reducidas no deben subir)", async () => {
+    await empezarDescarga(db, generacion, MARTES);
+    await sesionHecha(MARTES);
+    await expect(cancelarDescarga(db, generacion, MARTES + 3_600_000)).rejects.toMatchObject({
+      name: "ErrorDescarga",
+      motivo: MOTIVO_DESCARGA_CON_SESION,
+    });
+    expect(await leerDescargas(db)).toEqual(["2026-11-30"]);
+  });
+
+  it("TST-F6-063 si la semana cambió con la pantalla abierta, no se empieza ni se cancela nada", async () => {
+    const lunesSiguiente = local(2026, 12, 7, 9);
+    await expect(empezarDescarga(db, generacion, lunesSiguiente, "2026-11-30")).rejects.toBeInstanceOf(ErrorDescarga);
+    expect(await leerDescargas(db)).toEqual([]);
+    await empezarDescarga(db, generacion, MARTES, "2026-11-30");
+    await expect(cancelarDescarga(db, generacion, lunesSiguiente, "2026-11-30")).rejects.toMatchObject({
+      motivo: MOTIVO_CAMBIO_DE_SEMANA,
+    });
+    expect(await leerDescargas(db)).toEqual(["2026-11-30"]);
+  });
+
+  const datosFuerza = (id: string, ahora: number, descarga?: boolean) => ({
+    id,
+    tipo: "fuerza" as const,
+    ahora,
+    versionRutinaId: "v",
+    diaDeRutina: 0,
+    fotoPlan: [{ ejercicioId: "EJ-001", series: descarga === true ? 2 : 3, repsMin: 6, repsMax: 10 }],
+    chequeoZonas: [],
+    ...(descarga === undefined ? {} : { descarga }),
+  });
+
+  it("TST-F6-062 la sesión empezada con la foto de la descarga queda marcada; una normal, no", async () => {
+    await empezarDescarga(db, generacion, MARTES);
+    const r = await empezarSesion(ctx, datosFuerza("d", MARTES, true));
+    expect(r.sesion.descarga).toBe(true);
+    expect((await db.sesiones.get("d"))?.descarga).toBe(true);
+    await terminarSesion(ctx, "d", MARTES + 3_600_000, "incompleta");
+    // La semana siguiente es normal: sin la marca.
+    const lunes = local(2026, 12, 7, 9);
+    const n = await empezarSesion(ctx, datosFuerza("n", lunes, false));
+    expect(n.sesion.descarga).toBeUndefined();
+    expect("descarga" in ((await db.sesiones.get("n")) ?? {})).toBe(false);
+  });
+
+  it("TST-F6-062 una previa armada el domingo de la descarga y empezada el lunes después de las 04:00 no se empieza", async () => {
+    const domingo = local(2026, 12, 6, 23);
+    await empezarDescarga(db, generacion, domingo);
+    const lunes = local(2026, 12, 7, 4, 30);
+    await expect(empezarSesion(ctx, datosFuerza("d", lunes, true))).rejects.toMatchObject({
+      name: "ErrorSesion",
+      codigo: "ARGFIT-D2-SESION-DESCARGA",
+    });
+    expect(await db.sesiones.count()).toBe(0);
+    // Rearmada con la semana nueva (normal), sí empieza, sin la marca.
+    const r = await empezarSesion(ctx, datosFuerza("d", lunes, false));
+    expect(r.creada).toBe(true);
+    expect(r.sesion.descarga).toBeUndefined();
+  });
+
+  it("TST-F6-062 si otra pestaña cancela la descarga después de armar la previa, no se empieza; y al revés tampoco", async () => {
+    await empezarDescarga(db, generacion, MARTES);
+    // Pestaña A armó la previa en descarga; pestaña B cancela (todavía no hay sesión).
+    await cancelarDescarga(db, generacion, MARTES + 60_000);
+    await expect(empezarSesion(ctx, datosFuerza("a", MARTES + 120_000, true))).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-SESION-DESCARGA",
+    });
+    // Previa normal y la descarga empezó en otra pestaña: tampoco (la foto tiene todas las series).
+    await empezarDescarga(db, generacion, MARTES + 180_000);
+    await expect(empezarSesion(ctx, datosFuerza("a", MARTES + 240_000, false))).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-SESION-DESCARGA",
+    });
+    expect(await db.sesiones.count()).toBe(0);
+  });
+
+  it("TST-F6-063 con el reloj atrasado la sesión va a la semana de la hora efectiva: queda marcada y bloquea cancelar", async () => {
+    // La app ya vio el martes 1/12; el reloj vuelve al domingo 29/11 (la semana anterior).
+    await db.meta.put({ clave: "maxAhora", valor: MARTES });
+    await empezarDescarga(db, generacion, MARTES);
+    const atrasado = local(2026, 11, 29, 10);
+    const r = await empezarSesion(ctx, datosFuerza("d", atrasado, true));
+    expect(r.sesion.diaLogico).toBe("2026-12-01");
+    expect(r.sesion.inicio).toBe(atrasado);
+    expect(r.sesion.descarga).toBe(true);
+    await expect(cancelarDescarga(db, generacion, MARTES)).rejects.toMatchObject({
+      motivo: MOTIVO_DESCARGA_CON_SESION,
+    });
+  });
+
+  it("TST-F6-062 con el reloj atrasado, una sesión de fuerza normal (descarga: false) queda con el día del dispositivo", async () => {
+    // La app ya vio el martes 1/12, sin descarga; el reloj vuelve al domingo 29/11.
+    await db.meta.put({ clave: "maxAhora", valor: MARTES });
+    const atrasado = local(2026, 11, 29, 10);
+    const r = await empezarSesion(ctx, datosFuerza("n", atrasado, false));
+    expect(r.creada).toBe(true);
+    expect(r.sesion.diaLogico).toBe("2026-11-29");
+    expect(r.sesion.descarga).toBeUndefined();
   });
 });

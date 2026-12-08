@@ -1,9 +1,10 @@
-// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07
+// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
 import { ZONAS_MOVILIDAD } from "../domain/atributos";
 import { CONFIRMACION_CALENTAMIENTO_ACEPTADO, CONFIRMACION_CALENTAMIENTO_RECHAZADO } from "../domain/calentamiento";
+import { descargasDe, descargasValidas } from "../domain/descarga";
 import { esIdMision } from "../domain/misiones";
 import { ZONA_CODO_MUNECA_ANTERIOR, ZONA_OTRA } from "../domain/progresion/zonas";
 import {
@@ -18,6 +19,7 @@ import {
   ZONA_NINGUNA,
 } from "../domain/puedeEntrenar";
 import { reconstruirPuntajes } from "../domain/puntajes";
+import { semanaDe } from "../domain/tiempo";
 import type { Atributo, Serie } from "../domain/tipos";
 import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
 import { dolorValido, motivosInvalidos } from "../domain/validacion";
@@ -191,6 +193,8 @@ const FORMA_V2: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     chequeoZonas: listaDe(texto),
     cerradaSola: booleano,
     cargadaDespues: booleano,
+    // REQ-F6-17: la marca de una sesión de descarga. Otra cosa que no sea un booleano rechaza el archivo entero.
+    descarga: opcional(booleano),
   },
   series: {
     id: texto,
@@ -363,6 +367,10 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
     }
     if (!esObjeto(v) || !diaValido(v.diaLogico)) rango("meta", "chequeoDescanso", "diaLogico");
   }
+  // REQ-F6-17: las semanas de descarga son una lista de lunes sin repetir, como la guarda la app. Un dato roto haría que la
+  // progresión ignore sesiones que no son de descarga: se rechaza el archivo entero (D27).
+  const descargas = (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "descargas");
+  if (descargas !== undefined && !descargasValidas(descargas.valor)) rango("meta", "descargas", "valor");
   const lista = esObjeto(inicio) ? inicio.respondidas : undefined;
   const respondidas: unknown[] = Array.isArray(lista) ? lista : [];
   // Preguntas del perfil respondidas sin fila de perfil: la app crearía un perfil vacío y lo daría por terminado.
@@ -470,11 +478,15 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
   }
   for (const s of datos.sesiones as {
     id: string;
+    tipo: string;
     inicio: number;
     creadaEn: number;
     fotoPlan: { series: number; repsMin: number; repsMax: number }[];
     chequeoZonas: string[];
+    descarga?: boolean;
   }[]) {
+    // REQ-F6-17: solo una sesión de fuerza puede ser de descarga; la marca en otra es un dato incoherente (D27).
+    if (s.descarga === true && s.tipo !== "fuerza") rango("sesiones", s.id, "descarga");
     // D95: el chequeo es `zona:dolor` por cada zona sensible, como lo guarda la app: zona de la biblioteca, dolor entero
     // de 0 a 10 y cada zona una sola vez. Con otro texto ese dolor no contaría para adaptar el día.
     if (!chequeoValido(s.chequeoZonas, esZona)) rango("sesiones", s.id, "chequeoZonas");
@@ -711,6 +723,20 @@ function recalcularPuntajes(datos: DatosPorTabla, ahoraEf: number): DatosPorTabl
   }
 }
 
+/** `meta.descargas` sin los lunes posteriores a `semanaTope`. Sin la fila, o sin lunes futuros, los datos quedan igual. */
+function sinDescargasFuturas(datos: DatosPorTabla, semanaTope: string): DatosPorTabla {
+  const meta = datos.meta as { clave: string; valor: unknown }[];
+  const fila = meta.find((f) => f.clave === "descargas");
+  if (fila === undefined) return datos;
+  const descargas = descargasDe(fila.valor);
+  const pasadas = descargas.filter((lunes) => lunes <= semanaTope);
+  if (pasadas.length === descargas.length) return datos;
+  return {
+    ...datos,
+    meta: meta.map((f) => (f === fila ? { ...f, valor: pasadas } : f)) as DatosPorTabla["meta"],
+  };
+}
+
 /**
  * Pasos 1 a 4 de DES-D2-04: leer y parsear, validar con el esquema DEL ARCHIVO, migrar en memoria hasta el actual y validar
  * de nuevo con el actual. No toca la base. Lanza `ErrorImportacion` y nada más: sin detalles del texto del archivo.
@@ -756,6 +782,11 @@ export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesP
       throw new ErrorImportacion("ARGFIT-D2-FUTURO", { tabla: h.tabla, id: h.id, campo: h.campo });
     }
   }
+  // DES-D3-09: no hay descargas futuras. Un lunes posterior a la semana de la referencia (sin margen: un domingo no deja
+  // pasar el lunes siguiente) se descarta y el archivo entra igual: con el reloj adelantado, empezar la descarga guarda un
+  // lunes futuro sin dejar un hecho, y ese respaldo se tiene que poder importar (D93). Un lunes mal formado o repetido ya
+  // rechazó el archivo en `validarRangos`.
+  datos = sinDescargasFuturas(datos, semanaDe(referencia));
   const maxAhoraHechos = hechos.reduce((m, h) => Math.max(m, h.instante), 0);
   const generacion = numeroDeMeta(datos, "generacion");
   const sesiones = datos.sesiones as { estado: string }[];

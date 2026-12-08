@@ -1,7 +1,8 @@
-// REQ-F8-02 · REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03
+// REQ-F8-02 · REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03 · REQ-F6-17 · TST-F6-062 · TASK-D3-13
 // Sesiones (DES-D2-02, DES-D1-03, DES-F5-03): empezar sin duplicar, cierre a las 12 h, retomar, editar, borrar en cascada
 // con reescritura de puntajes y cargar una sesión olvidada. Todo pasa por `escribir()`; XP, nivel y racha no se guardan.
-import { diaLogico, diasEntre, horaEfectiva, sumarDias } from "../domain/tiempo";
+import { descargasDe, esSemanaDeDescarga } from "../domain/descarga";
+import { diaLogico, diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import {
   type DiaLogico,
   type EjercicioPlanificado,
@@ -29,7 +30,9 @@ export type CodigoSesion =
   | "ARGFIT-D2-SESION-NO-EXISTE"
   | "ARGFIT-D2-SESION-CERRADA"
   | "ARGFIT-D2-SESION-INVALIDA"
-  | "ARGFIT-D2-FECHA-RANGO";
+  | "ARGFIT-D2-FECHA-RANGO"
+  /** La semana de descarga cambió desde que se armó la previa (REQ-F6-17): la pantalla la vuelve a armar. */
+  | "ARGFIT-D2-SESION-DESCARGA";
 
 /** Error de datos de una sesión. Solo un código (y, en el rango de fechas, los límites válidos): sin datos de salud. */
 export class ErrorSesion extends Error {
@@ -122,6 +125,11 @@ export type DatosSesionNueva = {
   /** La foto del plan: lo que tocaba ese día, con el rango vigente de cada ejercicio (DES-D2-01). */
   fotoPlan: EjercicioPlanificado[];
   chequeoZonas: string[];
+  /**
+   * Solo fuerza (REQ-F6-17): si la foto se armó en una semana de descarga (`true`, con la mitad de las series) o en una
+   * normal (`false`). Se vuelve a mirar dentro de la transacción; si ya no coincide, no se empieza. Sin él, no se mira.
+   */
+  descarga?: boolean;
 };
 
 export type ResultadoEmpezar = {
@@ -141,10 +149,22 @@ export function empezarSesion(c: Contexto, d: DatosSesionNueva): Promise<Resulta
     if (propia !== undefined) return { sesion: propia, creada: false, cerradaPorAbandono };
     const enCurso = (await db.sesiones.where("estado").equals("en curso").toArray())[0];
     if (enCurso !== undefined) return { sesion: enCurso, creada: false, cerradaPorAbandono };
+    // La semana de la descarga se mira con la hora efectiva, la misma con que se guarda (DES-D3-01, DES-D3-09). `inicio`
+    // queda con la hora del dispositivo (las 12 h y el reloj atrasado se miden con ella).
+    const efectiva = horaEfectiva(d.ahora, await maxAhora(db));
+    const enDescarga =
+      d.tipo === "fuerza" && d.descarga !== undefined
+        ? esSemanaDeDescarga(semanaDe(efectiva), descargasDe((await db.meta.get("descargas"))?.valor))
+        : undefined;
+    // REQ-F6-17: la previa se armó en una semana de descarga y ya no lo es (cambió la semana o se canceló en otra pestaña),
+    // o al revés. Con la foto vieja, una sesión reducida contaría como normal: no se empieza y se vuelve a armar.
+    if (enDescarga !== undefined && enDescarga !== d.descarga) throw new ErrorSesion("ARGFIT-D2-SESION-DESCARGA");
     const sesion: Sesion = {
       id: d.id,
       tipo: d.tipo,
-      diaLogico: diaLogico(d.ahora),
+      // Solo una sesión de descarga (pedida y confirmada) usa la hora efectiva para su día lógico: con el reloj atrasado
+      // cae en su semana de descarga. Las demás, también una de fuerza normal, quedan con el día del dispositivo (D120).
+      diaLogico: diaLogico(enDescarga === true ? efectiva : d.ahora),
       inicio: d.ahora,
       fin: null,
       creadaEn: d.ahora,
@@ -156,6 +176,8 @@ export function empezarSesion(c: Contexto, d: DatosSesionNueva): Promise<Resulta
       chequeoZonas: d.chequeoZonas,
       cerradaSola: false,
       cargadaDespues: false,
+      // La marca de la descarga: esta sesión cuenta para la carga, pero no habilita una suba ni es mala sesión (DES-D3-09). Ausente en una sesión normal.
+      ...(enDescarga === true ? { descarga: true } : {}),
     };
     await db.sesiones.put(sesion);
     return { sesion, creada: true, cerradaPorAbandono };

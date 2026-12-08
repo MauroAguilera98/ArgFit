@@ -1,4 +1,4 @@
-// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12
+// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
 import { diasEntre, semanaDe } from "../tiempo";
 import type {
@@ -106,6 +106,8 @@ function cumple(
   max: number,
   rirExigido: number,
 ): boolean {
+  // DES-D3-09 (PAR-78): una sesión marcada como de descarga nunca habilita una suba, aunque haya hecho todo.
+  if (r.sesion.descarga === true) return false;
   if (r.planificadas === null || r.planificadas <= 0 || r.planInvalida || r.plan.length < r.planificadas) return false;
   return r.plan.every((s) => {
     if (s.rir === null || s.rir < rirExigido) return false;
@@ -147,7 +149,15 @@ export function sugerirCarga(
   }
   const estricto = esModoEstricto(ejercicio, contexto, ahora).estricto;
   const topes = estricto ? TOPES.estricto : TOPES.normal;
+  // DES-D3-09 (PAR-78): las sesiones marcadas como de descarga (empezadas con la foto reducida) cuentan como cualquier
+  // otra: dan la base con su carga real, los días entrenados, la referencia semanal y entran en las bajadas y el dolor.
+  // Solo dos excepciones, por la marca de cada sesión y no por la semana: nunca habilitan una suba (`cumple`) y nunca
+  // cuentan como sesión mala (`esMala`). Mientras se registra una sesión de descarga (la en curso) no se sube.
   const { regs, marcadas } = registros(ejercicio, historial);
+  // `contexto.enDescarga`: la semana actual es de descarga aunque no haya una sesión marcada en curso (la previa, o el
+  // resumen al terminar una sesión de descarga): tampoco se sube.
+  const enDescarga =
+    contexto.enDescarga === true || historial.sesiones.some((s) => s.estado === "en curso" && s.descarga === true);
   // Reloj atrasado: `ahora` es anterior al instante de la última sesión (inicio o última serie confirmada).
   let ultimoInstante: number | null = null;
   const verInstante = (t: number) => {
@@ -222,9 +232,11 @@ export function sugerirCarga(
   const diasSinPatron = diasSinOtro === null ? diasSinEjercicio : Math.min(diasSinOtro, diasSinEjercicio);
 
   // Paso 5: bajadas (cada una sobre la base; gana la más baja, sin acumular).
+  // PAR-36: una sesión marcada como de descarga nunca cuenta como mala (DES-D3-09).
+  const esMala = (r: RegistroEjercicio) =>
+    r.sesion.descarga !== true && esMalaSesion(r.trabajo, r.rango?.min ?? null, ejercicio.modo);
   const ultimasDos = regs.slice(-2);
-  const dosMalas =
-    ultimasDos.length === 2 && ultimasDos.every((r) => esMalaSesion(r.trabajo, r.rango?.min ?? null, ejercicio.modo));
+  const dosMalas = ultimasDos.length === 2 && ultimasDos.every(esMala);
   const desbloqueo = contexto.desbloqueos
     .filter((d) => d.ejercicioId === ejercicio.id)
     .reduce<number | null>((m, d) => (m === null || d.fecha > m ? d.fecha : m), null);
@@ -253,8 +265,7 @@ export function sugerirCarga(
         cargaMinima: ejercicio.cargaMinima,
         diasSinEjercicio: sinEjercicioAntes,
         diasSinPatron: sinOtroAntes === null ? sinEjercicioAntes : Math.min(sinOtroAntes, sinEjercicioAntes),
-        dosMalas:
-          dosAntes.length === 2 && dosAntes.every((r) => esMalaSesion(r.trabajo, r.rango?.min ?? null, ejercicio.modo)),
+        dosMalas: dosAntes.length === 2 && dosAntes.every(esMala),
         desbloqueoPendiente: desbloqueoAntes,
       }).filter((b) => b.carga < baseP),
     );
@@ -277,8 +288,9 @@ export function sugerirCarga(
   const alTecho = logrado >= techo || rango.max >= techo;
 
   // Paso 7: progresión. Sube solo con todas las series planificadas hechas, con la carga base, al tope y con el RIR exigido.
-  const subir = cumpleSubida && !frenado && !reloj;
-  if (cumpleSubida && !subir) regla = frenado ? "freno-dolor" : "reloj-atrasado";
+  const subir = cumpleSubida && !frenado && !reloj && !enDescarga;
+  if (cumpleSubida && !subir) regla = frenado ? "freno-dolor" : reloj ? "reloj-atrasado" : "descarga";
+  else if (enDescarga && (regla === "misma-carga" || regla === "sin-plan")) regla = "descarga";
   if (subir) {
     if (base !== null && referencia !== null && ejercicio.paso > 0) {
       const propuesta = base + ejercicio.paso;
@@ -392,6 +404,7 @@ export function sugerirCarga(
       dias: diasSinEjercicio,
       escalon: porcentajePorPausa(diasSinEjercicio, diasSinPatron) < porcentajePorPausa(diasSinEjercicio, null),
       minimo: rango.min,
+      trasDescarga: ultima.sesion.descarga === true,
     }),
     datos: {
       base,
@@ -432,6 +445,8 @@ type DatosTexto = {
   /** La pausa bajó un escalón menos porque el patrón se entrenó con otro ejercicio en los últimos 13 días. */
   escalon: boolean;
   minimo: number;
+  /** La última sesión del ejercicio fue de descarga: no habilita una suba (DES-D3-09). */
+  trasDescarga: boolean;
 };
 
 const pct = (milesimas: number) => String(milesimas / 10).replace(".", ",");
@@ -464,9 +479,13 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
       return `${cargaTxt}misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube.`;
     case "reloj-atrasado":
       return `${cargaTxt}misma carga: la fecha del dispositivo es anterior a tu última sesión; revisá el reloj antes de subir.`;
+    case "descarga":
+      return `${cargaTxt}misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso.`;
     case "sin-plan":
       return `${cargaTxt}misma carga: la última sesión no tenía este ejercicio en el plan, así que no se sube.`;
     default:
+      if (d.trasDescarga)
+        return `${cargaTxt}misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga.`;
       return `${cargaTxt}misma carga: todavía no hiciste las ${d.series} series al tope (${d.max} ${unidad}) con RIR ${d.rir} o más.`;
   }
 }

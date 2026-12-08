@@ -42,7 +42,7 @@ ArgFit exporta todos tus datos en **un solo archivo de texto JSON** (UTF-8). Es 
 
 | Tabla | Clave | Qué guarda |
 |---|---|---|
-| `meta` | `clave` | `esquema`, `maxAhora`, `generacion`, `ultimaExportacion`, `recordatorioExportarHasta`, `inicio`, `ultimoFestejado`, `logrosAvisados`, `retestDescartado`, `posturaSinPelvis` (cada una con su `valor`) |
+| `meta` | `clave` | `esquema`, `maxAhora`, `generacion`, `ultimaExportacion`, `recordatorioExportarHasta`, `inicio`, `ultimoFestejado`, `logrosAvisados`, `retestDescartado`, `descargas` (lista de lunes `AAAA-MM-DD` de las semanas de descarga, sin repetir; al importar, los lunes posteriores a la semana actual se descartan), `posturaSinPelvis` (cada una con su `valor`) |
 | `perfil` | `id` | Aviso aceptado, edad, objetivo, experiencia, lugar, equipo, días y minutos, trabajo sentado, zonas sensibles, sexo, unidades |
 | `aptitud` | `id` | Cada vez que se respondió el cuestionario: 7 respuestas, fecha, visto bueno médico |
 | `confirmaciones` | `id` | Decisiones que cambian reglas (mantener un ejercicio, desbloquear, registrar sobre el tope, sacar una zona) |
@@ -52,7 +52,7 @@ ArgFit exporta todos tus datos en **un solo archivo de texto JSON** (UTF-8). Es 
 | `rutinas` | `id` | Nombre y origen de cada rutina |
 | `versionesRutina` | `id` | Cada versión guardada de una rutina (días y ejercicios) |
 | `plan` | `id` | Qué versión de rutina y qué días rigen desde cada momento |
-| `sesiones` | `id` | Sesiones de fuerza, movilidad y postura, con la foto del plan y su estado (`en curso`, `cargando despues`, `completa`, `incompleta`) |
+| `sesiones` | `id` | Sesiones de fuerza, movilidad y postura, con la foto del plan y su estado (`en curso`, `cargando despues`, `completa`, `incompleta`); una de fuerza empezada en una semana de descarga lleva `descarga: true` (si no, el campo no está; en una sesión que no es de fuerza, el archivo se rechaza) |
 | `series` | `id` | Cada serie registrada: carga, repeticiones o segundos, RIR, dolor, zona del dolor |
 | `tests` | `id` | Tests de movilidad, postura, resistencia y marcas de fuerza; peso corporal |
 | `misionesDia` | `diaLogico` | Las misiones de cada día |

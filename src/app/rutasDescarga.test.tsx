@@ -1,0 +1,139 @@
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13
+// @vitest-environment jsdom
+// La tarjeta de la semana de descarga cableada con una base aislada: la oferta, empezar y cancelar escriben de verdad.
+import "fake-indexeddb/auto";
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { type ArgFitDb, crearDb, leerGeneracion } from "../data/db";
+import { leerDescargas, leerHechos } from "../data/progreso";
+import { TEXTO_PARA_QUE_SIRVE } from "../domain/descarga";
+import { sumarDias } from "../domain/tiempo";
+import type { Serie, Sesion } from "../domain/tipos";
+import { DescargaConectada } from "./rutasDescarga";
+
+// Miércoles 2 de diciembre de 2026 al mediodía: la semana actual abrió el lunes 30 de noviembre.
+const AHORA = new Date(2026, 11, 2, 12, 0).getTime();
+const SEMANA_ACTUAL = "2026-11-30";
+
+let db: ArgFitDb;
+let generacion: number;
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(AHORA);
+  db = crearDb(`argfit-test-${crypto.randomUUID()}`);
+  await db.open();
+  generacion = await leerGeneracion(db);
+});
+afterEach(async () => {
+  cleanup();
+  vi.useRealTimers();
+  db.close();
+  await db.delete();
+});
+
+/** Una sesión de fuerza terminada, con una serie de trabajo, el miércoles de cada una de las `n` semanas anteriores. */
+async function semanasConFuerza(n: number): Promise<void> {
+  for (let k = 1; k <= n; k++) {
+    const dia = sumarDias(sumarDias(SEMANA_ACTUAL, -7 * k), 2);
+    const [a, m, d] = dia.split("-").map(Number) as [number, number, number];
+    const inicio = new Date(a, m - 1, d, 18).getTime();
+    const sesion: Sesion = {
+      id: `s-${dia}`,
+      tipo: "fuerza",
+      diaLogico: dia,
+      inicio,
+      fin: inicio + 3_600_000,
+      creadaEn: inicio,
+      estado: "completa",
+      versionRutinaId: "v1",
+      diaDeRutina: 0,
+      fotoPlan: [{ ejercicioId: "EJ-001", series: 1, repsMin: 6, repsMax: 10 }],
+      marcasHecho: [],
+      chequeoZonas: [],
+      cerradaSola: false,
+      cargadaDespues: false,
+    };
+    const serie: Serie = {
+      id: `${sesion.id}:0:EJ-001:1`,
+      sesionId: sesion.id,
+      ejercicioId: "EJ-001",
+      diaLogico: dia,
+      carga: 8000,
+      cargaIngresada: 80,
+      unidad: "kg",
+      reps: 8,
+      segundos: null,
+      rir: 2,
+      calentamiento: false,
+      dolor: 0,
+      punzante: false,
+      zonaDolor: null,
+      confirmadaEn: inicio + 60_000,
+    };
+    await db.sesiones.put(sesion);
+    await db.series.put(serie);
+  }
+}
+
+function Envoltorio({ lugar }: { lugar: "plan" | "semana" }) {
+  const hechos = useLiveQuery(() => leerHechos(db), []);
+  if (hechos === undefined) return <p>cargando</p>;
+  return <DescargaConectada base={{ db, generacion }} hechos={hechos} lugar={lugar} />;
+}
+
+describe("tarjeta de la semana de descarga (REQ-F6-17)", () => {
+  it("TST-F6-061 con 6 semanas seguidas con fuerza, el plan la propone con su explicación y se puede empezar y cancelar", async () => {
+    await semanasConFuerza(6);
+    render(<Envoltorio lugar="plan" />);
+    const tarjeta = await screen.findByRole("region", { name: "Semana de descarga" });
+    expect(tarjeta).toHaveTextContent(TEXTO_PARA_QUE_SIRVE);
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }));
+    const enCurso = await screen.findByRole("region", { name: "Estás en semana de descarga" });
+    expect(await leerDescargas(db)).toEqual([SEMANA_ACTUAL]);
+    fireEvent.click(within(enCurso).getByRole("button", { name: "Cancelar la descarga" }));
+    // Cancelada, la oferta vuelve a aparecer (las condiciones siguen) y no queda descarga guardada.
+    await screen.findByRole("region", { name: "Semana de descarga" });
+    expect(await leerDescargas(db)).toEqual([]);
+  });
+
+  it("TST-F6-063 con 5 semanas el plan no la propone, pero en Semana y pausas se puede empezar a mano", async () => {
+    await semanasConFuerza(5);
+    const { unmount } = render(<Envoltorio lugar="plan" />);
+    await waitFor(() => expect(screen.queryByText("cargando")).toBeNull());
+    expect(screen.queryByRole("region", { name: /descarga/i })).toBeNull();
+    unmount();
+    render(<Envoltorio lugar="semana" />);
+    const tarjeta = await screen.findByRole("region", { name: "Semana de descarga" });
+    expect(tarjeta).toHaveTextContent(TEXTO_PARA_QUE_SIRVE);
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }));
+    await screen.findByRole("region", { name: "Estás en semana de descarga" });
+    expect(await leerDescargas(db)).toEqual([SEMANA_ACTUAL]);
+  });
+
+  it("TST-F6-063 con una sesión de fuerza ya hecha en la descarga no se ofrece cancelar", async () => {
+    await semanasConFuerza(1);
+    await db.meta.put({ clave: "descargas", valor: [SEMANA_ACTUAL] });
+    await db.sesiones.put({
+      id: "hoy",
+      tipo: "fuerza",
+      diaLogico: "2026-12-02",
+      inicio: AHORA - 3_600_000,
+      fin: null,
+      creadaEn: AHORA - 3_600_000,
+      estado: "en curso",
+      versionRutinaId: "v1",
+      diaDeRutina: 0,
+      fotoPlan: [{ ejercicioId: "EJ-001", series: 2, repsMin: 6, repsMax: 10 }],
+      marcasHecho: [],
+      chequeoZonas: [],
+      cerradaSola: false,
+      cargadaDespues: false,
+    });
+    render(<Envoltorio lugar="semana" />);
+    const tarjeta = await screen.findByRole("region", { name: "Estás en semana de descarga" });
+    expect(within(tarjeta).queryByRole("button")).toBeNull();
+  });
+});

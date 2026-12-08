@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-08. No se edita a mano.
 
-Totales: 178 REQ · 100 DES · 533 TST (501 con test en el código) · 154 TASK.
+Totales: 179 REQ · 101 DES · 536 TST (504 con test en el código) · 155 TASK.
 
 ## Por requisito
 
@@ -149,6 +149,7 @@ Totales: 178 REQ · 100 DES · 533 TST (501 con test en el código) · 154 TASK.
 | REQ-F6-14 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-038, TST-F6-039, TST-F6-047, TST-F6-048, TST-F6-049, TST-F6-050 | TASK-D3-04 |
 | REQ-F6-15 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D1-02, DES-D3-03 | TST-F6-040, TST-F6-041 | TASK-D3-03 |
 | REQ-F6-16 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D2-07, DES-D3-03 | TST-F6-042, TST-F6-043 | TASK-D3-04 |
+| REQ-F6-17 | specs/requisitos/F6-progresion-seguridad.md | Should | DES-D3-09 | TST-F6-061, TST-F6-062, TST-F6-063 | TASK-D3-13 |
 | REQ-F7-01 | specs/requisitos/F7-personaje.md | Must | DES-D3-01 | TST-F7-001, TST-F7-002, TST-F7-003 | TASK-D3-01 |
 | REQ-F7-02 | specs/requisitos/F7-personaje.md | Must | DES-D3-01 | TST-F7-004, TST-F7-005 | TASK-D3-01 |
 | REQ-F7-03 | specs/requisitos/F7-personaje.md | Must | DES-D3-01 | TST-F7-006, TST-F7-007, TST-F7-008, TST-F7-009 | TASK-D3-01 |
@@ -617,6 +618,9 @@ Totales: 178 REQ · 100 DES · 533 TST (501 con test en el código) · 154 TASK.
 | TST-F6-041 | REQ-F6-15 | negativo | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-042 | REQ-F6-16 | feliz | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
 | TST-F6-043 | REQ-F6-16 | negativo | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
+| TST-F6-061 | REQ-F6-17 | feliz | TASK-D3-13 | src/app/rutasDescarga.test.tsx, src/app/rutasSesion.test.tsx, src/data/progreso.test.ts, src/domain/descarga.test.ts, src/features/plan/descarga.test.tsx |
+| TST-F6-062 | REQ-F6-17 | negativo | TASK-D3-13 | src/app/rutasSesion.test.tsx, src/data/progreso.test.ts, src/domain/descarga.test.ts |
+| TST-F6-063 | REQ-F6-17 | negativo | TASK-D3-13 | src/app/rutasDescarga.test.tsx, src/app/rutasSesion.test.tsx, src/data/exportar-importar.test.ts, src/data/progreso.test.ts, src/domain/descarga.test.ts, src/features/plan/descarga.test.tsx |
 | TST-F7-001 | REQ-F7-01 | feliz | TASK-D3-01 | src/domain/xp.test.ts |
 | TST-F7-002 | REQ-F7-01 | negativo | TASK-D3-01 | src/domain/xp.test.ts |
 | TST-F7-003 | REQ-F7-01 | borde | TASK-D3-01 | src/domain/xp.test.ts |

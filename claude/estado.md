@@ -6,6 +6,8 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-08: lote 79 (D120): semana de descarga opcional (PAR-78), **para revisar** (crítica: progresión de carga).
+
 - 2026-12-08: TASK-F4-21 (lote 77, pedido de Mauro): en "Crear rutina" la opción sin división se llama "Personalizado" (antes "En blanco"); solo texto, el id interno no cambia.
 - 2026-12-08: lote 75 (D117): 5 ejercicios de fuerza nuevos con ficha y dibujo (elevación de talones a una pierna, press de hombros con banda, flexiones en pica, dominadas negativas, paseo con una mancuerna), **para revisar** (crítica: zonas de carga alta).
 - 2026-12-08: lote 76 (D118): 4 series en los principales para intermedio y avanzado (PAR-77) y sin push/pull/piernas de 3 días para principiantes, **para revisar** (crítica).
