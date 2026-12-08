@@ -77,19 +77,36 @@ describe("notasDeCondiciones (DES-F1-06)", () => {
 
 describe("las condiciones no cambian cargas, topes ni ejercicios (REQ-F1-18, DES-F1-06)", () => {
   // Las reglas que deciden carga, topes y ejercicios: ninguna nombra las condiciones (test de arquitectura).
-  const reglas = import.meta.glob(["../domain/progresion/*.ts", "../domain/plan.ts", "../domain/recomendaciones.ts"], {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  }) as Record<string, string>;
+  const reglas = import.meta.glob(
+    [
+      "../domain/progresion/*.ts",
+      "../domain/plan.ts",
+      "../domain/recomendaciones.ts",
+      "../domain/disponible.ts",
+      "../domain/adaptarDia.ts",
+      "../domain/rutinaPropia.ts",
+      "../domain/creadorRutina.ts",
+      "../data/series.ts",
+    ],
+    {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    },
+  ) as Record<string, string>;
 
-  it("TST-F1-065 ningún archivo de domain/progresion/, domain/plan.ts ni domain/recomendaciones.ts nombra las condiciones", () => {
+  it("TST-F1-065 ningún archivo de reglas (progresión, plan, recomendaciones, alternativas, adaptar el día, rutinas y series) usa las condiciones", () => {
     const archivos = Object.keys(reglas).filter((a) => !a.endsWith(".test.ts"));
     expect(archivos.some((a) => a.includes("/progresion/sugerirCarga.ts"))).toBe(true);
     expect(archivos.some((a) => a.endsWith("/domain/plan.ts"))).toBe(true);
     expect(archivos.some((a) => a.endsWith("/domain/recomendaciones.ts"))).toBe(true);
+    expect(archivos.some((a) => a.endsWith("/domain/disponible.ts"))).toBe(true);
+    expect(archivos.some((a) => a.endsWith("/data/series.ts"))).toBe(true);
+    // El campo del perfil, la lista o sus notas; "condiciones" suelto en un comentario (p. ej. "las mismas condiciones") no cuenta.
+    const usaCondiciones =
+      /\.condiciones\b|["'`]condiciones["'`]|\{[^}]*\bcondiciones\b[^}]*\}|CONDICIONES|notasDeCondiciones/;
     for (const a of archivos) {
-      expect(reglas[a], a).not.toMatch(/condicion/i);
+      expect(reglas[a], a).not.toMatch(usaCondiciones);
       expect(reglas[a], a).not.toMatch(/hiperlaxitud/i);
     }
   });
