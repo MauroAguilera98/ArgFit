@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13
+// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TST-F1-074 · TASK-F1-11
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -1698,6 +1698,61 @@ describe("preferencia de series de aproximación en el respaldo (REQ-F1-16, DES-
     });
     const exportado = JSON.parse(texto) as ArchivoDatos;
     expect(exportado.datos.perfil?.[0]).toMatchObject({ experiencia: "intermedio", seriesAproximacion: true });
+    const otra = await otraBase();
+    await importarTexto(otra, texto);
+    expect(await otra.perfil.get("yo")).toEqual(await db.perfil.get("yo"));
+  });
+});
+
+describe("barra y discos en el respaldo (REQ-F1-20, DES-F1-07)", () => {
+  const conPerfil = (campos: Record<string, unknown>): ArchivoDatos => {
+    const archivo = clonar();
+    const perfil = archivo.datos.perfil?.[0];
+    if (typeof perfil !== "object" || perfil === null) throw new Error("el fixture trae perfil");
+    Object.assign(perfil, campos);
+    return archivo;
+  };
+
+  it.each([
+    ["la barra en 0", { unidad: "kg", barra: 0, discos: [2000] }],
+    ["la barra en 80 kg", { unidad: "kg", barra: 8000, discos: [2000] }],
+    ["la barra en texto", { unidad: "kg", barra: "20", discos: [2000] }],
+    ["sin discos", { unidad: "kg", barra: 2000, discos: [] }],
+    ["un disco que no existe", { unidad: "kg", barra: 2000, discos: [3000] }],
+    ["un disco repetido", { unidad: "kg", barra: 2000, discos: [2000, 2000] }],
+    ["otra unidad", { unidad: "g", barra: 2000, discos: [2000] }],
+    ["null", null],
+    ["un texto", "20 kg"],
+  ])("TST-F1-073 rechaza el archivo entero con %s y no cambia ningún dato", async (_t, barraDiscos) => {
+    await importarTexto(db, FIXTURE);
+    const antes = await foto(db);
+    let error: unknown;
+    try {
+      await importarTexto(db, JSON.stringify(conPerfil({ barraDiscos })));
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(ErrorImportacion);
+    expect(error).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "barraDiscos" });
+    expect(await foto(db)).toEqual(antes);
+  });
+
+  it("TST-F1-074 un respaldo de antes, sin barra ni discos, se importa y el perfil queda sin ellos", async () => {
+    await importarTexto(db, FIXTURE);
+    expect((await db.perfil.get("yo"))?.barraDiscos).toBeUndefined();
+  });
+
+  it("TST-F1-074 exportar incluye la barra y los discos, y el archivo vuelve igual al importarlo en otra base", async () => {
+    const barraDiscos = { unidad: "kg", barra: 1500, discos: [2000, 1500, 1000, 500, 250, 125] };
+    await importarTexto(db, JSON.stringify(conPerfil({ barraDiscos })));
+    expect((await db.perfil.get("yo"))?.barraDiscos).toEqual(barraDiscos);
+    let texto = "";
+    await exportarDatos(db, await leerGeneracion(db), AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    const exportado = JSON.parse(texto) as ArchivoDatos;
+    expect(exportado.datos.perfil?.[0]).toMatchObject({ barraDiscos });
     const otra = await otraBase();
     await importarTexto(otra, texto);
     expect(await otra.perfil.get("yo")).toEqual(await db.perfil.get("yo"));

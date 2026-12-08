@@ -1,16 +1,18 @@
-// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06
 // REQ-F1-08 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
 // Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px o más, teclado decimal ("82,5" y "82.5"), validación
 // con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { ErrorCandado } from "../../data/candado";
+import { barraYDiscos } from "../../domain/discos";
 import { kgTexto, superaTopeSemanal } from "../../domain/progresion/topes";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
-import type { Centesimas, ModoCarga, Unidad } from "../../domain/tipos";
-import { cargaEscrita, centesimasALb, PASO_VISTA } from "../../domain/unidades";
+import type { BarraDiscos, Centesimas, ModoCarga, Unidad } from "../../domain/tipos";
+import { cargaEscrita, centesimasALb, PASO_VISTA, parsearCentesimas } from "../../domain/unidades";
 import { RANGOS, validarCargaEscrita } from "../../domain/validacion";
 import { useFocoAtrapado } from "../../ui/foco";
 import { boton } from "../estilos";
+import { VentanaDiscos } from "./Discos";
 import { EscalaDolor } from "./Dolor";
 
 /** Qué es el RIR, en una frase simple (REQ-F5-17). Explica; no aconseja cuánta carga usar. */
@@ -252,6 +254,11 @@ type Props = {
   estricto: boolean;
   soloLectura: boolean;
   alConfirmar: (valor: SerieValida, extra: Extra) => Promise<void>;
+  /**
+   * Solo en un ejercicio con barra (REQ-F5-24): la barra y los discos de la persona, para "¿Qué discos pongo?". Si su
+   * unidad no es la del campo, valen los valores por defecto de la unidad del campo.
+   */
+  discos?: BarraDiscos;
 };
 
 /** Suma `delta` centésimas (de la unidad) a lo escrito, sin salirse de 0 ni del máximo, y cae en la grilla de la unidad. */
@@ -272,6 +279,7 @@ export function SerieForm(p: Props) {
   const [dolor, setDolor] = useState(0);
   const [punzante, setPunzante] = useState(false);
   const [pendiente, setPendiente] = useState(false);
+  const [verDiscos, setVerDiscos] = useState(false);
   const dialogo = useRef<HTMLDivElement>(null);
   const hecha = useRef<HTMLButtonElement>(null);
   const estabaPendiente = useRef(false);
@@ -345,6 +353,13 @@ export function SerieForm(p: Props) {
     void guardar(a.valor, a.extra);
   }
 
+  // La carga escrita en este momento, en centésimas de la unidad del campo (con la barra incluida). Solo se lee.
+  const cargaLeida = p.modo === "kg" ? parsearCentesimas(v.carga) : null;
+  const barraDiscos = p.discos === undefined ? null : barraYDiscos({ unidades: p.unidad, barraDiscos: p.discos });
+  // Tope de PAR-40 (500 kg o su equivalente en lb): por encima no se ofrece, así el cálculo queda acotado.
+  const cargaMaxCampo = p.unidad === "kg" ? RANGOS.cargaMax : Math.floor(RANGOS.cargaMax / 0.45359237);
+  const conDiscos = barraDiscos !== null && cargaLeida !== null && cargaLeida > 0 && cargaLeida <= cargaMaxCampo;
+
   const escalaDolor = (
     <EscalaDolor
       valor={dolor}
@@ -379,6 +394,22 @@ export function SerieForm(p: Props) {
           alCambiar={(x) => cambiar("carga", x)}
           alRestar={() => cambiar("carga", mover(v.carga, -pasoCarga, p.unidad))}
           alSumar={() => cambiar("carga", mover(v.carga, pasoCarga, p.unidad))}
+        />
+      )}
+      {conDiscos && (
+        <p className="serie-discos">
+          <button type="button" style={boton} onClick={() => setVerDiscos(true)}>
+            ¿Qué discos pongo?
+          </button>
+        </p>
+      )}
+      {verDiscos && conDiscos && (
+        <VentanaDiscos
+          carga={cargaLeida}
+          unidad={p.unidad}
+          barra={barraDiscos.barra}
+          discos={barraDiscos.discos}
+          alCerrar={() => setVerDiscos(false)}
         />
       )}
       {/* Sin carga, el valor principal son las repeticiones o los segundos (REQ-F5-22). */}

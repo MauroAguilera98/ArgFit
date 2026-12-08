@@ -1,3 +1,4 @@
+// REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
@@ -6,7 +7,6 @@
 // reciente. Solo lee: las cuentas salen de las funciones de `domain/evolucion.ts`. El período se recuerda por pestaña.
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
-import { nombreDe } from "../../catalogo/biblioteca";
 import {
   constancia,
   historialReciente,
@@ -16,6 +16,7 @@ import {
   periodo,
   resumenPeriodo,
   seriesPorGrupo,
+  sesionesDelDia,
   sesionesPorSemana,
   textoSeries,
 } from "../../domain/evolucion";
@@ -23,6 +24,7 @@ import type { EjercicioPropio, Pausa, Plan, Serie, Sesion, Unidad, VersionRutina
 import { Grafico } from "../../ui/Grafico";
 import { lista } from "../estilos";
 import { Constancia } from "./Constancia";
+import { DetalleSesion, duracionYEjercicios, TIPO_TEXTO } from "./DetalleSesion";
 import { MapaCuerpo } from "./MapaCuerpo";
 
 export type DatosResumen = {
@@ -61,7 +63,6 @@ const fecha = (dia: string): string => {
   return `${d} ${MESES[(m ?? 1) - 1]}`;
 };
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
-const TIPO_TEXTO = { fuerza: "Fuerza", movilidad: "Movilidad", postura: "Postura" } as const;
 
 export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
   const [id, setId] = useState<PeriodoId>(leerPeriodo);
@@ -91,7 +92,13 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
 
   return (
     <section className="evolucion-resumen" aria-label="Resumen de tu entrenamiento">
-      {sesiones.some((x) => x.estado === "completa") && <Constancia datos={mapa} />}
+      {sesiones.some((x) => x.estado === "completa") && (
+        <Constancia
+          datos={mapa}
+          sesionesDelDia={(dia) => sesionesDelDia(sesiones, series, dia, versiones, unidad)}
+          propios={datos.propios}
+        />
+      )}
       <fieldset className="evolucion-periodos">
         <legend className="solo-lector">Período del resumen</legend>
         {PERIODOS.map((x) => (
@@ -212,25 +219,11 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
                         <span>
                           <strong>{fecha(s.fecha)}</strong> · {s.nombreDia ?? TIPO_TEXTO[s.tipo]}
                         </span>
-                        <span>
-                          {s.cerradaSola ? "se cerró sola" : s.minutos === null ? "sin duración" : `${s.minutos} min`} ·{" "}
-                          {plural(s.ejercicios, "ejercicio", "ejercicios")}
-                        </span>
+                        <span>{duracionYEjercicios(s)}</span>
                       </button>
                       {abre && (
                         <div id={`detalle-${s.id}`}>
-                          {s.detalle.length === 0 ? (
-                            <p>Esta sesión no tiene series de trabajo.</p>
-                          ) : (
-                            <ul className="evolucion-detalle">
-                              {s.detalle.map((d) => (
-                                <li key={d.ejercicioId}>
-                                  <strong>{nombreDe(d.ejercicioId, datos.propios) ?? "Un ejercicio tuyo"}</strong>
-                                  <span className="evolucion-detalle-series">{d.series.join(" · ")}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
+                          <DetalleSesion sesion={s} propios={datos.propios} />
                         </div>
                       )}
                     </li>

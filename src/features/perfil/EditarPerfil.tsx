@@ -1,4 +1,4 @@
-// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05
+// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · DES-F1-07
 // Editar el perfil después del inicio (DES-F1-04): cada dato se cambia con las mismas reglas del cuestionario, sacar una
 // zona pide una confirmación que dice qué ejercicios vuelven a proponerse, y unidades kg o lb cambia solo `perfil.unidades`.
 // Acá también viven el visto bueno médico y volver a responder la aptitud (REQ-F1-04). La UI muestra y pide; las reglas están
@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { nombreDe, ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { CONDICIONES } from "../../catalogo/condiciones";
+import { barraYDiscos, DISCOS_POSIBLES, listaDeDiscos, numeroTexto, validarBarraDiscos } from "../../domain/discos";
 import { diasRecomendados } from "../../domain/plan";
 import { modoPrudenteActivo } from "../../domain/progresion/zonas";
 import {
@@ -23,7 +24,8 @@ import {
   ZONA_NINGUNA,
 } from "../../domain/puedeEntrenar";
 import { ejerciciosQueVuelven } from "../../domain/rutinaPropia";
-import type { Aptitud as AptitudGuardada, Perfil } from "../../domain/tipos";
+import type { Aptitud as AptitudGuardada, BarraDiscos, Perfil } from "../../domain/tipos";
+import { parsearCentesimas } from "../../domain/unidades";
 import { boton, campo, lista, pantalla } from "../estilos";
 import { Aptitud, RecomendacionMedica, VistoBueno } from "../inicio/Aptitud";
 
@@ -34,6 +36,8 @@ export type ServiciosPerfil = {
   sacarZonas: (salen: string[], nuevas: string[]) => Promise<void>;
   confirmarVistoBueno: () => Promise<void>;
   guardarAptitud: (respuestas: boolean[], id: string) => Promise<void>;
+  /** Escribe solo `perfil.barraDiscos` (REQ-F1-20); no cambia cargas, saltos ni topes. */
+  guardarBarraDiscos: (valor: BarraDiscos) => Promise<void>;
 };
 
 type Props = {
@@ -58,7 +62,8 @@ type Campo =
   | "zonas"
   | "condiciones"
   | "sexo"
-  | "unidades";
+  | "unidades"
+  | "barraDiscos";
 
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const DIAS_OPCIONES = [1, 2, 3, 4, 5, 6] as const;
@@ -113,6 +118,7 @@ const ETIQUETA: Record<Campo, string> = {
   condiciones: "Condiciones",
   sexo: "Sexo",
   unidades: "Unidades",
+  barraDiscos: "Mi barra y mis discos",
 };
 
 function valorTexto(p: Perfil, c: Campo): string {
@@ -140,6 +146,11 @@ function valorTexto(p: Perfil, c: Campo): string {
         : p.condiciones.map((c) => CONDICIONES.find((x) => x.id === c)?.nombre ?? c).join(", ");
     case "sexo":
       return p.sexo === "" ? "Sin cargar" : p.sexo;
+    case "barraDiscos": {
+      // Lo que usa la calculadora: lo elegido en la unidad actual o los valores por defecto (TST-F1-074).
+      const b = barraYDiscos(p);
+      return `Barra de ${numeroTexto(b.barra)} ${b.unidad} · discos de ${listaDeDiscos(b.discos)}`;
+    }
     default:
       return (p[c] as string) === "" ? "—" : mayuscula(String(p[c]));
   }
@@ -152,6 +163,7 @@ function actual(p: Perfil, c: Campo): string {
   if (c === "seriesAproximacion") return p.seriesAproximacion === true ? "si" : "no";
   if (c === "edad") return String(p.edad);
   if (c === "horario") return p.horaEntrenamiento;
+  if (c === "barraDiscos") return numeroTexto(barraYDiscos(p).barra);
   return typeof p[c as keyof Perfil] === "string" ? (p[c as keyof Perfil] as string) : "";
 }
 
@@ -207,6 +219,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
     "condiciones",
     "sexo",
     "unidades",
+    "barraDiscos",
   ];
 
   async function correr(accion: () => Promise<void>, mensaje: string) {
@@ -239,7 +252,9 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
           ? perfil.zonasSensibles.filter((z) => z !== ZONA_NINGUNA)
           : c === "condiciones"
             ? perfil.condiciones.filter((x) => x !== ZONA_NINGUNA)
-            : [],
+            : c === "barraDiscos"
+              ? barraYDiscos(perfil).discos.map(String)
+              : [],
     );
   }
 
@@ -256,6 +271,18 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
       const resp: RespuestaPerfil = { campo: "horario", valor: elegido };
       if (elegido === "" || validarRespuesta(resp) !== null) return setError(MENSAJE_HORARIO);
       return void correr(() => servicios.responder(resp), "Horario actualizado.");
+    }
+    if (editando === "barraDiscos") {
+      // En la unidad actual. Una barra mal escrita o sin ningún disco marcado dice el motivo y no guarda (TST-F1-073).
+      const unidad = perfil.unidades;
+      const valor: BarraDiscos = {
+        unidad,
+        barra: parsearCentesimas(elegido) ?? 0,
+        discos: DISCOS_POSIBLES[unidad].filter((d) => multiples.includes(String(d))),
+      };
+      const motivo = validarBarraDiscos(valor);
+      if (motivo !== null) return setError(motivo);
+      return void correr(() => servicios.guardarBarraDiscos(valor), "Barra y discos guardados.");
     }
     if (editando === "condiciones") {
       // Como zonas: sin ninguna marcada queda "Ninguna". No cambia cargas ni ejercicios (REQ-F1-18).
@@ -366,6 +393,38 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
                       onChange={(ev) => setElegido(ev.target.value)}
                     />
                   </label>
+                )}
+                {c === "barraDiscos" && (
+                  <>
+                    <label style={{ display: "block", margin: "8px 0" }}>
+                      Peso de la barra ({perfil.unidades})
+                      <input
+                        style={{ ...campo, display: "block" }}
+                        inputMode="decimal"
+                        autoComplete="off"
+                        value={elegido}
+                        onChange={(ev) => setElegido(ev.target.value)}
+                      />
+                    </label>
+                    <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
+                      <legend>Discos que tenés</legend>
+                      {DISCOS_POSIBLES[perfil.unidades].map((d) => (
+                        <label key={d} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
+                          <input
+                            type="checkbox"
+                            style={{ width: 24, height: 24 }}
+                            checked={multiples.includes(String(d))}
+                            onChange={() =>
+                              setMultiples((m) =>
+                                m.includes(String(d)) ? m.filter((x) => x !== String(d)) : [...m, String(d)],
+                              )
+                            }
+                          />
+                          {numeroTexto(d)} {perfil.unidades}
+                        </label>
+                      ))}
+                    </fieldset>
+                  </>
                 )}
                 {c === "condiciones" && (
                   <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>

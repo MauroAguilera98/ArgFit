@@ -3280,6 +3280,74 @@ summary.desplegable.pista {
   gap: var(--espacio-botones);
 }
 
+/* "¿Qué discos pongo?" (DES-F5-06, REQ-F5-24): botón secundario bajo la carga y dibujo decorativo de la barra. */
+.serie-discos {
+  margin: 0 0 8px;
+  text-align: center;
+}
+
+.discos-linea {
+  margin: 4px 0;
+}
+
+.discos-dibujo {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  margin: 12px auto;
+}
+
+.discos-barra {
+  fill: var(--texto-suave);
+}
+
+.discos-disco {
+  fill: var(--acento);
+  stroke: var(--texto);
+  stroke-width: 1;
+}
+
+/* Día de la constancia (DES-F10-07, REQ-F10-14): botones transparentes encima de los días con sesión completa. */
+.constancia-lienzo {
+  position: relative;
+  max-width: 420px;
+}
+
+.constancia-toques {
+  position: absolute;
+  inset: 0;
+}
+
+.constancia-toque {
+  position: absolute;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.constancia-toque[aria-pressed="true"] {
+  outline: 3px solid var(--texto);
+  outline-offset: -2px;
+}
+
+.constancia-toque:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 0;
+}
+
+.constancia-detalle {
+  margin: 0 0 16px;
+}
+
+.constancia-detalle-cabeza {
+  margin: 8px 0 4px;
+}
+
 /* TASK-F5-14 · TST-F5-068: el dolor al lado de "Hecha", en una sola fila. Con la escala abierta, los números y el aviso
    ocupan todo el ancho y "Hecha" baja debajo de ellos: el orden en pantalla es el mismo que con el teclado. */
 .serie-cierre {

@@ -1,3 +1,4 @@
+// REQ-F4-30 · TST-F4-102 · TASK-F4-22
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // @vitest-environment jsdom
@@ -732,11 +733,12 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
   it("TST-F4-081 el menú de la rutina activa trae 'Duplicar' y no 'Eliminar'; el de otra trae los dos", () => {
     montarMenu();
     const activa = abrirMenu("Torso y pierna");
+    // "Exportar" va en el menú de toda rutina (REQ-F4-30, TASK-F4-22).
     expect(
       within(activa)
         .getAllByRole("menuitem")
         .map((b) => b.textContent),
-    ).toEqual(["Duplicar"]);
+    ).toEqual(["Duplicar", "Exportar"]);
     fireEvent.click(botonMenu("Torso y pierna"));
     expect(screen.queryByRole("menu")).toBeNull();
     const otra = abrirMenu("Cuerpo completo");
@@ -744,12 +746,14 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
       within(otra)
         .getAllByRole("menuitem")
         .map((b) => b.textContent),
-    ).toEqual(["Duplicar", "Eliminar"]);
+    ).toEqual(["Duplicar", "Exportar", "Eliminar"]);
   });
 
   it("TST-F4-081 Escape cierra el menú y devuelve el foco a su botón; las flechas recorren las opciones", () => {
     montarMenu();
     const menu = abrirMenu("Cuerpo completo");
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(within(menu).getByRole("menuitem", { name: "Exportar" })).toHaveFocus();
     fireEvent.keyDown(menu, { key: "ArrowDown" });
     expect(within(menu).getByRole("menuitem", { name: "Eliminar" })).toHaveFocus();
     fireEvent.keyDown(menu, { key: "ArrowDown" });

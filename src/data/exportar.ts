@@ -1,4 +1,4 @@
-// REQ-F11-02 · REQ-F9-01 · REQ-F9-02 · TST-F11-003 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TASK-D2-04 · REQ-F9-11 · TST-F9-029 · TASK-F9-06
+// REQ-F11-02 · REQ-F9-01 · REQ-F9-02 · TST-F11-003 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TASK-D2-04 · REQ-F9-11 · TST-F9-029 · TASK-F9-06 · REQ-F9-13 · TASK-F9-08
 // Exportar todos los datos (DES-D2-04): una transacción de lectura sobre todas las tablas (foto consistente), un JSON
 // documentado en `docs/formato-datos.md`, y `meta.ultimaExportacion` solo cuando la entrega salió bien.
 import type Dexie from "dexie";
@@ -116,7 +116,8 @@ export function armarArchivo(datos: DatosPorTabla, ahora: Instante): ArchivoExpo
   };
 }
 
-export type ArchivoListo = { nombre: string; texto: string };
+/** `tipo`: el tipo del archivo para entregarlo; sin él, JSON (el respaldo). La planilla usa CSV (REQ-F9-13). */
+export type ArchivoListo = { nombre: string; texto: string; tipo?: string };
 
 export async function construirArchivo(db: Dexie, ahora: Instante): Promise<ArchivoListo> {
   const datos = await leerDatosParaExportar(db);
@@ -153,8 +154,8 @@ export async function exportarDatos(
 }
 
 /** Entrega en el navegador: `navigator.share` con el archivo si se puede; si no, una descarga. */
-export const entregarArchivo: Entrega = async ({ nombre, texto }) => {
-  const archivo = new File([texto], nombre, { type: "application/json" });
+export const entregarArchivo: Entrega = async ({ nombre, texto, tipo }) => {
+  const archivo = new File([texto], nombre, { type: tipo ?? "application/json" });
   if (
     typeof navigator !== "undefined" &&
     typeof navigator.canShare === "function" &&
