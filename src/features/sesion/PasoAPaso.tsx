@@ -1,4 +1,4 @@
-// REQ-F5-11 · REQ-F5-21 · TST-F5-049 · TST-F5-050 · TST-F5-053 · TST-F5-054 · TASK-F5-09 · TASK-F5-10 · DES-D4-25 · DES-D4-28
+// REQ-F5-11 · REQ-F5-21 · TST-F5-049 · TST-F5-050 · TST-F5-053 · TST-F5-054 · TASK-F5-09 · TASK-F5-10 · DES-D4-25 · DES-D4-28 · REQ-F5-25 · TST-F5-074 · TASK-F5-16
 // Un bloque de ejercicios de a uno (D86, D102): barra de avance, el ejercicio actual con su ilustración, sus pasos y su tiempo,
 // "Listo" (lo marca, se guarda en la sesión) y "Pasar" (sigue sin marcarlo, solo vale en esta pantalla). Si el bloque es
 // opcional (calentamiento, cierre de postura) se puede saltear entero. La lista completa queda plegada para corregir marcas.
@@ -6,6 +6,12 @@ import { useState } from "react";
 import { boton } from "../estilos";
 import { ListaMarcable, type PasoLista } from "./Movilidad";
 import { Referencia } from "./Referencia";
+
+/** "el calentamiento", "la vuelta a la calma", "el cierre de postura": el nombre del bloque con su artículo. */
+export const conArticulo = (titulo: string): string => {
+  const n = titulo.toLowerCase();
+  return n.startsWith("vuelta") ? `la ${n}` : `el ${n}`;
+};
 
 type Props = {
   titulo: string;
@@ -81,15 +87,15 @@ export function PasoAPaso({ titulo, pasos, marcas, soloLectura, alMarcar, opcion
               disabled={soloLectura}
               onClick={() => setPasados(pasos.filter((p) => !marcas.includes(p.clave)).map((p) => p.clave))}
             >
-              Saltear {nombreBloque === "cierre de postura" ? "el cierre de postura" : `el ${nombreBloque}`}
+              Saltear {conArticulo(titulo)}
             </button>
           )}
         </article>
       ) : (
         <p role="note">
           {pasos.length > 0 && resueltos === pasos.length && pasos.every((p) => marcas.includes(p.clave))
-            ? `Listo: hiciste todo el ${nombreBloque}.`
-            : `Resolviste el ${nombreBloque}.`}
+            ? `Listo: hiciste todo ${conArticulo(titulo)}.`
+            : `Resolviste ${conArticulo(titulo)}.`}
         </p>
       )}
       <details>

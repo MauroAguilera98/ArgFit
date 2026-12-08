@@ -1,4 +1,4 @@
-// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -663,6 +663,32 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       expect(screen.getByRole("region", { name: "Calentamiento" })).toBeInTheDocument();
       expect(screen.getByRole("region", { name: "Cierre de postura" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Volver a los ejercicios" })).toBeNull();
+    });
+
+    it("TST-F5-074 después de la fuerza va la vuelta a la calma y, si corresponde, el cierre de postura", async () => {
+      const sesion = await abrirSesion();
+      const marcar = vi.fn().mockResolvedValue(undefined);
+      render(
+        <Sesion
+          datos={datos(sesion, [], {
+            bloques: [bloque("Calentamiento"), bloque("Vuelta a la calma"), bloque("Cierre de postura")],
+          })}
+          servicios={await servicios({ marcar })}
+        />,
+      );
+      expect(screen.queryByRole("region", { name: "Vuelta a la calma" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Seguir con la vuelta a la calma" }));
+      const calma = screen.getByRole("region", { name: "Vuelta a la calma" });
+      expect(within(calma).getByText("Opcional")).toBeInTheDocument();
+      expect(within(calma).getByRole("button", { name: "Saltear la vuelta a la calma" })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Cierre de postura" })).toBeInTheDocument();
+      await waitFor(() => expect(within(calma).getByRole("heading", { name: "Vuelta a la calma" })).toHaveFocus());
+      fireEvent.click(within(calma).getByRole("button", { name: `Listo: ${otro[0]?.nombre}` }));
+      await waitFor(() => expect(marcar).toHaveBeenCalledWith(["Vuelta a la calma-0"]));
+      // Saltearla no cambia nada de la fuerza: "Terminar" sigue disponible.
+      fireEvent.click(within(calma).getByRole("button", { name: "Saltear la vuelta a la calma" }));
+      expect(within(calma).getByText(/Resolviste la vuelta a la calma/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
     });
 
     it("TST-F5-067 con un solo ejercicio y cierre, el paso al cierre está desde el principio", async () => {

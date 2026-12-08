@@ -1,12 +1,12 @@
 ---
-version: 0.16.0
+version: 0.17.0
 ---
 
 # F5 · Registro de sesión (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F5, P3, P6, PAR-02, PAR-07, PAR-11, PAR-34, PAR-40, PAR-55, PAR-61, PAR-66, PAR-67). Las sugerencias de carga y las reacciones al dolor son de F6; la XP, de F7.
 
-Changelog: 0.16.0 (2026-12-08) Pedido de Mauro sobre la pantalla de la sesión: REQ-F5-12 recuerda el aviso del descanso y avisa con sonido donde no hay vibración (TST-F5-065); REQ-F5-21 deja plegada la explicación durante la rutina y ofrece el cierre de postura al terminar la fuerza (TST-F5-066 y 067); REQ-F5-22 pone el dolor al lado de "Hecha" (TST-F5-068). Tras la revisión crítica, con la escala abierta "Hecha" baja debajo de los números, para que el orden en pantalla sea el del teclado. Solo presentación y aviso: reglas, dolor y guardado no cambian. 0.15.0 (2026-12-07) D109: REQ-F5-23, series de aproximación propuestas antes de la primera serie de trabajo, sin registrarse (TST-F5-061 a 064). 0.14.0 (2026-12-07) Reforma 2 de la propuesta de interfaz: REQ-F5-22, la serie en foco con el valor principal en grande (TST-F5-059 y 060); solo presentación. 0.13.0 (2026-12-07) Reforma 5 de la propuesta de interfaz (Mauro: "Hacé lo que veas conveniente"): el resumen de cierre abre con la cuenta de la sesión en grande, sin XP para respetar D60 (REQ-F5-09, TST-F5-057 y 058). 0.12.0 (2026-12-07) D102: el calentamiento y el cierre de postura son opcionales y se hacen como la movilidad, y todo ejercicio de la sesión muestra su imagen y explicación (REQ-F5-21, TST-F5-053 a 056). 0.11.0 (2026-12-07) D87: la app busca una versión nueva al volver a abrirse y cada tanto (REQ-F5-20, TST-F5-051 y 052). 0.10.0 (2026-12-07) D86: la sesión de movilidad se hace de a un ejercicio, con 'Listo' y 'Pasar' (REQ-F5-11, TST-F5-049 y 050). 0.9.0 (2026-12-07) D84: el resumen de cierre es una ventana emergente (REQ-F5-09, TST-F5-048). 0.8.0 (2026-12-07) D82: resumen de cierre con barra de progreso, tarjetas y salida a Evolución (REQ-F5-09, TST-F5-046 y 047). 0.7.0 (2026-12-07) Pedido de Mauro en la prueba: el resumen del RIR tiene que verse como algo que se abre, con una flecha hacia abajo (REQ-F5-17, TST-F5-045). 0.6.0 (2026-12-07) D73 [AUTO]: REQ-F5-16 suma TST-F5-042 a 044 (el foco no sale del aviso de carga sobre el tope semanal y vuelve al cerrarlo; el botón se anuncia ocupado mientras guarda). 0.5.0 (2026-12-03) D60: REQ-F5-18 Sesión de a un ejercicio (TST-F5-037 a 039) y REQ-F5-19 Pausar el descanso (TST-F5-040 y 041). 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.17.0 (2026-12-08) Respuesta de Mauro al PR #117: REQ-F5-12 avisa con vibración y solo sin vibración con dos pitidos; REQ-F5-25, vuelta a la calma después de la fuerza (TST-F5-072 a 071, PAR-79 `[SUPUESTO]`). 0.16.0 (2026-12-08) Pedido de Mauro sobre la pantalla de la sesión: REQ-F5-12 recuerda el aviso del descanso y avisa con sonido donde no hay vibración (TST-F5-065); REQ-F5-21 deja plegada la explicación durante la rutina y ofrece el cierre de postura al terminar la fuerza (TST-F5-066 y 067); REQ-F5-22 pone el dolor al lado de "Hecha" (TST-F5-068). Tras la revisión crítica, con la escala abierta "Hecha" baja debajo de los números, para que el orden en pantalla sea el del teclado. Solo presentación y aviso: reglas, dolor y guardado no cambian. 0.15.0 (2026-12-07) D109: REQ-F5-23, series de aproximación propuestas antes de la primera serie de trabajo, sin registrarse (TST-F5-061 a 064). 0.14.0 (2026-12-07) Reforma 2 de la propuesta de interfaz: REQ-F5-22, la serie en foco con el valor principal en grande (TST-F5-059 y 060); solo presentación. 0.13.0 (2026-12-07) Reforma 5 de la propuesta de interfaz (Mauro: "Hacé lo que veas conveniente"): el resumen de cierre abre con la cuenta de la sesión en grande, sin XP para respetar D60 (REQ-F5-09, TST-F5-057 y 058). 0.12.0 (2026-12-07) D102: el calentamiento y el cierre de postura son opcionales y se hacen como la movilidad, y todo ejercicio de la sesión muestra su imagen y explicación (REQ-F5-21, TST-F5-053 a 056). 0.11.0 (2026-12-07) D87: la app busca una versión nueva al volver a abrirse y cada tanto (REQ-F5-20, TST-F5-051 y 052). 0.10.0 (2026-12-07) D86: la sesión de movilidad se hace de a un ejercicio, con 'Listo' y 'Pasar' (REQ-F5-11, TST-F5-049 y 050). 0.9.0 (2026-12-07) D84: el resumen de cierre es una ventana emergente (REQ-F5-09, TST-F5-048). 0.8.0 (2026-12-07) D82: resumen de cierre con barra de progreso, tarjetas y salida a Evolución (REQ-F5-09, TST-F5-046 y 047). 0.7.0 (2026-12-07) Pedido de Mauro en la prueba: el resumen del RIR tiene que verse como algo que se abre, con una flecha hacia abajo (REQ-F5-17, TST-F5-045). 0.6.0 (2026-12-07) D73 [AUTO]: REQ-F5-16 suma TST-F5-042 a 044 (el foco no sale del aviso de carga sobre el tope semanal y vuelve al cerrarlo; el botón se anuncia ocupado mientras guarda). 0.5.0 (2026-12-03) D60: REQ-F5-18 Sesión de a un ejercicio (TST-F5-037 a 039) y REQ-F5-19 Pausar el descanso (TST-F5-040 y 041). 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -242,7 +242,7 @@ Entonces el pasado no cuenta como hecho y la sesión queda incompleta con 5 de 6
 
 ### REQ-F5-12 · Temporizador de descanso · Should
 
-CUANDO la persona confirma una serie, EL SISTEMA DEBE mostrar una cuenta regresiva con el descanso del ejercicio, que se puede saltear o alargar de a 15 s, con aviso sonoro o vibración opcional al terminar, mientras la app esté abierta. `[SUPUESTO: sin notificaciones con la app cerrada, que están fuera de alcance]` El aviso es sonido y, donde el dispositivo lo permite, vibración: si el dispositivo no vibra desde una página (Safari en iPhone), el aviso es solo sonido y la opción lo dice. La elección de avisar o no se recuerda en ese dispositivo para los descansos y las sesiones siguientes. `[SUPUESTO: el sonido respeta el modo silencio del teléfono; lo confirma Mauro.]`
+CUANDO la persona confirma una serie, EL SISTEMA DEBE mostrar una cuenta regresiva con el descanso del ejercicio, que se puede saltear o alargar de a 15 s, con aviso sonoro o vibración opcional al terminar, mientras la app esté abierta. `[SUPUESTO: sin notificaciones con la app cerrada, que están fuera de alcance]` El aviso es vibración donde el dispositivo lo permite; solo si no vibra desde una página (Safari en iPhone) o la vibración falla, el aviso son dos pitidos cortos y la opción lo dice. La elección de avisar o no se recuerda en ese dispositivo para los descansos y las sesiones siguientes. El sonido respeta el modo silencio del teléfono (Mauro, 2026-12-08: "En modo silencio no suena").
 
 #### TST-F5-025 · feliz
 Dado un ejercicio con 90 s de descanso
@@ -445,6 +445,27 @@ Dado una serie a la vista con el dolor en la fila de "Hecha"
 Cuando la persona abre la escala y elige 5
 Entonces los números aparecen antes de "Hecha", el aviso de corte se lee y al tocar "Hecha" el ejercicio se corta y pregunta la zona, igual que antes
 Y la carga y el RIR conservan su nombre completo para el lector de pantalla
+
+### REQ-F5-25 · Vuelta a la calma · Should
+
+DESPUÉS de los ejercicios de fuerza, EL SISTEMA DEBE ofrecer una vuelta a la calma opcional (PAR-79), con los mismos filtros que todo lo que propone la app (zonas declaradas, bloqueos, equipo y nivel), de a un ejercicio como el calentamiento, con "Listo", "Pasar" y "Saltear la vuelta a la calma". Va antes del cierre de postura cuando corresponde, en la misma etapa, y se llega desde el último ejercicio de fuerza con "Seguir con la vuelta a la calma". Hacerla, pasarla o saltearla NO DEBE cambiar si la sesión queda completa, la XP ni las misiones. Sin candidatos, no se ofrece.
+
+#### TST-F5-072 · feliz
+Dado una persona sin test de movilidad y sin zonas declaradas
+Cuando se arma la vuelta a la calma
+Entonces son 3 estiramientos de movilidad de 60 s, de zonas distintas, que no son los dinámicos del calentamiento
+
+#### TST-F5-073 · negativo
+Dado ejercicios bloqueados, zonas declaradas o ejercicios que ya están en el calentamiento o el cierre
+Cuando se arma la vuelta a la calma
+Entonces no aparece ninguno de esos ni uno de carga alta para esas zonas
+Y si no queda ningún candidato, no se ofrece
+
+#### TST-F5-074 · feliz
+Dado una sesión de fuerza con vuelta a la calma y cierre de postura
+Cuando la persona llega al último ejercicio y toca "Seguir con la vuelta a la calma"
+Entonces ve la vuelta a la calma, marcada como opcional, y debajo el cierre de postura
+Y al saltearla puede terminar la sesión igual
 
 ## Casos de uso indebido
 

@@ -1,4 +1,4 @@
-// REQ-F5-12 · TST-F5-065 · TASK-F5-14
+// REQ-F5-12 · TST-F5-065 · TASK-F5-14 · TASK-F5-16
 // @vitest-environment jsdom
 // El aviso real del fin del descanso: sonido con el audio reanudado, vibración donde existe y preferencia que no rompe
 // nada si el almacén falla.
@@ -48,24 +48,30 @@ afterEach(() => {
 });
 
 describe("aviso del fin del descanso (REQ-F5-12)", () => {
-  it("TST-F5-065 suena tres pitidos, reanuda el audio suspendido y vibra donde hay vibración", async () => {
+  it("TST-F5-065 donde hay vibración, vibra y no suena", async () => {
     const vibrar = vi.fn(() => true);
     Object.defineProperty(navigator, "vibrate", { value: vibrar, configurable: true });
     const m = await cargar();
-    m.prepararSonido();
     m.avisarFinDescanso();
     expect(vibrar).toHaveBeenCalledTimes(1);
-    expect(osciladores).toHaveLength(3);
+    expect(osciladores).toHaveLength(0);
+  });
+
+  it("TST-F5-065 sin vibración suenan dos pitidos y el audio suspendido se reanuda al sonar", async () => {
+    const m = await cargar();
+    m.prepararSonido();
+    m.avisarFinDescanso();
+    expect(osciladores).toHaveLength(2);
     expect(osciladores.every((o) => o.start.mock.calls.length === 1)).toBe(true);
     // Suspendido (pantalla bloqueada): se intenta reanudar también al sonar, no solo al preparar.
     expect(reanudar.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("TST-F5-065 sin vibración (Safari en iPhone) o con una vibración que falla, igual suena", async () => {
+  it("TST-F5-065 sin vibración (Safari en iPhone) o con una vibración que falla, suena", async () => {
     const m = await cargar();
     expect(m.puedeVibrar()).toBe(false);
     m.avisarFinDescanso();
-    expect(osciladores).toHaveLength(3);
+    expect(osciladores).toHaveLength(2);
     Object.defineProperty(navigator, "vibrate", {
       value: () => {
         throw new Error("no");
@@ -73,7 +79,7 @@ describe("aviso del fin del descanso (REQ-F5-12)", () => {
       configurable: true,
     });
     m.avisarFinDescanso();
-    expect(osciladores).toHaveLength(6);
+    expect(osciladores).toHaveLength(4);
   });
 
   it("TST-F5-065 la preferencia se guarda y, si el almacén falla, no se rompe nada", async () => {

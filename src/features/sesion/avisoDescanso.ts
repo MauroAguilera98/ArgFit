@@ -1,6 +1,6 @@
-// REQ-F5-12 · TST-F5-025 · TST-F5-065 · TASK-F5-14
-// Aviso del fin del descanso (DES-F5-02): sonido corto y, donde el navegador la tiene, vibración. Safari en iPhone no tiene
-// vibración web, así que el sonido es lo que avisa ahí. La preferencia vive en `localStorage`, como el tema: no es un dato
+// REQ-F5-12 · TST-F5-025 · TST-F5-065 · TASK-F5-14 · TASK-F5-16
+// Aviso del fin del descanso (DES-F5-02): vibración donde el navegador la tiene (pedido de Mauro: que vibre, no que suene).
+// Safari en iPhone no tiene vibración web, así que ahí, y solo ahí, avisa con dos pitidos cortos. La preferencia vive en `localStorage`, como el tema: no es un dato
 // personal, no viaja en la exportación y "Borrar todo" la limpia.
 
 const CLAVE = "argfit-aviso-descanso";
@@ -33,6 +33,9 @@ export function guardarAvisoDescanso(si: boolean): void {
 
 export const puedeVibrar = (): boolean => typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
 
+/** Pitidos del aviso cuando no hay vibración (pedido de Mauro, 2026-12-08). */
+export const PITIDOS = 2;
+
 type ConstructorAudio = new () => AudioContext;
 let contexto: AudioContext | null = null;
 
@@ -56,7 +59,7 @@ export function prepararSonido(): void {
   }
 }
 
-/** Tres pitidos cortos. Respeta el volumen y el modo silencio del teléfono. */
+/** Dos pitidos cortos. Respeta el volumen y el modo silencio del teléfono. */
 function sonar(): void {
   try {
     // Si el sistema suspendió el audio (pantalla bloqueada, otra app), se intenta reanudar antes de sonar.
@@ -64,7 +67,7 @@ function sonar(): void {
     const c = contexto as AudioContext | null;
     if (c === null) return;
     const t0 = c.currentTime;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < PITIDOS; i++) {
       const osc = c.createOscillator();
       const vol = c.createGain();
       osc.type = "sine";
@@ -82,12 +85,12 @@ function sonar(): void {
   }
 }
 
-/** El aviso por defecto al terminar el descanso: vibración donde la hay y sonido. */
+/** El aviso por defecto al terminar el descanso: vibración donde la hay; si no hay, o si falla, dos pitidos. */
 export function avisarFinDescanso(): void {
   try {
-    if (puedeVibrar()) navigator.vibrate([200, 100, 200]);
+    if (puedeVibrar() && navigator.vibrate([200, 100, 200])) return;
   } catch {
-    // Si la vibración falla, igual suena.
+    // Si la vibración falla, suena.
   }
   sonar();
 }
