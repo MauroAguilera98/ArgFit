@@ -252,6 +252,43 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     terminoAntes: false,
   });
 
+  it("TST-F8-015 al declarar la pausa, la pantalla confirma con texto qué semanas quedaron en pausa", async () => {
+    const p = props();
+    render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
+    expect(await screen.findByText("Pausa declarada: del 2026-11-30 al 2026-11-30.")).toHaveAttribute("role", "status");
+  });
+
+  it("TST-F8-025 volver a tocar 'Declarar pausa' con la misma pausa ya declarada lo dice y no guarda nada", () => {
+    const ya = guardada("2026-11-30", "2026-11-30");
+    const p = {
+      ...props(),
+      pausas: [ya],
+      validar: (x: Parameters<typeof validarPausa>[0]) => validarPausa(x, [ya], local(2026, 12, 2)),
+    };
+    render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Ya tenés una pausa declarada del 2026-11-30 al 2026-11-30.");
+    expect(p.alDeclarar).not.toHaveBeenCalled();
+    // Al cambiar la duración el aviso se va: ya no habla de lo que está elegido.
+    fireEvent.click(screen.getByRole("button", { name: "Más semanas" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F8-015 declarar desde la misma semana con otra duración cambia la pausa y lo confirma", async () => {
+    const ya = guardada("2026-11-30", "2026-11-30");
+    const p = {
+      ...props(),
+      pausas: [ya],
+      validar: (x: Parameters<typeof validarPausa>[0]) => validarPausa(x, [ya], local(2026, 12, 2)),
+    };
+    render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Más semanas" }));
+    fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
+    expect(await screen.findByText("Pausa cambiada: del 2026-11-30 al 2026-12-07.")).toHaveAttribute("role", "status");
+    expect(p.alDeclarar).toHaveBeenCalledTimes(1);
+  });
+
   it("TST-F8-028 terminar una pausa que ya corre avisa que la semana vuelve a contar y recién al confirmar la termina", async () => {
     const p = { ...props(), pausas: [guardada("2026-11-30", "2026-11-30")] };
     render(<Pausas {...p} />);
