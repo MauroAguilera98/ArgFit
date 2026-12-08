@@ -1,3 +1,4 @@
+// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07
 // REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50 · TASK-D4-51 · TASK-D4-53
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
@@ -970,5 +971,30 @@ describe("exportar una rutina desde Mis rutinas (REQ-F4-30, DES-F4-11)", () => {
     const conPortapapeles = compartirDelNavegador({ clipboard: { writeText } as unknown as Clipboard });
     expect(conPortapapeles.compartir).toBeNull();
     expect(conPortapapeles.copiar).not.toBeNull();
+  });
+});
+
+describe("entrar directo a la sesión desde el plan (REQ-F5-26, DES-F5-07)", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+  /** Toca el enlace y devuelve el estado del historial con el que se navegó a la sesión. */
+  const tocar = (enlace: HTMLElement) => {
+    window.history.replaceState(null, "", "/plan");
+    fireEvent.click(enlace);
+    expect(window.location.pathname).toBe("/sesion");
+    return window.history.state as unknown;
+  };
+
+  it("TST-F5-075 'Empezar sesión' y 'Seguir: empezar a entrenar' llevan a la sesión con el permiso de empezar", () => {
+    verPlan(datos());
+    const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
+    expect(tocar(within(hoy).getByRole("link", { name: "Empezar sesión" }))).toEqual({ empezar: true });
+    expect(tocar(screen.getByRole("link", { name: "Seguir: empezar a entrenar" }))).toEqual({ empezar: true });
+  });
+
+  it("TST-F5-076 con la sesión de hoy en curso, 'Retomar la sesión de hoy' y 'Seguir: retomar' no llevan el permiso", () => {
+    verPlan(datos({ sesionDeHoy: "en curso" }));
+    const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
+    expect(tocar(within(hoy).getByRole("link", { name: "Retomar la sesión de hoy" }))).toBeNull();
+    expect(tocar(screen.getByRole("link", { name: "Seguir: retomar la sesión de hoy" }))).toBeNull();
   });
 });

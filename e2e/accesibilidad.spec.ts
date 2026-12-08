@@ -1,4 +1,4 @@
-// REQ-F5-16 · REQ-F1-10 · TST-F5-033 · TST-F5-034 · TASK-F5-03 · REQ-F1-15 · TST-F1-041 · TASK-F5-06 · TST-F1-079 · TST-F1-080 · TASK-D4-49
+// REQ-F5-16 · REQ-F1-10 · TST-F5-033 · TST-F5-034 · TASK-F5-03 · REQ-F1-15 · TST-F1-041 · TASK-F5-06 · TST-F1-079 · TST-F1-080 · TASK-D4-49 · REQ-F5-26 · TST-F5-075 · TASK-F5-17 · DES-F5-07
 // [SUPUESTO] No se puede instalar `axe-core`: la revisión automática de accesibilidad es un chequeo propio (roles, nombres
 // accesibles, objetivos de 44 px, contraste AA de lo que se ve en pantalla, foco visible y recorrido solo con teclado).
 import { expect, type Page, test } from "@playwright/test";
@@ -119,11 +119,15 @@ for (const esquema of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: esquema });
     await llegarAlPlan(page);
     expect(await revisar(page), "plan").toEqual([]);
-    await page.getByRole("link", { name: "Empezar sesión" }).focus();
-    await page.keyboard.press("Enter");
+    // La previa (la lista con "Empezar") se ve al llegar a la sesión por su dirección (REQ-F5-26): se revisa así y se
+    // vuelve al plan, donde el toque de "Empezar sesión" pasa directo a la sesión.
+    await page.goto("/sesion");
     await expect(page.getByRole("button", { name: "Empezar" })).toBeVisible();
     expect(await revisar(page), "previa").toEqual([]);
     await page.getByRole("button", { name: "Empezar" }).focus();
+    await expect(page.getByRole("button", { name: "Empezar" })).toBeFocused();
+    await page.goBack();
+    await page.getByRole("link", { name: "Empezar sesión" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "Sesión de fuerza" })).toBeVisible();
     expect(await revisar(page), "sesión").toEqual([]);
@@ -150,8 +154,8 @@ test("TST-F5-034 un valor inválido deja un aviso con el rango válido, ligado a
   page,
 }) => {
   await llegarAlPlan(page);
+  // REQ-F5-26: sin zonas declaradas, el toque del plan abre la sesión.
   await page.getByRole("link", { name: "Empezar sesión" }).click();
-  await page.getByRole("button", { name: "Empezar" }).click();
   const reps = page.getByLabel(/^Repeticiones/).first();
   await reps.fill("0");
   await page.getByRole("button", { name: "Hecha" }).first().click();

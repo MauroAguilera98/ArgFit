@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-08. No se edita a mano.
 
-Totales: 194 REQ · 113 DES · 607 TST (562 con test en el código) · 178 TASK.
+Totales: 194 REQ · 113 DES · 607 TST (565 con test en el código) · 178 TASK.
 
 ## Por requisito
 
@@ -618,9 +618,9 @@ Totales: 194 REQ · 113 DES · 607 TST (562 con test en el código) · 178 TASK.
 | TST-F5-072 | REQ-F5-25 | feliz | TASK-F5-16 | src/domain/calentamiento.test.ts |
 | TST-F5-073 | REQ-F5-25 | negativo | TASK-F5-16 | src/domain/calentamiento.test.ts |
 | TST-F5-074 | REQ-F5-25 | feliz | TASK-F5-16 | src/features/sesion/sesion.test.tsx |
-| TST-F5-075 | REQ-F5-26 | feliz | TASK-F5-17 | — |
-| TST-F5-076 | REQ-F5-26 | negativo | TASK-F5-17 | — |
-| TST-F5-077 | REQ-F5-26 | borde | TASK-F5-17 | — |
+| TST-F5-075 | REQ-F5-26 | feliz | TASK-F5-17 | src/app/rutasSesion.test.tsx, src/features/plan/plan.test.tsx, e2e/sesion.spec.ts |
+| TST-F5-076 | REQ-F5-26 | negativo | TASK-F5-17 | src/app/rutasSesion.test.tsx, src/features/plan/plan.test.tsx, e2e/sesion.spec.ts |
+| TST-F5-077 | REQ-F5-26 | borde | TASK-F5-17 | src/app/rutasSesion.test.tsx |
 | TST-F5-051 | REQ-F5-20 | feliz | TASK-D1-04 | src/app/swRegistro.test.ts |
 | TST-F5-052 | REQ-F5-20 | negativo | TASK-D1-04 | src/app/swRegistro.test.ts |
 | TST-F5-053 | REQ-F5-21 | feliz | TASK-F5-10 | src/features/sesion/sesion.test.tsx |

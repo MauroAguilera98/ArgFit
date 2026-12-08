@@ -1,4 +1,4 @@
-// REQ-F5-15 · REQ-F5-03 · REQ-F4-16 · TST-F5-031 · TST-F5-032 · TASK-F5-03 · TASK-F4-06
+// REQ-F5-15 · REQ-F5-03 · REQ-F4-16 · TST-F5-031 · TST-F5-032 · TASK-F5-03 · TASK-F4-06 · REQ-F5-26 · TST-F5-075 · TASK-F5-17
 import { expect, type Page, test } from "@playwright/test";
 import { generarAnio, llegarAlPlan, sembrar } from "./datos-generados";
 
@@ -43,7 +43,8 @@ test("TST-F5-031 TST-F5-032 con 200 sesiones y 5.000 series la sesión de hoy ab
 
   // TST-F5-031: desde el toque (el del enlace) hasta ver la primera serie con la carga sugerida.
   // Mediana de 5 aperturas (decisión de Mauro, 2026-12-02): el presupuesto sigue en 1 s, pero un pico suelto del
-  // servidor de la CI no hace fallar el test. La primera apertura incluye "Empezar"; las otras retoman la sesión.
+  // servidor de la CI no hace fallar el test. La primera apertura crea la sesión (desde el plan entra directo, sin la
+  // lista con "Empezar", REQ-F5-26); las otras retoman la sesión.
   // Con la sesión en curso (desde la 2.ª apertura) el enlace dice "Retomar" (REQ-F4-16).
   const enlace = page.getByRole("link", { name: /^(Empezar sesión|Retomar la sesión de hoy)$/ });
   const carga = page.getByLabel(/^Carga/).first();
@@ -55,7 +56,6 @@ test("TST-F5-031 TST-F5-032 con 200 sesiones y 5.000 series la sesión de hoy ab
     }
     await esperarToque(page);
     await enlace.click();
-    if (i === 0) await page.getByRole("button", { name: "Empezar" }).click();
     await expect(carga).toBeVisible();
     tiempos.push(Math.round(await msDesdeElToque(page)));
     expect(await carga.inputValue()).not.toBe("");

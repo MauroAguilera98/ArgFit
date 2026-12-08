@@ -1,11 +1,11 @@
-// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47
+// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
 // declaradas (D38), alternativa por dolor y los servicios reales de la pantalla al terminar.
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { useEffect, useState } from "react";
+import { StrictMode, useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { CONDICIONES } from "../catalogo/condiciones";
@@ -15,7 +15,7 @@ import type { EstadoInicio } from "../data/inicio";
 import { cancelarDescarga, empezarDescarga } from "../data/progreso";
 import { guardarRutina } from "../data/rutinas";
 import { idDeSerie } from "../data/series";
-import { editarSesion, empezarSesion } from "../data/sesiones";
+import { editarSesion, empezarSesion, terminarSesion } from "../data/sesiones";
 import { HORA_DE_CORTE } from "../domain/tiempo";
 import type { Ejercicio, Serie, Sesion } from "../domain/tipos";
 import { Sesion as PantallaSesion } from "../features/sesion/Sesion";
@@ -1212,5 +1212,184 @@ describe("sesión de una semana de descarga (REQ-F6-17, PAR-78)", () => {
     expect((await db.sesiones.get("ses-desc"))?.estado).toBe("completa");
     expect(resumen.proximas.map((p) => p.carga)).toEqual(["80 kg"]);
     expect(resumen.proximas[0]?.explicacion).toContain("semana de descarga");
+  });
+});
+
+describe("entrar directo a la sesión desde el plan (REQ-F5-26, DES-F5-07)", () => {
+  const HORA = 3_600_000;
+  const estado = (p: Partial<Perfil> = {}): EstadoInicio => ({
+    aviso: null,
+    perfil: perfil(p),
+    aptitudes: [{ id: "apt-1", fecha: HOY, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+  /** Llegar a `/sesion` como lo hace el toque de "Empezar sesión" en el plan: con el permiso en el estado del historial. */
+  const desdeElPlan = (permiso: unknown = { empezar: true }) => window.history.pushState(permiso, "", "/sesion");
+  /** Llegar a `/sesion` por dirección, recarga o atrás: sin estado. */
+  const sinPermiso = () => window.history.pushState(null, "", "/sesion");
+  /** Da tiempo a que un alta que no debía pasar llegue a la base, si pasara. */
+  const esperar = () => new Promise((ok) => setTimeout(ok, 50));
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("TST-F5-075 con zonas declaradas, el toque del plan muestra el chequeo de zonas sin la previa y sin crear una sesión", async () => {
+    await conRutinaDeHoy();
+    desdeElPlan();
+    render(<SesionRuta base={base} estado={estado({ zonasSensibles: ["rodilla"] })} />);
+    expect(await screen.findByRole("heading", { name: /zonas hoy/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Empezar" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /Sesión de hoy/ })).toBeNull();
+    await esperar();
+    expect(await db.sesiones.count()).toBe(0);
+  });
+
+  it("TST-F5-075 sin zonas declaradas, el toque del plan abre la sesión con exactamente 1 sesión creada", async () => {
+    await conRutinaDeHoy();
+    desdeElPlan();
+    render(<SesionRuta base={base} estado={estado()} />);
+    expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
+    await esperar();
+    expect(await db.sesiones.count()).toBe(1);
+    expect(await db.sesiones.where("estado").equals("en curso").count()).toBe(1);
+  });
+
+  it("TST-F5-075 en modo estricto de React (efectos dobles), el permiso abre 1 sola sesión", async () => {
+    await conRutinaDeHoy();
+    desdeElPlan();
+    render(
+      <StrictMode>
+        <SesionRuta base={base} estado={estado()} />
+      </StrictMode>,
+    );
+    expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
+    await esperar();
+    expect(await db.sesiones.count()).toBe(1);
+  });
+
+  it("TST-F5-076 sin zonas y sin el permiso (dirección escrita o guardada) se ve la previa con 'Empezar' y no se crea ninguna sesión", async () => {
+    await conRutinaDeHoy();
+    sinPermiso();
+    render(<SesionRuta base={base} estado={estado()} />);
+    expect(await screen.findByRole("button", { name: "Empezar" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Sesión de hoy/ })).toBeInTheDocument();
+    await esperar();
+    expect(await db.sesiones.count()).toBe(0);
+  });
+
+  it("TST-F5-076 un permiso que no es exactamente 'empezar: true' se ignora: previa y ninguna sesión", async () => {
+    await conRutinaDeHoy();
+    for (const raro of [{ empezar: "true" }, { empezar: 1 }, "empezar", { otro: true }]) {
+      desdeElPlan(raro);
+      const { unmount } = render(<SesionRuta base={base} estado={estado()} />);
+      expect(await screen.findByRole("button", { name: "Empezar" })).toBeInTheDocument();
+      unmount();
+    }
+    await esperar();
+    expect(await db.sesiones.count()).toBe(0);
+  });
+
+  it("TST-F5-076 el permiso se consume al entrar: el historial queda en la misma dirección sin él", async () => {
+    await conRutinaDeHoy();
+    desdeElPlan();
+    render(<SesionRuta base={base} estado={estado({ zonasSensibles: ["rodilla"] })} />);
+    await screen.findByRole("heading", { name: /zonas hoy/ });
+    expect(window.location.pathname).toBe("/sesion");
+    expect((window.history.state as { empezar?: unknown } | null)?.empezar).toBeUndefined();
+  });
+
+  it("TST-F5-076 después de entrar desde el plan, volver a montar la pantalla (recargar o atrás) muestra la previa y no crea otra sesión", async () => {
+    await conRutinaDeHoy();
+    desdeElPlan();
+    const primera = render(<SesionRuta base={base} estado={estado()} />);
+    await screen.findByRole("heading", { name: "Sesión de fuerza" });
+    const [sesion] = await db.sesiones.toArray();
+    // La sesión se termina: si el permiso hubiera quedado en el historial, volver a entrar abriría una segunda.
+    await terminarSesion(
+      { db, generacion: base.generacion, candado: { esDueno: () => true } },
+      sesion?.id ?? "",
+      Date.now(),
+      "incompleta",
+    );
+    primera.unmount();
+    // Recargar o volver con atrás deja la misma entrada del historial, que ya no tiene el permiso.
+    render(<SesionRuta base={base} estado={estado()} />);
+    expect(await screen.findByRole("button", { name: "Empezar" })).toBeInTheDocument();
+    await esperar();
+    expect(await db.sesiones.count()).toBe(1);
+    expect(await db.sesiones.where("estado").equals("en curso").count()).toBe(0);
+  });
+
+  it("TST-F5-076 con zonas, después de entrar desde el plan, volver a montar la pantalla muestra la previa y no el chequeo", async () => {
+    await conRutinaDeHoy();
+    desdeElPlan();
+    const primera = render(<SesionRuta base={base} estado={estado({ zonasSensibles: ["rodilla"] })} />);
+    await screen.findByRole("heading", { name: /zonas hoy/ });
+    primera.unmount();
+    render(<SesionRuta base={base} estado={estado({ zonasSensibles: ["rodilla"] })} />);
+    expect(await screen.findByRole("button", { name: "Empezar" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /zonas hoy/ })).toBeNull();
+    expect(await db.sesiones.count()).toBe(0);
+  });
+
+  it("TST-F5-077 con el permiso pero con la sesión anterior cerrada sola por abandono, se ve la previa con su aviso y no se saltea", async () => {
+    await conRutinaDeHoy();
+    await empezarSesion(
+      { db, generacion: base.generacion, candado: { esDueno: () => true } },
+      {
+        id: "ses-vieja",
+        tipo: "fuerza",
+        ahora: Date.now() - 60_000,
+        versionRutinaId: "v1",
+        diaDeRutina: 0,
+        fotoPlan: [{ ejercicioId: PRESS.id, series: 3, repsMin: 6, repsMax: 10 }],
+        chequeoZonas: [],
+      },
+    );
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 13 * HORA });
+    desdeElPlan();
+    render(<SesionRuta base={base} estado={estado()} />);
+    expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Empezar" })).toBeInTheDocument();
+    await esperar();
+    expect(await db.sesiones.count()).toBe(1);
+    expect(await db.sesiones.where("estado").equals("en curso").count()).toBe(0);
+  });
+
+  it("TST-F5-077 con el permiso pero sin ejercicios para hoy, se ve la previa con su mensaje y no se crea ninguna sesión", async () => {
+    await conRutinaDeHoy();
+    await db.bloqueos.bulkPut(BIBLIOTECA.map((x) => ({ id: `b-${x.id}`, ejercicioId: x.id, fecha: HOY })));
+    desdeElPlan();
+    render(<SesionRuta base={base} estado={estado()} />);
+    expect(await screen.findByText(/no hay ejercicios de esta sesión para vos/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Empezar" })).toBeNull();
+    await esperar();
+    expect(await db.sesiones.count()).toBe(0);
+  });
+
+  it("TST-F5-077 con el permiso, si la semana de descarga cambió al empezar, se ve la previa rearmada con su aviso y no se crea nada", async () => {
+    await conRutinaDeHoy();
+    // La lectura de la previa todavía ve la descarga; la base ya la tiene cancelada (otra pestaña).
+    await empezarDescarga(db, base.generacion, Date.now());
+    const vieja = await db.meta.get("descargas");
+    await cancelarDescarga(db, base.generacion, Date.now());
+    const leer = db.meta.get.bind(db.meta);
+    let unaVez = true;
+    vi.spyOn(db.meta, "get").mockImplementation(((clave: string) => {
+      if (clave === "descargas" && unaVez) {
+        unaVez = false;
+        return Promise.resolve(vieja);
+      }
+      return leer(clave);
+    }) as typeof db.meta.get);
+    desdeElPlan();
+    render(<SesionRuta base={base} estado={estado()} />);
+    expect(await screen.findByText(AVISO_DESCARGA_CAMBIO)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Empezar" })).toBeInTheDocument();
+    await esperar();
+    expect(await db.sesiones.count()).toBe(0);
+    expect(screen.getByRole("button", { name: "Empezar" })).toBeInTheDocument();
   });
 });
