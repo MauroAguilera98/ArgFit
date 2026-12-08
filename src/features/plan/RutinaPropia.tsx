@@ -1,10 +1,11 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TASK-F4-17
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o en blanco, días con nombre y grupos musculares,
 // panel para añadir ejercicios sin salir y resumen fijo con "Guardar rutina". La UI muestra y pide; las reglas están en
 // `domain/creadorRutina.ts` y `domain/rutinaPropia.ts`. No pregunta los días de la semana: una rutina nueva usa los propuestos.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { BIBLIOTECA, ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
+import { HUECOS, type IdHueco } from "../../catalogo/plantillas";
 import {
   agregarDia,
   bajarDia,
@@ -26,6 +27,7 @@ import {
   subirDia,
 } from "../../domain/creadorRutina";
 import { gruposDeId, parteDelCuerpo } from "../../domain/gruposMusculares";
+import { diasValidos } from "../../domain/plan";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { NOMBRE_RUTINA_AL_AZAR, rutinaAlAzar } from "../../domain/rutinaAlAzar";
 import {
@@ -112,7 +114,13 @@ export function RutinaPropia({
   const [cambioDivision, setCambioDivision] = useState<{ destino: Division; perdidos: number } | null>(null);
   /** Aviso de "Armar al azar" con ejercicios cargados: cuántos se reemplazan (REQ-F4-27). */
   const [reemplazoAlAzar, setReemplazoAlAzar] = useState<number | null>(null);
-  const [armadaAlAzar, setArmadaAlAzar] = useState<{ dias: number; vacios: number } | null>(null);
+  const [armadaAlAzar, setArmadaAlAzar] = useState<{
+    dias: number;
+    vacios: number;
+    faltan: string[];
+    vez: number;
+  } | null>(null);
+  const vecesAlAzar = useRef(0);
   const [quitando, setQuitando] = useState<number | null>(null);
   const [panelDia, setPanelDia] = useState<number | null>(null);
   const [pendiente, setPendiente] = useState<Pendiente | null>(null);
@@ -161,6 +169,7 @@ export function RutinaPropia({
   function elegirDivision(destino: Division) {
     if (division?.id === destino.id) return;
     const perdidos = ejerciciosQueSePierden(diasRef.current, destino);
+    setReemplazoAlAzar(null);
     if (perdidos > 0) return setCambioDivision({ destino, perdidos });
     aplicarDivision(destino);
   }
@@ -182,6 +191,8 @@ export function RutinaPropia({
   const ejerciciosCargados = () => diasRef.current.reduce((n, d) => n + d.ejercicios.length, 0);
   function pedirAlAzar() {
     const cargados = ejerciciosCargados();
+    setCambioDivision(null);
+    setPendiente(null);
     if (cargados > 0) return setReemplazoAlAzar(cargados);
     aplicarAlAzar();
   }
@@ -192,12 +203,26 @@ export function RutinaPropia({
     aplicarAlAzar();
   }
   function aplicarAlAzar() {
-    const r = rutinaAlAzar(perfil, bloqueados, azar);
+    // Un perfil con los días sin responder o fuera de 1 a 6 (un respaldo importado) arma 3 días, como "Elegí tu tipo".
+    const diasPorSemana = diasValidos(perfil.diasPorSemana) ? perfil.diasPorSemana : 3;
+    const r = rutinaAlAzar({ ...perfil, diasPorSemana }, bloqueados, azar);
     aplicar(r.dias);
+    setPendiente(null);
     setDivision(null);
     setPanelDia(null);
     if (nombreRutina.trim() === "") setNombreRutina(NOMBRE_RUTINA_AL_AZAR);
-    setArmadaAlAzar({ dias: r.dias.length, vacios: r.dias.filter((d) => d.ejercicios.length === 0).length });
+    vecesAlAzar.current += 1;
+    setArmadaAlAzar({
+      dias: r.dias.length,
+      vacios: r.dias.filter((d) => d.ejercicios.length === 0).length,
+      // Lugares obligatorios que quedaron sin ejercicio en un día que sí tiene otros (REQ-F4-06, por día).
+      faltan: r.dias.flatMap((d, i) =>
+        d.ejercicios.length === 0
+          ? []
+          : (r.omitidos[i] ?? []).map((h) => `${d.nombre}: ${HUECOS[h as IdHueco]?.nombre ?? h}`),
+      ),
+      vez: vecesAlAzar.current,
+    });
   }
 
   // --- días (REQ-F4-21) ---
@@ -446,11 +471,24 @@ export function RutinaPropia({
           </div>
         )}
         {armadaAlAzar !== null && (
-          <p role="status">
-            Rutina al azar armada: {plural(armadaAlAzar.dias, "día", "días")}.
-            {armadaAlAzar.vacios > 0 &&
-              ` ${armadaAlAzar.vacios === 1 ? "1 quedó" : `${armadaAlAzar.vacios} quedaron`} sin ejercicios por tu equipo y tus bloqueos: ${armadaAlAzar.vacios === 1 ? "sumale uno o quitalo" : "sumales uno o quitalos"} antes de guardar.`}
-          </p>
+          // La `key` cambia en cada armado: el lector de pantalla vuelve a anunciarlo aunque el texto sea el mismo.
+          <div role="status" key={armadaAlAzar.vez}>
+            <p>
+              Rutina al azar armada: {plural(armadaAlAzar.dias, "día", "días")}.
+              {armadaAlAzar.vacios > 0 &&
+                ` ${armadaAlAzar.vacios === 1 ? "1 quedó" : `${armadaAlAzar.vacios} quedaron`} sin ejercicios posibles con tu equipo, tu nivel, tus zonas declaradas y tus bloqueos: ${armadaAlAzar.vacios === 1 ? "sumale uno o quitalo" : "sumales uno o quitalos"} antes de guardar.`}
+            </p>
+            {armadaAlAzar.faltan.length > 0 && (
+              <>
+                <p>No hay un ejercicio posible para:</p>
+                <ul>
+                  {armadaAlAzar.faltan.map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
         )}
         {cambioDivision !== null && (
           <div role="alertdialog" aria-label="Cambiar de división" className="creador-aviso">

@@ -1,4 +1,4 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TASK-F4-17
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -8,6 +8,7 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { RutinaPropiaRuta, TEXTO_RUTINA_ELIMINADA } from "../../app/rutasPlan";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
+import { HUECOS } from "../../catalogo/plantillas";
 import { abrirBaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
 import type { EstadoInicio } from "../../data/inicio";
 import { eliminarRutina, guardarRutina, leerRutinaVigente } from "../../data/rutinas";
@@ -1182,7 +1183,7 @@ describe("rutina al azar (REQ-F4-27)", () => {
     for (const s of secciones()) expect(filas(s).length).toBeGreaterThan(0);
     for (const id of idsDeLaPantalla())
       expect(BIBLIOTECA.find((e) => e.id === id)?.cargaAltaPara).not.toContain("lumbar");
-    expect(screen.getByText("Rutina al azar armada: 4 días.")).toHaveAttribute("role", "status");
+    expect(screen.getByText("Rutina al azar armada: 4 días.").closest('[role="status"]')).not.toBeNull();
     expect(screen.getByLabelText("Nombre de la rutina")).toHaveValue("Rutina al azar");
     // La división queda sin marcar.
     for (const d of DIVISIONES)
@@ -1259,9 +1260,35 @@ describe("rutina al azar (REQ-F4-27)", () => {
     expect(secciones()).toHaveLength(5);
     const vacios = secciones().filter((s) => filas(s).length === 0).length;
     expect(vacios).toBeGreaterThan(0);
-    expect(screen.getByText(/sin ejercicios por tu equipo y tus bloqueos/)).toHaveAttribute("role", "status");
+    expect(
+      screen
+        .getByText(/sin ejercicios posibles con tu equipo, tu nivel, tus zonas declaradas y tus bloqueos/)
+        .closest('[role="status"]'),
+    ).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
     expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F4-096 un lugar obligatorio sin candidatos en un día con otros ejercicios se nombra debajo del anuncio", () => {
+    montar({
+      perfil: { ...perfil093, diasPorSemana: 6 },
+      bloqueados: [...HUECOS.PIE_B.candidatos],
+      azar: secuencia(),
+    });
+    armarAlAzar();
+    expect(secciones()).toHaveLength(6);
+    for (const id of idsDeLaPantalla()) expect(HUECOS.PIE_B.candidatos).not.toContain(id);
+    expect(screen.getByText("Piernas B: Piernas principal B").closest('[role="status"]')).not.toBeNull();
+  });
+
+  it("TST-F4-096 con los días del perfil sin responder (0) o importados fuera de rango (7), arma 3 días en vez de no hacer nada", () => {
+    for (const diasPorSemana of [0, 7]) {
+      const { unmount } = montar({ perfil: { ...perfil093, diasPorSemana }, azar: secuencia() });
+      armarAlAzar();
+      expect(secciones()).toHaveLength(3);
+      expect(screen.getByText("Rutina al azar armada: 3 días.")).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("TST-F4-095 volver a pedirla con ejercicios cargados pregunta de nuevo con todos los de la rutina y arma otra", () => {

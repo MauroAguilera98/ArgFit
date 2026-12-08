@@ -82,12 +82,19 @@ export type OpcionesArmado = {
 /** `orden(candidatos)` si devuelve los mismos ids, la misma cantidad y sin repetidos; si no, los candidatos tal cual. */
 function reordenar(candidatos: readonly string[], orden: OpcionesArmado["orden"]): readonly string[] {
   if (orden === undefined) return candidatos;
-  const r = orden(candidatos);
-  if (!Array.isArray(r) || r.length !== candidatos.length) return candidatos;
+  // `orden` recibe una copia: si la cambia en el lugar, la validación sigue comparando contra los candidatos de verdad.
+  const devuelto: unknown = orden([...candidatos]);
+  if (!Array.isArray(devuelto)) return candidatos;
+  // Se valida una copia ya leída, y esa misma copia es la que se usa.
+  const r: unknown[] = [...devuelto];
+  if (r.length !== candidatos.length) return candidatos;
   const recibidos = new Set(candidatos);
-  const devueltos = new Set(r);
-  if (recibidos.size !== candidatos.length || devueltos.size !== r.length) return candidatos;
-  return r.every((id) => recibidos.has(id)) ? [...r] : candidatos;
+  const vistos = new Set<string>();
+  for (const id of r) {
+    if (typeof id !== "string" || !recibidos.has(id) || vistos.has(id)) return candidatos;
+    vistos.add(id);
+  }
+  return recibidos.size === candidatos.length ? [...vistos] : candidatos;
 }
 
 /**

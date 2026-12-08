@@ -239,6 +239,20 @@ describe("armarSesion con `orden` (DES-F4-08)", () => {
       (c) => (c.length > 1 ? [c[1] ?? "", c[1] ?? "", ...c.slice(2)] : c),
       (c) => c.slice(1),
       () => [],
+      // Cambian en el lugar el arreglo que reciben y lo devuelven: no tienen que pasar por permutación.
+      (c) => {
+        (c as string[])[0] = cargaAltaLumbar.id;
+        return c;
+      },
+      (c) => {
+        (c as string[]).unshift(bloqueado);
+        (c as string[]).pop();
+        return c;
+      },
+      (c) => {
+        if (c.length > 1) (c as string[])[1] = c[0] ?? "";
+        return c;
+      },
     ];
     for (const d of dias) {
       const sin = armarSesion(d, perfilLumbar, [bloqueado]);

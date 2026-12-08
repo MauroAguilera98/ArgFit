@@ -202,6 +202,29 @@ function violaciones(id: string, perfil: PerfilPlan, zonas: readonly string[], b
   return malas;
 }
 
+describe("rutinaAlAzar: día sin ningún candidato (TST-F4-096)", () => {
+  it("TST-F4-096 con un día vacío la validación rechaza solo por ese motivo: sin ese día, la rutina pasa", () => {
+    // Casa con solo barra de dominadas, principiante, 5 días y las dos flexiones posibles bloqueadas: el día de empuje
+    // no tiene ningún candidato.
+    const perfil = {
+      lugar: "casa" as const,
+      equipo: ["barra de dominadas"],
+      experiencia: "principiante" as const,
+      diasPorSemana: 5,
+      minutosPorSesion: 45,
+      zonasSensibles: ["ninguna"],
+    };
+    for (let semilla = 0; semilla < 50; semilla++) {
+      const r = rutinaAlAzar(perfil, ["EJ-038", "EJ-029"], conSemilla(semilla));
+      expect(r.dias).toHaveLength(5);
+      const vacios = r.dias.filter((d) => d.ejercicios.length === 0);
+      expect(vacios.length).toBeGreaterThan(0);
+      expect(validarRutinaPropia(r)).toEqual({ ok: false, motivo: "Cada día necesita al menos 1 ejercicio." });
+      expect(validarRutinaPropia({ ...r, dias: r.dias.filter((d) => d.ejercicios.length > 0) })).toEqual({ ok: true });
+    }
+  });
+});
+
 describe("rutinaAlAzar: 1.000 perfiles al azar (TST-F4-096)", () => {
   it("TST-F4-096 0 ejercicios bloqueados, de carga alta para una zona, sin equipo, intermedios para principiante o repetidos en el día; huecos vacíos solo sin candidatos; pasa la validación de rutina propia", () => {
     const perfilArb = fc.record({
