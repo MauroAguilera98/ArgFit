@@ -1,4 +1,4 @@
-// REQ-F3-02 · REQ-F3-04 · TST-F3-004 · TST-F3-010 · TASK-F3-01 · TASK-F3-02
+// REQ-F3-02 · REQ-F3-04 · TST-F3-004 · TST-F3-010 · TASK-F3-01 · TASK-F3-02 · TASK-F3-06
 import { expect, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
 
@@ -17,11 +17,11 @@ test("TST-F3-004 el chequeo de postura guarda después de abrir el resultado y e
   for (let i = 2; i <= 10; i++) await page.getByRole("button", { name: "Saltear esta" }).click();
   await page.getByRole("button", { name: "Ver resultado" }).click();
   await page.getByRole("button", { name: "Hacer el chequeo de postura" }).click();
-  for (let i = 1; i <= 4; i++) {
+  for (let i = 1; i <= 3; i++) {
     await page.getByRole("button", { name: /^3: / }).click();
     await page.getByRole("button", { name: "Seguir" }).click();
   }
-  await expect(page.getByRole("status")).toContainText("4 de 4 mediciones guardadas");
+  await expect(page.getByRole("status")).toContainText("3 de 3 mediciones guardadas");
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
@@ -34,7 +34,7 @@ test("TST-F3-010 las marcas de fuerza guardan después de abrir el resultado, co
   await page.getByRole("button", { name: "Hacer el chequeo de postura" }).click();
   await page.getByRole("button", { name: /^3: / }).click();
   await page.getByRole("button", { name: "Seguir" }).click();
-  for (let i = 2; i <= 4; i++) await page.getByRole("button", { name: "Saltear esta" }).click();
+  for (let i = 2; i <= 3; i++) await page.getByRole("button", { name: "Saltear esta" }).click();
   await page.getByRole("button", { name: "Ver resultado" }).click();
   await page.getByRole("button", { name: /marcas de fuerza/i }).click();
   await page.getByLabel("Peso corporal").fill("75");

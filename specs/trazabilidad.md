@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-08. No se edita a mano.
 
-Totales: 177 REQ · 99 DES · 529 TST (497 con test en el código) · 150 TASK.
+Totales: 177 REQ · 99 DES · 530 TST (498 con test en el código) · 151 TASK.
 
 ## Por requisito
 
@@ -73,7 +73,7 @@ Totales: 177 REQ · 99 DES · 529 TST (497 con test en el código) · 150 TASK.
 | REQ-F2-14 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-27 | TST-F2-035, TST-F2-036, TST-F2-037 | TASK-D4-27 |
 | REQ-F2-15 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-05 | TST-F2-038, TST-F2-039 | TASK-F2-08 |
 | REQ-F3-01 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-D4-22, DES-F3-01 | TST-F3-001, TST-F3-002, TST-F3-003, TST-F3-025, TST-F3-026, TST-F3-027 | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-04, TASK-F3-05 |
-| REQ-F3-02 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-D4-22, DES-F3-01 | TST-F3-004, TST-F3-005 | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-05 |
+| REQ-F3-02 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-D4-22, DES-F3-01 | TST-F3-004, TST-F3-005, TST-F3-028 | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-05, TASK-F3-06 |
 | REQ-F3-03 | specs/requisitos/F3-evaluacion.md | Must | DES-F3-02 | TST-F3-006, TST-F3-007, TST-F3-008, TST-F3-009 | TASK-F3-02 |
 | REQ-F3-04 | specs/requisitos/F3-evaluacion.md | Should | DES-F3-02 | TST-F3-010, TST-F3-011, TST-F3-012 | TASK-F3-02 |
 | REQ-F3-05 | specs/requisitos/F3-evaluacion.md | Must | DES-F3-01 | TST-F3-013, TST-F3-014 | TASK-F3-01 |
@@ -370,8 +370,9 @@ Totales: 177 REQ · 99 DES · 529 TST (497 con test en el código) · 150 TASK.
 | TST-F3-025 | REQ-F3-01 | feliz | TASK-F3-04 | src/features/evaluacion/test.test.tsx |
 | TST-F3-026 | REQ-F3-01 | negativo | TASK-F3-04 | src/features/evaluacion/test.test.tsx |
 | TST-F3-027 | REQ-F3-01 | feliz | TASK-F3-05 | src/features/evaluacion/test.test.tsx |
-| TST-F3-004 | REQ-F3-02 | feliz | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01 | src/data/tests.test.ts, src/features/evaluacion/test.test.tsx, src/ui/figura/figura.test.tsx, e2e/evaluacion.spec.ts |
-| TST-F3-005 | REQ-F3-02 | negativo | TASK-F3-01 | src/data/tests.test.ts |
+| TST-F3-004 | REQ-F3-02 | feliz | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-06 | src/data/tests.test.ts, src/domain/atributos.test.ts, src/features/evaluacion/test.test.tsx, src/ui/figura/figura.test.tsx, e2e/evaluacion.spec.ts |
+| TST-F3-005 | REQ-F3-02 | negativo | TASK-F3-01, TASK-F3-06 | src/data/tests.test.ts, src/domain/atributos.test.ts |
+| TST-F3-028 | REQ-F3-02 | negativo | TASK-F3-06 | src/data/tests.test.ts, src/domain/atributos.test.ts |
 | TST-F3-006 | REQ-F3-03 | feliz | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-007 | REQ-F3-03 | negativo | TASK-F3-02 | src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-008 | REQ-F3-03 | negativo | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |

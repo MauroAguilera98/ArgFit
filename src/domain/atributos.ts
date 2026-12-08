@@ -1,3 +1,4 @@
+// REQ-F3-02 · TST-F3-004 · TST-F3-005 · TST-F3-028 · TASK-F3-06
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TST-F7-041 · TST-F7-042 · TASK-D3-02 · TASK-F7-04
 // Atributos y rangos (DES-D3-02). Funciones puras; el puntaje de cada día se guarda como hecho (`puntajes.ts`).
@@ -30,7 +31,11 @@ export const ESTANDARES_PAR25: Readonly<Record<string, number>> = {
 };
 
 export const ZONAS_MOVILIDAD = ["hombros", "toracica", "cadera", "isquiotibiales", "tobillos"] as const;
-export const ITEMS_POSTURA = ["cabeza", "hombros", "lumbar", "pelvis"] as const;
+/** Ítems del chequeo de postura (PAR-27). La pelvis se sacó (D119): un chequeo guardado con `pelvis` la conserva, pero el
+ * cálculo la ignora. */
+export const ITEMS_POSTURA = ["cabeza", "hombros", "lumbar"] as const;
+/** Puntaje máximo de cada ítem de postura. */
+export const MAX_ITEM_POSTURA = 3;
 
 const SEMANAS_VENTANA = 8;
 const DIAS_VENTANA = SEMANAS_VENTANA * 7;
@@ -181,8 +186,8 @@ export function puntajeDeTest(atributo: Atributo, t: TestFisico): number | null 
   }
   if (atributo === "postura") {
     const v = ITEMS_POSTURA.map((z) => peorLado(t.valores, z));
-    if (!v.every((x) => enRango(x, 0, 3))) return null;
-    return abajo((100 * v.reduce((a, b) => a + b, 0)) / 12);
+    if (!v.every((x) => enRango(x, 0, MAX_ITEM_POSTURA))) return null;
+    return abajo((100 * v.reduce((a, b) => a + b, 0)) / (MAX_ITEM_POSTURA * ITEMS_POSTURA.length));
   }
   if (atributo === "resistencia") {
     const f = t.valores.flexiones;
@@ -226,7 +231,7 @@ export function movilidad(tests: readonly TestFisico[]): Medicion {
 }
 
 export function postura(tests: readonly TestFisico[]): Medicion {
-  const regla = "100 × suma de los 4 ítems del chequeo (de 0 a 3) ÷ 12.";
+  const regla = `100 × suma de los ${ITEMS_POSTURA.length} ítems del chequeo (de 0 a ${MAX_ITEM_POSTURA}) ÷ ${MAX_ITEM_POSTURA * ITEMS_POSTURA.length}.`;
   const u = ultimoTest("postura", tests);
   if (u === null) return sinMedir("Postura", regla, "todavía no hay un chequeo completo.");
   return {

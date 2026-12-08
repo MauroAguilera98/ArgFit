@@ -1,9 +1,11 @@
+// REQ-F3-02 · TST-F3-004 · TST-F3-005 · TST-F3-028 · TASK-F3-06
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TST-F7-041 · TST-F7-042 · TASK-D3-02 · TASK-F7-04
 import { describe, expect, it } from "vitest";
 import {
   disciplina,
   fuerza,
+  ITEMS_POSTURA,
   movilidad,
   percentilAprox,
   postura,
@@ -190,9 +192,28 @@ describe("Movilidad, Postura y Resistencia (PAR-26, PAR-27, PAR-28)", () => {
     expect(movilidad([test("movilidad", zonas(-1, 1, 1, 1, 1))]).valor).toBeNull();
   });
 
-  it("TST-F7-018 Postura con 7 de 12 da 58", () => {
-    expect(postura([test("postura", { cabeza: 2, hombros: 2, lumbar: 2, pelvis: 1 })]).valor).toBe(58);
+  it("TST-F7-018 Postura con 6 de 9 da 66: la pelvis de un chequeo anterior a D119 no cuenta", () => {
+    expect(postura([test("postura", { cabeza: 2, hombros: 2, lumbar: 2, pelvis: 1 })]).valor).toBe(66);
     expect(postura([test("postura", { cabeza: 3, hombros: 3, lumbar: 3, pelvis: 3 })]).valor).toBe(100);
+  });
+
+  it("TST-F3-004 Postura con cabeza 2, hombros 1 y lumbar 3 da 66 (100 × 6 ÷ 9), sin ítem de pelvis", () => {
+    expect(ITEMS_POSTURA).toEqual(["cabeza", "hombros", "lumbar"]);
+    const m = postura([test("postura", { cabeza: 2, hombros: 1, lumbar: 3 })]);
+    expect(m.valor).toBe(66);
+    expect(m.regla).toBe("100 × suma de los 3 ítems del chequeo (de 0 a 3) ÷ 9.");
+  });
+
+  it("TST-F3-005 un chequeo de postura incompleto o con un ítem que falta no da medida", () => {
+    expect(postura([test("postura", { cabeza: 2, hombros: 1, lumbar: 3 }, 5, { completo: false })]).valor).toBeNull();
+    expect(postura([test("postura", { cabeza: 2, hombros: 1, pelvis: 3 })]).valor).toBeNull();
+  });
+
+  it("TST-F3-028 un chequeo de antes de D119 con cabeza 2, hombros 1, lumbar 3 y pelvis 0 da 66 y conserva la pelvis", () => {
+    const viejo = test("postura", { cabeza: 2, hombros: 1, lumbar: 3, pelvis: 0 });
+    expect(puntajeDeTest("postura", viejo)).toBe(66);
+    expect(postura([viejo]).valor).toBe(66);
+    expect(viejo.valores.pelvis).toBe(0);
   });
 
   it("TST-F7-018 Resistencia con 22 flexiones y plancha de 75 s da 48", () => {

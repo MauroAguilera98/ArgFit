@@ -1,9 +1,9 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-06 · REQ-F3-07 · TST-F3-001 · TST-F3-004 · TST-F3-005 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TASK-F3-01 · TASK-F3-02 · TASK-F3-05
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-06 · REQ-F3-07 · TST-F3-001 · TST-F3-004 · TST-F3-005 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TST-F3-028 · TASK-F3-01 · TASK-F3-02 · TASK-F3-05 · TASK-F3-06
 // Pruebas y guardado de los tests (DES-F3-01, DES-F3-02). Cada medición confirmada se escribe en su propia transacción
 // (`escribir()`), así cerrar la app a mitad no pierde nada. Un test es una fila de `tests`: `completo` es falso hasta la
 // última medición requerida. Terminar un test escribe sus `puntajesMedidos` en la misma transacción (DES-D3-02).
 import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
-import { ITEMS_POSTURA, ZONAS_MOVILIDAD } from "../domain/atributos";
+import { ITEMS_POSTURA, MAX_ITEM_POSTURA, ZONAS_MOVILIDAD } from "../domain/atributos";
 import { alternativaPara, disponible } from "../domain/disponible";
 import { proponibles } from "../domain/progresion/zonas";
 import { diaLogico, horaEfectiva } from "../domain/tiempo";
@@ -17,9 +17,11 @@ import { reescribirPuntajes } from "./series";
 export type TipoTest = "movilidad" | "postura" | "resistencia" | "fuerza";
 export const LADOS = ["izquierdo", "derecho"] as const;
 
-/** Las 10 mediciones de movilidad (5 zonas × 2 lados) y las 4 de postura, en el orden del recorrido. */
+/** Las 10 mediciones de movilidad (5 zonas × 2 lados) y las 3 de postura, en el orden del recorrido. */
 export const MEDICIONES_MOVILIDAD: readonly string[] = ZONAS_MOVILIDAD.flatMap((z) => LADOS.map((l) => `${z}_${l}`));
 export const MEDICIONES_POSTURA: readonly string[] = [...ITEMS_POSTURA];
+/** Ítem de postura anterior a D119: ya no se pregunta, pero un chequeo guardado con él sigue siendo válido (0 a 3). */
+export const POSTURA_ANTERIOR_D119: readonly string[] = ["pelvis"];
 
 export const MAX_FLEXIONES = 100;
 export const MAX_PLANCHA = RANGOS.planchaMax;
@@ -37,7 +39,7 @@ export type Prueba = {
 };
 
 const MAX_MOVILIDAD = 4;
-const MAX_POSTURA = 3;
+const MAX_POSTURA = MAX_ITEM_POSTURA;
 
 const CRITERIOS_ZONA: Readonly<Record<string, { titulo: string; consigna: string; criterios: readonly string[] }>> = {
   hombros: {
@@ -76,7 +78,6 @@ const CRITERIOS_POSTURA: Readonly<Record<string, { titulo: string; consigna: str
   cabeza: { titulo: "Cabeza", consigna: "Parado contra la pared: la nuca toca la pared sin levantar el mentón." },
   hombros: { titulo: "Hombros", consigna: "Los dos hombros tocan la pared sin forzar." },
   lumbar: { titulo: "Zona lumbar", consigna: "Entra justo una mano plana entre la zona lumbar y la pared." },
-  pelvis: { titulo: "Pelvis", consigna: "Sin inclinación visible de la pelvis en la imagen guía." },
 };
 const CRITERIOS_ITEM_POSTURA = ["Lejos", "Casi", "Cumple con esfuerzo", "Cumple sin esfuerzo"] as const;
 
@@ -92,7 +93,7 @@ export const PRUEBAS_MOVILIDAD: readonly Prueba[] = MEDICIONES_MOVILIDAD.map((cl
   };
 });
 
-/** Las 4 pruebas de postura (PAR-27), de 0 a 3. */
+/** Las 3 pruebas de postura (PAR-27), de 0 a 3. */
 export const PRUEBAS_POSTURA: readonly Prueba[] = MEDICIONES_POSTURA.map((clave) => ({
   clave,
   titulo: CRITERIOS_POSTURA[clave]?.titulo ?? clave,
@@ -103,7 +104,10 @@ export const PRUEBAS_POSTURA: readonly Prueba[] = MEDICIONES_POSTURA.map((clave)
 /** Rango válido de una medición (mínimo y máximo, enteros), o null si la clave no existe. */
 export function rangoDeMedicion(tipo: TipoTest, clave: string): { min: number; max: number } | null {
   if (tipo === "movilidad") return MEDICIONES_MOVILIDAD.includes(clave) ? { min: 0, max: MAX_MOVILIDAD } : null;
-  if (tipo === "postura") return MEDICIONES_POSTURA.includes(clave) ? { min: 0, max: MAX_POSTURA } : null;
+  if (tipo === "postura")
+    return MEDICIONES_POSTURA.includes(clave) || POSTURA_ANTERIOR_D119.includes(clave)
+      ? { min: 0, max: MAX_POSTURA }
+      : null;
   if (tipo === "resistencia") {
     if (clave === "flexiones") return { min: 0, max: MAX_FLEXIONES };
     if (clave === "plancha") return { min: 0, max: MAX_PLANCHA };
@@ -125,9 +129,14 @@ export function medicionesRequeridas(tipo: TipoTest, salteadaPorZona = false): r
 export const leerTests = async (db: ArgFitDb): Promise<TestFisico[]> =>
   (await db.tests.toArray()).sort((a, b) => a.fecha - b.fecha || (a.id < b.id ? -1 : 1));
 
-/** El test a medias más reciente de ese tipo (para retomar), o null. */
+/**
+ * El test a medias más reciente de ese tipo (para retomar), o null. Un chequeo de postura a medias de antes de D119 al que
+ * solo le faltaba la pelvis ya no tiene nada que preguntar: no se retoma (queda guardado tal cual) y se empieza uno nuevo.
+ */
 export function testAMedias(tests: readonly TestFisico[], tipo: TipoTest): TestFisico | null {
-  const a = tests.filter((t) => t.tipo === tipo && !t.completo).sort((x, y) => y.fecha - x.fecha);
+  const a = tests
+    .filter((t) => t.tipo === tipo && !t.completo && (tipo !== "postura" || primeraSinMedir(t, tipo) !== null))
+    .sort((x, y) => y.fecha - x.fecha);
   return a[0] ?? null;
 }
 

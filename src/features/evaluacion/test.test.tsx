@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-F3-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -109,7 +109,7 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
     expect(guiaDe("movilidad", "codos_izq")).toBeUndefined();
   });
 
-  it("TST-F3-004 cada uno de los 4 ítems de postura muestra su imagen guía contra la pared", () => {
+  it("TST-F3-004 cada uno de los 3 ítems de postura muestra su imagen guía contra la pared", () => {
     for (let n = 0; n < MEDICIONES_POSTURA.length; n++) {
       const test: TestFisico = {
         id: "p1",
@@ -145,10 +145,45 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
     expect(guiaDe("postura", "hombros")).not.toBe(guiaDe("movilidad", "hombros_izq"));
   });
 
-  it("TST-F3-004 la postura se mide con 4 pantallas de 0 a 3", () => {
+  it("TST-F3-004 la postura se mide con 3 pantallas de 0 a 3", () => {
     render(<TestPostura test={null} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
-    expect(screen.getByText(/Medición 1 de 4/)).toBeInTheDocument();
+    expect(screen.getByText(/Medición 1 de 3/)).toBeInTheDocument();
     expect(screen.getAllByRole("button", { pressed: false })).toHaveLength(4);
+  });
+
+  it("TST-F3-004 respondiendo 2, 1 y 3 se guardan cabeza, hombros y zona lumbar, y no se pregunta por la pelvis", async () => {
+    const alMedir = vi.fn();
+    const valores: Record<string, number> = {};
+    const conValores = (): TestFisico => ({
+      id: "p1",
+      tipo: "postura",
+      fecha: T0,
+      valores: { ...valores },
+      completo: false,
+      pesoCorporal: null,
+    });
+    const { rerender } = render(
+      <TestPostura test={null} alMedir={alMedir} alTerminar={vi.fn()} alPosponer={vi.fn()} />,
+    );
+    for (const [clave, valor] of [
+      ["cabeza", 2],
+      ["hombros", 1],
+      ["lumbar", 3],
+    ] as const) {
+      expect(screen.queryByRole("heading", { name: /Pelvis/i })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${valor}:`) }));
+      fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+      await waitFor(() => expect(alMedir).toHaveBeenLastCalledWith(clave, valor));
+      valores[clave] = valor;
+      rerender(<TestPostura test={conValores()} alMedir={alMedir} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    }
+    expect(alMedir.mock.calls).toEqual([
+      ["cabeza", 2],
+      ["hombros", 1],
+      ["lumbar", 3],
+    ]);
+    expect(screen.getByRole("status")).toHaveTextContent("3 de 3 mediciones guardadas");
+    expect(screen.queryByText(/pelvis/i)).toBeNull();
   });
 
   it("TST-F3-025 en la medición 7 de 10 hay una barra 7 sobre 10 y los puntajes son botones de 44 px que quedan marcados al tocarlos", () => {
@@ -194,7 +229,8 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
   it("TST-F3-013 si se saltean todas el recorrido termina y ofrece ver el resultado, sin escribir nada", () => {
     const alTerminar = vi.fn();
     render(<TestPostura test={null} alMedir={vi.fn()} alTerminar={alTerminar} alPosponer={vi.fn()} />);
-    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Saltear esta" }));
+    for (let i = 0; i < MEDICIONES_POSTURA.length; i++)
+      fireEvent.click(screen.getByRole("button", { name: "Saltear esta" }));
     fireEvent.click(screen.getByRole("button", { name: "Ver resultado" }));
     expect(alTerminar).toHaveBeenCalledOnce();
   });
