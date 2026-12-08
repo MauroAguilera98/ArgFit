@@ -77,13 +77,13 @@ describe("un solo aviso de exportar (REQ-F9-05, DES-D4-36)", () => {
 });
 
 describe("cada cosa en su pantalla (REQ-F8-10, DES-D4-36)", () => {
-  it("TST-F8-024 'Pausas' no muestra la semana, la racha ni las semanas anteriores ni la descarga, y Evolución sí trae 'Tu semana'", async () => {
+  it("TST-F8-024 'Pausas y descarga' no muestra la semana, la racha ni las semanas anteriores y sigue con la descarga, y Evolución sí trae 'Tu semana'", async () => {
     const { unmount } = render(<SemanaRuta base={base} />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Pausas" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Pausas y descarga" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Tu semana" })).toBeNull();
     expect(screen.queryByText("Racha")).toBeNull();
     expect(screen.queryByText("Semanas anteriores")).toBeNull();
-    expect(screen.queryByRole("region", { name: /descarga/i })).toBeNull();
+    expect(screen.getByRole("region", { name: /descarga/i })).toBeInTheDocument();
     unmount();
     render(<EvolucionRuta base={base} />);
     expect(await screen.findByRole("heading", { level: 1, name: "Tu evolución" })).toBeInTheDocument();

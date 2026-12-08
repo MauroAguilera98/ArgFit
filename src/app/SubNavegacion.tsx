@@ -1,6 +1,6 @@
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · TASK-D4-53 · DES-D4-36
 // REQ-F1-10 · TST-F1-027 · TST-F1-040 · TASK-D4-20 · TASK-F7-03 · DES-D4-03 · DES-D4-15 · TASK-D4-53 · DES-D4-36
-// Barra de secciones de un grupo: Mi perfil (Personaje, Logros, Preferencias) y Plan (Plan, Pausas). Son links a
+// Barra de secciones de un grupo: Mi perfil (Personaje, Logros, Preferencias) y Plan (Plan, Pausas y descarga). Son links a
 // las mismas URL de siempre; la activa lleva `aria-current` (D63).
 import { Link, useLocation } from "wouter";
 
@@ -13,7 +13,7 @@ const PERFIL: readonly Seccion[] = [
 ];
 const PLAN: readonly Seccion[] = [
   { ruta: "/", nombre: "Plan" },
-  { ruta: "/semana", nombre: "Pausas" },
+  { ruta: "/semana", nombre: "Pausas y descarga" },
   { ruta: "/plan/rutinas", nombre: "Mis rutinas" },
 ];
 

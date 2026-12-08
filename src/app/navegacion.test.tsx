@@ -20,7 +20,7 @@ describe("navegación inferior (DES-D4-03)", () => {
     expect(pestanaActiva("/mis-datos")).toBe("/mis-datos");
     // DES-D4-36: /movilidad ya no es una sección de Mi perfil (redirige al plan).
     expect(pestanaActiva("/movilidad")).toBeNull();
-    // D63: Logros y Preferencias son de Mi perfil; Pausas es del Plan.
+    // D63: Logros y Preferencias son de Mi perfil; Pausas y descarga es del Plan.
     expect(pestanaActiva("/logros")).toBe("/personaje");
     expect(pestanaActiva("/perfil")).toBe("/personaje");
     expect(pestanaActiva("/semana")).toBe("/");
@@ -49,7 +49,7 @@ describe("navegación inferior (DES-D4-03)", () => {
     expect(screen.queryByRole("navigation", { name: "Más" })).toBeNull();
   });
 
-  it("TST-F1-027 la barra de Mi perfil marca la sección actual y la del plan trae Pausas", () => {
+  it("TST-F1-027 la barra de Mi perfil marca la sección actual y la del plan trae Pausas y descarga", () => {
     const perfil = memoryLocation({ path: "/logros" });
     render(
       <Router hook={perfil.hook}>
@@ -74,7 +74,7 @@ describe("navegación inferior (DES-D4-03)", () => {
       </Router>,
     );
     const barraPlan = screen.getByRole("navigation", { name: "Secciones del plan" });
-    expect(within(barraPlan).getByRole("link", { name: "Pausas" })).toHaveAttribute("aria-current", "page");
+    expect(within(barraPlan).getByRole("link", { name: "Pausas y descarga" })).toHaveAttribute("aria-current", "page");
     expect(within(barraPlan).getByRole("link", { name: "Plan" })).not.toHaveAttribute("aria-current");
   });
 
@@ -97,7 +97,7 @@ describe("navegación inferior (DES-D4-03)", () => {
     // Las dos barras usan la misma clase, así que pasa lo mismo en Mi perfil y en Plan.
     for (const [Barra, etiqueta, nombres] of [
       [SeccionesPerfil, "Secciones de Mi perfil", ["Personaje", "Logros", "Preferencias"]],
-      [SeccionesPlan, "Secciones del plan", ["Plan", "Pausas", "Mis rutinas"]],
+      [SeccionesPlan, "Secciones del plan", ["Plan", "Pausas y descarga", "Mis rutinas"]],
     ] as const) {
       const { hook } = memoryLocation({ path: "/" });
       render(
@@ -135,7 +135,7 @@ describe("navegación inferior (DES-D4-03)", () => {
     );
     const barra = screen.getByRole("navigation", { name: "Secciones del plan" });
     const enlaces = within(barra).getAllByRole("link");
-    expect(enlaces.map((l) => l.textContent)).toEqual(["Plan", "Pausas", "Mis rutinas"]);
+    expect(enlaces.map((l) => l.textContent)).toEqual(["Plan", "Pausas y descarga", "Mis rutinas"]);
     expect(within(barra).getByRole("link", { name: "Mis rutinas" })).toHaveAttribute("href", "/plan/rutinas");
     expect(enlaces.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual([
       "Mis rutinas",

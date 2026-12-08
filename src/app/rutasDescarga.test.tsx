@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · TASK-D4-53
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14
 // @vitest-environment jsdom
 // La tarjeta de la semana de descarga cableada con una base aislada: la oferta, empezar y cancelar escriben de verdad.
 import "fake-indexeddb/auto";
@@ -78,16 +78,16 @@ async function semanasConFuerza(n: number): Promise<void> {
   }
 }
 
-function Envoltorio() {
+function Envoltorio({ lugar }: { lugar: "plan" | "semana" }) {
   const hechos = useLiveQuery(() => leerHechos(db), []);
   if (hechos === undefined) return <p>cargando</p>;
-  return <DescargaConectada base={{ db, generacion }} hechos={hechos} />;
+  return <DescargaConectada base={{ db, generacion }} hechos={hechos} lugar={lugar} />;
 }
 
 describe("tarjeta de la semana de descarga (REQ-F6-17)", () => {
   it("TST-F6-061 con 6 semanas seguidas con fuerza, el plan la propone con su explicación y se puede empezar y cancelar", async () => {
     await semanasConFuerza(6);
-    render(<Envoltorio />);
+    render(<Envoltorio lugar="plan" />);
     const tarjeta = await screen.findByRole("region", { name: "Semana de descarga" });
     expect(tarjeta).toHaveTextContent(TEXTO_PARA_QUE_SIRVE);
     fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }));
@@ -99,17 +99,22 @@ describe("tarjeta de la semana de descarga (REQ-F6-17)", () => {
     expect(await leerDescargas(db)).toEqual([]);
   });
 
-  it("TST-F6-063 con 5 semanas el plan no la propone, y tampoco hay otro lugar para empezarla a mano", async () => {
+  it("TST-F6-063 con 5 semanas el plan no la propone, pero en Semana y pausas se puede empezar a mano", async () => {
     await semanasConFuerza(5);
-    render(<Envoltorio />);
+    const { unmount } = render(<Envoltorio lugar="plan" />);
     await waitFor(() => expect(screen.queryByText("cargando")).toBeNull());
     expect(screen.queryByRole("region", { name: /descarga/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Empezar la semana de descarga" })).toBeNull();
-    expect(await leerDescargas(db)).toEqual([]);
+    unmount();
+    render(<Envoltorio lugar="semana" />);
+    const tarjeta = await screen.findByRole("region", { name: "Semana de descarga" });
+    expect(tarjeta).toHaveTextContent(TEXTO_PARA_QUE_SIRVE);
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }));
+    await screen.findByRole("region", { name: "Estás en semana de descarga" });
+    expect(await leerDescargas(db)).toEqual([SEMANA_ACTUAL]);
   });
 
   it("TST-F6-065 con una sesión de fuerza ya hecha esta semana, empezarla pide confirmar y después no se puede cancelar", async () => {
-    await semanasConFuerza(6);
+    await semanasConFuerza(1);
     await db.sesiones.put({
       id: "lunes",
       tipo: "fuerza",
@@ -126,7 +131,7 @@ describe("tarjeta de la semana de descarga (REQ-F6-17)", () => {
       cerradaSola: false,
       cargadaDespues: false,
     });
-    render(<Envoltorio />);
+    render(<Envoltorio lugar="semana" />);
     const tarjeta = await screen.findByRole("region", { name: "Semana de descarga" });
     fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }));
     const aviso = within(tarjeta).getByRole("alertdialog");
@@ -161,7 +166,7 @@ describe("tarjeta de la semana de descarga (REQ-F6-17)", () => {
       cerradaSola: false,
       cargadaDespues: false,
     });
-    render(<Envoltorio />);
+    render(<Envoltorio lugar="semana" />);
     const tarjeta = await screen.findByRole("region", { name: "Estás en semana de descarga" });
     // Se ve apagado, con el motivo; tocarlo no cancela nada (DES-D4-34, la regla de D121 no cambia).
     const cancelar = within(tarjeta).getByRole("button", { name: "Cancelar la descarga" });

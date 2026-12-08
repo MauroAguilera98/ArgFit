@@ -1,6 +1,6 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · TASK-D4-53 · DES-D4-36
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13
 // Cableado de la semana de descarga (DES-D3-09) con la base: el estado sale de los hechos leídos (`leerHechos`) con las
-// reglas de `domain/descarga` y las escrituras van por `data/progreso`. Lo usa el Plan (DES-D4-36).
+// reglas de `domain/descarga` y las escrituras van por `data/progreso`. Lo usan el Plan y "Semana y pausas".
 import type { ArgFitDb } from "../data/db";
 import { cancelarDescarga, empezarDescarga, type Hechos } from "../data/progreso";
 import { ahoraEfectiva } from "../data/tests";
@@ -21,7 +21,7 @@ export function estadoDescarga(h: Hechos, ahora: number): EstadoDescarga {
   };
 }
 
-export function DescargaConectada({ base, hechos }: { base: Base; hechos: Hechos }) {
+export function DescargaConectada({ base, hechos, lugar }: { base: Base; hechos: Hechos; lugar: "plan" | "semana" }) {
   const ahora = Date.now();
   const estado = estadoDescarga(hechos, ahora);
   const semanaVista = semanaDe(horaEfectiva(ahora, hechos.maxAhora));
@@ -29,6 +29,7 @@ export function DescargaConectada({ base, hechos }: { base: Base; hechos: Hechos
   return (
     <Descarga
       {...estado}
+      lugar={lugar}
       alEmpezar={async () => empezarDescarga(base.db, base.generacion, await ahoraEfectiva(base.db), semanaVista)}
       alCancelar={async () => cancelarDescarga(base.db, base.generacion, await ahoraEfectiva(base.db), semanaVista)}
     />

@@ -232,7 +232,7 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
   return (
     <Plan
       avisos={avisos}
-      descarga={hechos == null ? null : <DescargaConectada base={base} hechos={hechos} />}
+      descarga={hechos == null ? null : <DescargaConectada base={base} hechos={hechos} lugar="plan" />}
       datos={datos}
       servicios={servicios}
       alAceptarNueva={(rutina, p, s) => aplicarPropuesta(rutina, p, perfil, bloqueados, s)}

@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · TASK-D4-53
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -92,8 +92,9 @@ describe("empezar la descarga con una sesión de fuerza en la semana (REQ-F6-17,
     render(
       <Descarga
         enCurso={false}
-        ofrecida
+        ofrecida={false}
         puedeCancelar={puedeCancelar}
+        lugar="semana"
         alEmpezar={alEmpezar}
         alCancelar={vi.fn().mockResolvedValue(undefined)}
       />,
@@ -157,6 +158,7 @@ describe("cancelar la descarga a la vista (REQ-F1-10, DES-D4-34)", () => {
         enCurso
         ofrecida={false}
         puedeCancelar={false}
+        lugar="semana"
         alEmpezar={vi.fn(async () => undefined)}
         alCancelar={alCancelar}
       />,
@@ -175,6 +177,7 @@ describe("cancelar la descarga a la vista (REQ-F1-10, DES-D4-34)", () => {
         enCurso
         ofrecida={false}
         puedeCancelar
+        lugar="semana"
         alEmpezar={vi.fn(async () => undefined)}
         alCancelar={alCancelar}
       />,

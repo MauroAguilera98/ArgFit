@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-08. No se edita a mano.
 
-Totales: 189 REQ · 111 DES · 594 TST (558 con test en el código) · 176 TASK.
+Totales: 189 REQ · 111 DES · 594 TST (562 con test en el código) · 176 TASK.
 
 ## Por requisito
 
@@ -230,8 +230,8 @@ Totales: 189 REQ · 111 DES · 594 TST (558 con test en el código) · 176 TASK.
 | TST-F1-021 | REQ-F1-07 | negativo | TASK-F1-03 | src/app/rutasEvaluacion.test.tsx, src/data/perfilEditar.test.ts, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-022 | REQ-F1-07 | negativo | TASK-F1-03 | src/data/perfilEditar.test.ts, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-039 | REQ-F1-07 | feliz | TASK-D4-51, TASK-F1-04 | src/features/perfil/editarPerfil.test.tsx |
-| TST-F1-083 | REQ-F1-07 | feliz | TASK-D4-53 | — |
-| TST-F1-084 | REQ-F1-07 | negativo | TASK-D4-53 | — |
+| TST-F1-083 | REQ-F1-07 | feliz | TASK-D4-53 | src/features/perfil/editarPerfil.test.tsx |
+| TST-F1-084 | REQ-F1-07 | negativo | TASK-D4-53 | src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-023 | REQ-F1-08 | feliz | TASK-F1-03 | src/data/perfilEditar.test.ts, src/domain/unidades.test.ts, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-024 | REQ-F1-08 | negativo | TASK-F1-03 | src/domain/unidades.test.ts |
 | TST-F1-025 | REQ-F1-09 | feliz | TASK-F1-02 | e2e/inicio.spec.ts |
@@ -750,7 +750,7 @@ Totales: 189 REQ · 111 DES · 594 TST (558 con test en el código) · 176 TASK.
 | TST-F8-020 | REQ-F8-08 | negativo | TASK-D2-01 | src/data/db.test.ts, src/domain/tiempo.test.ts |
 | TST-F8-022 | REQ-F8-09 | feliz | TASK-F8-03 | src/features/misiones/misiones.test.tsx |
 | TST-F8-023 | REQ-F8-09 | negativo | TASK-F8-03 | src/features/misiones/misiones.test.tsx |
-| TST-F8-024 | REQ-F8-10 | feliz | TASK-D4-51, TASK-D4-53, TASK-F8-03 | src/features/misiones/semana.test.tsx |
+| TST-F8-024 | REQ-F8-10 | feliz | TASK-D4-51, TASK-D4-53, TASK-F8-03 | src/app/rutasDatos.test.tsx, src/features/evolucion/evolucion.test.tsx, src/features/misiones/semana.test.tsx |
 | TST-F8-025 | REQ-F8-10 | negativo | TASK-F8-03 | src/features/misiones/semana.test.tsx |
 | TST-F8-030 | REQ-F8-10 | feliz | TASK-D4-47, TASK-D4-48, TASK-D4-53 | src/features/misiones/semana.test.tsx |
 | TST-F8-031 | REQ-F8-10 | negativo | TASK-D4-47, TASK-D4-48 | src/features/misiones/semana.test.tsx |
@@ -775,8 +775,8 @@ Totales: 189 REQ · 111 DES · 594 TST (558 con test en el código) · 176 TASK.
 | TST-F9-010 | REQ-F9-04 | negativo | TASK-D2-05 | src/data/borrar.test.ts |
 | TST-F9-011 | REQ-F9-05 | feliz | TASK-D2-05 | src/data/borrar.test.ts |
 | TST-F9-012 | REQ-F9-05 | negativo | TASK-D2-05 | src/data/borrar.test.ts |
-| TST-F9-037 | REQ-F9-05 | feliz | TASK-D4-53 | — |
-| TST-F9-038 | REQ-F9-05 | negativo | TASK-D4-53 | — |
+| TST-F9-037 | REQ-F9-05 | feliz | TASK-D4-53 | src/app/rutasDatos.test.tsx |
+| TST-F9-038 | REQ-F9-05 | negativo | TASK-D4-53 | src/app/rutasDatos.test.tsx |
 | TST-F9-013 | REQ-F9-06 | feliz | TASK-D2-06 | src/data/migraciones/migraciones.test.ts |
 | TST-F9-014 | REQ-F9-06 | negativo | TASK-D2-06 | src/app/rutasBase.test.tsx, src/data/db.test.ts, src/data/exportar-importar.test.ts, src/data/migraciones/migraciones.test.ts |
 | TST-F9-015 | REQ-F9-06 | riesgo | TASK-D2-06 | src/data/migraciones/migraciones.test.ts, e2e/dos-pestanas.spec.ts |

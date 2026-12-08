@@ -17,6 +17,7 @@ import { Logros } from "../features/logros/Logros";
 import { Pausas } from "../features/misiones/Pausas";
 import { Semana } from "../features/misiones/Semana";
 import { Personaje } from "../features/personaje/Personaje";
+import { DescargaConectada } from "./rutasDescarga";
 
 type Base = { db: ArgFitDb; generacion: number };
 
@@ -107,7 +108,8 @@ export function SemanaRuta({ base }: { base: Base }) {
   const actual = semanaDe(ahoraEf);
   return (
     <main style={pantalla}>
-      <h1>Pausas</h1>
+      <h1>Pausas y descarga</h1>
+      <DescargaConectada base={base} hechos={h} lugar="semana" />
       <Pausas
         pausas={h.pausas}
         semanaActual={actual}
