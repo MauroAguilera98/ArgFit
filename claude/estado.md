@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-08: arreglo de las preguntas iniciales (pedido de Mauro): al confirmar el resumen se va siempre al plan; antes, si durante las preguntas se tocaba una pestaña de la barra de abajo (o se entraba por un enlace directo), al terminar quedaba esa pantalla, por ejemplo la Biblioteca. Sin cambios en REQ ni TST (reusa TST-F1-013 y 036). Para charlar: ocultar la barra de pestañas mientras duran las preguntas. Siguen en otro PR: codo y muñeca separados, pregunta de hiperlaxitud y horario de entrenamiento.
 - 2026-12-07: TASK-F5-12 (lote 68, REQ-F5-22, DES-F5-01), **para revisar** (crítica): en la sesión, el valor principal de la serie (carga, o repeticiones o segundos si no hay carga) se ve en grande con sus botones a los costados; repeticiones y RIR van debajo, de a dos. Solo presentación: validación, pasos, tope semanal, dolor y guardado no cambian. Doble revisión crítica en dos rondas. `[SUPUESTO]` para Mauro: la carga es el valor principal cuando hay carga.
 - 2026-12-07: TASK-D3-12 (lote 67, D108, crítica, **para revisar**): con todas las series planificadas en 15 reps o más y el RIR pedido, la carga sube el menor salto del equipo aunque pase el 5 %, hasta el 10 % y sin pasar el tope semanal (regla `salto-minimo`); el tope sugerido del rango ahora se cuenta desde las reps logradas (antes no pasaba de +2). `[SUPUESTO]` para Mauro: en modo estricto (zona declarada, modo prudente, desbloqueo reciente) no aplica nunca.
 
