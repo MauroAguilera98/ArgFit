@@ -1,4 +1,4 @@
-// REQ-F5-11 · REQ-F5-21 · TST-F5-049 · TST-F5-050 · TST-F5-053 · TST-F5-054 · TASK-F5-09 · TASK-F5-10 · DES-D4-25 · DES-D4-28 · REQ-F5-25 · TST-F5-074 · TASK-F5-16
+// REQ-F5-11 · REQ-F5-21 · TST-F5-049 · TST-F5-050 · TST-F5-053 · TST-F5-054 · TASK-F5-09 · TASK-F5-10 · DES-D4-25 · DES-D4-28 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52
 // Un bloque de ejercicios de a uno (D86, D102): barra de avance, el ejercicio actual con su ilustración, sus pasos y su tiempo,
 // "Listo" (lo marca, se guarda en la sesión) y "Pasar" (sigue sin marcarlo, solo vale en esta pantalla). Si el bloque es
 // opcional (calentamiento, cierre de postura) se puede saltear entero. La lista completa queda plegada para corregir marcas.
@@ -99,7 +99,10 @@ export function PasoAPaso({ titulo, pasos, marcas, soloLectura, alMarcar, opcion
         </p>
       )}
       <details>
-        <summary className="desplegable">Ver todos los ejercicios</summary>
+        {/* DES-D4-35: dice de qué bloque es, para no repetir el "Ver todos los ejercicios" de la fuerza. */}
+        <summary className="desplegable">
+          {`Ver los ejercicios de ${conArticulo(titulo)}`.replace("de el ", "del ")}
+        </summary>
         <ListaMarcable
           titulo={`Lista de ${nombreBloque}`}
           pasos={pasos}

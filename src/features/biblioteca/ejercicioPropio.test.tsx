@@ -1,4 +1,4 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06
+// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TST-F2-040 · TST-F2-041 · TASK-D4-52
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -66,13 +66,13 @@ describe("paso y carga mínima del equipo (REQ-F2-06)", () => {
   it("TST-F2-013 en la ficha, un paso de 10 kg no se guarda y se ve el rango; uno válido se guarda", async () => {
     const alGuardar = vi.fn();
     render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={alGuardar} />);
-    const campo = screen.getByLabelText(/aumento de peso de tu equipo/i);
+    const campo = screen.getByLabelText(/^salto de peso/i);
     fireEvent.change(campo, { target: { value: "10" } });
-    fireEvent.click(screen.getByRole("button", { name: /guardar aumento de peso/i }));
+    fireEvent.click(screen.getByRole("button", { name: /guardar mi equipo/i }));
     expect(alGuardar).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(/0,25.*5/);
     fireEvent.change(campo, { target: { value: "0,5" } });
-    fireEvent.click(screen.getByRole("button", { name: /guardar aumento de peso/i }));
+    fireEvent.click(screen.getByRole("button", { name: /guardar mi equipo/i }));
     await waitFor(() => expect(alGuardar).toHaveBeenCalledWith({ ejercicioId: "EJ-025", paso: 50, cargaMinima: null }));
   });
 
@@ -84,7 +84,7 @@ describe("paso y carga mínima del equipo (REQ-F2-06)", () => {
       .mockRejectedValueOnce(new Error("falla"))
       .mockResolvedValue(undefined);
     render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={alGuardar} />);
-    const guardar = () => screen.getByRole("button", { name: /guardar aumento de peso/i });
+    const guardar = () => screen.getByRole("button", { name: /guardar mi equipo/i });
     expect(screen.queryByRole("status")).toBeNull();
     fireEvent.click(guardar());
     fireEvent.click(guardar());
@@ -105,14 +105,78 @@ describe("paso y carga mínima del equipo (REQ-F2-06)", () => {
 
   it("TST-F2-012 los botones del paso miden 44 px como mínimo y suben y bajan de a 0,25 kg", () => {
     render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={vi.fn()} />);
-    const mas = screen.getByRole("button", { name: /subir el aumento de peso/i });
-    const menos = screen.getByRole("button", { name: /bajar el aumento de peso/i });
+    abrirEquipo();
+    const mas = screen.getByRole("button", { name: /subir el salto de peso/i });
+    const menos = screen.getByRole("button", { name: /bajar el salto de peso/i });
     for (const b of [mas, menos]) expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
     fireEvent.click(mas);
-    expect(screen.getByLabelText(/aumento de peso de tu equipo/i)).toHaveValue("1,5");
+    expect(screen.getByLabelText(/^salto de peso/i)).toHaveValue("1,5");
     fireEvent.click(menos);
     fireEvent.click(menos);
-    expect(screen.getByLabelText(/aumento de peso de tu equipo/i)).toHaveValue("1");
+    expect(screen.getByLabelText(/^salto de peso/i)).toHaveValue("1");
+  });
+});
+
+/** "Salto de peso" y "Peso más liviano" arrancan plegados (DES-D4-35): los abre para usar sus botones. */
+const abrirEquipo = () => {
+  for (const nombre of [/^salto de peso( ·|$)/i, /^peso más liviano( ·|$)/i]) {
+    const b = screen.getByRole("button", { name: nombre });
+    if (b.getAttribute("aria-expanded") !== "true") fireEvent.click(b);
+  }
+};
+
+describe("tu equipo explicado en palabras simples (REQ-F2-06)", () => {
+  it("TST-F2-040 cada campo dice qué es con un ejemplo, y el peso más liviano sube y baja de a un salto de peso", () => {
+    render(<PasoEquipo ejercicio={ej("EJ-001")} ajuste={null} alGuardar={vi.fn()} />);
+    // Plegados de entrada, con el valor en el encabezado.
+    const encabezado = screen.getByRole("button", { name: "Salto de peso · 2,5 kg" });
+    expect(encabezado).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: /^peso más liviano · .+ kg$/i })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.queryByRole("button", { name: "Subir el salto de peso" })).toBeNull();
+    abrirEquipo();
+    // Abierto, el encabezado dice solo el nombre: el valor está en el campo.
+    expect(encabezado).toHaveAttribute("aria-expanded", "true");
+    expect(encabezado).toHaveAccessibleName("Salto de peso");
+    const salto = screen.getByLabelText("Salto de peso (kg)");
+    const liviano = screen.getByLabelText("Peso más liviano (kg)");
+    expect(salto).toHaveAccessibleDescription(/lo menos que podés sumar de una vez/i);
+    expect(salto).toHaveAccessibleDescription(/1,25 kg/);
+    expect(liviano).toHaveAccessibleDescription(/la barra sola/i);
+    expect(liviano).toHaveAccessibleDescription(/nunca te propone menos/i);
+    expect(screen.queryByText(/aumento de peso|carga mínima/i)).toBeNull();
+    fireEvent.change(salto, { target: { value: "2,5" } });
+    fireEvent.change(liviano, { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Subir el peso más liviano" }));
+    expect(liviano).toHaveValue("22,5");
+    fireEvent.click(screen.getByRole("button", { name: "Bajar el peso más liviano" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bajar el peso más liviano" }));
+    expect(liviano).toHaveValue("17,5");
+    for (const nombre of ["Subir el peso más liviano", "Bajar el peso más liviano"]) {
+      expect(Number.parseInt(screen.getByRole("button", { name: nombre }).style.minHeight, 10)).toBeGreaterThanOrEqual(
+        44,
+      );
+    }
+  });
+
+  it("TST-F2-041 el peso más liviano no baja de 0 con el botón y uno fuera de rango se rechaza con el rango en palabras simples", async () => {
+    const alGuardar = vi.fn();
+    render(<PasoEquipo ejercicio={ej("EJ-001")} ajuste={null} alGuardar={alGuardar} />);
+    abrirEquipo();
+    const liviano = screen.getByLabelText("Peso más liviano (kg)");
+    fireEvent.change(liviano, { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Bajar el peso más liviano" }));
+    expect(liviano).toHaveValue("0");
+    fireEvent.change(liviano, { target: { value: "600" } });
+    // Plegado y con un valor fuera de rango: al guardar se abre para mostrar el campo con el error.
+    fireEvent.click(screen.getByRole("button", { name: "Peso más liviano" }));
+    expect(screen.getByRole("button", { name: "Peso más liviano · 600 kg" })).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Guardar mi equipo" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("El peso más liviano va de 0 a 500 kg, de a 0,25.");
+    expect(screen.getByRole("button", { name: "Peso más liviano" })).toHaveAttribute("aria-expanded", "true");
+    expect(alGuardar).not.toHaveBeenCalled();
   });
 });
 
@@ -124,10 +188,10 @@ describe("aumento de peso al cambiar de ficha (REQ-F2-06)", () => {
     const { rerender } = render(
       <Ficha ejercicio={ej("EJ-001")} perfil={perfil} bloqueados={[]} ajuste={{ actual: ajusteEj001, alGuardar }} />,
     );
-    expect(screen.getByLabelText(/aumento de peso de tu equipo/i)).toHaveValue("1");
+    expect(screen.getByLabelText(/^salto de peso/i)).toHaveValue("1");
     rerender(<Ficha ejercicio={ej("EJ-003")} perfil={perfil} bloqueados={[]} ajuste={{ actual: null, alGuardar }} />);
-    expect(screen.getByLabelText(/aumento de peso de tu equipo/i)).toHaveValue("2");
-    fireEvent.click(screen.getByRole("button", { name: /guardar aumento de peso/i }));
+    expect(screen.getByLabelText(/^salto de peso/i)).toHaveValue("2");
+    fireEvent.click(screen.getByRole("button", { name: /guardar mi equipo/i }));
     await waitFor(() =>
       expect(alGuardar).toHaveBeenCalledWith({ ejercicioId: "EJ-003", paso: null, cargaMinima: null }),
     );
@@ -141,7 +205,7 @@ describe("ejercicio propio (REQ-F2-07)", () => {
     fireEvent.change(screen.getByLabelText(/patrón o zona/i), { target: { value: "tirón" } });
     fireEvent.change(screen.getByLabelText(/^equipo/i), { target: { value: "máquina" } });
     fireEvent.click(screen.getByLabelText(/repeticiones/i));
-    fireEvent.change(screen.getByLabelText(/^aumento de peso/i), { target: { value: "2,5" } });
+    fireEvent.change(screen.getByLabelText(/^salto de peso/i), { target: { value: "2,5" } });
   };
 
   it("TST-F2-014 sin zonas declaradas, crea 'Remo en máquina Hammer' con zonas 'ninguna' y queda listo para una rutina y para registrar series", async () => {

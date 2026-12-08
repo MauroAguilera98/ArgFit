@@ -3645,15 +3645,51 @@ summary.desplegable.pista {
   font-weight: 600;
 }
 
-/* DES-D4-33 · TASK-D4-46: paso a paso del aumento de peso en la ficha; el rótulo arriba y los tres controles en fila. */
+/* DES-D4-33 · TASK-D4-46: salto de peso y peso más liviano en la ficha; el rótulo arriba y los tres controles en fila.
+   DES-D4-35 · TASK-D4-52: cada campo con su explicación corta debajo del rótulo. */
 .paso-equipo {
   display: grid;
   gap: 4px;
 }
 
+.tu-equipo-intro {
+  margin-bottom: 8px;
+}
+
+/* DES-D4-35: "Salto de peso" y "Peso más liviano" plegados, uno debajo del otro con la separación de los botones. */
+.panel-plegable.panel-equipo {
+  margin-top: var(--espacio-botones);
+}
+
+.paso-equipo[hidden] {
+  display: none;
+}
+
+/* DES-D4-35: explicación corta de un campo, debajo del rótulo y en texto suave. */
+.ayuda-campo {
+  margin: 0 0 4px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--texto-suave);
+}
+
+.tu-equipo-intro {
+  margin-top: 0;
+}
+
+.tu-equipo-guardar {
+  display: block;
+  margin: 16px auto 0;
+}
+
+.paso-equipo-fila input {
+  text-align: center;
+}
+
 .paso-equipo-fila {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--espacio-botones);
 }
 

@@ -1,7 +1,7 @@
-// REQ-F2-07 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06
+// REQ-F2-07 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TASK-D4-52
 // Formulario del ejercicio propio (DES-F2-04): la pregunta de zonas es obligatoria, sin nada preseleccionado, y "Guardar"
 // señala lo que falta en vez de estar deshabilitado (patrón de DES-F1-01).
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { PATRONES_FUERZA, ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { MENSAJE_PASO, NOMBRE_PROPIO_MAX, parsearKg, validarPaso } from "../../data/ajustes";
 import { MENSAJE_ERROR_GUARDAR, ZONA_NINGUNA } from "../../domain/puedeEntrenar";
@@ -59,6 +59,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
   const [fallo, setFallo] = useState(false);
   const refNombre = useRef<HTMLInputElement>(null);
   const refPaso = useRef<HTMLInputElement>(null);
+  const idAyudaPaso = useId();
   const refZonas = useRef<HTMLFieldSetElement>(null);
 
   const alternarZona = (z: string) =>
@@ -115,7 +116,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
 
   const aviso = (clave: string) =>
     falta.has(clave) ? <p style={{ color: "var(--peligro)", margin: "4px 0" }}>Falta responder</p> : null;
-  const resumen = [...falta].map((c) => (c === "paso" ? "aumento de peso" : c)).join(", ");
+  const resumen = [...falta].map((c) => (c === "paso" ? "salto de peso" : c)).join(", ");
 
   return (
     <main style={pantalla}>
@@ -182,10 +183,15 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
           ))}
         </fieldset>
         <label style={{ display: "grid", gap: 4 }}>
-          Aumento de peso (kg)
+          Salto de peso (kg)
+          <span id={idAyudaPaso} className="ayuda-campo" aria-hidden="true">
+            Lo menos que podés sumar de una vez con tu equipo, de 0,25 a 5 kg. Por ejemplo, con discos de 1,25 kg, uno
+            de cada lado suma 2,5 kg.
+          </span>
           <input
             ref={refPaso}
             style={campo}
+            aria-describedby={idAyudaPaso}
             inputMode="decimal"
             value={pasoTexto}
             onChange={(e) => setPasoTexto(e.target.value)}
