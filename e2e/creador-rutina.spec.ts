@@ -1,3 +1,4 @@
+// REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TASK-F4-17
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
@@ -77,7 +78,7 @@ test("TST-F4-054 'Empezar' en otra rutina la vuelve el plan activo y las sesione
   await llegarAlPlan(page);
   const crear = async (nombre: string, ejercicio: string) => {
     await page.goto("/plan/rutina");
-    await page.getByRole("button", { name: /^En blanco/ }).click();
+    await page.getByRole("button", { name: /^Personalizado/ }).click();
     await page.getByLabel("Nombre de la rutina").fill(nombre);
     await page.getByRole("button", { name: "Añadir ejercicios" }).click();
     await page
@@ -117,7 +118,7 @@ test("TST-F4-080 TST-F4-081 TST-F4-082 TST-F4-083 duplicar una rutina y eliminar
     ["Segunda", "Sentadilla trasera con barra"],
   ] as const) {
     await page.goto("/plan/rutina");
-    await page.getByRole("button", { name: /^En blanco/ }).click();
+    await page.getByRole("button", { name: /^Personalizado/ }).click();
     await page.getByLabel("Nombre de la rutina").fill(nombre);
     await page.getByRole("button", { name: "Añadir ejercicios" }).click();
     await page

@@ -1,3 +1,4 @@
+// REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -98,7 +99,7 @@ const abrirPanel = (n: number) =>
 const panel = () => screen.getByRole("dialog");
 const anadir = (nombre: string) => fireEvent.click(within(panel()).getByRole("button", { name: `Añadir ${nombre}` }));
 
-describe("crear desde una división o en blanco (REQ-F4-20)", () => {
+describe("crear desde una división o personalizada (REQ-F4-20)", () => {
   it("TST-F4-056 'Empuje, tirón y pierna' crea 3 días con su nombre, sin ejercicios, y dice que es una forma de organizar la semana", () => {
     montar();
     expect(screen.queryAllByRole("region", { name: /^Día \d+$/ })).toHaveLength(0);
@@ -108,7 +109,7 @@ describe("crear desde una división o en blanco (REQ-F4-20)", () => {
     expect(screen.getByText(/forma de organizar la semana, no una indicación profesional/)).toBeInTheDocument();
   });
 
-  it("TST-F4-056 las 4 opciones son las divisiones de PAR-58 y 'En blanco' crea 1 día", () => {
+  it("TST-F4-056 las 4 opciones son las divisiones de PAR-58 y 'Personalizado' crea 1 día", () => {
     montar();
     // "Armar al azar" (REQ-F4-27) va en el mismo grupo, aparte de las divisiones.
     const grupo = screen.getByRole("group", { name: "¿Cómo querés empezar?" });
@@ -118,7 +119,7 @@ describe("crear desde una división o en blanco (REQ-F4-20)", () => {
     expect(opciones).toHaveLength(DIVISIONES.length);
     expect(opciones.map((o) => o.textContent)).toEqual(DIVISIONES.map((d) => d.nombre));
     expect(within(grupo).getAllByRole("button")).toHaveLength(DIVISIONES.length + 1);
-    elegir("En blanco");
+    elegir("Personalizado");
     expect(secciones()).toHaveLength(1);
   });
 
@@ -309,7 +310,7 @@ describe("añadir ejercicios sin salir del creador (REQ-F4-22)", () => {
       zonasCargaAlta: ["ninguna"],
     };
     montar({ propios: [propio] });
-    elegir("En blanco");
+    elegir("Personalizado");
     abrirPanel(1);
     fireEvent.change(within(panel()).getByLabelText("Buscar por nombre"), { target: { value: "plancha lateral" } });
     expect(within(panel()).getByText("Ejercicio propio")).toBeInTheDocument();
@@ -479,7 +480,7 @@ describe("resumen fijo y guardar (REQ-F4-23)", () => {
   it("TST-F4-063 sin nombre y con un día vacío marca el error junto al nombre y junto al día, lleva el foco al nombre y no guarda", async () => {
     const alGuardar = vi.fn();
     montar({ alGuardar });
-    elegir("En blanco");
+    elegir("Personalizado");
     fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
     const nombre = screen.getByLabelText("Nombre de la rutina");
     await waitFor(() => expect(nombre).toHaveFocus());
@@ -1075,7 +1076,7 @@ describe("acciones con íconos, partes del cuerpo y avisos (REQ-F4-06, REQ-F4-21
     const cadera = unoDe("movilidad", "cadera");
     const postura = unoDe("postura");
     montar();
-    elegir("En blanco");
+    elegir("Personalizado");
     abrirPanel(1);
     fireEvent.change(within(panel()).getByLabelText("Tipo"), { target: { value: "movilidad" } });
     const filaCadera = within(panel()).getByText(cadera.nombre).closest("li") as HTMLElement;
@@ -1091,7 +1092,7 @@ describe("acciones con íconos, partes del cuerpo y avisos (REQ-F4-06, REQ-F4-21
 
   it("TST-F4-067 los grupos del panel no incluyen 'Movilidad' y el tipo 'Movilidad' sigue en el filtro de tipo", () => {
     montar();
-    elegir("En blanco");
+    elegir("Personalizado");
     abrirPanel(1);
     const chips = within(within(panel()).getByRole("group", { name: "Grupo muscular" })).getAllByRole("button");
     expect(chips.length).toBeGreaterThan(0);
@@ -1216,7 +1217,7 @@ describe("rutina al azar (REQ-F4-27)", () => {
 
   it("TST-F4-095 con 2 ejercicios cargados avisa que se reemplazan 2 y pide confirmar; si cancela, todo sigue igual", () => {
     montar({ perfil: perfil093, azar: secuencia() });
-    elegir("En blanco");
+    elegir("Personalizado");
     abrirPanel(1);
     anadir("Sentadilla goblet con mancuerna");
     anadir("Sentadilla trasera con barra");
@@ -1320,7 +1321,7 @@ describe("rutina al azar (REQ-F4-27)", () => {
 
   it("TST-F4-095 si la cuenta cambió antes de confirmar, el aviso se cierra y al volver a pedirla cuenta los de ahora", () => {
     montar({ perfil: perfil093, azar: secuencia() });
-    elegir("En blanco");
+    elegir("Personalizado");
     abrirPanel(1);
     anadir("Sentadilla goblet con mancuerna");
     fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));

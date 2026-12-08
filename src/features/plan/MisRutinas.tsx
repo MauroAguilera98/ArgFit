@@ -1,3 +1,4 @@
+// REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-08 · REQ-F4-19 · REQ-F4-21 · TST-F4-054 · TST-F4-055 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
 // Mis rutinas (DES-F4-07): cada rutina propia guardada con su nombre, sus días y hasta 3 grupos principales; la activa va
 // marcada y no ofrece "Empezar". La UI muestra y pide: los grupos salen de `domain/creadorRutina.ts`.
@@ -207,7 +208,7 @@ export function MisRutinas({ rutinas, alEmpezar, alDuplicar, alEliminar, bloquea
       </h1>
       {rutinas.length === 0 ? (
         <section aria-label="Sin rutinas">
-          <p>Todavía no armaste ninguna rutina propia. Armala a tu medida, desde una división o en blanco.</p>
+          <p>Todavía no armaste ninguna rutina propia. Armala a tu medida, desde una división o personalizada.</p>
           <Link href="/plan/rutina" className="boton-enlace primario">
             Crear mi primera rutina
           </Link>
