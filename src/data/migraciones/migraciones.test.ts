@@ -1,9 +1,10 @@
-// REQ-F9-06 · TST-F9-013 · TST-F9-014 · TST-F9-015 · TASK-D2-06
+// REQ-F9-06 · TST-F9-013 · TST-F9-014 · TST-F9-015 · TASK-D2-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-060 · TST-F1-066 · TASK-F1-08
 import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { afterEach, describe, expect, it } from "vitest";
 import { NOMBRES_TABLAS } from "../../domain/tipos";
-import { alCambiarVersion, crearDb, ESQUEMA_V1 } from "../db";
+import { abrirBase, alCambiarVersion, crearDb, ESQUEMA_V1 } from "../db";
+import { VALIDADORES } from "../importar";
 import {
   type ArchivoDatos,
   abrirConRespaldo,
@@ -13,6 +14,7 @@ import {
   leerTodoDinamico,
   MIGRACIONES,
   type Migracion,
+  migrarAe2,
   migrarDentroDelUpgrade,
   migrarHasta,
 } from "./index";
@@ -51,9 +53,10 @@ const canonico = (datos: Record<string, unknown[]>) =>
     Object.entries(datos).map(([tabla, filas]) => [tabla, filas.map((f) => JSON.stringify(f)).sort()] as const),
   );
 
-/** Carga un archivo en una base v1 real, con el esquema de producción, y la deja cerrada. */
+/** Carga un archivo en una base v1 real, con el esquema de producción de la versión 1, y la deja cerrada. */
 async function sembrarV1(nombre: string, datos: ArchivoDatos["datos"]) {
-  const db = crearDb(nombre);
+  const db = new Dexie(nombre);
+  db.version(1).stores({ ...ESQUEMA_V1 });
   await db.open();
   await db.transaction("rw", db.tables, async () => {
     for (const t of db.tables) {
@@ -74,6 +77,17 @@ function abrirComoV2(nombre: string, migracion: Migracion) {
   return db;
 }
 
+/** Base de prueba "versión 3" sobre una base que ya está en la 2: mismo esquema y un upgrade con la migración dada. */
+function abrirComoV3(nombre: string, migracion: Migracion) {
+  const db = registrar(new Dexie(nombre));
+  db.version(1).stores({ ...ESQUEMA_V1 });
+  db.version(2).stores({});
+  db.version(3)
+    .stores({})
+    .upgrade((tx) => migrarDentroDelUpgrade(tx, migracion));
+  return db;
+}
+
 // Migración de ejemplo v1 → v2: las sesiones ganan un campo `nota`; el resto de las tablas no se toca.
 const aV2: Migracion = (datos) => ({
   ...datos,
@@ -88,27 +102,50 @@ describe("fixtures e<N> (DES-D2-05)", () => {
     expect(crearDb(nombreNuevo()).verno).toBe(ESQUEMA_ACTUAL); // la base y la migración declaran la misma versión
   });
 
-  it("TST-F9-013 el fixture e1 trae un año de datos en todas las tablas, sin ids repetidos", () => {
-    const e1 = fixture(1);
-    expect(e1.esquema).toBe(1);
-    expect(Object.keys(e1.datos).sort()).toEqual([...NOMBRES_TABLAS].sort());
-    for (const tabla of NOMBRES_TABLAS) expect(e1.datos[tabla]?.length, tabla).toBeGreaterThan(0);
-    const dias = new Set((e1.datos.sesiones ?? []).map((s) => (s as { diaLogico: string }).diaLogico));
-    expect(dias.size).toBeGreaterThan(150);
-    for (const tabla of NOMBRES_TABLAS) {
-      const clave =
-        tabla === "meta"
-          ? "clave"
-          : tabla === "misionesDia"
-            ? "diaLogico"
-            : tabla === "ajustesEjercicio"
-              ? "ejercicioId"
-              : "id";
-      const ids = (e1.datos[tabla] ?? []).map((f) => (f as Record<string, unknown>)[clave]);
-      expect(new Set(ids).size, tabla).toBe(ids.length);
+  it("TST-F9-013 cada fixture trae un año de datos en todas las tablas, sin ids repetidos", () => {
+    for (let n = 1; n <= ESQUEMA_ACTUAL; n++) {
+      const e = fixture(n);
+      expect(e.esquema).toBe(n);
+      expect(Object.keys(e.datos).sort()).toEqual([...NOMBRES_TABLAS].sort());
+      for (const tabla of NOMBRES_TABLAS) expect(e.datos[tabla]?.length, `e${n} ${tabla}`).toBeGreaterThan(0);
+      const dias = new Set((e.datos.sesiones ?? []).map((s) => (s as { diaLogico: string }).diaLogico));
+      expect(dias.size).toBeGreaterThan(150);
+      sinIdsRepetidos(e);
     }
   });
+
+  it("TST-F9-013 TST-F1-059 el fixture e2 pasa la validación del esquema 2 y trae lo nuevo: codo y muñeca, condiciones, horario y la zona anterior en los hechos", () => {
+    const e2 = fixture(2);
+    expect(() => VALIDADORES[2]?.(e2.datos)).not.toThrow();
+    const texto = JSON.stringify(e2.datos);
+    const perfil = (e2.datos.perfil ?? [])[0] as Record<string, unknown>;
+    expect(perfil.condiciones).toEqual(["hiperlaxitud"]);
+    expect(perfil.horaEntrenamiento).toMatch(/^\d\d:\d\d$/);
+    expect(texto).toContain('"codo"');
+    expect(texto).toContain('"muñeca"');
+    const series = (e2.datos.series ?? []) as { zonaDolor: string | null }[];
+    expect(series.some((x) => x.zonaDolor === "codo y muñeca")).toBe(true);
+    // Fuera de los hechos de una sola zona, la combinada no aparece.
+    const sinHechos = { ...e2.datos, series: [], confirmaciones: [] };
+    expect(JSON.stringify(sinHechos)).not.toContain("codo y muñeca");
+  });
 });
+
+/** Ningún id repetido en ninguna tabla del fixture. */
+function sinIdsRepetidos(e: ArchivoDatos) {
+  for (const tabla of NOMBRES_TABLAS) {
+    const clave =
+      tabla === "meta"
+        ? "clave"
+        : tabla === "misionesDia"
+          ? "diaLogico"
+          : tabla === "ajustesEjercicio"
+            ? "ejercicioId"
+            : "id";
+    const ids = (e.datos[tabla] ?? []).map((f) => (f as Record<string, unknown>)[clave]);
+    expect(new Set(ids).size, tabla).toBe(ids.length);
+  }
+}
 
 describe("leerArchivo (DES-D2-04)", () => {
   it("TST-F9-013 un archivo roto da solo el código ARGFIT-D2-ARCHIVO, sin el texto del archivo ni el mensaje del parser", () => {
@@ -158,8 +195,15 @@ describe("migrarAeN en cadena (REQ-F9-06)", () => {
       const migrados = migrarHasta(archivo.datos, archivo.esquema, ESQUEMA_ACTUAL);
       for (const tabla of NOMBRES_TABLAS)
         expect(migrados[tabla]?.length, `e${n} ${tabla}`).toBe(archivo.datos[tabla]?.length);
-      expect(migrados).toEqual(archivo.datos); // hasta que exista la versión 2, migrar desde e1 no cambia nada
+      // Lo migrado pasa la validación del esquema actual; el fixture del actual no cambia al "migrarlo".
+      expect(() => VALIDADORES[ESQUEMA_ACTUAL]?.(migrados), `e${n}`).not.toThrow();
+      if (n === ESQUEMA_ACTUAL) expect(migrados).toEqual(archivo.datos);
     }
+    // e1 → 2: las tablas que la migración 2 no toca quedan iguales, fila por fila (DES-D2-08).
+    const e1 = fixture(1);
+    const migrado1 = migrarHasta(e1.datos, 1);
+    for (const tabla of NOMBRES_TABLAS.filter((t) => !["meta", "perfil", "ejerciciosPropios", "sesiones"].includes(t)))
+      expect(migrado1[tabla], tabla).toEqual(e1.datos[tabla]);
   });
 
   it("TST-F9-013 desde cualquier versión vieja se aplican todas las migraciones, en orden y sin tocar el original", () => {
@@ -341,12 +385,13 @@ describe("upgrade real con fake-indexeddb (DES-D2-05)", () => {
     const nombre = nombreNuevo();
     await sembrarV1(nombre, e1.datos);
 
+    // La pestaña vieja es la app de hoy (versión 2); la nueva, una versión 3 de prueba.
     const pestanaVieja = registrar(crearDb(nombre));
     let avisos = 0;
     alCambiarVersion(pestanaVieja, () => avisos++);
     await pestanaVieja.open();
 
-    const pestanaNueva = abrirComoV2(nombre, aV2);
+    const pestanaNueva = abrirComoV3(nombre, aV2);
     await pestanaNueva.open(); // migra: la vieja recibe versionchange
     expect(avisos).toBe(1);
     expect(pestanaVieja.isOpen()).toBe(false);
@@ -355,5 +400,195 @@ describe("upgrade real con fake-indexeddb (DES-D2-05)", () => {
     const series = await pestanaNueva.table("series").toArray();
     expect(series.length).toBe(e1.datos.series?.length);
     expect(series.some((s) => s.reps === 99)).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Migración 2 (DES-D2-08): codo y muñeca separadas y los campos nuevos del perfil.
+// ---------------------------------------------------------------------------------------------------------------
+
+const COMBINADA = "codo y muñeca";
+
+/** Datos del esquema 1 (e1) con la zona combinada en todos los lugares donde puede estar, y un campo que el código no conoce. */
+function v1ConCombinada(): ArchivoDatos["datos"] {
+  const e1 = structuredClone(fixture(1).datos);
+  const perfil = e1.perfil?.[0] as Record<string, unknown>;
+  perfil.zonasSensibles = ["hombro", COMBINADA, "rodilla"];
+  perfil.seriesAproximacion = true; // campo de otro PR: la migración no lo pierde
+  const propio = e1.ejerciciosPropios?.[0] as Record<string, unknown>;
+  propio.zonasCargaAlta = [COMBINADA];
+  const sesiones = e1.sesiones as Record<string, unknown>[];
+  (sesiones[0] as Record<string, unknown>).chequeoZonas = ["hombro:2", `${COMBINADA}:5`, "rodilla:0"];
+  (sesiones[1] as Record<string, unknown>).chequeoZonas = [`${COMBINADA}:7`];
+  const series = e1.series as Record<string, unknown>[];
+  (series[0] as Record<string, unknown>).zonaDolor = COMBINADA;
+  const confirmaciones = e1.confirmaciones as Record<string, unknown>[];
+  (confirmaciones[0] as Record<string, unknown>).zona = COMBINADA;
+  e1.meta = [
+    ...(e1.meta ?? []),
+    { clave: "chequeoDescanso", valor: { diaLogico: "2026-11-29", chequeo: { lumbar: 1, [COMBINADA]: 4 } } },
+    {
+      clave: "inicio",
+      valor: {
+        aviso: null,
+        respondidas: ["objetivo", "experiencia", "lugar", "dias", "minutos"],
+        recomendacionVista: null,
+      },
+    },
+  ];
+  return e1;
+}
+
+const filaDe = (datos: ArchivoDatos["datos"], tabla: string, i = 0) =>
+  (datos[tabla] ?? [])[i] as Record<string, unknown>;
+const metaDe = (datos: ArchivoDatos["datos"], clave: string) =>
+  (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === clave)?.valor;
+
+describe("migrarAe2 (DES-D2-08)", () => {
+  it("TST-F1-059 separa 'codo y muñeca' en el perfil, el ejercicio propio, los chequeos de sesión y el del día de descanso, en el mismo lugar y con el mismo dolor", () => {
+    const antes = v1ConCombinada();
+    const despues = migrarAe2(antes);
+    expect(filaDe(despues, "perfil").zonasSensibles).toEqual(["hombro", "codo", "muñeca", "rodilla"]);
+    expect(filaDe(despues, "ejerciciosPropios").zonasCargaAlta).toEqual(["codo", "muñeca"]);
+    expect(filaDe(despues, "sesiones", 0).chequeoZonas).toEqual(["hombro:2", "codo:5", "muñeca:5", "rodilla:0"]);
+    expect(filaDe(despues, "sesiones", 1).chequeoZonas).toEqual(["codo:7", "muñeca:7"]);
+    expect(metaDe(despues, "chequeoDescanso")).toEqual({
+      diaLogico: "2026-11-29",
+      chequeo: { lumbar: 1, codo: 4, muñeca: 4 },
+    });
+    expect(Object.keys((metaDe(despues, "chequeoDescanso") as { chequeo: object }).chequeo)).toEqual([
+      "lumbar",
+      "codo",
+      "muñeca",
+    ]);
+    // La combinada solo queda en los hechos de una sola zona (la lee `zonasDe`).
+    expect(filaDe(despues, "series").zonaDolor).toBe(COMBINADA);
+    expect(filaDe(despues, "confirmaciones").zona).toBe(COMBINADA);
+    const sinHechos = { ...despues, series: [], confirmaciones: [] };
+    expect(JSON.stringify(sinHechos)).not.toContain(COMBINADA);
+  });
+
+  it("TST-F1-059 cada tabla conserva la misma cantidad de filas y el resto de los valores no cambia; no toca la entrada", () => {
+    const antes = v1ConCombinada();
+    const copia = structuredClone(antes);
+    const despues = migrarAe2(antes);
+    expect(antes).toEqual(copia); // pura: la entrada queda igual
+    for (const tabla of NOMBRES_TABLAS) expect(despues[tabla]?.length, tabla).toBe(antes[tabla]?.length);
+    // Las tablas que no tienen zonas combinadas salen tal cual (la misma lista: el upgrade no las reescribe).
+    for (const tabla of NOMBRES_TABLAS.filter((t) => !["meta", "perfil", "ejerciciosPropios", "sesiones"].includes(t)))
+      expect(despues[tabla], tabla).toBe(antes[tabla]);
+    // En las que cambian, cada fila es igual salvo el campo de zonas.
+    const sin = (f: Record<string, unknown>, campo: string) => {
+      const { [campo]: _, ...resto } = f;
+      return resto;
+    };
+    for (let i = 0; i < (antes.sesiones ?? []).length; i++)
+      expect(sin(filaDe(despues, "sesiones", i), "chequeoZonas")).toEqual(
+        sin(filaDe(antes, "sesiones", i), "chequeoZonas"),
+      );
+    expect(sin(filaDe(despues, "ejerciciosPropios"), "zonasCargaAlta")).toEqual(
+      sin(filaDe(antes, "ejerciciosPropios"), "zonasCargaAlta"),
+    );
+    expect(filaDe(despues, "ejerciciosPropios", 1)).toEqual(filaDe(antes, "ejerciciosPropios", 1));
+  });
+
+  it("TST-F1-059 TST-F1-066 suma al perfil condiciones vacías y horario vacío, conserva los campos que no conoce, marca 'horario' si ya respondió los días y pone el esquema en 2", () => {
+    const despues = migrarAe2(v1ConCombinada());
+    const perfil = filaDe(despues, "perfil");
+    expect(perfil.condiciones).toEqual([]);
+    expect(perfil.horaEntrenamiento).toBe("");
+    expect(perfil.seriesAproximacion).toBe(true);
+    expect(perfil.edad).toBe(34);
+    const inicio = metaDe(despues, "inicio") as { respondidas: string[] };
+    expect(inicio.respondidas).toEqual(["objetivo", "experiencia", "lugar", "dias", "minutos", "horario"]);
+    expect(inicio.respondidas).not.toContain("condiciones"); // la pregunta nueva se le pide al abrir (TST-F1-066)
+    expect(metaDe(despues, "esquema")).toBe(2);
+    // Sin "dias" respondido, "horario" no se marca.
+    const sinDias = v1ConCombinada();
+    sinDias.meta = (sinDias.meta as { clave: string }[]).map((f) =>
+      f.clave === "inicio" ? { clave: "inicio", valor: { aviso: null, respondidas: ["objetivo"] } } : f,
+    );
+    expect((metaDe(migrarAe2(sinDias), "inicio") as { respondidas: string[] }).respondidas).toEqual(["objetivo"]);
+  });
+
+  it("TST-F1-059 no repite zonas: si el codo ya estaba, queda una vez (y en los chequeos con el dolor mayor)", () => {
+    const datos = v1ConCombinada();
+    filaDe(datos, "perfil").zonasSensibles = ["codo", COMBINADA];
+    filaDe(datos, "sesiones", 0).chequeoZonas = ["codo:2", `${COMBINADA}:5`];
+    const despues = migrarAe2(datos);
+    expect(filaDe(despues, "perfil").zonasSensibles).toEqual(["codo", "muñeca"]);
+    expect(filaDe(despues, "sesiones", 0).chequeoZonas).toEqual(["codo:5", "muñeca:5"]);
+  });
+
+  it("TST-F1-059 es idempotente: aplicarla otra vez no cambia nada, y sobre datos sin la combinada solo cambia el esquema y lo que falta del perfil", () => {
+    const una = migrarAe2(v1ConCombinada());
+    const dos = migrarAe2(una);
+    expect(dos).toEqual(una);
+    // Sin nada que cambiar, cada tabla sale como la misma lista (el upgrade no reescribe nada; meta ya tiene el esquema 2).
+    for (const tabla of NOMBRES_TABLAS) expect(dos[tabla], tabla).toBe(una[tabla]);
+    // e2 ya está en el esquema 2: igual.
+    const e2 = fixture(2).datos;
+    expect(migrarAe2(e2)).toEqual(e2);
+  });
+
+  it("TST-F1-059 está en la cadena: importar o abrir datos del esquema 1 pasa por migrarAe2", () => {
+    expect(MIGRACIONES[2]).toBe(migrarAe2);
+    expect(ESQUEMA_ACTUAL).toBe(2);
+    expect(migrarHasta(v1ConCombinada(), 1)).toEqual(migrarAe2(v1ConCombinada()));
+  });
+});
+
+describe("upgrade real de la versión 1 a la 2 (DES-D2-08)", () => {
+  it("TST-F1-059 una base v1 con la zona combinada en todos los lugares abre con la app en la versión 2, separada, sin perder ni duplicar filas", async () => {
+    const v1 = v1ConCombinada();
+    const nombre = nombreNuevo();
+    await sembrarV1(nombre, v1);
+
+    const db = registrar(crearDb(nombre));
+    await abrirBase(db);
+    expect(db.verno).toBe(2);
+    const leido: ArchivoDatos["datos"] = {};
+    for (const tabla of NOMBRES_TABLAS) leido[tabla] = await db.table(tabla).toArray();
+    // Lo mismo que la migración pura, tabla por tabla (sin importar el orden en que las devuelve IndexedDB).
+    expect(canonico(leido)).toEqual(canonico(migrarAe2(v1)));
+    for (const tabla of NOMBRES_TABLAS) expect(leido[tabla]?.length, tabla).toBe(v1[tabla]?.length);
+    expect((await db.perfil.get("yo"))?.zonasSensibles).toEqual(["hombro", "codo", "muñeca", "rodilla"]);
+    expect((await db.perfil.get("yo")) as unknown as Record<string, unknown>).toMatchObject({
+      seriesAproximacion: true,
+      condiciones: [],
+      horaEntrenamiento: "",
+    });
+    expect((await db.meta.get("esquema"))?.valor).toBe(2);
+  });
+
+  it("TST-F1-060 si el upgrade falla a mitad, la base queda en la versión 1 con la zona combinada y la app ofrece exportar los datos tal como estaban", async () => {
+    const v1 = v1ConCombinada();
+    const nombre = nombreNuevo();
+    await sembrarV1(nombre, v1);
+    // La migración real, y después un id repetido en `tests`: la escritura falla con perfil, meta y sesiones ya reescritos.
+    const rota: Migracion = (datos) => {
+      const m = migrarAe2(datos);
+      return { ...m, tests: [...(m.tests ?? []), ...(m.tests ?? []).slice(0, 1)] };
+    };
+    const resultado = await abrirConRespaldo(async () => {
+      const db = abrirComoV2(nombre, rota);
+      await db.open();
+      return db;
+    }, nombre);
+    expect(resultado.estado).toBe("migracion-fallida");
+    if (resultado.estado !== "migracion-fallida") return;
+    registrar(resultado.respaldo);
+    expect(resultado.respaldo.verno).toBe(1);
+    const exportables = await leerTodoDinamico(resultado.respaldo);
+    expect(canonico(exportables)).toEqual(canonico(v1)); // nada migrado, nada perdido, nada duplicado
+    expect(filaDe(exportables, "perfil").zonasSensibles).toContain(COMBINADA);
+  });
+
+  it("TST-F1-059 una base nueva nace en la versión 2 con meta.esquema = 2, sin pasar por la migración", async () => {
+    const db = registrar(crearDb(nombreNuevo()));
+    await abrirBase(db);
+    expect(db.verno).toBe(2);
+    expect((await db.meta.get("esquema"))?.valor).toBe(2);
+    expect((await db.meta.toArray()).map((f) => f.clave).sort()).toEqual(["esquema", "generacion"]);
   });
 });

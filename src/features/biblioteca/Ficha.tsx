@@ -1,8 +1,9 @@
-// REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
+// REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09
 // Ficha de un ejercicio: cómo se hace, errores, cuándo parar y las zonas que carga (DES-F2-01, DES-F2-02).
 import { lazy, Suspense, useRef, useState } from "react";
 import { Link } from "wouter";
 import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
+import { notasDeCondiciones } from "../../catalogo/condiciones";
 import { MENSAJE_CARGA_MINIMA, MENSAJE_PASO, parsearKg, validarCargaMinima, validarPaso } from "../../data/ajustes";
 import { alternativaPara } from "../../domain/disponible";
 import { kgTexto } from "../../domain/progresion/topes";
@@ -24,12 +25,22 @@ type Props = {
   biblioteca?: readonly Ejercicio[];
   /** Si viene, la ficha deja editar el paso y la carga mínima del equipo (REQ-F2-06). */
   ajuste?: { actual: AjusteEjercicio | null; alGuardar: (a: AjusteEjercicio) => void | Promise<void> };
+  /** Condiciones declaradas (REQ-F1-18): la nota de su tipo de ejercicio se muestra como texto informativo. */
+  condiciones?: readonly string[];
 };
 
 const textoPaso = (e: Ejercicio) =>
   typeof e.paso === "number" ? `${kgTexto(e.paso)} kg` : e.paso === "segundos" ? "por segundos" : "por repeticiones";
 
-export function Ficha({ ejercicio: e, perfil, bloqueados, retirado = false, biblioteca = BIBLIOTECA, ajuste }: Props) {
+export function Ficha({
+  ejercicio: e,
+  perfil,
+  bloqueados,
+  retirado = false,
+  biblioteca = BIBLIOTECA,
+  ajuste,
+  condiciones = [],
+}: Props) {
   const zonas = zonasDeclaradas(perfil.zonasSensibles);
   const choca = cargaAltaPara(e, zonas);
   const [viendo, setViendo] = useState(false);
@@ -67,6 +78,12 @@ export function Ficha({ ejercicio: e, perfil, bloqueados, retirado = false, bibl
           )}
         </section>
       )}
+      {/* REQ-F1-18: movilidad lleva la nota de movilidad, fuerza la de fuerza y postura ninguna; informativa, no alerta. */}
+      {notasDeCondiciones(condiciones, e.tipo).map((nota) => (
+        <p key={nota} className="nota-condiciones">
+          {nota}
+        </p>
+      ))}
       {/* REQ-F2-10: después del aviso de carga alta, que sigue primero. */}
       <Suspense fallback={null}>
         <IlustracionFicha id={e.id} nombre={e.nombre} />

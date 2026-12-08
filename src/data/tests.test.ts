@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-006 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TASK-F3-01 · TASK-F3-02
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-006 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TASK-F3-01 · TASK-F3-02 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fuerza, movilidad, postura, resistencia } from "../domain/atributos";
@@ -117,6 +117,8 @@ const perfilDe = (o: Partial<Perfil> = {}): Perfil => ({
   minutosPorSesion: 45,
   trabajoSentado: false,
   zonasSensibles: ["ninguna"],
+  condiciones: ["ninguna"],
+  horaEntrenamiento: "",
   sexo: "hombre",
   unidades: "kg",
   ...o,

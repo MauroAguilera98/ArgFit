@@ -1,4 +1,4 @@
-// REQ-F5-03 · REQ-F5-04 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-008 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-011 · TST-F5-014 · TST-F5-015 · TST-F5-016 · TST-F5-027 · TST-F5-028 · TASK-D2-02
+// REQ-F5-03 · REQ-F5-04 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-008 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-011 · TST-F5-014 · TST-F5-015 · TST-F5-016 · TST-F5-027 · TST-F5-028 · TASK-D2-02 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
@@ -38,6 +38,8 @@ const perfil = (): Perfil => ({
   minutosPorSesion: 60,
   trabajoSentado: false,
   zonasSensibles: ["ninguna"],
+  condiciones: ["ninguna"],
+  horaEntrenamiento: "",
   sexo: "hombre",
   unidades: "kg",
 });

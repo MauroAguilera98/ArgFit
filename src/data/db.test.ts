@@ -1,11 +1,11 @@
-// REQ-F8-08 · REQ-F9-06 · TST-F8-019 · TST-F8-020 · TST-F9-014 · TASK-D2-01 · TASK-D2-03
+// REQ-F8-08 · REQ-F9-06 · TST-F8-019 · TST-F8-020 · TST-F9-014 · TASK-D2-01 · TASK-D2-03 · REQ-F1-17 · TST-F1-059 · TASK-F1-08
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { diaLogico, horaEfectiva } from "../domain/tiempo";
 import { NOMBRES_TABLAS, type Serie, type Sesion } from "../domain/tipos";
 import { type ArgFitDb, abrirBase, crearDb, ESQUEMA_V1, leerGeneracion, leerMaxAhora } from "./db";
 import { ErrorGeneracion, escribir, reemplazarTodo, vaciarTodo } from "./escribir";
-import { abrirConRespaldo } from "./migraciones";
+import { abrirConRespaldo, ESQUEMA_ACTUAL } from "./migraciones";
 
 let db: ArgFitDb;
 let nombre: string;
@@ -58,11 +58,12 @@ const serie = (n: number, o: Partial<Serie> = {}): Serie => ({
   ...o,
 });
 
-describe("esquema v1 (DES-D2-01)", () => {
+describe("esquema de la base (DES-D2-01, DES-D2-08)", () => {
   it("TST-F8-019 (DES-D2-01) la base tiene exactamente las 17 tablas del diseño y ninguna más", () => {
     expect(db.tables.map((t) => t.name).sort()).toEqual([...NOMBRES_TABLAS].sort());
     expect(Object.keys(ESQUEMA_V1).sort()).toEqual([...NOMBRES_TABLAS].sort());
-    expect(db.verno).toBe(1);
+    // DES-D2-08: la versión 2 declara las mismas tablas, claves e índices que la 1.
+    expect(db.verno).toBe(2);
   });
 
   it("TST-F8-019 (DES-D2-01) cada tabla tiene la clave y los índices del diseño", () => {
@@ -99,8 +100,9 @@ describe("esquema v1 (DES-D2-01)", () => {
     }
   });
 
-  it("TST-F8-019 (DES-D2-01) una base nueva nace con meta.esquema = 1 y meta.generacion = 0", async () => {
-    expect((await db.meta.get("esquema"))?.valor).toBe(1);
+  it("TST-F8-019 (DES-D2-01) una base nueva nace con meta.esquema = 2 (el actual) y meta.generacion = 0", async () => {
+    expect((await db.meta.get("esquema"))?.valor).toBe(2);
+    expect(ESQUEMA_ACTUAL).toBe(2);
     expect(await leerGeneracion(db)).toBe(0);
     expect(await leerMaxAhora(db)).toBe(0);
   });
@@ -308,7 +310,7 @@ describe("meta.maxAhora y reloj (DES-D2-07)", () => {
 
 describe("abrir la base de la app (REQ-F9-06)", () => {
   it("TST-F9-014 una base con meta.esquema más nuevo que el del código se informa como 'versión más nueva', sin escribir nada", async () => {
-    await db.meta.put({ clave: "esquema", valor: 2 });
+    await db.meta.put({ clave: "esquema", valor: ESQUEMA_ACTUAL + 1 });
     const antes = await db.meta.toArray();
     db.close();
     const r = await abrirConRespaldo((alBloquear) => {
@@ -331,7 +333,7 @@ describe("abrir la base de la app (REQ-F9-06)", () => {
     }, nombre);
     expect(r.estado).toBe("ok");
     if (r.estado === "ok") {
-      expect((await r.db.meta.get("esquema"))?.valor).toBe(1);
+      expect((await r.db.meta.get("esquema"))?.valor).toBe(ESQUEMA_ACTUAL);
       r.db.close();
     }
   });

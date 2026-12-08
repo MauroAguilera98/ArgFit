@@ -1,8 +1,9 @@
-// REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · REQ-F4-08 · TST-F3-013 · TST-F1-020 · TST-F1-021 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · TASK-D1-01
+// REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · REQ-F4-08 · TST-F3-013 · TST-F1-020 · TST-F1-021 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · TASK-D1-01 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09
 // Rutas de la evaluación y del perfil, aparte de `rutasPlan.tsx` para que se carguen al abrirlas (PAR-62, DES-D1-06): el plan es
 // la pantalla inicial y no tiene que arrastrar estas pantallas. [SUPUESTO] Este archivo no está en las filas de las TASK.
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { notasDeCondiciones } from "../catalogo/condiciones";
 import type { ArgFitDb } from "../data/db";
 import {
   confirmarVistoBueno,
@@ -82,21 +83,30 @@ export function EvaluacionRuta({
   if (cual === "movilidad" || cual === "postura") {
     const { aMedias, testId } = medir(cual);
     const Pantalla = cual === "movilidad" ? TestMovilidad : TestPostura;
+    // REQ-F1-18: en el test de movilidad (no en el de postura), la nota de movilidad de las condiciones declaradas.
+    const notas = cual === "movilidad" ? notasDeCondiciones(perfil.condiciones, "movilidad") : [];
     return (
-      <Pantalla
-        test={tests.find((t) => t.id === testId) ?? aMedias}
-        alMedir={async (clave, valor) =>
-          void (await guardarMedicion(base.db, base.generacion, {
-            testId,
-            tipo: cual,
-            clave,
-            valor,
-            ahora: await ahoraEfectiva(base.db),
-          }))
-        }
-        alTerminar={volver}
-        alPosponer={() => irA("/")}
-      />
+      <>
+        {notas.map((nota) => (
+          <p key={nota} className="nota-condiciones" style={{ padding: "0 16px" }}>
+            {nota}
+          </p>
+        ))}
+        <Pantalla
+          test={tests.find((t) => t.id === testId) ?? aMedias}
+          alMedir={async (clave, valor) =>
+            void (await guardarMedicion(base.db, base.generacion, {
+              testId,
+              tipo: cual,
+              clave,
+              valor,
+              ahora: await ahoraEfectiva(base.db),
+            }))
+          }
+          alTerminar={volver}
+          alPosponer={() => irA("/")}
+        />
+      </>
     );
   }
   if (cual === "resistencia") {

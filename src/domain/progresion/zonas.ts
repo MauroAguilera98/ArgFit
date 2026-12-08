@@ -1,4 +1,4 @@
-// REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06
+// REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06 · REQ-F1-17 · TST-F1-061 · TASK-F1-08
 // Zonas declaradas y modo prudente (DES-D3-05, paso 4 de DES-D3-03). Funciones puras.
 // El modo estricto sale de la etiqueta del ejercicio, no de la confirmación: confirmar "mantener" solo evita que se
 // vuelva a preguntar; los topes siguen iguales.
@@ -21,6 +21,17 @@ export const DIAS_ESTRICTOS_DOLOR_ZONA = 14;
 /** "Otra zona": la persona no supo decir dónde dolió. No es una zona de la ficha. */
 export const ZONA_OTRA = "otra";
 
+/**
+ * Valor de antes de D110 (REQ-F1-17): `series.zonaDolor` y `confirmaciones.zona` guardan una sola zona por fila y no se
+ * parten en dos al migrar (DES-D2-08). Las pantallas ya no lo ofrecen; solo se lee a través de `zonasDe`.
+ */
+export const ZONA_CODO_MUNECA_ANTERIOR = "codo y muñeca";
+
+/** Las zonas a las que se refiere una zona guardada: la anterior "codo y muñeca" cuenta para las dos (DES-F1-06). */
+export function zonasDe(zona: string): string[] {
+  return zona === ZONA_CODO_MUNECA_ANTERIOR ? ["codo", "muñeca"] : [zona];
+}
+
 export type DolorZona = NonNullable<ContextoCarga["zonasDolor"]>[number];
 
 /**
@@ -30,9 +41,12 @@ export type DolorZona = NonNullable<ContextoCarga["zonasDolor"]>[number];
 export function zonasDolorNoDeclaradas(series: readonly Serie[], declaradas: readonly string[]): DolorZona[] {
   const ultimas = new Map<string, Instante>();
   for (const s of series) {
-    const zona = s.zonaDolor;
-    if (zona === null || zona === ZONA_OTRA || declaradas.includes(zona) || !hayCorteDolor(s)) continue;
-    ultimas.set(zona, Math.max(ultimas.get(zona) ?? s.confirmadaEn, s.confirmadaEn));
+    if (s.zonaDolor === null || s.zonaDolor === ZONA_OTRA || !hayCorteDolor(s)) continue;
+    // Un dolor guardado en la zona combinada anterior cuenta para el codo y para la muñeca, cada una si no está declarada.
+    for (const zona of zonasDe(s.zonaDolor)) {
+      if (declaradas.includes(zona)) continue;
+      ultimas.set(zona, Math.max(ultimas.get(zona) ?? s.confirmadaEn, s.confirmadaEn));
+    }
   }
   return [...ultimas].map(([zona, fecha]) => ({ zona, fecha })).sort((a, b) => (a.zona < b.zona ? -1 : 1));
 }

@@ -1,6 +1,7 @@
-// REQ-F1-14 · TST-F1-036 · TST-F1-037 · TASK-D4-17 · DES-D4-09
+// REQ-F1-14 · TST-F1-036 · TST-F1-037 · TASK-D4-17 · DES-D4-09 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-066 · TST-F1-067 · TASK-F1-09 · TASK-F1-10
 // Resumen de las respuestas del perfil al terminar el cuestionario: una fila por pregunta con "Cambiar" y el botón para
 // seguir al plan. Solo muestra lo respondido: no lo interpreta ni da consejos.
+import { CONDICIONES } from "../../catalogo/condiciones";
 import { type CampoPerfil, camposDelPerfil, ZONA_NINGUNA } from "../../domain/puedeEntrenar";
 import type { Perfil } from "../../domain/tipos";
 import { boton, pantalla } from "../estilos";
@@ -17,9 +18,11 @@ const ETIQUETA: Record<CampoPerfil, string> = {
   lugar: "Dónde entrenás",
   equipo: "Equipo en casa",
   dias: "Días por semana",
+  horario: "Horario de entrenamiento",
   minutos: "Minutos por sesión",
   sentado: "Seis horas o más sentado",
   zonas: "Zonas sensibles",
+  condiciones: "Condiciones",
   sexo: "Sexo",
   unidades: "Unidad de carga",
 };
@@ -38,12 +41,18 @@ function valorDe(c: CampoPerfil, p: Perfil): string {
       return p.equipo.map(mayuscula).join(", ");
     case "dias":
       return String(p.diasPorSemana);
+    case "horario":
+      return p.horaEntrenamiento === "" ? "Sin horario" : p.horaEntrenamiento;
     case "minutos":
       return `${p.minutosPorSesion} minutos`;
     case "sentado":
       return p.trabajoSentado ? "Sí" : "No";
     case "zonas":
       return p.zonasSensibles.includes(ZONA_NINGUNA) ? "Ninguna" : p.zonasSensibles.map(mayuscula).join(", ");
+    case "condiciones":
+      return p.condiciones.includes(ZONA_NINGUNA)
+        ? "Ninguna"
+        : p.condiciones.map((c) => CONDICIONES.find((x) => x.id === c)?.nombre ?? c).join(", ");
     case "sexo":
       return p.sexo === "" ? "Sin indicar" : mayuscula(p.sexo);
     case "unidades":

@@ -1,8 +1,9 @@
-// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02
+// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-069 · TASK-F1-09 · TASK-F1-10
 // Qué falta para entrenar, parseo de la edad y validación de las respuestas del cuestionario (DES-F1-02, DES-F1-03).
 // Funciones puras. Las zonas sensibles se guardan como `[]` (sin responder), `["ninguna"]` o la lista de zonas.
 import { AVISO_VERSION } from "../catalogo/aviso";
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
+import { IDS_CONDICIONES } from "../catalogo/condiciones";
 import type { Aptitud, Perfil } from "./tipos";
 
 export const ZONA_NINGUNA = "ninguna";
@@ -16,6 +17,11 @@ export const EQUIPOS_EN_CASA = ["mancuernas", "bandas", "barra de dominadas", "m
 export const OBJETIVOS = ["fuerza", "movilidad y postura", "equilibrado"] as const;
 export const NIVELES = ["principiante", "intermedio", "avanzado"] as const;
 export const SEXOS = ["mujer", "hombre", "prefiero no decirlo"] as const;
+/** Hora de entrenamiento de 24 horas, exacta: `00:00` a `23:59` (REQ-F1-19, DES-F1-06). */
+export const HORA_ENTRENAMIENTO = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+/** [SUPUESTO] Texto del rechazo de la hora: dice el formato y el rango (TST-F1-068). */
+export const MENSAJE_HORARIO = "Elegí una hora en formato HH:MM, de 00:00 a 23:59.";
+export const MENSAJE_CONDICIONES = "Marcá tus condiciones o elegí Ninguna.";
 
 export type ResultadoEdad = { tipo: "ok"; edad: number } | { tipo: "menor" } | { tipo: "invalida" };
 
@@ -60,16 +66,18 @@ export function puedeEntrenar(
   return faltaParaEntrenar(perfil, aptitudes, versionVigente).length === 0;
 }
 
-/** Las preguntas del cuestionario de perfil, en orden (DES-F1-02); el equipo solo se pregunta en casa. */
+/** Las preguntas del cuestionario de perfil, en orden (DES-F1-02, DES-F1-06); el equipo solo se pregunta en casa. */
 export const CAMPOS_PERFIL = [
   "objetivo",
   "experiencia",
   "lugar",
   "equipo",
   "dias",
+  "horario",
   "minutos",
   "sentado",
   "zonas",
+  "condiciones",
   "sexo",
   "unidades",
 ] as const;
@@ -81,9 +89,12 @@ export type RespuestaPerfil =
   | { campo: "lugar"; valor: "gimnasio" | "casa" }
   | { campo: "equipo"; valor: string[] }
   | { campo: "dias"; valor: number }
+  /** `""` es "Saltear": sin horario (REQ-F1-19). */
+  | { campo: "horario"; valor: string }
   | { campo: "minutos"; valor: 30 | 45 | 60 }
   | { campo: "sentado"; valor: boolean }
   | { campo: "zonas"; valor: string[] }
+  | { campo: "condiciones"; valor: string[] }
   | { campo: "sexo"; valor: (typeof SEXOS)[number] | "" }
   | { campo: "unidades"; valor: "kg" | "lb" };
 
@@ -104,6 +115,8 @@ export function validarRespuesta(r: RespuestaPerfil): string | null {
         : MENSAJE_EQUIPO;
     case "dias":
       return Number.isInteger(r.valor) && r.valor >= 1 && r.valor <= 6 ? null : "Los días por semana van de 1 a 6.";
+    case "horario":
+      return r.valor === "" || HORA_ENTRENAMIENTO.test(r.valor) ? null : MENSAJE_HORARIO;
     case "minutos":
       return r.valor === 30 || r.valor === 45 || r.valor === 60 ? null : "Los minutos por sesión son 30, 45 o 60.";
     case "sentado":
@@ -112,6 +125,12 @@ export function validarRespuesta(r: RespuestaPerfil): string | null {
       if (r.valor.length === 1 && r.valor[0] === ZONA_NINGUNA) return null;
       const reales = r.valor.every((z) => (ZONAS_CARGA as readonly string[]).includes(z));
       return r.valor.length > 0 && reales ? null : "Marcá tus zonas sensibles o elegí Ninguna.";
+    }
+    case "condiciones": {
+      // Respuesta explícita (D111): solo "ninguna", o condiciones de la lista sin repetir; nunca vacía ni mezclada.
+      if (r.valor.length === 1 && r.valor[0] === ZONA_NINGUNA) return null;
+      const conocidas = r.valor.every((c) => IDS_CONDICIONES.includes(c));
+      return r.valor.length > 0 && conocidas && new Set(r.valor).size === r.valor.length ? null : MENSAJE_CONDICIONES;
     }
     case "sexo":
       return r.valor === "" || (SEXOS as readonly string[]).includes(r.valor) ? null : FALTA;

@@ -1,5 +1,5 @@
-// REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02
-// Prueba de resistencia (DES-F3-02): flexiones con aviso de zona (hombro o codo y muñeca) y plancha con cronómetro en
+// REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
+// Prueba de resistencia (DES-F3-02): flexiones con aviso de zona (hombro, codo o muñeca, D110) y plancha con cronómetro en
 // pantalla, botón "Paré" en la mitad inferior y corte por dolor lumbar. El cronómetro usa `performance.now()` (no el reloj
 // de pared): el inicio queda guardado, así el tiempo corrido cuenta aunque la app pase a segundo plano.
 import { useEffect, useRef, useState } from "react";
@@ -8,9 +8,9 @@ import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { boton, campo, pantalla } from "../estilos";
 import { Referencia } from "../sesion/Referencia";
 
-export const ZONAS_QUE_CARGAN_FLEXIONES = ["hombro", "codo y muñeca"] as const;
+export const ZONAS_QUE_CARGAN_FLEXIONES = ["hombro", "codo", "muñeca"] as const;
 export const AVISO_FLEXIONES =
-  "La prueba de flexiones carga el hombro o el codo y la muñeca. Podés hacerla igual o saltearla.";
+  "La prueba de flexiones carga el hombro, el codo o la muñeca. Podés hacerla igual o saltearla.";
 export const RECORDATORIO_LUMBAR =
   "Cortaste por dolor lumbar. Si el dolor sigue, consultá a un profesional de la salud.";
 

@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13
+// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -22,7 +22,7 @@ import {
   validarActualV1,
   validarFormaV1,
 } from "./importar";
-import { type ArchivoDatos, abrirDinamico, type DatosPorTabla } from "./migraciones";
+import { type ArchivoDatos, abrirDinamico, type DatosPorTabla, ESQUEMA_ACTUAL, migrarHasta } from "./migraciones";
 import { guardarChequeoDescanso } from "./progreso";
 import { aceptarCalentamiento, eliminarRutina, guardarRutina, leerRutinaVigente, rechazarPropuesta } from "./rutinas";
 
@@ -30,6 +30,11 @@ const crudos = import.meta.glob("./migraciones/fixtures/e1.json", { query: "?raw
 const FIXTURE = Object.values(crudos)[0] as string;
 const archivoFixture = (): ArchivoDatos => JSON.parse(FIXTURE) as ArchivoDatos;
 const clonar = (): ArchivoDatos => structuredClone(archivoFixture());
+/** El fixture e1 ya migrado y con el esquema actual: un archivo como el que exporta la app hoy (DES-D2-08). */
+const clonarActual = (): ArchivoDatos => {
+  const a = clonar();
+  return { ...a, esquema: ESQUEMA_ACTUAL, datos: migrarHasta(a.datos, a.esquema) };
+};
 const AHORA = new Date(2026, 11, 2, 15, 30).getTime();
 
 let db: ArgFitDb;
@@ -136,10 +141,14 @@ describe("exportar (DES-D2-04)", () => {
       return "hecha";
     });
     expect(performance.now() - t).toBeLessThan(3000);
-    expect(r.nombre).toBe("argfit-datos-e1-2026-12-02.json");
+    expect(r.nombre).toBe(`argfit-datos-e${ESQUEMA_ACTUAL}-2026-12-02.json`);
     expect(r.nombre).toBe(nombreDeArchivo(AHORA));
     const archivo = JSON.parse(texto) as ArchivoDatos;
-    expect(archivo).toMatchObject({ formato: "argfit", esquema: 1, exportadoEn: new Date(AHORA).toISOString() });
+    expect(archivo).toMatchObject({
+      formato: "argfit",
+      esquema: ESQUEMA_ACTUAL,
+      exportadoEn: new Date(AHORA).toISOString(),
+    });
     expect(archivo.datos.series).toHaveLength(5000);
     expect(archivo.datos.sesiones).toHaveLength(200);
   });
@@ -325,7 +334,8 @@ describe("exportar el respaldo cuando la migración falló (REQ-F9-06)", () => {
     respaldo.close();
     expect(estado).toBe("hecha");
     const archivo = JSON.parse(texto) as ArchivoDatos;
-    expect(archivo).toMatchObject({ formato: "argfit", esquema: 1 });
+    // La base ya está en el esquema actual (importar el fixture e1 lo migró): el respaldo sale con ese esquema.
+    expect(archivo).toMatchObject({ formato: "argfit", esquema: ESQUEMA_ACTUAL });
     expect(archivo.datos.series).toHaveLength(series);
     // Lo exportado se puede volver a importar.
     expect(prepararImportacion(texto).datos.series).toHaveLength(series);
@@ -432,7 +442,7 @@ describe("importar (DES-D2-04)", () => {
     expect(meta.generacion).toBe(Math.max(0, 3) + 1); // la del archivo es 3 y la local 0
     expect(meta.maxAhora).toBe(9_999_999_999_999); // máx(actual, archivo): atrasar nunca baja
     expect(meta.ultimaExportacion).toBe(AHORA);
-    expect(meta.esquema).toBe(1);
+    expect(meta.esquema).toBe(ESQUEMA_ACTUAL);
     expect(meta.persistencia).toEqual({ concedida: true, avisoVisto: true });
     expect(await leerMaxAhora(db)).toBe(9_999_999_999_999);
   });
@@ -508,7 +518,7 @@ describe("importar (DES-D2-04)", () => {
   });
 
   it("TST-F9-005 un archivo de una versión de esquema más nueva se rechaza y no cambia nada", async () => {
-    const nuevo = { ...clonar(), esquema: 2 };
+    const nuevo = { ...clonar(), esquema: ESQUEMA_ACTUAL + 1 };
     const error = (() => {
       try {
         prepararImportacion(JSON.stringify(nuevo));
@@ -980,7 +990,8 @@ describe("importar (DES-D2-04)", () => {
     (archivo.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas } });
     primera(archivo, "perfil").sexo = ""; // "sexo" respondida sin valor es válido: la pregunta se puede saltear
     await importarTexto(db, JSON.stringify(archivo));
-    expect((await db.meta.get("inicio"))?.valor).toMatchObject({ respondidas });
+    // El archivo es del esquema 1: la migración 2 marca "horario" porque ya respondió los días (DES-D2-08).
+    expect((await db.meta.get("inicio"))?.valor).toMatchObject({ respondidas: [...respondidas, "horario"] });
   });
 
   it.each([
@@ -1011,7 +1022,7 @@ describe("importar (DES-D2-04)", () => {
   });
 
   it.each(perfilesValidos)("TST-F9-003 acepta el perfil que la app puede escribir: %s", async (_titulo, campos) => {
-    const archivo = clonar();
+    const archivo = clonarActual();
     Object.assign(primera(archivo, "perfil"), campos);
     await importarTexto(db, JSON.stringify(archivo));
     expect(await db.perfil.get("yo")).toMatchObject(campos);
@@ -1113,21 +1124,21 @@ describe("importar (DES-D2-04)", () => {
   it("TST-F9-003 un respaldo con el chequeo de un día de descanso guardado por la app se vuelve a importar", async () => {
     await importarTexto(db, JSON.stringify(clonar()));
     const generacion = await leerGeneracion(db);
-    await guardarChequeoDescanso(db, generacion, { lumbar: 4, "codo y muñeca": 0 }, AHORA);
+    await guardarChequeoDescanso(db, generacion, { lumbar: 4, codo: 0, muñeca: 0 }, AHORA);
     let texto = "";
     await exportarDatos(db, generacion, AHORA, async (a) => {
       texto = a.texto;
       return "hecha";
     });
     await importarTexto(db, texto);
-    expect((await db.meta.get("chequeoDescanso"))?.valor).toMatchObject({ chequeo: { lumbar: 4, "codo y muñeca": 0 } });
+    expect((await db.meta.get("chequeoDescanso"))?.valor).toMatchObject({ chequeo: { lumbar: 4, codo: 0, muñeca: 0 } });
   });
 
   it.each([
     ["sin zonas de carga alta", ["ninguna"]],
     ["todas las zonas", [...ZONAS_CARGA]],
   ])("TST-F9-003 acepta el ejercicio propio que la app puede escribir: %s", async (_titulo, zonas) => {
-    const archivo = clonar();
+    const archivo = clonarActual();
     const propio = primera(archivo, "ejerciciosPropios");
     propio.zonasCargaAlta = zonas;
     await importarTexto(db, JSON.stringify(archivo));
@@ -1234,6 +1245,169 @@ describe("importar (DES-D2-04)", () => {
     if (sesiones[0] !== undefined) sesiones[0].estado = "en curso";
     expect(prepararImportacion(JSON.stringify(a)).hayEnCurso).toBe(true);
   });
+});
+
+describe("codo y muñeca, condiciones y horario al importar (REQ-F1-17, REQ-F1-18, REQ-F1-19, DES-D2-08)", () => {
+  const fila = (a: ArchivoDatos, tabla: string, i = 0) => (a.datos[tabla] ?? [])[i] as Record<string, unknown>;
+  const conMeta = (a: ArchivoDatos, clave: string, valor: unknown) => {
+    a.datos.meta = [...(a.datos.meta as { clave: string }[]).filter((f) => f.clave !== clave), { clave, valor }];
+    return a;
+  };
+
+  it("TST-F1-059 un archivo del esquema 1 con 'codo y muñeca' se migra por la misma cadena: separada en el perfil, el propio y los chequeos, y conservada en los hechos", async () => {
+    const a = clonar();
+    Object.assign(fila(a, "perfil"), { zonasSensibles: ["codo y muñeca"], seriesAproximacion: true });
+    fila(a, "ejerciciosPropios").zonasCargaAlta = ["lumbar", "codo y muñeca"];
+    fila(a, "sesiones").chequeoZonas = ["codo y muñeca:6"];
+    fila(a, "series").zonaDolor = "codo y muñeca";
+    conMeta(a, "chequeoDescanso", { diaLogico: "2026-12-01", chequeo: { "codo y muñeca": 3 } });
+    const conteos = Object.fromEntries(Object.entries(a.datos).map(([t, f]) => [t, f.length]));
+    await importarTexto(db, JSON.stringify(a));
+    const perfil = (await db.perfil.get("yo")) as unknown as Record<string, unknown>;
+    expect(perfil).toMatchObject({
+      zonasSensibles: ["codo", "muñeca"],
+      condiciones: [],
+      horaEntrenamiento: "",
+      seriesAproximacion: true, // un campo que este código no conoce no se pierde
+    });
+    expect((await db.ejerciciosPropios.get(fila(a, "ejerciciosPropios").id as string))?.zonasCargaAlta).toEqual([
+      "lumbar",
+      "codo",
+      "muñeca",
+    ]);
+    expect((await db.sesiones.get(fila(a, "sesiones").id as string))?.chequeoZonas).toEqual(["codo:6", "muñeca:6"]);
+    expect((await db.series.get(fila(a, "series").id as string))?.zonaDolor).toBe("codo y muñeca");
+    expect((await db.meta.get("chequeoDescanso"))?.valor).toEqual({
+      diaLogico: "2026-12-01",
+      chequeo: { codo: 3, muñeca: 3 },
+    });
+    expect((await db.meta.get("esquema"))?.valor).toBe(ESQUEMA_ACTUAL);
+    // 0 filas perdidas y 0 duplicadas (puntajesMedidos se recalcula siempre, DES-D3-02).
+    for (const [tabla, n] of Object.entries(conteos)) {
+      if (tabla === "meta" || tabla === "puntajesMedidos") continue;
+      expect(await db.table(tabla).count(), tabla).toBe(n);
+    }
+  });
+
+  it("TST-F1-059 un archivo del esquema 1 no puede traer 'codo' ni 'muñeca' sueltas: esas zonas no existían", () => {
+    const a = clonar();
+    fila(a, "perfil").zonasSensibles = ["codo"];
+    expect(() => prepararImportacion(JSON.stringify(a), { ahora: AHORA })).toThrow(
+      expect.objectContaining({ codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "zonasSensibles" }),
+    );
+  });
+
+  it.each([
+    ["la zona de dolor de una serie", "series", "zonaDolor"],
+    ["la zona de una confirmación", "confirmaciones", "zona"],
+  ])(
+    "TST-F1-059 con el esquema 2, 'codo y muñeca' se acepta en %s (un hecho de una sola zona)",
+    async (_t, tabla, campo) => {
+      const a = clonarActual();
+      fila(a, tabla)[campo] = "codo y muñeca";
+      await importarTexto(db, JSON.stringify(a));
+      expect((await db.table(tabla).get(fila(a, tabla).id as string))?.[campo]).toBe("codo y muñeca");
+    },
+  );
+
+  it.each<[string, (a: ArchivoDatos) => void, Partial<ErrorImportacion>]>([
+    [
+      "las zonas sensibles del perfil",
+      (a) => {
+        fila(a, "perfil").zonasSensibles = ["codo y muñeca"];
+      },
+      { tabla: "perfil", campo: "zonasSensibles" },
+    ],
+    [
+      "un ejercicio propio",
+      (a) => {
+        fila(a, "ejerciciosPropios").zonasCargaAlta = ["codo y muñeca"];
+      },
+      { tabla: "ejerciciosPropios", campo: "zonasCargaAlta" },
+    ],
+    [
+      "el chequeo de una sesión",
+      (a) => {
+        fila(a, "sesiones").chequeoZonas = ["codo y muñeca:3"];
+      },
+      { tabla: "sesiones", campo: "chequeoZonas" },
+    ],
+    [
+      "el chequeo de un día de descanso",
+      (a) => {
+        conMeta(a, "chequeoDescanso", { diaLogico: "2026-12-01", chequeo: { "codo y muñeca": 3 } });
+      },
+      { tabla: "meta", id: "chequeoDescanso", campo: "chequeo" },
+    ],
+  ])(
+    "TST-F1-059 con el esquema 2, 'codo y muñeca' se rechaza en %s y no se toca nada",
+    async (_t, romper, esperado) => {
+      const a = clonarActual();
+      romper(a);
+      const antes = await foto(db);
+      expect(() => prepararImportacion(JSON.stringify(a), { ahora: AHORA })).toThrow(
+        expect.objectContaining({ codigo: "ARGFIT-D2-RANGO", ...esperado }),
+      );
+      expect(await foto(db)).toEqual(antes);
+    },
+  );
+
+  it.each([
+    ["hiperlaxitud", ["hiperlaxitud"], []],
+    ["ninguna", ["ninguna"], ["condiciones"]],
+    ["sin responder", [], []],
+  ])(
+    "TST-F1-062 con el esquema 2 acepta las condiciones que la app puede escribir: %s",
+    async (_t, condiciones, respondidas) => {
+      const a = conMeta(clonarActual(), "inicio", { aviso: null, respondidas });
+      fila(a, "perfil").condiciones = condiciones;
+      await importarTexto(db, JSON.stringify(a));
+      expect((await db.perfil.get("yo"))?.condiciones).toEqual(condiciones);
+    },
+  );
+
+  it.each<[string, unknown, string[], string]>([
+    ["vacías con la pregunta respondida", [], ["condiciones"], "condiciones"],
+    ["'ninguna' mezclada con una condición", ["ninguna", "hiperlaxitud"], [], "condiciones"],
+    ["una condición que no está en la lista", ["asma"], [], "condiciones"],
+    ["repetidas", ["hiperlaxitud", "hiperlaxitud"], [], "condiciones"],
+  ])("TST-F1-063 con el esquema 2 rechaza condiciones %s", (_t, condiciones, respondidas, campo) => {
+    const a = conMeta(clonarActual(), "inicio", { aviso: null, respondidas });
+    fila(a, "perfil").condiciones = condiciones;
+    expect(() => prepararImportacion(JSON.stringify(a), { ahora: AHORA })).toThrow(
+      expect.objectContaining({ codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo }),
+    );
+  });
+
+  it("TST-F1-062 con el esquema 2 un perfil sin el campo de condiciones o de horario no tiene la forma del esquema", () => {
+    for (const campo of ["condiciones", "horaEntrenamiento"]) {
+      const a = clonarActual();
+      delete fila(a, "perfil")[campo];
+      expect(() => prepararImportacion(JSON.stringify(a), { ahora: AHORA }), campo).toThrow(
+        expect.objectContaining({ codigo: "ARGFIT-D2-FORMA", tabla: "perfil", campo }),
+      );
+    }
+  });
+
+  it.each(["", "00:00", "18:30", "23:59"])("TST-F1-067 con el esquema 2 acepta el horario '%s'", async (hora) => {
+    const a = clonarActual();
+    fila(a, "perfil").horaEntrenamiento = hora;
+    await importarTexto(db, JSON.stringify(a));
+    expect((await db.perfil.get("yo"))?.horaEntrenamiento).toBe(hora);
+  });
+
+  it.each(["25:00", "18:75", "tarde", "8:30", "18:30:00", " 18:30", "24:00"])(
+    "TST-F1-068 con el esquema 2 rechaza el horario '%s' y no se toca nada",
+    async (hora) => {
+      const a = clonarActual();
+      fila(a, "perfil").horaEntrenamiento = hora;
+      const antes = await foto(db);
+      expect(() => prepararImportacion(JSON.stringify(a), { ahora: AHORA })).toThrow(
+        expect.objectContaining({ codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "horaEntrenamiento" }),
+      );
+      expect(await foto(db)).toEqual(antes);
+    },
+  );
 });
 
 describe("pantalla Mis datos (DES-D2-04)", () => {

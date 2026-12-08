@@ -1,10 +1,11 @@
-// REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05
+// REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · REQ-F1-17 · REQ-F1-18 · TST-F1-058 · TST-F1-062 · TST-F1-064 · TST-F1-065 · TASK-F1-08 · TASK-F1-09
 // REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
+import { CONDICIONES } from "../../catalogo/condiciones";
 import type { Ejercicio, EjercicioPropio } from "../../domain/tipos";
 import { Biblioteca, filtrosActivos } from "./Biblioteca";
 import { buscar, crearIndice, normalizar, propioComoFicha } from "./buscar";
@@ -106,7 +107,8 @@ describe("la ficha (REQ-F2-05)", () => {
 
   it("TST-F2-011 sin zonas declaradas la ficha muestra las zonas que carga como dato, sin marca de alerta", () => {
     render(<Ficha ejercicio={ej("EJ-032")} perfil={perfil()} bloqueados={[]} />);
-    expect(screen.getByText(/hombro, codo y muñeca/i)).toBeInTheDocument();
+    // D110: codo y muñeca son dos zonas.
+    expect(screen.getByText(/hombro, codo, muñeca/i)).toBeInTheDocument();
     expect(screen.queryByText(/carga alta para/i)).toBeNull();
     expect(screen.queryByRole("note")).toBeNull();
     expect(screen.queryByRole("button", { name: /ver alternativa/i })).toBeNull();
@@ -338,5 +340,55 @@ describe("filtros plegados (REQ-F2-15, DES-F2-05)", () => {
     expect(filtrosActivos({})).toBe(0);
     expect(filtrosActivos({ tipo: "fuerza" })).toBe(0);
     expect(filtrosActivos({ patron: "empuje", zona: "cadera", tipo: "fuerza" })).toBe(2);
+  });
+});
+
+describe("notas de condiciones en la ficha (REQ-F1-18, DES-F1-06)", () => {
+  const hiper = CONDICIONES.find((c) => c.id === "hiperlaxitud");
+  const movilidad = BIBLIOTECA.find((e) => e.tipo === "movilidad") as Ejercicio;
+  const fuerza = BIBLIOTECA.find((e) => e.tipo === "fuerza") as Ejercicio;
+  const postura = BIBLIOTECA.find((e) => e.tipo === "postura") as Ejercicio;
+  const notas = [hiper?.notas.movilidad ?? "", hiper?.notas.fuerza ?? ""];
+
+  it("TST-F1-062 con hiperlaxitud: la ficha de movilidad muestra la nota de movilidad y la de fuerza la de fuerza, como texto informativo", () => {
+    const { unmount } = render(
+      <Ficha ejercicio={movilidad} perfil={perfil()} bloqueados={[]} condiciones={["hiperlaxitud"]} />,
+    );
+    const nota = screen.getByText(notas[0] as string);
+    expect(nota.closest("[role='alert']")).toBeNull();
+    expect(nota).not.toHaveAttribute("role");
+    expect(screen.queryByText(notas[1] as string)).toBeNull();
+    unmount();
+    render(<Ficha ejercicio={fuerza} perfil={perfil()} bloqueados={[]} condiciones={["hiperlaxitud"]} />);
+    expect(screen.getByText(notas[1] as string)).toBeInTheDocument();
+    expect(screen.queryByText(notas[0] as string)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F1-064 con 'Ninguna' (o sin responder) ninguna ficha muestra una nota de condiciones; la de postura tampoco con hiperlaxitud", () => {
+    for (const [e, condiciones] of [
+      [movilidad, ["ninguna"]],
+      [fuerza, ["ninguna"]],
+      [movilidad, []],
+      [postura, ["hiperlaxitud"]],
+    ] as const) {
+      const { unmount } = render(<Ficha ejercicio={e} perfil={perfil()} bloqueados={[]} condiciones={condiciones} />);
+      for (const n of notas) expect(screen.queryByText(n), `${e.id} ${condiciones.join()}`).toBeNull();
+      unmount();
+    }
+  });
+
+  it("TST-F1-065 la hiperlaxitud no cambia la alternativa que propone la ficha", () => {
+    const e = ej("EJ-032");
+    const alternativa = (condiciones: string[]) => {
+      const { unmount } = render(
+        <Ficha ejercicio={e} perfil={perfil(["hombro"])} bloqueados={[]} condiciones={condiciones} />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: /ver alternativa/i }));
+      const texto = screen.getByTestId("alternativa").textContent;
+      unmount();
+      return texto;
+    };
+    expect(alternativa(["hiperlaxitud"])).toBe(alternativa(["ninguna"]));
   });
 });

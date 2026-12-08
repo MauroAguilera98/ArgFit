@@ -1,5 +1,7 @@
-// REQ-F6-04 · REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06
+// REQ-F6-04 · REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06 · REQ-F1-17 · TST-F1-061 · TASK-F1-08
 import { describe, expect, it } from "vitest";
+import { BIBLIOTECA as CATALOGO } from "../../catalogo/biblioteca";
+import { alternativaPara } from "../disponible";
 import { diaLogico } from "../tiempo";
 import type { Aptitud, Confirmacion, ContextoCarga, EjercicioCarga, Serie, Sesion } from "../tipos";
 import { sugerirCarga } from "./sugerirCarga";
@@ -10,6 +12,8 @@ import {
   marcarCargaAlta,
   modoPrudenteActivo,
   proponibles,
+  ZONA_CODO_MUNECA_ANTERIOR,
+  zonasDe,
   zonasDolorNoDeclaradas,
 } from "./zonas";
 
@@ -449,5 +453,67 @@ describe("dolor en una zona no declarada: estricto 14 días (D38, REQ-F6-04)", (
     const estricto = sugerirCarga(e, h, contexto({ zonasDolor }), AHORA);
     expect(estricto.datos.estricto).toBe(true);
     expect(kg(estricto.carga)).toBe(70); // estricto: RIR 2 no alcanza
+  });
+});
+
+describe("codo y muñeca separadas: el valor anterior en los hechos (REQ-F1-17, DES-F1-06)", () => {
+  const dolorEn = (zona: string | null, dolor: number, confirmadaEn: number): Serie => ({
+    ...(registrar("d", confirmadaEn, "sentadilla", tres(60, 2)).series[0] as Serie),
+    dolor,
+    punzante: false,
+    zonaDolor: zona,
+    confirmadaEn,
+  });
+
+  it("TST-F1-061 zonasDe convierte la zona combinada anterior en codo y muñeca, y deja igual cualquier otra", () => {
+    expect(ZONA_CODO_MUNECA_ANTERIOR).toBe("codo y muñeca");
+    expect(zonasDe(ZONA_CODO_MUNECA_ANTERIOR)).toEqual(["codo", "muñeca"]);
+    for (const z of ["codo", "muñeca", "lumbar", "rodilla", "otra"]) expect(zonasDe(z)).toEqual([z]);
+  });
+
+  it("TST-F1-061 dolor de 5 en 'codo y muñeca' hace 3 días sin esas zonas declaradas: un ejercicio de carga alta para el codo va en estricto y uno para la muñeca también", () => {
+    const hace3 = AHORA - 3 * DIA_MS;
+    const zonasDolor = zonasDolorNoDeclaradas([dolorEn(ZONA_CODO_MUNECA_ANTERIOR, 5, hace3)], ["lumbar"]);
+    expect(zonasDolor).toEqual([
+      { zona: "codo", fecha: hace3 },
+      { zona: "muñeca", fecha: hace3 },
+    ]);
+    const paraCodo = ejercicioCarga({ id: "frances", cargaAltaPara: ["codo"] });
+    const paraMuneca = ejercicioCarga({ id: "curl-muneca", cargaAltaPara: ["muñeca"] });
+    const otro = ejercicioCarga({ id: "prensa", cargaAltaPara: ["rodilla"] });
+    expect(esModoEstricto(paraCodo, contexto({ zonasDolor }), AHORA)).toEqual({
+      estricto: true,
+      motivos: ["dolor-zona"],
+    });
+    expect(esModoEstricto(paraMuneca, contexto({ zonasDolor }), AHORA)).toEqual({
+      estricto: true,
+      motivos: ["dolor-zona"],
+    });
+    expect(esModoEstricto(otro, contexto({ zonasDolor }), AHORA).estricto).toBe(false);
+  });
+
+  it("TST-F1-061 el dolor viejo cuenta para cada zona solo si no está declarada, y sin corte (3 de 10) no cuenta", () => {
+    const hace3 = AHORA - 3 * DIA_MS;
+    const viejo = dolorEn(ZONA_CODO_MUNECA_ANTERIOR, 5, hace3);
+    expect(zonasDolorNoDeclaradas([viejo], ["codo"])).toEqual([{ zona: "muñeca", fecha: hace3 }]);
+    expect(zonasDolorNoDeclaradas([viejo], ["muñeca"])).toEqual([{ zona: "codo", fecha: hace3 }]);
+    expect(zonasDolorNoDeclaradas([viejo], ["codo", "muñeca"])).toEqual([]);
+    expect(zonasDolorNoDeclaradas([dolorEn(ZONA_CODO_MUNECA_ANTERIOR, 3, hace3)], [])).toEqual([]);
+    // Con un dolor nuevo en el codo más reciente, queda la fecha más reciente y sin repetir la zona.
+    const nuevo = dolorEn("codo", 6, hace3 + DIA_MS);
+    expect(zonasDolorNoDeclaradas([viejo, nuevo], [])).toEqual([
+      { zona: "codo", fecha: hace3 + DIA_MS },
+      { zona: "muñeca", fecha: hace3 },
+    ]);
+  });
+  it("TST-F1-061 la alternativa a un corte guardado con 'codo y muñeca' no carga el codo ni la muñeca y empieza por la lista de esa zona", () => {
+    const gimnasio = { lugar: "gimnasio", equipo: [] as string[] };
+    for (const e of CATALOGO.filter((x) => x.tipo === "fuerza")) {
+      const alt = alternativaPara(e, [], gimnasio, [], ZONA_CODO_MUNECA_ANTERIOR);
+      expect(alt?.cargaAltaPara ?? [], e.id).not.toContain("codo");
+      expect(alt?.cargaAltaPara ?? [], e.id).not.toContain("muñeca");
+      // Lo mismo que con un dolor en el codo y la muñeca declarados a la vez.
+      expect(alt?.id, e.id).toBe(alternativaPara(e, ["codo", "muñeca"], gimnasio, [], "codo")?.id);
+    }
   });
 });

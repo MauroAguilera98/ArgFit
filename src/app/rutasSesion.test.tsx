@@ -1,4 +1,4 @@
-// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05
+// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
 // declaradas (D38), alternativa por dolor y los servicios reales de la pantalla al terminar.
@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
+import { CONDICIONES } from "../catalogo/condiciones";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { Candado } from "../data/candado";
 import type { EstadoInicio } from "../data/inicio";
@@ -47,6 +48,8 @@ const perfil = (o: Partial<Perfil> = {}): Perfil => ({
   minutosPorSesion: 60,
   trabajoSentado: false,
   zonasSensibles: ["ninguna"],
+  condiciones: ["ninguna"],
+  horaEntrenamiento: "",
   sexo: "hombre",
   unidades: "kg",
   ...o,
@@ -989,5 +992,31 @@ describe("retomar la sesión en curso (REQ-F5-15)", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 6 * 60_000 });
     await retomar();
     expect(historial).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("nota de condiciones arriba de la sesión de movilidad y postura (REQ-F1-18)", () => {
+  const nota = CONDICIONES.find((c) => c.id === "hiperlaxitud")?.notas.movilidad ?? "";
+  const estado = (condiciones: string[]): EstadoInicio => ({
+    aviso: null,
+    perfil: perfil({ condiciones }),
+    aptitudes: [{ id: "apt-1", fecha: HOY, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+
+  it("TST-F1-062 con hiperlaxitud, la sesión de movilidad muestra la nota de movilidad, informativa (no una alerta)", async () => {
+    render(<MovilidadRuta base={base} estado={estado(["hiperlaxitud"])} />);
+    await screen.findByRole("heading", { name: "Movilidad y postura" });
+    const texto = screen.getByText(nota);
+    expect(texto.closest("[role='alert']")).toBeNull();
+    expect(texto).not.toHaveAttribute("role");
+  });
+
+  it("TST-F1-064 con 'Ninguna', la sesión de movilidad no muestra ninguna nota de condiciones", async () => {
+    render(<MovilidadRuta base={base} estado={estado(["ninguna"])} />);
+    await screen.findByRole("heading", { name: "Movilidad y postura" });
+    expect(screen.queryByText(nota)).toBeNull();
+    for (const c of CONDICIONES) for (const n of Object.values(c.notas)) expect(screen.queryByText(n)).toBeNull();
   });
 });
