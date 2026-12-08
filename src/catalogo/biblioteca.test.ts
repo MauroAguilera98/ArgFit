@@ -1,4 +1,4 @@
-// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
+// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { alternativaPara, disponible } from "../domain/disponible";
 import type { Ejercicio, Perfil } from "../domain/tipos";
@@ -35,6 +35,12 @@ describe("la ficha de cada ejercicio (DES-F2-01)", () => {
       expect(Array.isArray(e.cargaAltaPara)).toBe(true);
       expect(e.cargaAltaPara.every((z) => (ZONAS_CARGA as readonly string[]).includes(z))).toBe(true);
     }
+  });
+
+  it("TST-F2-001 los ejercicios nuevos de D117 llevan sus zonas de carga alta (elevación a una pierna: tobillo; flexiones en pica: hombro)", () => {
+    expect(ejercicioPorId("EJ-163")?.cargaAltaPara).toEqual(["tobillo"]);
+    expect(ejercicioPorId("EJ-165")?.cargaAltaPara).toEqual(["hombro"]);
+    for (const id of ["EJ-164", "EJ-166", "EJ-167"]) expect(ejercicioPorId(id)?.cargaAltaPara).toEqual([]);
   });
 
   it("TST-F2-001 pasos de 1 a 5, errores de 0 a 3 y cuándo parar menciona dolor de 4 o más y punzante", () => {
