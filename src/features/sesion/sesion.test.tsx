@@ -1,3 +1,4 @@
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -13,9 +14,10 @@ import { adaptarDia } from "../../domain/adaptarDia";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import type { Ejercicio, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
 import { cargaEscrita, PASO_VISTA, parsearCentesimas } from "../../domain/unidades";
+import css from "../../ui/tema.css?raw";
 import { ChequeoZonas } from "./ChequeoZonas";
 import { Movilidad } from "./Movilidad";
-import { cargaSugeridaComoTexto, TEXTO_RIR } from "./Serie";
+import { cargaSugeridaComoTexto, SerieForm, type SerieValida, TEXTO_RIR } from "./Serie";
 import { type DatosSesion, type FichaSesion, type ServiciosSesion, Sesion } from "./Sesion";
 
 afterEach(cleanup);
@@ -1086,6 +1088,158 @@ describe("sesión de a un ejercicio (REQ-F5-18)", () => {
     unmount();
     render(<Sesion datos={datos(sesion, [], { fichas: [] })} servicios={await servicios()} />);
     expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
+  });
+});
+
+describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
+  type Extra = { dolor: number; punzante: boolean; sobreTope: boolean };
+  const ver = (modo: "kg" | "reps" | "segundos", inicial: { carga: string; reps: string; rir: string }) => {
+    const alConfirmar = vi.fn(async (_valor: SerieValida, _extra: Extra) => {});
+    const vista = render(
+      <SerieForm
+        etiqueta="Serie 2 de 3"
+        modo={modo}
+        unidad="kg"
+        paso={125}
+        inicial={inicial}
+        referencia={null}
+        estricto={false}
+        soloLectura={false}
+        alConfirmar={alConfirmar}
+      />,
+    );
+    return { ...vista, alConfirmar };
+  };
+  const principales = (c: HTMLElement) => [...c.querySelectorAll(".serie-principal")];
+  /** El tamaño del número principal en el tema: `clamp(mín rem, vw, máx rem)`. Fluido, para que no se corte con zoom. */
+  const numero = () => {
+    const m = /--serie-numero:\s*clamp\(([\d.]+)rem,\s*[\d.]+vw,\s*([\d.]+)rem\)/.exec(css);
+    return { min: Number(m?.[1]), max: Number(m?.[2]) };
+  };
+  const px = (e: Element | null, propiedad: "fontSize" | "minHeight" | "minWidth") =>
+    Number.parseFloat((e as HTMLElement | null)?.style[propiedad] ?? "");
+
+  it("TST-F5-059 con carga, '60' es el valor principal con 'kg' al lado y los botones a los costados; reps y RIR van debajo", () => {
+    const { container } = ver("kg", { carga: "60", reps: "8", rir: "2" });
+    const carga = screen.getByLabelText("Carga (kg)");
+    const reps = screen.getByLabelText("Repeticiones");
+    const rir = screen.getByLabelText(/^RIR/);
+    expect(principales(container)).toHaveLength(1);
+    expect(principales(container)[0]).toContainElement(carga);
+    expect(carga).toHaveValue("60");
+    // El más grande del formulario: su tamaño sale del tema; a pantalla normal duplica al de los otros dos campos y, aun
+    // en su mínimo (zoom alto), sigue siendo mayor.
+    expect(carga.style.fontSize).toBe("var(--serie-numero)");
+    expect(numero().max * 16).toBeGreaterThanOrEqual(px(reps, "fontSize") * 2);
+    expect(numero().max * 16).toBeGreaterThanOrEqual(px(rir, "fontSize") * 2);
+    expect(numero().min * 16).toBeGreaterThan(px(reps, "fontSize"));
+    expect(numero().max).toBeGreaterThan(numero().min);
+    const unidad = container.querySelector(".serie-principal-unidad");
+    expect(unidad).toHaveTextContent(/^kg$/);
+    expect(unidad).toHaveAttribute("aria-hidden", "true");
+    const fila = carga.parentElement as HTMLElement;
+    expect([...fila.children].map((e) => e.getAttribute("aria-label") ?? e.tagName)).toEqual([
+      "Menos carga",
+      "INPUT",
+      "SPAN",
+      "Más carga",
+    ]);
+    const secundarios = container.querySelector(".serie-secundarios");
+    expect(secundarios).toContainElement(reps);
+    expect(secundarios).toContainElement(rir);
+    expect(secundarios).not.toContainElement(carga);
+    expect(carga.compareDocumentPosition(reps) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
+  it("TST-F5-059 la serie precargada se confirma tal cual con un toque en 'Hecha' y cada botón mide 44 px o más", async () => {
+    const { alConfirmar } = ver("kg", { carga: "60", reps: "8", rir: "2" });
+    // Los del valor principal toman su tamaño del tema, que nunca baja de 44 px; los demás lo llevan fijo.
+    const pasoMinimo = Number(/--serie-paso:\s*clamp\((\d+)px,/.exec(css)?.[1]);
+    expect(pasoMinimo).toBeGreaterThanOrEqual(44);
+    for (const b of screen.getAllByRole("button", { name: /^(Menos|Más) / })) {
+      if (b.closest(".serie-principal") !== null) {
+        expect(b.style.minHeight).toBe("var(--serie-paso)");
+        expect(b.style.minWidth).toBe("var(--serie-paso)");
+      } else {
+        expect(px(b, "minHeight")).toBeGreaterThanOrEqual(44);
+        expect(px(b, "minWidth")).toBeGreaterThanOrEqual(44);
+      }
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(() => expect(alConfirmar).toHaveBeenCalledTimes(1));
+    expect(alConfirmar.mock.calls[0]?.[0]).toMatchObject({ carga: 6000, reps: 8, segundos: null, rir: 2 });
+    expect(alConfirmar.mock.calls[0]?.[1]).toEqual({ dolor: 0, punzante: false, sobreTope: false });
+  });
+
+  it("TST-F5-059 los pasos de los botones no cambian: carga de a un paso del equipo, repeticiones y RIR de a 1", () => {
+    ver("kg", { carga: "60", reps: "8", rir: "2" });
+    fireEvent.click(screen.getByRole("button", { name: "Más carga" }));
+    expect(screen.getByLabelText("Carga (kg)")).toHaveValue("61,25");
+    fireEvent.click(screen.getByRole("button", { name: "Menos repeticiones" }));
+    expect(screen.getByLabelText("Repeticiones")).toHaveValue("7");
+    fireEvent.click(screen.getByRole("button", { name: "Más RIR" }));
+    expect(screen.getByLabelText(/^RIR/)).toHaveValue("3");
+  });
+
+  it("TST-F5-059 con la carga sobre el tope semanal, el valor principal queda fijo mientras el aviso está abierto", () => {
+    render(
+      <SerieForm
+        etiqueta="Serie 1 de 3"
+        modo="kg"
+        unidad="kg"
+        paso={125}
+        inicial={{ carga: "80", reps: "8", rir: "2" }}
+        referencia={6000}
+        estricto={false}
+        soloLectura={false}
+        alConfirmar={vi.fn(async () => {})}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(screen.getByRole("alertdialog", { name: "Carga sobre el tope semanal" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Carga (kg)")).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Más carga" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Menos repeticiones" })).toBeDisabled();
+  });
+
+  it("TST-F5-059 las repeticiones en media columna llevan menos relleno, para que entren 3 cifras a 360 px", () => {
+    ver("kg", { carga: "60", reps: "100", rir: "2" });
+    const reps = screen.getByLabelText("Repeticiones");
+    expect(reps).toHaveValue("100");
+    // Columna de 142 px a 360: 142 − 2 botones de 44 − 2 separaciones de 4 = 46 px de campo; "100" a 16 px mide unos 25.
+    expect(46 - 2 * Number.parseFloat(reps.style.paddingLeft) - 3).toBeGreaterThanOrEqual(25);
+  });
+
+  it("TST-F5-060 en un ejercicio por tiempo el valor principal son los segundos y no hay campo de carga", () => {
+    const { container } = ver("segundos", { carga: "", reps: "30", rir: "2" });
+    expect(screen.queryByLabelText(/^Carga/)).toBeNull();
+    const segundos = screen.getByLabelText("Segundos");
+    expect(principales(container)).toHaveLength(1);
+    expect(principales(container)[0]).toContainElement(segundos);
+    expect(segundos.style.fontSize).toBe("var(--serie-numero)");
+    expect(px(screen.getByLabelText(/^RIR/), "fontSize")).toBeLessThan(numero().min * 16);
+    expect(container.querySelector(".serie-secundarios")).toBeNull();
+    cleanup();
+    const reps = ver("reps", { carga: "", reps: "12", rir: "1" });
+    expect(screen.queryByLabelText(/^Carga/)).toBeNull();
+    expect(principales(reps.container)[0]).toContainElement(screen.getByLabelText("Repeticiones"));
+  });
+
+  it("TST-F5-060 un valor principal fuera de rango no se guarda y el rango válido se lee debajo, ligado al campo", async () => {
+    const { alConfirmar } = ver("segundos", { carga: "", reps: "601", rir: "2" });
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    const segundos = screen.getByLabelText("Segundos");
+    expect(segundos).toHaveAttribute("aria-invalid", "true");
+    const error = document.getElementById(segundos.getAttribute("aria-describedby") ?? "");
+    expect(error).toHaveTextContent(/de 0 a 600/);
+    expect(error).toHaveAttribute("role", "alert");
+    expect(alConfirmar).not.toHaveBeenCalled();
+    cleanup();
+    const kg = ver("kg", { carga: "501", reps: "8", rir: "2" });
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(screen.getByLabelText("Carga (kg)")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent(/de 0 a 500 kg/);
+    expect(kg.alConfirmar).not.toHaveBeenCalled();
   });
 });
 

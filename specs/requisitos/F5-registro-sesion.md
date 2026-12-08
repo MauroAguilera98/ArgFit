@@ -1,12 +1,12 @@
 ---
-version: 0.14.0
+version: 0.15.0
 ---
 
 # F5 · Registro de sesión (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F5, P3, P6, PAR-02, PAR-07, PAR-11, PAR-34, PAR-40, PAR-55, PAR-61, PAR-66, PAR-67). Las sugerencias de carga y las reacciones al dolor son de F6; la XP, de F7.
 
-Changelog: 0.14.0 (2026-12-07) D109: REQ-F5-23, series de aproximación propuestas antes de la primera serie de trabajo, sin registrarse (TST-F5-061 a 064). 0.13.0 (2026-12-07) Reforma 5 de la propuesta de interfaz (Mauro: "Hacé lo que veas conveniente"): el resumen de cierre abre con la cuenta de la sesión en grande, sin XP para respetar D60 (REQ-F5-09, TST-F5-057 y 058). 0.12.0 (2026-12-07) D102: el calentamiento y el cierre de postura son opcionales y se hacen como la movilidad, y todo ejercicio de la sesión muestra su imagen y explicación (REQ-F5-21, TST-F5-053 a 056). 0.11.0 (2026-12-07) D87: la app busca una versión nueva al volver a abrirse y cada tanto (REQ-F5-20, TST-F5-051 y 052). 0.10.0 (2026-12-07) D86: la sesión de movilidad se hace de a un ejercicio, con 'Listo' y 'Pasar' (REQ-F5-11, TST-F5-049 y 050). 0.9.0 (2026-12-07) D84: el resumen de cierre es una ventana emergente (REQ-F5-09, TST-F5-048). 0.8.0 (2026-12-07) D82: resumen de cierre con barra de progreso, tarjetas y salida a Evolución (REQ-F5-09, TST-F5-046 y 047). 0.7.0 (2026-12-07) Pedido de Mauro en la prueba: el resumen del RIR tiene que verse como algo que se abre, con una flecha hacia abajo (REQ-F5-17, TST-F5-045). 0.6.0 (2026-12-07) D73 [AUTO]: REQ-F5-16 suma TST-F5-042 a 044 (el foco no sale del aviso de carga sobre el tope semanal y vuelve al cerrarlo; el botón se anuncia ocupado mientras guarda). 0.5.0 (2026-12-03) D60: REQ-F5-18 Sesión de a un ejercicio (TST-F5-037 a 039) y REQ-F5-19 Pausar el descanso (TST-F5-040 y 041). 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.15.0 (2026-12-07) D109: REQ-F5-23, series de aproximación propuestas antes de la primera serie de trabajo, sin registrarse (TST-F5-061 a 064). 0.14.0 (2026-12-07) Reforma 2 de la propuesta de interfaz: REQ-F5-22, la serie en foco con el valor principal en grande (TST-F5-059 y 060); solo presentación. 0.13.0 (2026-12-07) Reforma 5 de la propuesta de interfaz (Mauro: "Hacé lo que veas conveniente"): el resumen de cierre abre con la cuenta de la sesión en grande, sin XP para respetar D60 (REQ-F5-09, TST-F5-057 y 058). 0.12.0 (2026-12-07) D102: el calentamiento y el cierre de postura son opcionales y se hacen como la movilidad, y todo ejercicio de la sesión muestra su imagen y explicación (REQ-F5-21, TST-F5-053 a 056). 0.11.0 (2026-12-07) D87: la app busca una versión nueva al volver a abrirse y cada tanto (REQ-F5-20, TST-F5-051 y 052). 0.10.0 (2026-12-07) D86: la sesión de movilidad se hace de a un ejercicio, con 'Listo' y 'Pasar' (REQ-F5-11, TST-F5-049 y 050). 0.9.0 (2026-12-07) D84: el resumen de cierre es una ventana emergente (REQ-F5-09, TST-F5-048). 0.8.0 (2026-12-07) D82: resumen de cierre con barra de progreso, tarjetas y salida a Evolución (REQ-F5-09, TST-F5-046 y 047). 0.7.0 (2026-12-07) Pedido de Mauro en la prueba: el resumen del RIR tiene que verse como algo que se abre, con una flecha hacia abajo (REQ-F5-17, TST-F5-045). 0.6.0 (2026-12-07) D73 [AUTO]: REQ-F5-16 suma TST-F5-042 a 044 (el foco no sale del aviso de carga sobre el tope semanal y vuelve al cerrarlo; el botón se anuncia ocupado mientras guarda). 0.5.0 (2026-12-03) D60: REQ-F5-18 Sesión de a un ejercicio (TST-F5-037 a 039) y REQ-F5-19 Pausar el descanso (TST-F5-040 y 041). 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -417,6 +417,22 @@ Y tampoco en un ejercicio sin carga en kg
 | Pierde datos | El navegador borra los datos. | Aviso y exportar en F9. |
 | Duplica datos | Doble tap. | REQ-F5-05. |
 | Filtra datos | Dolor por serie es dato de salud. | Queda en el dispositivo (P2). |
+
+### REQ-F5-22 · La serie en foco · Should
+
+MIENTRAS la persona registra una serie, EL SISTEMA DEBE mostrar el valor principal de esa serie como el elemento más grande del formulario: la carga con su unidad en los ejercicios con carga, las repeticiones en los de peso corporal y los segundos en los de tiempo, con sus botones de menos y más a los costados. Los demás valores (repeticiones y RIR, o solo RIR) van debajo, uno al lado del otro desde 360 px de ancho. Es un cambio de presentación: EL SISTEMA NO DEBE cambiar los valores precargados, los rangos válidos, los pasos de los botones, el aviso de carga sobre el tope semanal, la escala de dolor ni la cantidad de toques para confirmar (PAR-66), y cada botón sigue midiendo 44 px o más. `[SUPUESTO: la carga es el valor principal cuando hay carga; lo confirma Mauro al verlo.]`
+
+#### TST-F5-059 · feliz
+Dado una serie de press banca precargada con 60 kg × 8, RIR 2
+Cuando la persona abre el ejercicio
+Entonces la carga "60" se ve como el valor principal, con "kg" al lado y los botones de menos y más a los costados
+Y repeticiones y RIR quedan debajo, y confirma la serie tal cual con un toque en "Hecha"
+
+#### TST-F5-060 · negativo
+Dado una serie de plancha, que se registra en segundos y sin carga
+Cuando la persona abre el ejercicio
+Entonces el valor principal son los segundos y no aparece un campo de carga
+Y con un valor fuera de rango en el valor principal, la serie no se guarda y el rango válido se lee debajo, igual que antes
 
 ## Casos de uso indebido
 

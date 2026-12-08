@@ -1,16 +1,16 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F5 · Registro de la sesión (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F5-registro-sesion.md` 0.2.0, PAR-34, PAR-40 y PAR-66. Cubre los requisitos de F5 que no estaban en D1 ni D2, como pidió la revisión crítica. Los datos están en D2 y las reglas en D3.
 
-Changelog: 0.5.0 (2026-12-07) D109: DES-F5-05, series de aproximación. 0.4.0 (2026-12-07) DES-F5-02: el resumen de cierre abre con la cuenta en grande (REQ-F5-09, reforma 5 de la propuesta de interfaz). 0.3.2 (2026-12-03) DES-F5-01 cubre REQ-F5-17. 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
+Changelog: 0.6.0 (2026-12-07) D109: DES-F5-05, series de aproximación. 0.5.1 (2026-12-07) DES-F5-01: tras la revisión crítica, los tamaños del valor principal son fluidos y van por variables del tema. 0.5.0 (2026-12-07) DES-F5-01: la serie en foco, con el valor principal en grande (REQ-F5-22, reforma 2 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F5-02: el resumen de cierre abre con la cuenta en grande (REQ-F5-09, reforma 5 de la propuesta de interfaz). 0.3.2 (2026-12-03) DES-F5-01 cubre REQ-F5-17. 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
 
 ## DES-F5-01 · Registrar una serie
 
-Cubre: REQ-F5-01, REQ-F5-02, REQ-F5-10, REQ-F5-17, REQ-F6-03
+Cubre: REQ-F5-01, REQ-F5-02, REQ-F5-10, REQ-F5-17, REQ-F5-22, REQ-F6-03
 
 - Junto al campo del RIR, un `<details>` "¿Qué es el RIR?" plegado (summary de 44 px) con el texto de REQ-F5-17: define el RIR con un ejemplo y dice para qué se pide; no habla de cargas ni de salud.
 
@@ -19,6 +19,7 @@ Cubre: REQ-F5-01, REQ-F5-02, REQ-F5-10, REQ-F5-17, REQ-F6-03
 - Validación con `validarSerie` de `domain/validacion.ts` (PAR-40, y en lb el rango convertido): un valor fuera de rango deja el botón deshabilitado y muestra el rango válido debajo del campo; la serie no se guarda.
 - Dolor: 1 toque abre la escala de 0 a 10 y 1 toque elige; "punzante" es un toque más. Con 4 o más o punzante, `reaccionDolor` (DES-D3-04) corre **antes** de guardar: la serie y el bloqueo, si toca, se guardan juntos con la zona en blanco; después la app pregunta la zona (1 toque), la agrega a la serie, corta el ejercicio y propone la alternativa filtrada también por esa zona, o dice que no hay y sigue con el próximo. (D38, respondida por Mauro: a) Si la zona no estaba declarada, ofrece declararla (1 toque) y, mientras, aplica el modo estricto a los ejercicios de carga alta para esa zona por 14 días. La alternativa ocupa la misma posición del ejercicio cortado; su id de serie lleva su propio `ejercicioId`, así las series del ejercicio cortado no se pisan (DES-D2-02). Editar una serie ya guardada corre la misma reacción y puede escribir un bloqueo, nunca borrarlo.
 - Carga escrita sobre el tope semanal: aviso y confirmación antes de guardar (DES-D3-03).
+- Serie en foco (REQ-F5-22): en `Serie.tsx`, el primer campo del formulario (carga si el modo es kg; si no, repeticiones o segundos) se dibuja como principal: número en la tipografía de títulos, grande, con la unidad al lado y los botones − y + a los costados. Los tamaños son fluidos y salen de dos variables de `tema.css` (`--serie-numero`, de 1,75 rem a 3 rem; `--serie-paso`, de 44 a 56 px), para que con pantalla angosta o zoom el número se achique en vez de cortarse; si aun así no entra junto a los botones, la fila se parte en renglones. Los campos restantes van en una grilla de dos columnas desde 360 px, con menos relleno a los costados para que entren 3 cifras. Solo cambian clases y estilos: mismos `label`, `id`, `aria-label`, validación, pasos, diálogo de tope semanal y escala de dolor. Los campos siguen fijando su tamaño con `style`, como el resto del formulario.
 
 ## DES-F5-02 · Descanso, terminar y sesiones de movilidad
 
