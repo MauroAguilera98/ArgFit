@@ -1,4 +1,4 @@
-// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07
+// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -7,10 +7,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route, Router, Switch } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { APTITUD, AVISO, AVISO_VERSION, TERMINOS } from "../../catalogo/aviso";
+import { AYUDA_CONDICIONES, CONDICIONES, PREGUNTA_CONDICIONES } from "../../catalogo/condiciones";
 import type { EstadoInicio } from "../../data/inicio";
 import {
+  MENSAJE_CONDICIONES,
   MENSAJE_EQUIPO,
   MENSAJE_ERROR_GUARDAR,
+  MENSAJE_HORARIO,
   primeraSinResponder,
   type RespuestaPerfil,
   ZONA_NINGUNA,
@@ -38,6 +41,8 @@ const perfilBase = (o: Partial<PerfilGuardado> = {}): PerfilGuardado => ({
   minutosPorSesion: 0,
   trabajoSentado: false,
   zonasSensibles: [],
+  condiciones: [],
+  horaEntrenamiento: "",
   sexo: "",
   unidades: "kg",
   ...o,
@@ -86,9 +91,11 @@ function Arnes({ inicial = vacio(), servicios }: { inicial?: EstadoInicio; servi
         if (r.campo === "lugar") p.lugar = r.valor;
         if (r.campo === "equipo") p.equipo = r.valor;
         if (r.campo === "dias") p.diasPorSemana = r.valor;
+        if (r.campo === "horario") p.horaEntrenamiento = r.valor;
         if (r.campo === "minutos") p.minutosPorSesion = r.valor;
         if (r.campo === "sentado") p.trabajoSentado = r.valor;
         if (r.campo === "zonas") p.zonasSensibles = r.valor;
+        if (r.campo === "condiciones") p.condiciones = r.valor;
         if (r.campo === "sexo") p.sexo = r.valor;
         if (r.campo === "unidades") p.unidades = r.valor;
         return {
@@ -599,7 +606,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     await esperar();
   };
 
-  it("TST-F1-013 de aviso a perfil listo con gimnasio, 3 días, 45 minutos y lumbar: 30 toques o menos", async () => {
+  it("TST-F1-013 de aviso a perfil listo con gimnasio, 3 días, 45 minutos y lumbar: 33 toques o menos", async () => {
     toques = 0;
     render(<Arnes />);
     tocar(boton(AVISO.boton));
@@ -623,22 +630,27 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     await opcion(/^Intermedio/);
     await opcion("Gimnasio");
     await opcion("3");
+    // D115: el horario es opcional; "Saltear" es 1 toque.
+    tocar(boton("Saltear"));
+    await esperar();
     await opcion("45 minutos");
     await opcion("No");
     await opcion("Lumbar");
+    // D114: condiciones con respuesta explícita, "Ninguna" + "Continuar".
+    await opcion("Ninguna");
     tocar(boton("Saltear"));
     await esperar();
     // Las unidades arrancan en kg: "Continuar" solo.
     continuar();
     await esperar();
-    // REQ-F1-14: el resumen se confirma con un toque, que cuenta dentro de los 30.
+    // REQ-F1-14: el resumen se confirma con un toque, que cuenta dentro de los 33.
     tocar(boton("Confirmar y ver mi plan"));
     await esperar();
     expect(screen.getByRole("heading", { name: "Tu plan" })).toBeInTheDocument();
-    expect(toques).toBeLessThanOrEqual(30);
+    expect(toques).toBeLessThanOrEqual(33);
   });
 
-  it("TST-F1-046 la primera pregunta muestra '1 de 9' con la barra, las opciones como tarjetas, 'Atrás' sin efecto y 'Continuar'", async () => {
+  it("TST-F1-046 la primera pregunta muestra '1 de 11' con la barra, las opciones como tarjetas, 'Atrás' sin efecto y 'Continuar'", async () => {
     render(
       <Arnes
         inicial={vacio({
@@ -648,10 +660,10 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
         })}
       />,
     );
-    expect(screen.getByText("1 de 9")).toBeInTheDocument();
+    expect(screen.getByText("1 de 11")).toBeInTheDocument();
     const barra = screen.getByRole("progressbar");
     expect(barra).toHaveAttribute("aria-valuenow", "1");
-    expect(barra).toHaveAttribute("aria-valuemax", "9");
+    expect(barra).toHaveAttribute("aria-valuemax", "11");
     const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(3);
     for (const r of radios) {
@@ -668,10 +680,10 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(tarjeta("Fuerza").closest("label")).toHaveAttribute("data-elegida", "true");
     expect(tarjeta("Fuerza").closest("label")?.querySelector(".opcion-tilde")).not.toBeNull();
     // Elegir no guarda: sigue en la misma pregunta.
-    expect(screen.getByText("1 de 9")).toBeInTheDocument();
+    expect(screen.getByText("1 de 11")).toBeInTheDocument();
     fireEvent.click(boton("Continuar"));
     await esperar();
-    expect(screen.getByText("2 de 9")).toBeInTheDocument();
+    expect(screen.getByText("2 de 11")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
     expect(screen.getByRole("heading", { name: "¿Qué nivel de experiencia tenés?" })).toBeInTheDocument();
   });
@@ -747,7 +759,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     render(
       <Perfil
         perfil={perfilBase({ lugar: "gimnasio" })}
-        respondidas={["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado"]}
+        respondidas={["objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado"]}
         alResponder={alResponder}
       />,
     );
@@ -769,7 +781,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: /equipo/i })).toBeInTheDocument();
-    expect(screen.getByText("4 de 10")).toBeInTheDocument();
+    expect(screen.getByText("4 de 12")).toBeInTheDocument();
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).not.toHaveBeenCalled();
@@ -786,7 +798,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     render(
       <Perfil
         perfil={perfilBase({ lugar: "gimnasio" })}
-        respondidas={["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado"]}
+        respondidas={["objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado"]}
         alResponder={alResponder}
       />,
     );
@@ -805,12 +817,13 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(alResponder).toHaveBeenCalledWith({ campo: "zonas", valor: [ZONA_NINGUNA] });
   });
 
-  it("TST-F1-017 si respondió hasta 'días por semana', al volver ve 'minutos por sesión' con las respuestas anteriores intactas", () => {
+  it("TST-F1-017 si respondió hasta 'días por semana' (y el horario, que va después), al volver ve 'minutos por sesión' con las respuestas anteriores intactas", () => {
+    // TST-F1-017 (0.15.1): después de los días va el horario; con el horario ya respondido, sigue minutos.
     const estado = vacio({
       aviso: { version: AVISO_VERSION, fecha: 1 },
       perfil: perfilBase({ objetivo: "fuerza", experiencia: "intermedio", lugar: "gimnasio", diasPorSemana: 3 }),
       aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
-      respondidas: ["objetivo", "experiencia", "lugar", "dias"],
+      respondidas: ["objetivo", "experiencia", "lugar", "dias", "horario"],
     });
     render(<Arnes inicial={estado} />);
     expect(screen.getByRole("heading", { name: /minutos por sesión/i })).toBeInTheDocument();
@@ -822,7 +835,18 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     render(
       <Perfil
         perfil={perfilBase({ lugar: "gimnasio" })}
-        respondidas={["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado", "zonas", "sexo"]}
+        respondidas={[
+          "objetivo",
+          "experiencia",
+          "lugar",
+          "dias",
+          "horario",
+          "minutos",
+          "sentado",
+          "zonas",
+          "condiciones",
+          "sexo",
+        ]}
         alResponder={alResponder}
       />,
     );
@@ -841,7 +865,19 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
           aviso: { version: AVISO_VERSION, fecha: 1 },
           perfil: perfilBase({ lugar: "gimnasio" }),
           aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
-          respondidas: ["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado", "zonas", "sexo", "unidades"],
+          respondidas: [
+            "objetivo",
+            "experiencia",
+            "lugar",
+            "dias",
+            "horario",
+            "minutos",
+            "sentado",
+            "zonas",
+            "condiciones",
+            "sexo",
+            "unidades",
+          ],
         })}
       />,
     );
@@ -855,7 +891,18 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
           aviso: { version: AVISO_VERSION, fecha: 1 },
           perfil: perfilBase({ lugar: "gimnasio" }),
           aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
-          respondidas: ["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado", "zonas", "sexo"],
+          respondidas: [
+            "objetivo",
+            "experiencia",
+            "lugar",
+            "dias",
+            "horario",
+            "minutos",
+            "sentado",
+            "zonas",
+            "condiciones",
+            "sexo",
+          ],
         })}
       />,
     );
@@ -899,7 +946,17 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     render(
       <Perfil
         perfil={perfilBase({ lugar: "gimnasio" })}
-        respondidas={["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado", "zonas"]}
+        respondidas={[
+          "objetivo",
+          "experiencia",
+          "lugar",
+          "dias",
+          "horario",
+          "minutos",
+          "sentado",
+          "zonas",
+          "condiciones",
+        ]}
         alResponder={alResponder}
       />,
     );
@@ -921,12 +978,25 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
         diasPorSemana: 3,
         minutosPorSesion: 45,
         zonasSensibles: [ZONA_NINGUNA],
+        condiciones: [ZONA_NINGUNA],
         ...o,
       }),
       aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
       respondidas,
     });
-  const TODAS = ["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado", "zonas", "sexo", "unidades"];
+  const TODAS = [
+    "objetivo",
+    "experiencia",
+    "lugar",
+    "dias",
+    "horario",
+    "minutos",
+    "sentado",
+    "zonas",
+    "condiciones",
+    "sexo",
+    "unidades",
+  ];
   const tarjeta = (texto: string | RegExp) => screen.getByLabelText(texto);
 
   it("TST-F1-035 'Atrás' muestra la pregunta anterior con su respuesta marcada y, al elegir otra y continuar, sigue sin perder nada", async () => {
@@ -956,16 +1026,16 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
 
   it("TST-F1-035 desde la cuarta pregunta, 'Atrás' muestra la tercera con su respuesta y, al elegir otra y continuar, llega a la cuarta sin perder las demás", async () => {
     render(<Arnes inicial={base(["objetivo", "experiencia", "lugar"])} />);
-    expect(screen.getByText("4 de 9")).toBeInTheDocument();
+    expect(screen.getByText("4 de 11")).toBeInTheDocument();
     fireEvent.click(boton("Atrás"));
-    expect(screen.getByText("3 de 9")).toBeInTheDocument();
+    expect(screen.getByText("3 de 11")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "¿Dónde entrenás?" })).toBeInTheDocument();
     expect(tarjeta("Gimnasio")).toBeChecked();
     // Otra respuesta en la tercera: la cuarta pasa a ser el equipo de casa (la cadena cambia por la respuesta nueva).
     fireEvent.click(tarjeta("Casa con equipo"));
     fireEvent.click(boton("Continuar"));
     await esperar();
-    expect(screen.getByText("4 de 10")).toBeInTheDocument();
+    expect(screen.getByText("4 de 12")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "¿Qué equipo tenés en casa?" })).toBeInTheDocument();
     // Las demás respuestas siguen: la tercera con lo nuevo, la segunda y la primera como estaban.
     fireEvent.click(boton("Atrás"));
@@ -985,7 +1055,7 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
   });
 
   it("TST-F1-036 el resumen lista las respuestas, cambiar una vuelve al resumen con el valor nuevo y confirmar sigue al plan", async () => {
-    render(<Arnes inicial={base(TODAS.slice(0, 8))} />);
+    render(<Arnes inicial={base(TODAS.slice(0, -1))} />);
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByRole("heading", { name: "Revisá tus respuestas" })).toBeInTheDocument();
@@ -1003,7 +1073,7 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
   });
 
   it("TST-F1-036 al cambiar desde el resumen, 'Atrás' vuelve al resumen sin guardar lo elegido", async () => {
-    render(<Arnes inicial={base(TODAS.slice(0, 8))} />);
+    render(<Arnes inicial={base(TODAS.slice(0, -1))} />);
     fireEvent.click(boton("Continuar"));
     await esperar();
     fireEvent.click(boton("Cambiar: minutos por sesión"));
@@ -1017,7 +1087,7 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
   });
 
   it("TST-F1-037 cambiar el lugar a casa pide el equipo antes de volver al resumen y sin equipo no deja seguir", async () => {
-    render(<Arnes inicial={base(TODAS.slice(0, 8))} />);
+    render(<Arnes inicial={base(TODAS.slice(0, -1))} />);
     fireEvent.click(boton("Continuar"));
     await esperar();
     fireEvent.click(boton("Cambiar: dónde entrenás"));
@@ -1044,6 +1114,163 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
     await esperar();
     expect(screen.getByRole("heading", { name: "Tu plan" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Revisá tus respuestas" })).toBeNull();
+  });
+});
+
+describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, REQ-F1-18, REQ-F1-19)", () => {
+  const tarjeta = (texto: string | RegExp) => screen.getByLabelText(texto);
+  const hasta = (campo: string) => {
+    const orden = ["objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado", "zonas", "condiciones"];
+    return orden.slice(0, orden.indexOf(campo));
+  };
+  const enPregunta = (campo: string, alResponder = vi.fn()) => {
+    render(<Perfil perfil={perfilBase({ lugar: "gimnasio" })} respondidas={hasta(campo)} alResponder={alResponder} />);
+    return alResponder;
+  };
+
+  it("TST-F1-058 la pregunta de zonas ofrece 'Codo' y 'Muñeca' por separado, sin 'Codo y muñeca', y marcar solo 'Muñeca' guarda la muñeca", async () => {
+    const alResponder = enPregunta("zonas");
+    expect(tarjeta("Codo")).toHaveAttribute("type", "checkbox");
+    expect(tarjeta("Muñeca")).toHaveAttribute("type", "checkbox");
+    expect(screen.queryByLabelText(/codo y muñeca/i)).toBeNull();
+    fireEvent.click(tarjeta("Muñeca"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "zonas", valor: ["muñeca"] });
+  });
+
+  it("TST-F1-062 la pregunta de condiciones va después de zonas, con la ayuda debajo del título y el detalle en la tarjeta; marcar 'Hiperlaxitud' y continuar la guarda", async () => {
+    const alResponder = enPregunta("condiciones");
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    expect(screen.getByText(AYUDA_CONDICIONES)).toBeInTheDocument();
+    const hiper = CONDICIONES.find((c) => c.id === "hiperlaxitud");
+    expect(screen.getByText(hiper?.detalle ?? "")).toBeInTheDocument();
+    expect(screen.getByText("9 de 11")).toBeInTheDocument();
+    fireEvent.click(tarjeta(/^Hiperlaxitud/));
+    expect(alResponder).not.toHaveBeenCalled();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "condiciones", valor: ["hiperlaxitud"] });
+  });
+
+  it("TST-F1-063 'Continuar' sin marcar nada en condiciones pide una respuesta, no avanza y no guarda", async () => {
+    const alResponder = enPregunta("condiciones");
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_CONDICIONES);
+    expect(screen.getByRole("group", { name: PREGUNTA_CONDICIONES })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+  });
+
+  it("TST-F1-062 'Ninguna' es excluyente con la hiperlaxitud y se guarda sola", async () => {
+    const alResponder = enPregunta("condiciones");
+    fireEvent.click(tarjeta(/^Hiperlaxitud/));
+    fireEvent.click(tarjeta("Ninguna"));
+    expect(tarjeta(/^Hiperlaxitud/)).not.toBeChecked();
+    expect(tarjeta("Ninguna")).toBeChecked();
+    fireEvent.click(tarjeta(/^Hiperlaxitud/));
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    fireEvent.click(tarjeta("Ninguna"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "condiciones", valor: [ZONA_NINGUNA] });
+  });
+
+  it("TST-F1-067 la pregunta de horario va después de días: elegir 18:30 y continuar guarda 18:30", async () => {
+    const alResponder = enPregunta("horario");
+    expect(screen.getByText("5 de 11")).toBeInTheDocument();
+    const campo = screen.getByLabelText(/hora/i);
+    expect(campo).toHaveAttribute("type", "time");
+    fireEvent.change(campo, { target: { value: "18:30" } });
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "horario", valor: "18:30" });
+  });
+
+  it.each(["", "25:00", "18:75", "tarde"])(
+    "TST-F1-068 con '%s' en el horario, 'Continuar' lo rechaza con el formato y no guarda nada",
+    async (valor) => {
+      const alResponder = enPregunta("horario");
+      fireEvent.change(screen.getByLabelText(/hora/i), { target: { value: valor } });
+      fireEvent.click(boton("Continuar"));
+      await esperar();
+      expect(alResponder).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_HORARIO);
+      expect(screen.getByRole("alert")).toHaveTextContent("HH:MM");
+    },
+  );
+
+  it("TST-F1-070 'Saltear' en el horario guarda sin horario con 1 toque y pasa a la pregunta siguiente", async () => {
+    const estado = vacio({
+      aviso: { version: AVISO_VERSION, fecha: 1 },
+      perfil: perfilBase({ objetivo: "fuerza", experiencia: "intermedio", lugar: "gimnasio", diasPorSemana: 3 }),
+      aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
+      respondidas: hasta("horario"),
+    });
+    const responder = vi.fn(async (_r: RespuestaPerfil) => undefined);
+    render(<Arnes inicial={estado} servicios={{ responderPerfil: responder }} />);
+    toques = 0;
+    tocar(boton("Saltear"));
+    await esperar();
+    expect(toques).toBe(1);
+    expect(responder).toHaveBeenCalledTimes(1);
+    expect(responder).toHaveBeenCalledWith({ campo: "horario", valor: "" });
+  });
+
+  it("TST-F1-070 con el servicio en memoria, 'Saltear' lleva a 'minutos por sesión' y el resumen dice 'Sin horario'", async () => {
+    render(
+      <Arnes
+        inicial={vacio({
+          aviso: { version: AVISO_VERSION, fecha: 1 },
+          perfil: perfilBase({ objetivo: "fuerza", experiencia: "intermedio", lugar: "gimnasio", diasPorSemana: 3 }),
+          aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
+          respondidas: hasta("horario"),
+        })}
+      />,
+    );
+    fireEvent.click(boton("Saltear"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: /minutos por sesión/i })).toBeInTheDocument();
+  });
+
+  it("TST-F1-066 con el perfil listo de la versión anterior, al abrir ve solo la pregunta de condiciones, después el resumen con sus datos y después el plan", async () => {
+    // Lo que deja la migración 2: todas las respuestas anteriores, "horario" marcado y condiciones sin responder.
+    const anteriores = ["objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado", "zonas", "sexo"];
+    render(
+      <Arnes
+        inicial={vacio({
+          aviso: { version: AVISO_VERSION, fecha: 1 },
+          perfil: perfilBase({
+            objetivo: "fuerza",
+            experiencia: "intermedio",
+            lugar: "gimnasio",
+            diasPorSemana: 3,
+            minutosPorSesion: 45,
+            zonasSensibles: ["codo", "muñeca"],
+            sexo: "mujer",
+          }),
+          aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
+          respondidas: [...anteriores, "unidades"],
+        })}
+      />,
+    );
+    expect(screen.queryByRole("heading", { name: "Tu plan" })).toBeNull();
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    fireEvent.click(tarjeta("Ninguna"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    // Ninguna otra pregunta: directo al resumen, con los datos anteriores.
+    expect(screen.getByRole("heading", { name: "Revisá tus respuestas" })).toBeInTheDocument();
+    expect(screen.getByText("45 minutos")).toBeInTheDocument();
+    expect(screen.getByText("Codo, Muñeca")).toBeInTheDocument();
+    expect(screen.getByText("Sin horario")).toBeInTheDocument();
+    expect(
+      within(screen.getByText("Condiciones").closest("div") as HTMLElement).getByText("Ninguna"),
+    ).toBeInTheDocument();
+    fireEvent.click(boton("Confirmar y ver mi plan"));
+    expect(screen.getByRole("heading", { name: "Tu plan" })).toBeInTheDocument();
   });
 });
 

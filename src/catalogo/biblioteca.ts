@@ -1,4 +1,4 @@
-// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-09 · TASK-F2-10
+// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-F2-09 · TASK-F2-10
 // [SUPUESTO] textos borrador: revisión profesional antes del lanzamiento (PAR-45)
 // La biblioteca de 162 ejercicios como datos tipados (DES-F2-01). Tabla de la spec (D14); textos propios, generales y
 // prudentes: no son indicación médica. Las alternativas por zona son las de PAR-43 (aprobado por Mauro), en su orden, y después el resto del mismo patrón.
@@ -44,11 +44,12 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     equipo: "barra",
     lugar: "gimnasio",
     nivel: "intermedio",
-    cargaAltaPara: ["codo y muñeca", "cadera", "rodilla"],
+    cargaAltaPara: ["codo", "muñeca", "cadera", "rodilla"],
     paso: 250,
     cargaMinima: 250,
     alternativas: {
-      "codo y muñeca": ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-005", "EJ-008", "EJ-010", "EJ-072"],
+      codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-005", "EJ-008", "EJ-010", "EJ-072"],
+      muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-005", "EJ-008", "EJ-010", "EJ-072"],
       cadera: ["EJ-020", "EJ-006", "EJ-014", "EJ-017", "EJ-005", "EJ-008", "EJ-010", "EJ-072"],
       rodilla: ["EJ-006", "EJ-004", "EJ-018", "EJ-019", "EJ-017", "EJ-005", "EJ-008", "EJ-010"],
     },
@@ -738,12 +739,13 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     equipo: "máquina",
     lugar: "gimnasio",
     nivel: "intermedio",
-    cargaAltaPara: ["hombro", "codo y muñeca"],
+    cargaAltaPara: ["hombro", "codo", "muñeca"],
     paso: 125,
     cargaMinima: 125,
     alternativas: {
       hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
-      "codo y muñeca": ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
+      codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
+      muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
     },
     pasos: [
       "Sostenete en las paralelas con los brazos estirados y el torso apenas inclinado",
@@ -1190,11 +1192,12 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     equipo: "barra",
     lugar: "gimnasio",
     nivel: "principiante",
-    cargaAltaPara: ["codo y muñeca"],
+    cargaAltaPara: ["codo", "muñeca"],
     paso: 125,
     cargaMinima: 125,
     alternativas: {
-      "codo y muñeca": ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
+      codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
+      muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
     },
     pasos: [
       "Agarrá la barra con las palmas hacia arriba y los codos pegados al cuerpo",
@@ -1258,11 +1261,12 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     equipo: "barra",
     lugar: "gimnasio",
     nivel: "intermedio",
-    cargaAltaPara: ["codo y muñeca"],
+    cargaAltaPara: ["codo", "muñeca"],
     paso: 125,
     cargaMinima: 125,
     alternativas: {
-      "codo y muñeca": ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
+      codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
+      muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
     },
     pasos: [
       "Acostate en un banco con la barra sobre el pecho y los brazos estirados",
@@ -3613,7 +3617,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
   },
 ];
 
-/** Las 7 zonas sensibles (PAR-38, REQ-F1-05). */
+/** Las 8 zonas sensibles (PAR-38, REQ-F1-05); codo y muñeca van separadas desde D113 (REQ-F1-17). */
 /**
  * Alternativas por zona según PAR-43, en orden. Es la lista de cabecera de cada `alternativas[zona]`; también sirve para
  * una zona de dolor que el ejercicio no declara como de carga alta.
@@ -3622,13 +3626,14 @@ export const ALTERNATIVAS_PAR43: Readonly<Record<string, readonly string[]>> = {
   lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035"],
   cervical: ["EJ-035", "EJ-047", "EJ-003", "EJ-006"],
   hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040"],
-  "codo y muñeca": ["EJ-056", "EJ-054", "EJ-026", "EJ-003"],
+  codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003"],
+  muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003"],
   cadera: ["EJ-020", "EJ-006", "EJ-014", "EJ-017"],
   rodilla: ["EJ-006", "EJ-004", "EJ-018", "EJ-019", "EJ-017"],
   tobillo: ["EJ-013", "EJ-006", "EJ-018", "EJ-019", "EJ-063"],
 };
 
-export const ZONAS_CARGA = ["lumbar", "cervical", "hombro", "codo y muñeca", "cadera", "rodilla", "tobillo"] as const;
+export const ZONAS_CARGA = ["lumbar", "cervical", "hombro", "codo", "muñeca", "cadera", "rodilla", "tobillo"] as const;
 
 /** Patrones de fuerza que cubren las alternativas (REQ-F2-03). */
 export const PATRONES_FUERZA = ["empuje", "tirón", "piernas", "bisagra de cadera", "core"] as const;
@@ -3700,7 +3705,7 @@ export function nombreDe(
 export const estaRetirado = (id: string, retirados: Readonly<Record<string, string>> = RETIRADOS): boolean =>
   id in retirados;
 
-/** Las zonas reales de una lista de respuestas del perfil: saca "ninguna" y cualquier valor que no sea una de las 7 zonas. */
+/** Las zonas reales de una lista de respuestas del perfil: saca "ninguna" y cualquier valor que no sea una de las 8 zonas. */
 export function zonasDeclaradas(respuestas: readonly string[]): string[] {
   return respuestas.filter((z) => (ZONAS_CARGA as readonly string[]).includes(z));
 }

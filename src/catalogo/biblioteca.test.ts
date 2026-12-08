@@ -1,8 +1,9 @@
-// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01
+// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { alternativaPara, disponible } from "../domain/disponible";
 import type { Ejercicio, Perfil } from "../domain/tipos";
 import {
+  ALTERNATIVAS_PAR43,
   BIBLIOTECA,
   controlarBiblioteca,
   ejercicioPorId,
@@ -165,10 +166,10 @@ describe("alternativas (REQ-F2-03)", () => {
     expect(faltan).toEqual([]);
   });
 
-  it("TST-F2-007 cada ejercicio de carga alta tiene alternativa para cada zona que carga, en todas las combinaciones de zonas (2⁷ = 128)", () => {
+  it("TST-F2-007 cada ejercicio de carga alta tiene alternativa para cada zona que carga, en todas las combinaciones de zonas (2⁸ = 256, con codo y muñeca separadas)", () => {
     const sin: string[] = [];
     for (const e of BIBLIOTECA.filter((x) => x.cargaAltaPara.length > 0 && x.tipo === "fuerza")) {
-      for (let m = 0; m < 128; m++) {
+      for (let m = 0; m < 1 << ZONAS_CARGA.length; m++) {
         const zonas: string[] = ZONAS_CARGA.filter((_, i) => (m >> i) & 1);
         if (!e.cargaAltaPara.some((z) => zonas.includes(z))) continue;
         for (const lugar of [
@@ -194,7 +195,9 @@ describe("alternativas de PAR-43 (aprobado por Mauro)", () => {
     // press con mancuernas agarre neutro, flexiones con agarre neutro, jalón al pecho agarre neutro, remo con apoyo en el pecho
     hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040"],
     // extensión de tríceps en polea con cuerda, curl martillo, press con agarre neutro, sentadilla goblet
-    "codo y muñeca": ["EJ-056", "EJ-054", "EJ-026", "EJ-003"],
+    // (D113: la lista de "codo y muñeca" pasa idéntica a cada una de las dos zonas)
+    codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003"],
+    muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003"],
     // puente de glúteos, prensa, abducción en máquina, peso muerto rumano con mancuernas
     cadera: ["EJ-020", "EJ-006", "EJ-014", "EJ-017"],
     // prensa con rodilla hasta 90°, sentadilla a cajón, hip thrust, peso muerto rumano
@@ -218,22 +221,23 @@ describe("alternativas de PAR-43 (aprobado por Mauro)", () => {
     expect(hombro).not.toContain("EJ-035");
     for (const e of BIBLIOTECA) {
       for (const [zona, alts] of Object.entries(e.alternativas)) {
-        if (alts.includes("EJ-054")) expect(zona, e.id).toBe("codo y muñeca");
+        if (alts.includes("EJ-054")) expect(["codo", "muñeca"], e.id).toContain(zona);
       }
     }
-    expect(ej("EJ-052").alternativas["codo y muñeca"]?.[0]).toBe("EJ-056");
+    expect(ej("EJ-052").alternativas.codo?.[0]).toBe("EJ-056");
+    expect(ej("EJ-052").alternativas.muñeca?.[0]).toBe("EJ-056");
     expect(ej("EJ-012").alternativas.tobillo?.slice(0, 2)).toEqual(["EJ-013", "EJ-006"]);
     expect(ej("EJ-011").alternativas.rodilla?.slice(0, 2)).toEqual(["EJ-006", "EJ-004"]);
   });
 
-  it("TST-F2-007 en las 128 combinaciones de zonas, y con cada zona de dolor, ninguna salida de alternativaPara carga alta para las zonas a evitar", () => {
+  it("TST-F2-007 en las 256 combinaciones de zonas, y con cada zona de dolor, ninguna salida de alternativaPara carga alta para las zonas a evitar", () => {
     const perfiles = [
       { lugar: "gimnasio", equipo: [] as string[] },
       { lugar: "casa", equipo: ["mancuernas", "bandas", "barra de dominadas"] },
       { lugar: "casa", equipo: [] as string[] },
     ];
     for (const e of BIBLIOTECA.filter((x) => x.cargaAltaPara.length > 0)) {
-      for (let m = 0; m < 128; m++) {
+      for (let m = 0; m < 1 << ZONAS_CARGA.length; m++) {
         const zonas: string[] = ZONAS_CARGA.filter((_, i) => (m >> i) & 1);
         for (const p of perfiles) {
           for (const dolor of [undefined, ...ZONAS_CARGA]) {
@@ -272,5 +276,31 @@ describe("la biblioteca sin conexión (REQ-F2-08)", () => {
     expect(ejercicioPorId("EJ-047")).toBeDefined();
     expect(nombreDe("EJ-047")).toBeDefined();
     expect(fetchEspia).not.toHaveBeenCalled();
+  });
+});
+
+describe("codo y muñeca como zonas separadas (REQ-F1-17, D113)", () => {
+  it("TST-F1-058 las zonas son 8, con 'codo' y 'muñeca' en el lugar de la combinada, que ya no aparece en la biblioteca", () => {
+    expect(ZONAS_CARGA).toHaveLength(8);
+    expect(ZONAS_CARGA.indexOf("codo")).toBe(ZONAS_CARGA.indexOf("hombro") + 1);
+    expect(ZONAS_CARGA.indexOf("muñeca")).toBe(ZONAS_CARGA.indexOf("codo") + 1);
+    expect(ZONAS_CARGA as readonly string[]).not.toContain("codo y muñeca");
+    expect(Object.keys(ALTERNATIVAS_PAR43)).not.toContain("codo y muñeca");
+    for (const e of BIBLIOTECA) {
+      expect(e.cargaAltaPara, e.id).not.toContain("codo y muñeca");
+      expect(Object.keys(e.alternativas), e.id).not.toContain("codo y muñeca");
+    }
+  });
+
+  it("TST-F1-058 cada ejercicio que cargaba la zona combinada carga las dos, con la misma lista de alternativas en cada una", () => {
+    const conCodo = BIBLIOTECA.filter((e) => e.cargaAltaPara.includes("codo"));
+    const conMuneca = BIBLIOTECA.filter((e) => e.cargaAltaPara.includes("muñeca"));
+    expect(conCodo.map((e) => e.id)).toEqual(conMuneca.map((e) => e.id));
+    expect(conCodo).toHaveLength(4);
+    for (const e of conCodo) {
+      expect(e.alternativas.codo, e.id).toBeDefined();
+      expect(e.alternativas.muñeca, e.id).toEqual(e.alternativas.codo);
+    }
+    expect(ALTERNATIVAS_PAR43.muñeca).toEqual(ALTERNATIVAS_PAR43.codo);
   });
 });

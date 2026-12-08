@@ -1,4 +1,4 @@
-// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13
+// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10
 // Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
 
@@ -233,6 +233,8 @@ export function PlanRuta({
     diasHechos: diasConSesionHecha(hechos, horaEfectiva(Date.now(), d.maxAhora)),
     diasMovilidadHechos:
       hechos == null ? [] : diasConMovilidadHecha(semanaDe(horaEfectiva(Date.now(), d.maxAhora)), hechos.sesiones),
+    // REQ-F1-19: "Tu horario" en la tarjeta de hoy, solo si hay uno guardado.
+    horario: perfil.horaEntrenamiento,
   };
   if (vista === "movilidad") return <MovilidadPerfil datos={datos} servicios={servicios} />;
   return (

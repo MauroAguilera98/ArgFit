@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TASK-F3-02 · REQ-F5-21 · TST-F5-055 · TASK-F5-10
+// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TASK-F3-02 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -163,19 +163,22 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     expect(alMedir).toHaveBeenCalledWith("plancha", 90, true);
   });
 
-  it("TST-F3-008 con codo y muñeca el aviso también aparece; sin esas zonas no", () => {
+  it("TST-F3-008 TST-F1-058 con el codo o con la muñeca (por separado) el aviso también aparece; sin esas zonas no", () => {
     const { reloj } = relojFalso();
-    const { unmount } = render(
-      <Resistencia
-        zonasSensibles={["codo y muñeca"]}
-        alMedir={vi.fn()}
-        alTerminar={vi.fn()}
-        alPosponer={vi.fn()}
-        reloj={reloj}
-      />,
-    );
-    expect(screen.getByText(AVISO_FLEXIONES)).toBeInTheDocument();
-    unmount();
+    for (const zona of ["codo", "muñeca"]) {
+      const { unmount } = render(
+        <Resistencia
+          zonasSensibles={[zona]}
+          alMedir={vi.fn()}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={reloj}
+        />,
+      );
+      expect(screen.getByText(AVISO_FLEXIONES)).toBeInTheDocument();
+      expect(AVISO_FLEXIONES).toContain(zona);
+      unmount();
+    }
     render(
       <Resistencia
         zonasSensibles={["lumbar", "rodilla"]}

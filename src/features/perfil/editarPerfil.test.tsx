@@ -1,9 +1,10 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ejercicioPorId } from "../../catalogo/biblioteca";
+import { MENSAJE_HORARIO } from "../../domain/puedeEntrenar";
 import { ejerciciosQueVuelven } from "../../domain/rutinaPropia";
 import type { Aptitud, Perfil } from "../../domain/tipos";
 import css from "../../ui/tema.css?inline";
@@ -25,6 +26,8 @@ const perfilBase = (o: Partial<Perfil> = {}): Perfil => ({
   minutosPorSesion: 45,
   trabajoSentado: false,
   zonasSensibles: ["ninguna"],
+  condiciones: ["ninguna"],
+  horaEntrenamiento: "",
   sexo: "hombre",
   unidades: "kg",
   ...o,
@@ -272,6 +275,63 @@ describe("Preferencias: el texto a la izquierda y Cambiar a la derecha (REQ-F1-0
     expect(editor).not.toBeNull();
     expect(/\.pref-editor\s*\{[^}]*flex:\s*1 1 100%[^}]*\}/.exec(css)).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Cambiar edad" })).toBeNull();
+  });
+});
+
+describe("horario y condiciones en Preferencias (REQ-F1-18, REQ-F1-19)", () => {
+  const fila = (etiqueta: RegExp) => screen.getByText(etiqueta).closest(".pref-texto");
+  const ver = (p: Partial<Perfil>, s = servicios()) => {
+    render(<EditarPerfil perfil={perfilBase(p)} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />);
+    return s;
+  };
+
+  it("TST-F1-070 la fila 'Horario de entrenamiento' muestra el horario y se cambia con el campo de hora", async () => {
+    const s = ver({ horaEntrenamiento: "07:00" });
+    expect(fila(/Horario de entrenamiento:/)).toHaveTextContent("07:00");
+    cambiar("horario de entrenamiento");
+    const campo = screen.getByLabelText(/hora/i);
+    expect(campo).toHaveAttribute("type", "time");
+    expect(campo).toHaveValue("07:00");
+    fireEvent.change(campo, { target: { value: "18:30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "horario", valor: "18:30" }));
+  });
+
+  it("TST-F1-070 'Quitar horario' guarda sin horario; sin horario guardado no se ofrece", async () => {
+    const s = ver({ horaEntrenamiento: "18:30" });
+    cambiar("horario de entrenamiento");
+    fireEvent.click(screen.getByRole("button", { name: "Quitar horario" }));
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "horario", valor: "" }));
+    cleanup();
+    ver({ horaEntrenamiento: "" });
+    expect(fila(/Horario de entrenamiento:/)).toHaveTextContent("Sin horario");
+    cambiar("horario de entrenamiento");
+    expect(screen.queryByRole("button", { name: "Quitar horario" })).toBeNull();
+  });
+
+  it("TST-F1-068 'Guardar' sin una hora pide el formato y no guarda", () => {
+    const s = ver({ horaEntrenamiento: "" });
+    cambiar("horario de entrenamiento");
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_HORARIO);
+    expect(s.responder).not.toHaveBeenCalled();
+  });
+
+  it("TST-F1-062 la fila 'Condiciones' se cambia: marcar la hiperlaxitud la guarda y sin ninguna marcada queda 'Ninguna'", async () => {
+    const s = ver({ condiciones: ["ninguna"] });
+    expect(fila(/Condiciones:/)).toHaveTextContent("Ninguna");
+    cambiar("condiciones");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hiperlaxitud" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "condiciones", valor: ["hiperlaxitud"] }));
+    cleanup();
+    const s2 = ver({ condiciones: ["hiperlaxitud"] });
+    expect(fila(/Condiciones:/)).toHaveTextContent("Hiperlaxitud");
+    cambiar("condiciones");
+    expect(screen.getByRole("checkbox", { name: "Hiperlaxitud" })).toBeChecked();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hiperlaxitud" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(s2.responder).toHaveBeenCalledWith({ campo: "condiciones", valor: ["ninguna"] }));
   });
 });
 

@@ -1,4 +1,4 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TASK-F2-03
+// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TASK-F2-03 · REQ-F1-17 · TASK-F1-08
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ejercicioPorId } from "../catalogo/biblioteca";
@@ -145,7 +145,8 @@ describe("ajustes y ejercicios propios guardados (REQ-F2-06, REQ-F2-07)", () => 
       ["nombre de solo espacios", { nombre: "   " }],
       ["zonas sin responder (lista vacía no es 'ninguna')", { zonasCargaAlta: [] }],
       ["zonas con 'ninguna' junto a otra", { zonasCargaAlta: ["ninguna", "lumbar"] }],
-      ["una zona que no existe", { zonasCargaAlta: ["codo"] }],
+      // D113: "codo" ya es una zona; la combinada anterior no se puede elegir en un ejercicio propio.
+      ["una zona que no existe", { zonasCargaAlta: ["codo y muñeca"] }],
       ["paso 0", { paso: 0 }],
       ["paso negativo", { paso: -250 }],
       ["paso NaN", { paso: Number.NaN }],

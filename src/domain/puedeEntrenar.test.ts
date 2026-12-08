@@ -1,9 +1,13 @@
-// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02
+// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10
 import { describe, expect, it } from "vitest";
 import { AVISO_VERSION } from "../catalogo/aviso";
 import {
   CAMPOS_PERFIL,
+  camposDelPerfil,
   faltaParaEntrenar,
+  HORA_ENTRENAMIENTO,
+  MENSAJE_CONDICIONES,
+  MENSAJE_HORARIO,
   perfilListo,
   primeraSinResponder,
   puedeEntrenar,
@@ -25,6 +29,8 @@ const perfil = (o: Partial<Perfil> = {}): Perfil => ({
   minutosPorSesion: 0,
   trabajoSentado: false,
   zonasSensibles: [ZONA_NINGUNA],
+  condiciones: [ZONA_NINGUNA],
+  horaEntrenamiento: "",
   sexo: "",
   unidades: "kg",
   ...o,
@@ -113,7 +119,8 @@ describe("respuestas del cuestionario de perfil (REQ-F1-05)", () => {
 
   it("TST-F1-016 'ninguna' junto con una zona no es una respuesta válida (se excluyen)", () => {
     expect(validarRespuesta({ campo: "zonas", valor: ["lumbar", ZONA_NINGUNA] })).not.toBeNull();
-    expect(validarRespuesta({ campo: "zonas", valor: ["muñeca"] })).not.toBeNull();
+    // D113: "muñeca" ya es una zona; la combinada anterior no se puede elegir.
+    expect(validarRespuesta({ campo: "zonas", valor: ["codo y muñeca"] })).not.toBeNull();
   });
 
   it("TST-F1-015 casa con equipo vacío se rechaza y explica el mínimo", () => {
@@ -141,8 +148,10 @@ describe("retomar el inicio (REQ-F1-06)", () => {
   const hasta = (campo: string, lugar = "gimnasio") =>
     CAMPOS_PERFIL.slice(0, CAMPOS_PERFIL.indexOf(campo as never) + 1).filter((c) => c !== "equipo" || lugar === "casa");
 
-  it("TST-F1-017 si respondió hasta 'días por semana', retoma en 'minutos por sesión'", () => {
-    expect(primeraSinResponder(hasta("dias"), "gimnasio")).toBe("minutos");
+  it("TST-F1-017 si respondió hasta 'días por semana' (y el horario, que va después, DES-F1-06), retoma en 'minutos por sesión'", () => {
+    // TST-F1-017 (0.15.1): después de los días va el horario (DES-F1-06).
+    expect(primeraSinResponder(hasta("dias"), "gimnasio")).toBe("horario");
+    expect(primeraSinResponder(hasta("horario"), "gimnasio")).toBe("minutos");
   });
 
   it("TST-F1-017 sin respuestas empieza por el objetivo; con todo respondido no queda nada", () => {
@@ -168,5 +177,57 @@ describe("retomar el inicio (REQ-F1-06)", () => {
       ).toBe(false);
     }
     expect(perfilListo(completo, "casa")).toBe(false); // en casa falta el equipo
+  });
+});
+
+describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, REQ-F1-18, REQ-F1-19, DES-F1-06)", () => {
+  it("TST-F1-062 TST-F1-067 el orden es el de DES-F1-06: horario después de días y condiciones después de zonas", () => {
+    expect([...CAMPOS_PERFIL]).toEqual([
+      "objetivo",
+      "experiencia",
+      "lugar",
+      "equipo",
+      "dias",
+      "horario",
+      "minutos",
+      "sentado",
+      "zonas",
+      "condiciones",
+      "sexo",
+      "unidades",
+    ]);
+    // 11 pantallas con gimnasio y 12 con casa (REQ-F1-05: 12 o menos).
+    expect(camposDelPerfil("gimnasio")).toHaveLength(11);
+    expect(camposDelPerfil("casa")).toHaveLength(12);
+  });
+
+  it("TST-F1-058 'codo' y 'muñeca' son respuestas de zonas por separado", () => {
+    expect(validarRespuesta({ campo: "zonas", valor: ["muñeca"] })).toBeNull();
+    expect(validarRespuesta({ campo: "zonas", valor: ["codo"] })).toBeNull();
+    expect(validarRespuesta({ campo: "zonas", valor: ["codo", "muñeca"] })).toBeNull();
+  });
+
+  it("TST-F1-062 condiciones: la hiperlaxitud o 'ninguna' son respuestas válidas", () => {
+    expect(validarRespuesta({ campo: "condiciones", valor: ["hiperlaxitud"] })).toBeNull();
+    expect(validarRespuesta({ campo: "condiciones", valor: [ZONA_NINGUNA] })).toBeNull();
+  });
+
+  it("TST-F1-063 condiciones: sin marcar nada, mezclada con 'ninguna', desconocida o repetida no es una respuesta", () => {
+    for (const valor of [[], [ZONA_NINGUNA, "hiperlaxitud"], ["asma"], ["hiperlaxitud", "hiperlaxitud"]]) {
+      expect(validarRespuesta({ campo: "condiciones", valor }), JSON.stringify(valor)).toBe(MENSAJE_CONDICIONES);
+    }
+  });
+
+  it("TST-F1-067 TST-F1-070 horario: una hora de 00:00 a 23:59 o vacío (Saltear) es válido", () => {
+    for (const valor of ["", "00:00", "07:05", "18:30", "23:59"])
+      expect(validarRespuesta({ campo: "horario", valor }), valor).toBeNull();
+  });
+
+  it("TST-F1-068 horario: 25:00, 18:75, 'tarde' y otras formas se rechazan con el mensaje del formato", () => {
+    for (const valor of ["25:00", "24:00", "18:75", "tarde", "8:30", "18:30:00", "18.30", " 18:30", "18:3"]) {
+      expect(validarRespuesta({ campo: "horario", valor }), valor).toBe(MENSAJE_HORARIO);
+      expect(HORA_ENTRENAMIENTO.test(valor), valor).toBe(false);
+    }
+    expect(MENSAJE_HORARIO).toContain("HH:MM");
   });
 });

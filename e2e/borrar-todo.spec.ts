@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05 · REQ-F1-01 · TST-F1-032 · TST-F1-048 · TASK-F1-05 · TST-F9-024 · TST-F9-026 · TASK-F9-04
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05 · REQ-F1-01 · TST-F1-032 · TST-F1-048 · TASK-F1-05 · TST-F9-024 · TST-F9-026 · TASK-F9-04 · REQ-F1-17 · TST-F1-059 · TASK-F1-08
 import { type Download, expect, type Page, test } from "@playwright/test";
 
 test.use({ viewport: { width: 360, height: 740 } });
@@ -63,13 +63,14 @@ test("TST-F9-001 TST-F9-002 TST-F9-024 exportar son 3 toques desde la pantalla p
   const descarga = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar", exact: true }).click(); // toque 3
   const archivo = await descarga;
-  expect(archivo.suggestedFilename()).toMatch(/^argfit-datos-e1-\d{4}-\d{2}-\d{2}\.json$/);
+  // DES-D2-08: la app exporta con el esquema actual (2).
+  expect(archivo.suggestedFilename()).toMatch(/^argfit-datos-e2-\d{4}-\d{2}-\d{2}\.json$/);
   const contenido = JSON.parse(await textoDe(archivo)) as {
     formato: string;
     esquema: number;
     datos: Record<string, unknown[]>;
   };
-  expect(contenido).toMatchObject({ formato: "argfit", esquema: 1 });
+  expect(contenido).toMatchObject({ formato: "argfit", esquema: 2 });
   expect(contenido.datos.perfil).toHaveLength(1);
   // D75: la confirmación lleva el nombre real del archivo y vuelve a Mis datos.
   const exportado = page.getByRole("status").filter({ hasText: "Datos exportados" });

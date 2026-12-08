@@ -1,12 +1,12 @@
 ---
-version: 0.15.0
+version: 0.16.1
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.15.0 (2026-12-08) Pedido de Mauro ("dejá organizados los botones … a la misma distancia uno del otro"): REQ-F1-10 suma las filas de botones de una misma elección (TST-F1-069). 0.14.0 (2026-12-07) D109: REQ-F1-16, pregunta opcional de series de aproximación para intermedios y avanzados, editable en las preferencias (TST-F1-053 a 057). 0.13.0 (2026-12-07) D79: REQ-F1-12 suma un índice de puntos en Términos y privacidad (TST-F1-051 y 052); el texto aprobado no cambia. 0.12.0 (2026-12-07) Integra REQ-F1-15 de main con D74. main 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.11.0 (2026-12-07) D74: tope de REQ-F1-05 y TST-F1-013 de 25 a 30 toques (con elegir y Continuar el camino más corto da 29; lo eligió Mauro, opción a). 0.10.0 (2026-12-07) D74: cuestionario con barra de progreso, tarjetas, "Atrás" y "Continuar" (REQ-F1-05 y 14, TST-F1-046 y 042; TST-F1-035 reescrito por pedido de Mauro), aviso sin botones de exportar y borrar y con enlace a Mis datos (REQ-F1-01, TST-F1-048 y 044) y aptitud con tarjetas Sí/No (REQ-F1-03, TST-F1-050). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.16.1 (2026-12-08) TST-F1-017 nombra la pregunta que sigue a los días con el orden nuevo (horario, D115); la regla de retomar no cambia `[SUPUESTO]`. 0.16.0 (2026-12-08) D113 a D115 (pedido de Mauro): REQ-F1-17 codo y muñeca separadas (TST-F1-058 a 061), REQ-F1-18 condiciones con la hiperlaxitud (TST-F1-062 a 066) y REQ-F1-19 horario de entrenamiento opcional (TST-F1-067, 068 y 070; el 069 es de REQ-F1-10); REQ-F1-05 pasa de 10 a 12 pantallas y de 30 a 33 toques `[SUPUESTO]` (TST-F1-013 y 046 con los números nuevos; REQ-F1-14 nombra los 33). 0.15.0 (2026-12-08) Pedido de Mauro ("dejá organizados los botones … a la misma distancia uno del otro"): REQ-F1-10 suma las filas de botones de una misma elección (TST-F1-069). 0.14.0 (2026-12-07) D109: REQ-F1-16, pregunta opcional de series de aproximación para intermedios y avanzados, editable en las preferencias (TST-F1-053 a 057). 0.13.0 (2026-12-07) D79: REQ-F1-12 suma un índice de puntos en Términos y privacidad (TST-F1-051 y 052); el texto aprobado no cambia. 0.12.0 (2026-12-07) Integra REQ-F1-15 de main con D74. main 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.11.0 (2026-12-07) D74: tope de REQ-F1-05 y TST-F1-013 de 25 a 30 toques (con elegir y Continuar el camino más corto da 29; lo eligió Mauro, opción a). 0.10.0 (2026-12-07) D74: cuestionario con barra de progreso, tarjetas, "Atrás" y "Continuar" (REQ-F1-05 y 14, TST-F1-046 y 042; TST-F1-035 reescrito por pedido de Mauro), aviso sin botones de exportar y borrar y con enlace a Mis datos (REQ-F1-01, TST-F1-048 y 044) y aptitud con tarjetas Sí/No (REQ-F1-03, TST-F1-050). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -29,7 +29,9 @@ Changelog: 0.15.0 (2026-12-08) Pedido de Mauro ("dejá organizados los botones �
 | Días por semana | 1 a 6 (PAR-58) | sí | F4, F8 |
 | Minutos por sesión | 30 · 45 · 60 | sí | F4 |
 | Trabajo sentado | 6 horas o más por día: sí o no `[SUPUESTO: umbral de 6 h]` | sí | F4 (más postura) |
-| Zonas sensibles | lumbar · cervical · hombro · codo y muñeca · cadera · rodilla · tobillo (varias), o "ninguna" | sí, con respuesta explícita | PAR-38, PAR-43, PAR-46 |
+| Horario de entrenamiento | una hora del día, de 00:00 a 23:59 (D115) | no | F4 (se muestra en Tu plan) |
+| Zonas sensibles | lumbar · cervical · hombro · codo · muñeca · cadera · rodilla · tobillo (varias), o "ninguna" (D113) | sí, con respuesta explícita | PAR-38, PAR-43, PAR-46 |
+| Condiciones | hiperlaxitud (varias cuando la lista crezca), o "ninguna" (D114) | sí, con respuesta explícita | Notas en movilidad y fuerza (REQ-F1-18) |
 | Sexo | mujer · hombre · prefiero no decirlo | no | PAR-49 (F7) |
 | Unidades | kg · lb | sí (kg por defecto) | PAR-40 |
 | Series de aproximación | sí o no; solo con nivel intermedio o avanzado (D109) | no (sin respuesta vale no) | REQ-F5-23, PAR-75 |
@@ -147,7 +149,7 @@ Entonces el modo prudente sigue activo
 
 ### REQ-F1-05 · Cuestionario de perfil corto · Must
 
-EL SISTEMA DEBE pedir los datos de la tabla "Datos del perfil" (salvo aviso, edad y aptitud) en 10 pantallas o menos, cada pregunta respondible con 1 o 2 toques, de modo que el camino más corto desde el aviso hasta el perfil listo lleve 30 toques o menos. La pregunta de zonas sensibles DEBE exigir una respuesta explícita: marcar zonas o marcar "ninguna". Objetivo de uso: mediana de 2 minutos o menos en el grupo de prueba.
+EL SISTEMA DEBE pedir los datos de la tabla "Datos del perfil" (salvo aviso, edad y aptitud) en 12 pantallas o menos, cada pregunta respondible con 1 o 2 toques, de modo que el camino más corto desde el aviso hasta el perfil listo lleve 33 toques o menos `[SUPUESTO: D114 y D115 suman dos preguntas (condiciones, 2 toques; horario, 1 toque con "Saltear"), así que el tope pasa de 10 a 12 pantallas y de 30 a 33 toques; lo confirma Mauro]`. Las preguntas de zonas sensibles y de condiciones DEBEN exigir una respuesta explícita: marcar opciones o marcar "ninguna". Objetivo de uso: mediana de 2 minutos o menos en el grupo de prueba.
 
 EL SISTEMA DEBE mostrar cada pregunta con una barra de progreso y el texto "N de M", las opciones como tarjetas (la elegida con un tilde) y, al pie, "Atrás" y "Continuar" (D74). En las preguntas de una opción, la persona elige y toca "Continuar", que guarda la respuesta y avanza; en las de varias opciones marca las que quiere y toca "Continuar". SI toca "Continuar" sin elegir, ENTONCES EL SISTEMA DEBE pedirle que elija y no avanzar. En la primera pregunta "Atrás" no hace nada.
 
@@ -155,7 +157,7 @@ EL SISTEMA DEBE mostrar cada pregunta con una barra de progreso y el texto "N de
 Dado que la persona respondió el cuestionario de aptitud
 Cuando elige gimnasio, 3 días, 45 minutos, zona lumbar y el resto de las respuestas
 Entonces el perfil queda listo y ve su primera pantalla de plan
-Y el recorrido completo usó 30 toques o menos
+Y el recorrido completo usó 33 toques o menos
 
 #### TST-F1-014 · negativo
 Dado que la persona está en la pregunta de zonas sensibles
@@ -178,8 +180,8 @@ Y el sistema muestra que quedó "ninguna"
 #### TST-F1-046 · feliz
 Dado la persona en la primera pregunta del perfil
 Cuando ve la pantalla
-Entonces ve la barra de progreso con "1 de 9", las opciones como tarjetas, "Atrás" sin efecto y "Continuar"
-Y al elegir "Fuerza" la tarjeta lleva un tilde y al tocar "Continuar" el objetivo queda guardado y pasa a "2 de 9"
+Entonces ve la barra de progreso con "1 de 11", las opciones como tarjetas, "Atrás" sin efecto y "Continuar"
+Y al elegir "Fuerza" la tarjeta lleva un tilde y al tocar "Continuar" el objetivo queda guardado y pasa a "2 de 11"
 
 #### TST-F1-047 · negativo
 Dado la persona en una pregunta sin elegir
@@ -194,7 +196,7 @@ SI la persona cierra la app durante el inicio, ENTONCES EL SISTEMA DEBE retomar 
 #### TST-F1-017 · feliz
 Dado que la persona respondió hasta "días por semana"
 Cuando cierra la pestaña y vuelve a abrir la app
-Entonces ve la pregunta de "minutos por sesión"
+Entonces ve la pregunta del horario de entrenamiento, que sigue a los días desde D115
 Y las respuestas anteriores siguen cargadas
 
 #### TST-F1-018 · negativo
@@ -419,7 +421,7 @@ Se muestra con un enlace "Términos y privacidad" en la pantalla del aviso de sa
 
 ### REQ-F1-14 · Volver y revisar las respuestas del perfil · Should
 
-MIENTRAS la persona responde el cuestionario del perfil, EL SISTEMA DEBE ofrecer volver a la pregunta anterior con el botón "Atrás", con su respuesta ya elegida y sin perder las demás respuestas. CUANDO responde la última pregunta, EL SISTEMA DEBE mostrar un resumen con todas las respuestas y, junto a cada una, un botón para cambiarla, y pasar al plan solo cuando la persona confirma el resumen; el toque de confirmar cuenta dentro de los 30 de REQ-F1-05. El resumen NO DEBE interpretar las respuestas ni dar consejos de salud. `[SUPUESTO: el resumen se muestra una sola vez, cuando la persona termina el cuestionario, y no cada vez que abre la app.]`
+MIENTRAS la persona responde el cuestionario del perfil, EL SISTEMA DEBE ofrecer volver a la pregunta anterior con el botón "Atrás", con su respuesta ya elegida y sin perder las demás respuestas. CUANDO responde la última pregunta, EL SISTEMA DEBE mostrar un resumen con todas las respuestas y, junto a cada una, un botón para cambiarla, y pasar al plan solo cuando la persona confirma el resumen; el toque de confirmar cuenta dentro de los 33 de REQ-F1-05. El resumen NO DEBE interpretar las respuestas ni dar consejos de salud. `[SUPUESTO: el resumen se muestra una sola vez, cuando la persona termina el cuestionario, y no cada vez que abre la app.]`
 
 #### TST-F1-035 · feliz
 Dado la persona en la cuarta pregunta, con tres respondidas
@@ -491,6 +493,95 @@ Dado un archivo de respaldo cuyo perfil trae en la preferencia de series de apro
 Cuando la persona lo importa
 Entonces la app rechaza el archivo entero y no cambia ningún dato
 
+### REQ-F1-17 · Codo y muñeca como zonas separadas · Must
+
+EL SISTEMA DEBE ofrecer el codo y la muñeca como dos zonas sensibles distintas en todos los lugares donde se elige o se muestra una zona (D113). CUANDO la app se actualiza o se importa un archivo que tiene declarada la zona combinada "codo y muñeca", EL SISTEMA DEBE dejar declaradas las dos zonas, sin pedirle nada a la persona y sin perder ni duplicar ningún otro dato. Un dolor registrado antes con la zona combinada DEBE contar para las dos zonas. Medida: 0 filas perdidas y 0 duplicadas al actualizar.
+
+#### TST-F1-058 · feliz
+Dado la pregunta de zonas sensibles
+Cuando la persona la abre
+Entonces ve "Codo" y "Muñeca" como dos opciones separadas y no ve "Codo y muñeca"
+Y al marcar solo "Muñeca" el perfil guarda la muñeca y no el codo
+
+#### TST-F1-059 · riesgo
+Dado datos guardados con la versión anterior, con "codo y muñeca" entre las zonas del perfil, en un ejercicio propio y en el chequeo de una sesión
+Cuando la app se actualiza
+Entonces el perfil, el ejercicio propio y el chequeo tienen "codo" y "muñeca" en su lugar, sin repetir
+Y cada tabla conserva la misma cantidad de filas y el resto de los valores no cambia
+
+#### TST-F1-060 · negativo
+Dado que la actualización de los datos falla a mitad
+Cuando la persona abre la app
+Entonces los datos quedan como estaban antes de actualizar, con la zona combinada
+Y la app avisa y ofrece exportarlos
+
+#### TST-F1-061 · borde
+Dado una serie guardada antes de actualizar con dolor de 5 en "codo y muñeca" hace 3 días y un perfil sin esas zonas
+Cuando se calcula el modo estricto después de actualizar
+Entonces un ejercicio de carga alta para el codo va en modo estricto y uno de carga alta para la muñeca también
+
+### REQ-F1-18 · Condiciones que cambian cómo conviene moverse · Must
+
+EL SISTEMA DEBE preguntar en el inicio si la persona tiene alguna condición de la lista de condiciones y exigir una respuesta explícita: marcar condiciones o marcar "Ninguna" (D114). `[SUPUESTO: la lista tiene hoy una sola condición, la hiperlaxitud; la revisa el profesional.]` SI la persona declaró hiperlaxitud, ENTONCES EL SISTEMA DEBE mostrar la nota de movilidad en la ficha de cada ejercicio de movilidad, en la sesión de movilidad y postura y en el test de movilidad, y la nota de fuerza en la ficha de cada ejercicio de fuerza. EL SISTEMA NO DEBE cambiar cargas, topes ni ejercicios propuestos por una condición, ni presentar la pregunta o las notas como un diagnóstico. La respuesta se puede cambiar en cualquier momento desde Preferencias. CUANDO una persona con el perfil ya listo abre la app después de actualizar, EL SISTEMA DEBE pedirle esta respuesta antes de seguir. Los textos son los de "Textos de condiciones".
+
+#### TST-F1-062 · feliz
+Dado la pregunta de condiciones
+Cuando la persona marca "Hiperlaxitud" y toca "Continuar"
+Entonces el perfil guarda la hiperlaxitud
+Y la ficha de un ejercicio de movilidad muestra la nota de movilidad y la de un ejercicio de fuerza muestra la nota de fuerza
+
+#### TST-F1-063 · negativo
+Dado la pregunta de condiciones
+Cuando la persona toca "Continuar" sin marcar nada
+Entonces el sistema le pide una respuesta y no avanza
+Y no se guarda nada
+
+#### TST-F1-064 · negativo
+Dado una persona que marcó "Ninguna"
+Cuando abre la ficha de un ejercicio de movilidad, la sesión de movilidad y el test de movilidad
+Entonces no ve ninguna nota de condiciones
+
+#### TST-F1-065 · borde
+Dado dos personas con el mismo perfil y el mismo historial, una con hiperlaxitud declarada y otra sin
+Cuando la app calcula la próxima carga sugerida, los topes y los ejercicios propuestos
+Entonces los resultados son idénticos para las dos
+
+#### TST-F1-066 · borde
+Dado una persona con el perfil listo de la versión anterior
+Cuando abre la app después de actualizar
+Entonces ve la pregunta de condiciones antes que su plan y ninguna otra pregunta
+Y al responderla y confirmar el resumen ve su plan con todos sus datos anteriores
+
+### REQ-F1-19 · Horario de entrenamiento · Should
+
+EL SISTEMA DEBE ofrecer en el inicio una pregunta opcional con la hora a la que la persona quiere entrenar (de 00:00 a 23:59, en horas y minutos), que se puede saltear con 1 toque (D115). MIENTRAS haya un horario guardado, EL SISTEMA DEBE mostrarlo en Tu plan junto a la sesión de hoy. La persona puede cambiarlo o quitarlo desde Preferencias. EL SISTEMA NO DEBE enviar recordatorios ni notificaciones por el horario `[SUPUESTO: una sola hora para todos los días y sin recordatorios]`.
+
+#### TST-F1-067 · feliz
+Dado la pregunta de horario
+Cuando la persona elige 18:30 y toca "Continuar"
+Entonces el perfil guarda 18:30
+Y Tu plan muestra "Tu horario: 18:30" junto a la sesión de hoy
+
+#### TST-F1-068 · negativo
+Dado la pregunta de horario
+Cuando llega un valor que no es una hora (25:00, 18:75, "tarde" o vacío con "Continuar")
+Entonces el sistema lo rechaza con un mensaje que dice el formato y no guarda nada
+
+#### TST-F1-070 · borde
+Dado la pregunta de horario
+Cuando la persona toca "Saltear"
+Entonces pasa a la pregunta siguiente con 1 toque, el perfil queda sin horario y Tu plan no muestra ningún horario
+Y al quitar desde Preferencias un horario guardado, Tu plan deja de mostrarlo
+
+## Textos de condiciones (D114)
+
+`[SUPUESTO]` Escritos sin un profesional; los revisa el profesional de la salud antes del lanzamiento público (PAR-45). Viven en `src/catalogo/condiciones.ts`.
+
+- Pregunta: **¿Tenés alguna de estas condiciones?** Debajo: *No es un diagnóstico. Si no estás seguro, elegí "Ninguna": lo podés cambiar después en Mi perfil.*
+- Opción **Hiperlaxitud**, con el detalle: *Tus articulaciones se mueven más de lo habitual; por ejemplo, los codos o las rodillas se te van hacia atrás al estirarlos.*
+- Nota de movilidad: *Declaraste hiperlaxitud: no busques llegar más lejos. Quedate en un rango cómodo y sostenelo con control.*
+- Nota de fuerza: *Declaraste hiperlaxitud: al final del movimiento, no trabes los codos ni las rodillas hacia atrás.*
+
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 
 | Riesgo | Cómo pasa | Qué lo frena |
@@ -499,6 +590,8 @@ Entonces la app rechaza el archivo entero y no cambia ningún dato
 | Lastima | Un menor miente la edad. | No se puede verificar. Las reglas siguen siendo conservadoras para todos. |
 | Lastima | Alguien con modo prudente confirma un visto bueno que no tiene. | Confirmación explícita con aviso y fecha guardada; no se puede verificar. |
 | Pierde datos | Cerrar a mitad del inicio. | REQ-F1-06. |
+| Pierde datos | La actualización que separa codo y muñeca falla a mitad. | REQ-F1-17 y REQ-F9-06: la actualización es todo o nada. |
+| Lastima | Las notas de hiperlaxitud se leen como una indicación médica, o alguien sin hiperlaxitud las sigue. | REQ-F1-18: solo textos prudentes, sin cambiar cargas; los revisa el profesional (PAR-45). |
 | Filtra datos | Zonas sensibles y cuestionario de aptitud son datos de salud. | REQ-F1-09; sin cuentas ni servidor. |
 | Filtra datos | Otra persona usa el mismo celular y ve el perfil. | Fuera de alcance del MVP (sin bloqueo con clave); se depende del bloqueo del celular. |
 

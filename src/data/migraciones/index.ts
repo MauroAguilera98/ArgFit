@@ -1,9 +1,9 @@
-// REQ-F9-06 · TST-F9-013 · TST-F9-014 · TST-F9-015 · TASK-D2-06
+// REQ-F9-06 · TST-F9-013 · TST-F9-014 · TST-F9-015 · TASK-D2-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-060 · TST-F1-066 · TASK-F1-08
 // Migraciones del esquema (DES-D2-05). Cada versión nueva suma su `migrarAeN` pura y su fixture `fixtures/e<N>.json`.
 import Dexie, { type Transaction } from "dexie";
 
 /** Esquema vigente. Subirlo exige: su `migrarAeN` en `MIGRACIONES`, su `db.version(N)` en `db.ts` y su fixture. */
-export const ESQUEMA_ACTUAL = 1;
+export const ESQUEMA_ACTUAL = 2;
 
 /**
  * Datos de un archivo exportado: una lista de filas por tabla, con la forma de **esa** versión del esquema.
@@ -23,8 +23,149 @@ export type ArchivoDatos = {
 /** `migrarAeN`: datos de la versión N−1 → datos de la versión N. Pura: sin Dexie, sin reloj, sin tocar la entrada. */
 export type Migracion = (datos: DatosPorTabla) => DatosPorTabla;
 
+// ---------------------------------------------------------------------------------------------------------------
+// Migración 2 (DES-D2-08): codo y muñeca separadas (D113) y los campos nuevos del perfil (D114, D115).
+// ---------------------------------------------------------------------------------------------------------------
+
+/** La zona combinada del esquema 1. Mismo valor que `ZONA_CODO_MUNECA_ANTERIOR` (DES-F1-06); acá se escribe sin importar del dominio. */
+const CODO_Y_MUNECA = "codo y muñeca";
+const CODO_Y_MUNECA_SEPARADAS = ["codo", "muñeca"] as const;
+
+const esRegistro = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * Una lista de zonas con "codo y muñeca" en su lugar: "codo" y "muñeca" en esa misma posición, sin repetir (si alguna ya
+ * estaba, queda la primera). Sin la zona combinada devuelve la misma lista: no cambia nada más.
+ */
+function separarZonas(lista: unknown): unknown {
+  if (!Array.isArray(lista) || !lista.includes(CODO_Y_MUNECA)) return lista;
+  const salida: unknown[] = [];
+  for (const z of lista) {
+    for (const parte of z === CODO_Y_MUNECA ? CODO_Y_MUNECA_SEPARADAS : [z]) {
+      if (!salida.includes(parte)) salida.push(parte);
+    }
+  }
+  return salida;
+}
+
+/**
+ * Un chequeo de zonas `{ zona: dolor }` con la combinada reemplazada por las dos, en el mismo orden y con su mismo dolor.
+ * Si una de las dos ya estaba, queda el dolor mayor (por prudencia, como `chequeoDeSesiones`). Sin la combinada, el mismo objeto.
+ */
+function separarChequeoMapa(chequeo: unknown): unknown {
+  if (!esRegistro(chequeo) || !Object.hasOwn(chequeo, CODO_Y_MUNECA)) return chequeo;
+  const salida: Record<string, unknown> = {};
+  const poner = (zona: string, valor: unknown) => {
+    const previo = salida[zona];
+    salida[zona] =
+      typeof previo === "number" && typeof valor === "number" ? Math.max(previo, valor) : (previo ?? valor);
+  };
+  for (const [zona, valor] of Object.entries(chequeo)) {
+    if (zona === CODO_Y_MUNECA) for (const parte of CODO_Y_MUNECA_SEPARADAS) poner(parte, valor);
+    else poner(zona, valor);
+  }
+  return salida;
+}
+
+/**
+ * El chequeo de una sesión: `zona:dolor` por cada zona (`chequeoComoTexto`). La combinada pasa a `codo:dolor` y
+ * `muñeca:dolor` en su lugar; si una ya estaba, queda una sola con el dolor mayor. Sin la combinada, la misma lista.
+ */
+function separarChequeoTexto(chequeo: unknown): unknown {
+  if (!Array.isArray(chequeo) || !chequeo.some((t) => typeof t === "string" && t.split(":")[0] === CODO_Y_MUNECA)) {
+    return chequeo;
+  }
+  const salida: unknown[] = [];
+  const posicion = new Map<string, number>();
+  const poner = (zona: string, dolor: string) => {
+    const i = posicion.get(zona);
+    if (i === undefined) {
+      posicion.set(zona, salida.length);
+      salida.push(`${zona}:${dolor}`);
+      return;
+    }
+    const previo = Number(String(salida[i]).split(":")[1]);
+    if (Number(dolor) > previo) salida[i] = `${zona}:${dolor}`;
+  };
+  for (const t of chequeo) {
+    const partes = typeof t === "string" ? t.split(":") : [];
+    const [zona, dolor] = partes;
+    if (partes.length !== 2 || zona === undefined || dolor === undefined) {
+      salida.push(t); // otro texto: se deja como estaba (la importación lo rechaza con su validador)
+      continue;
+    }
+    if (zona === CODO_Y_MUNECA) for (const parte of CODO_Y_MUNECA_SEPARADAS) poner(parte, dolor);
+    else poner(zona, dolor);
+  }
+  return salida;
+}
+
+/** Aplica `f` a cada fila objeto de la tabla; si ninguna cambia, devuelve la misma lista (el upgrade no la reescribe). */
+function mapearFilas(filas: unknown[], f: (fila: Record<string, unknown>) => Record<string, unknown>): unknown[] {
+  let cambio = false;
+  const salida = filas.map((fila) => {
+    if (!esRegistro(fila)) return fila;
+    const nueva = f(fila);
+    if (nueva !== fila) cambio = true;
+    return nueva;
+  });
+  return cambio ? salida : filas;
+}
+
+/** Copia la fila con `campo` cambiado solo si el valor es otro; si no, la misma fila. */
+const conCampo = (fila: Record<string, unknown>, campo: string, valor: unknown): Record<string, unknown> =>
+  fila[campo] === valor ? fila : { ...fila, [campo]: valor };
+
+/**
+ * `migrarAe2` (DES-D2-08), pura: datos del esquema 1 → esquema 2. Separa "codo y muñeca" en el perfil, los ejercicios
+ * propios, el chequeo de cada sesión y el del día de descanso; deja `series.zonaDolor` y `confirmaciones.zona` como están
+ * (las lee `zonasDe`); suma al perfil `condiciones: []` y `horaEntrenamiento: ""` si faltan, sin perder ningún otro campo;
+ * marca "horario" como respondida si ya estaba "dias" y pone `meta.esquema` en 2. No toca la entrada ni cambia la
+ * cantidad de filas, y aplicada otra vez no cambia nada.
+ */
+export const migrarAe2: Migracion = (datos) => {
+  const salida: DatosPorTabla = { ...datos };
+  const { perfil, ejerciciosPropios, sesiones, meta } = datos;
+  if (perfil !== undefined) {
+    salida.perfil = mapearFilas(perfil, (p) => {
+      let nuevo = conCampo(p, "zonasSensibles", separarZonas(p.zonasSensibles));
+      if (!Object.hasOwn(nuevo, "condiciones")) nuevo = { ...nuevo, condiciones: [] };
+      if (!Object.hasOwn(nuevo, "horaEntrenamiento")) nuevo = { ...nuevo, horaEntrenamiento: "" };
+      return nuevo;
+    });
+  }
+  if (ejerciciosPropios !== undefined) {
+    salida.ejerciciosPropios = mapearFilas(ejerciciosPropios, (e) =>
+      conCampo(e, "zonasCargaAlta", separarZonas(e.zonasCargaAlta)),
+    );
+  }
+  if (sesiones !== undefined) {
+    salida.sesiones = mapearFilas(sesiones, (s) => conCampo(s, "chequeoZonas", separarChequeoTexto(s.chequeoZonas)));
+  }
+  if (meta !== undefined) {
+    const nueva = mapearFilas(meta, (f) => {
+      if (f.clave === "esquema") return conCampo(f, "valor", 2);
+      if (f.clave === "chequeoDescanso" && esRegistro(f.valor)) {
+        const chequeo = separarChequeoMapa(f.valor.chequeo);
+        return chequeo === f.valor.chequeo ? f : { ...f, valor: { ...f.valor, chequeo } };
+      }
+      if (f.clave === "inicio" && esRegistro(f.valor) && Array.isArray(f.valor.respondidas)) {
+        const r: unknown[] = f.valor.respondidas;
+        return r.includes("dias") && !r.includes("horario")
+          ? { ...f, valor: { ...f.valor, respondidas: [...r, "horario"] } }
+          : f;
+      }
+      return f;
+    });
+    const conEsquema = nueva.some((f) => esRegistro(f) && f.clave === "esquema");
+    salida.meta = conEsquema ? nueva : [...nueva, { clave: "esquema", valor: 2 }];
+  }
+  return salida;
+};
+
 /** `MIGRACIONES[N]` lleva de N−1 a N. La versión 1 es el punto de partida: no tiene migración. */
-export const MIGRACIONES: Readonly<Record<number, Migracion>> = {};
+export const MIGRACIONES: Readonly<Record<number, Migracion>> = { 2: migrarAe2 };
 
 /** Encadena las migraciones de `desde` a `hasta` (la importación y el upgrade usan esta misma cadena). */
 export function migrarHasta(

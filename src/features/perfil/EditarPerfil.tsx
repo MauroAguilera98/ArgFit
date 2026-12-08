@@ -1,4 +1,4 @@
-// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05
+// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05
 // Editar el perfil después del inicio (DES-F1-04): cada dato se cambia con las mismas reglas del cuestionario, sacar una
 // zona pide una confirmación que dice qué ejercicios vuelven a proponerse, y unidades kg o lb cambia solo `perfil.unidades`.
 // Acá también viven el visto bueno médico y volver a responder la aptitud (REQ-F1-04). La UI muestra y pide; las reglas están
@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { nombreDe, ZONAS_CARGA } from "../../catalogo/biblioteca";
+import { CONDICIONES } from "../../catalogo/condiciones";
 import { diasRecomendados } from "../../domain/plan";
 import { modoPrudenteActivo } from "../../domain/progresion/zonas";
 import {
@@ -13,6 +14,7 @@ import {
   EQUIPOS_EN_CASA,
   MENSAJE_EDAD,
   MENSAJE_ERROR_GUARDAR,
+  MENSAJE_HORARIO,
   NIVELES,
   OBJETIVOS,
   type RespuestaPerfil,
@@ -51,9 +53,11 @@ type Campo =
   | "lugar"
   | "equipo"
   | "dias"
+  | "horario"
   | "minutos"
   | "sentado"
   | "zonas"
+  | "condiciones"
   | "sexo"
   | "unidades";
 
@@ -103,9 +107,11 @@ const ETIQUETA: Record<Campo, string> = {
   lugar: "Lugar",
   equipo: "Equipo en casa",
   dias: "Días por semana",
+  horario: "Horario de entrenamiento",
   minutos: "Minutos por sesión",
   sentado: "Trabajo sentado",
   zonas: "Zonas sensibles",
+  condiciones: "Condiciones",
   sexo: "Sexo",
   unidades: "Unidades",
 };
@@ -126,6 +132,13 @@ function valorTexto(p: Perfil, c: Campo): string {
       return p.seriesAproximacion === true ? "Sí" : "No";
     case "zonas":
       return p.zonasSensibles.length === 0 ? "—" : p.zonasSensibles.join(", ");
+    case "horario":
+      return p.horaEntrenamiento === "" ? "Sin horario" : p.horaEntrenamiento;
+    case "condiciones":
+      if (p.condiciones.length === 0) return "—";
+      return p.condiciones.includes(ZONA_NINGUNA)
+        ? "Ninguna"
+        : p.condiciones.map((c) => CONDICIONES.find((x) => x.id === c)?.nombre ?? c).join(", ");
     case "sexo":
       return p.sexo === "" ? "Sin cargar" : p.sexo;
     default:
@@ -139,6 +152,7 @@ function actual(p: Perfil, c: Campo): string {
   if (c === "sentado") return p.trabajoSentado ? "si" : "no";
   if (c === "seriesAproximacion") return p.seriesAproximacion === true ? "si" : "no";
   if (c === "edad") return String(p.edad);
+  if (c === "horario") return p.horaEntrenamiento;
   return typeof p[c as keyof Perfil] === "string" ? (p[c as keyof Perfil] as string) : "";
 }
 
@@ -187,9 +201,11 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
     "lugar",
     ...(perfil.lugar === "casa" ? (["equipo"] as const) : []),
     "dias",
+    "horario",
     "minutos",
     "sentado",
     "zonas",
+    "condiciones",
     "sexo",
     "unidades",
   ];
@@ -222,7 +238,9 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
         ? [...perfil.equipo]
         : c === "zonas"
           ? perfil.zonasSensibles.filter((z) => z !== ZONA_NINGUNA)
-          : [],
+          : c === "condiciones"
+            ? perfil.condiciones.filter((x) => x !== ZONA_NINGUNA)
+            : [],
     );
   }
 
@@ -233,6 +251,22 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
       const r = validarEdad(elegido);
       if (r.tipo !== "ok") return setError(MENSAJE_EDAD);
       return void correr(() => servicios.guardarEdad(r.edad), "Edad actualizada.");
+    }
+    if (editando === "horario") {
+      // Sin hora, "Guardar" pide el formato; para quitar el horario está "Quitar horario" (REQ-F1-19).
+      const resp: RespuestaPerfil = { campo: "horario", valor: elegido };
+      if (elegido === "" || validarRespuesta(resp) !== null) return setError(MENSAJE_HORARIO);
+      return void correr(() => servicios.responder(resp), "Horario actualizado.");
+    }
+    if (editando === "condiciones") {
+      // Como zonas: sin ninguna marcada queda "Ninguna". No cambia cargas ni ejercicios (REQ-F1-18).
+      const resp: RespuestaPerfil = {
+        campo: "condiciones",
+        valor: multiples.length === 0 ? [ZONA_NINGUNA] : multiples,
+      };
+      const motivo = validarRespuesta(resp);
+      if (motivo !== null) return setError(motivo);
+      return void correr(() => servicios.responder(resp), "Condiciones actualizadas.");
     }
     if (editando === "equipo" || editando === "zonas") {
       const valor = editando === "zonas" && multiples.length === 0 ? [ZONA_NINGUNA] : multiples;
@@ -323,6 +357,36 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
                     />
                   </label>
                 )}
+                {c === "horario" && (
+                  <label style={{ display: "block", margin: "8px 0" }}>
+                    Hora (HH:MM)
+                    <input
+                      type="time"
+                      style={{ ...campo, display: "block" }}
+                      value={elegido}
+                      onChange={(ev) => setElegido(ev.target.value)}
+                    />
+                  </label>
+                )}
+                {c === "condiciones" && (
+                  <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
+                    <legend>{ETIQUETA[c]}</legend>
+                    {CONDICIONES.map((o) => (
+                      <label key={o.id} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
+                        <input
+                          type="checkbox"
+                          style={{ width: 24, height: 24 }}
+                          checked={multiples.includes(o.id)}
+                          onChange={() =>
+                            setMultiples((m) => (m.includes(o.id) ? m.filter((x) => x !== o.id) : [...m, o.id]))
+                          }
+                        />
+                        {o.nombre}
+                      </label>
+                    ))}
+                    <p>Sin ninguna marcada, queda "Ninguna".</p>
+                  </fieldset>
+                )}
                 {opciones !== null && (
                   <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
                     <legend>{ETIQUETA[c]}</legend>
@@ -371,6 +435,20 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
                 <button className="primario" type="button" style={boton} disabled={ocupado} onClick={guardar}>
                   Guardar
                 </button>{" "}
+                {c === "horario" && perfil.horaEntrenamiento !== "" && (
+                  <>
+                    <button
+                      type="button"
+                      style={boton}
+                      disabled={ocupado}
+                      onClick={() =>
+                        void correr(() => servicios.responder({ campo: "horario", valor: "" }), "Horario quitado.")
+                      }
+                    >
+                      Quitar horario
+                    </button>{" "}
+                  </>
+                )}
                 <button type="button" style={boton} onClick={() => setEditando(null)}>
                   Cancelar
                 </button>

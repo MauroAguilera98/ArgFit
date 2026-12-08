@@ -1,8 +1,8 @@
-// REQ-F2-02 · REQ-F2-03 · REQ-F6-04 · TST-F2-003 · TST-F2-004 · TST-F2-005 · TST-F2-006 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05
+// REQ-F2-02 · REQ-F2-03 · REQ-F6-04 · TST-F2-003 · TST-F2-004 · TST-F2-005 · TST-F2-006 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · REQ-F1-17 · TST-F1-061 · TASK-F1-08
 // `disponible` y `alternativaPara` (DES-F2-02). Funciones puras: el mismo filtro lo usan el armador, las alternativas y
 // las recomendaciones.
 import { ALTERNATIVAS_PAR43, BIBLIOTECA } from "../catalogo/biblioteca";
-import { proponibles } from "./progresion/zonas";
+import { proponibles, zonasDe } from "./progresion/zonas";
 import type { Ejercicio, NivelEjercicio, Perfil } from "./tipos";
 
 export type PerfilDisponible = Pick<Perfil, "lugar" | "equipo">;
@@ -66,11 +66,13 @@ export function alternativaPara(
   zonaDolor?: string | null,
   biblioteca: readonly Ejercicio[] = BIBLIOTECA,
 ): Ejercicio | null {
-  const evitar = zonaDolor === undefined || zonaDolor === null ? [...zonas] : [...new Set([...zonas, zonaDolor])];
+  // Una zona de dolor guardada antes de D113 ("codo y muñeca") cuenta para las dos zonas (REQ-F1-17, `zonasDe`).
+  const delDolor = zonaDolor === undefined || zonaDolor === null ? [] : zonasDe(zonaDolor);
+  const evitar = [...new Set([...zonas, ...delDolor])];
   const ordenZonas = [
-    ...(zonaDolor === undefined || zonaDolor === null ? [] : [zonaDolor]),
-    ...ejercicio.cargaAltaPara.filter((z) => z !== zonaDolor),
-    ...Object.keys(ejercicio.alternativas).filter((z) => z !== zonaDolor && !ejercicio.cargaAltaPara.includes(z)),
+    ...delDolor,
+    ...ejercicio.cargaAltaPara.filter((z) => !delDolor.includes(z)),
+    ...Object.keys(ejercicio.alternativas).filter((z) => !delDolor.includes(z) && !ejercicio.cargaAltaPara.includes(z)),
   ];
   const posibles = proponibles(
     disponiblesPara(biblioteca, perfil).filter((e) => e.id !== ejercicio.id),
@@ -80,7 +82,7 @@ export function alternativaPara(
   const porId = new Map(posibles.map((e) => [e.id, e]));
   for (const z of ordenZonas) {
     // Una zona del dolor que el ejercicio no declara usa la lista de PAR-43 de esa zona.
-    const lista = ejercicio.alternativas[z] ?? (z === zonaDolor ? ALTERNATIVAS_PAR43[z] : undefined) ?? [];
+    const lista = ejercicio.alternativas[z] ?? (delDolor.includes(z) ? ALTERNATIVAS_PAR43[z] : undefined) ?? [];
     for (const id of lista) {
       const e = porId.get(id);
       if (e !== undefined) return e;

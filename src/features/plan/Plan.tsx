@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · TASK-D4-42 · DES-D4-30 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05
+// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · TASK-D4-42 · DES-D4-30 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
 import { type ReactNode, useMemo, useState } from "react";
@@ -72,6 +72,8 @@ export type DatosPlan = {
   diasHechos?: readonly DiaLogico[];
   /** REQ-F4-18 (D71): los días lógicos de esta semana con una sesión de movilidad o postura terminada. */
   diasMovilidadHechos?: readonly DiaLogico[];
+  /** REQ-F1-19 (D115): el horario de entrenamiento, `"HH:MM"`; vacío o ausente, sin horario. */
+  horario?: string;
 };
 
 export type ServiciosPlan = {
@@ -312,6 +314,7 @@ function Hoy({ datos }: Pick<Props, "datos">) {
     ahora,
     propios = [],
     sesionDeHoy: estadoHoy = null,
+    horario = "",
   } = datos;
   const hoy = vigente === null ? null : sesionDeHoy(ahora, vigente.plan);
   const calentamiento = useMemo(
@@ -406,6 +409,7 @@ function Hoy({ datos }: Pick<Props, "datos">) {
         <strong>{duracion} min</strong> · {sesion.ejercicios.length}{" "}
         {sesion.ejercicios.length === 1 ? "ejercicio" : "ejercicios"}
       </p>
+      {horario !== "" && <p className="sesion-horario">Tu horario: {horario}</p>}
       {estadoHoy === "terminada" ? (
         <p role="status">Ya terminaste la sesión de hoy.</p>
       ) : (

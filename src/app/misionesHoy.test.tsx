@@ -1,4 +1,4 @@
-// REQ-F8-01 · REQ-F8-02 · TST-F8-003 · TST-F8-005 · TASK-F8-01
+// REQ-F8-01 · REQ-F8-02 · TST-F8-003 · TST-F8-005 · TASK-F8-01 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -30,6 +30,8 @@ const perfil = (): Perfil => ({
   minutosPorSesion: 60,
   trabajoSentado: false,
   zonasSensibles: ["ninguna"],
+  condiciones: ["ninguna"],
+  horaEntrenamiento: "",
   sexo: "hombre",
   unidades: "kg",
 });

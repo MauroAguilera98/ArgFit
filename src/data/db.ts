@@ -1,8 +1,9 @@
-// REQ-F8-08 · REQ-F9-06 · TST-F8-019 · TST-F8-020 · TST-F9-014 · TASK-D2-01 · TASK-D2-03
-// Esquema de IndexedDB, versión 1 (DES-D2-01). Todas las tablas, con la clave y los índices del diseño.
+// REQ-F8-08 · REQ-F9-06 · TST-F8-019 · TST-F8-020 · TST-F9-014 · TASK-D2-01 · TASK-D2-03 · REQ-F1-17 · TST-F1-059 · TST-F1-060 · TASK-F1-08
+// Esquema de IndexedDB (DES-D2-01). Todas las tablas, con la clave y los índices del diseño. La versión 2 (DES-D2-08)
+// declara las mismas tablas, claves e índices y corre `migrarAe2`.
 import Dexie, { type Table } from "dexie";
 import type { FilasPorTabla, NombreTabla } from "../domain/tipos";
-import { ESQUEMA_ACTUAL } from "./migraciones";
+import { ESQUEMA_ACTUAL, migrarAe2, migrarDentroDelUpgrade } from "./migraciones";
 
 export const NOMBRE_BASE = "argfit";
 
@@ -63,7 +64,13 @@ export class ArgFitDb extends Dexie {
     super(nombre);
     // Cada versión nueva suma acá su `this.version(N).stores(…).upgrade(…)` con su `migrarAeN` (DES-D2-05).
     this.version(1).stores({ ...ESQUEMA_V1 });
-    // Base nueva: esquema 1 y generación 0 (la generación sube al importar o borrar todo, DES-D2-03).
+    // Versión 2 (DES-D2-08): mismo esquema de tablas; el upgrade separa codo y muñeca y suma los campos nuevos del perfil.
+    // Corre dentro de la transacción `versionchange`: si falla, la base queda en la versión 1, intacta (REQ-F9-06).
+    this.version(2)
+      .stores({ ...ESQUEMA_V1 })
+      .upgrade((tx) => migrarDentroDelUpgrade(tx, migrarAe2));
+    // Base nueva: esquema actual y generación 0 (la generación sube al importar o borrar todo, DES-D2-03). Dexie no corre
+    // los upgrades al crear una base: nace directo con la última versión.
     this.on("populate", (tx) => {
       tx.table("meta").bulkAdd([
         { clave: "esquema", valor: ESQUEMA_ACTUAL },

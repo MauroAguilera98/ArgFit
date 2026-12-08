@@ -1,4 +1,4 @@
-// REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03
+// REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -54,6 +54,8 @@ const perfil = (): Perfil => ({
   minutosPorSesion: 60,
   trabajoSentado: false,
   zonasSensibles: ["ninguna"],
+  condiciones: ["ninguna"],
+  horaEntrenamiento: "",
   sexo: "hombre",
   unidades: "kg",
 });

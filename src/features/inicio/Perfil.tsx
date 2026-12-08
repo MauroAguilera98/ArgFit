@@ -1,15 +1,17 @@
-// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TASK-F1-05 · DES-D4-16 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · DES-F1-05
+// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TASK-F1-05 · DES-D4-16 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · DES-F1-05
 // Cuestionario de perfil: una pregunta por pantalla (DES-F1-02, DES-D4-16). Arriba "N de M" y la barra de progreso; las
 // opciones son tarjetas con un radio (una opción) o una casilla (varias). Elegir no guarda: "Continuar" guarda y avanza.
 // Retoma en la primera pregunta sin responder, con las respuestas ya dadas elegidas.
 import { useEffect, useRef, useState } from "react";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
+import { AYUDA_CONDICIONES, CONDICIONES, PREGUNTA_CONDICIONES } from "../../catalogo/condiciones";
 import {
   admiteAproximacion,
   type CampoPerfil,
   camposDelPerfil,
   EQUIPOS_EN_CASA,
   MENSAJE_ERROR_GUARDAR,
+  MENSAJE_HORARIO,
   NIVELES,
   OBJETIVOS,
   primeraSinResponder,
@@ -20,7 +22,7 @@ import {
 } from "../../domain/puedeEntrenar";
 import type { Perfil as PerfilGuardado } from "../../domain/tipos";
 import { IconoTilde } from "../../ui/Iconos";
-import { boton, pantalla } from "../estilos";
+import { boton, campo as estiloCampo, pantalla } from "../estilos";
 
 type Props = {
   perfil: PerfilGuardado;
@@ -118,9 +120,9 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
     setError(null);
   }
 
-  async function enviar(r: RespuestaPerfil | null) {
+  async function enviar(r: RespuestaPerfil | null, sinElegir: string = MENSAJE_ELEGIR) {
     if (ocupado) return;
-    const motivo = r === null ? MENSAJE_ELEGIR : validarRespuesta(r);
+    const motivo = r === null ? sinElegir : validarRespuesta(r);
     if (r === null || motivo !== null) {
       setError(motivo);
       refGrupo.current?.focus();
@@ -149,15 +151,19 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
     }
   }
 
-  /** Un grupo de tarjetas con su título como leyenda; el foco va al grupo si falta elegir. */
-  const grupo = (titulo: string, tarjetas: React.ReactNode) => (
+  /** Un grupo con su título como leyenda (y una ayuda debajo, si la hay); el foco va al grupo si falta elegir. */
+  const conTitulo = (titulo: string, contenido: React.ReactNode, ayuda?: string) => (
     <fieldset ref={refGrupo} tabIndex={-1} style={{ border: "none", padding: 0, margin: 0 }}>
       <legend>
         <h1 style={{ fontSize: "1.4rem" }}>{titulo}</h1>
       </legend>
-      <ul className="opciones-tipo opciones-eleccion">{tarjetas}</ul>
+      {ayuda !== undefined && <p>{ayuda}</p>}
+      {contenido}
     </fieldset>
   );
+  /** Un grupo de tarjetas con su título como leyenda. */
+  const grupo = (titulo: string, tarjetas: React.ReactNode, ayuda?: string) =>
+    conTitulo(titulo, <ul className="opciones-tipo opciones-eleccion">{tarjetas}</ul>, ayuda);
 
   /** Pregunta de una opción: tarjetas con radio. Devuelve el cuerpo y la respuesta que guardaría "Continuar". */
   function unica<V>(
@@ -186,6 +192,8 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
 
   let cuerpo: React.ReactNode;
   let respuesta: RespuestaPerfil | null = null;
+  /** Lo que se pide al tocar "Continuar" sin elegir (en el horario, el formato: TST-F1-068). */
+  let sinElegir = MENSAJE_ELEGIR;
   switch (campo) {
     case "objetivo":
       [cuerpo, respuesta] = unica(
@@ -243,6 +251,35 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
         (valor) => ({ campo: "dias", valor }),
       );
       break;
+    case "horario": {
+      // REQ-F1-19 (D115): opcional. "Saltear" guarda sin horario con 1 toque; "Continuar" sin hora pide el formato.
+      const hora = elegido<string>(perfil.horaEntrenamiento, "");
+      respuesta = hora === "" ? null : { campo: "horario", valor: hora };
+      sinElegir = MENSAJE_HORARIO;
+      cuerpo = (
+        <>
+          {/* [SUPUESTO] Título y etiqueta de la pregunta: la spec fija el campo, no los textos. */}
+          {conTitulo(
+            "¿A qué hora querés entrenar?",
+            <label style={{ display: "block", margin: "8px 0" }}>
+              Hora (HH:MM)
+              <input
+                type="time"
+                style={{ ...estiloCampo, display: "block" }}
+                value={hora}
+                onChange={(ev) => elegir(ev.target.value)}
+              />
+            </label>,
+          )}
+          <p>
+            <button type="button" style={boton} onClick={() => void enviar({ campo: "horario", valor: "" })}>
+              Saltear
+            </button>
+          </p>
+        </>
+      );
+      break;
+    }
     case "minutos":
       [cuerpo, respuesta] = unica<30 | 45 | 60>(
         "¿Cuántos minutos por sesión?",
@@ -330,6 +367,41 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
       ]);
       break;
     }
+    case "condiciones": {
+      // REQ-F1-18 (D114): respuesta explícita, mismo patrón que zonas: casillas y "Ninguna" excluyente.
+      const lista = elegido<string[]>(perfil.condiciones, []);
+      const ninguna = lista.includes(ZONA_NINGUNA);
+      respuesta = { campo: "condiciones", valor: lista };
+      cuerpo = grupo(
+        PREGUNTA_CONDICIONES,
+        [
+          ...CONDICIONES.map((c) => (
+            <Tarjeta
+              key={c.id}
+              tipo="checkbox"
+              nombre="perfil-condiciones"
+              texto={c.nombre}
+              detalle={c.detalle}
+              elegida={!ninguna && lista.includes(c.id)}
+              alCambiar={() => {
+                const base = ninguna ? [] : lista;
+                elegir(base.includes(c.id) ? base.filter((x) => x !== c.id) : [...base, c.id]);
+              }}
+            />
+          )),
+          <Tarjeta
+            key={ZONA_NINGUNA}
+            tipo="checkbox"
+            nombre="perfil-condiciones"
+            texto="Ninguna"
+            elegida={ninguna}
+            alCambiar={() => elegir(ninguna ? [] : [ZONA_NINGUNA])}
+          />,
+        ],
+        AYUDA_CONDICIONES,
+      );
+      break;
+    }
     case "unidades": {
       const actual = elegido<"kg" | "lb">(perfil.unidades as "kg" | "lb", "kg");
       respuesta = { campo: "unidades", valor: actual };
@@ -395,7 +467,7 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
         <button type="button" style={boton} onClick={atras} disabled={primera}>
           Atrás
         </button>
-        <button className="primario" type="button" style={boton} onClick={() => void enviar(respuesta)}>
+        <button className="primario" type="button" style={boton} onClick={() => void enviar(respuesta, sinElegir)}>
           Continuar
         </button>
       </div>

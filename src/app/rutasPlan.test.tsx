@@ -1,16 +1,19 @@
-// REQ-F4-08 · REQ-F4-23 · TST-F4-020 · TASK-F4-03
+// REQ-F4-08 · REQ-F4-23 · TST-F4-020 · TASK-F4-03 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10
 // @vitest-environment jsdom
 // Los servicios reales del plan (glue), sin mocks, sobre una base aislada: aceptar una propuesta hace regir la rutina nueva.
 import "fake-indexeddb/auto";
-import { renderHook } from "@testing-library/react";
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
+import type { EstadoInicio } from "../data/inicio";
 import { leerRutinaVigente } from "../data/rutinas";
 import { diasPropuestos } from "../domain/dias";
 import type { Propuesta } from "../domain/recomendaciones";
 import type { DiaRutina } from "../domain/rutinaPropia";
+import { diaLogico } from "../domain/tiempo";
 import type { Perfil } from "../domain/tipos";
-import { useServiciosPlan } from "./rutasPlan";
+import { PlanRuta, useServiciosPlan } from "./rutasPlan";
 
 const perfil: Perfil = {
   id: "yo",
@@ -24,6 +27,8 @@ const perfil: Perfil = {
   minutosPorSesion: 60,
   trabajoSentado: false,
   zonasSensibles: ["ninguna"],
+  condiciones: ["ninguna"],
+  horaEntrenamiento: "",
   sexo: "hombre",
   unidades: "kg",
 };
@@ -42,6 +47,7 @@ beforeEach(async () => {
   vi.spyOn(Date, "now").mockImplementation(() => (reloj += 60_000));
 });
 afterEach(async () => {
+  cleanup();
   vi.restoreAllMocks();
   await cerrarBaseDePrueba(base);
 });
@@ -65,5 +71,46 @@ describe("aceptar propuestas del plan (REQ-F4-08)", () => {
     expect(vigente?.rutina.id).toBe("plantilla-T3a");
     expect(vigente?.plan.diasSemana).toHaveLength(3);
     expect(await base.db.plan.count()).toBe(3);
+  });
+});
+
+describe("'Tu horario' junto a la sesión de hoy (REQ-F1-19)", () => {
+  const estado = (horaEntrenamiento: string): EstadoInicio => ({
+    aviso: { version: "1", fecha: 1 },
+    perfil: { ...perfil, horaEntrenamiento },
+    aptitudes: [],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+  /** Un plan de 3 días que incluye el día de hoy (1 = lunes … 7 = domingo): hoy tiene la tarjeta de la sesión. */
+  async function conSesionHoy() {
+    const [a, m, d] = diaLogico(reloj + 3_600_000)
+      .split("-")
+      .map(Number);
+    const hoy = ((new Date(a ?? 0, (m ?? 1) - 1, d ?? 1).getDay() + 6) % 7) + 1;
+    const dias = [hoy, ((hoy + 1) % 7) + 1, ((hoy + 3) % 7) + 1].sort((x, y) => x - y);
+    const { result } = renderHook(() => useServiciosPlan(base, perfil, null, [], [], []));
+    await result.current.elegirPlantilla("T3a", dias);
+  }
+  const verPlan = async (hora: string) => {
+    const r = render(<PlanRuta base={base} estado={estado(hora)} avisos={null} />);
+    return { ...r, hoy: await screen.findByRole("region", { name: /Sesión de hoy/ }) };
+  };
+
+  it("TST-F1-067 con 18:30 guardado, Tu plan muestra 'Tu horario: 18:30' en la tarjeta de la sesión de hoy", async () => {
+    await conSesionHoy();
+    const { hoy } = await verPlan("18:30");
+    expect(hoy).toHaveTextContent("Tu horario: 18:30");
+    expect(screen.getAllByText(/Tu horario/)).toHaveLength(1);
+  });
+
+  it("TST-F1-070 sin horario (salteado o quitado desde Preferencias), Tu plan no muestra ningún horario", async () => {
+    await conSesionHoy();
+    const { hoy, unmount } = await verPlan("18:30");
+    expect(hoy).toHaveTextContent("Tu horario");
+    unmount();
+    const sin = await verPlan("");
+    expect(sin.hoy).toBeInTheDocument();
+    expect(screen.queryByText(/Tu horario/)).toBeNull();
   });
 });

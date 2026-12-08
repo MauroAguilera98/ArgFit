@@ -1,18 +1,20 @@
-// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-16 · TST-F1-057 · TASK-F1-07
+// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
 import { ZONAS_MOVILIDAD } from "../domain/atributos";
 import { CONFIRMACION_CALENTAMIENTO_ACEPTADO, CONFIRMACION_CALENTAMIENTO_RECHAZADO } from "../domain/calentamiento";
 import { esIdMision } from "../domain/misiones";
-import { ZONA_OTRA } from "../domain/progresion/zonas";
+import { ZONA_CODO_MUNECA_ANTERIOR, ZONA_OTRA } from "../domain/progresion/zonas";
 import {
   admiteAproximacion,
   CAMPOS_PERFIL,
   EQUIPOS_EN_CASA,
+  HORA_ENTRENAMIENTO,
   NIVELES,
   OBJETIVOS,
   SEXOS,
+  validarRespuesta,
   ZONA_NINGUNA,
 } from "../domain/puedeEntrenar";
 import { reconstruirPuntajes } from "../domain/puntajes";
@@ -110,8 +112,8 @@ const planificado = objeto({ ejercicioId: texto, series: entero, repsMin: entero
 
 type Campos<T> = { [K in keyof T]-?: P };
 
-/** Forma de cada tabla del esquema 1 (DES-D2-01). Un campo nuevo en `tipos.ts` obliga a declararlo acá. */
-const FORMA_V1: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
+/** Forma de cada tabla del esquema actual (DES-D2-01, DES-D2-08). Un campo nuevo en `tipos.ts` obliga a declararlo acá. */
+const FORMA_V2: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
   meta: { clave: texto, valor: libre },
   perfil: {
     id: uno("yo"),
@@ -125,6 +127,8 @@ const FORMA_V1: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     minutosPorSesion: numero,
     trabajoSentado: booleano,
     zonasSensibles: listaDe(texto),
+    condiciones: listaDe(texto),
+    horaEntrenamiento: texto,
     sexo: texto,
     unidades: uno("kg", "lb"),
     // Opcional (DES-F1-05); su valor lo controla la validación de rangos del perfil, con el nivel al lado.
@@ -231,6 +235,13 @@ const FORMA_V1: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
   pausas: { id: texto, semanaDesde: texto, semanaHasta: texto, motivo: texto, terminoAntes: booleano },
 };
 
+/**
+ * Forma del esquema 1: la del actual sin los dos campos que suma la migración 2 al perfil (D114, D115). El resto de las
+ * tablas no cambió de forma (DES-D2-08).
+ */
+const { condiciones: _condiciones, horaEntrenamiento: _hora, ...PERFIL_V1 } = FORMA_V2.perfil;
+const FORMA_V1: { [T in NombreTabla]: Record<string, P> } = { ...FORMA_V2, perfil: PERFIL_V1 };
+
 /** Clave primaria de cada tabla (DES-D2-01). */
 const CLAVE: { [T in NombreTabla]: string } = {
   meta: "clave",
@@ -259,8 +270,8 @@ const idDeFila = (tabla: NombreTabla, fila: Record<string, unknown>): string => 
   return typeof k === "string" ? k : "?";
 };
 
-/** Forma de todas las tablas del esquema 1: todas presentes, ninguna de más, y cada fila con sus campos y tipos. */
-export const validarFormaV1: Validador = (datos) => {
+/** Forma de todas las tablas: todas presentes, ninguna de más, y cada fila con sus campos y tipos. */
+function validarForma(datos: DatosPorTabla, formas: { [T in NombreTabla]: Record<string, P> }): void {
   for (const nombre of Object.keys(datos)) {
     if (!(NOMBRES_TABLAS as readonly string[]).includes(nombre))
       throw new ErrorImportacion("ARGFIT-D2-FORMA", { tabla: nombre });
@@ -268,7 +279,7 @@ export const validarFormaV1: Validador = (datos) => {
   for (const tabla of NOMBRES_TABLAS) {
     const filas = datos[tabla];
     if (!Array.isArray(filas)) throw new ErrorImportacion("ARGFIT-D2-ARCHIVO", { tabla });
-    const forma: Record<string, P> = FORMA_V1[tabla];
+    const forma: Record<string, P> = formas[tabla];
     for (const fila of filas) {
       if (!esObjeto(fila)) throw new ErrorImportacion("ARGFIT-D2-FORMA", { tabla });
       for (const [campo, p] of Object.entries(forma)) {
@@ -276,7 +287,12 @@ export const validarFormaV1: Validador = (datos) => {
       }
     }
   }
-};
+}
+
+/** Forma del esquema 1. */
+export const validarFormaV1: Validador = (datos) => validarForma(datos, FORMA_V1);
+/** Forma del esquema 2 (el actual). */
+export const validarFormaV2: Validador = (datos) => validarForma(datos, FORMA_V2);
 
 const entre = (v: unknown, min: number, max: number) => typeof v === "number" && v >= min && v <= max;
 
@@ -290,7 +306,27 @@ const enteroEntre = (v: unknown, min: number, max: number) => Number.isInteger(v
  * minutos, series, repeticiones y descanso de abajo son topes de sensatez, no valores de negocio: lo que ninguna pantalla
  * de la app puede producir se rechaza.
  */
-const esZona = (z: string): boolean => (ZONAS_CARGA as readonly string[]).includes(z);
+/** Versión del esquema que se valida: cambia el vocabulario de las zonas y los campos del perfil (DES-D2-08). */
+type VersionEsquema = 1 | 2;
+
+/** Las 7 zonas del esquema 1, con la combinada (antes de D113). */
+const ZONAS_V1: readonly string[] = [
+  "lumbar",
+  "cervical",
+  "hombro",
+  ZONA_CODO_MUNECA_ANTERIOR,
+  "cadera",
+  "rodilla",
+  "tobillo",
+];
+const zonasDe = (version: VersionEsquema): readonly string[] => (version === 1 ? ZONAS_V1 : ZONAS_CARGA);
+const esZonaDe = (version: VersionEsquema) => (z: string) => zonasDe(version).includes(z);
+/**
+ * Zona de un hecho de una sola zona (`series.zonaDolor`, `confirmaciones.zona`): en el esquema 2 también vale la combinada
+ * anterior, que esos hechos conservan (DES-D2-08) y lee `zonasDe` del dominio.
+ */
+const esZonaDeHecho = (version: VersionEsquema) => (z: string) =>
+  esZonaDe(version)(z) || (version === 2 && z === ZONA_CODO_MUNECA_ANTERIOR);
 
 const zonasDeCalentamientoValidas = (zonas: readonly string[]): boolean =>
   zonas.length > 0 &&
@@ -298,7 +334,7 @@ const zonasDeCalentamientoValidas = (zonas: readonly string[]): boolean =>
   zonas.every((z) => (ZONAS_MOVILIDAD as readonly string[]).includes(z));
 
 /** `zona:dolor` por cada zona, como lo escribe la app al empezar la sesión (D2): sin zonas repetidas ni otro texto. */
-function chequeoValido(chequeo: readonly string[]): boolean {
+function chequeoValido(chequeo: readonly string[], esZona: (z: string) => boolean): boolean {
   const vistas = new Set<string>();
   for (const texto of chequeo) {
     const partes = texto.split(":");
@@ -312,7 +348,9 @@ function chequeoValido(chequeo: readonly string[]): boolean {
   return true;
 }
 
-function validarRangosV1(datos: DatosPorTabla): void {
+function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
+  const esZona = esZonaDe(version);
+  const esZonaHecho = esZonaDeHecho(version);
   const inicio = (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "inicio")?.valor;
   // D96: el chequeo de zonas de un día de descanso es `{ diaLogico, chequeo: { zona: dolor } }`, como lo guarda la app:
   // zonas de la biblioteca y dolor entero de 0 a 10. Las misiones del día lo leen (con dolor alto no se propone caminar).
@@ -338,6 +376,8 @@ function validarRangosV1(datos: DatosPorTabla): void {
     lugar: string;
     equipo: string[];
     zonasSensibles: string[];
+    condiciones?: string[];
+    horaEntrenamiento?: string;
     sexo: string;
     diasPorSemana: number;
     minutosPorSesion: number;
@@ -354,8 +394,17 @@ function validarRangosV1(datos: DatosPorTabla): void {
     if (!p.equipo.every((e) => (EQUIPOS_EN_CASA as readonly string[]).includes(e))) rango("perfil", p.id, "equipo");
     // Zonas: sin responder (`[]`), solo "ninguna", o zonas de la biblioteca; "ninguna" nunca va mezclada.
     const sinZonas = p.zonasSensibles.length === 1 && p.zonasSensibles[0] === ZONA_NINGUNA;
-    if (!sinZonas && !p.zonasSensibles.every((z) => (ZONAS_CARGA as readonly string[]).includes(z))) {
-      rango("perfil", p.id, "zonasSensibles");
+    if (!sinZonas && !p.zonasSensibles.every(esZona)) rango("perfil", p.id, "zonasSensibles");
+    if (version === 2) {
+      // D114: condiciones sin responder (`[]`) solo si la pregunta no figura como respondida; si no, "ninguna" o ids de la
+      // lista, como las guarda `responderPerfil`. D115: horario vacío o "HH:MM" de 00:00 a 23:59.
+      const condiciones = p.condiciones ?? [];
+      const sinResponder = condiciones.length === 0 && !respondidas.includes("condiciones");
+      if (!sinResponder && validarRespuesta({ campo: "condiciones", valor: condiciones }) !== null) {
+        rango("perfil", p.id, "condiciones");
+      }
+      const hora = p.horaEntrenamiento ?? "";
+      if (hora !== "" && !HORA_ENTRENAMIENTO.test(hora)) rango("perfil", p.id, "horaEntrenamiento");
     }
     // Una pregunta que figura como respondida (`meta.inicio.respondidas`) no puede tener su respuesta vacía: la app
     // daría el perfil por terminado y no volvería a preguntar. "sexo" se puede responder sin valor.
@@ -376,7 +425,12 @@ function validarRangosV1(datos: DatosPorTabla): void {
     if (!enteroEntre(e.paso, 25, 500)) rango("ejerciciosPropios", e.id, "paso");
     // D92: las zonas de carga alta son las que la app guarda (`guardarPropio`): solo "ninguna", o zonas de
     // la biblioteca; nunca vacías. Con otro texto el ejercicio no se marcaría para quien tiene esa zona sensible.
-    if (!zonasPropioValidas(e.zonasCargaAlta)) rango("ejerciciosPropios", e.id, "zonasCargaAlta");
+    const zonasValidas =
+      version === 2
+        ? zonasPropioValidas(e.zonasCargaAlta)
+        : e.zonasCargaAlta.length > 0 &&
+          ((e.zonasCargaAlta.length === 1 && e.zonasCargaAlta[0] === ZONA_NINGUNA) || e.zonasCargaAlta.every(esZona));
+    if (!zonasValidas) rango("ejerciciosPropios", e.id, "zonasCargaAlta");
   }
   for (const p of datos.plan as {
     id: string;
@@ -423,7 +477,7 @@ function validarRangosV1(datos: DatosPorTabla): void {
   }[]) {
     // D95: el chequeo es `zona:dolor` por cada zona sensible, como lo guarda la app: zona de la biblioteca, dolor entero
     // de 0 a 10 y cada zona una sola vez. Con otro texto ese dolor no contaría para adaptar el día.
-    if (!chequeoValido(s.chequeoZonas)) rango("sesiones", s.id, "chequeoZonas");
+    if (!chequeoValido(s.chequeoZonas, esZona)) rango("sesiones", s.id, "chequeoZonas");
     if (s.inicio < 0) rango("sesiones", s.id, "inicio");
     if (s.creadaEn < 0) rango("sesiones", s.id, "creadaEn");
     if (!s.fotoPlan.every(ejercicioValido)) rango("sesiones", s.id, "fotoPlan");
@@ -432,7 +486,8 @@ function validarRangosV1(datos: DatosPorTabla): void {
     if (s.confirmadaEn < 0) rango("series", s.id, "confirmadaEn");
     // D95: la zona del dolor es una de la biblioteca, "otra" o ninguna (todavía sin elegir). Con otro texto el dolor no
     // contaría en el seguimiento de esa zona.
-    if (s.zonaDolor !== null && s.zonaDolor !== ZONA_OTRA && !esZona(s.zonaDolor)) rango("series", s.id, "zonaDolor");
+    if (s.zonaDolor !== null && s.zonaDolor !== ZONA_OTRA && !esZonaHecho(s.zonaDolor))
+      rango("series", s.id, "zonaDolor");
   }
   for (const c of datos.confirmaciones as { id: string; tipo: string; zona: string | null }[]) {
     // D95: las del calentamiento guardan las zonas de movilidad del test unidas con "|" (otro vocabulario que el de las
@@ -441,7 +496,7 @@ function validarRangosV1(datos: DatosPorTabla): void {
       c.tipo === CONFIRMACION_CALENTAMIENTO_ACEPTADO || c.tipo === CONFIRMACION_CALENTAMIENTO_RECHAZADO;
     const valida = deCalentamiento
       ? c.zona !== null && zonasDeCalentamientoValidas(c.zona.split("|"))
-      : c.zona === null || esZona(c.zona);
+      : c.zona === null || esZonaHecho(c.zona);
     if (!valida) rango("confirmaciones", c.id, "zona");
   }
   for (const t of datos.tests as { id: string; fecha: number }[]) if (t.fecha < 0) rango("tests", t.id, "fecha");
@@ -473,8 +528,8 @@ function validarRangosV1(datos: DatosPorTabla): void {
  * `[SUPUESTO TASK-F4-13]` Eliminar una rutina (REQ-F4-25) deja sus versiones sin rutina; nunca es la del plan vigente,
  * así que solo esa se exige.
  */
-export const validarActualV1: Validador = (datos) => {
-  validarFormaV1(datos);
+function validarActual(datos: DatosPorTabla, version: VersionEsquema): void {
+  validarForma(datos, version === 1 ? FORMA_V1 : FORMA_V2);
   for (const tabla of NOMBRES_TABLAS) {
     const vistos = new Set<string>();
     for (const fila of datos[tabla] as Record<string, unknown>[]) {
@@ -559,15 +614,20 @@ export const validarActualV1: Validador = (datos) => {
       });
     }
   }
-  validarRangosV1(datos);
+  validarRangos(datos, version);
   for (const f of datos.puntajesMedidos as { id: string; puntaje: number }[]) {
     if (!entre(f.puntaje, 0, 100))
       throw new ErrorImportacion("ARGFIT-D2-RANGO", { tabla: "puntajesMedidos", id: f.id, campo: "puntaje" });
   }
-};
+}
 
-/** El validador de cada versión del esquema; el de la actual es el que mira ids, referencias y rangos. */
-export const VALIDADORES: Readonly<Record<number, Validador>> = { 1: validarActualV1 };
+/** Todo lo de arriba con la forma y el vocabulario del esquema 1 (un archivo viejo, antes de migrarlo). */
+export const validarActualV1: Validador = (datos) => validarActual(datos, 1);
+/** Todo lo de arriba con el esquema 2 (D113 a D115): lo que queda después de migrar, y un archivo nuevo. */
+export const validarActualV2: Validador = (datos) => validarActual(datos, 2);
+
+/** El validador de cada versión del esquema: ids, referencias y rangos, con la forma y el vocabulario de esa versión. */
+export const VALIDADORES: Readonly<Record<number, Validador>> = { 1: validarActualV1, 2: validarActualV2 };
 
 /** Tamaño máximo del archivo: 10 MB `[SUPUESTO]` (un año de datos pesa ≈ 1,5 MB). */
 export const LIMITE_ARCHIVO_BYTES = 10 * 1024 * 1024;
