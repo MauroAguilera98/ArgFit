@@ -18,7 +18,7 @@ import css from "../../ui/tema.css?raw";
 import { MENSAJE_GUARDAR_DIAS } from "./DiasRutina";
 import { type Compartir, compartirDelNavegador, MisRutinas, type RutinaDeLaLista } from "./MisRutinas";
 import { MovilidadPlan } from "./MovilidadPerfil";
-import { type DatosPlan, Plan, pasoSiguiente, type ServiciosPlan } from "./Plan";
+import { type DatosPlan, Plan, type ServiciosPlan } from "./Plan";
 import { RutinaPropia } from "./RutinaPropia";
 
 afterEach(cleanup);
@@ -182,6 +182,13 @@ describe("semana a mitad de semana (REQ-F4-14)", () => {
   });
 });
 
+/** Un día sin sesión en el plan: el plan guardado tiene su único día el jueves y hoy es miércoles. */
+const diaSinSesion = (o: Partial<DatosPlan> = {}) =>
+  datos({
+    vigente: { ...(datos().vigente as NonNullable<DatosPlan["vigente"]>), plan: { ...plan, diasSemana: [4] } },
+    ...o,
+  });
+
 describe("siguiente paso (REQ-F4-15)", () => {
   it("TST-F4-039 en un día de descanso y sin tests, el pie del plan no ofrece ningún 'Seguir'", () => {
     verPlan(
@@ -190,20 +197,23 @@ describe("siguiente paso (REQ-F4-15)", () => {
       }),
     );
     expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
-    expect(pasoSiguiente(true, false, null)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Tenés una sesión en curso" })).toBeNull();
   });
 
   it("TST-F4-040 con sesión hoy sin empezar, la sesión se abre con 'Empezar sesión' y el pie no lo repite con 'Seguir'", () => {
     verPlan(datos());
     expect(screen.getByRole("link", { name: "Empezar sesión" })).toHaveAttribute("href", "/sesion");
     expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
-    expect(pasoSiguiente(true, true, null)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Tenés una sesión en curso" })).toBeNull();
   });
 
   it("TST-F4-041 sin plan elegido no hay botón 'Seguir'", () => {
     verPlan(datos({ vigente: null }));
     expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
-    expect(pasoSiguiente(false, false, "en curso")).toBeNull();
+    cleanup();
+    verPlan(datos({ vigente: null, sesionDeHoy: "en curso" }));
+    expect(screen.queryByRole("link", { name: /Seguir|Retomar/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Tenés una sesión en curso" })).toBeNull();
   });
 });
 
@@ -215,15 +225,36 @@ describe("después de entrenar (REQ-F4-16)", () => {
     expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
   });
 
-  it("TST-F4-043 con la sesión de hoy en curso, 'Retomar la sesión de hoy' la retoma y el pie no lo repite; en un día sin sesión en el plan, la retoma 'Seguir'", () => {
+  it("TST-F4-043 con la sesión de hoy en curso, 'Retomar la sesión de hoy' la retoma y nada más; en un día sin sesión en el plan, la tarjeta 'Tenés una sesión en curso' la retoma con 'Retomar la sesión' y no hay 'Seguir'", () => {
     verPlan(datos({ sesionDeHoy: "en curso" }));
-    expect(screen.getAllByRole("link", { name: /etomar la sesión de hoy/ })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: /etomar la sesión/ })).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Retomar la sesión de hoy" })).toHaveAttribute("href", "/sesion");
-    expect(pasoSiguiente(true, true, "en curso")).toBeNull();
-    expect(pasoSiguiente(true, false, "en curso")).toEqual({
-      href: "/sesion",
-      texto: "Seguir: retomar la sesión de hoy",
-    });
+    expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Tenés una sesión en curso" })).toBeNull();
+    cleanup();
+    verPlan(diaSinSesion({ sesionDeHoy: "en curso" }));
+    const tarjeta = screen.getByRole("region", { name: "Tenés una sesión en curso" });
+    expect(tarjeta).toHaveClass("tarjeta", "sesion-hoy");
+    expect(within(tarjeta).getByRole("heading", { level: 2 })).toBeInTheDocument();
+    const retomar = within(tarjeta).getByRole("link", { name: "Retomar la sesión" });
+    expect(retomar).toHaveAttribute("href", "/sesion");
+    expect(retomar).toHaveClass("primario");
+    expect(screen.getAllByRole("link", { name: /etomar/ })).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Empezar sesión" })).toBeNull();
+  });
+
+  it("TST-F4-043 en un día sin sesión en el plan y sin sesión en curso no hay tarjeta de retomar, ni 'Seguir'", () => {
+    verPlan(diaSinSesion());
+    expect(screen.queryByRole("region", { name: "Tenés una sesión en curso" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Seguir|Retomar/ })).toBeNull();
+  });
+
+  it("TST-F4-043 en un día sin sesión en el plan con la sesión terminada se lee 'Ya terminaste la sesión de hoy.' y no hay tarjeta ni 'Seguir'", () => {
+    verPlan(diaSinSesion({ sesionDeHoy: "terminada" }));
+    expect(screen.getAllByRole("status").some((e) => e.textContent === "Ya terminaste la sesión de hoy.")).toBe(true);
+    expect(screen.queryByRole("region", { name: "Tenés una sesión en curso" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Seguir|Retomar/ })).toBeNull();
   });
 
   it("TST-F4-044 una sesión de hoy sin empezar sigue ofreciendo empezar; terminada, nunca", () => {
@@ -232,8 +263,9 @@ describe("después de entrenar (REQ-F4-16)", () => {
     cleanup();
     verPlan(datos({ sesionDeHoy: "terminada" }));
     expect(screen.queryByRole("link", { name: /Empezar sesión|Retomar|Seguir/ })).toBeNull();
-    expect(pasoSiguiente(true, true, "terminada")).toBeNull();
-    expect(pasoSiguiente(true, false, "terminada")).toBeNull();
+    cleanup();
+    verPlan(diaSinSesion({ sesionDeHoy: "terminada" }));
+    expect(screen.queryByRole("link", { name: /Empezar sesión|Retomar|Seguir/ })).toBeNull();
   });
 });
 

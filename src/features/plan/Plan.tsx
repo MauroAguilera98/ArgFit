@@ -48,7 +48,7 @@ import { Atajo } from "../../ui/Atajo";
 import { Goniometro } from "../../ui/Goniometro";
 import { IconoPlanilla, IconoTilde } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
-import { boton, pantalla } from "../estilos";
+import { pantalla } from "../estilos";
 import { Camino, type ParadaCamino } from "./Camino";
 import { DiasRutina } from "./DiasRutina";
 import { MovilidadPlan } from "./MovilidadPerfil";
@@ -272,39 +272,38 @@ function SemanaCompacta({ datos }: Pick<Props, "datos">) {
 }
 
 /**
- * El único paso que queda al pie del plan (REQ-F4-15, REQ-F4-16): retomar una sesión en curso en un día sin sesión en el
- * plan, que no tiene otro acceso. Lo demás se sacó por pedido de Mauro (2026-12-08): la tarjeta de hoy ya tiene "Empezar
- * sesión" o "Retomar la sesión de hoy", al test se llega desde el calentamiento y desde Mi perfil, y al personaje desde su
- * pestaña.
+ * REQ-F4-15, REQ-F4-16: el aviso de una sesión ya terminada en un día sin sesión en el plan. Con sesión planificada hoy,
+ * la tarjeta de hoy ya lo dice y no se repite. No hay ningún "Seguir" en esta pantalla (pedido de Mauro, 2026-12-08).
  */
-export function pasoSiguiente(
-  hayPlan: boolean,
-  hayHoy: boolean,
-  sesionHoy: "en curso" | "terminada" | null = null,
-): { href: string; texto: string } | null {
-  if (!hayPlan || hayHoy || sesionHoy !== "en curso") return null;
-  return { href: "/sesion", texto: "Seguir: retomar la sesión de hoy" };
-}
-
-function Seguir({ datos }: Pick<Props, "datos">) {
+function YaTerminaste({ datos }: Pick<Props, "datos">) {
   const { vigente, ahora, sesionDeHoy: estadoHoy = null } = datos;
   const hayHoy = vigente !== null && sesionDeHoy(ahora, vigente.plan) !== null;
-  const paso = pasoSiguiente(vigente !== null, hayHoy, estadoHoy);
+  if (vigente === null || estadoHoy !== "terminada" || hayHoy) return null;
+  return <p role="status">Ya terminaste la sesión de hoy.</p>;
+}
+
+/**
+ * REQ-F4-16 (TASK-D4-53): en un día sin sesión en el plan con una sesión en curso, la tarjeta de hoy se reemplaza por esta,
+ * con el mismo estilo, para retomarla. No inventa datos de la sesión: solo dice que quedó a medias.
+ */
+function SesionEnCurso({ datos }: Pick<Props, "datos">) {
+  const { vigente, ahora, sesionDeHoy: estadoHoy = null } = datos;
+  if (vigente === null || estadoHoy !== "en curso" || sesionDeHoy(ahora, vigente.plan) !== null) return null;
   return (
-    <>
-      {/* Con sesión planificada hoy, la tarjeta de hoy ya dice que terminó: no se repite (REQ-F4-16). */}
-      {vigente !== null && estadoHoy === "terminada" && !hayHoy && <p role="status">Ya terminaste la sesión de hoy.</p>}
-      {paso !== null && (
-        <p>
-          <Link
-            href={paso.href}
-            style={{ ...boton, display: "inline-flex", alignItems: "center", boxSizing: "border-box" }}
-          >
-            {paso.texto}
-          </Link>
-        </p>
-      )}
-    </>
+    <section aria-labelledby="titulo-en-curso" className="tarjeta sesion-hoy">
+      <h2>
+        <span className="sesion-hoy-rotulo" aria-hidden="true">
+          Sesión de hoy:
+        </span>{" "}
+        <span id="titulo-en-curso" className="sesion-hoy-nombre">
+          Tenés una sesión en curso
+        </span>
+      </h2>
+      <p>La dejaste a medias. Podés seguirla donde quedó.</p>
+      <Link href="/sesion" className="primario">
+        Retomar la sesión
+      </Link>
+    </section>
   );
 }
 
@@ -497,6 +496,7 @@ export function Plan({ datos, servicios, avisos, descarga, alAceptarNueva }: Pro
             </div>
             <div className="plan-sesion">
               <Hoy datos={datos} />
+              <SesionEnCurso datos={datos} />
             </div>
             <div className="plan-camino">
               <SemanaCompacta datos={datos} />
@@ -517,7 +517,7 @@ export function Plan({ datos, servicios, avisos, descarga, alAceptarNueva }: Pro
               alRechazar={servicios.rechazar}
             />
           )}
-          <Seguir datos={datos} />
+          <YaTerminaste datos={datos} />
         </>
       )}
     </main>
