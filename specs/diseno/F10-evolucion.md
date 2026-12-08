@@ -1,12 +1,12 @@
 ---
-version: 0.10.0
+version: 0.11.0
 ---
 
 # F10 · Evolución (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F10-evolucion.md`, PAR-21, PAR-24 y PAR-67. Gráficos en SVG propio, sin librería (D1, DES-D1-01). Lote 3 de la Fase 3.
 
-Changelog: 0.10.0 (2026-12-08) Pedido de Mauro: DES-F10-07 con el detalle en tarjetas (REQ-F10-10). 0.9.0 (2026-12-08) Pedido de Mauro: DES-F10-04 con el mapa a todo el ancho, flechas hasta 12 meses atrás y raya del período; DES-F10-07 con las sesiones cortadas marcadas (REQ-F10-08, REQ-F10-14). 0.8.0 (2026-12-08) Pedido de Mauro: DES-F10-03 sin gráfico de sesiones por semana ni historial reciente; DES-F10-04 con las semanas del período (REQ-F10-08 y REQ-F10-10). 0.7.0 (2026-12-08) D122: DES-F10-07, tocar un día del mapa de constancia (REQ-F10-14). 0.6.0 (2026-12-08) DES-F10-06: atributos plegables (REQ-F10-13). 0.5.0 (2026-12-07) DES-F10-05: mapa del cuerpo con lo trabajado (REQ-F10-12, reforma 3 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F10-04: mapa de constancia de 12 semanas (REQ-F10-11, reforma 7 de la propuesta de interfaz). 0.3.1 (2026-12-07) D80: series por grupo con el secundario a media serie. 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.11.0 (2026-12-08) Pedido de Mauro: en DES-F10-01 el texto de la carga por ejercicio dice el progreso y la mejor marca en vez de repetir el título (REQ-F10-03). 0.10.0 (2026-12-08) Pedido de Mauro: DES-F10-07 con el detalle en tarjetas (REQ-F10-10). 0.9.0 (2026-12-08) Pedido de Mauro: DES-F10-04 con el mapa a todo el ancho, flechas hasta 12 meses atrás y raya del período; DES-F10-07 con las sesiones cortadas marcadas (REQ-F10-08, REQ-F10-14). 0.8.0 (2026-12-08) Pedido de Mauro: DES-F10-03 sin gráfico de sesiones por semana ni historial reciente; DES-F10-04 con las semanas del período (REQ-F10-08 y REQ-F10-10). 0.7.0 (2026-12-08) D122: DES-F10-07, tocar un día del mapa de constancia (REQ-F10-14). 0.6.0 (2026-12-08) DES-F10-06: atributos plegables (REQ-F10-13). 0.5.0 (2026-12-07) DES-F10-05: mapa del cuerpo con lo trabajado (REQ-F10-12, reforma 3 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F10-04: mapa de constancia de 12 semanas (REQ-F10-11, reforma 7 de la propuesta de interfaz). 0.3.1 (2026-12-07) D80: series por grupo con el secundario a media serie. 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F10-01 · Datos de cada gráfico
 
@@ -22,6 +22,8 @@ Cada gráfico sale de una función pura de `domain/evolucion.ts` que devuelve un
 | XP por semana (REQ-F10-04) | `xpPorSemana(hechos, rango)` | cada semana (12 por defecto), con marca de cumplida o en pausa, usando la misma `xpTotal` de DES-D3-01 |
 
 Las series marcadas para revisión (DES-D2-04) no entran en el 1RM. Un ejercicio con carga que solo tiene series de más de 10 reps muestra las reps máximas con la nota "el 1RM se calcula con series de 1 a 10 reps" (TST-F10-006). Sin datos en el rango elegido, cada gráfico muestra un texto que dice qué hace falta ("Hacé tu primer test para ver tu movilidad") en vez de un gráfico vacío.
+
+El texto debajo del título de la carga por ejercicio no repite el título (pedido de Mauro, 2026-12-08): `resumenCarga(serie)` dice el progreso del período y la mejor marca, con la medida del gráfico (kg o lb, repeticiones o s): "De 80 a 92,5 kg en 10 sesiones. Mejor marca: 95 kg."; con una sola sesión, "1 sesión: 80 kg." `[SUPUESTO]` para Mauro: la redacción de ese texto.
 
 ## DES-F10-02 · Componente de gráfico accesible y rápido
 
