@@ -1,4 +1,4 @@
-// REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48
+// REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // @vitest-environment jsdom
@@ -660,6 +660,11 @@ describe("Mis rutinas (REQ-F4-19)", () => {
     expect(ventana).toHaveTextContent("Podés empezarla mañana: hoy ya entrenaste con tu plan actual");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
+    // "Aceptar" va a la derecha de la ventana (pedido de Mauro, TASK-D4-50).
+    expect(within(ventana).getByRole("button", { name: "Aceptar" }).parentElement).toHaveClass(
+      "ventana-acciones-derecha",
+    );
+    expect(css).toMatch(/\.ventana \.ventana-acciones-derecha\s*\{[^}]*justify-content:\s*flex-end/);
     fireEvent.click(within(ventana).getByRole("button", { name: "Aceptar" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { name: "Mis rutinas" })).toHaveFocus();

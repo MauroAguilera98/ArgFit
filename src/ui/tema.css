@@ -2715,6 +2715,39 @@ fieldset.contador-dias.pausa-grupo {
   margin-bottom: 4px;
 }
 
+/* TASK-D4-49: en la tarjeta de pausas el número de semanas queda centrado entre − y +, con "semana" debajo. */
+.pausas-tarjeta fieldset.contador-dias.pausa-grupo {
+  display: grid;
+  grid-template-columns: 44px minmax(4rem, auto) 44px;
+  grid-template-areas: "menos numero mas" "menos unidad mas";
+  justify-content: center;
+  align-items: center;
+  column-gap: 24px;
+  row-gap: 0;
+}
+
+.pausas-tarjeta .pausa-grupo .pausa-leyenda {
+  grid-column: 1 / -1;
+}
+
+.pausas-tarjeta .contador-dias > .contador-boton:first-of-type {
+  grid-area: menos;
+}
+
+.pausas-tarjeta .contador-dias > output {
+  grid-area: numero;
+  line-height: 1;
+}
+
+.pausas-tarjeta .contador-dias > .contador-unidad {
+  grid-area: unidad;
+  text-align: center;
+}
+
+.pausas-tarjeta .contador-dias > .contador-boton:last-of-type {
+  grid-area: mas;
+}
+
 .pausas-tarjeta p.pausa-error {
   margin: 8px 0;
   padding-left: 8px;
@@ -3218,6 +3251,23 @@ section.aviso-eliminar h3 {
 }
 
 .ventana:focus {
+  outline: none;
+}
+
+/* TASK-D4-50: el botón que cierra un aviso de un solo botón va a la derecha de la ventana. */
+.ventana .ventana-acciones-derecha {
+  justify-content: flex-end;
+}
+
+/* TASK-D4-49: la tarjeta de la semana de descarga se separa de "Esta semana" con el mismo aire que las otras tarjetas. */
+.descarga-tarjeta {
+  margin-top: 16px;
+}
+
+/* REQ-F1-15 · TASK-D4-49: al cambiar de pantalla el foco pasa al título (para el lector de pantalla), pero el título
+   no es algo que se toque: no lleva el recuadro de foco. Los botones y enlaces lo siguen mostrando con el teclado. */
+main h1[tabindex="-1"]:focus,
+main h1[tabindex="-1"]:focus-visible {
   outline: none;
 }
 
