@@ -1,12 +1,12 @@
 ---
-version: 0.2.0
+version: 0.2.1
 ---
 
 # F12 · Suscripción, cuentas y roles (diseño)
 
-Estado: **para revisar (0.2.0, D125): modelo gratis + Plus, falta el OK de Mauro.** Aprobado antes el 2026-12-02 (0.1.1), con los proveedores todavía como `[SUPUESTO]`. Deriva de `specs/requisitos/F12-suscripcion-cuentas.md` 0.4.0 y de P2, P3 y P4. Es posterior al MVP (lote 8, `specs/tareas/00-lotes.md`). Todo lo que nombra un servicio de terceros va como `[SUPUESTO]`: la elección concreta del proveedor la confirma Mauro antes de implementar (CLAUDE.md: sumar un tercero lo decide Mauro).
+Estado: **aprobado por Mauro el 2026-12-08 (0.2.1, D125), con los proveedores todavía como `[SUPUESTO]`.** Deriva de `specs/requisitos/F12-suscripcion-cuentas.md` 0.4.1 y de P2, P3 y P4. Es posterior al MVP (lote 8, `specs/tareas/00-lotes.md`). Todo lo que nombra un servicio de terceros va como `[SUPUESTO]`: la elección concreta del proveedor la confirma Mauro antes de implementar (CLAUDE.md: sumar un tercero lo decide Mauro).
 
-Changelog: 0.2.0 (2026-12-08) D125: `acceso` da `libre`, `plus` o `gratis` (ya no `bloqueada`), DES-F12-03 pasa de pantalla de bloqueo a baja al plan gratis, y DES-F12-07 nuevo (candados de Plus). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.1 (2026-12-08) OK de Mauro. 0.2.0 (2026-12-08) D125: `acceso` da `libre`, `plus` o `gratis` (ya no `bloqueada`), DES-F12-03 pasa de pantalla de bloqueo a baja al plan gratis, y DES-F12-07 nuevo (candados de Plus). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F12-01 · Qué sale del dispositivo
 
@@ -76,4 +76,4 @@ Cubre: REQ-F12-13, REQ-F12-14, REQ-F12-15, REQ-F12-16
 ## Checklist
 
 - [x] Cada DES tiene su línea "Cubre".
-- [ ] OK de Mauro a 0.2.0 (D125).
+- [x] OK de Mauro (0.2.1, D125).

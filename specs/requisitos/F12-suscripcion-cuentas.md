@@ -1,12 +1,12 @@
 ---
-version: 0.4.0
+version: 0.4.1
 ---
 
 # F12 · Suscripción, cuentas y roles (requisitos)
 
-Estado: **para revisar (0.4.0, D125): Mauro eligió el modelo gratis + Plus; falta su OK a este texto y a los `[SUPUESTO]`.** Aprobado antes el 2026-12-02 (0.3.1). Deriva de `specs/01-alcance.md` 0.47.0 (F12, P1, P2, P4, PAR-68 a PAR-71, PAR-81 y PAR-82). Es una feature **posterior al MVP**: el grupo de prueba (hasta 20 personas, D10) usa la app completa gratis, y F12 tiene que estar lista antes del lanzamiento público. Es código crítico (`CLAUDE.md`): toca datos personales, auth, sincronización con un servidor y pagos.
+Estado: **aprobado por Mauro el 2026-12-08 (0.4.1, D125: modelo gratis + Plus).** Deriva de `specs/01-alcance.md` 0.47.1 (F12, P1, P2, P4, PAR-68 a PAR-71, PAR-81 y PAR-82). Es una feature **posterior al MVP**: el grupo de prueba (hasta 20 personas, D10) usa la app completa gratis, y F12 tiene que estar lista antes del lanzamiento público. Es código crítico (`CLAUDE.md`): toca datos personales, auth, sincronización con un servidor y pagos.
 
-Changelog: 0.4.0 (2026-12-08) D125 (Mauro, tarjeta "Gratis para entrenar, Plus para más"): la app pasa de suscripción completa a plan gratis sin cuenta más Plus. REQ-F12-13 a 16 nuevos; REQ-F12-07 deja de bloquear y baja al plan gratis; REQ-F12-03, 04, 06, 08, 09, 11 y 12 ajustados; TST-F12-012 a 018, 020, 023 a 025 y 027 reescritos por ese cambio; exportar e importar rutinas con usos gratis (Mauro, hilo: "dale una cantidad de usos gratis", PAR-82 `[SUPUESTO]`). 0.3.1 (2026-12-02) OK de Mauro. 0.3.0 (2026-12-02) D45 = a: prueba gratis de 7 días (REQ-F12-12, PAR-71). 0.2.0 (2026-12-02) D46 = a: mientras la app no esté en App Store, en iPhone y en la web se paga por la web (REQ-F12-04). 0.1.0 (2026-12-02) primer borrador, con D43 = a (cobro por Google Play primero, App Store después) y D44 = a (cuenta externa con Google o enlace por correo, sin contraseña), con lo que Mauro ya decidió (precios, roles gratis, uso sin conexión hasta la fecha de cobro, qué guarda el servidor).
+Changelog: 0.4.1 (2026-12-08) OK de Mauro (hilo: "Ok a todo con los supuestos"). 0.4.0 (2026-12-08) D125 (Mauro, tarjeta "Gratis para entrenar, Plus para más"): la app pasa de suscripción completa a plan gratis sin cuenta más Plus. REQ-F12-13 a 16 nuevos; REQ-F12-07 deja de bloquear y baja al plan gratis; REQ-F12-03, 04, 06, 08, 09, 11 y 12 ajustados; TST-F12-012 a 018, 020, 023 a 025 y 027 reescritos por ese cambio; exportar e importar rutinas con usos gratis (Mauro, hilo: "dale una cantidad de usos gratis", PAR-82). 0.3.1 (2026-12-02) OK de Mauro. 0.3.0 (2026-12-02) D45 = a: prueba gratis de 7 días (REQ-F12-12, PAR-71). 0.2.0 (2026-12-02) D46 = a: mientras la app no esté en App Store, en iPhone y en la web se paga por la web (REQ-F12-04). 0.1.0 (2026-12-02) primer borrador, con D43 = a (cobro por Google Play primero, App Store después) y D44 = a (cuenta externa con Google o enlace por correo, sin contraseña), con lo que Mauro ya decidió (precios, roles gratis, uso sin conexión hasta la fecha de cobro, qué guarda el servidor).
 
 ## Lo que ya decidió Mauro
 
@@ -17,7 +17,7 @@ Changelog: 0.4.0 (2026-12-08) D125 (Mauro, tarjeta "Gratis para entrenar, Plus p
 | Roles gratis | Las cuentas `admin` y `tester` tienen Plus sin pagar. Mauro asigna esos roles a mano. |
 | Sin conexión | El plan gratis funciona siempre sin conexión. Plus se usa hasta la fecha de fin del período pagado; pasada esa fecha, si no se conectó para verificar la renovación, la app baja al plan gratis hasta reconectarse (PAR-70, D125; antes se bloqueaba). |
 | Siempre disponible | En cualquier plan se puede exportar y borrar todo (P2, F9). |
-| Rutinas compartidas | Exportar e importar rutinas tiene una cantidad de usos gratis (PAR-82 `[SUPUESTO]`); después es de Plus. |
+| Rutinas compartidas | Exportar e importar rutinas tiene una cantidad de usos gratis (PAR-82); después es de Plus. |
 | Cobro (D43 = a) | Por la tienda de apps: Google Play primero, App Store después. La app se empaqueta como app de Android además de la PWA. |
 | Pago en iPhone y web (D46 = a) | Mientras la app no esté en App Store, en iPhone se usa la versión web instalable y se paga por la web con un medio de pago web. |
 | Cuentas (D44 = a) | Servicio de cuentas externo, login con Google o con enlace por correo, sin contraseñas. |
@@ -249,7 +249,7 @@ Entonces la rutina no se guarda, ve que es una función de Plus y sus rutinas gu
 
 ### REQ-F12-14 · Qué suma Plus · Must
 
-EL SISTEMA DEBE reservar para Plus solo esta lista: rutinas propias por encima de PAR-81; "Armar al azar"; exportar e importar rutinas después de los usos gratis de PAR-82; los gráficos, las series por grupo y el mapa del cuerpo de Evolución y el radar de atributos; la calculadora de discos; y exportar a planilla. CUANDO una persona sin Plus toca una de esas funciones, EL SISTEMA DEBE mostrarla con un candado, decir en una pantalla qué hace y llevar a los planes en 2 toques o menos, sin temporizadores ni mensajes de culpa (P4). Las funciones de Plus NO DEBEN esconderse ni interrumpir una sesión en curso. `[SUPUESTO: esta lista y el nombre "Plus" los revisa Mauro; la copia en la nube, los relojes y los programas de movilidad entrarían a Plus cuando existan.]`
+EL SISTEMA DEBE reservar para Plus solo esta lista: rutinas propias por encima de PAR-81; "Armar al azar"; exportar e importar rutinas después de los usos gratis de PAR-82; los gráficos, las series por grupo y el mapa del cuerpo de Evolución y el radar de atributos; la calculadora de discos; y exportar a planilla. CUANDO una persona sin Plus toca una de esas funciones, EL SISTEMA DEBE mostrarla con un candado, decir en una pantalla qué hace y llevar a los planes en 2 toques o menos, sin temporizadores ni mensajes de culpa (P4). Las funciones de Plus NO DEBEN esconderse ni interrumpir una sesión en curso. La copia en la nube, los relojes y los programas de movilidad son candidatos a Plus cuando existan, y cada uno pasa por una decisión de Mauro.
 
 #### TST-F12-031 · feliz
 Dado una persona con Plus activo
@@ -289,7 +289,7 @@ Entonces ningún módulo de progresión, dolor, zonas, pausas ni avisos lo consu
 
 ### REQ-F12-16 · Conservar lo hecho con Plus · Must
 
-CUANDO una persona pasa de Plus al plan gratis, EL SISTEMA DEBE conservar todo lo que creó con Plus (P3): las rutinas propias por encima de PAR-81 se siguen viendo, usando, editando y borrando, y lo único que no puede es guardar una rutina nueva mientras tenga PAR-81 o más. Los registros que alimentan los gráficos se siguen guardando, para verlos completos al volver a Plus. `[SUPUESTO: que las rutinas de más se puedan seguir editando lo revisa Mauro.]`
+CUANDO una persona pasa de Plus al plan gratis, EL SISTEMA DEBE conservar todo lo que creó con Plus (P3): las rutinas propias por encima de PAR-81 se siguen viendo, usando, editando y borrando, y lo único que no puede es guardar una rutina nueva mientras tenga PAR-81 o más. Los registros que alimentan los gráficos se siguen guardando, para verlos completos al volver a Plus.
 
 #### TST-F12-037 · feliz
 Dado una persona con 5 rutinas propias hechas con Plus
@@ -306,4 +306,4 @@ Y las 5 siguen intactas
 
 Respondidas (2026-12-02): D43 = a) Google Play primero, App Store después. D44 = a) servicio de cuentas externo, Google o enlace por correo. D45 = a) prueba gratis de 7 días. D46 = a) en iPhone y web se paga por la web hasta que la app esté en App Store. Qué servicio concreto de cuentas y de pago web se usa lo fija el diseño de F12. D125 (2026-12-08) = plan gratis más Plus (tarjeta "Gratis para entrenar, Plus para más").
 
-Para revisar con Mauro (`[SUPUESTO]`): a) PAR-81, 1 rutina propia gratis; b) PAR-82, 3 exportaciones y 3 importaciones de rutinas gratis; c) exportar a planilla es de Plus; d) el radar es de Plus y los puntajes y rangos de los atributos son gratis; e) las rutinas de más se pueden seguir editando al bajar al plan gratis.
+Aprobado por Mauro (2026-12-08, "Ok a todo con los supuestos"): a) PAR-81, 1 rutina propia gratis; b) PAR-82, 3 exportaciones y 3 importaciones de rutinas gratis; c) exportar a planilla es de Plus; d) el radar es de Plus y los puntajes y rangos de los atributos son gratis; e) las rutinas de más se pueden seguir editando al bajar al plan gratis.
