@@ -36,7 +36,7 @@ ArgFit exporta todos tus datos en **un solo archivo de texto JSON** (UTF-8). Es 
 - `diaLogico` es una fecha `AAAA-MM-DD`: el día arranca a las 04:00 hora local (antes de esa hora cuenta el día anterior).
 - Las cargas están en **centésimas de kg** (enteros): 82,5 kg se guarda como `8250`. La serie guarda también `cargaIngresada` y `unidad` (`"kg"` o `"lb"`), tal como se escribió.
 - Los ids son UUID generados en el dispositivo, salvo los que se indican (`perfil.id` es siempre `"yo"`; el id de una serie es `sesionId:posición:ejercicioId:número`; el de un puntaje medido, `atributo:diaLogico`; el de una misión cumplida, `diaLogico:misionId`).
-- `datos.meta` no incluye `persistencia`: es del dispositivo, no tuya.
+- `datos.meta` no incluye `persistencia` ni `posturaSinPelvis`: son del dispositivo, no tuyas.
 
 ## Tablas de `datos`
 

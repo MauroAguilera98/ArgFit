@@ -147,6 +147,9 @@ describe("recálculo de Postura sin pelvis al abrir (D119)", () => {
     const importados = prepararImportacion(texto, { ahora: AHORA }).datos.puntajesMedidos as PuntajeMedido[];
     const porId = (a: PuntajeMedido, b: PuntajeMedido) => (a.id < b.id ? -1 : 1);
     expect([...importados].sort(porId)).toEqual((await db.puntajesMedidos.toArray()).sort(porId));
+    // La marca es del dispositivo: no viaja en el archivo, así una versión anterior no la copia (D119).
+    const meta = (JSON.parse(texto) as { datos: { meta: { clave: string }[] } }).datos.meta;
+    expect(meta.some((f) => f.clave === CLAVE_POSTURA_SIN_PELVIS)).toBe(false);
   });
 
   it("TST-F3-028 una base sin chequeos queda con la marca y sin filas", async () => {
