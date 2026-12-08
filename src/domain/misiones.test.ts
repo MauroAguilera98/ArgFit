@@ -1,4 +1,4 @@
-// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · TST-F8-001 · TST-F8-002 · TST-F8-006 · TST-F8-017 · TST-F8-018 · TASK-F8-01
+// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · TST-F8-001 · TST-F8-002 · TST-F8-006 · TST-F8-017 · TST-F8-018 · TASK-F8-01 · REQ-F8-11 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TASK-F8-04
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ZONAS_MOVILIDAD } from "./atributos";
@@ -6,9 +6,13 @@ import { ZONAS_MOVILIDAD } from "./atributos";
 const MEDICIONES_MOVILIDAD = ZONAS_MOVILIDAD.flatMap((z) => [`${z}_izquierdo`, `${z}_derecho`]);
 
 import {
+  BLOQUES,
+  bloquesCumplidos,
   CATALOGO_MISIONES,
   cumplidasSolas,
   type EntradaMisiones,
+  esIdMision,
+  MISIONES_VISIBLES,
   misionesDelDia,
   misionesDeSesion,
   reemplazarPorDescanso,
@@ -223,5 +227,111 @@ describe("misiones que se cumplen solas (REQ-F8-02)", () => {
     const sB = serieDe({ id: "B:0:EJ-001:1", sesionId: "B", rir: 2 });
     expect(cumplidasSolas(["M04"], MARTES, { sesiones: [a, b], series: [sA, sB], tests: [] })).toEqual(["M04"]);
     expect(cumplidasSolas(["M04"], MARTES, { sesiones: [a], series: [sA], tests: [] })).toEqual([]);
+  });
+});
+
+describe("misiones escondidas y bloques (REQ-F8-11, DES-F8-03)", () => {
+  const claves = { cal: ["cal:a", "cal:b"], cierre: ["cierre:c"], calma: ["calma:d", "calma:e", "calma:f"] };
+  const todas = [...claves.cal, ...claves.cierre, ...claves.calma];
+  /** Los bloques se evalúan con las claves de cada sesión (`clavesPorSesion`), no con las del día. */
+  const de = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, claves]));
+
+  it("TST-F8-033 las misiones están escondidas (D124) y una sesión hecha con los tres bloques marcados los cumple", () => {
+    expect(MISIONES_VISIBLES).toBe(false);
+    const h = { sesiones: [sesion({ marcasHecho: todas })], series: [serieDe()], tests: [], clavesPorSesion: de("s1") };
+    expect(bloquesCumplidos(MARTES, h)).toEqual(["B-CAL", "B-CIERRE", "B-CALMA"]);
+    expect(BLOQUES.map((b) => b.nombre)).toEqual([
+      "Calentamiento completo",
+      "Cierre de postura completo",
+      "Vuelta a la calma completa",
+    ]);
+  });
+
+  it("TST-F8-034 con 2 de 3 pasos de la vuelta a la calma no suma ese bloque; el calentamiento de la segunda sesión sí", () => {
+    const a = sesion({ id: "A", marcasHecho: ["calma:d", "calma:e"] });
+    const b = sesion({ id: "B", marcasHecho: [...claves.cal] });
+    const series = [serieDe({ id: "A:0:EJ-001:1", sesionId: "A" }), serieDe({ id: "B:0:EJ-001:1", sesionId: "B" })];
+    expect(bloquesCumplidos(MARTES, { sesiones: [a, b], series, tests: [], clavesPorSesion: de("A", "B") })).toEqual([
+      "B-CAL",
+    ]);
+  });
+
+  it("TST-F8-034 cada sesión se mide con sus propias claves: las marcas de una no completan el bloque de la otra", () => {
+    // A tiene el calentamiento completo con sus claves; B tiene otras claves de calentamiento sin completar.
+    const a = sesion({ id: "A", marcasHecho: [...claves.cal] });
+    const b = sesion({ id: "B", marcasHecho: ["cal:x"] });
+    const series = [serieDe({ id: "A:0:EJ-001:1", sesionId: "A" }), serieDe({ id: "B:0:EJ-001:1", sesionId: "B" })];
+    const porSesion = { A: claves, B: { cal: ["cal:x", "cal:y"], cierre: [], calma: [] } };
+    expect(bloquesCumplidos(MARTES, { sesiones: [a, b], series, tests: [], clavesPorSesion: porSesion })).toEqual([
+      "B-CAL",
+    ]);
+    expect(bloquesCumplidos(MARTES, { sesiones: [b], series, tests: [], clavesPorSesion: porSesion })).toEqual([]);
+    // Las marcas de B con las claves de A tampoco: B no tiene "cal:a" ni "cal:b".
+    const soloB = { B: claves };
+    expect(bloquesCumplidos(MARTES, { sesiones: [a, b], series, tests: [], clavesPorSesion: soloB })).toEqual([]);
+  });
+
+  it("TST-F8-035 sin claves por sesión no hay bloques aunque el día tenga claves (sin XP retroactiva)", () => {
+    const h = { sesiones: [sesion({ marcasHecho: todas })], series: [serieDe()], tests: [], claves };
+    expect(bloquesCumplidos(MARTES, h)).toEqual([]);
+    // Una clave de sesión heredada de Object ("constructor") no cuenta como entrada.
+    const raro = sesion({ id: "constructor", marcasHecho: todas });
+    const serieRara = serieDe({ id: "constructor:0:EJ-001:1", sesionId: "constructor" });
+    expect(bloquesCumplidos(MARTES, { sesiones: [raro], series: [serieRara], tests: [], clavesPorSesion: {} })).toEqual(
+      [],
+    );
+  });
+
+  it("TST-F8-034 sin claves, con una sesión sin series, en curso o de otro día, no se cumple ningún bloque", () => {
+    const hecha = sesion({ marcasHecho: todas });
+    const clavesPorSesion = de("s1");
+    expect(bloquesCumplidos(MARTES, { sesiones: [hecha], series: [serieDe()], tests: [] })).toEqual([]);
+    expect(
+      bloquesCumplidos(MARTES, {
+        sesiones: [hecha],
+        series: [serieDe()],
+        tests: [],
+        clavesPorSesion: { s1: { cal: [], cierre: [], calma: [] } },
+      }),
+    ).toEqual([]);
+    expect(bloquesCumplidos(MARTES, { sesiones: [hecha], series: [], tests: [], clavesPorSesion })).toEqual([]);
+    expect(
+      bloquesCumplidos(MARTES, {
+        sesiones: [sesion({ marcasHecho: todas, estado: "en curso" })],
+        series: [serieDe()],
+        tests: [],
+        clavesPorSesion,
+      }),
+    ).toEqual([]);
+    expect(
+      bloquesCumplidos("2026-12-02", { sesiones: [hecha], series: [serieDe()], tests: [], clavesPorSesion }),
+    ).toEqual([]);
+    // Una sesión de movilidad no cumple bloques de la de fuerza.
+    expect(
+      bloquesCumplidos(MARTES, {
+        sesiones: [sesion({ tipo: "movilidad", marcasHecho: todas })],
+        series: [],
+        tests: [],
+        clavesPorSesion,
+      }),
+    ).toEqual([]);
+  });
+
+  it("TST-F8-035 los bloques no cambian la lista de misiones ni se cumplen como misión, y se reconocen al importar", () => {
+    const h = { sesiones: [sesion({ marcasHecho: todas })], series: [serieDe()], tests: [], claves };
+    expect(cumplidasSolas(["B-CAL", "B-CIERRE", "B-CALMA"], MARTES, h)).toEqual([]);
+    for (const b of BLOQUES) expect(esIdMision(b.id)).toBe(true);
+    expect(esIdMision("B-OTRO")).toBe(false);
+    // Lo heredado de Object no es del catálogo.
+    for (const raro of ["constructor", "toString", "__proto__", "hasOwnProperty"]) expect(esIdMision(raro)).toBe(false);
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 400 }), fc.boolean(), (n, sentado) => {
+        const d = new Date(Date.UTC(2026, 0, 1 + n)).toISOString().slice(0, 10);
+        const lista = misionesDelDia(
+          entrada({ diaLogico: d, perfil: { trabajoSentado: sentado, zonasSensibles: [] } }),
+        );
+        expect(lista.some((m) => m.startsWith("B-"))).toBe(false);
+      }),
+    );
   });
 });

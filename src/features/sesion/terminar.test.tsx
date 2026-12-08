@@ -1,17 +1,25 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MisionesHoy } from "../../app/rutasAviso";
+import { crearServiciosSesion } from "../../app/rutasSesion";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import { ejercicioCarga } from "../../data/ajustes";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
+import type { Candado } from "../../data/candado";
+import { construirArchivo } from "../../data/exportar";
+import { importarDatos, prepararImportacion } from "../../data/importar";
+import * as progreso from "../../data/progreso";
 import { guardarSerie, idDeSerie } from "../../data/series";
-import { editarSesion, empezarSesion, terminarSesion } from "../../data/sesiones";
+import { borrarSesion, editarSesion, empezarSesion, terminarSesion } from "../../data/sesiones";
+import { MISIONES_VISIBLES } from "../../domain/misiones";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import type { Ejercicio, EjercicioPlanificado, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
+import { xpTotal } from "../../domain/xp";
 import { Descanso } from "./Descanso";
 import { Movilidad, type PasoLista } from "./Movilidad";
 import { type DatosResumen, Resumen, resumirSesion } from "./Resumen";
@@ -132,13 +140,20 @@ describe("terminar la sesión (REQ-F5-09)", () => {
     expect(movilidad.container.querySelector(".resumen-cierre-total")).toHaveTextContent(/^de 4 ejercicios$/);
   });
 
-  it("TST-F5-058 con 9 de 15 se ve '9' en grande, sin XP ni reproche, y el lector de pantalla oye la cuenta una sola vez", () => {
+  it("TST-F5-058 con 9 de 15 se ve '9' en grande y, debajo, la XP que sumó, sin reproche, y el lector de pantalla oye la cuenta una sola vez", () => {
     const r = resumirSesion(plan(5), todas(3, 3));
-    const { container } = render(<Resumen datos={{ ...r, cuenta: "series", nombres: {}, proximas: [] }} />);
+    // D124: la XP de la sesión va debajo de la cuenta (TST-F5-058 reescrito). 9 de 15 son 60 XP (PAR-02).
+    const xp = { ganada: 60, nivel: 1, xpEnNivel: 60, xpParaSiguiente: 140 };
+    const { container } = render(<Resumen datos={{ ...r, cuenta: "series", nombres: {}, proximas: [], xp }} />);
     expect(container.querySelector(".resumen-cierre-numero")).toHaveTextContent(/^9$/);
     expect(container.querySelector(".resumen-cierre-total")).toHaveTextContent(/^de 15 series$/);
-    const texto = document.body.textContent ?? "";
-    expect(texto).not.toMatch(/\bXP\b|puntos|experiencia/i);
+    const sumada = screen.getByRole("heading", { name: "+60 XP" });
+    expect((screen.getByRole("status").compareDocumentPosition(sumada) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(
+      true,
+    );
+    // La frase de la barra del nivel ("Te faltan N XP para el nivel M", TST-F7-046) es la única con "te faltan": se saca
+    // antes de buscar reproches, que siguen prohibidos en todo el resto del resumen.
+    const texto = (document.body.textContent ?? "").replace(/Te faltan \d+ XP para el nivel \d+\./, "");
     expect(texto).not.toMatch(/te falt|faltaron|solo|sólo|apenas|deberías|la próxima vez/i);
     expect(container.querySelector(".resumen-cierre-cuenta")).toHaveAttribute("aria-hidden", "true");
     // Fuera de lo decorativo, la cuenta "9 de 15 series" aparece una sola vez como texto: en el estado.
@@ -504,5 +519,294 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await db.series.count()).toBe(2));
     expect(await screen.findByText("1:30")).toBeInTheDocument();
+  });
+});
+
+describe("XP de la sesión en el resumen de cierre (REQ-F7-16, D124)", () => {
+  const datos = (xp: DatosResumen["xp"]): DatosResumen => ({
+    ...resumirSesion(plan(5), todas(5, 3)),
+    cuenta: "series",
+    nombres: {},
+    proximas: [],
+    ...(xp === undefined ? {} : { xp }),
+  });
+
+  it("TST-F7-046 nivel 3 con 500 XP y +120: dice '+120 XP', 'Nivel 3' y una barra con 'Te faltan 130 XP para el nivel 4'", () => {
+    render(<Resumen datos={datos({ ganada: 120, nivel: 3, xpEnNivel: 170, xpParaSiguiente: 130 })} />);
+    expect(screen.getByRole("heading", { name: "+120 XP" })).toBeInTheDocument();
+    expect(screen.getByText("Nivel 3")).toBeInTheDocument();
+    const barra = screen.getByRole("progressbar", { name: "Progreso al nivel 4" });
+    expect(barra).toHaveAttribute("value", "170");
+    expect(barra).toHaveAttribute("max", "300");
+    expect(screen.getByText("Te faltan 130 XP para el nivel 4.")).toBeInTheDocument();
+    // La barra de avance de la sesión sigue siendo la suya.
+    expect(screen.getByRole("progressbar", { name: /Avance de la sesión/ })).toBeInTheDocument();
+  });
+
+  it("TST-F7-047 una segunda sesión de fuerza del día: '+0 XP' y que hoy ya sumó su sesión de fuerza, sin culpa ni urgencia", () => {
+    render(
+      <Resumen datos={datos({ ganada: 0, nivel: 2, xpEnNivel: 10, xpParaSiguiente: 240, motivo: "otra-fuerza" })} />,
+    );
+    expect(screen.getByRole("heading", { name: "+0 XP" })).toBeInTheDocument();
+    expect(screen.getByText("Hoy ya sumaste tu sesión de fuerza.")).toBeInTheDocument();
+    const texto = (document.body.textContent ?? "").replace(/Te faltan \d+ XP para el nivel \d+\./, "");
+    expect(texto).not.toMatch(
+      /te falt|faltaron|solo|sólo|apenas|deberías|perdiste|ya mismo|antes de que|última oportunidad|¡/i,
+    );
+    cleanup();
+    render(
+      <Resumen datos={datos({ ganada: 40, nivel: 2, xpEnNivel: 50, xpParaSiguiente: 200, motivo: "tope-diario" })} />,
+    );
+    expect(screen.getByText("Llegaste al tope de XP de hoy.")).toBeInTheDocument();
+  });
+
+  it("TST-F7-046 en el nivel máximo no hay barra del nivel; sin XP calculada el resumen se muestra igual", () => {
+    render(<Resumen datos={datos({ ganada: 100, nivel: 100, xpEnNivel: 40_000, xpParaSiguiente: 0 })} />);
+    expect(screen.getByText("Nivel 100")).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar", { name: /Progreso al nivel/ })).toBeNull();
+    expect(screen.queryByText(/Te faltan/)).toBeNull();
+    cleanup();
+    render(<Resumen datos={datos(undefined)} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Sesión completa: 15 de 15 series");
+    expect(screen.queryByText(/\bXP\b/)).toBeNull();
+  });
+});
+
+describe("misiones escondidas y XP por bloque, por el camino real (REQ-F8-11, DES-F8-03)", () => {
+  const CLAVES = {
+    cal: ["cal:EJ-A", "cal:EJ-B"],
+    cierre: ["cierre:EJ-C"],
+    calma: ["calma:EJ-D", "calma:EJ-E", "calma:EJ-F"],
+  };
+  const TODAS = [...CLAVES.cal, ...CLAVES.cierre, ...CLAVES.calma];
+  const HOY = new Date(2026, 11, 2, 18, 0).getTime();
+  const hechos = async () => {
+    const h = await progreso.leerHechos(db);
+    return xpTotal(h, HOY + 7_200_000);
+  };
+
+  /** Una sesión de fuerza de 1 serie, hecha, con las marcas pedidas; terminada con las claves de los bloques. */
+  async function sesionTerminada(
+    id: string,
+    inicio: number,
+    marcas: string[],
+    /** `null`: terminada sin claves, como una sesión de antes del cambio. */
+    claves: { cal: string[]; cierre: string[]; calma: string[] } | null = CLAVES,
+  ) {
+    const c = await ctx();
+    const { sesion } = await empezarSesion(c, {
+      id,
+      tipo: "fuerza",
+      ahora: inicio,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: plan(1, 1),
+      chequeoZonas: [],
+    });
+    await db.series.put({ ...serie(id, 0, 1), diaLogico: sesion.diaLogico, confirmadaEn: inicio + 60_000 });
+    if (marcas.length > 0) await editarSesion(c, id, { marcasHecho: marcas }, inicio + 90_000);
+    return terminarSesion(c, id, inicio + 120_000, "completa", claves ?? undefined);
+  }
+
+  it("TST-F8-033 terminar con los tres bloques marcados suma 100 de la sesión y 60 de los bloques, sin lista de misiones", async () => {
+    expect(MISIONES_VISIBLES).toBe(false);
+    const terminada = await sesionTerminada("ses-b", HOY, TODAS);
+    const dia = terminada.diaLogico;
+    expect((await db.misiones.toArray()).map((m) => m.id).sort()).toEqual(
+      [`${dia}:B-CAL`, `${dia}:B-CALMA`, `${dia}:B-CIERRE`].sort(),
+    );
+    // La fila del día guarda las claves (también las de la vuelta a la calma) sin lista de misiones.
+    const fila = await db.misionesDia.get(dia);
+    expect(fila?.misiones).toEqual([]);
+    expect(fila?.claves).toEqual(CLAVES);
+    const r = await hechos();
+    expect(r.eventos.find((e) => e.id === "ses-b")?.xp).toBe(100);
+    expect(r.xp).toBe(160);
+    // No se aceptan misiones de 1 toque, aunque una lista vieja de hoy la tenga.
+    await db.misionesDia.put({ diaLogico: dia, misiones: ["M10", "M12", "M13"], guardadaEn: HOY });
+    expect(await progreso.marcarMision(db, base.generacion, "M10", HOY + 200_000)).toBe(false);
+    expect(await db.misiones.where("id").equals(`${dia}:M10`).count()).toBe(0);
+  });
+
+  it("TST-F8-033 la pantalla del plan no muestra el panel de misiones ni genera la lista del día", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const asegurar = vi.spyOn(progreso, "asegurarMisionesDelDia");
+    const { container } = render(<MisionesHoy base={base} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByText(/Misiones de hoy/i)).toBeNull();
+    expect(asegurar).not.toHaveBeenCalled();
+    expect(await db.misionesDia.count()).toBe(0);
+  });
+
+  it("TST-F8-033 el resumen de los servicios reales muestra la XP de la sesión con sus bloques (+160)", async () => {
+    const c = await ctx();
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-real",
+      tipo: "fuerza",
+      ahora: Date.now() - 600_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 1, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+    });
+    await db.series.put({
+      ...serie("ses-real", 0, 1, { ejercicioId: PRESS.id, id: idDeSerie("ses-real", 0, PRESS.id, 1) }),
+      diaLogico: sesion.diaLogico,
+      confirmadaEn: Date.now() - 300_000,
+    });
+    await editarSesion(c, "ses-real", { marcasHecho: TODAS }, Date.now() - 200_000);
+    const paso = (clave: string) => ({ clave, ejercicioId: clave.split(":")[1] ?? "", nombre: clave, segundos: 30 });
+    const candado: Candado = {
+      tomar: async () => true,
+      seguirAqui: async () => true,
+      soltar: vi.fn(),
+      esDueno: () => true,
+      estado: () => "dueno",
+      alCambiar: () => () => undefined,
+      cerrar: () => undefined,
+    };
+    const servicios = crearServiciosSesion({
+      base,
+      candado,
+      entorno: {
+        perfil: {
+          id: "yo",
+          avisoAceptado: { version: "1", fecha: 1 },
+          edad: 30,
+          objetivo: "fuerza",
+          experiencia: "intermedio",
+          lugar: "gimnasio",
+          equipo: [],
+          diasPorSemana: 3,
+          minutosPorSesion: 60,
+          trabajoSentado: false,
+          zonasSensibles: ["ninguna"],
+          condiciones: ["ninguna"],
+          horaEntrenamiento: "",
+          sexo: "hombre",
+          unidades: "kg",
+        },
+        aptitudes: [],
+      },
+      sesion,
+      plan: [{ ejercicioId: PRESS.id, series: 1, repsMin: 6, repsMax: 10, descansoSeg: 90 }],
+      ejercicios: [PRESS],
+      bloques: [
+        { titulo: "Calentamiento", pasos: CLAVES.cal.map(paso) },
+        { titulo: "Vuelta a la calma", pasos: CLAVES.calma.map(paso) },
+        { titulo: "Cierre de postura", pasos: CLAVES.cierre.map(paso) },
+      ],
+      alDeclarar: async () => undefined,
+    });
+    const resumen = await servicios.terminar();
+    expect(resumen.xp).toEqual({ ganada: 160, nivel: 1, xpEnNivel: 160, xpParaSiguiente: 40 });
+    expect(candado.soltar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F8-034 con 2 de 3 pasos de la vuelta a la calma no suma; una segunda sesión con todo el calentamiento lo suma una vez", async () => {
+    const primera = await sesionTerminada("ses-1", HOY, ["calma:EJ-D", "calma:EJ-E"]);
+    const dia = primera.diaLogico;
+    expect(await db.misiones.count()).toBe(0);
+    await sesionTerminada("ses-2", HOY + 3_600_000, [...CLAVES.cal]);
+    expect((await db.misiones.toArray()).map((m) => m.id)).toEqual([`${dia}:B-CAL`]);
+    const r = await hechos();
+    // 100 de una sola sesión de fuerza en el día y 20 del calentamiento, una vez.
+    expect(r.porDia[dia]).toBe(120);
+    // Desmarcar un paso del calentamiento lo resta (D32).
+    await editarSesion(await ctx(), "ses-2", { marcasHecho: ["cal:EJ-A"] }, HOY + 7_000_000);
+    expect(await db.misiones.count()).toBe(0);
+    expect((await hechos()).porDia[dia]).toBe(100);
+  });
+
+  it("TST-F8-035 con 3 misiones cumplidas ayer, borrar la sesión de hoy conserva los 60 de ayer y resta los 20 del calentamiento", async () => {
+    const ayer = "2026-12-01";
+    for (const m of ["M01", "M02", "M03"])
+      await db.misiones.put({
+        id: `${ayer}:${m}`,
+        diaLogico: ayer,
+        misionId: m,
+        hechaEn: new Date(2026, 11, 1, 19).getTime(),
+      });
+    const hoy = await sesionTerminada("ses-hoy", HOY, [...CLAVES.cal]);
+    expect((await hechos()).xp).toBe(60 + 100 + 20);
+    await borrarSesion(await ctx(), "ses-hoy", HOY + 3_600_000);
+    expect((await db.misiones.toArray()).map((m) => m.id).sort()).toEqual(
+      [`${ayer}:M01`, `${ayer}:M02`, `${ayer}:M03`].sort(),
+    );
+    expect(await db.misiones.where("id").startsWith(`${hoy.diaLogico}:`).count()).toBe(0);
+    expect((await hechos()).xp).toBe(60);
+  });
+
+  it("TST-F8-035 dos sesiones de fuerza del día con claves distintas: cada bloque lo sostiene la sesión que lo completó", async () => {
+    // La 1 completa su calentamiento; la 2 tiene otras claves de calentamiento y no las completa.
+    const OTRAS = { cal: ["cal:EJ-X", "cal:EJ-Y"], cierre: ["cierre:EJ-Z"], calma: [] };
+    const primera = await sesionTerminada("ses-1", HOY, [...CLAVES.cal]);
+    await sesionTerminada("ses-2", HOY + 3_600_000, ["cal:EJ-X"], OTRAS);
+    const dia = primera.diaLogico;
+    const ids = async () => (await db.misiones.toArray()).map((m) => m.id);
+    expect(await ids()).toEqual([`${dia}:B-CAL`]);
+    expect((await db.misionesDia.get(dia))?.clavesPorSesion).toEqual({ "ses-1": CLAVES, "ses-2": OTRAS });
+    // Editar la 1 (sin tocar su calentamiento) reevalúa el día con las claves de cada sesión: B-CAL sigue.
+    await editarSesion(await ctx(), "ses-1", { marcasHecho: [...CLAVES.cal, "cierre:EJ-C"] }, HOY + 7_000_000);
+    expect(await ids()).toEqual([`${dia}:B-CAL`, `${dia}:B-CIERRE`]);
+    // Borrar la 2 no resta lo que sostiene la 1, y saca sus claves de la fila del día.
+    await borrarSesion(await ctx(), "ses-2", HOY + 7_100_000);
+    expect(await ids()).toEqual([`${dia}:B-CAL`, `${dia}:B-CIERRE`]);
+    expect((await db.misionesDia.get(dia))?.clavesPorSesion).toEqual({ "ses-1": CLAVES });
+    // Borrar la 1 resta sus bloques.
+    await borrarSesion(await ctx(), "ses-1", HOY + 7_200_000);
+    expect(await ids()).toEqual([]);
+    expect((await db.misionesDia.get(dia))?.clavesPorSesion).toEqual({});
+  });
+
+  it("TST-F8-035 editar un día viejo que solo tiene las claves del día (sin claves por sesión) no crea bloques", async () => {
+    // Una sesión de antes del cambio: terminada sin claves, con el calentamiento completo marcado.
+    const vieja = await sesionTerminada("ses-vieja", HOY, [...CLAVES.cal], null);
+    const dia = vieja.diaLogico;
+    await db.misionesDia.put({
+      diaLogico: dia,
+      misiones: [],
+      guardadaEn: HOY,
+      claves: { cal: CLAVES.cal, cierre: [] },
+    });
+    await editarSesion(await ctx(), "ses-vieja", { marcasHecho: [...CLAVES.cal, "cierre:EJ-C"] }, HOY + 7_000_000);
+    expect(await db.misiones.count()).toBe(0);
+    await progreso.cumplirSolas(db, base.generacion, HOY + 7_100_000);
+    expect(await db.misiones.count()).toBe(0);
+  });
+
+  it("TST-F8-033 con las misiones escondidas, una lista vieja del día no se cumple sola: solo suman los bloques", async () => {
+    const dia = "2026-12-02";
+    await db.misionesDia.put({ diaLogico: dia, misiones: ["M01", "M04", "M20"], guardadaEn: HOY - 3_600_000 });
+    await db.tests.put({ id: "t-hoy", tipo: "movilidad", fecha: HOY, valores: {}, completo: true, pesoCorporal: null });
+    await sesionTerminada("ses-l", HOY, [...CLAVES.cal]);
+    await progreso.cumplirSolas(db, base.generacion, HOY + 200_000);
+    expect((await db.misiones.toArray()).map((m) => m.misionId)).toEqual(["B-CAL"]);
+    // La lista vieja queda guardada como estaba (no se borra ni se cambia).
+    expect((await db.misionesDia.get(dia))?.misiones).toEqual(["M01", "M04", "M20"]);
+  });
+
+  it("TST-F8-035 un respaldo con bloques y claves de la vuelta a la calma se exporta e importa entero", async () => {
+    const terminada = await sesionTerminada("ses-x", HOY, TODAS);
+    const archivo = await construirArchivo(db, HOY + 200_000);
+    const otra = await abrirBaseDePrueba();
+    try {
+      const preparada = prepararImportacion(archivo.texto, { ahora: HOY + 300_000 });
+      await importarDatos(otra.db, otra.generacion, preparada, HOY + 300_000, {
+        canal: () => ({ enviar: () => undefined, alRecibir: () => undefined, cerrar: () => undefined }),
+      });
+      expect((await otra.db.misiones.toArray()).map((m) => m.misionId).sort()).toEqual([
+        "B-CAL",
+        "B-CALMA",
+        "B-CIERRE",
+      ]);
+      expect((await otra.db.misionesDia.get(terminada.diaLogico))?.claves).toEqual(CLAVES);
+      expect((await otra.db.misionesDia.get(terminada.diaLogico))?.clavesPorSesion).toEqual({ "ses-x": CLAVES });
+    } finally {
+      await cerrarBaseDePrueba(otra);
+    }
   });
 });

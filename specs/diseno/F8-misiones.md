@@ -1,12 +1,12 @@
 ---
-version: 0.3.2
+version: 0.4.0
 ---
 
 # F8 · Misiones (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F8-misiones-racha.md` 0.1.1 y de `specs/01-alcance.md` 0.9.0 (PAR-04, PAR-06, PAR-50, PAR-52, PAR-55). La racha, la semana cumplida y las pausas están en D3 (DES-D3-07); las fechas y los ids sin duplicados, en D2 (DES-D2-07). Lote 2 de la Fase 3.
 
-Changelog: 0.3.2 (2026-12-02) OK de Mauro: ejemplo de dolor 8 alineado con D41 (M13 · M12 · M16). 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: M01 pide una sesión hecha; M20 con la misma regla que la sugerencia de re-test (con descarte); zonas de M02 y M14 y lista con dolor de 7 o más según D41 (recomendada). 0.2.1 (2026-12-02) Segunda revisión crítica: M02 nombra la zona más débil (TST-F8-001); el chequeo con 7 o más conserva las misiones ya cumplidas. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: las 3 misiones del día se calculan con hechos anteriores a ese día y se guardan; así un test o un cambio de perfil posterior no cambia misiones ya cumplidas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.0 (2026-12-08) D124: DES-F8-03, misiones escondidas, XP por bloque y XP en el resumen de cierre. 0.3.2 (2026-12-02) OK de Mauro: ejemplo de dolor 8 alineado con D41 (M13 · M12 · M16). 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: M01 pide una sesión hecha; M20 con la misma regla que la sugerencia de re-test (con descarte); zonas de M02 y M14 y lista con dolor de 7 o más según D41 (recomendada). 0.2.1 (2026-12-02) Segunda revisión crítica: M02 nombra la zona más débil (TST-F8-001); el chequeo con 7 o más conserva las misiones ya cumplidas. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: las 3 misiones del día se calculan con hechos anteriores a ese día y se guardan; así un test o un cambio de perfil posterior no cambia misiones ya cumplidas. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F8-01 · Lista fija de misiones
 
@@ -56,6 +56,16 @@ Ejemplos (calculados con la regla):
 | Persona sin trabajo sentado, martes 1 de diciembre de 2026, descanso con movilidad propuesta (día 20.788; rueda de 4: 20.788 mod 4 = 0) | M11 · M10 · M12 |
 | El mismo martes con re-test vencido | M11 · M10 · M20 |
 | Día de entrenamiento con dolor 8 en la zona lumbar en el chequeo | M13 · M12 · M16 |
+
+## DES-F8-03 · Misiones escondidas y XP por bloque
+
+Cubre: REQ-F8-11, REQ-F7-16, REQ-F5-09
+
+- Una constante `MISIONES_VISIBLES = false` en `src/domain/misiones.ts` (D124). Con `false`, el plan no muestra el panel de misiones, no se genera la lista del día de DES-F8-02 y `marcarMision` devuelve `false`. Las funciones de DES-F8-01 y 02 y sus tests quedan como están, para volver a prenderlas con `true`.
+- Bloques (PAR-80): ids `B-CAL`, `B-CIERRE` y `B-CALMA`, registrados en la misma tabla de misiones cumplidas (id `día:B-…`, sin migración). Se cumplen cuando alguna sesión de fuerza hecha del día tiene todas sus propias claves del bloque marcadas (`cal:`, `cierre:`, `calma:`); sin claves, el bloque no se cumple. Las claves se guardan por sesión en la fila del día (`clavesPorSesion`, opcional, sin migración) al terminarla, y se reevalúan al borrar o editar (D32): borrar una sesión saca sus claves y resta solo los bloques que ninguna otra sostiene. Un día anterior al cambio no tiene `clavesPorSesion` y no da bloques al editarlo. Con las misiones escondidas, una lista del día generada antes del cambio ya no cumple misiones; importar valida `clavesPorSesion` y rechaza el archivo entero si viene mal formado (D27).
+- XP: los bloques suman 20 cada uno como un evento de tipo misión (mismo orden y mismo tope de DES-D3-01). Las misiones ya cumplidas siguen en la base y suman como siempre. Para no pagar dos veces lo mismo en el día del cambio, M02 y `B-CAL` del mismo día cuentan una vez, y lo mismo M03 y `B-CIERRE`.
+- La explicación de la XP nombra el bloque ("Calentamiento completo", "Cierre de postura completo", "Vuelta a la calma completa"), no una misión.
+- Resumen de cierre: XP de la sesión = XP total después de terminar − XP total antes (misma `xpTotal`), sin contar la misión semanal si la sesión cruza el lunes 04:00. Debajo de la cuenta: "+N XP", el nivel y una barra con lo que falta para el siguiente (`nivelDe`). Si N = 0 o hubo recorte, el motivo sale del evento: `otra-fuerza` → "Hoy ya sumaste tu sesión de fuerza"; `tope-diario` → "Llegaste al tope de XP de hoy". En el nivel máximo, sin barra.
 
 ## Checklist
 
