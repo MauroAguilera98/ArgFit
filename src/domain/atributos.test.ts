@@ -71,7 +71,7 @@ describe("Fuerza (PAR-23, PAR-24, PAR-25, PAR-49)", () => {
     expect(r.datos.pesoCorporal).toBe(75);
   });
 
-  it("TST-F7-015 ejemplo de Mauro con zona lumbar: prensa 160 × 10, hip thrust 100 × 8, remo con apoyo 50 × 10 da 57", () => {
+  it("TST-F7-015 persona de ejemplo con zona lumbar: prensa 160 × 10, hip thrust 100 × 8, remo con apoyo 50 × 10 da 57", () => {
     const series = [serie("prensa", 160, 10), serie("hip-thrust", 100, 8), serie("remo-con-apoyo", 50, 10)];
     expect(fuerza(series, [conPeso(75)], hombre, AHORA).valor).toBe(57);
   });

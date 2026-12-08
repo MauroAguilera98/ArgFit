@@ -1,12 +1,12 @@
 ---
-version: 0.10.0
+version: 0.10.1
 ---
 
 # F4 · Plan semanal (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F4-plan-semanal.md` 0.5.0 y de `specs/01-alcance.md` 0.9.0 (PAR-38, PAR-43, PAR-55, PAR-57, PAR-58, PAR-59). Usa la biblioteca de F2 (ids `EJ-…`) y las funciones puras de D3. Lote 2 de la Fase 3.
 
-Changelog: 0.10.0 (2026-12-07) D111: DES-F4-09, descanso de los principales con barra. 0.9.0 (2026-12-07) D110: DES-F4-08, rutina al azar sobre el mismo armador por huecos (REQ-F4-27). 0.8.0 (2026-12-07) D105: el calentamiento toma primero los ejercicios dinámicos de cada zona (DES-F4-04). 0.7.0 (2026-12-03) D68: DES-F4-07 con los íconos, el recuadro de ejercicios elegidos y las partes del cuerpo. 0.6.1 (2026-12-03) Revisión crítica del lote 19: Empezar copia la versión con fecha nueva, no se puede empezar otra rutina con una sesión de hoy, sin efecto sobre la activa, y la activa se decide en la transacción. 0.6.0 (2026-12-03) D66: DES-F4-07 creador de rutinas, Mis rutinas y grupos musculares. 0.5.1 (2026-12-03) D62: DES-F4-03 sin la lista de 7 días ni el movimiento por semana en pantalla. 0.5.0 (2026-12-03) D61: DES-F4-03 con el día elegido por sesión y la movilidad con días propios. 0.4.4 (2026-12-03) DES-F4-03 cubre REQ-F4-16. 0.4.3 (2026-12-03) DES-F4-03 cubre REQ-F4-14 y REQ-F4-15 (arreglos de la prueba de Mauro). 0.4.2 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.4.1 (2026-12-02) Segunda revisión crítica: test de propiedades con bloqueos y filtro de zonas en calentamiento, cierre y movilidad; rutina propia de 1 a 6 días con el séptimo deshabilitado. 0.4.0 (2026-12-02) Correcciones de la revisión crítica: el armador recibe los bloqueos; "saltea y sigue" con los opcionales; el remo invertido pide barra; tirón con mancuernas como último candidato; filtro de zonas también en calentamiento, movilidad y cierre; agregar a mano un ejercicio bloqueado pasa por el desbloqueo. 0.3.0 (2026-12-02) D22 respondida por Mauro: los obligatorios van siempre completos con 3 series aunque pasen los minutos. 0.2.0 (2026-12-02) D23 respondida por Mauro: b) con 6 días, bloque de 8 minutos tras la sesión más corta. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.10.1 (2026-12-08) Ejemplos calculados anonimizado: el ejemplo ya no lleva el nombre de Mauro ni sus datos de salud (repo público). 0.10.0 (2026-12-07) D111: DES-F4-09, descanso de los principales con barra. 0.9.0 (2026-12-07) D110: DES-F4-08, rutina al azar sobre el mismo armador por huecos (REQ-F4-27). 0.8.0 (2026-12-07) D105: el calentamiento toma primero los ejercicios dinámicos de cada zona (DES-F4-04). 0.7.0 (2026-12-03) D68: DES-F4-07 con los íconos, el recuadro de ejercicios elegidos y las partes del cuerpo. 0.6.1 (2026-12-03) Revisión crítica del lote 19: Empezar copia la versión con fecha nueva, no se puede empezar otra rutina con una sesión de hoy, sin efecto sobre la activa, y la activa se decide en la transacción. 0.6.0 (2026-12-03) D66: DES-F4-07 creador de rutinas, Mis rutinas y grupos musculares. 0.5.1 (2026-12-03) D62: DES-F4-03 sin la lista de 7 días ni el movimiento por semana en pantalla. 0.5.0 (2026-12-03) D61: DES-F4-03 con el día elegido por sesión y la movilidad con días propios. 0.4.4 (2026-12-03) DES-F4-03 cubre REQ-F4-16. 0.4.3 (2026-12-03) DES-F4-03 cubre REQ-F4-14 y REQ-F4-15 (arreglos de la prueba de Mauro). 0.4.2 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.4.1 (2026-12-02) Segunda revisión crítica: test de propiedades con bloqueos y filtro de zonas en calentamiento, cierre y movilidad; rutina propia de 1 a 6 días con el séptimo deshabilitado. 0.4.0 (2026-12-02) Correcciones de la revisión crítica: el armador recibe los bloqueos; "saltea y sigue" con los opcionales; el remo invertido pide barra; tirón con mancuernas como último candidato; filtro de zonas también en calentamiento, movilidad y cierre; agregar a mano un ejercicio bloqueado pasa por el desbloqueo. 0.3.0 (2026-12-02) D22 respondida por Mauro: los obligatorios van siempre completos con 3 series aunque pasen los minutos. 0.2.0 (2026-12-02) D23 respondida por Mauro: b) con 6 días, bloque de 8 minutos tras la sesión más corta. 0.1.0 (2026-12-02) primer borrador.
 
 Todo lo de este archivo (huecos, días, tipos, duraciones y ejemplos) sale de un prototipo del armador que se corrió contra la biblioteca aprobada.
 
@@ -175,7 +175,7 @@ La rutina al azar no es un armador nuevo: es el mismo de DES-F4-01 con otro orde
 
 ## Ejemplos calculados con el prototipo
 
-**Mauro: gimnasio, avanzado, 3 días (push, pull y piernas, el recomendado para avanzado), 45 minutos, zona lumbar, con cierre de postura**
+**Persona de ejemplo: gimnasio, avanzado, 3 días (push, pull y piernas, el recomendado para avanzado), 45 minutos, zona lumbar, con cierre de postura**
 
 | Sesión | Series | Duración estimada | Ejercicios |
 |---|---|---|---|
@@ -183,7 +183,7 @@ La rutina al azar no es un armador nuevo: es el mismo de DES-F4-01 con otro orde
 | Pull A | 3 | 37,25 min | Dominadas · Remo sentado en polea · Face pull en polea · Curl con mancuernas · Dead bug |
 | Piernas A | 3 | 42,50 min | Prensa de piernas (rodilla hasta 90°) · Hip thrust con barra · Dead bug · Sentadilla búlgara con mancuernas · Curl femoral en máquina · Elevación de talones sentado |
 
-**Mauro si elige cuerpo completo A, B y A**
+**La misma persona si elige cuerpo completo A, B y A**
 
 | Sesión | Series | Duración estimada | Ejercicios |
 |---|---|---|---|
