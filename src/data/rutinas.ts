@@ -1,3 +1,4 @@
+// REQ-F4-31 · TST-F4-104 · TASK-F4-23
 // REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-055 · TST-F4-062 · TST-F4-063 · TASK-F4-10
 // REQ-F4-03 · REQ-F4-07 · REQ-F4-10 · REQ-F4-08 · TST-F4-005 · TST-F4-006 · TST-F4-020 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-023 · TASK-F4-03
@@ -41,8 +42,14 @@ export type EntradaGuardar = {
   /**
    * Aceptar una propuesta (o elegir una plantilla) pide que el plan pase a esta rutina aunque ya exista y no sea la vigente
    * (volver a un tipo de plantilla ya usado). Sin el campo, editar otra rutina no cambia el plan (REQ-F4-23).
+   * `false`: guardarla sin volverla el plan activo aunque sea nueva (una rutina importada, REQ-F4-31).
    */
-  activar?: true;
+  activar?: boolean;
+  /**
+   * Ids pausados por dolor que la persona eligió dejar (rutina importada, REQ-F4-31): sus desbloqueos (REQ-F6-05) se
+   * escriben en la misma transacción que la rutina, con el formato de `desbloquearEjercicio`. Si algo falla, ninguno queda.
+   */
+  desbloquear?: readonly string[];
 };
 
 /** Ids con un bloqueo por dolor que ningún desbloqueo posterior levantó (REQ-F6-05). */
@@ -79,9 +86,14 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
     const propios = new Set(listaPropios.map((p) => p.id));
     if ([...ids].some((id) => !ID_DE_BIBLIOTECA.has(id) && !propios.has(id)))
       throw new RangeError("ARGFIT-F4-EJERCICIO");
+    // Los desbloqueos elegidos van antes del chequeo de bloqueados: dentro de la transacción, o se guardan con la rutina
+    // o no se guarda ninguno.
+    // Solo se desbloquea lo que queda en la rutina.
+    if ((e.desbloquear ?? []).some((id) => !ids.has(id))) throw new RangeError("ARGFIT-F4-RUTINA");
+    for (const id of e.desbloquear ?? []) await db.confirmaciones.put(confirmacionDesbloqueo(id, e.ahora));
     const bloqueados = await leerBloqueados(db);
     if ([...ids].some((id) => bloqueados.includes(id))) throw new RangeError("ARGFIT-F4-BLOQUEADO");
-    const conPlan = e.activar === true || existente === undefined || (await rutinaDelPlanVigente(db)) === e.rutina.id;
+    const conPlan = e.activar ?? (existente === undefined || (await rutinaDelPlanVigente(db)) === e.rutina.id);
     if (conPlan) {
       if (
         e.diasSemana.length !== e.dias.length ||
@@ -462,6 +474,15 @@ export function aceptarCalentamiento(
   });
 }
 
+/** La confirmación de desbloqueo de un ejercicio, con id determinista (la misma decisión repetida es la misma fila). */
+const confirmacionDesbloqueo = (ejercicioId: string, fecha: Instante): Confirmacion => ({
+  id: `${CONFIRMACION_DESBLOQUEO}:${ejercicioId}`,
+  tipo: CONFIRMACION_DESBLOQUEO,
+  ejercicioId,
+  zona: null,
+  fecha,
+});
+
 /** La persona confirmó desbloquear un ejercicio (REQ-F6-05): arranca con carga menor y topes estrictos. */
 export function desbloquearEjercicio(
   db: ArgFitDb,
@@ -469,10 +490,5 @@ export function desbloquearEjercicio(
   ejercicioId: string,
   fecha: Instante,
 ): Promise<void> {
-  return decision(db, generacion, `${CONFIRMACION_DESBLOQUEO}:${ejercicioId}`, {
-    tipo: CONFIRMACION_DESBLOQUEO,
-    ejercicioId,
-    zona: null,
-    fecha,
-  });
+  return guardarConfirmacion(db, generacion, confirmacionDesbloqueo(ejercicioId, fecha));
 }

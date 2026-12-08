@@ -1,3 +1,4 @@
+// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-16 · TST-F4-078 · TST-F4-079 · TASK-F4-06
@@ -6,6 +7,8 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
 import { ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
 import { diasPropuestos } from "../../domain/dias";
 import { avisoRecomendacion, DIAS_MAX, DIAS_MIN, tiposPara } from "../../domain/plan";
@@ -13,6 +16,7 @@ import { aceptar } from "../../domain/recomendaciones";
 import type { Plan as PlanGuardado, VersionRutina } from "../../domain/tipos";
 import css from "../../ui/tema.css?raw";
 import { MENSAJE_GUARDAR_DIAS } from "./DiasRutina";
+import { type Compartir, compartirDelNavegador, MisRutinas, type RutinaDeLaLista } from "./MisRutinas";
 import { MovilidadPerfil } from "./MovilidadPerfil";
 import { type DatosPlan, Plan, pasoSiguiente, type ServiciosPlan } from "./Plan";
 import { RutinaPropia } from "./RutinaPropia";
@@ -696,5 +700,107 @@ describe("marca de nivel en la alternativa sugerida (REQ-F2-03, D76)", () => {
     const fila = filaSugerida();
     expect(fila).toHaveTextContent(nombreDe("EJ-017") ?? "?");
     expect(fila.querySelector(".marca-nivel")).toBeNull();
+  });
+});
+
+describe("exportar una rutina desde Mis rutinas (REQ-F4-30, DES-F4-11)", () => {
+  const torsoYPierna: RutinaDeLaLista = {
+    id: "r-tp",
+    nombre: "Torso y pierna",
+    activa: false,
+    dias: [
+      { nombre: "Torso A", ejercicios: [ej("EJ-025"), ej("EJ-042")] },
+      { nombre: "Pierna A", ejercicios: [ej("EJ-003")] },
+      { nombre: "Torso B", ejercicios: [ej("EJ-035"), ej("EJ-047")] },
+      { nombre: "Pierna B", ejercicios: [ej("EJ-058")] },
+    ],
+  };
+  const montarLista = (compartir: Compartir) =>
+    render(
+      <Router hook={memoryLocation({ path: "/plan/rutinas" }).hook}>
+        <MisRutinas
+          rutinas={[torsoYPierna]}
+          alEmpezar={vi.fn()}
+          alDuplicar={vi.fn(async () => "")}
+          alEliminar={vi.fn(async () => undefined)}
+          compartir={compartir}
+        />
+      </Router>,
+    );
+  const exportar = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Más acciones de Torso y pierna" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Exportar" }));
+  };
+
+  it("TST-F4-102 al elegir copiar, copia el texto v1 con los 4 días y los 6 ejercicios, sin datos de la persona, y lo confirma", async () => {
+    const copiar = vi.fn(async (_texto: string) => undefined);
+    const compartir = vi.fn(async () => undefined);
+    montarLista({ compartir, copiar });
+    exportar();
+    const ventana = screen.getByRole("dialog", { name: "Exportar Torso y pierna" });
+    fireEvent.click(within(ventana).getByRole("button", { name: "Copiar" }));
+    await waitFor(() => expect(copiar).toHaveBeenCalledTimes(1));
+    expect(compartir).not.toHaveBeenCalled();
+    const texto = copiar.mock.calls[0]?.[0] ?? "";
+    expect(texto.startsWith("ArgFit · rutina")).toBe(true);
+    expect(texto).toContain("Torso y pierna");
+    expect(texto.split("\n").filter((l) => l.startsWith("Día "))).toHaveLength(4);
+    const lineas = texto.split("\n").filter((l) => l.startsWith("- "));
+    expect(lineas).toHaveLength(6);
+    for (const l of lineas) expect(l).toMatch(/· 3 × 8-12 · 60 s \[EJ-\d{3}\]$/);
+    expect(texto).not.toMatch(/kg|lb|zona|dolor|lumbar/i);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("status")).toHaveTextContent(/Copiaste Torso y pierna/);
+    expect(screen.getByRole("button", { name: "Más acciones de Torso y pierna" })).toHaveFocus();
+  });
+
+  it("TST-F4-102 compartir usa lo que tenga el dispositivo y confirma que compartió; si se cancela, no dice nada", async () => {
+    const compartir = vi
+      .fn<NonNullable<Compartir["compartir"]>>()
+      .mockRejectedValueOnce(Object.assign(new Error("cancelado"), { name: "AbortError" }))
+      .mockResolvedValueOnce(undefined);
+    const copiar = vi.fn(async () => undefined);
+    montarLista({ compartir, copiar });
+    exportar();
+    const boton = within(screen.getByRole("dialog")).getByRole("button", { name: "Compartir" });
+    fireEvent.click(boton);
+    await waitFor(() => expect(compartir).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(boton).toBeEnabled());
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(copiar).not.toHaveBeenCalled();
+    fireEvent.click(boton);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/Compartiste Torso y pierna/));
+    expect(compartir.mock.calls[1]?.[0]).toMatch(/^ArgFit · rutina v1/);
+  });
+
+  it("TST-F4-103 sin copiar ni compartir muestra el texto seleccionado en un cuadro y no dice que lo copió", () => {
+    montarLista({ compartir: null, copiar: null });
+    exportar();
+    const ventana = screen.getByRole("dialog");
+    const cuadro = within(ventana).getByRole("textbox", { name: "Texto de la rutina" }) as HTMLTextAreaElement;
+    expect(cuadro).toHaveAttribute("readonly");
+    expect(cuadro.value.startsWith("ArgFit · rutina v1")).toBe(true);
+    expect(cuadro.selectionStart).toBe(0);
+    expect(cuadro.selectionEnd).toBe(cuadro.value.length);
+    expect(within(ventana).queryByRole("button", { name: "Copiar" })).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.body).not.toHaveTextContent(/Copiaste|Compartiste/);
+  });
+
+  it("TST-F4-103 si copiar falla, también muestra el texto para copiarlo a mano, sin decir que lo copió", async () => {
+    montarLista({ compartir: null, copiar: vi.fn(async () => Promise.reject(new Error("sin permiso"))) });
+    exportar();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Copiar" }));
+    expect(await screen.findByRole("textbox", { name: "Texto de la rutina" })).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("TST-F4-103 del navegador toma compartir y copiar solo si existen", () => {
+    expect(compartirDelNavegador({})).toEqual({ compartir: null, copiar: null });
+    const writeText = vi.fn(async () => undefined);
+    const conPortapapeles = compartirDelNavegador({ clipboard: { writeText } as unknown as Clipboard });
+    expect(conPortapapeles.compartir).toBeNull();
+    expect(conPortapapeles.copiar).not.toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+// REQ-F9-13 · TST-F9-034 · TASK-F9-08
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
@@ -135,6 +136,16 @@ const texto = (centesimas: number): string => {
 };
 
 /**
+ * 1RM estimado de una serie (PAR-24): carga × (30 + reps) ÷ 30, entero hacia abajo, en centésimas de la unidad pedida;
+ * null si no tiene de 1 a 10 repeticiones o no tiene carga. La comparten Evolución y la planilla (REQ-F9-13).
+ */
+export function unoRmEstimado(s: Pick<Serie, "carga" | "reps">, unidad: Unidad): number | null {
+  if (s.reps === null || s.reps < 1 || s.reps > 10 || s.carga <= 0) return null;
+  const c = Math.floor((s.carga * (30 + s.reps)) / 30);
+  return unidad === "kg" ? c : centesimasALb(c);
+}
+
+/**
  * Carga por ejercicio (REQ-F10-03): por sesión, el mejor 1RM de sus series de trabajo de 1 a 10 reps (PAR-24, 1RM = carga ×
  * (30 + reps) ÷ 30, entero hacia abajo) en la unidad del perfil. En ejercicios por segundos o sin carga, el mejor tiempo o
  * las mejores repeticiones. Las series marcadas para revisión (fuera de rango) no entran.
@@ -171,11 +182,7 @@ export function serieEjercicio(
     return { tipo: "segundos", unidad, puntos: p, nota: null };
   }
   const sinCarga = propias.length > 0 && propias.every((s) => s.carga === 0);
-  const a1rm = (s: Serie) => {
-    if (s.reps === null || s.reps < 1 || s.reps > 10 || s.carga <= 0) return null;
-    const c = Math.floor((s.carga * (30 + s.reps)) / 30);
-    return unidad === "kg" ? c : centesimasALb(c);
-  };
+  const a1rm = (s: Serie) => unoRmEstimado(s, unidad);
   if (!sinCarga) {
     const p = mejorPorSesion(a1rm).map(([, x]) => ({
       fecha: x.dia,

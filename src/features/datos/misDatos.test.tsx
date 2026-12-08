@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08
 // @vitest-environment jsdom
 // Mis datos con tarjetas (DES-D4-17): confirmación "Datos exportados" con el nombre real del archivo, importación fallida
 // con "Elegir otro archivo" y "Cancelar", vista previa del archivo válido antes de confirmar (DES-D4-20), y que exportar,
@@ -13,6 +13,7 @@ import { MisDatos, type ServiciosDatos } from "./MisDatos";
 afterEach(cleanup);
 
 const NOMBRE = "argfit-datos-e1-2026-12-07.json";
+const PLANILLA = "argfit-planilla-2026-12-07.csv";
 
 const PREPARADA: ImportacionPreparada = {
   datos: {},
@@ -24,6 +25,7 @@ const PREPARADA: ImportacionPreparada = {
 
 const servicios = (o: Partial<ServiciosDatos> = {}): ServiciosDatos => ({
   exportar: vi.fn(async () => ({ estado: "hecha" as const, nombre: NOMBRE })),
+  exportarPlanilla: vi.fn(async () => ({ estado: "hecha" as const, nombre: PLANILLA })),
   preparar: vi.fn(() => PREPARADA),
   importar: vi.fn(async () => {}),
   borrar: vi.fn(async () => {}),
@@ -552,5 +554,116 @@ describe("lecturas superpuestas e importación en curso (REQ-F9-02, DES-D4-20)",
     expect(screen.getByRole("alert")).toHaveTextContent("No cambiamos tus datos.");
     expect(boton("Cancelar")).toBeEnabled();
     expect(entradaArchivo()).toBeEnabled();
+  });
+});
+
+describe("exportar a planilla (REQ-F9-13, DES-D2-09)", () => {
+  const ventana = () => screen.getByRole("dialog", { name: "Exportar a planilla" });
+  const abrir = () => fireEvent.click(boton("Exportar a planilla"));
+  const exportarDesdeVentana = async () => {
+    await act(async () => {
+      fireEvent.click(within(ventana()).getByRole("button", { name: "Exportar" }));
+    });
+  };
+
+  it("TST-F9-034 la ventana pide el rango (vacío = todo) y el dolor apagado, avisa de los datos de salud y entrega", async () => {
+    const s = servicios();
+    montar(s);
+    abrir();
+    const v = ventana();
+    expect(v).toHaveTextContent(/datos de salud/);
+    const desde = within(v).getByLabelText("Desde") as HTMLInputElement;
+    const hasta = within(v).getByLabelText("Hasta") as HTMLInputElement;
+    expect(desde.value).toBe("");
+    expect(hasta.value).toBe("");
+    expect(within(v).getByRole("checkbox", { name: "Sumar el dolor que marqué" })).not.toBeChecked();
+    expect(s.exportarPlanilla).not.toHaveBeenCalled();
+    await exportarDesdeVentana();
+    expect(s.exportarPlanilla).toHaveBeenCalledWith({ desde: null, hasta: null, conDolor: false });
+    expect(s.exportar).not.toHaveBeenCalled(); // es aparte del respaldo
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const tarjeta = await screen.findByRole("status");
+    expect(tarjeta).toHaveTextContent(PLANILLA);
+    expect(tarjeta).toHaveFocus();
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Volver a Mis datos" }));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(boton("Exportar a planilla")).toHaveFocus();
+  });
+
+  it("TST-F9-036 el rango y el dolor elegidos llegan a la exportación", async () => {
+    const s = servicios();
+    montar(s);
+    abrir();
+    const v = ventana();
+    fireEvent.change(within(v).getByLabelText("Desde"), { target: { value: "2026-11-01" } });
+    fireEvent.change(within(v).getByLabelText("Hasta"), { target: { value: "2026-11-30" } });
+    fireEvent.click(within(v).getByRole("checkbox", { name: "Sumar el dolor que marqué" }));
+    await exportarDesdeVentana();
+    expect(s.exportarPlanilla).toHaveBeenCalledWith({ desde: "2026-11-01", hasta: "2026-11-30", conDolor: true });
+  });
+
+  it("TST-F9-035 'Cancelar' en el aviso no genera ningún archivo", () => {
+    const s = servicios();
+    montar(s);
+    abrir();
+    fireEvent.click(within(ventana()).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(s.exportarPlanilla).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(boton("Exportar a planilla")).toHaveFocus();
+  });
+
+  it("TST-F9-035 mientras se entrega, 'Cancelar' no se puede tocar y al terminar confirma una sola vez", async () => {
+    let terminar: (r: { estado: "hecha"; nombre: string }) => void = () => undefined;
+    const exportarPlanilla = vi.fn(
+      () =>
+        new Promise<{ estado: "hecha"; nombre: string }>((ok) => {
+          terminar = ok;
+        }),
+    );
+    montar(servicios({ exportarPlanilla }));
+    abrir();
+    const cancelar = within(ventana()).getByRole("button", { name: "Cancelar" });
+    expect(cancelar).toBeEnabled();
+    act(() => {
+      fireEvent.click(within(ventana()).getByRole("button", { name: "Exportar" }));
+    });
+    expect(cancelar).toBeDisabled();
+    fireEvent.click(cancelar);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await act(async () => {
+      terminar({ estado: "hecha", nombre: PLANILLA });
+    });
+    expect(await screen.findByRole("status")).toHaveTextContent(PLANILLA);
+    expect(exportarPlanilla).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F9-035 con un rango sin series dice que no hay series y no confirma ningún archivo", async () => {
+    const s = servicios({ exportarPlanilla: vi.fn(async () => ({ estado: "vacia" as const, nombre: null })) });
+    montar(s);
+    abrir();
+    await exportarDesdeVentana();
+    expect(within(ventana()).getByRole("alert")).toHaveTextContent(/no hay series/i);
+    expect(screen.queryByText(PLANILLA)).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("TST-F9-035 si falla lo dice y deja reintentar; si se cancela el guardado no confirma", async () => {
+    const exportarPlanilla = vi
+      .fn<NonNullable<ServiciosDatos["exportarPlanilla"]>>()
+      .mockRejectedValueOnce(new Error("falla"))
+      .mockResolvedValueOnce({ estado: "cancelada", nombre: PLANILLA })
+      .mockResolvedValueOnce({ estado: "hecha", nombre: PLANILLA });
+    montar(servicios({ exportarPlanilla }));
+    abrir();
+    await exportarDesdeVentana();
+    expect(within(ventana()).getByRole("alert")).toHaveTextContent("No se pudo exportar. Probá de nuevo.");
+    await exportarDesdeVentana();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    abrir();
+    await exportarDesdeVentana();
+    expect(await screen.findByRole("status")).toHaveTextContent(PLANILLA);
+    expect(exportarPlanilla).toHaveBeenCalledTimes(3);
   });
 });

@@ -1,13 +1,15 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TASK-D4-04 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-11 · TASK-F9-06
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TASK-D4-04 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-11 · TASK-F9-06 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · DES-D2-09
 // "Mis datos" (DES-D2-04, DES-D2-06, DES-D4-17): estado del almacenamiento, exportar con su aviso de datos de salud, importar
 // con su confirmación y borrar todo, cada sección en una tarjeta. Presenta y pide: las reglas están en `data/`.
 // Antes de confirmar la importación muestra qué trae el archivo válido: nombre y cantidades, sin valores (DES-D4-20).
+// "Exportar a planilla" (DES-D2-09) abre una ventana con el rango, el dolor opcional y el aviso; la arma `data/planilla`.
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { URL_REPORTE, VERSION_APP } from "../../app/version";
 import { ErrorImportacion, type ImportacionPreparada, LIMITE_ARCHIVO_BYTES } from "../../data/importar";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { NombreTabla } from "../../domain/tipos";
 import { IconoTilde } from "../../ui/Iconos";
+import { Ventana } from "../../ui/Ventana";
 import { AcercaDe } from "./AcercaDe";
 import { BorrarTodo } from "./BorrarTodo";
 import { SelectorTema } from "./SelectorTema";
@@ -20,6 +22,15 @@ export type ServiciosDatos = {
   /** `nombre` es el nombre real del archivo entregado: la confirmación lo muestra solo si `estado` es `hecha` (DES-D4-17). */
   exportar: () => Promise<{ estado: "hecha" | "cancelada"; nombre: string }>;
   /** Pasos 1 a 4 de la importación; lanza `ErrorImportacion` (con `codigo`, `tabla` y `campo`). */
+  /**
+   * La planilla de series (REQ-F9-13). `vacia`: no hay series en el rango y no se entregó nada. Fechas `AAAA-MM-DD` o
+   * `null` (sin límite). Opcional: sin el servicio, la fila no se muestra.
+   */
+  exportarPlanilla?: (opciones: {
+    desde: string | null;
+    hasta: string | null;
+    conDolor: boolean;
+  }) => Promise<{ estado: "hecha" | "cancelada" | "vacia"; nombre: string | null }>;
   preparar: (texto: string) => ImportacionPreparada;
   importar: (preparada: ImportacionPreparada) => Promise<void>;
   borrar: () => Promise<void>;
@@ -41,6 +52,7 @@ type Props = {
 
 type Pendiente =
   | { tipo: "aviso-exportar" }
+  | { tipo: "planilla" }
   | { tipo: "confirmar-importar"; preparada: ImportacionPreparada; nombre: string }
   | { tipo: "borrar" };
 
@@ -93,8 +105,14 @@ const leerTexto = (archivo: File): Promise<string> =>
 
 export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTerminar, inicial, aviso }: Props) {
   const [pendiente, setPendiente] = useState<Pendiente | null>(inicial === "borrar" ? { tipo: "borrar" } : null);
-  /** Nombre del archivo recién exportado: solo se guarda cuando la entrega salió bien. */
-  const [exportado, setExportado] = useState<string | null>(null);
+  /** Archivo recién exportado (respaldo o planilla): solo se guarda cuando la entrega salió bien. */
+  const [exportado, setExportado] = useState<{ nombre: string; planilla: boolean } | null>(null);
+  /** Lo elegido en la ventana de la planilla y su mensaje (sin series o error), que se muestra dentro de la ventana. */
+  const [rango, setRango] = useState({ desde: "", hasta: "", conDolor: false });
+  const [avisoPlanilla, setAvisoPlanilla] = useState<string | null>(null);
+  /** La planilla se está entregando: "Cancelar" no se puede tocar (DES-D2-09). */
+  const [entregando, setEntregando] = useState(false);
+  const botonPlanilla = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<Fallo | null>(null);
   const ocupado = useRef(false);
   /** La importación está en curso: "Cancelar" y el selector no se ofrecen, porque los datos igual se reemplazan. */
@@ -130,13 +148,54 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
     setExportado(null);
     try {
       const resultado = await servicios.exportar();
-      if (resultado.estado === "hecha") setExportado(resultado.nombre);
+      if (resultado.estado === "hecha") setExportado({ nombre: resultado.nombre, planilla: false });
       else botonExportar.current?.focus();
     } catch {
       setError({ texto: "No se pudo exportar. Probá de nuevo.", archivo: false });
       botonExportar.current?.focus();
     } finally {
       ocupado.current = false;
+    }
+  }
+
+  function abrirPlanilla() {
+    setError((previo) => (previo?.archivo === true ? null : previo));
+    setExportado(null);
+    setAvisoPlanilla(null);
+    setRango({ desde: "", hasta: "", conDolor: false });
+    setPendiente({ tipo: "planilla" });
+  }
+
+  function cerrarPlanilla() {
+    setPendiente(null);
+    setAvisoPlanilla(null);
+    botonPlanilla.current?.focus();
+  }
+
+  async function exportarPlanilla() {
+    if (ocupado.current || servicios.exportarPlanilla === undefined) return;
+    ocupado.current = true;
+    setEntregando(true);
+    setAvisoPlanilla(null);
+    try {
+      const r = await servicios.exportarPlanilla({
+        desde: rango.desde === "" ? null : rango.desde,
+        hasta: rango.hasta === "" ? null : rango.hasta,
+        conDolor: rango.conDolor,
+      });
+      if (r.estado === "vacia") {
+        setAvisoPlanilla(
+          "No hay series en ese rango de fechas. Probá con otras fechas o dejalas vacías para exportar todo.",
+        );
+        return;
+      }
+      cerrarPlanilla();
+      if (r.estado === "hecha" && r.nombre !== null) setExportado({ nombre: r.nombre, planilla: true });
+    } catch {
+      setAvisoPlanilla("No se pudo exportar. Probá de nuevo.");
+    } finally {
+      ocupado.current = false;
+      setEntregando(false);
     }
   }
 
@@ -212,16 +271,20 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
             <IconoTilde className="mis-datos-tilde-icono" />
           </span>
           <div>
-            <h2 id="exportado-titulo">Datos exportados</h2>
+            <h2 id="exportado-titulo">{exportado.planilla ? "Planilla exportada" : "Datos exportados"}</h2>
             <p>
-              Tus datos quedaron guardados en el archivo <strong className="mis-datos-archivo">{exportado}</strong>
+              {exportado.planilla
+                ? "Tus series quedaron guardadas en el archivo "
+                : "Tus datos quedaron guardados en el archivo "}
+              <strong className="mis-datos-archivo">{exportado.nombre}</strong>
             </p>
             <p className="mis-datos-acciones">
               <button
                 type="button"
                 onClick={() => {
+                  const planilla = exportado.planilla;
                   setExportado(null);
-                  botonExportar.current?.focus();
+                  (planilla ? botonPlanilla : botonExportar).current?.focus();
                 }}
               >
                 Volver a Mis datos
@@ -262,6 +325,67 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
               </button>
             </p>
           </section>
+        )}
+        {servicios.exportarPlanilla !== undefined && (
+          <div className="mis-datos-planilla">
+            <h3 id="planilla-titulo-seccion">Exportar a planilla</h3>
+            <p>
+              Tus series en un archivo para abrir en una planilla de cálculo. No sirve para pasar tus datos a otro
+              dispositivo: para eso usá "Exportar mis datos".
+            </p>
+            <p className="mis-datos-acciones">
+              <button ref={botonPlanilla} type="button" onClick={abrirPlanilla}>
+                Exportar a planilla
+              </button>
+            </p>
+            {pendiente?.tipo === "planilla" && (
+              <Ventana idTitulo="planilla-titulo">
+                <h2 id="planilla-titulo">Exportar a planilla</h2>
+                <p>Elegí las fechas. Si las dejás vacías, va todo.</p>
+                <p className="mis-datos-acciones">
+                  <label className="mis-datos-campo">
+                    Desde
+                    <input
+                      type="date"
+                      value={rango.desde}
+                      onChange={(e) => setRango((r) => ({ ...r, desde: e.target.value }))}
+                    />
+                  </label>
+                  <label className="mis-datos-campo">
+                    Hasta
+                    <input
+                      type="date"
+                      value={rango.hasta}
+                      onChange={(e) => setRango((r) => ({ ...r, hasta: e.target.value }))}
+                    />
+                  </label>
+                </p>
+                <p>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={rango.conDolor}
+                      onChange={(e) => setRango((r) => ({ ...r, conDolor: e.target.checked }))}
+                    />
+                    Sumar el dolor que marqué
+                  </label>
+                </p>
+                <p>
+                  <strong>El archivo tiene datos de salud.</strong> Incluye tus series
+                  {rango.conDolor ? " y el dolor que registraste" : ""}. Guardalo en un lugar seguro.
+                </p>
+                {avisoPlanilla !== null && <p role="alert">{avisoPlanilla}</p>}
+                <p className="mis-datos-acciones">
+                  <button type="button" disabled={entregando} onClick={() => void exportarPlanilla()}>
+                    Exportar
+                  </button>
+                  <button type="button" disabled={entregando} onClick={cerrarPlanilla}>
+                    Cancelar
+                  </button>
+                </p>
+              </Ventana>
+            )}
+          </div>
         )}
       </section>
 

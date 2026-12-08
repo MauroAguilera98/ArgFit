@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F9 · Grupo de prueba (tareas)
 
 Estado: **para revisar.** Deriva del plan del grupo de prueba aprobado por Mauro (D47 a D51, alcance 0.15.0) y de REQ-F9-08 a 10. No es código crítico: no toca datos de la persona, persistencia ni reglas de seguridad física. Lote 9 en `specs/tareas/00-lotes.md`.
 
-Changelog: 0.5.0 (2026-12-07) TASK-F9-07: fuentes, límites y fundamentos en "Sobre la app" (D111), lote 71. 0.4.0 (2026-12-07) TASK-F9-06: "Mi reloj estaba mal" (D93). 0.3.0 (2026-12-07) TASK-F9-05: vista previa de la importación (D81). 0.2.0 (2026-12-07) TASK-F9-04: Mis datos con tarjetas, datos exportados e importación fallida (D75). 0.1.1 (2026-12-03) TASK-F9-03 publica en un Worker de archivos estáticos de Cloudflare (lo que hoy ofrece su panel en vez de Pages) y suma `wrangler.jsonc`. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-08) TASK-F9-08 (crítica): exportar a planilla (D123), lote 83. 0.5.0 (2026-12-07) TASK-F9-07: fuentes, límites y fundamentos en "Sobre la app" (D111), lote 71. 0.4.0 (2026-12-07) TASK-F9-06: "Mi reloj estaba mal" (D93). 0.3.0 (2026-12-07) TASK-F9-05: vista previa de la importación (D81). 0.2.0 (2026-12-07) TASK-F9-04: Mis datos con tarjetas, datos exportados e importación fallida (D75). 0.1.1 (2026-12-03) TASK-F9-03 publica en un Worker de archivos estáticos de Cloudflare (lo que hoy ofrece su panel en vez de Pages) y suma `wrangler.jsonc`. 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|
@@ -17,3 +17,4 @@ Changelog: 0.5.0 (2026-12-07) TASK-F9-07: fuentes, límites y fundamentos en "So
 | TASK-F9-05 | Vista previa del archivo antes de confirmar la importación: válido, nombre y cantidades | REQ-F9-02 | TST-F9-027, TST-F9-028 | DES-D4-20, DES-D2-04 | TASK-F9-04 | — | sí | `src/features/datos/MisDatos.tsx`, `src/features/datos/misDatos.test.tsx`, `src/ui/tema.css` |
 | TASK-F9-06 | "Mi reloj estaba mal" en Mis datos: se ofrece si la hora más alta registrada está más de 1 día adelante; con confirmación vuelve la hora de referencia al último hecho no futuro, sin tocar registros | REQ-F9-11 | TST-F9-029, TST-F9-030 | DES-D3-01, DES-D2-04 | TASK-D2-04 | — | sí | `src/data/reloj.ts`, `src/data/reloj.test.ts`, `src/data/escribir.ts`, `src/data/exportar.ts`, `src/data/importar.ts`, `src/features/datos/RelojMal.tsx`, `src/features/datos/relojMal.test.tsx`, `src/features/datos/MisDatos.tsx`, `src/app/rutasDatos.tsx` |
 | TASK-F9-07 | Desplegable "Fuentes y límites" y archivo descargable de fundamentos en "Sobre la app" | REQ-F9-12 | TST-F9-031, TST-F9-032, TST-F9-033 | DES-D4-32 | TASK-F9-01 | — | no | `src/catalogo/fundamentos.ts`, `src/features/datos/fundamentosArchivo.ts`, `src/features/datos/fundamentosArchivo.test.ts`, `src/features/datos/AcercaDe.tsx`, `src/features/datos/AcercaDe.test.tsx`, `src/ui/tema.css` |
+| TASK-F9-08 | Exportar a planilla desde Mis datos: rango, dolor opcional, aviso, CSV en castellano y celdas sin fórmulas | REQ-F9-13 | TST-F9-034, TST-F9-035, TST-F9-036 | DES-D2-09 | TASK-F9-07 | — | sí | `src/data/planilla.ts`, `src/data/planilla.test.ts`, `src/features/datos/MisDatos.tsx`, `src/features/datos/misDatos.test.tsx`, `src/app/rutasDatos.tsx`, `src/domain/evolucion.ts`, `src/data/exportar.ts` [AUTO] |
