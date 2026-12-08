@@ -78,4 +78,23 @@ test("TST-F1-069 las filas de botones de una misma elección tienen el mismo anc
 
   await page.goto("/semana");
   await esPareja(page.getByRole("group", { name: "Empieza" }));
+
+  // En la ficha, "−", el campo del aumento de peso y "+" quedan en la misma fila, con la misma separación.
+  await page.goto("/biblioteca/EJ-001");
+  const controles = [
+    page.getByRole("button", { name: "Bajar el aumento de peso" }),
+    page.getByLabel("Aumento de peso de tu equipo (kg)"),
+    page.getByRole("button", { name: "Subir el aumento de peso" }),
+  ];
+  const c: Caja[] = [];
+  for (const l of controles) {
+    const b = await l.boundingBox();
+    if (b === null) throw new Error("control sin caja");
+    c.push({ x: b.x, y: b.y, ancho: b.width, alto: b.height });
+  }
+  const centro = (x: Caja) => x.y + x.alto / 2;
+  for (const x of c) expect(Math.abs(centro(x) - centro(c[0] as Caja))).toBeLessThanOrEqual(2);
+  const huecos = c.slice(1).map((x, i) => x.x - ((c[i]?.x ?? 0) + (c[i]?.ancho ?? 0)));
+  for (const h of huecos) expect(Math.abs(h - (huecos[0] ?? 0))).toBeLessThanOrEqual(1);
+  for (const h of huecos) expect(h).toBeGreaterThanOrEqual(8);
 });
