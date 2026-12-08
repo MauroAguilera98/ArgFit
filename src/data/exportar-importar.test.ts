@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07
+// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -23,7 +23,7 @@ import {
   validarFormaV1,
 } from "./importar";
 import { type ArchivoDatos, abrirDinamico, type DatosPorTabla, ESQUEMA_ACTUAL, migrarHasta } from "./migraciones";
-import { guardarChequeoDescanso } from "./progreso";
+import { empezarDescarga, guardarChequeoDescanso, leerDescargas } from "./progreso";
 import { aceptarCalentamiento, eliminarRutina, guardarRutina, leerRutinaVigente, rechazarPropuesta } from "./rutinas";
 
 const crudos = import.meta.glob("./migraciones/fixtures/e1.json", { query: "?raw", import: "default", eager: true });
@@ -1132,6 +1132,46 @@ describe("importar (DES-D2-04)", () => {
     });
     await importarTexto(db, texto);
     expect((await db.meta.get("chequeoDescanso"))?.valor).toMatchObject({ chequeo: { lumbar: 4, codo: 0, muñeca: 0 } });
+  });
+
+  const conDescargas = (valor: unknown) => {
+    const archivo = clonar();
+    const meta = archivo.datos.meta as { clave: string; valor: unknown }[];
+    archivo.datos.meta = [...meta.filter((f) => f.clave !== "descargas"), { clave: "descargas", valor }];
+    return JSON.stringify(archivo);
+  };
+
+  it.each([
+    ["un día que no es lunes", ["2026-12-01"]],
+    ["un texto que no es un día", ["la semana pasada"]],
+    ["un lunes repetido", ["2026-11-30", "2026-11-30"]],
+    ["un número", [20261130]],
+    ["un valor que no es una lista", "2026-11-30"],
+    ["un valor nulo", null],
+  ])("TST-F6-063 rechaza el archivo entero si las semanas de descarga traen %s", async (_t, valor) => {
+    const antes = await db.series.count();
+    await expect(importarTexto(db, conDescargas(valor))).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-RANGO",
+      tabla: "meta",
+      id: "descargas",
+      campo: "valor",
+    });
+    expect(await db.series.count()).toBe(antes);
+  });
+
+  it("TST-F6-063 un respaldo con una semana de descarga guardada por la app se vuelve a importar", async () => {
+    await importarTexto(db, JSON.stringify(clonar()));
+    const generacion = await leerGeneracion(db);
+    await empezarDescarga(db, generacion, AHORA);
+    let texto = "";
+    await exportarDatos(db, generacion, AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    await importarTexto(db, conDescargas([]));
+    expect(await leerDescargas(db)).toEqual([]);
+    await importarTexto(db, texto);
+    expect(await leerDescargas(db)).toEqual(["2026-11-30"]);
   });
 
   it.each([

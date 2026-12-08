@@ -1,7 +1,8 @@
-// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F5-017 · TST-F7-030 · TST-F7-031 · TST-F11-002 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01
+// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F5-017 · TST-F7-030 · TST-F7-031 · TST-F11-002 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13
 // Escrituras y lecturas del progreso (D2): lista de misiones de cada día, misiones cumplidas, y las marcas del festejo y de
 // los logros avisados. Todo pasa por `escribir()`; XP, nivel, logros y racha no se guardan, se calculan (DES-D1-03).
 
+import { descargasDe, esSemanaDeDescarga, hayFuerzaEnSemana } from "../domain/descarga";
 import {
   cumplidasSolas,
   type EntradaMisiones,
@@ -275,7 +276,7 @@ export async function reevaluarMisionesDelDia(db: ArgFitDb, dia: DiaLogico): Pro
 // ---------------------------------------------------------------------------------------------------------------
 
 export async function leerHechos(db: ArgFitDb) {
-  const [sesiones, series, misiones, planes, pausas, puntajes, tests, maxAhora] = await Promise.all([
+  const [sesiones, series, misiones, planes, pausas, puntajes, tests, maxAhora, descargas] = await Promise.all([
     db.sesiones.toArray(),
     db.series.toArray(),
     db.misiones.toArray(),
@@ -284,6 +285,7 @@ export async function leerHechos(db: ArgFitDb) {
     db.puntajesMedidos.toArray(),
     db.tests.toArray(),
     leerMaxAhora(db),
+    leerDescargas(db),
   ]);
   return {
     sesiones,
@@ -294,6 +296,7 @@ export async function leerHechos(db: ArgFitDb) {
     puntajes,
     tests,
     maxAhora,
+    descargas,
   };
 }
 export type Hechos = Awaited<ReturnType<typeof leerHechos>>;
@@ -363,5 +366,64 @@ export function terminarPausa(
     const nueva = terminarPausaAntes(p, ahora);
     if (nueva === null) await db.pausas.delete(id);
     else await db.pausas.put(nueva);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Semana de descarga (REQ-F6-17, DES-D3-09): `meta.descargas`, lista de lunes. Solo la semana actual.
+// ---------------------------------------------------------------------------------------------------------------
+
+export class ErrorDescarga extends Error {
+  constructor(readonly motivo: string) {
+    super("ARGFIT-F6-DESCARGA");
+    this.name = "ErrorDescarga";
+  }
+}
+
+export const MOTIVO_DESCARGA_CON_SESION =
+  "Ya entrenaste en esta semana de descarga: termina sola al cerrar la semana y después vuelven las series de tu rutina.";
+
+/** Las semanas de descarga guardadas (lunes, sin repetir). Un dato roto se lee como ninguna. */
+export async function leerDescargas(db: ArgFitDb): Promise<string[]> {
+  return descargasDe((await db.meta.get("descargas"))?.valor);
+}
+
+/** Empieza la descarga en la semana actual (la de `ahora`, la hora efectiva). Empezarla dos veces no cambia nada. */
+export function empezarDescarga(
+  db: ArgFitDb,
+  generacion: number,
+  ahora: Instante,
+  /** La semana que mostraba la pantalla cuando la ofreció. */
+  semanaVista?: DiaLogico,
+): Promise<void> {
+  return escribir(db, [db.meta], { generacion }, async () => {
+    const semana = semanaDe(ahora);
+    if (semanaVista !== undefined && semana !== semanaVista) throw new ErrorDescarga(MOTIVO_CAMBIO_DE_SEMANA);
+    const actuales = descargasDe((await db.meta.get("descargas"))?.valor);
+    if (esSemanaDeDescarga(semana, actuales)) return;
+    await db.meta.put({ clave: "descargas", valor: [...actuales, semana].sort() });
+  });
+}
+
+/** Las sesiones de fuerza de la semana `semana`, leídas por el índice del día lógico. */
+async function hayFuerzaEnSemanaDe(db: ArgFitDb, semana: DiaLogico): Promise<boolean> {
+  const sesiones = await db.sesiones.where("diaLogico").between(semana, sumarDias(semana, 6), true, true).toArray();
+  return hayFuerzaEnSemana(sesiones, semana);
+}
+
+/** Cancela la descarga de la semana actual: la sesión vuelve a las series de la rutina. Una pasada no se toca. */
+export function cancelarDescarga(
+  db: ArgFitDb,
+  generacion: number,
+  ahora: Instante,
+  semanaVista?: DiaLogico,
+): Promise<void> {
+  return escribir(db, [db.meta, db.sesiones], { generacion }, async () => {
+    const semana = semanaDe(ahora);
+    if (semanaVista !== undefined && semana !== semanaVista) throw new ErrorDescarga(MOTIVO_CAMBIO_DE_SEMANA);
+    const actuales = descargasDe((await db.meta.get("descargas"))?.valor);
+    if (!esSemanaDeDescarga(semana, actuales)) return;
+    if (await hayFuerzaEnSemanaDe(db, semana)) throw new ErrorDescarga(MOTIVO_DESCARGA_CON_SESION);
+    await db.meta.put({ clave: "descargas", valor: actuales.filter((d) => d !== semana) });
   });
 }

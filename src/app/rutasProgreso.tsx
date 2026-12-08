@@ -1,4 +1,4 @@
-// REQ-F10-07 · TST-F10-013 · TASK-F10-03 · REQ-F8-01 · REQ-F8-02 · REQ-F8-03 · REQ-F7-11 · REQ-F7-12 · REQ-F10-01 · REQ-F11-01 · REQ-F11-04 · TST-F8-001 · TST-F7-030 · TST-F7-031 · TST-F10-012 · TST-F11-007 · TASK-F8-01 · TASK-F8-02 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F7-07 · TST-F7-041 · TASK-F7-04
+// REQ-F10-07 · TST-F10-013 · TASK-F10-03 · REQ-F8-01 · REQ-F8-02 · REQ-F8-03 · REQ-F7-11 · REQ-F7-12 · REQ-F10-01 · REQ-F11-01 · REQ-F11-04 · TST-F8-001 · TST-F7-030 · TST-F7-031 · TST-F10-012 · TST-F11-007 · TASK-F8-01 · TASK-F8-02 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F7-07 · TST-F7-041 · TASK-F7-04 · REQ-F6-17 · TST-F6-063 · TASK-D3-13
 // Cableado de las pantallas de progreso (misiones, personaje, evolución, logros, semana y pausas) con la base real y del aviso
 // de festejo. Lee con consultas vivas y escribe solo por las funciones de `data/`.
 import { useLiveQuery } from "dexie-react-hooks";
@@ -17,6 +17,7 @@ import { Logros } from "../features/logros/Logros";
 import { Pausas } from "../features/misiones/Pausas";
 import { Semana } from "../features/misiones/Semana";
 import { Personaje } from "../features/personaje/Personaje";
+import { DescargaConectada } from "./rutasDescarga";
 
 type Base = { db: ArgFitDb; generacion: number };
 
@@ -99,6 +100,7 @@ export function SemanaRuta({ base }: { base: Base }) {
         racha={racha(semanas, h.pausas, ahoraEf)}
         xpSemanal={150}
       />
+      <DescargaConectada base={base} hechos={h} lugar="semana" />
       <Pausas
         pausas={h.pausas}
         semanaActual={actual}

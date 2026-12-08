@@ -1,4 +1,4 @@
-// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13
+// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
 // declaradas (D38), alternativa por dolor y los servicios reales de la pantalla al terminar.
@@ -12,6 +12,7 @@ import { CONDICIONES } from "../catalogo/condiciones";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { Candado } from "../data/candado";
 import type { EstadoInicio } from "../data/inicio";
+import { cancelarDescarga, empezarDescarga } from "../data/progreso";
 import { guardarRutina } from "../data/rutinas";
 import { idDeSerie } from "../data/series";
 import { editarSesion, empezarSesion } from "../data/sesiones";
@@ -1061,5 +1062,49 @@ describe("series de aproximación en la sesión real (REQ-F5-23, DES-F5-05)", ()
     await screen.findByRole("button", { name: "Hecha" });
     if (ve) expect(apartado()).not.toBeNull();
     else expect(apartado()).toBeNull();
+  });
+});
+
+describe("sesión de una semana de descarga (REQ-F6-17, PAR-78)", () => {
+  const estado = (): EstadoInicio => ({
+    aviso: null,
+    perfil: perfil(),
+    aptitudes: [{ id: "apt-1", fecha: HOY, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+  const seriesDeLaPrevia = () =>
+    screen
+      .getAllByRole("listitem")
+      .map((li) => li.textContent?.match(/· (\d+) × 8 a 12/)?.[1])
+      .filter((x) => x !== undefined);
+
+  it("TST-F6-061 en descarga la sesión de hoy va con 2 series donde la rutina tiene 3, y la foto del plan las guarda así", async () => {
+    await conRutinaDeHoy();
+    await empezarDescarga(db, base.generacion, Date.now());
+    render(<SesionRuta base={base} estado={estado()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+    await screen.findByRole("heading", { name: "Sesión de fuerza" });
+    const [sesion] = await db.sesiones.toArray();
+    expect(sesion?.fotoPlan.map((f) => f.series)).toEqual([2, 2, 2, 2, 2]);
+    expect(sesion?.fotoPlan.map((f) => [f.repsMin, f.repsMax])).toEqual(Array(5).fill([8, 12]));
+    // La rutina guardada no cambió.
+    const version = await db.versionesRutina.get("v1");
+    expect(version?.dias[0]?.ejercicios.map((e) => e.series)).toEqual([3, 3, 3, 3, 3]);
+  });
+
+  it("TST-F6-063 cancelada la descarga, la previa vuelve a las series de la rutina", async () => {
+    await conRutinaDeHoy();
+    await empezarDescarga(db, base.generacion, Date.now());
+    const { unmount } = render(<SesionRuta base={base} estado={estado()} />);
+    await screen.findByRole("button", { name: "Empezar" });
+    expect(screen.getByText(/Semana de descarga/)).toBeInTheDocument();
+    expect(seriesDeLaPrevia()).toEqual(["2", "2", "2", "2", "2"]);
+    unmount();
+    await cancelarDescarga(db, base.generacion, Date.now());
+    render(<SesionRuta base={base} estado={estado()} />);
+    await screen.findByRole("button", { name: "Empezar" });
+    expect(screen.queryByText(/Semana de descarga/)).toBeNull();
+    expect(seriesDeLaPrevia()).toEqual(["3", "3", "3", "3", "3"]);
   });
 });

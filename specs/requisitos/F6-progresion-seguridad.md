@@ -1,12 +1,12 @@
 ---
-version: 0.7.1
+version: 0.8.0
 ---
 
 # F6 · Progresión y seguridad (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.0).** Deriva de `specs/01-alcance.md` 0.4.0 (P1, P5, PAR-30 a PAR-40, PAR-43 a PAR-47, PAR-55, PAR-57). Todo lo de este archivo es consejo de salud: lo decide Mauro. Sin validación profesional todavía (PAR-45), así que ante la duda gana la opción más prudente.
 
-Changelog: 0.7.1 (2026-12-08) D113: codo y muñeca son dos zonas; las dos llevan la lista que tenía la zona combinada `[SUPUESTO]` hasta la revisión profesional. 0.7.0 (2026-12-07) D108 (Mauro): REQ-F6-02 permite el menor salto del equipo hasta el 10 % con todas las series en 15 reps (nunca en modo estricto); el tope sugerido parte de las reps logradas (TST-F6-056 a 060; TST-F6-006 pasa a decir 10 %; REQ-F6-13 y TST-F6-036 nombran la salvedad). 0.6.0 (2026-12-07) D77: REQ-F6-07 mide la pausa por ejercicio, con un escalón menos si el patrón se entrenó en los últimos 13 días (TST-F6-018 a 020 aclaran "sin entrenar ese patrón"; TST-F6-053 a 055 nuevos). 0.5.0 (2026-12-02) D36 y D37 respondidas por Mauro (a): REQ-F6-01. 0.4.0 (2026-12-02) D24: la referencia semanal es la carga con la que empezó la semana (TST-F6-051). D25: progresión de los ejercicios sin carga en kg en REQ-F6-02 (TST-F6-052). D27: los archivos importados con valores fuera de rango se rechazan (F9), así que TST-F6-042 pasa a un dato que ya estaba guardado. 0.3.0 (2026-12-02) D20 respondida (a): carga inicial sugerida según marca del test, nivel y zonas (REQ-F6-14, TST-F6-038, 039, 047 a 050). 0.2.1 (2026-12-02) D20 abierta: carga inicial sugerida según nivel o marcas; REQ-F6-14 sigue vigente hasta la respuesta. 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
+Changelog: 0.8.0 (2026-12-08) D120: REQ-F6-17, semana de descarga opcional (TST-F6-061 a 063). 0.7.1 (2026-12-08) D113: codo y muñeca son dos zonas; las dos llevan la lista que tenía la zona combinada `[SUPUESTO]` hasta la revisión profesional. 0.7.0 (2026-12-07) D108 (Mauro): REQ-F6-02 permite el menor salto del equipo hasta el 10 % con todas las series en 15 reps (nunca en modo estricto); el tope sugerido parte de las reps logradas (TST-F6-056 a 060; TST-F6-006 pasa a decir 10 %; REQ-F6-13 y TST-F6-036 nombran la salvedad). 0.6.0 (2026-12-07) D77: REQ-F6-07 mide la pausa por ejercicio, con un escalón menos si el patrón se entrenó en los últimos 13 días (TST-F6-018 a 020 aclaran "sin entrenar ese patrón"; TST-F6-053 a 055 nuevos). 0.5.0 (2026-12-02) D36 y D37 respondidas por Mauro (a): REQ-F6-01. 0.4.0 (2026-12-02) D24: la referencia semanal es la carga con la que empezó la semana (TST-F6-051). D25: progresión de los ejercicios sin carga en kg en REQ-F6-02 (TST-F6-052). D27: los archivos importados con valores fuera de rango se rechazan (F9), así que TST-F6-042 pasa a un dato que ya estaba guardado. 0.3.0 (2026-12-02) D20 respondida (a): carga inicial sugerida según marca del test, nivel y zonas (REQ-F6-14, TST-F6-038, 039, 047 a 050). 0.2.1 (2026-12-02) D20 abierta: carga inicial sugerida según nivel o marcas; REQ-F6-14 sigue vigente hasta la respuesta. 0.2.0 (2026-12-02) OK de Mauro; D12 (volver de un bloqueo con −30 % y topes a la mitad por 14 días, REQ-F6-05) y D13 (la pausa declarada también pide regresión, REQ-F6-07) respondidas. 0.1.1 (2026-12-02) D11 respondida: listas aprobadas como están, pasan a PAR-43 (alcance 0.4.0). 0.1.0 (2026-12-02) primer borrador, con la propuesta de listas por zona (§ Propuesta para PAR-43) y las preguntas D11 a D13.
 
 ## Historias de usuario
 
@@ -460,6 +460,28 @@ Listas conservadoras, armadas sin un profesional. Los nombres finales se ajustan
 | D12 | ¿Con qué carga vuelve un ejercicio que se desbloquea después de un bloqueo por dolor (REQ-F6-05)? | a) −30 % de la última carga y topes a la mitad por 2 semanas · b) −20 % y topes normales · c) Como si fuera la primera vez (la persona elige con RIR 3 o más) | **Respondida (2026-12-02): a)** |
 | D20 | ¿Cómo se sugiere la carga de la primera vez en un ejercicio (REQ-F6-14, PAR-59)? | a) Con marca del test, 60 % del 1RM estimado; sin marca, principiante con la carga mínima del equipo, intermedio 30 % y avanzado 40 % del estándar de PAR-25 × peso corporal (ajustado por PAR-49); con zona sensible en ese ejercicio o modo prudente, la carga mínima · b) Solo con marca del test · c) Como está: la persona elige | **Respondida (2026-12-02): a)**, regla en REQ-F6-14 y PAR-59 |
 | D13 | ¿La pausa declarada (vacaciones, enfermedad) también pide regresión de carga al volver (REQ-F6-07)? | a) Sí, cuenta como días sin entrenar · b) No, congela la carga como congela la racha | **Respondida (2026-12-02): a) sí** |
+
+### REQ-F6-17 · Semana de descarga opcional · Should
+
+CUANDO se cumplen las condiciones de PAR-78, EL SISTEMA DEBE ofrecer en el plan una semana de descarga, sin obligarla, y explicar en una frase para qué sirve. EL SISTEMA DEBE permitir empezarla en la semana actual en cualquier momento y cancelarla mientras no haya ninguna sesión de fuerza de esa semana empezada o hecha; después termina sola al cerrar la semana `[SUPUESTO]`, para que una sesión con la mitad de las series no cuente como normal y suba la carga. MIENTRAS la semana actual es de descarga, EL SISTEMA DEBE proponer en cada ejercicio de fuerza la mitad de las series (redondeando hacia arriba) con la misma carga sugerida y el mismo rango de reps, y NO DEBE subir ni bajar cargas por las sesiones de esa semana ni contarlas para el tope semanal (PAR-33) ni para la bajada por mala sesión (PAR-36). Las reglas de dolor (PAR-34, PAR-35) y las zonas siguen igual. La rutina guardada no cambia: la semana siguiente vuelve a las series de la rutina (D120).
+
+#### TST-F6-061 · feliz
+Dado una persona con 6 semanas seguidas con fuerza y sin descarga
+Cuando abre el plan
+Entonces ve la propuesta de semana de descarga con su explicación
+Y si la empieza, la sesión de hoy muestra 2 series donde la rutina tiene 3 o 4, con la misma carga sugerida
+
+#### TST-F6-062 · negativo
+Dado una persona en semana de descarga que hace todas las series al tope del rango
+Cuando termina la sesión
+Entonces la carga sugerida para la próxima vez no sube, y una sesión floja de esa semana tampoco la baja
+Y la semana siguiente vuelve a las series de la rutina con la carga de antes de la descarga
+
+#### TST-F6-063 · negativo
+Dado una persona con 5 semanas seguidas con fuerza, o con una pausa entre medio
+Cuando abre el plan
+Entonces no ve la propuesta, pero puede empezar la descarga a mano; y si la cancela antes de entrenar, la sesión vuelve a las series de la rutina
+Y con una sesión de fuerza ya hecha esa semana no puede cancelarla y la pantalla dice que termina sola al cerrar la semana
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

@@ -1,4 +1,4 @@
-// REQ-F9-06 · REQ-F8-08 · REQ-F7-05 · REQ-F6-12 · TST-F8-019 · TST-F9-013 · TST-F7-013 · TST-F6-041 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D2-01 · TASK-D3-01 · TASK-D3-03 · TASK-F2-01 · TASK-F1-01 · TASK-D3-09 · TASK-D3-12 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-067 · TASK-F1-08 · TASK-F1-09 · REQ-F1-16 · TASK-F1-07 · REQ-F3-02 · TST-F3-028 · TASK-F3-06
+// REQ-F9-06 · REQ-F8-08 · REQ-F7-05 · REQ-F6-12 · TST-F8-019 · TST-F9-013 · TST-F7-013 · TST-F6-041 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D2-01 · TASK-D3-01 · TASK-D3-03 · TASK-F2-01 · TASK-F1-01 · TASK-D3-09 · TASK-D3-12 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-067 · TASK-F1-08 · TASK-F1-09 · REQ-F1-16 · TASK-F1-07 · REQ-F3-02 · TST-F3-028 · TASK-F3-06 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13
 // Tipos compartidos de las filas guardadas (DES-D2-01). Solo hechos: XP, nivel, racha y logros se calculan (DES-D1-03).
 // [SUPUESTO] El diseño enumera qué guarda cada tabla pero no cada campo; los nombres y tipos de abajo salen de esa
 // descripción y las TASK de cada feature los afinan (con su migración si cambia el almacenamiento).
@@ -28,7 +28,9 @@ export type ClaveMeta =
   /** Chequeo de zonas de un día en que la persona eligió "Descansar hoy" (no crea sesión): `{ diaLogico, chequeo }`. */
   | "chequeoDescanso"
   /** `true` cuando las filas de Postura de `puntajesMedidos` ya se recalcularon sin la pelvis (D119, una sola vez). */
-  | "posturaSinPelvis";
+  | "posturaSinPelvis"
+  /** Semanas de descarga (REQ-F6-17, DES-D3-09): lista de lunes (días lógicos) sin repetir; viaja en el respaldo. */
+  | "descargas";
 
 export type FilaMeta = { clave: ClaveMeta; valor: unknown };
 
@@ -324,6 +326,11 @@ export type ContextoCarga = {
    * los ejercicios de carga alta para esa zona van en modo estricto. Se saca de las series guardadas.
    */
   zonasDolor?: { zona: string; fecha: Instante }[];
+  /**
+   * Semanas de descarga (REQ-F6-17, DES-D3-09), como lunes. Sus sesiones no cuentan para subir, para la bajada por mala
+   * sesión ni para la base del tope semanal; el dolor las sigue mirando. Si la semana de `ahora` es de descarga, no sube.
+   */
+  descargas?: readonly DiaLogico[];
 };
 
 export type ReglaCarga =
@@ -339,6 +346,7 @@ export type ReglaCarga =
   | "freno-dolor"
   | "reloj-atrasado"
   | "sin-plan"
+  | "descarga"
   | "sin-dato"
   | "sin-sugerencia";
 

@@ -1,9 +1,10 @@
-// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07
+// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
 import { ZONAS_MOVILIDAD } from "../domain/atributos";
 import { CONFIRMACION_CALENTAMIENTO_ACEPTADO, CONFIRMACION_CALENTAMIENTO_RECHAZADO } from "../domain/calentamiento";
+import { descargasValidas } from "../domain/descarga";
 import { esIdMision } from "../domain/misiones";
 import { ZONA_CODO_MUNECA_ANTERIOR, ZONA_OTRA } from "../domain/progresion/zonas";
 import {
@@ -363,6 +364,10 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
     }
     if (!esObjeto(v) || !diaValido(v.diaLogico)) rango("meta", "chequeoDescanso", "diaLogico");
   }
+  // REQ-F6-17: las semanas de descarga son una lista de lunes sin repetir, como la guarda la app. Un dato roto haría que la
+  // progresión ignore sesiones que no son de descarga: se rechaza el archivo entero (D27).
+  const descargas = (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "descargas");
+  if (descargas !== undefined && !descargasValidas(descargas.valor)) rango("meta", "descargas", "valor");
   const lista = esObjeto(inicio) ? inicio.respondidas : undefined;
   const respondidas: unknown[] = Array.isArray(lista) ? lista : [];
   // Preguntas del perfil respondidas sin fila de perfil: la app crearía un perfil vacío y lo daría por terminado.

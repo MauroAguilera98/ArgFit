@@ -1,4 +1,4 @@
-// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10
+// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13
 // Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
 
@@ -38,6 +38,7 @@ import { ErrorEmpezar, MisRutinas, TEXTO_SESION_HOY } from "../features/plan/Mis
 import { MovilidadPerfil } from "../features/plan/MovilidadPerfil";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
 import { personajeVisto } from "./personajeVisto";
+import { DescargaConectada, estadoDescarga } from "./rutasDescarga";
 
 // El creador y su panel pesan: se bajan al abrirlos y quedan en el caché del service worker (PAR-62, 200 KB de JS inicial).
 const RutinaPropia = lazy(() => import("../features/plan/RutinaPropia").then((m) => ({ default: m.RutinaPropia })));
@@ -235,11 +236,14 @@ export function PlanRuta({
       hechos == null ? [] : diasConMovilidadHecha(semanaDe(horaEfectiva(Date.now(), d.maxAhora)), hechos.sesiones),
     // REQ-F1-19: "Tu horario" en la tarjeta de hoy, solo si hay uno guardado.
     horario: perfil.horaEntrenamiento,
+    // REQ-F6-17: la sesión de hoy con la mitad de las series si la semana es de descarga.
+    enDescarga: hechos == null ? false : estadoDescarga(hechos, Date.now()).enCurso,
   };
   if (vista === "movilidad") return <MovilidadPerfil datos={datos} servicios={servicios} />;
   return (
     <Plan
       avisos={avisos}
+      descarga={hechos == null ? null : <DescargaConectada base={base} hechos={hechos} lugar="plan" />}
       datos={datos}
       servicios={servicios}
       alAceptarNueva={(rutina, p, s) => aplicarPropuesta(rutina, p, perfil, bloqueados, s)}

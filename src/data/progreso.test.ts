@@ -1,4 +1,4 @@
-// REQ-F11-02 · REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F7-031 · TST-F11-002 · TST-F11-003 · TST-F5-017 · TST-F8-017 · TST-F8-028 · TST-F8-029 · REQ-F8-06 · TASK-D3-11 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
+// REQ-F11-02 · REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F7-031 · TST-F11-002 · TST-F11-003 · TST-F5-017 · TST-F8-017 · TST-F8-028 · TST-F8-029 · REQ-F8-06 · TASK-D3-11 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
@@ -9,12 +9,17 @@ import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
 import { armarArchivo, leerDatosParaExportar } from "./exportar";
 import {
   asegurarMisionesDelDia,
+  cancelarDescarga,
   cerrarAvisos,
+  ErrorDescarga,
+  empezarDescarga,
   guardarChequeoDescanso,
   guardarPausa,
   leerAvisos,
+  leerDescargas,
   leerHechos,
   MOTIVO_CAMBIO_DE_SEMANA,
+  MOTIVO_DESCARGA_CON_SESION,
   marcarMision,
   terminarPausa,
 } from "./progreso";
@@ -408,5 +413,49 @@ describe("terminar una pausa (REQ-F8-06, D97)", () => {
     await terminarPausa(db, generacion, "v", MARTES);
     await terminarPausa(db, generacion, "no-existe", MARTES);
     expect(await db.pausas.toArray()).toEqual([vieja]);
+  });
+});
+
+describe("semana de descarga guardada (REQ-F6-17, DES-D3-09)", () => {
+  it("TST-F6-061 empezarla guarda el lunes de la semana actual en meta, una sola vez, y viaja en el respaldo", async () => {
+    await empezarDescarga(db, generacion, MARTES);
+    await empezarDescarga(db, generacion, MARTES);
+    expect(await leerDescargas(db)).toEqual(["2026-11-30"]);
+    expect((await leerHechos(db)).descargas).toEqual(["2026-11-30"]);
+    const archivo = armarArchivo(await leerDatosParaExportar(db), local(2026, 12, 1, 9));
+    const meta = archivo.datos.meta as { clave: string; valor: unknown }[];
+    expect(meta.find((f) => f.clave === "descargas")?.valor).toEqual(["2026-11-30"]);
+  });
+
+  it("TST-F6-063 cancelarla la saca y la sesión vuelve a las series de la rutina; una descarga pasada no se toca", async () => {
+    await db.meta.put({ clave: "descargas", valor: ["2026-11-02"] });
+    await empezarDescarga(db, generacion, MARTES);
+    expect(await leerDescargas(db)).toEqual(["2026-11-02", "2026-11-30"]);
+    await cancelarDescarga(db, generacion, MARTES);
+    expect(await leerDescargas(db)).toEqual(["2026-11-02"]);
+    // Cancelar sin descarga en la semana actual no cambia nada.
+    await cancelarDescarga(db, generacion, MARTES);
+    expect(await leerDescargas(db)).toEqual(["2026-11-02"]);
+  });
+
+  it("TST-F6-063 con una sesión de fuerza ya hecha en la descarga no se cancela (sus series reducidas no deben subir)", async () => {
+    await empezarDescarga(db, generacion, MARTES);
+    await sesionHecha(MARTES);
+    await expect(cancelarDescarga(db, generacion, MARTES + 3_600_000)).rejects.toMatchObject({
+      name: "ErrorDescarga",
+      motivo: MOTIVO_DESCARGA_CON_SESION,
+    });
+    expect(await leerDescargas(db)).toEqual(["2026-11-30"]);
+  });
+
+  it("TST-F6-063 si la semana cambió con la pantalla abierta, no se empieza ni se cancela nada", async () => {
+    const lunesSiguiente = local(2026, 12, 7, 9);
+    await expect(empezarDescarga(db, generacion, lunesSiguiente, "2026-11-30")).rejects.toBeInstanceOf(ErrorDescarga);
+    expect(await leerDescargas(db)).toEqual([]);
+    await empezarDescarga(db, generacion, MARTES, "2026-11-30");
+    await expect(cancelarDescarga(db, generacion, lunesSiguiente, "2026-11-30")).rejects.toMatchObject({
+      motivo: MOTIVO_CAMBIO_DE_SEMANA,
+    });
+    expect(await leerDescargas(db)).toEqual(["2026-11-30"]);
   });
 });

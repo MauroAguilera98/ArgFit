@@ -1,4 +1,4 @@
-// REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13
+// REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TASK-D3-13
 // Rutas de la sesión (conexión de las pantallas de `features/sesion` con los datos). [SUPUESTO] Este archivo no está en las
 // filas de las TASK: las pantallas no importan la base y `rutas.tsx` no debe crecer con la lógica de cada feature.
 // Toda escritura pasa por `data/series.ts` y `data/sesiones.ts`; las reglas son funciones de `domain/`.
@@ -12,7 +12,7 @@ import { ejercicioCarga, pasoDe } from "../data/ajustes";
 import { type Candado, crearCandado, entornoDelNavegador } from "../data/candado";
 import type { ArgFitDb } from "../data/db";
 import { type EstadoInicio, responderPerfil } from "../data/inicio";
-import { guardarChequeoDescanso } from "../data/progreso";
+import { guardarChequeoDescanso, leerDescargas } from "../data/progreso";
 import { leerBloqueados, leerRutinaVigente } from "../data/rutinas";
 import { asignarZonaDolor, type Contexto, ErrorSerie, guardarSerie } from "../data/series";
 import {
@@ -35,6 +35,7 @@ import {
   cierrePostura,
   type PasoMovilidad,
 } from "../domain/calentamiento";
+import { ejerciciosDeLaSemana, esSemanaDeDescarga } from "../domain/descarga";
 import { sesionDeHoy } from "../domain/dias";
 import { alternativaPara } from "../domain/disponible";
 import { desbloqueosDe } from "../domain/progresion/dolor";
@@ -49,7 +50,7 @@ import {
 } from "../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR, puedeEntrenar } from "../domain/puedeEntrenar";
 import { ejerciciosDeHoy } from "../domain/rutinaPropia";
-import { diaLogico, sumarDias } from "../domain/tiempo";
+import { diaLogico, semanaDe, sumarDias } from "../domain/tiempo";
 import {
   type ContextoCarga,
   type Ejercicio,
@@ -120,7 +121,7 @@ async function leerSeriesConZonaReciente(db: ArgFitDb, ahora: number): Promise<S
 
 /** Lo liviano: plan, tests, bloqueos, ajustes y ejercicios propios. El historial (sesiones y series) se lee aparte. */
 export async function leerEntorno(db: ArgFitDb, ahora: number) {
-  const [tests, confirmaciones, propios, ajustes, bloqueados, vigente, recientes] = await Promise.all([
+  const [tests, confirmaciones, propios, ajustes, bloqueados, vigente, recientes, descargas] = await Promise.all([
     leerTests(db),
     db.confirmaciones.toArray(),
     db.ejerciciosPropios.toArray(),
@@ -128,11 +129,28 @@ export async function leerEntorno(db: ArgFitDb, ahora: number) {
     leerBloqueados(db),
     leerRutinaVigente(db),
     leerSeriesConZonaReciente(db, ahora),
+    leerDescargas(db),
   ]);
   const fichas: readonly Ejercicio[] = [...BIBLIOTECA, ...propios.map(propioComoFicha)];
   const sesiones: Sesion[] = [];
   const series: Serie[] = [];
-  return { ahora, sesiones, series, recientes, tests, confirmaciones, propios, ajustes, bloqueados, vigente, fichas };
+  // REQ-F6-17: la semana de `ahora` es de descarga → la sesión de hoy va con la mitad de las series (DES-D3-09).
+  const enDescarga = esSemanaDeDescarga(semanaDe(ahora), descargas);
+  return {
+    ahora,
+    sesiones,
+    series,
+    recientes,
+    tests,
+    confirmaciones,
+    propios,
+    ajustes,
+    bloqueados,
+    vigente,
+    fichas,
+    descargas,
+    enDescarga,
+  };
 }
 export type EntornoLeido = Awaited<ReturnType<typeof leerEntorno>>;
 
@@ -223,6 +241,7 @@ export function armarFichas(
       marca1RM: clave === undefined ? null : (ultimaMarcas?.valores[clave] ?? null),
       rutina:
         e.vigente === null ? null : { repsMin: it.repsMin, repsMax: it.repsMax, creadaEn: e.vigente.version.creadaEn },
+      descargas: e.descargas,
     };
     // Del historial entran las series del mismo patrón (freno por dolor) y las de ejercicios que la biblioteca no conoce.
     const series = e.series.filter((s) => (patrones[s.ejercicioId] ?? ficha.patron) === ficha.patron);
@@ -349,7 +368,11 @@ type Vista =
 function itemsDelDia(e: EntornoLeido, perfil: Perfil, indice: number): PlanDeEjercicio[] {
   const dia = e.vigente?.version.dias[indice];
   if (dia === undefined) return [];
-  return ejerciciosDeHoy(dia, perfil, e.bloqueados, e.confirmaciones, e.propios).ejercicios.map((x) => x.ejercicio);
+  const ejercicios = ejerciciosDeHoy(dia, perfil, e.bloqueados, e.confirmaciones, e.propios).ejercicios.map(
+    (x) => x.ejercicio,
+  );
+  // En una semana de descarga, la mitad de las series (PAR-78); la rutina guardada no cambia.
+  return ejerciciosDeLaSemana(ejercicios, e.enDescarga);
 }
 
 function bloquesDe(e: EntornoLeido, perfil: Perfil): BloqueSesion[] {
@@ -653,6 +676,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       <main style={pantalla}>
         <h1>Sesión de hoy: {v.nombre}</h1>
         {v.cerradaSola && <p role="status">{AVISO_CERRADA_SOLA}</p>}
+        {v.entorno.enDescarga && <p>Semana de descarga: la mitad de las series, con el mismo peso.</p>}
         <ul style={lista}>
           {v.items.map((i) => (
             <li key={i.ejercicioId}>
