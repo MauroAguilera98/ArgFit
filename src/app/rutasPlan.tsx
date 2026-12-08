@@ -328,7 +328,8 @@ export function MisRutinasRuta({ base }: { base: Base }) {
 
 /**
  * "Importar rutina" (`/plan/rutinas/importar`, REQ-F4-31): guarda la rutina revisada sin volverla el plan activo. Lo que
- * se deja pausado por dolor pasa antes por el mismo desbloqueo que en el creador (REQ-F6-05). Ids fijados al abrir.
+ * se deja pausado por dolor pasa por el mismo desbloqueo que en el creador (REQ-F6-05), en la misma transacción que la
+ * rutina. Ids fijados al abrir.
  */
 export function ImportarRutinaRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
   const guardadas = useLiveQuery(() => leerRutinasPropias(base.db), [base.db]);
@@ -343,16 +344,16 @@ export function ImportarRutinaRuta({ base, estado }: { base: Base; estado: Estad
       bloqueados={bloqueados}
       nombresExistentes={guardadas.map((g) => g.rutina.nombre)}
       alGuardar={async ({ nombre, dias, desbloquear }) => {
-        const ahora = await ahoraEfectiva(base.db);
-        for (const id of desbloquear) await desbloquearEjercicio(base.db, base.generacion, id, ahora);
+        // Los desbloqueos elegidos y la rutina van en una sola transacción: o queda todo o no queda nada.
         await guardarRutina(base.db, base.generacion, {
           rutina: { id: ids.current.r, nombre, origen: "propia" },
           versionId: ids.current.v,
           planId: ids.current.p,
           dias,
           diasSemana: diasPropuestos(dias.length),
-          ahora,
+          ahora: await ahoraEfectiva(base.db),
           activar: false,
+          desbloquear,
         });
         navegar("/plan/rutinas", { state: { importada: nombre } });
       }}

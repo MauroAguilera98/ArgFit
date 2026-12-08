@@ -243,7 +243,7 @@ describe("armar la planilla (REQ-F9-13, DES-D2-09)", () => {
 });
 
 describe("celdas de la planilla (DES-D2-09)", () => {
-  it("TST-F9-036 escapa ;, comillas y saltos de línea, y deja como texto lo que empieza con =, +, - o @", () => {
+  it("TST-F9-036 escapa ;, comillas y saltos de línea, y deja como texto lo que empieza con =, +, -, @, tabulación o retorno de carro", () => {
     expect(celdaPlanilla("Press banca")).toBe("Press banca");
     expect(celdaPlanilla("a;b")).toBe('"a;b"');
     expect(celdaPlanilla('dijo "hola"')).toBe('"dijo ""hola"""');
@@ -255,6 +255,9 @@ describe("celdas de la planilla (DES-D2-09)", () => {
       expect(c).toBe(`'${inicio}1+1`);
     }
     expect(celdaPlanilla("=A1;B1")).toBe(`"'=A1;B1"`);
+    // La tabulación y el retorno de carro al principio también abren una fórmula en algunas planillas (DES-D2-09).
+    expect(celdaPlanilla("\t=1+1")).toBe("'\t=1+1");
+    expect(celdaPlanilla("\r=1+1")).toBe(`"'\r=1+1"`);
     expect(celdaPlanilla("")).toBe("");
     // Un valor que no empieza con esos signos no se toca, aunque los tenga adentro.
     expect(celdaPlanilla("1-2")).toBe("1-2");

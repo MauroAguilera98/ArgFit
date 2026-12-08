@@ -3,7 +3,8 @@
 // aunque pase por un chat; lo que no es una rutina o está fuera de rango se rechaza diciendo la línea.
 import { describe, expect, it } from "vitest";
 import { nombreDe } from "../catalogo/biblioteca";
-import type { DiaRutina } from "./rutinaPropia";
+import { MAX_NOMBRE_DIA } from "./creadorRutina";
+import { type DiaRutina, NOMBRE_RUTINA_MAX } from "./rutinaPropia";
 import { ENCABEZADO_V1, leerRutinaTexto, MAX_CARACTERES, PIE_TEXTO, rutinaATexto } from "./rutinaTexto";
 import type { EjercicioDeRutina, EjercicioPropio } from "./tipos";
 
@@ -154,13 +155,34 @@ describe("leer una rutina pegada (REQ-F4-31, DES-F4-11)", () => {
       base.replace("150 s", "601 s"),
       base.replace("Día 2 · Pierna A", "esto no va"),
       `${base.split("\n").slice(0, 2).join("\n")}\n${Array.from({ length: 7 }, (_, i) => `Día ${i + 1} · D\n- Plancha · 3 × 20-45 s · 60 s [EJ-058]`).join("\n")}`,
-      `${ENCABEZADO_V1}\nX\nDía 1 · D\n${"- Plancha · 3 × 20-45 s · 60 s [EJ-058]\n".repeat(31)}`,
+      // 31 códigos distintos: lo que se rechaza es la cantidad, no un repetido.
+      `${ENCABEZADO_V1}\nX\nDía 1 · D\n${Array.from({ length: 31 }, (_, i) => `- E · 3 × 8-12 · 60 s [EJ-${String(i + 1).padStart(3, "0")}]\n`).join("")}`,
       `${base}\n${" ".repeat(MAX_CARACTERES)}`,
       base.replace(ENCABEZADO_V1, "ArgFit · rutina v2"),
     ]) {
       const r = leerRutinaTexto(malo);
       expect(r.ok).toBe(false);
     }
+  });
+
+  it("TST-F4-105 rechaza un nombre de rutina de más de 60 letras, uno de día de más de 30 y un código repetido en un día, con la línea", () => {
+    const motivo = (texto: string) => {
+      const r = leerRutinaTexto(texto);
+      return r.ok ? null : r.motivo;
+    };
+    const base = rutinaATexto(TORSO_Y_PIERNA);
+    expect(motivo(base.replace("Torso y pierna", "x".repeat(NOMBRE_RUTINA_MAX + 1)))).toMatch(/^Línea 2: .*60/);
+    expect(motivo(base.replace("Torso y pierna", "x".repeat(NOMBRE_RUTINA_MAX)))).toBeNull();
+    expect(motivo(base.replace("Pierna A", "p".repeat(MAX_NOMBRE_DIA + 1)))).toMatch(/^Línea 6: .*30/);
+    expect(motivo(base.replace("Pierna A", "p".repeat(MAX_NOMBRE_DIA)))).toBeNull();
+    // EJ-042 dos veces en Torso A (líneas 4 y 5): dice la 5; el mismo código en otro día no es problema.
+    const repetido = base.replace("[EJ-025]", "[ej-042]");
+    expect(motivo(repetido)).toMatch(/^Línea 5: /);
+    expect(motivo(base.replace("[EJ-047]", "[EJ-042]"))).toBeNull();
+    // Dos propios en un día no son un repetido: no tienen código.
+    expect(
+      motivo(`${ENCABEZADO_V1}\nMía\nDía 1 · D\n- A · 3 × 8-12 · 60 s [propio]\n- B · 3 × 8-12 · 60 s [propio]\n`),
+    ).toBeNull();
   });
 
   it("TST-F4-107 lee un ejercicio propio sin código y un código que no existe, con sus nombres", () => {

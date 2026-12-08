@@ -613,6 +613,31 @@ describe("exportar a planilla (REQ-F9-13, DES-D2-09)", () => {
     expect(boton("Exportar a planilla")).toHaveFocus();
   });
 
+  it("TST-F9-035 mientras se entrega, 'Cancelar' no se puede tocar y al terminar confirma una sola vez", async () => {
+    let terminar: (r: { estado: "hecha"; nombre: string }) => void = () => undefined;
+    const exportarPlanilla = vi.fn(
+      () =>
+        new Promise<{ estado: "hecha"; nombre: string }>((ok) => {
+          terminar = ok;
+        }),
+    );
+    montar(servicios({ exportarPlanilla }));
+    abrir();
+    const cancelar = within(ventana()).getByRole("button", { name: "Cancelar" });
+    expect(cancelar).toBeEnabled();
+    act(() => {
+      fireEvent.click(within(ventana()).getByRole("button", { name: "Exportar" }));
+    });
+    expect(cancelar).toBeDisabled();
+    fireEvent.click(cancelar);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await act(async () => {
+      terminar({ estado: "hecha", nombre: PLANILLA });
+    });
+    expect(await screen.findByRole("status")).toHaveTextContent(PLANILLA);
+    expect(exportarPlanilla).toHaveBeenCalledTimes(1);
+  });
+
   it("TST-F9-035 con un rango sin series dice que no hay series y no confirma ningún archivo", async () => {
     const s = servicios({ exportarPlanilla: vi.fn(async () => ({ estado: "vacia" as const, nombre: null })) });
     montar(s);

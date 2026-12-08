@@ -1,17 +1,20 @@
 // REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11
 // "Importar rutina" (DES-F4-11): un cuadro para pegar el texto, "Revisar" y la rutina día por día antes de guardar. Cada
 // ejercicio que no cuadra (zona, dolor, equipo o lugar) dice el motivo y pregunta "Cambiar por <alternativa>" (elegida) o
-// "Dejar el original". Presenta y pide: leer, revisar y armar están en `domain/rutinaTexto.ts` y `domain/importarRutina.ts`.
+// "Dejar el original"; un pausado por dolor sin alternativa, "Quitarlo de la rutina" (elegida) o "Dejar el original". Presenta y pide: leer, revisar y armar están en `domain/rutinaTexto.ts` y `domain/importarRutina.ts`.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import {
   armarImportada,
   claveDe,
   type Eleccion,
+  eleccionDe,
+  esPorDolor,
   nombreImportado,
   type PerfilImportar,
   type Revision,
   revisarRutina,
+  validarImportada,
 } from "../../domain/importarRutina";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { DiaRutina } from "../../domain/rutinaPropia";
@@ -63,6 +66,8 @@ export function ImportarRutina({ perfil, bloqueados, nombresExistentes, alGuarda
   const [elecciones, setElecciones] = useState<Record<string, Eleccion>>({});
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
+  // Además del estado: dos toques antes de que se pinte el botón deshabilitado guardan una sola vez (como en Mis rutinas).
+  const guardando = useRef(false);
   const tituloRevision = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -84,13 +89,17 @@ export function ImportarRutina({ perfil, bloqueados, nombresExistentes, alGuarda
 
   const armada = revision === null ? null : armarImportada(revision, elecciones);
   const nombre = revision === null ? "" : nombreImportado(revision.nombre, nombresExistentes);
+  // La misma validación que "Guardar rutina": lo que el guardado rechazaría no pasa la revisión (DES-F4-11).
+  const validacion = armada === null ? null : validarImportada(nombre, armada);
+  const sePuedeGuardar = validacion?.ok === true;
   const afuera =
     revision?.dias.flatMap((d, i) =>
       d.ejercicios.flatMap((e, j) => (e.estado === "afuera" ? [{ ...e, clave: claveDe(i, j) }] : [])),
     ) ?? [];
 
   async function guardar() {
-    if (armada === null || armada.diasVacios.length > 0 || ocupado) return;
+    if (armada === null || !sePuedeGuardar || ocupado || guardando.current) return;
+    guardando.current = true;
     setOcupado(true);
     setFallo(null);
     try {
@@ -98,6 +107,7 @@ export function ImportarRutina({ perfil, bloqueados, nombresExistentes, alGuarda
     } catch {
       setFallo(MENSAJE_ERROR_GUARDAR);
     } finally {
+      guardando.current = false;
       setOcupado(false);
     }
   }
@@ -173,8 +183,18 @@ export function ImportarRutina({ perfil, bloqueados, nombresExistentes, alGuarda
                       </li>
                     );
                   const clave = claveDe(i, j);
-                  const eleccion = elecciones[clave] ?? (e.alternativa === null ? "dejar" : "cambiar");
+                  const eleccion = eleccionDe(e, elecciones[clave]);
                   const elegir = (v: Eleccion) => setElecciones((x) => ({ ...x, [clave]: v }));
+                  // "Dejar el original" dice qué pasa si se deja; en un pausado por dolor es el aviso de desbloqueo.
+                  const dejar = (
+                    <Opcion
+                      nombre={`importar-${clave}`}
+                      texto="Dejar el original"
+                      detalle={e.siSeDeja}
+                      elegida={eleccion === "dejar"}
+                      alElegir={() => elegir("dejar")}
+                    />
+                  );
                   return (
                     <li key={clave}>
                       <fieldset>
@@ -184,9 +204,7 @@ export function ImportarRutina({ perfil, bloqueados, nombresExistentes, alGuarda
                         {e.motivos.map((m) => (
                           <p key={m.tipo}>{m.texto}</p>
                         ))}
-                        {e.alternativa === null ? (
-                          <p>No hay una alternativa que puedas hacer. {e.siSeDeja}</p>
-                        ) : (
+                        {e.alternativa !== null ? (
                           <ul className="opciones-tipo opciones-eleccion">
                             <Opcion
                               nombre={`importar-${clave}`}
@@ -194,14 +212,23 @@ export function ImportarRutina({ perfil, bloqueados, nombresExistentes, alGuarda
                               elegida={eleccion === "cambiar"}
                               alElegir={() => elegir("cambiar")}
                             />
-                            <Opcion
-                              nombre={`importar-${clave}`}
-                              texto="Dejar el original"
-                              detalle={e.siSeDeja}
-                              elegida={eleccion === "dejar"}
-                              alElegir={() => elegir("dejar")}
-                            />
+                            {dejar}
                           </ul>
+                        ) : esPorDolor(e) ? (
+                          <>
+                            <p>No hay una alternativa que puedas hacer.</p>
+                            <ul className="opciones-tipo opciones-eleccion">
+                              <Opcion
+                                nombre={`importar-${clave}`}
+                                texto="Quitarlo de la rutina"
+                                elegida={eleccion === "quitar"}
+                                alElegir={() => elegir("quitar")}
+                              />
+                              {dejar}
+                            </ul>
+                          </>
+                        ) : (
+                          <p>No hay una alternativa que puedas hacer. {e.siSeDeja}</p>
                         )}
                       </fieldset>
                     </li>
@@ -220,11 +247,16 @@ export function ImportarRutina({ perfil, bloqueados, nombresExistentes, alGuarda
               Así no se puede guardar: corregí el texto y revisalo de nuevo.
             </p>
           )}
+          {armada.diasVacios.length === 0 && validacion !== null && !validacion.ok && (
+            <p role="alert">
+              <strong>{validacion.motivo}</strong> Así no se puede guardar: corregí el texto y revisalo de nuevo.
+            </p>
+          )}
           <p className="tarjeta-rutina-acciones">
             <button
               type="button"
               className="primario"
-              disabled={armada.diasVacios.length > 0 || ocupado}
+              disabled={!sePuedeGuardar || ocupado}
               onClick={() => void guardar()}
             >
               Guardar rutina

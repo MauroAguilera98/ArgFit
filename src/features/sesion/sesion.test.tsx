@@ -1472,6 +1472,20 @@ describe("qué discos poner (REQ-F5-24, DES-F5-06)", () => {
     expect(screen.queryByRole("button", { name: BOTON })).toBeNull();
   });
 
+  it("TST-F5-066 en lb tampoco aparece con '999999', ni justo arriba del tope (1102,5 lb); con 1102 lb sí", () => {
+    const lb = {
+      unidad: "lb" as const,
+      discos: { unidad: "lb" as const, barra: 4500, discos: [4500, 2500, 1000, 500, 250] },
+    };
+    for (const carga of ["999999", "1102,5"]) {
+      const { unmount } = formulario(carga, lb);
+      expect(screen.queryByRole("button", { name: BOTON })).toBeNull();
+      unmount();
+    }
+    formulario("1102", lb);
+    expect(screen.getByRole("button", { name: BOTON })).toBeInTheDocument();
+  });
+
   it("TST-F5-066 con 15 kg la ventana dice que la carga es menor que la barra; al cerrar la carga sigue igual y no se guardó nada", async () => {
     const sesion = await abrirSesion();
     render(<Sesion datos={datos(sesion, [], { fichas: [ficha(SENTADILLA)] })} servicios={await servicios()} />);

@@ -6,9 +6,16 @@
 import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
 import { alternativaPara, disponible, remoInvertidoSinBarra } from "./disponible";
 import { cargaAltaPara } from "./progresion/zonas";
-import { type DiaRutina, MOTIVO_BLOQUEADO, NOMBRE_RUTINA_MAX } from "./rutinaPropia";
+import {
+  type DiaRutina,
+  MOTIVO_BLOQUEADO,
+  modoDe,
+  NOMBRE_RUTINA_MAX,
+  type Validacion,
+  validarRutinaPropia,
+} from "./rutinaPropia";
 import type { RutinaLeida } from "./rutinaTexto";
-import type { Ejercicio, EjercicioDeRutina, Perfil } from "./tipos";
+import type { Ejercicio, EjercicioDeRutina, ModoEjercicio, Perfil } from "./tipos";
 
 export type PerfilImportar = Pick<Perfil, "lugar" | "equipo" | "zonasSensibles">;
 export type TipoMotivo = "dolor" | "zona" | "equipo";
@@ -123,7 +130,29 @@ export function revisarRutina(
 
 /** Clave de un ejercicio de la revisión para guardar la elección: `día:posición`. */
 export const claveDe = (dia: number, posicion: number): string => `${dia}:${posicion}`;
-export type Eleccion = "cambiar" | "dejar";
+/** "cambiar" por la alternativa, "dejar" el original o "quitar" de la rutina (pausado por dolor sin alternativa). */
+export type Eleccion = "cambiar" | "dejar" | "quitar";
+type Revisado = Extract<EjercicioRevisado, { estado: "revisar" }>;
+
+/** Pausado por dolor: dejarlo pasa por el desbloqueo (REQ-F6-05). */
+export const esPorDolor = (e: Revisado): boolean => e.motivos.some((m) => m.tipo === "dolor");
+
+/**
+ * La opción elegida de entrada (REQ-F4-31): con alternativa, "cambiar"; sin alternativa y pausado por dolor, "quitar" (nunca
+ * se desbloquea sin que la persona lo elija); sin alternativa por otro motivo, "dejar" (solo se da el motivo).
+ */
+export function eleccionInicial(e: Revisado): Eleccion {
+  if (e.alternativa !== null) return "cambiar";
+  return esPorDolor(e) ? "quitar" : "dejar";
+}
+
+/** La elección vigente de un ejercicio: la de la persona si es una opción que ese ejercicio ofrece; si no, la inicial. */
+export function eleccionDe(e: Revisado, elegida: Eleccion | undefined): Eleccion {
+  if (elegida === "dejar") return "dejar";
+  if (elegida === "cambiar" && e.alternativa !== null) return "cambiar";
+  if (elegida === "quitar" && e.alternativa === null && esPorDolor(e)) return "quitar";
+  return eleccionInicial(e);
+}
 
 export type RutinaImportada = {
   dias: DiaRutina[];
@@ -134,8 +163,8 @@ export type RutinaImportada = {
 };
 
 /**
- * La rutina como queda con las elecciones: sin elección, un ejercicio con alternativa se cambia (la opción elegida de
- * entrada) y uno sin alternativa se deja. Los de afuera no entran.
+ * La rutina como queda con las elecciones (sin elección, la inicial de `eleccionInicial`). Los de afuera y los quitados no
+ * entran; solo un pausado por dolor que la persona eligió dejar va a `desbloquear`.
  */
 export function armarImportada(revision: Revision, elecciones: Readonly<Record<string, Eleccion>>): RutinaImportada {
   const desbloquear = new Set<string>();
@@ -144,9 +173,10 @@ export function armarImportada(revision: Revision, elecciones: Readonly<Record<s
     ejercicios: d.ejercicios.flatMap((e, j): EjercicioDeRutina[] => {
       if (e.estado === "afuera") return [];
       if (e.estado === "ok") return [e.ejercicio];
-      const eleccion = elecciones[claveDe(i, j)] ?? (e.alternativa === null ? "dejar" : "cambiar");
+      const eleccion = eleccionDe(e, elecciones[claveDe(i, j)]);
+      if (eleccion === "quitar") return [];
       if (eleccion === "cambiar" && e.alternativa !== null) return [{ ...e.ejercicio, ejercicioId: e.alternativa.id }];
-      if (e.motivos.some((m) => m.tipo === "dolor")) desbloquear.add(e.ejercicio.ejercicioId);
+      if (esPorDolor(e)) desbloquear.add(e.ejercicio.ejercicioId);
       return [e.ejercicio];
     }),
   }));
@@ -155,6 +185,19 @@ export function armarImportada(revision: Revision, elecciones: Readonly<Record<s
     diasVacios: dias.filter((d) => d.ejercicios.length === 0).map((d) => d.nombre),
     desbloquear: [...desbloquear],
   };
+}
+
+/**
+ * Lo armado pasa por la misma validación que "Guardar rutina" (`validarRutinaPropia`, DES-F4-11): así nada que el guardado
+ * rechace pasa la revisión. Un día vacío ya lo dice `diasVacios`.
+ */
+export function validarImportada(
+  nombre: string,
+  armada: RutinaImportada,
+  modos: (id: string) => ModoEjercicio = modoDe,
+): Validacion {
+  if (armada.diasVacios.length > 0) return { ok: false, motivo: "Cada día necesita al menos 1 ejercicio." };
+  return validarRutinaPropia({ nombre, dias: armada.dias }, modos);
 }
 
 export const SUFIJO_IMPORTADA = " (importada)";

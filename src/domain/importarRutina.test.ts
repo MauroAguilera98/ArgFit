@@ -8,10 +8,13 @@ import {
   armarImportada,
   claveDe,
   type EjercicioRevisado,
+  eleccionInicial,
   nombreImportado,
   type PerfilImportar,
+  type RutinaImportada,
   revisarRutina,
   SUFIJO_IMPORTADA,
+  validarImportada,
 } from "./importarRutina";
 import { type DiaRutina, MOTIVO_BLOQUEADO, marcasDeRutina, NOMBRE_RUTINA_MAX } from "./rutinaPropia";
 import { leerRutinaTexto, type RutinaLeida, rutinaATexto } from "./rutinaTexto";
@@ -102,6 +105,58 @@ describe("revisar una rutina pegada (REQ-F4-31, DES-F4-11)", () => {
     const dejada = armarImportada(revision, { [claveDe(0, 0)]: "dejar" });
     expect(dejada.desbloquear).toEqual(["EJ-025"]);
     expect(dejada.dias[0]?.ejercicios[0]?.ejercicioId).toBe("EJ-025");
+  });
+
+  it("TST-F4-106 pausado por dolor y sin alternativa: 'Quitarlo de la rutina' de entrada; dejarlo pide el desbloqueo", () => {
+    // Todo pausado menos la sentadilla: el press no tiene alternativa.
+    const pausados = BIBLIOTECA.filter((e) => e.id !== "EJ-001").map((e) => e.id);
+    const revision = revisarRutina(unDia("EJ-025", "EJ-001"), GIMNASIO_SIN_ZONAS, pausados);
+    const [press] = revisados(revision);
+    if (press?.estado !== "revisar") throw new Error("debía pedir revisión");
+    expect(press.alternativa).toBeNull();
+    expect(press.siSeDeja).toBe(MOTIVO_BLOQUEADO);
+    expect(eleccionInicial(press)).toBe("quitar");
+    // Sin elegir nada no se desbloquea: el pausado sale de la rutina.
+    const deEntrada = armarImportada(revision, {});
+    expect(deEntrada.desbloquear).toEqual([]);
+    expect(deEntrada.dias[0]?.ejercicios.map((e) => e.ejercicioId)).toEqual(["EJ-001"]);
+    expect(armarImportada(revision, { [claveDe(0, 0)]: "quitar" })).toEqual(deEntrada);
+    const dejada = armarImportada(revision, { [claveDe(0, 0)]: "dejar" });
+    expect(dejada.desbloquear).toEqual(["EJ-025"]);
+    expect(dejada.dias[0]?.ejercicios.map((e) => e.ejercicioId)).toEqual(["EJ-025", "EJ-001"]);
+    // Si quitarlo deja el día vacío, vale la regla de siempre: dice cuál y no se guarda.
+    const solo = armarImportada(revisarRutina(unDia("EJ-025"), GIMNASIO_SIN_ZONAS, pausados), {});
+    expect(solo.diasVacios).toEqual(["Día 1"]);
+    expect(solo.desbloquear).toEqual([]);
+    expect(validarImportada("Prueba", solo).ok).toBe(false);
+  });
+
+  it("TST-F4-106 sin alternativa y sin dolor se deja de entrada (solo se da el motivo)", () => {
+    const casa: PerfilImportar = { lugar: "casa", equipo: [], zonasSensibles: ["ninguna"] };
+    const otros = BIBLIOTECA.filter((e) => e.id !== "EJ-025").map((e) => e.id);
+    const revision = revisarRutina(unDia("EJ-025"), casa, otros);
+    const [press] = revisados(revision);
+    if (press?.estado !== "revisar") throw new Error("debía pedir revisión");
+    expect(press.alternativa).toBeNull();
+    expect(press.motivos.map((m) => m.tipo)).toEqual(["equipo"]);
+    expect(eleccionInicial(press)).toBe("dejar");
+    expect(armarImportada(revision, {}).dias[0]?.ejercicios.map((e) => e.ejercicioId)).toEqual(["EJ-025"]);
+  });
+
+  it("TST-F4-105 al revisar corre la misma validación que 'Guardar rutina': lo que no entra no pasa", () => {
+    const revision = revisarRutina(leida(rutinaATexto(TORSO_Y_PIERNA)), GIMNASIO_SIN_ZONAS, []);
+    const armada = armarImportada(revision, {});
+    expect(validarImportada("Torso y pierna", armada)).toEqual({ ok: true });
+    // Lo armado tiene que entrar en los rangos de REQ-F4-03, como pide "Guardar rutina" (DES-F4-11).
+    const segundos: RutinaImportada = {
+      dias: [{ nombre: "D", ejercicios: [ej("EJ-025", { repsMin: 300, repsMax: 600 })] }],
+      diasVacios: [],
+      desbloquear: [],
+    };
+    const v = validarImportada("P", segundos);
+    expect(v.ok).toBe(false);
+    if (!v.ok) expect(v.motivo).toMatch(/repeticiones/);
+    expect(validarImportada("x".repeat(NOMBRE_RUTINA_MAX + 1), armada).ok).toBe(false);
   });
 
   it("TST-F4-106 en casa: el equipo que no tiene y lo que es de gimnasio se preguntan con una alternativa que sí puede hacer", () => {

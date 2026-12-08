@@ -9,12 +9,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { ImportarRutinaRuta } from "../../app/rutasPlan";
-import { ejercicioPorId } from "../../catalogo/biblioteca";
+import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
 import type { EstadoInicio } from "../../data/inicio";
 import { guardarRutina, leerBloqueados, leerRutinasPropias, leerRutinaVigente } from "../../data/rutinas";
 import { diasPropuestos } from "../../domain/dias";
 import type { PerfilImportar } from "../../domain/importarRutina";
+import { CONFIRMACION_DESBLOQUEO } from "../../domain/progresion/dolor";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { type DiaRutina, MOTIVO_BLOQUEADO } from "../../domain/rutinaPropia";
 import { rutinaATexto } from "../../domain/rutinaTexto";
 import type { EjercicioDeRutina, Perfil } from "../../domain/tipos";
@@ -141,6 +143,67 @@ describe("la pantalla de importar (REQ-F4-31, DES-F4-11)", () => {
     expect(alGuardar.mock.calls[0]?.[0].desbloquear).toEqual(["EJ-025"]);
   });
 
+  it("TST-F4-106 pausado por dolor sin alternativa: 'Quitarlo de la rutina' elegido; 'Dejar el original' muestra el aviso de desbloqueo", async () => {
+    // Todo pausado menos la sentadilla: el press banca no tiene alternativa.
+    const alGuardar = montar({ bloqueados: BIBLIOTECA.filter((e) => e.id !== "EJ-001").map((e) => e.id) });
+    pegarYRevisar(unDia("EJ-025", "EJ-001"));
+    const grupo = screen.getByRole("group", { name: /Press banca con barra/ });
+    expect(grupo).toHaveTextContent(/No hay una alternativa/);
+    expect(within(grupo).queryByRole("radio", { name: /^Cambiar por/ })).toBeNull();
+    const quitar = within(grupo).getByRole("radio", { name: /^Quitarlo de la rutina/ });
+    const dejar = within(grupo).getByRole("radio", { name: /^Dejar el original/ });
+    expect(quitar).toBeChecked();
+    expect(dejar).not.toBeChecked();
+    await guardar();
+    expect(alGuardar.mock.calls[0]?.[0]).toMatchObject({ desbloquear: [] });
+    expect(alGuardar.mock.calls[0]?.[0].dias[0]?.ejercicios.map((e) => e.ejercicioId)).toEqual(["EJ-001"]);
+
+    fireEvent.click(dejar);
+    expect(dejar).toBeChecked();
+    expect(quitar).not.toBeChecked();
+    expect(grupo).toHaveTextContent(MOTIVO_BLOQUEADO);
+    await guardar();
+    expect(alGuardar.mock.calls[1]?.[0].desbloquear).toEqual(["EJ-025"]);
+    expect(alGuardar.mock.calls[1]?.[0].dias[0]?.ejercicios.map((e) => e.ejercicioId)).toEqual(["EJ-025", "EJ-001"]);
+  });
+
+  it("TST-F4-107 si quitar el pausado deja el día vacío, dice cuál y no deja guardar hasta que se elige dejarlo", () => {
+    const alGuardar = montar({ bloqueados: BIBLIOTECA.filter((e) => e.id !== "EJ-001").map((e) => e.id) });
+    pegarYRevisar(unDia("EJ-025"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/Día 1 quedó sin ejercicios/);
+    expect(screen.getByRole("button", { name: "Guardar rutina" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("radio", { name: /^Dejar el original/ }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Guardar rutina" })).toBeEnabled();
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F4-104 un doble toque en 'Guardar rutina' guarda una sola vez", async () => {
+    let terminar: () => void = () => undefined;
+    const alGuardar = vi.fn(
+      (_r: RutinaParaGuardar) =>
+        new Promise<void>((ok) => {
+          terminar = ok;
+        }),
+    );
+    render(
+      <Router hook={memoryLocation({ path: "/plan/rutinas/importar" }).hook}>
+        <ImportarRutina perfil={GIMNASIO} bloqueados={[]} nombresExistentes={[]} alGuardar={alGuardar} />
+      </Router>,
+    );
+    pegarYRevisar(rutinaATexto(TORSO_Y_PIERNA));
+    const boton = screen.getByRole("button", { name: "Guardar rutina" });
+    // Los dos toques entran antes de que React vuelva a pintar el botón deshabilitado.
+    act(() => {
+      boton.click();
+      boton.click();
+    });
+    await act(async () => {
+      terminar();
+    });
+    expect(alGuardar).toHaveBeenCalledTimes(1);
+  });
+
   it("TST-F4-107 nombra los ejercicios que quedan afuera, dice qué día quedó vacío y no deja guardar", () => {
     const alGuardar = montar();
     pegarYRevisar(
@@ -231,6 +294,61 @@ describe("la ruta de importar con la base (REQ-F4-31)", () => {
     await guardar();
     await waitFor(async () => expect(await leerRutinasPropias(b.db)).toHaveLength(1));
     expect(await b.db.plan.count()).toBe(0);
+  });
+
+  it("TST-F4-106 si el guardado falla no queda escrito nada: ni la rutina ni el desbloqueo", async () => {
+    const b = await abrirBaseDePrueba();
+    base = b;
+    await b.db.bloqueos.put({ id: "b1", ejercicioId: "EJ-025", fecha: 500 });
+    montarRuta(b);
+    await screen.findByLabelText("Texto de la rutina");
+    pegarYRevisar(unDia("EJ-025", "EJ-001"));
+    const grupo = await screen.findByRole("group", { name: /Press banca con barra/ });
+    fireEvent.click(within(grupo).getByRole("radio", { name: /^Dejar el original/ }));
+    // Mientras se revisaba, otra pestaña pausó la sentadilla: el guardado se rechaza después del desbloqueo.
+    await b.db.bloqueos.put({ id: "b2", ejercicioId: "EJ-001", fecha: 600 });
+    await guardar();
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(await leerRutinasPropias(b.db)).toHaveLength(0);
+    expect(await b.db.versionesRutina.count()).toBe(0);
+    expect(await b.db.confirmaciones.count()).toBe(0);
+    expect((await leerBloqueados(b.db)).sort()).toEqual(["EJ-001", "EJ-025"]);
+  });
+
+  it("TST-F4-106 guardarRutina con desbloqueos: los escribe con la rutina, o ninguno si la rutina no entra", async () => {
+    const b = await abrirBaseDePrueba();
+    base = b;
+    await b.db.bloqueos.bulkPut([
+      { id: "b1", ejercicioId: "EJ-025", fecha: 500 },
+      { id: "b2", ejercicioId: "EJ-001", fecha: 500 },
+    ]);
+    const entrada = (dias: DiaRutina[]) => ({
+      rutina: { id: "r-imp", nombre: "Pegada", origen: "propia" as const },
+      versionId: "v-imp",
+      planId: "p-imp",
+      dias,
+      diasSemana: diasPropuestos(1),
+      ahora: 1_000,
+      activar: false,
+      desbloquear: ["EJ-025"],
+    });
+    await expect(
+      guardarRutina(b.db, b.generacion, entrada([{ nombre: "D", ejercicios: [ej("EJ-025"), ej("EJ-001")] }])),
+    ).rejects.toThrow("ARGFIT-F4-BLOQUEADO");
+    expect(await b.db.confirmaciones.count()).toBe(0);
+    expect(await b.db.rutinas.count()).toBe(0);
+    await guardarRutina(b.db, b.generacion, entrada([{ nombre: "D", ejercicios: [ej("EJ-025")] }]));
+    expect(await leerBloqueados(b.db)).toEqual(["EJ-001"]);
+    // El mismo formato que `desbloquearEjercicio`: id determinista, sin zona, con la hora del guardado.
+    expect(await b.db.confirmaciones.toArray()).toEqual([
+      {
+        id: `${CONFIRMACION_DESBLOQUEO}:EJ-025`,
+        tipo: CONFIRMACION_DESBLOQUEO,
+        ejercicioId: "EJ-025",
+        zona: null,
+        fecha: 1_000,
+      },
+    ]);
   });
 
   it("TST-F4-106 dejar un ejercicio pausado por dolor lo desbloquea, como en el creador, y la rutina se guarda", async () => {

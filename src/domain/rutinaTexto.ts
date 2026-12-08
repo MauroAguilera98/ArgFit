@@ -3,7 +3,8 @@
 // lo lee de vuelta, tolerante con lo que suman los chats (espacios, `\r\n`, mayúsculas, viñetas y asteriscos de negrita).
 // El texto lleva solo la rutina: ni perfil, ni zonas, ni cargas, ni dolor, ni sesiones (REQ-F4-30).
 import { BIBLIOTECA, nombreDe } from "../catalogo/biblioteca";
-import { type DiaRutina, modoDe, validarEjercicioDeRutina } from "./rutinaPropia";
+import { MAX_NOMBRE_DIA } from "./creadorRutina";
+import { type DiaRutina, modoDe, NOMBRE_RUTINA_MAX, validarEjercicioDeRutina } from "./rutinaPropia";
 import type { EjercicioPropio, ModoEjercicio } from "./tipos";
 
 export const ENCABEZADO_V1 = "ArgFit · rutina v1";
@@ -73,8 +74,9 @@ const RE_EJERCICIO = /^- (.+?) ?· ?(\d+) ?[×xX] ?(\d+) ?- ?(\d+)( ?s)? ?· ?(\
 
 /**
  * Lee el texto v1. Manda el código entre corchetes: el nombre se guarda solo para nombrarlo si queda afuera. Rechaza más de
- * 20.000 caracteres, más de 6 días o de 30 ejercicios por día, y valores fuera de los rangos de REQ-F4-03, diciendo la
- * línea. No mira la biblioteca más que para saber si un código va por segundos.
+ * 20.000 caracteres, más de 6 días o de 30 ejercicios por día, valores fuera de los rangos de REQ-F4-03, un nombre de
+ * rutina de más de 60 letras o de día de más de 30 y un mismo código dos veces en un día, diciendo la línea. No mira la
+ * biblioteca más que para saber si un código va por segundos.
  */
 export function leerRutinaTexto(texto: string): Lectura {
   if (texto.length > MAX_CARACTERES)
@@ -91,6 +93,11 @@ export function leerRutinaTexto(texto: string): Lectura {
     return { ok: false, motivo: "La rutina es de una versión más nueva de ArgFit. Actualizá la app y probá de nuevo." };
   if (segunda === undefined || RE_DIA.test(segunda.texto) || segunda.texto.startsWith("- "))
     return { ok: false, motivo: "Falta el nombre de la rutina en la segunda línea." };
+  if (segunda.texto.length > NOMBRE_RUTINA_MAX)
+    return {
+      ok: false,
+      motivo: `Línea ${segunda.numero}: el nombre de la rutina va hasta ${NOMBRE_RUTINA_MAX} letras.`,
+    };
   const rutina: RutinaLeida = { nombre: segunda.texto, dias: [] };
   for (const l of resto) {
     if (l.texto.toLowerCase().startsWith("importalo en argfit")) continue;
@@ -99,6 +106,8 @@ export function leerRutinaTexto(texto: string): Lectura {
       if (rutina.dias.length >= MAX_DIAS_TEXTO)
         return { ok: false, motivo: `Línea ${l.numero}: la rutina tiene más de ${MAX_DIAS_TEXTO} días.` };
       const nombre = (dia[2] ?? "").trim();
+      if (nombre.length > MAX_NOMBRE_DIA)
+        return { ok: false, motivo: `Línea ${l.numero}: el nombre del día va hasta ${MAX_NOMBRE_DIA} letras.` };
       rutina.dias.push({ nombre: nombre === "" ? `Día ${rutina.dias.length + 1}` : nombre, ejercicios: [] });
       continue;
     }
@@ -111,6 +120,9 @@ export function leerRutinaTexto(texto: string): Lectura {
       return { ok: false, motivo: `Línea ${l.numero}: un día admite hasta ${MAX_EJERCICIOS_DIA} ejercicios.` };
     const crudo = (ej[7] ?? "").trim();
     const codigo = crudo.toLowerCase() === MARCA_PROPIO ? null : crudo.toUpperCase();
+    // El creador no deja un ejercicio dos veces en un día; los propios no tienen código y no cuentan.
+    if (codigo !== null && actual.ejercicios.some((x) => x.codigo === codigo))
+      return { ok: false, motivo: `Línea ${l.numero}: ese ejercicio ya está en este día.` };
     const leido: EjercicioLeido = {
       nombre: (ej[1] ?? "").trim(),
       codigo,

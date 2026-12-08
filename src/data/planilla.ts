@@ -37,11 +37,11 @@ export const TIPO_PLANILLA = "text/csv;charset=utf-8";
 export const nombrePlanilla = (ahora: Instante): string => `argfit-planilla-${diaLogico(ahora)}.csv`;
 
 /**
- * Una celda: si empieza con `=`, `+`, `-` o `@` lleva un apóstrofo adelante, para que la planilla no la tome como
+ * Una celda: si empieza con `=`, `+`, `-`, `@`, tabulación o retorno de carro lleva un apóstrofo adelante, para que la planilla no la tome como
  * fórmula; si tiene `;`, comillas o un salto de línea va entre comillas dobles, con las comillas duplicadas.
  */
 export function celdaPlanilla(valor: string): string {
-  const texto = /^[=+\-@]/.test(valor) ? `'${valor}` : valor;
+  const texto = /^[=+\-@\t\r]/.test(valor) ? `'${valor}` : valor;
   return /[;"\r\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
 }
 

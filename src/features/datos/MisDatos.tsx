@@ -110,6 +110,8 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
   /** Lo elegido en la ventana de la planilla y su mensaje (sin series o error), que se muestra dentro de la ventana. */
   const [rango, setRango] = useState({ desde: "", hasta: "", conDolor: false });
   const [avisoPlanilla, setAvisoPlanilla] = useState<string | null>(null);
+  /** La planilla se está entregando: "Cancelar" no se puede tocar (DES-D2-09). */
+  const [entregando, setEntregando] = useState(false);
   const botonPlanilla = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<Fallo | null>(null);
   const ocupado = useRef(false);
@@ -173,6 +175,7 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
   async function exportarPlanilla() {
     if (ocupado.current || servicios.exportarPlanilla === undefined) return;
     ocupado.current = true;
+    setEntregando(true);
     setAvisoPlanilla(null);
     try {
       const r = await servicios.exportarPlanilla({
@@ -192,6 +195,7 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
       setAvisoPlanilla("No se pudo exportar. Probá de nuevo.");
     } finally {
       ocupado.current = false;
+      setEntregando(false);
     }
   }
 
@@ -372,10 +376,10 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
                 </p>
                 {avisoPlanilla !== null && <p role="alert">{avisoPlanilla}</p>}
                 <p className="mis-datos-acciones">
-                  <button type="button" onClick={() => void exportarPlanilla()}>
+                  <button type="button" disabled={entregando} onClick={() => void exportarPlanilla()}>
                     Exportar
                   </button>
-                  <button type="button" onClick={cerrarPlanilla}>
+                  <button type="button" disabled={entregando} onClick={cerrarPlanilla}>
                     Cancelar
                   </button>
                 </p>

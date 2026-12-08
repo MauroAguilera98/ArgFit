@@ -45,6 +45,11 @@ export type EntradaGuardar = {
    * `false`: guardarla sin volverla el plan activo aunque sea nueva (una rutina importada, REQ-F4-31).
    */
   activar?: boolean;
+  /**
+   * Ids pausados por dolor que la persona eligió dejar (rutina importada, REQ-F4-31): sus desbloqueos (REQ-F6-05) se
+   * escriben en la misma transacción que la rutina, con el formato de `desbloquearEjercicio`. Si algo falla, ninguno queda.
+   */
+  desbloquear?: readonly string[];
 };
 
 /** Ids con un bloqueo por dolor que ningún desbloqueo posterior levantó (REQ-F6-05). */
@@ -81,6 +86,11 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
     const propios = new Set(listaPropios.map((p) => p.id));
     if ([...ids].some((id) => !ID_DE_BIBLIOTECA.has(id) && !propios.has(id)))
       throw new RangeError("ARGFIT-F4-EJERCICIO");
+    // Los desbloqueos elegidos van antes del chequeo de bloqueados: dentro de la transacción, o se guardan con la rutina
+    // o no se guarda ninguno.
+    // Solo se desbloquea lo que queda en la rutina.
+    if ((e.desbloquear ?? []).some((id) => !ids.has(id))) throw new RangeError("ARGFIT-F4-RUTINA");
+    for (const id of e.desbloquear ?? []) await db.confirmaciones.put(confirmacionDesbloqueo(id, e.ahora));
     const bloqueados = await leerBloqueados(db);
     if ([...ids].some((id) => bloqueados.includes(id))) throw new RangeError("ARGFIT-F4-BLOQUEADO");
     const conPlan = e.activar ?? (existente === undefined || (await rutinaDelPlanVigente(db)) === e.rutina.id);
@@ -464,6 +474,15 @@ export function aceptarCalentamiento(
   });
 }
 
+/** La confirmación de desbloqueo de un ejercicio, con id determinista (la misma decisión repetida es la misma fila). */
+const confirmacionDesbloqueo = (ejercicioId: string, fecha: Instante): Confirmacion => ({
+  id: `${CONFIRMACION_DESBLOQUEO}:${ejercicioId}`,
+  tipo: CONFIRMACION_DESBLOQUEO,
+  ejercicioId,
+  zona: null,
+  fecha,
+});
+
 /** La persona confirmó desbloquear un ejercicio (REQ-F6-05): arranca con carga menor y topes estrictos. */
 export function desbloquearEjercicio(
   db: ArgFitDb,
@@ -471,10 +490,5 @@ export function desbloquearEjercicio(
   ejercicioId: string,
   fecha: Instante,
 ): Promise<void> {
-  return decision(db, generacion, `${CONFIRMACION_DESBLOQUEO}:${ejercicioId}`, {
-    tipo: CONFIRMACION_DESBLOQUEO,
-    ejercicioId,
-    zona: null,
-    fecha,
-  });
+  return guardarConfirmacion(db, generacion, confirmacionDesbloqueo(ejercicioId, fecha));
 }
