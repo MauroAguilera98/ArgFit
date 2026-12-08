@@ -1,4 +1,4 @@
-// REQ-F10-07 · REQ-F11-01 · REQ-F11-04 · REQ-F8-01 · TST-F10-013 · TST-F11-007 · TASK-F10-03 · TASK-F11-01 · TASK-F8-01 · TASK-D1-01
+// REQ-F10-07 · REQ-F11-01 · REQ-F11-04 · REQ-F8-01 · TST-F10-013 · TST-F11-007 · TASK-F10-03 · TASK-F11-01 · TASK-F8-01 · TASK-D1-01 · REQ-F8-11 · TST-F8-033 · TASK-F8-04
 // Lo de progreso que se ve en la pantalla inicial (misiones de hoy y aviso de festejo). Va aparte de `rutasProgreso.tsx` para
 // que las demás pantallas de progreso se carguen al abrirlas (PAR-62, DES-D1-06). [SUPUESTO] No está en las filas de las TASK.
 import { useLiveQuery } from "dexie-react-hooks";
@@ -15,6 +15,7 @@ import {
   type VistaMisiones,
 } from "../data/progreso";
 import { logros, logrosSinAvisar } from "../domain/logros";
+import { MISIONES_VISIBLES } from "../domain/misiones";
 import { festejoPendiente, fusionarMarca, marcaDe, personajeDe } from "../domain/personaje";
 import { Misiones } from "../features/misiones/Misiones";
 import { Festejo } from "../features/personaje/Festejo";
@@ -25,8 +26,16 @@ type Base = { db: ArgFitDb; generacion: number };
 /** Texto cuando la lista de hoy no se pudo cargar [SUPUESTO]: genérico, sin el detalle del error (DES-D1-05). */
 const MENSAJE_ERROR_MISIONES = "No se pudieron cargar las misiones de hoy. Probá de nuevo; si sigue, recargá la app.";
 
-/** Misiones de hoy en la pantalla principal: se guarda la lista del día al abrir y se marcan las que ya se cumplieron solas. */
+/**
+ * Misiones de hoy en la pantalla principal. Con las misiones escondidas (D124, REQ-F8-11) no se muestra el panel ni se
+ * genera la lista del día; la tarjeta "Semana y pausas" (misión semanal y racha) no depende de esto.
+ */
 export function MisionesHoy({ base }: { base: Base }) {
+  return MISIONES_VISIBLES ? <PanelMisionesHoy base={base} /> : null;
+}
+
+/** El panel: se guarda la lista del día al abrir y se marcan las que ya se cumplieron solas. */
+function PanelMisionesHoy({ base }: { base: Base }) {
   const { db, generacion } = base;
   const [hoy, setHoy] = useState<VistaMisiones | null>(null);
   const [fallo, setFallo] = useState(false);

@@ -1,9 +1,17 @@
-// REQ-F8-01 · REQ-F8-02 · TST-F8-003 · TST-F8-005 · TASK-F8-01 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
+// REQ-F8-01 · REQ-F8-02 · TST-F8-003 · TST-F8-005 · TASK-F8-01 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · TASK-F8-04
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Estos tests cubren las misiones visibles (DES-F8-01 y 02), que vuelven con `MISIONES_VISIBLES = true`. Con las misiones
+// escondidas (D124) el comportamiento se prueba en TASK-F8-04; acá se prenden para que sigan cubriendo esas funciones.
+vi.mock("../domain/misiones", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../domain/misiones")>()),
+  MISIONES_VISIBLES: true,
+}));
+
 import { type ArgFitDb, crearDb, leerGeneracion } from "../data/db";
 import * as progreso from "../data/progreso";
 import type { Perfil } from "../domain/tipos";

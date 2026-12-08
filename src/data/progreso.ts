@@ -1,13 +1,17 @@
-// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F5-017 · TST-F7-030 · TST-F7-031 · TST-F11-002 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13
+// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F5-017 · TST-F7-030 · TST-F7-031 · TST-F11-002 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F8-11 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TASK-F8-04
 // Escrituras y lecturas del progreso (D2): lista de misiones de cada día, misiones cumplidas, y las marcas del festejo y de
 // los logros avisados. Todo pasa por `escribir()`; XP, nivel, logros y racha no se guardan, se calculan (DES-D1-03).
 
 import { descargasDe, esSemanaDeDescarga, hayFuerzaEnSemana } from "../domain/descarga";
 import {
+  bloquesCumplidos,
+  type ClavesBloques,
   cumplidasSolas,
   type EntradaMisiones,
+  esIdBloque,
   type HechosDelDia,
   MISIONES_DE_DESCANSO,
+  MISIONES_VISIBLES,
   maxChequeo,
   misionesDelDia,
   reemplazarPorDescanso,
@@ -19,7 +23,7 @@ import { ZONA_OTRA, zonasDolorNoDeclaradas, zonasDolorVigentes } from "../domain
 import { sugerirRetest } from "../domain/retest";
 import { terminarPausaAntes, validarPausa } from "../domain/semana";
 import { diaLogico, diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
-import type { DiaLogico, Instante, Pausa } from "../domain/tipos";
+import type { DiaLogico, Instante, MisionesDia, Pausa } from "../domain/tipos";
 import type { MisionCumplida } from "../domain/xp";
 import type { ArgFitDb } from "./db";
 import { leerMaxAhora } from "./db";
@@ -161,16 +165,20 @@ export async function asegurarMisionesDelDia(
     const entrada = await leerEntradaMisiones(db, dia, ahora);
     if (entrada === null) return null;
     const hechas = await db.misiones.where("id").startsWith(`${dia}:`).toArray();
-    let guardada = (await db.misionesDia.get(dia))?.misiones;
-    if (guardada === undefined) {
+    const fila = await db.misionesDia.get(dia);
+    // Las claves (del día y de cada sesión) que ya se guardaron con la fila del día se conservan al escribir la lista.
+    const claves = clavesDeFila(fila);
+    let guardada = fila?.misiones;
+    // Una fila sin lista es la que dejaron los bloques con las misiones escondidas (DES-F8-03): la lista se elige igual.
+    if (guardada === undefined || guardada.length === 0) {
       guardada = misionesDelDia(entrada);
-      await db.misionesDia.put({ diaLogico: dia, misiones: guardada, guardadaEn: ahora });
+      await db.misionesDia.put({ diaLogico: dia, misiones: guardada, guardadaEn: ahora, ...claves });
     } else if (maxChequeo(entrada.chequeo) >= 7) {
       const cumplidas = hechas.map((m) => m.misionId);
       const nueva = reemplazarPorDescanso(guardada, cumplidas);
       if (nueva.join() !== guardada.join()) {
         guardada = nueva;
-        await db.misionesDia.put({ diaLogico: dia, misiones: nueva, guardadaEn: ahora });
+        await db.misionesDia.put({ diaLogico: dia, misiones: nueva, guardadaEn: ahora, ...claves });
       }
     }
     const hechasIds = new Set(hechas.map((m) => m.misionId));
@@ -200,8 +208,12 @@ async function cumplir(db: ArgFitDb, dia: DiaLogico, misionId: string, ahora: In
   }
 }
 
-/** Misión de 1 toque (caminar, respirar, postura): solo si está en la lista de hoy y es de 1 toque. */
+/**
+ * Misión de 1 toque (caminar, respirar, postura): solo si está en la lista de hoy y es de 1 toque. Con las misiones
+ * escondidas (D124) no se acepta ninguna (REQ-F8-11).
+ */
 export function marcarMision(db: ArgFitDb, generacion: number, misionId: string, ahora: Instante): Promise<boolean> {
+  if (!MISIONES_VISIBLES) return Promise.resolve(false);
   return diaDe(db, ahora).then((dia) =>
     escribir(db, tablasMisiones(db), { generacion, hechoEn: ahora }, async () => {
       const lista = (await db.misionesDia.get(dia))?.misiones ?? [];
@@ -221,28 +233,58 @@ export function marcarMision(db: ArgFitDb, generacion: number, misionId: string,
 }
 const SOLO_TOQUE = new Set(["M10", "M12", "M13", "M14", "M15", "M16"]);
 
-/** Marca las misiones "solas" del día que ya cumple lo registrado. Se llama dentro de la transacción del hecho que la cumple. */
+/**
+ * Marca las misiones "solas" del día que ya cumple lo registrado y, con las misiones escondidas, los bloques completos
+ * (PAR-80, DES-F8-03). Se llama dentro de la transacción del hecho que la cumple. Con las misiones escondidas la fila del
+ * día se crea aunque no haya lista, para guardar las claves de los bloques y poder reevaluarlos al editar o borrar (D32);
+ * y no se cumple ninguna misión de una lista guardada antes del cambio: solo bloques (REQ-F8-11).
+ */
 export async function cumplirSolasEn(
   db: ArgFitDb,
   dia: DiaLogico,
   ahora: Instante,
-  claves?: HechosDelDia["claves"],
+  claves?: ClavesBloques,
+  /** La sesión que se termina: sus claves se guardan aparte, para que cada bloque se mida con las de su sesión. */
+  sesionId?: string,
 ): Promise<string[]> {
-  const fila = await db.misionesDia.get(dia);
-  const lista = fila?.misiones;
-  if (fila === undefined || lista === undefined) return [];
-  // Las claves se guardan con la lista del día: sin ellas no se puede reevaluar M02 y M03 al editar o borrar.
+  let fila = await db.misionesDia.get(dia);
+  if (fila === undefined && (MISIONES_VISIBLES || claves === undefined)) return [];
+  // Las claves se guardan con la fila del día: sin ellas no se puede reevaluar M02, M03 ni los bloques al editar o borrar.
   if (claves !== undefined) {
-    await db.misionesDia.put({ ...fila, claves: { cal: [...claves.cal], cierre: [...claves.cierre] } });
+    const delDia = {
+      cal: [...claves.cal],
+      cierre: [...claves.cierre],
+      ...(claves.calma === undefined ? {} : { calma: [...claves.calma] }),
+    };
+    const previa = fila ?? { diaLogico: dia, misiones: [], guardadaEn: ahora };
+    const porSesion =
+      sesionId === undefined
+        ? {}
+        : {
+            clavesPorSesion: {
+              ...previa.clavesPorSesion,
+              [sesionId]: { cal: [...claves.cal], cierre: [...claves.cierre], calma: [...(claves.calma ?? [])] },
+            },
+          };
+    fila = { ...previa, claves: delDia, ...porSesion };
+    await db.misionesDia.put(fila);
   }
+  const lista = MISIONES_VISIBLES ? (fila?.misiones ?? []) : [];
   const sesiones = await db.sesiones.where("diaLogico").equals(dia).toArray();
   const series = (await Promise.all(sesiones.map((s) => db.series.where("sesionId").equals(s.id).toArray()))).flat();
   const tests = await db.tests.toArray();
-  const guardadas = claves ?? fila.claves;
-  const hechos: HechosDelDia = { sesiones, series, tests, ...(guardadas === undefined ? {} : { claves: guardadas }) };
-  const nuevas = cumplidasSolas(lista, dia, hechos);
+  const hechos: HechosDelDia = { sesiones, series, tests, ...clavesDeFila(fila) };
+  const nuevas = [...cumplidasSolas(lista, dia, hechos), ...(MISIONES_VISIBLES ? [] : bloquesCumplidos(dia, hechos))];
   for (const m of nuevas) await cumplir(db, dia, m, ahora);
   return nuevas;
+}
+
+/** Las claves guardadas en la fila del día, como entran en `HechosDelDia` (las del día para M02 y M03, y las de cada sesión). */
+function clavesDeFila(fila: MisionesDia | undefined): Pick<MisionesDia, "claves" | "clavesPorSesion"> {
+  return {
+    ...(fila?.claves === undefined ? {} : { claves: fila.claves }),
+    ...(fila?.clavesPorSesion === undefined ? {} : { clavesPorSesion: fila.clavesPorSesion }),
+  };
 }
 
 /** Igual que `cumplirSolasEn`, con su propia transacción (al abrir la pantalla: cubre el re-test y lo que quedó pendiente). */
@@ -253,22 +295,31 @@ export function cumplirSolas(db: ArgFitDb, generacion: number, ahora: Instante):
 }
 
 /**
- * Reevalúa las misiones que dan las sesiones (M01 a M04 y M11) de un día contra las sesiones que quedan, con sus marcas,
- * claves y RIR: la que ninguna sostiene se resta (D32, TST-F5-017). Se llama dentro de la transacción de borrar o editar.
+ * Reevalúa las misiones que dan las sesiones (M01 a M04 y M11) y los bloques completos (DES-F8-03) de un día contra las
+ * sesiones que quedan, con sus marcas, claves y RIR: la que ninguna sostiene se resta (D32, TST-F5-017). Se llama dentro
+ * de la transacción de borrar o editar. Las misiones de 1 toque no dependen de una sesión y no se tocan.
  */
 export async function reevaluarMisionesDelDia(db: ArgFitDb, dia: DiaLogico): Promise<void> {
-  const fila = await db.misionesDia.get(dia);
-  if (fila === undefined) return;
-  const delaSesion = ["M01", "M02", "M03", "M04", "M11"].filter((m) => fila.misiones.includes(m));
+  let fila = await db.misionesDia.get(dia);
+  const bloques = (await db.misiones.where("id").startsWith(`${dia}:`).toArray())
+    .map((m) => m.misionId)
+    .filter(esIdBloque);
+  if (fila === undefined && bloques.length === 0) return;
+  const delaSesion = ["M01", "M02", "M03", "M04", "M11"].filter((m) => fila?.misiones.includes(m) === true);
   const sesiones = await db.sesiones.where("diaLogico").equals(dia).toArray();
+  // Las claves de una sesión borrada salen de la fila: ya no sostienen ningún bloque.
+  if (fila?.clavesPorSesion !== undefined) {
+    const quedan = new Set(sesiones.map((s) => s.id));
+    const entradas = Object.entries(fila.clavesPorSesion);
+    if (entradas.some(([id]) => !quedan.has(id))) {
+      fila = { ...fila, clavesPorSesion: Object.fromEntries(entradas.filter(([id]) => quedan.has(id))) };
+      await db.misionesDia.put(fila);
+    }
+  }
   const series = (await Promise.all(sesiones.map((s) => db.series.where("sesionId").equals(s.id).toArray()))).flat();
-  const siguen = cumplidasSolas(delaSesion, dia, {
-    sesiones,
-    series,
-    tests: [],
-    ...(fila.claves === undefined ? {} : { claves: fila.claves }),
-  });
-  for (const m of delaSesion) if (!siguen.includes(m as never)) await db.misiones.delete(idDeMision(dia, m));
+  const hechos: HechosDelDia = { sesiones, series, tests: [], ...clavesDeFila(fila) };
+  const siguen: string[] = [...cumplidasSolas(delaSesion, dia, hechos), ...bloquesCumplidos(dia, hechos)];
+  for (const m of [...delaSesion, ...bloques]) if (!siguen.includes(m)) await db.misiones.delete(idDeMision(dia, m));
 }
 
 // ---------------------------------------------------------------------------------------------------------------

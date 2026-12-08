@@ -1,4 +1,4 @@
-// REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TASK-D3-13 · REQ-F5-24 · TST-F5-069 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16
+// REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TASK-D3-13 · REQ-F5-24 · TST-F5-069 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F7-046 · TST-F7-047 · TST-F5-058 · TASK-F8-04
 // Rutas de la sesión (conexión de las pantallas de `features/sesion` con los datos). [SUPUESTO] Este archivo no está en las
 // filas de las TASK: las pantallas no importan la base y `rutas.tsx` no debe crecer con la lógica de cada feature.
 // Toda escritura pasa por `data/series.ts` y `data/sesiones.ts`; las reglas son funciones de `domain/`.
@@ -12,7 +12,7 @@ import { ejercicioCarga, pasoDe } from "../data/ajustes";
 import { type Candado, crearCandado, entornoDelNavegador } from "../data/candado";
 import type { ArgFitDb } from "../data/db";
 import { type EstadoInicio, responderPerfil } from "../data/inicio";
-import { guardarChequeoDescanso, leerDescargas } from "../data/progreso";
+import { guardarChequeoDescanso, leerDescargas, leerHechos } from "../data/progreso";
 import { leerBloqueados, leerRutinaVigente } from "../data/rutinas";
 import { asignarZonaDolor, type Contexto, ErrorSerie, guardarSerie } from "../data/series";
 import {
@@ -62,6 +62,7 @@ import {
   type Serie,
   type Sesion,
 } from "../domain/tipos";
+import { type ResultadoXp, type XpDeCierre, xpDeCierre, xpTotal } from "../domain/xp";
 import { propioComoFicha } from "../features/biblioteca/buscar";
 import { boton, lista, pantalla } from "../features/estilos";
 import { ChequeoZonas } from "../features/sesion/ChequeoZonas";
@@ -811,6 +812,30 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
   );
 }
 
+/** XP total antes de terminar (DES-F8-03), con la misma `xpTotal`. Si no se puede calcular, el resumen va sin XP. */
+async function xpAntes(db: ArgFitDb): Promise<{ resultado: ResultadoXp; ahora: number } | null> {
+  try {
+    const ahora = Date.now();
+    return { resultado: xpTotal(await leerHechos(db), ahora), ahora };
+  } catch {
+    return null;
+  }
+}
+
+/** XP que sumó terminar (después − antes), el nivel y el motivo de un recorte (REQ-F7-16); `{}` si algo falla. */
+async function xpDespues(
+  db: ArgFitDb,
+  antes: { resultado: ResultadoXp; ahora: number } | null,
+): Promise<{ xp?: XpDeCierre }> {
+  if (antes === null) return {};
+  try {
+    // La misma hora que antes: la diferencia es solo lo que sumó la sesión (la misión semanal no cambia en el medio).
+    return { xp: xpDeCierre(antes.resultado, xpTotal(await leerHechos(db), antes.ahora)) };
+  } catch {
+    return {};
+  }
+}
+
 /** Los servicios de la pantalla de la sesión con la base real: guardar, zona, alternativa, marcas y terminar. */
 export function crearServiciosSesion(a: {
   base: Base;
@@ -835,7 +860,12 @@ export function crearServiciosSesion(a: {
   };
   const clavesDe = (titulo: string) =>
     (a.bloques ?? []).filter((b) => b.titulo === titulo).flatMap((b) => b.pasos.map((p) => p.clave));
-  const claves = { cal: clavesDe("Calentamiento"), cierre: clavesDe("Cierre de postura") };
+  // Las claves de cada bloque dicen cuándo está completo (M02, M03 y los bloques de PAR-80, DES-F8-03).
+  const claves = {
+    cal: clavesDe("Calentamiento"),
+    cierre: clavesDe("Cierre de postura"),
+    calma: clavesDe("Vuelta a la calma"),
+  };
   const { perfil } = entorno;
   const ctx = contextoDe(base, candado);
   return {
@@ -888,17 +918,20 @@ export function crearServiciosSesion(a: {
       if (await seCerroSola()) throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
       const series = await base.db.series.where("sesionId").equals(sesion.id).toArray();
       const r = resumirSesion(sesion.fotoPlan, series);
+      const antes = await xpAntes(base.db);
       await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta", claves);
       // El candado se suelta recién con el resumen listo (en el `finally`, también si las próximas cargas fallan): soltarlo
       // antes mostraba un instante el aviso de "otra pestaña" con "Terminar" desactivado.
       window.dispatchEvent(new Event(EVENTO_SESION_TERMINADA));
-      // La sesión ya está cerrada: si lo que sigue falla, el resumen se muestra igual, sin las próximas cargas.
+      // La sesión ya está cerrada: si lo que sigue falla, el resumen se muestra igual, sin las próximas cargas (o sin la XP).
+      const xp = await xpDespues(base.db, antes);
       const ids = [...new Set(series.filter((s) => !s.calentamiento).map((s) => s.ejercicioId))];
       const sinProximas = {
         ...r,
         cuenta: "series",
         nombres: Object.fromEntries([...ids, ...r.cortados].map((id) => [id, nombreDe(id) ?? "un ejercicio tuyo"])),
         proximas: [],
+        ...xp,
       } satisfies DatosResumen;
       try {
         // Próxima carga de cada ejercicio hecho, con el historial que ya incluye esta sesión.
@@ -929,6 +962,7 @@ export function crearServiciosSesion(a: {
                 : `${cargaComoTexto(f.sugerencia.carga, perfil.unidades)} ${perfil.unidades}`,
             explicacion: f.sugerencia.explicacion,
           })),
+          ...xp,
         } satisfies DatosResumen;
       } catch {
         return sinProximas;
@@ -1209,10 +1243,15 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
             if (await seCerroSola()) throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
             const actual = (await base.db.sesiones.get(sesion.id)) ?? sesion;
             const r = resumirMarcas(pasos, actual.marcasHecho);
+            const antes = await xpAntes(base.db);
             await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta");
             window.dispatchEvent(new Event(EVENTO_SESION_TERMINADA));
-            candado.soltar();
-            return { ...r, cortados: [], cuenta: "ejercicios", nombres: {}, proximas: [] };
+            try {
+              const xp = await xpDespues(base.db, antes);
+              return { ...r, cortados: [], cuenta: "ejercicios", nombres: {}, proximas: [], ...xp };
+            } finally {
+              candado.soltar();
+            }
           },
         }}
       />
