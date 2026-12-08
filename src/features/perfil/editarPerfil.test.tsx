@@ -1,4 +1,4 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -161,7 +161,7 @@ describe("editar datos del perfil (REQ-F1-07)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
     expect(screen.getByRole("alert")).toHaveTextContent("18 a 100");
     expect(s.guardarEdad).not.toHaveBeenCalled();
-    expect(screen.getByText("Edad:").closest("li")).toHaveTextContent("30");
+    expect(screen.getByText("Edad").closest("li")).toHaveTextContent("30");
   });
 
   it("TST-F1-022 una edad válida se guarda por el servicio", async () => {
@@ -298,7 +298,7 @@ describe("horario y condiciones en Preferencias (REQ-F1-18, REQ-F1-19)", () => {
 
   it("TST-F1-070 la fila 'Horario de entrenamiento' muestra el horario y se cambia con el campo de hora", async () => {
     const s = ver({ horaEntrenamiento: "07:00" });
-    expect(fila(/Horario de entrenamiento:/)).toHaveTextContent("07:00");
+    expect(fila(/^Horario de entrenamiento$/)).toHaveTextContent("07:00");
     cambiar("horario de entrenamiento");
     const campo = screen.getByLabelText(/hora/i);
     expect(campo).toHaveAttribute("type", "time");
@@ -315,7 +315,7 @@ describe("horario y condiciones en Preferencias (REQ-F1-18, REQ-F1-19)", () => {
     await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "horario", valor: "" }));
     cleanup();
     ver({ horaEntrenamiento: "" });
-    expect(fila(/Horario de entrenamiento:/)).toHaveTextContent("Sin horario");
+    expect(fila(/^Horario de entrenamiento$/)).toHaveTextContent("Sin horario");
     cambiar("horario de entrenamiento");
     expect(screen.queryByRole("button", { name: "Quitar horario" })).toBeNull();
   });
@@ -330,14 +330,14 @@ describe("horario y condiciones en Preferencias (REQ-F1-18, REQ-F1-19)", () => {
 
   it("TST-F1-062 la fila 'Condiciones' se cambia: marcar la hiperlaxitud la guarda y sin ninguna marcada queda 'Ninguna'", async () => {
     const s = ver({ condiciones: ["ninguna"] });
-    expect(fila(/Condiciones:/)).toHaveTextContent("Ninguna");
+    expect(fila(/^Condiciones$/)).toHaveTextContent("Ninguna");
     cambiar("condiciones");
     fireEvent.click(screen.getByRole("checkbox", { name: "Hiperlaxitud" }));
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "condiciones", valor: ["hiperlaxitud"] }));
     cleanup();
     const s2 = ver({ condiciones: ["hiperlaxitud"] });
-    expect(fila(/Condiciones:/)).toHaveTextContent("Hiperlaxitud");
+    expect(fila(/^Condiciones$/)).toHaveTextContent("Hiperlaxitud");
     cambiar("condiciones");
     expect(screen.getByRole("checkbox", { name: "Hiperlaxitud" })).toBeChecked();
     fireEvent.click(screen.getByRole("checkbox", { name: "Hiperlaxitud" }));
@@ -347,7 +347,7 @@ describe("horario y condiciones en Preferencias (REQ-F1-18, REQ-F1-19)", () => {
 });
 
 describe("preferencia de series de aproximación en Mi perfil (REQ-F1-16, DES-F1-05)", () => {
-  const fila = () => screen.queryByText("Series de aproximación:")?.closest("li") ?? null;
+  const fila = () => screen.queryByText("Series de aproximación")?.closest("li") ?? null;
   const pantalla = (perfil: Perfil, s: ServiciosPerfil) => (
     <EditarPerfil perfil={perfil} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />
   );
@@ -395,7 +395,7 @@ describe("preferencia de series de aproximación en Mi perfil (REQ-F1-16, DES-F1
 });
 
 describe("mi barra y mis discos en Preferencias (REQ-F1-20, DES-F1-07)", () => {
-  const fila = () => screen.queryByText("Mi barra y mis discos:")?.closest("li") ?? null;
+  const fila = () => screen.queryByText("Mi barra y mis discos")?.closest("li") ?? null;
   const pantalla = (perfil: Perfil, s: ServiciosPerfil) => (
     <EditarPerfil perfil={perfil} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />
   );

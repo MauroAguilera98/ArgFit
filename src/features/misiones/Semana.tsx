@@ -1,8 +1,9 @@
-// REQ-F8-03 · REQ-F8-04 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-024 · TASK-F8-02 · TASK-F8-03 · DES-D4-14
+// REQ-F8-03 · REQ-F8-04 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-024 · TASK-F8-02 · TASK-F8-03 · DES-D4-14 · TASK-D4-51
 // Misión semanal, racha y semanas anteriores en tarjetas (DES-D3-07, DES-D4-14): cuántas sesiones llevás, cuántas hacen falta
 // (2/3 redondeado para arriba, PAR-53) y qué pasa al cerrar la semana. El estado va en texto; sin culpa si la semana no se
 // cumplió (P4): "sin cumplir" usa el mismo estilo neutro que el resto.
 import type { EstadoSemana } from "../../domain/semana";
+import { rangoSemana } from "../../ui/fechas";
 import { lista } from "../estilos";
 
 type Props = {
@@ -67,7 +68,7 @@ export function Semana({ actual, anteriores, racha, xpSemanal }: Props) {
       )}
       <p className="semana-racha">
         <span>Racha</span>{" "}
-        <span className="chip">
+        <span className="chip chip-racha">
           {racha} {racha === 1 ? "semana" : "semanas"}
         </span>
       </p>
@@ -76,10 +77,16 @@ export function Semana({ actual, anteriores, racha, xpSemanal }: Props) {
         <ul style={lista} aria-label="Semanas anteriores" className="semana-filas">
           {anteriores.map((s) => (
             <li key={s.semana} className="semana-fila">
-              <span className="semana-fila-fecha">Semana del {s.semana}</span>
-              <span className="texto-suave semana-fila-sesiones">
-                {s.hechas} de {s.planificadas} sesiones
+              <span className="semana-fila-fecha">
+                <span className="solo-lector">Semana del </span>
+                {rangoSemana(s.semana)}
               </span>
+              <span className="texto-suave semana-fila-sesiones">{sesionesDeLaSemana(s)}</span>
+              {s.planificadas > 0 && (
+                <span className="semana-fila-barra" data-estado={s.estado} aria-hidden="true">
+                  <span style={{ width: porcentaje(s.hechas, s.planificadas) }} />
+                </span>
+              )}
               <span className="chip semana-chip-estado" data-estado={s.estado}>
                 {TEXTO_ESTADO[s.estado]}
               </span>
@@ -89,4 +96,10 @@ export function Semana({ actual, anteriores, racha, xpSemanal }: Props) {
       )}
     </section>
   );
+}
+
+/** "2 de 3 sesiones"; si la semana no tenía plan, solo cuántas hizo (antes decía "3 de 0"). */
+function sesionesDeLaSemana(s: EstadoSemana): string {
+  if (s.planificadas > 0) return `${s.hechas} de ${s.planificadas} sesiones`;
+  return `${s.hechas} ${s.hechas === 1 ? "sesión" : "sesiones"}`;
 }

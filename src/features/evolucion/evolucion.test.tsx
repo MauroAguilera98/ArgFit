@@ -1,4 +1,4 @@
-// REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06
+// REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · TASK-D4-51
 // REQ-F10-11 · TST-F10-024 · TASK-F10-05
 // REQ-F10-08 · REQ-F10-10 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
@@ -114,8 +114,8 @@ describe("período y resumen (REQ-F10-07)", () => {
     ver(base(nueveSesiones()));
     expect(screen.getByRole("button", { name: "Mes" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Semana" })).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByText("9 sesiones")).toBeInTheDocument();
-    expect(screen.getByText(/3 de 4 semanas cumplidas/)).toBeInTheDocument();
+    const cifras = Array.from(document.querySelectorAll(".evolucion-cifras div"), (d) => d.textContent);
+    expect(cifras).toEqual(["Sesiones de fuerza9", "Semanas cumplidas3 de 4"]);
   });
 
   it("TST-F10-013 el período elegido se recuerda en la pestaña al volver a abrir la pantalla", () => {
@@ -145,6 +145,7 @@ describe("período y resumen (REQ-F10-07)", () => {
     elegirPeriodo("Semana");
     expect(screen.getByText(/No hay sesiones en este período/)).toBeInTheDocument();
     expect(screen.queryByText(/^0 sesiones/)).toBeNull();
+    expect(screen.queryByText("Sesiones de fuerza")).toBeNull();
     expect(screen.queryByText("Todavía no entrenaste.")).toBeNull();
   });
 

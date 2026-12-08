@@ -1,3 +1,4 @@
+// REQ-F7-11 · TST-F7-028 · TASK-D4-51
 // REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · DES-D4-29
 // REQ-F7-10 · REQ-F4-24 · TST-F4-088 · TASK-F4-14
 // REQ-F7-14 · TST-F7-035 · TST-F7-037 · TASK-F7-02
@@ -7,12 +8,14 @@
 // Pantalla de personaje (DES-D1-06): nivel, XP actual y la que falta, y los 5 atributos con puntaje y rango en texto (no solo
 // en color). Cada número trae de dónde sale (la regla y los datos de la última medida). No calcula nada: muestra lo que
 // devuelve `personajeDe`.
+
 import { useEffect } from "react";
 import { marcarPersonajeVisto } from "../../app/personajeVisto";
 import type { ResistenciaProvisoria } from "../../domain/atributos";
 import type { Personaje as DatosPersonaje } from "../../domain/personaje";
 import { Atajo } from "../../ui/Atajo";
 import { IconoPulso } from "../../ui/Iconos";
+import { miles } from "../../ui/numeros";
 import { Radar } from "../../ui/Radar";
 import { lista, pantalla } from "../estilos";
 
@@ -38,19 +41,31 @@ export function Personaje({
         <span className="insignia-nivel" aria-hidden="true">
           {p.nivel}
         </span>
-        <h2 id="titulo-nivel">Nivel {p.nivel}</h2>
-        <p>
-          {p.xp} XP en total.{" "}
-          {p.xpParaSiguiente > 0
-            ? `Te faltan ${p.xpParaSiguiente} XP para el nivel ${p.nivel + 1}.`
-            : "Llegaste al nivel máximo."}
-        </p>
+        <div className="cabecera-nivel-titulo">
+          <h2 id="titulo-nivel">Nivel {p.nivel}</h2>
+          <p className="texto-suave">{miles(p.xp)} XP en total</p>
+        </div>
         <progress
           max={p.xpEnNivel + p.xpParaSiguiente || 1}
           value={p.xpEnNivel}
           aria-label={`Progreso al nivel ${p.nivel + 1}`}
           className="barra-nivel"
         />
+        <p className="barra-nivel-pie">
+          <span className="texto-suave">Nivel {p.nivel}</span>
+          {p.xpParaSiguiente > 0 ? (
+            <span>
+              <span className="solo-lector">Te faltan </span>
+              <strong>{miles(p.xpParaSiguiente)} XP</strong>
+              <span className="texto-suave">
+                {" "}
+                para el<span className="solo-lector"> nivel</span> {p.nivel + 1}
+              </span>
+            </span>
+          ) : (
+            <span>Llegaste al nivel máximo.</span>
+          )}
+        </p>
         {p.explicacion.length > 0 && (
           <details>
             <summary className="desplegable pista">¿De dónde sale tu XP?</summary>

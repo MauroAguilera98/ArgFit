@@ -1,4 +1,4 @@
-// REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09
+// REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · TASK-D4-51
 // REQ-F1-10 · TST-F1-069 · TASK-D4-46
 // Ficha de un ejercicio: cómo se hace, errores, cuándo parar y las zonas que carga (DES-F2-01, DES-F2-02).
 import { lazy, Suspense, useId, useRef, useState } from "react";
@@ -11,8 +11,9 @@ import { kgTexto } from "../../domain/progresion/topes";
 import { cargaAltaPara } from "../../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { AjusteEjercicio, Ejercicio } from "../../domain/tipos";
+import { AvisoParar, ListaDeErrores, PasosNumerados } from "../../ui/Explicacion";
 import { MarcaNivel } from "../../ui/MarcaNivel";
-import { boton, campo, lista, pantalla } from "../estilos";
+import { boton, campo, pantalla } from "../estilos";
 import type { PerfilBiblioteca } from "./Biblioteca";
 
 // REQ-F2-10: la ilustración carga aparte (PAR-72); mientras llega, la ficha ya se ve completa.
@@ -113,23 +114,14 @@ export function Ficha({
         <PasoEquipo key={e.id} ejercicio={e} ajuste={ajuste.actual} alGuardar={ajuste.alGuardar} />
       )}
       <h2>Cómo se hace</h2>
-      <ol>
-        {e.pasos.map((p) => (
-          <li key={p}>{p}</li>
-        ))}
-      </ol>
+      <PasosNumerados pasos={e.pasos} />
       {e.errores.length > 0 && (
         <>
           <h2>Errores comunes</h2>
-          <ul style={lista}>
-            {e.errores.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
+          <ListaDeErrores errores={e.errores} />
         </>
       )}
-      <h2>Cuándo parar</h2>
-      <p>{e.cuandoParar}</p>
+      <AvisoParar titulo={<h2>Cuándo parar</h2>} texto={e.cuandoParar} />
     </main>
   );
 }

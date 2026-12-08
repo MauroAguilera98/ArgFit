@@ -816,7 +816,126 @@ main li[style*="border"] {
 
 .sesion-datos {
   margin: 4px 0 12px;
-  color: var(--texto-suave);
+}
+
+/* Datos en grande con su etiqueta chica arriba (pedido de Mauro: menos texto plano). */
+dl.datos-grandes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.datos-grandes div {
+  display: grid;
+}
+
+.datos-grandes dt {
+  font-size: 0.8rem;
+}
+
+.datos-grandes dd {
+  font-family: var(--fuente-titulos);
+  font-size: 1.4rem;
+  line-height: 1.1;
+}
+
+.sesion-hoy-rotulo {
+  display: block;
+}
+
+.sesion-hoy-nombre {
+  display: block;
+  text-transform: none;
+  font-size: 1.15em;
+}
+
+.chip-titulo {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 8px;
+  font-family: var(--fuente);
+  font-size: 0.75rem;
+  text-transform: none;
+  vertical-align: middle;
+}
+
+.aviso-suave {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primario) 14%, var(--superficie));
+}
+
+/* Lista de ejercicios del plan: filas con número en círculo y la carga o los segundos en una ficha a la derecha. */
+.lista-ejercicios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fila-ejercicio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--superficie-2);
+}
+
+.fila-ejercicio:first-child {
+  border-top: 0;
+}
+
+.fila-ejercicio-numero {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--superficie-2);
+  color: var(--texto);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.fila-ejercicio-numero[data-fuerte="si"] {
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.fila-ejercicio-cuerpo {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.fila-ejercicio-nombre {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.fila-ejercicio-marca {
+  color: var(--cuidado);
+  font-size: 0.9rem;
+}
+
+.fila-ejercicio-ficha {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--superficie-2);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 a.primario {
@@ -834,10 +953,6 @@ a.primario {
 
 a.primario:hover {
   filter: brightness(1.08);
-}
-
-.ejercicios-hoy {
-  padding-left: 24px;
 }
 
 .plan-columnas {
@@ -1316,8 +1431,29 @@ a.primario:hover {
   align-items: center;
 }
 
-.cabecera-perfil > :not(.insignia-nivel, h2) {
+.cabecera-perfil > :not(.insignia-nivel, h2, .cabecera-nivel-titulo) {
   grid-column: 1 / -1;
+}
+
+/* Nivel con la XP debajo y el pie de la barra (TASK-D4-51). */
+.cabecera-nivel-titulo h2 {
+  margin: 0;
+}
+
+.cabecera-nivel-titulo p {
+  margin: 2px 0 0;
+}
+
+.cabecera-perfil .barra-nivel {
+  margin-top: 16px;
+}
+
+.barra-nivel-pie {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 0;
+  font-size: 0.9rem;
 }
 
 .insignia-nivel {
@@ -1807,9 +1943,37 @@ summary.pista {
   opacity: 0.3;
 }
 
-.evolucion-cifras {
-  font-size: 1.15rem;
-  margin: 8px 0;
+/* TASK-D4-51: el resumen del período en dos datos grandes, cada uno en su tarjeta. */
+dl.evolucion-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--espacio-tarjetas);
+  margin: 8px 0 16px;
+}
+
+.evolucion-cifras > div {
+  padding: 12px 16px;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.evolucion-cifras dt {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.evolucion-cifras dd {
+  margin: 2px 0 0;
+  font-size: 2.2rem;
+  font-weight: 700;
+}
+
+.datos-grandes .datos-grandes-de {
+  font-family: var(--fuente);
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--texto-suave);
 }
 
 .evolucion-grupos li {
@@ -2665,6 +2829,8 @@ fieldset.panel-dias {
 
 .semana-filas .semana-fila-fecha {
   grid-column: 1;
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
   font-weight: 600;
 }
 
@@ -2676,7 +2842,38 @@ fieldset.panel-dias {
 
 .semana-filas .semana-chip-estado {
   grid-column: 2;
-  grid-row: 1 / span 2;
+  grid-row: 1 / span 3;
+}
+
+/* Barra fina por semana (TASK-D4-51): cuánto del plan se hizo; neutra si no se cumplió (P4). */
+.semana-filas .semana-fila-barra {
+  grid-column: 1;
+  grid-row: 3;
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--superficie-2);
+  overflow: hidden;
+}
+
+.semana-filas .semana-fila-barra > span {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  background: var(--texto-suave);
+}
+
+.semana-filas .semana-fila-barra[data-estado="cumplida"] > span {
+  background: var(--exito);
+}
+
+.semana-tarjeta .chip-racha {
+  font-family: var(--fuente-titulos);
+  font-size: 1.15rem;
+  padding: 4px 12px;
+  background: var(--acento);
+  color: var(--sobre-acento);
 }
 
 .semana-filas .semana-chip-estado[data-estado="cumplida"] {
@@ -2808,6 +3005,66 @@ fieldset.contador-dias.pausa-grupo {
 .pref-fila > button.pref-cambiar {
   flex: none;
   margin-left: auto;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* TASK-D4-51: una sola tarjeta con separadores; etiqueta chica arriba y valor grande abajo; toda la fila abre el editor
+   (el botón "Cambiar …" se estira sobre la fila con ::after, así el nombre accesible no cambia). */
+.pref-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  overflow: hidden;
+}
+
+.pref-lista > .pref-fila {
+  position: relative;
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--borde);
+  margin: 0;
+  padding: 12px 16px;
+}
+
+.pref-lista > .pref-fila:last-child {
+  border-bottom: none;
+}
+
+.pref-fila .pref-etiqueta {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.pref-fila .pref-valor {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.pref-fila > button.pref-cambiar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.pref-fila:has(> button.pref-cambiar:hover) {
+  background: var(--superficie-2);
+}
+
+.pref-fila:has(> button.pref-cambiar:focus-visible) {
+  outline: 3px solid var(--acento);
+  outline-offset: -3px;
 }
 
 .pref-fila .pref-editor {
@@ -3733,4 +3990,116 @@ fieldset.panel-dias label.dias-movilidad-dia > input[type="checkbox"] {
   margin: 0;
   opacity: 0;
   cursor: pointer;
+}
+
+/* Explicación de un ejercicio (TASK-D4-51, pedido de Mauro): pasos numerados, errores con cruz y "Cuándo parar" destacado. */
+.pasos-numerados,
+.lista-errores {
+  list-style: none;
+  margin: 8px 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.pasos-numerados li,
+.lista-errores li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  line-height: 1.4;
+}
+
+.pasos-numerados-numero {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.lista-errores-marca {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--peligro) 14%, var(--superficie));
+  color: var(--peligro);
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+
+.aviso-parar {
+  margin: 12px 0 16px;
+  padding: 12px 16px;
+  border-left: 6px solid var(--atencion);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.aviso-parar > :first-child {
+  margin-top: 0;
+  color: var(--cuidado);
+}
+
+.aviso-parar p:last-child {
+  margin: 4px 0 0;
+  line-height: 1.4;
+}
+
+/* Logros ganados (TASK-D4-51): medalla, título y fecha legible. */
+.lista-ganados {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 4px 16px;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.lista-ganados li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--superficie-2);
+}
+
+.lista-ganados li:first-child {
+  border-top: 0;
+}
+
+.lista-ganados-medalla {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primario) 22%, var(--superficie));
+  color: var(--cuidado);
+}
+
+.lista-ganados-medalla svg {
+  width: 20px;
+  height: 20px;
+}
+
+.lista-ganados-titulo {
+  flex: 1;
+  font-weight: 600;
+}
+
+.lista-ganados-fecha {
+  flex: none;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
 }
