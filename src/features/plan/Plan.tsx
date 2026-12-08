@@ -1,11 +1,11 @@
-// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · TASK-D4-42 · DES-D4-30 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13
+// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · TASK-D4-42 · DES-D4-30 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F5-25 · TST-F5-074 · TASK-F5-16
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
 import { type ReactNode, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
 import { DIAS, type IdTipo } from "../../catalogo/plantillas";
-import { armarCalentamiento, calentamientoVigente, cierrePostura } from "../../domain/calentamiento";
+import { armarCalentamiento, calentamientoVigente, cierrePostura, vueltaALaCalma } from "../../domain/calentamiento";
 import { seriesDeDescarga } from "../../domain/descarga";
 import {
   diasDeMovilidadDelPlan,
@@ -328,6 +328,17 @@ function Hoy({ datos }: Pick<Props, "datos">) {
     [perfil, tests, bloqueados, confirmaciones],
   );
   const cierre = useMemo(() => cierrePostura(perfil, tests, bloqueados), [perfil, tests, bloqueados]);
+  // REQ-F5-25: la misma vuelta a la calma que arma la sesión. Opcional y fuera de los minutos del armado [SUPUESTO].
+  const calma = useMemo(
+    () =>
+      vueltaALaCalma(
+        perfil,
+        tests,
+        bloqueados,
+        [...calentamiento.ejercicios, ...(cierre?.ejercicios ?? [])].map((p) => p.ejercicioId),
+      ),
+    [perfil, tests, bloqueados, calentamiento, cierre],
+  );
   if (vigente === null || hoy === null) return null;
   const dia = vigente.version.dias[hoy.indice];
   const minutos = (seg: number) => Math.max(1, minutosDe(seg));
@@ -399,6 +410,18 @@ function Hoy({ datos }: Pick<Props, "datos">) {
           </li>
         ))}
       </ol>
+      {calma.length > 0 && (
+        <>
+          <h3>Vuelta a la calma ({minutos(calma.reduce((a, p) => a + p.segundos, 0))} min, opcional)</h3>
+          <ul>
+            {calma.map((e) => (
+              <li key={e.ejercicioId}>
+                {nombre(e.ejercicioId)} · {e.segundos} s
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {cierre !== null && (
         <>
           <h3>Cierre de postura ({minutos(cierre.duracionSeg)} min)</h3>

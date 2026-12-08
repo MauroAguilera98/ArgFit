@@ -420,7 +420,7 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
     // jsdom no trae vibración: es el caso de Safari en iPhone.
     expect(typeof navigator.vibrate).not.toBe("function");
     render(<Descanso segundos={30} />);
-    expect(screen.getByLabelText("Avisarme al terminar (sonido)")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Avisarme al terminar \(sonido/)).toBeInTheDocument();
   });
 
   it("TST-F5-025 sin activar el aviso no vibra ni suena", () => {

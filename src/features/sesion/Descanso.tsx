@@ -1,4 +1,4 @@
-// REQ-F5-12 · REQ-F5-16 · REQ-F5-19 · TST-F5-025 · TST-F5-026 · TST-F5-040 · TST-F5-041 · TST-F5-065 · TASK-F5-02 · TASK-D4-19 · TASK-F5-14
+// REQ-F5-12 · REQ-F5-16 · REQ-F5-19 · TST-F5-025 · TST-F5-026 · TST-F5-040 · TST-F5-041 · TST-F5-065 · TASK-F5-02 · TASK-F5-16 · TASK-D4-19 · TASK-F5-14
 // Temporizador de descanso (DES-F5-02): cuenta regresiva con el descanso del ejercicio, "pausar", "saltear" y "+15 s", y un aviso
 // opcional al terminar. Solo con la app abierta. No bloquea nada ni cambia la XP. Los segundos son enteros.
 import { useEffect, useRef, useState } from "react";
@@ -17,7 +17,7 @@ export const SEGUNDOS_EXTRA = 15;
 
 type Props = {
   segundos: number;
-  /** Aviso opcional al terminar. Por defecto, sonido y vibración si el dispositivo la tiene (respeta el modo silencio). */
+  /** Aviso opcional al terminar. Por defecto, vibración; sin vibración, dos pitidos (respeta el modo silencio). */
   avisar?: () => void;
   alTerminar?: () => void;
 };
@@ -123,7 +123,7 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
             setConAviso(si);
           }}
         />{" "}
-        Avisarme al terminar {puedeVibrar() ? "(sonido y vibración)" : "(sonido)"}
+        Avisarme al terminar {puedeVibrar() ? "(vibración)" : "(sonido, este dispositivo no vibra desde la app)"}
       </label>
     </Ventana>
   );

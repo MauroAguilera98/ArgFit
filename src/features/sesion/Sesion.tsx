@@ -1,4 +1,4 @@
-// REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15
+// REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
@@ -26,7 +26,7 @@ import { leerAvisoDescanso, prepararSonido } from "./avisoDescanso";
 import { Descanso } from "./Descanso";
 import { CorteDolor, type ResultadoZona } from "./Dolor";
 import { AvisoOtraPestana, type PasoLista } from "./Movilidad";
-import { PasoAPaso } from "./PasoAPaso";
+import { conArticulo, PasoAPaso } from "./PasoAPaso";
 import { Referencia } from "./Referencia";
 import { type DatosResumen, Resumen } from "./Resumen";
 import { cargaSugeridaComoTexto, SerieForm, type SerieValida } from "./Serie";
@@ -268,8 +268,10 @@ export function Sesion({ datos, servicios }: Props) {
   if (resumen !== null) return <Resumen datos={resumen} />;
 
   const actual = Math.min(elegido, Math.max(0, fichas.length - 1));
-  const cierre = datos.bloques?.[1];
-  // Sin ejercicios de fuerza, el cierre (si hay) es lo único que queda: se muestra directo.
+  // Lo de después de la fuerza (REQ-F5-25): la vuelta a la calma y, si corresponde, el cierre de postura.
+  const despues = datos.bloques?.slice(1) ?? [];
+  const cierre = despues[0];
+  // Sin ejercicios de fuerza, lo de después (si hay) es lo único que queda: se muestra directo.
   const viendoCierre = cierre !== undefined && (enCierre || fichas.length === 0);
   // Sin ejercicios de fuerza se ven el calentamiento y el cierre juntos; en la etapa del cierre, solo el cierre.
   const ocultarFuerza = cierre !== undefined && enCierre;
@@ -450,7 +452,7 @@ export function Sesion({ datos, servicios }: Props) {
               style={boton}
               onClick={() => cambiarEtapa(true)}
             >
-              Seguir con el cierre de postura
+              Seguir con {cierre !== undefined ? conArticulo(cierre.titulo) : ""}
             </button>
           ) : (
             <button
@@ -469,14 +471,17 @@ export function Sesion({ datos, servicios }: Props) {
       {cierre !== undefined && (
         // Montado y oculto mientras se hace la fuerza: al ir y volver no se pierde lo que se pasó o salteó.
         <div ref={cierreRef} hidden={!viendoCierre}>
-          <PasoAPaso
-            titulo={cierre.titulo}
-            pasos={cierre.pasos}
-            marcas={marcas}
-            soloLectura={!duena}
-            alMarcar={(c) => void alternarMarca(c)}
-            opcional
-          />
+          {despues.map((b) => (
+            <PasoAPaso
+              key={b.titulo}
+              titulo={b.titulo}
+              pasos={b.pasos}
+              marcas={marcas}
+              soloLectura={!duena}
+              alMarcar={(c) => void alternarMarca(c)}
+              opcional
+            />
+          ))}
           {fichas.length > 0 && (
             <div className="pasos-ejercicio">
               <button type="button" style={boton} onClick={() => cambiarEtapa(false)}>

@@ -1,4 +1,4 @@
-// REQ-F4-04 · REQ-F4-05 · REQ-F4-11 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-026 · TST-F4-035 · TST-F3-014 · TASK-F4-02
+// REQ-F4-04 · REQ-F4-05 · REQ-F4-11 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-026 · TST-F4-035 · TST-F3-014 · TASK-F4-02 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16
 // Calentamiento por zonas débiles, cierre de postura y sesiones o bloque de movilidad (DES-F4-04, DES-F4-03). Funciones
 // puras. Todo pasa por el mismo filtro que los ejercicios de fuerza (`proponible`): zonas declaradas, bloqueos, equipo
 // y nivel. Segundos enteros.
@@ -170,6 +170,37 @@ export function cierrePostura(
     .slice(0, 3)
     .map((e) => ({ ejercicioId: e.id, segundos: SEG_CIERRE }));
   return suma(pasos) < 120 ? null : { ejercicios: pasos, duracionSeg: suma(pasos) };
+}
+
+/** Vuelta a la calma (REQ-F5-25): 3 estiramientos de 60 s después de la fuerza. `[SUPUESTO PAR-79: lo confirma Mauro.]` */
+export const SEG_VUELTA_CALMA = 60;
+export const EJERCICIOS_VUELTA_CALMA = 3;
+/** Zonas que se completan si las débiles no alcanzan: las que más carga una sesión de fuerza común `[SUPUESTO]`. */
+export const ZONAS_VUELTA_CALMA = ["isquiotibiales", "cadera", "hombros", "toracica", "tobillos"] as const;
+
+/**
+ * Vuelta a la calma (REQ-F5-25, DES-F4-04): estiramientos de movilidad que no son de los dinámicos del calentamiento, uno
+ * por zona, empezando por las 2 zonas débiles del último test (o las de la lista si no hay test). Sin repetir lo que ya
+ * hace el calentamiento o el cierre (`excluir`). Mismo filtro que todo lo demás (`proponible`). Vacío si no hay candidatos.
+ */
+export function vueltaALaCalma(
+  perfil: PerfilPlan,
+  tests: readonly TestFisico[],
+  bloqueados: readonly string[],
+  excluir: readonly string[] = [],
+): PasoMovilidad[] {
+  const zonas = [...new Set([...(zonasDebiles(tests) ?? []), ...ZONAS_VUELTA_CALMA])];
+  const dinamicos = new Set(Object.values(DINAMICOS_DE_ZONA).flat());
+  const usados = new Set(excluir);
+  const pasos: PasoMovilidad[] = [];
+  for (const z of zonas) {
+    if (pasos.length >= EJERCICIOS_VUELTA_CALMA) break;
+    const e = ejerciciosDeZona(z, perfil, bloqueados).find((x) => !dinamicos.has(x.id) && !usados.has(x.id));
+    if (e === undefined) continue;
+    usados.add(e.id);
+    pasos.push({ ejercicioId: e.id, segundos: SEG_VUELTA_CALMA });
+  }
+  return pasos;
 }
 
 /** `n` elementos de la lista desde `desde`, dando la vuelta si hace falta, sin repetir. */

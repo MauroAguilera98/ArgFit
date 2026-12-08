@@ -1,4 +1,4 @@
-// REQ-F4-04 · REQ-F4-05 · REQ-F4-10 · REQ-F4-11 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-027 · TASK-F4-02 · TASK-F4-16
+// REQ-F4-04 · REQ-F4-05 · REQ-F4-10 · REQ-F4-11 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-027 · TASK-F4-02 · TASK-F4-16 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
 import {
@@ -10,6 +10,7 @@ import {
   DINAMICOS_DE_ZONA,
   indiceMasCorta,
   PATRON_DE_ZONA,
+  vueltaALaCalma,
   zonasDebiles,
 } from "./calentamiento";
 import { diasDeMovilidad, diasPropuestos, moverSesion, sesionDeHoy, sesionesDeSemana, validarDiasSemana } from "./dias";
@@ -238,5 +239,43 @@ describe("días de la semana (REQ-F4-10)", () => {
     expect(validarDiasSemana([]).ok).toBe(false);
     expect(validarDiasSemana([1, 1]).ok).toBe(false);
     expect(validarDiasSemana([0, 2]).ok).toBe(false);
+  });
+});
+
+describe("vuelta a la calma (REQ-F5-25)", () => {
+  it("TST-F5-072 sin test arma 3 estiramientos de 60 s de zonas distintas, que no son los dinámicos del calentamiento", () => {
+    const v = vueltaALaCalma(perfil(), [], []);
+    expect(v).toHaveLength(3);
+    expect(v.every((p) => p.segundos === 60)).toBe(true);
+    const dinamicos = new Set(Object.values(DINAMICOS_DE_ZONA).flat());
+    expect(v.some((p) => dinamicos.has(p.ejercicioId))).toBe(false);
+    const ids = v.map((p) => p.ejercicioId);
+    expect(new Set(ids).size).toBe(3);
+    expect(new Set(ids.map((id) => BIBLIOTECA.find((e) => e.id === id)?.patron)).size).toBe(3);
+    for (const id of ids) expect(BIBLIOTECA.find((e) => e.id === id)?.tipo).toBe("movilidad");
+  });
+
+  it("TST-F5-073 no repite lo excluido, respeta bloqueos y zonas declaradas, y sin candidatos queda vacía", () => {
+    const primera = vueltaALaCalma(perfil(), [], []);
+    const otra = vueltaALaCalma(
+      perfil(),
+      [],
+      [],
+      primera.map((p) => p.ejercicioId),
+    );
+    expect(otra.some((p) => primera.some((x) => x.ejercicioId === p.ejercicioId))).toBe(false);
+    const bloqueados = primera.map((p) => p.ejercicioId);
+    expect(vueltaALaCalma(perfil(), [], bloqueados).some((p) => bloqueados.includes(p.ejercicioId))).toBe(false);
+    // Con cada zona declarada (y con las 2 zonas débiles en todas las del test), nada de carga alta para esa zona.
+    const debilEnTodo = testFisico("movilidad", { hombros: 1, toracica: 1, cadera: 1, isquiotibiales: 1, tobillos: 1 });
+    for (const zona of ZONAS_CARGA) {
+      for (const tests of [[], [debilEnTodo]]) {
+        for (const p of vueltaALaCalma(perfil({ zonasSensibles: [zona] }), tests, [])) {
+          expect(BIBLIOTECA.find((x) => x.id === p.ejercicioId)?.cargaAltaPara ?? []).not.toContain(zona);
+        }
+      }
+    }
+    const todos = BIBLIOTECA.filter((e) => e.tipo === "movilidad").map((e) => e.id);
+    expect(vueltaALaCalma(perfil(), [], todos)).toEqual([]);
   });
 });
