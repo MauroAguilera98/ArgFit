@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · TST-F4-001 · TST-F4-002 · TST-F4-003 · TST-F4-028 · TASK-F4-01 · TASK-F4-19
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · TST-F4-001 · TST-F4-002 · TST-F4-003 · TST-F4-028 · TASK-F4-01 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · TASK-F4-19
 // Plantillas como datos (DES-F4-01): huecos con candidatos en orden de preferencia, días con huecos obligatorios y
 // opcionales, y los 10 tipos de rutina (PAR-58). Los ids `EJ-…` son los de la biblioteca aprobada.
 
@@ -10,6 +10,25 @@ export const CLASES: Readonly<Record<ClaseHueco, { repsMin: number; repsMax: num
   A: { repsMin: 10, repsMax: 15, descansoSeg: 60 },
   C: { repsMin: 20, repsMax: 45, descansoSeg: 60 },
 };
+
+/** PAR-76 (D111): los principales con barra descansan más, porque ahí la carga es la más alta de la sesión. */
+export const DESCANSO_PRINCIPAL_CON_BARRA_SEG = 150;
+export const PRINCIPALES_CON_BARRA: ReadonlySet<string> = new Set([
+  "EJ-001",
+  "EJ-002",
+  "EJ-015",
+  "EJ-025",
+  "EJ-034",
+  "EJ-039",
+  "EJ-064",
+]);
+
+/** Descanso de un ejercicio en un hueco: el de la clase, salvo un principal con barra en un hueco principal (PAR-76, D111). */
+export function descansoDe(ejercicioId: string, clase: ClaseHueco): number {
+  return clase === "P" && PRINCIPALES_CON_BARRA.has(ejercicioId)
+    ? DESCANSO_PRINCIPAL_CON_BARRA_SEG
+    : CLASES[clase].descansoSeg;
+}
 
 export type IdHueco =
   | "PIE_A"

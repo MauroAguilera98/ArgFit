@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F9 · Mis datos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F9, P2, P3, PAR-67). Es código crítico (`CLAUDE.md`): toca datos personales y de salud, la persistencia local y sus migraciones.
 
-Changelog: 0.5.0 (2026-12-07) D93 (Mauro, opción a): "Mi reloj estaba mal" corrige la hora de referencia sin borrar ni cambiar registros, avisa que los puntos y la racha pueden bajar y deja el respaldo importable (REQ-F9-11, TST-F9-029 y 030). 0.4.1 (2026-12-07) D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02. 0.4.0 (2026-12-07) D81: vista previa del archivo antes de confirmar la importación (REQ-F9-02, TST-F9-027 y 028). 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-07) D111: REQ-F9-12, fuentes y límites en "Sobre la app" y archivo descargable de fundamentos (TST-F9-031 a 033). 0.5.0 (2026-12-07) D93 (Mauro, opción a): "Mi reloj estaba mal" corrige la hora de referencia sin borrar ni cambiar registros, avisa que los puntos y la racha pueden bajar y deja el respaldo importable (REQ-F9-11, TST-F9-029 y 030). 0.4.1 (2026-12-07) D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02. 0.4.0 (2026-12-07) D81: vista previa del archivo antes de confirmar la importación (REQ-F9-02, TST-F9-027 y 028). 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -221,6 +221,27 @@ Entonces la app vuelve a contar desde el último registro que no está en el fut
 Dado que ningún registro está más de 1 día adelante de la hora del dispositivo, o que la persona cancela la confirmación
 Cuando abre Mis datos
 Entonces "Mi reloj estaba mal" no se ofrece, o no cambia nada
+
+### REQ-F9-12 · Fuentes, límites y fundamentos en "Sobre la app" · Should
+
+EL SISTEMA DEBE mostrar en "Sobre la app" un desplegable "Fuentes y límites", cerrado al entrar, con cada fuente consultada para las reglas y los textos de la app (tema, cita y dirección como texto, sin enlaces) y los límites de lo que la app puede afirmar. EL SISTEMA DEBE ofrecer al lado un botón que descargue en el dispositivo un archivo con el porqué de cada decisión de la app, las buenas prácticas y temas a tener en cuenta, para qué está cada ejercicio de la biblioteca, las fuentes y los límites, con un aviso de que no es una indicación médica (D111). El archivo NO DEBE pedir nada a la red ni llevar datos de la persona. SI el archivo no se puede armar, ENTONCES EL SISTEMA DEBE avisarlo y dejar el botón disponible para reintentar.
+
+#### TST-F9-031 · feliz
+Dado que la persona abre "Mis datos"
+Cuando toca "Fuentes y límites" en "Sobre la app"
+Entonces el desplegable se abre y muestra todas las fuentes y todos los límites, sin enlaces a sitios de terceros
+
+#### TST-F9-032 · negativo
+Dado que el dispositivo no puede armar el archivo
+Cuando la persona toca "Descargar el resumen de fundamentos"
+Entonces ve un aviso de error, no ve "Archivo descargado." y el botón sigue disponible
+Y cuando sí puede, se descarga "argfit-fundamentos.html" y ve "Archivo descargado."
+
+#### TST-F9-033 · feliz
+Dado la biblioteca de la app
+Cuando se arma el archivo de fundamentos
+Entonces trae cada decisión con su porqué, cada buena práctica, cada ejercicio de la biblioteca con el porqué de su grupo, las fuentes y los límites
+Y no tiene scripts, imágenes, enlaces ni direcciones con protocolo, y el texto va escapado
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 
