@@ -1,4 +1,4 @@
-// REQ-F11-05 · TST-F11-010 · TST-F11-011 · TASK-D4-43 · DES-D4-31
+// REQ-F11-05 · TST-F11-010 · TST-F11-011 · TASK-D4-43 · DES-D4-31 · TASK-D4-51
 // REQ-F7-11 · REQ-F11-04 · TST-F7-028 · TST-F7-029 · TASK-D4-22 · DES-D4-12
 // REQ-F11-04 · TST-F11-007 · TST-F11-008 · TST-F11-009 · TASK-F7-03 · DES-D4-15
 // Insignias de logros: una cuadrícula con todos; los ganados con una medalla y los pendientes con un candado y atenuados.
@@ -15,7 +15,7 @@ const trazo = {
   strokeLinejoin: "round",
 } as const;
 
-function Medalla() {
+export function Medalla() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" {...trazo}>
       <circle cx="12" cy="9" r="5" />

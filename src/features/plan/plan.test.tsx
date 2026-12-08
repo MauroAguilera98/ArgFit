@@ -1,4 +1,4 @@
-// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50
+// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50 · TASK-D4-51
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-16 · TST-F4-078 · TST-F4-079 · TASK-F4-06
@@ -241,7 +241,10 @@ describe("sesión de hoy y semana de un vistazo (REQ-F4-18)", () => {
     verPlan(conDos({ diasHechos: ["2026-11-30"] }));
     const hoy = screen.getByRole("region", { name: /Sesión de hoy: Día B/ });
     expect(within(hoy).getByText("Fuerza")).toBeInTheDocument();
-    expect(hoy).toHaveTextContent(/\d+ min · 3 ejercicios/);
+    // Duración y cantidad de ejercicios en grande, cada una con su etiqueta (pedido de Mauro: menos texto plano).
+    const datos = [...hoy.querySelectorAll(".sesion-datos div")].map((d) => d.textContent);
+    expect(datos[0]).toMatch(/^Duración\d+ min$/);
+    expect(datos[1]).toBe("Ejercicios3");
     expect(within(hoy).getByRole("link", { name: "Empezar sesión" })).toHaveAttribute("href", "/sesion");
     const semana = screen.getByRole("region", { name: "Esta semana" });
     const lunes = within(semana).getByLabelText("lunes: hecha");

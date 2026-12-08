@@ -1,3 +1,4 @@
+// REQ-F10-07 · TST-F10-013 · TASK-D4-51
 // REQ-F10-08 · REQ-F10-10 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09 · DES-F10-03
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · TASK-D4-48
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
@@ -54,8 +55,6 @@ function guardarPeriodo(id: PeriodoId): void {
     // Sin almacenamiento de la pestaña: el período vale hasta cerrar la pantalla.
   }
 }
-
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
   const [id, setId] = useState<PeriodoId>(leerPeriodo);
@@ -115,21 +114,25 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
         </div>
       ) : (
         <>
-          <p className="evolucion-cifras" aria-live="polite">
-            {resumen.sesiones === 0 ? (
-              <span>No hay sesiones en este período. Cuando entrenes, aparecen acá.</span>
-            ) : (
-              <span>
-                <strong>{plural(resumen.sesiones, "sesión", "sesiones")}</strong>
-              </span>
-            )}
-            {resumen.semanas !== null && (
-              <span>
-                {" "}
-                · {resumen.semanas.cumplidas} de {resumen.semanas.total} semanas cumplidas
-              </span>
-            )}
-          </p>
+          <div aria-live="polite">
+            {resumen.sesiones === 0 && <p>No hay sesiones en este período. Cuando entrenes, aparecen acá.</p>}
+            <dl className="datos-grandes evolucion-cifras">
+              {resumen.sesiones > 0 && (
+                <div>
+                  <dt>Sesiones de fuerza</dt>
+                  <dd>{resumen.sesiones}</dd>
+                </div>
+              )}
+              {resumen.semanas !== null && (
+                <div>
+                  <dt>Semanas cumplidas</dt>
+                  <dd>
+                    {resumen.semanas.cumplidas} <span className="datos-grandes-de">de {resumen.semanas.total}</span>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
 
           <section aria-label="Series por grupo muscular">
             <h2>Series por grupo</h2>

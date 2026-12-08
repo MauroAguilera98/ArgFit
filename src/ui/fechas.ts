@@ -1,0 +1,25 @@
+// REQ-F11-04 · REQ-F8-06 · TST-F11-007 · TASK-D4-51
+// Fechas escritas para la persona en vez de "2026-12-08" (pedido de Mauro: menos texto plano).
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"] as const;
+
+/** "2026-12-08" da "8 dic 2026"; un texto que no es una fecha vuelve igual. */
+export function fechaLegible(dia: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dia);
+  if (m === null) return dia;
+  const mes = MESES[Number(m[2]) - 1];
+  return mes === undefined ? dia : `${Number(m[3])} ${mes} ${m[1]}`;
+}
+
+/** Lunes "2026-11-23" da "23 al 29 nov" (o "30 nov al 6 dic", con el año si cambia: "28 dic 2026 al 3 ene 2027"). */
+export function rangoSemana(lunes: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(lunes);
+  if (m === null) return lunes;
+  const inicio = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  const fin = new Date(inicio.getTime() + 6 * 86_400_000);
+  const dia = (d: Date) => d.getUTCDate();
+  const mes = (d: Date) => MESES[d.getUTCMonth()] ?? "";
+  if (inicio.getUTCFullYear() !== fin.getUTCFullYear())
+    return `${dia(inicio)} ${mes(inicio)} ${inicio.getUTCFullYear()} al ${dia(fin)} ${mes(fin)} ${fin.getUTCFullYear()}`;
+  if (inicio.getUTCMonth() !== fin.getUTCMonth()) return `${dia(inicio)} ${mes(inicio)} al ${dia(fin)} ${mes(fin)}`;
+  return `${dia(inicio)} al ${dia(fin)} ${mes(fin)}`;
+}

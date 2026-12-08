@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · TASK-D4-42 · DES-D4-30 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F5-25 · TST-F5-074 · TASK-F5-16
+// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · TASK-D4-42 · DES-D4-30 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-51
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
 import { type ReactNode, useMemo, useState } from "react";
@@ -366,87 +366,89 @@ function Hoy({ datos }: Pick<Props, "datos">) {
   );
   const detalle = (
     <>
-      <h3>Calentamiento ({minutos(calentamiento.duracionSeg)} min)</h3>
+      <h3>Calentamiento · {minutos(calentamiento.duracionSeg)} min</h3>
       {calentamiento.aviso !== null && (
-        <p role="status">
-          {calentamiento.aviso}{" "}
+        <p role="status" className="aviso-suave">
+          <span>{calentamiento.aviso}</span>
           <Link href="/evaluacion" className="boton-enlace">
             Hacer el test
           </Link>
         </p>
       )}
-      <ul>
-        {calentamiento.ejercicios.map((e) => (
-          <li key={e.ejercicioId}>
-            {nombre(e.ejercicioId)} · {e.segundos} s
-          </li>
-        ))}
-      </ul>
+      <ListaDeBloque pasos={calentamiento.ejercicios} nombre={nombre} />
       <h3>Ejercicios</h3>
       {sesion.avisos.map((a) => (
         <p key={a} role="status">
           {a}
         </p>
       ))}
-      <ol className="ejercicios-hoy">
-        {sesion.ejercicios.map(({ ejercicio: e, marca }) => (
-          <li key={e.ejercicioId}>
-            {nombre(e.ejercicioId, propios)} · {e.series} × {e.repsMin} a {e.repsMax}
-            {marca !== undefined && (
-              <span>
-                {" "}
-                · Carga alta para {marca.zonas.join(" y ")}.{" "}
-                {marca.alternativa === null ? (
-                  "No hay una alternativa disponible."
-                ) : (
-                  <>
-                    {`Alternativa sugerida: ${nombre(marca.alternativa, propios)}.`}
-                    <MarcaDeAlternativa id={marca.alternativa} experiencia={perfil.experiencia} />
-                  </>
-                )}
-              </span>
-            )}
+      <ol className="lista-ejercicios ejercicios-hoy">
+        {sesion.ejercicios.map(({ ejercicio: e, marca }, i) => (
+          <li key={e.ejercicioId} className="fila-ejercicio">
+            <span className="fila-ejercicio-numero" data-fuerte="si" aria-hidden="true">
+              {i + 1}
+            </span>
+            <span className="fila-ejercicio-cuerpo">
+              <span className="fila-ejercicio-nombre">{nombre(e.ejercicioId, propios)}</span>
+              {marca !== undefined && (
+                <span className="fila-ejercicio-marca">
+                  Carga alta para {marca.zonas.join(" y ")}.{" "}
+                  {marca.alternativa === null ? (
+                    "No hay una alternativa disponible."
+                  ) : (
+                    <>
+                      {`Alternativa sugerida: ${nombre(marca.alternativa, propios)}.`}
+                      <MarcaDeAlternativa id={marca.alternativa} experiencia={perfil.experiencia} />
+                    </>
+                  )}
+                </span>
+              )}
+            </span>
+            <span className="fila-ejercicio-ficha">
+              <span className="solo-lector"> · </span>
+              {e.series} × {e.repsMin} a {e.repsMax}
+            </span>
           </li>
         ))}
       </ol>
       {calma.length > 0 && (
         <>
-          <h3>Vuelta a la calma ({minutos(calma.reduce((a, p) => a + p.segundos, 0))} min, opcional)</h3>
-          <ul>
-            {calma.map((e) => (
-              <li key={e.ejercicioId}>
-                {nombre(e.ejercicioId)} · {e.segundos} s
-              </li>
-            ))}
-          </ul>
+          <h3>
+            Vuelta a la calma · {minutos(calma.reduce((a, p) => a + p.segundos, 0))} min{" "}
+            <span className="chip chip-titulo">opcional</span>
+          </h3>
+          <ListaDeBloque pasos={calma} nombre={nombre} />
         </>
       )}
       {cierre !== null && (
         <>
-          <h3>Cierre de postura ({minutos(cierre.duracionSeg)} min)</h3>
-          <ul>
-            {cierre.ejercicios.map((e) => (
-              <li key={e.ejercicioId}>
-                {nombre(e.ejercicioId)} · {e.segundos} s
-              </li>
-            ))}
-          </ul>
+          <h3>Cierre de postura · {minutos(cierre.duracionSeg)} min</h3>
+          <ListaDeBloque pasos={cierre.ejercicios} nombre={nombre} />
         </>
       )}
     </>
   );
   return (
     <section aria-labelledby="titulo-hoy" className="tarjeta sesion-hoy">
-      <h2 id="titulo-hoy">Sesión de hoy: {dia?.nombre ?? "Sesión"}</h2>
+      <h2 id="titulo-hoy">
+        <span className="sesion-hoy-rotulo">Sesión de hoy:</span>{" "}
+        <span className="sesion-hoy-nombre">{dia?.nombre ?? "Sesión"}</span>
+      </h2>
       <ul className="chips" aria-label="Incluye">
         <li className="chip">Fuerza</li>
         {calentamiento.ejercicios.length > 0 && <li className="chip">Movilidad</li>}
         {cierre !== null && <li className="chip">Postura</li>}
       </ul>
-      <p className="sesion-datos">
-        <strong>{duracion} min</strong> · {sesion.ejercicios.length}{" "}
-        {sesion.ejercicios.length === 1 ? "ejercicio" : "ejercicios"}
-      </p>
+      <dl className="datos-grandes sesion-datos">
+        <div>
+          <dt>Duración</dt>
+          <dd>{duracion} min</dd>
+        </div>
+        <div>
+          <dt>Ejercicios</dt>
+          <dd>{sesion.ejercicios.length}</dd>
+        </div>
+      </dl>
       {horario !== "" && <p className="sesion-horario">Tu horario: {horario}</p>}
       {estadoHoy === "terminada" ? (
         <p role="status">Ya terminaste la sesión de hoy.</p>
@@ -518,5 +520,33 @@ export function Plan({ datos, servicios, avisos, descarga, alAceptarNueva }: Pro
         </>
       )}
     </main>
+  );
+}
+
+/** Calentamiento, vuelta a la calma o cierre: filas numeradas con los segundos en una ficha (pedido de Mauro). */
+function ListaDeBloque({
+  pasos,
+  nombre,
+}: {
+  pasos: readonly { ejercicioId: string; segundos: number }[];
+  nombre: (id: string) => string;
+}) {
+  return (
+    <ul className="lista-ejercicios">
+      {pasos.map((e, i) => (
+        <li key={e.ejercicioId} className="fila-ejercicio">
+          <span className="fila-ejercicio-numero" aria-hidden="true">
+            {i + 1}
+          </span>
+          <span className="fila-ejercicio-cuerpo">
+            <span className="fila-ejercicio-nombre">{nombre(e.ejercicioId)}</span>
+          </span>
+          <span className="fila-ejercicio-ficha">
+            <span className="solo-lector"> · </span>
+            {e.segundos} s
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
