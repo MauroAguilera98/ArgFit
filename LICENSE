@@ -1,0 +1,22 @@
+Copyright (c) 2026 Mauro Aguilera. Todos los derechos reservados.
+
+Este repositorio es público solo para que se pueda ver. Publicarlo no concede ninguna licencia.
+
+Salvo lo que se indica abajo como material de terceros, el código, los textos, las especificaciones,
+los diseños, las ilustraciones propias y demás contenidos de ArgFit son propiedad de Mauro Aguilera.
+No se concede permiso para usar, copiar, modificar, fusionar, publicar, distribuir, sublicenciar ni
+vender, total o parcialmente, sin autorización previa y por escrito del titular.
+
+Material de terceros (conserva su propia licencia y crédito; esta reserva no lo alcanza):
+
+- Ilustraciones de ejercicios de fuente abierta, en `src/catalogo/abiertas/` y `public/ilustraciones/`:
+  obras adaptadas del set de Everkinetic (https://github.com/everkinetic/data) y de Bryl Lim, Workout
+  Guide (https://github.com/bryllim/workout-guide), con licencia Creative Commons
+  Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0):
+  https://creativecommons.org/licenses/by-sa/4.0/
+  Detalle de autores y cambios en `public/ilustraciones/LICENCIA.md`.
+- Tipografías Barlow y Barlow Condensed, en `src/ui/fuentes/`: SIL Open Font License 1.1,
+  texto completo en `src/ui/fuentes/OFL.txt`.
+- Dependencias de npm: cada una con su propia licencia, según figura en su paquete.
+
+Para pedir autorización, abrí un issue en este repositorio.
