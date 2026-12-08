@@ -1291,6 +1291,19 @@ describe("rutina al azar (REQ-F4-27)", () => {
     }
   });
 
+  it("TST-F4-095 pedirla con otro aviso abierto (cambio de división) deja un solo aviso, y elegir una división cierra el de reemplazo", () => {
+    montar({ perfil: perfil093, azar: secuencia() });
+    armarAlAzar();
+    fireEvent.click(screen.getByRole("button", { name: /^Empuje, tirón y pierna/ }));
+    expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toBeInTheDocument();
+    armarAlAzar();
+    expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
+    expect(screen.getByRole("alertdialog", { name: "Reemplazar la rutina" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Empuje, tirón y pierna/ }));
+    expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
+    expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toBeInTheDocument();
+  });
+
   it("TST-F4-095 volver a pedirla con ejercicios cargados pregunta de nuevo con todos los de la rutina y arma otra", () => {
     montar({ perfil: perfil093, azar: secuencia() });
     armarAlAzar();

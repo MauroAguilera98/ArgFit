@@ -193,6 +193,7 @@ export function RutinaPropia({
     const cargados = ejerciciosCargados();
     setCambioDivision(null);
     setPendiente(null);
+    setQuitando(null);
     if (cargados > 0) return setReemplazoAlAzar(cargados);
     aplicarAlAzar();
   }
