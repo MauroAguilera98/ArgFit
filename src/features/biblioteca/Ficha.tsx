@@ -1,6 +1,7 @@
 // REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09
+// REQ-F1-10 · TST-F1-069 · TASK-D4-46
 // Ficha de un ejercicio: cómo se hace, errores, cuándo parar y las zonas que carga (DES-F2-01, DES-F2-02).
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { notasDeCondiciones } from "../../catalogo/condiciones";
@@ -141,6 +142,7 @@ type PropsPaso = {
 
 /** "Paso de tu equipo" (REQ-F2-06): de 0,25 a 5 kg con botones de 44 px, y la carga mínima del equipo (D2). */
 export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
+  const idPaso = useId();
   const fichaPaso = typeof ejercicio.paso === "number" ? ejercicio.paso : null;
   const [paso, setPaso] = useState(fichaPaso === null ? "" : kgTexto(ajuste?.paso ?? fichaPaso));
   const [minima, setMinima] = useState(kgTexto(ajuste?.cargaMinima ?? ejercicio.cargaMinima));
@@ -190,13 +192,15 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
   return (
     <section>
       <h2>Tu equipo</h2>
-      <div style={{ display: "flex", alignItems: "end", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" style={boton} aria-label="Bajar el aumento de peso" onClick={() => mover(-0.25)}>
-          −
-        </button>
-        <label style={{ display: "grid", gap: 4 }}>
-          Aumento de peso de tu equipo (kg)
+      {/* DES-D4-33: el rótulo va arriba y "−", el campo y "+" quedan en una fila, sin que el "+" baje solo. */}
+      <div className="paso-equipo">
+        <label htmlFor={idPaso}>Aumento de peso de tu equipo (kg)</label>
+        <div className="paso-equipo-fila">
+          <button type="button" style={boton} aria-label="Bajar el aumento de peso" onClick={() => mover(-0.25)}>
+            −
+          </button>
           <input
+            id={idPaso}
             style={{ ...campo, width: 96 }}
             inputMode="decimal"
             value={paso}
@@ -205,10 +209,10 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
               setEstado(null);
             }}
           />
-        </label>
-        <button type="button" style={boton} aria-label="Subir el aumento de peso" onClick={() => mover(0.25)}>
-          +
-        </button>
+          <button type="button" style={boton} aria-label="Subir el aumento de peso" onClick={() => mover(0.25)}>
+            +
+          </button>
+        </div>
       </div>
       <label style={{ display: "grid", gap: 4, marginTop: 8 }}>
         Carga mínima de tu equipo (kg)
