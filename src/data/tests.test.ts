@@ -1,10 +1,12 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-006 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TASK-F3-01 · TASK-F3-02 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-006 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TST-F3-028 · TASK-F3-01 · TASK-F3-02 · TASK-F3-06 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fuerza, movilidad, postura, resistencia } from "../domain/atributos";
 import { zonasDeMovilidad } from "../domain/retest";
-import type { Perfil } from "../domain/tipos";
+import type { Perfil, TestFisico } from "../domain/tipos";
 import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
+import { construirArchivo } from "./exportar";
+import { importarDatos, prepararImportacion } from "./importar";
 import {
   guardarMarcas,
   guardarMedicion,
@@ -62,15 +64,19 @@ describe("guardado por medición (DES-F3-01)", () => {
     expect(zonasDeMovilidad({ hombros_izquierdo: 3, hombros_derecho: 2 })[0]?.asimetria).toBe(false);
   });
 
-  it("TST-F3-004 postura 2, 1, 3 y 2 guarda los 4 ítems y la medida da 66 puntos", async () => {
-    for (const [i, clave] of MEDICIONES_POSTURA.entries()) await medir("p1", "postura", clave, [2, 1, 3, 2][i] ?? 0);
+  it("TST-F3-004 postura 2, 1 y 3 guarda los 3 ítems, sin pelvis, y la medida da 66 puntos", async () => {
+    expect(MEDICIONES_POSTURA).toEqual(["cabeza", "hombros", "lumbar"]);
+    for (const [i, clave] of MEDICIONES_POSTURA.entries()) await medir("p1", "postura", clave, [2, 1, 3][i] ?? 0);
     const tests = await leerTests(db);
-    expect(Object.keys(tests[0]?.valores ?? {}).sort()).toEqual([...MEDICIONES_POSTURA].sort());
+    expect(tests[0]?.valores).toEqual({ cabeza: 2, hombros: 1, lumbar: 3 });
+    expect(tests[0]?.completo).toBe(true);
     expect(postura(tests).valor).toBe(66);
+    expect((await db.puntajesMedidos.toArray()).map((p) => [p.atributo, p.puntaje])).toEqual([["postura", 66]]);
   });
 
   it("TST-F3-005 con un ítem de postura sin responder el chequeo queda incompleto y no se calcula la medida", async () => {
-    for (const clave of MEDICIONES_POSTURA.slice(0, 3)) await medir("p1", "postura", clave, 2);
+    for (const clave of MEDICIONES_POSTURA.slice(0, MEDICIONES_POSTURA.length - 1))
+      await medir("p1", "postura", clave, 2);
     const tests = await leerTests(db);
     expect(tests[0]?.completo).toBe(false);
     expect(postura(tests).valor).toBeNull();
@@ -237,5 +243,58 @@ describe("resistencia y marcas de fuerza (DES-F3-02)", () => {
     await guardarMedicion(db, gen, { testId: "r2", tipo: "resistencia", clave: "plancha", valor: 120, ahora: T0 + 1 });
     expect(await db.tests.count()).toBe(2);
     expect((await db.puntajesMedidos.toArray()).some((p) => p.atributo === "resistencia")).toBe(true);
+  });
+});
+
+describe("chequeos de postura anteriores a D119 (TST-F3-028)", () => {
+  const VIEJO: TestFisico = {
+    id: "p-viejo",
+    tipo: "postura",
+    fecha: T0,
+    valores: { cabeza: 2, hombros: 1, lumbar: 3, pelvis: 0 },
+    completo: true,
+    pesoCorporal: null,
+  };
+  const entorno = { canal: () => ({ enviar: () => undefined, alRecibir: () => undefined, cerrar: () => undefined }) };
+
+  it("TST-F3-028 un chequeo guardado con cabeza 2, hombros 1, lumbar 3 y pelvis 0 da 66 y la pelvis sigue guardada", async () => {
+    await db.tests.put(VIEJO);
+    const tests = await leerTests(db);
+    expect(postura(tests).valor).toBe(66);
+    expect(tests[0]?.valores.pelvis).toBe(0);
+  });
+
+  it("TST-F3-028 un respaldo con ese chequeo se importa, conserva la pelvis y la medida recalculada da 66", async () => {
+    const origen = crearDb(`argfit-test-${crypto.randomUUID()}`);
+    await origen.open();
+    try {
+      await origen.tests.put(VIEJO);
+      const { texto } = await construirArchivo(origen, T0 + 1000);
+      await importarDatos(db, gen, prepararImportacion(texto, { ahora: T0 + 1000 }), T0 + 1000, entorno);
+    } finally {
+      origen.close();
+      await origen.delete();
+    }
+    expect(await leerTests(db)).toEqual([VIEJO]);
+    expect((await db.puntajesMedidos.toArray()).map((p) => [p.atributo, p.puntaje])).toEqual([["postura", 66]]);
+  });
+
+  it("TST-F3-028 la pelvis de 0 a 3 se sigue aceptando como dato anterior; fuera de rango se rechaza", async () => {
+    await medir("p1", "postura", "pelvis", 3);
+    expect((await leerTests(db))[0]?.valores.pelvis).toBe(3);
+    await expect(medir("p2", "postura", "pelvis", 4)).rejects.toThrow(/ARGFIT-F3-RANGO/);
+  });
+
+  it("TST-F3-005 un chequeo a medias al que solo le faltaba la pelvis no se retoma: queda guardado y empieza uno nuevo", async () => {
+    await db.tests.put({ ...VIEJO, id: "p-medias", valores: { cabeza: 2, hombros: 1, lumbar: 3 }, completo: false });
+    const tests = await leerTests(db);
+    expect(testAMedias(tests, "postura")).toBeNull();
+    expect(postura(tests).valor).toBeNull();
+    expect(tests[0]?.completo).toBe(false);
+    // Uno a medias de antes al que le faltan ítems de los 3 sí se retoma, con la pelvis guardada.
+    await db.tests.put({ ...VIEJO, id: "p-retomar", valores: { cabeza: 2, pelvis: 1 }, completo: false });
+    const retomar = testAMedias(await leerTests(db), "postura");
+    expect(retomar?.id).toBe("p-retomar");
+    expect(primeraSinMedir(retomar, "postura")).toBe("hombros");
   });
 });

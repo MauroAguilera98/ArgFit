@@ -772,7 +772,8 @@ export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesP
 }
 
 /** `meta` que la importación fija por su cuenta: no se copian del archivo. */
-const META_PROPIA = ["esquema", "generacion", "maxAhora", "ultimaExportacion", "persistencia"];
+// `posturaSinPelvis` tampoco se copia del archivo: es del dispositivo (D119); sin ella el recálculo corre y no cambia nada.
+const META_PROPIA = ["esquema", "generacion", "maxAhora", "ultimaExportacion", "persistencia", "posturaSinPelvis"];
 
 /**
  * Pasos 6 y 7: avisa a las otras pestañas que cierren y reemplaza todo en UNA transacción (tablas y `meta`, salvo

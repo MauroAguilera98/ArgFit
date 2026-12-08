@@ -1,12 +1,12 @@
 ---
-version: 0.4.1
+version: 0.5.0
 ---
 
 # F3 · Evaluación inicial y re-test (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F3, PAR-20, PAR-23 a PAR-28, PAR-39, PAR-40, PAR-57). Los puntajes y rangos que salen de estos tests se muestran en F7; acá se especifica cómo se toman y se guardan las medidas.
 
-Changelog: 0.4.1 (2026-12-08) D113: el aviso de la prueba de flexiones nombra hombro, codo o muñeca (codo y muñeca son dos zonas). 0.4.0 (2026-12-07) D107 `[SUPUESTO]`: las consignas del test de movilidad nombran la compensación a evitar, nota de cómo medir y nota del chequeo de postura (TST-F3-027); los cortes no cambian. 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.5.0 (2026-12-08) D119: REQ-F3-02, el chequeo de postura pasa a 3 ítems; los chequeos con pelvis se calculan sin ella (TST-F3-004 reescrito, TST-F3-028). 0.4.1 (2026-12-08) D113: el aviso de la prueba de flexiones nombra hombro, codo o muñeca (codo y muñeca son dos zonas). 0.4.0 (2026-12-07) D107 `[SUPUESTO]`: las consignas del test de movilidad nombran la compensación a evitar, nota de cómo medir y nota del chequeo de postura (TST-F3-027); los cortes no cambian. 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -28,7 +28,7 @@ Criterios `[SUPUESTO: armados por Claude con pruebas de autoevaluación de uso p
 | Isquiotibiales | Boca arriba, elevar una pierna recta con el pie suelto, sin doblar la rodilla, girar la cadera ni despegar la otra | < 45° | 45–59° | 60–69° | 70–79° | ≥ 80° |
 | Tobillos | Descalzo, rodilla a la pared sin despegar el talón: distancia máxima del dedo gordo a la pared con la rodilla tocando | < 2 cm | 2–4 cm | 5–7 cm | 8–11 cm | ≥ 12 cm |
 
-**Postura (PAR-27), test de pared, 0 a 3 por ítem:** cabeza (la nuca toca la pared sin levantar el mentón), hombros (los dos tocan la pared sin forzar), zona lumbar (entra justo una mano plana), pelvis (sin inclinación visible en la imagen guía). 3 = cumple sin esfuerzo, 2 = cumple con esfuerzo, 1 = casi, 0 = lejos.
+**Postura (PAR-27), test de pared, 0 a 3 por ítem:** cabeza (la nuca toca la pared sin levantar el mentón), hombros (los dos tocan la pared sin forzar), zona lumbar (entra justo una mano plana). El ítem de pelvis se sacó (D119). 3 = cumple sin esfuerzo, 2 = cumple con esfuerzo, 1 = casi, 0 = lejos.
 
 **Resistencia (PAR-28):** flexiones seguidas con buena técnica (40 = 100 puntos) y plancha frontal (180 s = 100 puntos), cada una con tope de 100.
 
@@ -39,7 +39,7 @@ Ejemplos (calculados con un script; los puntajes son enteros redondeados hacia a
 | Caso | Cálculo | Puntaje |
 |---|---|---|
 | Movilidad 2, 3, 1, 2, 3 | 100 × 11 ÷ 20 | 55 |
-| Postura 2, 1, 3, 2 | 100 × 8 ÷ 12 = 66,7 | 66 |
+| Postura 2, 1, 3 | 100 × 6 ÷ 9 = 66,7 | 66 |
 | Resistencia: 20 flexiones y 90 s | (50 + 50) ÷ 2 | 50 |
 | Resistencia: 30 flexiones y 200 s | (75 + 100) ÷ 2 = 87,5 | 87 |
 | Resistencia: sin flexiones, 90 s | solo la plancha | 50 |
@@ -89,17 +89,23 @@ Y el chequeo de postura aclara que es una referencia y no un diagnóstico
 
 ### REQ-F3-02 · Chequeo de postura · Must
 
-EL SISTEMA DEBE guiar el chequeo de postura de 4 ítems con imagen guía y guardar el puntaje de 0 a 3 de cada uno.
+EL SISTEMA DEBE guiar el chequeo de postura de 3 ítems (cabeza, hombros y zona lumbar) con imagen guía y guardar el puntaje de 0 a 3 de cada uno. CUANDO un chequeo guardado o importado trae también el ítem de pelvis (anterior a D119), EL SISTEMA DEBE conservar ese valor y calcular la medida solo con los 3 ítems. La primera vez que se abre la app con esta regla, EL SISTEMA DEBE rehacer una sola vez los puntajes de Postura ya guardados con los 3 ítems, sin festejar ni avisar un rango nuevo por ese recálculo (D119).
 
 #### TST-F3-004 · feliz
 Dado una persona que hace el chequeo de postura
-Cuando responde 2, 1, 3 y 2
-Entonces quedan guardados los 4 ítems y la medida da 66 puntos
+Cuando responde 2, 1 y 3
+Entonces quedan guardados los 3 ítems, no se pregunta por la pelvis y la medida da 66 puntos
 
 #### TST-F3-005 · negativo
 Dado el mismo chequeo
 Cuando la persona deja un ítem sin responder
 Entonces el chequeo queda incompleto y no se calcula la medida de postura
+
+#### TST-F3-028 · negativo
+Dado un chequeo guardado antes de D119 con cabeza 2, hombros 1, lumbar 3 y pelvis 0
+Cuando se calcula la medida de Postura o se importa un respaldo con ese chequeo
+Entonces la medida da 66 puntos (sin la pelvis), el valor de pelvis sigue guardado y el respaldo se importa
+Y al abrir la app el puntaje guardado de 58 pasa a 66 una sola vez, sin festejo de rango, y la base local da lo mismo que exportar e importar
 
 ### REQ-F3-03 · Prueba de resistencia · Must
 

@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · TST-F3-001 · TST-F3-004 · TASK-D4-10 · TASK-D4-33 · TASK-D4-37 · DES-D4-06
+// REQ-F3-01 · REQ-F3-02 · TST-F3-001 · TST-F3-004 · TASK-F3-06 · TASK-D4-10 · TASK-D4-33 · TASK-D4-37 · DES-D4-06
 // Imágenes guía de los tests (DES-D4-06): la misma figura de contorno de las ilustraciones, una por zona del test de
 // movilidad (sirve para los dos lados) y una por ítem del chequeo de postura. Donde el puntaje se lee como un ángulo que
 // se ve de costado, un punto con su número señala dónde empieza cada puntaje; en las demás, un aro fino rodea lo que hay que mirar (D104) (los cortes de `src/data/tests.ts`).
@@ -141,13 +141,6 @@ export const GUIAS_POSTURA: Readonly<Record<string, Ilustracion>> = {
     equipo: [PARED, aro("lumbar", 12)],
     encuadre: TORSO,
   },
-  // De la pelvis volcada (la cola hacia afuera y la cintura arqueada) a la pelvis pareja.
-  pelvis: {
-    inicio: { ...CONTRA_LA_PARED, cadera: [76, 73], tronco: 186, curva: -5, cabeza: NUCA_EN_LA_PARED },
-    final: { ...CONTRA_LA_PARED, cabeza: NUCA_EN_LA_PARED },
-    equipo: [PARED, aro("cadera", 14)],
-    encuadre: [20, 16, 130, 104],
-  },
 };
 
 /** Qué mira cada ítem del chequeo de postura y qué se busca ver (pedido de Mauro, 2026-12-07). */
@@ -164,10 +157,6 @@ export const OBJETIVOS_POSTURA: Readonly<Record<string, { mide: string; buscas: 
   lumbar: {
     mide: "Cuánta curva hace la zona lumbar.",
     buscas: "Entre la zona lumbar y la pared entra una mano plana, justa: ni queda lugar de sobra ni cuesta pasarla.",
-  },
-  pelvis: {
-    mide: "Si la pelvis queda volcada hacia adelante o hacia atrás.",
-    buscas: "La cintura queda pareja, como en la segunda figura: sin sacar la cola ni esconderla.",
   },
 };
 
