@@ -1,3 +1,4 @@
+// REQ-F10-10 · TST-F10-033 · TASK-F10-10
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · TASK-F10-09
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04 · TST-F10-032 · TASK-D4-48
 // @vitest-environment jsdom
@@ -10,6 +11,7 @@ import { constancia } from "../../domain/evolucion";
 import type { Serie, Sesion } from "../../domain/tipos";
 import css from "../../ui/tema.css?raw";
 import { anchoMapa, Constancia, PASO, semanasQueEntran } from "./Constancia";
+import { agruparSeries } from "./DetalleSesion";
 import { type DatosResumen, ResumenEvolucion } from "./ResumenEvolucion";
 
 afterEach(cleanup);
@@ -153,9 +155,13 @@ describe("ver un día de la constancia (REQ-F10-14, DES-F10-07)", () => {
     fireEvent.click(lunes);
     expect(lunes).toHaveAttribute("aria-pressed", "true");
     const abierto = detalle() as HTMLElement;
-    expect(abierto).toHaveTextContent("Fuerza · 45 min · 1 ejercicio");
+    expect(
+      within(abierto as HTMLElement).getByRole("article", { name: "Fuerza: 45 min · 1 ejercicio" }),
+    ).toBeInTheDocument();
     expect(within(abierto).getByText("Sentadilla trasera con barra")).toBeInTheDocument();
-    expect(abierto).toHaveTextContent("8 × 60 kg · 8 × 60 kg");
+    expect([...abierto.querySelectorAll(".sesion-dia-serie")].map((li) => li.textContent)).toEqual([
+      "2 series8 × 60 kg",
+    ]);
     // Sin XP por sesión (D60).
     expect(abierto).not.toHaveTextContent(/XP/);
 
@@ -163,7 +169,9 @@ describe("ver un día de la constancia (REQ-F10-14, DES-F10-07)", () => {
     fireEvent.click(martes);
     expect(lunes).toHaveAttribute("aria-pressed", "false");
     expect(martes).toHaveAttribute("aria-pressed", "true");
-    expect(detalle()).toHaveTextContent("Movilidad · 20 min · 1 ejercicio");
+    expect(
+      within(detalle() as HTMLElement).getByRole("article", { name: "Movilidad: 20 min · 1 ejercicio" }),
+    ).toBeInTheDocument();
     expect(detalle()).not.toHaveTextContent("Sentadilla trasera con barra");
 
     fireEvent.click(martes);
@@ -179,14 +187,20 @@ describe("ver un día de la constancia (REQ-F10-14, DES-F10-07)", () => {
       ),
     );
     fireEvent.click(dia(/^martes 10 nov: 2 sesiones$/));
-    expect(detalle()).toHaveTextContent("Fuerza · 30 min · 1 ejercicio");
-    expect(detalle()).toHaveTextContent("Postura · 15 min · 0 ejercicios");
+    expect(
+      within(detalle() as HTMLElement).getByRole("article", { name: "Fuerza: 30 min · 1 ejercicio" }),
+    ).toBeInTheDocument();
+    expect(
+      within(detalle() as HTMLElement).getByRole("article", { name: "Postura: 15 min · 0 ejercicios" }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Semana" }));
     expect(screen.getByRole("button", { name: "Semana" })).toHaveAttribute("aria-pressed", "true");
     expect(detalle()).toBeNull();
     // El mapa no se achica: el día sigue a la vista y se puede volver a abrir.
     fireEvent.click(dia(/^martes 10 nov: 2 sesiones$/));
-    expect(detalle()).toHaveTextContent("Postura · 15 min · 0 ejercicios");
+    expect(
+      within(detalle() as HTMLElement).getByRole("article", { name: "Postura: 15 min · 0 ejercicios" }),
+    ).toBeInTheDocument();
   });
 
   it("TST-F10-031 los días sin sesión y los que no llegaron no son botones ni abren nada", () => {
@@ -220,7 +234,9 @@ describe("ver un día de la constancia (REQ-F10-14, DES-F10-07)", () => {
     expect(container.querySelector('.constancia-leyenda li[data-tipo="cortada"]')).toHaveTextContent("sesión cortada");
     expect(container.querySelector(".constancia-total")).toHaveTextContent("1 día entrenado");
     fireEvent.click(dia(/^jueves 3 dic: 1 sesión cortada$/));
-    expect(detalle()).toHaveTextContent("Fuerza · cortada · 20 min · 1 ejercicio");
+    expect(
+      within(detalle() as HTMLElement).getByRole("article", { name: "Fuerza, cortada: 20 min · 1 ejercicio" }),
+    ).toBeInTheDocument();
     expect(detalle()).toHaveTextContent("8 × 60 kg");
   });
 
@@ -235,10 +251,11 @@ describe("ver un día de la constancia (REQ-F10-14, DES-F10-07)", () => {
       ),
     );
     fireEvent.click(dia(/^miércoles 2 dic: 1 sesión, 1 cortada$/));
-    const cabezas = [...(detalle() as HTMLElement).querySelectorAll(".constancia-detalle-cabeza")].map(
-      (c) => c.textContent,
-    );
-    expect(cabezas).toEqual(["Fuerza · 45 min · 0 ejercicios", "Movilidad · cortada · 5 min · 0 ejercicios"]);
+    const tarjetas = within(detalle() as HTMLElement)
+      .getAllByRole("article")
+      .map((t) => t.getAttribute("aria-label"));
+    expect(tarjetas).toEqual(["Fuerza: 45 min · 0 ejercicios", "Movilidad, cortada: 5 min · 0 ejercicios"]);
+    expect(within(detalle() as HTMLElement).getByText("Cortada")).toBeInTheDocument();
   });
 
   it("TST-F10-030 cada día que se puede tocar mide 24 px o más de lado, también a 360 px de ancho", () => {
@@ -251,5 +268,53 @@ describe("ver un día de la constancia (REQ-F10-14, DES-F10-07)", () => {
     const regla = /\.constancia-toque\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(regla).toMatch(/min-width:\s*24px/);
     expect(regla).toMatch(/min-height:\s*24px/);
+  });
+});
+
+describe("detalle del día en tarjetas (REQ-F10-10, TASK-F10-10)", () => {
+  it("TST-F10-033 las series iguales seguidas van juntas y las distintas aparte, en el orden en que se hicieron", () => {
+    expect(agruparSeries(["8 × 60 kg", "8 × 60 kg", "6 × 60 kg", "8 × 60 kg"])).toEqual([
+      { texto: "8 × 60 kg", veces: 2, desde: 0 },
+      { texto: "6 × 60 kg", veces: 1, desde: 2 },
+      { texto: "8 × 60 kg", veces: 1, desde: 3 },
+    ]);
+    expect(agruparSeries([])).toEqual([]);
+  });
+
+  it("TST-F10-033 la tarjeta muestra el tipo, el nombre del día, la duración y los ejercicios; la ✕ cierra el día", () => {
+    const s: Sesion = { ...sesion("a", "2026-12-02"), inicio: 0, fin: 50 * 60_000 };
+    render(
+      <Constancia
+        datos={constancia([s], VIERNES)}
+        sesionesDelDia={() => [
+          {
+            id: "a",
+            fecha: "2026-12-02",
+            tipo: "fuerza",
+            nombreDia: "Piernas",
+            minutos: 50,
+            cerradaSola: false,
+            cortada: false,
+            ejercicios: 1,
+            detalle: [{ ejercicioId: "EJ-001", series: ["8 × 60 kg", "8 × 60 kg", "6 × 60 kg"] }],
+          },
+        ]}
+        propios={[]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^miércoles 2 dic/ }));
+    const tarjeta = screen.getByRole("article", { name: "Piernas: 50 min · 1 ejercicio" });
+    expect(within(tarjeta).getByText("Fuerza")).toBeInTheDocument();
+    expect(within(tarjeta).getByRole("heading", { name: "Piernas" })).toBeInTheDocument();
+    expect(within(tarjeta).getByText("50 min")).toBeInTheDocument();
+    expect(within(tarjeta).getByText("3 series")).toBeInTheDocument();
+    const series = within(tarjeta)
+      .getAllByRole("listitem")
+      .filter((li) => li.classList.contains("sesion-dia-serie"))
+      .map((li) => li.textContent);
+    expect(series).toEqual(["2 series8 × 60 kg", "6 × 60 kg"]);
+    expect(within(tarjeta).queryByText("Cortada")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar el día" }));
+    expect(screen.queryByRole("region", { name: /^Sesiones del/ })).toBeNull();
   });
 });

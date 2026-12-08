@@ -353,9 +353,12 @@ describe("sesiones de un día, sin lista aparte (REQ-F10-10)", () => {
     expect(screen.queryByRole("region", { name: "Historial reciente" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^martes 1 dic: 1 sesión$/ }));
     const detalle = screen.getByRole("region", { name: "Sesiones del martes 1 dic" });
-    expect(detalle).toHaveTextContent("Empuje · 60 min · 1 ejercicio");
+    expect(within(detalle).getByRole("article", { name: "Empuje: 60 min · 1 ejercicio" })).toBeInTheDocument();
+    expect(within(detalle).getByRole("heading", { name: "Empuje" })).toBeInTheDocument();
     expect(within(detalle).getByText("Press banca con barra")).toBeInTheDocument();
-    expect(within(detalle).getByText("8 × 60 kg · 8 × 60 kg")).toBeInTheDocument();
+    expect([...detalle.querySelectorAll(".sesion-dia-serie")].map((li) => li.textContent)).toEqual([
+      "2 series8 × 60 kg",
+    ]);
     expect(detalle).not.toHaveTextContent("10 × 20 kg");
   });
 
@@ -369,10 +372,12 @@ describe("sesiones de un día, sin lista aparte (REQ-F10-10)", () => {
     expect(container.querySelector(`rect[data-dia="${s.diaLogico}"]`)).toHaveAttribute("data-tipo", "vacio");
     fireEvent.click(screen.getByRole("button", { name: /^martes 1 dic: 1 sesión cortada$/ }));
     const detalle = screen.getByRole("region", { name: "Sesiones del martes 1 dic" });
-    expect(detalle).toHaveTextContent("Empuje · cortada · se cerró sola · 1 ejercicio");
+    expect(
+      within(detalle).getByRole("article", { name: "Empuje, cortada: se cerró sola · 1 ejercicio" }),
+    ).toBeInTheDocument();
     expect(detalle.textContent ?? "").not.toMatch(/\d+ min/);
     // La sesión en curso no figura, y las series de la cortada cuentan en las series por grupo.
-    expect(detalle.querySelectorAll(".constancia-detalle-sesion")).toHaveLength(1);
+    expect(within(detalle).getAllByRole("article")).toHaveLength(1);
     expect(screen.getByRole("region", { name: "Series por grupo muscular" })).toHaveTextContent("Pecho");
   });
 });
