@@ -1,4 +1,4 @@
-// REQ-F7-01 · REQ-F7-02 · REQ-F7-03 · REQ-F7-04 · REQ-F7-05 · TST-F7-001 · TST-F7-002 · TST-F7-003 · TST-F7-004 · TST-F7-005 · TST-F7-006 · TST-F7-007 · TST-F7-008 · TST-F7-009 · TST-F7-010 · TST-F7-011 · TST-F7-012 · TST-F7-032 · TST-F7-013 · TST-F7-014 · TASK-D3-01
+// REQ-F7-01 · REQ-F7-02 · REQ-F7-03 · REQ-F7-04 · REQ-F7-05 · TST-F7-001 · TST-F7-002 · TST-F7-003 · TST-F7-004 · TST-F7-005 · TST-F7-006 · TST-F7-007 · TST-F7-008 · TST-F7-009 · TST-F7-010 · TST-F7-011 · TST-F7-012 · TST-F7-032 · TST-F7-013 · TST-F7-014 · TASK-D3-01 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04
 // XP y nivel (DES-D3-01). Funciones puras: la hora entra como argumento y el resultado no depende del orden de carga.
 import { estadoSemana, inicioDeDia, sesionHecha } from "./semana";
 import { horaEfectiva, semanaDe, sumarDias } from "./tiempo";
@@ -12,6 +12,34 @@ const XP_MISION = 20;
 const XP_SEMANAL = 150;
 const TOPE_DIARIO = 250;
 const NIVEL_MAXIMO = 100;
+
+/**
+ * Bloques completos de una sesión de fuerza (PAR-80, DES-F8-03): suman como una misión (20 XP) dentro del tope diario.
+ * `equivale`: la misión que premiaba lo mismo; en el mismo día cuentan una sola vez (el día del cambio, D124).
+ */
+export const BLOQUES = [
+  { id: "B-CAL", nombre: "Calentamiento completo", equivale: "M02" },
+  { id: "B-CIERRE", nombre: "Cierre de postura completo", equivale: "M03" },
+  { id: "B-CALMA", nombre: "Vuelta a la calma completa", equivale: null },
+] as const;
+export type IdBloque = (typeof BLOQUES)[number]["id"];
+
+/** `día:misión` → la misión (o el bloque) sin el día. */
+const misionDeId = (m: MisionCumplida): string =>
+  m.id.startsWith(`${m.diaLogico}:`) ? m.id.slice(m.diaLogico.length + 1) : m.id;
+
+/** Clave con la que una misión cuenta una sola vez: un bloque y su misión equivalente del mismo día comparten clave. */
+function claveUnica(m: MisionCumplida): string {
+  const id = misionDeId(m);
+  const bloque = BLOQUES.find((b) => b.id === id);
+  return `${m.diaLogico}:${bloque?.equivale ?? id}`;
+}
+
+/** Cómo se nombra un evento en la explicación: un bloque por su nombre, el resto por su id. */
+function nombreDeEvento(e: { id: string; dia: DiaLogico }): string {
+  const id = e.id.startsWith(`${e.dia}:`) ? e.id.slice(e.dia.length + 1) : e.id;
+  return BLOQUES.find((b) => b.id === id)?.nombre ?? e.id;
+}
 
 export type RegistroXp =
   | { tipo: "fuerza"; planificadas: number[]; hechas: number[] }
@@ -114,11 +142,13 @@ export function xpTotal(hechos: HechosXp, ahora: Instante): ResultadoXp {
       creadaEn: s.creadaEn,
     });
   }
-  // Una misma misión da XP una sola vez (id = `día:misión`): se queda la que se cumplió primero.
+  // Una misma misión da XP una sola vez (id = `día:misión`): se queda la que se cumplió primero. Un bloque y su misión
+  // equivalente del mismo día (M02 y B-CAL, M03 y B-CIERRE) también cuentan una sola vez (DES-F8-03).
   const misiones = new Map<string, MisionCumplida>();
   for (const m of hechos.misiones) {
-    const previa = misiones.get(m.id);
-    if (previa === undefined || m.instante < previa.instante) misiones.set(m.id, m);
+    const clave = claveUnica(m);
+    const previa = misiones.get(clave);
+    if (previa === undefined || m.instante < previa.instante) misiones.set(clave, m);
   }
   for (const m of misiones.values()) {
     candidatos.push({
@@ -175,7 +205,9 @@ export function xpTotal(hechos: HechosXp, ahora: Instante): ResultadoXp {
       } else if (acumulado + xp > TOPE_DIARIO) {
         xp = TOPE_DIARIO - acumulado;
         motivo = "tope-diario";
-        explicacion.push(`${dia}: ${c.id} suma ${xp} XP de ${c.xpBruta} por el tope de ${TOPE_DIARIO} XP por día.`);
+        explicacion.push(
+          `${dia}: ${nombreDeEvento(c)} suma ${xp} XP de ${c.xpBruta} por el tope de ${TOPE_DIARIO} XP por día.`,
+        );
       }
       acumulado += xp;
       const { creadaEn: _omitida, ...evento } = c;
@@ -228,4 +260,34 @@ export function nivelDe(xp: number): { nivel: number; xpEnNivel: number; xpParaS
     xpEnNivel: xp - xpParaNivel(nivel),
     xpParaSiguiente: nivel >= NIVEL_MAXIMO ? 0 : xpParaNivel(nivel + 1) - xp,
   };
+}
+
+export type XpDeCierre = {
+  /** XP que sumó terminar la sesión: total después − total antes (DES-F8-03), sin la misión semanal. */
+  ganada: number;
+  nivel: number;
+  xpEnNivel: number;
+  xpParaSiguiente: number;
+  /** Por qué sumó 0 o menos de lo bruto (PAR-06, PAR-07), sacado de los eventos nuevos. */
+  motivo?: "otra-fuerza" | "tope-diario";
+};
+
+/**
+ * XP del resumen de cierre (REQ-F7-16, DES-F8-03): la diferencia de `xpTotal` antes y después de terminar, el nivel con
+ * lo que falta para el siguiente y, si la sesión o sus bloques se recortaron, el motivo. Los eventos nuevos son los de
+ * esta sesión y los bloques que cumplió; uno ya existente que cambia (otra sesión del día que deja de ganar) no cuenta.
+ */
+export function xpDeCierre(antes: ResultadoXp, despues: ResultadoXp): XpDeCierre {
+  // La misión semanal no es de la sesión: si terminarla cierra una semana (lunes 04:00), sus 150 no van en el "+N XP".
+  const sinSemanal = (r: ResultadoXp) => r.xp - r.eventos.reduce((a, e) => a + (e.tipo === "semanal" ? e.xp : 0), 0);
+  const ganada = Math.max(0, sinSemanal(despues) - sinSemanal(antes));
+  const previos = new Set(antes.eventos.map((e) => e.id));
+  const nuevos = despues.eventos.filter((e) => !previos.has(e.id));
+  const motivo = nuevos.some((e) => e.motivo === "otra-fuerza")
+    ? "otra-fuerza"
+    : nuevos.some((e) => e.motivo === "tope-diario")
+      ? "tope-diario"
+      : undefined;
+  const n = nivelDe(despues.xp);
+  return motivo === undefined ? { ganada, ...n } : { ganada, ...n, motivo };
 }

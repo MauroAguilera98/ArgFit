@@ -1,4 +1,4 @@
-// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · TST-F8-001 · TST-F8-002 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-017 · TST-F8-018 · TASK-F8-01
+// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · TST-F8-001 · TST-F8-002 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-017 · TST-F8-018 · TASK-F8-01 · REQ-F8-11 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TASK-F8-04
 // Misiones del día (DES-F8-01, DES-F8-02, D41). Funciones puras: los mismos hechos dan las mismas 3 misiones y ninguna
 // pide carga, series de más, una segunda sesión ni un ejercicio bloqueado. La lista de cada día se guarda al abrir la app
 // (`misionesDia`) y no se recalcula; la única excepción es el chequeo de zonas con 7 o más.
@@ -9,6 +9,16 @@ import { completos, zonasDeMovilidad } from "./retest";
 import { enPausa, inicioDeDia, sesionHecha } from "./semana";
 import { diaLogico as diaDeInstante, diasEntre, semanaDe } from "./tiempo";
 import type { DiaLogico, Pausa, Perfil, Serie, Sesion, TestFisico } from "./tipos";
+import { BLOQUES, type IdBloque } from "./xp";
+
+export { BLOQUES, type IdBloque };
+
+/**
+ * Misiones escondidas (D124, DES-F8-03): con `false` no se muestra el panel de misiones, no se genera la lista del día y
+ * no se aceptan las de 1 toque; la XP sale de los bloques completos (PAR-80). Las funciones de DES-F8-01 y 02 quedan
+ * como están para volver a prenderlas con `true`.
+ */
+export const MISIONES_VISIBLES = false;
 
 export type IdMision = "M01" | "M02" | "M03" | "M04" | "M10" | "M11" | "M12" | "M13" | "M14" | "M15" | "M16" | "M20";
 export type CumpleMision = "sola" | "toque";
@@ -41,11 +51,16 @@ const NOMBRE_ZONA: Readonly<Record<string, string>> = {
 export const MISIONES_DE_DESCANSO: readonly IdMision[] = ["M13", "M12", "M16"];
 const DOLOR_DESCANSO = 7;
 
-export const esIdMision = (id: string): id is IdMision => id in CATALOGO_MISIONES;
+export const esIdBloque = (id: string): id is IdBloque => BLOQUES.some((b) => b.id === id);
+
+/** Lo que se puede guardar como misión cumplida (DES-F8-03): las del catálogo y los bloques completos (al importar, D27). */
+export const esIdMision = (id: string): id is IdMision | IdBloque =>
+  Object.hasOwn(CATALOGO_MISIONES, id) || esIdBloque(id);
 
 /** Texto de una misión; M02 y M14 nombran la zona (D41) o, sin zona, dicen "movilidad suave de hoy". */
 export function textoDeMision(id: string, zona: string | null = null): string {
-  if (!esIdMision(id)) return "Misión";
+  if (esIdBloque(id)) return BLOQUES.find((b) => b.id === id)?.nombre ?? "Misión";
+  if (!esIdMision(id) || esIdBloque(id)) return "Misión";
   const base = CATALOGO_MISIONES[id].texto;
   if (!base.includes("{zona}")) return base;
   if (zona === null)
@@ -158,19 +173,50 @@ export type HechosDelDia = {
   sesiones: readonly Sesion[];
   series: readonly Serie[];
   tests: readonly TestFisico[];
-  /** Claves de las marcas del calentamiento y del cierre de esa sesión (`cal:EJ-…`, `cierre:EJ-…`). */
-  claves?: { cal: readonly string[]; cierre: readonly string[] };
+  /** Claves de las marcas del calentamiento y del cierre del día (`cal:EJ-…`, `cierre:EJ-…`), para M02 y M03. */
+  claves?: ClavesBloques;
+  /** Claves de los bloques de cada sesión, por id de sesión (DES-F8-03): solo con esto se evalúan los bloques. */
+  clavesPorSesion?: Readonly<Record<string, ClavesBloques>>;
 };
+
+export type ClavesBloques = { cal: readonly string[]; cierre: readonly string[]; calma?: readonly string[] };
+
+/** Qué claves de marca forman cada bloque (DES-F8-03). */
+const CLAVE_DE_BLOQUE: Readonly<Record<IdBloque, keyof ClavesBloques>> = {
+  "B-CAL": "cal",
+  "B-CIERRE": "cierre",
+  "B-CALMA": "calma",
+};
+
+/** Alguna sesión de fuerza hecha tiene marcadas todas las claves; sin claves no se cumple (M02, M03 y los bloques). */
+const conTodasLasMarcas = (fuerza: readonly Sesion[], claves: readonly string[] | undefined): boolean =>
+  claves !== undefined && claves.length > 0 && fuerza.some((s) => claves.every((c) => s.marcasHecho.includes(c)));
+
+const fuerzaHechaDelDia = (dia: DiaLogico, h: HechosDelDia): Sesion[] =>
+  h.sesiones.filter((s) => s.diaLogico === dia && sesionHecha(s, h.series));
+
+/**
+ * Bloques completos del día (PAR-80, DES-F8-03): alguna sesión de fuerza hecha ese día con todas SUS claves del bloque
+ * marcadas (las de `clavesPorSesion`, no las del día). Sin claves de esa sesión, o con claves vacías, no se cumple: una
+ * fila de antes de D124 no da bloques. Cada bloque una vez por día (el id es `día:B-…`).
+ */
+export function bloquesCumplidos(dia: DiaLogico, h: HechosDelDia): IdBloque[] {
+  const porSesion = h.clavesPorSesion ?? {};
+  const fuerza = fuerzaHechaDelDia(dia, h);
+  return BLOQUES.map((b) => b.id).filter((id) =>
+    fuerza.some((s) => {
+      const propias = Object.hasOwn(porSesion, s.id) ? porSesion[s.id] : undefined;
+      return conTodasLasMarcas([s], propias?.[CLAVE_DE_BLOQUE[id]]);
+    }),
+  );
+}
 
 /** Cuáles de las misiones "solas" del día ya se cumplieron con lo registrado (REQ-F8-02). Las de 1 toque no entran. */
 export function cumplidasSolas(ids: readonly string[], dia: DiaLogico, h: HechosDelDia): IdMision[] {
   const delDia = h.sesiones.filter((s) => s.diaLogico === dia);
-  const fuerza = delDia.filter((s) => sesionHecha(s, h.series));
   // El chequeo de dolor que adaptó la sesión no impide cumplirla (TST-F8-006): se cuenta la sesión hecha, adaptada o no.
-  const conMarcas = (clavesDe: readonly string[] | undefined) =>
-    clavesDe !== undefined &&
-    clavesDe.length > 0 &&
-    fuerza.some((s) => clavesDe.every((c) => s.marcasHecho.includes(c)));
+  const fuerza = fuerzaHechaDelDia(dia, h);
+  const conMarcas = (clavesDe: readonly string[] | undefined) => conTodasLasMarcas(fuerza, clavesDe);
   // M04: alguna sesión hecha del día con todas sus series de trabajo con RIR.
   const conRir = fuerza.some((f) => {
     const propias = h.series.filter((x) => x.sesionId === f.id && !x.calentamiento);
@@ -178,7 +224,8 @@ export function cumplidasSolas(ids: readonly string[], dia: DiaLogico, h: Hechos
   });
   const salida: IdMision[] = [];
   for (const id of ids) {
-    if (!esIdMision(id) || CATALOGO_MISIONES[id].cumple !== "sola") continue;
+    // Los bloques no son misiones de la lista: se evalúan aparte (`bloquesCumplidos`).
+    if (!esIdMision(id) || esIdBloque(id) || CATALOGO_MISIONES[id].cumple !== "sola") continue;
     const ok =
       id === "M01"
         ? fuerza.length > 0

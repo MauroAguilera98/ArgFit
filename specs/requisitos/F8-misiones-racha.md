@@ -1,12 +1,12 @@
 ---
-version: 0.7.1
+version: 0.8.0
 ---
 
 # F8 · Misiones y racha (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F8, P1, P4, PAR-04 a PAR-06, PAR-50 a PAR-56).
 
-Changelog: 0.7.1 (2026-12-08) Pedido de Mauro ("el botón declarar otra pausa no sirve de nada"): con una pausa vigente no se ofrece otra; TST-F8-030 y 031 reescritos. Pedido de Mauro ("sacá eso que marca una pausa pasada"): la lista muestra solo las pausas en curso o por empezar; las pasadas se marcan en la constancia de Evolución (REQ-F10-11) (TST-F8-032). 0.7.0 (2026-12-08) Pedido de Mauro: con una pausa en curso o por empezar, el formulario de una pausa nueva queda plegado (REQ-F8-10, TST-F8-030 y 031). 0.6.0 (2026-12-07) D97 (Mauro, opción a): terminar una pausa la termina ya, con un aviso antes de confirmar; la semana actual vuelve a contar (REQ-F8-06, TST-F8-028 y 029). 0.5.0 (2026-12-07) D77: REQ-F8-06 con el tope de 4 semanas de pausa en cualquier tramo de 8 (TST-F8-016 reescrito por decisión de Mauro; TST-F8-026 y 027 nuevos). 0.4.0 (2026-12-03) D71: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.8.0 (2026-12-08) D124 (Mauro, tarjeta): REQ-F8-11, misiones escondidas y XP por bloque completo (TST-F8-033 a 035). 0.7.1 (2026-12-08) Pedido de Mauro ("el botón declarar otra pausa no sirve de nada"): con una pausa vigente no se ofrece otra; TST-F8-030 y 031 reescritos. Pedido de Mauro ("sacá eso que marca una pausa pasada"): la lista muestra solo las pausas en curso o por empezar; las pasadas se marcan en la constancia de Evolución (REQ-F10-11) (TST-F8-032). 0.7.0 (2026-12-08) Pedido de Mauro: con una pausa en curso o por empezar, el formulario de una pausa nueva queda plegado (REQ-F8-10, TST-F8-030 y 031). 0.6.0 (2026-12-07) D97 (Mauro, opción a): terminar una pausa la termina ya, con un aviso antes de confirmar; la semana actual vuelve a contar (REQ-F8-06, TST-F8-028 y 029). 0.5.0 (2026-12-07) D77: REQ-F8-06 con el tope de 4 semanas de pausa en cualquier tramo de 8 (TST-F8-016 reescrito por decisión de Mauro; TST-F8-026 y 027 nuevos). 0.4.0 (2026-12-03) D71: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -224,6 +224,28 @@ Dado una pausa que ya pasó y otra terminada antes
 Cuando la persona abre "Semana y pausas"
 Entonces no ve ninguna de las dos en la lista
 Y ve "No tenés pausas en curso ni por empezar." y las opciones para declarar una nueva
+
+### REQ-F8-11 · Misiones escondidas · Should
+
+MIENTRAS las misiones están escondidas (D124, hasta que Mauro diga lo contrario), EL SISTEMA NO DEBE mostrar ni generar las misiones diarias ni aceptar misiones de 1 toque, y DEBE sumar 20 XP (PAR-80) por cada bloque completo de una sesión de fuerza hecha (calentamiento, cierre de postura y vuelta a la calma, con todos sus pasos marcados), una vez por bloque y día lógico, dentro del tope diario (PAR-06). Borrar o editar la sesión vuelve a evaluar sus bloques y resta los que dejan de cumplirse (D32). La XP de misiones ya cumplidas NO DEBE restarse, y la misión semanal (REQ-F8-03) y la racha (REQ-F8-05) siguen igual.
+
+#### TST-F8-033 · feliz
+Dado una sesión de fuerza hecha con todo el calentamiento, todo el cierre de postura y toda la vuelta a la calma marcados
+Cuando la persona la termina
+Entonces suma 100 XP de la sesión y 60 XP de los tres bloques
+Y la pantalla del plan no muestra el panel de misiones de hoy
+
+#### TST-F8-034 · negativo
+Dado una sesión de fuerza hecha con 2 de 3 pasos de la vuelta a la calma marcados y una segunda sesión de fuerza el mismo día con todo el calentamiento
+Cuando se calcula la XP del día
+Entonces la vuelta a la calma no suma
+Y el calentamiento suma 20 XP una sola vez en el día
+
+#### TST-F8-035 · borde
+Dado una persona con 3 misiones cumplidas ayer (60 XP) y una sesión de hoy con su calentamiento completo
+Cuando se esconden las misiones y después borra la sesión de hoy
+Entonces conserva los 60 XP de ayer
+Y pierde los 20 XP del calentamiento de hoy
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos
 

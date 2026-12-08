@@ -1,12 +1,12 @@
 ---
-version: 0.10.0
+version: 0.11.0
 ---
 
 # F7 · Personaje: XP, nivel y atributos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.6.0 (F7, P4, P5, PAR-01 a PAR-29, PAR-41, PAR-42, PAR-49, PAR-55). XP, niveles y atributos no son código crítico (`claude/agentes.md` §1.1), pero son funciones puras con tests de invariantes.
 
-Changelog: 0.10.0 (2026-12-07) Reforma 4 de la propuesta de interfaz (Mauro: "Dale seguí como querés"): REQ-F7-15, atributos de un vistazo en un dibujo de cinco ejes (TST-F7-044 y 045). 0.9.0 (2026-12-07) D85: las pistas de los atributos usan el desplegable de la explicación del RIR (REQ-F7-10, TST-F7-043; TST-F7-040 reescrito). 0.8.0 (2026-12-07) D77: REQ-F7-07 muestra Resistencia como provisoria cuando salió de una sola prueba (TST-F7-041 y 042). 0.7.0 (2026-12-06) D72: pistas "¿De dónde sale medir X?" en gris claro (REQ-F7-10, TST-F7-039 y 040). 0.6.0 (2026-12-03) D69: REQ-F7-06 con el factor de PAR-73 (TST-F7-017 reescrito: da 49) y REQ-F7-14 rango de Fuerza por percentil (TST-F7-035 a 038). 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.11.0 (2026-12-08) D124 (Mauro, tarjeta): REQ-F7-16, la XP de la sesión y la barra del nivel en el resumen de cierre (TST-F7-046 y 047). 0.10.0 (2026-12-07) Reforma 4 de la propuesta de interfaz (Mauro: "Dale seguí como querés"): REQ-F7-15, atributos de un vistazo en un dibujo de cinco ejes (TST-F7-044 y 045). 0.9.0 (2026-12-07) D85: las pistas de los atributos usan el desplegable de la explicación del RIR (REQ-F7-10, TST-F7-043; TST-F7-040 reescrito). 0.8.0 (2026-12-07) D77: REQ-F7-07 muestra Resistencia como provisoria cuando salió de una sola prueba (TST-F7-041 y 042). 0.7.0 (2026-12-06) D72: pistas "¿De dónde sale medir X?" en gris claro (REQ-F7-10, TST-F7-039 y 040). 0.6.0 (2026-12-03) D69: REQ-F7-06 con el factor de PAR-73 (TST-F7-017 reescrito: da 49) y REQ-F7-14 rango de Fuerza por percentil (TST-F7-035 a 038). 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -323,6 +323,21 @@ Dado una persona que tiene un rango de Fuerza guardado de antes del cambio
 Cuando abre su personaje
 Entonces el rango se recalcula con PAR-74 desde sus puntajes, sin error
 Y la carga inicial sugerida de un ejercicio nuevo no cambia (sigue con PAR-49)
+
+### REQ-F7-16 · XP de la sesión a la vista · Should
+
+CUANDO la persona termina una sesión, EL SISTEMA DEBE mostrar en el resumen de cierre la XP que sumó al terminarla (la de la sesión y la de sus bloques, PAR-80, ya con los topes de REQ-F7-03), su nivel y una barra con la XP que falta para el siguiente. SI la sesión sumó 0 o menos de lo bruto por PAR-06 o PAR-07, ENTONCES EL SISTEMA DEBE decir el motivo en una frase sin culpa ni urgencia (P4).
+
+#### TST-F7-046 · feliz
+Dado una persona en el nivel 3 con 500 XP
+Cuando termina una sesión de fuerza completa con todo el calentamiento marcado
+Entonces el resumen dice "+120 XP", "Nivel 3" y una barra con "Te faltan 130 XP para el nivel 4"
+
+#### TST-F7-047 · negativo
+Dado una persona que ya terminó hoy una sesión de fuerza completa
+Cuando termina otra sesión de fuerza el mismo día
+Entonces el resumen dice "+0 XP" y que hoy ya sumó su sesión de fuerza
+Y no hay texto de culpa ni de urgencia
 
 ## Decisiones para Mauro
 

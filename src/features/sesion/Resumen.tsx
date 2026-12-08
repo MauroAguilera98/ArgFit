@@ -1,10 +1,11 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · REQ-F7-16 · TST-F7-046 · TST-F7-047 · TASK-F8-04
 // REQ-F5-09 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-046 · TST-F5-047 · TST-F5-048 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08
 // Terminar la sesión (DES-F5-02): resumen con series hechas sobre planificadas, ejercicios cortados por dolor y la próxima
 // carga de cada ejercicio con su explicación. Completa si se hicieron todas las series planificadas (PAR-02).
 import { Link } from "wouter";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import { type EjercicioPlanificado, posicionYNumero, type Serie } from "../../domain/tipos";
+import type { XpDeCierre } from "../../domain/xp";
 import { Ventana } from "../../ui/Ventana";
 
 export type ResumenSesion = {
@@ -38,7 +39,44 @@ export type DatosResumen = ResumenSesion & {
   cuenta: "series" | "ejercicios";
   nombres: Readonly<Record<string, string>>;
   proximas: readonly ProximaCarga[];
+  /** XP que sumó terminar la sesión, con el nivel (REQ-F7-16). Sin ella (falló el cálculo) el resumen se muestra igual. */
+  xp?: XpDeCierre;
 };
+
+/** Por qué la sesión sumó 0 o menos de lo bruto (PAR-06, PAR-07): una frase sin culpa ni urgencia (P4). */
+export const MOTIVO_XP: Readonly<Record<NonNullable<XpDeCierre["motivo"]>, string>> = {
+  "otra-fuerza": "Hoy ya sumaste tu sesión de fuerza.",
+  "tope-diario": "Llegaste al tope de XP de hoy.",
+};
+
+/** XP de la sesión, nivel y lo que falta para el siguiente (DES-F8-03). En el nivel máximo no hay barra. */
+function XpDeLaSesion({ xp }: { xp: XpDeCierre }) {
+  const siguiente = xp.nivel + 1;
+  return (
+    <section className="tarjeta resumen-cierre-estado" aria-labelledby="titulo-xp-sesion">
+      <h2 id="titulo-xp-sesion" className="resumen-cierre-texto">
+        +{xp.ganada} XP
+      </h2>
+      {xp.motivo !== undefined && <p>{MOTIVO_XP[xp.motivo]}</p>}
+      <p className="resumen-cierre-texto">Nivel {xp.nivel}</p>
+      {xp.xpParaSiguiente > 0 ? (
+        <>
+          <progress
+            className="barra-nivel"
+            max={xp.xpEnNivel + xp.xpParaSiguiente}
+            value={xp.xpEnNivel}
+            aria-label={`Progreso al nivel ${siguiente}`}
+          />
+          <p>
+            Te faltan {xp.xpParaSiguiente} XP para el nivel {siguiente}.
+          </p>
+        </>
+      ) : (
+        <p>Llegaste al nivel máximo.</p>
+      )}
+    </section>
+  );
+}
 
 export function Resumen({ datos }: { datos: DatosResumen }) {
   const unidad = datos.cuenta === "series" ? "series" : "ejercicios";
@@ -73,6 +111,7 @@ export function Resumen({ datos }: { datos: DatosResumen }) {
             />
           </div>
         </section>
+        {datos.xp !== undefined && <XpDeLaSesion xp={datos.xp} />}
         {datos.cortados.length > 0 && (
           <section className="tarjeta" aria-labelledby="titulo-cortados">
             <h2 id="titulo-cortados">Ejercicios cortados por dolor</h2>
