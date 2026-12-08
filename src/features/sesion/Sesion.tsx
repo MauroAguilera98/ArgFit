@@ -1,11 +1,12 @@
-// REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05
+// REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
+import { ejerciciosConAproximacion, seriesDeAproximacion } from "../../domain/aproximacion";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import type { ReaccionDolor } from "../../domain/progresion/dolor";
-import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
+import { admiteAproximacion, MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import {
   type Centesimas,
   type Ejercicio,
@@ -18,6 +19,7 @@ import {
 } from "../../domain/tipos";
 import { mostrarCarga } from "../../domain/unidades";
 import { boton, lista, pantalla } from "../estilos";
+import { Aproximacion } from "./Aproximacion";
 import { Descanso } from "./Descanso";
 import { CorteDolor, type ResultadoZona } from "./Dolor";
 import { AvisoOtraPestana, type PasoLista } from "./Movilidad";
@@ -36,6 +38,8 @@ export type FichaSesion = {
   descansoSeg: number;
   modo: ModoCarga;
   paso: Centesimas;
+  /** Carga mínima del equipo con el ajuste de la persona (centésimas de kg); sin ella, la de la ficha del ejercicio. */
+  cargaMinima?: Centesimas;
   sugerencia: Sugerencia;
   /** Último RIR registrado en este ejercicio, o `null` si es la primera vez. */
   rirPrevio: number | null;
@@ -56,6 +60,8 @@ export type DatosSesion = {
   modoPrudente?: boolean;
   /** Nivel que eligió la persona, para la marca de nivel de la alternativa cuando se corta por dolor (D76). */
   experiencia?: string;
+  /** La preferencia de series de aproximación del perfil (REQ-F1-16); solo vale con nivel intermedio o avanzado. */
+  seriesAproximacion?: boolean;
 };
 
 export type ServiciosSesion = {
@@ -229,6 +235,14 @@ export function Sesion({ datos, servicios }: Props) {
   const estados = fichas.map((f) => estadoDe(f, series));
   const seriesTotal = fichas.reduce((a, f) => a + f.series, 0);
   const seriesHechas = estados.reduce((a, e) => a + e.hechas, 0);
+  // REQ-F5-23: con la preferencia en sí y nivel intermedio o avanzado, el primer ejercicio en kg de cada patrón.
+  // Después de un corte por dolor no se proponen más en la sesión: un reemplazo puede cambiar de patrón.
+  const conAproximacion =
+    datos.seriesAproximacion === true && admiteAproximacion(datos.experiencia ?? "") && !series.some(hayCorteDolor)
+      ? ejerciciosConAproximacion(
+          fichas.map((f) => ({ posicion: f.posicion, patron: f.ejercicio.patron, modo: f.modo })),
+        )
+      : new Set<number>();
 
   return (
     <main style={pantalla}>
@@ -337,18 +351,32 @@ export function Sesion({ datos, servicios }: Props) {
               />
             ) : siguiente <= f.series ? (
               duena && (
-                <SerieForm
-                  key={`${f.ejercicio.id}-${siguiente}`}
-                  etiqueta={`Serie ${siguiente} de ${f.series}`}
-                  modo={f.modo}
-                  unidad={unidad}
-                  paso={f.paso}
-                  inicial={valoresIniciales(f, propias[propias.length - 1], unidad)}
-                  referencia={f.sugerencia.datos.referencia}
-                  estricto={f.sugerencia.datos.estricto}
-                  soloLectura={!duena}
-                  alConfirmar={(v, extra) => confirmar(f, siguiente, v, extra)}
-                />
+                <>
+                  {/* Solo texto, antes de la primera serie de trabajo de ese puesto: no se registra (DES-F5-05). Con una serie de
+                      trabajo en el puesto, aunque sea de un ejercicio reemplazado por dolor, ya no se propone. */}
+                  {conAproximacion.has(f.posicion) && delPuesto.length === 0 && f.sugerencia.carga !== null && (
+                    <Aproximacion
+                      series={seriesDeAproximacion(
+                        f.sugerencia.carga,
+                        f.cargaMinima ?? f.ejercicio.cargaMinima,
+                        f.paso,
+                      )}
+                      unidad={unidad}
+                    />
+                  )}
+                  <SerieForm
+                    key={`${f.ejercicio.id}-${siguiente}`}
+                    etiqueta={`Serie ${siguiente} de ${f.series}`}
+                    modo={f.modo}
+                    unidad={unidad}
+                    paso={f.paso}
+                    inicial={valoresIniciales(f, propias[propias.length - 1], unidad)}
+                    referencia={f.sugerencia.datos.referencia}
+                    estricto={f.sugerencia.datos.estricto}
+                    soloLectura={!duena}
+                    alConfirmar={(v, extra) => confirmar(f, siguiente, v, extra)}
+                  />
+                </>
               )
             ) : (
               <p>Ejercicio hecho.</p>

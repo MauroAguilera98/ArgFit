@@ -1,4 +1,4 @@
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -8,6 +8,7 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { RutinaPropiaRuta, TEXTO_RUTINA_ELIMINADA } from "../../app/rutasPlan";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
+import { HUECOS } from "../../catalogo/plantillas";
 import { abrirBaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
 import type { EstadoInicio } from "../../data/inicio";
 import { eliminarRutina, guardarRutina, leerRutinaVigente } from "../../data/rutinas";
@@ -52,8 +53,9 @@ const dia = (nombre: string, ids: string[] = []): DiaRutina => ({ nombre, ejerci
 const FUERZA = BIBLIOTECA.filter((e) => e.tipo === "fuerza").map((e) => e.id);
 const perfil = {
   lugar: "gimnasio" as const,
-  equipo: [],
+  equipo: [] as string[],
   experiencia: "intermedio" as const,
+  diasPorSemana: 3,
   minutosPorSesion: 120,
   zonasSensibles: ["ninguna"],
 };
@@ -66,12 +68,15 @@ type Opciones = {
   alEmpezar?: () => void;
   alDesbloquear?: () => void;
   propios?: EjercicioPropio[];
+  perfil?: Parameters<typeof RutinaPropia>[0]["perfil"];
+  azar?: () => number;
 };
 const montar = (o: Opciones = {}) =>
   render(
     <Router hook={memoryLocation({ path: "/plan/rutina" }).hook}>
       <RutinaPropia
-        perfil={perfil}
+        perfil={o.perfil ?? perfil}
+        {...(o.azar === undefined ? {} : { azar: o.azar })}
         bloqueados={o.bloqueados ?? []}
         confirmaciones={[]}
         propios={o.propios ?? []}
@@ -105,8 +110,14 @@ describe("crear desde una división o en blanco (REQ-F4-20)", () => {
 
   it("TST-F4-056 las 4 opciones son las divisiones de PAR-58 y 'En blanco' crea 1 día", () => {
     montar();
-    const opciones = within(screen.getByRole("group", { name: "¿Cómo querés empezar?" })).getAllByRole("button");
+    // "Armar al azar" (REQ-F4-27) va en el mismo grupo, aparte de las divisiones.
+    const grupo = screen.getByRole("group", { name: "¿Cómo querés empezar?" });
+    const opciones = within(grupo)
+      .getAllByRole("button")
+      .filter((b) => b.textContent !== "Armar al azar");
     expect(opciones).toHaveLength(DIVISIONES.length);
+    expect(opciones.map((o) => o.textContent)).toEqual(DIVISIONES.map((d) => d.nombre));
+    expect(within(grupo).getAllByRole("button")).toHaveLength(DIVISIONES.length + 1);
     elegir("En blanco");
     expect(secciones()).toHaveLength(1);
   });
@@ -923,9 +934,9 @@ describe("editar una rutina que otra pestaña eliminó (REQ-F4-25)", () => {
     edad: 30,
     objetivo: "fuerza",
     sexo: "hombre",
-    diasPorSemana: 3,
     trabajoSentado: false,
     unidades: "kg",
+    // `perfil` ya trae `diasPorSemana: 3`.
     ...perfil,
     equipo: [],
     zonasSensibles: ["ninguna"],
@@ -1133,5 +1144,213 @@ describe("marca de nivel en el creador (REQ-F2-03, D76)", () => {
     const nota = screen.getAllByRole("note").find((n) => /Alternativa sugerida/.test(n.textContent ?? ""));
     if (nota === undefined) throw new Error("falta la alternativa sugerida");
     expect(within(nota).getByText("Intermedio")).toHaveClass("marca-nivel", "marca-nivel-amarillo");
+  });
+});
+
+describe("rutina al azar (REQ-F4-27)", () => {
+  const perfil093 = {
+    ...perfil,
+    experiencia: "intermedio" as const,
+    diasPorSemana: 4,
+    minutosPorSesion: 45,
+    zonasSensibles: ["lumbar"],
+  };
+  /** Secuencia fija de tiradas, de 0 inclusive a 1 exclusive. */
+  const secuencia = () => {
+    let i = 0;
+    return () => {
+      i += 1;
+      return (((i * 0.618034) % 1) + 1) % 1;
+    };
+  };
+  const armarAlAzar = () => fireEvent.click(screen.getByRole("button", { name: "Armar al azar" }));
+  const idsDeLaPantalla = () =>
+    secciones().flatMap((s) =>
+      filas(s).map((f) => idDe(f.querySelector(".creador-ejercicio-nombre strong")?.textContent ?? "")),
+    );
+
+  it("TST-F4-093 gimnasio, intermedio, 4 días, 45 min y lumbar: 'Armar al azar' llena 4 días con ejercicios, sin carga alta lumbar, y no guarda nada", () => {
+    const alGuardar = vi.fn();
+    montar({ perfil: perfil093, azar: secuencia(), alGuardar });
+    expect(
+      screen.getByText(
+        "Se arma con tus días, tu nivel, tu equipo y tus zonas declaradas. Podés cambiar lo que quieras antes de guardar.",
+      ),
+    ).toBeInTheDocument();
+    armarAlAzar();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(secciones()).toHaveLength(4);
+    for (const s of secciones()) expect(filas(s).length).toBeGreaterThan(0);
+    for (const id of idsDeLaPantalla())
+      expect(BIBLIOTECA.find((e) => e.id === id)?.cargaAltaPara).not.toContain("lumbar");
+    expect(screen.getByText("Rutina al azar armada: 4 días.").closest('[role="status"]')).not.toBeNull();
+    expect(screen.getByLabelText("Nombre de la rutina")).toHaveValue("Rutina al azar");
+    // La división queda sin marcar.
+    for (const d of DIVISIONES)
+      expect(screen.getByRole("button", { name: new RegExp(`^${d.nombre}`) })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText(/A tu semana le falta/)).toBeNull();
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F4-093 'Guardar rutina' guarda la rutina al azar tal como se ve", async () => {
+    const alGuardar = vi.fn().mockResolvedValue(undefined);
+    montar({ perfil: perfil093, azar: secuencia(), alGuardar });
+    armarAlAzar();
+    const enPantalla = idsDeLaPantalla();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
+    const guardada = alGuardar.mock.calls[0]?.[0] as { nombre: string; dias: DiaRutina[] };
+    expect(guardada.nombre).toBe("Rutina al azar");
+    expect(guardada.dias).toHaveLength(4);
+    expect(guardada.dias.flatMap((d) => d.ejercicios.map((e) => e.ejercicioId))).toEqual(enPantalla);
+  });
+
+  it("TST-F4-093 un nombre ya escrito no se pisa", () => {
+    montar({ perfil: perfil093, azar: secuencia() });
+    fireEvent.change(screen.getByLabelText("Nombre de la rutina"), { target: { value: "Mi semana" } });
+    armarAlAzar();
+    expect(screen.getByLabelText("Nombre de la rutina")).toHaveValue("Mi semana");
+  });
+
+  it("TST-F4-095 con 2 ejercicios cargados avisa que se reemplazan 2 y pide confirmar; si cancela, todo sigue igual", () => {
+    montar({ perfil: perfil093, azar: secuencia() });
+    elegir("En blanco");
+    abrirPanel(1);
+    anadir("Sentadilla goblet con mancuerna");
+    anadir("Sentadilla trasera con barra");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+    const antes = idsDeLaPantalla();
+    expect(antes).toHaveLength(2);
+
+    armarAlAzar();
+    const aviso = screen.getByRole("alertdialog", { name: "Reemplazar la rutina" });
+    expect(aviso).toHaveTextContent("Se reemplazan 2 ejercicios de la rutina que estás armando.");
+    fireEvent.click(within(aviso).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(secciones()).toHaveLength(1);
+    expect(idsDeLaPantalla()).toEqual(antes);
+    expect(screen.queryByText(/Rutina al azar armada/)).toBeNull();
+
+    armarAlAzar();
+    fireEvent.click(
+      within(screen.getByRole("alertdialog", { name: "Reemplazar la rutina" })).getByRole("button", {
+        name: "Reemplazar y armar",
+      }),
+    );
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(secciones()).toHaveLength(4);
+    expect(screen.getByText("Rutina al azar armada: 4 días.")).toBeInTheDocument();
+  });
+
+  it("TST-F4-096 un día sin ningún candidato queda a la vista y vacío, el anuncio lo dice y la rutina no se guarda", () => {
+    const alGuardar = vi.fn();
+    montar({
+      perfil: {
+        ...perfil,
+        lugar: "casa" as const,
+        equipo: ["barra de dominadas"],
+        experiencia: "principiante" as const,
+        diasPorSemana: 5,
+      },
+      bloqueados: ["EJ-038", "EJ-029"],
+      azar: secuencia(),
+      alGuardar,
+    });
+    armarAlAzar();
+    expect(secciones()).toHaveLength(5);
+    const vacios = secciones().filter((s) => filas(s).length === 0).length;
+    expect(vacios).toBeGreaterThan(0);
+    expect(
+      screen
+        .getByText(/sin ejercicios posibles con tu equipo, tu nivel, tus zonas declaradas y tus bloqueos/)
+        .closest('[role="status"]'),
+    ).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F4-096 un lugar obligatorio sin candidatos en un día con otros ejercicios se nombra debajo del anuncio", () => {
+    montar({
+      perfil: { ...perfil093, diasPorSemana: 6 },
+      bloqueados: [...HUECOS.PIE_B.candidatos],
+      azar: secuencia(),
+    });
+    armarAlAzar();
+    expect(secciones()).toHaveLength(6);
+    for (const id of idsDeLaPantalla()) expect(HUECOS.PIE_B.candidatos).not.toContain(id);
+    expect(screen.getByText("Piernas B: Piernas principal B").closest('[role="status"]')).not.toBeNull();
+  });
+
+  it("TST-F4-096 con los días del perfil sin responder (0) o importados fuera de rango (7), arma 3 días en vez de no hacer nada", () => {
+    for (const diasPorSemana of [0, 7]) {
+      const { unmount } = montar({ perfil: { ...perfil093, diasPorSemana }, azar: secuencia() });
+      armarAlAzar();
+      expect(secciones()).toHaveLength(3);
+      expect(screen.getByText("Rutina al azar armada: 3 días.")).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("TST-F4-095 pedirla con otro aviso abierto (cambio de división) deja un solo aviso, y elegir una división cierra el de reemplazo", () => {
+    montar({ perfil: perfil093, azar: secuencia() });
+    armarAlAzar();
+    fireEvent.click(screen.getByRole("button", { name: /^Empuje, tirón y pierna/ }));
+    expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toBeInTheDocument();
+    armarAlAzar();
+    expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
+    expect(screen.getByRole("alertdialog", { name: "Reemplazar la rutina" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Empuje, tirón y pierna/ }));
+    expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
+    expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toBeInTheDocument();
+  });
+
+  it("TST-F4-095 volver a pedirla con ejercicios cargados pregunta de nuevo con todos los de la rutina y arma otra", () => {
+    montar({ perfil: perfil093, azar: secuencia() });
+    armarAlAzar();
+    const total = idsDeLaPantalla().length;
+    armarAlAzar();
+    const aviso = screen.getByRole("alertdialog", { name: "Reemplazar la rutina" });
+    expect(aviso).toHaveTextContent(`Se reemplazan ${total} ejercicios`);
+    fireEvent.click(within(aviso).getByRole("button", { name: "Reemplazar y armar" }));
+    expect(secciones()).toHaveLength(4);
+    for (const s of secciones()) expect(filas(s).length).toBeGreaterThan(0);
+  });
+
+  it("TST-F4-095 si la cuenta cambió antes de confirmar, el aviso se cierra y al volver a pedirla cuenta los de ahora", () => {
+    montar({ perfil: perfil093, azar: secuencia() });
+    elegir("En blanco");
+    abrirPanel(1);
+    anadir("Sentadilla goblet con mancuerna");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+    armarAlAzar();
+    expect(screen.getByRole("alertdialog", { name: "Reemplazar la rutina" })).toHaveTextContent(
+      "Se reemplaza 1 ejercicio de la rutina que estás armando.",
+    );
+    abrirPanel(1);
+    anadir("Sentadilla trasera con barra");
+    expect(screen.queryByRole("alertdialog", { name: "Reemplazar la rutina" })).toBeNull();
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+    armarAlAzar();
+    expect(screen.getByRole("alertdialog", { name: "Reemplazar la rutina" })).toHaveTextContent(
+      "Se reemplazan 2 ejercicios",
+    );
+  });
+
+  it("TST-F4-093 al editar una rutina guardada no aparece 'Armar al azar'", () => {
+    montar({ inicial: { nombre: "R", dias: [dia("A", ["EJ-001"])] } });
+    expect(screen.queryByRole("button", { name: "Armar al azar" })).toBeNull();
+  });
+
+  it("TST-F4-093 el botón 'Armar al azar' mide al menos 44 px de alto", () => {
+    const hoja = document.createElement("style");
+    hoja.textContent = css;
+    document.head.appendChild(hoja);
+    try {
+      montar();
+      const boton = screen.getByRole("button", { name: "Armar al azar" });
+      expect(Number.parseFloat(getComputedStyle(boton).minHeight)).toBeGreaterThanOrEqual(44);
+    } finally {
+      hoja.remove();
+    }
   });
 });
