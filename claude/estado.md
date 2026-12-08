@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-08: lotes 82 y 83 (D123): "Exportar a planilla" en Mis datos (CSV con punto y coma y coma decimal, rango, dolor opcional y apagado, celdas sin fórmulas; TASK-F9-08 crítica, **para revisar**) y rutinas como texto en Mis rutinas: "Exportar" en cada rutina y "Importar rutina" con revisión que explica el motivo y pregunta "Cambiar por <alternativa>" o "Dejar el original" (TASK-F4-23 crítica, **para revisar**). `[SUPUESTO]` para Mauro: solo series de fuerza en la planilla; un pausado por dolor sin alternativa se quita de entrada; los ejercicios propios no viajan; la alternativa es la primera del creador; el aviso de desbloqueo va debajo de "Dejar el original", sin ventana aparte.
 - 2026-12-08: lote 81 (D122, ideas de otra app de gimnasio): "¿Qué discos pongo?" en la serie con barra, "Mi barra y mis discos" en Preferencias (`perfil.barraDiscos` opcional, sin migración; TASK-F1-11 crítica, **para revisar**) y tocar un día del mapa de constancia para ver sus sesiones. `[SUPUESTO]` para Mauro: barra y discos por defecto (kg: 20 y 25 a 1,25; lb: 45 y 45 a 2,5), carga con barra = total, lo más cercano sin pasarse, una sola elección de barra y discos por perfil (al cambiar de unidad se usan los por defecto), detalle del día sin XP.
 - 2026-12-08: lote 79 (D120): semana de descarga opcional (PAR-78), **para revisar** (crítica: progresión de carga).
 
