@@ -1,4 +1,4 @@
-// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-069 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10
+// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10
 import { describe, expect, it } from "vitest";
 import { AVISO_VERSION } from "../catalogo/aviso";
 import {
@@ -218,7 +218,7 @@ describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, R
     }
   });
 
-  it("TST-F1-067 TST-F1-069 horario: una hora de 00:00 a 23:59 o vacío (Saltear) es válido", () => {
+  it("TST-F1-067 TST-F1-070 horario: una hora de 00:00 a 23:59 o vacío (Saltear) es válido", () => {
     for (const valor of ["", "00:00", "07:05", "18:30", "23:59"])
       expect(validarRespuesta({ campo: "horario", valor }), valor).toBeNull();
   });

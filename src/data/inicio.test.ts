@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-005 · TST-F1-010 · TST-F1-011 · TST-F1-017 · TST-F1-019 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-069 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TST-F1-056 · TASK-F1-07
+// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-005 · TST-F1-010 · TST-F1-011 · TST-F1-017 · TST-F1-019 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TST-F1-056 · TASK-F1-07
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { modoPrudenteActivo } from "../domain/progresion/zonas";
@@ -220,7 +220,7 @@ describe("condiciones y horario guardados (REQ-F1-18, REQ-F1-19)", () => {
     await guardarEdad(db, gen, 30, 6_000);
   };
 
-  it("TST-F1-062 TST-F1-069 un perfil nuevo nace sin condiciones respondidas y sin horario", async () => {
+  it("TST-F1-062 TST-F1-070 un perfil nuevo nace sin condiciones respondidas y sin horario", async () => {
     await conPerfil();
     const p = (await leerEstadoInicio(db)).perfil;
     expect(p?.condiciones).toEqual([]);
@@ -246,7 +246,7 @@ describe("condiciones y horario guardados (REQ-F1-18, REQ-F1-19)", () => {
     expect((await leerEstadoInicio(db)).respondidas).not.toContain("condiciones");
   });
 
-  it("TST-F1-067 TST-F1-069 el horario se guarda como 'HH:MM', 'Saltear' guarda vacío y lo da por respondido, y se puede quitar", async () => {
+  it("TST-F1-067 TST-F1-070 el horario se guarda como 'HH:MM', 'Saltear' guarda vacío y lo da por respondido, y se puede quitar", async () => {
     await conPerfil();
     await responderPerfil(db, gen, { campo: "horario", valor: "18:30" });
     expect((await leerEstadoInicio(db)).perfil?.horaEntrenamiento).toBe("18:30");

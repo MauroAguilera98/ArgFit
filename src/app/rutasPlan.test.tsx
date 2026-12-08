@@ -1,4 +1,4 @@
-// REQ-F4-08 · REQ-F4-23 · TST-F4-020 · TASK-F4-03 · REQ-F1-19 · TST-F1-067 · TST-F1-069 · TASK-F1-10
+// REQ-F4-08 · REQ-F4-23 · TST-F4-020 · TASK-F4-03 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10
 // @vitest-environment jsdom
 // Los servicios reales del plan (glue), sin mocks, sobre una base aislada: aceptar una propuesta hace regir la rutina nueva.
 import "fake-indexeddb/auto";
@@ -104,7 +104,7 @@ describe("'Tu horario' junto a la sesión de hoy (REQ-F1-19)", () => {
     expect(screen.getAllByText(/Tu horario/)).toHaveLength(1);
   });
 
-  it("TST-F1-069 sin horario (salteado o quitado desde Preferencias), Tu plan no muestra ningún horario", async () => {
+  it("TST-F1-070 sin horario (salteado o quitado desde Preferencias), Tu plan no muestra ningún horario", async () => {
     await conSesionHoy();
     const { hoy, unmount } = await verPlan("18:30");
     expect(hoy).toHaveTextContent("Tu horario");

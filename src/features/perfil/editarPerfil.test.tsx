@@ -1,4 +1,4 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-069 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -285,7 +285,7 @@ describe("horario y condiciones en Preferencias (REQ-F1-18, REQ-F1-19)", () => {
     return s;
   };
 
-  it("TST-F1-069 la fila 'Horario de entrenamiento' muestra el horario y se cambia con el campo de hora", async () => {
+  it("TST-F1-070 la fila 'Horario de entrenamiento' muestra el horario y se cambia con el campo de hora", async () => {
     const s = ver({ horaEntrenamiento: "07:00" });
     expect(fila(/Horario de entrenamiento:/)).toHaveTextContent("07:00");
     cambiar("horario de entrenamiento");
@@ -297,7 +297,7 @@ describe("horario y condiciones en Preferencias (REQ-F1-18, REQ-F1-19)", () => {
     await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "horario", valor: "18:30" }));
   });
 
-  it("TST-F1-069 'Quitar horario' guarda sin horario; sin horario guardado no se ofrece", async () => {
+  it("TST-F1-070 'Quitar horario' guarda sin horario; sin horario guardado no se ofrece", async () => {
     const s = ver({ horaEntrenamiento: "18:30" });
     cambiar("horario de entrenamiento");
     fireEvent.click(screen.getByRole("button", { name: "Quitar horario" }));
