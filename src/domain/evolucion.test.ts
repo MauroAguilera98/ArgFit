@@ -1,3 +1,4 @@
+// REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01
 // REQ-F7-14 · TST-F7-036 · TASK-F7-02
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // REQ-F10-10 · TST-F10-019 · TST-F10-020 · TASK-F10-09
@@ -13,6 +14,7 @@ import {
   lineasRangoDe,
   NOTA_1RM,
   periodo,
+  resumenCarga,
   resumenPeriodo,
   serieAtributo,
   serieEjercicio,
@@ -169,6 +171,45 @@ describe("carga por ejercicio (REQ-F10-03)", () => {
     const r = serieEjercicio(series, "EJ-001", "kg", "todo", HOY);
     expect(r.tipo).toBe("segundos");
     expect(r.puntos.map((p) => p.valor)).toEqual([55]);
+  });
+});
+
+describe("texto de la carga por ejercicio (REQ-F10-03, DES-F10-01)", () => {
+  const punto = (valor: number, n: number) => ({ fecha: sumarDias("2026-11-01", n), valor, etiqueta: "" });
+  const sr = (tipo: "1rm" | "reps" | "segundos", unidad: "kg" | "lb", valores: number[]) => ({
+    tipo,
+    unidad,
+    puntos: valores.map(punto),
+    nota: null,
+  });
+
+  it("TST-F10-005 con varias sesiones dice el progreso y la mejor marca, que no es la última", () => {
+    const t = resumenCarga(sr("1rm", "kg", [8_000, 9_500, 9_250]));
+    expect(t).toBe("De 80 a 92,5 kg en 3 sesiones. Mejor marca: 95 kg.");
+  });
+
+  it("TST-F10-005 en lb usa la unidad del gráfico", () => {
+    expect(resumenCarga(sr("1rm", "lb", [17_600, 20_300]))).toBe("De 176 a 203 lb en 2 sesiones. Mejor marca: 203 lb.");
+  });
+
+  it("TST-F10-005 con una sola sesión dice el valor sin progreso", () => {
+    expect(resumenCarga(sr("1rm", "kg", [8_000]))).toBe("1 sesión: 80 kg.");
+  });
+
+  it("TST-F10-006 con repeticiones máximas lo dice en repeticiones", () => {
+    expect(resumenCarga(sr("reps", "kg", [8, 12, 10]))).toBe(
+      "De 8 a 10 repeticiones en 3 sesiones. Mejor marca: 12 repeticiones.",
+    );
+    expect(resumenCarga(sr("reps", "kg", [1]))).toBe("1 sesión: 1 repetición.");
+  });
+
+  it("TST-F10-005 con tiempos lo dice en segundos", () => {
+    expect(resumenCarga(sr("segundos", "kg", [30, 45, 40, 45]))).toBe("De 30 a 45 s en 4 sesiones. Mejor marca: 45 s.");
+  });
+
+  it("TST-F10-005 sin puntos devuelve vacío y nunca repite la medida del título", () => {
+    expect(resumenCarga(sr("1rm", "kg", []))).toBe("");
+    expect(resumenCarga(sr("1rm", "kg", [8_000, 9_000]))).not.toMatch(/1rm|estimado/i);
   });
 });
 

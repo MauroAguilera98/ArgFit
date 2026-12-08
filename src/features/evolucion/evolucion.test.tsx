@@ -1,3 +1,4 @@
+// REQ-F10-03 · TST-F10-005 · TASK-F10-11 · DES-F10-01
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · TASK-D4-51 · REQ-F8-10 · TST-F8-024 · TASK-D4-53 · DES-D4-36
 // REQ-F10-11 · TST-F10-024 · TASK-F10-05
 // REQ-F10-08 · REQ-F10-10 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09
@@ -14,6 +15,7 @@ import { estadoSemana, type HechosSemana } from "../../domain/semana";
 import { sumarDias } from "../../domain/tiempo";
 import type { Pausa, Plan, Serie, Sesion, VersionRutina } from "../../domain/tipos";
 import { Semana } from "../misiones/Semana";
+import { Evolucion } from "./Evolucion";
 import { type DatosResumen, ResumenEvolucion } from "./ResumenEvolucion";
 
 afterEach(() => {
@@ -435,5 +437,35 @@ describe("la semana y la racha en Evolución (REQ-F8-10, DES-D4-36)", () => {
     verConSemana(base());
     expect(screen.getByRole("heading", { name: "Tu semana" })).toBeInTheDocument();
     expect(screen.getByText(/Todavía no entrenaste/)).toBeInTheDocument();
+  });
+});
+
+describe("texto de la carga por ejercicio en Evolución (REQ-F10-03, DES-F10-01)", () => {
+  it("TST-F10-005 bajo el título dice el progreso y la mejor marca, y no repite el nombre del ejercicio", () => {
+    const dias = ["2026-11-02", "2026-11-09", "2026-11-16"];
+    const cargas = [6_000, 8_000, 7_000];
+    const series = dias.map((d, i) => serie(`c${i}`, d, BANCA, 1, { carga: cargas[i] ?? 0, reps: 1 }));
+    render(
+      <Router hook={memoryLocation({ path: "/evolucion" }).hook}>
+        <Evolucion
+          datos={{
+            puntajes: [],
+            tests: [],
+            series,
+            hechos: { sesiones: [], series: [], misiones: [], planes: [], pausas: [], maxAhora: 0 },
+            propios: [],
+            unidad: "kg",
+            ahora: HOY,
+          }}
+        />
+      </Router>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Carga por ejercicio" }));
+    const seccion = screen.getByRole("region", { name: "Carga por ejercicio" });
+    const resumen = within(seccion).getByText(/^De .* en 3 sesiones\. Mejor marca: /);
+    expect(resumen.tagName).toBe("P");
+    expect(resumen.textContent).not.toContain("Press banca");
+    expect(resumen.textContent).not.toMatch(/1rm|estimado/i);
+    expect(within(seccion).getByText(/Press banca con barra: 1RM estimado en kg/)).toBeInTheDocument();
   });
 });

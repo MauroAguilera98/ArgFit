@@ -1,3 +1,4 @@
+// REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01
 // REQ-F9-13 · TST-F9-034 · TASK-F9-08 · REQ-F10-11 · TST-F10-032 · TASK-D4-48
 // REQ-F10-08 · REQ-F10-10 · TST-F10-031 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09 · DES-F10-03
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07
@@ -135,6 +136,26 @@ const texto = (centesimas: number): string => {
   const resto = centesimas % 100;
   return resto === 0 ? String(entero) : `${entero},${String(resto).padStart(2, "0").replace(/0$/, "")}`;
 };
+
+/**
+ * Texto bajo el título de la carga por ejercicio (DES-F10-01): el progreso del período y la mejor marca, con la medida del
+ * gráfico. No lleva el nombre del ejercicio ni "1RM": eso ya lo dice el título. Sin puntos, vacío.
+ */
+export function resumenCarga(s: SerieEjercicio): string {
+  const v = s.puntos.map((p) => p.valor);
+  const primero = v[0];
+  const ultimo = v[v.length - 1];
+  if (primero === undefined || ultimo === undefined) return "";
+  const mejor = Math.max(...v);
+  const num = (x: number) => (s.tipo === "1rm" ? texto(x) : String(x));
+  const con = (x: number) => {
+    if (s.tipo === "1rm") return `${texto(x)} ${s.unidad}`;
+    if (s.tipo === "segundos") return `${x} s`;
+    return x === 1 ? "1 repetición" : `${x} repeticiones`;
+  };
+  if (v.length === 1) return `1 sesión: ${con(primero)}.`;
+  return `De ${num(primero)} a ${con(ultimo)} en ${v.length} sesiones. Mejor marca: ${con(mejor)}.`;
+}
 
 /**
  * 1RM estimado de una serie (PAR-24): carga × (30 + reps) ÷ 30, entero hacia abajo, en centésimas de la unidad pedida;

@@ -1,3 +1,4 @@
+// REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01
 // REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07 · REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TASK-D4-48 · TASK-D4-53 · DES-D4-36
 // REQ-F10-07 · TST-F10-013 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-005 · TST-F10-007 · TASK-F10-01
@@ -10,6 +11,7 @@ import { nombreDe } from "../../catalogo/biblioteca";
 import {
   RANGOS_FECHAS,
   type RangoFechas,
+  resumenCarga,
   serieAtributo,
   serieEjercicio,
   testsPorMes,
@@ -248,7 +250,7 @@ export function Evolucion({ datos, semana = null }: Props) {
                     titulo={`${nombre}: ${medida}`}
                     tipo="linea"
                     puntos={s.puntos}
-                    resumen={`${nombre}: ${s.puntos.length} ${s.puntos.length === 1 ? "sesión" : "sesiones"}, ${medida.toLowerCase()}.`}
+                    resumen={resumenCarga(s)}
                     columnaValor={
                       s.tipo === "1rm" ? "1RM (centésimas)" : s.tipo === "reps" ? "Repeticiones" : "Segundos"
                     }
