@@ -119,7 +119,7 @@ describe("paso y carga mínima del equipo (REQ-F2-06)", () => {
 
 /** "Salto de peso" y "Peso más liviano" arrancan plegados (DES-D4-35): los abre para usar sus botones. */
 const abrirEquipo = () => {
-  for (const nombre of [/^salto de peso ·/i, /^peso más liviano ·/i]) {
+  for (const nombre of [/^salto de peso( ·|$)/i, /^peso más liviano( ·|$)/i]) {
     const b = screen.getByRole("button", { name: nombre });
     if (b.getAttribute("aria-expanded") !== "true") fireEvent.click(b);
   }
@@ -137,7 +137,9 @@ describe("tu equipo explicado en palabras simples (REQ-F2-06)", () => {
     );
     expect(screen.queryByRole("button", { name: "Subir el salto de peso" })).toBeNull();
     abrirEquipo();
+    // Abierto, el encabezado dice solo el nombre: el valor está en el campo.
     expect(encabezado).toHaveAttribute("aria-expanded", "true");
+    expect(encabezado).toHaveAccessibleName("Salto de peso");
     const salto = screen.getByLabelText("Salto de peso (kg)");
     const liviano = screen.getByLabelText("Peso más liviano (kg)");
     expect(salto).toHaveAccessibleDescription(/lo menos que podés sumar de una vez/i);
@@ -169,11 +171,11 @@ describe("tu equipo explicado en palabras simples (REQ-F2-06)", () => {
     expect(liviano).toHaveValue("0");
     fireEvent.change(liviano, { target: { value: "600" } });
     // Plegado y con un valor fuera de rango: al guardar se abre para mostrar el campo con el error.
-    fireEvent.click(screen.getByRole("button", { name: /^peso más liviano ·/i }));
-    expect(screen.getByRole("button", { name: /^peso más liviano ·/i })).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Peso más liviano" }));
+    expect(screen.getByRole("button", { name: "Peso más liviano · 600 kg" })).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(screen.getByRole("button", { name: "Guardar mi equipo" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("El peso más liviano va de 0 a 500 kg, de a 0,25.");
-    expect(screen.getByRole("button", { name: /^peso más liviano ·/i })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Peso más liviano" })).toHaveAttribute("aria-expanded", "true");
     expect(alGuardar).not.toHaveBeenCalled();
   });
 });

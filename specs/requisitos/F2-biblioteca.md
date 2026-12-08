@@ -313,7 +313,7 @@ Entonces el sistema lo rechaza y muestra el rango válido
 Dada la ficha del press banca en "Tu equipo"
 Cuando la persona la mira
 Entonces "Salto de peso" y "Peso más liviano" están plegados y su encabezado dice el valor en kg
-Y al abrirlos, cada campo dice qué es con un ejemplo, sin las palabras "aumento de peso" ni "carga mínima"
+Y al abrirlos, el encabezado dice solo el nombre y cada campo dice qué es con un ejemplo, sin las palabras "aumento de peso" ni "carga mínima"
 Y el "+" y el "−" del peso más liviano lo mueven de a un salto de peso
 
 #### TST-F2-041 · negativo

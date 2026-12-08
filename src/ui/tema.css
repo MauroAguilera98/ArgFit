@@ -3678,12 +3678,18 @@ summary.desplegable.pista {
 }
 
 .tu-equipo-guardar {
-  margin-top: 16px;
+  display: block;
+  margin: 16px auto 0;
+}
+
+.paso-equipo-fila input {
+  text-align: center;
 }
 
 .paso-equipo-fila {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--espacio-botones);
 }
 

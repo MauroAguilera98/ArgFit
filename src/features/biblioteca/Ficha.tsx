@@ -328,7 +328,14 @@ function PlegableEquipo({ nombre, valor, abierto, alternar, children }: PropsPle
           onClick={alternar}
         >
           <span>
-            {nombre} <span className="panel-atributo-estado">· {resumen}</span>
+            {/* Abierto, el valor ya está en el campo: el encabezado no lo repite (como "Días de tu rutina"). */}
+            {abierto ? (
+              nombre
+            ) : (
+              <>
+                {nombre} <span className="panel-atributo-estado">· {resumen}</span>
+              </>
+            )}
           </span>
           <IconoChevronAbajo />
         </button>
