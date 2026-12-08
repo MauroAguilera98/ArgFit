@@ -76,11 +76,19 @@ export function DiasRutina({ version, plan, guardarDias }: Props) {
           {version.dias.map((d, i) => (
             // La posición identifica la sesión: Sesión 1, 2… en el orden de la rutina.
             // biome-ignore lint/suspicious/noArrayIndexKey: sesiones ordenadas por posición
-            <li key={i} className="tarjeta">
-              <label style={{ display: "grid", gap: 4 }}>
-                Sesión {i + 1}: {d.nombre}
+            <li key={i} className="tarjeta dias-sesion">
+              <label className="dias-sesion-fila">
+                <span className="dias-sesion-numero" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <span className="dias-sesion-texto">
+                  <span className="dias-sesion-etiqueta">Sesión {i + 1}</span>
+                  <span className="dias-sesion-nombre">{d.nombre}</span>
+                </span>
                 <select
+                  className="dias-sesion-dia"
                   style={{ ...campo, width: "100%", minWidth: 0 }}
+                  aria-label={`Sesión ${i + 1}: ${d.nombre}`}
                   value={dias[i] ?? ""}
                   onChange={(ev) => {
                     const n = Number(ev.target.value);
