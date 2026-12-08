@@ -514,6 +514,19 @@ describe("semana de descarga: dos malas sesiones con una descarga en el medio (R
     const r = sugerirCarga(ejercicio, juntar(mala1, desc, mala2, lunes), contexto(), AHORA);
     expect(r.datos.referencia).toBe(bajada);
   });
+
+  it("TST-F6-064 mala, mala y la descarga ya bajada antes del lunes: la referencia semanal es la carga de la descarga, sin otra bajada", () => {
+    const mala1 = registrar("mala1", local(2026, 11, 18, 18), series(3, 80, 4));
+    const mala2 = registrar("mala2", local(2026, 11, 23, 18), series(3, 80, 4));
+    const desc = registrar("desc", local(2026, 11, 25, 18), series(2, 70, 8), { planificadas: 2, descarga: true });
+    // El lunes siguiente, buena sesión con la carga de la descarga.
+    const lunes = registrar("lunes", local(2026, 11, 30, 18), series(3, 70, 8));
+    const r = sugerirCarga(ejercicio, juntar(mala1, mala2, desc, lunes), contexto(), local(2026, 12, 2, 18));
+    // La semana se mide desde 70 kg (lo que se sugirió el lunes), no desde una segunda bajada sobre la descarga.
+    expect(r.datos.referencia).toBe(7000);
+    expect(r.regla).not.toBe("tope-semanal");
+    expect(r.carga ?? 0).toBeGreaterThanOrEqual(7000);
+  });
 });
 
 describe("semana de descarga: datos guardados", () => {

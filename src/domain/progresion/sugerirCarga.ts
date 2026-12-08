@@ -478,7 +478,7 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
     case "tope-semanal":
       return `${cargaTxt}bajamos al tope semanal (${pct(d.semana)} % sobre ${kgTexto(d.referencia ?? 0)} kg).`;
     case "bajada-mala-sesion":
-      return `${cargaTxt}−${d.porcentaje} % porque 2 sesiones seguidas no llegaron al mínimo del rango (${d.minimo} ${unidad}) o terminaron con RIR 0.`;
+      return `${cargaTxt}−${d.porcentaje} % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (${d.minimo} ${unidad}) o terminaron con RIR 0.`;
     case "bajada-pausa":
       return `${cargaTxt}−${d.porcentaje} % porque pasaron ${d.dias} días sin hacer este ejercicio${d.escalon ? " (un escalón menos porque entrenaste el mismo patrón en los últimos 13 días)" : ""}.`;
     case "bajada-desbloqueo":
