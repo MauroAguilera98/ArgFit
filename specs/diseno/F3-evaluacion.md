@@ -1,12 +1,12 @@
 ---
-version: 0.2.2
+version: 0.3.0
 ---
 
 # F3 · Evaluación inicial y re-test (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Es código crítico (`CLAUDE.md`): datos de salud y una prueba física (plancha y flexiones). Deriva de `specs/requisitos/F3-evaluacion.md`, PAR-21, PAR-24 a PAR-28 y PAR-39. Los datos van en D2 (`tests`, `puntajesMedidos`, `meta`); los puntajes, en D3 (DES-D3-02). Lote 3 de la Fase 3.
 
-Changelog: 0.2.2 (2026-12-08) D113: flexiones con aviso por hombro, codo o muñeca. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: flexiones salteadas por zona no dejan el test incompleto; parseo del peso. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-08) D119: el chequeo de postura tiene 3 pantallas. 0.2.2 (2026-12-08) D113: flexiones con aviso por hombro, codo o muñeca. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: flexiones salteadas por zona no dejan el test incompleto; parseo del peso. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F3-01 · Recorrido del test y guardado por medición
 
@@ -14,7 +14,7 @@ Cubre: REQ-F3-01, REQ-F3-02, REQ-F3-05, REQ-F3-07
 
 - Un test es una fila de `tests` (tipo `movilidad`, `postura`, `resistencia` o `fuerza`) con `completo` falso hasta la última medición. Cada medición confirmada se escribe al tocar "Seguir", en su propia transacción; si se cierra la app, al volver se retoma en la primera medición sin valor.
 - **Movilidad:** 10 pantallas (5 zonas × 2 lados), cada una con la foto guía, los criterios de 0 a 4 como 5 botones de 44 px y el texto fijo "Si duele, pará y marcá hasta donde llegaste". La zona = el lado peor (PAR-26).
-- **Postura:** 4 pantallas con foto guía y botones de 0 a 3 (PAR-27).
+- **Postura:** 3 pantallas (cabeza, hombros y zona lumbar; sin pelvis desde D119) con foto guía y botones de 0 a 3 (PAR-27).
 - **Saltear:** cada pantalla tiene "Saltear esta" y el recorrido tiene "Terminar después"; las mediciones salteadas quedan vacías. Las flexiones salteadas por el aviso de zona (DES-F3-02) quedan marcadas `salteadaPorZona` y no hacen incompleto el test: Resistencia usa solo la plancha. Fuera de eso, un test con alguna vacía queda incompleto: se guarda y se ve en el historial, pero `movilidad(tests)` y compañía usan el último **completo** (DES-D3-02). Sin test completo, F4 usa los valores neutros de REQ-F3-05 y lo dice en la plantilla.
 
 ## DES-F3-02 · Resistencia y marcas de fuerza

@@ -27,11 +27,11 @@ version: 0.1.96
 | `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.9.0 | aprobado |
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.5.0 | aprobado |
 | `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.5.0 | aprobado |
-| `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.2.2 | aprobado |
+| `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.3.0 | aprobado |
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.6.0 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.1.1 | aprobado |
-| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.34.1 | aprobado |
+| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.35.0 | aprobado |
 | `specs/tareas/00-lotes.md` | 4 Tareas | 0.69.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.5.0 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.7.1 | aprobado |
