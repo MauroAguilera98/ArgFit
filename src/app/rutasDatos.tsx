@@ -3,7 +3,6 @@
 // Desde TASK-F9-04 este archivo está en la fila de una TASK.
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo } from "react";
-import { Link } from "wouter";
 import { borrarTodo } from "../data/borrar";
 import { entornoDelNavegador } from "../data/candado";
 import type { ArgFitDb } from "../data/db";
@@ -73,33 +72,26 @@ export function MisDatosRuta({ base, inicial }: { base: Base; inicial?: "borrar"
     };
   }, [base]);
   return (
-    <>
-      <MisDatos
-        persistencia={persistencia ?? null}
-        hayEnCurso={hayEnCurso}
-        servicios={servicios}
-        aviso={
-          <RelojMal
-            adelantado={adelantado}
-            alCorregir={async () => {
-              try {
-                await corregirReloj(base, Date.now());
-              } catch (e) {
-                // Otra pestaña reemplazó los datos: se recarga para abrir la base nueva, en vez de ofrecer reintentar.
-                if (e instanceof ErrorGeneracion) window.location.reload();
-                throw e;
-              }
-            }}
-          />
-        }
-        {...(inicial !== undefined ? { inicial } : {})}
-        alTerminar={() => window.location.assign("/")}
-      />
-      <p className="mis-datos-volver">
-        <Link href="/" className="aviso-enlace">
-          Volver al inicio
-        </Link>
-      </p>
-    </>
+    <MisDatos
+      persistencia={persistencia ?? null}
+      hayEnCurso={hayEnCurso}
+      servicios={servicios}
+      aviso={
+        <RelojMal
+          adelantado={adelantado}
+          alCorregir={async () => {
+            try {
+              await corregirReloj(base, Date.now());
+            } catch (e) {
+              // Otra pestaña reemplazó los datos: se recarga para abrir la base nueva, en vez de ofrecer reintentar.
+              if (e instanceof ErrorGeneracion) window.location.reload();
+              throw e;
+            }
+          }}
+        />
+      }
+      {...(inicial !== undefined ? { inicial } : {})}
+      alTerminar={() => window.location.assign("/")}
+    />
   );
 }

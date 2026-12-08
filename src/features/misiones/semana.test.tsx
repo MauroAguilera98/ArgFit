@@ -1,4 +1,4 @@
-// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TST-F8-010 · TST-F8-028 · TST-F8-029 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10 · TASK-D3-11
+// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TST-F8-010 · TST-F8-028 · TST-F8-029 · TST-F8-030 · TST-F8-031 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10 · TASK-D3-11
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -235,6 +235,7 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
       validar: (x: Parameters<typeof validarPausa>[0]) => validarPausa(x, [otra], local(2026, 12, 2)),
     };
     render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Declarar otra pausa" }));
     fireEvent.click(screen.getByRole("radio", { name: "La que viene" }));
     fireEvent.click(screen.getByRole("button", { name: "Más semanas" }));
     fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
@@ -267,6 +268,7 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
       validar: (x: Parameters<typeof validarPausa>[0]) => validarPausa(x, [ya], local(2026, 12, 2)),
     };
     render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Declarar otra pausa" }));
     fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Ya tenés una pausa declarada del 2026-11-30 al 2026-11-30.");
     expect(p.alDeclarar).not.toHaveBeenCalled();
@@ -283,6 +285,7 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
       validar: (x: Parameters<typeof validarPausa>[0]) => validarPausa(x, [ya], local(2026, 12, 2)),
     };
     render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Declarar otra pausa" }));
     fireEvent.click(screen.getByRole("button", { name: "Más semanas" }));
     fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
     expect(await screen.findByText("Pausa cambiada: del 2026-11-30 al 2026-12-07.")).toHaveAttribute("role", "status");
@@ -365,6 +368,61 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     expect(radios.map((r) => (r as HTMLInputElement).checked)).toEqual([true, false, false]);
     fireEvent.click(screen.getByRole("radio", { name: "En 2 semanas" }));
     expect(radios.map((r) => (r as HTMLInputElement).checked)).toEqual([false, false, true]);
+  });
+
+  it("TST-F8-030 con una pausa en curso o por empezar, debajo solo está 'Declarar otra pausa' y las opciones aparecen al tocarlo", () => {
+    for (const vigente of [guardada("2026-11-30", "2026-11-30"), guardada("2026-12-07", "2026-12-14")]) {
+      render(<Pausas {...props()} pausas={[vigente]} />);
+      const otra = screen.getByRole("button", { name: "Declarar otra pausa" });
+      expect(otra).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByRole("group", { name: "Empieza" })).toBeNull();
+      expect(screen.queryByRole("group", { name: "Semanas" })).toBeNull();
+      expect(screen.queryByRole("textbox", { name: "Motivo (opcional)" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Declarar pausa" })).toBeNull();
+      fireEvent.click(otra);
+      expect(otra).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByRole("group", { name: "Empieza" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Declarar pausa" })).toBeInTheDocument();
+      cleanup();
+    }
+    // Sin pausas vigentes (solo una que ya pasó, o una terminada antes) el formulario se ve como siempre.
+    const terminada: Pausa = { ...guardada("2026-11-30", "2026-12-07"), terminoAntes: true };
+    render(<Pausas {...props()} pausas={[guardada("2026-11-09", "2026-11-16"), terminada]} />);
+    expect(screen.queryByRole("button", { name: "Declarar otra pausa" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Declarar pausa" })).toBeInTheDocument();
+  });
+
+  it("TST-F8-031 con el formulario abierto, una pausa que se superpone con la que corre da el error y no se guarda", () => {
+    const corre = guardada("2026-11-23", "2026-12-07");
+    const p = {
+      ...props(),
+      pausas: [corre],
+      validar: (x: Parameters<typeof validarPausa>[0]) => validarPausa(x, [corre], local(2026, 12, 2)),
+    };
+    render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Declarar otra pausa" }));
+    fireEvent.click(screen.getByRole("radio", { name: "La que viene" }));
+    fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
+    const alerta = screen.getByRole("alert");
+    expect(alerta.closest("form")).toBe(screen.getByRole("radio", { name: "La que viene" }).closest("form"));
+    expect(p.alDeclarar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F8-030 al declarar otra pausa con éxito, el formulario se vuelve a plegar, el foco va al título y la confirmación queda", async () => {
+    const ya = guardada("2026-12-07", "2026-12-07");
+    const p = {
+      ...props(),
+      pausas: [ya],
+      validar: (x: Parameters<typeof validarPausa>[0]) => validarPausa(x, [ya], local(2026, 12, 2)),
+    };
+    render(<Pausas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Declarar otra pausa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
+    expect(await screen.findByText("Pausa declarada: del 2026-11-30 al 2026-11-30.")).toHaveAttribute("role", "status");
+    expect(p.alDeclarar).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Declarar pausa" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Declarar otra pausa" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("heading", { name: "Pausas" })).toHaveFocus();
   });
 });
 

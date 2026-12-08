@@ -684,9 +684,6 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
             </li>
           ))}
         </ul>
-        <Link href="/" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
-          Volver al plan
-        </Link>
       </main>
     );
   }
@@ -725,9 +722,6 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
             </button>
           </p>
         )}
-        <Link href="/" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
-          Volver al plan
-        </Link>
       </main>
     );
   }

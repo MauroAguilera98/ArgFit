@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-08. No se edita a mano.
 
-Totales: 185 REQ · 106 DES · 555 TST (523 con test en el código) · 162 TASK.
+Totales: 185 REQ · 107 DES · 558 TST (526 con test en el código) · 163 TASK.
 
 ## Por requisito
 
@@ -17,7 +17,7 @@ Totales: 185 REQ · 106 DES · 555 TST (523 con test en el código) · 162 TASK.
 | REQ-F1-07 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-15, DES-F1-04 | TST-F1-020, TST-F1-021, TST-F1-022, TST-F1-039 | TASK-F1-03, TASK-F1-04 |
 | REQ-F1-08 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-04 | TST-F1-023, TST-F1-024 | TASK-F1-03 |
 | REQ-F1-09 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D1-01, DES-D1-05 | TST-F1-025, TST-F1-026 | TASK-F1-02 |
-| REQ-F1-10 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D1-06, DES-D4-01, DES-D4-02, DES-D4-03, DES-D4-05, DES-D4-15, DES-D4-33 | TST-F1-027, TST-F1-028, TST-F1-040, TST-F1-069 | TASK-D4-01, TASK-D4-02, TASK-D4-03, TASK-D4-05, TASK-D4-12, TASK-D4-14, TASK-D4-20, TASK-D4-23, TASK-D4-24, TASK-D4-34, TASK-D4-46, TASK-F1-02, TASK-F7-03 |
+| REQ-F1-10 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D1-06, DES-D4-01, DES-D4-02, DES-D4-03, DES-D4-05, DES-D4-15, DES-D4-33, DES-D4-34 | TST-F1-027, TST-F1-028, TST-F1-040, TST-F1-069, TST-F1-071 | TASK-D4-01, TASK-D4-02, TASK-D4-03, TASK-D4-05, TASK-D4-12, TASK-D4-14, TASK-D4-20, TASK-D4-23, TASK-D4-24, TASK-D4-34, TASK-D4-46, TASK-D4-47, TASK-F1-02, TASK-F7-03 |
 | REQ-F1-11 | specs/requisitos/F1-inicio-perfil.md | Could | DES-F1-02 | TST-F1-029, TST-F1-030 | TASK-F1-02 |
 | REQ-F1-12 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-19, DES-F1-01 | TST-F1-031, TST-F1-032, TST-F1-051, TST-F1-052 | TASK-F1-01, TASK-F1-06 |
 | REQ-F1-13 | specs/requisitos/F1-inicio-perfil.md | Should | DES-D4-01, DES-D4-04 | TST-F1-033, TST-F1-034 | TASK-D4-04, TASK-D4-12 |
@@ -27,7 +27,7 @@ Totales: 185 REQ · 106 DES · 555 TST (523 con test en el código) · 162 TASK.
 | REQ-F1-17 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D2-08, DES-F1-06 | TST-F1-058, TST-F1-059, TST-F1-060, TST-F1-061 | TASK-F1-08 |
 | REQ-F1-18 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D2-08, DES-F1-06 | TST-F1-062, TST-F1-063, TST-F1-064, TST-F1-065, TST-F1-066 | TASK-F1-09 |
 | REQ-F1-19 | specs/requisitos/F1-inicio-perfil.md | Should | DES-D2-08, DES-F1-06 | TST-F1-067, TST-F1-068, TST-F1-070 | TASK-F1-10 |
-| REQ-F1-20 | specs/requisitos/F1-inicio-perfil.md | Could | DES-F1-07 | TST-F1-071, TST-F1-072, TST-F1-073 | TASK-F1-11 |
+| REQ-F1-20 | specs/requisitos/F1-inicio-perfil.md | Could | DES-F1-07 | TST-F1-072, TST-F1-073, TST-F1-074 | TASK-F1-11 |
 | REQ-F10-01 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-001, TST-F10-002 | TASK-F10-01 |
 | REQ-F10-02 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-003, TST-F10-004 | TASK-F10-01 |
 | REQ-F10-03 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-005, TST-F10-006 | TASK-F10-01 |
@@ -179,7 +179,7 @@ Totales: 185 REQ · 106 DES · 555 TST (523 con test en el código) · 162 TASK.
 | REQ-F8-07 | specs/requisitos/F8-misiones-racha.md | Must | DES-D3-04, DES-F8-02 | TST-F8-017, TST-F8-018 | TASK-F8-01 |
 | REQ-F8-08 | specs/requisitos/F8-misiones-racha.md | Should | DES-D2-07, DES-F8-02 | TST-F8-019, TST-F8-020 | TASK-D2-01 |
 | REQ-F8-09 | specs/requisitos/F8-misiones-racha.md | Should | DES-D4-14 | TST-F8-022, TST-F8-023 | TASK-F8-03 |
-| REQ-F8-10 | specs/requisitos/F8-misiones-racha.md | Should | DES-D4-14 | TST-F8-024, TST-F8-025 | TASK-F8-03 |
+| REQ-F8-10 | specs/requisitos/F8-misiones-racha.md | Should | DES-D4-14, DES-D4-34 | TST-F8-024, TST-F8-025, TST-F8-030, TST-F8-031 | TASK-D4-47, TASK-F8-03 |
 | REQ-F9-01 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-01, DES-D2-04, DES-D4-17 | TST-F9-001, TST-F9-002 | TASK-D2-04, TASK-F9-04 |
 | REQ-F9-02 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-04, DES-D2-05, DES-D4-17, DES-D4-20 | TST-F9-003, TST-F9-004, TST-F9-005, TST-F9-006, TST-F9-024, TST-F9-025, TST-F9-026, TST-F9-027, TST-F9-028 | TASK-D2-04, TASK-F9-04, TASK-F9-05 |
 | REQ-F9-03 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-04 | TST-F9-007, TST-F9-008 | TASK-D2-05 |
@@ -234,6 +234,7 @@ Totales: 185 REQ · 106 DES · 555 TST (523 con test en el código) · 162 TASK.
 | TST-F1-028 | REQ-F1-10 | negativo | TASK-F1-02 | src/features/inicio/inicio.test.tsx |
 | TST-F1-040 | REQ-F1-10 | feliz | TASK-D4-46, TASK-F7-03 | src/app/navegacion.test.tsx |
 | TST-F1-069 | REQ-F1-10 | negativo | TASK-D4-46 | e2e/filas-botones.spec.ts |
+| TST-F1-071 | REQ-F1-10 | negativo | TASK-D4-47 | src/app/rutasDatos.test.tsx, src/app/rutasSesion.test.tsx, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-029 | REQ-F1-11 | feliz | TASK-F1-02 | e2e/inicio.spec.ts |
 | TST-F1-030 | REQ-F1-11 | negativo | TASK-F1-02 | e2e/inicio.spec.ts |
 | TST-F1-031 | REQ-F1-12 | feliz | TASK-F1-01 | src/features/inicio/inicio.test.tsx |
@@ -265,9 +266,9 @@ Totales: 185 REQ · 106 DES · 555 TST (523 con test en el código) · 162 TASK.
 | TST-F1-067 | REQ-F1-19 | feliz | TASK-F1-10 | src/app/rutasPlan.test.tsx, src/data/exportar-importar.test.ts, src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-068 | REQ-F1-19 | negativo | TASK-F1-10 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-070 | REQ-F1-19 | borde | TASK-F1-10 | src/app/rutasPlan.test.tsx, src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx, src/features/perfil/editarPerfil.test.tsx |
-| TST-F1-071 | REQ-F1-20 | feliz | TASK-F1-11 | src/data/perfilEditar.test.ts, src/domain/discos.test.ts, src/features/perfil/editarPerfil.test.tsx |
-| TST-F1-072 | REQ-F1-20 | negativo | TASK-F1-11 | src/domain/discos.test.ts |
-| TST-F1-073 | REQ-F1-20 | borde | TASK-F1-11 | src/data/exportar-importar.test.ts, src/domain/discos.test.ts, src/features/perfil/editarPerfil.test.tsx |
+| TST-F1-072 | REQ-F1-20 | feliz | TASK-F1-11 | src/data/perfilEditar.test.ts, src/domain/discos.test.ts, src/features/perfil/editarPerfil.test.tsx |
+| TST-F1-073 | REQ-F1-20 | negativo | TASK-F1-11 | src/domain/discos.test.ts |
+| TST-F1-074 | REQ-F1-20 | borde | TASK-F1-11 | src/data/exportar-importar.test.ts, src/domain/discos.test.ts, src/features/perfil/editarPerfil.test.tsx |
 | TST-F10-001 | REQ-F10-01 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-002 | REQ-F10-01 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-003 | REQ-F10-02 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
@@ -717,6 +718,8 @@ Totales: 185 REQ · 106 DES · 555 TST (523 con test en el código) · 162 TASK.
 | TST-F8-023 | REQ-F8-09 | negativo | TASK-F8-03 | src/features/misiones/misiones.test.tsx |
 | TST-F8-024 | REQ-F8-10 | feliz | TASK-F8-03 | src/features/misiones/semana.test.tsx |
 | TST-F8-025 | REQ-F8-10 | negativo | TASK-F8-03 | src/features/misiones/semana.test.tsx |
+| TST-F8-030 | REQ-F8-10 | feliz | TASK-D4-47 | src/features/misiones/semana.test.tsx |
+| TST-F8-031 | REQ-F8-10 | negativo | TASK-D4-47 | src/features/misiones/semana.test.tsx |
 | TST-F9-001 | REQ-F9-01 | feliz | TASK-D2-04 | src/data/exportar-importar.test.ts, e2e/borrar-todo.spec.ts |
 | TST-F9-002 | REQ-F9-01 | negativo | TASK-D2-04 | src/data/exportar-importar.test.ts, src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
 | TST-F9-003 | REQ-F9-02 | feliz | TASK-D2-04 | src/data/exportar-importar.test.ts, src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |

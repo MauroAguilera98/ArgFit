@@ -2678,6 +2678,12 @@ fieldset.contador-dias.pausa-grupo {
   font-weight: 600;
 }
 
+/* TASK-D4-47 · DES-D4-34: con una pausa vigente, el formulario queda detrás de "Declarar otra pausa". */
+.pausas-tarjeta .pausa-otra {
+  width: 100%;
+  min-height: 44px;
+}
+
 /* TASK-F1-04 · DES-D4-15: Preferencias, el texto a la izquierda y "Cambiar" a la derecha. */
 .pref-fila {
   display: flex;
@@ -2789,12 +2795,6 @@ ul.opciones-fila {
   margin: 0 auto;
   font-size: 16px;
   line-height: 1.4;
-}
-
-.mis-datos-volver {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 0 16px;
 }
 
 .tarjeta.mis-datos-tarjeta {

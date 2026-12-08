@@ -1,4 +1,4 @@
-// REQ-F8-06 · REQ-F8-10 · TST-F8-015 · TST-F8-016 · TST-F8-025 · TST-F8-028 · TST-F8-029 · TASK-F8-02 · TASK-F8-03 · TASK-D3-11 · DES-D4-14
+// REQ-F8-06 · REQ-F8-10 · TST-F8-015 · TST-F8-016 · TST-F8-025 · TST-F8-028 · TST-F8-029 · TST-F8-030 · TST-F8-031 · TASK-F8-02 · TASK-F8-03 · TASK-D3-11 · DES-D4-14 · TASK-D4-47 · DES-D4-34
 // Pausas (DES-D3-07, DES-D4-14): se declaran por semanas completas (de 1 a 4), desde la semana actual o una futura, sin
 // superponerse. Opciones táctiles de 44 px, sin listas desplegables. La validación es la de `validarPausa`; esta pantalla
 // solo pide y muestra.
@@ -29,6 +29,11 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
   // Lo que se acaba de guardar, dicho con texto: sin esto, declarar dos veces lo mismo parecía no hacer nada.
   const [hecho, setHecho] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  // Con una pausa en curso o por empezar, el formulario de una nueva queda plegado: solo molestaba a la vista (DES-D4-34).
+  const [otraAbierta, setOtraAbierta] = useState(false);
+  const hayVigente = pausas.some((p) => p.semanaHasta >= semanaActual && p.terminoAntes !== true);
+  const conFormulario = !hayVigente || otraAbierta;
+  const idFormulario = useId();
   // Terminar una pausa que ya corre devuelve la semana actual a la racha: se confirma con un aviso antes (D97).
   const [porTerminar, setPorTerminar] = useState<string | null>(null);
   const [terminando, setTerminando] = useState(false);
@@ -154,7 +159,24 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
         </ul>
       )}
       {errorTerminar && <p role="alert">No se pudo cambiar la pausa. Revisala y probá de nuevo.</p>}
+      {hayVigente && (
+        <button
+          type="button"
+          className="pausa-otra"
+          style={boton}
+          aria-expanded={otraAbierta}
+          aria-controls={idFormulario}
+          onClick={() => {
+            setOtraAbierta((a) => !a);
+            setError(null);
+          }}
+        >
+          Declarar otra pausa
+        </button>
+      )}
       <form
+        id={idFormulario}
+        hidden={!conFormulario}
         onSubmit={async (e) => {
           e.preventDefault();
           const p = { id: `pausa-${inicio}`, semanaDesde: inicio, semanaHasta: fin, motivo };
@@ -171,6 +193,11 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
             await alDeclarar(p);
             setHecho(`${cambia ? "Pausa cambiada" : "Pausa declarada"}: del ${inicio} al ${fin}.`);
             setMotivo("");
+            // El formulario se vuelve a plegar (si queda una pausa vigente) y el foco no se pierde con él.
+            if (otraAbierta) {
+              setOtraAbierta(false);
+              titulo.current?.focus();
+            }
           } catch (e) {
             // La regla se vuelve a revisar al guardar (p. ej. cambió la semana con la pantalla abierta): se dice por qué.
             const motivo = (e as { motivo?: unknown } | null)?.motivo;
@@ -242,8 +269,8 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
         <button type="submit" className="primario ancho-completo" disabled={ocupado}>
           Declarar pausa
         </button>
-        {hecho !== null && <p role="status">{hecho}</p>}
       </form>
+      {hecho !== null && <p role="status">{hecho}</p>}
     </section>
   );
 }
