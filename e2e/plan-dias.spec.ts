@@ -1,4 +1,4 @@
-// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-051 · TASK-F4-07 · TST-F4-074 · TASK-F4-12 · TST-F4-092 · TASK-F4-15
+// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-051 · TASK-F4-07 · TST-F4-074 · TASK-F4-12 · TST-F4-092 · TASK-F4-15 · REQ-F4-32 · TST-F4-108 · TASK-F4-24
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
 
@@ -10,6 +10,10 @@ test("TST-F4-049 TST-F4-051 el día de cada sesión y la movilidad se guardan y 
   await llegarAlPlan(page);
   const seccion = page.getByRole("region", { name: "Días de tu rutina" });
   await expect(seccion).toBeVisible();
+  // "Días de tu rutina" entra cerrado (REQ-F4-32): se abre antes de elegir los días y al guardar se cierra.
+  const encabezadoDias = seccion.getByRole("button", { name: /^Días de tu rutina/ });
+  await expect(encabezadoDias).toHaveAttribute("aria-expanded", "false");
+  await encabezadoDias.click();
   const selectores = seccion.getByLabel(/^Sesión \d+:/);
   const n = await selectores.count();
   expect(n).toBeGreaterThan(0);
@@ -17,6 +21,7 @@ test("TST-F4-049 TST-F4-051 el día de cada sesión y la movilidad se guardan y 
   for (let i = 0; i < n; i++) await selectores.nth(i).selectOption(String(2 + i));
   await seccion.getByRole("button", { name: "Guardar días de la rutina" }).click();
   await expect(seccion.getByText("Días de la rutina guardados.")).toBeVisible();
+  await expect(encabezadoDias).toHaveAttribute("aria-expanded", "false");
   // La movilidad vive en Mi perfil (D103): repite el primer día de fuerza (martes) y suma el domingo.
   await page.getByRole("link", { name: "Mi perfil" }).first().click();
   await page
@@ -41,7 +46,10 @@ test("TST-F4-049 TST-F4-051 el día de cada sesión y la movilidad se guardan y 
   await expect(encabezado).toContainText("martes y domingo");
   await page.reload();
   await page.getByRole("link", { name: "Plan", exact: true }).first().click();
-  await expect(page.getByRole("region", { name: "Días de tu rutina" }).getByLabel(/^Sesión 1:/)).toHaveValue("2");
+  const seccionRecargada = page.getByRole("region", { name: "Días de tu rutina" });
+  await expect(seccionRecargada.getByRole("button", { name: /^Días de tu rutina · martes/ })).toBeVisible();
+  await seccionRecargada.getByRole("button", { name: /^Días de tu rutina/ }).click();
+  await expect(seccionRecargada.getByLabel(/^Sesión 1:/)).toHaveValue("2");
   const planes = await leerFilas(page, "plan");
   expect(planes.at(-1)?.diasMovilidad).toEqual([2, 7]);
   const ancho = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);

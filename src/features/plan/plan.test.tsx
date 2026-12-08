@@ -293,6 +293,9 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
   const conDos = (p: PlanGuardado = planDos) =>
     datos({ vigente: { origen: "propia", tipo: null, version: dosSesiones, plan: p } });
   const seccion = () => screen.getByRole("region", { name: "Días de tu rutina" });
+  const botonDias = () => within(seccion()).getByRole("button", { name: /^Días de tu rutina/ });
+  /** "Días de tu rutina" arranca cerrado (REQ-F4-32): se abre antes de elegir los días. */
+  const abrirDias = () => fireEvent.click(botonDias());
   const seccionMov = () => screen.getByRole("main");
   const botonPanel = () => within(seccionMov()).getByRole("button", { name: /^Días de movilidad y postura/ });
   const abrirPanel = () => {
@@ -303,6 +306,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
   it("TST-F4-049 cada sesión tiene su selector de día y se guardan en orden", async () => {
     const s = servicios();
     verPlan(conDos(), s);
+    abrirDias();
     fireEvent.change(within(seccion()).getByLabelText(/Sesión 1: Día A/), { target: { value: "2" } });
     fireEvent.change(within(seccion()).getByLabelText(/Sesión 2: Día B/), { target: { value: "6" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
@@ -313,6 +317,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
   it("TST-F4-050 una sesión en un día igual o anterior se rechaza con su explicación y no guarda", () => {
     const s = servicios();
     verPlan(conDos(), s);
+    abrirDias();
     fireEvent.change(within(seccion()).getByLabelText(/Sesión 2: Día B/), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Cada sesión va después de la anterior");
@@ -387,6 +392,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
 
   it("TST-F4-074 hay 24 px de espacio entre las sesiones y 'Guardar días de la rutina'", () => {
     verPlan(conDos());
+    abrirDias();
     expect(screen.getByRole("button", { name: "Guardar días de la rutina" })).toHaveClass("dias-rutina-guardar");
     expect(css).toMatch(/\.dias-rutina-guardar\s*\{[^}]*margin-top:\s*24px/);
   });
@@ -416,8 +422,48 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     const s = servicios();
     (s.guardarDias as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("x"));
     verPlan(conDos(), s);
+    abrirDias();
     fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos guardar los días");
+  });
+
+  it("TST-F4-108 'Días de tu rutina' arranca cerrado con los días en el título, se abre y al guardar se cierra con los días nuevos", async () => {
+    const s = servicios();
+    verPlan(conDos(), s);
+    expect(botonDias()).toHaveAttribute("aria-expanded", "false");
+    expect(botonDias()).toHaveTextContent("Días de tu rutina · lunes y miércoles");
+    expect(within(seccion()).queryByRole("combobox")).toBeNull();
+    abrirDias();
+    expect(botonDias()).toHaveAttribute("aria-expanded", "true");
+    expect(within(seccion()).getAllByRole("combobox")).toHaveLength(2);
+    fireEvent.change(within(seccion()).getByLabelText(/Sesión 2: Día B/), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
+    await waitFor(() => expect(s.guardarDias).toHaveBeenCalledWith([1, 5]));
+    expect(await within(seccion()).findByRole("status")).toHaveTextContent("Días de la rutina guardados.");
+    expect(botonDias()).toHaveAttribute("aria-expanded", "false");
+    expect(botonDias()).toHaveTextContent("· lunes y viernes");
+    abrirDias();
+    fireEvent.click(botonDias());
+    expect(botonDias()).toHaveAttribute("aria-expanded", "false");
+    expect(within(seccion()).queryByRole("combobox")).toBeNull();
+  });
+
+  it("TST-F4-109 con un día rechazado o un guardado que falla, el panel sigue abierto y el título no cambia", async () => {
+    const s = servicios();
+    verPlan(conDos(), s);
+    abrirDias();
+    fireEvent.change(within(seccion()).getByLabelText(/Sesión 2: Día B/), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Cada sesión va después de la anterior");
+    expect(botonDias()).toHaveAttribute("aria-expanded", "true");
+    expect(botonDias()).toHaveTextContent("· lunes y miércoles");
+    (s.guardarDias as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("x"));
+    fireEvent.change(within(seccion()).getByLabelText(/Sesión 2: Día B/), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_GUARDAR_DIAS);
+    expect(botonDias()).toHaveAttribute("aria-expanded", "true");
+    expect(botonDias()).toHaveTextContent("· lunes y miércoles");
+    expect(screen.queryByText("Días de la rutina guardados.")).toBeNull();
   });
 });
 
