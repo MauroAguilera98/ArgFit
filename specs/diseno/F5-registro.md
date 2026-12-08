@@ -1,12 +1,12 @@
 ---
-version: 0.9.0
+version: 0.10.0
 ---
 
 # F5 · Registro de la sesión (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F5-registro-sesion.md` 0.2.0, PAR-34, PAR-40 y PAR-66. Cubre los requisitos de F5 que no estaban en D1 ni D2, como pidió la revisión crítica. Los datos están en D2 y las reglas en D3.
 
-Changelog: 0.9.0 (2026-12-08) DES-F5-02: el aviso del descanso vibra y solo sin vibración suena (dos pitidos), pedido de Mauro. 0.8.0 (2026-12-08) DES-F5-06: la calculadora no se ofrece por encima del tope de carga de PAR-40 (revisión crítica). D122: DES-F5-06, calculadora de discos (REQ-F5-24). 0.7.0 (2026-12-08) DES-F5-01: el dolor al lado de "Hecha" y etiquetas cortas; DES-F5-02: aviso del descanso con sonido y recordado (pedido de Mauro). 0.6.0 (2026-12-07) D109: DES-F5-05, series de aproximación. 0.5.1 (2026-12-07) DES-F5-01: tras la revisión crítica, los tamaños del valor principal son fluidos y van por variables del tema. 0.5.0 (2026-12-07) DES-F5-01: la serie en foco, con el valor principal en grande (REQ-F5-22, reforma 2 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F5-02: el resumen de cierre abre con la cuenta en grande (REQ-F5-09, reforma 5 de la propuesta de interfaz). 0.3.2 (2026-12-03) DES-F5-01 cubre REQ-F5-17. 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
+Changelog: 0.10.0 (2026-12-08) DES-F5-07: entrar directo a la sesión desde el plan (REQ-F5-26). 0.9.0 (2026-12-08) DES-F5-02: el aviso del descanso vibra y solo sin vibración suena (dos pitidos), pedido de Mauro. 0.8.0 (2026-12-08) DES-F5-06: la calculadora no se ofrece por encima del tope de carga de PAR-40 (revisión crítica). D122: DES-F5-06, calculadora de discos (REQ-F5-24). 0.7.0 (2026-12-08) DES-F5-01: el dolor al lado de "Hecha" y etiquetas cortas; DES-F5-02: aviso del descanso con sonido y recordado (pedido de Mauro). 0.6.0 (2026-12-07) D109: DES-F5-05, series de aproximación. 0.5.1 (2026-12-07) DES-F5-01: tras la revisión crítica, los tamaños del valor principal son fluidos y van por variables del tema. 0.5.0 (2026-12-07) DES-F5-01: la serie en foco, con el valor principal en grande (REQ-F5-22, reforma 2 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F5-02: el resumen de cierre abre con la cuenta en grande (REQ-F5-09, reforma 5 de la propuesta de interfaz). 0.3.2 (2026-12-03) DES-F5-01 cubre REQ-F5-17. 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: la serie con dolor se guarda antes de preguntar la zona; sin alternativa; dolor en zona no declarada (D38, recomendada). 0.2.0 (2026-12-02) Segunda revisión crítica: la alternativa por dolor va en la misma posición con su propio id de serie, parseo de números con coma, chequeo de zonas del día (DES-F5-04) y sesión olvidada que no se cierra sola. 0.1.0 (2026-12-02) primer borrador, a partir de la revisión de dos verificadores críticos.
 
 ## DES-F5-01 · Registrar una serie
 
@@ -66,3 +66,12 @@ Cubre: REQ-F5-24
 
 - [x] Cada DES tiene su línea "Cubre".
 - [x] OK de Mauro.
+
+## DES-F5-07 · Entrar directo a la sesión
+
+Cubre: REQ-F5-26
+
+- El plan (`Plan.tsx`: "Empezar sesión" cuando la sesión de hoy no está en curso, y "Seguir: empezar a entrenar") navega a `/sesion` con el estado del historial `{ empezar: true }` (mismo mecanismo que `importada` en `rutasPlan.tsx`). "Retomar la sesión de hoy" no lo lleva.
+- `SesionRuta` (`rutasSesion.tsx`) lee ese estado al montar y lo consume en el acto: reemplaza la entrada del historial por la misma dirección sin estado, así recargar o volver con atrás no lo encuentran. Lo guarda en un ref de un solo uso.
+- Al armar la vista: si el ref está activo, hay sesión hoy con al menos 1 ejercicio, no hay aviso de sesión cerrada sola y no es un rearmado por cambio de descarga, pasa directo a la vista `chequeo` (la de siempre: sin zonas declaradas `ChequeoZonas` empieza sola, como hoy tras "Empezar") y apaga el ref. En cualquier otro caso dibuja la previa de siempre y apaga el ref. Un día sin sesión en el plan sigue con su lista de días.
+- No cambia `empezarSesion`, `adaptarDia`, el chequeo ni lo que se guarda. Sin el estado, el comportamiento es idéntico al anterior.
