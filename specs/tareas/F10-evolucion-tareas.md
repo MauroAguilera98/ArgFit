@@ -6,7 +6,7 @@ version: 0.6.0
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** Deriva del diseño aprobado (`specs/diseno/`, Fase 3). Cada TASK dura un día o menos, cita sus REQ, TST y DES, y el test se escribe antes que el código. Crítico según `CLAUDE.md`. El orden de los lotes está en `specs/tareas/00-lotes.md`.
 
-Changelog: 0.6.0 (2026-12-08) TASK-F10-07: atributos plegables (REQ-F10-13), lote 72. 0.5.0 (2026-12-07) TASK-F10-06: mapa del cuerpo (REQ-F10-12), lote 62. 0.4.0 (2026-12-07) TASK-F10-05: mapa de constancia de 12 semanas (REQ-F10-11), lote 59. 0.3.0 (2026-12-07) TASK-F10-04: series por grupo con secundarios a media serie (D80). 0.2.1 (2026-12-03) TASK-F10-03 suma `e2e/evolucion.spec.ts` (el botón de tabla se acota a su gráfico). 0.2.0 (2026-12-03) TASK-F10-03: resumen, sesiones por semana, series por grupo e historial (D66). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-08) TASK-F10-07: atributos plegables (REQ-F10-13), lote 73. 0.5.0 (2026-12-07) TASK-F10-06: mapa del cuerpo (REQ-F10-12), lote 62. 0.4.0 (2026-12-07) TASK-F10-05: mapa de constancia de 12 semanas (REQ-F10-11), lote 59. 0.3.0 (2026-12-07) TASK-F10-04: series por grupo con secundarios a media serie (D80). 0.2.1 (2026-12-03) TASK-F10-03 suma `e2e/evolucion.spec.ts` (el botón de tabla se acota a su gráfico). 0.2.0 (2026-12-03) TASK-F10-03: resumen, sesiones por semana, series por grupo e historial (D66). 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|

@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · TST-F4-001 · TST-F4-002 · TST-F4-003 · TST-F4-028 · TASK-F4-01 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · TST-F4-001 · TST-F4-002 · TST-F4-003 · TST-F4-028 · TASK-F4-01 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · TASK-F4-19
 // Plantillas como datos (DES-F4-01): huecos con candidatos en orden de preferencia, días con huecos obligatorios y
 // opcionales, y los 10 tipos de rutina (PAR-58). Los ids `EJ-…` son los de la biblioteca aprobada.
 
@@ -57,7 +57,7 @@ export const HUECOS: Readonly<Record<IdHueco, Hueco>> = {
   PIE_A: {
     id: "PIE_A",
     nombre: "Piernas principal A",
-    candidatos: ["EJ-001", "EJ-006", "EJ-003", "EJ-010", "EJ-004", "EJ-005"],
+    candidatos: ["EJ-001", "EJ-003", "EJ-006", "EJ-010", "EJ-004", "EJ-005"],
   },
   PIE_B: {
     id: "PIE_B",
@@ -87,7 +87,7 @@ export const HUECOS: Readonly<Record<IdHueco, Hueco>> = {
   EMP_H: {
     id: "EMP_H",
     nombre: "Empuje horizontal",
-    candidatos: ["EJ-025", "EJ-026", "EJ-028", "EJ-030", "EJ-031", "EJ-029"],
+    candidatos: ["EJ-025", "EJ-026", "EJ-028", "EJ-030", "EJ-038", "EJ-029", "EJ-031"],
   },
   EMP_V: {
     id: "EMP_V",
