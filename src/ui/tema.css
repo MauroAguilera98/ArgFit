@@ -63,6 +63,9 @@
   --fuente: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --fuente-titulos: "Barlow Condensed", "Barlow", system-ui, sans-serif;
   --ancho-lateral: 232px;
+  /* DES-D4-33: misma separación en toda fila de botones y ancho mínimo de cada columna antes de pasar a dos filas. */
+  --espacio-botones: 8px;
+  --ancho-boton-fila: 9rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -249,6 +252,23 @@ button.primario:hover:not(:disabled) {
 button.peligro {
   color: var(--peligro);
   border-color: var(--peligro);
+}
+
+/* DES-D4-33 · TASK-D4-46: fila de botones de una misma elección o de acciones hermanas. Columnas del mismo ancho y la
+   misma separación; si no entran en una fila, pasan a dos, alineadas en grilla (nunca 3 arriba y 1 suelto). */
+.fila-botones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ancho-boton-fila)), 1fr));
+  gap: var(--espacio-botones);
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+}
+
+.fila-botones > button,
+.fila-botones > a {
+  width: 100%;
+  margin: 0;
 }
 
 /* Campos */
@@ -511,19 +531,20 @@ section[role="alert"] {
   max-width: 640px;
   margin: 0 auto;
   padding: 8px 16px 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
+  /* DES-D4-33: hasta 3 secciones van en una fila con la misma separación y el mismo ancho si el texto entra (si no, la
+     más larga toma solo lo que necesita, sin partirse en dos renglones); con 4, grilla de 2 × 2. */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  gap: var(--espacio-botones);
 }
 
 .secciones a {
   display: inline-flex;
-  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 4px 12px;
+  padding: 4px 8px;
   border-radius: 22px;
   overflow-wrap: normal;
   background: var(--superficie-2);
@@ -531,6 +552,18 @@ section[role="alert"] {
   font-weight: 600;
   text-align: center;
   text-decoration: none;
+}
+
+/* DES-D4-33: con 4 secciones (Mi perfil) van en grilla de 2 × 2, o de 4 en fila si entran; nunca 3 arriba y 1 abajo. */
+.secciones:has(> a:nth-child(4)) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 600px) {
+  .secciones:has(> a:nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .secciones a[aria-current="page"] {
@@ -1013,9 +1046,9 @@ a.primario:hover {
 
 /* TASK-D4-16 · DES-D4-08: filtro de tipo como opciones visibles; la elegida lleva una marca de texto además del color. */
 .chips-tipo {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ancho-boton-fila)), 1fr));
+  gap: var(--espacio-botones);
   border: 0;
   padding: 0;
   margin: 12px 0 0;
@@ -1024,6 +1057,10 @@ a.primario:hover {
 .chips-tipo legend {
   padding: 0;
   margin-bottom: 4px;
+}
+
+.chips-tipo .chip-opcion {
+  display: flex;
 }
 
 .chip-opcion {
@@ -1041,7 +1078,10 @@ a.primario:hover {
 
 .chips-tipo .chip-opcion span {
   display: inline-flex;
+  flex: 1;
   align-items: center;
+  justify-content: center;
+  text-align: center;
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--borde);
@@ -1564,7 +1604,7 @@ summary.pista {
 .evolucion-periodos {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: var(--espacio-botones);
   margin: 8px 0 12px;
   padding: 0;
   border: 0;
@@ -1881,7 +1921,7 @@ button.evolucion-sesion-fila[aria-expanded="true"] {
 .tarjeta-rutina-acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--espacio-botones);
   margin-top: 8px;
 }
 
@@ -2088,7 +2128,7 @@ button.creador-al-azar-boton {
 .creador-confirmacion-acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--espacio-botones);
 }
 
 /* Resumen fijo: pegado encima de la navegación inferior en móvil (como .aviso-version) y al pie en escritorio. */
@@ -2766,7 +2806,7 @@ ul.opciones-fila {
 .mis-datos-acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--espacio-botones);
 }
 
 .mis-datos .mis-datos-acciones > button {
@@ -3164,7 +3204,7 @@ summary.desplegable.pista {
 
 .paso-movilidad-acciones {
   display: flex;
-  gap: 8px;
+  gap: var(--espacio-botones);
 }
 
 .paso-movilidad-boton {
@@ -3201,4 +3241,14 @@ summary.desplegable.pista {
   font-size: 3rem;
   font-weight: 700;
   text-align: center;
+}
+
+/* DES-F10-06 · TASK-F10-07: atributos plegables en Evolución, uno debajo del otro con la misma separación. */
+.panel-plegable.panel-atributo {
+  margin-top: var(--espacio-botones);
+}
+
+.panel-atributo-estado {
+  font-weight: 400;
+  color: var(--texto-suave);
 }
