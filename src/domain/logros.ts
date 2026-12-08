@@ -1,4 +1,4 @@
-// REQ-F11-01 · REQ-F11-02 · REQ-F11-03 · REQ-F11-04 · TST-F11-001 · TST-F11-002 · TST-F11-003 · TST-F11-004 · TST-F11-005 · TST-F11-006 · TST-F11-007 · TST-F11-008 · TASK-F11-01
+// REQ-F11-01 · REQ-F11-02 · REQ-F11-03 · REQ-F11-04 · TST-F11-001 · TST-F11-002 · TST-F11-003 · TST-F11-004 · TST-F11-005 · TST-F11-006 · TST-F11-007 · TST-F11-008 · TASK-F11-01 · REQ-F3-02 · TST-F3-028 · TASK-F3-06
 // Logros (DES-F11-01): se calculan siempre desde los hechos, nunca se guardan. Todas las condiciones son "alguna vez pasó":
 // faltar no quita ninguno (P4); borrar el registro que lo dio sí puede quitarlo. No suman XP y no leen carga ni dolor.
 import { puntajeDeTest, type Rango, rangoDe } from "./atributos";
@@ -108,6 +108,26 @@ function contar(h: HechosLogros): Contadores {
   return { diasSesion: [...fuerza].sort(), diasMovilidad: [...movilidad].sort() };
 }
 
+/**
+ * Logros de rango: una fila con un rango más alto que todos los anteriores del atributo. Solo lee las filas de puntajes;
+ * `logros` la usa, y el recálculo de Postura sin pelvis (D119) la compara antes y después para no festejar lo recalculado.
+ */
+export function logrosDeRango(puntajes: readonly PuntajeMedido[]): LogroGanado[] {
+  const ganados: LogroGanado[] = [];
+  for (const atributo of ATRIBUTOS) {
+    const filas = puntajes
+      .filter((f) => f.atributo === atributo)
+      .sort((a, b) => (a.diaLogico < b.diaLogico ? -1 : a.diaLogico > b.diaLogico ? 1 : a.id < b.id ? -1 : 1));
+    let mejor = -1;
+    filas.forEach((f, i) => {
+      const r = ORDEN_RANGO.indexOf(rangoDe(f.puntaje, atributo));
+      if (i > 0 && r > mejor) ganados.push({ id: idRango(atributo, ORDEN_RANGO[r] as Rango), fecha: f.diaLogico });
+      mejor = Math.max(mejor, r);
+    });
+  }
+  return ganados;
+}
+
 /** Los logros ganados con la fecha del primer hecho que cumplió la condición (DES-F11-01). Pura y determinista. */
 export function logros(h: HechosLogros, ahora: number): LogroGanado[] {
   const ganados: LogroGanado[] = [];
@@ -159,18 +179,7 @@ export function logros(h: HechosLogros, ahora: number): LogroGanado[] {
     }
   }
 
-  // Rangos: una fila con un rango más alto que todos los anteriores del atributo.
-  for (const atributo of ATRIBUTOS) {
-    const filas = h.puntajes
-      .filter((f) => f.atributo === atributo)
-      .sort((a, b) => (a.diaLogico < b.diaLogico ? -1 : a.diaLogico > b.diaLogico ? 1 : a.id < b.id ? -1 : 1));
-    let mejor = -1;
-    filas.forEach((f, i) => {
-      const r = ORDEN_RANGO.indexOf(rangoDe(f.puntaje, atributo));
-      if (i > 0 && r > mejor) dar(idRango(atributo, ORDEN_RANGO[r] as Rango), f.diaLogico);
-      mejor = Math.max(mejor, r);
-    });
-  }
+  for (const g of logrosDeRango(h.puntajes)) dar(g.id, g.fecha);
 
   // Niveles: sobre la XP acumulada evento por evento.
   let acumulada = 0;

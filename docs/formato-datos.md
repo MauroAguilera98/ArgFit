@@ -42,7 +42,7 @@ ArgFit exporta todos tus datos en **un solo archivo de texto JSON** (UTF-8). Es 
 
 | Tabla | Clave | Qué guarda |
 |---|---|---|
-| `meta` | `clave` | `esquema`, `maxAhora`, `generacion`, `ultimaExportacion`, `recordatorioExportarHasta`, `inicio`, `ultimoFestejado`, `logrosAvisados`, `retestDescartado` (cada una con su `valor`) |
+| `meta` | `clave` | `esquema`, `maxAhora`, `generacion`, `ultimaExportacion`, `recordatorioExportarHasta`, `inicio`, `ultimoFestejado`, `logrosAvisados`, `retestDescartado`, `posturaSinPelvis` (cada una con su `valor`) |
 | `perfil` | `id` | Aviso aceptado, edad, objetivo, experiencia, lugar, equipo, días y minutos, trabajo sentado, zonas sensibles, sexo, unidades |
 | `aptitud` | `id` | Cada vez que se respondió el cuestionario: 7 respuestas, fecha, visto bueno médico |
 | `confirmaciones` | `id` | Decisiones que cambian reglas (mantener un ejercicio, desbloquear, registrar sobre el tope, sacar una zona) |

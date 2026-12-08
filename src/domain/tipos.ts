@@ -26,7 +26,9 @@ export type ClaveMeta =
   | "logrosAvisados"
   | "retestDescartado"
   /** Chequeo de zonas de un día en que la persona eligió "Descansar hoy" (no crea sesión): `{ diaLogico, chequeo }`. */
-  | "chequeoDescanso";
+  | "chequeoDescanso"
+  /** `true` cuando las filas de Postura de `puntajesMedidos` ya se recalcularon sin la pelvis (D119, una sola vez). */
+  | "posturaSinPelvis";
 
 export type FilaMeta = { clave: ClaveMeta; valor: unknown };
 

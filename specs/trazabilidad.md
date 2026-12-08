@@ -372,7 +372,7 @@ Totales: 177 REQ · 99 DES · 530 TST (498 con test en el código) · 151 TASK.
 | TST-F3-027 | REQ-F3-01 | feliz | TASK-F3-05 | src/features/evaluacion/test.test.tsx |
 | TST-F3-004 | REQ-F3-02 | feliz | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-06 | src/data/tests.test.ts, src/domain/atributos.test.ts, src/features/evaluacion/test.test.tsx, src/ui/figura/figura.test.tsx, e2e/evaluacion.spec.ts |
 | TST-F3-005 | REQ-F3-02 | negativo | TASK-F3-01, TASK-F3-06 | src/data/tests.test.ts, src/domain/atributos.test.ts |
-| TST-F3-028 | REQ-F3-02 | negativo | TASK-F3-06 | src/data/tests.test.ts, src/domain/atributos.test.ts |
+| TST-F3-028 | REQ-F3-02 | negativo | TASK-F3-06 | src/data/posturaSinPelvis.test.ts, src/data/tests.test.ts, src/domain/atributos.test.ts |
 | TST-F3-006 | REQ-F3-03 | feliz | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-007 | REQ-F3-03 | negativo | TASK-F3-02 | src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-008 | REQ-F3-03 | negativo | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |

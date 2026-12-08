@@ -89,7 +89,7 @@ Y el chequeo de postura aclara que es una referencia y no un diagnóstico
 
 ### REQ-F3-02 · Chequeo de postura · Must
 
-EL SISTEMA DEBE guiar el chequeo de postura de 3 ítems (cabeza, hombros y zona lumbar) con imagen guía y guardar el puntaje de 0 a 3 de cada uno. CUANDO un chequeo guardado o importado trae también el ítem de pelvis (anterior a D119), EL SISTEMA DEBE conservar ese valor y calcular la medida solo con los 3 ítems.
+EL SISTEMA DEBE guiar el chequeo de postura de 3 ítems (cabeza, hombros y zona lumbar) con imagen guía y guardar el puntaje de 0 a 3 de cada uno. CUANDO un chequeo guardado o importado trae también el ítem de pelvis (anterior a D119), EL SISTEMA DEBE conservar ese valor y calcular la medida solo con los 3 ítems. La primera vez que se abre la app con esta regla, EL SISTEMA DEBE rehacer una sola vez los puntajes de Postura ya guardados con los 3 ítems, sin festejar ni avisar un rango nuevo por ese recálculo (D119).
 
 #### TST-F3-004 · feliz
 Dado una persona que hace el chequeo de postura
@@ -105,6 +105,7 @@ Entonces el chequeo queda incompleto y no se calcula la medida de postura
 Dado un chequeo guardado antes de D119 con cabeza 2, hombros 1, lumbar 3 y pelvis 0
 Cuando se calcula la medida de Postura o se importa un respaldo con ese chequeo
 Entonces la medida da 66 puntos (sin la pelvis), el valor de pelvis sigue guardado y el respaldo se importa
+Y al abrir la app el puntaje guardado de 58 pasa a 66 una sola vez, sin festejo de rango, y la base local da lo mismo que exportar e importar
 
 ### REQ-F3-03 · Prueba de resistencia · Must
 
