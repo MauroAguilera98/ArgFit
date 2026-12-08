@@ -1,12 +1,12 @@
 ---
-version: 0.20.0
+version: 0.21.0
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.20.0 (2026-12-08) Pedido de Mauro ("Por que cuando apreto en la barra de abajo en tu plan, biblioteca o demas aparece un recuadro azul en los titulos"): REQ-F1-15, el título que recibe el foco al cambiar de pantalla no muestra el recuadro de foco (TST-F1-079 y 080); REQ-F1-10, tarjetas separadas y el número de semanas centrado ("El cartel de 'estas en semana de descarga' en 'mi plan' esta muy pegado al de 'esta semana'", "El numero para aumar o restar semanas debe estar centrado"; TST-F1-081 y 082). 0.19.0 (2026-12-08) Pedido de Mauro: REQ-F1-10, los accesos sueltos ("Ir a…", "Volver…") se ven como botón y no como enlace azul (TST-F1-075); "← Volver" en las subpantallas (TST-F1-076); una acción que hoy no se puede usar se ve apagada con su motivo (TST-F1-077); "Crear rutina" e "Importar rutina" en una fila (TST-F1-078). 0.18.0 (2026-12-08) D122 (Mauro: "Ok a las primeras dos"): REQ-F1-20, barra y discos en Preferencias (TST-F1-072 a 074). 0.17.0 (2026-12-08) Pedido de Mauro: REQ-F1-10 sin salidas que repiten la barra de pestañas al pie de una pantalla (TST-F1-071). 0.16.2 (2026-12-08) TST-F1-069 suma el paso a paso del aumento de peso de la ficha ("−", campo y "+" en una fila). 0.16.1 (2026-12-08) TST-F1-017 nombra la pregunta que sigue a los días con el orden nuevo (horario, D115); la regla de retomar no cambia `[SUPUESTO]`. 0.16.0 (2026-12-08) D113 a D115 (pedido de Mauro): REQ-F1-17 codo y muñeca separadas (TST-F1-058 a 061), REQ-F1-18 condiciones con la hiperlaxitud (TST-F1-062 a 066) y REQ-F1-19 horario de entrenamiento opcional (TST-F1-067, 068 y 070; el 069 es de REQ-F1-10); REQ-F1-05 pasa de 10 a 12 pantallas y de 30 a 33 toques `[SUPUESTO]` (TST-F1-013 y 046 con los números nuevos; REQ-F1-14 nombra los 33). 0.15.0 (2026-12-08) Pedido de Mauro ("dejá organizados los botones … a la misma distancia uno del otro"): REQ-F1-10 suma las filas de botones de una misma elección (TST-F1-069). 0.14.0 (2026-12-07) D109: REQ-F1-16, pregunta opcional de series de aproximación para intermedios y avanzados, editable en las preferencias (TST-F1-053 a 057). 0.13.0 (2026-12-07) D79: REQ-F1-12 suma un índice de puntos en Términos y privacidad (TST-F1-051 y 052); el texto aprobado no cambia. 0.12.0 (2026-12-07) Integra REQ-F1-15 de main con D74. main 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.11.0 (2026-12-07) D74: tope de REQ-F1-05 y TST-F1-013 de 25 a 30 toques (con elegir y Continuar el camino más corto da 29; lo eligió Mauro, opción a). 0.10.0 (2026-12-07) D74: cuestionario con barra de progreso, tarjetas, "Atrás" y "Continuar" (REQ-F1-05 y 14, TST-F1-046 y 042; TST-F1-035 reescrito por pedido de Mauro), aviso sin botones de exportar y borrar y con enlace a Mis datos (REQ-F1-01, TST-F1-048 y 044) y aptitud con tarjetas Sí/No (REQ-F1-03, TST-F1-050). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.21.0 (2026-12-08) Mauro (tarjeta "Los 6 y también 7 a 9" de la auditoría de pantallas): REQ-F1-07, Preferencias con su nombre en el título y 3 grupos (TST-F1-083 y 084); REQ-F1-13, el selector de tema queda en "Ajustes", el nombre nuevo de la pestaña "Mis datos"; TST-F1-081 ya no nombra "Semana y pausas", que no muestra la descarga. 0.20.0 (2026-12-08) Pedido de Mauro ("Por que cuando apreto en la barra de abajo en tu plan, biblioteca o demas aparece un recuadro azul en los titulos"): REQ-F1-15, el título que recibe el foco al cambiar de pantalla no muestra el recuadro de foco (TST-F1-079 y 080); REQ-F1-10, tarjetas separadas y el número de semanas centrado ("El cartel de 'estas en semana de descarga' en 'mi plan' esta muy pegado al de 'esta semana'", "El numero para aumar o restar semanas debe estar centrado"; TST-F1-081 y 082). 0.19.0 (2026-12-08) Pedido de Mauro: REQ-F1-10, los accesos sueltos ("Ir a…", "Volver…") se ven como botón y no como enlace azul (TST-F1-075); "← Volver" en las subpantallas (TST-F1-076); una acción que hoy no se puede usar se ve apagada con su motivo (TST-F1-077); "Crear rutina" e "Importar rutina" en una fila (TST-F1-078). 0.18.0 (2026-12-08) D122 (Mauro: "Ok a las primeras dos"): REQ-F1-20, barra y discos en Preferencias (TST-F1-072 a 074). 0.17.0 (2026-12-08) Pedido de Mauro: REQ-F1-10 sin salidas que repiten la barra de pestañas al pie de una pantalla (TST-F1-071). 0.16.2 (2026-12-08) TST-F1-069 suma el paso a paso del aumento de peso de la ficha ("−", campo y "+" en una fila). 0.16.1 (2026-12-08) TST-F1-017 nombra la pregunta que sigue a los días con el orden nuevo (horario, D115); la regla de retomar no cambia `[SUPUESTO]`. 0.16.0 (2026-12-08) D113 a D115 (pedido de Mauro): REQ-F1-17 codo y muñeca separadas (TST-F1-058 a 061), REQ-F1-18 condiciones con la hiperlaxitud (TST-F1-062 a 066) y REQ-F1-19 horario de entrenamiento opcional (TST-F1-067, 068 y 070; el 069 es de REQ-F1-10); REQ-F1-05 pasa de 10 a 12 pantallas y de 30 a 33 toques `[SUPUESTO]` (TST-F1-013 y 046 con los números nuevos; REQ-F1-14 nombra los 33). 0.15.0 (2026-12-08) Pedido de Mauro ("dejá organizados los botones … a la misma distancia uno del otro"): REQ-F1-10 suma las filas de botones de una misma elección (TST-F1-069). 0.14.0 (2026-12-07) D109: REQ-F1-16, pregunta opcional de series de aproximación para intermedios y avanzados, editable en las preferencias (TST-F1-053 a 057). 0.13.0 (2026-12-07) D79: REQ-F1-12 suma un índice de puntos en Términos y privacidad (TST-F1-051 y 052); el texto aprobado no cambia. 0.12.0 (2026-12-07) Integra REQ-F1-15 de main con D74. main 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.11.0 (2026-12-07) D74: tope de REQ-F1-05 y TST-F1-013 de 25 a 30 toques (con elegir y Continuar el camino más corto da 29; lo eligió Mauro, opción a). 0.10.0 (2026-12-07) D74: cuestionario con barra de progreso, tarjetas, "Atrás" y "Continuar" (REQ-F1-05 y 14, TST-F1-046 y 042; TST-F1-035 reescrito por pedido de Mauro), aviso sin botones de exportar y borrar y con enlace a Mis datos (REQ-F1-01, TST-F1-048 y 044) y aptitud con tarjetas Sí/No (REQ-F1-03, TST-F1-050). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -217,6 +217,8 @@ EL SISTEMA DEBE permitir editar cualquier dato del perfil en cualquier momento, 
 
 EN la lista de datos de "Preferencias", EL SISTEMA DEBE mostrar en cada fila el nombre y el valor a la izquierda y el botón "Cambiar" a la derecha (D72).
 
+LA pantalla DEBE titularse "Preferencias", igual que su sección de Mi perfil, y mostrar los datos en 3 grupos con su título, en este orden: "Sobre mí" (edad, sexo, trabajo sentado, zonas sensibles, condiciones y el cuestionario de salud), "Mi entrenamiento" (objetivo, nivel, series de aproximación, lugar, días por semana, horario y minutos por sesión) y "Mi equipo" (unidades y "Mi barra y mis discos"). Cada dato va en 1 solo grupo y agrupar no cambia qué se guarda ni cómo se edita (Mauro, 2026-12-08, auditoría de pantallas).
+
 #### TST-F1-020 · feliz
 Dado que la persona no tenía zonas sensibles y su rutina tiene sentadilla trasera con barra
 Cuando suma la zona lumbar
@@ -239,6 +241,18 @@ Dado un perfil con edad 30 y lugar gimnasio
 Cuando la persona abre "Preferencias" en una pantalla de 360 px
 Entonces cada fila muestra el nombre y el valor a la izquierda y "Cambiar" a la derecha, con los botones alineados entre sí
 Y no hay scroll horizontal ni texto cortado
+
+#### TST-F1-083 · feliz
+Dado un perfil completo
+Cuando la persona abre "Preferencias"
+Entonces el título de la pantalla dice "Preferencias"
+Y ve los grupos "Sobre mí", "Mi entrenamiento" y "Mi equipo", en ese orden, con la edad en el primero, los días por semana en el segundo y las unidades en el tercero
+
+#### TST-F1-084 · negativo
+Dado "Preferencias" con sus 3 grupos
+Cuando la persona busca un dato
+Entonces cada dato aparece 1 sola vez y ningún título dice "Mi perfil"
+Y cambiar un dato desde su grupo lo guarda igual que antes
 
 ### REQ-F1-08 · Unidades kg o lb · Must
 
@@ -339,7 +353,7 @@ Entonces "Crear rutina" e "Importar rutina" están en la misma fila, del mismo a
 
 #### TST-F1-081 · feliz
 Dado una semana de descarga en curso
-Cuando la persona abre el plan o "Semana y pausas"
+Cuando la persona abre el plan
 Entonces la tarjeta "Estás en semana de descarga" queda a 16 px o más de "Esta semana"
 Y en "Pausas" el número de semanas está centrado entre − y +, con "semana" debajo
 
@@ -393,7 +407,7 @@ Y la pantalla funciona sin conexión
 
 ### REQ-F1-13 · Tema claro y oscuro · Should
 
-EL SISTEMA DEBE mostrarse en tema claro u oscuro según el modo del dispositivo y ofrecer en "Mis datos" un selector Automático, Claro u Oscuro que se aplica al instante, se recuerda en el dispositivo y mantiene el contraste AA en los dos temas (PAR-64). La preferencia de tema no es un dato personal y no viaja en la exportación.
+EL SISTEMA DEBE mostrarse en tema claro u oscuro según el modo del dispositivo y ofrecer en "Ajustes" (la pestaña que antes se llamaba "Mis datos"), en su primera tarjeta, un selector Automático, Claro u Oscuro que se aplica al instante, se recuerda en el dispositivo y mantiene el contraste AA en los dos temas (PAR-64). La preferencia de tema no es un dato personal y no viaja en la exportación.
 
 #### TST-F1-033 · feliz
 Dado un celular en modo oscuro y el selector en Automático
