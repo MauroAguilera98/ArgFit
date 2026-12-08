@@ -1,4 +1,4 @@
-// REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07
+// REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · TASK-F10-09
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04 · TST-F10-032 · TASK-D4-48
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -9,7 +9,7 @@ import { memoryLocation } from "wouter/memory-location";
 import { constancia } from "../../domain/evolucion";
 import type { Serie, Sesion } from "../../domain/tipos";
 import css from "../../ui/tema.css?raw";
-import { anchoMapa, Constancia, PASO } from "./Constancia";
+import { anchoMapa, Constancia, PASO, semanasQueEntran } from "./Constancia";
 import { type DatosResumen, ResumenEvolucion } from "./ResumenEvolucion";
 
 afterEach(cleanup);
@@ -49,7 +49,7 @@ describe("mapa de constancia (REQ-F10-11, DES-F10-04)", () => {
     expect(container.querySelector('.constancia-leyenda li[data-tipo="pausa"]')).toBeNull();
   });
 
-  it("TST-F10-024 12 columnas por 7 filas, los días pintados por tipo, hoy marcado y el total en texto", () => {
+  it("TST-F10-024 13 columnas por 7 filas, los días pintados por tipo, hoy marcado y el total en texto", () => {
     const datos = constancia(
       [
         sesion("a", "2026-11-30"),
@@ -61,8 +61,8 @@ describe("mapa de constancia (REQ-F10-11, DES-F10-04)", () => {
     );
     const { container } = render(<Constancia datos={datos} sesionesDelDia={() => []} propios={[]} />);
     const dias = [...container.querySelectorAll(".constancia-dia")];
-    expect(dias).toHaveLength(84);
-    expect(new Set(dias.map((d) => d.getAttribute("x"))).size).toBe(12);
+    expect(dias).toHaveLength(91);
+    expect(new Set(dias.map((d) => d.getAttribute("x"))).size).toBe(13);
     expect(new Set(dias.map((d) => d.getAttribute("y"))).size).toBe(7);
     const tipoDe = (dia: string) => container.querySelector(`[data-dia="${dia}"]`)?.getAttribute("data-tipo");
     expect(tipoDe("2026-11-30")).toBe("fuerza");
@@ -74,10 +74,10 @@ describe("mapa de constancia (REQ-F10-11, DES-F10-04)", () => {
     ]);
     expect(screen.getByRole("heading", { name: "Tu constancia" })).toBeInTheDocument();
     expect(container.querySelector(".constancia-total")).toHaveTextContent(
-      "4 días entrenados en las últimas 12 semanas",
+      "4 días entrenados en las últimas 13 semanas",
     );
     expect(
-      screen.getByRole("img", { name: "Mapa de constancia: 4 días entrenados en las últimas 12 semanas" }),
+      screen.getByRole("img", { name: "Mapa de constancia: 7 sep – 6 dic, 4 días entrenados" }),
     ).toBeInTheDocument();
     // El lector de pantalla oye cada semana con sesiones, y la leyenda dice qué es cada color.
     expect(screen.getByText("Semana del 30 nov: 3 días de fuerza")).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe("mapa de constancia (REQ-F10-11, DES-F10-04)", () => {
     );
     const futuros = [...container.querySelectorAll('[data-tipo="futuro"]')].map((d) => d.getAttribute("data-dia"));
     expect(futuros).toEqual(["2026-12-05", "2026-12-06"]);
-    expect(container.querySelector(".constancia-total")).toHaveTextContent("1 día entrenado en las últimas 12 semanas");
+    expect(container.querySelector(".constancia-total")).toHaveTextContent("1 día entrenado en las últimas 13 semanas");
   });
 });
 
@@ -171,29 +171,29 @@ describe("ver un día de la constancia (REQ-F10-14, DES-F10-07)", () => {
     expect(martes).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("TST-F10-030 un día con dos sesiones completas lo dice y muestra las dos, aunque esté fuera del período elegido", () => {
+  it("TST-F10-030 un día con dos sesiones completas lo dice y muestra las dos; al cambiar de período el detalle se cierra", () => {
     ver(
       datos(
         [conHora(sesion("a", "2026-11-10"), 30), conHora(sesion("b", "2026-11-10", "postura"), 15)],
         [serie("a", "2026-11-10", "EJ-001", 1)],
       ),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Semana" }));
-    expect(screen.getByText("No hay sesiones para mostrar en este período.")).toBeInTheDocument();
     fireEvent.click(dia(/^martes 10 nov: 2 sesiones$/));
     expect(detalle()).toHaveTextContent("Fuerza · 30 min · 1 ejercicio");
     expect(detalle()).toHaveTextContent("Postura · 15 min · 0 ejercicios");
-    // No se escribe nada: el período elegido sigue igual.
+    fireEvent.click(screen.getByRole("button", { name: "Semana" }));
     expect(screen.getByRole("button", { name: "Semana" })).toHaveAttribute("aria-pressed", "true");
+    expect(detalle()).toBeNull();
+    // El mapa no se achica: el día sigue a la vista y se puede volver a abrir.
+    fireEvent.click(dia(/^martes 10 nov: 2 sesiones$/));
+    expect(detalle()).toHaveTextContent("Postura · 15 min · 0 ejercicios");
   });
 
-  it("TST-F10-031 los días sin sesión, los que no llegaron y los de solo una sesión incompleta no son botones ni abren nada", () => {
-    const { container } = ver(
-      datos([sesion("a", "2026-12-02"), { ...sesion("i", "2026-12-03"), estado: "incompleta" }], []),
-    );
+  it("TST-F10-031 los días sin sesión y los que no llegaron no son botones ni abren nada", () => {
+    const { container } = ver(datos([sesion("a", "2026-12-02")], []));
     const botones = [...container.querySelectorAll(".constancia-toque")].map((b) => b.getAttribute("data-dia"));
     expect(botones).toEqual(["2026-12-02"]);
-    for (const fecha of ["2026-12-01", "2026-12-03", "2026-12-05"]) {
+    for (const fecha of ["2026-12-01", "2026-12-05"]) {
       const cuadrado = container.querySelector(`rect[data-dia="${fecha}"]`) as Element;
       expect(cuadrado.closest("button")).toBeNull();
       expect(cuadrado).not.toHaveAttribute("role");
@@ -201,12 +201,52 @@ describe("ver un día de la constancia (REQ-F10-14, DES-F10-07)", () => {
       fireEvent.click(cuadrado);
       expect(detalle()).toBeNull();
     }
-    expect(screen.queryByRole("button", { name: /jueves 3 dic|sábado 5 dic|lunes 30 nov/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /sábado 5 dic|lunes 30 nov/ })).toBeNull();
+    expect(container.querySelector(".constancia-cortada")).toBeNull();
+    expect(container.querySelector('.constancia-leyenda li[data-tipo="cortada"]')).toBeNull();
+  });
+
+  it("TST-F10-031 un día con solo una sesión cortada no se pinta como entrenado, lleva la marca y al tocarlo dice 'cortada'", () => {
+    const { container } = ver(
+      datos(
+        [sesion("a", "2026-12-02"), { ...conHora(sesion("i", "2026-12-03"), 20), estado: "incompleta" }],
+        [serie("i", "2026-12-03", "EJ-001", 1)],
+      ),
+    );
+    expect(container.querySelector('rect[data-dia="2026-12-03"]')).toHaveAttribute("data-tipo", "vacio");
+    expect([...container.querySelectorAll(".constancia-cortada")].map((l) => l.getAttribute("data-dia"))).toEqual([
+      "2026-12-03",
+    ]);
+    expect(container.querySelector('.constancia-leyenda li[data-tipo="cortada"]')).toHaveTextContent("sesión cortada");
+    expect(container.querySelector(".constancia-total")).toHaveTextContent("1 día entrenado");
+    fireEvent.click(dia(/^jueves 3 dic: 1 sesión cortada$/));
+    expect(detalle()).toHaveTextContent("Fuerza · cortada · 20 min · 1 ejercicio");
+    expect(detalle()).toHaveTextContent("8 × 60 kg");
+  });
+
+  it("TST-F10-031 un día con una completa y una cortada dice las dos y marca solo la cortada", () => {
+    ver(
+      datos(
+        [
+          conHora(sesion("a", "2026-12-02"), 45),
+          { ...conHora(sesion("i", "2026-12-02", "movilidad"), 5), estado: "incompleta" },
+        ],
+        [],
+      ),
+    );
+    fireEvent.click(dia(/^miércoles 2 dic: 1 sesión, 1 cortada$/));
+    const cabezas = [...(detalle() as HTMLElement).querySelectorAll(".constancia-detalle-cabeza")].map(
+      (c) => c.textContent,
+    );
+    expect(cabezas).toEqual(["Fuerza · 45 min · 0 ejercicios", "Movilidad · cortada · 5 min · 0 ejercicios"]);
   });
 
   it("TST-F10-030 cada día que se puede tocar mide 24 px o más de lado, también a 360 px de ancho", () => {
-    // A 360 px el mapa ocupa el ancho menos 16 px de margen de cada lado; un PASO entero es el lado del botón.
-    const ladoA360 = ((360 - 2 * 16) * PASO) / anchoMapa(12);
+    // A 360 px el mapa ocupa el ancho menos 16 px de margen de cada lado y entran las semanas que caben; un PASO entero es
+    // el lado del botón.
+    const ancho = 360 - 2 * 16;
+    const ladoA360 = (ancho * PASO) / anchoMapa(semanasQueEntran(ancho));
+    expect(semanasQueEntran(ancho)).toBe(11);
     expect(ladoA360).toBeGreaterThanOrEqual(24);
     const regla = /\.constancia-toque\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(regla).toMatch(/min-width:\s*24px/);

@@ -1609,7 +1609,7 @@ summary.pista {
   }
 }
 
-/* Evolución: período, series por grupo e historial reciente (REQ-F10-07 a 10, DES-F10-03). Móvil primero, 360 px. */
+/* Evolución: período, series por grupo y detalle de una sesión (REQ-F10-07 a 10, DES-F10-03). Móvil primero, 360 px. */
 .evolucion-periodos {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1639,8 +1639,49 @@ summary.pista {
 .constancia-mapa {
   display: block;
   width: 100%;
-  max-width: 420px;
   height: auto;
+}
+
+/* Mapa a todo el ancho con flechas (REQ-F10-08): deslizar de costado mueve las semanas, el resto del gesto es scroll. */
+.constancia-marco {
+  touch-action: pan-y;
+}
+
+.constancia-navegar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-botones);
+  margin: 0 0 8px;
+}
+
+.constancia-navegar button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.constancia-rango {
+  flex: 1;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.constancia-limite {
+  margin: 0 0 8px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.constancia-periodo {
+  fill: var(--texto);
+}
+
+.constancia-leyenda li[data-tipo="periodo"]::before {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--texto);
 }
 
 .constancia-letra {
@@ -1819,32 +1860,6 @@ summary.pista {
   padding: 8px 4px;
   border-bottom: 1px solid var(--superficie-2);
   font-weight: normal;
-}
-
-.evolucion-sesion {
-  background: var(--superficie);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra);
-  overflow: hidden;
-}
-
-button.evolucion-sesion-fila {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
-  width: 100%;
-  min-height: 48px;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--texto);
-  text-align: left;
-}
-
-button.evolucion-sesion-fila[aria-expanded="true"] {
-  background: var(--superficie-2);
 }
 
 .evolucion-detalle {
@@ -3430,10 +3445,27 @@ summary.desplegable.pista {
   stroke-width: 1;
 }
 
+/* Sesión cortada en la constancia (REQ-F10-14, pedido de Mauro): raya en diagonal sobre el día y su ítem en la leyenda. */
+.constancia-cortada {
+  stroke: var(--atencion);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.constancia-leyenda li[data-tipo="cortada"]::before {
+  background:
+    linear-gradient(135deg, transparent 42%, var(--atencion) 42%, var(--atencion) 58%, transparent 58%),
+    var(--superficie-2);
+}
+
+.constancia-etiqueta-cortada {
+  color: var(--cuidado);
+  font-weight: 600;
+}
+
 /* Día de la constancia (DES-F10-07, REQ-F10-14): botones transparentes encima de los días con sesión completa. */
 .constancia-lienzo {
   position: relative;
-  max-width: 420px;
 }
 
 .constancia-toques {
