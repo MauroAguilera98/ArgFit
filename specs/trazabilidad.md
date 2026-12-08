@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-08. No se edita a mano.
 
-Totales: 186 REQ · 107 DES · 565 TST (533 con test en el código) · 165 TASK.
+Totales: 187 REQ · 108 DES · 567 TST (535 con test en el código) · 166 TASK.
 
 ## Por requisito
 
@@ -112,6 +112,7 @@ Totales: 186 REQ · 107 DES · 565 TST (533 con test en el código) · 165 TASK.
 | REQ-F4-29 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-10 | TST-F4-099, TST-F4-100, TST-F4-101 | TASK-F4-20 |
 | REQ-F4-30 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-11 | TST-F4-102, TST-F4-103 | TASK-F4-22 |
 | REQ-F4-31 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-11 | TST-F4-104, TST-F4-105, TST-F4-106, TST-F4-107 | TASK-F4-23 |
+| REQ-F4-32 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-12 | TST-F4-108, TST-F4-109 | TASK-F4-24 |
 | REQ-F4-26 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-24 | TST-F4-089, TST-F4-090 | TASK-F4-14 |
 | REQ-F4-27 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-08 | TST-F4-093, TST-F4-094, TST-F4-095, TST-F4-096 | TASK-F4-17 |
 | REQ-F5-01 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-001, TST-F5-002 | TASK-F5-01 |
@@ -507,6 +508,8 @@ Totales: 186 REQ · 107 DES · 565 TST (533 con test en el código) · 165 TASK.
 | TST-F4-105 | REQ-F4-31 | negativo | TASK-F4-23 | src/domain/importarRutina.test.ts, src/domain/rutinaTexto.test.ts, src/features/plan/importarRutina.test.tsx |
 | TST-F4-106 | REQ-F4-31 | borde | TASK-F4-23 | src/domain/importarRutina.test.ts, src/features/plan/importarRutina.test.tsx |
 | TST-F4-107 | REQ-F4-31 | borde | TASK-F4-23 | src/domain/importarRutina.test.ts, src/domain/rutinaTexto.test.ts, src/features/plan/importarRutina.test.tsx |
+| TST-F4-108 | REQ-F4-32 | feliz | TASK-F4-24 | src/features/plan/plan.test.tsx |
+| TST-F4-109 | REQ-F4-32 | negativo | TASK-F4-24 | src/features/plan/plan.test.tsx |
 | TST-F4-089 | REQ-F4-26 | feliz | TASK-F4-14 | src/features/plan/plan.test.tsx |
 | TST-F4-090 | REQ-F4-26 | negativo | TASK-F4-14 | src/features/plan/plan.test.tsx |
 | TST-F4-093 | REQ-F4-27 | feliz | TASK-F4-17 | src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |

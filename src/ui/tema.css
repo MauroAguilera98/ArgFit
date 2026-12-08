@@ -2482,6 +2482,52 @@ a.atajo:hover {
   margin-top: 24px;
 }
 
+/* DES-F4-12 · TASK-F4-24: cada sesión de "Días de tu rutina" con su número en círculo, el nombre del día en
+   Barlow Condensed y el selector debajo. */
+.dias-sesion-fila {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.dias-sesion-numero {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-family: var(--fuente-titulos);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.dias-sesion-texto {
+  display: grid;
+  min-width: 0;
+}
+
+.dias-sesion-etiqueta {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.dias-sesion-nombre {
+  font-family: var(--fuente-titulos);
+  font-size: 1.2rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.dias-sesion-dia {
+  grid-column: 1 / -1;
+}
+
 .panel-plegable {
   margin-top: 16px;
 }

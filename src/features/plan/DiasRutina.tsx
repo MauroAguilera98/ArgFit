@@ -1,8 +1,10 @@
-// REQ-F4-10 · REQ-F4-11 · REQ-F4-24 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · TST-F4-074 · TST-F4-075 · TASK-F4-12
+// REQ-F4-10 · REQ-F4-11 · REQ-F4-24 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · TST-F4-074 · TST-F4-075 · TASK-F4-12 · REQ-F4-32 · TST-F4-108 · TST-F4-109 · TASK-F4-24
 // "Días de tu rutina" (D61): un día por sesión. Los días de movilidad y postura viven en Mi perfil (D103).
-import { useState } from "react";
+// Panel plegable como el de movilidad (REQ-F4-32): arranca cerrado y su título resume los días guardados.
+import { useId, useState } from "react";
 import { NOMBRES_DIA, validarDiasPorSesion } from "../../domain/dias";
 import type { Plan, VersionRutina } from "../../domain/tipos";
+import { IconoChevronAbajo } from "../../ui/Iconos";
 import { boton, campo, lista } from "../estilos";
 
 /** "lunes", "lunes y sábado", "lunes, miércoles y sábado"; "sin días" si no hay ninguno (REQ-F4-11, D71). */
@@ -25,6 +27,11 @@ export function DiasRutina({ version, plan, guardarDias }: Props) {
   const [dias, setDias] = useState<number[]>(() => [...plan.diasSemana].sort((a, b) => a - b));
   const [errorDias, setErrorDias] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  // Arranca cerrado, se cierra al guardar con éxito y el título dice los días guardados (REQ-F4-32).
+  const [abierto, setAbierto] = useState(false);
+  const [guardados, setGuardados] = useState<number[]>(() => [...plan.diasSemana]);
+  const idBoton = useId();
+  const idPanel = useId();
 
   async function enviarDias() {
     setAviso(null);
@@ -33,6 +40,8 @@ export function DiasRutina({ version, plan, guardarDias }: Props) {
     setErrorDias(null);
     try {
       await guardarDias(dias);
+      setGuardados(dias);
+      setAbierto(false);
       setAviso(
         plan.movimientos.length > 0
           ? "Días de la rutina guardados. Se borraron los cambios de día de semanas sueltas."
@@ -43,45 +52,71 @@ export function DiasRutina({ version, plan, guardarDias }: Props) {
     }
   }
   return (
-    <section aria-labelledby="titulo-dias-rutina">
-      <h2 id="titulo-dias-rutina">Días de tu rutina</h2>
-      <p>Elegí el día de cada sesión, en orden.</p>
-      <ul style={lista}>
-        {version.dias.map((d, i) => (
-          // La posición identifica la sesión: Sesión 1, 2… en el orden de la rutina.
-          // biome-ignore lint/suspicious/noArrayIndexKey: sesiones ordenadas por posición
-          <li key={i} className="tarjeta">
-            <label style={{ display: "grid", gap: 4 }}>
-              Sesión {i + 1}: {d.nombre}
-              <select
-                style={{ ...campo, width: "100%", minWidth: 0 }}
-                value={dias[i] ?? ""}
-                onChange={(ev) => {
-                  const n = Number(ev.target.value);
-                  setDias((ds) => ds.map((x, k) => (k === i ? n : x)));
-                  setErrorDias(null);
-                  setAviso(null);
-                }}
-              >
-                {NOMBRES_DIA.map((nombre, k) => (
-                  <option key={nombre} value={k + 1}>
-                    {nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </li>
-        ))}
-      </ul>
-      {plan.movimientos.length > 0 && <p>Al guardar, se borran los cambios de día que hiciste en semanas sueltas.</p>}
-      {errorDias !== null && (
-        <p role="alert">
-          <strong>{errorDias}</strong>
-        </p>
-      )}
-      <button type="button" className="dias-rutina-guardar" style={boton} onClick={() => void enviarDias()}>
-        Guardar días de la rutina
-      </button>
+    <section aria-label="Días de tu rutina" className="panel-plegable tarjeta dias-rutina">
+      <h2>
+        <button
+          type="button"
+          id={idBoton}
+          className="panel-encabezado"
+          aria-expanded={abierto}
+          aria-controls={idPanel}
+          onClick={() => setAbierto((a) => !a)}
+        >
+          <span>
+            Días de tu rutina
+            {/* Abierto, los días ya están en los selectores: el encabezado no los repite (pedido de Mauro). */}
+            {!abierto && <span className="panel-atributo-estado"> · {resumenDias(guardados)}</span>}
+          </span>
+          <IconoChevronAbajo />
+        </button>
+      </h2>
+      <div id={idPanel} hidden={!abierto} className="panel-cuerpo">
+        <p>Elegí el día de cada sesión, en orden.</p>
+        <ul style={lista}>
+          {version.dias.map((d, i) => (
+            // La posición identifica la sesión: Sesión 1, 2… en el orden de la rutina.
+            // biome-ignore lint/suspicious/noArrayIndexKey: sesiones ordenadas por posición
+            <li key={i} className="tarjeta dias-sesion">
+              <label className="dias-sesion-fila">
+                <span className="dias-sesion-numero" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <span className="dias-sesion-texto">
+                  <span className="dias-sesion-etiqueta">Sesión {i + 1}</span>
+                  <span className="dias-sesion-nombre">{d.nombre}</span>
+                </span>
+                <select
+                  className="dias-sesion-dia"
+                  style={{ ...campo, width: "100%", minWidth: 0 }}
+                  aria-label={`Sesión ${i + 1}: ${d.nombre}`}
+                  value={dias[i] ?? ""}
+                  onChange={(ev) => {
+                    const n = Number(ev.target.value);
+                    setDias((ds) => ds.map((x, k) => (k === i ? n : x)));
+                    setErrorDias(null);
+                    setAviso(null);
+                  }}
+                >
+                  {NOMBRES_DIA.map((nombre, k) => (
+                    <option key={nombre} value={k + 1}>
+                      {nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </li>
+          ))}
+        </ul>
+        {plan.movimientos.length > 0 && <p>Al guardar, se borran los cambios de día que hiciste en semanas sueltas.</p>}
+        {errorDias !== null && (
+          <p role="alert">
+            <strong>{errorDias}</strong>
+          </p>
+        )}
+        <button type="button" className="dias-rutina-guardar" style={boton} onClick={() => void enviarDias()}>
+          Guardar días de la rutina
+        </button>
+      </div>
       {aviso !== null && <p role="status">{aviso}</p>}
     </section>
   );
