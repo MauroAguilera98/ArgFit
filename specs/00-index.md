@@ -7,7 +7,7 @@ version: 0.1.119
 | Archivo | Fase | Versión | Estado |
 |---|---|---|---|
 | `specs/01-alcance.md` | 1 Alcance y reglas | 0.47.1 | aprobado |
-| `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.21.0 | aprobado |
+| `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.22.0 | aprobado |
 | `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.9.0 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.14.0 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.5.0 | aprobado |
