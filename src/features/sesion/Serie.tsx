@@ -345,7 +345,9 @@ export function SerieForm(p: Props) {
   // La carga escrita en este momento, en centésimas de la unidad del campo (con la barra incluida). Solo se lee.
   const cargaLeida = p.modo === "kg" ? parsearCentesimas(v.carga) : null;
   const barraDiscos = p.discos === undefined ? null : barraYDiscos({ unidades: p.unidad, barraDiscos: p.discos });
-  const conDiscos = barraDiscos !== null && cargaLeida !== null && cargaLeida > 0;
+  // Tope de PAR-40 (500 kg o su equivalente en lb): por encima no se ofrece, así el cálculo queda acotado.
+  const cargaMaxCampo = p.unidad === "kg" ? RANGOS.cargaMax : Math.floor(RANGOS.cargaMax / 0.45359237);
+  const conDiscos = barraDiscos !== null && cargaLeida !== null && cargaLeida > 0 && cargaLeida <= cargaMaxCampo;
 
   const escalaDolor = (
     <EscalaDolor

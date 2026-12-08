@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-08. No se edita a mano.
 
-Totales: 185 REQ · 106 DES · 555 TST (514 con test en el código) · 162 TASK.
+Totales: 185 REQ · 106 DES · 555 TST (523 con test en el código) · 162 TASK.
 
 ## Por requisito
 
@@ -499,12 +499,12 @@ Totales: 185 REQ · 106 DES · 555 TST (514 con test en el código) · 162 TASK.
 | TST-F4-099 | REQ-F4-29 | feliz | TASK-F4-20 | src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts |
 | TST-F4-100 | REQ-F4-29 | negativo | TASK-F4-20 | src/domain/plan.test.ts, src/domain/recomendaciones.test.ts |
 | TST-F4-101 | REQ-F4-29 | negativo | TASK-F4-20 | src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts |
-| TST-F4-102 | REQ-F4-30 | feliz | TASK-F4-22 | — |
-| TST-F4-103 | REQ-F4-30 | negativo | TASK-F4-22 | — |
-| TST-F4-104 | REQ-F4-31 | feliz | TASK-F4-23 | — |
-| TST-F4-105 | REQ-F4-31 | negativo | TASK-F4-23 | — |
-| TST-F4-106 | REQ-F4-31 | borde | TASK-F4-23 | — |
-| TST-F4-107 | REQ-F4-31 | borde | TASK-F4-23 | — |
+| TST-F4-102 | REQ-F4-30 | feliz | TASK-F4-22 | src/domain/rutinaTexto.test.ts, src/features/plan/plan.test.tsx |
+| TST-F4-103 | REQ-F4-30 | negativo | TASK-F4-22 | src/features/plan/plan.test.tsx |
+| TST-F4-104 | REQ-F4-31 | feliz | TASK-F4-23 | src/domain/importarRutina.test.ts, src/domain/rutinaTexto.test.ts, src/features/plan/importarRutina.test.tsx |
+| TST-F4-105 | REQ-F4-31 | negativo | TASK-F4-23 | src/domain/importarRutina.test.ts, src/domain/rutinaTexto.test.ts, src/features/plan/importarRutina.test.tsx |
+| TST-F4-106 | REQ-F4-31 | borde | TASK-F4-23 | src/domain/importarRutina.test.ts, src/features/plan/importarRutina.test.tsx |
+| TST-F4-107 | REQ-F4-31 | borde | TASK-F4-23 | src/domain/importarRutina.test.ts, src/domain/rutinaTexto.test.ts, src/features/plan/importarRutina.test.tsx |
 | TST-F4-089 | REQ-F4-26 | feliz | TASK-F4-14 | src/features/plan/plan.test.tsx |
 | TST-F4-090 | REQ-F4-26 | negativo | TASK-F4-14 | src/features/plan/plan.test.tsx |
 | TST-F4-093 | REQ-F4-27 | feliz | TASK-F4-17 | src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
@@ -750,6 +750,6 @@ Totales: 185 REQ · 106 DES · 555 TST (514 con test en el código) · 162 TASK.
 | TST-F9-031 | REQ-F9-12 | feliz | TASK-F9-07 | src/features/datos/AcercaDe.test.tsx |
 | TST-F9-032 | REQ-F9-12 | negativo | TASK-F9-07 | src/features/datos/AcercaDe.test.tsx |
 | TST-F9-033 | REQ-F9-12 | feliz | TASK-F9-07 | src/features/datos/fundamentosArchivo.test.ts |
-| TST-F9-034 | REQ-F9-13 | feliz | TASK-F9-08 | — |
-| TST-F9-035 | REQ-F9-13 | negativo | TASK-F9-08 | — |
-| TST-F9-036 | REQ-F9-13 | borde | TASK-F9-08 | — |
+| TST-F9-034 | REQ-F9-13 | feliz | TASK-F9-08 | src/data/planilla.test.ts, src/features/datos/misDatos.test.tsx |
+| TST-F9-035 | REQ-F9-13 | negativo | TASK-F9-08 | src/data/planilla.test.ts, src/features/datos/misDatos.test.tsx |
+| TST-F9-036 | REQ-F9-13 | borde | TASK-F9-08 | src/data/planilla.test.ts, src/features/datos/misDatos.test.tsx |

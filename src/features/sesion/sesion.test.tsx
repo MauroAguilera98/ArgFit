@@ -1467,7 +1467,7 @@ describe("qué discos poner (REQ-F5-24, DES-F5-06)", () => {
     expect(screen.queryByRole("button", { name: BOTON })).toBeNull();
   });
 
-  it.each(["", "0", "abc"])("TST-F5-066 con la carga en '%s' no aparece el botón", (carga) => {
+  it.each(["", "0", "abc", "999999", "500,25"])("TST-F5-066 con la carga en '%s' no aparece el botón", (carga) => {
     formulario(carga);
     expect(screen.queryByRole("button", { name: BOTON })).toBeNull();
   });
