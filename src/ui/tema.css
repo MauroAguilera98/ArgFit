@@ -3267,3 +3267,15 @@ summary.desplegable.pista {
   cursor: pointer;
   font-weight: 600;
 }
+
+/* DES-D4-33 · TASK-D4-46: paso a paso del aumento de peso en la ficha; el rótulo arriba y los tres controles en fila. */
+.paso-equipo {
+  display: grid;
+  gap: 4px;
+}
+
+.paso-equipo-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-botones);
+}

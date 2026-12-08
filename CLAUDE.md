@@ -48,7 +48,7 @@ TypeScript estricto · React + Vite · `vite-plugin-pwa` (instalable y offline) 
 - **App** (los crea la TASK base): `npm run dev` · `npm run typecheck` · `npm run lint` (Biome, falla con lint o formato) · `npm test` (Vitest) · `npm run build` · `npm run e2e` (Playwright).
 - **Juez:** `/juez TASK-…`, o `npm run juez -- --task TASK-…` (`node scripts/juez.mjs`).
 - **Specs:** `npm run specs` (control, `node scripts/revisar-specs.mjs`) · `npm run specs:matriz` (regenera `specs/trazabilidad.md`).
-- **CI:** cada PR y cada push a `main` corre el control de specs, tipos, Biome, Vitest, el build y Playwright.
+- **CI:** cada PR y cada push a `main` corre el control de specs, tipos, Biome, Vitest, el build y Playwright. Un push nuevo cancela la corrida anterior de la misma rama, y los cambios solo de documentación (`README.md`, `LICENSE`, `CLAUDE.md`, `docs/`, `claude/` y las guías de `.claude/`) no la disparan.
 
 ## Mapa
 | Ruta | Qué hay |

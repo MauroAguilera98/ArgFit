@@ -1,17 +1,37 @@
 name: CI
 
+# Los cambios solo de documentación no gastan minutos. `specs/` no se ignora: lo revisa el control de specs.
+# Si algún día se marcan estos checks como obligatorios en main, un PR solo de documentación quedaría esperando: sacar esta lista.
 on:
   pull_request:
+    paths-ignore:
+      - "README.md"
+      - "LICENSE"
+      - "CLAUDE.md"
+      - "docs/**"
+      - "claude/**"
+      - ".claude/agents/**"
+      - ".claude/skills/**"
+      - ".claude/rules/**"
   push:
     branches: [main]
+    paths-ignore:
+      - "README.md"
+      - "LICENSE"
+      - "CLAUDE.md"
+      - "docs/**"
+      - "claude/**"
+      - ".claude/agents/**"
+      - ".claude/skills/**"
+      - ".claude/rules/**"
 
 permissions:
   contents: read
 
-# Un push nuevo al mismo PR cancela la corrida anterior; en main cada push corre entero.
+# Un push nuevo a la misma rama o PR cancela la corrida anterior, también en main: vale la del último commit.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   specs:
