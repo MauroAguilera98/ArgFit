@@ -1,3 +1,4 @@
+// REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TASK-F4-09
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
@@ -51,7 +52,7 @@ describe("divisiones del creador (REQ-F4-20)", () => {
     expect(dias.every((d) => d.ejercicios.length === 0)).toBe(true);
   });
 
-  it("TST-F4-056 las divisiones son las de PAR-58: 3, 4, 3 días y en blanco con 1; ningún día pasa de 30 letras", () => {
+  it("TST-F4-056 las divisiones son las de PAR-58: 3, 4, 3 días y personalizado con 1; ningún día pasa de 30 letras", () => {
     expect(DIVISIONES.map((d) => d.dias.length)).toEqual([3, 4, 3, 1]);
     for (const d of DIVISIONES) {
       for (const dia of d.dias) {
