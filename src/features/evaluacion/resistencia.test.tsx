@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TASK-F3-02 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
+// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TASK-F3-02 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -31,6 +31,8 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     const base = { alMedir: vi.fn(), alTerminar: vi.fn(), alPosponer: vi.fn() };
     const r = render(<Resistencia zonasSensibles={[]} {...base} />);
     expect(screen.getByText("Cómo se hace")).toBeInTheDocument();
+    // TST-F5-066: en la prueba la explicación arranca abierta; en la rutina, plegada.
+    expect(screen.getByText("Cómo se hace").closest("details")).toHaveAttribute("open");
     r.unmount();
     const p = render(<Resistencia zonasSensibles={[]} flexionesGuardadas={10} {...base} />);
     expect(screen.getByText("Cómo se hace")).toBeInTheDocument();

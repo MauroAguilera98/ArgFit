@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-08: TASK-F5-14 (lote 84, pedido de Mauro, **para revisar**: toca la pantalla del dolor): el aviso del descanso se recuerda entre descansos (antes se borraba en cada serie) y suena además de vibrar, porque Safari en iPhone no tiene vibración web; "Cómo se hace" arranca plegado en la rutina; el cierre de postura se ofrece desde el último ejercicio de fuerza con "Seguir con el cierre de postura" en vez de estar siempre al pie; el dolor va al lado de "Hecha" y las etiquetas de la serie son cortas. `[SUPUESTO]` para Mauro: el sonido respeta el modo silencio; sin cierre de postura no hay otra vuelta a la calma.
 - 2026-12-08: TASK-D4-47 (lote 81, pedido de Mauro, solo presentación): se sacan los enlaces del pie que repetían la barra de pestañas ("Volver al plan" de Preferencias y de la sesión de hoy, "Volver al inicio" de Mis datos) y, con una pausa en curso o por empezar, el formulario de una pausa nueva queda plegado detrás de "Declarar otra pausa". `[SUPUESTO]` para Mauro: quedan "Ir a mi plan" de la sesión sin plan (única acción), las salidas de las ventanas emergentes, la 404, "Volver a Mis rutinas" del creador y los accesos de los estados vacíos de Evolución (TST-F10-014).
 - 2026-12-08: lote 79 (D120): semana de descarga opcional (PAR-78), **para revisar** (crítica: progresión de carga).
 
