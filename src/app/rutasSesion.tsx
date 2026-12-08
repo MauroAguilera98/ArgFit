@@ -26,7 +26,7 @@ import {
 } from "../data/sesiones";
 import { ahoraEfectiva, leerTests } from "../data/tests";
 import { versionDeDatos } from "../data/versionDatos";
-import { adaptarDia } from "../domain/adaptarDia";
+import { adaptarDia, type ChequeoZonas as ChequeoDeZonas } from "../domain/adaptarDia";
 import { ultimoPesoCorporal } from "../domain/atributos";
 import {
   armarCalentamiento,
@@ -348,6 +348,9 @@ async function abandonoDe(base: Base, candado: Candado, sesionId: string): Promi
 /** La previa se rearmó porque la semana de descarga cambió entre abrirla y tocar "Empezar" (REQ-F6-17). */
 export const AVISO_DESCARGA_CAMBIO = "Cambió tu semana de descarga: revisá las series de hoy y volvé a empezar.";
 
+/** La línea de la semana de descarga (REQ-F6-17): en la previa y, si se entró directo desde el plan, en el chequeo. */
+export const LINEA_DESCARGA = "Semana de descarga: la mitad de las series, con el mismo peso.";
+
 type Vista =
   | { t: "cargando" }
   | { t: "sinPlan" }
@@ -361,7 +364,8 @@ type Vista =
       cerradaSola: boolean;
     }
   | { t: "dia"; entorno: EntornoLeido; opciones: { indice: number; nombre: string; items: PlanDeEjercicio[] }[] }
-  | { t: "chequeo"; entorno: EntornoLeido; items: PlanDeEjercicio[]; indice: number }
+  // `directo`: se llegó con el toque del plan sin pasar por la previa (REQ-F5-26).
+  | { t: "chequeo"; entorno: EntornoLeido; items: PlanDeEjercicio[]; indice: number; directo?: true }
   | {
       t: "sesion";
       sesion: Sesion;
@@ -430,16 +434,27 @@ const retomadaVigente = (db: ArgFitDb, ahora: number): Retomada | null => {
 };
 
 /**
- * REQ-F5-26: el permiso de un solo uso que deja "Empezar sesión" del plan en el estado del historial (DES-F5-07). Solo vale
- * `{ empezar: true }`; cualquier otra cosa se ignora. Si la entrada lo trae, se lo quita en el acto (la misma dirección, sin
- * esa clave): recargar o volver con atrás ya no lo encuentran. Devuelve si el permiso estaba.
+ * REQ-F5-26: cuánto vale el permiso de empezar desde el toque del plan (10 s). La pantalla de la sesión se carga aparte y
+ * detrás de la compuerta de inicio: hasta que monta, la entrada del historial conserva el permiso. Con vencimiento, una
+ * recarga, un atrás y adelante o una segunda entrada (doble toque) que la alcance más tarde ya no abre una sesión sin un
+ * toque nuevo; 10 s alcanzan de sobra para la carga normal.
+ */
+const VIGENCIA_PERMISO_DE_EMPEZAR_MS = 10_000;
+
+/**
+ * REQ-F5-26: el permiso de un solo uso que deja "Empezar sesión" del plan en el estado del historial (DES-F5-07): la hora
+ * del toque. Solo vale `{ empezar: <número> }` con esa hora entre ahora y hace `VIGENCIA_PERMISO_DE_EMPEZAR_MS`; cualquier
+ * otra cosa (otro tipo, una hora vieja o del futuro) se ignora. Si la entrada trae la clave, se la quita en el acto (la
+ * misma dirección, sin esa clave): recargar o volver con atrás ya no la encuentran. Devuelve si el permiso valía.
  */
 function consumirPermisoDeEmpezar(): boolean {
   const actual: unknown = window.history.state;
   if (typeof actual !== "object" || actual === null || !("empezar" in actual)) return false;
   const { empezar, ...resto } = actual as { empezar: unknown } & Record<string, unknown>;
   window.history.replaceState(Object.keys(resto).length === 0 ? null : resto, "", window.location.href);
-  return empezar === true;
+  if (typeof empezar !== "number" || !Number.isFinite(empezar)) return false;
+  const edad = Date.now() - empezar;
+  return edad >= 0 && edad <= VIGENCIA_PERMISO_DE_EMPEZAR_MS;
 }
 
 export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
@@ -574,7 +589,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       // REQ-F5-26: desde el plan, sin nada que avisar y con algo que hacer, se pasa directo al chequeo (lo mismo que hace
       // "Empezar" en la previa). Con un aviso (sesión cerrada sola, descarga que cambió) o sin ejercicios, la previa.
       if (directo && delDia.length > 0 && cerrada === null && !rearmada) {
-        return setVista({ t: "chequeo", entorno: e, items: delDia, indice: hoy.indice });
+        return setVista({ t: "chequeo", entorno: e, items: delDia, indice: hoy.indice, directo: true });
       }
       setVista({
         t: "previa",
@@ -737,7 +752,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         <h1>Sesión de hoy: {v.nombre}</h1>
         {v.cerradaSola && <p role="status">{AVISO_CERRADA_SOLA}</p>}
         {rearmada && <p role="status">{AVISO_DESCARGA_CAMBIO}</p>}
-        {v.entorno.enDescarga && <p>Semana de descarga: la mitad de las series, con el mismo peso.</p>}
+        {v.entorno.enDescarga && <p>{LINEA_DESCARGA}</p>}
         <ul style={lista}>
           {v.items.map((i) => (
             <li key={i.ejercicioId}>
@@ -790,6 +805,24 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         </main>
       );
     }
+    const adaptar = (chequeo: ChequeoDeZonas) =>
+      adaptarDia(chequeo, v.items, {
+        perfil,
+        tests: v.entorno.tests,
+        bloqueados: v.entorno.bloqueados,
+        biblioteca: v.entorno.fichas,
+        zonasDolor: zonasDolorDe(v.entorno, zonas),
+        ahora: v.entorno.ahora,
+      });
+    // REQ-F5-26: entrando directo no se vio la previa, así que la línea de la descarga va acá, pero solo si el chequeo se
+    // dibuja: con zonas declaradas o, sin zonas, si hay algo que explicar (el mismo criterio con el que `ChequeoZonas`
+    // empieza sin preguntar). Si no, la sesión se abre sola y la línea no se ve suelta mientras tanto.
+    const sinZonas = zonas.length === 0 ? adaptar({}) : null;
+    const chequeoVisible =
+      sinZonas === null ||
+      sinZonas.zonasAEvitar.length > 0 ||
+      sinZonas.proponerDescanso ||
+      sinZonas.ejercicios.length === 0;
     return (
       <>
         {falloDescanso && (
@@ -797,20 +830,12 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
             {MENSAJE_ERROR_GUARDAR}
           </p>
         )}
+        {v.directo && v.entorno.enDescarga && chequeoVisible && <p>{LINEA_DESCARGA}</p>}
         <ChequeoZonas
           zonas={zonas}
           ocupado={ocupado}
           nombres={(id) => nombreCorto(v.entorno, id)}
-          adaptar={(chequeo) =>
-            adaptarDia(chequeo, v.items, {
-              perfil,
-              tests: v.entorno.tests,
-              bloqueados: v.entorno.bloqueados,
-              biblioteca: v.entorno.fichas,
-              zonasDolor: zonasDolorDe(v.entorno, zonas),
-              ahora: v.entorno.ahora,
-            })
-          }
+          adaptar={adaptar}
           alEmpezar={(chequeo, adaptada) => void empezar(v.entorno, v.indice, chequeo, adaptada.ejercicios)}
           alDescansar={(chequeo) => {
             // El chequeo queda guardado sin crear una sesión: las misiones del día lo leen (D41). Si no se pudo guardar, no se

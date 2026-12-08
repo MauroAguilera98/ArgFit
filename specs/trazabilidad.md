@@ -618,7 +618,7 @@ Totales: 194 REQ · 113 DES · 607 TST (565 con test en el código) · 178 TASK.
 | TST-F5-072 | REQ-F5-25 | feliz | TASK-F5-16 | src/domain/calentamiento.test.ts |
 | TST-F5-073 | REQ-F5-25 | negativo | TASK-F5-16 | src/domain/calentamiento.test.ts |
 | TST-F5-074 | REQ-F5-25 | feliz | TASK-F5-16 | src/features/sesion/sesion.test.tsx |
-| TST-F5-075 | REQ-F5-26 | feliz | TASK-F5-17 | src/app/rutasSesion.test.tsx, src/features/plan/plan.test.tsx, e2e/sesion.spec.ts |
+| TST-F5-075 | REQ-F5-26 | feliz | TASK-F5-17 | src/app/rutasSesion.test.tsx, src/features/plan/plan.test.tsx, e2e/accesibilidad.spec.ts, e2e/sesion.spec.ts |
 | TST-F5-076 | REQ-F5-26 | negativo | TASK-F5-17 | src/app/rutasSesion.test.tsx, src/features/plan/plan.test.tsx, e2e/sesion.spec.ts |
 | TST-F5-077 | REQ-F5-26 | borde | TASK-F5-17 | src/app/rutasSesion.test.tsx |
 | TST-F5-051 | REQ-F5-20 | feliz | TASK-D1-04 | src/app/swRegistro.test.ts |

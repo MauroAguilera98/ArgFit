@@ -119,15 +119,12 @@ for (const esquema of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: esquema });
     await llegarAlPlan(page);
     expect(await revisar(page), "plan").toEqual([]);
-    // La previa (la lista con "Empezar") se ve al llegar a la sesión por su dirección (REQ-F5-26): se revisa así y se
-    // vuelve al plan, donde el toque de "Empezar sesión" pasa directo a la sesión.
+    // La previa (la lista con "Empezar") se ve al llegar a la sesión por su dirección (REQ-F5-26): desde ahí se sigue
+    // solo con teclado. El camino directo desde el plan con teclado está en TST-F5-075, abajo.
     await page.goto("/sesion");
     await expect(page.getByRole("button", { name: "Empezar" })).toBeVisible();
     expect(await revisar(page), "previa").toEqual([]);
     await page.getByRole("button", { name: "Empezar" }).focus();
-    await expect(page.getByRole("button", { name: "Empezar" })).toBeFocused();
-    await page.goBack();
-    await page.getByRole("link", { name: "Empezar sesión" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "Sesión de fuerza" })).toBeVisible();
     expect(await revisar(page), "sesión").toEqual([]);
@@ -149,6 +146,21 @@ for (const esquema of ["light", "dark"] as const) {
     expect(await revisar(page), "resumen").toEqual([]);
   });
 }
+
+test("TST-F5-075 desde el plan, 'Empezar sesión' con Enter abre la sesión sin la previa y sin fallas en la revisión", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.getByRole("link", { name: "Empezar sesión" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Sesión de fuerza" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Empezar", exact: true })).toHaveCount(0);
+  expect(await revisar(page), "sesión desde el plan").toEqual([]);
+  // Sigue solo con teclado: del foco al botón "Hecha".
+  await tabHasta(page, /^Hecha$/);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/^Serie 1: /).first()).toBeVisible();
+});
 
 test("TST-F5-034 un valor inválido deja un aviso con el rango válido, ligado al campo para que el lector lo anuncie", async ({
   page,

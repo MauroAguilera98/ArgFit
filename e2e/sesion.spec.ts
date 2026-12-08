@@ -121,7 +121,6 @@ test("TST-F5-076 TST-F5-075 el toque del plan vale una sola vez: recargar o volv
   // Recargar la pantalla de la sesión: la lista con "Empezar" y ninguna sesión nueva.
   await page.reload();
   await expect(page.getByRole("button", { name: "Empezar", exact: true })).toBeVisible();
-  await page.waitForTimeout(300);
   expect(await leerFilas(page, "sesiones")).toHaveLength(1);
 
   // Ir al plan y volver con atrás a la pantalla de la sesión: lo mismo.
@@ -130,6 +129,5 @@ test("TST-F5-076 TST-F5-075 el toque del plan vale una sola vez: recargar o volv
   await page.goBack();
   await expect(page).toHaveURL(/\/sesion$/);
   await expect(page.getByRole("button", { name: "Empezar", exact: true })).toBeVisible();
-  await page.waitForTimeout(300);
   expect(await leerFilas(page, "sesiones")).toHaveLength(1);
 });

@@ -975,7 +975,10 @@ describe("exportar una rutina desde Mis rutinas (REQ-F4-30, DES-F4-11)", () => {
 });
 
 describe("entrar directo a la sesión desde el plan (REQ-F5-26, DES-F5-07)", () => {
-  afterEach(() => window.history.replaceState(null, "", "/"));
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.replaceState(null, "", "/");
+  });
   /** Toca el enlace y devuelve el estado del historial con el que se navegó a la sesión. */
   const tocar = (enlace: HTMLElement) => {
     window.history.replaceState(null, "", "/plan");
@@ -984,11 +987,21 @@ describe("entrar directo a la sesión desde el plan (REQ-F5-26, DES-F5-07)", () 
     return window.history.state as unknown;
   };
 
-  it("TST-F5-075 'Empezar sesión' y 'Seguir: empezar a entrenar' llevan a la sesión con el permiso de empezar", () => {
+  it("TST-F5-075 'Empezar sesión' y 'Seguir: empezar a entrenar' llevan a la sesión con el permiso: la hora del toque", () => {
     verPlan(datos());
     const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
-    expect(tocar(within(hoy).getByRole("link", { name: "Empezar sesión" }))).toEqual({ empezar: true });
-    expect(tocar(screen.getByRole("link", { name: "Seguir: empezar a entrenar" }))).toEqual({ empezar: true });
+    const empezar = within(hoy).getByRole("link", { name: "Empezar sesión" });
+    const seguir = screen.getByRole("link", { name: "Seguir: empezar a entrenar" });
+    // Siguen siendo enlaces a la sesión (se pueden abrir en otra pestaña), no botones.
+    expect(empezar).toHaveAttribute("href", "/sesion");
+    expect(seguir).toHaveAttribute("href", "/sesion");
+    // El toque llega un minuto después de dibujar el plan: el permiso lleva la hora del toque, no la del dibujo.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60_000 });
+    for (const enlace of [empezar, seguir]) {
+      const estado = tocar(enlace) as { empezar?: unknown } | null;
+      expect(typeof estado?.empezar).toBe("number");
+      expect(Math.abs(Number(estado?.empezar) - Date.now())).toBeLessThan(1_000);
+    }
   });
 
   it("TST-F5-076 con la sesión de hoy en curso, 'Retomar la sesión de hoy' y 'Seguir: retomar' no llevan el permiso", () => {
