@@ -1,11 +1,16 @@
+// REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
 import { constancia } from "../../domain/evolucion";
-import type { Sesion } from "../../domain/tipos";
-import { Constancia } from "./Constancia";
+import type { Serie, Sesion } from "../../domain/tipos";
+import css from "../../ui/tema.css?raw";
+import { anchoMapa, Constancia, PASO } from "./Constancia";
+import { type DatosResumen, ResumenEvolucion } from "./ResumenEvolucion";
 
 afterEach(cleanup);
 
@@ -38,7 +43,7 @@ describe("mapa de constancia (REQ-F10-11, DES-F10-04)", () => {
       ],
       VIERNES,
     );
-    const { container } = render(<Constancia datos={datos} />);
+    const { container } = render(<Constancia datos={datos} sesionesDelDia={() => []} propios={[]} />);
     const dias = [...container.querySelectorAll(".constancia-dia")];
     expect(dias).toHaveLength(84);
     expect(new Set(dias.map((d) => d.getAttribute("x"))).size).toBe(12);
@@ -65,9 +70,130 @@ describe("mapa de constancia (REQ-F10-11, DES-F10-04)", () => {
   });
 
   it("TST-F10-025 los días que no llegaron van como futuro y con un solo día lo dice en singular", () => {
-    const { container } = render(<Constancia datos={constancia([sesion("a", "2026-12-02")], VIERNES)} />);
+    const { container } = render(
+      <Constancia datos={constancia([sesion("a", "2026-12-02")], VIERNES)} sesionesDelDia={() => []} propios={[]} />,
+    );
     const futuros = [...container.querySelectorAll('[data-tipo="futuro"]')].map((d) => d.getAttribute("data-dia"));
     expect(futuros).toEqual(["2026-12-05", "2026-12-06"]);
     expect(container.querySelector(".constancia-total")).toHaveTextContent("1 día entrenado en las últimas 12 semanas");
+  });
+});
+
+describe("ver un día de la constancia (REQ-F10-14, DES-F10-07)", () => {
+  const serie = (sesionId: string, dia: string, ejercicioId: string, n: number): Serie => ({
+    id: `${sesionId}:0:${ejercicioId}:${n}`,
+    sesionId,
+    ejercicioId,
+    diaLogico: dia,
+    carga: 6_000,
+    cargaIngresada: 60,
+    unidad: "kg",
+    reps: 8,
+    segundos: null,
+    rir: 2,
+    calentamiento: false,
+    dolor: 0,
+    punzante: false,
+    zonaDolor: null,
+    confirmadaEn: n,
+  });
+  const MIN = 60_000;
+  const conHora = (s: Sesion, minutos: number): Sesion => ({ ...s, inicio: 0, fin: minutos * MIN });
+  const datos = (sesiones: Sesion[], series: Serie[]): DatosResumen => ({
+    sesiones,
+    series,
+    planes: [],
+    pausas: [],
+    versiones: [],
+    propios: [],
+    unidad: "kg",
+    ahoraEf: VIERNES,
+  });
+  const ver = (d: DatosResumen) =>
+    render(
+      <Router hook={memoryLocation({ path: "/evolucion" }).hook}>
+        <ResumenEvolucion datos={d} />
+      </Router>,
+    );
+  const detalle = () => screen.queryByRole("region", { name: /^Sesiones del/ });
+  const dia = (fecha: RegExp) => screen.getByRole("button", { name: fecha });
+
+  beforeEach(() => sessionStorage.clear());
+
+  it("TST-F10-030 lunes de fuerza y martes de movilidad: tocar cada uno muestra su sesión y tocar el martes otra vez cierra", () => {
+    ver(
+      datos(
+        [conHora(sesion("lun", "2026-11-30"), 45), conHora(sesion("mar", "2026-12-01", "movilidad"), 20)],
+        [
+          serie("lun", "2026-11-30", "EJ-001", 1),
+          serie("lun", "2026-11-30", "EJ-001", 2),
+          serie("mar", "2026-12-01", "EJ-081", 1),
+        ],
+      ),
+    );
+    expect(detalle()).toBeNull();
+    const lunes = dia(/^lunes 30 nov: 1 sesión$/);
+    expect(lunes).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(lunes);
+    expect(lunes).toHaveAttribute("aria-pressed", "true");
+    const abierto = detalle() as HTMLElement;
+    expect(abierto).toHaveTextContent("Fuerza · 45 min · 1 ejercicio");
+    expect(within(abierto).getByText("Sentadilla trasera con barra")).toBeInTheDocument();
+    expect(abierto).toHaveTextContent("8 × 60 kg · 8 × 60 kg");
+    // Sin XP por sesión (D60).
+    expect(abierto).not.toHaveTextContent(/XP/);
+
+    const martes = dia(/^martes 1 dic: 1 sesión$/);
+    fireEvent.click(martes);
+    expect(lunes).toHaveAttribute("aria-pressed", "false");
+    expect(martes).toHaveAttribute("aria-pressed", "true");
+    expect(detalle()).toHaveTextContent("Movilidad · 20 min · 1 ejercicio");
+    expect(detalle()).not.toHaveTextContent("Sentadilla trasera con barra");
+
+    fireEvent.click(martes);
+    expect(detalle()).toBeNull();
+    expect(martes).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("TST-F10-030 un día con dos sesiones completas lo dice y muestra las dos, aunque esté fuera del período elegido", () => {
+    ver(
+      datos(
+        [conHora(sesion("a", "2026-11-10"), 30), conHora(sesion("b", "2026-11-10", "postura"), 15)],
+        [serie("a", "2026-11-10", "EJ-001", 1)],
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Semana" }));
+    expect(screen.getByText("No hay sesiones para mostrar en este período.")).toBeInTheDocument();
+    fireEvent.click(dia(/^martes 10 nov: 2 sesiones$/));
+    expect(detalle()).toHaveTextContent("Fuerza · 30 min · 1 ejercicio");
+    expect(detalle()).toHaveTextContent("Postura · 15 min · 0 ejercicios");
+    // No se escribe nada: el período elegido sigue igual.
+    expect(screen.getByRole("button", { name: "Semana" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("TST-F10-031 los días sin sesión, los que no llegaron y los de solo una sesión incompleta no son botones ni abren nada", () => {
+    const { container } = ver(
+      datos([sesion("a", "2026-12-02"), { ...sesion("i", "2026-12-03"), estado: "incompleta" }], []),
+    );
+    const botones = [...container.querySelectorAll(".constancia-toque")].map((b) => b.getAttribute("data-dia"));
+    expect(botones).toEqual(["2026-12-02"]);
+    for (const fecha of ["2026-12-01", "2026-12-03", "2026-12-05"]) {
+      const cuadrado = container.querySelector(`rect[data-dia="${fecha}"]`) as Element;
+      expect(cuadrado.closest("button")).toBeNull();
+      expect(cuadrado).not.toHaveAttribute("role");
+      expect(cuadrado).not.toHaveAttribute("tabindex");
+      fireEvent.click(cuadrado);
+      expect(detalle()).toBeNull();
+    }
+    expect(screen.queryByRole("button", { name: /jueves 3 dic|sábado 5 dic|lunes 30 nov/ })).toBeNull();
+  });
+
+  it("TST-F10-030 cada día que se puede tocar mide 24 px o más de lado, también a 360 px de ancho", () => {
+    // A 360 px el mapa ocupa el ancho menos 16 px de margen de cada lado; un PASO entero es el lado del botón.
+    const ladoA360 = ((360 - 2 * 16) * PASO) / anchoMapa(12);
+    expect(ladoA360).toBeGreaterThanOrEqual(24);
+    const regla = /\.constancia-toque\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(regla).toMatch(/min-width:\s*24px/);
+    expect(regla).toMatch(/min-height:\s*24px/);
   });
 });

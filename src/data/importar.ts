@@ -1,10 +1,11 @@
-// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13
+// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-072 · TASK-F1-11
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
 import { ZONAS_MOVILIDAD } from "../domain/atributos";
 import { CONFIRMACION_CALENTAMIENTO_ACEPTADO, CONFIRMACION_CALENTAMIENTO_RECHAZADO } from "../domain/calentamiento";
 import { descargasDe, descargasValidas } from "../domain/descarga";
+import { validarBarraDiscos } from "../domain/discos";
 import { esIdMision } from "../domain/misiones";
 import { ZONA_CODO_MUNECA_ANTERIOR, ZONA_OTRA } from "../domain/progresion/zonas";
 import {
@@ -135,6 +136,8 @@ const FORMA_V2: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     unidades: uno("kg", "lb"),
     // Opcional (DES-F1-05); su valor lo controla la validación de rangos del perfil, con el nivel al lado.
     seriesAproximacion: libre,
+    // Opcional (DES-F1-07); su valor lo controla `validarBarraDiscos` en la validación de rangos del perfil.
+    barraDiscos: libre,
   },
   aptitud: {
     id: texto,
@@ -390,6 +393,7 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
     diasPorSemana: number;
     minutosPorSesion: number;
     seriesAproximacion?: unknown;
+    barraDiscos?: unknown;
   }[]) {
     // D90 y D91: cada respuesta del perfil tiene que ser una de las que la app escribe (`validarRespuesta`), o vacía
     // si el perfil está a medio armar (`PERFIL_VACIO`). Con otro texto la app no reconocería a un principiante ni
@@ -427,6 +431,8 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
     const aproximacion = p.seriesAproximacion;
     if (aproximacion !== undefined && typeof aproximacion !== "boolean") rango("perfil", p.id, "seriesAproximacion");
     if (aproximacion === true && !admiteAproximacion(p.experiencia)) rango("perfil", p.id, "seriesAproximacion");
+    // REQ-F1-20: la barra y los discos faltan (valen los de la unidad) o son unos que la app puede escribir (D91).
+    if (p.barraDiscos !== undefined && validarBarraDiscos(p.barraDiscos) !== null) rango("perfil", p.id, "barraDiscos");
   }
   for (const e of datos.ejerciciosPropios as { id: string; paso: number; zonasCargaAlta: string[] }[]) {
     // Paso de 0,25 a 5 kg en centésimas (PAR-40, REQ-F2-06).

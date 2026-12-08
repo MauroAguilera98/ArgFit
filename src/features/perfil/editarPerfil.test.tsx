@@ -1,4 +1,4 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-20 · TST-F1-071 · TST-F1-072 · TST-F1-073 · TASK-F1-11
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -44,6 +44,7 @@ const servicios = (o: Partial<ServiciosPerfil> = {}): ServiciosPerfil => ({
   sacarZonas: vi.fn().mockResolvedValue(undefined),
   confirmarVistoBueno: vi.fn().mockResolvedValue(undefined),
   guardarAptitud: vi.fn().mockResolvedValue(undefined),
+  guardarBarraDiscos: vi.fn().mockResolvedValue(undefined),
   ...o,
 });
 const cambiar = (campo: string) => fireEvent.click(screen.getByRole("button", { name: `Cambiar ${campo}` }));
@@ -380,5 +381,81 @@ describe("preferencia de series de aproximación en Mi perfil (REQ-F1-16, DES-F1
     expect(fila()).toBeNull();
     rerender(pantalla({ ...perfil, experiencia: "intermedio", seriesAproximacion: false }, s));
     expect(fila()).toHaveTextContent("Series de aproximación: No");
+  });
+});
+
+describe("mi barra y mis discos en Preferencias (REQ-F1-20, DES-F1-07)", () => {
+  const fila = () => screen.queryByText("Mi barra y mis discos:")?.closest("li") ?? null;
+  const pantalla = (perfil: Perfil, s: ServiciosPerfil) => (
+    <EditarPerfil perfil={perfil} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />
+  );
+  const barra = () => screen.getByRole("textbox", { name: /Peso de la barra/ });
+
+  it("TST-F1-071 en kg, barra de 15 y sin el disco de 25: 'Guardar' escribe solo la barra y los discos", async () => {
+    const s = servicios();
+    const perfil = perfilBase();
+    const { rerender } = render(pantalla(perfil, s));
+    expect(fila()).toHaveTextContent("Barra de 20 kg · discos de 25, 20, 15, 10, 5, 2,5 y 1,25");
+    cambiar("mi barra y mis discos");
+    expect(barra()).toHaveValue("20");
+    const casillas = within(screen.getByRole("group", { name: "Discos que tenés" })).getAllByRole("checkbox");
+    expect(casillas).toHaveLength(7);
+    expect(casillas.every((c) => (c as HTMLInputElement).checked)).toBe(true);
+    fireEvent.change(barra(), { target: { value: "15" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "25 kg" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() =>
+      expect(s.guardarBarraDiscos).toHaveBeenCalledWith({
+        unidad: "kg",
+        barra: 1500,
+        discos: [2000, 1500, 1000, 500, 250, 125],
+      }),
+    );
+    expect(s.responder).not.toHaveBeenCalled();
+    rerender(
+      pantalla({ ...perfil, barraDiscos: { unidad: "kg", barra: 1500, discos: [2000, 1500, 1000, 500, 250, 125] } }, s),
+    );
+    expect(fila()).toHaveTextContent("Barra de 15 kg · discos de 20, 15, 10, 5, 2,5 y 1,25");
+  });
+
+  it("TST-F1-071 la barra acepta coma decimal", async () => {
+    const s = servicios();
+    render(pantalla(perfilBase(), s));
+    cambiar("mi barra y mis discos");
+    fireEvent.change(barra(), { target: { value: "7,5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() =>
+      expect(s.guardarBarraDiscos).toHaveBeenCalledWith(expect.objectContaining({ unidad: "kg", barra: 750 })),
+    );
+  });
+
+  it.each([
+    ["0", false, "La barra va de 1 a 50 kg, de a 0,25."],
+    ["80", false, "La barra va de 1 a 50 kg, de a 0,25."],
+    ["veinte", false, "La barra va de 1 a 50 kg, de a 0,25."],
+    ["20", true, "Marcá al menos un disco."],
+  ])("TST-F1-072 con la barra en %s (sin discos: %s) dice el motivo y no guarda", (valor, sinDiscos, motivo) => {
+    const s = servicios();
+    render(pantalla(perfilBase(), s));
+    cambiar("mi barra y mis discos");
+    fireEvent.change(barra(), { target: { value: valor } });
+    if (sinDiscos) {
+      for (const c of within(screen.getByRole("group", { name: "Discos que tenés" })).getAllByRole("checkbox")) {
+        fireEvent.click(c);
+      }
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(motivo);
+    expect(s.guardarBarraDiscos).not.toHaveBeenCalled();
+  });
+
+  it("TST-F1-073 con barra y discos elegidos en kg y las unidades en lb, la fila y el editor muestran los de lb", () => {
+    const s = servicios();
+    render(pantalla(perfilBase({ unidades: "lb", barraDiscos: { unidad: "kg", barra: 1500, discos: [2000] } }), s));
+    expect(fila()).toHaveTextContent("Barra de 45 lb · discos de 45, 35, 25, 10, 5 y 2,5");
+    cambiar("mi barra y mis discos");
+    expect(barra()).toHaveValue("45");
+    expect(screen.getByRole("checkbox", { name: "45 lb" })).toBeChecked();
+    expect(screen.getByRole("textbox", { name: /Peso de la barra \(lb\)/ })).toBeInTheDocument();
   });
 });

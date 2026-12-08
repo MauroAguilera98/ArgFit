@@ -1,4 +1,4 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · TST-F1-010 · TST-F1-011 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TASK-F1-03
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · TST-F1-010 · TST-F1-011 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TASK-F1-03 · REQ-F1-20 · TST-F1-071 · TST-F1-072 · TASK-F1-11
 import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +12,7 @@ import {
   CONFIRMACION_SACAR_ZONA,
   confirmarVistoBueno,
   guardarAptitud,
+  guardarBarraDiscos,
   guardarEdad,
   leerEstadoInicio,
   responderPerfil,
@@ -183,5 +184,28 @@ describe("guardado del perfil editado (DES-F1-04)", () => {
     await guardarAptitud(db, gen, SI_MAREOS, 200, "apt-2");
     expect(modoPrudenteActivo((await leerEstadoInicio(db)).aptitudes)).toBe(true);
     expect(await db.aptitud.count()).toBe(2);
+  });
+});
+
+describe("barra y discos de Preferencias (REQ-F1-20, DES-F1-07)", () => {
+  it("TST-F1-071 guardar la barra de 15 kg sin el disco de 25 escribe solo la barra y los discos del perfil", async () => {
+    await crearPerfil(["ninguna"]);
+    const antes = await db.perfil.get("yo");
+    const otrasTablas = { series: await db.series.toArray(), sesiones: await db.sesiones.toArray() };
+    const valor = { unidad: "kg" as const, barra: 1500, discos: [2000, 1500, 1000, 500, 250, 125] };
+    await guardarBarraDiscos(db, gen, valor);
+    expect(await db.perfil.get("yo")).toEqual({ ...antes, barraDiscos: valor });
+    expect({ series: await db.series.toArray(), sesiones: await db.sesiones.toArray() }).toEqual(otrasTablas);
+  });
+
+  it.each([
+    ["barra de 0", { unidad: "kg" as const, barra: 0, discos: [2000] }],
+    ["barra de 80 kg", { unidad: "kg" as const, barra: 8000, discos: [2000] }],
+    ["sin discos", { unidad: "kg" as const, barra: 2000, discos: [] }],
+  ])("TST-F1-072 con %s no guarda nada", async (_t, valor) => {
+    await crearPerfil(["ninguna"]);
+    const antes = await db.perfil.get("yo");
+    await expect(guardarBarraDiscos(db, gen, valor)).rejects.toThrow("ARGFIT-F1-RESPUESTA");
+    expect(await db.perfil.get("yo")).toEqual(antes);
   });
 });

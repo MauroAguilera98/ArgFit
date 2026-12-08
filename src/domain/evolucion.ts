@@ -1,3 +1,4 @@
+// REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // REQ-F7-14 · TST-F7-036 · TASK-F7-02
@@ -302,6 +303,15 @@ const fechaCorta = (dia: DiaLogico): string => {
   return `${d} ${MESES[(m ?? 1) - 1]}`;
 };
 const sesionesTexto = (n: number) => `${n} ${n === 1 ? "sesión" : "sesiones"}`;
+const DIAS_LARGOS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"] as const;
+
+/** "martes 1 dic", para el día de la constancia (REQ-F10-14); `indice` es el lugar en la semana (0 = lunes). */
+export const fechaDiaConstancia = (dia: DiaLogico, indice: number): string =>
+  `${DIAS_LARGOS[indice] ?? ""} ${fechaCorta(dia)}`.trim();
+
+/** "martes 1 dic: 2 sesiones", lo que oye el lector de pantalla en un día que se puede tocar (REQ-F10-14). */
+export const textoDiaConstancia = (d: DiaConstancia, indice: number): string =>
+  `${fechaDiaConstancia(d.dia, indice)}: ${sesionesTexto(d.sesiones)}`;
 
 /**
  * Un punto por semana (por día con "Semana") con las sesiones de fuerza completas y la fecha de inicio. La semana en pausa se
@@ -418,28 +428,53 @@ export function historialReciente(
       a.diaLogico === b.diaLogico ? b.inicio - a.inicio || (a.id < b.id ? -1 : 1) : a.diaLogico < b.diaLogico ? 1 : -1,
     )
     .slice(0, MAX_HISTORIAL)
-    .map((s) => {
-      const propias = series
-        .filter((x) => x.sesionId === s.id && !x.calentamiento)
-        .sort((a, b) => a.confirmadaEn - b.confirmadaEn || (a.id < b.id ? -1 : 1));
-      const porEjercicio = new Map<string, Serie[]>();
-      for (const x of propias) porEjercicio.set(x.ejercicioId, [...(porEjercicio.get(x.ejercicioId) ?? []), x]);
-      const dia =
-        s.diaDeRutina === null ? undefined : versiones.find((v) => v.id === s.versionRutinaId)?.dias[s.diaDeRutina];
-      return {
-        id: s.id,
-        fecha: s.diaLogico,
-        tipo: s.tipo,
-        nombreDia: s.tipo === "fuerza" ? (dia?.nombre ?? null) : null,
-        minutos: s.cerradaSola || s.fin === null ? null : Math.round((s.fin - s.inicio) / 60_000),
-        cerradaSola: s.cerradaSola,
-        ejercicios: porEjercicio.size,
-        detalle: [...porEjercicio.entries()].map(([ejercicioId, lista]) => ({
-          ejercicioId,
-          series: lista.map((x) => textoDeSerie(x, unidad)),
-        })),
-      };
-    });
+    .map((s) => sesionDelHistorial(s, series, versiones, unidad));
+}
+
+/** Una sesión con el detalle del historial (REQ-F10-10): nombre del día, minutos y sus ejercicios con las series hechas. */
+function sesionDelHistorial(
+  s: Sesion,
+  series: readonly Serie[],
+  versiones: readonly VersionRutina[],
+  unidad: Unidad,
+): SesionDelHistorial {
+  const propias = series
+    .filter((x) => x.sesionId === s.id && !x.calentamiento)
+    .sort((a, b) => a.confirmadaEn - b.confirmadaEn || (a.id < b.id ? -1 : 1));
+  const porEjercicio = new Map<string, Serie[]>();
+  for (const x of propias) porEjercicio.set(x.ejercicioId, [...(porEjercicio.get(x.ejercicioId) ?? []), x]);
+  const dia =
+    s.diaDeRutina === null ? undefined : versiones.find((v) => v.id === s.versionRutinaId)?.dias[s.diaDeRutina];
+  return {
+    id: s.id,
+    fecha: s.diaLogico,
+    tipo: s.tipo,
+    nombreDia: s.tipo === "fuerza" ? (dia?.nombre ?? null) : null,
+    minutos: s.cerradaSola || s.fin === null ? null : Math.round((s.fin - s.inicio) / 60_000),
+    cerradaSola: s.cerradaSola,
+    ejercicios: porEjercicio.size,
+    detalle: [...porEjercicio.entries()].map(([ejercicioId, lista]) => ({
+      ejercicioId,
+      series: lista.map((x) => textoDeSerie(x, unidad)),
+    })),
+  };
+}
+
+/**
+ * Las sesiones completas de un día del mapa de constancia (REQ-F10-14, DES-F10-07), con el mismo detalle del historial
+ * reciente y en orden de inicio. No depende del período elegido: el mapa tampoco.
+ */
+export function sesionesDelDia(
+  sesiones: readonly Sesion[],
+  series: readonly Serie[],
+  dia: DiaLogico,
+  versiones: readonly VersionRutina[],
+  unidad: Unidad,
+): SesionDelHistorial[] {
+  return sesiones
+    .filter((s) => s.estado === "completa" && s.diaLogico === dia)
+    .sort((a, b) => a.inicio - b.inicio || (a.id < b.id ? -1 : 1))
+    .map((s) => sesionDelHistorial(s, series, versiones, unidad));
 }
 
 export type DiaConstancia = {
@@ -449,6 +484,8 @@ export type DiaConstancia = {
   hoy: boolean;
   /** Días de la semana en curso que todavía no llegaron: no se pintan ni cuentan. */
   futuro: boolean;
+  /** Sesiones completas de ese día (0 en los futuros); con 1 o más, el día se puede tocar (REQ-F10-14). */
+  sesiones: number;
 };
 export type SemanaConstancia = { lunes: DiaLogico; dias: DiaConstancia[]; fuerza: number; movilidad: number };
 export type Constancia = { semanas: SemanaConstancia[]; diasEntrenados: number };
@@ -464,8 +501,10 @@ export function constancia(sesiones: readonly Sesion[], ahoraEf: number, semanas
   const lunesActual = semanaDe(ahoraEf);
   const cantidad = Number.isFinite(semanas) ? Math.max(1, Math.floor(semanas)) : SEMANAS_CONSTANCIA;
   const porDia = new Map<DiaLogico, "fuerza" | "movilidad">();
+  const cuantas = new Map<DiaLogico, number>();
   for (const s of sesiones) {
     if (s.estado !== "completa") continue;
+    cuantas.set(s.diaLogico, (cuantas.get(s.diaLogico) ?? 0) + 1);
     if (s.tipo === "fuerza") porDia.set(s.diaLogico, "fuerza");
     else if (!porDia.has(s.diaLogico)) porDia.set(s.diaLogico, "movilidad");
   }
@@ -475,7 +514,13 @@ export function constancia(sesiones: readonly Sesion[], ahoraEf: number, semanas
     const dias = Array.from({ length: 7 }, (_y, d): DiaConstancia => {
       const dia = sumarDias(lunes, d);
       const futuro = dia > hoy;
-      return { dia, tipo: futuro ? null : (porDia.get(dia) ?? null), hoy: dia === hoy, futuro };
+      return {
+        dia,
+        tipo: futuro ? null : (porDia.get(dia) ?? null),
+        hoy: dia === hoy,
+        futuro,
+        sesiones: futuro ? 0 : (cuantas.get(dia) ?? 0),
+      };
     });
     const fuerza = dias.filter((d) => d.tipo === "fuerza").length;
     const movilidad = dias.filter((d) => d.tipo === "movilidad").length;

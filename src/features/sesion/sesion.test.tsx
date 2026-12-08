@@ -1,5 +1,5 @@
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01
-// REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13
+// REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TASK-F5-14
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -1401,5 +1401,118 @@ describe("series de aproximación antes de la primera serie de trabajo (REQ-F5-2
     expect(apartado()).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
     expect(apartado()).toBeNull();
+  });
+});
+
+describe("qué discos poner (REQ-F5-24, DES-F5-06)", () => {
+  const SENTADILLA = BIBLIOTECA.find((e) => e.id === "EJ-001") as Ejercicio; // sentadilla trasera con barra
+  const MANCUERNAS = BIBLIOTECA.find((e) => e.equipo === "mancuernas" && typeof e.paso === "number") as Ejercicio;
+  const DOMINADAS = BIBLIOTECA.find((e) => e.equipo === "barra de dominadas") as Ejercicio;
+  const BOTON = "¿Qué discos pongo?";
+  const formulario = (carga: string, o: Partial<Parameters<typeof SerieForm>[0]> = {}) =>
+    render(
+      <SerieForm
+        etiqueta="Serie 1 de 3"
+        modo="kg"
+        unidad="kg"
+        paso={250}
+        inicial={{ carga, reps: "8", rir: "2" }}
+        referencia={null}
+        estricto={false}
+        soloLectura={false}
+        alConfirmar={vi.fn(async () => {})}
+        discos={{ unidad: "kg", barra: 2000, discos: [2500, 2000, 1500, 1000, 500, 250, 125] }}
+        {...o}
+      />,
+    );
+  const abrir = () => {
+    fireEvent.click(screen.getByRole("button", { name: BOTON }));
+    return screen.getByRole("dialog", { name: BOTON });
+  };
+
+  it("TST-F5-065 sentadilla trasera con barra y 60 kg: barra de 20 kg y 20 de cada lado; con 72,5, 25 y 1,25", async () => {
+    expect(SENTADILLA.equipo).toBe("barra");
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion, [], { fichas: [ficha(SENTADILLA)] })} servicios={await servicios()} />);
+    fireEvent.change(screen.getByLabelText(/^Carga/), { target: { value: "60" } });
+    const ventana = abrir();
+    expect(ventana).toHaveTextContent("Barra de 20 kg");
+    expect(within(ventana).getByText("De cada lado: 20")).toBeInTheDocument();
+    expect(ventana).not.toHaveTextContent("Lo más cercano");
+    // El dibujo acompaña sin repetir el texto al lector de pantalla.
+    expect(ventana.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(within(ventana).getByRole("button", { name: "Cerrar" }));
+    fireEvent.change(screen.getByLabelText(/^Carga/), { target: { value: "72,5" } });
+    expect(within(abrir()).getByText("De cada lado: 25 y 1,25")).toBeInTheDocument();
+  });
+
+  it("TST-F5-065 el botón mide 44 × 44 px o más y va debajo de la carga", () => {
+    formulario("60");
+    const boton = screen.getByRole("button", { name: BOTON });
+    expect(Number.parseInt(boton.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+    expect(Number.parseInt(boton.style.minWidth, 10)).toBeGreaterThanOrEqual(44);
+    const carga = screen.getByLabelText(/^Carga/);
+    expect(carga.compareDocumentPosition(boton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("TST-F5-066 con mancuernas o barra de dominadas no aparece el botón", async () => {
+    const sesion = await abrirSesion();
+    const { unmount } = render(
+      <Sesion datos={datos(sesion, [], { fichas: [ficha(MANCUERNAS)] })} servicios={await servicios()} />,
+    );
+    fireEvent.change(screen.getByLabelText(/^Carga/), { target: { value: "20" } });
+    expect(screen.queryByRole("button", { name: BOTON })).toBeNull();
+    unmount();
+    render(<Sesion datos={datos(sesion, [], { fichas: [ficha(DOMINADAS)] })} servicios={await servicios()} />);
+    expect(screen.queryByRole("button", { name: BOTON })).toBeNull();
+  });
+
+  it.each(["", "0", "abc"])("TST-F5-066 con la carga en '%s' no aparece el botón", (carga) => {
+    formulario(carga);
+    expect(screen.queryByRole("button", { name: BOTON })).toBeNull();
+  });
+
+  it("TST-F5-066 con 15 kg la ventana dice que la carga es menor que la barra; al cerrar la carga sigue igual y no se guardó nada", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion, [], { fichas: [ficha(SENTADILLA)] })} servicios={await servicios()} />);
+    fireEvent.change(screen.getByLabelText(/^Carga/), { target: { value: "15" } });
+    const ventana = abrir();
+    expect(ventana).toHaveTextContent("es menor que la barra");
+    expect(ventana).not.toHaveTextContent("De cada lado");
+    fireEvent.click(within(ventana).getByRole("button", { name: "Cerrar" }));
+    expect(screen.queryByRole("dialog", { name: BOTON })).toBeNull();
+    expect(screen.getByLabelText(/^Carga/)).toHaveValue("15");
+    expect(await guardadas()).toHaveLength(0);
+  });
+
+  it("TST-F5-066 con la carga igual a la barra dice que va la barra sola", () => {
+    formulario("20");
+    expect(abrir()).toHaveTextContent("Con 20 kg va la barra sola.");
+  });
+
+  it("TST-F5-067 con solo los discos de 20 y 10 y 75 kg: 20 de cada lado y lo más cercano sin pasarse es 60 kg", () => {
+    formulario("75", { discos: { unidad: "kg", barra: 2000, discos: [2000, 1000] } });
+    const ventana = abrir();
+    expect(within(ventana).getByText("De cada lado: 20")).toBeInTheDocument();
+    expect(within(ventana).getByText("Lo más cercano sin pasarte: 60 kg")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Carga/)).toHaveValue("75");
+  });
+
+  it("TST-F5-067 en lb con los valores por defecto y 135 lb: barra de 45 lb y 45 de cada lado", async () => {
+    const sesion = await abrirSesion();
+    render(
+      <Sesion datos={datos(sesion, [], { fichas: [ficha(SENTADILLA)], unidad: "lb" })} servicios={await servicios()} />,
+    );
+    fireEvent.change(screen.getByLabelText(/^Carga/), { target: { value: "135" } });
+    const ventana = abrir();
+    expect(ventana).toHaveTextContent("Barra de 45 lb");
+    expect(within(ventana).getByText("De cada lado: 45")).toBeInTheDocument();
+  });
+
+  it("TST-F5-067 con barra y discos elegidos en kg y el campo en lb, valen los de lb", () => {
+    formulario("135", { unidad: "lb", discos: { unidad: "kg", barra: 1500, discos: [2000] } });
+    const ventana = abrir();
+    expect(ventana).toHaveTextContent("Barra de 45 lb");
+    expect(within(ventana).getByText("De cada lado: 45")).toBeInTheDocument();
   });
 });
