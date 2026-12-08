@@ -1,12 +1,12 @@
 ---
-version: 0.6.0
+version: 0.7.0
 ---
 
 # F8 · Misiones y racha (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F8, P1, P4, PAR-04 a PAR-06, PAR-50 a PAR-56).
 
-Changelog: 0.6.0 (2026-12-07) D97 (Mauro, opción a): terminar una pausa la termina ya, con un aviso antes de confirmar; la semana actual vuelve a contar (REQ-F8-06, TST-F8-028 y 029). 0.5.0 (2026-12-07) D77: REQ-F8-06 con el tope de 4 semanas de pausa en cualquier tramo de 8 (TST-F8-016 reescrito por decisión de Mauro; TST-F8-026 y 027 nuevos). 0.4.0 (2026-12-03) D71: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.7.0 (2026-12-08) Pedido de Mauro: con una pausa en curso o por empezar, el formulario de una pausa nueva queda plegado (REQ-F8-10, TST-F8-030 y 031). 0.6.0 (2026-12-07) D97 (Mauro, opción a): terminar una pausa la termina ya, con un aviso antes de confirmar; la semana actual vuelve a contar (REQ-F8-06, TST-F8-028 y 029). 0.5.0 (2026-12-07) D77: REQ-F8-06 con el tope de 4 semanas de pausa en cualquier tramo de 8 (TST-F8-016 reescrito por decisión de Mauro; TST-F8-026 y 027 nuevos). 0.4.0 (2026-12-03) D71: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -194,6 +194,8 @@ Y el lector de pantalla anuncia el panel como abierto o cerrado
 
 EL SISTEMA DEBE mostrar en "Semana y pausas" una tarjeta de la semana en curso con una barra de progreso (sesiones hechas sobre las planificadas, con la marca del mínimo de PAR-53) y su texto ("Llevás 2 de 4 sesiones"), la racha como una insignia y las semanas anteriores como filas con su estado escrito; y una tarjeta de pausas donde se elige cuándo empieza y cuántas semanas dura con opciones táctiles de 44 px, sin listas desplegables, y el botón "Declarar pausa" en amarillo sol (D71). Las reglas de las pausas no cambian (REQ-F8-06).
 
+MIENTRAS haya una pausa en curso o por empezar, EL SISTEMA DEBE mostrar debajo de ella solo el botón "Declarar otra pausa", sin las opciones de una pausa nueva; al tocarlo aparecen las opciones de siempre, con las mismas reglas (pedido de Mauro, 2026-12-08).
+
 #### TST-F8-024 · feliz
 Dado una semana con 2 de 4 sesiones hechas y mínimo de 3
 Cuando la persona abre "Semana y pausas"
@@ -203,6 +205,17 @@ Y ve la racha en una insignia y las semanas anteriores con "cumplida" o "sin cum
 #### TST-F8-025 · negativo
 Dado una pausa que se superpone con otra ya declarada
 Cuando la persona toca "Declarar pausa"
+Entonces ve el error de REQ-F8-06 junto a las opciones y la pausa no se guarda
+
+#### TST-F8-030 · feliz
+Dado una pausa en curso o una que todavía no empezó
+Cuando la persona abre "Semana y pausas"
+Entonces ve la pausa con "Terminar pausa" o "Cancelar pausa" y debajo solo "Declarar otra pausa"
+Y no ve "Empieza", "Semanas" ni el motivo hasta tocarlo
+
+#### TST-F8-031 · negativo
+Dado una pausa en curso y el formulario abierto con "Declarar otra pausa"
+Cuando la persona declara una pausa que se superpone con la que corre
 Entonces ve el error de REQ-F8-06 junto a las opciones y la pausa no se guarda
 
 ## Riesgos: cómo lastima, pierde datos o filtra datos

@@ -1,4 +1,4 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -47,6 +47,16 @@ const servicios = (o: Partial<ServiciosPerfil> = {}): ServiciosPerfil => ({
   ...o,
 });
 const cambiar = (campo: string) => fireEvent.click(screen.getByRole("button", { name: `Cambiar ${campo}` }));
+
+describe("sin salidas repetidas al pie (REQ-F1-10)", () => {
+  it("TST-F1-071 Preferencias no termina con 'Volver al plan': la barra de pestañas ya lleva al plan", () => {
+    render(
+      <EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={servicios()} />,
+    );
+    expect(screen.getByRole("heading", { name: "Salud" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Volver al plan" })).toBeNull();
+  });
+});
 
 describe("editar datos del perfil (REQ-F1-07)", () => {
   it("TST-F1-021 al sacar la zona lumbar y cancelar la confirmación, la zona sigue declarada y nada se guarda", async () => {
