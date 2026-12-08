@@ -1,4 +1,4 @@
-// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
+// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-F2-09
 // [SUPUESTO] textos borrador: revisión profesional antes del lanzamiento (PAR-45)
 // La biblioteca de 162 ejercicios como datos tipados (DES-F2-01). Tabla de la spec (D14); textos propios, generales y
 // prudentes: no son indicación médica. Las alternativas por zona son las de PAR-43 (aprobado por Mauro), en su orden, y después el resto del mismo patrón.
@@ -586,7 +586,11 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       "Bajá la barra controlando hasta la parte baja del pecho, con los codos a unos 45° del torso",
       "Empujá hasta estirar los brazos",
     ],
-    errores: ["Rebotar la barra en el pecho", "Despegar la cadera del banco"],
+    errores: [
+      "Rebotar la barra en el pecho",
+      "Despegar la cadera del banco",
+      "Entrenar solo sin los topes del rack puestos ni alguien que te asista: si la barra no sube, no tenés cómo salir",
+    ],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
