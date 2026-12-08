@@ -1,4 +1,4 @@
-// REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07 · REQ-F1-10 · TST-F1-069 · TASK-D4-46
+// REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07 · REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TASK-D4-48
 // REQ-F10-07 · TST-F10-013 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-005 · TST-F10-007 · TASK-F10-01
 // Pantalla de evolución (DES-F10-01): un gráfico por atributo, el test de movilidad por mes, la carga por ejercicio y la XP por
@@ -51,7 +51,8 @@ const VISTAS: readonly { id: Vista; nombre: string }[] = [
   { id: "xp", nombre: "XP por semana" },
 ];
 
-const FALTA: Record<Atributo, { texto: string; ruta: string; enlace: string }> = {
+// La disciplina no lleva acceso: el plan ya está en la barra de pestañas (DES-D4-34).
+const FALTA: Record<Atributo, { texto: string; ruta?: string; enlace?: string }> = {
   fuerza: {
     texto: "Todavía no hay medidas de fuerza. Cargá tus marcas para ver tu evolución.",
     ruta: "/evaluacion/fuerza",
@@ -74,12 +75,8 @@ const FALTA: Record<Atributo, { texto: string; ruta: string; enlace: string }> =
   },
   disciplina: {
     texto: "Todavía no hay medidas. Tu disciplina se mide con tus primeras sesiones.",
-    ruta: "/",
-    enlace: "Ir al plan",
   },
 };
-
-const enlace = { display: "inline-block", minHeight: 44, lineHeight: "44px" } as const;
 
 export function Evolucion({ datos }: { datos: DatosEvolucion }) {
   const [vista, setVista] = useState<Vista>("atributos");
@@ -147,7 +144,7 @@ export function Evolucion({ datos }: { datos: DatosEvolucion }) {
             return (
               <section aria-label="Test por mes">
                 <p>{FALTA.movilidad.texto}</p>
-                <Link href={FALTA.movilidad.ruta} style={enlace}>
+                <Link href="/evaluacion/movilidad" className="boton-enlace">
                   {FALTA.movilidad.enlace}
                 </Link>
               </section>
@@ -329,9 +326,14 @@ function PanelAtributo({ atributo, puntajes, rango, ahoraEf, abierto, alternar }
           (primero === undefined || ultimo === undefined ? (
             <>
               <p>{FALTA[atributo].texto}</p>
-              <Link href={FALTA[atributo].ruta} style={enlace}>
-                {FALTA[atributo].enlace}
-              </Link>
+              {(() => {
+                const { ruta, enlace } = FALTA[atributo];
+                return ruta === undefined ? null : (
+                  <Link href={ruta} className="boton-enlace">
+                    {enlace}
+                  </Link>
+                );
+              })()}
             </>
           ) : (
             <Grafico

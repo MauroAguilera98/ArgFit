@@ -148,10 +148,10 @@ describe("período y resumen (REQ-F10-07)", () => {
     expect(screen.queryByText("Todavía no entrenaste.")).toBeNull();
   });
 
-  it("TST-F10-014 sin ninguna sesión en todo el historial dice 'Todavía no entrenaste' con el acceso al plan", () => {
+  it("TST-F10-014 sin ninguna sesión en todo el historial dice 'Todavía no entrenaste' sin repetir el acceso al plan de la barra", () => {
     ver(base());
     expect(screen.getByText("Todavía no entrenaste.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ir al plan" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("link", { name: "Ir al plan" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Series por grupo muscular" })).toBeNull();
   });
 });

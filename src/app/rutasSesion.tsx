@@ -669,9 +669,6 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
     return (
       <main style={pantalla}>
         <p>Para entrenar, primero elegí tu plan.</p>
-        <Link href="/" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
-          Ir a mi plan
-        </Link>
       </main>
     );
   }

@@ -393,7 +393,9 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
         <p role="alert">
           {eliminada || seVio.current === rutinaId ? TEXTO_RUTINA_ELIMINADA : "No encontramos esa rutina."}
         </p>
-        <Link href="/plan/rutinas">Volver a Mis rutinas</Link>
+        <Link href="/plan/rutinas" className="boton-enlace">
+          Volver a Mis rutinas
+        </Link>
       </main>
     );
   // Una rutina nueva o la activa queda como plan activo; otra rutina editada se guarda sin cambiar el plan (REQ-F4-23).

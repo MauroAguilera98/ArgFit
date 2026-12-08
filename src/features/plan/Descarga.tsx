@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48
 // Semana de descarga (DES-D3-09): la tarjeta del plan que la propone y la sección de "Semana y pausas" que la empieza o la
 // cancela a mano. Solo pide y muestra: la regla de cuándo se ofrece es `ofrecerDescarga` y la escritura es de `data/`.
 import { useEffect, useRef, useState } from "react";
@@ -84,7 +84,22 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
               Cancelar la descarga
             </button>
           ) : (
-            <p>Como ya entrenaste esta semana, la descarga sigue hasta que cierre.</p>
+            // D121: con una sesión de fuerza ya hecha no se cancela. El botón queda a la vista, apagado y con el motivo,
+            // para que se entienda por qué no se puede (pedido de Mauro, DES-D4-34).
+            <>
+              <button
+                type="button"
+                style={boton}
+                className="boton-apagado"
+                aria-disabled="true"
+                aria-describedby={`motivo-descarga-${lugar}`}
+              >
+                Cancelar la descarga
+              </button>
+              <p id={`motivo-descarga-${lugar}`} className="descarga-motivo">
+                Como ya entrenaste esta semana, la descarga sigue hasta que cierre.
+              </p>
+            </>
           )}
         </>
       ) : (

@@ -1,4 +1,4 @@
-// REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07
+// REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · REQ-F10-11 · TST-F10-032 · TASK-D4-48
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // Mapa de constancia (DES-F10-04): un cuadrado por día de las últimas 12 semanas. Solo dibuja lo que devuelve
 // `constancia`; el total y cada semana van también en texto, para no depender del color. Los días con alguna sesión
@@ -39,7 +39,7 @@ const porciento = (n: number, total: number) => `${(100 * n) / total}%`;
 export function Constancia({ datos, sesionesDelDia, propios }: Props) {
   const [elegido, setElegido] = useState<{ dia: DiaLogico; indice: number } | null>(null);
   const ancho = anchoMapa(datos.semanas.length);
-  const conSesiones = datos.semanas.filter((s) => s.fuerza + s.movilidad > 0);
+  const conSesiones = datos.semanas.filter((s) => s.fuerza + s.movilidad > 0 || s.pausa);
   const delDia = elegido === null ? [] : sesionesDelDia(elegido.dia);
   return (
     <section className="constancia" aria-labelledby="titulo-constancia">
@@ -60,6 +60,21 @@ export function Constancia({ datos, sesionesDelDia, propios }: Props) {
               {letra}
             </text>
           ))}
+          {/* Las semanas en pausa llevan una franja detrás de sus días (pedido de Mauro, DES-F10-04). */}
+          {datos.semanas.map((s, i) =>
+            s.pausa ? (
+              <rect
+                key={`pausa-${s.lunes}`}
+                className="constancia-pausa"
+                data-semana={s.lunes}
+                x={MARGEN_IZQ + i * PASO - 1}
+                y={0}
+                width={LADO + 2}
+                height={altoMapa}
+                rx={6}
+              />
+            ) : null,
+          )}
           {datos.semanas.map((s, i) =>
             s.dias.map((d, j) => (
               <rect
@@ -109,6 +124,7 @@ export function Constancia({ datos, sesionesDelDia, propios }: Props) {
         <li data-tipo="fuerza">fuerza</li>
         <li data-tipo="movilidad">movilidad o postura</li>
         <li data-tipo="hoy">hoy</li>
+        {datos.semanas.some((s) => s.pausa) && <li data-tipo="pausa">semana en pausa</li>}
       </ul>
       <ul className="solo-lector">
         {conSesiones.map((s) => (

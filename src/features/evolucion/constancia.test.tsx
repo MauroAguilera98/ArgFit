@@ -1,5 +1,5 @@
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07
-// REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
+// REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04 · TST-F10-032 · TASK-D4-48
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -33,6 +33,22 @@ const sesion = (id: string, dia: string, tipo: Sesion["tipo"] = "fuerza"): Sesio
 });
 
 describe("mapa de constancia (REQ-F10-11, DES-F10-04)", () => {
+  it("TST-F10-032 una semana en pausa lleva su franja detrás de los días, la leyenda y el texto para el lector", () => {
+    const pausa = { id: "p", semanaDesde: "2026-11-16", semanaHasta: "2026-11-16", motivo: "", terminoAntes: false };
+    const datos = constancia([], VIERNES, undefined, [pausa]);
+    const { container } = render(<Constancia datos={datos} sesionesDelDia={() => []} propios={[]} />);
+    const franjas = [...container.querySelectorAll(".constancia-pausa")];
+    expect(franjas.map((f) => f.getAttribute("data-semana"))).toEqual(["2026-11-16"]);
+    expect(container.querySelector('.constancia-leyenda li[data-tipo="pausa"]')).toHaveTextContent("semana en pausa");
+    expect(screen.getByText("Semana del 16 nov (en pausa): sin sesiones")).toBeInTheDocument();
+  });
+
+  it("TST-F10-032 sin pausas no hay franjas ni ítem de pausa en la leyenda", () => {
+    const { container } = render(<Constancia datos={constancia([], VIERNES)} sesionesDelDia={() => []} propios={[]} />);
+    expect(container.querySelector(".constancia-pausa")).toBeNull();
+    expect(container.querySelector('.constancia-leyenda li[data-tipo="pausa"]')).toBeNull();
+  });
+
   it("TST-F10-024 12 columnas por 7 filas, los días pintados por tipo, hoy marcado y el total en texto", () => {
     const datos = constancia(
       [

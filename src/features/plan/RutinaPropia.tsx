@@ -784,9 +784,6 @@ export function RutinaPropia({
             ))}
           </section>
         )}
-        <p>
-          <Link href="/plan/rutinas">Volver a Mis rutinas</Link>
-        </p>
       </div>
 
       {dePanel !== undefined && panelDia !== null && (

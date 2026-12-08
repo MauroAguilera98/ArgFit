@@ -112,7 +112,6 @@ function MarcaDeAlternativa({ id, experiencia }: { id: string; experiencia: stri
     </>
   );
 }
-const enlace = { display: "inline-block", minHeight: 44, lineHeight: "44px" } as const;
 
 /** Tarjeta-botón (DES-D4-14): enlace de 44 px o más con ícono, título, una línea que explica y flecha. */
 function ElegirTipo({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
@@ -371,7 +370,7 @@ function Hoy({ datos }: Pick<Props, "datos">) {
       {calentamiento.aviso !== null && (
         <p role="status">
           {calentamiento.aviso}{" "}
-          <Link href="/evaluacion" style={enlace}>
+          <Link href="/evaluacion" className="boton-enlace">
             Hacer el test
           </Link>
         </p>

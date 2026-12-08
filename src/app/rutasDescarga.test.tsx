@@ -140,7 +140,11 @@ describe("tarjeta de la semana de descarga (REQ-F6-17)", () => {
     fireEvent.click(within(aviso).getByRole("button", { name: "Empezar igual" }));
     const enCurso = await screen.findByRole("region", { name: "Estás en semana de descarga" });
     expect(await leerDescargas(db)).toEqual([SEMANA_ACTUAL]);
-    expect(within(enCurso).queryByRole("button")).toBeNull();
+    // "Cancelar la descarga" queda a la vista pero apagado (DES-D4-34): tocarlo no la cancela.
+    const cancelar = within(enCurso).getByRole("button", { name: "Cancelar la descarga" });
+    expect(cancelar).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(cancelar);
+    expect(await leerDescargas(db)).toEqual([SEMANA_ACTUAL]);
   });
 
   it("TST-F6-063 con una sesión de fuerza ya hecha en la descarga no se ofrece cancelar", async () => {
@@ -164,6 +168,12 @@ describe("tarjeta de la semana de descarga (REQ-F6-17)", () => {
     });
     render(<Envoltorio lugar="semana" />);
     const tarjeta = await screen.findByRole("region", { name: "Estás en semana de descarga" });
-    expect(within(tarjeta).queryByRole("button")).toBeNull();
+    // Se ve apagado, con el motivo; tocarlo no cancela nada (DES-D4-34, la regla de D121 no cambia).
+    const cancelar = within(tarjeta).getByRole("button", { name: "Cancelar la descarga" });
+    expect(cancelar).toHaveAttribute("aria-disabled", "true");
+    expect(cancelar).toHaveAccessibleDescription(/termina|sigue hasta que cierre/);
+    fireEvent.click(cancelar);
+    expect(await leerDescargas(db)).toEqual([SEMANA_ACTUAL]);
+    expect(within(tarjeta).getAllByRole("button")).toHaveLength(1);
   });
 });

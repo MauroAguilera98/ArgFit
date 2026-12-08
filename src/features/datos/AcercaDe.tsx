@@ -35,7 +35,7 @@ export function AcercaDe({ version, urlReporte }: Props) {
       <h2 id="acerca-de">Sobre la app</h2>
       <p>{`Versión ${version}`}</p>
       <p>
-        <Link href="/terminos" style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
+        <Link href="/terminos" className="boton-enlace">
           Términos y privacidad
         </Link>
       </p>
