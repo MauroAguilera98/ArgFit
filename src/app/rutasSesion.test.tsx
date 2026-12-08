@@ -1089,7 +1089,7 @@ describe("sesión de una semana de descarga (REQ-F6-17, PAR-78)", () => {
     const [sesion] = await db.sesiones.toArray();
     expect(sesion?.fotoPlan.map((f) => f.series)).toEqual([2, 2, 2, 2, 2]);
     expect(sesion?.fotoPlan.map((f) => [f.repsMin, f.repsMax])).toEqual(Array(5).fill([8, 12]));
-    // La sesión queda marcada como de descarga: la progresión la ignora (DES-D3-09).
+    // La sesión queda marcada como de descarga: no habilita una suba ni es mala sesión (DES-D3-09).
     expect(sesion?.descarga).toBe(true);
     // La rutina guardada no cambió.
     const version = await db.versionesRutina.get("v1");

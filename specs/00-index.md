@@ -6,7 +6,7 @@ version: 0.1.98
 
 | Archivo | Fase | Versión | Estado |
 |---|---|---|---|
-| `specs/01-alcance.md` | 1 Alcance y reglas | 0.41.0 | aprobado |
+| `specs/01-alcance.md` | 1 Alcance y reglas | 0.41.1 | aprobado |
 | `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.16.2 | aprobado |
 | `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.8.1 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.13.0 | aprobado |
@@ -24,7 +24,7 @@ version: 0.1.98
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.11.1 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.6.0 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.3.2 | aprobado |
-| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.10.1 | aprobado |
+| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.10.2 | aprobado |
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.5.0 | aprobado |
 | `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.5.0 | aprobado |
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.3.0 | aprobado |
@@ -33,7 +33,7 @@ version: 0.1.98
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.1.1 | aprobado |
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.35.0 | aprobado |
 | `specs/tareas/00-lotes.md` | 4 Tareas | 0.73.0 | aprobado |
-| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.6.0 | aprobado |
+| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.6.1 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.7.1 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.9.0 | aprobado |
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.4.0 | aprobado |

@@ -176,7 +176,7 @@ export function empezarSesion(c: Contexto, d: DatosSesionNueva): Promise<Resulta
       chequeoZonas: d.chequeoZonas,
       cerradaSola: false,
       cargadaDespues: false,
-      // La marca de la descarga: la progresión ignora esta sesión (DES-D3-09). Ausente en una sesión normal.
+      // La marca de la descarga: esta sesión cuenta para la carga, pero no habilita una suba ni es mala sesión (DES-D3-09). Ausente en una sesión normal.
       ...(enDescarga === true ? { descarga: true } : {}),
     };
     await db.sesiones.put(sesion);
