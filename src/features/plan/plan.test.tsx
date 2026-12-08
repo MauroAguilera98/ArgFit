@@ -1,4 +1,4 @@
-// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50 · TASK-D4-51
+// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50 · TASK-D4-51 · TASK-D4-53
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-16 · TST-F4-078 · TST-F4-079 · TASK-F4-06
@@ -17,8 +17,8 @@ import type { Plan as PlanGuardado, VersionRutina } from "../../domain/tipos";
 import css from "../../ui/tema.css?raw";
 import { MENSAJE_GUARDAR_DIAS } from "./DiasRutina";
 import { type Compartir, compartirDelNavegador, MisRutinas, type RutinaDeLaLista } from "./MisRutinas";
-import { MovilidadPerfil } from "./MovilidadPerfil";
-import { type DatosPlan, Plan, pasoSiguiente, type ServiciosPlan } from "./Plan";
+import { MovilidadPlan } from "./MovilidadPerfil";
+import { type DatosPlan, Plan, type ServiciosPlan } from "./Plan";
 import { RutinaPropia } from "./RutinaPropia";
 
 afterEach(cleanup);
@@ -70,7 +70,8 @@ const verPlan = (d: DatosPlan, s = servicios()) =>
     />,
   );
 
-const verMov = (d: DatosPlan, s = servicios()) => render(<MovilidadPerfil datos={d} servicios={s} />);
+const verMov = (d: DatosPlan, s = servicios()) =>
+  render(<MovilidadPlan datos={d} guardarMovilidad={s.guardarMovilidad} />);
 
 describe("sesión de hoy con ejercicios bloqueados (REQ-F4-08)", () => {
   it("TST-F4-008 un ejercicio bloqueado no figura como planeado hoy: se avisa y se muestra su alternativa, sin pedir aceptación", () => {
@@ -181,47 +182,92 @@ describe("semana a mitad de semana (REQ-F4-14)", () => {
   });
 });
 
+/** Un día sin sesión en el plan: el plan guardado tiene su único día el jueves y hoy es miércoles. */
+const diaSinSesion = (o: Partial<DatosPlan> = {}) =>
+  datos({
+    vigente: { ...(datos().vigente as NonNullable<DatosPlan["vigente"]>), plan: { ...plan, diasSemana: [4] } },
+    ...o,
+  });
+
 describe("siguiente paso (REQ-F4-15)", () => {
-  it("TST-F4-039 en un día de descanso y sin tests, 'Seguir' lleva al test de movilidad y postura", () => {
+  it("TST-F4-039 en un día de descanso y sin tests, el pie del plan no ofrece ningún 'Seguir'", () => {
     verPlan(
       datos({
         vigente: { ...(datos().vigente as NonNullable<DatosPlan["vigente"]>), plan: { ...plan, diasSemana: [4] } },
       }),
     );
-    expect(screen.getByRole("link", { name: /Seguir: hacer el test/ })).toHaveAttribute("href", "/evaluacion");
+    expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Tenés una sesión en curso" })).toBeNull();
   });
 
-  it("TST-F4-040 con sesión hoy, 'Seguir' lleva a la sesión de hoy; con tests y descanso, al personaje", () => {
+  it("TST-F4-040 con sesión hoy sin empezar, la sesión se abre con 'Empezar sesión' y el pie no lo repite con 'Seguir'", () => {
     verPlan(datos());
-    expect(screen.getByRole("link", { name: /Seguir: empezar a entrenar/ })).toHaveAttribute("href", "/sesion");
-    expect(pasoSiguiente(true, false, true)?.href).toBe("/personaje");
+    expect(screen.getByRole("link", { name: "Empezar sesión" })).toHaveAttribute("href", "/sesion");
+    expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Tenés una sesión en curso" })).toBeNull();
   });
 
   it("TST-F4-041 sin plan elegido no hay botón 'Seguir'", () => {
     verPlan(datos({ vigente: null }));
     expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
-    expect(pasoSiguiente(false, true, true)).toBeNull();
+    cleanup();
+    verPlan(datos({ vigente: null, sesionDeHoy: "en curso" }));
+    expect(screen.queryByRole("link", { name: /Seguir|Retomar/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Tenés una sesión en curso" })).toBeNull();
   });
 });
 
 describe("después de entrenar (REQ-F4-16)", () => {
-  it("TST-F4-042 con la sesión de hoy terminada no se ofrece empezarla de nuevo y 'Seguir' lleva al paso que sigue", () => {
+  it("TST-F4-042 con la sesión de hoy terminada no se ofrece empezarla de nuevo, dice que ya la terminó y no hay 'Seguir'", () => {
     verPlan(datos({ sesionDeHoy: "terminada" }));
     expect(screen.queryByRole("link", { name: /empezar a entrenar|Empezar sesión/ })).toBeNull();
     expect(screen.getAllByRole("status").some((e) => /Ya terminaste/.test(e.textContent ?? ""))).toBe(true);
-    expect(screen.getByRole("link", { name: /Seguir: hacer el test/ })).toHaveAttribute("href", "/evaluacion");
+    expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
   });
 
-  it("TST-F4-043 con la sesión de hoy en curso, 'Seguir' la retoma", () => {
+  it("TST-F4-043 con la sesión de hoy en curso, 'Retomar la sesión de hoy' la retoma y nada más; en un día sin sesión en el plan, la tarjeta 'Tenés una sesión en curso' la retoma con 'Retomar la sesión' y no hay 'Seguir'", () => {
     verPlan(datos({ sesionDeHoy: "en curso" }));
-    expect(screen.getByRole("link", { name: "Seguir: retomar la sesión de hoy" })).toHaveAttribute("href", "/sesion");
+    expect(screen.getAllByRole("link", { name: /etomar la sesión/ })).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Retomar la sesión de hoy" })).toHaveAttribute("href", "/sesion");
+    expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Tenés una sesión en curso" })).toBeNull();
+    cleanup();
+    verPlan(diaSinSesion({ sesionDeHoy: "en curso" }));
+    const tarjeta = screen.getByRole("region", { name: "Tenés una sesión en curso" });
+    expect(tarjeta).toHaveClass("tarjeta", "sesion-hoy");
+    expect(within(tarjeta).getByRole("heading", { level: 2 })).toBeInTheDocument();
+    const retomar = within(tarjeta).getByRole("link", { name: "Retomar la sesión" });
+    expect(retomar).toHaveAttribute("href", "/sesion");
+    expect(retomar).toHaveClass("primario");
+    expect(tarjeta).not.toHaveTextContent("Sesión de hoy:");
+    expect(tarjeta).toHaveTextContent("Sin terminar:");
+    expect(screen.getAllByRole("link", { name: /etomar/ })).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Empezar sesión" })).toBeNull();
+  });
+
+  it("TST-F4-043 en un día sin sesión en el plan y sin sesión en curso no hay tarjeta de retomar, ni 'Seguir'", () => {
+    verPlan(diaSinSesion());
+    expect(screen.queryByRole("region", { name: "Tenés una sesión en curso" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Seguir|Retomar/ })).toBeNull();
+  });
+
+  it("TST-F4-043 en un día sin sesión en el plan con la sesión terminada se lee 'Ya terminaste la sesión de hoy.' y no hay tarjeta ni 'Seguir'", () => {
+    verPlan(diaSinSesion({ sesionDeHoy: "terminada" }));
+    expect(screen.getAllByRole("status").some((e) => e.textContent === "Ya terminaste la sesión de hoy.")).toBe(true);
+    expect(screen.queryByRole("region", { name: "Tenés una sesión en curso" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Seguir|Retomar/ })).toBeNull();
   });
 
   it("TST-F4-044 una sesión de hoy sin empezar sigue ofreciendo empezar; terminada, nunca", () => {
-    expect(pasoSiguiente(true, true, true, null)?.texto).toBe("Seguir: empezar a entrenar");
-    expect(pasoSiguiente(true, true, true, "terminada")?.href).toBe("/personaje");
-    expect(pasoSiguiente(true, true, false, "terminada")?.href).toBe("/evaluacion");
+    verPlan(datos());
+    expect(screen.getByRole("link", { name: "Empezar sesión" })).toBeInTheDocument();
+    cleanup();
+    verPlan(datos({ sesionDeHoy: "terminada" }));
+    expect(screen.queryByRole("link", { name: /Empezar sesión|Retomar|Seguir/ })).toBeNull();
+    cleanup();
+    verPlan(diaSinSesion({ sesionDeHoy: "terminada" }));
+    expect(screen.queryByRole("link", { name: /Empezar sesión|Retomar|Seguir/ })).toBeNull();
   });
 });
 
@@ -299,8 +345,8 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
   const botonDias = () => within(seccion()).getByRole("button", { name: /^Días de tu rutina/ });
   /** "Días de tu rutina" arranca cerrado (REQ-F4-32): se abre antes de elegir los días. */
   const abrirDias = () => fireEvent.click(botonDias());
-  const seccionMov = () => screen.getByRole("main");
-  const botonPanel = () => within(seccionMov()).getByRole("button", { name: /^Días de movilidad y postura/ });
+  const seccionMov = () => screen.getByRole("region", { name: "Movilidad y postura" });
+  const botonPanel = () => within(seccionMov()).getByRole("button", { name: /^Movilidad y postura/ });
   const abrirPanel = () => {
     fireEvent.click(botonPanel());
     return within(seccionMov()).getByRole("group", { name: "Días de movilidad y postura" });
@@ -409,10 +455,10 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
       (li) => (li.getAttribute("aria-label") ?? "").split(":")[0]?.toLowerCase() ?? "",
     );
 
-  it("TST-F4-051 los días de movilidad elegidos, también uno de fuerza, se ven en Mi perfil y en la semana del plan", () => {
+  it("TST-F4-051 los días de movilidad elegidos, también uno de fuerza, se ven en el panel del Plan y en la semana del plan", () => {
     verMov(conDos({ ...planDos, diasMovilidad: [1, 6] }));
-    // Mi perfil ya no repite la lista de días arriba del panel (pedido de Mauro): el título del panel los dice.
-    expect(botonPanel()).toHaveTextContent("Días de movilidad y postura · lunes y sábado");
+    // El panel no repite la lista de días arriba (pedido de Mauro): el título del panel los dice.
+    expect(botonPanel()).toHaveTextContent("Movilidad y postura · lunes y sábado");
     expect(screen.queryByRole("heading", { name: "Movilidad y postura (opcional)" })).toBeNull();
     cleanup();
     verPlan(conDos({ ...planDos, diasMovilidad: [1, 6] }));
@@ -433,32 +479,36 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     expect(diasMovilidadEnCamino()).toEqual([]);
   });
 
-  it("TST-F4-113 Mi perfil > Movilidad trae la tarjeta de la sesión con su duración, lo opcional en una línea y sin título ni lista repetidos", () => {
+  it("TST-F4-113 el panel de movilidad del Plan trae la tarjeta de la sesión con su duración, lo opcional en una línea y sin título ni lista repetidos", () => {
     verMov(conDos());
+    abrirPanel();
     const a = screen.getByRole("link", { name: "Hacer una sesión de movilidad" });
     expect(document.getElementById(a.getAttribute("aria-describedby") ?? "")).toHaveTextContent(
       /^Unos \d+ min de movilidad y postura, cuando quieras\.$/,
     );
     expect(screen.getByText(/^Es opcional: si no las hacés/)).toBeInTheDocument();
-    expect(screen.getAllByRole("heading")).toHaveLength(2);
+    // Solo el título del panel: ningún otro encabezado ni la lista de días repetida.
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
     expect(screen.queryByText(/: \d+ min, \d+ ejercicios$/)).toBeNull();
   });
 
   it("TST-F4-114 con 6 días y sin días propios, la línea de lo opcional suma el bloque de 8 minutos", () => {
     verMov(conDos({ ...planDos, diasSemana: [1, 2, 3, 4, 5, 6] }));
+    abrirPanel();
     expect(screen.getByText(/^Es opcional:/)).toHaveTextContent(
       /una va como bloque de \d+ min al final de la sesión de fuerza más corta\.$/,
     );
     cleanup();
     verMov(conDos());
+    abrirPanel();
     expect(screen.getByText(/^Es opcional:/)).not.toHaveTextContent("bloque");
   });
 
   it("TST-F4-111 los días de movilidad son tarjetas que se marcan al tocarlas y, abierto, el título no repite los días", () => {
     verMov(conDos({ ...planDos, diasMovilidad: [2] }));
-    expect(botonPanel()).toHaveTextContent("Días de movilidad y postura · martes");
+    expect(botonPanel()).toHaveTextContent("Movilidad y postura · martes");
     const caja = abrirPanel();
-    expect(botonPanel()).toHaveTextContent(/^Días de movilidad y postura$/);
+    expect(botonPanel()).toHaveTextContent(/^Movilidad y postura$/);
     const martes = within(caja).getByLabelText("martes");
     const tarjeta = martes.closest("label") as HTMLElement;
     expect(tarjeta).toHaveClass("tarjeta", "dias-movilidad-dia");
@@ -473,7 +523,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
 
   it("TST-F4-112 sin días de movilidad, ninguna tarjeta lleva tilde y cerrado dice 'sin días'", () => {
     verMov(conDos({ ...planDos, diasMovilidad: [] }));
-    expect(botonPanel()).toHaveTextContent("Días de movilidad y postura · sin días");
+    expect(botonPanel()).toHaveTextContent("Movilidad y postura · sin días");
     const caja = abrirPanel();
     expect(caja.querySelectorAll(".dias-movilidad-marca svg")).toHaveLength(0);
     expect(within(caja).getAllByRole("checkbox")).toHaveLength(7);
@@ -634,27 +684,32 @@ describe("pestañas fijas (REQ-F4-26, D85)", () => {
 
 describe("Seguir con el personaje ya visto (REQ-F4-15, D85)", () => {
   it("TST-F4-086 con todo hecho y el personaje ya visto, 'Seguir' no aparece", () => {
-    expect(pasoSiguiente(true, false, true, "terminada", true)).toBeNull();
-    expect(pasoSiguiente(true, false, true, null, true)).toBeNull();
+    verPlan(
+      datos({
+        vigente: { ...(datos().vigente as NonNullable<DatosPlan["vigente"]>), plan: { ...plan, diasSemana: [4] } },
+      }),
+    );
+    expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
   });
 
-  it("TST-F4-087 sin haber visto el personaje, 'Seguir' lo ofrece; con sesión pendiente o sin test sigue ofreciendo eso primero", () => {
-    expect(pasoSiguiente(true, false, true, null, false)).toEqual({
-      href: "/personaje",
-      texto: "Seguir: ver mi personaje",
-    });
-    expect(pasoSiguiente(true, true, true, null, true)?.href).toBe("/sesion");
-    expect(pasoSiguiente(true, false, false, null, true)?.href).toBe("/evaluacion");
+  it("TST-F4-087 sin haber visto el personaje tampoco hay 'Seguir': al personaje se llega por su pestaña", () => {
+    verPlan(
+      datos({
+        vigente: { ...(datos().vigente as NonNullable<DatosPlan["vigente"]>), plan: { ...plan, diasSemana: [4] } },
+      }),
+    );
+    expect(screen.queryByRole("link", { name: /Seguir/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /ver mi personaje/ })).toBeNull();
   });
 });
 
 describe("atajos como tarjetas (REQ-F4-24, D71)", () => {
-  it("TST-F4-076 la tarjeta-botón de movilidad vive en Mi perfil, con ícono, título y explicación, y lleva a su pantalla; el Plan ya no la trae", () => {
+  it("TST-F4-076 la tarjeta-botón de movilidad vive en el panel de movilidad del Plan, con ícono, título y explicación, y lleva a su pantalla", () => {
     verPlan(datos());
+    // El panel entra cerrado: la tarjeta no se ve hasta abrirlo.
     expect(screen.queryByRole("link", { name: "Hacer una sesión de movilidad" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Movilidad y postura/ }));
     expect(screen.queryByRole("heading", { name: "Movilidad y postura (opcional)" })).toBeNull();
-    cleanup();
-    verMov(datos());
     const destinos = {
       "Hacer una sesión de movilidad": "/sesion/movilidad",
     };
@@ -670,10 +725,12 @@ describe("atajos como tarjetas (REQ-F4-24, D71)", () => {
     expect(css).toMatch(/a\.atajo\s*\{[^}]*min-height:\s*(4[4-9]|[5-9]\d)px/);
   });
 
-  it("TST-F4-092 el Plan ya no trae el recuadro de movilidad y postura pero sí los días de cada sesión de fuerza", () => {
+  it("TST-F4-092 el Plan trae el panel de movilidad y postura cerrado, debajo de los días de cada sesión de fuerza", () => {
     verPlan(datos());
-    expect(screen.queryByRole("button", { name: /^Días de movilidad y postura/ })).toBeNull();
-    expect(screen.getByRole("region", { name: "Días de tu rutina" })).toBeInTheDocument();
+    const dias = screen.getByRole("region", { name: "Días de tu rutina" });
+    const mov = screen.getByRole("region", { name: "Movilidad y postura" });
+    expect(dias.compareDocumentPosition(mov) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(mov).getByRole("button", { name: /^Movilidad y postura/ })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("TST-F4-077 sin plan ve 'Armar mi propia rutina' como tarjeta-botón y no 'Hacer una sesión de movilidad'", () => {
@@ -682,6 +739,8 @@ describe("atajos como tarjetas (REQ-F4-24, D71)", () => {
     expect(armar).toHaveClass("atajo");
     expect(armar).toHaveAttribute("href", "/plan/rutina");
     expect(screen.queryByRole("link", { name: "Hacer una sesión de movilidad" })).toBeNull();
+    // Sin plan elegido no hay panel de movilidad (REQ-F4-24).
+    expect(screen.queryByRole("region", { name: "Movilidad y postura" })).toBeNull();
   });
 });
 

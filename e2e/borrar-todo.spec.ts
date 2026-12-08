@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05 · REQ-F1-01 · TST-F1-032 · TST-F1-048 · TASK-F1-05 · TST-F9-024 · TST-F9-026 · TASK-F9-04 · REQ-F1-17 · TST-F1-059 · TASK-F1-08
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05 · REQ-F1-01 · TST-F1-032 · TST-F1-048 · TASK-F1-05 · TST-F9-024 · TST-F9-026 · TASK-F9-04 · REQ-F1-17 · TST-F1-059 · TASK-F1-08 · TASK-D4-53 · DES-D4-36
 import { type Download, expect, type Page, test } from "@playwright/test";
 
 test.use({ viewport: { width: 360, height: 740 } });
@@ -52,7 +52,7 @@ test("TST-F9-001 TST-F9-002 TST-F9-024 exportar son 3 toques desde la pantalla p
   await conPerfil(page);
   let descargas = 0;
   page.on("download", () => descargas++);
-  await page.getByRole("link", { name: "Mis datos" }).click(); // toque 1: el menú
+  await page.getByRole("link", { name: "Ajustes" }).click(); // toque 1: el menú
   await page.getByRole("button", { name: "Exportar mis datos" }).click(); // toque 2
   await expect(page.getByRole("alertdialog")).toContainText("datos de salud");
   await page.getByRole("button", { name: "Cancelar" }).click();
@@ -94,7 +94,7 @@ test("TST-F9-026 TST-F9-004 un archivo inválido se rechaza sin tocar los datos 
   // Datos de prueba aislados: el contexto de Playwright arranca vacío y el archivo es un texto cortado, sin datos reales.
   await conPerfil(page);
   const antes = await filasPorTabla(page);
-  await page.getByRole("link", { name: "Mis datos" }).click();
+  await page.getByRole("link", { name: "Ajustes" }).click();
   await elegirArchivoRoto(page);
   await expect(page.getByRole("alert")).toContainText("incompleto");
   await expect(page.getByRole("alert")).toContainText("No cambiamos tus datos");
@@ -117,7 +117,7 @@ test("TST-F9-003 importar el propio archivo reemplaza todo con una confirmación
   page,
 }) => {
   await conPerfil(page);
-  await page.getByRole("link", { name: "Mis datos" }).click();
+  await page.getByRole("link", { name: "Ajustes" }).click();
   await page.getByRole("button", { name: "Exportar mis datos" }).click();
   const descarga = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar", exact: true }).click();
@@ -137,7 +137,7 @@ test("TST-F9-003 importar el propio archivo reemplaza todo con una confirmación
 
 test("TST-F9-008 con 'borra' o cancelando no se borra nada", async ({ page }) => {
   await conPerfil(page);
-  await page.getByRole("link", { name: "Mis datos" }).click();
+  await page.getByRole("link", { name: "Ajustes" }).click();
   await page.getByRole("button", { name: "Borrar todo" }).click();
   await page.getByRole("button", { name: "Seguir" }).click();
   await page.getByLabel("Palabra de confirmación").fill("borra");
@@ -160,7 +160,7 @@ test("TST-F9-007 borrar todo deja 0 registros, limpia el almacenamiento del nave
   });
   expect((await filasPorTabla(page)).perfil).toBe(1);
 
-  await page.getByRole("link", { name: "Mis datos" }).click();
+  await page.getByRole("link", { name: "Ajustes" }).click();
   await page.getByRole("button", { name: "Borrar todo" }).click();
   await expect(page.getByRole("button", { name: "Exportar antes de borrar" })).toBeVisible();
   await page.getByRole("button", { name: "Seguir" }).click();

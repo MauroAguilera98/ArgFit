@@ -1,4 +1,4 @@
-// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · DES-F1-07 · TASK-D4-51
+// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · DES-F1-07 · TASK-D4-51 · TASK-D4-53 · DES-D4-36
 // Editar el perfil después del inicio (DES-F1-04): cada dato se cambia con las mismas reglas del cuestionario, sacar una
 // zona pide una confirmación que dice qué ejercicios vuelven a proponerse, y unidades kg o lb cambia solo `perfil.unidades`.
 // Acá también viven el visto bueno médico y volver a responder la aptitud (REQ-F1-04). La UI muestra y pide; las reglas están
@@ -203,23 +203,33 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
   const [reResponder, setReResponder] = useState(false);
   const [recomendarMedico, setRecomendarMedico] = useState(false);
 
-  const campos: Campo[] = [
-    "edad",
-    "objetivo",
-    "experiencia",
-    // REQ-F1-16: la preferencia figura solo con nivel intermedio o avanzado.
-    ...(admiteAproximacion(perfil.experiencia) ? (["seriesAproximacion"] as const) : []),
-    "lugar",
-    ...(perfil.lugar === "casa" ? (["equipo"] as const) : []),
-    "dias",
-    "horario",
-    "minutos",
-    "sentado",
-    "zonas",
-    "condiciones",
-    "sexo",
-    "unidades",
-    "barraDiscos",
+  // Tres grupos, cada uno con su título y su tarjeta (DES-D4-36). Las filas condicionales siguen siéndolo.
+  const grupos: { id: string; titulo: string; campos: Campo[] }[] = [
+    {
+      id: "sobre-mi",
+      titulo: "Sobre mí",
+      campos: ["edad", "sexo", "sentado", "zonas", "condiciones"],
+    },
+    {
+      id: "mi-entrenamiento",
+      titulo: "Mi entrenamiento",
+      campos: [
+        "objetivo",
+        "experiencia",
+        // REQ-F1-16: la preferencia figura solo con nivel intermedio o avanzado.
+        ...(admiteAproximacion(perfil.experiencia) ? (["seriesAproximacion"] as const) : []),
+        "lugar",
+        "dias",
+        "horario",
+        "minutos",
+      ],
+    },
+    {
+      id: "mi-equipo",
+      titulo: "Mi equipo",
+      // "Equipo en casa" figura solo si entrenás en casa (REQ-F1-07).
+      campos: [...(perfil.lugar === "casa" ? (["equipo"] as const) : []), "unidades", "barraDiscos"],
+    },
   ];
 
   async function correr(accion: () => Promise<void>, mensaje: string) {
@@ -349,230 +359,236 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
           [...perfil.zonasSensibles, ...confirmando.nuevas],
           idsEnRutina,
         );
-  return (
-    <main style={pantalla}>
-      <h1>Mi perfil</h1>
-      {aviso !== null && <p role="status">{aviso}</p>}
-      <ul className="pref-lista">
-        {campos.map((c) => (
-          <li key={c} className="pref-fila">
-            <span className="pref-texto">
-              <strong className="pref-etiqueta">
-                {ETIQUETA[c]}
-                <span className="solo-lector">:</span>
-              </strong>{" "}
-              <span className="pref-valor">{valorTexto(perfil, c)}</span>
-            </span>
-            {editando !== c && (
-              <button
-                type="button"
-                className="pref-cambiar"
-                onClick={() => abrir(c)}
-                aria-label={`Cambiar ${ETIQUETA[c].toLowerCase()}`}
-              >
-                <span aria-hidden="true">›</span>
-              </button>
-            )}
-            {editando === c && (
-              <div className="pref-editor">
-                {c === "edad" && (
-                  <label style={{ display: "block", margin: "8px 0" }}>
-                    Tu edad
-                    <input
-                      style={{ ...campo, display: "block" }}
-                      inputMode="numeric"
-                      value={elegido}
-                      onChange={(ev) => setElegido(ev.target.value)}
-                    />
-                  </label>
-                )}
-                {c === "horario" && (
-                  <label style={{ display: "block", margin: "8px 0" }}>
-                    Hora (HH:MM)
-                    <input
-                      type="time"
-                      style={{ ...campo, display: "block" }}
-                      value={elegido}
-                      onChange={(ev) => setElegido(ev.target.value)}
-                    />
-                  </label>
-                )}
-                {c === "barraDiscos" && (
-                  <>
-                    <label style={{ display: "block", margin: "8px 0" }}>
-                      Peso de la barra ({perfil.unidades})
-                      <input
-                        style={{ ...campo, display: "block" }}
-                        inputMode="decimal"
-                        autoComplete="off"
-                        value={elegido}
-                        onChange={(ev) => setElegido(ev.target.value)}
-                      />
-                    </label>
-                    <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
-                      <legend>Discos que tenés</legend>
-                      {DISCOS_POSIBLES[perfil.unidades].map((d) => (
-                        <label key={d} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
-                          <input
-                            type="checkbox"
-                            style={{ width: 24, height: 24 }}
-                            checked={multiples.includes(String(d))}
-                            onChange={() =>
-                              setMultiples((m) =>
-                                m.includes(String(d)) ? m.filter((x) => x !== String(d)) : [...m, String(d)],
-                              )
-                            }
-                          />
-                          {numeroTexto(d)} {perfil.unidades}
-                        </label>
-                      ))}
-                    </fieldset>
-                  </>
-                )}
-                {c === "condiciones" && (
-                  <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
-                    <legend>{ETIQUETA[c]}</legend>
-                    {CONDICIONES.map((o) => (
-                      <label key={o.id} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
-                        <input
-                          type="checkbox"
-                          style={{ width: 24, height: 24 }}
-                          checked={multiples.includes(o.id)}
-                          onChange={() =>
-                            setMultiples((m) => (m.includes(o.id) ? m.filter((x) => x !== o.id) : [...m, o.id]))
-                          }
-                        />
-                        {o.nombre}
-                      </label>
-                    ))}
-                    <p>Sin ninguna marcada, queda "Ninguna".</p>
-                  </fieldset>
-                )}
-                {opciones !== null && (
-                  <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
-                    <legend>{ETIQUETA[c]}</legend>
-                    {opciones.map((o) => (
-                      <label key={o.valor} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
-                        <input
-                          type="radio"
-                          name={`campo-${c}`}
-                          style={{ width: 24, height: 24 }}
-                          checked={elegido === o.valor}
-                          onChange={() => setElegido(o.valor)}
-                        />
-                        {o.texto}
-                      </label>
-                    ))}
-                  </fieldset>
-                )}
-                {c === "experiencia" && elegido !== "" && (
-                  <p>
-                    Para este nivel recomendamos {diasRecomendados(elegido).min} a {diasRecomendados(elegido).max} días
-                    por semana (podés elegir otra cantidad).
-                  </p>
-                )}
-                {(c === "equipo" || c === "zonas") && (
-                  <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
-                    <legend>{ETIQUETA[c]}</legend>
-                    {(c === "equipo" ? EQUIPOS_EN_CASA : ZONAS_CARGA).map((o) => (
-                      <label key={o} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
-                        <input
-                          type="checkbox"
-                          style={{ width: 24, height: 24 }}
-                          checked={multiples.includes(o)}
-                          onChange={() => setMultiples((m) => (m.includes(o) ? m.filter((x) => x !== o) : [...m, o]))}
-                        />
-                        {mayuscula(o)}
-                      </label>
-                    ))}
-                    {c === "zonas" && <p>Sin ninguna marcada, queda "Ninguna".</p>}
-                  </fieldset>
-                )}
-                {error !== null && (
-                  <p role="alert">
-                    <strong>{error}</strong>
-                  </p>
-                )}
-                <button className="primario" type="button" style={boton} disabled={ocupado} onClick={guardar}>
-                  Guardar
-                </button>{" "}
-                {c === "horario" && perfil.horaEntrenamiento !== "" && (
-                  <>
-                    <button
-                      type="button"
-                      style={boton}
-                      disabled={ocupado}
-                      onClick={() =>
-                        void correr(() => servicios.responder({ campo: "horario", valor: "" }), "Horario quitado.")
-                      }
-                    >
-                      Quitar horario
-                    </button>{" "}
-                  </>
-                )}
-                <button type="button" style={boton} onClick={() => setEditando(null)}>
-                  Cancelar
-                </button>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-
-      {confirmando !== null && vuelven !== null && (
-        <div
-          role="alertdialog"
-          aria-label="Confirmar que sacás una zona"
-          style={{ border: "2px solid var(--cuidado)", borderRadius: 8, padding: 12, marginTop: 12 }}
+  const fila = (c: Campo) => (
+    <li key={c} className="pref-fila">
+      <span className="pref-texto">
+        <strong className="pref-etiqueta">
+          {ETIQUETA[c]}
+          <span className="solo-lector">:</span>
+        </strong>{" "}
+        <span className="pref-valor">{valorTexto(perfil, c)}</span>
+      </span>
+      {editando !== c && (
+        <button
+          type="button"
+          className="pref-cambiar"
+          onClick={() => abrir(c)}
+          aria-label={`Cambiar ${ETIQUETA[c].toLowerCase()}`}
         >
-          <p>
-            <strong>Vas a sacar: {confirmando.salen.join(", ")}.</strong> Estos ejercicios vuelven a proponerse:
-          </p>
-          <ul>
-            {vuelven.enRutina.map((id) => (
-              <li key={id}>{nombreDe(id) ?? id} (está en tu rutina y deja de ir marcado)</li>
-            ))}
-            {vuelven.enBiblioteca.slice(0, 8).map((id) => (
-              <li key={id}>{nombreDe(id) ?? id}</li>
-            ))}
-          </ul>
-          {vuelven.enBiblioteca.length > 8 && <p>Y {vuelven.enBiblioteca.length - 8} más de la biblioteca.</p>}
-          {vuelven.enRutina.length + vuelven.enBiblioteca.length === 0 && (
-            <p>Ninguno: no cambia nada de lo que se propone.</p>
+          <span aria-hidden="true">›</span>
+        </button>
+      )}
+      {editando === c && (
+        <div className="pref-editor">
+          {c === "edad" && (
+            <label style={{ display: "block", margin: "8px 0" }}>
+              Tu edad
+              <input
+                style={{ ...campo, display: "block" }}
+                inputMode="numeric"
+                value={elegido}
+                onChange={(ev) => setElegido(ev.target.value)}
+              />
+            </label>
+          )}
+          {c === "horario" && (
+            <label style={{ display: "block", margin: "8px 0" }}>
+              Hora (HH:MM)
+              <input
+                type="time"
+                style={{ ...campo, display: "block" }}
+                value={elegido}
+                onChange={(ev) => setElegido(ev.target.value)}
+              />
+            </label>
+          )}
+          {c === "barraDiscos" && (
+            <>
+              <label style={{ display: "block", margin: "8px 0" }}>
+                Peso de la barra ({perfil.unidades})
+                <input
+                  style={{ ...campo, display: "block" }}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={elegido}
+                  onChange={(ev) => setElegido(ev.target.value)}
+                />
+              </label>
+              <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
+                <legend>Discos que tenés</legend>
+                {DISCOS_POSIBLES[perfil.unidades].map((d) => (
+                  <label key={d} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
+                    <input
+                      type="checkbox"
+                      style={{ width: 24, height: 24 }}
+                      checked={multiples.includes(String(d))}
+                      onChange={() =>
+                        setMultiples((m) =>
+                          m.includes(String(d)) ? m.filter((x) => x !== String(d)) : [...m, String(d)],
+                        )
+                      }
+                    />
+                    {numeroTexto(d)} {perfil.unidades}
+                  </label>
+                ))}
+              </fieldset>
+            </>
+          )}
+          {c === "condiciones" && (
+            <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
+              <legend>{ETIQUETA[c]}</legend>
+              {CONDICIONES.map((o) => (
+                <label key={o.id} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
+                  <input
+                    type="checkbox"
+                    style={{ width: 24, height: 24 }}
+                    checked={multiples.includes(o.id)}
+                    onChange={() =>
+                      setMultiples((m) => (m.includes(o.id) ? m.filter((x) => x !== o.id) : [...m, o.id]))
+                    }
+                  />
+                  {o.nombre}
+                </label>
+              ))}
+              <p>Sin ninguna marcada, queda "Ninguna".</p>
+            </fieldset>
+          )}
+          {opciones !== null && (
+            <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
+              <legend>{ETIQUETA[c]}</legend>
+              {opciones.map((o) => (
+                <label key={o.valor} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
+                  <input
+                    type="radio"
+                    name={`campo-${c}`}
+                    style={{ width: 24, height: 24 }}
+                    checked={elegido === o.valor}
+                    onChange={() => setElegido(o.valor)}
+                  />
+                  {o.texto}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {c === "experiencia" && elegido !== "" && (
+            <p>
+              Para este nivel recomendamos {diasRecomendados(elegido).min} a {diasRecomendados(elegido).max} días por
+              semana (podés elegir otra cantidad).
+            </p>
+          )}
+          {(c === "equipo" || c === "zonas") && (
+            <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
+              <legend>{ETIQUETA[c]}</legend>
+              {(c === "equipo" ? EQUIPOS_EN_CASA : ZONAS_CARGA).map((o) => (
+                <label key={o} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
+                  <input
+                    type="checkbox"
+                    style={{ width: 24, height: 24 }}
+                    checked={multiples.includes(o)}
+                    onChange={() => setMultiples((m) => (m.includes(o) ? m.filter((x) => x !== o) : [...m, o]))}
+                  />
+                  {mayuscula(o)}
+                </label>
+              ))}
+              {c === "zonas" && <p>Sin ninguna marcada, queda "Ninguna".</p>}
+            </fieldset>
           )}
           {error !== null && (
             <p role="alert">
               <strong>{error}</strong>
             </p>
           )}
-          <button
-            className="primario"
-            type="button"
-            style={boton}
-            disabled={ocupado}
-            onClick={() =>
-              void correr(
-                () => servicios.sacarZonas(confirmando.salen, confirmando.nuevas),
-                confirmando.nuevas.some((z) => !perfil.zonasSensibles.includes(z))
-                  ? "Zonas actualizadas: se aplica desde tu próxima sesión."
-                  : "Zona sacada: se aplica desde tu próxima sesión.",
-              )
-            }
-          >
-            Confirmar
+          <button className="primario" type="button" style={boton} disabled={ocupado} onClick={guardar}>
+            Guardar
           </button>{" "}
-          <button type="button" style={boton} onClick={() => setConfirmando(null)}>
+          {c === "horario" && perfil.horaEntrenamiento !== "" && (
+            <>
+              <button
+                type="button"
+                style={boton}
+                disabled={ocupado}
+                onClick={() =>
+                  void correr(() => servicios.responder({ campo: "horario", valor: "" }), "Horario quitado.")
+                }
+              >
+                Quitar horario
+              </button>{" "}
+            </>
+          )}
+          <button type="button" style={boton} onClick={() => setEditando(null)}>
             Cancelar
           </button>
         </div>
       )}
+    </li>
+  );
 
-      <h2>Salud</h2>
-      <VistoBueno
-        activo={prudente}
-        alConfirmar={servicios.confirmarVistoBueno}
-        alVolverAResponder={() => setReResponder(true)}
-      />
+  return (
+    <main style={pantalla}>
+      <h1>Preferencias</h1>
+      {aviso !== null && <p role="status">{aviso}</p>}
+      {grupos.map((g) => (
+        <section key={g.id} aria-labelledby={`pref-${g.id}`}>
+          <h2 id={`pref-${g.id}`}>{g.titulo}</h2>
+          <ul className="pref-lista">{g.campos.map(fila)}</ul>
+          {g.id === "sobre-mi" && (
+            <>
+              {confirmando !== null && vuelven !== null && (
+                <div
+                  role="alertdialog"
+                  aria-label="Confirmar que sacás una zona"
+                  style={{ border: "2px solid var(--cuidado)", borderRadius: 8, padding: 12, marginTop: 12 }}
+                >
+                  <p>
+                    <strong>Vas a sacar: {confirmando.salen.join(", ")}.</strong> Estos ejercicios vuelven a proponerse:
+                  </p>
+                  <ul>
+                    {vuelven.enRutina.map((id) => (
+                      <li key={id}>{nombreDe(id) ?? id} (está en tu rutina y deja de ir marcado)</li>
+                    ))}
+                    {vuelven.enBiblioteca.slice(0, 8).map((id) => (
+                      <li key={id}>{nombreDe(id) ?? id}</li>
+                    ))}
+                  </ul>
+                  {vuelven.enBiblioteca.length > 8 && <p>Y {vuelven.enBiblioteca.length - 8} más de la biblioteca.</p>}
+                  {vuelven.enRutina.length + vuelven.enBiblioteca.length === 0 && (
+                    <p>Ninguno: no cambia nada de lo que se propone.</p>
+                  )}
+                  {error !== null && (
+                    <p role="alert">
+                      <strong>{error}</strong>
+                    </p>
+                  )}
+                  <button
+                    className="primario"
+                    type="button"
+                    style={boton}
+                    disabled={ocupado}
+                    onClick={() =>
+                      void correr(
+                        () => servicios.sacarZonas(confirmando.salen, confirmando.nuevas),
+                        confirmando.nuevas.some((z) => !perfil.zonasSensibles.includes(z))
+                          ? "Zonas actualizadas: se aplica desde tu próxima sesión."
+                          : "Zona sacada: se aplica desde tu próxima sesión.",
+                      )
+                    }
+                  >
+                    Confirmar
+                  </button>{" "}
+                  <button type="button" style={boton} onClick={() => setConfirmando(null)}>
+                    Cancelar
+                  </button>
+                </div>
+              )}
+              <VistoBueno
+                activo={prudente}
+                alConfirmar={servicios.confirmarVistoBueno}
+                alVolverAResponder={() => setReResponder(true)}
+              />
+            </>
+          )}
+        </section>
+      ))}
     </main>
   );
 }

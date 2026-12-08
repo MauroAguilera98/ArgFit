@@ -1,12 +1,12 @@
 ---
-version: 0.7.1
+version: 0.8.0
 ---
 
 # F9 · Mis datos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F9, P2, P3, PAR-67). Es código crítico (`CLAUDE.md`): toca datos personales y de salud, la persistencia local y sus migraciones.
 
-Changelog: 0.7.1 (2026-12-08) Revisión crítica de D123: REQ-F9-13 también neutraliza tabulación y retorno de carro al principio y no deja cancelar a mitad de la entrega. 0.7.0 (2026-12-08) D123 (Mauro: "La planilla entra"): REQ-F9-13, exportar a planilla (TST-F9-034 a 036). 0.6.0 (2026-12-07) D111: REQ-F9-12, fuentes y límites en "Sobre la app" y archivo descargable de fundamentos (TST-F9-031 a 033). 0.5.0 (2026-12-07) D93 (Mauro, opción a): "Mi reloj estaba mal" corrige la hora de referencia sin borrar ni cambiar registros, avisa que los puntos y la racha pueden bajar y deja el respaldo importable (REQ-F9-11, TST-F9-029 y 030). 0.4.1 (2026-12-07) D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02. 0.4.0 (2026-12-07) D81: vista previa del archivo antes de confirmar la importación (REQ-F9-02, TST-F9-027 y 028). 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.8.0 (2026-12-08) Mauro (tarjeta de la auditoría de pantallas): REQ-F9-05, un solo aviso cuando coinciden el recordatorio de exportar y el del almacenamiento (TST-F9-037 y 038). La pestaña pasa a llamarse "Ajustes" y "Mis datos" queda como el nombre de su grupo de exportar, importar y borrar (DES-D4-36): los REQ que dicen "Mis datos" se refieren a ese grupo. 0.7.1 (2026-12-08) Revisión crítica de D123: REQ-F9-13 también neutraliza tabulación y retorno de carro al principio y no deja cancelar a mitad de la entrega. 0.7.0 (2026-12-08) D123 (Mauro: "La planilla entra"): REQ-F9-13, exportar a planilla (TST-F9-034 a 036). 0.6.0 (2026-12-07) D111: REQ-F9-12, fuentes y límites en "Sobre la app" y archivo descargable de fundamentos (TST-F9-031 a 033). 0.5.0 (2026-12-07) D93 (Mauro, opción a): "Mi reloj estaba mal" corrige la hora de referencia sin borrar ni cambiar registros, avisa que los puntos y la racha pueden bajar y deja el respaldo importable (REQ-F9-11, TST-F9-029 y 030). 0.4.1 (2026-12-07) D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02. 0.4.0 (2026-12-07) D81: vista previa del archivo antes de confirmar la importación (REQ-F9-02, TST-F9-027 y 028). 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -121,7 +121,7 @@ Y "Mis datos" lo sigue mostrando
 
 ### REQ-F9-05 · Recordatorio de exportar · Must
 
-SI pasaron 30 días o más desde la última exportación (o desde la primera sesión, si nunca exportó), ENTONCES EL SISTEMA DEBE mostrar al abrir la app un recordatorio de exportar que se descarta con 1 toque y no vuelve por 7 días `[SUPUESTO: 30 y 7 días]`. Sin notificaciones con la app cerrada.
+SI pasaron 30 días o más desde la última exportación (o desde la primera sesión, si nunca exportó), ENTONCES EL SISTEMA DEBE mostrar al abrir la app un recordatorio de exportar que se descarta con 1 toque y no vuelve por 7 días `[SUPUESTO: 30 y 7 días]`. Sin notificaciones con la app cerrada. SI al abrir la app corresponden a la vez este recordatorio y el aviso de REQ-F9-04, ENTONCES EL SISTEMA DEBE mostrar 1 solo aviso que diga las dos cosas, con 1 acceso a exportar y 1 botón "Descartar" que deja los dos como vistos (Mauro, 2026-12-08: decían lo mismo y empujaban el plan hacia abajo).
 
 #### TST-F9-011 · feliz
 Dado una última exportación hace 31 días
@@ -132,6 +132,17 @@ Entonces ve el recordatorio y lo puede descartar con 1 toque
 Dado un recordatorio descartado hace 3 días
 Cuando la persona abre la app
 Entonces no lo ve
+
+#### TST-F9-037 · feliz
+Dado un navegador que no garantiza el almacenamiento, con su aviso sin ver, y una última exportación hace 31 días
+Cuando la persona abre la app
+Entonces ve 1 solo aviso, que dice que hace tiempo que no exporta y que el navegador puede borrar los datos, con "Exportar mis datos" y "Descartar"
+Y al tocar "Descartar" no queda ningún aviso y el recordatorio no vuelve por 7 días
+
+#### TST-F9-038 · negativo
+Dado que solo corresponde el recordatorio, o solo el aviso del almacenamiento
+Cuando la persona abre la app
+Entonces ve ese aviso solo, con su texto y sus botones de siempre
 
 ### REQ-F9-06 · Actualizar la app sin perder datos · Must
 

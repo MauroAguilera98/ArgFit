@@ -1,4 +1,4 @@
-// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TST-F8-010 · TST-F8-028 · TST-F8-029 · TST-F8-030 · TST-F8-031 · TST-F8-032 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10 · TASK-D3-11 · REQ-F1-10 · TST-F1-081 · TST-F1-082 · TASK-D4-49 · TASK-D4-51
+// REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TST-F8-010 · TST-F8-028 · TST-F8-029 · TST-F8-030 · TST-F8-031 · TST-F8-032 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10 · TASK-D3-11 · REQ-F1-10 · TST-F1-081 · TST-F1-082 · TASK-D4-49 · TASK-D4-51 · TASK-D4-53
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -140,6 +140,13 @@ describe("semana en tarjeta (REQ-F8-10)", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Llevás 2 de 4 sesiones");
     expect(screen.getByText("2 semanas")).toHaveClass("chip");
     expect(screen.getByText(/Las semanas en pausa no la cortan/)).toBeInTheDocument();
+    // Las semanas anteriores van plegadas en "Semanas anteriores" (DES-D4-36), con un resumen de 44 px o más.
+    const resumen = screen.getByText("Semanas anteriores", { selector: "summary" });
+    const detalle = resumen.closest("details") as HTMLDetailsElement;
+    expect(detalle.open).toBe(false);
+    expect(resumen).toHaveClass("desplegable");
+    expect(css).toMatch(/summary\.desplegable\s*\{[^}]*min-height:\s*(4[4-9]|[5-9]\d)px/);
+    fireEvent.click(resumen);
     const filas = within(screen.getByRole("list", { name: "Semanas anteriores" })).getAllByRole("listitem");
     expect(filas).toHaveLength(2);
     expect(within(filas[0] as HTMLElement).getByText("cumplida")).toHaveClass("chip");
@@ -150,6 +157,8 @@ describe("semana en tarjeta (REQ-F8-10)", () => {
     render(<Semana actual={{ ...actual(), planificadas: 0, hechas: 0 }} anteriores={[]} racha={1} xpSemanal={150} />);
     expect(screen.getByText("1 semana")).toHaveClass("chip");
     expect(screen.queryByRole("progressbar")).toBeNull();
+    // Sin semanas anteriores no hay desplegable.
+    expect(screen.queryByText("Semanas anteriores")).toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · TASK-D4-42 · DES-D4-30 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-51
+// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · TASK-D4-42 · DES-D4-30 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-51 · TASK-D4-53 · DES-D4-36
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
 import { type ReactNode, useMemo, useState } from "react";
@@ -48,9 +48,10 @@ import { Atajo } from "../../ui/Atajo";
 import { Goniometro } from "../../ui/Goniometro";
 import { IconoPlanilla, IconoTilde } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
-import { boton, pantalla } from "../estilos";
+import { pantalla } from "../estilos";
 import { Camino, type ParadaCamino } from "./Camino";
 import { DiasRutina } from "./DiasRutina";
+import { MovilidadPlan } from "./MovilidadPerfil";
 import { Recomendaciones } from "./Recomendaciones";
 
 export type DatosPlan = {
@@ -65,8 +66,6 @@ export type DatosPlan = {
   ahora: number;
   /** La sesión de fuerza de hoy: en curso, o terminada (completa o incompleta); null si no empezó (REQ-F4-16). */
   sesionDeHoy?: "en curso" | "terminada" | null;
-  /** Ya vio su personaje (marca local): "Seguir" no se lo ofrece de nuevo (D85). */
-  personajeVisto?: boolean;
   /** REQ-F4-17: sesiones de fuerza hechas y planificadas en la semana en curso (de `contarSemana`). */
   semanaActual?: { hechas: number; planificadas: number } | null;
   /** REQ-F4-18: los días lógicos de esta semana con una sesión de fuerza hecha (regla de F8, `sesionHecha`). */
@@ -270,41 +269,39 @@ function SemanaCompacta({ datos }: Pick<Props, "datos">) {
   );
 }
 
-/** El siguiente paso con un plan elegido (REQ-F4-15, REQ-F4-16): retomar, entrenar, el test o el personaje. */
-export function pasoSiguiente(
-  hayPlan: boolean,
-  hayHoy: boolean,
-  hayTests: boolean,
-  sesionHoy: "en curso" | "terminada" | null = null,
-  personajeYaVisto = false,
-): { href: string; texto: string } | null {
-  if (!hayPlan) return null;
-  if (sesionHoy === "en curso") return { href: "/sesion", texto: "Seguir: retomar la sesión de hoy" };
-  if (hayHoy && sesionHoy === null) return { href: "/sesion", texto: "Seguir: empezar a entrenar" };
-  if (!hayTests) return { href: "/evaluacion", texto: "Seguir: hacer el test de movilidad y postura" };
-  // Con el personaje ya visto no queda un paso que ofrecer: el botón no aparece (D85).
-  if (personajeYaVisto) return null;
-  return { href: "/personaje", texto: "Seguir: ver mi personaje" };
+/**
+ * REQ-F4-15, REQ-F4-16: el aviso de una sesión ya terminada en un día sin sesión en el plan. Con sesión planificada hoy,
+ * la tarjeta de hoy ya lo dice y no se repite. No hay ningún "Seguir" en esta pantalla (pedido de Mauro, 2026-12-08).
+ */
+function YaTerminaste({ datos }: Pick<Props, "datos">) {
+  const { vigente, ahora, sesionDeHoy: estadoHoy = null } = datos;
+  const hayHoy = vigente !== null && sesionDeHoy(ahora, vigente.plan) !== null;
+  if (vigente === null || estadoHoy !== "terminada" || hayHoy) return null;
+  return <p role="status">Ya terminaste la sesión de hoy.</p>;
 }
 
-function Seguir({ datos }: Pick<Props, "datos">) {
-  const { vigente, ahora, tests, sesionDeHoy: estadoHoy = null } = datos;
-  const hayHoy = vigente !== null && sesionDeHoy(ahora, vigente.plan) !== null;
-  const paso = pasoSiguiente(vigente !== null, hayHoy, tests.length > 0, estadoHoy, datos.personajeVisto === true);
-  if (paso === null) return null;
+/**
+ * REQ-F4-16 (TASK-D4-53): en un día sin sesión en el plan con una sesión en curso, la tarjeta de hoy se reemplaza por esta,
+ * con el mismo estilo, para retomarla. No inventa datos de la sesión: solo dice que quedó a medias.
+ */
+function SesionEnCurso({ datos }: Pick<Props, "datos">) {
+  const { vigente, ahora, sesionDeHoy: estadoHoy = null } = datos;
+  if (vigente === null || estadoHoy !== "en curso" || sesionDeHoy(ahora, vigente.plan) !== null) return null;
   return (
-    <>
-      {/* Con sesión planificada hoy, la tarjeta de hoy ya dice que terminó: no se repite (REQ-F4-16). */}
-      {estadoHoy === "terminada" && !hayHoy && <p role="status">Ya terminaste la sesión de hoy.</p>}
-      <p>
-        <Link
-          href={paso.href}
-          style={{ ...boton, display: "inline-flex", alignItems: "center", boxSizing: "border-box" }}
-        >
-          {paso.texto}
-        </Link>
-      </p>
-    </>
+    <section aria-labelledby="titulo-en-curso" className="tarjeta sesion-hoy">
+      <h2>
+        <span className="sesion-hoy-rotulo" aria-hidden="true">
+          Sin terminar:
+        </span>{" "}
+        <span id="titulo-en-curso" className="sesion-hoy-nombre">
+          Tenés una sesión en curso
+        </span>
+      </h2>
+      <p>La dejaste a medias. Podés seguirla donde quedó.</p>
+      <Link href="/sesion" className="primario">
+        Retomar la sesión
+      </Link>
+    </section>
   );
 }
 
@@ -497,6 +494,7 @@ export function Plan({ datos, servicios, avisos, descarga, alAceptarNueva }: Pro
             </div>
             <div className="plan-sesion">
               <Hoy datos={datos} />
+              <SesionEnCurso datos={datos} />
             </div>
             <div className="plan-camino">
               <SemanaCompacta datos={datos} />
@@ -509,6 +507,7 @@ export function Plan({ datos, servicios, avisos, descarga, alAceptarNueva }: Pro
             plan={vigente.plan}
             guardarDias={servicios.guardarDias}
           />
+          <MovilidadPlan datos={datos} guardarMovilidad={servicios.guardarMovilidad} />
           {rutina !== null && (
             <Recomendaciones
               propuestas={propuestas}
@@ -516,7 +515,7 @@ export function Plan({ datos, servicios, avisos, descarga, alAceptarNueva }: Pro
               alRechazar={servicios.rechazar}
             />
           )}
-          <Seguir datos={datos} />
+          <YaTerminaste datos={datos} />
         </>
       )}
     </main>

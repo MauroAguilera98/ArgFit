@@ -1,4 +1,4 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51 · TASK-D4-53 · TST-F1-083 · TST-F1-084 · DES-D4-36
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -54,8 +54,52 @@ describe("sin salidas repetidas al pie (REQ-F1-10)", () => {
     render(
       <EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={servicios()} />,
     );
-    expect(screen.getByRole("heading", { name: "Salud" })).toBeInTheDocument();
+    // "Salud" ya no es un título aparte (DES-D4-36): volver a responder el cuestionario queda al pie de "Sobre mí".
+    expect(screen.queryByRole("heading", { name: "Salud" })).toBeNull();
+    const sobreMi = screen.getByRole("heading", { name: "Sobre mí" }).closest("section") as HTMLElement;
+    expect(within(sobreMi).getByRole("button", { name: "Volver a responder el cuestionario" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Volver al plan" })).toBeNull();
+  });
+});
+
+describe("Preferencias en 3 grupos (REQ-F1-07, DES-D4-36)", () => {
+  const ver = (perfil: Perfil = perfilBase(), s = servicios()) =>
+    render(<EditarPerfil perfil={perfil} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />);
+  const grupo = (nombre: string) => screen.getByRole("heading", { name: nombre }).closest("section") as HTMLElement;
+
+  it("TST-F1-083 el título dice 'Preferencias' y los grupos 'Sobre mí', 'Mi entrenamiento' y 'Mi equipo' van en ese orden con sus datos", () => {
+    ver();
+    expect(screen.getByRole("heading", { level: 1, name: "Preferencias" })).toBeInTheDocument();
+    const titulos = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(titulos).toEqual(["Sobre mí", "Mi entrenamiento", "Mi equipo"]);
+    expect(within(grupo("Sobre mí")).getByText("Edad")).toBeInTheDocument();
+    expect(within(grupo("Mi entrenamiento")).getByText("Días por semana")).toBeInTheDocument();
+    expect(within(grupo("Mi equipo")).getByText("Unidades")).toBeInTheDocument();
+    // Cada grupo es una tarjeta con su lista de filas.
+    for (const nombre of titulos) expect(grupo(nombre ?? "").querySelector("ul.pref-lista")).not.toBeNull();
+  });
+
+  it("TST-F1-084 cada dato aparece una sola vez, ningún título dice 'Mi perfil' y cambiar un dato desde su grupo lo guarda igual", async () => {
+    const s = servicios();
+    ver(perfilBase({ lugar: "casa" }), s);
+    const etiquetas = screen.getAllByRole("button", { name: /^Cambiar / }).map((b) => b.getAttribute("aria-label"));
+    expect(new Set(etiquetas).size).toBe(etiquetas.length);
+    expect(etiquetas).toContain("Cambiar equipo en casa");
+    expect(within(grupo("Mi equipo")).getByText("Equipo en casa")).toBeInTheDocument();
+    for (const h of screen.getAllByRole("heading")) expect(h.textContent).not.toMatch(/Mi perfil/);
+    cambiar("días por semana");
+    expect(within(grupo("Mi entrenamiento")).getAllByRole("radio")).toHaveLength(6);
+    fireEvent.click(screen.getByRole("radio", { name: "4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "dias", valor: 4 }));
+  });
+
+  it("TST-F1-084 'Series de aproximación' sigue siendo condicional (solo con nivel intermedio o avanzado)", () => {
+    ver(perfilBase({ experiencia: "principiante" }));
+    expect(screen.queryByText("Series de aproximación")).toBeNull();
+    cleanup();
+    ver(perfilBase({ experiencia: "intermedio" }));
+    expect(within(grupo("Mi entrenamiento")).getByText("Series de aproximación")).toBeInTheDocument();
   });
 });
 

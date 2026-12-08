@@ -1,4 +1,4 @@
-// REQ-F5-07 · REQ-F9-02 · REQ-F9-03 · REQ-F9-06 · TST-F5-014 · TST-F5-015 · TST-F9-006 · TST-F9-015 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05
+// REQ-F5-07 · REQ-F9-02 · REQ-F9-03 · REQ-F9-06 · TST-F5-014 · TST-F5-015 · TST-F9-006 · TST-F9-015 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-D4-53 · DES-D4-36
 import { expect, type Page, test } from "@playwright/test";
 
 test.use({ viewport: { width: 360, height: 740 } });
@@ -53,7 +53,7 @@ test("TST-F5-015 TST-F9-006 una pestaña que quedó abierta cuando otra borra to
   await b.goto("/");
   await expect(b.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible();
 
-  await a.getByRole("link", { name: "Mis datos" }).click();
+  await a.getByRole("link", { name: "Ajustes" }).click();
   await a.getByRole("button", { name: "Borrar todo" }).click();
   await a.getByRole("button", { name: "Seguir" }).click();
   await a.getByLabel("Palabra de confirmación").fill("BORRAR");
@@ -70,7 +70,7 @@ test("TST-F5-015 TST-F9-006 una pestaña que quedó abierta cuando otra borra to
 test("TST-F5-015 TST-F9-006 lo mismo cuando otra pestaña importa un archivo", async ({ context }) => {
   const a = await context.newPage();
   await conPerfil(a);
-  await a.getByRole("link", { name: "Mis datos" }).click();
+  await a.getByRole("link", { name: "Ajustes" }).click();
   await a.getByRole("button", { name: "Exportar mis datos" }).click();
   const descarga = a.waitForEvent("download");
   await a.getByRole("button", { name: "Exportar", exact: true }).click();

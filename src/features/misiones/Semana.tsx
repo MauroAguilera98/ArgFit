@@ -1,4 +1,4 @@
-// REQ-F8-03 · REQ-F8-04 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-024 · TASK-F8-02 · TASK-F8-03 · DES-D4-14 · TASK-D4-51
+// REQ-F8-03 · REQ-F8-04 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-024 · TASK-F8-02 · TASK-F8-03 · DES-D4-14 · TASK-D4-51 · TASK-D4-53 · DES-D4-36
 // Misión semanal, racha y semanas anteriores en tarjetas (DES-D3-07, DES-D4-14): cuántas sesiones llevás, cuántas hacen falta
 // (2/3 redondeado para arriba, PAR-53) y qué pasa al cerrar la semana. El estado va en texto; sin culpa si la semana no se
 // cumplió (P4): "sin cumplir" usa el mismo estilo neutro que el resto.
@@ -74,25 +74,29 @@ export function Semana({ actual, anteriores, racha, xpSemanal }: Props) {
       </p>
       <p className="texto-suave">Las semanas en pausa no la cortan.</p>
       {anteriores.length > 0 && (
-        <ul style={lista} aria-label="Semanas anteriores" className="semana-filas">
-          {anteriores.map((s) => (
-            <li key={s.semana} className="semana-fila">
-              <span className="semana-fila-fecha">
-                <span className="solo-lector">Semana del </span>
-                {rangoSemana(s.semana)}
-              </span>
-              <span className="texto-suave semana-fila-sesiones">{sesionesDeLaSemana(s)}</span>
-              {s.planificadas > 0 && (
-                <span className="semana-fila-barra" data-estado={s.estado} aria-hidden="true">
-                  <span style={{ width: porcentaje(s.hechas, s.planificadas) }} />
+        // Plegadas (DES-D4-36): la tarjeta de la semana vive en Evolución y las anteriores son historial.
+        <details className="semana-anteriores">
+          <summary className="desplegable">Semanas anteriores</summary>
+          <ul style={lista} aria-label="Semanas anteriores" className="semana-filas">
+            {anteriores.map((s) => (
+              <li key={s.semana} className="semana-fila">
+                <span className="semana-fila-fecha">
+                  <span className="solo-lector">Semana del </span>
+                  {rangoSemana(s.semana)}
                 </span>
-              )}
-              <span className="chip semana-chip-estado" data-estado={s.estado}>
-                {TEXTO_ESTADO[s.estado]}
-              </span>
-            </li>
-          ))}
-        </ul>
+                <span className="texto-suave semana-fila-sesiones">{sesionesDeLaSemana(s)}</span>
+                {s.planificadas > 0 && (
+                  <span className="semana-fila-barra" data-estado={s.estado} aria-hidden="true">
+                    <span style={{ width: porcentaje(s.hechas, s.planificadas) }} />
+                  </span>
+                )}
+                <span className="chip semana-chip-estado" data-estado={s.estado}>
+                  {TEXTO_ESTADO[s.estado]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </section>
   );

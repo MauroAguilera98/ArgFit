@@ -1,4 +1,4 @@
-// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F4-30 · REQ-F4-31 · TST-F4-102 · TST-F4-104 · TST-F4-106 · TASK-F4-22 · TASK-F4-23 · DES-F4-11
+// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F4-30 · REQ-F4-31 · TST-F4-102 · TST-F4-104 · TST-F4-106 · TASK-F4-22 · TASK-F4-23 · DES-F4-11 · TASK-D4-53 · DES-D4-36
 // Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
 
@@ -37,9 +37,7 @@ import type { DiaLogico, EjercicioPropio, Perfil, TestFisico } from "../domain/t
 import { pantalla } from "../features/estilos";
 import { ImportarRutina } from "../features/plan/ImportarRutina";
 import { ErrorEmpezar, MisRutinas, TEXTO_SESION_HOY } from "../features/plan/MisRutinas";
-import { MovilidadPerfil } from "../features/plan/MovilidadPerfil";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
-import { personajeVisto } from "./personajeVisto";
 import { DescargaConectada, estadoDescarga } from "./rutasDescarga";
 
 // El creador y su panel pesan: se bajan al abrirlos y quedan en el caché del service worker (PAR-62, 200 KB de JS inicial).
@@ -178,18 +176,7 @@ function diasConSesionHecha(
     .map((x) => x.diaLogico);
 }
 
-export function PlanRuta({
-  base,
-  estado,
-  avisos,
-  vista = "plan",
-}: {
-  base: Base;
-  estado: EstadoInicio;
-  avisos: ReactNode;
-  /** "movilidad": la sección de Mi perfil con los días y la sesión de movilidad y postura (D103). */
-  vista?: "plan" | "movilidad";
-}) {
+export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoInicio; avisos: ReactNode }) {
   const d = useDatos(base);
   // REQ-F4-17: las sesiones hechas y planificadas de esta semana, con la regla de F8 (contarSemana).
   const hechos = useLiveQuery(() => leerHechos(base.db).catch(() => null), [base.db]);
@@ -231,7 +218,6 @@ export function PlanRuta({
     propios: d.propios,
     ahora: horaEfectiva(Date.now(), d.maxAhora),
     sesionDeHoy: d.sesionHoy,
-    personajeVisto: personajeVisto(),
     semanaActual: semanaDelPlan(hechos, d.vigente?.plan.diasSemana ?? null, horaEfectiva(Date.now(), d.maxAhora)),
     diasHechos: diasConSesionHecha(hechos, horaEfectiva(Date.now(), d.maxAhora)),
     diasMovilidadHechos:
@@ -241,7 +227,6 @@ export function PlanRuta({
     // REQ-F6-17: la sesión de hoy con la mitad de las series si la semana es de descarga.
     enDescarga: hechos == null ? false : estadoDescarga(hechos, Date.now()).enCurso,
   };
-  if (vista === "movilidad") return <MovilidadPerfil datos={datos} servicios={servicios} />;
   return (
     <Plan
       avisos={avisos}
