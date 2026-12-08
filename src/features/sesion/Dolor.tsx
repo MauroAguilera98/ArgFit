@@ -1,4 +1,4 @@
-// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05
+// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05 · TST-F5-068 · TASK-F5-14
 // El dolor en la serie (DES-F5-01): 1 toque abre la escala de 0 a 10, 1 toque elige, "punzante" es 1 más. Con 4 o más o
 // punzante el ejercicio se corta: la pantalla pregunta la zona y ofrece la alternativa, pero nunca un botón para seguir.
 // Colores del sistema (`Highlight`, `Canvas`…): garantizan contraste en claro y en oscuro sin tokens propios.
@@ -21,18 +21,21 @@ type PropsEscala = {
   punzante: boolean;
   alCambiar: (valor: number, punzante: boolean) => void;
   deshabilitado?: boolean;
+  /** En la fila de "Hecha" (TST-F5-068): el botón va al lado y la escala abierta y el aviso, debajo de los dos. */
+  enFila?: boolean;
 };
 
 /** Escala de 0 a 10 y "punzante" para una serie. El valor de partida es 0 sin tocar nada (TST-F5-022). */
-export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false }: PropsEscala) {
+export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false, enFila = false }: PropsEscala) {
   const [abierta, setAbierta] = useState(false);
   const resumen = useRef<HTMLButtonElement>(null);
   const corta = valor >= DOLOR_AVISO || punzante;
   const valores = Array.from({ length: RANGOS.dolorMax - RANGOS.dolorMin + 1 }, (_v, i) => i + RANGOS.dolorMin);
   return (
-    <div>
+    <div className={enFila ? "escala-dolor-fila" : undefined}>
       <button
         ref={resumen}
+        className="escala-dolor-boton"
         type="button"
         style={{ ...boton, ...(corta ? { border: "4px solid", fontWeight: 700 } : {}) }}
         aria-expanded={abierta}
@@ -43,7 +46,10 @@ export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false 
         Dolor: {valor} de 10{punzante ? " · punzante" : ""}
       </button>
       {abierta && (
-        <fieldset style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8, border: 0, padding: 0 }}>
+        <fieldset
+          className="escala-dolor-opciones"
+          style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8, border: 0, padding: 0 }}
+        >
           <legend style={{ position: "absolute", left: -9999 }}>Escala de dolor</legend>
           {valores.map((n) => (
             <button
@@ -73,7 +79,7 @@ export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false 
         </fieldset>
       )}
       {corta && (
-        <p role="status" style={{ fontWeight: 700, margin: "8px 0 0" }}>
+        <p role="status" className="escala-dolor-aviso" style={{ fontWeight: 700, margin: "8px 0 0" }}>
           Con dolor de {DOLOR_AVISO} o más, o punzante, la app corta el ejercicio.
         </p>
       )}

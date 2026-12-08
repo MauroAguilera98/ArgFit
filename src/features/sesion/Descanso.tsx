@@ -1,30 +1,34 @@
-// REQ-F5-12 · REQ-F5-16 · REQ-F5-19 · TST-F5-025 · TST-F5-026 · TST-F5-040 · TST-F5-041 · TASK-F5-02 · TASK-D4-19
+// REQ-F5-12 · REQ-F5-16 · REQ-F5-19 · TST-F5-025 · TST-F5-026 · TST-F5-040 · TST-F5-041 · TST-F5-065 · TASK-F5-02 · TASK-D4-19 · TASK-F5-14
 // Temporizador de descanso (DES-F5-02): cuenta regresiva con el descanso del ejercicio, "pausar", "saltear" y "+15 s", y un aviso
 // opcional al terminar. Solo con la app abierta. No bloquea nada ni cambia la XP. Los segundos son enteros.
 import { useEffect, useRef, useState } from "react";
 import { Ventana } from "../../ui/Ventana";
 import { boton } from "../estilos";
+import {
+  avisarFinDescanso,
+  guardarAvisoDescanso,
+  leerAvisoDescanso,
+  prepararSonido,
+  puedeVibrar,
+} from "./avisoDescanso";
 
 /** Lo que suma el botón "+15 s" (REQ-F5-12). */
 export const SEGUNDOS_EXTRA = 15;
 
 type Props = {
   segundos: number;
-  /** Aviso opcional al terminar. Por defecto, vibración si el dispositivo la tiene (respeta el modo silencio). */
+  /** Aviso opcional al terminar. Por defecto, sonido y vibración si el dispositivo la tiene (respeta el modo silencio). */
   avisar?: () => void;
   alTerminar?: () => void;
 };
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-const vibrar = () => {
-  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(200);
-};
-
-export function Descanso({ segundos, avisar = vibrar, alTerminar }: Props) {
+export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: Props) {
   const fin = useRef(Date.now() + segundos * 1000);
   const [restan, setRestan] = useState(segundos);
-  const [conAviso, setConAviso] = useState(false);
+  // La elección se recuerda entre descansos y sesiones (TST-F5-065): antes se borraba en cada serie.
+  const [conAviso, setConAviso] = useState(leerAvisoDescanso);
   const [saltado, setSaltado] = useState(false);
   // REQ-F5-19: con la cuenta en pausa guarda los segundos que quedaban; `null` = corriendo.
   const [pausadoCon, setPausadoCon] = useState<number | null>(null);
@@ -39,6 +43,8 @@ export function Descanso({ segundos, avisar = vibrar, alTerminar }: Props) {
       const r = Math.max(0, Math.ceil((fin.current - Date.now()) / 1000));
       setRestan(r);
       if (r === 0) {
+        // Un solo aviso por cuenta, aunque otro tic llegue antes de que la pantalla se actualice.
+        clearInterval(id);
         if (avisoRef.current.conAviso) avisoRef.current.avisar();
         avisoRef.current.alTerminar?.();
       }
@@ -106,8 +112,18 @@ export function Descanso({ segundos, avisar = vibrar, alTerminar }: Props) {
         </button>
       </div>
       <label style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
-        <input type="checkbox" checked={conAviso} onChange={(e) => setConAviso(e.target.checked)} /> Avisarme con
-        vibración al terminar
+        <input
+          type="checkbox"
+          checked={conAviso}
+          onChange={(e) => {
+            const si = e.target.checked;
+            // El toque habilita el sonido (Safari no deja sonar audio que la persona no habilitó con un gesto).
+            if (si) prepararSonido();
+            guardarAvisoDescanso(si);
+            setConAviso(si);
+          }}
+        />{" "}
+        Avisarme al terminar {puedeVibrar() ? "(sonido y vibración)" : "(sonido)"}
       </label>
     </Ventana>
   );
