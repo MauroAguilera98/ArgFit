@@ -1,12 +1,12 @@
 ---
-version: 0.12.0
+version: 0.12.1
 ---
 
 # F2 · Biblioteca de ejercicios (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.3.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F2, PAR-31, PAR-38, PAR-43, D9, D11). La lista de ejercicios de abajo es la propuesta para D14.
 
-Changelog: 0.12.0 (2026-12-07) Reforma 6 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F2-15, los filtros de patrón, músculo, equipo y zona quedan plegados en "Más filtros" (TST-F2-038 y 039). 0.11.1 (2026-12-07) D100: Mauro elige la descarga con un botón y todas juntas (deja de ser supuesto). 0.11.0 (2026-12-07) D100 (Mauro): REQ-F2-14 Ilustraciones que se descargan aparte (TST-F2-035 a 037). 0.10.0 (2026-12-07) D99 (Mauro): REQ-F2-13 incluye en la app las ilustraciones de fuente abierta de los demás ejercicios, además de los básicos. 0.9.0 (2026-12-07) D98 (Mauro): REQ-F2-13 Ilustración de fuente abierta en los ejercicios básicos (TST-F2-032 a 034). 0.8.0 (2026-12-07) D79: REQ-F2-12 Biblioteca sin resultados (TST-F2-030 y 031). 0.7.0 (2026-12-07) D76 (Mauro): REQ-F2-03 suma la marca de nivel en la alternativa (TST-F2-028 y 029). 0.6.0 (2026-12-03) D65: REQ-F2-02 con la máquina multiuso (TST-F2-026 y 027) y REQ-F2-06 se muestra como "Aumento de peso". 0.5.0 (2026-12-03) D60: REQ-F2-11 Filtro por tipo con opciones visibles y lista con tipo, zona y equipo (TST-F2-024 y 025). 0.4.0 (2026-12-03) D52, D56 y D58 (alcance 0.16.0): REQ-F2-10 Ilustración de cada ejercicio con TST-F2-021 a 023; las ilustraciones propias dejan de estar fuera de alcance. 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
+Changelog: 0.12.1 (2026-12-08) D110: codo y muñeca son dos zonas; EJ-002, 032, 052 y 055 llevan las dos etiquetas `[SUPUESTO]` y la cobertura se comprueba sobre 8 zonas. 0.12.0 (2026-12-07) Reforma 6 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F2-15, los filtros de patrón, músculo, equipo y zona quedan plegados en "Más filtros" (TST-F2-038 y 039). 0.11.1 (2026-12-07) D100: Mauro elige la descarga con un botón y todas juntas (deja de ser supuesto). 0.11.0 (2026-12-07) D100 (Mauro): REQ-F2-14 Ilustraciones que se descargan aparte (TST-F2-035 a 037). 0.10.0 (2026-12-07) D99 (Mauro): REQ-F2-13 incluye en la app las ilustraciones de fuente abierta de los demás ejercicios, además de los básicos. 0.9.0 (2026-12-07) D98 (Mauro): REQ-F2-13 Ilustración de fuente abierta en los ejercicios básicos (TST-F2-032 a 034). 0.8.0 (2026-12-07) D79: REQ-F2-12 Biblioteca sin resultados (TST-F2-030 y 031). 0.7.0 (2026-12-07) D76 (Mauro): REQ-F2-03 suma la marca de nivel en la alternativa (TST-F2-028 y 029). 0.6.0 (2026-12-03) D65: REQ-F2-02 con la máquina multiuso (TST-F2-026 y 027) y REQ-F2-06 se muestra como "Aumento de peso". 0.5.0 (2026-12-03) D60: REQ-F2-11 Filtro por tipo con opciones visibles y lista con tipo, zona y equipo (TST-F2-024 y 025). 0.4.0 (2026-12-03) D52, D56 y D58 (alcance 0.16.0): REQ-F2-10 Ilustración de cada ejercicio con TST-F2-021 a 023; las ilustraciones propias dejan de estar fuera de alcance. 0.3.1 (2026-12-02) OK de Mauro; D14 respondida (lista de 162 ejercicios). 0.3.0 (2026-12-02) Movilidad ampliada de 45 a 72 con los ejercicios más usados por zona, tomando como referencia las capturas que pasó Mauro (nombres y textos propios, en español); suma la zona aductores. Cobra activa, arcoíris y puente con alcance quedan marcados para lumbar porque mueven mucho esa zona. Postura de 11 a 12. 0.2.0 (2026-12-02) Mauro pide más ejercicios, sobre todo de movilidad: la lista pasa de 85 a 134 (movilidad de 16 a 45, con cuello y muñecas; postura de 6 a 11; fuerza de 63 a 78). D15 respondida: el peso muerto rumano (con mancuernas y a una pierna) pasa a la lista lumbar. 0.1.0 (2026-12-02) primer borrador con la lista de 85 ejercicios.
 
 ## Historias de usuario
 
@@ -26,7 +26,7 @@ Cómo se mapearon las listas de PAR-43 a la biblioteca:
 | N.º | Ejercicio | Tipo | Patrón o zona | Equipo | Dónde | Nivel | Carga alta para | Paso |
 |---|---|---|---|---|---|---|---|---|
 | EJ-001 | Sentadilla trasera con barra | fuerza | piernas | barra | gimnasio | intermedio | lumbar, cervical, cadera, rodilla | 2,5 kg |
-| EJ-002 | Sentadilla frontal con barra | fuerza | piernas | barra | gimnasio | intermedio | codo y muñeca, cadera, rodilla | 2,5 kg |
+| EJ-002 | Sentadilla frontal con barra | fuerza | piernas | barra | gimnasio | intermedio | codo, muñeca, cadera, rodilla | 2,5 kg |
 | EJ-003 | Sentadilla goblet con mancuerna | fuerza | piernas | mancuernas | gimnasio y casa | principiante | — | 2 kg |
 | EJ-004 | Sentadilla a cajón (con o sin mancuerna) | fuerza | piernas | peso corporal | gimnasio y casa | principiante | — | 2 kg |
 | EJ-005 | Sentadilla con banda | fuerza | piernas | bandas | gimnasio y casa | principiante | — | reps |
@@ -56,7 +56,7 @@ Cómo se mapearon las listas de PAR-43 a la biblioteca:
 | EJ-029 | Flexiones de brazos | fuerza | empuje | peso corporal | gimnasio y casa | principiante | — | reps |
 | EJ-030 | Flexiones con agarre neutro (agarraderas o mancuernas) | fuerza | empuje | mancuernas | gimnasio y casa | principiante | — | reps |
 | EJ-031 | Press de pecho con banda | fuerza | empuje | bandas | gimnasio y casa | principiante | — | reps |
-| EJ-032 | Fondos en paralelas | fuerza | empuje | máquina | gimnasio | intermedio | hombro, codo y muñeca | 1,25 kg |
+| EJ-032 | Fondos en paralelas | fuerza | empuje | máquina | gimnasio | intermedio | hombro, codo, muñeca | 1,25 kg |
 | EJ-033 | Aperturas en polea | fuerza | empuje | polea | gimnasio | principiante | — | 2,5 kg |
 | EJ-034 | Press militar de pie con barra | fuerza | empuje | barra | gimnasio | intermedio | lumbar, cervical | 1,25 kg |
 | EJ-035 | Press sentado con respaldo con mancuernas | fuerza | empuje | mancuernas | gimnasio y casa | principiante | — | 2 kg |
@@ -76,10 +76,10 @@ Cómo se mapearon las listas de PAR-43 a la biblioteca:
 | EJ-049 | Face pull en polea | fuerza | tirón | polea | gimnasio | principiante | — | 2,5 kg |
 | EJ-050 | Face pull con banda | fuerza | tirón | bandas | gimnasio y casa | principiante | — | reps |
 | EJ-051 | Encogimientos con barra | fuerza | tirón | barra | gimnasio | principiante | cervical | 2,5 kg |
-| EJ-052 | Curl con barra recta | fuerza | tirón | barra | gimnasio | principiante | codo y muñeca | 1,25 kg |
+| EJ-052 | Curl con barra recta | fuerza | tirón | barra | gimnasio | principiante | codo, muñeca | 1,25 kg |
 | EJ-053 | Curl con mancuernas | fuerza | tirón | mancuernas | gimnasio y casa | principiante | — | 1 kg |
 | EJ-054 | Curl martillo con mancuernas | fuerza | tirón | mancuernas | gimnasio y casa | principiante | — | 1 kg |
-| EJ-055 | Press francés con barra recta | fuerza | empuje | barra | gimnasio | intermedio | codo y muñeca | 1,25 kg |
+| EJ-055 | Press francés con barra recta | fuerza | empuje | barra | gimnasio | intermedio | codo, muñeca | 1,25 kg |
 | EJ-056 | Extensión de tríceps en polea con cuerda | fuerza | empuje | polea | gimnasio | principiante | — | 2,5 kg |
 | EJ-057 | Extensión de tríceps con banda | fuerza | empuje | bandas | gimnasio y casa | principiante | — | reps |
 | EJ-058 | Plancha frontal | fuerza | core | peso corporal | gimnasio y casa | principiante | — | reps |
@@ -188,7 +188,7 @@ Cómo se mapearon las listas de PAR-43 a la biblioteca:
 | EJ-161 | Extensión de cadera boca abajo | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
 | EJ-162 | Postura de pared sostenida con respiración | postura | postura | peso corporal | gimnasio y casa | principiante | — | reps |
 
-Cobertura comprobada con un script sobre esta tabla: para el gimnasio y para la casa con cualquier combinación de mancuernas, bandas y barra de dominadas, cada patrón (empuje, tirón, piernas, bisagra de cadera, core) tiene 2 ejercicios o más, y al menos 1 sin carga alta para cada una de las 7 zonas.
+Cobertura comprobada con un script sobre esta tabla: para el gimnasio y para la casa con cualquier combinación de mancuernas, bandas y barra de dominadas, cada patrón (empuje, tirón, piernas, bisagra de cadera, core) tiene 2 ejercicios o más, y al menos 1 sin carga alta para cada una de las 8 zonas.
 
 ## Requisitos
 

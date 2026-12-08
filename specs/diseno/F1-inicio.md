@@ -1,12 +1,12 @@
 ---
-version: 0.3.1
+version: 0.5.0
 ---
 
 # F1 · Inicio y perfil (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Es código crítico (`CLAUDE.md`): datos personales y de salud (perfil, aptitud, zonas). Deriva de `specs/requisitos/F1-inicio-perfil.md`, PAR-47, PAR-48, PAR-57 y PAR-58. Los datos están en D2 (`perfil`, `aptitud`, `confirmaciones`, `meta.inicio`) y las reglas de modo prudente en D3 (DES-D3-05). Lote 3 de la Fase 3.
 
-Changelog: 0.3.1 (2026-12-07) D74: camino más corto de 29 toques, tope 30. 0.3.0 (2026-12-02) D42: textos aprobados y pantalla de términos (REQ-F1-12). 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: el aviso deja exportar y borrar (D39, recomendada), botones que señalan lo que falta en vez de deshabilitarse, parseo de la edad, `puedeEntrenar` en todas las rutas de sesión. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.5.0 (2026-12-08) D110 a D112: DES-F1-06, codo y muñeca separadas con el valor anterior en los hechos, condiciones con notas y horario de entrenamiento; orden y cuenta de toques del cuestionario con las dos preguntas nuevas. 0.3.1 (2026-12-07) D74: camino más corto de 29 toques, tope 30. 0.3.0 (2026-12-02) D42: textos aprobados y pantalla de términos (REQ-F1-12). 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: el aviso deja exportar y borrar (D39, recomendada), botones que señalan lo que falta en vez de deshabilitarse, parseo de la edad, `puedeEntrenar` en todas las rutas de sesión. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F1-01 · Aviso de salud, edad y cuestionario de aptitud
 
@@ -39,7 +39,7 @@ Una pregunta por pantalla; con respuesta única, tocar la opción guarda y avanz
 
 (D40, respondida por Mauro: a) El peso corporal (opcional, 30 a 250 kg) se carga en el perfil, fuera del camino más corto, y se actualiza en el test de marcas; Fuerza lo pide para medirse.
 
-Camino más corto (D74, elegir + Continuar): 17 toques en 9 pantallas. Con aviso (1), edad (2 dígitos + Seguir = 3) y aptitud (7 + Seguir = 8), el total desde el aviso es 29 ≤ 30. Lo cuenta un e2e (TST-F1-013).
+(D111 y D112: DES-F1-06 suma las pantallas de horario y de condiciones y fija el orden y la cuenta vigentes: tope 33.) Camino más corto anterior (D74, elegir + Continuar): 17 toques en 9 pantallas. Con aviso (1), edad (2 dígitos + Seguir = 3) y aptitud (7 + Seguir = 8), el total desde el aviso es 29 ≤ 30. Lo cuenta un e2e (TST-F1-013).
 
 - **Un perfil:** `perfil` tiene id fijo `"yo"`; no hay pantalla para crear otro. Para empezar de cero, "Borrar todo" (DES-D2-04).
 
@@ -58,6 +58,17 @@ Cubre: REQ-F1-07, REQ-F1-08
 - Cambiar zonas, lugar, equipo, días o minutos corre `recomendaciones` (DES-F4-06) y deja las propuestas para aceptar una por una antes de la próxima sesión; la rutina no cambia sola y el historial no se toca. Una zona nueva aplica desde la próxima sesión (la sesión en curso sigue con su foto del plan).
 - Sacar una zona: pantalla con la lista de ejercicios que vuelven a proponerse (los de carga alta para esa zona en la biblioteca y la rutina); confirmar escribe una fila de `confirmaciones` de tipo sacar-zona con su `zona`.
 - **Unidades:** cambiar kg ↔ lb cambia solo `perfil.unidades`. Las series guardan kg en centésimas y lo escrito (D2); se muestra lo escrito si coincide la unidad y, si no, la conversión con 1 lb = 0,45359237 kg redondeada al paso de visualización (0,25 kg o 0,5 lb). No se reescribe ninguna fila.
+
+## DES-F1-06 · Codo y muñeca separadas, condiciones y horario
+
+Cubre: REQ-F1-17, REQ-F1-18, REQ-F1-19
+
+- **Zonas:** `ZONAS_CARGA` pasa a 8 valores, con `"codo"` y `"muñeca"` en el lugar de `"codo y muñeca"`. En la biblioteca, cada ejercicio que tenía la etiqueta combinada lleva las dos en `cargaAltaPara` y la misma lista de alternativas en `alternativas.codo` y `alternativas["muñeca"]`; `ALTERNATIVAS_PAR43` igual. El aviso de la prueba de flexiones usa hombro, codo o muñeca. Los datos guardados pasan por la migración 2 (DES-D2-08).
+- **Valor anterior en los hechos:** `series.zonaDolor` y `confirmaciones.zona` guardan una sola zona y no se pueden partir en dos: conservan `"codo y muñeca"` (constante `ZONA_CODO_MUNECA_ANTERIOR`). Una sola función pura, `zonasDe(zona)`, la convierte en `["codo", "muñeca"]`, y la usa todo lo que aplica reglas a partir de una zona guardada (el modo estricto por dolor en una zona no declarada, DES-D3-05). Las pantallas no ofrecen el valor anterior para elegir; en el historial se muestra tal como se guardó.
+- **Condiciones:** `src/catalogo/condiciones.ts` tiene la lista (`id`, nombre, detalle y notas por tipo de ejercicio) y `notasDeCondiciones(condiciones, tipo)`, pura, que devuelve los textos a mostrar. `perfil.condiciones` guarda `[]` (sin responder), `["ninguna"]` o los ids. La pregunta va después de zonas, con el mismo patrón de tarjetas con casilla y "Ninguna" excluyente. Las notas se muestran como texto informativo (no como alerta) en la ficha (movilidad: nota de movilidad; fuerza: nota de fuerza; postura: ninguna), arriba de la sesión de movilidad y postura y en el test de movilidad. Ninguna función de `domain/progresion/`, `domain/plan.ts` ni `domain/recomendaciones.ts` lee `perfil.condiciones`: un test de arquitectura lo comprueba.
+- **Horario:** `perfil.horaEntrenamiento` guarda `""` (sin horario) o `"HH:MM"` de 24 horas, validado con una expresión exacta (`00:00` a `23:59`). La pregunta va después de días por semana, con un campo de hora nativo, "Saltear" (guarda `""`) y "Continuar". Tu plan muestra "Tu horario: HH:MM" en la tarjeta de la sesión de hoy solo si hay horario. En Preferencias, la fila "Horario de entrenamiento" permite cambiarlo o quitarlo. No hay notificaciones.
+- **Orden del cuestionario:** objetivo, experiencia, lugar, equipo (solo en casa), días, horario, minutos, trabajo sentado, zonas, condiciones, sexo, unidades. Camino más corto: 20 toques en 11 pantallas; con aviso (1), edad (3) y aptitud (8) da 32 ≤ 33, y con el foco en el campo de edad que cuenta el test, 33.
+- **Perfil ya listo:** la migración 2 marca "horario" como respondida si la persona ya había respondido los días, así que a quien ya tenía el perfil listo solo se le pide la pregunta de condiciones, y después ve el resumen (REQ-F1-14).
 
 ## Checklist
 
