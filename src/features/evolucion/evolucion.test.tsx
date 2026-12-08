@@ -1,5 +1,6 @@
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06
 // REQ-F10-11 · TST-F10-024 · TASK-F10-05
+// REQ-F10-08 · REQ-F10-10 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // @vitest-environment jsdom
@@ -9,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
-import { periodo } from "../../domain/evolucion";
 import { sumarDias } from "../../domain/tiempo";
 import type { Pausa, Plan, Serie, Sesion, VersionRutina } from "../../domain/tipos";
 import { type DatosResumen, ResumenEvolucion } from "./ResumenEvolucion";
@@ -156,24 +156,33 @@ describe("período y resumen (REQ-F10-07)", () => {
   });
 });
 
-describe("sesiones por semana (REQ-F10-08)", () => {
-  it("TST-F10-015 con 3 meses hay 13 barras con la fecha de cada semana y la tabla con los mismos valores", () => {
-    const { sesiones, series } = nueveSesiones();
-    const { container } = ver(base({ sesiones, series }));
+describe("constancia según el período (REQ-F10-08)", () => {
+  const columnas = (c: HTMLElement) =>
+    new Set([...c.querySelectorAll(".constancia-dia")].map((d) => d.getAttribute("x")));
+  const total = (c: HTMLElement) => c.querySelector(".constancia-total");
+
+  it("TST-F10-015 el mapa muestra 4 semanas con Mes, 13 con 3 meses y 1 con Semana, y no hay gráfico de sesiones por semana", () => {
+    const { container } = ver(base(nueveSesiones()));
+    expect(columnas(container).size).toBe(4);
+    expect(total(container)).toHaveTextContent("9 días entrenados en las últimas 4 semanas");
     elegirPeriodo("3 meses");
-    // Las barras del gráfico; el mapa de constancia (REQ-F10-11) tiene sus propios cuadrados.
-    expect(container.querySelectorAll("svg:not(.constancia-mapa) rect")).toHaveLength(13);
-    fireEvent.click(screen.getAllByRole("button", { name: "Ver como tabla" })[0] as HTMLElement);
-    const tabla = screen.getByRole("table", { name: "Sesiones por semana" });
-    const filas = within(tabla).getAllByRole("row").slice(1);
-    expect(filas).toHaveLength(13);
-    const valores = filas.map((f) => Number(within(f).getAllByRole("cell")[0]?.textContent));
-    expect(valores.reduce((a, b) => a + b, 0)).toBe(sesiones.length);
-    const fechas = filas.map((f) => within(f).getByRole("rowheader").textContent);
-    expect(new Set(fechas).size).toBe(13);
+    expect(columnas(container).size).toBe(13);
+    expect(container.querySelectorAll(".constancia-dia")).toHaveLength(91);
+    expect(total(container)).toHaveTextContent("9 días entrenados en las últimas 13 semanas");
+    elegirPeriodo("Semana");
+    expect(columnas(container).size).toBe(1);
+    expect(container.querySelectorAll(".constancia-dia")).toHaveLength(7);
+    expect(total(container)).toHaveTextContent("0 días entrenados en esta semana");
+    // Sin el gráfico de barras ni su tabla (pedido de Mauro): el mapa ya lo dice.
+    expect(screen.queryByText(/Sesiones por (semana|día)/)).toBeNull();
+    expect(screen.queryByRole("table", { name: /Sesiones por/ })).toBeNull();
+    // Los botones del período van arriba del mapa.
+    const botones = container.querySelector(".evolucion-periodos") as Element;
+    const mapa = container.querySelector(".constancia") as Element;
+    expect(botones.compareDocumentPosition(mapa) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("TST-F10-016 la semana sin sesiones muestra 0 y la semana en pausa dice pausa", () => {
+  it("TST-F10-016 una semana en pausa del período queda marcada y con Semana las sesiones de antes no se pintan ni cuentan", () => {
     const pausa: Pausa = {
       id: "p",
       semanaDesde: "2026-11-16",
@@ -181,14 +190,16 @@ describe("sesiones por semana (REQ-F10-08)", () => {
       motivo: "",
       terminoAntes: false,
     };
-    ver(base({ ...nueveSesiones(), pausas: [pausa] }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Ver como tabla" })[0] as HTMLElement);
-    const filas = within(screen.getByRole("table", { name: "Sesiones por semana" }))
-      .getAllByRole("row")
-      .slice(1);
-    const textos = filas.map((f) => f.textContent ?? "");
-    expect(textos.filter((t) => /pausa/.test(t))).toHaveLength(1);
-    expect(textos.some((t) => /^30 nov0$/.test(t))).toBe(true);
+    const { container } = ver(base({ ...nueveSesiones(), pausas: [pausa] }));
+    const franjas = () =>
+      [...container.querySelectorAll(".constancia-pausa")].map((f) => f.getAttribute("data-semana"));
+    expect(franjas()).toEqual(["2026-11-16"]);
+    elegirPeriodo("Semana");
+    expect(franjas()).toEqual([]);
+    expect(container.querySelectorAll('.constancia-dia[data-tipo="fuerza"]')).toHaveLength(0);
+    expect(container.querySelector(".constancia-toque")).toBeNull();
+    // Ningún cero en rojo: el período sin sesiones lo dice en texto.
+    expect(screen.getByText(/No hay sesiones en este período/)).toBeInTheDocument();
   });
 });
 
@@ -299,31 +310,37 @@ describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => 
   });
 });
 
-describe("historial reciente (REQ-F10-10)", () => {
-  const desde = periodo(HOY, "mes").desde;
-
-  it("TST-F10-019 con 12 sesiones muestra las 10 más recientes, de la más nueva a la más vieja, y al tocar una sus ejercicios", () => {
-    const sesiones = Array.from({ length: 12 }, (_x, i) => sesion(`s${i}`, sumarDias(desde, i * 2)));
-    const series = sesiones.map((s) => serie(s.id, s.diaLogico, BANCA, 1));
-    ver(base({ sesiones, series }));
-    const bloque = screen.getByRole("region", { name: "Historial reciente" });
-    const filas = within(bloque).getAllByRole("button");
-    expect(filas).toHaveLength(10);
-    expect(filas[0]).toHaveTextContent(/Empuje/);
-    expect(filas[0]).toHaveTextContent(/60 min/);
-    expect(filas[0]).toHaveTextContent(/1 ejercicio/);
-    expect(filas[0]).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(filas[0] as HTMLElement);
-    expect(filas[0]).toHaveAttribute("aria-expanded", "true");
-    expect(within(bloque).getByText("Press banca con barra")).toBeInTheDocument();
-    expect(within(bloque).getByText(/8 × 60 kg/)).toBeInTheDocument();
+describe("sesiones de un día, sin lista aparte (REQ-F10-10)", () => {
+  it("TST-F10-019 tocar el día muestra el día de la rutina, los minutos y las series sin el calentamiento; no hay Últimas sesiones", () => {
+    const dia = sumarDias(LUNES, 1);
+    const series = [
+      serie("s1", dia, BANCA, 1, { calentamiento: true, carga: 2_000, reps: 10 }),
+      serie("s1", dia, BANCA, 2),
+      serie("s1", dia, BANCA, 3),
+    ];
+    ver(base({ sesiones: [sesion("s1", dia)], series }));
+    expect(screen.queryByText("Últimas sesiones")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Historial reciente" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^martes 1 dic: 1 sesión$/ }));
+    const detalle = screen.getByRole("region", { name: "Sesiones del martes 1 dic" });
+    expect(detalle).toHaveTextContent("Empuje · 60 min · 1 ejercicio");
+    expect(within(detalle).getByText("Press banca con barra")).toBeInTheDocument();
+    expect(within(detalle).getByText("8 × 60 kg · 8 × 60 kg")).toBeInTheDocument();
+    expect(detalle).not.toHaveTextContent("10 × 20 kg");
   });
 
-  it("TST-F10-020 una sesión que se cerró sola dice 'se cerró sola' y no muestra minutos", () => {
-    const s = sesion("sola", sumarDias(LUNES, 1), { cerradaSola: true });
-    ver(base({ sesiones: [s], series: [serie("sola", s.diaLogico, BANCA, 1)] }));
-    const fila = within(screen.getByRole("region", { name: "Historial reciente" })).getByRole("button");
-    expect(fila).toHaveTextContent("se cerró sola");
-    expect(fila.textContent ?? "").not.toMatch(/\d+ min/);
+  it("TST-F10-020 una sesión que se cerró sola no tiene lista aparte ni se puede tocar su día, y no muestra minutos", () => {
+    const s = sesion("sola", sumarDias(LUNES, 1), { cerradaSola: true, estado: "incompleta" });
+    const { container } = ver(
+      base({ sesiones: [sesion("ok", LUNES), s], series: [serie("sola", s.diaLogico, BANCA, 1)] }),
+    );
+    expect(screen.queryByText("Últimas sesiones")).toBeNull();
+    expect([...container.querySelectorAll(".constancia-toque")].map((b) => b.getAttribute("data-dia"))).toEqual([
+      LUNES,
+    ]);
+    expect(container.querySelector(`rect[data-dia="${s.diaLogico}"]`)).toHaveAttribute("data-tipo", "vacio");
+    expect(screen.queryByText(/se cerró sola/)).toBeNull();
+    // Sus series sí cuentan en las series por grupo.
+    expect(screen.getByRole("region", { name: "Series por grupo muscular" })).toHaveTextContent("Pecho");
   });
 });

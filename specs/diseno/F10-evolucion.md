@@ -1,12 +1,12 @@
 ---
-version: 0.7.0
+version: 0.8.0
 ---
 
 # F10 · Evolución (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F10-evolucion.md`, PAR-21, PAR-24 y PAR-67. Gráficos en SVG propio, sin librería (D1, DES-D1-01). Lote 3 de la Fase 3.
 
-Changelog: 0.7.0 (2026-12-08) D122: DES-F10-07, tocar un día del mapa de constancia (REQ-F10-14). 0.6.0 (2026-12-08) DES-F10-06: atributos plegables (REQ-F10-13). 0.5.0 (2026-12-07) DES-F10-05: mapa del cuerpo con lo trabajado (REQ-F10-12, reforma 3 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F10-04: mapa de constancia de 12 semanas (REQ-F10-11, reforma 7 de la propuesta de interfaz). 0.3.1 (2026-12-07) D80: series por grupo con el secundario a media serie. 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.8.0 (2026-12-08) Pedido de Mauro: DES-F10-03 sin gráfico de sesiones por semana ni historial reciente; DES-F10-04 con las semanas del período (REQ-F10-08 y REQ-F10-10). 0.7.0 (2026-12-08) D122: DES-F10-07, tocar un día del mapa de constancia (REQ-F10-14). 0.6.0 (2026-12-08) DES-F10-06: atributos plegables (REQ-F10-13). 0.5.0 (2026-12-07) DES-F10-05: mapa del cuerpo con lo trabajado (REQ-F10-12, reforma 3 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F10-04: mapa de constancia de 12 semanas (REQ-F10-11, reforma 7 de la propuesta de interfaz). 0.3.1 (2026-12-07) D80: series por grupo con el secundario a media serie. 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F10-01 · Datos de cada gráfico
 
@@ -31,25 +31,25 @@ Cubre: REQ-F10-05, REQ-F10-06
 - Cada gráfico tiene "Ver como tabla" (1 toque), con las mismas filas, y un resumen en texto para el lector de pantalla ("Fuerza: de 48 a 57 en 3 meses, rango C").
 - Rendimiento: las funciones recorren arrays en memoria (DES-D1-03); con más de 200 puntos, el dibujo agrupa por semana. Lo mide el e2e de 1 año de datos (PAR-67) con CPU ×4 más lenta y sin conexión: cada gráfico abre en menos de 1 s.
 
-## DES-F10-03 · Resumen, sesiones, series por grupo e historial
+## DES-F10-03 · Período, resumen, series por grupo y detalle de una sesión
 
 Cubre: REQ-F10-07, REQ-F10-08, REQ-F10-09, REQ-F10-10
 
 - **Período:** `periodo(ahoraEf, "semana" | "mes" | "3meses")` da `{ desde, hasta }` en días lógicos: la semana en curso (lunes a domingo, DES-D2-07), las últimas 4 semanas o las últimas 13, contando la actual. Se recuerda por pestaña con `sessionStorage` (no es un dato personal).
 - **Resumen:** `resumenPeriodo(sesiones, rachas, periodo)` cuenta las sesiones de fuerza con estado "completa" y las semanas cumplidas con la misma regla de la racha (REQ-F8-05). Sin plan, no muestra semanas cumplidas.
-- **Sesiones por semana:** `sesionesPorSemana(sesiones, pausas, periodo)` da un punto por semana (o por día con "Semana") con la etiqueta de la fecha de inicio ("1 dic"), y marca las semanas en pausa. Se dibuja con `ui/Grafico` (barras) y su tabla (DES-F10-02).
+- **Sesiones por semana:** las muestra el mapa de constancia con las semanas del período (`SEMANAS_DEL_PERIODO`: 1, 4 o 13; DES-F10-04). Sin gráfico de barras ni tabla aparte (pedido de Mauro, 2026-12-08).
 - **Series por grupo:** `seriesPorGrupo(series, periodo, fichas)` cuenta las series con `calentamiento: false` y sin marca de revisión (DES-D2-04), y suma 1 al grupo principal de su ejercicio y 0,5 a cada secundario (DES-F4-07, D80); movilidad y postura suman solo a "Movilidad". Ejercicios propios: "Ejercicio propio". Se muestra como barras horizontales ordenadas de mayor a menor, cada una con el número escrito (coma decimal solo si hace falta) y la unidad "series", con la aclaración "el secundario cuenta media serie"; sin gráfico de línea.
-- **Historial:** `historialReciente(sesiones, series, periodo)` da las últimas 10 sesiones (fuerza, movilidad y postura) del período, de la más nueva a la más vieja: fecha, nombre del día (de la foto de la versión), minutos (`fin − inicio`, redondeado) o "se cerró sola" si `cerradaSola`, y ejercicios distintos. Tocar una fila despliega sus ejercicios con las series hechas (reps × carga o segundos), en la misma pantalla.
-- **Orden de la pantalla:** período, resumen, sesiones por semana, series por grupo, historial y, debajo, los gráficos de atributos, test por mes, carga y XP que ya estaban (DES-F10-01). Estados: sin sesiones nunca, período sin sesiones y cargando ("Cargando tu evolución…"); si la lectura falla, "No pudimos leer tus datos" con reintentar.
+- **Detalle de una sesión:** `sesionesDelDia(sesiones, series, dia, versiones, unidad)` da las sesiones completas del día tocado en el mapa (DES-F10-07), en orden de inicio: nombre del día (de la foto de la versión), minutos (`fin − inicio`, redondeado) y ejercicios distintos, con las series hechas (reps × carga o segundos) sin calentamiento, en `DetalleSesion`. Sin lista aparte de últimas sesiones (pedido de Mauro, 2026-12-08).
+- **Orden de la pantalla:** período, mapa de constancia del período, resumen, series por grupo y, debajo, los gráficos de atributos, test por mes, carga y XP que ya estaban (DES-F10-01). Estados: sin sesiones nunca, período sin sesiones y cargando ("Cargando tu evolución…"); si la lectura falla, "No pudimos leer tus datos" con reintentar.
 
 ## DES-F10-04 · Mapa de constancia
 
 Cubre: REQ-F10-11
 
-- `constancia(sesiones, ahoraEf, semanas = 12)` en `domain/evolucion.ts`: función pura que devuelve las semanas de lunes a domingo, de la más vieja a la actual, con sus 7 días. Cada día dice `tipo` ("fuerza" si hubo una sesión de fuerza completa; si no, "movilidad" si hubo una de movilidad o de postura completa; si no, `null`), `hoy` y `futuro`. Devuelve también `diasEntrenados` (días distintos con `tipo`, sin contar los futuros).
+- `constancia(sesiones, ahoraEf, semanas = 13, pausas)` en `domain/evolucion.ts`: función pura que devuelve las `semanas` semanas (las del período elegido: 1, 4 o 13) de lunes a domingo, de la más vieja a la actual, con sus 7 días. Cada día dice `tipo` ("fuerza" si hubo una sesión de fuerza completa; si no, "movilidad" si hubo una de movilidad o de postura completa; si no, `null`), `hoy` y `futuro`. Devuelve también `diasEntrenados` (días distintos con `tipo`, sin contar los futuros).
 - `src/features/evolucion/Constancia.tsx`: SVG con un cuadrado por día (columnas = semanas, filas = lunes a domingo) y las iniciales de los días a la izquierda. Fuerza en `--acento`, movilidad en `--acento` al 45 %, vacío en `--superficie-2`, hoy con borde `--texto`, futuro solo contorno. Debajo, la leyenda en texto.
 - Accesible: `role="img"` con el total en el `aria-label` y, aparte, una lista solo para lector de pantalla con una línea por semana con sesiones ("Semana del 30 nov: 3 días de fuerza").
-- `ResumenEvolucion` lo muestra antes del selector de período cuando hay alguna sesión. No depende del período. Sin librerías nuevas.
+- `ResumenEvolucion` lo muestra debajo del selector de período cuando hay alguna sesión completa, con las semanas de ese período; al cambiar de período se vuelve a montar y el día abierto se cierra. El ancho máximo baja con menos semanas (420 px con 12 o más) para que los cuadrados no crezcan. Sin librerías nuevas.
 
 ## DES-F10-05 · Mapa del cuerpo
 
@@ -75,7 +75,7 @@ Cubre: REQ-F10-14
 
 - En `Constancia`, cada día con al menos una sesión completa es un `button` con `aria-pressed` y un `aria-label` con la fecha y la cantidad de sesiones; los demás siguen siendo celdas sin rol de botón. Cada celda tocable mide 24 px o más de lado, también en 360 px.
 - El día elegido vive en el estado de la pantalla (ninguno al entrar) y no se escribe en ningún lado.
-- Debajo del mapa se muestra el detalle con el mismo componente que abre una sesión del historial reciente (DES-F10-03), con las sesiones completas de ese día aunque estén fuera del período elegido (el mapa no depende del período).
+- Debajo del mapa se muestra el detalle de cada sesión completa de ese día con `DetalleSesion` (DES-F10-03).
 
 ## Checklist
 

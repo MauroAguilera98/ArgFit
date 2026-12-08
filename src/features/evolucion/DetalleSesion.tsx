@@ -1,6 +1,6 @@
-// REQ-F10-10 · REQ-F10-14 · TST-F10-019 · TST-F10-030 · TASK-F10-03 · TASK-F10-08 · DES-F10-03 · DES-F10-07
-// El detalle de una sesión terminada (DES-F10-03): sus ejercicios con las series hechas. Lo usan el historial reciente y
-// el día de la constancia (DES-F10-07), así los dos muestran lo mismo. Sin XP (D60).
+// REQ-F10-10 · REQ-F10-14 · TST-F10-019 · TST-F10-020 · TST-F10-030 · TASK-F10-09 · TASK-F10-08 · DES-F10-03 · DES-F10-07
+// El detalle de una sesión terminada (DES-F10-03): sus ejercicios con las series hechas. Lo muestra el día que se toca en
+// el mapa de constancia (DES-F10-07). Sin XP (D60).
 import { nombreDe } from "../../catalogo/biblioteca";
 import type { SesionDelHistorial } from "../../domain/evolucion";
 import type { EjercicioPropio } from "../../domain/tipos";

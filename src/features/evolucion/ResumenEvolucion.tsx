@@ -1,29 +1,28 @@
+// REQ-F10-08 · REQ-F10-10 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09 · DES-F10-03
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · TASK-D4-48
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
-// Arriba de Evolución (DES-F10-03): período, resumen, sesiones por semana, series por grupo muscular e historial
-// reciente. Solo lee: las cuentas salen de las funciones de `domain/evolucion.ts`. El período se recuerda por pestaña.
+// Arriba de Evolución (DES-F10-03): período, mapa de constancia de ese período, resumen y series por grupo muscular. Las
+// sesiones se ven tocando su día en el mapa (REQ-F10-10, pedido de Mauro: sin gráfico de sesiones por semana ni lista de
+// últimas sesiones aparte). Solo lee: las cuentas salen de `domain/evolucion.ts`. El período se recuerda por pestaña.
 import { useMemo, useState } from "react";
 import {
   constancia,
-  historialReciente,
   PERIODO_INICIAL,
   PERIODOS,
   type PeriodoId,
   periodo,
   resumenPeriodo,
+  SEMANAS_DEL_PERIODO,
   seriesPorGrupo,
   sesionesDelDia,
-  sesionesPorSemana,
   textoSeries,
 } from "../../domain/evolucion";
 import type { EjercicioPropio, Pausa, Plan, Serie, Sesion, Unidad, VersionRutina } from "../../domain/tipos";
-import { Grafico } from "../../ui/Grafico";
 import { lista } from "../estilos";
 import { Constancia } from "./Constancia";
-import { DetalleSesion, duracionYEjercicios, TIPO_TEXTO } from "./DetalleSesion";
 import { MapaCuerpo } from "./MapaCuerpo";
 
 export type DatosResumen = {
@@ -56,48 +55,35 @@ function guardarPeriodo(id: PeriodoId): void {
   }
 }
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-const fecha = (dia: string): string => {
-  const [, m, d] = dia.split("-").map(Number);
-  return `${d} ${MESES[(m ?? 1) - 1]}`;
-};
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
   const [id, setId] = useState<PeriodoId>(leerPeriodo);
   const [tabla, setTabla] = useState(false);
-  const [abierta, setAbierta] = useState<string | null>(null);
   const { sesiones, series, planes, pausas, versiones, unidad, ahoraEf } = datos;
   const p = useMemo(() => periodo(ahoraEf, id), [ahoraEf, id]);
   const calculo = useMemo(
     () => ({
       resumen: resumenPeriodo({ sesiones, series, planes, pausas }, p),
-      puntos: sesionesPorSemana(sesiones, pausas, p),
       grupos: seriesPorGrupo(series, p),
-      historial: historialReciente(sesiones, series, p, versiones, unidad),
     }),
-    [sesiones, series, planes, pausas, versiones, unidad, p],
+    [sesiones, series, planes, pausas, p],
   );
-  // El mapa de constancia no depende del período elegido (REQ-F10-11).
-  const mapa = useMemo(() => constancia(sesiones, ahoraEf, undefined, pausas), [sesiones, ahoraEf, pausas]);
+  // El mapa de constancia muestra las semanas del período elegido (REQ-F10-08).
+  const mapa = useMemo(
+    () => constancia(sesiones, ahoraEf, SEMANAS_DEL_PERIODO[id], pausas),
+    [sesiones, ahoraEf, id, pausas],
+  );
   const elegir = (nuevo: PeriodoId) => {
     setId(nuevo);
-    setAbierta(null);
     guardarPeriodo(nuevo);
   };
-  const { resumen, puntos, grupos, historial } = calculo;
+  const { resumen, grupos } = calculo;
   const nombrePeriodo = PERIODOS.find((x) => x.id === id)?.nombre ?? "";
   const maximo = Math.max(1, ...grupos.map((g) => g.series));
 
   return (
     <section className="evolucion-resumen" aria-label="Resumen de tu entrenamiento">
-      {sesiones.some((x) => x.estado === "completa") && (
-        <Constancia
-          datos={mapa}
-          sesionesDelDia={(dia) => sesionesDelDia(sesiones, series, dia, versiones, unidad)}
-          propios={datos.propios}
-        />
-      )}
       <fieldset className="evolucion-periodos">
         <legend className="solo-lector">Período del resumen</legend>
         {PERIODOS.map((x) => (
@@ -106,6 +92,14 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
           </button>
         ))}
       </fieldset>
+      {sesiones.some((x) => x.estado === "completa") && (
+        <Constancia
+          key={id}
+          datos={mapa}
+          sesionesDelDia={(dia) => sesionesDelDia(sesiones, series, dia, versiones, unidad)}
+          propios={datos.propios}
+        />
+      )}
 
       {sesiones.length === 0 ? (
         <div>
@@ -130,16 +124,6 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
               </span>
             )}
           </p>
-
-          {resumen.sesiones > 0 && (
-            <Grafico
-              titulo={id === "semana" ? "Sesiones por día" : "Sesiones por semana"}
-              tipo="barras"
-              puntos={puntos.map((x) => ({ fecha: x.fecha, valor: x.valor, etiqueta: x.etiqueta, marca: x.marca }))}
-              resumen={`${nombrePeriodo}: ${plural(resumen.sesiones, "sesión", "sesiones")} de fuerza completas.`}
-              columnaValor="Sesiones"
-            />
-          )}
 
           <section aria-label="Series por grupo muscular">
             <h2>Series por grupo</h2>
@@ -192,40 +176,6 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
                   </button>
                 </p>
               </>
-            )}
-          </section>
-
-          <section aria-label="Historial reciente">
-            <h2>Últimas sesiones</h2>
-            {historial.length === 0 ? (
-              <p>No hay sesiones para mostrar en este período.</p>
-            ) : (
-              <ul style={lista}>
-                {historial.map((s) => {
-                  const abre = abierta === s.id;
-                  return (
-                    <li key={s.id} className="evolucion-sesion">
-                      <button
-                        type="button"
-                        className="evolucion-sesion-fila"
-                        aria-expanded={abre}
-                        aria-controls={`detalle-${s.id}`}
-                        onClick={() => setAbierta(abre ? null : s.id)}
-                      >
-                        <span>
-                          <strong>{fecha(s.fecha)}</strong> · {s.nombreDia ?? TIPO_TEXTO[s.tipo]}
-                        </span>
-                        <span>{duracionYEjercicios(s)}</span>
-                      </button>
-                      {abre && (
-                        <div id={`detalle-${s.id}`}>
-                          <DetalleSesion sesion={s} propios={datos.propios} />
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
             )}
           </section>
         </>

@@ -1,4 +1,4 @@
-// REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04 · TST-F10-032 · TASK-D4-48
+// REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04 · TST-F10-032 · TASK-D4-48 · TASK-F10-09
 import { describe, expect, it } from "vitest";
 import { constancia, textoSemanaConstancia } from "./evolucion";
 import type { Sesion } from "./tipos";
@@ -29,7 +29,7 @@ const pintados = (c: ReturnType<typeof constancia>) =>
   c.semanas.flatMap((s) => s.dias.filter((d) => d.tipo !== null).map((d) => `${d.dia}:${d.tipo}`));
 
 describe("constancia de un vistazo (REQ-F10-11)", () => {
-  it("TST-F10-024 12 semanas de lunes a domingo, con fuerza, movilidad y hoy", () => {
+  it("TST-F10-024 13 semanas (3 meses) de lunes a domingo, con fuerza, movilidad y hoy", () => {
     const c = constancia(
       [
         sesion("a", "2026-11-30"),
@@ -39,11 +39,11 @@ describe("constancia de un vistazo (REQ-F10-11)", () => {
       ],
       VIERNES,
     );
-    expect(c.semanas).toHaveLength(12);
+    expect(c.semanas).toHaveLength(13);
     for (const s of c.semanas) expect(s.dias).toHaveLength(7);
-    // De la más vieja a la actual: la primera empieza 11 semanas antes del lunes de esta.
-    expect(c.semanas[0]?.lunes).toBe("2026-09-14");
-    expect(c.semanas[11]?.lunes).toBe("2026-11-30");
+    // De la más vieja a la actual: la primera empieza 12 semanas antes del lunes de esta.
+    expect(c.semanas[0]?.lunes).toBe("2026-09-07");
+    expect(c.semanas[12]?.lunes).toBe("2026-11-30");
     expect(pintados(c)).toEqual([
       "2026-11-24:movilidad",
       "2026-11-30:fuerza",
@@ -53,21 +53,21 @@ describe("constancia de un vistazo (REQ-F10-11)", () => {
     expect(c.diasEntrenados).toBe(4);
     const hoy = c.semanas.flatMap((s) => s.dias).filter((d) => d.hoy);
     expect(hoy.map((d) => d.dia)).toEqual(["2026-12-04"]);
-    expect(textoSemanaConstancia(c.semanas[11] as (typeof c.semanas)[number])).toBe(
+    expect(textoSemanaConstancia(c.semanas[12] as (typeof c.semanas)[number])).toBe(
       "Semana del 30 nov: 3 días de fuerza",
     );
-    expect(textoSemanaConstancia(c.semanas[10] as (typeof c.semanas)[number])).toBe(
+    expect(textoSemanaConstancia(c.semanas[11] as (typeof c.semanas)[number])).toBe(
       "Semana del 23 nov: 1 día de movilidad",
     );
-    expect(textoSemanaConstancia(c.semanas[0] as (typeof c.semanas)[number])).toBe("Semana del 14 sep: sin sesiones");
+    expect(textoSemanaConstancia(c.semanas[0] as (typeof c.semanas)[number])).toBe("Semana del 7 sep: sin sesiones");
   });
 
-  it("TST-F10-025 no cuentan la abandonada, la de hace 13 semanas ni los días que no llegaron; dos el mismo día son un día", () => {
+  it("TST-F10-025 no cuentan la abandonada, la de hace 14 semanas ni los días que no llegaron; dos el mismo día son un día", () => {
     const c = constancia(
       [
         sesion("x", "2026-12-01", { estado: "incompleta" }),
         sesion("y", "2026-12-03", { estado: "en curso" }),
-        sesion("vieja", "2026-09-07"),
+        sesion("vieja", "2026-08-31"),
         sesion("d1", "2026-12-02"),
         sesion("d2", "2026-12-02"),
         sesion("d3", "2026-12-02", { tipo: "postura" }),
@@ -77,7 +77,7 @@ describe("constancia de un vistazo (REQ-F10-11)", () => {
     );
     expect(pintados(c)).toEqual(["2026-12-02:fuerza"]);
     expect(c.diasEntrenados).toBe(1);
-    const actual = c.semanas[11]?.dias ?? [];
+    const actual = c.semanas[12]?.dias ?? [];
     expect(actual.filter((d) => d.futuro).map((d) => d.dia)).toEqual(["2026-12-05", "2026-12-06"]);
     expect(actual.filter((d) => d.futuro).every((d) => d.tipo === null)).toBe(true);
   });
@@ -91,8 +91,8 @@ describe("constancia de un vistazo (REQ-F10-11)", () => {
     expect(vacio.diasEntrenados).toBe(0);
     expect(pintados(vacio)).toEqual([]);
     expect(constancia([], VIERNES, 0).semanas).toHaveLength(1);
-    expect(constancia([], VIERNES, Number.POSITIVE_INFINITY).semanas).toHaveLength(12);
-    expect(constancia([], VIERNES, Number.NaN).semanas).toHaveLength(12);
+    expect(constancia([], VIERNES, Number.POSITIVE_INFINITY).semanas).toHaveLength(13);
+    expect(constancia([], VIERNES, Number.NaN).semanas).toHaveLength(13);
   });
 });
 

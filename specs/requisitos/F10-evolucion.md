@@ -1,12 +1,12 @@
 ---
-version: 0.8.0
+version: 0.9.0
 ---
 
 # F10 · Evolución (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F10, P5, P6, PAR-67). Toma como referencia la vista de historial mensual del test que pasó Mauro, sin copiar su diseño ni sus textos.
 
-Changelog: 0.8.0 (2026-12-08) Pedido de Mauro (tarjeta: "Sí, las dos cosas"): sin "Ir al plan" en Evolución sin sesiones, porque repite la barra (REQ-F10-07 y TST-F10-014). Pedido de Mauro ("no tiene sentido más que marcarlo en la constancia"): REQ-F10-11 marca las semanas en pausa (TST-F10-032). 0.7.0 (2026-12-08) D122: REQ-F10-14, tocar un día del mapa de constancia para ver sus sesiones (TST-F10-030 y 031). 0.6.0 (2026-12-08) Pedido de Mauro (Evolución: "hace desplegables cada uno de los atributos para que ocupe menos espacio"): REQ-F10-13, atributos plegables (TST-F10-028 y 029). 0.5.0 (2026-12-07) Reforma 3 de la propuesta de interfaz: REQ-F10-12, mapa del cuerpo con lo trabajado (TST-F10-026 y 027). 0.4.0 (2026-12-07) Reforma 7 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F10-11, constancia de un vistazo (TST-F10-024 y 025). 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.9.0 (2026-12-08) Pedido de Mauro ("me gusta mas la de cuadrados, podrias aplicar los botones de semana mes y tres meses a eso y sacar el grafico/tabla que sobra abajo"; "saca el apartado de “ultimas sesiones”. [...] puede aparecer en los cuadrados"): REQ-F10-08 pasa a ser la constancia según el período, sin gráfico de sesiones por semana (TST-F10-015 y 016 reescritos); REQ-F10-10 pasa a ser el detalle de las sesiones de un día, sin lista aparte (TST-F10-019 y 020 reescritos); REQ-F10-11 deja de tener 12 semanas fijas (TST-F10-024 y 025). 0.8.0 (2026-12-08) Pedido de Mauro (tarjeta: "Sí, las dos cosas"): sin "Ir al plan" en Evolución sin sesiones, porque repite la barra (REQ-F10-07 y TST-F10-014). Pedido de Mauro ("no tiene sentido más que marcarlo en la constancia"): REQ-F10-11 marca las semanas en pausa (TST-F10-032). 0.7.0 (2026-12-08) D122: REQ-F10-14, tocar un día del mapa de constancia para ver sus sesiones (TST-F10-030 y 031). 0.6.0 (2026-12-08) Pedido de Mauro (Evolución: "hace desplegables cada uno de los atributos para que ocupe menos espacio"): REQ-F10-13, atributos plegables (TST-F10-028 y 029). 0.5.0 (2026-12-07) Reforma 3 de la propuesta de interfaz: REQ-F10-12, mapa del cuerpo con lo trabajado (TST-F10-026 y 027). 0.4.0 (2026-12-07) Reforma 7 de la propuesta de interfaz (Mauro: "seguí haciendo y mergeando cosas sin parar"): REQ-F10-11, constancia de un vistazo (TST-F10-024 y 025). 0.3.1 (2026-12-07) D80: TST-F10-017 dice "series" en vez de "series hechas". 0.3.0 (2026-12-07) D80 (pedido de Mauro: que el volumen tenga sentido físico): REQ-F10-09 cuenta el grupo secundario a media serie y se llama "series por grupo" (TST-F10-021 a 023). 0.2.0 (2026-12-03) D66: Evolución con período y resumen (REQ-F10-07), sesiones por semana (REQ-F10-08), series hechas por grupo muscular (REQ-F10-09) e historial reciente (REQ-F10-10), TST-F10-013 a 020. 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -114,19 +114,22 @@ Cuando la persona elige "Semana"
 Entonces ve que no hay sesiones en este período y no un cero en rojo
 Y sin ninguna sesión en todo el historial ve "Todavía no entrenaste", sin un "Ir al plan" que repita la barra
 
-### REQ-F10-08 · Sesiones por semana · Should
+### REQ-F10-08 · Constancia según el período · Should
 
-EL SISTEMA DEBE mostrar un gráfico de barras con las sesiones completas de cada semana del período (de cada día con "Semana"), con fechas legibles y su vista de tabla (REQ-F10-05). Las semanas en pausa dicen "pausa" (REQ-F10-04).
+EL SISTEMA DEBE mostrar en el mapa de constancia (REQ-F10-11) las semanas del período elegido (REQ-F10-07): 1 columna con Semana, 4 con Mes y 13 con 3 meses, contando la actual, y el total de arriba del mapa dice "esta semana" o "las últimas N semanas". Las semanas sin sesiones quedan vacías, sin un cero en rojo, y las que cayeron en una pausa siguen marcadas. NO DEBE haber además un gráfico ni una tabla de sesiones por semana: el mapa los reemplaza (pedido de Mauro, 2026-12-08). `[SUPUESTO: el total de sesiones de fuerza del período y las semanas cumplidas siguen en el resumen de REQ-F10-07, que es el único número del gráfico que el mapa no tiene; lo confirma Mauro al verlo.]`
 
 #### TST-F10-015 · feliz
-Dado 3 meses con sesiones
-Cuando la persona elige "3 meses"
-Entonces ve 13 barras con la fecha de inicio de cada semana y la tabla con los mismos valores
+Dado 9 sesiones de fuerza completas en las últimas 4 semanas
+Cuando la persona abre Evolución
+Entonces ve "Mes" elegido, los botones del período arriba del mapa y un mapa de 4 columnas que dice "9 días entrenados en las últimas 4 semanas"
+Y al elegir "3 meses" el mapa tiene 13 columnas, y al elegir "Semana", 1 columna y "en esta semana"
+Y no hay un gráfico ni una tabla de sesiones por semana
 
 #### TST-F10-016 · negativo
-Dado una semana sin sesiones y otra en pausa dentro del período
-Cuando la persona ve el gráfico
-Entonces la semana sin sesiones muestra 0 y la de pausa dice "pausa"
+Dado una semana en pausa dentro del mes y ninguna sesión en la semana en curso
+Cuando la persona elige "Semana"
+Entonces la semana en pausa del mes deja de verse, ningún día se pinta ni se puede tocar
+Y el período sin sesiones lo dice en texto, sin un cero en rojo
 
 ### REQ-F10-09 · Series por grupo muscular · Should
 
@@ -162,36 +165,37 @@ Dado cualquier período con series
 Cuando la persona lee el bloque
 Entonces no ve kilos por repeticiones, la palabra "efectivas" ni una cantidad recomendada
 
-### REQ-F10-10 · Historial reciente · Should
+### REQ-F10-10 · Detalle de las sesiones de un día · Should
 
-EL SISTEMA DEBE listar las últimas 10 sesiones del período con fecha, nombre del día de la rutina, duración en minutos y cantidad de ejercicios, y al tocar una, mostrar sus ejercicios con las series hechas. SI la sesión se cerró sola, ENTONCES EL SISTEMA DEBE decirlo en vez de mostrar una duración.
+EL SISTEMA DEBE mostrar las sesiones de un día al tocarlo en el mapa de constancia (REQ-F10-14), cada una con el nombre del día de la rutina (o fuerza, movilidad o postura), la duración en minutos, la cantidad de ejercicios y, por ejercicio, las series hechas (reps × carga o segundos), sin las de calentamiento. NO DEBE haber además una lista aparte de últimas sesiones (pedido de Mauro, 2026-12-08). `[SUPUESTO: las sesiones incompletas, cortadas o que se cerraron solas, dejan de verse en Evolución porque el mapa solo pinta las completas (TST-F10-031); sus series siguen contando en las series por grupo (REQ-F10-09). Lo confirma Mauro.]`
 
 #### TST-F10-019 · feliz
-Dado 12 sesiones en el mes
-Cuando la persona abre Evolución
-Entonces ve las 10 más recientes, de la más nueva a la más vieja, con fecha, día, minutos y ejercicios
-Y al tocar una ve sus ejercicios y series
+Dado una sesión completa de "Empuje" de 60 minutos con una serie de calentamiento y dos de 8 × 60 kg de press de banca
+Cuando la persona toca ese día en el mapa de constancia
+Entonces ve "Empuje · 60 min · 1 ejercicio" y "8 × 60 kg · 8 × 60 kg", sin la serie de calentamiento
+Y no hay un bloque "Últimas sesiones"
 
 #### TST-F10-020 · negativo
-Dado una sesión que se cerró sola
-Cuando aparece en el historial
-Entonces dice "se cerró sola" y no muestra minutos
+Dado una sesión que se cerró sola y otra en curso
+Cuando la persona abre Evolución
+Entonces ninguna figura en el detalle de su día ni en una lista aparte, su día no se pinta ni se puede tocar por ellas
+Y sus series de trabajo siguen contando en las series por grupo
 
 ### REQ-F10-11 · Constancia de un vistazo · Should
 
-MIENTRAS la persona tiene al menos una sesión completa, EL SISTEMA DEBE mostrar arriba de Evolución un mapa de las últimas 12 semanas, contando la actual, con un cuadrado por día: el día con una sesión de fuerza completa se pinta de un color, el día con solo una sesión de movilidad o de postura completa de otro más oscuro o más claro, y el día sin sesión queda vacío; hoy lleva un borde y los días que todavía no llegaron no se pintan. Arriba del mapa, EL SISTEMA DEBE decir cuántos días entrenó en esas 12 semanas. El mapa tiene una leyenda en texto y una descripción para el lector de pantalla con los días entrenados de cada semana, y no depende solo del color (REQ-F10-05). El mapa no cambia con el período elegido. `[SUPUESTO: 12 semanas y sin frases que comparen con la semana anterior, para no sumar mensajes que puedan leerse como reproche; lo confirma Mauro al verlo.]` LAS semanas que cayeron dentro de una pausa declarada DEBEN quedar marcadas en el mapa, con su ítem en la leyenda y "(en pausa)" en la descripción para el lector de pantalla, para seguirlas en el tiempo (pedido de Mauro, 2026-12-08).
+MIENTRAS la persona tiene al menos una sesión completa, EL SISTEMA DEBE mostrar arriba de Evolución, debajo de los botones del período, un mapa de las semanas del período elegido (REQ-F10-08), con un cuadrado por día: el día con una sesión de fuerza completa se pinta de un color, el día con solo una sesión de movilidad o de postura completa de otro más oscuro o más claro, y el día sin sesión queda vacío; hoy lleva un borde y los días que todavía no llegaron no se pintan. Arriba del mapa, EL SISTEMA DEBE decir cuántos días entrenó en esas semanas. El mapa tiene una leyenda en texto y una descripción para el lector de pantalla con los días entrenados de cada semana, y no depende solo del color (REQ-F10-05). `[SUPUESTO: sin frases que comparen con la semana anterior, para no sumar mensajes que puedan leerse como reproche; lo confirma Mauro al verlo.]` LAS semanas que cayeron dentro de una pausa declarada DEBEN quedar marcadas en el mapa, con su ítem en la leyenda y "(en pausa)" en la descripción para el lector de pantalla, para seguirlas en el tiempo (pedido de Mauro, 2026-12-08).
 
 #### TST-F10-024 · feliz
 Dado 3 sesiones de fuerza completas esta semana (lunes, miércoles y viernes), una de movilidad completa el martes de la semana pasada, y hoy viernes
-Cuando la persona abre Evolución
-Entonces ve un mapa de 12 columnas por 7 filas con esos 4 días pintados, el de movilidad con otro color, y hoy con un borde
-Y arriba dice "4 días entrenados en las últimas 12 semanas"
+Cuando la persona abre Evolución con "3 meses" elegido
+Entonces ve un mapa de 13 columnas por 7 filas con esos 4 días pintados, el de movilidad con otro color, y hoy con un borde
+Y arriba dice "4 días entrenados en las últimas 13 semanas"
 Y el lector de pantalla oye cuántos días de fuerza y de movilidad tuvo cada semana con sesiones
 
 #### TST-F10-025 · negativo
-Dado una sesión abandonada, una sesión de hace 13 semanas y dos sesiones completas el mismo día
-Cuando la persona abre Evolución
-Entonces la abandonada y la de hace 13 semanas no se pintan, y el día con dos sesiones cuenta como 1 día entrenado
+Dado una sesión abandonada, una sesión de hace 14 semanas y dos sesiones completas el mismo día
+Cuando la persona abre Evolución con "3 meses" elegido
+Entonces la abandonada y la de hace 14 semanas no se pintan, y el día con dos sesiones cuenta como 1 día entrenado
 Y el sábado y el domingo de esta semana, que todavía no llegaron, no se pintan ni cuentan
 
 #### TST-F10-032 · feliz
@@ -237,7 +241,7 @@ Y los otros 4 atributos siguen cerrados
 
 ### REQ-F10-14 · Ver un día de la constancia · Could
 
-EL SISTEMA DEBE dejar tocar cada día del mapa de constancia (REQ-F10-11) que tiene al menos una sesión completa y, al tocarlo, mostrar debajo del mapa las sesiones completas de ese día con el mismo detalle del historial reciente (REQ-F10-10): nombre del día de la rutina, duración y los ejercicios con sus series hechas. Tocar otro día cambia el detalle y tocar el mismo lo cierra. Los días sin sesión completa y los que todavía no llegaron NO DEBEN poder tocarse. Cada día que se puede tocar mide 24 px o más de lado, y le dice al lector de pantalla la fecha, cuántas sesiones tiene y si está abierto (REQ-F10-05). Abrir o cerrar un día es solo de la pantalla y no cambia ningún dato. `[SUPUESTO: el detalle no muestra XP por sesión, para respetar D60.]`
+EL SISTEMA DEBE dejar tocar cada día del mapa de constancia (REQ-F10-11) que tiene al menos una sesión completa y, al tocarlo, mostrar debajo del mapa las sesiones completas de ese día con su detalle (REQ-F10-10): nombre del día de la rutina, duración y los ejercicios con sus series hechas. Tocar otro día cambia el detalle y tocar el mismo lo cierra. Los días sin sesión completa y los que todavía no llegaron NO DEBEN poder tocarse. Cada día que se puede tocar mide 24 px o más de lado, y le dice al lector de pantalla la fecha, cuántas sesiones tiene y si está abierto (REQ-F10-05). Abrir o cerrar un día es solo de la pantalla y no cambia ningún dato. `[SUPUESTO: el detalle no muestra XP por sesión, para respetar D60.]`
 
 #### TST-F10-030 · feliz
 Dado una sesión de fuerza completa el lunes y una de movilidad completa el martes de esta semana

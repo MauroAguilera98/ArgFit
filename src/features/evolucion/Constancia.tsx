@@ -1,6 +1,7 @@
+// REQ-F10-08 · TST-F10-015 · TST-F10-016 · TASK-F10-09 · DES-F10-04
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · REQ-F10-11 · TST-F10-032 · TASK-D4-48
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
-// Mapa de constancia (DES-F10-04): un cuadrado por día de las últimas 12 semanas. Solo dibuja lo que devuelve
+// Mapa de constancia (DES-F10-04): un cuadrado por día de las semanas del período elegido (1, 4 o 13; REQ-F10-08). Solo dibuja lo que devuelve
 // `constancia`; el total y cada semana van también en texto, para no depender del color. Los días con alguna sesión
 // completa se pueden tocar (DES-F10-07): un botón encima de su cuadrado abre debajo el detalle de ese día. El día elegido
 // vive solo en la pantalla.
@@ -24,8 +25,17 @@ const INICIALES = ["L", "M", "X", "J", "V", "S", "D"] as const;
 export const anchoMapa = (semanas: number): number => MARGEN_IZQ + PASO * semanas - (PASO - LADO);
 const altoMapa = PASO * 7 - (PASO - LADO);
 
+/** "esta semana" con una sola columna; si no, "las últimas N semanas". */
+const tramo = (semanas: number): string => (semanas === 1 ? "esta semana" : `las últimas ${semanas} semanas`);
+const dias = (n: number): string => (n === 1 ? "día entrenado" : "días entrenados");
+
 export const textoConstancia = (c: DatosConstancia): string =>
-  `${c.diasEntrenados} ${c.diasEntrenados === 1 ? "día entrenado" : "días entrenados"} en las últimas ${c.semanas.length} semanas`;
+  `${c.diasEntrenados} ${dias(c.diasEntrenados)} en ${tramo(c.semanas.length)}`;
+
+/** Ancho máximo del dibujo en px: con 12 semanas o más llena 420 px; con menos, los cuadrados quedan del mismo tamaño. */
+const ANCHO_MAXIMO = 420;
+const anchoMaximo = (semanas: number): number =>
+  Math.min(ANCHO_MAXIMO, Math.round((ANCHO_MAXIMO * anchoMapa(semanas)) / anchoMapa(12)));
 
 type Props = {
   datos: DatosConstancia;
@@ -45,10 +55,9 @@ export function Constancia({ datos, sesionesDelDia, propios }: Props) {
     <section className="constancia" aria-labelledby="titulo-constancia">
       <h2 id="titulo-constancia">Tu constancia</h2>
       <p className="constancia-total">
-        <strong>{datos.diasEntrenados}</strong>{" "}
-        {`${datos.diasEntrenados === 1 ? "día entrenado" : "días entrenados"} en las últimas ${datos.semanas.length} semanas`}
+        <strong>{datos.diasEntrenados}</strong> {`${dias(datos.diasEntrenados)} en ${tramo(datos.semanas.length)}`}
       </p>
-      <div className="constancia-lienzo">
+      <div className="constancia-lienzo" style={{ maxWidth: `${anchoMaximo(datos.semanas.length)}px` }}>
         <svg
           className="constancia-mapa"
           viewBox={`0 0 ${ancho} ${altoMapa}`}

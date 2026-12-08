@@ -1,4 +1,5 @@
 // REQ-F9-13 · TST-F9-034 · TASK-F9-08 · REQ-F10-11 · TST-F10-032 · TASK-D4-48
+// REQ-F10-08 · REQ-F10-10 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09 · DES-F10-03
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
@@ -241,7 +242,7 @@ export function xpPorSemana(hechos: HechosXp, rango: RangoFechas | "12s", ahora:
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Período, resumen, sesiones por semana, series por grupo e historial (DES-F10-03)
+// Período, resumen, series por grupo y detalle de una sesión (DES-F10-03)
 // ---------------------------------------------------------------------------------------------------------------
 
 export type PeriodoId = "semana" | "mes" | "3meses";
@@ -253,7 +254,8 @@ export const PERIODOS: readonly { id: PeriodoId; nombre: string }[] = [
 export const PERIODO_INICIAL: PeriodoId = "mes";
 export type Periodo = { id: PeriodoId; desde: DiaLogico; hasta: DiaLogico };
 
-const SEMANAS_DEL_PERIODO: Record<PeriodoId, number> = { semana: 1, mes: 4, "3meses": 13 };
+/** Semanas de cada período, contando la actual; el mapa de constancia muestra las mismas (REQ-F10-08). */
+export const SEMANAS_DEL_PERIODO: Record<PeriodoId, number> = { semana: 1, mes: 4, "3meses": 13 };
 
 /** Período en días lógicos: la semana en curso (lunes a domingo), las últimas 4 semanas o las últimas 13, contando la actual. */
 export function periodo(ahoraEf: number, id: PeriodoId): Periodo {
@@ -294,17 +296,7 @@ export function resumenPeriodo(hechos: HechosSemana & { pausas: readonly Pausa[]
   };
 }
 
-export type PuntoSesiones = {
-  dia: DiaLogico;
-  /** Fecha legible ("1 dic"; con Semana, "lun 30 nov"). */
-  fecha: string;
-  valor: number;
-  etiqueta: string;
-  marca: "pausa" | null;
-};
-
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"] as const;
-const DIAS_CORTOS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"] as const;
 const fechaCorta = (dia: DiaLogico): string => {
   const [, m, d] = dia.split("-").map(Number);
   return `${d} ${MESES[(m ?? 1) - 1]}`;
@@ -319,41 +311,6 @@ export const fechaDiaConstancia = (dia: DiaLogico, indice: number): string =>
 /** "martes 1 dic: 2 sesiones", lo que oye el lector de pantalla en un día que se puede tocar (REQ-F10-14). */
 export const textoDiaConstancia = (d: DiaConstancia, indice: number): string =>
   `${fechaDiaConstancia(d.dia, indice)}: ${sesionesTexto(d.sesiones)}`;
-
-/**
- * Un punto por semana (por día con "Semana") con las sesiones de fuerza completas y la fecha de inicio. La semana en pausa se
- * marca "pausa" y nunca figura como 0 en rojo (REQ-F10-04).
- */
-export function sesionesPorSemana(sesiones: readonly Sesion[], pausas: readonly Pausa[], p: Periodo): PuntoSesiones[] {
-  const hechas = sesiones.filter((s) => completaDeFuerza(s) && enPeriodo(s.diaLogico, p));
-  if (p.id === "semana") {
-    return Array.from({ length: 7 }, (_x, i) => {
-      const dia = sumarDias(p.desde, i);
-      const valor = hechas.filter((s) => s.diaLogico === dia).length;
-      const marca = enPausa(p.desde, pausas) ? ("pausa" as const) : null;
-      const fecha = `${DIAS_CORTOS[i]} ${fechaCorta(dia)}`;
-      return {
-        dia,
-        fecha,
-        valor,
-        marca,
-        etiqueta: `${fecha}: ${sesionesTexto(valor)}${marca === null ? "" : ", pausa"}`,
-      };
-    });
-  }
-  return semanasDe(p).map((lunes) => {
-    const domingo = sumarDias(lunes, 6);
-    const valor = hechas.filter((s) => s.diaLogico >= lunes && s.diaLogico <= domingo).length;
-    const marca = enPausa(lunes, pausas) ? ("pausa" as const) : null;
-    return {
-      dia: lunes,
-      fecha: fechaCorta(lunes),
-      valor,
-      marca,
-      etiqueta: `Semana del ${fechaCorta(lunes)}: ${marca === null ? sesionesTexto(valor) : "pausa"}`,
-    };
-  });
-}
 
 /** `series` puede terminar en .5: cada serie suma 1 al grupo principal y 0,5 a cada secundario (D80). */
 export type SeriesDeGrupo = { grupo: string; series: number };
@@ -409,7 +366,6 @@ export type SesionDelHistorial = {
   ejercicios: number;
   detalle: { ejercicioId: string; series: string[] }[];
 };
-export const MAX_HISTORIAL = 10;
 
 const textoDeSerie = (s: Serie, unidad: Unidad): string => {
   if (s.segundos !== null && s.reps === null) return `${s.segundos} s`;
@@ -418,27 +374,7 @@ const textoDeSerie = (s: Serie, unidad: Unidad): string => {
   return `${reps} × ${texto(unidad === "kg" ? s.carga : centesimasALb(s.carga))} ${unidad}`;
 };
 
-/**
- * Las últimas 10 sesiones terminadas del período (fuerza, movilidad y postura), de la más nueva a la más vieja, con sus
- * ejercicios y las series hechas (reps × carga o segundos, sin calentamiento) (REQ-F10-10).
- */
-export function historialReciente(
-  sesiones: readonly Sesion[],
-  series: readonly Serie[],
-  p: Periodo,
-  versiones: readonly VersionRutina[],
-  unidad: Unidad,
-): SesionDelHistorial[] {
-  return sesiones
-    .filter((s) => (s.estado === "completa" || s.estado === "incompleta") && enPeriodo(s.diaLogico, p))
-    .sort((a, b) =>
-      a.diaLogico === b.diaLogico ? b.inicio - a.inicio || (a.id < b.id ? -1 : 1) : a.diaLogico < b.diaLogico ? 1 : -1,
-    )
-    .slice(0, MAX_HISTORIAL)
-    .map((s) => sesionDelHistorial(s, series, versiones, unidad));
-}
-
-/** Una sesión con el detalle del historial (REQ-F10-10): nombre del día, minutos y sus ejercicios con las series hechas. */
+/** Una sesión con su detalle (REQ-F10-10): nombre del día de la rutina, minutos y sus ejercicios con las series hechas. */
 function sesionDelHistorial(
   s: Sesion,
   series: readonly Serie[],
@@ -468,8 +404,8 @@ function sesionDelHistorial(
 }
 
 /**
- * Las sesiones completas de un día del mapa de constancia (REQ-F10-14, DES-F10-07), con el mismo detalle del historial
- * reciente y en orden de inicio. No depende del período elegido: el mapa tampoco.
+ * Las sesiones completas de un día del mapa de constancia (REQ-F10-14, DES-F10-07), con su detalle (REQ-F10-10) y en orden
+ * de inicio. El mapa muestra las semanas del período elegido (REQ-F10-08).
  */
 export function sesionesDelDia(
   sesiones: readonly Sesion[],
@@ -504,7 +440,8 @@ export type SemanaConstancia = {
 };
 export type Constancia = { semanas: SemanaConstancia[]; diasEntrenados: number };
 
-export const SEMANAS_CONSTANCIA = 12;
+/** Las semanas del mapa si no se pasa un período: las de "3 meses" (REQ-F10-08). */
+export const SEMANAS_CONSTANCIA = 13;
 
 /**
  * Mapa de constancia (REQ-F10-11, DES-F10-04): las últimas `semanas` semanas de lunes a domingo, de la más vieja a la

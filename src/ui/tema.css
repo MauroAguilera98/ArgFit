@@ -1609,7 +1609,7 @@ summary.pista {
   }
 }
 
-/* Evolución: período, series por grupo e historial reciente (REQ-F10-07 a 10, DES-F10-03). Móvil primero, 360 px. */
+/* Evolución: período, series por grupo y detalle de una sesión (REQ-F10-07 a 10, DES-F10-03). Móvil primero, 360 px. */
 .evolucion-periodos {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1819,32 +1819,6 @@ summary.pista {
   padding: 8px 4px;
   border-bottom: 1px solid var(--superficie-2);
   font-weight: normal;
-}
-
-.evolucion-sesion {
-  background: var(--superficie);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra);
-  overflow: hidden;
-}
-
-button.evolucion-sesion-fila {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
-  width: 100%;
-  min-height: 48px;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--texto);
-  text-align: left;
-}
-
-button.evolucion-sesion-fila[aria-expanded="true"] {
-  background: var(--superficie-2);
 }
 
 .evolucion-detalle {
