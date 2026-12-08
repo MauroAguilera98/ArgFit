@@ -1,4 +1,4 @@
-// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · REQ-F4-31 · TST-F4-104 · TASK-F4-23 · DES-F4-11 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48
+// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · REQ-F4-31 · TST-F4-104 · TASK-F4-23 · DES-F4-11 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-08 · REQ-F4-19 · REQ-F4-21 · TST-F4-054 · TST-F4-055 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
 // Mis rutinas (DES-F4-07): cada rutina propia guardada con su nombre, sus días y hasta 3 grupos principales; la activa va
@@ -529,7 +529,8 @@ export function MisRutinas({
         <Ventana idTitulo="aviso-empezar-titulo">
           <h2 id="aviso-empezar-titulo">Todavía no</h2>
           <p>{avisoEmpezar}</p>
-          <p className="tarjeta-rutina-acciones">
+          {/* Un solo botón que cierra el aviso: va a la derecha, como el cierre de una ventana (pedido de Mauro). */}
+          <p className="tarjeta-rutina-acciones ventana-acciones-derecha">
             <button
               type="button"
               className="primario"
