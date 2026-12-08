@@ -3646,6 +3646,109 @@ summary.desplegable.pista {
   font-weight: 600;
 }
 
+/* DES-D4-37 · TASK-D4-54: "Sobre la app" es un panel plegable dentro de su tarjeta; la versión va en chico junto al título. */
+.panel-plegable.acerca-panel {
+  margin-top: 0;
+}
+
+/* El encabezado va plano dentro de su tarjeta: el título, la versión y la flecha, sin otro recuadro. */
+.panel-plegable.acerca-panel button.panel-encabezado {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.acerca-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 0;
+}
+
+.acerca-version {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.acerca-cuerpo {
+  display: grid;
+  gap: 16px;
+  padding: 16px 0 0;
+}
+
+.acerca-cuerpo[hidden] {
+  display: none;
+}
+
+.acerca-accesos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-botones);
+}
+
+.acerca-accesos > .boton-enlace {
+  flex: 1 1 0;
+  min-width: max-content;
+}
+
+/* Los desplegables y la descarga se separan con una línea fina del tema. */
+.acerca-seccion,
+.acerca-descarga {
+  padding-top: 12px;
+  border-top: 1px solid var(--borde);
+  border-radius: 0;
+}
+
+.acerca-seccion > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+}
+
+.acerca-seccion > summary::-webkit-details-marker {
+  display: none;
+}
+
+.acerca-seccion > summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid var(--texto-suave);
+  border-bottom: 2px solid var(--texto-suave);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 120ms ease;
+}
+
+.acerca-seccion[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.acerca-seccion > summary > h3 {
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.acerca-seccion li,
+.acerca-seccion p {
+  overflow-wrap: anywhere;
+}
+
+.acerca-descarga > p {
+  margin: 8px 0 0;
+}
+
 /* DES-D4-33 · TASK-D4-46: salto de peso y peso más liviano en la ficha; el rótulo arriba y los tres controles en fila.
    DES-D4-35 · TASK-D4-52: cada campo con su explicación corta debajo del rótulo. */
 .paso-equipo {
