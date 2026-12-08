@@ -1,10 +1,10 @@
-// REQ-F4-27 · TST-F4-093 · TST-F4-094 · TST-F4-096 · TASK-F4-17
+// REQ-F4-27 · TST-F4-093 · TST-F4-094 · TST-F4-096 · TASK-F4-17 · REQ-F4-29 · TST-F4-099 · TST-F4-101 · TASK-F4-20
 // Rutina al azar (DES-F4-08): el mismo armador de plantillas con otro orden de candidatos. Los asserts son invariantes
 // (filtros, patrones, cantidad de días), no listas fijas de ejercicios; el azar es una secuencia con semilla.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
-import { DIAS, HUECOS, type IdDia, type IdHueco, tipoPorId } from "../catalogo/plantillas";
+import { CLASES, DIAS, HUECOS, type IdDia, type IdHueco, tipoPorId } from "../catalogo/plantillas";
 import { disponible, MAQUINA_MULTIUSO } from "./disponible";
 import { type PerfilPlan, patronesQueFaltan, proponible, requisitosFaltantes, tiposPara } from "./plan";
 import { NOMBRE_RUTINA_AL_AZAR, ordenAlAzar, rutinaAlAzar, VARIEDAD } from "./rutinaAlAzar";
@@ -63,9 +63,10 @@ describe("rutinaAlAzar (REQ-F4-27, DES-F4-08)", () => {
         expect(ids.length).toBeGreaterThan(0);
         expect(requisitosFaltantes(dia, ids)).toEqual([]);
         for (const id of ids) expect(ficha(id).cargaAltaPara).not.toContain("lumbar");
-        // Rangos por defecto de la plantilla y sin cargas: 3 series y nada más que los campos de una fila.
+        // Rangos por defecto de la plantilla y sin cargas: perfil intermedio, 4 series en los principales y 3 en el
+        // resto (PAR-77, D118), y nada más que los campos de una fila.
         for (const e of d.ejercicios) {
-          expect(e.series).toBe(3);
+          expect(e.series).toBe(e.repsMin === CLASES.P.repsMin ? 4 : 3);
           expect(Object.keys(e).sort()).toEqual(["descansoSeg", "ejercicioId", "repsMax", "repsMin", "series"]);
         }
       });
@@ -286,5 +287,38 @@ describe("rutinaAlAzar: 1.000 perfiles al azar (TST-F4-096)", () => {
       }),
       { numRuns: 1000 },
     );
+  });
+});
+
+describe("rutinaAlAzar y el volumen según el nivel (REQ-F4-29, D118)", () => {
+  it("TST-F4-101 principiante con 3 días: en 300 tiradas con perfiles distintos nunca sale push/pull/piernas", () => {
+    const azar = conSemilla(118);
+    const vistos = new Set<string>();
+    for (let tirada = 0; tirada < 300; tirada++) {
+      const lugar = tirada % 2 === 0 ? "gimnasio" : "casa";
+      const r = rutinaAlAzar(
+        { ...PERFIL_093, lugar, equipo: ["mancuernas"], experiencia: "principiante", diasPorSemana: 3 },
+        [],
+        azar,
+      );
+      vistos.add(r.tipo);
+      expect(tiposPara(3, "principiante").map((t) => t.id)).toContain(r.tipo);
+    }
+    expect(vistos.has("T3b")).toBe(false);
+    expect([...vistos]).toEqual(["T3a"]);
+    // Con 6 días el principiante sigue con push/pull/piernas dos veces.
+    expect(rutinaAlAzar({ ...PERFIL_093, experiencia: "principiante", diasPorSemana: 6 }, [], azar).tipo).toBe("T6");
+  });
+
+  it("TST-F4-099 la rutina al azar lleva 4 series en los principales para intermedio y avanzado, y 3 en todo para el principiante", () => {
+    const azar = conSemilla(77);
+    for (const experiencia of ["principiante", "intermedio", "avanzado"] as const)
+      for (let dias = 1; dias <= 6; dias++) {
+        const r = rutinaAlAzar({ ...PERFIL_093, experiencia, diasPorSemana: dias }, [], azar);
+        for (const e of r.dias.flatMap((d) => d.ejercicios)) {
+          const principal = e.repsMin === CLASES.P.repsMin;
+          expect(e.series).toBe(principal && experiencia !== "principiante" ? 4 : 3);
+        }
+      }
   });
 });

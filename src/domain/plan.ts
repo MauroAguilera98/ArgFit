@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · TST-F4-071 · TASK-F4-12 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · TST-F4-071 · TASK-F4-12 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TST-F4-101 · TASK-F4-20
 // El armador de plantillas (DES-F4-01, DES-F4-02). Funciones puras: arma por huecos con el filtro único de zonas y
 // bloqueos (`proponibles`) y el mismo `disponible` que la biblioteca. Aritmética entera (segundos).
 // [SUPUESTO] `armarSemana(tipo, perfil, bloqueos, opciones)` no recibe `zonasDebiles` como el borrador del diseño: las
@@ -23,6 +23,15 @@ export type PerfilPlan = Pick<Perfil, "lugar" | "equipo" | "experiencia" | "minu
   Partial<Pick<Perfil, "trabajoSentado" | "diasPorSemana">>;
 
 export const SERIES_POR_DEFECTO = 3;
+/** Series de un hueco principal para el nivel intermedio y el avanzado (PAR-77, DES-F4-10). */
+export const SERIES_PRINCIPAL_ENTRENADO = 4;
+
+/** Series que propone el armador: 4 en los principales para intermedio y avanzado; 3 en todo lo demás (PAR-77). */
+export function seriesDe(clase: "P" | "A" | "C", nivel: string): number {
+  return clase === "P" && (nivel === "intermedio" || nivel === "avanzado")
+    ? SERIES_PRINCIPAL_ENTRENADO
+    : SERIES_POR_DEFECTO;
+}
 /** Calentamiento y cierre que entran en la duración estimada (DES-F4-01, punto 4). */
 export const CALENTAMIENTO_SEG = 300;
 export const CIERRE_SEG = 180;
@@ -78,6 +87,12 @@ export type OpcionesArmado = {
    * devuelve no es una permutación exacta de lo que recibió, se ignora y queda el orden de la tabla.
    */
   orden?: (candidatos: readonly string[]) => readonly string[];
+  /**
+   * Series de los huecos principales en lugar de las del nivel (PAR-77). Lo usan las recomendaciones para comparar una
+   * rutina guardada con lo que armaría hoy con las mismas series: las guardadas no cambian por el volumen (D118). Un
+   * valor que no es un entero positivo se ignora.
+   */
+  seriesPrincipal?: number;
 };
 
 /** `orden(candidatos)` si devuelve los mismos ids, la misma cantidad y sin repetidos; si no, los candidatos tal cual. */
@@ -152,18 +167,23 @@ export function armarSesion(
     reordenar(candidatos.filter(esProponible), opciones.orden);
   const elegir = (candidatos: readonly string[]): string | null =>
     candidatosDe(candidatos).find((id) => !usados.has(id)) ?? null;
+  const fijas = opciones.seriesPrincipal;
+  const series = (clase: "P" | "A" | "C"): number =>
+    clase === "P" && fijas !== undefined && Number.isInteger(fijas) && fijas > 0
+      ? fijas
+      : seriesDe(clase, perfil.experiencia);
   const agregar = (id: string, clase: "P" | "A" | "C") => {
     const c = CLASES[clase];
     usados.add(id);
     ejercicios.push({
       ejercicioId: id,
-      series: SERIES_POR_DEFECTO,
+      series: series(clase),
       repsMin: c.repsMin,
       repsMax: c.repsMax,
       descansoSeg: descansoDe(id, clase),
     });
   };
-  // Obligatorios: siempre completos con 3 series, aunque pasen los minutos (D22). Se asignan de modo que ningún hueco
+  // Obligatorios: siempre completos con sus series (PAR-77), aunque pasen los minutos (D22). Se asignan de modo que ningún hueco
   // quede vacío por haber gastado el único candidato de otro: primero la asignación más completa y, entre esas, la
   // de mejor orden de preferencia (el primer hueco decide primero).
   const asignacion = asignarObligatorios(plantilla.obligatorios.map((o) => candidatosDe(HUECOS[o.hueco].candidatos)));
@@ -176,8 +196,9 @@ export function armarSesion(
   for (const o of plantilla.opcionales) {
     const id = elegir(HUECOS[o.hueco].candidatos);
     if (id === null) continue;
-    // El descanso real cuenta (PAR-76): si con él un opcional ya no entra en los minutos, queda afuera (REQ-F4-01).
-    const con = [...ejercicios, { series: SERIES_POR_DEFECTO, descansoSeg: descansoDe(id, o.clase) }];
+    // El descanso real (PAR-76) y las series del nivel (PAR-77) cuentan: si con ellos un opcional ya no entra en los
+    // minutos, queda afuera (REQ-F4-01).
+    const con = [...ejercicios, { series: series(o.clase), descansoSeg: descansoDe(id, o.clase) }];
     if (duracionSeg(con, conCierre) <= limiteSeg) agregar(id, o.clase);
   }
   return {
@@ -257,11 +278,14 @@ export function diasValidos(dias: number): boolean {
   return Number.isInteger(dias) && dias >= DIAS_MIN && dias <= DIAS_MAX;
 }
 
-/** Todos los tipos para esos días, el recomendado primero (REQ-F4-12). */
+/**
+ * Los tipos para esos días, el recomendado primero (REQ-F4-12). Con 3 días y nivel principiante no va push, pull y
+ * piernas (T3b): cada músculo una sola vez por semana (REQ-F4-29, D118).
+ */
 export function tiposPara(dias: number, nivel: string): TipoDeRutina[] {
   if (!diasValidos(dias)) return [];
   const recomendado = tipoRecomendado(dias, nivel);
-  const todos = TIPOS.filter((t) => t.dias === dias);
+  const todos = TIPOS.filter((t) => t.dias === dias && !(t.id === "T3b" && nivel === "principiante"));
   return [...todos.filter((t) => t.id === recomendado), ...todos.filter((t) => t.id !== recomendado)];
 }
 

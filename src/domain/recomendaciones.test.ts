@@ -1,7 +1,7 @@
-// REQ-F4-08 · REQ-F4-13 · REQ-F3-08 · TST-F4-018 · TST-F4-019 · TST-F4-020 · TST-F4-034 · TASK-F4-04
+// REQ-F4-08 · REQ-F4-13 · REQ-F3-08 · TST-F4-018 · TST-F4-019 · TST-F4-020 · TST-F4-034 · TASK-F4-04 · REQ-F4-29 · TST-F4-100 · TASK-F4-20
 import { describe, expect, it } from "vitest";
 import { ejercicioPorId } from "../catalogo/biblioteca";
-import type { IdTipo } from "../catalogo/plantillas";
+import { type IdTipo, TIPOS } from "../catalogo/plantillas";
 import { armarSemana } from "./plan";
 import { CONFIRMACION_MANTENER, esModoEstricto } from "./progresion/zonas";
 import {
@@ -10,6 +10,7 @@ import {
   quitarBloqueados,
   type RutinaActual,
   recomendaciones,
+  seriesMasRepetidas,
 } from "./recomendaciones";
 import { marcasDeRutina } from "./rutinaPropia";
 import type { Confirmacion } from "./tipos";
@@ -183,5 +184,49 @@ describe("recomendaciones (DES-F4-06)", () => {
     expect(ids(nueva)).toEqual(["EJ-025", cambio.a, "EJ-039"]);
     // Nunca toca a un ejercicio distinto del que dice la propuesta.
     expect(ids(nueva).filter((id) => id !== cambio.a)).toEqual(["EJ-025", "EJ-039"]);
+  });
+});
+
+describe("recomendaciones y el volumen según el nivel (REQ-F4-29, D118)", () => {
+  // Una rutina guardada antes de PAR-77 tiene 3 series en los principales; las de ahora, las del nivel. Ninguna de las
+  // dos recibe propuestas por las series: las guardadas no cambian ni se recomienda cambiarlas.
+  it("TST-F4-100 una plantilla guardada con 3 o con 4 series en los principales no recibe propuestas de ejercicios por el volumen", () => {
+    let vistas = 0;
+    for (const t of TIPOS)
+      for (const lugar of ["gimnasio", "casa"] as const)
+        for (const equipo of [[], ["mancuernas"], ["mancuernas", "bandas", "banco"]])
+          for (const experiencia of ["intermedio", "avanzado"])
+            for (const minutosPorSesion of [30, 45, 60])
+              for (const seriesPrincipal of [3, undefined]) {
+                const p = perfil({ lugar, equipo, experiencia, minutosPorSesion, diasPorSemana: t.dias });
+                const semana = armarSemana(t.id, p, [], seriesPrincipal === undefined ? {} : { seriesPrincipal });
+                const rutina: RutinaActual = {
+                  origen: "plantilla",
+                  tipo: t.id,
+                  dias: semana.map((s) => ({ nombre: s.nombre, ejercicios: s.ejercicios })),
+                };
+                const cambios = recomendaciones(p, rutina, [], []).filter((x) => x.tipo !== "calentamiento");
+                expect(cambios).toEqual([]);
+                vistas++;
+              }
+    expect(vistas).toBeGreaterThan(0);
+  });
+
+  it("TST-F4-100 `seriesPrincipal` solo cambia las series de los principales y se ignora si no es un entero positivo", () => {
+    const p = perfil({ minutosPorSesion: 90 });
+    const con3 = armarSemana("T3a", p, [], { seriesPrincipal: 3 }).flatMap((s) => s.ejercicios);
+    for (const e of con3) expect(e.series).toBe(3);
+    for (const malo of [0, -1, 2.5, Number.NaN]) {
+      const sem = armarSemana("T3a", p, [], { seriesPrincipal: malo }).flatMap((s) => s.ejercicios);
+      expect(sem).toEqual(armarSemana("T3a", p, []).flatMap((s) => s.ejercicios));
+    }
+  });
+});
+
+describe("series de la rutina guardada para comparar (D118)", () => {
+  it("TST-F4-100 toma las series más repetidas de las filas principales y, sin filas, 3", () => {
+    expect(seriesMasRepetidas([])).toBe(3);
+    expect(seriesMasRepetidas([{ series: 5 }, { series: 4 }, { series: 4 }])).toBe(4);
+    expect(seriesMasRepetidas([{ series: 3 }, { series: 4 }])).toBe(3);
   });
 });
