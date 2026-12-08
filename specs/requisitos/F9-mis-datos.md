@@ -1,12 +1,12 @@
 ---
-version: 0.6.0
+version: 0.7.0
 ---
 
 # F9 · Mis datos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F9, P2, P3, PAR-67). Es código crítico (`CLAUDE.md`): toca datos personales y de salud, la persistencia local y sus migraciones.
 
-Changelog: 0.6.0 (2026-12-07) D111: REQ-F9-12, fuentes y límites en "Sobre la app" y archivo descargable de fundamentos (TST-F9-031 a 033). 0.5.0 (2026-12-07) D93 (Mauro, opción a): "Mi reloj estaba mal" corrige la hora de referencia sin borrar ni cambiar registros, avisa que los puntos y la racha pueden bajar y deja el respaldo importable (REQ-F9-11, TST-F9-029 y 030). 0.4.1 (2026-12-07) D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02. 0.4.0 (2026-12-07) D81: vista previa del archivo antes de confirmar la importación (REQ-F9-02, TST-F9-027 y 028). 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.7.0 (2026-12-08) D123 (Mauro: "La planilla entra"): REQ-F9-13, exportar a planilla (TST-F9-034 a 036). 0.6.0 (2026-12-07) D111: REQ-F9-12, fuentes y límites en "Sobre la app" y archivo descargable de fundamentos (TST-F9-031 a 033). 0.5.0 (2026-12-07) D93 (Mauro, opción a): "Mi reloj estaba mal" corrige la hora de referencia sin borrar ni cambiar registros, avisa que los puntos y la racha pueden bajar y deja el respaldo importable (REQ-F9-11, TST-F9-029 y 030). 0.4.1 (2026-12-07) D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02. 0.4.0 (2026-12-07) D81: vista previa del archivo antes de confirmar la importación (REQ-F9-02, TST-F9-027 y 028). 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -263,6 +263,28 @@ Y no tiene scripts, imágenes, enlaces ni direcciones con protocolo, y el texto 
 - Copias automáticas en la nube y sincronización.
 - Cifrado del archivo exportado.
 - Mezclar dos historiales.
+
+### REQ-F9-13 · Exportar a planilla · Should
+
+EL SISTEMA DEBE ofrecer en Mis datos "Exportar a planilla", aparte del respaldo de REQ-F9-01, que entrega un archivo de texto separado por punto y coma, con coma decimal y codificado para que las planillas comunes en castellano lo abran en columnas sin configurar nada. Trae una fila por serie de fuerza registrada en el rango de fechas elegido, de la más vieja a la más nueva, con: fecha, rutina, día de la rutina, ejercicio, número de serie, carga en la unidad de la persona, repeticiones o segundos, RIR, si la sesión fue de descarga y el 1RM estimado cuando aplica (la misma estimación de Evolución). Antes de entregarlo, EL SISTEMA DEBE pedir el rango (por defecto, todo) y si suma la columna del dolor marcado (apagada por defecto), y avisar que el archivo tiene datos de salud. SI no hay series en el rango, ENTONCES EL SISTEMA DEBE decirlo y no entregar ningún archivo. Una celda que empiece con `=`, `+`, `-` o `@` DEBE quedar como texto, para que la planilla no la ejecute como fórmula. La planilla no se puede importar: para pasar los datos a otro dispositivo sigue el respaldo. La confirmación y los errores siguen a REQ-F9-01. `[SUPUESTO: solo series de fuerza (las sesiones de movilidad y postura no tienen series con carga); el nombre es argfit-planilla-AAAA-MM-DD.csv.]`
+
+#### TST-F9-034 · feliz
+Dado 2 sesiones de fuerza con 6 series en total, una con 82,5 kg
+Cuando la persona toca "Exportar a planilla", deja el rango en todo, no suma el dolor y acepta el aviso
+Entonces recibe argfit-planilla-<fecha>.csv con una fila de encabezados y 6 filas separadas por punto y coma
+Y la carga figura como "82,5" y no hay columna de dolor
+
+#### TST-F9-035 · negativo
+Dado el aviso de datos de salud de la planilla
+Cuando la persona toca "Cancelar"
+Entonces no se genera ningún archivo
+Y con un rango sin series, la app dice que no hay series en ese rango y no entrega nada
+
+#### TST-F9-036 · borde
+Dado un ejercicio propio llamado `=SUMA; "press"` y unidades en lb
+Cuando la persona exporta con la columna del dolor
+Entonces el nombre queda entero en una sola celda y como texto, no como fórmula
+Y la carga sale en lb y la columna del dolor trae el número y la zona de cada serie que lo tiene
 
 ## Baterías de la Fase 2
 
