@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TST-F1-074 · TASK-F1-11
+// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -935,6 +935,35 @@ describe("importar (DES-D2-04)", () => {
       { codigo: "ARGFIT-D2-RANGO", tabla: "misiones", campo: "id" },
     ],
     [
+      "una misión con un id heredado de Object (constructor)",
+      (a) => {
+        const m = primera(a, "misiones");
+        m.misionId = "constructor";
+        m.id = `${String(m.diaLogico)}:constructor`;
+      },
+      { codigo: "ARGFIT-D2-RANGO", tabla: "misiones", campo: "misionId" },
+    ],
+    [
+      "las claves de la vuelta a la calma escritas como número",
+      poner("misionesDia", "claves", { cal: [], cierre: [], calma: 5 }),
+      { codigo: "ARGFIT-D2-FORMA", tabla: "misionesDia", campo: "claves" },
+    ],
+    [
+      "claves por sesión con una lista que no es de textos",
+      poner("misionesDia", "clavesPorSesion", { "ses-1": { cal: ["cal:EJ-1"], cierre: [], calma: [3] } }),
+      { codigo: "ARGFIT-D2-FORMA", tabla: "misionesDia", campo: "clavesPorSesion" },
+    ],
+    [
+      "claves por sesión que no son un objeto",
+      poner("misionesDia", "clavesPorSesion", ["cal:EJ-1"]),
+      { codigo: "ARGFIT-D2-FORMA", tabla: "misionesDia", campo: "clavesPorSesion" },
+    ],
+    [
+      "claves por sesión sin las claves del cierre",
+      poner("misionesDia", "clavesPorSesion", { "ses-1": { cal: [], calma: [] } }),
+      { codigo: "ARGFIT-D2-FORMA", tabla: "misionesDia", campo: "clavesPorSesion" },
+    ],
+    [
       "un día lógico de misiones del día mal escrito",
       poner("misionesDia", "diaLogico", "ayer"),
       { codigo: "ARGFIT-D2-RANGO", tabla: "misionesDia", campo: "diaLogico" },
@@ -984,6 +1013,18 @@ describe("importar (DES-D2-04)", () => {
     ...OBJETIVOS.map((objetivo): [string, Record<string, unknown>] => [`objetivo ${objetivo}`, { objetivo }]),
     ...SEXOS.map((sexo): [string, Record<string, unknown>] => [`sexo ${sexo}`, { sexo }]),
   ];
+  it("TST-F9-003 acepta las claves de la vuelta a la calma y las claves por sesión de la fila del día (DES-F8-03)", async () => {
+    const archivo = clonar();
+    const fila = primera(archivo, "misionesDia");
+    const claves = { cal: ["cal:EJ-1"], cierre: ["cierre:EJ-2"], calma: ["calma:EJ-3"] };
+    fila.claves = claves;
+    fila.clavesPorSesion = { "ses-1": claves, "ses-2": { cal: [], cierre: [], calma: [] } };
+    await importarTexto(db, JSON.stringify(archivo));
+    const guardada = await db.misionesDia.get(String(fila.diaLogico));
+    expect(guardada?.claves).toEqual(claves);
+    expect(guardada?.clavesPorSesion).toEqual(fila.clavesPorSesion);
+  });
+
   it("TST-F9-003 acepta un perfil terminado: todas las preguntas respondidas y cada una con su valor", async () => {
     const archivo = clonar();
     const respondidas = ["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado", "zonas", "sexo", "unidades"];

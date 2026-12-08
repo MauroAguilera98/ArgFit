@@ -1,10 +1,10 @@
-// REQ-F7-01 · REQ-F7-02 · REQ-F7-03 · REQ-F7-04 · REQ-F7-05 · TST-F7-001 · TST-F7-002 · TST-F7-003 · TST-F7-004 · TST-F7-005 · TST-F7-006 · TST-F7-007 · TST-F7-008 · TST-F7-009 · TST-F7-010 · TST-F7-011 · TST-F7-012 · TST-F7-032 · TST-F7-013 · TST-F7-014 · TASK-D3-01
+// REQ-F7-01 · REQ-F7-02 · REQ-F7-03 · REQ-F7-04 · REQ-F7-05 · TST-F7-001 · TST-F7-002 · TST-F7-003 · TST-F7-004 · TST-F7-005 · TST-F7-006 · TST-F7-007 · TST-F7-008 · TST-F7-009 · TST-F7-010 · TST-F7-011 · TST-F7-012 · TST-F7-032 · TST-F7-013 · TST-F7-014 · TASK-D3-01 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { inicioDeDia } from "./semana";
 import { diaLogico } from "./tiempo";
 import type { Plan, Serie, Sesion, TipoSesion } from "./tipos";
-import { type HechosXp, type MisionCumplida, nivelDe, xpDeRegistro, xpTotal } from "./xp";
+import { type HechosXp, type MisionCumplida, nivelDe, xpDeCierre, xpDeRegistro, xpTotal } from "./xp";
 
 // Fábricas armadas con los tipos compartidos. Las horas son locales: el test no depende de la zona de quien lo corre.
 const local = (a: number, m: number, d: number, h = 12, min = 0) => new Date(a, m - 1, d, h, min).getTime();
@@ -469,5 +469,175 @@ describe("encabezado de datos", () => {
   it("TST-F7-013 inicioDeDia coincide con el día lógico de las 04:00", () => {
     expect(diaLogico(inicioDeDia("2026-11-30"))).toBe("2026-11-30");
     expect(diaLogico(inicioDeDia("2026-11-30") - 1)).toBe("2026-11-29");
+  });
+});
+
+describe("XP por bloque completo (REQ-F8-11, PAR-80, DES-F8-03)", () => {
+  const DIA = "2026-12-01";
+  const fin = local(2026, 12, 1, 19);
+
+  it("TST-F8-033 una sesión completa con los tres bloques suma 100 de la sesión y 60 de los bloques", () => {
+    const { s, series } = fuerza("f1", local(2026, 12, 1, 18));
+    const bloques = ["B-CAL", "B-CIERRE", "B-CALMA"].map((b) => mision(DIA, b, fin));
+    const r = xpTotal(hechos({ sesiones: [s], series, misiones: bloques }), AHORA);
+    expect(r.xp).toBe(160);
+    expect(r.eventos.find((e) => e.id === "f1")?.xp).toBe(100);
+    const deBloques = r.eventos.filter((e) => e.id.startsWith(`${DIA}:B-`));
+    expect(deBloques.map((e) => [e.tipo, e.xp])).toEqual([
+      ["mision", 20],
+      ["mision", 20],
+      ["mision", 20],
+    ]);
+  });
+
+  it("TST-F8-034 el calentamiento suma una sola vez en el día: M02 y B-CAL del mismo día cuentan una vez, igual M03 y B-CIERRE", () => {
+    const { s, series } = fuerza("f1", local(2026, 12, 1, 18));
+    const misiones = [
+      mision(DIA, "M02", fin - 1000),
+      mision(DIA, "B-CAL", fin),
+      mision(DIA, "M03", fin),
+      mision(DIA, "B-CIERRE", fin + 1000),
+    ];
+    const r = xpTotal(hechos({ sesiones: [s], series, misiones }), AHORA);
+    expect(r.xp).toBe(140);
+    // Se queda la que se cumplió primero.
+    expect(r.eventos.filter((e) => e.tipo === "mision").map((e) => e.id)).toEqual([`${DIA}:M02`, `${DIA}:M03`]);
+    // En días distintos no se juntan: cada día paga lo suyo.
+    const otroDia = xpTotal(
+      hechos({ misiones: [mision("2026-11-30", "M02", local(2026, 11, 30, 19)), mision(DIA, "B-CAL", fin)] }),
+      AHORA,
+    );
+    expect(otroDia.xp).toBe(40);
+  });
+
+  it("TST-F8-034 los bloques van dentro del tope diario de 250 y la explicación nombra el bloque, no una misión", () => {
+    const { s, series } = fuerza("f1", local(2026, 12, 1, 8));
+    const mov = movilidad("mov", local(2026, 12, 1, 9));
+    const previas = ["M10", "M12", "M13", "M14"].map((m, i) => mision(DIA, m, local(2026, 12, 1, 10, i)));
+    const bloques = [mision(DIA, "B-CAL", fin), mision(DIA, "B-CALMA", fin + 1)];
+    // 100 + 50 + 80 = 230: el calentamiento suma 20 y la vuelta a la calma 0.
+    const r = xpTotal(hechos({ sesiones: [s, mov], series, misiones: [...previas, ...bloques] }), AHORA);
+    expect(r.porDia[DIA]).toBe(250);
+    const calma = r.eventos.find((e) => e.id === `${DIA}:B-CALMA`);
+    expect(calma).toMatchObject({ xp: 0, motivo: "tope-diario" });
+    const texto = r.explicacion.join("\n");
+    expect(texto).toContain("Vuelta a la calma completa");
+    expect(texto).not.toContain("B-CALMA");
+  });
+
+  it("TST-F8-035 las misiones ya cumplidas siguen sumando y borrar la sesión de hoy resta solo su bloque", () => {
+    const ayer = "2026-11-30";
+    const deAyer = ["M01", "M02", "M03"].map((m) => mision(ayer, m, local(2026, 11, 30, 19)));
+    const hoy = fuerza("hoy", local(2026, 12, 1, 18));
+    const con = xpTotal(
+      hechos({ sesiones: [hoy.s], series: hoy.series, misiones: [...deAyer, mision(DIA, "B-CAL", fin)] }),
+      AHORA,
+    );
+    expect(con.porDia[ayer]).toBe(60);
+    expect(con.porDia[DIA]).toBe(120);
+    // Borrada la sesión, el registro del bloque también se borró (D32): quedan los 60 de ayer.
+    const sin = xpTotal(hechos({ misiones: deAyer }), AHORA);
+    expect(sin.xp).toBe(60);
+    expect(con.xp - sin.xp).toBe(120);
+  });
+});
+
+describe("XP del cierre de sesión (REQ-F7-16, DES-F8-03)", () => {
+  const DIA = "2026-12-01";
+
+  it("TST-F7-046 nivel 3 con 500 XP y una sesión completa con todo el calentamiento: +120, nivel 3, faltan 130 para el 4", () => {
+    // 500 XP de antes: 5 días con 100 de fuerza cada uno.
+    const previas = [1, 2, 3, 4, 5].map((n) => fuerza(`p${n}`, local(2026, 11, 20 + n, 18)));
+    const antesHechos = hechos({ sesiones: previas.map((p) => p.s), series: previas.flatMap((p) => p.series) });
+    // Con la hora en la primera semana no hay semanas cerradas: la misión semanal no entra en la cuenta.
+    const ahora = local(2026, 11, 21, 0);
+    const antes = xpTotal(antesHechos, ahora);
+    expect(antes.xp).toBe(500);
+    expect(nivelDe(antes.xp).nivel).toBe(3);
+    const hoy = fuerza("hoy", local(2026, 12, 1, 18));
+    const despues = xpTotal(
+      hechos({
+        ...antesHechos,
+        sesiones: [...antesHechos.sesiones, hoy.s],
+        series: [...antesHechos.series, ...hoy.series],
+        misiones: [mision(DIA, "B-CAL", local(2026, 12, 1, 19))],
+      }),
+      ahora,
+    );
+    expect(xpDeCierre(antes, despues)).toEqual({ ganada: 120, nivel: 3, xpEnNivel: 170, xpParaSiguiente: 130 });
+  });
+
+  it("TST-F7-047 una segunda sesión de fuerza el mismo día suma 0 y el motivo es que ya sumó su sesión de fuerza", () => {
+    const primera = fuerza("f1", local(2026, 12, 1, 9));
+    const base = hechos({
+      sesiones: [primera.s],
+      series: primera.series,
+      misiones: [mision(DIA, "B-CAL", local(2026, 12, 1, 10))],
+    });
+    const antes = xpTotal(base, AHORA);
+    const segunda = fuerza("f2", local(2026, 12, 1, 18));
+    const despues = xpTotal(
+      hechos({ ...base, sesiones: [primera.s, segunda.s], series: [...primera.series, ...segunda.series] }),
+      AHORA,
+    );
+    expect(xpDeCierre(antes, despues)).toMatchObject({ ganada: 0, motivo: "otra-fuerza" });
+  });
+
+  it("TST-F7-047 si el tope del día recorta la sesión, el motivo es el tope; sin recorte no hay motivo", () => {
+    const mov = movilidad("mov", local(2026, 12, 1, 8));
+    const previas = ["M10", "M12", "M13", "M14", "M15"].map((m, i) => mision(DIA, m, local(2026, 12, 1, 9, i)));
+    const base = hechos({ sesiones: [mov], misiones: previas });
+    const antes = xpTotal(base, AHORA);
+    expect(antes.porDia[DIA]).toBe(150);
+    const f = fuerza("f1", local(2026, 12, 1, 18));
+    const despues = xpTotal(hechos({ ...base, sesiones: [mov, f.s], series: f.series }), AHORA);
+    expect(xpDeCierre(antes, despues)).toMatchObject({ ganada: 100 });
+    expect(xpDeCierre(antes, despues).motivo).toBeUndefined();
+    const conBloque = xpTotal(
+      hechos({
+        ...base,
+        sesiones: [mov, f.s],
+        series: f.series,
+        misiones: [...previas, mision(DIA, "B-CAL", local(2026, 12, 1, 20))],
+      }),
+      AHORA,
+    );
+    expect(xpDeCierre(antes, conBloque)).toMatchObject({ ganada: 100, motivo: "tope-diario" });
+  });
+
+  it("TST-F7-046 si terminar la sesión después del lunes 04:00 cierra la semana, el +N XP no cuenta la misión semanal", () => {
+    // Semana del 23/11 al 29/11 con plan de 3 días (hacen falta 2): una sesión el martes y la segunda el domingo a las
+    // 23:00, que se termina el lunes 30/11 a las 04:30. Esa sesión cumple la semana: la semanal (150) entra en el total.
+    const plan: Plan = {
+      id: "p",
+      desde: local(2026, 1, 1),
+      versionRutinaId: "v1",
+      diasSemana: [1, 3, 5],
+      movimientos: [],
+    };
+    const martes = fuerza("mar", local(2026, 11, 24, 18));
+    const domingo = fuerza("dom", local(2026, 11, 29, 23));
+    const ahora = local(2026, 11, 30, 4, 30);
+    const antes = xpTotal(hechos({ sesiones: [martes.s], series: martes.series, planes: [plan] }), ahora);
+    const despues = xpTotal(
+      hechos({ sesiones: [martes.s, domingo.s], series: [...martes.series, ...domingo.series], planes: [plan] }),
+      ahora,
+    );
+    expect(despues.eventos.some((e) => e.tipo === "semanal" && e.xp === 150)).toBe(true);
+    expect(despues.xp - antes.xp).toBe(250);
+    const cierre = xpDeCierre(antes, despues);
+    expect(cierre.ganada).toBe(100);
+    // El nivel y la barra sí van con el total real (con la semanal).
+    expect(cierre).toMatchObject(nivelDe(despues.xp));
+  });
+
+  it("TST-F7-046 en el nivel máximo no queda XP para el siguiente", () => {
+    const enorme = { xp: 300_000, porDia: {}, eventos: [], explicacion: [] };
+    expect(xpDeCierre(enorme, enorme)).toEqual({
+      ganada: 0,
+      nivel: 100,
+      xpEnNivel: 300_000 - 262_350,
+      xpParaSiguiente: 0,
+    });
   });
 });

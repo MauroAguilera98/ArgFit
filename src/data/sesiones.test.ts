@@ -1,4 +1,4 @@
-// REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
+// REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · TASK-F8-04
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -6,6 +6,15 @@ import fc from "fast-check";
 import "fake-indexeddb/auto";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Los tests de misiones de este archivo cubren las misiones visibles (DES-F8-01, D32), que vuelven con
+// `MISIONES_VISIBLES = true`. Con las misiones escondidas (D124) una lista vieja no se cumple sola: eso se prueba en
+// TASK-F8-04 (terminar.test.tsx). Acá se prenden para que sigan cubriendo esas funciones.
+vi.mock("../domain/misiones", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../domain/misiones")>()),
+  MISIONES_VISIBLES: true,
+}));
+
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { reconstruirPuntajes } from "../domain/puntajes";
 import { sesionHecha } from "../domain/semana";

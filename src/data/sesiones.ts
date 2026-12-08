@@ -1,4 +1,4 @@
-// REQ-F8-02 · REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03 · REQ-F6-17 · TST-F6-062 · TASK-D3-13
+// REQ-F8-02 · REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03 · REQ-F6-17 · TST-F6-062 · TASK-D3-13 · REQ-F8-11 · TST-F8-035 · TASK-F8-04
 // Sesiones (DES-D2-02, DES-D1-03, DES-F5-03): empezar sin duplicar, cierre a las 12 h, retomar, editar, borrar en cascada
 // con reescritura de puntajes y cargar una sesión olvidada. Todo pasa por `escribir()`; XP, nivel y racha no se guardan.
 import { descargasDe, esSemanaDeDescarga } from "../domain/descarga";
@@ -213,8 +213,11 @@ export function terminarSesion(
   id: string,
   ahora: Instante,
   estado: "completa" | "incompleta",
-  /** Claves de las marcas del calentamiento y del cierre de la pantalla, para M02 y M03 (DES-F8-01). */
-  claves?: { cal: readonly string[]; cierre: readonly string[] },
+  /**
+   * Claves de las marcas del calentamiento, del cierre y de la vuelta a la calma de la pantalla, para M02 y M03
+   * (DES-F8-01) y los bloques de esta sesión (DES-F8-03).
+   */
+  claves?: { cal: readonly string[]; cierre: readonly string[]; calma?: readonly string[] },
 ): Promise<Sesion> {
   const { db, generacion } = c;
   if (!Number.isFinite(ahora)) return Promise.reject(new ErrorSesion("ARGFIT-D2-SESION-INVALIDA"));
@@ -232,7 +235,7 @@ export function terminarSesion(
       "disciplina",
     ]);
     // Las misiones que esta sesión cumple se marcan solas, con la misma transacción (REQ-F8-02).
-    await cumplirSolasEn(db, terminada.diaLogico, ahora, claves);
+    await cumplirSolasEn(db, terminada.diaLogico, ahora, claves, terminada.id);
     return terminada;
   });
 }
