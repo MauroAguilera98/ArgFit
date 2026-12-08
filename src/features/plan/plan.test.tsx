@@ -987,27 +987,22 @@ describe("entrar directo a la sesión desde el plan (REQ-F5-26, DES-F5-07)", () 
     return window.history.state as unknown;
   };
 
-  it("TST-F5-075 'Empezar sesión' y 'Seguir: empezar a entrenar' llevan a la sesión con el permiso: la hora del toque", () => {
+  it("TST-F5-075 'Empezar sesión' lleva a la sesión con el permiso: la hora del toque", () => {
     verPlan(datos());
     const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
     const empezar = within(hoy).getByRole("link", { name: "Empezar sesión" });
-    const seguir = screen.getByRole("link", { name: "Seguir: empezar a entrenar" });
-    // Siguen siendo enlaces a la sesión (se pueden abrir en otra pestaña), no botones.
+    // Sigue siendo un enlace a la sesión (se puede abrir en otra pestaña), no un botón.
     expect(empezar).toHaveAttribute("href", "/sesion");
-    expect(seguir).toHaveAttribute("href", "/sesion");
     // El toque llega un minuto después de dibujar el plan: el permiso lleva la hora del toque, no la del dibujo.
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60_000 });
-    for (const enlace of [empezar, seguir]) {
-      const estado = tocar(enlace) as { empezar?: unknown } | null;
-      expect(typeof estado?.empezar).toBe("number");
-      expect(Math.abs(Number(estado?.empezar) - Date.now())).toBeLessThan(1_000);
-    }
+    const estado = tocar(empezar) as { empezar?: unknown } | null;
+    expect(typeof estado?.empezar).toBe("number");
+    expect(Math.abs(Number(estado?.empezar) - Date.now())).toBeLessThan(1_000);
   });
 
-  it("TST-F5-076 con la sesión de hoy en curso, 'Retomar la sesión de hoy' y 'Seguir: retomar' no llevan el permiso", () => {
+  it("TST-F5-076 con la sesión de hoy en curso, 'Retomar la sesión de hoy' no lleva el permiso", () => {
     verPlan(datos({ sesionDeHoy: "en curso" }));
     const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
     expect(tocar(within(hoy).getByRole("link", { name: "Retomar la sesión de hoy" }))).toBeNull();
-    expect(tocar(screen.getByRole("link", { name: "Seguir: retomar la sesión de hoy" }))).toBeNull();
   });
 });

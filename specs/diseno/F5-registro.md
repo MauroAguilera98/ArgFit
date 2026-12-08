@@ -71,7 +71,8 @@ Cubre: REQ-F5-24
 
 Cubre: REQ-F5-26
 
-- El plan (`Plan.tsx`: "Empezar sesión" cuando la sesión de hoy no está en curso, y "Seguir: empezar a entrenar") navega a `/sesion` con el estado del historial `{ empezar: true }` (mismo mecanismo que `importada` en `rutasPlan.tsx`). "Retomar la sesión de hoy" no lo lleva.
+- El plan (`Plan.tsx`: "Empezar sesión" cuando la sesión de hoy no está en curso) navega a `/sesion` con el estado del historial `{ empezar: <hora del toque> }`, que vale solo si tiene 10 segundos o menos (cualquier otro valor se ignora y se borra) (mismo mecanismo que `importada` en `rutasPlan.tsx`). "Retomar la sesión de hoy" no lo lleva.
 - `SesionRuta` (`rutasSesion.tsx`) lee ese estado al montar y lo consume en el acto: reemplaza la entrada del historial por la misma dirección sin estado, así recargar o volver con atrás no lo encuentran. Lo guarda en un ref de un solo uso.
 - Al armar la vista: si el ref está activo, hay sesión hoy con al menos 1 ejercicio, no hay aviso de sesión cerrada sola y no es un rearmado por cambio de descarga, pasa directo a la vista `chequeo` (la de siempre: sin zonas declaradas `ChequeoZonas` empieza sola, como hoy tras "Empezar") y apaga el ref. En cualquier otro caso dibuja la previa de siempre y apaga el ref. Un día sin sesión en el plan sigue con su lista de días.
 - No cambia `empezarSesion`, `adaptarDia`, el chequeo ni lo que se guarda. Sin el estado, el comportamiento es idéntico al anterior.
+- En el camino directo, si la semana es de descarga y el chequeo se dibuja, la línea "Semana de descarga: la mitad de las series, con el mismo peso." de la previa va arriba del chequeo.
