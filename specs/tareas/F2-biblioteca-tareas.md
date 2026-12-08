@@ -1,12 +1,12 @@
 ---
-version: 0.6.0
+version: 0.7.0
 ---
 
 # F2 · Biblioteca (tareas)
 
 Estado: **aprobado por Mauro (2026-12-02, PR #11).** Deriva del diseño aprobado (`specs/diseno/`, Fase 3). Cada TASK dura un día o menos, cita sus REQ, TST y DES, y el test se escribe antes que el código. Crítico según `CLAUDE.md`. El orden de los lotes está en `specs/tareas/00-lotes.md`.
 
-Changelog: 0.6.0 (2026-12-07) TASK-F2-08: filtros plegados en "Más filtros" (REQ-F2-15), lote 60. 0.5.0 (2026-12-07) TASK-F2-07: precisiones de técnica en los pasos y errores de 30 fichas (revisión de contenido; siguen siendo borrador, PAR-45). 0.4.1 (2026-12-07) TASK-F2-06: biblioteca sin resultados (D79). 0.3.1 (2026-12-07) TASK-F2-05 suma `Sesion.tsx`: la marca también va en la alternativa del corte por dolor. 0.3.0 (2026-12-07) TASK-F2-05: marca de nivel en la alternativa (D76). 0.2.0 (2026-12-03) TASK-F2-04: máquina multiuso (D65) y "Aumento de peso". 0.1.1 (2026-12-02) OK de Mauro: TASK-F2-01, F2-02 y F2-03 suman los archivos de apoyo del lote 3. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.7.0 (2026-12-07) TASK-F2-10: textos y nombres del informe de contenido (D112), lote 72. 0.6.0 (2026-12-07) TASK-F2-08: filtros plegados en "Más filtros" (REQ-F2-15), lote 60. 0.5.0 (2026-12-07) TASK-F2-07: precisiones de técnica en los pasos y errores de 30 fichas (revisión de contenido; siguen siendo borrador, PAR-45). 0.4.1 (2026-12-07) TASK-F2-06: biblioteca sin resultados (D79). 0.3.1 (2026-12-07) TASK-F2-05 suma `Sesion.tsx`: la marca también va en la alternativa del corte por dolor. 0.3.0 (2026-12-07) TASK-F2-05: marca de nivel en la alternativa (D76). 0.2.0 (2026-12-03) TASK-F2-04: máquina multiuso (D65) y "Aumento de peso". 0.1.1 (2026-12-02) OK de Mauro: TASK-F2-01, F2-02 y F2-03 suman los archivos de apoyo del lote 3. 0.1.0 (2026-12-02) primer borrador.
 
 | ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |
 |---|---|---|---|---|---|---|---|---|
@@ -18,3 +18,4 @@ Changelog: 0.6.0 (2026-12-07) TASK-F2-08: filtros plegados en "Más filtros" (RE
 | TASK-F2-06 | Biblioteca sin resultados: mensajes, sugerencia, "Limpiar búsqueda" y biblioteca vacía | REQ-F2-12 | TST-F2-030, TST-F2-031 | DES-D4-19, DES-F2-02 | TASK-F2-02 | — | no | `src/features/biblioteca/Biblioteca.tsx`, `src/features/biblioteca/biblioteca.test.tsx`, `src/ui/tema.css` |
 | TASK-F2-07 | Precisiones de técnica en 35 textos (pasos y errores comunes) de 30 fichas, sin tocar "Cuándo parar", zonas, niveles ni alternativas. `[SUPUESTO]` textos borrador hasta la revisión profesional (PAR-45) | REQ-F2-01 | TST-F2-001 | DES-F2-01 | TASK-F2-01 | — | no | `src/catalogo/biblioteca.ts` |
 | TASK-F2-08 | Filtros de patrón, músculo, equipo y zona plegados detrás de "Más filtros", con la cuenta de activos | REQ-F2-15 | TST-F2-038, TST-F2-039 | DES-F2-05 | TASK-D4-16 | — | no | `src/features/biblioteca/Biblioteca.tsx`, `src/features/biblioteca/biblioteca.test.tsx`, `src/ui/tema.css` |
+| TASK-F2-10 | Textos que quedaban del informe de contenido (EJ-001, EJ-006, EJ-081, EJ-151) y nombres de EJ-102, EJ-127 y EJ-153 según lo que describen; ids sin cambio (REQ-F2-09). `[SUPUESTO]` borrador hasta la revisión profesional (PAR-45) | REQ-F2-01 | TST-F2-001 | DES-F2-01 | TASK-F2-07 | — | no | `src/catalogo/biblioteca.ts`, `src/catalogo/ilustraciones.ts` |

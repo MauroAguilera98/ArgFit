@@ -6,6 +6,8 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-08: lote 72 (D112): textos que quedaban del informe (EJ-001 respiración y profundidad, EJ-006 suma rodillas hacia adentro y conserva el límite de 90°, EJ-081, EJ-151 sostén de 5 s), nombres de EJ-102, 127 y 153, y orden de candidatos (goblet antes que prensa; flexiones antes que banda). `[SUPUESTO]` profundidad de la sentadilla trasera.
+
 - 2026-12-08: TASK-F4-17 (lote 70, D110, REQ-F4-27, DES-F4-08), **para revisar** (crítica): en "Crear rutina", el botón "Armar al azar" llena el creador con una rutina de los días por semana del perfil, con el mismo armador por huecos de las plantillas (mismos filtros de equipo, nivel, zonas declaradas y dolor) y otro orden de candidatos (`rutinaAlAzar` en `src/domain/rutinaAlAzar.ts`, `opciones.orden` en `armarSesion`). Nada se guarda hasta "Guardar rutina". Doble revisión crítica en dos rondas. `[SUPUESTO]` para Mauro en §2.
 - 2026-12-07: TASK-F1-07 y TASK-F5-13 (lote 69, D109, críticas, **para revisar**): series de aproximación. Casilla opcional en la pregunta del nivel para intermedios y avanzados, fila en las preferencias del perfil (`perfil.seriesAproximacion`, opcional, validado al importar) y apartado informativo en la sesión antes de la primera serie de trabajo del primer ejercicio en kg de cada patrón. `[SUPUESTO]` para Mauro: PAR-75 (8 reps al 50 % y 4 al 75 %), dónde va la casilla, en qué ejercicios se proponen y que no se propongan tras un corte por dolor.
 

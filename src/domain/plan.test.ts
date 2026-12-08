@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · TASK-F4-19
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
 import { DIAS, type IdDia, TIPOS } from "../catalogo/plantillas";
@@ -289,5 +289,21 @@ describe("armarSesion con `orden` (DES-F4-08)", () => {
       });
     expect(vistos.length).toBeGreaterThan(0);
     for (const id of vistos) expect(proponible(ficha(id), perfilLumbar, [bloqueado])).toBe(true);
+  });
+});
+
+describe("orden de candidatos de la revisión de contenido (D112)", () => {
+  it("TST-F4-001 un principiante de gimnasio aprende la sentadilla goblet antes que la prensa", () => {
+    const s = armarSesion("CC_U", perfilPlan({ experiencia: "principiante" }), []);
+    const ids = s.ejercicios.map((e) => e.ejercicioId);
+    expect(ids).toContain("EJ-003");
+    expect(ids).not.toContain("EJ-006");
+  });
+
+  it("TST-F4-001 en casa sin barra ni máquinas, el empuje horizontal propone flexiones antes que la banda", () => {
+    const s = armarSesion("CC_U", perfilPlan({ experiencia: "principiante", lugar: "casa", equipo: ["bandas"] }), []);
+    const ids = s.ejercicios.map((e) => e.ejercicioId);
+    expect(ids).toContain("EJ-038");
+    expect(ids).not.toContain("EJ-031");
   });
 });

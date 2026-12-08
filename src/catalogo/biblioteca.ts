@@ -1,4 +1,4 @@
-// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01
+// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-10
 // [SUPUESTO] textos borrador: revisión profesional antes del lanzamiento (PAR-45)
 // La biblioteca de 162 ejercicios como datos tipados (DES-F2-01). Tabla de la spec (D14); textos propios, generales y
 // prudentes: no son indicación médica. Las alternativas por zona son las de PAR-43 (aprobado por Mauro), en su orden, y después el resto del mismo patrón.
@@ -28,7 +28,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     },
     pasos: [
       "Apoyá la barra sobre la espalda alta y sacala del soporte con los pies al ancho de los hombros",
-      "Bajá llevando la cadera atrás y las rodillas hacia los pies, con el pecho firme",
+      "Tomá aire, apretá el abdomen y bajá llevando la cadera atrás y las rodillas hacia los pies, hasta donde mantengas la espalda neutra y los talones apoyados (como referencia, la cadera a la altura de las rodillas)",
       "Subí empujando el piso con todo el pie",
     ],
     errores: ["Dejar que las rodillas se vayan hacia adentro", "Redondear la espalda al bajar"],
@@ -145,7 +145,11 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       "Bajá controlando hasta que la rodilla llegue a unos 90°",
       "Empujá la plataforma sin trabar las rodillas arriba",
     ],
-    errores: ["Despegar la cadera del asiento al bajar", "Bajar más de 90° con la espalda baja despegada"],
+    errores: [
+      "Despegar la cadera del asiento al bajar",
+      "Bajar más de 90° con la espalda baja despegada",
+      "Dejar que las rodillas se vayan hacia adentro",
+    ],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
@@ -1835,7 +1839,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       "Da un paso adelante hasta sentir un estiramiento suave en el pecho",
       "Respirá hondo y soltá",
     ],
-    errores: ["Forzar hasta sentir dolor", "Arquear la zona lumbar"],
+    errores: ["Dejar que el hombro se vaya hacia adelante", "Arquear la zona lumbar"],
     cuandoParar:
       "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
@@ -2281,7 +2285,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
   },
   {
     id: "EJ-102",
-    nombre: "Extensión torácica en cuadrupedia con mano en la nuca",
+    nombre: "Rotación torácica en cuadrupedia con mano en la nuca",
     tipo: "movilidad",
     patron: "columna torácica",
     musculos: ["columna torácica"],
@@ -2823,7 +2827,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
   },
   {
     id: "EJ-127",
-    nombre: "Estocada de caballero alternada",
+    nombre: "Estocada lateral alternada sin peso",
     tipo: "movilidad",
     patron: "cadera",
     musculos: ["cadera", "aductores"],
@@ -3367,7 +3371,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     pasos: [
       "Sentate o parate con la mirada al frente",
       "Deslizá la cabeza hacia atrás en línea recta, sin bajar la mirada",
-      "Volvé a la posición inicial",
+      "Sostené unos 5 segundos sin apretar y volvé",
     ],
     errores: ["Inclinar la cabeza hacia abajo", "Tirar con el cuello"],
     cuandoParar:
@@ -3397,7 +3401,7 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
   },
   {
     id: "EJ-153",
-    nombre: "Blackburn alternado boca abajo",
+    nombre: "Brazo y pierna contraria boca abajo",
     tipo: "postura",
     patron: "postura",
     musculos: ["espalda alta", "glúteos"],
