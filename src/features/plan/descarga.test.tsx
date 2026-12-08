@@ -1,10 +1,11 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { aceptar } from "../../domain/recomendaciones";
 import type { Plan as PlanGuardado, VersionRutina } from "../../domain/tipos";
+import { Descarga, TEXTO_CONFIRMAR_EMPEZAR } from "./Descarga";
 import { type DatosPlan, Plan, type ServiciosPlan } from "./Plan";
 
 afterEach(cleanup);
@@ -83,5 +84,68 @@ describe("sesión de hoy en el plan durante la descarga (PAR-78)", () => {
       <Plan datos={d} servicios={servicios()} alAceptarNueva={(r, p, s) => aceptar(r, p, d.perfil, d.bloqueados, s)} />,
     );
     expect(seriesDeHoy().map((x) => x?.[0])).toEqual(["3", "4"]);
+  });
+});
+
+describe("empezar la descarga con una sesión de fuerza en la semana (REQ-F6-17, D121)", () => {
+  const tarjeta = (puedeCancelar: boolean, alEmpezar = vi.fn().mockResolvedValue(undefined)) => {
+    render(
+      <Descarga
+        enCurso={false}
+        ofrecida={false}
+        puedeCancelar={puedeCancelar}
+        lugar="semana"
+        alEmpezar={alEmpezar}
+        alCancelar={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+    return alEmpezar;
+  };
+  const empezar = () => screen.getByRole("button", { name: "Empezar la semana de descarga" });
+
+  it("TST-F6-065 con una sesión de fuerza en la semana pide confirmar, dice que no se va a poder cancelar y sin confirmar no empieza", () => {
+    const alEmpezar = tarjeta(false);
+    fireEvent.click(empezar());
+    const aviso = screen.getByRole("alertdialog");
+    expect(aviso).toHaveAccessibleName(TEXTO_CONFIRMAR_EMPEZAR);
+    expect(aviso).toHaveTextContent(/esta semana ya no se va a poder cancelar/);
+    expect(within(aviso).getByRole("button", { name: "Empezar igual" })).toHaveFocus();
+    expect(alEmpezar).not.toHaveBeenCalled();
+    // "No" cierra el aviso sin empezar y el foco vuelve al botón.
+    fireEvent.click(within(aviso).getByRole("button", { name: "No, seguir sin descarga" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(empezar()).toHaveFocus();
+    // Escape también cierra sin empezar.
+    fireEvent.click(empezar());
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(empezar()).toHaveFocus();
+    expect(alEmpezar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F6-065 confirmando, la empieza una sola vez", async () => {
+    const alEmpezar = tarjeta(false);
+    fireEvent.click(empezar());
+    const confirmar = screen.getByRole("button", { name: "Empezar igual" });
+    fireEvent.click(confirmar);
+    fireEvent.click(confirmar);
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(alEmpezar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F6-065 si falla el guardado, el aviso sigue abierto con el error para reintentar", async () => {
+    const alEmpezar = tarjeta(false, vi.fn().mockRejectedValue(new Error("x")));
+    fireEvent.click(empezar());
+    fireEvent.click(screen.getByRole("button", { name: "Empezar igual" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo guardar");
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(alEmpezar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F6-065 sin sesión de fuerza en la semana, un solo toque la empieza sin pedir confirmación", () => {
+    const alEmpezar = tarjeta(true);
+    fireEvent.click(empezar());
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(alEmpezar).toHaveBeenCalledTimes(1);
   });
 });

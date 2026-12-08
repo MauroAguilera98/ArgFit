@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13
+// REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TASK-D3-14
 // Semana de descarga opcional (DES-D3-09, PAR-78). Funciones puras: la hora entra como argumento.
 // La descarga se guarda como el lunes (día lógico) de la semana en que se declaró, en `meta.descargas`.
 import { enPausa, inicioDeDia, sesionHecha } from "./semana";
@@ -8,9 +8,8 @@ import type { DiaLogico, EjercicioDeRutina, Instante, Pausa, Serie, Sesion } fro
 /** PAR-78: semanas cerradas seguidas con fuerza para ofrecer la descarga. `[SUPUESTO]` 6. */
 export const SEMANAS_PARA_DESCARGA = 6;
 
-/** Para qué sirve, en una frase (REQ-F6-17). Sin indicación médica: describe lo que cambia y para qué. */
-export const TEXTO_PARA_QUE_SIRVE =
-  "Una semana con la mitad de las series y el mismo peso ayuda a recuperarte sin perder fuerza.";
+/** Para qué sirve, en una frase (REQ-F6-17, D121). Sin indicación médica: describe lo que cambia y para qué. */
+export const TEXTO_PARA_QUE_SIRVE = "Una semana con menos series para que el cuerpo descanse; la carga sigue igual.";
 
 /** El lunes de la semana de un día lógico (la semana abre el lunes 04:00, PAR-55). */
 export const lunesDe = (dia: DiaLogico): DiaLogico => semanaDe(inicioDeDia(dia));

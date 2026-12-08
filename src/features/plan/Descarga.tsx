@@ -1,7 +1,7 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14
 // Semana de descarga (DES-D3-09): la tarjeta del plan que la propone y la sección de "Semana y pausas" que la empieza o la
 // cancela a mano. Solo pide y muestra: la regla de cuándo se ofrece es `ofrecerDescarga` y la escritura es de `data/`.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TEXTO_PARA_QUE_SIRVE } from "../../domain/descarga";
 import { boton } from "../estilos";
 
@@ -23,11 +23,29 @@ type Props = EstadoDescarga & {
 
 const MOTIVO_GENERICO = "No se pudo guardar. Probá de nuevo.";
 
+/** D121: con una sesión de fuerza en la semana, empezar la descarga ya no tiene vuelta atrás. */
+export const TEXTO_CONFIRMAR_EMPEZAR =
+  "Ya entrenaste fuerza esta semana: si empezás la descarga, esta semana ya no se va a poder cancelar.";
+
 export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, alCancelar }: Props) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const freno = useRef(false);
+  // D121: con una sesión de fuerza en la semana (la condición que impide cancelar) "Empezar" pide confirmar antes.
+  const [confirmando, setConfirmando] = useState(false);
+  const botonConfirmar = useRef<HTMLButtonElement>(null);
+  const botonEmpezar = useRef<HTMLButtonElement>(null);
+  const volverAEmpezar = useRef(false);
+  useEffect(() => {
+    if (confirmando) botonConfirmar.current?.focus();
+    else if (volverAEmpezar.current) {
+      // Al cerrar el aviso sin confirmar, el foco vuelve a "Empezar la semana de descarga".
+      volverAEmpezar.current = false;
+      botonEmpezar.current?.focus();
+    }
+  }, [confirmando]);
   if (lugar === "plan" && !enCurso && !ofrecida) return null;
+  const pideConfirmar = !puedeCancelar;
 
   async function hacer(accion: () => Promise<void>) {
     if (freno.current) return; // un doble toque no escribe dos veces
@@ -45,7 +63,15 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
     }
   }
 
+  function cerrarAviso() {
+    if (freno.current) return; // con el guardado en curso el aviso no se cierra
+    volverAEmpezar.current = true;
+    setError(null);
+    setConfirmando(false);
+  }
+
   const idTitulo = `titulo-descarga-${lugar}`;
+  const idAviso = `aviso-descarga-${lugar}`;
   return (
     <section aria-labelledby={idTitulo} className="tarjeta descarga-tarjeta">
       <h2 id={idTitulo}>{enCurso ? "Estás en semana de descarga" : "Semana de descarga"}</h2>
@@ -66,15 +92,50 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
           {ofrecida && <p>Llevás varias semanas seguidas entrenando fuerza. Es opcional.</p>}
           <p>{TEXTO_PARA_QUE_SIRVE}</p>
           {!ofrecida && <p>Podés empezarla cuando quieras, solo en la semana actual.</p>}
-          <button
-            type="button"
-            className="primario"
-            style={boton}
-            disabled={ocupado}
-            onClick={() => void hacer(alEmpezar)}
-          >
-            Empezar la semana de descarga
-          </button>
+          {confirmando ? (
+            <div
+              role="alertdialog"
+              aria-labelledby={idAviso}
+              aria-busy={ocupado}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  cerrarAviso();
+                }
+              }}
+            >
+              <p id={idAviso}>{TEXTO_CONFIRMAR_EMPEZAR}</p>
+              <button
+                ref={botonConfirmar}
+                type="button"
+                className="primario"
+                style={boton}
+                disabled={ocupado}
+                onClick={() =>
+                  void hacer(async () => {
+                    await alEmpezar();
+                    setConfirmando(false);
+                  })
+                }
+              >
+                Empezar igual
+              </button>{" "}
+              <button type="button" style={boton} disabled={ocupado} onClick={cerrarAviso}>
+                No, seguir sin descarga
+              </button>
+            </div>
+          ) : (
+            <button
+              ref={botonEmpezar}
+              type="button"
+              className="primario"
+              style={boton}
+              disabled={ocupado}
+              onClick={() => (pideConfirmar ? setConfirmando(true) : void hacer(alEmpezar))}
+            >
+              Empezar la semana de descarga
+            </button>
+          )}
         </>
       )}
       {error !== null && <p role="alert">{error}</p>}

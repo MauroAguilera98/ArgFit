@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13
+// REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TST-F6-064 · TASK-D3-13 · TASK-D3-14
 import { describe, expect, it } from "vitest";
 import {
   descargasDe,
@@ -457,6 +457,75 @@ describe("semana de descarga: ejercicio sin kg (REQ-F6-17, DES-D3-09)", () => {
     const r = sugerirCarga(flex, juntar(mala, desc), contexto(), AHORA);
     expect(r.datos.bajadas.some((b) => b.regla === "bajada-mala-sesion")).toBe(false);
     expect(r.repsMax).toBe(10);
+  });
+});
+
+describe("semana de descarga: dos malas sesiones con una descarga en el medio (REQ-F6-17, D121)", () => {
+  it("TST-F6-064 mala normal, descarga y mala normal bajan la carga: la descarga se saltea", () => {
+    const mala1 = registrar("mala1", local(2026, 11, 23, 18), series(3, 80, 4));
+    const desc = registrar("desc", local(2026, 11, 25, 18), series(2, 80, 8), { planificadas: 2, descarga: true });
+    const mala2 = registrar("mala2", local(2026, 11, 30, 18), series(3, 80, 4));
+    const r = sugerirCarga(ejercicio, juntar(mala1, desc, mala2), contexto(), AHORA);
+    expect(r.regla).toBe("bajada-mala-sesion");
+    expect(r.carga).toBeLessThan(8000);
+    // Igual que sin la descarga en el medio.
+    expect(r.carga).toBe(sugerirCarga(ejercicio, juntar(mala1, mala2), contexto(), AHORA).carga);
+    // Con una sola mala normal (antes una buena) no baja: la descarga no cuenta como mala.
+    const buena = registrar("mala1", local(2026, 11, 23, 18), series(3, 80, 8));
+    const unaSola = sugerirCarga(ejercicio, juntar(buena, desc, mala2), contexto(), AHORA);
+    expect(unaSola.datos.bajadas.some((b) => b.regla === "bajada-mala-sesion")).toBe(false);
+    expect(unaSola.carga).toBe(8000);
+  });
+
+  it("TST-F6-064 mala, mala y la descarga hecha con la carga ya bajada: la siguiente no baja otra vez", () => {
+    const mala1 = registrar("mala1", local(2026, 11, 18, 18), series(3, 80, 4));
+    const mala2 = registrar("mala2", local(2026, 11, 23, 18), series(3, 80, 4));
+    const alEmpezarHora = local(2026, 11, 25, 18);
+    const enCurso = registrar("desc", alEmpezarHora, [], { estado: "en curso", planificadas: 2, descarga: true });
+    const alEmpezar = sugerirCarga(ejercicio, juntar(mala1, mala2, enCurso), contexto(), alEmpezarHora);
+    expect(alEmpezar.regla).toBe("bajada-mala-sesion");
+    const bajada = alEmpezar.carga ?? 0;
+    expect(bajada).toBeLessThan(8000);
+    // La última es la de descarga: las dos normales de antes siguen siendo malas, pero la bajada no se repite.
+    const desc = registrar("desc", alEmpezarHora, series(2, bajada / 100, 4), { planificadas: 2, descarga: true });
+    const sigue = sugerirCarga(ejercicio, juntar(mala1, mala2, desc), contexto(), AHORA);
+    expect(sigue.carga).toBe(bajada);
+    expect(sigue.datos.base).toBe(bajada);
+    expect(sigue.datos.bajadas).toEqual([]);
+    expect(sigue.regla).not.toBe("bajada-mala-sesion");
+    // Otra mala normal después (ya con la carga bajada) baja como bajaría sin la descarga en el medio.
+    const mala3 = registrar("mala3", local(2026, 11, 30, 18), series(3, bajada / 100, 4));
+    const conDesc = sugerirCarga(ejercicio, juntar(mala1, mala2, desc, mala3), contexto(), AHORA);
+    const sinDesc = sugerirCarga(ejercicio, juntar(mala1, mala2, mala3), contexto(), AHORA);
+    expect(conDesc.regla).toBe("bajada-mala-sesion");
+    expect(conDesc.carga).toBe(sinDesc.carga);
+  });
+
+  it("TST-F6-064 la referencia semanal (D28) también saltea la descarga: la semana sigue acotada a la carga bajada", () => {
+    const mala1 = registrar("mala1", local(2026, 11, 18, 18), series(3, 80, 4));
+    const desc = registrar("desc", local(2026, 11, 20, 18), series(2, 80, 8), { planificadas: 2, descarga: true });
+    const mala2 = registrar("mala2", local(2026, 11, 25, 18), series(3, 80, 4));
+    const lunesHora = local(2026, 11, 30, 18);
+    const alVolver = sugerirCarga(ejercicio, juntar(mala1, desc, mala2), contexto(), lunesHora);
+    expect(alVolver.regla).toBe("bajada-mala-sesion");
+    const bajada = alVolver.carga ?? 0;
+    // El lunes hizo la sesión con la carga bajada; el miércoles la referencia es esa carga, no la de antes (80 kg).
+    const lunes = registrar("lunes", lunesHora, series(3, bajada / 100, 8));
+    const r = sugerirCarga(ejercicio, juntar(mala1, desc, mala2, lunes), contexto(), AHORA);
+    expect(r.datos.referencia).toBe(bajada);
+  });
+
+  it("TST-F6-064 mala, mala y la descarga ya bajada antes del lunes: la referencia semanal es la carga de la descarga, sin otra bajada", () => {
+    const mala1 = registrar("mala1", local(2026, 11, 18, 18), series(3, 80, 4));
+    const mala2 = registrar("mala2", local(2026, 11, 23, 18), series(3, 80, 4));
+    const desc = registrar("desc", local(2026, 11, 25, 18), series(2, 70, 8), { planificadas: 2, descarga: true });
+    // El lunes siguiente, buena sesión con la carga de la descarga.
+    const lunes = registrar("lunes", local(2026, 11, 30, 18), series(3, 70, 8));
+    const r = sugerirCarga(ejercicio, juntar(mala1, mala2, desc, lunes), contexto(), local(2026, 12, 2, 18));
+    // La semana se mide desde 70 kg (lo que se sugirió el lunes), no desde una segunda bajada sobre la descarga.
+    expect(r.datos.referencia).toBe(7000);
+    expect(r.regla).not.toBe("tope-semanal");
+    expect(r.carga ?? 0).toBeGreaterThanOrEqual(7000);
   });
 });
 
