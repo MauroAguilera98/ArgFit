@@ -7,7 +7,7 @@
 // Arriba de Evolución (DES-F10-03): período, mapa de constancia de ese período, resumen y series por grupo muscular. Las
 // sesiones se ven tocando su día en el mapa (REQ-F10-10, pedido de Mauro: sin gráfico de sesiones por semana ni lista de
 // últimas sesiones aparte). Solo lee: las cuentas salen de `domain/evolucion.ts`. El período se recuerda por pestaña.
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   constancia,
   PERIODO_INICIAL,
@@ -22,7 +22,7 @@ import {
 } from "../../domain/evolucion";
 import type { EjercicioPropio, Pausa, Plan, Serie, Sesion, Unidad, VersionRutina } from "../../domain/tipos";
 import { lista } from "../estilos";
-import { Constancia } from "./Constancia";
+import { ConstanciaAncha } from "./Constancia";
 import { MapaCuerpo } from "./MapaCuerpo";
 
 export type DatosResumen = {
@@ -69,9 +69,13 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
     }),
     [sesiones, series, planes, pausas, p],
   );
-  // El mapa de constancia muestra las semanas del período elegido (REQ-F10-08).
-  const mapa = useMemo(
-    () => constancia(sesiones, ahoraEf, SEMANAS_DEL_PERIODO[id], pausas),
+  // El mapa de constancia ocupa todo el ancho y se mueve en el tiempo; el total y la raya de abajo son del período (REQ-F10-08).
+  const calcular = useCallback(
+    (semanas: number, atras: number) => constancia(sesiones, ahoraEf, semanas, pausas, atras),
+    [sesiones, ahoraEf, pausas],
+  );
+  const diasDelPeriodo = useMemo(
+    () => constancia(sesiones, ahoraEf, SEMANAS_DEL_PERIODO[id], pausas).diasEntrenados,
     [sesiones, ahoraEf, id, pausas],
   );
   const elegir = (nuevo: PeriodoId) => {
@@ -93,9 +97,11 @@ export function ResumenEvolucion({ datos }: { datos: DatosResumen }) {
         ))}
       </fieldset>
       {sesiones.some((x) => x.estado === "completa") && (
-        <Constancia
+        <ConstanciaAncha
           key={id}
-          datos={mapa}
+          calcular={calcular}
+          total={{ dias: diasDelPeriodo, semanas: SEMANAS_DEL_PERIODO[id] }}
+          desdePeriodo={p.desde}
           sesionesDelDia={(dia) => sesionesDelDia(sesiones, series, dia, versiones, unidad)}
           propios={datos.propios}
         />

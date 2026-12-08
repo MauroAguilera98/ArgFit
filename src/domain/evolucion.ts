@@ -451,21 +451,26 @@ export type SemanaConstancia = {
 };
 export type Constancia = { semanas: SemanaConstancia[]; diasEntrenados: number };
 
-/** Las semanas del mapa si no se pasa un período: las de "3 meses" (REQ-F10-08). */
+/** Las semanas del mapa si no se sabe cuántas entran en el ancho: las de "3 meses" (REQ-F10-08). */
 export const SEMANAS_CONSTANCIA = 13;
+/** Hasta dónde se puede ir hacia atrás en el mapa: 12 meses, contando la semana actual (REQ-F10-08). */
+export const SEMANAS_MAXIMAS_CONSTANCIA = 52;
 
 /**
- * Mapa de constancia (REQ-F10-11, DES-F10-04): las últimas `semanas` semanas de lunes a domingo, de la más vieja a la
- * actual, con lo que se entrenó cada día. Solo cuentan las sesiones completas; dos sesiones el mismo día son un día.
+ * Mapa de constancia (REQ-F10-11, DES-F10-04): `semanas` semanas de lunes a domingo, de la más vieja a la más nueva (la
+ * actual, o la de hace `atras` semanas), con lo que se entrenó cada día. Solo cuentan las sesiones completas; dos sesiones el mismo día son un día.
  */
 export function constancia(
   sesiones: readonly Sesion[],
   ahoraEf: number,
   semanas = SEMANAS_CONSTANCIA,
   pausas: readonly Pausa[] = [],
+  atras = 0,
 ): Constancia {
   const hoy = diaLogico(ahoraEf);
-  const lunesActual = semanaDe(ahoraEf);
+  // `atras` corre el mapa hacia el pasado: la última columna es la semana de hace `atras` semanas (REQ-F10-08).
+  const corrimiento = Number.isFinite(atras) ? Math.max(0, Math.floor(atras)) : 0;
+  const lunesActual = sumarDias(semanaDe(ahoraEf), -7 * corrimiento);
   const cantidad = Number.isFinite(semanas) ? Math.max(1, Math.floor(semanas)) : SEMANAS_CONSTANCIA;
   const porDia = new Map<DiaLogico, "fuerza" | "movilidad">();
   const cuantas = new Map<DiaLogico, number>();

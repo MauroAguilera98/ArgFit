@@ -156,23 +156,28 @@ describe("período y resumen (REQ-F10-07)", () => {
   });
 });
 
-describe("constancia según el período (REQ-F10-08)", () => {
+describe("constancia a todo el ancho, con el período marcado (REQ-F10-08)", () => {
+  const total = (c: HTMLElement) => c.querySelector(".constancia-total");
+  const rayaDelPeriodo = (c: HTMLElement) => c.querySelector(".constancia-periodo");
+  const anchoDeRaya = (c: HTMLElement) => Number(rayaDelPeriodo(c)?.getAttribute("width"));
   const columnas = (c: HTMLElement) =>
     new Set([...c.querySelectorAll(".constancia-dia")].map((d) => d.getAttribute("x")));
-  const total = (c: HTMLElement) => c.querySelector(".constancia-total");
 
-  it("TST-F10-015 el mapa muestra 4 semanas con Mes, 13 con 3 meses y 1 con Semana, y no hay gráfico de sesiones por semana", () => {
+  it("TST-F10-015 el mapa no se achica con el período: el total y la raya de abajo son del período, y no hay gráfico aparte", () => {
     const { container } = ver(base(nueveSesiones()));
-    expect(columnas(container).size).toBe(4);
+    // Sin medir el ancho (jsdom) se ven 13 semanas; con cualquier período el mapa es el mismo.
+    expect(columnas(container).size).toBe(13);
     expect(total(container)).toHaveTextContent("9 días entrenados en las últimas 4 semanas");
+    const mes = anchoDeRaya(container);
     elegirPeriodo("3 meses");
     expect(columnas(container).size).toBe(13);
-    expect(container.querySelectorAll(".constancia-dia")).toHaveLength(91);
     expect(total(container)).toHaveTextContent("9 días entrenados en las últimas 13 semanas");
+    expect(anchoDeRaya(container)).toBeGreaterThan(mes);
     elegirPeriodo("Semana");
-    expect(columnas(container).size).toBe(1);
-    expect(container.querySelectorAll(".constancia-dia")).toHaveLength(7);
+    expect(columnas(container).size).toBe(13);
     expect(total(container)).toHaveTextContent("0 días entrenados en esta semana");
+    expect(anchoDeRaya(container)).toBeLessThan(mes);
+    expect(container.querySelector('.constancia-leyenda li[data-tipo="periodo"]')).toHaveTextContent("período elegido");
     // Sin el gráfico de barras ni su tabla (pedido de Mauro): el mapa ya lo dice.
     expect(screen.queryByText(/Sesiones por (semana|día)/)).toBeNull();
     expect(screen.queryByRole("table", { name: /Sesiones por/ })).toBeNull();
@@ -182,7 +187,28 @@ describe("constancia según el período (REQ-F10-08)", () => {
     expect(botones.compareDocumentPosition(mapa) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("TST-F10-016 una semana en pausa del período queda marcada y con Semana las sesiones de antes no se pintan ni cuentan", () => {
+  it("TST-F10-015 con las flechas se va hacia atrás y se vuelve a hoy; una sesión vieja se puede abrir", () => {
+    const vieja = sesion("vieja", "2026-06-02");
+    const { container } = ver(base({ sesiones: [vieja, sesion("hoy", LUNES)], series: [] }));
+    const antes = screen.getByRole("button", { name: "Semanas anteriores" });
+    const despues = screen.getByRole("button", { name: "Semanas siguientes" });
+    expect(despues).toBeDisabled();
+    expect(container.querySelector(".constancia-rango")).toHaveTextContent("7 sep – 6 dic");
+    expect(screen.queryByRole("button", { name: /2 jun/ })).toBeNull();
+    fireEvent.click(antes);
+    expect(container.querySelector(".constancia-rango")).toHaveTextContent("15 jun – 13 sep");
+    fireEvent.click(antes);
+    fireEvent.click(screen.getByRole("button", { name: /^martes 2 jun: 1 sesión$/ }));
+    expect(screen.getByRole("region", { name: "Sesiones del martes 2 jun" })).toBeInTheDocument();
+    // El total no cambia al moverse: es del período elegido.
+    expect(total(container)).toHaveTextContent("1 día entrenado en las últimas 4 semanas");
+    fireEvent.click(despues);
+    fireEvent.click(despues);
+    expect(despues).toBeDisabled();
+    expect(container.querySelector(".constancia-rango")).toHaveTextContent("7 sep – 6 dic");
+  });
+
+  it("TST-F10-016 no se puede ir más de 12 meses atrás: la flecha se apaga y dice por qué; la pausa sigue marcada", () => {
     const pausa: Pausa = {
       id: "p",
       semanaDesde: "2026-11-16",
@@ -191,15 +217,19 @@ describe("constancia según el período (REQ-F10-08)", () => {
       terminoAntes: false,
     };
     const { container } = ver(base({ ...nueveSesiones(), pausas: [pausa] }));
-    const franjas = () =>
-      [...container.querySelectorAll(".constancia-pausa")].map((f) => f.getAttribute("data-semana"));
-    expect(franjas()).toEqual(["2026-11-16"]);
-    elegirPeriodo("Semana");
-    expect(franjas()).toEqual([]);
-    expect(container.querySelectorAll('.constancia-dia[data-tipo="fuerza"]')).toHaveLength(0);
-    expect(container.querySelector(".constancia-toque")).toBeNull();
-    // Ningún cero en rojo: el período sin sesiones lo dice en texto.
-    expect(screen.getByText(/No hay sesiones en este período/)).toBeInTheDocument();
+    expect([...container.querySelectorAll(".constancia-pausa")].map((f) => f.getAttribute("data-semana"))).toEqual([
+      "2026-11-16",
+    ]);
+    expect(screen.queryByText("Se puede ver hasta 12 meses atrás.")).toBeNull();
+    const antes = screen.getByRole("button", { name: "Semanas anteriores" });
+    for (let i = 0; i < 10; i++) if (!(antes as HTMLButtonElement).disabled) fireEvent.click(antes);
+    expect(antes).toBeDisabled();
+    expect(screen.getByText("Se puede ver hasta 12 meses atrás.")).toBeInTheDocument();
+    // La primera semana que se ve es la de hace 51 semanas: 52 en total con la actual.
+    const dias = [...container.querySelectorAll(".constancia-dia")].map((d) => d.getAttribute("data-dia") as string);
+    expect(dias[0]).toBe(sumarDias(LUNES, -51 * 7));
+    // Fuera del período no hay raya ni cero en rojo.
+    expect(rayaDelPeriodo(container)).toBeNull();
   });
 });
 

@@ -1639,8 +1639,49 @@ summary.pista {
 .constancia-mapa {
   display: block;
   width: 100%;
-  max-width: 420px;
   height: auto;
+}
+
+/* Mapa a todo el ancho con flechas (REQ-F10-08): deslizar de costado mueve las semanas, el resto del gesto es scroll. */
+.constancia-marco {
+  touch-action: pan-y;
+}
+
+.constancia-navegar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-botones);
+  margin: 0 0 8px;
+}
+
+.constancia-navegar button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.constancia-rango {
+  flex: 1;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.constancia-limite {
+  margin: 0 0 8px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.constancia-periodo {
+  fill: var(--texto);
+}
+
+.constancia-leyenda li[data-tipo="periodo"]::before {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--texto);
 }
 
 .constancia-letra {
@@ -3425,7 +3466,6 @@ summary.desplegable.pista {
 /* Día de la constancia (DES-F10-07, REQ-F10-14): botones transparentes encima de los días con sesión completa. */
 .constancia-lienzo {
   position: relative;
-  max-width: 420px;
 }
 
 .constancia-toques {
