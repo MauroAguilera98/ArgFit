@@ -1,12 +1,12 @@
 ---
-version: 0.9.0
+version: 0.10.0
 ---
 
 # F10 · Evolución (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F10-evolucion.md`, PAR-21, PAR-24 y PAR-67. Gráficos en SVG propio, sin librería (D1, DES-D1-01). Lote 3 de la Fase 3.
 
-Changelog: 0.9.0 (2026-12-08) Pedido de Mauro: DES-F10-04 con el mapa a todo el ancho, flechas hasta 12 meses atrás y raya del período; DES-F10-07 con las sesiones cortadas marcadas (REQ-F10-08, REQ-F10-14). 0.8.0 (2026-12-08) Pedido de Mauro: DES-F10-03 sin gráfico de sesiones por semana ni historial reciente; DES-F10-04 con las semanas del período (REQ-F10-08 y REQ-F10-10). 0.7.0 (2026-12-08) D122: DES-F10-07, tocar un día del mapa de constancia (REQ-F10-14). 0.6.0 (2026-12-08) DES-F10-06: atributos plegables (REQ-F10-13). 0.5.0 (2026-12-07) DES-F10-05: mapa del cuerpo con lo trabajado (REQ-F10-12, reforma 3 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F10-04: mapa de constancia de 12 semanas (REQ-F10-11, reforma 7 de la propuesta de interfaz). 0.3.1 (2026-12-07) D80: series por grupo con el secundario a media serie. 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.10.0 (2026-12-08) Pedido de Mauro: DES-F10-07 con el detalle en tarjetas (REQ-F10-10). 0.9.0 (2026-12-08) Pedido de Mauro: DES-F10-04 con el mapa a todo el ancho, flechas hasta 12 meses atrás y raya del período; DES-F10-07 con las sesiones cortadas marcadas (REQ-F10-08, REQ-F10-14). 0.8.0 (2026-12-08) Pedido de Mauro: DES-F10-03 sin gráfico de sesiones por semana ni historial reciente; DES-F10-04 con las semanas del período (REQ-F10-08 y REQ-F10-10). 0.7.0 (2026-12-08) D122: DES-F10-07, tocar un día del mapa de constancia (REQ-F10-14). 0.6.0 (2026-12-08) DES-F10-06: atributos plegables (REQ-F10-13). 0.5.0 (2026-12-07) DES-F10-05: mapa del cuerpo con lo trabajado (REQ-F10-12, reforma 3 de la propuesta de interfaz). 0.4.0 (2026-12-07) DES-F10-04: mapa de constancia de 12 semanas (REQ-F10-11, reforma 7 de la propuesta de interfaz). 0.3.1 (2026-12-07) D80: series por grupo con el secundario a media serie. 0.3.0 (2026-12-03) D66: DES-F10-03 resumen, sesiones por semana, series por grupo e historial. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: ejercicios con solo series de más de 10 reps y estados vacíos. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F10-01 · Datos de cada gráfico
 
@@ -75,7 +75,7 @@ Cubre: REQ-F10-14
 
 - En `Constancia`, cada día con al menos una sesión completa es un `button` con `aria-pressed` y un `aria-label` con la fecha y la cantidad de sesiones; los demás siguen siendo celdas sin rol de botón. Cada celda tocable mide 24 px o más de lado, también en 360 px.
 - El día elegido vive en el estado de la pantalla (ninguno al entrar) y no se escribe en ningún lado.
-- Debajo del mapa se muestra el detalle de cada sesión completa o cortada de ese día con `DetalleSesion` (DES-F10-03); la cortada lleva "cortada" en su encabezado. Un día con una cortada (`cortadas` en `DiaConstancia`) lleva una raya en diagonal en `--atencion` y se puede tocar aunque no se pinte.
+- Debajo del mapa, el título del día con "✕" para cerrarlo y una tarjeta por sesión completa o cortada (`DetalleSesion`, DES-F10-03): borde izquierdo del color del tipo (ámbar si es cortada), etiquetas "Fuerza"/"Movilidad"/"Postura" y "Cortada", el nombre del día de la rutina en Barlow Condensed, duración y ejercicios en grande, y por ejercicio su nombre, "N series" y las series como fichas, con las iguales seguidas juntas (`agruparSeries`). Un día con una cortada (`cortadas` en `DiaConstancia`) lleva una raya en diagonal en `--atencion` y se puede tocar aunque no se pinte.
 
 ## Checklist
 

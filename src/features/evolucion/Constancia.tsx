@@ -17,7 +17,7 @@ import {
   textoSemanaConstancia,
 } from "../../domain/evolucion";
 import type { DiaLogico, EjercicioPropio } from "../../domain/tipos";
-import { DetalleSesion, duracionYEjercicios, TIPO_TEXTO } from "./DetalleSesion";
+import { DetalleSesion } from "./DetalleSesion";
 
 export const LADO = 20;
 export const PASO = 25;
@@ -232,17 +232,22 @@ export function Constancia({ datos, total, desdePeriodo, navegar, sesionesDelDia
           className="constancia-detalle"
           aria-label={`Sesiones del ${fechaDiaConstancia(elegido.dia, elegido.indice)}`}
         >
-          <h3>{fechaDiaConstancia(elegido.dia, elegido.indice)}</h3>
-          {delDia.map((s) => (
-            <article key={s.id} className="constancia-detalle-sesion">
-              <p className="constancia-detalle-cabeza">
-                <strong>{s.nombreDia ?? TIPO_TEXTO[s.tipo]}</strong>
-                {s.cortada && <span className="constancia-etiqueta-cortada"> · cortada</span>} ·{" "}
-                {duracionYEjercicios(s)}
-              </p>
-              <DetalleSesion sesion={s} propios={propios} />
-            </article>
-          ))}
+          <div className="constancia-detalle-titulo">
+            <h3>{fechaDiaConstancia(elegido.dia, elegido.indice)}</h3>
+            <button
+              type="button"
+              className="constancia-detalle-cerrar"
+              aria-label="Cerrar el día"
+              onClick={() => setElegido(null)}
+            >
+              ✕
+            </button>
+          </div>
+          <div className="constancia-detalle-sesiones">
+            {delDia.map((s) => (
+              <DetalleSesion key={s.id} sesion={s} propios={propios} />
+            ))}
+          </div>
         </section>
       )}
     </section>
