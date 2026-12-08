@@ -130,12 +130,12 @@ export const DECISIONES: readonly Decision[] = [
   },
   {
     titulo: "Zonas sensibles y modo estricto",
-    que: "Si declarás una zona sensible, la app evita los ejercicios que más la cargan, propone alternativas y usa topes a la mitad en los que quedan.",
+    que: "Si declarás una zona sensible, la app evita los ejercicios que más la cargan y propone alternativas. Si igual elegís hacer uno de esos, sube la carga con topes a la mitad y te pide más repeticiones en reserva.",
     porQue: "Una zona que ya molestó necesita más margen. La app no sabe por qué te molesta: solo es más cuidadosa.",
   },
   {
     titulo: "Bajar la carga después de una pausa o de sesiones malas",
-    que: "Después de dos semanas o más sin entrenar un movimiento, o de dos sesiones seguidas por debajo del rango, la app baja la carga y vuelve a subir.",
+    que: "Después de dos semanas o más sin hacer un ejercicio (más cuanto más largo fue el parón), o de dos sesiones seguidas por debajo del rango o sin repeticiones en reserva, la app baja la carga y vuelve a subir.",
     porQue:
       "La fuerza se pierde más despacio que la tolerancia de los tejidos. Volver con la carga de antes es una de las formas más comunes de lastimarse.",
   },
