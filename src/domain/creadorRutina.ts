@@ -1,3 +1,4 @@
+// REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TASK-F4-09
 // Creador de rutinas (DES-F4-07): divisiones de PAR-58, operaciones sobre los días, grupos musculares de cada día, resumen y
 // errores por campo. Todo puro y sobre copias: la UI no calcula reglas. Los ejercicios se suman, suben y sacan con las
@@ -20,7 +21,7 @@ const PIERNA: readonly Grupo[] = ["Cuádriceps", "Isquiotibiales", "Glúteos", "
 const EMPUJE: readonly Grupo[] = ["Pecho", "Hombros", "Tríceps"];
 const TIRON: readonly Grupo[] = ["Espalda", "Bíceps"];
 
-/** Las divisiones de PAR-58 y "En blanco" (1 día). Los grupos sugeridos no se guardan. */
+/** Las divisiones de PAR-58 y "Personalizado" (1 día; el id sigue siendo `en-blanco`). Los grupos sugeridos no se guardan. */
 export const DIVISIONES: readonly Division[] = [
   {
     id: "cuerpo-completo",
@@ -49,7 +50,7 @@ export const DIVISIONES: readonly Division[] = [
       { nombre: "Pierna", grupos: PIERNA },
     ],
   },
-  { id: "en-blanco", nombre: "En blanco", dias: [{ nombre: "Día 1", grupos: [] }] },
+  { id: "en-blanco", nombre: "Personalizado", dias: [{ nombre: "Día 1", grupos: [] }] },
 ];
 
 /** Los días de una división, con su nombre y sin ejercicios. */
