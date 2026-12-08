@@ -37,9 +37,9 @@ describe("la ficha de cada ejercicio (DES-F2-01)", () => {
     }
   });
 
-  it("TST-F2-001 los ejercicios nuevos de D117 llevan sus zonas de carga alta (elevación a una pierna: tobillo; flexiones en pica: hombro)", () => {
+  it("TST-F2-001 los ejercicios nuevos de D117 llevan sus zonas de carga alta (elevación a una pierna: tobillo; flexiones en pica: hombro, codo y muñeca)", () => {
     expect(ejercicioPorId("EJ-163")?.cargaAltaPara).toEqual(["tobillo"]);
-    expect(ejercicioPorId("EJ-165")?.cargaAltaPara).toEqual(["hombro"]);
+    expect(ejercicioPorId("EJ-165")?.cargaAltaPara).toEqual(["hombro", "codo", "muñeca"]);
     for (const id of ["EJ-164", "EJ-166", "EJ-167"]) expect(ejercicioPorId(id)?.cargaAltaPara).toEqual([]);
   });
 
@@ -302,7 +302,8 @@ describe("codo y muñeca como zonas separadas (REQ-F1-17, D113)", () => {
     const conCodo = BIBLIOTECA.filter((e) => e.cargaAltaPara.includes("codo"));
     const conMuneca = BIBLIOTECA.filter((e) => e.cargaAltaPara.includes("muñeca"));
     expect(conCodo.map((e) => e.id)).toEqual(conMuneca.map((e) => e.id));
-    expect(conCodo).toHaveLength(4);
+    // Las 4 de la zona combinada más las flexiones en pica (EJ-165, D117), que cargan codo y muñeca.
+    expect(conCodo).toHaveLength(5);
     for (const e of conCodo) {
       expect(e.alternativas.codo, e.id).toBeDefined();
       expect(e.alternativas.muñeca, e.id).toEqual(e.alternativas.codo);

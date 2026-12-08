@@ -3673,11 +3673,13 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     equipo: "peso corporal",
     lugar: "gimnasio y casa",
     nivel: "intermedio",
-    cargaAltaPara: ["hombro"],
+    cargaAltaPara: ["hombro", "codo", "muñeca"],
     paso: "reps",
     cargaMinima: 0,
     alternativas: {
       hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
+      codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
+      muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
     },
     pasos: [
       "Desde la posición de flexión, caminá con los pies hacia las manos",
