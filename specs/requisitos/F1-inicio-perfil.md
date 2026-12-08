@@ -1,12 +1,12 @@
 ---
-version: 0.19.0
+version: 0.20.0
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.19.0 (2026-12-08) Pedido de Mauro: REQ-F1-10, los accesos sueltos ("Ir a…", "Volver…") se ven como botón y no como enlace azul (TST-F1-075); "← Volver" en las subpantallas (TST-F1-076); una acción que hoy no se puede usar se ve apagada con su motivo (TST-F1-077); "Crear rutina" e "Importar rutina" en una fila (TST-F1-078). 0.18.0 (2026-12-08) D122 (Mauro: "Ok a las primeras dos"): REQ-F1-20, barra y discos en Preferencias (TST-F1-072 a 074). 0.17.0 (2026-12-08) Pedido de Mauro: REQ-F1-10 sin salidas que repiten la barra de pestañas al pie de una pantalla (TST-F1-071). 0.16.2 (2026-12-08) TST-F1-069 suma el paso a paso del aumento de peso de la ficha ("−", campo y "+" en una fila). 0.16.1 (2026-12-08) TST-F1-017 nombra la pregunta que sigue a los días con el orden nuevo (horario, D115); la regla de retomar no cambia `[SUPUESTO]`. 0.16.0 (2026-12-08) D113 a D115 (pedido de Mauro): REQ-F1-17 codo y muñeca separadas (TST-F1-058 a 061), REQ-F1-18 condiciones con la hiperlaxitud (TST-F1-062 a 066) y REQ-F1-19 horario de entrenamiento opcional (TST-F1-067, 068 y 070; el 069 es de REQ-F1-10); REQ-F1-05 pasa de 10 a 12 pantallas y de 30 a 33 toques `[SUPUESTO]` (TST-F1-013 y 046 con los números nuevos; REQ-F1-14 nombra los 33). 0.15.0 (2026-12-08) Pedido de Mauro ("dejá organizados los botones … a la misma distancia uno del otro"): REQ-F1-10 suma las filas de botones de una misma elección (TST-F1-069). 0.14.0 (2026-12-07) D109: REQ-F1-16, pregunta opcional de series de aproximación para intermedios y avanzados, editable en las preferencias (TST-F1-053 a 057). 0.13.0 (2026-12-07) D79: REQ-F1-12 suma un índice de puntos en Términos y privacidad (TST-F1-051 y 052); el texto aprobado no cambia. 0.12.0 (2026-12-07) Integra REQ-F1-15 de main con D74. main 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.11.0 (2026-12-07) D74: tope de REQ-F1-05 y TST-F1-013 de 25 a 30 toques (con elegir y Continuar el camino más corto da 29; lo eligió Mauro, opción a). 0.10.0 (2026-12-07) D74: cuestionario con barra de progreso, tarjetas, "Atrás" y "Continuar" (REQ-F1-05 y 14, TST-F1-046 y 042; TST-F1-035 reescrito por pedido de Mauro), aviso sin botones de exportar y borrar y con enlace a Mis datos (REQ-F1-01, TST-F1-048 y 044) y aptitud con tarjetas Sí/No (REQ-F1-03, TST-F1-050). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.20.0 (2026-12-08) Pedido de Mauro ("Por que cuando apreto en la barra de abajo en tu plan, biblioteca o demas aparece un recuadro azul en los titulos"): REQ-F1-15, el título que recibe el foco al cambiar de pantalla no muestra el recuadro de foco (TST-F1-079 y 080); REQ-F1-10, tarjetas separadas y el número de semanas centrado ("El cartel de 'estas en semana de descarga' en 'mi plan' esta muy pegado al de 'esta semana'", "El numero para aumar o restar semanas debe estar centrado"; TST-F1-081 y 082). 0.19.0 (2026-12-08) Pedido de Mauro: REQ-F1-10, los accesos sueltos ("Ir a…", "Volver…") se ven como botón y no como enlace azul (TST-F1-075); "← Volver" en las subpantallas (TST-F1-076); una acción que hoy no se puede usar se ve apagada con su motivo (TST-F1-077); "Crear rutina" e "Importar rutina" en una fila (TST-F1-078). 0.18.0 (2026-12-08) D122 (Mauro: "Ok a las primeras dos"): REQ-F1-20, barra y discos en Preferencias (TST-F1-072 a 074). 0.17.0 (2026-12-08) Pedido de Mauro: REQ-F1-10 sin salidas que repiten la barra de pestañas al pie de una pantalla (TST-F1-071). 0.16.2 (2026-12-08) TST-F1-069 suma el paso a paso del aumento de peso de la ficha ("−", campo y "+" en una fila). 0.16.1 (2026-12-08) TST-F1-017 nombra la pregunta que sigue a los días con el orden nuevo (horario, D115); la regla de retomar no cambia `[SUPUESTO]`. 0.16.0 (2026-12-08) D113 a D115 (pedido de Mauro): REQ-F1-17 codo y muñeca separadas (TST-F1-058 a 061), REQ-F1-18 condiciones con la hiperlaxitud (TST-F1-062 a 066) y REQ-F1-19 horario de entrenamiento opcional (TST-F1-067, 068 y 070; el 069 es de REQ-F1-10); REQ-F1-05 pasa de 10 a 12 pantallas y de 30 a 33 toques `[SUPUESTO]` (TST-F1-013 y 046 con los números nuevos; REQ-F1-14 nombra los 33). 0.15.0 (2026-12-08) Pedido de Mauro ("dejá organizados los botones … a la misma distancia uno del otro"): REQ-F1-10 suma las filas de botones de una misma elección (TST-F1-069). 0.14.0 (2026-12-07) D109: REQ-F1-16, pregunta opcional de series de aproximación para intermedios y avanzados, editable en las preferencias (TST-F1-053 a 057). 0.13.0 (2026-12-07) D79: REQ-F1-12 suma un índice de puntos en Términos y privacidad (TST-F1-051 y 052); el texto aprobado no cambia. 0.12.0 (2026-12-07) Integra REQ-F1-15 de main con D74. main 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.11.0 (2026-12-07) D74: tope de REQ-F1-05 y TST-F1-013 de 25 a 30 toques (con elegir y Continuar el camino más corto da 29; lo eligió Mauro, opción a). 0.10.0 (2026-12-07) D74: cuestionario con barra de progreso, tarjetas, "Atrás" y "Continuar" (REQ-F1-05 y 14, TST-F1-046 y 042; TST-F1-035 reescrito por pedido de Mauro), aviso sin botones de exportar y borrar y con enlace a Mis datos (REQ-F1-01, TST-F1-048 y 044) y aptitud con tarjetas Sí/No (REQ-F1-03, TST-F1-050). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -281,6 +281,8 @@ LAS filas de botones de una misma elección (qué gráfico ver en Evolución, el
 
 UNA pantalla con la barra de pestañas a la vista NO DEBE terminar con un enlace que repita una pestaña ("Volver al plan", "Volver al inicio"); las ventanas emergentes, que tapan la barra, y la pantalla de una dirección que no existe sí llevan su salida (pedido de Mauro, 2026-12-08). UN acceso suelto, en su propio renglón, DEBE verse como botón y no como enlace azul; los enlaces dentro de una frase siguen como enlaces. NINGÚN acceso DEBE llevar a una pestaña de la barra ("Ir al plan"). LAS subpantallas que se abren desde otra (ficha de un ejercicio, ejercicio propio nuevo, tests, creador e importación de rutinas, Términos) DEBEN llevar arriba "← Volver", que vuelve a la pantalla anterior, o a la de arriba si se entró directo por la dirección. UNA acción que hoy no se puede usar DEBE verse apagada, con el motivo escrito debajo, en vez de desaparecer. "Crear rutina" e "Importar rutina" DEBEN ir en la misma fila (pedido de Mauro, 2026-12-08).
 
+LAS tarjetas que van una debajo de la otra (como "Esta semana" y "Estás en semana de descarga") DEBEN tener 16 px o más de separación, y un contador con − y + DEBE mostrar su número centrado entre los dos botones (pedido de Mauro, 2026-12-08).
+
 #### TST-F1-027 · feliz
 Dado una pantalla de 360 px de ancho en modo oscuro
 Cuando la persona completa el inicio solo con teclado
@@ -334,6 +336,17 @@ Y tocarlo no cancela nada
 Dado una pantalla de 360 px
 Cuando la persona abre "Mis rutinas", con rutinas o sin ninguna
 Entonces "Crear rutina" e "Importar rutina" están en la misma fila, del mismo ancho
+
+#### TST-F1-081 · feliz
+Dado una semana de descarga en curso
+Cuando la persona abre el plan o "Semana y pausas"
+Entonces la tarjeta "Estás en semana de descarga" queda a 16 px o más de "Esta semana"
+Y en "Pausas" el número de semanas está centrado entre − y +, con "semana" debajo
+
+#### TST-F1-082 · negativo
+Dado el contador de semanas de una pausa en 1
+Cuando la persona toca "Menos semanas"
+Entonces el número sigue en 1, centrado, y el botón está apagado
 
 ### REQ-F1-11 · Un perfil por dispositivo · Could
 
@@ -480,7 +493,7 @@ Entonces ve su plan directo, sin el resumen
 
 ### REQ-F1-15 · Cambio de pantalla anunciado · Must
 
-CUANDO la persona pasa de una pantalla a otra, EL SISTEMA DEBE llevar el foco al título de la pantalla nueva y nombrar esa pantalla en el título de la pestaña. SI la pantalla nueva lleva el foco a uno de sus campos al abrirse, EL SISTEMA NO DEBE moverlo al título. Medida: vale para el 100 % de las pantallas a las que se llega navegando; el foco llega al título en 1 s o menos.
+CUANDO la persona pasa de una pantalla a otra, EL SISTEMA DEBE llevar el foco al título de la pantalla nueva y nombrar esa pantalla en el título de la pestaña. SI la pantalla nueva lleva el foco a uno de sus campos al abrirse, EL SISTEMA NO DEBE moverlo al título. El título que recibe ese foco NO DEBE mostrar el recuadro de foco, porque no es algo que se toque; los botones, enlaces y campos lo siguen mostrando con el teclado (REQ-F5-16). Medida: vale para el 100 % de las pantallas a las que se llega navegando; el foco llega al título en 1 s o menos.
 
 #### TST-F1-041 · feliz
 Dado que la persona usa lector de pantalla
@@ -492,6 +505,16 @@ Y el título de la pestaña nombra esa pantalla
 Dado una pantalla que al abrirse lleva el foco a uno de sus campos
 Cuando la persona llega a esa pantalla
 Entonces el foco queda en ese campo y no pasa al título
+
+#### TST-F1-079 · feliz
+Dado que la persona está en el plan
+Cuando pasa a la Biblioteca con la barra de abajo, tocando o con el teclado
+Entonces el título "Biblioteca" tiene el foco y no se le dibuja ningún recuadro
+
+#### TST-F1-080 · negativo
+Dado que la persona recorre la pantalla con el teclado
+Cuando llega a un enlace de la barra de abajo
+Entonces ese enlace muestra el recuadro de foco de 2 px o más
 
 ### REQ-F1-16 · Pregunta opcional de series de aproximación · Should
 

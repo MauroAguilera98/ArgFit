@@ -1,4 +1,4 @@
-// REQ-F5-16 · REQ-F1-10 · TST-F5-033 · TST-F5-034 · TASK-F5-03 · REQ-F1-15 · TST-F1-041 · TASK-F5-06
+// REQ-F5-16 · REQ-F1-10 · TST-F5-033 · TST-F5-034 · TASK-F5-03 · REQ-F1-15 · TST-F1-041 · TASK-F5-06 · TST-F1-079 · TST-F1-080 · TASK-D4-49
 // [SUPUESTO] No se puede instalar `axe-core`: la revisión automática de accesibilidad es un chequeo propio (roles, nombres
 // accesibles, objetivos de 44 px, contraste AA de lo que se ve en pantalla, foco visible y recorrido solo con teclado).
 import { expect, type Page, test } from "@playwright/test";
@@ -181,6 +181,31 @@ test("TST-F1-041 al pasar de una pantalla a otra con la navegación inferior, el
   const nombre = ((await titulo.first().textContent()) ?? "").trim();
   expect(nombre).not.toBe("");
   await expect(page).toHaveTitle(`${nombre} · ArgFit`);
+});
+
+test("TST-F1-079 al cambiar de pantalla el título recibe el foco sin recuadro de foco a la vista", async ({ page }) => {
+  await llegarAlPlan(page);
+  // Con el teclado es cuando el navegador más tiende a dibujar el recuadro: si acá no aparece, al tocar tampoco.
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Biblioteca" }).focus();
+  await page.keyboard.press("Enter");
+  const titulo = page.getByRole("heading", { level: 1, name: "Biblioteca" });
+  await expect(titulo).toBeFocused({ timeout: 1000 });
+  expect(await titulo.evaluate((h) => getComputedStyle(h).outlineStyle)).toBe("none");
+});
+
+test("TST-F1-080 un enlace de la navegación enfocado con el teclado sigue mostrando el recuadro de foco", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  const enlace = page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Biblioteca" });
+  await page.keyboard.press("Tab");
+  await enlace.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(enlace).toBeFocused();
+  const estilo = await enlace.evaluate((e) => [getComputedStyle(e).outlineStyle, getComputedStyle(e).outlineWidth]);
+  expect(estilo[0]).not.toBe("none");
+  expect(Number.parseFloat(estilo[1] ?? "0")).toBeGreaterThanOrEqual(2);
 });
 
 test("TST-F1-041 una dirección que no existe también tiene título: la pestaña no queda en 'ArgFit' a secas", async ({
