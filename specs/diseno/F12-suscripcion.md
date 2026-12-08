@@ -1,12 +1,12 @@
 ---
-version: 0.1.1
+version: 0.2.1
 ---
 
 # F12 · Suscripción, cuentas y roles (diseño)
 
-Estado: **aprobado por Mauro el 2026-12-02 (0.1.1), con los proveedores todavía como `[SUPUESTO]`.** Deriva de `specs/requisitos/F12-suscripcion-cuentas.md` 0.3.1 (aprobado) y de P2, P3 y P4. Es posterior al MVP (lote 8, `specs/tareas/00-lotes.md`). Todo lo que nombra un servicio de terceros va como `[SUPUESTO]`: la elección concreta del proveedor la confirma Mauro antes de implementar (CLAUDE.md: sumar un tercero lo decide Mauro).
+Estado: **aprobado por Mauro el 2026-12-08 (0.2.1, D125), con los proveedores todavía como `[SUPUESTO]`.** Deriva de `specs/requisitos/F12-suscripcion-cuentas.md` 0.4.1 y de P2, P3 y P4. Es posterior al MVP (lote 8, `specs/tareas/00-lotes.md`). Todo lo que nombra un servicio de terceros va como `[SUPUESTO]`: la elección concreta del proveedor la confirma Mauro antes de implementar (CLAUDE.md: sumar un tercero lo decide Mauro).
 
-Changelog: 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.2.1 (2026-12-08) OK de Mauro. 0.2.0 (2026-12-08) D125: `acceso` da `libre`, `plus` o `gratis` (ya no `bloqueada`), DES-F12-03 pasa de pantalla de bloqueo a baja al plan gratis, y DES-F12-07 nuevo (candados de Plus). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F12-01 · Qué sale del dispositivo
 
@@ -21,27 +21,28 @@ Cubre: REQ-F12-02
 Cubre: REQ-F12-05, REQ-F12-06, REQ-F12-11
 
 - Se guarda en `meta` (D2) un registro `suscripcion` con `rol`, `estado`, `finPeriodo`, `ultimaVerificacion`. Es el único dato de F12 en el dispositivo y no entra en las derivadas de D3.
-- `acceso(suscripcion, ahora) → "libre" | "activa" | "bloqueada"`, función pura en `domain/acceso.ts`:
-  - `rol` tester o admin → `libre`.
-  - `ahora < ultimaVerificacion` (reloj atrasado) → `bloqueada` hasta la próxima verificación con conexión (REQ-F12-11).
-  - `ahora < finPeriodo` → `activa`; si no → `bloqueada`. El borde es exacto: a las 10:00 de un período que vence a las 10:00 ya está bloqueada.
+- `acceso(suscripcion, ahora) → "libre" | "plus" | "gratis"`, función pura en `domain/acceso.ts`:
+  - `rol` tester o admin, o F12 apagada → `libre` (todo disponible). Sin registro `suscripcion` (sin cuenta) → `gratis`.
+  - `ahora < ultimaVerificacion` (reloj atrasado) → `gratis` hasta la próxima verificación con conexión (REQ-F12-11).
+  - `ahora < finPeriodo` → `plus`; si no → `gratis`. El borde es exacto: a las 10:00 de un período que vence a las 10:00 ya es `gratis`.
 - Verificación: al abrir o volver al frente con conexión y pasadas 24 h (PAR-70 la deja a la fecha de cobro; las 24 h son el ritmo de consulta, `[SUPUESTO: 24 h]`). Si la consulta falla, no cambia nada.
 - `[SUPUESTO: un adelanto del reloj no se detecta, solo el atraso; no se protege contra quien lo adelanta a propósito, porque eso solo alarga su uso hasta la próxima verificación.]`
 
-## DES-F12-03 · Pantalla de bloqueo
+## DES-F12-03 · Baja al plan gratis y lo que nunca pide Plus
 
 Cubre: REQ-F12-07, REQ-F12-08
 
-- Si `acceso` da `bloqueada`, la app muestra una sola pantalla: el motivo en palabras, el paso para desbloquear (conectarse y renovar o verificar) y dos botones, Exportar todo y Borrar todo, que usan el código de F9 sin cuenta y sin conexión (3 toques o menos).
-- Una sesión en curso al vencer no se corta: la regla se evalúa solo al abrir la app y al terminar una sesión, así que se guarda antes de bloquear (P3). El bloqueo no escribe nada en datos de entrenamiento.
-- Al reconectarse y verificar una suscripción activa, la app vuelve a la pantalla anterior con todos los datos.
+- Si `acceso` da `gratis` y el estado guardado decía Plus, la app muestra una vez un aviso con el motivo y el paso para recuperarlo (conectarse y renovar o verificar). No hay pantalla de bloqueo: todas las pantallas siguen abiertas.
+- Una sesión en curso al vencer no se corta ni pierde funciones: la regla se evalúa solo al abrir la app y al terminar una sesión (P3). La baja no escribe nada en datos de entrenamiento.
+- Exportar todo, importar la copia y borrar todo usan el código de F9 sin consultar `acceso` (3 toques o menos). Un test lo comprueba.
+- Al reconectarse y verificar una suscripción activa, `acceso` vuelve a `plus` sin tocar datos.
 
 ## DES-F12-04 · Cuentas, login y paso desde el grupo de prueba
 
 Cubre: REQ-F12-01, REQ-F12-09
 
 - Login con Google o con un enlace de un solo uso por correo (D44), por el SDK del servicio de cuentas `[SUPUESTO: proveedor a elegir]`. Si falla o se cancela, solo se muestra el motivo: no hay escritura local.
-- Una bandera de configuración `f12Activa` (falsa mientras dure el grupo de prueba) oculta cuentas, planes y bloqueo. Con la bandera apagada la app se comporta como el MVP (REQ-F12-09).
+- Una bandera de configuración `f12Activa` (falsa mientras dure el grupo de prueba) oculta cuentas, planes y candados. Con la bandera apagada la app se comporta como el MVP (REQ-F12-09).
 - Crear la cuenta no toca las tablas de D2: solo agrega el registro `suscripcion`. Un test compara las tablas antes y después.
 
 ## DES-F12-05 · Roles y borrar la cuenta
@@ -61,7 +62,18 @@ Cubre: REQ-F12-04, REQ-F12-12
 - El servidor es la fuente de verdad del estado: recibe el aviso de la tienda o del medio de pago, y la app solo lo consulta (DES-F12-02). Una compra por cualquiera de las dos vías habilita la misma cuenta.
 - La prueba de 7 días (PAR-71) la manejan la tienda y el medio de pago; el servidor guarda `pruebaUsada` por cuenta y no la ofrece de nuevo.
 
+## DES-F12-07 · Candados de Plus
+
+Cubre: REQ-F12-13, REQ-F12-14, REQ-F12-15, REQ-F12-16
+
+- Una lista cerrada `FUNCIONES_PLUS` en `domain/plus.ts` nombra las funciones de REQ-F12-14, y `puedeUsar(funcion, acceso, uso) → "si" | "plus"` es la única regla: `libre` y `plus` dan siempre `si`; en `gratis`, las rutinas propias dan `si` por debajo de PAR-81 y exportar o importar rutinas mientras queden usos de PAR-82.
+- Los usos de PAR-82 se cuentan en `meta` (D2) como `usosRutinas: { exportadas, importadas }`, en el dispositivo y sin servidor. `[SUPUESTO: borrar todo los vuelve a cero; no se protege contra eso, igual que con el reloj adelantado.]`
+- Un único componente `CandadoPlus` envuelve cada entrada de la lista: muestra la función con candado y, al tocarla, una hoja con qué hace y el botón a los planes. Nunca se monta dentro de una sesión en curso.
+- Seguridad (REQ-F12-15): un test recorre el código y falla si algo de `domain/` fuera de `acceso.ts` y `plus.ts` importa `acceso` o `puedeUsar`; así la progresión, el dolor, las zonas, las pausas y los avisos no pueden depender del plan.
+- Conservar (REQ-F12-16): bajar a `gratis` no borra ni oculta nada; `puedeUsar` solo frena guardar una rutina nueva con PAR-81 o más guardadas. Los registros de Evolución se siguen escribiendo igual.
+- `[SUPUESTO: el candado vive en la app, que es de código abierto y corre en el dispositivo; alguien con conocimientos puede saltarlo. Se acepta para las funciones locales; lo que pase por el servidor (copia en la nube, relojes) se controla en el servidor.]`
+
 ## Checklist
 
 - [x] Cada DES tiene su línea "Cubre".
-- [x] OK de Mauro.
+- [x] OK de Mauro (0.2.1, D125).
