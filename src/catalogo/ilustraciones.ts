@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · TASK-D4-35 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · TASK-D4-35 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · DES-D4-06 · TASK-F2-10
 // Ilustraciones propias de los ejercicios (D52): pose de inicio, pose final y equipo, por código EJ-NNN. Muestran lo mismo
 // que los pasos de la ficha y ningún error común. Piloto de 10 ejercicios para el OK de Mauro (TASK-D4-06); el resto
 // llega con TASK-D4-07 y TASK-D4-08. [SUPUESTO] Entran en la revisión profesional de PAR-45 junto con los textos.
@@ -908,7 +908,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     },
     equipo: [{ tipo: "colchoneta", x: [20, 180] }],
   },
-  // Blackburn alternado: boca abajo con los brazos a los costados; suben unos centímetros un brazo y la pierna contraria.
+  // Brazo y pierna contraria boca abajo: boca abajo con los brazos a los costados; suben unos centímetros un brazo y la pierna contraria.
   "EJ-153": {
     inicio: {
       cadera: [104, ACOSTADO],
@@ -1183,7 +1183,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     },
     equipo: [{ tipo: "colchoneta", x: [20, 180] }],
   },
-  // Extensión torácica en cuadrupedia: una mano detrás de la cabeza; el codo se abre hacia el techo girando el torso, sin mover la cadera.
+  // Rotación torácica en cuadrupedia: una mano detrás de la cabeza; el codo se abre hacia el techo girando el torso, sin mover la cadera.
   "EJ-102": {
     inicio: {
       cadera: [96, 110],
@@ -1467,7 +1467,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     },
     equipo: [{ tipo: "colchoneta", x: [10, 190] }],
   },
-  // Estocada de caballero alternada, de frente: piernas abiertas; la cadera baja hacia un lado con el torso erguido.
+  // Estocada lateral alternada sin peso, de frente: piernas abiertas; la cadera baja hacia un lado con el torso erguido.
   "EJ-127": {
     inicio: { ...ABIERTO, cadera: [98, 84], tronco: 180, brazo: { a: [30, 150] } },
     final: { ...ABIERTO, cadera: [120, 98], tronco: 180, brazo: { a: [30, 150] } },
