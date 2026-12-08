@@ -112,14 +112,6 @@ function estadoDe(f: FichaSesion, series: readonly Serie[]): { estado: EstadoEje
   return { estado: hechas > 0 ? "en curso" : "pendiente", hechas };
 }
 
-/** El ejercicio actual ya no pide series: hecho o cortado por dolor. Con eso el paso al cierre se resalta. */
-function estadoDeActual(fichas: readonly FichaSesion[], series: readonly Serie[], actual: number): boolean {
-  const f = fichas[actual];
-  if (f === undefined) return false;
-  const e = estadoDe(f, series).estado;
-  return e === "hecho" || e === "cortado por dolor";
-}
-
 /** El primer ejercicio no hecho (retomar); un corte por dolor cuenta como no hecho, así se ve al volver. Si todos están hechos, el último. */
 function primeroQueFalta(fichas: readonly FichaSesion[], series: readonly Serie[]): number {
   const i = fichas.findIndex((f) => estadoDe(f, series).estado !== "hecho");
@@ -156,6 +148,29 @@ export function Sesion({ datos, servicios }: Props) {
   const conteoDescanso = useRef(0);
   // El cierre de postura se ofrece al terminar la fuerza (TST-F5-067): es una etapa aparte, no un bloque fijo al pie.
   const [enCierre, setEnCierre] = useState(false);
+  // Al cambiar de etapa el botón tocado desaparece: el foco pasa al título de la etapa nueva (REQ-F5-16).
+  const cierreRef = useRef<HTMLDivElement>(null);
+  const focoTras = useRef<"cierre" | "ejercicios" | null>(null);
+  const cambiarEtapa = (aCierre: boolean) => {
+    focoTras.current = aCierre ? "cierre" : "ejercicios";
+    setDescanso(null);
+    setEnCierre(aCierre);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: corre justo después de cambiar de etapa, a propósito.
+  useEffect(() => {
+    const destino = focoTras.current;
+    if (destino === null) return;
+    focoTras.current = null;
+    const contenedor =
+      destino === "cierre"
+        ? cierreRef.current
+        : document.querySelector("section.tarjeta[aria-labelledby]:not([hidden])");
+    const titulo = contenedor?.querySelector("h2");
+    if (titulo instanceof HTMLElement) {
+      titulo.tabIndex = -1;
+      titulo.focus();
+    }
+  }, [enCierre]);
 
   const nombres = (e: Ejercicio) => e.nombre;
   const poner = (s: Serie) => setSeries((prev) => [...prev.filter((x) => x.id !== s.id), s]);
@@ -248,10 +263,14 @@ export function Sesion({ datos, servicios }: Props) {
   const cierre = datos.bloques?.[1];
   // Sin ejercicios de fuerza, el cierre (si hay) es lo único que queda: se muestra directo.
   const viendoCierre = cierre !== undefined && (enCierre || fichas.length === 0);
+  // Sin ejercicios de fuerza se ven el calentamiento y el cierre juntos; en la etapa del cierre, solo el cierre.
+  const ocultarFuerza = cierre !== undefined && enCierre;
   const ultimo = actual >= fichas.length - 1;
   const irAlCierre = cierre !== undefined && ultimo && fichas.length > 0;
-  const ejercicioResuelto = estadoDeActual(fichas, series, actual);
   const estados = fichas.map((f) => estadoDe(f, series));
+  // Igual que "Siguiente ejercicio": se resalta solo con el ejercicio hecho. Con un corte por dolor no, para no empujar a
+  // dejar sin responder la zona o la alternativa.
+  const ejercicioHecho = estados[actual]?.estado === "hecho";
   const seriesTotal = fichas.reduce((a, f) => a + f.series, 0);
   const seriesHechas = estados.reduce((a, e) => a + e.hechas, 0);
   // REQ-F5-23: con la preferencia en sí y nivel intermedio o avanzado, el primer ejercicio en kg de cada patrón.
@@ -275,15 +294,18 @@ export function Sesion({ datos, servicios }: Props) {
         </section>
       )}
       {!duena && <AvisoOtraPestana seguirAqui={servicios.seguirAqui} alSeguir={() => setDuena(true)} />}
-      {datos.bloques?.[0] !== undefined && !viendoCierre && (
-        <PasoAPaso
-          titulo={datos.bloques[0].titulo}
-          pasos={datos.bloques[0].pasos}
-          marcas={marcas}
-          soloLectura={!duena}
-          alMarcar={(c) => void alternarMarca(c)}
-          opcional
-        />
+      {datos.bloques?.[0] !== undefined && (
+        // Queda montado y oculto en el cierre: así no se pierde lo que se pasó o salteó.
+        <div hidden={ocultarFuerza}>
+          <PasoAPaso
+            titulo={datos.bloques[0].titulo}
+            pasos={datos.bloques[0].pasos}
+            marcas={marcas}
+            soloLectura={!duena}
+            alMarcar={(c) => void alternarMarca(c)}
+            opcional
+          />
+        </div>
       )}
       {fichas.length > 0 && !viendoCierre && (
         <section className="tarjeta" aria-label="Progreso de la sesión" style={{ margin: "16px 0" }}>
@@ -413,12 +435,9 @@ export function Sesion({ datos, servicios }: Props) {
           {irAlCierre ? (
             <button
               type="button"
-              className={ejercicioResuelto ? "primario" : undefined}
+              className={ejercicioHecho ? "primario" : undefined}
               style={boton}
-              onClick={() => {
-                setDescanso(null);
-                setEnCierre(true);
-              }}
+              onClick={() => cambiarEtapa(true)}
             >
               Seguir con el cierre de postura
             </button>
@@ -436,8 +455,9 @@ export function Sesion({ datos, servicios }: Props) {
         </div>
       )}
       {descanso !== null && !viendoCierre && <Descanso key={descanso.n} segundos={descanso.seg} />}
-      {viendoCierre && cierre !== undefined && (
-        <>
+      {cierre !== undefined && (
+        // Montado y oculto mientras se hace la fuerza: al ir y volver no se pierde lo que se pasó o salteó.
+        <div ref={cierreRef} hidden={!viendoCierre}>
           <PasoAPaso
             titulo={cierre.titulo}
             pasos={cierre.pasos}
@@ -448,12 +468,12 @@ export function Sesion({ datos, servicios }: Props) {
           />
           {fichas.length > 0 && (
             <div className="pasos-ejercicio">
-              <button type="button" style={boton} onClick={() => setEnCierre(false)}>
+              <button type="button" style={boton} onClick={() => cambiarEtapa(false)}>
                 Volver a los ejercicios
               </button>
             </div>
           )}
-        </>
+        </div>
       )}
       {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
       <p>

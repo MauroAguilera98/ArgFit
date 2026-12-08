@@ -59,8 +59,9 @@ export function prepararSonido(): void {
 /** Tres pitidos cortos. Respeta el volumen y el modo silencio del teléfono. */
 function sonar(): void {
   try {
-    if (contexto === null) prepararSonido();
-    const c = contexto;
+    // Si el sistema suspendió el audio (pantalla bloqueada, otra app), se intenta reanudar antes de sonar.
+    prepararSonido();
+    const c = contexto as AudioContext | null;
     if (c === null) return;
     const t0 = c.currentTime;
     for (let i = 0; i < 3; i++) {
@@ -83,6 +84,10 @@ function sonar(): void {
 
 /** El aviso por defecto al terminar el descanso: vibración donde la hay y sonido. */
 export function avisarFinDescanso(): void {
-  if (puedeVibrar()) navigator.vibrate([200, 100, 200]);
+  try {
+    if (puedeVibrar()) navigator.vibrate([200, 100, 200]);
+  } catch {
+    // Si la vibración falla, igual suena.
+  }
   sonar();
 }

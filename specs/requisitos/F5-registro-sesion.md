@@ -426,7 +426,7 @@ Y tampoco en un ejercicio sin carga en kg
 
 ### REQ-F5-22 · La serie en foco · Should
 
-MIENTRAS la persona registra una serie, EL SISTEMA DEBE mostrar el valor principal de esa serie como el elemento más grande del formulario: la carga con su unidad en los ejercicios con carga, las repeticiones en los de peso corporal y los segundos en los de tiempo, con sus botones de menos y más a los costados. Los demás valores (repeticiones y RIR, o solo RIR) van debajo, uno al lado del otro desde 360 px de ancho. Es un cambio de presentación: EL SISTEMA NO DEBE cambiar los valores precargados, los rangos válidos, los pasos de los botones, el aviso de carga sobre el tope semanal, la escala de dolor ni la cantidad de toques para confirmar (PAR-66), y cada botón sigue midiendo 44 px o más. El botón del dolor va en la misma fila que "Hecha", y la escala abierta, debajo de los dos; las etiquetas visibles son cortas ("Repeticiones", "RIR"; la carga se reconoce por su unidad) y el lector de pantalla sigue oyendo el nombre completo. `[SUPUESTO: la carga es el valor principal cuando hay carga; lo confirma Mauro al verlo.]`
+MIENTRAS la persona registra una serie, EL SISTEMA DEBE mostrar el valor principal de esa serie como el elemento más grande del formulario: la carga con su unidad en los ejercicios con carga, las repeticiones en los de peso corporal y los segundos en los de tiempo, con sus botones de menos y más a los costados. Los demás valores (repeticiones y RIR, o solo RIR) van debajo, uno al lado del otro desde 360 px de ancho. Es un cambio de presentación: EL SISTEMA NO DEBE cambiar los valores precargados, los rangos válidos, los pasos de los botones, el aviso de carga sobre el tope semanal, la escala de dolor ni la cantidad de toques para confirmar (PAR-66), y cada botón sigue midiendo 44 px o más. El botón del dolor va en la misma fila que "Hecha"; con la escala abierta, los números ocupan el ancho debajo del botón del dolor y "Hecha" baja debajo de ellos, en el mismo orden que se recorre con el teclado; las etiquetas visibles son cortas ("Repeticiones", "RIR"; la carga se reconoce por su unidad) y el lector de pantalla sigue oyendo el nombre completo. `[SUPUESTO: la carga es el valor principal cuando hay carga; lo confirma Mauro al verlo.]`
 
 #### TST-F5-059 · feliz
 Dado una serie de press banca precargada con 60 kg × 8, RIR 2
@@ -443,7 +443,7 @@ Y con un valor fuera de rango en el valor principal, la serie no se guarda y el 
 #### TST-F5-068 · negativo
 Dado una serie a la vista con el dolor en la fila de "Hecha"
 Cuando la persona abre la escala y elige 5
-Entonces los números aparecen debajo de la fila, el aviso de corte se lee y al tocar "Hecha" el ejercicio se corta y pregunta la zona, igual que antes
+Entonces los números aparecen antes de "Hecha", el aviso de corte se lee y al tocar "Hecha" el ejercicio se corta y pregunta la zona, igual que antes
 Y la carga y el RIR conservan su nombre completo para el lector de pantalla
 
 ## Casos de uso indebido

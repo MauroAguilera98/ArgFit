@@ -527,7 +527,7 @@ Totales: 179 REQ · 102 DES · 545 TST (513 con test en el código) · 158 TASK.
 | TST-F5-049 | REQ-F5-11 | feliz | TASK-F5-09 | src/features/sesion/terminar.test.tsx |
 | TST-F5-050 | REQ-F5-11 | negativo | TASK-F5-09 | src/features/sesion/terminar.test.tsx |
 | TST-F5-025 | REQ-F5-12 | feliz | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
-| TST-F5-065 | REQ-F5-12 | feliz | TASK-F5-14 | src/features/sesion/terminar.test.tsx |
+| TST-F5-065 | REQ-F5-12 | feliz | TASK-F5-14 | src/features/sesion/avisoDescanso.test.ts, src/features/sesion/terminar.test.tsx |
 | TST-F5-026 | REQ-F5-12 | negativo | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
 | TST-F5-027 | REQ-F5-13 | feliz | TASK-D2-02 | src/data/series.test.ts |
 | TST-F5-028 | REQ-F5-13 | negativo | TASK-D2-02 | src/data/series.test.ts |

@@ -582,9 +582,16 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       expect(screen.queryByRole("button", { name: "Seguir con el cierre de postura" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
       expect(screen.queryByRole("button", { name: "Siguiente ejercicio" })).toBeNull();
+      // Con el ejercicio sin hacer, el paso al cierre no se resalta.
+      expect(screen.getByRole("button", { name: "Seguir con el cierre de postura" })).not.toHaveClass("primario");
       fireEvent.click(screen.getByRole("button", { name: "Seguir con el cierre de postura" }));
       const cierre = screen.getByRole("region", { name: "Cierre de postura" });
       expect(within(cierre).getByText("Opcional")).toBeInTheDocument();
+      // El botón tocado desaparece: el foco pasa al título del cierre.
+      await waitFor(() => expect(within(cierre).getByRole("heading", { name: "Cierre de postura" })).toHaveFocus());
+      // Lo pasado en el cierre se conserva al ir y volver.
+      fireEvent.click(within(cierre).getByRole("button", { name: `Pasar: ${otro[0]?.nombre}` }));
+      expect(within(cierre).getByText("Ejercicio 2 de 3")).toBeInTheDocument();
       // En el cierre no quedan a la vista el formulario de la serie ni el calentamiento; "Terminar" sigue.
       expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
       expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
@@ -592,6 +599,13 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Volver a los ejercicios" }));
       expect(screen.queryByRole("region", { name: "Cierre de postura" })).toBeNull();
       expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.getByRole("heading", { level: 2, name: new RegExp(otro[0]?.nombre ?? "-") })).toHaveFocus(),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Seguir con el cierre de postura" }));
+      expect(
+        within(screen.getByRole("region", { name: "Cierre de postura" })).getByText("Ejercicio 2 de 3"),
+      ).toBeInTheDocument();
     });
 
     it("TST-F5-067 sin cierre de postura el último ejercicio no ofrece nada después y se termina igual", async () => {
@@ -1336,11 +1350,13 @@ describe("serie compacta (REQ-F5-22, TASK-F5-14)", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
     const cinco = screen.getByRole("button", { name: "Dolor 5" });
     expect(cinco.closest(".serie-cierre")).not.toBeNull();
+    // Con el teclado se llega a los números antes que a "Hecha", y en pantalla "Hecha" baja debajo de ellos.
+    const hecha = screen.getByRole("button", { name: "Hecha" });
+    expect(cinco.compareDocumentPosition(hecha) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(cinco);
     expect(screen.getByText(/la app corta el ejercicio/)).toBeInTheDocument();
     tocar(screen.getByRole("button", { name: "Hecha" }));
     expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
-    expect(css).toContain(".serie-cierre > .escala-dolor-fila");
   });
 });
 
