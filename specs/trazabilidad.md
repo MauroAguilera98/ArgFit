@@ -27,7 +27,7 @@ Totales: 182 REQ · 104 DES · 546 TST (514 con test en el código) · 159 TASK.
 | REQ-F1-17 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D2-08, DES-F1-06 | TST-F1-058, TST-F1-059, TST-F1-060, TST-F1-061 | TASK-F1-08 |
 | REQ-F1-18 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D2-08, DES-F1-06 | TST-F1-062, TST-F1-063, TST-F1-064, TST-F1-065, TST-F1-066 | TASK-F1-09 |
 | REQ-F1-19 | specs/requisitos/F1-inicio-perfil.md | Should | DES-D2-08, DES-F1-06 | TST-F1-067, TST-F1-068, TST-F1-070 | TASK-F1-10 |
-| REQ-F1-20 | specs/requisitos/F1-inicio-perfil.md | Could | DES-F1-07 | TST-F1-071, TST-F1-072, TST-F1-073 | TASK-F1-11 |
+| REQ-F1-20 | specs/requisitos/F1-inicio-perfil.md | Could | DES-F1-07 | TST-F1-072, TST-F1-073, TST-F1-074 | TASK-F1-11 |
 | REQ-F10-01 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-001, TST-F10-002 | TASK-F10-01 |
 | REQ-F10-02 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-003, TST-F10-004 | TASK-F10-01 |
 | REQ-F10-03 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-005, TST-F10-006 | TASK-F10-01 |
@@ -262,9 +262,9 @@ Totales: 182 REQ · 104 DES · 546 TST (514 con test en el código) · 159 TASK.
 | TST-F1-067 | REQ-F1-19 | feliz | TASK-F1-10 | src/app/rutasPlan.test.tsx, src/data/exportar-importar.test.ts, src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-068 | REQ-F1-19 | negativo | TASK-F1-10 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-070 | REQ-F1-19 | borde | TASK-F1-10 | src/app/rutasPlan.test.tsx, src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx, src/features/perfil/editarPerfil.test.tsx |
-| TST-F1-071 | REQ-F1-20 | feliz | TASK-F1-11 | src/data/perfilEditar.test.ts, src/domain/discos.test.ts, src/features/perfil/editarPerfil.test.tsx |
-| TST-F1-072 | REQ-F1-20 | negativo | TASK-F1-11 | src/domain/discos.test.ts |
-| TST-F1-073 | REQ-F1-20 | borde | TASK-F1-11 | src/data/exportar-importar.test.ts, src/domain/discos.test.ts, src/features/perfil/editarPerfil.test.tsx |
+| TST-F1-072 | REQ-F1-20 | feliz | TASK-F1-11 | src/data/perfilEditar.test.ts, src/domain/discos.test.ts, src/features/perfil/editarPerfil.test.tsx |
+| TST-F1-073 | REQ-F1-20 | negativo | TASK-F1-11 | src/domain/discos.test.ts |
+| TST-F1-074 | REQ-F1-20 | borde | TASK-F1-11 | src/data/exportar-importar.test.ts, src/domain/discos.test.ts, src/features/perfil/editarPerfil.test.tsx |
 | TST-F10-001 | REQ-F10-01 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-002 | REQ-F10-01 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-003 | REQ-F10-02 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |

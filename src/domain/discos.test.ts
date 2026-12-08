@@ -1,4 +1,4 @@
-// REQ-F1-20 · REQ-F5-24 · TST-F1-071 · TST-F1-072 · TST-F1-073 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TASK-F1-11 · TASK-F5-14
+// REQ-F1-20 · REQ-F5-24 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TASK-F1-11 · TASK-F5-14
 import { describe, expect, it } from "vitest";
 import {
   BARRA_POR_DEFECTO,
@@ -17,18 +17,18 @@ const reglas = import.meta.glob(["./progresion/*.ts", "./plan.ts", "./recomendac
 }) as Record<string, string>;
 
 describe("barra y discos del perfil (REQ-F1-20, DES-F1-07)", () => {
-  it("TST-F1-073 los valores por defecto son los de REQ-F1-20, en centésimas de cada unidad", () => {
+  it("TST-F1-074 los valores por defecto son los de REQ-F1-20, en centésimas de cada unidad", () => {
     expect(BARRA_POR_DEFECTO).toEqual({ kg: 2000, lb: 4500 });
     expect(DISCOS_POSIBLES.kg).toEqual([2500, 2000, 1500, 1000, 500, 250, 125]);
     expect(DISCOS_POSIBLES.lb).toEqual([4500, 3500, 2500, 1000, 500, 250]);
   });
 
-  it("TST-F1-073 sin barra ni discos elegidos (perfil o respaldo de antes) valen los de la unidad actual", () => {
+  it("TST-F1-074 sin barra ni discos elegidos (perfil o respaldo de antes) valen los de la unidad actual", () => {
     expect(barraYDiscos({ unidades: "kg" })).toEqual({ unidad: "kg", barra: 2000, discos: DISCOS_POSIBLES.kg });
     expect(barraYDiscos({ unidades: "lb" })).toEqual({ unidad: "lb", barra: 4500, discos: DISCOS_POSIBLES.lb });
   });
 
-  it("TST-F1-073 con barra y discos elegidos en kg y las unidades en lb, valen los de lb hasta elegir otros", () => {
+  it("TST-F1-074 con barra y discos elegidos en kg y las unidades en lb, valen los de lb hasta elegir otros", () => {
     const elegidos: BarraDiscos = { unidad: "kg", barra: 1500, discos: [2000, 1000] };
     expect(barraYDiscos({ unidades: "kg", barraDiscos: elegidos })).toEqual(elegidos);
     expect(barraYDiscos({ unidades: "lb", barraDiscos: elegidos })).toEqual({
@@ -38,7 +38,7 @@ describe("barra y discos del perfil (REQ-F1-20, DES-F1-07)", () => {
     });
   });
 
-  it("TST-F1-071 una barra de 15 kg sin el disco de 25 es válida", () => {
+  it("TST-F1-072 una barra de 15 kg sin el disco de 25 es válida", () => {
     expect(validarBarraDiscos({ unidad: "kg", barra: 1500, discos: [2000, 1500, 1000, 500, 250, 125] })).toBeNull();
     expect(validarBarraDiscos({ unidad: "lb", barra: 3500, discos: [4500] })).toBeNull();
     expect(validarBarraDiscos({ unidad: "kg", barra: 100, discos: [125] })).toBeNull();
@@ -69,24 +69,24 @@ describe("barra y discos del perfil (REQ-F1-20, DES-F1-07)", () => {
     ["sin unidad", { barra: 2000, discos: [2000] }],
     ["null", null],
     ["una lista", [2000]],
-  ])("TST-F1-072 rechaza %s", (_caso, valor) => {
+  ])("TST-F1-073 rechaza %s", (_caso, valor) => {
     expect(validarBarraDiscos(valor)).not.toBeNull();
   });
 
-  it("TST-F1-072 el mensaje dice qué está mal, en la unidad de la persona", () => {
+  it("TST-F1-073 el mensaje dice qué está mal, en la unidad de la persona", () => {
     expect(validarBarraDiscos({ unidad: "kg", barra: 0, discos: [2000] })).toBe("La barra va de 1 a 50 kg, de a 0,25.");
     expect(validarBarraDiscos({ unidad: "lb", barra: 0, discos: [4500] })).toBe("La barra va de 2 a 110 lb, de a 0,5.");
     expect(validarBarraDiscos({ unidad: "kg", barra: 2000, discos: [] })).toBe("Marcá al menos un disco.");
   });
 
-  it("TST-F1-071 la lista de discos se escribe con coma decimal y 'y' antes del último", () => {
+  it("TST-F1-072 la lista de discos se escribe con coma decimal y 'y' antes del último", () => {
     expect(listaDeDiscos([2500, 125])).toBe("25 y 1,25");
     expect(listaDeDiscos([2000])).toBe("20");
     expect(listaDeDiscos([2500, 2500, 1000, 250])).toBe("25, 25, 10 y 2,5");
     expect(listaDeDiscos([])).toBe("");
   });
 
-  it("TST-F1-071 ninguna regla de progresión, plan ni recomendaciones importa discos.ts ni lee la barra y los discos", () => {
+  it("TST-F1-072 ninguna regla de progresión, plan ni recomendaciones importa discos.ts ni lee la barra y los discos", () => {
     const archivos = Object.keys(reglas).filter((a) => !a.endsWith(".test.ts"));
     expect(archivos.some((a) => a.includes("/progresion/sugerirCarga.ts"))).toBe(true);
     expect(archivos.some((a) => a.endsWith("/plan.ts"))).toBe(true);

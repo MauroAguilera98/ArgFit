@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TASK-F1-11
+// REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TST-F1-074 · TASK-F1-11
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -1723,7 +1723,7 @@ describe("barra y discos en el respaldo (REQ-F1-20, DES-F1-07)", () => {
     ["otra unidad", { unidad: "g", barra: 2000, discos: [2000] }],
     ["null", null],
     ["un texto", "20 kg"],
-  ])("TST-F1-072 rechaza el archivo entero con %s y no cambia ningún dato", async (_t, barraDiscos) => {
+  ])("TST-F1-073 rechaza el archivo entero con %s y no cambia ningún dato", async (_t, barraDiscos) => {
     await importarTexto(db, FIXTURE);
     const antes = await foto(db);
     let error: unknown;
@@ -1737,12 +1737,12 @@ describe("barra y discos en el respaldo (REQ-F1-20, DES-F1-07)", () => {
     expect(await foto(db)).toEqual(antes);
   });
 
-  it("TST-F1-073 un respaldo de antes, sin barra ni discos, se importa y el perfil queda sin ellos", async () => {
+  it("TST-F1-074 un respaldo de antes, sin barra ni discos, se importa y el perfil queda sin ellos", async () => {
     await importarTexto(db, FIXTURE);
     expect((await db.perfil.get("yo"))?.barraDiscos).toBeUndefined();
   });
 
-  it("TST-F1-073 exportar incluye la barra y los discos, y el archivo vuelve igual al importarlo en otra base", async () => {
+  it("TST-F1-074 exportar incluye la barra y los discos, y el archivo vuelve igual al importarlo en otra base", async () => {
     const barraDiscos = { unidad: "kg", barra: 1500, discos: [2000, 1500, 1000, 500, 250, 125] };
     await importarTexto(db, JSON.stringify(conPerfil({ barraDiscos })));
     expect((await db.perfil.get("yo"))?.barraDiscos).toEqual(barraDiscos);

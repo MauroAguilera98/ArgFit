@@ -6,7 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
-- 2026-12-08: lote 81 (D122, ideas de otra app de gimnasio): "¿Qué discos pongo?" en la serie con barra, "Mi barra y mis discos" en Preferencias (`perfil.barraDiscos` opcional, sin migración; TASK-F1-11 crítica, **para revisar**) y tocar un día del mapa de constancia para ver sus sesiones. `[SUPUESTO]` para Mauro: barra y discos por defecto (kg: 20 y 25 a 1,25; lb: 45 y 45 a 2,5), carga con barra = total, lo más cercano sin pasarse, una sola elección de barra y discos por perfil (al cambiar de unidad se usan los por defecto), detalle del día sin XP.
+- 2026-12-08: lote 82 (D122, ideas de otra app de gimnasio): "¿Qué discos pongo?" en la serie con barra, "Mi barra y mis discos" en Preferencias (`perfil.barraDiscos` opcional, sin migración; TASK-F1-11 crítica, **para revisar**) y tocar un día del mapa de constancia para ver sus sesiones. `[SUPUESTO]` para Mauro: barra y discos por defecto (kg: 20 y 25 a 1,25; lb: 45 y 45 a 2,5), carga con barra = total, lo más cercano sin pasarse, una sola elección de barra y discos por perfil (al cambiar de unidad se usan los por defecto), detalle del día sin XP.
 - 2026-12-08: lote 79 (D120): semana de descarga opcional (PAR-78), **para revisar** (crítica: progresión de carga).
 
 - 2026-12-08: TASK-F4-21 (lote 77, pedido de Mauro): en "Crear rutina" la opción sin división se llama "Personalizado" (antes "En blanco"); solo texto, el id interno no cambia.
