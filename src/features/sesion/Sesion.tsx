@@ -1,4 +1,4 @@
-// REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05
+// REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
@@ -20,6 +20,7 @@ import {
 import { mostrarCarga } from "../../domain/unidades";
 import { boton, lista, pantalla } from "../estilos";
 import { Aproximacion } from "./Aproximacion";
+import { leerAvisoDescanso, prepararSonido } from "./avisoDescanso";
 import { Descanso } from "./Descanso";
 import { CorteDolor, type ResultadoZona } from "./Dolor";
 import { AvisoOtraPestana, type PasoLista } from "./Movilidad";
@@ -111,6 +112,14 @@ function estadoDe(f: FichaSesion, series: readonly Serie[]): { estado: EstadoEje
   return { estado: hechas > 0 ? "en curso" : "pendiente", hechas };
 }
 
+/** El ejercicio actual ya no pide series: hecho o cortado por dolor. Con eso el paso al cierre se resalta. */
+function estadoDeActual(fichas: readonly FichaSesion[], series: readonly Serie[], actual: number): boolean {
+  const f = fichas[actual];
+  if (f === undefined) return false;
+  const e = estadoDe(f, series).estado;
+  return e === "hecho" || e === "cortado por dolor";
+}
+
 /** El primer ejercicio no hecho (retomar); un corte por dolor cuenta como no hecho, así se ve al volver. Si todos están hechos, el último. */
 function primeroQueFalta(fichas: readonly FichaSesion[], series: readonly Serie[]): number {
   const i = fichas.findIndex((f) => estadoDe(f, series).estado !== "hecho");
@@ -145,6 +154,8 @@ export function Sesion({ datos, servicios }: Props) {
   const [profesional, setProfesional] = useState<Record<string, boolean>>({});
   const consultados = useRef(new Set<string>());
   const conteoDescanso = useRef(0);
+  // El cierre de postura se ofrece al terminar la fuerza (TST-F5-067): es una etapa aparte, no un bloque fijo al pie.
+  const [enCierre, setEnCierre] = useState(false);
 
   const nombres = (e: Ejercicio) => e.nombre;
   const poner = (s: Serie) => setSeries((prev) => [...prev.filter((x) => x.id !== s.id), s]);
@@ -155,6 +166,8 @@ export function Sesion({ datos, servicios }: Props) {
     v: SerieValida,
     extra: { dolor: number; punzante: boolean; sobreTope: boolean },
   ) {
+    // Dentro del toque de "Hecha": deja el sonido del aviso listo para cuando termine el descanso (Safari lo exige).
+    if (leerAvisoDescanso()) prepararSonido();
     const serie: Serie = {
       id: `${sesion.id}:${f.posicion}:${f.ejercicio.id}:${numero}`,
       sesionId: sesion.id,
@@ -232,6 +245,12 @@ export function Sesion({ datos, servicios }: Props) {
   if (resumen !== null) return <Resumen datos={resumen} />;
 
   const actual = Math.min(elegido, Math.max(0, fichas.length - 1));
+  const cierre = datos.bloques?.[1];
+  // Sin ejercicios de fuerza, el cierre (si hay) es lo único que queda: se muestra directo.
+  const viendoCierre = cierre !== undefined && (enCierre || fichas.length === 0);
+  const ultimo = actual >= fichas.length - 1;
+  const irAlCierre = cierre !== undefined && ultimo && fichas.length > 0;
+  const ejercicioResuelto = estadoDeActual(fichas, series, actual);
   const estados = fichas.map((f) => estadoDe(f, series));
   const seriesTotal = fichas.reduce((a, f) => a + f.series, 0);
   const seriesHechas = estados.reduce((a, e) => a + e.hechas, 0);
@@ -256,7 +275,7 @@ export function Sesion({ datos, servicios }: Props) {
         </section>
       )}
       {!duena && <AvisoOtraPestana seguirAqui={servicios.seguirAqui} alSeguir={() => setDuena(true)} />}
-      {datos.bloques?.[0] !== undefined && (
+      {datos.bloques?.[0] !== undefined && !viendoCierre && (
         <PasoAPaso
           titulo={datos.bloques[0].titulo}
           pasos={datos.bloques[0].pasos}
@@ -266,7 +285,7 @@ export function Sesion({ datos, servicios }: Props) {
           opcional
         />
       )}
-      {fichas.length > 0 && (
+      {fichas.length > 0 && !viendoCierre && (
         <section className="tarjeta" aria-label="Progreso de la sesión" style={{ margin: "16px 0" }}>
           <p style={{ margin: 0 }}>
             <strong>
@@ -306,7 +325,7 @@ export function Sesion({ datos, servicios }: Props) {
           // Las demás tarjetas quedan montadas y ocultas: así no se pierde nada de su estado (zona por declarar, alternativa).
           <section
             key={f.posicion}
-            hidden={indice !== actual}
+            hidden={indice !== actual || viendoCierre}
             className="tarjeta"
             aria-labelledby={idTitulo}
             style={{ margin: "16px 0" }}
@@ -314,7 +333,7 @@ export function Sesion({ datos, servicios }: Props) {
             <h2 id={idTitulo}>
               {nombres(f.ejercicio)} · {f.series} × {f.repsMin} a {f.repsMax}
             </h2>
-            {indice === actual && <Referencia id={f.ejercicio.id} nombre={nombres(f.ejercicio)} />}
+            {indice === actual && !viendoCierre && <Referencia id={f.ejercicio.id} nombre={nombres(f.ejercicio)} />}
             {delPuesto.length > 0 && (
               <ul style={lista}>
                 {delPuesto.map((s) => (
@@ -384,32 +403,57 @@ export function Sesion({ datos, servicios }: Props) {
           </section>
         );
       })}
-      {fichas.length > 1 && (
+      {!viendoCierre && (fichas.length > 1 || irAlCierre) && (
         <div className="pasos-ejercicio">
-          <button type="button" style={boton} disabled={actual === 0} onClick={() => setElegido(actual - 1)}>
-            Ejercicio anterior
-          </button>
-          <button
-            type="button"
-            className={estados[actual]?.estado === "hecho" ? "primario" : undefined}
-            style={boton}
-            disabled={actual >= fichas.length - 1}
-            onClick={() => setElegido(actual + 1)}
-          >
-            Siguiente ejercicio
-          </button>
+          {fichas.length > 1 && (
+            <button type="button" style={boton} disabled={actual === 0} onClick={() => setElegido(actual - 1)}>
+              Ejercicio anterior
+            </button>
+          )}
+          {irAlCierre ? (
+            <button
+              type="button"
+              className={ejercicioResuelto ? "primario" : undefined}
+              style={boton}
+              onClick={() => {
+                setDescanso(null);
+                setEnCierre(true);
+              }}
+            >
+              Seguir con el cierre de postura
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={estados[actual]?.estado === "hecho" ? "primario" : undefined}
+              style={boton}
+              disabled={ultimo}
+              onClick={() => setElegido(actual + 1)}
+            >
+              Siguiente ejercicio
+            </button>
+          )}
         </div>
       )}
-      {descanso !== null && <Descanso key={descanso.n} segundos={descanso.seg} />}
-      {datos.bloques?.[1] !== undefined && (
-        <PasoAPaso
-          titulo={datos.bloques[1].titulo}
-          pasos={datos.bloques[1].pasos}
-          marcas={marcas}
-          soloLectura={!duena}
-          alMarcar={(c) => void alternarMarca(c)}
-          opcional
-        />
+      {descanso !== null && !viendoCierre && <Descanso key={descanso.n} segundos={descanso.seg} />}
+      {viendoCierre && cierre !== undefined && (
+        <>
+          <PasoAPaso
+            titulo={cierre.titulo}
+            pasos={cierre.pasos}
+            marcas={marcas}
+            soloLectura={!duena}
+            alMarcar={(c) => void alternarMarca(c)}
+            opcional
+          />
+          {fichas.length > 0 && (
+            <div className="pasos-ejercicio">
+              <button type="button" style={boton} onClick={() => setEnCierre(false)}>
+                Volver a los ejercicios
+              </button>
+            </div>
+          )}
+        </>
       )}
       {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
       <p>

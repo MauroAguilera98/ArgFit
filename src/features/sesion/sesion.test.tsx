@@ -1,4 +1,4 @@
-// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -546,6 +546,78 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       expect(screen.getByText("Cómo se hace")).toBeInTheDocument();
       expect(screen.getByText("Errores comunes")).toBeInTheDocument();
       expect(screen.getByText("Cuándo parar")).toBeInTheDocument();
+    });
+
+    it("TST-F5-066 durante la rutina la explicación arranca plegada y se abre con un toque", async () => {
+      const sesion = await abrirSesion();
+      render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+      const resumen = screen.getByText("Cómo se hace");
+      expect(resumen.closest("details")).not.toHaveAttribute("open");
+      fireEvent.click(resumen);
+      expect(resumen.closest("details")).toHaveAttribute("open");
+    });
+
+    it("TST-F5-066 en los bloques de a un ejercicio la explicación también arranca plegada", async () => {
+      const sesion = await abrirSesion();
+      render(
+        <Sesion datos={datos(sesion, [], { bloques: [bloque("Calentamiento")] })} servicios={await servicios()} />,
+      );
+      const seccion = screen.getByRole("region", { name: "Calentamiento" });
+      expect(within(seccion).getByText("Cómo se hace").closest("details")).not.toHaveAttribute("open");
+    });
+
+    it("TST-F5-067 el cierre de postura no está al pie: se ofrece en el último ejercicio y 'Volver a los ejercicios' regresa", async () => {
+      const sesion = await abrirSesion();
+      const marcar = vi.fn().mockResolvedValue(undefined);
+      render(
+        <Sesion
+          datos={datos(sesion, [], {
+            fichas: [ficha(PRESS, 0), ficha(otro[0] as Ejercicio, 1)],
+            bloques: [bloque("Calentamiento"), bloque("Cierre de postura")],
+          })}
+          servicios={await servicios({ marcar })}
+        />,
+      );
+      expect(screen.queryByRole("region", { name: "Cierre de postura" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Seguir con el cierre de postura" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+      expect(screen.queryByRole("button", { name: "Siguiente ejercicio" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Seguir con el cierre de postura" }));
+      const cierre = screen.getByRole("region", { name: "Cierre de postura" });
+      expect(within(cierre).getByText("Opcional")).toBeInTheDocument();
+      // En el cierre no quedan a la vista el formulario de la serie ni el calentamiento; "Terminar" sigue.
+      expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
+      expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
+      fireEvent.click(screen.getByRole("button", { name: "Volver a los ejercicios" }));
+      expect(screen.queryByRole("region", { name: "Cierre de postura" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
+    });
+
+    it("TST-F5-067 sin cierre de postura el último ejercicio no ofrece nada después y se termina igual", async () => {
+      const sesion = await abrirSesion();
+      render(
+        <Sesion
+          datos={datos(sesion, [], { fichas: [ficha(PRESS, 0)], bloques: [bloque("Calentamiento")] })}
+          servicios={await servicios()}
+        />,
+      );
+      expect(screen.queryByRole("button", { name: /cierre de postura/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Siguiente ejercicio" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
+    });
+
+    it("TST-F5-067 con un solo ejercicio y cierre, el paso al cierre está desde el principio", async () => {
+      const sesion = await abrirSesion();
+      render(
+        <Sesion
+          datos={datos(sesion, [], { bloques: [bloque("Calentamiento"), bloque("Cierre de postura")] })}
+          servicios={await servicios()}
+        />,
+      );
+      expect(screen.queryByRole("button", { name: "Ejercicio anterior" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Seguir con el cierre de postura" }));
+      expect(screen.getByRole("region", { name: "Cierre de postura" })).toBeInTheDocument();
     });
 
     it("TST-F5-056 un ejercicio propio sin ficha no muestra explicación y se registra igual", async () => {
@@ -1240,6 +1312,35 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
     expect(screen.getByLabelText("Carga (kg)")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("alert")).toHaveTextContent(/de 0 a 500 kg/);
     expect(kg.alConfirmar).not.toHaveBeenCalled();
+  });
+});
+
+describe("serie compacta (REQ-F5-22, TASK-F5-14)", () => {
+  it("TST-F5-068 el dolor va en la misma fila que 'Hecha' y las etiquetas cortas conservan su nombre completo", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    const hecha = screen.getByRole("button", { name: "Hecha" });
+    const dolor = screen.getByRole("button", { name: /^Marcar dolor/ });
+    const fila = hecha.closest(".serie-cierre");
+    expect(fila).not.toBeNull();
+    expect(fila).toContainElement(dolor);
+    // Visible queda corto; el lector de pantalla oye el nombre entero.
+    expect(screen.getByLabelText("Carga (kg)")).toBeInTheDocument();
+    expect(screen.getByLabelText("RIR (repeticiones que te quedaban)")).toBeInTheDocument();
+    expect(screen.getByText("Carga (kg)")).toHaveClass("solo-lector");
+  });
+
+  it("TST-F5-068 con la escala de dolor abierta, los números quedan en la fila y elegir 5 sigue cortando el ejercicio", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    const cinco = screen.getByRole("button", { name: "Dolor 5" });
+    expect(cinco.closest(".serie-cierre")).not.toBeNull();
+    fireEvent.click(cinco);
+    expect(screen.getByText(/la app corta el ejercicio/)).toBeInTheDocument();
+    tocar(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
+    expect(css).toContain(".serie-cierre > .escala-dolor-fila");
   });
 });
 

@@ -3279,3 +3279,32 @@ summary.desplegable.pista {
   align-items: center;
   gap: var(--espacio-botones);
 }
+
+/* TASK-F5-14 · TST-F5-068: el dolor al lado de "Hecha", en una sola fila. Con la escala abierta, los números y el aviso
+   bajan debajo de los dos botones; "Hecha" sigue ocupando el resto del ancho. */
+.serie-cierre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-botones);
+  margin: 12px 0 16px;
+}
+
+.serie-cierre > .escala-dolor-fila {
+  display: contents;
+}
+
+.serie-cierre .escala-dolor-boton {
+  order: 1;
+  flex: 0 1 auto;
+}
+
+.serie-cierre .serie-hecha {
+  order: 2;
+  flex: 1 1 8rem;
+}
+
+.serie-cierre .escala-dolor-opciones,
+.serie-cierre .escala-dolor-aviso {
+  order: 3;
+  flex: 1 1 100%;
+}

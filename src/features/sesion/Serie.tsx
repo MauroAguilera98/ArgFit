@@ -1,4 +1,4 @@
-// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01
 // REQ-F1-08 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
 // Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px o más, teclado decimal ("82,5" y "82.5"), validación
 // con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
@@ -112,6 +112,10 @@ type PropsCampo = {
   principal?: { unidad: string };
   /** Campo de media columna (REQ-F5-22): menos relleno a los costados, para que entren 3 cifras a 360 px. */
   angosto?: boolean;
+  /** Parte de la etiqueta que solo oye el lector de pantalla (TST-F5-068): la etiqueta visible queda corta. */
+  etiquetaOculta?: string;
+  /** La etiqueta entera solo para el lector de pantalla: la unidad al lado del número ya dice qué es (TST-F5-068). */
+  sinEtiquetaVisible?: boolean;
 };
 
 const estiloCampo: CSSProperties = {
@@ -151,8 +155,8 @@ const botonPrincipal: CSSProperties = {
   fontSize: 24,
 };
 const estiloCampoAngosto: CSSProperties = { ...estiloCampo, padding: "8px 2px" };
-/** En media columna las dos etiquetas ocupan el mismo alto, así los campos quedan alineados si una se parte en dos líneas. */
-const etiquetaAngosta: CSSProperties = { display: "flex", alignItems: "flex-end", minHeight: "2.9em" };
+/** En media columna las dos etiquetas son cortas (una línea), así los campos quedan alineados. */
+const etiquetaAngosta: CSSProperties = { display: "block" };
 
 function Campo(p: PropsCampo) {
   const estiloBoton = p.principal !== undefined ? botonPrincipal : boton;
@@ -162,9 +166,16 @@ function Campo(p: PropsCampo) {
       <label
         htmlFor={p.id}
         style={p.angosto === true ? etiquetaAngosta : { display: "block" }}
-        className={p.principal !== undefined ? "serie-principal-etiqueta" : undefined}
+        className={
+          p.sinEtiquetaVisible === true
+            ? "solo-lector"
+            : p.principal !== undefined
+              ? "serie-principal-etiqueta"
+              : undefined
+        }
       >
         {p.etiqueta}
+        {p.etiquetaOculta !== undefined && <span className="solo-lector">{p.etiquetaOculta}</span>}
       </label>
       <div
         style={{
@@ -362,6 +373,7 @@ export function SerieForm(p: Props) {
           valor={v.carga}
           error={errores.carga}
           principal={{ unidad: p.unidad }}
+          sinEtiquetaVisible
           decimal
           soloLectura={p.soloLectura || pendiente}
           alCambiar={(x) => cambiar("carga", x)}
@@ -385,7 +397,8 @@ export function SerieForm(p: Props) {
         />
         <Campo
           id={`${base}-rir`}
-          etiqueta="RIR (repeticiones que te quedaban)"
+          etiqueta="RIR"
+          etiquetaOculta=" (repeticiones que te quedaban)"
           nombre="RIR"
           ayuda={{ titulo: "¿Qué es el RIR?", texto: TEXTO_RIR }}
           angosto={p.modo === "kg"}
@@ -397,7 +410,6 @@ export function SerieForm(p: Props) {
           alSumar={() => sumarEntero("rir", 1, RANGOS.rirMin, RANGOS.rirMax)}
         />
       </div>
-      {!pendiente && escalaDolor}
       {pendiente && (
         <div
           ref={dialogo}
@@ -422,19 +434,32 @@ export function SerieForm(p: Props) {
         </div>
       )}
       {fallo !== null && <p role="alert">{fallo}</p>}
-      <p>
+      {/* El dolor va al lado de "Hecha" (TST-F5-068): ocupa una fila menos y queda a mano justo antes de confirmar. */}
+      <div className="serie-cierre">
+        {!pendiente && (
+          <EscalaDolor
+            valor={dolor}
+            punzante={punzante}
+            deshabilitado={p.soloLectura}
+            enFila
+            alCambiar={(d, z) => {
+              setDolor(d);
+              setPunzante(z);
+            }}
+          />
+        )}
         <button
           ref={hecha}
-          className="primario"
+          className="primario serie-hecha"
           type="submit"
-          style={{ ...boton, width: "100%" }}
+          style={boton}
           disabled={p.soloLectura || pendiente}
           aria-disabled={guardando ? "true" : undefined}
           aria-busy={guardando ? "true" : undefined}
         >
           Hecha
         </button>
-      </p>
+      </div>
     </form>
   );
 }
