@@ -1,7 +1,7 @@
-// REQ-F5-15 · REQ-F5-16 · TST-F5-031 · TST-F5-032 · TST-F5-033 · TASK-F5-03 · REQ-F1-05 · TST-F1-046 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-013 · TASK-F1-09
+// REQ-F5-15 · REQ-F5-16 · TST-F5-031 · TST-F5-032 · TST-F5-033 · TASK-F5-03 · REQ-F1-05 · TST-F1-046 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-013 · TASK-F1-09 · TST-F1-089 · TASK-F1-12
 // Apoyo de los e2e de la sesión: el inicio hasta tener un plan y un generador de 1 año de datos (200 sesiones y 5.000 series,
 // PAR-61 y PAR-67) que se escribe directo en IndexedDB, sin red. Los datos son inventados y no tienen nada de una persona real.
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { diaLogico } from "../src/domain/tiempo";
 import type { Serie, Sesion } from "../src/domain/tipos";
 
@@ -13,6 +13,21 @@ const NOMBRE_BASE = "argfit";
 const EJERCICIOS = ["EJ-001", "EJ-025", "EJ-039", "EJ-006", "EJ-015"] as const;
 
 export type Opciones = { zonas?: string[] };
+
+/** El "N de M" de la pregunta a la vista; vacío fuera del cuestionario (no espera a que aparezca). */
+const pasoActual = async (page: Page) => (await page.locator(".progreso-pregunta p").allTextContents()).join();
+
+/**
+ * Toca "Continuar" o "Saltear" una sola vez y espera a que cambie la pregunta. En zonas y condiciones con "Ninguna" de
+ * entrada el toque no cuenta durante ESPERA_ENTRE_PREGUNTAS_MS desde que se ven, ni mientras llega lo recién guardado
+ * (DES-F1-08): el botón lo marca con `data-espera` y se espera a que lo quite. Sin reintentos: cada toque es un clic.
+ */
+export async function avanzar(page: Page, boton: Locator): Promise<void> {
+  const antes = await pasoActual(page);
+  await expect(boton).not.toHaveAttribute("data-espera", "true");
+  await boton.click();
+  await expect.poll(() => pasoActual(page)).not.toBe(antes);
+}
 
 /** Acepta el aviso, completa el perfil (fuerza, intermedio, gimnasio, 3 días) y elige el primer plan. */
 export async function llegarAlPlan(page: Page, { zonas = [] }: Opciones = {}): Promise<void> {
@@ -29,21 +44,23 @@ export async function llegarAlPlan(page: Page, { zonas = [] }: Opciones = {}): P
   }
   await page.getByRole("button", { name: "Seguir" }).click();
   // DES-D4-16: cada pregunta se elige con una tarjeta y se guarda con "Continuar".
-  const continuar = () => page.getByRole("button", { name: "Continuar" }).click();
+  const continuar = () => avanzar(page, page.getByRole("button", { name: "Continuar" }));
   const elegir = async (nombre: string | RegExp) => {
     await page.getByLabel(nombre, { exact: true }).check();
     await continuar();
   };
   for (const nombre of [/^Fuerza/, /^Intermedio/, "Gimnasio", "3"]) await elegir(nombre);
   // D115: el horario es opcional.
-  await page.getByRole("button", { name: "Saltear" }).click();
+  await avanzar(page, page.getByRole("button", { name: "Saltear" }));
   for (const nombre of ["45 minutos", "No"]) await elegir(nombre);
+  // D129: "Ninguna" viene marcada; marcar una zona la desmarca sola.
   for (const zona of zonas) await page.getByLabel(new RegExp(`^${zona}$`, "i")).check();
-  if (zonas.length === 0) await page.getByLabel("Ninguna").check();
+  await expect(page.getByLabel("Ninguna", { exact: true })).toBeChecked({ checked: zonas.length === 0 });
   await continuar();
-  // D114: condiciones con respuesta explícita ("Ninguna" también está en zonas: se espera la pregunta).
+  // D114: condiciones con respuesta explícita ("Ninguna" también está en zonas: se espera la pregunta); viene marcada.
   await expect(page.getByRole("heading", { name: /alguna de estas condiciones/i })).toBeVisible();
-  await elegir("Ninguna");
+  await expect(page.getByLabel("Ninguna", { exact: true })).toBeChecked();
+  await continuar();
   await page.getByLabel(/^Prefiero no decirlo/).check();
   await continuar();
   // Las unidades arrancan en kg.

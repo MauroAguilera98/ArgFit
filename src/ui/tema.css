@@ -1,4 +1,4 @@
-/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 · TST-F3-004 · TASK-D4-34 · DES-D4-06 */
+/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 · TST-F3-004 · TASK-D4-34 · DES-D4-06 · TST-F1-093 · TASK-F1-13 · TASK-F1-14 · DES-F1-08 */
 /* Paleta del diseño de Mauro (D59): azul noche, azul argentino, amarillo sol, gris tiza y blanco. Claro por defecto,
    oscuro según el dispositivo; data-tema fuerza uno (DES-D4-04). Los pares de contraste AA se controlan en
    tema-contraste.test.ts, que lee este archivo. --marca es el color de las marcas de las guías de los tests: azul en el claro y
@@ -2823,6 +2823,39 @@ button.primario.ancho-completo {
 .opcion .opcion-tilde svg {
   width: 18px;
   height: 18px;
+}
+
+/* DES-F1-08 (D129): la casilla de series de aproximación en un bloque propio, separado de los niveles por el espacio
+   entre tarjetas y una línea fina; la leyenda flota para que la línea no la cruce. */
+.grupo-opcional {
+  min-width: 0;
+  margin: 0;
+  margin-top: var(--espacio-tarjetas);
+  padding: 0;
+  padding-top: var(--espacio-tarjetas);
+  border: none;
+  border-top: 1px solid var(--borde);
+  border-radius: 0;
+}
+
+.grupo-opcional-leyenda {
+  float: left;
+  width: 100%;
+  padding: 0;
+}
+
+.grupo-opcional-titulo {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.grupo-opcional > ul {
+  clear: both;
+}
+
+/* DES-F1-08: "Personalizado" de minutos, con la misma fila "−", campo y "+" del aumento de peso de la ficha. */
+.minutos-personalizados {
+  margin-top: var(--espacio-botones);
 }
 
 .recomendacion {

@@ -1,19 +1,24 @@
-// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07
+// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Route, Router, Switch } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { APTITUD, AVISO, AVISO_VERSION, TERMINOS } from "../../catalogo/aviso";
 import { AYUDA_CONDICIONES, CONDICIONES, PREGUNTA_CONDICIONES } from "../../catalogo/condiciones";
 import type { EstadoInicio } from "../../data/inicio";
 import {
+  faltaParaEntrenar,
   MENSAJE_CONDICIONES,
   MENSAJE_EQUIPO,
   MENSAJE_ERROR_GUARDAR,
   MENSAJE_HORARIO,
+  MENSAJE_MINUTOS,
+  MINUTOS_DE_ENTRADA,
+  MINUTOS_MAX,
+  MINUTOS_MIN,
   primeraSinResponder,
   type RespuestaPerfil,
   ZONA_NINGUNA,
@@ -24,7 +29,14 @@ import { Aptitud, VistoBueno } from "./Aptitud";
 import { Aviso } from "./Aviso";
 import { Edad } from "./Edad";
 import { Inicio, type ServiciosInicio } from "./Inicio";
-import { MENSAJE_ELEGIR, Perfil } from "./Perfil";
+import {
+  AYUDA_NINGUNA,
+  ESPERA_ENTRE_PREGUNTAS_MS,
+  MENSAJE_ELEGIR,
+  Perfil,
+  perfilEfectivo,
+  respondidasEfectivas,
+} from "./Perfil";
 import { Terminos } from "./Terminos";
 
 afterEach(cleanup);
@@ -64,6 +76,24 @@ const tocar = (el: Element) => {
 };
 const boton = (nombre: string | RegExp) => screen.getByRole("button", { name: nombre });
 
+/** Una respuesta del cuestionario aplicada al perfil, como la guarda `data/inicio.ts`. */
+function aplicar(perfil: PerfilGuardado, r: RespuestaPerfil): PerfilGuardado {
+  const p = { ...perfil };
+  if (r.campo === "objetivo") p.objetivo = r.valor;
+  if (r.campo === "experiencia") p.experiencia = r.valor;
+  if (r.campo === "lugar") p.lugar = r.valor;
+  if (r.campo === "equipo") p.equipo = r.valor;
+  if (r.campo === "dias") p.diasPorSemana = r.valor;
+  if (r.campo === "horario") p.horaEntrenamiento = r.valor;
+  if (r.campo === "minutos") p.minutosPorSesion = r.valor;
+  if (r.campo === "sentado") p.trabajoSentado = r.valor;
+  if (r.campo === "zonas") p.zonasSensibles = r.valor;
+  if (r.campo === "condiciones") p.condiciones = r.valor;
+  if (r.campo === "sexo") p.sexo = r.valor;
+  if (r.campo === "unidades") p.unidades = r.valor;
+  return p;
+}
+
 /** Servicios en memoria con las mismas reglas que `data/inicio.ts`, para recorrer el inicio entero. */
 function Arnes({ inicial = vacio(), servicios }: { inicial?: EstadoInicio; servicios?: Partial<ServiciosInicio> }) {
   const [e, setE] = useState<EstadoInicio>(inicial);
@@ -85,22 +115,9 @@ function Arnes({ inicial = vacio(), servicios }: { inicial?: EstadoInicio; servi
     responderPerfil: async (r: RespuestaPerfil) =>
       setE((x) => {
         if (x.perfil === null) return x;
-        const p = { ...x.perfil };
-        if (r.campo === "objetivo") p.objetivo = r.valor;
-        if (r.campo === "experiencia") p.experiencia = r.valor;
-        if (r.campo === "lugar") p.lugar = r.valor;
-        if (r.campo === "equipo") p.equipo = r.valor;
-        if (r.campo === "dias") p.diasPorSemana = r.valor;
-        if (r.campo === "horario") p.horaEntrenamiento = r.valor;
-        if (r.campo === "minutos") p.minutosPorSesion = r.valor;
-        if (r.campo === "sentado") p.trabajoSentado = r.valor;
-        if (r.campo === "zonas") p.zonasSensibles = r.valor;
-        if (r.campo === "condiciones") p.condiciones = r.valor;
-        if (r.campo === "sexo") p.sexo = r.valor;
-        if (r.campo === "unidades") p.unidades = r.valor;
         return {
           ...x,
-          perfil: p,
+          perfil: aplicar(x.perfil, r),
           respondidas: x.respondidas.includes(r.campo) ? x.respondidas : [...x.respondidas, r.campo],
         };
       }),
@@ -149,6 +166,21 @@ function avisoAprobado() {
   return { titulo, intro: prosa[0] ?? "", puntos, cierre: prosa[1] ?? "", boton, aprobadoLeido: desde >= 0 };
 }
 const esperar = () => act(async () => {});
+/**
+ * Reloj falso (`performance`, `Date` y los temporizadores): en zonas y condiciones con "Ninguna" de entrada, "Continuar"
+ * espera ESPERA_ENTRE_PREGUNTAS_MS desde que la pregunta está a la vista (DES-F1-08) y `pasarLaEspera` la hace correr
+ * sin tocar nada.
+ */
+const conRelojFalso = () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["performance", "Date", "setTimeout", "clearTimeout"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+};
+const pasar = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+const pasarLaEspera = () => pasar(ESPERA_ENTRE_PREGUNTAS_MS);
 
 describe("aviso de salud y términos (REQ-F1-01, REQ-F1-12)", () => {
   it("TST-F1-001 el aviso muestra el texto aprobado en la spec (sección 'Textos aprobados (D42)') y 'Acepto' lo acepta con un toque", async () => {
@@ -597,9 +629,13 @@ describe("si guardar falla, se avisa sin mostrar datos y se puede reintentar (RE
 });
 
 describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
-  /** Elegir una tarjeta (no guarda) y tocar "Continuar" (guarda y avanza): 2 toques. */
+  conRelojFalso();
+  /** Elegir una tarjeta (no guarda) y tocar "Continuar" (guarda y avanza): 2 toques. Pasar la espera no es un toque. */
   const tarjeta = (texto: string | RegExp) => screen.getByLabelText(texto);
-  const continuar = () => tocar(boton("Continuar"));
+  const continuar = () => {
+    pasarLaEspera();
+    tocar(boton("Continuar"));
+  };
   const opcion = async (texto: string | RegExp) => {
     tocar(tarjeta(texto));
     continuar();
@@ -631,13 +667,17 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     await opcion("Gimnasio");
     await opcion("3");
     // D115: el horario es opcional; "Saltear" es 1 toque.
+    pasarLaEspera();
     tocar(boton("Saltear"));
     await esperar();
     await opcion("45 minutos");
     await opcion("No");
     await opcion("Lumbar");
-    // D114: condiciones con respuesta explícita, "Ninguna" + "Continuar".
-    await opcion("Ninguna");
+    // D114 y D129: condiciones con respuesta explícita; "Ninguna" ya viene marcada, así que alcanza con "Continuar".
+    expect(tarjeta("Ninguna")).toBeChecked();
+    continuar();
+    await esperar();
+    pasarLaEspera();
     tocar(boton("Saltear"));
     await esperar();
     // Las unidades arrancan en kg: "Continuar" solo.
@@ -764,6 +804,9 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+    // D129: "Ninguna" viene marcada; para llegar a "sin marcar nada" se desmarca primero.
+    fireEvent.click(tarjeta("Ninguna"));
+    expect(screen.getAllByRole("checkbox").filter((c) => (c as HTMLInputElement).checked)).toEqual([]);
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).not.toHaveBeenCalled();
@@ -968,6 +1011,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
 });
 
 describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
+  conRelojFalso();
   const base = (respondidas: string[], o: Partial<PerfilGuardado> = {}) =>
     vacio({
       aviso: { version: AVISO_VERSION, fecha: 1 },
@@ -1014,6 +1058,7 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
     // Sigue por la ya respondida (lugar, con su respuesta) y después la primera que falta.
     expect(screen.getByRole("heading", { name: "¿Dónde entrenás?" })).toBeInTheDocument();
     expect(tarjeta("Gimnasio")).toBeChecked();
+    pasarLaEspera();
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByRole("heading", { name: "¿Cuántos días por semana querés entrenar?" })).toBeInTheDocument();
@@ -1095,6 +1140,7 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByRole("heading", { name: "¿Qué equipo tenés en casa?" })).toBeInTheDocument();
+    pasarLaEspera();
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_EQUIPO);
@@ -1118,6 +1164,7 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
 });
 
 describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, REQ-F1-18, REQ-F1-19)", () => {
+  conRelojFalso();
   const tarjeta = (texto: string | RegExp) => screen.getByLabelText(texto);
   const hasta = (campo: string) => {
     const orden = ["objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado", "zonas", "condiciones"];
@@ -1155,6 +1202,9 @@ describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, R
 
   it("TST-F1-063 'Continuar' sin marcar nada en condiciones pide una respuesta, no avanza y no guarda", async () => {
     const alResponder = enPregunta("condiciones");
+    // D129: "Ninguna" viene marcada; para llegar a "sin marcar nada" se desmarca primero.
+    fireEvent.click(tarjeta("Ninguna"));
+    expect(screen.getAllByRole("checkbox").filter((c) => (c as HTMLInputElement).checked)).toEqual([]);
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).not.toHaveBeenCalled();
@@ -1258,7 +1308,12 @@ describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, R
     );
     expect(screen.queryByRole("heading", { name: "Tu plan" })).toBeNull();
     expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
-    fireEvent.click(tarjeta("Ninguna"));
+    // D129: sin responder, "Ninguna" ya viene marcada: "Continuar" la guarda, pasada la espera desde que se ve (DES-F1-08).
+    expect(tarjeta("Ninguna")).toBeChecked();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    pasarLaEspera();
     fireEvent.click(boton("Continuar"));
     await esperar();
     // Ninguna otra pregunta: directo al resumen, con los datos anteriores.
@@ -1362,4 +1417,643 @@ describe("pregunta opcional de series de aproximación (REQ-F1-16, DES-F1-05)", 
       seriesAproximacion: false,
     });
   });
+});
+
+/** El cuestionario con su propio estado: cada respuesta guardada pasa a la pregunta que sigue, como en `Inicio`. */
+function ConEstado({
+  inicial,
+  respondidasIniciales,
+  alResponder,
+}: {
+  inicial: PerfilGuardado;
+  respondidasIniciales: string[];
+  alResponder: (r: RespuestaPerfil) => Promise<void>;
+}) {
+  const [respondidas, setRespondidas] = useState(respondidasIniciales);
+  return (
+    <Perfil
+      perfil={inicial}
+      respondidas={respondidas}
+      alResponder={async (r) => {
+        await alResponder(r);
+        setRespondidas((x) => [...x, r.campo]);
+      }}
+    />
+  );
+}
+
+type DatosPerfil = { perfil: PerfilGuardado; respondidas: string[] };
+/** `Perfil` con sus datos en estado; `alMontar` le da al test con qué cambiarlos. */
+function ConDemora({
+  inicial,
+  alResponder,
+  alMontar,
+}: {
+  inicial: DatosPerfil;
+  alResponder: (r: RespuestaPerfil) => Promise<void>;
+  alMontar: (mostrar: (e: DatosPerfil) => void) => void;
+}) {
+  const [e, setE] = useState(inicial);
+  alMontar(setE);
+  return <Perfil perfil={e.perfil} respondidas={e.respondidas} alResponder={alResponder} />;
+}
+/**
+ * El cuestionario como lo monta `Inicio` sobre `useLiveQuery`: `alResponder` resuelve, pero el perfil y las respondidas
+ * nuevos llegan recién cuando el test llama a `llegan()`.
+ */
+function conDemora(perfil: PerfilGuardado, respondidas: string[], { aMano = false }: { aMano?: boolean } = {}) {
+  // Con `aMano`, cada guardado queda sin resolver hasta que el test llama a `resolver()`: así los datos pueden llegar
+  // antes de que resuelva (`llegan()` primero) o no llegar nunca (no llamar a `llegan()`).
+  const sinResolver: (() => void)[] = [];
+  const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>();
+  if (aMano) alResponder.mockImplementation(() => new Promise<void>((ok) => sinResolver.push(ok)));
+  else alResponder.mockResolvedValue(undefined);
+  let mostrar: (e: DatosPerfil) => void = () => {};
+  render(
+    <ConDemora
+      inicial={{ perfil, respondidas }}
+      alResponder={alResponder}
+      alMontar={(m) => {
+        mostrar = m;
+      }}
+    />,
+  );
+  const llegan = () =>
+    act(() => {
+      let p = perfil;
+      let hechas = respondidas;
+      for (const [r] of alResponder.mock.calls) {
+        p = aplicar(p, r);
+        if (!hechas.includes(r.campo)) hechas = [...hechas, r.campo];
+      }
+      mostrar({ perfil: p, respondidas: hechas });
+    });
+  const resolver = () =>
+    act(async () => {
+      for (const ok of sinResolver.splice(0)) ok();
+    });
+  return { alResponder, llegan, resolver };
+}
+/** Si alguna vez se guardó "ninguna" en ese campo. */
+const guardoNinguna = (alResponder: { mock: { calls: [RespuestaPerfil][] } }, campo: "zonas" | "condiciones") =>
+  alResponder.mock.calls.some(([r]) => r.campo === campo && r.valor.includes(ZONA_NINGUNA));
+
+describe('"Ninguna" primera y marcada de entrada (REQ-F1-05, REQ-F1-18, DES-F1-08)', () => {
+  conRelojFalso();
+  const tarjeta = (texto: string | RegExp) => screen.getByLabelText(texto);
+  const orden = ["objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado", "zonas", "condiciones"];
+  const hasta = (campo: string) => orden.slice(0, orden.indexOf(campo));
+  const enPregunta = (campo: string, o: Partial<PerfilGuardado> = {}, respondidas = hasta(campo)) => {
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockResolvedValue(undefined);
+    const perfil = perfilBase({ lugar: "gimnasio", ...o });
+    render(<Perfil perfil={perfil} respondidas={respondidas} alResponder={alResponder} />);
+    return { alResponder, perfil };
+  };
+  const casillas = () => screen.getAllByRole("checkbox") as HTMLInputElement[];
+  const APTITUD_NO = [{ id: "a" }];
+
+  it("TST-F1-089 zonas sin responder: 'Ninguna' es la primera, viene marcada con la línea de ayuda y recién 'Continuar' la guarda", async () => {
+    const { alResponder, perfil } = enPregunta("zonas");
+    expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+    const lista = casillas();
+    expect(lista[0]).toBe(tarjeta("Ninguna"));
+    expect(lista.filter((c) => c.checked)).toEqual([tarjeta("Ninguna")]);
+    expect(screen.getByText(AYUDA_NINGUNA)).toBeInTheDocument();
+    // Es solo el estado de la pantalla: no se guardó nada y todavía no se puede entrenar.
+    expect(alResponder).not.toHaveBeenCalled();
+    expect(perfil.zonasSensibles).toEqual([]);
+    expect(faltaParaEntrenar(perfil, APTITUD_NO)).toContain("zonas");
+    // Recién mostrada, con "Ninguna" de entrada: "Continuar" espera (DES-F1-08).
+    pasarLaEspera();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "zonas", valor: [ZONA_NINGUNA] });
+  });
+
+  it("TST-F1-089 con las zonas ya respondidas se muestra lo guardado, sin 'Ninguna' marcada de más ni la línea de ayuda", () => {
+    render(
+      <Perfil
+        perfil={perfilBase({ lugar: "gimnasio", zonasSensibles: ["lumbar"] })}
+        respondidas={hasta("condiciones")}
+        alResponder={vi.fn()}
+      />,
+    );
+    // La pregunta abierta es condiciones; "Atrás" vuelve a zonas, ya respondida.
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+    expect(casillas().filter((c) => c.checked)).toEqual([tarjeta("Lumbar")]);
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    expect(screen.queryByText(AYUDA_NINGUNA)).toBeNull();
+  });
+
+  it("TST-F1-090 con 'Ninguna' de entrada, marcar 'Lumbar' la desmarca sola y 'Continuar' guarda solo la lumbar", async () => {
+    const { alResponder } = enPregunta("zonas");
+    expect(tarjeta("Ninguna")).toBeChecked();
+    fireEvent.click(tarjeta("Lumbar"));
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    expect(tarjeta("Lumbar")).toBeChecked();
+    expect(alResponder).not.toHaveBeenCalled();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "zonas", valor: ["lumbar"] });
+  });
+
+  it("TST-F1-091 desmarcar 'Ninguna' deja la lista vacía y 'Continuar' pide la respuesta, no avanza y no guarda", async () => {
+    const { alResponder } = enPregunta("zonas");
+    fireEvent.click(tarjeta("Ninguna"));
+    expect(casillas().filter((c) => c.checked)).toEqual([]);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/zonas sensibles/);
+    expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /zona sensible/i })).toHaveFocus();
+  });
+
+  it("TST-F1-091 con el servicio en memoria, desmarcar 'Ninguna' y continuar no guarda nada ni da zonas por respondida", async () => {
+    const responder = vi.fn(async (_r: RespuestaPerfil) => undefined);
+    render(
+      <Arnes
+        inicial={vacio({
+          aviso: { version: AVISO_VERSION, fecha: 1 },
+          perfil: perfilBase({ objetivo: "fuerza", experiencia: "intermedio", lugar: "gimnasio", diasPorSemana: 3 }),
+          aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
+          respondidas: hasta("zonas"),
+        })}
+        servicios={{ responderPerfil: responder }}
+      />,
+    );
+    fireEvent.click(tarjeta("Ninguna"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(responder).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+  });
+
+  it("TST-F1-092 condiciones sin responder: 'Ninguna' primera y marcada, con las dos ayudas; 'Continuar' sin cambiar nada guarda 'ninguna'", async () => {
+    const { alResponder, perfil } = enPregunta("condiciones");
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    const lista = casillas();
+    expect(lista[0]).toBe(tarjeta("Ninguna"));
+    expect(lista.filter((c) => c.checked)).toEqual([tarjeta("Ninguna")]);
+    expect(screen.getByText(AYUDA_CONDICIONES)).toBeInTheDocument();
+    expect(screen.getByText(AYUDA_NINGUNA)).toBeInTheDocument();
+    expect(alResponder).not.toHaveBeenCalled();
+    expect(perfil.condiciones).toEqual([]);
+    pasarLaEspera();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "condiciones", valor: [ZONA_NINGUNA] });
+  });
+
+  it("TST-F1-092 si antes marca 'Hiperlaxitud', 'Ninguna' se desmarca y se guarda solo la hiperlaxitud", async () => {
+    const { alResponder } = enPregunta("condiciones");
+    fireEvent.click(tarjeta(/^Hiperlaxitud/));
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    expect(alResponder).not.toHaveBeenCalled();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "condiciones", valor: ["hiperlaxitud"] });
+  });
+
+  const dobleToque = async (desde: string, elegirAntes: () => void) => {
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockResolvedValue(undefined);
+    render(
+      <ConEstado
+        inicial={perfilBase({ lugar: "gimnasio" })}
+        respondidasIniciales={hasta(desde)}
+        alResponder={alResponder}
+      />,
+    );
+    elegirAntes();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    // El segundo toque del doble toque cae en la pantalla nueva, sin que pase el tiempo.
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    return alResponder;
+  };
+  it("TST-F1-089 un doble toque en 'Continuar' desde la pregunta anterior no guarda las zonas sin verlas; pasada la espera, sí", async () => {
+    const alResponder = await dobleToque("sentado", () => fireEvent.click(tarjeta("No")));
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "sentado", valor: false });
+    expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+    expect(tarjeta("Ninguna")).toBeChecked();
+    pasarLaEspera();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "zonas", valor: [ZONA_NINGUNA] });
+  });
+
+  it("TST-F1-092 un doble toque en 'Continuar' desde zonas no guarda las condiciones sin verlas; pasada la espera, sí", async () => {
+    const alResponder = await dobleToque("zonas", () => fireEvent.click(tarjeta("Lumbar")));
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "zonas", valor: ["lumbar"] });
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    expect(tarjeta("Ninguna")).toBeChecked();
+    pasar(ESPERA_ENTRE_PREGUNTAS_MS - 1);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    pasar(1);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "condiciones", valor: [ZONA_NINGUNA] });
+  });
+
+  it("TST-F1-090 marcar 'Rodilla' y continuar con datos lentos: pasa a condiciones, un toque repetido no guarda nada y 'Atrás' muestra 'Rodilla', nunca 'Ninguna'", async () => {
+    const { alResponder, llegan } = conDemora(perfilBase({ lugar: "gimnasio" }), hasta("zonas"));
+    fireEvent.click(tarjeta("Rodilla"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "zonas", valor: ["rodilla"] });
+    // Guardado, aunque el perfil nuevo todavía no llegó: ya se ve la pregunta siguiente, con su propia espera.
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    expect(boton("Continuar")).toHaveAttribute("data-espera", "true");
+    // El toque repetido cae dentro de la espera: no guarda nada.
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    // Al volver, lo guardado: "Rodilla", sin "Ninguna".
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+    expect(tarjeta("Rodilla")).toBeChecked();
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    expect(boton("Continuar")).not.toHaveAttribute("data-espera");
+    pasar(2000);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "zonas", valor: ["rodilla"] });
+    await llegan();
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    expect(guardoNinguna(alResponder, "zonas")).toBe(false);
+  });
+
+  it("TST-F1-092 marcar 'Hiperlaxitud' y continuar con datos lentos: pasa al sexo, un toque repetido no guarda nada y 'Atrás' muestra la hiperlaxitud, nunca 'Ninguna'", async () => {
+    const { alResponder, llegan } = conDemora(perfilBase({ lugar: "gimnasio" }), hasta("condiciones"));
+    fireEvent.click(tarjeta(/^Hiperlaxitud/));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "condiciones", valor: ["hiperlaxitud"] });
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    expect(tarjeta(/^Hiperlaxitud/)).toBeChecked();
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    expect(boton("Continuar")).not.toHaveAttribute("data-espera");
+    pasar(2000);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "condiciones", valor: ["hiperlaxitud"] });
+    await llegan();
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
+    expect(guardoNinguna(alResponder, "condiciones")).toBe(false);
+  });
+
+  it("TST-F1-090 con datos que no llegan: lumbar guardada, 'Atrás' hasta 'sentado' y 'Continuar' vuelve a zonas con 'Lumbar', y nunca se guarda 'Ninguna' encima", async () => {
+    const { alResponder } = conDemora(perfilBase({ lugar: "gimnasio" }), hasta("zonas"));
+    fireEvent.click(tarjeta("Lumbar"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "zonas", valor: ["lumbar"] });
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+    expect(tarjeta("Lumbar")).toBeChecked();
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: /sentado/i })).toBeInTheDocument();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "sentado", valor: false });
+    expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+    expect(tarjeta("Lumbar")).toBeChecked();
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    expect(screen.queryByText(AYUDA_NINGUNA)).toBeNull();
+    pasar(2000);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "zonas", valor: ["lumbar"] });
+    expect(guardoNinguna(alResponder, "zonas")).toBe(false);
+  });
+
+  it("TST-F1-090 con datos que no llegan: lumbar guardada, cambiada a rodilla por 'Atrás', y al volver otra vez se ve 'Rodilla'", async () => {
+    const { alResponder } = conDemora(perfilBase({ lugar: "gimnasio" }), hasta("zonas"));
+    fireEvent.click(tarjeta("Lumbar"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    fireEvent.click(boton("Atrás"));
+    fireEvent.click(tarjeta("Lumbar"));
+    fireEvent.click(tarjeta("Rodilla"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "zonas", valor: ["rodilla"] });
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+    expect(casillas().filter((c) => c.checked)).toEqual([tarjeta("Rodilla")]);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "zonas", valor: ["rodilla"] });
+    expect(guardoNinguna(alResponder, "zonas")).toBe(false);
+  });
+
+  it("TST-F1-090 con datos que no llegan, tras guardar zonas ya está en condiciones y lo que toca cuenta (no queda una pantalla muda)", async () => {
+    const { alResponder } = conDemora(perfilBase({ lugar: "gimnasio" }), hasta("zonas"));
+    fireEvent.click(tarjeta("Lumbar"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    fireEvent.click(tarjeta(/^Hiperlaxitud/));
+    expect(tarjeta(/^Hiperlaxitud/)).toBeChecked();
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "condiciones", valor: ["hiperlaxitud"] });
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
+  });
+
+  it("TST-F1-092 si los datos de zonas llegan antes de que resuelva el guardado, la hiperlaxitud marcada en condiciones sigue marcada y se guarda", async () => {
+    const { alResponder, llegan, resolver } = conDemora(perfilBase({ lugar: "gimnasio" }), hasta("zonas"), {
+      aMano: true,
+    });
+    fireEvent.click(tarjeta("Lumbar"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    await llegan();
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    fireEvent.click(tarjeta(/^Hiperlaxitud/));
+    expect(tarjeta(/^Hiperlaxitud/)).toBeChecked();
+    await resolver();
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    expect(tarjeta(/^Hiperlaxitud/)).toBeChecked();
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "condiciones", valor: ["hiperlaxitud"] });
+    expect(guardoNinguna(alResponder, "condiciones")).toBe(false);
+  });
+
+  it("TST-F1-092 al abrir directo en condiciones sin responder, un 'Continuar' inmediato no guarda 'Ninguna'; pasada la espera, sí", async () => {
+    const { alResponder } = enPregunta("condiciones");
+    expect(tarjeta("Ninguna")).toBeChecked();
+    expect(boton("Continuar")).toHaveAttribute("data-espera", "true");
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).not.toHaveBeenCalled();
+    pasar(ESPERA_ENTRE_PREGUNTAS_MS - 1);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).not.toHaveBeenCalled();
+    pasar(1);
+    expect(boton("Continuar")).not.toHaveAttribute("data-espera");
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "condiciones", valor: [ZONA_NINGUNA] });
+  });
+
+  it("TST-F1-089 al abrir directo en zonas sin responder, un 'Continuar' inmediato no guarda 'Ninguna'; tocar una tarjeta no espera", async () => {
+    const { alResponder } = enPregunta("zonas");
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).not.toHaveBeenCalled();
+    // Con una elección de la persona en pantalla no hay espera.
+    fireEvent.click(tarjeta("Lumbar"));
+    expect(boton("Continuar")).not.toHaveAttribute("data-espera");
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "zonas", valor: ["lumbar"] });
+  });
+
+  it("TST-F1-089 zonas sin responder pero con zonas ya guardadas (respaldo importado): muestra lo guardado, sin 'Ninguna' ni la ayuda", async () => {
+    const { alResponder } = enPregunta("zonas", { zonasSensibles: ["rodilla"] });
+    expect(casillas().filter((c) => c.checked)).toEqual([tarjeta("Rodilla")]);
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    expect(screen.queryByText(AYUDA_NINGUNA)).toBeNull();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "zonas", valor: ["rodilla"] });
+  });
+
+  it("TST-F1-092 condiciones sin responder pero ya guardadas (respaldo importado): muestra lo guardado, sin 'Ninguna' ni la ayuda", async () => {
+    const { alResponder } = enPregunta("condiciones", { condiciones: ["hiperlaxitud"] });
+    expect(casillas().filter((c) => c.checked)).toEqual([tarjeta(/^Hiperlaxitud/)]);
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    expect(screen.getByText(AYUDA_CONDICIONES)).toBeInTheDocument();
+    expect(screen.queryByText(AYUDA_NINGUNA)).toBeNull();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "condiciones", valor: ["hiperlaxitud"] });
+  });
+});
+
+describe("vista efectiva del cuestionario: datos con lo guardado en la pantalla encima (DES-F1-08)", () => {
+  it("TST-F1-090 lo guardado en la pantalla gana sobre los datos viejos y 'ninguna' nunca aparece si no se guardó", () => {
+    const viejo = perfilBase({ lugar: "gimnasio", zonasSensibles: [] });
+    const locales: RespuestaPerfil[] = [
+      { campo: "zonas", valor: ["lumbar"] },
+      { campo: "zonas", valor: ["rodilla"] },
+    ];
+    expect(perfilEfectivo(viejo, locales).zonasSensibles).toEqual(["rodilla"]);
+    expect(respondidasEfectivas(["objetivo"], locales)).toEqual(["objetivo", "zonas"]);
+    expect(perfilEfectivo(viejo, []).zonasSensibles).toEqual([]);
+  });
+
+  it("TST-F1-054 pasar a principiante deja la preferencia de aproximación en no, como al guardarla", () => {
+    const viejo = perfilBase({ experiencia: "intermedio", seriesAproximacion: true });
+    const efectivo = perfilEfectivo(viejo, [{ campo: "experiencia", valor: "principiante", seriesAproximacion: true }]);
+    expect(efectivo.experiencia).toBe("principiante");
+    expect(efectivo.seriesAproximacion).toBe(false);
+  });
+
+  it("TST-F1-037 pasar de casa a gimnasio vacía el equipo y lo deja sin responder; volver a casa lo vuelve a pedir", () => {
+    const viejo = perfilBase({ lugar: "casa", equipo: ["bandas"] });
+    const hasta = ["objetivo", "experiencia", "lugar", "equipo"];
+    const aGimnasio: RespuestaPerfil[] = [{ campo: "lugar", valor: "gimnasio" }];
+    expect(perfilEfectivo(viejo, aGimnasio).equipo).toEqual([]);
+    expect(respondidasEfectivas(hasta, aGimnasio)).not.toContain("equipo");
+    const yCasa: RespuestaPerfil[] = [...aGimnasio, { campo: "lugar", valor: "casa" }];
+    expect(primeraSinResponder(respondidasEfectivas(hasta, yCasa), perfilEfectivo(viejo, yCasa).lugar)).toBe("equipo");
+  });
+});
+
+describe("series de aproximación en un grupo aparte (REQ-F1-16, DES-F1-08)", () => {
+  const CASILLA = /^Proponerme series de aproximación/;
+  const enNivel = () =>
+    render(<Perfil perfil={perfilBase({ objetivo: "fuerza" })} respondidas={["objetivo"]} alResponder={vi.fn()} />);
+
+  it("TST-F1-093 con 'Avanzado' la casilla va en el grupo 'Opcional', fuera del grupo de niveles y separado de él", () => {
+    enNivel();
+    const niveles = screen.getByRole("group", { name: "¿Qué nivel de experiencia tenés?" });
+    fireEvent.click(screen.getByLabelText(/^Avanzado/));
+    const opcional = screen.getByRole("group", { name: "Opcional" });
+    expect(within(opcional).getByRole("heading", { level: 2, name: "Opcional" })).toBeInTheDocument();
+    expect(within(opcional).getByLabelText(CASILLA)).toHaveAttribute("type", "checkbox");
+    expect(within(niveles).queryByLabelText(CASILLA)).toBeNull();
+    expect(niveles.contains(opcional)).toBe(false);
+    // Debajo de los tres niveles: después del grupo de la pregunta en el documento.
+    expect(niveles.compareDocumentPosition(opcional) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(opcional).toHaveClass("grupo-opcional");
+    // Separado por el espacio entre tarjetas y una línea fina con el color de borde del tema.
+    const regla = /\.grupo-opcional\s*\{[^}]*\}/.exec(css)?.[0] ?? "";
+    expect(regla).toMatch(/margin-top:\s*var\(--espacio-tarjetas\)/);
+    expect(regla).toMatch(/padding-top:\s*var\(--espacio-tarjetas\)/);
+    expect(regla).toMatch(/border-top:\s*1px solid var\(--borde\)/);
+  });
+
+  it("TST-F1-093 con 'Principiante' no existe el grupo 'Opcional'", () => {
+    enNivel();
+    fireEvent.click(screen.getByLabelText(/^Principiante/));
+    expect(screen.queryByRole("group", { name: "Opcional" })).toBeNull();
+    expect(screen.queryByLabelText(CASILLA)).toBeNull();
+  });
+});
+
+describe("minutos por sesión a medida en el cuestionario (REQ-F1-22, DES-F1-08)", () => {
+  const hastaMinutos = ["objetivo", "experiencia", "lugar", "dias", "horario"];
+  const enMinutos = (o: Partial<PerfilGuardado> = {}, respondidas = hastaMinutos) => {
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockResolvedValue(undefined);
+    render(
+      <Perfil perfil={perfilBase({ lugar: "gimnasio", ...o })} respondidas={respondidas} alResponder={alResponder} />,
+    );
+    expect(screen.getByRole("heading", { name: /minutos por sesión/i })).toBeInTheDocument();
+    return alResponder;
+  };
+  const campoMinutos = () => screen.getByLabelText("Minutos por sesión") as HTMLInputElement;
+
+  it("TST-F1-094 cuatro tarjetas con radio; 'Personalizado' muestra '−', el campo en 90 con 'min' y '+', y 'Continuar' guarda 90", async () => {
+    const alResponder = enMinutos();
+    const radios = screen.getAllByRole("radio").map((r) => r.closest("label")?.textContent);
+    expect(radios).toEqual(["30 minutos", "45 minutos", "60 minutos", "Personalizado"]);
+    expect(screen.queryByLabelText("Minutos por sesión")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Personalizado"));
+    const campo = campoMinutos();
+    expect(campo).toHaveValue("90");
+    expect(campo).toHaveAttribute("inputmode", "numeric");
+    const fila = campo.parentElement as HTMLElement;
+    expect(fila).toHaveClass("paso-equipo-fila");
+    expect(within(fila).getByRole("button", { name: "Restar 5 minutos" })).toBeInTheDocument();
+    expect(within(fila).getByRole("button", { name: "Sumar 5 minutos" })).toBeInTheDocument();
+    expect(within(fila).getByText("min")).toBeInTheDocument();
+    expect(alResponder).not.toHaveBeenCalled();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "minutos", valor: 90 });
+  });
+
+  it("TST-F1-094 '−' y '+' cambian de a 5 sin salir de 20 a 180, y el campo admite cualquier entero del rango", async () => {
+    const alResponder = enMinutos();
+    fireEvent.click(screen.getByLabelText("Personalizado"));
+    fireEvent.click(boton("Sumar 5 minutos"));
+    expect(campoMinutos()).toHaveValue("95");
+    fireEvent.click(boton("Restar 5 minutos"));
+    fireEvent.click(boton("Restar 5 minutos"));
+    expect(campoMinutos()).toHaveValue("85");
+    fireEvent.change(campoMinutos(), { target: { value: String(MINUTOS_MIN + 2) } });
+    fireEvent.click(boton("Restar 5 minutos"));
+    expect(campoMinutos()).toHaveValue(String(MINUTOS_MIN));
+    fireEvent.click(boton("Restar 5 minutos"));
+    expect(campoMinutos()).toHaveValue(String(MINUTOS_MIN));
+    fireEvent.change(campoMinutos(), { target: { value: String(MINUTOS_MAX - 1) } });
+    fireEvent.click(boton("Sumar 5 minutos"));
+    expect(campoMinutos()).toHaveValue(String(MINUTOS_MAX));
+    fireEvent.click(boton("Sumar 5 minutos"));
+    expect(campoMinutos()).toHaveValue(String(MINUTOS_MAX));
+    fireEvent.change(campoMinutos(), { target: { value: "47" } });
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "minutos", valor: 47 });
+  });
+
+  it("TST-F1-094 con el servicio en memoria, 'Personalizado' con 90 llega al resumen con '90 minutos'", async () => {
+    render(
+      <Arnes
+        inicial={vacio({
+          aviso: { version: AVISO_VERSION, fecha: 1 },
+          perfil: perfilBase({
+            objetivo: "fuerza",
+            experiencia: "intermedio",
+            lugar: "gimnasio",
+            diasPorSemana: 3,
+            zonasSensibles: [ZONA_NINGUNA],
+            condiciones: [ZONA_NINGUNA],
+          }),
+          aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
+          respondidas: [...hastaMinutos, "sentado", "zonas", "condiciones", "sexo", "unidades"],
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText("Personalizado"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "Revisá tus respuestas" })).toBeInTheDocument();
+    expect(screen.getByText("90 minutos")).toBeInTheDocument();
+  });
+
+  it("TST-F1-094 un perfil guardado con 90 muestra 'Personalizado' elegido con 90 al volver con 'Atrás'", () => {
+    render(
+      <Perfil
+        perfil={perfilBase({ lugar: "gimnasio", minutosPorSesion: 90 })}
+        respondidas={[...hastaMinutos, "minutos"]}
+        alResponder={vi.fn()}
+      />,
+    );
+    // La pregunta abierta es la siguiente; "Atrás" vuelve a minutos, ya respondida.
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: /minutos por sesión/i })).toBeInTheDocument();
+    expect(screen.getByLabelText("Personalizado")).toBeChecked();
+    expect(campoMinutos()).toHaveValue("90");
+  });
+
+  it("TST-F1-094 un perfil guardado con 120 (no el de entrada) muestra 'Personalizado' elegido con 120 al volver con 'Atrás'", () => {
+    expect(MINUTOS_DE_ENTRADA).not.toBe(120);
+    render(
+      <Perfil
+        perfil={perfilBase({ lugar: "gimnasio", minutosPorSesion: 120 })}
+        respondidas={[...hastaMinutos, "minutos"]}
+        alResponder={vi.fn()}
+      />,
+    );
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: /minutos por sesión/i })).toBeInTheDocument();
+    expect(screen.getByLabelText("Personalizado")).toBeChecked();
+    expect(campoMinutos()).toHaveValue("120");
+  });
+
+  it.each(["", "abc", "19", "181", "45,5", "45.5"])(
+    "TST-F1-095 con '%s' en 'Personalizado', 'Continuar' dice el rango, no avanza y no guarda",
+    async (valor) => {
+      const alResponder = enMinutos();
+      fireEvent.click(screen.getByLabelText("Personalizado"));
+      fireEvent.change(campoMinutos(), { target: { value: valor } });
+      fireEvent.click(boton("Continuar"));
+      await esperar();
+      expect(alResponder).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_MINUTOS);
+      expect(screen.getByRole("heading", { name: /minutos por sesión/i })).toBeInTheDocument();
+      // Accesible: el campo queda marcado como inválido, descrito por el mensaje y con el foco.
+      const campo = campoMinutos();
+      expect(campo).toHaveAttribute("aria-invalid", "true");
+      expect(campo).toHaveAccessibleDescription(MENSAJE_MINUTOS);
+      expect(document.getElementById(campo.getAttribute("aria-describedby") ?? "")).toBe(screen.getByRole("alert"));
+      expect(campo).toHaveFocus();
+    },
+  );
 });

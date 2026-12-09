@@ -1,4 +1,4 @@
-// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TASK-F1-07
+// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TASK-F1-07 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08
 // Qué falta para entrenar, parseo de la edad y validación de las respuestas del cuestionario (DES-F1-02, DES-F1-03).
 // Funciones puras. Las zonas sensibles se guardan como `[]` (sin responder), `["ninguna"]` o la lista de zonas.
 import { AVISO_VERSION } from "../catalogo/aviso";
@@ -22,6 +22,26 @@ export const HORA_ENTRENAMIENTO = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 /** [SUPUESTO] Texto del rechazo de la hora: dice el formato y el rango (TST-F1-068). */
 export const MENSAJE_HORARIO = "Elegí una hora en formato HH:MM, de 00:00 a 23:59.";
 export const MENSAJE_CONDICIONES = "Marcá tus condiciones o elegí Ninguna.";
+/** Minutos por sesión (REQ-F1-22, DES-F1-08): las tres tarjetas fijas y el rango de "Personalizado". [SUPUESTO] */
+export const MINUTOS_FIJOS = [30, 45, 60] as const;
+export const MINUTOS_MIN = 20;
+export const MINUTOS_MAX = 180;
+export const MINUTOS_PASO = 5;
+export const MINUTOS_DE_ENTRADA = 90;
+export const MENSAJE_MINUTOS = `Los minutos por sesión van de ${MINUTOS_MIN} a ${MINUTOS_MAX}.`;
+
+/** El campo de "Personalizado": solo dígitos (sin signo, coma ni punto); si no, NaN y `validarRespuesta` lo rechaza. */
+export function parsearMinutos(texto: string): number {
+  const t = texto.trim();
+  return /^\d{1,4}$/.test(t) ? Number(t) : Number.NaN;
+}
+
+/** "−" y "+" de "Personalizado": de a `MINUTOS_PASO`, sin salir del rango; desde un valor inválido parte del de entrada. */
+export function sumarMinutos(texto: string, signo: 1 | -1): number {
+  const n = parsearMinutos(texto);
+  const base = Number.isInteger(n) ? n : MINUTOS_DE_ENTRADA;
+  return Math.min(MINUTOS_MAX, Math.max(MINUTOS_MIN, base + signo * MINUTOS_PASO));
+}
 
 export type ResultadoEdad = { tipo: "ok"; edad: number } | { tipo: "menor" } | { tipo: "invalida" };
 
@@ -92,7 +112,8 @@ export type RespuestaPerfil =
   | { campo: "dias"; valor: number }
   /** `""` es "Saltear": sin horario (REQ-F1-19). */
   | { campo: "horario"; valor: string }
-  | { campo: "minutos"; valor: 30 | 45 | 60 }
+  /** Un entero de `MINUTOS_MIN` a `MINUTOS_MAX` (REQ-F1-22). */
+  | { campo: "minutos"; valor: number }
   | { campo: "sentado"; valor: boolean }
   | { campo: "zonas"; valor: string[] }
   | { campo: "condiciones"; valor: string[] }
@@ -126,7 +147,7 @@ export function validarRespuesta(r: RespuestaPerfil): string | null {
     case "horario":
       return r.valor === "" || HORA_ENTRENAMIENTO.test(r.valor) ? null : MENSAJE_HORARIO;
     case "minutos":
-      return r.valor === 30 || r.valor === 45 || r.valor === 60 ? null : "Los minutos por sesión son 30, 45 o 60.";
+      return Number.isInteger(r.valor) && r.valor >= MINUTOS_MIN && r.valor <= MINUTOS_MAX ? null : MENSAJE_MINUTOS;
     case "sentado":
       return typeof r.valor === "boolean" ? null : FALTA;
     case "zonas": {

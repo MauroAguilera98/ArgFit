@@ -1,10 +1,10 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51 · TASK-D4-53 · TST-F1-083 · TST-F1-084 · DES-D4-36
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51 · TASK-D4-53 · TST-F1-083 · TST-F1-084 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ejercicioPorId } from "../../catalogo/biblioteca";
-import { MENSAJE_HORARIO } from "../../domain/puedeEntrenar";
+import { MENSAJE_HORARIO, MENSAJE_MINUTOS, MINUTOS_DE_ENTRADA } from "../../domain/puedeEntrenar";
 import { ejerciciosQueVuelven } from "../../domain/rutinaPropia";
 import type { Aptitud, Perfil } from "../../domain/tipos";
 import css from "../../ui/tema.css?inline";
@@ -512,4 +512,91 @@ describe("mi barra y mis discos en Preferencias (REQ-F1-20, DES-F1-07)", () => {
     expect(screen.getByRole("checkbox", { name: "45 lb" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: /Peso de la barra \(lb\)/ })).toBeInTheDocument();
   });
+});
+
+describe("minutos por sesión a medida en Preferencias (REQ-F1-22, DES-F1-08)", () => {
+  const ver = (o: Partial<Perfil> = {}, s = servicios()) => {
+    render(<EditarPerfil perfil={perfilBase(o)} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />);
+    return s;
+  };
+  const fila = () => screen.getByText("Minutos por sesión", { selector: "strong" }).closest("li") as HTMLElement;
+  const campoMinutos = () => screen.getByRole("textbox", { name: "Minutos por sesión" }) as HTMLInputElement;
+  const guardar = () => fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+  it("TST-F1-097 con 90 guardados la fila dice 90 min; 'Cambiar' abre 'Personalizado' con 90 y al elegir 45 y guardar queda 45", async () => {
+    const s = ver({ minutosPorSesion: 90 });
+    expect(fila()).toHaveTextContent("90 min");
+    cambiar("minutos por sesión");
+    const radios = within(fila()).getAllByRole("radio");
+    expect(radios.map((r) => r.closest("label")?.textContent)).toEqual([
+      "30 minutos",
+      "45 minutos",
+      "60 minutos",
+      "Personalizado",
+    ]);
+    expect(screen.getByRole("radio", { name: "Personalizado" })).toBeChecked();
+    expect(campoMinutos()).toHaveValue("90");
+    fireEvent.click(screen.getByRole("radio", { name: "45 minutos" }));
+    expect(screen.queryByRole("textbox", { name: "Minutos por sesión" })).toBeNull();
+    guardar();
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "minutos", valor: 45 }));
+    expect(s.responder).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F1-097 con 120 guardados (no el de entrada) 'Cambiar' abre 'Personalizado' con 120 y guarda lo elegido", async () => {
+    expect(MINUTOS_DE_ENTRADA).not.toBe(120);
+    const s = ver({ minutosPorSesion: 120 });
+    expect(fila()).toHaveTextContent("120 min");
+    cambiar("minutos por sesión");
+    expect(screen.getByRole("radio", { name: "Personalizado" })).toBeChecked();
+    expect(campoMinutos()).toHaveValue("120");
+    fireEvent.click(screen.getByRole("button", { name: "Sumar 5 minutos" }));
+    guardar();
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "minutos", valor: 125 }));
+  });
+
+  it("TST-F1-097 con 45 guardados abre '45 minutos'; 'Personalizado' arranca en 90, '−' y '+' van de a 5 y guarda lo elegido", async () => {
+    const s = ver({ minutosPorSesion: 45 });
+    cambiar("minutos por sesión");
+    expect(screen.getByRole("radio", { name: "45 minutos" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Personalizado" }));
+    expect(campoMinutos()).toHaveValue("90");
+    expect(campoMinutos()).toHaveAttribute("inputmode", "numeric");
+    const filaPaso = campoMinutos().parentElement as HTMLElement;
+    expect(filaPaso).toHaveClass("paso-equipo-fila");
+    fireEvent.click(within(filaPaso).getByRole("button", { name: "Sumar 5 minutos" }));
+    fireEvent.click(within(filaPaso).getByRole("button", { name: "Sumar 5 minutos" }));
+    fireEvent.click(within(filaPaso).getByRole("button", { name: "Restar 5 minutos" }));
+    expect(campoMinutos()).toHaveValue("95");
+    guardar();
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "minutos", valor: 95 }));
+  });
+
+  it("TST-F1-094 con 'Personalizado' en 120 y guardar, se guardan 120", async () => {
+    const s = ver();
+    cambiar("minutos por sesión");
+    fireEvent.click(screen.getByRole("radio", { name: "Personalizado" }));
+    fireEvent.change(campoMinutos(), { target: { value: "120" } });
+    guardar();
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "minutos", valor: 120 }));
+  });
+
+  it.each(["", "abc", "19", "181", "45,5"])(
+    "TST-F1-095 con '%s' en 'Personalizado', 'Guardar' dice el rango y no guarda",
+    (valor) => {
+      const s = ver();
+      cambiar("minutos por sesión");
+      fireEvent.click(screen.getByRole("radio", { name: "Personalizado" }));
+      fireEvent.change(campoMinutos(), { target: { value: valor } });
+      guardar();
+      expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_MINUTOS);
+      expect(s.responder).not.toHaveBeenCalled();
+      // Accesible: el campo queda marcado como inválido, descrito por el mensaje y con el foco.
+      const campo = campoMinutos();
+      expect(campo).toHaveAttribute("aria-invalid", "true");
+      expect(campo).toHaveAccessibleDescription(MENSAJE_MINUTOS);
+      expect(document.getElementById(campo.getAttribute("aria-describedby") ?? "")).toBe(screen.getByRole("alert"));
+      expect(campo).toHaveFocus();
+    },
+  );
 });

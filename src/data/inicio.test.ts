@@ -1,8 +1,8 @@
-// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-005 · TST-F1-010 · TST-F1-011 · TST-F1-017 · TST-F1-019 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TST-F1-056 · TASK-F1-07
+// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-005 · TST-F1-010 · TST-F1-011 · TST-F1-017 · TST-F1-019 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { modoPrudenteActivo } from "../domain/progresion/zonas";
-import { puedeEntrenar, type RespuestaPerfil, validarRespuesta } from "../domain/puedeEntrenar";
+import { MENSAJE_MINUTOS, puedeEntrenar, type RespuestaPerfil, validarRespuesta } from "../domain/puedeEntrenar";
 import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
 import { ErrorGeneracion } from "./escribir";
 import {
@@ -341,5 +341,38 @@ describe("preferencia de series de aproximación (REQ-F1-16, DES-F1-05)", () => 
     await responderPerfil(db, gen, { campo: "experiencia", valor: "intermedio", seriesAproximacion: true });
     await responderPerfil(db, gen, { campo: "experiencia", valor: "avanzado" });
     expect(await db.perfil.get("yo")).toMatchObject({ experiencia: "avanzado", seriesAproximacion: true });
+  });
+});
+
+describe("minutos por sesión a medida (REQ-F1-22, DES-F1-08)", () => {
+  async function conPerfil() {
+    await aceptarAviso(db, gen, "1", 5_000);
+    await guardarEdad(db, gen, 30, 6_000);
+  }
+
+  it("TST-F1-094 'Personalizado' con 90 guarda 90 y marca 'minutos' como respondida; 20 y 180 también se guardan", async () => {
+    await conPerfil();
+    await responderPerfil(db, gen, { campo: "minutos", valor: 90 });
+    let e = await leerEstadoInicio(db);
+    expect(e.perfil?.minutosPorSesion).toBe(90);
+    expect(e.respondidas).toEqual(["minutos"]);
+    for (const valor of [20, 180, 45]) {
+      await responderPerfil(db, gen, { campo: "minutos", valor });
+      e = await leerEstadoInicio(db);
+      expect(e.perfil?.minutosPorSesion).toBe(valor);
+    }
+    expect(e.respondidas).toEqual(["minutos"]);
+  });
+
+  it("TST-F1-095 un valor que no es un entero de 20 a 180 se rechaza y no guarda nada ni lo da por respondido", async () => {
+    await conPerfil();
+    for (const valor of [19, 181, 45.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const r: RespuestaPerfil = { campo: "minutos", valor };
+      expect(validarRespuesta(r)).toBe(MENSAJE_MINUTOS);
+      await expect(responderPerfil(db, gen, r)).rejects.toThrow();
+    }
+    const e = await leerEstadoInicio(db);
+    expect(e.perfil?.minutosPorSesion).toBe(0);
+    expect(e.respondidas).toEqual([]);
   });
 });
