@@ -73,8 +73,61 @@ type Opcion<V> = { valor: V; texto: string; detalle?: string };
 /** Lo elegido en la pregunta actual y todavía sin guardar. */
 type Borrador = { campo: CampoPerfil; valor: unknown };
 
-/** Una respuesta ya guardada y los datos que había al guardarla: se espera a que lleguen otros. */
-type Pendiente = { campo: CampoPerfil; respondidas: readonly string[]; perfil: PerfilGuardado };
+/**
+ * Una respuesta aplicada al perfil con las mismas reglas de campos que `responderPerfil` (`data/inicio.ts`): con
+ * principiante la preferencia de aproximación queda en no, con gimnasio el equipo se vacía, y "ninguna" va sola.
+ */
+function aplicarRespuesta(p: PerfilGuardado, r: RespuestaPerfil): PerfilGuardado {
+  switch (r.campo) {
+    case "objetivo":
+      return { ...p, objetivo: r.valor };
+    case "experiencia":
+      return {
+        ...p,
+        experiencia: r.valor,
+        seriesAproximacion: admiteAproximacion(r.valor)
+          ? (r.seriesAproximacion ?? p.seriesAproximacion ?? false)
+          : false,
+      };
+    case "lugar":
+      return { ...p, lugar: r.valor, equipo: r.valor === "gimnasio" ? [] : p.equipo };
+    case "equipo":
+      return { ...p, equipo: [...r.valor] };
+    case "dias":
+      return { ...p, diasPorSemana: r.valor };
+    case "horario":
+      return { ...p, horaEntrenamiento: r.valor };
+    case "minutos":
+      return { ...p, minutosPorSesion: r.valor };
+    case "sentado":
+      return { ...p, trabajoSentado: r.valor };
+    case "zonas":
+      return { ...p, zonasSensibles: r.valor.includes(ZONA_NINGUNA) ? [ZONA_NINGUNA] : [...r.valor] };
+    case "condiciones":
+      return { ...p, condiciones: r.valor.includes(ZONA_NINGUNA) ? [ZONA_NINGUNA] : [...r.valor] };
+    case "sexo":
+      return { ...p, sexo: r.valor };
+    case "unidades":
+      return { ...p, unidades: r.valor };
+    case "seriesAproximacion":
+      return r.valor && !admiteAproximacion(p.experiencia) ? p : { ...p, seriesAproximacion: r.valor };
+  }
+}
+
+/** El perfil como queda con las respuestas guardadas en esta pantalla (en orden) encima de lo que llegó de los datos. */
+export function perfilEfectivo(perfil: PerfilGuardado, locales: readonly RespuestaPerfil[]): PerfilGuardado {
+  return locales.reduce(aplicarRespuesta, perfil);
+}
+
+/** Las preguntas respondidas contando las guardadas en esta pantalla; elegir gimnasio vuelve a dejar el equipo sin responder. */
+export function respondidasEfectivas(respondidas: readonly string[], locales: readonly RespuestaPerfil[]): string[] {
+  let hechas = [...respondidas];
+  for (const r of locales) {
+    if (r.campo === "lugar" && r.valor === "gimnasio") hechas = hechas.filter((c) => c !== "equipo");
+    if (r.campo !== "seriesAproximacion" && !hechas.includes(r.campo)) hechas.push(r.campo);
+  }
+  return hechas;
+}
 
 /** Una tarjeta de opción (DES-D4-14): el radio o la casilla real adentro, la elegida con borde y tilde. */
 function Tarjeta({
@@ -110,11 +163,24 @@ function Tarjeta({
   );
 }
 
-export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, alTerminarEdicion }: Props) {
+export function Perfil({
+  perfil: perfilDatos,
+  respondidas: respondidasDatos,
+  alResponder,
+  campoForzado = null,
+  alTerminarEdicion,
+}: Props) {
+  // Lo respondido en esta pantalla, en orden. Inicio lee los datos con useLiveQuery y el perfil nuevo puede llegar antes o
+  // después de que resuelva el guardado: todo lo que se muestra y se calcula sale de los datos con estas respuestas
+  // encima, así la pantalla nunca vuelve a un valor viejo ni a "Ninguna" de entrada después de guardar otra cosa.
+  const [locales, setLocales] = useState<readonly RespuestaPerfil[]>([]);
+  const perfil = locales.length === 0 ? perfilDatos : perfilEfectivo(perfilDatos, locales);
+  const respondidas = locales.length === 0 ? respondidasDatos : respondidasEfectivas(respondidasDatos, locales);
   // "Atrás" muestra una pregunta ya respondida; si no, la primera sin responder (retomar, REQ-F1-06).
   const [volviendoA, setVolviendoA] = useState<CampoPerfil | null>(null);
   const campo = campoForzado ?? volviendoA ?? primeraSinResponder(respondidas, perfil.lugar);
-  const [ocupado, setOcupado] = useState(false);
+  // La pregunta que se está guardando: mientras tanto no se guarda otra cosa ni se cambia lo elegido en ella.
+  const [ocupado, setOcupado] = useState<CampoPerfil | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
   const [borrador, setBorrador] = useState<Borrador | null>(null);
@@ -143,32 +209,24 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
   const desde = mostradaDesde.current;
   // El instante de la pregunta a la vista cuya espera ya venció: solo para repintar el botón ("data-espera").
   const [vencida, setVencida] = useState<number | null>(null);
-  // La respuesta recién guardada mientras el perfil nuevo no llega (Inicio lo lee con useLiveQuery): la pantalla sigue
-  // mostrando lo elegido (el borrador) y "Continuar" no hace nada, para no guardar otra cosa encima.
-  const [pendiente, setPendiente] = useState<Pendiente | null>(null);
-  const pendienteActivo =
-    pendiente !== null &&
-    pendiente.campo === campo &&
-    !(respondidas.includes(pendiente.campo) && (respondidas !== pendiente.respondidas || perfil !== pendiente.perfil));
-  if (pendiente !== null && !pendienteActivo) {
-    // Llegaron los datos o cambió la pregunta: recién ahora se descarta lo elegido.
-    setPendiente(null);
-    setBorrador(null);
-    setAproximacion(null);
-    setMinutosTexto(null);
-  }
   const hayBorrador = borrador !== null && borrador.campo === campo;
   const conNingunaDeEntrada =
     !hayBorrador &&
-    !pendienteActivo &&
     ((campo === "zonas" && !respondidas.includes("zonas") && perfil.zonasSensibles.length === 0) ||
       (campo === "condiciones" && !respondidas.includes("condiciones") && perfil.condiciones.length === 0));
   useEffect(() => {
     if (!conNingunaDeEntrada) return;
-    const t = setTimeout(() => setVencida(desde), Math.max(0, ESPERA_ENTRE_PREGUNTAS_MS - (performance.now() - desde)));
+    // El temporizador puede disparar un poco antes de que el reloj marque la espera: si todavía no venció, se reprograma.
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const revisar = () => {
+      const falta = ESPERA_ENTRE_PREGUNTAS_MS - (performance.now() - desde);
+      if (falta <= 0) setVencida(desde);
+      else t = setTimeout(revisar, Math.ceil(falta));
+    };
+    revisar();
     return () => clearTimeout(t);
   }, [conNingunaDeEntrada, desde]);
-  const enEspera = pendienteActivo || (conNingunaDeEntrada && vencida !== desde);
+  const enEspera = ocupado !== null || (conNingunaDeEntrada && vencida !== desde);
 
   if (campo === null) return null;
 
@@ -179,13 +237,13 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
     return campo !== null && hecho(campo) ? guardado : deEntrada;
   }
   function elegir(valor: unknown) {
-    if (campo === null) return;
+    if (campo === null || ocupado === campo) return;
     setBorrador({ campo, valor });
     setError(null);
   }
 
   async function enviar(r: RespuestaPerfil | null, sinElegir: string = MENSAJE_ELEGIR) {
-    if (ocupado || pendienteActivo) return;
+    if (ocupado !== null || campo === null) return;
     // El segundo toque de un doble toque sobre la pregunta recién mostrada no cuenta (DES-F1-08). La decisión sale del
     // reloj, no del estado que repinta el botón.
     if (conNingunaDeEntrada && performance.now() - desde < ESPERA_ENTRE_PREGUNTAS_MS) return;
@@ -197,26 +255,30 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
     }
     setError(null);
     setFallo(false);
-    setOcupado(true);
+    setOcupado(campo);
     try {
       await alResponder(r);
-      // Lo elegido se descarta cuando llegan los datos nuevos o cambia la pregunta (ver "pendiente"), no acá: hasta
-      // entonces se vuelve a mostrar la misma pregunta con los datos de antes. Se anota en la misma tarea que el guardado,
-      // antes de que se procese otro toque ("ocupado" ignora los que llegan mientras guarda).
-      if (campo !== null) setPendiente({ campo, respondidas, perfil });
-      if (campoForzado !== null) alTerminarEdicion?.();
-      else if (volviendoA !== null) {
-        // Después de corregir una respuesta se sigue por las ya respondidas hasta la primera que falta.
-        const orden = camposDelPerfil(r.campo === "lugar" ? r.valor : perfil.lugar);
-        const siguiente = orden[orden.indexOf(volviendoA) + 1];
-        const hechas = [...respondidas, r.campo];
-        setVolviendoA(siguiente !== undefined && hechas.includes(siguiente) ? siguiente : null);
-      }
     } catch {
-      // Sin la respuesta ni el detalle del error (DES-D1-05): solo el aviso genérico.
+      // Sin la respuesta ni el detalle del error (DES-D1-05): solo el aviso genérico. No se anota nada y lo elegido queda.
       setFallo(true);
-    } finally {
-      setOcupado(false);
+      setOcupado(null);
+      return;
+    }
+    // Guardada: se anota en la misma tarea que el guardado, antes de que se procese otro toque ("ocupado" ignora los que
+    // llegan mientras guarda). Desde acá la pantalla la muestra aunque los datos nuevos todavía no hayan llegado, así que
+    // lo elegido en esta pregunta ya se puede descartar; lo elegido en otra (si los datos llegaron antes) queda.
+    setLocales((l) => [...l, r]);
+    setBorrador((b) => (b !== null && b.campo === r.campo ? null : b));
+    if (r.campo === "experiencia") setAproximacion(null);
+    if (r.campo === "minutos") setMinutosTexto(null);
+    setOcupado(null);
+    if (campoForzado !== null) alTerminarEdicion?.();
+    else if (volviendoA !== null) {
+      // Después de corregir una respuesta se sigue por las ya respondidas hasta la primera que falta.
+      const orden = camposDelPerfil(aplicarRespuesta(perfil, r).lugar);
+      const siguiente = orden[orden.indexOf(volviendoA) + 1];
+      const hechas = respondidasEfectivas(respondidas, [r]);
+      setVolviendoA(siguiente !== undefined && hechas.includes(siguiente) ? siguiente : null);
     }
   }
 
@@ -300,7 +362,9 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
                   texto={TEXTO_APROXIMACION}
                   detalle={FRASE_APROXIMACION}
                   elegida={marcada}
-                  alCambiar={() => setAproximacion(!marcada)}
+                  alCambiar={() => {
+                    if (ocupado !== campo) setAproximacion(!marcada);
+                  }}
                 />
               </ul>
             </fieldset>
@@ -373,6 +437,7 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
       }));
       respuesta = r;
       const cambiar = (v: string) => {
+        if (ocupado === campo) return;
         setMinutosTexto(v);
         setError(null);
       };
