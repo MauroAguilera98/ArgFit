@@ -116,7 +116,7 @@ Changelog: 0.104.0 (2026-12-09) lote 108: sesión de fuerza de a una etapa, sin 
 | 105 | Ajustes del creador: nota del perfil, equipo de casa en grilla, imagen desplegable y grupo a la derecha (pedidos de Mauro) | TASK-F4-27 | 0 de 1 | lote 104 |
 | 106 | El menú de la tarjeta de rutina no queda bajo la barra de pestañas (pedido de Mauro) | TASK-F4-28 | 0 de 1 | lote 105 |
 | 107 | Filtros de la Biblioteca sin nombres repetidos ni opciones vacías (pedido de Mauro) | TASK-F2-15 | 0 de 1 | lote 102 |
-| 108 | Sesión de fuerza de a una etapa (calentamiento, ejercicios, después), sin la lista de lo que viene, y calentamiento y vuelta a la calma según los ejercicios de la sesión (pedidos de Mauro, D128) | TASK-F5-18, TASK-F4-29 | 1 de 2 | lote 86 |
+| 108 | Sesión de fuerza de a una etapa (calentamiento, ejercicios, después), sin la lista de lo que viene, y calentamiento y vuelta a la calma según los ejercicios de la sesión (pedidos de Mauro, D128) | TASK-F5-18, TASK-F4-29 | 2 de 2 | lote 86 |
 
 Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
 

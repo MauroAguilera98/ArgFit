@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-09. No se edita a mano.
 
-Totales: 199 REQ · 119 DES · 642 TST (596 con test en el código) · 193 TASK.
+Totales: 199 REQ · 119 DES · 642 TST (600 con test en el código) · 193 TASK.
 
 ## Por requisito
 
@@ -464,11 +464,11 @@ Totales: 199 REQ · 119 DES · 642 TST (596 con test en el código) · 193 TASK.
 | TST-F4-005 | REQ-F4-03 | feliz | TASK-F4-03, TASK-F4-10 | src/data/rutinas.test.ts, src/domain/rutinaPropia.test.ts, src/features/plan/creador.test.tsx |
 | TST-F4-006 | REQ-F4-03 | negativo | TASK-F4-03 | src/data/rutinas.test.ts, src/domain/rutinaPropia.test.ts |
 | TST-F4-007 | REQ-F4-03 | negativo | TASK-F4-03 | src/data/rutinas.test.ts, src/domain/rutinaPropia.test.ts, src/features/plan/plan.test.tsx |
-| TST-F4-008 | REQ-F4-04 | feliz | TASK-F4-02, TASK-F4-16, TASK-F4-29 | src/domain/calentamiento.test.ts, src/domain/rutinaPropia.test.ts, src/features/plan/plan.test.tsx |
-| TST-F4-009 | REQ-F4-04 | negativo | TASK-F4-02, TASK-F4-16, TASK-F4-29 | src/domain/calentamiento.test.ts, src/domain/plan.propiedades.test.ts |
-| TST-F4-132 | REQ-F4-04 | feliz | TASK-F4-29 | — |
-| TST-F4-133 | REQ-F4-04 | feliz | TASK-F4-29 | — |
-| TST-F4-134 | REQ-F4-04 | negativo | TASK-F4-29 | — |
+| TST-F4-008 | REQ-F4-04 | feliz | TASK-F4-02, TASK-F4-16, TASK-F4-29 | src/app/rutasSesion.test.tsx, src/domain/calentamiento.test.ts, src/domain/rutinaPropia.test.ts, src/features/plan/plan.test.tsx |
+| TST-F4-009 | REQ-F4-04 | negativo | TASK-F4-02, TASK-F4-16, TASK-F4-29 | src/domain/calentamiento.test.ts, src/domain/plan.propiedades.test.ts, src/features/plan/plan.test.tsx |
+| TST-F4-132 | REQ-F4-04 | feliz | TASK-F4-29 | src/app/rutasSesion.test.tsx, src/domain/calentamiento.test.ts, src/features/plan/plan.test.tsx |
+| TST-F4-133 | REQ-F4-04 | feliz | TASK-F4-29 | src/domain/calentamiento.test.ts |
+| TST-F4-134 | REQ-F4-04 | negativo | TASK-F4-29 | src/app/rutasSesion.test.tsx, src/domain/calentamiento.test.ts |
 | TST-F4-010 | REQ-F4-05 | feliz | TASK-F4-02 | src/domain/calentamiento.test.ts |
 | TST-F4-011 | REQ-F4-05 | negativo | TASK-F4-02 | src/domain/calentamiento.test.ts |
 | TST-F4-012 | REQ-F4-06 | feliz | TASK-F4-03 | src/domain/rutinaPropia.test.ts |
@@ -654,7 +654,7 @@ Totales: 199 REQ · 119 DES · 642 TST (596 con test en el código) · 193 TASK.
 | TST-F5-068 | REQ-F5-22 | negativo | TASK-F5-14 | src/features/sesion/sesion.test.tsx, e2e/sesion.spec.ts |
 | TST-F5-072 | REQ-F5-25 | feliz | TASK-F5-16 | src/domain/calentamiento.test.ts |
 | TST-F5-073 | REQ-F5-25 | negativo | TASK-F5-16 | src/domain/calentamiento.test.ts |
-| TST-F5-080 | REQ-F5-25 | feliz | TASK-F4-29 | — |
+| TST-F5-080 | REQ-F5-25 | feliz | TASK-F4-29 | src/domain/calentamiento.test.ts |
 | TST-F5-074 | REQ-F5-25 | feliz | TASK-F5-16 | src/features/sesion/sesion.test.tsx |
 | TST-F5-075 | REQ-F5-26 | feliz | TASK-F5-17 | src/app/rutasSesion.test.tsx, src/features/plan/plan.test.tsx, e2e/accesibilidad.spec.ts, e2e/sesion.spec.ts |
 | TST-F5-076 | REQ-F5-26 | negativo | TASK-F5-17 | src/app/rutasSesion.test.tsx, src/features/plan/plan.test.tsx, e2e/sesion.spec.ts |
