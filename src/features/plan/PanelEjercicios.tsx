@@ -1,4 +1,4 @@
-// REQ-F4-33 · TST-F4-115 · TST-F4-117 · TST-F4-119 · TASK-F4-26 · REQ-F2-02 · TST-F2-003 · REQ-F4-22 · TST-F4-060 · TST-F4-061 · TST-F4-066 · TST-F4-067 · TASK-F4-10 · TASK-F4-11 · REQ-F5-16 · TST-F5-042 · TASK-F5-06
+// REQ-F4-34 · TST-F4-121 · TST-F4-123 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-117 · TST-F4-119 · TASK-F4-26 · REQ-F2-02 · TST-F2-003 · REQ-F4-22 · TST-F4-060 · TST-F4-061 · TST-F4-066 · TST-F4-067 · TASK-F4-10 · TASK-F4-11 · REQ-F5-16 · TST-F5-042 · TASK-F5-06
 // Panel de ejercicios del creador (DES-F4-07): biblioteca y propios con búsqueda por nombre, grupo muscular y tipo, y un
 // "Añadir" por resultado que suma sin cerrar el panel. En móvil es una hoja que sube desde abajo; en ≥ 960 px, una columna.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import type { Confirmacion, EjercicioPropio, Perfil } from "../../domain/tipos";
 import { useFocoAtrapado } from "../../ui/foco";
 import { IconoTacho } from "../../ui/Iconos";
 import { buscar, crearIndice, propioComoFicha } from "../biblioteca/buscar";
+import { ImagenEjercicio } from "./ImagenEjercicio";
 
 export const MS_ANADIDO = 1500;
 const TIPOS = [
@@ -65,6 +66,8 @@ export function PanelEjercicios({
   const [recien, setRecien] = useState<readonly string[]>([]);
   const [anuncio, setAnuncio] = useState("");
   const [elegidosCerrado, setElegidosCerrado] = useState(false);
+  // Ilustraciones abiertas: empiezan todas cerradas y se puede tener más de una a la vez (REQ-F4-34).
+  const [abiertas, setAbiertas] = useState<readonly string[]>([]);
   const buscador = useRef<HTMLInputElement>(null);
   const timers = useRef<number[]>([]);
   const panel = useRef<HTMLDivElement>(null);
@@ -144,6 +147,8 @@ export function PanelEjercicios({
     setRecien((r) => [...r, id]);
     timers.current.push(window.setTimeout(() => setRecien((r) => r.filter((x) => x !== id)), MS_ANADIDO));
   };
+  const alternarImagen = (id: string) =>
+    setAbiertas((actual) => (actual.includes(id) ? actual.filter((x) => x !== id) : [...actual, id]));
   const alternarGrupo = (g: string) =>
     setGrupos((actual) => (actual.includes(g) ? actual.filter((x) => x !== g) : [...actual, g]));
 
@@ -250,22 +255,28 @@ export function PanelEjercicios({
           const hecho = recien.includes(e.id);
           return (
             <li key={e.id}>
-              <div>
-                <strong>{e.nombre}</strong>
+              <ImagenEjercicio
+                id={e.id}
+                nombre={e.nombre}
+                abierta={abiertas.includes(e.id)}
+                alAlternar={() => alternarImagen(e.id)}
+                lateral={
+                  <button
+                    type="button"
+                    aria-label={`${hecho ? "Añadido" : "Añadir"} ${e.nombre}`}
+                    disabled={hecho}
+                    onClick={() => anadir(e.id)}
+                  >
+                    {hecho ? "Añadido" : "Añadir"}
+                  </button>
+                }
+              >
                 <span className="creador-resultado-grupo">{grupo}</span>
                 {marca !== undefined && (
                   <span className="creador-resultado-nota">Carga alta para {marca.zonas.join(", ")}</span>
                 )}
                 {bloqueado && <span className="creador-resultado-nota">Bloqueado por dolor</span>}
-              </div>
-              <button
-                type="button"
-                aria-label={`${hecho ? "Añadido" : "Añadir"} ${e.nombre}`}
-                disabled={hecho}
-                onClick={() => anadir(e.id)}
-              >
-                {hecho ? "Añadido" : "Añadir"}
-              </button>
+              </ImagenEjercicio>
             </li>
           );
         })}

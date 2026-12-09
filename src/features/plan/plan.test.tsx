@@ -106,8 +106,8 @@ describe("rutina propia: reemplazo y guardado con bloqueos (REQ-F6-05)", () => {
     nombre: "Mi rutina",
     dias: [{ nombre: "A", ejercicios: [ej("EJ-001"), ej("EJ-039")] }],
   };
-  const montar = (bloqueados: string[], props: { alGuardar?: () => void; alDesbloquear?: () => void } = {}) =>
-    render(
+  const montar = (bloqueados: string[], props: { alGuardar?: () => void; alDesbloquear?: () => void } = {}) => {
+    const vista = render(
       <RutinaPropia
         perfil={perfil}
         bloqueados={bloqueados}
@@ -117,6 +117,10 @@ describe("rutina propia: reemplazo y guardado con bloqueos (REQ-F6-05)", () => {
         alDesbloquear={props.alDesbloquear ?? vi.fn()}
       />,
     );
+    // REQ-F4-35: al editar, los ejercicios del día arrancan plegados; la persona los despliega para tocarlos.
+    for (const b of screen.queryAllByRole("button", { name: /^Ejercicios \(\d+\)$/ })) fireEvent.click(b);
+    return vista;
+  };
 
   it("TST-F4-007 reemplazar una fila por un ejercicio bloqueado pide el desbloqueo y, sin confirmar, no cambia", async () => {
     montar(["EJ-025"]);

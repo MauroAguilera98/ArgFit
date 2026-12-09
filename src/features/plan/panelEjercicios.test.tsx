@@ -1,4 +1,4 @@
-// REQ-F4-33 · TST-F4-117 · TST-F4-119 · TASK-F4-26 · REQ-F5-16 · TST-F5-042 · TASK-F5-06 · DES-D1-06
+// REQ-F4-34 · TST-F4-121 · TST-F4-123 · TASK-F4-27 · REQ-F4-33 · TST-F4-117 · TST-F4-119 · TASK-F4-26 · REQ-F5-16 · TST-F5-042 · TASK-F5-06 · DES-D1-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -63,7 +63,9 @@ describe("panel de ejercicios modal (REQ-F5-16, DES-D1-06)", () => {
         expect(panel.contains(document.activeElement)).toBe(true);
       }
     }
-  });
+    // REQ-F4-34: cada resultado suma un control (el nombre que despliega la imagen), así que el recorrido son más de 600
+    // teclas; en la CI no entra en los 5 s por defecto.
+  }, 30_000);
 
   it("TST-F5-042 Escape cierra el panel y el foco vuelve al botón que lo abrió", () => {
     const boton = abrir();
@@ -133,5 +135,26 @@ describe("panel filtrado por lugar y equipo (REQ-F4-33)", () => {
     abrirCon("gimnasio", []);
     expect(screen.getByText("Ejercicios para hacer en el gimnasio.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Añadir Press militar de pie con barra" })).toBeInTheDocument();
+  });
+
+  it("TST-F4-121 cada nombre es un botón cerrado que abre y cierra su ilustración sin añadir el ejercicio", async () => {
+    abrirCon("gimnasio", []);
+    const nombre = screen.getByRole("button", { name: /^Press militar de pie con barra$/ });
+    expect(nombre).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("region", { name: /^Ilustración de/ })).toBeNull();
+    fireEvent.click(nombre);
+    expect(nombre).toHaveAttribute("aria-expanded", "true");
+    expect(
+      await screen.findByRole("region", { name: "Ilustración de Press militar de pie con barra" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Añadir Press militar de pie con barra" })).toBeEnabled();
+    fireEvent.click(nombre);
+    expect(screen.queryByRole("region", { name: /^Ilustración de/ })).toBeNull();
+  });
+
+  it("TST-F4-123 el ejercicio propio queda con su nombre como texto, sin botón de imagen", () => {
+    abrirCon("gimnasio", []);
+    expect(screen.queryByRole("button", { name: /^Mi ejercicio propio$/ })).toBeNull();
+    expect(screen.getByText("Mi ejercicio propio", { selector: "strong" })).toBeInTheDocument();
   });
 });
