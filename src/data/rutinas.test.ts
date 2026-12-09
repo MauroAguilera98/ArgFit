@@ -1,3 +1,4 @@
+// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TST-F4-139 · TASK-F4-30
 // REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TASK-F4-13
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-055 · TST-F4-062 · TST-F4-063 · TASK-F4-10
 // REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · TST-F4-005 · TST-F4-006 · TST-F4-020 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-022 · TASK-F4-03
@@ -1008,4 +1009,71 @@ describe("duplicar y eliminar una rutina (REQ-F4-25)", () => {
     await expect(eliminarRutina(db, gen, "torso")).resolves.toBeUndefined();
     expect(await db.plan.toArray()).toEqual(planes);
   });
+});
+
+describe("refuerzo de postura guardado con la versión de la rutina (REQ-F4-36, DES-F4-15)", () => {
+  const guardar = (refuerzo: boolean | undefined, versionId = "v1", ahora = 1_000, rutinaId = "r1") =>
+    guardarRutina(db, gen, {
+      rutina: { id: rutinaId, nombre: "Mi rutina", origen: "propia" },
+      versionId,
+      planId: `p-${versionId}`,
+      dias: [dia("Día A", CINCO_A)],
+      diasSemana: [1],
+      ahora,
+      ...(refuerzo === undefined ? {} : { refuerzoPostura: refuerzo }),
+    });
+
+  it.each([true, false])("TST-F4-135 TST-F4-136 guardar escribe la respuesta (%s) en la versión nueva", async (r) => {
+    await guardar(r);
+    expect((await leerRutinaVigente(db))?.version.refuerzoPostura).toBe(r);
+    expect((await db.versionesRutina.get("v1"))?.refuerzoPostura).toBe(r);
+  });
+
+  it("TST-F4-137 guardar sin respuesta (plantilla, importada como texto) deja la versión sin elección", async () => {
+    await guardar(undefined);
+    const v = await db.versionesRutina.get("v1");
+    expect(v).toBeDefined();
+    expect(v !== undefined && "refuerzoPostura" in v).toBe(false);
+  });
+
+  it("TST-F4-138 editar crea una versión nueva con la respuesta de ese momento y la anterior no cambia", async () => {
+    await guardar(true, "v1", 1_000);
+    const antes = await db.versionesRutina.get("v1");
+    await guardar(false, "v2", 2_000);
+    expect(await db.versionesRutina.get("v1")).toEqual(antes);
+    expect((await db.versionesRutina.get("v2"))?.refuerzoPostura).toBe(false);
+    expect((await leerRutinaVigente(db))?.version.id).toBe("v2");
+    expect((await leerRutinasPropias(db))[0]?.version.refuerzoPostura).toBe(false);
+  });
+
+  it.each([
+    ["sí", true],
+    ["no", false],
+  ] as const)("TST-F4-139 duplicar conserva la respuesta en %s", async (_t, r) => {
+    await guardar(r);
+    await duplicarRutina(db, gen, { rutinaId: "r1", nuevaRutinaId: "copia", versionId: "v-copia", ahora: 2_000 });
+    expect((await db.versionesRutina.get("v-copia"))?.refuerzoPostura).toBe(r);
+  });
+
+  it("TST-F4-139 duplicar una rutina sin elección deja la copia sin elección", async () => {
+    await guardar(undefined);
+    await duplicarRutina(db, gen, { rutinaId: "r1", nuevaRutinaId: "copia", versionId: "v-copia", ahora: 2_000 });
+    const v = await db.versionesRutina.get("v-copia");
+    expect(v).toBeDefined();
+    expect(v !== undefined && "refuerzoPostura" in v).toBe(false);
+  });
+
+  it.each([true, false, undefined])(
+    "TST-F4-135 empezar una rutina guardada copia su última versión con la misma respuesta (%s)",
+    async (r) => {
+      await guardar(r, "v1", 1_000, "r1");
+      // Otra rutina pasa a ser la del plan: "Empezar" la primera vuelve a copiar su versión.
+      await guardar(undefined, "v-otra", 2_000, "r2");
+      await empezarRutina(db, gen, { rutinaId: "r1", planId: "p-e", versionId: "v-e", ahora: 3_000 });
+      const vigente = await leerRutinaVigente(db);
+      expect(vigente?.version.id).toBe("v-e");
+      expect(vigente?.version.refuerzoPostura).toBe(r);
+      if (r === undefined) expect(vigente !== null && "refuerzoPostura" in vigente.version).toBe(false);
+    },
+  );
 });

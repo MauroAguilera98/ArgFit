@@ -1,4 +1,4 @@
-// REQ-F4-04 · REQ-F4-05 · REQ-F4-11 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-026 · TST-F4-035 · TST-F3-014 · TASK-F4-02 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16 · TASK-D1-06 · TST-F4-132 · TST-F4-133 · TST-F4-134 · TST-F5-080 · TASK-F4-29
+// REQ-F4-04 · REQ-F4-05 · REQ-F4-11 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-026 · TST-F4-035 · TST-F3-014 · TASK-F4-02 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16 · TASK-D1-06 · TST-F4-132 · TST-F4-133 · TST-F4-134 · TST-F5-080 · TASK-F4-29 · REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 // Calentamiento por zonas débiles, cierre de postura y sesiones o bloque de movilidad (DES-F4-04, DES-F4-03). Funciones
 // puras. Todo pasa por el mismo filtro que los ejercicios de fuerza (`proponible`): zonas declaradas, bloqueos, equipo
 // y nivel. Segundos enteros.
@@ -271,13 +271,31 @@ function ejerciciosDePostura(perfil: PerfilPlan, bloqueados: readonly string[]):
   return BIBLIOTECA.filter((e) => e.tipo === "postura" && proponible(ficha(e), perfil, bloqueados));
 }
 
-/** Cierre de 3 minutos: 3 ejercicios de postura de 60 s. `null` si no corresponde o no quedan al menos 2 minutos. */
+/**
+ * ¿La rutina suma el refuerzo de postura (antes "cierre de postura")? La única regla que lo decide (REQ-F4-36, DES-F4-15):
+ * con la elección guardada en la versión de la rutina (sí o no) manda la elección; sin elección (plantillas, rutinas
+ * importadas como texto y las guardadas antes de D130) vale la regla anterior, `correspondeCierre` (REQ-F4-05). También da
+ * el valor inicial de la pregunta del creador.
+ */
+export function sumaRefuerzoPostura(
+  eleccion: boolean | undefined,
+  perfil: Pick<PerfilPlan, "trabajoSentado">,
+  tests: readonly TestFisico[],
+): boolean {
+  return eleccion ?? correspondeCierre(perfil, tests);
+}
+
+/**
+ * Refuerzo de 3 minutos: 3 ejercicios de postura de 60 s. `eleccion` es la de la versión de la rutina (sin ella, la regla
+ * anterior). `null` si no se suma o no quedan al menos 2 minutos de ejercicios proponibles.
+ */
 export function cierrePostura(
   perfil: PerfilPlan,
   tests: readonly TestFisico[],
   bloqueados: readonly string[],
+  eleccion?: boolean,
 ): Cierre | null {
-  if (!correspondeCierre(perfil, tests)) return null;
+  if (!sumaRefuerzoPostura(eleccion, perfil, tests)) return null;
   const pasos = ejerciciosDePostura(perfil, bloqueados)
     .slice(0, 3)
     .map((e) => ({ ejercicioId: e.id, segundos: SEG_CIERRE }));

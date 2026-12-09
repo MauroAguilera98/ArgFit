@@ -1,3 +1,4 @@
+// REQ-F4-36 · REQ-F4-05 · TST-F4-010 · TST-F4-011 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TASK-F4-30
 // REQ-F4-08 · REQ-F4-23 · TST-F4-020 · TASK-F4-03 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10
 // @vitest-environment jsdom
 // Los servicios reales del plan (glue), sin mocks, sobre una base aislada: aceptar una propuesta hace regir la rutina nueva.
@@ -7,7 +8,7 @@ import { cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { EstadoInicio } from "../data/inicio";
-import { leerRutinaVigente } from "../data/rutinas";
+import { guardarRutina, leerRutinaVigente } from "../data/rutinas";
 import { diasPropuestos } from "../domain/dias";
 import type { Propuesta } from "../domain/recomendaciones";
 import type { DiaRutina } from "../domain/rutinaPropia";
@@ -113,4 +114,112 @@ describe("'Tu horario' junto a la sesión de hoy (REQ-F1-19)", () => {
     expect(sin.hoy).toBeInTheDocument();
     expect(screen.queryByText(/Tu horario/)).toBeNull();
   });
+});
+
+describe("refuerzo de postura en el plan según la rutina (REQ-F4-36, REQ-F4-05, DES-F4-15)", () => {
+  const estado = (trabajoSentado: boolean): EstadoInicio => ({
+    aviso: { version: "1", fecha: 1 },
+    perfil: { ...perfil, trabajoSentado },
+    aptitudes: [],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+  /** Los 7 días de la semana: cualquier día tiene la tarjeta de la sesión de hoy (hasta 6 días de rutina: 6 + 1 día libre). */
+  const todaLaSemana = () => {
+    const [a, m, d] = diaLogico(reloj + 3_600_000)
+      .split("-")
+      .map(Number);
+    const hoy = ((new Date(a ?? 0, (m ?? 1) - 1, d ?? 1).getDay() + 6) % 7) + 1;
+    return [1, 2, 3, 4, 5, 6, 7].filter((x) => x !== (hoy % 7) + 1);
+  };
+  const seis = Array.from({ length: 6 }, (_, i) => dia(`D${i + 1}`, ["EJ-001", "EJ-025"]));
+  const guardarPropia = (refuerzo: boolean | undefined) =>
+    guardarRutina(base.db, base.generacion, {
+      rutina: { id: "r1", nombre: "Mía", origen: "propia" },
+      versionId: "v1",
+      planId: "p1",
+      dias: seis,
+      diasSemana: todaLaSemana(),
+      ahora: Date.now(),
+      ...(refuerzo === undefined ? {} : { refuerzoPostura: refuerzo }),
+    });
+  const verPlan = async (trabajoSentado: boolean) => {
+    render(<PlanRuta base={base} estado={estado(trabajoSentado)} avisos={null} />);
+    return screen.findByRole("region", { name: /Sesión de hoy/ });
+  };
+  const titulos = (hoy: HTMLElement) => [...hoy.querySelectorAll("h3")].map((h) => h.textContent ?? "");
+  const conRefuerzo = (hoy: HTMLElement) => titulos(hoy).some((t) => t.startsWith("Refuerzo de postura"));
+  const conEstiramientos = (hoy: HTMLElement) => titulos(hoy).some((t) => t.startsWith("Estiramientos"));
+
+  it("TST-F4-135 con 'Sí, sumarlo' guardado, sin trabajo sentado y sin test, el plan muestra el refuerzo después de los estiramientos", async () => {
+    await guardarPropia(true);
+    const hoy = await verPlan(false);
+    expect(conRefuerzo(hoy)).toBe(true);
+    const t = titulos(hoy);
+    expect(t.findIndex((x) => x.startsWith("Refuerzo de postura"))).toBeGreaterThan(
+      t.findIndex((x) => x.startsWith("Estiramientos")),
+    );
+    expect(hoy.querySelector('[aria-label="Incluye"]')).toHaveTextContent("Postura");
+  });
+
+  it("TST-F4-136 con 'No' guardado y trabajo sentado, el plan no tiene refuerzo y sí estiramientos", async () => {
+    await guardarPropia(false);
+    const hoy = await verPlan(true);
+    expect(conRefuerzo(hoy)).toBe(false);
+    expect(conEstiramientos(hoy)).toBe(true);
+    expect(hoy.querySelector('[aria-label="Incluye"]')).not.toHaveTextContent("Postura");
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ] as const)(
+    "TST-F4-137 TST-F4-010 TST-F4-011 una rutina propia sin elección sigue la regla anterior: trabajo sentado %s → refuerzo %s",
+    async (sentado, esperado) => {
+      await guardarPropia(undefined);
+      expect(conRefuerzo(await verPlan(sentado))).toBe(esperado);
+    },
+  );
+
+  it.each([
+    [true, true],
+    [false, false],
+  ] as const)(
+    "TST-F4-137 una plantilla no guarda la elección y sigue la regla anterior: trabajo sentado %s → refuerzo %s",
+    async (sentado, esperado) => {
+      const { result } = renderHook(() =>
+        useServiciosPlan(base, { ...perfil, trabajoSentado: sentado }, null, [], [], []),
+      );
+      await result.current.elegirPlantilla("T3a", todaLaSemana().slice(0, 3));
+      const v = await leerRutinaVigente(base.db);
+      expect(v !== null && "refuerzoPostura" in v.version).toBe(false);
+      // La tarjeta de hoy puede no estar (día libre de la plantilla): se mira solo si está.
+      render(<PlanRuta base={base} estado={estado(sentado)} avisos={null} />);
+      const hoy = await screen.findByRole("region", { name: /Sesión de hoy/ }).catch(() => null);
+      if (hoy !== null) expect(conRefuerzo(hoy)).toBe(esperado);
+    },
+  );
+
+  it.each([true, false])(
+    "TST-F4-136 aceptar una propuesta sobre la rutina propia conserva su respuesta (%s)",
+    async (r) => {
+      await guardarPropia(r);
+      const vigente = await leerRutinaVigente(base.db);
+      const { result } = renderHook(() => useServiciosPlan(base, perfil, vigente, [], [], []));
+      const p: Propuesta = {
+        id: "cambio-1",
+        tipo: "cambiar-ejercicio",
+        dia: 0,
+        posicion: 1,
+        de: "EJ-025",
+        a: "EJ-026",
+        motivo: "equipo",
+      };
+      await result.current.aceptar(p, { origen: "propia", tipo: null, dias: seis.map((d) => ({ ...d })) });
+      const nueva = await leerRutinaVigente(base.db);
+      expect(nueva?.version.id).not.toBe("v1");
+      expect(nueva?.rutina.id).toBe("r1");
+      expect(nueva?.version.refuerzoPostura).toBe(r);
+    },
+  );
 });

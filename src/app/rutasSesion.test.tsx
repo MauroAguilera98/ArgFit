@@ -1,3 +1,4 @@
+// REQ-F4-36 · REQ-F4-05 · TST-F4-010 · TST-F4-011 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30
 // REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · REQ-F4-04 · REQ-F5-25 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
@@ -19,6 +20,7 @@ import { editarSesion, empezarSesion, terminarSesion } from "../data/sesiones";
 import {
   AVISO_SESION_SIN_TEST,
   armarCalentamiento,
+  cierrePostura,
   PATRON_DE_ZONA,
   vueltaALaCalma,
   zonasDeLaSesion,
@@ -1581,5 +1583,141 @@ describe("calentamiento y vuelta a la calma según la foto del plan de la sesió
       const [s] = await db.sesiones.toArray();
       expect(s?.marcasHecho).toContain(`cal:${primero}`);
     });
+  });
+});
+
+describe("refuerzo de postura de la sesión según su versión de rutina (REQ-F4-36, REQ-F4-05, DES-F4-15)", () => {
+  const estado = (o: Partial<Perfil> = {}): EstadoInicio => ({
+    aviso: null,
+    perfil: perfil(o),
+    aptitudes: [{ id: "apt-1", fecha: HOY, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+  const diaDeHoy = () => {
+    const referencia = new Date(Date.now() - HORA_DE_CORTE * 60 * 60_000);
+    return referencia.getDay() === 0 ? 7 : referencia.getDay();
+  };
+  const guardarVersion = (versionId: string, refuerzo: boolean | undefined, ahora: number, editaExistente = false) =>
+    guardarRutina(db, base.generacion, {
+      rutina: { id: "r1", nombre: "Mi rutina", origen: "propia" },
+      versionId,
+      planId: `p-${versionId}`,
+      dias,
+      diasSemana: [diaDeHoy(), (diaDeHoy() % 7) + 1],
+      ahora,
+      editaExistente,
+      ...(refuerzo === undefined ? {} : { refuerzoPostura: refuerzo }),
+    });
+  const etapas = () =>
+    within(screen.getByRole("list", { name: "Etapas de la sesión" }))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent ?? "");
+  const conRefuerzo = () => etapas().some((t) => t.includes("Refuerzo de postura"));
+  const empezar = async (o: Partial<Perfil> = {}) => {
+    render(<SesionRuta base={base} estado={estado(o)} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+    await screen.findByRole("heading", { name: "Sesión de fuerza" });
+  };
+  const retomar = async (o: Partial<Perfil> = {}) => {
+    render(<SesionRuta base={base} estado={estado(o)} />);
+    await screen.findByRole("heading", { name: "Sesión de fuerza" });
+  };
+
+  it("TST-F4-135 con 'Sí, sumarlo', postura sin test y sin trabajo sentado, la sesión de fuerza termina con el refuerzo después de los estiramientos", async () => {
+    await guardarVersion("v1", true, Date.now() - 10 * DIA_MS);
+    await empezar();
+    const t = etapas();
+    expect(t.findIndex((x) => x.includes("Refuerzo de postura"))).toBeGreaterThan(
+      t.findIndex((x) => x.includes("Estiramientos")),
+    );
+  });
+
+  it("TST-F4-136 con 'No' y trabajo sentado la sesión no tiene refuerzo, y sí estiramientos", async () => {
+    await guardarVersion("v1", false, Date.now() - 10 * DIA_MS);
+    await empezar({ trabajoSentado: true });
+    expect(conRefuerzo()).toBe(false);
+    expect(etapas().some((x) => x.includes("Estiramientos"))).toBe(true);
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ] as const)(
+    "TST-F4-137 TST-F4-010 TST-F4-011 una rutina sin elección sigue la regla anterior: trabajo sentado %s → refuerzo %s",
+    async (sentado, esperado) => {
+      await guardarVersion("v1", undefined, Date.now() - 10 * DIA_MS);
+      await empezar({ trabajoSentado: sentado });
+      expect(conRefuerzo()).toBe(esperado);
+    },
+  );
+
+  it("TST-F4-140 la sesión en curso conserva el refuerzo de su versión aunque se guarde la rutina con 'No'; la siguiente ya no lo tiene", async () => {
+    await guardarVersion("v1", true, Date.now() - 10 * DIA_MS);
+    await empezar();
+    expect(conRefuerzo()).toBe(true);
+    cleanup();
+    const [enCurso] = await db.sesiones.toArray();
+    expect(enCurso?.versionRutinaId).toBe("v1");
+    // Se edita la rutina y se responde "No": versión nueva vigente.
+    await guardarVersion("v2", false, Date.now() - 1_000, true);
+    // Retomar la sesión en curso: sigue con su refuerzo (su versión es v1).
+    await retomar();
+    expect(conRefuerzo()).toBe(true);
+    cleanup();
+    // La sesión siguiente de esa rutina (se saca la de hoy para poder empezar otra el mismo día): sin refuerzo.
+    await db.sesiones.clear();
+    await db.series.clear();
+    await empezar();
+    expect(conRefuerzo()).toBe(false);
+    expect((await db.sesiones.toArray())[0]?.versionRutinaId).toBe("v2");
+  });
+
+  it("TST-F4-140 al revés: una sesión empezada con 'No' sigue sin refuerzo aunque la rutina pase a 'Sí, sumarlo'", async () => {
+    await guardarVersion("v1", false, Date.now() - 10 * DIA_MS);
+    await empezar({ trabajoSentado: true });
+    expect(conRefuerzo()).toBe(false);
+    cleanup();
+    await guardarVersion("v2", true, Date.now() - 1_000, true);
+    await retomar({ trabajoSentado: true });
+    expect(conRefuerzo()).toBe(false);
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ] as const)(
+    "TST-F4-137 una sesión en curso con una versión de rutina que no está sigue la regla anterior: trabajo sentado %s → refuerzo %s",
+    async (sentado, esperado) => {
+      await empezarSesion(
+        { db, generacion: base.generacion, candado: { esDueno: () => true } },
+        {
+          id: "ses-sin-version",
+          tipo: "fuerza",
+          ahora: Date.now() - 60_000,
+          versionRutinaId: "v-que-no-esta",
+          diaDeRutina: null,
+          fotoPlan: [{ ejercicioId: "EJ-001", series: 3, repsMin: 8, repsMax: 12 }],
+          chequeoZonas: [],
+        },
+      );
+      await retomar({ trabajoSentado: sentado });
+      expect(conRefuerzo()).toBe(esperado);
+    },
+  );
+
+  it("TST-F4-135 los estiramientos no repiten los ejercicios del refuerzo que de verdad se ofrece", async () => {
+    const e = await leerEntorno(db, HOY);
+    const sesion = { fotoPlan: [{ ejercicioId: "EJ-001", series: 3, repsMin: 6, repsMax: 10 }] };
+    for (const eleccion of [true, false, undefined]) {
+      const bloques = bloquesDe(e, perfil(), sesion, eleccion);
+      const refuerzo = bloques.find((b) => b.titulo === "Refuerzo de postura")?.pasos ?? [];
+      const calma = bloques.find((b) => b.titulo === "Estiramientos")?.pasos ?? [];
+      const esperado = cierrePostura(perfil(), e.tests, e.bloqueados, eleccion);
+      expect(refuerzo.map((p) => p.ejercicioId)).toEqual(esperado?.ejercicios.map((p) => p.ejercicioId) ?? []);
+      const enRefuerzo = new Set(refuerzo.map((p) => p.ejercicioId));
+      expect(calma.some((p) => enRefuerzo.has(p.ejercicioId))).toBe(false);
+    }
+    expect(bloquesDe(e, perfil(), sesion)).toEqual(bloquesDe(e, perfil(), sesion, undefined));
   });
 });

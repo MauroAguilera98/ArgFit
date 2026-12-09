@@ -1,4 +1,4 @@
-// REQ-F4-04 · REQ-F4-05 · REQ-F4-10 · REQ-F4-11 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-027 · TASK-F4-02 · TASK-F4-16 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16 · TST-F4-132 · TST-F4-133 · TST-F4-134 · TST-F5-080 · TASK-F4-29
+// REQ-F4-04 · REQ-F4-05 · REQ-F4-10 · REQ-F4-11 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-027 · TASK-F4-02 · TASK-F4-16 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16 · TST-F4-132 · TST-F4-133 · TST-F4-134 · TST-F5-080 · TASK-F4-29 · REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
 import {
@@ -8,11 +8,13 @@ import {
   armarCalentamiento,
   armarSesionMovilidad,
   cierrePostura,
+  correspondeCierre,
   DINAMICOS_DE_ZONA,
   indiceMasCorta,
   PATRON_DE_ZONA,
   patronesDeLaSesion,
   SEG_CALENTAMIENTO,
+  sumaRefuerzoPostura,
   vueltaALaCalma,
   ZONAS_DE_PATRON,
   zonasDebiles,
@@ -113,6 +115,69 @@ describe("calentamiento (DES-F4-04)", () => {
     const c = armarCalentamiento(p, [movilidadCon({ toracica: 0, cadera: 1 })], []);
     for (const e of c.ejercicios) expect(ejercicioPorId(e.ejercicioId)?.cargaAltaPara ?? []).not.toContain("lumbar");
     expect(c.duracionSeg).toBeGreaterThanOrEqual(4 * 60);
+  });
+});
+
+describe("refuerzo de postura a elección de la rutina (REQ-F4-36, DES-F4-15)", () => {
+  const sentado = perfil({ trabajoSentado: true });
+  const sinSentarBuena = perfil();
+  const buena = [posturaCon(3)];
+
+  it("TST-F4-135 con la elección en sí hay refuerzo aunque la postura sea 75 y no haya trabajo sentado", () => {
+    expect(sumaRefuerzoPostura(true, sinSentarBuena, buena)).toBe(true);
+    expect(sumaRefuerzoPostura(true, sinSentarBuena, [])).toBe(true);
+    const c = cierrePostura(sinSentarBuena, buena, [], true);
+    expect(c).not.toBeNull();
+    expect(c?.duracionSeg).toBeGreaterThanOrEqual(2 * 60);
+    expect(c?.duracionSeg).toBeLessThanOrEqual(4 * 60);
+    for (const e of c?.ejercicios ?? []) expect(ejercicioPorId(e.ejercicioId)?.tipo).toBe("postura");
+  });
+
+  it("TST-F4-136 con la elección en no no hay refuerzo aunque haya trabajo sentado o postura menor a 60", () => {
+    expect(sumaRefuerzoPostura(false, sentado, [posturaCon(1)])).toBe(false);
+    expect(cierrePostura(sentado, [], [], false)).toBeNull();
+    expect(cierrePostura(perfil(), [posturaCon(1)], [], false)).toBeNull();
+  });
+
+  it("TST-F4-136 con no, los estiramientos se siguen armando", () => {
+    expect(vueltaALaCalma(sentado, [], [], [], null).length).toBeGreaterThan(0);
+  });
+
+  it("TST-F4-137 sin elección guardada vale la regla anterior, igual que correspondeCierre", () => {
+    for (const [p, t] of [
+      [sentado, []],
+      [sentado, buena],
+      [sinSentarBuena, buena],
+      [sinSentarBuena, []],
+      [sinSentarBuena, [posturaCon(1)]],
+    ] as const) {
+      expect(sumaRefuerzoPostura(undefined, p, t)).toBe(correspondeCierre(p, t));
+      expect(cierrePostura(p, t, [], undefined) !== null).toBe(correspondeCierre(p, t));
+      // Sin el argumento es lo mismo que sin elección.
+      expect(cierrePostura(p, t, [])).toEqual(cierrePostura(p, t, [], undefined));
+    }
+  });
+
+  it("TST-F4-138 el valor inicial de la pregunta sale de la misma regla: sí con trabajo sentado, no sin trabajo sentado y sin test", () => {
+    expect(sumaRefuerzoPostura(undefined, sentado, [])).toBe(true);
+    expect(sumaRefuerzoPostura(undefined, sinSentarBuena, [])).toBe(false);
+  });
+
+  it("TST-F4-135 aun con sí, si no quedan 2 minutos de ejercicios de postura proponibles no se ofrece", () => {
+    const todos = BIBLIOTECA.filter((e) => e.tipo === "postura").map((e) => e.id);
+    expect(cierrePostura(sinSentarBuena, buena, todos, true)).toBeNull();
+    expect(cierrePostura(sinSentarBuena, buena, todos.slice(0, todos.length - 1), true)).toBeNull();
+  });
+
+  it("TST-F4-135 con sí el refuerzo pasa por los mismos filtros: zonas declaradas y bloqueos", () => {
+    const todos = BIBLIOTECA.filter((e) => e.tipo === "postura");
+    const bloqueados = todos.slice(0, 2).map((e) => e.id);
+    const p = perfil({ zonasSensibles: ["lumbar", "cervical"] });
+    for (const e of cierrePostura(p, buena, bloqueados, true)?.ejercicios ?? []) {
+      expect(bloqueados).not.toContain(e.ejercicioId);
+      const ficha = ejercicioPorId(e.ejercicioId);
+      expect(ficha !== undefined && proponible(ficha, p, bloqueados)).toBe(true);
+    }
   });
 });
 
