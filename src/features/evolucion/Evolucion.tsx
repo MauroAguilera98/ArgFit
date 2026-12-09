@@ -15,6 +15,7 @@ import {
   serieAtributo,
   serieEjercicio,
   testsPorMes,
+  textoCentesimas,
   xpPorSemana,
 } from "../../domain/evolucion";
 import { ATRIBUTOS_ORDEN, NOMBRE_ATRIBUTO } from "../../domain/personaje";
@@ -252,8 +253,9 @@ export function Evolucion({ datos, semana = null }: Props) {
                     puntos={s.puntos}
                     resumen={resumenCarga(s)}
                     columnaValor={
-                      s.tipo === "1rm" ? "1RM (centésimas)" : s.tipo === "reps" ? "Repeticiones" : "Segundos"
+                      s.tipo === "1rm" ? `1RM (${s.unidad})` : s.tipo === "reps" ? "Repeticiones" : "Segundos"
                     }
+                    formato={s.tipo === "1rm" ? textoCentesimas : undefined}
                   />
                 )}
                 {s.nota !== null && <p role="note">{s.nota}</p>}

@@ -131,7 +131,8 @@ export type SerieEjercicio = {
 };
 export const NOTA_1RM = "El 1RM se estima con series de 1 a 10 repeticiones.";
 
-const texto = (centesimas: number): string => {
+/** Centésimas de kg o lb con coma decimal y sin ceros de más (7916 → "79,16", 10250 → "102,5"). */
+export const textoCentesimas = (centesimas: number): string => {
   const entero = Math.floor(centesimas / 100);
   const resto = centesimas % 100;
   return resto === 0 ? String(entero) : `${entero},${String(resto).padStart(2, "0").replace(/0$/, "")}`;
@@ -147,9 +148,9 @@ export function resumenCarga(s: SerieEjercicio): string {
   const ultimo = v[v.length - 1];
   if (primero === undefined || ultimo === undefined) return "";
   const mejor = Math.max(...v);
-  const num = (x: number) => (s.tipo === "1rm" ? texto(x) : String(x));
+  const num = (x: number) => (s.tipo === "1rm" ? textoCentesimas(x) : String(x));
   const con = (x: number) => {
-    if (s.tipo === "1rm") return `${texto(x)} ${s.unidad}`;
+    if (s.tipo === "1rm") return `${textoCentesimas(x)} ${s.unidad}`;
     if (s.tipo === "segundos") return `${x} s`;
     return x === 1 ? "1 repetición" : `${x} repeticiones`;
   };
@@ -209,7 +210,7 @@ export function serieEjercicio(
     const p = mejorPorSesion(a1rm).map(([, x]) => ({
       fecha: x.dia,
       valor: x.valor,
-      etiqueta: `${x.dia}: ${texto(x.valor)} ${unidad}`,
+      etiqueta: `${x.dia}: ${textoCentesimas(x.valor)} ${unidad}`,
     }));
     if (p.length > 0 || vistas.length === 0) return { tipo: "1rm", unidad, puntos: p, nota: null };
   }
@@ -400,7 +401,7 @@ const textoDeSerie = (s: Serie, unidad: Unidad): string => {
   if (s.segundos !== null && s.reps === null) return `${s.segundos} s`;
   const reps = s.reps ?? 0;
   if (s.carga <= 0) return `${reps} reps`;
-  return `${reps} × ${texto(unidad === "kg" ? s.carga : centesimasALb(s.carga))} ${unidad}`;
+  return `${reps} × ${textoCentesimas(unidad === "kg" ? s.carga : centesimasALb(s.carga))} ${unidad}`;
 };
 
 /** Una sesión con su detalle (REQ-F10-10): nombre del día de la rutina, minutos y sus ejercicios con las series hechas. */

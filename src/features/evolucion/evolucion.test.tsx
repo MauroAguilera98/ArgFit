@@ -468,4 +468,38 @@ describe("texto de la carga por ejercicio en Evolución (REQ-F10-03, DES-F10-01)
     expect(resumen.textContent).not.toMatch(/1rm|estimado/i);
     expect(within(seccion).getByText(/Press banca con barra: 1RM estimado en kg/)).toBeInTheDocument();
   });
+
+  it("TST-F10-005 la tabla de la carga muestra el 1RM en kg con coma y nunca en centésimas", () => {
+    const dias = ["2026-11-02", "2026-11-09", "2026-11-16"];
+    const series = dias.map((d, i) => serie(`t${i}`, d, BANCA, 1, { carga: [6_000, 8_000, 7_916][i] ?? 0, reps: 1 }));
+    render(
+      <Router hook={memoryLocation({ path: "/evolucion" }).hook}>
+        <Evolucion
+          datos={{
+            puntajes: [],
+            tests: [],
+            series,
+            hechos: { sesiones: [], series: [], misiones: [], planes: [], pausas: [], maxAhora: 0 },
+            propios: [],
+            unidad: "kg",
+            ahora: HOY,
+          }}
+        />
+      </Router>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Carga por ejercicio" }));
+    const seccion = screen.getByRole("region", { name: "Carga por ejercicio" });
+    fireEvent.click(within(seccion).getByRole("button", { name: "Ver como tabla" }));
+    const tabla = within(seccion).getByRole("table");
+    expect(within(tabla).getByRole("columnheader", { name: "1RM (kg)" })).toBeInTheDocument();
+    const valores = within(tabla)
+      .getAllByRole("row")
+      .slice(1)
+      .map((f) => within(f).getAllByRole("cell")[0]?.textContent ?? "");
+    expect(valores).toHaveLength(3);
+    // Kilos con coma decimal (sin ceros de más) o enteros: nunca cuatro o cinco cifras seguidas.
+    for (const v of valores) expect(v).toMatch(/^\d{1,3}(,\d{1,2})?$/);
+    expect(valores.some((v) => v.includes(","))).toBe(true);
+    expect(seccion.textContent).not.toMatch(/centésimas/i);
+  });
 });
