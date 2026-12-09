@@ -1,4 +1,4 @@
-// REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TASK-D3-13 · REQ-F5-24 · TST-F5-069 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F7-046 · TST-F7-047 · TST-F5-058 · TASK-F8-04
+// REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TASK-D3-13 · REQ-F5-24 · TST-F5-069 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F7-046 · TST-F7-047 · TST-F5-058 · TASK-F8-04 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07
 // Rutas de la sesión (conexión de las pantallas de `features/sesion` con los datos). [SUPUESTO] Este archivo no está en las
 // filas de las TASK: las pantallas no importan la base y `rutas.tsx` no debe crecer con la lógica de cada feature.
 // Toda escritura pasa por `data/series.ts` y `data/sesiones.ts`; las reglas son funciones de `domain/`.
@@ -26,7 +26,7 @@ import {
 } from "../data/sesiones";
 import { ahoraEfectiva, leerTests } from "../data/tests";
 import { versionDeDatos } from "../data/versionDatos";
-import { adaptarDia } from "../domain/adaptarDia";
+import { adaptarDia, type ChequeoZonas as ChequeoDeZonas } from "../domain/adaptarDia";
 import { ultimoPesoCorporal } from "../domain/atributos";
 import {
   armarCalentamiento,
@@ -348,6 +348,9 @@ async function abandonoDe(base: Base, candado: Candado, sesionId: string): Promi
 /** La previa se rearmó porque la semana de descarga cambió entre abrirla y tocar "Empezar" (REQ-F6-17). */
 export const AVISO_DESCARGA_CAMBIO = "Cambió tu semana de descarga: revisá las series de hoy y volvé a empezar.";
 
+/** La línea de la semana de descarga (REQ-F6-17): en la previa y, si se entró directo desde el plan, en el chequeo. */
+export const LINEA_DESCARGA = "Semana de descarga: la mitad de las series, con el mismo peso.";
+
 type Vista =
   | { t: "cargando" }
   | { t: "sinPlan" }
@@ -361,7 +364,8 @@ type Vista =
       cerradaSola: boolean;
     }
   | { t: "dia"; entorno: EntornoLeido; opciones: { indice: number; nombre: string; items: PlanDeEjercicio[] }[] }
-  | { t: "chequeo"; entorno: EntornoLeido; items: PlanDeEjercicio[]; indice: number }
+  // `directo`: se llegó con el toque del plan sin pasar por la previa (REQ-F5-26).
+  | { t: "chequeo"; entorno: EntornoLeido; items: PlanDeEjercicio[]; indice: number; directo?: true }
   | {
       t: "sesion";
       sesion: Sesion;
@@ -429,6 +433,30 @@ const retomadaVigente = (db: ArgFitDb, ahora: number): Retomada | null => {
   return r !== undefined && r.version === versionDeDatos() && r.dia === diaLogico(ahora) && ahora < r.hasta ? r : null;
 };
 
+/**
+ * REQ-F5-26: cuánto vale el permiso de empezar desde el toque del plan (10 s). La pantalla de la sesión se carga aparte y
+ * detrás de la compuerta de inicio: hasta que monta, la entrada del historial conserva el permiso. Con vencimiento, una
+ * recarga, un atrás y adelante o una segunda entrada (doble toque) que la alcance más tarde ya no abre una sesión sin un
+ * toque nuevo; 10 s alcanzan de sobra para la carga normal.
+ */
+const VIGENCIA_PERMISO_DE_EMPEZAR_MS = 10_000;
+
+/**
+ * REQ-F5-26: el permiso de un solo uso que deja "Empezar sesión" del plan en el estado del historial (DES-F5-07): la hora
+ * del toque. Solo vale `{ empezar: <número> }` con esa hora entre ahora y hace `VIGENCIA_PERMISO_DE_EMPEZAR_MS`; cualquier
+ * otra cosa (otro tipo, una hora vieja o del futuro) se ignora. Si la entrada trae la clave, se la quita en el acto (la
+ * misma dirección, sin esa clave): recargar o volver con atrás ya no la encuentran. Devuelve si el permiso valía.
+ */
+function consumirPermisoDeEmpezar(): boolean {
+  const actual: unknown = window.history.state;
+  if (typeof actual !== "object" || actual === null || !("empezar" in actual)) return false;
+  const { empezar, ...resto } = actual as { empezar: unknown } & Record<string, unknown>;
+  window.history.replaceState(Object.keys(resto).length === 0 ? null : resto, "", window.location.href);
+  if (typeof empezar !== "number" || !Number.isFinite(empezar)) return false;
+  const edad = Date.now() - empezar;
+  return edad >= 0 && edad <= VIGENCIA_PERMISO_DE_EMPEZAR_MS;
+}
+
 export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
   const [, irA] = useLocation();
   const [vista, setVista] = useState<Vista>({ t: "cargando" });
@@ -452,9 +480,18 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
   const [falloDescanso, setFalloDescanso] = useState(false);
   // REQ-F6-17: la previa se volvió a armar porque cambió la semana de descarga al tocar "Empezar".
   const [rearmada, setRearmada] = useState(false);
+  // REQ-F5-26: se llegó con el toque de "Empezar sesión" del plan. Se usa a lo sumo una vez: la primera vista que se arma
+  // (la que sea) lo apaga, haya pasado directo al chequeo o no.
+  const permisoDeEmpezar = useRef(false);
   const candado = candadoDeLaPestana();
   const perfil = estado.perfil;
   const puede = puedeEntrenar(estado.perfil, estado.aptitudes);
+
+  // Al montar, antes que la carga (los efectos corren en orden): se lee y se quita del historial. En el modo estricto el
+  // efecto corre dos veces; la segunda ya no encuentra el permiso y no apaga el ref (la carga todavía no lo usó).
+  useEffect(() => {
+    if (consumirPermisoDeEmpezar()) permisoDeEmpezar.current = true;
+  }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `recarga` vuelve a armar la pantalla tras un cierre por abandono
   useEffect(() => {
@@ -467,6 +504,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       if (rapida !== null) {
         const mia = await candado.tomar();
         if (!vivo) return;
+        permisoDeEmpezar.current = false;
         setDuena(mia);
         return setVista(rapida.vista);
       }
@@ -484,6 +522,9 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       if (!vivo) return;
       // Se olvida recién con lo leído: si la lectura falla, el reintento la vuelve a avisar.
       cerradaAntes.current = null;
+      // REQ-F5-26: el permiso se apaga acá, con lo leído, pase lo que pase después (sesión en curso, sin plan, otro día).
+      const directo = permisoDeEmpezar.current;
+      permisoDeEmpezar.current = false;
       if (abierta !== null && abierta.sesion.tipo === "movilidad") return irA("/sesion/movilidad");
       if (abierta !== null) {
         const mia = await candado.tomar();
@@ -545,16 +586,26 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         ),
       };
       historia.current.lectura.catch(() => undefined);
+      // REQ-F5-26: desde el plan, sin nada que avisar y con algo que hacer, se pasa directo al chequeo (lo mismo que hace
+      // "Empezar" en la previa). Con un aviso (sesión cerrada sola, descarga que cambió) o sin ejercicios, la previa.
+      if (directo && delDia.length > 0 && cerrada === null && !rearmada) {
+        return setVista({ t: "chequeo", entorno: e, items: delDia, indice: hoy.indice, directo: true });
+      }
       setVista({
         t: "previa",
         entorno: e,
         nombre: dia?.nombre ?? "Sesión",
-        items: itemsDelDia(e, perfil, hoy.indice),
+        items: delDia,
         indice: hoy.indice,
         cerradaSola: cerrada !== null,
       });
       // "Sin plan" es solo cuando no hay rutina vigente (arriba); una falla de lectura se avisa con reintento.
-    })().catch(() => vivo && setVista({ t: "error" }));
+    })().catch(() => {
+      if (!vivo) return;
+      // Una falla de lectura tampoco deja el permiso para el reintento: "Reintentar" lleva a la previa.
+      permisoDeEmpezar.current = false;
+      setVista({ t: "error" });
+    });
     return () => {
       vivo = false;
       baja();
@@ -701,7 +752,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         <h1>Sesión de hoy: {v.nombre}</h1>
         {v.cerradaSola && <p role="status">{AVISO_CERRADA_SOLA}</p>}
         {rearmada && <p role="status">{AVISO_DESCARGA_CAMBIO}</p>}
-        {v.entorno.enDescarga && <p>Semana de descarga: la mitad de las series, con el mismo peso.</p>}
+        {v.entorno.enDescarga && <p>{LINEA_DESCARGA}</p>}
         <ul style={lista}>
           {v.items.map((i) => (
             <li key={i.ejercicioId}>
@@ -754,6 +805,24 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         </main>
       );
     }
+    const adaptar = (chequeo: ChequeoDeZonas) =>
+      adaptarDia(chequeo, v.items, {
+        perfil,
+        tests: v.entorno.tests,
+        bloqueados: v.entorno.bloqueados,
+        biblioteca: v.entorno.fichas,
+        zonasDolor: zonasDolorDe(v.entorno, zonas),
+        ahora: v.entorno.ahora,
+      });
+    // REQ-F5-26: entrando directo no se vio la previa, así que la línea de la descarga va acá, pero solo si el chequeo se
+    // dibuja: con zonas declaradas o, sin zonas, si hay algo que explicar (el mismo criterio con el que `ChequeoZonas`
+    // empieza sin preguntar). Si no, la sesión se abre sola y la línea no se ve suelta mientras tanto.
+    const sinZonas = zonas.length === 0 ? adaptar({}) : null;
+    const chequeoVisible =
+      sinZonas === null ||
+      sinZonas.zonasAEvitar.length > 0 ||
+      sinZonas.proponerDescanso ||
+      sinZonas.ejercicios.length === 0;
     return (
       <>
         {falloDescanso && (
@@ -761,20 +830,12 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
             {MENSAJE_ERROR_GUARDAR}
           </p>
         )}
+        {v.directo && v.entorno.enDescarga && chequeoVisible && <p>{LINEA_DESCARGA}</p>}
         <ChequeoZonas
           zonas={zonas}
           ocupado={ocupado}
           nombres={(id) => nombreCorto(v.entorno, id)}
-          adaptar={(chequeo) =>
-            adaptarDia(chequeo, v.items, {
-              perfil,
-              tests: v.entorno.tests,
-              bloqueados: v.entorno.bloqueados,
-              biblioteca: v.entorno.fichas,
-              zonasDolor: zonasDolorDe(v.entorno, zonas),
-              ahora: v.entorno.ahora,
-            })
-          }
+          adaptar={adaptar}
           alEmpezar={(chequeo, adaptada) => void empezar(v.entorno, v.indice, chequeo, adaptada.ejercicios)}
           alDescansar={(chequeo) => {
             // El chequeo queda guardado sin crear una sesión: las misiones del día lo leen (D41). Si no se pudo guardar, no se

@@ -1,5 +1,5 @@
-// REQ-F4-31 · TST-F4-104 · TASK-F4-23 · TASK-D4-53 · DES-D4-36
-// REQ-F1-10 · TST-F1-027 · TASK-D4-02 · TASK-D4-14 · DES-D4-03 · TASK-D4-53 · DES-D4-36
+// REQ-F4-31 · TST-F4-104 · TASK-F4-23 · TASK-D4-53 · DES-D4-36 · TASK-D4-54
+// REQ-F1-10 · TST-F1-027 · TASK-D4-02 · TASK-D4-14 · DES-D4-03 · TASK-D4-53 · DES-D4-36 · TASK-D4-54 · DES-D4-37
 // Encabezado con el emblema, navegación inferior de 5 pestañas (DES-D4-03).
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
@@ -66,8 +66,9 @@ export const PESTANAS = [
     nombre: "Ajustes",
     icono: (
       <Icono>
-        <ellipse cx="12" cy="6" rx="7" ry="3" />
-        <path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />
+        {/* Tuerca de 8 dientes dibujada a mano (DES-D4-37): contorno y círculo al centro. */}
+        <path d="M10.3 5L10.6 2.1H13.4L13.7 5L15.7 5.8L18 4L20 6L18.2 8.3L19 10.3L21.9 10.6V13.4L19 13.7L18.2 15.7L20 18L18 20L15.7 18.2L13.7 19L13.4 21.9H10.6L10.3 19L8.3 18.2L6 20L4 18L5.8 15.7L5 13.7L2.1 13.4V10.6L5 10.3L5.8 8.3L4 6L6 4L8.3 5.8z" />
+        <circle cx="12" cy="12" r="3" />
       </Icono>
     ),
   },

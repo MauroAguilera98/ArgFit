@@ -1,4 +1,4 @@
-// REQ-F1-10 · TST-F1-040 · TASK-D4-46 · TASK-D4-53 · DES-D4-36
+// REQ-F1-10 · TST-F1-040 · TASK-D4-46 · TASK-D4-53 · DES-D4-36 · TASK-D4-54
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10
 // REQ-F1-10 · TST-F1-027 · TST-F1-040 · TASK-D4-02 · TASK-D4-23 · TASK-F7-03 · DES-D4-03 · DES-D4-15
 // @vitest-environment jsdom
@@ -45,6 +45,11 @@ describe("navegación inferior (DES-D4-03)", () => {
     expect(screen.getAllByRole("link", { name: "Ajustes" })).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Ajustes" })).toHaveAttribute("href", "/mis-datos");
     expect(screen.queryByRole("link", { name: "Mis datos" })).toBeNull();
+    // DES-D4-37: el ícono de Ajustes es una tuerca (contorno y círculo al centro), no el cilindro de antes.
+    const iconoAjustes = screen.getByRole("link", { name: "Ajustes" }).querySelector("svg");
+    expect(iconoAjustes?.getAttribute("aria-hidden")).toBe("true");
+    expect(iconoAjustes?.querySelector("circle")).not.toBeNull();
+    expect(iconoAjustes?.querySelector("ellipse")).toBeNull();
     expect(screen.getAllByRole("link", { name: "Evolución" })).toHaveLength(1);
     expect(screen.queryByRole("navigation", { name: "Más" })).toBeNull();
   });

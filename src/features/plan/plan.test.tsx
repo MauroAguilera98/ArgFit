@@ -1,3 +1,4 @@
+// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07
 // REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50 · TASK-D4-51 · TASK-D4-53
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
@@ -970,5 +971,38 @@ describe("exportar una rutina desde Mis rutinas (REQ-F4-30, DES-F4-11)", () => {
     const conPortapapeles = compartirDelNavegador({ clipboard: { writeText } as unknown as Clipboard });
     expect(conPortapapeles.compartir).toBeNull();
     expect(conPortapapeles.copiar).not.toBeNull();
+  });
+});
+
+describe("entrar directo a la sesión desde el plan (REQ-F5-26, DES-F5-07)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.replaceState(null, "", "/");
+  });
+  /** Toca el enlace y devuelve el estado del historial con el que se navegó a la sesión. */
+  const tocar = (enlace: HTMLElement) => {
+    window.history.replaceState(null, "", "/plan");
+    fireEvent.click(enlace);
+    expect(window.location.pathname).toBe("/sesion");
+    return window.history.state as unknown;
+  };
+
+  it("TST-F5-075 'Empezar sesión' lleva a la sesión con el permiso: la hora del toque", () => {
+    verPlan(datos());
+    const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
+    const empezar = within(hoy).getByRole("link", { name: "Empezar sesión" });
+    // Sigue siendo un enlace a la sesión (se puede abrir en otra pestaña), no un botón.
+    expect(empezar).toHaveAttribute("href", "/sesion");
+    // El toque llega un minuto después de dibujar el plan: el permiso lleva la hora del toque, no la del dibujo.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60_000 });
+    const estado = tocar(empezar) as { empezar?: unknown } | null;
+    expect(typeof estado?.empezar).toBe("number");
+    expect(Math.abs(Number(estado?.empezar) - Date.now())).toBeLessThan(1_000);
+  });
+
+  it("TST-F5-076 con la sesión de hoy en curso, 'Retomar la sesión de hoy' no lleva el permiso", () => {
+    verPlan(datos({ sesionDeHoy: "en curso" }));
+    const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
+    expect(tocar(within(hoy).getByRole("link", { name: "Retomar la sesión de hoy" }))).toBeNull();
   });
 });

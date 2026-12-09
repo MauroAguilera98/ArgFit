@@ -1,4 +1,4 @@
-// REQ-F9-08 · REQ-F9-09 · REQ-F2-13 · TST-F9-018 · TST-F9-019 · TST-F9-020 · TST-F9-021 · TST-F2-034 · REQ-F9-12 · TST-F9-031 · TST-F9-032 · TASK-F9-07 · TASK-F9-01 · TASK-F9-02 · TASK-D4-25
+// REQ-F9-08 · REQ-F9-09 · REQ-F2-13 · TST-F9-018 · TST-F9-019 · TST-F9-020 · TST-F9-021 · TST-F2-034 · REQ-F9-12 · TST-F9-031 · TST-F9-032 · TASK-F9-07 · TASK-F9-01 · TASK-F9-02 · TASK-D4-25 · TASK-D4-54
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -6,6 +6,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FUENTES, LIMITES } from "../../catalogo/fundamentos";
 import { AcercaDe, MENSAJE_ERROR_FUNDAMENTOS } from "./AcercaDe";
 import { NOMBRE_ARCHIVO_FUNDAMENTOS } from "./fundamentosArchivo";
+
+/** DES-D4-37: "Sobre la app" arranca plegado; el panel se abre con el botón de su encabezado. */
+const abrirPanel = () => {
+  const encabezado = screen.getByRole("button", { name: /^Sobre la app/ });
+  fireEvent.click(encabezado);
+  return encabezado;
+};
 
 const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -15,10 +22,19 @@ describe("Sobre la app (REQ-F9-08, REQ-F9-09)", () => {
   it("TST-F9-018: muestra la versión del build", () => {
     render(<AcercaDe version="prueba-v3" urlReporte={null} />);
     expect(screen.getByText("Versión prueba-v3")).toBeInTheDocument();
+    // DES-D4-37: el panel empieza cerrado y la versión se ve igual, en el encabezado y una sola vez.
+    expect(screen.getByRole("heading", { name: /^Sobre la app/ })).toBeInTheDocument();
+    const encabezado = screen.getByRole("button", { name: /^Sobre la app/ });
+    expect(encabezado).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("Versión prueba-v3")).toBeVisible();
+    abrirPanel();
+    expect(encabezado).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByText("Versión prueba-v3")).toHaveLength(1);
   });
 
   it("TST-F9-020: abre exactamente el formulario configurado, en otra pestaña y sin enviar el origen", () => {
     render(<AcercaDe version="prueba-v3" urlReporte="https://forms.gle/abc" />);
+    abrirPanel();
     const enlace = screen.getByRole("link", { name: "Reportar un problema" });
     expect(enlace).toHaveAttribute("href", "https://forms.gle/abc");
     expect(enlace).toHaveAttribute("target", "_blank");
@@ -27,13 +43,21 @@ describe("Sobre la app (REQ-F9-08, REQ-F9-09)", () => {
 
   it("TST-F9-021: sin formulario no aparece la opción", () => {
     render(<AcercaDe version="desarrollo" urlReporte={null} />);
+    abrirPanel();
     expect(screen.queryByRole("link", { name: "Reportar un problema" })).not.toBeInTheDocument();
     expect(screen.getByText("Versión desarrollo")).toBeInTheDocument();
   });
 
   it("TST-F2-034: muestra los créditos de las ilustraciones: autores, licencia, origen y cambios", () => {
     render(<AcercaDe version="prueba-v3" urlReporte={null} />);
+    abrirPanel();
     expect(screen.getByRole("heading", { name: "Créditos de las ilustraciones" })).toBeInTheDocument();
+    // DES-D4-37: los créditos empiezan plegados y a un toque quedan a la vista.
+    const creditos = screen.getByRole("heading", { name: "Créditos de las ilustraciones" }).closest("details");
+    expect(creditos).not.toBeNull();
+    expect(creditos).not.toHaveAttribute("open");
+    fireEvent.click(screen.getByText("Créditos de las ilustraciones"));
+    expect(creditos).toHaveAttribute("open");
     expect(
       screen.getByText(/Everkinetic: dibujos originales de las poses \(github\.com\/everkinetic\/data\)/),
     ).toBeInTheDocument();
@@ -48,6 +72,7 @@ describe("Sobre la app (REQ-F9-08, REQ-F9-09)", () => {
 describe("Fuentes y límites, y el resumen de fundamentos (REQ-F9-12, D111)", () => {
   it("TST-F9-031 el desplegable empieza cerrado y al abrirlo muestra todas las fuentes y los límites, sin enlaces", async () => {
     render(<AcercaDe version="prueba-v3" urlReporte={null} />);
+    abrirPanel();
     const resumen = screen.getByText("Fuentes y límites");
     const desplegable = resumen.closest("details");
     expect(desplegable).not.toBeNull();
@@ -68,6 +93,7 @@ describe("Fuentes y límites, y el resumen de fundamentos (REQ-F9-12, D111)", ()
     Object.assign(URL, { createObjectURL: crear, revokeObjectURL: soltar });
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     render(<AcercaDe version="prueba-v3" urlReporte={null} />);
+    abrirPanel();
     fireEvent.click(screen.getByRole("button", { name: "Descargar el resumen de fundamentos" }));
     expect(await screen.findByText("Archivo descargado.")).toBeInTheDocument();
     expect(crear).toHaveBeenCalledTimes(1);
@@ -85,6 +111,7 @@ describe("Fuentes y límites, y el resumen de fundamentos (REQ-F9-12, D111)", ()
       revokeObjectURL: () => {},
     });
     render(<AcercaDe version="prueba-v3" urlReporte={null} />);
+    abrirPanel();
     const boton = screen.getByRole("button", { name: "Descargar el resumen de fundamentos" });
     fireEvent.click(boton);
     expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_FUNDAMENTOS);
