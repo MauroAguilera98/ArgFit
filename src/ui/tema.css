@@ -4378,3 +4378,115 @@ fieldset.panel-dias label.dias-movilidad-dia > input[type="checkbox"] {
     }
   }
 }
+
+/* DES-D4-39 · TASK-D4-56 · Aviso "Algo falló": el emblema con la pesa caída y una marca de atención, centrado como el aviso de
+   carga. La pesa cae a su lugar una sola vez y solo con movimiento permitido: sin él queda quieta en la posición final. */
+.algo-fallo {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  padding: 16px;
+}
+
+.algo-fallo-contenido {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 28rem;
+  text-align: center;
+}
+
+.algo-fallo-dibujo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+}
+
+.algo-fallo-contenido h1 {
+  margin: 0.2rem 0 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.6rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.algo-fallo-contenido p {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.algo-fallo-contenido .algo-fallo-guardado {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.algo-fallo-pesa {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translateY(3px) rotate(-18deg);
+}
+
+.algo-fallo-marca {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  fill: var(--peligro);
+}
+
+.algo-fallo-marca path {
+  stroke: var(--sobre-peligro);
+}
+
+.algo-fallo-punto {
+  fill: var(--sobre-peligro);
+}
+
+.algo-fallo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 0.6rem;
+}
+
+.algo-fallo-detalle {
+  width: 100%;
+  margin-top: 0.8rem;
+  border: 0;
+  border-top: 1px solid var(--borde);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0.4rem 0 0;
+  text-align: left;
+}
+
+.algo-fallo-detalle summary {
+  justify-content: space-between;
+  color: var(--texto-suave);
+}
+
+.algo-fallo-contenido .algo-fallo-error {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .algo-fallo-pesa {
+    animation: algo-fallo-pesa 300ms ease-out both;
+  }
+
+  @keyframes algo-fallo-pesa {
+    from {
+      transform: translateY(-7px) rotate(0deg);
+    }
+
+    to {
+      transform: translateY(3px) rotate(-18deg);
+    }
+  }
+}

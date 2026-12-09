@@ -1,10 +1,11 @@
-// REQ-F9-07 · REQ-F5-06 · TST-F9-016 · TST-F5-012 · TASK-D1-01 · TASK-D2-03 · REQ-F1-13 · TST-F1-033 · TASK-D4-01 · TASK-D4-04
+// REQ-F9-07 · REQ-F5-06 · TST-F9-016 · TST-F5-012 · TASK-D1-01 · TASK-D2-03 · REQ-F1-13 · TST-F1-033 · TASK-D4-01 · TASK-D4-04 · TASK-D4-56 · DES-D4-39
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./ui/tema.css";
 import { ActualizacionDisponible } from "./app/ActualizacionDisponible";
 import { Rutas, useSesionEnCurso } from "./app/rutas";
 import { registrarServiceWorker } from "./app/sw-registro";
+import { LimiteDeError } from "./ui/LimiteDeError";
 import { aplicarTema, leerTema } from "./ui/tema";
 
 function App() {
@@ -39,6 +40,8 @@ if (raiz === null) throw new Error("ARGFIT-001: falta el elemento #root");
 
 createRoot(raiz).render(
   <StrictMode>
-    <App />
+    <LimiteDeError>
+      <App />
+    </LimiteDeError>
   </StrictMode>,
 );
