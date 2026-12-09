@@ -2,7 +2,7 @@
 // `disponible` y `alternativaPara` (DES-F2-02). Funciones puras: el mismo filtro lo usan el armador, las alternativas y
 // las recomendaciones.
 import { ALTERNATIVAS_PAR43, BIBLIOTECA } from "../catalogo/biblioteca";
-import { elegirAlternativa, proponibles, zonasDe } from "./progresion/zonas";
+import { elegirAlternativa, proponibles, zonasDe, zonasDelPausado } from "./progresion/zonas";
 import type { Ejercicio, EjercicioBase, NivelEjercicio, Perfil } from "./tipos";
 
 export type PerfilDisponible = Pick<Perfil, "lugar" | "equipo">;
@@ -55,8 +55,8 @@ export function disponiblesPara<T extends Pick<Ejercicio, "id" | "lugar" | "equi
 
 /**
  * Alternativa a un ejercicio (REQ-F2-03, DES-F2-02). Zonas a evitar: las declaradas más la del dolor recién reportado y,
- * si el propio ejercicio está entre los `bloqueados` (pausado por dolor), todas las de su `cargaAltaPara`: del bloqueo no
- * se guarda la zona, así que se evita todo lo que carga, como con el dolor en "otra" zona (`[SUPUESTO]`, TST-F2-047).
+ * si el propio ejercicio está entre los `bloqueados` (pausado por dolor), todas las de su `cargaAltaPara` (`zonasDelPausado`): del
+ * bloqueo no se guarda la zona, así que se evita todo lo que carga, como con el dolor en "otra" zona (`[SUPUESTO]`, TST-F2-047).
  * Candidatas: las disponibles con el lugar y el equipo, sin carga alta para ninguna zona a evitar, no bloqueadas,
  * distintas del ejercicio y del mismo patrón. Se miran las listas de la zona del dolor (si el ejercicio no trae lista
  * para ella, la de PAR-43) y después las de las zonas a evitar que el ejercicio carga, en el orden de su `cargaAltaPara`;
@@ -75,7 +75,7 @@ export function alternativaPara(
   // Una zona de dolor guardada antes de D113 ("codo y muñeca") cuenta para las dos zonas (REQ-F1-17, `zonasDe`).
   const delDolor = zonaDolor === undefined || zonaDolor === null ? [] : zonasDe(zonaDolor);
   // Fail-closed: un ejercicio bloqueado por dolor no guarda la zona; se evitan todas las que carga (TST-F2-047).
-  const delBloqueo = bloqueados.includes(ejercicio.id) ? ejercicio.cargaAltaPara : [];
+  const delBloqueo = zonasDelPausado(ejercicio, bloqueados);
   const evitar = [...new Set([...zonas, ...delDolor, ...delBloqueo])];
   const posibles = proponibles(disponiblesPara(biblioteca, perfil), evitar, bloqueados);
   return elegirAlternativa(ejercicio, { dolor: delDolor, evitar }, posibles, ALTERNATIVAS_PAR43);

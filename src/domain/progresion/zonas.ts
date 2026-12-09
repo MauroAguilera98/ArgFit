@@ -142,6 +142,18 @@ export function elegirAlternativa<T extends CandidataAlternativa>(
 }
 
 /**
+ * Zonas a evitar por un ejercicio pausado por dolor (`[SUPUESTO]`, TST-F2-047): del bloqueo no se guarda la zona, así que,
+ * si el id del ejercicio está en `bloqueados`, se evitan todas las de su `cargaAltaPara` (fail-closed, como con el dolor en
+ * "otra" zona). Si no está pausado, ninguna. Regla única de `alternativaPara` y `marcarCargaAlta`.
+ */
+export function zonasDelPausado(
+  ejercicio: Pick<EjercicioDeFicha, "id" | "cargaAltaPara">,
+  bloqueados: readonly string[],
+): string[] {
+  return bloqueados.includes(ejercicio.id) ? [...ejercicio.cargaAltaPara] : [];
+}
+
+/**
  * El filtro único (DES-D3-05): todo lo que la app propone pasa por acá. Saca los ejercicios de carga alta para una zona
  * declarada y los bloqueados, y respeta el orden de entrada.
  */
@@ -167,7 +179,10 @@ export type MarcaCargaAlta = {
  * Marca los ejercicios de carga alta que ya están en una rutina, con su alternativa. No reemplaza nada solo. La alternativa
  * sale de `elegirAlternativa` (la misma elección que `alternativaPara`) con las zonas declaradas que el ejercicio carga:
  * sus listas en el orden de `cargaAltaPara` del ejercicio, siempre del mismo patrón, primero las del mismo músculo
- * principal; si no queda ninguna del patrón en la biblioteca filtrada, o es un ejercicio propio (sin patrón), `null`.
+ * principal; si no queda ninguna del patrón en la biblioteca filtrada, o es un ejercicio propio (sin patrón), `null`. Si el
+ * ejercicio está entre los `bloqueados` (pausado por dolor), las zonas a evitar suman todas las de su `cargaAltaPara`
+ * (`zonasDelPausado`): las candidatas no cargan ninguna y la elección mira sus listas, igual que `alternativaPara`. El campo
+ * `zonas` de la marca no cambia: son las declaradas que chocan.
  */
 export function marcarCargaAlta(
   rutina: readonly Pick<EjercicioDeFicha, "id" | "cargaAltaPara" | "alternativas" | "patron" | "musculos">[],
@@ -181,11 +196,15 @@ export function marcarCargaAlta(
   for (const e of rutina) {
     const choca = cargaAltaPara(e, zonas);
     if (choca.length === 0) continue;
+    // Pausado por dolor: además se evitan todas las zonas que carga, como en `alternativaPara` (TST-F2-047).
+    const delPausado = zonasDelPausado(e, bloqueados);
+    const evitar = delPausado.length === 0 ? choca : [...new Set([...choca, ...delPausado])];
+    const candidatas = delPausado.length === 0 ? proponer : proponibles(proponer, delPausado, []);
     marcas.push({
       ejercicioId: e.id,
       zonas: [...choca].sort(),
       // REQ-F2-03, DES-D3-05, D94: un ejercicio propio llega sin patrón y queda sin sugerencia.
-      alternativa: elegirAlternativa(e, { dolor: [], evitar: choca }, proponer)?.id ?? null,
+      alternativa: elegirAlternativa(e, { dolor: [], evitar }, candidatas)?.id ?? null,
       pedirConfirmacion: !confirmaciones.some((c) => c.tipo === CONFIRMACION_MANTENER && c.ejercicioId === e.id),
     });
   }

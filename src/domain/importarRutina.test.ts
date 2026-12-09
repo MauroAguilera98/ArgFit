@@ -1,9 +1,9 @@
-// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11 · DES-F4-05
+// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11 · DES-F4-05 · TST-F2-044 · TST-F2-047 · TASK-F2-14
 // Revisión de una rutina pegada: lo que se importa tal cual, lo que queda afuera, lo que se pregunta (zona, dolor, equipo o
 // lugar) con la alternativa del creador, y cómo queda la rutina con cada elección. Invariantes, no fotos del texto.
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
-import { disponible, remoInvertidoSinBarra } from "./disponible";
+import { alternativaPara, disponible, MAQUINA_MULTIUSO, remoInvertidoSinBarra } from "./disponible";
 import {
   armarImportada,
   claveDe,
@@ -207,6 +207,58 @@ describe("revisar una rutina pegada (REQ-F4-31, DES-F4-11)", () => {
         expect(ids).not.toContain(alt.id);
       }
     }
+  });
+
+  it("TST-F2-044 gimnasio + rodilla: importar la sentadilla frontal propone la misma alternativa que la Biblioteca (la prensa)", () => {
+    const perfil: PerfilImportar = { lugar: "gimnasio", equipo: [], zonasSensibles: ["rodilla"] };
+    const frontal = ejercicioPorId("EJ-002");
+    if (frontal === undefined) throw new Error("falta EJ-002");
+    const [e] = revisados(revisarRutina(unDia("EJ-002"), perfil, []));
+    if (e?.estado !== "revisar") throw new Error("debía pedir revisión");
+    expect(e.alternativa?.id).toBe("EJ-006");
+    expect(e.alternativa?.id).toBe(alternativaPara(frontal, ["rodilla"], perfil, [])?.id);
+  });
+
+  it("TST-F2-044 motivo solo de equipo: la misma alternativa que alternativaPara sin zonas ni bloqueos", () => {
+    const casa: PerfilImportar = { lugar: "casa", equipo: [MAQUINA_MULTIUSO], zonasSensibles: ["ninguna"] };
+    const sentadilla = ejercicioPorId("EJ-001");
+    if (sentadilla === undefined) throw new Error("falta EJ-001");
+    const [e] = revisados(revisarRutina(unDia("EJ-001"), casa, []));
+    if (e?.estado !== "revisar") throw new Error("debía pedir revisión");
+    expect(e.motivos.map((m) => m.tipo)).toEqual(["equipo"]);
+    const esperada = alternativaPara(sentadilla, [], casa, []);
+    expect(esperada).not.toBeNull();
+    expect(e.alternativa?.id).toBe(esperada?.id);
+  });
+
+  it("TST-F2-047 con el ejercicio pausado de verdad, la alternativa no carga ninguna de sus zonas", () => {
+    const perfil: PerfilImportar = { lugar: "gimnasio", equipo: [], zonasSensibles: ["rodilla"] };
+    const frontal = ejercicioPorId("EJ-002");
+    if (frontal === undefined) throw new Error("falta EJ-002");
+    const [e] = revisados(revisarRutina(unDia("EJ-002"), perfil, ["EJ-002"]));
+    if (e?.estado !== "revisar") throw new Error("debía pedir revisión");
+    const alt = ejercicioPorId(e.alternativa?.id ?? "");
+    if (alt === undefined) throw new Error("debía haber alternativa");
+    expect(alt.patron).toBe(frontal.patron);
+    expect(alt.cargaAltaPara.filter((z) => frontal.cargaAltaPara.includes(z))).toEqual([]);
+    expect(e.alternativa?.id).toBe(alternativaPara(frontal, ["rodilla"], perfil, ["EJ-002"])?.id);
+  });
+
+  it("TST-F2-044 dos ejercicios del mismo día con la misma alternativa natural: no se repite", () => {
+    const perfil: PerfilImportar = { lugar: "gimnasio", equipo: [], zonasSensibles: ["rodilla"] };
+    const natural = (id: string) => {
+      const f = ejercicioPorId(id);
+      return f === undefined ? null : (alternativaPara(f, ["rodilla"], perfil, [])?.id ?? null);
+    };
+    expect(natural("EJ-001")).not.toBeNull();
+    expect(natural("EJ-001")).toBe(natural("EJ-002"));
+    const revision = revisarRutina(unDia("EJ-001", "EJ-002"), perfil, []);
+    const alts = revisados(revision).map((e) => (e.estado === "revisar" ? e.alternativa?.id : undefined));
+    expect(alts[0]).toBe(natural("EJ-001"));
+    expect(alts[1]).not.toBe(alts[0]);
+    expect(["EJ-001", "EJ-002"]).not.toContain(alts[1]);
+    const finales = armarImportada(revision, {}).dias[0]?.ejercicios.map((e) => e.ejercicioId) ?? [];
+    expect(new Set(finales).size).toBe(finales.length);
   });
 
   it("TST-F4-107 el propio y el código que no existe quedan afuera con sus nombres, y el día que queda vacío no se guarda", () => {

@@ -1,4 +1,4 @@
-// REQ-F6-04 · REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06 · REQ-F1-17 · TST-F1-061 · TASK-F1-08 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TASK-F2-14
+// REQ-F6-04 · REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06 · REQ-F1-17 · TST-F1-061 · TASK-F1-08 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TST-F2-047 · TASK-F2-14
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA as CATALOGO } from "../../catalogo/biblioteca";
 import { alternativaPara, disponiblesPara } from "../disponible";
@@ -647,5 +647,42 @@ describe("elegirAlternativa (DES-F2-02, DES-D3-05, TASK-F2-14)", () => {
     expect(marcarCargaAlta(rutina, ["rodilla"], [], disponiblesPara(CATALOGO, gimnasio), [])[0]?.alternativa).toBe(
       "EJ-006",
     );
+  });
+
+  it("TST-F2-047 marcarCargaAlta con el ejercicio pausado: la sugerencia no carga ninguna otra zona del pausado", () => {
+    const pausado = f("pausado", "piernas", ["cuádriceps"], ["rodilla", "cadera"], {
+      rodilla: ["carga-cadera", "libre"],
+    });
+    const lista = [
+      pausado,
+      f("carga-cadera", "piernas", ["cuádriceps"], ["cadera"]),
+      f("libre", "piernas", ["cuádriceps"]),
+    ];
+    // Sin pausar, solo se evita la rodilla declarada: gana la primera de su lista.
+    expect(marcarCargaAlta([pausado], ["rodilla"], [], lista, [])[0]?.alternativa).toBe("carga-cadera");
+    // Pausado: se evitan todas las zonas que carga (como alternativaPara); el campo `zonas` sigue siendo el declarado.
+    const [marca] = marcarCargaAlta([pausado], ["rodilla"], [], lista, ["pausado"]);
+    expect(marca?.zonas).toEqual(["rodilla"]);
+    expect(marca?.alternativa).toBe("libre");
+  });
+
+  it("TST-F2-047 invariante en el catálogo: con el ejercicio pausado, la sugerencia es del mismo patrón y no comparte ninguna zona de carga alta", () => {
+    const gimnasio = { lugar: "gimnasio", equipo: [] as string[] };
+    const disponibles = disponiblesPara(CATALOGO, gimnasio);
+    let vistas = 0;
+    for (const e of CATALOGO.filter((x) => x.tipo === "fuerza" && x.cargaAltaPara.length > 0)) {
+      for (const zona of e.cargaAltaPara) {
+        const [marca] = marcarCargaAlta([e], [zona], [], disponibles, [e.id]);
+        expect(marca?.zonas).toEqual([zona]);
+        if (marca?.alternativa === null || marca?.alternativa === undefined) continue;
+        vistas++;
+        const alt = CATALOGO.find((x) => x.id === marca.alternativa);
+        expect(alt?.patron).toBe(e.patron);
+        expect(alt?.cargaAltaPara.filter((z) => e.cargaAltaPara.includes(z))).toEqual([]);
+        // La misma elección que alternativaPara con el ejercicio pausado.
+        expect(marca.alternativa).toBe(alternativaPara(e, [zona], gimnasio, [e.id])?.id);
+      }
+    }
+    expect(vistas).toBeGreaterThan(0);
   });
 });
