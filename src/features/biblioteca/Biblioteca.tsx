@@ -1,4 +1,4 @@
-// REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · TASK-D1-06
+// REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · TASK-D1-06
 // TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06 · REQ-F2-14 · TST-F2-035 · TASK-D4-27
 // Lista de la biblioteca con búsqueda, filtros y marca de carga alta para las zonas declaradas (DES-F2-02, DES-F2-03).
 import { lazy, Suspense, useId, useMemo, useState } from "react";
@@ -82,6 +82,12 @@ export function Biblioteca({
   const indice = useMemo(() => crearIndice(todos), [todos]);
   const opciones = useMemo(() => opcionesDeFiltros(todos), [todos]);
   const resultados = useMemo(() => buscar(indice, texto, filtros), [indice, texto, filtros]);
+  // DES-F2-06: con texto (más que espacios) o cualquier filtro, el tipo incluido, se muestra "Limpiar".
+  const hayFiltro = texto.trim() !== "" || Object.values(filtros).some((v) => v !== undefined && v !== "");
+  const limpiar = () => {
+    setTexto("");
+    setFiltros({});
+  };
 
   const alternar = (id: string) =>
     setAbiertas((previas) => {
@@ -141,18 +147,41 @@ export function Biblioteca({
           </label>
         ))}
       </fieldset>
-      <button
-        type="button"
-        className="mas-filtros"
-        aria-expanded={masFiltros}
-        aria-controls={idMasFiltros}
-        onClick={() => setMasFiltros(!masFiltros)}
-      >
-        {activos === 0 ? "Más filtros" : `Más filtros (${activos})`}
-        <span className={masFiltros ? "mas-filtros-flecha mas-filtros-flecha-abierta" : "mas-filtros-flecha"}>
-          <IconoChevronAbajo />
-        </span>
-      </button>
+      <div className="biblioteca-barra">
+        <button
+          type="button"
+          className="mas-filtros"
+          aria-expanded={masFiltros}
+          aria-controls={idMasFiltros}
+          onClick={() => setMasFiltros(!masFiltros)}
+        >
+          {activos === 0 ? "Más filtros" : `Más filtros (${activos})`}
+          <span className={masFiltros ? "mas-filtros-flecha mas-filtros-flecha-abierta" : "mas-filtros-flecha"}>
+            <IconoChevronAbajo />
+          </span>
+        </button>
+        {resultados.length > 0 && (
+          <div className="biblioteca-resumen">
+            <p role="status" aria-live="polite" className="biblioteca-cuenta">
+              {hayFiltro ? (
+                <>
+                  <strong>{resultados.length}</strong> de {todos.length}
+                  <span className="solo-lector"> ejercicios</span>
+                </>
+              ) : (
+                <>
+                  <strong>{resultados.length}</strong> {resultados.length === 1 ? "ejercicio" : "ejercicios"}
+                </>
+              )}
+            </p>
+            {hayFiltro && (
+              <button type="button" className="biblioteca-limpiar" onClick={limpiar}>
+                Limpiar
+              </button>
+            )}
+          </div>
+        )}
+      </div>
       <div
         id={idMasFiltros}
         hidden={!masFiltros}
@@ -208,9 +237,6 @@ export function Biblioteca({
         </section>
       ) : (
         <>
-          <p role="status" aria-live="polite">
-            {resultados.length} ejercicios
-          </p>
           <ul className="grilla-ejercicios">
             {resultados.map((e) => {
               const choca = cargaAltaPara(e, zonas);
@@ -227,11 +253,11 @@ export function Biblioteca({
                     {mayuscula(e.tipo)} · {e.patron} · {e.equipo}
                   </div>
                   {choca.length > 0 && (
-                    <div>
-                      <strong>Carga alta para {choca.join(", ")}</strong>{" "}
+                    <div className="tarjeta-aviso">
+                      <strong>Carga alta para {choca.join(", ")}</strong>
                       <button
                         type="button"
-                        style={boton}
+                        className="tarjeta-alternativa"
                         aria-expanded={abiertas.has(e.id)}
                         onClick={() => alternar(e.id)}
                       >

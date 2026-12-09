@@ -1,4 +1,4 @@
-// REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · REQ-F1-17 · REQ-F1-18 · TST-F1-058 · TST-F1-062 · TST-F1-064 · TST-F1-065 · TASK-F1-08 · TASK-F1-09 · TASK-D1-06
+// REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · REQ-F1-17 · REQ-F1-18 · TST-F1-058 · TST-F1-062 · TST-F1-064 · TST-F1-065 · TASK-F1-08 · TASK-F1-09 · TASK-D1-06
 // REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -84,6 +84,56 @@ describe("la lista (REQ-F2-04, REQ-F2-05)", () => {
     expect(within(item).getByText(/carga alta para hombro/i)).toBeInTheDocument();
     fireEvent.click(within(item).getByRole("button", { name: /ver alternativa/i }));
     expect(within(item).getByText(/Alternativa:/)).toBeInTheDocument();
+  });
+
+  describe("TST-F2-010 'Ver alternativa' al pie de la tarjeta (TASK-F2-13, DES-F2-02)", () => {
+    const tarjetaFondos = () => {
+      render(<Biblioteca perfil={perfil(["hombro"])} bloqueados={[]} alCrearPropio={vi.fn()} />);
+      fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "fondos" } });
+      const item = screen.getByText("Fondos en paralelas").closest("li");
+      if (item === null) throw new Error("falta la tarjeta");
+      return item;
+    };
+
+    it("TST-F2-010 el aviso y el botón van en un mismo bloque, último de la tarjeta, con el botón al final", () => {
+      const item = tarjetaFondos();
+      const aviso = item.querySelector(".tarjeta-aviso");
+      expect(aviso).not.toBeNull();
+      if (aviso === null) return;
+      expect(
+        within(item)
+          .getByText(/carga alta para hombro/i)
+          .closest(".tarjeta-aviso"),
+      ).toBe(aviso);
+      const boton = within(item).getByRole("button", { name: /ver alternativa/i });
+      expect(boton.closest(".tarjeta-aviso")).toBe(aviso);
+      expect(item.lastElementChild).toBe(aviso);
+      expect(aviso.lastElementChild).toBe(boton);
+    });
+
+    it("TST-F2-010 la etiqueta y el botón son elementos separados, la etiqueta antes", () => {
+      const item = tarjetaFondos();
+      const etiqueta = item.querySelector(".tarjeta-aviso strong");
+      const boton = within(item).getByRole("button", { name: /ver alternativa/i });
+      expect(etiqueta).not.toBeNull();
+      if (etiqueta === null) return;
+      expect(etiqueta.contains(boton)).toBe(false);
+      expect(etiqueta.compareDocumentPosition(boton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("TST-F2-010 al abrir, la alternativa aparece después del botón dentro del bloque", () => {
+      const item = tarjetaFondos();
+      const boton = within(item).getByRole("button", { name: /ver alternativa/i });
+      fireEvent.click(boton);
+      const texto = within(item).getByText(/Alternativa:/);
+      expect(boton.compareDocumentPosition(texto) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(texto.closest(".tarjeta-aviso")).toBe(item.querySelector(".tarjeta-aviso"));
+    });
+
+    it("TST-F2-010 una tarjeta sin carga alta no tiene bloque de aviso", () => {
+      render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={vi.fn()} />);
+      expect(document.querySelector(".tarjeta-aviso")).toBeNull();
+    });
   });
 
   it("TST-F2-011 sin zonas declaradas la lista no marca ningún ejercicio", () => {
@@ -230,6 +280,16 @@ describe("marca de nivel en la alternativa (REQ-F2-03, D76)", () => {
     expect(tarjeta.lastElementChild).toBe(marca);
   });
 
+  it("TST-F2-028 con la alternativa abierta, la marca de nivel queda justo debajo del bloque del aviso y es lo último (DES-F2-02)", () => {
+    const tarjeta = abrirEnLista("principiante");
+    const aviso = tarjeta.querySelector(".tarjeta-aviso");
+    const marca = within(tarjeta).getByText("Intermedio");
+    expect(aviso).not.toBeNull();
+    expect(aviso?.contains(marca)).toBe(false);
+    expect(aviso?.nextElementSibling).toBe(marca);
+    expect(tarjeta.lastElementChild).toBe(marca);
+  });
+
   it("TST-F2-029 una intermedia ve la misma alternativa en la tarjeta sin ninguna marca de nivel", () => {
     const tarjeta = abrirEnLista("intermedio");
     expect(within(tarjeta).getByText(/^Alternativa:/)).toBeInTheDocument();
@@ -355,6 +415,100 @@ describe("filtros plegados (REQ-F2-15, DES-F2-05)", () => {
     expect(filtrosActivos({})).toBe(0);
     expect(filtrosActivos({ tipo: "fuerza" })).toBe(0);
     expect(filtrosActivos({ patron: "empuje", zona: "cadera", tipo: "fuerza" })).toBe(2);
+  });
+});
+
+describe("cuenta de resultados (REQ-F2-16, DES-F2-06)", () => {
+  const abrir = (biblioteca?: readonly Ejercicio[]) =>
+    render(
+      <Biblioteca
+        perfil={perfil()}
+        bloqueados={[]}
+        alCrearPropio={vi.fn()}
+        {...(biblioteca === undefined ? {} : { biblioteca })}
+      />,
+    );
+  const total = BIBLIOTECA.length;
+  const posturas = BIBLIOTECA.filter((e) => e.tipo === "postura").length;
+  const unico = BIBLIOTECA.find(
+    (e) => BIBLIOTECA.filter((x) => normalizar(x.nombre).includes(normalizar(e.nombre))).length === 1,
+  );
+
+  it("TST-F2-042 sin filtros dice el total en el renglón de 'Más filtros' y no hay 'Limpiar'", () => {
+    abrir();
+    const cuenta = screen.getByRole("status");
+    expect(cuenta).toHaveTextContent(`${total} ejercicios`);
+    expect(cuenta.textContent).toBe(`${total} ejercicios`);
+    expect(screen.queryByRole("button", { name: "Limpiar" })).toBeNull();
+    const barra = screen.getByRole("button", { name: "Más filtros" }).closest(".biblioteca-barra");
+    expect(barra).not.toBeNull();
+    expect(barra).toContainElement(cuenta);
+    expect(
+      document
+        .getElementById(screen.getByRole("button", { name: "Más filtros" }).getAttribute("aria-controls") ?? "")
+        ?.closest(".biblioteca-barra"),
+    ).toBeNull();
+  });
+
+  it("TST-F2-042 al elegir Postura dice 'n de total' y el lector escucha 'ejercicios'", () => {
+    abrir();
+    fireEvent.click(screen.getByRole("radio", { name: "Postura" }));
+    const cuenta = screen.getByRole("status");
+    expect(cuenta).toHaveAttribute("aria-live", "polite");
+    expect(cuenta.textContent).toBe(`${posturas} de ${total} ejercicios`);
+    expect(cuenta.querySelector(".solo-lector")).toHaveTextContent("ejercicios");
+    expect(screen.getByRole("button", { name: "Limpiar" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(posturas);
+  });
+
+  it("TST-F2-043 'Limpiar' vacía el texto y los filtros, la cuenta vuelve al total y el botón desaparece", () => {
+    abrir();
+    const caja = screen.getByRole("searchbox", { name: /buscar/i });
+    fireEvent.click(screen.getByRole("button", { name: "Más filtros" }));
+    const equipo = screen.getByLabelText("Equipo") as HTMLSelectElement;
+    fireEvent.change(equipo, { target: { value: equipo.options[1]?.value ?? "" } });
+    fireEvent.change(caja, { target: { value: "a" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Fuerza" }));
+    expect(screen.getByRole("button", { name: /^Más filtros \(1\)/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Limpiar" }));
+    expect(caja).toHaveValue("");
+    expect(screen.getByLabelText("Equipo")).toHaveValue("");
+    expect(screen.getByRole("radio", { name: "Todos" })).toBeChecked();
+    expect(screen.getByRole("button", { name: /^Más filtros/ })).toHaveTextContent(/^Más filtros$/);
+    expect(screen.getByRole("status").textContent).toBe(`${total} ejercicios`);
+    expect(screen.queryByRole("button", { name: "Limpiar" })).toBeNull();
+  });
+
+  it("TST-F2-043 solo texto con espacios no cuenta como filtro y un filtro de tipo sí", () => {
+    abrir();
+    fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "   " } });
+    expect(screen.queryByRole("button", { name: "Limpiar" })).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Movilidad" }));
+    expect(screen.getByRole("button", { name: "Limpiar" })).toBeInTheDocument();
+  });
+
+  it("TST-F2-043 sin resultados no hay cuenta ni 'Limpiar': queda solo el aviso", () => {
+    abrir();
+    fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "zzz" } });
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("heading", { name: "No encontramos ejercicios con ese nombre" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Limpiar" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Limpiar búsqueda" })).toHaveLength(2);
+  });
+
+  it("TST-F2-043 con un solo resultado dice '1 de total ejercicios'", () => {
+    abrir();
+    expect(unico).toBeDefined();
+    fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: unico?.nombre ?? "" } });
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByRole("status").textContent).toBe(`1 de ${total} ejercicios`);
+  });
+
+  it("TST-F2-042 con un solo ejercicio en la biblioteca dice '1 ejercicio' en singular", () => {
+    abrir([ej("EJ-001")]);
+    expect(screen.getByRole("status").textContent).toBe("1 ejercicio");
+    expect(screen.queryByRole("button", { name: "Limpiar" })).toBeNull();
   });
 });
 
