@@ -1,4 +1,4 @@
-// REQ-F4-20 · TST-F4-056 · TASK-F4-21 · TASK-D1-05 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
+// REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · TASK-D1-05 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o personalizada, días con nombre y grupos musculares,
 // panel para añadir ejercicios sin salir y resumen fijo con "Guardar rutina". La UI muestra y pide; las reglas están en
@@ -26,6 +26,7 @@ import {
   lugarInicial,
   MAX_DIAS,
   MAX_NOMBRE_DIA,
+  paraAnadir,
   perfilConLugar,
   quitarDia,
   resumenDeRutina,
@@ -55,7 +56,9 @@ import type { Confirmacion, EjercicioDeRutina, EjercicioPropio } from "../../dom
 import { IconoAtencion, IconoFlechaAbajo, IconoFlechaArriba, IconoTacho } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { Ventana } from "../../ui/Ventana";
+import { propioComoFicha } from "../biblioteca/buscar";
 import { ErrorEmpezar } from "./errorEmpezar";
+import { ImagenEjercicio } from "./ImagenEjercicio";
 import { PanelEjercicios } from "./PanelEjercicios";
 
 export type RutinaEditable = { nombre: string; dias: DiaRutina[] };
@@ -115,6 +118,8 @@ export function RutinaPropia({
 }: Props) {
   const creando = inicial === undefined;
   // Lugar y equipo de esta rutina (REQ-F4-33): arrancan con el perfil, valen mientras se arma y no se guardan.
+  // La nota "Arranca con lo que dice tu perfil" se va al tocar "Gimnasio" o "Casa" y no vuelve (REQ-F4-33).
+  const [lugarTocado, setLugarTocado] = useState(false);
   const [lugar, setLugar] = useState<LugarRutina>(() => lugarInicial(perfil).lugar);
   const [equipo, setEquipo] = useState<string[]>(() => lugarInicial(perfil).equipo);
   const perfilLugar = perfilConLugar(perfil, lugar, equipo);
@@ -136,6 +141,8 @@ export function RutinaPropia({
   const vecesAlAzar = useRef(0);
   const [quitando, setQuitando] = useState<number | null>(null);
   const [panelDia, setPanelDia] = useState<number | null>(null);
+  // Ilustraciones abiertas en los días, por "día:posición". Empiezan cerradas; mover o quitar cierra las del día (REQ-F4-34).
+  const [abiertas, setAbiertas] = useState<readonly string[]>([]);
   const [pendiente, setPendiente] = useState<Pendiente | null>(null);
   const [desbloqueados, setDesbloqueados] = useState<readonly string[]>([]);
   const [intentado, setIntentado] = useState(false);
@@ -165,11 +172,28 @@ export function RutinaPropia({
   };
   const poner = (dia: number, f: (d: DiaRutina) => DiaRutina) =>
     aplicar(diasRef.current.map((d, i) => (i === dia ? f(d) : d)));
+  /** Cierra las ilustraciones de un día, o de todos si no se dice cuál: la posición de las filas cambió. */
+  const cerrarImagenes = (dia?: number) =>
+    setAbiertas((a) => (dia === undefined ? [] : a.filter((k) => !k.startsWith(`${dia}:`))));
+  const ponerYCerrar = (dia: number, f: (d: DiaRutina) => DiaRutina) => {
+    cerrarImagenes(dia);
+    poner(dia, f);
+  };
+  const alternarImagen = (clave: string) =>
+    setAbiertas((a) => (a.includes(clave) ? a.filter((k) => k !== clave) : [...a, clave]));
 
   const opciones = [
     ...OPCIONES.map((e) => ({ id: e.id, nombre: e.nombre })),
     ...propios.filter((p) => p.tipo === "fuerza").map((p) => ({ id: p.id, nombre: p.nombre })),
   ];
+  // "Cambiar ejercicio" ofrece solo lo que se puede hacer con el lugar y el equipo elegidos (REQ-F4-34); el que ya está
+  // puesto se agrega aparte en cada fila.
+  const posiblesDelLugar = new Set(
+    paraAnadir([...OPCIONES, ...propios.filter((p) => p.tipo === "fuerza").map(propioComoFicha)], perfilLugar).map(
+      (f) => f.id,
+    ),
+  );
+  const opcionesDelLugar = opciones.filter((o) => posiblesDelLugar.has(o.id));
   const modos = (id: string) => modoDe(id, propios);
   // Los bloqueados que la persona todavía no desbloqueó en esta pantalla.
   const vigentes = bloqueados.filter((id) => !desbloqueados.includes(id));
@@ -193,6 +217,7 @@ export function RutinaPropia({
     aplicarDivision(aviso.destino);
   }
   function aplicarDivision(destino: Division) {
+    cerrarImagenes();
     aplicar(diasRef.current.length === 0 ? diasDeDivision(destino) : cambiarDivision(diasRef.current, destino));
     setDivision(destino);
     setCambioDivision(null);
@@ -220,6 +245,7 @@ export function RutinaPropia({
     // Un perfil con los días sin responder o fuera de 1 a 6 (un respaldo importado) arma 3 días, como "Elegí tu tipo".
     const diasPorSemana = diasValidos(perfil.diasPorSemana) ? perfil.diasPorSemana : 3;
     const r = rutinaAlAzar({ ...perfilLugar, diasPorSemana }, bloqueados, azar);
+    cerrarImagenes();
     aplicar(r.dias);
     setPendiente(null);
     setDivision(null);
@@ -247,6 +273,7 @@ export function RutinaPropia({
     confirmarQuitar(dia);
   }
   function confirmarQuitar(dia: number) {
+    cerrarImagenes();
     aplicar(quitarDia(diasRef.current, dia));
     setQuitando(null);
     setPanelDia((p) => (p === null ? null : p === dia ? null : p > dia ? p - 1 : p));
@@ -271,7 +298,7 @@ export function RutinaPropia({
     const actual = diasRef.current[dia];
     if (actual === undefined) return;
     const r = reemplazarControlado(actual, pos, id, vigentes);
-    if (r.ok) return poner(dia, () => r.dia);
+    if (r.ok) return ponerYCerrar(dia, () => r.dia);
     if (r.requiereDesbloqueo) return setPendiente({ dia, ejercicioId: id, pos });
     setError(r.motivo);
   }
@@ -287,7 +314,7 @@ export function RutinaPropia({
           pendiente.pos === null
             ? agregarEjercicio(actual, pendiente.ejercicioId, bloqueados, true)
             : reemplazarControlado(actual, pendiente.pos, pendiente.ejercicioId, bloqueados, true);
-        if (r.ok) poner(pendiente.dia, () => r.dia);
+        if (r.ok) ponerYCerrar(pendiente.dia, () => r.dia);
       }
       setPendiente(null);
     } catch {
@@ -463,7 +490,15 @@ export function RutinaPropia({
                 ["casa", "Casa"],
               ] as const
             ).map(([id, texto]) => (
-              <button key={id} type="button" aria-pressed={lugar === id} onClick={() => setLugar(id)}>
+              <button
+                key={id}
+                type="button"
+                aria-pressed={lugar === id}
+                onClick={() => {
+                  setLugar(id);
+                  setLugarTocado(true);
+                }}
+              >
                 <span>{texto}</span>
               </button>
             ))}
@@ -487,9 +522,11 @@ export function RutinaPropia({
           {lugar === "casa" && equipo.length === 0 && (
             <p className="creador-nota">Sin equipo marcado se usan solo ejercicios de peso corporal.</p>
           )}
-          <p className="creador-nota">
-            Arranca con lo que dice tu perfil. Cambiarlo acá vale para esta rutina y no cambia tus preferencias.
-          </p>
+          {!lugarTocado && (
+            <p className="creador-nota">
+              Arranca con lo que dice tu perfil. Cambiarlo acá vale para esta rutina y no cambia tus preferencias.
+            </p>
+          )}
         </fieldset>
 
         {creando && (
@@ -603,7 +640,10 @@ export function RutinaPropia({
                   className="creador-icono"
                   aria-label={`Subir el día ${rutina.nombre}`}
                   disabled={i === 0}
-                  onClick={() => aplicar(subirDia(diasRef.current, i))}
+                  onClick={() => {
+                    cerrarImagenes();
+                    aplicar(subirDia(diasRef.current, i));
+                  }}
                 >
                   <IconoFlechaArriba />
                 </button>
@@ -612,7 +652,10 @@ export function RutinaPropia({
                   className="creador-icono"
                   aria-label={`Bajar el día ${rutina.nombre}`}
                   disabled={i === dias.length - 1}
-                  onClick={() => aplicar(bajarDia(diasRef.current, i))}
+                  onClick={() => {
+                    cerrarImagenes();
+                    aplicar(bajarDia(diasRef.current, i));
+                  }}
                 >
                   <IconoFlechaAbajo />
                 </button>
@@ -621,7 +664,10 @@ export function RutinaPropia({
                   aria-label={`Duplicar el día ${rutina.nombre}`}
                   aria-describedby={lleno ? "motivo-descanso" : undefined}
                   disabled={lleno}
-                  onClick={() => aplicar(duplicarDia(diasRef.current, i))}
+                  onClick={() => {
+                    cerrarImagenes();
+                    aplicar(duplicarDia(diasRef.current, i));
+                  }}
                 >
                   Duplicar
                 </button>
@@ -684,25 +730,30 @@ export function RutinaPropia({
                     // La posición identifica la fila: el mismo ejercicio puede repetirse en un día.
                     // biome-ignore lint/suspicious/noArrayIndexKey: filas editables ordenadas por posición
                     <li key={pos} className="creador-ejercicio">
-                      <p className="creador-ejercicio-nombre">
-                        <strong>{nom}</strong>{" "}
-                        <span className="creador-ejercicio-grupo">
-                          {parte !== null
-                            ? `${ficha?.tipo === "postura" ? "Postura" : "Movilidad"} · ${parte}`
-                            : g === null
-                              ? EJERCICIO_PROPIO
-                              : g.principal}
-                        </span>
-                      </p>
+                      <ImagenEjercicio
+                        id={e.ejercicioId}
+                        nombre={nom}
+                        abierta={abiertas.includes(`${i}:${pos}`)}
+                        alAlternar={() => alternarImagen(`${i}:${pos}`)}
+                        lateral={
+                          <span className="creador-ejercicio-grupo">
+                            {parte !== null
+                              ? `${ficha?.tipo === "postura" ? "Postura" : "Movilidad"} · ${parte}`
+                              : g === null
+                                ? EJERCICIO_PROPIO
+                                : g.principal}
+                          </span>
+                        }
+                      />
                       <details className="creador-cambiar">
                         <summary className="desplegable">Cambiar ejercicio</summary>
                         <label>
                           Ejercicio{" "}
                           <select value={e.ejercicioId} onChange={(ev) => reemplazar(i, pos, ev.target.value)}>
-                            {!opciones.some((o) => o.id === e.ejercicioId) && (
+                            {!opcionesDelLugar.some((o) => o.id === e.ejercicioId) && (
                               <option value={e.ejercicioId}>{nom}</option>
                             )}
-                            {opciones.map((o) => (
+                            {opcionesDelLugar.map((o) => (
                               <option key={o.id} value={o.id}>
                                 {o.nombre}
                               </option>
@@ -762,7 +813,7 @@ export function RutinaPropia({
                           className="creador-icono"
                           aria-label={`Subir ${nom}`}
                           disabled={pos === 0}
-                          onClick={() => poner(i, (d) => reordenarEjercicio(d, pos, pos - 1))}
+                          onClick={() => ponerYCerrar(i, (d) => reordenarEjercicio(d, pos, pos - 1))}
                         >
                           <IconoFlechaArriba />
                         </button>
@@ -771,7 +822,7 @@ export function RutinaPropia({
                           className="creador-icono"
                           aria-label={`Bajar ${nom}`}
                           disabled={pos === rutina.ejercicios.length - 1}
-                          onClick={() => poner(i, (d) => reordenarEjercicio(d, pos, pos + 1))}
+                          onClick={() => ponerYCerrar(i, (d) => reordenarEjercicio(d, pos, pos + 1))}
                         >
                           <IconoFlechaAbajo />
                         </button>
@@ -779,7 +830,7 @@ export function RutinaPropia({
                           type="button"
                           className="peligro creador-icono"
                           aria-label={`Quitar ${nom}`}
-                          onClick={() => poner(i, (d) => sacarEjercicio(d, pos))}
+                          onClick={() => ponerYCerrar(i, (d) => sacarEjercicio(d, pos))}
                         >
                           <IconoTacho />
                         </button>
@@ -857,7 +908,7 @@ export function RutinaPropia({
           idsDelDia={dePanel.ejercicios.map((x) => x.ejercicioId)}
           alQuitar={(id) => {
             const pos = dePanel.ejercicios.findIndex((x) => x.ejercicioId === id);
-            if (pos >= 0) poner(panelDia, (d) => sacarEjercicio(d, pos));
+            if (pos >= 0) ponerYCerrar(panelDia, (d) => sacarEjercicio(d, pos));
           }}
           alCerrar={cerrarPanel}
           avisos={

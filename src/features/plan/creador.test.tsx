@@ -1,4 +1,4 @@
-// REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
+// REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · TASK-F2-14 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
@@ -47,6 +47,9 @@ const ej = (ejercicioId: string): EjercicioDeRutina => ({
   repsMax: 12,
   descansoSeg: 60,
 });
+/** El nombre del ejercicio de una fila del día: el botón que despliega la imagen, o el texto si es propio. */
+const nombreDeFila = (fila: HTMLElement): string | undefined =>
+  fila.querySelector(".imagen-ejercicio-nombre span, .imagen-ejercicio-texto")?.textContent ?? undefined;
 const idDe = (nombre: string): string => {
   const f = BIBLIOTECA.find((e) => e.nombre === nombre);
   if (f === undefined) throw new Error(`falta ${nombre}`);
@@ -219,8 +222,7 @@ describe("días con nombre y grupos musculares (REQ-F4-21)", () => {
   it("TST-F4-058 un ejercicio se sube, baja y quita dentro de su día", () => {
     const [a, b] = [idDe("Press banca con barra"), idDe("Sentadilla goblet con mancuerna")];
     montar({ inicial: { nombre: "R", dias: [dia("A", [a, b])] } });
-    const nombres = () =>
-      filas(secciones()[0] as HTMLElement).map((f) => within(f).getAllByRole("strong")[0]?.textContent);
+    const nombres = () => filas(secciones()[0] as HTMLElement).map((f) => nombreDeFila(f));
     expect(nombres()).toEqual(["Press banca con barra", "Sentadilla goblet con mancuerna"]);
     fireEvent.click(screen.getByRole("button", { name: "Bajar Press banca con barra" }));
     expect(nombres()).toEqual(["Sentadilla goblet con mancuerna", "Press banca con barra"]);
@@ -281,7 +283,7 @@ describe("añadir ejercicios sin salir del creador (REQ-F4-22)", () => {
     anadir(nombres[0] as string);
     anadir(nombres[1] as string);
 
-    const fila = filas(secciones()[2] as HTMLElement).map((f) => within(f).getAllByRole("strong")[0]?.textContent);
+    const fila = filas(secciones()[2] as HTMLElement).map((f) => nombreDeFila(f));
     expect(fila).toEqual([nombres[0], nombres[1]]);
     expect(panel()).toBeInTheDocument();
     expect(within(panel()).getByRole("status")).toHaveTextContent("Sumado a Pierna");
@@ -1052,7 +1054,7 @@ describe("acciones con íconos, partes del cuerpo y avisos (REQ-F4-06, REQ-F4-21
 
   it("TST-F4-064 la fila de un ejercicio tiene subir, bajar y quitar como botones de ícono con nombre accesible, en una fila centrada", () => {
     montar({ inicial: { nombre: "R", dias: [dia("A", tres())] } });
-    const nombre = within(filaDe(1)).getAllByRole("strong")[0]?.textContent ?? "";
+    const nombre = nombreDeFila(filaDe(1)) ?? "";
     const acciones = within(filaDe(1)).getByRole("button", { name: `Subir ${nombre}` }).parentElement as HTMLElement;
     expect(acciones).toHaveClass("creador-ejercicio-acciones");
     expect(
@@ -1084,7 +1086,7 @@ describe("acciones con íconos, partes del cuerpo y avisos (REQ-F4-06, REQ-F4-21
 
   it("TST-F4-065 la flecha hacia arriba del primero y la flecha hacia abajo del último están deshabilitadas", () => {
     montar({ inicial: { nombre: "R", dias: [dia("A", tres())] } });
-    const nombreDe = (n: number) => within(filaDe(n)).getAllByRole("strong")[0]?.textContent ?? "";
+    const nombreDe = (n: number) => nombreDeFila(filaDe(n)) ?? "";
     expect(within(filaDe(0)).getByRole("button", { name: `Subir ${nombreDe(0)}` })).toBeDisabled();
     expect(within(filaDe(0)).getByRole("button", { name: `Bajar ${nombreDe(0)}` })).toBeEnabled();
     expect(within(filaDe(2)).getByRole("button", { name: `Bajar ${nombreDe(2)}` })).toBeDisabled();
@@ -1204,7 +1206,9 @@ describe("rutina al azar (REQ-F4-27)", () => {
   const armarAlAzar = () => fireEvent.click(screen.getByRole("button", { name: "Armar al azar" }));
   const idsDeLaPantalla = () =>
     secciones().flatMap((s) =>
-      filas(s).map((f) => idDe(f.querySelector(".creador-ejercicio-nombre strong")?.textContent ?? "")),
+      filas(s).map((f) =>
+        idDe(f.querySelector(".imagen-ejercicio-nombre span, .imagen-ejercicio-texto")?.textContent ?? ""),
+      ),
     );
 
   it("TST-F4-093 gimnasio, intermedio, 4 días, 45 min y lumbar: 'Armar al azar' llena 4 días con ejercicios, sin carga alta lumbar, y no guarda nada", () => {
@@ -1399,7 +1403,7 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
   const nombresDelPanel = () =>
     within(panel())
       .queryAllByRole("listitem")
-      .map((li) => li.querySelector("strong")?.textContent ?? "");
+      .map((li) => nombreDeFila(li) ?? "");
   const botonesAnadir = () =>
     within(panel())
       .getAllByRole("button", { name: /^Añadir / })
@@ -1455,7 +1459,9 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
       const reemplazo = screen.queryByRole("button", { name: "Reemplazar y armar" });
       if (reemplazo !== null) fireEvent.click(reemplazo);
       const ids = secciones().flatMap((s) =>
-        filas(s).map((f) => idDe(f.querySelector(".creador-ejercicio-nombre strong")?.textContent ?? "")),
+        filas(s).map((f) =>
+          idDe(f.querySelector(".imagen-ejercicio-nombre span, .imagen-ejercicio-texto")?.textContent ?? ""),
+        ),
       );
       expect(ids.length).toBeGreaterThan(0);
       for (const id of ids) expect(prohibidos.has(id)).toBe(false);
@@ -1562,6 +1568,103 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
         expect(
           Number.parseFloat(getComputedStyle(screen.getByRole("button", { name: n })).minHeight),
         ).toBeGreaterThanOrEqual(44);
+    } finally {
+      hoja.remove();
+    }
+  });
+
+  it("TST-F4-120 la nota del perfil se va al tocar 'Gimnasio' o 'Casa' (aunque ya estuviera marcado) y no vuelve", () => {
+    montar();
+    const nota = () => screen.queryByText(/Arranca con lo que dice tu perfil/);
+    expect(nota()).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Gimnasio" }));
+    expect(nota()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Gimnasio" }));
+    expect(nota()).toBeNull();
+  });
+
+  it("TST-F4-120 el equipo de casa va en una grilla de 2 columnas iguales con la separación del tema", () => {
+    const hoja = document.createElement("style");
+    hoja.textContent = css;
+    document.head.appendChild(hoja);
+    try {
+      montar({ perfil: casaConBandas });
+      const grupo = screen.getByRole("group", { name: "Equipo en casa" });
+      expect(getComputedStyle(grupo).display).toBe("grid");
+      expect(getComputedStyle(grupo).gridTemplateColumns).toMatch(/^repeat\(2, minmax\(0(px)?, 1fr\)\)$/);
+      expect(grupo.querySelectorAll("button")).toHaveLength(4);
+    } finally {
+      hoja.remove();
+    }
+  });
+
+  it("TST-F4-122 el nombre del ejercicio del día abre y cierra su ilustración sin cambiar series ni descanso, y mover o quitar la cierra", async () => {
+    montar({
+      inicial: {
+        nombre: "R",
+        dias: [dia("Push", [idDe("Press banca con barra"), idDe("Sentadilla trasera con barra")])],
+      },
+    });
+    const nombre = screen.getByRole("button", { name: /^Press banca con barra$/ });
+    expect(nombre).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("region", { name: /^Ilustración de/ })).toBeNull();
+    fireEvent.click(nombre);
+    expect(await screen.findByRole("region", { name: "Ilustración de Press banca con barra" })).toBeInTheDocument();
+    expect(screen.getAllByLabelText("Series")[0]).toHaveValue(3);
+    fireEvent.click(screen.getByRole("button", { name: "Bajar Press banca con barra" }));
+    expect(screen.queryByRole("region", { name: /^Ilustración de/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Press banca con barra$/ }));
+    expect(await screen.findByRole("region", { name: "Ilustración de Press banca con barra" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Press banca con barra$/ }));
+    expect(screen.queryByRole("region", { name: /^Ilustración de/ })).toBeNull();
+  });
+
+  it("TST-F4-123 el ejercicio propio del día no ofrece desplegable", () => {
+    const propio: EjercicioPropio = {
+      id: "PR-1",
+      nombre: "Mi ejercicio propio",
+      tipo: "fuerza",
+      equipo: "peso corporal",
+      paso: 0,
+      patron: "core",
+      modo: "reps",
+      zonasCargaAlta: ["ninguna"],
+    } as unknown as EjercicioPropio;
+    montar({ propios: [propio], inicial: { nombre: "R", dias: [dia("Push", ["PR-1"])] } });
+    expect(screen.queryByRole("button", { name: /^Mi ejercicio propio$/ })).toBeNull();
+    expect(screen.getByText("Mi ejercicio propio", { selector: "strong" })).toBeInTheDocument();
+  });
+
+  it("TST-F4-124 el grupo muscular va en la fila del nombre, a la derecha, también con la imagen abierta", async () => {
+    montar({ inicial: { nombre: "R", dias: [dia("Push", [idDe("Press banca con barra")])] } });
+    const fila = filas(secciones()[0] as HTMLElement)[0] as HTMLElement;
+    const raiz = fila.querySelector(".imagen-ejercicio") as HTMLElement;
+    const grupo = fila.querySelector(".imagen-ejercicio-lateral .creador-ejercicio-grupo");
+    expect(grupo).toHaveTextContent("Pecho");
+    expect(raiz.children[0]).toHaveClass("imagen-ejercicio-nombre");
+    expect(raiz.children[1]).toContainElement(grupo as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: /^Press banca con barra$/ }));
+    await screen.findByRole("region", { name: "Ilustración de Press banca con barra" });
+    expect(raiz.children[1]).toContainElement(grupo as HTMLElement);
+  });
+
+  it("TST-F4-125 'Cambiar ejercicio' ofrece solo lo que se puede hacer en casa sin equipo, más el que ya está puesto; el select no ensancha la fila", () => {
+    const hoja = document.createElement("style");
+    hoja.textContent = css;
+    document.head.appendChild(hoja);
+    try {
+      montar({ inicial: { nombre: "R", dias: [dia("Push", [idDe("Press banca con barra")])] } });
+      fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+      const select = screen.getAllByLabelText("Ejercicio")[0] as HTMLSelectElement;
+      const nombres = [...select.options].map((o) => o.textContent);
+      expect(nombres).toContain("Press banca con barra");
+      expect(nombres).not.toContain("Sentadilla trasera con barra");
+      for (const o of [...select.options].filter((o) => o.value !== idDe("Press banca con barra")))
+        expect(BIBLIOTECA.find((b) => b.id === o.value)?.equipo).toBe("peso corporal");
+      expect(getComputedStyle(select).width).toBe("100%");
+      expect(getComputedStyle(select).maxWidth).toBe("100%");
+      expect(getComputedStyle(select.closest("label") as HTMLElement).display).toBe("grid");
     } finally {
       hoja.remove();
     }

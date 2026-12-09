@@ -1,4 +1,4 @@
-// REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TASK-F4-26
+// REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TASK-F4-26 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-124 · TST-F4-125 · TASK-F4-27
 // REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TASK-F4-17
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
@@ -239,4 +239,118 @@ test("TST-F4-115 en 360 px 'Casa' cambia el filtro del panel sin desbordar la pa
   const panel = page.getByRole("dialog");
   await expect(panel.getByText("Ejercicios para hacer en casa sin equipo.")).toBeVisible();
   await expect(panel.getByRole("button", { name: "Añadir Press banca con barra" })).toHaveCount(0);
+});
+
+/** Creador personalizado con un día y los ejercicios dados cargados desde el panel (360 px). */
+async function crearConEjercicios(page: import("@playwright/test").Page, ejercicios: string[]) {
+  await llegarAlPlan(page);
+  await page.goto("/plan/rutina");
+  await page.getByRole("button", { name: /^Personalizado/ }).click();
+  await page.getByRole("button", { name: "Añadir ejercicios" }).click();
+  const panel = page.getByRole("dialog");
+  for (const e of ejercicios) await panel.getByRole("button", { name: `Añadir ${e}`, exact: true }).click();
+  await panel.getByRole("button", { name: "Listo" }).click();
+  await expect(panel).toBeHidden();
+}
+
+test("TST-F4-125 en 360 px 'Cambiar ejercicio' abierto no ensancha la pantalla ni se sale de la fila", async ({
+  page,
+}) => {
+  await crearConEjercicios(page, ["Press banca con barra", "Sentadilla trasera con barra"]);
+  const fila = page.getByRole("listitem").filter({ hasText: "Press banca con barra" }).first();
+  await fila.getByText("Cambiar ejercicio").click();
+  const select = fila.getByLabel("Ejercicio", { exact: false }).first();
+  await expect(select).toBeVisible();
+  const ancho = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(ancho[0]).toBeLessThanOrEqual(ancho[1] ?? 0);
+  const [cs, cf] = await Promise.all([select.boundingBox(), fila.boundingBox()]);
+  expect((cs?.x ?? 0) + (cs?.width ?? 0)).toBeLessThanOrEqual((cf?.x ?? 0) + (cf?.width ?? 0) + 0.5);
+  expect((cf?.x ?? 0) + (cf?.width ?? 0)).toBeLessThanOrEqual(360);
+});
+
+test("TST-F4-120 en 360 px los 4 equipos de casa van en 2 × 2 parejos y la nota del perfil se va al tocar el lugar", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.goto("/plan/rutina");
+  await page.getByRole("button", { name: /^Personalizado/ }).click();
+  const nota = page.getByText("Arranca con lo que dice tu perfil.");
+  await expect(nota).toBeVisible();
+  await page.getByRole("button", { name: "Casa", exact: true }).click();
+  await expect(nota).toHaveCount(0);
+  await page.getByRole("button", { name: "Gimnasio", exact: true }).click();
+  await expect(nota).toHaveCount(0);
+  await page.getByRole("button", { name: "Casa", exact: true }).click();
+  const chips = page.getByRole("group", { name: "Equipo en casa" }).getByRole("button");
+  await expect(chips).toHaveCount(4);
+  const cajas = await chips.evaluateAll((bs) =>
+    bs.map((b) => {
+      const r = b.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    }),
+  );
+  for (const c of cajas) {
+    expect(c.w).toBeCloseTo(cajas[0]?.w ?? 0, 0);
+    expect(c.h).toBeCloseTo(cajas[0]?.h ?? 0, 0);
+    expect(c.h).toBeGreaterThanOrEqual(44);
+    expect(c.x + c.w).toBeLessThanOrEqual(360);
+  }
+  expect(new Set(cajas.map((c) => Math.round(c.y))).size).toBe(2);
+  expect(new Set(cajas.map((c) => Math.round(c.x))).size).toBe(2);
+});
+
+test("TST-F4-121 TST-F4-122 la imagen del ejercicio se abre y se cierra en el panel y en el día sin añadir nada", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.goto("/plan/rutina");
+  await page.getByRole("button", { name: /^Personalizado/ }).click();
+  await page.getByRole("button", { name: "Añadir ejercicios" }).click();
+  const panel = page.getByRole("dialog");
+  const nombre = panel.getByRole("button", { name: "Press banca con barra", exact: true });
+  await expect(nombre).toHaveAttribute("aria-expanded", "false");
+  await expect(panel.locator("li svg[role='img'], li img").first()).toHaveCount(0);
+  await nombre.click();
+  await expect(nombre).toHaveAttribute("aria-expanded", "true");
+  const region = panel.getByRole("region", { name: "Ilustración de Press banca con barra" });
+  await expect(region.locator("svg, img").first()).toBeVisible();
+  await nombre.click();
+  await expect(region).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Añadir Press banca con barra", exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: "Añadir Press banca con barra", exact: true }).click();
+  await panel.getByRole("button", { name: "Listo" }).click();
+
+  const fila = page.getByRole("listitem").filter({ hasText: "Press banca con barra" }).first();
+  const enDia = fila.getByRole("button", { name: "Press banca con barra", exact: true });
+  await expect(enDia).toHaveAttribute("aria-expanded", "false");
+  await enDia.click();
+  await expect(
+    fila.getByRole("region", { name: "Ilustración de Press banca con barra" }).locator("svg, img").first(),
+  ).toBeVisible();
+  await enDia.click();
+  await expect(fila.getByRole("region", { name: "Ilustración de Press banca con barra" })).toHaveCount(0);
+  const ancho = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(ancho[0]).toBeLessThanOrEqual(ancho[1] ?? 0);
+});
+
+test("TST-F4-124 en 360 px el grupo muscular queda arriba a la derecha de la fila, cerrada y abierta la imagen", async ({
+  page,
+}) => {
+  await crearConEjercicios(page, ["Press banca con barra"]);
+  const fila = page.getByRole("listitem").filter({ hasText: "Press banca con barra" }).first();
+  const nombre = fila.getByRole("button", { name: "Press banca con barra", exact: true });
+  const grupo = fila.locator(".creador-ejercicio-grupo");
+  const medir = async () => {
+    const [f, n, g] = await Promise.all([fila.boundingBox(), nombre.boundingBox(), grupo.boundingBox()]);
+    expect(f && n && g).toBeTruthy();
+    // Borde derecho del grupo pegado al interior de la fila (padding de 12 px + borde de 1 px).
+    expect((f?.x ?? 0) + (f?.width ?? 0) - ((g?.x ?? 0) + (g?.width ?? 0))).toBeLessThanOrEqual(16);
+    expect((g?.x ?? 0) + (g?.width ?? 0)).toBeLessThanOrEqual(360);
+    expect(Math.abs((g?.y ?? 0) - (n?.y ?? 0))).toBeLessThanOrEqual(16);
+    expect((n?.x ?? 0) + (n?.width ?? 0)).toBeLessThanOrEqual((g?.x ?? 0) + 0.5);
+  };
+  await medir();
+  await nombre.click();
+  await expect(fila.getByRole("region").locator("svg, img").first()).toBeVisible();
+  await medir();
 });
