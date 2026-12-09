@@ -1,3 +1,4 @@
+// REQ-F10-05 · TST-F10-009 · TASK-F10-11 · DES-F10-02
 // REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-04 · REQ-F10-05 · REQ-F10-06 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-007 · TST-F10-009 · TST-F10-010 · TST-F10-011 · TST-F10-012 · TASK-F10-01 · TASK-F10-02
 // @vitest-environment jsdom
@@ -24,6 +25,46 @@ const props = (p: PuntoGrafico[], tipo: "linea" | "barras" = "linea") => ({
   lineas: [{ valor: 60, nombre: "B" }],
   resumen: "Fuerza: de 40 a 57 en 3 meses, rango C",
   columnaValor: "Puntaje",
+});
+
+describe("gráfico con formato de valor (REQ-F10-05, DES-F10-02)", () => {
+  const dos: PuntoGrafico[] = [
+    { fecha: "2026-01-01", valor: 7916, etiqueta: "a" },
+    { fecha: "2026-01-08", valor: 10250, etiqueta: "b" },
+  ];
+  const fmt = (v: number) => `${String(v / 100).replace(".", ",")} kg`;
+  const base = { titulo: "Carga", tipo: "linea" as const, resumen: "r", columnaValor: "1RM (kg)", formato: fmt };
+
+  it("TST-F10-009 con formato el eje muestra el texto formateado y no el valor crudo", () => {
+    const { container } = render(<Grafico {...base} puntos={dos} />);
+    const textos = [...container.querySelectorAll("svg text")].map((t) => t.textContent);
+    expect(textos).toContain("102,5 kg");
+    expect(textos).toContain("0 kg");
+    expect(textos).not.toContain("10250");
+  });
+
+  it("TST-F10-009 con formato la tabla muestra el valor formateado", () => {
+    render(<Grafico {...base} puntos={dos} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
+    const tabla = screen.getByRole("table");
+    expect(within(tabla).getByText("79,16 kg")).toBeInTheDocument();
+    expect(within(tabla).queryByText("7916")).toBeNull();
+  });
+
+  it("TST-F10-009 con formato y un solo dato el aviso dice el valor formateado", () => {
+    render(<Grafico {...base} puntos={dos.slice(0, 1)} />);
+    const aviso = screen.getByRole("note");
+    expect(aviso).toHaveTextContent("79,16 kg");
+    expect(aviso).not.toHaveTextContent("7916");
+  });
+
+  it("TST-F10-009 sin formato el eje y la tabla siguen con el valor numérico", () => {
+    const { container } = render(<Grafico {...base} formato={undefined} puntos={dos} />);
+    const textos = [...container.querySelectorAll("svg text")].map((t) => t.textContent);
+    expect(textos).toContain("10250");
+    fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
+    expect(within(screen.getByRole("table")).getByText("7916")).toBeInTheDocument();
+  });
 });
 
 describe("gráfico accesible (REQ-F10-05)", () => {

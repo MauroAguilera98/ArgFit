@@ -1,4 +1,5 @@
 // REQ-F10-05 · REQ-F10-06 · TST-F10-009 · TST-F10-010 · TST-F10-011 · TASK-F10-02
+// REQ-F10-03 · REQ-F10-05 · TST-F10-005 · TST-F10-009 · TASK-F10-11 · DES-F10-02
 // Gráfico accesible en SVG propio, sin librerías (DES-F10-02, DES-D1-06): líneas o barras con `viewBox` y ancho 100 % del
 // contenedor (entra en 360 px sin scroll horizontal), "Ver como tabla" con las mismas filas, resumen en texto para el lector
 // de pantalla y formas o patrones además del color. Con más de 200 puntos agrupa por semana.
@@ -27,6 +28,8 @@ type Props = {
   resumen: string;
   /** Nombre de la columna del valor en la tabla ("Puntaje", "XP"). */
   columnaValor: string;
+  /** Texto de un valor en el eje, el aviso de un solo dato y la tabla (la carga pasa la unidad con coma decimal). */
+  formato?: ((valor: number) => string) | undefined;
 };
 
 export const MAX_PUNTOS = 200;
@@ -55,7 +58,7 @@ export function agruparPorSemana(puntos: readonly PuntoGrafico[]): PuntoGrafico[
   return [...porSemana.values()];
 }
 
-export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, columnaValor }: Props) {
+export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, columnaValor, formato }: Props) {
   const [tabla, setTabla] = useState(false);
   const vistos = new Map<string, number>();
   // Clave estable: la fecha y cuántas veces ya apareció (un día puede tener más de una sesión).
@@ -64,6 +67,7 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
     vistos.set(p.fecha, n);
     return { ...p, clave: `${p.fecha}#${n}` };
   });
+  const texto = (v: number): string => (formato ? formato(v) : String(v));
   const valores = [...puntos.map((p) => p.valor), ...lineas.map((l) => l.valor)];
   const maximo = Math.max(1, ...valores);
   const minimo = tipo === "barras" ? 0 : Math.min(0, ...valores);
@@ -84,7 +88,7 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
         <p role="note" className="grafico-pocos">
           {puntos.length === 0
             ? "Todavía no hay datos para dibujar."
-            : `Hay un solo dato: ${puntos[0]?.valor} (${columnaValor}, ${puntos[0]?.fecha}). Necesitás al menos 2 para ver la tendencia.`}
+            : `Hay un solo dato: ${puntos[0] ? texto(puntos[0].valor) : ""} (${columnaValor}, ${puntos[0]?.fecha}). Necesitás al menos 2 para ver la tendencia.`}
         </p>
       )}
       {!tabla && !(tipo === "linea" && puntos.length < 2) && (
@@ -104,10 +108,10 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
           <line x1={IZQ} y1={base} x2={ANCHO - MARGEN} y2={base} stroke="currentColor" opacity="0.6" />
           <line x1={IZQ} y1={MARGEN} x2={IZQ} y2={base} stroke="currentColor" opacity="0.6" />
           <text x={IZQ - 4} y={MARGEN + TEXTO - 2} fontSize={TEXTO} textAnchor="end" fill="currentColor">
-            {Math.round(maximo * 10) / 10}
+            {formato ? formato(maximo) : Math.round(maximo * 10) / 10}
           </text>
           <text x={IZQ - 4} y={base} fontSize={TEXTO} textAnchor="end" fill="currentColor">
-            {Math.round(minimo * 10) / 10}
+            {formato ? formato(minimo) : Math.round(minimo * 10) / 10}
           </text>
           <text x={IZQ} y={ALTO - 4} fontSize={TEXTO} textAnchor="start" fill="currentColor">
             {puntos[0]?.fecha}
@@ -210,7 +214,7 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
                   <th scope="row" style={{ textAlign: "left", fontWeight: "normal" }}>
                     {p.fecha}
                   </th>
-                  <td>{p.valor}</td>
+                  <td>{texto(p.valor)}</td>
                   <td>{p.marca === "cumplida" ? "cumplida" : p.marca === "pausa" ? "pausa" : ""}</td>
                 </tr>
               ))}

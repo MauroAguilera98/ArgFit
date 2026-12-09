@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-09. No se edita a mano.
 
-Totales: 194 REQ · 114 DES · 608 TST (566 con test en el código) · 179 TASK.
+Totales: 194 REQ · 114 DES · 608 TST (566 con test en el código) · 180 TASK.
 
 ## Por requisito
 
@@ -30,9 +30,9 @@ Totales: 194 REQ · 114 DES · 608 TST (566 con test en el código) · 179 TASK.
 | REQ-F1-20 | specs/requisitos/F1-inicio-perfil.md | Could | DES-F1-07 | TST-F1-072, TST-F1-073, TST-F1-074 | TASK-F1-11 |
 | REQ-F10-01 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-001, TST-F10-002 | TASK-F10-01 |
 | REQ-F10-02 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-003, TST-F10-004 | TASK-F10-01 |
-| REQ-F10-03 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-005, TST-F10-006 | TASK-F10-01 |
+| REQ-F10-03 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-005, TST-F10-006 | TASK-F10-01, TASK-F10-11 |
 | REQ-F10-04 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-007, TST-F10-008 | TASK-F10-01 |
-| REQ-F10-05 | specs/requisitos/F10-evolucion.md | Should | DES-F10-02 | TST-F10-009, TST-F10-010 | TASK-F10-02 |
+| REQ-F10-05 | specs/requisitos/F10-evolucion.md | Should | DES-F10-02 | TST-F10-009, TST-F10-010 | TASK-F10-02, TASK-F10-11 |
 | REQ-F10-06 | specs/requisitos/F10-evolucion.md | Should | DES-D1-06, DES-F10-02 | TST-F10-011, TST-F10-012 | TASK-F10-02 |
 | REQ-F10-07 | specs/requisitos/F10-evolucion.md | Should | DES-F10-03 | TST-F10-013, TST-F10-014 | TASK-D4-48, TASK-D4-51, TASK-F10-03 |
 | REQ-F10-08 | specs/requisitos/F10-evolucion.md | Should | DES-F10-03 | TST-F10-015, TST-F10-016 | TASK-F10-03, TASK-F10-09 |
@@ -293,11 +293,11 @@ Totales: 194 REQ · 114 DES · 608 TST (566 con test en el código) · 179 TASK.
 | TST-F10-002 | REQ-F10-01 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-003 | REQ-F10-02 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-004 | REQ-F10-02 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts |
-| TST-F10-005 | REQ-F10-03 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts |
-| TST-F10-006 | REQ-F10-03 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts |
+| TST-F10-005 | REQ-F10-03 | feliz | TASK-F10-01, TASK-F10-11 | src/domain/evolucion.test.ts, src/features/evolucion/evolucion.test.tsx |
+| TST-F10-006 | REQ-F10-03 | negativo | TASK-F10-01, TASK-F10-11 | src/domain/evolucion.test.ts |
 | TST-F10-007 | REQ-F10-04 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-008 | REQ-F10-04 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts |
-| TST-F10-009 | REQ-F10-05 | feliz | TASK-F10-02 | src/ui/grafico.test.tsx |
+| TST-F10-009 | REQ-F10-05 | feliz | TASK-F10-02, TASK-F10-11 | src/ui/grafico.test.tsx |
 | TST-F10-010 | REQ-F10-05 | negativo | TASK-F10-02 | src/ui/grafico.test.tsx, e2e/evolucion.spec.ts |
 | TST-F10-011 | REQ-F10-06 | feliz | TASK-F10-02 | src/ui/grafico.test.tsx, e2e/evolucion.spec.ts |
 | TST-F10-012 | REQ-F10-06 | negativo | TASK-F10-02 | src/ui/grafico.test.tsx, e2e/evolucion.spec.ts |
