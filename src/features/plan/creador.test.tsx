@@ -1724,6 +1724,19 @@ describe("ejercicios de cada día plegables (REQ-F4-35)", () => {
     expect(guardada.dias.flatMap((d) => d.ejercicios)).toHaveLength(6);
   });
 
+  it("TST-F4-126 un día plegado con un ejercicio de carga alta para una zona declarada dice que hay un aviso", () => {
+    montar({
+      perfil: { ...perfil, zonasSensibles: ["lumbar"] },
+      inicial: { nombre: "R", dias: [dia("A", ["EJ-001", "EJ-039"])] },
+    });
+    const seccion = secciones()[0] as HTMLElement;
+    const n = seccion.textContent?.match(/(\d+) ejercicios? con aviso/)?.[1];
+    expect(Number(n)).toBeGreaterThanOrEqual(1);
+    fireEvent.click(screen.getByRole("button", { name: cuenta(2) }));
+    expect(seccion).not.toHaveTextContent(/con aviso/);
+    expect(within(seccion).getAllByText(/Carga alta para lumbar/).length).toBe(Number(n));
+  });
+
   it("TST-F4-127 un día nuevo muestra 'Ejercicios (2)' desplegado al añadir 2 y 'Armar al azar' deja plegados los días con su cuenta", () => {
     montar();
     elegir("Personalizado");

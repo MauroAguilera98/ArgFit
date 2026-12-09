@@ -922,7 +922,7 @@ Y con "Casa" sin equipo marcado, la lista ofrece el ejercicio que ya está puest
 
 ### REQ-F4-35 · Ejercicios de cada día plegables en el creador · Should
 
-EL SISTEMA DEBE mostrar, al crear y al editar una rutina, los ejercicios de cada día dentro de un desplegable propio de ese día, cuyo encabezado dice cuántos ejercicios tiene ("Ejercicios (6)") y dice a un lector de pantalla si está abierto o cerrado (pedido de Mauro). Plegado, el día DEBE seguir mostrando su nombre, sus acciones (subir, bajar, duplicar, quitar), sus grupos musculares, sus avisos y "Añadir ejercicios". Plegar o desplegar NO DEBE cambiar la rutina ni lo que se guarda. CUANDO la persona añade un ejercicio a un día, EL SISTEMA DEBE dejar ese día desplegado. SI al guardar hay un error en un ejercicio de un día plegado, ENTONCES EL SISTEMA DEBE desplegar ese día para que el error se vea. Un día sin ejercicios no muestra el desplegable. `[SUPUESTO: un día arranca plegado si ya tiene ejercicios al abrir el creador (editar una rutina guardada) o al armar la rutina al azar, y desplegado en los demás casos; el creador no recuerda qué días estaban abiertos al salir.]`
+EL SISTEMA DEBE mostrar, al crear y al editar una rutina, los ejercicios de cada día dentro de un desplegable propio de ese día, cuyo encabezado dice cuántos ejercicios tiene ("Ejercicios (6)") y dice a un lector de pantalla si está abierto o cerrado (pedido de Mauro). Plegado, el día DEBE seguir mostrando su nombre, sus acciones (subir, bajar, duplicar, quitar), sus grupos musculares, sus avisos y "Añadir ejercicios". SI un día plegado tiene ejercicios con un aviso (carga alta para una zona declarada, REQ-F6-08, o que no se puede hacer en el lugar elegido, REQ-F4-33), ENTONCES EL SISTEMA DEBE decir debajo del encabezado cuántos son, para que el aviso no quede escondido. Plegar o desplegar NO DEBE cambiar la rutina ni lo que se guarda. CUANDO la persona añade un ejercicio a un día, EL SISTEMA DEBE dejar ese día desplegado. SI al guardar hay un error en un ejercicio de un día plegado, ENTONCES EL SISTEMA DEBE desplegar ese día para que el error se vea. Un día sin ejercicios no muestra el desplegable. `[SUPUESTO: un día arranca plegado si ya tiene ejercicios al abrir el creador (editar una rutina guardada) o al armar la rutina al azar, y desplegado en los demás casos; el creador no recuerda qué días estaban abiertos al salir.]`
 
 #### TST-F4-126 · feliz
 Dado una rutina guardada de 2 días con 3 ejercicios cada uno
@@ -930,6 +930,7 @@ Cuando la persona la abre para editar
 Entonces cada día muestra "Ejercicios (3)" plegado, con su nombre, sus grupos y "Añadir ejercicios" a la vista, y ningún ejercicio visible
 Y al tocar "Ejercicios (3)" del día 1 se ven sus 3 ejercicios y los del día 2 siguen plegados; al tocarlo otra vez se pliegan
 Y guardar sin tocar nada más guarda los mismos 2 días con sus 6 ejercicios
+Y si el día 1 tiene un ejercicio de carga alta para una zona declarada, plegado dice "1 ejercicio con aviso"
 
 #### TST-F4-127 · feliz
 Dado una rutina nueva con un día vacío

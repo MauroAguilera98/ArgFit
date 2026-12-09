@@ -640,6 +640,9 @@ export function RutinaPropia({
           const errorNombreDia = errorDe("nombreDia", i);
           const errorVacio = errorDe("dia", i);
           const plegado = rutina.ejercicios.length > 0 && plegados.includes(i);
+          const conAviso = rutina.ejercicios.filter(
+            (e) => fuera.includes(e.ejercicioId) || marcas.some((m) => m.ejercicioId === e.ejercicioId),
+          ).length;
           return (
             // La posición identifica el día: el nombre es editable y puede repetirse.
             // biome-ignore lint/suspicious/noArrayIndexKey: días editables ordenados por posición
@@ -761,6 +764,14 @@ export function RutinaPropia({
                   <span>Ejercicios ({rutina.ejercicios.length})</span>
                   <IconoChevronAbajo />
                 </button>
+              )}
+              {plegado && conAviso > 0 && (
+                // REQ-F4-35: plegado, los avisos de carga alta y de lugar no se pierden de vista.
+                <p className="creador-nota creador-avisos-plegado">
+                  <IconoAtencion className="icono-atencion" />{" "}
+                  {conAviso === 1 ? "1 ejercicio con aviso" : `${conAviso} ejercicios con aviso`}. Desplegá para ver el
+                  detalle.
+                </p>
               )}
               {!plegado && (
                 <ul className="creador-ejercicios" id={`lista-ejercicios-${i}`}>
