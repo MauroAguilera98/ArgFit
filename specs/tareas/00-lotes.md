@@ -117,7 +117,7 @@ Changelog: 0.105.0 (2026-12-09) lote 110: nombres nuevos del post entreno y del 
 | 106 | El menú de la tarjeta de rutina no queda bajo la barra de pestañas (pedido de Mauro) | TASK-F4-28 | 0 de 1 | lote 105 |
 | 107 | Filtros de la Biblioteca sin nombres repetidos ni opciones vacías (pedido de Mauro) | TASK-F2-15 | 0 de 1 | lote 102 |
 | 108 | Sesión de fuerza de a una etapa (calentamiento, ejercicios, después), sin la lista de lo que viene, y calentamiento y vuelta a la calma según los ejercicios de la sesión (pedidos de Mauro, D128) | TASK-F5-18, TASK-F4-29 | 2 de 2 | lote 86 |
-| 110 | "Estiramientos" y "Refuerzo de postura": nombres nuevos, cada uno en su etapa, y el refuerzo a elección al armar la rutina (pedido de Mauro, D130) | TASK-F5-19, TASK-F4-30 | 0 de 2 | lote 108 |
+| 110 | "Estiramientos" y "Refuerzo de postura": nombres nuevos, cada uno en su etapa, y el refuerzo a elección al armar la rutina (pedido de Mauro, D130) | TASK-F5-19, TASK-F4-30 | 2 de 2 | lote 108 |
 
 Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
 

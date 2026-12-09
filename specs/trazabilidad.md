@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-09. No se edita a mano.
 
-Totales: 200 REQ · 120 DES · 650 TST (600 con test en el código) · 195 TASK.
+Totales: 200 REQ · 120 DES · 650 TST (608 con test en el código) · 195 TASK.
 
 ## Por requisito
 
@@ -590,12 +590,12 @@ Totales: 200 REQ · 120 DES · 650 TST (600 con test en el código) · 195 TASK.
 | TST-F4-126 | REQ-F4-35 | feliz | TASK-F4-27 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-127 | REQ-F4-35 | feliz | TASK-F4-27 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-128 | REQ-F4-35 | negativo | TASK-F4-27 | src/features/plan/creador.test.tsx |
-| TST-F4-135 | REQ-F4-36 | feliz | TASK-F4-30 | — |
-| TST-F4-136 | REQ-F4-36 | negativo | TASK-F4-30 | — |
-| TST-F4-137 | REQ-F4-36 | borde | TASK-F4-30 | — |
-| TST-F4-138 | REQ-F4-36 | feliz | TASK-F4-30 | — |
-| TST-F4-139 | REQ-F4-36 | negativo | TASK-F4-30 | — |
-| TST-F4-140 | REQ-F4-36 | borde | TASK-F4-30 | — |
+| TST-F4-135 | REQ-F4-36 | feliz | TASK-F4-30 | src/app/rutasPlan.test.tsx, src/app/rutasSesion.test.tsx, src/data/rutinas.test.ts, src/domain/calentamiento.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
+| TST-F4-136 | REQ-F4-36 | negativo | TASK-F4-30 | src/app/rutasPlan.test.tsx, src/app/rutasSesion.test.tsx, src/data/rutinas.test.ts, src/domain/calentamiento.test.ts, src/features/plan/creador.test.tsx |
+| TST-F4-137 | REQ-F4-36 | borde | TASK-F4-30 | src/data/rutinas.test.ts, src/domain/calentamiento.test.ts |
+| TST-F4-138 | REQ-F4-36 | feliz | TASK-F4-30 | src/data/rutinas.test.ts, src/domain/calentamiento.test.ts, src/features/plan/creador.test.tsx |
+| TST-F4-139 | REQ-F4-36 | negativo | TASK-F4-30 | src/data/exportar-importar.test.ts, src/data/rutinas.test.ts |
+| TST-F4-140 | REQ-F4-36 | borde | TASK-F4-30 | src/app/rutasSesion.test.tsx |
 | TST-F5-001 | REQ-F5-01 | feliz | TASK-F5-01 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx |
 | TST-F5-002 | REQ-F5-01 | negativo | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
 | TST-F5-003 | REQ-F5-02 | feliz | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
@@ -663,8 +663,8 @@ Totales: 200 REQ · 120 DES · 650 TST (600 con test en el código) · 195 TASK.
 | TST-F5-073 | REQ-F5-25 | negativo | TASK-F5-16 | src/domain/calentamiento.test.ts |
 | TST-F5-080 | REQ-F5-25 | feliz | TASK-F4-29 | src/domain/calentamiento.test.ts |
 | TST-F5-074 | REQ-F5-25 | feliz | TASK-F5-16, TASK-F5-19 | src/features/sesion/sesion.test.tsx |
-| TST-F5-081 | REQ-F5-25 | feliz | TASK-F5-19 | — |
-| TST-F5-082 | REQ-F5-25 | negativo | TASK-F5-19 | — |
+| TST-F5-081 | REQ-F5-25 | feliz | TASK-F5-19 | src/features/sesion/sesion.test.tsx |
+| TST-F5-082 | REQ-F5-25 | negativo | TASK-F5-19 | src/features/sesion/sesion.test.tsx |
 | TST-F5-075 | REQ-F5-26 | feliz | TASK-F5-17 | src/app/rutasSesion.test.tsx, src/features/plan/plan.test.tsx, e2e/accesibilidad.spec.ts, e2e/sesion.spec.ts |
 | TST-F5-076 | REQ-F5-26 | negativo | TASK-F5-17 | src/app/rutasSesion.test.tsx, src/features/plan/plan.test.tsx, e2e/sesion.spec.ts |
 | TST-F5-077 | REQ-F5-26 | borde | TASK-F5-17 | src/app/rutasSesion.test.tsx |

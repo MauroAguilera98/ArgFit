@@ -4806,29 +4806,36 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
 
 /* TASK-F5-18 · TASK-F5-19 · DES-D4-28: en qué etapa de la sesión de fuerza se está. Fichas en una fila que entra en 360 px con tres etapas. */
 .etapas-sesion {
-  display: flex;
-  flex-wrap: nowrap; /* hasta cuatro fichas en una fila, también en 360 px (D130) */
-  gap: 4px;
+  display: grid;
+  /* Fichas parejas en una fila; con cuatro en un teléfono van de a dos, así ningún nombre se corta (D130). */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
   margin: 8px 0 16px;
   padding: 0;
   list-style: none;
 }
 
+@media (max-width: 479px) {
+  .etapas-sesion:has(li:nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .etapas-sesion li {
   display: inline-flex;
-  flex: 1 1 0; /* reparten el ancho; el texto se parte en dos renglones si hace falta */
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
-  padding: 4px 6px;
+  padding: 6px 8px;
   border-radius: 14px;
   text-align: center;
   background: var(--superficie-2);
   color: var(--texto-suave);
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
 .etapas-sesion li[aria-current="step"] {
