@@ -4752,3 +4752,93 @@ fieldset.panel-dias label.dias-movilidad-dia > input[type="checkbox"] {
     }
   }
 }
+
+/* TASK-F5-18 · DES-D4-25: la lista de la sesión de movilidad en tarjetas como "Días de tu rutina": círculo que se llena con
+   el tilde, nombre y tiempo en texto suave; toda la fila es el botón. */
+button.lista-marcable-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  border: 1.5px solid transparent;
+  background: var(--superficie);
+}
+
+button.lista-marcable-fila[aria-pressed="true"] {
+  background: var(--superficie);
+  border-color: var(--acento);
+  color: var(--texto);
+}
+
+button.lista-marcable-fila:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.lista-marcable-marca {
+  flex: none;
+  background: transparent;
+  border: 2px solid var(--borde);
+}
+
+button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
+  background: var(--acento);
+  border-color: var(--acento);
+}
+
+.lista-marcable-marca svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.lista-marcable-nombre {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+}
+
+.lista-marcable-tiempo {
+  flex: none;
+  font-weight: 400;
+}
+
+/* TASK-F5-18 · DES-D4-28: en qué etapa de la sesión de fuerza se está. Fichas en una fila que entra en 360 px con tres etapas. */
+.etapas-sesion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.etapas-sesion li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.etapas-sesion li[aria-current="step"] {
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.etapas-sesion li[data-hecha="true"] {
+  color: var(--texto);
+}
+
+.etapas-sesion li svg {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+}

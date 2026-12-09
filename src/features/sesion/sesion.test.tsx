@@ -1,4 +1,4 @@
-// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -591,6 +591,8 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
           servicios={await servicios({ marcar })}
         />,
       );
+      // Se abre en el calentamiento (TST-F5-078): se saltea para llegar a los ejercicios.
+      fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
       expect(screen.queryByRole("region", { name: "Cierre de postura" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Seguir con el cierre de postura" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
@@ -629,6 +631,8 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
           servicios={await servicios()}
         />,
       );
+
+      fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
       expect(screen.queryByRole("button", { name: /cierre de postura/ })).toBeNull();
       expect(screen.queryByRole("button", { name: "Siguiente ejercicio" })).toBeNull();
       expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
@@ -658,11 +662,15 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       );
       const cal = screen.getByRole("region", { name: "Calentamiento" });
       fireEvent.click(within(cal).getByRole("button", { name: `Pasar: ${otro[0]?.nombre}` }));
+      expect(within(cal).getByText("Ejercicio 2 de 3")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
       fireEvent.click(screen.getByRole("button", { name: "Seguir con el cierre de postura" }));
       fireEvent.click(screen.getByRole("button", { name: "Volver a los ejercicios" }));
-      expect(
-        within(screen.getByRole("region", { name: "Calentamiento" })).getByText("Ejercicio 2 de 3"),
-      ).toBeInTheDocument();
+      // El calentamiento sigue montado y oculto, con lo resuelto: no vuelve a ofrecerse.
+      expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
+      expect(screen.getByRole("region", { name: "Calentamiento", hidden: true })).toHaveTextContent(
+        /Resolviste el calentamiento/,
+      );
     });
 
     it("TST-F5-067 sin ejercicios de fuerza se ven el calentamiento y el cierre", async () => {
@@ -689,6 +697,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
           servicios={await servicios({ marcar })}
         />,
       );
+      fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
       expect(screen.queryByRole("region", { name: "Vuelta a la calma" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Seguir con la vuelta a la calma" }));
       const calma = screen.getByRole("region", { name: "Vuelta a la calma" });
@@ -712,9 +721,215 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
           servicios={await servicios()}
         />,
       );
+      fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
       expect(screen.queryByRole("button", { name: "Ejercicio anterior" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Seguir con el cierre de postura" }));
       expect(screen.getByRole("region", { name: "Cierre de postura" })).toBeInTheDocument();
+    });
+
+    describe("una etapa por vez (REQ-F5-21, DES-D4-28)", () => {
+      const tres = () => [bloque("Calentamiento"), bloque("Vuelta a la calma"), bloque("Cierre de postura")];
+      const dos = [ficha(PRESS, 0), ficha(otro[0] as Ejercicio, 1)];
+      const etapas = () => within(screen.getByRole("list", { name: "Etapas de la sesión" })).getAllByRole("listitem");
+      beforeEach(() => {
+        window.scrollTo = vi.fn();
+      });
+
+      it("TST-F5-078 recién empezada se ve solo el calentamiento, sin la fuerza, y la sesión dice en qué etapa está", async () => {
+        const sesion = await abrirSesion();
+        render(<Sesion datos={datos(sesion, [], { fichas: dos, bloques: tres() })} servicios={await servicios()} />);
+        expect(screen.getByRole("region", { name: "Calentamiento" })).toBeVisible();
+        // Nada de la fuerza a la vista: ni el progreso, ni las tarjetas, ni la serie, ni los pasos entre ejercicios.
+        expect(screen.queryByRole("region", { name: "Progreso de la sesión" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
+        expect(screen.queryByRole("heading", { name: new RegExp(PRESS.nombre) })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Siguiente ejercicio" })).toBeNull();
+        expect(screen.queryByRole("button", { name: /^Seguir con la vuelta a la calma/ })).toBeNull();
+        // El indicador: tres etapas y la actual marcada.
+        expect(etapas().map((e) => e.textContent)).toEqual(["Calentamiento", "Ejercicios", "Vuelta a la calma"]);
+        expect(etapas()[0]).toHaveAttribute("aria-current", "step");
+        expect(etapas().filter((e) => e.hasAttribute("aria-current"))).toHaveLength(1);
+        // "Terminar sesión" no queda bloqueado por el calentamiento.
+        expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
+      });
+
+      it("TST-F5-078 ningún bloque ofrece la lista de los ejercicios que vienen", async () => {
+        const sesion = await abrirSesion();
+        render(<Sesion datos={datos(sesion, [], { fichas: dos, bloques: tres() })} servicios={await servicios()} />);
+        const sinLista = () => {
+          expect(screen.queryByText(/^Ver los ejercicios de/)).toBeNull();
+          expect(screen.queryByRole("region", { name: /^Lista de/, hidden: true })).toBeNull();
+          expect(screen.queryByRole("button", { name: /^Marcar como hecho/, hidden: true })).toBeNull();
+        };
+        sinLista();
+        fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
+        fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con la vuelta a la calma" }));
+        sinLista();
+      });
+
+      it("TST-F5-078 'Saltear el calentamiento' lleva a los ejercicios, sin el calentamiento, con el foco y la página arriba", async () => {
+        const sesion = await abrirSesion();
+        const marcar = vi.fn().mockResolvedValue(undefined);
+        render(
+          <Sesion
+            datos={datos(sesion, [], { fichas: dos, bloques: tres() })}
+            servicios={await servicios({ marcar })}
+          />,
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
+        expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
+        expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
+        expect(screen.getByRole("region", { name: "Progreso de la sesión" })).toBeInTheDocument();
+        // Saltear no marca nada ni bloquea.
+        expect(marcar).not.toHaveBeenCalled();
+        expect(etapas()[1]).toHaveAttribute("aria-current", "step");
+        expect(etapas()[0]).toHaveTextContent("Hecha: Calentamiento");
+        expect(etapas()[2]).not.toHaveAttribute("aria-current");
+        await waitFor(() =>
+          expect(screen.getByRole("heading", { level: 2, name: new RegExp(PRESS.nombre) })).toHaveFocus(),
+        );
+        expect(window.scrollTo).toHaveBeenCalled();
+        // No hay camino de vuelta al calentamiento.
+        expect(screen.queryByRole("button", { name: /calentamiento/i })).toBeNull();
+      });
+
+      it("TST-F5-078 'Listo' en el último ejercicio del calentamiento pasa a los ejercicios; con uno pendiente, no", async () => {
+        const sesion = await abrirSesion();
+        const marcar = vi.fn().mockResolvedValue(undefined);
+        render(
+          <Sesion
+            datos={datos(sesion, [], { fichas: dos, bloques: tres() })}
+            servicios={await servicios({ marcar })}
+          />,
+        );
+        const cal = screen.getByRole("region", { name: "Calentamiento" });
+        for (const e of otro.slice(0, 2)) {
+          fireEvent.click(within(cal).getByRole("button", { name: `Listo: ${e.nombre}` }));
+          await waitFor(() => expect(marcar).toHaveBeenCalledTimes(otro.indexOf(e) + 1));
+        }
+        expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
+        expect(within(cal).getByText("Ejercicio 3 de 3")).toBeInTheDocument();
+        fireEvent.click(within(cal).getByRole("button", { name: `Listo: ${otro[2]?.nombre}` }));
+        expect(await screen.findByRole("button", { name: "Hecha" })).toBeInTheDocument();
+        expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
+        expect(marcar).toHaveBeenLastCalledWith(otro.map((_, i) => `Calentamiento-${i}`));
+      });
+
+      it("TST-F5-078 pasar todos los ejercicios del calentamiento también lleva a los ejercicios", async () => {
+        const sesion = await abrirSesion();
+        render(<Sesion datos={datos(sesion, [], { fichas: dos, bloques: tres() })} servicios={await servicios()} />);
+        for (const e of otro) {
+          const cal = screen.getByRole("region", { name: "Calentamiento" });
+          fireEvent.click(within(cal).getByRole("button", { name: `Pasar: ${e.nombre}` }));
+        }
+        expect(await screen.findByRole("button", { name: "Hecha" })).toBeInTheDocument();
+        expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
+      });
+
+      it("TST-F5-078 la etapa de después es una sola: el último ejercicio ofrece pasar y 'Volver a los ejercicios' regresa", async () => {
+        const sesion = await abrirSesion();
+        render(<Sesion datos={datos(sesion, [], { fichas: dos, bloques: tres() })} servicios={await servicios()} />);
+        fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
+        fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con la vuelta a la calma" }));
+        expect(screen.getByRole("region", { name: "Vuelta a la calma" })).toBeVisible();
+        expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
+        expect(etapas()[2]).toHaveAttribute("aria-current", "step");
+        expect(etapas()[1]).toHaveTextContent("Hecha: Ejercicios");
+        fireEvent.click(screen.getByRole("button", { name: "Volver a los ejercicios" }));
+        expect(etapas()[1]).toHaveAttribute("aria-current", "step");
+        expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
+      });
+
+      it("TST-F5-079 sin calentamiento se ve directo la fuerza, sin indicador si hay una sola etapa", async () => {
+        const sesion = await abrirSesion();
+        render(<Sesion datos={datos(sesion, [], { fichas: dos })} servicios={await servicios()} />);
+        expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
+        expect(screen.queryByRole("list", { name: "Etapas de la sesión" })).toBeNull();
+        expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
+      });
+
+      it("TST-F5-079 con una serie de fuerza registrada abre en los ejercicios, aunque el calentamiento esté sin hacer", async () => {
+        const sesion = await abrirSesion();
+        const previa = serieGuardada(1, { diaLogico: sesion.diaLogico });
+        await db.series.put(previa);
+        render(
+          <Sesion datos={datos(sesion, [previa], { fichas: dos, bloques: tres() })} servicios={await servicios()} />,
+        );
+        expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
+        expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
+        expect(etapas()[1]).toHaveAttribute("aria-current", "step");
+      });
+
+      it("TST-F5-079 con el calentamiento ya marcado entero abre en los ejercicios", async () => {
+        const sesion = await abrirSesion();
+        const marcado = { ...sesion, marcasHecho: otro.map((_, i) => `Calentamiento-${i}`) };
+        render(<Sesion datos={datos(marcado, [], { fichas: dos, bloques: tres() })} servicios={await servicios()} />);
+        expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
+        expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
+      });
+
+      it("TST-F5-079 con el calentamiento a medias abre en el calentamiento y 'Terminar sesión' sigue disponible", async () => {
+        const sesion = await abrirSesion();
+        const media = { ...sesion, marcasHecho: ["Calentamiento-0"] };
+        const terminar = vi.fn().mockReturnValue(new Promise(() => undefined));
+        render(
+          <Sesion
+            datos={datos(media, [], { fichas: dos, bloques: tres() })}
+            servicios={await servicios({ terminar })}
+          />,
+        );
+        expect(
+          within(screen.getByRole("region", { name: "Calentamiento" })).getByText("Ejercicio 2 de 3"),
+        ).toBeVisible();
+        fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
+        await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
+      });
+
+      it("TST-F5-078 sin ejercicios de fuerza no hay etapas: se ven los bloques juntos y sin lista", async () => {
+        const sesion = await abrirSesion();
+        render(<Sesion datos={datos(sesion, [], { fichas: [], bloques: tres() })} servicios={await servicios()} />);
+        expect(screen.queryByRole("list", { name: "Etapas de la sesión" })).toBeNull();
+        expect(screen.getByRole("region", { name: "Calentamiento" })).toBeVisible();
+        expect(screen.getByRole("region", { name: "Vuelta a la calma" })).toBeVisible();
+        expect(screen.queryByText(/^Ver los ejercicios de/)).toBeNull();
+      });
+
+      it("TST-F5-078 la sesión de movilidad conserva su lista, con filas en tarjeta que se tocan enteras", async () => {
+        const sesion = await abrirSesion();
+        const marcar = vi.fn().mockResolvedValue(undefined);
+        const pasos = otro.map((e, i) => ({ clave: `m-${i}`, ejercicioId: e.id, nombre: e.nombre, segundos: 30 }));
+        render(
+          <Movilidad
+            sesion={sesion}
+            titulo="Movilidad"
+            pasos={pasos}
+            duena
+            servicios={{ marcar, terminar: vi.fn() }}
+          />,
+        );
+        expect(screen.getByText("Ver los ejercicios del ejercicios")).toBeInTheDocument();
+        const fila = screen.getByRole("button", { name: `Marcar como hecho: ${otro[0]?.nombre}`, hidden: true });
+        expect(fila).toHaveClass("lista-marcable-fila");
+        expect(fila).toHaveAttribute("aria-pressed", "false");
+        expect(fila).toHaveTextContent("30 s");
+        expect(screen.queryByRole("heading", { name: /^Lista de/, hidden: true })).toBeNull();
+        fireEvent.click(fila);
+        await waitFor(() => expect(marcar).toHaveBeenCalledWith(["m-0"]));
+        expect(screen.getByRole("button", { name: `Desmarcar: ${otro[0]?.nombre}`, hidden: true })).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+      });
+
+      it("TST-F5-078 el indicador y la fila de la lista se dibujan con las variables del tema y sin estilos en línea", () => {
+        expect(css).toMatch(/\.etapas-sesion\s*\{/);
+        expect(css).toMatch(/\.etapas-sesion li\[aria-current="step"\]\s*\{[^}]*var\(--acento\)/);
+        expect(css).toMatch(/button\.lista-marcable-fila\s*\{[^}]*min-height:\s*44px/);
+      });
     });
 
     it("TST-F5-056 un ejercicio propio sin ficha no muestra explicación y se registra igual", async () => {

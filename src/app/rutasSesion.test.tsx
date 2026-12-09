@@ -1,4 +1,4 @@
-// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07
+// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
 // declaradas (D38), alternativa por dolor y los servicios reales de la pantalla al terminar.
@@ -593,6 +593,8 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
 
   it("TST-F5-008 una serie confirmada 13 h después no cae en la sesión de ayer: se cierra y se avisa", async () => {
     await abiertaYOlvidada();
+    // La sesión abre en el calentamiento (TST-F5-078): se saltea para llegar a la serie.
+    fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
     expect(await db.series.count()).toBe(0);
@@ -1068,6 +1070,8 @@ describe("series de aproximación en la sesión real (REQ-F5-23, DES-F5-05)", ()
     render(<SesionRuta base={base} estado={estado(o)} />);
     fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
     expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
+    // La sesión abre en el calentamiento (TST-F5-078): se saltea para ver la serie.
+    fireEvent.click(await screen.findByRole("button", { name: "Saltear el calentamiento" }));
     await screen.findByRole("button", { name: "Hecha" });
     if (ve) expect(apartado()).not.toBeNull();
     else expect(apartado()).toBeNull();

@@ -1,9 +1,10 @@
-// REQ-F5-07 · TST-F5-014 · TST-F5-015 · REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09
+// REQ-F5-07 · TST-F5-014 · TST-F5-015 · REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · DES-D4-25 · REQ-F5-21
 // Movilidad, postura, calentamiento y cierre (DES-F5-02): un ejercicio por vez con "Listo" y "Pasar" (D86), y la lista
 // completa con una marca de hecho por ejercicio (1 toque), guardada en la sesión. Queda completa si se marcan todos.
 import { useRef, useState } from "react";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Sesion } from "../../domain/tipos";
+import { IconoTilde } from "../../ui/Iconos";
 import { boton, lista, pantalla } from "../estilos";
 import { PasoAPaso } from "./PasoAPaso";
 import type { DatosResumen } from "./Resumen";
@@ -26,29 +27,32 @@ type PropsLista = {
   alMarcar: (clave: string) => void;
 };
 
-/** La lista con una marca por ejercicio. También la usan el calentamiento y el cierre de la sesión de fuerza. */
+/**
+ * La lista con una marca por ejercicio, solo en la sesión de movilidad (DES-D4-25): cada fila es una tarjeta que se toca
+ * entera, con el círculo que se llena con el tilde, el nombre y el tiempo en texto suave. El título queda como etiqueta.
+ */
 export function ListaMarcable({ titulo, pasos, marcas, soloLectura, alMarcar }: PropsLista) {
   return (
     <section aria-label={titulo}>
-      <h2>{titulo}</h2>
       <ul style={lista}>
         {pasos.map((p) => {
           const hecho = marcas.includes(p.clave);
           return (
-            <li key={p.clave} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <li key={p.clave}>
               <button
                 type="button"
-                style={boton}
+                className="tarjeta lista-marcable-fila"
                 aria-pressed={hecho}
                 aria-label={`${hecho ? "Desmarcar" : "Marcar como hecho"}: ${p.nombre}`}
                 disabled={soloLectura}
                 onClick={() => alMarcar(p.clave)}
               >
-                {hecho ? "✓" : "○"}
+                <span className="dias-sesion-numero lista-marcable-marca" aria-hidden="true">
+                  {hecho ? <IconoTilde /> : null}
+                </span>
+                <span className="dias-sesion-nombre lista-marcable-nombre">{p.nombre}</span>
+                <span className="texto-suave lista-marcable-tiempo">{p.segundos} s</span>
               </button>
-              <span>
-                {p.nombre} · {p.segundos} s
-              </span>
             </li>
           );
         })}
