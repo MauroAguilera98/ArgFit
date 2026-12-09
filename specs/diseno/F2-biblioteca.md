@@ -1,12 +1,12 @@
 ---
-version: 0.7.0
+version: 0.8.0
 ---
 
 # F2 · Biblioteca de ejercicios (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F2-biblioteca.md` 0.3.1 (lista de 162 ejercicios aprobada en D14), PAR-31, PAR-34 y PAR-43. La biblioteca es datos del bundle (D1, `src/catalogo/`); lo que edita la persona va en D2 (`ajustesEjercicio`, `ejerciciosPropios`). Lote 3 de la Fase 3.
 
-Changelog: 0.7.0 (2026-12-09) DES-F2-02: `alternativaPara` recorre solo las listas de las zonas a evitar que el ejercicio carga (antes, todas las del ejercicio en su orden), no devuelve nunca otro patrón y prefiere el mismo músculo principal; la marca de carga alta de la rutina usa la misma elección (pedido de Mauro, bug de la sentadilla frontal con rodilla). 0.6.0 (2026-12-09) DES-F2-06: la cuenta de resultados va en el renglón de "Más filtros" (REQ-F2-16, pedido de Mauro) y DES-F2-02 fija "Ver alternativa" al pie de la tarjeta (pedido de Mauro: "Bajalo siempre"). 0.5.0 (2026-12-07) DES-F2-05: filtros plegados en "Más filtros" (REQ-F2-15, reforma 6 de la propuesta de interfaz). 0.4.2 (2026-12-07) DES-F2-02: el lector de pantalla lee "Nivel:" antes de la marca. 0.4.1 (2026-12-07) DES-F2-02: la marca de nivel también va en la alternativa del corte por dolor. 0.4.0 (2026-12-07) D76: marca de nivel en la alternativa (DES-F2-02). 0.3.0 (2026-12-03) D65: `disponible` con la máquina multiuso. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: alternativa que excluye la zona del dolor, caso sin alternativa, ejercicio retirado que no se suma, "sin resultados" y "Guardar" que señala lo que falta. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.8.0 (2026-12-09) DES-F2-03: tres filtros sin nombres repetidos (patrón solo de fuerza, parte del cuerpo con tabla fija y equipo), opciones según lo ya elegido y limpieza al cambiar el tipo; DES-F2-05 pasa de cuatro `select` a tres (pedido de Mauro, REQ-F2-04). 0.7.0 (2026-12-09) DES-F2-02: `alternativaPara` recorre solo las listas de las zonas a evitar que el ejercicio carga (antes, todas las del ejercicio en su orden), no devuelve nunca otro patrón y prefiere el mismo músculo principal; la marca de carga alta de la rutina usa la misma elección (pedido de Mauro, bug de la sentadilla frontal con rodilla). 0.6.0 (2026-12-09) DES-F2-06: la cuenta de resultados va en el renglón de "Más filtros" (REQ-F2-16, pedido de Mauro) y DES-F2-02 fija "Ver alternativa" al pie de la tarjeta (pedido de Mauro: "Bajalo siempre"). 0.5.0 (2026-12-07) DES-F2-05: filtros plegados en "Más filtros" (REQ-F2-15, reforma 6 de la propuesta de interfaz). 0.4.2 (2026-12-07) DES-F2-02: el lector de pantalla lee "Nivel:" antes de la marca. 0.4.1 (2026-12-07) DES-F2-02: la marca de nivel también va en la alternativa del corte por dolor. 0.4.0 (2026-12-07) D76: marca de nivel en la alternativa (DES-F2-02). 0.3.0 (2026-12-03) D65: `disponible` con la máquina multiuso. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: alternativa que excluye la zona del dolor, caso sin alternativa, ejercicio retirado que no se suma, "sin resultados" y "Guardar" que señala lo que falta. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F2-01 · La biblioteca como datos tipados
 
@@ -34,7 +34,13 @@ Cubre: REQ-F2-02, REQ-F2-03, REQ-F2-05
 Cubre: REQ-F2-04
 
 - Al cargar el chunk se arma un índice en memoria: nombre normalizado (minúsculas, sin tildes con `normalize('NFD')` y sin diacríticos) y los valores de cada filtro.
-- Búsqueda por subcadena sobre el nombre normalizado más filtros por tipo, patrón, músculo, equipo y zona, combinados con Y. Con 162 ejercicios es un recorrido lineal: muy por debajo de 200 ms. Lo mide un test de rendimiento con CPU ×4 más lenta en Playwright.
+- Filtros (`Filtros` en `buscar.ts`): `tipo`, `patron`, `parte` y `equipo`. Ya no hay `musculo` ni `zona`.
+- `patron`: sus opciones salen solo de los ejercicios de fuerza (acondicionamiento, bisagra de cadera, core, empuje, piernas y tirón). El `patron` de movilidad es la zona y el de postura repite el tipo: ninguno se ofrece ahí.
+- `parte` (parte del cuerpo): tabla fija `PARTE_POR_MUSCULO` en `src/features/biblioteca/partesDelCuerpo.ts`, solo para este filtro (no toca `gruposMusculares.ts` ni el catálogo). 16 partes: Abdomen (abdomen, oblicuos, diafragma), Aductores, Antebrazos y muñecas (antebrazos, muñecas), Bíceps, Cadera (cadera, flexores de cadera), Columna torácica (columna torácica, columna), Cuádriceps (cuádriceps, piernas), Cuello (cuello, trapecio superior, elevador de la escápula, flexores profundos), Espalda (espalda, espalda alta, dorsales, trapecio, serrato), Espalda baja (espalda baja, lumbar), Glúteos, Hombros (hombros, hombros posteriores), Isquiotibiales, Pantorrillas y tobillos (pantorrillas, sóleo, tibial, tobillos), Pecho (pecho, pectoral) y Tríceps. "corazón y pulmón" no tiene parte. Un ejercicio tiene las partes de todos sus músculos y, si es de movilidad, también la de su zona (`patron`). Un test recorre el catálogo: todo músculo y toda zona de movilidad está en la tabla o en la lista de los que no tienen parte, para que uno nuevo rompa el test. `[SUPUESTO]` los nombres y el agrupado.
+- Ningún nombre se repite entre las listas ni con los tipos (comparados sin mayúsculas ni tildes): lo comprueba un test sobre el catálogo real.
+- `opcionesDeFiltros(indice, filtros)`: para cada filtro plegado devuelve las opciones con al menos 1 resultado junto con el tipo y los otros filtros elegidos, sin contar ese mismo filtro ni el texto. El `select` de un filtro sin opciones no se dibuja. Las opciones se muestran con la primera letra en mayúscula.
+- `ajustarFiltros(indice, filtros)`: si lo elegido no tiene resultados (pasa al cambiar el tipo), quita en orden patrón, parte y equipo hasta que haya. Se aplica en cada cambio de tipo o de filtro.
+- Búsqueda por subcadena sobre el nombre normalizado más filtros por tipo, patrón, parte del cuerpo y equipo, combinados con Y. Con 162 ejercicios es un recorrido lineal: muy por debajo de 200 ms. Lo mide un test de rendimiento con CPU ×4 más lenta en Playwright.
 
 ## DES-F2-04 · Paso del equipo y ejercicio propio
 
@@ -49,8 +55,8 @@ Cubre: REQ-F2-06, REQ-F2-07
 
 Cubre: REQ-F2-15
 
-- En `Biblioteca.tsx`, los cuatro `select` (patrón, músculo, equipo y zona de movilidad) van dentro de un panel con `hidden` mientras está plegado. Lo abre y lo cierra un botón "Más filtros" con `aria-expanded` y `aria-controls`; arranca cerrado y el estado es solo de la pantalla.
-- El botón muestra entre paréntesis cuántos de esos cuatro filtros tienen valor ("Más filtros (2)"); el tipo no cuenta, porque está a la vista. `filtrosActivos(filtros)` es una función pura exportada.
+- En `Biblioteca.tsx`, los tres `select` (patrón, parte del cuerpo y equipo; DES-F2-03) van dentro de un panel con `hidden` mientras está plegado. Lo abre y lo cierra un botón "Más filtros" con `aria-expanded` y `aria-controls`; arranca cerrado y el estado es solo de la pantalla.
+- El botón muestra entre paréntesis cuántos de esos filtros tienen valor ("Más filtros (2)"); el tipo no cuenta, porque está a la vista. `filtrosActivos(filtros)` es una función pura exportada.
 - Plegar no cambia los filtros: la búsqueda (`buscar`) y "Limpiar búsqueda" siguen igual. Sin librerías nuevas.
 
 ## DES-F2-06 · Cuenta de resultados en el renglón de los filtros
