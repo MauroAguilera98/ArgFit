@@ -1,5 +1,5 @@
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F4-30 · REQ-F4-31 · TST-F4-102 · TST-F4-104 · TST-F4-106 · TASK-F4-22 · TASK-F4-23 · DES-F4-11 · TASK-D4-53 · DES-D4-36
-// Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
+// Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en · TASK-D1-05
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
 
 import { useLiveQuery } from "dexie-react-hooks";
@@ -35,12 +35,15 @@ import { contarSemana, diasConMovilidadHecha, sesionHecha } from "../domain/sema
 import { diaLogico, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import type { DiaLogico, EjercicioPropio, Perfil, TestFisico } from "../domain/tipos";
 import { pantalla } from "../features/estilos";
-import { ImportarRutina } from "../features/plan/ImportarRutina";
-import { ErrorEmpezar, MisRutinas, TEXTO_SESION_HOY } from "../features/plan/MisRutinas";
+import { ErrorEmpezar, TEXTO_SESION_HOY } from "../features/plan/errorEmpezar";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
 import { DescargaConectada, estadoDescarga } from "./rutasDescarga";
 
 // El creador y su panel pesan: se bajan al abrirlos y quedan en el caché del service worker (PAR-62, 200 KB de JS inicial).
+const ImportarRutina = lazy(() =>
+  import("../features/plan/ImportarRutina").then((m) => ({ default: m.ImportarRutina })),
+);
+const MisRutinas = lazy(() => import("../features/plan/MisRutinas").then((m) => ({ default: m.MisRutinas })));
 const RutinaPropia = lazy(() => import("../features/plan/RutinaPropia").then((m) => ({ default: m.RutinaPropia })));
 
 type Base = { db: ArgFitDb; generacion: number };

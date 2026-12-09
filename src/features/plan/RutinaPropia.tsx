@@ -1,4 +1,4 @@
-// REQ-F4-20 · TST-F4-056 · TASK-F4-21
+// REQ-F4-20 · TST-F4-056 · TASK-F4-21 · TASK-D1-05
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o personalizada, días con nombre y grupos musculares,
 // panel para añadir ejercicios sin salir y resumen fijo con "Guardar rutina". La UI muestra y pide; las reglas están en
@@ -50,7 +50,7 @@ import type { Confirmacion, EjercicioDeRutina, EjercicioPropio } from "../../dom
 import { IconoAtencion, IconoFlechaAbajo, IconoFlechaArriba, IconoTacho } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { Ventana } from "../../ui/Ventana";
-import { ErrorEmpezar } from "./MisRutinas";
+import { ErrorEmpezar } from "./errorEmpezar";
 import { PanelEjercicios } from "./PanelEjercicios";
 
 export type RutinaEditable = { nombre: string; dias: DiaRutina[] };

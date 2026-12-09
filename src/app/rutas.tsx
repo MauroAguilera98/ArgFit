@@ -1,11 +1,10 @@
 // REQ-F4-31 · TST-F4-104 · TASK-F4-23 · TASK-D4-48 · TASK-D4-53 · DES-D4-36
-// REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F8-01 · REQ-F7-11 · REQ-F10-01 · REQ-F11-04 · TASK-F8-01 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F5-01 · REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F1-036 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-F5-01 · REQ-F1-15 · TST-F1-041 · TST-F1-042 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F3-02 · TST-F3-028 · TASK-F3-06
+// REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F8-01 · REQ-F7-11 · REQ-F10-01 · REQ-F11-04 · TASK-F8-01 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F5-01 · REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F1-036 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-F5-01 · REQ-F1-15 · TST-F1-041 · TST-F1-042 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F3-02 · TST-F3-028 · TASK-F3-06 · TASK-D1-05
 import { useLiveQuery } from "dexie-react-hooks";
-import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
-import { Link, Redirect, Route, Router, Switch, useLocation, useParams } from "wouter";
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Redirect, Route, Router, Switch, useLocation } from "wouter";
 import { AVISO_VERSION } from "../catalogo/aviso";
-import { BIBLIOTECA } from "../catalogo/biblioteca";
-import { guardarAjuste, guardarPropio } from "../data/ajustes";
+import { guardarPropio } from "../data/ajustes";
 import { alCerrarPorOtraPestana, entornoDelNavegador } from "../data/candado";
 import { type ArgFitDb, abrirBase, alCambiarVersion, crearDb, leerGeneracion, NOMBRE_BASE } from "../data/db";
 import {
@@ -27,17 +26,13 @@ import {
   pedirPersistencia,
 } from "../data/persistencia";
 import { recalcularPosturaSinPelvis } from "../data/posturaSinPelvis";
-import { desbloqueosDe, estadoEjercicio } from "../domain/progresion/dolor";
-import type { EjercicioPropio } from "../domain/tipos";
-import { Biblioteca } from "../features/biblioteca/Biblioteca";
-import { propioComoFicha } from "../features/biblioteca/buscar";
-import { Ficha } from "../features/biblioteca/Ficha";
+import { perfilListo } from "../domain/puedeEntrenar";
 import { AvisoDeCopia, AvisoPersistencia, RecordatorioExportar } from "../features/datos/AvisosDatos";
-import { Inicio, inicioCompleto, type ServiciosInicio } from "../features/inicio/Inicio";
-import { Terminos } from "../features/inicio/Terminos";
+import { inicioCompleto, inicioPideAlgo, type ServiciosInicio } from "../features/inicio/estadoInicio";
 import { useRegistrarNavegacion, Volver } from "../ui/Volver";
 import { AnuncioDeRuta } from "./AnuncioDeRuta";
 import { Encabezado, NavegacionInferior } from "./Navegacion";
+import { NoEncontrada } from "./NoEncontrada";
 import { AvisoDeProgreso, MisionesHoy } from "./rutasAviso";
 import { ImportarRutinaRuta, MisRutinasRuta, PlanRuta, RutinaPropiaRuta } from "./rutasPlan";
 import { SeccionesPerfil, SeccionesPlan } from "./SubNavegacion";
@@ -55,6 +50,10 @@ const LogrosRuta = lazy(() => import("./rutasProgreso").then((m) => ({ default: 
 const PersonajeRuta = lazy(() => import("./rutasProgreso").then((m) => ({ default: m.PersonajeRuta })));
 const SemanaRuta = lazy(() => import("./rutasProgreso").then((m) => ({ default: m.SemanaRuta })));
 const MisDatosRuta = lazy(() => import("./rutasDatos").then((m) => ({ default: m.MisDatosRuta })));
+const BibliotecaRuta = lazy(() => import("./rutasBiblioteca").then((m) => ({ default: m.BibliotecaRuta })));
+const FichaRuta = lazy(() => import("./rutasBiblioteca").then((m) => ({ default: m.FichaRuta })));
+const Inicio = lazy(() => import("../features/inicio/Inicio").then((m) => ({ default: m.Inicio })));
+const Terminos = lazy(() => import("../features/inicio/Terminos").then((m) => ({ default: m.Terminos })));
 const EjercicioPropioForm = lazy(() =>
   import("../features/biblioteca/EjercicioPropio").then((m) => ({ default: m.EjercicioPropioForm })),
 );
@@ -74,19 +73,6 @@ const obtenerBase = () => {
   baseUnica ??= crearDb();
   return baseUnica;
 };
-
-function NoEncontrada() {
-  return (
-    <main>
-      <h1>No encontramos esa pantalla</h1>
-      <p>
-        <Link href="/" className="boton-enlace">
-          Volver al inicio
-        </Link>
-      </p>
-    </main>
-  );
-}
 
 /** Avisos de datos en la pantalla principal: recordatorio de exportar (REQ-F9-05) y almacenamiento sin garantía (REQ-F9-04). */
 export function AvisosDeDatos({ base }: { base: Base }) {
@@ -135,47 +121,27 @@ function Protegida({ base, estado, children }: { base: Base; estado: EstadoInici
   // Al confirmar el resumen se va al plan aunque la dirección sea otra: la barra de pestañas se ve durante las preguntas
   // y un toque ahí, o un enlace directo, dejaba a la persona en esa pantalla al terminar (TST-F1-013, TST-F1-036).
   const [, irA] = useLocation();
-  return (
-    <Inicio estado={estado} servicios={servicios} alTerminar={() => irA("/", { replace: true })}>
-      <Suspense fallback={<Cargando />}>{children}</Suspense>
-    </Inicio>
+  // Mismo criterio de resumen que antes, calculado al abrir (cuando `Inicio` se montaba junto con esta pantalla).
+  const [conResumenAlAbrir] = useState(
+    () => estado.perfil === null || !perfilListo(estado.respondidas, estado.perfil.lugar),
   );
-}
-
-function perfilDeLista(estado: EstadoInicio) {
-  return {
-    lugar: estado.perfil?.lugar ?? "",
-    equipo: estado.perfil?.equipo ?? [],
-    zonasSensibles: estado.perfil?.zonasSensibles ?? [],
-    experiencia: estado.perfil?.experiencia,
-  };
-}
-
-/** Ids bloqueados por dolor (REQ-F6-05): un bloqueo sin un desbloqueo posterior. */
-function useBloqueados(db: ArgFitDb): string[] {
-  const filas = useLiveQuery(async () => {
-    const [bloqueos, confirmaciones] = await Promise.all([db.bloqueos.toArray(), db.confirmaciones.toArray()]);
-    const desbloqueos = desbloqueosDe(confirmaciones);
-    const ids = [...new Set(bloqueos.map((b) => b.ejercicioId))];
-    return ids.filter((id) => estadoEjercicio(id, bloqueos, desbloqueos) === "bloqueado");
-  }, [db]);
-  return filas ?? [];
-}
-
-/** Mientras carga, la lista vacía es siempre la misma: un `[]` nuevo por render invalidaría los `useMemo` de la lista. */
-const SIN_PROPIOS: readonly EjercicioPropio[] = [];
-
-function BibliotecaRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
-  const [, irA] = useLocation();
-  const propios = useLiveQuery(() => base.db.ejerciciosPropios.toArray(), [base.db]) ?? SIN_PROPIOS;
-  const bloqueados = useBloqueados(base.db);
+  // Quien ya terminó el inicio no baja su chunk (PAR-62). Si después el estado pide algo, `Inicio` se monta en ese mismo
+  // render y no se desmonta más (el cerrojo no vuelve a falso).
+  const pide = inicioPideAlgo(estado);
+  const cerrojo = useRef(pide);
+  if (pide) cerrojo.current = true;
+  if (!cerrojo.current) return <Suspense fallback={<Cargando />}>{children}</Suspense>;
   return (
-    <Biblioteca
-      perfil={perfilDeLista(estado)}
-      bloqueados={bloqueados}
-      propios={propios}
-      alCrearPropio={() => irA("/biblioteca/nuevo")}
-    />
+    <Suspense fallback={<Cargando />}>
+      <Inicio
+        estado={estado}
+        servicios={servicios}
+        conResumenInicial={conResumenAlAbrir}
+        alTerminar={() => irA("/", { replace: true })}
+      >
+        <Suspense fallback={<Cargando />}>{children}</Suspense>
+      </Inicio>
+    </Suspense>
   );
 }
 
@@ -189,32 +155,6 @@ function NuevoPropioRuta({ base, estado }: { base: Base; estado: EstadoInicio })
         await guardarPropio(base.db, base.generacion, propio);
         irA("/biblioteca");
       }}
-    />
-  );
-}
-
-function FichaRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
-  const { id = "" } = useParams<{ id: string }>();
-  const propios = useLiveQuery(() => base.db.ejerciciosPropios.toArray(), [base.db]);
-  const ajuste = useLiveQuery(async () => (await base.db.ajustesEjercicio.get(id)) ?? null, [base.db, id]);
-  const bloqueados = useBloqueados(base.db);
-  const ejercicio =
-    BIBLIOTECA.find((e) => e.id === id) ??
-    (() => {
-      const p = propios?.find((x) => x.id === id);
-      return p === undefined ? undefined : propioComoFicha(p);
-    })();
-  // Mientras la consulta del ajuste todavía trae el del ejercicio anterior, se espera (no se mezclan ids).
-  if (propios === undefined || ajuste === undefined || (ajuste !== null && ajuste.ejercicioId !== id)) return null;
-  if (ejercicio === undefined) return <NoEncontrada />;
-  return (
-    <Ficha
-      key={ejercicio.id}
-      ejercicio={ejercicio}
-      perfil={perfilDeLista(estado)}
-      bloqueados={bloqueados}
-      ajuste={{ actual: ajuste, alGuardar: (a) => guardarAjuste(base.db, base.generacion, a) }}
-      condiciones={estado.perfil?.condiciones ?? []}
     />
   );
 }
@@ -240,7 +180,11 @@ function Contenido({ base }: { base: Base }) {
       {/* Una sola vez para todas las pantallas: no se vuelve a calcular al cambiar de ruta (DES-D1-06). */}
       {completo && <AvisoDeProgreso base={base} />}
       <Switch>
-        <Route path="/terminos" component={Terminos} />
+        <Route path="/terminos">
+          <Suspense fallback={<Cargando />}>
+            <Terminos />
+          </Suspense>
+        </Route>
         <Route path="/mis-datos">
           <Suspense fallback={<Cargando />}>
             <MisDatosRuta base={base} />
