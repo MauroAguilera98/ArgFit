@@ -3593,6 +3593,22 @@ section[role="status"].mis-datos-exportado {
   box-shadow: var(--sombra);
 }
 
+/* Sin lugar abajo (DES-D4-18): se abre hacia arriba, con los mismos 4 px; con tope de alto, sus opciones se deslizan. */
+.menu-acciones.menu-arriba {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+/* Solo con tope de alto: así el menú común no recorta el recuadro de foco de sus opciones. */
+.menu-acciones.menu-con-tope {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.menu-acciones.menu-con-tope .menu-acciones-item:focus-visible {
+  outline-offset: -3px;
+}
+
 .menu-acciones-item {
   border-color: transparent;
   background: transparent;
