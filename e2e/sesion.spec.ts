@@ -1,9 +1,16 @@
-// REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04 · REQ-F5-22 · TST-F5-068 · TASK-F5-14 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07
-import { expect, test } from "@playwright/test";
+// REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04 · REQ-F5-22 · TST-F5-068 · TASK-F5-14 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F5-21 · TST-F5-078 · TST-F5-079 · TASK-F5-18
+import { expect, type Page, test } from "@playwright/test";
 import { BIBLIOTECA } from "../src/catalogo/biblioteca";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
 
 test.use({ viewport: { width: 360, height: 740 } });
+
+/** La sesión abre en el calentamiento y sin sus ejercicios a la vista (TST-F5-078): se saltea para llegar a la serie. */
+async function saltearCalentamiento(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { name: "Sesión de fuerza" })).toBeVisible();
+  const saltear = page.getByRole("button", { name: "Saltear el calentamiento" });
+  if ((await saltear.count()) > 0) await saltear.click();
+}
 
 test("TST-F5-021 TST-F6-029 recorrido completo: inicio, plan y sesión con una serie con dolor 7 que corta y bloquea el ejercicio y ofrece una alternativa sin carga alta lumbar", async ({
   page,
@@ -17,7 +24,7 @@ test("TST-F5-021 TST-F6-029 recorrido completo: inicio, plan y sesión con una s
   await expect(page.getByRole("button", { name: "Empezar", exact: true })).toHaveCount(0);
   expect(await leerFilas(page, "sesiones")).toHaveLength(0);
   await page.getByRole("button", { name: "0", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Sesión de fuerza" })).toBeVisible();
+  await saltearCalentamiento(page);
 
   // Una serie con dolor 7: 2 toques para marcarlo y 1 para confirmar. Con 7 o más se bloquea el ejercicio (PAR-35).
   await page
@@ -60,6 +67,7 @@ test("TST-F5-014 TST-F5-015 con una sesión real, dos pestañas: una registra y 
   await llegarAlPlan(page);
   // REQ-F5-26: sin zonas declaradas, el toque del plan abre la sesión.
   await page.getByRole("link", { name: "Empezar sesión" }).click();
+  await saltearCalentamiento(page);
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText(/^Serie 1: /)).toBeVisible();
 
@@ -86,6 +94,7 @@ test("TST-F5-068 el dolor va al lado de 'Hecha' y, con la escala abierta, los n�
   await llegarAlPlan(page);
   // REQ-F5-26: sin zonas declaradas, el toque del plan abre la sesión.
   await page.getByRole("link", { name: "Empezar sesión" }).click();
+  await saltearCalentamiento(page);
   const dolor = page.getByRole("button", { name: /^Marcar dolor/ }).first();
   const hecha = page.getByRole("button", { name: "Hecha" }).first();
   const [d, h] = [await dolor.boundingBox(), await hecha.boundingBox()];
@@ -106,6 +115,7 @@ test("TST-F5-076 TST-F5-075 el toque del plan vale una sola vez: recargar o volv
   await expect(page.getByRole("heading", { name: "Sesión de fuerza" })).toBeVisible();
   await expect(page).toHaveURL(/\/sesion$/);
   expect(await leerFilas(page, "sesiones")).toHaveLength(1);
+  await saltearCalentamiento(page);
   // El permiso ya no está en la entrada del historial.
   expect(await page.evaluate(() => history.state)).toBeNull();
 

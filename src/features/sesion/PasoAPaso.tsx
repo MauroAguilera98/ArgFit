@@ -1,8 +1,8 @@
-// REQ-F5-11 · REQ-F5-21 · TST-F5-049 · TST-F5-050 · TST-F5-053 · TST-F5-054 · TASK-F5-09 · TASK-F5-10 · DES-D4-25 · DES-D4-28 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52
+// REQ-F5-11 · REQ-F5-21 · TST-F5-049 · TST-F5-050 · TST-F5-053 · TST-F5-054 · TASK-F5-09 · TASK-F5-10 · DES-D4-25 · DES-D4-28 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TST-F5-078 · TST-F5-079 · TASK-F5-18
 // Un bloque de ejercicios de a uno (D86, D102): barra de avance, el ejercicio actual con su ilustración, sus pasos y su tiempo,
 // "Listo" (lo marca, se guarda en la sesión) y "Pasar" (sigue sin marcarlo, solo vale en esta pantalla). Si el bloque es
 // opcional (calentamiento, cierre de postura) se puede saltear entero. La lista completa queda plegada para corregir marcas.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { boton } from "../estilos";
 import { ListaMarcable, type PasoLista } from "./Movilidad";
 import { Referencia } from "./Referencia";
@@ -21,14 +21,37 @@ type Props = {
   alMarcar: (clave: string) => void;
   /** Bloque opcional: lleva la etiqueta y se puede saltear entero (D102). */
   opcional?: boolean;
+  /** Sin la lista plegada de ejercicios: la sesión de fuerza no muestra lo que viene (D128, TST-F5-078). */
+  sinLista?: boolean;
+  /** Se llama cuando el bloque pasa de tener un ejercicio pendiente a no tenerlo (hecho, pasado o salteado). */
+  alResolver?: () => void;
 };
 
-export function PasoAPaso({ titulo, pasos, marcas, soloLectura, alMarcar, opcional = false }: Props) {
+export function PasoAPaso({
+  titulo,
+  pasos,
+  marcas,
+  soloLectura,
+  alMarcar,
+  opcional = false,
+  sinLista = false,
+  alResolver,
+}: Props) {
   const [pasados, setPasados] = useState<string[]>([]);
   const resuelto = (p: PasoLista) => marcas.includes(p.clave) || pasados.includes(p.clave);
   const actual = pasos.find((p) => !resuelto(p));
   const resueltos = pasos.filter(resuelto).length;
   const nombreBloque = titulo.toLowerCase();
+  // Avisa solo en el paso de pendiente a resuelto, no al montar un bloque que ya llega resuelto; "Listo" cuenta cuando
+  // la marca llega por `marcas`, no en el toque.
+  const pendiente = actual !== undefined;
+  const habiaPendiente = useRef(pendiente);
+  const aviso = useRef(alResolver);
+  aviso.current = alResolver;
+  useEffect(() => {
+    if (habiaPendiente.current && !pendiente) aviso.current?.();
+    habiaPendiente.current = pendiente;
+  }, [pendiente]);
 
   return (
     <section aria-label={titulo} className="paso-bloque">
@@ -98,19 +121,21 @@ export function PasoAPaso({ titulo, pasos, marcas, soloLectura, alMarcar, opcion
             : `Resolviste ${conArticulo(titulo)}.`}
         </p>
       )}
-      <details>
-        {/* DES-D4-35: dice de qué bloque es, para no repetir el "Ver todos los ejercicios" de la fuerza. */}
-        <summary className="desplegable">
-          {`Ver los ejercicios de ${conArticulo(titulo)}`.replace("de el ", "del ")}
-        </summary>
-        <ListaMarcable
-          titulo={`Lista de ${nombreBloque}`}
-          pasos={pasos}
-          marcas={marcas}
-          soloLectura={soloLectura}
-          alMarcar={alMarcar}
-        />
-      </details>
+      {!sinLista && (
+        <details>
+          {/* DES-D4-35: dice de qué bloque es, para no repetir el "Ver todos los ejercicios" de la fuerza. */}
+          <summary className="desplegable">
+            {`Ver los ejercicios de ${conArticulo(titulo)}`.replace("de el ", "del ")}
+          </summary>
+          <ListaMarcable
+            titulo={`Lista de ${nombreBloque}`}
+            pasos={pasos}
+            marcas={marcas}
+            soloLectura={soloLectura}
+            alMarcar={alMarcar}
+          />
+        </details>
+      )}
     </section>
   );
 }

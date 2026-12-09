@@ -1,4 +1,4 @@
-// REQ-F5-15 · REQ-F5-03 · REQ-F4-16 · TST-F5-031 · TST-F5-032 · TASK-F5-03 · TASK-F4-06 · REQ-F5-26 · TST-F5-075 · TASK-F5-17
+// REQ-F5-15 · REQ-F5-03 · REQ-F4-16 · TST-F5-031 · TST-F5-032 · TASK-F5-03 · TASK-F4-06 · REQ-F5-26 · TST-F5-075 · TASK-F5-17 · REQ-F5-21 · TST-F5-078 · TASK-F5-18
 import { expect, type Page, test } from "@playwright/test";
 import { generarAnio, llegarAlPlan, sembrar } from "./datos-generados";
 
@@ -56,6 +56,8 @@ test("TST-F5-031 TST-F5-032 con 200 sesiones y 5.000 series la sesión de hoy ab
     }
     await esperarToque(page);
     await enlace.click();
+    // La sesión abre en el calentamiento (TST-F5-078): la primera serie está un toque después, al saltearlo.
+    await page.getByRole("button", { name: "Saltear el calentamiento" }).click();
     await expect(carga).toBeVisible();
     tiempos.push(Math.round(await msDesdeElToque(page)));
     expect(await carga.inputValue()).not.toBe("");

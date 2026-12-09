@@ -1,4 +1,4 @@
-// REQ-F4-04 · REQ-F4-05 · REQ-F4-11 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-026 · TST-F4-035 · TST-F3-014 · TASK-F4-02 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16 · TASK-D1-06
+// REQ-F4-04 · REQ-F4-05 · REQ-F4-11 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-026 · TST-F4-035 · TST-F3-014 · TASK-F4-02 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16 · TASK-D1-06 · TST-F4-132 · TST-F4-133 · TST-F4-134 · TST-F5-080 · TASK-F4-29
 // Calentamiento por zonas débiles, cierre de postura y sesiones o bloque de movilidad (DES-F4-04, DES-F4-03). Funciones
 // puras. Todo pasa por el mismo filtro que los ejercicios de fuerza (`proponible`): zonas declaradas, bloqueos, equipo
 // y nivel. Segundos enteros.
@@ -25,6 +25,8 @@ export const SEG_BLOQUE = 80;
 /** Postura por debajo de este puntaje pide cierre (REQ-F4-05). */
 export const POSTURA_BAJA = 60;
 export const AVISO_SIN_TEST = "Calentamiento general: falta el test de movilidad.";
+/** Aviso sin test cuando el calentamiento sale de los ejercicios de la sesión (DES-F4-04, D128). */
+export const AVISO_SESION_SIN_TEST = "Falta el test de movilidad: el calentamiento sale de los ejercicios de hoy.";
 
 export type PasoMovilidad = { ejercicioId: string; segundos: number };
 
@@ -97,6 +99,66 @@ export function ejerciciosParaCalentar(
     .map((x) => x.e);
 }
 
+/**
+ * Zonas de movilidad que trabaja cada patrón de fuerza (D128, DES-F4-04). Los demás patrones (core, acondicionamiento y
+ * cualquier otro) no aportan zonas.
+ * [SUPUESTO] tabla propia (REQ-F4-04): la confirman Mauro y la revisión profesional.
+ */
+export const ZONAS_DE_PATRON: Readonly<Record<string, readonly string[]>> = {
+  empuje: ["hombros", "toracica"],
+  tirón: ["hombros", "toracica"],
+  piernas: ["cadera", "tobillos"],
+  "bisagra de cadera": ["isquiotibiales", "cadera"],
+};
+
+/** Las zonas de un patrón; un patrón que no está en la tabla (también uno raro de un dato importado) no aporta nada. */
+const zonasDePatron = (patron: string): readonly string[] =>
+  Object.hasOwn(ZONAS_DE_PATRON, patron) ? (ZONAS_DE_PATRON[patron] ?? []) : [];
+
+/**
+ * Los patrones de los ejercicios de fuerza de la sesión, en orden, resueltos con las fichas (biblioteca y propios). Un id
+ * que no está en las fichas (un ejercicio retirado) o que no es de fuerza no aporta patrón.
+ */
+export function patronesDeLaSesion(
+  ids: readonly string[],
+  fichas: readonly Pick<EjercicioBase, "id" | "patron" | "tipo">[],
+): string[] {
+  const patrones: string[] = [];
+  for (const id of ids) {
+    const f = fichas.find((x) => x.id === id);
+    if (f !== undefined && f.tipo === "fuerza") patrones.push(f.patron);
+  }
+  return patrones;
+}
+
+/**
+ * Zonas de la sesión (D128, DES-F4-04): las que nombran los patrones de sus ejercicios de fuerza. Puntos de una zona = cuántos
+ * ejercicios la nombran. Primero las zonas débiles vigentes que tengan puntos (en su orden); después por puntos de mayor a
+ * menor y, a igualdad, el orden de `ZONAS_MOVILIDAD`. `null` si ninguna zona tiene puntos (vale la regla anterior).
+ */
+export function zonasDeLaSesion(patrones: readonly string[], debiles: readonly string[] | null): string[] | null {
+  const puntos = new Map<string, number>();
+  for (const p of patrones) for (const z of zonasDePatron(p)) puntos.set(z, (puntos.get(z) ?? 0) + 1);
+  if (puntos.size === 0) return null;
+  const primero = [...new Set((debiles ?? []).filter((z) => puntos.has(z)))];
+  const lugar = (z: string) => (ZONAS_MOVILIDAD as readonly string[]).indexOf(z);
+  const resto = [...puntos.keys()]
+    .filter((z) => !primero.includes(z))
+    .sort((a, b) => (puntos.get(b) ?? 0) - (puntos.get(a) ?? 0) || lugar(a) - lugar(b));
+  return [...primero, ...resto];
+}
+
+/**
+ * Cuántos ejercicios de cada zona de la sesión lleva el calentamiento (DES-F4-04): con 1 o 2 zonas, 2 por zona; con 3, 2 de
+ * la primera y 1 de las otras dos; con 4 o más, 1 de cada una de las primeras 4.
+ * [SUPUESTO] el reparto lo confirman Mauro y la revisión profesional (D128).
+ */
+function repartoDeZonas(cantidad: number): number[] {
+  if (cantidad <= 2) return Array.from({ length: cantidad }, () => 2);
+  if (cantidad === 3) return [2, 1, 1];
+  return [1, 1, 1, 1];
+}
+
 const suma = (pasos: readonly PasoMovilidad[]) => pasos.reduce((a, p) => a + p.segundos, 0);
 
 export type Calentamiento = {
@@ -111,15 +173,19 @@ export type Calentamiento = {
 /**
  * Calentamiento de 5 minutos (REQ-F4-04): 4 ejercicios dinámicos de 75 s, 2 por cada zona débil. Sin test de movilidad: 1 por zona
  * de hombros, columna torácica, cadera y tobillos, con el aviso de que falta el test. `zonasFijas` (las que la persona
- * aceptó, REQ-F3-08) manda sobre las del último test.
+ * aceptó, REQ-F3-08) manda sobre las del último test. Con `zonasSesion` (D128, `zonasDeLaSesion`) sale de las zonas que
+ * trabajan los ejercicios de la sesión; sin ellas, como antes.
  */
 export function armarCalentamiento(
   perfil: PerfilPlan,
   tests: readonly TestFisico[],
   bloqueados: readonly string[],
   zonasFijas: readonly string[] | null = null,
+  zonasSesion: readonly string[] | null = null,
 ): Calentamiento {
   const debiles = zonasFijas ?? zonasDebiles(tests);
+  if (zonasSesion !== null && zonasSesion.length > 0)
+    return calentamientoDeLaSesion(perfil, bloqueados, debiles, zonasSesion);
   const general = debiles === null;
   const zonas = general ? [...ZONAS_GENERALES] : [...debiles];
   const porZona = general ? 1 : 2;
@@ -148,6 +214,48 @@ export function armarCalentamiento(
     general,
     duracionSeg: suma(pasos),
     aviso: general ? AVISO_SIN_TEST : null,
+  };
+}
+
+/**
+ * Calentamiento con las zonas de la sesión (D128): 4 ejercicios de 75 s repartidos según `repartoDeZonas`. Si una zona no
+ * tiene candidatos (zonas declaradas, bloqueos, equipo, nivel), se completa primero con las zonas de la sesión, en su orden,
+ * y después con el resto de las zonas, como el calentamiento de siempre. Todo sale de `ejerciciosParaCalentar`, que filtra
+ * con `proponible`. Sin test de movilidad lo avisa.
+ */
+function calentamientoDeLaSesion(
+  perfil: PerfilPlan,
+  bloqueados: readonly string[],
+  debiles: readonly string[] | null,
+  zonasSesion: readonly string[],
+): Calentamiento {
+  const cupos = repartoDeZonas(zonasSesion.length);
+  const zonas = zonasSesion.slice(0, cupos.length);
+  const pasos: PasoMovilidad[] = [];
+  const usados = new Set<string>();
+  const agregar = (zona: string, cuantos: number) => {
+    let puestos = 0;
+    for (const e of ejerciciosParaCalentar(zona, perfil, bloqueados)) {
+      if (puestos >= cuantos || pasos.length >= 4) break;
+      if (usados.has(e.id)) continue;
+      usados.add(e.id);
+      pasos.push({ ejercicioId: e.id, segundos: SEG_CALENTAMIENTO });
+      puestos++;
+    }
+  };
+  zonas.forEach((z, i) => {
+    agregar(z, cupos[i] ?? 0);
+  });
+  for (const z of [...zonasSesion, ...ZONAS_MOVILIDAD]) {
+    if (pasos.length >= 4) break;
+    agregar(z, 4);
+  }
+  return {
+    ejercicios: pasos,
+    zonas,
+    general: false,
+    duracionSeg: suma(pasos),
+    aviso: debiles === null ? AVISO_SESION_SIN_TEST : null,
   };
 }
 
@@ -184,7 +292,8 @@ export const ZONAS_VUELTA_CALMA = ["isquiotibiales", "cadera", "hombros", "torac
 
 /**
  * Vuelta a la calma (REQ-F5-25, DES-F4-04): estiramientos de movilidad que no son de los dinámicos del calentamiento, uno
- * por zona, empezando por las 2 zonas débiles del último test (o las de la lista si no hay test). Sin repetir lo que ya
+ * por zona, empezando por las zonas de la sesión (`zonasSesion`, D128), después las 2 zonas débiles del último test y
+ * después las de la lista. Sin repetir lo que ya
  * hace el calentamiento o el cierre (`excluir`). Mismo filtro que todo lo demás (`proponible`). Vacío si no hay candidatos.
  */
 export function vueltaALaCalma(
@@ -192,8 +301,10 @@ export function vueltaALaCalma(
   tests: readonly TestFisico[],
   bloqueados: readonly string[],
   excluir: readonly string[] = [],
+  zonasSesion: readonly string[] | null = null,
 ): PasoMovilidad[] {
-  const zonas = [...new Set([...(zonasDebiles(tests) ?? []), ...ZONAS_VUELTA_CALMA])];
+  // D128: primero las zonas de la sesión (en su orden), después las débiles y después la lista fija.
+  const zonas = [...new Set([...(zonasSesion ?? []), ...(zonasDebiles(tests) ?? []), ...ZONAS_VUELTA_CALMA])];
   const dinamicos = new Set(Object.values(DINAMICOS_DE_ZONA).flat());
   const usados = new Set(excluir);
   const pasos: PasoMovilidad[] = [];
