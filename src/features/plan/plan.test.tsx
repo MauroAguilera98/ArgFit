@@ -2,7 +2,7 @@
 // REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50 · TASK-D4-51 · TASK-D4-53
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
-// REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-16 · TST-F4-078 · TST-F4-079 · TASK-F4-06
+// REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F2-14 · REQ-F4-16 · TST-F4-078 · TST-F4-079 · TASK-F4-06
 // REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · REQ-F4-14 · REQ-F4-15 · REQ-F6-05 · TST-F4-007 · TST-F4-008 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · TST-F4-044 · TASK-F4-02 · TASK-F4-03 · TASK-F4-05 · TASK-F4-06 · REQ-F4-12 · REQ-F4-13 · REQ-F4-24 · TST-F4-078 · TST-F4-092 · TASK-F4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-074 · TST-F4-075 · TST-F4-076 · TST-F4-077 · TASK-F4-12
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -842,11 +842,20 @@ describe("la sesión terminada se pliega (REQ-F4-16)", () => {
 });
 
 describe("marca de nivel en la alternativa sugerida (REQ-F2-03, D76)", () => {
-  // Biblioteca real: con la cadera declarada y la prensa, la sentadilla a cajón y otra alternativa bloqueadas por dolor,
-  // la alternativa de la sentadilla trasera con barra es el peso muerto rumano con mancuernas, de nivel intermedio.
-  const bloqueados = ["EJ-020", "EJ-006", "EJ-014"];
+  // Biblioteca real: en casa con barra de dominadas y el hombro declarado, la alternativa de las dominadas con lastre
+  // (carga alta para hombro) es la de su mismo patrón y músculo que queda disponible: las dominadas, de nivel intermedio
+  // (TASK-F2-14: la alternativa siempre es del mismo patrón). Sin bloqueos.
   const conNivel = (experiencia: "principiante" | "intermedio") =>
-    datos({ ids: ["EJ-001"], bloqueados, perfil: { ...perfilBase, experiencia, zonasSensibles: ["cadera"] } });
+    datos({
+      ids: ["EJ-045"],
+      perfil: {
+        ...perfilBase,
+        lugar: "casa",
+        equipo: ["barra de dominadas"],
+        experiencia,
+        zonasSensibles: ["hombro"],
+      },
+    });
   const filaSugerida = () => {
     const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
     const fila = within(hoy)
@@ -857,17 +866,19 @@ describe("marca de nivel en la alternativa sugerida (REQ-F2-03, D76)", () => {
   };
 
   it("TST-F2-028 una principiante ve la alternativa intermedia en su plan, con la marca 'Intermedio' amarilla", () => {
-    expect(ejercicioPorId("EJ-017")?.nivel).toBe("intermedio");
+    expect(ejercicioPorId("EJ-044")?.nivel).toBe("intermedio");
     verPlan(conNivel("principiante"));
     const fila = filaSugerida();
-    expect(fila).toHaveTextContent(nombreDe("EJ-017") ?? "?");
+    // Con el punto: "Dominadas" sola también está en el nombre del ejercicio marcado.
+    expect(fila).toHaveTextContent(`Alternativa sugerida: ${nombreDe("EJ-044") ?? "?"}.`);
     expect(within(fila).getByText("Intermedio")).toHaveClass("marca-nivel", "marca-nivel-amarillo");
   });
 
   it("TST-F2-029 una intermedia ve la misma alternativa en su plan, sin ninguna marca de nivel", () => {
     verPlan(conNivel("intermedio"));
     const fila = filaSugerida();
-    expect(fila).toHaveTextContent(nombreDe("EJ-017") ?? "?");
+    // Con el punto: "Dominadas" sola también está en el nombre del ejercicio marcado.
+    expect(fila).toHaveTextContent(`Alternativa sugerida: ${nombreDe("EJ-044") ?? "?"}.`);
     expect(fila.querySelector(".marca-nivel")).toBeNull();
   });
 });

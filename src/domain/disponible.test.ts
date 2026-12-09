@@ -1,4 +1,4 @@
-// REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · TASK-D1-06
+// REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TASK-F2-14
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
 import { alternativaPara, disponible, EN_MULTIUSO, marcaDeNivel, remoInvertidoSinBarra } from "./disponible";
@@ -161,4 +161,137 @@ describe("marcaDeNivel (DES-F2-02, D76)", () => {
       tono: "amarillo",
     });
   });
+});
+
+describe("la alternativa sale de las zonas declaradas y del mismo patrón (REQ-F2-03, TASK-F2-14)", () => {
+  const gimnasio: P = { lugar: "gimnasio", equipo: [] };
+  // Oráculo simulado contra el catálogo: gimnasio y una sola zona declarada.
+  const ORACULO: readonly [string, string, string][] = [
+    ["EJ-002", "rodilla", "EJ-006"],
+    ["EJ-002", "codo", "EJ-003"],
+    ["EJ-001", "rodilla", "EJ-006"],
+    ["EJ-001", "cervical", "EJ-003"],
+    ["EJ-034", "cervical", "EJ-035"],
+    ["EJ-034", "lumbar", "EJ-035"],
+    ["EJ-039", "lumbar", "EJ-040"],
+    ["EJ-045", "hombro", "EJ-048"],
+    ["EJ-051", "cervical", "EJ-047"],
+    ["EJ-052", "codo", "EJ-054"],
+    ["EJ-055", "codo", "EJ-056"],
+    ["EJ-032", "codo", "EJ-026"],
+    ["EJ-032", "hombro", "EJ-026"],
+    ["EJ-007", "rodilla", "EJ-006"],
+    ["EJ-009", "tobillo", "EJ-006"],
+    ["EJ-015", "lumbar", "EJ-018"],
+    ["EJ-165", "codo", "EJ-027"],
+  ];
+
+  it("TST-F2-044 gimnasio + rodilla: la sentadilla frontal da la prensa de piernas (piernas), no la extensión de tríceps en polea", () => {
+    const frontal = ej("EJ-002");
+    // La rodilla es la última zona de `cargaAltaPara`: la lista del codo (que empieza por EJ-056) no se mira.
+    expect(frontal.cargaAltaPara.indexOf("rodilla")).toBe(frontal.cargaAltaPara.length - 1);
+    expect(frontal.alternativas.codo?.[0]).toBe("EJ-056");
+    const alt = alternativaPara(frontal, ["rodilla"], gimnasio, []);
+    expect(alt?.id).toBe("EJ-006");
+    expect(alt?.patron).toBe("piernas");
+    expect(alt?.id).not.toBe("EJ-056");
+  });
+
+  it("TST-F2-044 con una sola zona declarada, cada caso del oráculo da su alternativa, del mismo patrón y sin carga alta para la zona", () => {
+    for (const [id, zona, esperado] of ORACULO) {
+      const e = ej(id);
+      const alt = alternativaPara(e, [zona], gimnasio, []);
+      expect(alt?.id, `${id} ${zona}`).toBe(esperado);
+      expect(alt?.patron, `${id} ${zona}`).toBe(e.patron);
+      expect(alt?.cargaAltaPara ?? [], `${id} ${zona}`).not.toContain(zona);
+    }
+  });
+
+  it("TST-F2-044 con dos zonas declaradas se miran sus listas en el orden de cargaAltaPara y gana la primera del mismo patrón y músculo", () => {
+    // EJ-002 carga codo, muñeca, cadera y rodilla: con codo y rodilla, primero la lista del codo; EJ-056, EJ-054 y EJ-026
+    // son de otro patrón, EJ-003 (goblet) es de piernas, trabaja el cuádriceps y no carga ni el codo ni la rodilla.
+    const alt = alternativaPara(ej("EJ-002"), ["rodilla", "codo"], gimnasio, []);
+    expect(alt?.id).toBe("EJ-003");
+    expect(alt?.patron).toBe("piernas");
+    for (const z of ["codo", "rodilla"]) expect(alt?.cargaAltaPara ?? []).not.toContain(z);
+    // Si la goblet está bloqueada, sigue la lista del codo antes de pasar a la de la rodilla.
+    const sinGoblet = alternativaPara(ej("EJ-002"), ["rodilla", "codo"], gimnasio, ["EJ-003"]);
+    expect(sinGoblet?.patron).toBe("piernas");
+    expect(sinGoblet?.id).not.toBe("EJ-003");
+    expect(ej("EJ-002").alternativas.codo).toContain(sinGoblet?.id);
+  });
+
+  it("TST-F2-044 la zona del dolor va primero, aunque no sea la primera de cargaAltaPara", () => {
+    // Sin zonas declaradas y dolor en la rodilla: la lista de la rodilla, no la del codo.
+    const alt = alternativaPara(ej("EJ-002"), [], gimnasio, [], "rodilla");
+    expect(alt?.id).toBe("EJ-006");
+    // Con codo declarado y dolor en la rodilla: primero la lista de la rodilla (EJ-006 no carga ninguna de las dos).
+    const ambas = alternativaPara(ej("EJ-002"), ["codo"], gimnasio, [], "rodilla");
+    expect(ambas?.id).toBe("EJ-006");
+  });
+
+  it("TST-F2-045 sin candidata del mismo patrón devuelve null y nunca uno de otro patrón (biblioteca chica)", () => {
+    const base = ej("EJ-002");
+    const chica: EjercicioBase[] = [
+      base,
+      { ...ej("EJ-056") },
+      { ...ej("EJ-018") },
+      // Del mismo patrón, pero de carga alta para la rodilla: no es candidata.
+      { ...ej("EJ-006"), id: "EJ-X1", cargaAltaPara: ["rodilla"] },
+    ];
+    expect(alternativaPara(base, ["rodilla"], gimnasio, [], null, chica)).toBeNull();
+    // Con una de piernas libre, esa (aunque no esté en ninguna lista).
+    const conUna = [...chica, { ...ej("EJ-006"), id: "EJ-X2", cargaAltaPara: [] }];
+    expect(alternativaPara(base, ["rodilla"], gimnasio, [], null, conUna)?.id).toBe("EJ-X2");
+    // Con la única de piernas bloqueada, otra vez null.
+    expect(alternativaPara(base, ["rodilla"], gimnasio, ["EJ-X2"], null, conUna)).toBeNull();
+  });
+
+  it("TST-F2-045 la bicicleta fija (única de su patrón) con cualquier dolor no tiene alternativa", () => {
+    const bici = ej("EJ-063");
+    expect(BIBLIOTECA.filter((e) => e.patron === bici.patron).map((e) => e.id)).toEqual(["EJ-063"]);
+    for (const dolor of ["lumbar", "cervical", "hombro", "codo", "muñeca", "cadera", "rodilla", "tobillo"]) {
+      expect(alternativaPara(bici, [], gimnasio, [], dolor), dolor).toBeNull();
+    }
+  });
+
+  it("TST-F2-045 en casa sin equipo un tirón no tiene alternativa: no hay tirón disponible y no se ofrece otro patrón", () => {
+    const sinEquipo: P = { lugar: "casa", equipo: [] };
+    for (const e of BIBLIOTECA.filter((x) => x.patron === "tirón" && x.cargaAltaPara.length > 0)) {
+      expect(alternativaPara(e, e.cargaAltaPara, sinEquipo, []), e.id).toBeNull();
+    }
+  });
+
+  it("TST-F2-046 en cada lugar y equipo, combinación de zonas y zona de dolor, toda alternativa es del mismo patrón, otra y sin carga alta para las zonas a evitar", () => {
+    const ZONAS = ["lumbar", "cervical", "hombro", "codo", "muñeca", "cadera", "rodilla", "tobillo"];
+    const EQUIPOS = ["mancuernas", "bandas", "barra de dominadas"];
+    const perfiles: P[] = [gimnasio];
+    for (let m = 0; m < 1 << EQUIPOS.length; m++) {
+      perfiles.push({ lugar: "casa", equipo: EQUIPOS.filter((_, i) => (m >> i) & 1) });
+    }
+    let nulas = 0;
+    let ofrecidas = 0;
+    for (const e of BIBLIOTECA.filter((x) => x.tipo === "fuerza")) {
+      for (const p of perfiles) {
+        for (let m = 0; m < 1 << ZONAS.length; m++) {
+          const zonas = ZONAS.filter((_, i) => (m >> i) & 1);
+          for (const dolor of [null, ...ZONAS]) {
+            const evitar = dolor === null ? zonas : [...new Set([...zonas, dolor])];
+            const alt = alternativaPara(e, zonas, p, [], dolor);
+            if (alt === null) {
+              nulas++;
+              continue;
+            }
+            ofrecidas++;
+            if (alt.patron !== e.patron || alt.id === e.id || alt.cargaAltaPara.some((z) => evitar.includes(z))) {
+              throw new Error(`${e.id} → ${alt.id} ${p.lugar} ${p.equipo.join("+")} ${zonas.join("+")} dolor ${dolor}`);
+            }
+            if (!disponible(alt, p)) throw new Error(`${alt.id} no disponible en ${p.lugar} ${p.equipo.join("+")}`);
+          }
+        }
+      }
+    }
+    // El recorrido no es vacío: la mayoría de los casos ofrece una alternativa.
+    expect(ofrecidas).toBeGreaterThan(nulas);
+  }, 120_000); // ~83 ejercicios × 9 perfiles × 256 combinaciones × 9 dolores
 });

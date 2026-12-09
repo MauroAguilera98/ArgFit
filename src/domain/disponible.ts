@@ -1,8 +1,8 @@
-// REQ-F2-02 · REQ-F2-03 · REQ-F6-04 · TST-F2-003 · TST-F2-004 · TST-F2-005 · TST-F2-006 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · REQ-F1-17 · TST-F1-061 · TASK-F1-08 · TASK-D1-06
+// REQ-F2-02 · REQ-F2-03 · REQ-F6-04 · TST-F2-003 · TST-F2-004 · TST-F2-005 · TST-F2-006 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · REQ-F1-17 · TST-F1-061 · TASK-F1-08 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TASK-F2-14
 // `disponible` y `alternativaPara` (DES-F2-02). Funciones puras: el mismo filtro lo usan el armador, las alternativas y
 // las recomendaciones.
 import { ALTERNATIVAS_PAR43, BIBLIOTECA } from "../catalogo/biblioteca";
-import { proponibles, zonasDe } from "./progresion/zonas";
+import { elegirAlternativa, proponibles, zonasDe } from "./progresion/zonas";
 import type { Ejercicio, EjercicioBase, NivelEjercicio, Perfil } from "./tipos";
 
 export type PerfilDisponible = Pick<Perfil, "lugar" | "equipo">;
@@ -54,12 +54,16 @@ export function disponiblesPara<T extends Pick<Ejercicio, "id" | "lugar" | "equi
 }
 
 /**
- * Alternativa a un ejercicio: de `alternativas[zona]` (primero la zona del dolor, después las del propio ejercicio) la
- * primera disponible (si el ejercicio no trae lista para la zona del dolor, la de PAR-43), sin carga alta para ninguna zona a evitar (las declaradas más la del dolor) y no bloqueada; si
- * ninguna, la primera del mismo patrón con las mismas condiciones, en el orden de la biblioteca; si ninguna, `null`.
+ * Alternativa a un ejercicio (REQ-F2-03, DES-F2-02). Zonas a evitar: las declaradas más la del dolor recién reportado.
+ * Candidatas: las disponibles con el lugar y el equipo, sin carga alta para ninguna zona a evitar, no bloqueadas,
+ * distintas del ejercicio y del mismo patrón. Se miran las listas de la zona del dolor (si el ejercicio no trae lista
+ * para ella, la de PAR-43) y después las de las zonas a evitar que el ejercicio carga, en el orden de su `cargaAltaPara`;
+ * las de las zonas que la persona no declaró no se miran. Gana la primera de esas listas que comparte el músculo
+ * principal; si no, la primera de esas listas; si no, la primera de la biblioteca que comparte el músculo principal; si no,
+ * la primera de la biblioteca; si no, `null`. Nunca otro patrón (`elegirAlternativa`).
  */
 export function alternativaPara(
-  ejercicio: Pick<Ejercicio, "id" | "patron" | "alternativas" | "cargaAltaPara">,
+  ejercicio: Pick<Ejercicio, "id" | "patron" | "alternativas" | "cargaAltaPara"> & { musculos?: readonly string[] },
   zonas: readonly string[],
   perfil: PerfilDisponible,
   bloqueados: readonly string[],
@@ -69,26 +73,8 @@ export function alternativaPara(
   // Una zona de dolor guardada antes de D113 ("codo y muñeca") cuenta para las dos zonas (REQ-F1-17, `zonasDe`).
   const delDolor = zonaDolor === undefined || zonaDolor === null ? [] : zonasDe(zonaDolor);
   const evitar = [...new Set([...zonas, ...delDolor])];
-  const ordenZonas = [
-    ...delDolor,
-    ...ejercicio.cargaAltaPara.filter((z) => !delDolor.includes(z)),
-    ...Object.keys(ejercicio.alternativas).filter((z) => !delDolor.includes(z) && !ejercicio.cargaAltaPara.includes(z)),
-  ];
-  const posibles = proponibles(
-    disponiblesPara(biblioteca, perfil).filter((e) => e.id !== ejercicio.id),
-    evitar,
-    bloqueados,
-  );
-  const porId = new Map(posibles.map((e) => [e.id, e]));
-  for (const z of ordenZonas) {
-    // Una zona del dolor que el ejercicio no declara usa la lista de PAR-43 de esa zona.
-    const lista = ejercicio.alternativas[z] ?? (delDolor.includes(z) ? ALTERNATIVAS_PAR43[z] : undefined) ?? [];
-    for (const id of lista) {
-      const e = porId.get(id);
-      if (e !== undefined) return e;
-    }
-  }
-  return posibles.find((e) => e.patron === ejercicio.patron) ?? null;
+  const posibles = proponibles(disponiblesPara(biblioteca, perfil), evitar, bloqueados);
+  return elegirAlternativa(ejercicio, { dolor: delDolor, evitar }, posibles, ALTERNATIVAS_PAR43);
 }
 
 export type MarcaDeNivel = { texto: "Intermedio" | "Avanzado"; tono: "amarillo" | "rojo" };

@@ -1,6 +1,6 @@
 // REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
-// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
+// REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · TASK-F2-14 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -1153,16 +1153,23 @@ describe("acciones con íconos, partes del cuerpo y avisos (REQ-F4-06, REQ-F4-21
 
 describe("marca de nivel en el creador (REQ-F2-03, D76)", () => {
   it("TST-F2-028 una principiante ve la alternativa sugerida intermedia con la marca 'Intermedio' amarilla", () => {
-    // Biblioteca real: cadera declarada y tres alternativas bloqueadas por dolor; queda el peso muerto rumano con
-    // mancuernas (intermedio) como alternativa de la sentadilla trasera con barra.
+    // Biblioteca real: en casa con barra de dominadas y el hombro declarado, la alternativa de las dominadas con lastre
+    // es la de su mismo patrón (TASK-F2-14): las dominadas, de nivel intermedio. Sin bloqueos.
+    expect(BIBLIOTECA.find((e) => e.id === "EJ-044")?.nivel).toBe("intermedio");
     render(
       <Router hook={memoryLocation({ path: "/plan/rutina" }).hook}>
         <RutinaPropia
-          perfil={{ ...perfil, experiencia: "principiante", zonasSensibles: ["cadera"] }}
-          bloqueados={["EJ-020", "EJ-006", "EJ-014"]}
+          perfil={{
+            ...perfil,
+            lugar: "casa",
+            equipo: ["barra de dominadas"],
+            experiencia: "principiante",
+            zonasSensibles: ["hombro"],
+          }}
+          bloqueados={[]}
           confirmaciones={[]}
           propios={[]}
-          inicial={{ nombre: "Mi rutina", dias: [dia("A", ["EJ-001"])] }}
+          inicial={{ nombre: "Mi rutina", dias: [dia("A", ["EJ-045"])] }}
           alGuardar={vi.fn()}
           alDesbloquear={vi.fn()}
         />
@@ -1170,6 +1177,9 @@ describe("marca de nivel en el creador (REQ-F2-03, D76)", () => {
     );
     const nota = screen.getAllByRole("note").find((n) => /Alternativa sugerida/.test(n.textContent ?? ""));
     if (nota === undefined) throw new Error("falta la alternativa sugerida");
+    expect(nota).toHaveTextContent(
+      `Alternativa sugerida: ${BIBLIOTECA.find((e) => e.id === "EJ-044")?.nombre ?? "?"}.`,
+    );
     expect(within(nota).getByText("Intermedio")).toHaveClass("marca-nivel", "marca-nivel-amarillo");
   });
 });

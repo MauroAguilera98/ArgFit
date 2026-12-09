@@ -1,13 +1,14 @@
-// REQ-F6-04 · REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06 · REQ-F1-17 · TST-F1-061 · TASK-F1-08
+// REQ-F6-04 · REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06 · REQ-F1-17 · TST-F1-061 · TASK-F1-08 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TASK-F2-14
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA as CATALOGO } from "../../catalogo/biblioteca";
-import { alternativaPara } from "../disponible";
+import { alternativaPara, disponiblesPara } from "../disponible";
 import { diaLogico } from "../tiempo";
 import type { Aptitud, Confirmacion, ContextoCarga, EjercicioCarga, Serie, Sesion } from "../tipos";
 import { sugerirCarga } from "./sugerirCarga";
 import {
   cargaAltaPara,
   type EjercicioDeFicha,
+  elegirAlternativa,
   esModoEstricto,
   marcarCargaAlta,
   modoPrudenteActivo,
@@ -23,24 +24,44 @@ const DIA_MS = 86_400_000;
 const ZONAS = ["lumbar", "cervical", "hombro", "codo-muneca", "cadera", "rodilla", "tobillo"] as const;
 
 // Biblioteca mínima armada con las listas de PAR-43 (el catálogo real llega con F2): id, zonas de carga alta y alternativas.
-const ficha = (id: string, cargaAltaPara: string[], alternativas: Record<string, string[]> = {}): EjercicioDeFicha => ({
+// Patrón y músculos como los del catálogo real (TASK-F2-14: la alternativa siempre es del mismo patrón): peso muerto,
+// buenos días y hip thrust son bisagra de cadera; las sentadillas, la prensa y la goblet, piernas.
+const ficha = (
+  id: string,
+  cargaAltaPara: string[],
+  alternativas: Record<string, string[]> = {},
+  patron?: string,
+  musculos?: string[],
+): EjercicioDeFicha => ({
   id,
   cargaAltaPara,
   alternativas,
+  ...(patron === undefined ? {} : { patron }),
+  ...(musculos === undefined ? {} : { musculos }),
 });
+const BISAGRA = "bisagra de cadera";
 const BIBLIOTECA: EjercicioDeFicha[] = [
-  ficha("peso-muerto", ["lumbar"], { lumbar: ["hip-thrust", "prensa"] }),
-  ficha("buenos-dias", ["lumbar"], { lumbar: ["hip-thrust"] }),
-  ficha("sentadilla-trasera", ["lumbar", "cervical"], { lumbar: ["goblet"], cervical: ["goblet", "prensa"] }),
-  ficha("remo-barra", ["lumbar"], { lumbar: ["remo-apoyo"] }),
-  ficha("press-militar-barra", ["lumbar", "cervical", "hombro"], { lumbar: ["press-sentado"] }),
-  ficha("sentadilla-profunda", ["cadera", "rodilla"], { cadera: ["prensa"] }),
-  ficha("hip-thrust", []),
-  ficha("prensa", []),
-  ficha("goblet", []),
-  ficha("remo-apoyo", []),
-  ficha("press-sentado", []),
-  ficha("cobra-activa", ["lumbar"]),
+  ficha("peso-muerto", ["lumbar"], { lumbar: ["hip-thrust", "prensa"] }, BISAGRA, ["glúteos", "isquiotibiales"]),
+  ficha("buenos-dias", ["lumbar"], { lumbar: ["hip-thrust"] }, BISAGRA, ["glúteos", "isquiotibiales"]),
+  ficha(
+    "sentadilla-trasera",
+    ["lumbar", "cervical"],
+    { lumbar: ["goblet"], cervical: ["goblet", "prensa"] },
+    "piernas",
+    ["cuádriceps", "glúteos"],
+  ),
+  ficha("remo-barra", ["lumbar"], { lumbar: ["remo-apoyo"] }, "tirón", ["espalda", "bíceps"]),
+  ficha("press-militar-barra", ["lumbar", "cervical", "hombro"], { lumbar: ["press-sentado"] }, "empuje", [
+    "hombros",
+    "tríceps",
+  ]),
+  ficha("sentadilla-profunda", ["cadera", "rodilla"], { cadera: ["prensa"] }, "piernas", ["cuádriceps", "glúteos"]),
+  ficha("hip-thrust", [], {}, BISAGRA, ["glúteos", "isquiotibiales"]),
+  ficha("prensa", [], {}, "piernas", ["cuádriceps", "glúteos"]),
+  ficha("goblet", [], {}, "piernas", ["cuádriceps", "glúteos"]),
+  ficha("remo-apoyo", [], {}, "tirón", ["espalda", "bíceps"]),
+  ficha("press-sentado", [], {}, "empuje", ["hombros", "tríceps"]),
+  ficha("cobra-activa", ["lumbar"], {}, "postura", ["lumbar"]),
 ];
 
 describe("zonas declaradas (REQ-F6-08, PAR-38, PAR-43)", () => {
@@ -101,8 +122,16 @@ describe("zonas declaradas (REQ-F6-08, PAR-38, PAR-43)", () => {
   });
 
   it("TST-F6-023 la alternativa sugerida no es de carga alta para ninguna zona declarada ni está bloqueada", () => {
+    // Bloqueado el hip thrust, lo que queda de la ficha es la prensa, de otro patrón (TASK-F2-14), y el único otro de
+    // bisagra de cadera es el buenos días, de carga alta lumbar: no hay sugerencia. Ni el bloqueado ni el de carga alta.
     const m = marcarCargaAlta([BIBLIOTECA[0] as EjercicioDeFicha], ["lumbar"], [], BIBLIOTECA, ["hip-thrust"]);
-    expect(m[0]?.alternativa).toBe("prensa");
+    expect(m[0]?.alternativa).toBeNull();
+    // Sin el bloqueo ni la etiqueta del buenos días, el mismo armado sí sugiere: el null de arriba sale del filtro.
+    const buenosDiasSinCarga = BIBLIOTECA.map((e) => (e.id === "buenos-dias" ? { ...e, cargaAltaPara: [] } : e));
+    expect(
+      marcarCargaAlta([BIBLIOTECA[0] as EjercicioDeFicha], ["lumbar"], [], buenosDiasSinCarga, ["hip-thrust"])[0]
+        ?.alternativa,
+    ).toBe("buenos-dias");
     const sin = marcarCargaAlta([BIBLIOTECA[0] as EjercicioDeFicha], ["lumbar"], [], BIBLIOTECA, [
       "hip-thrust",
       "prensa",
@@ -123,8 +152,9 @@ describe("zonas declaradas (REQ-F6-08, PAR-38, PAR-43)", () => {
     const pesoMuerto = conPatron[0] as EjercicioDeFicha;
     const marca = (zonas: string[], bloqueados: string[], biblioteca = conPatron) =>
       marcarCargaAlta([pesoMuerto], zonas, [], biblioteca, bloqueados)[0]?.alternativa;
-    // Mientras quede una de la ficha, gana la de la ficha, en su orden.
-    expect(marca(["lumbar"], ["hip-thrust"])).toBe("prensa");
+    // Bloqueado el hip thrust, de la ficha solo queda la prensa, de otro patrón (TASK-F2-14): no se ofrece y se pasa a
+    // la primera del mismo patrón de la biblioteca que pasa el filtro.
+    expect(marca(["lumbar"], ["hip-thrust"])).toBe("curl-femoral");
     // Sin ninguna de la ficha: la primera del mismo patrón, en el orden de la biblioteca, que no sea de carga alta para
     // ninguna zona declarada ni esté bloqueada. Nunca el mismo ejercicio, ni otro de carga alta para la zona.
     expect(marca(["lumbar"], ["hip-thrust", "prensa"])).toBe("curl-femoral");
@@ -515,5 +545,107 @@ describe("codo y muñeca separadas: el valor anterior en los hechos (REQ-F1-17, 
       // Lo mismo que con un dolor en el codo y la muñeca declarados a la vez.
       expect(alt?.id, e.id).toBe(alternativaPara(e, ["codo", "muñeca"], gimnasio, [], "codo")?.id);
     }
+  });
+});
+
+describe("elegirAlternativa (DES-F2-02, DES-D3-05, TASK-F2-14)", () => {
+  type F = EjercicioDeFicha & { musculos?: string[] };
+  const f = (
+    id: string,
+    patron: string,
+    musculos: string[],
+    cargaAlta: string[] = [],
+    alts: Record<string, string[]> = {},
+  ): F => ({
+    id,
+    patron,
+    musculos,
+    cargaAltaPara: cargaAlta,
+    alternativas: alts,
+  });
+  const frontal = f("frontal", "piernas", ["cuádriceps", "glúteos"], ["codo", "rodilla"], {
+    codo: ["triceps", "femoral", "goblet"],
+    rodilla: ["prensa", "goblet"],
+  });
+  const candidatos: F[] = [
+    f("triceps", "empuje", ["tríceps"]),
+    f("puente", "piernas", ["glúteos"]),
+    f("femoral", "piernas", ["isquios"]),
+    f("goblet", "piernas", ["cuádriceps"]),
+    f("prensa", "piernas", ["cuádriceps", "glúteos"]),
+    f("extension", "piernas", ["cuádriceps"]),
+  ];
+  const elegir = (dolor: string[], evitar: string[], lista: readonly F[] = candidatos) =>
+    elegirAlternativa(frontal, { dolor, evitar }, lista)?.id ?? null;
+
+  it("TST-F2-044 solo mira las listas de las zonas a evitar, y entre ellas, la primera del mismo patrón y músculo principal", () => {
+    // Rodilla: su lista, la primera que trabaja el cuádriceps.
+    expect(elegir([], ["rodilla"])).toBe("prensa");
+    // Codo: el tríceps es de otro patrón y el femoral no trabaja el cuádriceps: gana la goblet, aunque esté más abajo.
+    expect(elegir([], ["codo"])).toBe("goblet");
+    // Codo y rodilla: primero la lista del codo (orden de cargaAltaPara), aunque se declaren al revés.
+    expect(elegir([], ["rodilla", "codo"])).toBe("goblet");
+    // El dolor en la rodilla va antes que la lista del codo.
+    expect(elegir(["rodilla"], ["codo", "rodilla"])).toBe("prensa");
+  });
+
+  it("TST-F2-044 si ninguna de las listas comparte el músculo principal, la primera de las listas del mismo patrón; después la biblioteca", () => {
+    const sinCuadriceps = candidatos.filter((c) => !c.musculos?.includes("cuádriceps"));
+    // Lista del codo: tríceps (otro patrón) y femoral (piernas): femoral.
+    expect(elegir([], ["codo"], sinCuadriceps)).toBe("femoral");
+    // Sin nada de las listas: primero el mismo músculo en el orden de la biblioteca (extension), si no la primera de piernas.
+    const fuera = candidatos.filter((c) => !["femoral", "goblet", "prensa"].includes(c.id));
+    expect(elegir([], ["codo"], fuera)).toBe("extension");
+    expect(
+      elegir(
+        [],
+        ["codo"],
+        fuera.filter((c) => c.id !== "extension"),
+      ),
+    ).toBe("puente");
+    // Sin zonas a evitar ninguna lista se mira: paso de la biblioteca.
+    expect(elegir([], [])).toBe("goblet");
+  });
+
+  it("TST-F2-045 sin candidata del mismo patrón devuelve null, nunca otro patrón; sin patrón, null", () => {
+    expect(elegir([], ["codo"], [f("triceps", "empuje", ["tríceps"]), frontal])).toBeNull();
+    const propio: EjercicioDeFicha = { id: "mio", cargaAltaPara: ["codo"], alternativas: { codo: ["goblet"] } };
+    expect(elegirAlternativa(propio, { dolor: [], evitar: ["codo"] }, candidatos)).toBeNull();
+    // Sin músculos se saltean los pasos del músculo principal.
+    const sinMusculos: EjercicioDeFicha = { ...frontal, musculos: [] } as F;
+    expect(elegirAlternativa(sinMusculos, { dolor: [], evitar: ["codo"] }, candidatos)?.id).toBe("femoral");
+  });
+
+  it("TST-F2-046 nunca devuelve el mismo ejercicio ni otro patrón, para toda combinación de zonas", () => {
+    const lista = [frontal, ...candidatos];
+    for (const dolor of [[], ["codo"], ["rodilla"]]) {
+      for (const evitar of [[], ["codo"], ["rodilla"], ["codo", "rodilla"]]) {
+        const alt = elegirAlternativa(frontal, { dolor, evitar }, lista);
+        expect(alt?.id).not.toBe("frontal");
+        expect(alt?.patron).toBe("piernas");
+      }
+    }
+  });
+
+  it("TST-F2-044 marcarCargaAlta: una rutina con la sentadilla frontal y el codo declarado sugiere piernas, no la extensión de tríceps", () => {
+    const gimnasio = { lugar: "gimnasio", equipo: [] as string[] };
+    const frontalReal = CATALOGO.find((e) => e.id === "EJ-002");
+    expect(frontalReal?.alternativas.codo?.[0]).toBe("EJ-056");
+    const rutina = frontalReal === undefined ? [] : [frontalReal];
+    const [marca] = marcarCargaAlta(rutina, ["codo"], [], disponiblesPara(CATALOGO, gimnasio), []);
+    expect(marca?.alternativa).toBe("EJ-003");
+    expect(CATALOGO.find((e) => e.id === marca?.alternativa)?.patron).toBe("piernas");
+    // La misma elección que alternativaPara.
+    expect(marca?.alternativa).toBe(
+      frontalReal === undefined ? null : alternativaPara(frontalReal, ["codo"], gimnasio, [])?.id,
+    );
+    // Con codo y rodilla, el campo `zonas` sigue en orden alfabético, y la elección mira primero la lista del codo.
+    const [dos] = marcarCargaAlta(rutina, ["rodilla", "codo"], [], disponiblesPara(CATALOGO, gimnasio), []);
+    expect(dos?.zonas).toEqual(["codo", "rodilla"]);
+    expect(dos?.alternativa).toBe("EJ-003");
+    // Rodilla sola: la prensa, como alternativaPara.
+    expect(marcarCargaAlta(rutina, ["rodilla"], [], disponiblesPara(CATALOGO, gimnasio), [])[0]?.alternativa).toBe(
+      "EJ-006",
+    );
   });
 });
