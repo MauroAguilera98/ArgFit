@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-09. No se edita a mano.
 
-Totales: 199 REQ · 119 DES · 631 TST (586 con test en el código) · 189 TASK.
+Totales: 199 REQ · 119 DES · 631 TST (589 con test en el código) · 189 TASK.
 
 ## Por requisito
 
@@ -578,9 +578,9 @@ Totales: 199 REQ · 119 DES · 631 TST (586 con test en el código) · 189 TASK.
 | TST-F4-123 | REQ-F4-34 | negativo | TASK-F4-27 | src/features/plan/creador.test.tsx, src/features/plan/panelEjercicios.test.tsx |
 | TST-F4-124 | REQ-F4-34 | borde | TASK-F4-27 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-125 | REQ-F4-34 | riesgo | TASK-F4-27 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-126 | REQ-F4-35 | feliz | TASK-F4-27 | — |
-| TST-F4-127 | REQ-F4-35 | feliz | TASK-F4-27 | — |
-| TST-F4-128 | REQ-F4-35 | negativo | TASK-F4-27 | — |
+| TST-F4-126 | REQ-F4-35 | feliz | TASK-F4-27 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
+| TST-F4-127 | REQ-F4-35 | feliz | TASK-F4-27 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
+| TST-F4-128 | REQ-F4-35 | negativo | TASK-F4-27 | src/features/plan/creador.test.tsx |
 | TST-F5-001 | REQ-F5-01 | feliz | TASK-F5-01 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx |
 | TST-F5-002 | REQ-F5-01 | negativo | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
 | TST-F5-003 | REQ-F5-02 | feliz | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
