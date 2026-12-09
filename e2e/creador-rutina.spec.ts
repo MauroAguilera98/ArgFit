@@ -1,5 +1,5 @@
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TASK-F4-26 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-124 · TST-F4-125 · TASK-F4-27
-// REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TASK-F4-17
+// REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TASK-F4-17 · TST-F4-129 · TST-F4-130 · TST-F4-131 · TASK-F4-28
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
 
@@ -412,4 +412,111 @@ test("TST-F4-126 TST-F4-127 en 360 px los ejercicios del día se pliegan y se de
     await expect(dias.nth(i).getByRole("listitem")).toHaveCount(0);
   }
   expect((await ancho())[0]).toBeLessThanOrEqual((await ancho())[1] ?? 0);
+});
+
+// Menú de la tarjeta siempre a la vista (REQ-F4-25, DES-D4-18): se comprueba por invariantes, no por el lado elegido.
+type Pagina = import("@playwright/test").Page;
+
+async function crearRutinas(page: Pagina, nombres: string[]) {
+  await llegarAlPlan(page);
+  for (const nombre of nombres) {
+    await page.goto("/plan/rutina");
+    await page.getByRole("button", { name: /^Personalizado/ }).click();
+    await page.getByLabel("Nombre de la rutina").fill(nombre);
+    await page.getByRole("button", { name: "Añadir ejercicios" }).click();
+    const panel = page.getByRole("dialog");
+    await panel.getByRole("button", { name: "Añadir Press banca con barra" }).click();
+    await panel.getByRole("button", { name: "Listo" }).click();
+    await page.getByRole("button", { name: "Guardar rutina" }).click();
+    await expect(page.getByRole("heading", { name: "Rutina guardada" })).toBeVisible();
+  }
+  await page.goto("/plan/rutinas");
+  await expect(page.getByRole("heading", { name: "Mis rutinas" })).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveCount(nombres.length);
+}
+
+/** La zona libre: del borde de abajo de la última barra fija de arriba al borde de arriba de las pestañas. */
+async function zonaLibre(page: Pagina) {
+  return page.evaluate(() => {
+    const abajoDe = (sel: string) => document.querySelector(sel)?.getBoundingClientRect().bottom ?? 0;
+    return {
+      arriba: Math.max(abajoDe(".encabezado"), abajoDe(".secciones")),
+      abajo: document.querySelector(".nav-inferior")?.getBoundingClientRect().top ?? window.innerHeight,
+    };
+  });
+}
+
+async function cajasDelMenu(page: Pagina) {
+  const items = page.getByRole("menuitem");
+  const cajas = [];
+  for (let i = 0; i < (await items.count()); i++) cajas.push(await items.nth(i).boundingBox());
+  return cajas;
+}
+
+const NOMBRES = ["Rutina A", "Rutina B", "Rutina C", "Rutina D", "Rutina E"];
+
+test("TST-F4-129 en un celular, el menú de la última tarjeta queda entero entre las barras y 'Eliminar' se puede tocar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await crearRutinas(page, NOMBRES);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.getByRole("button", { name: "Más acciones de Rutina A" }).click();
+  await expect(page.getByRole("menuitem", { name: "Eliminar" })).toBeVisible();
+
+  const zona = await zonaLibre(page);
+  const cajas = await cajasDelMenu(page);
+  expect(cajas.length).toBe(3);
+  for (const c of cajas) {
+    expect(c).not.toBeNull();
+    expect(c?.y ?? 0).toBeGreaterThanOrEqual(zona.arriba);
+    expect((c?.y ?? 0) + (c?.height ?? 0)).toBeLessThanOrEqual(zona.abajo);
+  }
+  // Nadie tapa a "Eliminar": el elemento que está en su centro es el botón mismo.
+  const tapado = await page.getByRole("menuitem", { name: "Eliminar" }).evaluate((b) => {
+    const r = b.getBoundingClientRect();
+    const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return el !== b && !b.contains(el);
+  });
+  expect(tapado).toBe(false);
+  await page.getByRole("menuitem", { name: "Eliminar" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+});
+
+test("TST-F4-130 con la página arriba de todo, el menú de la primera tarjeta se abre hacia abajo y entero en la zona libre", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await crearRutinas(page, NOMBRES);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const mas = page.getByRole("button", { name: "Más acciones de Rutina E" });
+  const boton = await mas.boundingBox();
+  await mas.click();
+  await expect(page.getByRole("menuitem", { name: "Duplicar" })).toBeVisible();
+  const zona = await zonaLibre(page);
+  const cajas = await cajasDelMenu(page);
+  const primera = cajas[0];
+  expect(primera?.y ?? 0).toBeGreaterThanOrEqual((boton?.y ?? 0) + (boton?.height ?? 0));
+  for (const c of cajas) {
+    expect(c?.y ?? 0).toBeGreaterThanOrEqual(zona.arriba);
+    expect((c?.y ?? 0) + (c?.height ?? 0)).toBeLessThanOrEqual(zona.abajo);
+  }
+});
+
+test("TST-F4-131 con una ventana muy baja, el menú no pasa de las barras y 'Eliminar' se alcanza deslizando adentro", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 300 });
+  await crearRutinas(page, NOMBRES.slice(0, 3));
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.getByRole("button", { name: "Más acciones de Rutina A" }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  const zona = await zonaLibre(page);
+  const caja = await menu.boundingBox();
+  expect(caja?.y ?? 0).toBeGreaterThanOrEqual(zona.arriba);
+  expect((caja?.y ?? 0) + (caja?.height ?? 0)).toBeLessThanOrEqual(zona.abajo);
+  await page.getByRole("menuitem", { name: "Eliminar" }).scrollIntoViewIfNeeded();
+  await page.getByRole("menuitem", { name: "Eliminar" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
 });
