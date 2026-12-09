@@ -1,4 +1,4 @@
-// REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · TASK-D1-06
+// REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · TASK-D1-06 · TST-F2-048 · TST-F2-049 · TASK-F2-15
 // TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06 · REQ-F2-14 · TST-F2-035 · TASK-D4-27
 // Lista de la biblioteca con búsqueda, filtros y marca de carga alta para las zonas declaradas (DES-F2-02, DES-F2-03).
 import { lazy, Suspense, useId, useMemo, useState } from "react";
@@ -10,7 +10,7 @@ import type { EjercicioBase, EjercicioPropio, Perfil } from "../../domain/tipos"
 import { IconoChevronAbajo } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { boton, campo, pantalla } from "../estilos";
-import { buscar, crearIndice, type Filtros, opcionesDeFiltros, propioComoFicha } from "./buscar";
+import { ajustarFiltros, buscar, crearIndice, type Filtros, opcionesDeFiltros, propioComoFicha } from "./buscar";
 import { DescargaIlustraciones } from "./DescargaIlustraciones";
 
 const IlustracionTarjeta = lazy(() => import("./IlustracionTarjeta"));
@@ -39,14 +39,13 @@ const TIPOS_VISIBLES = [
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-const FILTROS: { clave: keyof Filtros; etiqueta: string }[] = [
+const FILTROS: { clave: "patron" | "parte" | "equipo"; etiqueta: string }[] = [
   { clave: "patron", etiqueta: "Patrón" },
-  { clave: "musculo", etiqueta: "Músculo" },
+  { clave: "parte", etiqueta: "Parte del cuerpo" },
   { clave: "equipo", etiqueta: "Equipo" },
-  { clave: "zona", etiqueta: "Zona de movilidad" },
 ];
 
-/** Cuántos de los filtros plegados (patrón, músculo, equipo y zona) tienen valor; el tipo no cuenta (REQ-F2-15). */
+/** Cuántos de los filtros plegados (patrón, parte del cuerpo y equipo) tienen valor; el tipo no cuenta (REQ-F2-15). */
 export const filtrosActivos = (filtros: Filtros): number =>
   FILTROS.filter(({ clave }) => (filtros[clave] ?? "") !== "").length;
 
@@ -80,7 +79,7 @@ export function Biblioteca({
     [biblioteca, propios, retirados],
   );
   const indice = useMemo(() => crearIndice(todos), [todos]);
-  const opciones = useMemo(() => opcionesDeFiltros(todos), [todos]);
+  const opciones = useMemo(() => opcionesDeFiltros(indice, filtros), [indice, filtros]);
   const resultados = useMemo(() => buscar(indice, texto, filtros), [indice, texto, filtros]);
   // DES-F2-06: con texto (más que espacios) o cualquier filtro, el tipo incluido, se muestra "Limpiar".
   const hayFiltro = texto.trim() !== "" || Object.values(filtros).some((v) => v !== undefined && v !== "");
@@ -140,7 +139,7 @@ export function Biblioteca({
               checked={(filtros.tipo ?? "") === t.valor}
               onChange={() => {
                 const { tipo: _quitado, ...resto } = filtros;
-                setFiltros(t.valor === "" ? resto : { ...resto, tipo: t.valor });
+                setFiltros(ajustarFiltros(indice, t.valor === "" ? resto : { ...resto, tipo: t.valor }));
               }}
             />
             <span>{t.texto}</span>
@@ -192,7 +191,7 @@ export function Biblioteca({
           marginTop: 8,
         }}
       >
-        {FILTROS.map(({ clave, etiqueta }) => (
+        {FILTROS.filter(({ clave }) => opciones[clave].length > 0).map(({ clave, etiqueta }) => (
           <label key={clave} style={{ display: "grid", gap: 4 }}>
             {etiqueta}
             <select
@@ -200,13 +199,15 @@ export function Biblioteca({
               value={filtros[clave] ?? ""}
               onChange={(e) => {
                 const { [clave]: _quitado, ...resto } = filtros;
-                setFiltros(e.target.value === "" ? resto : { ...resto, [clave]: e.target.value });
+                setFiltros(
+                  ajustarFiltros(indice, e.target.value === "" ? resto : { ...resto, [clave]: e.target.value }),
+                );
               }}
             >
               <option value="">Todos</option>
               {opciones[clave].map((o) => (
                 <option key={o} value={o}>
-                  {o}
+                  {mayuscula(o)}
                 </option>
               ))}
             </select>

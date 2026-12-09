@@ -1,9 +1,10 @@
 // REQ-F4-22 · TST-F4-060 · TASK-F4-10 · TASK-D1-06
-// REQ-F2-04 · REQ-F2-07 · TST-F2-008 · TST-F2-009 · TASK-F2-02
+// REQ-F2-04 · REQ-F2-07 · TST-F2-008 · TST-F2-009 · TASK-F2-02 · TST-F2-048 · TST-F2-049 · TASK-F2-15
 // Búsqueda por nombre sin mayúsculas ni tildes y filtros combinados con Y (DES-F2-03). Pura y en memoria.
 import { gruposDeEjercicio } from "../../domain/gruposMusculares";
 import { ZONA_NINGUNA } from "../../domain/puedeEntrenar";
 import type { Ejercicio, EjercicioBase, EjercicioPropio } from "../../domain/tipos";
+import { partesDeEjercicio } from "./partesDelCuerpo";
 
 /** Minúsculas y sin tildes ni diacríticos: "Jalón" y "jalon" son lo mismo. */
 export function normalizar(texto: string): string {
@@ -16,11 +17,11 @@ export function normalizar(texto: string): string {
 
 export type Filtros = {
   tipo?: string;
+  /** Patrón de movimiento de los ejercicios de fuerza. */
   patron?: string;
-  musculo?: string;
+  /** Parte del cuerpo: reúne los músculos y la zona de movilidad (DES-F2-03). */
+  parte?: string;
   equipo?: string;
-  /** Zona de movilidad. [SUPUESTO] es el `patron` de los ejercicios de movilidad (cadera, hombros, etc.). */
-  zona?: string;
 };
 /** Los filtros de la biblioteca más el de grupo muscular del panel del creador (DES-F4-07). */
 export type FiltrosConGrupo = Filtros & {
@@ -28,51 +29,86 @@ export type FiltrosConGrupo = Filtros & {
   grupos?: readonly string[];
 };
 
-type Entrada = { ejercicio: EjercicioBase; nombre: string; musculos: string[]; grupo: string | null };
+type Entrada = {
+  ejercicio: EjercicioBase;
+  nombre: string;
+  /** Partes del cuerpo del ejercicio, tal como se ofrecen en el filtro. */
+  partes: string[];
+  /** Las mismas partes, normalizadas, para comparar. */
+  partesN: string[];
+  grupo: string | null;
+};
 export type Indice = readonly Entrada[];
 
 /** Se arma una vez al cargar la biblioteca. */
 export function crearIndice(lista: readonly EjercicioBase[]): Indice {
-  return lista.map((ejercicio) => ({
-    ejercicio,
-    nombre: normalizar(ejercicio.nombre),
-    musculos: ejercicio.musculos.map(normalizar),
-    // Un ejercicio de fuerza sin músculos (los propios) no tiene grupo: queda afuera cuando se filtra por grupo.
-    grupo:
-      ejercicio.tipo === "fuerza" && ejercicio.musculos.length === 0 ? null : gruposDeEjercicio(ejercicio).principal,
-  }));
+  return lista.map((ejercicio) => {
+    const partes = partesDeEjercicio(ejercicio);
+    return {
+      ejercicio,
+      nombre: normalizar(ejercicio.nombre),
+      partes,
+      partesN: partes.map(normalizar),
+      // Un ejercicio de fuerza sin músculos (los propios) no tiene grupo: queda afuera cuando se filtra por grupo.
+      grupo:
+        ejercicio.tipo === "fuerza" && ejercicio.musculos.length === 0 ? null : gruposDeEjercicio(ejercicio).principal,
+    };
+  });
+}
+
+function filtrar(indice: Indice, texto: string, filtros: FiltrosConGrupo): Entrada[] {
+  const q = normalizar(texto);
+  const grupos = filtros.grupos ?? [];
+  const parte = filtros.parte === undefined || filtros.parte === "" ? null : normalizar(filtros.parte);
+  return indice.filter((e) => {
+    const x = e.ejercicio;
+    if (q !== "" && !e.nombre.includes(q)) return false;
+    if (filtros.tipo && x.tipo !== filtros.tipo) return false;
+    if (filtros.patron && x.patron !== filtros.patron) return false;
+    if (filtros.equipo && x.equipo !== filtros.equipo) return false;
+    if (parte !== null && !e.partesN.includes(parte)) return false;
+    if (grupos.length > 0 && (e.grupo === null || !grupos.includes(e.grupo))) return false;
+    return true;
+  });
 }
 
 export function buscar(indice: Indice, texto: string, filtros: FiltrosConGrupo = {}): EjercicioBase[] {
-  const q = normalizar(texto);
-  const grupos = filtros.grupos ?? [];
-  const musculo = filtros.musculo === undefined || filtros.musculo === "" ? null : normalizar(filtros.musculo);
-  return indice
-    .filter((e) => {
-      const x = e.ejercicio;
-      if (q !== "" && !e.nombre.includes(q)) return false;
-      if (filtros.tipo && x.tipo !== filtros.tipo) return false;
-      if (filtros.patron && x.patron !== filtros.patron) return false;
-      if (filtros.equipo && x.equipo !== filtros.equipo) return false;
-      if (filtros.zona && !(x.tipo === "movilidad" && x.patron === filtros.zona)) return false;
-      if (musculo !== null && !e.musculos.includes(musculo)) return false;
-      if (grupos.length > 0 && (e.grupo === null || !grupos.includes(e.grupo))) return false;
-      return true;
-    })
-    .map((e) => e.ejercicio);
+  return filtrar(indice, texto, filtros).map((e) => e.ejercicio);
 }
 
-/** Valores distintos de cada filtro, ordenados, para armar las listas. */
-export function opcionesDeFiltros(lista: readonly EjercicioBase[]) {
-  const unicos = (f: (e: EjercicioBase) => string[]) =>
-    [...new Set(lista.flatMap(f))].sort((a, b) => a.localeCompare(b, "es"));
+export type OpcionesDeFiltros = { patron: string[]; parte: string[]; equipo: string[] };
+
+const sinClave = (filtros: Filtros, clave: keyof OpcionesDeFiltros): Filtros => {
+  const { [clave]: _quitada, ...resto } = filtros;
+  return resto;
+};
+
+/**
+ * Para cada filtro, las opciones (ordenadas) con al menos 1 resultado junto con el tipo y los otros filtros elegidos,
+ * sin contar ese mismo filtro ni el texto. Las de patrón salen solo de los ejercicios de fuerza (DES-F2-03).
+ */
+export function opcionesDeFiltros(indice: Indice, filtros: Filtros = {}): OpcionesDeFiltros {
+  const ordenar = (valores: Iterable<string>) => [...new Set(valores)].sort((a, b) => a.localeCompare(b, "es"));
+  const posibles = (clave: keyof OpcionesDeFiltros) => filtrar(indice, "", sinClave(filtros, clave));
   return {
-    tipo: unicos((e) => [e.tipo]),
-    patron: unicos((e) => [e.patron]),
-    musculo: unicos((e) => e.musculos),
-    equipo: unicos((e) => [e.equipo]),
-    zona: unicos((e) => (e.tipo === "movilidad" ? [e.patron] : [])),
+    patron: ordenar(
+      posibles("patron")
+        .filter((e) => e.ejercicio.tipo === "fuerza")
+        .map((e) => e.ejercicio.patron),
+    ),
+    parte: ordenar(posibles("parte").flatMap((e) => e.partes)),
+    equipo: ordenar(posibles("equipo").map((e) => e.ejercicio.equipo)),
   };
+}
+
+/** Si lo elegido no tiene resultados (pasa al cambiar el tipo), quita en orden patrón, parte y equipo hasta que haya. */
+export function ajustarFiltros(indice: Indice, filtros: Filtros): Filtros {
+  let ajustados = filtros;
+  for (const clave of ["patron", "parte", "equipo"] as const) {
+    if (filtrar(indice, "", ajustados).length > 0) break;
+    ajustados = sinClave(ajustados, clave);
+  }
+  return ajustados;
 }
 
 /**
