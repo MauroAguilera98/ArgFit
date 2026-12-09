@@ -1,16 +1,16 @@
 // REQ-F5-11 · REQ-F5-21 · TST-F5-049 · TST-F5-050 · TST-F5-053 · TST-F5-054 · TASK-F5-09 · TASK-F5-10 · DES-D4-25 · DES-D4-28 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TST-F5-078 · TST-F5-079 · TASK-F5-18
 // Un bloque de ejercicios de a uno (D86, D102): barra de avance, el ejercicio actual con su ilustración, sus pasos y su tiempo,
 // "Listo" (lo marca, se guarda en la sesión) y "Pasar" (sigue sin marcarlo, solo vale en esta pantalla). Si el bloque es
-// opcional (calentamiento, cierre de postura) se puede saltear entero. La lista completa queda plegada para corregir marcas.
+// opcional (calentamiento, estiramientos, refuerzo de postura) se puede saltear entero. La lista completa queda plegada para corregir marcas.
 import { useEffect, useRef, useState } from "react";
 import { boton } from "../estilos";
 import { ListaMarcable, type PasoLista } from "./Movilidad";
 import { Referencia } from "./Referencia";
 
-/** "el calentamiento", "la vuelta a la calma", "el cierre de postura": el nombre del bloque con su artículo. */
+/** "el calentamiento", "los estiramientos", "el refuerzo de postura": el nombre del bloque con su artículo. */
 export const conArticulo = (titulo: string): string => {
   const n = titulo.toLowerCase();
-  return n.startsWith("vuelta") ? `la ${n}` : `el ${n}`;
+  return n === "estiramientos" ? `los ${n}` : `el ${n}`;
 };
 
 type Props = {
@@ -117,7 +117,7 @@ export function PasoAPaso({
       ) : (
         <p role="note">
           {pasos.length > 0 && resueltos === pasos.length && pasos.every((p) => marcas.includes(p.clave))
-            ? `Listo: hiciste ${conArticulo(titulo).startsWith("la ") ? "toda" : "todo"} ${conArticulo(titulo)}.`
+            ? `Listo: hiciste ${conArticulo(titulo).startsWith("los ") ? "todos" : "todo"} ${conArticulo(titulo)}.`
             : `Resolviste ${conArticulo(titulo)}.`}
         </p>
       )}

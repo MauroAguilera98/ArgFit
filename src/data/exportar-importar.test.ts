@@ -1,3 +1,4 @@
+// REQ-F4-36 · TST-F4-139 · TASK-F4-30
 // REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -1797,5 +1798,106 @@ describe("barra y discos en el respaldo (REQ-F1-20, DES-F1-07)", () => {
     const otra = await otraBase();
     await importarTexto(otra, texto);
     expect(await otra.perfil.get("yo")).toEqual(await db.perfil.get("yo"));
+  });
+});
+
+describe("refuerzo de postura de las versiones de rutina en el respaldo (REQ-F4-36, DES-F4-15)", () => {
+  const conVersion = (campos: Record<string, unknown>, i = 0): ArchivoDatos => {
+    const archivo = clonarActual();
+    const version = archivo.datos.versionesRutina?.[i];
+    if (typeof version !== "object" || version === null) throw new Error("el fixture trae versiones de rutina");
+    Object.assign(version, campos);
+    return archivo;
+  };
+  const idVersion = (i = 0): string => {
+    const v = archivoFixture().datos.versionesRutina?.[i] as { id?: unknown } | undefined;
+    if (typeof v?.id !== "string") throw new Error("el fixture trae versiones de rutina");
+    return v.id;
+  };
+
+  it.each([
+    ["un texto", "si"],
+    ["otro texto", "true"],
+    ["un número", 1],
+    ["un cero", 0],
+    ["null", null],
+    ["una lista", [true]],
+    ["un objeto", { valor: true }],
+  ])("TST-F4-139 rechaza la copia entera con la elección en %s y no cambia ningún dato", async (_t, valor) => {
+    await importarTexto(db, FIXTURE);
+    const antes = await foto(db);
+    let error: unknown;
+    try {
+      // En una versión suelta (no la del plan vigente) también se rechaza.
+      await importarTexto(db, JSON.stringify(conVersion({ refuerzoPostura: valor }, 1)));
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(ErrorImportacion);
+    expect(error).toMatchObject({ tabla: "versionesRutina", campo: "refuerzoPostura" });
+    expect(await foto(db)).toEqual(antes);
+  });
+
+  it("TST-F4-139 el archivo con la elección inválida se rechaza también en una base vacía, sin escribir nada", async () => {
+    const antes = await foto(db);
+    await expect(importarTexto(db, JSON.stringify(conVersion({ refuerzoPostura: "no" })))).rejects.toBeInstanceOf(
+      ErrorImportacion,
+    );
+    expect(await foto(db)).toEqual(antes);
+  });
+
+  it.each([
+    ["sí", true],
+    ["no", false],
+  ] as const)("TST-F4-139 una copia con la elección en %s la conserva después de importar", async (_t, valor) => {
+    await importarTexto(db, JSON.stringify(conVersion({ refuerzoPostura: valor })));
+    expect((await db.versionesRutina.get(idVersion()))?.refuerzoPostura).toBe(valor);
+    // La otra versión, sin el campo, sigue sin elección.
+    const otra = await db.versionesRutina.get(idVersion(1));
+    expect(otra !== undefined && "refuerzoPostura" in otra).toBe(false);
+  });
+
+  it("TST-F4-139 una copia vieja sin la elección se importa como siempre y las versiones quedan sin elección", async () => {
+    await importarTexto(db, FIXTURE);
+    const versiones = await db.versionesRutina.toArray();
+    expect(versiones.length).toBeGreaterThan(0);
+    for (const v of versiones) expect("refuerzoPostura" in v).toBe(false);
+  });
+
+  it("TST-F4-139 exportar lleva la elección tal cual y el archivo vuelve igual al importarlo en otra base", async () => {
+    await importarTexto(db, JSON.stringify(conVersion({ refuerzoPostura: false })));
+    let texto = "";
+    await exportarDatos(db, await leerGeneracion(db), AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    const exportado = JSON.parse(texto) as ArchivoDatos;
+    const exportada = (exportado.datos.versionesRutina ?? []).find((v) => (v as { id?: unknown }).id === idVersion());
+    expect(exportada).toMatchObject({ refuerzoPostura: false });
+    const otra = await otraBase();
+    await importarTexto(otra, texto);
+    expect(await otra.versionesRutina.toArray()).toEqual(await db.versionesRutina.toArray());
+  });
+
+  it("TST-F4-139 una rutina guardada con sí en la app sale en el respaldo y vuelve con sí", async () => {
+    await guardarRutina(db, await leerGeneracion(db), {
+      rutina: { id: "r-ref", nombre: "Con refuerzo", origen: "propia" },
+      versionId: "v-ref",
+      planId: "p-ref",
+      dias: [
+        { nombre: "A", ejercicios: [{ ejercicioId: "EJ-001", series: 3, repsMin: 8, repsMax: 12, descansoSeg: 90 }] },
+      ],
+      diasSemana: [1],
+      ahora: AHORA - 1_000,
+      refuerzoPostura: true,
+    });
+    let texto = "";
+    await exportarDatos(db, await leerGeneracion(db), AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    const otra = await otraBase();
+    await importarTexto(otra, texto);
+    expect((await otra.versionesRutina.get("v-ref"))?.refuerzoPostura).toBe(true);
   });
 });

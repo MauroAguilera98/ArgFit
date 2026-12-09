@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F3 · Evaluación inicial y re-test (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F3, PAR-20, PAR-23 a PAR-28, PAR-39, PAR-40, PAR-57). Los puntajes y rangos que salen de estos tests se muestran en F7; acá se especifica cómo se toman y se guardan las medidas.
 
-Changelog: 0.5.0 (2026-12-08) D119: REQ-F3-02, el chequeo de postura pasa a 3 ítems; los chequeos con pelvis se calculan sin ella (TST-F3-004 reescrito, TST-F3-028). 0.4.1 (2026-12-08) D113: el aviso de la prueba de flexiones nombra hombro, codo o muñeca (codo y muñeca son dos zonas). 0.4.0 (2026-12-07) D107 `[SUPUESTO]`: las consignas del test de movilidad nombran la compensación a evitar, nota de cómo medir y nota del chequeo de postura (TST-F3-027); los cortes no cambian. 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-09) D130: el cierre de postura se llama "Refuerzo de postura" y la vuelta a la calma, "Estiramientos"; solo cambia el nombre. 0.5.0 (2026-12-08) D119: REQ-F3-02, el chequeo de postura pasa a 3 ítems; los chequeos con pelvis se calculan sin ella (TST-F3-004 reescrito, TST-F3-028). 0.4.1 (2026-12-08) D113: el aviso de la prueba de flexiones nombra hombro, codo o muñeca (codo y muñeca son dos zonas). 0.4.0 (2026-12-07) D107 `[SUPUESTO]`: las consignas del test de movilidad nombran la compensación a evitar, nota de cómo medir y nota del chequeo de postura (TST-F3-027); los cortes no cambian. 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -155,7 +155,7 @@ Y se le ofrecen prensa e hip thrust
 
 ### REQ-F3-05 · Ningún test es obligatorio · Must
 
-EL SISTEMA DEBE permitir saltear cualquier prueba o el test entero y empezar a entrenar igual. Las recomendaciones de F4 que dependen de un test faltante usan valores neutros `[SUPUESTO: movilidad general sin zona prioritaria, sin cierre de postura extra]` y lo dicen.
+EL SISTEMA DEBE permitir saltear cualquier prueba o el test entero y empezar a entrenar igual. Las recomendaciones de F4 que dependen de un test faltante usan valores neutros `[SUPUESTO: movilidad general sin zona prioritaria, sin refuerzo de postura extra]` y lo dicen.
 
 #### TST-F3-013 · feliz
 Dado una persona que terminó el inicio

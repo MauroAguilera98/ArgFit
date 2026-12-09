@@ -1,3 +1,4 @@
+// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TST-F4-139 · TASK-F4-30
 // REQ-F4-31 · TST-F4-104 · TASK-F4-23
 // REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-055 · TST-F4-062 · TST-F4-063 · TASK-F4-10
@@ -50,7 +51,16 @@ export type EntradaGuardar = {
    * escriben en la misma transacción que la rutina, con el formato de `desbloquearEjercicio`. Si algo falla, ninguno queda.
    */
   desbloquear?: readonly string[];
+  /**
+   * Respuesta de la persona a "¿Querés sumar un refuerzo de postura?" (REQ-F4-36), que se escribe en la versión nueva. Sin
+   * el campo (plantillas, rutinas importadas como texto) la versión queda sin elección y vale la regla anterior (REQ-F4-05).
+   */
+  refuerzoPostura?: boolean;
 };
+
+/** El campo `refuerzoPostura` de una versión, para copiarlo tal cual a otra: ausente si no había elección (D130). */
+const refuerzoDe = (v: Pick<VersionRutina, "refuerzoPostura">): Pick<VersionRutina, "refuerzoPostura"> =>
+  v.refuerzoPostura === undefined ? {} : { refuerzoPostura: v.refuerzoPostura };
 
 /** Ids con un bloqueo por dolor que ningún desbloqueo posterior levantó (REQ-F6-05). */
 export async function leerBloqueados(db: ArgFitDb): Promise<string[]> {
@@ -72,6 +82,9 @@ const ID_DE_BIBLIOTECA = new Set(BIBLIOTECA.map((e) => e.id));
  */
 export async function guardarRutina(db: ArgFitDb, generacion: number, e: EntradaGuardar): Promise<void> {
   if (!Number.isFinite(e.ahora)) throw new RangeError("ARGFIT-F4-RUTINA");
+  // Solo sí o no: lo que la copia de los datos tampoco acepta no se guarda (REQ-F4-36).
+  if (e.refuerzoPostura !== undefined && typeof e.refuerzoPostura !== "boolean")
+    throw new RangeError("ARGFIT-F4-RUTINA");
   const tablas = [db.rutinas, db.versionesRutina, db.plan, db.ejerciciosPropios, db.bloqueos, db.confirmaciones];
   await escribir(db, tablas, { generacion, hechoEn: e.ahora }, async () => {
     // Los rangos se validan con el modo de cada ejercicio, también de los propios (por segundos van hasta 600), como al
@@ -104,7 +117,13 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
         throw new RangeError("ARGFIT-F4-RUTINA");
     }
     await db.rutinas.put(e.rutina);
-    await db.versionesRutina.put({ id: e.versionId, rutinaId: e.rutina.id, creadaEn: e.ahora, dias: e.dias });
+    await db.versionesRutina.put({
+      id: e.versionId,
+      rutinaId: e.rutina.id,
+      creadaEn: e.ahora,
+      dias: e.dias,
+      ...refuerzoDe(e),
+    });
     if (!conPlan) return;
     // `plan` nuevo: conserva los días y movimientos del vigente si no se cambian; los días de semana los manda la pantalla.
     // Rige después del vigente aunque el reloj no avance (mismo criterio que `empezarRutina`); un doble toque con el mismo
@@ -204,6 +223,8 @@ export async function empezarRutina(db: ArgFitDb, generacion: number, e: Entrada
       rutinaId: e.rutinaId,
       creadaEn,
       dias: ultima.dias.map((d) => ({ ...d, ejercicios: d.ejercicios.map((x) => ({ ...x })) })),
+      // Es la misma rutina: conserva su respuesta al refuerzo de postura (REQ-F4-36).
+      ...refuerzoDe(ultima),
     });
     await db.plan.put({
       id: e.planId,
@@ -273,6 +294,8 @@ export async function duplicarRutina(db: ArgFitDb, generacion: number, e: Entrad
       rutinaId: e.nuevaRutinaId,
       creadaEn: e.ahora,
       dias: ultima.dias.map((d) => ({ ...d, ejercicios: d.ejercicios.map((x) => ({ ...x })) })),
+      // La copia conserva la respuesta al refuerzo de postura de la original (REQ-F4-36).
+      ...refuerzoDe(ultima),
     });
     return nombre;
   });

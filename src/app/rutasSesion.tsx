@@ -1,3 +1,4 @@
+// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-F5-19 · DES-D4-28
 // REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TASK-D3-13 · REQ-F5-24 · TST-F5-069 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F7-046 · TST-F7-047 · TST-F5-058 · TASK-F8-04 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TASK-D1-06 · REQ-F4-04 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29
 // Rutas de la sesión (conexión de las pantallas de `features/sesion` con los datos). [SUPUESTO] Este archivo no está en las
 // filas de las TASK: las pantallas no importan la base y `rutas.tsx` no debe crecer con la lógica de cada feature.
@@ -390,12 +391,18 @@ function itemsDelDia(e: EntornoLeido, perfil: Perfil, indice: number): PlanDeEje
 }
 
 /**
- * Calentamiento, vuelta a la calma y cierre de la sesión. D128: las zonas salen de la foto del plan de la sesión (los
+ * Calentamiento, estiramientos (antes "vuelta a la calma") y refuerzo de postura (antes "cierre de postura") de la sesión. D128: las zonas salen de la foto del plan de la sesión (los
  * ejercicios planificados al empezar, con sus propios), no de lo que se hace después (reemplazos por dolor) ni de las
  * series: la sesión nueva y la retomada dan los mismos bloques y las mismas claves `cal:` y `calma:`. Entre esas zonas van
  * primero las débiles vigentes (las que aceptó la persona, REQ-F3-08).
  */
-export function bloquesDe(e: EntornoLeido, perfil: Perfil, sesion: Pick<Sesion, "fotoPlan">): BloqueSesion[] {
+export function bloquesDe(
+  e: EntornoLeido,
+  perfil: Perfil,
+  sesion: Pick<Sesion, "fotoPlan">,
+  /** REQ-F4-36: la elección de la versión de rutina DE LA SESIÓN (`refuerzoDeLaSesion`); sin ella, la regla anterior. */
+  refuerzo?: boolean,
+): BloqueSesion[] {
   const vigentes = calentamientoVigente(e.tests, e.confirmaciones);
   const zonas = zonasDeLaSesion(
     patronesDeLaSesion(
@@ -405,7 +412,7 @@ export function bloquesDe(e: EntornoLeido, perfil: Perfil, sesion: Pick<Sesion, 
     vigentes,
   );
   const cal = armarCalentamiento(perfil, e.tests, e.bloqueados, vigentes, zonas);
-  const cierre = cierrePostura(perfil, e.tests, e.bloqueados);
+  const cierre = cierrePostura(perfil, e.tests, e.bloqueados, refuerzo);
   // REQ-F5-25: después de la fuerza, estiramientos que no repiten lo del calentamiento ni lo del cierre.
   const calma = vueltaALaCalma(
     perfil,
@@ -416,9 +423,26 @@ export function bloquesDe(e: EntornoLeido, perfil: Perfil, sesion: Pick<Sesion, 
   );
   return [
     { titulo: "Calentamiento", pasos: pasoComoLista("cal", cal.ejercicios) },
-    ...(calma.length === 0 ? [] : [{ titulo: "Vuelta a la calma", pasos: pasoComoLista("calma", calma) }]),
-    ...(cierre === null ? [] : [{ titulo: "Cierre de postura", pasos: pasoComoLista("cierre", cierre.ejercicios) }]),
+    ...(calma.length === 0
+      ? []
+      : [{ titulo: "Estiramientos", id: "calma" as const, pasos: pasoComoLista("calma", calma) }]),
+    ...(cierre === null
+      ? []
+      : [{ titulo: "Refuerzo de postura", id: "cierre" as const, pasos: pasoComoLista("cierre", cierre.ejercicios) }]),
   ];
+}
+
+/**
+ * La elección del refuerzo de postura de la versión de rutina con la que empezó la sesión (REQ-F4-36, TST-F4-140): una
+ * edición posterior de la rutina crea otra versión y no cambia la sesión en curso. Sin versión, o si no está, `undefined`
+ * (vale la regla anterior, REQ-F4-05).
+ */
+export async function refuerzoDeLaSesion(
+  db: ArgFitDb,
+  sesion: Pick<Sesion, "versionRutinaId">,
+): Promise<boolean | undefined> {
+  if (sesion.versionRutinaId === null) return undefined;
+  return (await db.versionesRutina.get(sesion.versionRutinaId))?.refuerzoPostura;
 }
 
 /** Retoma una sesión en curso: una ficha por posición de la foto, con el ejercicio que se está haciendo en cada una. */
@@ -545,9 +569,12 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       if (abierta !== null && abierta.sesion.tipo === "movilidad") return irA("/sesion/movilidad");
       if (abierta !== null) {
         const mia = await candado.tomar();
-        const e = await conHistoria(base.db, liviano, [
-          ...abierta.sesion.fotoPlan.map((f) => f.ejercicioId),
-          ...abierta.series.map((x) => x.ejercicioId),
+        const [e, refuerzo] = await Promise.all([
+          conHistoria(base.db, liviano, [
+            ...abierta.sesion.fotoPlan.map((f) => f.ejercicioId),
+            ...abierta.series.map((x) => x.ejercicioId),
+          ]),
+          refuerzoDeLaSesion(base.db, abierta.sesion),
         ]);
         const { items, fichas } = fichasDeSesion(
           e,
@@ -562,7 +589,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
           sesion: abierta.sesion,
           series: abierta.series,
           fichas,
-          bloques: bloquesDe(e, perfil, abierta.sesion),
+          bloques: bloquesDe(e, perfil, abierta.sesion, refuerzo),
           plan: items,
           ejercicios: e.fichas,
         };
@@ -690,6 +717,8 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
           ? await previa.lectura
           : await conHistoria(base.db, e, [...(previa?.ids ?? []), ...ids]);
       const nuevo = { ...leido, sesiones: [...leido.sesiones, r.sesion] };
+      // La versión que quedó en la sesión (la vigente al empezar): de ahí sale su refuerzo de postura (REQ-F4-36).
+      const refuerzo = await refuerzoDeLaSesion(base.db, r.sesion);
       const { items: plan, fichas } = fichasDeSesion(nuevo, entorno, r.sesion, [], efectiva);
       setDuena(mia);
       // El aviso de falla se quita recién al abrir la sesión: mientras se reintenta, "Reintentar" queda a la vista y ocupado.
@@ -700,7 +729,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         sesion: r.sesion,
         series: [],
         fichas,
-        bloques: bloquesDe(nuevo, perfil as Perfil, r.sesion),
+        bloques: bloquesDe(nuevo, perfil as Perfil, r.sesion, refuerzo),
         plan,
         ejercicios: e.fichas,
       });
@@ -941,8 +970,8 @@ export function crearServiciosSesion(a: {
   // Las claves de cada bloque dicen cuándo está completo (M02, M03 y los bloques de PAR-80, DES-F8-03).
   const claves = {
     cal: clavesDe("Calentamiento"),
-    cierre: clavesDe("Cierre de postura"),
-    calma: clavesDe("Vuelta a la calma"),
+    cierre: clavesDe("Refuerzo de postura"),
+    calma: clavesDe("Estiramientos"),
   };
   const { perfil } = entorno;
   const ctx = contextoDe(base, candado);

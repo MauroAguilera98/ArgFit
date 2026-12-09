@@ -1,12 +1,12 @@
 ---
-version: 0.4.1
+version: 0.5.0
 ---
 
 # F12 · Suscripción, cuentas y roles (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-08 (0.4.1, D125: modelo gratis + Plus).** Deriva de `specs/01-alcance.md` 0.47.1 (F12, P1, P2, P4, PAR-68 a PAR-71, PAR-81 y PAR-82). Es una feature **posterior al MVP**: el grupo de prueba (hasta 20 personas, D10) usa la app completa gratis, y F12 tiene que estar lista antes del lanzamiento público. Es código crítico (`CLAUDE.md`): toca datos personales, auth, sincronización con un servidor y pagos.
 
-Changelog: 0.4.1 (2026-12-08) OK de Mauro (hilo: "Ok a todo con los supuestos"). 0.4.0 (2026-12-08) D125 (Mauro, tarjeta "Gratis para entrenar, Plus para más"): la app pasa de suscripción completa a plan gratis sin cuenta más Plus. REQ-F12-13 a 16 nuevos; REQ-F12-07 deja de bloquear y baja al plan gratis; REQ-F12-03, 04, 06, 08, 09, 11 y 12 ajustados; TST-F12-012 a 018, 020, 023 a 025 y 027 reescritos por ese cambio; exportar e importar rutinas con usos gratis (Mauro, hilo: "dale una cantidad de usos gratis", PAR-82). 0.3.1 (2026-12-02) OK de Mauro. 0.3.0 (2026-12-02) D45 = a: prueba gratis de 7 días (REQ-F12-12, PAR-71). 0.2.0 (2026-12-02) D46 = a: mientras la app no esté en App Store, en iPhone y en la web se paga por la web (REQ-F12-04). 0.1.0 (2026-12-02) primer borrador, con D43 = a (cobro por Google Play primero, App Store después) y D44 = a (cuenta externa con Google o enlace por correo, sin contraseña), con lo que Mauro ya decidió (precios, roles gratis, uso sin conexión hasta la fecha de cobro, qué guarda el servidor).
+Changelog: 0.5.0 (2026-12-09) D130: el cierre de postura se llama "Refuerzo de postura" y la vuelta a la calma, "Estiramientos"; solo cambia el nombre. 0.4.1 (2026-12-08) OK de Mauro (hilo: "Ok a todo con los supuestos"). 0.4.0 (2026-12-08) D125 (Mauro, tarjeta "Gratis para entrenar, Plus para más"): la app pasa de suscripción completa a plan gratis sin cuenta más Plus. REQ-F12-13 a 16 nuevos; REQ-F12-07 deja de bloquear y baja al plan gratis; REQ-F12-03, 04, 06, 08, 09, 11 y 12 ajustados; TST-F12-012 a 018, 020, 023 a 025 y 027 reescritos por ese cambio; exportar e importar rutinas con usos gratis (Mauro, hilo: "dale una cantidad de usos gratis", PAR-82). 0.3.1 (2026-12-02) OK de Mauro. 0.3.0 (2026-12-02) D45 = a: prueba gratis de 7 días (REQ-F12-12, PAR-71). 0.2.0 (2026-12-02) D46 = a: mientras la app no esté en App Store, en iPhone y en la web se paga por la web (REQ-F12-04). 0.1.0 (2026-12-02) primer borrador, con D43 = a (cobro por Google Play primero, App Store después) y D44 = a (cuenta externa con Google o enlace por correo, sin contraseña), con lo que Mauro ya decidió (precios, roles gratis, uso sin conexión hasta la fecha de cobro, qué guarda el servidor).
 
 ## Lo que ya decidió Mauro
 
@@ -234,7 +234,7 @@ Entonces no se le ofrece otra prueba gratis y ve el cobro desde el primer día
 
 ### REQ-F12-13 · Plan gratis sin cuenta · Must
 
-EL SISTEMA DEBE dar sin pagar, sin cuenta y sin conexión, sin límite de tiempo: las preguntas iniciales y el perfil; el plan semanal armado según días, equipo y nivel; la sesión completa con descanso, calentamiento, cierre de postura y vuelta a la calma; la biblioteca entera con sus fichas; los tests de movilidad y el chequeo de postura; nivel, XP, atributos con su puntaje y rango, logros y constancia; el historial completo de sesiones; hasta PAR-81 rutinas propias guardadas; y exportar todo, importar esa copia y borrar todo (REQ-F12-08). EL SISTEMA DEBE pedir una cuenta solo cuando la persona elige suscribirse a Plus.
+EL SISTEMA DEBE dar sin pagar, sin cuenta y sin conexión, sin límite de tiempo: las preguntas iniciales y el perfil; el plan semanal armado según días, equipo y nivel; la sesión completa con descanso, calentamiento, refuerzo de postura y estiramientos; la biblioteca entera con sus fichas; los tests de movilidad y el chequeo de postura; nivel, XP, atributos con su puntaje y rango, logros y constancia; el historial completo de sesiones; hasta PAR-81 rutinas propias guardadas; y exportar todo, importar esa copia y borrar todo (REQ-F12-08). EL SISTEMA DEBE pedir una cuenta solo cuando la persona elige suscribirse a Plus.
 
 #### TST-F12-029 · feliz
 Dado una persona sin cuenta, sin conexión y sin suscripción

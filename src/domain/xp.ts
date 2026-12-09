@@ -19,8 +19,8 @@ const NIVEL_MAXIMO = 100;
  */
 export const BLOQUES = [
   { id: "B-CAL", nombre: "Calentamiento completo", equivale: "M02" },
-  { id: "B-CIERRE", nombre: "Cierre de postura completo", equivale: "M03" },
-  { id: "B-CALMA", nombre: "Vuelta a la calma completa", equivale: null },
+  { id: "B-CIERRE", nombre: "Refuerzo de postura completo", equivale: "M03" },
+  { id: "B-CALMA", nombre: "Estiramientos completos", equivale: null },
 ] as const;
 export type IdBloque = (typeof BLOQUES)[number]["id"];
 

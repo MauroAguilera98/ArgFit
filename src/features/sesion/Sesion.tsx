@@ -1,4 +1,4 @@
-// REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21
+// REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
@@ -49,8 +49,8 @@ export type FichaSesion = {
   rirPrevio: number | null;
 };
 
-/** Calentamiento o cierre: una lista con marca por ejercicio, guardada en la sesión (DES-F5-02). */
-export type BloqueSesion = { titulo: string; pasos: readonly PasoLista[] };
+/** Un bloque de la sesión (calentamiento, estiramientos o refuerzo de postura): una lista con marca por ejercicio, guardada en la sesión (DES-F5-02). `id` dice cuál es cada bloque de después de la fuerza sin mirar el título (D130): "calma" son los estiramientos, "cierre" el refuerzo de postura. */
+export type BloqueSesion = { titulo: string; pasos: readonly PasoLista[]; id?: "calma" | "cierre" };
 
 export type DatosSesion = {
   sesion: SesionGuardada;
@@ -107,7 +107,7 @@ function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Uni
   };
 }
 
-type Etapa = "calentamiento" | "ejercicios" | "despues";
+type Etapa = "calentamiento" | "ejercicios" | "calma" | "cierre";
 
 type EstadoEjercicio = "hecho" | "en curso" | "pendiente" | "cortado por dolor";
 
@@ -166,6 +166,7 @@ export function Sesion({ datos, servicios }: Props) {
   });
   // Al cambiar de etapa el botón tocado desaparece: el foco pasa al título de la etapa nueva (REQ-F5-16).
   const cierreRef = useRef<HTMLDivElement>(null);
+  const calmaRef = useRef<HTMLDivElement>(null);
   const calentamientoRef = useRef<HTMLDivElement>(null);
   const principalRef = useRef<HTMLElement>(null);
   const focoTras = useRef(false);
@@ -179,11 +180,13 @@ export function Sesion({ datos, servicios }: Props) {
     if (!focoTras.current) return;
     focoTras.current = false;
     const contenedor =
-      etapa === "despues"
+      etapa === "cierre"
         ? cierreRef.current
-        : etapa === "calentamiento"
-          ? calentamientoRef.current
-          : principalRef.current?.querySelector("section.tarjeta[aria-labelledby]:not([hidden])");
+        : etapa === "calma"
+          ? calmaRef.current
+          : etapa === "calentamiento"
+            ? calentamientoRef.current
+            : principalRef.current?.querySelector("section.tarjeta[aria-labelledby]:not([hidden])");
     const titulo = contenedor?.querySelector("h2");
     if (titulo instanceof HTMLElement) {
       titulo.tabIndex = -1;
@@ -280,24 +283,30 @@ export function Sesion({ datos, servicios }: Props) {
   if (resumen !== null) return <Resumen datos={resumen} />;
 
   const actual = Math.min(elegido, Math.max(0, fichas.length - 1));
-  // Lo de después de la fuerza (REQ-F5-25): la vuelta a la calma y, si corresponde, el cierre de postura.
-  const despues = datos.bloques?.slice(1) ?? [];
-  const cierre = despues[0];
+  // Lo de después de la fuerza (D130): los estiramientos (REQ-F5-25) y, si corresponde, el refuerzo de postura, cada uno en su
+  // etapa. Se distinguen por el campo `id` del bloque, no por el título.
+  const calma = datos.bloques?.find((b) => b.id === "calma");
+  const cierre = datos.bloques?.find((b) => b.id === "cierre");
+  const siguienteTrasFuerza = calma ?? cierre;
   const sinFuerza = fichas.length === 0;
   // Sin ejercicios de fuerza se ven los bloques juntos, como siempre; con ellos, una etapa por vez.
   const verCalentamiento = sinFuerza || etapa === "calentamiento";
   const verFuerza = !sinFuerza && etapa === "ejercicios";
-  const viendoCierre = cierre !== undefined && (sinFuerza || etapa === "despues");
+  const viendoCalma = calma !== undefined && (sinFuerza || etapa === "calma");
+  const viendoCierre = cierre !== undefined && (sinFuerza || etapa === "cierre");
+  const viendoDespues = viendoCalma || viendoCierre;
   const calentamiento = datos.bloques?.[0];
+  const calmaResuelta = calma?.pasos.every((p) => marcas.includes(p.clave)) ?? true;
   const calentamientoResuelto = calentamiento?.pasos.every((p) => marcas.includes(p.clave)) ?? true;
   const etapas: { clave: Etapa; titulo: string }[] = [
     ...(calentamiento !== undefined ? [{ clave: "calentamiento" as const, titulo: calentamiento.titulo }] : []),
     ...(!sinFuerza ? [{ clave: "ejercicios" as const, titulo: "Ejercicios" }] : []),
-    ...(cierre !== undefined && !sinFuerza ? [{ clave: "despues" as const, titulo: cierre.titulo }] : []),
+    ...(calma !== undefined && !sinFuerza ? [{ clave: "calma" as const, titulo: calma.titulo }] : []),
+    ...(cierre !== undefined && !sinFuerza ? [{ clave: "cierre" as const, titulo: cierre.titulo }] : []),
   ];
   const posicionEtapa = etapas.findIndex((e) => e.clave === etapa);
   const ultimo = actual >= fichas.length - 1;
-  const irAlCierre = cierre !== undefined && ultimo && fichas.length > 0;
+  const irAlCierre = siguienteTrasFuerza !== undefined && ultimo && fichas.length > 0;
   const estados = fichas.map((f) => estadoDe(f, series));
   // Igual que "Siguiente ejercicio": se resalta solo con el ejercicio hecho. Con un corte por dolor no, para no empujar a
   // dejar sin responder la zona o la alternativa.
@@ -503,9 +512,9 @@ export function Sesion({ datos, servicios }: Props) {
               type="button"
               className={ejercicioHecho ? "primario" : undefined}
               style={boton}
-              onClick={() => cambiarEtapa("despues")}
+              onClick={() => cambiarEtapa(calma !== undefined ? "calma" : "cierre")}
             >
-              Seguir con {cierre !== undefined ? conArticulo(cierre.titulo) : ""}
+              Seguir con {siguienteTrasFuerza !== undefined ? conArticulo(siguienteTrasFuerza.titulo) : ""}
             </button>
           ) : (
             <button
@@ -521,21 +530,54 @@ export function Sesion({ datos, servicios }: Props) {
         </div>
       )}
       {descanso !== null && verFuerza && <Descanso key={descanso.n} segundos={descanso.seg} />}
+      {calma !== undefined && (
+        // Montado y oculto fuera de su etapa: al ir y volver no se pierde lo que se pasó o salteó.
+        <div ref={calmaRef} hidden={!viendoCalma}>
+          <PasoAPaso
+            titulo={calma.titulo}
+            pasos={calma.pasos}
+            marcas={marcas}
+            soloLectura={!duena}
+            alMarcar={(c) => void alternarMarca(c)}
+            opcional
+            sinLista
+            alResolver={() => {
+              if (etapa === "calma" && cierre !== undefined) cambiarEtapa("cierre");
+            }}
+          />
+          {/* Con los estiramientos resueltos, o en una pestaña que solo mira, se sigue con un toque (como el calentamiento). */}
+          {!sinFuerza && etapa === "calma" && cierre !== undefined && (calmaResuelta || !duena) && (
+            <div className="pasos-ejercicio">
+              <button
+                type="button"
+                className={calmaResuelta ? "primario" : undefined}
+                style={boton}
+                onClick={() => cambiarEtapa("cierre")}
+              >
+                Seguir con {conArticulo(cierre.titulo)}
+              </button>
+            </div>
+          )}
+          {fichas.length > 0 && (
+            <div className="pasos-ejercicio">
+              <button type="button" style={boton} onClick={() => cambiarEtapa("ejercicios")}>
+                Volver a los ejercicios
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       {cierre !== undefined && (
-        // Montado y oculto mientras se hace la fuerza: al ir y volver no se pierde lo que se pasó o salteó.
         <div ref={cierreRef} hidden={!viendoCierre}>
-          {despues.map((b) => (
-            <PasoAPaso
-              key={b.titulo}
-              titulo={b.titulo}
-              pasos={b.pasos}
-              marcas={marcas}
-              soloLectura={!duena}
-              alMarcar={(c) => void alternarMarca(c)}
-              opcional
-              sinLista
-            />
-          ))}
+          <PasoAPaso
+            titulo={cierre.titulo}
+            pasos={cierre.pasos}
+            marcas={marcas}
+            soloLectura={!duena}
+            alMarcar={(c) => void alternarMarca(c)}
+            opcional
+            sinLista
+          />
           {fichas.length > 0 && (
             <div className="pasos-ejercicio">
               <button type="button" style={boton} onClick={() => cambiarEtapa("ejercicios")}>
@@ -550,7 +592,7 @@ export function Sesion({ datos, servicios }: Props) {
         {/* DES-D4-35: mientras quedan series, "Terminar sesión" va con borde para no competir con "Hecha"; con todo hecho
             o en la etapa del cierre pasa a ser la acción principal. */}
         <button
-          className={seriesHechas >= seriesTotal || viendoCierre ? "primario" : undefined}
+          className={seriesHechas >= seriesTotal || viendoDespues ? "primario" : undefined}
           type="button"
           style={{ ...boton, width: "100%" }}
           disabled={!duena}

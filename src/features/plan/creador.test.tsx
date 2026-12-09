@@ -1,3 +1,4 @@
+// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
@@ -76,6 +77,7 @@ type Opciones = {
   propios?: EjercicioPropio[];
   perfil?: Parameters<typeof RutinaPropia>[0]["perfil"];
   azar?: () => number;
+  refuerzoInicial?: boolean;
 };
 const montar = (o: Opciones = {}) =>
   render(
@@ -83,6 +85,7 @@ const montar = (o: Opciones = {}) =>
       <RutinaPropia
         perfil={o.perfil ?? perfil}
         {...(o.azar === undefined ? {} : { azar: o.azar })}
+        {...(o.refuerzoInicial === undefined ? {} : { refuerzoInicial: o.refuerzoInicial })}
         bloqueados={o.bloqueados ?? []}
         confirmaciones={[]}
         propios={o.propios ?? []}
@@ -457,7 +460,8 @@ describe("resumen fijo y guardar (REQ-F4-23)", () => {
     expect(resumen).toHaveTextContent(/3 días · 15 ejercicios · \d+ grupos?/);
     fireEvent.click(within(resumen).getByRole("button", { name: "Guardar rutina" }));
     await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
-    expect(alGuardar).toHaveBeenCalledWith({ nombre: "Mi rutina", dias: quince().dias });
+    // REQ-F4-36: también va la respuesta al refuerzo de postura que se ve (sin valor inicial, "No").
+    expect(alGuardar).toHaveBeenCalledWith({ nombre: "Mi rutina", dias: quince().dias, refuerzoPostura: false });
     expect(await screen.findByRole("link", { name: "Ir a mi plan" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "Volver a Mis rutinas" })).toHaveAttribute("href", "/plan/rutinas");
     expect(screen.getByRole("status")).toHaveTextContent(/plan activo/);
@@ -1536,8 +1540,8 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
     expect(screen.getByText("No se puede hacer en casa con mancuernas.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
     await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
-    // Lo que se guarda es la rutina: sin lugar ni equipo.
-    expect(alGuardar).toHaveBeenCalledWith({ nombre: "R", dias: [dia("Push", ["EJ-001"])] });
+    // Lo que se guarda es la rutina: sin lugar ni equipo (y con la respuesta al refuerzo de postura, REQ-F4-36).
+    expect(alGuardar).toHaveBeenCalledWith({ nombre: "R", dias: [dia("Push", ["EJ-001"])], refuerzoPostura: false });
   });
 
   it("TST-F4-119 con 'Casa' sin equipo el ejercicio propio sigue en la lista, la carga alta para lumbar sigue marcada y el bloqueado sigue pidiendo confirmación", () => {
@@ -1795,5 +1799,255 @@ describe("ejercicios de cada día plegables (REQ-F4-35)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Quitar el día" }));
     expect(nombresDeDias()).toEqual(["A", "A (copia)"]);
     expect(filas(secciones()[0] as HTMLElement)).toHaveLength(3);
+  });
+});
+
+describe("pregunta del refuerzo de postura en el creador (REQ-F4-36, DES-F4-15)", () => {
+  const PREGUNTA = "¿Querés sumar un refuerzo de postura?";
+  const grupo = () => screen.getByRole("group", { name: PREGUNTA });
+  const marcado = (n: string) => within(grupo()).getByRole("button", { name: n }).getAttribute("aria-pressed");
+  const NOTA =
+    "Son 3 ejercicios cortos (unos 3 minutos) para la espalda alta, el cuello y los hombros, después de los estiramientos. En cada sesión lo podés saltear.";
+
+  it.each([
+    ["creando", undefined],
+    ["editando", { nombre: "R", dias: [dia("A", ["EJ-001"])] }],
+  ] as const)(
+    "TST-F4-138 %s, la pregunta va justo debajo de '¿Dónde vas a hacer esta rutina?' con 'Sí, sumarlo', 'No' y la nota",
+    (_t, inicial) => {
+      montar(inicial === undefined ? {} : { inicial: { nombre: inicial.nombre, dias: [...inicial.dias] } });
+      const botones = within(grupo()).getAllByRole("button");
+      expect(botones.map((b) => b.textContent)).toEqual(["Sí, sumarlo", "No"]);
+      expect(within(grupo()).getByText(NOTA)).toBeInTheDocument();
+      const donde = screen.getByRole("group", { name: "¿Dónde vas a hacer esta rutina?" });
+      // Hermano siguiente del fieldset del lugar: nada en el medio.
+      expect(donde.nextElementSibling).toBe(grupo());
+      const empezar = screen.queryByRole("group", { name: "¿Cómo querés empezar?" });
+      if (empezar !== null)
+        expect(grupo().compareDocumentPosition(empezar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    },
+  );
+
+  it.each([
+    [true, "true", "false"],
+    [false, "false", "true"],
+  ] as const)(
+    "TST-F4-138 arranca con el valor inicial (%s) y siempre hay una de las dos marcada",
+    (inicial, si, no) => {
+      montar({ refuerzoInicial: inicial });
+      expect(marcado("Sí, sumarlo")).toBe(si);
+      expect(marcado("No")).toBe(no);
+      fireEvent.click(within(grupo()).getByRole("button", { name: "No" }));
+      expect([marcado("Sí, sumarlo"), marcado("No")]).toEqual(["false", "true"]);
+      fireEvent.click(within(grupo()).getByRole("button", { name: "No" }));
+      expect([marcado("Sí, sumarlo"), marcado("No")]).toEqual(["false", "true"]);
+      fireEvent.click(within(grupo()).getByRole("button", { name: "Sí, sumarlo" }));
+      expect([marcado("Sí, sumarlo"), marcado("No")]).toEqual(["true", "false"]);
+    },
+  );
+
+  it.each([true, false])(
+    "TST-F4-138 guardar sin tocar la pregunta guarda la respuesta que se ve (%s)",
+    async (inicial) => {
+      const alGuardar = vi.fn().mockResolvedValue(undefined);
+      montar({ inicial: { nombre: "R", dias: [dia("A", ["EJ-001"])] }, refuerzoInicial: inicial, alGuardar });
+      fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+      await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
+      expect(alGuardar.mock.calls[0]?.[0]).toMatchObject({ refuerzoPostura: inicial });
+    },
+  );
+
+  it("TST-F4-135 responder 'Sí, sumarlo' guarda el sí", async () => {
+    const alGuardar = vi.fn().mockResolvedValue(undefined);
+    montar({ inicial: { nombre: "R", dias: [dia("A", ["EJ-001"])] }, refuerzoInicial: false, alGuardar });
+    fireEvent.click(within(grupo()).getByRole("button", { name: "Sí, sumarlo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
+    expect(alGuardar.mock.calls[0]?.[0]).toMatchObject({ refuerzoPostura: true });
+  });
+
+  it("TST-F4-136 responder 'No' guarda el no", async () => {
+    const alGuardar = vi.fn().mockResolvedValue(undefined);
+    montar({ inicial: { nombre: "R", dias: [dia("A", ["EJ-001"])] }, refuerzoInicial: true, alGuardar });
+    fireEvent.click(within(grupo()).getByRole("button", { name: "No" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
+    expect(alGuardar.mock.calls[0]?.[0]).toMatchObject({ refuerzoPostura: false });
+  });
+
+  it("TST-F4-138 'Armar al azar' y cambiar de división no cambian la respuesta", () => {
+    montar({ refuerzoInicial: false, azar: () => 0.3 });
+    fireEvent.click(within(grupo()).getByRole("button", { name: "Sí, sumarlo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Armar al azar" }));
+    const reemplazo = screen.queryByRole("button", { name: "Reemplazar y armar" });
+    if (reemplazo !== null) fireEvent.click(reemplazo);
+    expect(marcado("Sí, sumarlo")).toBe("true");
+    elegir("Personalizado");
+    const cambiar = screen.queryByRole("button", { name: "Cambiar de división" });
+    if (cambiar !== null) fireEvent.click(cambiar);
+    expect(marcado("Sí, sumarlo")).toBe("true");
+    expect(marcado("No")).toBe("false");
+  });
+
+  it("TST-F4-138 los dos botones van en una grilla pareja de 2 columnas, de al menos 44 px, como 'Gimnasio' y 'Casa'", () => {
+    const hoja = document.createElement("style");
+    hoja.textContent = css;
+    document.head.appendChild(hoja);
+    try {
+      montar();
+      const opciones = within(grupo()).getByRole("button", { name: "No" }).parentElement as HTMLElement;
+      const delLugar = screen.getByRole("button", { name: "Gimnasio" }).parentElement as HTMLElement;
+      expect(getComputedStyle(opciones).display).toBe("grid");
+      expect(getComputedStyle(opciones).gridTemplateColumns).toMatch(/^repeat\(2, minmax\(0(px)?, 1fr\)\)$/);
+      expect(getComputedStyle(opciones).gridTemplateColumns).toBe(getComputedStyle(delLugar).gridTemplateColumns);
+      expect(getComputedStyle(opciones).gap).toBe(getComputedStyle(delLugar).gap);
+      for (const n of ["Sí, sumarlo", "No"]) {
+        const b = within(grupo()).getByRole("button", { name: n });
+        expect(Number.parseFloat(getComputedStyle(b).minHeight)).toBeGreaterThanOrEqual(44);
+        expect(getComputedStyle(b).padding).toBe(
+          getComputedStyle(screen.getByRole("button", { name: "Gimnasio" })).padding,
+        );
+      }
+    } finally {
+      hoja.remove();
+    }
+  });
+});
+
+describe("valor inicial de la pregunta del refuerzo desde la ruta (REQ-F4-36, DES-F4-15)", () => {
+  const perfilCompleto = (trabajoSentado: boolean): NonNullable<EstadoInicio["perfil"]> => ({
+    id: "yo",
+    avisoAceptado: { version: "1", fecha: Date.now() - 30 * 86_400_000 },
+    edad: 30,
+    objetivo: "fuerza",
+    sexo: "hombre",
+    trabajoSentado,
+    unidades: "kg",
+    ...perfil,
+    equipo: [],
+    zonasSensibles: ["ninguna"],
+    condiciones: ["ninguna"],
+    horaEntrenamiento: "",
+  });
+  const estadoCon = (trabajoSentado: boolean): EstadoInicio => ({
+    aviso: null,
+    perfil: perfilCompleto(trabajoSentado),
+    aptitudes: [],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+  const PREGUNTA = "¿Querés sumar un refuerzo de postura?";
+  const marcado = async (n: string) =>
+    within(await screen.findByRole("group", { name: PREGUNTA }))
+      .getByRole("button", { name: n })
+      .getAttribute("aria-pressed");
+  const dias = [dia("A", FUERZA.slice(0, 2))];
+  const abrir = async (path: string, trabajoSentado: boolean, refuerzo?: boolean) => {
+    const base = await abrirBaseDePrueba();
+    if (path.includes("?id="))
+      await guardarRutina(base.db, base.generacion, {
+        rutina: { id: "r1", nombre: "Mía", origen: "propia" },
+        versionId: "v-r1",
+        planId: "p-r1",
+        dias,
+        diasSemana: diasPropuestos(1),
+        ahora: Date.now() - 86_400_000,
+        ...(refuerzo === undefined ? {} : { refuerzoPostura: refuerzo }),
+      });
+    render(
+      <Router hook={memoryLocation({ path }).hook}>
+        <RutinaPropiaRuta base={base} estado={estadoCon(trabajoSentado)} />
+      </Router>,
+    );
+    await screen.findByRole("button", { name: "Guardar rutina" });
+    return base;
+  };
+  const ultimaVersion = async (base: Awaited<ReturnType<typeof abrirBaseDePrueba>>) => {
+    const vs = (await base.db.versionesRutina.where("rutinaId").equals("r1").toArray()).sort(
+      (a, b) => a.creadaEn - b.creadaEn,
+    );
+    return vs[vs.length - 1];
+  };
+
+  it.each([
+    [true, "true"],
+    [false, "false"],
+  ] as const)(
+    "TST-F4-138 una rutina nueva con trabajo sentado %s y sin test de postura arranca con 'Sí, sumarlo' en %s",
+    async (sentado, si) => {
+      const base = await abrir("/plan/rutina", sentado);
+      try {
+        expect(await marcado("Sí, sumarlo")).toBe(si);
+      } finally {
+        cleanup();
+        await cerrarBaseDePrueba(base);
+      }
+    },
+  );
+
+  it("TST-F4-138 al editar una rutina guardada con sí arranca en sí aunque no haya trabajo sentado, y guardarla sin tocar conserva el sí", async () => {
+    const base = await abrir("/plan/rutina?id=r1", false, true);
+    try {
+      expect(await marcado("Sí, sumarlo")).toBe("true");
+      fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+      await screen.findByText(/Rutina guardada/);
+      const v = await ultimaVersion(base);
+      expect(v?.id).not.toBe("v-r1");
+      expect(v?.refuerzoPostura).toBe(true);
+    } finally {
+      cleanup();
+      await cerrarBaseDePrueba(base);
+    }
+  });
+
+  it("TST-F4-138 al editar una rutina guardada con no arranca en no aunque haya trabajo sentado", async () => {
+    const base = await abrir("/plan/rutina?id=r1", true, false);
+    try {
+      expect(await marcado("No")).toBe("true");
+    } finally {
+      cleanup();
+      await cerrarBaseDePrueba(base);
+    }
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ] as const)(
+    "TST-F4-137 una rutina vieja sin elección (trabajo sentado %s) arranca con la regla anterior y la versión nueva guarda lo que se veía",
+    async (sentado, esperado) => {
+      const base = await abrir("/plan/rutina?id=r1", sentado);
+      try {
+        expect(await marcado(esperado ? "Sí, sumarlo" : "No")).toBe("true");
+        fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+        await screen.findByText(/Rutina guardada/);
+        // La versión vieja sigue sin elección; la nueva tiene la respuesta que se veía.
+        const vieja = await base.db.versionesRutina.get("v-r1");
+        expect(vieja !== undefined && "refuerzoPostura" in vieja).toBe(false);
+        expect((await ultimaVersion(base))?.refuerzoPostura).toBe(esperado);
+      } finally {
+        cleanup();
+        await cerrarBaseDePrueba(base);
+      }
+    },
+  );
+
+  it("TST-F4-136 crear una rutina con 'No' y trabajo sentado guarda el no en la versión del plan activo", async () => {
+    const base = await abrir("/plan/rutina", true);
+    try {
+      expect(await marcado("Sí, sumarlo")).toBe("true");
+      fireEvent.change(screen.getByRole("textbox", { name: "Nombre de la rutina" }), { target: { value: "Nueva" } });
+      elegir("Personalizado");
+      abrirPanel(1);
+      anadir(BIBLIOTECA.find((e) => e.id === FUERZA[0])?.nombre ?? "");
+      fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+      fireEvent.click(within(screen.getByRole("group", { name: PREGUNTA })).getByRole("button", { name: "No" }));
+      fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+      await screen.findByText(/Rutina guardada/);
+      expect((await leerRutinaVigente(base.db))?.version.refuerzoPostura).toBe(false);
+    } finally {
+      cleanup();
+      await cerrarBaseDePrueba(base);
+    }
   });
 });

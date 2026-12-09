@@ -1,3 +1,4 @@
+// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · TASK-D1-05 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o personalizada, días con nombre y grupos musculares,
@@ -73,7 +74,13 @@ type Props = {
   inicial?: RutinaEditable;
   /** Al guardar queda como plan activo (rutina nueva o la activa). `false`: otra rutina editada, el plan no cambia (REQ-F4-23). */
   activaAlGuardar?: boolean;
-  alGuardar: (r: { nombre: string; dias: DiaRutina[] }) => void | Promise<void>;
+  /**
+   * Respuesta con la que arranca "¿Querés sumar un refuerzo de postura?" (REQ-F4-36): la calcula quien monta el creador (la
+   * guardada en la última versión o, sin ella, la regla anterior). Sin el dato, "No" `[SUPUESTO: lo más conservador]`.
+   */
+  refuerzoInicial?: boolean;
+  /** `refuerzoPostura`: la respuesta que se ve al guardar, también si no se tocó (REQ-F4-36). */
+  alGuardar: (r: { nombre: string; dias: DiaRutina[]; refuerzoPostura: boolean }) => void | Promise<void>;
   /** La persona confirmó desbloquear un ejercicio bloqueado por dolor para sumarlo (REQ-F6-05). */
   alDesbloquear: (ejercicioId: string) => void | Promise<void>;
   /** Con la rutina ya guardada y sin ser el plan activo, la opción de empezarla (REQ-F4-23). */
@@ -111,6 +118,7 @@ export function RutinaPropia({
   propios = [],
   inicial,
   activaAlGuardar = true,
+  refuerzoInicial = false,
   alGuardar,
   alDesbloquear,
   alEmpezar,
@@ -125,6 +133,8 @@ export function RutinaPropia({
   const perfilLugar = perfilConLugar(perfil, lugar, equipo);
   const alternarEquipo = (e: string) =>
     setEquipo((actual) => (actual.includes(e) ? actual.filter((x) => x !== e) : [...actual, e]));
+  // Refuerzo de postura (REQ-F4-36): siempre una de las dos respuestas marcada; "Armar al azar" y la división no la tocan.
+  const [refuerzo, setRefuerzo] = useState(refuerzoInicial);
   const [nombreRutina, setNombreRutina] = useState(inicial?.nombre ?? "");
   const [dias, setDiasEstado] = useState<DiaRutina[]>(inicial?.dias ?? []);
   const diasRef = useRef(dias);
@@ -376,7 +386,7 @@ export function RutinaPropia({
       );
     setGuardando(true);
     try {
-      await alGuardar({ nombre: nombreRutina.trim(), dias: rutinas });
+      await alGuardar({ nombre: nombreRutina.trim(), dias: rutinas, refuerzoPostura: refuerzo });
       setGuardada(true);
     } catch {
       setFallo(true);
@@ -555,6 +565,33 @@ export function RutinaPropia({
               Arranca con lo que dice tu perfil. Cambiarlo acá vale para esta rutina y no cambia tus preferencias.
             </p>
           )}
+        </fieldset>
+        <fieldset className="creador-divisiones creador-lugar creador-refuerzo">
+          <legend>¿Querés sumar un refuerzo de postura?</legend>
+          <div className="creador-divisiones-opciones">
+            {(
+              [
+                [true, "Sí, sumarlo"],
+                [false, "No"],
+              ] as const
+            ).map(([valor, texto]) => (
+              <button
+                key={texto}
+                type="button"
+                aria-pressed={refuerzo === valor}
+                onClick={() => {
+                  setRefuerzo(valor);
+                  setGuardada(false);
+                }}
+              >
+                <span>{texto}</span>
+              </button>
+            ))}
+          </div>
+          <p className="creador-nota">
+            Son 3 ejercicios cortos (unos 3 minutos) para la espalda alta, el cuello y los hombros, después de los
+            estiramientos. En cada sesión lo podés saltear.
+          </p>
         </fieldset>
 
         {creando && (
