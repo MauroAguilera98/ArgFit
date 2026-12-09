@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-09. No se edita a mano.
 
-Totales: 196 REQ · 117 DES · 617 TST (574 con test en el código) · 187 TASK.
+Totales: 196 REQ · 117 DES · 617 TST (575 con test en el código) · 187 TASK.
 
 ## Por requisito
 
@@ -390,7 +390,7 @@ Totales: 196 REQ · 117 DES · 617 TST (574 con test en el código) · 187 TASK.
 | TST-F2-044 | REQ-F2-03 | feliz | TASK-F2-14 | src/domain/disponible.test.ts, src/domain/progresion/zonas.test.ts |
 | TST-F2-045 | REQ-F2-03 | negativo | TASK-F2-14 | src/domain/disponible.test.ts, src/domain/progresion/zonas.test.ts |
 | TST-F2-046 | REQ-F2-03 | riesgo | TASK-F2-14 | src/domain/disponible.test.ts, src/domain/progresion/zonas.test.ts |
-| TST-F2-047 | REQ-F2-03 | negativo | TASK-F2-14 | — |
+| TST-F2-047 | REQ-F2-03 | negativo | TASK-F2-14 | src/domain/disponible.test.ts |
 | TST-F2-008 | REQ-F2-04 | feliz | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-009 | REQ-F2-04 | negativo | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-010 | REQ-F2-05 | feliz | TASK-F2-02, TASK-F2-13 | src/features/biblioteca/biblioteca.test.tsx |
