@@ -1,7 +1,14 @@
-// REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TASK-F2-14
+// REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TST-F2-047 · TASK-F2-14
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
-import { alternativaPara, disponible, EN_MULTIUSO, marcaDeNivel, remoInvertidoSinBarra } from "./disponible";
+import {
+  alternativaPara,
+  disponible,
+  EN_MULTIUSO,
+  MAQUINA_MULTIUSO,
+  marcaDeNivel,
+  remoInvertidoSinBarra,
+} from "./disponible";
 import { NIVELES } from "./puedeEntrenar";
 import type { EjercicioBase, Perfil } from "./tipos";
 
@@ -262,36 +269,121 @@ describe("la alternativa sale de las zonas declaradas y del mismo patrón (REQ-F
     }
   });
 
-  it("TST-F2-046 en cada lugar y equipo, combinación de zonas y zona de dolor, toda alternativa es del mismo patrón, otra y sin carga alta para las zonas a evitar", () => {
+  it("TST-F2-046 en cada lugar y equipo, combinación de zonas, zona de dolor y bloqueo, toda alternativa es del mismo patrón, otra, no bloqueada y sin carga alta para las zonas a evitar", () => {
     const ZONAS = ["lumbar", "cervical", "hombro", "codo", "muñeca", "cadera", "rodilla", "tobillo"];
+    // "codo y muñeca" es el dato viejo de antes de D113 (cuenta para las dos) y "otra" no es de ningún ejercicio.
+    const DOLORES = [null, ...ZONAS, "codo y muñeca", "otra"];
     const EQUIPOS = ["mancuernas", "bandas", "barra de dominadas"];
-    const perfiles: P[] = [gimnasio];
+    const perfiles: P[] = [gimnasio, { lugar: "casa", equipo: [MAQUINA_MULTIUSO] }];
     for (let m = 0; m < 1 << EQUIPOS.length; m++) {
       perfiles.push({ lugar: "casa", equipo: EQUIPOS.filter((_, i) => (m >> i) & 1) });
     }
+    const combinaciones: string[][] = [];
+    for (let m = 0; m < 1 << ZONAS.length; m++) combinaciones.push(ZONAS.filter((_, i) => (m >> i) & 1));
+    // Para no pasar de ~30 s, el recorrido con bloqueos usa un subconjunto fijo de combinaciones de zonas: ninguna, cada
+    // zona sola, cada par y las 8 juntas (38 de 256). Sin bloqueos se recorren las 256.
+    const subconjunto = combinaciones.filter((z) => z.length <= 2 || z.length === ZONAS.length);
     let nulas = 0;
     let ofrecidas = 0;
     for (const e of BIBLIOTECA.filter((x) => x.tipo === "fuerza")) {
+      const recorridos: [readonly string[], readonly string[][]][] = [
+        [[], combinaciones],
+        [["EJ-006"], subconjunto],
+        [[e.id], subconjunto],
+      ];
       for (const p of perfiles) {
-        for (let m = 0; m < 1 << ZONAS.length; m++) {
-          const zonas = ZONAS.filter((_, i) => (m >> i) & 1);
-          for (const dolor of [null, ...ZONAS]) {
-            const evitar = dolor === null ? zonas : [...new Set([...zonas, dolor])];
-            const alt = alternativaPara(e, zonas, p, [], dolor);
-            if (alt === null) {
-              nulas++;
-              continue;
+        for (const [bloqueados, combis] of recorridos) {
+          for (const zonas of combis) {
+            for (const dolor of DOLORES) {
+              const delDolor = dolor === null ? [] : dolor === "codo y muñeca" ? ["codo", "muñeca"] : [dolor];
+              const delBloqueo = bloqueados.includes(e.id) ? e.cargaAltaPara : [];
+              const evitar = new Set([...zonas, ...delDolor, ...delBloqueo]);
+              const alt = alternativaPara(e, zonas, p, bloqueados, dolor);
+              if (alt === null) {
+                nulas++;
+                continue;
+              }
+              ofrecidas++;
+              if (
+                alt.patron !== e.patron ||
+                alt.id === e.id ||
+                bloqueados.includes(alt.id) ||
+                alt.cargaAltaPara.some((z) => evitar.has(z))
+              ) {
+                throw new Error(
+                  `${e.id} → ${alt.id} ${p.lugar} ${p.equipo.join("+")} ${zonas.join("+")} dolor ${dolor} bloqueados ${bloqueados.join("+")}`,
+                );
+              }
+              if (!disponible(alt, p)) throw new Error(`${alt.id} no disponible en ${p.lugar} ${p.equipo.join("+")}`);
             }
-            ofrecidas++;
-            if (alt.patron !== e.patron || alt.id === e.id || alt.cargaAltaPara.some((z) => evitar.includes(z))) {
-              throw new Error(`${e.id} → ${alt.id} ${p.lugar} ${p.equipo.join("+")} ${zonas.join("+")} dolor ${dolor}`);
-            }
-            if (!disponible(alt, p)) throw new Error(`${alt.id} no disponible en ${p.lugar} ${p.equipo.join("+")}`);
           }
         }
       }
     }
     // El recorrido no es vacío: la mayoría de los casos ofrece una alternativa.
     expect(ofrecidas).toBeGreaterThan(nulas);
-  }, 120_000); // ~83 ejercicios × 9 perfiles × 256 combinaciones × 9 dolores
+  }, 120_000); // ~83 ejercicios × 10 perfiles × (256 + 2 × 38) combinaciones × 11 dolores
+
+  it("TST-F2-047 invariante: un ejercicio pausado por dolor, sin zonas declaradas, da una alternativa del mismo patrón, otra y sin ninguna zona que carga", () => {
+    const EQUIPOS = ["mancuernas", "bandas", "barra de dominadas"];
+    const perfiles: P[] = [gimnasio, { lugar: "casa", equipo: [MAQUINA_MULTIUSO] }];
+    for (let m = 0; m < 1 << EQUIPOS.length; m++) {
+      perfiles.push({ lugar: "casa", equipo: EQUIPOS.filter((_, i) => (m >> i) & 1) });
+    }
+    const nulos: string[] = [];
+    let ofrecidas = 0;
+    for (const e of BIBLIOTECA.filter((x) => x.tipo === "fuerza" && x.cargaAltaPara.length > 0)) {
+      for (const p of perfiles) {
+        const donde = `${e.id} ${p.lugar}:${p.equipo.join("+")}`;
+        const alt = alternativaPara(e, [], p, [e.id]);
+        if (alt === null) {
+          nulos.push(donde);
+          // Un null solo cuando el propio ejercicio no se puede hacer en ese perfil.
+          expect(disponible(e, p), donde).toBe(false);
+          continue;
+        }
+        ofrecidas++;
+        expect(alt.id, donde).not.toBe(e.id);
+        expect(alt.patron, donde).toBe(e.patron);
+        for (const z of e.cargaAltaPara) expect(alt.cargaAltaPara, `${donde} ${z}`).not.toContain(z);
+      }
+    }
+    // Los únicos casos sin alternativa: los tirones con carga alta en casa sin equipo (no hay ningún tirón disponible).
+    expect(nulos).toEqual(["EJ-039 casa:", "EJ-045 casa:", "EJ-051 casa:", "EJ-052 casa:"]);
+    expect(ofrecidas).toBeGreaterThan(200);
+  });
+
+  it("TST-F2-047 sin zonas declaradas y la extensión de cuádriceps pausada por dolor: la alternativa no carga la rodilla (prensa, no sentadilla trasera)", () => {
+    const extension = ej("EJ-011");
+    expect(extension.cargaAltaPara).toContain("rodilla");
+    const alt = alternativaPara(extension, [], gimnasio, ["EJ-011"]);
+    expect(alt?.id).toBe("EJ-006");
+    expect(alt?.id).not.toBe("EJ-001");
+    expect(alt?.patron).toBe(extension.patron);
+    expect(alt?.cargaAltaPara ?? []).not.toContain("rodilla");
+  });
+
+  it("TST-F2-047 un ejercicio pausado por dolor no da una alternativa que cargue sus zonas (lumbar, hombro, codo y muñeca, rodilla)", () => {
+    const casaMancuernas: P = { lugar: "casa", equipo: ["mancuernas"] };
+    const casos: readonly [string, P][] = [
+      ["EJ-015", gimnasio],
+      ["EJ-015", casaMancuernas],
+      ["EJ-032", gimnasio],
+      ["EJ-002", gimnasio],
+    ];
+    for (const [id, p] of casos) {
+      const e = ej(id);
+      expect(e.cargaAltaPara.length, id).toBeGreaterThan(0);
+      const alt = alternativaPara(e, [], p, [id]);
+      const donde = `${id} ${p.lugar} ${p.equipo.join("+")}`;
+      expect(alt, donde).not.toBeNull();
+      expect(alt?.patron, donde).toBe(e.patron);
+      for (const z of e.cargaAltaPara) expect(alt?.cargaAltaPara ?? [], `${donde} ${z}`).not.toContain(z);
+    }
+    expect(alternativaPara(ej("EJ-015"), [], gimnasio, ["EJ-015"])?.cargaAltaPara).not.toContain("lumbar");
+    const deRemo = alternativaPara(ej("EJ-032"), [], gimnasio, ["EJ-032"]);
+    for (const z of ["hombro", "codo", "muñeca"]) expect(deRemo?.cargaAltaPara ?? []).not.toContain(z);
+    // La sentadilla frontal pausada no da la sentadilla trasera (las dos cargan la rodilla).
+    expect(alternativaPara(ej("EJ-002"), [], gimnasio, ["EJ-002"])?.id).not.toBe("EJ-001");
+  });
 });

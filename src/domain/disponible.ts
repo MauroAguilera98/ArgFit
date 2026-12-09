@@ -1,4 +1,4 @@
-// REQ-F2-02 · REQ-F2-03 · REQ-F6-04 · TST-F2-003 · TST-F2-004 · TST-F2-005 · TST-F2-006 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · REQ-F1-17 · TST-F1-061 · TASK-F1-08 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TASK-F2-14
+// REQ-F2-02 · REQ-F2-03 · REQ-F6-04 · TST-F2-003 · TST-F2-004 · TST-F2-005 · TST-F2-006 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · REQ-F1-17 · TST-F1-061 · TASK-F1-08 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TST-F2-047 · TASK-F2-14
 // `disponible` y `alternativaPara` (DES-F2-02). Funciones puras: el mismo filtro lo usan el armador, las alternativas y
 // las recomendaciones.
 import { ALTERNATIVAS_PAR43, BIBLIOTECA } from "../catalogo/biblioteca";
@@ -54,7 +54,9 @@ export function disponiblesPara<T extends Pick<Ejercicio, "id" | "lugar" | "equi
 }
 
 /**
- * Alternativa a un ejercicio (REQ-F2-03, DES-F2-02). Zonas a evitar: las declaradas más la del dolor recién reportado.
+ * Alternativa a un ejercicio (REQ-F2-03, DES-F2-02). Zonas a evitar: las declaradas más la del dolor recién reportado y,
+ * si el propio ejercicio está entre los `bloqueados` (pausado por dolor), todas las de su `cargaAltaPara`: del bloqueo no
+ * se guarda la zona, así que se evita todo lo que carga, como con el dolor en "otra" zona (`[SUPUESTO]`, TST-F2-047).
  * Candidatas: las disponibles con el lugar y el equipo, sin carga alta para ninguna zona a evitar, no bloqueadas,
  * distintas del ejercicio y del mismo patrón. Se miran las listas de la zona del dolor (si el ejercicio no trae lista
  * para ella, la de PAR-43) y después las de las zonas a evitar que el ejercicio carga, en el orden de su `cargaAltaPara`;
@@ -72,7 +74,9 @@ export function alternativaPara(
 ): EjercicioBase | null {
   // Una zona de dolor guardada antes de D113 ("codo y muñeca") cuenta para las dos zonas (REQ-F1-17, `zonasDe`).
   const delDolor = zonaDolor === undefined || zonaDolor === null ? [] : zonasDe(zonaDolor);
-  const evitar = [...new Set([...zonas, ...delDolor])];
+  // Fail-closed: un ejercicio bloqueado por dolor no guarda la zona; se evitan todas las que carga (TST-F2-047).
+  const delBloqueo = bloqueados.includes(ejercicio.id) ? ejercicio.cargaAltaPara : [];
+  const evitar = [...new Set([...zonas, ...delDolor, ...delBloqueo])];
   const posibles = proponibles(disponiblesPara(biblioteca, perfil), evitar, bloqueados);
   return elegirAlternativa(ejercicio, { dolor: delDolor, evitar }, posibles, ALTERNATIVAS_PAR43);
 }

@@ -1,4 +1,4 @@
-// REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06 · REQ-F1-17 · TST-F1-061 · TASK-F1-08 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TASK-F2-14
+// REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06 · REQ-F1-17 · TST-F1-061 · TASK-F1-08 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TST-F2-047 · TASK-F2-14
 // Zonas declaradas y modo prudente (DES-D3-05, paso 4 de DES-D3-03). Funciones puras.
 // El modo estricto sale de la etiqueta del ejercicio, no de la confirmación: confirmar "mantener" solo evita que se
 // vuelva a preguntar; los topes siguen iguales.
@@ -95,7 +95,7 @@ export type EjercicioDeFicha = {
   cargaAltaPara: string[];
   /** Alternativas por zona (ids), en orden de preferencia (PAR-43). */
   alternativas: Record<string, string[]>;
-  /** Patrón de movimiento: con él se busca una alternativa cuando ninguna de la ficha sirve (REQ-F2-03). */
+  /** Patrón de movimiento: la alternativa es siempre del mismo patrón; sin patrón no hay alternativa (REQ-F2-03). */
   patron?: string;
   /** Músculos que trabaja; el primero es el principal (preferencia de `elegirAlternativa`). */
   musculos?: readonly string[];
@@ -107,7 +107,7 @@ export type CandidataAlternativa = { id: string; patron?: string; musculos?: rea
 /**
  * La elección única de la alternativa (REQ-F2-03, DES-F2-02, DES-D3-05), compartida por `alternativaPara` y
  * `marcarCargaAlta`. `candidatos` llega ya filtrado (disponible, sin carga alta para ninguna zona a evitar, no bloqueado).
- * - Candidatas: las de `candidatos` distintas del ejercicio y **del mismo patrón**. Sin patrón (ejercicio propio), `null`.
+ * - Candidatas: las de `candidatos` distintas del ejercicio y **del mismo patrón**. Sin patrón, `null`.
  * - Listas que se miran, en orden y sin repetir zona: las de `zonas.dolor` (si el ejercicio no trae lista para esa zona,
  *   la de `respaldoDolor`, PAR-43) y después las de las zonas de `zonas.evitar` que el ejercicio carga, en el orden de su
  *   `cargaAltaPara`. Las listas de las zonas que no están entre las que se evitan no se miran.
