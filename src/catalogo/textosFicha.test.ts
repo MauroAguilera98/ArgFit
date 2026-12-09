@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import type { Ejercicio, EjercicioBase } from "../domain/tipos";
 import { BIBLIOTECA } from "./biblioteca";
-import { BIBLIOTECA_COMPLETA, conTextos, TEXTOS_FICHA } from "./textosFicha";
+import { BIBLIOTECA_COMPLETA } from "./bibliotecaCompleta";
+import { conTextos, TEXTOS_FICHA } from "./textosFicha";
 
 /**
  * Congelado de los textos de la ficha (pasos, errores y cuándo parar): SHA-256 de `JSON.stringify(BIBLIOTECA_COMPLETA)`,

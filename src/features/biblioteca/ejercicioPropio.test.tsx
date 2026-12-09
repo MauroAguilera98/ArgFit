@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BIBLIOTECA_COMPLETA } from "../../catalogo/textosFicha";
+import { BIBLIOTECA_COMPLETA } from "../../catalogo/bibliotecaCompleta";
 import { ejercicioCarga, parsearKg, pasoDe, validarCargaMinima, validarPaso } from "../../data/ajustes";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import { esModoEstricto } from "../../domain/progresion/zonas";

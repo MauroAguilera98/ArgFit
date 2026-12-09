@@ -12,9 +12,9 @@ import {
   PATRONES_FUERZA,
   ZONAS_CARGA,
 } from "./biblioteca";
+import { BIBLIOTECA_COMPLETA } from "./bibliotecaCompleta";
 import historicos from "./ids-historicos.json";
 import { RETIRADOS } from "./retirados";
-import { BIBLIOTECA_COMPLETA } from "./textosFicha";
 
 const perfil = (parcial: Partial<Pick<Perfil, "lugar" | "equipo">> = {}): Pick<Perfil, "lugar" | "equipo"> => ({
   lugar: "gimnasio",

@@ -7,7 +7,6 @@
 // No lo importes desde código del arranque (Plan, dominio, datos). Textos propios, generales y prudentes: no son
 // indicación médica. Se generaron con un script desde la biblioteca de antes de TASK-D1-06, sin cambiar una letra.
 import type { Ejercicio, EjercicioBase, TextosFicha } from "../domain/tipos";
-import { BIBLIOTECA } from "./biblioteca";
 
 export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-001": {
@@ -1683,7 +1682,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
  * El ejercicio completo, con sus textos (DES-D1-06). Si ya trae los tres (un ejercicio propio armado con
  * `propioComoFicha`, o uno completo de un test) se devuelve tal cual; si no, se le suman los del catálogo, al final y en
  * el orden `pasos`, `errores`, `cuandoParar` (el mismo del literal de antes). Sin textos para su id tira un error: nunca
- * se arma una ficha sin "Cuándo parar"; el límite de error de la pantalla lo muestra.
+ * se arma una ficha sin "Cuándo parar". La app no tiene un límite de error: lo que impide llegar acá es el test de
+ * `textosFicha.test.ts` que exige textos para cada id de la biblioteca (corre en la CI).
  */
 export function conTextos(e: EjercicioBase | Ejercicio): Ejercicio {
   if ("pasos" in e && "errores" in e && "cuandoParar" in e) return e;
@@ -1691,6 +1691,3 @@ export function conTextos(e: EjercicioBase | Ejercicio): Ejercicio {
   if (textos === undefined) throw new Error(`ARGFIT-F2-TEXTOS: faltan los textos de la ficha de ${e.id}`);
   return { ...e, pasos: textos.pasos, errores: textos.errores, cuandoParar: textos.cuandoParar };
 }
-
-/** La biblioteca con los textos de cada ficha: para los tests y para quien necesite el ejercicio entero. */
-export const BIBLIOTECA_COMPLETA: readonly Ejercicio[] = BIBLIOTECA.map(conTextos);
