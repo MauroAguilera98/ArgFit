@@ -1,4 +1,4 @@
-// REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TASK-F4-26 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-124 · TST-F4-125 · TASK-F4-27
+// REQ-F4-35 · TST-F4-126 · TST-F4-127 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TASK-F4-26 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-124 · TST-F4-125 · TASK-F4-27
 // REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TASK-F4-17
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
@@ -60,6 +60,8 @@ test("TST-F4-056 TST-F4-060 TST-F4-062 crear una rutina desde una división, añ
   await tarjeta.getByRole("link", { name: "Editar Mi empuje" }).click();
   await expect(page.getByRole("heading", { name: "Editar rutina" })).toBeVisible();
   await expect(page.getByLabel("Nombre de la rutina")).toHaveValue("Mi empuje");
+  // Al editar, el día arranca plegado: se toca "Ejercicios (2)" para ver sus ejercicios (REQ-F4-35).
+  await page.getByRole("button", { name: "Ejercicios (2)" }).click();
   await expect(page.getByRole("region", { name: /^Día \d+$/ }).getByRole("listitem")).toHaveCount(2);
   await page.getByLabel("Nombre de la rutina").fill("Mi empuje B");
   await page.getByRole("button", { name: "Guardar rutina" }).click();
@@ -201,6 +203,12 @@ test("TST-F4-093 'Armar al azar' llena los días del perfil, no guarda nada hast
   await expect(page.getByRole("status").filter({ hasText: "Rutina al azar armada: 3 días." })).toBeVisible();
   const dias = page.getByRole("region", { name: /^Día \d+$/ });
   await expect(dias).toHaveCount(3);
+  // Armada al azar, cada día queda plegado; se despliegan para ver los ejercicios (REQ-F4-35).
+  for (let i = 0; i < 3; i++)
+    await dias
+      .nth(i)
+      .getByRole("button", { name: /^Ejercicios \(\d+\)$/ })
+      .click();
   for (let i = 0; i < 3; i++) expect(await dias.nth(i).getByRole("listitem").count()).toBeGreaterThan(0);
   await expect(page.getByLabel("Nombre de la rutina")).toHaveValue("Rutina al azar");
   // Nada se guardó todavía: ni rutinas propias ni plan nuevo.
@@ -353,4 +361,55 @@ test("TST-F4-124 en 360 px el grupo muscular queda arriba a la derecha de la fil
   await nombre.click();
   await expect(fila.getByRole("region").locator("svg, img").first()).toBeVisible();
   await medir();
+});
+
+test("TST-F4-126 TST-F4-127 en 360 px los ejercicios del día se pliegan y se despliegan con su cuenta, el botón ocupa todo el ancho y 'Armar al azar' los deja plegados", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.getByRole("link", { name: "Mis rutinas" }).click();
+  await page.getByRole("link", { name: "Crear mi primera rutina" }).click();
+  await page.getByRole("button", { name: "Personalizado" }).click();
+  const dia = page.getByRole("region", { name: "Día 1" });
+  // Un día sin ejercicios no muestra el desplegable.
+  await expect(page.getByRole("button", { name: /^Ejercicios \(/ })).toHaveCount(0);
+  await dia.getByRole("button", { name: "Añadir ejercicios" }).click();
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("button", { name: "Añadir Press banca con barra" }).click();
+  await panel.getByRole("button", { name: "Añadir Press militar de pie con barra" }).click();
+  await panel.getByRole("button", { name: "Listo" }).click();
+
+  // Añadir deja el día desplegado, con el botón a todo el ancho y sin desbordar.
+  const boton = dia.getByRole("button", { name: "Ejercicios (2)" });
+  await expect(boton).toHaveAttribute("aria-expanded", "true");
+  await expect(dia.getByRole("listitem")).toHaveCount(2);
+  const [caja, cajaDia] = await Promise.all([boton.boundingBox(), dia.boundingBox()]);
+  expect(caja).not.toBeNull();
+  expect(cajaDia).not.toBeNull();
+  expect(caja?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(caja?.width ?? 0).toBeGreaterThan((cajaDia?.width ?? 0) - 40);
+  const ancho = async () => page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect((await ancho())[0]).toBeLessThanOrEqual((await ancho())[1] ?? 0);
+
+  // Plegar saca la lista; "Añadir ejercicios" sigue a la vista; desplegar la devuelve.
+  await boton.click();
+  await expect(boton).toHaveAttribute("aria-expanded", "false");
+  await expect(dia.getByRole("listitem")).toHaveCount(0);
+  await expect(dia.getByRole("button", { name: "Añadir ejercicios" })).toBeVisible();
+  await boton.click();
+  await expect(dia.getByRole("listitem")).toHaveCount(2);
+
+  // "Armar al azar" deja todos los días plegados con su cuenta.
+  await page.getByRole("button", { name: "Armar al azar" }).click();
+  await page.getByRole("button", { name: "Reemplazar y armar" }).click();
+  const dias = page.getByRole("region", { name: /^Día \d+$/ });
+  await expect(dias).toHaveCount(3);
+  for (let i = 0; i < 3; i++) {
+    await expect(dias.nth(i).getByRole("button", { name: /^Ejercicios \(\d+\)$/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await expect(dias.nth(i).getByRole("listitem")).toHaveCount(0);
+  }
+  expect((await ancho())[0]).toBeLessThanOrEqual((await ancho())[1] ?? 0);
 });

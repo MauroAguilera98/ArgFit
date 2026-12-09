@@ -2367,7 +2367,8 @@ button.creador-al-azar-boton {
   min-width: 0;
 }
 
-button.imagen-ejercicio-nombre {
+button.imagen-ejercicio-nombre,
+button.creador-ejercicios-boton {
   display: inline-flex;
   align-items: center;
   justify-self: start;
@@ -2384,12 +2385,14 @@ button.imagen-ejercicio-nombre {
   text-align: left;
 }
 
-button.imagen-ejercicio-nombre span {
+button.imagen-ejercicio-nombre span,
+button.creador-ejercicios-boton span {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-button.imagen-ejercicio-nombre svg {
+button.imagen-ejercicio-nombre svg,
+button.creador-ejercicios-boton svg {
   flex: 0 0 auto;
   width: 18px;
   height: 18px;
@@ -2397,8 +2400,18 @@ button.imagen-ejercicio-nombre svg {
   transition: transform 120ms ease;
 }
 
-button.imagen-ejercicio-nombre[aria-expanded="true"] svg {
+button.imagen-ejercicio-nombre[aria-expanded="true"] svg,
+button.creador-ejercicios-boton[aria-expanded="true"] svg {
   transform: rotate(180deg);
+}
+
+/* Desplegable de los ejercicios de un día (REQ-F4-35): el mismo botón, a todo el ancho y con el chevron al final. */
+button.creador-ejercicios-boton {
+  display: flex;
+  justify-content: space-between;
+  justify-self: stretch;
+  width: 100%;
+  margin: 0 0 4px;
 }
 
 .imagen-ejercicio-texto {
