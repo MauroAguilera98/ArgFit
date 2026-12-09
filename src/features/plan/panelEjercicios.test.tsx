@@ -63,7 +63,9 @@ describe("panel de ejercicios modal (REQ-F5-16, DES-D1-06)", () => {
         expect(panel.contains(document.activeElement)).toBe(true);
       }
     }
-  });
+    // REQ-F4-34: cada resultado suma un control (el nombre que despliega la imagen), así que el recorrido son más de 600
+    // teclas; en la CI no entra en los 5 s por defecto.
+  }, 30_000);
 
   it("TST-F5-042 Escape cierra el panel y el foco vuelve al botón que lo abrió", () => {
     const boton = abrir();
