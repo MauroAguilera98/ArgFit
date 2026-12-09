@@ -1,8 +1,8 @@
 # Trazabilidad REQ → DES → TST → TASK
 
-Generado por `npm run specs:matriz` el 2026-12-08. No se edita a mano.
+Generado por `npm run specs:matriz` el 2026-12-09. No se edita a mano.
 
-Totales: 193 REQ · 113 DES · 605 TST (562 con test en el código) · 178 TASK.
+Totales: 193 REQ · 113 DES · 605 TST (563 con test en el código) · 178 TASK.
 
 ## Por requisito
 
@@ -258,7 +258,7 @@ Totales: 193 REQ · 113 DES · 605 TST (562 con test en el código) · 178 TASK.
 | TST-F1-051 | REQ-F1-12 | feliz | TASK-F1-06 | src/features/inicio/inicio.test.tsx |
 | TST-F1-052 | REQ-F1-12 | negativo | TASK-F1-06 | src/features/inicio/inicio.test.tsx |
 | TST-F1-033 | REQ-F1-13 | feliz | TASK-D4-04, TASK-D4-12, TASK-D4-53, TASK-D4-54 | src/features/datos/selectorTema.test.tsx, src/ui/tema.test.ts |
-| TST-F1-085 | REQ-F1-13 | feliz | TASK-D4-54 | — |
+| TST-F1-085 | REQ-F1-13 | feliz | TASK-D4-54 | src/features/datos/selectorTema.test.tsx |
 | TST-F1-034 | REQ-F1-13 | negativo | TASK-D4-04, TASK-D4-54 | src/features/datos/selectorTema.test.tsx, src/ui/tema.test.ts |
 | TST-F1-035 | REQ-F1-14 | feliz | TASK-D4-17, TASK-F1-05 | src/features/inicio/inicio.test.tsx |
 | TST-F1-036 | REQ-F1-14 | feliz | TASK-D4-17 | src/features/inicio/inicio.test.tsx, e2e/inicio.spec.ts |
