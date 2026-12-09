@@ -4283,3 +4283,98 @@ fieldset.panel-dias label.dias-movilidad-dia > input[type="checkbox"] {
   color: var(--texto-suave);
   font-size: 0.9rem;
 }
+
+/* DES-D4-38 · TASK-D4-55 · Aviso de carga: el emblema con la pesa que sube y baja y un aro que gira. Solo transform y opacity,
+   y solo con movimiento permitido: con "reducir movimiento" queda el emblema quieto, sin aro y con el texto a la vista. */
+.cargando {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+}
+
+.cargando-contenido {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+}
+
+.cargando-dibujo {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+}
+
+.cargando-dibujo > * {
+  grid-area: 1 / 1;
+}
+
+.cargando-aro {
+  display: none;
+}
+
+.cargando-pista {
+  stroke: var(--borde);
+  opacity: 0.35;
+}
+
+.cargando-arco {
+  stroke: var(--marca);
+}
+
+.cargando-texto {
+  font-family: var(--fuente-titulos);
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cargando-contenido {
+    opacity: 0;
+    animation: cargando-entra 200ms ease-out both;
+    animation-delay: 150ms;
+  }
+
+  .cargando-aro {
+    display: block;
+  }
+
+  .cargando-arco {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cargando-aro 1.4s linear infinite;
+  }
+
+  .cargando-pesa {
+    animation: cargando-pesa 1.2s ease-in-out infinite alternate;
+  }
+
+  @keyframes cargando-entra {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes cargando-aro {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes cargando-pesa {
+    from {
+      transform: translateY(3px);
+    }
+
+    to {
+      transform: translateY(-3px);
+    }
+  }
+}
