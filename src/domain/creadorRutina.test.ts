@@ -1,4 +1,4 @@
-// REQ-F4-20 · TST-F4-056 · TASK-F4-21
+// REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TASK-F4-09
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
@@ -11,13 +11,18 @@ import {
   duplicarDia,
   ejerciciosQueSePierden,
   erroresDelCreador,
+  fueraDeLugar,
   gruposDelDia,
   gruposDeRutina,
   gruposSugeridosDelDia,
+  lugarInicial,
   MAX_NOMBRE_DIA,
+  paraAnadir,
+  perfilConLugar,
   quitarDia,
   resumenDeRutina,
   subirDia,
+  textoLugar,
   yaEstaEnElDia,
 } from "./creadorRutina";
 import { GRUPOS } from "./gruposMusculares";
@@ -231,5 +236,56 @@ describe("resumen y errores del creador (REQ-F4-23)", () => {
   it("TST-F4-059 más de 6 días es un error de la rutina entera", () => {
     const siete = vacios(7).map((d) => ({ ...d, ejercicios: [ej("EJ-001")] }));
     expect(erroresDelCreador("Mi rutina", siete).some((e) => e.campo === "rutina")).toBe(true);
+  });
+});
+
+describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
+  const dia = (...ids: string[]): DiaRutina => ({
+    nombre: "A",
+    ejercicios: ids.map((ejercicioId) => ({ ejercicioId, series: 3, repsMin: 8, repsMax: 12, descansoSeg: 60 })),
+  });
+  const conBarra = BIBLIOTECA.find((e) => e.nombre === "Press banca con barra");
+  const corporal = BIBLIOTECA.find((e) => e.equipo === "peso corporal" && e.tipo === "fuerza");
+
+  it("TST-F4-115 lugarInicial: casa con el equipo del perfil; gimnasio en cualquier otro caso", () => {
+    expect(lugarInicial({ lugar: "casa", equipo: ["mancuernas", "bandas"] })).toEqual({
+      lugar: "casa",
+      equipo: ["mancuernas", "bandas"],
+    });
+    expect(lugarInicial({ lugar: "gimnasio", equipo: [] })).toEqual({ lugar: "gimnasio", equipo: [] });
+    expect(lugarInicial({ lugar: "otro", equipo: ["barra"] })).toEqual({ lugar: "gimnasio", equipo: [] });
+  });
+
+  it("TST-F4-117 perfilConLugar cambia solo lugar y equipo y no toca el original", () => {
+    const base = { lugar: "gimnasio", equipo: [] as string[], experiencia: "intermedio", zonasSensibles: ["lumbar"] };
+    const otro = perfilConLugar(base, "casa", ["bandas"]);
+    expect(otro).toEqual({ ...base, lugar: "casa", equipo: ["bandas"] });
+    expect(base.lugar).toBe("gimnasio");
+  });
+
+  it("TST-F4-118 fueraDeLugar marca lo de la biblioteca que no se puede hacer y nunca un propio", () => {
+    expect(conBarra).toBeDefined();
+    expect(corporal).toBeDefined();
+    const d = [dia(conBarra?.id ?? "", corporal?.id ?? "", "EP-1")];
+    expect(fueraDeLugar(d, { lugar: "casa", equipo: ["mancuernas"] })).toEqual([conBarra?.id]);
+    expect(fueraDeLugar(d, { lugar: "gimnasio", equipo: [] })).toEqual([]);
+  });
+
+  it("TST-F4-117 paraAnadir deja en casa sin equipo solo peso corporal y los propios, en el orden recibido", () => {
+    const propio = { ...(corporal as NonNullable<typeof corporal>), id: "EP-1", equipo: "barra" as const };
+    const r = paraAnadir([...BIBLIOTECA, propio], { lugar: "casa", equipo: [] });
+    expect(r.at(-1)?.id).toBe("EP-1");
+    expect(r.filter((e) => e.id !== "EP-1").every((e) => e.equipo === "peso corporal")).toBe(true);
+    expect(paraAnadir(BIBLIOTECA, { lugar: "gimnasio", equipo: [] })).toHaveLength(BIBLIOTECA.length);
+  });
+
+  it("TST-F4-115 textoLugar dice gimnasio, casa sin equipo y casa con el equipo en orden", () => {
+    expect(textoLugar("gimnasio", ["bandas"])).toBe("en el gimnasio");
+    expect(textoLugar("casa", [])).toBe("en casa sin equipo");
+    expect(textoLugar("casa", ["bandas"])).toBe("en casa con bandas");
+    expect(textoLugar("casa", ["bandas", "mancuernas"])).toBe("en casa con mancuernas y bandas");
+    expect(textoLugar("casa", ["máquina multiuso", "bandas", "mancuernas"])).toBe(
+      "en casa con mancuernas, bandas y máquina multiuso",
+    );
   });
 });

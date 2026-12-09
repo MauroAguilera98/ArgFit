@@ -1,8 +1,9 @@
-// REQ-F2-02 · TST-F2-003 · REQ-F4-22 · TST-F4-060 · TST-F4-061 · TST-F4-066 · TST-F4-067 · TASK-F4-10 · TASK-F4-11 · REQ-F5-16 · TST-F5-042 · TASK-F5-06
+// REQ-F4-33 · TST-F4-115 · TST-F4-117 · TST-F4-119 · TASK-F4-26 · REQ-F2-02 · TST-F2-003 · REQ-F4-22 · TST-F4-060 · TST-F4-061 · TST-F4-066 · TST-F4-067 · TASK-F4-10 · TASK-F4-11 · REQ-F5-16 · TST-F5-042 · TASK-F5-06
 // Panel de ejercicios del creador (DES-F4-07): biblioteca y propios con búsqueda por nombre, grupo muscular y tipo, y un
 // "Añadir" por resultado que suma sin cerrar el panel. En móvil es una hoja que sube desde abajo; en ≥ 960 px, una columna.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
+import { paraAnadir, textoLugar } from "../../domain/creadorRutina";
 import { EJERCICIO_PROPIO, GRUPOS, type Grupo, gruposDeEjercicio, parteDelCuerpo } from "../../domain/gruposMusculares";
 import { marcasDeRutina } from "../../domain/rutinaPropia";
 import type { Confirmacion, EjercicioPropio, Perfil } from "../../domain/tipos";
@@ -89,9 +90,20 @@ export function PanelEjercicios({
   );
 
   const indice = useMemo(() => crearIndice([...BIBLIOTECA, ...propios.map(propioComoFicha)]), [propios]);
+  // Solo lo que se puede hacer con el lugar y el equipo elegidos, más los ejercicios propios (REQ-F4-33).
+  const posibles = useMemo(
+    () =>
+      new Set(
+        paraAnadir(
+          indice.map((i) => i.ejercicio),
+          perfil,
+        ).map((e) => e.id),
+      ),
+    [indice, perfil],
+  );
   const encontrados = useMemo(
-    () => buscar(indice, texto, { ...(tipo === "" ? {} : { tipo }), grupos }),
-    [indice, texto, tipo, grupos],
+    () => buscar(indice, texto, { ...(tipo === "" ? {} : { tipo }), grupos }).filter((e) => posibles.has(e.id)),
+    [indice, texto, tipo, grupos, posibles],
   );
   // Los que el día ya tiene salen de la lista; el recién añadido se queda un momento para mostrar "Añadido".
   const resultados = useMemo(
@@ -188,6 +200,9 @@ export function PanelEjercicios({
           ))}
         </fieldset>
       </div>
+      <p className="creador-nota creador-panel-lugar">
+        Ejercicios para hacer {textoLugar(perfil.lugar === "casa" ? "casa" : "gimnasio", perfil.equipo)}.
+      </p>
       {avisos}
       <p role="status" className="solo-lector">
         {anuncio}

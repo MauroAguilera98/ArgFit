@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-09. No se edita a mano.
 
-Totales: 196 REQ · 117 DES · 617 TST (575 con test en el código) · 187 TASK.
+Totales: 197 REQ · 118 DES · 622 TST (575 con test en el código) · 188 TASK.
 
 ## Por requisito
 
@@ -121,6 +121,7 @@ Totales: 196 REQ · 117 DES · 617 TST (575 con test en el código) · 187 TASK.
 | REQ-F4-32 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-12 | TST-F4-108, TST-F4-109 | TASK-F4-24 |
 | REQ-F4-26 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-24 | TST-F4-089, TST-F4-090 | TASK-F4-14 |
 | REQ-F4-27 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-08 | TST-F4-093, TST-F4-094, TST-F4-095, TST-F4-096 | TASK-F4-17 |
+| REQ-F4-33 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-13 | TST-F4-115, TST-F4-116, TST-F4-117, TST-F4-118, TST-F4-119 | TASK-F4-26 |
 | REQ-F5-01 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-001, TST-F5-002 | TASK-F5-01 |
 | REQ-F5-02 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-003, TST-F5-004 | TASK-F5-01 |
 | REQ-F5-03 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-02 | TST-F5-005, TST-F5-006 | TASK-D2-02 |
@@ -387,10 +388,10 @@ Totales: 196 REQ · 117 DES · 617 TST (575 con test en el código) · 187 TASK.
 | TST-F2-007 | REQ-F2-03 | riesgo | TASK-F2-01, TASK-F2-11 | src/catalogo/biblioteca.test.ts |
 | TST-F2-028 | REQ-F2-03 | feliz | TASK-F2-05, TASK-F2-13 | src/app/rutasSesion.test.tsx, src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/creador.test.tsx, src/features/plan/plan.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/marcaNivel.test.tsx, src/ui/tema-contraste.test.ts |
 | TST-F2-029 | REQ-F2-03 | negativo | TASK-F2-05 | src/app/rutasSesion.test.tsx, src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/plan.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/marcaNivel.test.tsx |
-| TST-F2-044 | REQ-F2-03 | feliz | TASK-F2-14 | src/domain/disponible.test.ts, src/domain/progresion/zonas.test.ts |
+| TST-F2-044 | REQ-F2-03 | feliz | TASK-F2-14 | src/domain/disponible.test.ts, src/domain/importarRutina.test.ts, src/domain/progresion/zonas.test.ts |
 | TST-F2-045 | REQ-F2-03 | negativo | TASK-F2-14 | src/domain/disponible.test.ts, src/domain/progresion/zonas.test.ts |
 | TST-F2-046 | REQ-F2-03 | riesgo | TASK-F2-14 | src/domain/disponible.test.ts, src/domain/progresion/zonas.test.ts |
-| TST-F2-047 | REQ-F2-03 | negativo | TASK-F2-14 | src/domain/disponible.test.ts |
+| TST-F2-047 | REQ-F2-03 | negativo | TASK-F2-14 | src/domain/disponible.test.ts, src/domain/importarRutina.test.ts, src/domain/progresion/zonas.test.ts |
 | TST-F2-008 | REQ-F2-04 | feliz | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-009 | REQ-F2-04 | negativo | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-010 | REQ-F2-05 | feliz | TASK-F2-02, TASK-F2-13 | src/features/biblioteca/biblioteca.test.tsx |
@@ -564,6 +565,11 @@ Totales: 196 REQ · 117 DES · 617 TST (575 con test en el código) · 187 TASK.
 | TST-F4-094 | REQ-F4-27 | negativo | TASK-F4-17 | src/domain/rutinaAlAzar.test.ts |
 | TST-F4-095 | REQ-F4-27 | borde | TASK-F4-17 | src/features/plan/creador.test.tsx |
 | TST-F4-096 | REQ-F4-27 | riesgo | TASK-F4-17 | src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts, src/features/plan/creador.test.tsx |
+| TST-F4-115 | REQ-F4-33 | feliz | TASK-F4-26 | — |
+| TST-F4-116 | REQ-F4-33 | feliz | TASK-F4-26 | — |
+| TST-F4-117 | REQ-F4-33 | negativo | TASK-F4-26 | — |
+| TST-F4-118 | REQ-F4-33 | borde | TASK-F4-26 | — |
+| TST-F4-119 | REQ-F4-33 | negativo | TASK-F4-26 | — |
 | TST-F5-001 | REQ-F5-01 | feliz | TASK-F5-01 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx |
 | TST-F5-002 | REQ-F5-01 | negativo | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
 | TST-F5-003 | REQ-F5-02 | feliz | TASK-F5-01 | src/features/sesion/sesion.test.tsx |

@@ -1,11 +1,14 @@
-// REQ-F4-20 · TST-F4-056 · TASK-F4-21
+// REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TASK-F4-09
 // Creador de rutinas (DES-F4-07): divisiones de PAR-58, operaciones sobre los días, grupos musculares de cada día, resumen y
 // errores por campo. Todo puro y sobre copias: la UI no calcula reglas. Los ejercicios se suman, suben y sacan con las
 // funciones de `rutinaPropia.ts` (`agregarEjercicio`, `reordenarEjercicio`, `sacarEjercicio`).
+import { BIBLIOTECA } from "../catalogo/biblioteca";
+import { disponiblesPara, type PerfilDisponible } from "./disponible";
 import { EJERCICIO_PROPIO, GRUPOS, type Grupo, gruposDeId } from "./gruposMusculares";
+import { EQUIPOS_EN_CASA } from "./puedeEntrenar";
 import { type DiaRutina, modoDe, NOMBRE_RUTINA_MAX, validarEjercicioDeRutina } from "./rutinaPropia";
-import type { ModoEjercicio } from "./tipos";
+import type { Ejercicio, ModoEjercicio, Perfil } from "./tipos";
 
 export const MAX_NOMBRE_DIA = 30;
 export const MAX_DIAS = 6;
@@ -239,4 +242,57 @@ export function erroresDelCreador(
     });
   });
   return errores;
+}
+
+// --- Lugar y equipo de la rutina (REQ-F4-33, DES-F4-13): no hay filtro nuevo, se le pasa al de siempre otro perfil ---
+
+export type LugarRutina = "gimnasio" | "casa";
+
+/** Con lo que dice el perfil arranca el creador: casa con su equipo (solo el que vale en casa) o gimnasio. */
+export function lugarInicial(perfil: Pick<Perfil, "lugar" | "equipo">): { lugar: LugarRutina; equipo: string[] } {
+  const equipo = perfil.equipo.filter((e) => (EQUIPOS_EN_CASA as readonly string[]).includes(e));
+  return { lugar: perfil.lugar === "casa" ? "casa" : "gimnasio", equipo };
+}
+
+/** Copia del perfil con el lugar y el equipo elegidos en pantalla; no toca nivel, zonas ni minutos. */
+export const perfilConLugar = <P extends Pick<Perfil, "lugar" | "equipo">>(
+  perfil: P,
+  lugar: LugarRutina,
+  equipo: readonly string[],
+): P => ({ ...perfil, lugar, equipo: [...equipo] });
+
+/** Ids de la biblioteca que están en la rutina y no se pueden hacer con ese lugar y equipo. Los propios nunca salen. */
+export function fueraDeLugar(dias: readonly DiaRutina[], perfilLugar: PerfilDisponible): string[] {
+  const posibles = new Set(disponiblesPara(BIBLIOTECA, perfilLugar).map((e) => e.id));
+  const deBiblioteca = new Set(BIBLIOTECA.map((e) => e.id));
+  const fuera = new Set<string>();
+  for (const d of dias)
+    for (const e of d.ejercicios)
+      if (deBiblioteca.has(e.ejercicioId) && !posibles.has(e.ejercicioId)) fuera.add(e.ejercicioId);
+  return [...fuera];
+}
+
+/** Las fichas que se ofrecen para añadir: las de la biblioteca que se pueden hacer así, más todas las propias. */
+export function paraAnadir<T extends Pick<Ejercicio, "id" | "lugar" | "equipo">>(
+  fichas: readonly T[],
+  perfilLugar: PerfilDisponible,
+): T[] {
+  const deBiblioteca = new Set(BIBLIOTECA.map((e) => e.id));
+  const posibles = new Set(
+    disponiblesPara(
+      fichas.filter((f) => deBiblioteca.has(f.id)),
+      perfilLugar,
+    ).map((f) => f.id),
+  );
+  return fichas.filter((f) => !deBiblioteca.has(f.id) || posibles.has(f.id));
+}
+
+/** "en el gimnasio", "en casa con mancuernas y bandas" (en el orden de `EQUIPOS_EN_CASA`) o "en casa sin equipo". */
+export function textoLugar(lugar: LugarRutina, equipo: readonly string[]): string {
+  if (lugar === "gimnasio") return "en el gimnasio";
+  const marcados = EQUIPOS_EN_CASA.filter((e) => equipo.includes(e));
+  if (marcados.length === 0) return "en casa sin equipo";
+  const ultimo = marcados[marcados.length - 1];
+  const lista = marcados.length === 1 ? String(ultimo) : `${marcados.slice(0, -1).join(", ")} y ${ultimo}`;
+  return `en casa con ${lista}`;
 }
