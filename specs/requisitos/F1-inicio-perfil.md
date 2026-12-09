@@ -1,12 +1,12 @@
 ---
-version: 0.23.0
+version: 0.24.0
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.23.0 (2026-12-08) Mauro ("agregá el anuncio de algo falló (con buen detalle tambien)"): REQ-F1-21 con TST-F1-086 a 088. 0.22.0 (2026-12-08) Mauro ("apariencia podria ser un boton en la punta derecha de ajustes que cambie entre un sol, una luna o mitad sol mitad luna"): REQ-F1-13, el tema se elige con un botón en el encabezado de "Ajustes" en vez de la tarjeta "Apariencia" (TST-F1-033 reescrito con el botón, TST-F1-085 nuevo). 0.21.0 (2026-12-08) Mauro (tarjeta "Los 6 y también 7 a 9" de la auditoría de pantallas): REQ-F1-07, Preferencias con su nombre en el título y 3 grupos (TST-F1-083 y 084); REQ-F1-13, el selector de tema queda en "Ajustes", el nombre nuevo de la pestaña "Mis datos"; TST-F1-081 nombra la sección por su nombre nuevo, "Pausas y descarga". 0.20.0 (2026-12-08) Pedido de Mauro ("Por que cuando apreto en la barra de abajo en tu plan, biblioteca o demas aparece un recuadro azul en los titulos"): REQ-F1-15, el título que recibe el foco al cambiar de pantalla no muestra el recuadro de foco (TST-F1-079 y 080); REQ-F1-10, tarjetas separadas y el número de semanas centrado ("El cartel de 'estas en semana de descarga' en 'mi plan' esta muy pegado al de 'esta semana'", "El numero para aumar o restar semanas debe estar centrado"; TST-F1-081 y 082). 0.19.0 (2026-12-08) Pedido de Mauro: REQ-F1-10, los accesos sueltos ("Ir a…", "Volver…") se ven como botón y no como enlace azul (TST-F1-075); "← Volver" en las subpantallas (TST-F1-076); una acción que hoy no se puede usar se ve apagada con su motivo (TST-F1-077); "Crear rutina" e "Importar rutina" en una fila (TST-F1-078). 0.18.0 (2026-12-08) D122 (Mauro: "Ok a las primeras dos"): REQ-F1-20, barra y discos en Preferencias (TST-F1-072 a 074). 0.17.0 (2026-12-08) Pedido de Mauro: REQ-F1-10 sin salidas que repiten la barra de pestañas al pie de una pantalla (TST-F1-071). 0.16.2 (2026-12-08) TST-F1-069 suma el paso a paso del aumento de peso de la ficha ("−", campo y "+" en una fila). 0.16.1 (2026-12-08) TST-F1-017 nombra la pregunta que sigue a los días con el orden nuevo (horario, D115); la regla de retomar no cambia `[SUPUESTO]`. 0.16.0 (2026-12-08) D113 a D115 (pedido de Mauro): REQ-F1-17 codo y muñeca separadas (TST-F1-058 a 061), REQ-F1-18 condiciones con la hiperlaxitud (TST-F1-062 a 066) y REQ-F1-19 horario de entrenamiento opcional (TST-F1-067, 068 y 070; el 069 es de REQ-F1-10); REQ-F1-05 pasa de 10 a 12 pantallas y de 30 a 33 toques `[SUPUESTO]` (TST-F1-013 y 046 con los números nuevos; REQ-F1-14 nombra los 33). 0.15.0 (2026-12-08) Pedido de Mauro ("dejá organizados los botones … a la misma distancia uno del otro"): REQ-F1-10 suma las filas de botones de una misma elección (TST-F1-069). 0.14.0 (2026-12-07) D109: REQ-F1-16, pregunta opcional de series de aproximación para intermedios y avanzados, editable en las preferencias (TST-F1-053 a 057). 0.13.0 (2026-12-07) D79: REQ-F1-12 suma un índice de puntos en Términos y privacidad (TST-F1-051 y 052); el texto aprobado no cambia. 0.12.0 (2026-12-07) Integra REQ-F1-15 de main con D74. main 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.11.0 (2026-12-07) D74: tope de REQ-F1-05 y TST-F1-013 de 25 a 30 toques (con elegir y Continuar el camino más corto da 29; lo eligió Mauro, opción a). 0.10.0 (2026-12-07) D74: cuestionario con barra de progreso, tarjetas, "Atrás" y "Continuar" (REQ-F1-05 y 14, TST-F1-046 y 042; TST-F1-035 reescrito por pedido de Mauro), aviso sin botones de exportar y borrar y con enlace a Mis datos (REQ-F1-01, TST-F1-048 y 044) y aptitud con tarjetas Sí/No (REQ-F1-03, TST-F1-050). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.24.0 (2026-12-09) D129 (Mauro: "'Proponerme series de activacion' … esta pegado a los otros. Que quede bien ordenado. No se le deja seleccionar más de una hora para entrenar al usuairo. Que exista la opción de personalizarlo. Las opciones 'ninguna' deben estar al tope de las opciones y marcadas como supuestos"): REQ-F1-05 y REQ-F1-18, "Ninguna" va primera y viene marcada en zonas sensibles y condiciones (TST-F1-089 a 092); REQ-F1-16, la opción de series de aproximación va en un grupo aparte (TST-F1-093); REQ-F1-22 nuevo, minutos por sesión a medida (TST-F1-094 a 097). 0.23.0 (2026-12-08) Mauro ("agregá el anuncio de algo falló (con buen detalle tambien)"): REQ-F1-21 con TST-F1-086 a 088. 0.22.0 (2026-12-08) Mauro ("apariencia podria ser un boton en la punta derecha de ajustes que cambie entre un sol, una luna o mitad sol mitad luna"): REQ-F1-13, el tema se elige con un botón en el encabezado de "Ajustes" en vez de la tarjeta "Apariencia" (TST-F1-033 reescrito con el botón, TST-F1-085 nuevo). 0.21.0 (2026-12-08) Mauro (tarjeta "Los 6 y también 7 a 9" de la auditoría de pantallas): REQ-F1-07, Preferencias con su nombre en el título y 3 grupos (TST-F1-083 y 084); REQ-F1-13, el selector de tema queda en "Ajustes", el nombre nuevo de la pestaña "Mis datos"; TST-F1-081 nombra la sección por su nombre nuevo, "Pausas y descarga". 0.20.0 (2026-12-08) Pedido de Mauro ("Por que cuando apreto en la barra de abajo en tu plan, biblioteca o demas aparece un recuadro azul en los titulos"): REQ-F1-15, el título que recibe el foco al cambiar de pantalla no muestra el recuadro de foco (TST-F1-079 y 080); REQ-F1-10, tarjetas separadas y el número de semanas centrado ("El cartel de 'estas en semana de descarga' en 'mi plan' esta muy pegado al de 'esta semana'", "El numero para aumar o restar semanas debe estar centrado"; TST-F1-081 y 082). 0.19.0 (2026-12-08) Pedido de Mauro: REQ-F1-10, los accesos sueltos ("Ir a…", "Volver…") se ven como botón y no como enlace azul (TST-F1-075); "← Volver" en las subpantallas (TST-F1-076); una acción que hoy no se puede usar se ve apagada con su motivo (TST-F1-077); "Crear rutina" e "Importar rutina" en una fila (TST-F1-078). 0.18.0 (2026-12-08) D122 (Mauro: "Ok a las primeras dos"): REQ-F1-20, barra y discos en Preferencias (TST-F1-072 a 074). 0.17.0 (2026-12-08) Pedido de Mauro: REQ-F1-10 sin salidas que repiten la barra de pestañas al pie de una pantalla (TST-F1-071). 0.16.2 (2026-12-08) TST-F1-069 suma el paso a paso del aumento de peso de la ficha ("−", campo y "+" en una fila). 0.16.1 (2026-12-08) TST-F1-017 nombra la pregunta que sigue a los días con el orden nuevo (horario, D115); la regla de retomar no cambia `[SUPUESTO]`. 0.16.0 (2026-12-08) D113 a D115 (pedido de Mauro): REQ-F1-17 codo y muñeca separadas (TST-F1-058 a 061), REQ-F1-18 condiciones con la hiperlaxitud (TST-F1-062 a 066) y REQ-F1-19 horario de entrenamiento opcional (TST-F1-067, 068 y 070; el 069 es de REQ-F1-10); REQ-F1-05 pasa de 10 a 12 pantallas y de 30 a 33 toques `[SUPUESTO]` (TST-F1-013 y 046 con los números nuevos; REQ-F1-14 nombra los 33). 0.15.0 (2026-12-08) Pedido de Mauro ("dejá organizados los botones … a la misma distancia uno del otro"): REQ-F1-10 suma las filas de botones de una misma elección (TST-F1-069). 0.14.0 (2026-12-07) D109: REQ-F1-16, pregunta opcional de series de aproximación para intermedios y avanzados, editable en las preferencias (TST-F1-053 a 057). 0.13.0 (2026-12-07) D79: REQ-F1-12 suma un índice de puntos en Términos y privacidad (TST-F1-051 y 052); el texto aprobado no cambia. 0.12.0 (2026-12-07) Integra REQ-F1-15 de main con D74. main 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.11.0 (2026-12-07) D74: tope de REQ-F1-05 y TST-F1-013 de 25 a 30 toques (con elegir y Continuar el camino más corto da 29; lo eligió Mauro, opción a). 0.10.0 (2026-12-07) D74: cuestionario con barra de progreso, tarjetas, "Atrás" y "Continuar" (REQ-F1-05 y 14, TST-F1-046 y 042; TST-F1-035 reescrito por pedido de Mauro), aviso sin botones de exportar y borrar y con enlace a Mis datos (REQ-F1-01, TST-F1-048 y 044) y aptitud con tarjetas Sí/No (REQ-F1-03, TST-F1-050). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -27,11 +27,11 @@ Changelog: 0.23.0 (2026-12-08) Mauro ("agregá el anuncio de algo falló (con bu
 | Lugar | gimnasio · casa con equipo | sí | F2, F4 |
 | Equipo en casa | mancuernas · bandas · barra de dominadas · máquina multiuso (al menos 1, D65) | sí, si el lugar es casa | F2, F4 |
 | Días por semana | 1 a 6 (PAR-58) | sí | F4, F8 |
-| Minutos por sesión | 30 · 45 · 60 | sí | F4 |
+| Minutos por sesión | 30 · 45 · 60, o "Personalizado": de 20 a 180, entero (REQ-F1-22, D129) | sí | F4 |
 | Trabajo sentado | 6 horas o más por día: sí o no `[SUPUESTO: umbral de 6 h]` | sí | F4 (más postura) |
 | Horario de entrenamiento | una hora del día, de 00:00 a 23:59 (D115) | no | F4 (se muestra en Tu plan) |
-| Zonas sensibles | lumbar · cervical · hombro · codo · muñeca · cadera · rodilla · tobillo (varias), o "ninguna" (D113) | sí, con respuesta explícita | PAR-38, PAR-43, PAR-46 |
-| Condiciones | hiperlaxitud (varias cuando la lista crezca), o "ninguna" (D114) | sí, con respuesta explícita | Notas en movilidad y fuerza (REQ-F1-18) |
+| Zonas sensibles | "ninguna" (primera y marcada de entrada, D129), o lumbar · cervical · hombro · codo · muñeca · cadera · rodilla · tobillo (varias, D113) | sí, con respuesta explícita | PAR-38, PAR-43, PAR-46 |
+| Condiciones | "ninguna" (primera y marcada de entrada, D129), o hiperlaxitud (varias cuando la lista crezca, D114) | sí, con respuesta explícita | Notas en movilidad y fuerza (REQ-F1-18) |
 | Sexo | mujer · hombre · prefiero no decirlo | no | PAR-49 (F7) |
 | Unidades | kg · lb | sí (kg por defecto) | PAR-40 |
 | Series de aproximación | sí o no; solo con nivel intermedio o avanzado (D109) | no (sin respuesta vale no) | REQ-F5-23, PAR-75 |
@@ -149,7 +149,7 @@ Entonces el modo prudente sigue activo
 
 ### REQ-F1-05 · Cuestionario de perfil corto · Must
 
-EL SISTEMA DEBE pedir los datos de la tabla "Datos del perfil" (salvo aviso, edad y aptitud) en 12 pantallas o menos, cada pregunta respondible con 1 o 2 toques, de modo que el camino más corto desde el aviso hasta el perfil listo lleve 33 toques o menos `[SUPUESTO: D114 y D115 suman dos preguntas (condiciones, 2 toques; horario, 1 toque con "Saltear"), así que el tope pasa de 10 a 12 pantallas y de 30 a 33 toques; lo confirma Mauro]`. Las preguntas de zonas sensibles y de condiciones DEBEN exigir una respuesta explícita: marcar opciones o marcar "ninguna". Objetivo de uso: mediana de 2 minutos o menos en el grupo de prueba.
+EL SISTEMA DEBE pedir los datos de la tabla "Datos del perfil" (salvo aviso, edad y aptitud) en 12 pantallas o menos, cada pregunta respondible con 1 o 2 toques, de modo que el camino más corto desde el aviso hasta el perfil listo lleve 33 toques o menos `[SUPUESTO: D114 y D115 suman dos preguntas (condiciones, 2 toques; horario, 1 toque con "Saltear"), así que el tope pasa de 10 a 12 pantallas y de 30 a 33 toques; lo confirma Mauro]`. Las preguntas de zonas sensibles y de condiciones DEBEN exigir una respuesta explícita: marcar opciones o marcar "ninguna". En esas dos preguntas "Ninguna" DEBE ser la primera opción y, MIENTRAS la pregunta no tenga una respuesta guardada, DEBE mostrarse ya marcada, con una línea a la vista que diga que viene marcada y que se cambia marcando lo que corresponda (D129); la respuesta se guarda recién cuando la persona toca "Continuar", y hasta entonces la pregunta sigue sin responder. `[SUPUESTO: dejar "Ninguna" como viene y tocar "Continuar" vale como respuesta explícita; lo pidió Mauro y lo mira la revisión profesional (PAR-45).]` Objetivo de uso: mediana de 2 minutos o menos en el grupo de prueba.
 
 EL SISTEMA DEBE mostrar cada pregunta con una barra de progreso y el texto "N de M", las opciones como tarjetas (la elegida con un tilde) y, al pie, "Atrás" y "Continuar" (D74). En las preguntas de una opción, la persona elige y toca "Continuar", que guarda la respuesta y avanza; en las de varias opciones marca las que quiere y toca "Continuar". SI toca "Continuar" sin elegir, ENTONCES EL SISTEMA DEBE pedirle que elija y no avanzar. En la primera pregunta "Atrás" no hace nada.
 
@@ -176,6 +176,24 @@ Dado que la persona marcó "lumbar" y "rodilla"
 Cuando después marca "ninguna"
 Entonces se desmarcan lumbar y rodilla
 Y el sistema muestra que quedó "ninguna"
+
+#### TST-F1-089 · feliz
+Dado la pregunta de zonas sensibles sin responder
+Cuando la persona la ve
+Entonces "Ninguna" es la primera opción y está marcada, con la línea que dice que viene marcada y que la puede cambiar
+Y todavía no hay ninguna zona guardada ni se puede entrenar; al tocar "Continuar" el perfil guarda "ninguna"
+
+#### TST-F1-090 · borde
+Dado la pregunta de zonas sensibles con "Ninguna" marcada de entrada
+Cuando la persona marca "Lumbar" y toca "Continuar"
+Entonces "Ninguna" se desmarca sola al marcar "Lumbar"
+Y el perfil guarda solo la zona lumbar
+
+#### TST-F1-091 · negativo
+Dado la pregunta de zonas sensibles con "Ninguna" marcada de entrada
+Cuando la persona desmarca "Ninguna" y toca "Continuar" sin marcar ninguna zona
+Entonces el sistema le pide una respuesta y no avanza
+Y no se guarda nada
 
 #### TST-F1-046 · feliz
 Dado la persona en la primera pregunta del perfil
@@ -538,7 +556,7 @@ Entonces ese enlace muestra el recuadro de foco de 2 px o más
 
 ### REQ-F1-16 · Pregunta opcional de series de aproximación · Should
 
-CUANDO la persona elige el nivel intermedio o avanzado en el cuestionario de perfil, EL SISTEMA DEBE ofrecer en esa misma pantalla una opción, sin marcar por defecto, para que la app le proponga series de aproximación, con una frase que diga qué son; no marcarla NO DEBE impedir continuar ni sumar pantallas. MIENTRAS el nivel sea principiante o no esté elegido, EL SISTEMA NO DEBE ofrecer la opción. EL SISTEMA DEBE permitir cambiar la respuesta después desde las preferencias del perfil, donde figura solo con nivel intermedio o avanzado. SI la persona pasa su nivel a principiante, ENTONCES EL SISTEMA DEBE dejar la preferencia en "no" (D109).
+CUANDO la persona elige el nivel intermedio o avanzado en el cuestionario de perfil, EL SISTEMA DEBE ofrecer en esa misma pantalla una opción, sin marcar por defecto, para que la app le proponga series de aproximación, con una frase que diga qué son; no marcarla NO DEBE impedir continuar ni sumar pantallas. La opción DEBE mostrarse debajo de las tarjetas del nivel como un grupo aparte, con su propio título y separada de ellas, de modo que no se lea como un nivel más (D129). MIENTRAS el nivel sea principiante o no esté elegido, EL SISTEMA NO DEBE ofrecer la opción. EL SISTEMA DEBE permitir cambiar la respuesta después desde las preferencias del perfil, donde figura solo con nivel intermedio o avanzado. SI la persona pasa su nivel a principiante, ENTONCES EL SISTEMA DEBE dejar la preferencia en "no" (D109).
 
 #### TST-F1-053 · feliz
 Dado que la persona está en la pregunta del nivel de experiencia
@@ -567,6 +585,12 @@ Y si vuelve a intermedio, la fila figura con "No"
 Dado un archivo de respaldo cuyo perfil trae en la preferencia de series de aproximación un valor que no es sí ni no
 Cuando la persona lo importa
 Entonces la app rechaza el archivo entero y no cambia ningún dato
+
+#### TST-F1-093 · feliz
+Dado que la persona está en la pregunta del nivel de experiencia
+Cuando elige "Avanzado"
+Entonces la opción de series de aproximación aparece debajo de los tres niveles, en un grupo aparte con el título "Opcional"
+Y no forma parte de la lista de niveles ni queda pegada a la última tarjeta
 
 ### REQ-F1-17 · Codo y muñeca como zonas separadas · Must
 
@@ -597,7 +621,7 @@ Entonces un ejercicio de carga alta para el codo va en modo estricto y uno de ca
 
 ### REQ-F1-18 · Condiciones que cambian cómo conviene moverse · Must
 
-EL SISTEMA DEBE preguntar en el inicio si la persona tiene alguna condición de la lista de condiciones y exigir una respuesta explícita: marcar condiciones o marcar "Ninguna" (D114). `[SUPUESTO: la lista tiene hoy una sola condición, la hiperlaxitud; la revisa el profesional.]` SI la persona declaró hiperlaxitud, ENTONCES EL SISTEMA DEBE mostrar la nota de movilidad en la ficha de cada ejercicio de movilidad, en la sesión de movilidad y postura y en el test de movilidad, y la nota de fuerza en la ficha de cada ejercicio de fuerza. EL SISTEMA NO DEBE cambiar cargas, topes ni ejercicios propuestos por una condición, ni presentar la pregunta o las notas como un diagnóstico. La respuesta se puede cambiar en cualquier momento desde Preferencias. CUANDO una persona con el perfil ya listo abre la app después de actualizar, EL SISTEMA DEBE pedirle esta respuesta antes de seguir. Los textos son los de "Textos de condiciones".
+EL SISTEMA DEBE preguntar en el inicio si la persona tiene alguna condición de la lista de condiciones y exigir una respuesta explícita: marcar condiciones o marcar "Ninguna" (D114); "Ninguna" va primera y viene marcada como en REQ-F1-05 (D129). `[SUPUESTO: la lista tiene hoy una sola condición, la hiperlaxitud; la revisa el profesional.]` SI la persona declaró hiperlaxitud, ENTONCES EL SISTEMA DEBE mostrar la nota de movilidad en la ficha de cada ejercicio de movilidad, en la sesión de movilidad y postura y en el test de movilidad, y la nota de fuerza en la ficha de cada ejercicio de fuerza. EL SISTEMA NO DEBE cambiar cargas, topes ni ejercicios propuestos por una condición, ni presentar la pregunta o las notas como un diagnóstico. La respuesta se puede cambiar en cualquier momento desde Preferencias. CUANDO una persona con el perfil ya listo abre la app después de actualizar, EL SISTEMA DEBE pedirle esta respuesta antes de seguir. Los textos son los de "Textos de condiciones".
 
 #### TST-F1-062 · feliz
 Dado la pregunta de condiciones
@@ -610,6 +634,12 @@ Dado la pregunta de condiciones
 Cuando la persona toca "Continuar" sin marcar nada
 Entonces el sistema le pide una respuesta y no avanza
 Y no se guarda nada
+
+#### TST-F1-092 · feliz
+Dado la pregunta de condiciones sin responder
+Cuando la persona la ve y toca "Continuar" sin cambiar nada
+Entonces "Ninguna" era la primera opción y estaba marcada
+Y el perfil guarda "ninguna"; si antes marca "Hiperlaxitud", "Ninguna" se desmarca y se guarda la hiperlaxitud
 
 #### TST-F1-064 · negativo
 Dado una persona que marcó "Ninguna"
@@ -691,6 +721,34 @@ Dado una parte de la app que no se pudo cargar (por ejemplo, sin conexión despu
 Cuando la persona entra a esa pantalla
 Entonces ve el aviso con el texto de que esa parte no se pudo cargar y el botón "Recargar"
 Y el lector de pantalla anuncia el aviso y el foco queda en su título
+
+### REQ-F1-22 · Minutos por sesión a medida · Should
+
+EL SISTEMA DEBE ofrecer, en la pregunta de minutos por sesión y en Preferencias, además de 30, 45 y 60, la opción "Personalizado", con la que la persona elige sus minutos entre 20 y 180, en números enteros (D129). SI el valor no es un entero de 20 a 180, ENTONCES EL SISTEMA DEBE decir el rango y no guardar nada. Los minutos elegidos siguen siendo una guía y no un límite (D22): cambian qué ejercicios opcionales entran en la sesión y NO DEBEN cambiar los ejercicios obligatorios, sus series, las cargas sugeridas ni ningún tope. `[SUPUESTO: el rango de 20 a 180, los botones de a 5 minutos y que "Personalizado" arranque en 90; lo confirma Mauro.]`
+
+#### TST-F1-094 · feliz
+Dado la pregunta de minutos por sesión
+Cuando la persona elige "Personalizado", deja 90 y toca "Continuar"
+Entonces el perfil guarda 90 minutos
+Y el resumen y Preferencias muestran 90 minutos
+
+#### TST-F1-095 · negativo
+Dado la pregunta de minutos por sesión con "Personalizado" elegido
+Cuando llega un valor que no es un entero de 20 a 180 (19, 181, 45,5, vacío o texto)
+Entonces el sistema dice que los minutos van de 20 a 180 y no avanza
+Y no se guarda nada
+
+#### TST-F1-096 · borde
+Dado dos personas iguales salvo los minutos por sesión, una con 60 y otra con 120
+Cuando la app arma la misma sesión para las dos
+Entonces los ejercicios obligatorios y sus series son los mismos en las dos
+Y la de 120 solo suma ejercicios opcionales de ese día, todos dentro de los filtros de equipo, nivel, zonas y dolor
+
+#### TST-F1-097 · feliz
+Dado un perfil con 90 minutos por sesión
+Cuando la persona toca "Cambiar" en "Minutos por sesión" de Preferencias
+Entonces ve "Personalizado" elegido con 90
+Y al elegir "45 minutos" y guardar el perfil queda en 45
 
 ## Textos de condiciones (D114)
 

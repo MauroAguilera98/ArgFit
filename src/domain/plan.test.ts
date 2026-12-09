@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · TASK-F4-19 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TST-F4-101 · TASK-F4-20
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · TASK-F4-19 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TST-F4-101 · TASK-F4-20 · REQ-F1-22 · TST-F1-096 · TASK-F1-14
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
 import {
@@ -43,6 +43,9 @@ const perfilPlan = (p: Partial<PerfilPlan> = {}): PerfilPlan => ({
   zonasSensibles: ["ninguna"],
   ...p,
 });
+
+/** Minutos que recorren las verificaciones de invariantes: los fijos y los de "Personalizado" (DES-F1-08, D129). */
+const MINUTOS_INVARIANTES = [20, 30, 45, 60, 90, 120, 180] as const;
 
 const ids = (s: { ejercicios: { ejercicioId: string }[] }[]) =>
   s.flatMap((x) => x.ejercicios.map((e) => e.ejercicioId));
@@ -345,7 +348,7 @@ describe("descanso de los principales con barra (PAR-76, D111)", () => {
   const todas = () =>
     TIPOS.flatMap((t) =>
       (["principiante", "intermedio", "avanzado"] as const).flatMap((experiencia) =>
-        [30, 45, 60].flatMap((minutosPorSesion) =>
+        MINUTOS_INVARIANTES.flatMap((minutosPorSesion) =>
           armarSemana(t.id, perfilPlan({ experiencia, minutosPorSesion }), []).map((s) => ({ s, minutosPorSesion })),
         ),
       ),
@@ -386,7 +389,7 @@ describe("volumen según el nivel (PAR-77, REQ-F4-29, D118)", () => {
   const todas = (lugar: PerfilPlan["lugar"] = "gimnasio") =>
     TIPOS.flatMap((t) =>
       niveles.flatMap((experiencia) =>
-        [30, 45, 60].flatMap((minutosPorSesion) => {
+        MINUTOS_INVARIANTES.flatMap((minutosPorSesion) => {
           const perfil = perfilPlan({ experiencia, minutosPorSesion, lugar });
           return armarSemana(t.id, perfil, []).map((s) => ({ s, perfil }));
         }),
@@ -481,3 +484,52 @@ describe("volumen según el nivel (PAR-77, REQ-F4-29, D118)", () => {
     expect(afueraPorLasSeries).toBeGreaterThan(0);
   });
 });
+
+describe("minutos a medida en el armado (REQ-F1-22, DES-F1-08)", () => {
+  const niveles = ["principiante", "intermedio", "avanzado"] as const;
+  /** Perfiles que recorre la verificación: lugar, equipo, nivel y zonas; los minutos se cambian aparte. */
+  const perfiles: PerfilPlan[] = [];
+  for (const experiencia of niveles)
+    for (const base of [
+      { lugar: "gimnasio" as const, equipo: [] },
+      { lugar: "casa" as const, equipo: ["mancuernas"] },
+      { lugar: "casa" as const, equipo: ["mancuernas", "bandas", "barra de dominadas"] },
+    ])
+      for (const zonasSensibles of [["ninguna"], ["lumbar", "hombro"], ["rodilla"]])
+        perfiles.push(perfilPlan({ ...base, experiencia, zonasSensibles }));
+  const dias = Object.keys(DIAS) as IdDia[];
+
+  it("TST-F1-096 con 20, 60, 90, 120 y 180 minutos los obligatorios y sus series son los mismos; los de más son opcionales del día y proponibles", () => {
+    const MINUTOS = [20, 60, 90, 120, 180] as const;
+    let sumaron = 0;
+    for (const perfil of perfiles)
+      for (const dia of dias) {
+        const plantilla = DIAS[dia];
+        const sesiones = MINUTOS.map((minutosPorSesion) => armarSesion(dia, { ...perfil, minutosPorSesion }, []));
+        const deOpcionales = new Set(plantilla.opcionales.flatMap((o) => HUECOS[o.hueco].candidatos));
+        const base = sesiones[0];
+        if (base === undefined) throw new Error("sin sesión");
+        const nObligatorios = plantilla.obligatorios.length - base.omitidos.length;
+        const obligatorios = (s: SesionPlanTest) => s.ejercicios.slice(0, nObligatorios);
+        for (const [i, s] of sesiones.entries()) {
+          // Obligatorios, sus series, reps y descanso: idénticos con cualquier minuto (D22).
+          expect(obligatorios(s)).toEqual(obligatorios(base));
+          expect(s.omitidos).toEqual(base.omitidos);
+          // Lo de más sale solo de los opcionales de la plantilla del día, y todo pasa los filtros.
+          for (const e of s.ejercicios.slice(nObligatorios)) expect(deOpcionales.has(e.ejercicioId)).toBe(true);
+          for (const e of s.ejercicios) expect(proponible(ficha(e.ejercicioId), perfil, [])).toBe(true);
+          // Con menos minutos nunca hay más ejercicios que con más.
+          const anterior = sesiones[i - 1];
+          if (anterior !== undefined) expect(s.ejercicios.length).toBeGreaterThanOrEqual(anterior.ejercicios.length);
+        }
+        const con60 = sesiones[MINUTOS.indexOf(60)];
+        const con120 = sesiones[MINUTOS.indexOf(120)];
+        if (con60 !== undefined && con120 !== undefined && con120.ejercicios.length > con60.ejercicios.length)
+          sumaron++;
+      }
+    // La verificación no es vacía: con 120 minutos alguna sesión suma opcionales respecto de 60.
+    expect(sumaron).toBeGreaterThan(0);
+  });
+});
+
+type SesionPlanTest = ReturnType<typeof armarSesion>;

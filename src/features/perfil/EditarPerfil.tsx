@@ -1,4 +1,4 @@
-// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · DES-F1-07 · TASK-D4-51 · TASK-D4-53 · DES-D4-36
+// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · DES-F1-07 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08
 // Editar el perfil después del inicio (DES-F1-04): cada dato se cambia con las mismas reglas del cuestionario, sacar una
 // zona pide una confirmación que dice qué ejercicios vuelven a proponerse, y unidades kg o lb cambia solo `perfil.unidades`.
 // Acá también viven el visto bueno médico y volver a responder la aptitud (REQ-F1-04). La UI muestra y pide; las reglas están
@@ -15,10 +15,14 @@ import {
   MENSAJE_EDAD,
   MENSAJE_ERROR_GUARDAR,
   MENSAJE_HORARIO,
+  MINUTOS_DE_ENTRADA,
+  MINUTOS_FIJOS,
   NIVELES,
   OBJETIVOS,
+  parsearMinutos,
   type RespuestaPerfil,
   SEXOS,
+  sumarMinutos,
   validarEdad,
   validarRespuesta,
   ZONA_NINGUNA,
@@ -26,7 +30,7 @@ import {
 import { ejerciciosQueVuelven } from "../../domain/rutinaPropia";
 import type { Aptitud as AptitudGuardada, BarraDiscos, Perfil } from "../../domain/tipos";
 import { parsearCentesimas } from "../../domain/unidades";
-import { boton, campo, pantalla } from "../estilos";
+import { boton, botonPaso, campo, pantalla } from "../estilos";
 import { Aptitud, RecomendacionMedica, VistoBueno } from "../inicio/Aptitud";
 
 export type ServiciosPerfil = {
@@ -67,7 +71,9 @@ type Campo =
 
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const DIAS_OPCIONES = [1, 2, 3, 4, 5, 6] as const;
-const MINUTOS_OPCIONES = [30, 45, 60] as const;
+/** La opción de minutos a medida (REQ-F1-22, DES-F1-08). */
+const PERSONALIZADO = "personalizado";
+const esMinutosFijo = (n: number) => (MINUTOS_FIJOS as readonly number[]).includes(n);
 
 type Opcion = { valor: string; texto: string };
 const unicas = (campo: Campo): Opcion[] | null => {
@@ -84,7 +90,10 @@ const unicas = (campo: Campo): Opcion[] | null => {
     case "dias":
       return DIAS_OPCIONES.map((v) => ({ valor: String(v), texto: String(v) }));
     case "minutos":
-      return MINUTOS_OPCIONES.map((v) => ({ valor: String(v), texto: `${v} minutos` }));
+      return [
+        ...MINUTOS_FIJOS.map((v) => ({ valor: String(v), texto: `${v} minutos` })),
+        { valor: PERSONALIZADO, texto: "Personalizado" },
+      ];
     case "sentado":
     case "seriesAproximacion":
       return [
@@ -158,7 +167,13 @@ function valorTexto(p: Perfil, c: Campo): string {
 
 function actual(p: Perfil, c: Campo): string {
   if (c === "dias") return String(p.diasPorSemana);
-  if (c === "minutos") return String(p.minutosPorSesion);
+  // Un valor que no es 30, 45 ni 60 abre "Personalizado" (DES-F1-08); 0 es "sin responder": nada elegido.
+  if (c === "minutos")
+    return esMinutosFijo(p.minutosPorSesion)
+      ? String(p.minutosPorSesion)
+      : p.minutosPorSesion === 0
+        ? ""
+        : PERSONALIZADO;
   if (c === "sentado") return p.trabajoSentado ? "si" : "no";
   if (c === "seriesAproximacion") return p.seriesAproximacion === true ? "si" : "no";
   if (c === "edad") return String(p.edad);
@@ -178,7 +193,7 @@ function aRespuesta(c: Campo, v: string): RespuestaPerfil | null {
     case "dias":
       return { campo: "dias", valor: Number(v) };
     case "minutos":
-      return { campo: "minutos", valor: Number(v) as 30 | 45 | 60 };
+      return { campo: "minutos", valor: Number(v) };
     case "sentado":
       return { campo: "sentado", valor: v === "si" };
     case "seriesAproximacion":
@@ -196,6 +211,8 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
   const [editando, setEditando] = useState<Campo | null>(null);
   const [elegido, setElegido] = useState("");
   const [multiples, setMultiples] = useState<string[]>([]);
+  // El campo de "Personalizado" en la fila de minutos (REQ-F1-22).
+  const [minutosTexto, setMinutosTexto] = useState(String(MINUTOS_DE_ENTRADA));
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -255,6 +272,11 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
     setAviso(null);
     setConfirmando(null);
     setElegido(actual(perfil, c));
+    setMinutosTexto(
+      c === "minutos" && !esMinutosFijo(perfil.minutosPorSesion) && perfil.minutosPorSesion !== 0
+        ? String(perfil.minutosPorSesion)
+        : String(MINUTOS_DE_ENTRADA),
+    );
     setMultiples(
       c === "equipo"
         ? [...perfil.equipo]
@@ -319,6 +341,16 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
         );
       }
       return void correr(() => servicios.responder(resp), "Equipo actualizado.");
+    }
+    if (editando === "minutos" && elegido === PERSONALIZADO) {
+      // Mismo rango y mensaje que el cuestionario: un valor fuera de 20 a 180 dice el rango y no guarda (TST-F1-095).
+      const resp: RespuestaPerfil = { campo: "minutos", valor: parsearMinutos(minutosTexto) };
+      const motivo = validarRespuesta(resp);
+      if (motivo !== null) return setError(motivo);
+      return void correr(
+        () => servicios.responder(resp),
+        "Listo: guardado. Si cambia lo que se recomienda, lo ves en tu plan.",
+      );
     }
     const resp = aRespuesta(editando, elegido);
     const motivo = resp === null ? "Falta elegir una opción." : validarRespuesta(resp);
@@ -469,6 +501,36 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
                 </label>
               ))}
             </fieldset>
+          )}
+          {c === "minutos" && elegido === PERSONALIZADO && (
+            // DES-D4-33: "−", el campo y "+" en una fila pareja, como el aumento de peso de la ficha.
+            <div className="paso-equipo-fila minutos-personalizados">
+              <button
+                type="button"
+                style={botonPaso}
+                aria-label="Restar 5 minutos"
+                onClick={() => setMinutosTexto(String(sumarMinutos(minutosTexto, -1)))}
+              >
+                −
+              </button>
+              <input
+                style={{ ...campo, width: 96 }}
+                inputMode="numeric"
+                autoComplete="off"
+                aria-label="Minutos por sesión"
+                value={minutosTexto}
+                onChange={(ev) => setMinutosTexto(ev.target.value)}
+              />
+              <span aria-hidden="true">min</span>
+              <button
+                type="button"
+                style={botonPaso}
+                aria-label="Sumar 5 minutos"
+                onClick={() => setMinutosTexto(String(sumarMinutos(minutosTexto, 1)))}
+              >
+                +
+              </button>
+            </div>
           )}
           {c === "experiencia" && elegido !== "" && (
             <p>

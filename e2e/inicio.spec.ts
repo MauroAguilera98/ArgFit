@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TST-F1-036 · TASK-F1-02 · TST-F1-046 · TST-F1-048 · TST-F1-049 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10
+// REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TST-F1-036 · TASK-F1-02 · TST-F1-046 · TST-F1-048 · TST-F1-049 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · TST-F1-092 · TASK-F1-12
 import { expect, type Page, test } from "@playwright/test";
 
 // 360 px de ancho: el celular chico de REQ-F1-10.
@@ -54,10 +54,15 @@ const opcion = async (page: Page, nombre: string | RegExp) => {
   await tocar(() => page.getByLabel(nombre, { exact: true }).check());
   await continuar(page);
 };
-/** D114: "Ninguna" está en zonas y en condiciones; antes de elegir se espera la pregunta de condiciones. */
+/** D129: sin responder, "Ninguna" ya viene marcada y "Continuar" la guarda. */
+const conNingunaDeEntrada = async (page: Page) => {
+  await expect(page.getByLabel("Ninguna", { exact: true })).toBeChecked();
+  await continuar(page);
+};
+/** D114: "Ninguna" está en zonas y en condiciones; antes de continuar se espera la pregunta de condiciones. */
 const sinCondiciones = async (page: Page) => {
   await expect(page.getByRole("heading", { name: /alguna de estas condiciones/i })).toBeVisible();
-  await opcion(page, "Ninguna");
+  await conNingunaDeEntrada(page);
 };
 
 test("TST-F1-013 TST-F1-025 TST-F1-029 TST-F1-030 el inicio completo con zona lumbar y un sí queda listo en 33 toques o menos, sin datos en la red", async ({
@@ -84,10 +89,10 @@ test("TST-F1-013 TST-F1-025 TST-F1-029 TST-F1-030 el inicio completo con zona lu
   await opcion(page, "No");
   await sinScrollHorizontal(page);
   await opcion(page, "Lumbar");
-  // D114: condiciones, "Ninguna" + "Continuar".
+  // D114 y D129: condiciones con "Ninguna" ya marcada: solo "Continuar".
   await expect(page.getByRole("heading", { name: /alguna de estas condiciones/i })).toBeVisible();
   await sinScrollHorizontal(page);
-  await opcion(page, "Ninguna");
+  await conNingunaDeEntrada(page);
   await tocar(() => page.getByRole("button", { name: "Saltear" }).click());
   // Las unidades arrancan en kg: "Continuar" solo.
   await continuar(page);
@@ -96,7 +101,7 @@ test("TST-F1-013 TST-F1-025 TST-F1-029 TST-F1-030 el inicio completo con zona lu
 
   await expect(page.getByRole("heading", { name: "Tu plan" })).toBeVisible();
   // Aviso 1 + edad 4 (enfocar, 2 dígitos, Seguir) + aptitud 8 + 6 preguntas de una opción × 2 + horario Saltear 1 +
-  // zonas 2 + condiciones 2 + Saltear 1 + unidades 1 + confirmar 1 = 33; con el "sí" de aptitud suma 1 (la pantalla de
+  // zonas 2 + condiciones 1 ("Ninguna" viene marcada, D129) + Saltear 1 + unidades 1 + confirmar 1 = 32; con el "sí" de aptitud suma 1 (la pantalla de
   // recomendación). El tope de REQ-F1-05 (33) es del camino más corto, sin "sí" (lo mide el test unitario); este
   // recorrido lleva uno y suma su pantalla de recomendación (Mauro, D74).
   const SI_DE_APTITUD = 1;
@@ -159,7 +164,8 @@ test("TST-F1-013 TST-F1-036 si durante las preguntas se tocó otra pestaña, al 
   await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Biblioteca" }).click();
   await expect(page).toHaveURL(/\/biblioteca$/);
   await page.getByRole("button", { name: "Saltear" }).click(); // horario
-  for (const nombre of ["45 minutos", "No", "Ninguna"]) await opcion(page, nombre); // ... zonas
+  for (const nombre of ["45 minutos", "No"]) await opcion(page, nombre);
+  await conNingunaDeEntrada(page); // zonas
   await sinCondiciones(page);
   await page.getByRole("button", { name: "Saltear" }).click();
   await continuar(page);
@@ -196,7 +202,7 @@ test("TST-F1-026 sin conexión el inicio se completa igual y no aparece ningún 
   for (const nombre of [/^Fuerza/, /^Intermedio/, "Gimnasio", "3"]) await opcion(page, nombre);
   await tocar(() => page.getByRole("button", { name: "Saltear" }).click()); // horario
   for (const nombre of ["45 minutos", "No"]) await opcion(page, nombre);
-  await opcion(page, "Ninguna"); // zonas
+  await conNingunaDeEntrada(page); // zonas
   await sinCondiciones(page);
   await tocar(() => page.getByRole("button", { name: "Saltear" }).click());
   await continuar(page);

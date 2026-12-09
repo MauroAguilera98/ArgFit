@@ -1,4 +1,4 @@
-// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07
+// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -10,10 +10,14 @@ import { APTITUD, AVISO, AVISO_VERSION, TERMINOS } from "../../catalogo/aviso";
 import { AYUDA_CONDICIONES, CONDICIONES, PREGUNTA_CONDICIONES } from "../../catalogo/condiciones";
 import type { EstadoInicio } from "../../data/inicio";
 import {
+  faltaParaEntrenar,
   MENSAJE_CONDICIONES,
   MENSAJE_EQUIPO,
   MENSAJE_ERROR_GUARDAR,
   MENSAJE_HORARIO,
+  MENSAJE_MINUTOS,
+  MINUTOS_MAX,
+  MINUTOS_MIN,
   primeraSinResponder,
   type RespuestaPerfil,
   ZONA_NINGUNA,
@@ -24,7 +28,7 @@ import { Aptitud, VistoBueno } from "./Aptitud";
 import { Aviso } from "./Aviso";
 import { Edad } from "./Edad";
 import { Inicio, type ServiciosInicio } from "./Inicio";
-import { MENSAJE_ELEGIR, Perfil } from "./Perfil";
+import { AYUDA_NINGUNA, MENSAJE_ELEGIR, Perfil } from "./Perfil";
 import { Terminos } from "./Terminos";
 
 afterEach(cleanup);
@@ -636,8 +640,10 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     await opcion("45 minutos");
     await opcion("No");
     await opcion("Lumbar");
-    // D114: condiciones con respuesta explícita, "Ninguna" + "Continuar".
-    await opcion("Ninguna");
+    // D114 y D129: condiciones con respuesta explícita; "Ninguna" ya viene marcada, así que alcanza con "Continuar".
+    expect(tarjeta("Ninguna")).toBeChecked();
+    continuar();
+    await esperar();
     tocar(boton("Saltear"));
     await esperar();
     // Las unidades arrancan en kg: "Continuar" solo.
@@ -764,6 +770,9 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+    // D129: "Ninguna" viene marcada; para llegar a "sin marcar nada" se desmarca primero.
+    fireEvent.click(tarjeta("Ninguna"));
+    expect(screen.getAllByRole("checkbox").filter((c) => (c as HTMLInputElement).checked)).toEqual([]);
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).not.toHaveBeenCalled();
@@ -1155,6 +1164,9 @@ describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, R
 
   it("TST-F1-063 'Continuar' sin marcar nada en condiciones pide una respuesta, no avanza y no guarda", async () => {
     const alResponder = enPregunta("condiciones");
+    // D129: "Ninguna" viene marcada; para llegar a "sin marcar nada" se desmarca primero.
+    fireEvent.click(tarjeta("Ninguna"));
+    expect(screen.getAllByRole("checkbox").filter((c) => (c as HTMLInputElement).checked)).toEqual([]);
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).not.toHaveBeenCalled();
@@ -1258,7 +1270,8 @@ describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, R
     );
     expect(screen.queryByRole("heading", { name: "Tu plan" })).toBeNull();
     expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
-    fireEvent.click(tarjeta("Ninguna"));
+    // D129: sin responder, "Ninguna" ya viene marcada: "Continuar" la guarda.
+    expect(tarjeta("Ninguna")).toBeChecked();
     fireEvent.click(boton("Continuar"));
     await esperar();
     // Ninguna otra pregunta: directo al resumen, con los datos anteriores.
@@ -1362,4 +1375,266 @@ describe("pregunta opcional de series de aproximación (REQ-F1-16, DES-F1-05)", 
       seriesAproximacion: false,
     });
   });
+});
+
+describe('"Ninguna" primera y marcada de entrada (REQ-F1-05, REQ-F1-18, DES-F1-08)', () => {
+  const tarjeta = (texto: string | RegExp) => screen.getByLabelText(texto);
+  const orden = ["objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado", "zonas", "condiciones"];
+  const hasta = (campo: string) => orden.slice(0, orden.indexOf(campo));
+  const enPregunta = (campo: string, o: Partial<PerfilGuardado> = {}, respondidas = hasta(campo)) => {
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockResolvedValue(undefined);
+    const perfil = perfilBase({ lugar: "gimnasio", ...o });
+    render(<Perfil perfil={perfil} respondidas={respondidas} alResponder={alResponder} />);
+    return { alResponder, perfil };
+  };
+  const casillas = () => screen.getAllByRole("checkbox") as HTMLInputElement[];
+  const APTITUD_NO = [{ id: "a" }];
+
+  it("TST-F1-089 zonas sin responder: 'Ninguna' es la primera, viene marcada con la línea de ayuda y recién 'Continuar' la guarda", async () => {
+    const { alResponder, perfil } = enPregunta("zonas");
+    expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+    const lista = casillas();
+    expect(lista[0]).toBe(tarjeta("Ninguna"));
+    expect(lista.filter((c) => c.checked)).toEqual([tarjeta("Ninguna")]);
+    expect(screen.getByText(AYUDA_NINGUNA)).toBeInTheDocument();
+    // Es solo el estado de la pantalla: no se guardó nada y todavía no se puede entrenar.
+    expect(alResponder).not.toHaveBeenCalled();
+    expect(perfil.zonasSensibles).toEqual([]);
+    expect(faltaParaEntrenar(perfil, APTITUD_NO)).toContain("zonas");
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "zonas", valor: [ZONA_NINGUNA] });
+  });
+
+  it("TST-F1-089 con las zonas ya respondidas se muestra lo guardado, sin 'Ninguna' marcada de más ni la línea de ayuda", () => {
+    render(
+      <Perfil
+        perfil={perfilBase({ lugar: "gimnasio", zonasSensibles: ["lumbar"] })}
+        respondidas={hasta("condiciones")}
+        alResponder={vi.fn()}
+      />,
+    );
+    // La pregunta abierta es condiciones; "Atrás" vuelve a zonas, ya respondida.
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+    expect(casillas().filter((c) => c.checked)).toEqual([tarjeta("Lumbar")]);
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    expect(screen.queryByText(AYUDA_NINGUNA)).toBeNull();
+  });
+
+  it("TST-F1-090 con 'Ninguna' de entrada, marcar 'Lumbar' la desmarca sola y 'Continuar' guarda solo la lumbar", async () => {
+    const { alResponder } = enPregunta("zonas");
+    expect(tarjeta("Ninguna")).toBeChecked();
+    fireEvent.click(tarjeta("Lumbar"));
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    expect(tarjeta("Lumbar")).toBeChecked();
+    expect(alResponder).not.toHaveBeenCalled();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "zonas", valor: ["lumbar"] });
+  });
+
+  it("TST-F1-091 desmarcar 'Ninguna' deja la lista vacía y 'Continuar' pide la respuesta, no avanza y no guarda", async () => {
+    const { alResponder } = enPregunta("zonas");
+    fireEvent.click(tarjeta("Ninguna"));
+    expect(casillas().filter((c) => c.checked)).toEqual([]);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/zonas sensibles/);
+    expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /zona sensible/i })).toHaveFocus();
+  });
+
+  it("TST-F1-091 con el servicio en memoria, desmarcar 'Ninguna' y continuar no guarda nada ni da zonas por respondida", async () => {
+    const responder = vi.fn(async (_r: RespuestaPerfil) => undefined);
+    render(
+      <Arnes
+        inicial={vacio({
+          aviso: { version: AVISO_VERSION, fecha: 1 },
+          perfil: perfilBase({ objetivo: "fuerza", experiencia: "intermedio", lugar: "gimnasio", diasPorSemana: 3 }),
+          aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
+          respondidas: hasta("zonas"),
+        })}
+        servicios={{ responderPerfil: responder }}
+      />,
+    );
+    fireEvent.click(tarjeta("Ninguna"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(responder).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: /zona sensible/i })).toBeInTheDocument();
+  });
+
+  it("TST-F1-092 condiciones sin responder: 'Ninguna' primera y marcada, con las dos ayudas; 'Continuar' sin cambiar nada guarda 'ninguna'", async () => {
+    const { alResponder, perfil } = enPregunta("condiciones");
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    const lista = casillas();
+    expect(lista[0]).toBe(tarjeta("Ninguna"));
+    expect(lista.filter((c) => c.checked)).toEqual([tarjeta("Ninguna")]);
+    expect(screen.getByText(AYUDA_CONDICIONES)).toBeInTheDocument();
+    expect(screen.getByText(AYUDA_NINGUNA)).toBeInTheDocument();
+    expect(alResponder).not.toHaveBeenCalled();
+    expect(perfil.condiciones).toEqual([]);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "condiciones", valor: [ZONA_NINGUNA] });
+  });
+
+  it("TST-F1-092 si antes marca 'Hiperlaxitud', 'Ninguna' se desmarca y se guarda solo la hiperlaxitud", async () => {
+    const { alResponder } = enPregunta("condiciones");
+    fireEvent.click(tarjeta(/^Hiperlaxitud/));
+    expect(tarjeta("Ninguna")).not.toBeChecked();
+    expect(alResponder).not.toHaveBeenCalled();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "condiciones", valor: ["hiperlaxitud"] });
+  });
+});
+
+describe("series de aproximación en un grupo aparte (REQ-F1-16, DES-F1-08)", () => {
+  const CASILLA = /^Proponerme series de aproximación/;
+  const enNivel = () =>
+    render(<Perfil perfil={perfilBase({ objetivo: "fuerza" })} respondidas={["objetivo"]} alResponder={vi.fn()} />);
+
+  it("TST-F1-093 con 'Avanzado' la casilla va en el grupo 'Opcional', fuera del grupo de niveles y separado de él", () => {
+    enNivel();
+    const niveles = screen.getByRole("group", { name: "¿Qué nivel de experiencia tenés?" });
+    fireEvent.click(screen.getByLabelText(/^Avanzado/));
+    const opcional = screen.getByRole("group", { name: "Opcional" });
+    expect(within(opcional).getByRole("heading", { level: 2, name: "Opcional" })).toBeInTheDocument();
+    expect(within(opcional).getByLabelText(CASILLA)).toHaveAttribute("type", "checkbox");
+    expect(within(niveles).queryByLabelText(CASILLA)).toBeNull();
+    expect(niveles.contains(opcional)).toBe(false);
+    // Debajo de los tres niveles: después del grupo de la pregunta en el documento.
+    expect(niveles.compareDocumentPosition(opcional) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(opcional).toHaveClass("grupo-opcional");
+    // Separado por el espacio entre tarjetas y una línea fina con el color de borde del tema.
+    const regla = /\.grupo-opcional\s*\{[^}]*\}/.exec(css)?.[0] ?? "";
+    expect(regla).toMatch(/margin-top:\s*var\(--espacio-tarjetas\)/);
+    expect(regla).toMatch(/padding-top:\s*var\(--espacio-tarjetas\)/);
+    expect(regla).toMatch(/border-top:\s*1px solid var\(--borde\)/);
+  });
+
+  it("TST-F1-093 con 'Principiante' no existe el grupo 'Opcional'", () => {
+    enNivel();
+    fireEvent.click(screen.getByLabelText(/^Principiante/));
+    expect(screen.queryByRole("group", { name: "Opcional" })).toBeNull();
+    expect(screen.queryByLabelText(CASILLA)).toBeNull();
+  });
+});
+
+describe("minutos por sesión a medida en el cuestionario (REQ-F1-22, DES-F1-08)", () => {
+  const hastaMinutos = ["objetivo", "experiencia", "lugar", "dias", "horario"];
+  const enMinutos = (o: Partial<PerfilGuardado> = {}, respondidas = hastaMinutos) => {
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockResolvedValue(undefined);
+    render(
+      <Perfil perfil={perfilBase({ lugar: "gimnasio", ...o })} respondidas={respondidas} alResponder={alResponder} />,
+    );
+    expect(screen.getByRole("heading", { name: /minutos por sesión/i })).toBeInTheDocument();
+    return alResponder;
+  };
+  const campoMinutos = () => screen.getByLabelText("Minutos por sesión") as HTMLInputElement;
+
+  it("TST-F1-094 cuatro tarjetas con radio; 'Personalizado' muestra '−', el campo en 90 con 'min' y '+', y 'Continuar' guarda 90", async () => {
+    const alResponder = enMinutos();
+    const radios = screen.getAllByRole("radio").map((r) => r.closest("label")?.textContent);
+    expect(radios).toEqual(["30 minutos", "45 minutos", "60 minutos", "Personalizado"]);
+    expect(screen.queryByLabelText("Minutos por sesión")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Personalizado"));
+    const campo = campoMinutos();
+    expect(campo).toHaveValue("90");
+    expect(campo).toHaveAttribute("inputmode", "numeric");
+    const fila = campo.parentElement as HTMLElement;
+    expect(fila).toHaveClass("paso-equipo-fila");
+    expect(within(fila).getByRole("button", { name: "Restar 5 minutos" })).toBeInTheDocument();
+    expect(within(fila).getByRole("button", { name: "Sumar 5 minutos" })).toBeInTheDocument();
+    expect(within(fila).getByText("min")).toBeInTheDocument();
+    expect(alResponder).not.toHaveBeenCalled();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder).toHaveBeenCalledWith({ campo: "minutos", valor: 90 });
+  });
+
+  it("TST-F1-094 '−' y '+' cambian de a 5 sin salir de 20 a 180, y el campo admite cualquier entero del rango", async () => {
+    const alResponder = enMinutos();
+    fireEvent.click(screen.getByLabelText("Personalizado"));
+    fireEvent.click(boton("Sumar 5 minutos"));
+    expect(campoMinutos()).toHaveValue("95");
+    fireEvent.click(boton("Restar 5 minutos"));
+    fireEvent.click(boton("Restar 5 minutos"));
+    expect(campoMinutos()).toHaveValue("85");
+    fireEvent.change(campoMinutos(), { target: { value: String(MINUTOS_MIN + 2) } });
+    fireEvent.click(boton("Restar 5 minutos"));
+    expect(campoMinutos()).toHaveValue(String(MINUTOS_MIN));
+    fireEvent.click(boton("Restar 5 minutos"));
+    expect(campoMinutos()).toHaveValue(String(MINUTOS_MIN));
+    fireEvent.change(campoMinutos(), { target: { value: String(MINUTOS_MAX - 1) } });
+    fireEvent.click(boton("Sumar 5 minutos"));
+    expect(campoMinutos()).toHaveValue(String(MINUTOS_MAX));
+    fireEvent.click(boton("Sumar 5 minutos"));
+    expect(campoMinutos()).toHaveValue(String(MINUTOS_MAX));
+    fireEvent.change(campoMinutos(), { target: { value: "47" } });
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "minutos", valor: 47 });
+  });
+
+  it("TST-F1-094 con el servicio en memoria, 'Personalizado' con 90 llega al resumen con '90 minutos'", async () => {
+    render(
+      <Arnes
+        inicial={vacio({
+          aviso: { version: AVISO_VERSION, fecha: 1 },
+          perfil: perfilBase({
+            objetivo: "fuerza",
+            experiencia: "intermedio",
+            lugar: "gimnasio",
+            diasPorSemana: 3,
+            zonasSensibles: [ZONA_NINGUNA],
+            condiciones: [ZONA_NINGUNA],
+          }),
+          aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
+          respondidas: [...hastaMinutos, "sentado", "zonas", "condiciones", "sexo", "unidades"],
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText("Personalizado"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "Revisá tus respuestas" })).toBeInTheDocument();
+    expect(screen.getByText("90 minutos")).toBeInTheDocument();
+  });
+
+  it("TST-F1-094 un perfil guardado con 90 muestra 'Personalizado' elegido con 90 al volver con 'Atrás'", () => {
+    render(
+      <Perfil
+        perfil={perfilBase({ lugar: "gimnasio", minutosPorSesion: 90 })}
+        respondidas={[...hastaMinutos, "minutos"]}
+        alResponder={vi.fn()}
+      />,
+    );
+    // La pregunta abierta es la siguiente; "Atrás" vuelve a minutos, ya respondida.
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: /minutos por sesión/i })).toBeInTheDocument();
+    expect(screen.getByLabelText("Personalizado")).toBeChecked();
+    expect(campoMinutos()).toHaveValue("90");
+  });
+
+  it.each(["", "abc", "19", "181", "45,5", "45.5"])(
+    "TST-F1-095 con '%s' en 'Personalizado', 'Continuar' dice el rango, no avanza y no guarda",
+    async (valor) => {
+      const alResponder = enMinutos();
+      fireEvent.click(screen.getByLabelText("Personalizado"));
+      fireEvent.change(campoMinutos(), { target: { value: valor } });
+      fireEvent.click(boton("Continuar"));
+      await esperar();
+      expect(alResponder).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_MINUTOS);
+      expect(screen.getByRole("heading", { name: /minutos por sesión/i })).toBeInTheDocument();
+    },
+  );
 });

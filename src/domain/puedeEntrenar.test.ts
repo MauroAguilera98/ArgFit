@@ -1,4 +1,4 @@
-// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10
+// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14
 import { describe, expect, it } from "vitest";
 import { AVISO_VERSION } from "../catalogo/aviso";
 import {
@@ -8,9 +8,17 @@ import {
   HORA_ENTRENAMIENTO,
   MENSAJE_CONDICIONES,
   MENSAJE_HORARIO,
+  MENSAJE_MINUTOS,
+  MINUTOS_DE_ENTRADA,
+  MINUTOS_FIJOS,
+  MINUTOS_MAX,
+  MINUTOS_MIN,
+  MINUTOS_PASO,
+  parsearMinutos,
   perfilListo,
   primeraSinResponder,
   puedeEntrenar,
+  sumarMinutos,
   validarEdad,
   validarRespuesta,
   ZONA_NINGUNA,
@@ -132,12 +140,13 @@ describe("respuestas del cuestionario de perfil (REQ-F1-05)", () => {
     expect(validarRespuesta({ campo: "equipo", valor: ["polea"] })).not.toBeNull();
   });
 
-  it("TST-F1-013 los rangos: días de 1 a 6, minutos 30, 45 o 60, valores de lista cerrada", () => {
+  it("TST-F1-013 los rangos: días de 1 a 6, minutos de 20 a 180 (REQ-F1-22), valores de lista cerrada", () => {
     expect(validarRespuesta({ campo: "dias", valor: 0 })).not.toBeNull();
     expect(validarRespuesta({ campo: "dias", valor: 7 })).not.toBeNull();
     expect(validarRespuesta({ campo: "dias", valor: 2.5 })).not.toBeNull();
     expect(validarRespuesta({ campo: "dias", valor: 6 })).toBeNull();
-    expect(validarRespuesta({ campo: "minutos", valor: 50 as 45 })).not.toBeNull();
+    expect(validarRespuesta({ campo: "minutos", valor: 19 })).not.toBeNull();
+    expect(validarRespuesta({ campo: "minutos", valor: 181 })).not.toBeNull();
     expect(validarRespuesta({ campo: "minutos", valor: 45 })).toBeNull();
     expect(validarRespuesta({ campo: "lugar", valor: "plaza" as "casa" })).not.toBeNull();
     expect(validarRespuesta({ campo: "unidades", valor: "lb" })).toBeNull();
@@ -229,5 +238,47 @@ describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, R
       expect(HORA_ENTRENAMIENTO.test(valor), valor).toBe(false);
     }
     expect(MENSAJE_HORARIO).toContain("HH:MM");
+  });
+});
+
+describe("minutos por sesión a medida (REQ-F1-22, DES-F1-08)", () => {
+  it("TST-F1-094 los valores fijos, el rango y el de entrada: 30, 45 y 60 siguen; 20, 90 y 180 también valen", () => {
+    expect([...MINUTOS_FIJOS]).toEqual([30, 45, 60]);
+    expect([MINUTOS_MIN, MINUTOS_MAX, MINUTOS_PASO, MINUTOS_DE_ENTRADA]).toEqual([20, 180, 5, 90]);
+    for (const valor of [...MINUTOS_FIJOS, MINUTOS_MIN, MINUTOS_DE_ENTRADA, 47, 120, MINUTOS_MAX]) {
+      expect(validarRespuesta({ campo: "minutos", valor }), String(valor)).toBeNull();
+    }
+    // El de entrada cae dentro del rango y sobre el paso: los botones no lo sacan de la grilla.
+    expect(MINUTOS_DE_ENTRADA % MINUTOS_PASO).toBe(0);
+  });
+
+  it("TST-F1-095 19, 181, 45,5, NaN, infinito, 0 y negativos se rechazan con el rango", () => {
+    for (const valor of [MINUTOS_MIN - 1, MINUTOS_MAX + 1, 45.5, Number.NaN, Number.POSITIVE_INFINITY, 0, -30]) {
+      expect(validarRespuesta({ campo: "minutos", valor }), String(valor)).toBe(MENSAJE_MINUTOS);
+    }
+    expect(MENSAJE_MINUTOS).toMatch(/20 a 180/);
+  });
+
+  it("TST-F1-095 el campo solo toma dígitos: vacío, texto, coma, punto o signo dan un valor que se rechaza", () => {
+    for (const texto of ["", "  ", "abc", "45,5", "45.5", "-30", "+30", "1e2", "9 0"]) {
+      expect(validarRespuesta({ campo: "minutos", valor: parsearMinutos(texto) }), texto).toBe(MENSAJE_MINUTOS);
+    }
+    expect(parsearMinutos(" 90 ")).toBe(90);
+  });
+
+  it("TST-F1-094 '−' y '+' mueven de a 5 sin salir del rango, y desde un valor inválido parten del de entrada", () => {
+    expect(sumarMinutos("90", 1)).toBe(95);
+    expect(sumarMinutos("90", -1)).toBe(85);
+    expect(sumarMinutos("22", -1)).toBe(MINUTOS_MIN);
+    expect(sumarMinutos(String(MINUTOS_MIN), -1)).toBe(MINUTOS_MIN);
+    expect(sumarMinutos("178", 1)).toBe(MINUTOS_MAX);
+    expect(sumarMinutos(String(MINUTOS_MAX), 1)).toBe(MINUTOS_MAX);
+    expect(sumarMinutos("", 1)).toBe(MINUTOS_DE_ENTRADA + MINUTOS_PASO);
+    for (let n = MINUTOS_MIN; n <= MINUTOS_MAX; n++)
+      for (const signo of [1, -1] as const) {
+        const r = sumarMinutos(String(n), signo);
+        expect(validarRespuesta({ campo: "minutos", valor: r })).toBeNull();
+        expect(Math.abs(r - n)).toBeLessThanOrEqual(MINUTOS_PASO);
+      }
   });
 });
