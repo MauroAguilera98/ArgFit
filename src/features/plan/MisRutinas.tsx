@@ -1,6 +1,6 @@
 // REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · REQ-F4-31 · TST-F4-104 · TASK-F4-23 · DES-F4-11 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50 · TASK-D1-05
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
-// REQ-F4-08 · REQ-F4-19 · REQ-F4-21 · TST-F4-054 · TST-F4-055 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
+// REQ-F4-08 · REQ-F4-19 · REQ-F4-21 · TST-F4-054 · TST-F4-055 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18 · TST-F4-129 · TST-F4-130 · TST-F4-131 · TASK-F4-28
 // Mis rutinas (DES-F4-07): cada rutina propia guardada con su nombre, sus días y hasta 3 grupos principales; la activa va
 // marcada y no ofrece "Empezar". La UI muestra y pide: los grupos salen de `domain/creadorRutina.ts`.
 // Menú de la tarjeta (DES-D4-18): "Duplicar" y, si no es la activa, "Eliminar" con confirmación. Mientras el aviso está
@@ -16,6 +16,7 @@ import { rutinaATexto } from "../../domain/rutinaTexto";
 import type { EjercicioPropio } from "../../domain/tipos";
 import { useFocoAtrapado } from "../../ui/foco";
 import { IconoMasAcciones } from "../../ui/Iconos";
+import { useMenuALaVista } from "../../ui/menuALaVista";
 import { Ventana } from "../../ui/Ventana";
 import { pantalla } from "../estilos";
 import { ErrorEmpezar, TEXTO_SESION_HOY } from "./errorEmpezar";
@@ -111,6 +112,8 @@ export function MisRutinas({
   const cancelar = useRef<HTMLButtonElement>(null);
   const botones = useRef(new Map<string, HTMLButtonElement>());
   const menuRef = useRef<HTMLDivElement>(null);
+  // El menú se abre hacia donde entra y nunca queda bajo las barras fijas (REQ-F4-25, DES-D4-18).
+  const ubicacionMenu = useMenuALaVista(menuRef, menu === null ? null : botones.current.get(menu), menu !== null);
   // A dónde vuelve el foco cuando se cierra el menú o el aviso (se aplica después de que se desmontan).
   const [avisoEmpezar, setAvisoEmpezar] = useState<string | null>(null);
   const [focoA, setFocoA] = useState<{ a: "titulo" } | { a: "boton"; id: string } | null>(null);
@@ -373,7 +376,8 @@ export function MisRutinas({
                         id={`menu-${r.id}`}
                         role="menu"
                         aria-label={`Acciones de ${r.nombre}`}
-                        className="menu-acciones"
+                        className={`menu-acciones${ubicacionMenu.lado === "arriba" ? " menu-arriba" : ""}${ubicacionMenu.altoMaximo === null ? "" : " menu-con-tope"}`}
+                        style={ubicacionMenu.altoMaximo === null ? undefined : { maxHeight: ubicacionMenu.altoMaximo }}
                         onKeyDown={(e) => tecladoMenu(e, r)}
                         onBlur={(e) => {
                           const destino = e.relatedTarget as Node | null;
