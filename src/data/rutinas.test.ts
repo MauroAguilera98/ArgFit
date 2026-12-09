@@ -1036,6 +1036,18 @@ describe("refuerzo de postura guardado con la versión de la rutina (REQ-F4-36, 
     expect(v !== undefined && "refuerzoPostura" in v).toBe(false);
   });
 
+  it("TST-F4-139 guardar rechaza un refuerzo que no es booleano y la base no cambia", async () => {
+    await guardar(true);
+    const rutinas = await db.rutinas.count();
+    const versiones = await db.versionesRutina.count();
+    for (const raro of ["si", 1]) {
+      // Se fuerza el tipo a propósito: simula una entrada mal formada que se salta el compilador.
+      await expect(guardar(raro as unknown as boolean, "v-raro", 2_000, "r-raro")).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    }
+    expect(await db.rutinas.count()).toBe(rutinas);
+    expect(await db.versionesRutina.count()).toBe(versiones);
+  });
+
   it("TST-F4-138 editar crea una versión nueva con la respuesta de ese momento y la anterior no cambia", async () => {
     await guardar(true, "v1", 1_000);
     const antes = await db.versionesRutina.get("v1");

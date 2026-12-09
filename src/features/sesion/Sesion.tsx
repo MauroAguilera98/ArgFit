@@ -1,4 +1,4 @@
-// REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21
+// REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
@@ -49,8 +49,7 @@ export type FichaSesion = {
   rirPrevio: number | null;
 };
 
-/** Calentamiento o cierre: una lista con marca por ejercicio, guardada en la sesión (DES-F5-02). */
-/** `id` dice cuál es cada bloque de después de la fuerza sin mirar el título (D130): "calma" son los estiramientos, "cierre" el refuerzo de postura. */
+/** Un bloque de la sesión (calentamiento, estiramientos o refuerzo de postura): una lista con marca por ejercicio, guardada en la sesión (DES-F5-02). `id` dice cuál es cada bloque de después de la fuerza sin mirar el título (D130): "calma" son los estiramientos, "cierre" el refuerzo de postura. */
 export type BloqueSesion = { titulo: string; pasos: readonly PasoLista[]; id?: "calma" | "cierre" };
 
 export type DatosSesion = {

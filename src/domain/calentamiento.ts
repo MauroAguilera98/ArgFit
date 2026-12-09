@@ -282,7 +282,8 @@ export function sumaRefuerzoPostura(
   perfil: Pick<PerfilPlan, "trabajoSentado">,
   tests: readonly TestFisico[],
 ): boolean {
-  return eleccion ?? correspondeCierre(perfil, tests);
+  // Solo un booleano estricto es una elección; cualquier otro valor (dato viejo o dañado) cae en la regla anterior.
+  return typeof eleccion === "boolean" ? eleccion : correspondeCierre(perfil, tests);
 }
 
 /**

@@ -143,6 +143,14 @@ describe("refuerzo de postura a elección de la rutina (REQ-F4-36, DES-F4-15)", 
     expect(vueltaALaCalma(sentado, [], [], [], null).length).toBeGreaterThan(0);
   });
 
+  it("TST-F4-137 un valor que no es booleano no cuenta como elección: vale la regla anterior", () => {
+    // Se fuerza el tipo: simula un dato guardado dañado que llegó hasta acá.
+    for (const raro of ["si", 1, 0, null, ""] as unknown as boolean[]) {
+      expect(sumaRefuerzoPostura(raro, sentado, [])).toBe(true);
+      expect(sumaRefuerzoPostura(raro, sinSentarBuena, buena)).toBe(false);
+    }
+  });
+
   it("TST-F4-137 sin elección guardada vale la regla anterior, igual que correspondeCierre", () => {
     for (const [p, t] of [
       [sentado, []],

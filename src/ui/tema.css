@@ -4804,7 +4804,7 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
   font-weight: 400;
 }
 
-/* TASK-F5-18 · DES-D4-28: en qué etapa de la sesión de fuerza se está. Fichas en una fila que entra en 360 px con tres etapas. */
+/* TASK-F5-18 · TASK-F5-19 · DES-D4-28: en qué etapa de la sesión de fuerza se está. Fichas en una fila que entra en 360 px con tres etapas. */
 .etapas-sesion {
   display: flex;
   flex-wrap: nowrap; /* hasta cuatro fichas en una fila, también en 360 px (D130) */

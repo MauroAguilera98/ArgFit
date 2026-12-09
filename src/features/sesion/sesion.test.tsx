@@ -1,4 +1,4 @@
-// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -768,6 +768,30 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
         for (const e of otro) fireEvent.click(within(calma).getByRole("button", { name: `Pasar: ${e.nombre}` }));
         expect(await screen.findByRole("region", { name: "Refuerzo de postura" })).toBeVisible();
         expect(screen.queryByRole("region", { name: "Estiramientos" })).toBeNull();
+      });
+
+      it("TST-F5-081 con 'Listo' en el último estiramiento pendiente pasa al refuerzo y quedan 'Terminar sesión' y 'Volver a los ejercicios'", async () => {
+        const sesion = await abrirSesion();
+        const marcar = vi.fn().mockResolvedValue(undefined);
+        const tresBloques = [bloque("Calentamiento"), bloque("Estiramientos"), bloque("Refuerzo de postura")];
+        render(
+          <Sesion
+            datos={datos(sesion, [], { fichas: dos(), bloques: tresBloques })}
+            servicios={await servicios({ marcar })}
+          />,
+        );
+        alUltimo();
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con los estiramientos" }));
+        const calma = screen.getByRole("region", { name: "Estiramientos" });
+        // Se pasan todos menos el último, que se resuelve con "Listo".
+        for (const e of otro.slice(0, -1))
+          fireEvent.click(within(calma).getByRole("button", { name: `Pasar: ${e.nombre}` }));
+        expect(screen.getByRole("region", { name: "Estiramientos" })).toBeVisible();
+        fireEvent.click(within(calma).getByRole("button", { name: `Listo: ${otro[otro.length - 1]?.nombre}` }));
+        expect(await screen.findByRole("region", { name: "Refuerzo de postura" })).toBeVisible();
+        expect(screen.queryByRole("region", { name: "Estiramientos" })).toBeNull();
+        expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Volver a los ejercicios" })).toBeVisible();
       });
 
       it("TST-F5-081 sin estiramientos, el último ejercicio ofrece directo el refuerzo de postura", async () => {

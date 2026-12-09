@@ -1706,6 +1706,29 @@ describe("refuerzo de postura de la sesión según su versión de rutina (REQ-F4
     },
   );
 
+  it.each([
+    [true, true],
+    [false, false],
+  ] as const)(
+    "TST-F4-137 una sesión sin versión de rutina (versionRutinaId null) sigue la regla anterior: trabajo sentado %s → refuerzo %s",
+    async (sentado, esperado) => {
+      await empezarSesion(
+        { db, generacion: base.generacion, candado: { esDueno: () => true } },
+        {
+          id: "ses-sin-version-null",
+          tipo: "fuerza",
+          ahora: Date.now() - 60_000,
+          versionRutinaId: null,
+          diaDeRutina: null,
+          fotoPlan: [{ ejercicioId: "EJ-001", series: 3, repsMin: 8, repsMax: 12 }],
+          chequeoZonas: [],
+        },
+      );
+      await retomar({ trabajoSentado: sentado });
+      expect(conRefuerzo()).toBe(esperado);
+    },
+  );
+
   it("TST-F4-135 los estiramientos no repiten los ejercicios del refuerzo que de verdad se ofrece", async () => {
     const e = await leerEntorno(db, HOY);
     const sesion = { fotoPlan: [{ ejercicioId: "EJ-001", series: 3, repsMin: 6, repsMax: 10 }] };
