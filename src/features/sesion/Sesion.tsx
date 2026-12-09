@@ -355,9 +355,15 @@ export function Sesion({ datos, servicios }: Props) {
               if (etapa === "calentamiento") cambiarEtapa("ejercicios");
             }}
           />
-          {!sinFuerza && etapa === "calentamiento" && calentamientoResuelto && (
+          {/* Con el bloque resuelto, o en una pestaña que solo mira (no puede pasar ni saltear), se sigue con un toque. */}
+          {!sinFuerza && etapa === "calentamiento" && (calentamientoResuelto || !duena) && (
             <div className="pasos-ejercicio">
-              <button type="button" className="primario" style={boton} onClick={() => cambiarEtapa("ejercicios")}>
+              <button
+                type="button"
+                className={calentamientoResuelto ? "primario" : undefined}
+                style={boton}
+                onClick={() => cambiarEtapa("ejercicios")}
+              >
                 Seguir con los ejercicios
               </button>
             </div>

@@ -753,6 +753,20 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
         expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
       });
 
+      it("TST-F5-078 una pestaña que solo mira puede pasar a los ejercicios sin resolver el calentamiento", async () => {
+        const sesion = await abrirSesion();
+        render(
+          <Sesion
+            datos={datos(sesion, [], { fichas: dos, bloques: tres(), duena: false })}
+            servicios={await servicios()}
+          />,
+        );
+        expect(screen.getByRole("button", { name: "Saltear el calentamiento" })).toBeDisabled();
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con los ejercicios" }));
+        expect(screen.getByRole("region", { name: "Progreso de la sesión" })).toBeVisible();
+        expect(etapas()[1]).toHaveAttribute("aria-current", "step");
+      });
+
       it("TST-F5-078 ningún bloque ofrece la lista de los ejercicios que vienen", async () => {
         const sesion = await abrirSesion();
         render(<Sesion datos={datos(sesion, [], { fichas: dos, bloques: tres() })} servicios={await servicios()} />);
