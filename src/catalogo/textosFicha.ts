@@ -1682,8 +1682,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
  * El ejercicio completo, con sus textos (DES-D1-06). Si ya trae los tres (un ejercicio propio armado con
  * `propioComoFicha`, o uno completo de un test) se devuelve tal cual; si no, se le suman los del catálogo, al final y en
  * el orden `pasos`, `errores`, `cuandoParar` (el mismo del literal de antes). Sin textos para su id tira un error: nunca
- * se arma una ficha sin "Cuándo parar". La app no tiene un límite de error: lo que impide llegar acá es el test de
- * `textosFicha.test.ts` que exige textos para cada id de la biblioteca (corre en la CI).
+ * se arma una ficha sin "Cuándo parar". Lo que impide llegar acá es el test de `textosFicha.test.ts`, que exige textos
+ * para cada id de la biblioteca (corre en la CI); si igual pasara, el límite de error muestra "Algo falló" (DES-D4-39).
  */
 export function conTextos(e: EjercicioBase | Ejercicio): Ejercicio {
   if ("pasos" in e && "errores" in e && "cuandoParar" in e) return e;

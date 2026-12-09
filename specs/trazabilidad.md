@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-09. No se edita a mano.
 
-Totales: 195 REQ · 116 DES · 611 TST (566 con test en el código) · 184 TASK.
+Totales: 195 REQ · 116 DES · 611 TST (569 con test en el código) · 184 TASK.
 
 ## Por requisito
 
@@ -290,9 +290,9 @@ Totales: 195 REQ · 116 DES · 611 TST (566 con test en el código) · 184 TASK.
 | TST-F1-072 | REQ-F1-20 | feliz | TASK-F1-11 | src/data/perfilEditar.test.ts, src/domain/discos.test.ts, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-073 | REQ-F1-20 | negativo | TASK-F1-11 | src/domain/discos.test.ts |
 | TST-F1-074 | REQ-F1-20 | borde | TASK-F1-11 | src/data/exportar-importar.test.ts, src/domain/discos.test.ts, src/features/perfil/editarPerfil.test.tsx |
-| TST-F1-086 | REQ-F1-21 | feliz | TASK-D4-56 | — |
-| TST-F1-087 | REQ-F1-21 | negativo | TASK-D4-56 | — |
-| TST-F1-088 | REQ-F1-21 | borde | TASK-D4-56 | — |
+| TST-F1-086 | REQ-F1-21 | feliz | TASK-D4-56 | src/app/rutasError.test.tsx, src/ui/algoFallo.test.tsx |
+| TST-F1-087 | REQ-F1-21 | negativo | TASK-D4-56 | src/app/rutasError.test.tsx, src/ui/algoFallo.test.tsx |
+| TST-F1-088 | REQ-F1-21 | borde | TASK-D4-56 | src/ui/algoFallo.test.tsx |
 | TST-F10-001 | REQ-F10-01 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-002 | REQ-F10-01 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
 | TST-F10-003 | REQ-F10-02 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
