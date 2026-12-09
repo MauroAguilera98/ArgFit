@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04 · REQ-F5-22 · TST-F5-068 · TASK-F5-14
+// REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04 · REQ-F5-22 · TST-F5-068 · TASK-F5-14 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07
 import { expect, test } from "@playwright/test";
 import { BIBLIOTECA } from "../src/catalogo/biblioteca";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
@@ -9,11 +9,13 @@ test("TST-F5-021 TST-F6-029 recorrido completo: inicio, plan y sesión con una s
   page,
 }) => {
   await llegarAlPlan(page, { zonas: ["Lumbar"] });
+  // REQ-F5-26: desde el plan se pasa directo al chequeo, sin la lista con un segundo "Empezar".
   await page.getByRole("link", { name: "Empezar sesión" }).click();
-  await page.getByRole("button", { name: "Empezar" }).click();
 
   // Chequeo de zonas (REQ-F6-10): con una zona, elegir el número es el único toque.
   await expect(page.getByRole("heading", { name: /zonas hoy/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Empezar", exact: true })).toHaveCount(0);
+  expect(await leerFilas(page, "sesiones")).toHaveLength(0);
   await page.getByRole("button", { name: "0", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sesión de fuerza" })).toBeVisible();
 
@@ -56,8 +58,8 @@ test("TST-F5-014 TST-F5-015 con una sesión real, dos pestañas: una registra y 
   context,
 }) => {
   await llegarAlPlan(page);
+  // REQ-F5-26: sin zonas declaradas, el toque del plan abre la sesión.
   await page.getByRole("link", { name: "Empezar sesión" }).click();
-  await page.getByRole("button", { name: "Empezar" }).click();
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText(/^Serie 1: /)).toBeVisible();
 
@@ -82,8 +84,8 @@ test("TST-F5-068 el dolor va al lado de 'Hecha' y, con la escala abierta, los n�
   page,
 }) => {
   await llegarAlPlan(page);
+  // REQ-F5-26: sin zonas declaradas, el toque del plan abre la sesión.
   await page.getByRole("link", { name: "Empezar sesión" }).click();
-  await page.getByRole("button", { name: "Empezar" }).click();
   const dolor = page.getByRole("button", { name: /^Marcar dolor/ }).first();
   const hecha = page.getByRole("button", { name: "Hecha" }).first();
   const [d, h] = [await dolor.boundingBox(), await hecha.boundingBox()];
@@ -94,4 +96,38 @@ test("TST-F5-068 el dolor va al lado de 'Hecha' y, con la escala abierta, los n�
   const hechaAbierta = await hecha.boundingBox();
   // Abierta: el orden en pantalla es el del teclado (dolor, números, "Hecha").
   expect((hechaAbierta?.y ?? 0) > (diez?.y ?? 0)).toBe(true);
+});
+
+test("TST-F5-076 TST-F5-075 el toque del plan vale una sola vez: recargar o volver con atrás a la sesión no crea otra", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.getByRole("link", { name: "Empezar sesión" }).click();
+  await expect(page.getByRole("heading", { name: "Sesión de fuerza" })).toBeVisible();
+  await expect(page).toHaveURL(/\/sesion$/);
+  expect(await leerFilas(page, "sesiones")).toHaveLength(1);
+  // El permiso ya no está en la entrada del historial.
+  expect(await page.evaluate(() => history.state)).toBeNull();
+
+  // Se termina la sesión: si el permiso siguiera en el historial, volver a esta pantalla abriría una segunda.
+  await page.getByRole("button", { name: "Hecha" }).first().click();
+  await expect(page.getByText(/^Serie 1: /).first()).toBeVisible();
+  await page.getByRole("button", { name: "Saltear descanso" }).click();
+  await page.getByRole("button", { name: "Terminar sesión" }).click();
+  await expect(page.getByRole("heading", { name: "Sesión terminada" })).toBeVisible();
+  const [terminada] = await leerFilas(page, "sesiones");
+  expect(terminada?.estado).not.toBe("en curso");
+
+  // Recargar la pantalla de la sesión: la lista con "Empezar" y ninguna sesión nueva.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Empezar", exact: true })).toBeVisible();
+  expect(await leerFilas(page, "sesiones")).toHaveLength(1);
+
+  // Ir al plan y volver con atrás a la pantalla de la sesión: lo mismo.
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Plan" }).click();
+  await expect(page.getByRole("heading", { name: /Sesión de hoy/ })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/sesion$/);
+  await expect(page.getByRole("button", { name: "Empezar", exact: true })).toBeVisible();
+  expect(await leerFilas(page, "sesiones")).toHaveLength(1);
 });
