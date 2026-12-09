@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-09. No se edita a mano.
 
-Totales: 196 REQ · 117 DES · 613 TST (571 con test en el código) · 186 TASK.
+Totales: 196 REQ · 117 DES · 617 TST (575 con test en el código) · 187 TASK.
 
 ## Por requisito
 
@@ -66,7 +66,7 @@ Totales: 196 REQ · 117 DES · 613 TST (571 con test en el código) · 186 TASK.
 | REQ-F12-16 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-07 | TST-F12-037, TST-F12-038 | TASK-F12-07 |
 | REQ-F2-01 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-01 | TST-F2-001, TST-F2-002 | TASK-D1-06, TASK-D4-51, TASK-F2-01, TASK-F2-07, TASK-F2-09, TASK-F2-10, TASK-F2-11 |
 | REQ-F2-02 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-003, TST-F2-004, TST-F2-026, TST-F2-027 | TASK-F2-02, TASK-F2-04 |
-| REQ-F2-03 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-005, TST-F2-006, TST-F2-007, TST-F2-028, TST-F2-029 | TASK-F2-01, TASK-F2-05, TASK-F2-11, TASK-F2-13 |
+| REQ-F2-03 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-005, TST-F2-006, TST-F2-007, TST-F2-028, TST-F2-029, TST-F2-044, TST-F2-045, TST-F2-046, TST-F2-047 | TASK-F2-01, TASK-F2-05, TASK-F2-11, TASK-F2-13, TASK-F2-14 |
 | REQ-F2-04 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-03 | TST-F2-008, TST-F2-009 | TASK-F2-02 |
 | REQ-F2-05 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-010, TST-F2-011 | TASK-F2-02, TASK-F2-13 |
 | REQ-F2-06 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-35, DES-F2-04 | TST-F2-012, TST-F2-013, TST-F2-040, TST-F2-041 | TASK-D4-52, TASK-F2-03, TASK-F2-04 |
@@ -387,6 +387,10 @@ Totales: 196 REQ · 117 DES · 613 TST (571 con test en el código) · 186 TASK.
 | TST-F2-007 | REQ-F2-03 | riesgo | TASK-F2-01, TASK-F2-11 | src/catalogo/biblioteca.test.ts |
 | TST-F2-028 | REQ-F2-03 | feliz | TASK-F2-05, TASK-F2-13 | src/app/rutasSesion.test.tsx, src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/creador.test.tsx, src/features/plan/plan.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/marcaNivel.test.tsx, src/ui/tema-contraste.test.ts |
 | TST-F2-029 | REQ-F2-03 | negativo | TASK-F2-05 | src/app/rutasSesion.test.tsx, src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/plan.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/marcaNivel.test.tsx |
+| TST-F2-044 | REQ-F2-03 | feliz | TASK-F2-14 | src/domain/disponible.test.ts, src/domain/progresion/zonas.test.ts |
+| TST-F2-045 | REQ-F2-03 | negativo | TASK-F2-14 | src/domain/disponible.test.ts, src/domain/progresion/zonas.test.ts |
+| TST-F2-046 | REQ-F2-03 | riesgo | TASK-F2-14 | src/domain/disponible.test.ts, src/domain/progresion/zonas.test.ts |
+| TST-F2-047 | REQ-F2-03 | negativo | TASK-F2-14 | src/domain/disponible.test.ts |
 | TST-F2-008 | REQ-F2-04 | feliz | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-009 | REQ-F2-04 | negativo | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-010 | REQ-F2-05 | feliz | TASK-F2-02, TASK-F2-13 | src/features/biblioteca/biblioteca.test.tsx |

@@ -1,4 +1,4 @@
-// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06
+// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TASK-F2-14
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { alternativaPara, disponible } from "../domain/disponible";
 import type { Ejercicio, Perfil } from "../domain/tipos";
@@ -136,8 +136,9 @@ describe("alternativas (REQ-F2-03)", () => {
     expect(alt).not.toBeNull();
     expect(alt?.id).not.toBe("EJ-007");
     expect(alt?.cargaAltaPara.some((z) => ["lumbar", "rodilla"].includes(z))).toBe(false);
-    // PAR-43: la primera de lumbar es el hip thrust; la prensa es la primera de rodilla.
-    expect(alt?.id).toBe("EJ-018");
+    // PAR-43: la primera de lumbar es el hip thrust, pero es de bisagra y no se ofrece (TASK-F2-14); la prensa (piernas,
+    // cuádriceps) es la primera de lumbar del mismo patrón y músculo, y también la primera de rodilla.
+    expect(alt?.id).toBe("EJ-006");
     expect(ej("EJ-001").alternativas.rodilla?.[0]).toBe("EJ-006");
   });
 

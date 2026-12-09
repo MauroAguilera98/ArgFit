@@ -1,4 +1,4 @@
-// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11 · DES-F4-05 · TASK-D1-06
+// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11 · DES-F4-05 · TASK-D1-06 · TST-F2-044 · TST-F2-047 · TASK-F2-14
 // Revisión de una rutina pegada (DES-F4-11), pura. Cada ejercicio queda `ok`, `afuera` (código que la biblioteca no conoce
 // o ejercicio propio) o `revisar` con sus motivos (carga alta para una zona declarada, pausado por dolor, o un equipo o
 // lugar que la persona no tiene) y la alternativa del creador con los mismos filtros. No hay reglas nuevas: `disponible`,
@@ -109,8 +109,11 @@ export function revisarRutina(
         };
         const motivos = motivosDe(ficha, perfil, bloqueados);
         if (motivos.length === 0) return { estado: "ok", nombre: ficha.nombre, ejercicio };
-        // Los ya usados en el día se excluyen como si no se pudieran proponer: así no se repite un ejercicio en el día.
-        const alt = alternativaPara(ficha, zonas, perfil, [...bloqueados, ...enElDia], null, biblioteca);
+        // Los ya usados en el día se excluyen como si no se pudieran proponer: así no se repite un ejercicio en el día. El
+        // propio id no va en esa lista (activaría la regla del pausado sin estarlo); solo llega si está en `bloqueados`, y la
+        // alternativa nunca es el propio ejercicio (`elegirAlternativa` lo excluye).
+        const usados = [...enElDia].filter((id) => id !== ficha.id);
+        const alt = alternativaPara(ficha, zonas, perfil, [...bloqueados, ...usados], null, biblioteca);
         if (alt !== null) enElDia.add(alt.id);
         const dolor = motivos.some((m) => m.tipo === "dolor");
         const zona = motivos.some((m) => m.tipo === "zona");

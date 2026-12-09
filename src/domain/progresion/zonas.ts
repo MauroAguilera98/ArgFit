@@ -1,4 +1,4 @@
-// REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06 · REQ-F1-17 · TST-F1-061 · TASK-F1-08
+// REQ-F6-08 · REQ-F6-09 · REQ-F6-11 · REQ-F6-12 · TST-F6-022 · TST-F6-023 · TST-F6-024 · TST-F6-025 · TST-F6-026 · TST-F6-027 · TST-F6-032 · TST-F6-033 · TST-F6-045 · TASK-D3-06 · REQ-F1-17 · TST-F1-061 · TASK-F1-08 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TST-F2-047 · TASK-F2-14
 // Zonas declaradas y modo prudente (DES-D3-05, paso 4 de DES-D3-03). Funciones puras.
 // El modo estricto sale de la etiqueta del ejercicio, no de la confirmación: confirmar "mantener" solo evita que se
 // vuelva a preguntar; los topes siguen iguales.
@@ -95,9 +95,63 @@ export type EjercicioDeFicha = {
   cargaAltaPara: string[];
   /** Alternativas por zona (ids), en orden de preferencia (PAR-43). */
   alternativas: Record<string, string[]>;
-  /** Patrón de movimiento: con él se busca una alternativa cuando ninguna de la ficha sirve (REQ-F2-03). */
+  /** Patrón de movimiento: la alternativa es siempre del mismo patrón; sin patrón no hay alternativa (REQ-F2-03). */
   patron?: string;
+  /** Músculos que trabaja; el primero es el principal (preferencia de `elegirAlternativa`). */
+  musculos?: readonly string[];
 };
+
+/** Lo que `elegirAlternativa` lee de una candidata. */
+export type CandidataAlternativa = { id: string; patron?: string; musculos?: readonly string[] };
+
+/**
+ * La elección única de la alternativa (REQ-F2-03, DES-F2-02, DES-D3-05), compartida por `alternativaPara` y
+ * `marcarCargaAlta`. `candidatos` llega ya filtrado (disponible, sin carga alta para ninguna zona a evitar, no bloqueado).
+ * - Candidatas: las de `candidatos` distintas del ejercicio y **del mismo patrón**. Sin patrón, `null`.
+ * - Listas que se miran, en orden y sin repetir zona: las de `zonas.dolor` (si el ejercicio no trae lista para esa zona,
+ *   la de `respaldoDolor`, PAR-43) y después las de las zonas de `zonas.evitar` que el ejercicio carga, en el orden de su
+ *   `cargaAltaPara`. Las listas de las zonas que no están entre las que se evitan no se miran.
+ * - Resultado: (1) la primera candidata de esas listas que comparte el músculo principal (`musculos[0]`); (2) la primera
+ *   candidata de esas listas; (3) la primera candidata en el orden de `candidatos` que comparte el músculo principal; (4) la
+ *   primera candidata en ese orden; (5) `null`. Nunca otro patrón. Sin `musculos`, se saltean (1) y (3).
+ *   `[SUPUESTO]` la preferencia por el músculo principal.
+ */
+export function elegirAlternativa<T extends CandidataAlternativa>(
+  ejercicio: Pick<EjercicioDeFicha, "id" | "cargaAltaPara" | "alternativas" | "patron" | "musculos">,
+  zonas: { dolor: readonly string[]; evitar: readonly string[] },
+  candidatos: readonly T[],
+  respaldoDolor: Readonly<Record<string, readonly string[] | undefined>> = {},
+): T | null {
+  const patron = ejercicio.patron;
+  if (patron === undefined) return null;
+  const mismos = candidatos.filter((c) => c.id !== ejercicio.id && c.patron === patron);
+  const porId = new Map(mismos.map((c) => [c.id, c]));
+  const ordenZonas = [...new Set([...zonas.dolor, ...ejercicio.cargaAltaPara.filter((z) => zonas.evitar.includes(z))])];
+  const deListas: T[] = [];
+  for (const z of ordenZonas) {
+    // Una zona del dolor que el ejercicio no declara usa la lista de respaldo (PAR-43) de esa zona.
+    const lista = ejercicio.alternativas[z] ?? (zonas.dolor.includes(z) ? respaldoDolor[z] : undefined) ?? [];
+    for (const id of lista) {
+      const c = porId.get(id);
+      if (c !== undefined) deListas.push(c);
+    }
+  }
+  const principal = ejercicio.musculos?.[0];
+  const mismoMusculo = (c: T) => principal !== undefined && (c.musculos ?? []).includes(principal);
+  return deListas.find(mismoMusculo) ?? deListas[0] ?? mismos.find(mismoMusculo) ?? mismos[0] ?? null;
+}
+
+/**
+ * Zonas a evitar por un ejercicio pausado por dolor (`[SUPUESTO]`, TST-F2-047): del bloqueo no se guarda la zona, así que,
+ * si el id del ejercicio está en `bloqueados`, se evitan todas las de su `cargaAltaPara` (fail-closed, como con el dolor en
+ * "otra" zona). Si no está pausado, ninguna. Regla única de `alternativaPara` y `marcarCargaAlta`.
+ */
+export function zonasDelPausado(
+  ejercicio: Pick<EjercicioDeFicha, "id" | "cargaAltaPara">,
+  bloqueados: readonly string[],
+): string[] {
+  return bloqueados.includes(ejercicio.id) ? [...ejercicio.cargaAltaPara] : [];
+}
 
 /**
  * El filtro único (DES-D3-05): todo lo que la app propone pasa por acá. Saca los ejercicios de carga alta para una zona
@@ -115,36 +169,42 @@ export type MarcaCargaAlta = {
   ejercicioId: string;
   /** Zonas declaradas que chocan con el ejercicio, en orden alfabético. */
   zonas: string[];
-  /** Mejor alternativa de la ficha que pasa el filtro único; si no hay, la primera del mismo patrón que lo pasa; o null. */
+  /** La que da `elegirAlternativa` con las zonas que chocan: siempre del mismo patrón; o null. */
   alternativa: string | null;
   /** Falta que la persona confirme "mantener" (una vez por ejercicio, REQ-F6-08). */
   pedirConfirmacion: boolean;
 };
 
-/** Marca los ejercicios de carga alta que ya están en una rutina, con su alternativa. No reemplaza nada solo. */
+/**
+ * Marca los ejercicios de carga alta que ya están en una rutina, con su alternativa. No reemplaza nada solo. La alternativa
+ * sale de `elegirAlternativa` (la misma elección que `alternativaPara`) con las zonas declaradas que el ejercicio carga:
+ * sus listas en el orden de `cargaAltaPara` del ejercicio, siempre del mismo patrón, primero las del mismo músculo
+ * principal; si no queda ninguna del patrón en la biblioteca filtrada, o es un ejercicio propio (sin patrón), `null`. Si el
+ * ejercicio está entre los `bloqueados` (pausado por dolor), las zonas a evitar suman todas las de su `cargaAltaPara`
+ * (`zonasDelPausado`): las candidatas no cargan ninguna y la elección mira sus listas, igual que `alternativaPara`. El campo
+ * `zonas` de la marca no cambia: son las declaradas que chocan.
+ */
 export function marcarCargaAlta(
-  rutina: readonly Pick<EjercicioDeFicha, "id" | "cargaAltaPara" | "alternativas" | "patron">[],
+  rutina: readonly Pick<EjercicioDeFicha, "id" | "cargaAltaPara" | "alternativas" | "patron" | "musculos">[],
   zonas: readonly string[],
   confirmaciones: readonly Pick<Confirmacion, "tipo" | "ejercicioId">[],
   biblioteca: readonly EjercicioDeFicha[],
   bloqueados: readonly string[],
 ): MarcaCargaAlta[] {
   const proponer = proponibles(biblioteca, zonas, bloqueados);
-  const permitidos = new Set(proponer.map((e) => e.id));
   const marcas: MarcaCargaAlta[] = [];
   for (const e of rutina) {
-    const choca = cargaAltaPara(e, zonas).sort();
+    const choca = cargaAltaPara(e, zonas);
     if (choca.length === 0) continue;
-    const candidatas = choca.flatMap((z) => e.alternativas[z] ?? []);
+    // Pausado por dolor: además se evitan todas las zonas que carga, como en `alternativaPara` (TST-F2-047).
+    const delPausado = zonasDelPausado(e, bloqueados);
+    const evitar = delPausado.length === 0 ? choca : [...new Set([...choca, ...delPausado])];
+    const candidatas = delPausado.length === 0 ? proponer : proponibles(proponer, delPausado, []);
     marcas.push({
       ejercicioId: e.id,
-      zonas: choca,
-      // Primero las de la ficha; si ninguna pasa el filtro único, la primera del mismo patrón que sí lo pasa, en el orden
-      // de la biblioteca (REQ-F2-03, DES-D3-05, D94). Un ejercicio propio llega sin patrón y queda sin sugerencia.
-      alternativa:
-        candidatas.find((id) => permitidos.has(id)) ??
-        (e.patron === undefined ? undefined : proponer.find((x) => x.patron === e.patron && x.id !== e.id)?.id) ??
-        null,
+      zonas: [...choca].sort(),
+      // REQ-F2-03, DES-D3-05, D94: un ejercicio propio llega sin patrón y queda sin sugerencia.
+      alternativa: elegirAlternativa(e, { dolor: [], evitar }, candidatas)?.id ?? null,
       pedirConfirmacion: !confirmaciones.some((c) => c.tipo === CONFIRMACION_MANTENER && c.ejercicioId === e.id),
     });
   }
