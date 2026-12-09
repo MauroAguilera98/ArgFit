@@ -203,7 +203,8 @@ Cubre: REQ-F4-34, REQ-F4-33
 - **Quién ofrece el desplegable:** los ids de `BIBLIOTECA` (toda la biblioteca tiene ilustración). Un ejercicio propio pinta su nombre como hasta ahora, sin botón.
 - **Panel (`PanelEjercicios.tsx`):** en cada resultado, el nombre pasa a ser `ImagenEjercicio`; el grupo, las notas y el botón "Añadir" quedan donde están, y la imagen abierta va a todo el ancho de la tarjeta, debajo de esa fila. Estado local: conjunto de ids abiertos.
 - **Día (`RutinaPropia.tsx`):** la cabecera de cada ejercicio es una fila con el nombre (`ImagenEjercicio`) a la izquierda y el grupo a la derecha, alineado arriba (`align-items: start`), como etiqueta `.creador-ejercicio-grupo` en `--texto-suave` que no se achica y, si es larga, corta en 2 líneas con un ancho máximo del 45 %. La imagen abierta va debajo, a todo el ancho de la fila. Estado local: conjunto de claves `día:posición`; subir, bajar o quitar un ejercicio o un día vacía las de ese día.
-- **Tests:** de pantalla para TST-F4-120 a 124 (con el CSS cargado donde se miden tamaños o posiciones) y una pasada e2e en 360 px que abre y cierra una imagen en el panel y en el día.
+- **"Cambiar ejercicio" (bug):** el `select` tomaba el ancho de su opción más larga y, en el teléfono, ensanchaba la fila y toda la pantalla. La etiqueta pasa a `display: grid` con `min-width: 0` y el `select` a `width: 100%` con `max-width: 100%` (`.creador-cambiar`); la fila del ejercicio suma `min-width: 0`. Las opciones pasan por `paraAnadir(OPCIONES, perfilLugar)` y conservan la opción del ejercicio actual aunque no entre en el filtro.
+- **Tests:** de pantalla para TST-F4-120 a 125 (con el CSS cargado donde se miden tamaños o posiciones) y una pasada e2e en 360 px que abre y cierra una imagen en el panel y en el día.
 
 ## Ejemplos calculados con el prototipo
 
