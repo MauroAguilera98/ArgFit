@@ -1,4 +1,4 @@
-// REQ-F2-10 · REQ-F3-02 · TST-F2-021 · TST-F2-023 · TST-F3-004 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · TASK-D4-44 · DES-D4-06
+// REQ-F2-10 · REQ-F3-02 · TST-F2-021 · TST-F2-023 · TST-F3-004 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · TASK-D4-44 · DES-D4-06 · TASK-D1-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -7,6 +7,7 @@ import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
 import { ILUSTRACIONES } from "../../catalogo/ilustraciones";
 import { ilustracionAbiertaDe } from "../../catalogo/ilustracionesAbiertas";
 import { APARTE } from "../../catalogo/ilustracionesAparte";
+import { BIBLIOTECA_COMPLETA } from "../../catalogo/textosFicha";
 import type { Ejercicio } from "../../domain/tipos";
 import { Ficha } from "../../features/biblioteca/Ficha";
 import IlustracionFicha, { lupaDe as lupaDeFicha, zonaDe } from "../../features/biblioteca/IlustracionFicha";
@@ -18,7 +19,8 @@ import { ladoAfuera, trazoFlecha } from "./flecha";
 afterEach(cleanup);
 
 const poseBase: Pose = { cadera: [100, 73], tronco: 180, brazo: { a: [4, 4] }, pierna: { a: [0, 0] } };
-const ej = (id: string) => ejercicioPorId(id) as Ejercicio;
+// DES-D1-06: el ejercicio completo (con sus textos), como lo devolvía la biblioteca antes de separarlos.
+const ej = (id: string) => ejercicioPorId(id, BIBLIOTECA_COMPLETA) as Ejercicio;
 const perfil = { lugar: "gimnasio", equipo: [] as string[], zonasSensibles: [] as string[] };
 
 const puntosDeMarca = (svg: Element | undefined) => [

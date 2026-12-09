@@ -1,16 +1,17 @@
 // REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · TASK-D4-51
-// REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TST-F2-040 · TST-F2-041 · TASK-D4-52
+// REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TST-F2-040 · TST-F2-041 · TASK-D4-52 · TASK-D1-06
 // Ficha de un ejercicio: cómo se hace, errores, cuándo parar y las zonas que carga (DES-F2-01, DES-F2-02).
 import { lazy, type ReactNode, Suspense, useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { notasDeCondiciones } from "../../catalogo/condiciones";
+import { conTextos } from "../../catalogo/textosFicha";
 import { MENSAJE_CARGA_MINIMA, MENSAJE_PASO, parsearKg, validarCargaMinima, validarPaso } from "../../data/ajustes";
 import { alternativaPara } from "../../domain/disponible";
 import { kgTexto } from "../../domain/progresion/topes";
 import { cargaAltaPara } from "../../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
-import type { AjusteEjercicio, Ejercicio } from "../../domain/tipos";
+import type { AjusteEjercicio, Ejercicio, EjercicioBase } from "../../domain/tipos";
 import { AvisoParar, ListaDeErrores, PasosNumerados } from "../../ui/Explicacion";
 import { IconoChevronAbajo } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
@@ -21,11 +22,12 @@ import type { PerfilBiblioteca } from "./Biblioteca";
 const IlustracionFicha = lazy(() => import("./IlustracionFicha"));
 
 type Props = {
-  ejercicio: Ejercicio;
+  /** Sin textos, la ficha suma los del catálogo (DES-D1-06); un ejercicio propio ya trae los suyos. */
+  ejercicio: EjercicioBase | Ejercicio;
   perfil: PerfilBiblioteca;
   bloqueados: readonly string[];
   retirado?: boolean;
-  biblioteca?: readonly Ejercicio[];
+  biblioteca?: readonly EjercicioBase[];
   /** Si viene, la ficha deja editar el paso y la carga mínima del equipo (REQ-F2-06). */
   ajuste?: { actual: AjusteEjercicio | null; alGuardar: (a: AjusteEjercicio) => void | Promise<void> };
   /** Condiciones declaradas (REQ-F1-18): la nota de su tipo de ejercicio se muestra como texto informativo. */
@@ -41,7 +43,7 @@ const textoPaso = (e: Ejercicio) =>
       : "sumando repeticiones";
 
 export function Ficha({
-  ejercicio: e,
+  ejercicio,
   perfil,
   bloqueados,
   retirado = false,
@@ -49,6 +51,8 @@ export function Ficha({
   ajuste,
   condiciones = [],
 }: Props) {
+  // DES-D1-06: los textos (pasos, errores y cuándo parar) salen de `textosFicha`, que viaja en el chunk de la ficha.
+  const e = conTextos(ejercicio);
   const zonas = zonasDeclaradas(perfil.zonasSensibles);
   const choca = cargaAltaPara(e, zonas);
   const [viendo, setViendo] = useState(false);

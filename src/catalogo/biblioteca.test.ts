@@ -1,4 +1,4 @@
-// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
+// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { alternativaPara, disponible } from "../domain/disponible";
 import type { Ejercicio, Perfil } from "../domain/tipos";
@@ -14,14 +14,16 @@ import {
 } from "./biblioteca";
 import historicos from "./ids-historicos.json";
 import { RETIRADOS } from "./retirados";
+import { BIBLIOTECA_COMPLETA } from "./textosFicha";
 
 const perfil = (parcial: Partial<Pick<Perfil, "lugar" | "equipo">> = {}): Pick<Perfil, "lugar" | "equipo"> => ({
   lugar: "gimnasio",
   equipo: [],
   ...parcial,
 });
+// DES-D1-06: el ejercicio completo (con pasos, errores y cuándo parar), para que el control vea también los textos.
 const ej = (id: string): Ejercicio => {
-  const e = ejercicioPorId(id);
+  const e = BIBLIOTECA_COMPLETA.find((x) => x.id === id);
   if (e === undefined) throw new Error(`falta ${id}`);
   return e;
 };
@@ -30,7 +32,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("la ficha de cada ejercicio (DES-F2-01)", () => {
   it("TST-F2-001 los ejercicios tienen todos los campos y 'zonas que carga' nunca está vacío (vale lista vacía = ninguna)", () => {
-    expect(controlarBiblioteca(BIBLIOTECA)).toEqual([]);
+    expect(controlarBiblioteca(BIBLIOTECA_COMPLETA)).toEqual([]);
     for (const e of BIBLIOTECA) {
       expect(Array.isArray(e.cargaAltaPara)).toBe(true);
       expect(e.cargaAltaPara.every((z) => (ZONAS_CARGA as readonly string[]).includes(z))).toBe(true);
@@ -44,7 +46,8 @@ describe("la ficha de cada ejercicio (DES-F2-01)", () => {
   });
 
   it("TST-F2-001 pasos de 1 a 5, errores de 0 a 3 y cuándo parar menciona dolor de 4 o más y punzante", () => {
-    for (const e of BIBLIOTECA) {
+    expect(BIBLIOTECA_COMPLETA).toHaveLength(BIBLIOTECA.length);
+    for (const e of BIBLIOTECA_COMPLETA) {
       expect(e.pasos.length).toBeGreaterThanOrEqual(1);
       expect(e.pasos.length).toBeLessThanOrEqual(5);
       expect(e.errores.length).toBeLessThanOrEqual(3);
@@ -69,7 +72,7 @@ describe("la ficha de cada ejercicio (DES-F2-01)", () => {
 
   it("TST-F2-002 un ejercicio al que le falta el campo de zonas hace fallar el control y lo nombra", () => {
     const { cargaAltaPara: _quitado, ...sinZonas } = ej("EJ-015");
-    const problemas = controlarBiblioteca([...BIBLIOTECA.filter((e) => e.id !== "EJ-015"), sinZonas]);
+    const problemas = controlarBiblioteca([...BIBLIOTECA_COMPLETA.filter((e) => e.id !== "EJ-015"), sinZonas]);
     expect(problemas.some((p) => p.includes("EJ-015") && p.includes("cargaAltaPara"))).toBe(true);
   });
 
@@ -108,9 +111,9 @@ describe("ids que no se reutilizan (REQ-F2-09)", () => {
     expect(nombreDe("EJ-043", [], sinEl, retirados)).toBe("Remo con banda");
     expect(estaRetirado("EJ-043", retirados)).toBe(true);
     expect(estaRetirado("EJ-043")).toBe(false);
-    expect(controlarBiblioteca(BIBLIOTECA, retirados).some((p) => p.includes("EJ-043") && p.includes("retirado"))).toBe(
-      true,
-    );
+    expect(
+      controlarBiblioteca(BIBLIOTECA_COMPLETA, retirados).some((p) => p.includes("EJ-043") && p.includes("retirado")),
+    ).toBe(true);
   });
 
   it("TST-F2-020 el nombre de un ejercicio propio se busca después de la biblioteca y los retirados", () => {
@@ -268,7 +271,7 @@ describe("la biblioteca sin conexión (REQ-F2-08)", () => {
     const fetchEspia = vi.fn();
     vi.stubGlobal("fetch", fetchEspia);
     for (let i = 0; i < 10; i++) {
-      const e = BIBLIOTECA[(i * 17 + 5) % BIBLIOTECA.length];
+      const e = BIBLIOTECA_COMPLETA[(i * 17 + 5) % BIBLIOTECA_COMPLETA.length];
       expect(e).toBeDefined();
       if (e === undefined) continue;
       expect(controlarBiblioteca([e], RETIRADOS, BIBLIOTECA)).toEqual([]);

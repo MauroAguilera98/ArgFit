@@ -1,4 +1,4 @@
-// REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TASK-D3-13 · REQ-F5-24 · TST-F5-069 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F7-046 · TST-F7-047 · TST-F5-058 · TASK-F8-04 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07
+// REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TASK-D3-13 · REQ-F5-24 · TST-F5-069 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F7-046 · TST-F7-047 · TST-F5-058 · TASK-F8-04 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TASK-D1-06
 // Rutas de la sesión (conexión de las pantallas de `features/sesion` con los datos). [SUPUESTO] Este archivo no está en las
 // filas de las TASK: las pantallas no importan la base y `rutas.tsx` no debe crecer con la lógica de cada feature.
 // Toda escritura pasa por `data/series.ts` y `data/sesiones.ts`; las reglas son funciones de `domain/`.
@@ -55,7 +55,7 @@ import { ejerciciosDeHoy } from "../domain/rutinaPropia";
 import { diaLogico, semanaDe, sumarDias } from "../domain/tiempo";
 import {
   type ContextoCarga,
-  type Ejercicio,
+  type EjercicioBase,
   type EjercicioDeRutina,
   type EjercicioPlanificado,
   posicionYNumero,
@@ -134,7 +134,7 @@ export async function leerEntorno(db: ArgFitDb, ahora: number) {
     leerSeriesConZonaReciente(db, ahora),
     leerDescargas(db),
   ]);
-  const fichas: readonly Ejercicio[] = [...BIBLIOTECA, ...propios.map(propioComoFicha)];
+  const fichas: readonly EjercicioBase[] = [...BIBLIOTECA, ...propios.map(propioComoFicha)];
   const sesiones: Sesion[] = [];
   const series: Serie[] = [];
   // REQ-F6-17: la semana de `ahora` es de descarga → la sesión de hoy va con la mitad de las series (DES-D3-09).
@@ -280,7 +280,7 @@ export async function alternativaDe(
   perfil: Perfil,
   serie: Pick<Serie, "ejercicioId">,
   zona: string | null,
-): Promise<Ejercicio | null> {
+): Promise<EjercicioBase | null> {
   const ahora = await ahoraEfectiva(db);
   const e = await leerEntorno(db, ahora);
   const ficha = e.fichas.find((x) => x.id === serie.ejercicioId);
@@ -373,7 +373,7 @@ type Vista =
       fichas: FichaSesion[];
       bloques: BloqueSesion[];
       plan: PlanDeEjercicio[];
-      ejercicios: readonly Ejercicio[];
+      ejercicios: readonly EjercicioBase[];
     };
 
 /** Ejercicios de un día de la rutina tal como se hacen hoy: sin los bloqueados por dolor (REQ-F4-08). */
@@ -904,7 +904,7 @@ export function crearServiciosSesion(a: {
   entorno: Entorno;
   sesion: Sesion;
   plan: readonly PlanDeEjercicio[];
-  ejercicios: readonly Ejercicio[];
+  ejercicios: readonly EjercicioBase[];
   /** Bloques de calentamiento y cierre: sus claves dicen cuándo se cumplen M02 y M03 (DES-F8-01). */
   bloques?: readonly BloqueSesion[];
   alDeclarar: (zona: string) => Promise<void>;

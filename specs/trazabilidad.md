@@ -262,7 +262,7 @@ Totales: 194 REQ · 114 DES · 608 TST (566 con test en el código) · 182 TASK.
 | TST-F1-085 | REQ-F1-13 | feliz | TASK-D4-54 | src/features/datos/selectorTema.test.tsx |
 | TST-F1-034 | REQ-F1-13 | negativo | TASK-D4-04, TASK-D4-54 | src/features/datos/selectorTema.test.tsx, src/ui/tema.test.ts |
 | TST-F1-035 | REQ-F1-14 | feliz | TASK-D4-17, TASK-F1-05 | src/features/inicio/inicio.test.tsx |
-| TST-F1-036 | REQ-F1-14 | feliz | TASK-D4-17 | src/features/inicio/inicio.test.tsx, e2e/inicio.spec.ts |
+| TST-F1-036 | REQ-F1-14 | feliz | TASK-D4-17 | src/app/rutasInicio.test.tsx, src/features/inicio/estadoInicio.test.ts, src/features/inicio/inicio.test.tsx, e2e/inicio.spec.ts |
 | TST-F1-037 | REQ-F1-14 | negativo | TASK-D4-17 | src/features/inicio/inicio.test.tsx |
 | TST-F1-038 | REQ-F1-14 | borde | TASK-D4-17 | src/features/inicio/inicio.test.tsx |
 | TST-F1-041 | REQ-F1-15 | feliz | TASK-F5-06 | src/app/anuncioDeRuta.test.tsx, e2e/accesibilidad.spec.ts |
@@ -371,8 +371,8 @@ Totales: 194 REQ · 114 DES · 608 TST (566 con test en el código) · 182 TASK.
 | TST-F12-036 | REQ-F12-15 | riesgo | TASK-F12-07 | — |
 | TST-F12-037 | REQ-F12-16 | feliz | TASK-F12-07 | — |
 | TST-F12-038 | REQ-F12-16 | negativo | TASK-F12-07 | — |
-| TST-F2-001 | REQ-F2-01 | feliz | TASK-D1-06, TASK-D4-51, TASK-F2-01, TASK-F2-07, TASK-F2-09, TASK-F2-10, TASK-F2-11 | src/catalogo/biblioteca.test.ts, src/features/biblioteca/biblioteca.test.tsx |
-| TST-F2-002 | REQ-F2-01 | negativo | TASK-D1-06, TASK-F2-01 | src/catalogo/biblioteca.test.ts |
+| TST-F2-001 | REQ-F2-01 | feliz | TASK-D1-06, TASK-D4-51, TASK-F2-01, TASK-F2-07, TASK-F2-09, TASK-F2-10, TASK-F2-11 | src/catalogo/biblioteca.test.ts, src/catalogo/textosFicha.test.ts, src/features/biblioteca/biblioteca.test.tsx |
+| TST-F2-002 | REQ-F2-01 | negativo | TASK-D1-06, TASK-F2-01 | src/catalogo/biblioteca.test.ts, src/catalogo/textosFicha.test.ts |
 | TST-F2-003 | REQ-F2-02 | feliz | TASK-F2-02 | src/domain/disponible.test.ts, src/domain/rutinaPropia.test.ts |
 | TST-F2-004 | REQ-F2-02 | negativo | TASK-F2-02 | src/domain/disponible.test.ts |
 | TST-F2-026 | REQ-F2-02 | feliz | TASK-F2-04 | src/domain/disponible.test.ts |
@@ -626,7 +626,7 @@ Totales: 194 REQ · 114 DES · 608 TST (566 con test en el código) · 182 TASK.
 | TST-F5-052 | REQ-F5-20 | negativo | TASK-D1-04 | src/app/swRegistro.test.ts |
 | TST-F5-053 | REQ-F5-21 | feliz | TASK-F5-10 | src/features/sesion/sesion.test.tsx |
 | TST-F5-054 | REQ-F5-21 | negativo | TASK-F5-10 | src/features/sesion/sesion.test.tsx |
-| TST-F5-055 | REQ-F5-21 | feliz | TASK-D1-06, TASK-D4-51, TASK-F5-10 | src/features/evaluacion/resistencia.test.tsx, src/features/sesion/sesion.test.tsx |
+| TST-F5-055 | REQ-F5-21 | feliz | TASK-D1-06, TASK-D4-51, TASK-F5-10 | src/catalogo/textosFicha.test.ts, src/features/evaluacion/resistencia.test.tsx, src/features/sesion/sesion.test.tsx |
 | TST-F5-066 | REQ-F5-21 | feliz | TASK-F5-14 | src/features/sesion/sesion.test.tsx |
 | TST-F5-067 | REQ-F5-21 | feliz | TASK-F5-14 | src/features/sesion/sesion.test.tsx |
 | TST-F5-056 | REQ-F5-21 | negativo | TASK-F5-10 | src/features/sesion/sesion.test.tsx |

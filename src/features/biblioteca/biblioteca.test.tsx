@@ -1,4 +1,4 @@
-// REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · REQ-F1-17 · REQ-F1-18 · TST-F1-058 · TST-F1-062 · TST-F1-064 · TST-F1-065 · TASK-F1-08 · TASK-F1-09
+// REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · REQ-F1-17 · REQ-F1-18 · TST-F1-058 · TST-F1-062 · TST-F1-064 · TST-F1-065 · TASK-F1-08 · TASK-F1-09 · TASK-D1-06
 // REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
 import { CONDICIONES } from "../../catalogo/condiciones";
+import { BIBLIOTECA_COMPLETA, TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import type { Ejercicio, EjercicioPropio } from "../../domain/tipos";
 import { Biblioteca, filtrosActivos } from "./Biblioteca";
 import { buscar, crearIndice, normalizar, propioComoFicha } from "./buscar";
@@ -14,8 +15,9 @@ import { Ficha } from "./Ficha";
 afterEach(cleanup);
 
 const perfil = (zonasSensibles: string[] = []) => ({ lugar: "gimnasio", equipo: [] as string[], zonasSensibles });
+// DES-D1-06: el ejercicio completo, con sus textos, como lo devolvía la biblioteca antes de separarlos.
 const ej = (id: string): Ejercicio => {
-  const e = ejercicioPorId(id);
+  const e = BIBLIOTECA_COMPLETA.find((x) => x.id === id);
   if (e === undefined) throw new Error(`falta ${id}`);
   return e;
 };
@@ -119,6 +121,18 @@ describe("la ficha (REQ-F2-05)", () => {
     render(<Ficha ejercicio={e} perfil={perfil()} bloqueados={[]} />);
     for (const p of e.pasos) expect(screen.getByText(p)).toBeInTheDocument();
     expect(screen.getByText(e.cuandoParar)).toBeInTheDocument();
+  });
+
+  it("TST-F2-001 por el camino real (id de la biblioteca sin textos), la ficha muestra los textos del catálogo aparte", () => {
+    const base = ejercicioPorId("EJ-003");
+    if (base === undefined) throw new Error("falta EJ-003");
+    expect(Object.hasOwn(base, "cuandoParar")).toBe(false);
+    const textos = TEXTOS_FICHA["EJ-003"];
+    if (textos === undefined) throw new Error("faltan los textos de EJ-003");
+    render(<Ficha ejercicio={base} perfil={perfil()} bloqueados={[]} />);
+    for (const p of textos.pasos) expect(screen.getByText(p)).toBeInTheDocument();
+    for (const x of textos.errores) expect(screen.getByText(x)).toBeInTheDocument();
+    expect(screen.getByText(textos.cuandoParar)).toBeInTheDocument();
   });
 
   it("TST-F2-020 un ejercicio retirado se ve con la marca 'retirado'", () => {

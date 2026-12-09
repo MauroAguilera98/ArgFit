@@ -1,4 +1,4 @@
-// REQ-F9-06 · REQ-F8-08 · REQ-F7-05 · REQ-F6-12 · TST-F8-019 · TST-F9-013 · TST-F7-013 · TST-F6-041 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D2-01 · TASK-D3-01 · TASK-D3-03 · TASK-F2-01 · TASK-F1-01 · TASK-D3-09 · TASK-D3-12 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-067 · TASK-F1-08 · TASK-F1-09 · REQ-F1-16 · TASK-F1-07 · REQ-F3-02 · TST-F3-028 · TASK-F3-06 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-074 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04
+// REQ-F9-06 · REQ-F8-08 · REQ-F7-05 · REQ-F6-12 · TST-F8-019 · TST-F9-013 · TST-F7-013 · TST-F6-041 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D2-01 · TASK-D3-01 · TASK-D3-03 · TASK-F2-01 · TASK-F1-01 · TASK-D3-09 · TASK-D3-12 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-067 · TASK-F1-08 · TASK-F1-09 · REQ-F1-16 · TASK-F1-07 · REQ-F3-02 · TST-F3-028 · TASK-F3-06 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-074 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · TASK-D1-06
 // Tipos compartidos de las filas guardadas (DES-D2-01). Solo hechos: XP, nivel, racha y logros se calculan (DES-D1-03).
 // [SUPUESTO] El diseño enumera qué guarda cada tabla pero no cada campo; los nombres y tipos de abajo salen de esa
 // descripción y las TASK de cada feature los afinan (con su migración si cambia el almacenamiento).
@@ -424,8 +424,11 @@ export type EquipoEjercicio =
 export type LugarEjercicio = "gimnasio" | "gimnasio y casa";
 export type NivelEjercicio = "principiante" | "intermedio";
 
-/** Ficha de un ejercicio de la biblioteca (DES-F2-01). `paso` en centésimas de kg, o `"reps"` / `"segundos"` si no lleva kg. */
-export type Ejercicio = {
+/**
+ * Ficha de un ejercicio de la biblioteca sin sus textos (DES-F2-01, DES-D1-06): lo que usa el arranque. `paso` en
+ * centésimas de kg, o `"reps"` / `"segundos"` si no lleva kg.
+ */
+export type EjercicioBase = {
   /** `EJ-NNN`: no se reutiliza nunca (REQ-F2-09). */
   id: string;
   nombre: string;
@@ -442,6 +445,13 @@ export type Ejercicio = {
   cargaMinima: Centesimas;
   /** Alternativas por zona (ids), en orden de preferencia. */
   alternativas: Record<string, string[]>;
+};
+
+/**
+ * Textos de la ficha (DES-D1-06): van en un módulo aparte (`catalogo/textosFicha.ts`) que solo baja con la ficha y la
+ * referencia de la sesión.
+ */
+export type TextosFicha = {
   /** Cómo se hace: 1 a 5 pasos. */
   pasos: string[];
   /** Errores comunes: 0 a 3. */
@@ -449,3 +459,6 @@ export type Ejercicio = {
   /** Cuándo parar: dolor de 4 o más, o punzante (PAR-34). */
   cuandoParar: string;
 };
+
+/** Ficha completa de un ejercicio: los datos base más sus textos. */
+export type Ejercicio = EjercicioBase & TextosFicha;

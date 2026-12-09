@@ -1,9 +1,9 @@
-// REQ-F4-19 · REQ-F4-21 · REQ-F4-22 · REQ-F10-09 · TST-F4-058 · TST-F4-066 · TST-F10-017 · TASK-F4-09 · TASK-F4-11
+// REQ-F4-19 · REQ-F4-21 · REQ-F4-22 · REQ-F10-09 · TST-F4-058 · TST-F4-066 · TST-F10-017 · TASK-F4-09 · TASK-F4-11 · TASK-D1-06
 // Grupos musculares (DES-F4-07): 11 grupos y una tabla fija músculo → grupo para toda la biblioteca. El grupo principal de un
 // ejercicio es el del primer músculo de su ficha [SUPUESTO: la biblioteca lista primero el músculo principal]; los demás son
 // secundarios. Funciones puras: las usan el creador de rutinas y Evolución.
 import { BIBLIOTECA } from "../catalogo/biblioteca";
-import type { Ejercicio } from "./tipos";
+import type { Ejercicio, EjercicioBase } from "./tipos";
 
 export const GRUPOS = [
   "Pecho",
@@ -88,7 +88,7 @@ export function gruposDeEjercicio(e: Pick<Ejercicio, "tipo" | "musculos">): Grup
   return { principal, secundarios };
 }
 
-const FICHA_POR_ID: ReadonlyMap<string, Ejercicio> = new Map(BIBLIOTECA.map((e) => [e.id, e]));
+const FICHA_POR_ID: ReadonlyMap<string, EjercicioBase> = new Map(BIBLIOTECA.map((e) => [e.id, e]));
 
 /** Grupos de un ejercicio por id; `null` si es un ejercicio propio (no tiene músculos). */
 export function gruposDeId(id: string): GruposDeEjercicio | null {

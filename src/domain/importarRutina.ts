@@ -1,4 +1,4 @@
-// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11 · DES-F4-05
+// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11 · DES-F4-05 · TASK-D1-06
 // Revisión de una rutina pegada (DES-F4-11), pura. Cada ejercicio queda `ok`, `afuera` (código que la biblioteca no conoce
 // o ejercicio propio) o `revisar` con sus motivos (carga alta para una zona declarada, pausado por dolor, o un equipo o
 // lugar que la persona no tiene) y la alternativa del creador con los mismos filtros. No hay reglas nuevas: `disponible`,
@@ -15,7 +15,7 @@ import {
   validarRutinaPropia,
 } from "./rutinaPropia";
 import type { RutinaLeida } from "./rutinaTexto";
-import type { Ejercicio, EjercicioDeRutina, ModoEjercicio, Perfil } from "./tipos";
+import type { EjercicioBase, EjercicioDeRutina, ModoEjercicio, Perfil } from "./tipos";
 
 export type PerfilImportar = Pick<Perfil, "lugar" | "equipo" | "zonasSensibles">;
 export type TipoMotivo = "dolor" | "zona" | "equipo";
@@ -57,7 +57,7 @@ export const TEXTO_DEJAR_ZONA =
 export const TEXTO_DEJAR_EQUIPO = "Queda en la rutina; en la sesión vas a necesitar ese equipo.";
 
 /** Los motivos para revisar un ejercicio de la biblioteca, en palabras simples. Vacío = se importa tal cual. */
-export function motivosDe(ficha: Ejercicio, perfil: PerfilImportar, bloqueados: readonly string[]): Motivo[] {
+export function motivosDe(ficha: EjercicioBase, perfil: PerfilImportar, bloqueados: readonly string[]): Motivo[] {
   const motivos: Motivo[] = [];
   if (bloqueados.includes(ficha.id))
     motivos.push({ tipo: "dolor", texto: "Está pausado porque marcaste dolor con este ejercicio." });
@@ -88,7 +88,7 @@ export function revisarRutina(
   leida: RutinaLeida,
   perfil: PerfilImportar,
   bloqueados: readonly string[],
-  biblioteca: readonly Ejercicio[] = BIBLIOTECA,
+  biblioteca: readonly EjercicioBase[] = BIBLIOTECA,
 ): Revision {
   const porId = new Map(biblioteca.map((e) => [e.id, e]));
   const zonas = zonasDeclaradas(perfil.zonasSensibles);

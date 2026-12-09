@@ -1,4 +1,4 @@
-// REQ-F5-03 · REQ-F5-04 · TST-F5-008 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-014 · TST-F5-015 · TST-F5-027 · TST-F5-028 · TASK-D2-02
+// REQ-F5-03 · REQ-F5-04 · TST-F5-008 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-014 · TST-F5-015 · TST-F5-027 · TST-F5-028 · TASK-D2-02 · TASK-D1-06
 // Guardar, editar y borrar series (DES-D2-02): una serie = una transacción con el bloqueo que cause, la confirmación de
 // sobre-tope, los puntajes medidos de ese día en adelante y `meta.maxAhora`. Todo pasa por `escribir()`.
 import Dexie from "dexie";
@@ -8,7 +8,7 @@ import { desbloqueosDe, estadoEjercicio, type ReaccionDolor, reaccionDolor } fro
 import { type HechosPuntajes, reescribirDesde } from "../domain/puntajes";
 import { inicioDeDia } from "../domain/semana";
 import { diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
-import type { Atributo, DiaLogico, Ejercicio, Instante, ModoCarga, Serie, Sesion } from "../domain/tipos";
+import type { Atributo, DiaLogico, EjercicioBase, Instante, ModoCarga, Serie, Sesion } from "../domain/tipos";
 import { motivosInvalidos, RANGOS } from "../domain/validacion";
 import { type Candado, ErrorCandado, type LocksLike, NOMBRE_LOCK_ESCRITURA } from "./candado";
 import type { ArgFitDb } from "./db";
@@ -52,7 +52,7 @@ export type DatosSerie = {
   serie: Serie;
   modo: ModoCarga;
   /** Biblioteca más ejercicios propios, ya como fichas (la UI las arma). */
-  ejercicios: readonly Ejercicio[];
+  ejercicios: readonly EjercicioBase[];
   /** La hora real de esta escritura (fecha de un bloqueo nuevo y hora efectiva de los puntajes). */
   ahora: Instante;
   /** Se registró por encima del tope semanal (REQ-F6-03): se escribe su confirmación en esta misma transacción. */
@@ -230,7 +230,7 @@ export const atributosDe = (sesion: Sesion | undefined): Atributo[] =>
     : ["fuerza"];
 
 /** Qué pasa con el ejercicio tras esta serie, con el historial de ese ejercicio y los bloqueos vigentes (PAR-34, PAR-35). */
-async function reaccionDe(db: ArgFitDb, serie: Serie, ejercicios: readonly Ejercicio[]): Promise<ReaccionDolor> {
+async function reaccionDe(db: ArgFitDb, serie: Serie, ejercicios: readonly EjercicioBase[]): Promise<ReaccionDolor> {
   const [sesiones, series, perfil, bloqueos, confirmaciones] = await Promise.all([
     db.sesiones.toArray(),
     db.series

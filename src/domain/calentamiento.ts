@@ -1,11 +1,11 @@
-// REQ-F4-04 · REQ-F4-05 · REQ-F4-11 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-026 · TST-F4-035 · TST-F3-014 · TASK-F4-02 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16
+// REQ-F4-04 · REQ-F4-05 · REQ-F4-11 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-026 · TST-F4-035 · TST-F3-014 · TASK-F4-02 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16 · TASK-D1-06
 // Calentamiento por zonas débiles, cierre de postura y sesiones o bloque de movilidad (DES-F4-04, DES-F4-03). Funciones
 // puras. Todo pasa por el mismo filtro que los ejercicios de fuerza (`proponible`): zonas declaradas, bloqueos, equipo
 // y nivel. Segundos enteros.
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { postura, puntajeDeTest, ZONAS_MOVILIDAD } from "./atributos";
 import { type PerfilPlan, proponible } from "./plan";
-import type { Ejercicio, TestFisico } from "./tipos";
+import type { EjercicioBase, TestFisico } from "./tipos";
 
 /** Clave de zona del test → patrón de la biblioteca. */
 export const PATRON_DE_ZONA: Readonly<Record<string, string>> = {
@@ -57,10 +57,10 @@ export function zonasDebiles(tests: readonly TestFisico[]): string[] | null {
     .map((x) => x.z);
 }
 
-const ficha = (e: Ejercicio): Ejercicio => e;
+const ficha = (e: EjercicioBase): EjercicioBase => e;
 
 /** Ejercicios de movilidad de una zona que la persona puede hacer, en el orden de la biblioteca. */
-export function ejerciciosDeZona(zona: string, perfil: PerfilPlan, bloqueados: readonly string[]): Ejercicio[] {
+export function ejerciciosDeZona(zona: string, perfil: PerfilPlan, bloqueados: readonly string[]): EjercicioBase[] {
   const patron = PATRON_DE_ZONA[zona];
   return BIBLIOTECA.filter(
     (e) => e.tipo === "movilidad" && e.patron === patron && proponible(ficha(e), perfil, bloqueados),
@@ -81,9 +81,13 @@ export const DINAMICOS_DE_ZONA: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** Los ejercicios de la zona para calentar: primero los dinámicos, en su orden; después el resto, en el de la biblioteca. */
-export function ejerciciosParaCalentar(zona: string, perfil: PerfilPlan, bloqueados: readonly string[]): Ejercicio[] {
+export function ejerciciosParaCalentar(
+  zona: string,
+  perfil: PerfilPlan,
+  bloqueados: readonly string[],
+): EjercicioBase[] {
   const dinamicos = DINAMICOS_DE_ZONA[zona] ?? [];
-  const lugar = (e: Ejercicio) => {
+  const lugar = (e: EjercicioBase) => {
     const i = dinamicos.indexOf(e.id);
     return i === -1 ? dinamicos.length : i;
   };
@@ -155,7 +159,7 @@ export function correspondeCierre(perfil: Pick<PerfilPlan, "trabajoSentado">, te
   return perfil.trabajoSentado === true || (v !== null && v < POSTURA_BAJA);
 }
 
-function ejerciciosDePostura(perfil: PerfilPlan, bloqueados: readonly string[]): Ejercicio[] {
+function ejerciciosDePostura(perfil: PerfilPlan, bloqueados: readonly string[]): EjercicioBase[] {
   return BIBLIOTECA.filter((e) => e.tipo === "postura" && proponible(ficha(e), perfil, bloqueados));
 }
 

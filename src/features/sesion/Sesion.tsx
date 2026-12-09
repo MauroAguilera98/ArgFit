@@ -1,4 +1,4 @@
-// REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52
+// REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TASK-D1-06
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
@@ -11,7 +11,7 @@ import { admiteAproximacion, MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEnt
 import {
   type BarraDiscos,
   type Centesimas,
-  type Ejercicio,
+  type EjercicioBase,
   type ModoCarga,
   posicionYNumero,
   type Serie,
@@ -34,7 +34,7 @@ import { cargaSugeridaComoTexto, SerieForm, type SerieValida } from "./Serie";
 /** Un ejercicio de la sesión en su posición, con lo que hace falta para precargar y validar sus series. */
 export type FichaSesion = {
   posicion: number;
-  ejercicio: Ejercicio;
+  ejercicio: EjercicioBase;
   series: number;
   repsMin: number;
   repsMax: number;
@@ -75,10 +75,10 @@ const EQUIPO_BARRA = "barra";
 export type ServiciosSesion = {
   guardar: (serie: Serie, sobreTope: boolean) => Promise<{ serie: Serie; yaExistia: boolean; reaccion: ReaccionDolor }>;
   asignarZona: (serie: Serie, zona: string) => Promise<ResultadoZona>;
-  alternativa: (serie: Serie) => Promise<Ejercicio | null>;
+  alternativa: (serie: Serie) => Promise<EjercicioBase | null>;
   /** Si lo guardado pide consultar a un profesional (el ejercicio quedó bloqueado): sobrevive a recargar. */
   sugerirProfesional: (serie: Serie) => Promise<boolean>;
-  fichaDe: (posicion: number, ejercicio: Ejercicio) => Promise<FichaSesion>;
+  fichaDe: (posicion: number, ejercicio: EjercicioBase) => Promise<FichaSesion>;
   declararZona: (zona: string) => Promise<void>;
   marcar: (marcas: string[]) => Promise<void>;
   terminar: () => Promise<DatosResumen>;
@@ -180,7 +180,7 @@ export function Sesion({ datos, servicios }: Props) {
     }
   }, [enCierre]);
 
-  const nombres = (e: Ejercicio) => e.nombre;
+  const nombres = (e: EjercicioBase) => e.nombre;
   const poner = (s: Serie) => setSeries((prev) => [...prev.filter((x) => x.id !== s.id), s]);
 
   async function confirmar(

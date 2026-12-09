@@ -1,9 +1,9 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TST-F2-040 · TST-F2-041 · TASK-D4-52
+// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TST-F2-040 · TST-F2-041 · TASK-D4-52 · TASK-D1-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ejercicioPorId } from "../../catalogo/biblioteca";
+import { BIBLIOTECA_COMPLETA } from "../../catalogo/textosFicha";
 import { ejercicioCarga, parsearKg, pasoDe, validarCargaMinima, validarPaso } from "../../data/ajustes";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import { esModoEstricto } from "../../domain/progresion/zonas";
@@ -16,8 +16,9 @@ import { Ficha, PasoEquipo } from "./Ficha";
 
 afterEach(cleanup);
 
+// DES-D1-06: el ejercicio completo, con sus textos, como lo devolvía la biblioteca antes de separarlos.
 const ej = (id: string): Ejercicio => {
-  const e = ejercicioPorId(id);
+  const e = BIBLIOTECA_COMPLETA.find((x) => x.id === id);
   if (e === undefined) throw new Error(`falta ${id}`);
   return e;
 };

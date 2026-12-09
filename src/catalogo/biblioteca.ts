@@ -1,13 +1,15 @@
-// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-09 · TASK-F2-10 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
+// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-09 · TASK-F2-10 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06
 // [SUPUESTO] textos borrador: revisión profesional antes del lanzamiento (PAR-45)
 // La biblioteca de 167 ejercicios como datos tipados (DES-F2-01). Tabla de la spec (D14); textos propios, generales y
 // prudentes: no son indicación médica. Las alternativas por zona son las de PAR-43 (aprobado por Mauro), en su orden, y después el resto del mismo patrón.
 // [SUPUESTO] "músculos" no está en la tabla de la spec: es una lista corta propia por ejercicio.
 // [SUPUESTO] `cargaMinima` = el paso del ejercicio (en centésimas de kg) y 0 en los de reps o segundos; la persona la edita (REQ-F2-06).
-import type { Ejercicio, EjercicioPropio } from "../domain/tipos";
+import type { EjercicioBase, EjercicioPropio } from "../domain/tipos";
 import { RETIRADOS } from "./retirados";
 
-export const BIBLIOTECA: readonly Ejercicio[] = [
+// Los textos de la ficha (pasos, errores comunes y cuándo parar) viven en `textosFicha.ts` (DES-D1-06, TASK-D1-06): este
+// archivo lo importa el arranque y los textos solo bajan con la ficha y la referencia de la sesión.
+export const BIBLIOTECA: readonly EjercicioBase[] = [
   {
     id: "EJ-001",
     nombre: "Sentadilla trasera con barra",
@@ -26,14 +28,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       cadera: ["EJ-020", "EJ-006", "EJ-014", "EJ-017", "EJ-005", "EJ-008", "EJ-010", "EJ-072"],
       rodilla: ["EJ-006", "EJ-004", "EJ-018", "EJ-019", "EJ-017", "EJ-005", "EJ-008", "EJ-010"],
     },
-    pasos: [
-      "Apoyá la barra sobre la espalda alta y sacala del soporte con los pies al ancho de los hombros",
-      "Tomá aire, apretá el abdomen y bajá llevando la cadera atrás y las rodillas hacia los pies, hasta donde mantengas la espalda neutra y los talones apoyados (como referencia, la cadera a la altura de las rodillas)",
-      "Subí empujando el piso con todo el pie",
-    ],
-    errores: ["Dejar que las rodillas se vayan hacia adentro", "Redondear la espalda al bajar"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-002",
@@ -53,14 +47,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       cadera: ["EJ-020", "EJ-006", "EJ-014", "EJ-017", "EJ-005", "EJ-008", "EJ-010", "EJ-072"],
       rodilla: ["EJ-006", "EJ-004", "EJ-018", "EJ-019", "EJ-017", "EJ-005", "EJ-008", "EJ-010"],
     },
-    pasos: [
-      "Apoyá la barra sobre los hombros por delante, con los codos altos",
-      "Bajá con el torso erguido y las rodillas siguiendo la línea de los pies",
-      "Subí sin perder la altura de los codos",
-    ],
-    errores: ["Bajar los codos y perder la barra", "Despegar los talones"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-003",
@@ -75,14 +61,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Sostené la mancuerna contra el pecho con las dos manos",
-      "Bajá entre las rodillas con el torso erguido",
-      "Subí empujando el piso con todo el pie",
-    ],
-    errores: ["Inclinar el torso hacia adelante", "Cortar el recorrido a la mitad"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-004",
@@ -97,14 +75,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Parate de espaldas a un cajón o silla firme, con los pies al ancho de los hombros",
-      "Bajá hasta rozar el asiento con la cadera atrás",
-      "Subí empujando el piso sin tomar impulso",
-    ],
-    errores: ["Dejarse caer sobre el asiento", "Mover las rodillas hacia adentro"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-005",
@@ -119,14 +89,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Pisá la banda y sostenela a la altura de los hombros",
-      "Bajá con la cadera atrás y las rodillas alineadas con los pies",
-      "Subí manteniendo la banda tensa",
-    ],
-    errores: ["Soltar tensión de la banda arriba", "Despegar los talones"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-006",
@@ -141,18 +103,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Apoyá la espalda y la cadera en el respaldo, con los pies al ancho de los hombros",
-      "Bajá controlando hasta que la rodilla llegue a unos 90°",
-      "Empujá la plataforma sin trabar las rodillas arriba",
-    ],
-    errores: [
-      "Despegar la cadera del asiento al bajar",
-      "Bajar más de 90° con la espalda baja despegada",
-      "Dejar que las rodillas se vayan hacia adentro",
-    ],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-007",
@@ -170,14 +120,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       cadera: ["EJ-020", "EJ-006", "EJ-014", "EJ-017", "EJ-005", "EJ-008", "EJ-010", "EJ-072"],
       rodilla: ["EJ-006", "EJ-004", "EJ-018", "EJ-019", "EJ-017", "EJ-005", "EJ-008", "EJ-010"],
     },
-    pasos: [
-      "Apoyá el empeine de la pierna de atrás en un banco y sostené las mancuernas a los costados",
-      "Bajá en vertical hasta que la rodilla de adelante quede cerca de 90°",
-      "Subí empujando con el pie de adelante",
-    ],
-    errores: ["Apoyar el peso en la pierna de atrás", "Dar un paso demasiado corto"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-008",
@@ -192,17 +134,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Parate derecho con los pies al ancho de la cadera",
-      "Da un paso largo hacia atrás y bajá la rodilla de atrás hacia el piso",
-      "Volvé a la posición inicial empujando con la pierna de adelante",
-    ],
-    errores: [
-      "Dejar que la rodilla de adelante se vaya hacia adentro",
-      "Perder el equilibrio por un paso muy estrecho",
-    ],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-009",
@@ -219,14 +150,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       tobillo: ["EJ-013", "EJ-006", "EJ-018", "EJ-019", "EJ-063", "EJ-005", "EJ-008", "EJ-010"],
     },
-    pasos: [
-      "Sostené una mancuerna en cada mano a los costados",
-      "Da un paso largo y bajá la rodilla de atrás hacia el piso",
-      "Empujá con la pierna de adelante y avanzá con la otra",
-    ],
-    errores: ["Pasos muy cortos", "Balancear el torso de un lado al otro"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-010",
@@ -241,14 +164,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Parate frente a un cajón firme con una mancuerna en cada mano",
-      "Apoyá todo el pie de una pierna y subí empujando con ella",
-      "Bajá controlando con la misma pierna",
-    ],
-    errores: ["Impulsarse con la pierna de abajo", "Subir con el pie a medias sobre el cajón"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-011",
@@ -265,14 +180,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       rodilla: ["EJ-006", "EJ-004", "EJ-018", "EJ-019", "EJ-017", "EJ-005", "EJ-008", "EJ-010"],
     },
-    pasos: [
-      "Sentate con la espalda apoyada y el almohadón del rodillo sobre los tobillos",
-      "Estirá las rodillas sin trabarlas con un movimiento fluido",
-      "Bajá lentamente hasta la posición inicial",
-    ],
-    errores: ["Usar impulso para subir", "Despegar la cadera del asiento"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-012",
@@ -289,14 +196,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       tobillo: ["EJ-013", "EJ-006", "EJ-018", "EJ-019", "EJ-063", "EJ-005", "EJ-008", "EJ-010"],
     },
-    pasos: [
-      "Apoyá los hombros bajo las almohadillas y la punta de los pies en el borde",
-      "Subí sobre las puntas lo más alto que puedas",
-      "Bajá lento hasta sentir el estiramiento",
-    ],
-    errores: ["Rebotar sin control", "Hacer recorridos muy cortos"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-013",
@@ -311,14 +210,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Sentate con las puntas de los pies en el borde y la almohadilla sobre las rodillas",
-      "Subí los talones lo más alto que puedas",
-      "Bajá lento hasta estirar",
-    ],
-    errores: ["Rebotar en la parte baja", "Mover las rodillas hacia adentro"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-014",
@@ -333,14 +224,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Sentate con la espalda apoyada y las almohadillas por fuera de las rodillas",
-      "Abrí las piernas con un movimiento controlado",
-      "Volvé lento a la posición inicial",
-    ],
-    errores: ["Usar impulso", "Despegar la espalda del respaldo"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-015",
@@ -357,14 +240,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-021", "EJ-022"],
     },
-    pasos: [
-      "Parate con la barra sobre la mitad del pie, cerca de las canillas, y los pies al ancho de la cadera",
-      "Agarrá la barra, bajá la cadera hasta que las canillas toquen la barra y tensá la espalda antes de tirar",
-      "Subí empujando el piso hasta quedar parado y bajá controlando",
-    ],
-    errores: ["Redondear la espalda", "Alejar la barra de las piernas al subir o al bajar"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-016",
@@ -381,14 +256,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-021", "EJ-022"],
     },
-    pasos: [
-      "Apoyá la barra sobre la espalda alta con las rodillas apenas flexionadas",
-      "Llevá la cadera atrás hasta sentir estirar atrás de los muslos, sin perder la espalda neutra",
-      "Volvé a la posición inicial empujando la cadera hacia adelante",
-    ],
-    errores: ["Doblar demasiado las rodillas", "Redondear la espalda"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-017",
@@ -405,14 +272,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-021", "EJ-075"],
     },
-    pasos: [
-      "Sostené las mancuernas por delante de los muslos con las rodillas apenas flexionadas",
-      "Llevá la cadera atrás con las mancuernas pegadas a las piernas hasta pasar apenas las rodillas",
-      "Volvé a la posición inicial apretando los glúteos",
-    ],
-    errores: ["Redondear la espalda", "Separar las mancuernas del cuerpo"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-018",
@@ -427,14 +286,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Apoyá la espalda alta en un banco con la barra sobre la cadera",
-      "Empujá con los talones y subí hasta alinear hombros, cadera y rodillas, con el mentón adentro",
-      "Bajá controlando",
-    ],
-    errores: ["Arquear la zona lumbar arriba", "Subir con los pies muy lejos o muy cerca"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-019",
@@ -449,14 +300,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Apoyá la espalda alta en un banco con la mancuerna sobre la cadera",
-      "Empujá con los pies y subí la cadera hasta alinear el torso",
-      "Bajá controlando",
-    ],
-    errores: ["Arquear la zona lumbar arriba", "Despegar los talones"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-020",
@@ -471,14 +314,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate boca arriba con las rodillas flexionadas y los pies apoyados",
-      "Subí la cadera apretando los glúteos",
-      "Bajá lento sin apoyar del todo",
-    ],
-    errores: ["Arquear la zona lumbar arriba", "Empujar con la punta de los pies"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-021",
@@ -493,14 +328,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate boca arriba con una rodilla flexionada y la otra pierna estirada en el aire",
-      "Subí la cadera empujando con el pie apoyado",
-      "Bajá lento y repetí antes de cambiar de lado",
-    ],
-    errores: ["Dejar caer la cadera hacia un costado", "Arquear la zona lumbar"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-022",
@@ -515,14 +342,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Ajustá la máquina para que el eje quede a la altura de la rodilla",
-      "Llevá los talones hacia los glúteos de forma controlada",
-      "Volvé lento sin soltar la carga de golpe",
-    ],
-    errores: ["Levantar la cadera del asiento", "Usar impulso"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-023",
@@ -537,14 +356,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Enganchá la tobillera a la polea baja y apoyate con las manos",
-      "Llevá la pierna atrás con la rodilla casi estirada",
-      "Volvé lento sin arquear la espalda",
-    ],
-    errores: ["Arquear la zona lumbar para subir más", "Balancear el torso"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-024",
@@ -561,14 +372,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-021", "EJ-075"],
     },
-    pasos: [
-      "Sostené una mancuerna y apoyate en una pierna con la rodilla apenas flexionada",
-      "Inclinate llevando la otra pierna atrás en línea con el torso",
-      "Volvé a la posición inicial apretando el glúteo",
-    ],
-    errores: ["Rotar la cadera hacia un costado", "Redondear la espalda"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-025",
@@ -585,18 +388,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
     },
-    pasos: [
-      "Acostate con los ojos bajo la barra, juntá y bajá los omóplatos y agarrá algo más ancho que los hombros",
-      "Bajá la barra controlando hasta la parte baja del pecho, con los codos a unos 45° del torso",
-      "Empujá hasta estirar los brazos",
-    ],
-    errores: [
-      "Rebotar la barra en el pecho",
-      "Despegar la cadera del banco",
-      "Entrenar solo sin los topes del rack puestos ni alguien que te asista: si la barra no sube, no tenés cómo salir",
-    ],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-026",
@@ -611,14 +402,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Acostate en un banco plano con una mancuerna en cada mano y las palmas enfrentadas",
-      "Bajá las mancuernas hasta que los codos queden cerca de 90°",
-      "Empujá hasta estirar los brazos sin chocar las mancuernas",
-    ],
-    errores: ["Abrir mucho los codos", "Bajar sin control"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-027",
@@ -633,14 +416,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Sentate en un banco inclinado con las mancuernas a la altura del pecho",
-      "Empujá hacia arriba hasta estirar los brazos",
-      "Bajá lento hasta sentir el pecho trabajar",
-    ],
-    errores: ["Inclinar demasiado el banco", "Arquear la espalda"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-028",
@@ -655,14 +430,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Ajustá el asiento para que las manijas queden a la altura del pecho",
-      "Empujá hasta estirar los brazos sin trabar los codos",
-      "Volvé lento",
-    ],
-    errores: ["Levantar los hombros hacia las orejas", "Despegar la espalda del respaldo"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-029",
@@ -677,14 +444,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá las manos algo más anchas que los hombros con el cuerpo en línea recta",
-      "Bajá el pecho hacia el piso con los codos a unos 45°",
-      "Empujá hasta estirar los brazos",
-    ],
-    errores: ["Dejar caer la cadera", "Abrir mucho los codos"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-030",
@@ -699,14 +458,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá las manos en las agarraderas con las palmas enfrentadas",
-      "Bajá el pecho entre las manos con el cuerpo en línea",
-      "Empujá hasta estirar los brazos",
-    ],
-    errores: ["Dejar caer la cadera", "Subir los hombros hacia las orejas"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-031",
@@ -721,14 +472,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Pasá la banda por la espalda y agarrá los extremos a la altura del pecho",
-      "Empujá hacia adelante hasta estirar los brazos",
-      "Volvé lento sin soltar la tensión",
-    ],
-    errores: ["Soltar la banda de golpe", "Encoger los hombros"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-032",
@@ -747,14 +490,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
       muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
     },
-    pasos: [
-      "Sostenete en las paralelas con los brazos estirados y el torso apenas inclinado",
-      "Bajá hasta que los codos queden cerca de 90°",
-      "Empujá hasta volver arriba",
-    ],
-    errores: ["Bajar demasiado", "Balancear las piernas"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-033",
@@ -769,14 +504,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Parate entre las poleas con un paso adelante y los codos apenas flexionados",
-      "Cerrá los brazos al frente en un arco",
-      "Volvé abriendo despacio hasta sentir el pecho estirar",
-    ],
-    errores: ["Flexionar y estirar los codos en cada repetición", "Usar impulso del torso"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-034",
@@ -794,14 +521,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-027", "EJ-028"],
       cervical: ["EJ-035", "EJ-047", "EJ-003", "EJ-006", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
     },
-    pasos: [
-      "Agarrá la barra a la altura de los hombros con los glúteos y el abdomen firmes",
-      "Corré la cara hacia atrás, empujá en línea recta y terminá con la barra sobre la cabeza",
-      "Bajá controlando hasta los hombros",
-    ],
-    errores: ["Arquear la zona lumbar", "Empujar con las piernas"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-035",
@@ -816,14 +535,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Sentate con la espalda apoyada y las mancuernas a la altura de los hombros",
-      "Empujá hacia arriba hasta estirar los brazos",
-      "Bajá lento hasta los hombros",
-    ],
-    errores: ["Arquear la espalda", "Bajar las mancuernas sin control"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-036",
@@ -838,14 +549,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Ajustá el asiento para que las manijas queden a la altura de los hombros",
-      "Empujá hasta estirar los brazos sin trabar los codos",
-      "Volvé lento",
-    ],
-    errores: ["Despegar la espalda del respaldo", "Encoger los hombros"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-037",
@@ -860,14 +563,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 100,
     cargaMinima: 100,
     alternativas: {},
-    pasos: [
-      "Parate con una mancuerna en cada mano a los costados y los codos apenas flexionados",
-      "Subí los brazos hacia los costados hasta la altura de los hombros",
-      "Bajá lento",
-    ],
-    errores: ["Usar impulso del torso", "Subir los hombros hacia las orejas"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-038",
@@ -882,14 +577,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá las manos en un banco o mesa firme, algo más anchas que los hombros",
-      "Bajá el pecho hacia el borde con el cuerpo en línea",
-      "Empujá hasta estirar los brazos",
-    ],
-    errores: ["Dejar caer la cadera", "Apoyarse en una superficie que se mueva"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-039",
@@ -906,14 +593,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-041", "EJ-042"],
     },
-    pasos: [
-      "Con las rodillas algo flexionadas, inclinate desde la cadera hasta unos 45° con la espalda firme",
-      "Llevá la barra hacia el abdomen llevando los codos atrás",
-      "Bajá controlando",
-    ],
-    errores: ["Redondear la espalda", "Subirse con el torso para ayudar al tirón"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-040",
@@ -928,14 +607,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Apoyá el pecho en un banco inclinado con una mancuerna en cada mano",
-      "Llevá los codos atrás y juntá los omóplatos",
-      "Bajá lento hasta estirar los brazos",
-    ],
-    errores: ["Encoger los hombros", "Usar impulso"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-041",
@@ -950,14 +621,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Apoyá una mano y una rodilla en el banco con la espalda firme",
-      "Llevá la mancuerna hacia la cadera con el codo pegado",
-      "Bajá controlando",
-    ],
-    errores: ["Rotar el torso para subir la mancuerna", "Redondear la espalda"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-042",
@@ -972,14 +635,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Sentate con los pies apoyados y el pecho erguido",
-      "Llevá la manija hacia el abdomen juntando los omóplatos",
-      "Volvé lento estirando los brazos",
-    ],
-    errores: ["Balancear el torso", "Encoger los hombros"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-043",
@@ -994,14 +649,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate con las piernas estiradas y la banda en los pies",
-      "Llevá los codos atrás juntando los omóplatos",
-      "Volvé lento sin soltar la tensión",
-    ],
-    errores: ["Redondear la espalda", "Encoger los hombros"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-044",
@@ -1016,14 +663,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Colgate con las palmas hacia adelante, algo más ancho que los hombros, y bajá los hombros lejos de las orejas",
-      "Tirá del cuerpo hacia arriba llevando los codos a las costillas",
-      "Bajá controlando hasta estirar los brazos",
-    ],
-    errores: ["Usar impulso de las piernas", "Quedarse corto en el recorrido"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-045",
@@ -1040,14 +679,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040", "EJ-041", "EJ-043", "EJ-044", "EJ-046"],
     },
-    pasos: [
-      "Colocá el lastre de forma segura y agarrate de la barra",
-      "Tirá hacia arriba llevando los codos a las costillas",
-      "Bajá controlando hasta estirar los brazos",
-    ],
-    errores: ["Balancearse con el peso", "Bajar de golpe"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-046",
@@ -1062,14 +693,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Pasá la banda por la barra y apoyá una rodilla o los pies en ella",
-      "Tirá hacia arriba llevando los codos a las costillas",
-      "Bajá controlando",
-    ],
-    errores: ["Usar impulso", "Dejar los hombros muy cerca de las orejas"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-047",
@@ -1084,14 +707,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Sentate con los muslos fijos y agarrá la barra algo más ancho que los hombros",
-      "Bajá los hombros y tirá la barra hacia la parte alta del pecho llevando los codos abajo",
-      "Volvé lento hasta estirar los brazos",
-    ],
-    errores: ["Inclinarse demasiado hacia atrás", "Llevar la barra detrás de la nuca"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-048",
@@ -1106,14 +721,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Sentate con los muslos fijos y agarrá el agarre neutro",
-      "Tirá hacia el pecho llevando los codos abajo",
-      "Volvé lento hasta estirar los brazos",
-    ],
-    errores: ["Balancear el torso", "Encoger los hombros"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-049",
@@ -1128,14 +735,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Enganchá la cuerda en la polea a la altura de la cara",
-      "Tirá hacia la frente con los codos altos y terminá con las manos al lado de las orejas",
-      "Volvé lento",
-    ],
-    errores: ["Usar demasiada carga", "Subir los hombros hacia las orejas"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-050",
@@ -1150,14 +749,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Enganchá la banda a la altura de la cara y agarrá los extremos",
-      "Tirá hacia la frente con los codos altos y terminá con las manos al lado de las orejas",
-      "Volvé lento sin soltar la tensión",
-    ],
-    errores: ["Encoger los hombros", "Soltar la banda de golpe"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-051",
@@ -1174,14 +765,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       cervical: ["EJ-035", "EJ-047", "EJ-003", "EJ-006", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
     },
-    pasos: [
-      "Sostené la barra por delante de los muslos con los brazos estirados",
-      "Subí los hombros hacia las orejas sin rotarlos",
-      "Bajá lento",
-    ],
-    errores: ["Usar demasiada carga", "Rotar los hombros"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-052",
@@ -1199,14 +782,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
       muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
     },
-    pasos: [
-      "Agarrá la barra con las palmas hacia arriba y los codos pegados al cuerpo",
-      "Subí la barra flexionando los codos",
-      "Bajá lento hasta estirar los brazos",
-    ],
-    errores: ["Balancear el torso", "Despegar los codos del cuerpo"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-053",
@@ -1221,14 +796,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 100,
     cargaMinima: 100,
     alternativas: {},
-    pasos: [
-      "Sostené una mancuerna en cada mano con las palmas hacia adelante",
-      "Subí flexionando los codos sin moverlos",
-      "Bajá lento hasta estirar los brazos",
-    ],
-    errores: ["Balancear el torso", "Bajar de golpe"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-054",
@@ -1243,14 +810,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 100,
     cargaMinima: 100,
     alternativas: {},
-    pasos: [
-      "Sostené una mancuerna en cada mano con las palmas enfrentadas",
-      "Subí flexionando los codos sin moverlos",
-      "Bajá lento",
-    ],
-    errores: ["Balancear el torso", "Girar la muñeca"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-055",
@@ -1268,14 +827,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
       muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
     },
-    pasos: [
-      "Acostate en un banco con la barra sobre el pecho y los brazos estirados",
-      "Bajá la barra hacia la frente flexionando solo los codos",
-      "Volvé a estirar los brazos",
-    ],
-    errores: ["Abrir los codos hacia los costados", "Bajar sin control"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-056",
@@ -1290,14 +841,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Parate frente a la polea alta con la cuerda y los codos pegados al cuerpo",
-      "Estirá los brazos hacia abajo abriendo la cuerda",
-      "Volvé lento hasta 90° de codo",
-    ],
-    errores: ["Mover los codos", "Inclinar el torso para empujar"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-057",
@@ -1312,14 +855,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sujetá la banda arriba y agarrá el otro extremo con los codos pegados",
-      "Estirá los brazos hacia abajo",
-      "Volvé lento",
-    ],
-    errores: ["Mover los codos", "Soltar la banda de golpe"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-058",
@@ -1334,14 +869,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá los antebrazos y la punta de los pies en el piso",
-      "Mantené el cuerpo en una línea recta, con abdomen y glúteos firmes",
-      "Respirá con calma mientras sostenés",
-    ],
-    errores: ["Dejar caer la cadera", "Levantar la cadera hacia el techo"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-059",
@@ -1356,14 +883,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate de costado con el antebrazo apoyado bajo el hombro",
-      "Subí la cadera hasta alinear el cuerpo",
-      "Sostené respirando con calma",
-    ],
-    errores: ["Dejar caer la cadera", "Rotar el torso hacia adelante"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-060",
@@ -1378,14 +897,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate boca arriba con los brazos al techo y las rodillas a 90°",
-      "Estirá un brazo y la pierna contraria sin despegar la espalda baja del piso",
-      "Volvé y cambiá de lado",
-    ],
-    errores: ["Arquear la zona lumbar", "Contener la respiración"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-061",
@@ -1400,14 +911,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en cuatro puntos con la espalda neutra",
-      "Estirá un brazo y la pierna contraria en línea con el torso",
-      "Volvé y cambiá de lado",
-    ],
-    errores: ["Rotar la cadera", "Arquear la zona lumbar"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-062",
@@ -1422,14 +925,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Parate de costado a la banda con las manos al pecho",
-      "Estirá los brazos al frente sin que el torso rote",
-      "Volvé lento al pecho",
-    ],
-    errores: ["Dejar que la banda te gire", "Inclinar el torso"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-063",
@@ -1444,14 +939,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Ajustá el asiento para que la rodilla quede apenas flexionada abajo",
-      "Pedaleá a un ritmo en el que puedas hablar",
-      "Mantené la espalda larga",
-    ],
-    errores: ["Pedalear con el asiento muy bajo", "Apoyarse en el manubrio"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-064",
@@ -1468,14 +955,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-021", "EJ-022"],
     },
-    pasos: [
-      "Parate dentro de la barra hexagonal con los pies al ancho de la cadera",
-      "Bajá la cadera, agarrá el centro de las manijas y tensá la espalda antes de subir",
-      "Subí empujando el piso y bajá controlando",
-    ],
-    errores: ["Redondear la espalda", "Tirar con los brazos"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-065",
@@ -1490,14 +969,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Colocate bajo una barra baja y agarrala algo más ancho que los hombros",
-      "Llevá el pecho a la barra con el cuerpo en línea",
-      "Bajá controlando",
-    ],
-    errores: ["Dejar caer la cadera", "Quedarse corto en el recorrido"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-066",
@@ -1512,14 +983,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 100,
     cargaMinima: 100,
     alternativas: {},
-    pasos: [
-      "Inclinate con una mancuerna en cada mano y los codos apenas flexionados",
-      "Abrí los brazos hacia los costados",
-      "Bajá lento",
-    ],
-    errores: ["Usar impulso", "Encoger los hombros"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-067",
@@ -1534,14 +997,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sujetá la banda arriba y agarrá los extremos con los brazos estirados",
-      "Tirá hacia el pecho llevando los codos abajo",
-      "Volvé lento",
-    ],
-    errores: ["Encoger los hombros", "Soltar la banda de golpe"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-068",
@@ -1556,14 +1011,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Parate frente a la polea baja con los codos pegados al cuerpo",
-      "Subí flexionando los codos",
-      "Bajá lento",
-    ],
-    errores: ["Balancear el torso", "Despegar los codos"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-069",
@@ -1578,14 +1025,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 250,
     cargaMinima: 250,
     alternativas: {},
-    pasos: [
-      "Parate frente a la polea alta con los brazos casi estirados",
-      "Llevá la barra hacia los muslos con los brazos rectos",
-      "Volvé lento",
-    ],
-    errores: ["Flexionar los codos", "Encorvar la espalda"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-070",
@@ -1600,14 +1039,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 125,
     cargaMinima: 125,
     alternativas: {},
-    pasos: [
-      "Enganchá la manija a la polea baja y parate de costado",
-      "Subí el brazo hacia el costado hasta la altura del hombro",
-      "Bajá lento",
-    ],
-    errores: ["Usar impulso del torso", "Subir el hombro hacia la oreja"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-071",
@@ -1622,14 +1053,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Acostate en un banco con una mancuerna en una mano",
-      "Empujá hacia arriba hasta estirar el brazo",
-      "Bajá lento y repetí antes de cambiar",
-    ],
-    errores: ["Girar el torso hacia el costado", "Bajar sin control"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-072",
@@ -1644,14 +1067,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Parate con los pies bien abiertos y las puntas hacia afuera, con una mancuerna entre las piernas",
-      "Bajá con el torso erguido",
-      "Subí empujando el piso",
-    ],
-    errores: ["Cerrar las rodillas hacia adentro", "Inclinar el torso"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-073",
@@ -1666,14 +1081,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Parate con los pies juntos y una mancuerna al pecho",
-      "Da un paso largo hacia un costado y bajá sobre esa pierna",
-      "Volvé empujando el piso",
-    ],
-    errores: ["Cerrar la rodilla hacia adentro", "Despegar el talón"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-074",
@@ -1688,14 +1095,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Colocá la banda sobre las rodillas o los tobillos",
-      "Abrí una pierna hacia el costado manteniendo el torso quieto",
-      "Volvé lento",
-    ],
-    errores: ["Inclinar el torso", "Soltar la banda de golpe"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-075",
@@ -1710,14 +1109,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate boca abajo con la banda en los tobillos y anclada",
-      "Llevá el talón hacia el glúteo",
-      "Volvé lento",
-    ],
-    errores: ["Levantar la cadera", "Usar impulso"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-076",
@@ -1732,14 +1123,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Colgate de la barra con los brazos estirados",
-      "Subí las rodillas hacia el pecho sin balancearte",
-      "Bajá controlando",
-    ],
-    errores: ["Balancearse", "Soltar las piernas de golpe"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-077",
@@ -1754,14 +1137,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Enganchá la banda arriba y agarrá el extremo con las dos manos",
-      "Llevá la banda en diagonal hacia la cadera contraria rotando el torso",
-      "Volvé lento",
-    ],
-    errores: ["Mover solo los brazos", "Usar impulso"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-078",
@@ -1776,14 +1151,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Agarrá una mancuerna en cada mano y parate derecho",
-      "Caminá con pasos cortos manteniendo el torso erguido",
-      "Dejá los hombros bajos y el abdomen firme",
-    ],
-    errores: ["Inclinar el torso hacia un costado", "Encoger los hombros"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-079",
@@ -1798,14 +1165,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sostené la banda o el palo con las manos bien separadas",
-      "Llevá los brazos estirados por encima de la cabeza y hacia atrás sin forzar",
-      "Volvé al frente con el mismo recorrido",
-    ],
-    errores: ["Agarrar muy cerca y forzar el hombro", "Arquear la zona lumbar"],
-    cuandoParar:
-      "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-080",
@@ -1820,14 +1179,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá espalda, cabeza y brazos en la pared con los codos a 90°",
-      "Subí solo hasta donde no se despeguen la espalda baja ni las muñecas",
-      "Bajá con calma",
-    ],
-    errores: ["Despegar la espalda baja de la pared", "Encoger los hombros"],
-    cuandoParar:
-      "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-081",
@@ -1842,14 +1193,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá el antebrazo en el marco con el codo a la altura del hombro",
-      "Da un paso adelante hasta sentir un estiramiento suave en el pecho",
-      "Respirá hondo y soltá",
-    ],
-    errores: ["Dejar que el hombro se vaya hacia adelante", "Arquear la zona lumbar"],
-    cuandoParar:
-      "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-082",
@@ -1864,14 +1207,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sostené la banda con los codos pegados a las costillas y doblados a 90°",
-      "Abrí los antebrazos hacia afuera",
-      "Volvé lento",
-    ],
-    errores: ["Despegar los codos del cuerpo", "Rotar el torso"],
-    cuandoParar:
-      "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-083",
@@ -1886,14 +1221,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate de costado con las rodillas a la altura de la cadera y los brazos al frente",
-      "Abrí el brazo de arriba hacia atrás siguiéndolo con la mirada",
-      "Volvé y repetí",
-    ],
-    errores: ["Despegar las rodillas entre sí", "Forzar el brazo hacia el piso"],
-    cuandoParar:
-      "Sentir una tensión suave en columna torácica es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-084",
@@ -1908,14 +1235,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate en una silla con respaldo y las manos detrás de la cabeza",
-      "Dejá que la espalda alta se apoye y se extienda sobre el respaldo",
-      "Volvé a la posición inicial",
-    ],
-    errores: ["Arquear la zona lumbar", "Tirar del cuello con las manos"],
-    cuandoParar:
-      "Sentir una tensión suave en columna torácica es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-085",
@@ -1930,14 +1249,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en cuatro puntos con las manos bajo los hombros",
-      "Exhalá y redondeá la espalda empujando el piso, desde la pelvis hasta la cabeza",
-      "Llevá el pecho hacia adelante y arriba",
-    ],
-    errores: ["Mover muy rápido", "Dejar caer el cuello"],
-    cuandoParar:
-      "Sentir una tensión suave en columna torácica es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-086",
@@ -1952,14 +1263,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en cuatro puntos y pasá un brazo por debajo del otro",
-      "Bajá el hombro y la cabeza hacia el piso girando el torso",
-      "Volvé y repetí del otro lado",
-    ],
-    errores: ["Forzar el giro del cuello", "Perder el apoyo de la cadera"],
-    cuandoParar:
-      "Sentir una tensión suave en columna torácica es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-087",
@@ -1974,14 +1277,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Arrodillate en una rodilla con el otro pie al frente",
-      "Meté la cola, apretá el glúteo de atrás y recién ahí llevá la cadera apenas adelante",
-      "Mantené respirando con calma",
-    ],
-    errores: ["Arquear la zona lumbar", "Adelantar demasiado la rodilla"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-088",
@@ -1996,14 +1291,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate con una pierna adelante y otra al costado, ambas a 90°",
-      "Mantené el torso erguido",
-      "Con la espalda larga, inclinate desde la cadera sobre la espinilla de adelante",
-    ],
-    errores: ["Forzar la postura hasta sentir dolor", "Redondear la espalda"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-089",
@@ -2018,14 +1305,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate boca arriba y apoyá un tobillo sobre la rodilla contraria",
-      "Llevá el muslo de abajo hacia el pecho",
-      "Mantené respirando",
-    ],
-    errores: ["Tirar con fuerza de la pierna", "Levantar la cabeza"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-090",
@@ -2040,14 +1319,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en cuatro puntos y abrí las rodillas lo que te resulte cómodo",
-      "Llevá la cadera hacia atrás con la espalda neutra",
-      "Volvé al centro",
-    ],
-    errores: ["Forzar la apertura", "Arquear la zona lumbar"],
-    cuandoParar:
-      "Sentir una tensión suave en aductores es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-091",
@@ -2062,14 +1333,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate boca arriba con la banda en el pie y la pierna estirada hacia el techo",
-      "Tirá suavemente de la banda hasta sentir un estiramiento",
-      "Mantené respirando",
-    ],
-    errores: ["Doblar la rodilla de más", "Forzar hasta sentir dolor"],
-    cuandoParar:
-      "Sentir una tensión suave en isquiotibiales es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-092",
@@ -2084,14 +1347,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate boca arriba con una pierna doblada y la otra estirada",
-      "Subí la pierna estirada hasta donde puedas sin doblar la rodilla",
-      "Bajá lento",
-    ],
-    errores: ["Levantar la cadera", "Doblar la rodilla"],
-    cuandoParar:
-      "Sentir una tensión suave en isquiotibiales es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-093",
@@ -2106,14 +1361,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Parate frente a una pared con un pie adelante",
-      "Llevá la rodilla hacia la pared sin levantar el talón",
-      "Volvé y, si la tocás fácil, alejá un poco el pie",
-    ],
-    errores: ["Levantar el talón", "Dejar que la rodilla se vaya hacia adentro"],
-    cuandoParar:
-      "Sentir una tensión suave en tobillos es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-094",
@@ -2128,14 +1375,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá las manos en la pared y estirá una pierna hacia atrás",
-      "Empujá el talón de atrás hacia el piso",
-      "Mantené respirando",
-    ],
-    errores: ["Despegar el talón", "Rotar el pie hacia afuera"],
-    cuandoParar:
-      "Sentir una tensión suave en tobillos es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-095",
@@ -2150,14 +1389,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Parate con los brazos relajados a los costados",
-      "Dibujá círculos suaves con los hombros hacia atrás",
-      "Cambiá de sentido",
-    ],
-    errores: ["Hacer círculos muy rápidos", "Encoger demasiado"],
-    cuandoParar:
-      "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-096",
@@ -2172,14 +1403,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate boca arriba con las rodillas flexionadas y los brazos al costado",
-      "Deslizá los brazos por el piso por encima de la cabeza",
-      "Volvé lento",
-    ],
-    errores: ["Arquear la zona lumbar", "Despegar los codos del piso"],
-    cuandoParar:
-      "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-097",
@@ -2194,14 +1417,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá las manos en un banco y llevá el pecho hacia el piso",
-      "Dejá la cabeza entre los brazos y bajá el torso",
-      "Mantené respirando",
-    ],
-    errores: ["Arquear demasiado la zona lumbar", "Forzar el hombro"],
-    cuandoParar:
-      "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-098",
@@ -2216,14 +1431,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Agarrate de la barra con los brazos estirados y los pies cerca del piso",
-      "Relajá los hombros y dejá colgar el cuerpo",
-      "Mantené el tiempo que te resulte cómodo",
-    ],
-    errores: ["Colgarse hasta el cansancio total", "Encoger los hombros"],
-    cuandoParar:
-      "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-099",
@@ -2238,14 +1445,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Llevá un brazo por encima de la cabeza y flexioná el codo",
-      "Con la otra mano, empujá suavemente el codo hacia atrás",
-      "Mantené respirando",
-    ],
-    errores: ["Tirar con fuerza", "Arquear la zona lumbar"],
-    cuandoParar:
-      "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-100",
@@ -2260,14 +1459,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate derecho con las rodillas juntas y el palo detrás de los hombros",
-      "Girá el torso hacia un lado sin mover la cadera",
-      "Volvé al centro y cambiá de lado",
-    ],
-    errores: ["Girar solo los brazos", "Redondear la espalda"],
-    cuandoParar:
-      "Sentir una tensión suave en columna torácica es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-101",
@@ -2282,14 +1473,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Arrodillate en una rodilla con las manos detrás de la cabeza",
-      "Girá el torso hacia la pierna de adelante",
-      "Volvé al centro",
-    ],
-    errores: ["Perder la posición de la cadera", "Forzar el giro"],
-    cuandoParar:
-      "Sentir una tensión suave en columna torácica es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-102",
@@ -2304,14 +1487,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en cuatro puntos y poné una mano detrás de la cabeza",
-      "Abrí el codo hacia el techo girando el torso",
-      "Volvé lento",
-    ],
-    errores: ["Mover la cadera", "Tirar del cuello"],
-    cuandoParar:
-      "Sentir una tensión suave en columna torácica es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-103",
@@ -2326,14 +1501,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Arrodillate y estirá los brazos adelante en el piso",
-      "Caminá con las manos hacia un costado hasta sentir el estiramiento",
-      "Mantené y volvé al centro",
-    ],
-    errores: ["Forzar el estiramiento", "Despegar la cadera de los talones"],
-    cuandoParar:
-      "Sentir una tensión suave en columna torácica es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-104",
@@ -2348,14 +1515,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en cuatro puntos y levantá una rodilla",
-      "Dibujá círculos amplios con la cadera",
-      "Cambiá de pierna",
-    ],
-    errores: ["Mover la espalda", "Hacer círculos muy rápidos"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-105",
@@ -2370,14 +1529,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sostenete de una columna o un soporte firme",
-      "Bajá en cuclillas hasta donde te resulte cómodo",
-      "Mantené respirando",
-    ],
-    errores: ["Despegar los talones", "Forzar la profundidad"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-106",
@@ -2392,14 +1543,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Da una estocada larga y apoyá la mano contraria en el piso, por dentro del pie de adelante",
-      "Abrí el otro brazo hacia el techo girando el pecho hacia la pierna de adelante",
-      "Volvé y cambiá de lado",
-    ],
-    errores: ["Forzar la rotación", "Perder el equilibrio"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-107",
@@ -2414,14 +1557,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate con las plantas de los pies juntas y las rodillas abiertas",
-      "Mantené la espalda larga",
-      "Empujá suavemente las rodillas hacia el piso",
-    ],
-    errores: ["Redondear la espalda", "Rebotar las rodillas"],
-    cuandoParar:
-      "Sentir una tensión suave en aductores es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-108",
@@ -2436,10 +1571,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: ["Apoyate en una pared con una mano", "Balanceá la pierna adelante y atrás con control", "Cambiá de pierna"],
-    errores: ["Balancear con fuerza", "Arquear la espalda"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-109",
@@ -2454,14 +1585,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en una pared con las dos manos",
-      "Balanceá una pierna de un lado al otro con control",
-      "Cambiá de pierna",
-    ],
-    errores: ["Balancear con fuerza", "Rotar el torso"],
-    cuandoParar:
-      "Sentir una tensión suave en aductores es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-110",
@@ -2476,14 +1599,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate en una silla y cruzá un tobillo sobre la rodilla contraria",
-      "Inclinate hacia adelante con la espalda larga",
-      "Mantené respirando",
-    ],
-    errores: ["Redondear la espalda", "Forzar el estiramiento"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-111",
@@ -2498,14 +1613,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Parate con un palo pegado a la espalda y las rodillas apenas flexionadas",
-      "Llevá la cadera atrás con el palo apoyado",
-      "Volvé a la posición inicial",
-    ],
-    errores: ["Despegar el palo de la espalda", "Redondear la espalda"],
-    cuandoParar:
-      "Sentir una tensión suave en isquiotibiales es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-112",
@@ -2520,14 +1627,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate boca arriba con una toalla bajo un pie",
-      "Deslizá el talón hacia adelante hasta estirar la pierna",
-      "Volvé lento",
-    ],
-    errores: ["Levantar la cadera", "Forzar la pierna"],
-    cuandoParar:
-      "Sentir una tensión suave en isquiotibiales es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-113",
@@ -2542,14 +1641,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate en el borde de una silla con una pierna estirada",
-      "Inclinate hacia adelante con la espalda larga",
-      "Mantené respirando",
-    ],
-    errores: ["Redondear la espalda", "Bloquear la rodilla de forma brusca"],
-    cuandoParar:
-      "Sentir una tensión suave en isquiotibiales es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-114",
@@ -2564,14 +1655,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá el talón en un escalón bajo con la rodilla casi estirada",
-      "Inclinate hacia adelante con la espalda larga",
-      "Mantené respirando",
-    ],
-    errores: ["Redondear la espalda", "Forzar el estiramiento"],
-    cuandoParar:
-      "Sentir una tensión suave en isquiotibiales es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-115",
@@ -2586,14 +1669,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate o parate con un pie suelto",
-      "Dibujá círculos amplios con el tobillo",
-      "Cambiá de sentido y de pie",
-    ],
-    errores: ["Hacer círculos muy rápidos", "Mover la rodilla"],
-    cuandoParar:
-      "Sentir una tensión suave en tobillos es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-116",
@@ -2608,14 +1683,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Parate frente a una pared y flexioná la rodilla de la pierna de atrás",
-      "Empujá el talón de atrás hacia el piso",
-      "Mantené respirando",
-    ],
-    errores: ["Despegar el talón", "Rotar el pie"],
-    cuandoParar:
-      "Sentir una tensión suave en tobillos es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-117",
@@ -2630,14 +1697,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Enganchá la banda detrás tuyo y pasala por el frente del tobillo, bien abajo",
-      "Llevá la rodilla hacia adelante sin despegar el talón",
-      "Volvé lento",
-    ],
-    errores: ["Despegar el talón", "Dejar que la rodilla se vaya hacia adentro"],
-    cuandoParar:
-      "Sentir una tensión suave en tobillos es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-118",
@@ -2652,14 +1711,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá la espalda en la pared con los pies un paso adelante",
-      "Subí las puntas de los pies hacia las canillas",
-      "Bajá lento",
-    ],
-    errores: ["Mover las rodillas", "Hacerlo muy rápido"],
-    cuandoParar:
-      "Sentir una tensión suave en tobillos es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-119",
@@ -2674,14 +1725,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate en el piso con las rodillas flexionadas y los pies apoyados",
-      "Dejá caer las dos rodillas hacia un lado",
-      "Pasá al otro lado sin usar las manos si podés",
-    ],
-    errores: ["Forzar el giro", "Apoyarte en las manos de más"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-120",
@@ -2696,14 +1739,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate en 90/90 con el pie de adelante flexionado",
-      "Rotá la cadera levantando la espinilla de atrás",
-      "Volvé lento",
-    ],
-    errores: ["Forzar la rotación", "Perder la posición del torso"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-121",
@@ -2718,14 +1753,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate en 90/90 con las manos apoyadas",
-      "Llevá las rodillas hacia el costado contrario rotando la cadera",
-      "Volvé al centro",
-    ],
-    errores: ["Forzar la rotación", "Redondear la espalda"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-122",
@@ -2740,14 +1767,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en cuatro puntos y llevá una rodilla hacia la mano del mismo lado",
-      "Estirá la otra pierna hacia atrás",
-      "Inclinate suavemente hacia adelante",
-    ],
-    errores: ["Forzar el descenso", "Perder la posición de la cadera"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-123",
@@ -2762,10 +1781,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: ["Parate sobre una pierna y subí la rodilla hacia el pecho", "Abrazala unos segundos", "Bajá y alterná"],
-    errores: ["Perder el equilibrio", "Redondear la espalda"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-124",
@@ -2780,14 +1795,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Parate sobre una pierna y agarrá la otra por el tobillo y la rodilla",
-      "Llevala hacia el pecho sin inclinar el torso",
-      "Bajá y alterná",
-    ],
-    errores: ["Inclinar el torso hacia adelante", "Forzar la rodilla"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-125",
@@ -2802,14 +1809,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Da una estocada larga y subí los brazos por encima de la cabeza",
-      "Llevá la cadera adelante",
-      "Volvé y cambiá de pierna",
-    ],
-    errores: ["Arquear la zona lumbar", "Forzar el estiramiento"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-126",
@@ -2824,14 +1823,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Arrodillate frente a una pared con la espinilla apoyada contra ella",
-      "Apretá el glúteo, meté la cola y subí el torso hasta sentirlo adelante del muslo",
-      "Mantené respirando",
-    ],
-    errores: ["Forzar la rodilla", "Arquear la zona lumbar"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-127",
@@ -2846,14 +1837,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Parate con las piernas abiertas y las rodillas apenas flexionadas",
-      "Bajá la cadera hacia un lado con el torso erguido",
-      "Volvé al centro y alterná",
-    ],
-    errores: ["Cerrar la rodilla hacia adentro", "Forzar la profundidad"],
-    cuandoParar:
-      "Sentir una tensión suave en cadera es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-128",
@@ -2868,14 +1851,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en cuatro puntos con las rodillas abiertas",
-      "Llevá la cadera hacia atrás y rotá una pierna hacia afuera",
-      "Volvé y alterná",
-    ],
-    errores: ["Forzar la apertura", "Redondear la espalda"],
-    cuandoParar:
-      "Sentir una tensión suave en aductores es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-129",
@@ -2890,14 +1865,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate con las piernas abiertas en V y la espalda larga",
-      "Inclinate hacia adelante con las manos al frente",
-      "Volvé al centro",
-    ],
-    errores: ["Redondear la espalda", "Forzar el estiramiento"],
-    cuandoParar:
-      "Sentir una tensión suave en aductores es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-130",
@@ -2912,10 +1879,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: ["Parate con las piernas abiertas en V", "Inclinate hacia adelante con la espalda larga", "Volvé al centro"],
-    errores: ["Redondear la espalda", "Doblar las rodillas de más"],
-    cuandoParar:
-      "Sentir una tensión suave en aductores es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-131",
@@ -2930,14 +1893,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en cuatro puntos y estirá una pierna hacia el costado",
-      "Llevá la cadera hacia atrás con control",
-      "Volvé y alterná",
-    ],
-    errores: ["Forzar el estiramiento", "Rotar el torso"],
-    cuandoParar:
-      "Sentir una tensión suave en aductores es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-132",
@@ -2952,14 +1907,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en cuatro puntos con una pierna estirada al costado",
-      "Pasá un brazo por debajo del torso",
-      "Volvé y alterná",
-    ],
-    errores: ["Forzar el giro", "Perder el apoyo de la rodilla"],
-    cuandoParar:
-      "Sentir una tensión suave en aductores es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-133",
@@ -2974,14 +1921,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Parate con las piernas bien abiertas y sostenete de algo firme",
-      "Bajá hacia un lado flexionando una rodilla",
-      "Volvé al centro y alterná",
-    ],
-    errores: ["Despegar el talón de la pierna que baja", "Forzar la profundidad"],
-    cuandoParar:
-      "Sentir una tensión suave en aductores es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-134",
@@ -2996,14 +1935,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Parate derecho y subí una pierna estirada al frente",
-      "Tocá la punta del pie con la mano contraria si podés",
-      "Bajá y alterná",
-    ],
-    errores: ["Doblar la rodilla de más", "Perder el equilibrio"],
-    cuandoParar:
-      "Sentir una tensión suave en isquiotibiales es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-135",
@@ -3018,14 +1949,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá las manos en la pared a la altura de la cadera",
-      "Llevá la cadera hacia atrás con la espalda larga",
-      "Volvé a la posición inicial",
-    ],
-    errores: ["Redondear la espalda", "Doblar demasiado las rodillas"],
-    cuandoParar:
-      "Sentir una tensión suave en isquiotibiales es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-136",
@@ -3040,14 +1963,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Arrodillate frente a un banco con las manos juntas y los codos apoyados",
-      "Llevá el pecho hacia el piso",
-      "Mantené respirando",
-    ],
-    errores: ["Arquear la zona lumbar", "Forzar el hombro"],
-    cuandoParar:
-      "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-137",
@@ -3062,14 +1977,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Arrodillate frente a un cajón con los codos apoyados y las manos juntas",
-      "Bajá el pecho hacia el piso, con los codos doblados y las manos hacia la nuca",
-      "Mantené respirando",
-    ],
-    errores: ["Arquear la zona lumbar", "Forzar el hombro"],
-    cuandoParar:
-      "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-138",
@@ -3084,14 +1991,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá las manos en la pared y caminá hacia atrás",
-      "Llevá el pecho hacia el piso con los brazos estirados",
-      "Mantené respirando",
-    ],
-    errores: ["Arquear la zona lumbar", "Forzar el hombro"],
-    cuandoParar:
-      "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-139",
@@ -3106,14 +2005,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá una mano en la pared con el brazo estirado",
-      "Girá el torso hacia el lado contrario",
-      "Mantené respirando",
-    ],
-    errores: ["Forzar el hombro", "Arquear la zona lumbar"],
-    cuandoParar:
-      "Sentir una tensión suave en hombros es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-140",
@@ -3130,14 +2021,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-083", "EJ-084"],
     },
-    pasos: [
-      "Acostate boca abajo con las manos bajo los hombros",
-      "Subí el pecho con suavidad sin forzar",
-      "Bajá con control",
-    ],
-    errores: ["Forzar la zona lumbar", "Levantar los hombros hacia las orejas"],
-    cuandoParar:
-      "Sentir una tensión suave en columna torácica es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-141",
@@ -3154,14 +2037,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-083", "EJ-084"],
     },
-    pasos: [
-      "Sentate con las piernas abiertas y un brazo al costado",
-      "Dibujá un arco con el brazo por encima de la cabeza",
-      "Volvé y alterná",
-    ],
-    errores: ["Forzar la zona lumbar", "Mover muy rápido"],
-    cuandoParar:
-      "Sentir una tensión suave en columna torácica es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-142",
@@ -3178,14 +2053,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-083", "EJ-084"],
     },
-    pasos: [
-      "Acostate boca arriba con las rodillas flexionadas y subí la cadera",
-      "Llevá un brazo hacia el costado contrario",
-      "Volvé y alterná",
-    ],
-    errores: ["Forzar la zona lumbar", "Perder el apoyo de la cadera"],
-    cuandoParar:
-      "Sentir una tensión suave en columna torácica es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-143",
@@ -3200,14 +2067,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en la pared con las manos y los pies un paso atrás",
-      "Subí un talón mientras el otro baja",
-      "Alterná con control",
-    ],
-    errores: ["Hacerlo muy rápido", "Despegar los talones del piso"],
-    cuandoParar:
-      "Sentir una tensión suave en tobillos es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-144",
@@ -3222,14 +2081,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Parate en el borde de un escalón con los talones en el aire",
-      "Bajá un talón lento mientras el otro sube",
-      "Alterná con control",
-    ],
-    errores: ["Perder el equilibrio", "Rebotar"],
-    cuandoParar:
-      "Sentir una tensión suave en tobillos es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-145",
@@ -3244,14 +2095,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en cuatro puntos con los dedos hacia adelante",
-      "Llevá el peso hacia atrás sin despegar las palmas",
-      "Volvé lento",
-    ],
-    errores: ["Forzar la muñeca", "Apoyar solo la punta de los dedos"],
-    cuandoParar:
-      "Sentir una tensión suave en muñecas es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-146",
@@ -3266,14 +2109,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate con la espalda larga y los hombros bajos",
-      "Inclinate despacio hacia un lado y rotá suave",
-      "Volvé al centro y alterná",
-    ],
-    errores: ["Hacer giros rápidos", "Forzar con las manos"],
-    cuandoParar:
-      "Sentir una tensión suave en cuello es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-147",
@@ -3288,14 +2123,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate con la espalda larga",
-      "Llevá despacio la oreja hacia el hombro y bajá el hombro contrario",
-      "Mantené respirando",
-    ],
-    errores: ["Tirar de la cabeza con la mano", "Subir el hombro"],
-    cuandoParar:
-      "Sentir una tensión suave en cuello es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-148",
@@ -3310,14 +2137,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate derecho y girá la cabeza hacia un lado mirando al piso",
-      "Llevá la nariz hacia la axila suavemente",
-      "Mantené respirando",
-    ],
-    errores: ["Tirar de la cabeza con la mano", "Subir el hombro"],
-    cuandoParar:
-      "Sentir una tensión suave en cuello es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-149",
@@ -3332,14 +2151,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en cuatro puntos con las manos bajo los hombros",
-      "Girá las muñecas y movelas en círculos",
-      "Cambiá de sentido",
-    ],
-    errores: ["Forzar el apoyo", "Hacerlo muy rápido"],
-    cuandoParar:
-      "Sentir una tensión suave en muñecas es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-150",
@@ -3354,14 +2165,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Estirá un brazo al frente con la palma hacia arriba",
-      "Con la otra mano, llevá los dedos suavemente hacia abajo",
-      "Repetí con la palma hacia abajo",
-    ],
-    errores: ["Tirar con fuerza", "Doblar el codo"],
-    cuandoParar:
-      "Sentir una tensión suave en muñecas es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-151",
@@ -3376,14 +2179,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sentate o parate con la mirada al frente",
-      "Deslizá la cabeza hacia atrás en línea recta, sin bajar la mirada",
-      "Sostené unos 5 segundos sin apretar y volvé",
-    ],
-    errores: ["Inclinar la cabeza hacia abajo", "Tirar con el cuello"],
-    cuandoParar:
-      "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-152",
@@ -3398,14 +2193,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Con los pies un paso adelante y las rodillas flojas, apoyá espalda, cabeza y brazos en la pared con los codos a 90°",
-      "Subí y bajá los brazos por la pared",
-      "Mantené el contacto",
-    ],
-    errores: ["Despegar la espalda baja", "Encoger los hombros"],
-    cuandoParar:
-      "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-153",
@@ -3420,14 +2207,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate boca abajo con los brazos a los costados",
-      "Subí un brazo y la pierna contraria unos centímetros",
-      "Bajá y alterná",
-    ],
-    errores: ["Levantar mucho el torso", "Hacerlo muy rápido"],
-    cuandoParar:
-      "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-154",
@@ -3442,14 +2221,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate boca abajo con los brazos adelante",
-      "Levantá los brazos en forma de Y, luego T, luego W",
-      "Bajá con control",
-    ],
-    errores: ["Levantar mucho el torso", "Encoger los hombros"],
-    cuandoParar:
-      "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-155",
@@ -3464,10 +2235,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: ["Sostené la banda con los brazos al frente", "Abrí los brazos juntando los omóplatos", "Volvé lento"],
-    errores: ["Encoger los hombros", "Arquear la zona lumbar"],
-    cuandoParar:
-      "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-156",
@@ -3482,14 +2249,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate boca arriba con las rodillas flexionadas",
-      "Aplastá la espalda baja contra el piso inclinando la pelvis",
-      "Volvé a la posición inicial",
-    ],
-    errores: ["Levantar los glúteos", "Contener la respiración"],
-    cuandoParar:
-      "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-157",
@@ -3504,14 +2263,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Acostate boca arriba con las piernas apoyadas sobre una silla a 90°",
-      "Inhalá por la nariz inflando las costillas",
-      "Exhalá largo por la boca hasta sentir que las costillas bajan",
-    ],
-    errores: ["Elevar los hombros al inhalar", "Hacerlo muy rápido"],
-    cuandoParar:
-      "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-158",
@@ -3526,14 +2277,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Sostené una banda con los brazos estirados al frente",
-      "Separá los brazos hacia los costados",
-      "Volvé lento",
-    ],
-    errores: ["Encoger los hombros", "Soltar la banda de golpe"],
-    cuandoParar:
-      "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-159",
@@ -3548,10 +2291,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: ["Apoyá los antebrazos en la pared", "Deslizá los brazos hacia arriba empujando la pared", "Bajá lento"],
-    errores: ["Arquear la zona lumbar", "Encoger los hombros"],
-    cuandoParar:
-      "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-160",
@@ -3566,14 +2305,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyate en cuatro puntos con los brazos estirados",
-      "Separá los omóplatos empujando el piso",
-      "Volvé lento",
-    ],
-    errores: ["Doblar los codos", "Hundir el pecho"],
-    cuandoParar:
-      "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-161",
@@ -3588,10 +2319,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: ["Acostate boca abajo con las piernas estiradas", "Subí una pierna unos centímetros", "Bajá y alterná"],
-    errores: ["Levantar mucho la pierna", "Arquear la zona lumbar"],
-    cuandoParar:
-      "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-162",
@@ -3606,14 +2333,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Apoyá la espalda en la pared con los pies un paso adelante",
-      "Apoyá la espalda baja, bajá las costillas y respirá lento por la nariz",
-      "Soltá y repetí",
-    ],
-    errores: ["Arquear la zona lumbar", "Contener la respiración"],
-    cuandoParar:
-      "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   // Ejercicios de fuerza nuevos (D117, TASK-F2-11).
   {
@@ -3631,15 +2350,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     alternativas: {
       tobillo: ["EJ-013", "EJ-006", "EJ-018", "EJ-019", "EJ-063", "EJ-005", "EJ-008", "EJ-010"],
     },
-    pasos: [
-      "Apoyá la punta de un pie en el borde del escalón y una mano en la pared para el equilibrio",
-      "Dejá la rodilla casi estirada y la otra pierna en el aire",
-      "Bajá el talón despacio por debajo del escalón",
-      "Subí lo más alto que puedas y hacé una pausa arriba",
-    ],
-    errores: ["Rebotar abajo", "Doblar la rodilla para empujar", "Cargar el peso en la mano"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-164",
@@ -3654,15 +2364,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Pisá la banda con los dos pies, separados al ancho de la cadera",
-      "Llevá las manos a la altura de los hombros",
-      "Con el abdomen y los glúteos firmes, empujá hacia arriba hasta estirar los brazos",
-      "Bajá lento hasta los hombros",
-    ],
-    errores: ["Arquear la zona lumbar", "Encoger los hombros hacia las orejas", "Soltar la bajada"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-165",
@@ -3681,20 +2382,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
       codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
       muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
     },
-    pasos: [
-      "Desde la posición de flexión, caminá con los pies hacia las manos",
-      "Subí la cadera hasta formar una V invertida",
-      "Doblá los codos, a unos 45° del cuerpo",
-      "Bajá la cabeza hacia un punto delante de las manos, sin apoyarla",
-      "Empujá hasta estirar los brazos",
-    ],
-    errores: [
-      "Abrir los codos hacia los costados",
-      "Bajar la cadera y convertirlo en una flexión común",
-      "Apoyar la cabeza en el piso o cargar peso en ella",
-    ],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-166",
@@ -3709,15 +2396,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: "reps",
     cargaMinima: 0,
     alternativas: {},
-    pasos: [
-      "Subí a la posición de arriba con un banco o un escalón firme, con el mentón sobre la barra",
-      "Bajá en 3 a 5 segundos hasta estirar los brazos",
-      "Mantené los hombros activos durante toda la bajada",
-      "Apoyá los pies y volvé a subir sin tirar",
-    ],
-    errores: ["Soltarse de golpe abajo", "Bajar en menos de 3 segundos", "Balancearse"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   {
     id: "EJ-167",
@@ -3732,15 +2410,6 @@ export const BIBLIOTECA: readonly Ejercicio[] = [
     paso: 200,
     cargaMinima: 200,
     alternativas: {},
-    pasos: [
-      "Agarrá una mancuerna con una sola mano, al costado del cuerpo",
-      "Caminá con pasos cortos y el torso derecho",
-      "No te inclines hacia el lado del peso ni hacia el otro",
-      "A la vuelta, cambiá de mano",
-    ],
-    errores: ["Inclinarse hacia el peso", "Encoger el hombro", "Alejar la mancuerna del cuerpo"],
-    cuandoParar:
-      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
 ];
 
@@ -3811,7 +2480,10 @@ export function controlarBiblioteca(
   return problemas;
 }
 
-export function ejercicioPorId(id: string, biblioteca: readonly Ejercicio[] = BIBLIOTECA): Ejercicio | undefined {
+export function ejercicioPorId(
+  id: string,
+  biblioteca: readonly EjercicioBase[] = BIBLIOTECA,
+): EjercicioBase | undefined {
   return biblioteca.find((e) => e.id === id);
 }
 
@@ -3822,7 +2494,7 @@ export function ejercicioPorId(id: string, biblioteca: readonly Ejercicio[] = BI
 export function nombreDe(
   id: string,
   propios: readonly Pick<EjercicioPropio, "id" | "nombre">[] = [],
-  biblioteca: readonly Pick<Ejercicio, "id" | "nombre">[] = BIBLIOTECA,
+  biblioteca: readonly Pick<EjercicioBase, "id" | "nombre">[] = BIBLIOTECA,
   retirados: Readonly<Record<string, string>> = RETIRADOS,
 ): string | undefined {
   return biblioteca.find((e) => e.id === id)?.nombre ?? retirados[id] ?? propios.find((e) => e.id === id)?.nombre;
