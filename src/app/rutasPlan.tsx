@@ -1,3 +1,4 @@
+// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F4-30 · REQ-F4-31 · TST-F4-102 · TST-F4-104 · TST-F4-106 · TASK-F4-22 · TASK-F4-23 · DES-F4-11 · TASK-D4-53 · DES-D4-36 · TASK-D1-05
 // Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
@@ -26,7 +27,7 @@ import {
   rechazarPropuesta,
 } from "../data/rutinas";
 import { ahoraEfectiva, leerRetestDescartado, leerTests } from "../data/tests";
-import { correspondeCierre } from "../domain/calentamiento";
+import { correspondeCierre, sumaRefuerzoPostura } from "../domain/calentamiento";
 import { diasPropuestos } from "../domain/dias";
 import { armarSemana } from "../domain/plan";
 import { aceptar as aplicarPropuesta, type PerfilRecomendaciones, type RutinaActual } from "../domain/recomendaciones";
@@ -116,6 +117,14 @@ export function useServiciosPlan(
         ahora: await ahoraEfectiva(db),
         // Aceptar o elegir es pedir que el plan pase a esta rutina, aunque ya exista (volver de T4a a T3a).
         activar: true,
+        // REQ-F4-36: aceptar una propuesta sobre la rutina propia vigente es otra versión de la misma rutina y conserva su
+        // respuesta al refuerzo de postura. Una plantilla no la guarda (sigue la regla anterior, REQ-F4-05).
+        ...(origen === "propia" &&
+        vigente?.rutina.origen === "propia" &&
+        rutina.id === vigente.rutina.id &&
+        vigente.version.refuerzoPostura !== undefined
+          ? { refuerzoPostura: vigente.version.refuerzoPostura }
+          : {}),
       });
     };
     return {
@@ -365,6 +374,7 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
   if (
     perfil === null ||
     d.vigente === undefined ||
+    d.tests === undefined ||
     d.confirmaciones === undefined ||
     d.bloqueados === undefined ||
     d.propios === undefined ||
@@ -388,6 +398,8 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
     );
   // Una rutina nueva o la activa queda como plan activo; otra rutina editada se guarda sin cambiar el plan (REQ-F4-23).
   const activaAlGuardar = existente === undefined || existente.activa;
+  // REQ-F4-36: la respuesta guardada en la última versión; en una rutina nueva o sin respuesta, la regla anterior.
+  const refuerzoInicial = sumaRefuerzoPostura(existente?.version.refuerzoPostura, perfil, d.tests);
   return (
     <Suspense fallback={null}>
       <RutinaPropia
@@ -397,10 +409,11 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
         confirmaciones={d.confirmaciones}
         propios={d.propios}
         activaAlGuardar={activaAlGuardar}
+        refuerzoInicial={refuerzoInicial}
         {...(existente === undefined
           ? {}
           : { inicial: { nombre: existente.rutina.nombre, dias: existente.version.dias } })}
-        alGuardar={async ({ nombre, dias }) => {
+        alGuardar={async ({ nombre, dias, refuerzoPostura }) => {
           // Si la cantidad de días no cambió, la activa conserva sus días de la semana; si no, los propuestos (REQ-F4-10).
           const mismos =
             existente?.activa === true && vigente !== null && vigente.plan.diasSemana.length === dias.length;
@@ -415,6 +428,8 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
               ahora: await ahoraEfectiva(base.db),
               // Abierta con `?id=`: si otra pestaña la eliminó, no se recrea ni se vuelve el plan activo.
               editaExistente: existente !== undefined,
+              // La respuesta que se veía, también si no se tocó (REQ-F4-36).
+              refuerzoPostura,
             });
           } catch (error) {
             if (error instanceof Error && error.message.includes("ARGFIT-F4-RUTINA-ELIMINADA")) setEliminada(true);

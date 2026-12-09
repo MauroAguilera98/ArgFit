@@ -1077,7 +1077,7 @@ describe("calentamiento y vuelta a la calma de hoy según los ejercicios del dí
       verPlan(d);
       const { cal, calma } = esperado(d);
       expect(listaDe(/^Calentamiento/)).toEqual(cal);
-      expect(listaDe(/^Vuelta a la calma/)).toEqual(calma);
+      expect(listaDe(/^Estiramientos/)).toEqual(calma);
       expect(cal).toHaveLength(4);
       vistos.push(cal);
       cleanup();
@@ -1092,7 +1092,7 @@ describe("calentamiento y vuelta a la calma de hoy según los ejercicios del dí
     });
     verPlan(d);
     expect(listaDe(/^Calentamiento/)).toEqual(esperado(d).cal);
-    expect(listaDe(/^Vuelta a la calma/)).toEqual(esperado(d).calma);
+    expect(listaDe(/^Estiramientos/)).toEqual(esperado(d).calma);
   });
 
   it("TST-F4-009 sin test: con ejercicios que aportan zonas avisa que sale de los de hoy; solo de core, el aviso general", () => {

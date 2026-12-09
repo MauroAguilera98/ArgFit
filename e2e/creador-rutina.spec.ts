@@ -1,3 +1,4 @@
+// REQ-F4-36 · TST-F4-135 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TASK-F4-26 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-124 · TST-F4-125 · TASK-F4-27
 // REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TASK-F4-17 · TST-F4-129 · TST-F4-130 · TST-F4-131 · TASK-F4-28
 import { expect, test } from "@playwright/test";
@@ -519,4 +520,42 @@ test("TST-F4-131 con una ventana muy baja, el menú no pasa de las barras y 'Eli
   await page.getByRole("menuitem", { name: "Eliminar" }).scrollIntoViewIfNeeded();
   await page.getByRole("menuitem", { name: "Eliminar" }).click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
+});
+
+test("TST-F4-135 sin trabajo sentado, crear una rutina con 'Sí, sumarlo' suma el refuerzo de postura al plan", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  // La plantilla del cuestionario sigue la regla anterior: sin trabajo sentado ni test de postura, sin refuerzo.
+  const hoy = page.getByRole("region", { name: /Sesión de hoy/ });
+  await expect(hoy.getByRole("heading", { name: /^Refuerzo de postura/ })).toHaveCount(0);
+  await page.getByRole("link", { name: "Mis rutinas" }).click();
+  await page.getByRole("link", { name: "Crear mi primera rutina" }).click();
+
+  const pregunta = page.getByRole("group", { name: "¿Querés sumar un refuerzo de postura?" });
+  // Arranca con la regla anterior: "No".
+  await expect(pregunta.getByRole("button", { name: "No" })).toHaveAttribute("aria-pressed", "true");
+  await pregunta.getByRole("button", { name: "Sí, sumarlo" }).click();
+  await expect(pregunta.getByRole("button", { name: "Sí, sumarlo" })).toHaveAttribute("aria-pressed", "true");
+  // Los dos botones, uno al lado del otro y del mismo ancho, sin desbordar los 360 px.
+  const [si, no] = await Promise.all([
+    pregunta.getByRole("button", { name: "Sí, sumarlo" }).boundingBox(),
+    pregunta.getByRole("button", { name: "No" }).boundingBox(),
+  ]);
+  expect(Math.abs((si?.y ?? 0) - (no?.y ?? 1))).toBeLessThanOrEqual(1);
+  expect(Math.abs((si?.width ?? 0) - (no?.width ?? 1))).toBeLessThanOrEqual(1);
+  const ancho = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(ancho[0]).toBeLessThanOrEqual(ancho[1] ?? 0);
+
+  // "Armar al azar" (3 días: lunes, miércoles y viernes; HOY es miércoles) no cambia la respuesta.
+  await page.getByRole("button", { name: "Armar al azar" }).click();
+  await expect(pregunta.getByRole("button", { name: "Sí, sumarlo" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Guardar rutina" }).click();
+  await expect(page.getByRole("heading", { name: "Rutina guardada" })).toBeVisible();
+  const versiones = await leerFilas(page, "versionesRutina");
+  expect(versiones.some((v) => v.refuerzoPostura === true)).toBe(true);
+
+  await page.getByRole("link", { name: "Ir a mi plan" }).click();
+  await expect(hoy.getByRole("heading", { name: /^Refuerzo de postura/ })).toBeVisible();
+  await expect(hoy.getByRole("list", { name: "Incluye" })).toContainText("Postura");
 });

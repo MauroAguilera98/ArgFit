@@ -27,7 +27,7 @@ export type CumpleMision = "sola" | "toque";
 export const CATALOGO_MISIONES: Readonly<Record<IdMision, { texto: string; cumple: CumpleMision }>> = {
   M01: { texto: "Completá la sesión de hoy", cumple: "sola" },
   M02: { texto: "Hacé el calentamiento con movilidad de {zona}", cumple: "sola" },
-  M03: { texto: "Terminá con el cierre de postura", cumple: "sola" },
+  M03: { texto: "Terminá con el refuerzo de postura", cumple: "sola" },
   M04: { texto: "Anotá el RIR de todas tus series", cumple: "sola" },
   M10: { texto: "Caminá 20 minutos", cumple: "toque" },
   M11: { texto: "Hacé tu sesión de movilidad de hoy", cumple: "sola" },

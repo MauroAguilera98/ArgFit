@@ -696,8 +696,8 @@ describe("misiones escondidas y XP por bloque, por el camino real (REQ-F8-11, DE
       ejercicios: [PRESS],
       bloques: [
         { titulo: "Calentamiento", pasos: CLAVES.cal.map(paso) },
-        { titulo: "Vuelta a la calma", pasos: CLAVES.calma.map(paso) },
-        { titulo: "Cierre de postura", pasos: CLAVES.cierre.map(paso) },
+        { titulo: "Estiramientos", pasos: CLAVES.calma.map(paso) },
+        { titulo: "Refuerzo de postura", pasos: CLAVES.cierre.map(paso) },
       ],
       alDeclarar: async () => undefined,
     });

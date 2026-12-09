@@ -242,8 +242,8 @@ describe("misiones escondidas y bloques (REQ-F8-11, DES-F8-03)", () => {
     expect(bloquesCumplidos(MARTES, h)).toEqual(["B-CAL", "B-CIERRE", "B-CALMA"]);
     expect(BLOQUES.map((b) => b.nombre)).toEqual([
       "Calentamiento completo",
-      "Cierre de postura completo",
-      "Vuelta a la calma completa",
+      "Refuerzo de postura completo",
+      "Estiramientos completos",
     ]);
   });
 

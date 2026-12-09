@@ -521,7 +521,7 @@ describe("XP por bloque completo (REQ-F8-11, PAR-80, DES-F8-03)", () => {
     const calma = r.eventos.find((e) => e.id === `${DIA}:B-CALMA`);
     expect(calma).toMatchObject({ xp: 0, motivo: "tope-diario" });
     const texto = r.explicacion.join("\n");
-    expect(texto).toContain("Vuelta a la calma completa");
+    expect(texto).toContain("Estiramientos completos");
     expect(texto).not.toContain("B-CALMA");
   });
 
