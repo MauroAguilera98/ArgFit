@@ -1,8 +1,8 @@
-// REQ-F6-04 · REQ-F6-05 · TST-F6-010 · TST-F6-011 · TST-F6-012 · TST-F6-013 · TST-F6-014 · TST-F6-045 · TST-F6-046 · TST-F6-015 · TASK-D3-05
+// REQ-F6-04 · REQ-F6-05 · TST-F6-010 · TST-F6-011 · TST-F6-012 · TST-F6-013 · TST-F6-014 · TST-F6-045 · TST-F6-046 · TST-F6-015 · TASK-D3-05 · TASK-D1-06
 // Dolor, bloqueos y desbloqueos (DES-D3-04). Funciones puras. El freno por patrón (sin subidas en las 2 sesiones
 // siguientes) vive en `bajadas.ts` / `sugerirCarga.ts` y se reutiliza: acá solo se decide qué pasa con el ejercicio.
 import { alternativaPara, type PerfilDisponible } from "../disponible";
-import type { Bloqueo, Confirmacion, Desbloqueo, Ejercicio, Serie, Sesion } from "../tipos";
+import type { Bloqueo, Confirmacion, Desbloqueo, EjercicioBase, Serie, Sesion } from "../tipos";
 import { ordenarSeries, ordenarSesiones } from "../tipos";
 import { dolorValido } from "../validacion";
 import { hayCorteDolor } from "./bajadas";
@@ -36,7 +36,7 @@ export type EntornoDolor = {
   /** Ids de ejercicios bloqueados. */
   bloqueados: readonly string[];
   /** Biblioteca más los ejercicios propios, ya como fichas. */
-  ejercicios: readonly Ejercicio[];
+  ejercicios: readonly EjercicioBase[];
 };
 
 export type ReaccionDolor = {
@@ -47,7 +47,7 @@ export type ReaccionDolor = {
   /** Falta saber la zona del dolor: se pregunta con 1 toque. */
   pedirZona: boolean;
   /** Alternativa que no carga las zonas declaradas ni la del dolor, disponible y no bloqueada. */
-  alternativa: Ejercicio | null;
+  alternativa: EjercicioBase | null;
   /** Se cortó pero no queda ninguna alternativa: se dice y la sesión sigue con el próximo ejercicio. */
   sinAlternativa: boolean;
   sugerirProfesional: boolean;

@@ -1,10 +1,10 @@
-// REQ-F9-12 · TST-F9-032 · TST-F9-033 · TASK-F9-07
+// REQ-F9-12 · TST-F9-032 · TST-F9-033 · TASK-F9-07 · TASK-D1-06
 // Arma el archivo de fundamentos que se descarga desde "Sobre la app" (D111): una página HTML sola, sin scripts ni
 // pedidos de red, con el porqué de cada decisión, las buenas prácticas, para qué está cada ejercicio y las fuentes.
 // Se arma en el dispositivo con los datos de la app, así nunca queda atrás de la biblioteca.
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import { BUENAS_PRACTICAS, DECISIONES, FUENTES, LIMITES, POR_QUE_PATRON } from "../../catalogo/fundamentos";
-import type { Ejercicio } from "../../domain/tipos";
+import type { Ejercicio, EjercicioBase } from "../../domain/tipos";
 
 export const NOMBRE_ARCHIVO_FUNDAMENTOS = "argfit-fundamentos.html";
 
@@ -25,7 +25,7 @@ const TITULO_TIPO: Readonly<Record<Ejercicio["tipo"], string>> = {
 };
 
 /** Una línea por ejercicio: qué trabaja, con qué, para qué nivel y qué zona pide cuidado. */
-function lineaEjercicio(e: Ejercicio): string {
+function lineaEjercicio(e: EjercicioBase): string {
   const partes = [`trabaja ${e.musculos.join(", ")}`, `equipo: ${e.equipo}`, `nivel ${e.nivel}`];
   if (e.cargaAltaPara.length > 0) {
     partes.push(`pide cuidado si tenés sensible: ${e.cargaAltaPara.join(", ")} (la app lo evita o propone otro)`);
@@ -33,7 +33,7 @@ function lineaEjercicio(e: Ejercicio): string {
   return `<li><strong>${texto(e.nombre)}</strong>: ${texto(partes.join("; "))}.</li>`;
 }
 
-function seccionEjercicios(biblioteca: readonly Ejercicio[]): string {
+function seccionEjercicios(biblioteca: readonly EjercicioBase[]): string {
   const bloques: string[] = [];
   for (const tipo of ["fuerza", "movilidad", "postura"] as const) {
     const delTipo = biblioteca.filter((e) => e.tipo === tipo);
@@ -56,7 +56,7 @@ function seccionEjercicios(biblioteca: readonly Ejercicio[]): string {
 }
 
 /** El documento completo. Puro: misma biblioteca y versión, mismo texto. */
-export function armarFundamentos(version: string, biblioteca: readonly Ejercicio[] = BIBLIOTECA): string {
+export function armarFundamentos(version: string, biblioteca: readonly EjercicioBase[] = BIBLIOTECA): string {
   const decisiones = DECISIONES.map(
     (d) =>
       `<h3>${texto(d.titulo)}</h3><p><strong>Qué hace la app.</strong> ${texto(d.que)}</p><p><strong>Por qué.</strong> ${texto(d.porQue)}</p>${

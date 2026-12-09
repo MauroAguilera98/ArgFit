@@ -1,4 +1,4 @@
-// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05 · TST-F5-068 · TASK-F5-14
+// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05 · TST-F5-068 · TASK-F5-14 · TASK-D1-06
 // El dolor en la serie (DES-F5-01): 1 toque abre la escala de 0 a 10, 1 toque elige, "punzante" es 1 más. Con 4 o más o
 // punzante el ejercicio se corta: la pantalla pregunta la zona y ofrece la alternativa, pero nunca un botón para seguir.
 // Colores del sistema (`Highlight`, `Canvas`…): garantizan contraste en claro y en oscuro sin tokens propios.
@@ -6,7 +6,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { ZONA_OTRA } from "../../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
-import type { Ejercicio } from "../../domain/tipos";
+import type { EjercicioBase } from "../../domain/tipos";
 import { RANGOS } from "../../domain/validacion";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { boton } from "../estilos";
@@ -89,7 +89,7 @@ export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false,
 
 export type ResultadoZona = {
   /** Alternativa filtrada también por la zona que se acaba de elegir, o `null` si no hay. */
-  alternativa: Ejercicio | null;
+  alternativa: EjercicioBase | null;
   /** La zona no estaba declarada en el perfil: se ofrece declararla (D38). */
   zonaNoDeclarada: boolean;
 };
@@ -101,8 +101,8 @@ type PropsCorte = {
   /** Lo que se hace cuando se elige la zona: guarda y devuelve la alternativa. */
   alElegirZona: (zona: string) => Promise<ResultadoZona>;
   /** Para una sesión retomada: busca la alternativa de una zona ya guardada. */
-  alBuscarAlternativa: () => Promise<Ejercicio | null>;
-  alUsarAlternativa: (e: Ejercicio) => Promise<void>;
+  alBuscarAlternativa: () => Promise<EjercicioBase | null>;
+  alUsarAlternativa: (e: EjercicioBase) => Promise<void>;
   alDeclarar: (zona: string) => Promise<void>;
   soloLectura: boolean;
   /** Nivel que eligió la persona: con él la alternativa de un nivel más alto lleva su marca (D76). Sin él, sin marca. */
@@ -112,7 +112,7 @@ type PropsCorte = {
 /** El ejercicio se cortó por dolor: zona (1 toque), alternativa o seguir con el próximo. Nunca un "seguir con este". */
 export function CorteDolor(p: PropsCorte) {
   const [zona, setZona] = useState<string | null>(p.zona);
-  const [alternativa, setAlternativa] = useState<Ejercicio | null | undefined>(undefined);
+  const [alternativa, setAlternativa] = useState<EjercicioBase | null | undefined>(undefined);
   const [noDeclarada, setNoDeclarada] = useState(false);
   const [declarada, setDeclarada] = useState(false);
   const [fallo, setFallo] = useState(false);

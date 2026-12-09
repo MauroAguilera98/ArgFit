@@ -1,0 +1,74 @@
+// REQ-F2-01 · REQ-F5-21 · TST-F2-001 · TST-F2-002 · TST-F5-055 · TASK-D1-06
+import { describe, expect, it } from "vitest";
+import type { Ejercicio, EjercicioBase } from "../domain/tipos";
+import { BIBLIOTECA } from "./biblioteca";
+import { BIBLIOTECA_COMPLETA } from "./bibliotecaCompleta";
+import { conTextos, TEXTOS_FICHA } from "./textosFicha";
+
+/**
+ * Congelado de los textos de la ficha (pasos, errores y cuándo parar): SHA-256 de `JSON.stringify(BIBLIOTECA_COMPLETA)`,
+ * con las claves de cada ejercicio en el orden del literal de antes de TASK-D1-06 (los campos base y al final `pasos`,
+ * `errores` y `cuandoParar`, que es el orden en que `conTextos` los suma). Se calculó sobre la biblioteca de antes de
+ * separar los textos. Si este test falla, cambió un texto de la ficha (incluido el de seguridad "Cuándo parar") o un
+ * campo del catálogo: revisalo a propósito y, solo si el cambio es el buscado, reemplazá la constante por el valor que
+ * muestra el `expect` fallido (es el SHA-256 nuevo).
+ */
+const HASH_CATALOGO = "46795f0f05f9585ec85965f0a836b1196daf18c7de0460c06c8630cb7a70b347";
+
+/** SHA-256 en hexadecimal con Web Crypto (el proyecto no tiene los tipos de Node para `node:crypto`). */
+async function sha256(texto: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function completo(i: number): Ejercicio {
+  const e = BIBLIOTECA_COMPLETA[i];
+  if (e === undefined) throw new Error(`falta el ejercicio ${i}`);
+  return e;
+}
+
+function base(i: number): EjercicioBase {
+  const e = BIBLIOTECA[i];
+  if (e === undefined) throw new Error(`falta el ejercicio ${i}`);
+  return e;
+}
+
+describe("textos de la ficha en un módulo aparte (DES-D1-06)", () => {
+  it("TST-F2-001 hay textos para cada ejercicio de la biblioteca: mismos ids, en el mismo orden, ni falta ni sobra", () => {
+    expect(Object.keys(TEXTOS_FICHA)).toEqual(BIBLIOTECA.map((e) => e.id));
+  });
+
+  it("TST-F2-001 la biblioteca del arranque no trae pasos, errores ni cuándo parar", () => {
+    for (const e of BIBLIOTECA) {
+      for (const campo of ["pasos", "errores", "cuandoParar"]) expect(Object.hasOwn(e, campo)).toBe(false);
+    }
+  });
+
+  it("TST-F2-001 conTextos devuelve tal cual un ejercicio que ya trae sus textos", () => {
+    const e = completo(0);
+    const propio: Ejercicio = { ...e, id: "P-1", pasos: [], errores: [], cuandoParar: "Pará si duele 4 o punzante." };
+    expect(conTextos(e)).toBe(e);
+    expect(conTextos(propio)).toBe(propio);
+  });
+
+  it("TST-F2-001 conTextos suma los textos del catálogo a un ejercicio base", () => {
+    const b = base(3);
+    const textos = TEXTOS_FICHA[b.id];
+    expect(textos).toBeDefined();
+    const e = conTextos(b);
+    expect(e.pasos).toEqual(textos?.pasos);
+    expect(e.errores).toEqual(textos?.errores);
+    expect(e.cuandoParar).toBe(textos?.cuandoParar);
+    expect(e.nombre).toBe(b.nombre);
+  });
+
+  it("TST-F2-002 conTextos no arma una ficha sin 'Cuándo parar': con un id sin textos tira un error", () => {
+    const sinTextos: EjercicioBase = { ...base(0), id: "EJ-999" };
+    expect(() => conTextos(sinTextos)).toThrow(/ARGFIT-F2-TEXTOS/);
+  });
+
+  it("TST-F5-055 los textos de la ficha y de la referencia son los mismos de antes, letra por letra (hash congelado)", async () => {
+    expect(BIBLIOTECA_COMPLETA).toHaveLength(BIBLIOTECA.length);
+    expect(await sha256(JSON.stringify(BIBLIOTECA_COMPLETA))).toBe(HASH_CATALOGO);
+  });
+});

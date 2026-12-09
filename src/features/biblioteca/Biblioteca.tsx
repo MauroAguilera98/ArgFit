@@ -1,4 +1,4 @@
-// REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05
+// REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · TASK-D1-06
 // TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06 · REQ-F2-14 · TST-F2-035 · TASK-D4-27
 // Lista de la biblioteca con búsqueda, filtros y marca de carga alta para las zonas declaradas (DES-F2-02, DES-F2-03).
 import { lazy, Suspense, useId, useMemo, useState } from "react";
@@ -6,7 +6,7 @@ import { Link } from "wouter";
 import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { alternativaPara } from "../../domain/disponible";
 import { cargaAltaPara } from "../../domain/progresion/zonas";
-import type { Ejercicio, EjercicioPropio, Perfil } from "../../domain/tipos";
+import type { EjercicioBase, EjercicioPropio, Perfil } from "../../domain/tipos";
 import { IconoChevronAbajo } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { boton, campo, pantalla } from "../estilos";
@@ -27,7 +27,7 @@ type Props = {
   propios?: readonly EjercicioPropio[];
   /** Ids retirados: se ven en el historial, no acá (REQ-F2-09). */
   retirados?: readonly string[];
-  biblioteca?: readonly Ejercicio[];
+  biblioteca?: readonly EjercicioBase[];
 };
 
 const TIPOS_VISIBLES = [

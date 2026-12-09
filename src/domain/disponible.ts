@@ -1,9 +1,9 @@
-// REQ-F2-02 · REQ-F2-03 · REQ-F6-04 · TST-F2-003 · TST-F2-004 · TST-F2-005 · TST-F2-006 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · REQ-F1-17 · TST-F1-061 · TASK-F1-08
+// REQ-F2-02 · REQ-F2-03 · REQ-F6-04 · TST-F2-003 · TST-F2-004 · TST-F2-005 · TST-F2-006 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · REQ-F1-17 · TST-F1-061 · TASK-F1-08 · TASK-D1-06
 // `disponible` y `alternativaPara` (DES-F2-02). Funciones puras: el mismo filtro lo usan el armador, las alternativas y
 // las recomendaciones.
 import { ALTERNATIVAS_PAR43, BIBLIOTECA } from "../catalogo/biblioteca";
 import { proponibles, zonasDe } from "./progresion/zonas";
-import type { Ejercicio, NivelEjercicio, Perfil } from "./tipos";
+import type { Ejercicio, EjercicioBase, NivelEjercicio, Perfil } from "./tipos";
 
 export type PerfilDisponible = Pick<Perfil, "lugar" | "equipo">;
 
@@ -64,8 +64,8 @@ export function alternativaPara(
   perfil: PerfilDisponible,
   bloqueados: readonly string[],
   zonaDolor?: string | null,
-  biblioteca: readonly Ejercicio[] = BIBLIOTECA,
-): Ejercicio | null {
+  biblioteca: readonly EjercicioBase[] = BIBLIOTECA,
+): EjercicioBase | null {
   // Una zona de dolor guardada antes de D113 ("codo y muñeca") cuenta para las dos zonas (REQ-F1-17, `zonasDe`).
   const delDolor = zonaDolor === undefined || zonaDolor === null ? [] : zonasDe(zonaDolor);
   const evitar = [...new Set([...zonas, ...delDolor])];

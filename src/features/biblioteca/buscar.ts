@@ -1,9 +1,9 @@
-// REQ-F4-22 · TST-F4-060 · TASK-F4-10
+// REQ-F4-22 · TST-F4-060 · TASK-F4-10 · TASK-D1-06
 // REQ-F2-04 · REQ-F2-07 · TST-F2-008 · TST-F2-009 · TASK-F2-02
 // Búsqueda por nombre sin mayúsculas ni tildes y filtros combinados con Y (DES-F2-03). Pura y en memoria.
 import { gruposDeEjercicio } from "../../domain/gruposMusculares";
 import { ZONA_NINGUNA } from "../../domain/puedeEntrenar";
-import type { Ejercicio, EjercicioPropio } from "../../domain/tipos";
+import type { Ejercicio, EjercicioBase, EjercicioPropio } from "../../domain/tipos";
 
 /** Minúsculas y sin tildes ni diacríticos: "Jalón" y "jalon" son lo mismo. */
 export function normalizar(texto: string): string {
@@ -28,11 +28,11 @@ export type FiltrosConGrupo = Filtros & {
   grupos?: readonly string[];
 };
 
-type Entrada = { ejercicio: Ejercicio; nombre: string; musculos: string[]; grupo: string | null };
+type Entrada = { ejercicio: EjercicioBase; nombre: string; musculos: string[]; grupo: string | null };
 export type Indice = readonly Entrada[];
 
 /** Se arma una vez al cargar la biblioteca. */
-export function crearIndice(lista: readonly Ejercicio[]): Indice {
+export function crearIndice(lista: readonly EjercicioBase[]): Indice {
   return lista.map((ejercicio) => ({
     ejercicio,
     nombre: normalizar(ejercicio.nombre),
@@ -43,7 +43,7 @@ export function crearIndice(lista: readonly Ejercicio[]): Indice {
   }));
 }
 
-export function buscar(indice: Indice, texto: string, filtros: FiltrosConGrupo = {}): Ejercicio[] {
+export function buscar(indice: Indice, texto: string, filtros: FiltrosConGrupo = {}): EjercicioBase[] {
   const q = normalizar(texto);
   const grupos = filtros.grupos ?? [];
   const musculo = filtros.musculo === undefined || filtros.musculo === "" ? null : normalizar(filtros.musculo);
@@ -63,8 +63,8 @@ export function buscar(indice: Indice, texto: string, filtros: FiltrosConGrupo =
 }
 
 /** Valores distintos de cada filtro, ordenados, para armar las listas. */
-export function opcionesDeFiltros(lista: readonly Ejercicio[]) {
-  const unicos = (f: (e: Ejercicio) => string[]) =>
+export function opcionesDeFiltros(lista: readonly EjercicioBase[]) {
+  const unicos = (f: (e: EjercicioBase) => string[]) =>
     [...new Set(lista.flatMap(f))].sort((a, b) => a.localeCompare(b, "es"));
   return {
     tipo: unicos((e) => [e.tipo]),

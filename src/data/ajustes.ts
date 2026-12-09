@@ -1,9 +1,16 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-016 · TASK-F2-03
+// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-016 · TASK-F2-03 · TASK-D1-06
 // Paso y carga mínima del equipo, y ejercicios propios (DES-F2-04). Toda escritura pasa por `escribir()`.
 // Las reglas de F6 solo usan `pasoDe` y `cargaMinimaDe` (vía `ejercicioCarga`); lo guardado vale más que la ficha.
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
 import { ZONA_NINGUNA } from "../domain/puedeEntrenar";
-import type { AjusteEjercicio, Centesimas, Ejercicio, EjercicioCarga, EjercicioPropio } from "../domain/tipos";
+import type {
+  AjusteEjercicio,
+  Centesimas,
+  Ejercicio,
+  EjercicioBase,
+  EjercicioCarga,
+  EjercicioPropio,
+} from "../domain/tipos";
 import { RANGOS } from "../domain/validacion";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
@@ -61,7 +68,7 @@ export function cargaMinimaDe(
  * [SUPUESTO] `estandar` (PAR-25) no está en la ficha de la biblioteca: queda en null y la primera vez usa la carga mínima.
  */
 export function ejercicioCarga(
-  ejercicio: Ejercicio,
+  ejercicio: EjercicioBase,
   ajuste?: Pick<AjusteEjercicio, "paso" | "cargaMinima"> | null,
   estandar: number | null = null,
 ): EjercicioCarga {

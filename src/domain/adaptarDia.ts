@@ -1,4 +1,4 @@
-// REQ-F6-10 · REQ-F6-04 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04
+// REQ-F6-10 · REQ-F6-04 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04 · TASK-D1-06
 // Chequeo del día y sesión adaptada (DES-D3-04, PAR-46). Función pura: con 4 o más en una zona, la sesión deja afuera los
 // ejercicios de carga alta para esa zona (los cambia por su alternativa o, si no hay, salen) y suma movilidad suave filtrada
 // por todas las zonas declaradas; con 7 o más propone descansar. La sesión adaptada da la XP normal.
@@ -7,7 +7,7 @@ import { armarSesionMovilidad, type PasoMovilidad } from "./calentamiento";
 import { alternativaPara } from "./disponible";
 import type { PerfilPlan } from "./plan";
 import { type DolorZona, zonasDolorVigentes } from "./progresion/zonas";
-import type { Ejercicio, EjercicioDeRutina, TestFisico } from "./tipos";
+import type { Ejercicio, EjercicioBase, EjercicioDeRutina, TestFisico } from "./tipos";
 import { dolorValido } from "./validacion";
 
 /** Dolor de una zona desde el que la sesión se adapta (PAR-46). */
@@ -24,7 +24,7 @@ export type EntornoAdaptar = {
   /** Ids de ejercicios bloqueados por dolor. */
   bloqueados: readonly string[];
   /** Biblioteca más los ejercicios propios como fichas. */
-  biblioteca?: readonly Ejercicio[];
+  biblioteca?: readonly EjercicioBase[];
   /** Zonas no declaradas en las que dolió hace poco (D38): se evitan durante 14 días desde la serie. */
   zonasDolor?: readonly DolorZona[];
   /** Instante de hoy, para contar los 14 días. Sin él, todo dolor de `zonasDolor` cuenta como reciente (fail-closed). */

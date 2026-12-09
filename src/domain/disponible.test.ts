@@ -1,15 +1,15 @@
-// REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05
+// REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · TASK-D1-06
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
 import { alternativaPara, disponible, EN_MULTIUSO, marcaDeNivel, remoInvertidoSinBarra } from "./disponible";
 import { NIVELES } from "./puedeEntrenar";
-import type { Ejercicio, Perfil } from "./tipos";
+import type { EjercicioBase, Perfil } from "./tipos";
 
 type P = Pick<Perfil, "lugar" | "equipo">;
 const casaMancuernasBandas: P = { lugar: "casa", equipo: ["mancuernas", "bandas"] };
 const EQUIPO_CASA = new Set(["mancuernas", "bandas", "peso corporal"]);
 
-const ej = (id: string): Ejercicio => {
+const ej = (id: string): EjercicioBase => {
   const e = ejercicioPorId(id);
   if (e === undefined) throw new Error(`falta ${id}`);
   return e;

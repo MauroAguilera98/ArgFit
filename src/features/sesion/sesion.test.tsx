@@ -1,4 +1,4 @@
-// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -6,13 +6,14 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
+import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import { ejercicioCarga } from "../../data/ajustes";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
 import { asignarZonaDolor, guardarSerie, idDeSerie } from "../../data/series";
 import { empezarSesion } from "../../data/sesiones";
 import { adaptarDia } from "../../domain/adaptarDia";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
-import type { Ejercicio, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
+import type { Ejercicio, EjercicioBase, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
 import { cargaEscrita, PASO_VISTA, parsearCentesimas } from "../../domain/unidades";
 import css from "../../ui/tema.css?raw";
 import { ChequeoZonas } from "./ChequeoZonas";
@@ -34,7 +35,7 @@ const tocar = (el: Element) => {
   fireEvent.click(el);
 };
 
-const ficha = (ejercicio: Ejercicio = PRESS, posicion = 0, series = 3): FichaSesion => ({
+const ficha = (ejercicio: EjercicioBase = PRESS, posicion = 0, series = 3): FichaSesion => ({
   posicion,
   ejercicio,
   series,
@@ -546,6 +547,18 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       expect(screen.getByText("Cómo se hace")).toBeInTheDocument();
       expect(screen.getByText("Errores comunes")).toBeInTheDocument();
       expect(screen.getByText("Cuándo parar")).toBeInTheDocument();
+    });
+
+    it("TST-F5-055 la referencia de la sesión muestra los pasos, errores y cuándo parar del catálogo de textos, letra por letra", async () => {
+      const textos = TEXTOS_FICHA[PRESS.id];
+      if (textos === undefined) throw new Error(`faltan los textos de ${PRESS.id}`);
+      const sesion = await abrirSesion();
+      render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+      const referencia = screen.getByText("Cómo se hace").closest("details");
+      if (referencia === null) throw new Error("falta la referencia");
+      for (const p of textos.pasos) expect(within(referencia).getByText(p)).toBeInTheDocument();
+      for (const x of textos.errores) expect(within(referencia).getByText(x)).toBeInTheDocument();
+      expect(within(referencia).getByText(textos.cuandoParar)).toBeInTheDocument();
     });
 
     it("TST-F5-066 durante la rutina la explicación arranca plegada y se abre con un toque", async () => {

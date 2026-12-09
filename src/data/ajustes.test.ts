@@ -1,10 +1,10 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TASK-F2-03 · REQ-F1-17 · TASK-F1-08
+// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TASK-F2-03 · REQ-F1-17 · TASK-F1-08 · TASK-D1-06
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ejercicioPorId } from "../catalogo/biblioteca";
 import { sugerirCarga } from "../domain/progresion/sugerirCarga";
 import { diaLogico } from "../domain/tiempo";
-import type { ContextoCarga, Ejercicio, EjercicioPropio, Serie, Sesion } from "../domain/tipos";
+import type { ContextoCarga, EjercicioBase, EjercicioPropio, Serie, Sesion } from "../domain/tipos";
 import { cargaMinimaDe, ejercicioCarga, guardarAjuste, guardarPropio, leerAjuste, pasoDe } from "./ajustes";
 import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
 import { ErrorGeneracion } from "./escribir";
@@ -19,7 +19,7 @@ afterEach(async () => {
   await db.delete();
 });
 
-const ej = (id: string): Ejercicio => {
+const ej = (id: string): EjercicioBase => {
   const e = ejercicioPorId(id);
   if (e === undefined) throw new Error(`falta ${id}`);
   return e;

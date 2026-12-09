@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · TST-F4-071 · TASK-F4-12 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TST-F4-101 · TASK-F4-20
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · TST-F4-071 · TASK-F4-12 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TST-F4-101 · TASK-F4-20 · TASK-D1-06
 // El armador de plantillas (DES-F4-01, DES-F4-02). Funciones puras: arma por huecos con el filtro único de zonas y
 // bloqueos (`proponibles`) y el mismo `disponible` que la biblioteca. Aritmética entera (segundos).
 // [SUPUESTO] `armarSemana(tipo, perfil, bloqueos, opciones)` no recibe `zonasDebiles` como el borrador del diseño: las
@@ -17,7 +17,7 @@ import {
 } from "../catalogo/plantillas";
 import { disponible, remoInvertidoSinBarra } from "./disponible";
 import { proponibles } from "./progresion/zonas";
-import type { Ejercicio, EjercicioDeRutina, Perfil } from "./tipos";
+import type { EjercicioBase, EjercicioDeRutina, Perfil } from "./tipos";
 
 export type PerfilPlan = Pick<Perfil, "lugar" | "equipo" | "experiencia" | "minutosPorSesion" | "zonasSensibles"> &
   Partial<Pick<Perfil, "trabajoSentado" | "diasPorSemana">>;
@@ -45,7 +45,7 @@ const PORID = new Map(BIBLIOTECA.map((e) => [e.id, e]));
  * una zona declarada (PAR-43) y bloqueo por dolor (PAR-35).
  */
 export function proponible(
-  ejercicio: Ejercicio,
+  ejercicio: EjercicioBase,
   perfil: Pick<PerfilPlan, "lugar" | "equipo" | "experiencia" | "zonasSensibles">,
   bloqueados: readonly string[],
 ): boolean {
