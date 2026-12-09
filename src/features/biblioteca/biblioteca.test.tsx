@@ -1,4 +1,4 @@
-// REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · REQ-F1-17 · REQ-F1-18 · TST-F1-058 · TST-F1-062 · TST-F1-064 · TST-F1-065 · TASK-F1-08 · TASK-F1-09 · TASK-D1-06
+// REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · REQ-F1-17 · REQ-F1-18 · TST-F1-058 · TST-F1-062 · TST-F1-064 · TST-F1-065 · TASK-F1-08 · TASK-F1-09 · TASK-D1-06 · TST-F2-048 · TST-F2-049 · TASK-F2-15
 // REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -10,8 +10,9 @@ import { CONDICIONES } from "../../catalogo/condiciones";
 import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import type { Ejercicio, EjercicioPropio } from "../../domain/tipos";
 import { Biblioteca, filtrosActivos } from "./Biblioteca";
-import { buscar, crearIndice, normalizar, propioComoFicha } from "./buscar";
+import { ajustarFiltros, buscar, crearIndice, normalizar, opcionesDeFiltros, propioComoFicha } from "./buscar";
 import { Ficha } from "./Ficha";
+import { partesDeEjercicio } from "./partesDelCuerpo";
 
 afterEach(cleanup);
 
@@ -39,15 +40,16 @@ describe("buscar (DES-F2-03)", () => {
   });
 
   it("TST-F2-008 los filtros se combinan con Y y cada resultado cumple todos", () => {
-    const r = buscar(indice, "", { tipo: "fuerza", equipo: "mancuernas", patron: "empuje", musculo: "hombros" });
+    const r = buscar(indice, "", { tipo: "fuerza", equipo: "mancuernas", patron: "empuje", parte: "hombros" });
     expect(r.length).toBeGreaterThan(0);
     for (const e of r) {
       expect([e.tipo, e.equipo, e.patron]).toEqual(["fuerza", "mancuernas", "empuje"]);
       expect(e.musculos).toContain("hombros");
     }
-    const zona = buscar(indice, "", { zona: "cadera" });
-    expect(zona.length).toBeGreaterThan(0);
-    expect(zona.every((e) => e.tipo === "movilidad" && e.patron === "cadera")).toBe(true);
+    // La parte del cuerpo reúne los músculos y la zona de movilidad.
+    const parte = buscar(indice, "", { tipo: "movilidad", parte: "cadera" });
+    expect(parte.length).toBeGreaterThan(0);
+    expect(parte.every((e) => e.tipo === "movilidad" && partesDeEjercicio(e).includes("cadera"))).toBe(true);
   });
 
   it("TST-F2-008 buscar con toda la biblioteca tarda mucho menos de 200 ms", () => {
@@ -318,7 +320,7 @@ describe("biblioteca sin resultados (REQ-F2-12, DES-D4-19)", () => {
     render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={vi.fn()} />);
     const caja = screen.getByLabelText("Buscar ejercicio");
     const total = screen.getAllByRole("listitem").length;
-    // Los filtros de patrón, músculo, equipo y zona están plegados (REQ-F2-15): se abren para elegir.
+    // Los filtros de patrón, parte del cuerpo y equipo están plegados (REQ-F2-15): se abren para elegir.
     fireEvent.click(screen.getByRole("button", { name: "Más filtros" }));
     fireEvent.change(screen.getByLabelText("Patrón"), {
       target: { value: screen.getAllByRole("option")[1]?.textContent },
@@ -371,18 +373,17 @@ describe("filtros plegados (REQ-F2-15, DES-F2-05)", () => {
     return valor;
   };
 
-  it("TST-F2-038 arranca con la búsqueda, el tipo y 'Más filtros'; al tocarlo aparecen los cuatro filtros y cuenta los activos", () => {
+  it("TST-F2-038 arranca con la búsqueda, el tipo y 'Más filtros'; al tocarlo aparecen los tres filtros y cuenta los activos", () => {
     abrir();
     expect(screen.getByRole("searchbox", { name: /buscar/i })).toBeVisible();
     expect(screen.getByRole("radio", { name: /Fuerza/ })).toBeInTheDocument();
     const boton = screen.getByRole("button", { name: "Más filtros" });
     expect(boton).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryAllByRole("combobox")).toHaveLength(0);
-    for (const e of ["Patrón", "Músculo", "Equipo", "Zona de movilidad"])
-      expect(screen.getByLabelText(e)).not.toBeVisible();
+    for (const e of ["Patrón", "Parte del cuerpo", "Equipo"]) expect(screen.getByLabelText(e)).not.toBeVisible();
     fireEvent.click(boton);
     expect(boton).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getAllByRole("combobox")).toHaveLength(4);
+    expect(screen.getAllByRole("combobox")).toHaveLength(3);
     expect(document.getElementById(boton.getAttribute("aria-controls") ?? "")).toContainElement(
       screen.getByLabelText("Patrón"),
     );
@@ -414,7 +415,8 @@ describe("filtros plegados (REQ-F2-15, DES-F2-05)", () => {
     expect(boton).toHaveTextContent(/^Más filtros$/);
     expect(filtrosActivos({})).toBe(0);
     expect(filtrosActivos({ tipo: "fuerza" })).toBe(0);
-    expect(filtrosActivos({ patron: "empuje", zona: "cadera", tipo: "fuerza" })).toBe(2);
+    expect(filtrosActivos({ patron: "empuje", parte: "cadera", tipo: "fuerza" })).toBe(2);
+    expect(filtrosActivos({ patron: "empuje", parte: "cadera", equipo: "barra" })).toBe(3);
   });
 });
 
@@ -559,5 +561,82 @@ describe("notas de condiciones en la ficha (REQ-F1-18, DES-F1-06)", () => {
       return texto;
     };
     expect(alternativa(["hiperlaxitud"])).toBe(alternativa(["ninguna"]));
+  });
+});
+
+describe("filtros sin nombres repetidos ni opciones vacías (REQ-F2-04, DES-F2-03)", () => {
+  const TIPOS = ["fuerza", "movilidad", "postura"] as const;
+  const sinTilde = (l: readonly string[]) => l.map(normalizar);
+  const abrir = () => {
+    render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={vi.fn()} biblioteca={BIBLIOTECA} />);
+    fireEvent.click(screen.getByRole("button", { name: "Más filtros" }));
+  };
+
+  it("TST-F2-048 ningún nombre se repite entre patrón, parte del cuerpo, equipo y tipos; el patrón es solo de fuerza", () => {
+    const o = opcionesDeFiltros(indice, {});
+    const todos = [...sinTilde(o.patron), ...sinTilde(o.parte), ...sinTilde(o.equipo), ...TIPOS.map(normalizar)];
+    expect(new Set(todos).size).toBe(todos.length);
+    expect(o.patron).toEqual(["acondicionamiento", "bisagra de cadera", "core", "empuje", "piernas", "tirón"]);
+    const hombros = buscar(indice, "", { parte: "hombros" });
+    const tipos = new Set(hombros.map((e) => e.tipo));
+    expect(tipos.has("fuerza") && tipos.has("movilidad")).toBe(true);
+  });
+
+  it("TST-F2-048 en pantalla, 'Hombros' en parte del cuerpo muestra ejercicios de fuerza y de movilidad", () => {
+    abrir();
+    const parte = screen.getByLabelText("Parte del cuerpo") as HTMLSelectElement;
+    expect([...parte.options].map((x) => x.textContent)).toContain("Hombros");
+    expect(within(screen.getByLabelText("Patrón")).queryByRole("option", { name: "Hombros" })).toBeNull();
+    fireEvent.change(parte, { target: { value: "hombros" } });
+    const textos = screen.getAllByRole("listitem").map((li) => li.textContent ?? "");
+    expect(textos.some((t) => t.includes("Fuerza · "))).toBe(true);
+    expect(textos.some((t) => t.includes("Movilidad · "))).toBe(true);
+  });
+
+  it("TST-F2-049 ninguna opción ofrecida deja la lista vacía, sola ni de a pares, con cada tipo", () => {
+    const claves = ["patron", "parte", "equipo"] as const;
+    for (const tipo of ["", ...TIPOS]) {
+      const base = tipo === "" ? {} : { tipo };
+      const o = opcionesDeFiltros(indice, base);
+      for (const clave of claves) {
+        for (const valor of o[clave]) {
+          const elegido = { ...base, [clave]: valor };
+          expect(buscar(indice, "", elegido).length, `${tipo} ${clave}=${valor}`).toBeGreaterThan(0);
+          const otras = opcionesDeFiltros(indice, elegido);
+          for (const otra of claves.filter((c) => c !== clave))
+            for (const v of otras[otra])
+              expect(
+                buscar(indice, "", { ...elegido, [otra]: v }).length,
+                `${tipo} ${clave}=${valor} ${otra}=${v}`,
+              ).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it("TST-F2-049 con tipo Movilidad no hay filtro de patrón en pantalla", () => {
+    abrir();
+    expect(screen.getByLabelText("Patrón")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Movilidad" }));
+    expect(screen.queryByLabelText("Patrón")).toBeNull();
+    expect(screen.getByLabelText("Parte del cuerpo")).toBeInTheDocument();
+  });
+
+  it("TST-F2-049 con un patrón elegido, al tocar 'Movilidad' el patrón se quita y la lista sigue con ejercicios", () => {
+    abrir();
+    fireEvent.change(screen.getByLabelText("Patrón"), { target: { value: "empuje" } });
+    expect(screen.getByRole("button", { name: /^Más filtros/ })).toHaveTextContent("Más filtros (1)");
+    fireEvent.click(screen.getByRole("radio", { name: "Movilidad" }));
+    expect(screen.getByRole("button", { name: /^Más filtros/ })).toHaveTextContent(/^Más filtros$/);
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
+  });
+
+  it("TST-F2-049 ajustarFiltros quita en orden patrón, parte y equipo, nunca el tipo, y no toca lo que ya tiene resultados", () => {
+    const ok = { tipo: "fuerza", patron: "empuje" };
+    expect(ajustarFiltros(indice, ok)).toEqual(ok);
+    const r = ajustarFiltros(indice, { tipo: "movilidad", patron: "empuje", parte: "cadera" });
+    expect(r).toEqual({ tipo: "movilidad", parte: "cadera" });
+    expect(buscar(indice, "", r).length).toBeGreaterThan(0);
+    expect(ajustarFiltros(crearIndice([]), { tipo: "postura", patron: "x" })).toEqual({ tipo: "postura" });
   });
 });
