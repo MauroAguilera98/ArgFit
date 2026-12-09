@@ -1137,7 +1137,49 @@ a.primario:hover {
   align-items: center;
   gap: 6px;
   min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borde);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* TASK-F2-12 · DES-F2-06: cuenta de resultados y "Limpiar" en el renglón de "Más filtros". */
+.biblioteca-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-botones);
   margin-top: 8px;
+}
+
+.biblioteca-resumen {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-botones);
+  margin-left: auto;
+}
+
+.biblioteca-cuenta {
+  margin: 0;
+  color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.biblioteca-cuenta strong {
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.biblioteca-limpiar {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--borde);
   border-radius: 22px;
@@ -1285,7 +1327,7 @@ a.primario:hover {
 .grilla-ejercicios {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin: 12px 0 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
@@ -1301,6 +1343,34 @@ a.primario:hover {
 
 .tarjeta-ejercicio > :not(.tarjeta-imagen) {
   margin-inline: 12px;
+}
+
+/* TASK-F2-13 · DES-F2-02 */
+.tarjeta-ejercicio > .tarjeta-aviso {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tarjeta-aviso > strong {
+  font-size: 0.875rem;
+}
+
+.tarjeta-aviso > .tarjeta-alternativa {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 4px;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.tarjeta-aviso > p {
+  margin: 0;
+}
+
+.tarjeta-ejercicio > .tarjeta-aviso + .marca-nivel {
+  margin-top: 0;
 }
 
 .tarjeta-imagen {

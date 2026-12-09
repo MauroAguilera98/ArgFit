@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-09. No se edita a mano.
 
-Totales: 195 REQ · 116 DES · 611 TST (569 con test en el código) · 184 TASK.
+Totales: 196 REQ · 117 DES · 613 TST (571 con test en el código) · 186 TASK.
 
 ## Por requisito
 
@@ -66,9 +66,9 @@ Totales: 195 REQ · 116 DES · 611 TST (569 con test en el código) · 184 TASK.
 | REQ-F12-16 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-07 | TST-F12-037, TST-F12-038 | TASK-F12-07 |
 | REQ-F2-01 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-01 | TST-F2-001, TST-F2-002 | TASK-D1-06, TASK-D4-51, TASK-F2-01, TASK-F2-07, TASK-F2-09, TASK-F2-10, TASK-F2-11 |
 | REQ-F2-02 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-003, TST-F2-004, TST-F2-026, TST-F2-027 | TASK-F2-02, TASK-F2-04 |
-| REQ-F2-03 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-005, TST-F2-006, TST-F2-007, TST-F2-028, TST-F2-029 | TASK-F2-01, TASK-F2-05, TASK-F2-11 |
+| REQ-F2-03 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-005, TST-F2-006, TST-F2-007, TST-F2-028, TST-F2-029 | TASK-F2-01, TASK-F2-05, TASK-F2-11, TASK-F2-13 |
 | REQ-F2-04 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-03 | TST-F2-008, TST-F2-009 | TASK-F2-02 |
-| REQ-F2-05 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-010, TST-F2-011 | TASK-F2-02 |
+| REQ-F2-05 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-010, TST-F2-011 | TASK-F2-02, TASK-F2-13 |
 | REQ-F2-06 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-35, DES-F2-04 | TST-F2-012, TST-F2-013, TST-F2-040, TST-F2-041 | TASK-D4-52, TASK-F2-03, TASK-F2-04 |
 | REQ-F2-07 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-04 | TST-F2-014, TST-F2-015, TST-F2-016 | TASK-F2-03 |
 | REQ-F2-08 | specs/requisitos/F2-biblioteca.md | Must | DES-D1-01, DES-D1-04, DES-F2-01 | TST-F2-017, TST-F2-018 | TASK-F2-01 |
@@ -79,6 +79,7 @@ Totales: 195 REQ · 116 DES · 611 TST (569 con test en el código) · 184 TASK.
 | REQ-F2-13 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-26, DES-D4-37 | TST-F2-032, TST-F2-033, TST-F2-034 | TASK-D4-25, TASK-D4-26, TASK-D4-44, TASK-D4-45, TASK-D4-54 |
 | REQ-F2-14 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-27 | TST-F2-035, TST-F2-036, TST-F2-037 | TASK-D4-27 |
 | REQ-F2-15 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-05 | TST-F2-038, TST-F2-039 | TASK-F2-08 |
+| REQ-F2-16 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-06 | TST-F2-042, TST-F2-043 | TASK-F2-12 |
 | REQ-F3-01 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-D4-22, DES-F3-01 | TST-F3-001, TST-F3-002, TST-F3-003, TST-F3-025, TST-F3-026, TST-F3-027 | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-04, TASK-F3-05 |
 | REQ-F3-02 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-D4-22, DES-F3-01 | TST-F3-004, TST-F3-005, TST-F3-028 | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-05, TASK-F3-06 |
 | REQ-F3-03 | specs/requisitos/F3-evaluacion.md | Must | DES-F3-02 | TST-F3-006, TST-F3-007, TST-F3-008, TST-F3-009 | TASK-F3-02 |
@@ -384,11 +385,11 @@ Totales: 195 REQ · 116 DES · 611 TST (569 con test en el código) · 184 TASK.
 | TST-F2-005 | REQ-F2-03 | feliz | TASK-F2-01, TASK-F2-11 | src/catalogo/biblioteca.test.ts |
 | TST-F2-006 | REQ-F2-03 | negativo | TASK-F2-01 | src/catalogo/biblioteca.test.ts |
 | TST-F2-007 | REQ-F2-03 | riesgo | TASK-F2-01, TASK-F2-11 | src/catalogo/biblioteca.test.ts |
-| TST-F2-028 | REQ-F2-03 | feliz | TASK-F2-05 | src/app/rutasSesion.test.tsx, src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/creador.test.tsx, src/features/plan/plan.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/marcaNivel.test.tsx, src/ui/tema-contraste.test.ts |
+| TST-F2-028 | REQ-F2-03 | feliz | TASK-F2-05, TASK-F2-13 | src/app/rutasSesion.test.tsx, src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/creador.test.tsx, src/features/plan/plan.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/marcaNivel.test.tsx, src/ui/tema-contraste.test.ts |
 | TST-F2-029 | REQ-F2-03 | negativo | TASK-F2-05 | src/app/rutasSesion.test.tsx, src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/plan.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/marcaNivel.test.tsx |
 | TST-F2-008 | REQ-F2-04 | feliz | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-009 | REQ-F2-04 | negativo | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
-| TST-F2-010 | REQ-F2-05 | feliz | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
+| TST-F2-010 | REQ-F2-05 | feliz | TASK-F2-02, TASK-F2-13 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-011 | REQ-F2-05 | negativo | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-012 | REQ-F2-06 | feliz | TASK-D4-52, TASK-F2-03, TASK-F2-04 | src/data/ajustes.test.ts, src/features/biblioteca/ejercicioPropio.test.tsx |
 | TST-F2-013 | REQ-F2-06 | negativo | TASK-D4-52, TASK-F2-03, TASK-F2-04 | src/data/ajustes.test.ts, src/features/biblioteca/ejercicioPropio.test.tsx |
@@ -416,6 +417,8 @@ Totales: 195 REQ · 116 DES · 611 TST (569 con test en el código) · 184 TASK.
 | TST-F2-037 | REQ-F2-14 | negativo | TASK-D4-27 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
 | TST-F2-038 | REQ-F2-15 | feliz | TASK-F2-08 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-039 | REQ-F2-15 | negativo | TASK-F2-08 | src/features/biblioteca/biblioteca.test.tsx |
+| TST-F2-042 | REQ-F2-16 | feliz | TASK-F2-12 | src/features/biblioteca/biblioteca.test.tsx |
+| TST-F2-043 | REQ-F2-16 | negativo | TASK-F2-12 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F3-001 | REQ-F3-01 | feliz | TASK-D4-10, TASK-D4-33, TASK-D4-37, TASK-F3-01 | src/data/tests.test.ts, src/features/evaluacion/test.test.tsx |
 | TST-F3-002 | REQ-F3-01 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-003 | REQ-F3-01 | borde | TASK-F3-01 | src/data/tests.test.ts |

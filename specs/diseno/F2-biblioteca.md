@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F2 · Biblioteca de ejercicios (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F2-biblioteca.md` 0.3.1 (lista de 162 ejercicios aprobada en D14), PAR-31, PAR-34 y PAR-43. La biblioteca es datos del bundle (D1, `src/catalogo/`); lo que edita la persona va en D2 (`ajustesEjercicio`, `ejerciciosPropios`). Lote 3 de la Fase 3.
 
-Changelog: 0.5.0 (2026-12-07) DES-F2-05: filtros plegados en "Más filtros" (REQ-F2-15, reforma 6 de la propuesta de interfaz). 0.4.2 (2026-12-07) DES-F2-02: el lector de pantalla lee "Nivel:" antes de la marca. 0.4.1 (2026-12-07) DES-F2-02: la marca de nivel también va en la alternativa del corte por dolor. 0.4.0 (2026-12-07) D76: marca de nivel en la alternativa (DES-F2-02). 0.3.0 (2026-12-03) D65: `disponible` con la máquina multiuso. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: alternativa que excluye la zona del dolor, caso sin alternativa, ejercicio retirado que no se suma, "sin resultados" y "Guardar" que señala lo que falta. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.6.0 (2026-12-09) DES-F2-06: la cuenta de resultados va en el renglón de "Más filtros" (REQ-F2-16, pedido de Mauro) y DES-F2-02 fija "Ver alternativa" al pie de la tarjeta (pedido de Mauro: "Bajalo siempre"). 0.5.0 (2026-12-07) DES-F2-05: filtros plegados en "Más filtros" (REQ-F2-15, reforma 6 de la propuesta de interfaz). 0.4.2 (2026-12-07) DES-F2-02: el lector de pantalla lee "Nivel:" antes de la marca. 0.4.1 (2026-12-07) DES-F2-02: la marca de nivel también va en la alternativa del corte por dolor. 0.4.0 (2026-12-07) D76: marca de nivel en la alternativa (DES-F2-02). 0.3.0 (2026-12-03) D65: `disponible` con la máquina multiuso. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: alternativa que excluye la zona del dolor, caso sin alternativa, ejercicio retirado que no se suma, "sin resultados" y "Guardar" que señala lo que falta. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F2-01 · La biblioteca como datos tipados
 
@@ -27,6 +27,7 @@ Cubre: REQ-F2-02, REQ-F2-03, REQ-F2-05
 - `alternativaPara(ejercicio, zonas, perfil, bloqueos, zonaDolor?)`: las zonas a evitar son las declaradas más la del dolor recién reportado. Devuelve la primera de `alternativas[zona]` que esté disponible, sin carga alta para ninguna zona a evitar y no bloqueada; si ninguna, la primera del mismo patrón que cumpla lo mismo, en el orden de la biblioteca; si ninguna, `null`, y `reaccionDolor` corta sin alternativa y lo dice (DES-D3-04).
 - **Test de cobertura** (REQ-F2-03): para cada lugar, patrón y zona hay al menos 1 ejercicio disponible sin carga alta para esa zona; y para cada ejercicio, cada combinación de zonas declaradas (2⁷ = 128) y cada zona de dolor, `alternativaPara` devuelve algo o el test lista el caso. Los casos sin alternativa sin bloqueos se resuelven en la biblioteca antes de la Fase 5; con bloqueos, el `null` es válido.
 - En la lista y en la ficha, un ejercicio con carga alta para una zona declarada muestra una etiqueta con el nombre de la zona (texto, no solo color) y un botón "Ver alternativa" (1 toque).
+- **"Ver alternativa" al pie (pedido de Mauro, 2026-12-09).** En la tarjeta de la lista, la etiqueta de carga alta y el botón van en un bloque propio (`.tarjeta-aviso`) empujado al borde de abajo de la tarjeta (`margin-top: auto`): la etiqueta en su renglón y, debajo, el botón "Ver alternativa" a todo el ancho, así queda a la misma altura en las tarjetas de una fila aunque el nombre de las zonas ocupe 1 o 2 renglones. Al abrirlo, el texto de la alternativa y su marca de nivel (D76, que sigue siendo lo último de la tarjeta) aparecen debajo del botón y la tarjeta crece. `[SUPUESTO: con la alternativa abierta el botón queda arriba de ella, para no cambiar D76]`
 
 ## DES-F2-03 · Buscar y filtrar
 
@@ -51,6 +52,16 @@ Cubre: REQ-F2-15
 - En `Biblioteca.tsx`, los cuatro `select` (patrón, músculo, equipo y zona de movilidad) van dentro de un panel con `hidden` mientras está plegado. Lo abre y lo cierra un botón "Más filtros" con `aria-expanded` y `aria-controls`; arranca cerrado y el estado es solo de la pantalla.
 - El botón muestra entre paréntesis cuántos de esos cuatro filtros tienen valor ("Más filtros (2)"); el tipo no cuenta, porque está a la vista. `filtrosActivos(filtros)` es una función pura exportada.
 - Plegar no cambia los filtros: la búsqueda (`buscar`) y "Limpiar búsqueda" siguen igual. Sin librerías nuevas.
+
+## DES-F2-06 · Cuenta de resultados en el renglón de los filtros
+
+Cubre: REQ-F2-16
+
+- En `Biblioteca.tsx`, el botón "Más filtros" y la cuenta comparten un renglón (`.biblioteca-barra`: el botón a la izquierda, la cuenta y "Limpiar" a la derecha; si no entran en 360 px, la cuenta baja alineada a la derecha). El panel de filtros se abre debajo del renglón. Se saca el párrafo suelto que había antes de la lista.
+- La cuenta es un `role="status"` con `aria-live="polite"`. El número va en Barlow Condensed y en negrita; el resto en `--texto-suave`. Sin filtrar: "167 ejercicios" (o "1 ejercicio"). Filtrando: "23 de 167" a la vista, con " ejercicios" en `.solo-lector`.
+- `hayFiltro` = texto con algo más que espacios, o cualquier clave de `filtros` con valor (el tipo cuenta). Con `hayFiltro` aparece el botón "Limpiar" (píldora con borde, 44 px de alto), que hace lo mismo que "Limpiar búsqueda": `setTexto("")` y `setFiltros({})`.
+- Sin resultados no se dibuja la cuenta ni "Limpiar": queda un solo `role="status"`, el del aviso de DES-F2-03, que ya trae "Limpiar búsqueda".
+- Solo variables de `tema.css`; nada de colores sueltos. Sin librerías nuevas.
 
 ## Checklist
 
