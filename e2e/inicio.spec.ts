@@ -1,5 +1,6 @@
 // REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TST-F1-036 · TASK-F1-02 · TST-F1-046 · TST-F1-048 · TST-F1-049 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · TST-F1-092 · TASK-F1-12
 import { expect, type Page, test } from "@playwright/test";
+import { avanzar } from "./datos-generados";
 
 // 360 px de ancho: el celular chico de REQ-F1-10.
 test.use({ viewport: { width: 360, height: 740 } });
@@ -49,7 +50,9 @@ async function aptitud(page: Page, conSi = false) {
 }
 
 /** DES-D4-16: elegir la tarjeta (no guarda) y tocar "Continuar" (guarda y avanza). */
-const continuar = (page: Page) => tocar(() => page.getByRole("button", { name: "Continuar" }).click());
+const continuar = (page: Page) => tocar(() => avanzar(page, page.getByRole("button", { name: "Continuar" })));
+/** "Saltear" del horario o del sexo: guarda y avanza como "Continuar" (1 toque). */
+const saltear = (page: Page) => tocar(() => avanzar(page, page.getByRole("button", { name: "Saltear" })));
 const opcion = async (page: Page, nombre: string | RegExp) => {
   await tocar(() => page.getByLabel(nombre, { exact: true }).check());
   await continuar(page);
@@ -84,7 +87,7 @@ test("TST-F1-013 TST-F1-025 TST-F1-029 TST-F1-030 el inicio completo con zona lu
   await opcion(page, "3");
   // D115: el horario se saltea con 1 toque.
   await sinScrollHorizontal(page);
-  await tocar(() => page.getByRole("button", { name: "Saltear" }).click());
+  await saltear(page);
   await opcion(page, "45 minutos");
   await opcion(page, "No");
   await sinScrollHorizontal(page);
@@ -93,7 +96,7 @@ test("TST-F1-013 TST-F1-025 TST-F1-029 TST-F1-030 el inicio completo con zona lu
   await expect(page.getByRole("heading", { name: /alguna de estas condiciones/i })).toBeVisible();
   await sinScrollHorizontal(page);
   await conNingunaDeEntrada(page);
-  await tocar(() => page.getByRole("button", { name: "Saltear" }).click());
+  await saltear(page);
   // Las unidades arrancan en kg: "Continuar" solo.
   await continuar(page);
   // REQ-F1-14: el resumen se confirma con un toque, dentro de los 33.
@@ -145,7 +148,7 @@ test("TST-F1-002 TST-F1-017 sin aceptar el aviso no se ve otra pantalla; despué
   await expect(page.getByRole("heading", { name: /a qué hora/i })).toBeVisible(); // los días ya se guardaron
   await page.reload();
   await expect(page.getByRole("heading", { name: /a qué hora/i })).toBeVisible();
-  await page.getByRole("button", { name: "Saltear" }).click();
+  await saltear(page);
   await expect(page.getByRole("heading", { name: /minutos por sesión/i })).toBeVisible(); // ya se guardó
   // Cierra y vuelve a abrir: ve "minutos por sesión" con lo anterior guardado.
   await page.reload();
@@ -163,11 +166,11 @@ test("TST-F1-013 TST-F1-036 si durante las preguntas se tocó otra pestaña, al 
   // La barra de pestañas está a la vista durante las preguntas: un toque en "Biblioteca" cambia la dirección.
   await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Biblioteca" }).click();
   await expect(page).toHaveURL(/\/biblioteca$/);
-  await page.getByRole("button", { name: "Saltear" }).click(); // horario
+  await saltear(page); // horario
   for (const nombre of ["45 minutos", "No"]) await opcion(page, nombre);
   await conNingunaDeEntrada(page); // zonas
   await sinCondiciones(page);
-  await page.getByRole("button", { name: "Saltear" }).click();
+  await saltear(page);
   await continuar(page);
   await page.getByRole("button", { name: "Confirmar y ver mi plan" }).click();
   await expect(page.getByRole("heading", { name: "Tu plan" })).toBeVisible();
@@ -200,11 +203,11 @@ test("TST-F1-026 sin conexión el inicio se completa igual y no aparece ningún 
   await tocar(() => page.getByRole("button", { name: "Seguir" }).click());
   await aptitud(page);
   for (const nombre of [/^Fuerza/, /^Intermedio/, "Gimnasio", "3"]) await opcion(page, nombre);
-  await tocar(() => page.getByRole("button", { name: "Saltear" }).click()); // horario
+  await saltear(page); // horario
   for (const nombre of ["45 minutos", "No"]) await opcion(page, nombre);
   await conNingunaDeEntrada(page); // zonas
   await sinCondiciones(page);
-  await tocar(() => page.getByRole("button", { name: "Saltear" }).click());
+  await saltear(page);
   await continuar(page);
   // REQ-F1-14: el resumen se confirma con un toque, dentro de los 33.
   await tocar(() => page.getByRole("button", { name: "Confirmar y ver mi plan" }).click());

@@ -521,6 +521,11 @@ describe("minutos a medida en el armado (REQ-F1-22, DES-F1-08)", () => {
           // Con menos minutos nunca hay más ejercicios que con más.
           const anterior = sesiones[i - 1];
           if (anterior !== undefined) expect(s.ejercicios.length).toBeGreaterThanOrEqual(anterior.ejercicios.length);
+          // Y lo que entra con menos minutos sigue estando con más (inclusión, no solo la cuenta).
+          if (anterior !== undefined) {
+            const ahora = s.ejercicios.map((e) => e.ejercicioId);
+            for (const e of anterior.ejercicios) expect(ahora).toContain(e.ejercicioId);
+          }
         }
         const con60 = sesiones[MINUTOS.indexOf(60)];
         const con120 = sesiones[MINUTOS.indexOf(120)];
@@ -529,6 +534,34 @@ describe("minutos a medida en el armado (REQ-F1-22, DES-F1-08)", () => {
       }
     // La verificación no es vacía: con 120 minutos alguna sesión suma opcionales respecto de 60.
     expect(sumaron).toBeGreaterThan(0);
+  });
+
+  it("TST-F1-096 con ejercicios pausados por dolor, ninguno aparece con ningún minuto, y lo de menos minutos está en lo de más", () => {
+    const MINUTOS = [20, 60, 90, 120, 180] as const;
+    let conBloqueados = 0;
+    for (const perfil of perfiles)
+      for (const dia of dias) {
+        // Ids reales de esa sesión: el primer obligatorio y el último ejercicio que entra con 180 minutos.
+        const libre = armarSesion(dia, { ...perfil, minutosPorSesion: 180 }, []).ejercicios.map((e) => e.ejercicioId);
+        const bloqueados = [...new Set([libre[0], libre[libre.length - 1]].filter((x) => x !== undefined))];
+        if (bloqueados.length === 0) continue;
+        conBloqueados++;
+        const sesiones = MINUTOS.map((minutosPorSesion) =>
+          armarSesion(dia, { ...perfil, minutosPorSesion }, bloqueados),
+        );
+        for (const [i, s] of sesiones.entries()) {
+          const enSesion = s.ejercicios.map((e) => e.ejercicioId);
+          for (const b of bloqueados) expect(enSesion).not.toContain(b);
+          for (const e of s.ejercicios) expect(proponible(ficha(e.ejercicioId), perfil, bloqueados)).toBe(true);
+          // Inclusión real: cada ejercicio de la sesión con menos minutos está en la de más minutos.
+          const mas = sesiones[i + 1];
+          if (mas !== undefined) {
+            const deMas = mas.ejercicios.map((e) => e.ejercicioId);
+            for (const id of enSesion) expect(deMas).toContain(id);
+          }
+        }
+      }
+    expect(conBloqueados).toBeGreaterThan(0);
   });
 });
 

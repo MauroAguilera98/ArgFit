@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ejercicioPorId } from "../../catalogo/biblioteca";
-import { MENSAJE_HORARIO, MENSAJE_MINUTOS } from "../../domain/puedeEntrenar";
+import { MENSAJE_HORARIO, MENSAJE_MINUTOS, MINUTOS_DE_ENTRADA } from "../../domain/puedeEntrenar";
 import { ejerciciosQueVuelven } from "../../domain/rutinaPropia";
 import type { Aptitud, Perfil } from "../../domain/tipos";
 import css from "../../ui/tema.css?inline";
@@ -543,6 +543,18 @@ describe("minutos por sesión a medida en Preferencias (REQ-F1-22, DES-F1-08)", 
     expect(s.responder).toHaveBeenCalledTimes(1);
   });
 
+  it("TST-F1-097 con 120 guardados (no el de entrada) 'Cambiar' abre 'Personalizado' con 120 y guarda lo elegido", async () => {
+    expect(MINUTOS_DE_ENTRADA).not.toBe(120);
+    const s = ver({ minutosPorSesion: 120 });
+    expect(fila()).toHaveTextContent("120 min");
+    cambiar("minutos por sesión");
+    expect(screen.getByRole("radio", { name: "Personalizado" })).toBeChecked();
+    expect(campoMinutos()).toHaveValue("120");
+    fireEvent.click(screen.getByRole("button", { name: "Sumar 5 minutos" }));
+    guardar();
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "minutos", valor: 125 }));
+  });
+
   it("TST-F1-097 con 45 guardados abre '45 minutos'; 'Personalizado' arranca en 90, '−' y '+' van de a 5 y guarda lo elegido", async () => {
     const s = ver({ minutosPorSesion: 45 });
     cambiar("minutos por sesión");
@@ -579,6 +591,12 @@ describe("minutos por sesión a medida en Preferencias (REQ-F1-22, DES-F1-08)", 
       guardar();
       expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_MINUTOS);
       expect(s.responder).not.toHaveBeenCalled();
+      // Accesible: el campo queda marcado como inválido, descrito por el mensaje y con el foco.
+      const campo = campoMinutos();
+      expect(campo).toHaveAttribute("aria-invalid", "true");
+      expect(campo).toHaveAccessibleDescription(MENSAJE_MINUTOS);
+      expect(document.getElementById(campo.getAttribute("aria-describedby") ?? "")).toBe(screen.getByRole("alert"));
+      expect(campo).toHaveFocus();
     },
   );
 });

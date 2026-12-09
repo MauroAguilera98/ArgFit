@@ -3,7 +3,7 @@
 // zona pide una confirmación que dice qué ejercicios vuelven a proponerse, y unidades kg o lb cambia solo `perfil.unidades`.
 // Acá también viven el visto bueno médico y volver a responder la aptitud (REQ-F1-04). La UI muestra y pide; las reglas están
 // en `domain/`.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { nombreDe, ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { CONDICIONES } from "../../catalogo/condiciones";
 import { barraYDiscos, DISCOS_POSIBLES, listaDeDiscos, numeroTexto, validarBarraDiscos } from "../../domain/discos";
@@ -73,6 +73,8 @@ const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const DIAS_OPCIONES = [1, 2, 3, 4, 5, 6] as const;
 /** La opción de minutos a medida (REQ-F1-22, DES-F1-08). */
 const PERSONALIZADO = "personalizado";
+/** El mensaje de la preferencia que se edita, para que el campo de minutos lo nombre como su descripción. */
+const ID_ERROR_PREFERENCIA = "preferencia-error";
 const esMinutosFijo = (n: number) => (MINUTOS_FIJOS as readonly number[]).includes(n);
 
 type Opcion = { valor: string; texto: string };
@@ -214,6 +216,8 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
   // El campo de "Personalizado" en la fila de minutos (REQ-F1-22).
   const [minutosTexto, setMinutosTexto] = useState(String(MINUTOS_DE_ENTRADA));
   const [error, setError] = useState<string | null>(null);
+  // El campo de "Personalizado": con un valor fuera de rango recibe el foco (REQ-F1-22).
+  const refMinutos = useRef<HTMLInputElement>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [confirmando, setConfirmando] = useState<{ salen: string[]; nuevas: string[] } | null>(null);
@@ -346,7 +350,10 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
       // Mismo rango y mensaje que el cuestionario: un valor fuera de 20 a 180 dice el rango y no guarda (TST-F1-095).
       const resp: RespuestaPerfil = { campo: "minutos", valor: parsearMinutos(minutosTexto) };
       const motivo = validarRespuesta(resp);
-      if (motivo !== null) return setError(motivo);
+      if (motivo !== null) {
+        refMinutos.current?.focus();
+        return setError(motivo);
+      }
       return void correr(
         () => servicios.responder(resp),
         "Listo: guardado. Si cambia lo que se recomienda, lo ves en tu plan.",
@@ -514,7 +521,10 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
                 −
               </button>
               <input
+                ref={refMinutos}
                 style={{ ...campo, width: 96 }}
+                aria-invalid={error !== null ? true : undefined}
+                aria-describedby={error !== null ? ID_ERROR_PREFERENCIA : undefined}
                 inputMode="numeric"
                 autoComplete="off"
                 aria-label="Minutos por sesión"
@@ -556,7 +566,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
             </fieldset>
           )}
           {error !== null && (
-            <p role="alert">
+            <p role="alert" id={ID_ERROR_PREFERENCIA}>
               <strong>{error}</strong>
             </p>
           )}

@@ -1,7 +1,7 @@
 // REQ-F5-15 · REQ-F5-16 · TST-F5-031 · TST-F5-032 · TST-F5-033 · TASK-F5-03 · REQ-F1-05 · TST-F1-046 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-013 · TASK-F1-09 · TST-F1-089 · TASK-F1-12
 // Apoyo de los e2e de la sesión: el inicio hasta tener un plan y un generador de 1 año de datos (200 sesiones y 5.000 series,
 // PAR-61 y PAR-67) que se escribe directo en IndexedDB, sin red. Los datos son inventados y no tienen nada de una persona real.
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { diaLogico } from "../src/domain/tiempo";
 import type { Serie, Sesion } from "../src/domain/tipos";
 
@@ -13,6 +13,22 @@ const NOMBRE_BASE = "argfit";
 const EJERCICIOS = ["EJ-001", "EJ-025", "EJ-039", "EJ-006", "EJ-015"] as const;
 
 export type Opciones = { zonas?: string[] };
+
+/** El "N de M" de la pregunta a la vista; vacío fuera del cuestionario (no espera a que aparezca). */
+const pasoActual = async (page: Page) => (await page.locator(".progreso-pregunta p").allTextContents()).join();
+
+/**
+ * Toca "Continuar" o "Saltear" y espera a que cambie la pregunta. Justo después de guardar una respuesta el toque no
+ * cuenta durante ESPERA_ENTRE_PREGUNTAS_MS (DES-F1-08): si la pregunta no cambió, se vuelve a tocar, nunca dos veces
+ * sobre una pregunta que ya cambió.
+ */
+export async function avanzar(page: Page, boton: Locator): Promise<void> {
+  const antes = await pasoActual(page);
+  await expect(async () => {
+    if ((await pasoActual(page)) === antes) await boton.click({ timeout: 2000 });
+    expect(await pasoActual(page)).not.toBe(antes);
+  }).toPass({ intervals: [150, 250, 400] });
+}
 
 /** Acepta el aviso, completa el perfil (fuerza, intermedio, gimnasio, 3 días) y elige el primer plan. */
 export async function llegarAlPlan(page: Page, { zonas = [] }: Opciones = {}): Promise<void> {
@@ -29,14 +45,14 @@ export async function llegarAlPlan(page: Page, { zonas = [] }: Opciones = {}): P
   }
   await page.getByRole("button", { name: "Seguir" }).click();
   // DES-D4-16: cada pregunta se elige con una tarjeta y se guarda con "Continuar".
-  const continuar = () => page.getByRole("button", { name: "Continuar" }).click();
+  const continuar = () => avanzar(page, page.getByRole("button", { name: "Continuar" }));
   const elegir = async (nombre: string | RegExp) => {
     await page.getByLabel(nombre, { exact: true }).check();
     await continuar();
   };
   for (const nombre of [/^Fuerza/, /^Intermedio/, "Gimnasio", "3"]) await elegir(nombre);
   // D115: el horario es opcional.
-  await page.getByRole("button", { name: "Saltear" }).click();
+  await avanzar(page, page.getByRole("button", { name: "Saltear" }));
   for (const nombre of ["45 minutos", "No"]) await elegir(nombre);
   // D129: "Ninguna" viene marcada; marcar una zona la desmarca sola.
   for (const zona of zonas) await page.getByLabel(new RegExp(`^${zona}$`, "i")).check();

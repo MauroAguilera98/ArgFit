@@ -55,6 +55,16 @@ export const FRASE_APROXIMACION =
 /** Debajo del título de zonas y de condiciones mientras no están respondidas (DES-F1-08, D129). [SUPUESTO] */
 export const AYUDA_NINGUNA = 'Viene marcada "Ninguna". Si tenés alguna, marcala.';
 
+/**
+ * Después de guardar una respuesta, "Continuar" y "Saltear" no hacen nada durante este tiempo: el segundo toque de un doble
+ * toque no guarda la pregunta nueva sin que la persona la vea (zonas y condiciones vienen con "Ninguna" marcada).
+ * [SUPUESTO] 600 ms.
+ */
+export const ESPERA_ENTRE_PREGUNTAS_MS = 600;
+
+/** El mensaje de la pregunta, para que el campo de minutos lo nombre como su descripción. */
+const ID_ERROR = "perfil-error";
+
 /** La tarjeta de minutos a medida (REQ-F1-22). */
 const PERSONALIZADO = "personalizado";
 
@@ -110,6 +120,8 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
   // El campo de "Personalizado" sin guardar; null = lo guardado si no es 30, 45 ni 60, o el de entrada (90).
   const [minutosTexto, setMinutosTexto] = useState<string | null>(null);
   const refGrupo = useRef<HTMLFieldSetElement>(null);
+  // El campo de "Personalizado": con un valor fuera de rango el foco va ahí y no al grupo (REQ-F1-22).
+  const refMinutos = useRef<HTMLInputElement>(null);
   // Al pasar a otra pregunta el foco va a su grupo (el título se lee como leyenda); en el primer render no se toca.
   const campoAnterior = useRef(campo);
   useEffect(() => {
@@ -117,6 +129,8 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
     campoAnterior.current = campo;
     refGrupo.current?.focus();
   }, [campo]);
+  // Cuándo se guardó la última respuesta (ESPERA_ENTRE_PREGUNTAS_MS); al montar, nunca: se contesta enseguida.
+  const ultimaRespuesta = useRef(Number.NEGATIVE_INFINITY);
 
   if (campo === null) return null;
 
@@ -134,10 +148,12 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
 
   async function enviar(r: RespuestaPerfil | null, sinElegir: string = MENSAJE_ELEGIR) {
     if (ocupado) return;
+    // El segundo toque de un doble toque sobre la pregunta recién mostrada no cuenta (DES-F1-08).
+    if (Date.now() - ultimaRespuesta.current < ESPERA_ENTRE_PREGUNTAS_MS) return;
     const motivo = r === null ? sinElegir : validarRespuesta(r);
     if (r === null || motivo !== null) {
       setError(motivo);
-      refGrupo.current?.focus();
+      (r?.campo === "minutos" ? (refMinutos.current ?? refGrupo.current) : refGrupo.current)?.focus();
       return;
     }
     setError(null);
@@ -145,6 +161,9 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
     setOcupado(true);
     try {
       await alResponder(r);
+      // Se anota acá y no en el efecto del cambio de pregunta: corre en la misma tarea que el guardado, antes de que
+      // se procese otro toque ("ocupado" ignora los que llegan mientras guarda). "Atrás" no guarda y no espera.
+      ultimaRespuesta.current = Date.now();
       setBorrador(null);
       setAproximacion(null);
       setMinutosTexto(null);
@@ -336,7 +355,10 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
               </button>
               <input
                 id="perfil-minutos-personalizados"
+                ref={refMinutos}
                 style={{ ...estiloCampo, width: 96 }}
+                aria-invalid={error !== null ? true : undefined}
+                aria-describedby={error !== null ? ID_ERROR : undefined}
                 inputMode="numeric"
                 autoComplete="off"
                 aria-label="Minutos por sesión"
@@ -410,7 +432,9 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
     }
     case "zonas": {
       // DES-F1-08 (D129): sin responder, "Ninguna" viene marcada y va primera; recién "Continuar" la guarda.
-      const lista = elegido<string[]>(perfil.zonasSensibles, [ZONA_NINGUNA]);
+      // Si ya hay zonas guardadas sin la pregunta respondida (un respaldo importado), se parte de esas.
+      const sinGuardar = perfil.zonasSensibles.length === 0;
+      const lista = elegido<string[]>(perfil.zonasSensibles, sinGuardar ? [ZONA_NINGUNA] : perfil.zonasSensibles);
       const ninguna = lista.includes(ZONA_NINGUNA);
       respuesta = { campo: "zonas", valor: lista };
       const tarjetaNinguna = (
@@ -439,13 +463,14 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
           />
         )),
       ];
-      cuerpo = grupo("¿Tenés alguna zona sensible?", tarjetas, hecho("zonas") ? [] : [AYUDA_NINGUNA]);
+      cuerpo = grupo("¿Tenés alguna zona sensible?", tarjetas, hecho("zonas") || !sinGuardar ? [] : [AYUDA_NINGUNA]);
       break;
     }
     case "condiciones": {
       // REQ-F1-18 (D114): respuesta explícita, mismo patrón que zonas: casillas y "Ninguna" excluyente.
       // DES-F1-08 (D129): como zonas, "Ninguna" primera y marcada mientras no está respondida.
-      const lista = elegido<string[]>(perfil.condiciones, [ZONA_NINGUNA]);
+      const sinGuardar = perfil.condiciones.length === 0;
+      const lista = elegido<string[]>(perfil.condiciones, sinGuardar ? [ZONA_NINGUNA] : perfil.condiciones);
       const ninguna = lista.includes(ZONA_NINGUNA);
       respuesta = { campo: "condiciones", valor: lista };
       cuerpo = grupo(
@@ -474,7 +499,7 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
             />
           )),
         ],
-        hecho("condiciones") ? [AYUDA_CONDICIONES] : [AYUDA_CONDICIONES, AYUDA_NINGUNA],
+        hecho("condiciones") || !sinGuardar ? [AYUDA_CONDICIONES] : [AYUDA_CONDICIONES, AYUDA_NINGUNA],
       );
       break;
     }
@@ -531,7 +556,7 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
       </div>
       {cuerpo}
       {error !== null && (
-        <p role="alert">
+        <p role="alert" id={ID_ERROR}>
           <strong>{error}</strong>
         </p>
       )}
