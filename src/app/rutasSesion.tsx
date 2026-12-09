@@ -1,4 +1,4 @@
-// REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TASK-D3-13 · REQ-F5-24 · TST-F5-069 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F7-046 · TST-F7-047 · TST-F5-058 · TASK-F8-04 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TASK-D1-06
+// REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TASK-D3-13 · REQ-F5-24 · TST-F5-069 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F7-046 · TST-F7-047 · TST-F5-058 · TASK-F8-04 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TASK-D1-06 · REQ-F4-04 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29
 // Rutas de la sesión (conexión de las pantallas de `features/sesion` con los datos). [SUPUESTO] Este archivo no está en las
 // filas de las TASK: las pantallas no importan la base y `rutas.tsx` no debe crecer con la lógica de cada feature.
 // Toda escritura pasa por `data/series.ts` y `data/sesiones.ts`; las reglas son funciones de `domain/`.
@@ -34,7 +34,9 @@ import {
   calentamientoVigente,
   cierrePostura,
   type PasoMovilidad,
+  patronesDeLaSesion,
   vueltaALaCalma,
+  zonasDeLaSesion,
 } from "../domain/calentamiento";
 import { ejerciciosDeLaSemana, esSemanaDeDescarga } from "../domain/descarga";
 import { sesionDeHoy } from "../domain/dias";
@@ -387,8 +389,22 @@ function itemsDelDia(e: EntornoLeido, perfil: Perfil, indice: number): PlanDeEje
   return ejerciciosDeLaSemana(ejercicios, e.enDescarga);
 }
 
-function bloquesDe(e: EntornoLeido, perfil: Perfil): BloqueSesion[] {
-  const cal = armarCalentamiento(perfil, e.tests, e.bloqueados, calentamientoVigente(e.tests, e.confirmaciones));
+/**
+ * Calentamiento, vuelta a la calma y cierre de la sesión. D128: las zonas salen de la foto del plan de la sesión (los
+ * ejercicios planificados al empezar, con sus propios), no de lo que se hace después (reemplazos por dolor) ni de las
+ * series: la sesión nueva y la retomada dan los mismos bloques y las mismas claves `cal:` y `calma:`. Entre esas zonas van
+ * primero las débiles vigentes (las que aceptó la persona, REQ-F3-08).
+ */
+export function bloquesDe(e: EntornoLeido, perfil: Perfil, sesion: Pick<Sesion, "fotoPlan">): BloqueSesion[] {
+  const vigentes = calentamientoVigente(e.tests, e.confirmaciones);
+  const zonas = zonasDeLaSesion(
+    patronesDeLaSesion(
+      sesion.fotoPlan.map((f) => f.ejercicioId),
+      e.fichas,
+    ),
+    vigentes,
+  );
+  const cal = armarCalentamiento(perfil, e.tests, e.bloqueados, vigentes, zonas);
   const cierre = cierrePostura(perfil, e.tests, e.bloqueados);
   // REQ-F5-25: después de la fuerza, estiramientos que no repiten lo del calentamiento ni lo del cierre.
   const calma = vueltaALaCalma(
@@ -396,6 +412,7 @@ function bloquesDe(e: EntornoLeido, perfil: Perfil): BloqueSesion[] {
     e.tests,
     e.bloqueados,
     [...cal.ejercicios, ...(cierre?.ejercicios ?? [])].map((p) => p.ejercicioId),
+    zonas,
   );
   return [
     { titulo: "Calentamiento", pasos: pasoComoLista("cal", cal.ejercicios) },
@@ -545,7 +562,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
           sesion: abierta.sesion,
           series: abierta.series,
           fichas,
-          bloques: bloquesDe(e, perfil),
+          bloques: bloquesDe(e, perfil, abierta.sesion),
           plan: items,
           ejercicios: e.fichas,
         };
@@ -683,7 +700,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         sesion: r.sesion,
         series: [],
         fichas,
-        bloques: bloquesDe(nuevo, perfil as Perfil),
+        bloques: bloquesDe(nuevo, perfil as Perfil, r.sesion),
         plan,
         ejercicios: e.fichas,
       });

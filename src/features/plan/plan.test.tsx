@@ -1,4 +1,4 @@
-// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07
+// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F4-04 · TST-F4-132 · TST-F4-009 · TASK-F4-29
 // REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50 · TASK-D4-51 · TASK-D4-53
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
@@ -10,10 +10,21 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import { ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
+import { BIBLIOTECA, ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
+import {
+  AVISO_SESION_SIN_TEST,
+  AVISO_SIN_TEST,
+  armarCalentamiento,
+  calentamientoVigente,
+  cierrePostura,
+  patronesDeLaSesion,
+  vueltaALaCalma,
+  zonasDeLaSesion,
+} from "../../domain/calentamiento";
 import { diasPropuestos } from "../../domain/dias";
 import { avisoRecomendacion, DIAS_MAX, DIAS_MIN, tiposPara } from "../../domain/plan";
 import { aceptar } from "../../domain/recomendaciones";
+import { ejerciciosDeHoy } from "../../domain/rutinaPropia";
 import type { Plan as PlanGuardado, VersionRutina } from "../../domain/tipos";
 import css from "../../ui/tema.css?raw";
 import { MENSAJE_GUARDAR_DIAS } from "./DiasRutina";
@@ -1019,5 +1030,78 @@ describe("entrar directo a la sesión desde el plan (REQ-F5-26, DES-F5-07)", () 
     verPlan(datos({ sesionDeHoy: "en curso" }));
     const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
     expect(tocar(within(hoy).getByRole("link", { name: "Retomar la sesión de hoy" }))).toBeNull();
+  });
+});
+
+describe("calentamiento y vuelta a la calma de hoy según los ejercicios del día (REQ-F4-04, D128)", () => {
+  const delPatron = (patron: string, n: number) =>
+    BIBLIOTECA.filter((e) => e.tipo === "fuerza" && e.patron === patron)
+      .slice(0, n)
+      .map((e) => e.id);
+  /** Los nombres de la lista que sigue al título del bloque (`Calentamiento · 5 min`, `Vuelta a la calma · …`). */
+  const listaDe = (titulo: RegExp): string[] => {
+    const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
+    let el: Element | null = within(hoy).getByRole("heading", { name: titulo }).nextElementSibling;
+    while (el !== null && el.tagName !== "UL") el = el.nextElementSibling;
+    return [...(el?.querySelectorAll(".fila-ejercicio-nombre") ?? [])].map((x) => x.textContent ?? "");
+  };
+  /** Lo que arma la sesión con los ejercicios de hoy (los mismos de `ejerciciosDeHoy`, que van a la foto del plan). */
+  const esperado = (d: DatosPlan) => {
+    const dia = d.vigente?.version.dias[0] ?? { nombre: "", ejercicios: [] };
+    const deHoy = ejerciciosDeHoy(dia, d.perfil, d.bloqueados, d.confirmaciones, d.propios ?? []);
+    const vigentes = calentamientoVigente(d.tests, d.confirmaciones);
+    const zonas = zonasDeLaSesion(
+      patronesDeLaSesion(
+        deHoy.ejercicios.map((x) => x.ejercicio.ejercicioId),
+        [...BIBLIOTECA, ...(d.propios ?? [])],
+      ),
+      vigentes,
+    );
+    const cal = armarCalentamiento(d.perfil, d.tests, d.bloqueados, vigentes, zonas);
+    const cierre = cierrePostura(d.perfil, d.tests, d.bloqueados);
+    const calma = vueltaALaCalma(
+      d.perfil,
+      d.tests,
+      d.bloqueados,
+      [...cal.ejercicios, ...(cierre?.ejercicios ?? [])].map((p) => p.ejercicioId),
+      zonas,
+    );
+    const nombres = (pasos: readonly { ejercicioId: string }[]) => pasos.map((p) => nombreDe(p.ejercicioId) ?? "");
+    return { cal: nombres(cal.ejercicios), calma: nombres(calma) };
+  };
+
+  it("TST-F4-132 un día de empuje y uno de piernas muestran calentamientos distintos, los mismos que arma la sesión", () => {
+    const vistos: string[][] = [];
+    for (const ids of [delPatron("empuje", 2), delPatron("piernas", 2)]) {
+      const d = datos({ ids });
+      verPlan(d);
+      const { cal, calma } = esperado(d);
+      expect(listaDe(/^Calentamiento/)).toEqual(cal);
+      expect(listaDe(/^Vuelta a la calma/)).toEqual(calma);
+      expect(cal).toHaveLength(4);
+      vistos.push(cal);
+      cleanup();
+    }
+    expect(vistos[0]).not.toEqual(vistos[1]);
+  });
+
+  it("TST-F4-132 con un ejercicio bloqueado por dolor, el Plan usa los de hoy (con su alternativa), como la sesión", () => {
+    const d = datos({
+      ids: [...delPatron("empuje", 1), ...delPatron("piernas", 1)],
+      bloqueados: delPatron("empuje", 1),
+    });
+    verPlan(d);
+    expect(listaDe(/^Calentamiento/)).toEqual(esperado(d).cal);
+    expect(listaDe(/^Vuelta a la calma/)).toEqual(esperado(d).calma);
+  });
+
+  it("TST-F4-009 sin test: con ejercicios que aportan zonas avisa que sale de los de hoy; solo de core, el aviso general", () => {
+    verPlan(datos({ ids: delPatron("empuje", 2) }));
+    expect(screen.getByRole("region", { name: /Sesión de hoy/ })).toHaveTextContent(AVISO_SESION_SIN_TEST);
+    cleanup();
+    const core = datos({ ids: delPatron("core", 2) });
+    verPlan(core);
+    expect(screen.getByRole("region", { name: /Sesión de hoy/ })).toHaveTextContent(AVISO_SIN_TEST);
+    expect(listaDe(/^Calentamiento/)).toEqual(esperado(core).cal);
   });
 });

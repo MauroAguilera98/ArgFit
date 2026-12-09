@@ -3,9 +3,16 @@
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
 import { type MouseEvent, type ReactNode, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
+import { BIBLIOTECA, ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
 import { DIAS, type IdTipo } from "../../catalogo/plantillas";
-import { armarCalentamiento, calentamientoVigente, cierrePostura, vueltaALaCalma } from "../../domain/calentamiento";
+import {
+  armarCalentamiento,
+  calentamientoVigente,
+  cierrePostura,
+  patronesDeLaSesion,
+  vueltaALaCalma,
+  zonasDeLaSesion,
+} from "../../domain/calentamiento";
 import { seriesDeDescarga } from "../../domain/descarga";
 import {
   diasDeMovilidadDelPlan,
@@ -341,9 +348,27 @@ function Hoy({ datos }: Pick<Props, "datos">) {
     enDescarga = false,
   } = datos;
   const hoy = vigente === null ? null : sesionDeHoy(ahora, vigente.plan);
+  const dia = vigente === null || hoy === null ? undefined : vigente.version.dias[hoy.indice];
+  const deHoy = useMemo(
+    () => ejerciciosDeHoy(dia ?? { nombre: "Sesión", ejercicios: [] }, perfil, bloqueados, confirmaciones, propios),
+    [dia, perfil, bloqueados, confirmaciones, propios],
+  );
+  // D128: las zonas salen de los ejercicios de hoy, los mismos que van a la foto del plan de la sesión (`bloquesDe`).
+  const vigentes = useMemo(() => calentamientoVigente(tests, confirmaciones), [tests, confirmaciones]);
+  const zonasSesion = useMemo(
+    () =>
+      zonasDeLaSesion(
+        patronesDeLaSesion(
+          deHoy.ejercicios.map((x) => x.ejercicio.ejercicioId),
+          [...BIBLIOTECA, ...propios],
+        ),
+        vigentes,
+      ),
+    [deHoy, propios, vigentes],
+  );
   const calentamiento = useMemo(
-    () => armarCalentamiento(perfil, tests, bloqueados, calentamientoVigente(tests, confirmaciones)),
-    [perfil, tests, bloqueados, confirmaciones],
+    () => armarCalentamiento(perfil, tests, bloqueados, vigentes, zonasSesion),
+    [perfil, tests, bloqueados, vigentes, zonasSesion],
   );
   const cierre = useMemo(() => cierrePostura(perfil, tests, bloqueados), [perfil, tests, bloqueados]);
   // REQ-F5-25: la misma vuelta a la calma que arma la sesión. Opcional y fuera de los minutos del armado [SUPUESTO].
@@ -354,19 +379,12 @@ function Hoy({ datos }: Pick<Props, "datos">) {
         tests,
         bloqueados,
         [...calentamiento.ejercicios, ...(cierre?.ejercicios ?? [])].map((p) => p.ejercicioId),
+        zonasSesion,
       ),
-    [perfil, tests, bloqueados, calentamiento, cierre],
+    [perfil, tests, bloqueados, calentamiento, cierre, zonasSesion],
   );
   if (vigente === null || hoy === null) return null;
-  const dia = vigente.version.dias[hoy.indice];
   const minutos = (seg: number) => Math.max(1, minutosDe(seg));
-  const deHoy = ejerciciosDeHoy(
-    dia ?? { nombre: "Sesión", ejercicios: [] },
-    perfil,
-    bloqueados,
-    confirmaciones,
-    propios,
-  );
   // En una semana de descarga, la mitad de las series (PAR-78); la rutina guardada no cambia.
   const sesion = {
     ...deHoy,

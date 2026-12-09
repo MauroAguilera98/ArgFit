@@ -1,4 +1,4 @@
-// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21
+// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · REQ-F4-04 · REQ-F5-25 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
 // declaradas (D38), alternativa por dolor y los servicios reales de la pantalla al terminar.
@@ -7,7 +7,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode, useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BIBLIOTECA } from "../catalogo/biblioteca";
+import { BIBLIOTECA, nombreDe } from "../catalogo/biblioteca";
 import { CONDICIONES } from "../catalogo/condiciones";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { Candado } from "../data/candado";
@@ -16,6 +16,13 @@ import { cancelarDescarga, empezarDescarga } from "../data/progreso";
 import { guardarRutina } from "../data/rutinas";
 import { idDeSerie } from "../data/series";
 import { editarSesion, empezarSesion, terminarSesion } from "../data/sesiones";
+import {
+  AVISO_SESION_SIN_TEST,
+  armarCalentamiento,
+  PATRON_DE_ZONA,
+  vueltaALaCalma,
+  zonasDeLaSesion,
+} from "../domain/calentamiento";
 import { HORA_DE_CORTE } from "../domain/tiempo";
 import type { Ejercicio, Serie, Sesion } from "../domain/tipos";
 import { Sesion as PantallaSesion } from "../features/sesion/Sesion";
@@ -23,6 +30,7 @@ import {
   AVISO_DESCARGA_CAMBIO,
   alternativaDe,
   armarFichas,
+  bloquesDe,
   conHistoria,
   crearServiciosSesion,
   LINEA_DESCARGA,
@@ -1440,5 +1448,138 @@ describe("entrar directo a la sesión desde el plan (REQ-F5-26, DES-F5-07)", () 
     expect(screen.getByRole("button", { name: "Empezar" })).toBeInTheDocument();
     expect(await db.sesiones.count()).toBe(0);
     expect(screen.getByRole("button", { name: "Empezar" })).toBeInTheDocument();
+  });
+});
+
+describe("calentamiento y vuelta a la calma según la foto del plan de la sesión (REQ-F4-04, REQ-F5-25, D128)", () => {
+  const delPatron = (patron: string, n: number) =>
+    BIBLIOTECA.filter((e) => e.tipo === "fuerza" && e.patron === patron)
+      .slice(0, n)
+      .map((e) => e.id);
+  const EMPUJE = delPatron("empuje", 2);
+  const PIERNAS = delPatron("piernas", 2);
+  const CORE = delPatron("core", 2);
+  const foto = (ids: readonly string[]) => ({
+    fotoPlan: ids.map((ejercicioId) => ({ ejercicioId, series: 3, repsMin: 6, repsMax: 10 })),
+  });
+  const zonaDe = (id: string) =>
+    Object.keys(PATRON_DE_ZONA).find((z) => PATRON_DE_ZONA[z] === BIBLIOTECA.find((e) => e.id === id)?.patron);
+  const bloque = (bloques: ReturnType<typeof bloquesDe>, titulo: string) =>
+    bloques.find((b) => b.titulo === titulo)?.pasos ?? [];
+  const estado = (): EstadoInicio => ({
+    aviso: null,
+    perfil: perfil(),
+    aptitudes: [{ id: "apt-1", fecha: HOY, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+
+  it("TST-F4-132 la sesión de un día de empuje y la de un día de piernas dan calentamientos y vueltas a la calma distintos", async () => {
+    const e = await leerEntorno(db, HOY);
+    const empuje = bloquesDe(e, perfil(), foto(EMPUJE));
+    const piernas = bloquesDe(e, perfil(), foto(PIERNAS));
+    const calEmpuje = bloque(empuje, "Calentamiento");
+    const calPiernas = bloque(piernas, "Calentamiento");
+    expect(calEmpuje).toHaveLength(4);
+    expect(new Set(calEmpuje.map((p) => zonaDe(p.ejercicioId)))).toEqual(new Set(["hombros", "toracica"]));
+    expect(new Set(calPiernas.map((p) => zonaDe(p.ejercicioId)))).toEqual(new Set(["cadera", "tobillos"]));
+    expect(calEmpuje.map((p) => p.clave)).not.toEqual(calPiernas.map((p) => p.clave));
+    expect(calEmpuje.every((p) => p.clave === `cal:${p.ejercicioId}`)).toBe(true);
+    // TST-F5-080: la vuelta a la calma de cada una empieza por sus zonas.
+    const calmaEmpuje = bloque(empuje, "Vuelta a la calma");
+    const calmaPiernas = bloque(piernas, "Vuelta a la calma");
+    expect(calmaEmpuje.slice(0, 2).map((p) => zonaDe(p.ejercicioId))).toEqual(["hombros", "toracica"]);
+    expect(calmaPiernas.slice(0, 2).map((p) => zonaDe(p.ejercicioId))).toEqual(["cadera", "tobillos"]);
+    expect(calmaEmpuje.every((p) => p.clave === `calma:${p.ejercicioId}`)).toBe(true);
+    // Lo mismo que arma el dominio con las zonas de esos ejercicios (el Plan usa la misma regla).
+    const zonas = zonasDeLaSesion(["empuje"], null);
+    const cal = armarCalentamiento(perfil(), [], [], null, zonas);
+    expect(calEmpuje.map((p) => p.ejercicioId)).toEqual(cal.ejercicios.map((p) => p.ejercicioId));
+    expect(calmaEmpuje.map((p) => p.ejercicioId)).toEqual(
+      vueltaALaCalma(
+        perfil(),
+        [],
+        [],
+        cal.ejercicios.map((p) => p.ejercicioId),
+        zonas,
+      ).map((p) => p.ejercicioId),
+    );
+  });
+
+  it("TST-F4-134 una sesión solo de core recibe el calentamiento general sin test, con su aviso de siempre", async () => {
+    const e = await leerEntorno(db, HOY);
+    expect(bloque(bloquesDe(e, perfil(), foto(CORE)), "Calentamiento").map((p) => p.ejercicioId)).toEqual(
+      armarCalentamiento(perfil(), [], []).ejercicios.map((p) => p.ejercicioId),
+    );
+    expect(armarCalentamiento(perfil(), [], [], null, zonasDeLaSesion(["empuje"], null)).aviso).toBe(
+      AVISO_SESION_SIN_TEST,
+    );
+  });
+
+  it("TST-F4-134 reabrir da los mismos bloques, y un reemplazo por dolor (serie de otro ejercicio y bloqueo) no los cambia", async () => {
+    const sesion = foto([...EMPUJE, ...PIERNAS]);
+    const antes = bloquesDe(await leerEntorno(db, HOY), perfil(), sesion);
+    expect(bloquesDe(await leerEntorno(db, HOY), perfil(), sesion)).toEqual(antes);
+    // El primer ejercicio se bloquea por dolor y en su puesto se hace uno de core: la foto del plan no cambia.
+    const e = await leerEntorno(db, HOY);
+    const conDolor = { ...e, bloqueados: [...e.bloqueados, EMPUJE[0] ?? ""] };
+    expect(bloquesDe(conDolor, perfil(), sesion)).toEqual(antes);
+  });
+
+  it("TST-F4-008 con un ejercicio propio de piernas en la foto, aporta su patrón; uno desconocido no aporta nada", async () => {
+    await db.ejerciciosPropios.put({
+      id: "P-piernas",
+      nombre: "Mi sentadilla",
+      tipo: "fuerza",
+      patron: "piernas",
+      equipo: "peso corporal",
+      modo: "reps",
+      paso: 0,
+      zonasCargaAlta: ["ninguna"],
+    });
+    const e = await leerEntorno(db, HOY);
+    const conPropio = bloque(bloquesDe(e, perfil(), foto(["P-piernas", "EJ-NO-EXISTE"])), "Calentamiento");
+    expect(new Set(conPropio.map((p) => zonaDe(p.ejercicioId)))).toEqual(new Set(["cadera", "tobillos"]));
+  });
+
+  /** Una rutina con el día de piernas hoy y el de empuje otro día. */
+  async function rutinaDePiernasHoy() {
+    const referencia = new Date(Date.now() - HORA_DE_CORTE * 60 * 60_000);
+    const hoy = referencia.getDay() === 0 ? 7 : referencia.getDay();
+    await guardarRutina(db, base.generacion, {
+      rutina: { id: "r1", nombre: "Mi rutina", origen: "propia" },
+      versionId: "v1",
+      planId: "p1",
+      dias: [
+        { nombre: "Piernas", ejercicios: PIERNAS.map(ejDia) },
+        { nombre: "Empuje", ejercicios: EMPUJE.map(ejDia) },
+      ],
+      diasSemana: [hoy, (hoy % 7) + 1],
+      ahora: Date.now() - 10 * DIA_MS,
+    });
+  }
+
+  it("TST-F4-134 la sesión nueva y la retomada muestran el mismo calentamiento, de piernas, y la marca guardada coincide", async () => {
+    await rutinaDePiernasHoy();
+    const esperado = armarCalentamiento(perfil(), [], [], null, zonasDeLaSesion(["piernas"], null)).ejercicios;
+    const primero = esperado[0]?.ejercicioId ?? "";
+    // Con la regla anterior (general, sin test) empezaría por hombros: así se ve que sale de los ejercicios del día.
+    expect(zonaDe(primero)).toBe("cadera");
+    expect(armarCalentamiento(perfil(), [], []).ejercicios[0]?.ejercicioId).not.toBe(primero);
+    render(<SesionRuta base={base} estado={estado()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+    await screen.findByRole("heading", { name: "Sesión de fuerza" });
+    const cal = screen.getByRole("region", { name: "Calentamiento" });
+    expect(within(cal).getByRole("button", { name: `Listo: ${nombreDe(primero)}` })).toBeInTheDocument();
+    cleanup();
+    // Retomar: misma sesión, mismo primer paso.
+    render(<SesionRuta base={base} estado={estado()} />);
+    await screen.findByRole("heading", { name: "Sesión de fuerza" });
+    const otra = screen.getByRole("region", { name: "Calentamiento" });
+    fireEvent.click(within(otra).getByRole("button", { name: `Listo: ${nombreDe(primero)}` }));
+    await waitFor(async () => {
+      const [s] = await db.sesiones.toArray();
+      expect(s?.marcasHecho).toContain(`cal:${primero}`);
+    });
   });
 });

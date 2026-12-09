@@ -1,7 +1,8 @@
-// REQ-F4-04 · REQ-F4-05 · REQ-F4-10 · REQ-F4-11 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-027 · TASK-F4-02 · TASK-F4-16 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16
+// REQ-F4-04 · REQ-F4-05 · REQ-F4-10 · REQ-F4-11 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-027 · TASK-F4-02 · TASK-F4-16 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16 · TST-F4-132 · TST-F4-133 · TST-F4-134 · TST-F5-080 · TASK-F4-29
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
 import {
+  AVISO_SESION_SIN_TEST,
   AVISO_SIN_TEST,
   armarBloqueMovilidad,
   armarCalentamiento,
@@ -10,8 +11,12 @@ import {
   DINAMICOS_DE_ZONA,
   indiceMasCorta,
   PATRON_DE_ZONA,
+  patronesDeLaSesion,
+  SEG_CALENTAMIENTO,
   vueltaALaCalma,
+  ZONAS_DE_PATRON,
   zonasDebiles,
+  zonasDeLaSesion,
 } from "./calentamiento";
 import { diasDeMovilidad, diasPropuestos, moverSesion, sesionDeHoy, sesionesDeSemana, validarDiasSemana } from "./dias";
 import { armarSemana, type PerfilPlan, proponible } from "./plan";
@@ -277,5 +282,289 @@ describe("vuelta a la calma (REQ-F5-25)", () => {
     }
     const todos = BIBLIOTECA.filter((e) => e.tipo === "movilidad").map((e) => e.id);
     expect(vueltaALaCalma(perfil(), [], todos)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// D128 (TASK-F4-29): el calentamiento y la vuelta a la calma salen de los ejercicios de la sesión.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Zona del test de un ejercicio de movilidad (por su patrón), o undefined. */
+const zonaDe = (id: string): string | undefined =>
+  Object.keys(PATRON_DE_ZONA).find((z) => PATRON_DE_ZONA[z] === ejercicioPorId(id)?.patron);
+const zonasDePasos = (pasos: readonly { ejercicioId: string }[]) => pasos.map((p) => zonaDe(p.ejercicioId));
+const EMPUJE = ["empuje"];
+const PIERNAS = ["piernas"];
+const COMPLETO = ["empuje", "tirón", "piernas", "bisagra de cadera"];
+const ids = (pasos: readonly { ejercicioId: string }[]) => pasos.map((p) => p.ejercicioId);
+
+describe("zonas de la sesión (DES-F4-04, D128)", () => {
+  it("TST-F4-132 cada patrón aporta las zonas de la tabla y ordena por puntos; a igualdad, el orden de las zonas", () => {
+    expect(zonasDeLaSesion(EMPUJE, null)).toEqual(["hombros", "toracica"]);
+    expect(zonasDeLaSesion(["tirón"], null)).toEqual(["hombros", "toracica"]);
+    expect(zonasDeLaSesion(PIERNAS, null)).toEqual(["cadera", "tobillos"]);
+    expect(zonasDeLaSesion(["bisagra de cadera"], null)).toEqual(["cadera", "isquiotibiales"]);
+    // cadera 2, isquiotibiales 1, tobillos 1: empate entre las dos últimas por el orden de ZONAS_MOVILIDAD.
+    expect(zonasDeLaSesion(["piernas", "bisagra de cadera"], null)).toEqual(["cadera", "isquiotibiales", "tobillos"]);
+    expect(zonasDeLaSesion(["empuje", "empuje", "piernas"], null)).toEqual([
+      "hombros",
+      "toracica",
+      "cadera",
+      "tobillos",
+    ]);
+    expect(zonasDeLaSesion(["piernas", "piernas", "empuje"], null)).toEqual([
+      "cadera",
+      "tobillos",
+      "hombros",
+      "toracica",
+    ]);
+    expect(zonasDeLaSesion(COMPLETO, null)).toEqual(["hombros", "toracica", "cadera", "isquiotibiales", "tobillos"]);
+  });
+
+  it("TST-F4-133 las zonas débiles con puntos van primero, en su orden; las que la sesión no trabaja no entran", () => {
+    expect(zonasDeLaSesion(COMPLETO, ["tobillos", "isquiotibiales"])).toEqual([
+      "tobillos",
+      "isquiotibiales",
+      "hombros",
+      "toracica",
+      "cadera",
+    ]);
+    expect(zonasDeLaSesion(EMPUJE, ["tobillos", "isquiotibiales"])).toEqual(["hombros", "toracica"]);
+    expect(zonasDeLaSesion(EMPUJE, ["toracica", "cadera"])).toEqual(["toracica", "hombros"]);
+    expect(zonasDeLaSesion(EMPUJE, ["toracica", "toracica"])).toEqual(["toracica", "hombros"]);
+  });
+
+  it("TST-F4-134 sin patrones que aporten zonas devuelve null (core, acondicionamiento, desconocidos o vacío)", () => {
+    expect(zonasDeLaSesion([], null)).toBeNull();
+    expect(zonasDeLaSesion(["core", "acondicionamiento"], ["hombros", "cadera"])).toBeNull();
+    // Un patrón raro (de un dato importado) no toma nada del prototipo del objeto.
+    expect(zonasDeLaSesion(["toString", "constructor", "postura", "hombros"], null)).toBeNull();
+  });
+
+  it("[SUPUESTO] la tabla de patrones solo nombra zonas del test de movilidad", () => {
+    for (const zonas of Object.values(ZONAS_DE_PATRON)) {
+      for (const z of zonas) expect(Object.keys(PATRON_DE_ZONA)).toContain(z);
+    }
+  });
+
+  it("los patrones salen de las fichas de fuerza de los ids, propios incluidos; los ids desconocidos no aportan", () => {
+    const propio = { id: "P-1", patron: "piernas", tipo: "fuerza" as const };
+    const movilidadPropia = { id: "P-2", patron: "hombros", tipo: "movilidad" as const };
+    const fichas = [...BIBLIOTECA, propio, movilidadPropia];
+    expect(patronesDeLaSesion(["EJ-025", "P-1", "P-2", "EJ-NO-EXISTE"], fichas)).toEqual(["empuje", "piernas"]);
+    // Un ejercicio de movilidad de la biblioteca en la rutina no aporta zonas.
+    const mov = BIBLIOTECA.find((e) => e.tipo === "movilidad");
+    expect(patronesDeLaSesion([mov?.id ?? ""], fichas)).toEqual([]);
+  });
+});
+
+describe("calentamiento según los ejercicios de la sesión (REQ-F4-04, D128)", () => {
+  it("TST-F4-132 empuje, piernas y cuerpo completo dan calentamientos distintos, cada uno de sus zonas, de 4 a 6 minutos", () => {
+    const empuje = armarCalentamiento(perfil(), [], [], null, zonasDeLaSesion(EMPUJE, null));
+    const piernas = armarCalentamiento(perfil(), [], [], null, zonasDeLaSesion(PIERNAS, null));
+    const completo = armarCalentamiento(perfil(), [], [], null, zonasDeLaSesion(COMPLETO, null));
+    expect(zonasDePasos(empuje.ejercicios)).toEqual(["hombros", "hombros", "toracica", "toracica"]);
+    expect(zonasDePasos(piernas.ejercicios)).toEqual(["cadera", "cadera", "tobillos", "tobillos"]);
+    expect(zonasDePasos(completo.ejercicios)).toEqual(["hombros", "toracica", "cadera", "isquiotibiales"]);
+    for (const c of [empuje, piernas, completo]) {
+      expect(c.ejercicios).toHaveLength(4);
+      expect(c.ejercicios.every((p) => p.segundos === SEG_CALENTAMIENTO)).toBe(true);
+      expect(c.duracionSeg).toBeGreaterThanOrEqual(4 * 60);
+      expect(c.duracionSeg).toBeLessThanOrEqual(6 * 60);
+      expect(c.general).toBe(false);
+    }
+    expect(new Set([empuje, piernas, completo].map((c) => ids(c.ejercicios).join())).size).toBe(3);
+    expect(empuje.zonas).toEqual(["hombros", "toracica"]);
+    expect(completo.zonas).toEqual(["hombros", "toracica", "cadera", "isquiotibiales"]);
+  });
+
+  it("TST-F4-132 con 3 zonas, 2 de la primera y 1 de cada una de las otras dos; primero los dinámicos", () => {
+    const c = armarCalentamiento(perfil(), [], [], null, zonasDeLaSesion(["piernas", "bisagra de cadera"], null));
+    expect(zonasDePasos(c.ejercicios)).toEqual(["cadera", "cadera", "isquiotibiales", "tobillos"]);
+    expect(ids(c.ejercicios)).toEqual([
+      ...(DINAMICOS_DE_ZONA.cadera ?? []).slice(0, 2),
+      DINAMICOS_DE_ZONA.isquiotibiales?.[0],
+      DINAMICOS_DE_ZONA.tobillos?.[0],
+    ]);
+  });
+
+  it("TST-F4-008 con cadera 1 y tobillos 2 y una sesión de piernas, el calentamiento es de cadera y tobillos, de 4 a 6 minutos", () => {
+    const tests = [movilidadCon({ cadera: 1, tobillos: 2 })];
+    const c = armarCalentamiento(perfil(), tests, [], null, zonasDeLaSesion(PIERNAS, zonasDebiles(tests)));
+    expect(new Set(zonasDePasos(c.ejercicios))).toEqual(new Set(["cadera", "tobillos"]));
+    expect(c.duracionSeg).toBeGreaterThanOrEqual(4 * 60);
+    expect(c.duracionSeg).toBeLessThanOrEqual(6 * 60);
+    expect(c.aviso).toBeNull();
+  });
+
+  it("TST-F4-133 con tobillos e isquiotibiales como zonas más bajas, el cuerpo completo empieza por ellas; el empuje no las tiene", () => {
+    const tests = [movilidadCon({ tobillos: 1, isquiotibiales: 2 })];
+    const debiles = zonasDebiles(tests);
+    expect(debiles).toEqual(["tobillos", "isquiotibiales"]);
+    const completo = armarCalentamiento(perfil(), tests, [], debiles, zonasDeLaSesion(COMPLETO, debiles));
+    expect(zonasDePasos(completo.ejercicios)).toEqual(["tobillos", "isquiotibiales", "hombros", "toracica"]);
+    const empuje = armarCalentamiento(perfil(), tests, [], debiles, zonasDeLaSesion(EMPUJE, debiles));
+    expect(zonasDePasos(empuje.ejercicios).some((z) => z === "tobillos" || z === "isquiotibiales")).toBe(false);
+    expect(empuje.ejercicios).toHaveLength(4);
+  });
+
+  it("TST-F4-009 sin test, sale de los ejercicios de la sesión con el aviso de que falta el test; sin zonas, el general", () => {
+    const deSesion = armarCalentamiento(perfil(), [], [], null, zonasDeLaSesion(EMPUJE, null));
+    expect(deSesion.general).toBe(false);
+    expect(deSesion.aviso).toBe(AVISO_SESION_SIN_TEST);
+    expect(deSesion.aviso).toMatch(/falta el test/i);
+    const soloCore = armarCalentamiento(perfil(), [], [], null, zonasDeLaSesion(["core"], null));
+    expect(soloCore).toEqual(armarCalentamiento(perfil(), [], []));
+    expect(soloCore.general).toBe(true);
+    expect(soloCore.aviso).toBe(AVISO_SIN_TEST);
+  });
+
+  it("TST-F4-134 empuje con el hombro declarado o con lo de hombros bloqueado: nada bloqueado ni de carga alta, y se completa hasta 4", () => {
+    const deHombros = BIBLIOTECA.filter((e) => e.tipo === "movilidad" && e.patron === PATRON_DE_ZONA.hombros).map(
+      (e) => e.id,
+    );
+    const zonas = zonasDeLaSesion(EMPUJE, null);
+    const casos: [PerfilPlan, string[]][] = [
+      [perfil({ zonasSensibles: ["hombro"] }), []],
+      [perfil(), deHombros],
+      [perfil({ zonasSensibles: ["hombro"] }), deHombros],
+    ];
+    for (const [p, bloqueados] of casos) {
+      const c = armarCalentamiento(p, [], bloqueados, null, zonas);
+      expect(c.ejercicios).toHaveLength(4);
+      expect(c.duracionSeg).toBeGreaterThanOrEqual(4 * 60);
+      for (const paso of c.ejercicios) {
+        expect(bloqueados).not.toContain(paso.ejercicioId);
+        const ficha = ejercicioPorId(paso.ejercicioId);
+        if (p.zonasSensibles.includes("hombro")) expect(ficha?.cargaAltaPara ?? []).not.toContain("hombro");
+        if (ficha !== undefined) expect(proponible(ficha, p, bloqueados)).toBe(true);
+      }
+    }
+    // Con todo hombros bloqueado, se completa primero con la otra zona de la sesión (columna torácica).
+    const sinHombros = armarCalentamiento(perfil(), [], deHombros, null, zonas);
+    expect(zonasDePasos(sinHombros.ejercicios).slice(0, 2)).toEqual(["toracica", "toracica"]);
+  });
+
+  it("TST-F4-134 una sesión solo de core recibe el calentamiento de las zonas débiles", () => {
+    const tests = [movilidadCon({ cadera: 1, tobillos: 2 })];
+    const c = armarCalentamiento(perfil(), tests, [], null, zonasDeLaSesion(["core"], zonasDebiles(tests)));
+    expect(c).toEqual(armarCalentamiento(perfil(), tests, []));
+    expect(new Set(zonasDePasos(c.ejercicios))).toEqual(new Set(["cadera", "tobillos"]));
+  });
+
+  it("sin el argumento nuevo (o con null o sin zonas) da exactamente lo mismo que antes", () => {
+    const testsVarios = [[], [movilidadCon({ cadera: 1, tobillos: 2 })]];
+    for (const tests of testsVarios) {
+      for (const p of [perfil(), perfil({ zonasSensibles: ["lumbar"] }), perfil({ lugar: "casa" })]) {
+        const antes = armarCalentamiento(p, tests, []);
+        expect(armarCalentamiento(p, tests, [], null, null)).toEqual(antes);
+        expect(armarCalentamiento(p, tests, [], null, [])).toEqual(antes);
+        const calma = vueltaALaCalma(p, tests, [], ids(antes.ejercicios));
+        expect(vueltaALaCalma(p, tests, [], ids(antes.ejercicios), null)).toEqual(calma);
+        expect(vueltaALaCalma(p, tests, [], ids(antes.ejercicios), [])).toEqual(calma);
+      }
+    }
+  });
+});
+
+describe("vuelta a la calma según los ejercicios de la sesión (REQ-F5-25, D128)", () => {
+  const dinamicos = new Set(Object.values(DINAMICOS_DE_ZONA).flat());
+
+  it("TST-F5-080 la de empuje empieza por hombros y columna torácica y la de piernas por cadera y tobillos", () => {
+    for (const [patrones, primeras] of [
+      [EMPUJE, ["hombros", "toracica"]],
+      [PIERNAS, ["cadera", "tobillos"]],
+    ] as const) {
+      const zonas = zonasDeLaSesion(patrones, null);
+      const cal = armarCalentamiento(perfil(), [], [], null, zonas);
+      const v = vueltaALaCalma(perfil(), [], [], ids(cal.ejercicios), zonas);
+      expect(zonasDePasos(v).slice(0, 2)).toEqual([...primeras]);
+      expect(v).toHaveLength(3);
+      expect(v.every((p) => p.segundos === 60)).toBe(true);
+      expect(new Set(zonasDePasos(v)).size).toBe(3);
+      expect(v.some((p) => dinamicos.has(p.ejercicioId) || ids(cal.ejercicios).includes(p.ejercicioId))).toBe(false);
+    }
+  });
+
+  it("TST-F5-073 con las zonas de la sesión respeta bloqueos, zonas declaradas y lo excluido", () => {
+    const zonas = zonasDeLaSesion(COMPLETO, null);
+    const primera = vueltaALaCalma(perfil(), [], [], [], zonas);
+    const bloqueados = ids(primera);
+    for (const zona of ZONAS_CARGA) {
+      const p = perfil({ zonasSensibles: [zona] });
+      for (const paso of vueltaALaCalma(p, [], bloqueados, [], zonas)) {
+        expect(bloqueados).not.toContain(paso.ejercicioId);
+        const ficha = ejercicioPorId(paso.ejercicioId);
+        if (ficha !== undefined) expect(proponible(ficha, p, bloqueados)).toBe(true);
+      }
+    }
+    const todos = BIBLIOTECA.filter((e) => e.tipo === "movilidad").map((e) => e.id);
+    expect(vueltaALaCalma(perfil(), [], todos, [], zonas)).toEqual([]);
+  });
+});
+
+describe("invariantes del calentamiento y la vuelta a la calma con zonas de la sesión (D128)", () => {
+  const combinaciones: string[][] = [
+    [],
+    ["core"],
+    EMPUJE,
+    ["tirón"],
+    PIERNAS,
+    ["bisagra de cadera"],
+    ["empuje", "tirón"],
+    ["piernas", "bisagra de cadera"],
+    ["empuje", "piernas", "core"],
+    COMPLETO,
+    [...COMPLETO, ...COMPLETO, "acondicionamiento"],
+  ];
+  const movilidad = BIBLIOTECA.filter((e) => e.tipo === "movilidad");
+  const perfiles: PerfilPlan[] = [
+    perfil(),
+    perfil({ lugar: "casa", equipo: [] }),
+    perfil({ experiencia: "principiante" }),
+    perfil({ experiencia: "principiante", lugar: "casa", equipo: [] }),
+    ...ZONAS_CARGA.map((z) => perfil({ zonasSensibles: [z] })),
+    perfil({ zonasSensibles: [...ZONAS_CARGA] }),
+  ];
+  const bloqueos = [[], movilidad.slice(0, 20).map((e) => e.id), Object.values(DINAMICOS_DE_ZONA).flat()];
+  const conTests = [[], [movilidadCon({ tobillos: 0, hombros: 1 })], [movilidadCon({ isquiotibiales: 1, cadera: 2 })]];
+
+  it("TST-F4-134 nunca propone algo no proponible ni repetido, y con candidatos son 4 de 75 s", () => {
+    let casos = 0;
+    for (const patrones of combinaciones)
+      for (const p of perfiles)
+        for (const bloqueados of bloqueos)
+          for (const tests of conTests) {
+            const zonas = zonasDeLaSesion(patrones, zonasDebiles(tests));
+            const c = armarCalentamiento(p, tests, bloqueados, null, zonas);
+            const candidatos = movilidad.filter(
+              (e) => zonaDe(e.id) !== undefined && proponible(e, p, bloqueados),
+            ).length;
+            expect(c.ejercicios).toHaveLength(Math.min(4, candidatos));
+            expect(new Set(ids(c.ejercicios)).size).toBe(c.ejercicios.length);
+            for (const paso of c.ejercicios) {
+              expect(paso.segundos).toBe(SEG_CALENTAMIENTO);
+              const ficha = ejercicioPorId(paso.ejercicioId);
+              expect(ficha?.tipo).toBe("movilidad");
+              if (ficha !== undefined) expect(proponible(ficha, p, bloqueados)).toBe(true);
+            }
+            if (candidatos >= 4) {
+              expect(c.duracionSeg).toBeGreaterThanOrEqual(4 * 60);
+              expect(c.duracionSeg).toBeLessThanOrEqual(6 * 60);
+            }
+            const excluir = ids(c.ejercicios);
+            const v = vueltaALaCalma(p, tests, bloqueados, excluir, zonas);
+            expect(v.length).toBeLessThanOrEqual(3);
+            expect(new Set(zonasDePasos(v)).size).toBe(v.length);
+            for (const paso of v) {
+              expect(paso.segundos).toBe(60);
+              expect(excluir).not.toContain(paso.ejercicioId);
+              expect(Object.values(DINAMICOS_DE_ZONA).flat()).not.toContain(paso.ejercicioId);
+              const ficha = ejercicioPorId(paso.ejercicioId);
+              if (ficha !== undefined) expect(proponible(ficha, p, bloqueados)).toBe(true);
+            }
+            casos++;
+          }
+    expect(casos).toBeGreaterThan(400);
   });
 });
