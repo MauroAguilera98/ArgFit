@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · TASK-D4-53 · DES-D4-36
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · TASK-D4-53 · DES-D4-36 · TASK-D4-54 · REQ-F1-13 · TST-F1-085 · DES-D4-37
 // @vitest-environment jsdom
 // Mis datos con tarjetas (DES-D4-17): confirmación "Datos exportados" con el nombre real del archivo, importación fallida
 // con "Elegir otro archivo" y "Cancelar", vista previa del archivo válido antes de confirmar (DES-D4-20), y que exportar,
@@ -255,11 +255,21 @@ describe("exportar, importar y borrar siguen andando con las tarjetas (DES-D4-17
     expect(main).toHaveClass("mis-datos");
     expect(main?.getAttribute("style")).toBeNull();
     const tarjetas = [...container.querySelectorAll(".tarjeta")];
-    // DES-D4-36: Apariencia va primero y "Mis datos" es un h2 de grupo; sus tarjetas llevan h3.
-    const titulos = tarjetas.map((t) => t.querySelector("h2, h3")?.textContent);
-    expect(titulos).toEqual(["Apariencia", "Exportar", "Importar", "Borrar todo", "Sobre la app"]);
+    // DES-D4-36: "Mis datos" es un h2 de grupo y sus tarjetas llevan h3. DES-D4-37: la tarjeta "Apariencia" se fue.
+    // DES-D4-37: el encabezado de "Sobre la app" suma la versión al lado, en chico; el título sigue siendo el mismo.
+    const titulos = tarjetas.map(
+      (t) =>
+        t.querySelector("h2, h3")?.querySelector(".acerca-titulo > span")?.textContent ??
+        t.querySelector("h2, h3")?.textContent,
+    );
+    expect(titulos).toEqual(["Exportar", "Importar", "Borrar todo", "Sobre la app"]);
+    // DES-D4-37: el botón de tema vive en el encabezado, a la derecha del h1 "Ajustes".
+    const encabezado = container.querySelector(".ajustes-encabezado");
+    expect(encabezado?.querySelector("h1")).toHaveTextContent("Ajustes");
+    expect(encabezado?.querySelector("button")).toHaveAccessibleName(/^Tema: /);
+    expect(screen.queryByRole("heading", { name: "Apariencia" })).toBeNull();
     for (const b of container.querySelectorAll("button")) expect(b.getAttribute("style")).toBeNull();
-    const tarjetaBorrar = tarjetas[3];
+    const tarjetaBorrar = tarjetas[2];
     expect(tarjetaBorrar?.querySelectorAll("button")).toHaveLength(1);
     expect(tarjetaBorrar?.querySelector("button")).toHaveClass("peligro");
   });

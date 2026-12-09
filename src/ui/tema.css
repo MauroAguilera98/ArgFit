@@ -3155,6 +3155,43 @@ ul.opciones-fila {
   margin: 12px 0;
 }
 
+/* DES-D4-37: el título de Ajustes y, a la derecha, el botón de tema, centrados entre sí. */
+.ajustes-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* Igualan al h1 de las otras pantallas (13,4 px arriba y 16,8 abajo): el botón de 44 px deja 3,5 px a cada lado del título, y
+     el margen de abajo es negativo porque el h2 del grupo que sigue trae el suyo (24 px) y se junta con este. */
+  margin: 9.9px 0 -10.7px;
+}
+
+main .ajustes-encabezado h1 {
+  margin: 0;
+  min-width: 0;
+}
+
+/* El botón de tema es una píldora con el dibujo del tema elegido y su nombre corto; 44 px de alto como mínimo. */
+.boton-tema {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.boton-tema-icono {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
 .mis-datos-tarjeta h2:first-child,
 .mis-datos-tarjeta h3:first-child {
   margin-top: 0;
@@ -3165,7 +3202,7 @@ ul.opciones-fila {
   border-left: 4px solid var(--peligro);
 }
 
-/* DES-D4-36: el título "Mis datos" del grupo va con aire arriba, separado de Apariencia. */
+/* DES-D4-36: el título "Mis datos" del grupo va con aire arriba, separado del encabezado de Ajustes. */
 .mis-datos-grupo > h2 {
   margin: 24px 0 8px;
 }
@@ -3644,6 +3681,112 @@ summary.desplegable.pista {
   line-height: 44px;
   cursor: pointer;
   font-weight: 600;
+}
+
+/* DES-D4-37 · TASK-D4-54: "Sobre la app" es un panel plegable dentro de su tarjeta; la versión va en chico junto al título. */
+.panel-plegable.acerca-panel {
+  margin-top: 0;
+}
+
+/* El encabezado va plano dentro de su tarjeta: el título, la versión y la flecha, sin otro recuadro. */
+.panel-plegable.acerca-panel button.panel-encabezado {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.acerca-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 0;
+}
+
+.acerca-version {
+  font-family: var(--fuente);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--texto-suave);
+}
+
+.acerca-cuerpo {
+  display: grid;
+  gap: 16px;
+  padding: 16px 0 0;
+}
+
+.acerca-cuerpo[hidden] {
+  display: none;
+}
+
+.acerca-accesos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-botones);
+}
+
+.acerca-accesos > .boton-enlace {
+  flex: 1 1 0;
+  min-width: max-content;
+}
+
+/* Los desplegables y la descarga se separan con una línea fina del tema. */
+.acerca-seccion,
+.acerca-descarga {
+  padding-top: 12px;
+  border-top: 1px solid var(--borde);
+  border-radius: 0;
+}
+
+.acerca-seccion > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+}
+
+.acerca-seccion > summary::-webkit-details-marker {
+  display: none;
+}
+
+.acerca-seccion > summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid var(--texto-suave);
+  border-bottom: 2px solid var(--texto-suave);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 120ms ease;
+}
+
+.acerca-seccion[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.acerca-seccion > summary > h3 {
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.acerca-seccion li,
+.acerca-seccion p {
+  overflow-wrap: anywhere;
+}
+
+.acerca-descarga > p {
+  margin: 8px 0 0;
 }
 
 /* DES-D4-33 · TASK-D4-46: salto de peso y peso más liviano en la ficha; el rótulo arriba y los tres controles en fila.
