@@ -18,16 +18,15 @@ export type Opciones = { zonas?: string[] };
 const pasoActual = async (page: Page) => (await page.locator(".progreso-pregunta p").allTextContents()).join();
 
 /**
- * Toca "Continuar" o "Saltear" y espera a que cambie la pregunta. Justo después de guardar una respuesta el toque no
- * cuenta durante ESPERA_ENTRE_PREGUNTAS_MS (DES-F1-08): si la pregunta no cambió, se vuelve a tocar, nunca dos veces
- * sobre una pregunta que ya cambió.
+ * Toca "Continuar" o "Saltear" una sola vez y espera a que cambie la pregunta. En zonas y condiciones con "Ninguna" de
+ * entrada el toque no cuenta durante ESPERA_ENTRE_PREGUNTAS_MS desde que se ven, ni mientras llega lo recién guardado
+ * (DES-F1-08): el botón lo marca con `data-espera` y se espera a que lo quite. Sin reintentos: cada toque es un clic.
  */
 export async function avanzar(page: Page, boton: Locator): Promise<void> {
   const antes = await pasoActual(page);
-  await expect(async () => {
-    if ((await pasoActual(page)) === antes) await boton.click({ timeout: 2000 });
-    expect(await pasoActual(page)).not.toBe(antes);
-  }).toPass({ intervals: [150, 250, 400] });
+  await expect(boton).not.toHaveAttribute("data-espera", "true");
+  await boton.click();
+  await expect.poll(() => pasoActual(page)).not.toBe(antes);
 }
 
 /** Acepta el aviso, completa el perfil (fuerza, intermedio, gimnasio, 3 días) y elige el primer plan. */

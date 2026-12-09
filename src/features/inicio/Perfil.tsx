@@ -56,9 +56,9 @@ export const FRASE_APROXIMACION =
 export const AYUDA_NINGUNA = 'Viene marcada "Ninguna". Si tenés alguna, marcala.';
 
 /**
- * Después de guardar una respuesta, "Continuar" y "Saltear" no hacen nada durante este tiempo: el segundo toque de un doble
- * toque no guarda la pregunta nueva sin que la persona la vea (zonas y condiciones vienen con "Ninguna" marcada).
- * [SUPUESTO] 600 ms.
+ * Zonas y condiciones con "Ninguna" de entrada (sin responder, nada guardado y sin elegir nada): "Continuar" no hace nada
+ * durante este tiempo desde que la pregunta está a la vista. Así el segundo toque de un doble toque en la pantalla
+ * anterior no guarda "Ninguna" sin que la persona la vea. [SUPUESTO] 600 ms.
  */
 export const ESPERA_ENTRE_PREGUNTAS_MS = 600;
 
@@ -72,6 +72,9 @@ type Opcion<V> = { valor: V; texto: string; detalle?: string };
 
 /** Lo elegido en la pregunta actual y todavía sin guardar. */
 type Borrador = { campo: CampoPerfil; valor: unknown };
+
+/** Una respuesta ya guardada y los datos que había al guardarla: se espera a que lleguen otros. */
+type Pendiente = { campo: CampoPerfil; respondidas: readonly string[]; perfil: PerfilGuardado };
 
 /** Una tarjeta de opción (DES-D4-14): el radio o la casilla real adentro, la elegida con borde y tilde. */
 function Tarjeta({
@@ -129,8 +132,43 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
     campoAnterior.current = campo;
     refGrupo.current?.focus();
   }, [campo]);
-  // Cuándo se guardó la última respuesta (ESPERA_ENTRE_PREGUNTAS_MS); al montar, nunca: se contesta enseguida.
-  const ultimaRespuesta = useRef(Number.NEGATIVE_INFINITY);
+  // Desde cuándo está a la vista la pregunta actual (ESPERA_ENTRE_PREGUNTAS_MS), con un reloj monotónico. Se anota en el
+  // render en que cambia la pregunta, no en un efecto que podría correr después de un toque.
+  const mostradaDesde = useRef<number | null>(null);
+  const campoMostrado = useRef(campo);
+  if (mostradaDesde.current === null || campoMostrado.current !== campo) {
+    campoMostrado.current = campo;
+    mostradaDesde.current = performance.now();
+  }
+  const desde = mostradaDesde.current;
+  // El instante de la pregunta a la vista cuya espera ya venció: solo para repintar el botón ("data-espera").
+  const [vencida, setVencida] = useState<number | null>(null);
+  // La respuesta recién guardada mientras el perfil nuevo no llega (Inicio lo lee con useLiveQuery): la pantalla sigue
+  // mostrando lo elegido (el borrador) y "Continuar" no hace nada, para no guardar otra cosa encima.
+  const [pendiente, setPendiente] = useState<Pendiente | null>(null);
+  const pendienteActivo =
+    pendiente !== null &&
+    pendiente.campo === campo &&
+    !(respondidas.includes(pendiente.campo) && (respondidas !== pendiente.respondidas || perfil !== pendiente.perfil));
+  if (pendiente !== null && !pendienteActivo) {
+    // Llegaron los datos o cambió la pregunta: recién ahora se descarta lo elegido.
+    setPendiente(null);
+    setBorrador(null);
+    setAproximacion(null);
+    setMinutosTexto(null);
+  }
+  const hayBorrador = borrador !== null && borrador.campo === campo;
+  const conNingunaDeEntrada =
+    !hayBorrador &&
+    !pendienteActivo &&
+    ((campo === "zonas" && !respondidas.includes("zonas") && perfil.zonasSensibles.length === 0) ||
+      (campo === "condiciones" && !respondidas.includes("condiciones") && perfil.condiciones.length === 0));
+  useEffect(() => {
+    if (!conNingunaDeEntrada) return;
+    const t = setTimeout(() => setVencida(desde), Math.max(0, ESPERA_ENTRE_PREGUNTAS_MS - (performance.now() - desde)));
+    return () => clearTimeout(t);
+  }, [conNingunaDeEntrada, desde]);
+  const enEspera = pendienteActivo || (conNingunaDeEntrada && vencida !== desde);
 
   if (campo === null) return null;
 
@@ -147,9 +185,10 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
   }
 
   async function enviar(r: RespuestaPerfil | null, sinElegir: string = MENSAJE_ELEGIR) {
-    if (ocupado) return;
-    // El segundo toque de un doble toque sobre la pregunta recién mostrada no cuenta (DES-F1-08).
-    if (Date.now() - ultimaRespuesta.current < ESPERA_ENTRE_PREGUNTAS_MS) return;
+    if (ocupado || pendienteActivo) return;
+    // El segundo toque de un doble toque sobre la pregunta recién mostrada no cuenta (DES-F1-08). La decisión sale del
+    // reloj, no del estado que repinta el botón.
+    if (conNingunaDeEntrada && performance.now() - desde < ESPERA_ENTRE_PREGUNTAS_MS) return;
     const motivo = r === null ? sinElegir : validarRespuesta(r);
     if (r === null || motivo !== null) {
       setError(motivo);
@@ -161,12 +200,10 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
     setOcupado(true);
     try {
       await alResponder(r);
-      // Se anota acá y no en el efecto del cambio de pregunta: corre en la misma tarea que el guardado, antes de que
-      // se procese otro toque ("ocupado" ignora los que llegan mientras guarda). "Atrás" no guarda y no espera.
-      ultimaRespuesta.current = Date.now();
-      setBorrador(null);
-      setAproximacion(null);
-      setMinutosTexto(null);
+      // Lo elegido se descarta cuando llegan los datos nuevos o cambia la pregunta (ver "pendiente"), no acá: hasta
+      // entonces se vuelve a mostrar la misma pregunta con los datos de antes. Se anota en la misma tarea que el guardado,
+      // antes de que se procese otro toque ("ocupado" ignora los que llegan mientras guarda).
+      if (campo !== null) setPendiente({ campo, respondidas, perfil });
       if (campoForzado !== null) alTerminarEdicion?.();
       else if (volviendoA !== null) {
         // Después de corregir una respuesta se sigue por las ya respondidas hasta la primera que falta.
@@ -569,7 +606,13 @@ export function Perfil({ perfil, respondidas, alResponder, campoForzado = null, 
         <button type="button" style={boton} onClick={atras} disabled={primera}>
           Atrás
         </button>
-        <button className="primario" type="button" style={boton} onClick={() => void enviar(respuesta, sinElegir)}>
+        <button
+          className="primario"
+          type="button"
+          style={boton}
+          data-espera={enEspera ? "true" : undefined}
+          onClick={() => void enviar(respuesta, sinElegir)}
+        >
           Continuar
         </button>
       </div>
