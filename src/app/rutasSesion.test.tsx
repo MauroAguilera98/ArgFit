@@ -1486,8 +1486,8 @@ describe("calentamiento y vuelta a la calma según la foto del plan de la sesió
     expect(calEmpuje.map((p) => p.clave)).not.toEqual(calPiernas.map((p) => p.clave));
     expect(calEmpuje.every((p) => p.clave === `cal:${p.ejercicioId}`)).toBe(true);
     // TST-F5-080: la vuelta a la calma de cada una empieza por sus zonas.
-    const calmaEmpuje = bloque(empuje, "Vuelta a la calma");
-    const calmaPiernas = bloque(piernas, "Vuelta a la calma");
+    const calmaEmpuje = bloque(empuje, "Estiramientos");
+    const calmaPiernas = bloque(piernas, "Estiramientos");
     expect(calmaEmpuje.slice(0, 2).map((p) => zonaDe(p.ejercicioId))).toEqual(["hombros", "toracica"]);
     expect(calmaPiernas.slice(0, 2).map((p) => zonaDe(p.ejercicioId))).toEqual(["cadera", "tobillos"]);
     expect(calmaEmpuje.every((p) => p.clave === `calma:${p.ejercicioId}`)).toBe(true);

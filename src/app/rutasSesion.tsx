@@ -390,7 +390,7 @@ function itemsDelDia(e: EntornoLeido, perfil: Perfil, indice: number): PlanDeEje
 }
 
 /**
- * Calentamiento, vuelta a la calma y cierre de la sesión. D128: las zonas salen de la foto del plan de la sesión (los
+ * Calentamiento, estiramientos (antes "vuelta a la calma") y refuerzo de postura (antes "cierre de postura") de la sesión. D128: las zonas salen de la foto del plan de la sesión (los
  * ejercicios planificados al empezar, con sus propios), no de lo que se hace después (reemplazos por dolor) ni de las
  * series: la sesión nueva y la retomada dan los mismos bloques y las mismas claves `cal:` y `calma:`. Entre esas zonas van
  * primero las débiles vigentes (las que aceptó la persona, REQ-F3-08).
@@ -416,8 +416,12 @@ export function bloquesDe(e: EntornoLeido, perfil: Perfil, sesion: Pick<Sesion, 
   );
   return [
     { titulo: "Calentamiento", pasos: pasoComoLista("cal", cal.ejercicios) },
-    ...(calma.length === 0 ? [] : [{ titulo: "Vuelta a la calma", pasos: pasoComoLista("calma", calma) }]),
-    ...(cierre === null ? [] : [{ titulo: "Cierre de postura", pasos: pasoComoLista("cierre", cierre.ejercicios) }]),
+    ...(calma.length === 0
+      ? []
+      : [{ titulo: "Estiramientos", id: "calma" as const, pasos: pasoComoLista("calma", calma) }]),
+    ...(cierre === null
+      ? []
+      : [{ titulo: "Refuerzo de postura", id: "cierre" as const, pasos: pasoComoLista("cierre", cierre.ejercicios) }]),
   ];
 }
 
@@ -941,8 +945,8 @@ export function crearServiciosSesion(a: {
   // Las claves de cada bloque dicen cuándo está completo (M02, M03 y los bloques de PAR-80, DES-F8-03).
   const claves = {
     cal: clavesDe("Calentamiento"),
-    cierre: clavesDe("Cierre de postura"),
-    calma: clavesDe("Vuelta a la calma"),
+    cierre: clavesDe("Refuerzo de postura"),
+    calma: clavesDe("Estiramientos"),
   };
   const { perfil } = entorno;
   const ctx = contextoDe(base, candado);

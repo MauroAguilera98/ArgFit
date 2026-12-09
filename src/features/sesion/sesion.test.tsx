@@ -502,6 +502,11 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     const otro = BIBLIOTECA.filter((e) => e.id !== PRESS.id).slice(0, 3);
     const bloque = (titulo: string) => ({
       titulo,
+      ...(titulo === "Estiramientos"
+        ? { id: "calma" as const }
+        : titulo === "Refuerzo de postura"
+          ? { id: "cierre" as const }
+          : {}),
       pasos: otro.map((e, i) => ({ clave: `${titulo}-${i}`, ejercicioId: e.id, nombre: e.nombre, segundos: 30 })),
     });
 
@@ -510,7 +515,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       const marcar = vi.fn().mockResolvedValue(undefined);
       render(
         <Sesion
-          datos={datos(sesion, [], { bloques: [bloque("Calentamiento"), bloque("Cierre de postura")] })}
+          datos={datos(sesion, [], { bloques: [bloque("Calentamiento"), bloque("Refuerzo de postura")] })}
           servicios={await servicios({ marcar })}
         />,
       );
@@ -579,31 +584,31 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       expect(within(seccion).getByText("Cómo se hace").closest("details")).not.toHaveAttribute("open");
     });
 
-    it("TST-F5-067 el cierre de postura no está al pie: se ofrece en el último ejercicio y 'Volver a los ejercicios' regresa", async () => {
+    it("TST-F5-067 el refuerzo de postura no está al pie: se ofrece en el último ejercicio y 'Volver a los ejercicios' regresa", async () => {
       const sesion = await abrirSesion();
       const marcar = vi.fn().mockResolvedValue(undefined);
       render(
         <Sesion
           datos={datos(sesion, [], {
             fichas: [ficha(PRESS, 0), ficha(otro[0] as Ejercicio, 1)],
-            bloques: [bloque("Calentamiento"), bloque("Cierre de postura")],
+            bloques: [bloque("Calentamiento"), bloque("Refuerzo de postura")],
           })}
           servicios={await servicios({ marcar })}
         />,
       );
       // Se abre en el calentamiento (TST-F5-078): se saltea para llegar a los ejercicios.
       fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
-      expect(screen.queryByRole("region", { name: "Cierre de postura" })).toBeNull();
-      expect(screen.queryByRole("button", { name: "Seguir con el cierre de postura" })).toBeNull();
+      expect(screen.queryByRole("region", { name: "Refuerzo de postura" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Seguir con el refuerzo de postura" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
       expect(screen.queryByRole("button", { name: "Siguiente ejercicio" })).toBeNull();
       // Con el ejercicio sin hacer, el paso al cierre no se resalta.
-      expect(screen.getByRole("button", { name: "Seguir con el cierre de postura" })).not.toHaveClass("primario");
-      fireEvent.click(screen.getByRole("button", { name: "Seguir con el cierre de postura" }));
-      const cierre = screen.getByRole("region", { name: "Cierre de postura" });
+      expect(screen.getByRole("button", { name: "Seguir con el refuerzo de postura" })).not.toHaveClass("primario");
+      fireEvent.click(screen.getByRole("button", { name: "Seguir con el refuerzo de postura" }));
+      const cierre = screen.getByRole("region", { name: "Refuerzo de postura" });
       expect(within(cierre).getByText("Opcional")).toBeInTheDocument();
       // El botón tocado desaparece: el foco pasa al título del cierre.
-      await waitFor(() => expect(within(cierre).getByRole("heading", { name: "Cierre de postura" })).toHaveFocus());
+      await waitFor(() => expect(within(cierre).getByRole("heading", { name: "Refuerzo de postura" })).toHaveFocus());
       // Lo pasado en el cierre se conserva al ir y volver.
       fireEvent.click(within(cierre).getByRole("button", { name: `Pasar: ${otro[0]?.nombre}` }));
       expect(within(cierre).getByText("Ejercicio 2 de 3")).toBeInTheDocument();
@@ -612,18 +617,18 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
       expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
       fireEvent.click(screen.getByRole("button", { name: "Volver a los ejercicios" }));
-      expect(screen.queryByRole("region", { name: "Cierre de postura" })).toBeNull();
+      expect(screen.queryByRole("region", { name: "Refuerzo de postura" })).toBeNull();
       expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
       await waitFor(() =>
         expect(screen.getByRole("heading", { level: 2, name: new RegExp(otro[0]?.nombre ?? "-") })).toHaveFocus(),
       );
-      fireEvent.click(screen.getByRole("button", { name: "Seguir con el cierre de postura" }));
+      fireEvent.click(screen.getByRole("button", { name: "Seguir con el refuerzo de postura" }));
       expect(
-        within(screen.getByRole("region", { name: "Cierre de postura" })).getByText("Ejercicio 2 de 3"),
+        within(screen.getByRole("region", { name: "Refuerzo de postura" })).getByText("Ejercicio 2 de 3"),
       ).toBeInTheDocument();
     });
 
-    it("TST-F5-067 sin cierre de postura el último ejercicio no ofrece nada después y se termina igual", async () => {
+    it("TST-F5-067 sin refuerzo de postura el último ejercicio no ofrece nada después y se termina igual", async () => {
       const sesion = await abrirSesion();
       render(
         <Sesion
@@ -633,7 +638,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       );
 
       fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
-      expect(screen.queryByRole("button", { name: /cierre de postura/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /refuerzo de postura/ })).toBeNull();
       expect(screen.queryByRole("button", { name: "Siguiente ejercicio" })).toBeNull();
       expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
     });
@@ -644,19 +649,19 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       await db.series.put(cortada);
       render(
         <Sesion
-          datos={datos(sesion, [cortada], { bloques: [bloque("Calentamiento"), bloque("Cierre de postura")] })}
+          datos={datos(sesion, [cortada], { bloques: [bloque("Calentamiento"), bloque("Refuerzo de postura")] })}
           servicios={await servicios()}
         />,
       );
       expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Seguir con el cierre de postura" })).not.toHaveClass("primario");
+      expect(screen.getByRole("button", { name: "Seguir con el refuerzo de postura" })).not.toHaveClass("primario");
     });
 
     it("TST-F5-067 lo pasado en el calentamiento se conserva al ir al cierre y volver", async () => {
       const sesion = await abrirSesion();
       render(
         <Sesion
-          datos={datos(sesion, [], { bloques: [bloque("Calentamiento"), bloque("Cierre de postura")] })}
+          datos={datos(sesion, [], { bloques: [bloque("Calentamiento"), bloque("Refuerzo de postura")] })}
           servicios={await servicios()}
         />,
       );
@@ -664,7 +669,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       fireEvent.click(within(cal).getByRole("button", { name: `Pasar: ${otro[0]?.nombre}` }));
       expect(within(cal).getByText("Ejercicio 2 de 3")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
-      fireEvent.click(screen.getByRole("button", { name: "Seguir con el cierre de postura" }));
+      fireEvent.click(screen.getByRole("button", { name: "Seguir con el refuerzo de postura" }));
       fireEvent.click(screen.getByRole("button", { name: "Volver a los ejercicios" }));
       // El calentamiento sigue montado y oculto, con lo resuelto: no vuelve a ofrecerse.
       expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
@@ -677,58 +682,169 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       const sesion = await abrirSesion();
       render(
         <Sesion
-          datos={datos(sesion, [], { fichas: [], bloques: [bloque("Calentamiento"), bloque("Cierre de postura")] })}
+          datos={datos(sesion, [], { fichas: [], bloques: [bloque("Calentamiento"), bloque("Refuerzo de postura")] })}
           servicios={await servicios()}
         />,
       );
       expect(screen.getByRole("region", { name: "Calentamiento" })).toBeInTheDocument();
-      expect(screen.getByRole("region", { name: "Cierre de postura" })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Refuerzo de postura" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Volver a los ejercicios" })).toBeNull();
     });
 
-    it("TST-F5-074 después de la fuerza va la vuelta a la calma y, si corresponde, el cierre de postura", async () => {
-      const sesion = await abrirSesion();
-      const marcar = vi.fn().mockResolvedValue(undefined);
-      render(
-        <Sesion
-          datos={datos(sesion, [], {
-            bloques: [bloque("Calentamiento"), bloque("Vuelta a la calma"), bloque("Cierre de postura")],
-          })}
-          servicios={await servicios({ marcar })}
-        />,
-      );
-      fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
-      expect(screen.queryByRole("region", { name: "Vuelta a la calma" })).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Seguir con la vuelta a la calma" }));
-      const calma = screen.getByRole("region", { name: "Vuelta a la calma" });
-      expect(within(calma).getByText("Opcional")).toBeInTheDocument();
-      expect(within(calma).getByRole("button", { name: "Saltear la vuelta a la calma" })).toBeInTheDocument();
-      expect(screen.getByRole("region", { name: "Cierre de postura" })).toBeInTheDocument();
-      await waitFor(() => expect(within(calma).getByRole("heading", { name: "Vuelta a la calma" })).toHaveFocus());
-      fireEvent.click(within(calma).getByRole("button", { name: `Listo: ${otro[0]?.nombre}` }));
-      await waitFor(() => expect(marcar).toHaveBeenCalledWith(["Vuelta a la calma-0"]));
-      // Saltearla no cambia nada de la fuerza: "Terminar" sigue disponible.
-      fireEvent.click(within(calma).getByRole("button", { name: "Saltear la vuelta a la calma" }));
-      expect(within(calma).getByText(/Resolviste la vuelta a la calma/)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
+    describe("estiramientos y refuerzo de postura, cada uno en su etapa (REQ-F5-25, D130)", () => {
+      const dos = () => [ficha(PRESS, 0), ficha(otro[0] as Ejercicio, 1)];
+      const etapas = () => within(screen.getByRole("list", { name: "Etapas de la sesión" })).getAllByRole("listitem");
+      const nombresEtapas = () => etapas().map((e) => (e.textContent ?? "").replace("Hecha: ", ""));
+      beforeEach(() => {
+        window.scrollTo = vi.fn();
+      });
+      const alUltimo = () => {
+        fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
+        fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+      };
+
+      it("TST-F5-074 después de la fuerza van los estiramientos solos, opcionales, y se puede terminar sin hacerlos", async () => {
+        const sesion = await abrirSesion();
+        const marcar = vi.fn().mockResolvedValue(undefined);
+        render(
+          <Sesion
+            datos={datos(sesion, [], {
+              fichas: dos(),
+              bloques: [bloque("Calentamiento"), bloque("Estiramientos"), bloque("Refuerzo de postura")],
+            })}
+            servicios={await servicios({ marcar })}
+          />,
+        );
+        alUltimo();
+        expect(screen.queryByRole("region", { name: "Estiramientos" })).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con los estiramientos" }));
+        const calma = screen.getByRole("region", { name: "Estiramientos" });
+        expect(within(calma).getByText("Opcional")).toBeInTheDocument();
+        expect(within(calma).getByRole("button", { name: "Saltear los estiramientos" })).toBeInTheDocument();
+        // El refuerzo de postura no se ve todavía.
+        expect(screen.queryByRole("region", { name: "Refuerzo de postura" })).toBeNull();
+        await waitFor(() => expect(within(calma).getByRole("heading", { name: "Estiramientos" })).toHaveFocus());
+        fireEvent.click(within(calma).getByRole("button", { name: `Listo: ${otro[0]?.nombre}` }));
+        await waitFor(() => expect(marcar).toHaveBeenCalledWith(["Estiramientos-0"]));
+        expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
+      });
+
+      it("TST-F5-081 al resolver el último estiramiento, con 'Saltear' o con 'Listo', se pasa sola al refuerzo de postura", async () => {
+        const sesion = await abrirSesion();
+        const marcar = vi.fn().mockResolvedValue(undefined);
+        const tresBloques = [bloque("Calentamiento"), bloque("Estiramientos"), bloque("Refuerzo de postura")];
+        const { unmount } = render(
+          <Sesion
+            datos={datos(sesion, [], { fichas: dos(), bloques: tresBloques })}
+            servicios={await servicios({ marcar })}
+          />,
+        );
+        alUltimo();
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con los estiramientos" }));
+        expect(nombresEtapas()).toEqual(["Calentamiento", "Ejercicios", "Estiramientos", "Refuerzo de postura"]);
+        fireEvent.click(screen.getByRole("button", { name: "Saltear los estiramientos" }));
+        const cierre = screen.getByRole("region", { name: "Refuerzo de postura" });
+        expect(within(cierre).getByText("Opcional")).toBeInTheDocument();
+        expect(screen.queryByRole("region", { name: "Estiramientos" })).toBeNull();
+        expect(etapas()[3]).toHaveAttribute("aria-current", "step");
+        await waitFor(() => expect(within(cierre).getByRole("heading", { name: "Refuerzo de postura" })).toHaveFocus());
+        expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
+        // Desde el refuerzo no se vuelve a los estiramientos; sí a los ejercicios.
+        expect(screen.queryByRole("button", { name: /estiramientos/i })).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Volver a los ejercicios" }));
+        expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
+        unmount();
+
+        // Con "Listo" en cada estiramiento pasa igual.
+        render(
+          <Sesion
+            datos={datos(sesion, [], { fichas: dos(), bloques: tresBloques })}
+            servicios={await servicios({ marcar })}
+          />,
+        );
+        alUltimo();
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con los estiramientos" }));
+        const calma = screen.getByRole("region", { name: "Estiramientos" });
+        for (const e of otro) fireEvent.click(within(calma).getByRole("button", { name: `Pasar: ${e.nombre}` }));
+        expect(await screen.findByRole("region", { name: "Refuerzo de postura" })).toBeVisible();
+        expect(screen.queryByRole("region", { name: "Estiramientos" })).toBeNull();
+      });
+
+      it("TST-F5-081 sin estiramientos, el último ejercicio ofrece directo el refuerzo de postura", async () => {
+        const sesion = await abrirSesion();
+        render(
+          <Sesion
+            datos={datos(sesion, [], {
+              fichas: dos(),
+              bloques: [bloque("Calentamiento"), bloque("Refuerzo de postura")],
+            })}
+            servicios={await servicios()}
+          />,
+        );
+        alUltimo();
+        expect(screen.queryByRole("button", { name: /estiramientos/i })).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con el refuerzo de postura" }));
+        expect(screen.getByRole("region", { name: "Refuerzo de postura" })).toBeVisible();
+        expect(nombresEtapas()).toEqual(["Calentamiento", "Ejercicios", "Refuerzo de postura"]);
+      });
+
+      it("TST-F5-081 en una pestaña que solo mira, los estiramientos ofrecen 'Seguir con el refuerzo de postura'", async () => {
+        const sesion = await abrirSesion();
+        render(
+          <Sesion
+            datos={datos(sesion, [], {
+              fichas: dos(),
+              duena: false,
+              bloques: [bloque("Calentamiento"), bloque("Estiramientos"), bloque("Refuerzo de postura")],
+            })}
+            servicios={await servicios()}
+          />,
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con los ejercicios" }));
+        fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con los estiramientos" }));
+        expect(screen.getByRole("button", { name: "Saltear los estiramientos" })).toBeDisabled();
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con el refuerzo de postura" }));
+        expect(screen.getByRole("region", { name: "Refuerzo de postura" })).toBeVisible();
+      });
+
+      it("TST-F5-082 con estiramientos y sin refuerzo de postura, al resolverlos se queda en los estiramientos, con tres etapas", async () => {
+        const sesion = await abrirSesion();
+        render(
+          <Sesion
+            datos={datos(sesion, [], { fichas: dos(), bloques: [bloque("Calentamiento"), bloque("Estiramientos")] })}
+            servicios={await servicios()}
+          />,
+        );
+        alUltimo();
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con los estiramientos" }));
+        fireEvent.click(screen.getByRole("button", { name: "Saltear los estiramientos" }));
+        expect(screen.getByRole("region", { name: "Estiramientos" })).toBeVisible();
+        expect(screen.getByRole("region", { name: "Estiramientos" })).toHaveTextContent(/Resolviste los estiramientos/);
+        expect(screen.queryByRole("region", { name: "Refuerzo de postura" })).toBeNull();
+        expect(screen.queryByRole("button", { name: /refuerzo de postura/i })).toBeNull();
+        expect(nombresEtapas()).toEqual(["Calentamiento", "Ejercicios", "Estiramientos"]);
+        expect(etapas()[2]).toHaveAttribute("aria-current", "step");
+        expect(screen.getByRole("button", { name: "Terminar sesión" })).toBeEnabled();
+      });
     });
 
     it("TST-F5-067 con un solo ejercicio y cierre, el paso al cierre está desde el principio", async () => {
       const sesion = await abrirSesion();
       render(
         <Sesion
-          datos={datos(sesion, [], { bloques: [bloque("Calentamiento"), bloque("Cierre de postura")] })}
+          datos={datos(sesion, [], { bloques: [bloque("Calentamiento"), bloque("Refuerzo de postura")] })}
           servicios={await servicios()}
         />,
       );
       fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
       expect(screen.queryByRole("button", { name: "Ejercicio anterior" })).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Seguir con el cierre de postura" }));
-      expect(screen.getByRole("region", { name: "Cierre de postura" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Seguir con el refuerzo de postura" }));
+      expect(screen.getByRole("region", { name: "Refuerzo de postura" })).toBeInTheDocument();
     });
 
     describe("una etapa por vez (REQ-F5-21, DES-D4-28)", () => {
-      const tres = () => [bloque("Calentamiento"), bloque("Vuelta a la calma"), bloque("Cierre de postura")];
+      const tres = () => [bloque("Calentamiento"), bloque("Estiramientos"), bloque("Refuerzo de postura")];
       const dos = [ficha(PRESS, 0), ficha(otro[0] as Ejercicio, 1)];
       const etapas = () => within(screen.getByRole("list", { name: "Etapas de la sesión" })).getAllByRole("listitem");
       beforeEach(() => {
@@ -744,9 +860,14 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
         expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
         expect(screen.queryByRole("heading", { name: new RegExp(PRESS.nombre) })).toBeNull();
         expect(screen.queryByRole("button", { name: "Siguiente ejercicio" })).toBeNull();
-        expect(screen.queryByRole("button", { name: /^Seguir con la vuelta a la calma/ })).toBeNull();
+        expect(screen.queryByRole("button", { name: /^Seguir con los estiramientos/ })).toBeNull();
         // El indicador: tres etapas y la actual marcada.
-        expect(etapas().map((e) => e.textContent)).toEqual(["Calentamiento", "Ejercicios", "Vuelta a la calma"]);
+        expect(etapas().map((e) => e.textContent)).toEqual([
+          "Calentamiento",
+          "Ejercicios",
+          "Estiramientos",
+          "Refuerzo de postura",
+        ]);
         expect(etapas()[0]).toHaveAttribute("aria-current", "step");
         expect(etapas().filter((e) => e.hasAttribute("aria-current"))).toHaveLength(1);
         // "Terminar sesión" no queda bloqueado por el calentamiento.
@@ -778,7 +899,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
         sinLista();
         fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
         fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
-        fireEvent.click(screen.getByRole("button", { name: "Seguir con la vuelta a la calma" }));
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con los estiramientos" }));
         sinLista();
       });
 
@@ -846,8 +967,8 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
         render(<Sesion datos={datos(sesion, [], { fichas: dos, bloques: tres() })} servicios={await servicios()} />);
         fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
         fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
-        fireEvent.click(screen.getByRole("button", { name: "Seguir con la vuelta a la calma" }));
-        expect(screen.getByRole("region", { name: "Vuelta a la calma" })).toBeVisible();
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con los estiramientos" }));
+        expect(screen.getByRole("region", { name: "Estiramientos" })).toBeVisible();
         expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
         expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
         expect(etapas()[2]).toHaveAttribute("aria-current", "step");
@@ -908,7 +1029,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
         render(<Sesion datos={datos(sesion, [], { fichas: [], bloques: tres() })} servicios={await servicios()} />);
         expect(screen.queryByRole("list", { name: "Etapas de la sesión" })).toBeNull();
         expect(screen.getByRole("region", { name: "Calentamiento" })).toBeVisible();
-        expect(screen.getByRole("region", { name: "Vuelta a la calma" })).toBeVisible();
+        expect(screen.getByRole("region", { name: "Estiramientos" })).toBeVisible();
         expect(screen.queryByText(/^Ver los ejercicios de/)).toBeNull();
       });
 

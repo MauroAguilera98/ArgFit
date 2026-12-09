@@ -371,7 +371,7 @@ function Hoy({ datos }: Pick<Props, "datos">) {
     [perfil, tests, bloqueados, vigentes, zonasSesion],
   );
   const cierre = useMemo(() => cierrePostura(perfil, tests, bloqueados), [perfil, tests, bloqueados]);
-  // REQ-F5-25: la misma vuelta a la calma que arma la sesión. Opcional y fuera de los minutos del armado [SUPUESTO].
+  // REQ-F5-25: los mismos estiramientos (antes "vuelta a la calma") que arma la sesión. Opcional y fuera de los minutos del armado [SUPUESTO].
   const calma = useMemo(
     () =>
       vueltaALaCalma(
@@ -451,7 +451,7 @@ function Hoy({ datos }: Pick<Props, "datos">) {
       {calma.length > 0 && (
         <>
           <h3>
-            Vuelta a la calma · {minutos(calma.reduce((a, p) => a + p.segundos, 0))} min{" "}
+            Estiramientos · {minutos(calma.reduce((a, p) => a + p.segundos, 0))} min{" "}
             <span className="chip chip-titulo">opcional</span>
           </h3>
           <ListaDeBloque pasos={calma} nombre={nombre} />
@@ -459,7 +459,7 @@ function Hoy({ datos }: Pick<Props, "datos">) {
       )}
       {cierre !== null && (
         <>
-          <h3>Cierre de postura · {minutos(cierre.duracionSeg)} min</h3>
+          <h3>Refuerzo de postura · {minutos(cierre.duracionSeg)} min</h3>
           <ListaDeBloque pasos={cierre.ejercicios} nombre={nombre} />
         </>
       )}
@@ -562,7 +562,7 @@ export function Plan({ datos, servicios, avisos, descarga, alAceptarNueva }: Pro
   );
 }
 
-/** Calentamiento, vuelta a la calma o cierre: filas numeradas con los segundos en una ficha (pedido de Mauro). */
+/** Calentamiento, estiramientos o refuerzo de postura: filas numeradas con los segundos en una ficha (pedido de Mauro). */
 function ListaDeBloque({
   pasos,
   nombre,
