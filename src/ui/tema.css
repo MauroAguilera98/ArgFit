@@ -3161,7 +3161,9 @@ ul.opciones-fila {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 0.4em 0 0.5em;
+  /* Igualan al h1 de las otras pantallas (13,4 px arriba y 16,8 abajo): el botón de 44 px deja 3,5 px a cada lado del título, y
+     el margen de abajo es negativo porque el h2 del grupo que sigue trae el suyo (24 px) y se junta con este. */
+  margin: 9.9px 0 -10.7px;
 }
 
 main .ajustes-encabezado h1 {
@@ -3703,8 +3705,11 @@ summary.desplegable.pista {
 }
 
 .acerca-version {
+  font-family: var(--fuente);
   font-size: 0.875rem;
   font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--texto-suave);
 }
 

@@ -69,12 +69,10 @@ export function SelectorTema() {
         </svg>
         <span>{TEXTOS[tema].corto}</span>
       </button>
-      {/* La región aparece con el primer cambio: así el lector no anuncia nada al abrir Ajustes. */}
-      {anuncio !== "" && (
-        <p role="status" className="solo-lector">
-          {anuncio}
-        </p>
-      )}
+      {/* La región vive siempre montada y vacía: así el lector la registra y anuncia ya el primer cambio. */}
+      <span aria-live="polite" className="solo-lector">
+        {anuncio}
+      </span>
     </>
   );
 }

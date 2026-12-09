@@ -15,6 +15,9 @@ afterEach(cleanup);
 /** El único botón de tema: su nombre accesible empieza con "Tema:". */
 const botonTema = () => screen.getByRole("button", { name: /^Tema:/ });
 
+/** La región que anuncia el cambio de tema, siempre montada. */
+const anuncioTema = (container: HTMLElement) => container.querySelector('[aria-live="polite"]');
+
 describe("botón de tema en el encabezado de Ajustes (REQ-F1-13)", () => {
   it("TST-F1-033 desde Automático, un toque pasa a Claro sin recargar y queda elegido al volver a abrir", () => {
     const { unmount } = render(<SelectorTema />);
@@ -43,22 +46,23 @@ describe("botón de tema en el encabezado de Ajustes (REQ-F1-13)", () => {
 
   it("TST-F1-085 desde Claro, dos toques pasan por Oscuro y vuelven a Automático, y cada paso se anuncia", () => {
     localStorage.setItem(CLAVE_TEMA, "claro");
-    render(<SelectorTema />);
+    const { container } = render(<SelectorTema />);
     expect(botonTema()).toHaveAccessibleName("Tema: Claro. Cambiar a Oscuro");
-    // Al abrir no se anuncia nada: solo el cambio.
-    expect(screen.queryByRole("status")).toBeNull();
+    // Al abrir la región ya existe pero vacía: no se anuncia nada hasta el primer toque.
+    expect(anuncioTema(container)).not.toBeNull();
+    expect(anuncioTema(container)).toBeEmptyDOMElement();
 
     fireEvent.click(botonTema());
     expect(botonTema()).toHaveAccessibleName("Tema: Oscuro. Cambiar a Automático (como el celular)");
     expect(botonTema()).toHaveTextContent("Oscuro");
-    expect(screen.getByRole("status")).toHaveTextContent("Tema oscuro");
+    expect(anuncioTema(container)).toHaveTextContent("Tema oscuro");
     expect(document.documentElement.dataset.tema).toBe("oscuro");
     expect(localStorage.getItem(CLAVE_TEMA)).toBe("oscuro");
 
     fireEvent.click(botonTema());
     expect(botonTema()).toHaveAccessibleName("Tema: Automático (como el celular). Cambiar a Claro");
     expect(botonTema()).toHaveTextContent("Auto");
-    expect(screen.getByRole("status")).toHaveTextContent("Tema automático, como el celular");
+    expect(anuncioTema(container)).toHaveTextContent("Tema automático, como el celular");
     expect(document.documentElement.hasAttribute("data-tema")).toBe(false);
     expect(localStorage.getItem(CLAVE_TEMA)).toBeNull();
   });
