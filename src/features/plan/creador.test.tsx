@@ -1,3 +1,4 @@
+// REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · TASK-F2-14 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
@@ -1386,6 +1387,181 @@ describe("rutina al azar (REQ-F4-27)", () => {
       montar();
       const boton = screen.getByRole("button", { name: "Armar al azar" });
       expect(Number.parseFloat(getComputedStyle(boton).minHeight)).toBeGreaterThanOrEqual(44);
+    } finally {
+      hoja.remove();
+    }
+  });
+});
+
+describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
+  const casaConBandas = { ...perfil, lugar: "casa" as const, equipo: ["bandas"] };
+  const marcado = (nombre: string) => screen.getByRole("button", { name: nombre }).getAttribute("aria-pressed");
+  const nombresDelPanel = () =>
+    within(panel())
+      .queryAllByRole("listitem")
+      .map((li) => li.querySelector("strong")?.textContent ?? "");
+  const botonesAnadir = () =>
+    within(panel())
+      .getAllByRole("button", { name: /^Añadir / })
+      .map((b) => b.getAttribute("aria-label"));
+
+  it("TST-F4-115 con gimnasio en el perfil abre con 'Gimnasio' marcado y ofrece barra; 'Casa' sin equipo filtra a peso corporal y lo dice; 'Mancuernas' suma las de mancuernas", () => {
+    montar();
+    elegir("Personalizado");
+    expect(marcado("Gimnasio")).toBe("true");
+    expect(marcado("Casa")).toBe("false");
+    expect(screen.queryByRole("group", { name: "Equipo en casa" })).toBeNull();
+    abrirPanel(1);
+    expect(within(panel()).getByText("Ejercicios para hacer en el gimnasio.")).toBeInTheDocument();
+    expect(within(panel()).getByRole("button", { name: "Añadir Press banca con barra" })).toBeInTheDocument();
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    expect(screen.getByText("Sin equipo marcado se usan solo ejercicios de peso corporal.")).toBeInTheDocument();
+    abrirPanel(1);
+    expect(within(panel()).getByText("Ejercicios para hacer en casa sin equipo.")).toBeInTheDocument();
+    expect(within(panel()).queryByRole("button", { name: "Añadir Press banca con barra" })).toBeNull();
+    expect(botonesAnadir().length).toBeGreaterThan(0);
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Mancuernas" }));
+    abrirPanel(1);
+    const ofrecidos = botonesAnadir();
+    expect(within(panel()).getByText("Ejercicios para hacer en casa con mancuernas.")).toBeInTheDocument();
+    const conMancuernas = BIBLIOTECA.filter((e) => e.equipo === "mancuernas" && e.lugar !== "gimnasio");
+    expect(conMancuernas.length).toBeGreaterThan(0);
+    expect(ofrecidos).toContain(`Añadir ${conMancuernas[0]?.nombre}`);
+    for (const e of BIBLIOTECA.filter((x) => ["barra", "máquina", "polea"].includes(x.equipo)))
+      expect(ofrecidos).not.toContain(`Añadir ${e.nombre}`);
+  });
+
+  it("TST-F4-116 con 'Casa' y 'Mancuernas' marcados, 50 tiradas de 'Armar al azar' no traen ejercicio de barra, máquina, polea, bandas ni barra de dominadas", () => {
+    const prohibidos = new Set(
+      BIBLIOTECA.filter((e) => ["barra", "máquina", "polea", "bandas", "barra de dominadas"].includes(e.equipo)).map(
+        (e) => e.id,
+      ),
+    );
+    const alGuardar = vi.fn();
+    let i = 0;
+    const azar = () => {
+      i += 1;
+      return (((i * 0.618034) % 1) + 1) % 1;
+    };
+    montar({ perfil: { ...perfil, diasPorSemana: 4 }, azar, alGuardar });
+    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mancuernas" }));
+    for (let n = 0; n < 50; n++) {
+      fireEvent.click(screen.getByRole("button", { name: "Armar al azar" }));
+      const reemplazo = screen.queryByRole("button", { name: "Reemplazar y armar" });
+      if (reemplazo !== null) fireEvent.click(reemplazo);
+      const ids = secciones().flatMap((s) =>
+        filas(s).map((f) => idDe(f.querySelector(".creador-ejercicio-nombre strong")?.textContent ?? "")),
+      );
+      expect(ids.length).toBeGreaterThan(0);
+      for (const id of ids) expect(prohibidos.has(id)).toBe(false);
+      expect(screen.queryByText(/No se puede hacer/)).toBeNull();
+    }
+    // Nada se guarda ni toca el perfil: el de la prueba sigue diciendo "gimnasio".
+    expect(alGuardar).not.toHaveBeenCalled();
+    expect(perfil.lugar).toBe("gimnasio");
+  }, 30_000);
+
+  it("TST-F4-117 con casa y bandas en el perfil abre con 'Casa' y 'Bandas' marcados y sin barra, mancuernas, máquina ni polea; 'Gimnasio' ofrece todo", () => {
+    montar({ perfil: casaConBandas });
+    elegir("Personalizado");
+    expect(marcado("Casa")).toBe("true");
+    expect(marcado("Bandas")).toBe("true");
+    expect(marcado("Mancuernas")).toBe("false");
+    abrirPanel(1);
+    expect(within(panel()).getByText("Ejercicios para hacer en casa con bandas.")).toBeInTheDocument();
+    const ofrecidos = nombresDelPanel();
+    expect(ofrecidos.length).toBeGreaterThan(0);
+    for (const e of BIBLIOTECA.filter((x) => ["barra", "mancuernas", "máquina", "polea"].includes(x.equipo)))
+      expect(ofrecidos).not.toContain(e.nombre);
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Gimnasio" }));
+    abrirPanel(1);
+    expect(within(panel()).getByText("Ejercicios para hacer en el gimnasio.")).toBeInTheDocument();
+    expect(within(panel()).getByText(`${BIBLIOTECA.length} ejercicios`)).toBeInTheDocument();
+  });
+
+  it("TST-F4-117 pasar de 'Casa' a 'Gimnasio' y volver conserva el equipo marcado", () => {
+    montar();
+    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bandas" }));
+    fireEvent.click(screen.getByRole("button", { name: "Gimnasio" }));
+    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    expect(marcado("Bandas")).toBe("true");
+  });
+
+  it("TST-F4-118 el press de banca cargado sigue al marcar 'Casa' con mancuernas, con el aviso; al volver a 'Gimnasio' el aviso se va y la rutina se puede guardar", async () => {
+    const alGuardar = vi.fn();
+    montar({ inicial: { nombre: "R", dias: [dia("Push", ["EJ-001"])] }, alGuardar });
+    expect(BIBLIOTECA.find((e) => e.id === "EJ-001")?.equipo).toBe("barra");
+    expect(screen.queryByText(/No se puede hacer/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mancuernas" }));
+    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(1);
+    expect(screen.getByText("No se puede hacer en casa con mancuernas.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Gimnasio" }));
+    expect(screen.queryByText(/No se puede hacer/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    expect(screen.getByText("No se puede hacer en casa con mancuernas.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
+    // Lo que se guarda es la rutina: sin lugar ni equipo.
+    expect(alGuardar).toHaveBeenCalledWith({ nombre: "R", dias: [dia("Push", ["EJ-001"])] });
+  });
+
+  it("TST-F4-119 con 'Casa' sin equipo el ejercicio propio sigue en la lista, la carga alta para lumbar sigue marcada y el bloqueado sigue pidiendo confirmación", () => {
+    const propio: EjercicioPropio = {
+      id: "propio-mio",
+      nombre: "Mi ejercicio propio",
+      tipo: "fuerza",
+      patron: "core",
+      equipo: "peso corporal",
+      modo: "reps",
+      paso: 0,
+      zonasCargaAlta: ["ninguna"],
+    };
+    const lumbar = BIBLIOTECA.find((e) => e.equipo === "peso corporal" && e.cargaAltaPara.includes("lumbar"));
+    const otro = BIBLIOTECA.find(
+      (e) => e.equipo === "peso corporal" && e.tipo === "fuerza" && !e.cargaAltaPara.includes("lumbar"),
+    );
+    expect(lumbar).toBeDefined();
+    expect(otro).toBeDefined();
+    montar({
+      perfil: { ...perfil, zonasSensibles: ["lumbar"] },
+      propios: [propio],
+      bloqueados: [otro?.id ?? ""],
+    });
+    elegir("Personalizado");
+    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    abrirPanel(1);
+    expect(within(panel()).getByRole("button", { name: "Añadir Mi ejercicio propio" })).toBeInTheDocument();
+    const filaLumbar = within(panel())
+      .getByRole("button", { name: `Añadir ${lumbar?.nombre}` })
+      .closest("li");
+    expect(filaLumbar).toHaveTextContent("Carga alta para lumbar");
+    const filaBloqueada = within(panel())
+      .getByRole("button", { name: `Añadir ${otro?.nombre}` })
+      .closest("li");
+    expect(filaBloqueada).toHaveTextContent("Bloqueado por dolor");
+    fireEvent.click(within(panel()).getByRole("button", { name: `Añadir ${otro?.nombre}` }));
+    expect(screen.getByRole("alertdialog", { name: "Desbloquear el ejercicio" })).toBeInTheDocument();
+  });
+
+  it("TST-F4-117 los botones de lugar y de equipo miden al menos 44 px de alto", () => {
+    const hoja = document.createElement("style");
+    hoja.textContent = css;
+    document.head.appendChild(hoja);
+    try {
+      montar({ perfil: casaConBandas });
+      for (const n of ["Gimnasio", "Casa", "Bandas"])
+        expect(
+          Number.parseFloat(getComputedStyle(screen.getByRole("button", { name: n })).minHeight),
+        ).toBeGreaterThanOrEqual(44);
     } finally {
       hoja.remove();
     }

@@ -1,9 +1,10 @@
-// REQ-F5-16 · TST-F5-042 · TASK-F5-06 · DES-D1-06
+// REQ-F4-33 · TST-F4-117 · TST-F4-119 · TASK-F4-26 · REQ-F5-16 · TST-F5-042 · TASK-F5-06 · DES-D1-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import { PanelEjercicios } from "./PanelEjercicios";
 
 afterEach(() => {
@@ -83,5 +84,54 @@ describe("panel de ejercicios modal (REQ-F5-16, DES-D1-06)", () => {
     expect(screen.getByLabelText("Buscar por nombre")).toHaveFocus();
     // Nadie cancela el Tab: el navegador puede llevar el foco al resto del creador.
     expect(fireEvent.keyDown(document.activeElement ?? document.body, { key: "Tab", shiftKey: true })).toBe(true);
+  });
+});
+
+describe("panel filtrado por lugar y equipo (REQ-F4-33)", () => {
+  const abrirCon = (lugar: "gimnasio" | "casa", equipo: string[]) =>
+    render(
+      <PanelEjercicios
+        nombreDia="Pierna"
+        gruposIniciales={[]}
+        propios={[
+          {
+            id: "propio-1",
+            nombre: "Mi ejercicio propio",
+            tipo: "fuerza",
+            patron: "core",
+            equipo: "barra",
+            modo: "reps",
+            paso: 500,
+            zonasCargaAlta: ["ninguna"],
+          },
+        ]}
+        perfil={{ lugar, equipo, zonasSensibles: ["ninguna"] }}
+        confirmaciones={[]}
+        bloqueados={[]}
+        idsDelDia={["EJ-001"]}
+        alQuitar={() => undefined}
+        alAnadir={() => true}
+        alCerrar={() => undefined}
+      />,
+    );
+
+  it("TST-F4-117 en casa sin equipo la lista, la cuenta y la línea del filtro salen de lo que se puede hacer; 'Ya elegidos' no se filtra y el propio queda", () => {
+    abrirCon("casa", []);
+    expect(screen.getByText("Ejercicios para hacer en casa sin equipo.")).toBeInTheDocument();
+    const posibles = BIBLIOTECA.filter((e) => e.equipo === "peso corporal" && e.id !== "EJ-065").length;
+    expect(screen.getByText(`${posibles + 1} ejercicios`)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Añadir Mi ejercicio propio" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Añadir Press militar de pie con barra" })).toBeNull();
+    // "Ya elegidos" muestra EJ-001 (de barra) aunque no se pueda hacer acá.
+    expect(screen.getByText("Ya elegidos (1)")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: `Quitar ${BIBLIOTECA.find((e) => e.id === "EJ-001")?.nombre}` }),
+    ).toBeInTheDocument();
+  });
+
+  it("TST-F4-119 en el gimnasio la línea del filtro lo dice y están todos los de la biblioteca", () => {
+    abrirCon("gimnasio", []);
+    expect(screen.getByText("Ejercicios para hacer en el gimnasio.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Añadir Press militar de pie con barra" })).toBeInTheDocument();
   });
 });

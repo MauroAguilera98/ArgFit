@@ -2196,6 +2196,38 @@ button.creador-division {
   color: var(--texto-suave);
 }
 
+/* Lugar y equipo de la rutina (REQ-F4-33 · TASK-F4-26): dos botones parejos como las divisiones, sin pasar a 4 columnas. */
+.creador-lugar {
+  margin-block: 12px;
+}
+
+.creador-lugar .creador-divisiones-opciones {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-botones);
+}
+
+.creador-lugar .creador-divisiones-opciones button {
+  min-height: 44px;
+  padding: 8px 12px;
+}
+
+.creador-lugar .creador-equipo {
+  margin: 12px 0 0;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--borde);
+  border-radius: 0;
+}
+
+.creador-lugar .creador-nota {
+  margin: 8px 0 0;
+}
+
+.creador-fuera-de-lugar,
+.creador-panel-lugar {
+  margin: 4px 0;
+}
+
 /* "Armar al azar" (REQ-F4-27 · TASK-F4-17): aparte de las divisiones, con su explicación debajo. */
 .creador-al-azar {
   margin-top: 12px;

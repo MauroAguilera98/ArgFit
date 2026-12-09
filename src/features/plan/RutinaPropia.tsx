@@ -1,4 +1,4 @@
-// REQ-F4-20 · TST-F4-056 · TASK-F4-21 · TASK-D1-05
+// REQ-F4-20 · TST-F4-056 · TASK-F4-21 · TASK-D1-05 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o personalizada, días con nombre y grupos musculares,
 // panel para añadir ejercicios sin salir y resumen fijo con "Guardar rutina". La UI muestra y pide; las reglas están en
@@ -18,18 +18,23 @@ import {
   EJERCICIO_PROPIO,
   ejerciciosQueSePierden,
   erroresDelCreador,
+  fueraDeLugar,
   gruposDelDia,
   gruposSugeridosDelDia,
   idCampo,
+  type LugarRutina,
+  lugarInicial,
   MAX_DIAS,
   MAX_NOMBRE_DIA,
+  perfilConLugar,
   quitarDia,
   resumenDeRutina,
   subirDia,
+  textoLugar,
 } from "../../domain/creadorRutina";
 import { gruposDeId, parteDelCuerpo } from "../../domain/gruposMusculares";
 import { diasValidos } from "../../domain/plan";
-import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
+import { EQUIPOS_EN_CASA, MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { NOMBRE_RUTINA_AL_AZAR, rutinaAlAzar } from "../../domain/rutinaAlAzar";
 import {
   agregarEjercicio,
@@ -91,6 +96,7 @@ function MarcaDeAlternativa({ id, experiencia }: { id: string; experiencia: stri
     </>
   );
 }
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 type Pendiente = { dia: number; ejercicioId: string; pos: number | null };
@@ -108,6 +114,12 @@ export function RutinaPropia({
   azar = Math.random,
 }: Props) {
   const creando = inicial === undefined;
+  // Lugar y equipo de esta rutina (REQ-F4-33): arrancan con el perfil, valen mientras se arma y no se guardan.
+  const [lugar, setLugar] = useState<LugarRutina>(() => lugarInicial(perfil).lugar);
+  const [equipo, setEquipo] = useState<string[]>(() => lugarInicial(perfil).equipo);
+  const perfilLugar = perfilConLugar(perfil, lugar, equipo);
+  const alternarEquipo = (e: string) =>
+    setEquipo((actual) => (actual.includes(e) ? actual.filter((x) => x !== e) : [...actual, e]));
   const [nombreRutina, setNombreRutina] = useState(inicial?.nombre ?? "");
   const [dias, setDiasEstado] = useState<DiaRutina[]>(inicial?.dias ?? []);
   const diasRef = useRef(dias);
@@ -207,7 +219,7 @@ export function RutinaPropia({
   function aplicarAlAzar() {
     // Un perfil con los días sin responder o fuera de 1 a 6 (un respaldo importado) arma 3 días, como "Elegí tu tipo".
     const diasPorSemana = diasValidos(perfil.diasPorSemana) ? perfil.diasPorSemana : 3;
-    const r = rutinaAlAzar({ ...perfil, diasPorSemana }, bloqueados, azar);
+    const r = rutinaAlAzar({ ...perfilLugar, diasPorSemana }, bloqueados, azar);
     aplicar(r.dias);
     setPendiente(null);
     setDivision(null);
@@ -375,8 +387,11 @@ export function RutinaPropia({
   }
 
   const rutinas = dias;
-  const marcas = marcasDeRutina(rutinas, perfil, confirmaciones, bloqueados, propios);
-  const faltantes = rutinas.some((d) => d.ejercicios.length > 0) ? patronesFaltantes(rutinas, perfil, bloqueados) : [];
+  const marcas = marcasDeRutina(rutinas, perfilLugar, confirmaciones, bloqueados, propios);
+  const faltantes = rutinas.some((d) => d.ejercicios.length > 0)
+    ? patronesFaltantes(rutinas, perfilLugar, bloqueados)
+    : [];
+  const fuera = fueraDeLugar(rutinas, perfilLugar);
   const resumen = resumenDeRutina(rutinas);
   const cambio = (dia: number, pos: number, k: keyof Omit<EjercicioDeRutina, "ejercicioId">, valor: string) =>
     poner(dia, (d) => cambiarEjercicio(d, pos, { [k]: valor === "" ? 0 : Number(valor) }));
@@ -438,6 +453,44 @@ export function RutinaPropia({
             <strong>{errorNombre.motivo}</strong>
           </p>
         )}
+
+        <fieldset className="creador-divisiones creador-lugar">
+          <legend>¿Dónde vas a hacer esta rutina?</legend>
+          <div className="creador-divisiones-opciones">
+            {(
+              [
+                ["gimnasio", "Gimnasio"],
+                ["casa", "Casa"],
+              ] as const
+            ).map(([id, texto]) => (
+              <button key={id} type="button" aria-pressed={lugar === id} onClick={() => setLugar(id)}>
+                <span>{texto}</span>
+              </button>
+            ))}
+          </div>
+          {lugar === "casa" && (
+            <fieldset className="creador-grupos creador-equipo">
+              <legend>Equipo en casa</legend>
+              {EQUIPOS_EN_CASA.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  className="creador-chip"
+                  aria-pressed={equipo.includes(e)}
+                  onClick={() => alternarEquipo(e)}
+                >
+                  {mayuscula(e)}
+                </button>
+              ))}
+            </fieldset>
+          )}
+          {lugar === "casa" && equipo.length === 0 && (
+            <p className="creador-nota">Sin equipo marcado se usan solo ejercicios de peso corporal.</p>
+          )}
+          <p className="creador-nota">
+            Arranca con lo que dice tu perfil. Cambiarlo acá vale para esta rutina y no cambia tus preferencias.
+          </p>
+        </fieldset>
 
         {creando && (
           <fieldset className="creador-divisiones">
@@ -657,6 +710,11 @@ export function RutinaPropia({
                           </select>
                         </label>
                       </details>
+                      {fuera.includes(e.ejercicioId) && (
+                        <p className="creador-nota creador-fuera-de-lugar">
+                          <IconoAtencion className="icono-atencion" /> No se puede hacer {textoLugar(lugar, equipo)}.
+                        </p>
+                      )}
                       {marca !== undefined && (
                         <p role="note">
                           <strong>Carga alta para {marca.zonas.join(", ")}.</strong>{" "}
@@ -792,7 +850,7 @@ export function RutinaPropia({
           nombreDia={dePanel.nombre}
           gruposIniciales={gruposSugeridosDelDia(dePanel.nombre, division) ?? []}
           propios={propios}
-          perfil={perfil}
+          perfil={perfilLugar}
           confirmaciones={confirmaciones}
           bloqueados={bloqueados}
           alAnadir={(id) => anadir(panelDia, id)}

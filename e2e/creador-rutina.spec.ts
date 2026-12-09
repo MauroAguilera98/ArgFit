@@ -1,4 +1,4 @@
-// REQ-F4-20 · TST-F4-056 · TASK-F4-21
+// REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TASK-F4-26
 // REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TASK-F4-17
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
@@ -214,4 +214,29 @@ test("TST-F4-093 'Armar al azar' llena los días del perfil, no guarda nada hast
   await expect(tarjeta).toContainText("3 días por semana");
   await expect(tarjeta).toContainText("Plan activo");
   expect((await leerFilas(page, "rutinas")).filter((r) => r.origen === "propia")).toHaveLength(1);
+});
+
+test("TST-F4-115 en 360 px 'Casa' cambia el filtro del panel sin desbordar la pantalla", async ({ page }) => {
+  await llegarAlPlan(page);
+  await page.goto("/plan/rutina");
+  await page.getByRole("button", { name: /^Personalizado/ }).click();
+  const gimnasio = page.getByRole("button", { name: "Gimnasio", exact: true });
+  const casa = page.getByRole("button", { name: "Casa", exact: true });
+  await casa.click();
+  await expect(casa).toHaveAttribute("aria-pressed", "true");
+  await expect(gimnasio).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText("Sin equipo marcado se usan solo ejercicios de peso corporal.")).toBeVisible();
+  // Los dos botones quedan parejos, uno al lado del otro, dentro de la pantalla.
+  const [g, c] = await Promise.all([gimnasio.boundingBox(), casa.boundingBox()]);
+  expect(g?.y).toBe(c?.y);
+  expect(g?.width).toBeCloseTo(c?.width ?? 0, 0);
+  expect(g?.height).toBeGreaterThanOrEqual(44);
+  expect((c?.x ?? 0) + (c?.width ?? 0)).toBeLessThanOrEqual(360);
+  const ancho = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(ancho[0]).toBeLessThanOrEqual(ancho[1] ?? 0);
+
+  await page.getByRole("button", { name: "Añadir ejercicios" }).click();
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByText("Ejercicios para hacer en casa sin equipo.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Añadir Press banca con barra" })).toHaveCount(0);
 });
