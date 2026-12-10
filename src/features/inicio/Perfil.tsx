@@ -1,4 +1,4 @@
-// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TASK-F1-05 · DES-D4-16 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · DES-F1-05 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08
+// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TASK-F1-05 · DES-D4-16 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · DES-F1-05 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TST-F1-101 · TASK-F1-15
 // Cuestionario de perfil: una pregunta por pantalla (DES-F1-02, DES-D4-16). Arriba "N de M" y la barra de progreso; las
 // opciones son tarjetas con un radio (una opción) o una casilla (varias). Elegir no guarda: "Continuar" guarda y avanza.
 // Retoma en la primera pregunta sin responder, con las respuestas ya dadas elegidas.
@@ -35,6 +35,11 @@ type Props = {
   /** Editar una sola pregunta desde el resumen (REQ-F1-14): se muestra esa y, al responderla, se vuelve al resumen. */
   campoForzado?: CampoPerfil | null;
   alTerminarEdicion?: () => void;
+  /**
+   * El inicio pregunta el sexo antes de la aptitud (TASK-F1-15): con este campo la pantalla muestra solo esa pregunta y,
+   * después de guardarla, sigue en ella hasta que el inicio pase a la aptitud (no asoma la pregunta siguiente).
+   */
+  soloCampo?: CampoPerfil | null;
 };
 
 /** Mensaje al tocar "Continuar" sin haber elegido (DES-D4-16). */
@@ -169,6 +174,7 @@ export function Perfil({
   alResponder,
   campoForzado = null,
   alTerminarEdicion,
+  soloCampo = null,
 }: Props) {
   // Lo respondido en esta pantalla, en orden. Inicio lee los datos con useLiveQuery y el perfil nuevo puede llegar antes o
   // después de que resuelva el guardado: todo lo que se muestra y se calcula sale de los datos con estas respuestas
@@ -178,7 +184,7 @@ export function Perfil({
   const respondidas = locales.length === 0 ? respondidasDatos : respondidasEfectivas(respondidasDatos, locales);
   // "Atrás" muestra una pregunta ya respondida; si no, la primera sin responder (retomar, REQ-F1-06).
   const [volviendoA, setVolviendoA] = useState<CampoPerfil | null>(null);
-  const campo = campoForzado ?? volviendoA ?? primeraSinResponder(respondidas, perfil.lugar);
+  const campo = campoForzado ?? volviendoA ?? soloCampo ?? primeraSinResponder(respondidas, perfil.lugar);
   // La pregunta que se está guardando: mientras tanto no se guarda otra cosa ni se cambia lo elegido en ella.
   const [ocupado, setOcupado] = useState<CampoPerfil | null>(null);
   const [error, setError] = useState<string | null>(null);

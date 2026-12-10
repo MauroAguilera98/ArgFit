@@ -1,4 +1,4 @@
-// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · DES-F1-07 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61
+// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · DES-F1-07 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · REQ-F1-03 · TST-F1-104 · TASK-F1-15
 // Editar el perfil después del inicio (DES-F1-04): cada dato se cambia con las mismas reglas del cuestionario, sacar una
 // zona pide una confirmación que dice qué ejercicios vuelven a proponerse, y unidades kg o lb cambia solo `perfil.unidades`.
 // Acá también viven el visto bueno médico y volver a responder la aptitud (REQ-F1-04). La UI muestra y pide; las reglas están
@@ -6,6 +6,7 @@
 import { useRef, useState } from "react";
 import { nombreDe, ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { CONDICIONES } from "../../catalogo/condiciones";
+import { faltaPreguntaEmbarazo, ultimaAptitud } from "../../domain/aptitud";
 import { barraYDiscos, DISCOS_POSIBLES, listaDeDiscos, numeroTexto, validarBarraDiscos } from "../../domain/discos";
 import { diasRecomendados } from "../../domain/plan";
 import { modoPrudenteActivo } from "../../domain/progresion/zonas";
@@ -39,7 +40,8 @@ export type ServiciosPerfil = {
   /** Saca las zonas y deja las nuevas; escribe la confirmación de cada una en la misma transacción. */
   sacarZonas: (salen: string[], nuevas: string[]) => Promise<void>;
   confirmarVistoBueno: () => Promise<void>;
-  guardarAptitud: (respuestas: boolean[], id: string) => Promise<void>;
+  /** `sinEmbarazo`: la pregunta de embarazo no estuvo a la vista (TASK-F1-15). */
+  guardarAptitud: (respuestas: boolean[], id: string, sinEmbarazo: boolean) => Promise<void>;
   /** Escribe solo `perfil.barraDiscos` (REQ-F1-20); no cambia cargas, saltos ni topes. */
   guardarBarraDiscos: (valor: BarraDiscos) => Promise<void>;
 };
@@ -68,6 +70,13 @@ type Campo =
   | "sexo"
   | "unidades"
   | "barraDiscos";
+
+/**
+ * TASK-F1-15 [SUPUESTO]: debajo de "Sobre mí" mientras la última aptitud se respondió sin la pregunta de embarazo y el
+ * sexo de ahora la muestra (pasó de "hombre" a otro valor).
+ */
+export const TEXTO_FALTA_EMBARAZO =
+  "Cambiaste el sexo: volvé a responder el cuestionario de aptitud para sumar la pregunta de embarazo.";
 
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const DIAS_OPCIONES = [1, 2, 3, 4, 5, 6] as const;
@@ -366,14 +375,17 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
   }
 
   const prudente = modoPrudenteActivo([...aptitudes]);
+  // TASK-F1-15: derivado de lo guardado (la última aptitud y el sexo), así que sigue a la vista tras recargar o salir.
+  const faltaEmbarazo = faltaPreguntaEmbarazo(ultimaAptitud(aptitudes), perfil.sexo);
   // Con algún "sí" se recomienda consultar a un médico, igual que la primera vez (REQ-F1-03).
   if (recomendarMedico) return <RecomendacionMedica alSeguir={() => setRecomendarMedico(false)} />;
   if (reResponder) {
     return (
       <>
         <Aptitud
-          alResponder={async (respuestas, id) => {
-            await servicios.guardarAptitud(respuestas, id);
+          sexo={perfil.sexo}
+          alResponder={async (respuestas, id, sinEmbarazo) => {
+            await servicios.guardarAptitud(respuestas, id, sinEmbarazo);
             setReResponder(false);
             setRecomendarMedico(respuestas.some(Boolean));
             setAviso("Respondiste el cuestionario de nuevo.");
@@ -605,6 +617,15 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
           <ul className="pref-lista">{g.campos.map(fila)}</ul>
           {g.id === "sobre-mi" && (
             <>
+              {faltaEmbarazo && (
+                // TASK-F1-15: a la vista, nunca en un plegable. [SUPUESTO] Texto.
+                <p>
+                  <strong>{TEXTO_FALTA_EMBARAZO}</strong>{" "}
+                  <button type="button" style={boton} onClick={() => setReResponder(true)}>
+                    Responder el cuestionario de aptitud
+                  </button>
+                </p>
+              )}
               {confirmando !== null && vuelven !== null && (
                 <div
                   role="alertdialog"

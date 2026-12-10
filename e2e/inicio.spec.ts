@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TST-F1-036 · TASK-F1-02 · TST-F1-046 · TST-F1-048 · TST-F1-049 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · TST-F1-092 · TASK-F1-12
+// REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TST-F1-036 · TASK-F1-02 · TST-F1-046 · TST-F1-048 · TST-F1-049 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · TST-F1-092 · TASK-F1-12 · REQ-F1-03 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15
 import { expect, type Page, test } from "@playwright/test";
 import { avanzar } from "./datos-generados";
 
@@ -30,10 +30,17 @@ async function aceptarYEdad(page: Page) {
   await tocar(() => page.getByRole("button", { name: "Seguir" }).click());
 }
 
-async function aptitud(page: Page, conSi = false) {
+/**
+ * La aptitud, con las preguntas a la vista: 7, o 6 con sexo "hombre" (sin la de embarazo, TASK-F1-15). El "sí" va en la
+ * quinta, que es la misma pregunta en los dos casos.
+ */
+async function aptitud(page: Page, conSi = false, preguntas = 7) {
   await expect(page.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible();
   await sinScrollHorizontal(page);
-  for (let i = 1; i <= 7; i++) {
+  await expect(page.getByRole("group")).toHaveCount(preguntas);
+  await expect(page.getByText(/embarazada/)).toHaveCount(preguntas === 7 ? 1 : 0);
+  await expect(page.getByText(`respondé estas ${preguntas} preguntas`)).toBeVisible();
+  for (let i = 1; i <= preguntas; i++) {
     const respuesta = conSi && i === 5 ? "Sí" : "No";
     await tocar(() =>
       page
@@ -57,6 +64,13 @@ const opcion = async (page: Page, nombre: string | RegExp) => {
   await tocar(() => page.getByLabel(nombre, { exact: true }).check());
   await continuar(page);
 };
+/** TASK-F1-15: el sexo va después de la edad y antes de la aptitud; sin elegir, "Saltear" (1 toque). */
+const sexo = async (page: Page, nombre?: string) => {
+  await expect(page.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeVisible();
+  await expect(page.getByText("1 de 11")).toBeVisible();
+  if (nombre === undefined) await saltear(page);
+  else await opcion(page, nombre);
+};
 /** D129: sin responder, "Ninguna" ya viene marcada y "Continuar" la guarda. */
 const conNingunaDeEntrada = async (page: Page) => {
   await expect(page.getByLabel("Ninguna", { exact: true })).toBeChecked();
@@ -79,7 +93,9 @@ test("TST-F1-013 TST-F1-025 TST-F1-029 TST-F1-030 el inicio completo con zona lu
   context.on("request", (r) => pedidos.push({ url: new URL(r.url()), cuerpo: r.postData() }));
 
   await aceptarYEdad(page);
-  await aptitud(page, true);
+  // TASK-F1-15: con "Hombre" el sexo cuesta 2 toques y la aptitud uno menos (6 preguntas).
+  await sexo(page, "Hombre");
+  await aptitud(page, true, 6);
   await opcion(page, /^Fuerza/);
   await sinScrollHorizontal(page);
   await opcion(page, /^Intermedio/);
@@ -96,16 +112,15 @@ test("TST-F1-013 TST-F1-025 TST-F1-029 TST-F1-030 el inicio completo con zona lu
   await expect(page.getByRole("heading", { name: /alguna de estas condiciones/i })).toBeVisible();
   await sinScrollHorizontal(page);
   await conNingunaDeEntrada(page);
-  await saltear(page);
   // Las unidades arrancan en kg: "Continuar" solo.
   await continuar(page);
   // REQ-F1-14: el resumen se confirma con un toque, dentro de los 33.
   await tocar(() => page.getByRole("button", { name: "Confirmar y ver mi plan" }).click());
 
   await expect(page.getByRole("heading", { name: "Tu plan" })).toBeVisible();
-  // Aviso 1 + edad 4 (enfocar, 2 dígitos, Seguir) + aptitud 8 + 6 preguntas de una opción × 2 + horario Saltear 1 +
-  // zonas 2 + condiciones 1 ("Ninguna" viene marcada, D129) + Saltear 1 + unidades 1 + confirmar 1 = 32; con el "sí" de aptitud suma 1 (la pantalla de
-  // recomendación). El tope de REQ-F1-05 (33) es del camino más corto, sin "sí" (lo mide el test unitario); este
+  // Aviso 1 + edad 4 (enfocar, 2 dígitos, Seguir) + sexo 2 + aptitud 7 (6 preguntas con "hombre") + 6 preguntas de una
+  // opción × 2 + horario Saltear 1 + zonas 2 + condiciones 1 ("Ninguna" viene marcada, D129) + unidades 1 + confirmar 1
+  // = 32; con el "sí" de aptitud suma 1 (la pantalla de recomendación). El tope de REQ-F1-05 (33) es del camino más corto, sin "sí" (lo mide el test unitario); este
   // recorrido lleva uno y suma su pantalla de recomendación (Mauro, D74).
   const SI_DE_APTITUD = 1;
   expect(toques).toBeLessThanOrEqual(33 + SI_DE_APTITUD);
@@ -139,6 +154,7 @@ test("TST-F1-002 TST-F1-017 sin aceptar el aviso no se ve otra pantalla; despué
   await expect(page.getByRole("heading", { name: "Antes de empezar" })).toBeVisible();
 
   await aceptarYEdad(page);
+  await sexo(page);
   await aptitud(page);
   await opcion(page, /^Fuerza/);
   await opcion(page, /^Intermedio/);
@@ -161,6 +177,7 @@ test("TST-F1-013 TST-F1-036 si durante las preguntas se tocó otra pestaña, al 
   page,
 }) => {
   await aceptarYEdad(page);
+  await sexo(page, "Mujer");
   await aptitud(page);
   for (const nombre of [/^Fuerza/, /^Intermedio/, "Gimnasio", "3"]) await opcion(page, nombre);
   // La barra de pestañas está a la vista durante las preguntas: un toque en "Biblioteca" cambia la dirección.
@@ -170,7 +187,6 @@ test("TST-F1-013 TST-F1-036 si durante las preguntas se tocó otra pestaña, al 
   for (const nombre of ["45 minutos", "No"]) await opcion(page, nombre);
   await conNingunaDeEntrada(page); // zonas
   await sinCondiciones(page);
-  await saltear(page);
   await continuar(page);
   await page.getByRole("button", { name: "Confirmar y ver mi plan" }).click();
   await expect(page.getByRole("heading", { name: "Tu plan" })).toBeVisible();
@@ -179,14 +195,40 @@ test("TST-F1-013 TST-F1-036 si durante las preguntas se tocó otra pestaña, al 
   await expect(principal.getByRole("link", { name: "Plan" })).toHaveAttribute("aria-current", "page");
 });
 
-test("TST-F1-018 con aviso y edad pero sin aptitud, un enlace directo a una sesión lleva al cuestionario de aptitud", async ({
+test("TST-F1-018 TST-F1-101 con aviso y edad, un enlace directo a una sesión lleva al sexo y, con el sexo y sin aptitud, al cuestionario de aptitud", async ({
   page,
 }) => {
   await aceptarYEdad(page);
-  await expect(page.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible(); // la edad ya se guardó
+  // TASK-F1-15: el sexo va antes de la aptitud.
+  await expect(page.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeVisible(); // la edad ya se guardó
+  await page.goto("/sesion/nueva");
+  await expect(page.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeVisible();
+  await saltear(page);
+  await expect(page.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible(); // el sexo ya se guardó
   await page.goto("/sesion/nueva");
   await expect(page.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible();
   await expect(page.getByText("llega en una próxima versión")).toHaveCount(0);
+});
+
+test("TST-F1-104 con la aptitud respondida como 'Hombre', 'Atrás' desde el objetivo y cambiar a 'Mujer' pide la aptitud con 7; recargar no la saltea", async ({
+  page,
+}) => {
+  await aceptarYEdad(page);
+  await sexo(page, "Hombre");
+  await aptitud(page, false, 6);
+  await expect(page.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeVisible();
+  await page.getByRole("button", { name: "Atrás" }).click();
+  await expect(page.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeVisible();
+  await opcion(page, "Mujer");
+  await expect(page.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible();
+  await expect(page.getByRole("group")).toHaveCount(7);
+  // Cierra y vuelve a abrir sin responder: sale de lo guardado, así que sigue pidiéndola.
+  await page.reload();
+  await aptitud(page);
+  // Respondida con la pregunta de embarazo, sigue donde estaba; recargar ya no la pide.
+  await expect(page.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeVisible();
 });
 
 test("TST-F1-026 sin conexión el inicio se completa igual y no aparece ningún error de red", async ({
@@ -201,13 +243,13 @@ test("TST-F1-026 sin conexión el inicio se completa igual y no aparece ningún 
   await tocar(() => page.getByRole("button", { name: "Acepto" }).click());
   await page.getByLabel("Tu edad").fill("30");
   await tocar(() => page.getByRole("button", { name: "Seguir" }).click());
+  await sexo(page, "Prefiero no decirlo");
   await aptitud(page);
   for (const nombre of [/^Fuerza/, /^Intermedio/, "Gimnasio", "3"]) await opcion(page, nombre);
   await saltear(page); // horario
   for (const nombre of ["45 minutos", "No"]) await opcion(page, nombre);
   await conNingunaDeEntrada(page); // zonas
   await sinCondiciones(page);
-  await saltear(page);
   await continuar(page);
   // REQ-F1-14: el resumen se confirma con un toque, dentro de los 33.
   await tocar(() => page.getByRole("button", { name: "Confirmar y ver mi plan" }).click());

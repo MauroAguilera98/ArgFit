@@ -1,7 +1,8 @@
-// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-06 · REQ-F1-11 · REQ-F1-14 · TST-F1-036 · TST-F1-038 · TASK-D4-17 · TST-F1-001 · TST-F1-002 · TST-F1-017 · TST-F1-029 · TST-F1-030 · TASK-F1-01 · TASK-F1-02 · TST-F1-048 · TASK-F1-05 · TASK-D1-05
-// El inicio como una sola cadena: aviso → edad → aptitud → perfil. Muestra la primera pantalla que falta (retomar) y,
-// con todo completo, lo que pasa como `children`. [SUPUESTO] El contenedor no está en las filas de las TASK: une las
-// pantallas de F1-01 y F1-02 sin sumar reglas (las reglas están en `domain/puedeEntrenar.ts`).
+// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-06 · REQ-F1-11 · REQ-F1-14 · TST-F1-036 · TST-F1-038 · TASK-D4-17 · TST-F1-001 · TST-F1-002 · TST-F1-017 · TST-F1-029 · TST-F1-030 · TASK-F1-01 · TASK-F1-02 · TST-F1-048 · TASK-F1-05 · TASK-D1-05 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15
+// El inicio como una sola cadena: aviso → edad → sexo → aptitud → resto del perfil (TASK-F1-15: la aptitud usa el
+// sexo). Muestra la primera pantalla que falta (retomar) y, con todo completo, lo que pasa como `children`.
+// [SUPUESTO] El contenedor no está en las filas de las TASK: une las pantallas de F1-01 y F1-02 sin sumar reglas (las
+// reglas están en `domain/puedeEntrenar.ts` y `domain/aptitud.ts`).
 import { type ReactNode, useState } from "react";
 import { AVISO_VERSION } from "../../catalogo/aviso";
 import type { EstadoInicio } from "../../data/inicio";
@@ -9,7 +10,7 @@ import { type CampoPerfil, perfilListo } from "../../domain/puedeEntrenar";
 import { Aptitud, RecomendacionMedica } from "./Aptitud";
 import { Aviso } from "./Aviso";
 import { Edad } from "./Edad";
-import { recomendacionPendiente, type ServiciosInicio } from "./estadoInicio";
+import { faltaAptitud, recomendacionPendiente, type ServiciosInicio } from "./estadoInicio";
 import { Perfil } from "./Perfil";
 import { ResumenPerfil } from "./ResumenPerfil";
 
@@ -40,7 +41,23 @@ export function Inicio({ estado, servicios, alTerminar, conResumenInicial, child
   // Persistida: si cierra la app antes de tocar "Seguir", al volver se muestra de nuevo.
   const pendiente = recomendacionPendiente(estado);
   if (pendiente !== null) return <RecomendacionMedica alSeguir={() => servicios.marcarRecomendacionVista(pendiente)} />;
-  if (estado.aptitudes.length === 0) return <Aptitud alResponder={servicios.guardarAptitud} />;
+  // Sin aptitud, o (TASK-F1-15) la última se respondió sin la pregunta de embarazo y el sexo de ahora la muestra (pasó de
+  // "hombre" a otro valor, por "Atrás", "Cambiar" en el resumen o Mi perfil). Sale de lo guardado: recargar o cerrar la
+  // app no lo saltea. Se guarda con el mismo servicio de siempre; al responder sigue donde estaba.
+  if (faltaAptitud(estado)) {
+    // TASK-F1-15: el sexo va antes de la aptitud; `Perfil` cae en él por ser la primera pregunta.
+    if (!estado.respondidas.includes("sexo")) {
+      return (
+        <Perfil
+          perfil={estado.perfil}
+          respondidas={estado.respondidas}
+          alResponder={servicios.responderPerfil}
+          soloCampo="sexo"
+        />
+      );
+    }
+    return <Aptitud sexo={estado.perfil.sexo} alResponder={servicios.guardarAptitud} />;
+  }
   if (!perfilListo(estado.respondidas, estado.perfil.lugar)) {
     return <Perfil perfil={estado.perfil} respondidas={estado.respondidas} alResponder={servicios.responderPerfil} />;
   }

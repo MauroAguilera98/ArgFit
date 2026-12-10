@@ -1,9 +1,10 @@
-// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TASK-F1-07 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08
+// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TASK-F1-07 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TST-F1-101 · TST-F1-104 · TASK-F1-15
 // Qué falta para entrenar, parseo de la edad y validación de las respuestas del cuestionario (DES-F1-02, DES-F1-03).
 // Funciones puras. Las zonas sensibles se guardan como `[]` (sin responder), `["ninguna"]` o la lista de zonas.
 import { AVISO_VERSION } from "../catalogo/aviso";
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
 import { IDS_CONDICIONES } from "../catalogo/condiciones";
+import { faltaPreguntaEmbarazo, ultimaAptitud } from "./aptitud";
 import type { Aptitud, Perfil } from "./tipos";
 
 export const ZONA_NINGUNA = "ninguna";
@@ -59,12 +60,17 @@ export function validarEdad(texto: string): ResultadoEdad {
 
 export type Falta = "aviso" | "edad" | "aptitud" | "zonas";
 
-type PerfilMinimo = Pick<Perfil, "avisoAceptado" | "edad" | "zonasSensibles">;
+type PerfilMinimo = Pick<Perfil, "avisoAceptado" | "edad" | "zonasSensibles" | "sexo">;
+type AptitudMinima = Pick<Aptitud, "id" | "fecha" | "sinEmbarazo">;
 
-/** Lo que falta para entrenar, en el orden en que se pide: aviso vigente, edad, cuestionario de aptitud, zonas. */
+/**
+ * Lo que falta para entrenar, en el orden en que se pide: aviso vigente, edad, cuestionario de aptitud, zonas. La aptitud
+ * falta sin ninguna respuesta, o si la última se dio sin la pregunta de embarazo y con el sexo de ahora se muestra
+ * (TASK-F1-15): la misma regla que `faltaAptitud` del inicio, que es adonde lleva lo que falta.
+ */
 export function faltaParaEntrenar(
   perfil: PerfilMinimo | null | undefined,
-  aptitudes: readonly Pick<Aptitud, "id">[],
+  aptitudes: readonly AptitudMinima[],
   versionVigente: string = AVISO_VERSION,
 ): Falta[] {
   const falta: Falta[] = [];
@@ -72,22 +78,33 @@ export function faltaParaEntrenar(
   if (perfil?.avisoAceptado?.version !== versionVigente) falta.push("aviso");
   if (perfil === null || perfil === undefined || !(perfil.edad >= EDAD_MIN && perfil.edad <= EDAD_MAX))
     falta.push("edad");
-  if (aptitudes.length === 0) falta.push("aptitud");
+  if (
+    aptitudes.length === 0 ||
+    (perfil !== null && perfil !== undefined && faltaPreguntaEmbarazo(ultimaAptitud(aptitudes), perfil.sexo))
+  )
+    falta.push("aptitud");
   if (perfil !== null && perfil !== undefined && perfil.zonasSensibles.length === 0) falta.push("zonas");
   return falta;
 }
 
-/** Falsa mientras falten aviso vigente, edad, una fila de aptitud o la respuesta de zonas (REQ-F1-06). */
+/**
+ * Falsa mientras falten aviso vigente, edad, una fila de aptitud (o la pregunta de embarazo pendiente, TASK-F1-15) o la
+ * respuesta de zonas (REQ-F1-06).
+ */
 export function puedeEntrenar(
   perfil: PerfilMinimo | null | undefined,
-  aptitudes: readonly Pick<Aptitud, "id">[],
+  aptitudes: readonly AptitudMinima[],
   versionVigente: string = AVISO_VERSION,
 ): boolean {
   return faltaParaEntrenar(perfil, aptitudes, versionVigente).length === 0;
 }
 
-/** Las preguntas del cuestionario de perfil, en orden (DES-F1-02, DES-F1-06); el equipo solo se pregunta en casa. */
+/**
+ * Las preguntas del cuestionario de perfil, en orden (DES-F1-02, DES-F1-06); el equipo solo se pregunta en casa. El sexo
+ * va primero: el inicio lo pregunta antes de la aptitud, que lo usa para la pregunta de embarazo (TASK-F1-15).
+ */
 export const CAMPOS_PERFIL = [
+  "sexo",
   "objetivo",
   "experiencia",
   "lugar",
@@ -98,7 +115,6 @@ export const CAMPOS_PERFIL = [
   "sentado",
   "zonas",
   "condiciones",
-  "sexo",
   "unidades",
 ] as const;
 export type CampoPerfil = (typeof CAMPOS_PERFIL)[number];

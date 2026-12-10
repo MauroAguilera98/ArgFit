@@ -1,8 +1,8 @@
-// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · TASK-D4-62
+// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · TASK-D4-62 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Route, Router, Switch } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
@@ -28,7 +28,8 @@ import css from "../../ui/tema.css?inline";
 import { Aptitud, VistoBueno } from "./Aptitud";
 import { Aviso } from "./Aviso";
 import { Edad } from "./Edad";
-import { Inicio, type ServiciosInicio } from "./Inicio";
+import { inicioPideAlgo } from "./estadoInicio";
+import { Inicio, inicioCompleto, type ServiciosInicio } from "./Inicio";
 import {
   AYUDA_NINGUNA,
   ESPERA_ENTRE_PREGUNTAS_MS,
@@ -95,8 +96,20 @@ function aplicar(perfil: PerfilGuardado, r: RespuestaPerfil): PerfilGuardado {
 }
 
 /** Servicios en memoria con las mismas reglas que `data/inicio.ts`, para recorrer el inicio entero. */
-function Arnes({ inicial = vacio(), servicios }: { inicial?: EstadoInicio; servicios?: Partial<ServiciosInicio> }) {
+function Arnes({
+  inicial = vacio(),
+  servicios,
+  alCambiar,
+}: {
+  inicial?: EstadoInicio;
+  servicios?: Partial<ServiciosInicio>;
+  /** Recibe el estado "guardado" cada vez que cambia: sirve para recargar (montar de nuevo con lo mismo). */
+  alCambiar?: (e: EstadoInicio) => void;
+}) {
   const [e, setE] = useState<EstadoInicio>(inicial);
+  useEffect(() => {
+    alCambiar?.(e);
+  }, [e, alCambiar]);
   const s: ServiciosInicio = {
     aceptarAviso: async () =>
       setE((x) => ({
@@ -106,10 +119,20 @@ function Arnes({ inicial = vacio(), servicios }: { inicial?: EstadoInicio; servi
       })),
     guardarEdad: async (edad) =>
       setE((x) => ({ ...x, perfil: x.perfil === null ? perfilBase({ edad }) : { ...x.perfil, edad } })),
-    guardarAptitud: async (respuestas, id) =>
+    // Como `data/inicio.ts`: la fila nueva queda como la última y lleva `sinEmbarazo` solo si la pregunta no estuvo.
+    guardarAptitud: async (respuestas, id, sinEmbarazo) =>
       setE((x) => ({
         ...x,
-        aptitudes: [...x.aptitudes, { id, fecha: 1, respuestas, vistoBuenoMedico: false }],
+        aptitudes: [
+          ...x.aptitudes,
+          {
+            id,
+            fecha: Math.max(0, ...x.aptitudes.map((a) => a.fecha)) + 1,
+            respuestas,
+            vistoBuenoMedico: false,
+            ...(sinEmbarazo ? { sinEmbarazo: true as const } : {}),
+          },
+        ],
       })),
     marcarRecomendacionVista: async (id) => setE((x) => ({ ...x, recomendacionVista: id })),
     responderPerfil: async (r: RespuestaPerfil) =>
@@ -229,7 +252,7 @@ describe("aviso de salud y términos (REQ-F1-01, REQ-F1-12)", () => {
       aviso: { version: "0", fecha: 1 },
       perfil: perfilBase({ avisoAceptado: { version: "0", fecha: 1 }, objetivo: "fuerza" }),
       aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
-      respondidas: ["objetivo"],
+      respondidas: ["sexo", "objetivo"],
     });
     render(<Arnes inicial={viejo} />);
     expect(screen.getByRole("heading", { name: AVISO.titulo })).toBeInTheDocument();
@@ -388,18 +411,22 @@ describe("cuestionario de aptitud (REQ-F1-03, REQ-F1-04)", () => {
 
   it("TST-F1-007 muestra las 7 preguntas sin nada elegido y con 7 'no' guarda 7 respuestas falsas", async () => {
     const alResponder = vi.fn();
-    render(<Aptitud alResponder={alResponder} />);
+    render(<Aptitud sexo="" alResponder={alResponder} />);
     expect(screen.getAllByRole("group")).toHaveLength(7);
     for (const r of screen.getAllByRole("radio")) expect(r).not.toBeChecked();
     for (let i = 1; i <= 7; i++) responder(i, "No");
     tocar(boton("Seguir"));
     await esperar();
-    expect(alResponder).toHaveBeenCalledWith([false, false, false, false, false, false, false], expect.any(String));
+    expect(alResponder).toHaveBeenCalledWith(
+      [false, false, false, false, false, false, false],
+      expect.any(String),
+      false,
+    );
   });
 
   it("TST-F1-009 con 6 de 7 respondidas señala la primera sin responder, mueve el foco y no avanza", async () => {
     const alResponder = vi.fn();
-    render(<Aptitud alResponder={alResponder} />);
+    render(<Aptitud sexo="" alResponder={alResponder} />);
     for (const i of [1, 2, 3, 5, 6, 7]) responder(i, "No");
     fireEvent.click(boton("Seguir"));
     await esperar();
@@ -410,7 +437,7 @@ describe("cuestionario de aptitud (REQ-F1-03, REQ-F1-04)", () => {
   });
 
   it("TST-F1-028 al faltar una respuesta se anuncia por aria-live qué pregunta falta", async () => {
-    render(<Aptitud alResponder={vi.fn()} />);
+    render(<Aptitud sexo="" alResponder={vi.fn()} />);
     fireEvent.click(boton("Seguir"));
     await esperar();
     const vivo = document.querySelector("[aria-live='assertive']");
@@ -418,7 +445,7 @@ describe("cuestionario de aptitud (REQ-F1-03, REQ-F1-04)", () => {
   });
 
   it("TST-F1-050 cada pregunta ofrece 'Sí' y 'No' como dos tarjetas de opción, la elegida con un tilde", () => {
-    render(<Aptitud alResponder={vi.fn()} />);
+    render(<Aptitud sexo="" alResponder={vi.fn()} />);
     const grupos = screen.getAllByRole("group");
     expect(grupos).toHaveLength(7);
     grupos.forEach((grupo, i) => {
@@ -443,7 +470,7 @@ describe("cuestionario de aptitud (REQ-F1-03, REQ-F1-04)", () => {
   });
 
   it("TST-F1-007 cada pregunta va en una tarjeta como los otros pasos, sigue siendo un fieldset con su legend y las preguntas no cambian (TASK-D4-62)", () => {
-    render(<Aptitud alResponder={vi.fn()} />);
+    render(<Aptitud sexo="" alResponder={vi.fn()} />);
     const grupos = screen.getAllByRole("group");
     expect(grupos).toHaveLength(APTITUD.preguntas.length);
     grupos.forEach((grupo, i) => {
@@ -464,7 +491,11 @@ describe("cuestionario de aptitud (REQ-F1-03, REQ-F1-04)", () => {
   });
 
   it("TST-F1-008 un 'sí' muestra la recomendación de consultar a un médico y avisa del modo prudente antes de seguir", async () => {
-    render(<Arnes inicial={vacio({ aviso: { version: AVISO_VERSION, fecha: 1 }, perfil: perfilBase() })} />);
+    render(
+      <Arnes
+        inicial={vacio({ aviso: { version: AVISO_VERSION, fecha: 1 }, perfil: perfilBase(), respondidas: ["sexo"] })}
+      />,
+    );
     for (let i = 1; i <= 7; i++) responder(i, i === 5 ? "Sí" : "No");
     tocar(boton("Seguir"));
     await esperar();
@@ -475,7 +506,11 @@ describe("cuestionario de aptitud (REQ-F1-03, REQ-F1-04)", () => {
   });
 
   it("TST-F1-007 con 7 'no' no hay pantalla de recomendación: va derecho al perfil", async () => {
-    render(<Arnes inicial={vacio({ aviso: { version: AVISO_VERSION, fecha: 1 }, perfil: perfilBase() })} />);
+    render(
+      <Arnes
+        inicial={vacio({ aviso: { version: AVISO_VERSION, fecha: 1 }, perfil: perfilBase(), respondidas: ["sexo"] })}
+      />,
+    );
     for (let i = 1; i <= 7; i++) responder(i, "No");
     tocar(boton("Seguir"));
     await esperar();
@@ -520,7 +555,13 @@ describe("la recomendación médica se repite hasta tocar Seguir (REQ-F1-03, TST
     vistoBuenoMedico: false,
   };
   const base = (o: Partial<EstadoInicio> = {}) =>
-    vacio({ aviso: { version: AVISO_VERSION, fecha: 1 }, perfil: perfilBase(), aptitudes: [conSi], ...o });
+    vacio({
+      aviso: { version: AVISO_VERSION, fecha: 1 },
+      perfil: perfilBase(),
+      aptitudes: [conSi],
+      respondidas: ["sexo"],
+      ...o,
+    });
   const servicios = (o: Partial<ServiciosInicio> = {}): ServiciosInicio => ({
     aceptarAviso: vi.fn(),
     guardarEdad: vi.fn(),
@@ -615,7 +656,7 @@ describe("si guardar falla, se avisa sin mostrar datos y se puede reintentar (RE
       .fn<(r: boolean[], id: string) => Promise<void>>()
       .mockRejectedValueOnce(generacion())
       .mockResolvedValueOnce(undefined);
-    render(<Aptitud alResponder={alResponder} />);
+    render(<Aptitud sexo="" alResponder={alResponder} />);
     for (let i = 1; i <= 7; i++) {
       const grupo = screen.getByRole("group", { name: new RegExp(`^${i}\\. `) });
       const no = Array.from(grupo.querySelectorAll("label"))
@@ -675,7 +716,11 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     fireEvent.change(screen.getByLabelText(/tu edad/i), { target: { value: "30" } });
     tocar(boton("Seguir"));
     await esperar();
-    for (let i = 1; i <= 7; i++) {
+    // TASK-F1-15: el sexo va antes de la aptitud. Con "Hombre" son 2 toques y la aptitud tiene 6 preguntas (una menos).
+    expect(screen.getByText("1 de 11")).toBeInTheDocument();
+    await opcion("Hombre");
+    expect(screen.getAllByRole("group")).toHaveLength(6);
+    for (let i = 1; i <= 6; i++) {
       const grupo = screen.getByRole("group", { name: new RegExp(`^${i}\\. `) });
       const no = Array.from(grupo.querySelectorAll("label"))
         .find((l) => l.textContent === "No")
@@ -700,9 +745,6 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(tarjeta("Ninguna")).toBeChecked();
     continuar();
     await esperar();
-    pasarLaEspera();
-    tocar(boton("Saltear"));
-    await esperar();
     // Las unidades arrancan en kg: "Continuar" solo.
     continuar();
     await esperar();
@@ -713,7 +755,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(toques).toBeLessThanOrEqual(33);
   });
 
-  it("TST-F1-046 la primera pregunta muestra '1 de 11' con la barra, las opciones como tarjetas, 'Atrás' sin efecto y 'Continuar'", async () => {
+  it("TST-F1-046 TST-F1-101 la primera pregunta (el sexo) muestra '1 de 11' con la barra, las opciones como tarjetas, 'Atrás' sin efecto y 'Continuar'", async () => {
     render(
       <Arnes
         inicial={vacio({
@@ -736,24 +778,26 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     const atras = boton("Atrás");
     expect(atras).toBeDisabled();
     fireEvent.click(atras);
-    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
     expect(boton("Continuar")).toHaveClass("primario");
-    fireEvent.click(tarjeta("Fuerza"));
-    expect(tarjeta("Fuerza")).toBeChecked();
-    expect(tarjeta("Fuerza").closest("label")).toHaveAttribute("data-elegida", "true");
-    expect(tarjeta("Fuerza").closest("label")?.querySelector(".opcion-tilde")).not.toBeNull();
+    fireEvent.click(tarjeta("Mujer"));
+    expect(tarjeta("Mujer")).toBeChecked();
+    expect(tarjeta("Mujer").closest("label")).toHaveAttribute("data-elegida", "true");
+    expect(tarjeta("Mujer").closest("label")?.querySelector(".opcion-tilde")).not.toBeNull();
     // Elegir no guarda: sigue en la misma pregunta.
     expect(screen.getByText("1 de 11")).toBeInTheDocument();
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByText("2 de 11")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
-    expect(screen.getByRole("heading", { name: "¿Qué nivel de experiencia tenés?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
+    // La segunda pregunta ya tiene "Atrás": vuelve al sexo.
+    expect(boton("Atrás")).toBeEnabled();
   });
 
   it("TST-F1-046 elegir una tarjeta no guarda: 'Continuar' guarda la elegida una sola vez", async () => {
     const alResponder = vi.fn();
-    render(<Perfil perfil={perfilBase()} respondidas={[]} alResponder={alResponder} />);
+    render(<Perfil perfil={perfilBase()} respondidas={["sexo"]} alResponder={alResponder} />);
     fireEvent.click(tarjeta("Equilibrado"));
     fireEvent.click(tarjeta("Fuerza"));
     expect(alResponder).not.toHaveBeenCalled();
@@ -768,7 +812,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     render(
       <Perfil
         perfil={perfilBase({ lugar: "gimnasio" })}
-        respondidas={["objetivo", "experiencia", "lugar"]}
+        respondidas={["sexo", "objetivo", "experiencia", "lugar"]}
         alResponder={alResponder}
       />,
     );
@@ -790,7 +834,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
           aviso: { version: AVISO_VERSION, fecha: 1 },
           perfil: perfilBase({ objetivo: "fuerza", lugar: "gimnasio" }),
           aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
-          respondidas: ["objetivo"],
+          respondidas: ["sexo", "objetivo"],
         })}
       />,
     );
@@ -822,7 +866,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     render(
       <Perfil
         perfil={perfilBase({ lugar: "gimnasio" })}
-        respondidas={["objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado"]}
+        respondidas={["sexo", "objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado"]}
         alResponder={alResponder}
       />,
     );
@@ -842,12 +886,12 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     render(
       <Perfil
         perfil={perfilBase({ lugar: "casa" })}
-        respondidas={["objetivo", "experiencia", "lugar"]}
+        respondidas={["sexo", "objetivo", "experiencia", "lugar"]}
         alResponder={alResponder}
       />,
     );
     expect(screen.getByRole("heading", { name: /equipo/i })).toBeInTheDocument();
-    expect(screen.getByText("4 de 12")).toBeInTheDocument();
+    expect(screen.getByText("5 de 12")).toBeInTheDocument();
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).not.toHaveBeenCalled();
@@ -864,7 +908,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     render(
       <Perfil
         perfil={perfilBase({ lugar: "gimnasio" })}
-        respondidas={["objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado"]}
+        respondidas={["sexo", "objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado"]}
         alResponder={alResponder}
       />,
     );
@@ -889,7 +933,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
       aviso: { version: AVISO_VERSION, fecha: 1 },
       perfil: perfilBase({ objetivo: "fuerza", experiencia: "intermedio", lugar: "gimnasio", diasPorSemana: 3 }),
       aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
-      respondidas: ["objetivo", "experiencia", "lugar", "dias", "horario"],
+      respondidas: ["sexo", "objetivo", "experiencia", "lugar", "dias", "horario"],
     });
     render(<Arnes inicial={estado} />);
     expect(screen.getByRole("heading", { name: /minutos por sesión/i })).toBeInTheDocument();
@@ -981,7 +1025,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
       .fn<(r: RespuestaPerfil) => Promise<void>>()
       .mockRejectedValueOnce(new Error("ARGFIT-D2-GENERACION casi-secreto"))
       .mockResolvedValueOnce(undefined);
-    render(<Perfil perfil={perfilBase()} respondidas={[]} alResponder={alResponder} />);
+    render(<Perfil perfil={perfilBase()} respondidas={["sexo"]} alResponder={alResponder} />);
     fireEvent.click(tarjeta("Fuerza"));
     fireEvent.click(boton("Continuar"));
     await esperar();
@@ -1052,6 +1096,7 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
       respondidas,
     });
   const TODAS = [
+    "sexo",
     "objetivo",
     "experiencia",
     "lugar",
@@ -1061,13 +1106,12 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
     "sentado",
     "zonas",
     "condiciones",
-    "sexo",
     "unidades",
   ];
   const tarjeta = (texto: string | RegExp) => screen.getByLabelText(texto);
 
   it("TST-F1-035 'Atrás' muestra la pregunta anterior con su respuesta marcada y, al elegir otra y continuar, sigue sin perder nada", async () => {
-    render(<Arnes inicial={base(["objetivo", "experiencia", "lugar"])} />);
+    render(<Arnes inicial={base(["sexo", "objetivo", "experiencia", "lugar"])} />);
     expect(screen.getByRole("heading", { name: "¿Cuántos días por semana querés entrenar?" })).toBeInTheDocument();
     fireEvent.click(boton("Atrás"));
     expect(screen.getByRole("heading", { name: "¿Dónde entrenás?" })).toBeInTheDocument();
@@ -1093,17 +1137,17 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
   });
 
   it("TST-F1-035 desde la cuarta pregunta, 'Atrás' muestra la tercera con su respuesta y, al elegir otra y continuar, llega a la cuarta sin perder las demás", async () => {
-    render(<Arnes inicial={base(["objetivo", "experiencia", "lugar"])} />);
-    expect(screen.getByText("4 de 11")).toBeInTheDocument();
+    render(<Arnes inicial={base(["sexo", "objetivo", "experiencia", "lugar"])} />);
+    expect(screen.getByText("5 de 11")).toBeInTheDocument();
     fireEvent.click(boton("Atrás"));
-    expect(screen.getByText("3 de 11")).toBeInTheDocument();
+    expect(screen.getByText("4 de 11")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "¿Dónde entrenás?" })).toBeInTheDocument();
     expect(tarjeta("Gimnasio")).toBeChecked();
     // Otra respuesta en la tercera: la cuarta pasa a ser el equipo de casa (la cadena cambia por la respuesta nueva).
     fireEvent.click(tarjeta("Casa con equipo"));
     fireEvent.click(boton("Continuar"));
     await esperar();
-    expect(screen.getByText("4 de 12")).toBeInTheDocument();
+    expect(screen.getByText("5 de 12")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "¿Qué equipo tenés en casa?" })).toBeInTheDocument();
     // Las demás respuestas siguen: la tercera con lo nuevo, la segunda y la primera como estaban.
     fireEvent.click(boton("Atrás"));
@@ -1114,11 +1158,11 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
     expect(tarjeta("Fuerza")).toBeChecked();
   });
 
-  it("TST-F1-035 en la primera pregunta 'Atrás' está deshabilitado y no hace nada", () => {
+  it("TST-F1-035 TST-F1-101 en la primera pregunta (el sexo) 'Atrás' está deshabilitado y no hace nada", () => {
     render(<Arnes inicial={base([])} />);
     expect(boton("Atrás")).toBeDisabled();
     fireEvent.click(boton("Atrás"));
-    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Volver" })).toBeNull();
   });
 
@@ -1190,7 +1234,18 @@ describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, R
   conRelojFalso();
   const tarjeta = (texto: string | RegExp) => screen.getByLabelText(texto);
   const hasta = (campo: string) => {
-    const orden = ["objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado", "zonas", "condiciones"];
+    const orden = [
+      "sexo",
+      "objetivo",
+      "experiencia",
+      "lugar",
+      "dias",
+      "horario",
+      "minutos",
+      "sentado",
+      "zonas",
+      "condiciones",
+    ];
     return orden.slice(0, orden.indexOf(campo));
   };
   const enPregunta = (campo: string, alResponder = vi.fn()) => {
@@ -1215,7 +1270,7 @@ describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, R
     expect(screen.getByText(AYUDA_CONDICIONES)).toBeInTheDocument();
     const hiper = CONDICIONES.find((c) => c.id === "hiperlaxitud");
     expect(screen.getByText(hiper?.detalle ?? "")).toBeInTheDocument();
-    expect(screen.getByText("9 de 11")).toBeInTheDocument();
+    expect(screen.getByText("10 de 11")).toBeInTheDocument();
     fireEvent.click(tarjeta(/^Hiperlaxitud/));
     expect(alResponder).not.toHaveBeenCalled();
     fireEvent.click(boton("Continuar"));
@@ -1252,7 +1307,7 @@ describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, R
 
   it("TST-F1-067 la pregunta de horario va después de días: elegir 18:30 y continuar guarda 18:30", async () => {
     const alResponder = enPregunta("horario");
-    expect(screen.getByText("5 de 11")).toBeInTheDocument();
+    expect(screen.getByText("6 de 11")).toBeInTheDocument();
     const campo = screen.getByLabelText(/hora/i);
     expect(campo).toHaveAttribute("type", "time");
     fireEvent.change(campo, { target: { value: "18:30" } });
@@ -1310,7 +1365,7 @@ describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, R
 
   it("TST-F1-066 con el perfil listo de la versión anterior, al abrir ve solo la pregunta de condiciones, después el resumen con sus datos y después el plan", async () => {
     // Lo que deja la migración 2: todas las respuestas anteriores, "horario" marcado y condiciones sin responder.
-    const anteriores = ["objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado", "zonas", "sexo"];
+    const anteriores = ["sexo", "objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado", "zonas"];
     render(
       <Arnes
         inicial={vacio({
@@ -1354,7 +1409,7 @@ describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, R
 
 describe("pregunta opcional de series de aproximación (REQ-F1-16, DES-F1-05)", () => {
   const CASILLA = /^Proponerme series de aproximación/;
-  const enNivel = (o: Partial<PerfilGuardado> = {}, respondidas: string[] = ["objetivo"]) => {
+  const enNivel = (o: Partial<PerfilGuardado> = {}, respondidas: string[] = ["sexo", "objetivo"]) => {
     const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockResolvedValue(undefined);
     render(
       <Perfil perfil={perfilBase({ objetivo: "fuerza", ...o })} respondidas={respondidas} alResponder={alResponder} />,
@@ -1401,7 +1456,7 @@ describe("pregunta opcional de series de aproximación (REQ-F1-16, DES-F1-05)", 
               vistoBuenoMedico: false,
             },
           ],
-          respondidas: ["objetivo"],
+          respondidas: ["sexo", "objetivo"],
         })}
       />,
     );
@@ -1419,7 +1474,7 @@ describe("pregunta opcional de series de aproximación (REQ-F1-16, DES-F1-05)", 
 
   it("TST-F1-053 si el perfil ya tenía la preferencia en sí, al volver a la pregunta la casilla aparece marcada", () => {
     const perfil = perfilBase({ objetivo: "fuerza", experiencia: "intermedio", seriesAproximacion: true });
-    render(<Perfil perfil={perfil} respondidas={["objetivo", "experiencia"]} alResponder={vi.fn()} />);
+    render(<Perfil perfil={perfil} respondidas={["sexo", "objetivo", "experiencia"]} alResponder={vi.fn()} />);
     // Con la pregunta ya respondida el cuestionario sigue en la próxima: se vuelve con "Atrás".
     fireEvent.click(boton("Atrás"));
     expect(screen.getByLabelText(/^Intermedio/)).toBeChecked();
@@ -1524,7 +1579,18 @@ const guardoNinguna = (alResponder: { mock: { calls: [RespuestaPerfil][] } }, ca
 describe('"Ninguna" primera y marcada de entrada (REQ-F1-05, REQ-F1-18, DES-F1-08)', () => {
   conRelojFalso();
   const tarjeta = (texto: string | RegExp) => screen.getByLabelText(texto);
-  const orden = ["objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado", "zonas", "condiciones"];
+  const orden = [
+    "sexo",
+    "objetivo",
+    "experiencia",
+    "lugar",
+    "dias",
+    "horario",
+    "minutos",
+    "sentado",
+    "zonas",
+    "condiciones",
+  ];
   const hasta = (campo: string) => orden.slice(0, orden.indexOf(campo));
   const enPregunta = (campo: string, o: Partial<PerfilGuardado> = {}, respondidas = hasta(campo)) => {
     const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockResolvedValue(undefined);
@@ -1533,7 +1599,7 @@ describe('"Ninguna" primera y marcada de entrada (REQ-F1-05, REQ-F1-18, DES-F1-0
     return { alResponder, perfil };
   };
   const casillas = () => screen.getAllByRole("checkbox") as HTMLInputElement[];
-  const APTITUD_NO = [{ id: "a" }];
+  const APTITUD_NO = [{ id: "a", fecha: 1 }];
 
   it("TST-F1-089 zonas sin responder: 'Ninguna' es la primera, viene marcada con la línea de ayuda y recién 'Continuar' la guarda", async () => {
     const { alResponder, perfil } = enPregunta("zonas");
@@ -1719,16 +1785,21 @@ describe('"Ninguna" primera y marcada de entrada (REQ-F1-05, REQ-F1-18, DES-F1-0
     expect(guardoNinguna(alResponder, "zonas")).toBe(false);
   });
 
-  it("TST-F1-092 marcar 'Hiperlaxitud' y continuar con datos lentos: pasa al sexo, un toque repetido no guarda nada y 'Atrás' muestra la hiperlaxitud, nunca 'Ninguna'", async () => {
-    const { alResponder, llegan } = conDemora(perfilBase({ lugar: "gimnasio" }), hasta("condiciones"));
+  it("TST-F1-092 TST-F1-101 marcar 'Hiperlaxitud' y continuar con datos lentos: un toque repetido mientras guarda no guarda nada, pasa a la unidad y 'Atrás' muestra la hiperlaxitud, nunca 'Ninguna'", async () => {
+    // TASK-F1-15: después de condiciones ya no va el sexo (pasó a ser la primera pregunta) sino la unidad, que trae kg
+    // elegido de entrada; por eso el toque repetido se prueba mientras el guardado sigue sin resolver.
+    const { alResponder, llegan, resolver } = conDemora(perfilBase({ lugar: "gimnasio" }), hasta("condiciones"), {
+      aMano: true,
+    });
     fireEvent.click(tarjeta(/^Hiperlaxitud/));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).toHaveBeenCalledTimes(1);
     expect(alResponder).toHaveBeenCalledWith({ campo: "condiciones", valor: ["hiperlaxitud"] });
-    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
-    fireEvent.click(boton("Continuar"));
-    await esperar();
+    await resolver();
+    expect(screen.getByRole("heading", { name: /qué unidad/i })).toBeInTheDocument();
     expect(alResponder).toHaveBeenCalledTimes(1);
     fireEvent.click(boton("Atrás"));
     expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
@@ -1738,10 +1809,11 @@ describe('"Ninguna" primera y marcada de entrada (REQ-F1-05, REQ-F1-18, DES-F1-0
     pasar(2000);
     fireEvent.click(boton("Continuar"));
     await esperar();
+    await resolver();
     expect(alResponder).toHaveBeenCalledTimes(2);
     expect(alResponder).toHaveBeenLastCalledWith({ campo: "condiciones", valor: ["hiperlaxitud"] });
     await llegan();
-    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /qué unidad/i })).toBeInTheDocument();
     expect(guardoNinguna(alResponder, "condiciones")).toBe(false);
   });
 
@@ -1806,7 +1878,8 @@ describe('"Ninguna" primera y marcada de entrada (REQ-F1-05, REQ-F1-18, DES-F1-0
     await esperar();
     expect(alResponder).toHaveBeenCalledTimes(2);
     expect(alResponder).toHaveBeenLastCalledWith({ campo: "condiciones", valor: ["hiperlaxitud"] });
-    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
+    // TASK-F1-15: el sexo ya no va después de condiciones; sigue la unidad de carga.
+    expect(screen.getByRole("heading", { name: /qué unidad/i })).toBeInTheDocument();
   });
 
   it("TST-F1-092 si los datos de zonas llegan antes de que resuelva el guardado, la hiperlaxitud marcada en condiciones sigue marcada y se guarda", async () => {
@@ -1907,7 +1980,7 @@ describe("vista efectiva del cuestionario: datos con lo guardado en la pantalla 
 
   it("TST-F1-037 pasar de casa a gimnasio vacía el equipo y lo deja sin responder; volver a casa lo vuelve a pedir", () => {
     const viejo = perfilBase({ lugar: "casa", equipo: ["bandas"] });
-    const hasta = ["objetivo", "experiencia", "lugar", "equipo"];
+    const hasta = ["sexo", "objetivo", "experiencia", "lugar", "equipo"];
     const aGimnasio: RespuestaPerfil[] = [{ campo: "lugar", valor: "gimnasio" }];
     expect(perfilEfectivo(viejo, aGimnasio).equipo).toEqual([]);
     expect(respondidasEfectivas(hasta, aGimnasio)).not.toContain("equipo");
@@ -1919,7 +1992,9 @@ describe("vista efectiva del cuestionario: datos con lo guardado en la pantalla 
 describe("series de aproximación en un grupo aparte (REQ-F1-16, DES-F1-08)", () => {
   const CASILLA = /^Proponerme series de aproximación/;
   const enNivel = () =>
-    render(<Perfil perfil={perfilBase({ objetivo: "fuerza" })} respondidas={["objetivo"]} alResponder={vi.fn()} />);
+    render(
+      <Perfil perfil={perfilBase({ objetivo: "fuerza" })} respondidas={["sexo", "objetivo"]} alResponder={vi.fn()} />,
+    );
 
   it("TST-F1-093 con 'Avanzado' la casilla va en el grupo 'Opcional', fuera del grupo de niveles y separado de él", () => {
     enNivel();
@@ -1949,7 +2024,7 @@ describe("series de aproximación en un grupo aparte (REQ-F1-16, DES-F1-08)", ()
 });
 
 describe("minutos por sesión a medida en el cuestionario (REQ-F1-22, DES-F1-08)", () => {
-  const hastaMinutos = ["objetivo", "experiencia", "lugar", "dias", "horario"];
+  const hastaMinutos = ["sexo", "objetivo", "experiencia", "lugar", "dias", "horario"];
   const enMinutos = (o: Partial<PerfilGuardado> = {}, respondidas = hastaMinutos) => {
     const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockResolvedValue(undefined);
     render(
@@ -2019,7 +2094,7 @@ describe("minutos por sesión a medida en el cuestionario (REQ-F1-22, DES-F1-08)
             condiciones: [ZONA_NINGUNA],
           }),
           aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
-          respondidas: [...hastaMinutos, "sentado", "zonas", "condiciones", "sexo", "unidades"],
+          respondidas: [...hastaMinutos, "sentado", "zonas", "condiciones", "unidades"],
         })}
       />,
     );
@@ -2079,4 +2154,407 @@ describe("minutos por sesión a medida en el cuestionario (REQ-F1-22, DES-F1-08)
       expect(campo).toHaveFocus();
     },
   );
+});
+
+describe("el sexo antes de la aptitud y la pregunta de embarazo según el sexo (TASK-F1-15)", () => {
+  const EMBARAZO = /embarazada/;
+  const conEdad = (o: Partial<EstadoInicio> = {}) =>
+    vacio({ aviso: { version: AVISO_VERSION, fecha: 1 }, perfil: perfilBase(), ...o });
+  const grupos = () => screen.getAllByRole("group");
+  /** Responde "No" en todas las preguntas a la vista y toca "Seguir". */
+  const todasNo = async () => {
+    for (const g of grupos()) {
+      const no = Array.from(g.querySelectorAll("label"))
+        .find((l) => l.textContent === "No")
+        ?.querySelector("input");
+      if (no) fireEvent.click(no);
+    }
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+  };
+
+  it("TST-F1-101 con aviso y edad, sin sexo ni aptitud, el inicio pide el sexo (1 de 11, 'Atrás' deshabilitado) y después la aptitud", async () => {
+    const guardarAptitud = vi.fn(async () => undefined);
+    render(<Arnes inicial={conEdad()} servicios={{ guardarAptitud }} />);
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Antes de entrenar" })).toBeNull();
+    expect(screen.getByText("1 de 11")).toBeInTheDocument();
+    expect(boton("Atrás")).toBeDisabled();
+    // Las mismas opciones de siempre y "Saltear".
+    for (const s of ["Mujer", "Hombre", "Prefiero no decirlo"]) expect(screen.getByLabelText(s)).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Mujer"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "Antes de entrenar" })).toBeInTheDocument();
+    // Nunca asoma la pregunta siguiente del perfil antes de la aptitud.
+    expect(screen.queryByRole("heading", { name: /objetivo/i })).toBeNull();
+    await todasNo();
+    expect(guardarAptitud).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F1-101 al guardar el sexo con datos lentos, la pantalla sigue en el sexo hasta que llega la aptitud (no asoma el objetivo)", async () => {
+    const alResponder = vi.fn(async (_r: RespuestaPerfil) => undefined);
+    render(<Perfil perfil={perfilBase()} respondidas={[]} alResponder={alResponder} soloCampo="sexo" />);
+    fireEvent.click(screen.getByLabelText("Hombre"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "sexo", valor: "hombre" });
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /objetivo/i })).toBeNull();
+  });
+
+  it("TST-F1-101 retomar: con aviso y edad sin sexo cae en el sexo; con el sexo respondido y sin aptitud cae en la aptitud", () => {
+    const { unmount } = render(<Arnes inicial={conEdad()} />);
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
+    unmount();
+    render(<Arnes inicial={conEdad({ perfil: perfilBase({ sexo: "mujer" }), respondidas: ["sexo"] })} />);
+    expect(screen.getByRole("heading", { name: "Antes de entrenar" })).toBeInTheDocument();
+    expect(grupos()).toHaveLength(7);
+  });
+
+  it("TST-F1-101 con la aptitud respondida, el perfil sigue en el objetivo (2 de 11) y 'Atrás' vuelve al sexo con lo elegido", async () => {
+    render(
+      <Arnes
+        inicial={conEdad({
+          perfil: perfilBase({ sexo: "mujer" }),
+          respondidas: ["sexo"],
+          aptitudes: [{ id: "a", fecha: 1, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+        })}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
+    expect(screen.getByText("2 de 11")).toBeInTheDocument();
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Mujer")).toBeChecked();
+  });
+
+  it("TST-F1-102 con 'Hombre' no aparece la pregunta de embarazo: 6 preguntas numeradas 1 a 6, el intro dice 6 y se guardan 7 respuestas con la de embarazo en no", async () => {
+    const guardarAptitud = vi.fn(async (_r: boolean[], _id: string, _sinEmbarazo: boolean) => undefined);
+    render(<Arnes inicial={conEdad()} servicios={{ guardarAptitud }} />);
+    fireEvent.click(screen.getByLabelText("Hombre"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(grupos()).toHaveLength(6);
+    expect(screen.queryByText(EMBARAZO)).toBeNull();
+    const visibles = APTITUD.preguntas.filter((p) => !EMBARAZO.test(p));
+    grupos().forEach((g, i) => {
+      expect(g).toHaveAccessibleName(`${i + 1}. ${visibles[i]}`);
+    });
+    expect(screen.getByText(/respondé estas 6 preguntas/)).toBeInTheDocument();
+    expect(screen.queryByText(/estas 7 preguntas/)).toBeNull();
+    await todasNo();
+    expect(guardarAptitud).toHaveBeenCalledTimes(1);
+    const respuestas: boolean[] = guardarAptitud.mock.calls[0]?.[0] ?? [];
+    expect(respuestas).toHaveLength(APTITUD.preguntas.length);
+    expect(respuestas.every((r) => r === false)).toBe(true);
+    expect(respuestas[APTITUD.preguntas.findIndex((p) => EMBARAZO.test(p))]).toBe(false);
+    // La fila guarda que la pregunta de embarazo no estuvo a la vista.
+    expect(guardarAptitud.mock.calls[0]?.[2]).toBe(true);
+  });
+
+  it("TST-F1-102 con 'Hombre', 'Seguir' sin responder cuenta solo las visibles: la que falta se anuncia con su número a la vista", async () => {
+    const alResponder = vi.fn();
+    render(<Aptitud sexo="hombre" alResponder={alResponder} />);
+    // Responde todas menos la sexta a la vista (la última del catálogo, que con hombre es la 6).
+    for (const g of grupos().slice(0, 5)) {
+      const no = Array.from(g.querySelectorAll("label"))
+        .find((l) => l.textContent === "No")
+        ?.querySelector("input");
+      if (no) fireEvent.click(no);
+    }
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    expect(alResponder).not.toHaveBeenCalled();
+    expect(screen.getAllByText("Falta responder")).toHaveLength(1);
+    expect(document.querySelector("[aria-live='assertive']")?.textContent).toMatch(/Falta responder la pregunta 6$/);
+    expect(screen.getByRole("group", { name: /^6\. / }).querySelector("input")).toHaveFocus();
+  });
+
+  it.each(["Mujer", "Prefiero no decirlo", "Saltear"])(
+    "TST-F1-103 con '%s' aparece la pregunta de embarazo: 7 preguntas, el intro dice 7 y se guarda lo elegido",
+    async (opcion) => {
+      const guardarAptitud = vi.fn(async (_r: boolean[], _id: string, _sinEmbarazo: boolean) => undefined);
+      render(<Arnes inicial={conEdad()} servicios={{ guardarAptitud }} />);
+      if (opcion === "Saltear") fireEvent.click(boton("Saltear"));
+      else {
+        fireEvent.click(screen.getByLabelText(opcion));
+        fireEvent.click(boton("Continuar"));
+      }
+      await esperar();
+      expect(grupos()).toHaveLength(7);
+      expect(screen.getByText(EMBARAZO)).toBeInTheDocument();
+      expect(screen.getByText(APTITUD.intro)).toBeInTheDocument();
+      const embarazo = screen.getByRole("group", { name: EMBARAZO });
+      expect(embarazo).toHaveAccessibleName(/^6\. /);
+      for (const g of grupos()) {
+        const valor = g === embarazo ? "Sí" : "No";
+        const radio = Array.from(g.querySelectorAll("label"))
+          .find((l) => l.textContent === valor)
+          ?.querySelector("input");
+        if (radio) fireEvent.click(radio);
+      }
+      fireEvent.click(boton("Seguir"));
+      await esperar();
+      const respuestas: boolean[] = guardarAptitud.mock.calls[0]?.[0] ?? [];
+      expect(respuestas).toHaveLength(7);
+      expect(respuestas.filter(Boolean)).toHaveLength(1);
+      expect(respuestas[APTITUD.preguntas.findIndex((p) => EMBARAZO.test(p))]).toBe(true);
+      // Con la pregunta a la vista la fila no lleva la marca.
+      expect(guardarAptitud.mock.calls[0]?.[2]).toBe(false);
+    },
+  );
+
+  const COMPLETAS = [
+    "sexo",
+    "objetivo",
+    "experiencia",
+    "lugar",
+    "dias",
+    "horario",
+    "minutos",
+    "sentado",
+    "zonas",
+    "condiciones",
+  ];
+  const perfilCompleto = (sexo: string) =>
+    perfilBase({
+      sexo,
+      objetivo: "fuerza",
+      experiencia: "intermedio",
+      lugar: "gimnasio",
+      diasPorSemana: 3,
+      minutosPorSesion: 45,
+      zonasSensibles: [ZONA_NINGUNA],
+      condiciones: [ZONA_NINGUNA],
+    });
+  /** El perfil entero, también la unidad (la última pregunta). */
+  const TODO = [...COMPLETAS, "unidades"];
+  /** Una respuesta de aptitud dada sin la pregunta de embarazo a la vista (sexo "hombre"). */
+  const sinEmbarazo = {
+    id: "a",
+    fecha: 1,
+    respuestas: Array(7).fill(false),
+    vistoBuenoMedico: false,
+    sinEmbarazo: true as const,
+  };
+
+  it("TST-F1-104 camino 'Atrás' desde el objetivo: con la aptitud respondida como 'Hombre', cambiar a 'Mujer' pide la aptitud con las 7 y, al responderla, sigue en el objetivo", async () => {
+    let guardado: EstadoInicio | undefined;
+    render(<Arnes inicial={conEdad()} alCambiar={(e) => (guardado = e)} />);
+    fireEvent.click(screen.getByLabelText("Hombre"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(grupos()).toHaveLength(6);
+    await todasNo();
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
+    expect(guardado?.aptitudes.at(-1)?.sinEmbarazo).toBe(true);
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Mujer"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "Antes de entrenar" })).toBeInTheDocument();
+    expect(grupos()).toHaveLength(7);
+    expect(screen.getByText(EMBARAZO)).toBeInTheDocument();
+    expect(screen.getByText(APTITUD.intro)).toBeInTheDocument();
+    await todasNo();
+    // La fila nueva no lleva la marca: ya no falta nada y el cuestionario sigue donde estaba.
+    expect(guardado?.aptitudes).toHaveLength(2);
+    expect(guardado?.aptitudes.at(-1)).not.toHaveProperty("sinEmbarazo");
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
+  });
+
+  it("TST-F1-104 recargar después de pasar de 'Hombre' a 'Mujer' sigue pidiendo la aptitud con las 7 (sale de lo guardado, no de la pantalla)", async () => {
+    let guardado: EstadoInicio | undefined;
+    const { unmount } = render(
+      <Arnes
+        inicial={conEdad({ perfil: perfilCompleto("hombre"), aptitudes: [sinEmbarazo], respondidas: ["sexo"] })}
+        alCambiar={(e) => (guardado = e)}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
+    fireEvent.click(boton("Atrás"));
+    fireEvent.click(screen.getByLabelText("Mujer"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(grupos()).toHaveLength(7);
+    // Cierra la app sin responder y la vuelve a abrir: el mismo estado guardado.
+    unmount();
+    const recargado = guardado;
+    if (recargado === undefined) throw new Error("sin estado");
+    expect(recargado.perfil?.sexo).toBe("mujer");
+    const { unmount: cerrar } = render(<Arnes inicial={recargado} />);
+    expect(screen.getByRole("heading", { name: "Antes de entrenar" })).toBeInTheDocument();
+    expect(grupos()).toHaveLength(7);
+    expect(screen.getByText(EMBARAZO)).toBeInTheDocument();
+    cerrar();
+    // Con el perfil completo también: el resumen o el plan no se ven antes de responder.
+    render(<Arnes inicial={{ ...recargado, respondidas: TODO }} />);
+    expect(screen.getByRole("heading", { name: "Antes de entrenar" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Tu plan" })).toBeNull();
+  });
+
+  it("TST-F1-104 con todo completo, la aptitud sin la pregunta de embarazo y el sexo en 'Mujer', el inicio pide el cuestionario y al responderlo muestra lo de antes", async () => {
+    const guardarAptitud = vi.fn(async (_r: boolean[], _id: string, _s: boolean) => undefined);
+    const estado = conEdad({ perfil: perfilCompleto("mujer"), aptitudes: [sinEmbarazo], respondidas: TODO });
+    // Para el arranque el inicio no está completo y pide algo (Protegida monta `Inicio`).
+    expect(inicioCompleto(estado)).toBe(false);
+    expect(inicioPideAlgo(estado)).toBe(true);
+    render(<Arnes inicial={estado} />);
+    expect(grupos()).toHaveLength(7);
+    await todasNo();
+    expect(screen.getByRole("heading", { name: "Tu plan" })).toBeInTheDocument();
+    // Con el servicio a mano: lo guarda una sola vez, con las 7 a la vista.
+    cleanup();
+    render(<Arnes inicial={estado} servicios={{ guardarAptitud }} />);
+    await todasNo();
+    expect(guardarAptitud).toHaveBeenCalledTimes(1);
+    expect(guardarAptitud.mock.calls[0]?.[2]).toBe(false);
+  });
+
+  it.each([
+    ["hombre", false],
+    ["mujer", true],
+    ["prefiero no decirlo", true],
+    ["", true],
+  ])(
+    "TST-F1-104 con la última aptitud sin la pregunta de embarazo y sexo '%s', el arranque pide algo: %s",
+    (sexo, pide) => {
+      const estado = conEdad({ perfil: perfilCompleto(sexo), aptitudes: [sinEmbarazo], respondidas: TODO });
+      expect(inicioPideAlgo(estado)).toBe(pide);
+      expect(inicioCompleto(estado)).toBe(!pide);
+      // Una fila de antes (sin la marca) mostró las 7: nunca pide.
+      const { sinEmbarazo: _marca, ...vieja } = sinEmbarazo;
+      expect(inicioPideAlgo({ ...estado, aptitudes: [vieja] })).toBe(false);
+    },
+  );
+
+  it("TST-F1-104 en el resumen, pasar el sexo de 'Hombre' a 'Mujer' vuelve a pedir la aptitud con la pregunta de embarazo y después vuelve al resumen", async () => {
+    let guardado: EstadoInicio | undefined;
+    render(
+      <Arnes
+        inicial={conEdad({ perfil: perfilCompleto("hombre"), aptitudes: [sinEmbarazo], respondidas: COMPLETAS })}
+        alCambiar={(e) => (guardado = e)}
+      />,
+    );
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "Revisá tus respuestas" })).toBeInTheDocument();
+    fireEvent.click(boton("Cambiar: sexo"));
+    fireEvent.click(screen.getByLabelText("Mujer"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "Antes de entrenar" })).toBeInTheDocument();
+    expect(grupos()).toHaveLength(7);
+    expect(screen.getByText(EMBARAZO)).toBeInTheDocument();
+    await todasNo();
+    expect(guardado?.aptitudes.at(-1)).not.toHaveProperty("sinEmbarazo");
+    expect(screen.getByRole("heading", { name: "Revisá tus respuestas" })).toBeInTheDocument();
+  });
+
+  it("TST-F1-104 en el resumen, pasar de 'Mujer' a 'Hombre' no vuelve a pedir la aptitud", async () => {
+    render(
+      <Arnes
+        inicial={conEdad({
+          perfil: perfilCompleto("mujer"),
+          aptitudes: [{ id: "a", fecha: 1, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+          respondidas: COMPLETAS,
+        })}
+      />,
+    );
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    fireEvent.click(boton("Cambiar: sexo"));
+    fireEvent.click(screen.getByLabelText("Hombre"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByRole("heading", { name: "Revisá tus respuestas" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Antes de entrenar" })).toBeNull();
+  });
+
+  it("TST-F1-104 guardada sin la pregunta de embarazo, si el sexo pasa a 'Mujer' con el cuestionario abierto la respuesta nueva va con otro id (si no, no se guardaría y se pediría sin fin)", async () => {
+    const alResponder = vi.fn<(r: boolean[], id: string, sinEmbarazo: boolean) => Promise<void>>().mockResolvedValue();
+    const { rerender } = render(<Aptitud sexo="hombre" alResponder={alResponder} />);
+    const todasNo = () => {
+      for (const g of screen.getAllByRole("group")) {
+        const no = Array.from(g.querySelectorAll("label"))
+          .find((l) => l.textContent === "No")
+          ?.querySelector("input");
+        if (no && !(no as HTMLInputElement).checked) fireEvent.click(no);
+      }
+    };
+    todasNo();
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder.mock.calls[0]?.[2]).toBe(true);
+    // Otra pestaña pasa el sexo a "mujer": el inicio sigue mostrando el cuestionario, ahora con la de embarazo.
+    rerender(<Aptitud sexo="mujer" alResponder={alResponder} />);
+    todasNo();
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(alResponder.mock.calls[1]?.[2]).toBe(false);
+    expect(alResponder.mock.calls[1]?.[1]).not.toBe(alResponder.mock.calls[0]?.[1]);
+    // Con el mismo conjunto a la vista, otro toque (un reintento) sigue con el mismo id.
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    expect(alResponder.mock.calls[2]?.[1]).toBe(alResponder.mock.calls[1]?.[1]);
+  });
+
+  it("TST-F1-007 · TST-F1-104 si guardar falla y el sexo no cambia, el reintento usa el mismo id aunque la pantalla se vuelva a dibujar", async () => {
+    const alResponder = vi
+      .fn<(r: boolean[], id: string, sinEmbarazo: boolean) => Promise<void>>()
+      .mockRejectedValueOnce(new Error("x"))
+      .mockResolvedValue();
+    const { rerender } = render(<Aptitud sexo="hombre" alResponder={alResponder} />);
+    for (const g of screen.getAllByRole("group")) {
+      const no = Array.from(g.querySelectorAll("label"))
+        .find((l) => l.textContent === "No")
+        ?.querySelector("input");
+      if (no) fireEvent.click(no);
+    }
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    // Se vuelve a dibujar con el mismo sexo (mismo conjunto a la vista) antes del reintento: mismo id.
+    rerender(<Aptitud sexo="hombre" alResponder={alResponder} />);
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(alResponder.mock.calls[1]?.[1]).toBe(alResponder.mock.calls[0]?.[1]);
+  });
+
+  it("TST-F1-102 · TST-F1-104 si el sexo cambia con el cuestionario abierto, 'Falta responder' sigue marcando la misma pregunta con su número nuevo", async () => {
+    const alResponder = vi.fn();
+    const { rerender } = render(<Aptitud sexo="hombre" alResponder={alResponder} />);
+    // Con hombre responde solo la primera y toca "Seguir": faltan 2..6 (la última es "6.").
+    const no = (g: HTMLElement) =>
+      fireEvent.click(
+        Array.from(g.querySelectorAll("label"))
+          .find((l) => l.textContent === "No")
+          ?.querySelector("input") as Element,
+      );
+    no(screen.getByRole("group", { name: /^1\. / }));
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    const ultima = APTITUD.preguntas[APTITUD.preguntas.length - 1] ?? "";
+    expect(screen.getByRole("group", { name: `6. ${ultima}` })).toHaveTextContent("Falta responder");
+    // Pasa a mujer con la pantalla abierta: la última ahora es la 7 y sigue marcada; la de embarazo aparece sin marca.
+    rerender(<Aptitud sexo="mujer" alResponder={alResponder} />);
+    expect(screen.getByRole("group", { name: `7. ${ultima}` })).toHaveTextContent("Falta responder");
+    expect(screen.getByRole("group", { name: EMBARAZO })).not.toHaveTextContent("Falta responder");
+    expect(screen.getByRole("group", { name: /^1\. / })).not.toHaveTextContent("Falta responder");
+    // Responder la última (por su índice, no por su posición) quita la marca de esa y de ninguna otra.
+    no(screen.getByRole("group", { name: `7. ${ultima}` }));
+    expect(screen.getByRole("group", { name: `7. ${ultima}` })).not.toHaveTextContent("Falta responder");
+    expect(screen.getAllByText("Falta responder")).toHaveLength(4);
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    expect(alResponder).not.toHaveBeenCalled();
+    // Ahora también falta la de embarazo (6.) y el anuncio dice la primera que falta, la 2.
+    expect(screen.getByRole("group", { name: EMBARAZO })).toHaveTextContent("Falta responder");
+    expect(document.querySelector("[aria-live='assertive']")?.textContent).toMatch(/Falta responder la pregunta 2$/);
+  });
 });
