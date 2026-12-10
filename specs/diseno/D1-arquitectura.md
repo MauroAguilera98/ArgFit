@@ -1,12 +1,12 @@
 ---
-version: 0.7.0
+version: 0.8.0
 ---
 
 # D1 · Arquitectura y stack (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/01-alcance.md` 0.6.0 (P2, P3, P5, P6, PAR-60 a PAR-67) y de los requisitos aprobados de F1 a F11. Lote 1 de la Fase 3: arquitectura (este archivo), datos (`D2-datos.md`) y motor de reglas (`D3-motor-reglas.md`). Las plantillas de cada día y la lista de misiones van en el lote 2, después de la enmienda de días y tipos de división (alcance y F4).
 
-Changelog: 0.7.0 (2026-12-08) DES-D1-06: qué queda en el JavaScript inicial y qué se carga al entrar; los textos de la ficha viajan con la ficha (pedido de Mauro, lote 101). 0.6.0 (2026-12-08) DES-D1-06: el `h1` que recibe el foco al cambiar de pantalla no lleva recuadro de foco (REQ-F1-15). 0.5.0 (2026-12-07) D100: DES-D1-04 y DES-D1-05 admiten la descarga de ilustraciones que pide la persona (DES-D4-27). 0.4.0 (2026-12-07) D87: DES-D1-04 busca versiones nuevas al volver a la app y cabeceras sin caché para el service worker. 0.3.4 (2026-12-07) D73: DES-D1-06 cubre REQ-F1-15 (foco y título al cambiar de pantalla, foco atrapado en los diálogos modales). 0.3.3 (2026-12-03) D65: el aviso de versión nueva es un recuadro flotante abajo al centro. 0.3.2 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.1 (2026-12-02) Tercera revisión crítica: diagrama de registro con serie y bloqueo en una transacción, pedidos del service worker permitidos en el e2e, e2e solo con teclado. 0.3.0 (2026-12-02) Segunda revisión crítica: DES-D1-03 alineado con D2 y D3 (bloqueos, puntajes medidos y misiones del día son hechos guardados), diagrama de dolor con la escritura del bloqueo en la misma transacción, regla de lint contra `console.*` con datos. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: el e2e exige 0 pedidos después de la carga (con o sin cuerpo, también imágenes), CSP con `form-action` y `base-uri`. 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.8.0 (2026-12-10) DES-D1-02: `catalogo/` y la nueva `config/` son capas base, cada capa tiene su lista de qué puede importar y el test las controla todas; los tests de pantallas viven en `features/` o `app/` (pedido de Mauro). 0.7.0 (2026-12-08) DES-D1-06: qué queda en el JavaScript inicial y qué se carga al entrar; los textos de la ficha viajan con la ficha (pedido de Mauro, lote 101). 0.6.0 (2026-12-08) DES-D1-06: el `h1` que recibe el foco al cambiar de pantalla no lleva recuadro de foco (REQ-F1-15). 0.5.0 (2026-12-07) D100: DES-D1-04 y DES-D1-05 admiten la descarga de ilustraciones que pide la persona (DES-D4-27). 0.4.0 (2026-12-07) D87: DES-D1-04 busca versiones nuevas al volver a la app y cabeceras sin caché para el service worker. 0.3.4 (2026-12-07) D73: DES-D1-06 cubre REQ-F1-15 (foco y título al cambiar de pantalla, foco atrapado en los diálogos modales). 0.3.3 (2026-12-03) D65: el aviso de versión nueva es un recuadro flotante abajo al centro. 0.3.2 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.1 (2026-12-02) Tercera revisión crítica: diagrama de registro con serie y bloqueo en una transacción, pedidos del service worker permitidos en el e2e, e2e solo con teclado. 0.3.0 (2026-12-02) Segunda revisión crítica: DES-D1-03 alineado con D2 y D3 (bloqueos, puntajes medidos y misiones del día son hechos guardados), diagrama de dolor con la escritura del bloqueo en la misma transacción, regla de lint contra `console.*` con datos. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: el e2e exige 0 pedidos después de la carga (con o sin cuerpo, también imágenes), CSP con `form-action` y `base-uri`. 0.1.1 (2026-12-02) OK de Mauro (lote 1, PR #7). 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-D1-01 · Stack confirmado
 
@@ -49,15 +49,23 @@ src/
     plan.ts          patrones faltantes, duración estimada, recomendaciones (F4; plantillas en el lote 2)
     logros.ts        (F11)
   catalogo/      biblioteca de F2 como datos (JSON tipado) y plantillas (lote 2)
+    figura.ts        tipos y medidas de la figura y de sus ilustraciones (los usan el catálogo y ui/figura/)
+  config/        valores que fija el build: versión de la app y enlace para reportar un problema
   data/          Dexie: esquema, migraciones, repositorios, exportar, importar, borrar (D2)
   app/           arranque, rutas, registro del service worker, bloqueo entre pestañas
   features/      una carpeta por feature con sus pantallas: inicio, biblioteca, evaluacion, plan, sesion, personaje, misiones, datos, evolucion, logros
   ui/            componentes comunes (botones de 44 px, stepper +/−, diálogo, gráfico SVG)
 ```
 
-Reglas de dependencia (las controla un test de Vitest que lee los `import`):
-- `domain/` no importa nada de `data/`, `features/`, `app/` ni `ui/`.
-- `features/` lee y escribe solo a través de `data/` y calcula solo con `domain/`.
+Reglas de dependencia (las controla `src/app/dependencias.test.ts`, que lee los `import` de todo `src/`, tests incluidos). Ninguna capa importa de una de arriba:
+- `config/` no importa de ninguna otra capa.
+- `domain/` importa solo de `catalogo/`.
+- `catalogo/` importa de `domain/` solo tipos (`import type`), así lo que corre no forma un ciclo. Sus tests pueden usar valores.
+- `data/` importa de `domain/`, `catalogo/` y `config/`.
+- `ui/` importa de `domain/`, `catalogo/` y `config/`, nunca de una pantalla ni de `app/`.
+- `features/` importa de `ui/`, `data/`, `domain/`, `catalogo/` y `config/`. Lee y escribe solo a través de las funciones de `data/` (sin Dexie ni la instancia de `data/db`) y calcula solo con `domain/`.
+- `app/` arma todo y puede importar de cualquier capa.
+- Los tests cumplen las mismas reglas: un test que dibuja una pantalla vive en `features/` o en `app/`, aunque pruebe una escritura de `data/`.
 - Todo número que ve la persona (XP, nivel, atributos, carga sugerida) sale de una función de `domain/` que devuelve el valor **y su explicación** (`{ valor, regla, datos }`), para REQ-F6-15 y REQ-F7-10.
 
 ## DES-D1-03 · Lo derivado no se guarda

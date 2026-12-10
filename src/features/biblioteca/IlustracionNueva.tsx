@@ -7,8 +7,8 @@
 // incluidas (dirección del empaquetado) y para las descargadas (`blob:` leído de la caché). Si la imagen no carga avisa con
 // `alFallar` para que quien la usa muestre lo de siempre y no una imagen rota. Debajo, el aviso de errores.
 import { useSyncExternalStore } from "react";
-import { URL_REPORTE } from "../../app/version";
 import { ALTO_NUEVA, ANCHO_NUEVA, type RecorteNueva, recorteNuevaDe } from "../../catalogo/movimientoNuevas";
+import { URL_REPORTE } from "../../config/version";
 import { AvisoIlustraciones } from "./AvisoIlustraciones";
 
 /** Proporción (ancho / alto) del recuadro de la ficha (4:3) y de la imagen de la tarjeta (`.tarjeta-imagen`, 200:160). */

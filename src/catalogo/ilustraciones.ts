@@ -3,8 +3,7 @@
 // que los pasos de la ficha y ningún error común. Piloto de 10 ejercicios para el OK de Mauro (TASK-D4-06); el resto
 // llega con TASK-D4-07 y TASK-D4-08. [SUPUESTO] Entran en la revisión profesional de PAR-45 junto con los textos.
 
-import { APOYO } from "../ui/figura/esqueleto";
-import type { Ilustracion } from "../ui/figura/Figura";
+import { APOYO, type Ilustracion } from "./figura";
 
 const PARADO = { cadera: [100, 73] as const, tronco: 180 };
 const PIES: readonly [number, number] = [100, APOYO];

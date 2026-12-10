@@ -1,6 +1,6 @@
 // REQ-F1-21 · TST-F1-086 · TST-F1-087 · TST-F1-088 · TASK-D4-56 · DES-D4-39
 import { useEffect, useRef } from "react";
-import { VERSION_APP } from "../app/version";
+import { VERSION_APP } from "../config/version";
 import { Emblema } from "./Emblema";
 
 // Mensajes de un import dinámico que no llegó: Chromium, Firefox y Safari, y los de Vite al precargar.

@@ -1,10 +1,9 @@
 // REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · TASK-F8-04
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import fc from "fast-check";
 import "fake-indexeddb/auto";
-import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Los tests de misiones de este archivo cubren las misiones visibles (DES-F8-01, D32), que vuelven con
@@ -21,7 +20,6 @@ import { sesionHecha } from "../domain/semana";
 import { diaLogico, semanaDe } from "../domain/tiempo";
 import { ordenarSesiones, type Perfil, type Serie, type TestFisico } from "../domain/tipos";
 import { xpTotal } from "../domain/xp";
-import { SesionOlvidada } from "../features/sesion/SesionOlvidada";
 import { ErrorCandado } from "./candado";
 import { type ArgFitDb, crearDb, leerGeneracion, leerMaxAhora } from "./db";
 import { ErrorGeneracion } from "./escribir";
@@ -570,27 +568,3 @@ describe("cargar una sesión olvidada (REQ-F5-14)", () => {
 
 const cargarSesion = (id: string, fecha: string) =>
   cargarSesionOlvidada(ctx, { id, tipo: "fuerza", fecha, ahora: AHORA, fotoPlan: [] });
-
-describe("pantalla de la sesión olvidada (DES-F5-03)", () => {
-  it("TST-F5-030 una fecha fuera del rango muestra el rango válido y no carga nada", async () => {
-    const alCargar = vi.fn().mockResolvedValue(undefined);
-    render(createElement(SesionOlvidada, { hoy: "2026-12-03", alCargar }));
-    fireEvent.change(screen.getByLabelText("Fecha de la sesión"), { target: { value: "2026-12-05" } });
-    fireEvent.click(screen.getByRole("button", { name: "Cargar sesión" }));
-    const aviso = await screen.findByRole("alert");
-    expect(aviso.textContent).toContain("2026-11-26");
-    expect(aviso.textContent).toContain("2026-12-03");
-    expect(alCargar).not.toHaveBeenCalled();
-  });
-
-  it("TST-F5-029 una fecha válida con duración carga la sesión una sola vez aunque se toque varias veces", async () => {
-    const alCargar = vi.fn().mockResolvedValue(undefined);
-    render(createElement(SesionOlvidada, { hoy: "2026-12-03", alCargar }));
-    fireEvent.change(screen.getByLabelText("Fecha de la sesión"), { target: { value: "2026-11-30" } });
-    fireEvent.change(screen.getByLabelText(/Duración/), { target: { value: "50" } });
-    const boton = screen.getByRole("button", { name: "Cargar sesión" });
-    for (let i = 0; i < 3; i++) fireEvent.click(boton);
-    await vi.waitFor(() => expect(alCargar).toHaveBeenCalledTimes(1));
-    expect(alCargar).toHaveBeenCalledWith({ fecha: "2026-11-30", duracionMin: 50 });
-  });
-});

@@ -11,9 +11,9 @@ import { BIBLIOTECA_COMPLETA } from "../../catalogo/bibliotecaCompleta";
 import { CONDICIONES } from "../../catalogo/condiciones";
 import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import type { Ejercicio, EjercicioBase, EjercicioPropio } from "../../domain/tipos";
-import { borrarBusqueda, escribirBusqueda, reiniciarBusquedaBiblioteca } from "../../ui/busquedaBiblioteca";
 import { Biblioteca, filtrosActivos } from "./Biblioteca";
 import { ajustarFiltros, buscar, crearIndice, normalizar, opcionesDeFiltros, propioComoFicha } from "./buscar";
+import { borrarBusqueda, escribirBusqueda, reiniciarBusquedaBiblioteca } from "./busquedaBiblioteca";
 import { Ficha } from "./Ficha";
 import { partesDeEjercicio } from "./partesDelCuerpo";
 

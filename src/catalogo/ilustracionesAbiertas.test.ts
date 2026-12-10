@@ -8,7 +8,7 @@ import { BASICOS, BASICOS_POR_GRUPO, ilustracionAbiertaDe, OTRAS } from "./ilust
 const crudo = (patron: Record<string, unknown>) => patron as Record<string, string>;
 const SVG = crudo(import.meta.glob("./abiertas/*.svg", { query: "?raw", import: "default", eager: true }));
 const PROPIAS = crudo(
-  import.meta.glob(["./ilustraciones.ts", "../ui/figura/*.{ts,tsx}", "!../ui/figura/*.test.{ts,tsx}"], {
+  import.meta.glob(["./figura.ts", "./ilustraciones.ts", "../ui/figura/*.{ts,tsx}", "!../ui/figura/*.test.{ts,tsx}"], {
     query: "?raw",
     import: "default",
     eager: true,
