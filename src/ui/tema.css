@@ -1,4 +1,4 @@
-/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 · TST-F3-004 · TASK-D4-34 · DES-D4-06 · TST-F1-093 · TASK-F1-13 · TASK-F1-14 · DES-F1-08 */
+/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 · TST-F3-004 · TASK-D4-34 · DES-D4-06 · TST-F1-093 · TASK-F1-13 · TASK-F1-14 · DES-F1-08 · TASK-D4-71 · DES-D4-48 */
 /* Paleta del diseño de Mauro (D59): azul noche, azul argentino, amarillo sol, gris tiza y blanco. Claro por defecto,
    oscuro según el dispositivo; data-tema fuerza uno (DES-D4-04). Los pares de contraste AA se controlan en
    tema-contraste.test.ts, que lee este archivo. --marca es el color de las marcas de las guías de los tests: azul en el claro y
@@ -4171,6 +4171,15 @@ section.aviso-eliminar h3 {
 /* TASK-D4-49: la tarjeta de la semana de descarga se separa de "Esta semana" con el mismo aire que las otras tarjetas. */
 .descarga-tarjeta {
   margin-top: 16px;
+}
+
+/* TASK-D4-71 · DES-D4-48: la explicación de la descarga va plegada dentro de la tarjeta, con el aire común entre bloques. */
+.descarga-tarjeta .descarga-explicacion {
+  margin: var(--espacio-botones) 0;
+}
+
+.descarga-tarjeta .descarga-explicacion > p {
+  margin: var(--espacio-botones) 0 0;
 }
 
 /* REQ-F1-15 · TASK-D4-49: al cambiar de pantalla el foco pasa al título (para el lector de pantalla), pero el título
