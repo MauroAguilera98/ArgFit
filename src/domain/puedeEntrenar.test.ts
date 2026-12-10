@@ -1,4 +1,4 @@
-// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · TST-F1-101 · TASK-F1-15
+// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · TST-F1-101 · TST-F1-104 · TASK-F1-15
 import { describe, expect, it } from "vitest";
 import { AVISO_VERSION } from "../catalogo/aviso";
 import {
@@ -115,6 +115,24 @@ describe("puedeEntrenar (REQ-F1-06, DES-F1-03)", () => {
   it("TST-F1-018 una edad menor de 18 en el perfil (dato raro) tampoco habilita", () => {
     expect(puedeEntrenar(perfil({ edad: 17 }), [aptitud()])).toBe(false);
     expect(faltaParaEntrenar(perfil({ edad: 17 }), [aptitud()])).toEqual(["edad"]);
+  });
+
+  it("TST-F1-104 la última aptitud sin la pregunta de embarazo y el sexo en 'mujer' o sin decir: falta la aptitud", () => {
+    const sinEmbarazo = [aptitud({ sinEmbarazo: true })];
+    for (const sexo of ["mujer", "prefiero no decirlo", ""]) {
+      expect(puedeEntrenar(perfil({ sexo }), sinEmbarazo)).toBe(false);
+      expect(faltaParaEntrenar(perfil({ sexo }), sinEmbarazo)).toEqual(["aptitud"]);
+    }
+    expect(puedeEntrenar(perfil({ sexo: "hombre" }), sinEmbarazo)).toBe(true);
+  });
+
+  it("TST-F1-104 rige la última por fecha: una vieja sin la pregunta no bloquea, una última sin ella sí", () => {
+    const vieja = aptitud({ id: "a1", fecha: 1_000, sinEmbarazo: true });
+    const nueva = aptitud({ id: "a2", fecha: 2_000 });
+    expect(puedeEntrenar(perfil({ sexo: "mujer" }), [nueva, vieja])).toBe(true);
+    expect(
+      faltaParaEntrenar(perfil({ sexo: "mujer" }), [aptitud({ id: "a3", fecha: 3_000, sinEmbarazo: true }), nueva]),
+    ).toEqual(["aptitud"]);
   });
 });
 

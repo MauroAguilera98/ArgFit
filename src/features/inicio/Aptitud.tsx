@@ -1,4 +1,4 @@
-// REQ-F1-03 · REQ-F1-04 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TASK-F1-01 · TST-F1-050 · TASK-F1-05 · DES-D4-16 · DES-D4-44 · TASK-D4-62 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TASK-F1-15
+// REQ-F1-03 · REQ-F1-04 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TASK-F1-01 · TST-F1-050 · TASK-F1-05 · DES-D4-16 · DES-D4-44 · TASK-D4-62 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15
 // Cuestionario de aptitud (6 o 7 preguntas: la de embarazo depende del sexo; sí o no, sin nada elegido) y salida del modo prudente (DES-F1-01). "Sí" y "No"
 // son dos tarjetas de opción por pregunta, con el radio real adentro (DES-D4-16). Con sexo "hombre" la pregunta de
 // embarazo no se muestra y se guarda en `false` (TASK-F1-15, regla en `domain/aptitud.ts`).
@@ -25,7 +25,11 @@ export function Aptitud({ sexo, alResponder }: Props) {
   const [faltan, setFaltan] = useState<number[]>([]);
   const [guardando, setGuardando] = useState(false);
   const [fallo, setFallo] = useState(false);
-  const idRespuesta = useRef(`apt-${crypto.randomUUID()}`);
+  // El id vale para todos los toques y reintentos de una misma respuesta, y se renueva cuando cambia qué preguntas hay a la
+  // vista (la de embarazo): si otra pestaña pasa el sexo a "mujer" justo después de guardar sin esa pregunta, el
+  // cuestionario sigue abierto y la respuesta nueva tiene que ser otra fila (con el mismo id no se guardaría y se pediría
+  // sin fin). Se compara al tocar "Seguir", con lo que se mostraba cuando se generó.
+  const idRespuesta = useRef({ id: `apt-${crypto.randomUUID()}`, conEmbarazo: muestraEmbarazo(sexo) });
   const primeras = useRef<(HTMLInputElement | null)[]>([]);
   // Índices en `APTITUD.preguntas` de las preguntas a la vista (numeradas 1..N en ese orden). `faltan` guarda índices
   // de `APTITUD.preguntas` (0..6), no posiciones: si el sexo cambia con la pantalla abierta, el número se recalcula.
@@ -41,10 +45,14 @@ export function Aptitud({ sexo, alResponder }: Props) {
     if (sinResponder.length > 0 || respuestas === null) {
       return void primeras.current[sinResponder[0] ?? visibles[0] ?? 0]?.focus();
     }
+    const conEmbarazo = muestraEmbarazo(sexo);
+    if (idRespuesta.current.conEmbarazo !== conEmbarazo) {
+      idRespuesta.current = { id: `apt-${crypto.randomUUID()}`, conEmbarazo };
+    }
     setGuardando(true);
     setFallo(false);
     try {
-      await alResponder(respuestas, idRespuesta.current, !muestraEmbarazo(sexo));
+      await alResponder(respuestas, idRespuesta.current.id, !conEmbarazo);
     } catch {
       // Sin las respuestas ni el detalle del error (DES-D1-05): solo el aviso genérico; lo elegido se conserva.
       setFallo(true);

@@ -1599,7 +1599,7 @@ describe('"Ninguna" primera y marcada de entrada (REQ-F1-05, REQ-F1-18, DES-F1-0
     return { alResponder, perfil };
   };
   const casillas = () => screen.getAllByRole("checkbox") as HTMLInputElement[];
-  const APTITUD_NO = [{ id: "a" }];
+  const APTITUD_NO = [{ id: "a", fecha: 1 }];
 
   it("TST-F1-089 zonas sin responder: 'Ninguna' es la primera, viene marcada con la línea de ayuda y recién 'Continuar' la guarda", async () => {
     const { alResponder, perfil } = enPregunta("zonas");
@@ -2471,6 +2471,59 @@ describe("el sexo antes de la aptitud y la pregunta de embarazo según el sexo (
     await esperar();
     expect(screen.getByRole("heading", { name: "Revisá tus respuestas" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Antes de entrenar" })).toBeNull();
+  });
+
+  it("TST-F1-104 guardada sin la pregunta de embarazo, si el sexo pasa a 'Mujer' con el cuestionario abierto la respuesta nueva va con otro id (si no, no se guardaría y se pediría sin fin)", async () => {
+    const alResponder = vi.fn<(r: boolean[], id: string, sinEmbarazo: boolean) => Promise<void>>().mockResolvedValue();
+    const { rerender } = render(<Aptitud sexo="hombre" alResponder={alResponder} />);
+    const todasNo = () => {
+      for (const g of screen.getAllByRole("group")) {
+        const no = Array.from(g.querySelectorAll("label"))
+          .find((l) => l.textContent === "No")
+          ?.querySelector("input");
+        if (no && !(no as HTMLInputElement).checked) fireEvent.click(no);
+      }
+    };
+    todasNo();
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    expect(alResponder.mock.calls[0]?.[2]).toBe(true);
+    // Otra pestaña pasa el sexo a "mujer": el inicio sigue mostrando el cuestionario, ahora con la de embarazo.
+    rerender(<Aptitud sexo="mujer" alResponder={alResponder} />);
+    todasNo();
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(alResponder.mock.calls[1]?.[2]).toBe(false);
+    expect(alResponder.mock.calls[1]?.[1]).not.toBe(alResponder.mock.calls[0]?.[1]);
+    // Con el mismo conjunto a la vista, otro toque (un reintento) sigue con el mismo id.
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    expect(alResponder.mock.calls[2]?.[1]).toBe(alResponder.mock.calls[1]?.[1]);
+  });
+
+  it("TST-F1-007 · TST-F1-104 si guardar falla y el sexo no cambia, el reintento usa el mismo id aunque la pantalla se vuelva a dibujar", async () => {
+    const alResponder = vi
+      .fn<(r: boolean[], id: string, sinEmbarazo: boolean) => Promise<void>>()
+      .mockRejectedValueOnce(new Error("x"))
+      .mockResolvedValue();
+    const { rerender } = render(<Aptitud sexo="hombre" alResponder={alResponder} />);
+    for (const g of screen.getAllByRole("group")) {
+      const no = Array.from(g.querySelectorAll("label"))
+        .find((l) => l.textContent === "No")
+        ?.querySelector("input");
+      if (no) fireEvent.click(no);
+    }
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    // Se vuelve a dibujar con el mismo sexo (mismo conjunto a la vista) antes del reintento: mismo id.
+    rerender(<Aptitud sexo="hombre" alResponder={alResponder} />);
+    fireEvent.click(boton("Seguir"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(alResponder.mock.calls[1]?.[1]).toBe(alResponder.mock.calls[0]?.[1]);
   });
 
   it("TST-F1-102 · TST-F1-104 si el sexo cambia con el cuestionario abierto, 'Falta responder' sigue marcando la misma pregunta con su número nuevo", async () => {

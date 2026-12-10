@@ -97,6 +97,15 @@ export async function guardarEdad(db: ArgFitDb, generacion: number, edad: number
 }
 
 /**
+ * El instante siguiente a `t`: 1 ms después; si `t` es tan grande que sumar 1 no lo mueve (una fecha rara de un respaldo
+ * viejo), el número representable siguiente. Así la fila nueva queda siempre después.
+ */
+function despuesDe(t: number): number {
+  const mas1 = t + 1;
+  return mas1 > t ? mas1 : t + Math.abs(t) * Number.EPSILON;
+}
+
+/**
  * Una fila nueva por cada vez que se responde (nunca se pisa). El `id` lo genera la pantalla antes de guardar y vale
  * para todos los toques de esa respuesta: si la fila ya existe, no se escribe de nuevo (un doble toque no duplica,
  * aunque el instante sea otro).
@@ -126,7 +135,11 @@ export async function guardarAptitud(
     if ((await db.perfil.get("yo")) === undefined) throw new Error("ARGFIT-F1-PERFIL");
     if ((await db.aptitud.get(id)) !== undefined) return;
     const previa = ultimaAptitud(await db.aptitud.toArray());
-    const cuando = previa === undefined || fecha > previa.fecha ? fecha : previa.fecha + 1;
+    const cuando = previa === undefined || fecha > previa.fecha ? fecha : despuesDe(previa.fecha);
+    // Nunca una fila que no quede como la última: con una fecha previa que no se puede superar, falla a la vista.
+    if (previa !== undefined && !(cuando > previa.fecha && Number.isFinite(cuando))) {
+      throw new RangeError("ARGFIT-F1-FECHA");
+    }
     await db.aptitud.put({
       id,
       fecha: cuando,

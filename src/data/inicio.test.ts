@@ -163,6 +163,20 @@ describe("aptitud y visto bueno (REQ-F1-03, REQ-F1-04)", () => {
     expect(faltaPreguntaEmbarazo(ultimaAptitud(e.aptitudes), e.perfil?.sexo ?? "")).toBe(false);
   });
 
+  it("TST-F1-104 con una fila previa de fecha enorme (sumar 1 no la mueve) la fila nueva igual queda última y un sí prende el modo prudente", async () => {
+    await conPerfil();
+    await db.aptitud.put({ id: "apt-rara", fecha: 1e300, respuestas: NO, vistoBuenoMedico: false, sinEmbarazo: true });
+    await responderPerfil(db, gen, { campo: "sexo", valor: "mujer" });
+    const conSi = NO.map((_, i) => i === 0);
+    await guardarAptitud(db, gen, conSi, 5_000, "apt-nueva");
+    const e = await leerEstadoInicio(db);
+    const ultima = ultimaAptitud(e.aptitudes);
+    expect(ultima?.id).toBe("apt-nueva");
+    expect(ultima?.fecha).toBeGreaterThan(1e300);
+    expect(modoPrudenteActivo(e.aptitudes)).toBe(true);
+    expect(faltaPreguntaEmbarazo(ultima, e.perfil?.sexo ?? "")).toBe(false);
+  });
+
   it("TST-F1-009 un id vacío o con una fecha no finita no guarda nada", async () => {
     await conPerfil();
     await expect(guardarAptitud(db, gen, NO, 7_000, "")).rejects.toThrow();
