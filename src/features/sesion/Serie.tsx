@@ -1,4 +1,4 @@
-// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06 · TASK-D4-52 · DES-D4-44 · TASK-D4-62 · TASK-D4-64
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06 · TASK-D4-52 · DES-D4-44 · TASK-D4-62 · TASK-D4-64 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20
 // REQ-F1-08 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
 // Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px o más, teclado decimal ("82,5" y "82.5"), validación
@@ -467,7 +467,7 @@ export function SerieForm(p: Props) {
       </div>
       {/* DES-D4-44: la explicación del RIR va debajo de los dos campos, fuera de su columna: se abre a todo el ancho. */}
       <details className="serie-ayuda">
-        <summary className="desplegable">¿Qué es el RIR?</summary>
+        <summary className="desplegable ayuda">¿Qué es el RIR?</summary>
         <p>{TEXTO_RIR}</p>
       </details>
       {pendiente && (

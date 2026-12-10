@@ -1,8 +1,9 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · TASK-D4-62
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · TASK-D4-62 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TEXTO_PARA_QUE_SIRVE } from "../../domain/descarga";
 import { aceptar } from "../../domain/recomendaciones";
 import type { Plan as PlanGuardado, VersionRutina } from "../../domain/tipos";
 import { Descarga, TEXTO_CONFIRMAR_EMPEZAR } from "./Descarga";
@@ -158,7 +159,7 @@ describe("cancelar la descarga a la vista (REQ-F1-10, DES-D4-34)", () => {
         enCurso
         ofrecida={false}
         puedeCancelar={false}
-        lugar="semana"
+        lugar="plan"
         alEmpezar={vi.fn(async () => undefined)}
         alCancelar={alCancelar}
       />,
@@ -177,7 +178,7 @@ describe("cancelar la descarga a la vista (REQ-F1-10, DES-D4-34)", () => {
         enCurso
         ofrecida={false}
         puedeCancelar
-        lugar="semana"
+        lugar="plan"
         alEmpezar={vi.fn(async () => undefined)}
         alCancelar={alCancelar}
       />,
@@ -194,7 +195,8 @@ describe("botón de empezar la descarga según el lugar (DES-D4-44, TASK-D4-62)"
     render(
       <Descarga
         enCurso={false}
-        ofrecida
+        // DES-D4-48: propuesta, el botón está solo en el Plan; en "Pausas y descarga" se empieza a mano.
+        ofrecida={lugar === "plan"}
         puedeCancelar
         lugar={lugar}
         alEmpezar={alEmpezar}
@@ -213,7 +215,7 @@ describe("botón de empezar la descarga según el lugar (DES-D4-44, TASK-D4-62)"
     expect(alEmpezar).toHaveBeenCalledTimes(1);
   });
 
-  it("TST-F6-063 en 'Pausas y descarga' sigue como está: principal", () => {
+  it("TST-F6-063 en 'Pausas y descarga', a mano, sigue como está: principal", () => {
     const alEmpezar = tarjeta("semana");
     const empezar = screen.getByRole("button", { name: "Empezar la semana de descarga" });
     expect(empezar).toHaveClass("primario");
@@ -236,5 +238,128 @@ describe("botón de empezar la descarga según el lugar (DES-D4-44, TASK-D4-62)"
     const aviso = screen.getByRole("alertdialog");
     expect(aviso).toHaveAccessibleName(TEXTO_CONFIRMAR_EMPEZAR);
     expect(within(aviso).getByRole("button", { name: "Empezar igual" })).toHaveClass("primario");
+  });
+});
+
+describe("descarga en un solo lugar con la explicación plegada (REQ-F6-17, DES-D4-48)", () => {
+  const EXPLICACION = [
+    TEXTO_PARA_QUE_SIRVE,
+    "Esta semana cada ejercicio de fuerza va con la mitad de las series, el mismo peso y el mismo rango.",
+    "Termina sola al cerrar la semana y después vuelven las series de tu rutina.",
+  ];
+  type Estado = { enCurso: boolean; ofrecida: boolean; puedeCancelar: boolean };
+  const EN_CURSO: Estado = { enCurso: true, ofrecida: false, puedeCancelar: true };
+  const PROPUESTA: Estado = { enCurso: false, ofrecida: true, puedeCancelar: true };
+  const A_MANO: Estado = { enCurso: false, ofrecida: false, puedeCancelar: true };
+  const dibujar = (e: Estado, lugar: "plan" | "semana") =>
+    render(
+      <Descarga
+        {...e}
+        lugar={lugar}
+        alEmpezar={vi.fn().mockResolvedValue(undefined)}
+        alCancelar={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+  /** El plegable de la tarjeta: cerrado, con los tres textos exactos que se ven solo al abrirlo. */
+  function revisarPlegable(tarjeta: HTMLElement): HTMLDetailsElement {
+    const resumen = within(tarjeta).getByText("¿Qué es la semana de descarga?");
+    expect(resumen.tagName).toBe("SUMMARY");
+    expect(resumen).toHaveClass("desplegable", "ayuda");
+    const plegable = resumen.closest("details") as HTMLDetailsElement;
+    expect(plegable.open).toBe(false);
+    for (const texto of EXPLICACION) {
+      const p = within(plegable).getByText(texto);
+      expect(p).not.toBeVisible();
+    }
+    fireEvent.click(resumen);
+    expect(plegable.open).toBe(true);
+    for (const texto of EXPLICACION) expect(within(plegable).getByText(texto)).toBeVisible();
+    // Los textos de explicación están solo dentro del plegable.
+    for (const texto of EXPLICACION) expect(within(tarjeta).getAllByText(texto)).toHaveLength(1);
+    return plegable;
+  }
+
+  it("TST-F6-066 en curso, el plan muestra el estado y 'Cancelar la descarga' a la vista y la explicación plegada", () => {
+    dibujar(EN_CURSO, "plan");
+    const tarjeta = screen.getByRole("region", { name: "Estás en semana de descarga" });
+    const plegable = revisarPlegable(tarjeta);
+    const cancelar = within(tarjeta).getByRole("button", { name: "Cancelar la descarga" });
+    expect(plegable.contains(cancelar)).toBe(false);
+  });
+
+  it("TST-F6-066 en curso, 'Pausas y descarga' no repite la tarjeta: una línea de texto, sin enlace ni botón", () => {
+    dibujar(EN_CURSO, "semana");
+    expect(screen.queryByRole("region", { name: "Estás en semana de descarga" })).toBeNull();
+    const seccion = screen.getByRole("region", { name: "Semana de descarga" });
+    expect(seccion).toHaveTextContent(/^Semana de descargaLa descarga de esta semana se ve en tu plan\.$/);
+    // DES-D4-48: la línea se anuncia al lector de pantalla cuando aparece.
+    expect(within(seccion).getByRole("status")).toHaveTextContent("La descarga de esta semana se ve en tu plan.");
+    expect(within(seccion).queryAllByRole("link")).toHaveLength(0);
+    expect(within(seccion).queryAllByRole("button")).toHaveLength(0);
+    expect(seccion.querySelector("details")).toBeNull();
+  });
+
+  it("TST-F6-067 propuesta, la tarjeta con el botón está solo en el plan y 'Pausas y descarga' muestra la línea", () => {
+    const { unmount } = dibujar(PROPUESTA, "plan");
+    const tarjeta = screen.getByRole("region", { name: "Semana de descarga" });
+    const plegable = revisarPlegable(tarjeta);
+    const opcional = within(tarjeta).getByText("Llevás varias semanas seguidas entrenando fuerza. Es opcional.");
+    expect(plegable.contains(opcional)).toBe(false);
+    expect(plegable.contains(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }))).toBe(
+      false,
+    );
+    unmount();
+    dibujar(PROPUESTA, "semana");
+    const seccion = screen.getByRole("region", { name: "Semana de descarga" });
+    expect(seccion).toHaveTextContent(/^Semana de descargaLa descarga de esta semana se ve en tu plan\.$/);
+    // DES-D4-48: la línea se anuncia al lector de pantalla cuando aparece.
+    expect(within(seccion).getByRole("status")).toHaveTextContent("La descarga de esta semana se ve en tu plan.");
+    expect(within(seccion).queryAllByRole("link")).toHaveLength(0);
+    expect(within(seccion).queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Empezar la semana de descarga" })).toBeNull();
+    expect(screen.queryByText(TEXTO_PARA_QUE_SIRVE)).toBeNull();
+  });
+
+  it("TST-F6-067 sin propuesta ni descarga, 'Pausas y descarga' tiene la tarjeta para empezarla con la explicación plegada y el plan nada", () => {
+    const { container, unmount } = dibujar(A_MANO, "plan");
+    expect(container).toBeEmptyDOMElement();
+    unmount();
+    dibujar(A_MANO, "semana");
+    const tarjeta = screen.getByRole("region", { name: "Semana de descarga" });
+    const plegable = revisarPlegable(tarjeta);
+    const aMano = within(tarjeta).getByText("Podés empezarla cuando quieras, solo en la semana actual.");
+    expect(plegable.contains(aMano)).toBe(false);
+    expect(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" })).toHaveClass("primario");
+    expect(within(tarjeta).queryByRole("link")).toBeNull();
+  });
+
+  it("TST-F6-067 con una sesión de fuerza hecha en la descarga, el motivo sigue a la vista, fuera del plegable", () => {
+    dibujar({ ...EN_CURSO, puedeCancelar: false }, "plan");
+    const tarjeta = screen.getByRole("region", { name: "Estás en semana de descarga" });
+    const motivo = within(tarjeta).getByText("Como ya entrenaste esta semana, la descarga sigue hasta que cierre.");
+    const plegable = tarjeta.querySelector("details") as HTMLDetailsElement;
+    expect(plegable.open).toBe(false);
+    expect(plegable.contains(motivo)).toBe(false);
+    expect(motivo).toBeVisible();
+    expect(within(tarjeta).getByRole("button", { name: "Cancelar la descarga" })).toHaveAccessibleDescription(
+      motivo.textContent ?? "",
+    );
+  });
+
+  it("TST-F6-067 la confirmación de D121 queda a la vista, fuera del plegable, en los dos lugares donde se empieza", () => {
+    for (const [estado, lugar] of [
+      [PROPUESTA, "plan"],
+      [A_MANO, "semana"],
+    ] as const) {
+      const { unmount } = dibujar({ ...estado, puedeCancelar: false }, lugar);
+      fireEvent.click(screen.getByRole("button", { name: "Empezar la semana de descarga" }));
+      const aviso = screen.getByRole("alertdialog");
+      const plegable = screen.getByText("¿Qué es la semana de descarga?").closest("details") as HTMLDetailsElement;
+      expect(plegable.open).toBe(false);
+      expect(plegable.contains(aviso)).toBe(false);
+      expect(aviso).toBeVisible();
+      unmount();
+    }
   });
 });

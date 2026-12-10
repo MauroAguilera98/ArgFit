@@ -1,4 +1,4 @@
-// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F4-04 · TST-F4-132 · TST-F4-009 · TASK-F4-29 · TASK-D4-60 · TASK-D4-61 · TST-F4-143 · TST-F4-144 · TST-F4-145 · TASK-D4-68 · DES-D4-45
+// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F4-04 · TST-F4-132 · TST-F4-009 · TASK-F4-29 · TASK-D4-60 · TASK-D4-61 · TST-F4-143 · TST-F4-144 · TST-F4-145 · TASK-D4-68 · DES-D4-45 · TST-F6-066 · TASK-D4-71 · DES-D4-48
 // REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50 · TASK-D4-51 · TASK-D4-53
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
@@ -1227,5 +1227,36 @@ describe("tarjeta 'Movilidad de hoy' con 'Empezar movilidad' (REQ-F4-11, DES-D4-
     expect(within(tarjeta()).queryByRole("link")).toBeNull();
     expect(tarjeta()).toHaveTextContent("Terminá o retomá tu sesión de fuerza para empezar la movilidad.");
     expect(screen.getByRole("link", { name: "Retomar la sesión de hoy" })).toBeInTheDocument();
+  });
+});
+
+describe("tarjeta de la descarga también sin plan vigente (REQ-F6-17, DES-D4-48)", () => {
+  const tarjetaFalsa = <section aria-label="Tarjeta de la descarga">descarga</section>;
+  const verConDescarga = (d: DatosPlan) =>
+    render(
+      <Plan
+        datos={d}
+        servicios={servicios()}
+        descarga={tarjetaFalsa}
+        alAceptarNueva={(rutina, p, sug) => aceptar(rutina, p, d.perfil, d.bloqueados, sug)}
+      />,
+    );
+
+  it("TST-F6-066 sin plan elegido, el Plan dibuja la tarjeta una sola vez, arriba de la elección de plan", () => {
+    verConDescarga(datos({ vigente: null }));
+    expect(screen.getAllByRole("region", { name: "Tarjeta de la descarga" })).toHaveLength(1);
+    const tarjeta = screen.getByRole("region", { name: "Tarjeta de la descarga" });
+    const eleccion = screen.getByRole("group", { name: "Días por semana" });
+    expect(tarjeta.compareDocumentPosition(eleccion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("TST-F6-066 con plan vigente sigue una sola vez, entre la sesión de hoy y los días de la rutina", () => {
+    verConDescarga(datos());
+    expect(screen.getAllByRole("region", { name: "Tarjeta de la descarga" })).toHaveLength(1);
+    const tarjeta = screen.getByRole("region", { name: "Tarjeta de la descarga" });
+    const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
+    const dias = screen.getByRole("region", { name: "Días de tu rutina" });
+    expect(hoy.compareDocumentPosition(tarjeta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tarjeta.compareDocumentPosition(dias) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

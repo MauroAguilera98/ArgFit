@@ -1,7 +1,7 @@
-// REQ-F5-07 · TST-F5-014 · TST-F5-015 · REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · DES-D4-25 · REQ-F5-21 · TASK-D4-61 · TST-F5-085 · TASK-D4-68 · DES-D4-45
+// REQ-F5-07 · TST-F5-014 · TST-F5-015 · REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · DES-D4-25 · REQ-F5-21 · TASK-D4-61 · TST-F5-085 · TASK-D4-68 · DES-D4-45 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47
 // Movilidad, postura, calentamiento y cierre (DES-F5-02): un ejercicio por vez con "Listo" y "Pasar" (D86), con la marca
 // de hecho de cada uno guardada en la sesión. Queda completa si se marcan todos.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Sesion } from "../../domain/tipos";
 import { IconoTilde } from "../../ui/Iconos";
@@ -132,13 +132,48 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios, alSeguirAqu
     }
   }
 
-  async function terminar() {
+  // Un solo cierre a la vez: el doble toque no repite nada y mientras guarda los botones no responden.
+  const [ocupado, setOcupado] = useState(false);
+  const guardando = useRef(false);
+  // Tras un fallo el foco vuelve al botón tocado (que se apagó mientras guardaba).
+  const botonTocado = useRef<HTMLElement | null>(null);
+  const devolverFoco = useRef(false);
+  useEffect(() => {
+    if (!ocupado && devolverFoco.current) {
+      devolverFoco.current = false;
+      botonTocado.current?.focus();
+    }
+  }, [ocupado]);
+  async function cerrar(clave: string | null) {
+    if (guardando.current) return;
+    guardando.current = true;
+    botonTocado.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setOcupado(true);
     setFallo(false);
+    const antes = vigentes.current;
+    try {
+      if (clave !== null && !antes.includes(clave)) {
+        const nuevas = [...antes, clave];
+        await servicios.marcar(nuevas);
+        vigentes.current = nuevas;
+      }
+    } catch {
+      setFallo(true);
+      devolverFoco.current = true;
+      guardando.current = false;
+      setOcupado(false);
+      return;
+    }
     try {
       setResumen(await servicios.terminar());
     } catch {
+      // La marca ya quedó guardada (en `vigentes`) pero la pantalla no avanza (DES-D4-47): sigue la tarjeta del último
+      // con "Terminar", y el reintento solo repite el cierre.
       setFallo(true);
+      devolverFoco.current = true;
     }
+    guardando.current = false;
+    setOcupado(false);
   }
 
   if (resumen !== null) return <Resumen datos={resumen} />;
@@ -158,20 +193,29 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios, alSeguirAqu
         soloLectura={!duena}
         alMarcar={(c) => void alternar(c)}
         sinLista
+        alTerminarUltimo={(c, marcar) => void cerrar(marcar ? c : null)}
+        ocupado={ocupado}
+        pie={(esUltimo) => (
+          <>
+            {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
+            {/* DES-D4-47: en el último ejercicio el "Terminar" está en la tarjeta y este no se repite. */}
+            {!esUltimo && (
+              <p>
+                {/* TASK-D4-61: secundario mientras no haya ningún ejercicio hecho, principal desde el primero. */}
+                <button
+                  className={hechas > 0 ? "primario" : undefined}
+                  type="button"
+                  style={{ ...boton, width: "100%" }}
+                  disabled={!duena || ocupado}
+                  onClick={() => void cerrar(null)}
+                >
+                  Terminar
+                </button>
+              </p>
+            )}
+          </>
+        )}
       />
-      {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
-      <p>
-        {/* TASK-D4-61: secundario mientras no haya ningún ejercicio hecho, principal desde el primero; hace lo mismo. */}
-        <button
-          className={hechas > 0 ? "primario" : undefined}
-          type="button"
-          style={{ ...boton, width: "100%" }}
-          disabled={!duena}
-          onClick={() => void terminar()}
-        >
-          Terminar
-        </button>
-      </p>
     </main>
   );
 }

@@ -1,9 +1,9 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-68
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-68 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MisionesHoy } from "../../app/rutasAviso";
 import { crearServiciosSesion } from "../../app/rutasSesion";
@@ -18,6 +18,7 @@ import { guardarSerie, idDeSerie } from "../../data/series";
 import { borrarSesion, editarSesion, empezarSesion, terminarSesion } from "../../data/sesiones";
 import { MISIONES_VISIBLES } from "../../domain/misiones";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Ejercicio, EjercicioPlanificado, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
 import { xpTotal } from "../../domain/xp";
 import css from "../../ui/tema.css?raw";
@@ -319,7 +320,9 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     segundos: 90,
   }));
 
-  async function abrir() {
+  async function abrir(
+    cambios: Partial<{ marcar: (m: string[]) => Promise<void>; terminar: () => Promise<DatosResumen> }> = {},
+  ) {
     const c = await ctx();
     const { sesion } = await empezarSesion(c, {
       id: "ses-mov",
@@ -350,13 +353,24 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
         };
       },
     };
-    render(<Movilidad sesion={sesion} titulo="Movilidad y postura" pasos={pasos} duena servicios={servicios} />);
+    const registrados = {
+      marcar: vi.fn(cambios.marcar ?? servicios.marcar),
+      terminar: vi.fn(cambios.terminar ?? servicios.terminar),
+    };
+    render(<Movilidad sesion={sesion} titulo="Movilidad y postura" pasos={pasos} duena servicios={registrados} />);
+    return registrados;
   }
+
+  /** "Listo" en los primeros `n` ejercicios. */
+  const listoEnLos = (n: number) => {
+    for (const p of pasos.slice(0, n)) fireEvent.click(screen.getByRole("button", { name: `Listo: ${p.nombre}` }));
+  };
 
   it("TST-F5-023 con los 6 ejercicios marcados como hechos la sesión queda completa", async () => {
     await abrir();
-    for (const p of pasos) fireEvent.click(screen.getByRole("button", { name: `Listo: ${p.nombre}` }));
-    await waitFor(() => expect(screen.getByText("Hechos: 6 de 6")).toBeInTheDocument());
+    listoEnLos(5);
+    await waitFor(() => expect(screen.getByText("Hechos: 5 de 6")).toBeInTheDocument());
+    // TASK-D4-70: el sexto se marca y se termina con el "Terminar" de la tarjeta, sin pantalla intermedia.
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
     expect(await screen.findByText(/Sesión completa: 6 de 6 ejercicios/)).toBeInTheDocument();
     expect((await db.sesiones.get("ses-mov"))?.estado).toBe("completa");
@@ -373,13 +387,23 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     expect(screen.getByRole("button", { name: "Terminar" })).toHaveClass("primario");
   });
 
-  it("TST-F5-024 con 4 marcados y 'Terminar' queda incompleta con 4 de 6", async () => {
+  it("TST-F5-024 con 4 marcados y 'Terminar' de abajo queda incompleta con 4 de 6", async () => {
     await abrir();
-    for (const p of pasos.slice(0, 4)) fireEvent.click(screen.getByRole("button", { name: `Listo: ${p.nombre}` }));
-    // Los 2 que faltan se pasan sin marcar (TASK-D4-68: la sesión ya no tiene la lista plegable).
-    for (const p of pasos.slice(4)) fireEvent.click(screen.getByRole("button", { name: `Pasar: ${p.nombre}` }));
+    listoEnLos(4);
     await waitFor(() => expect(screen.getByText("Hechos: 4 de 6")).toBeInTheDocument());
+    // Antes del último se sigue terminando antes de tiempo con el "Terminar" de abajo.
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(await screen.findByText(/Sesión incompleta: 4 de 6 ejercicios/)).toBeInTheDocument();
+    expect((await db.sesiones.get("ses-mov"))?.estado).toBe("incompleta");
+  });
+
+  it("TST-F5-024 con 4 marcados y los 2 que faltan pasados queda incompleta con 4 de 6", async () => {
+    await abrir();
+    listoEnLos(4);
+    // Los 2 que faltan se pasan sin marcar (TASK-D4-68: la sesión ya no tiene la lista plegable); "Pasar" en el último termina.
+    fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 4" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Pasar: Ejercicio 5" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 5" }));
     expect(await screen.findByText(/Sesión incompleta: 4 de 6 ejercicios/)).toBeInTheDocument();
     expect((await db.sesiones.get("ses-mov"))?.estado).toBe("incompleta");
   });
@@ -403,13 +427,257 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     await waitFor(() =>
       expect(screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" })).toHaveTextContent("Ejercicio 1"),
     );
-    for (const p of pasos.slice(1)) fireEvent.click(screen.getByRole("button", { name: `Listo: ${p.nombre}` }));
-    await waitFor(() => expect(screen.getByText("Hechos: 5 de 6")).toBeInTheDocument());
-    expect(screen.queryByRole("article", { name: "Ejercicio actual: Ejercicios" })).toBeNull();
+    for (const p of pasos.slice(1, 5)) fireEvent.click(screen.getByRole("button", { name: `Listo: ${p.nombre}` }));
+    await waitFor(() => expect(screen.getByText("Hechos: 4 de 6")).toBeInTheDocument());
+    // El último se marca y termina con el "Terminar" de la tarjeta (TASK-D4-70).
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
     expect(await screen.findByText(/Sesión incompleta: 5 de 6 ejercicios/)).toBeInTheDocument();
     expect((await db.sesiones.get("ses-mov"))?.estado).toBe("incompleta");
     expect((await db.sesiones.get("ses-mov"))?.marcasHecho).not.toContain(pasos[0]?.clave);
+  });
+
+  const enElUltimo = async (cambios: Parameters<typeof abrir>[0] = {}) => {
+    const r = await abrir(cambios);
+    listoEnLos(5);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Pasar: Ejercicio 5" })).toBeInTheDocument());
+    return r;
+  };
+
+  it("TST-F5-087 en el último ejercicio la tarjeta ofrece 'Pasar' y 'Terminar', sin 'Listo' ni otro 'Terminar'", async () => {
+    await enElUltimo();
+    const tarjeta = screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" });
+    expect(within(tarjeta).getByRole("button", { name: "Pasar: Ejercicio 5" })).toBeInTheDocument();
+    expect(within(tarjeta).getByRole("button", { name: "Terminar" })).toHaveClass("primario");
+    expect(screen.queryByRole("button", { name: /^Listo/ })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Terminar" })).toHaveLength(1);
+  });
+
+  it("TST-F5-087 'Terminar' en el último lo marca, deja la sesión completa con 6 de 6 y muestra el resumen sin la pantalla final", async () => {
+    await enElUltimo();
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(await screen.findByText(/Sesión completa: 6 de 6 ejercicios/)).toBeInTheDocument();
+    expect(screen.queryByText(/Listo: hiciste/)).toBeNull();
+    expect(screen.queryByText(/^Hechos:/)).toBeNull();
+    const guardada = await db.sesiones.get("ses-mov");
+    expect(guardada?.estado).toBe("completa");
+    expect(guardada?.marcasHecho).toContain(pasos[5]?.clave);
+  });
+
+  it("TST-F5-087 un doble toque en 'Terminar' marca y termina una sola vez", async () => {
+    const { marcar, terminar } = await enElUltimo();
+    const boton = screen.getByRole("button", { name: "Terminar" });
+    fireEvent.click(boton);
+    fireEvent.click(boton);
+    await screen.findByText(/Sesión completa: 6 de 6 ejercicios/);
+    expect(marcar).toHaveBeenCalledTimes(6);
+    expect(terminar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F5-087 mientras guarda, 'Pasar' y 'Terminar' de la tarjeta no responden", async () => {
+    let soltar: () => void = () => undefined;
+    const { terminar } = await enElUltimo({
+      marcar: () =>
+        new Promise<void>((resolver) => {
+          soltar = resolver;
+        }),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(screen.getByRole("button", { name: "Terminar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Pasar: Ejercicio 5" })).toBeDisabled();
+    expect(terminar).not.toHaveBeenCalled();
+    await act(async () => soltar());
+  });
+
+  it("TST-F5-088 'Pasar' en el último termina la sesión sin marcarlo: incompleta con 5 de 6 y con el resumen", async () => {
+    await enElUltimo();
+    fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 5" }));
+    expect(await screen.findByText(/Sesión incompleta: 5 de 6 ejercicios/)).toBeInTheDocument();
+    const guardada = await db.sesiones.get("ses-mov");
+    expect(guardada?.estado).toBe("incompleta");
+    expect(guardada?.marcasHecho).not.toContain(pasos[5]?.clave);
+  });
+
+  it("TST-F5-088 si no se puede guardar la marca, 'Terminar' no termina: sigue en el ejercicio con el aviso y se puede reintentar", async () => {
+    let falla = false;
+    const { terminar } = await enElUltimo({
+      marcar: async () => {
+        if (falla) throw new Error("sin lugar");
+      },
+    });
+    falla = true;
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(terminar).not.toHaveBeenCalled();
+    expect(screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" })).toHaveTextContent("Ejercicio 6 de 6");
+    expect(screen.getByRole("button", { name: "Terminar" })).toBeEnabled();
+    falla = false;
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
+  });
+
+  const resumenCompleto: DatosResumen = {
+    hechas: 6,
+    planificadas: 6,
+    completa: true,
+    cortados: [],
+    cuenta: "ejercicios",
+    nombres: {},
+    proximas: [],
+  };
+
+  it("TST-F5-088 si falla el cierre después de guardar la marca, sigue la tarjeta del último con el aviso y el reintento solo repite el cierre", async () => {
+    let falla = false;
+    const { terminar, marcar } = await enElUltimo({
+      terminar: async () => {
+        if (falla) throw new Error("cierre");
+        return resumenCompleto;
+      },
+    });
+    const marcasAntes = marcar.mock.calls.length;
+    falla = true;
+    screen.getByRole("button", { name: "Terminar" }).focus();
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(screen.queryByText(/Sesión completa/)).toBeNull();
+    expect(screen.queryByText(/Listo: hiciste/)).toBeNull();
+    expect(screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" })).toHaveTextContent("Ejercicio 6 de 6");
+    expect(screen.getAllByRole("button", { name: "Terminar" })).toHaveLength(1);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Terminar" })).toHaveFocus());
+    expect(marcar).toHaveBeenCalledTimes(marcasAntes + 1);
+    falla = false;
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(await screen.findByText(/Sesión completa: 6 de 6 ejercicios/)).toBeInTheDocument();
+    expect(terminar).toHaveBeenCalledTimes(2);
+    expect(marcar).toHaveBeenCalledTimes(marcasAntes + 1);
+  });
+
+  it("TST-F5-088 'Pasar' en el último con el cierre fallido: aviso, sigue en el ejercicio y se puede reintentar", async () => {
+    let falla = true;
+    const { terminar } = await enElUltimo({
+      terminar: async () => {
+        if (falla) throw new Error("cierre");
+        return { ...resumenCompleto, hechas: 5, completa: false };
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 5" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" })).toHaveTextContent("Ejercicio 6 de 6");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Pasar: Ejercicio 5" })).toBeEnabled());
+    falla = false;
+    fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 5" }));
+    expect(await screen.findByText(/Sesión incompleta: 5 de 6 ejercicios/)).toBeInTheDocument();
+    expect(terminar).toHaveBeenCalledTimes(2);
+  });
+
+  it("TST-F5-087 mientras se guarda el cierre, el 'Terminar' de abajo (antes del último) está deshabilitado", async () => {
+    let soltar: (d: DatosResumen) => void = () => undefined;
+    const { terminar } = await abrir({
+      terminar: () =>
+        new Promise<DatosResumen>((resolver) => {
+          soltar = resolver;
+        }),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("button", { name: "Terminar" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(terminar).toHaveBeenCalledTimes(1);
+    await act(async () => soltar({ ...resumenCompleto, hechas: 0, completa: false }));
+  });
+
+  it("TST-F5-087 sin ser la dueña, en el último ejercicio los botones de la tarjeta están deshabilitados y no hay otro 'Terminar'", async () => {
+    const c = await ctx();
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-mov-3",
+      tipo: "movilidad",
+      ahora: Date.now() - 60_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [],
+      chequeoZonas: [],
+    });
+    const terminar = vi.fn();
+    render(
+      <Movilidad
+        sesion={{ ...sesion, marcasHecho: pasos.slice(0, 5).map((p) => p.clave) }}
+        titulo="Movilidad y postura"
+        pasos={pasos}
+        duena={false}
+        servicios={{ marcar: vi.fn(), terminar }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Pasar: Ejercicio 5" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Terminar" })).toBeDisabled();
+    expect(screen.getAllByRole("button", { name: "Terminar" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(terminar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F5-087 una sesión de un solo ejercicio muestra 'Terminar' en la tarjeta desde el inicio", async () => {
+    const c = await ctx();
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-mov-4",
+      tipo: "movilidad",
+      ahora: Date.now() - 60_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [],
+      chequeoZonas: [],
+    });
+    const marcar = vi.fn().mockResolvedValue(undefined);
+    const terminar = vi.fn().mockResolvedValue({ ...resumenCompleto, hechas: 1, planificadas: 1 });
+    render(
+      <Movilidad
+        sesion={sesion}
+        titulo="Movilidad y postura"
+        pasos={pasos.slice(0, 1)}
+        duena
+        servicios={{ marcar, terminar }}
+      />,
+    );
+    const tarjeta = screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" });
+    expect(tarjeta).toHaveTextContent("Ejercicio 1 de 1");
+    expect(within(tarjeta).getByRole("button", { name: "Terminar" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Terminar" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
+    expect(marcar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F5-087 una sesión retomada con todo marcado muestra 'Listo: hiciste todos los ejercicios.' y un solo 'Terminar'", async () => {
+    const c = await ctx();
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-mov-2",
+      tipo: "movilidad",
+      ahora: Date.now() - 60_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [],
+      chequeoZonas: [],
+    });
+    const hecha = { ...sesion, marcasHecho: pasos.map((p) => p.clave) };
+    const terminar = vi.fn().mockResolvedValue({
+      hechas: 6,
+      planificadas: 6,
+      completa: true,
+      cortados: [],
+      cuenta: "ejercicios",
+      nombres: {},
+      proximas: [],
+    });
+    render(
+      <Movilidad
+        sesion={hecha}
+        titulo="Movilidad y postura"
+        pasos={pasos}
+        duena
+        servicios={{ marcar: vi.fn(), terminar }}
+      />,
+    );
+    expect(screen.getByRole("note")).toHaveTextContent("Listo: hiciste todos los ejercicios.");
+    expect(screen.getAllByRole("button", { name: "Terminar" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(await screen.findByText(/Sesión completa: 6 de 6 ejercicios/)).toBeInTheDocument();
   });
 });
 

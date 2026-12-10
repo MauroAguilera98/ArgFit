@@ -1,4 +1,4 @@
-// REQ-F5-21 · TST-F5-055 · TST-F5-056 · TST-F5-066 · TASK-F5-10 · TASK-F5-14 · DES-D4-28 · TASK-D4-51 · TASK-D1-06 · REQ-F3-03 · REQ-F1-10 · TST-F3-040 · TASK-F3-08 · DES-D4-41 · DES-F3-02 · TST-F3-041 · TASK-D4-64
+// REQ-F5-21 · TST-F5-055 · TST-F5-056 · TST-F5-066 · TASK-F5-10 · TASK-F5-14 · DES-D4-28 · TASK-D4-51 · TASK-D1-06 · REQ-F3-03 · REQ-F1-10 · TST-F3-040 · TASK-F3-08 · DES-D4-41 · DES-F3-02 · TST-F3-041 · TASK-D4-64 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
 // La referencia de un ejercicio durante la sesión (D102): su ilustración y la explicación de la ficha (cómo se hace, errores
 // comunes y cuándo parar), para no tener que salir de la sesión. Es el mismo contenido de la biblioteca. Un ejercicio propio
 // de la persona no tiene ficha: no muestra nada. "Cómo se hace" arranca siempre plegado (regla general de DES-D4-41): en la
@@ -40,7 +40,7 @@ export function Referencia({
       </Suspense>
       {pararALaVista && !sinParar && parar}
       <details>
-        <summary className="desplegable">Cómo se hace</summary>
+        <summary className="desplegable ayuda">Cómo se hace</summary>
         <PasosNumerados pasos={e.pasos} />
         {e.errores.length > 0 && (
           <>

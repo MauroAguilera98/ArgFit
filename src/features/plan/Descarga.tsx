@@ -1,6 +1,7 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · DES-D4-44 · TASK-D4-62
-// Semana de descarga (DES-D3-09): la tarjeta del plan que la propone y la sección de "Semana y pausas" que la empieza o la
-// cancela a mano. Solo pide y muestra: la regla de cuándo se ofrece es `ofrecerDescarga` y la escritura es de `data/`.
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · DES-D4-44 · TASK-D4-62 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48 · TASK-D4-72 · DES-D4-49
+// Semana de descarga (DES-D3-09): la tarjeta del plan que la propone o la muestra en curso, y la sección de "Pausas y
+// descarga" que la empieza a mano. Propuesta o en curso, la tarjeta va solo en el plan y "Pausas y descarga" lo dice en
+// una línea (DES-D4-48). Solo pide y muestra: la regla de cuándo se ofrece es `ofrecerDescarga` y la escritura es de `data/`.
 import { useEffect, useRef, useState } from "react";
 import { TEXTO_PARA_QUE_SIRVE } from "../../domain/descarga";
 import { boton } from "../estilos";
@@ -15,7 +16,8 @@ export type EstadoDescarga = {
 };
 
 type Props = EstadoDescarga & {
-  /** "plan": solo aparece si se ofrece o está en curso. "semana": siempre, para empezarla a mano. */
+  /** "plan": solo aparece si se ofrece o está en curso. "semana": la tarjeta para empezarla a mano solo si no se ofrece
+   * ni está en curso; si no, una línea que dice que se ve en el plan (DES-D4-48). */
   lugar: "plan" | "semana";
   alEmpezar: () => Promise<void>;
   alCancelar: () => Promise<void>;
@@ -45,6 +47,16 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
     }
   }, [confirmando]);
   if (lugar === "plan" && !enCurso && !ofrecida) return null;
+  const idTitulo = `titulo-descarga-${lugar}`;
+  if (lugar === "semana" && (enCurso || ofrecida))
+    // DES-D4-48: propuesta o en curso cambia la sesión de hoy, así que la tarjeta va solo en el plan; acá, una línea de texto sin enlace
+    // (la pestaña "Plan" está a la vista en la barra de secciones).
+    return (
+      <section aria-labelledby={idTitulo} className="tarjeta descarga-tarjeta">
+        <h2 id={idTitulo}>Semana de descarga</h2>
+        <p role="status">La descarga de esta semana se ve en tu plan.</p>
+      </section>
+    );
   const pideConfirmar = !puedeCancelar;
 
   async function hacer(accion: () => Promise<void>) {
@@ -70,15 +82,23 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
     setConfirmando(false);
   }
 
-  const idTitulo = `titulo-descarga-${lugar}`;
   const idAviso = `aviso-descarga-${lugar}`;
+  // DES-D4-48: la explicación va plegada (arranca cerrada, REQ-F1-10) y es la misma en los tres estados. El estado, los
+  // botones, el motivo y la confirmación quedan a la vista, fuera del plegable.
+  const explicacion = (
+    <details className="descarga-explicacion">
+      <summary className="desplegable ayuda">¿Qué es la semana de descarga?</summary>
+      <p>{TEXTO_PARA_QUE_SIRVE}</p>
+      <p>Esta semana cada ejercicio de fuerza va con la mitad de las series, el mismo peso y el mismo rango.</p>
+      <p>Termina sola al cerrar la semana y después vuelven las series de tu rutina.</p>
+    </details>
+  );
   return (
     <section aria-labelledby={idTitulo} className="tarjeta descarga-tarjeta">
       <h2 id={idTitulo}>{enCurso ? "Estás en semana de descarga" : "Semana de descarga"}</h2>
       {enCurso ? (
         <>
-          <p>Esta semana cada ejercicio de fuerza va con la mitad de las series, el mismo peso y el mismo rango.</p>
-          <p>Termina sola al cerrar la semana y después vuelven las series de tu rutina.</p>
+          {explicacion}
           {puedeCancelar ? (
             <button type="button" style={boton} disabled={ocupado} onClick={() => void hacer(alCancelar)}>
               Cancelar la descarga
@@ -105,8 +125,8 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
       ) : (
         <>
           {ofrecida && <p>Llevás varias semanas seguidas entrenando fuerza. Es opcional.</p>}
-          <p>{TEXTO_PARA_QUE_SIRVE}</p>
           {!ofrecida && <p>Podés empezarla cuando quieras, solo en la semana actual.</p>}
+          {explicacion}
           {confirmando ? (
             <div
               role="alertdialog"
