@@ -1,6 +1,6 @@
 // REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-040 · TASK-F3-08 · TASK-D4-61 · TASK-D4-74
 // Prueba de resistencia (DES-F3-02): flexiones con aviso de zona (hombro, codo o muñeca, D113) y plancha con cronómetro en
-// pantalla, botón "Paré" en la mitad inferior (arriba de la barra de pestañas, DES-D4-50) y corte por dolor lumbar. El
+// pantalla, botón "Paré" en la mitad inferior (con la barra de pestañas oculta mientras corre, DES-D4-50) y corte por dolor lumbar. El
 // cronómetro usa `performance.now()` (no el reloj de pared): el inicio queda guardado, así el tiempo corrido cuenta aunque
 // la app pase a segundo plano.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -49,6 +49,21 @@ export function bloqueTapado(bloque: Franja, vista: { arriba: number; abajo: num
     bloque.bottom > vista.abajo + tolerancia ||
     (pare !== null && bloque.bottom > pare.top + tolerancia)
   );
+}
+
+/** DES-D4-50: la zona visible para el bloque, medida. Arriba, debajo del encabezado (`encabezado`, null si no está) y del
+ * margen de `scroll-padding-top`; abajo, arriba del margen de `scroll-padding-bottom` y de la barra de pestañas si está
+ * abajo y a la vista (`barra`; durante la plancha va oculta y su caja es vacía, y en escritorio va a la izquierda). */
+export function zonaVisible(
+  alto: number,
+  margen: { arriba: number; abajo: number },
+  encabezado: Franja | null,
+  barra: Franja | null,
+): { arriba: number; abajo: number } {
+  const arriba = Math.max(margen.arriba, encabezado?.bottom ?? 0);
+  let abajo = alto - margen.abajo;
+  if (barra !== null && barra.bottom > barra.top && barra.top > alto / 2) abajo = Math.min(abajo, barra.top);
+  return { arriba, abajo };
 }
 
 export function Resistencia({
@@ -123,21 +138,42 @@ export function Resistencia({
     return () => clearInterval(id);
   }, [corriendo]);
 
+  // DES-D4-50: mientras corre la plancha, la barra de pestañas de abajo se oculta (tema.css, por `data-plancha` en el
+  // `html`) [SUPUESTO hasta el OK de Mauro]: "Paré" y "Me duele" entran con la letra agrandada y un toque sin querer no
+  // saca de la prueba sin guardar. Vuelve al terminar, cortar o desmontarse (también si un error desmonta la pantalla):
+  // el atributo vive lo que vive este efecto. Va antes que el de abajo, que mide con la barra ya oculta.
+  useLayoutEffect(() => {
+    if (!corriendo) return;
+    const raiz = document.documentElement;
+    raiz.dataset.plancha = "curso";
+    return () => {
+      delete raiz.dataset.plancha;
+      raiz.style.removeProperty("--alto-encabezado-medido");
+    };
+  }, [corriendo]);
+
   // DES-D4-50: al arrancar, la persona ya está en posición y no puede scrollear. El tiempo y "Me duele la zona lumbar" se
   // llevan al principio de la zona visible (debajo del encabezado, por `scroll-padding-top`), arriba de "Paré". El foco va
   // al bloque (no a un botón: un Enter no corta la plancha); "Empezar" se desmonta y sin esto caería al `body` (PV-10).
-  // El alto del bloque queda en `--alto-plancha-curso`: con él, tema.css calcula cuánto lugar le queda a "Paré" fijo
+  // Se mide lo que ocupa de verdad: el alto del bloque queda en `--alto-plancha-curso` y el del encabezado (crece con la
+  // letra grande) en `--alto-encabezado-medido`; con ellos, tema.css calcula cuánto lugar le queda a "Paré" fijo
   // (`max-height`). Si no llega a su mínimo (`min-height`), "Paré" va en la página, debajo de "Me duele" (`data-pare`):
-  // nunca se pisan. Si la ventana cambia de tamaño o se gira, se vuelve a medir y, solo si el bloque estaba a la vista y
-  // quedó tapado o fuera de la ventana, se lo vuelve a llevar arriba; si la persona subió a leer, no se la mueve. Sin mover
-  // el foco, sin animación y antes de pintar: "instant" (no "auto", que toma el `scroll-behavior: smooth` del `html`).
+  // nunca se pisan. Si la ventana cambia de tamaño, se gira o la página cambia de alto (por ejemplo, termina de cargar el
+  // dibujo de arriba, sin evento de tamaño ni de scroll), se vuelve a medir y, solo si el bloque estaba a la vista y quedó
+  // tapado o fuera de la ventana, se lo vuelve a llevar arriba; si la persona subió a leer, no se la mueve. Sin mover el
+  // foco, sin animación y antes de pintar: "instant" (no "auto", que toma el `scroll-behavior: smooth` del `html`).
   useLayoutEffect(() => {
     if (!corriendo) return;
     const bloque = enCurso.current;
     const main = principal.current;
     const boton = botonPare.current;
     if (bloque === null || main === null || boton === null) return;
+    const raiz = document.documentElement;
+    const caja = (selector: string): Franja | null => document.querySelector(selector)?.getBoundingClientRect() ?? null;
     const medir = () => {
+      const encabezado = caja("header.encabezado");
+      if (encabezado !== null)
+        raiz.style.setProperty("--alto-encabezado-medido", `${Math.ceil(Math.max(0, encabezado.bottom))}px`);
       main.style.setProperty("--alto-plancha-curso", `${Math.ceil(bloque.getBoundingClientRect().height)}px`);
       // El lugar de "Paré" fijo se lee en modo fijo: la misma cuenta de tema.css, ya resuelta por el navegador.
       delete main.dataset.pare;
@@ -146,22 +182,34 @@ export function Resistencia({
         main.dataset.pare = "flujo";
     };
     const tapado = () => {
-      // La zona visible es la de `scroll-padding` del `html`: debajo del encabezado y arriba de la barra de pestañas.
-      const raiz = getComputedStyle(document.documentElement);
-      const arriba = Number.parseFloat(raiz.scrollPaddingTop) || 0;
-      const abajo = window.innerHeight - (Number.parseFloat(raiz.scrollPaddingBottom) || 0);
-      const fijo = getComputedStyle(boton).position === "fixed";
-      return bloqueTapado(
-        bloque.getBoundingClientRect(),
-        { arriba, abajo },
-        fijo ? boton.getBoundingClientRect() : null,
+      // La zona visible: debajo del encabezado y arriba de la barra de pestañas si se ve, con los márgenes de
+      // `scroll-padding` del `html` (los que usa el navegador al llevar algo a la vista).
+      const estiloRaiz = getComputedStyle(raiz);
+      const vista = zonaVisible(
+        window.innerHeight,
+        {
+          arriba: Number.parseFloat(estiloRaiz.scrollPaddingTop) || 0,
+          abajo: Number.parseFloat(estiloRaiz.scrollPaddingBottom) || 0,
+        },
+        caja("header.encabezado"),
+        caja(".nav-inferior"),
       );
+      const fijo = getComputedStyle(boton).position === "fixed";
+      return bloqueTapado(bloque.getBoundingClientRect(), vista, fijo ? boton.getBoundingClientRect() : null);
     };
-    // `?.`: jsdom (los tests) no lo trae; todos los navegadores sí.
-    const llevarArriba = () => bloque.scrollIntoView?.({ block: "start", behavior: "instant" });
-    // Si el bloque estaba completo y a la vista antes del último cambio de tamaño (lo actualiza cada scroll).
+    // Si el bloque estaba completo y a la vista antes del último cambio (lo actualiza cada scroll de la persona).
     let aLaVista = true;
+    // El scroll que dejó la pantalla al llevar el bloque arriba: un evento de scroll con la misma posición no es de la
+    // persona (llega un cuadro después y el dibujo pudo haber corrido el bloque en el medio).
+    let scrollPropio = window.scrollY;
+    // `?.`: jsdom (los tests) no lo trae; todos los navegadores sí.
+    const llevarArriba = () => {
+      bloque.scrollIntoView?.({ block: "start", behavior: "instant" });
+      scrollPropio = window.scrollY;
+    };
     const alScrollear = () => {
+      if (window.scrollY === scrollPropio) return;
+      scrollPropio = window.scrollY;
       aLaVista = !tapado();
     };
     const alCambiarTamano = () => {
@@ -176,7 +224,21 @@ export function Resistencia({
     window.addEventListener("resize", alCambiarTamano);
     vista?.addEventListener("resize", alCambiarTamano);
     window.addEventListener("scroll", alScrollear, { passive: true });
+    // La página o el bloque cambian de alto sin cambiar la ventana. Al cuadro siguiente (no adentro del aviso: medir cambia
+    // el alto de la página y el navegador lo daría por un bucle).
+    let cuadro = 0;
+    const observador =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            cancelAnimationFrame(cuadro);
+            cuadro = requestAnimationFrame(alCambiarTamano);
+          });
+    observador?.observe(document.body);
+    observador?.observe(bloque);
     return () => {
+      observador?.disconnect();
+      if (observador !== null) cancelAnimationFrame(cuadro);
       window.removeEventListener("resize", alCambiarTamano);
       vista?.removeEventListener("resize", alCambiarTamano);
       window.removeEventListener("scroll", alScrollear);
@@ -332,7 +394,7 @@ export function Resistencia({
       )}
       {corriendo && (
         <>
-          {/* DES-D4-50: el botón grande de abajo termina arriba de la barra de pestañas y del borde seguro (tema.css). */}
+          {/* DES-D4-50: el botón grande de abajo termina arriba del borde seguro (la barra de pestañas va oculta, tema.css). */}
           <button
             type="button"
             ref={botonPare}

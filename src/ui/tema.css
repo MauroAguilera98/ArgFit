@@ -6015,6 +6015,34 @@ main[data-pare="flujo"] .plancha-espacio {
   display: none;
 }
 
+/* Mientras corre la plancha (la pantalla pone `data-plancha="curso"` en el `html` y lo quita al terminar, cortar o
+   desmontarse): lo que tapa arriba es el encabezado medido (`--alto-encabezado-medido`, crece con la letra grande), con el
+   mismo aire de 8 px y nunca menos que el margen de siempre. Así el tiempo y "Me duele" llevados arriba no quedan debajo
+   del encabezado, y el lugar que se le deja a "Paré" (`--plancha-libre`) cuenta lo que ocupa de verdad. */
+html[data-plancha="curso"] {
+  --margen-scroll-arriba: max(
+    calc(72px + env(safe-area-inset-top, 0px)),
+    calc(var(--alto-encabezado-medido, 0px) + 8px)
+  );
+}
+
+/* La barra de pestañas de abajo se oculta durante la plancha [SUPUESTO hasta el OK de Mauro]: "Paré" y "Me duele" entran
+   con la letra agrandada y un toque sin querer no saca de la prueba sin guardar. Con la barra oculta nada reserva su alto
+   (`--alto-nav` y su borde en 0): "Paré", el hueco del final y el relleno del cuerpo dejan solo el borde seguro, y lo que
+   se lleva a la vista con el teclado solo deja ese borde y un poco de aire abajo. En escritorio la navegación va a la
+   izquierda y no tapa ni "Paré" ni el bloque: queda como está (ocultarla movería la pantalla en plena prueba). */
+@media not all and (min-width: 960px) {
+  html[data-plancha="curso"] {
+    --alto-nav: 0px;
+    --borde-nav: 0px;
+    scroll-padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html[data-plancha="curso"] .nav-inferior {
+    display: none;
+  }
+}
+
 /* En escritorio la navegación va a la izquierda: "Paré" va al pie, a la derecha de la columna, con la misma mitad. */
 @media (min-width: 960px) {
   .plancha-pare {

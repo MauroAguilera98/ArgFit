@@ -222,3 +222,175 @@ test.describe("cambio de alto con la plancha en curso", () => {
     if (despues !== antes) expect(despues).toBeGreaterThan(antes);
   });
 });
+
+// DES-D4-50 (0.62.2): mientras corre la plancha la barra de pestañas de abajo se oculta [SUPUESTO hasta el OK de Mauro] y
+// vuelve al terminar o cortar. En escritorio la navegación va a la izquierda y queda.
+
+/** La barra de pestañas de abajo no se ve ni se puede tocar. */
+const barraOculta = async (page: Page) => {
+  await expect(page.locator(".nav-inferior")).toBeHidden();
+  expect(await page.getByRole("link", { name: "Plan", exact: true }).count()).toBe(0);
+};
+
+/** Un toque en el centro de "Paré" llega a "Paré" y el botón entra entero en la ventana, con su texto sin cortar. */
+async function pareTocable(page: Page, ventana: Ventana) {
+  const pare = page.getByRole("button", { name: "Paré" });
+  await pare.scrollIntoViewIfNeeded();
+  const cp = await caja(pare);
+  expect(cp.height).toBeGreaterThanOrEqual(44);
+  expect(cp.y).toBeGreaterThanOrEqual(0);
+  expect(cp.y + cp.height).toBeLessThanOrEqual(ventana.height + 0.5);
+  const tocado = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.textContent ?? null,
+    [cp.x + cp.width / 2, cp.y + cp.height / 2] as const,
+  );
+  expect(tocado).toBe("Paré");
+  expect(await pare.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+}
+
+for (const { viewport, raiz } of [
+  { viewport: { width: 360, height: 640 }, raiz: 32 },
+  { viewport: { width: 360, height: 800 }, raiz: 32 },
+  { viewport: { width: 360, height: 640 }, raiz: 24 },
+  { viewport: { width: 412, height: 915 }, raiz: 0 },
+  { viewport: { width: 390, height: 844 }, raiz: 0 },
+]) {
+  test.describe(`barra oculta a ${viewport.width}×${viewport.height}${raiz ? ` con letra de ${raiz} px` : ""}`, () => {
+    test.use({ viewport });
+
+    test("TST-F3-007 con la plancha en curso la barra de pestañas no está, 'Paré' y 'Me duele' entran enteros y se tocan; al tocar 'Paré' la barra vuelve", async ({
+      page,
+    }) => {
+      await llegarALaPlancha(page);
+      if (raiz) await letraGrande(page, raiz);
+      await expect(page.locator(".nav-inferior")).toBeVisible();
+      await empezarDesdeAbajo(page, viewport);
+      await barraOculta(page);
+      await comprobarPare(page, viewport);
+      await pareTocable(page, viewport);
+      await page.getByRole("button", { name: "Paré" }).click();
+      await expect(page.getByRole("button", { name: "Ver resultado" })).toBeVisible();
+      await expect(page.locator(".nav-inferior")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.dataset.plancha ?? null)).toBeNull();
+    });
+  });
+}
+
+test.describe("barra a la izquierda en escritorio", () => {
+  const ventana = { width: 1024, height: 768 };
+  test.use({ viewport: ventana });
+
+  test("TST-F3-007 en escritorio la navegación de la izquierda queda a la vista durante la plancha y 'Paré' no la pisa", async ({
+    page,
+  }) => {
+    await llegarALaPlancha(page);
+    await empezarDesdeAbajo(page, ventana);
+    const nav = page.locator(".nav-inferior");
+    await expect(nav).toBeVisible();
+    const cn = await caja(nav);
+    const cp = await caja(page.getByRole("button", { name: "Paré" }));
+    expect(cp.x).toBeGreaterThanOrEqual(cn.x + cn.width - 0.5);
+    await comprobar(page, ventana);
+  });
+});
+
+test.describe("568×250 con el teclado", () => {
+  const ventana = { width: 568, height: 250 };
+  test.use({ viewport: ventana });
+
+  test("TST-F3-007 con 'Paré' en la página, el foco de teclado llega a 'Me duele' y a 'Paré' y cada uno queda a la vista, sin barra encima", async ({
+    page,
+  }) => {
+    await llegarALaPlancha(page);
+    await empezarDesdeAbajo(page, ventana);
+    await barraOculta(page);
+    const abajoDelEncabezado = await page
+      .locator("header.encabezado")
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+    for (const nombre of ["Me duele la zona lumbar", "Paré"]) {
+      await page.keyboard.press("Tab");
+      const boton = page.getByRole("button", { name: nombre });
+      await expect(boton).toBeFocused();
+      expect(await boton.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+      await esperarCuadros(page);
+      const c = await caja(boton);
+      expect(c.y).toBeGreaterThanOrEqual(abajoDelEncabezado - 0.5);
+      expect(c.y + c.height).toBeLessThanOrEqual(ventana.height + 0.5);
+      const tocado = await page.evaluate(
+        ([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.textContent ?? null,
+        [c.x + c.width / 2, c.y + c.height / 2] as const,
+      );
+      expect(tocado).toBe(nombre);
+    }
+  });
+});
+
+// F3: el dibujo de la plancha termina de cargar después de "Empezar" y corre el bloque hacia abajo sin cambio de tamaño de
+// la ventana ni scroll. Se retiene el chunk de la ilustración hasta después de tocar "Empezar".
+for (const viewport of [
+  { width: 360, height: 850 },
+  { width: 360, height: 640 },
+]) {
+  test.describe(`dibujo que carga tarde a ${viewport.width}×${viewport.height}`, () => {
+    test.use({ viewport, serviceWorkers: "block" });
+
+    test("TST-F3-007 si el dibujo carga después de 'Empezar', el tiempo y 'Me duele' vuelven a quedar arriba de 'Paré'", async ({
+      page,
+    }) => {
+      let soltar = () => {};
+      const retenido = new Promise<void>((r) => {
+        soltar = r;
+      });
+      await page.route("**/assets/IlustracionFicha-*.js", async (ruta) => {
+        await retenido;
+        await ruta.continue();
+      });
+      await llegarALaPlancha(page);
+      await expect(page.locator(".referencia-ejercicio figure")).toHaveCount(0);
+      await empezarDesdeAbajo(page, viewport);
+      await comprobar(page, viewport);
+      const antes = await caja(page.getByRole("timer"));
+      soltar();
+      await expect(page.locator(".referencia-ejercicio figure").first()).toBeVisible();
+      await page.waitForFunction(() =>
+        Array.from(document.querySelectorAll(".referencia-ejercicio img")).every(
+          (i) => (i as HTMLImageElement).complete,
+        ),
+      );
+      await esperarCuadros(page);
+      await esperarCuadros(page);
+      // El dibujo sí corrió la página (si no, la prueba no prueba nada) y el bloque volvió arriba.
+      const altoDibujo = await page
+        .locator(".referencia-ejercicio")
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().height);
+      expect(altoDibujo).toBeGreaterThan(100);
+      await comprobar(page, viewport);
+      const despues = await caja(page.getByRole("timer"));
+      expect(Math.abs(despues.y - antes.y)).toBeLessThanOrEqual(1);
+    });
+
+    test("TST-F3-007 si la persona subió a leer y después carga el dibujo, el scroll no la devuelve al bloque", async ({
+      page,
+    }) => {
+      let soltar = () => {};
+      const retenido = new Promise<void>((r) => {
+        soltar = r;
+      });
+      await page.route("**/assets/IlustracionFicha-*.js", async (ruta) => {
+        await retenido;
+        await ruta.continue();
+      });
+      await llegarALaPlancha(page);
+      await empezarDesdeAbajo(page, viewport);
+      await comprobar(page, viewport);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await esperarCuadros(page);
+      soltar();
+      await expect(page.locator(".referencia-ejercicio figure").first()).toBeVisible();
+      await esperarCuadros(page);
+      await esperarCuadros(page);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    });
+  });
+}

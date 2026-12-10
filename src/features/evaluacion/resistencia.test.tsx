@@ -24,7 +24,7 @@ import {
   resultadoMarca,
   unRMTexto,
 } from "./MarcasFuerza";
-import { AVISO_FLEXIONES, bloqueTapado, pareFijo, RECORDATORIO_LUMBAR, Resistencia } from "./Resistencia";
+import { AVISO_FLEXIONES, bloqueTapado, pareFijo, RECORDATORIO_LUMBAR, Resistencia, zonaVisible } from "./Resistencia";
 
 afterEach(cleanup);
 
@@ -58,6 +58,12 @@ const pararALaVista = (id: string, dentro: HTMLElement = document.body): HTMLEle
 /** El aviso va antes en el documento que el control con que se carga o se sigue la prueba. */
 const antesQue = (aviso: HTMLElement, control: HTMLElement) =>
   expect(aviso.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+/** La persona scrollea: jsdom no mueve `scrollY` solo, así que se fija a mano y se avisa el scroll. */
+const scrollearA = (y: number, avisar = true) => {
+  Object.defineProperty(window, "scrollY", { value: y, configurable: true, writable: true });
+  if (avisar) act(() => void window.dispatchEvent(new Event("scroll")));
+};
 
 /** Reloj de prueba: avanza solo cuando se lo pido. */
 const relojFalso = () => {
@@ -327,12 +333,12 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
       // La persona subió a leer (el bloque quedó abajo, fuera de la ventana): aparece la barra del navegador y no se la
       // devuelve al bloque.
       ubicar(900);
-      act(() => void window.dispatchEvent(new Event("scroll")));
+      scrollearA(50);
       act(() => void window.dispatchEvent(new Event("resize")));
       expect(scroll).toHaveBeenCalledTimes(2);
       // Vuelve a bajar hasta el bloque: desde ahí, un cambio que lo tapa sí lo trae de vuelta.
       ubicar(100);
-      act(() => void window.dispatchEvent(new Event("scroll")));
+      scrollearA(800);
       ubicar(700);
       act(() => void window.dispatchEvent(new Event("resize")));
       expect(scroll).toHaveBeenCalledTimes(3);
@@ -344,6 +350,7 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
       unmount();
     } finally {
       Element.prototype.scrollIntoView = original;
+      scrollearA(0, false);
     }
   });
 
@@ -420,6 +427,163 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
       expect(main.dataset.pare).toBeUndefined();
     } finally {
       espia.mockRestore();
+    }
+  });
+
+  it("TST-F3-007 mientras corre la plancha la barra de pestañas se oculta y vuelve al cortar con 'Paré', con 'Me duele', al desmontar o si guardar falla", async () => {
+    const raiz = document.documentElement;
+    const montar = (alMedir: () => void | Promise<void> = vi.fn()) =>
+      render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={0}
+          alMedir={alMedir}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={relojFalso().reloj}
+        />,
+      );
+    // Con un encabezado en la página, su alto medido queda para tema.css mientras corre la plancha.
+    const encabezado = document.createElement("header");
+    encabezado.className = "encabezado";
+    vi.spyOn(encabezado, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 360, height: 97.2 }),
+    );
+    document.body.prepend(encabezado);
+    try {
+      // "Paré".
+      let vista = montar();
+      expect(raiz.dataset.plancha).toBeUndefined();
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      expect(raiz.dataset.plancha).toBe("curso");
+      expect(raiz.style.getPropertyValue("--alto-encabezado-medido")).toBe("98px");
+      fireEvent.click(screen.getByRole("button", { name: "Paré" }));
+      expect(raiz.dataset.plancha).toBeUndefined();
+      expect(raiz.style.getPropertyValue("--alto-encabezado-medido")).toBe("");
+      vista.unmount();
+      // "Me duele la zona lumbar".
+      vista = montar();
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      expect(raiz.dataset.plancha).toBe("curso");
+      fireEvent.click(screen.getByRole("button", { name: "Me duele la zona lumbar" }));
+      expect(raiz.dataset.plancha).toBeUndefined();
+      vista.unmount();
+      // Desmontar con la plancha en curso (cambiar de pantalla o un error que desmonta la pantalla).
+      vista = montar();
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      expect(raiz.dataset.plancha).toBe("curso");
+      vista.unmount();
+      expect(raiz.dataset.plancha).toBeUndefined();
+      // Guardar falla: la plancha ya no corre, la barra vuelve y el aviso queda a la vista.
+      vista = montar(() => Promise.reject(new Error("sin lugar")));
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      fireEvent.click(screen.getByRole("button", { name: "Paré" }));
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(raiz.dataset.plancha).toBeUndefined();
+      vista.unmount();
+    } finally {
+      encabezado.remove();
+    }
+  });
+
+  it("TST-F3-007 tema.css oculta la barra de abajo durante la plancha y nada reserva su alto; en escritorio la de la izquierda queda", () => {
+    const bloque = css.match(/@media not all and \(min-width: 960px\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(bloque).toMatch(/html\[data-plancha="curso"\] \.nav-inferior\s*\{\s*display:\s*none;/);
+    expect(bloque).toMatch(/html\[data-plancha="curso"\]\s*\{[^}]*--alto-nav:\s*0px;[^}]*--borde-nav:\s*0px;/);
+    expect(bloque).toMatch(/scroll-padding-bottom:\s*calc\(8px \+ env\(safe-area-inset-bottom, 0px\)\)/);
+    // Lo que tapa arriba sale del encabezado medido, sin bajar del margen de siempre.
+    expect(reglaCss('html[data-plancha="curso"]')).toMatch(
+      /--margen-scroll-arriba:\s*max\(\s*calc\(72px \+ env\(safe-area-inset-top, 0px\)\),\s*calc\(var\(--alto-encabezado-medido, 0px\) \+ 8px\)\s*\)/,
+    );
+    // Fuera de ese bloque, ninguna regla oculta la navegación (en escritorio sigue a la izquierda).
+    expect(css.replace(bloque, "")).not.toMatch(/data-plancha[^{]*\.nav-inferior/);
+  });
+
+  it("TST-F3-007 la zona visible se mide: debajo del encabezado real y arriba de la barra solo si está abajo y a la vista", () => {
+    const margen = { arriba: 72, abajo: 8 };
+    // Encabezado de 97 px (letra grande): manda sobre el margen.
+    expect(zonaVisible(640, margen, { top: 0, bottom: 97 }, null)).toEqual({ arriba: 97, abajo: 632 });
+    // Encabezado más chico que el margen: queda el margen.
+    expect(zonaVisible(640, margen, { top: 0, bottom: 64 }, null).arriba).toBe(72);
+    // Barra de abajo a la vista (alta con letra grande): el piso es su borde de arriba.
+    expect(zonaVisible(640, margen, null, { top: 543, bottom: 640 }).abajo).toBe(543);
+    // Barra oculta (caja vacía) o a la izquierda (escritorio, arranca arriba): no cuenta.
+    expect(zonaVisible(640, margen, null, { top: 0, bottom: 0 }).abajo).toBe(632);
+    expect(zonaVisible(768, margen, null, { top: 0, bottom: 768 }).abajo).toBe(760);
+  });
+
+  it("TST-F3-007 si la página cambia de alto (termina de cargar el dibujo) y el bloque quedó tapado, vuelve arriba; si la persona subió a leer, no; al cortar se deja de observar", () => {
+    const { reloj } = relojFalso();
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    const avisos: Array<() => void> = [];
+    const observados: Element[] = [];
+    const desconectar = vi.fn();
+    class ObservadorFalso {
+      constructor(cb: () => void) {
+        avisos.push(cb);
+      }
+      observe(el: Element) {
+        observados.push(el);
+      }
+      unobserve() {}
+      disconnect = desconectar;
+    }
+    vi.stubGlobal("ResizeObserver", ObservadorFalso);
+    const cuadro = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      cb(0);
+      return 1;
+    });
+    try {
+      render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={0}
+          alMedir={vi.fn()}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={reloj}
+        />,
+      );
+      expect(avisos).toHaveLength(0);
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      const bloque = screen.getByRole("timer").parentElement as HTMLElement;
+      expect(avisos).toHaveLength(1);
+      expect(observados).toEqual([document.body, bloque]);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      const ubicar = (top: number) =>
+        vi
+          .spyOn(bloque, "getBoundingClientRect")
+          .mockReturnValue(DOMRect.fromRect({ x: 0, y: top, width: 300, height: 120 }));
+      const avisar = () => act(() => avisos[0]?.());
+      // El scroll que deja la pantalla al llevar el bloque arriba llega un cuadro después, con el dibujo ya cargado y el
+      // bloque corrido: no cuenta como que la persona subió a leer.
+      ubicar(412);
+      act(() => void window.dispatchEvent(new Event("scroll")));
+      ubicar(700);
+      avisar();
+      expect(scroll).toHaveBeenCalledTimes(2);
+      expect(scroll.mock.contexts[1]).toBe(bloque);
+      expect(scroll.mock.calls[1]?.[0]).toMatchObject({ block: "start", behavior: "instant" });
+      expect(document.activeElement).toBe(bloque);
+      // Sigue a la vista: un cambio de alto no lo mueve.
+      ubicar(100);
+      avisar();
+      expect(scroll).toHaveBeenCalledTimes(2);
+      // La persona subió a leer: un cambio de alto no la devuelve al bloque.
+      ubicar(900);
+      scrollearA(30);
+      avisar();
+      expect(scroll).toHaveBeenCalledTimes(2);
+      // Al cortar, se deja de observar.
+      fireEvent.click(screen.getByRole("button", { name: "Paré" }));
+      expect(desconectar).toHaveBeenCalledTimes(1);
+    } finally {
+      cuadro.mockRestore();
+      vi.unstubAllGlobals();
+      Element.prototype.scrollIntoView = original;
+      scrollearA(0, false);
     }
   });
 
