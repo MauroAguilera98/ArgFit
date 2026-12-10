@@ -31,7 +31,7 @@ version: 0.1.142
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.11.0 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.2.1 | aprobado |
-| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.55.0 | aprobado |
+| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.56.0 | aprobado |
 | `specs/tareas/00-lotes.md` | 4 Tareas | 0.120.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.8.2 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.9.0 | aprobado |
@@ -45,7 +45,7 @@ version: 0.1.142
 | `specs/tareas/F11-logros-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
 | `specs/tareas/F12-suscripcion-tareas.md` | 4 Tareas (post-MVP) | 0.2.1 | aprobado |
 | `specs/tareas/F9-prueba-tareas.md` | 4 Tareas (grupo de prueba) | 0.6.0 | aprobado |
-| `specs/tareas/D4-diseno-tareas.md` | 4 Tareas (diseño e ilustraciones) | 0.46.0 | para revisar |
+| `specs/tareas/D4-diseno-tareas.md` | 4 Tareas (diseño e ilustraciones) | 0.47.0 | para revisar |
 | `specs/tareas/` | 4 Tareas | — | sin empezar |
 | `specs/trazabilidad.md` | generado (`npm run specs:matriz`) | — | — |
 | `specs/historial.md` | changelog y revisiones | 0.1.1 | vigente |
