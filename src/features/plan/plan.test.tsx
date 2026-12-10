@@ -1209,6 +1209,19 @@ describe("tarjeta 'Movilidad de hoy' con 'Empezar movilidad' (REQ-F4-11, DES-D4-
     expect(screen.queryByRole("link", { name: "Empezar movilidad" })).toBeNull();
   });
 
+  it("TST-F4-145 con una sesión de fuerza en curso de otro día tampoco hay botón de movilidad y la tarjeta dice qué hacer", () => {
+    verPlan(conMovilidad([5], [3], { fuerzaEnCurso: true }));
+    expect(within(tarjeta()).queryByRole("link")).toBeNull();
+    expect(tarjeta()).toHaveTextContent("Terminá o retomá tu sesión de fuerza para empezar la movilidad.");
+  });
+
+  it("TST-F4-145 con la movilidad de hoy hecha y otra movilidad en curso, gana 'Retomar la movilidad'", () => {
+    verPlan(conMovilidad([5], [3], { diasMovilidadHechos: ["2026-12-02"], movilidadEnCurso: true }));
+    const enlace = within(tarjeta()).getByRole("link", { name: "Retomar la movilidad" });
+    expect(enlace).toHaveAttribute("href", "/sesion/movilidad");
+    expect(within(tarjeta()).queryByText("Ya hiciste la movilidad de hoy.")).toBeNull();
+  });
+
   it("TST-F4-145 con la sesión de fuerza en curso no hay botón de movilidad y la tarjeta dice qué hacer", () => {
     verPlan(conMovilidad([3], [3], { sesionDeHoy: "en curso" }));
     expect(within(tarjeta()).queryByRole("link")).toBeNull();

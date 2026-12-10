@@ -1014,6 +1014,16 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
         expect(screen.queryByText(/^Ver (todos )?los ejercicios/)).toBeNull();
         fireEvent.click(within(cal).getByRole("button", { name: "Saltear el calentamiento" }));
         expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
+        // Ni en los estiramientos ni en el refuerzo de postura hay "Ver todos los ejercicios" ni lista plegada.
+        fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con los estiramientos" }));
+        const estiramientos = screen.getByRole("region", { name: "Estiramientos" });
+        expect(screen.queryByText(/^Ver (todos )?los ejercicios/)).toBeNull();
+        expect(within(estiramientos).queryByText(/ejercicios/i, { selector: "summary" })).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Saltear los estiramientos" }));
+        const refuerzo = screen.getByRole("region", { name: "Refuerzo de postura" });
+        expect(screen.queryByText(/^Ver (todos )?los ejercicios/)).toBeNull();
+        expect(within(refuerzo).queryByText(/ejercicios/i, { selector: "summary" })).toBeNull();
       });
 
       it("TST-F5-079 sin calentamiento se ve directo la fuerza, sin indicador si hay una sola etapa", async () => {

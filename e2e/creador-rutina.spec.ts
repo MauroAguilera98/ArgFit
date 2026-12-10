@@ -78,6 +78,15 @@ test("TST-F4-056 TST-F4-060 TST-F4-062 crear una rutina desde una división, añ
   const anchoVentana = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(anchoVentana[0]).toBeLessThanOrEqual(anchoVentana[1] ?? 0);
 
+  // Recargar con la ventana abierta no la vuelve a mostrar (DES-D4-46, TST-F4-147): queda la lista.
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 2, name: "Mi empuje" })).toBeVisible();
+  await expect(ventana).toBeHidden();
+  // Se edita la rutina desde la tarjeta y se guarda de nuevo para llegar a "Seguir editando".
+  await page.getByRole("link", { name: "Editar Mi empuje" }).click();
+  await page.getByRole("button", { name: "Guardar rutina" }).click();
+  await expect(ventana).toBeVisible();
+
   // "Seguir editando" abre el editor de esa rutina con lo guardado.
   await ventana.getByRole("button", { name: "Seguir editando" }).click();
   await expect(page.getByRole("heading", { name: "Editar rutina" })).toBeVisible();
@@ -467,7 +476,7 @@ async function crearRutinas(page: Pagina, nombres: string[]) {
     await page.getByRole("button", { name: "Guardar rutina" }).click();
     await expect(page.getByRole("heading", { name: "Rutina guardada" })).toBeVisible();
   }
-  // La ventana de la última queda abierta sobre Mis rutinas: se acepta (ir a la misma ruta no borra su estado).
+  // La ventana de la última queda abierta sobre Mis rutinas: se acepta (la última queda como aviso local de la pantalla).
   await aceptarGuardada(page);
   await expect(page.getByRole("heading", { name: "Mis rutinas" })).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveCount(nombres.length);

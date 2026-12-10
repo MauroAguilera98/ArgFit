@@ -2314,6 +2314,31 @@ describe("valor inicial de la pregunta del refuerzo desde la ruta (REQ-F4-36, DE
     }
   });
 
+  it("TST-F4-147 con la ventana abierta, el estado del historial ya no trae la rutina guardada y al recargar no reaparece", async () => {
+    const base = await abrirDos();
+    try {
+      await guardarYVerVentana();
+      // Leído el aviso, el estado del historial se limpia aunque la ventana siga abierta.
+      await waitFor(() => expect(window.history.state).toBeNull());
+      // La ventana sigue abierta: el aviso quedó en el estado local.
+      expect(screen.getByRole("dialog", { name: "Rutina guardada" })).toBeInTheDocument();
+      // Recargar: se vuelve a montar sin cerrar la ventana.
+      cleanup();
+      render(
+        <Router>
+          <Route path="/plan/rutinas">
+            <MisRutinasRuta base={base} />
+          </Route>
+        </Router>,
+      );
+      expect(await screen.findByRole("heading", { level: 2, name: "Otra" })).toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "Rutina guardada" })).toBeNull();
+    } finally {
+      cleanup();
+      await cerrarBaseDePrueba(base);
+    }
+  });
+
   it("TST-F4-147 si guardar falla, el error queda en el creador y no se va a Mis rutinas", async () => {
     const base = await abrirDos();
     try {

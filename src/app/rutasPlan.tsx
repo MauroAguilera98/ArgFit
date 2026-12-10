@@ -4,7 +4,7 @@
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useHistoryState } from "wouter/use-browser-location";
 import { type IdTipo, TIPOS, tipoPorId } from "../catalogo/plantillas";
@@ -237,6 +237,8 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
     // DES-D4-45: una movilidad empezada y sin terminar (la tarjeta "Movilidad de hoy" ofrece retomarla).
     movilidadEnCurso:
       hechos == null ? false : hechos.sesiones.some((x) => x.tipo === "movilidad" && x.estado === "en curso"),
+    // DES-D4-45: una sesión de fuerza en curso de cualquier día (`/sesion/movilidad` lleva a ella, no a la movilidad).
+    fuerzaEnCurso: hechos == null ? false : hechos.sesiones.some((x) => x.tipo === "fuerza" && x.estado === "en curso"),
     // REQ-F1-19: "Tu horario" en la tarjeta de hoy, solo si hay uno guardado.
     horario: perfil.horaEntrenamiento,
     // REQ-F6-17: la sesión de hoy con la mitad de las series si la semana es de descarga.
@@ -285,10 +287,15 @@ export function MisRutinasRuta({ base }: { base: Base }) {
   // La confirmación de una rutina recién importada llega en el estado del historial, no en la URL (REQ-F4-31).
   const estadoHistorial = useHistoryState<{ importada?: unknown; guardada?: unknown } | null>();
   const importada = typeof estadoHistorial?.importada === "string" ? estadoHistorial.importada : null;
-  // La confirmación de una rutina recién guardada en el creador viaja igual: sin estado, al recargar o volver no reaparece
-  // (DES-D4-46).
-  const guardada = rutinaGuardada(estadoHistorial?.guardada);
+  // La confirmación de una rutina recién guardada en el creador viaja igual, pero se lee una sola vez a estado local y el
+  // del historial se limpia enseguida: al recargar o volver con la ventana abierta no reaparece (DES-D4-46).
+  const [guardada, setGuardada] = useState(() => rutinaGuardada(estadoHistorial?.guardada));
   const [, navegar] = useLocation();
+  const hayGuardadaEnHistorial = rutinaGuardada(estadoHistorial?.guardada) !== null;
+  useEffect(() => {
+    // `replace` a la misma ruta sin estado: la ruta no se desmonta y el aviso local sigue (idempotente con StrictMode).
+    if (hayGuardadaEnHistorial) navegar("/plan/rutinas", { replace: true });
+  }, [hayGuardadaEnHistorial, navegar]);
   // Un id por rutina que se está por empezar: un doble toque o un reintento escribe la misma fila (idempotente).
   const idsEmpezar = useRef(new Map<string, { p: string; v: string }>());
   const idsDuplicar = useRef(new Map<string, { r: string; v: string }>());
@@ -299,11 +306,11 @@ export function MisRutinasRuta({ base }: { base: Base }) {
       bloqueados={bloqueados}
       propios={propios}
       guardada={guardada}
-      // Cerrar la ventana limpia el estado del historial: `replace` a la misma ruta, sin estado.
-      alAceptarGuardada={() => navegar("/plan/rutinas", { replace: true })}
-      // Lo mismo antes de ir al editor, para que "atrás" no devuelva la ventana; el editor es el mismo que el de "Editar".
+      // Cerrar la ventana: el aviso local se borra (el estado del historial ya se limpió al leerlo).
+      alAceptarGuardada={() => setGuardada(null)}
+      // Lo mismo antes de ir al editor; el editor es el mismo que el de "Editar".
       alSeguirEditando={(rutinaId) => {
-        navegar("/plan/rutinas", { replace: true });
+        setGuardada(null);
         // Misma ruta que "Editar" de la tarjeta (`rutaEditar`, en MisRutinas, que se baja aparte: no se importa acá).
         navegar(`/plan/rutina?id=${encodeURIComponent(rutinaId)}`);
       }}

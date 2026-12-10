@@ -83,6 +83,8 @@ export type DatosPlan = {
   diasMovilidadHechos?: readonly DiaLogico[];
   /** DES-D4-45: hay una sesión de movilidad o postura empezada y sin terminar. */
   movilidadEnCurso?: boolean;
+  /** DES-D4-45: hay una sesión de fuerza en curso de cualquier día (la movilidad no se puede empezar hasta cerrarla). */
+  fuerzaEnCurso?: boolean;
   /** REQ-F1-19 (D115): el horario de entrenamiento, `"HH:MM"`; vacío o ausente, sin horario. */
   horario?: string;
   /** REQ-F6-17: la semana actual es de descarga; la sesión de hoy muestra la mitad de las series. */
@@ -357,6 +359,7 @@ function MovilidadDeHoy({ datos }: Pick<Props, "datos">) {
     sesionDeHoy: estadoHoy = null,
     diasMovilidadHechos = [],
     movilidadEnCurso = false,
+    fuerzaEnCurso = false,
   } = datos;
   const hoy = diaLogico(ahora);
   const esDeMovilidad =
@@ -374,7 +377,7 @@ function MovilidadDeHoy({ datos }: Pick<Props, "datos">) {
     <section aria-labelledby="titulo-movilidad-hoy" className="tarjeta sesion-hoy">
       <h2 id="titulo-movilidad-hoy">Movilidad de hoy</h2>
       <p className="texto-suave">Unos {minutosDe(sesion.duracionSeg)} min</p>
-      {estadoHoy === "en curso" ? (
+      {estadoHoy === "en curso" || fuerzaEnCurso ? (
         <p>Terminá o retomá tu sesión de fuerza para empezar la movilidad.</p>
       ) : movilidadEnCurso ? (
         <Link href="/sesion/movilidad" className="boton-enlace boton-movilidad">
