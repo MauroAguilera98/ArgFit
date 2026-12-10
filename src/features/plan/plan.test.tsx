@@ -1,4 +1,4 @@
-// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F4-04 · TST-F4-132 · TST-F4-009 · TASK-F4-29
+// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F4-04 · TST-F4-132 · TST-F4-009 · TASK-F4-29 · TASK-D4-60
 // REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50 · TASK-D4-51 · TASK-D4-53
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
@@ -967,6 +967,44 @@ describe("exportar una rutina desde Mis rutinas (REQ-F4-30, DES-F4-11)", () => {
     fireEvent.click(boton);
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/Compartiste Torso y pierna/));
     expect(compartir.mock.calls[1]?.[0]).toMatch(/^ArgFit · rutina v1/);
+  });
+
+  it("TST-F4-102 la ventana lleva 'Cerrar' secundario y el principal a su derecha: 'Compartir', o 'Copiar' si es lo único", () => {
+    // TASK-D4-60 (DES-D4-43): mismo modelo que "Todavía no", con las acciones a la derecha.
+    const nombres = (ventana: HTMLElement) =>
+      within(ventana)
+        .getAllByRole("button")
+        .map((b) => b.textContent);
+    const principal = (ventana: HTMLElement) =>
+      within(ventana)
+        .getAllByRole("button")
+        .filter((b) => b.classList.contains("primario"))
+        .map((b) => b.textContent);
+    // Con los dos: Cerrar, Copiar (secundario) y Compartir (principal).
+    montarLista({ compartir: vi.fn(async () => undefined), copiar: vi.fn(async () => undefined) });
+    exportar();
+    let ventana = screen.getByRole("dialog", { name: "Exportar Torso y pierna" });
+    expect(nombres(ventana)).toEqual(["Cerrar", "Copiar", "Compartir"]);
+    expect(principal(ventana)).toEqual(["Compartir"]);
+    expect(within(ventana).getByRole("button", { name: "Cerrar" }).parentElement).toHaveClass(
+      "ventana-acciones-derecha",
+    );
+    cleanup();
+    // Solo copiar: Copiar pasa a ser el principal.
+    montarLista({ compartir: null, copiar: vi.fn(async () => undefined) });
+    exportar();
+    ventana = screen.getByRole("dialog", { name: "Exportar Torso y pierna" });
+    expect(nombres(ventana)).toEqual(["Cerrar", "Copiar"]);
+    expect(principal(ventana)).toEqual(["Copiar"]);
+    cleanup();
+    // Sin copiar ni compartir: solo Cerrar, también a la derecha.
+    montarLista({ compartir: null, copiar: null });
+    exportar();
+    ventana = screen.getByRole("dialog", { name: "Exportar Torso y pierna" });
+    expect(nombres(ventana)).toEqual(["Cerrar"]);
+    expect(within(ventana).getByRole("button", { name: "Cerrar" }).parentElement).toHaveClass(
+      "ventana-acciones-derecha",
+    );
   });
 
   it("TST-F4-103 sin copiar ni compartir muestra el texto seleccionado en un cuadro y no dice que lo copió", () => {

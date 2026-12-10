@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · TASK-D4-53 · DES-D4-36 · TASK-D4-54 · REQ-F1-13 · TST-F1-085 · DES-D4-37
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · TASK-D4-53 · DES-D4-36 · TASK-D4-54 · REQ-F1-13 · TST-F1-085 · DES-D4-37 · TASK-D4-60 · TASK-D4-60
 // @vitest-environment jsdom
 // Mis datos con tarjetas (DES-D4-17): confirmación "Datos exportados" con el nombre real del archivo, importación fallida
 // con "Elegir otro archivo" y "Cancelar", vista previa del archivo válido antes de confirmar (DES-D4-20), y que exportar,
@@ -524,6 +524,27 @@ describe("lecturas superpuestas e importación en curso (REQ-F9-02, DES-D4-20)",
     expect(vista).toHaveTextContent("b-lento.json");
     expect(vista).toHaveTextContent("5 rutinas");
     expect(s.importar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-003 el selector se dibuja como el botón 'Elegir archivo' y el input sigue enfocable con su nombre accesible", () => {
+    // TASK-D4-60 (DES-D4-43): sin el "Choose File / No file chosen" del navegador; el input queda oculto a la vista, no al teclado.
+    montar(servicios());
+    const entrada = entradaArchivo();
+    const boton = screen.getByText("Elegir archivo");
+    expect(boton).toBeVisible();
+    expect(entrada).toHaveAccessibleName(/Importar un archivo de ArgFit/);
+    expect(entrada).toHaveClass("solo-lector");
+    expect(entrada).not.toHaveAttribute("hidden");
+    expect(entrada).not.toHaveAttribute("tabindex", "-1");
+    expect(entrada.closest("label")).toContainElement(boton);
+    expect(boton.previousElementSibling).toBe(entrada);
+    // El botón dibujado es el secundario de la app (44 px, variables del tema, sin colores fijos) y muestra el foco y lo apagado.
+    const regla = css.match(/\.mis-datos-selector-boton\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(regla).toMatch(/min-height:\s*44px/);
+    expect(regla).toMatch(/var\(--borde\)/);
+    expect(regla).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(/i);
+    expect(css).toMatch(/input:focus-visible \+ \.mis-datos-selector-boton\s*\{[^}]*outline:/);
+    expect(css).toMatch(/input:disabled \+ \.mis-datos-selector-boton\s*\{[^}]*opacity:/);
   });
 
   it("TST-F9-003 con la importación en curso 'Cancelar' y el selector quedan deshabilitados y no cambian nada", async () => {

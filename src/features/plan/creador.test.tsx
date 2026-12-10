@@ -1,4 +1,4 @@
-// REQ-F4-22 · TST-F4-061 · TST-F4-141 · TASK-F4-31
+// REQ-F4-22 · TST-F4-061 · TST-F4-141 · TASK-F4-31 · TASK-D4-60
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
@@ -551,6 +551,47 @@ describe("resumen fijo y guardar (REQ-F4-23)", () => {
     fireEvent.keyDown(ultimo, { key: "Tab" });
     expect(ventana.contains(document.activeElement)).toBe(true);
     expect(within(ventana).getByRole("link", { name: "Ir a mi plan" })).toBeInTheDocument();
+  });
+
+  it("TST-F4-084 la confirmación lleva sus botones a la derecha: 'Volver a Mis rutinas' secundario y 'Ir a mi plan' principal", async () => {
+    // TASK-D4-60 (DES-D4-43): mismo modelo que la ventana "Todavía no", mismos destinos.
+    montar({ inicial: quince(), alGuardar: vi.fn().mockResolvedValue(undefined) });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    const ventana = await screen.findByRole("dialog", { name: "Rutina guardada" });
+    const volver = within(ventana).getByRole("link", { name: "Volver a Mis rutinas" });
+    const plan = within(ventana).getByRole("link", { name: "Ir a mi plan" });
+    expect(volver.parentElement).toHaveClass("ventana-acciones-derecha");
+    expect(plan.parentElement).toBe(volver.parentElement);
+    expect(volver).not.toHaveClass("primario");
+    expect(plan).toHaveClass("primario");
+    expect(volver.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(volver).toHaveAttribute("href", "/plan/rutinas");
+    expect(plan).toHaveAttribute("href", "/");
+  });
+
+  it("TST-F4-084 con 'Empezar esta rutina' ofrecida, ese es el principal y queda a la derecha en la misma fila", async () => {
+    montar({ inicial: quince(), activaAlGuardar: false, alEmpezar: vi.fn().mockResolvedValue(undefined) });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    const ventana = await screen.findByRole("dialog", { name: "Rutina guardada" });
+    const empezar = within(ventana).getByRole("button", { name: "Empezar esta rutina" });
+    const volver = within(ventana).getByRole("link", { name: "Volver a Mis rutinas" });
+    const plan = within(ventana).getByRole("link", { name: "Ir a mi plan" });
+    expect(empezar.parentElement).toBe(volver.parentElement);
+    expect(empezar.parentElement).toHaveClass("ventana-acciones-derecha");
+    expect(empezar).toHaveClass("primario");
+    expect(plan).not.toHaveClass("primario");
+    expect(volver.compareDocumentPosition(empezar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(plan.compareDocumentPosition(empezar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("TST-F4-084 el título de una ventana queda arriba, sin el hueco del margen del título ni el relleno de la pantalla", () => {
+    // TASK-D4-60: el título de la ventana arrancaba con el margen de los títulos (y el relleno del creador) sobre el relleno de la ventana.
+    expect(css).toMatch(/\.ventana\s*>\s*:first-child[^{]*\{[^}]*margin-top:\s*0/);
+    expect(css).toMatch(/\.ventana\s+\.creador-confirmacion\s*\{[^}]*padding:\s*0/);
+  });
+
+  it("TST-F4-084 los accesos de texto largo parten en dos líneas con el texto centrado", () => {
+    expect(css).toMatch(/\.boton-enlace\s*\{[^}]*text-align:\s*center/);
   });
 
   it("TST-F4-063 sin nombre y con un día vacío marca el error junto al nombre y junto al día, lleva el foco al nombre y no guarda", async () => {

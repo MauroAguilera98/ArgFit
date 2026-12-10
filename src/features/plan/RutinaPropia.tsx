@@ -1,4 +1,4 @@
-// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
+// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TASK-D4-60
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · TASK-D1-05 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o personalizada, días con nombre y grupos musculares,
@@ -431,20 +431,25 @@ export function RutinaPropia({
               <strong>{falloEmpezar}</strong>
             </p>
           )}
-          {!activa && alEmpezar !== undefined && (
-            <p>
-              <button type="button" className="primario" disabled={guardando} onClick={() => void empezar()}>
-                Empezar esta rutina
-              </button>
-            </p>
-          )}
-          <p className="creador-confirmacion-acciones">
-            <Link href="/" className="boton-enlace primario">
-              Ir a mi plan
-            </Link>
+          {/* DES-D4-43: las acciones van en una fila a la derecha, como en "Todavía no": el principal queda en el extremo. */}
+          <p className="creador-confirmacion-acciones ventana-acciones-derecha">
             <Link href="/plan/rutinas" className="boton-enlace">
               Volver a Mis rutinas
             </Link>
+            {!activa && alEmpezar !== undefined ? (
+              <>
+                <Link href="/" className="boton-enlace">
+                  Ir a mi plan
+                </Link>
+                <button type="button" className="primario" disabled={guardando} onClick={() => void empezar()}>
+                  Empezar esta rutina
+                </button>
+              </>
+            ) : (
+              <Link href="/" className="boton-enlace primario">
+                Ir a mi plan
+              </Link>
+            )}
           </p>
         </div>
       </Ventana>
