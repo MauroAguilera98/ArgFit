@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64
+// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64 · TASK-D4-74
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -13,6 +13,7 @@ import {
   marcasPedibles,
   unRMEstimado,
 } from "../../data/tests";
+import css from "../../ui/tema.css?raw";
 import {
   AYUDA_LASTRE,
   AYUDA_POR_MANCUERNA,
@@ -26,6 +27,14 @@ import {
 import { AVISO_FLEXIONES, RECORDATORIO_LUMBAR, Resistencia } from "./Resistencia";
 
 afterEach(cleanup);
+
+/** El cuerpo de la primera regla de tema.css cuyo selector es exactamente `selector`. */
+const reglaCss = (selector: string): string => {
+  const escapado = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = css.match(new RegExp(`(?:^|\\n)${escapado}\\s*\\{([^}]*)\\}`));
+  if (!m?.[1]) throw new Error(`Sin la regla ${selector}`);
+  return m[1];
+};
 
 /** El texto de "Cuándo parar" del catálogo (no copiado). */
 const cuandoParar = (id: string): string => {
@@ -224,11 +233,106 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
     const pare = screen.getByRole("button", { name: "Paré" });
-    expect(pare.style.height).toBe("50vh");
-    expect(pare.style.position).toBe("fixed");
-    expect(pare.style.bottom).toBe("0px");
+    // TASK-D4-74 · DES-D4-50: el botón grande de abajo, con su regla en tema.css; termina arriba de la barra de pestañas
+    // y del borde seguro, y su borde de arriba queda en la mitad de la pantalla.
+    expect(pare).toHaveClass("plancha-pare");
+    const regla = reglaCss(".plancha-pare");
+    expect(regla).toMatch(/position:\s*fixed/);
+    expect(regla).toMatch(/bottom:\s*calc\(var\(--alto-nav\)\s*\+\s*env\(safe-area-inset-bottom/);
+    expect(regla).toMatch(/height:\s*calc\(50vh\s*-\s*var\(--alto-nav\)\s*-\s*env\(safe-area-inset-bottom/);
     for (const b of screen.getAllByRole("button"))
       expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+  });
+
+  it("TST-F3-007 con la plancha en curso, el contenido deja el margen justo para que 'Paré' no tape el tiempo ni 'Me duele la zona lumbar'", () => {
+    const { reloj } = relojFalso();
+    const { container } = render(
+      <Resistencia
+        zonasSensibles={[]}
+        flexionesGuardadas={0}
+        alMedir={vi.fn()}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    expect(container.querySelector(".plancha-espacio")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+    const main = container.querySelector("main");
+    expect(main?.style.paddingBottom).toBe("16px");
+    // El hueco va al final del contenido, después del tiempo y de "Me duele la zona lumbar".
+    const espacio = container.querySelector(".plancha-espacio");
+    expect(espacio).not.toBeNull();
+    expect(espacio).toHaveAttribute("aria-hidden", "true");
+    expect(main?.lastElementChild).toBe(espacio);
+    antesQue(screen.getByRole("timer"), espacio as HTMLElement);
+    antesQue(screen.getByRole("button", { name: "Me duele la zona lumbar" }), espacio as HTMLElement);
+    // Hueco + relleno de la pantalla + relleno del cuerpo (barra y borde seguro) = la mitad de la pantalla + 16 px.
+    expect(reglaCss(".plancha-espacio")).toMatch(
+      /height:\s*calc\(50vh\s*-\s*var\(--alto-nav\)\s*-\s*env\(safe-area-inset-bottom, 0px\)\)/,
+    );
+    expect(css).toMatch(/body\s*\{[^}]*padding-bottom:\s*calc\(var\(--alto-nav\)\s*\+\s*env\(safe-area-inset-bottom/);
+  });
+
+  it("TST-F3-007 el cronómetro de la plancha usa numerales tabulares desde su clase, sin tamaño en línea", () => {
+    const { reloj } = relojFalso();
+    render(
+      <Resistencia
+        zonasSensibles={[]}
+        flexionesGuardadas={0}
+        alMedir={vi.fn()}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    const tiempo = screen.getByRole("timer");
+    expect(tiempo).toHaveClass("plancha-tiempo");
+    expect(tiempo.getAttribute("style")).toBeNull();
+    expect(reglaCss(".plancha-tiempo")).toMatch(/font-variant-numeric:\s*tabular-nums/);
+    expect(reglaCss(".descanso-tiempo output")).toMatch(/font-variant-numeric:\s*tabular-nums/);
+  });
+
+  it("TST-F3-009 antes de empezar, 'Empezar', el campo de segundos y 'Confirmar plancha' van en filas de botones, y el error queda atado al campo", async () => {
+    const { reloj } = relojFalso();
+    render(
+      <Resistencia
+        zonasSensibles={[]}
+        flexionesGuardadas={0}
+        alMedir={vi.fn()}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    const empezar = screen.getByRole("button", { name: "Empezar" });
+    const confirmar = screen.getByRole("button", { name: "Confirmar plancha" });
+    expect(empezar.closest(".fila-botones")).not.toBeNull();
+    expect(confirmar.closest(".fila-botones")).not.toBeNull();
+    const campo = screen.getByLabelText("Segundos de plancha");
+    expect(campo).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(campo, { target: { value: "700" } });
+    fireEvent.click(confirmar);
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent(MENSAJE_RANGO_PLANCHA);
+    expect(campo).toHaveAttribute("aria-invalid", "true");
+    expect(campo.getAttribute("aria-describedby")).toBe(alerta.id);
+    fireEvent.change(campo, { target: { value: "60" } });
+    fireEvent.click(confirmar);
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(campo).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("TST-F3-009 en las flexiones, el error de rango queda atado al campo de la cantidad", async () => {
+    render(<Resistencia zonasSensibles={[]} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    const campo = screen.getByLabelText("Cantidad de flexiones");
+    expect(campo).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(campo, { target: { value: "150" } });
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent(MENSAJE_RANGO_FLEXIONES);
+    expect(campo).toHaveAttribute("aria-invalid", "true");
+    expect(campo.getAttribute("aria-describedby")).toBe(alerta.id);
   });
 
   it("TST-F3-009 la plancha para sola al llegar a 600 s y guarda 600", async () => {
@@ -492,6 +596,51 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     expect(alGuardar).not.toHaveBeenCalled();
     expect(unRMEstimado(8000, 12)).toBeNull();
     expect(unRMEstimado(8000, 0)).toBeNull();
+  });
+
+  it("TST-F3-011 TST-F3-032 cada error queda atado a su campo (repeticiones, peso corporal o lastre) y se va al corregirlo", async () => {
+    render(
+      <MarcasFuerza
+        pedibles={[
+          { clave: "sentadilla", ejercicioId: "EJ-001" },
+          { clave: "dominada", ejercicioId: "EJ-044" },
+        ]}
+        unidades="kg"
+        alGuardar={vi.fn()}
+        alPosponer={vi.fn()}
+      />,
+    );
+    const guardar = () => fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    const peso = screen.getByLabelText("Peso corporal");
+    const reps = screen.getByLabelText(/^Repeticiones de Sentadilla/);
+    const lastre = screen.getByLabelText("Lastre de Dominadas");
+    const atado = (campo: HTMLElement, alerta: HTMLElement) => {
+      expect(campo).toHaveAttribute("aria-invalid", "true");
+      expect((campo.getAttribute("aria-describedby") ?? "").split(" ")).toContain(alerta.id);
+      for (const otro of [peso, reps, lastre].filter((c) => c !== campo))
+        expect(otro).not.toHaveAttribute("aria-invalid");
+    };
+    for (const c of [peso, reps, lastre]) expect(c).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(peso, { target: { value: "75" } });
+    fireEvent.change(screen.getByLabelText(/^Carga de Sentadilla/), { target: { value: "80" } });
+    fireEvent.change(reps, { target: { value: "12" } });
+    guardar();
+    const alertaReps = await screen.findByRole("alert");
+    expect(alertaReps).toHaveTextContent(MENSAJE_REPS_MARCA);
+    atado(reps, alertaReps);
+    fireEvent.change(reps, { target: { value: "8" } });
+    fireEvent.change(lastre, { target: { value: "cinco" } });
+    fireEvent.change(screen.getByLabelText("Repeticiones de Dominadas"), { target: { value: "10" } });
+    guardar();
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_LASTRE));
+    atado(lastre, screen.getByRole("alert"));
+    // La ayuda del lastre sigue asociada al campo junto con el error.
+    expect(lastre).toHaveAccessibleDescription(new RegExp(AYUDA_LASTRE.replace(/\./g, "\\.")));
+    fireEvent.change(lastre, { target: { value: "5" } });
+    fireEvent.change(peso, { target: { value: "10" } });
+    guardar();
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("El peso corporal va de"));
+    atado(peso, screen.getByRole("alert"));
   });
 
   it("TST-F3-012 con zona lumbar no se pide sentadilla trasera ni peso muerto convencional y se ofrecen prensa e hip thrust", () => {

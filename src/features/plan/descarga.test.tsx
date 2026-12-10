@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · TASK-D4-62 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · TASK-D4-62 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48 · TASK-D4-74
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -110,7 +110,12 @@ describe("empezar la descarga con una sesión de fuerza en la semana (REQ-F6-17,
     const aviso = screen.getByRole("alertdialog");
     expect(aviso).toHaveAccessibleName(TEXTO_CONFIRMAR_EMPEZAR);
     expect(aviso).toHaveTextContent(/esta semana ya no se va a poder cancelar/);
-    expect(within(aviso).getByRole("button", { name: "Empezar igual" })).toHaveFocus();
+    // TASK-D4-74 · DES-D4-50 (AF-06): la salida sin empezar va primero y recibe el foco; los dos en una fila de botones.
+    const botones = within(aviso).getAllByRole("button");
+    expect(botones.map((b) => b.textContent)).toEqual(["No, seguir sin descarga", "Empezar igual"]);
+    expect(within(aviso).getByRole("button", { name: "No, seguir sin descarga" })).toHaveFocus();
+    expect(botones[0]?.parentElement).toHaveClass("fila-botones");
+    expect(botones[1]?.parentElement).toBe(botones[0]?.parentElement);
     expect(alEmpezar).not.toHaveBeenCalled();
     // "No" cierra el aviso sin empezar y el foco vuelve al botón.
     fireEvent.click(within(aviso).getByRole("button", { name: "No, seguir sin descarga" }));

@@ -1,7 +1,8 @@
-// REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-040 · TASK-F3-08 · TASK-D4-61
+// REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-040 · TASK-F3-08 · TASK-D4-61 · TASK-D4-74
 // Prueba de resistencia (DES-F3-02): flexiones con aviso de zona (hombro, codo o muñeca, D113) y plancha con cronómetro en
-// pantalla, botón "Paré" en la mitad inferior y corte por dolor lumbar. El cronómetro usa `performance.now()` (no el reloj
-// de pared): el inicio queda guardado, así el tiempo corrido cuenta aunque la app pase a segundo plano.
+// pantalla, botón "Paré" en la mitad inferior (arriba de la barra de pestañas, DES-D4-50) y corte por dolor lumbar. El
+// cronómetro usa `performance.now()` (no el reloj de pared): el inicio queda guardado, así el tiempo corrido cuenta aunque
+// la app pase a segundo plano.
 import { useEffect, useRef, useState } from "react";
 import { MAX_FLEXIONES, MAX_PLANCHA, MENSAJE_RANGO_FLEXIONES, MENSAJE_RANGO_PLANCHA } from "../../data/tests";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
@@ -27,6 +28,9 @@ type Props = {
 
 type Fase = "flexiones" | "plancha" | "listo";
 
+/** El error a la vista (uno solo por vez), para atarlo a su campo con `aria-describedby`. */
+const ID_ERROR = "resistencia-error";
+
 export function Resistencia({
   zonasSensibles,
   flexionesGuardadas = null,
@@ -49,6 +53,9 @@ export function Resistencia({
   const inicio = useRef(0);
   const guardando = useRef(false);
 
+  // PV-18 (DES-D4-50): el error de rango queda atado a su campo; el de guardar no es de ningún campo.
+  const errorFlexiones = error === MENSAJE_RANGO_FLEXIONES;
+  const errorManual = error === MENSAJE_RANGO_PLANCHA;
   const segundosCorridos = () => Math.min(MAX_PLANCHA, Math.floor((ahora() - inicio.current) / 1000));
 
   async function guardar(clave: "flexiones" | "plancha", valor: number, salteada = false): Promise<boolean> {
@@ -154,6 +161,8 @@ export function Resistencia({
           </button>
           <input
             aria-label="Cantidad de flexiones"
+            aria-invalid={errorFlexiones || undefined}
+            aria-describedby={errorFlexiones ? ID_ERROR : undefined}
             inputMode="numeric"
             style={{ ...campo, width: 90, textAlign: "center" }}
             value={Number.isNaN(flexiones) ? "" : flexiones}
@@ -169,7 +178,7 @@ export function Resistencia({
           </button>
         </div>
         {error !== null && (
-          <p role="alert">
+          <p role="alert" id={ID_ERROR}>
             <strong>{error}</strong>
           </p>
         )}
@@ -186,42 +195,46 @@ export function Resistencia({
   }
 
   return (
-    <main style={{ ...pantalla, paddingBottom: corriendo ? "52vh" : 16 }}>
+    <main style={pantalla}>
       <h1>Plancha</h1>
       <p>Sostené la plancha frontal con buena técnica. Si duele la zona lumbar, cortá.</p>
       <Referencia id="EJ-058" nombre="Plancha frontal" pararALaVista />
-      <p role="timer" aria-live="off" style={{ fontSize: 48, fontWeight: 700, margin: "8px 0" }}>
+      <p role="timer" aria-live="off" className="plancha-tiempo">
         {segundos} s
       </p>
       {!corriendo && (
         <>
-          <button
-            className="primario"
-            type="button"
-            style={boton}
-            onClick={() => {
-              inicio.current = ahora();
-              setSegundos(0);
-              setCorriendo(true);
-            }}
-          >
-            Empezar
-          </button>
-          <p>
-            <label>
-              O cargá los segundos a mano{" "}
-              <input
-                aria-label="Segundos de plancha"
-                inputMode="numeric"
-                style={{ ...campo, width: 110 }}
-                value={manual}
-                onChange={(ev) => setManual(ev.target.value)}
-              />
-            </label>{" "}
+          <div className="fila-botones">
+            <button
+              className="primario"
+              type="button"
+              style={boton}
+              onClick={() => {
+                inicio.current = ahora();
+                setSegundos(0);
+                setCorriendo(true);
+              }}
+            >
+              Empezar
+            </button>
+          </div>
+          <label className="plancha-manual">
+            O cargá los segundos a mano
+            <input
+              aria-label="Segundos de plancha"
+              aria-invalid={errorManual || undefined}
+              aria-describedby={errorManual ? ID_ERROR : undefined}
+              inputMode="numeric"
+              style={campo}
+              value={manual}
+              onChange={(ev) => setManual(ev.target.value)}
+            />
+          </label>
+          <div className="fila-botones">
             <button type="button" style={boton} onClick={() => void confirmarManual()}>
               Confirmar plancha
             </button>
-          </p>
+          </div>
         </>
       )}
       {corriendo && (
@@ -229,26 +242,19 @@ export function Resistencia({
           <button type="button" style={boton} onClick={() => void cerrarPlancha(segundosCorridos(), true)}>
             Me duele la zona lumbar
           </button>
+          {/* DES-D4-50: el botón grande de abajo termina arriba de la barra de pestañas y del borde seguro (tema.css). */}
           <button
             type="button"
+            className="plancha-pare"
             onClick={() => void cerrarPlancha(segundosCorridos(), false)}
-            style={{
-              ...boton,
-              position: "fixed",
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: "50vh",
-              fontSize: 32,
-              fontWeight: 700,
-            }}
+            style={{ minHeight: boton.minHeight, minWidth: boton.minWidth }}
           >
             Paré
           </button>
         </>
       )}
       {error !== null && (
-        <p role="alert">
+        <p role="alert" id={ID_ERROR}>
           <strong>{error}</strong>
         </p>
       )}
@@ -259,6 +265,9 @@ export function Resistencia({
           </button>
         </p>
       )}
+      {/* Con "Paré" a la vista, el final del contenido queda arriba de su borde: el tiempo y "Me duele la zona lumbar"
+          se pueden llevar a la vista sin que el botón los tape. */}
+      {corriendo && <div className="plancha-espacio" aria-hidden="true" />}
     </main>
   );
 }

@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · TASK-D4-53 · DES-D4-36 · TASK-D4-54 · REQ-F1-13 · TST-F1-085 · DES-D4-37 · TASK-D4-60 · TST-F9-007 · TASK-D4-62
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · TASK-D4-53 · DES-D4-36 · TASK-D4-54 · REQ-F1-13 · TST-F1-085 · DES-D4-37 · TASK-D4-60 · TST-F9-007 · TASK-D4-62 · TST-F1-041 · TASK-D4-74
 // @vitest-environment jsdom
 // Mis datos con tarjetas (DES-D4-17): confirmación "Datos exportados" con el nombre real del archivo, importación fallida
 // con "Elegir otro archivo" y "Cancelar", vista previa del archivo válido antes de confirmar (DES-D4-20), y que exportar,
@@ -123,6 +123,18 @@ describe("datos exportados (REQ-F9-01, DES-D4-17)", () => {
     expect(screen.queryByText("Datos exportados")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F9-002 el aviso de datos de salud pone 'Cancelar' primero y con el foco al abrir", () => {
+    const s = servicios();
+    montar(s);
+    fireEvent.click(boton("Exportar mis datos"));
+    const aviso = screen.getByRole("alertdialog", { name: "El archivo tiene datos de salud" });
+    const botones = within(aviso).getAllByRole("button");
+    expect(botones.map((b) => b.textContent)).toEqual(["Cancelar", "Exportar"]);
+    expect(botones[0]).toHaveFocus();
+    expect(botones[1]?.parentElement).toBe(botones[0]?.parentElement);
+    expect(s.exportar).not.toHaveBeenCalled();
   });
 
   it("TST-F9-002 cancelar el aviso de datos de salud no exporta ni muestra la confirmación", () => {
@@ -398,6 +410,14 @@ describe("vista previa de la importación (REQ-F9-02, DES-D4-20)", () => {
     const vista = await screen.findByRole("status");
     expect(vista).toHaveAttribute("tabindex", "-1");
     await vi.waitFor(() => expect(vista).toHaveFocus());
+    // DES-D4-20: la vista previa conserva el foco; en la confirmación, "Cancelar" va primero (DES-D4-50).
+    const dialogo = screen.getByRole("alertdialog");
+    expect(
+      within(dialogo)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Cancelar", "Reemplazar mis datos"]);
+    expect(vista).toHaveFocus();
   });
 
   it("TST-F9-027 'Reemplazar mis datos' importa la misma preparación cuyas cantidades se mostraron", async () => {
@@ -737,17 +757,69 @@ describe("borrar todo dentro de la tarjeta roja (REQ-F9-03, DES-D4-44, TASK-D4-6
     expect(fila2.map((b) => b.textContent)).toEqual(["Borrar todo", "Cancelar"]);
     expect(fila2[0]?.closest(".fila-botones")).toBe(fila2[1]?.closest(".fila-botones"));
     expect(boton("Borrar todo")).toHaveClass("peligro");
-    expect(boton("Borrar todo")).toBeDisabled();
+    // TASK-D4-74 · DES-D4-50 (PV-16): apagado a la vista con `aria-disabled` y el motivo al lado; el clic no borra.
+    const apagado = () => {
+      const b = boton("Borrar todo");
+      expect(b).toBeDisabled();
+      expect(b).toHaveAttribute("aria-disabled", "true");
+      expect(b).toHaveClass("boton-apagado");
+      const motivo = document.getElementById(b.getAttribute("aria-describedby") ?? "");
+      expect(motivo?.textContent?.trim().length).toBeGreaterThan(0);
+      fireEvent.click(b);
+      expect(s.borrar).not.toHaveBeenCalled();
+    };
+    apagado();
     fireEvent.change(campo, { target: { value: "borrar" } });
-    expect(boton("Borrar todo")).toBeDisabled();
-    fireEvent.click(boton("Borrar todo"));
+    apagado();
+    fireEvent.change(campo, { target: { value: "BORRA" } });
+    apagado();
     expect(s.borrar).not.toHaveBeenCalled();
     fireEvent.change(campo, { target: { value: "BORRAR" } });
+    expect(boton("Borrar todo")).not.toHaveAttribute("aria-disabled");
     expect(boton("Borrar todo")).toBeEnabled();
     await act(async () => {
       fireEvent.click(boton("Borrar todo"));
     });
     expect(s.borrar).toHaveBeenCalledTimes(1);
+    expect(alTerminar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F1-041 TST-F9-007 cada paso de Borrar todo es una pantalla con su h1 dentro de main, y al pasar al 2 el foco va al título", () => {
+    const s = servicios();
+    montar(s);
+    fireEvent.click(boton("Borrar todo"));
+    const titulo1 = screen.getByRole("heading", { level: 1, name: "Borrar todos mis datos" });
+    expect(titulo1.closest("main")).not.toBeNull();
+    // AnuncioDeRuta busca "main h1": hay uno solo a la vista.
+    expect(document.querySelectorAll("main h1")).toHaveLength(1);
+    fireEvent.click(boton("Seguir"));
+    const titulo2 = screen.getByRole("heading", { level: 1, name: "Escribí BORRAR para confirmar" });
+    expect(titulo2.closest("main")).not.toBeNull();
+    expect(document.querySelectorAll("main h1")).toHaveLength(1);
+    expect(titulo2).toHaveFocus();
+    expect(titulo2).toHaveAttribute("tabindex", "-1");
+    expect(s.borrar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F9-007 si el borrado falla, el aviso queda atado al campo de la palabra y se puede reintentar", async () => {
+    const borrar = vi.fn<ServiciosDatos["borrar"]>().mockRejectedValueOnce(new Error("x")).mockResolvedValueOnce();
+    const alTerminar = montar(servicios({ borrar }));
+    fireEvent.click(boton("Borrar todo"));
+    fireEvent.click(boton("Seguir"));
+    const campo = screen.getByLabelText("Palabra de confirmación");
+    expect(campo).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(campo, { target: { value: "BORRAR" } });
+    await act(async () => {
+      fireEvent.click(boton("Borrar todo"));
+    });
+    const alerta = screen.getByRole("alert");
+    expect(campo).toHaveAttribute("aria-invalid", "true");
+    expect((campo.getAttribute("aria-describedby") ?? "").split(" ")).toContain(alerta.id);
+    expect(alTerminar).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(boton("Borrar todo"));
+    });
+    expect(borrar).toHaveBeenCalledTimes(2);
     expect(alTerminar).toHaveBeenCalledTimes(1);
   });
 

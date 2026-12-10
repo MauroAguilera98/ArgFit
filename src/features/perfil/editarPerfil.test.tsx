@@ -1,4 +1,4 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51 · TASK-D4-53 · TST-F1-083 · TST-F1-084 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51 · TASK-D4-53 · TST-F1-083 · TST-F1-084 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · TASK-D4-74
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -142,6 +142,28 @@ describe("editar datos del perfil (REQ-F1-07)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
     await waitFor(() => expect(s.sacarZonas).toHaveBeenCalledWith(["lumbar"], ["hombro"]));
+  });
+
+  it("TST-F1-021 la confirmación de zona pone 'Cancelar' primero y con el foco, en una fila de botones", () => {
+    const s = servicios();
+    render(
+      <EditarPerfil
+        perfil={perfilBase({ zonasSensibles: ["lumbar", "hombro"] })}
+        aptitudes={[aptitud("a", NO)]}
+        idsEnRutina={[]}
+        servicios={s}
+      />,
+    );
+    cambiar("zonas sensibles");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lumbar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    const dialogo = screen.getByRole("alertdialog", { name: "Confirmar que sacás una zona" });
+    const botones = within(dialogo).getAllByRole("button");
+    expect(botones.map((b) => b.textContent)).toEqual(["Cancelar", "Confirmar"]);
+    expect(botones[0]).toHaveFocus();
+    expect(botones[0]?.parentElement).toHaveClass("fila-botones");
+    expect(botones[1]?.parentElement).toBe(botones[0]?.parentElement);
+    expect(s.sacarZonas).not.toHaveBeenCalled();
   });
 
   it("TST-F1-021 al cambiar lumbar por rodilla, el diálogo no anuncia que vuelve lo que la rodilla sigue marcando", async () => {
@@ -355,6 +377,15 @@ describe("horario y condiciones en Preferencias (REQ-F1-18, REQ-F1-19)", () => {
   it("TST-F1-070 'Quitar horario' guarda sin horario; sin horario guardado no se ofrece", async () => {
     const s = ver({ horaEntrenamiento: "18:30" });
     cambiar("horario de entrenamiento");
+    // TASK-D4-74 (AF-05): Guardar, Quitar horario y Cancelar en una misma fila de botones, en ese orden.
+    const quitar = screen.getByRole("button", { name: "Quitar horario" });
+    const filaPref = quitar.parentElement;
+    expect(filaPref).toHaveClass("fila-botones");
+    expect(
+      within(filaPref as HTMLElement)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Guardar", "Quitar horario", "Cancelar"]);
     fireEvent.click(screen.getByRole("button", { name: "Quitar horario" }));
     await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "horario", valor: "" }));
     cleanup();

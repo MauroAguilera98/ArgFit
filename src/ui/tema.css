@@ -1481,8 +1481,10 @@ a.boton-movilidad:hover {
   margin: 8px 0 16px;
 }
 
+/* TASK-D4-74 (PV-11): cada botón pide 13 rem, lo que mide "Siguiente ejercicio" en un renglón. Si dos no entran lado a
+   lado (a 360 px), se apilan a todo el ancho en vez de partir la etiqueta. */
 .pasos-ejercicio button[type="button"] {
-  flex: 1 1 140px;
+  flex: 1 1 13rem;
 }
 
 .indice-ejercicios {
@@ -4378,6 +4380,8 @@ summary.desplegable.pista {
   font-size: 3rem;
   font-weight: 700;
   text-align: center;
+  /* PV-07 · TASK-D4-74: la cuenta no salta de ancho al cambiar cada segundo. */
+  font-variant-numeric: tabular-nums;
 }
 
 /* DES-F10-06 · TASK-F10-07: atributos plegables en Evolución, uno debajo del otro con la misma separación. */
@@ -5924,4 +5928,99 @@ details > summary.desplegable.pista ~ div > h3 {
 
 details > summary.desplegable.pista ~ div > p {
   margin: 0.25em 0;
+}
+
+/* TASK-D4-74 · DES-D4-50: plancha de la prueba de resistencia (REQ-F3-03). El cronómetro con numerales tabulares (PV-07),
+   el campo de los segundos a mano con su rótulo encima. */
+.plancha-tiempo {
+  margin: 8px 0;
+  font-size: 3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.plancha-manual {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  margin: 12px 0 0;
+}
+
+/* "Paré": el botón grande de abajo. Su borde de arriba queda en la mitad de la pantalla y el de abajo, arriba de la barra
+   de pestañas y del borde seguro del teléfono (PV-10): no tapa la barra ni queda debajo de ella. */
+.plancha-pare {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--alto-nav) + env(safe-area-inset-bottom, 0px));
+  z-index: 10;
+  height: calc(50vh - var(--alto-nav) - env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* El margen justo: este hueco, el relleno de la pantalla (16 px) y el del cuerpo (barra y borde seguro) suman la mitad de
+   la pantalla y 16 px, así el final del contenido ("Me duele la zona lumbar" y el tiempo) queda arriba de "Paré". */
+.plancha-espacio {
+  height: calc(50vh - var(--alto-nav) - env(safe-area-inset-bottom, 0px));
+}
+
+/* En escritorio la navegación va a la izquierda: "Paré" va al pie, a la derecha de la columna, con la misma mitad. */
+@media (min-width: 960px) {
+  .plancha-pare {
+    left: var(--ancho-lateral);
+    bottom: 0;
+    height: 50vh;
+  }
+
+  .plancha-espacio {
+    height: 50vh;
+  }
+}
+
+/* TASK-D4-74 · DES-D4-50: avisos que armaban su recuadro a mano (modo prudente, sesión abierta en otra pestaña, "Hoy
+   conviene descansar"): la tarjeta de `.aviso` con el mismo borde en el color del texto que tenían (sin color de
+   cuidado ni de peligro). */
+.aviso.aviso-marcado {
+  border: 2px solid var(--texto);
+}
+
+/* Chequeo de zonas: los números con la separación común (PV-09). */
+.escala-zona {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-botones);
+}
+
+.seguir-zonas {
+  margin: 16px 0;
+}
+
+/* El número elegido del chequeo y de la escala de dolor (y "Punzante"): colores del tema, no del sistema. El par
+   --sobre-acento sobre --acento cumple AA en claro y en oscuro (tema-contraste.test.ts). */
+.escala-zona > button[aria-pressed="true"],
+.escala-dolor-opciones > button[aria-pressed="true"] {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+  font-weight: 700;
+}
+
+/* Cierre de la sesión (PV-11): "Ver mi evolución" y "Volver al plan" sin partirse. Con lugar van lado a lado con el
+   principal a la derecha; si no entran (a 360 px), se apilan a todo el ancho. Misma especificidad que la grilla de dos
+   columnas de `.ventana-acciones-derecha` y va después, así la reemplaza. */
+.ventana .resumen-cierre-salidas.ventana-acciones-derecha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-botones);
+  width: auto;
+  margin-left: 0;
+}
+
+.ventana .resumen-cierre-salidas.ventana-acciones-derecha > a {
+  flex: 1 1 13rem;
 }

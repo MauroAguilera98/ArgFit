@@ -1,9 +1,9 @@
-// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05 · TST-F5-068 · TASK-F5-14 · TASK-D1-06 · DES-D4-44 · TASK-D4-62 · TASK-D4-64
+// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05 · TST-F5-068 · TASK-F5-14 · TASK-D1-06 · DES-D4-44 · TASK-D4-62 · TASK-D4-64 · TASK-D4-74
 // El dolor en la serie (DES-F5-01): 1 toque abre la escala de 0 a 10, 1 toque elige, "punzante" es 1 más. Con 4 o más o
 // punzante el ejercicio se corta: la pantalla pregunta la zona y ofrece la alternativa, pero nunca un botón para seguir.
-// El valor elegido de la escala usa los colores del sistema (`Highlight`, `HighlightText`), que garantizan contraste en
-// claro y en oscuro; el aviso de corte usa el token `--peligro` (tema.css, DES-D4-44).
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+// El valor elegido de la escala usa los colores del tema por `aria-pressed` (`--acento` y `--sobre-acento`, con contraste
+// AA en claro y en oscuro, DES-D4-50); el aviso de corte usa el token `--peligro` (tema.css, DES-D4-44).
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { ZONA_OTRA } from "../../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
@@ -14,8 +14,6 @@ import { boton } from "../estilos";
 
 /** Dolor desde el que se corta el ejercicio (PAR-34): solo para el texto; la regla vive en `domain/progresion`. */
 const DOLOR_AVISO = 4;
-
-const seleccionado: CSSProperties = { background: "Highlight", color: "HighlightText", fontWeight: 700 };
 
 type PropsEscala = {
   valor: number;
@@ -72,7 +70,7 @@ export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false,
               type="button"
               aria-label={`Dolor ${n}`}
               aria-pressed={valor === n}
-              style={{ ...boton, padding: "8px 0", ...(valor === n ? seleccionado : {}) }}
+              style={{ ...boton, padding: "8px 0" }}
               onClick={() => {
                 alCambiar(n, punzante);
                 setAbierta(false);
@@ -87,7 +85,7 @@ export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false,
             type="button"
             className="escala-dolor-punzante"
             aria-pressed={punzante}
-            style={{ ...boton, ...(punzante ? seleccionado : {}) }}
+            style={boton}
             onClick={() => alCambiar(valor, !punzante)}
           >
             Punzante

@@ -1,4 +1,4 @@
-// REQ-F6-10 · REQ-F5-16 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04 · TST-F5-044 · TASK-F5-06
+// REQ-F6-10 · REQ-F5-16 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04 · TST-F5-044 · TASK-F5-06 · TASK-D4-74
 // Chequeo de zonas al empezar (DES-F5-04): una fila por zona declarada y la escala de 0 a 10. Con 1 zona, elegir el número
 // es el único toque. Con 4 o más muestra qué ejercicios salen y por cuáles se cambian; con 7 o más propone descansar.
 // Muestra y pide; la sesión adaptada la calcula `adaptarDia` (dominio), que entra como `adaptar`.
@@ -22,6 +22,9 @@ type Props = {
   /** La sesión se está abriendo: los botones que la empiezan se anuncian ocupados. */
   ocupado?: boolean;
 };
+
+/** Al lado de "Seguir" mientras falta marcar alguna zona (DES-D4-50). [SUPUESTO] texto. */
+export const MOTIVO_SEGUIR_ZONAS = "Marcá cómo está cada zona para seguir.";
 
 const ESCALA = Array.from({ length: RANGOS.dolorMax - RANGOS.dolorMin + 1 }, (_v, i) => i + RANGOS.dolorMin);
 
@@ -77,7 +80,7 @@ export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilid
           </section>
         )}
         {adaptada.proponerDescanso && (
-          <section aria-labelledby="titulo-descanso" style={{ border: "3px solid", padding: 12 }}>
+          <section aria-labelledby="titulo-descanso" className="aviso aviso-marcado">
             <h2 id="titulo-descanso">Hoy conviene descansar</h2>
             <p>
               Marcaste un dolor de 7 o más. Te sugerimos descansar y consultar a un profesional de la salud antes de
@@ -137,17 +140,14 @@ export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilid
       {zonas.map((z) => (
         <fieldset key={z} style={{ margin: "16px 0", border: 0, padding: 0 }}>
           <legend style={{ fontWeight: 700, padding: 0, marginBottom: 8 }}>Zona: {z}</legend>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+          {/* DES-D4-50: separación común y el elegido con colores del tema (`aria-pressed`, tema.css). */}
+          <div className="escala-zona">
             {ESCALA.map((n) => (
               <button
                 key={n}
                 type="button"
                 aria-pressed={valores[z] === n}
-                style={{
-                  ...boton,
-                  padding: "8px 0",
-                  ...(valores[z] === n ? { background: "Highlight", color: "HighlightText", fontWeight: 700 } : {}),
-                }}
+                style={{ ...boton, padding: "8px 0" }}
                 onClick={() => {
                   const nuevos = { ...valores, [z]: n };
                   setValores(nuevos);
@@ -161,18 +161,29 @@ export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilid
         </fieldset>
       ))}
       {zonas.length > 1 && (
-        <p>
+        <div className="seguir-zonas">
+          {/* DES-D4-50 (PV-16): sin todas las zonas, "Seguir" queda a la vista, apagado y con el motivo; el toque no hace
+              nada mientras tanto. */}
           <button
-            className="primario"
+            className="primario boton-apagado"
             type="button"
             style={{ ...boton, width: "100%" }}
-            disabled={!completo}
             {...siOcupado}
-            onClick={() => seguir(valores)}
+            aria-disabled={!completo || ocupado ? "true" : undefined}
+            aria-describedby={completo ? undefined : "motivo-seguir-zonas"}
+            onClick={() => {
+              if (!completo) return;
+              seguir(valores);
+            }}
           >
             Seguir
           </button>
-        </p>
+          {!completo && (
+            <p id="motivo-seguir-zonas" className="descarga-motivo">
+              {MOTIVO_SEGUIR_ZONAS}
+            </p>
+          )}
+        </div>
       )}
     </main>
   );
