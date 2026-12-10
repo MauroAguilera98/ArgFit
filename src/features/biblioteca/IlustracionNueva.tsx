@@ -1,4 +1,4 @@
-// REQ-F2-18 · TST-F2-052 · TST-F2-054 · TST-F2-056 · TST-F2-057 · TST-F2-060 · TST-F2-061 · TST-F2-062 · TASK-D4-59 · TASK-D4-66 · DES-D4-42
+// REQ-F2-18 · TST-F2-052 · TST-F2-054 · TST-F2-056 · TST-F2-057 · TST-F2-060 · TST-F2-061 · TST-F2-062 · TASK-D4-59 · TASK-D4-66 · TASK-D4-67 · DES-D4-42
 // La ilustración nueva de un ejercicio, dentro de un recuadro 4:3 de bordes redondeados con el fondo claro de la propia imagen,
 // también con el tema oscuro. Con movimiento, dos capas de la misma imagen (una corrida a la figura de inicio y otra a la de
 // final, cada una recortada en la columna que separa las figuras) alternan con el fundido de siempre (`fig-a` y `fig-b`, 2,4 s,
@@ -43,7 +43,8 @@ const porcentaje = (n: number) => `${Math.round(n * 1e4) / 1e4}%`;
 /**
  * La ventana del recorte y sus dos capas. La ventana entra entera y centrada (contain) en un recuadro de proporción `marco`:
  * si es más ancha que el recuadro la limita el ancho, si no, el alto. Cada capa es la misma imagen de 800 × 600 corrida a su
- * origen; los porcentajes de `clip-path: inset` son del propio `img`, por eso van sobre 800.
+ * origen; los porcentajes de `clip-path` son del propio `img`, por eso van sobre 800 y 600. Con corte en escalón (`yq` y `c2`)
+ * el recorte es un polígono: la columna `c` por encima de la fila `yq` y la `c2` por debajo.
  */
 export function CapasNueva({
   url,
@@ -56,7 +57,7 @@ export function CapasNueva({
   marco: number;
   alFallar: () => void;
 }) {
-  const [w, h, xl, yl, xr, yr, c] = recorte;
+  const [w, h, xl, yl, xr, yr, c, yq, c2] = recorte;
   const proporcion = w / h;
   const ancha = proporcion >= marco;
   const capa = (x: number, y: number) => ({
@@ -65,6 +66,15 @@ export function CapasNueva({
     left: porcentaje((-x / w) * 100),
     top: porcentaje((-y / h) * 100),
   });
+  const px = (n: number) => porcentaje((n / ANCHO_NUEVA) * 100);
+  const py = (n: number) => porcentaje((n / ALTO_NUEVA) * 100);
+  const escalon = yq !== undefined && c2 !== undefined;
+  const corteInicio = escalon
+    ? `polygon(0 0, ${px(c)} 0, ${px(c)} ${py(yq)}, ${px(c2)} ${py(yq)}, ${px(c2)} 100%, 0 100%)`
+    : `inset(0 ${px(ANCHO_NUEVA - c)} 0 0)`;
+  const corteFinal = escalon
+    ? `polygon(${px(c)} 0, 100% 0, 100% 100%, ${px(c2)} 100%, ${px(c2)} ${py(yq)}, ${px(c)} ${py(yq)})`
+    : `inset(0 0 0 ${px(c)})`;
   return (
     <div
       className="nueva-ventana"
@@ -80,14 +90,14 @@ export function CapasNueva({
         src={url}
         alt=""
         onError={alFallar}
-        style={{ ...capa(xl, yl), clipPath: `inset(0 ${porcentaje(((ANCHO_NUEVA - c) / ANCHO_NUEVA) * 100)} 0 0)` }}
+        style={{ ...capa(xl, yl), clipPath: corteInicio }}
       />
       <img
         className="nueva-capa fig-b"
         src={url}
         alt=""
         onError={alFallar}
-        style={{ ...capa(xr, yr), clipPath: `inset(0 0 0 ${porcentaje((c / ANCHO_NUEVA) * 100)})` }}
+        style={{ ...capa(xr, yr), clipPath: corteFinal }}
       />
     </div>
   );
