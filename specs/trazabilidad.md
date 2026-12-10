@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-10. No se edita a mano.
 
-Totales: 203 REQ · 129 DES · 703 TST (659 con test en el código) · 218 TASK.
+Totales: 203 REQ · 129 DES · 703 TST (661 con test en el código) · 218 TASK.
 
 ## Por requisito
 
@@ -503,7 +503,7 @@ Totales: 203 REQ · 129 DES · 703 TST (659 con test en el código) · 218 TASK.
 | TST-F4-036 | REQ-F4-01 | borde | TASK-F4-01 | src/domain/plan.test.ts |
 | TST-F4-003 | REQ-F4-02 | feliz | TASK-F4-01 | src/domain/plan.propiedades.test.ts, src/domain/plan.test.ts |
 | TST-F4-004 | REQ-F4-02 | negativo | TASK-F4-01 | src/domain/plan.propiedades.test.ts, src/domain/plan.test.ts |
-| TST-F4-005 | REQ-F4-03 | feliz | TASK-F4-03, TASK-F4-10 | src/data/rutinas.test.ts, src/domain/rutinaPropia.test.ts, src/features/plan/creador.test.tsx |
+| TST-F4-005 | REQ-F4-03 | feliz | TASK-F4-03, TASK-F4-10 | src/data/rutinas.test.ts, src/domain/rutinaPropia.test.ts |
 | TST-F4-006 | REQ-F4-03 | negativo | TASK-F4-03 | src/data/rutinas.test.ts, src/domain/rutinaPropia.test.ts |
 | TST-F4-007 | REQ-F4-03 | negativo | TASK-F4-03 | src/data/rutinas.test.ts, src/domain/rutinaPropia.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-008 | REQ-F4-04 | feliz | TASK-F4-02, TASK-F4-16, TASK-F4-29 | src/app/rutasSesion.test.tsx, src/domain/calentamiento.test.ts, src/domain/rutinaPropia.test.ts, src/features/plan/plan.test.tsx |
@@ -592,8 +592,8 @@ Totales: 203 REQ · 129 DES · 703 TST (659 con test en el código) · 218 TASK.
 | TST-F4-062 | REQ-F4-23 | feliz | TASK-D4-68, TASK-F4-10 | src/data/rutinas.test.ts, src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-063 | REQ-F4-23 | negativo | TASK-F4-10 | src/data/rutinas.test.ts, src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx |
 | TST-F4-084 | REQ-F4-23 | feliz | TASK-D4-60, TASK-D4-68, TASK-F5-08 | src/features/plan/creador.test.tsx |
-| TST-F4-146 | REQ-F4-23 | feliz | TASK-D4-68 | — |
-| TST-F4-147 | REQ-F4-23 | negativo | TASK-D4-68 | — |
+| TST-F4-146 | REQ-F4-23 | feliz | TASK-D4-68 | src/features/plan/creador.test.tsx |
+| TST-F4-147 | REQ-F4-23 | negativo | TASK-D4-68 | src/features/plan/creador.test.tsx |
 | TST-F4-076 | REQ-F4-24 | feliz | TASK-D4-53, TASK-F4-12, TASK-F4-14, TASK-F4-15 | src/features/plan/plan.test.tsx, src/ui/iconos.test.tsx |
 | TST-F4-077 | REQ-F4-24 | negativo | TASK-F4-12 | src/features/plan/plan.test.tsx |
 | TST-F4-092 | REQ-F4-24 | feliz | TASK-D4-53, TASK-F4-15 | src/features/plan/plan.test.tsx |

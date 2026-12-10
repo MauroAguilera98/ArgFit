@@ -130,7 +130,7 @@ Changelog: 0.122.0 (2026-12-10) lote 122: suma TASK-D4-68 ("Rutina guardada" sob
 | 119 | Ilustración nueva en las tarjetas de la Biblioteca (pedido de Mauro) | TASK-D4-65 | 0 de 1 | lote 116 |
 | 120 | Movimiento en las ilustraciones nuevas: alternan inicio y final (pedido de Mauro) | TASK-D4-66 | 1 de 1 | lote 119 |
 | 121 | El buscador de la Biblioteca también encuentra por equipo y por músculo, con el nombre primero, también en "Añadir ejercicios" del creador (pedido de Mauro) | TASK-F2-17, TASK-F4-32 | 0 de 2 | lote 111 |
-| 122 | Empezar la movilidad desde el plan, sesión de movilidad sin la lista plegable y "Rutina guardada" sobre Mis rutinas (pedidos de Mauro) | TASK-D4-67, TASK-D4-68 | 0 de 2 | lote 121 |
+| 122 | Empezar la movilidad desde el plan, sesión de movilidad sin la lista plegable y "Rutina guardada" sobre Mis rutinas (pedidos de Mauro) | TASK-D4-67, TASK-D4-68 | 2 de 2 | lote 121 |
 
 Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
 
