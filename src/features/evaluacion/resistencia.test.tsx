@@ -244,6 +244,43 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
       expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
   });
 
+  it("TST-F3-007 al tocar 'Empezar', el tiempo y 'Me duele la zona lumbar' se llevan arriba y el foco va al bloque, no a un botón", () => {
+    const { reloj } = relojFalso();
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={0}
+          alMedir={vi.fn()}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={reloj}
+        />,
+      );
+      expect(scroll).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      const tiempo = screen.getByRole("timer");
+      const meDuele = screen.getByRole("button", { name: "Me duele la zona lumbar" });
+      const bloque = tiempo.parentElement as HTMLElement;
+      // El bloque tiene solo el tiempo y "Me duele la zona lumbar", en ese orden y juntos.
+      expect(bloque.contains(meDuele)).toBe(true);
+      expect(Array.from(bloque.children)).toEqual([tiempo, meDuele]);
+      expect(bloque.contains(screen.getByRole("button", { name: "Paré" }))).toBe(false);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll.mock.contexts[0]).toBe(bloque);
+      expect(scroll.mock.calls[0]?.[0]).toMatchObject({ block: "start", behavior: "instant" });
+      // Foco en el bloque (programable, fuera del orden de Tab): un Enter no dispara "Paré" ni "Me duele".
+      expect(document.activeElement).toBe(bloque);
+      expect(bloque).toHaveAttribute("tabindex", "-1");
+      expect(document.activeElement?.tagName).not.toBe("BUTTON");
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
   it("TST-F3-007 con la plancha en curso, el contenido deja el margen justo para que 'Paré' no tape el tiempo ni 'Me duele la zona lumbar'", () => {
     const { reloj } = relojFalso();
     const { container } = render(

@@ -3,7 +3,7 @@
 // pantalla, botón "Paré" en la mitad inferior (arriba de la barra de pestañas, DES-D4-50) y corte por dolor lumbar. El
 // cronómetro usa `performance.now()` (no el reloj de pared): el inicio queda guardado, así el tiempo corrido cuenta aunque
 // la app pase a segundo plano.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MAX_FLEXIONES, MAX_PLANCHA, MENSAJE_RANGO_FLEXIONES, MENSAJE_RANGO_PLANCHA } from "../../data/tests";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { boton, campo, pantalla } from "../estilos";
@@ -51,6 +51,7 @@ export function Resistencia({
   const [manual, setManual] = useState("");
   const [corteLumbar, setCorteLumbar] = useState(false);
   const inicio = useRef(0);
+  const enCurso = useRef<HTMLDivElement>(null);
   const guardando = useRef(false);
 
   // PV-18 (DES-D4-50): el error de rango queda atado a su campo; el de guardar no es de ningún campo.
@@ -98,6 +99,19 @@ export function Resistencia({
       if (s >= MAX_PLANCHA) void cerrarPlancha(MAX_PLANCHA, false);
     }, 200);
     return () => clearInterval(id);
+  }, [corriendo]);
+
+  // DES-D4-50: al arrancar, la persona ya está en posición y no puede scrollear. El tiempo y "Me duele la zona lumbar" se
+  // llevan al principio de la zona visible (debajo del encabezado, por `scroll-padding-top`), arriba de "Paré". El foco va
+  // al bloque (no a un botón: un Enter no corta la plancha); "Empezar" se desmonta y sin esto caería al `body` (PV-10).
+  // Sin animación y antes de pintar: "instant" (no "auto", que toma el `scroll-behavior: smooth` del `html`).
+  useLayoutEffect(() => {
+    if (!corriendo) return;
+    const bloque = enCurso.current;
+    if (bloque === null) return;
+    bloque.focus({ preventScroll: true });
+    // `?.`: jsdom (los tests) no lo trae; todos los navegadores sí.
+    bloque.scrollIntoView?.({ block: "start", behavior: "instant" });
   }, [corriendo]);
 
   async function confirmarManual() {
@@ -199,9 +213,17 @@ export function Resistencia({
       <h1>Plancha</h1>
       <p>Sostené la plancha frontal con buena técnica. Si duele la zona lumbar, cortá.</p>
       <Referencia id="EJ-058" nombre="Plancha frontal" pararALaVista />
-      <p role="timer" aria-live="off" className="plancha-tiempo">
-        {segundos} s
-      </p>
+      {/* El bloque de la plancha en curso: el tiempo y "Me duele la zona lumbar", juntos y en ese orden. */}
+      <div ref={enCurso} tabIndex={-1} className="plancha-curso">
+        <p role="timer" aria-live="off" className="plancha-tiempo">
+          {segundos} s
+        </p>
+        {corriendo && (
+          <button type="button" style={boton} onClick={() => void cerrarPlancha(segundosCorridos(), true)}>
+            Me duele la zona lumbar
+          </button>
+        )}
+      </div>
       {!corriendo && (
         <>
           <div className="fila-botones">
@@ -239,9 +261,6 @@ export function Resistencia({
       )}
       {corriendo && (
         <>
-          <button type="button" style={boton} onClick={() => void cerrarPlancha(segundosCorridos(), true)}>
-            Me duele la zona lumbar
-          </button>
           {/* DES-D4-50: el botón grande de abajo termina arriba de la barra de pestañas y del borde seguro (tema.css). */}
           <button
             type="button"
