@@ -1,9 +1,10 @@
 // REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BIBLIOTECA } from "../../catalogo/biblioteca";
+import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
+import { conTextos } from "../../catalogo/textosFicha";
 import {
   EJERCICIOS_BASE,
   MENSAJE_RANGO_FLEXIONES,
@@ -25,6 +26,29 @@ import {
 import { AVISO_FLEXIONES, RECORDATORIO_LUMBAR, Resistencia } from "./Resistencia";
 
 afterEach(cleanup);
+
+/** El texto de "Cuándo parar" del catálogo (no copiado). */
+const cuandoParar = (id: string): string => {
+  const base = ejercicioPorId(id);
+  if (base === undefined) throw new Error(`Sin ficha: ${id}`);
+  return conTextos(base).cuandoParar;
+};
+
+/** TST-F3-040: el aviso está una sola vez, fuera de todo plegable, y "Cómo se hace" sigue cerrado. Devuelve el aviso. */
+const pararALaVista = (id: string, dentro: HTMLElement = document.body): HTMLElement => {
+  const texto = cuandoParar(id);
+  expect(texto.trim().length).toBeGreaterThan(0);
+  const nodos = within(dentro).getAllByText(texto);
+  expect(nodos).toHaveLength(1);
+  const aviso = nodos[0] as HTMLElement;
+  expect(aviso.closest("details")).toBeNull();
+  for (const r of within(dentro).getAllByText("Cómo se hace")) expect(r.closest("details")).not.toHaveAttribute("open");
+  return aviso;
+};
+
+/** El aviso va antes en el documento que el control con que se carga o se sigue la prueba. */
+const antesQue = (aviso: HTMLElement, control: HTMLElement) =>
+  expect(aviso.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
 /** Reloj de prueba: avanza solo cuando se lo pido. */
 const relojFalso = () => {
@@ -80,6 +104,52 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
       fireEvent.click(r);
       expect(detalle).toHaveAttribute("open");
     }
+  });
+
+  it("TST-F3-041 en las marcas de fuerza, Cuándo parar de cada ejercicio está a la vista fuera de 'Cómo se hace' cerrado", () => {
+    const pedibles = [
+      { clave: "sentadilla", ejercicioId: "EJ-001" },
+      { clave: "dominada", ejercicioId: "EJ-044" },
+    ];
+    render(<MarcasFuerza pedibles={pedibles} unidades="kg" alGuardar={vi.fn()} alPosponer={vi.fn()} />);
+    expect(screen.getAllByText("Cómo se hace")).toHaveLength(2);
+    for (const p of pedibles) {
+      const nombre = BIBLIOTECA.find((e) => e.id === p.ejercicioId)?.nombre ?? p.clave;
+      const fila = screen.getByText(nombre, { selector: "strong" }).closest("li");
+      if (fila === null) throw new Error(`Sin fila: ${p.ejercicioId}`);
+      // Una sola vez por ejercicio (dentro de su fila), fuera del plegable cerrado y antes de sus campos.
+      const aviso = pararALaVista(p.ejercicioId, fila);
+      antesQue(aviso, within(fila).getByLabelText(/^Repeticiones de /));
+    }
+  });
+
+  it("TST-F3-040 en la prueba de flexiones, Cuándo parar está a la vista fuera del plegable cerrado y antes del conteo", () => {
+    render(<Resistencia zonasSensibles={[]} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    const aviso = pararALaVista("EJ-029");
+    antesQue(aviso, screen.getByLabelText("Cantidad de flexiones"));
+    antesQue(aviso, screen.getByRole("button", { name: "Seguir" }));
+  });
+
+  it("TST-F3-040 en la plancha, Cuándo parar está a la vista antes de empezar y con el cronómetro corriendo", () => {
+    const { reloj, avanzar } = relojFalso();
+    render(
+      <Resistencia
+        zonasSensibles={[]}
+        flexionesGuardadas={10}
+        alMedir={vi.fn()}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    const antes = pararALaVista("EJ-058");
+    const empezar = screen.getByRole("button", { name: "Empezar" });
+    antesQue(antes, empezar);
+    fireEvent.click(empezar);
+    avanzar(5_000);
+    const corriendo = pararALaVista("EJ-058");
+    antesQue(corriendo, screen.getByRole("button", { name: "Paré" }));
+    antesQue(corriendo, screen.getByRole("button", { name: "Me duele la zona lumbar" }));
   });
 
   it("TST-F3-006 sin zonas declaradas, 20 flexiones y 90 s de plancha quedan guardados y la medida da 50", async () => {

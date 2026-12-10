@@ -1,4 +1,4 @@
-// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58
+// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TST-F3-040 · TASK-F3-08
 // REQ-F5-22 · TST-F5-083 · TASK-F5-20
 // Marcas de fuerza opcionales (DES-F3-02): carga y repeticiones (1 a 10) de una serie reciente de cada ejercicio base y el
 // peso corporal. Se guarda el 1RM estimado (PAR-24). Nunca se pide ni propone un máximo de 1 repetición al fallo.
@@ -144,7 +144,7 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
           return (
             <li key={p.clave} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
               <strong>{nombre}</strong>
-              <Referencia id={p.ejercicioId} nombre={nombre} />
+              <Referencia id={p.ejercicioId} nombre={nombre} pararALaVista />
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <div style={{ maxWidth: 200 }}>
                   <label>

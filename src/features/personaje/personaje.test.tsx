@@ -1,4 +1,4 @@
-// REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41
+// REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · TASK-D4-58
 // REQ-F4-24 · TST-F4-088 · TST-F7-043 · TASK-F4-14
 // REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
 // REQ-F7-07 · TST-F7-041 · TST-F7-042 · TASK-F7-04
@@ -229,6 +229,8 @@ describe("rango de Fuerza por percentil (REQ-F7-14)", () => {
     expect(p.atributos[0]?.percentil).toBe(50);
     render(<Personaje personaje={p} />);
     expect(fila("Fuerza")).toHaveTextContent(/66 de 100, rango B/);
+    // TASK-D4-58: el rango del renglón lleva la insignia con su color (clases del tema).
+    expect(fila("Fuerza").querySelector(".rango.rango-b")).not.toBeNull();
     expect(fila("Fuerza")).toHaveTextContent(/Alrededor del 50 % de quienes registran sus levantamientos\./);
     expect(fila("Fuerza")).toHaveTextContent(
       /autoinformados de una comunidad que entrena más que la población general/,

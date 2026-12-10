@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F1-10 · TST-F3-040 · TASK-F3-08 · DES-D4-41 · DES-F3-02
+// REQ-F3-03 · REQ-F1-10 · TST-F3-040 · TST-F3-041 · TASK-F3-08 · DES-D4-41 · DES-F3-02
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -55,7 +55,7 @@ describe("Referencia del ejercicio", () => {
     expect(details.contains(nodos[0] ?? null)).toBe(true);
   });
 
-  it("TST-F3-040 el plegable se abre con un clic en Cómo se hace y muestra los pasos", () => {
+  it("TST-F3-041 el plegable se abre con un toque en Cómo se hace y muestra los pasos", () => {
     const { container } = render(<Referencia id="EJ-058" nombre="Plancha frontal" pararALaVista />);
     const details = plegable(container);
     fireEvent.click(screen.getByText("Cómo se hace"));

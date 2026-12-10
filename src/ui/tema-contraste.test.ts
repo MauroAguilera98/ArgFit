@@ -1,4 +1,4 @@
-// REQ-F7-10 · TST-F7-040 · TASK-F7-03 · DES-D4-15 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · TASK-D4-34 · REQ-F3-09 · TST-F3-034 · TASK-D4-57
+// REQ-F7-10 · TST-F7-040 · TASK-F7-03 · DES-D4-15 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · TASK-D4-34 · REQ-F3-09 · TST-F3-034 · TASK-D4-57 · TASK-D4-58
 // REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TASK-D4-01 · TASK-D4-12 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · DES-D4-01
 // Contraste AA (PAR-64) de los tokens de tema.css, en claro y oscuro. Lee la hoja: si alguien cambia un color, el test lo ve.
 import { describe, expect, it } from "vitest";
