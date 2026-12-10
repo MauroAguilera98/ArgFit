@@ -14,6 +14,11 @@ const caja = async (l: Locator) => {
   return c;
 };
 
+/** Letra grande: la raíz a `px` píxeles (lo que hace la configuración de tamaño de letra del teléfono). Por el CSSOM:
+ * la política de contenido de la app no deja agregar una hoja en línea. */
+const letraGrande = (page: Page, px: number) =>
+  page.evaluate((tam) => document.documentElement.style.setProperty("font-size", `${tam}px`, "important"), px);
+
 async function llegarALaPlancha(page: Page) {
   await llegarAlPlan(page);
   await page.goto("/evaluacion");
@@ -57,13 +62,53 @@ async function comprobar(page: Page, ventana: Ventana) {
     expect(b.y + b.height).toBeLessThanOrEqual(cp.y);
     expect(b.y + b.height).toBeLessThanOrEqual(ventana.height);
   }
-  // Un toque en el centro de "Me duele" llega a "Me duele", no a "Paré".
+  // Un toque en el centro o en el borde de abajo de "Me duele" llega a "Me duele", no a "Paré".
   const cm = await caja(meDuele);
-  const tocado = await page.evaluate(
-    ([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.textContent ?? null,
-    [cm.x + cm.width / 2, cm.y + cm.height / 2] as const,
-  );
-  expect(tocado).toBe("Me duele la zona lumbar");
+  for (const y of [cm.y + cm.height / 2, cm.y + cm.height - 1]) {
+    const tocado = await page.evaluate(
+      ([x, yy]) => document.elementFromPoint(x, yy)?.closest("button")?.textContent ?? null,
+      [cm.x + cm.width / 2, y] as const,
+    );
+    expect(tocado).toBe("Me duele la zona lumbar");
+  }
+}
+
+/** Si "Paré" va en la página (no fijo), está justo debajo de "Me duele" y, llevado a la vista, queda arriba de la barra. */
+async function comprobarPare(page: Page, ventana: Ventana) {
+  const pare = page.getByRole("button", { name: "Paré" });
+  const fijo = await pare.evaluate((el) => getComputedStyle(el).position === "fixed");
+  if (fijo) return comprobar(page, ventana);
+  // En la página: sigue a "Me duele" (el orden de foco es tiempo, "Me duele", "Paré").
+  const siguiente = await page
+    .getByRole("button", { name: "Me duele la zona lumbar" })
+    .evaluate((el) => el.parentElement?.nextElementSibling?.textContent ?? null);
+  expect(siguiente).toBe("Paré");
+  const meDuele = page.getByRole("button", { name: "Me duele la zona lumbar" });
+  const cm = await caja(meDuele);
+  const abajoDelEncabezado = await page
+    .locator("header.encabezado")
+    .evaluate((el) => el.getBoundingClientRect().bottom);
+  // Arriba de la barra de pestañas (abajo en el teléfono) o del piso de la ventana.
+  const nav = await page.locator(".nav-inferior").evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+  const piso = nav.top > ventana.height / 2 ? nav.top : ventana.height;
+  for (const l of [page.getByRole("timer"), meDuele]) {
+    const b = await caja(l);
+    expect(b.y).toBeGreaterThanOrEqual(abajoDelEncabezado);
+    expect(b.y + b.height).toBeLessThanOrEqual(piso);
+  }
+  for (const y of [cm.y + cm.height / 2, cm.y + cm.height - 1]) {
+    const tocado = await page.evaluate(
+      ([x, yy]) => document.elementFromPoint(x, yy)?.closest("button")?.textContent ?? null,
+      [cm.x + cm.width / 2, y] as const,
+    );
+    expect(tocado).toBe("Me duele la zona lumbar");
+  }
+  const cp = await caja(pare);
+  expect(cp.y).toBeGreaterThanOrEqual(cm.y + cm.height);
+  expect(cp.height).toBeGreaterThanOrEqual(44);
+  await pare.scrollIntoViewIfNeeded();
+  const cv = await caja(pare);
+  expect(cv.y + cv.height).toBeLessThanOrEqual(piso + 0.5);
 }
 
 for (const viewport of [
@@ -114,5 +159,66 @@ test.describe("girar con la plancha en curso", () => {
     await page.setViewportSize(vertical);
     await esperarCuadros(page);
     await comprobar(page, vertical);
+  });
+});
+
+// F1: ventanas más bajas que ~300 px (teléfono acostado con la barra del navegador) o letra grande. Si no hay lugar para
+// "Paré" fijo de 44 px sin pisar el bloque, va en la página, debajo de "Me duele" (nunca se superponen).
+for (const { viewport, raiz } of [
+  { viewport: { width: 640, height: 270 }, raiz: 0 },
+  { viewport: { width: 740, height: 280 }, raiz: 0 },
+  { viewport: { width: 568, height: 250 }, raiz: 0 },
+  { viewport: { width: 740, height: 320 }, raiz: 32 },
+  { viewport: { width: 480, height: 320 }, raiz: 32 },
+]) {
+  test.describe(`${viewport.width}×${viewport.height}${raiz ? ` con letra de ${raiz} px` : ""}`, () => {
+    test.use({ viewport });
+
+    test("TST-F3-007 en una ventana baja, 'Paré' no tapa el tiempo ni 'Me duele la zona lumbar' y un toque en 'Me duele' llega a 'Me duele'", async ({
+      page,
+    }) => {
+      await llegarALaPlancha(page);
+      if (raiz) await letraGrande(page, raiz);
+      await empezarDesdeAbajo(page, viewport);
+      await comprobarPare(page, viewport);
+      expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BUTTON");
+    });
+  });
+}
+
+// F2: un cambio de tamaño (la barra del navegador que aparece al subir) no devuelve al bloque a quien subió a leer.
+test.describe("cambio de alto con la plancha en curso", () => {
+  const vertical = { width: 360, height: 640 };
+  const conBarra = { width: 360, height: 584 };
+  test.use({ viewport: vertical });
+
+  test("TST-F3-007 si la persona subió al principio y el alto baja 56 px, el scroll no vuelve al bloque", async ({
+    page,
+  }) => {
+    await llegarALaPlancha(page);
+    await empezarDesdeAbajo(page, vertical);
+    await comprobar(page, vertical);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await esperarCuadros(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.setViewportSize(conBarra);
+    await esperarCuadros(page);
+    await esperarCuadros(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("TST-F3-007 con el bloque a la vista, si el alto baja 56 px el tiempo y 'Me duele' siguen arriba de 'Paré'", async ({
+    page,
+  }) => {
+    await llegarALaPlancha(page);
+    await empezarDesdeAbajo(page, vertical);
+    await comprobar(page, vertical);
+    const antes = await page.evaluate(() => window.scrollY);
+    await page.setViewportSize(conBarra);
+    await esperarCuadros(page);
+    // Si el bloque quedó tapado por "Paré" (que sigue a la mitad de la ventana), vuelve arriba; si no, el scroll no se mueve.
+    await comprobar(page, conBarra);
+    const despues = await page.evaluate(() => window.scrollY);
+    if (despues !== antes) expect(despues).toBeGreaterThan(antes);
   });
 });

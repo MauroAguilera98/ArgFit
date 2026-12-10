@@ -5939,6 +5939,9 @@ details > summary.desplegable.pista ~ div > p {
 .plancha-tiempo {
   margin: 8px 0;
   font-size: 3rem;
+  /* Una sola línea de números: sin el interlineado del texto corrido, el bloque entra entre el encabezado y la barra de
+     pestañas aun en una ventana de 250 px de alto o con letra grande. */
+  line-height: 1.1;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -5993,6 +5996,23 @@ details > summary.desplegable.pista ~ div > p {
     var(--alto-plancha-curso, 0px) -
     16px
   );
+}
+
+/* Si no queda lugar para "Paré" fijo de 44 px sin pisar el bloque (ventana muy baja o letra grande; lo decide la pantalla
+   comparando el `max-height` con el `min-height` de arriba), "Paré" va en la página, a todo el ancho, justo debajo de
+   "Me duele la zona lumbar", y el hueco del final sobra: nunca se superponen. */
+main[data-pare="flujo"] .plancha-pare {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  margin: 8px 0 0;
+  border-radius: var(--radio);
+}
+
+main[data-pare="flujo"] .plancha-espacio {
+  display: none;
 }
 
 /* En escritorio la navegación va a la izquierda: "Paré" va al pie, a la derecha de la columna, con la misma mitad. */

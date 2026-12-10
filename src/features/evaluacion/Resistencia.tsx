@@ -31,6 +31,26 @@ type Fase = "flexiones" | "plancha" | "listo";
 /** El error a la vista (uno solo por vez), para atarlo a su campo con `aria-describedby`. */
 const ID_ERROR = "resistencia-error";
 
+/** Lo que ocupa una caja en la ventana, de arriba a abajo (en px). */
+export type Franja = { top: number; bottom: number };
+
+/** DES-D4-50: "Paré" va fijo abajo solo si el lugar que le deja el bloque (`libre`, el `max-height` que resuelve
+ * tema.css) llega a su mínimo táctil (`minimo`, su `min-height`). Sin medidas (jsdom, sin CSS) queda fijo. */
+export function pareFijo(libre: number, minimo: number): boolean {
+  return !(libre < minimo);
+}
+
+/** DES-D4-50: el bloque (tiempo y "Me duele") está tapado si no queda completo entre el encabezado (`arriba`) y la barra
+ * de pestañas (`abajo`), o si "Paré" fijo (`pare`, null si va en la página) lo pisa. Medio píxel de redondeo. */
+export function bloqueTapado(bloque: Franja, vista: { arriba: number; abajo: number }, pare: Franja | null): boolean {
+  const tolerancia = 0.5;
+  return (
+    bloque.top < vista.arriba - tolerancia ||
+    bloque.bottom > vista.abajo + tolerancia ||
+    (pare !== null && bloque.bottom > pare.top + tolerancia)
+  );
+}
+
 export function Resistencia({
   zonasSensibles,
   flexionesGuardadas = null,
@@ -54,6 +74,7 @@ export function Resistencia({
   const enCurso = useRef<HTMLDivElement>(null);
   const principal = useRef<HTMLElement>(null);
   const guardando = useRef(false);
+  const botonPare = useRef<HTMLButtonElement>(null);
 
   // PV-18 (DES-D4-50): el error de rango queda atado a su campo; el de guardar no es de ningún campo.
   const errorFlexiones = error === MENSAJE_RANGO_FLEXIONES;
@@ -105,29 +126,62 @@ export function Resistencia({
   // DES-D4-50: al arrancar, la persona ya está en posición y no puede scrollear. El tiempo y "Me duele la zona lumbar" se
   // llevan al principio de la zona visible (debajo del encabezado, por `scroll-padding-top`), arriba de "Paré". El foco va
   // al bloque (no a un botón: un Enter no corta la plancha); "Empezar" se desmonta y sin esto caería al `body` (PV-10).
-  // El alto del bloque queda en `--alto-plancha-curso`: con él, tema.css limita "Paré" para que no lo tape en una pantalla
-  // baja (apaisado). Si la ventana cambia de tamaño o se gira con la plancha en curso, se vuelve a medir y a llevar el
-  // bloque arriba, sin mover el foco. Sin animación y antes de pintar: "instant" (no "auto", que toma el
-  // `scroll-behavior: smooth` del `html`).
+  // El alto del bloque queda en `--alto-plancha-curso`: con él, tema.css calcula cuánto lugar le queda a "Paré" fijo
+  // (`max-height`). Si no llega a su mínimo (`min-height`), "Paré" va en la página, debajo de "Me duele" (`data-pare`):
+  // nunca se pisan. Si la ventana cambia de tamaño o se gira, se vuelve a medir y, solo si el bloque estaba a la vista y
+  // quedó tapado o fuera de la ventana, se lo vuelve a llevar arriba; si la persona subió a leer, no se la mueve. Sin mover
+  // el foco, sin animación y antes de pintar: "instant" (no "auto", que toma el `scroll-behavior: smooth` del `html`).
   useLayoutEffect(() => {
     if (!corriendo) return;
     const bloque = enCurso.current;
     const main = principal.current;
-    if (bloque === null || main === null) return;
-    const acomodar = () => {
+    const boton = botonPare.current;
+    if (bloque === null || main === null || boton === null) return;
+    const medir = () => {
       main.style.setProperty("--alto-plancha-curso", `${Math.ceil(bloque.getBoundingClientRect().height)}px`);
-      // `?.`: jsdom (los tests) no lo trae; todos los navegadores sí.
-      bloque.scrollIntoView?.({ block: "start", behavior: "instant" });
+      // El lugar de "Paré" fijo se lee en modo fijo: la misma cuenta de tema.css, ya resuelta por el navegador.
+      delete main.dataset.pare;
+      const estilo = getComputedStyle(boton);
+      if (!pareFijo(Number.parseFloat(estilo.maxHeight), Number.parseFloat(estilo.minHeight)))
+        main.dataset.pare = "flujo";
+    };
+    const tapado = () => {
+      // La zona visible es la de `scroll-padding` del `html`: debajo del encabezado y arriba de la barra de pestañas.
+      const raiz = getComputedStyle(document.documentElement);
+      const arriba = Number.parseFloat(raiz.scrollPaddingTop) || 0;
+      const abajo = window.innerHeight - (Number.parseFloat(raiz.scrollPaddingBottom) || 0);
+      const fijo = getComputedStyle(boton).position === "fixed";
+      return bloqueTapado(
+        bloque.getBoundingClientRect(),
+        { arriba, abajo },
+        fijo ? boton.getBoundingClientRect() : null,
+      );
+    };
+    // `?.`: jsdom (los tests) no lo trae; todos los navegadores sí.
+    const llevarArriba = () => bloque.scrollIntoView?.({ block: "start", behavior: "instant" });
+    // Si el bloque estaba completo y a la vista antes del último cambio de tamaño (lo actualiza cada scroll).
+    let aLaVista = true;
+    const alScrollear = () => {
+      aLaVista = !tapado();
+    };
+    const alCambiarTamano = () => {
+      medir();
+      if (aLaVista && tapado()) llevarArriba();
+      aLaVista = !tapado();
     };
     bloque.focus({ preventScroll: true });
-    acomodar();
+    medir();
+    llevarArriba();
     const vista = window.visualViewport;
-    window.addEventListener("resize", acomodar);
-    vista?.addEventListener("resize", acomodar);
+    window.addEventListener("resize", alCambiarTamano);
+    vista?.addEventListener("resize", alCambiarTamano);
+    window.addEventListener("scroll", alScrollear, { passive: true });
     return () => {
-      window.removeEventListener("resize", acomodar);
-      vista?.removeEventListener("resize", acomodar);
+      window.removeEventListener("resize", alCambiarTamano);
+      vista?.removeEventListener("resize", alCambiarTamano);
+      window.removeEventListener("scroll", alScrollear);
       main.style.removeProperty("--alto-plancha-curso");
+      delete main.dataset.pare;
     };
   }, [corriendo]);
 
@@ -281,6 +335,7 @@ export function Resistencia({
           {/* DES-D4-50: el botón grande de abajo termina arriba de la barra de pestañas y del borde seguro (tema.css). */}
           <button
             type="button"
+            ref={botonPare}
             className="plancha-pare"
             onClick={() => void cerrarPlancha(segundosCorridos(), false)}
             style={{ minHeight: boton.minHeight, minWidth: boton.minWidth }}
