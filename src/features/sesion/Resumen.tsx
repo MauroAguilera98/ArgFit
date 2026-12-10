@@ -1,4 +1,4 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · REQ-F7-16 · TST-F7-046 · TST-F7-047 · TASK-F8-04
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · REQ-F7-16 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60
 // REQ-F5-09 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-046 · TST-F5-047 · TST-F5-048 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08
 // Terminar la sesión (DES-F5-02): resumen con series hechas sobre planificadas, ejercicios cortados por dolor y la próxima
 // carga de cada ejercicio con su explicación. Completa si se hicieron todas las series planificadas (PAR-02).
@@ -135,7 +135,7 @@ export function Resumen({ datos }: { datos: DatosResumen }) {
             </ul>
           </section>
         )}
-        <p className="resumen-cierre-salidas">
+        <p className="resumen-cierre-salidas ventana-acciones-derecha">
           <Link href="/evolucion" className="boton-enlace">
             Ver mi evolución
           </Link>

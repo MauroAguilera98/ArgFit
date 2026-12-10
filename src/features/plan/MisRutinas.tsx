@@ -1,4 +1,4 @@
-// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · REQ-F4-31 · TST-F4-104 · TASK-F4-23 · DES-F4-11 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50 · TASK-D1-05
+// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · REQ-F4-31 · TST-F4-104 · TASK-F4-23 · DES-F4-11 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50 · TASK-D1-05 · TASK-D4-60
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-08 · REQ-F4-19 · REQ-F4-21 · TST-F4-054 · TST-F4-055 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18 · TST-F4-129 · TST-F4-130 · TST-F4-131 · TASK-F4-28
 // Mis rutinas (DES-F4-07): cada rutina propia guardada con su nombre, sus días y hasta 3 grupos principales; la activa va
@@ -153,6 +153,9 @@ export function MisRutinas({
 
   // El texto para copiar a mano aparece todo seleccionado (DES-F4-11).
   const manual = exportando?.manual === true;
+  const medios = dispositivo ?? compartirDelNavegador();
+  const puedeCompartir = !manual && medios.compartir !== null;
+  const puedeCopiar = !manual && medios.copiar !== null;
   useEffect(() => {
     if (manual) textoManual.current?.select();
   }, [manual]);
@@ -498,8 +501,22 @@ export function MisRutinas({
               en Mis rutinas.
             </p>
           )}
-          <p className="tarjeta-rutina-acciones">
-            {!exportando.manual && (dispositivo ?? compartirDelNavegador()).compartir !== null && (
+          {/* DES-D4-43: "Cerrar" secundario y, a su derecha, el principal (Compartir; si solo hay Copiar, Copiar). */}
+          <p className="tarjeta-rutina-acciones ventana-acciones-derecha">
+            <button type="button" disabled={exportando.ocupado} onClick={() => cerrarExportar(null)}>
+              Cerrar
+            </button>
+            {puedeCopiar && (
+              <button
+                type="button"
+                className={puedeCompartir ? undefined : "primario"}
+                disabled={exportando.ocupado}
+                onClick={() => void entregar("copiar")}
+              >
+                Copiar
+              </button>
+            )}
+            {puedeCompartir && (
               <button
                 type="button"
                 className="primario"
@@ -509,14 +526,6 @@ export function MisRutinas({
                 Compartir
               </button>
             )}
-            {!exportando.manual && (dispositivo ?? compartirDelNavegador()).copiar !== null && (
-              <button type="button" disabled={exportando.ocupado} onClick={() => void entregar("copiar")}>
-                Copiar
-              </button>
-            )}
-            <button type="button" disabled={exportando.ocupado} onClick={() => cerrarExportar(null)}>
-              Cerrar
-            </button>
           </p>
         </Ventana>
       )}

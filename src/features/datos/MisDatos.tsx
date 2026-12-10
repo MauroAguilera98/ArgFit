@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TST-F1-085 · TASK-D4-04 · TASK-D4-54 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-11 · TASK-F9-06 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · DES-D2-09 · TASK-D4-53 · DES-D4-36 · DES-D4-37
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TST-F1-085 · TASK-D4-04 · TASK-D4-54 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-11 · TASK-F9-06 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · DES-D2-09 · TASK-D4-53 · DES-D4-36 · DES-D4-37 · TASK-D4-60
 // "Mis datos" (DES-D2-04, DES-D2-06, DES-D4-17): estado del almacenamiento, exportar con su aviso de datos de salud, importar
 // con su confirmación y borrar todo, cada sección en una tarjeta. Presenta y pide: las reglas están en `data/`.
 // Antes de confirmar la importación muestra qué trae el archivo válido: nombre y cantidades, sin valores (DES-D4-20).
@@ -401,11 +401,16 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
           <h3 id="importar-titulo-seccion">Importar</h3>
           <p>Traé tus datos desde un archivo exportado de ArgFit. Reemplaza los que tenés ahora.</p>
           <p>
-            <label className="mis-datos-campo">
-              Importar un archivo de ArgFit
+            {/* DES-D4-43: el input va oculto a la vista pero enfocable y con su nombre; el botón "Elegir archivo" lo dibuja. */}
+            <label className="mis-datos-selector">
+              <span id="importar-archivo-etiqueta" className="solo-lector">
+                Importar un archivo de ArgFit
+              </span>
               <input
                 ref={entrada}
                 type="file"
+                className="solo-lector"
+                aria-labelledby="importar-archivo-etiqueta"
                 accept=".json,application/json"
                 disabled={importando}
                 onChange={(e) => {
@@ -413,6 +418,9 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
                   e.target.value = "";
                 }}
               />
+              <span className="mis-datos-selector-boton" aria-hidden="true">
+                Elegir archivo
+              </span>
             </label>
           </p>
           {error?.archivo === true && (

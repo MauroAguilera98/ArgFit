@@ -2199,6 +2199,7 @@ dl.evolucion-cifras {
   background: var(--superficie);
   color: var(--texto);
   font-weight: 600;
+  text-align: center;
   text-decoration: none;
 }
 
@@ -3598,9 +3599,41 @@ main .ajustes-encabezado h1 {
   gap: 4px;
 }
 
-.mis-datos .mis-datos-campo > input[type="file"] {
-  max-width: 100%;
-  padding: 8px;
+/* TASK-D4-60 · DES-D4-43: el selector de archivo del navegador va oculto a la vista (clase solo-lector, sigue enfocable) y
+   se dibuja el botón secundario de la app. El foco del input y su estado apagado se reflejan en el botón dibujado. */
+.mis-datos-selector {
+  position: relative;
+  display: inline-block;
+}
+
+.mis-datos-selector-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+input:focus-visible + .mis-datos-selector-boton {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+input:disabled + .mis-datos-selector-boton {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mis-datos-selector:hover input:not(:disabled) + .mis-datos-selector-boton {
+  border-color: var(--acento);
 }
 
 .mis-datos-tarjeta > section[role="alertdialog"] {
@@ -3887,10 +3920,6 @@ section.aviso-eliminar h3 {
   margin: 0;
 }
 
-.resumen-cierre-salidas > .boton-enlace {
-  flex: 1 1 140px;
-}
-
 .medicion-puntajes {
   display: grid;
   gap: 8px;
@@ -3972,6 +4001,41 @@ section.aviso-eliminar h3 {
 /* TASK-D4-50: el botón que cierra un aviso de un solo botón va a la derecha de la ventana. */
 .ventana .ventana-acciones-derecha {
   justify-content: flex-end;
+}
+
+/* TASK-D4-60 (DES-D4-43): el título (o lo primero) de una ventana queda arriba, sin el hueco. Salía del margen de arriba de los
+   títulos (1,2 em), que se sumaba al relleno de la ventana, y del relleno propio de la pantalla del creador dentro de la
+   confirmación. Vale para todas las ventanas: "Todavía no", "¿Qué discos pongo?" y "Exportar a planilla" también lo ganan. */
+.ventana > :first-child,
+.ventana > .creador > :first-child,
+.ventana > .resumen-cierre > :first-child {
+  margin-top: 0;
+}
+
+.ventana .creador-confirmacion {
+  padding: 0;
+}
+
+/* TASK-D4-60: con dos botones, la fila queda pareja (mismo ancho y alto), pegada a la derecha y con el principal en el
+   extremo; si un texto no entra, parte en dos líneas centrado. Con tres, se apilan a todo el ancho. */
+.ventana .ventana-acciones-derecha:has(> :nth-child(2)) {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.ventana .ventana-acciones-derecha:has(> :nth-child(3)) {
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  width: auto;
+}
+
+.ventana .ventana-acciones-derecha > button,
+.ventana .ventana-acciones-derecha > a {
+  margin: 0;
 }
 
 /* TASK-D4-49: la tarjeta de la semana de descarga se separa de "Esta semana" con el mismo aire que las otras tarjetas. */

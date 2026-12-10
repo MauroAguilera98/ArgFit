@@ -1,5 +1,5 @@
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082
-// TST-F5-083 · TST-F5-084 · TASK-F5-20
+// TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-60
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -19,6 +19,7 @@ import { cargaEscrita, PASO_VISTA, parsearCentesimas } from "../../domain/unidad
 import css from "../../ui/tema.css?raw";
 import { ChequeoZonas } from "./ChequeoZonas";
 import { Movilidad } from "./Movilidad";
+import { PasoAPaso } from "./PasoAPaso";
 import { cargaSugeridaComoTexto, SerieForm, type SerieValida, TEXTO_RIR } from "./Serie";
 import { type DatosSesion, type FichaSesion, type ServiciosSesion, Sesion } from "./Sesion";
 
@@ -1071,7 +1072,8 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
             servicios={{ marcar, terminar: vi.fn() }}
           />,
         );
-        expect(screen.getByText("Ver los ejercicios del ejercicios")).toBeInTheDocument();
+        // TASK-D4-60 (DES-D4-43): antes decía "Ver los ejercicios del ejercicios"; ahora "Ver todos los ejercicios".
+        expect(screen.getByText("Ver todos los ejercicios")).toBeInTheDocument();
         const fila = screen.getByRole("button", { name: `Marcar como hecho: ${otro[0]?.nombre}`, hidden: true });
         expect(fila).toHaveClass("lista-marcable-fila");
         expect(fila).toHaveAttribute("aria-pressed", "false");
@@ -1083,6 +1085,24 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
           "aria-pressed",
           "true",
         );
+      });
+
+      it("TST-F5-078 la lista plegada dice 'Ver todos los ejercicios' en movilidad y de qué bloque es en los demás (TASK-D4-60)", () => {
+        const pasos = otro.map((e, i) => ({ clave: `m-${i}`, ejercicioId: e.id, nombre: e.nombre, segundos: 30 }));
+        const ver = (titulo: string) =>
+          render(<PasoAPaso titulo={titulo} pasos={pasos} marcas={[]} soloLectura={false} alMarcar={vi.fn()} />);
+        ver("Ejercicios");
+        expect(screen.getByText("Ver todos los ejercicios")).toBeInTheDocument();
+        expect(screen.queryByText(/ejercicios del ejercicios/)).toBeNull();
+        cleanup();
+        ver("Calentamiento");
+        expect(screen.getByText("Ver los ejercicios del calentamiento")).toBeInTheDocument();
+        cleanup();
+        ver("Estiramientos");
+        expect(screen.getByText("Ver los ejercicios de los estiramientos")).toBeInTheDocument();
+        cleanup();
+        ver("Refuerzo de postura");
+        expect(screen.getByText("Ver los ejercicios del refuerzo de postura")).toBeInTheDocument();
       });
 
       it("TST-F5-078 el indicador y la fila de la lista se dibujan con las variables del tema y sin estilos en línea", () => {

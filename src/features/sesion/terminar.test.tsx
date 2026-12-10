@@ -1,4 +1,4 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -188,6 +188,19 @@ describe("terminar la sesión (REQ-F5-09)", () => {
     enlace.focus();
     fireEvent.keyDown(enlace, { key: "Tab" });
     expect(ventana.contains(document.activeElement)).toBe(true);
+  });
+
+  it("TST-F5-048 el resumen lleva 'Ver mi evolución' secundario y 'Volver al plan' principal, a la derecha de la ventana", () => {
+    // TASK-D4-60 (DES-D4-43): mismo modelo que la ventana "Todavía no", mismos destinos.
+    const r = resumirSesion(plan(5), todas(5, 3));
+    render(<Resumen datos={{ ...r, cuenta: "series", nombres: {}, proximas: [] }} />);
+    const evolucion = screen.getByRole("link", { name: "Ver mi evolución" });
+    const volver = screen.getByRole("link", { name: "Volver al plan" });
+    expect(evolucion.parentElement).toHaveClass("ventana-acciones-derecha");
+    expect(volver.parentElement).toBe(evolucion.parentElement);
+    expect(evolucion).not.toHaveClass("primario");
+    expect(volver).toHaveClass("primario");
+    expect(evolucion.compareDocumentPosition(volver) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("TST-F5-020 una sesión empezada el martes a las 23:50 y terminada el miércoles a las 00:40 figura el martes", async () => {
