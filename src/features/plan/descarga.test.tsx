@@ -293,6 +293,8 @@ describe("descarga en un solo lugar con la explicación plegada (REQ-F6-17, DES-
     expect(screen.queryByRole("region", { name: "Estás en semana de descarga" })).toBeNull();
     const seccion = screen.getByRole("region", { name: "Semana de descarga" });
     expect(seccion).toHaveTextContent(/^Semana de descargaLa descarga de esta semana se ve en tu plan\.$/);
+    // DES-D4-48: la línea se anuncia al lector de pantalla cuando aparece.
+    expect(within(seccion).getByRole("status")).toHaveTextContent("La descarga de esta semana se ve en tu plan.");
     expect(within(seccion).queryAllByRole("link")).toHaveLength(0);
     expect(within(seccion).queryAllByRole("button")).toHaveLength(0);
     expect(seccion.querySelector("details")).toBeNull();
@@ -311,6 +313,8 @@ describe("descarga en un solo lugar con la explicación plegada (REQ-F6-17, DES-
     dibujar(PROPUESTA, "semana");
     const seccion = screen.getByRole("region", { name: "Semana de descarga" });
     expect(seccion).toHaveTextContent(/^Semana de descargaLa descarga de esta semana se ve en tu plan\.$/);
+    // DES-D4-48: la línea se anuncia al lector de pantalla cuando aparece.
+    expect(within(seccion).getByRole("status")).toHaveTextContent("La descarga de esta semana se ve en tu plan.");
     expect(within(seccion).queryAllByRole("link")).toHaveLength(0);
     expect(within(seccion).queryAllByRole("button")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Empezar la semana de descarga" })).toBeNull();

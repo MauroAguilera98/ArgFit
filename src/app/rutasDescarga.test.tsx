@@ -11,6 +11,7 @@ import { leerDescargas, leerHechos } from "../data/progreso";
 import { TEXTO_PARA_QUE_SIRVE } from "../domain/descarga";
 import { sumarDias } from "../domain/tiempo";
 import type { Serie, Sesion } from "../domain/tipos";
+import { type DatosPlan, Plan, type ServiciosPlan } from "../features/plan/Plan";
 import { DescargaConectada } from "./rutasDescarga";
 
 // Miércoles 2 de diciembre de 2026 al mediodía: la semana actual abrió el lunes 30 de noviembre.
@@ -222,6 +223,7 @@ describe("descarga en un solo lugar (REQ-F6-17, DES-D4-48)", () => {
     expect(plegable).not.toHaveAttribute("open");
     const seccion = enPausas().getByRole("region", { name: "Semana de descarga" });
     expect(seccion).toHaveTextContent(LINEA);
+    expect(within(seccion).getByRole("status")).toHaveTextContent(LINEA);
     expect(seccion).toHaveTextContent(/^Semana de descargaLa descarga de esta semana se ve en tu plan\.$/);
     expect(within(seccion).queryAllByRole("link")).toHaveLength(0);
     expect(enPausas().queryAllByRole("button")).toHaveLength(0);
@@ -246,5 +248,63 @@ describe("descarga en un solo lugar (REQ-F6-17, DES-D4-48)", () => {
     expect(screen.getAllByRole("button", { name: "Empezar la semana de descarga" })).toHaveLength(1);
     expect(enPlan().getByRole("button", { name: "Empezar la semana de descarga" })).toBeVisible();
     expect(enPausas().getByRole("region", { name: "Semana de descarga" })).toHaveTextContent(LINEA);
+  });
+});
+
+/** El Plan real sin plan elegido, con la tarjeta cableada a la base como la arma la ruta del plan. */
+function PlanSinPlan() {
+  const hechos = useLiveQuery(() => leerHechos(db), []);
+  if (hechos === undefined) return <p>cargando</p>;
+  const datos: DatosPlan = {
+    perfil: {
+      lugar: "gimnasio",
+      equipo: [],
+      experiencia: "intermedio",
+      minutosPorSesion: 60,
+      zonasSensibles: ["ninguna"],
+      diasPorSemana: 3,
+      trabajoSentado: false,
+    },
+    vigente: null,
+    tests: [],
+    bloqueados: [],
+    confirmaciones: [],
+    ahora: AHORA,
+  };
+  const servicios: ServiciosPlan = {
+    elegirPlantilla: vi.fn().mockResolvedValue(undefined),
+    aceptar: vi.fn().mockResolvedValue(undefined),
+    rechazar: vi.fn().mockResolvedValue(undefined),
+    guardarDias: vi.fn().mockResolvedValue(undefined),
+    guardarMovilidad: vi.fn().mockResolvedValue(undefined),
+  };
+  return (
+    <Plan
+      datos={datos}
+      servicios={servicios}
+      descarga={<DescargaConectada base={{ db, generacion }} hechos={hechos} lugar="plan" />}
+      alAceptarNueva={(rutina) => rutina}
+    />
+  );
+}
+
+describe("descarga sin plan vigente (REQ-F6-17, DES-D4-48)", () => {
+  it("TST-F6-066 sin plan elegido y con la descarga en curso, 'Cancelar la descarga' está en el Plan y la cancela", async () => {
+    await semanasConFuerza(1);
+    await db.meta.put({ clave: "descargas", valor: [SEMANA_ACTUAL] });
+    render(<PlanSinPlan />);
+    const tarjeta = await screen.findByRole("region", { name: "Estás en semana de descarga" });
+    const eleccion = screen.getByRole("group", { name: "Días por semana" });
+    expect(tarjeta.compareDocumentPosition(eleccion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Cancelar la descarga" }));
+    await waitFor(async () => expect(await leerDescargas(db)).toEqual([]));
+  });
+
+  it("TST-F6-067 sin plan elegido y con la descarga propuesta, se empieza desde el Plan", async () => {
+    await semanasConFuerza(6);
+    render(<PlanSinPlan />);
+    const tarjeta = await screen.findByRole("region", { name: "Semana de descarga" });
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }));
+    await waitFor(async () => expect(await leerDescargas(db)).toEqual([SEMANA_ACTUAL]));
   });
 });

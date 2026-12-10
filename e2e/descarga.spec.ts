@@ -31,6 +31,8 @@ test("TST-F6-067 y TST-F6-066 se empieza a mano en 'Pausas y descarga', ahí que
   // En "Pausas y descarga" queda la línea, sin botones ni la tarjeta en curso.
   const linea = page.getByRole("region", { name: "Semana de descarga" });
   await expect(linea).toContainText("La descarga de esta semana se ve en tu plan.");
+  // DES-D4-48: la línea se anuncia al lector de pantalla al aparecer.
+  await expect(linea.getByRole("status")).toHaveText("La descarga de esta semana se ve en tu plan.");
   await expect(page.getByRole("region", { name: "Estás en semana de descarga" })).toHaveCount(0);
   await expect(linea.getByRole("button")).toHaveCount(0);
   await expect(linea.getByRole("link")).toHaveCount(0);

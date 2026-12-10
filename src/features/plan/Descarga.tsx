@@ -54,7 +54,7 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
     return (
       <section aria-labelledby={idTitulo} className="tarjeta descarga-tarjeta">
         <h2 id={idTitulo}>Semana de descarga</h2>
-        <p>La descarga de esta semana se ve en tu plan.</p>
+        <p role="status">La descarga de esta semana se ve en tu plan.</p>
       </section>
     );
   const pideConfirmar = !puedeCancelar;
