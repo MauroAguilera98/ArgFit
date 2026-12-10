@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-10. No se edita a mano.
 
-Totales: 201 REQ · 121 DES · 670 TST (622 con test en el código) · 201 TASK.
+Totales: 201 REQ · 121 DES · 670 TST (628 con test en el código) · 201 TASK.
 
 ## Por requisito
 
@@ -671,8 +671,8 @@ Totales: 201 REQ · 121 DES · 670 TST (622 con test en el código) · 201 TASK.
 | TST-F5-069 | REQ-F5-24 | feliz | TASK-F5-15 | src/domain/discos.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F5-070 | REQ-F5-24 | negativo | TASK-F5-15 | src/domain/discos.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F5-071 | REQ-F5-24 | borde | TASK-F5-15 | src/domain/discos.test.ts, src/features/sesion/sesion.test.tsx |
-| TST-F5-083 | REQ-F5-22 | feliz | TASK-F5-20 | — |
-| TST-F5-084 | REQ-F5-22 | negativo | TASK-F5-20 | — |
+| TST-F5-083 | REQ-F5-22 | feliz | TASK-F5-20 | src/app/rutasSesion.test.tsx, src/catalogo/biblioteca.test.ts, src/features/sesion/sesion.test.tsx |
+| TST-F5-084 | REQ-F5-22 | negativo | TASK-F5-20 | src/app/rutasSesion.test.tsx, src/catalogo/biblioteca.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F5-059 | REQ-F5-22 | feliz | TASK-F5-12 | src/features/sesion/sesion.test.tsx |
 | TST-F5-060 | REQ-F5-22 | negativo | TASK-F5-12 | src/features/sesion/sesion.test.tsx |
 | TST-F5-068 | REQ-F5-22 | negativo | TASK-F5-14 | src/features/sesion/sesion.test.tsx, e2e/sesion.spec.ts |
@@ -778,10 +778,10 @@ Totales: 201 REQ · 121 DES · 670 TST (622 con test en el código) · 201 TASK.
 | TST-F7-015 | REQ-F7-06 | feliz | TASK-D3-02, TASK-F7-02, TASK-F7-05 | src/domain/atributos.test.ts, src/domain/puntajes.test.ts |
 | TST-F7-016 | REQ-F7-06 | negativo | TASK-D3-02, TASK-F7-05 | src/domain/atributos.test.ts |
 | TST-F7-017 | REQ-F7-06 | borde | TASK-D3-02, TASK-F7-02 | src/domain/atributos.test.ts |
-| TST-F7-048 | REQ-F7-06 | feliz | TASK-F7-05 | — |
-| TST-F7-049 | REQ-F7-06 | feliz | TASK-F7-05 | — |
-| TST-F7-050 | REQ-F7-06 | feliz | TASK-F7-05 | — |
-| TST-F7-051 | REQ-F7-06 | negativo | TASK-F7-05 | — |
+| TST-F7-048 | REQ-F7-06 | feliz | TASK-F7-05 | src/data/series.test.ts, src/domain/atributos.test.ts, src/domain/puntajes.test.ts |
+| TST-F7-049 | REQ-F7-06 | feliz | TASK-F7-05 | src/domain/atributos.test.ts |
+| TST-F7-050 | REQ-F7-06 | feliz | TASK-F7-05 | src/data/series.test.ts, src/domain/atributos.test.ts |
+| TST-F7-051 | REQ-F7-06 | negativo | TASK-F7-05 | src/domain/atributos.test.ts, src/domain/puntajes.test.ts |
 | TST-F7-018 | REQ-F7-07 | feliz | TASK-D3-02 | src/domain/atributos.test.ts |
 | TST-F7-019 | REQ-F7-07 | negativo | TASK-D3-02 | src/domain/atributos.test.ts |
 | TST-F7-041 | REQ-F7-07 | feliz | TASK-F7-04 | src/domain/atributos.test.ts, src/features/personaje/personaje.test.tsx |
