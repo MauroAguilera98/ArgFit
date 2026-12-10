@@ -1,10 +1,9 @@
-// REQ-F2-14 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TASK-D4-27 · DES-D4-27
-// Las ilustraciones que se descargan aparte (D100) viven en una caché propia del navegador. Se bajan solo cuando la persona lo
-// pide, todas juntas (la operación entra completa o no entra), y la ficha y la tarjeta las leen de esa caché, nunca de la red.
+// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-054 · TASK-D4-27 · TASK-D4-59 · DES-D4-27 · DES-D4-42
+// Las ilustraciones nuevas que se descargan aparte (D135) viven en una caché propia del navegador. Se bajan solo cuando la persona
+// lo pide, todas juntas (la operación entra completa o no entra), y la ficha las lee de esa caché, nunca de la red.
 // No se guarda ninguna marca: "descargadas" es que todas las direcciones del catálogo estén en la caché.
 import { useEffect, useState } from "react";
-import type { IlustracionAbierta } from "../../catalogo/ilustracionesAbiertas";
-import { APARTE, RUTAS_APARTE, rutaAparte } from "../../catalogo/ilustracionesAparte";
+import { esAparte, RUTAS_APARTE, rutaAparte } from "../../catalogo/ilustracionesAparte";
 
 export const CACHE_ILUSTRACIONES = "argfit-ilustraciones";
 
@@ -20,7 +19,7 @@ export async function rutasFaltantes(): Promise<readonly string[] | undefined> {
 }
 
 // Las ilustraciones ya leídas, como direcciones locales (`blob:`). Solo se recuerdan las que están completas.
-const leidas = new Map<string, IlustracionAbierta>();
+const leidas = new Map<string, string>();
 const oyentes = new Set<() => void>();
 
 /** Baja las que faltan. Si una sola falla, no queda ninguna de esta tanda y la promesa se rechaza. */
@@ -28,12 +27,22 @@ export async function descargarIlustraciones(): Promise<void> {
   const cs = almacen();
   const faltan = await rutasFaltantes();
   if (cs === undefined || faltan === undefined) throw new Error("ARGFIT-D4-SIN-CACHE");
-  if (faltan.length > 0) await (await cs.open(CACHE_ILUSTRACIONES)).addAll([...faltan]);
+  const cache = await cs.open(CACHE_ILUSTRACIONES);
+  if (faltan.length > 0) await cache.addAll([...faltan]);
+  // Ya entró todo: se borran las direcciones que el catálogo ya no tiene (el paquete anterior, por ejemplo).
+  // Si el borrado falla no se avisa como error: lo nuevo ya está guardado y lo viejo solo ocupa lugar.
+  const vigentes = new Set(RUTAS_APARTE);
+  try {
+    for (const pedido of await cache.keys())
+      if (!vigentes.has(new URL(pedido.url).pathname)) await cache.delete(pedido);
+  } catch {
+    // sin limpieza esta vez
+  }
   for (const avisar of oyentes) avisar();
 }
 
-/** La ilustración descargada de un ejercicio, leída de la caché. Con una sola posición guardada no devuelve nada. */
-export function ilustracionAparteDe(id: string): Promise<IlustracionAbierta | undefined> {
+/** La ilustración descargada de un ejercicio, leída de la caché como dirección local (`blob:`). Si no es una imagen, nada. */
+export function ilustracionAparteDe(id: string): Promise<string | undefined> {
   // Una sola lectura por ejercicio aunque la pidan la ficha y la tarjeta a la vez: así no se crean direcciones de más.
   const enCurso = leyendo.get(id);
   if (enCurso !== undefined) return enCurso;
@@ -42,44 +51,53 @@ export function ilustracionAparteDe(id: string): Promise<IlustracionAbierta | un
   return lectura;
 }
 
-const leyendo = new Map<string, Promise<IlustracionAbierta | undefined>>();
-const esDibujo = (archivo: Blob) => archivo.type.includes("svg");
+const leyendo = new Map<string, Promise<string | undefined>>();
+// Solo se acepta una imagen WebP: si el servidor contestó otra cosa (una página, por ejemplo), no se muestra (TST-F2-054).
+const esImagenWebp = (archivo: Blob) => (archivo.type.split(";")[0] ?? "").trim().toLowerCase() === "image/webp";
 
-async function leer(id: string): Promise<IlustracionAbierta | undefined> {
+async function leer(id: string): Promise<string | undefined> {
   const cs = almacen();
-  if (cs === undefined || APARTE[id] === undefined) return undefined;
+  if (cs === undefined || !esAparte(id)) return undefined;
   const lista = leidas.get(id);
   if (lista !== undefined) return lista;
   const cache = await cs.open(CACHE_ILUSTRACIONES);
-  const [inicio, final] = await Promise.all([
-    cache.match(rutaAparte(id, "inicio")),
-    cache.match(rutaAparte(id, "final")),
-  ]);
-  if (inicio === undefined || final === undefined) return undefined;
-  const [a, b] = await Promise.all([inicio.blob(), final.blob()]);
-  // Si el servidor contestó otra cosa en lugar del dibujo (una página, por ejemplo), no se muestra.
-  if (!esDibujo(a) || !esDibujo(b)) return undefined;
-  const nueva = { inicio: URL.createObjectURL(a), final: URL.createObjectURL(b) };
-  leidas.set(id, nueva);
-  return nueva;
+  const guardada = await cache.match(rutaAparte(id));
+  if (guardada === undefined) return undefined;
+  const archivo = await guardada.blob();
+  if (!esImagenWebp(archivo)) return undefined;
+  const url = URL.createObjectURL(archivo);
+  leidas.set(id, url);
+  return url;
 }
 
-/** La ilustración descargada de `id`, o `undefined` mientras no esté. Se actualiza sola cuando termina una descarga. */
-export function useIlustracionAparte(id: string | undefined): IlustracionAbierta | undefined {
-  const [ilustracion, setIlustracion] = useState<IlustracionAbierta | undefined>(() =>
-    id === undefined ? undefined : leidas.get(id),
-  );
+type Lectura = { url: string | undefined; leyendo: boolean };
+
+// Sin caché en el navegador no hay nada que esperar.
+const lecturaInicial = (id: string | undefined): Lectura =>
+  id === undefined || !esAparte(id) || almacen() === undefined
+    ? { url: undefined, leyendo: false }
+    : { url: leidas.get(id), leyendo: !leidas.has(id) };
+
+/**
+ * La ilustración descargada de `id` (`url`, o `undefined` mientras no esté) y si todavía se está leyendo la caché: así la ficha
+ * no muestra un instante el dibujo de antes y lo cambia por la nueva. Se actualiza sola cuando termina una descarga.
+ */
+export function useIlustracionAparte(id: string | undefined): Lectura {
+  const [lectura, setLectura] = useState<Lectura>(() => lecturaInicial(id));
   useEffect(() => {
-    // Al cambiar de ejercicio no queda a la vista el dibujo del anterior.
-    setIlustracion(id === undefined ? undefined : leidas.get(id));
-    if (id === undefined || APARTE[id] === undefined) return;
+    // Al cambiar de ejercicio no queda a la vista la imagen del anterior.
+    setLectura(lecturaInicial(id));
+    if (id === undefined || !esAparte(id)) return;
     let vigente = true;
     const leer = () => {
       ilustracionAparteDe(id).then(
-        (i) => {
-          if (vigente) setIlustracion(i);
+        (url) => {
+          if (vigente) setLectura({ url, leyendo: false });
         },
-        () => undefined, // sin caché disponible: queda sin ilustración
+        () => {
+          // sin caché disponible: queda sin ilustración descargada
+          if (vigente) setLectura({ url: undefined, leyendo: false });
+        },
       );
     };
     leer();
@@ -89,7 +107,12 @@ export function useIlustracionAparte(id: string | undefined): IlustracionAbierta
       oyentes.delete(leer);
     };
   }, [id]);
-  return ilustracion;
+  return lectura;
+}
+
+/** El peso para el recuadro: en KB hasta 999 y en MB con un decimal y coma desde 1.000 KB (1 MB = 1.024 KB). */
+export function pesoLegible(kb: number): string {
+  return kb < 1000 ? `${kb} KB` : `${(kb / 1024).toFixed(1).replace(".", ",")} MB`;
 }
 
 /** Solo para los tests: olvida lo leído. */

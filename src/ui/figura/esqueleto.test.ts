@@ -1,4 +1,4 @@
-// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · TASK-D4-35 · TASK-D4-36 · DES-D4-06
+// REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · TASK-D4-35 · TASK-D4-36 · TASK-D4-59 · DES-D4-06
 // Motor de la figura: la cinemática inversa respeta los largos y el doblez, y cada ilustración del piloto entra en su cuadro.
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
@@ -63,7 +63,7 @@ const TANDAS = [...TANDA_1, ...TANDA_2, ...TANDA_3, ...TANDA_4, ...TANDA_5, ...T
 describe("motor de figuras (DES-D4-06)", () => {
   it("TST-F2-021 cada tanda existe, es de ejercicios de su tipo (movilidad, fuerza en la tercera, movilidad o postura desde la cuarta) y ninguno tenía ya otra ilustración", async () => {
     const { ilustracionAbiertaDe } = await import("../../catalogo/ilustracionesAbiertas");
-    const { APARTE } = await import("../../catalogo/ilustracionesAparte");
+    const { NUEVAS_INCLUIDAS } = await import("../../catalogo/ilustracionesNuevas");
     for (const id of TANDAS) {
       expect(ILUSTRACIONES[id], id).toBeDefined();
       const tipo = BIBLIOTECA.find((e) => e.id === id)?.tipo;
@@ -72,7 +72,7 @@ describe("motor de figuras (DES-D4-06)", () => {
         expect(["movilidad", "postura"], id).toContain(tipo);
       else expect(tipo, id).toBe("movilidad");
       expect(ilustracionAbiertaDe(id), `${id} ya tiene una de fuente abierta`).toBeUndefined();
-      expect(APARTE[id], `${id} ya tiene una que se descarga aparte`).toBeUndefined();
+      expect(NUEVAS_INCLUIDAS[id], `${id} ya tiene una nueva incluida`).toBeUndefined();
     }
   });
 

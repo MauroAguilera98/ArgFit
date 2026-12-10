@@ -714,6 +714,39 @@ main li[style*="border"] {
   color: var(--texto-suave);
 }
 
+/* Ilustración nueva (DES-D4-42, D135): una sola imagen quieta 4:3 con el fondo claro de la propia imagen, también en el tema oscuro. */
+.ilustracion-nueva {
+  margin: 12px 0 8px;
+  padding: 0;
+  overflow: hidden;
+  background: #eeedf2;
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.ilustracion-nueva img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+/* El aviso de errores de las ilustraciones nuevas: una línea chica, en la ficha, en el recuadro de la descarga y en "Sobre la app". */
+.aviso-ilustraciones {
+  margin: 0 0 12px;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+.descarga-ilustraciones .aviso-ilustraciones {
+  margin: 8px 0 0;
+}
+
+.imagen-ejercicio-region .ilustracion-nueva {
+  width: 100%;
+  margin: 0 0 8px;
+}
+
 /* Recuadro para bajar las ilustraciones que no vienen con la app (DES-D4-27, D100). */
 .descarga-ilustraciones p {
   margin: 0 0 8px;
