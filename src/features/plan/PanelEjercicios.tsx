@@ -1,4 +1,4 @@
-// REQ-F4-34 · TST-F4-121 · TST-F4-123 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-117 · TST-F4-119 · TASK-F4-26 · REQ-F2-02 · TST-F2-003 · REQ-F4-22 · TST-F4-060 · TST-F4-061 · TST-F4-066 · TST-F4-067 · TASK-F4-10 · TASK-F4-11 · REQ-F5-16 · TST-F5-042 · TASK-F5-06
+// REQ-F4-22 · TST-F4-141 · TASK-F4-31 · REQ-F4-34 · TST-F4-121 · TST-F4-123 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-117 · TST-F4-119 · TASK-F4-26 · REQ-F2-02 · TST-F2-003 · REQ-F4-22 · TST-F4-060 · TST-F4-061 · TST-F4-066 · TST-F4-067 · TASK-F4-10 · TASK-F4-11 · REQ-F5-16 · TST-F5-042 · TASK-F5-06
 // Panel de ejercicios del creador (DES-F4-07): biblioteca y propios con búsqueda por nombre, grupo muscular y tipo, y un
 // "Añadir" por resultado que suma sin cerrar el panel. En móvil es una hoja que sube desde abajo; en ≥ 960 px, una columna.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -65,7 +65,8 @@ export function PanelEjercicios({
   const [grupos, setGrupos] = useState<readonly string[]>(gruposIniciales);
   const [recien, setRecien] = useState<readonly string[]>([]);
   const [anuncio, setAnuncio] = useState("");
-  const [elegidosCerrado, setElegidosCerrado] = useState(false);
+  // "Ya elegidos" arranca cerrado cada vez que se abre el panel y solo lo cambia la persona (REQ-F4-22, TST-F4-141).
+  const [elegidosAbierto, setElegidosAbierto] = useState(false);
   // Ilustraciones abiertas: empiezan todas cerradas y se puede tener más de una a la vez (REQ-F4-34).
   const [abiertas, setAbiertas] = useState<readonly string[]>([]);
   const buscador = useRef<HTMLInputElement>(null);
@@ -214,9 +215,11 @@ export function PanelEjercicios({
       </p>
       <details
         className="creador-elegidos"
-        open={elegidos.length > 0 && !elegidosCerrado}
+        open={elegidos.length > 0 && elegidosAbierto}
         onToggle={(ev) => {
-          if (elegidos.length > 0) setElegidosCerrado(!ev.currentTarget.open);
+          // Sin elegidos no hay nada que mostrar: si se abre, vuelve a cerrarse y queda cerrado al añadir el primero.
+          if (elegidos.length > 0) setElegidosAbierto(ev.currentTarget.open);
+          else if (ev.currentTarget.open) ev.currentTarget.open = false;
         }}
       >
         <summary className="desplegable">Ya elegidos ({elegidos.length})</summary>

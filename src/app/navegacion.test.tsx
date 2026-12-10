@@ -1,17 +1,24 @@
+// REQ-F2-17 · TST-F2-051 · TASK-F2-16 · DES-F2-07
 // REQ-F1-10 · TST-F1-040 · TASK-D4-46 · TASK-D4-53 · DES-D4-36 · TASK-D4-54
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10
 // REQ-F1-10 · TST-F1-027 · TST-F1-040 · TASK-D4-02 · TASK-D4-23 · TASK-F7-03 · DES-D4-03 · DES-D4-15
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
+import { Biblioteca } from "../features/biblioteca/Biblioteca";
+import { escribirBusqueda, leerBusqueda, reiniciarBusquedaBiblioteca } from "../ui/busquedaBiblioteca";
 import css from "../ui/tema.css?raw";
 import { Encabezado, NavegacionInferior, PESTANAS, pestanaActiva } from "./Navegacion";
 import { SeccionesPerfil, SeccionesPlan } from "./SubNavegacion";
 
-afterEach(cleanup);
+// La búsqueda de la Biblioteca es estado de módulo (DES-F2-07): se reinicia para que un test no herede la del anterior.
+afterEach(() => {
+  cleanup();
+  reiniciarBusquedaBiblioteca();
+});
 
 describe("navegación inferior (DES-D4-03)", () => {
   it("TST-F1-027 la ficha de un ejercicio marca Biblioteca, y una ruta sin pestaña no marca ninguna", () => {
@@ -169,5 +176,62 @@ describe("navegación inferior (DES-D4-03)", () => {
       expect(marcados[0]).toHaveAttribute("href", "/");
       cleanup();
     }
+  });
+});
+
+describe("la barra principal borra la búsqueda de la Biblioteca (REQ-F2-17, DES-F2-07)", () => {
+  const filtrada = () => escribirBusqueda({ texto: "press", filtros: { tipo: "fuerza" }, masFiltros: true });
+
+  it("TST-F2-051 tocar cualquiera de las 5 pestañas, la de la Biblioteca incluida, borra texto, filtros y panel", () => {
+    for (const pestana of PESTANAS) {
+      filtrada();
+      render(
+        <Router hook={memoryLocation({ path: "/biblioteca" }).hook}>
+          <NavegacionInferior />
+        </Router>,
+      );
+      fireEvent.click(
+        within(screen.getByRole("navigation", { name: "Principal" })).getByRole("link", { name: pestana.nombre }),
+      );
+      expect(leerBusqueda(), pestana.nombre).toEqual({ texto: "", filtros: {}, masFiltros: false });
+      cleanup();
+    }
+  });
+
+  it("TST-F2-051 tocar el emblema o el nombre del encabezado no borra la búsqueda", () => {
+    filtrada();
+    render(
+      <Router hook={memoryLocation({ path: "/biblioteca" }).hook}>
+        <Encabezado />
+      </Router>,
+    );
+    fireEvent.click(screen.getByRole("link", { name: "ArgFit, ir al plan" }));
+    expect(leerBusqueda()).toEqual({ texto: "press", filtros: { tipo: "fuerza" }, masFiltros: true });
+  });
+
+  it("TST-F2-051 con la Biblioteca filtrada a la vista, tocar su propia pestaña la deja sin filtros en el momento", () => {
+    render(
+      <Router hook={memoryLocation({ path: "/biblioteca" }).hook}>
+        <Biblioteca
+          perfil={{ lugar: "gimnasio", equipo: [], zonasSensibles: [] }}
+          bloqueados={[]}
+          alCrearPropio={vi.fn()}
+        />
+        <NavegacionInferior />
+      </Router>,
+    );
+    const cuenta = () => screen.getByRole("status").textContent;
+    const total = cuenta();
+    fireEvent.click(screen.getByRole("radio", { name: /Movilidad/ }));
+    fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "cadera" } });
+    expect(cuenta()).not.toBe(total);
+    act(() => {
+      fireEvent.click(
+        within(screen.getByRole("navigation", { name: "Principal" })).getByRole("link", { name: "Biblioteca" }),
+      );
+    });
+    expect(screen.getByRole("searchbox", { name: /buscar/i })).toHaveValue("");
+    expect(screen.getByRole("radio", { name: /Todos/ })).toBeChecked();
+    expect(cuenta()).toBe(total);
   });
 });
