@@ -14,10 +14,10 @@ const CONTROLADOS: readonly { archivo: string; estado: string }[] = [
   { archivo: "/src/features/plan/PanelEjercicios.tsx", estado: "elegidosAbierto" },
 ];
 
-/** Las etiquetas `<details …>` de un texto: se recorre con la cuenta de llaves porque un `>` puede ir dentro de `{…}`. */
-function etiquetasDetails(texto: string): string[] {
-  const salida: string[] = [];
-  for (const m of texto.matchAll(/<details\b/g)) {
+/** Las etiquetas `<nombre …>` de un texto: se recorre con la cuenta de llaves porque un `>` puede ir dentro de `{…}`. */
+function etiquetas(texto: string, nombre: string): { etiqueta: string; fin: number }[] {
+  const salida: { etiqueta: string; fin: number }[] = [];
+  for (const m of texto.matchAll(new RegExp(`<${nombre}\\b`, "g"))) {
     let prof = 0;
     let i = m.index + m[0].length;
     for (; i < texto.length; i++) {
@@ -26,10 +26,12 @@ function etiquetasDetails(texto: string): string[] {
       else if (c === "}") prof--;
       else if (c === ">" && prof === 0) break;
     }
-    salida.push(texto.slice(m.index, i + 1));
+    salida.push({ etiqueta: texto.slice(m.index, i + 1), fin: i + 1 });
   }
   return salida;
 }
+
+const etiquetasDetails = (texto: string): string[] => etiquetas(texto, "details").map((e) => e.etiqueta);
 
 /** Cada falla: archivo y etiqueta. */
 function plegablesAbiertos(fuentesPorArchivo: Record<string, string>): string[] {
@@ -90,31 +92,38 @@ const EXPLICAN: readonly RegExp[] = [
   /^Qué significa cada rango$/,
   /^¿Qué es la semana de descarga\?$/,
 ];
+// El texto de `PasoAPaso.tsx` es una expresión JS con dos textos: "Ver todos los ejercicios" y "Ver los ejercicios de …".
+const PASO_A_PASO =
+  /^\{titulo === "Ejercicios" \? "Ver todos los ejercicios" : `Ver los ejercicios de \$\{[^}]*\}`[^}]*\}$/;
 const MUESTRAN: readonly RegExp[] = [
-  /Ver la sesión/,
-  /Ver todos los ejercicios/,
-  /Semanas anteriores/,
-  /^Ya elegidos/,
+  /^Ver la sesión$/,
+  /^Ver todos los ejercicios$/,
+  PASO_A_PASO,
+  /^Semanas anteriores$/,
+  /^Ya elegidos \(\{elegidos\.length\}\)$/,
   /^Cambiar ejercicio$/,
   /^Detalle para reportar$/,
   /^Fuentes y límites$/,
   /^Créditos de las ilustraciones$/,
 ];
 
-type Resumen = { archivo: string; clases: string; texto: string };
+type Resumen = { archivo: string; clases: string; claseFija: boolean; texto: string };
 
 /** Cada `<summary …>…</summary>` de src/ (sin tests): sus clases y su texto sin etiquetas. */
 function resumenes(fuentesPorArchivo: Record<string, string>): Resumen[] {
   const salida: Resumen[] = [];
   for (const [archivo, texto] of Object.entries(fuentesPorArchivo)) {
     if (archivo.endsWith(".test.tsx")) continue;
-    for (const m of texto.matchAll(/<summary\b([^>]*)>([\s\S]*?)<\/summary>/g)) {
-      const clases = /className="([^"]*)"/.exec(m[1] ?? "")?.[1] ?? "";
-      const interior = (m[2] ?? "")
+    for (const { etiqueta, fin } of etiquetas(texto, "summary")) {
+      const cierre = texto.indexOf("</summary>", fin);
+      const claseFija = !/\bclassName\s*=\s*\{/.test(etiqueta);
+      const clases = /className="([^"]*)"/.exec(etiqueta)?.[1] ?? "";
+      const interior = texto
+        .slice(fin, cierre === -1 ? fin : cierre)
         .replace(/<[^>]+>/g, " ")
         .replace(/\s+/g, " ")
         .trim();
-      salida.push({ archivo, clases, texto: interior });
+      salida.push({ archivo, clases, claseFija, texto: interior });
     }
   }
   return salida;
@@ -147,6 +156,49 @@ describe("plegables que explican y plegables que muestran (REQ-F1-10, DES-D4-49)
     expect(sinLista.map((r) => `${r.archivo}: ${r.texto}`)).toEqual([]);
     const enAmbas = todos.filter((r) => enLista(EXPLICAN, r) && enLista(MUESTRAN, r));
     expect(enAmbas).toEqual([]);
+  });
+
+  it("TST-F1-100 la clase de todo <summary> es un texto fijo, no una expresión", () => {
+    expect(todos.filter((r) => !r.claseFija).map((r) => `${r.archivo}: ${r.texto}`)).toEqual([]);
+  });
+
+  it("TST-F1-100 el summary de PasoAPaso.tsx existe y está clasificado como contenido, sin ayuda", () => {
+    const pasos = todos.filter((r) => r.archivo === "/src/features/sesion/PasoAPaso.tsx");
+    expect(pasos).toHaveLength(1);
+    const r = pasos[0] as Resumen;
+    expect(PASO_A_PASO.test(r.texto), r.texto).toBe(true);
+    expect(enLista(MUESTRAN, r)).toBe(true);
+    expect(enLista(EXPLICAN, r)).toBe(false);
+    expect(tiene(r, "ayuda")).toBe(false);
+  });
+
+  it("TST-F1-100 un summary con > dentro de un atributo, con hijos o con clase no estática se detecta (borde rechazado)", () => {
+    const falsa = {
+      "/src/x/A.tsx": '<summary className="desplegable" data-f={(a) => a > 1}>Ver la sesión</summary>',
+      "/src/x/B.tsx": "<summary className={cls}>Ver la sesión</summary>",
+      "/src/x/C.tsx": '<summary className="acerca-desplegable">\n<h3>Fuentes y límites</h3>\n</summary>',
+      "/src/x/D.tsx": '<summary className={"desplegable " + "ayuda"}>Ver todos los ejercicios</summary>',
+    };
+    const rs = resumenes(falsa);
+    expect(rs.map((r) => r.texto)).toEqual([
+      "Ver la sesión",
+      "Ver la sesión",
+      "Fuentes y límites",
+      "Ver todos los ejercicios",
+    ]);
+    expect(rs.map((r) => r.claseFija)).toEqual([true, false, true, false]);
+    expect(rs[0]?.clases).toBe("desplegable");
+    expect(
+      todos.some(
+        (r) => r.archivo === "/src/features/datos/AcercaDe.tsx" && r.texto === "Créditos de las ilustraciones",
+      ),
+    ).toBe(true);
+  });
+
+  it("TST-F1-100 un texto parecido a uno de la lista no pasa por casualidad (anclado)", () => {
+    const falsa = { "/src/x/A.tsx": '<summary className="desplegable">Ver la sesión completa</summary>' };
+    const [r] = resumenes(falsa);
+    expect(enLista(MUESTRAN, r as Resumen)).toBe(false);
   });
 
   it("TST-F1-100 un summary nuevo fuera de las listas y uno de contenido con ayuda se detectan (borde rechazado)", () => {
