@@ -466,9 +466,11 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
         pesoCorporal: 67,
       }),
     );
-    expect(
-      (await screen.findByText("1RM estimado con 22,3 kg de lastre (89,3 kg contando tu peso corporal)")).closest("li"),
-    ).toBeInTheDocument();
+    const fila = (
+      await screen.findByText("1RM estimado con 22,3 kg de lastre (89,3 kg contando tu peso corporal)")
+    ).closest("li");
+    expect(fila).toHaveTextContent(/^Dominadas/);
+    expect(fila?.querySelector(".marcas-fila-valor")).toHaveTextContent(/^22,3\s*kg$/);
   });
 
   it("TST-F3-030 resultadoMarca: dominadas, mancuernas y el resto, en kg", () => {
