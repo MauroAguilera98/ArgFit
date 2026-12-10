@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-10. No se edita a mano.
 
-Totales: 201 REQ · 122 DES · 662 TST (617 con test en el código) · 199 TASK.
+Totales: 201 REQ · 122 DES · 662 TST (620 con test en el código) · 199 TASK.
 
 ## Por requisito
 
@@ -455,7 +455,7 @@ Totales: 201 REQ · 122 DES · 662 TST (617 con test en el código) · 199 TASK.
 | TST-F3-010 | REQ-F3-04 | feliz | TASK-D4-57, TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx, e2e/evaluacion.spec.ts |
 | TST-F3-011 | REQ-F3-04 | negativo | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-012 | REQ-F3-04 | negativo | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |
-| TST-F3-036 | REQ-F3-04 | feliz | TASK-D4-57 | — |
+| TST-F3-036 | REQ-F3-04 | feliz | TASK-D4-57 | src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-013 | REQ-F3-05 | feliz | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-014 | REQ-F3-05 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-015 | REQ-F3-06 | feliz | TASK-D4-57, TASK-F3-03 | src/domain/retest.test.ts, src/features/evaluacion/test.test.tsx |
@@ -468,8 +468,8 @@ Totales: 201 REQ · 122 DES · 662 TST (617 con test en el código) · 199 TASK.
 | TST-F3-022 | REQ-F3-09 | feliz | TASK-D4-57, TASK-F3-03 | src/domain/retest.test.ts, src/features/evaluacion/test.test.tsx |
 | TST-F3-023 | REQ-F3-09 | negativo | TASK-D4-57, TASK-F3-03 | src/domain/retest.test.ts, src/features/evaluacion/test.test.tsx |
 | TST-F3-024 | REQ-F3-09 | borde | TASK-D4-57, TASK-F3-03 | src/domain/retest.test.ts, src/features/evaluacion/test.test.tsx |
-| TST-F3-034 | REQ-F3-09 | feliz | TASK-D4-57 | — |
-| TST-F3-035 | REQ-F3-09 | negativo | TASK-D4-57 | — |
+| TST-F3-034 | REQ-F3-09 | feliz | TASK-D4-57 | src/features/evaluacion/test.test.tsx, src/ui/rango.test.tsx, src/ui/tema-contraste.test.ts |
+| TST-F3-035 | REQ-F3-09 | negativo | TASK-D4-57 | src/features/evaluacion/test.test.tsx, src/ui/rango.test.tsx |
 | TST-F4-001 | REQ-F4-01 | feliz | TASK-F4-01, TASK-F4-19 | src/domain/plan.test.ts |
 | TST-F4-002 | REQ-F4-01 | negativo | TASK-F4-01 | src/domain/plan.test.ts |
 | TST-F4-036 | REQ-F4-01 | borde | TASK-F4-01 | src/domain/plan.test.ts |
