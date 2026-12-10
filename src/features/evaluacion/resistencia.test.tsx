@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58
+// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -106,21 +106,33 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     }
   });
 
-  it("TST-F3-041 en las marcas de fuerza, Cuándo parar de cada ejercicio está a la vista fuera de 'Cómo se hace' cerrado", () => {
+  it("TST-F3-041 en las marcas de fuerza, Cuándo parar se lee una sola vez arriba de la lista, fuera de 'Cómo se hace' cerrado", () => {
     const pedibles = [
       { clave: "sentadilla", ejercicioId: "EJ-001" },
       { clave: "dominada", ejercicioId: "EJ-044" },
     ];
     render(<MarcasFuerza pedibles={pedibles} unidades="kg" alGuardar={vi.fn()} alPosponer={vi.fn()} />);
     expect(screen.getAllByText("Cómo se hace")).toHaveLength(2);
+    const lista = screen
+      .getAllByRole("list")
+      .find((l) => l.contains(screen.getAllByText("Cómo se hace")[0] as HTMLElement));
+    if (lista === undefined) throw new Error("Sin la lista de ejercicios");
     for (const p of pedibles) {
-      const nombre = BIBLIOTECA.find((e) => e.id === p.ejercicioId)?.nombre ?? p.clave;
-      const fila = screen.getByText(nombre, { selector: "strong" }).closest("li");
+      const ejercicio = BIBLIOTECA.find((e) => e.id === p.ejercicioId);
+      if (ejercicio === undefined) throw new Error(`Sin ejercicio: ${p.ejercicioId}`);
+      const fila = screen.getByText(ejercicio.nombre, { selector: "strong" }).closest("li");
       if (fila === null) throw new Error(`Sin fila: ${p.ejercicioId}`);
-      // Una sola vez por ejercicio (dentro de su fila), fuera del plegable cerrado y antes de sus campos.
-      const aviso = pararALaVista(p.ejercicioId, fila);
-      antesQue(aviso, within(fila).getByLabelText(/^Repeticiones de /));
+      // El texto de cada ejercicio está a la vista, fuera de todo plegable, antes de la lista y no dentro de su fila.
+      const avisos = screen.getAllByText(cuandoParar(p.ejercicioId));
+      expect(avisos.length).toBeGreaterThan(0);
+      for (const aviso of avisos) {
+        expect(aviso.closest("details")).toBeNull();
+        expect(fila.contains(aviso)).toBe(false);
+        antesQue(aviso, lista);
+      }
+      expect(within(fila).queryByText("Cuándo parar")).toBeNull();
     }
+    expect(screen.getAllByText("Cuándo parar")).toHaveLength(1);
   });
 
   it("TST-F3-040 en la prueba de flexiones, Cuándo parar está a la vista fuera del plegable cerrado y antes del conteo", () => {

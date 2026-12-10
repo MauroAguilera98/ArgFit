@@ -383,6 +383,19 @@ export function SerieForm(p: Props) {
       }}
     />
   );
+  const botonHecha = (
+    <button
+      ref={hecha}
+      className="primario serie-hecha"
+      type="submit"
+      style={boton}
+      disabled={p.soloLectura || pendiente}
+      aria-disabled={guardando ? "true" : undefined}
+      aria-busy={guardando ? "true" : undefined}
+    >
+      Hecha
+    </button>
+  );
   return (
     <form
       aria-label={p.etiqueta}
@@ -481,31 +494,24 @@ export function SerieForm(p: Props) {
         </div>
       )}
       {fallo !== null && <p role="alert">{fallo}</p>}
-      {/* El dolor va al lado de "Hecha" (TST-F5-068): ocupa una fila menos y queda a mano justo antes de confirmar. */}
+      {/* El dolor va al lado de "Hecha" (TST-F5-068): ocupa una fila menos y queda a mano justo antes de confirmar. La
+          escala se abre debajo de los dos, así "Hecha" no se mueve al abrirla (TASK-D4-64). */}
       <div className="serie-cierre">
-        {!pendiente && (
+        {pendiente ? (
+          botonHecha
+        ) : (
           <EscalaDolor
             valor={dolor}
             punzante={punzante}
             deshabilitado={p.soloLectura}
             enFila
+            junto={botonHecha}
             alCambiar={(d, z) => {
               setDolor(d);
               setPunzante(z);
             }}
           />
         )}
-        <button
-          ref={hecha}
-          className="primario serie-hecha"
-          type="submit"
-          style={boton}
-          disabled={p.soloLectura || pendiente}
-          aria-disabled={guardando ? "true" : undefined}
-          aria-busy={guardando ? "true" : undefined}
-        >
-          Hecha
-        </button>
       </div>
     </form>
   );

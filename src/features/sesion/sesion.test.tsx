@@ -1,4 +1,4 @@
-// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · TASK-D4-62
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · TASK-D4-62 · TASK-D4-64
 // TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-60
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
 // @vitest-environment jsdom
@@ -1822,17 +1822,42 @@ describe("serie compacta (REQ-F5-22, TASK-F5-14)", () => {
     expect(screen.getByText("Carga (kg)")).toHaveClass("solo-lector");
   });
 
-  it("TST-F5-068 con la escala de dolor abierta, los números quedan en la fila y elegir 5 sigue cortando el ejercicio", async () => {
+  it("TST-F5-068 con la escala de dolor abierta, los números se abren debajo de la fila sin mover 'Hecha' y elegir 5 sigue cortando el ejercicio", async () => {
     const sesion = await abrirSesion();
     render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
-    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
-    const cinco = screen.getByRole("button", { name: "Dolor 5" });
-    expect(cinco.closest(".serie-cierre")).not.toBeNull();
-    // Con el teclado se llega a los números antes que a "Hecha", y en pantalla "Hecha" baja debajo de ellos.
+    const dolor = screen.getByRole("button", { name: /^Marcar dolor/ });
+    const hechaAntes = screen.getByRole("button", { name: "Hecha" });
+    const fila = hechaAntes.parentElement;
+    if (fila === null) throw new Error("Sin fila");
+    expect(fila).toContainElement(dolor);
+    const hijosAntes = [...fila.children];
+    fireEvent.click(dolor);
+    expect(dolor).toHaveAttribute("aria-expanded", "true");
     const hecha = screen.getByRole("button", { name: "Hecha" });
-    expect(cinco.compareDocumentPosition(hecha) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // La fila "Dolor" + "Hecha" es la misma, con los mismos botones y en el mismo orden: "Hecha" no se mueve.
+    expect(hecha).toBe(hechaAntes);
+    expect(hecha.parentElement).toBe(fila);
+    expect([...fila.children]).toEqual(hijosAntes);
+    // Los 11 números y "Punzante" quedan fuera de la fila, dentro del cierre de la serie y después de "Hecha" (DOM y foco
+    // siguen al orden en pantalla: "Dolor", "Hecha", números, "Punzante").
+    const numeros = Array.from({ length: 11 }, (_v, n) => screen.getByRole("button", { name: `Dolor ${n}` }));
+    const punzante = screen.getByRole("button", { name: "Punzante" });
+    const despues = (a: Element, b: Element) =>
+      expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    despues(dolor, hecha);
+    for (const b of [...numeros, punzante]) {
+      expect(b.closest(".serie-cierre")).not.toBeNull();
+      expect(fila).not.toContainElement(b);
+      despues(hecha, b);
+    }
+    for (const n of numeros) despues(n, punzante);
+    const cinco = numeros[5] as HTMLElement;
     fireEvent.click(cinco);
-    expect(screen.getByText(/la app corta el ejercicio/)).toBeInTheDocument();
+    const aviso = screen.getByText(/la app corta el ejercicio/);
+    expect(aviso).toHaveAttribute("role", "status");
+    expect(fila).not.toContainElement(aviso);
+    despues(hecha, aviso);
+    expect(screen.getByRole("button", { name: "Hecha" })).toBe(hechaAntes);
     tocar(screen.getByRole("button", { name: "Hecha" }));
     expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
   });

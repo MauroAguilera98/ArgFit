@@ -1,9 +1,9 @@
-// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05 · TST-F5-068 · TASK-F5-14 · TASK-D1-06 · DES-D4-44 · TASK-D4-62
+// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05 · TST-F5-068 · TASK-F5-14 · TASK-D1-06 · DES-D4-44 · TASK-D4-62 · TASK-D4-64
 // El dolor en la serie (DES-F5-01): 1 toque abre la escala de 0 a 10, 1 toque elige, "punzante" es 1 más. Con 4 o más o
 // punzante el ejercicio se corta: la pantalla pregunta la zona y ofrece la alternativa, pero nunca un botón para seguir.
 // El valor elegido de la escala usa los colores del sistema (`Highlight`, `HighlightText`), que garantizan contraste en
 // claro y en oscuro; el aviso de corte usa el token `--peligro` (tema.css, DES-D4-44).
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { ZONA_OTRA } from "../../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
@@ -24,28 +24,44 @@ type PropsEscala = {
   deshabilitado?: boolean;
   /** En la fila de "Hecha" (TST-F5-068): el botón va al lado y la escala abierta y el aviso, debajo de los dos. */
   enFila?: boolean;
+  /**
+   * Con `enFila`, lo que va al lado del botón del dolor (el botón "Hecha"). Así el DOM y el foco siguen al orden en
+   * pantalla: "Dolor", "Hecha" y después los números, que se abren debajo sin mover la fila (TASK-D4-64).
+   */
+  junto?: ReactNode;
 };
 
 /** Escala de 0 a 10 y "punzante" para una serie. El valor de partida es 0 sin tocar nada (TST-F5-022). */
-export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false, enFila = false }: PropsEscala) {
+export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false, enFila = false, junto }: PropsEscala) {
   const [abierta, setAbierta] = useState(false);
   const resumen = useRef<HTMLButtonElement>(null);
   const corta = valor >= DOLOR_AVISO || punzante;
   const valores = Array.from({ length: RANGOS.dolorMax - RANGOS.dolorMin + 1 }, (_v, i) => i + RANGOS.dolorMin);
+  const botonDolor = (
+    <button
+      ref={resumen}
+      className="escala-dolor-boton"
+      type="button"
+      style={{ ...boton, ...(corta ? { border: "4px solid", fontWeight: 700 } : {}) }}
+      aria-expanded={abierta}
+      aria-label={`Marcar dolor, ahora ${valor} de 10${punzante ? ", punzante" : ""}`}
+      disabled={deshabilitado}
+      onClick={() => setAbierta(!abierta)}
+    >
+      Dolor: {valor} de 10{punzante ? " · punzante" : ""}
+    </button>
+  );
   return (
     <div className={enFila ? "escala-dolor-fila" : undefined}>
-      <button
-        ref={resumen}
-        className="escala-dolor-boton"
-        type="button"
-        style={{ ...boton, ...(corta ? { border: "4px solid", fontWeight: 700 } : {}) }}
-        aria-expanded={abierta}
-        aria-label={`Marcar dolor, ahora ${valor} de 10${punzante ? ", punzante" : ""}`}
-        disabled={deshabilitado}
-        onClick={() => setAbierta(!abierta)}
-      >
-        Dolor: {valor} de 10{punzante ? " · punzante" : ""}
-      </button>
+      {enFila ? (
+        // La fila no cambia al abrir la escala: lo que se abre va debajo, a todo el ancho (TST-F5-068).
+        <div className="escala-dolor-fila-botones">
+          {botonDolor}
+          {junto}
+        </div>
+      ) : (
+        botonDolor
+      )}
       {abierta && (
         // DES-D4-44: grilla pareja (mismo ancho por botón y la misma cantidad por fila salvo la última), en tema.css.
         <fieldset className="escala-dolor-opciones">
