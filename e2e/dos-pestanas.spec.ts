@@ -1,4 +1,4 @@
-// REQ-F5-07 · REQ-F9-02 · REQ-F9-03 · REQ-F9-06 · TST-F5-014 · TST-F5-015 · TST-F9-006 · TST-F9-015 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-D4-53 · DES-D4-36
+// REQ-F5-07 · REQ-F9-02 · REQ-F9-03 · REQ-F9-06 · TST-F5-014 · TST-F5-015 · TST-F9-006 · TST-F9-015 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-D4-53 · DES-D4-36 · REQ-F1-06 · TST-F1-101 · TASK-F1-15
 import { expect, type Page, test } from "@playwright/test";
 
 test.use({ viewport: { width: 360, height: 740 } });
@@ -8,7 +8,7 @@ async function conPerfil(page: Page) {
   await page.getByRole("button", { name: "Acepto" }).click();
   await page.getByLabel("Tu edad").fill("30");
   await page.getByRole("button", { name: "Seguir" }).click();
-  await expect(page.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeVisible();
 }
 
 test("TST-F5-014 el navegador ofrece Web Locks y BroadcastChannel, y el candado es de una sola pestaña a la vez", async ({
@@ -51,7 +51,7 @@ test("TST-F5-015 TST-F9-006 una pestaña que quedó abierta cuando otra borra to
   await conPerfil(a);
   const b = await context.newPage();
   await b.goto("/");
-  await expect(b.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible();
+  await expect(b.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeVisible();
 
   await a.getByRole("link", { name: "Ajustes" }).click();
   await a.getByRole("button", { name: "Borrar todo" }).click();
@@ -62,7 +62,7 @@ test("TST-F5-015 TST-F9-006 una pestaña que quedó abierta cuando otra borra to
 
   // La pestaña B tenía los datos viejos: cerró su conexión y ya no muestra nada que se pueda guardar.
   await expect(b.getByRole("alert")).toContainText("Tus datos cambiaron en otra pestaña");
-  await expect(b.getByRole("button", { name: "Seguir" })).toHaveCount(0);
+  await expect(b.getByRole("button", { name: "Continuar" })).toHaveCount(0);
   await b.getByRole("button", { name: "Recargar" }).click();
   await expect(b.getByRole("heading", { name: "Antes de empezar" })).toBeVisible();
 });
@@ -78,11 +78,11 @@ test("TST-F5-015 TST-F9-006 lo mismo cuando otra pestaña importa un archivo", a
 
   const b = await context.newPage();
   await b.goto("/");
-  await expect(b.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible();
+  await expect(b.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeVisible();
 
   await a.getByLabel("Importar un archivo de ArgFit").setInputFiles(ruta);
   await a.getByRole("button", { name: "Reemplazar mis datos" }).click();
-  await expect(a.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible();
+  await expect(a.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeVisible();
   await expect(b.getByRole("alert")).toContainText("Tus datos cambiaron en otra pestaña");
 });
 
@@ -93,7 +93,7 @@ test("TST-F9-015 una pestaña con la versión vieja de la base cierra su conexi�
   await conPerfil(a);
   const b = await context.newPage();
   await b.goto("/");
-  await expect(b.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible();
+  await expect(b.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeVisible();
   // La pestaña A "actualiza": abre la base con una versión más alta, como haría una versión nueva de la app.
   await a.evaluate(
     () =>

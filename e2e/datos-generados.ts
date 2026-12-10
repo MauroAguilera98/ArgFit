@@ -1,4 +1,4 @@
-// REQ-F5-15 · REQ-F5-16 · TST-F5-031 · TST-F5-032 · TST-F5-033 · TASK-F5-03 · REQ-F1-05 · TST-F1-046 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-013 · TASK-F1-09 · TST-F1-089 · TASK-F1-12
+// REQ-F5-15 · REQ-F5-16 · TST-F5-031 · TST-F5-032 · TST-F5-033 · TASK-F5-03 · REQ-F1-05 · TST-F1-046 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-013 · TASK-F1-09 · TST-F1-089 · TASK-F1-12 · TST-F1-101 · TASK-F1-15
 // Apoyo de los e2e de la sesión: el inicio hasta tener un plan y un generador de 1 año de datos (200 sesiones y 5.000 series,
 // PAR-61 y PAR-67) que se escribe directo en IndexedDB, sin red. Los datos son inventados y no tienen nada de una persona real.
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -36,6 +36,9 @@ export async function llegarAlPlan(page: Page, { zonas = [] }: Opciones = {}): P
   await page.getByRole("button", { name: "Acepto" }).click();
   await page.getByLabel("Tu edad").fill("30");
   await page.getByRole("button", { name: "Seguir" }).click();
+  // TASK-F1-15: el sexo va antes de la aptitud; con "Prefiero no decirlo" la aptitud tiene las 7 preguntas.
+  await page.getByLabel(/^Prefiero no decirlo/).check();
+  await avanzar(page, page.getByRole("button", { name: "Continuar" }));
   for (let i = 1; i <= 7; i++) {
     await page
       .getByRole("group", { name: new RegExp(`^${i}\\. `) })
@@ -60,8 +63,6 @@ export async function llegarAlPlan(page: Page, { zonas = [] }: Opciones = {}): P
   // D114: condiciones con respuesta explícita ("Ninguna" también está en zonas: se espera la pregunta); viene marcada.
   await expect(page.getByRole("heading", { name: /alguna de estas condiciones/i })).toBeVisible();
   await expect(page.getByLabel("Ninguna", { exact: true })).toBeChecked();
-  await continuar();
-  await page.getByLabel(/^Prefiero no decirlo/).check();
   await continuar();
   // Las unidades arrancan en kg.
   await continuar();

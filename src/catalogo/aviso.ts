@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-03 · REQ-F1-12 · TST-F1-001 · TST-F1-003 · TST-F1-007 · TST-F1-031 · TST-F1-032 · TASK-F1-01
+// REQ-F1-01 · REQ-F1-03 · REQ-F1-12 · TST-F1-001 · TST-F1-003 · TST-F1-007 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TST-F1-102 · TASK-F1-15
 // Textos aprobados por Mauro (D42, 2026-12-02), literales, con su número de versión (DES-F1-01). Cambiar cualquiera de
 // estos textos sube `AVISO_VERSION` y vuelve a pedir la aceptación. Antes del lanzamiento público los revisan un
 // profesional de la salud y un abogado (PAR-45).
@@ -35,6 +35,17 @@ export const APTITUD = {
   conSi:
     "Te recomendamos consultar a un médico antes de empezar. Mientras tanto, la app va a ir con cuidado: sube las cargas a la mitad de lo normal en todos los ejercicios. Cuando tengas el visto bueno, avisá desde tu perfil.",
 } as const;
+
+/** La pregunta de embarazo dentro de `APTITUD.preguntas`: el único lugar que la nombra por posición (TASK-F1-15). */
+export const APTITUD_EMBARAZO = 5;
+
+/**
+ * El intro del cuestionario con la cantidad de preguntas a la vista. Con las 7 es `APTITUD.intro` tal cual; solo cambia
+ * el número, el resto del texto aprobado queda igual (no sube `AVISO_VERSION`).
+ */
+export function introAptitud(cantidad: number): string {
+  return APTITUD.intro.replace(`estas ${APTITUD.preguntas.length} preguntas`, `estas ${cantidad} preguntas`);
+}
 
 export const TERMINOS = {
   titulo: "Términos y privacidad",

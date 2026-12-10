@@ -1,4 +1,4 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51 · TASK-D4-53 · TST-F1-083 · TST-F1-084 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51 · TASK-D4-53 · TST-F1-083 · TST-F1-084 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · REQ-F1-03 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -8,7 +8,7 @@ import { MENSAJE_HORARIO, MENSAJE_MINUTOS, MINUTOS_DE_ENTRADA } from "../../doma
 import { ejerciciosQueVuelven } from "../../domain/rutinaPropia";
 import type { Aptitud, Perfil } from "../../domain/tipos";
 import css from "../../ui/tema.css?inline";
-import { EditarPerfil, type ServiciosPerfil } from "./EditarPerfil";
+import { EditarPerfil, type ServiciosPerfil, TEXTO_FALTA_EMBARAZO } from "./EditarPerfil";
 
 afterEach(cleanup);
 
@@ -262,7 +262,15 @@ describe("modo prudente desde el perfil (REQ-F1-04)", () => {
 
   it("TST-F1-011 con el modo prudente apagado, volver a responder con 'sí' en mareos manda las respuestas con un id nuevo", async () => {
     const s = servicios();
-    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO, true)]} idsEnRutina={[]} servicios={s} />);
+    // Con las 7 preguntas a la vista (TASK-F1-15: con "hombre" la de embarazo no se muestra).
+    render(
+      <EditarPerfil
+        perfil={perfilBase({ sexo: "mujer" })}
+        aptitudes={[aptitud("a", NO, true)]}
+        idsEnRutina={[]}
+        servicios={s}
+      />,
+    );
     expect(screen.queryByText(/El modo prudente está activo/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Volver a responder el cuestionario" }));
     const marcar = (n: number, valor: string) =>
@@ -273,7 +281,9 @@ describe("modo prudente desde el perfil (REQ-F1-04)", () => {
       );
     for (let i = 1; i <= 7; i++) marcar(i, i === 5 ? "si" : "no");
     fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
-    await waitFor(() => expect(s.guardarAptitud).toHaveBeenCalledWith(SI_MAREOS, expect.stringMatching(/^apt-/)));
+    await waitFor(() =>
+      expect(s.guardarAptitud).toHaveBeenCalledWith(SI_MAREOS, expect.stringMatching(/^apt-/), false),
+    );
     // Con algún "sí" aparece la recomendación médica (REQ-F1-03), como en el cuestionario de la primera vez.
     expect(await screen.findByRole("heading", { name: "Consultá a un médico" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
@@ -282,7 +292,15 @@ describe("modo prudente desde el perfil (REQ-F1-04)", () => {
 
   it("TST-F1-011 volver a responder con todo en 'no' no muestra la recomendación médica", async () => {
     const s = servicios();
-    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO, true)]} idsEnRutina={[]} servicios={s} />);
+    // Con las 7 preguntas a la vista (TASK-F1-15: con "hombre" la de embarazo no se muestra).
+    render(
+      <EditarPerfil
+        perfil={perfilBase({ sexo: "mujer" })}
+        aptitudes={[aptitud("a", NO, true)]}
+        idsEnRutina={[]}
+        servicios={s}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Volver a responder el cuestionario" }));
     for (let i = 1; i <= 7; i++)
       fireEvent.click(
@@ -608,4 +626,118 @@ describe("minutos por sesión a medida en Preferencias (REQ-F1-22, DES-F1-08)", 
       expect(campo).toHaveFocus();
     },
   );
+});
+
+describe("aptitud según el sexo en Mi perfil (TASK-F1-15)", () => {
+  const EMBARAZO = /embarazada/;
+  const volverAResponder = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Volver a responder el cuestionario" }));
+  const todasNo = () => {
+    for (const g of screen.getAllByRole("group")) fireEvent.click(g.querySelectorAll("input")[1] as Element);
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+  };
+  const pantalla = (perfil: Perfil, s: ServiciosPerfil) => (
+    <EditarPerfil perfil={perfil} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />
+  );
+
+  it("TST-F1-102 con 'hombre', volver a responder muestra 6 preguntas sin la de embarazo y guarda 7 con esa en no", async () => {
+    const s = servicios();
+    render(pantalla(perfilBase({ sexo: "hombre" }), s));
+    volverAResponder();
+    expect(screen.getAllByRole("group")).toHaveLength(6);
+    expect(screen.queryByText(EMBARAZO)).toBeNull();
+    expect(screen.getByText(/respondé estas 6 preguntas/)).toBeInTheDocument();
+    todasNo();
+    // La fila dice que la pregunta de embarazo no estuvo a la vista.
+    await waitFor(() => expect(s.guardarAptitud).toHaveBeenCalledWith(NO, expect.stringMatching(/^apt-/), true));
+  });
+
+  it.each(["mujer", "prefiero no decirlo", ""])(
+    "TST-F1-103 con sexo '%s', volver a responder muestra las 7 con la de embarazo y la fila no lleva la marca",
+    async (sexo) => {
+      const s = servicios();
+      render(pantalla(perfilBase({ sexo }), s));
+      volverAResponder();
+      expect(screen.getAllByRole("group")).toHaveLength(7);
+      expect(screen.getByText(EMBARAZO)).toBeInTheDocument();
+      todasNo();
+      await waitFor(() => expect(s.guardarAptitud).toHaveBeenCalledWith(NO, expect.stringMatching(/^apt-/), false));
+    },
+  );
+
+  // TASK-F1-15: el aviso sale de lo guardado (última aptitud con `sinEmbarazo` y el sexo de ahora), no de la pantalla.
+  const sinEmbarazo = (id = "a", fecha = 10): Aptitud => ({ ...aptitud(id, NO), fecha, sinEmbarazo: true });
+  const conFilas = (perfil: Perfil, aptitudes: Aptitud[], s: ServiciosPerfil) => (
+    <EditarPerfil perfil={perfil} aptitudes={aptitudes} idsEnRutina={[]} servicios={s} />
+  );
+
+  it("TST-F1-104 con la última aptitud sin la pregunta de embarazo y el sexo en 'mujer' el aviso está a la vista y sigue al desmontar y volver a montar", () => {
+    const s = servicios();
+    const { unmount } = render(conFilas(perfilBase({ sexo: "mujer" }), [sinEmbarazo()], s));
+    const aviso = screen.getByText(TEXTO_FALTA_EMBARAZO);
+    // A la vista: no está dentro de un plegable.
+    expect(aviso.closest("details")).toBeNull();
+    expect(aviso).toBeVisible();
+    unmount();
+    // Salir de la pantalla o recargar: se monta de nuevo con los mismos datos guardados.
+    render(conFilas(perfilBase({ sexo: "mujer" }), [sinEmbarazo()], s));
+    expect(screen.getByText(TEXTO_FALTA_EMBARAZO)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Responder el cuestionario de aptitud" })).toBeInTheDocument();
+  });
+
+  it("TST-F1-104 al cambiar el sexo de 'hombre' a 'mujer' aparece el aviso; su botón abre las 7 preguntas y responder con mujer lo apaga (la fila nueva no lleva la marca)", async () => {
+    const s = servicios();
+    const { rerender } = render(conFilas(perfilBase({ sexo: "hombre" }), [sinEmbarazo()], s));
+    expect(screen.queryByText(TEXTO_FALTA_EMBARAZO)).toBeNull();
+    cambiar("sexo");
+    fireEvent.click(screen.getByRole("radio", { name: "Mujer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "sexo", valor: "mujer" }));
+    // Los datos nuevos llegan al perfil.
+    rerender(conFilas(perfilBase({ sexo: "mujer" }), [sinEmbarazo()], s));
+    expect(await screen.findByText(TEXTO_FALTA_EMBARAZO)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Responder el cuestionario de aptitud" }));
+    expect(screen.getAllByRole("group")).toHaveLength(7);
+    expect(screen.getByText(EMBARAZO)).toBeInTheDocument();
+    todasNo();
+    await waitFor(() => expect(s.guardarAptitud).toHaveBeenCalledWith(NO, expect.stringMatching(/^apt-/), false));
+    expect(await screen.findByText(/Respondiste el cuestionario de nuevo/)).toBeInTheDocument();
+    // Llega la fila nueva, sin la marca: ya no falta nada.
+    rerender(
+      conFilas(
+        perfilBase({ sexo: "mujer" }),
+        [sinEmbarazo(), aptitud("b", NO)].map((a, i) => ({ ...a, fecha: i + 10 })),
+        s,
+      ),
+    );
+    expect(screen.queryByText(TEXTO_FALTA_EMBARAZO)).toBeNull();
+  });
+
+  it.each([
+    { sexo: "hombre", marca: true, conAviso: false },
+    { sexo: "mujer", marca: true, conAviso: true },
+    { sexo: "prefiero no decirlo", marca: true, conAviso: true },
+    { sexo: "", marca: true, conAviso: true },
+    { sexo: "mujer", marca: false, conAviso: false },
+    { sexo: "hombre", marca: false, conAviso: false },
+  ])("TST-F1-104 sexo '$sexo' y última aptitud con marca $marca: aviso $conAviso", ({ sexo, marca, conAviso }) => {
+    render(conFilas(perfilBase({ sexo }), [marca ? sinEmbarazo() : aptitud("a", NO)], servicios()));
+    expect(screen.queryByText(TEXTO_FALTA_EMBARAZO) !== null).toBe(conAviso);
+  });
+
+  it("TST-F1-104 rige la última aptitud por fecha: una fila vieja con la marca no pide nada si después se respondió con las 7", () => {
+    render(conFilas(perfilBase({ sexo: "mujer" }), [aptitud("z", NO), sinEmbarazo("b", 5)], servicios()));
+    expect(screen.queryByText(TEXTO_FALTA_EMBARAZO)).toBeNull();
+  });
+
+  it("TST-F1-104 pasar de 'mujer' a 'hombre' en Mi perfil no pide nada", async () => {
+    const s = servicios();
+    const { rerender } = render(conFilas(perfilBase({ sexo: "mujer" }), [aptitud("a", NO)], s));
+    cambiar("sexo");
+    fireEvent.click(screen.getByRole("radio", { name: "Hombre" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await screen.findByText(/Listo: guardado/);
+    rerender(conFilas(perfilBase({ sexo: "hombre" }), [aptitud("a", NO)], s));
+    expect(screen.queryByText(TEXTO_FALTA_EMBARAZO)).toBeNull();
+  });
 });

@@ -1,6 +1,8 @@
-// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-005 · TST-F1-010 · TST-F1-011 · TST-F1-017 · TST-F1-019 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14
+// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-005 · TST-F1-010 · TST-F1-011 · TST-F1-017 · TST-F1-019 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · TST-F1-102 · TST-F1-104 · TASK-F1-15
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { APTITUD_EMBARAZO } from "../catalogo/aviso";
+import { faltaPreguntaEmbarazo, ultimaAptitud } from "../domain/aptitud";
 import { modoPrudenteActivo } from "../domain/progresion/zonas";
 import { MENSAJE_MINUTOS, puedeEntrenar, type RespuestaPerfil, validarRespuesta } from "../domain/puedeEntrenar";
 import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
@@ -130,6 +132,35 @@ describe("aptitud y visto bueno (REQ-F1-03, REQ-F1-04)", () => {
     await guardarAptitud(db, gen, NO, 7_000, "apt-a");
     await guardarAptitud(db, gen, NO, 7_000, "apt-b");
     expect(await db.aptitud.count()).toBe(2);
+  });
+
+  it("TST-F1-102 sin la pregunta de embarazo a la vista la fila guarda `sinEmbarazo: true`; con ella a la vista, la fila no trae el campo", async () => {
+    await conPerfil();
+    await guardarAptitud(db, gen, NO, 7_000, "apt-hombre", true);
+    await guardarAptitud(db, gen, NO, 8_000, "apt-mujer");
+    expect(await db.aptitud.get("apt-hombre")).toMatchObject({ sinEmbarazo: true, respuestas: NO });
+    expect(await db.aptitud.get("apt-mujer")).not.toHaveProperty("sinEmbarazo");
+  });
+
+  it("TST-F1-102 con `sinEmbarazo` la respuesta de embarazo tiene que ir en no: si no, no guarda nada", async () => {
+    await conPerfil();
+    const conSi = NO.map((_, i) => i === APTITUD_EMBARAZO);
+    await expect(guardarAptitud(db, gen, conSi, 7_000, "apt-x", true)).rejects.toThrow("ARGFIT-F1-APTITUD");
+    expect(await db.aptitud.count()).toBe(0);
+  });
+
+  it("TST-F1-104 la fila nueva queda como la última aunque el reloj haya vuelto atrás: responder con la pregunta apaga el pedido", async () => {
+    await conPerfil();
+    await guardarAptitud(db, gen, NO, 9_000, "apt-hombre", true);
+    await responderPerfil(db, gen, { campo: "sexo", valor: "mujer" });
+    let e = await leerEstadoInicio(db);
+    expect(faltaPreguntaEmbarazo(ultimaAptitud(e.aptitudes), e.perfil?.sexo ?? "")).toBe(true);
+    // El reloj volvió atrás: 5_000 es antes de la fila anterior.
+    await guardarAptitud(db, gen, NO, 5_000, "apt-mujer");
+    e = await leerEstadoInicio(db);
+    expect(ultimaAptitud(e.aptitudes)?.id).toBe("apt-mujer");
+    expect(ultimaAptitud(e.aptitudes)?.fecha).toBe(9_001);
+    expect(faltaPreguntaEmbarazo(ultimaAptitud(e.aptitudes), e.perfil?.sexo ?? "")).toBe(false);
   });
 
   it("TST-F1-009 un id vacío o con una fecha no finita no guarda nada", async () => {

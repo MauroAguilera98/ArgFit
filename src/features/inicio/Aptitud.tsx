@@ -1,39 +1,50 @@
-// REQ-F1-03 · REQ-F1-04 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TASK-F1-01 · TST-F1-050 · TASK-F1-05 · DES-D4-16 · DES-D4-44 · TASK-D4-62
-// Cuestionario de aptitud (7 preguntas, sí o no, sin nada elegido) y salida del modo prudente (DES-F1-01). "Sí" y "No"
-// son dos tarjetas de opción por pregunta, con el radio real adentro (DES-D4-16).
+// REQ-F1-03 · REQ-F1-04 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TASK-F1-01 · TST-F1-050 · TASK-F1-05 · DES-D4-16 · DES-D4-44 · TASK-D4-62 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TASK-F1-15
+// Cuestionario de aptitud (6 o 7 preguntas: la de embarazo depende del sexo; sí o no, sin nada elegido) y salida del modo prudente (DES-F1-01). "Sí" y "No"
+// son dos tarjetas de opción por pregunta, con el radio real adentro (DES-D4-16). Con sexo "hombre" la pregunta de
+// embarazo no se muestra y se guarda en `false` (TASK-F1-15, regla en `domain/aptitud.ts`).
 import { useRef, useState } from "react";
-import { APTITUD } from "../../catalogo/aviso";
+import { APTITUD, introAptitud } from "../../catalogo/aviso";
+import { muestraEmbarazo, preguntasAptitud, respuestasAptitud } from "../../domain/aptitud";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { IconoTilde } from "../../ui/Iconos";
 import { boton, pantalla } from "../estilos";
 
 type Props = {
-  /** `id` lo genera esta pantalla antes de guardar y es el mismo en todos los toques y reintentos de esta respuesta. */
-  alResponder: (respuestas: boolean[], id: string) => void | Promise<void>;
+  /** El sexo del perfil (`perfil.sexo`): decide si se muestra la pregunta de embarazo. */
+  sexo: string;
+  /**
+   * `id` lo genera esta pantalla antes de guardar y es el mismo en todos los toques y reintentos de esta respuesta.
+   * `sinEmbarazo`: la pregunta de embarazo no estaba a la vista al responder (TASK-F1-15); la fila lo guarda.
+   */
+  alResponder: (respuestas: boolean[], id: string, sinEmbarazo: boolean) => void | Promise<void>;
 };
 
 /** "Seguir" está siempre habilitado: si falta alguna, el foco va a la primera sin responder y se anuncia. */
-export function Aptitud({ alResponder }: Props) {
+export function Aptitud({ sexo, alResponder }: Props) {
   const [resp, setResp] = useState<(boolean | null)[]>(() => APTITUD.preguntas.map(() => null));
   const [faltan, setFaltan] = useState<number[]>([]);
   const [guardando, setGuardando] = useState(false);
   const [fallo, setFallo] = useState(false);
   const idRespuesta = useRef(`apt-${crypto.randomUUID()}`);
   const primeras = useRef<(HTMLInputElement | null)[]>([]);
+  // Índices en `APTITUD.preguntas` de las preguntas a la vista (numeradas 1..N en ese orden). `faltan` guarda índices
+  // de `APTITUD.preguntas` (0..6), no posiciones: si el sexo cambia con la pantalla abierta, el número se recalcula.
+  const visibles = preguntasAptitud(sexo);
+  // La primera que falta y sigue a la vista, por su posición (para el anuncio "Falta responder la pregunta N").
+  const primeraFalta = visibles.findIndex((i) => faltan.includes(i));
 
   async function seguir() {
     if (guardando) return;
-    const sinResponder = resp.flatMap((r, i) => (r === null ? [i] : []));
+    const sinResponder = visibles.filter((i) => resp[i] === null);
     setFaltan(sinResponder);
-    const primera = sinResponder[0];
-    if (primera !== undefined) return void primeras.current[primera]?.focus();
+    const respuestas = respuestasAptitud(resp, sexo);
+    if (sinResponder.length > 0 || respuestas === null) {
+      return void primeras.current[sinResponder[0] ?? visibles[0] ?? 0]?.focus();
+    }
     setGuardando(true);
     setFallo(false);
     try {
-      await alResponder(
-        resp.map((r) => r === true),
-        idRespuesta.current,
-      );
+      await alResponder(respuestas, idRespuesta.current, !muestraEmbarazo(sexo));
     } catch {
       // Sin las respuestas ni el detalle del error (DES-D1-05): solo el aviso genérico; lo elegido se conserva.
       setFallo(true);
@@ -49,12 +60,12 @@ export function Aptitud({ alResponder }: Props) {
   return (
     <main style={pantalla}>
       <h1>Antes de entrenar</h1>
-      <p>{APTITUD.intro}</p>
-      {APTITUD.preguntas.map((pregunta, i) => (
+      <p>{introAptitud(visibles.length)}</p>
+      {visibles.map((i, n) => (
         // DES-D4-44: cada pregunta en una tarjeta como los otros pasos; sigue siendo un fieldset con su legend.
-        <fieldset key={pregunta} className="tarjeta aptitud-pregunta">
+        <fieldset key={i} className="tarjeta aptitud-pregunta">
           <legend>
-            {i + 1}. {pregunta}
+            {n + 1}. {APTITUD.preguntas[i]}
           </legend>
           <ul className="opciones-tipo opciones-eleccion opciones-fila">
             {([true, false] as const).map((valor) => (
@@ -93,7 +104,7 @@ export function Aptitud({ alResponder }: Props) {
         </fieldset>
       ))}
       <div aria-live="assertive" style={{ position: "absolute", left: -9999 }}>
-        {faltan.length > 0 ? `Falta responder la pregunta ${(faltan[0] ?? 0) + 1}` : ""}
+        {primeraFalta >= 0 ? `Falta responder la pregunta ${primeraFalta + 1}` : ""}
       </div>
       {fallo && (
         <p role="alert">
