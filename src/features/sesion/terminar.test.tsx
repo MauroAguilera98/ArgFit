@@ -502,18 +502,25 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
       fotoPlan: [{ ejercicioId: PRESS.id, series: 3, repsMin: 6, repsMax: 10 }],
       chequeoZonas: [],
     });
-    const servicios = serviciosVacios({
-      guardar: (s, sobreTope) =>
-        guardarSerie(c, { serie: s, modo: "kg", ejercicios: BIBLIOTECA, ahora: Date.now(), sobreTope }),
-    });
+    const guardar = vi.fn<ServiciosSesion["guardar"]>((s, sobreTope) =>
+      guardarSerie(c, { serie: s, modo: "kg", ejercicios: BIBLIOTECA, ahora: Date.now(), sobreTope }),
+    );
     render(
       <Sesion
         datos={{ sesion, series: [], fichas: [fichaPress()], unidad: "kg", duena: true }}
-        servicios={servicios}
+        servicios={serviciosVacios({ guardar })}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
-    expect(await screen.findByText("1:30")).toBeInTheDocument();
+    // El descanso aparece cuando termina el guardado, que es asíncrono, y la cuenta corre desde un efecto. Si ese dibujo
+    // queda fuera de `act`, React conecta el efecto un instante después de mostrar "1:30", y adelantar el reloj en ese
+    // hueco no mueve la cuenta (así fallaba este test de a ratos en la CI). Por eso se espera el guardado dentro de `act`:
+    // al salir, la cuenta ya está dibujada y corriendo.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+      expect(guardar).toHaveBeenCalledTimes(1);
+      await guardar.mock.results[0]?.value;
+    });
+    expect(screen.getByText("1:30")).toBeInTheDocument();
     pasar(40_000);
     expect(screen.getByText("0:50")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));

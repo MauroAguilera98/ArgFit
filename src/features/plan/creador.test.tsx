@@ -1534,19 +1534,27 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
     montar({ perfil: { ...perfil, diasPorSemana: 4 }, azar, alGuardar });
     fireEvent.click(screen.getByRole("button", { name: "Casa" }));
     fireEvent.click(screen.getByRole("button", { name: "Mancuernas" }));
+    // Los botones se buscan por su texto y no por rol: `getByRole` arma el árbol de accesibilidad de toda la pantalla en
+    // cada llamada y, con unas 9 llamadas en cada una de las 50 vueltas, se llevaba más de la mitad del test (en la CI
+    // pasó los 30 s). Los nombres accesibles de estos botones ya los prueban TST-F4-093, TST-F4-095 y TST-F4-127.
+    const botones = (texto: RegExp) =>
+      [...document.querySelectorAll("button")].filter((b) => texto.test(b.textContent.trim()));
     for (let n = 0; n < 50; n++) {
-      fireEvent.click(screen.getByRole("button", { name: "Armar al azar" }));
-      const reemplazo = screen.queryByRole("button", { name: "Reemplazar y armar" });
-      if (reemplazo !== null) fireEvent.click(reemplazo);
-      desplegarDias();
-      const ids = secciones().flatMap((s) =>
-        filas(s).map((f) =>
-          idDe(f.querySelector(".imagen-ejercicio-nombre span, .imagen-ejercicio-texto")?.textContent ?? ""),
-        ),
+      const armar = botones(/^Armar al azar$/);
+      expect(armar).toHaveLength(1);
+      fireEvent.click(armar[0] as HTMLElement);
+      const reemplazo = botones(/^Reemplazar y armar$/);
+      expect(reemplazo.length).toBeLessThanOrEqual(1);
+      if (reemplazo[0] !== undefined) fireEvent.click(reemplazo[0]);
+      const plegados = botones(/^Ejercicios \(\d+\)$/);
+      expect(plegados.length).toBeGreaterThan(0);
+      for (const b of plegados) if (b.getAttribute("aria-expanded") === "false") fireEvent.click(b);
+      const ids = [...document.querySelectorAll('section[aria-label^="Día "] li')].map((f) =>
+        idDe(f.querySelector(".imagen-ejercicio-nombre span, .imagen-ejercicio-texto")?.textContent ?? ""),
       );
       expect(ids.length).toBeGreaterThan(0);
       for (const id of ids) expect(prohibidos.has(id)).toBe(false);
-      expect(screen.queryByText(/No se puede hacer/)).toBeNull();
+      expect(document.body.textContent).not.toMatch(/No se puede hacer/);
     }
     // Nada se guarda ni toca el perfil: el de la prueba sigue diciendo "gimnasio".
     expect(alGuardar).not.toHaveBeenCalled();
