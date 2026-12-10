@@ -1,5 +1,5 @@
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TST-F4-143 · TST-F4-144 · TST-F4-145 · TASK-D4-67
-// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F4-30 · REQ-F4-31 · TST-F4-102 · TST-F4-104 · TST-F4-106 · TASK-F4-22 · TASK-F4-23 · DES-F4-11 · TASK-D4-53 · DES-D4-36 · TASK-D1-05
+// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F4-30 · REQ-F4-31 · TST-F4-102 · TST-F4-104 · TST-F4-106 · TASK-F4-22 · TASK-F4-23 · DES-F4-11 · TASK-D4-53 · DES-D4-36 · TASK-D1-05 · REQ-F4-23 · TST-F4-146 · TST-F4-147 · TASK-D4-68 · DES-D4-46
 // Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
 
@@ -283,8 +283,12 @@ export function MisRutinasRuta({ base }: { base: Base }) {
   // Los propios nombran sus ejercicios en el texto exportado (REQ-F4-30).
   const propios = useLiveQuery(() => base.db.ejerciciosPropios.toArray(), [base.db]);
   // La confirmación de una rutina recién importada llega en el estado del historial, no en la URL (REQ-F4-31).
-  const estadoHistorial = useHistoryState<{ importada?: unknown } | null>();
+  const estadoHistorial = useHistoryState<{ importada?: unknown; guardada?: unknown } | null>();
   const importada = typeof estadoHistorial?.importada === "string" ? estadoHistorial.importada : null;
+  // La confirmación de una rutina recién guardada en el creador viaja igual: sin estado, al recargar o volver no reaparece
+  // (DES-D4-46).
+  const guardada = rutinaGuardada(estadoHistorial?.guardada);
+  const [, navegar] = useLocation();
   // Un id por rutina que se está por empezar: un doble toque o un reintento escribe la misma fila (idempotente).
   const idsEmpezar = useRef(new Map<string, { p: string; v: string }>());
   const idsDuplicar = useRef(new Map<string, { r: string; v: string }>());
@@ -294,6 +298,15 @@ export function MisRutinasRuta({ base }: { base: Base }) {
     <MisRutinas
       bloqueados={bloqueados}
       propios={propios}
+      guardada={guardada}
+      // Cerrar la ventana limpia el estado del historial: `replace` a la misma ruta, sin estado.
+      alAceptarGuardada={() => navegar("/plan/rutinas", { replace: true })}
+      // Lo mismo antes de ir al editor, para que "atrás" no devuelva la ventana; el editor es el mismo que el de "Editar".
+      alSeguirEditando={(rutinaId) => {
+        navegar("/plan/rutinas", { replace: true });
+        // Misma ruta que "Editar" de la tarjeta (`rutaEditar`, en MisRutinas, que se baja aparte: no se importa acá).
+        navegar(`/plan/rutina?id=${encodeURIComponent(rutinaId)}`);
+      }}
       aviso={importada === null ? null : `Se guardó ${importada} en Mis rutinas. Tu plan activo no cambió.`}
       rutinas={rutinas.map((r) => ({
         id: r.rutina.id,
@@ -361,11 +374,19 @@ export function ImportarRutinaRuta({ base, estado }: { base: Base; estado: Estad
   );
 }
 
+/** El aviso "Rutina guardada" que llega en el estado del historial (DES-D4-46); cualquier otra forma se ignora. */
+function rutinaGuardada(valor: unknown): { id: string; activa: boolean } | null {
+  if (typeof valor !== "object" || valor === null) return null;
+  const { id, activa } = valor as { id?: unknown; activa?: unknown };
+  return typeof id === "string" && typeof activa === "boolean" ? { id, activa } : null;
+}
+
 export const TEXTO_RUTINA_ELIMINADA = "Esta rutina ya no existe. Volvé a Mis rutinas.";
 
 /** Crear (`/plan/rutina`) o editar (`/plan/rutina?id=<rutinaId>`) una rutina propia (REQ-F4-20 a REQ-F4-23). */
 export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
   const rutinaId = new URLSearchParams(useSearch()).get("id");
+  const [, navegar] = useLocation();
   const d = useDatos(base);
   const guardadas = useLiveQuery(() => leerRutinasPropias(base.db), [base.db]);
   // Ids de la versión y del plan: se fijan al abrir la pantalla, así un doble toque o un reintento no duplican.
@@ -411,7 +432,6 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
         bloqueados={d.bloqueados}
         confirmaciones={d.confirmaciones}
         propios={d.propios}
-        activaAlGuardar={activaAlGuardar}
         refuerzoInicial={refuerzoInicial}
         {...(existente === undefined
           ? {}
@@ -438,20 +458,14 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
             if (error instanceof Error && error.message.includes("ARGFIT-F4-RUTINA-ELIMINADA")) setEliminada(true);
             throw error;
           }
+          // DES-D4-46: la confirmación se ve sobre Mis rutinas; qué rutina fue y si quedó activa viajan en el historial.
+          navegar("/plan/rutinas", {
+            state: { guardada: { id: existente?.rutina.id ?? ids.current.r, activa: activaAlGuardar } },
+          });
         }}
         alDesbloquear={async (ejercicioId) =>
           desbloquearEjercicio(base.db, base.generacion, ejercicioId, await ahoraEfectiva(base.db))
         }
-        {...(existente === undefined || activaAlGuardar
-          ? {}
-          : {
-              alEmpezar: async () =>
-                empezarDicho(base, {
-                  rutinaId: existente.rutina.id,
-                  planId: ids.current.e,
-                  versionId: ids.current.ev,
-                }),
-            })}
       />
     </Suspense>
   );

@@ -1,11 +1,10 @@
-// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TASK-D4-60
+// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TASK-D4-60 · TASK-D4-68 · TST-F4-146 · TST-F4-147
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · TASK-D1-05 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o personalizada, días con nombre y grupos musculares,
 // panel para añadir ejercicios sin salir y resumen fijo con "Guardar rutina". La UI muestra y pide; las reglas están en
 // `domain/creadorRutina.ts` y `domain/rutinaPropia.ts`. No pregunta los días de la semana: una rutina nueva usa los propuestos.
 import { useEffect, useRef, useState } from "react";
-import { Link } from "wouter";
 import { BIBLIOTECA, ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
 import { HUECOS, type IdHueco } from "../../catalogo/plantillas";
 import {
@@ -56,9 +55,7 @@ import {
 import type { Confirmacion, EjercicioDeRutina, EjercicioPropio } from "../../domain/tipos";
 import { IconoAtencion, IconoChevronAbajo, IconoFlechaAbajo, IconoFlechaArriba, IconoTacho } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
-import { Ventana } from "../../ui/Ventana";
 import { propioComoFicha } from "../biblioteca/buscar";
-import { ErrorEmpezar } from "./errorEmpezar";
 import { ImagenEjercicio } from "./ImagenEjercicio";
 import { PanelEjercicios } from "./PanelEjercicios";
 
@@ -72,19 +69,18 @@ type Props = {
   propios?: readonly EjercicioPropio[];
   /** Una rutina ya guardada que se edita; sin esto, el creador empieza vacío y pide elegir una división (REQ-F4-20). */
   inicial?: RutinaEditable;
-  /** Al guardar queda como plan activo (rutina nueva o la activa). `false`: otra rutina editada, el plan no cambia (REQ-F4-23). */
-  activaAlGuardar?: boolean;
   /**
    * Respuesta con la que arranca "¿Querés sumar un refuerzo de postura?" (REQ-F4-36): la calcula quien monta el creador (la
    * guardada en la última versión o, sin ella, la regla anterior). Sin el dato, "No" `[SUPUESTO: lo más conservador]`.
    */
   refuerzoInicial?: boolean;
-  /** `refuerzoPostura`: la respuesta que se ve al guardar, también si no se tocó (REQ-F4-36). */
+  /**
+   * `refuerzoPostura`: la respuesta que se ve al guardar, también si no se tocó (REQ-F4-36). Quien lo monta guarda y lleva a
+   * Mis rutinas, donde se ve "Rutina guardada" (DES-D4-46); si falla, el creador muestra el error y no navega.
+   */
   alGuardar: (r: { nombre: string; dias: DiaRutina[]; refuerzoPostura: boolean }) => void | Promise<void>;
   /** La persona confirmó desbloquear un ejercicio bloqueado por dolor para sumarlo (REQ-F6-05). */
   alDesbloquear: (ejercicioId: string) => void | Promise<void>;
-  /** Con la rutina ya guardada y sin ser el plan activo, la opción de empezarla (REQ-F4-23). */
-  alEmpezar?: () => void | Promise<void>;
   /** Tiradas de 0 inclusive a 1 exclusive para "Armar al azar"; por defecto `Math.random` (los tests pasan una fija). */
   azar?: () => number;
 };
@@ -117,11 +113,9 @@ export function RutinaPropia({
   confirmaciones,
   propios = [],
   inicial,
-  activaAlGuardar = true,
   refuerzoInicial = false,
   alGuardar,
   alDesbloquear,
-  alEmpezar,
   azar = Math.random,
 }: Props) {
   const creando = inicial === undefined;
@@ -162,10 +156,7 @@ export function RutinaPropia({
   const [intentado, setIntentado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
-  const [falloEmpezar, setFalloEmpezar] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
-  const [guardada, setGuardada] = useState(false);
-  const [empezada, setEmpezada] = useState(false);
   const [foco, setFoco] = useState<{ id: string; n: number } | null>(null);
   const volverA = useRef<number | null>(null);
 
@@ -176,7 +167,6 @@ export function RutinaPropia({
   const aplicar = (nuevos: DiaRutina[]) => {
     diasRef.current = nuevos;
     setDiasEstado(nuevos);
-    setGuardada(false);
     setError(null);
     // Cualquier cambio de los días deja viejos los avisos de cambio de división y de rutina al azar: se vuelven a pedir
     // y a contar.
@@ -387,75 +377,12 @@ export function RutinaPropia({
     setGuardando(true);
     try {
       await alGuardar({ nombre: nombreRutina.trim(), dias: rutinas, refuerzoPostura: refuerzo });
-      setGuardada(true);
     } catch {
       setFallo(true);
     } finally {
       setGuardando(false);
     }
   }
-  async function empezar() {
-    if (alEmpezar === undefined || guardando) return;
-    setGuardando(true);
-    setFallo(false);
-    setFalloEmpezar(null);
-    try {
-      await alEmpezar();
-      setEmpezada(true);
-    } catch (error) {
-      if (error instanceof ErrorEmpezar) setFalloEmpezar(error.texto);
-      else setFallo(true);
-    } finally {
-      setGuardando(false);
-    }
-  }
-
-  if (guardada) {
-    const activa = activaAlGuardar || empezada;
-    return (
-      <Ventana idTitulo="titulo-rutina-guardada">
-        <div className="creador creador-confirmacion">
-          <h1 id="titulo-rutina-guardada">Rutina guardada</h1>
-          <p role="status">
-            {activa
-              ? "Listo: es tu plan activo desde la próxima sesión."
-              : "Listo: se guardó. Tu plan activo no cambió."}
-          </p>
-          {fallo && (
-            <p role="alert">
-              <strong>{MENSAJE_ERROR_GUARDAR}</strong>
-            </p>
-          )}
-          {falloEmpezar !== null && (
-            <p role="alert">
-              <strong>{falloEmpezar}</strong>
-            </p>
-          )}
-          {/* DES-D4-43: las acciones van en una fila a la derecha, como en "Todavía no": el principal queda en el extremo. */}
-          <p className="creador-confirmacion-acciones ventana-acciones-derecha">
-            <Link href="/plan/rutinas" className="boton-enlace">
-              Volver a Mis rutinas
-            </Link>
-            {!activa && alEmpezar !== undefined ? (
-              <>
-                <Link href="/" className="boton-enlace">
-                  Ir a mi plan
-                </Link>
-                <button type="button" className="primario" disabled={guardando} onClick={() => void empezar()}>
-                  Empezar esta rutina
-                </button>
-              </>
-            ) : (
-              <Link href="/" className="boton-enlace primario">
-                Ir a mi plan
-              </Link>
-            )}
-          </p>
-        </div>
-      </Ventana>
-    );
-  }
-
   const rutinas = dias;
   const marcas = marcasDeRutina(rutinas, perfilLugar, confirmaciones, bloqueados, propios);
   const faltantes = rutinas.some((d) => d.ejercicios.length > 0)
@@ -514,7 +441,6 @@ export function RutinaPropia({
             aria-describedby={errorNombre === undefined ? undefined : "error-nombre"}
             onChange={(ev) => {
               setNombreRutina(ev.target.value);
-              setGuardada(false);
             }}
           />
         </label>
@@ -586,7 +512,6 @@ export function RutinaPropia({
                 aria-pressed={refuerzo === valor}
                 onClick={() => {
                   setRefuerzo(valor);
-                  setGuardada(false);
                 }}
               >
                 <span>{texto}</span>

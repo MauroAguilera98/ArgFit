@@ -1,8 +1,15 @@
+// REQ-F4-23 · TST-F4-084 · TST-F4-146 · TST-F4-147 · TASK-D4-68
 // REQ-F4-36 · TST-F4-135 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TASK-F4-26 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-124 · TST-F4-125 · TASK-F4-27
 // REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TASK-F4-17 · TST-F4-129 · TST-F4-130 · TST-F4-131 · TASK-F4-28
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
+
+/** "Aceptar" en la ventana "Rutina guardada" de Mis rutinas (DES-D4-46): la cierra y queda la lista. */
+async function aceptarGuardada(page: Page) {
+  await page.getByRole("dialog", { name: "Rutina guardada" }).getByRole("button", { name: "Aceptar" }).click();
+  await expect(page.getByRole("dialog", { name: "Rutina guardada" })).toBeHidden();
+}
 
 test.use({ viewport: { width: 360, height: 740 } });
 
@@ -47,11 +54,40 @@ test("TST-F4-056 TST-F4-060 TST-F4-062 crear una rutina desde una división, añ
 
   await page.getByLabel("Nombre de la rutina").fill("Mi empuje");
   await page.getByRole("button", { name: "Guardar rutina" }).click();
-  await expect(page.getByRole("heading", { name: "Rutina guardada" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Ir a mi plan" })).toBeVisible();
+  // DES-D4-46: la ventana está sobre Mis rutinas (la lista se ve detrás), con dos botones parejos en una fila.
+  const ventana = page.getByRole("dialog", { name: "Rutina guardada" });
+  await expect(ventana).toBeVisible();
+  await expect(page).toHaveURL(/\/plan\/rutinas$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Mis rutinas" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Mi empuje" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ir a mi plan" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Volver a Mis rutinas" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Empezar esta rutina" })).toHaveCount(0);
+  const [seguirCaja, aceptarCaja, ventanaCaja] = await Promise.all([
+    ventana.getByRole("button", { name: "Seguir editando" }).boundingBox(),
+    ventana.getByRole("button", { name: "Aceptar" }).boundingBox(),
+    ventana.boundingBox(),
+  ]);
+  expect(Math.abs((seguirCaja?.y ?? 0) - (aceptarCaja?.y ?? 1))).toBeLessThanOrEqual(1);
+  expect(Math.abs((seguirCaja?.width ?? 0) - (aceptarCaja?.width ?? 1))).toBeLessThanOrEqual(1);
+  expect(Math.abs((seguirCaja?.height ?? 0) - (aceptarCaja?.height ?? 1))).toBeLessThanOrEqual(1);
+  expect((seguirCaja?.x ?? 0) + (seguirCaja?.width ?? 0)).toBeLessThanOrEqual((aceptarCaja?.x ?? 0) + 1);
+  expect((aceptarCaja?.x ?? 0) + (aceptarCaja?.width ?? 0)).toBeLessThanOrEqual(
+    (ventanaCaja?.x ?? 0) + (ventanaCaja?.width ?? 0) + 1,
+  );
+  const anchoVentana = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(anchoVentana[0]).toBeLessThanOrEqual(anchoVentana[1] ?? 0);
 
-  // Mis rutinas: aparece, es el plan activo y no ofrece "Empezar".
-  await page.getByRole("link", { name: "Volver a Mis rutinas" }).click();
+  // "Seguir editando" abre el editor de esa rutina con lo guardado.
+  await ventana.getByRole("button", { name: "Seguir editando" }).click();
+  await expect(page.getByRole("heading", { name: "Editar rutina" })).toBeVisible();
+  await expect(page.getByLabel("Nombre de la rutina")).toHaveValue("Mi empuje");
+  await page.getByRole("button", { name: "Guardar rutina" }).click();
+  await expect(ventana).toBeVisible();
+
+  // Mis rutinas: aparece, es el plan activo y no ofrece "Empezar". "Aceptar" deja la lista.
+  await aceptarGuardada(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Mis rutinas" })).toBeFocused();
   const tarjeta = page.getByRole("listitem").filter({ hasText: "Mi empuje" });
   await expect(tarjeta).toContainText("1 día por semana");
   await expect(tarjeta).toContainText("Plan activo");
@@ -66,7 +102,7 @@ test("TST-F4-056 TST-F4-060 TST-F4-062 crear una rutina desde una división, añ
   await expect(page.getByRole("region", { name: /^Día \d+$/ }).getByRole("listitem")).toHaveCount(2);
   await page.getByLabel("Nombre de la rutina").fill("Mi empuje B");
   await page.getByRole("button", { name: "Guardar rutina" }).click();
-  await page.getByRole("link", { name: "Volver a Mis rutinas" }).click();
+  await aceptarGuardada(page);
   await expect(page.getByRole("listitem").filter({ hasText: "Mi empuje B" })).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveCount(1);
 
@@ -96,7 +132,7 @@ test("TST-F4-054 'Empezar' en otra rutina la vuelve el plan activo y las sesione
   await crear("Segunda", "Sentadilla trasera con barra");
   const sesionesAntes = await leerFilas(page, "sesiones");
 
-  await page.getByRole("link", { name: "Volver a Mis rutinas" }).click();
+  await aceptarGuardada(page);
   const segunda = page.getByRole("listitem").filter({ hasText: "Segunda" });
   const primera = page.getByRole("listitem").filter({ hasText: "Primera" });
   await expect(segunda).toContainText("Plan activo");
@@ -132,7 +168,7 @@ test("TST-F4-080 TST-F4-081 TST-F4-082 TST-F4-083 duplicar una rutina y eliminar
     await page.getByRole("button", { name: "Guardar rutina" }).click();
     await expect(page.getByRole("heading", { name: "Rutina guardada" })).toBeVisible();
   }
-  await page.getByRole("link", { name: "Volver a Mis rutinas" }).click();
+  await aceptarGuardada(page);
   const tarjeta = (nombre: string) =>
     page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: nombre, exact: true }) });
   const sesionesAntes = await leerFilas(page, "sesiones");
@@ -218,7 +254,7 @@ test("TST-F4-093 'Armar al azar' llena los días del perfil, no guarda nada hast
 
   await page.getByRole("button", { name: "Guardar rutina" }).click();
   await expect(page.getByRole("heading", { name: "Rutina guardada" })).toBeVisible();
-  await page.getByRole("link", { name: "Volver a Mis rutinas" }).click();
+  await aceptarGuardada(page);
   const tarjeta = page.getByRole("listitem").filter({ hasText: "Rutina al azar" });
   await expect(tarjeta).toContainText("3 días por semana");
   await expect(tarjeta).toContainText("Plan activo");
@@ -431,7 +467,8 @@ async function crearRutinas(page: Pagina, nombres: string[]) {
     await page.getByRole("button", { name: "Guardar rutina" }).click();
     await expect(page.getByRole("heading", { name: "Rutina guardada" })).toBeVisible();
   }
-  await page.goto("/plan/rutinas");
+  // La ventana de la última queda abierta sobre Mis rutinas: se acepta (ir a la misma ruta no borra su estado).
+  await aceptarGuardada(page);
   await expect(page.getByRole("heading", { name: "Mis rutinas" })).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveCount(nombres.length);
 }
@@ -555,7 +592,8 @@ test("TST-F4-135 sin trabajo sentado, crear una rutina con 'Sí, sumarlo' suma e
   const versiones = await leerFilas(page, "versionesRutina");
   expect(versiones.some((v) => v.refuerzoPostura === true)).toBe(true);
 
-  await page.getByRole("link", { name: "Ir a mi plan" }).click();
+  await aceptarGuardada(page);
+  await page.goto("/");
   await expect(hoy.getByRole("heading", { name: /^Refuerzo de postura/ })).toBeVisible();
   await expect(hoy.getByRole("list", { name: "Incluye" })).toContainText("Postura");
 });
