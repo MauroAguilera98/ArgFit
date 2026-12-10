@@ -1,9 +1,8 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · DES-D4-44 · TASK-D4-62 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · DES-D4-44 · TASK-D4-62 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48 · TASK-D4-72 · DES-D4-49
 // Semana de descarga (DES-D3-09): la tarjeta del plan que la propone o la muestra en curso, y la sección de "Pausas y
 // descarga" que la empieza a mano. Propuesta o en curso, la tarjeta va solo en el plan y "Pausas y descarga" lo dice en
 // una línea (DES-D4-48). Solo pide y muestra: la regla de cuándo se ofrece es `ofrecerDescarga` y la escritura es de `data/`.
 import { useEffect, useRef, useState } from "react";
-import { Link } from "wouter";
 import { TEXTO_PARA_QUE_SIRVE } from "../../domain/descarga";
 import { boton } from "../estilos";
 
@@ -50,18 +49,12 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
   if (lugar === "plan" && !enCurso && !ofrecida) return null;
   const idTitulo = `titulo-descarga-${lugar}`;
   if (lugar === "semana" && (enCurso || ofrecida))
-    // DES-D4-48: propuesta o en curso cambia la sesión de hoy, así que la tarjeta va solo en el plan; acá, una línea. El
-    // plan vive en "/" (la spec dice `/plan`, que no es una ruta de la app: daría "No encontramos esa pantalla").
+    // DES-D4-48: propuesta o en curso cambia la sesión de hoy, así que la tarjeta va solo en el plan; acá, una línea de texto sin enlace
+    // (la pestaña "Plan" está a la vista en la barra de secciones).
     return (
       <section aria-labelledby={idTitulo} className="tarjeta descarga-tarjeta">
         <h2 id={idTitulo}>Semana de descarga</h2>
-        <p>
-          La descarga de esta semana se ve en{" "}
-          <Link href="/" className="aviso-enlace">
-            tu plan
-          </Link>
-          .
-        </p>
+        <p>La descarga de esta semana se ve en tu plan.</p>
       </section>
     );
   const pideConfirmar = !puedeCancelar;

@@ -222,7 +222,8 @@ describe("descarga en un solo lugar (REQ-F6-17, DES-D4-48)", () => {
     expect(plegable).not.toHaveAttribute("open");
     const seccion = enPausas().getByRole("region", { name: "Semana de descarga" });
     expect(seccion).toHaveTextContent(LINEA);
-    expect(within(seccion).getByRole("link", { name: "tu plan" })).toHaveAttribute("href", "/");
+    expect(seccion).toHaveTextContent(/^Semana de descargaLa descarga de esta semana se ve en tu plan\.$/);
+    expect(within(seccion).queryAllByRole("link")).toHaveLength(0);
     expect(enPausas().queryAllByRole("button")).toHaveLength(0);
     expect(enPausas().queryByText("Estás en semana de descarga")).toBeNull();
   });

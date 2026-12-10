@@ -288,13 +288,12 @@ describe("descarga en un solo lugar con la explicación plegada (REQ-F6-17, DES-
     expect(plegable.contains(cancelar)).toBe(false);
   });
 
-  it("TST-F6-066 en curso, 'Pausas y descarga' no repite la tarjeta: una línea con el enlace a tu plan", () => {
+  it("TST-F6-066 en curso, 'Pausas y descarga' no repite la tarjeta: una línea de texto, sin enlace ni botón", () => {
     dibujar(EN_CURSO, "semana");
     expect(screen.queryByRole("region", { name: "Estás en semana de descarga" })).toBeNull();
     const seccion = screen.getByRole("region", { name: "Semana de descarga" });
     expect(seccion).toHaveTextContent(/^Semana de descargaLa descarga de esta semana se ve en tu plan\.$/);
-    const enlace = within(seccion).getByRole("link", { name: "tu plan" });
-    expect(enlace).toHaveAttribute("href", "/");
+    expect(within(seccion).queryAllByRole("link")).toHaveLength(0);
     expect(within(seccion).queryAllByRole("button")).toHaveLength(0);
     expect(seccion.querySelector("details")).toBeNull();
   });
@@ -311,7 +310,9 @@ describe("descarga en un solo lugar con la explicación plegada (REQ-F6-17, DES-
     unmount();
     dibujar(PROPUESTA, "semana");
     const seccion = screen.getByRole("region", { name: "Semana de descarga" });
-    expect(within(seccion).getByRole("link", { name: "tu plan" })).toHaveAttribute("href", "/");
+    expect(seccion).toHaveTextContent(/^Semana de descargaLa descarga de esta semana se ve en tu plan\.$/);
+    expect(within(seccion).queryAllByRole("link")).toHaveLength(0);
+    expect(within(seccion).queryAllByRole("button")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Empezar la semana de descarga" })).toBeNull();
     expect(screen.queryByText(TEXTO_PARA_QUE_SIRVE)).toBeNull();
   });

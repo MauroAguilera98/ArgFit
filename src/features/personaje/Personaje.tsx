@@ -1,4 +1,4 @@
-// REQ-F7-11 · TST-F7-028 · TASK-D4-51 · TASK-D4-58
+// REQ-F7-11 · TST-F7-028 · TASK-D4-51 · TASK-D4-58 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
 // REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · DES-D4-29
 // REQ-F7-10 · REQ-F4-24 · TST-F4-088 · TASK-F4-14 · TASK-D4-63
 // REQ-F7-14 · TST-F7-035 · TST-F7-037 · TASK-F7-02
@@ -74,7 +74,7 @@ export function Personaje({
         </p>
         {p.explicacion.length > 0 && (
           <details>
-            <summary className="desplegable pista">¿De dónde sale tu XP?</summary>
+            <summary className="desplegable pista ayuda">¿De dónde sale tu XP?</summary>
             <ul style={lista}>
               {p.explicacion.map((t) => (
                 <li key={t}>{t}</li>
@@ -123,7 +123,7 @@ export function Personaje({
           ))}
         </ul>
         <details>
-          <summary className="desplegable pista">¿De dónde salen tus atributos?</summary>
+          <summary className="desplegable pista ayuda">¿De dónde salen tus atributos?</summary>
           {p.atributos.map((a) => (
             <div key={a.atributo}>
               <h3>{a.nombre}</h3>
