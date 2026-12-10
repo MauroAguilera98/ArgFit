@@ -77,7 +77,7 @@ describe("gráfico accesible (REQ-F10-05)", () => {
   it("TST-F10-009 con 2 o más datos el eje muestra el máximo, el mínimo y las fechas de los extremos", () => {
     const { container } = render(<Grafico {...props(puntos(3))} />);
     const textos = [...container.querySelectorAll("svg text")].map((t) => t.textContent);
-    expect(textos).toEqual(expect.arrayContaining(["60", "0", "2026-01-01", "2026-01-03"]));
+    expect(textos).toEqual(expect.arrayContaining(["60", "0", "1 ene", "3 ene"]));
   });
 
   it("TST-F10-009 se puede recorrer como tabla con fecha y puntaje de cada punto", () => {
@@ -92,6 +92,18 @@ describe("gráfico accesible (REQ-F10-05)", () => {
     ).toEqual(["Fecha", "Puntaje", "Estado"]);
     expect(within(tabla).getAllByRole("row")).toHaveLength(5);
     expect(within(tabla).getByText("2026-01-01")).toBeInTheDocument();
+  });
+
+  it("TST-F10-009 la tabla marca con texto el valor más alto y el eje usa fechas cortas", () => {
+    const { container } = render(<Grafico {...props(puntos(4))} />);
+    const eje = [...container.querySelectorAll("svg text")].map((t) => t.textContent);
+    expect(eje).not.toContain("2026-01-01");
+    fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
+    const filas = within(screen.getByRole("table")).getAllByRole("row").slice(1);
+    const conMarca = filas.filter((f) => f.textContent?.includes("más alto"));
+    expect(conMarca).toHaveLength(1);
+    expect(conMarca[0]).toHaveTextContent("2026-01-04");
+    expect(conMarca[0]).toHaveTextContent("43");
   });
 
   it("TST-F10-009 las barras en pausa se distinguen con texto además del patrón", () => {

@@ -367,6 +367,7 @@ describe("añadir ejercicios sin salir del creador (REQ-F4-22)", () => {
     expect(within(panel()).queryByRole("button", { name: `Añadir ${goblet}` })).toBeNull();
     const elegidos = within(panel()).getByText("Ya elegidos (1)").closest("details") as HTMLDetailsElement;
     expect(elegidos).toHaveClass("creador-elegidos");
+    expect(within(elegidos).getByText("Ya elegidos (1)")).toHaveClass("desplegable");
     expect(elegidos.open).toBe(false);
     alternarElegidos();
     expect(elegidos.open).toBe(true);

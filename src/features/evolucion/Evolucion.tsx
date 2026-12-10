@@ -32,7 +32,7 @@ import type { HechosXp } from "../../domain/xp";
 import { Grafico } from "../../ui/Grafico";
 import { IconoChevronAbajo } from "../../ui/Iconos";
 import { Rango } from "../../ui/Rango";
-import { boton, campo, lista, pantalla } from "../estilos";
+import { boton, campoSelect, lista, pantalla } from "../estilos";
 import { ResumenEvolucion } from "./ResumenEvolucion";
 
 export type DatosEvolucion = {
@@ -125,13 +125,8 @@ export function Evolucion({ datos, semana = null }: Props) {
       {/* TASK-D4-61: el rótulo dice qué cambia (los gráficos); el período de arriba es el del resumen y la constancia. */}
       <div className="evolucion-selector">
         <label>
-          <span className="evolucion-selector-rotulo">Gráficos</span>
-          <select
-            style={campo}
-            aria-label="Período de los gráficos"
-            value={rango}
-            onChange={(e) => setRango(e.target.value as RangoFechas)}
-          >
+          <span className="evolucion-selector-rotulo">Período de los gráficos</span>
+          <select style={campoSelect} value={rango} onChange={(e) => setRango(e.target.value as RangoFechas)}>
             {RANGOS_FECHAS.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.nombre}
@@ -242,7 +237,7 @@ export function Evolucion({ datos, semana = null }: Props) {
                 <div className="evolucion-selector">
                   <label>
                     <span className="evolucion-selector-rotulo">Ejercicio</span>
-                    <select style={campo} value={elegido} onChange={(e) => setEjercicio(e.target.value)}>
+                    <select style={campoSelect} value={elegido} onChange={(e) => setEjercicio(e.target.value)}>
                       {ejercicios.map((id) => (
                         <option key={id} value={id}>
                           {nombreDe(id, datos.propios) ?? "Un ejercicio tuyo"}

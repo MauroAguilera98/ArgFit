@@ -2334,6 +2334,20 @@ button.creador-division {
   margin: 8px 0 0;
 }
 
+/* TASK-D4-61: los grupos de campos de un formulario ("Cómo se mide", las zonas) tienen el mismo estilo de grupo. */
+fieldset.grupo-campos {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+}
+
+fieldset.grupo-campos > legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+
 /* Los 4 equipos: cada chip llena su celda, mismo ancho y alto, texto centrado; uno largo corta en 2 líneas (TST-F4-120). */
 .creador-lugar .creador-equipo legend {
   grid-column: 1 / -1;
@@ -2603,20 +2617,11 @@ button.creador-ejercicios-boton {
   color: var(--atencion);
 }
 
-.creador-elegidos {
-  margin: 8px 0;
-  padding: 8px 12px;
-  border-radius: var(--radio);
-  background: var(--superficie);
-  box-shadow: var(--sombra);
-}
-
 /* TASK-D4-61: "Ya elegidos (N)" usa el encabezado común de los paneles plegables (botón de 48 px con borde, el título a la
    izquierda y la flecha a la derecha), sin dejar de ser un <details> (REQ-F4-22). */
 .creador-elegidos {
+  margin: 8px 0;
   padding: 0;
-  background: transparent;
-  box-shadow: none;
 }
 
 .creador-elegidos > summary.desplegable {
@@ -5582,6 +5587,11 @@ svg polyline.grafico-trazo {
 }
 
 /* TASK-D4-61: "Ver como tabla", "Ver barras" y "Ver gráfico" son el mismo botón secundario: el estado apretado no lo pinta de acento. */
+button.alternar-vista {
+  min-width: 44px;
+  padding: 8px 16px;
+}
+
 button.alternar-vista[aria-pressed="true"] {
   background: var(--superficie);
   border-color: var(--borde);
@@ -5628,18 +5638,4 @@ fieldset.evolucion-periodos {
   background: transparent;
   box-shadow: none;
   padding: 0;
-}
-
-/* TASK-D4-61: los grupos de campos de un formulario ("Cómo se mide", las zonas) tienen el mismo estilo de grupo. */
-fieldset.grupo-campos {
-  min-width: 0;
-  margin: 0;
-  padding: 12px;
-  border: 1.5px solid var(--borde);
-  border-radius: 10px;
-}
-
-fieldset.grupo-campos > legend {
-  padding: 0 6px;
-  font-weight: 600;
 }

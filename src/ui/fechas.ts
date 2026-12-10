@@ -10,6 +10,14 @@ export function fechaLegible(dia: string): string {
   return mes === undefined ? dia : `${Number(m[3])} ${mes} ${m[1]}`;
 }
 
+/** "2026-06-06" da "6 jun" (sin año, para las etiquetas de un eje); un texto que no es una fecha vuelve igual. */
+export function fechaCorta(dia: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dia);
+  if (m === null) return dia;
+  const mes = MESES[Number(m[2]) - 1];
+  return mes === undefined ? dia : `${Number(m[3])} ${mes}`;
+}
+
 /** Lunes "2026-11-23" da "23 al 29 nov" (o "30 nov al 6 dic", con el año si cambia: "28 dic 2026 al 3 ene 2027"). */
 export function rangoSemana(lunes: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(lunes);

@@ -75,6 +75,13 @@ describe("paso y carga mínima del equipo (REQ-F2-06)", () => {
     expect(zonas).toHaveClass("grupo-campos");
   });
 
+  it("TST-F2-013 los select reservan 36 px a la derecha para la flecha del tema, sin que el relleno en línea la tape (TASK-D4-61)", () => {
+    render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={vi.fn()} />);
+    const selects = document.querySelectorAll("select");
+    expect(selects.length).toBeGreaterThan(0);
+    for (const s of selects) expect((s as HTMLElement).style.padding).toBe("8px 36px 8px 12px");
+  });
+
   it("TST-F2-013 en la ficha, un paso de 10 kg no se guarda y se ve el rango; uno válido se guarda", async () => {
     const alGuardar = vi.fn();
     render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={alGuardar} />);

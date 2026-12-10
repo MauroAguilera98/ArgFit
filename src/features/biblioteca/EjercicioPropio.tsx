@@ -6,7 +6,7 @@ import { PATRONES_FUERZA, ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { MENSAJE_PASO, NOMBRE_PROPIO_MAX, parsearKg, validarPaso } from "../../data/ajustes";
 import { MENSAJE_ERROR_GUARDAR, ZONA_NINGUNA } from "../../domain/puedeEntrenar";
 import type { EjercicioPropio, ModoEjercicio, TipoSesion } from "../../domain/tipos";
-import { boton, campo, pantalla } from "../estilos";
+import { boton, campo, campoSelect, pantalla } from "../estilos";
 
 type Props = {
   /** Zonas que la persona declaró en su perfil (para avisar si el ejercicio las carga). */
@@ -131,7 +131,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
         <label style={{ display: "grid", gap: 4 }}>
           Tipo
           <select
-            style={campo}
+            style={campoSelect}
             value={tipo}
             onChange={(e) => {
               const t = e.target.value as TipoSesion;
@@ -146,7 +146,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
         </label>
         <label style={{ display: "grid", gap: 4 }}>
           Patrón o zona
-          <select style={campo} value={patron} onChange={(e) => setPatron(e.target.value)}>
+          <select style={campoSelect} value={patron} onChange={(e) => setPatron(e.target.value)}>
             {patronesDe(tipo).map((p) => (
               <option key={p} value={p}>
                 {p}
@@ -156,7 +156,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
         </label>
         <label style={{ display: "grid", gap: 4 }}>
           Equipo
-          <select style={campo} value={equipo} onChange={(e) => setEquipo(e.target.value)}>
+          <select style={campoSelect} value={equipo} onChange={(e) => setEquipo(e.target.value)}>
             {EQUIPOS.map((q) => (
               <option key={q} value={q}>
                 {q}

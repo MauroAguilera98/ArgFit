@@ -373,11 +373,12 @@ describe("horario y condiciones en Preferencias (REQ-F1-18, REQ-F1-19)", () => {
   });
 
   it("TST-F1-062 los valores de Preferencias se muestran con la primera letra en mayúscula, sin cambiar lo guardado (TASK-D4-61)", () => {
-    ver({ condiciones: ["prefiero no decirlo"], sexo: "" });
-    expect(fila(/^Condiciones$/)).toHaveTextContent(/Prefiero no decirlo|Ninguna|^Condiciones:\s*[A-ZÁÉÍÓÚ—]/);
-    for (const li of document.querySelectorAll(".pref-fila .pref-valor")) {
-      expect(li.textContent?.charAt(0)).toBe(li.textContent?.charAt(0).toUpperCase());
-    }
+    ver({ condiciones: ["prefiero no decirlo"], sexo: "prefiero no decirlo" });
+    expect(fila(/^Condiciones$/)).toHaveTextContent("Prefiero no decirlo");
+    expect(fila(/^Sexo$/)).toHaveTextContent("Prefiero no decirlo");
+    cleanup();
+    ver({ condiciones: ["ninguna"] });
+    expect(fila(/^Condiciones$/)).toHaveTextContent("Ninguna");
   });
 
   it("TST-F1-062 la fila 'Condiciones' se cambia: marcar la hiperlaxitud la guarda y sin ninguna marcada queda 'Ninguna'", async () => {

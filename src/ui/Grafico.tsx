@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { inicioDeDia } from "../domain/semana";
 import { semanaDe } from "../domain/tiempo";
+import { fechaCorta } from "./fechas";
 
 export type PuntoGrafico = {
   /** Día lógico o texto del eje. */
@@ -77,7 +78,8 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
     puntos.length <= 1 ? (IZQ + ANCHO - MARGEN) / 2 : IZQ + (i * (ANCHO - MARGEN - IZQ)) / (puntos.length - 1);
   const ancho = (ANCHO - MARGEN - IZQ) / Math.max(1, puntos.length);
   // TASK-D4-61: el valor más alto va en amarillo sol (el primero, si hay empate); un máximo en cero no se destaca.
-  const iMax = maximo > 0 ? puntos.findIndex((p) => p.valor === Math.max(...puntos.map((q) => q.valor))) : -1;
+  const tope = Math.max(...puntos.map((q) => q.valor));
+  const iMax = maximo > 0 ? puntos.findIndex((p) => p.valor === tope) : -1;
   const idPatron = `patron-${titulo.replace(/\W+/g, "-")}`;
   return (
     <figure style={{ margin: "16px 0", maxWidth: "100%" }}>
@@ -115,10 +117,10 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
             {formato ? formato(minimo) : Math.round(minimo * 10) / 10}
           </text>
           <text x={IZQ} y={ALTO - 4} fontSize={TEXTO} textAnchor="start" fill="currentColor">
-            {puntos[0]?.fecha}
+            {puntos[0] ? fechaCorta(puntos[0].fecha) : ""}
           </text>
           <text x={ANCHO - MARGEN} y={ALTO - 4} fontSize={TEXTO} textAnchor="end" fill="currentColor">
-            {puntos.length > 1 ? puntos[puntos.length - 1]?.fecha : ""}
+            {puntos.length > 1 ? fechaCorta(puntos[puntos.length - 1]?.fecha ?? "") : ""}
           </text>
           {lineas.map((l) => (
             <g key={l.nombre}>
@@ -222,13 +224,16 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
               </tr>
             </thead>
             <tbody>
-              {puntos.map((p) => (
+              {puntos.map((p, i) => (
                 <tr key={p.clave}>
                   <th scope="row" style={{ textAlign: "left", fontWeight: "normal" }}>
                     {p.fecha}
                   </th>
                   <td>{texto(p.valor)}</td>
-                  <td>{p.marca === "cumplida" ? "cumplida" : p.marca === "pausa" ? "pausa" : ""}</td>
+                  <td>
+                    {p.marca === "cumplida" ? "cumplida" : p.marca === "pausa" ? "pausa" : ""}
+                    {i === iMax && <span className="grafico-maximo-texto">{p.marca ? " · " : ""}más alto</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>
