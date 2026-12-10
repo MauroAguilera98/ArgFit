@@ -1,4 +1,4 @@
-// REQ-F7-10 · TST-F7-040 · TASK-F7-03 · DES-D4-15 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · TASK-D4-34
+// REQ-F7-10 · TST-F7-040 · TASK-F7-03 · DES-D4-15 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · TASK-D4-34 · REQ-F3-09 · TST-F3-034 · TASK-D4-57
 // REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TASK-D4-01 · TASK-D4-12 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · DES-D4-01
 // Contraste AA (PAR-64) de los tokens de tema.css, en claro y oscuro. Lee la hoja: si alguien cambia un color, el test lo ve.
 import { describe, expect, it } from "vitest";
@@ -164,5 +164,39 @@ describe("TST-F1-027 contraste AA de los tokens", () => {
 
   it("TST-F1-027 el borde de un control con poco contraste se detecta (borde rechazado)", () => {
     expect(contraste("#e5e7eb", "#ffffff")).toBeLessThan(3);
+  });
+});
+
+// TST-F3-034 (DES-D4-40): cada insignia de rango, texto sobre su fondo, en claro y en oscuro.
+const PARES_RANGO: [string, string, number][] = ["e", "d", "c", "b", "a", "s"].map((r) => [
+  `rango-${r}-texto`,
+  `rango-${r}-fondo`,
+  4.5,
+]);
+
+describe("TST-F3-034 contraste de las insignias de rango", () => {
+  for (const [nombre, tokens] of [
+    ["claro", claro],
+    ["oscuro", oscuroForzado],
+    ["oscuro del dispositivo", oscuroMedia],
+  ] as const) {
+    it(`TST-F3-034 tema ${nombre}: los seis rangos cumplen 4,5:1`, () => {
+      const fallas: string[] = [];
+      for (const [frente, fondo, minimo] of PARES_RANGO) {
+        const a = tokens[frente];
+        const b = tokens[fondo];
+        if (!a || !b) {
+          fallas.push(`falta --${frente} o --${fondo}`);
+          continue;
+        }
+        const c = contraste(a, b);
+        if (c < minimo) fallas.push(`--${frente} sobre --${fondo}: ${c.toFixed(2)} < ${minimo}`);
+      }
+      expect(fallas).toEqual([]);
+    });
+  }
+
+  it("TST-F3-034 un texto de rango sin contraste se detecta (borde rechazado)", () => {
+    expect(contraste("#fef9c3", "#fde68a")).toBeLessThan(4.5);
   });
 });

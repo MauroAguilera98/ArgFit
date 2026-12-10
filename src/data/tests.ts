@@ -1,9 +1,9 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-06 · REQ-F3-07 · TST-F3-001 · TST-F3-004 · TST-F3-005 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TST-F3-028 · TASK-F3-01 · TASK-F3-02 · TASK-F3-05 · TASK-F3-06
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-06 · REQ-F3-07 · TST-F3-001 · TST-F3-004 · TST-F3-005 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TST-F3-028 · TASK-F3-01 · TASK-F3-02 · TASK-F3-05 · TASK-F3-06 · TASK-F7-05
 // Pruebas y guardado de los tests (DES-F3-01, DES-F3-02). Cada medición confirmada se escribe en su propia transacción
 // (`escribir()`), así cerrar la app a mitad no pierde nada. Un test es una fila de `tests`: `completo` es falso hasta la
 // última medición requerida. Terminar un test escribe sus `puntajesMedidos` en la misma transacción (DES-D3-02).
 import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
-import { ITEMS_POSTURA, MAX_ITEM_POSTURA, ZONAS_MOVILIDAD } from "../domain/atributos";
+import { EJERCICIOS_BASE, ITEMS_POSTURA, MAX_ITEM_POSTURA, ZONAS_MOVILIDAD } from "../domain/atributos";
 import { alternativaPara, disponible } from "../domain/disponible";
 import { proponibles } from "../domain/progresion/zonas";
 import { diaLogico, horaEfectiva } from "../domain/tiempo";
@@ -316,17 +316,8 @@ export async function leerRetestDescartado(db: ArgFitDb): Promise<string | null>
 // una zona declarada; si no, se ofrece su alternativa si es otro ejercicio base.
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Clave de PAR-25 → ejercicio de la biblioteca. */
-export const EJERCICIOS_BASE: Readonly<Record<string, string>> = {
-  sentadilla: "EJ-001",
-  "peso-muerto": "EJ-015",
-  "press-banca": "EJ-025",
-  "press-militar": "EJ-034",
-  "remo-con-apoyo": "EJ-040",
-  dominada: "EJ-044",
-  prensa: "EJ-006",
-  "hip-thrust": "EJ-018",
-};
+/** Clave de PAR-25 → ejercicio de la biblioteca: el mapa vive en el dominio (D133) y se reexporta para no romper imports. */
+export { EJERCICIOS_BASE };
 
 export type MarcaPedible = { clave: string; ejercicioId: string };
 

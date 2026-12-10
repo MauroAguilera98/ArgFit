@@ -1,9 +1,10 @@
 // REQ-F5-03 · REQ-F5-04 · TST-F5-008 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-014 · TST-F5-015 · TST-F5-027 · TST-F5-028 · TASK-D2-02 · TASK-D1-06
+// REQ-F7-06 · TST-F7-048 · TST-F7-050 · TASK-F7-05
 // Guardar, editar y borrar series (DES-D2-02): una serie = una transacción con el bloqueo que cause, la confirmación de
 // sobre-tope, los puntajes medidos de ese día en adelante y `meta.maxAhora`. Todo pasa por `escribir()`.
 import Dexie from "dexie";
 import { zonasDeclaradas } from "../catalogo/biblioteca";
-import { ESTANDARES_PAR25 } from "../domain/atributos";
+import { IDS_SERIES_BASE } from "../domain/atributos";
 import { desbloqueosDe, estadoEjercicio, type ReaccionDolor, reaccionDolor } from "../domain/progresion/dolor";
 import { type HechosPuntajes, reescribirDesde } from "../domain/puntajes";
 import { inicioDeDia } from "../domain/semana";
@@ -162,7 +163,8 @@ const DIAS_PREVIOS_PUNTAJES = 63;
 /**
  * Las sesiones y series que hacen falta para reescribir las filas de `desde` en adelante, leídas por índice (DES-D3-02):
  * las sesiones de la ventana (más la primera, que fija desde cuándo se miden las semanas), las series de los ejercicios
- * base de la ventana y las series de esas sesiones. Con un año de datos no se lee el resto.
+ * base de la ventana (por clave y por código del ejercicio, D133) y las series de esas sesiones. Con un año de datos no se
+ * lee el resto.
  */
 async function leerHechosDesde(db: ArgFitDb, desde: DiaLogico): Promise<{ sesiones: Sesion[]; series: Serie[] }> {
   const piso = sumarDias(desde, -DIAS_PREVIOS_PUNTAJES);
@@ -170,7 +172,7 @@ async function leerHechosDesde(db: ArgFitDb, desde: DiaLogico): Promise<{ sesion
     db.sesiones.where("diaLogico").aboveOrEqual(piso).toArray(),
     db.sesiones.orderBy("diaLogico").first(),
     Promise.all(
-      Object.keys(ESTANDARES_PAR25).map((id) =>
+      IDS_SERIES_BASE.map((id) =>
         db.series.where("[ejercicioId+diaLogico]").between([id, piso], [id, Dexie.maxKey], true, true).toArray(),
       ),
     ),

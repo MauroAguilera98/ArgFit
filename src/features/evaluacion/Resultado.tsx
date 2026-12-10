@@ -1,14 +1,15 @@
-// REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-015 · TST-F3-016 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-03
-// Resultado de los tests en una pantalla (DES-F3-03): global y zonas de movilidad, postura y resistencia con su rango en
-// texto y color (PAR-21), la fecha, la asimetría, los días hasta el re-test, "Rehacer ahora" y el puntaje anterior al lado.
-// No bloquea nada: la sugerencia de re-test se puede descartar y las propuestas del plan se aceptan una por una.
-import type { CSSProperties } from "react";
-import type { Rango } from "../../domain/atributos";
+// REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-015 · TST-F3-016 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TST-F3-034 · TST-F3-035 · TASK-F3-03 · TASK-D4-57
+// Resultado de los tests en tarjetas (DES-F3-03, DES-D4-40): una por test con el puntaje, la insignia de rango (PAR-21), la
+// barra, la fecha y el puntaje anterior; movilidad suma una fila por zona. Una sola acción por tarjeta. Solo presentación:
+// no bloquea nada, la sugerencia de re-test se puede descartar y las propuestas del plan se aceptan una por una.
+import type { Rango as TipoRango } from "../../domain/atributos";
 import type { Propuesta } from "../../domain/recomendaciones";
 import { diasParaRetest, resultadoDe, sugerirRetest } from "../../domain/retest";
 import { diaLogico } from "../../domain/tiempo";
 import type { TestFisico } from "../../domain/tipos";
-import { boton, lista, pantalla } from "../estilos";
+import { fechaLegible } from "../../ui/fechas";
+import { PUNTOS_RANGO, Rango } from "../../ui/Rango";
+import { pantalla } from "../estilos";
 import { Recomendaciones } from "../plan/Recomendaciones";
 
 type Tipo = "movilidad" | "postura" | "resistencia";
@@ -26,23 +27,7 @@ type Props = {
   alRechazar: (p: Propuesta) => void | Promise<void>;
 };
 
-/** Cada rango lleva su propio fondo y su texto: el contraste AA vale en tema claro y oscuro (≥ 7:1 en todos). */
-const COLOR: Record<Rango, CSSProperties> = {
-  E: { background: "#fee2e2", color: "#7f1d1d" },
-  D: { background: "#ffedd5", color: "#7c2d12" },
-  C: { background: "#fef9c3", color: "#713f12" },
-  B: { background: "#dcfce7", color: "#14532d" },
-  A: { background: "#dbeafe", color: "#1e3a8a" },
-  S: { background: "#ede9fe", color: "#4c1d95" },
-};
-const NOMBRE_RANGO: Record<Rango, string> = {
-  E: "E (0 a 19)",
-  D: "D (20 a 39)",
-  C: "C (40 a 59)",
-  B: "B (60 a 74)",
-  A: "A (75 a 89)",
-  S: "S (90 a 100)",
-};
+const RANGOS: readonly TipoRango[] = ["E", "D", "C", "B", "A", "S"];
 const NOMBRE_ZONA: Record<string, string> = {
   hombros: "Hombros",
   toracica: "Columna torácica",
@@ -51,40 +36,71 @@ const NOMBRE_ZONA: Record<string, string> = {
   tobillos: "Tobillos",
 };
 
-function Medida({
+const fechaTexto = (f: number | null) => (f === null ? "" : fechaLegible(diaLogico(f)));
+
+function Barra({ puntaje, rango, fina = false }: { puntaje: number; rango: TipoRango; fina?: boolean }) {
+  return (
+    <div
+      className={`resultado-barra barra-rango-${rango.toLowerCase()}${fina ? " resultado-barra-fina" : ""}`}
+      aria-hidden="true"
+    >
+      <span style={{ width: `${Math.max(0, Math.min(100, puntaje))}%` }} />
+    </div>
+  );
+}
+
+/** Puntaje principal de una tarjeta: número grande, "de 100", insignia y "antes N" o "primer test". Sin medir, solo el texto. */
+function Principal({
   nombre,
   puntaje,
   rango,
   anterior,
-  extra,
 }: {
   nombre: string;
   puntaje: number | null;
-  rango: Rango | null;
+  rango: TipoRango | null;
   anterior: number | null;
-  extra?: string;
 }) {
   return (
-    <li style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-      <span>
-        {nombre}
-        {extra !== undefined && <strong> · {extra}</strong>}
-      </span>
-      {puntaje === null || rango === null ? (
-        <span>sin medir</span>
-      ) : (
-        <span>
-          <span style={{ ...COLOR[rango], padding: "4px 8px", borderRadius: 6, fontWeight: 700 }}>
-            {puntaje} · rango {NOMBRE_RANGO[rango]}
-          </span>{" "}
-          <span>{anterior === null ? "primer test" : `antes: ${anterior}`}</span>
-        </span>
-      )}
-    </li>
+    <ul className="resultado-lista">
+      <li>
+        <span className="solo-lector">{nombre}</span>
+        {puntaje === null || rango === null ? (
+          <span className="texto-suave">Sin medir</span>
+        ) : (
+          <>
+            <div className="resultado-principal">
+              <span className="resultado-numero">{puntaje}</span>
+              <span className="resultado-de">de 100</span>
+              <Rango rango={rango} />
+              <span className="texto-suave">{anterior === null ? "primer test" : `antes ${anterior}`}</span>
+            </div>
+            <Barra puntaje={puntaje} rango={rango} />
+          </>
+        )}
+      </li>
+    </ul>
   );
 }
 
-const fechaTexto = (f: number | null) => (f === null ? "" : diaLogico(f));
+function Encabezado({ id, titulo, fecha }: { id: string; titulo: string; fecha: number | null }) {
+  return (
+    <div className="resultado-encabezado">
+      <h2 id={id}>{titulo}</h2>
+      {fecha !== null && <span className="texto-suave">{fechaTexto(fecha)}</span>}
+    </div>
+  );
+}
+
+function Accion({ texto, alTocar }: { texto: string; alTocar: () => void }) {
+  return (
+    <div className="fila-botones">
+      <button type="button" onClick={alTocar}>
+        {texto}
+      </button>
+    </div>
+  );
+}
 
 export function Resultado({
   tests,
@@ -104,73 +120,101 @@ export function Resultado({
   return (
     <main style={pantalla}>
       <h1>Resultado de tus tests</h1>
-      {sugerir && (
-        <section
-          role="status"
-          style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12, marginBottom: 12 }}
-        >
-          <p style={{ margin: "0 0 8px" }}>
-            Pasaron 4 semanas desde tu último test: es buen momento para repetirlo (abajo, "Rehacer ahora").
-          </p>
-          <button type="button" style={boton} onClick={() => void alDescartarRetest()}>
-            Ahora no
-          </button>
+      {sugerir ? (
+        <section role="status" className="tarjeta resultado-retest">
+          <p>Pasaron 4 semanas desde tu último test: es buen momento para repetirlo.</p>
+          <div className="fila-botones">
+            <button type="button" className="primario" onClick={() => alRehacer("movilidad")}>
+              Rehacer ahora
+            </button>
+            <button type="button" onClick={() => void alDescartarRetest()}>
+              Ahora no
+            </button>
+          </div>
         </section>
+      ) : (
+        faltan !== null && (
+          <p className="texto-suave">
+            {faltan > 0
+              ? `Próximo test sugerido en ${faltan} ${faltan === 1 ? "día" : "días"}.`
+              : "Ya podés rehacer tus tests."}
+          </p>
+        )
       )}
-      <section aria-labelledby="titulo-movilidad-resultado">
-        <h2 id="titulo-movilidad-resultado">Movilidad</h2>
-        <ul style={lista}>
-          <Medida nombre="Movilidad (global)" puntaje={mov.puntaje} rango={mov.rango} anterior={mov.anterior} />
-          {mov.zonas.map((z) => (
-            <Medida
-              key={z.zona}
-              nombre={NOMBRE_ZONA[z.zona] ?? z.zona}
-              puntaje={z.puntaje}
-              rango={z.rango}
-              anterior={z.anterior}
-              {...(z.asimetria ? { extra: "asimetría entre lados" } : {})}
+      <div className="resultado-tarjetas">
+        <section className="tarjeta resultado-tarjeta" aria-labelledby="titulo-movilidad-resultado">
+          <Encabezado id="titulo-movilidad-resultado" titulo="Movilidad" fecha={mov.fecha} />
+          <Principal nombre="Movilidad (global)" puntaje={mov.puntaje} rango={mov.rango} anterior={mov.anterior} />
+          {mov.zonas.length > 0 && (
+            <ul className="resultado-lista">
+              {mov.zonas.map((z) => (
+                <li key={z.zona} className="resultado-zona">
+                  <div className="resultado-zona-fila">
+                    <span className="resultado-zona-nombre">
+                      <span>{NOMBRE_ZONA[z.zona] ?? z.zona}</span>
+                      {z.asimetria && <span className="resultado-asimetria">Asimetría entre lados</span>}
+                    </span>
+                    <span className="resultado-zona-valor">
+                      {z.anterior !== null && <span className="texto-suave">antes {z.anterior}</span>}
+                      {z.puntaje === null ? (
+                        <span className="texto-suave">Sin medir</span>
+                      ) : (
+                        <strong>{z.puntaje}</strong>
+                      )}
+                      {z.rango !== null && <Rango rango={z.rango} compacta />}
+                    </span>
+                  </div>
+                  {z.puntaje !== null && z.rango !== null && <Barra puntaje={z.puntaje} rango={z.rango} fina />}
+                </li>
+              ))}
+            </ul>
+          )}
+          <Accion
+            texto={mov.puntaje === null ? "Hacer el test de movilidad" : "Rehacer el test de movilidad"}
+            alTocar={() => alRehacer("movilidad")}
+          />
+        </section>
+        <div className="resultado-par">
+          <section className="tarjeta resultado-tarjeta" aria-labelledby="titulo-postura-resultado">
+            <Encabezado id="titulo-postura-resultado" titulo="Postura" fecha={pos.fecha} />
+            <Principal nombre="Postura" puntaje={pos.puntaje} rango={pos.rango} anterior={pos.anterior} />
+            <Accion
+              texto={pos.puntaje === null ? "Hacer el chequeo de postura" : "Rehacer el chequeo de postura"}
+              alTocar={() => alRehacer("postura")}
             />
+          </section>
+          <section className="tarjeta resultado-tarjeta" aria-labelledby="titulo-resistencia-resultado">
+            <Encabezado id="titulo-resistencia-resultado" titulo="Resistencia" fecha={res.fecha} />
+            <Principal nombre="Resistencia" puntaje={res.puntaje} rango={res.rango} anterior={res.anterior} />
+            <Accion
+              texto={res.puntaje === null ? "Hacer la prueba de resistencia" : "Rehacer la prueba de resistencia"}
+              alTocar={() => alRehacer("resistencia")}
+            />
+          </section>
+        </div>
+        <section className="tarjeta resultado-tarjeta" aria-labelledby="titulo-fuerza-resultado">
+          <div className="resultado-encabezado">
+            <h2 id="titulo-fuerza-resultado">Fuerza</h2>
+            <span className="chip">Opcional</span>
+          </div>
+          <p className="texto-suave resultado-fuerza-texto">
+            Cargá una serie reciente de cada ejercicio base y la app estima tu 1RM.
+          </p>
+          <Accion texto="Cargar marcas de fuerza" alTocar={() => alRehacer("fuerza")} />
+        </section>
+      </div>
+      <Recomendaciones propuestas={propuestas} alAceptar={alAceptar} alRechazar={alRechazar} />
+      <details className="tarjeta resultado-rangos">
+        <summary>Qué significa cada rango</summary>
+        <ul className="resultado-lista">
+          {RANGOS.map((r) => (
+            <li key={r}>
+              <Rango rango={r} />
+              <span>{PUNTOS_RANGO[r]}</span>
+            </li>
           ))}
         </ul>
-        {mov.fecha !== null && <p>Fecha: {fechaTexto(mov.fecha)}</p>}
-        <button type="button" style={boton} onClick={() => alRehacer("movilidad")}>
-          {mov.puntaje === null ? "Hacer el test de movilidad" : "Rehacer el test de movilidad"}
-        </button>
-      </section>
-      <section aria-labelledby="titulo-postura-resultado">
-        <h2 id="titulo-postura-resultado">Postura</h2>
-        <ul style={lista}>
-          <Medida nombre="Postura" puntaje={pos.puntaje} rango={pos.rango} anterior={pos.anterior} />
-        </ul>
-        {pos.fecha !== null && <p>Fecha: {fechaTexto(pos.fecha)}</p>}
-        <button type="button" style={boton} onClick={() => alRehacer("postura")}>
-          {pos.puntaje === null ? "Hacer el chequeo de postura" : "Rehacer el chequeo de postura"}
-        </button>
-      </section>
-      <section aria-labelledby="titulo-resistencia-resultado">
-        <h2 id="titulo-resistencia-resultado">Resistencia</h2>
-        <ul style={lista}>
-          <Medida nombre="Resistencia" puntaje={res.puntaje} rango={res.rango} anterior={res.anterior} />
-        </ul>
-        {res.fecha !== null && <p>Fecha: {fechaTexto(res.fecha)}</p>}
-        <button type="button" style={boton} onClick={() => alRehacer("resistencia")}>
-          {res.puntaje === null ? "Hacer la prueba de resistencia" : "Rehacer la prueba de resistencia"}
-        </button>
-      </section>
-      <p>
-        <button type="button" style={boton} onClick={() => alRehacer("fuerza")}>
-          Cargar marcas de fuerza (opcional)
-        </button>
-      </p>
-      {faltan !== null && (
-        <p>
-          {faltan > 0 ? `Próximo test sugerido en ${faltan} días.` : "Ya podés rehacer tus tests."}{" "}
-          <button type="button" style={boton} onClick={() => alRehacer("movilidad")}>
-            Rehacer ahora
-          </button>
-        </p>
-      )}
-      <Recomendaciones propuestas={propuestas} alAceptar={alAceptar} alRechazar={alRechazar} />
+      </details>
     </main>
   );
 }
