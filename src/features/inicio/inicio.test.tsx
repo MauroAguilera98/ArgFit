@@ -1,4 +1,4 @@
-// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TASK-D4-61
+// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · TASK-D4-62
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -440,6 +440,27 @@ describe("cuestionario de aptitud (REQ-F1-03, REQ-F1-04)", () => {
     expect(si?.querySelector(".opcion-tilde")).toBeNull();
     // Las dos tarjetas van en una fila.
     expect(/ul\.opciones-fila\s*\{[^}]*grid-template-columns:\s*1fr 1fr[^}]*\}/.exec(css)).not.toBeNull();
+  });
+
+  it("TST-F1-007 cada pregunta va en una tarjeta como los otros pasos, sigue siendo un fieldset con su legend y las preguntas no cambian (TASK-D4-62)", () => {
+    render(<Aptitud alResponder={vi.fn()} />);
+    const grupos = screen.getAllByRole("group");
+    expect(grupos).toHaveLength(APTITUD.preguntas.length);
+    grupos.forEach((grupo, i) => {
+      expect(grupo.tagName).toBe("FIELDSET");
+      expect(grupo).toHaveClass("tarjeta", "aptitud-pregunta");
+      // Sin la caja nativa en línea: el aspecto sale del tema.
+      expect(grupo.getAttribute("style")).toBeNull();
+      const leyenda = grupo.querySelector(":scope > legend");
+      expect(leyenda).not.toBeNull();
+      // Mismo texto y mismo orden que el catálogo; es el nombre del grupo para el lector de pantalla.
+      expect(leyenda?.textContent).toBe(`${i + 1}. ${APTITUD.preguntas[i]}`);
+      expect(grupo).toHaveAccessibleName(`${i + 1}. ${APTITUD.preguntas[i]}`);
+      expect(grupo.querySelectorAll("input[type='radio']")).toHaveLength(2);
+    });
+    // La tarjeta no lleva borde y el título no corta el borde: la leyenda flota dentro de la tarjeta.
+    expect(css).toMatch(/fieldset\.aptitud-pregunta\s*\{[^}]*border:\s*0/);
+    expect(css).toMatch(/\.tarjeta\.aptitud-pregunta > legend\s*\{[^}]*float:\s*left;[^}]*width:\s*100%/);
   });
 
   it("TST-F1-008 un 'sí' muestra la recomendación de consultar a un médico y avisa del modo prudente antes de seguir", async () => {

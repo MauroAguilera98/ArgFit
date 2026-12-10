@@ -1,4 +1,4 @@
-// REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06
+// REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06 · DES-D4-44 · TASK-D4-62
 // "¿Qué discos pongo?" (DES-F5-06): ventana emergente que solo muestra la barra y los discos de cada lado para la carga
 // escrita. No escribe en el campo ni en la base. La cuenta la hace `discosPorLado` (domain/discos.ts).
 import { useId } from "react";
@@ -105,7 +105,10 @@ export function VentanaDiscos({ carga, unidad, barra, discos, alCerrar }: Props)
         </strong>
       </p>
       <Detalle armado={armado} carga={carga} barra={barra} unidad={unidad} />
-      <Dibujo porLado={armado.tipo === "discos" ? armado.porLado : []} mayor={Math.max(0, ...discos)} />
+      {/* DES-D4-44: con la carga menor que la barra no se dibuja una barra vacía; el texto de arriba lo explica. */}
+      {armado.tipo !== "menor" && (
+        <Dibujo porLado={armado.tipo === "discos" ? armado.porLado : []} mayor={Math.max(0, ...discos)} />
+      )}
       <p>
         <button type="button" className="primario" style={{ ...boton, width: "100%" }} onClick={alCerrar}>
           Cerrar

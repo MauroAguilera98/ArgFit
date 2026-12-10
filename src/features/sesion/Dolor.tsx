@@ -1,4 +1,4 @@
-// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05 · TST-F5-068 · TASK-F5-14 · TASK-D1-06
+// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05 · TST-F5-068 · TASK-F5-14 · TASK-D1-06 · DES-D4-44 · TASK-D4-62
 // El dolor en la serie (DES-F5-01): 1 toque abre la escala de 0 a 10, 1 toque elige, "punzante" es 1 más. Con 4 o más o
 // punzante el ejercicio se corta: la pantalla pregunta la zona y ofrece la alternativa, pero nunca un botón para seguir.
 // Colores del sistema (`Highlight`, `Canvas`…): garantizan contraste en claro y en oscuro sin tokens propios.
@@ -46,10 +46,8 @@ export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false,
         Dolor: {valor} de 10{punzante ? " · punzante" : ""}
       </button>
       {abierta && (
-        <fieldset
-          className="escala-dolor-opciones"
-          style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8, border: 0, padding: 0 }}
-        >
+        // DES-D4-44: grilla pareja (mismo ancho por botón y la misma cantidad por fila salvo la última), en tema.css.
+        <fieldset className="escala-dolor-opciones">
           <legend style={{ position: "absolute", left: -9999 }}>Escala de dolor</legend>
           {valores.map((n) => (
             <button
@@ -70,6 +68,7 @@ export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false,
           ))}
           <button
             type="button"
+            className="escala-dolor-punzante"
             aria-pressed={punzante}
             style={{ ...boton, ...(punzante ? seleccionado : {}) }}
             onClick={() => alCambiar(valor, !punzante)}
@@ -150,8 +149,9 @@ export function CorteDolor(p: PropsCorte) {
   }
 
   return (
-    <section aria-label="Ejercicio cortado por dolor" style={{ border: "4px solid", padding: 12, margin: "8px 0" }}>
-      <p style={{ fontWeight: 700, margin: 0 }}>Cortamos este ejercicio por el dolor.</p>
+    // DES-D4-44: tarjeta de aviso del tema con borde y franja del color de alerta; sigue a la vista entera, sin plegables.
+    <section aria-label="Ejercicio cortado por dolor" className="aviso aviso-dolor">
+      <p className="aviso-dolor-titulo">Cortamos este ejercicio por el dolor.</p>
       {p.sugerirProfesional && (
         <p role="status">
           Si el dolor sigue o vuelve, consultá a un profesional de la salud antes de volver a este ejercicio.

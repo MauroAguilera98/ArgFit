@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · DES-D4-44 · TASK-D4-62
 // Semana de descarga (DES-D3-09): la tarjeta del plan que la propone y la sección de "Semana y pausas" que la empieza o la
 // cancela a mano. Solo pide y muestra: la regla de cuándo se ofrece es `ofrecerDescarga` y la escritura es de `data/`.
 import { useEffect, useRef, useState } from "react";
@@ -140,10 +140,11 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
               </button>
             </div>
           ) : (
+            // DES-D4-44: en el Plan va secundario, para no competir con "Empezar sesión"; en "Pausas y descarga", principal.
             <button
               ref={botonEmpezar}
               type="button"
-              className="primario"
+              className={lugar === "plan" ? undefined : "primario"}
               style={boton}
               disabled={ocupado}
               onClick={() => (pideConfirmar ? setConfirmando(true) : void hacer(alEmpezar))}

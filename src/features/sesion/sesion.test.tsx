@@ -1,4 +1,4 @@
-// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · TASK-D4-62
 // TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-60
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
 // @vitest-environment jsdom
@@ -2235,5 +2235,118 @@ describe("por mancuerna junto a la carga (REQ-F5-22, D133)", () => {
       expect(container).not.toHaveTextContent(/por mancuerna/);
       cleanup();
     }
+  });
+});
+
+/** El cuerpo de la primera regla del tema cuyo selector contiene `selector` (sin comentarios). */
+const reglaCss = (selector: string): string => {
+  const limpio = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const m of limpio.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if ((m[1] ?? "").split(",").some((s) => s.trim() === selector)) return m[2] ?? "";
+  }
+  return "";
+};
+
+describe("pantallas de dolor y de la serie, solo cómo se ven (DES-D4-44, TASK-D4-62)", () => {
+  it("TST-F5-021 el ejercicio cortado es una tarjeta de aviso con la franja de alerta, con el mismo texto y la misma región", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dolor 7" }));
+    tocar(screen.getByRole("button", { name: "Hecha" }));
+    const corte = await screen.findByRole("region", { name: "Ejercicio cortado por dolor" });
+    expect(corte.tagName).toBe("SECTION");
+    expect(corte).toHaveClass("aviso", "aviso-dolor");
+    // Sin estilos en línea: el aspecto sale del tema (fondo de tarjeta, esquinas y franja del color de alerta).
+    expect(corte.getAttribute("style")).toBeNull();
+    expect(corte.firstElementChild).toHaveTextContent("Cortamos este ejercicio por el dolor.");
+    expect(within(corte).getByRole("group", { name: /dónde te duele/i })).toBeInTheDocument();
+    // Ningún plegable: el aviso queda a la vista entero.
+    expect(corte.querySelector("details")).toBeNull();
+    const regla = reglaCss(".aviso.aviso-dolor");
+    expect(regla).toMatch(/border-left:\s*\d+px solid var\(--peligro\)/);
+    expect(regla).toMatch(/border:\s*\d+(\.\d+)?px solid var\(--peligro\)/);
+    // --peligro contra --superficie y --fondo cumple AA en claro y oscuro (tema-contraste.test.ts).
+    expect(reglaCss(".aviso-dolor-titulo")).toMatch(/color:\s*var\(--peligro\)/);
+  });
+
+  it("TST-F5-021 la escala abierta es una grilla pareja de botones de 44 px con los mismos valores, y 'Hecha' sigue en la fila", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    const opciones = screen.getByRole("group", { name: "Escala de dolor" });
+    expect(opciones).toHaveClass("escala-dolor-opciones");
+    // El orden y la grilla salen del tema, no de un estilo en línea.
+    expect(opciones.getAttribute("style")).toBeNull();
+    const numeros = within(opciones)
+      .getAllByRole("button")
+      .filter((b) => /^Dolor \d+$/.test(b.getAttribute("aria-label") ?? ""));
+    expect(numeros.map((b) => b.textContent)).toEqual(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+    for (const b of within(opciones).getAllByRole("button")) {
+      expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+      expect(Number.parseInt(b.style.minWidth, 10)).toBeGreaterThanOrEqual(44);
+    }
+    expect(within(opciones).getByRole("button", { name: "Punzante" })).toBeInTheDocument();
+    const grilla = reglaCss(".escala-dolor-opciones");
+    expect(grilla).toMatch(/display:\s*grid/);
+    expect(grilla).toMatch(/grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(max\(44px/);
+    expect(reglaCss(".escala-dolor-opciones > .escala-dolor-punzante")).toMatch(/grid-column:\s*1 \/ -1/);
+    // "Hecha" sigue a mano con la escala abierta, en la misma fila del formulario.
+    expect(screen.getByRole("button", { name: "Hecha" }).closest(".serie-cierre")).toContainElement(opciones);
+  });
+
+  it("TST-F5-035 la explicación del RIR va fuera de la columna del campo, a todo el ancho de la tarjeta", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    const resumen = screen.getByText("¿Qué es el RIR?");
+    const plegable = resumen.closest("details");
+    expect(plegable).not.toHaveAttribute("open");
+    expect(plegable).toHaveClass("serie-ayuda");
+    // No queda dentro de la grilla de dos columnas de repeticiones y RIR.
+    expect(plegable?.closest(".serie-secundarios")).toBeNull();
+    expect(plegable?.closest("form")).not.toBeNull();
+    fireEvent.click(resumen);
+    expect(screen.getByText(TEXTO_RIR)).toBeInTheDocument();
+  });
+
+  it("TST-F5-037 el título lleva el nombre en un renglón y 'series × repeticiones' en otro, con el mismo nombre para el lector", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    const titulo = screen.getByRole("heading", { level: 2, name: `${PRESS.nombre} · 3 × 6 a 10` });
+    expect(titulo).toHaveClass("ejercicio-titulo");
+    expect(titulo.querySelector(".ejercicio-titulo-series")).toHaveTextContent("3 × 6 a 10");
+    expect(reglaCss(".ejercicio-titulo-series")).toMatch(/display:\s*block/);
+    expect(reglaCss(".ejercicio-titulo-series")).toMatch(/white-space:\s*nowrap/);
+    // Con foco por código (DES-D1-06) el título no dibuja el recuadro; los controles conservan el suyo.
+    expect(reglaCss('.ejercicio-titulo[tabindex="-1"]:focus')).toMatch(/outline:\s*none/);
+    expect(reglaCss('.ejercicio-titulo[tabindex="-1"]:focus-visible')).toMatch(/outline:\s*none/);
+  });
+
+  it("TST-F5-070 con la carga menor que la barra no se dibuja la barra vacía y el texto lo sigue explicando", () => {
+    render(
+      <SerieForm
+        etiqueta="Serie 1 de 3"
+        modo="kg"
+        unidad="kg"
+        paso={250}
+        inicial={{ carga: "15", reps: "8", rir: "2" }}
+        referencia={null}
+        estricto={false}
+        soloLectura={false}
+        alConfirmar={vi.fn(async () => {})}
+        discos={{ unidad: "kg", barra: 2000, discos: [2500, 2000, 1500, 1000, 500, 250, 125] }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "¿Qué discos pongo?" }));
+    const ventana = screen.getByRole("dialog", { name: "¿Qué discos pongo?" });
+    expect(ventana).toHaveTextContent("es menor que la barra");
+    expect(ventana.querySelector("svg.discos-dibujo")).toBeNull();
+    // Con la barra sola sí se dibuja.
+    fireEvent.click(within(ventana).getByRole("button", { name: "Cerrar" }));
+    fireEvent.change(screen.getByLabelText(/^Carga/), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "¿Qué discos pongo?" }));
+    expect(
+      screen.getByRole("dialog", { name: "¿Qué discos pongo?" }).querySelector("svg.discos-dibujo"),
+    ).not.toBeNull();
   });
 });

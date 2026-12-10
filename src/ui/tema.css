@@ -2971,6 +2971,26 @@ button.primario.ancho-completo {
   clear: both;
 }
 
+/* TASK-D4-62 · DES-D4-44: cada pregunta de aptitud (REQ-F1-03) en una tarjeta, como los otros pasos del inicio. Sigue
+   siendo un fieldset con su legend; la leyenda flota dentro de la tarjeta para no cortar el borde. */
+fieldset.aptitud-pregunta {
+  min-width: 0;
+  margin: 0 0 var(--espacio-tarjetas);
+  border: 0;
+}
+
+.tarjeta.aptitud-pregunta > legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.tarjeta.aptitud-pregunta > ul.opciones-eleccion {
+  clear: both;
+}
+
 /* DES-F1-08: "Personalizado" de minutos, con la misma fila "−", campo y "+" del aumento de peso de la ficha. */
 .minutos-personalizados {
   margin-top: var(--espacio-botones);
@@ -3599,6 +3619,21 @@ main .ajustes-encabezado h1 {
 .mis-datos-tarjeta.mis-datos-peligro {
   margin-top: 24px;
   border-left: 4px solid var(--peligro);
+}
+
+/* TASK-D4-62 · DES-D4-44: los pasos de Borrar todo (REQ-F9-03) van en esta misma tarjeta roja. El campo de la palabra
+   ocupa el ancho de la fila de botones de abajo. */
+.borrar-todo .fila-botones {
+  margin: 16px 0 0;
+}
+
+.borrar-palabra {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 8px 12px;
+  font-size: 16px;
 }
 
 /* DES-D4-36: el título "Mis datos" del grupo va con aire arriba, separado del encabezado de Ajustes. */
@@ -4577,6 +4612,27 @@ summary.desplegable.pista {
   color: var(--texto-suave);
 }
 
+/* TASK-D4-62 · DES-D4-44: la escala de dolor abierta es una grilla pareja. Cada columna mide 44 px o más y, donde entra,
+   un sexto del ancho: así van 6 por fila (0 a 5 y 6 a 10) y nunca hay scroll a 360 px. "Punzante" va en su renglón. */
+.escala-dolor-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(44px, calc((100% - 5 * 4px) / 6)), 1fr));
+  gap: 4px;
+  min-width: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.escala-dolor-opciones > button[type="button"] {
+  width: 100%;
+  margin: 0;
+}
+
+.escala-dolor-opciones > .escala-dolor-punzante {
+  grid-column: 1 / -1;
+}
+
 /* TASK-F5-14 · TST-F5-068: el dolor al lado de "Hecha", en una sola fila. Con la escala abierta, los números y el aviso
    ocupan todo el ancho y "Hecha" baja debajo de ellos: el orden en pantalla es el mismo que con el teclado. */
 .serie-cierre {
@@ -4601,6 +4657,73 @@ summary.desplegable.pista {
 .serie-cierre .escala-dolor-opciones,
 .serie-cierre .escala-dolor-aviso {
   flex: 1 1 100%;
+}
+
+/* La explicación del RIR (REQ-F5-17) se abre a todo el ancho de la tarjeta, fuera de la columna del campo. */
+.serie-ayuda {
+  margin: 0 0 8px;
+}
+
+.serie-ayuda > p:last-child {
+  margin: 0 0 8px;
+}
+
+/* Título del ejercicio (REQ-F5-18): el nombre en un renglón y "series × repeticiones" en el suyo, sin partirse. */
+.ejercicio-titulo-series {
+  display: block;
+  white-space: nowrap;
+  font-size: 0.8em;
+  color: var(--texto-suave);
+}
+
+/* DES-D1-06: al pasar de ejercicio el foco va al título por código; el título no es algo que se toque y no lleva el
+   recuadro de foco. Los botones y campos lo siguen mostrando con el teclado. */
+.ejercicio-titulo[tabindex="-1"]:focus,
+.ejercicio-titulo[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* Ejercicio cortado por dolor (REQ-F5-10, REQ-F6-04): tarjeta de aviso con borde y franja del color de alerta. El título
+   va en ese color; --peligro contra --superficie cumple AA en claro y en oscuro (tema-contraste.test.ts). */
+.aviso.aviso-dolor {
+  margin: 8px 0;
+  border: 2px solid var(--peligro);
+  border-left: 6px solid var(--peligro);
+}
+
+.aviso-dolor-titulo {
+  margin: 0;
+  font-weight: 700;
+  color: var(--peligro);
+}
+
+/* Descanso (REQ-F5-12): los tres botones parejos; en una columna pareja a 360 px y en una fila donde entran. */
+.descanso-botones {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--espacio-botones);
+}
+
+.descanso-botones > button[type="button"] {
+  width: 100%;
+  margin: 0;
+}
+
+@media (min-width: 36rem) {
+  .descanso-botones {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* "Avisarme al terminar": la casilla con la tarjeta de opción de la app (44 px o más de zona tocable). */
+.opcion.descanso-casilla {
+  align-items: center;
+  margin-top: 12px;
+}
+
+label.opcion.descanso-casilla input[type="checkbox"] {
+  flex: none;
+  margin: 0;
 }
 
 /* TASK-D4-48 · DES-D4-34: "← Volver" arriba de las subpantallas que se abren desde otra. */

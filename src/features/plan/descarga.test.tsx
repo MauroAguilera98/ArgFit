@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · TASK-D4-62
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -186,5 +186,55 @@ describe("cancelar la descarga a la vista (REQ-F1-10, DES-D4-34)", () => {
     expect(cancelar).not.toHaveAttribute("aria-disabled");
     fireEvent.click(cancelar);
     await waitFor(() => expect(alCancelar).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("botón de empezar la descarga según el lugar (DES-D4-44, TASK-D4-62)", () => {
+  const tarjeta = (lugar: "plan" | "semana", alEmpezar = vi.fn().mockResolvedValue(undefined)) => {
+    render(
+      <Descarga
+        enCurso={false}
+        ofrecida
+        puedeCancelar
+        lugar={lugar}
+        alEmpezar={alEmpezar}
+        alCancelar={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+    return alEmpezar;
+  };
+
+  it("TST-F6-063 en el Plan el botón es secundario para no competir con 'Empezar sesión', y empieza igual", () => {
+    const alEmpezar = tarjeta("plan");
+    expect(screen.getByRole("region", { name: "Semana de descarga" })).toBeInTheDocument();
+    const empezar = screen.getByRole("button", { name: "Empezar la semana de descarga" });
+    expect(empezar).not.toHaveClass("primario");
+    fireEvent.click(empezar);
+    expect(alEmpezar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F6-063 en 'Pausas y descarga' sigue como está: principal", () => {
+    const alEmpezar = tarjeta("semana");
+    const empezar = screen.getByRole("button", { name: "Empezar la semana de descarga" });
+    expect(empezar).toHaveClass("primario");
+    fireEvent.click(empezar);
+    expect(alEmpezar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F6-063 en el Plan, con una sesión de fuerza en la semana, la confirmación no cambia", () => {
+    render(
+      <Descarga
+        enCurso={false}
+        ofrecida
+        puedeCancelar={false}
+        lugar="plan"
+        alEmpezar={vi.fn().mockResolvedValue(undefined)}
+        alCancelar={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Empezar la semana de descarga" }));
+    const aviso = screen.getByRole("alertdialog");
+    expect(aviso).toHaveAccessibleName(TEXTO_CONFIRMAR_EMPEZAR);
+    expect(within(aviso).getByRole("button", { name: "Empezar igual" })).toHaveClass("primario");
   });
 });
