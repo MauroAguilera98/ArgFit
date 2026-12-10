@@ -52,6 +52,7 @@ export function Resistencia({
   const [corteLumbar, setCorteLumbar] = useState(false);
   const inicio = useRef(0);
   const enCurso = useRef<HTMLDivElement>(null);
+  const principal = useRef<HTMLElement>(null);
   const guardando = useRef(false);
 
   // PV-18 (DES-D4-50): el error de rango queda atado a su campo; el de guardar no es de ningún campo.
@@ -104,14 +105,30 @@ export function Resistencia({
   // DES-D4-50: al arrancar, la persona ya está en posición y no puede scrollear. El tiempo y "Me duele la zona lumbar" se
   // llevan al principio de la zona visible (debajo del encabezado, por `scroll-padding-top`), arriba de "Paré". El foco va
   // al bloque (no a un botón: un Enter no corta la plancha); "Empezar" se desmonta y sin esto caería al `body` (PV-10).
-  // Sin animación y antes de pintar: "instant" (no "auto", que toma el `scroll-behavior: smooth` del `html`).
+  // El alto del bloque queda en `--alto-plancha-curso`: con él, tema.css limita "Paré" para que no lo tape en una pantalla
+  // baja (apaisado). Si la ventana cambia de tamaño o se gira con la plancha en curso, se vuelve a medir y a llevar el
+  // bloque arriba, sin mover el foco. Sin animación y antes de pintar: "instant" (no "auto", que toma el
+  // `scroll-behavior: smooth` del `html`).
   useLayoutEffect(() => {
     if (!corriendo) return;
     const bloque = enCurso.current;
-    if (bloque === null) return;
+    const main = principal.current;
+    if (bloque === null || main === null) return;
+    const acomodar = () => {
+      main.style.setProperty("--alto-plancha-curso", `${Math.ceil(bloque.getBoundingClientRect().height)}px`);
+      // `?.`: jsdom (los tests) no lo trae; todos los navegadores sí.
+      bloque.scrollIntoView?.({ block: "start", behavior: "instant" });
+    };
     bloque.focus({ preventScroll: true });
-    // `?.`: jsdom (los tests) no lo trae; todos los navegadores sí.
-    bloque.scrollIntoView?.({ block: "start", behavior: "instant" });
+    acomodar();
+    const vista = window.visualViewport;
+    window.addEventListener("resize", acomodar);
+    vista?.addEventListener("resize", acomodar);
+    return () => {
+      window.removeEventListener("resize", acomodar);
+      vista?.removeEventListener("resize", acomodar);
+      main.style.removeProperty("--alto-plancha-curso");
+    };
   }, [corriendo]);
 
   async function confirmarManual() {
@@ -209,7 +226,7 @@ export function Resistencia({
   }
 
   return (
-    <main style={pantalla}>
+    <main ref={principal} style={pantalla}>
       <h1>Plancha</h1>
       <p>Sostené la plancha frontal con buena técnica. Si duele la zona lumbar, cortá.</p>
       <Referencia id="EJ-058" nombre="Plancha frontal" pararALaVista />

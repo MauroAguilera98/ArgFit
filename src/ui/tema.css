@@ -60,6 +60,10 @@
   --sombra: 0 1px 2px rgb(15 27 45 / 0.08), 0 2px 8px rgb(15 27 45 / 0.06);
   --radio: 12px;
   --alto-nav: 64px;
+  /* El borde de arriba de la barra de pestañas, sobre su alto. */
+  --borde-nav: 1px;
+  /* Lo que tapa arriba el encabezado fijo, con aire: al llevar algo a la vista queda debajo (scroll-padding-top). */
+  --margen-scroll-arriba: calc(72px + env(safe-area-inset-top, 0px));
   --fuente: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --fuente-titulos: "Barlow Condensed", "Barlow", system-ui, sans-serif;
   --ancho-lateral: 232px;
@@ -184,7 +188,7 @@
 html {
   /* El encabezado fijo y la barra de abajo miden 65 px: al llevar algo a la vista (foco con teclado, volver atrás)
      no tiene que quedar tapado por ninguno de los dos. */
-  scroll-padding-top: calc(72px + env(safe-area-inset-top, 0px));
+  scroll-padding-top: var(--margen-scroll-arriba);
   scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -604,7 +608,7 @@ section[role="alert"] {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   background: var(--superficie);
-  border-top: 1px solid var(--superficie-2);
+  border-top: var(--borde-nav) solid var(--superficie-2);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   box-shadow: 0 -2px 12px rgb(0 0 0 / 0.08);
 }
@@ -5947,14 +5951,18 @@ details > summary.desplegable.pista ~ div > p {
 }
 
 /* "Paré": el botón grande de abajo. Su borde de arriba queda en la mitad de la pantalla y el de abajo, arriba de la barra
-   de pestañas y del borde seguro del teléfono (PV-10): no tapa la barra ni queda debajo de ella. */
+   de pestañas (y de su borde) y del borde seguro del teléfono (PV-10): no tapa la barra ni queda debajo de ella. Si la
+   pantalla es baja (apaisado), no sube más que hasta dejar a la vista el tiempo y "Me duele la zona lumbar" debajo del
+   encabezado (`max-height`), sin bajar de 44 px (el `min-height` del botón gana sobre el `max-height`). */
 .plancha-pare {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(var(--alto-nav) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--alto-nav) + env(safe-area-inset-bottom, 0px) + var(--borde-nav));
   z-index: 10;
-  height: calc(50vh - var(--alto-nav) - env(safe-area-inset-bottom, 0px));
+  height: calc(50vh - var(--alto-nav) - env(safe-area-inset-bottom, 0px) - var(--borde-nav));
+  max-height: calc(var(--plancha-libre) - var(--borde-nav));
+  min-height: 44px;
   margin: 0;
   padding: 8px 16px;
   border-radius: 0;
@@ -5963,10 +5971,28 @@ details > summary.desplegable.pista ~ div > p {
   cursor: pointer;
 }
 
-/* El margen justo: este hueco, el relleno de la pantalla (16 px) y el del cuerpo (barra y borde seguro) suman la mitad de
-   la pantalla y 16 px, así el final del contenido ("Me duele la zona lumbar" y el tiempo) queda arriba de "Paré". */
+/* El margen justo: este hueco, el relleno de la pantalla (16 px) y el del cuerpo (barra y borde seguro) suman lo que ocupa
+   "Paré" desde el piso de la ventana y 16 px, así el final del contenido ("Me duele la zona lumbar" y el tiempo) queda
+   arriba de "Paré" y se puede llevar debajo del encabezado. */
 .plancha-espacio {
   height: calc(50vh - var(--alto-nav) - env(safe-area-inset-bottom, 0px));
+  max-height: var(--plancha-libre);
+  min-height: 44px;
+}
+
+/* Lo que queda libre debajo del tiempo y "Me duele la zona lumbar" puestos arriba: la ventana menos la barra y el borde
+   seguro, lo que tapa el encabezado, el alto del bloque (lo mide la pantalla en `--alto-plancha-curso`) y el relleno de
+   la pantalla (16 px) como aire entre el bloque y "Paré". */
+.plancha-pare,
+.plancha-espacio {
+  --plancha-libre: calc(
+    100dvh -
+    var(--alto-nav) -
+    env(safe-area-inset-bottom, 0px) -
+    var(--margen-scroll-arriba) -
+    var(--alto-plancha-curso, 0px) -
+    16px
+  );
 }
 
 /* En escritorio la navegación va a la izquierda: "Paré" va al pie, a la derecha de la columna, con la misma mitad. */
@@ -5975,10 +6001,16 @@ details > summary.desplegable.pista ~ div > p {
     left: var(--ancho-lateral);
     bottom: 0;
     height: 50vh;
+    max-height: var(--plancha-libre);
   }
 
   .plancha-espacio {
     height: 50vh;
+  }
+
+  .plancha-pare,
+  .plancha-espacio {
+    --plancha-libre: calc(100dvh - var(--margen-scroll-arriba) - var(--alto-plancha-curso, 0px) - 16px);
   }
 }
 

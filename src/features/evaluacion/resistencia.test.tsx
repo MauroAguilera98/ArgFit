@@ -281,6 +281,88 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     }
   });
 
+  it("TST-F3-007 si la ventana cambia de tamaño o se gira con la plancha en curso, el bloque vuelve arriba sin mover el foco, y al terminar deja de escuchar", () => {
+    const { reloj } = relojFalso();
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      const { container, unmount } = render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={0}
+          alMedir={vi.fn()}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={reloj}
+        />,
+      );
+      const main = container.querySelector("main") as HTMLElement;
+      // Antes de empezar, un cambio de tamaño no mueve nada.
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(scroll).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      const bloque = screen.getByRole("timer").parentElement as HTMLElement;
+      // La pantalla deja medido el alto del bloque para que tema.css limite "Paré".
+      expect(main.style.getPropertyValue("--alto-plancha-curso")).toMatch(/^\d+px$/);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      const enfocar = vi.spyOn(bloque, "focus");
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(scroll).toHaveBeenCalledTimes(2);
+      expect(scroll.mock.contexts[1]).toBe(bloque);
+      expect(scroll.mock.calls[1]?.[0]).toMatchObject({ block: "start", behavior: "instant" });
+      expect(enfocar).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(bloque);
+      // Al cortar, se dejan de escuchar los cambios de tamaño y se quita la medida.
+      fireEvent.click(screen.getByRole("button", { name: "Paré" }));
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(scroll).toHaveBeenCalledTimes(2);
+      expect(main.style.getPropertyValue("--alto-plancha-curso")).toBe("");
+      unmount();
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it("TST-F3-007 al desmontar con la plancha en curso, deja de escuchar los cambios de tamaño", () => {
+    const { reloj } = relojFalso();
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    const quitar = vi.spyOn(window, "removeEventListener");
+    try {
+      const { unmount } = render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={0}
+          alMedir={vi.fn()}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={reloj}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      unmount();
+      expect(quitar.mock.calls.some(([tipo]) => tipo === "resize")).toBe(true);
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(scroll).toHaveBeenCalledTimes(1);
+    } finally {
+      quitar.mockRestore();
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it("TST-F3-007 en una pantalla baja, 'Paré' no sube más que hasta dejar a la vista el tiempo y 'Me duele', sin bajar de 44 px", () => {
+    // tema.css: el tope sale de la ventana menos la barra, el encabezado, el bloque medido y el relleno de la pantalla.
+    const libre =
+      /--plancha-libre:\s*calc\(\s*100dvh\s*-\s*var\(--alto-nav\)\s*-\s*env\(safe-area-inset-bottom, 0px\)\s*-\s*var\(--margen-scroll-arriba\)\s*-\s*var\(--alto-plancha-curso, 0px\)\s*-\s*16px\s*\)/;
+    expect(css).toMatch(libre);
+    expect(reglaCss(".plancha-pare")).toMatch(/max-height:\s*calc\(var\(--plancha-libre\)\s*-\s*var\(--borde-nav\)\)/);
+    expect(reglaCss(".plancha-pare")).toMatch(/min-height:\s*44px/);
+    expect(reglaCss(".plancha-espacio")).toMatch(/max-height:\s*var\(--plancha-libre\)/);
+    expect(reglaCss("html")).toMatch(/scroll-padding-top:\s*var\(--margen-scroll-arriba\)/);
+  });
+
   it("TST-F3-007 con la plancha en curso, el contenido deja el margen justo para que 'Paré' no tape el tiempo ni 'Me duele la zona lumbar'", () => {
     const { reloj } = relojFalso();
     const { container } = render(
