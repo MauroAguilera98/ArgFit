@@ -1,4 +1,4 @@
-// REQ-F10-05 · REQ-F10-06 · TST-F10-010 · TST-F10-011 · TST-F10-012 · TASK-F10-02
+// REQ-F10-05 · REQ-F10-06 · TST-F10-010 · TST-F10-011 · TST-F10-012 · TASK-F10-02 · TASK-D4-63
 import { expect, test } from "@playwright/test";
 import { generarAnio, llegarAlPlan, sembrar } from "./datos-generados";
 
@@ -29,7 +29,7 @@ test("TST-F10-010 TST-F10-011 TST-F10-012 la carga de 1 año y la XP por semana 
   // TST-F10-011: desde el toque hasta ver el gráfico de la carga de un ejercicio de 1 año.
   const desde = Date.now();
   await page.getByRole("button", { name: "Carga por ejercicio" }).click();
-  await expect(page.getByRole("img", { name: /1RM estimado/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Peso máximo estimado/ })).toBeVisible();
   expect(Date.now() - desde).toBeLessThan(PRESUPUESTO_MS);
 
   // TST-F10-010: ninguna parte de la página se sale de los 360 px.

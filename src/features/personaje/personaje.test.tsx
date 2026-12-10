@@ -1,4 +1,4 @@
-// REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · TASK-D4-58
+// REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · TASK-D4-58 · TASK-D4-63
 // REQ-F4-24 · TST-F4-088 · TST-F7-043 · TASK-F4-14
 // REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
 // REQ-F7-07 · TST-F7-041 · TST-F7-042 · TASK-F7-04
@@ -128,12 +128,11 @@ describe("de dónde sale cada número (REQ-F7-10)", () => {
     ],
   });
 
-  it("TST-F7-043 la pista de cada atributo usa el mismo desplegable que la explicación del RIR", () => {
+  it("TST-F7-043 la pista única de los atributos usa el mismo desplegable que la explicación del RIR", () => {
     const p = personajeDe(conFuerza55(), HOY);
     render(<Personaje personaje={p} />);
-    for (const a of p.atributos) {
-      expect(screen.getByText(`¿De dónde sale medir ${a.nombre}?`)).toHaveClass("desplegable");
-    }
+    expect(p.atributos).toHaveLength(5);
+    expect(screen.getByText("¿De dónde salen tus atributos?")).toHaveClass("desplegable");
     expect(css).toMatch(/summary\.desplegable\s*\{[^}]*min-height:\s*44px/);
   });
 
@@ -151,33 +150,43 @@ describe("de dónde sale cada número (REQ-F7-10)", () => {
     expect(personajeVisto()).toBe(true);
   });
 
-  it("TST-F7-039 cada atributo ofrece '¿De dónde sale medir X?' y el nivel '¿De dónde sale tu XP?'", () => {
+  it("TST-F7-039 una sola pista '¿De dónde salen tus atributos?' debajo de los cinco y el nivel ofrece '¿De dónde sale tu XP?'", () => {
     const p = personajeDe(conFuerza55(), HOY);
     render(<Personaje personaje={p} />);
     expect(p.atributos.map((a) => a.nombre)).toEqual(["Fuerza", "Movilidad", "Postura", "Resistencia", "Disciplina"]);
-    for (const a of p.atributos) {
-      const pista = screen.getByText(`¿De dónde sale medir ${a.nombre}?`);
-      expect(pista.tagName).toBe("SUMMARY");
-      expect(pista).toHaveClass("pista");
-    }
+    expect(screen.queryByText(/¿De dónde sale medir/)).toBeNull();
+    const pista = screen.getByText("¿De dónde salen tus atributos?");
+    expect(pista.tagName).toBe("SUMMARY");
+    expect(pista).toHaveClass("pista");
+    expect(document.querySelectorAll("details > summary.pista")).toHaveLength(2);
+    const lista = screen.getByText("Fuerza", { selector: "strong" }).closest("ul") as HTMLElement;
+    expect(lista.compareDocumentPosition(pista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const nivel = screen.getByText("¿De dónde sale tu XP?");
     expect(nivel.tagName).toBe("SUMMARY");
     expect(nivel).toHaveClass("pista");
     expect(screen.queryByText(/^De dónde sale/)).toBeNull();
   });
 
-  it("TST-F7-039 al tocar una pista se ve la fórmula y los datos de siempre", () => {
-    const p = personajeDe(conFuerza55(), HOY);
+  it("TST-F7-039 al tocar la pista se ve, de cada uno de los cinco atributos, su nombre, la fórmula y los datos de siempre", () => {
+    const base = conFuerza55();
+    const datos = { sentadilla: 54, pressBanca: 57, pesoCorporal: 75 };
+    const p = personajeDe({ ...base, puntajes: base.puntajes.map((f) => ({ ...f, datos })) }, HOY);
     render(<Personaje personaje={p} />);
     const fuerza = p.atributos[0];
     expect(fuerza?.regla.length).toBeGreaterThan(0);
-    const pista = screen.getByText("¿De dónde sale medir Fuerza?");
+    const pista = screen.getByText("¿De dónde salen tus atributos?");
     const detalle = pista.closest("details") as HTMLDetailsElement;
     expect(detalle.open).toBe(false);
     fireEvent.click(pista);
     expect(detalle.open).toBe(true);
-    expect(detalle).toHaveTextContent(fuerza?.regla ?? "");
-    for (const [k, v] of fuerza?.datos ?? []) expect(detalle).toHaveTextContent(`${k}: ${v}`);
+    const nombres = Array.from(detalle.querySelectorAll("h3")).map((h) => h.textContent);
+    expect(nombres).toEqual(p.atributos.map((a) => a.nombre));
+    for (const a of p.atributos) {
+      expect(a.regla.length).toBeGreaterThan(0);
+      expect(detalle).toHaveTextContent(a.regla);
+      for (const [k, v] of a.datos) expect(detalle).toHaveTextContent(`${k}: ${v}`);
+    }
+    expect(fuerza?.datos.length).toBeGreaterThan(0);
     fireEvent.click(screen.getByText("¿De dónde sale tu XP?"));
     for (const t of p.explicacion) expect(screen.getByText(t)).toBeVisible();
   });
@@ -185,11 +194,11 @@ describe("de dónde sale cada número (REQ-F7-10)", () => {
   it("TST-F7-040 las pistas no son un texto aparte para el lector: su nombre es el mismo texto, sin etiqueta ni ocultas", () => {
     render(<Personaje personaje={personajeDe(conFuerza55(), HOY)} />);
     const pistas = Array.from(document.querySelectorAll("summary.pista"));
-    expect(pistas).toHaveLength(6);
+    expect(pistas).toHaveLength(2);
     for (const pista of pistas) {
       expect(pista.getAttribute("aria-label")).toBeNull();
       expect(pista.closest("[aria-hidden='true']")).toBeNull();
-      expect(pista.textContent).toMatch(/^¿De dónde sale (medir \p{L}+|tu XP)\?$/u);
+      expect(pista.textContent).toMatch(/^¿De dónde (salen tus atributos|sale tu XP)\?$/);
     }
   });
 
@@ -355,6 +364,38 @@ describe("Resistencia provisoria (REQ-F7-07, D77)", () => {
     cleanup();
     const otro = conTest({ flexiones: 20 });
     expect(within(otro.item).getByText("Provisorio: medido solo con las flexiones")).toBeInTheDocument();
+  });
+
+  it("TST-F7-027 con Resistencia calculada solo con la plancha, la pista de los atributos dice que las flexiones no se midieron", () => {
+    const t: TestFisico = {
+      id: "t-res",
+      tipo: "resistencia",
+      fecha: HOY - 86_400_000,
+      valores: { plancha: 90 },
+      completo: true,
+      pesoCorporal: null,
+    };
+    const r = resistencia([t]);
+    const fila: PuntajeMedido = {
+      id: "resistencia:2026-12-01",
+      atributo: "resistencia",
+      diaLogico: "2026-12-01",
+      fecha: t.fecha,
+      puntaje: r.valor ?? 0,
+      datos: { tests: 1, plancha: 90 },
+    };
+    render(
+      <Personaje
+        personaje={personajeDe({ ...unAnio(), puntajes: [fila] }, HOY)}
+        resistenciaProvisoria={r.provisorio}
+      />,
+    );
+    const detalle = screen.getByText("¿De dónde salen tus atributos?").closest("details") as HTMLDetailsElement;
+    fireEvent.click(screen.getByText("¿De dónde salen tus atributos?"));
+    const bloque = within(detalle).getByText("Resistencia", { selector: "h3" }).parentElement as HTMLElement;
+    expect(bloque).toHaveTextContent(/Las flexiones no se midieron/);
+    expect(r.explicacion).toMatch(/las flexiones no se midieron/);
+    expect(bloque).toHaveTextContent("plancha: 90");
   });
 
   it("TST-F7-042 test con 20 flexiones y plancha de 90 s: Resistencia muestra 50 sin ningún aviso de provisorio", () => {

@@ -1,6 +1,6 @@
 // REQ-F7-11 · TST-F7-028 · TASK-D4-51 · TASK-D4-58
 // REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · DES-D4-29
-// REQ-F7-10 · REQ-F4-24 · TST-F4-088 · TASK-F4-14
+// REQ-F7-10 · REQ-F4-24 · TST-F4-088 · TASK-F4-14 · TASK-D4-63
 // REQ-F7-14 · TST-F7-035 · TST-F7-037 · TASK-F7-02
 // REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
 // REQ-F7-11 · TST-F7-028 · TST-F7-029 · TASK-F7-01 · TASK-D4-22
@@ -23,6 +23,11 @@ import { lista, pantalla } from "../estilos";
 const TEXTO_PROVISORIO = {
   plancha: "Provisorio: medido solo con la plancha",
   flexiones: "Provisorio: medido solo con las flexiones",
+} as const;
+/** REQ-F7-10, TST-F7-027: dentro de la pista de los atributos, qué prueba faltó en el último test de Resistencia. */
+const TEXTO_FALTA = {
+  plancha: "Las flexiones no se midieron, así que se calculó con la otra prueba.",
+  flexiones: "La plancha no se midió, así que se calculó con la otra prueba.",
 } as const;
 
 export function Personaje({
@@ -114,22 +119,30 @@ export function Personaje({
                 value={a.puntaje ?? 0}
                 aria-label={`${a.nombre}: ${a.puntaje === null ? "sin medir" : `${a.puntaje} de 100`}`}
               />
-              <details>
-                <summary className="desplegable pista">¿De dónde sale medir {a.nombre}?</summary>
-                <p>{a.regla}</p>
-                {a.datos.length > 0 && (
-                  <ul style={lista}>
-                    {a.datos.map(([k, v]) => (
-                      <li key={k}>
-                        {k}: {v}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </details>
             </li>
           ))}
         </ul>
+        <details>
+          <summary className="desplegable pista">¿De dónde salen tus atributos?</summary>
+          {p.atributos.map((a) => (
+            <div key={a.atributo}>
+              <h3>{a.nombre}</h3>
+              <p>{a.regla}</p>
+              {a.atributo === "resistencia" && a.puntaje !== null && resistenciaProvisoria !== null && (
+                <p>{TEXTO_FALTA[resistenciaProvisoria]}</p>
+              )}
+              {a.datos.length > 0 && (
+                <ul style={lista}>
+                  {a.datos.map(([k, v]) => (
+                    <li key={k}>
+                      {k}: {v}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </details>
       </section>
       <nav aria-label="Tests" className="atajos">
         <Atajo
