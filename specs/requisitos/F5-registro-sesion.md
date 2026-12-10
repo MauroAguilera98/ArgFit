@@ -451,12 +451,12 @@ Y en lb, con los valores por defecto y 135 lb, ve "Barra de 45 lb" y "De cada la
 
 MIENTRAS la persona registra una serie, EL SISTEMA DEBE mostrar el valor principal de esa serie como el elemento más grande del formulario: la carga con su unidad en los ejercicios con carga, las repeticiones en los de peso corporal y los segundos en los de tiempo, con sus botones de menos y más a los costados. Los demás valores (repeticiones y RIR, o solo RIR) van debajo, uno al lado del otro desde 360 px de ancho. Es un cambio de presentación: EL SISTEMA NO DEBE cambiar los valores precargados, los rangos válidos, los pasos de los botones, el aviso de carga sobre el tope semanal, la escala de dolor ni la cantidad de toques para confirmar (PAR-66), y cada botón sigue midiendo 44 px o más. El botón del dolor va en la misma fila que "Hecha"; con la escala abierta, los números ocupan el ancho debajo del botón del dolor y "Hecha" baja debajo de ellos, en el mismo orden que se recorre con el teclado; las etiquetas visibles son cortas ("Repeticiones", "RIR"; la carga se reconoce por su unidad) y el lector de pantalla sigue oyendo el nombre completo. `[SUPUESTO: la carga es el valor principal cuando hay carga; lo confirma Mauro al verlo.]`
 
-EN un ejercicio que se hace con dos mancuernas, EL SISTEMA DEBE decir "por mancuerna" junto a la unidad de la carga de la serie, a la vista y para el lector de pantalla (D133): la carga que se registra y la que se sugiere es la de una sola. Es solo un rótulo: no cambia el valor, el paso ni lo que se guarda. EL SISTEMA NO DEBE mostrarlo en los ejercicios con barra, máquina, peso corporal o una sola mancuerna.
+EN un ejercicio que se hace con dos mancuernas, EL SISTEMA DEBE decir "por mancuerna" junto a la carga de la serie, a la vista y para el lector de pantalla (D133): la carga que se registra y la que se sugiere es la de una sola. Es solo un rótulo: no cambia el valor, el paso ni lo que se guarda. EL SISTEMA NO DEBE mostrarlo en los ejercicios con barra, máquina, peso corporal o una sola mancuerna.
 
 #### TST-F5-083 · feliz
 Dado una sesión con press con mancuernas en banco plano
 Cuando la persona abre la serie
-Entonces junto a la unidad de la carga lee "por mancuerna"
+Entonces junto a la carga lee "por mancuerna"
 Y la carga precargada, el paso de los botones y lo que se guarda son los mismos que sin el rótulo
 
 #### TST-F5-084 · negativo
