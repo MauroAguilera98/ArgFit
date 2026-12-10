@@ -1065,6 +1065,28 @@ a.primario:hover {
   filter: brightness(1.08);
 }
 
+/* DES-D4-45: "Empezar movilidad" en el Plan: del ancho de "Empezar sesión", azul de la app y con el ícono de movilidad. */
+a.boton-movilidad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 8px 24px;
+  border: 0;
+  border-radius: var(--radio);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+a.boton-movilidad:hover {
+  filter: brightness(1.08);
+}
+
 .plan-columnas {
   display: flex;
   flex-direction: column;

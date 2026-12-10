@@ -1,4 +1,4 @@
-// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · TASK-D4-62 · TASK-D4-64
+// REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · TASK-D4-62 · TASK-D4-64 · TST-F5-085 · TST-F5-086 · TASK-D4-68
 // TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-60
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
 // @vitest-environment jsdom
@@ -1004,6 +1004,28 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
         expect(screen.queryByRole("region", { name: "Calentamiento" })).toBeNull();
       });
 
+      it("TST-F5-086 las etapas de la sesión de fuerza siguen igual: indicador, bloques sin lista plegada y 'Saltear' (DES-D4-45)", async () => {
+        const sesion = await abrirSesion();
+        render(<Sesion datos={datos(sesion, [], { fichas: dos, bloques: tres() })} servicios={await servicios()} />);
+        expect(screen.getByRole("list", { name: "Etapas de la sesión" })).toBeInTheDocument();
+        const cal = screen.getByRole("region", { name: "Calentamiento" });
+        expect(within(cal).getByRole("button", { name: /^Listo:/ })).toBeInTheDocument();
+        expect(within(cal).getByRole("button", { name: "Saltear el calentamiento" })).toBeInTheDocument();
+        expect(screen.queryByText(/^Ver (todos )?los ejercicios/)).toBeNull();
+        fireEvent.click(within(cal).getByRole("button", { name: "Saltear el calentamiento" }));
+        expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
+        // Ni en los estiramientos ni en el refuerzo de postura hay "Ver todos los ejercicios" ni lista plegada.
+        fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+        fireEvent.click(screen.getByRole("button", { name: "Seguir con los estiramientos" }));
+        const estiramientos = screen.getByRole("region", { name: "Estiramientos" });
+        expect(screen.queryByText(/^Ver (todos )?los ejercicios/)).toBeNull();
+        expect(within(estiramientos).queryByText(/ejercicios/i, { selector: "summary" })).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Saltear los estiramientos" }));
+        const refuerzo = screen.getByRole("region", { name: "Refuerzo de postura" });
+        expect(screen.queryByText(/^Ver (todos )?los ejercicios/)).toBeNull();
+        expect(within(refuerzo).queryByText(/ejercicios/i, { selector: "summary" })).toBeNull();
+      });
+
       it("TST-F5-079 sin calentamiento se ve directo la fuerza, sin indicador si hay una sola etapa", async () => {
         const sesion = await abrirSesion();
         render(<Sesion datos={datos(sesion, [], { fichas: dos })} servicios={await servicios()} />);
@@ -1059,7 +1081,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
         expect(screen.queryByText(/^Ver los ejercicios de/)).toBeNull();
       });
 
-      it("TST-F5-078 la sesión de movilidad conserva su lista, con filas en tarjeta que se tocan enteras", async () => {
+      it("TST-F5-085 la sesión de movilidad no tiene la lista ni el desplegable; siguen 'Listo', 'Pasar' y la barra", async () => {
         const sesion = await abrirSesion();
         const marcar = vi.fn().mockResolvedValue(undefined);
         const pasos = otro.map((e, i) => ({ clave: `m-${i}`, ejercicioId: e.id, nombre: e.nombre, segundos: 30 }));
@@ -1072,19 +1094,15 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
             servicios={{ marcar, terminar: vi.fn() }}
           />,
         );
-        // TASK-D4-60 (DES-D4-43): antes decía "Ver los ejercicios del ejercicios"; ahora "Ver todos los ejercicios".
-        expect(screen.getByText("Ver todos los ejercicios")).toBeInTheDocument();
-        const fila = screen.getByRole("button", { name: `Marcar como hecho: ${otro[0]?.nombre}`, hidden: true });
-        expect(fila).toHaveClass("lista-marcable-fila");
-        expect(fila).toHaveAttribute("aria-pressed", "false");
-        expect(fila).toHaveTextContent("30 s");
-        expect(screen.queryByRole("heading", { name: /^Lista de/, hidden: true })).toBeNull();
-        fireEvent.click(fila);
+        // DES-D4-45: ya no hay desplegable "Ver todos los ejercicios" ni lista de filas marcables.
+        expect(screen.queryByText("Ver todos los ejercicios")).toBeNull();
+        expect(screen.queryByText(/^Ver (todos )?los ejercicios/)).toBeNull();
+        expect(screen.queryByRole("list", { name: /^Lista de/, hidden: true })).toBeNull();
+        expect(screen.queryByRole("button", { name: /^Marcar como hecho:/, hidden: true })).toBeNull();
+        expect(screen.getByRole("progressbar", { name: "Avance: Ejercicios" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: `Pasar: ${otro[0]?.nombre}` })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: `Listo: ${otro[0]?.nombre}` }));
         await waitFor(() => expect(marcar).toHaveBeenCalledWith(["m-0"]));
-        expect(screen.getByRole("button", { name: `Desmarcar: ${otro[0]?.nombre}`, hidden: true })).toHaveAttribute(
-          "aria-pressed",
-          "true",
-        );
       });
 
       it("TST-F5-078 la lista plegada dice 'Ver todos los ejercicios' en movilidad y de qué bloque es en los demás (TASK-D4-60)", () => {

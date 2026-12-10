@@ -3,15 +3,16 @@
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
+// REQ-F4-23 · TST-F4-146 · TST-F4-147 · TASK-D4-69
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · TASK-F2-14 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Router } from "wouter";
+import { Route, Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import { RutinaPropiaRuta, TEXTO_RUTINA_ELIMINADA } from "../../app/rutasPlan";
+import { MisRutinasRuta, RutinaPropiaRuta, TEXTO_RUTINA_ELIMINADA } from "../../app/rutasPlan";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import { HUECOS } from "../../catalogo/plantillas";
 import { abrirBaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
@@ -71,9 +72,7 @@ const perfil = {
 type Opciones = {
   inicial?: { nombre: string; dias: DiaRutina[] };
   bloqueados?: string[];
-  activaAlGuardar?: boolean;
   alGuardar?: () => void;
-  alEmpezar?: () => void;
   alDesbloquear?: () => void;
   propios?: EjercicioPropio[];
   perfil?: Parameters<typeof RutinaPropia>[0]["perfil"];
@@ -91,10 +90,8 @@ const montar = (o: Opciones = {}) =>
         confirmaciones={[]}
         propios={o.propios ?? []}
         {...(o.inicial === undefined ? {} : { inicial: o.inicial })}
-        {...(o.activaAlGuardar === undefined ? {} : { activaAlGuardar: o.activaAlGuardar })}
         alGuardar={o.alGuardar ?? vi.fn()}
         alDesbloquear={o.alDesbloquear ?? vi.fn()}
-        {...(o.alEmpezar === undefined ? {} : { alEmpezar: o.alEmpezar })}
       />
     </Router>,
   );
@@ -512,7 +509,7 @@ describe("resumen fijo y guardar (REQ-F4-23)", () => {
     return { nombre: "Mi rutina", dias: [dia("A", ids), dia("B", ids), dia("C", ids)] };
   };
 
-  it("TST-F4-062 el resumen fijo dice los días, los ejercicios y los grupos, y al guardar confirma con 'Ir a mi plan' y 'Volver a Mis rutinas'", async () => {
+  it("TST-F4-062 el resumen fijo dice los días, los ejercicios y los grupos, y al guardar entrega lo armado sin dibujar la confirmación en el creador", async () => {
     const alGuardar = vi.fn().mockResolvedValue(undefined);
     montar({ inicial: quince(), alGuardar });
     const resumen = screen.getByRole("region", { name: "Resumen de la rutina" });
@@ -521,10 +518,9 @@ describe("resumen fijo y guardar (REQ-F4-23)", () => {
     await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
     // REQ-F4-36: también va la respuesta al refuerzo de postura que se ve (sin valor inicial, "No").
     expect(alGuardar).toHaveBeenCalledWith({ nombre: "Mi rutina", dias: quince().dias, refuerzoPostura: false });
-    expect(await screen.findByRole("link", { name: "Ir a mi plan" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "Volver a Mis rutinas" })).toHaveAttribute("href", "/plan/rutinas");
-    expect(screen.getByRole("status")).toHaveTextContent(/plan activo/);
-    expect(screen.queryByRole("button", { name: "Empezar esta rutina" })).toBeNull();
+    // DES-D4-46: la ventana "Rutina guardada" la dibuja Mis rutinas, no el creador (que ya no queda en una pantalla vacía).
+    expect(screen.queryByRole("dialog", { name: "Rutina guardada" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Guardar rutina" })).toBeInTheDocument();
   });
 
   it("TST-F4-062 el resumen sigue el armado: sumar un ejercicio cambia la cuenta", () => {
@@ -534,55 +530,6 @@ describe("resumen fijo y guardar (REQ-F4-23)", () => {
     abrirPanel(1);
     anadir("Press banca con barra");
     expect(resumen).toHaveTextContent(/1 día · 2 ejercicios · 2 grupos/);
-  });
-
-  it("TST-F4-084 al guardar, la confirmación es una ventana modal con el título, el foco adentro y Tab que no sale", async () => {
-    const alGuardar = vi.fn().mockResolvedValue(undefined);
-    montar({ inicial: quince(), alGuardar });
-    fireEvent.click(
-      within(screen.getByRole("region", { name: "Resumen de la rutina" })).getByRole("button", {
-        name: "Guardar rutina",
-      }),
-    );
-    const ventana = await screen.findByRole("dialog", { name: "Rutina guardada" });
-    expect(ventana).toHaveAttribute("aria-modal", "true");
-    await waitFor(() => expect(ventana).toHaveFocus());
-    const ultimo = within(ventana).getByRole("link", { name: "Volver a Mis rutinas" });
-    ultimo.focus();
-    fireEvent.keyDown(ultimo, { key: "Tab" });
-    expect(ventana.contains(document.activeElement)).toBe(true);
-    expect(within(ventana).getByRole("link", { name: "Ir a mi plan" })).toBeInTheDocument();
-  });
-
-  it("TST-F4-084 la confirmación lleva sus botones a la derecha: 'Volver a Mis rutinas' secundario y 'Ir a mi plan' principal", async () => {
-    // TASK-D4-60 (DES-D4-43): mismo modelo que la ventana "Todavía no", mismos destinos.
-    montar({ inicial: quince(), alGuardar: vi.fn().mockResolvedValue(undefined) });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
-    const ventana = await screen.findByRole("dialog", { name: "Rutina guardada" });
-    const volver = within(ventana).getByRole("link", { name: "Volver a Mis rutinas" });
-    const plan = within(ventana).getByRole("link", { name: "Ir a mi plan" });
-    expect(volver.parentElement).toHaveClass("ventana-acciones-derecha");
-    expect(plan.parentElement).toBe(volver.parentElement);
-    expect(volver).not.toHaveClass("primario");
-    expect(plan).toHaveClass("primario");
-    expect(volver.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(volver).toHaveAttribute("href", "/plan/rutinas");
-    expect(plan).toHaveAttribute("href", "/");
-  });
-
-  it("TST-F4-084 con 'Empezar esta rutina' ofrecida, ese es el principal y queda a la derecha en la misma fila", async () => {
-    montar({ inicial: quince(), activaAlGuardar: false, alEmpezar: vi.fn().mockResolvedValue(undefined) });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
-    const ventana = await screen.findByRole("dialog", { name: "Rutina guardada" });
-    const empezar = within(ventana).getByRole("button", { name: "Empezar esta rutina" });
-    const volver = within(ventana).getByRole("link", { name: "Volver a Mis rutinas" });
-    const plan = within(ventana).getByRole("link", { name: "Ir a mi plan" });
-    expect(empezar.parentElement).toBe(volver.parentElement);
-    expect(empezar.parentElement).toHaveClass("ventana-acciones-derecha");
-    expect(empezar).toHaveClass("primario");
-    expect(plan).not.toHaveClass("primario");
-    expect(volver.compareDocumentPosition(empezar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(plan.compareDocumentPosition(empezar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("TST-F4-084 el título de una ventana queda arriba, sin el hueco del margen del título ni el relleno de la pantalla", () => {
@@ -646,31 +593,101 @@ describe("resumen fijo y guardar (REQ-F4-23)", () => {
     expect(within(secciones()[0] as HTMLElement).getByRole("alert")).toHaveTextContent(/1 a 30 letras/);
   });
 
-  it("TST-F4-005 una rutina nueva o la activa queda como plan activo; otra rutina editada se guarda sin tocar el plan y ofrece empezarla", async () => {
-    const alEmpezar = vi.fn().mockResolvedValue(undefined);
-    montar({ inicial: quince(), activaAlGuardar: false, alEmpezar });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
-    expect(await screen.findByRole("status")).toHaveTextContent(/plan activo no cambió/);
-    fireEvent.click(screen.getByRole("button", { name: "Empezar esta rutina" }));
-    await waitFor(() => expect(alEmpezar).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/es tu plan activo/));
-    expect(screen.queryByRole("button", { name: "Empezar esta rutina" })).toBeNull();
-  });
-
-  it("TST-F4-005 si 'Empezar esta rutina' no se puede porque hoy ya entrenó, lo dice y no confirma", async () => {
-    const alEmpezar = vi.fn().mockRejectedValue(new ErrorEmpezar(TEXTO_SESION_HOY));
-    montar({ inicial: quince(), activaAlGuardar: false, alEmpezar });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Empezar esta rutina" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Podés empezarla mañana");
-    expect(screen.getByRole("status")).toHaveTextContent(/plan activo no cambió/);
-  });
-
   it("TST-F4-063 si el guardado falla se avisa y no se confirma", async () => {
     montar({ inicial: quince(), alGuardar: vi.fn().mockRejectedValue(new Error("x")) });
     fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Ir a mi plan" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Guardar rutina" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Rutina guardada" })).toBeNull();
+  });
+});
+
+describe("la ventana Rutina guardada sobre Mis rutinas (REQ-F4-23, DES-D4-46)", () => {
+  const lista: RutinaDeLaLista[] = [
+    { id: "r-nueva", nombre: "Recién guardada", dias: [dia("A", FUERZA.slice(0, 2))], activa: false },
+  ];
+  const montarGuardada = (activa: boolean) => {
+    const alAceptarGuardada = vi.fn();
+    const alSeguirEditando = vi.fn();
+    const alEmpezar = vi.fn();
+    render(
+      <Router hook={memoryLocation({ path: "/plan/rutinas" }).hook}>
+        <MisRutinas
+          rutinas={lista}
+          alEmpezar={alEmpezar}
+          alDuplicar={vi.fn()}
+          alEliminar={vi.fn()}
+          guardada={{ id: "r-nueva", activa }}
+          alAceptarGuardada={alAceptarGuardada}
+          alSeguirEditando={alSeguirEditando}
+        />
+      </Router>,
+    );
+    return { alAceptarGuardada, alSeguirEditando, alEmpezar };
+  };
+
+  it("TST-F4-084 es una ventana modal con el título, el foco adentro y Tab que no sale, con la lista de Mis rutinas detrás", async () => {
+    montarGuardada(true);
+    const ventana = await screen.findByRole("dialog", { name: "Rutina guardada" });
+    expect(ventana).toHaveAttribute("aria-modal", "true");
+    expect(within(ventana).getByRole("heading", { level: 1, name: "Rutina guardada" })).toBeInTheDocument();
+    await waitFor(() => expect(ventana).toHaveFocus());
+    // Detrás sigue la pantalla, con la rutina recién guardada en la lista.
+    expect(screen.getByRole("heading", { level: 1, name: "Mis rutinas" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Recién guardada" })).toBeInTheDocument();
+    const ultimo = within(ventana).getByRole("button", { name: "Aceptar" });
+    ultimo.focus();
+    fireEvent.keyDown(ultimo, { key: "Tab" });
+    expect(ventana.contains(document.activeElement)).toBe(true);
+  });
+
+  it("TST-F4-084 dice si quedó como plan activo o si el plan activo no cambió, con la misma línea de estado de siempre", () => {
+    montarGuardada(true);
+    expect(screen.getByRole("status")).toHaveTextContent("Listo: es tu plan activo desde la próxima sesión.");
+    cleanup();
+    montarGuardada(false);
+    expect(screen.getByRole("status")).toHaveTextContent("Listo: se guardó. Tu plan activo no cambió.");
+  });
+
+  it("TST-F4-084 lleva dos botones parejos a la derecha: 'Seguir editando' secundario y 'Aceptar' principal", () => {
+    montarGuardada(false);
+    const ventana = screen.getByRole("dialog", { name: "Rutina guardada" });
+    const seguir = within(ventana).getByRole("button", { name: "Seguir editando" });
+    const aceptar = within(ventana).getByRole("button", { name: "Aceptar" });
+    expect(seguir.parentElement).toHaveClass("ventana-acciones-derecha");
+    expect(aceptar.parentElement).toBe(seguir.parentElement);
+    expect(seguir.parentElement?.children).toHaveLength(2);
+    expect(seguir).not.toHaveClass("primario");
+    expect(aceptar).toHaveClass("primario");
+    expect(seguir.compareDocumentPosition(aceptar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("TST-F4-147 no ofrece 'Volver a Mis rutinas', 'Ir a mi plan' ni 'Empezar esta rutina' y no empieza nada", () => {
+    const { alEmpezar } = montarGuardada(false);
+    const ventana = screen.getByRole("dialog", { name: "Rutina guardada" });
+    for (const nombre of ["Volver a Mis rutinas", "Ir a mi plan", "Volver a mi plan", "Empezar esta rutina"]) {
+      expect(within(ventana).queryByRole("link", { name: nombre })).toBeNull();
+      expect(within(ventana).queryByRole("button", { name: nombre })).toBeNull();
+    }
+    expect(within(ventana).getAllByRole("button")).toHaveLength(2);
+    expect(within(ventana).queryAllByRole("link")).toHaveLength(0);
+    expect(alEmpezar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F4-146 'Seguir editando' pide el editor de esa misma rutina", () => {
+    const { alSeguirEditando, alAceptarGuardada } = montarGuardada(false);
+    fireEvent.click(screen.getByRole("button", { name: "Seguir editando" }));
+    expect(alSeguirEditando).toHaveBeenCalledWith("r-nueva");
+    expect(alAceptarGuardada).not.toHaveBeenCalled();
+  });
+
+  it("TST-F4-146 'Aceptar' y Escape cierran la ventana y dejan el foco en el título de Mis rutinas", async () => {
+    const { alAceptarGuardada } = montarGuardada(true);
+    fireEvent.click(screen.getByRole("button", { name: "Aceptar" }));
+    expect(alAceptarGuardada).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Mis rutinas" })).toHaveFocus());
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(alAceptarGuardada).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -753,7 +770,6 @@ describe("Mis rutinas (REQ-F4-19)", () => {
     ver(rutinas, vi.fn().mockRejectedValue(new Error("x")));
     fireEvent.click(screen.getByRole("button", { name: "Empezar Cuerpo completo" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("TST-F4-054 la tarjeta avisa cuántos ejercicios están pausados por dolor y que en la sesión se cambian por una alternativa", () => {
@@ -777,7 +793,6 @@ describe("Mis rutinas (REQ-F4-19)", () => {
     const ventana = await screen.findByRole("dialog", { name: "Todavía no" });
     expect(ventana).toHaveTextContent("Podés empezarla mañana: hoy ya entrenaste con tu plan actual");
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
     // "Aceptar" va a la derecha de la ventana (pedido de Mauro, TASK-D4-50).
     expect(within(ventana).getByRole("button", { name: "Aceptar" }).parentElement).toHaveClass(
       "ventana-acciones-derecha",
@@ -875,7 +890,6 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     montarMenu({ alDuplicar: async () => Promise.reject(new Error("x")) });
     fireEvent.click(within(abrirMenu("Cuerpo completo")).getByRole("menuitem", { name: "Duplicar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
-    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("TST-F4-081 el menú de la rutina activa trae 'Duplicar' y no 'Eliminar'; el de otra trae los dos", () => {
@@ -947,7 +961,6 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(alEliminar).not.toHaveBeenCalled();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
-    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("TST-F4-081 el botón de más acciones mide al menos 44 px y 'Eliminar' del menú usa el color de peligro", () => {
@@ -1016,7 +1029,6 @@ describe("menú de la tarjeta: duplicar y eliminar (REQ-F4-25)", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
     // El foco vuelve en un efecto posterior al aviso: se espera, no se lee en el mismo instante.
     await waitFor(() => expect(botonMenu("Cuerpo completo")).toHaveFocus());
-    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("TST-F4-082 si al confirmar la rutina ya no existe, lo dice y cierra el aviso", async () => {
@@ -2072,13 +2084,26 @@ describe("valor inicial de la pregunta del refuerzo desde la ruta (REQ-F4-36, DE
         ahora: Date.now() - 86_400_000,
         ...(refuerzo === undefined ? {} : { refuerzoPostura: refuerzo }),
       });
-    render(
-      <Router hook={memoryLocation({ path }).hook}>
-        <RutinaPropiaRuta base={base} estado={estadoCon(trabajoSentado)} />
-      </Router>,
-    );
+    render(flujo(base, estadoCon(trabajoSentado), path));
     await screen.findByRole("button", { name: "Guardar rutina" });
     return base;
+  };
+  /**
+   * El creador y Mis rutinas con la ubicación real del navegador (jsdom): el aviso "Rutina guardada" viaja en el estado del
+   * historial (DES-D4-46), que la ubicación en memoria no tiene.
+   */
+  const flujo = (base: Awaited<ReturnType<typeof abrirBaseDePrueba>>, estado: EstadoInicio, path: string) => {
+    window.history.replaceState(null, "", path);
+    return (
+      <Router>
+        <Route path="/plan/rutina">
+          <RutinaPropiaRuta base={base} estado={estado} />
+        </Route>
+        <Route path="/plan/rutinas">
+          <MisRutinasRuta base={base} />
+        </Route>
+      </Router>
+    );
   };
   const ultimaVersion = async (base: Awaited<ReturnType<typeof abrirBaseDePrueba>>) => {
     const vs = (await base.db.versionesRutina.where("rutinaId").equals("r1").toArray()).sort(
@@ -2163,6 +2188,165 @@ describe("valor inicial de la pregunta del refuerzo desde la ruta (REQ-F4-36, DE
       fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
       await screen.findByText(/Rutina guardada/);
       expect((await leerRutinaVigente(base.db))?.version.refuerzoPostura).toBe(false);
+    } finally {
+      cleanup();
+      await cerrarBaseDePrueba(base);
+    }
+  });
+  /** "Otra" (la que se edita) guardada primero y "Activa" después, que queda como plan activo. */
+  const abrirDos = async () => {
+    const base = await abrirBaseDePrueba();
+    const ahora = Date.now() - 86_400_000;
+    const dosDias = [dia("A", FUERZA.slice(0, 2)), dia("B", FUERZA.slice(2, 4))];
+    for (const [i, id] of ["r-otra", "r-activa"].entries())
+      await guardarRutina(base.db, base.generacion, {
+        rutina: { id, nombre: id === "r-otra" ? "Otra" : "Activa", origen: "propia" },
+        versionId: `v-${id}`,
+        planId: `p-${id}`,
+        dias: dosDias,
+        diasSemana: diasPropuestos(dosDias.length),
+        ahora: ahora + i,
+      });
+    render(flujo(base, estadoCon(false), "/plan/rutina?id=r-otra"));
+    await screen.findByRole("button", { name: "Guardar rutina" });
+    return base;
+  };
+  const guardarYVerVentana = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    return screen.findByRole("dialog", { name: "Rutina guardada" });
+  };
+
+  it("TST-F4-147 al guardar otra rutina, la ventana está sobre Mis rutinas con la lista detrás, sin los tres botones, y el plan activo no cambió", async () => {
+    const base = await abrirDos();
+    try {
+      const ventana = await guardarYVerVentana();
+      expect(window.location.pathname).toBe("/plan/rutinas");
+      expect(screen.getByRole("heading", { level: 1, name: "Mis rutinas" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2, name: "Otra" })).toBeInTheDocument();
+      expect(within(ventana).getByRole("status")).toHaveTextContent("Listo: se guardó. Tu plan activo no cambió.");
+      for (const nombre of ["Volver a Mis rutinas", "Ir a mi plan", "Empezar esta rutina"])
+        expect(within(ventana).queryByText(nombre)).toBeNull();
+      expect(
+        within(ventana)
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual(["Seguir editando", "Aceptar"]);
+      expect((await leerRutinaVigente(base.db))?.rutina.id).toBe("r-activa");
+    } finally {
+      cleanup();
+      await cerrarBaseDePrueba(base);
+    }
+  });
+
+  it("TST-F4-147 una rutina nueva queda como plan activo y la ventana lo dice", async () => {
+    const base = await abrir("/plan/rutina", false);
+    try {
+      fireEvent.change(screen.getByRole("textbox", { name: "Nombre de la rutina" }), { target: { value: "Nueva" } });
+      elegir("Personalizado");
+      abrirPanel(1);
+      anadir(BIBLIOTECA.find((e) => e.id === FUERZA[0])?.nombre ?? "");
+      fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+      const ventana = await guardarYVerVentana();
+      expect(within(ventana).getByRole("status")).toHaveTextContent(
+        "Listo: es tu plan activo desde la próxima sesión.",
+      );
+      expect((await leerRutinaVigente(base.db))?.rutina.nombre).toBe("Nueva");
+    } finally {
+      cleanup();
+      await cerrarBaseDePrueba(base);
+    }
+  });
+
+  it("TST-F4-146 'Seguir editando' vuelve al editor de esa rutina con su nombre, sus días y sus ejercicios guardados", async () => {
+    const base = await abrirDos();
+    try {
+      const ventana = await guardarYVerVentana();
+      fireEvent.click(within(ventana).getByRole("button", { name: "Seguir editando" }));
+      await screen.findByRole("button", { name: "Guardar rutina" });
+      expect(window.location.pathname + window.location.search).toBe("/plan/rutina?id=r-otra");
+      expect(screen.queryByRole("dialog", { name: "Rutina guardada" })).toBeNull();
+      expect(screen.getByRole("textbox", { name: "Nombre de la rutina" })).toHaveValue("Otra");
+      expect(nombresDeDias()).toEqual(["A", "B"]);
+      desplegarDias();
+      expect(secciones().map((x) => filas(x).length)).toEqual([2, 2]);
+      // Atrás no devuelve la ventana: el estado se limpió antes de ir al editor.
+      expect(window.history.state).toBeNull();
+    } finally {
+      cleanup();
+      await cerrarBaseDePrueba(base);
+    }
+  });
+
+  it("TST-F4-146 'Aceptar' cierra la ventana y queda en Mis rutinas con la rutina en la lista y el foco en el título", async () => {
+    const base = await abrirDos();
+    try {
+      const ventana = await guardarYVerVentana();
+      fireEvent.click(within(ventana).getByRole("button", { name: "Aceptar" }));
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: "Rutina guardada" })).toBeNull());
+      expect(window.location.pathname).toBe("/plan/rutinas");
+      expect(screen.getByRole("heading", { level: 2, name: "Otra" })).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Mis rutinas" })).toHaveFocus());
+    } finally {
+      cleanup();
+      await cerrarBaseDePrueba(base);
+    }
+  });
+
+  it("TST-F4-147 cerrada la ventana, al volver a montar Mis rutinas (recargar o volver atrás) no reaparece", async () => {
+    const base = await abrirDos();
+    try {
+      fireEvent.click(within(await guardarYVerVentana()).getByRole("button", { name: "Aceptar" }));
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: "Rutina guardada" })).toBeNull());
+      expect(window.history.state).toBeNull();
+      cleanup();
+      render(
+        <Router>
+          <Route path="/plan/rutinas">
+            <MisRutinasRuta base={base} />
+          </Route>
+        </Router>,
+      );
+      expect(await screen.findByRole("heading", { level: 2, name: "Otra" })).toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "Rutina guardada" })).toBeNull();
+    } finally {
+      cleanup();
+      await cerrarBaseDePrueba(base);
+    }
+  });
+
+  it("TST-F4-147 con la ventana abierta, el estado del historial ya no trae la rutina guardada y al recargar no reaparece", async () => {
+    const base = await abrirDos();
+    try {
+      await guardarYVerVentana();
+      // Leído el aviso, el estado del historial se limpia aunque la ventana siga abierta.
+      await waitFor(() => expect(window.history.state).toBeNull());
+      // La ventana sigue abierta: el aviso quedó en el estado local.
+      expect(screen.getByRole("dialog", { name: "Rutina guardada" })).toBeInTheDocument();
+      // Recargar: se vuelve a montar sin cerrar la ventana.
+      cleanup();
+      render(
+        <Router>
+          <Route path="/plan/rutinas">
+            <MisRutinasRuta base={base} />
+          </Route>
+        </Router>,
+      );
+      expect(await screen.findByRole("heading", { level: 2, name: "Otra" })).toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "Rutina guardada" })).toBeNull();
+    } finally {
+      cleanup();
+      await cerrarBaseDePrueba(base);
+    }
+  });
+
+  it("TST-F4-147 si guardar falla, el error queda en el creador y no se va a Mis rutinas", async () => {
+    const base = await abrirDos();
+    try {
+      await base.db.rutinas.delete("r-otra");
+      fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(window.location.pathname).toBe("/plan/rutina");
+      expect(screen.queryByRole("dialog", { name: "Rutina guardada" })).toBeNull();
     } finally {
       cleanup();
       await cerrarBaseDePrueba(base);

@@ -232,7 +232,8 @@ export const POR_QUE_PATRON: Readonly<Record<string, string>> = {
     "Movilidad de cadera. Una cadera que flexiona y rota bien le saca trabajo a la zona lumbar y a las rodillas en sentadillas y pesos muertos.",
   aductores:
     "Movilidad de la cara interna del muslo. Da lugar para abrir las rodillas en la sentadilla y en los desplazamientos laterales.",
-  isquiotibiales: "Movilidad de la parte de atrás del muslo. Ayuda a inclinarte desde la cadera con la espalda larga.",
+  isquiotibiales:
+    "Movilidad de la parte de atrás del muslo. Ayuda a inclinarte desde la cadera con la espalda estirada, sin encorvarte.",
   tobillos:
     "Movilidad de tobillo. Si la rodilla puede avanzar sobre el pie, la sentadilla baja sin que los talones se despeguen ni la espalda se incline de más.",
   muñecas: "Movilidad de muñeca. Prepara los apoyos de manos de flexiones y planchas.",

@@ -1,3 +1,4 @@
+// REQ-F4-23 · TST-F4-084 · TST-F4-146 · TST-F4-147 · TASK-D4-69 · DES-D4-46
 // REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · REQ-F4-31 · TST-F4-104 · TASK-F4-23 · DES-F4-11 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50 · TASK-D1-05 · TASK-D4-60 · TASK-D4-61
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-08 · REQ-F4-19 · REQ-F4-21 · TST-F4-054 · TST-F4-055 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18 · TST-F4-129 · TST-F4-130 · TST-F4-131 · TASK-F4-28
@@ -65,6 +66,13 @@ type Props = {
   compartir?: Compartir;
   /** Confirmación que llega de otra pantalla (la rutina importada, REQ-F4-31). */
   aviso?: string | null;
+  /**
+   * La rutina que se acaba de guardar (DES-D4-46): se muestra la ventana "Rutina guardada" sobre la lista. `activa`: quedó como
+   * plan activo. Quien monta la saca al cerrarla ("Aceptar" o Escape) y lleva al editor con "Seguir editando".
+   */
+  guardada?: { id: string; activa: boolean } | null;
+  alAceptarGuardada?: () => void;
+  alSeguirEditando?: (rutinaId: string) => void;
 };
 
 type Exportando = { rutina: RutinaDeLaLista; texto: string; manual: boolean; ocupado: boolean };
@@ -95,6 +103,9 @@ export function MisRutinas({
   propios = [],
   compartir: dispositivo,
   aviso = null,
+  guardada = null,
+  alAceptarGuardada,
+  alSeguirEditando,
 }: Props) {
   // Una sola escritura a la vez (empezar, duplicar o eliminar): "Empezar" y "Eliminar rutina" se deshabilitan y un
   // segundo pedido mientras tanto no hace nada. "Más acciones" sigue habilitado para que el foco pueda volver a él.
@@ -301,8 +312,25 @@ export function MisRutinas({
     else if (e.key === "Tab") setMenu(null);
   }
 
+  // "Aceptar" y Escape cierran "Rutina guardada" y dejan el foco en el título de la pantalla (DES-D4-46).
+  const aceptarGuardada = () => {
+    alAceptarGuardada?.();
+    setFocoA({ a: "titulo" });
+  };
+  const aceptarRef = useRef(aceptarGuardada);
+  aceptarRef.current = aceptarGuardada;
+  const hayGuardada = guardada !== null;
+  useEffect(() => {
+    if (!hayGuardada) return;
+    const alTeclear = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") aceptarRef.current();
+    };
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, [hayGuardada]);
+
   // Con el aviso abierto, todo lo demás queda inerte (no se toca ni se enfoca): ni "Empezar" de esa misma rutina.
-  const inerte = eliminando !== null;
+  const inerte = eliminando !== null || guardada !== null;
   // Crear e importar en la misma fila, del mismo ancho (DES-D4-33, pedido de Mauro). Sin rutinas van dentro de la tarjeta
   // del estado vacío (TASK-D4-61); con rutinas, debajo de la lista.
   const acciones = (
@@ -551,6 +579,27 @@ export function MisRutinas({
               Aceptar
             </button>
           </p>
+        </Ventana>
+      )}
+      {guardada !== null && (
+        <Ventana idTitulo="titulo-rutina-guardada">
+          <div className="creador creador-confirmacion">
+            <h1 id="titulo-rutina-guardada">Rutina guardada</h1>
+            <p role="status">
+              {guardada.activa
+                ? "Listo: es tu plan activo desde la próxima sesión."
+                : "Listo: se guardó. Tu plan activo no cambió."}
+            </p>
+            {/* DES-D4-46: dos botones parejos a la derecha; el principal ("Aceptar") en el extremo. */}
+            <p className="creador-confirmacion-acciones ventana-acciones-derecha">
+              <button type="button" onClick={() => alSeguirEditando?.(guardada.id)}>
+                Seguir editando
+              </button>
+              <button type="button" className="primario" onClick={aceptarGuardada}>
+                Aceptar
+              </button>
+            </p>
+          </div>
         </Ventana>
       )}
       {listo !== null && <p role="status">{listo}</p>}

@@ -1,4 +1,4 @@
-// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F4-04 · TST-F4-132 · TST-F4-009 · TASK-F4-29 · TASK-D4-60 · TASK-D4-61
+// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F4-04 · TST-F4-132 · TST-F4-009 · TASK-F4-29 · TASK-D4-60 · TASK-D4-61 · TST-F4-143 · TST-F4-144 · TST-F4-145 · TASK-D4-68 · DES-D4-45
 // REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50 · TASK-D4-51 · TASK-D4-53
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
@@ -1145,5 +1145,87 @@ describe("calentamiento y vuelta a la calma de hoy según los ejercicios del dí
     verPlan(core);
     expect(screen.getByRole("region", { name: /Sesión de hoy/ })).toHaveTextContent(AVISO_SIN_TEST);
     expect(listaDe(/^Calentamiento/)).toEqual(esperado(core).cal);
+  });
+});
+
+describe("tarjeta 'Movilidad de hoy' con 'Empezar movilidad' (REQ-F4-11, DES-D4-45)", () => {
+  // Hoy miércoles (día 3): con fuerza el miércoles, o solo con movilidad si la fuerza cae el viernes.
+  const conMovilidad = (diasSemana: number[], diasMovilidad: number[], o: Partial<DatosPlan> = {}) =>
+    datos({
+      vigente: {
+        origen: "propia",
+        tipo: null,
+        version: version(["EJ-025", "EJ-001", "EJ-039"]),
+        plan: { ...plan, diasSemana, diasMovilidad },
+      },
+      ...o,
+    });
+  const tarjeta = () => screen.getByRole("region", { name: "Movilidad de hoy" });
+  const abiertos = () => document.querySelectorAll("details[open]").length;
+
+  it("TST-F4-143 en un día de movilidad la tarjeta se ve sin abrir nada, con la duración y un enlace a /sesion/movilidad con ícono y texto", () => {
+    verPlan(conMovilidad([5], [3]));
+    expect(abiertos()).toBe(0);
+    const t = tarjeta();
+    expect(within(t).getByRole("heading", { name: "Movilidad de hoy" })).toBeVisible();
+    expect(t).toHaveTextContent(/Unos \d+ min/);
+    const enlace = within(t).getByRole("link", { name: "Empezar movilidad" });
+    expect(enlace).toHaveAttribute("href", "/sesion/movilidad");
+    expect(enlace).toHaveClass("boton-movilidad");
+    const icono = enlace.querySelector("svg");
+    expect(icono).not.toBeNull();
+    expect(icono).toHaveAttribute("aria-hidden", "true");
+    // El estilo usa solo variables del tema: azul de la app con su texto de contraste.
+    expect(css).toMatch(/a\.boton-movilidad\s*\{[^}]*background:\s*var\(--acento\)[^}]*color:\s*var\(--sobre-acento\)/);
+  });
+
+  it("TST-F4-144 un día sin movilidad no tiene la tarjeta", () => {
+    verPlan(conMovilidad([3], [2]));
+    expect(screen.queryByRole("region", { name: "Movilidad de hoy" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /movilidad/i })).toBeNull();
+  });
+
+  it("TST-F4-144 con la movilidad de hoy ya hecha dice 'Ya hiciste la movilidad de hoy.' y no ofrece el botón", () => {
+    verPlan(conMovilidad([5], [3], { diasMovilidadHechos: ["2026-12-02"] }));
+    expect(within(tarjeta()).getByRole("status")).toHaveTextContent("Ya hiciste la movilidad de hoy.");
+    expect(within(tarjeta()).queryByRole("link")).toBeNull();
+  });
+
+  it("TST-F4-145 un día con fuerza y movilidad muestra los dos botones: el de movilidad después y con otra clase", () => {
+    verPlan(conMovilidad([3], [3]));
+    const fuerza = screen.getByRole("link", { name: "Empezar sesión" });
+    const mov = screen.getByRole("link", { name: "Empezar movilidad" });
+    expect(fuerza.compareDocumentPosition(mov) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(fuerza).toHaveClass("primario");
+    expect(mov).not.toHaveClass("primario");
+    expect(mov).toHaveClass("boton-movilidad");
+    expect(fuerza).toHaveAttribute("href", "/sesion");
+  });
+
+  it("TST-F4-145 con una movilidad sin terminar el botón dice 'Retomar la movilidad' y apunta a la misma ruta", () => {
+    verPlan(conMovilidad([5], [3], { movilidadEnCurso: true }));
+    const enlace = within(tarjeta()).getByRole("link", { name: "Retomar la movilidad" });
+    expect(enlace).toHaveAttribute("href", "/sesion/movilidad");
+    expect(screen.queryByRole("link", { name: "Empezar movilidad" })).toBeNull();
+  });
+
+  it("TST-F4-145 con una sesión de fuerza en curso de otro día tampoco hay botón de movilidad y la tarjeta dice qué hacer", () => {
+    verPlan(conMovilidad([5], [3], { fuerzaEnCurso: true }));
+    expect(within(tarjeta()).queryByRole("link")).toBeNull();
+    expect(tarjeta()).toHaveTextContent("Terminá o retomá tu sesión de fuerza para empezar la movilidad.");
+  });
+
+  it("TST-F4-145 con la movilidad de hoy hecha y otra movilidad en curso, gana 'Retomar la movilidad'", () => {
+    verPlan(conMovilidad([5], [3], { diasMovilidadHechos: ["2026-12-02"], movilidadEnCurso: true }));
+    const enlace = within(tarjeta()).getByRole("link", { name: "Retomar la movilidad" });
+    expect(enlace).toHaveAttribute("href", "/sesion/movilidad");
+    expect(within(tarjeta()).queryByText("Ya hiciste la movilidad de hoy.")).toBeNull();
+  });
+
+  it("TST-F4-145 con la sesión de fuerza en curso no hay botón de movilidad y la tarjeta dice qué hacer", () => {
+    verPlan(conMovilidad([3], [3], { sesionDeHoy: "en curso" }));
+    expect(within(tarjeta()).queryByRole("link")).toBeNull();
+    expect(tarjeta()).toHaveTextContent("Terminá o retomá tu sesión de fuerza para empezar la movilidad.");
+    expect(screen.getByRole("link", { name: "Retomar la sesión de hoy" })).toBeInTheDocument();
   });
 });
