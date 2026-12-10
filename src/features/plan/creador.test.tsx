@@ -1,4 +1,4 @@
-// REQ-F4-22 · TST-F4-061 · TST-F4-141 · TASK-F4-31 · TASK-D4-60 · TASK-D4-61
+// REQ-F4-22 · TST-F4-142 · TASK-F4-32 · TST-F4-061 · TST-F4-141 · TASK-F4-31 · TASK-D4-60 · TASK-D4-61
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
@@ -297,7 +297,7 @@ describe("añadir ejercicios sin salir del creador (REQ-F4-22)", () => {
     expect(within(panel()).getByRole("button", { name: "Cuádriceps" })).toHaveAttribute("aria-pressed", "true");
     expect(within(panel()).getByRole("button", { name: "Pecho" })).toHaveAttribute("aria-pressed", "false");
 
-    fireEvent.change(within(panel()).getByLabelText("Buscar por nombre"), { target: { value: "sentadilla" } });
+    fireEvent.change(within(panel()).getByLabelText("Buscar ejercicio"), { target: { value: "sentadilla" } });
     const nombres = within(panel())
       .getAllByRole("button", { name: /^Añadir Sentadilla/ })
       .map((b) => (b.getAttribute("aria-label") ?? "").replace("Añadir ", ""));
@@ -338,7 +338,7 @@ describe("añadir ejercicios sin salir del creador (REQ-F4-22)", () => {
     montar({ propios: [propio] });
     elegir("Personalizado");
     abrirPanel(1);
-    fireEvent.change(within(panel()).getByLabelText("Buscar por nombre"), { target: { value: "plancha lateral" } });
+    fireEvent.change(within(panel()).getByLabelText("Buscar ejercicio"), { target: { value: "plancha lateral" } });
     expect(within(panel()).getByText("Ejercicio propio")).toBeInTheDocument();
     anadir("Mi plancha lateral");
     const fila = filas(secciones()[0] as HTMLElement)[0] as HTMLElement;
