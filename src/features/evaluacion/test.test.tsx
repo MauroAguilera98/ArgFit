@@ -1,7 +1,7 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-F3-06
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-F3-06 · TST-F3-034 · TST-F3-035 · TST-F3-036 · TASK-D4-57
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { guiaDe, OBJETIVOS_POSTURA } from "../../catalogo/guias";
 import { MEDICIONES_MOVILIDAD, MEDICIONES_POSTURA, PRUEBAS_MOVILIDAD, PRUEBAS_POSTURA } from "../../data/tests";
@@ -284,19 +284,25 @@ describe("pantalla de resultado (REQ-F3-09, REQ-F3-06, REQ-F3-08)", () => {
     ...extra,
   });
 
-  it("TST-F3-022 con zonas 2, 3, 1, 2, 3 ve global 55 y las zonas 50, 75, 25, 50 y 75 con su rango en texto, los días al re-test y rehacer ahora", () => {
+  it("TST-F3-022 con zonas 2, 3, 1, 2, 3 ve global 55 y las zonas 50, 75, 25, 50 y 75 con su rango en texto, los días al re-test y la opción de rehacer", () => {
     const alRehacer = vi.fn();
     render(<Resultado {...props([test("m1", "movilidad", AHORA, lados([2, 3, 1, 2, 3]))], { alRehacer })} />);
     const fila = (nombre: RegExp) => screen.getByText(nombre).closest("li");
-    expect(fila(/Movilidad \(global\)/)).toHaveTextContent("55 · rango C");
-    expect(fila(/^Hombros/)).toHaveTextContent("50 · rango C");
-    expect(fila(/Columna torácica/)).toHaveTextContent("75 · rango A");
-    expect(fila(/^Cadera/)).toHaveTextContent("25 · rango D");
+    expect(fila(/Movilidad \(global\)/)).toHaveTextContent("55");
+    expect(fila(/Movilidad \(global\)/)).toHaveTextContent(/rango C/i);
+    expect(fila(/^Hombros/)).toHaveTextContent("50");
+    expect(fila(/^Hombros/)).toHaveTextContent("rango C");
+    expect(fila(/Columna torácica/)).toHaveTextContent("75");
+    expect(fila(/Columna torácica/)).toHaveTextContent("rango A");
+    expect(fila(/^Cadera/)).toHaveTextContent("25");
+    expect(fila(/^Cadera/)).toHaveTextContent("rango D");
     expect(fila(/Isquiotibiales/)).toHaveTextContent("50");
     expect(fila(/Tobillos/)).toHaveTextContent("75");
     expect(fila(/Movilidad \(global\)/)).toHaveTextContent("primer test");
     expect(screen.getByText(/Próximo test sugerido en 28 días/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Rehacer ahora" }));
+    // Con 28 días por delante no hay sugerencia: la opción de rehacer es el botón de la tarjeta.
+    expect(screen.queryByRole("button", { name: "Rehacer ahora" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Rehacer el test de movilidad" }));
     expect(alRehacer).toHaveBeenCalledWith("movilidad");
   });
 
@@ -313,20 +319,22 @@ describe("pantalla de resultado (REQ-F3-09, REQ-F3-06, REQ-F3-08)", () => {
       .getAllByText(/^Postura$/)
       .map((e) => e.closest("li"))
       .find((li) => li !== null);
-    expect(fila).toHaveTextContent("sin medir");
+    expect(fila).toHaveTextContent("Sin medir");
     expect(fila).not.toHaveTextContent(/\b0\b/);
   });
 
   it("TST-F3-024 hombros con 4 de un lado y 2 del otro figura con 50 y la marca de asimetría", () => {
     render(<Resultado {...props([test("m1", "movilidad", AHORA, lados([2, 3, 1, 2, 3], [4, 3, 1, 2, 3]))])} />);
     const fila = screen.getByText(/^Hombros/).closest("li");
-    expect(fila).toHaveTextContent("50 · rango C");
-    expect(fila).toHaveTextContent("asimetría entre lados");
+    expect(fila).toHaveTextContent("50");
+    expect(fila).toHaveTextContent("rango C");
+    expect(fila).toHaveTextContent("Asimetría entre lados");
   });
 
-  it("TST-F3-015 con un test de hace 28 días ve la sugerencia de re-test y los puntajes anteriores al lado; descartar no bloquea nada", () => {
+  it("TST-F3-015 con un test de hace 28 días ve la sugerencia de re-test y los puntajes anteriores al lado; descartar no bloquea nada y rehacer ahora abre el test de movilidad", () => {
     const hace = AHORA - 28 * 86_400_000;
     const alDescartarRetest = vi.fn();
+    const alRehacer = vi.fn();
     render(
       <Resultado
         {...props(
@@ -334,14 +342,75 @@ describe("pantalla de resultado (REQ-F3-09, REQ-F3-06, REQ-F3-08)", () => {
             test("m1", "movilidad", hace, lados([2, 3, 1, 2, 3])),
             test("m0", "movilidad", hace - 60 * 86_400_000, lados([1, 1, 1, 1, 1])),
           ],
-          { alDescartarRetest },
+          { alDescartarRetest, alRehacer },
         )}
       />,
     );
     expect(screen.getByText(/Pasaron 4 semanas/)).toBeInTheDocument();
-    expect(screen.getAllByText(/antes: 25/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/antes 25/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Rehacer ahora" }));
+    expect(alRehacer).toHaveBeenCalledWith("movilidad");
     fireEvent.click(screen.getByRole("button", { name: "Ahora no" }));
     expect(alDescartarRetest).toHaveBeenCalledOnce();
+  });
+
+  it("TST-F3-034 cada test tiene su tarjeta con puntaje, rango en texto, anterior, fecha escrita y un solo botón", () => {
+    const FECHA = new Date(2026, 11, 8, 12).getTime();
+    const AHORA_8 = FECHA + 86_400_000;
+    const previo = FECHA - 60 * 86_400_000;
+    render(
+      <Resultado
+        {...props(
+          [
+            test("m1", "movilidad", FECHA, lados([2, 3, 1, 2, 3])),
+            test("m0", "movilidad", previo, lados([1, 1, 1, 1, 1])),
+            test("p1", "postura", FECHA, { cabeza: 3, hombros: 3, lumbar: 3 }),
+          ],
+          { ahoraEf: AHORA_8 },
+        )}
+      />,
+    );
+    const mov = screen.getByRole("region", { name: "Movilidad" });
+    expect(mov).toHaveTextContent("8 dic 2026");
+    expect(mov).toHaveTextContent("55");
+    expect(mov).toHaveTextContent(/rango C/i);
+    expect(mov).toHaveTextContent("antes 25");
+    expect(within(mov).getAllByRole("button")).toHaveLength(1);
+    const pos = screen.getByRole("region", { name: "Postura" });
+    expect(pos).toHaveTextContent("8 dic 2026");
+    expect(pos).toHaveTextContent("primer test");
+    expect(within(pos).getAllByRole("button")).toHaveLength(1);
+    expect(within(pos).getByRole("button", { name: "Rehacer el chequeo de postura" })).toBeInTheDocument();
+    const res = screen.getByRole("region", { name: "Resistencia" });
+    expect(res).toHaveTextContent("Sin medir");
+    expect(within(res).getAllByRole("button")).toHaveLength(1);
+    const fuerza = screen.getByRole("region", { name: "Fuerza" });
+    expect(fuerza).toHaveTextContent("Opcional");
+    expect(within(fuerza).getByRole("button", { name: "Cargar marcas de fuerza" })).toBeInTheDocument();
+  });
+
+  it("TST-F3-035 faltan 27 días: se lee el próximo test sin botón de rehacer ahora y los puntos de cada rango salen una sola vez, plegados", () => {
+    const hace = AHORA - 1 * 86_400_000;
+    render(<Resultado {...props([test("m1", "movilidad", hace, lados([2, 3, 1, 2, 3]))])} />);
+    expect(screen.getByText("Próximo test sugerido en 27 días.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Rehacer ahora" })).toBeNull();
+    const detalle = screen.getByText("Qué significa cada rango").closest("details");
+    expect(detalle).not.toBeNull();
+    expect(detalle).not.toHaveAttribute("open");
+    for (const puntos of ["0 a 19", "20 a 39", "40 a 59", "60 a 74", "75 a 89", "90 a 100"]) {
+      const todos = screen.getAllByText(puntos);
+      expect(todos).toHaveLength(1);
+      expect(detalle).toContainElement(todos[0] ?? null);
+    }
+  });
+
+  it("TST-F3-035 con el test de hace 29 días y la sugerencia descartada se lee 'Ya podés rehacer tus tests.' sin botón", () => {
+    const hace = AHORA - 29 * 86_400_000;
+    render(
+      <Resultado {...props([test("m1", "movilidad", hace, lados([2, 3, 1, 2, 3]))], { descartadoEn: "2026-11-30" })} />,
+    );
+    expect(screen.getByText("Ya podés rehacer tus tests.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Rehacer ahora" })).toBeNull();
   });
 
   it("TST-F3-017 con la sugerencia descartada esta semana no se muestra", () => {

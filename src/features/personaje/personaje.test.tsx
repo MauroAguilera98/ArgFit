@@ -277,6 +277,7 @@ describe("festejo (REQ-F7-12)", () => {
     const cerrar = vi.fn();
     render(<Festejo festejo={festejo} enCurso={false} alCerrar={cerrar} />);
     expect(screen.getByText(/nivel 10/)).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
     fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
     expect(cerrar).toHaveBeenCalledTimes(1);
   });
@@ -284,9 +285,9 @@ describe("festejo (REQ-F7-12)", () => {
   it("TST-F7-031 con una sesión en curso el aviso espera y aparece al terminarla", () => {
     const festejo = festejoPendiente({ nivel: 10, rangos: {} }, { nivel: 9, rangos: {} });
     const { rerender } = render(<Festejo festejo={festejo} enCurso={true} alCerrar={vi.fn()} />);
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     rerender(<Festejo festejo={festejo} enCurso={false} alCerrar={vi.fn()} />);
-    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("TST-F7-031 varias subidas juntas van en un solo aviso", () => {
@@ -295,7 +296,7 @@ describe("festejo (REQ-F7-12)", () => {
       { nivel: 9, rangos: { fuerza: "C", movilidad: "C" } },
     );
     render(<Festejo festejo={f} logros={["sesiones-10"]} enCurso={false} alCerrar={vi.fn()} />);
-    expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
   });
 

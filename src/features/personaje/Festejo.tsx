@@ -1,10 +1,13 @@
-// REQ-F7-12 · REQ-F11-01 · TST-F7-030 · TST-F7-031 · TASK-F7-01
-// Aviso de festejo al subir de nivel o de rango, y de logros nuevos (DES-D3-08, DES-F11-01): un solo aviso con todo junto, se
-// cierra con 1 toque y no tapa el registro de una sesión en curso (espera a que termine). Sin sonidos.
+// REQ-F7-12 · REQ-F11-01 · TST-F7-030 · TST-F7-031 · TASK-F7-01 · TASK-D4-57
+// Aviso de festejo al subir de nivel o de rango, y de logros nuevos (DES-D3-08, DES-F11-01, DES-D4-40): un solo aviso con todo
+// junto en la ventana emergente común, se cierra con 1 toque y no tapa el registro de una sesión en curso (espera a que
+// termine). Sin sonidos.
 
 import { tituloDeLogro } from "../../domain/logros";
 import { type Festejo as DatosFestejo, NOMBRE_ATRIBUTO, sePuedeFestejar } from "../../domain/personaje";
-import { boton } from "../estilos";
+import { IconoMedalla } from "../../ui/Iconos";
+import { Rango } from "../../ui/Rango";
+import { Ventana } from "../../ui/Ventana";
 
 type Props = {
   festejo: DatosFestejo | null;
@@ -19,29 +22,33 @@ export function Festejo({ festejo, logros = [], enCurso, alCerrar }: Props) {
   const hayAlgo = festejo !== null || logros.length > 0;
   if (!hayAlgo || !sePuedeFestejar(enCurso)) return null;
   return (
-    <section
-      role="alertdialog"
-      aria-modal="false"
-      aria-labelledby="titulo-festejo"
-      style={{ border: "2px solid currentColor", borderRadius: 8, padding: 16, margin: 16 }}
-    >
-      <h2 id="titulo-festejo">¡Buen trabajo!</h2>
-      <ul style={{ margin: 0, paddingLeft: 20 }}>
+    <Ventana idTitulo="titulo-festejo">
+      <div className="festejo-circulo" aria-hidden="true">
+        <IconoMedalla />
+      </div>
+      <h2 id="titulo-festejo" className="festejo-titulo">
+        ¡Buen trabajo!
+      </h2>
+      <ul className="festejo-lista">
         {festejo?.nivel != null && <li>Subiste al nivel {festejo.nivel}.</li>}
         {festejo?.rangos.map((r) => (
           <li key={r.atributo}>
-            {NOMBRE_ATRIBUTO[r.atributo]} subió al rango {r.rango}.
+            <span>{NOMBRE_ATRIBUTO[r.atributo]} subió al</span>
+            <Rango rango={r.rango} />
           </li>
         ))}
         {logros.map((id) => (
-          <li key={id}>Logro nuevo: {tituloDeLogro(id)}.</li>
+          <li key={id}>
+            <span className="texto-suave">Logro nuevo</span>
+            <strong>{tituloDeLogro(id)}</strong>
+          </li>
         ))}
       </ul>
-      <p>
-        <button type="button" style={boton} onClick={() => void alCerrar()}>
+      <p className="tarjeta-rutina-acciones ventana-acciones-derecha">
+        <button type="button" className="primario" onClick={() => void alCerrar()}>
           Cerrar
         </button>
       </p>
-    </section>
+    </Ventana>
   );
 }

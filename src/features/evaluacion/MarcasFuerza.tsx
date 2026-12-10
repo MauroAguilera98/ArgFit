@@ -1,4 +1,4 @@
-// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TASK-F3-02
+// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TASK-F3-02 · TST-F3-036 · TASK-D4-57
 // Marcas de fuerza opcionales (DES-F3-02): carga y repeticiones (1 a 10) de una serie reciente de cada ejercicio base y el
 // peso corporal. Se guarda el 1RM estimado (PAR-24). Nunca se pide ni propone un máximo de 1 repetición al fallo.
 // En la dominada se pide el lastre (vacío o 0 = sin lastre): su carga es peso corporal + lastre (PAR-25).
@@ -19,6 +19,7 @@ import { cargaEscrita, centesimasALb, etiquetaUnidad, parsearCentesimas } from "
 import { RANGOS } from "../../domain/validacion";
 import { boton, campo, lista, pantalla } from "../estilos";
 import { Referencia } from "../sesion/Referencia";
+import { ResumenMarcas } from "./ResumenMarcas";
 
 type Props = {
   /** Lo que se pide, ya filtrado por zonas y equipo (`marcasPedibles`). */
@@ -102,17 +103,20 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
   }
 
   if (hecho !== null) {
+    const filas = Object.entries(hecho).map(([clave, rm]) => {
+      const [valor = "", unidad = ""] = rmEnUnidad(rm, unidades).split(" ");
+      return {
+        clave,
+        nombre: nombreDe(pedibles.find((p) => p.clave === clave)?.ejercicioId ?? "") ?? clave,
+        valor,
+        unidad,
+      };
+    });
     return (
       <main style={pantalla}>
         <h1>Marcas de fuerza</h1>
-        <ul style={lista}>
-          {Object.entries(hecho).map(([clave, rm]) => (
-            <li key={clave}>
-              {nombreDe(pedibles.find((p) => p.clave === clave)?.ejercicioId ?? "") ?? clave}: 1RM estimado{" "}
-              {rmEnUnidad(rm, unidades)}
-            </li>
-          ))}
-        </ul>
+        <p role="status">Marcas guardadas.</p>
+        <ResumenMarcas filas={filas} />
       </main>
     );
   }

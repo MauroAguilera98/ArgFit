@@ -42,5 +42,7 @@ test("TST-F3-010 las marcas de fuerza guardan después de abrir el resultado, co
   await page.getByLabel("Repeticiones de Sentadilla trasera con barra").fill("8");
   await page.getByLabel("Repeticiones de Dominadas").fill("10");
   await page.getByRole("button", { name: "Guardar marcas" }).click();
-  await expect(page.getByText(/Dominadas: 1RM estimado 100 kg/)).toBeVisible();
+  const fila = page.getByRole("listitem").filter({ hasText: "Dominadas" });
+  await expect(fila).toContainText("100");
+  await expect(fila).toContainText("kg");
 });

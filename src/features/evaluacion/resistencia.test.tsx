@@ -243,7 +243,9 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
         pesoCorporal: 75,
       }),
     );
-    expect(await screen.findByText(/1RM estimado 101,3 kg/)).toBeInTheDocument();
+    const fila = (await screen.findByText(/1RM estimado/)).closest("li");
+    expect(fila).toHaveTextContent("101,3");
+    expect(fila).toHaveTextContent("kg");
   });
 
   it("TST-F3-010 con unidades en libras, el 1RM y el mensaje de peso corporal se muestran en lb", async () => {
@@ -266,11 +268,32 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     expect(alGuardar).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "165" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
-    const hecho = await screen.findByText(/1RM estimado/);
+    const hecho = (await screen.findByText(/1RM estimado/)).closest("li");
     expect(hecho).toHaveTextContent("lb");
     expect(hecho).not.toHaveTextContent("kg");
     // 176 lb = 79,83 kg; × (30 + 8) ÷ 30 = 101,12 kg = 222,9 lb.
     expect(hecho).toHaveTextContent("222,");
+  });
+
+  it("TST-F3-036 las marcas guardadas muestran cada ejercicio en su fila con el valor y la unidad, y el aviso 'Marcas guardadas.'", async () => {
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "sentadilla", ejercicioId: "EJ-001" }]}
+        unidades="kg"
+        alGuardar={vi.fn()}
+        alPosponer={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "75" } });
+    fireEvent.change(screen.getByLabelText(/^Carga de/), { target: { value: "80" } });
+    fireEvent.change(screen.getByLabelText(/^Repeticiones de/), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Marcas guardadas.");
+    const fila = screen.getByText("Sentadilla trasera con barra").closest("li");
+    expect(fila).toHaveTextContent("1RM estimado");
+    expect(fila).toHaveTextContent("101,3");
+    expect(fila).toHaveTextContent("kg");
+    expect(screen.getByText(/no hace falta probarla/)).toBeInTheDocument();
   });
 
   it("TST-F3-010 la dominada sin lastre guarda con el peso corporal como carga, y con lastre los suma (PAR-25)", async () => {
