@@ -1,4 +1,5 @@
 // REQ-F4-36 · REQ-F4-05 · TST-F4-010 · TST-F4-011 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30
+// REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · REQ-F7-06 · TASK-F7-05
 // REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · REQ-F4-04 · REQ-F5-25 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29 · REQ-F3-04 · TST-F3-033 · TASK-F3-07
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
@@ -214,6 +215,24 @@ describe("armarFichas: dolor en una zona no declarada (D38, REQ-F6-08)", () => {
     const e = await conHistoria(db, await leerEntorno(db, HOY), [PRESS.id]);
     const [ficha] = armarFichas(e, { perfil: perfil(), aptitudes: [] }, [item(PRESS.id)], HOY);
     expect(ficha?.sugerencia.datos.estricto).toBe(false);
+  });
+});
+
+describe("armarFichas: por mancuerna (REQ-F5-22, D133)", () => {
+  it("TST-F5-083 la ficha del remo con apoyo con mancuernas (EJ-040) lleva el rótulo; la goblet con una mancuerna (EJ-003) no (TST-F5-084)", async () => {
+    const ids = ["EJ-040", "EJ-003", "EJ-001"];
+    const e = await conHistoria(db, await leerEntorno(db, HOY), ids);
+    const fichas = armarFichas(
+      e,
+      { perfil: perfil(), aptitudes: [] },
+      ids.map((id, posicion) => ({ ...item(id), posicion })),
+      HOY,
+    );
+    expect(fichas.map((f) => [f.ejercicio.id, f.porMancuerna])).toEqual([
+      ["EJ-040", true],
+      ["EJ-003", false],
+      ["EJ-001", false],
+    ]);
   });
 });
 

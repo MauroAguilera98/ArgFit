@@ -1,11 +1,12 @@
 // REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07
+// REQ-F5-22 · TST-F5-083 · TASK-F5-20
 // Marcas de fuerza opcionales (DES-F3-02): carga y repeticiones (1 a 10) de una serie reciente de cada ejercicio base y el
 // peso corporal. Se guarda el 1RM estimado (PAR-24). Nunca se pide ni propone un máximo de 1 repetición al fallo.
 // En la dominada se pide el lastre (vacío o 0 = sin lastre): su carga es peso corporal + lastre (PAR-25).
 // D132 (DES-F3-02): el resultado de la dominada se muestra como lastre, con el total al lado; un ejercicio base con dos
 // mancuernas pide y muestra la carga por mancuerna. Lo guardado no cambia.
 import { useState } from "react";
-import { BIBLIOTECA, nombreDe } from "../../catalogo/biblioteca";
+import { BIBLIOTECA, dosMancuernas, nombreDe } from "../../catalogo/biblioteca";
 import {
   type MarcaCargada,
   type MarcaPedible,
@@ -53,9 +54,11 @@ export const MENSAJE_SIN_MARCAS = "Cargá al menos una marca: son opcionales, pe
 export const AYUDA_LASTRE = "Solo el peso que te colgás. Tu peso corporal lo suma la app.";
 export const AYUDA_POR_MANCUERNA = "Anotá el peso de una sola mancuerna, no la suma de las dos.";
 
-/** Un ejercicio que se hace con dos mancuernas: su carga se pide y se muestra por mancuerna (equipo de la ficha). */
-export const porMancuerna = (ejercicioId: string): boolean =>
-  BIBLIOTECA.find((e) => e.id === ejercicioId)?.equipo === "mancuernas";
+/** Un ejercicio que se hace con dos mancuernas: su carga se pide y se muestra por mancuerna (`dosMancuernas`, D133). */
+export const porMancuerna = (ejercicioId: string): boolean => {
+  const ficha = BIBLIOTECA.find((e) => e.id === ejercicioId);
+  return ficha !== undefined && dosMancuernas(ficha);
+};
 
 /**
  * El texto del resultado de una marca. Dominadas: el lastre (1RM − peso corporal, nunca menos de 0) con el total al lado;

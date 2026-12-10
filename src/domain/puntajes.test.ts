@@ -1,4 +1,5 @@
 // REQ-F7-06 · REQ-F7-08 · REQ-F7-09 · REQ-F7-05 · TST-F7-015 · TST-F7-020 · TST-F7-025 · TST-F7-013 · TASK-D3-02
+// TST-F7-048 · TST-F7-050 · TST-F7-051 · TASK-F7-05
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rangoMostrado } from "./atributos";
@@ -141,6 +142,31 @@ describe("puntajes medidos por día (DES-D3-02)", () => {
     const r = reescribirDesde("fuerza", "2026-10-05", sinS1, existentes, AHORA);
     expect(r.borrar).toEqual(["fuerza:2026-10-05"]);
     expect(r.poner.map((f) => [f.id, f.puntaje])).toEqual([["fuerza:2026-11-02", 57]]);
+  });
+
+  it("TST-F7-048 las series de una sesión guardadas con el código (EJ-001, y EJ-044 con carga 0) escriben la fila de Fuerza de su día", () => {
+    const h: HechosPuntajes = {
+      ...vacio,
+      tests: [test("peso", "movilidad", "2026-10-01", {}, { completo: false, pesoCorporal: 75 })],
+      sesiones: [sesion("s1", "2026-10-05"), sesion("s2", "2026-11-02")],
+      series: [serie("s1", "EJ-001", "2026-10-05", 80, 8), serie("s2", "EJ-044", "2026-11-02", 0, 8)],
+    };
+    const filas = reconstruirPuntajes("fuerza", "2026-01-01", h, AHORA);
+    // 2026-10-05: sentadilla 54; 2026-11-02: sentadilla 54,04 y dominadas 70,37 → 62.
+    expect(filas.map((f) => [f.id, f.puntaje])).toEqual([
+      ["fuerza:2026-10-05", 54],
+      ["fuerza:2026-11-02", 62],
+    ]);
+  });
+
+  it("TST-F7-051 una sesión con solo ejercicios que no son base (EJ-003) no escribe fila de Fuerza", () => {
+    const h: HechosPuntajes = {
+      ...vacio,
+      tests: [test("peso", "movilidad", "2026-10-01", {}, { completo: false, pesoCorporal: 75 })],
+      sesiones: [sesion("s1", "2026-10-05")],
+      series: [serie("s1", "EJ-003", "2026-10-05", 30, 8)],
+    };
+    expect(reconstruirPuntajes("fuerza", "2026-01-01", h, AHORA)).toEqual([]);
   });
 
   it("TST-F7-015 Fuerza sin peso corporal no genera filas", () => {

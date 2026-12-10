@@ -1,7 +1,8 @@
 // REQ-F7-06 · REQ-F7-08 · REQ-F7-09 · REQ-F7-05 · TST-F7-015 · TST-F7-020 · TST-F7-025 · TST-F7-013 · TASK-D3-02
+// TST-F7-048 · TST-F7-050 · TST-F7-051 · TASK-F7-05
 // Puntajes medidos por día, reconstruibles (DES-D3-02): cada día con una medida real del atributo tiene una fila, calculada
 // solo con los hechos hasta ese día. Crear, editar o borrar una medida reescribe esa fila y todas las posteriores.
-import { disciplina, ESTANDARES_PAR25, fuerza, puntajeDeTest } from "./atributos";
+import { claveBaseDe, disciplina, fuerza, puntajeDeTest } from "./atributos";
 import { type HechosSemana, inicioDeDia } from "./semana";
 import { diaLogico, semanaDe, sumarDias } from "./tiempo";
 import type { Atributo, DiaLogico, Instante, Pausa, Perfil, PuntajeMedido, Serie, TestFisico } from "./tipos";
@@ -19,8 +20,9 @@ const filaId = (atributo: Atributo, dia: DiaLogico) => `${atributo}:${dia}`;
 const finDeDia = (dia: DiaLogico): Instante => inicioDeDia(sumarDias(dia, 1)) - 1;
 const porId = (a: PuntajeMedido, b: PuntajeMedido) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const numero = (x: unknown): number => (typeof x === "number" ? x : 0);
+/** Una serie de un ejercicio base, por clave o por código (D133); las dominadas con carga 0 cuentan. */
 const esBase = (s: Serie) =>
-  !s.calentamiento && s.ejercicioId in ESTANDARES_PAR25 && s.reps !== null && s.reps >= 1 && s.reps <= 10;
+  !s.calentamiento && claveBaseDe(s.ejercicioId) !== null && s.reps !== null && s.reps >= 1 && s.reps <= 10;
 
 /** Los hechos hasta el final de `dia`: así la fila de un día no depende de lo que se cargó después. */
 function hastaElDia(h: HechosPuntajes, dia: DiaLogico): HechosPuntajes {

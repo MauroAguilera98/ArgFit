@@ -1,4 +1,5 @@
 // REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-09 · TASK-F2-10 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06
+// REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20
 // [SUPUESTO] textos borrador: revisión profesional antes del lanzamiento (PAR-45)
 // La biblioteca de 167 ejercicios como datos tipados (DES-F2-01). Tabla de la spec (D14); textos propios, generales y
 // prudentes: no son indicación médica. Las alternativas por zona son las de PAR-43 (aprobado por Mauro), en su orden, y después el resto del mismo patrón.
@@ -2486,6 +2487,18 @@ export function ejercicioPorId(
 ): EjercicioBase | undefined {
   return biblioteca.find((e) => e.id === id);
 }
+
+const IDS_BIBLIOTECA: ReadonlySet<string> = new Set(BIBLIOTECA.map((e) => e.id));
+
+/**
+ * Un ejercicio de la biblioteca que se hace con dos mancuernas (D133): equipo "mancuernas", carga en kg y "mancuernas" (en
+ * plural) en el nombre. Su carga se registra, se sugiere y se pide por mancuerna. Los ejercicios propios no lo llevan.
+ */
+export const dosMancuernas = (ficha: Pick<EjercicioBase, "id" | "nombre" | "equipo" | "paso">): boolean =>
+  IDS_BIBLIOTECA.has(ficha.id) &&
+  ficha.equipo === "mancuernas" &&
+  typeof ficha.paso === "number" &&
+  /(^|[^\p{L}])mancuernas($|[^\p{L}])/iu.test(ficha.nombre);
 
 /**
  * Nombre vigente de un ejercicio (DES-F2-01): biblioteca, después retirados, después los propios. Los registros guardan

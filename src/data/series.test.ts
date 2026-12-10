@@ -1,4 +1,5 @@
 // REQ-F5-03 · REQ-F5-04 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-008 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-011 · TST-F5-014 · TST-F5-015 · TST-F5-016 · TST-F5-027 · TST-F5-028 · TASK-D2-02 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
+// REQ-F7-06 · TST-F7-048 · TST-F7-050 · TASK-F7-05
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
@@ -280,6 +281,40 @@ describe("puntajes medidos en la misma transacción (DES-D3-02)", () => {
     });
     await guardarSerie(ctx, datos(serieBase(1)));
     expect((await db.puntajesMedidos.get(`fuerza:${ayer}`))?.puntaje).toBe(11);
+  });
+});
+
+describe("Fuerza con las series guardadas por código del ejercicio (REQ-F7-06, D133)", () => {
+  const porCodigo = (ejercicioId: string, numero: number, o: Partial<Serie> = {}) =>
+    serieBase(numero, { id: idDeSerie("s1", 0, ejercicioId, numero), ejercicioId, ...o });
+
+  it("TST-F7-048 guardar una serie de sentadilla con su código (EJ-001) 80 × 8 escribe la fila de Fuerza del día", async () => {
+    await guardarSerie(ctx, datos(porCodigo("EJ-001", 1)));
+    const fila = await db.puntajesMedidos.get(`fuerza:${DIA}`);
+    expect(fila?.puntaje).toBe(54); // 80 × (1 + 8 ÷ 30) = 101,33 ÷ 75 ÷ 2,5 = 54,04
+    expect(fila?.datos.ejercicios).toBe(1);
+  });
+
+  it("TST-F7-050 guardar dominadas sin lastre (EJ-044, carga 0) × 8 escribe la fila con el peso corporal: 70", async () => {
+    await guardarSerie(ctx, datos(porCodigo("EJ-044", 1, { carga: 0, cargaIngresada: 0 })));
+    expect((await db.puntajesMedidos.get(`fuerza:${DIA}`))?.puntaje).toBe(70);
+  });
+
+  it("TST-F7-048 la lectura por índice trae las series por código de la ventana que no son de sus sesiones", async () => {
+    // Una serie de sentadilla por código, dentro de la ventana, sin su sesión guardada: solo la trae el índice.
+    await db.series.put(
+      serieBase(1, {
+        id: idDeSerie("sin-sesion", 0, "EJ-001", 1),
+        sesionId: "sin-sesion",
+        ejercicioId: "EJ-001",
+        diaLogico: "2026-11-20",
+        confirmadaEn: T0 - 12 * 86_400_000,
+      }),
+    );
+    await guardarSerie(ctx, datos(porCodigo("EJ-044", 1, { carga: 0, cargaIngresada: 0 })));
+    const fila = await db.puntajesMedidos.get(`fuerza:${DIA}`);
+    expect(fila?.datos.ejercicios).toBe(2);
+    expect(fila?.puntaje).toBe(62); // sentadilla 54,04 y dominadas 70,37
   });
 });
 
