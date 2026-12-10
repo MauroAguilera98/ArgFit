@@ -736,11 +736,33 @@ main li[style*="border"] {
   box-shadow: var(--sombra);
 }
 
-.ilustracion-nueva img {
+.ilustracion-nueva > img {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 4 / 3;
+}
+
+/* Con movimiento (DES-D4-42, TASK-D4-66): el recuadro conserva su 4:3 y la ventana del recorte entra entera y centrada (su ancho y
+   su alto van en línea, calculados contra la proporción del recuadro). Cada capa es la misma imagen, corrida a su figura y
+   recortada en la columna que separa las dos; alternan con el fundido de siempre (`fig-a` y `fig-b`, DES-D4-06). */
+.ilustracion-nueva-animada {
+  position: relative;
+  aspect-ratio: 4 / 3;
+}
+
+.nueva-ventana {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  overflow: hidden;
+  background: #eeedf2;
+}
+
+.nueva-capa {
+  position: absolute;
+  display: block;
+  max-width: none;
 }
 
 /* El aviso de errores de las ilustraciones nuevas: una línea chica, en la ficha, en el recuadro de la descarga y en "Sobre la app". */
@@ -1492,7 +1514,7 @@ a.primario:hover {
   background: #eeedf2;
 }
 
-.tarjeta-imagen-nueva img {
+.tarjeta-imagen-nueva > img {
   position: absolute;
   inset: 0;
   display: block;

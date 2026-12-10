@@ -1,4 +1,4 @@
-// REQ-F2-14 · REQ-F2-18 · TST-F2-058 · TST-F2-059 · TASK-D4-65 · DES-D4-42
+// REQ-F2-14 · REQ-F2-18 · TST-F2-058 · TST-F2-059 · TST-F2-060 · TST-F2-061 · TASK-D4-65 · TASK-D4-66 · DES-D4-42
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -82,13 +82,15 @@ describe("ilustración nueva en la tarjeta de la Biblioteca (REQ-F2-18, DES-D4-4
     const pedir = vi.fn();
     vi.stubGlobal("fetch", pedir);
     const { container } = render(<IlustracionTarjeta id="EJ-001" nombre={TRASERA} tipo="fuerza" />);
-    await vi.waitFor(() => expect(imagenes(container)).toHaveLength(1));
-    const img = imagenes(container)[0] as HTMLImageElement;
-    // Una sola imagen, desde una dirección local y no de la red.
-    expect(img.getAttribute("src")).toBe("blob:prueba/ilustraciones/EJ-001.webp");
-    expect(img.getAttribute("src")).not.toMatch(/^\/ilustraciones\//);
-    // Decorativa: el nombre ya está en la tarjeta. Sin texto alternativo y sin el aviso de errores.
-    expect(img).toHaveAttribute("alt", "");
+    await vi.waitFor(() => expect(imagenes(container)).toHaveLength(2));
+    // Las dos capas (inicio y final) son la misma imagen, desde una dirección local y no de la red.
+    for (const img of imagenes(container)) {
+      expect(img.getAttribute("src")).toBe("blob:prueba/ilustraciones/EJ-001.webp");
+      expect(img.getAttribute("src")).not.toMatch(/^\/ilustraciones\//);
+      // Decorativa: el nombre ya está en la tarjeta. Sin texto alternativo y sin el aviso de errores.
+      expect(img).toHaveAttribute("alt", "");
+    }
+    expect(container.querySelector(".nueva-ventana")).not.toBeNull();
     expect(container.querySelector(".tarjeta-imagen")).toHaveAttribute("aria-hidden", "true");
     expect(container).not.toHaveTextContent(AVISO);
     expect(container.querySelector("figure")).toBeNull();
@@ -143,7 +145,7 @@ describe("ilustración nueva en la tarjeta de la Biblioteca (REQ-F2-18, DES-D4-4
     expect(recuadro.querySelector(".abierta-dibujo, svg, img")).toBeNull();
     expect(recuadro).toBeEmptyDOMElement();
     await act(async () => abrir());
-    await vi.waitFor(() => expect(imagenes(container)).toHaveLength(1));
+    await vi.waitFor(() => expect(imagenes(container)).toHaveLength(2));
     expect(container.querySelector(".abierta-dibujo")).toBeNull();
   });
 
@@ -158,7 +160,7 @@ describe("ilustración nueva en la tarjeta de la Biblioteca (REQ-F2-18, DES-D4-4
   it("TST-F2-058 si la imagen no carga la tarjeta muestra el dibujo de antes y no una imagen rota (negativo)", async () => {
     cacheFalsa({ descargadas: true });
     const { container } = render(<IlustracionTarjeta id="EJ-001" nombre={TRASERA} tipo="fuerza" />);
-    await vi.waitFor(() => expect(imagenes(container)).toHaveLength(1));
+    await vi.waitFor(() => expect(imagenes(container)).toHaveLength(2));
     fireEvent.error(imagenes(container)[0] as HTMLImageElement);
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector(".abierta-dibujo")).not.toBeNull();
@@ -193,9 +195,23 @@ describe("ilustración nueva en la tarjeta de la Biblioteca (REQ-F2-18, DES-D4-4
 
     // Se acerca la primera: lee solo la suya.
     await act(async () => observados[0]?.avisar());
-    await vi.waitFor(() => expect(imagenes(container)).toHaveLength(1));
+    await vi.waitFor(() => expect(imagenes(container)).toHaveLength(2));
     expect(red.lecturas).toEqual(["/ilustraciones/EJ-001.webp"]);
     expect(imagenes(container)[0]).toHaveAttribute("src", "blob:prueba/ilustraciones/EJ-001.webp");
+  });
+
+  it("TST-F2-061 si el dispositivo pide reducir el movimiento la tarjeta muestra una sola imagen entera, sin capas (negativo)", async () => {
+    vi.stubGlobal("matchMedia", (consulta: string) => ({
+      matches: consulta.includes("prefers-reduced-motion: reduce"),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    cacheFalsa({ descargadas: true });
+    const { container } = render(<IlustracionTarjeta id="EJ-001" nombre={TRASERA} tipo="fuerza" />);
+    await vi.waitFor(() => expect(imagenes(container)).toHaveLength(1));
+    expect(imagenes(container)[0]).toHaveAttribute("alt", "");
+    expect(imagenes(container)[0]).not.toHaveAttribute("style");
+    expect(container.querySelector(".nueva-ventana, .fig-a, .fig-b")).toBeNull();
   });
 
   it("TST-F2-058 al terminar 'Descargar ilustraciones' las tarjetas a la vista pasan solas a la imagen nueva", async () => {
@@ -212,8 +228,8 @@ describe("ilustración nueva en la tarjeta de la Biblioteca (REQ-F2-18, DES-D4-4
     const recuadro = await screen.findByRole("region", { name: "Ilustraciones para descargar" });
     fireEvent.click(within(recuadro).getByRole("button", { name: "Descargar ilustraciones" }));
     await screen.findByRole("status");
-    await vi.waitFor(() => expect(imagenes(tarjeta)).toHaveLength(1));
-    expect(imagenes(tarjeta)[0]).toHaveAttribute("src", "blob:prueba/ilustraciones/EJ-001.webp");
+    await vi.waitFor(() => expect(imagenes(tarjeta)).toHaveLength(2));
+    for (const img of imagenes(tarjeta)) expect(img).toHaveAttribute("src", "blob:prueba/ilustraciones/EJ-001.webp");
     expect(tarjeta.querySelector(".abierta-dibujo")).toBeNull();
     // Los pedidos son los de la descarga que la persona tocó; la tarjeta no pide nada más.
     expect(red.pedidos).toEqual([...RUTAS_APARTE]);

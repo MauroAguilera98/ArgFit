@@ -18,7 +18,9 @@ const TRASERA = "Sentadilla trasera con barra"; // EJ-001
 const FRONTAL = "Sentadilla frontal con barra"; // EJ-002
 const COLGARSE = "Colgarse de la barra (suspensión pasiva)"; // EJ-098
 const ORIGEN = "http://localhost";
+// Quieta y entera (EJ-098 no tiene recorte, o se pide reducir el movimiento) y con movimiento (la mayoría).
 const alt = (nombre: string) => `${nombre}: posición de inicio a la izquierda y posición final a la derecha`;
+const altMov = (nombre: string) => `${nombre}: posición de inicio y posición final`;
 const AVISO = "Las ilustraciones pueden tener errores. Si un dibujo no coincide con los pasos, valen los pasos.";
 const AVISO_CON_FORMULARIO = `${AVISO} Si encontrás un error, avisanos con 'Reportar un problema'.`;
 
@@ -75,7 +77,7 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
     const recuadro = await screen.findByRole("region", { name: "Ilustraciones para descargar" });
     // 0 pedidos de red antes de tocar el botón, y la ficha todavía muestra el dibujo de siempre.
     expect(recuadro).toHaveTextContent("Hay 153 ilustraciones más para descargar (3,1 MB).");
-    expect(screen.queryByRole("img", { name: alt(FRONTAL) })).toBeNull();
+    expect(document.querySelector(".ilustracion-nueva")).toBeNull();
     expect(pedidos).toEqual([]);
 
     fireEvent.click(within(recuadro).getByRole("button", { name: "Descargar ilustraciones" }));
@@ -87,8 +89,10 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
     expect(new Set(abiertas)).toEqual(new Set([CACHE_ILUSTRACIONES]));
 
     // La ficha abierta se entera sola de la descarga y la muestra desde una dirección local.
-    const img = await screen.findByRole("img", { name: alt(FRONTAL) });
-    expect(img).toHaveAttribute("src", "blob:prueba/ilustraciones/EJ-002.webp");
+    const img = await screen.findByRole("img", { name: altMov(FRONTAL) });
+    expect([...img.querySelectorAll("img")].map((c) => c.getAttribute("src"))).toEqual(
+      Array(2).fill("blob:prueba/ilustraciones/EJ-002.webp"),
+    );
     expect(screen.queryByText(CREDITO)).toBeNull();
   });
 
@@ -126,7 +130,7 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
     render(<IlustracionFicha id="EJ-002" nombre={FRONTAL} />);
     expect(await screen.findByRole("img", { name: `${FRONTAL}: posición de inicio y posición final` })).toBeVisible();
     expect(screen.getByText(CREDITO)).toBeInTheDocument();
-    expect(screen.queryByRole("img", { name: alt(FRONTAL) })).toBeNull();
+    expect(document.querySelector(".ilustracion-nueva")).toBeNull();
     await esperar();
     expect(pedidos).toEqual([]);
     expect(pedir).not.toHaveBeenCalled();
@@ -137,19 +141,20 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
     render(<IlustracionFicha id="EJ-001" nombre={TRASERA} />);
     expect(await screen.findByRole("img", { name: `${TRASERA}: posición de inicio y posición final` })).toBeVisible();
     expect(screen.getByText(CREDITO)).toBeInTheDocument();
-    expect(screen.queryByRole("img", { name: alt(TRASERA) })).toBeNull();
+    expect(document.querySelector(".ilustracion-nueva")).toBeNull();
     await esperar();
     expect(pedidos).toEqual([]);
   });
 
-  it("TST-F2-052 con las ilustraciones descargadas, la sentadilla trasera muestra una sola imagen nueva y su aviso, y no el dibujo de antes", async () => {
+  it("TST-F2-052 con las ilustraciones descargadas, la sentadilla trasera muestra la imagen nueva (en el mismo lugar, dos posiciones) y su aviso, y no el dibujo de antes", async () => {
     const { guardado } = cacheFalsa(() => true);
     todoDescargado(guardado);
     render(<IlustracionFicha id="EJ-001" nombre={TRASERA} />);
-    const img = await screen.findByRole("img", { name: alt(TRASERA) });
-    expect(img).toHaveAttribute("src", "blob:prueba/ilustraciones/EJ-001.webp");
-    // Una sola imagen, quieta: sin animación, sin dibujo anterior y sin su crédito.
+    const img = await screen.findByRole("img", { name: altMov(TRASERA) });
+    // Un solo texto alternativo; las dos capas son la misma imagen local, sin el dibujo anterior y sin su crédito.
     expect(screen.getAllByRole("img")).toHaveLength(1);
+    const capas = [...img.querySelectorAll("img")];
+    expect(capas.map((c) => c.getAttribute("src"))).toEqual(Array(2).fill("blob:prueba/ilustraciones/EJ-001.webp"));
     expect(screen.queryByTestId("ilustracion-quieta")).toBeNull();
     expect(screen.queryByText(CREDITO)).toBeNull();
     // Debajo de la imagen, el aviso de errores.
@@ -162,7 +167,7 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
     const { container } = render(<IlustracionFicha id="EJ-001" nombre={TRASERA} />);
     // Mientras se mira la caché no hay nada a la vista: ni el dibujo de antes ni un recuadro vacío.
     expect(container).toBeEmptyDOMElement();
-    await screen.findByRole("img", { name: alt(TRASERA) });
+    await screen.findByRole("img", { name: altMov(TRASERA) });
     expect(container.querySelector(".abierta-dibujo")).toBeNull();
   });
 
@@ -172,7 +177,7 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
     render(<IlustracionFicha id="EJ-001" nombre={TRASERA} />);
     expect(await screen.findByRole("img", { name: `${TRASERA}: posición de inicio y posición final` })).toBeVisible();
     expect(screen.getByText(CREDITO)).toBeInTheDocument();
-    expect(screen.queryByRole("img", { name: alt(TRASERA) })).toBeNull();
+    expect(document.querySelector(".ilustracion-nueva")).toBeNull();
     expect(document.querySelector("img")).toBeNull();
   });
 
@@ -180,10 +185,11 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
     const { guardado } = cacheFalsa(() => true);
     todoDescargado(guardado);
     render(<IlustracionFicha id="EJ-001" nombre={TRASERA} />);
-    fireEvent.error(await screen.findByRole("img", { name: alt(TRASERA) }));
+    const nueva = await screen.findByRole("img", { name: altMov(TRASERA) });
+    fireEvent.error(nueva.querySelector("img") as HTMLImageElement);
     expect(await screen.findByRole("img", { name: `${TRASERA}: posición de inicio y posición final` })).toBeVisible();
     expect(screen.getByText(CREDITO)).toBeInTheDocument();
-    expect(screen.queryByRole("img", { name: alt(TRASERA) })).toBeNull();
+    expect(document.querySelector(".ilustracion-nueva")).toBeNull();
     expect(document.querySelector("img")).toBeNull();
   });
 
@@ -198,10 +204,10 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
     const { guardado } = cacheFalsa(() => true);
     todoDescargado(guardado);
     const { container, rerender } = render(<IlustracionFicha id="EJ-001" nombre={TRASERA} />);
-    await screen.findByRole("img", { name: alt(TRASERA) });
+    await screen.findByRole("img", { name: altMov(TRASERA) });
     rerender(<IlustracionFicha id="EJ-002" nombre={FRONTAL} />);
     expect(container.innerHTML).not.toContain("EJ-001");
-    expect(await screen.findByRole("img", { name: alt(FRONTAL) })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: altMov(FRONTAL) })).toBeInTheDocument();
   });
 
   it("TST-F2-037 si la descarga falla avisa, no deja nada a medias y se puede reintentar (negativo)", async () => {
@@ -219,7 +225,7 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
       "No se pudieron descargar. Revisá tu conexión y probá de nuevo.",
     );
     expect(guardado.size).toBe(0);
-    expect(screen.queryByRole("img", { name: alt(TRASERA) })).toBeNull();
+    expect(document.querySelector(".ilustracion-nueva")).toBeNull();
 
     // Vuelve la conexión: el mismo botón sirve.
     conexion = true;
@@ -228,7 +234,7 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Ilustraciones descargadas.");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(pedidos).toHaveLength(RUTAS_APARTE.length * 2);
-    expect(await screen.findByRole("img", { name: alt(TRASERA) })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: altMov(TRASERA) })).toBeInTheDocument();
   });
 
   it("TST-F2-037 en un navegador sin caché el recuadro no se muestra (negativo)", async () => {
@@ -276,7 +282,7 @@ describe("ilustraciones nuevas (REQ-F2-18, DES-D4-42)", () => {
     const { guardado } = cacheFalsa(() => true);
     todoDescargado(guardado);
     render(<IlustracionFicha id="EJ-001" nombre={TRASERA} />);
-    const img = await screen.findByRole("img", { name: alt(TRASERA) });
+    const img = await screen.findByRole("img", { name: altMov(TRASERA) });
     const aviso = img.closest("figure")?.nextElementSibling;
     expect(aviso).toHaveTextContent(AVISO);
     expect(aviso?.textContent).toBe(AVISO);
@@ -299,6 +305,7 @@ describe("ilustraciones nuevas (REQ-F2-18, DES-D4-42)", () => {
   it("TST-F2-056 la imagen nueva y el recuadro de la descarga usan el mismo aviso con el formulario del build", async () => {
     render(
       <IlustracionNueva
+        id="EJ-098"
         nombre={COLGARSE}
         url="/x.webp"
         alFallar={() => undefined}
@@ -317,9 +324,11 @@ describe("ilustraciones nuevas (REQ-F2-18, DES-D4-42)", () => {
     );
   });
 
-  it("TST-F2-052 la imagen nueva es una sola imagen 4:3 de 800 por 600, sin animación, flecha ni lupa", async () => {
-    render(<IlustracionNueva nombre={TRASERA} url="/x.webp" alFallar={() => undefined} urlReporte={null} />);
-    const img = screen.getByRole("img", { name: alt(TRASERA) });
+  it("TST-F2-052 la imagen nueva quieta es una sola imagen 4:3 de 800 por 600, sin animación, flecha ni lupa", async () => {
+    render(
+      <IlustracionNueva id="EJ-098" nombre={COLGARSE} url="/x.webp" alFallar={() => undefined} urlReporte={null} />,
+    );
+    const img = screen.getByRole("img", { name: alt(COLGARSE) });
     expect(img).toHaveAttribute("width", "800");
     expect(img).toHaveAttribute("height", "600");
     expect(document.querySelectorAll("img")).toHaveLength(1);
