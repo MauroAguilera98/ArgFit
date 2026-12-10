@@ -24,7 +24,15 @@ import {
   resultadoMarca,
   unRMTexto,
 } from "./MarcasFuerza";
-import { AVISO_FLEXIONES, bloqueTapado, pareFijo, RECORDATORIO_LUMBAR, Resistencia, zonaVisible } from "./Resistencia";
+import {
+  AVISO_FLEXIONES,
+  altoEtiqueta,
+  bloqueTapado,
+  pareFijo,
+  RECORDATORIO_LUMBAR,
+  Resistencia,
+  zonaVisible,
+} from "./Resistencia";
 
 afterEach(cleanup);
 
@@ -364,6 +372,43 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     expect(pareFijo(Number.NaN, Number.NaN)).toBe(true);
   });
 
+  it("TST-F3-007 con letra grande, 'Paré' va fijo solo si además entra su palabra entera (PV-11)", () => {
+    // Raíz de 32 px en 360×320: el lugar (65 px) pasa los 44 px pero no lo que pide la palabra (98 px).
+    expect(pareFijo(65, 44, 98)).toBe(false);
+    // El borde: justo lo que pide la palabra va fijo; medio píxel menos, en la página.
+    expect(pareFijo(98, 44, 98)).toBe(true);
+    expect(pareFijo(97.5, 44, 98)).toBe(false);
+    // Una palabra más chica que el mínimo táctil no baja el mínimo.
+    expect(pareFijo(43, 44, 30)).toBe(false);
+    // Sin la medida de la palabra (sin CSS), manda el mínimo táctil.
+    expect(pareFijo(44, 44, Number.NaN)).toBe(true);
+  });
+
+  it("TST-F3-007 el alto que pide la palabra de 'Paré' es la línea, el relleno y el borde", () => {
+    const base = {
+      fontSize: "64px",
+      lineHeight: "70.4px",
+      paddingTop: "8px",
+      paddingBottom: "8px",
+      borderTopWidth: "1.5px",
+      borderBottomWidth: "1.5px",
+    };
+    expect(altoEtiqueta(base)).toBeCloseTo(89.4);
+    // Interlineado `normal`: se supone holgado (más que la letra sola), nunca menos.
+    expect(altoEtiqueta({ ...base, lineHeight: "normal" })).toBeGreaterThan(64 + 19);
+    // Sin CSS (valores vacíos) no suma nada que no se sepa.
+    expect(
+      altoEtiqueta({
+        fontSize: "",
+        lineHeight: "",
+        paddingTop: "",
+        paddingBottom: "",
+        borderTopWidth: "",
+        borderBottomWidth: "",
+      }),
+    ).toBe(0);
+  });
+
   it("TST-F3-007 el bloque está tapado si sale de la zona visible o si 'Paré' fijo lo pisa", () => {
     const vista = { arriba: 72, abajo: 568 };
     expect(bloqueTapado({ top: 72, bottom: 191 }, vista, { top: 320, bottom: 575 })).toBe(false);
@@ -388,6 +433,9 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
         get: (t, k) => {
           if (k === "maxHeight") return libre;
           if (k === "minHeight") return "44px";
+          // Lo que pide la palabra: 50 + 8 + 8 = 66 px, más que el mínimo táctil.
+          if (k === "lineHeight") return "50px";
+          if (k === "paddingTop" || k === "paddingBottom") return "8px";
           const v: unknown = Reflect.get(t, k);
           return typeof v === "function" ? v.bind(t) : v;
         },
@@ -422,6 +470,13 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
       libre = "43px";
       act(() => void window.dispatchEvent(new Event("resize")));
       expect(main.dataset.pare).toBe("flujo");
+      // Pasa los 44 px pero no entra la palabra entera (66 px): sigue en la página; con 66 px vuelve a fijo.
+      libre = "65px";
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(main.dataset.pare).toBe("flujo");
+      libre = "66px";
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(main.dataset.pare).toBeUndefined();
       // Al cortar, el modo se quita.
       fireEvent.click(screen.getByRole("button", { name: "Paré" }));
       expect(main.dataset.pare).toBeUndefined();

@@ -34,10 +34,36 @@ const ID_ERROR = "resistencia-error";
 /** Lo que ocupa una caja en la ventana, de arriba a abajo (en px). */
 export type Franja = { top: number; bottom: number };
 
-/** DES-D4-50: "Paré" va fijo abajo solo si el lugar que le deja el bloque (`libre`, el `max-height` que resuelve
- * tema.css) llega a su mínimo táctil (`minimo`, su `min-height`). Sin medidas (jsdom, sin CSS) queda fijo. */
-export function pareFijo(libre: number, minimo: number): boolean {
-  return !(libre < minimo);
+/** DES-D4-50 (0.62.3): "Paré" va fijo abajo solo si el lugar que le deja el bloque (`libre`: el `max-height` que resuelve
+ * tema.css, o el alto que toma si es menor) llega a su mínimo táctil (`minimo`, su `min-height`) y al alto que pide su
+ * palabra para entrar entera (`etiqueta`, PV-11). Si no, va en la página. Sin medidas (jsdom, sin CSS) queda fijo. */
+export function pareFijo(libre: number, minimo: number, etiqueta = 0): boolean {
+  const necesario = Math.max(minimo, Number.isFinite(etiqueta) ? etiqueta : 0);
+  return !(libre < necesario);
+}
+
+/** Lo que se lee de `getComputedStyle` para saber cuánto pide la palabra de un botón. */
+export type EstiloEtiqueta = Pick<
+  CSSStyleDeclaration,
+  "fontSize" | "lineHeight" | "paddingTop" | "paddingBottom" | "borderTopWidth" | "borderBottomWidth"
+>;
+
+/** Interlineado que se supone si el navegador da `normal` (las fuentes del sistema rondan 1,2; se redondea para arriba). */
+const INTERLINEADO_NORMAL = 1.3;
+
+/** DES-D4-50: el alto (de borde a borde) que pide una línea de texto del botón para no cortarse: el interlineado, el relleno
+ * y el borde de arriba y de abajo. No depende de si "Paré" va fijo o en la página (los dos modos solo cambian la posición
+ * y el alto de la caja), así medir no cambia la medida y no hay ida y vuelta entre modos. */
+export function altoEtiqueta(estilo: EstiloEtiqueta): number {
+  const px = (v: string) => {
+    const n = Number.parseFloat(v);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const letra = Number.parseFloat(estilo.fontSize);
+  const linea = estilo.lineHeight.trim() === "normal" ? letra * INTERLINEADO_NORMAL : px(estilo.lineHeight);
+  return (
+    linea + px(estilo.paddingTop) + px(estilo.paddingBottom) + px(estilo.borderTopWidth) + px(estilo.borderBottomWidth)
+  );
 }
 
 /** DES-D4-50: el bloque (tiempo y "Me duele") está tapado si no queda completo entre el encabezado (`arriba`) y la barra
@@ -139,7 +165,7 @@ export function Resistencia({
   }, [corriendo]);
 
   // DES-D4-50: mientras corre la plancha, la barra de pestañas de abajo se oculta (tema.css, por `data-plancha` en el
-  // `html`) [SUPUESTO hasta el OK de Mauro]: "Paré" y "Me duele" entran con la letra agrandada y un toque sin querer no
+  // `html`) (decisión de Mauro, 2026-12-10): "Paré" y "Me duele" entran con la letra agrandada y un toque sin querer no
   // saca de la prueba sin guardar. Vuelve al terminar, cortar o desmontarse (también si un error desmonta la pantalla):
   // el atributo vive lo que vive este efecto. Va antes que el de abajo, que mide con la barra ya oculta.
   useLayoutEffect(() => {
@@ -157,7 +183,7 @@ export function Resistencia({
   // al bloque (no a un botón: un Enter no corta la plancha); "Empezar" se desmonta y sin esto caería al `body` (PV-10).
   // Se mide lo que ocupa de verdad: el alto del bloque queda en `--alto-plancha-curso` y el del encabezado (crece con la
   // letra grande) en `--alto-encabezado-medido`; con ellos, tema.css calcula cuánto lugar le queda a "Paré" fijo
-  // (`max-height`). Si no llega a su mínimo (`min-height`), "Paré" va en la página, debajo de "Me duele" (`data-pare`):
+  // (`max-height`). Si no llega a su mínimo (`min-height`) o al alto que pide su palabra, "Paré" va en la página, debajo de "Me duele" (`data-pare`):
   // nunca se pisan. Si la ventana cambia de tamaño, se gira o la página cambia de alto (por ejemplo, termina de cargar el
   // dibujo de arriba, sin evento de tamaño ni de scroll), se vuelve a medir y, solo si el bloque estaba a la vista y quedó
   // tapado o fuera de la ventana, se lo vuelve a llevar arriba; si la persona subió a leer, no se la mueve. Sin mover el
@@ -175,11 +201,14 @@ export function Resistencia({
       if (encabezado !== null)
         raiz.style.setProperty("--alto-encabezado-medido", `${Math.ceil(Math.max(0, encabezado.bottom))}px`);
       main.style.setProperty("--alto-plancha-curso", `${Math.ceil(bloque.getBoundingClientRect().height)}px`);
-      // El lugar de "Paré" fijo se lee en modo fijo: la misma cuenta de tema.css, ya resuelta por el navegador.
+      // El lugar de "Paré" fijo se lee en modo fijo: la misma cuenta de tema.css, ya resuelta por el navegador (el
+      // `max-height` y, si es menor, el alto que toma). Se compara con su mínimo táctil y con lo que pide su palabra
+      // (PV-11): con letra grande en una pantalla baja, 44 px no alcanzan y "Paré" iría cortado.
       delete main.dataset.pare;
       const estilo = getComputedStyle(boton);
-      if (!pareFijo(Number.parseFloat(estilo.maxHeight), Number.parseFloat(estilo.minHeight)))
-        main.dataset.pare = "flujo";
+      const medidas = [estilo.maxHeight, estilo.height].map(Number.parseFloat).filter(Number.isFinite);
+      const libre = medidas.length > 0 ? Math.min(...medidas) : Number.NaN;
+      if (!pareFijo(libre, Number.parseFloat(estilo.minHeight), altoEtiqueta(estilo))) main.dataset.pare = "flujo";
     };
     const tapado = () => {
       // La zona visible: debajo del encabezado y arriba de la barra de pestañas si se ve, con los márgenes de

@@ -5970,6 +5970,10 @@ details > summary.desplegable.pista ~ div > p {
   padding: 8px 16px;
   border-radius: 0;
   font-size: 2rem;
+  /* Una sola palabra: sin el interlineado del texto corrido, como el tiempo. Con letra grande en una pantalla baja la
+     pantalla compara el lugar libre con este alto (letra × interlineado, relleno y borde) y, si no entra, lo pasa a la
+     página: la palabra nunca se corta (PV-11). */
+  line-height: 1.1;
   font-weight: 700;
   cursor: pointer;
 }
@@ -5998,8 +6002,8 @@ details > summary.desplegable.pista ~ div > p {
   );
 }
 
-/* Si no queda lugar para "Paré" fijo de 44 px sin pisar el bloque (ventana muy baja o letra grande; lo decide la pantalla
-   comparando el `max-height` con el `min-height` de arriba), "Paré" va en la página, a todo el ancho, justo debajo de
+/* Si no queda lugar para "Paré" fijo de 44 px, o para su palabra entera, sin pisar el bloque (ventana muy baja o letra
+   grande; lo decide la pantalla comparando el `max-height` con el `min-height` de arriba y con el alto de la palabra), "Paré" va en la página, a todo el ancho, justo debajo de
    "Me duele la zona lumbar", y el hueco del final sobra: nunca se superponen. */
 main[data-pare="flujo"] .plancha-pare {
   position: static;
@@ -6026,7 +6030,7 @@ html[data-plancha="curso"] {
   );
 }
 
-/* La barra de pestañas de abajo se oculta durante la plancha [SUPUESTO hasta el OK de Mauro]: "Paré" y "Me duele" entran
+/* La barra de pestañas de abajo se oculta durante la plancha (decisión de Mauro, 2026-12-10): "Paré" y "Me duele" entran
    con la letra agrandada y un toque sin querer no saca de la prueba sin guardar. Con la barra oculta nada reserva su alto
    (`--alto-nav` y su borde en 0): "Paré", el hueco del final y el relleno del cuerpo dejan solo el borde seguro, y lo que
    se lleva a la vista con el teclado solo deja ese borde y un poco de aire abajo. En escritorio la navegación va a la
@@ -6060,6 +6064,12 @@ html[data-plancha="curso"] {
   .plancha-espacio {
     --plancha-libre: calc(100dvh - var(--margen-scroll-arriba) - var(--alto-plancha-curso, 0px) - 16px);
   }
+}
+
+/* Fijo de borde a borde, el aro de foco por fuera quedaría cortado a los costados y abajo: va por dentro, sobre el fondo
+   del botón (el acento sobre la superficie pasa 3:1 en claro y oscuro), en los cuatro lados. */
+.plancha-pare:focus-visible {
+  outline-offset: -5px;
 }
 
 /* TASK-D4-74 · DES-D4-50: avisos que armaban su recuadro a mano (modo prudente, sesión abierta en otra pestaña, "Hoy

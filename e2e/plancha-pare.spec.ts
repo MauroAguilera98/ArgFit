@@ -42,11 +42,29 @@ async function empezarDesdeAbajo(page: Page, ventana: Ventana) {
 const esperarCuadros = (page: Page) =>
   page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
+/** "Paré" con su palabra entera (PV-11): el contenido no se sale de la caja, fijo o en la página. Si va fijo, la caja
+ * entra entera en la ventana. */
+async function pareEntero(page: Page, ventana: Ventana) {
+  const pare = page.getByRole("button", { name: "Paré" });
+  const { alto, caben, fijo } = await pare.evaluate((el) => ({
+    alto: el.scrollHeight,
+    caben: el.clientHeight,
+    fijo: getComputedStyle(el).position === "fixed",
+  }));
+  expect(alto, "la palabra 'Paré' se corta").toBeLessThanOrEqual(caben + 1);
+  if (fijo) {
+    const cp = await caja(pare);
+    expect(cp.y).toBeGreaterThanOrEqual(-0.5);
+    expect(cp.y + cp.height).toBeLessThanOrEqual(ventana.height + 0.5);
+  }
+}
+
 /** El tiempo y "Me duele" completos a la vista, debajo del encabezado y arriba de "Paré"; "Paré" grande y arriba de la barra. */
 async function comprobar(page: Page, ventana: Ventana) {
   const pare = page.getByRole("button", { name: "Paré" });
   const meDuele = page.getByRole("button", { name: "Me duele la zona lumbar" });
   await expect(pare).toBeVisible();
+  await pareEntero(page, ventana);
   const cp = await caja(pare);
   expect(cp.height).toBeGreaterThanOrEqual(44);
   // La barra de pestañas va abajo en el teléfono y a la izquierda en escritorio: "Paré" termina arriba de ella o del borde.
@@ -78,6 +96,7 @@ async function comprobarPare(page: Page, ventana: Ventana) {
   const pare = page.getByRole("button", { name: "Paré" });
   const fijo = await pare.evaluate((el) => getComputedStyle(el).position === "fixed");
   if (fijo) return comprobar(page, ventana);
+  await pareEntero(page, ventana);
   // En la página: sigue a "Me duele" (el orden de foco es tiempo, "Me duele", "Paré").
   const siguiente = await page
     .getByRole("button", { name: "Me duele la zona lumbar" })
@@ -109,6 +128,12 @@ async function comprobarPare(page: Page, ventana: Ventana) {
   await pare.scrollIntoViewIfNeeded();
   const cv = await caja(pare);
   expect(cv.y + cv.height).toBeLessThanOrEqual(piso + 0.5);
+  expect(cv.y).toBeGreaterThanOrEqual(0);
+  const tocado = await page.evaluate(
+    ([x, yy]) => document.elementFromPoint(x, yy)?.closest("button")?.textContent ?? null,
+    [cv.x + cv.width / 2, cv.y + cv.height / 2] as const,
+  );
+  expect(tocado).toBe("Paré");
 }
 
 for (const viewport of [
@@ -223,7 +248,7 @@ test.describe("cambio de alto con la plancha en curso", () => {
   });
 });
 
-// DES-D4-50 (0.62.2): mientras corre la plancha la barra de pestañas de abajo se oculta [SUPUESTO hasta el OK de Mauro] y
+// DES-D4-50 (0.62.2): mientras corre la plancha la barra de pestañas de abajo se oculta (decisión de Mauro, 2026-12-10) y
 // vuelve al terminar o cortar. En escritorio la navegación va a la izquierda y queda.
 
 /** La barra de pestañas de abajo no se ve ni se puede tocar. */
@@ -272,6 +297,38 @@ for (const { viewport, raiz } of [
       await expect(page.getByRole("button", { name: "Ver resultado" })).toBeVisible();
       await expect(page.locator(".nav-inferior")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.dataset.plancha ?? null)).toBeNull();
+    });
+  });
+}
+
+// DES-D4-50 (0.62.3): con letra grande en pantallas bajas, "Paré" fijo se acorta hasta 44 px pero nunca más que lo que pide
+// su palabra; si no entra entera, va en la página debajo de "Me duele". Barrido a 360 de ancho, de 250 a 350 px de alto.
+for (const raiz of [20, 24, 28, 32]) {
+  test.describe(`barrido a 360 de ancho con letra de ${raiz} px`, () => {
+    const primera = { width: 360, height: 250 };
+    test.use({ viewport: primera });
+
+    test("TST-F3-007 de 250 a 350 px de alto, 'Paré' queda entero y, si va fijo, dentro de la ventana sin tapar 'Me duele'", async ({
+      page,
+    }) => {
+      test.setTimeout(90_000);
+      await llegarALaPlancha(page);
+      await letraGrande(page, raiz);
+      await empezarDesdeAbajo(page, primera);
+      for (let alto = 250; alto <= 350; alto += 10) {
+        const ventana = { width: 360, height: alto };
+        await test.step(`360×${alto}`, async () => {
+          await page.setViewportSize(ventana);
+          await esperarCuadros(page);
+          await esperarCuadros(page);
+          await comprobarPare(page, ventana);
+          // Comprobar "Paré" en la página lo lleva a la vista: el bloque vuelve arriba, como lo deja la pantalla.
+          await page
+            .locator(".plancha-curso")
+            .evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+          await esperarCuadros(page);
+        });
+      }
     });
   });
 }
