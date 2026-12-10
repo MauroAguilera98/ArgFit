@@ -1,3 +1,4 @@
+// REQ-F2-04 · TST-F2-060 · TST-F2-061 · TASK-F2-17
 // REQ-F2-17 · TST-F2-050 · TST-F2-051 · TASK-F2-16 · DES-F2-07 · REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · TASK-D1-06 · TST-F2-048 · TST-F2-049 · TASK-F2-15
 // TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06 · REQ-F2-14 · TST-F2-035 · TASK-D4-27
 // Lista de la biblioteca con búsqueda, filtros y marca de carga alta para las zonas declaradas (DES-F2-02, DES-F2-03).
@@ -57,7 +58,7 @@ const SIN_RETIRADOS: readonly string[] = [];
 /** REQ-F2-12: el título según haya texto, solo filtros o ningún ejercicio cargado. */
 const tituloSinResultados = (cargados: number, texto: string) => {
   if (cargados === 0) return "Todavía no hay ejercicios cargados";
-  return texto.trim() !== "" ? "No encontramos ejercicios con ese nombre" : "No hay ejercicios con esos filtros";
+  return texto.trim() !== "" ? "No encontramos ejercicios con esa búsqueda" : "No hay ejercicios con esos filtros";
 };
 
 export function Biblioteca({
@@ -86,7 +87,7 @@ export function Biblioteca({
   const setFiltros = (nuevos: Filtros) => escribirBusqueda({ filtros: nuevos });
   const activos = filtrosActivos(filtros);
   const opciones = useMemo(() => opcionesDeFiltros(indice, filtros), [indice, filtros]);
-  const resultados = useMemo(() => buscar(indice, texto, filtros), [indice, texto, filtros]);
+  const resultados = useMemo(() => buscar(indice, texto, filtros, "todo"), [indice, texto, filtros]);
   // DES-F2-06: con texto (más que espacios) o cualquier filtro, el tipo incluido, se muestra "Limpiar".
   const hayFiltro = texto.trim() !== "" || Object.values(filtros).some((v) => v !== undefined && v !== "");
   const limpiar = () => escribirBusqueda({ texto: "", filtros: {} });
@@ -114,6 +115,7 @@ export function Biblioteca({
             // El relleno en línea de `campo` le gana a la clase: acá se deja lugar para la lupa y para la "×".
             style={{ ...campo, paddingInline: 40 }}
             value={texto}
+            placeholder="Nombre, equipo o músculo"
             onChange={(e) => setTexto(e.target.value)}
             autoComplete="off"
           />

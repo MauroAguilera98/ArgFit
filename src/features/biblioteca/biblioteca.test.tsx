@@ -1,3 +1,4 @@
+// REQ-F2-04 · TST-F2-060 · TST-F2-061 · TASK-F2-17
 // REQ-F2-17 · TST-F2-050 · TST-F2-051 · TASK-F2-16 · DES-F2-07
 // REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · REQ-F1-17 · REQ-F1-18 · TST-F1-058 · TST-F1-062 · TST-F1-064 · TST-F1-065 · TASK-F1-08 · TASK-F1-09 · TASK-D1-06 · TST-F2-048 · TST-F2-049 · TASK-F2-15
 // REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06
@@ -9,7 +10,7 @@ import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
 import { BIBLIOTECA_COMPLETA } from "../../catalogo/bibliotecaCompleta";
 import { CONDICIONES } from "../../catalogo/condiciones";
 import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
-import type { Ejercicio, EjercicioPropio } from "../../domain/tipos";
+import type { Ejercicio, EjercicioBase, EjercicioPropio } from "../../domain/tipos";
 import { borrarBusqueda, escribirBusqueda, reiniciarBusquedaBiblioteca } from "../../ui/busquedaBiblioteca";
 import { Biblioteca, filtrosActivos } from "./Biblioteca";
 import { ajustarFiltros, buscar, crearIndice, normalizar, opcionesDeFiltros, propioComoFicha } from "./buscar";
@@ -62,6 +63,110 @@ describe("buscar (DES-F2-03)", () => {
     const t0 = performance.now();
     for (let i = 0; i < 20; i++) buscar(indice, "pierna", { tipo: "fuerza" });
     expect((performance.now() - t0) / 20).toBeLessThan(50);
+    const t1 = performance.now();
+    for (let i = 0; i < 20; i++) buscar(indice, "remo polea", { tipo: "fuerza" }, "todo");
+    expect((performance.now() - t1) / 20).toBeLessThan(50);
+  });
+});
+
+/** Todo lo que el buscador de la Biblioteca compara con el texto, normalizado (REQ-F2-04). */
+const textosDe = (e: EjercicioBase) => ({
+  nombre: normalizar(e.nombre),
+  donde: [normalizar(e.equipo), ...e.musculos.map(normalizar), ...partesDeEjercicio(e).map(normalizar)],
+});
+const tieneEnNombre = (e: EjercicioBase, palabra: string) => textosDe(e).nombre.includes(palabra);
+const tieneEnAlgunLado = (e: EjercicioBase, palabra: string) => {
+  const t = textosDe(e);
+  return t.nombre.includes(palabra) || t.donde.some((d) => d.includes(palabra));
+};
+
+describe("búsqueda por nombre, equipo, músculo y parte (REQ-F2-04, DES-F2-03)", () => {
+  /** Los ids esperados, calculados desde el catálogo, y el orden: los del nombre primero, el resto en orden del catálogo. */
+  const esperados = (texto: string) => {
+    const palabras = normalizar(texto).split(/\s+/);
+    const coinciden = BIBLIOTECA.filter((e) => palabras.every((p) => tieneEnAlgunLado(e, p)));
+    const porNombre = coinciden.filter((e) => palabras.every((p) => tieneEnNombre(e, p)));
+    const resto = coinciden.filter((e) => !porNombre.includes(e));
+    return { coinciden, ids: [...porNombre, ...resto].map((e) => e.id), porNombre };
+  };
+
+  it("TST-F2-060 'polea' trae lo de equipo polea, músculo o parte con 'polea', y los del nombre primero", () => {
+    const r = buscar(indice, "polea", {}, "todo");
+    const { coinciden, ids } = esperados("polea");
+    expect(new Set(r.map((e) => e.id))).toEqual(new Set(coinciden.map((e) => e.id)));
+    expect(r.map((e) => e.id)).toEqual(ids);
+    // Cada ejercicio de equipo polea está, tenga o no "polea" en el nombre.
+    const dePolea = BIBLIOTECA.filter((e) => e.equipo === "polea");
+    expect(dePolea.some((e) => !tieneEnNombre(e, "polea"))).toBe(true);
+    for (const e of dePolea) expect(r.map((x) => x.id)).toContain(e.id);
+    // Los del nombre van antes que cualquiera que no lo tenga.
+    const ultimoConNombre = r.map((e) => tieneEnNombre(e, "polea")).lastIndexOf(true);
+    const primeroSinNombre = r.findIndex((e) => !tieneEnNombre(e, "polea"));
+    expect(primeroSinNombre).toBeGreaterThan(ultimoConNombre);
+  });
+
+  it("TST-F2-060 'GLUTEOS' (mayúsculas, sin tilde) trae los que trabajan glúteos y los del nombre van primero", () => {
+    const r = buscar(indice, "GLUTEOS", {}, "todo");
+    const { coinciden, ids } = esperados("gluteos");
+    expect(r.map((e) => e.id)).toEqual(ids);
+    expect(r.length).toBe(coinciden.length);
+    expect(r.some((e) => !tieneEnNombre(e, "gluteos"))).toBe(true);
+    expect(r.some((e) => tieneEnNombre(e, "gluteos"))).toBe(true);
+    const ultimoConNombre = r.map((e) => tieneEnNombre(e, "gluteos")).lastIndexOf(true);
+    const primeroSinNombre = r.findIndex((e) => !tieneEnNombre(e, "gluteos"));
+    expect(primeroSinNombre).toBeGreaterThan(ultimoConNombre);
+  });
+
+  it("TST-F2-060 'remo polea': cada resultado tiene las dos palabras entre nombre, equipo, músculos y partes", () => {
+    const r = buscar(indice, "remo polea", {}, "todo");
+    expect(r.length).toBeGreaterThan(0);
+    for (const e of r) {
+      expect(tieneEnAlgunLado(e, "remo")).toBe(true);
+      expect(tieneEnAlgunLado(e, "polea")).toBe(true);
+    }
+    expect(r.map((e) => e.id)).toEqual(esperados("remo polea").ids);
+    // Espacios de más entre palabras dan lo mismo.
+    expect(buscar(indice, "  remo    polea ", {}, "todo").map((e) => e.id)).toEqual(r.map((e) => e.id));
+  });
+
+  it("TST-F2-060 el texto vacío o solo espacios no filtra nada", () => {
+    expect(buscar(indice, "   ", {}, "todo")).toHaveLength(BIBLIOTECA.length);
+  });
+
+  it("TST-F2-060 al escribir 'polea' la Biblioteca muestra un ejercicio de polea sin 'polea' en el nombre, y el campo tiene su texto de ayuda", () => {
+    render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={vi.fn()} />);
+    const campo = screen.getByRole("searchbox", { name: /buscar/i });
+    expect(campo).toHaveAttribute("placeholder", "Nombre, equipo o músculo");
+    fireEvent.change(campo, { target: { value: "polea" } });
+    const sinNombre = BIBLIOTECA.find((e) => e.equipo === "polea" && !tieneEnNombre(e, "polea"));
+    if (sinNombre === undefined) throw new Error("el catálogo no tiene un ejercicio de polea sin 'polea' en el nombre");
+    expect(screen.getByText(sinNombre.nombre)).toBeInTheDocument();
+  });
+
+  it("TST-F2-061 'polea zzz' no trae nada y la pantalla dice 'No encontramos ejercicios con esa búsqueda' con crear uno propio", () => {
+    expect(buscar(indice, "polea zzz", {}, "todo")).toEqual([]);
+    const alCrear = vi.fn();
+    render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={alCrear} />);
+    fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "polea zzz" } });
+    expect(screen.getByText("No encontramos ejercicios con esa búsqueda")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Crear un ejercicio propio" }));
+    expect(alCrear).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F2-061 el texto y los filtros se combinan con Y: 'polea' con equipo mancuernas no trae ejercicios de polea", () => {
+    const r = buscar(indice, "polea", { equipo: "mancuernas" }, "todo");
+    expect(r.every((e) => e.equipo === "mancuernas")).toBe(true);
+    expect(r.some((e) => e.equipo === "polea")).toBe(false);
+    for (const e of r) expect(tieneEnAlgunLado(e, "polea")).toBe(true);
+  });
+
+  it("TST-F2-061 sin el cuarto parámetro solo compara el nombre", () => {
+    const r = buscar(indice, "polea");
+    expect(r.length).toBeGreaterThan(0);
+    expect(r.every((e) => tieneEnNombre(e, "polea"))).toBe(true);
+    expect(r.map((e) => e.id)).toEqual(BIBLIOTECA.filter((e) => tieneEnNombre(e, "polea")).map((e) => e.id));
+    // Con "nombre" el texto entero es la subcadena: dos palabras sueltas no encuentran nada.
+    expect(buscar(indice, "remo polea")).toEqual(buscar(indice, "remo polea", {}, "nombre"));
   });
 });
 
@@ -73,11 +178,11 @@ describe("la lista (REQ-F2-04, REQ-F2-05)", () => {
     expect(screen.getByText("Jalón al pecho agarre neutro")).toBeInTheDocument();
   });
 
-  it("TST-F2-009 sin resultados dice 'No encontramos ejercicios con ese nombre' y ofrece crear uno propio", () => {
+  it("TST-F2-009 sin resultados dice 'No encontramos ejercicios con esa búsqueda' y ofrece crear uno propio", () => {
     const alCrear = vi.fn();
     render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={alCrear} />);
     fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "zzz" } });
-    expect(screen.getByText("No encontramos ejercicios con ese nombre")).toBeInTheDocument();
+    expect(screen.getByText("No encontramos ejercicios con esa búsqueda")).toBeInTheDocument();
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Crear un ejercicio propio" }));
     expect(alCrear).toHaveBeenCalledTimes(1);
@@ -226,7 +331,7 @@ describe("filtro de tipo visible (REQ-F2-11)", () => {
     ver();
     fireEvent.click(screen.getByRole("radio", { name: "Postura" }));
     fireEvent.change(screen.getByLabelText("Buscar ejercicio"), { target: { value: "sentadilla trasera" } });
-    expect(screen.getByRole("status")).toHaveTextContent("No encontramos ejercicios con ese nombre");
+    expect(screen.getByRole("status")).toHaveTextContent("No encontramos ejercicios con esa búsqueda");
     expect(screen.getByRole("button", { name: "Crear un ejercicio propio" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Todos" }));
     expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
@@ -334,7 +439,7 @@ describe("biblioteca sin resultados (REQ-F2-12, DES-D4-19)", () => {
     fireEvent.change(caja, { target: { value: "zzz" } });
     const tarjeta = screen.getByRole("status");
     expect(
-      within(tarjeta).getByRole("heading", { name: "No encontramos ejercicios con ese nombre" }),
+      within(tarjeta).getByRole("heading", { name: "No encontramos ejercicios con esa búsqueda" }),
     ).toBeInTheDocument();
     expect(within(tarjeta).getByText("Probá con otra palabra o sacá un filtro")).toBeInTheDocument();
     expect(within(tarjeta).getByRole("button", { name: "Crear un ejercicio propio" })).toBeInTheDocument();
@@ -500,7 +605,7 @@ describe("cuenta de resultados (REQ-F2-16, DES-F2-06)", () => {
     abrir();
     fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "zzz" } });
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.getByRole("heading", { name: "No encontramos ejercicios con ese nombre" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "No encontramos ejercicios con esa búsqueda" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Limpiar" })).toBeNull();
     expect(screen.getAllByRole("button", { name: "Limpiar búsqueda" })).toHaveLength(2);
   });

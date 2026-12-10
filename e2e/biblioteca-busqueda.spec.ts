@@ -1,3 +1,4 @@
+// REQ-F2-04 · TST-F2-060 · TASK-F2-17
 // REQ-F2-17 · TST-F2-050 · TST-F2-051 · TASK-F2-16 · REQ-F4-22 · TST-F4-141 · TASK-F4-31
 import { expect, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
@@ -96,4 +97,26 @@ test("Seguimiento de TASK-F2-16: el texto del buscador de la Biblioteca empieza 
   // El texto arranca donde termina el relleno izquierdo: tiene que quedar a la derecha de la lupa.
   expect(caja.x + izquierda).toBeGreaterThanOrEqual(lupa.x + lupa.width);
   expect(caja.x + caja.width - derecha).toBeLessThanOrEqual(limpiar.x + 4);
+});
+
+test("TST-F2-060 escribir 'polea' en la Biblioteca encuentra ejercicios de polea por equipo y la búsqueda vuelve con 'Volver'", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Biblioteca" }).click();
+  await page.getByRole("searchbox", { name: /buscar/i }).fill("polea");
+  const nombres = page.locator(".tarjeta-nombre");
+  const antes = await nombres.allTextContents();
+  const sinPolea = antes.find((n) => !n.toLowerCase().includes("polea"));
+  if (sinPolea === undefined) throw new Error("ningún resultado de polea sin 'polea' en el nombre");
+  // Los que dicen "polea" en el nombre van primero.
+  const conNombre = antes.map((n) => n.toLowerCase().includes("polea"));
+  expect(conNombre.indexOf(false)).toBeGreaterThan(conNombre.lastIndexOf(true));
+
+  await nombres.filter({ hasText: sinPolea }).first().click();
+  await expect(page.getByRole("link", { name: /Volver/ })).toBeVisible();
+  await page.getByRole("link", { name: /Volver/ }).click();
+  await expect(page.getByRole("searchbox", { name: /buscar/i })).toHaveValue("polea");
+  expect(await nombres.allTextContents()).toEqual(antes);
+  await expect(nombres.filter({ hasText: sinPolea }).first()).toBeVisible();
 });

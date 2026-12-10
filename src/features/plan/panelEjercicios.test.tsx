@@ -1,3 +1,4 @@
+// REQ-F2-04 · TST-F2-061 · TASK-F2-17
 // REQ-F4-34 · TST-F4-121 · TST-F4-123 · TASK-F4-27 · REQ-F4-33 · TST-F4-117 · TST-F4-119 · TASK-F4-26 · REQ-F5-16 · TST-F5-042 · TASK-F5-06 · DES-D1-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -150,6 +151,21 @@ describe("panel filtrado por lugar y equipo (REQ-F4-33)", () => {
     expect(screen.getByRole("button", { name: "Añadir Press militar de pie con barra" })).toBeEnabled();
     fireEvent.click(nombre);
     expect(screen.queryByRole("region", { name: /^Ilustración de/ })).toBeNull();
+  });
+
+  it("TST-F2-061 en 'Añadir ejercicios', escribir 'polea' muestra solo ejercicios con 'polea' en el nombre", () => {
+    abrirCon("gimnasio", []);
+    fireEvent.change(screen.getByLabelText("Buscar por nombre"), { target: { value: "polea" } });
+    const nombres = screen
+      .getAllByRole("button", { name: /^Añadir / })
+      .map((b) => b.getAttribute("aria-label") ?? b.textContent ?? "")
+      .map((n) => n.replace(/^Añadir /, ""));
+    expect(nombres.length).toBeGreaterThan(0);
+    for (const n of nombres) expect(n.toLowerCase()).toContain("polea");
+    // Hay ejercicios de equipo polea que no dicen "polea" en el nombre: acá no aparecen.
+    const sinNombre = BIBLIOTECA.find((e) => e.equipo === "polea" && !e.nombre.toLowerCase().includes("polea"));
+    expect(sinNombre).toBeDefined();
+    expect(nombres).not.toContain(sinNombre?.nombre);
   });
 
   it("TST-F4-123 el ejercicio propio queda con su nombre como texto, sin botón de imagen", () => {
