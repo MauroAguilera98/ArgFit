@@ -1,12 +1,12 @@
 ---
-version: 0.8.0
+version: 0.9.0
 ---
 
 # F3 · Evaluación inicial y re-test (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F3, PAR-20, PAR-23 a PAR-28, PAR-39, PAR-40, PAR-57). Los puntajes y rangos que salen de estos tests se muestran en F7; acá se especifica cómo se toman y se guardan las medidas.
 
-Changelog: 0.8.0 (2026-12-10) Pedido de Mauro con capturas ("Estas pantallas necesitan optimizarse y mejorarlas visualmente con la temática de la app"): REQ-F3-09, cada test en su tarjeta con una sola acción, fecha escrita y la tabla de rangos una sola vez (TST-F3-034 y 035); REQ-F3-04, el 1RM estimado de cada marca guardada a la vista (TST-F3-036). 0.7.0 (2026-12-10) D132 (pedido de Mauro): REQ-F3-04, en las dominadas el resultado se muestra como lastre y, con dos mancuernas, la carga se pide y se muestra por mancuerna (TST-F3-029 a 033). 0.6.0 (2026-12-09) D130: el cierre de postura se llama "Refuerzo de postura" y la vuelta a la calma, "Estiramientos"; solo cambia el nombre. 0.5.0 (2026-12-08) D119: REQ-F3-02, el chequeo de postura pasa a 3 ítems; los chequeos con pelvis se calculan sin ella (TST-F3-004 reescrito, TST-F3-028). 0.4.1 (2026-12-08) D113: el aviso de la prueba de flexiones nombra hombro, codo o muñeca (codo y muñeca son dos zonas). 0.4.0 (2026-12-07) D107 `[SUPUESTO]`: las consignas del test de movilidad nombran la compensación a evitar, nota de cómo medir y nota del chequeo de postura (TST-F3-027); los cortes no cambian. 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.9.0 (2026-12-10) D134 (Mauro (2026-12-10): "La marca de fuerza aparece el 'como se hace' desplegado. Los desplegados siempre empiezan cerrados, guardalo como regla general. Además, dejá que se vea un resumen de la ultima marca como en movilidad y demas. Por ultimo, las medidas estan bien optimizadas pero esos textos que dicen 'antes x' donde x es la marca anterior en las mediciones no tiene que ir"): REQ-F3-09 y REQ-F3-06, el resultado ya no muestra el puntaje anterior (TST-F3-015 y 034 reescritos, TST-F3-037) y suma el resumen de las últimas marcas de fuerza (TST-F3-038 y 039); REQ-F3-03 y REQ-F3-04, "Cómo se hace" arranca cerrado, con "Cuándo parar" a la vista (TST-F3-040 y 041). 0.8.0 (2026-12-10) Pedido de Mauro con capturas ("Estas pantallas necesitan optimizarse y mejorarlas visualmente con la temática de la app"): REQ-F3-09, cada test en su tarjeta con una sola acción, fecha escrita y la tabla de rangos una sola vez (TST-F3-034 y 035); REQ-F3-04, el 1RM estimado de cada marca guardada a la vista (TST-F3-036). 0.7.0 (2026-12-10) D132 (pedido de Mauro): REQ-F3-04, en las dominadas el resultado se muestra como lastre y, con dos mancuernas, la carga se pide y se muestra por mancuerna (TST-F3-029 a 033). 0.6.0 (2026-12-09) D130: el cierre de postura se llama "Refuerzo de postura" y la vuelta a la calma, "Estiramientos"; solo cambia el nombre. 0.5.0 (2026-12-08) D119: REQ-F3-02, el chequeo de postura pasa a 3 ítems; los chequeos con pelvis se calculan sin ella (TST-F3-004 reescrito, TST-F3-028). 0.4.1 (2026-12-08) D113: el aviso de la prueba de flexiones nombra hombro, codo o muñeca (codo y muñeca son dos zonas). 0.4.0 (2026-12-07) D107 `[SUPUESTO]`: las consignas del test de movilidad nombran la compensación a evitar, nota de cómo medir y nota del chequeo de postura (TST-F3-027); los cortes no cambian. 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -111,6 +111,8 @@ Y al abrir la app el puntaje guardado de 58 pasa a 66 una sola vez, sin festejo 
 
 EL SISTEMA DEBE tomar la prueba de flexiones (cantidad, 0 a 100) y la de plancha con un cronómetro en pantalla y un botón grande de "paré" (0 a 600 s). La plancha DEBE cortarse y guardar el tiempo hasta ahí si la persona marca dolor lumbar. SI la persona tiene declarada hombro, codo o muñeca (D113), ENTONCES EL SISTEMA DEBE avisar que la prueba de flexiones carga esa zona y ofrecer saltearla; sin flexiones, la medida usa solo la plancha.
 
+En las pruebas de flexiones y de plancha, la explicación de cómo se hace el ejercicio DEBE arrancar cerrada (REQ-F1-10, D134) y el texto de cuándo parar DEBE quedar a la vista sin abrir nada.
+
 #### TST-F3-006 · feliz
 Dado una persona sin zonas declaradas
 Cuando hace 20 flexiones y sostiene la plancha 90 s
@@ -132,6 +134,12 @@ Y si la saltea, la medida usa solo la plancha
 Dado una persona que escribe 150 flexiones o una plancha de 700 s
 Cuando confirma
 Entonces el sistema rechaza el valor y muestra el rango válido
+
+#### TST-F3-040 · negativo
+Dado una persona que llega a la prueba de plancha o a la de flexiones
+Cuando la pantalla se abre
+Entonces "Cómo se hace" está cerrado
+Y el texto de "Cuándo parar" de ese ejercicio se lee sin abrir nada
 
 ### REQ-F3-04 · Marcas de fuerza opcionales · Should
 
@@ -192,6 +200,14 @@ Cuando ve la pantalla de marcas guardadas
 Entonces cada ejercicio figura en su renglón con su 1RM estimado y la unidad
 Y ve la confirmación de que las marcas quedaron guardadas
 
+En la carga de marcas, la explicación de cada ejercicio DEBE arrancar cerrada (REQ-F1-10, D134) y el texto de cuándo parar DEBE quedar a la vista sin abrir nada.
+
+#### TST-F3-041 · negativo
+Dado una persona que abre las marcas de fuerza
+Cuando la pantalla se abre
+Entonces "Cómo se hace" de cada ejercicio está cerrado y se puede abrir con un toque
+Y el texto de "Cuándo parar" de cada ejercicio se lee sin abrir nada
+
 ### REQ-F3-05 · Ningún test es obligatorio · Must
 
 EL SISTEMA DEBE permitir saltear cualquier prueba o el test entero y empezar a entrenar igual. Las recomendaciones de F4 que dependen de un test faltante usan valores neutros `[SUPUESTO: movilidad general sin zona prioritaria, sin refuerzo de postura extra]` y lo dicen.
@@ -209,13 +225,13 @@ Y no inventa una zona débil
 
 ### REQ-F3-06 · Re-test e historial · Must
 
-EL SISTEMA DEBE guardar cada test con su fecha sin pisar los anteriores, mostrar la comparación con el anterior y sugerir el re-test a las 4 semanas del último (PAR-39), sin obligarlo y sin repetir la sugerencia más de una vez por semana.
+EL SISTEMA DEBE guardar cada test con su fecha sin pisar los anteriores y sugerir el re-test a las 4 semanas del último (PAR-39), sin obligarlo y sin repetir la sugerencia más de una vez por semana. La comparación con los tests anteriores se ve en Evolución (REQ-F10-02), no en la pantalla de resultado (D134).
 
 #### TST-F3-015 · feliz
 Dado un test de movilidad hace 28 días
 Cuando la persona abre la app
 Entonces ve la sugerencia de re-test
-Y al hacerlo ve la diferencia por zona contra el anterior
+Y puede rehacerlo en el momento o dejarlo para después
 
 #### TST-F3-016 · negativo
 Dado un test de movilidad hace 20 días
@@ -257,7 +273,7 @@ Entonces el calentamiento sigue siendo de cadera y tobillos
 
 ### REQ-F3-09 · Resultado del test en una pantalla · Must
 
-CUANDO la persona termina un test, EL SISTEMA DEBE mostrar en una pantalla: el puntaje global de movilidad de 0 a 100 (el de PAR-26), el puntaje de cada zona de 0 a 100 (zona de 0 a 4 × 25, con el lado peor), el de postura y el de resistencia, cada uno con su rango y su color según PAR-21, la fecha, la asimetría por zona (si los lados difieren en 2 o más), cuántos días faltan para el re-test sugerido (PAR-39), la opción de rehacerlo ahora y el puntaje del test anterior al lado. Los colores DEBEN cumplir contraste AA y el rango DEBE estar también en texto, no solo en color. `[SUPUESTO: se escala de a 25 por zona en vez de cambiar las pruebas a 0–100, porque las pruebas de autoevaluación con imagen guía no dan una precisión mayor; el global se mueve de a 5 puntos]`
+CUANDO la persona termina un test, EL SISTEMA DEBE mostrar en una pantalla: el puntaje global de movilidad de 0 a 100 (el de PAR-26), el puntaje de cada zona de 0 a 100 (zona de 0 a 4 × 25, con el lado peor), el de postura y el de resistencia, cada uno con su rango y su color según PAR-21, la fecha, la asimetría por zona (si los lados difieren en 2 o más), cuántos días faltan para el re-test sugerido (PAR-39) y la opción de rehacerlo ahora. La pantalla NO DEBE mostrar el puntaje del test anterior ("antes 75", "primer test") al lado de ninguna medida (D134, Mauro: "esos textos que dicen 'antes x' … no tiene que ir"). Los colores DEBEN cumplir contraste AA y el rango DEBE estar también en texto, no solo en color. `[SUPUESTO: se escala de a 25 por zona en vez de cambiar las pruebas a 0–100, porque las pruebas de autoevaluación con imagen guía no dan una precisión mayor; el global se mueve de a 5 puntos]`
 
 Ejemplo: zonas 2, 3, 1, 2, 3 → hombros 50, columna torácica 75, cadera 25, isquiotibiales 50, tobillos 75, global 55.
 
@@ -277,12 +293,12 @@ Dado hombros con 4 de un lado y 2 del otro
 Cuando la persona ve el resultado
 Entonces hombros figura con 50 y la marca de asimetría
 
-En esa pantalla, cada test (movilidad, postura y resistencia) DEBE ir en su propia tarjeta, con una sola acción para hacerlo o rehacerlo y la fecha escrita para la persona ("8 dic 2026"). Qué puntajes cubre cada rango (PAR-21) DEBE figurar una sola vez en la pantalla y no en cada renglón. MIENTRAS falten días para el re-test sugerido, la pantalla dice cuántos faltan sin sumar otro botón; la acción "Rehacer ahora" acompaña solo a la sugerencia de re-test (REQ-F3-06). En un teléfono de 360 px de ancho ningún puntaje, rango ni puntaje anterior DEBE quedar cortado ni obligar a deslizar hacia el costado (REQ-F1-10). `[SUPUESTO: pedido de Mauro (2026-12-10) con captura, sin detalle; la forma la eligió el hilo y la confirma Mauro.]`
+En esa pantalla, cada test (movilidad, postura y resistencia) DEBE ir en su propia tarjeta, con una sola acción para hacerlo o rehacerlo y la fecha escrita para la persona ("8 dic 2026"). Qué puntajes cubre cada rango (PAR-21) DEBE figurar una sola vez en la pantalla y no en cada renglón. MIENTRAS falten días para el re-test sugerido, la pantalla dice cuántos faltan sin sumar otro botón; la acción "Rehacer ahora" acompaña solo a la sugerencia de re-test (REQ-F3-06). En un teléfono de 360 px de ancho ningún puntaje ni rango DEBE quedar cortado ni obligar a deslizar hacia el costado (REQ-F1-10). `[SUPUESTO: pedido de Mauro (2026-12-10) con captura, sin detalle; la forma la eligió el hilo y la confirma Mauro.]`
 
 #### TST-F3-034 · feliz
 Dado tests de movilidad, postura y resistencia hechos el 8 de diciembre de 2026
 Cuando la persona ve el resultado
-Entonces cada test está en su tarjeta con su puntaje, su rango en texto, el puntaje anterior y la fecha "8 dic 2026"
+Entonces cada test está en su tarjeta con su puntaje, su rango en texto y la fecha "8 dic 2026"
 Y cada tarjeta tiene una sola acción para rehacer ese test
 Y el texto de cada rango tiene un contraste de 4,5 a 1 o más sobre su fondo, en tema claro y en oscuro
 
@@ -291,6 +307,24 @@ Dado un resultado al que le faltan 27 días para el re-test sugerido
 Cuando la persona lo ve
 Entonces lee "Próximo test sugerido en 27 días" sin un botón "Rehacer ahora"
 Y los puntajes que cubre cada rango figuran una sola vez, en "Qué significa cada rango"
+
+#### TST-F3-037 · negativo
+Dado dos tests de movilidad, el anterior con 25 y el último con 55
+Cuando la persona ve el resultado
+Entonces ve 55 y no ve "antes 25" ni "primer test" en ninguna medida
+
+CUANDO hay marcas de fuerza guardadas, la tarjeta de Fuerza de esa pantalla DEBE mostrar un resumen de la última carga: su fecha y el 1RM estimado de cada ejercicio cargado esa vez, con la misma forma que al guardarlas (en las dominadas, el lastre con el total al lado; con dos mancuernas, por mancuerna: D132) y en la unidad del perfil. Sin marcas guardadas, la tarjeta invita a cargarlas y no muestra ninguna lista. `[SUPUESTO: el resumen no muestra el puntaje ni el rango de Fuerza, porque ese puntaje también usa las series de las sesiones (D133) y se ve en el personaje y en Evolución; lo confirma Mauro.]`
+
+#### TST-F3-038 · feliz
+Dado marcas de fuerza guardadas el 8 de diciembre de 2026 con press de banca y dominadas
+Cuando la persona ve el resultado de sus tests
+Entonces la tarjeta de Fuerza muestra "8 dic 2026" y una fila por ejercicio con su 1RM estimado y la unidad
+Y el botón dice "Actualizar marcas de fuerza"
+
+#### TST-F3-039 · negativo
+Dado una persona sin marcas de fuerza guardadas
+Cuando ve el resultado de sus tests
+Entonces la tarjeta de Fuerza no muestra ninguna fila y ofrece "Cargar marcas de fuerza"
 
 ## Decisiones para Mauro
 

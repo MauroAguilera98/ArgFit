@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · REQ-F4-08 · TST-F3-013 · TST-F1-020 · TST-F1-021 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · TASK-D1-01 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F1-20 · TST-F1-072 · TASK-F1-11
+// REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · REQ-F4-08 · TST-F3-013 · TST-F1-020 · TST-F1-021 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · TASK-D1-01 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F1-20 · TST-F1-072 · TASK-F1-11 · TST-F3-038 · TASK-D4-58
 // Rutas de la evaluación y del perfil, aparte de `rutasPlan.tsx` para que se carguen al abrirlas (PAR-62, DES-D1-06): el plan es
 // la pantalla inicial y no tiene que arrastrar estas pantallas. [SUPUESTO] Este archivo no está en las filas de las TASK.
 import { useState } from "react";
@@ -162,6 +162,7 @@ export function EvaluacionRuta({
       ahoraEf={ahoraEf}
       descartadoEn={d.descartado === "" ? null : (d.descartado ?? null)}
       propuestas={propuestas}
+      unidades={perfil.unidades}
       alRehacer={(tipo) => irA(`/evaluacion/${tipo}`)}
       alDescartarRetest={() => descartarRetest(base.db, base.generacion, semanaDe(ahoraEf))}
       alAceptar={(p, s) =>

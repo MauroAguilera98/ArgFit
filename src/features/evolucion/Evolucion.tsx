@@ -1,4 +1,4 @@
-// REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01
+// REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01 · TASK-D4-58
 // REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07 · REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TASK-D4-48 · TASK-D4-53 · DES-D4-36
 // REQ-F10-07 · TST-F10-013 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-005 · TST-F10-007 · TASK-F10-01
@@ -31,6 +31,7 @@ import type {
 import type { HechosXp } from "../../domain/xp";
 import { Grafico } from "../../ui/Grafico";
 import { IconoChevronAbajo } from "../../ui/Iconos";
+import { Rango } from "../../ui/Rango";
 import { boton, campo, lista, pantalla } from "../estilos";
 import { ResumenEvolucion } from "./ResumenEvolucion";
 
@@ -314,7 +315,14 @@ function PanelAtributo({ atributo, puntajes, rango, ahoraEf, abierto, alternar }
   const nombre = NOMBRE_ATRIBUTO[atributo];
   const primero = s.puntos[0];
   const ultimo = s.puntos[s.puntos.length - 1];
-  const estado = ultimo === undefined ? "sin medidas" : `${ultimo.valor} · rango ${s.rango}`;
+  const estado =
+    ultimo === undefined ? (
+      "sin medidas"
+    ) : (
+      <>
+        {ultimo.valor} · {s.rango === null ? "sin rango" : <Rango rango={s.rango} enFrase />}
+      </>
+    );
   return (
     <div className="panel-plegable panel-atributo">
       <h3>

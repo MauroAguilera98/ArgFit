@@ -1,4 +1,4 @@
-// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · TST-F3-036 · TASK-D4-57
+// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TST-F3-040 · TASK-F3-08
 // REQ-F5-22 · TST-F5-083 · TASK-F5-20
 // Marcas de fuerza opcionales (DES-F3-02): carga y repeticiones (1 a 10) de una serie reciente de cada ejercicio base y el
 // peso corporal. Se guarda el 1RM estimado (PAR-24). Nunca se pide ni propone un máximo de 1 repetición al fallo.
@@ -6,7 +6,7 @@
 // D132 (DES-F3-02): el resultado de la dominada se muestra como lastre, con el total al lado; un ejercicio base con dos
 // mancuernas pide y muestra la carga por mancuerna. Lo guardado no cambia.
 import { useState } from "react";
-import { BIBLIOTECA, dosMancuernas, nombreDe } from "../../catalogo/biblioteca";
+import { nombreDe } from "../../catalogo/biblioteca";
 import {
   type MarcaCargada,
   type MarcaPedible,
@@ -22,7 +22,10 @@ import { cargaEscrita, centesimasALb, etiquetaUnidad, parsearCentesimas } from "
 import { RANGOS } from "../../domain/validacion";
 import { boton, campo, lista, pantalla } from "../estilos";
 import { Referencia } from "../sesion/Referencia";
-import { ResumenMarcas } from "./ResumenMarcas";
+import { CON_PESO_CORPORAL, filasDeMarcas, porMancuerna, ResumenMarcas } from "./ResumenMarcas";
+
+// Las funciones puras de las marcas viven en ResumenMarcas (las usa también el resultado); se reexportan con el mismo nombre.
+export { CON_PESO_CORPORAL, porMancuerna, resultadoMarca, rmEnUnidad, unRMTexto } from "./ResumenMarcas";
 
 type Props = {
   /** Lo que se pide, ya filtrado por zonas y equipo (`marcasPedibles`). */
@@ -32,14 +35,6 @@ type Props = {
   alPosponer: () => void;
 };
 
-/** 1RM para mostrar con un decimal, hacia abajo ("101,3"). */
-export const unRMTexto = (centesimas: number): string => kgTexto(Math.floor(centesimas / 10) * 10);
-/** 1RM en la unidad del perfil, con un decimal hacia abajo ("101,3 kg" o "223,3 lb"). */
-export const rmEnUnidad = (centesimasKg: number, unidades: Unidad): string =>
-  unidades === "kg"
-    ? `${unRMTexto(centesimasKg)} kg`
-    : `${kgTexto(Math.floor(centesimasALb(centesimasKg) / 10) * 10)} lb`;
-
 /** El rango del peso corporal en la unidad del perfil (RANGOS está en kg). */
 export const mensajePeso = (unidades: Unidad): string => {
   const en = (kg: number) => (unidades === "kg" ? String(kg) : kgTexto(Math.round(centesimasALb(kg * 100) / 10) * 10));
@@ -48,37 +43,10 @@ export const mensajePeso = (unidades: Unidad): string => {
 export const MENSAJE_CARGA = "Escribí la carga con números (por ejemplo 80 u 82,5).";
 export const AYUDA_REPS = `Si hacés más de ${REPS_MARCA_MAX} repeticiones, sumá peso (en las dominadas, lastre) hasta quedar entre ${REPS_MARCA_MIN} y ${REPS_MARCA_MAX}.`;
 export const MENSAJE_LASTRE = "Escribí el lastre con números, o dejalo vacío si hacés las dominadas sin lastre.";
-/** Ejercicios cuya carga es peso corporal + lastre (PAR-25). */
-export const CON_PESO_CORPORAL: readonly string[] = ["dominada"];
 export const MENSAJE_SIN_MARCAS = "Cargá al menos una marca: son opcionales, pero hace falta una para guardar.";
 /** [SUPUESTO] textos de D132. */
 export const AYUDA_LASTRE = "Solo el peso que te colgás. Tu peso corporal lo suma la app.";
 export const AYUDA_POR_MANCUERNA = "Anotá el peso de una sola mancuerna, no la suma de las dos.";
-
-/** Un ejercicio que se hace con dos mancuernas: su carga se pide y se muestra por mancuerna (`dosMancuernas`, D133). */
-export const porMancuerna = (ejercicioId: string): boolean => {
-  const ficha = BIBLIOTECA.find((e) => e.id === ejercicioId);
-  return ficha !== undefined && dosMancuernas(ficha);
-};
-
-/**
- * El texto del resultado de una marca. Dominadas: el lastre (1RM − peso corporal, nunca menos de 0) con el total al lado;
- * dos mancuernas: por mancuerna; el resto, el 1RM. `rm` en centésimas de kg; `pesoCorporalKg` el que se guardó.
- */
-export function resultadoMarca(m: {
-  clave: string;
-  ejercicioId: string;
-  rm: number;
-  pesoCorporalKg: number;
-  unidades: Unidad;
-}): string {
-  const total = rmEnUnidad(m.rm, m.unidades);
-  if (CON_PESO_CORPORAL.includes(m.clave)) {
-    const lastre = Math.max(0, m.rm - Math.round(m.pesoCorporalKg * 100));
-    return `1RM estimado con ${rmEnUnidad(lastre, m.unidades)} de lastre (${total} contando tu peso corporal)`;
-  }
-  return porMancuerna(m.ejercicioId) ? `1RM estimado ${total} por mancuerna` : `1RM estimado ${total}`;
-}
 
 export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Props) {
   const [cargas, setCargas] = useState<Record<string, string>>({});
@@ -134,22 +102,11 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
   }
 
   if (hecho !== null) {
-    // D132: en las dominadas el número grande es el lastre y con dos mancuernas es por mancuerna; la leyenda lo dice entero.
-    const filas = Object.entries(hecho.rm).map(([clave, rm]) => {
-      const ejercicioId = pedibles.find((p) => p.clave === clave)?.ejercicioId ?? "";
-      const conLastre = CON_PESO_CORPORAL.includes(clave);
-      const aMostrar = conLastre ? Math.max(0, rm - Math.round(hecho.pesoCorporalKg * 100)) : rm;
-      const [valor = "", unidad = ""] = rmEnUnidad(aMostrar, unidades).split(" ");
-      return {
-        clave,
-        nombre: nombreDe(ejercicioId) ?? clave,
-        valor,
-        unidad,
-        leyenda:
-          conLastre || porMancuerna(ejercicioId)
-            ? resultadoMarca({ clave, ejercicioId, rm, pesoCorporalKg: hecho.pesoCorporalKg, unidades })
-            : "1RM estimado",
-      };
+    const filas = filasDeMarcas({
+      rm: hecho.rm,
+      ejercicioDe: (clave) => pedibles.find((p) => p.clave === clave)?.ejercicioId,
+      pesoCorporalKg: hecho.pesoCorporalKg,
+      unidades,
     });
     return (
       <main style={pantalla}>
@@ -187,7 +144,7 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
           return (
             <li key={p.clave} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
               <strong>{nombre}</strong>
-              <Referencia id={p.ejercicioId} nombre={nombre} abierta />
+              <Referencia id={p.ejercicioId} nombre={nombre} pararALaVista />
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <div style={{ maxWidth: 200 }}>
                   <label>

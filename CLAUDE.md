@@ -65,6 +65,11 @@ TypeScript estricto · React + Vite · `vite-plugin-pwa` (instalable y offline) 
 - Markdown ejecutivo: tablas y listas, sin relleno. En el chat va solo qué cambió, nunca un doc entero.
 - Cada respuesta que cierra una tarea, una fase o un pedido termina con `**Para lo siguiente:** <Fable | Opus | Sonnet> · <esfuerzo> · <directo, o qué agentes y cuántos> · <qué sigue>`. Criterio en `claude/agentes.md` §1.2.
 
+## Reglas de diseño (pantallas)
+- Todo plegable arranca cerrado (REQ-F1-10, D134; lo controla `src/app/desplegables.test.ts`). Un aviso de seguridad que está a la vista no pasa a quedar dentro de un plegable cerrado.
+- Cada letra de rango tiene su color fijo en toda la app: se muestra con `src/ui/Rango.tsx` (tokens `--rango-*` de `src/ui/tema.css`), nunca con un color suelto (DES-D4-41).
+- Filas de botones, accesos y menús: `specs/diseno/D4-diseno-visual.md` (DES-D4-33, DES-D4-34 y DES-D4-18).
+
 ## Git
 - Una rama y un PR por lote (`lote/<n>-<tema>`); `main` solo recibe merges con la CI en verde. Mauro mergea. Sin force-push. Mensajes en español: `TASK-…: <qué>`.
 - No se commitean `claude/borradores/`, `.env*` ni lo personal: `CLAUDE.local.md`, `.claude/settings.local.json` y `.claude/worktrees/`.

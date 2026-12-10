@@ -1,4 +1,5 @@
 // REQ-F10-03 · TST-F10-005 · TASK-F10-11 · DES-F10-01
+// REQ-F10-13 · TST-F10-028 · TASK-D4-58
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · TASK-D4-51 · REQ-F8-10 · TST-F8-024 · TASK-D4-53 · DES-D4-36
 // REQ-F10-11 · TST-F10-024 · TASK-F10-05
 // REQ-F10-08 · REQ-F10-10 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09
@@ -11,9 +12,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
+import { rangoDe } from "../../domain/atributos";
 import { estadoSemana, type HechosSemana } from "../../domain/semana";
 import { sumarDias } from "../../domain/tiempo";
-import type { Pausa, Plan, Serie, Sesion, VersionRutina } from "../../domain/tipos";
+import type { Pausa, Plan, PuntajeMedido, Serie, Sesion, VersionRutina } from "../../domain/tipos";
 import { Semana } from "../misiones/Semana";
 import { Evolucion } from "./Evolucion";
 import { type DatosResumen, ResumenEvolucion } from "./ResumenEvolucion";
@@ -501,5 +503,37 @@ describe("texto de la carga por ejercicio en Evolución (REQ-F10-03, DES-F10-01)
     for (const v of valores) expect(v).toMatch(/^\d{1,3}(,\d{1,2})?$/);
     expect(valores.some((v) => v.includes(","))).toBe(true);
     expect(seccion.textContent).not.toMatch(/centésimas/i);
+  });
+});
+
+describe("encabezado de un atributo en Evolución (REQ-F10-13, TASK-D4-58)", () => {
+  it("TST-F10-028 el encabezado con su último puntaje muestra el rango con la insignia de color del tema", () => {
+    const puntaje = (dia: string, p: number): PuntajeMedido => ({
+      id: `movilidad:${dia}`,
+      atributo: "movilidad",
+      diaLogico: dia,
+      fecha: 1,
+      puntaje: p,
+      datos: {},
+    });
+    render(
+      <Router hook={memoryLocation({ path: "/evolucion" }).hook}>
+        <Evolucion
+          datos={{
+            puntajes: [puntaje("2026-11-02", 55), puntaje("2026-12-01", 61)],
+            tests: [],
+            series: [],
+            hechos: { sesiones: [], series: [], misiones: [], planes: [], pausas: [], maxAhora: 0 },
+            propios: [],
+            unidad: "kg",
+            ahora: HOY,
+          }}
+        />
+      </Router>,
+    );
+    const letra = rangoDe(61, "movilidad");
+    const encabezado = screen.getByRole("button", { name: /^Movilidad/ });
+    expect(encabezado).toHaveAccessibleName(`Movilidad · 61 · rango ${letra}`);
+    expect(encabezado.querySelector(`.rango.rango-${letra.toLowerCase()}`)).not.toBeNull();
   });
 });

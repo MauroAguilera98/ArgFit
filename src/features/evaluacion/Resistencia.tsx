@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
+// REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-040 · TASK-F3-08
 // Prueba de resistencia (DES-F3-02): flexiones con aviso de zona (hombro, codo o muñeca, D113) y plancha con cronómetro en
 // pantalla, botón "Paré" en la mitad inferior y corte por dolor lumbar. El cronómetro usa `performance.now()` (no el reloj
 // de pared): el inicio queda guardado, así el tiempo corrido cuenta aunque la app pase a segundo plano.
@@ -142,7 +142,7 @@ export function Resistencia({
       <main style={pantalla}>
         <h1>Flexiones</h1>
         <p>Hacé todas las flexiones seguidas que puedas con buena técnica y cargá la cantidad. Si duele, pará.</p>
-        <Referencia id="EJ-029" nombre="Flexiones de brazos" abierta />
+        <Referencia id="EJ-029" nombre="Flexiones de brazos" pararALaVista />
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <button
             type="button"
@@ -189,7 +189,7 @@ export function Resistencia({
     <main style={{ ...pantalla, paddingBottom: corriendo ? "52vh" : 16 }}>
       <h1>Plancha</h1>
       <p>Sostené la plancha frontal con buena técnica. Si duele la zona lumbar, cortá.</p>
-      <Referencia id="EJ-058" nombre="Plancha frontal" abierta />
+      <Referencia id="EJ-058" nombre="Plancha frontal" pararALaVista />
       <p role="timer" aria-live="off" style={{ fontSize: 48, fontWeight: 700, margin: "8px 0" }}>
         {segundos} s
       </p>
