@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-10. No se edita a mano.
 
-Totales: 203 REQ · 125 DES · 688 TST (640 con test en el código) · 207 TASK.
+Totales: 203 REQ · 125 DES · 688 TST (646 con test en el código) · 207 TASK.
 
 ## Por requisito
 
@@ -438,12 +438,12 @@ Totales: 203 REQ · 125 DES · 688 TST (640 con test en el código) · 207 TASK.
 | TST-F2-035 | REQ-F2-14 | feliz | TASK-D4-27, TASK-D4-59 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
 | TST-F2-036 | REQ-F2-14 | negativo | TASK-D4-27, TASK-D4-59 | src/catalogo/ilustracionesAparte.test.ts, src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
 | TST-F2-037 | REQ-F2-14 | negativo | TASK-D4-27, TASK-D4-59 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
-| TST-F2-052 | REQ-F2-18 | feliz | TASK-D4-59 | — |
-| TST-F2-053 | REQ-F2-18 | negativo | TASK-D4-59 | — |
-| TST-F2-054 | REQ-F2-18 | negativo | TASK-D4-59 | — |
-| TST-F2-055 | REQ-F2-18 | borde | TASK-D4-59 | — |
-| TST-F2-056 | REQ-F2-18 | negativo | TASK-D4-59 | — |
-| TST-F2-057 | REQ-F2-18 | feliz | TASK-D4-59 | — |
+| TST-F2-052 | REQ-F2-18 | feliz | TASK-D4-59 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
+| TST-F2-053 | REQ-F2-18 | negativo | TASK-D4-59 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
+| TST-F2-054 | REQ-F2-18 | negativo | TASK-D4-59 | src/features/biblioteca/descargaIlustraciones.test.tsx |
+| TST-F2-055 | REQ-F2-18 | borde | TASK-D4-59 | src/catalogo/ilustracionesAbiertas.test.ts, src/catalogo/ilustracionesAparte.test.ts, src/features/biblioteca/descargaIlustraciones.test.tsx, src/features/datos/AcercaDe.test.tsx |
+| TST-F2-056 | REQ-F2-18 | negativo | TASK-D4-59 | src/features/biblioteca/descargaIlustraciones.test.tsx, src/features/datos/AcercaDe.test.tsx |
+| TST-F2-057 | REQ-F2-18 | feliz | TASK-D4-59 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
 | TST-F2-038 | REQ-F2-15 | feliz | TASK-F2-08, TASK-F2-15 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-039 | REQ-F2-15 | negativo | TASK-F2-08, TASK-F2-15 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-042 | REQ-F2-16 | feliz | TASK-F2-12 | src/features/biblioteca/biblioteca.test.tsx |

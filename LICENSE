@@ -9,12 +9,12 @@ vender, total o parcialmente, sin autorización previa y por escrito del titular
 
 Material de terceros (conserva su propia licencia y crédito; esta reserva no lo alcanza):
 
-- Ilustraciones de ejercicios de fuente abierta, en `src/catalogo/abiertas/` y `public/ilustraciones/`:
+- Ilustraciones de ejercicios de fuente abierta, en `src/catalogo/abiertas/`:
   obras adaptadas del set de Everkinetic (https://github.com/everkinetic/data) y de Bryl Lim, Workout
   Guide (https://github.com/bryllim/workout-guide), con licencia Creative Commons
   Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0):
   https://creativecommons.org/licenses/by-sa/4.0/
-  Detalle de autores y cambios en `public/ilustraciones/LICENCIA.md`.
+  Detalle de autores y cambios en `src/catalogo/abiertas/LICENCIA.md`.
 - Tipografías Barlow y Barlow Condensed, en `src/ui/fuentes/`: SIL Open Font License 1.1,
   texto completo en `src/ui/fuentes/OFL.txt`.
 - Dependencias de npm: cada una con su propia licencia, según figura en su paquete.
