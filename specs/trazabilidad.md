@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-10. No se edita a mano.
 
-Totales: 203 REQ · 127 DES · 693 TST (650 con test en el código) · 215 TASK.
+Totales: 203 REQ · 127 DES · 693 TST (651 con test en el código) · 215 TASK.
 
 ## Por requisito
 
@@ -413,7 +413,7 @@ Totales: 203 REQ · 127 DES · 693 TST (650 con test en el código) · 215 TASK.
 | TST-F2-048 | REQ-F2-04 | feliz | TASK-F2-15 | src/features/biblioteca/biblioteca.test.tsx, src/features/biblioteca/partesDelCuerpo.test.ts |
 | TST-F2-049 | REQ-F2-04 | negativo | TASK-F2-15 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-060 | REQ-F2-04 | feliz | TASK-F2-17 | src/features/biblioteca/biblioteca.test.tsx, e2e/biblioteca-busqueda.spec.ts |
-| TST-F2-061 | REQ-F2-04 | negativo | TASK-F2-17, TASK-F4-32 | src/features/biblioteca/biblioteca.test.tsx, src/features/plan/panelEjercicios.test.tsx |
+| TST-F2-061 | REQ-F2-04 | negativo | TASK-F2-17, TASK-F4-32 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-010 | REQ-F2-05 | feliz | TASK-F2-02, TASK-F2-13 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-011 | REQ-F2-05 | negativo | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-012 | REQ-F2-06 | feliz | TASK-D4-52, TASK-F2-03, TASK-F2-04 | src/data/ajustes.test.ts, src/features/biblioteca/ejercicioPropio.test.tsx |
@@ -580,7 +580,7 @@ Totales: 203 REQ · 127 DES · 693 TST (650 con test en el código) · 215 TASK.
 | TST-F4-060 | REQ-F4-22 | feliz | TASK-F4-10, TASK-F4-32 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-061 | REQ-F4-22 | negativo | TASK-F4-09, TASK-F4-10, TASK-F4-11, TASK-F4-31 | src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx |
 | TST-F4-141 | REQ-F4-22 | feliz | TASK-F4-31 | src/features/plan/creador.test.tsx, e2e/biblioteca-busqueda.spec.ts |
-| TST-F4-142 | REQ-F4-22 | feliz | TASK-F4-32 | — |
+| TST-F4-142 | REQ-F4-22 | feliz | TASK-F4-32 | src/features/plan/panelEjercicios.test.tsx |
 | TST-F4-066 | REQ-F4-22 | feliz | TASK-F4-11 | src/domain/gruposMusculares.test.ts, src/features/plan/creador.test.tsx |
 | TST-F4-067 | REQ-F4-22 | negativo | TASK-F4-11 | src/features/plan/creador.test.tsx |
 | TST-F4-062 | REQ-F4-23 | feliz | TASK-F4-10 | src/data/rutinas.test.ts, src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
