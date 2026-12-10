@@ -8,7 +8,7 @@ import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode, useEffect, useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { BIBLIOTECA, nombreDe } from "../catalogo/biblioteca";
 import { CONDICIONES } from "../catalogo/condiciones";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
@@ -637,6 +637,23 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  // La pantalla escucha la vuelta a la pestaña desde un efecto, y React conecta los efectos un instante después de dibujar:
+  // con el título ya a la vista puede no estar escuchando todavía. Con la máquina cargada el aviso llegaba antes, se perdía
+  // y la sesión no se cerraba (así fallaba TST-F5-008 de a ratos en la CI). Por eso se espera a que haya quien escuche.
+  let altas: MockInstance;
+  let bajas: MockInstance;
+  beforeEach(() => {
+    altas = vi.spyOn(document, "addEventListener");
+    bajas = vi.spyOn(document, "removeEventListener");
+  });
+  const deLaPestana = (llamadas: readonly (readonly unknown[])[]) =>
+    llamadas.filter(([tipo]) => tipo === "visibilitychange").length;
+  /** La persona vuelve a la pestaña, con la pantalla ya escuchando. */
+  async function volverALaPestana() {
+    await waitFor(() => expect(deLaPestana(altas.mock.calls) - deLaPestana(bajas.mock.calls)).toBe(1));
+    document.dispatchEvent(new Event("visibilitychange"));
+  }
+
   /** Una sesión en curso abierta en la pantalla; después el reloj salta 13 h sin series nuevas. */
   async function abiertaYOlvidada() {
     await conRutinaDeHoy();
@@ -659,7 +676,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
 
   it("TST-F5-008 al volver a la pestaña después de 13 h la sesión se cierra como incompleta y se avisa como al abrir la app", async () => {
     await abiertaYOlvidada();
-    document.dispatchEvent(new Event("visibilitychange"));
+    await volverALaPestana();
     expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
     expect((await db.sesiones.get("ses-vieja"))?.estado).toBe("incompleta");
     expect(screen.queryByRole("heading", { name: "Sesión de fuerza" })).toBeNull();
@@ -709,7 +726,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
     await screen.findByRole("heading", { name: "Sesión de fuerza" });
     const [primera] = await db.sesiones.toArray();
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 13 * HORA });
-    document.dispatchEvent(new Event("visibilitychange"));
+    await volverALaPestana();
     await screen.findByText(/pasó 12 horas sin actividad/);
     fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
     expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
@@ -750,7 +767,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
 
   it("TST-F5-008 al volver a la pestaña de la movilidad después de 13 h se cierra como incompleta y se avisa", async () => {
     const abierta = await movilidadOlvidada();
-    document.dispatchEvent(new Event("visibilitychange"));
+    await volverALaPestana();
     expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
     expect((await db.sesiones.get(abierta.id))?.estado).toBe("incompleta");
     // Nadie pidió otra movilidad: no se crea sola hasta tocar el botón.
@@ -804,7 +821,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
   it("TST-F5-007 la movilidad al volver a la pestaña a los 20 minutos sigue abierta", async () => {
     const abierta = await movilidadOlvidada();
     vi.useFakeTimers({ toFake: ["Date"], now: abierta.inicio + 20 * 60_000 });
-    document.dispatchEvent(new Event("visibilitychange"));
+    await volverALaPestana();
     await new Promise((ok) => setTimeout(ok, 50));
     expect(screen.queryByText(/pasó 12 horas sin actividad/)).toBeNull();
     expect((await db.sesiones.get(abierta.id))?.estado).toBe("en curso");
@@ -827,7 +844,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
     render(<SesionRuta base={base} estado={estado()} />);
     await screen.findByRole("heading", { name: "Sesión de fuerza" });
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 20 * 60_000 });
-    document.dispatchEvent(new Event("visibilitychange"));
+    await volverALaPestana();
     await new Promise((ok) => setTimeout(ok, 50));
     expect(screen.getByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
     expect((await db.sesiones.get("ses-viva"))?.estado).toBe("en curso");
