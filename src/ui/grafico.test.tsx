@@ -1,4 +1,4 @@
-// REQ-F10-05 · TST-F10-009 · TASK-F10-11 · DES-F10-02
+// REQ-F10-05 · TST-F10-009 · TASK-F10-11 · DES-F10-02 · TASK-D4-61
 // REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-04 · REQ-F10-05 · REQ-F10-06 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-007 · TST-F10-009 · TST-F10-010 · TST-F10-011 · TST-F10-012 · TASK-F10-01 · TASK-F10-02
 // @vitest-environment jsdom
@@ -77,7 +77,7 @@ describe("gráfico accesible (REQ-F10-05)", () => {
   it("TST-F10-009 con 2 o más datos el eje muestra el máximo, el mínimo y las fechas de los extremos", () => {
     const { container } = render(<Grafico {...props(puntos(3))} />);
     const textos = [...container.querySelectorAll("svg text")].map((t) => t.textContent);
-    expect(textos).toEqual(expect.arrayContaining(["60", "0", "2026-01-01", "2026-01-03"]));
+    expect(textos).toEqual(expect.arrayContaining(["60", "0", "1 ene", "3 ene"]));
   });
 
   it("TST-F10-009 se puede recorrer como tabla con fecha y puntaje de cada punto", () => {
@@ -94,6 +94,18 @@ describe("gráfico accesible (REQ-F10-05)", () => {
     expect(within(tabla).getByText("2026-01-01")).toBeInTheDocument();
   });
 
+  it("TST-F10-009 la tabla marca con texto el valor más alto y el eje usa fechas cortas", () => {
+    const { container } = render(<Grafico {...props(puntos(4))} />);
+    const eje = [...container.querySelectorAll("svg text")].map((t) => t.textContent);
+    expect(eje).not.toContain("2026-01-01");
+    fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
+    const filas = within(screen.getByRole("table")).getAllByRole("row").slice(1);
+    const conMarca = filas.filter((f) => f.textContent?.includes("más alto"));
+    expect(conMarca).toHaveLength(1);
+    expect(conMarca[0]).toHaveTextContent("2026-01-04");
+    expect(conMarca[0]).toHaveTextContent("43");
+  });
+
   it("TST-F10-009 las barras en pausa se distinguen con texto además del patrón", () => {
     const p: PuntoGrafico[] = [
       { fecha: "2026-11-02", valor: 120, etiqueta: "", marca: "cumplida" },
@@ -103,6 +115,16 @@ describe("gráfico accesible (REQ-F10-05)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
     expect(screen.getByText("pausa")).toBeInTheDocument();
     expect(screen.getByText("cumplida")).toBeInTheDocument();
+  });
+
+  it("TST-F10-009 el valor más alto se destaca una sola vez y la línea y las barras no usan currentColor para el dato (TASK-D4-61)", () => {
+    const { container, unmount } = render(<Grafico {...props(puntos(5))} />);
+    expect(container.querySelectorAll(".grafico-maximo")).toHaveLength(1);
+    expect(container.querySelector("polyline")).toHaveClass("grafico-trazo");
+    expect(container.querySelector("polyline")?.getAttribute("stroke")).not.toBe("currentColor");
+    unmount();
+    const barras = render(<Grafico {...props(puntos(4))} tipo="barras" />);
+    expect(barras.container.querySelectorAll("rect.grafico-maximo")).toHaveLength(1);
   });
 
   it("TST-F10-010 el SVG usa viewBox y ancho 100 % (no hay ancho fijo que desborde en 360 px)", () => {

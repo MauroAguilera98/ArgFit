@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F1-10 · TST-F3-040 · TST-F3-041 · TASK-F3-08 · DES-D4-41 · DES-F3-02
+// REQ-F3-03 · REQ-F1-10 · TST-F3-040 · TST-F3-041 · TASK-F3-08 · DES-D4-41 · DES-F3-02 · TASK-D4-64
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -53,6 +53,18 @@ describe("Referencia del ejercicio", () => {
     const nodos = screen.getAllByText(textos("EJ-058").cuandoParar);
     expect(nodos).toHaveLength(1);
     expect(details.contains(nodos[0] ?? null)).toBe(true);
+  });
+
+  it("TST-F3-041 con sinParar (marcas de fuerza), Cómo se hace arranca cerrado y no repite Cuándo parar", () => {
+    const { container } = render(<Referencia id="EJ-001" nombre="Sentadilla trasera con barra" sinParar />);
+    const details = plegable(container);
+    expect(details).not.toHaveAttribute("open");
+    expect(screen.queryByText(textos("EJ-001").cuandoParar)).toBeNull();
+    expect(screen.queryByText("Cuándo parar")).toBeNull();
+    // Lo demás de la ficha sigue: los pasos, dentro del plegable.
+    const pasos = textos("EJ-001").pasos;
+    expect(pasos.length).toBeGreaterThan(0);
+    for (const paso of pasos) expect(details.contains(screen.getByText(paso))).toBe(true);
   });
 
   it("TST-F3-041 el plegable se abre con un toque en Cómo se hace y muestra los pasos", () => {

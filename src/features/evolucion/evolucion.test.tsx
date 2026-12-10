@@ -1,4 +1,4 @@
-// REQ-F10-03 · TST-F10-005 · TASK-F10-11 · DES-F10-01
+// REQ-F10-03 · TST-F10-005 · TASK-F10-11 · DES-F10-01 · TASK-D4-61 · TASK-D4-63
 // REQ-F10-13 · TST-F10-028 · TASK-D4-58
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · TASK-D4-51 · REQ-F8-10 · TST-F8-024 · TASK-D4-53 · DES-D4-36
 // REQ-F10-11 · TST-F10-024 · TASK-F10-05
@@ -122,6 +122,14 @@ describe("período y resumen (REQ-F10-07)", () => {
     expect(screen.getByRole("button", { name: "Semana" })).toHaveAttribute("aria-pressed", "false");
     const cifras = Array.from(document.querySelectorAll(".evolucion-cifras div"), (d) => d.textContent);
     expect(cifras).toEqual(["Sesiones de fuerza9", "Semanas cumplidas3 de 4"]);
+  });
+
+  it("TST-F10-013 el selector de arriba dice que cambia el resumen y la constancia, y las cifras van en la tarjeta de la constancia (TASK-D4-61)", () => {
+    const { container } = ver(base(nueveSesiones()));
+    expect(screen.getByText("Resumen y constancia")).toBeVisible();
+    const tarjeta = container.querySelector(".evolucion-tarjeta") as Element;
+    expect(tarjeta).toContainElement(container.querySelector(".constancia"));
+    expect(tarjeta).toContainElement(container.querySelector(".evolucion-cifras"));
   });
 
   it("TST-F10-013 el período elegido se recuerda en la pestaña al volver a abrir la pantalla", () => {
@@ -468,7 +476,7 @@ describe("texto de la carga por ejercicio en Evolución (REQ-F10-03, DES-F10-01)
     expect(resumen.tagName).toBe("P");
     expect(resumen.textContent).not.toContain("Press banca");
     expect(resumen.textContent).not.toMatch(/1rm|estimado/i);
-    expect(within(seccion).getByText(/Press banca con barra: 1RM estimado en kg/)).toBeInTheDocument();
+    expect(within(seccion).getByText(/Press banca con barra: Peso máximo estimado en kg/)).toBeInTheDocument();
   });
 
   it("TST-F10-005 la tabla de la carga muestra el 1RM en kg con coma y nunca en centésimas", () => {

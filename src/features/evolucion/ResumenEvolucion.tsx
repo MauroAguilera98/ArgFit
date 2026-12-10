@@ -1,4 +1,4 @@
-// REQ-F10-07 · TST-F10-013 · TASK-D4-51 · TASK-D4-53 · DES-D4-36
+// REQ-F10-07 · TST-F10-013 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · TASK-D4-61
 // REQ-F10-08 · REQ-F10-10 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09 · DES-F10-03
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · TASK-D4-48
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
@@ -85,55 +85,61 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
   const { resumen, grupos } = calculo;
   const nombrePeriodo = PERIODOS.find((x) => x.id === id)?.nombre ?? "";
   const maximo = Math.max(1, ...grupos.map((g) => g.series));
+  // La constancia y las cifras del período van en una misma tarjeta (TASK-D4-61).
+  const constanciaEl = sesiones.some((x) => x.estado === "completa") ? (
+    <ConstanciaAncha
+      key={id}
+      calcular={calcular}
+      total={{ dias: diasDelPeriodo, semanas: SEMANAS_DEL_PERIODO[id] }}
+      desdePeriodo={p.desde}
+      sesionesDelDia={(dia) => sesionesDelDia(sesiones, series, dia, versiones, unidad)}
+      propios={datos.propios}
+    />
+  ) : null;
 
   return (
     <section className="evolucion-resumen" aria-label="Resumen de tu entrenamiento">
       <fieldset className="evolucion-periodos">
-        <legend className="solo-lector">Período del resumen</legend>
+        <legend className="evolucion-selector-rotulo">Resumen y constancia</legend>
         {PERIODOS.map((x) => (
           <button key={x.id} type="button" aria-pressed={id === x.id} onClick={() => elegir(x.id)}>
             {x.nombre}
           </button>
         ))}
       </fieldset>
-      {sesiones.some((x) => x.estado === "completa") && (
-        <ConstanciaAncha
-          key={id}
-          calcular={calcular}
-          total={{ dias: diasDelPeriodo, semanas: SEMANAS_DEL_PERIODO[id] }}
-          desdePeriodo={p.desde}
-          sesionesDelDia={(dia) => sesionesDelDia(sesiones, series, dia, versiones, unidad)}
-          propios={datos.propios}
-        />
-      )}
-
       {sesiones.length === 0 ? (
-        <div>
-          <p>
-            <strong>Todavía no entrenaste.</strong> Cuando termines tu primera sesión, acá ves cómo venís.
-          </p>
-          {semana}
-        </div>
+        <>
+          {constanciaEl}
+          <div>
+            <p>
+              <strong>Todavía no entrenaste.</strong> Cuando termines tu primera sesión, acá ves cómo venís.
+            </p>
+            {semana}
+          </div>
+        </>
       ) : (
         <>
-          <div aria-live="polite">
-            {resumen.sesiones === 0 && <p>No hay sesiones en este período. Cuando entrenes, aparecen acá.</p>}
-            <dl className="datos-grandes evolucion-cifras">
-              {resumen.sesiones > 0 && (
-                <div>
-                  <dt>Sesiones de fuerza</dt>
-                  <dd>{resumen.sesiones}</dd>
-                </div>
-              )}
-              {resumen.semanas !== null && (
-                <div>
-                  <dt>Semanas cumplidas</dt>
-                  <dd>
-                    {resumen.semanas.cumplidas} <span className="datos-grandes-de">de {resumen.semanas.total}</span>
-                  </dd>
-                </div>
-              )}
-            </dl>
+          <div className="tarjeta evolucion-tarjeta">
+            {constanciaEl}
+            <div aria-live="polite">
+              {resumen.sesiones === 0 && <p>No hay sesiones en este período. Cuando entrenes, aparecen acá.</p>}
+              <dl className="datos-grandes evolucion-cifras">
+                {resumen.sesiones > 0 && (
+                  <div>
+                    <dt>Sesiones de fuerza</dt>
+                    <dd>{resumen.sesiones}</dd>
+                  </div>
+                )}
+                {resumen.semanas !== null && (
+                  <div>
+                    <dt>Semanas cumplidas</dt>
+                    <dd>
+                      {resumen.semanas.cumplidas} <span className="datos-grandes-de">de {resumen.semanas.total}</span>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
           </div>
 
           {semana}
@@ -184,7 +190,12 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
                   </table>
                 )}
                 <p>
-                  <button type="button" aria-pressed={tabla} onClick={() => setTabla((t) => !t)}>
+                  <button
+                    type="button"
+                    className="alternar-vista"
+                    aria-pressed={tabla}
+                    onClick={() => setTabla((t) => !t)}
+                  >
                     {tabla ? "Ver barras" : "Ver como tabla"}
                   </button>
                 </p>

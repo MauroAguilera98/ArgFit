@@ -1,4 +1,4 @@
-// REQ-F5-12 · REQ-F5-16 · REQ-F5-19 · TST-F5-025 · TST-F5-026 · TST-F5-040 · TST-F5-041 · TST-F5-065 · TASK-F5-02 · TASK-F5-16 · TASK-D4-19 · TASK-F5-14
+// REQ-F5-12 · REQ-F5-16 · REQ-F5-19 · TST-F5-025 · TST-F5-026 · TST-F5-040 · TST-F5-041 · TST-F5-065 · TASK-F5-02 · TASK-F5-16 · TASK-D4-19 · TASK-F5-14 · DES-D4-44 · TASK-D4-62
 // Temporizador de descanso (DES-F5-02): cuenta regresiva con el descanso del ejercicio, "pausar", "saltear" y "+15 s", y un aviso
 // opcional al terminar. Solo con la app abierta. No bloquea nada ni cambia la XP. Los segundos son enteros.
 import { useEffect, useRef, useState } from "react";
@@ -64,7 +64,8 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
       </p>
       {pausadoCon !== null && <p role="status">Descanso en pausa.</p>}
       {terminado && <p role="status">Terminó el descanso. Seguí cuando quieras.</p>}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      {/* DES-D4-44: los tres botones parejos (en una fila donde entran; si no, en una columna pareja). */}
+      <div className="descanso-botones">
         {!enCero &&
           (pausadoCon === null ? (
             <button
@@ -111,7 +112,8 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
           Saltear descanso
         </button>
       </div>
-      <label style={{ display: "inline-block", minHeight: 44, lineHeight: "44px" }}>
+      {/* La casilla con la tarjeta de opción de la app: 44 px o más de zona tocable y borde cuando está marcada. */}
+      <label className="opcion descanso-casilla" data-elegida={conAviso}>
         <input
           type="checkbox"
           checked={conAviso}
@@ -122,8 +124,10 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
             guardarAvisoDescanso(si);
             setConAviso(si);
           }}
-        />{" "}
-        Avisarme al terminar {puedeVibrar() ? "(vibración)" : "(sonido, este dispositivo no vibra desde la app)"}
+        />
+        <span className="opcion-texto">
+          Avisarme al terminar {puedeVibrar() ? "(vibración)" : "(sonido, este dispositivo no vibra desde la app)"}
+        </span>
       </label>
     </Ventana>
   );

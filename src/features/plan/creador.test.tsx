@@ -1,4 +1,4 @@
-// REQ-F4-22 · TST-F4-061 · TST-F4-141 · TASK-F4-31 · TASK-D4-60
+// REQ-F4-22 · TST-F4-061 · TST-F4-141 · TASK-F4-31 · TASK-D4-60 · TASK-D4-61
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
@@ -367,6 +367,7 @@ describe("añadir ejercicios sin salir del creador (REQ-F4-22)", () => {
     expect(within(panel()).queryByRole("button", { name: `Añadir ${goblet}` })).toBeNull();
     const elegidos = within(panel()).getByText("Ya elegidos (1)").closest("details") as HTMLDetailsElement;
     expect(elegidos).toHaveClass("creador-elegidos");
+    expect(within(elegidos).getByText("Ya elegidos (1)")).toHaveClass("desplegable");
     expect(elegidos.open).toBe(false);
     alternarElegidos();
     expect(elegidos.open).toBe(true);
@@ -792,6 +793,16 @@ describe("Mis rutinas (REQ-F4-19)", () => {
     expect(screen.getByRole("link", { name: "Crear mi primera rutina" })).toHaveAttribute("href", "/plan/rutina");
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: /Empezar/ })).toBeNull();
+  });
+
+  it("TST-F4-055 sin rutinas el estado vacío va dentro de una tarjeta con sus dos botones en la fila común (TASK-D4-61)", () => {
+    ver([]);
+    const tarjeta = screen.getByRole("region", { name: "Sin rutinas" });
+    expect(tarjeta).toHaveClass("tarjeta");
+    const crear = screen.getByRole("link", { name: "Crear mi primera rutina" });
+    expect(tarjeta).toContainElement(crear);
+    expect(tarjeta).toContainElement(screen.getByRole("link", { name: "Importar rutina" }));
+    expect(crear.parentElement).toHaveClass("fila-botones");
   });
 
   it("TST-F1-078 'Crear rutina' e 'Importar rutina' van en la misma fila, con rutinas o sin ninguna", () => {

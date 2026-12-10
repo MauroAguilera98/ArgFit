@@ -1,4 +1,4 @@
-// REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01 · TASK-D4-58
+// REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01 · TASK-D4-58 · TASK-D4-61 · TASK-D4-63
 // REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07 · REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TASK-D4-48 · TASK-D4-53 · DES-D4-36
 // REQ-F10-07 · TST-F10-013 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-005 · TST-F10-007 · TASK-F10-01
@@ -32,7 +32,7 @@ import type { HechosXp } from "../../domain/xp";
 import { Grafico } from "../../ui/Grafico";
 import { IconoChevronAbajo } from "../../ui/Iconos";
 import { Rango } from "../../ui/Rango";
-import { boton, campo, lista, pantalla } from "../estilos";
+import { boton, campoSelect, lista, pantalla } from "../estilos";
 import { ResumenEvolucion } from "./ResumenEvolucion";
 
 export type DatosEvolucion = {
@@ -122,10 +122,11 @@ export function Evolucion({ datos, semana = null }: Props) {
           </button>
         ))}
       </nav>
-      <p>
+      {/* TASK-D4-61: el rótulo dice qué cambia (los gráficos); el período de arriba es el del resumen y la constancia. */}
+      <div className="evolucion-selector">
         <label>
-          Período{" "}
-          <select style={campo} value={rango} onChange={(e) => setRango(e.target.value as RangoFechas)}>
+          <span className="evolucion-selector-rotulo">Período de los gráficos</span>
+          <select style={campoSelect} value={rango} onChange={(e) => setRango(e.target.value as RangoFechas)}>
             {RANGOS_FECHAS.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.nombre}
@@ -133,7 +134,7 @@ export function Evolucion({ datos, semana = null }: Props) {
             ))}
           </select>
         </label>
-      </p>
+      </div>
 
       {vista === "atributos" &&
         ATRIBUTOS_ORDEN.map((a) => (
@@ -227,16 +228,16 @@ export function Evolucion({ datos, semana = null }: Props) {
             const nombre = nombreDe(elegido, datos.propios) ?? "Un ejercicio tuyo";
             const medida =
               s.tipo === "1rm"
-                ? `1RM estimado en ${s.unidad}`
+                ? `Peso máximo estimado en ${s.unidad}`
                 : s.tipo === "reps"
                   ? "Repeticiones máximas"
                   : "Mejor tiempo en segundos";
             return (
               <section aria-label="Carga por ejercicio">
-                <p>
+                <div className="evolucion-selector">
                   <label>
-                    Ejercicio{" "}
-                    <select style={campo} value={elegido} onChange={(e) => setEjercicio(e.target.value)}>
+                    <span className="evolucion-selector-rotulo">Ejercicio</span>
+                    <select style={campoSelect} value={elegido} onChange={(e) => setEjercicio(e.target.value)}>
                       {ejercicios.map((id) => (
                         <option key={id} value={id}>
                           {nombreDe(id, datos.propios) ?? "Un ejercicio tuyo"}
@@ -244,7 +245,7 @@ export function Evolucion({ datos, semana = null }: Props) {
                       ))}
                     </select>
                   </label>
-                </p>
+                </div>
                 {s.puntos.length === 0 ? (
                   <p>No hay registros de {nombre} en este período.</p>
                 ) : (

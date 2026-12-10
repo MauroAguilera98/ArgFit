@@ -1,12 +1,12 @@
 ---
-version: 0.12.0
+version: 0.13.0
 ---
 
 # F7 · Personaje: XP, nivel y atributos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.6.0 (F7, P4, P5, PAR-01 a PAR-29, PAR-41, PAR-42, PAR-49, PAR-55). XP, niveles y atributos no son código crítico (`claude/agentes.md` §1.1), pero son funciones puras con tests de invariantes.
 
-Changelog: 0.12.0 (2026-12-10) D133: REQ-F7-06, las series de las sesiones cuentan por el código del ejercicio, el remo con mancuernas suma las dos y las dominadas cuentan con el peso corporal (TST-F7-048 a 051). 0.11.0 (2026-12-08) D124 (Mauro, tarjeta): REQ-F7-16, la XP de la sesión y la barra del nivel en el resumen de cierre (TST-F7-046 y 047). 0.10.0 (2026-12-07) Reforma 4 de la propuesta de interfaz (Mauro: "Dale seguí como querés"): REQ-F7-15, atributos de un vistazo en un dibujo de cinco ejes (TST-F7-044 y 045). 0.9.0 (2026-12-07) D85: las pistas de los atributos usan el desplegable de la explicación del RIR (REQ-F7-10, TST-F7-043; TST-F7-040 reescrito). 0.8.0 (2026-12-07) D77: REQ-F7-07 muestra Resistencia como provisoria cuando salió de una sola prueba (TST-F7-041 y 042). 0.7.0 (2026-12-06) D72: pistas "¿De dónde sale medir X?" en gris claro (REQ-F7-10, TST-F7-039 y 040). 0.6.0 (2026-12-03) D69: REQ-F7-06 con el factor de PAR-73 (TST-F7-017 reescrito: da 49) y REQ-F7-14 rango de Fuerza por percentil (TST-F7-035 a 038). 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.13.0 (2026-12-10) Pedido de Mauro en la revisión de pantallas ("La explicación para los cinco atributos me parece bien"): REQ-F7-10, una sola pista "¿De dónde salen tus atributos?" para los cinco atributos, con la fórmula y los datos de cada uno adentro (TST-F7-026, 027, 039 y 043 reescritos). 0.12.0 (2026-12-10) D133: REQ-F7-06, las series de las sesiones cuentan por el código del ejercicio, el remo con mancuernas suma las dos y las dominadas cuentan con el peso corporal (TST-F7-048 a 051). 0.11.0 (2026-12-08) D124 (Mauro, tarjeta): REQ-F7-16, la XP de la sesión y la barra del nivel en el resumen de cierre (TST-F7-046 y 047). 0.10.0 (2026-12-07) Reforma 4 de la propuesta de interfaz (Mauro: "Dale seguí como querés"): REQ-F7-15, atributos de un vistazo en un dibujo de cinco ejes (TST-F7-044 y 045). 0.9.0 (2026-12-07) D85: las pistas de los atributos usan el desplegable de la explicación del RIR (REQ-F7-10, TST-F7-043; TST-F7-040 reescrito). 0.8.0 (2026-12-07) D77: REQ-F7-07 muestra Resistencia como provisoria cuando salió de una sola prueba (TST-F7-041 y 042). 0.7.0 (2026-12-06) D72: pistas "¿De dónde sale medir X?" en gris claro (REQ-F7-10, TST-F7-039 y 040). 0.6.0 (2026-12-03) D69: REQ-F7-06 con el factor de PAR-73 (TST-F7-017 reescrito: da 49) y REQ-F7-14 rango de Fuerza por percentil (TST-F7-035 a 038). 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -232,23 +232,23 @@ Entonces el rango pasa a C y el mejor rango vuelve a contarse desde esa medida
 
 ### REQ-F7-10 · De dónde sale cada número · Must
 
-EL SISTEMA DEBE mostrar, con un toque sobre el nivel o un atributo, la fórmula en palabras y los datos que usó (ej. "Fuerza 55: sentadilla 54 y press banca 57, promedio; peso corporal 75 kg"). La pista de cada atributo DEBE decir "¿De dónde sale medir X?" (X es el nombre del atributo) y la del nivel, "¿De dónde sale tu XP?" `[SUPUESTO: "medir" no va con la XP porque no se mide]`, en un gris más claro que el texto común pero con contraste AA (D72).
+EL SISTEMA DEBE mostrar, con un toque sobre la pista del nivel o sobre la pista de los atributos, la fórmula en palabras y los datos que usó (ej. "Fuerza 55: sentadilla 54 y press banca 57, promedio; peso corporal 75 kg"). Los cinco atributos DEBEN compartir una sola pista, "¿De dónde salen tus atributos?", que al abrirse muestra para cada atributo su nombre, su fórmula y sus datos, en el mismo orden que la lista; la del nivel dice "¿De dónde sale tu XP?". Las dos pistas usan el color de acento de los desplegables, con contraste AA (D72, D85).
 
 #### TST-F7-026 · feliz
 Dado Fuerza 55
-Cuando la persona la toca
+Cuando la persona abre la pista de los atributos
 Entonces ve los dos ejercicios con su puntaje, el peso corporal y la fórmula
 
 #### TST-F7-027 · negativo
 Dado Resistencia calculada solo con la plancha
-Cuando la persona la toca
+Cuando la persona abre la pista de los atributos
 Entonces la explicación dice que las flexiones no se midieron
 
 #### TST-F7-039 · feliz
 Dado el personaje con Fuerza 55
 Cuando la persona mira sus atributos
-Entonces cada atributo ofrece "¿De dónde sale medir Fuerza?" (y lo mismo con Movilidad, Postura, Resistencia y Disciplina) y el nivel ofrece "¿De dónde sale tu XP?"
-Y al tocar una pista ve la fórmula y los datos de siempre
+Entonces ve una sola pista "¿De dónde salen tus atributos?" debajo de los cinco, y el nivel ofrece "¿De dónde sale tu XP?"
+Y al abrirla ve, para Fuerza, Movilidad, Postura, Resistencia y Disciplina, la fórmula y los datos de siempre
 
 #### TST-F7-040 · negativo
 Dado el tema claro y el tema oscuro
@@ -259,7 +259,7 @@ Y el lector de pantalla las anuncia con el mismo texto
 #### TST-F7-043 · feliz
 Dado el personaje con sus cinco atributos
 Cuando la persona los mira
-Entonces cada pista "¿De dónde sale medir X?" es el mismo desplegable que "¿Qué es el RIR?": con flecha, subrayado y 44 px de alto
+Entonces la pista "¿De dónde salen tus atributos?" es el mismo desplegable que "¿Qué es el RIR?": con flecha, subrayado y 44 px de alto
 
 ### REQ-F7-11 · Pantalla de personaje · Must
 

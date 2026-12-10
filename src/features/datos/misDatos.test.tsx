@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · TASK-D4-53 · DES-D4-36 · TASK-D4-54 · REQ-F1-13 · TST-F1-085 · DES-D4-37 · TASK-D4-60
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · TASK-D4-53 · DES-D4-36 · TASK-D4-54 · REQ-F1-13 · TST-F1-085 · DES-D4-37 · TASK-D4-60 · TST-F9-007 · TASK-D4-62
 // @vitest-environment jsdom
 // Mis datos con tarjetas (DES-D4-17): confirmación "Datos exportados" con el nombre real del archivo, importación fallida
 // con "Elegir otro archivo" y "Cancelar", vista previa del archivo válido antes de confirmar (DES-D4-20), y que exportar,
@@ -699,5 +699,66 @@ describe("exportar a planilla (REQ-F9-13, DES-D2-09)", () => {
     await exportarDesdeVentana();
     expect(await screen.findByRole("status")).toHaveTextContent(PLANILLA);
     expect(exportarPlanilla).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("borrar todo dentro de la tarjeta roja (REQ-F9-03, DES-D4-44, TASK-D4-62)", () => {
+  it("TST-F9-007 los dos pasos van en la tarjeta roja, con 'Seguir' destructivo, y siguen pidiendo lo mismo para borrar", async () => {
+    const s = servicios();
+    const alTerminar = montar(s);
+    fireEvent.click(boton("Borrar todo"));
+
+    // Paso 1: mismo título y mismo texto, ahora dentro de la tarjeta de la zona de peligro.
+    const paso1 = screen.getByRole("region", { name: "Borrar todos mis datos" });
+    expect(paso1).toHaveClass("tarjeta", "mis-datos-peligro");
+    expect(paso1).toHaveTextContent("No se puede deshacer.");
+    expect(paso1.querySelector("details")).toBeNull();
+    expect(paso1.closest("details")).toBeNull();
+    const fila1 = within(paso1)
+      .getAllByRole("button")
+      .filter((b) => b.closest(".fila-botones") !== null);
+    // Mismo orden: "Seguir" y después "Cancelar".
+    expect(fila1.map((b) => b.textContent)).toEqual(["Seguir", "Cancelar"]);
+    expect(boton("Seguir")).toHaveClass("peligro");
+    expect(boton("Cancelar")).not.toHaveClass("peligro");
+    expect(boton("Cancelar")).not.toHaveClass("primario");
+    expect(boton("Exportar antes de borrar")).toBeInTheDocument();
+    expect(s.borrar).not.toHaveBeenCalled();
+    fireEvent.click(boton("Seguir"));
+
+    // Paso 2: la misma palabra; con otra, "Borrar todo" sigue apagado y no se borra nada.
+    const paso2 = screen.getByRole("region", { name: "Escribí BORRAR para confirmar" });
+    expect(paso2).toHaveClass("tarjeta", "mis-datos-peligro");
+    expect(paso2.closest("details")).toBeNull();
+    const campo = within(paso2).getByLabelText("Palabra de confirmación");
+    expect(campo).toHaveClass("borrar-palabra");
+    expect(css).toMatch(/\.borrar-palabra\s*\{[^}]*width:\s*100%/);
+    const fila2 = within(paso2).getAllByRole("button");
+    expect(fila2.map((b) => b.textContent)).toEqual(["Borrar todo", "Cancelar"]);
+    expect(fila2[0]?.closest(".fila-botones")).toBe(fila2[1]?.closest(".fila-botones"));
+    expect(boton("Borrar todo")).toHaveClass("peligro");
+    expect(boton("Borrar todo")).toBeDisabled();
+    fireEvent.change(campo, { target: { value: "borrar" } });
+    expect(boton("Borrar todo")).toBeDisabled();
+    fireEvent.click(boton("Borrar todo"));
+    expect(s.borrar).not.toHaveBeenCalled();
+    fireEvent.change(campo, { target: { value: "BORRAR" } });
+    expect(boton("Borrar todo")).toBeEnabled();
+    await act(async () => {
+      fireEvent.click(boton("Borrar todo"));
+    });
+    expect(s.borrar).toHaveBeenCalledTimes(1);
+    expect(alTerminar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F9-008 'Cancelar' del paso 2 vuelve a Ajustes sin borrar", () => {
+    const s = servicios();
+    montar(s);
+    fireEvent.click(boton("Borrar todo"));
+    fireEvent.click(boton("Seguir"));
+    fireEvent.change(screen.getByLabelText("Palabra de confirmación"), { target: { value: "BORRAR" } });
+    fireEvent.click(boton("Cancelar"));
+    expect(s.borrar).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Mis datos" })).toBeInTheDocument();
   });
 });

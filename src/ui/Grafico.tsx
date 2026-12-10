@@ -1,4 +1,4 @@
-// REQ-F10-05 · REQ-F10-06 · TST-F10-009 · TST-F10-010 · TST-F10-011 · TASK-F10-02
+// REQ-F10-05 · REQ-F10-06 · TST-F10-009 · TST-F10-010 · TST-F10-011 · TASK-F10-02 · TASK-D4-61
 // REQ-F10-03 · REQ-F10-05 · TST-F10-005 · TST-F10-009 · TASK-F10-11 · DES-F10-02
 // Gráfico accesible en SVG propio, sin librerías (DES-F10-02, DES-D1-06): líneas o barras con `viewBox` y ancho 100 % del
 // contenedor (entra en 360 px sin scroll horizontal), "Ver como tabla" con las mismas filas, resumen en texto para el lector
@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { inicioDeDia } from "../domain/semana";
 import { semanaDe } from "../domain/tiempo";
-import { boton } from "../features/estilos";
+import { fechaCorta } from "./fechas";
 
 export type PuntoGrafico = {
   /** Día lógico o texto del eje. */
@@ -77,6 +77,9 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
   const x = (i: number) =>
     puntos.length <= 1 ? (IZQ + ANCHO - MARGEN) / 2 : IZQ + (i * (ANCHO - MARGEN - IZQ)) / (puntos.length - 1);
   const ancho = (ANCHO - MARGEN - IZQ) / Math.max(1, puntos.length);
+  // TASK-D4-61: el valor más alto va en amarillo sol (el primero, si hay empate); un máximo en cero no se destaca.
+  const tope = Math.max(...puntos.map((q) => q.valor));
+  const iMax = maximo > 0 ? puntos.findIndex((p) => p.valor === tope) : -1;
   const idPatron = `patron-${titulo.replace(/\W+/g, "-")}`;
   return (
     <figure style={{ margin: "16px 0", maxWidth: "100%" }}>
@@ -102,7 +105,7 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
         >
           <defs>
             <pattern id={idPatron} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" strokeWidth="2" />
+              <line x1="0" y1="0" x2="0" y2="6" className="grafico-trazo" strokeWidth="2" />
             </pattern>
           </defs>
           <line x1={IZQ} y1={base} x2={ANCHO - MARGEN} y2={base} stroke="currentColor" opacity="0.6" />
@@ -114,10 +117,10 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
             {formato ? formato(minimo) : Math.round(minimo * 10) / 10}
           </text>
           <text x={IZQ} y={ALTO - 4} fontSize={TEXTO} textAnchor="start" fill="currentColor">
-            {puntos[0]?.fecha}
+            {puntos[0] ? fechaCorta(puntos[0].fecha) : ""}
           </text>
           <text x={ANCHO - MARGEN} y={ALTO - 4} fontSize={TEXTO} textAnchor="end" fill="currentColor">
-            {puntos.length > 1 ? puntos[puntos.length - 1]?.fecha : ""}
+            {puntos.length > 1 ? fechaCorta(puntos[puntos.length - 1]?.fecha ?? "") : ""}
           </text>
           {lineas.map((l) => (
             <g key={l.nombre}>
@@ -147,12 +150,18 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
             <>
               <polyline
                 fill="none"
-                stroke="currentColor"
+                className="grafico-trazo"
                 strokeWidth="2"
                 points={puntos.map((p, i) => `${x(i)},${y(p.valor)}`).join(" ")}
               />
               {puntos.map((p, i) => (
-                <circle key={p.clave} cx={x(i)} cy={y(p.valor)} r="3.5" fill="currentColor" />
+                <circle
+                  key={p.clave}
+                  cx={x(i)}
+                  cy={y(p.valor)}
+                  r={i === iMax ? 5 : 3.5}
+                  className={i === iMax ? "grafico-maximo" : "grafico-relleno"}
+                />
               ))}
             </>
           ) : (
@@ -165,9 +174,15 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
                     y={y(p.valor)}
                     width={Math.max(1, ancho - 2)}
                     height={Math.max(0, alto)}
-                    fill={p.marca === "pausa" ? `url(#${idPatron})` : "currentColor"}
-                    stroke="currentColor"
-                    opacity={p.marca === "cumplida" ? 1 : 0.55}
+                    className={
+                      i === iMax
+                        ? "grafico-maximo"
+                        : p.marca === "pausa"
+                          ? "grafico-trazo"
+                          : "grafico-relleno grafico-trazo"
+                    }
+                    fill={p.marca === "pausa" && i !== iMax ? `url(#${idPatron})` : undefined}
+                    fillOpacity={p.marca === "cumplida" || i === iMax ? 1 : 0.55}
                   />
                   {p.marca === "pausa" && (
                     <text
@@ -187,7 +202,7 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
         </svg>
       )}
       <p>
-        <button type="button" style={boton} aria-pressed={tabla} onClick={() => setTabla((t) => !t)}>
+        <button type="button" className="alternar-vista" aria-pressed={tabla} onClick={() => setTabla((t) => !t)}>
           {tabla ? "Ver gráfico" : "Ver como tabla"}
         </button>
       </p>
@@ -209,13 +224,16 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
               </tr>
             </thead>
             <tbody>
-              {puntos.map((p) => (
+              {puntos.map((p, i) => (
                 <tr key={p.clave}>
                   <th scope="row" style={{ textAlign: "left", fontWeight: "normal" }}>
                     {p.fecha}
                   </th>
                   <td>{texto(p.valor)}</td>
-                  <td>{p.marca === "cumplida" ? "cumplida" : p.marca === "pausa" ? "pausa" : ""}</td>
+                  <td>
+                    {p.marca === "cumplida" ? "cumplida" : p.marca === "pausa" ? "pausa" : ""}
+                    {i === iMax && <span className="grafico-maximo-texto">{p.marca ? " · " : ""}más alto</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>

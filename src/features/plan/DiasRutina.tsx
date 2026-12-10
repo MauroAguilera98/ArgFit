@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { NOMBRES_DIA, validarDiasPorSesion } from "../../domain/dias";
 import type { Plan, VersionRutina } from "../../domain/tipos";
 import { IconoChevronAbajo } from "../../ui/Iconos";
-import { boton, campo, lista } from "../estilos";
+import { boton, campoSelect, lista } from "../estilos";
 
 /** "lunes", "lunes y sábado", "lunes, miércoles y sábado"; "sin días" si no hay ninguno (REQ-F4-11, D71). */
 export function resumenDias(dias: readonly number[]): string {
@@ -87,7 +87,7 @@ export function DiasRutina({ version, plan, guardarDias }: Props) {
                 </span>
                 <select
                   className="dias-sesion-dia"
-                  style={{ ...campo, width: "100%", minWidth: 0 }}
+                  style={{ ...campoSelect, width: "100%", minWidth: 0 }}
                   aria-label={`Sesión ${i + 1}: ${d.nombre}`}
                   value={dias[i] ?? ""}
                   onChange={(ev) => {

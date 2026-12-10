@@ -1,4 +1,4 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51 · TASK-D4-53 · TST-F1-083 · TST-F1-084 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51 · TASK-D4-53 · TST-F1-083 · TST-F1-084 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -370,6 +370,15 @@ describe("horario y condiciones en Preferencias (REQ-F1-18, REQ-F1-19)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
     expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_HORARIO);
     expect(s.responder).not.toHaveBeenCalled();
+  });
+
+  it("TST-F1-062 los valores de Preferencias se muestran con la primera letra en mayúscula, sin cambiar lo guardado (TASK-D4-61)", () => {
+    ver({ condiciones: ["prefiero no decirlo"], sexo: "prefiero no decirlo" });
+    expect(fila(/^Condiciones$/)).toHaveTextContent("Prefiero no decirlo");
+    expect(fila(/^Sexo$/)).toHaveTextContent("Prefiero no decirlo");
+    cleanup();
+    ver({ condiciones: ["ninguna"] });
+    expect(fila(/^Condiciones$/)).toHaveTextContent("Ninguna");
   });
 
   it("TST-F1-062 la fila 'Condiciones' se cambia: marcar la hiperlaxitud la guarda y sin ninguna marcada queda 'Ninguna'", async () => {

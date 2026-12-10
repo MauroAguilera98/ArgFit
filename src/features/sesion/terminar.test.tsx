@@ -1,4 +1,4 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -20,6 +20,7 @@ import { MISIONES_VISIBLES } from "../../domain/misiones";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import type { Ejercicio, EjercicioPlanificado, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
 import { xpTotal } from "../../domain/xp";
+import css from "../../ui/tema.css?raw";
 import { Descanso } from "./Descanso";
 import { Movilidad, type PasoLista } from "./Movilidad";
 import { type DatosResumen, Resumen, resumirSesion } from "./Resumen";
@@ -162,6 +163,18 @@ describe("terminar la sesión (REQ-F5-09)", () => {
       .filter((e) => /9 de 15 series/.test(e.textContent ?? ""));
     expect(leido).toHaveLength(1);
     expect(leido[0]).toHaveAttribute("role", "status");
+  });
+
+  it("TST-F5-047 cada fila de 'Próximas cargas' muestra el peso una sola vez (TASK-D4-61)", () => {
+    const r = resumirSesion(plan(5), todas(5, 3));
+    const proximas = [
+      { ejercicioId: "a", nombre: "Press", carga: "60 kg", explicacion: "60 kg: subís porque llegaste al tope." },
+      { ejercicioId: "b", nombre: "Remo", carga: "40 kg", explicacion: "Mantené la carga de hoy." },
+    ];
+    render(<Resumen datos={{ ...r, cuenta: "series", nombres: {}, proximas }} />);
+    const filas = screen.getAllByRole("listitem").filter((li) => li.className.includes("tarjeta"));
+    expect(filas[0]?.textContent?.match(/60 kg/g)).toHaveLength(1);
+    expect(filas[1]?.textContent).toBe("Remo: 40 kg. Mantené la carga de hoy.");
   });
 
   it("TST-F5-047 sin cortados ni próximas cargas no hay esas secciones y siguen el estado y los enlaces", () => {
@@ -348,6 +361,16 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     expect(await screen.findByText(/Sesión completa: 6 de 6 ejercicios/)).toBeInTheDocument();
     expect((await db.sesiones.get("ses-mov"))?.estado).toBe("completa");
     expect((await db.sesiones.get("ses-mov"))?.marcasHecho).toHaveLength(6);
+  });
+
+  it("TST-F5-024 'Terminar' se dibuja secundario sin ningún ejercicio hecho y principal desde el primero (TASK-D4-61)", async () => {
+    await abrir();
+    expect(screen.getByRole("button", { name: "Terminar" })).not.toHaveClass("primario");
+    const primero = pasos[0];
+    if (primero === undefined) throw new Error("sin pasos");
+    fireEvent.click(screen.getByRole("button", { name: `Marcar como hecho: ${primero.nombre}` }));
+    await waitFor(() => expect(screen.getByText(/^Hechos: 1 de/)).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Terminar" })).toHaveClass("primario");
   });
 
   it("TST-F5-024 con 4 marcados y 'Terminar' queda incompleta con 4 de 6", async () => {
@@ -539,6 +562,32 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await db.series.count()).toBe(2));
     expect(await screen.findByText("1:30")).toBeInTheDocument();
+  });
+
+  it("TST-F5-025 los tres botones van parejos en su grilla y 'Avisarme al terminar' es la casilla de la app de 44 px (TASK-D4-62)", () => {
+    render(<Descanso segundos={60} />);
+    const ventana = screen.getByRole("dialog", { name: "Descanso" });
+    const nombres = ["Pausar", "+15 s", "Saltear descanso"];
+    const botones = nombres.map((n) => screen.getByRole("button", { name: n }));
+    const fila = botones[0]?.parentElement;
+    expect(fila).toHaveClass("descanso-botones");
+    for (const b of botones) expect(b.parentElement).toBe(fila);
+    expect(fila?.getAttribute("style")).toBeNull();
+    // Una sola columna pareja a 360 px; tres columnas iguales donde entran.
+    expect(css).toMatch(/\.descanso-botones\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*1fr;/);
+    expect(css).toMatch(/\.descanso-botones\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+    // La casilla: mismo control, mismo nombre, dentro de la tarjeta de opción de la app (borde, 44 px o más).
+    const casilla = screen.getByLabelText(/Avisarme al terminar/);
+    expect(casilla).toHaveAttribute("type", "checkbox");
+    const tarjeta = casilla.closest("label");
+    expect(tarjeta).toHaveClass("opcion", "descanso-casilla");
+    expect(tarjeta).toHaveAttribute("data-elegida", "false");
+    expect(tarjeta?.getAttribute("style")).toBeNull();
+    expect(ventana).toContainElement(tarjeta);
+    expect(css).toMatch(/\.opcion\s*\{[^}]*min-height:\s*44px/);
+    fireEvent.click(casilla);
+    expect(casilla).toBeChecked();
+    expect(tarjeta).toHaveAttribute("data-elegida", "true");
   });
 });
 

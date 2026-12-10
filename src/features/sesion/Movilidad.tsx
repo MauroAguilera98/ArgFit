@@ -1,4 +1,4 @@
-// REQ-F5-07 · TST-F5-014 · TST-F5-015 · REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · DES-D4-25 · REQ-F5-21
+// REQ-F5-07 · TST-F5-014 · TST-F5-015 · REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · DES-D4-25 · REQ-F5-21 · TASK-D4-61
 // Movilidad, postura, calentamiento y cierre (DES-F5-02): un ejercicio por vez con "Listo" y "Pasar" (D86), y la lista
 // completa con una marca de hecho por ejercicio (1 toque), guardada en la sesión. Queda completa si se marcan todos.
 import { useRef, useState } from "react";
@@ -160,8 +160,9 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios, alSeguirAqu
       />
       {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
       <p>
+        {/* TASK-D4-61: secundario mientras no haya ningún ejercicio hecho, principal desde el primero; hace lo mismo. */}
         <button
-          className="primario"
+          className={hechas > 0 ? "primario" : undefined}
           type="button"
           style={{ ...boton, width: "100%" }}
           disabled={!duena}

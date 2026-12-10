@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-040 · TASK-F3-08
+// REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-040 · TASK-F3-08 · TASK-D4-61
 // Prueba de resistencia (DES-F3-02): flexiones con aviso de zona (hombro, codo o muñeca, D113) y plancha con cronómetro en
 // pantalla, botón "Paré" en la mitad inferior y corte por dolor lumbar. El cronómetro usa `performance.now()` (no el reloj
 // de pared): el inicio queda guardado, así el tiempo corrido cuenta aunque la app pase a segundo plano.
@@ -173,14 +173,14 @@ export function Resistencia({
             <strong>{error}</strong>
           </p>
         )}
-        <p>
+        <div className="fila-botones">
           <button className="primario" type="button" style={boton} onClick={() => void confirmarFlexiones()}>
             Seguir
-          </button>{" "}
-          <button type="button" style={boton} onClick={alPosponer}>
-            Terminar después
           </button>
-        </p>
+        </div>
+        <button type="button" className="acceso-ancho" style={boton} onClick={alPosponer}>
+          Terminar después
+        </button>
       </main>
     );
   }

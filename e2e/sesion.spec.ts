@@ -1,9 +1,17 @@
-// REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04 · REQ-F5-22 · TST-F5-068 · TASK-F5-14 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F5-21 · TST-F5-078 · TST-F5-079 · TASK-F5-18
-import { expect, type Page, test } from "@playwright/test";
+// REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04 · REQ-F5-22 · TST-F5-068 · TASK-F5-14 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F5-21 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-D4-62 · TASK-D4-64
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { BIBLIOTECA } from "../src/catalogo/biblioteca";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
 
 test.use({ viewport: { width: 360, height: 740 } });
+
+/** Posición en la página (no en la ventana): no cambia si el navegador se desplaza para mostrar el botón tocado. */
+async function enPagina(l: Locator): Promise<{ x: number; y: number; alto: number }> {
+  return l.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + window.scrollX, y: r.top + window.scrollY, alto: r.height };
+  });
+}
 
 /** La sesión abre en el calentamiento y sin sus ejercicios a la vista (TST-F5-078): se saltea para llegar a la serie. */
 async function saltearCalentamiento(page: Page): Promise<void> {
@@ -88,7 +96,7 @@ test("TST-F5-014 TST-F5-015 con una sesión real, dos pestañas: una registra y 
   await expect(page.getByText(/^Serie 2: /)).toBeVisible();
 });
 
-test("TST-F5-068 el dolor va al lado de 'Hecha' y, con la escala abierta, los números quedan antes de 'Hecha' en pantalla", async ({
+test("TST-F5-068 el dolor va al lado de 'Hecha' y, con la escala abierta, los números quedan debajo sin mover 'Hecha'", async ({
   page,
 }) => {
   await llegarAlPlan(page);
@@ -97,14 +105,68 @@ test("TST-F5-068 el dolor va al lado de 'Hecha' y, con la escala abierta, los n�
   await saltearCalentamiento(page);
   const dolor = page.getByRole("button", { name: /^Marcar dolor/ }).first();
   const hecha = page.getByRole("button", { name: "Hecha" }).first();
-  const [d, h] = [await dolor.boundingBox(), await hecha.boundingBox()];
+  const [d, h] = [await enPagina(dolor), await enPagina(hecha)];
   // Cerrada: una sola fila.
-  expect(Math.abs((d?.y ?? 0) - (h?.y ?? 100))).toBeLessThan(4);
+  expect(Math.abs(d.y - h.y)).toBeLessThan(4);
   await dolor.click();
-  const diez = await page.getByRole("button", { name: "Dolor 10" }).boundingBox();
-  const hechaAbierta = await hecha.boundingBox();
-  // Abierta: el orden en pantalla es el del teclado (dolor, números, "Hecha").
-  expect((hechaAbierta?.y ?? 0) > (diez?.y ?? 0)).toBe(true);
+  await expect(dolor).toHaveAttribute("aria-expanded", "true");
+  // Abierta: "Hecha" sigue exactamente en el mismo lugar (mismo x e y) y el dolor también.
+  const hechaAbierta = await enPagina(hecha);
+  expect(Math.abs(hechaAbierta.x - h.x)).toBeLessThan(0.5);
+  expect(Math.abs(hechaAbierta.y - h.y)).toBeLessThan(0.5);
+  expect(Math.abs((await enPagina(dolor)).y - d.y)).toBeLessThan(0.5);
+  // Los números quedan debajo de la fila, en el orden del teclado (dolor, "Hecha", números).
+  const cero = await enPagina(page.getByRole("button", { name: "Dolor 0", exact: true }));
+  expect(cero.y).toBeGreaterThanOrEqual(hechaAbierta.y + hechaAbierta.alto);
+  // Elegir 5 muestra el aviso de corte, también debajo, y "Hecha" no se mueve.
+  await page.getByRole("button", { name: "Dolor 5", exact: true }).click();
+  const aviso = page.getByText(/la app corta el ejercicio/).first();
+  await expect(aviso).toBeVisible();
+  expect((await enPagina(aviso)).y).toBeGreaterThanOrEqual(hechaAbierta.y + hechaAbierta.alto);
+  expect(Math.abs((await enPagina(hecha)).y - h.y)).toBeLessThan(0.5);
+});
+
+test("TST-F5-021 a 360 px la escala de dolor abierta tiene botones de 44 px o más, 6 por fila, debajo de 'Hecha' sin moverla y sin scroll horizontal", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  // REQ-F5-26: sin zonas declaradas, el toque del plan abre la sesión.
+  await page.getByRole("link", { name: "Empezar sesión" }).click();
+  await saltearCalentamiento(page);
+  const botonHecha = page.getByRole("button", { name: "Hecha" }).first();
+  const hechaCerrada = await enPagina(botonHecha);
+  await page
+    .getByRole("button", { name: /^Marcar dolor/ })
+    .first()
+    .click();
+  const cajas = [];
+  for (let valor = 0; valor <= 10; valor++) {
+    const caja = await page.getByRole("button", { name: `Dolor ${valor}`, exact: true }).boundingBox();
+    expect(caja).not.toBeNull();
+    if (caja) cajas.push(caja);
+  }
+  for (const caja of cajas) {
+    expect(caja.width).toBeGreaterThanOrEqual(44);
+    expect(caja.height).toBeGreaterThanOrEqual(44);
+  }
+  // La primera fila: los botones con la misma `y` que el 0 son 6 (0 a 5), y el 6 ya baja.
+  const y0 = cajas[0]?.y ?? 0;
+  expect(cajas.filter((c) => Math.abs(c.y - y0) < 1)).toHaveLength(6);
+  expect(cajas[6]?.y ?? 0).toBeGreaterThan(y0);
+  // "Hecha" queda en el mismo lugar que con la escala cerrada, y todos los números debajo de ella.
+  const hecha = await enPagina(botonHecha);
+  expect(Math.abs(hecha.x - hechaCerrada.x)).toBeLessThan(0.5);
+  expect(Math.abs(hecha.y - hechaCerrada.y)).toBeLessThan(0.5);
+  // Las cajas de los números son de la ventana: se pasan a la página con el desplazamiento actual.
+  const scrollY = await page.evaluate(() => window.scrollY);
+  const techo = Math.min(...cajas.map((c) => c.y)) + scrollY;
+  expect(techo).toBeGreaterThanOrEqual(hecha.y + hecha.alto);
+  // Sin scroll horizontal en la página.
+  const [ancho, visible] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    document.documentElement.clientWidth,
+  ]);
+  expect(ancho).toBeLessThanOrEqual(visible);
 });
 
 test("TST-F5-076 TST-F5-075 el toque del plan vale una sola vez: recargar o volver con atrás a la sesión no crea otra", async ({

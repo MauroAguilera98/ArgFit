@@ -10,7 +10,7 @@ import type { EjercicioBase, EjercicioPropio, Perfil } from "../../domain/tipos"
 import { escribirBusqueda, useBusquedaBiblioteca } from "../../ui/busquedaBiblioteca";
 import { IconoChevronAbajo } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
-import { boton, campo, pantalla } from "../estilos";
+import { boton, campo, campoSelect, pantalla } from "../estilos";
 import { ajustarFiltros, buscar, crearIndice, type Filtros, opcionesDeFiltros, propioComoFicha } from "./buscar";
 import { DescargaIlustraciones } from "./DescargaIlustraciones";
 
@@ -191,7 +191,7 @@ export function Biblioteca({
           <label key={clave} style={{ display: "grid", gap: 4 }}>
             {etiqueta}
             <select
-              style={{ ...campo, width: "100%", minWidth: 0 }}
+              style={{ ...campoSelect, width: "100%", minWidth: 0 }}
               value={filtros[clave] ?? ""}
               onChange={(e) => {
                 const { [clave]: _quitado, ...resto } = filtros;

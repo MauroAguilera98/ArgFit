@@ -1,9 +1,8 @@
-// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11
+// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11 · TASK-D4-61
 // "Importar rutina" (DES-F4-11): un cuadro para pegar el texto, "Revisar" y la rutina día por día antes de guardar. Cada
 // ejercicio que no cuadra (zona, dolor, equipo o lugar) dice el motivo y pregunta "Cambiar por <alternativa>" (elegida) o
 // "Dejar el original"; un pausado por dolor sin alternativa, "Quitarlo de la rutina" (elegida) o "Dejar el original". Presenta y pide: leer, revisar y armar están en `domain/rutinaTexto.ts` y `domain/importarRutina.ts`.
 import { useEffect, useRef, useState } from "react";
-import { Link } from "wouter";
 import {
   armarImportada,
   claveDe,
@@ -133,9 +132,6 @@ export function ImportarRutina({ perfil, bloqueados, nombresExistentes, alGuarda
         <button type="button" className="primario" onClick={revisar} disabled={texto.trim() === ""}>
           Revisar
         </button>
-        <Link href="/plan/rutinas" className="boton-enlace">
-          Cancelar
-        </Link>
       </p>
       {error !== null && (
         <p role="alert">

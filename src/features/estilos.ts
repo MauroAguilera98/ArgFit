@@ -25,6 +25,9 @@ export const botonPaso: CSSProperties = {
 
 export const campo: CSSProperties = { minHeight: 44, fontSize: 16, padding: "8px 12px", boxSizing: "border-box" };
 
+/** `campo` para un `select`: reserva 36 px a la derecha para la flecha del tema (TASK-D4-61, `select` de tema.css). */
+export const campoSelect: CSSProperties = { ...campo, padding: "8px 36px 8px 12px" };
+
 export const pantalla: CSSProperties = { padding: 16, maxWidth: 640, margin: "0 auto", fontSize: 16, lineHeight: 1.4 };
 
 export const lista: CSSProperties = { listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 };

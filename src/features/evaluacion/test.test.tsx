@@ -1,14 +1,23 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-F3-06 · TST-F3-034 · TST-F3-035 · TST-F3-036 · TASK-D4-57 · TST-F3-037 · TST-F3-038 · TST-F3-039 · TASK-D4-58
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-F3-06 · TST-F3-034 · TST-F3-035 · TST-F3-036 · TASK-D4-57 · TST-F3-037 · TST-F3-038 · TST-F3-039 · TASK-D4-58 · TASK-D4-61 · REQ-F3-04 · TST-F3-041 · TASK-D4-64
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nombreDe } from "../../catalogo/biblioteca";
+import { ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
 import { guiaDe, OBJETIVOS_POSTURA } from "../../catalogo/guias";
-import { MEDICIONES_MOVILIDAD, MEDICIONES_POSTURA, PRUEBAS_MOVILIDAD, PRUEBAS_POSTURA } from "../../data/tests";
+import { conTextos } from "../../catalogo/textosFicha";
+import {
+  EJERCICIOS_BASE,
+  type MarcaPedible,
+  MEDICIONES_MOVILIDAD,
+  MEDICIONES_POSTURA,
+  PRUEBAS_MOVILIDAD,
+  PRUEBAS_POSTURA,
+} from "../../data/tests";
 import { AVISO_SIN_TEST, armarCalentamiento } from "../../domain/calentamiento";
 import type { TestFisico } from "../../domain/tipos";
 import css from "../../ui/tema.css?inline";
+import { AvisoPararMarcas, agruparCuandoParar, MarcasFuerza } from "./MarcasFuerza";
 import { Resultado } from "./Resultado";
 import { MENSAJE_ELEGIR, NOTA_DEL_TEST, TestMovilidad } from "./TestMovilidad";
 import { TestPostura } from "./TestPostura";
@@ -42,6 +51,19 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
     expect(alMedir).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: /Isquiotibiales, lado derecho/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Saltear esta" })).toBeInTheDocument();
+  });
+
+  it("TST-F3-002 'Saltear esta' y 'Seguir' van en la fila común con el principal a la derecha y 'Terminar después' debajo (TASK-D4-61)", () => {
+    render(<TestMovilidad test={null} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    const seguir = screen.getByRole("button", { name: "Seguir" });
+    const saltear = screen.getByRole("button", { name: "Saltear esta" });
+    const fila = seguir.parentElement as HTMLElement;
+    expect(fila).toHaveClass("fila-botones");
+    expect(saltear.parentElement).toBe(fila);
+    expect(fila.lastElementChild).toBe(seguir);
+    const despues = screen.getByRole("button", { name: "Terminar después" });
+    expect(fila.contains(despues)).toBe(false);
+    expect(fila.compareDocumentPosition(despues) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("TST-F3-002 cada pantalla recuerda parar ante dolor, tiene 5 puntajes y botones de 44 px", () => {
@@ -520,5 +542,115 @@ describe("pantalla de resultado (REQ-F3-09, REQ-F3-06, REQ-F3-08)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));
     expect(alRechazar).toHaveBeenCalledOnce();
     expect(alAceptar).not.toHaveBeenCalled();
+  });
+});
+
+describe("marcas de fuerza: Cuándo parar una sola vez arriba (REQ-F3-04, TASK-D4-64)", () => {
+  /** El texto del catálogo, sin copiarlo. */
+  const pararDe = (id: string): string => {
+    const base = ejercicioPorId(id);
+    if (base === undefined) throw new Error(`Sin ficha: ${id}`);
+    return conTextos(base).cuandoParar;
+  };
+  const TODOS: MarcaPedible[] = Object.entries(EJERCICIOS_BASE).map(([clave, ejercicioId]) => ({ clave, ejercicioId }));
+
+  it("TST-F3-041 agruparCuandoParar: textos iguales quedan una vez, uno distinto suma otro grupo con su nombre", () => {
+    const a = "Texto A";
+    const b = "Texto B";
+    expect(
+      agruparCuandoParar([
+        { nombre: "Sentadilla", texto: a },
+        { nombre: "Peso muerto", texto: a },
+      ]),
+    ).toEqual([{ nombres: ["Sentadilla", "Peso muerto"], texto: a }]);
+    const dos = agruparCuandoParar([
+      { nombre: "Sentadilla", texto: a },
+      { nombre: "Dominadas", texto: b },
+      { nombre: "Peso muerto", texto: a },
+    ]);
+    expect(dos).toEqual([
+      { nombres: ["Sentadilla", "Peso muerto"], texto: a },
+      { nombres: ["Dominadas"], texto: b },
+    ]);
+    expect(agruparCuandoParar([])).toEqual([]);
+  });
+
+  it("TST-F3-041 ningún texto del catálogo se pierde ni se edita al agrupar", () => {
+    const items = TODOS.map((p) => ({ nombre: p.clave, texto: pararDe(p.ejercicioId) }));
+    const grupos = agruparCuandoParar(items);
+    const distintos = new Set(items.map((i) => i.texto));
+    expect(grupos.map((g) => g.texto).sort()).toEqual([...distintos].sort());
+    // Cada ejercicio figura en el grupo de su texto, exactamente una vez.
+    for (const i of items) {
+      expect(grupos.filter((g) => g.nombres.includes(i.nombre))).toEqual([expect.objectContaining({ texto: i.texto })]);
+    }
+  });
+
+  it("TST-F3-041 el aviso está una sola vez arriba de la lista, a la vista y con el texto de cada ejercicio pedible", () => {
+    const { container } = render(
+      <MarcasFuerza pedibles={TODOS} unidades="kg" alGuardar={vi.fn()} alPosponer={vi.fn()} />,
+    );
+    const titulos = screen.getAllByText("Cuándo parar");
+    expect(titulos).toHaveLength(1);
+    const aviso = (titulos[0] as HTMLElement).closest(".aviso-parar");
+    if (!(aviso instanceof HTMLElement)) throw new Error("Sin caja de aviso");
+    // A la vista: fuera de todo plegable.
+    expect(aviso.closest("details")).toBeNull();
+    // Antes del primer ejercicio en el documento.
+    const primero = container.querySelector("li");
+    if (primero === null) throw new Error("Sin ejercicios");
+    expect(aviso.compareDocumentPosition(primero) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Cada texto del catálogo se lee entero en el aviso, y no se repite en ningún otro lado de la pantalla.
+    for (const p of TODOS) {
+      const texto = pararDe(p.ejercicioId);
+      expect(texto.trim().length).toBeGreaterThan(0);
+      expect(aviso.textContent).toContain(texto);
+      const nodos = screen.getAllByText((_, el) => el?.tagName === "P" && (el.textContent ?? "").includes(texto));
+      expect(nodos).toHaveLength(1);
+      expect(aviso.contains(nodos[0] ?? null)).toBe(true);
+    }
+    // Hoy todos los textos son iguales: va el texto solo, sin nombres delante.
+    expect(new Set(TODOS.map((p) => pararDe(p.ejercicioId))).size).toBe(1);
+    expect(within(aviso).queryByText((_, el) => el?.tagName === "STRONG")).toBeNull();
+  });
+
+  it("TST-F3-041 con varios textos distintos, cada uno aparece entero una sola vez con los nombres de sus ejercicios delante", () => {
+    const grupos = agruparCuandoParar([
+      { nombre: "Sentadilla", texto: "Texto A del catálogo." },
+      { nombre: "Dominadas", texto: "Texto B del catálogo." },
+      { nombre: "Peso muerto", texto: "Texto A del catálogo." },
+    ]);
+    expect(grupos).toHaveLength(2);
+    const { container } = render(<AvisoPararMarcas grupos={grupos} />);
+    const aviso = container.querySelector(".aviso-parar");
+    if (!(aviso instanceof HTMLElement)) throw new Error("Sin caja de aviso");
+    expect(within(aviso).getAllByText("Cuándo parar")).toHaveLength(1);
+    for (const g of grupos) {
+      const parrafos = Array.from(aviso.querySelectorAll("p")).filter((p) => (p.textContent ?? "").includes(g.texto));
+      expect(parrafos).toHaveLength(1);
+      const [p] = parrafos;
+      if (p === undefined) throw new Error("Sin párrafo");
+      const nombres = p.querySelector("strong");
+      if (nombres === null) throw new Error("Sin nombres delante");
+      // Los nombres van antes del texto y son los de sus ejercicios.
+      expect((p.textContent ?? "").indexOf(nombres.textContent ?? "")).toBe(0);
+      for (const n of g.nombres) expect(nombres.textContent).toContain(n);
+      // El texto no se repite en otro párrafo.
+      expect((aviso.textContent ?? "").split(g.texto)).toHaveLength(2);
+    }
+  });
+
+  it("TST-F3-041 cada 'Cómo se hace' arranca cerrado, sin el aviso adentro, y se abre con un toque", () => {
+    render(<MarcasFuerza pedibles={TODOS} unidades="kg" alGuardar={vi.fn()} alPosponer={vi.fn()} />);
+    const resumenes = screen.getAllByText("Cómo se hace");
+    expect(resumenes).toHaveLength(TODOS.length);
+    for (const r of resumenes) {
+      const detalle = r.closest("details");
+      if (detalle === null) throw new Error("Sin plegable");
+      expect(detalle).not.toHaveAttribute("open");
+      expect(detalle.querySelector(".aviso-parar")).toBeNull();
+      fireEvent.click(r);
+      expect(detalle).toHaveAttribute("open");
+    }
   });
 });
