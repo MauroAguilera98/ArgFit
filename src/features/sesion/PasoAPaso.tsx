@@ -1,7 +1,7 @@
 // REQ-F5-11 · REQ-F5-21 · TST-F5-049 · TST-F5-050 · TST-F5-053 · TST-F5-054 · TASK-F5-09 · TASK-F5-10 · DES-D4-25 · DES-D4-28 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-D4-60 · REQ-F5-11 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47
 // Un bloque de ejercicios de a uno (D86, D102): barra de avance, el ejercicio actual con su ilustración, sus pasos y su tiempo,
 // "Listo" (lo marca, se guarda en la sesión) y "Pasar" (sigue sin marcarlo, solo vale en esta pantalla). Si el bloque es
-// opcional (calentamiento, estiramientos, refuerzo de postura) se puede saltear entero. La lista completa queda plegada para corregir marcas.
+// opcional (calentamiento, estiramientos, refuerzo de postura) se puede saltear entero. La lista completa es opcional (`sinLista`): la movilidad y la fuerza no la muestran.
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { boton } from "../estilos";
 import { ListaMarcable, type PasoLista } from "./Movilidad";

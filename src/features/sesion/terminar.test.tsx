@@ -515,31 +515,133 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
   });
 
-  it("TST-F5-088 si falla el cierre después de guardar la marca, queda el aviso y el 'Terminar' de abajo reintenta", async () => {
+  const resumenCompleto: DatosResumen = {
+    hechas: 6,
+    planificadas: 6,
+    completa: true,
+    cortados: [],
+    cuenta: "ejercicios",
+    nombres: {},
+    proximas: [],
+  };
+
+  it("TST-F5-088 si falla el cierre después de guardar la marca, sigue la tarjeta del último con el aviso y el reintento solo repite el cierre", async () => {
     let falla = false;
-    const { terminar } = await enElUltimo({
+    const { terminar, marcar } = await enElUltimo({
       terminar: async () => {
         if (falla) throw new Error("cierre");
-        return {
-          hechas: 6,
-          planificadas: 6,
-          completa: true,
-          cortados: [],
-          cuenta: "ejercicios",
-          nombres: {},
-          proximas: [],
-        };
+        return resumenCompleto;
       },
     });
+    const marcasAntes = marcar.mock.calls.length;
     falla = true;
+    screen.getByRole("button", { name: "Terminar" }).focus();
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
     expect(screen.queryByText(/Sesión completa/)).toBeNull();
+    expect(screen.queryByText(/Listo: hiciste/)).toBeNull();
+    expect(screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" })).toHaveTextContent("Ejercicio 6 de 6");
     expect(screen.getAllByRole("button", { name: "Terminar" })).toHaveLength(1);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Terminar" })).toHaveFocus());
+    expect(marcar).toHaveBeenCalledTimes(marcasAntes + 1);
     falla = false;
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
     expect(await screen.findByText(/Sesión completa: 6 de 6 ejercicios/)).toBeInTheDocument();
     expect(terminar).toHaveBeenCalledTimes(2);
+    expect(marcar).toHaveBeenCalledTimes(marcasAntes + 1);
+  });
+
+  it("TST-F5-088 'Pasar' en el último con el cierre fallido: aviso, sigue en el ejercicio y se puede reintentar", async () => {
+    let falla = true;
+    const { terminar } = await enElUltimo({
+      terminar: async () => {
+        if (falla) throw new Error("cierre");
+        return { ...resumenCompleto, hechas: 5, completa: false };
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 5" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" })).toHaveTextContent("Ejercicio 6 de 6");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Pasar: Ejercicio 5" })).toBeEnabled());
+    falla = false;
+    fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 5" }));
+    expect(await screen.findByText(/Sesión incompleta: 5 de 6 ejercicios/)).toBeInTheDocument();
+    expect(terminar).toHaveBeenCalledTimes(2);
+  });
+
+  it("TST-F5-087 mientras se guarda el cierre, el 'Terminar' de abajo (antes del último) está deshabilitado", async () => {
+    let soltar: (d: DatosResumen) => void = () => undefined;
+    const { terminar } = await abrir({
+      terminar: () =>
+        new Promise<DatosResumen>((resolver) => {
+          soltar = resolver;
+        }),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("button", { name: "Terminar" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(terminar).toHaveBeenCalledTimes(1);
+    await act(async () => soltar({ ...resumenCompleto, hechas: 0, completa: false }));
+  });
+
+  it("TST-F5-087 sin ser la dueña, en el último ejercicio los botones de la tarjeta están deshabilitados y no hay otro 'Terminar'", async () => {
+    const c = await ctx();
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-mov-3",
+      tipo: "movilidad",
+      ahora: Date.now() - 60_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [],
+      chequeoZonas: [],
+    });
+    const terminar = vi.fn();
+    render(
+      <Movilidad
+        sesion={{ ...sesion, marcasHecho: pasos.slice(0, 5).map((p) => p.clave) }}
+        titulo="Movilidad y postura"
+        pasos={pasos}
+        duena={false}
+        servicios={{ marcar: vi.fn(), terminar }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Pasar: Ejercicio 5" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Terminar" })).toBeDisabled();
+    expect(screen.getAllByRole("button", { name: "Terminar" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(terminar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F5-087 una sesión de un solo ejercicio muestra 'Terminar' en la tarjeta desde el inicio", async () => {
+    const c = await ctx();
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-mov-4",
+      tipo: "movilidad",
+      ahora: Date.now() - 60_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [],
+      chequeoZonas: [],
+    });
+    const marcar = vi.fn().mockResolvedValue(undefined);
+    const terminar = vi.fn().mockResolvedValue({ ...resumenCompleto, hechas: 1, planificadas: 1 });
+    render(
+      <Movilidad
+        sesion={sesion}
+        titulo="Movilidad y postura"
+        pasos={pasos.slice(0, 1)}
+        duena
+        servicios={{ marcar, terminar }}
+      />,
+    );
+    const tarjeta = screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" });
+    expect(tarjeta).toHaveTextContent("Ejercicio 1 de 1");
+    expect(within(tarjeta).getByRole("button", { name: "Terminar" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Terminar" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
+    expect(marcar).toHaveBeenCalledTimes(1);
   });
 
   it("TST-F5-087 una sesión retomada con todo marcado muestra 'Listo: hiciste todos los ejercicios.' y un solo 'Terminar'", async () => {
