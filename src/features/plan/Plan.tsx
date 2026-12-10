@@ -1,5 +1,5 @@
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TASK-F4-30 · TASK-F5-19 · DES-D4-28 · TASK-D4-61
-// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · TASK-D4-42 · DES-D4-30 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07
+// REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · TASK-D4-42 · DES-D4-30 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · TST-F4-143 · TST-F4-144 · TST-F4-145 · TASK-D4-67 · DES-D4-45
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
 import { type MouseEvent, type ReactNode, useMemo, useState } from "react";
@@ -8,6 +8,7 @@ import { BIBLIOTECA, ejercicioPorId, nombreDe } from "../../catalogo/biblioteca"
 import { DIAS, type IdTipo } from "../../catalogo/plantillas";
 import {
   armarCalentamiento,
+  armarSesionMovilidad,
   calentamientoVigente,
   cierrePostura,
   patronesDeLaSesion,
@@ -54,7 +55,7 @@ import type {
 } from "../../domain/tipos";
 import { Atajo } from "../../ui/Atajo";
 import { Goniometro } from "../../ui/Goniometro";
-import { IconoPlanilla, IconoTilde } from "../../ui/Iconos";
+import { IconoPersona, IconoPlanilla, IconoTilde } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { pantalla } from "../estilos";
 import { Camino, type ParadaCamino } from "./Camino";
@@ -80,6 +81,8 @@ export type DatosPlan = {
   diasHechos?: readonly DiaLogico[];
   /** REQ-F4-18 (D71): los días lógicos de esta semana con una sesión de movilidad o postura terminada. */
   diasMovilidadHechos?: readonly DiaLogico[];
+  /** DES-D4-45: hay una sesión de movilidad o postura empezada y sin terminar. */
+  movilidadEnCurso?: boolean;
   /** REQ-F1-19 (D115): el horario de entrenamiento, `"HH:MM"`; vacío o ausente, sin horario. */
   horario?: string;
   /** REQ-F6-17: la semana actual es de descarga; la sesión de hoy muestra la mitad de las series. */
@@ -339,6 +342,57 @@ function SesionEnCurso({ datos }: Pick<Props, "datos">) {
   );
 }
 
+/**
+ * DES-D4-45: en un día de movilidad (la misma semana que "Esta semana"), la tarjeta para empezar la sesión de movilidad sin
+ * abrir ningún panel. El botón es un enlace a `/sesion/movilidad`, que arma la sesión al entrar; se distingue del de fuerza
+ * por el color y el ícono. Con una sesión de fuerza en curso no se ofrece (la ruta ya lleva a esa sesión).
+ */
+function MovilidadDeHoy({ datos }: Pick<Props, "datos">) {
+  const {
+    perfil,
+    vigente,
+    tests,
+    bloqueados,
+    ahora,
+    sesionDeHoy: estadoHoy = null,
+    diasMovilidadHechos = [],
+    movilidadEnCurso = false,
+  } = datos;
+  const hoy = diaLogico(ahora);
+  const esDeMovilidad =
+    vigente !== null &&
+    vistaSemana(semanaDe(ahora), vigente.plan, diasDeMovilidadDelPlan(vigente.plan)).some(
+      (d) => d.diaLogico === hoy && d.movilidad,
+    );
+  const sesion = useMemo(
+    () => (esDeMovilidad ? armarSesionMovilidad(0, perfil, tests, bloqueados) : null),
+    [esDeMovilidad, perfil, tests, bloqueados],
+  );
+  if (!esDeMovilidad || sesion === null) return null;
+  const hecha = diasMovilidadHechos.includes(hoy);
+  return (
+    <section aria-labelledby="titulo-movilidad-hoy" className="tarjeta sesion-hoy">
+      <h2 id="titulo-movilidad-hoy">Movilidad de hoy</h2>
+      <p className="texto-suave">Unos {minutosDe(sesion.duracionSeg)} min</p>
+      {estadoHoy === "en curso" ? (
+        <p>Terminá o retomá tu sesión de fuerza para empezar la movilidad.</p>
+      ) : movilidadEnCurso ? (
+        <Link href="/sesion/movilidad" className="boton-enlace boton-movilidad">
+          <IconoPersona />
+          Retomar la movilidad
+        </Link>
+      ) : hecha ? (
+        <p role="status">Ya hiciste la movilidad de hoy.</p>
+      ) : (
+        <Link href="/sesion/movilidad" className="boton-enlace boton-movilidad">
+          <IconoPersona />
+          Empezar movilidad
+        </Link>
+      )}
+    </section>
+  );
+}
+
 function Hoy({ datos }: Pick<Props, "datos">) {
   const tocarEmpezar = useTocarEmpezar();
   const {
@@ -546,6 +600,7 @@ export function Plan({ datos, servicios, avisos, descarga, alAceptarNueva }: Pro
             <div className="plan-sesion">
               <Hoy datos={datos} />
               <SesionEnCurso datos={datos} />
+              <MovilidadDeHoy datos={datos} />
             </div>
             <div className="plan-camino">
               <SemanaCompacta datos={datos} />
