@@ -1,5 +1,5 @@
-// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-053 · TST-F2-055 · TST-F2-057 · TST-F2-058 · TST-F2-059 · TASK-D4-27 · TASK-D4-59 · TASK-D4-65 · DES-D4-27 · DES-D4-42
-import { expect, type Page, test } from "@playwright/test";
+// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-053 · TST-F2-055 · TST-F2-057 · TST-F2-058 · TST-F2-059 · TST-F2-060 · TST-F2-061 · TST-F2-062 · TASK-D4-27 · TASK-D4-59 · TASK-D4-65 · TASK-D4-66 · DES-D4-27 · DES-D4-42
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { RUTAS_APARTE } from "../src/catalogo/ilustracionesAparte";
 import { llegarAlPlan } from "./datos-generados";
 
@@ -8,7 +8,9 @@ const FRONTAL = "Sentadilla frontal con barra"; // EJ-002
 const COLGARSE = "Colgarse de la barra (suspensión pasiva)"; // EJ-098
 const CREDITO = "Ilustración: Everkinetic y Bryl Lim, CC BY-SA 4.0";
 const AVISO = "Las ilustraciones pueden tener errores. Si un dibujo no coincide con los pasos, valen los pasos.";
+// Quieta y entera (reducir movimiento, o un ejercicio sin recorte) y con movimiento (dos capas de la misma imagen).
 const alt = (nombre: string) => `${nombre}: posición de inicio a la izquierda y posición final a la derecha`;
+const altMov = (nombre: string) => `${nombre}: posición de inicio y posición final`;
 
 // Deja el service worker controlando la página, para que la app abra sin conexión.
 async function instalarYControlar(page: Page) {
@@ -16,6 +18,22 @@ async function instalarYControlar(page: Page) {
   await page.reload();
   await page.waitForLoadState("networkidle");
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+}
+
+/** La ventana del recorte entra entera y centrada en el recuadro, con la proporción de su recorte (`w / h`), sin deformar. */
+async function expectVentanaDentro(recuadro: Locator, proporcion: number) {
+  const marco = await recuadro.boundingBox();
+  const ventana = await recuadro.locator(".nueva-ventana").boundingBox();
+  if (marco === null || ventana === null) throw new Error("falta el recuadro o la ventana");
+  expect(ventana.width / ventana.height).toBeCloseTo(proporcion, 1);
+  expect(ventana.width).toBeLessThanOrEqual(marco.width + 1);
+  expect(ventana.height).toBeLessThanOrEqual(marco.height + 1);
+  // Centrada.
+  expect(ventana.x + ventana.width / 2).toBeCloseTo(marco.x + marco.width / 2, 0);
+  expect(ventana.y + ventana.height / 2).toBeCloseTo(marco.y + marco.height / 2, 0);
+  // Se apoya en el ancho o en el alto del recuadro (la que limita), nunca queda chica en las dos.
+  const apoyada = Math.abs(ventana.width - marco.width) < 1.5 || Math.abs(ventana.height - marco.height) < 1.5;
+  expect(apoyada).toBe(true);
 }
 
 /** Navega dentro de la app, sin recargar (como la persona con la barra de navegación). */
@@ -30,13 +48,16 @@ async function irA(page: Page, ruta: string) {
 async function imagenDeTarjeta(page: Page, nombre: string) {
   const tarjeta = page.locator("li.tarjeta-ejercicio", { has: page.getByRole("link", { name: nombre, exact: true }) });
   await tarjeta.scrollIntoViewIfNeeded();
-  return { tarjeta, recuadro: tarjeta.locator(".tarjeta-imagen"), img: tarjeta.locator(".tarjeta-imagen img") };
+  const capas = tarjeta.locator(".tarjeta-imagen img");
+  return { tarjeta, recuadro: tarjeta.locator(".tarjeta-imagen"), img: capas.first(), capas };
 }
 
 test("TST-F2-036 y TST-F2-053 sin descargar la ficha muestra el dibujo incluido y la app no pide nada; TST-F2-035 y TST-F2-052 al descargar pide solo los archivos de la lista y la ficha nueva se ve sin conexión", async ({
   page,
   context,
 }) => {
+  // Recorre toda la lista de tarjetas y baja 153 imágenes: con el movimiento de cada tarjeta pasaba cerca de los 30 s.
+  test.setTimeout(90_000);
   await llegarAlPlan(page);
   await instalarYControlar(page);
   const sw = await (await page.request.get("/sw.js")).text();
@@ -56,7 +77,7 @@ test("TST-F2-036 y TST-F2-053 sin descargar la ficha muestra el dibujo incluido 
   await expect(page.getByRole("heading", { name: FRONTAL })).toBeVisible();
   await expect(page.getByRole("img", { name: `${FRONTAL}: posición de inicio y posición final` })).toBeVisible();
   await expect(page.getByText(CREDITO)).toBeVisible();
-  await expect(page.getByRole("img", { name: alt(FRONTAL) })).toHaveCount(0);
+  await expect(page.locator(".ilustracion-nueva")).toHaveCount(0);
   await page.waitForTimeout(500);
   expect(deLaDescarga()).toEqual([]);
 
@@ -92,7 +113,11 @@ test("TST-F2-036 y TST-F2-053 sin descargar la ficha muestra el dibujo incluido 
   await expect(sentadilla.img).toHaveAttribute("alt", "");
   expect((await sentadilla.recuadro.boundingBox())?.height).toBeCloseTo(alturaRecuadro, 0);
   expect((await sentadilla.tarjeta.boundingBox())?.height).toBeCloseTo(alturaTarjeta, 0);
-  expect(await sentadilla.img.evaluate((e) => getComputedStyle(e).objectFit)).toBe("contain");
+  // TST-F2-060: con movimiento son dos capas de la misma imagen dentro de una ventana que entra entera en el recuadro.
+  await expect(sentadilla.capas).toHaveCount(2);
+  const srcs = await sentadilla.capas.evaluateAll((l) => l.map((e) => e.getAttribute("src")));
+  expect(srcs[0]).toBe(srcs[1]);
+  await expectVentanaDentro(sentadilla.recuadro, 164 / 458);
   const colgarse = await imagenDeTarjeta(page, COLGARSE);
   await expect(colgarse.img).toHaveAttribute("src", /^(blob:|\/assets\/EJ-098-.*\.webp$)/);
   // Recorrer toda la lista no pide ninguna ilustración a la red: las tarjetas leen la caché.
@@ -116,8 +141,11 @@ test("TST-F2-036 y TST-F2-053 sin descargar la ficha muestra el dibujo incluido 
   // TST-F2-052: una sola imagen nueva, desde la caché, con el aviso debajo, y sin el dibujo de antes.
   await irA(page, "/biblioteca/EJ-001");
   await expect(page.getByRole("heading", { name: TRASERA })).toBeVisible();
-  const img = page.getByRole("img", { name: alt(TRASERA) });
-  await expect(img).toBeVisible();
+  const ficha = page.getByRole("img", { name: altMov(TRASERA) });
+  await expect(ficha).toBeVisible();
+  // Un solo texto alternativo; las dos capas son decorativas.
+  await expect(ficha.locator("img")).toHaveCount(2);
+  const img = ficha.locator("img").first();
   await expect(page.getByText(AVISO)).toBeVisible();
   await expect(page.getByText(CREDITO)).toHaveCount(0);
   // Se pinta de verdad: la imagen cargó desde la caché (dirección local) y la política de contenido la deja pasar.
@@ -131,7 +159,7 @@ test("TST-F2-036 y TST-F2-053 sin descargar la ficha muestra el dibujo incluido 
   await expect(page.getByRole("heading", { name: "Biblioteca" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Descargar ilustraciones" })).toHaveCount(0);
   await irA(page, "/biblioteca/EJ-001");
-  await expect(page.getByRole("img", { name: alt(TRASERA) })).toBeVisible();
+  await expect(page.getByRole("img", { name: altMov(TRASERA) })).toBeVisible();
 });
 
 test("TST-F2-057 recién instalada, sin descargar y sin conexión, la ficha de colgarse de la barra muestra su ilustración nueva con el aviso", async ({
@@ -175,4 +203,61 @@ test("TST-F2-037 sin conexión la descarga avisa, no deja nada a medias y se pue
   await context.setOffline(false);
   await boton.click();
   await expect(page.getByText("Ilustraciones descargadas.")).toBeVisible();
+});
+
+test("TST-F2-060 sin pedir reducir el movimiento, la ficha y la tarjeta de una incluida alternan dos capas; TST-F2-061 si se pide, una sola imagen entera; TST-F2-062 sin recorte, quieta y entera", async ({
+  page,
+}) => {
+  const ABDUCCION = "Abducción de cadera en máquina"; // EJ-014, incluida con recorte [380, 510, …]
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await llegarAlPlan(page);
+  await instalarYControlar(page);
+
+  // TST-F2-060: ficha con movimiento.
+  await irA(page, "/biblioteca/EJ-014");
+  const ficha = page.getByRole("img", { name: altMov(ABDUCCION) });
+  await expect(ficha).toBeVisible();
+  const capas = ficha.locator("img");
+  await expect(capas).toHaveCount(2);
+  await expect.poll(() => capas.first().evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBe(800);
+  // Las dos capas alternan con un fundido: a lo largo de un ciclo cada una pasa por opaca y por transparente.
+  const opacidades = async () => capas.evaluateAll((l) => l.map((e) => Number(getComputedStyle(e).opacity)));
+  const vistas = new Set<string>();
+  for (let i = 0; i < 24; i++) {
+    const [a, b] = await opacidades();
+    vistas.add(`${a === 1 ? "1" : a === 0 ? "0" : "m"}${b === 1 ? "1" : b === 0 ? "0" : "m"}`);
+    await page.waitForTimeout(150);
+  }
+  expect(vistas.has("10")).toBe(true);
+  expect(vistas.has("01")).toBe(true);
+  expect(vistas.has("11")).toBe(false);
+  await expectVentanaDentro(ficha, 380 / 510);
+  await expect(page.getByText(AVISO)).toBeVisible();
+
+  // La tarjeta alterna igual (decorativa).
+  await irA(page, "/biblioteca");
+  const tarjeta = await imagenDeTarjeta(page, ABDUCCION);
+  await expect(tarjeta.capas).toHaveCount(2);
+  await expect.poll(() => tarjeta.img.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBe(800);
+  await expectVentanaDentro(tarjeta.recuadro, 380 / 510);
+
+  // TST-F2-062: sin recorte (colgarse de la barra) queda entera aunque no se pida reducir el movimiento.
+  await irA(page, "/biblioteca/EJ-098");
+  const entera = page.getByRole("img", { name: alt(COLGARSE) });
+  await expect(entera).toBeVisible();
+  expect(await entera.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBe(800);
+  await expect(page.locator(".nueva-ventana")).toHaveCount(0);
+
+  // TST-F2-061: con el movimiento reducido, una sola imagen entera, sin capas.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await irA(page, "/biblioteca/EJ-014");
+  const quieta = page.getByRole("img", { name: alt(ABDUCCION) });
+  await expect(quieta).toBeVisible();
+  await expect.poll(() => quieta.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBe(800);
+  await expect(page.locator(".nueva-ventana, .nueva-capa")).toHaveCount(0);
+  expect(await quieta.evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
+  await irA(page, "/biblioteca");
+  const tarjetaQuieta = await imagenDeTarjeta(page, ABDUCCION);
+  await expect(tarjetaQuieta.capas).toHaveCount(1);
+  await expect(page.locator(".nueva-ventana")).toHaveCount(0);
 });

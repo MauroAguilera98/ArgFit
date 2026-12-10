@@ -1,12 +1,101 @@
-// REQ-F2-18 · TST-F2-052 · TST-F2-054 · TST-F2-056 · TST-F2-057 · TASK-D4-59 · DES-D4-42
-// La ilustración nueva de un ejercicio: una sola imagen quieta (4:3) con el inicio a la izquierda y el final a la derecha, dentro
-// de un recuadro de bordes redondeados con el fondo claro de la propia imagen, también con el tema oscuro. Sin animación, flecha
-// ni lupa. Sirve para las incluidas (dirección del empaquetado) y para las descargadas (`blob:` leído de la caché). Si la imagen
-// no carga avisa con `alFallar` para que quien la usa muestre lo de siempre y no una imagen rota. Debajo, el aviso de errores.
+// REQ-F2-18 · TST-F2-052 · TST-F2-054 · TST-F2-056 · TST-F2-057 · TST-F2-060 · TST-F2-061 · TST-F2-062 · TASK-D4-59 · TASK-D4-66 · DES-D4-42
+// La ilustración nueva de un ejercicio, dentro de un recuadro 4:3 de bordes redondeados con el fondo claro de la propia imagen,
+// también con el tema oscuro. Con movimiento, dos capas de la misma imagen (una corrida a la figura de inicio y otra a la de
+// final, cada una recortada en la columna que separa las figuras) alternan con el fundido de siempre (`fig-a` y `fig-b`, 2,4 s,
+// DES-D4-06) dentro de una ventana que entra entera en el recuadro. Quieta y entera, con el inicio a la izquierda y el final a la
+// derecha, si el dispositivo pide reducir el movimiento o el ejercicio no tiene recorte (`movimientoNuevas.ts`). Sirve para las
+// incluidas (dirección del empaquetado) y para las descargadas (`blob:` leído de la caché). Si la imagen no carga avisa con
+// `alFallar` para que quien la usa muestre lo de siempre y no una imagen rota. Debajo, el aviso de errores.
+import { useSyncExternalStore } from "react";
 import { URL_REPORTE } from "../../app/version";
+import { ALTO_NUEVA, ANCHO_NUEVA, type RecorteNueva, recorteNuevaDe } from "../../catalogo/movimientoNuevas";
 import { AvisoIlustraciones } from "./AvisoIlustraciones";
 
+/** Proporción (ancho / alto) del recuadro de la ficha (4:3) y de la imagen de la tarjeta (`.tarjeta-imagen`, 200:160). */
+export const MARCO_FICHA = 4 / 3;
+export const MARCO_TARJETA = 200 / 160;
+
+const REDUCIR = "(prefers-reduced-motion: reduce)";
+
+/** `true` si el dispositivo pide reducir el movimiento. Sin `matchMedia`, `false`. Sigue los cambios mientras la pantalla está abierta. */
+export function useMovimientoReducido(): boolean {
+  return useSyncExternalStore(
+    (avisar) => {
+      if (typeof window.matchMedia !== "function") return () => undefined;
+      const consulta = window.matchMedia(REDUCIR);
+      if (typeof consulta.addEventListener !== "function") return () => undefined;
+      consulta.addEventListener("change", avisar);
+      return () => consulta.removeEventListener("change", avisar);
+    },
+    () => typeof window.matchMedia === "function" && window.matchMedia(REDUCIR).matches,
+    () => false,
+  );
+}
+
+/** El recorte con el que se mueve la ilustración del ejercicio, o `undefined` si va quieta y entera (sin recorte o con movimiento reducido). */
+export function useRecorteNueva(id: string): RecorteNueva | undefined {
+  const reducido = useMovimientoReducido();
+  return reducido ? undefined : recorteNuevaDe(id);
+}
+
+const porcentaje = (n: number) => `${Math.round(n * 1e4) / 1e4}%`;
+
+/**
+ * La ventana del recorte y sus dos capas. La ventana entra entera y centrada (contain) en un recuadro de proporción `marco`:
+ * si es más ancha que el recuadro la limita el ancho, si no, el alto. Cada capa es la misma imagen de 800 × 600 corrida a su
+ * origen; los porcentajes de `clip-path: inset` son del propio `img`, por eso van sobre 800.
+ */
+export function CapasNueva({
+  url,
+  recorte,
+  marco,
+  alFallar,
+}: {
+  url: string;
+  recorte: RecorteNueva;
+  marco: number;
+  alFallar: () => void;
+}) {
+  const [w, h, xl, yl, xr, yr, c] = recorte;
+  const proporcion = w / h;
+  const ancha = proporcion >= marco;
+  const capa = (x: number, y: number) => ({
+    width: porcentaje((ANCHO_NUEVA / w) * 100),
+    height: porcentaje((ALTO_NUEVA / h) * 100),
+    left: porcentaje((-x / w) * 100),
+    top: porcentaje((-y / h) * 100),
+  });
+  return (
+    <div
+      className="nueva-ventana"
+      data-testid="nueva-ventana"
+      style={{
+        aspectRatio: `${w} / ${h}`,
+        width: ancha ? "100%" : porcentaje((proporcion / marco) * 100),
+        height: ancha ? porcentaje((marco / proporcion) * 100) : "100%",
+      }}
+    >
+      <img
+        className="nueva-capa fig-a"
+        src={url}
+        alt=""
+        onError={alFallar}
+        style={{ ...capa(xl, yl), clipPath: `inset(0 ${porcentaje(((ANCHO_NUEVA - c) / ANCHO_NUEVA) * 100)} 0 0)` }}
+      />
+      <img
+        className="nueva-capa fig-b"
+        src={url}
+        alt=""
+        onError={alFallar}
+        style={{ ...capa(xr, yr), clipPath: `inset(0 0 0 ${porcentaje((c / ANCHO_NUEVA) * 100)})` }}
+      />
+    </div>
+  );
+}
+
 type Props = {
+  /** Código del ejercicio (`EJ-NNN`): con él se busca el recorte de sus dos posiciones. */
+  id: string;
   nombre: string;
   url: string;
   alFallar: () => void;
@@ -14,18 +103,29 @@ type Props = {
   urlReporte?: string | null;
 };
 
-export function IlustracionNueva({ nombre, url, alFallar, urlReporte = URL_REPORTE }: Props) {
+export function IlustracionNueva({ id, nombre, url, alFallar, urlReporte = URL_REPORTE }: Props) {
+  const recorte = useRecorteNueva(id);
   return (
     <>
-      <figure className="ilustracion-nueva">
-        <img
-          src={url}
-          alt={`${nombre}: posición de inicio a la izquierda y posición final a la derecha`}
-          width={800}
-          height={600}
-          onError={alFallar}
-        />
-      </figure>
+      {recorte === undefined ? (
+        <figure className="ilustracion-nueva">
+          <img
+            src={url}
+            alt={`${nombre}: posición de inicio a la izquierda y posición final a la derecha`}
+            width={ANCHO_NUEVA}
+            height={ALTO_NUEVA}
+            onError={alFallar}
+          />
+        </figure>
+      ) : (
+        <figure
+          className="ilustracion-nueva ilustracion-nueva-animada"
+          role="img"
+          aria-label={`${nombre}: posición de inicio y posición final`}
+        >
+          <CapasNueva url={url} recorte={recorte} marco={MARCO_FICHA} alFallar={alFallar} />
+        </figure>
+      )}
       <AvisoIlustraciones urlReporte={urlReporte} />
     </>
   );
