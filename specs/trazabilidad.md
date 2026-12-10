@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-10. No se edita a mano.
 
-Totales: 202 REQ · 124 DES · 682 TST (640 con test en el código) · 206 TASK.
+Totales: 203 REQ · 125 DES · 687 TST (640 con test en el código) · 207 TASK.
 
 ## Por requisito
 
@@ -78,7 +78,8 @@ Totales: 202 REQ · 124 DES · 682 TST (640 con test en el código) · 206 TASK.
 | REQ-F2-11 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-08, DES-D4-11 | TST-F2-024, TST-F2-025 | TASK-D4-16, TASK-D4-21 |
 | REQ-F2-12 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-19 | TST-F2-030, TST-F2-031 | TASK-F2-06 |
 | REQ-F2-13 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-26, DES-D4-37 | TST-F2-032, TST-F2-033, TST-F2-034 | TASK-D4-25, TASK-D4-26, TASK-D4-44, TASK-D4-45, TASK-D4-54 |
-| REQ-F2-14 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-27 | TST-F2-035, TST-F2-036, TST-F2-037 | TASK-D4-27 |
+| REQ-F2-14 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-27, DES-D4-42 | TST-F2-035, TST-F2-036, TST-F2-037 | TASK-D4-27, TASK-D4-59 |
+| REQ-F2-18 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-42 | TST-F2-052, TST-F2-053, TST-F2-054, TST-F2-055, TST-F2-056 | TASK-D4-59 |
 | REQ-F2-15 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-05 | TST-F2-038, TST-F2-039 | TASK-F2-08, TASK-F2-15 |
 | REQ-F2-16 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-06 | TST-F2-042, TST-F2-043 | TASK-F2-12 |
 | REQ-F2-17 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-07 | TST-F2-050, TST-F2-051 | TASK-F2-16 |
@@ -434,9 +435,14 @@ Totales: 202 REQ · 124 DES · 682 TST (640 con test en el código) · 206 TASK.
 | TST-F2-032 | REQ-F2-13 | feliz | TASK-D4-25, TASK-D4-26, TASK-D4-44, TASK-D4-45 | src/catalogo/flechasAbiertas.test.ts, src/features/biblioteca/ilustracionAbierta.test.tsx |
 | TST-F2-033 | REQ-F2-13 | negativo | TASK-D4-25, TASK-D4-26 | src/catalogo/ilustracionesAbiertas.test.ts, src/features/biblioteca/ilustracionAbierta.test.tsx |
 | TST-F2-034 | REQ-F2-13 | feliz | TASK-D4-25, TASK-D4-54 | src/features/datos/AcercaDe.test.tsx |
-| TST-F2-035 | REQ-F2-14 | feliz | TASK-D4-27 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
-| TST-F2-036 | REQ-F2-14 | negativo | TASK-D4-27 | src/catalogo/ilustracionesAparte.test.ts, src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
-| TST-F2-037 | REQ-F2-14 | negativo | TASK-D4-27 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
+| TST-F2-035 | REQ-F2-14 | feliz | TASK-D4-27, TASK-D4-59 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
+| TST-F2-036 | REQ-F2-14 | negativo | TASK-D4-27, TASK-D4-59 | src/catalogo/ilustracionesAparte.test.ts, src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
+| TST-F2-037 | REQ-F2-14 | negativo | TASK-D4-27, TASK-D4-59 | src/features/biblioteca/descargaIlustraciones.test.tsx, e2e/ilustraciones-aparte.spec.ts |
+| TST-F2-052 | REQ-F2-18 | feliz | TASK-D4-59 | — |
+| TST-F2-053 | REQ-F2-18 | negativo | TASK-D4-59 | — |
+| TST-F2-054 | REQ-F2-18 | negativo | TASK-D4-59 | — |
+| TST-F2-055 | REQ-F2-18 | borde | TASK-D4-59 | — |
+| TST-F2-056 | REQ-F2-18 | negativo | TASK-D4-59 | — |
 | TST-F2-038 | REQ-F2-15 | feliz | TASK-F2-08, TASK-F2-15 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-039 | REQ-F2-15 | negativo | TASK-F2-08, TASK-F2-15 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-042 | REQ-F2-16 | feliz | TASK-F2-12 | src/features/biblioteca/biblioteca.test.tsx |
