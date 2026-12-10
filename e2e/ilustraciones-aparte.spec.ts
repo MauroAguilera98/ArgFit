@@ -1,4 +1,4 @@
-// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-053 · TST-F2-055 · TST-F2-057 · TASK-D4-27 · TASK-D4-59 · DES-D4-27 · DES-D4-42
+// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-053 · TST-F2-055 · TST-F2-057 · TST-F2-058 · TST-F2-059 · TASK-D4-27 · TASK-D4-59 · TASK-D4-65 · DES-D4-27 · DES-D4-42
 import { expect, type Page, test } from "@playwright/test";
 import { RUTAS_APARTE } from "../src/catalogo/ilustracionesAparte";
 import { llegarAlPlan } from "./datos-generados";
@@ -24,6 +24,13 @@ async function irA(page: Page, ruta: string) {
     history.pushState(null, "", r);
     dispatchEvent(new PopStateEvent("popstate"));
   }, ruta);
+}
+
+/** El recuadro de la imagen de la tarjeta de un ejercicio en la lista de la Biblioteca, ya a la vista. */
+async function imagenDeTarjeta(page: Page, nombre: string) {
+  const tarjeta = page.locator("li.tarjeta-ejercicio", { has: page.getByRole("link", { name: nombre, exact: true }) });
+  await tarjeta.scrollIntoViewIfNeeded();
+  return { tarjeta, recuadro: tarjeta.locator(".tarjeta-imagen"), img: tarjeta.locator(".tarjeta-imagen img") };
 }
 
 test("TST-F2-036 y TST-F2-053 sin descargar la ficha muestra el dibujo incluido y la app no pide nada; TST-F2-035 y TST-F2-052 al descargar pide solo los archivos de la lista y la ficha nueva se ve sin conexión", async ({
@@ -59,11 +66,50 @@ test("TST-F2-036 y TST-F2-053 sin descargar la ficha muestra el dibujo incluido 
   await expect(recuadro).toContainText("Hay 153 ilustraciones más para descargar (3,1 MB).");
   await expect(recuadro).toContainText(AVISO);
   expect(deLaDescarga()).toEqual([]);
+
+  // TST-F2-059: sin la descarga, la tarjeta de la sentadilla muestra el dibujo de siempre y la de colgarse de la barra, la incluida.
+  const sentadillaAntes = await imagenDeTarjeta(page, TRASERA);
+  await expect(sentadillaAntes.recuadro.locator("svg, .abierta-dibujo").first()).toBeVisible();
+  await expect(sentadillaAntes.img).toHaveCount(0);
+  const alturaRecuadro = (await sentadillaAntes.recuadro.boundingBox())?.height ?? 0;
+  const alturaTarjeta = (await sentadillaAntes.tarjeta.boundingBox())?.height ?? 0;
+  const colgarseAntes = await imagenDeTarjeta(page, COLGARSE);
+  await expect(colgarseAntes.img).toHaveAttribute("src", /^\/assets\/EJ-098-.*\.webp$/);
+  await expect.poll(() => colgarseAntes.img.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  expect(deLaDescarga()).toEqual([]);
+
   await recuadro.getByRole("button", { name: "Descargar ilustraciones" }).click();
   await expect(page.getByText("Ilustraciones descargadas.")).toBeVisible();
   // Solo los archivos de la lista, del mismo origen, sin parámetros ni cuerpo.
   expect(deLaDescarga().sort()).toEqual([...RUTAS_APARTE].sort());
   expect(RUTAS_APARTE).toHaveLength(153);
+
+  // TST-F2-058: con la descarga hecha, las tarjetas a la vista pasan solas a la imagen nueva, entera y del mismo tamaño.
+  const sentadilla = await imagenDeTarjeta(page, TRASERA);
+  await expect(sentadilla.img).toHaveAttribute("src", /^blob:/);
+  await expect.poll(() => sentadilla.img.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBe(800);
+  await expect(sentadilla.recuadro.locator("svg, .abierta-dibujo")).toHaveCount(0);
+  await expect(sentadilla.img).toHaveAttribute("alt", "");
+  expect((await sentadilla.recuadro.boundingBox())?.height).toBeCloseTo(alturaRecuadro, 0);
+  expect((await sentadilla.tarjeta.boundingBox())?.height).toBeCloseTo(alturaTarjeta, 0);
+  expect(await sentadilla.img.evaluate((e) => getComputedStyle(e).objectFit)).toBe("contain");
+  const colgarse = await imagenDeTarjeta(page, COLGARSE);
+  await expect(colgarse.img).toHaveAttribute("src", /^(blob:|\/assets\/EJ-098-.*\.webp$)/);
+  // Recorrer toda la lista no pide ninguna ilustración a la red: las tarjetas leen la caché.
+  const pedidasAntes = deLaDescarga().length;
+  const alto = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y < alto; y += 600) {
+    await page.evaluate((arriba) => window.scrollTo(0, arriba), y);
+    await page.waitForTimeout(15);
+  }
+  await page.waitForTimeout(300);
+  expect(deLaDescarga()).toHaveLength(pedidasAntes);
+  // Ninguna imagen de la lista apunta a la carpeta de la descarga: solo `blob:` o el empaquetado.
+  const direcciones = await page
+    .locator(".tarjeta-imagen img")
+    .evaluateAll((l) => l.map((e) => e.getAttribute("src") ?? ""));
+  expect(direcciones.length).toBeGreaterThan(14);
+  for (const d of direcciones) expect(d).toMatch(/^(blob:|\/assets\/)/);
 
   await context.setOffline(true);
   const antes = pedidos.length;

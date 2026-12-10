@@ -1485,6 +1485,22 @@ a.primario:hover {
   height: 100%;
 }
 
+/* Ilustración nueva en la tarjeta (DES-D4-42, TASK-D4-65): la imagen entera sobre su fondo claro, también con el tema oscuro. La
+   imagen va absoluta para que no cambie el alto de la tarjeta, que lo fija la proporción del recuadro. */
+.tarjeta-imagen-nueva {
+  position: relative;
+  background: #eeedf2;
+}
+
+.tarjeta-imagen-nueva img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .imagen-vacia {
   font-family: var(--fuente-titulos);
   font-size: 2.5rem;

@@ -1,6 +1,6 @@
-// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-054 · TASK-D4-27 · TASK-D4-59 · DES-D4-27 · DES-D4-42
+// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-054 · TST-F2-058 · TST-F2-059 · TASK-D4-27 · TASK-D4-59 · TASK-D4-65 · DES-D4-27 · DES-D4-42
 // Las ilustraciones nuevas que se descargan aparte (D135) viven en una caché propia del navegador. Se bajan solo cuando la persona
-// lo pide, todas juntas (la operación entra completa o no entra), y la ficha las lee de esa caché, nunca de la red.
+// lo pide, todas juntas (la operación entra completa o no entra), y la ficha y las tarjetas las leen de esa caché, nunca de la red.
 // No se guarda ninguna marca: "descargadas" es que todas las direcciones del catálogo estén en la caché.
 import { useEffect, useState } from "react";
 import { esAparte, RUTAS_APARTE, rutaAparte } from "../../catalogo/ilustracionesAparte";
@@ -38,6 +38,9 @@ export async function descargarIlustraciones(): Promise<void> {
   } catch {
     // sin limpieza esta vez
   }
+  // Ya se sabe que hay descarga: las tarjetas no vuelven a mirar la caché para enterarse.
+  hayDescarga = true;
+  comprobacion = Promise.resolve(true);
   for (const avisar of oyentes) avisar();
 }
 
@@ -115,8 +118,85 @@ export function pesoLegible(kb: number): string {
   return kb < 1000 ? `${kb} KB` : `${(kb / 1024).toFixed(1).replace(".", ",")} MB`;
 }
 
+// ¿Está hecha la descarga? Se mira una sola vez para todas las tarjetas de la Biblioteca (sin abrir los 153 archivos) y se
+// vuelve a mirar cuando la Biblioteca se abre de nuevo. No se guarda ninguna marca: sale de `rutasFaltantes`.
+let hayDescarga: boolean | undefined;
+let comprobacion: Promise<boolean> | undefined;
+let tarjetasVivas = 0;
+
+function comprobarDescarga(): Promise<boolean> {
+  if (comprobacion !== undefined) return comprobacion;
+  const propia: Promise<boolean> = rutasFaltantes()
+    .then(
+      (faltan) => faltan !== undefined && faltan.length === 0,
+      () => false,
+    )
+    .then((hay) => {
+      // Si mientras tanto terminó una descarga, vale lo que ella ya dejó dicho.
+      if (comprobacion === propia) hayDescarga = hay;
+      return hay;
+    });
+  comprobacion = propia;
+  return propia;
+}
+
+export type EstadoTarjeta = "comprobando" | "leyendo" | "listo";
+type LecturaTarjeta = { url: string | undefined; estado: EstadoTarjeta };
+
+/**
+ * La ilustración descargada para la tarjeta de `id`. Solo lee su archivo de la caché cuando `visible` (la tarjeta está por
+ * entrar en pantalla) y la descarga está hecha. Estados: `comprobando` (todavía no se sabe si hay descarga), `leyendo` (hay
+ * descarga y se está leyendo: la tarjeta deja el recuadro claro, sin el dibujo de antes) y `listo` (con `url`, o sin ella si
+ * no hay descarga o el archivo no sirve: queda el dibujo de siempre).
+ */
+export function useIlustracionTarjeta(id: string, visible: boolean): LecturaTarjeta {
+  const aplica = esAparte(id) && almacen() !== undefined;
+  const [hay, setHay] = useState<boolean | undefined>(() => (aplica ? hayDescarga : false));
+  const [leida, setLeida] = useState<{ id: string; url: string | undefined } | undefined>(undefined);
+  useEffect(() => {
+    if (!aplica) return;
+    let vigente = true;
+    tarjetasVivas += 1;
+    const alTerminarDescarga = () => {
+      if (vigente) setHay(hayDescarga);
+    };
+    oyentes.add(alTerminarDescarga);
+    comprobarDescarga().then(alTerminarDescarga);
+    return () => {
+      vigente = false;
+      oyentes.delete(alTerminarDescarga);
+      tarjetasVivas -= 1;
+      if (tarjetasVivas === 0) comprobacion = undefined;
+    };
+  }, [aplica]);
+  useEffect(() => {
+    if (!aplica || hay !== true || !visible) return;
+    let vigente = true;
+    ilustracionAparteDe(id).then(
+      (url) => {
+        if (vigente) setLeida({ id, url });
+      },
+      () => {
+        // sin caché disponible: queda el dibujo de siempre
+        if (vigente) setLeida({ id, url: undefined });
+      },
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [aplica, hay, visible, id]);
+  if (!aplica) return { url: undefined, estado: "listo" };
+  if (hay === undefined) return { url: undefined, estado: "comprobando" };
+  if (!hay) return { url: undefined, estado: "listo" };
+  const url = leida?.id === id ? leida.url : leidas.get(id);
+  return { url, estado: leida?.id === id || url !== undefined ? "listo" : "leyendo" };
+}
+
 /** Solo para los tests: olvida lo leído. */
 export function olvidarIlustracionesLeidas() {
   leidas.clear();
   leyendo.clear();
+  hayDescarga = undefined;
+  comprobacion = undefined;
+  tarjetasVivas = 0;
 }

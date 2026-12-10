@@ -1,4 +1,4 @@
-// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-053 · TST-F2-054 · TST-F2-055 · TST-F2-056 · TST-F2-057 · TASK-D4-27 · TASK-D4-59 · DES-D4-27 · DES-D4-42
+// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-053 · TST-F2-054 · TST-F2-055 · TST-F2-056 · TST-F2-057 · TST-F2-058 · TASK-D4-27 · TASK-D4-59 · TASK-D4-65 · DES-D4-27 · DES-D4-42
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -92,7 +92,7 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
     expect(screen.queryByText(CREDITO)).toBeNull();
   });
 
-  it("TST-F2-035 con todo descargado el recuadro no aparece y la tarjeta de la Biblioteca no muestra la nueva", async () => {
+  it("TST-F2-035 con todo descargado el recuadro no aparece y la tarjeta de la Biblioteca muestra la nueva, sin pedir nada", async () => {
     const { guardado, pedidos } = cacheFalsa(() => true);
     todoDescargado(guardado);
     const { container } = render(
@@ -103,7 +103,9 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
     );
     await esperar();
     expect(screen.queryByRole("button", { name: "Descargar ilustraciones" })).toBeNull();
-    expect(container.querySelector("img")).toBeNull();
+    // TST-F2-058: la tarjeta muestra la imagen nueva (decorativa, sin texto alternativo) y no el dibujo de antes.
+    expect(container.querySelector("img")).toHaveAttribute("src", "blob:prueba/ilustraciones/EJ-001.webp");
+    expect(container.querySelector(".abierta-dibujo")).toBeNull();
     expect(pedidos).toEqual([]);
   });
 
