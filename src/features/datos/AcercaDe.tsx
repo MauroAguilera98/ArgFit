@@ -1,4 +1,4 @@
-// REQ-F9-08 · REQ-F9-09 · REQ-F9-12 · TST-F9-031 · TST-F9-032 · TASK-F9-07 · REQ-F2-13 · TST-F9-018 · TST-F9-020 · TST-F9-021 · TST-F2-034 · TASK-F9-01 · TASK-F9-02 · TASK-D4-25 · TASK-D4-54 · DES-D4-37
+// REQ-F2-18 · TST-F2-055 · TASK-D4-59 · DES-D4-42 · REQ-F9-08 · REQ-F9-09 · REQ-F9-12 · TST-F9-031 · TST-F9-032 · TASK-F9-07 · REQ-F2-13 · TST-F9-018 · TST-F9-020 · TST-F9-021 · TST-F2-034 · TASK-F9-01 · TASK-F9-02 · TASK-D4-25 · TASK-D4-54 · DES-D4-37
 // Pie de "Mis datos": la versión de la app y, en el grupo de prueba, el link al formulario de reportes (D49).
 // El link no lleva datos de la persona ni de la app (REQ-F9-07): la versión la copia la persona si quiere.
 // DES-D4-37: es un panel plegable (cerrado al entrar) con la versión a la vista en el encabezado.
@@ -7,6 +7,7 @@ import { Link } from "wouter";
 import { FUENTES_ABIERTAS } from "../../catalogo/creditosAbiertas";
 import { FUENTES, LIMITES } from "../../catalogo/fundamentos";
 import { IconoChevronAbajo } from "../../ui/Iconos";
+import { AvisoIlustraciones } from "../biblioteca/AvisoIlustraciones";
 
 type Props = {
   version: string;
@@ -100,6 +101,12 @@ export function AcercaDe({ version, urlReporte }: Props) {
           <summary className="acerca-desplegable">
             <h3>Créditos de las ilustraciones</h3>
           </summary>
+          {/* REQ-F2-18 (D135): cómo se hicieron las ilustraciones nuevas y que pueden tener errores. */}
+          <p>
+            Las ilustraciones que se descargan se hicieron con un generador de imágenes y cada una se revisó contra los
+            pasos de su ficha.
+          </p>
+          <AvisoIlustraciones urlReporte={urlReporte} />
           <p>Algunas ilustraciones de ejercicios son obras de otros autores, adaptadas para ArgFit:</p>
           <ul>
             {FUENTES_ABIERTAS.autores.map((a) => (

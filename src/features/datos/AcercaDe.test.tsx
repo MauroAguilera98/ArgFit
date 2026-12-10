@@ -1,4 +1,4 @@
-// REQ-F9-08 · REQ-F9-09 · REQ-F2-13 · TST-F9-018 · TST-F9-019 · TST-F9-020 · TST-F9-021 · TST-F2-034 · REQ-F9-12 · TST-F9-031 · TST-F9-032 · TASK-F9-07 · TASK-F9-01 · TASK-F9-02 · TASK-D4-25 · TASK-D4-54
+// REQ-F2-18 · TST-F2-055 · TST-F2-056 · TASK-D4-59 · DES-D4-42 · REQ-F9-08 · REQ-F9-09 · REQ-F2-13 · TST-F9-018 · TST-F9-019 · TST-F9-020 · TST-F9-021 · TST-F2-034 · REQ-F9-12 · TST-F9-031 · TST-F9-032 · TASK-F9-07 · TASK-F9-01 · TASK-F9-02 · TASK-D4-25 · TASK-D4-54
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -33,9 +33,11 @@ describe("Sobre la app (REQ-F9-08, REQ-F9-09)", () => {
   });
 
   it("TST-F9-020: abre exactamente el formulario configurado, en otra pestaña y sin enviar el origen", () => {
-    render(<AcercaDe version="prueba-v3" urlReporte="https://forms.gle/abc" />);
+    const { container } = render(<AcercaDe version="prueba-v3" urlReporte="https://forms.gle/abc" />);
     abrirPanel();
-    const enlace = screen.getByRole("link", { name: "Reportar un problema" });
+    // Hay dos enlaces al mismo formulario (REQ-F2-18 suma el del aviso de los créditos): acá, el de los accesos.
+    const accesos = container.querySelector<HTMLElement>(".acerca-accesos") as HTMLElement;
+    const enlace = within(accesos).getByRole("link", { name: "Reportar un problema" });
     expect(enlace).toHaveAttribute("href", "https://forms.gle/abc");
     expect(enlace).toHaveAttribute("target", "_blank");
     expect(enlace.getAttribute("rel")?.split(" ")).toEqual(expect.arrayContaining(["noopener", "noreferrer"]));
@@ -66,6 +68,37 @@ describe("Sobre la app (REQ-F9-08, REQ-F9-09)", () => {
     expect(screen.getByText(/Qué cambiamos: /)).toBeInTheDocument();
     // Las direcciones van como texto: la app no suma enlaces a sitios de terceros.
     expect(screen.queryByRole("link", { name: /github|creativecommons/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("Sobre la app: ilustraciones nuevas (REQ-F2-18, DES-D4-42)", () => {
+  const GENERADOR =
+    "Las ilustraciones que se descargan se hicieron con un generador de imágenes y cada una se revisó contra los pasos de su ficha.";
+  const AVISO = "Las ilustraciones pueden tener errores. Si un dibujo no coincide con los pasos, valen los pasos.";
+
+  it("TST-F2-055 en los créditos dice que se hicieron con un generador de imágenes, que cada una se revisó y que pueden tener errores", () => {
+    render(<AcercaDe version="prueba-v3" urlReporte={null} />);
+    abrirPanel();
+    const creditos = screen.getByRole("heading", { name: "Créditos de las ilustraciones" }).closest("details");
+    fireEvent.click(screen.getByText("Créditos de las ilustraciones"));
+    const generador = within(creditos as HTMLElement).getByText(GENERADOR);
+    // El aviso va justo después, y los créditos de fuente abierta siguen.
+    expect(generador.nextElementSibling?.textContent).toBe(AVISO);
+    expect(within(creditos as HTMLElement).getByText(/Qué cambiamos: /)).toBeInTheDocument();
+    expect(within(creditos as HTMLElement).queryByRole("link")).toBeNull();
+  });
+
+  it("TST-F2-056 con formulario el aviso de los créditos lleva el enlace a 'Reportar un problema' y sin formulario no lo nombra", () => {
+    render(<AcercaDe version="prueba-v3" urlReporte="https://forms.gle/abc" />);
+    abrirPanel();
+    const creditos = screen.getByRole("heading", { name: "Créditos de las ilustraciones" }).closest("details");
+    const enlace = within(creditos as HTMLElement).getByRole("link", { name: "Reportar un problema" });
+    expect(enlace).toHaveAttribute("href", "https://forms.gle/abc");
+    expect(enlace).toHaveAttribute("target", "_blank");
+    cleanup();
+    render(<AcercaDe version="prueba-v3" urlReporte={null} />);
+    abrirPanel();
+    expect(screen.queryByText(/avisanos con/)).toBeNull();
   });
 });
 

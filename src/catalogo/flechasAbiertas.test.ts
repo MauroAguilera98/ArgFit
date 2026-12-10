@@ -1,9 +1,9 @@
-// REQ-F2-13 · TST-F2-032 · TASK-D4-44 · TASK-D4-45 · DES-D4-26
+// REQ-F2-13 · TST-F2-032 · TASK-D4-44 · TASK-D4-45 · TASK-D4-59 · DES-D4-26
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "./biblioteca";
 import { FLECHAS_ABIERTAS } from "./flechasAbiertas";
 import { ilustracionAbiertaDe } from "./ilustracionesAbiertas";
-import { APARTE } from "./ilustracionesAparte";
+import { NUEVAS_INCLUIDAS } from "./ilustracionesNuevas";
 
 describe("flechas de los dibujos de fuente abierta (D106)", () => {
   const filas = Object.entries(FLECHAS_ABIERTAS);
@@ -11,8 +11,8 @@ describe("flechas de los dibujos de fuente abierta (D106)", () => {
   it("TST-F2-032 cada flecha es de un ejercicio con dibujo abierto de inicio y final", () => {
     expect(filas.length).toBeGreaterThan(0);
     for (const [id] of filas) {
-      // Las que se descargan aparte siempre traen inicio y final.
-      const tieneFinal = ilustracionAbiertaDe(id)?.final !== undefined || APARTE[id] !== undefined;
+      // Los 14 que hoy llevan la ilustración nueva incluida (D136) siguen con su flecha cargada de antes.
+      const tieneFinal = ilustracionAbiertaDe(id)?.final !== undefined || NUEVAS_INCLUIDAS[id] !== undefined;
       expect(tieneFinal, id).toBe(true);
     }
   });
@@ -37,7 +37,7 @@ describe("flechas de los dibujos de fuente abierta (D106)", () => {
     const sinRecorrido = new Set(["EJ-078", "EJ-081", "EJ-095", "EJ-098", "EJ-103"]);
     const conFinal = [
       ...BIBLIOTECA.map((e) => e.id).filter((id) => ilustracionAbiertaDe(id)?.final !== undefined),
-      ...Object.keys(APARTE),
+      ...Object.keys(NUEVAS_INCLUIDAS),
     ];
     expect(conFinal.length).toBeGreaterThan(70);
     for (const id of conFinal) expect(FLECHAS_ABIERTAS[id] !== undefined, id).toBe(!sinRecorrido.has(id));

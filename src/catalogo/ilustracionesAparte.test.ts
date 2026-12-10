@@ -1,58 +1,59 @@
-// REQ-F2-14 · TST-F2-036 · TASK-D4-27 · DES-D4-27
+// REQ-F2-14 · REQ-F2-18 · TST-F2-036 · TST-F2-055 · TASK-D4-27 · TASK-D4-59 · DES-D4-27 · DES-D4-42
 import { describe, expect, it } from "vitest";
 import config from "../../vite.config.ts?raw";
 import { BIBLIOTECA } from "./biblioteca";
-import { ILUSTRACIONES } from "./ilustraciones";
-import { BASICOS, OTRAS } from "./ilustracionesAbiertas";
-import { APARTE, PESO_APARTE_KB, RUTAS_APARTE, rutaAparte } from "./ilustracionesAparte";
+import { IDS_APARTE, PESO_APARTE_KB, RUTAS_APARTE, rutaAparte } from "./ilustracionesAparte";
+import { NUEVAS_INCLUIDAS } from "./ilustracionesNuevas";
 
-const crudo = (patron: Record<string, unknown>) => patron as Record<string, string>;
-const SVG = crudo(
-  import.meta.glob("../../public/ilustraciones/*.svg", { query: "?raw", import: "default", eager: true }),
+// Cada WebP como dirección de datos (`?inline`): de ahí salen su tamaño y su encabezado reales.
+const datos = (patron: Record<string, unknown>) => patron as Record<string, string>;
+const PUBLICAS = datos(
+  import.meta.glob("../../public/ilustraciones/*", { query: "?inline", import: "default", eager: true }),
 );
-const LICENCIA = crudo(
-  import.meta.glob("../../public/ilustraciones/LICENCIA.md", { query: "?raw", import: "default", eager: true }),
-);
-const archivo = (ruta: string) => SVG[`../../public${ruta}`];
+const INCLUIDAS = datos(import.meta.glob("./nuevas/*", { query: "?inline", import: "default", eager: true }));
 
-describe("ilustraciones que se descargan aparte (REQ-F2-14, DES-D4-27)", () => {
-  it("TST-F2-036 cada ejercicio del catálogo existe, tiene sus dos archivos y no repite una ilustración incluida ni una propia", () => {
-    expect(Object.keys(APARTE).length).toBeGreaterThan(0);
-    for (const [id, a] of Object.entries(APARTE)) {
-      expect(
-        BIBLIOTECA.some((e) => e.id === id),
-        `${id} no está en la biblioteca`,
-      ).toBe(true);
-      expect(BASICOS[id] ?? OTRAS[id], `${id} ya tiene ilustración incluida`).toBeUndefined();
-      expect(ILUSTRACIONES[id], `${id} ya tiene ilustración propia`).toBeUndefined();
-      expect(a.origen.trim()).not.toBe("");
-      expect(archivo(rutaAparte(id, "inicio")), `${id} sin inicio`).toBeDefined();
-      expect(archivo(rutaAparte(id, "final")), `${id} sin final`).toBeDefined();
+const bytesDe = (uri: string) => Uint8Array.from(atob(uri.slice(uri.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+const esWebp = (b: Uint8Array) =>
+  new TextDecoder().decode(b.slice(0, 4)) === "RIFF" && new TextDecoder().decode(b.slice(8, 12)) === "WEBP";
+const archivo = (ruta: string) => PUBLICAS[`../../public${ruta}`];
+
+describe("ilustraciones nuevas que se descargan aparte (REQ-F2-14, REQ-F2-18, DES-D4-42)", () => {
+  it("TST-F2-055 entre las incluidas (14) y las de la descarga (153) están los 167 ejercicios de la biblioteca, sin repetir ninguno", () => {
+    const incluidas = Object.keys(NUEVAS_INCLUIDAS);
+    expect(incluidas).toHaveLength(14);
+    expect(IDS_APARTE).toHaveLength(153);
+    const todas = [...incluidas, ...IDS_APARTE];
+    expect(new Set(todas).size).toBe(todas.length);
+    expect(todas.sort()).toEqual(BIBLIOTECA.map((e) => e.id).sort());
+    expect(BIBLIOTECA).toHaveLength(167);
+  });
+
+  it("TST-F2-036 cada ejercicio de la descarga tiene su archivo, con una sola dirección fija del mismo origen y sin parámetros", () => {
+    for (const id of IDS_APARTE) {
+      expect(archivo(rutaAparte(id)), `${id} sin archivo`).toBeDefined();
+      expect(rutaAparte(id)).toMatch(/^\/ilustraciones\/EJ-\d{3}\.webp$/);
     }
+    expect(RUTAS_APARTE).toHaveLength(IDS_APARTE.length);
     // Ningún archivo suelto: todo lo publicado está en la lista que se descarga.
     expect(
-      Object.keys(SVG)
+      Object.keys(PUBLICAS)
         .map((ruta) => ruta.replace("../../public", ""))
         .sort(),
     ).toEqual([...RUTAS_APARTE].sort());
   });
 
-  it("TST-F2-036 las direcciones son fijas, del mismo origen y sin parámetros", () => {
-    for (const ruta of RUTAS_APARTE) expect(ruta).toMatch(/^\/ilustraciones\/EJ-\d{3}-(inicio|final)\.svg$/);
-  });
-
-  it("TST-F2-036 cada archivo es una sola silueta con el crédito, sin código ni referencias externas", () => {
-    for (const [ruta, svg] of Object.entries(SVG)) {
-      expect(svg, ruta).toMatch(
-        /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 512 512"><title>EJ-\d{3} (inicio|final) · Everkinetic y Bryl Lim · CC BY-SA 4\.0<\/title><path fill-rule="evenodd" d="[-\d\sA-Za-z.]+"\/><\/svg>\n$/,
-      );
+  it("TST-F2-055 cada archivo, incluido o de la descarga, es una imagen WebP y ninguno pasa de 40 KB", () => {
+    const todos = [...Object.entries(PUBLICAS), ...Object.entries(INCLUIDAS)];
+    expect(todos).toHaveLength(167);
+    for (const [ruta, uri] of todos) {
+      const bytes = bytesDe(uri);
+      expect(esWebp(bytes), `${ruta} no es WebP`).toBe(true);
+      expect(bytes.length, `${ruta} pesa ${bytes.length} bytes`).toBeLessThanOrEqual(40 * 1024);
     }
-    const licencia = Object.values(LICENCIA)[0] ?? "";
-    for (const dato of ["CC BY-SA 4.0", "Everkinetic", "Bryl Lim", "Cambios hechos"]) expect(licencia).toContain(dato);
   });
 
-  it("TST-F2-036 el peso que dice el botón es el de los archivos, y quedan fuera del precache", () => {
-    const bytes = Object.values(SVG).reduce((suma, t) => suma + new TextEncoder().encode(t).length, 0);
+  it("TST-F2-055 el peso que dice el recuadro es el de los archivos, y quedan fuera del precache", () => {
+    const bytes = Object.values(PUBLICAS).reduce((suma, uri) => suma + bytesDe(uri).length, 0);
     expect(Math.round(bytes / 1024)).toBe(PESO_APARTE_KB);
     expect(config).toContain('globIgnores: ["ilustraciones/**"]');
   });

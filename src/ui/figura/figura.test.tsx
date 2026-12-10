@@ -1,4 +1,4 @@
-// REQ-F2-10 · REQ-F3-02 · TST-F2-021 · TST-F2-023 · TST-F3-004 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · TASK-D4-44 · DES-D4-06 · TASK-D1-06
+// REQ-F2-10 · REQ-F3-02 · TST-F2-021 · TST-F2-023 · TST-F3-004 · TASK-D4-06 · TASK-D4-26 · TASK-D4-28 · TASK-D4-30 · TASK-D4-33 · TASK-D4-34 · TASK-D4-36 · TASK-D4-37 · TASK-D4-40 · TASK-D4-44 · TASK-D4-59 · DES-D4-06 · TASK-D1-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -7,7 +7,7 @@ import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
 import { BIBLIOTECA_COMPLETA } from "../../catalogo/bibliotecaCompleta";
 import { ILUSTRACIONES } from "../../catalogo/ilustraciones";
 import { ilustracionAbiertaDe } from "../../catalogo/ilustracionesAbiertas";
-import { APARTE } from "../../catalogo/ilustracionesAparte";
+import { NUEVAS_INCLUIDAS } from "../../catalogo/ilustracionesNuevas";
 import type { Ejercicio } from "../../domain/tipos";
 import { Ficha } from "../../features/biblioteca/Ficha";
 import IlustracionFicha, { lupaDe as lupaDeFicha, zonaDe } from "../../features/biblioteca/IlustracionFicha";
@@ -43,7 +43,7 @@ describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
     // es el de un ejercicio que no está en la biblioteca, como los propios.
     for (const e of BIBLIOTECA)
       expect(
-        ILUSTRACIONES[e.id] !== undefined || ilustracionAbiertaDe(e.id) !== undefined || e.id in APARTE,
+        ILUSTRACIONES[e.id] !== undefined || ilustracionAbiertaDe(e.id) !== undefined || e.id in NUEVAS_INCLUIDAS,
         `${e.id} quedó sin ilustración`,
       ).toBe(true);
     const propio = { ...ej("EJ-001"), id: "PROPIO-1", nombre: "Mi ejercicio propio" };

@@ -1,25 +1,26 @@
-// REQ-F2-14 · TST-F2-035 · TST-F2-037 · TASK-D4-27 · DES-D4-27
+// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-037 · TST-F2-055 · TST-F2-056 · TASK-D4-27 · TASK-D4-59 · DES-D4-27 · DES-D4-42
 // El recuadro de la Biblioteca para bajar las ilustraciones que no vienen con la app (D100). No baja nada por su cuenta: solo
 // cuando la persona toca el botón. Si ya están todas, o el navegador no tiene caché, no se muestra.
 import { useEffect, useState } from "react";
-import { APARTE, PESO_APARTE_KB, RUTAS_APARTE } from "../../catalogo/ilustracionesAparte";
+import { URL_REPORTE } from "../../app/version";
+import { IDS_APARTE, PESO_APARTE_KB } from "../../catalogo/ilustracionesAparte";
 import { boton } from "../estilos";
-import { descargarIlustraciones, rutasFaltantes } from "./descargaIlustraciones";
+import { AvisoIlustraciones } from "./AvisoIlustraciones";
+import { descargarIlustraciones, pesoLegible, rutasFaltantes } from "./descargaIlustraciones";
 
 type Estado = { paso: "oculto" } | { paso: "ofrece" | "bajando" | "error"; faltan: number } | { paso: "listo" };
 
-const TOTAL = Object.keys(APARTE).length;
+const TOTAL = IDS_APARTE.length;
 
-export function DescargaIlustraciones() {
+/** `urlReporte`: link del formulario de reportes para el aviso (`null`: no lo nombra). Por defecto, el del build. */
+export function DescargaIlustraciones({ urlReporte = URL_REPORTE }: { urlReporte?: string | null }) {
   const [estado, setEstado] = useState<Estado>({ paso: "oculto" });
 
   useEffect(() => {
     let vigente = true;
     rutasFaltantes().then(
       (rutas) => {
-        // Cada ejercicio tiene dos archivos y entran juntos.
-        if (vigente && rutas !== undefined && rutas.length > 0)
-          setEstado({ paso: "ofrece", faltan: Math.ceil(rutas.length / 2) });
+        if (vigente && rutas !== undefined && rutas.length > 0) setEstado({ paso: "ofrece", faltan: rutas.length });
       },
       () => undefined,
     );
@@ -45,7 +46,8 @@ export function DescargaIlustraciones() {
       () => setEstado({ paso: "error", faltan }),
     );
   };
-  const peso = faltan * 2 === RUTAS_APARTE.length && faltan === TOTAL ? ` (${PESO_APARTE_KB} KB)` : "";
+  // El peso se dice solo cuando falta todo el paquete: si faltan algunas, no se sabe cuánto pesan.
+  const peso = faltan === TOTAL ? ` (${pesoLegible(PESO_APARTE_KB)})` : "";
 
   return (
     <section className="aviso descarga-ilustraciones" aria-label="Ilustraciones para descargar">
@@ -57,6 +59,7 @@ export function DescargaIlustraciones() {
         Descargar ilustraciones
       </button>
       {estado.paso === "error" && <p role="alert">No se pudieron descargar. Revisá tu conexión y probá de nuevo.</p>}
+      <AvisoIlustraciones urlReporte={urlReporte} />
     </section>
   );
 }
