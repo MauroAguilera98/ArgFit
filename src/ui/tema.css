@@ -1443,6 +1443,12 @@ a.primario:hover {
   padding-inline: 40px;
 }
 
+/* La "×" propia reemplaza a la del navegador: con las dos, se ven dos cruces juntas. */
+.buscador input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
+}
+
 .buscador > svg {
   position: absolute;
   left: 12px;

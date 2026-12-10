@@ -77,3 +77,23 @@ test("TST-F4-141 'Ya elegidos' arranca cerrado al abrir el panel de ejercicios d
   await expect(elegidos).toContainText("Ya elegidos (2)");
   await expect(elegidos).not.toHaveAttribute("open", "");
 });
+
+test("Seguimiento de TASK-F2-16: el texto del buscador de la Biblioteca empieza después de la lupa y termina antes de la '×'", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Biblioteca" }).click();
+  const campo = page.getByRole("searchbox", { name: /buscar/i });
+  await campo.fill("press");
+  const lupa = await page.locator(".buscador > svg").boundingBox();
+  const limpiar = await page.getByRole("button", { name: "Limpiar búsqueda" }).boundingBox();
+  const caja = await campo.boundingBox();
+  const [izquierda, derecha] = await campo.evaluate((el) => {
+    const estilo = getComputedStyle(el);
+    return [Number.parseFloat(estilo.paddingLeft), Number.parseFloat(estilo.paddingRight)];
+  });
+  if (!lupa || !limpiar || !caja) throw new Error("Falta la lupa, la '×' o el campo");
+  // El texto arranca donde termina el relleno izquierdo: tiene que quedar a la derecha de la lupa.
+  expect(caja.x + izquierda).toBeGreaterThanOrEqual(lupa.x + lupa.width);
+  expect(caja.x + caja.width - derecha).toBeLessThanOrEqual(limpiar.x + 4);
+});
