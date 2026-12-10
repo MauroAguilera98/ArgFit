@@ -1,4 +1,4 @@
-// REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · TASK-D1-06 · TST-F2-048 · TST-F2-049 · TASK-F2-15
+// REQ-F2-17 · TST-F2-050 · TST-F2-051 · TASK-F2-16 · DES-F2-07 · REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · TASK-D1-06 · TST-F2-048 · TST-F2-049 · TASK-F2-15
 // TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06 · REQ-F2-14 · TST-F2-035 · TASK-D4-27
 // Lista de la biblioteca con búsqueda, filtros y marca de carga alta para las zonas declaradas (DES-F2-02, DES-F2-03).
 import { lazy, Suspense, useId, useMemo, useState } from "react";
@@ -7,6 +7,7 @@ import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { alternativaPara } from "../../domain/disponible";
 import { cargaAltaPara } from "../../domain/progresion/zonas";
 import type { EjercicioBase, EjercicioPropio, Perfil } from "../../domain/tipos";
+import { escribirBusqueda, useBusquedaBiblioteca } from "../../ui/busquedaBiblioteca";
 import { IconoChevronAbajo } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { boton, campo, pantalla } from "../estilos";
@@ -67,26 +68,28 @@ export function Biblioteca({
   retirados = SIN_RETIRADOS,
   biblioteca = BIBLIOTECA,
 }: Props) {
-  const [texto, setTexto] = useState("");
-  const [filtros, setFiltros] = useState<Filtros>({});
+  // La búsqueda vive fuera de la pantalla (DES-F2-07): al volver de una ficha sigue como estaba y la barra de pestañas la borra.
+  const busqueda = useBusquedaBiblioteca();
+  const { texto, masFiltros } = busqueda;
+  const setTexto = (nuevo: string) => escribirBusqueda({ texto: nuevo });
+  const setMasFiltros = (abierto: boolean) => escribirBusqueda({ masFiltros: abierto });
   const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set());
-  const [masFiltros, setMasFiltros] = useState(false);
   const idMasFiltros = useId();
-  const activos = filtrosActivos(filtros);
   const zonas = zonasDeclaradas(perfil.zonasSensibles);
   const todos = useMemo(
     () => [...biblioteca.filter((e) => !retirados.includes(e.id)), ...propios.map(propioComoFicha)],
     [biblioteca, propios, retirados],
   );
   const indice = useMemo(() => crearIndice(todos), [todos]);
+  // Un ejercicio propio borrado puede haber dejado un filtro guardado sin resultados: se ajusta al mostrarlo.
+  const filtros: Filtros = useMemo(() => ajustarFiltros(indice, busqueda.filtros), [indice, busqueda.filtros]);
+  const setFiltros = (nuevos: Filtros) => escribirBusqueda({ filtros: nuevos });
+  const activos = filtrosActivos(filtros);
   const opciones = useMemo(() => opcionesDeFiltros(indice, filtros), [indice, filtros]);
   const resultados = useMemo(() => buscar(indice, texto, filtros), [indice, texto, filtros]);
   // DES-F2-06: con texto (más que espacios) o cualquier filtro, el tipo incluido, se muestra "Limpiar".
   const hayFiltro = texto.trim() !== "" || Object.values(filtros).some((v) => v !== undefined && v !== "");
-  const limpiar = () => {
-    setTexto("");
-    setFiltros({});
-  };
+  const limpiar = () => escribirBusqueda({ texto: "", filtros: {} });
 
   const alternar = (id: string) =>
     setAbiertas((previas) => {
@@ -114,15 +117,7 @@ export function Biblioteca({
             autoComplete="off"
           />
           {texto !== "" && (
-            <button
-              type="button"
-              className="buscador-limpiar"
-              aria-label="Limpiar búsqueda"
-              onClick={() => {
-                setTexto("");
-                setFiltros({});
-              }}
-            >
+            <button type="button" className="buscador-limpiar" aria-label="Limpiar búsqueda" onClick={limpiar}>
               ×
             </button>
           )}
@@ -220,14 +215,7 @@ export function Biblioteca({
           {todos.length > 0 && (
             <>
               <p>Probá con otra palabra o sacá un filtro</p>
-              <button
-                type="button"
-                style={boton}
-                onClick={() => {
-                  setTexto("");
-                  setFiltros({});
-                }}
-              >
+              <button type="button" style={boton} onClick={limpiar}>
                 Limpiar búsqueda
               </button>
             </>

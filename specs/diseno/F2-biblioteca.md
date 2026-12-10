@@ -1,12 +1,12 @@
 ---
-version: 0.8.0
+version: 0.9.0
 ---
 
 # F2 · Biblioteca de ejercicios (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F2-biblioteca.md` 0.3.1 (lista de 162 ejercicios aprobada en D14), PAR-31, PAR-34 y PAR-43. La biblioteca es datos del bundle (D1, `src/catalogo/`); lo que edita la persona va en D2 (`ajustesEjercicio`, `ejerciciosPropios`). Lote 3 de la Fase 3.
 
-Changelog: 0.8.0 (2026-12-09) DES-F2-03: tres filtros sin nombres repetidos (patrón solo de fuerza, parte del cuerpo con tabla fija y equipo), opciones según lo ya elegido y limpieza al cambiar el tipo; DES-F2-05 pasa de cuatro `select` a tres (pedido de Mauro, REQ-F2-04). 0.7.0 (2026-12-09) DES-F2-02: `alternativaPara` recorre solo las listas de las zonas a evitar que el ejercicio carga (antes, todas las del ejercicio en su orden), no devuelve nunca otro patrón y prefiere el mismo músculo principal; la marca de carga alta de la rutina usa la misma elección (pedido de Mauro, bug de la sentadilla frontal con rodilla). 0.6.0 (2026-12-09) DES-F2-06: la cuenta de resultados va en el renglón de "Más filtros" (REQ-F2-16, pedido de Mauro) y DES-F2-02 fija "Ver alternativa" al pie de la tarjeta (pedido de Mauro: "Bajalo siempre"). 0.5.0 (2026-12-07) DES-F2-05: filtros plegados en "Más filtros" (REQ-F2-15, reforma 6 de la propuesta de interfaz). 0.4.2 (2026-12-07) DES-F2-02: el lector de pantalla lee "Nivel:" antes de la marca. 0.4.1 (2026-12-07) DES-F2-02: la marca de nivel también va en la alternativa del corte por dolor. 0.4.0 (2026-12-07) D76: marca de nivel en la alternativa (DES-F2-02). 0.3.0 (2026-12-03) D65: `disponible` con la máquina multiuso. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: alternativa que excluye la zona del dolor, caso sin alternativa, ejercicio retirado que no se suma, "sin resultados" y "Guardar" que señala lo que falta. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.9.0 (2026-12-09) DES-F2-07: la búsqueda de la Biblioteca vive en memoria fuera de la pantalla, vuelve con la lista y se borra desde la barra de pestañas (REQ-F2-17, pedido de Mauro). 0.8.0 (2026-12-09) DES-F2-03: tres filtros sin nombres repetidos (patrón solo de fuerza, parte del cuerpo con tabla fija y equipo), opciones según lo ya elegido y limpieza al cambiar el tipo; DES-F2-05 pasa de cuatro `select` a tres (pedido de Mauro, REQ-F2-04). 0.7.0 (2026-12-09) DES-F2-02: `alternativaPara` recorre solo las listas de las zonas a evitar que el ejercicio carga (antes, todas las del ejercicio en su orden), no devuelve nunca otro patrón y prefiere el mismo músculo principal; la marca de carga alta de la rutina usa la misma elección (pedido de Mauro, bug de la sentadilla frontal con rodilla). 0.6.0 (2026-12-09) DES-F2-06: la cuenta de resultados va en el renglón de "Más filtros" (REQ-F2-16, pedido de Mauro) y DES-F2-02 fija "Ver alternativa" al pie de la tarjeta (pedido de Mauro: "Bajalo siempre"). 0.5.0 (2026-12-07) DES-F2-05: filtros plegados en "Más filtros" (REQ-F2-15, reforma 6 de la propuesta de interfaz). 0.4.2 (2026-12-07) DES-F2-02: el lector de pantalla lee "Nivel:" antes de la marca. 0.4.1 (2026-12-07) DES-F2-02: la marca de nivel también va en la alternativa del corte por dolor. 0.4.0 (2026-12-07) D76: marca de nivel en la alternativa (DES-F2-02). 0.3.0 (2026-12-03) D65: `disponible` con la máquina multiuso. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: alternativa que excluye la zona del dolor, caso sin alternativa, ejercicio retirado que no se suma, "sin resultados" y "Guardar" que señala lo que falta. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F2-01 · La biblioteca como datos tipados
 
@@ -68,6 +68,16 @@ Cubre: REQ-F2-16
 - `hayFiltro` = texto con algo más que espacios, o cualquier clave de `filtros` con valor (el tipo cuenta). Con `hayFiltro` aparece el botón "Limpiar" (píldora con borde, 44 px de alto), que hace lo mismo que "Limpiar búsqueda": `setTexto("")` y `setFiltros({})`.
 - Sin resultados no se dibuja la cuenta ni "Limpiar": queda un solo `role="status"`, el del aviso de DES-F2-03, que ya trae "Limpiar búsqueda".
 - Solo variables de `tema.css`; nada de colores sueltos. Sin librerías nuevas.
+
+## DES-F2-07 · La búsqueda vuelve con la lista
+
+Cubre: REQ-F2-17
+
+- La búsqueda de la Biblioteca (`texto`, `filtros` y si "Más filtros" está abierto) vive en un módulo chico en memoria, fuera del chunk de la Biblioteca (`src/ui/busquedaBiblioteca.ts`), para que la barra de pestañas lo pueda borrar sin bajar la Biblioteca. Nada en `localStorage`, `sessionStorage` ni IndexedDB: recargar la app la reinicia.
+- `Biblioteca.tsx` lee y escribe ahí en vez de en su estado local; al montar pasa lo guardado por `ajustarFiltros` (un ejercicio propio borrado puede haber dejado un filtro sin resultados). Las alternativas abiertas en las tarjetas (`abiertas`) siguen siendo estado local y no se conservan.
+- La barra de navegación principal (`NavegacionInferior` en `src/app/Navegacion.tsx`) borra la búsqueda al tocar cualquier pestaña. Si la Biblioteca está a la vista, se entera del borrado y se vacía en el momento (suscripción al módulo), porque tocar su propia pestaña no la vuelve a montar.
+- El emblema del encabezado y los enlaces de adentro de las pantallas no la borran. `[SUPUESTO]`
+- Sin librerías nuevas.
 
 ## Checklist
 

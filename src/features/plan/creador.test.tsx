@@ -1,3 +1,4 @@
+// REQ-F4-22 · TST-F4-061 · TST-F4-141 · TASK-F4-31
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
@@ -109,6 +110,17 @@ const panel = () => screen.getByRole("dialog");
 const desplegarDias = () => {
   for (const b of screen.queryAllByRole("button", { name: /^Ejercicios \(\d+\)$/ }))
     if (b.getAttribute("aria-expanded") === "false") fireEvent.click(b);
+};
+/** "Ya elegidos" del panel; arranca cerrado (REQ-F4-22). */
+const recuadroElegidos = () =>
+  within(panel())
+    .getByText(/^Ya elegidos/)
+    .closest("details") as HTMLDetailsElement;
+/** Lo que hace la persona al tocar el título del recuadro: jsdom no cambia `open` con el clic, así que se lo cambia y se avisa. */
+const alternarElegidos = () => {
+  const d = recuadroElegidos();
+  d.open = !d.open;
+  fireEvent(d, new Event("toggle"));
 };
 const anadir = (nombre: string) => fireEvent.click(within(panel()).getByRole("button", { name: `Añadir ${nombre}` }));
 
@@ -355,12 +367,58 @@ describe("añadir ejercicios sin salir del creador (REQ-F4-22)", () => {
     expect(within(panel()).queryByRole("button", { name: `Añadir ${goblet}` })).toBeNull();
     const elegidos = within(panel()).getByText("Ya elegidos (1)").closest("details") as HTMLDetailsElement;
     expect(elegidos).toHaveClass("creador-elegidos");
+    expect(elegidos.open).toBe(false);
+    alternarElegidos();
     expect(elegidos.open).toBe(true);
     expect(within(elegidos).getByText(goblet)).toBeInTheDocument();
     fireEvent.click(within(elegidos).getByRole("button", { name: `Quitar ${goblet}` }));
     expect(filas(secciones()[0] as HTMLElement)).toHaveLength(0);
     expect(within(panel()).getByText("Ya elegidos (0)").closest("details")).not.toHaveAttribute("open");
     expect(within(panel()).getByRole("button", { name: `Añadir ${goblet}` })).toBeInTheDocument();
+  });
+
+  it("TST-F4-141 'Ya elegidos (2)' arranca cerrado, al añadir otro sigue cerrado y, si la persona lo abre, sigue abierto al añadir o quitar", () => {
+    const [elegido1, elegido2, otro1, otro2] = BIBLIOTECA.filter((e) => e.tipo === "fuerza").slice(0, 4);
+    if (elegido1 === undefined || elegido2 === undefined || otro1 === undefined || otro2 === undefined)
+      throw new Error("faltan ejercicios de fuerza");
+    montar({ inicial: { nombre: "R", dias: [dia("Pierna", [elegido1.id, elegido2.id])] } });
+    abrirPanel(1);
+    expect(recuadroElegidos()).toHaveTextContent("Ya elegidos (2)");
+    expect(recuadroElegidos().open).toBe(false);
+    // Añadir otro no lo abre.
+    anadir(otro1.nombre);
+    expect(recuadroElegidos()).toHaveTextContent("Ya elegidos (3)");
+    expect(recuadroElegidos().open).toBe(false);
+    // Una vez abierto, añadir y quitar no lo cierran.
+    alternarElegidos();
+    expect(recuadroElegidos().open).toBe(true);
+    anadir(otro2.nombre);
+    expect(recuadroElegidos()).toHaveTextContent("Ya elegidos (4)");
+    expect(recuadroElegidos().open).toBe(true);
+    fireEvent.click(within(recuadroElegidos()).getByRole("button", { name: `Quitar ${otro2.nombre}` }));
+    expect(recuadroElegidos()).toHaveTextContent("Ya elegidos (3)");
+    expect(recuadroElegidos().open).toBe(true);
+  });
+
+  it("TST-F4-141 el recuadro vuelve a arrancar cerrado cada vez que se abre el panel, y con 0 elegidos queda cerrado", () => {
+    const goblet = idDe("Sentadilla goblet con mancuerna");
+    montar({ inicial: { nombre: "R", dias: [dia("Pierna", [goblet]), dia("Tirón")] } });
+    abrirPanel(1);
+    alternarElegidos();
+    expect(recuadroElegidos().open).toBe(true);
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+    abrirPanel(1);
+    expect(recuadroElegidos().open).toBe(false);
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+    abrirPanel(2);
+    expect(recuadroElegidos()).toHaveTextContent("Ya elegidos (0)");
+    expect(recuadroElegidos().open).toBe(false);
+    // Aunque la persona lo toque sin elegidos, queda cerrado, y al añadir el primero tampoco se abre.
+    alternarElegidos();
+    expect(recuadroElegidos().open).toBe(false);
+    anadir(BIBLIOTECA.filter((e) => e.tipo === "fuerza")[0]?.nombre ?? "");
+    expect(recuadroElegidos()).toHaveTextContent("Ya elegidos (1)");
+    expect(recuadroElegidos().open).toBe(false);
   });
 
   it("TST-F4-061 quitar desde 'Ya elegidos' saca una sola aparición cuando el ejercicio está repetido", () => {
