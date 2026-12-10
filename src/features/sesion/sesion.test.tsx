@@ -2263,6 +2263,7 @@ describe("pantallas de dolor y de la serie, solo cómo se ven (DES-D4-44, TASK-D
     expect(within(corte).getByRole("group", { name: /dónde te duele/i })).toBeInTheDocument();
     // Ningún plegable: el aviso queda a la vista entero.
     expect(corte.querySelector("details")).toBeNull();
+    expect(corte.closest("details")).toBeNull();
     const regla = reglaCss(".aviso.aviso-dolor");
     expect(regla).toMatch(/border-left:\s*\d+px solid var\(--peligro\)/);
     expect(regla).toMatch(/border:\s*\d+(\.\d+)?px solid var\(--peligro\)/);
@@ -2289,7 +2290,17 @@ describe("pantallas de dolor y de la serie, solo cómo se ven (DES-D4-44, TASK-D
     expect(within(opciones).getByRole("button", { name: "Punzante" })).toBeInTheDocument();
     const grilla = reglaCss(".escala-dolor-opciones");
     expect(grilla).toMatch(/display:\s*grid/);
-    expect(grilla).toMatch(/grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(max\(44px/);
+    // Base: columnas de 44 px o más. Con `clamp`: 6 por fila si entran 6 de 44 px, si no 4 (el 10 nunca queda solo).
+    expect(grilla).toMatch(/grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(44px,\s*1fr\)\)/);
+    const conClamp =
+      css
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .match(/@supports[^{]*clamp[^{]*\{\s*\.escala-dolor-opciones\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(conClamp).toMatch(
+      /repeat\(\s*auto-fill,\s*minmax\(\s*max\(\s*44px,\s*clamp\(\s*calc\(\(100% - 5 \* 4px\) \/ 6/,
+    );
+    expect(conClamp).toMatch(/calc\(\(6 \* 44px \+ 5 \* 4px - 100%\) \* \d+\)/);
+    expect(conClamp).toMatch(/calc\(\(100% - 3 \* 4px\) \/ 4/);
     expect(reglaCss(".escala-dolor-opciones > .escala-dolor-punzante")).toMatch(/grid-column:\s*1 \/ -1/);
     // "Hecha" sigue a mano con la escala abierta, en la misma fila del formulario.
     expect(screen.getByRole("button", { name: "Hecha" }).closest(".serie-cierre")).toContainElement(opciones);

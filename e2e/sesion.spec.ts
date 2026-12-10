@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04 · REQ-F5-22 · TST-F5-068 · TASK-F5-14 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F5-21 · TST-F5-078 · TST-F5-079 · TASK-F5-18
+// REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04 · REQ-F5-22 · TST-F5-068 · TASK-F5-14 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F5-21 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-D4-62
 import { expect, type Page, test } from "@playwright/test";
 import { BIBLIOTECA } from "../src/catalogo/biblioteca";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
@@ -105,6 +105,43 @@ test("TST-F5-068 el dolor va al lado de 'Hecha' y, con la escala abierta, los n�
   const hechaAbierta = await hecha.boundingBox();
   // Abierta: el orden en pantalla es el del teclado (dolor, números, "Hecha").
   expect((hechaAbierta?.y ?? 0) > (diez?.y ?? 0)).toBe(true);
+});
+
+test("TST-F5-021 a 360 px la escala de dolor abierta tiene botones de 44 px o más, 6 por fila, 'Hecha' debajo y sin scroll horizontal", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  // REQ-F5-26: sin zonas declaradas, el toque del plan abre la sesión.
+  await page.getByRole("link", { name: "Empezar sesión" }).click();
+  await saltearCalentamiento(page);
+  await page
+    .getByRole("button", { name: /^Marcar dolor/ })
+    .first()
+    .click();
+  const cajas = [];
+  for (let valor = 0; valor <= 10; valor++) {
+    const caja = await page.getByRole("button", { name: `Dolor ${valor}`, exact: true }).boundingBox();
+    expect(caja).not.toBeNull();
+    if (caja) cajas.push(caja);
+  }
+  for (const caja of cajas) {
+    expect(caja.width).toBeGreaterThanOrEqual(44);
+    expect(caja.height).toBeGreaterThanOrEqual(44);
+  }
+  // La primera fila: los botones con la misma `y` que el 0 son 6 (0 a 5), y el 6 ya baja.
+  const y0 = cajas[0]?.y ?? 0;
+  expect(cajas.filter((c) => Math.abs(c.y - y0) < 1)).toHaveLength(6);
+  expect(cajas[6]?.y ?? 0).toBeGreaterThan(y0);
+  // "Hecha" queda debajo de todos los números.
+  const hecha = await page.getByRole("button", { name: "Hecha" }).first().boundingBox();
+  const fondo = Math.max(...cajas.map((c) => c.y + c.height));
+  expect(hecha?.y ?? 0).toBeGreaterThanOrEqual(fondo);
+  // Sin scroll horizontal en la página.
+  const [ancho, visible] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    document.documentElement.clientWidth,
+  ]);
+  expect(ancho).toBeLessThanOrEqual(visible);
 });
 
 test("TST-F5-076 TST-F5-075 el toque del plan vale una sola vez: recargar o volver con atrás a la sesión no crea otra", async ({

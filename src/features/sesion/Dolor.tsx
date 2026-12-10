@@ -1,7 +1,8 @@
 // REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05 · TST-F5-068 · TASK-F5-14 · TASK-D1-06 · DES-D4-44 · TASK-D4-62
 // El dolor en la serie (DES-F5-01): 1 toque abre la escala de 0 a 10, 1 toque elige, "punzante" es 1 más. Con 4 o más o
 // punzante el ejercicio se corta: la pantalla pregunta la zona y ofrece la alternativa, pero nunca un botón para seguir.
-// Colores del sistema (`Highlight`, `Canvas`…): garantizan contraste en claro y en oscuro sin tokens propios.
+// El valor elegido de la escala usa los colores del sistema (`Highlight`, `HighlightText`), que garantizan contraste en
+// claro y en oscuro; el aviso de corte usa el token `--peligro` (tema.css, DES-D4-44).
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { ZONA_OTRA } from "../../domain/progresion/zonas";

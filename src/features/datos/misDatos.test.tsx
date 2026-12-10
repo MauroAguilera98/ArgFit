@@ -713,6 +713,7 @@ describe("borrar todo dentro de la tarjeta roja (REQ-F9-03, DES-D4-44, TASK-D4-6
     expect(paso1).toHaveClass("tarjeta", "mis-datos-peligro");
     expect(paso1).toHaveTextContent("No se puede deshacer.");
     expect(paso1.querySelector("details")).toBeNull();
+    expect(paso1.closest("details")).toBeNull();
     const fila1 = within(paso1)
       .getAllByRole("button")
       .filter((b) => b.closest(".fila-botones") !== null);
@@ -728,6 +729,7 @@ describe("borrar todo dentro de la tarjeta roja (REQ-F9-03, DES-D4-44, TASK-D4-6
     // Paso 2: la misma palabra; con otra, "Borrar todo" sigue apagado y no se borra nada.
     const paso2 = screen.getByRole("region", { name: "Escribí BORRAR para confirmar" });
     expect(paso2).toHaveClass("tarjeta", "mis-datos-peligro");
+    expect(paso2.closest("details")).toBeNull();
     const campo = within(paso2).getByLabelText("Palabra de confirmación");
     expect(campo).toHaveClass("borrar-palabra");
     expect(css).toMatch(/\.borrar-palabra\s*\{[^}]*width:\s*100%/);

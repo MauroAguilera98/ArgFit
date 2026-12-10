@@ -520,7 +520,7 @@ Segundo lote de la revisión de pantallas del 2026-12-10 (informe: https://claud
 Ningún aviso de seguridad pasa a quedar dentro de un plegable cerrado, ningún texto de salud cambia y ningún control deja de estar o cambia lo que hace.
 
 - **Ejercicio cortado por dolor.** El recuadro (`Dolor.tsx`) pasa a ser una tarjeta de aviso con los tokens del tema (fondo de tarjeta, esquinas redondeadas, borde y franja del color de alerta). Tiene que seguir notándose a primera vista: mismo texto, mismo `role` y contraste AA en claro y en oscuro.
-- **Escala de dolor.** Al abrirla, los valores van en una grilla pareja (6 por fila: 0 a 5 y 6 a 10, botones del mismo tamaño, 44 px o más, y "Punzante" en su renglón). "Hecha" sigue debajo de los números con la escala abierta, como pide TST-F5-068. Mismos valores y mismo comportamiento (REQ-F5-10).
+- **Escala de dolor.** Al abrirla, los valores van en una grilla pareja (6 por fila: 0 a 5 y 6 a 10; donde no entran 6 botones de 44 px, como dentro del aviso de tope semanal a 360 px, 4 por fila; botones del mismo tamaño, 44 px o más, y "Punzante" en su renglón). "Hecha" sigue debajo de los números con la escala abierta, como pide TST-F5-068. Mismos valores y mismo comportamiento (REQ-F5-10).
 - **"¿Qué es el RIR?".** La explicación se abre a todo el ancho de la tarjeta.
 - **Título del ejercicio.** El nombre va en un renglón y "series × repeticiones" en el suyo, sin dejar un número solo. Al recibir el foco por código, el título no dibuja el recuadro de foco (DES-D1-06); con teclado, los controles siguen mostrando su foco.
 - **Descanso.** Los tres botones van parejos en una fila (o en una columna pareja si no entran a 360 px), y "Avisarme al terminar" usa la casilla con el estilo de la app, de 44 px de zona tocable.

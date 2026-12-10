@@ -4617,16 +4617,39 @@ summary.desplegable.pista {
   color: var(--texto-suave);
 }
 
-/* TASK-D4-62 · DES-D4-44: la escala de dolor abierta es una grilla pareja. Cada columna mide 44 px o más y, donde entra,
-   un sexto del ancho: así van 6 por fila (0 a 5 y 6 a 10) y nunca hay scroll a 360 px. "Punzante" va en su renglón. */
+/* TASK-D4-62 · DES-D4-44: la escala de dolor abierta es una grilla pareja, con columnas de 44 px o más y sin scroll.
+   Si entran 6 botones de 44 px con su separación (284 px), van 6 por fila (0 a 5 y 6 a 10); si no, 4 por fila (0 a 3,
+   4 a 7 y 8 a 10), para que el 10 nunca quede solo. El `clamp` elige: con el ancho en 284 px o más, el término del
+   medio es 0 o negativo y gana el mínimo (un sexto); por debajo es enorme y gana el máximo (un cuarto). Al mínimo de
+   cada columna se le resta medio píxel para que un redondeo no deje una columna menos. Sin `clamp` (`@supports`), quedan
+   tantas columnas de 44 px como entren. "Punzante" va en su renglón. */
 .escala-dolor-opciones {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(44px, calc((100% - 5 * 4px) / 6)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   gap: 4px;
   min-width: 0;
   margin: 8px 0 0;
   padding: 0;
   border: 0;
+}
+
+@supports (width: clamp(1px, 2px, 3px)) {
+  .escala-dolor-opciones {
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(
+          max(
+            44px,
+            clamp(
+              calc((100% - 5 * 4px) / 6 - 0.5px),
+              calc((6 * 44px + 5 * 4px - 100%) * 100000),
+              calc((100% - 3 * 4px) / 4 - 0.5px)
+            )
+          ),
+          1fr
+        )
+      );
+  }
 }
 
 .escala-dolor-opciones > button[type="button"] {
@@ -4702,7 +4725,8 @@ summary.desplegable.pista {
   color: var(--peligro);
 }
 
-/* Descanso (REQ-F5-12): los tres botones parejos; en una columna pareja a 360 px y en una fila donde entran. */
+/* Descanso (REQ-F5-12): los botones parejos; en una columna pareja a 360 px y en una fila donde entran. En la fila,
+   una columna por botón: sin "Pausar" (cuenta en cero) quedan dos mitades, sin un hueco vacío (sin `:has`, tres). */
 .descanso-botones {
   display: grid;
   grid-template-columns: 1fr;
@@ -4717,6 +4741,10 @@ summary.desplegable.pista {
 @media (min-width: 36rem) {
   .descanso-botones {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .descanso-botones:has(> :nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
