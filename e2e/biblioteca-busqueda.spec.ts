@@ -1,4 +1,4 @@
-// REQ-F2-04 · TST-F2-060 · TASK-F2-17
+// REQ-F2-04 · TST-F2-063 · TASK-F2-17
 // REQ-F2-17 · TST-F2-050 · TST-F2-051 · TASK-F2-16 · REQ-F4-22 · TST-F4-141 · TASK-F4-31
 import { expect, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
@@ -99,7 +99,7 @@ test("Seguimiento de TASK-F2-16: el texto del buscador de la Biblioteca empieza 
   expect(caja.x + caja.width - derecha).toBeLessThanOrEqual(limpiar.x + 4);
 });
 
-test("TST-F2-060 escribir 'polea' en la Biblioteca encuentra ejercicios de polea por equipo y la búsqueda vuelve con 'Volver'", async ({
+test("TST-F2-063 escribir 'polea' en la Biblioteca encuentra ejercicios de polea por equipo y la búsqueda vuelve con 'Volver'", async ({
   page,
 }) => {
   await llegarAlPlan(page);
