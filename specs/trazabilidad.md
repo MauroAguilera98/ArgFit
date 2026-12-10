@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-10. No se edita a mano.
 
-Totales: 201 REQ · 121 DES · 664 TST (617 con test en el código) · 199 TASK.
+Totales: 201 REQ · 121 DES · 664 TST (622 con test en el código) · 199 TASK.
 
 ## Por requisito
 
@@ -455,11 +455,11 @@ Totales: 201 REQ · 121 DES · 664 TST (617 con test en el código) · 199 TASK.
 | TST-F3-010 | REQ-F3-04 | feliz | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx, e2e/evaluacion.spec.ts |
 | TST-F3-011 | REQ-F3-04 | negativo | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-012 | REQ-F3-04 | negativo | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |
-| TST-F3-029 | REQ-F3-04 | feliz | TASK-F3-07 | — |
-| TST-F3-030 | REQ-F3-04 | borde | TASK-F3-07 | — |
-| TST-F3-031 | REQ-F3-04 | feliz | TASK-F3-07 | — |
-| TST-F3-032 | REQ-F3-04 | negativo | TASK-F3-07 | — |
-| TST-F3-033 | REQ-F3-04 | negativo | TASK-F3-07 | — |
+| TST-F3-029 | REQ-F3-04 | feliz | TASK-F3-07 | src/features/evaluacion/resistencia.test.tsx |
+| TST-F3-030 | REQ-F3-04 | borde | TASK-F3-07 | src/features/evaluacion/resistencia.test.tsx |
+| TST-F3-031 | REQ-F3-04 | feliz | TASK-F3-07 | src/features/evaluacion/resistencia.test.tsx |
+| TST-F3-032 | REQ-F3-04 | negativo | TASK-F3-07 | src/features/evaluacion/resistencia.test.tsx |
+| TST-F3-033 | REQ-F3-04 | negativo | TASK-F3-07 | src/app/rutasSesion.test.tsx |
 | TST-F3-013 | REQ-F3-05 | feliz | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-014 | REQ-F3-05 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-015 | REQ-F3-06 | feliz | TASK-F3-03 | src/domain/retest.test.ts, src/features/evaluacion/test.test.tsx |
