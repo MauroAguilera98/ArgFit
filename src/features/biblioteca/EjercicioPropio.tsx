@@ -1,4 +1,4 @@
-// REQ-F2-07 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TASK-D4-52 · TASK-D4-61
+// REQ-F2-07 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TASK-D4-52 · TASK-D4-61 · TASK-D4-73
 // Formulario del ejercicio propio (DES-F2-04): la pregunta de zonas es obligatoria, sin nada preseleccionado, y "Guardar"
 // señala lo que falta en vez de estar deshabilitado (patrón de DES-F1-01).
 import { type FormEvent, useId, useRef, useState } from "react";
@@ -60,6 +60,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
   const refNombre = useRef<HTMLInputElement>(null);
   const refPaso = useRef<HTMLInputElement>(null);
   const idAyudaPaso = useId();
+  const idBase = useId();
   const refZonas = useRef<HTMLFieldSetElement>(null);
 
   const alternarZona = (z: string) =>
@@ -115,7 +116,21 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
   }
 
   const aviso = (clave: string) =>
-    falta.has(clave) ? <p style={{ color: "var(--peligro)", margin: "4px 0" }}>Falta responder</p> : null;
+    falta.has(clave) ? (
+      <p id={`${idBase}-${clave}-falta`} style={{ color: "var(--peligro)", margin: "4px 0" }}>
+        Falta responder
+      </p>
+    ) : null;
+  // PV-18: el error de cada campo queda atado a él (los ids de los avisos que están a la vista).
+  const errorDe = (clave: "nombre" | "paso" | "zonas"): string | undefined => {
+    const ids = [
+      falta.has(clave) ? `${idBase}-${clave}-falta` : null,
+      (clave === "nombre" && errorNombre !== null) || (clave === "paso" && errorPaso !== null)
+        ? `${idBase}-${clave}-error`
+        : null,
+    ].filter((x): x is string => x !== null);
+    return ids.length === 0 ? undefined : ids.join(" ");
+  };
   const resumen = [...falta].map((c) => (c === "paso" ? "salto de peso" : c)).join(", ");
 
   return (
@@ -124,10 +139,21 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
       <form onSubmit={enviar} noValidate style={{ display: "grid", gap: 16 }}>
         <label style={{ display: "grid", gap: 4 }}>
           Nombre
-          <input ref={refNombre} style={campo} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          <input
+            ref={refNombre}
+            style={campo}
+            value={nombre}
+            aria-invalid={errorDe("nombre") !== undefined}
+            aria-describedby={errorDe("nombre")}
+            onChange={(e) => setNombre(e.target.value)}
+          />
         </label>
         {aviso("nombre")}
-        {errorNombre !== null && <p role="alert">{errorNombre}</p>}
+        {errorNombre !== null && (
+          <p id={`${idBase}-nombre-error`} role="alert">
+            {errorNombre}
+          </p>
+        )}
         <label style={{ display: "grid", gap: 4 }}>
           Tipo
           <select
@@ -191,7 +217,8 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
           <input
             ref={refPaso}
             style={campo}
-            aria-describedby={idAyudaPaso}
+            aria-invalid={errorDe("paso") !== undefined}
+            aria-describedby={[idAyudaPaso, errorDe("paso")].filter(Boolean).join(" ")}
             inputMode="decimal"
             value={pasoTexto}
             onChange={(e) => setPasoTexto(e.target.value)}
@@ -199,8 +226,12 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
           />
         </label>
         {aviso("paso")}
-        {errorPaso !== null && <p role="alert">{errorPaso}</p>}
-        <fieldset ref={refZonas} tabIndex={-1} className="grupo-campos">
+        {errorPaso !== null && (
+          <p id={`${idBase}-paso-error`} role="alert">
+            {errorPaso}
+          </p>
+        )}
+        <fieldset ref={refZonas} tabIndex={-1} className="grupo-campos" aria-describedby={errorDe("zonas")}>
           <legend>¿Carga mucho alguna de estas zonas?</legend>
           {ZONAS_CARGA.map((z) => (
             <label key={z} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44 }}>

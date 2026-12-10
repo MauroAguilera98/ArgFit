@@ -1,4 +1,4 @@
-// REQ-F10-10 · TST-F10-033 · TASK-F10-10
+// REQ-F10-10 · TST-F10-033 · TASK-F10-10 · TASK-D4-73
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · TASK-F10-09
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04 · TST-F10-032 · TASK-D4-48
 // @vitest-environment jsdom
@@ -49,6 +49,37 @@ describe("mapa de constancia (REQ-F10-11, DES-F10-04)", () => {
     const { container } = render(<Constancia datos={constancia([], VIERNES)} sesionesDelDia={() => []} propios={[]} />);
     expect(container.querySelector(".constancia-pausa")).toBeNull();
     expect(container.querySelector('.constancia-leyenda li[data-tipo="pausa"]')).toBeNull();
+  });
+
+  it("TST-F10-024 los días de movilidad o postura suman un punto además del tono, y la leyenda lo muestra (PV-30)", () => {
+    const datos = constancia([sesion("a", "2026-12-02"), sesion("m", "2026-11-24", "movilidad")], VIERNES);
+    const { container } = render(<Constancia datos={datos} sesionesDelDia={() => []} propios={[]} />);
+    expect([...container.querySelectorAll(".constancia-marca")].map((c) => c.getAttribute("data-marca"))).toEqual([
+      "2026-11-24",
+    ]);
+    expect(container.querySelector('.constancia-leyenda li[data-tipo="movilidad"]')).toHaveTextContent(
+      "movilidad o postura",
+    );
+  });
+
+  it("TST-F10-024 las flechas y la cruz del mapa son íconos, no signos, y los botones conservan su nombre (PV-04)", () => {
+    const datos = constancia([sesion("a", "2026-12-02")], VIERNES);
+    render(
+      <Constancia
+        datos={datos}
+        navegar={{ antes: () => undefined, despues: null }}
+        sesionesDelDia={() => []}
+        propios={[]}
+      />,
+    );
+    const antes = screen.getByRole("button", { name: "Semanas anteriores" });
+    expect(antes.querySelector("svg")).not.toBeNull();
+    expect(antes.textContent).toBe(" Antes");
+    expect(screen.getByRole("button", { name: "Semanas siguientes" }).textContent).not.toMatch(/[←→]/);
+    fireEvent.click(screen.getByRole("button", { name: /^miércoles 2 dic: 1 sesión$/ }));
+    const cerrar = screen.getByRole("button", { name: "Cerrar el día" });
+    expect(cerrar.querySelector("svg")).not.toBeNull();
+    expect(cerrar.textContent).toBe("");
   });
 
   it("TST-F10-024 13 columnas por 7 filas, los días pintados por tipo, hoy marcado y el total en texto", () => {

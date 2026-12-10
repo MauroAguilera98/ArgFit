@@ -1,4 +1,4 @@
-// REQ-F4-36 · REQ-F4-05 · TST-F4-010 · TST-F4-011 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TASK-F4-30
+// REQ-F4-36 · REQ-F4-05 · TST-F4-010 · TST-F4-011 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TASK-F4-30 · TST-F1-041 · TASK-D4-73
 // REQ-F4-08 · REQ-F4-23 · TST-F4-020 · TASK-F4-03 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10
 // @vitest-environment jsdom
 // Los servicios reales del plan (glue), sin mocks, sobre una base aislada: aceptar una propuesta hace regir la rutina nueva.
@@ -14,7 +14,7 @@ import type { Propuesta } from "../domain/recomendaciones";
 import type { DiaRutina } from "../domain/rutinaPropia";
 import { diaLogico } from "../domain/tiempo";
 import type { Perfil } from "../domain/tipos";
-import { PlanRuta, useServiciosPlan } from "./rutasPlan";
+import { ImportarRutinaRuta, MisRutinasRuta, PlanRuta, RutinaPropiaRuta, useServiciosPlan } from "./rutasPlan";
 
 const perfil: Perfil = {
   id: "yo",
@@ -72,6 +72,37 @@ describe("aceptar propuestas del plan (REQ-F4-08)", () => {
     expect(vigente?.rutina.id).toBe("plantilla-T3a");
     expect(vigente?.plan.diasSemana).toHaveLength(3);
     expect(await base.db.plan.count()).toBe(3);
+  });
+});
+
+describe("carga de las pantallas del plan (AF-08, DES-D4-38)", () => {
+  const estado: EstadoInicio = {
+    aviso: { version: "1", fecha: 1 },
+    perfil,
+    aptitudes: [],
+    respondidas: [],
+    recomendacionVista: null,
+  };
+
+  it("TST-F1-041 mientras esperan sus datos, Plan, Mis rutinas, Importar y el creador muestran 'Cargando…' y no quedan en blanco", async () => {
+    const pantallas = [
+      {
+        nombre: "Plan",
+        ui: <PlanRuta base={base} estado={estado} avisos={null} />,
+        titulo: /Sesión de hoy|Tu plan|Plan/,
+      },
+      { nombre: "Mis rutinas", ui: <MisRutinasRuta base={base} />, titulo: "Mis rutinas" },
+      { nombre: "Importar", ui: <ImportarRutinaRuta base={base} estado={estado} />, titulo: "Importar rutina" },
+      { nombre: "Creador", ui: <RutinaPropiaRuta base={base} estado={estado} />, titulo: /rutina/i },
+    ];
+    for (const { ui, titulo } of pantallas) {
+      const { container, unmount } = render(ui);
+      expect(screen.getByText("Cargando…")).toBeInTheDocument();
+      expect(container.querySelector("main.cargando")).not.toBeNull();
+      expect(await screen.findAllByRole("heading", { name: titulo })).not.toHaveLength(0);
+      expect(screen.queryByText("Cargando…")).toBeNull();
+      unmount();
+    }
   });
 });
 

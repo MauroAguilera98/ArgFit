@@ -1,4 +1,4 @@
-// REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · DES-D4-29
+// REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · DES-D4-29 · TASK-D4-73
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -51,6 +51,22 @@ describe("radar de atributos (REQ-F7-15)", () => {
       "E",
       "A",
     ]);
+  });
+
+  it("TST-F7-044 la letra de cada rango va en una pastilla con el color fijo de su rango (AF-04)", () => {
+    const { container } = render(<Radar ejes={ejes([60, 40, 75, 25, 90], ["C", "D", "B", "E", "A"])} />);
+    const pastillas = [...container.querySelectorAll(".radar-pastilla")];
+    expect(pastillas.map((g) => g.getAttribute("class"))).toEqual([
+      "radar-pastilla radar-pastilla-c",
+      "radar-pastilla radar-pastilla-d",
+      "radar-pastilla radar-pastilla-b",
+      "radar-pastilla radar-pastilla-e",
+      "radar-pastilla radar-pastilla-a",
+    ]);
+    for (const g of pastillas) {
+      expect(g.querySelector("rect")).not.toBeNull();
+      expect(g.querySelector("text.radar-rango")).not.toBeNull();
+    }
   });
 
   it("TST-F7-045 sin medir, las 5 marcas quedan en el centro y cada eje dice 'sin medir'", () => {

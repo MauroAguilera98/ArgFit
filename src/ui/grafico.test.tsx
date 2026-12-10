@@ -1,4 +1,4 @@
-// REQ-F10-05 · TST-F10-009 · TASK-F10-11 · DES-F10-02 · TASK-D4-61
+// REQ-F10-05 · TST-F10-009 · TASK-F10-11 · DES-F10-02 · TASK-D4-61 · TASK-D4-73
 // REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-04 · REQ-F10-05 · REQ-F10-06 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-007 · TST-F10-009 · TST-F10-010 · TST-F10-011 · TST-F10-012 · TASK-F10-01 · TASK-F10-02
 // @vitest-environment jsdom
@@ -67,6 +67,37 @@ describe("gráfico con formato de valor (REQ-F10-05, DES-F10-02)", () => {
   });
 });
 
+describe("leyenda a la vista del gráfico (PV-30, PV-31, DES-D4-50)", () => {
+  it("TST-F10-005 la línea explica solo el punto destacado y la tabla escribe la fecha legible", () => {
+    const { container } = render(<Grafico {...props(puntos(3))} />);
+    const leyenda = container.querySelector("figure .grafico-leyenda");
+    expect(leyenda).toHaveTextContent("Punto destacado: el más alto.");
+    expect(leyenda).not.toHaveTextContent("pausa");
+    expect(leyenda).not.toHaveTextContent("cumplida");
+    fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
+    expect(container.querySelector(".grafico-leyenda")).toBeNull();
+  });
+
+  it("TST-F10-005 las barras explican la destacada, la 'P' de la pausa y la barra llena solo si el gráfico las tiene", () => {
+    const barras = (marcas: ("cumplida" | "pausa" | null)[]): PuntoGrafico[] =>
+      marcas.map((marca, i) => ({ fecha: sumarDias("2026-01-05", 7 * i), valor: 10 * (i + 1), etiqueta: "s", marca }));
+    const { container, rerender } = render(<Grafico {...props(barras([null, "pausa", "cumplida"]), "barras")} />);
+    const leyenda = container.querySelector(".grafico-leyenda");
+    expect(leyenda).toHaveTextContent("Barra destacada: la más alta.");
+    expect(leyenda).toHaveTextContent("P Semana en pausa.");
+    expect(leyenda).toHaveTextContent("Barra llena: semana cumplida.");
+    rerender(<Grafico {...props(barras([null, null]), "barras")} />);
+    expect(container.querySelector(".grafico-leyenda")).not.toHaveTextContent("pausa");
+    expect(container.querySelector(".grafico-leyenda")).not.toHaveTextContent("cumplida");
+  });
+
+  it("TST-F10-005 con un solo dato el aviso escribe la fecha como '1 ene 2026' y no hay leyenda", () => {
+    const { container } = render(<Grafico {...props(puntos(1))} />);
+    expect(screen.getByRole("note")).toHaveTextContent("(Puntaje, 1 ene 2026)");
+    expect(container.querySelector(".grafico-leyenda")).toBeNull();
+  });
+});
+
 describe("gráfico accesible (REQ-F10-05)", () => {
   it("TST-F10-009 con un solo dato dice el valor y que faltan datos, sin dibujar un punto suelto", () => {
     const { container } = render(<Grafico {...props(puntos(1))} />);
@@ -91,7 +122,7 @@ describe("gráfico accesible (REQ-F10-05)", () => {
         .map((c) => c.textContent),
     ).toEqual(["Fecha", "Puntaje", "Estado"]);
     expect(within(tabla).getAllByRole("row")).toHaveLength(5);
-    expect(within(tabla).getByText("2026-01-01")).toBeInTheDocument();
+    expect(within(tabla).getByText("1 ene 2026")).toBeInTheDocument();
   });
 
   it("TST-F10-009 la tabla marca con texto el valor más alto y el eje usa fechas cortas", () => {
@@ -102,7 +133,7 @@ describe("gráfico accesible (REQ-F10-05)", () => {
     const filas = within(screen.getByRole("table")).getAllByRole("row").slice(1);
     const conMarca = filas.filter((f) => f.textContent?.includes("más alto"));
     expect(conMarca).toHaveLength(1);
-    expect(conMarca[0]).toHaveTextContent("2026-01-04");
+    expect(conMarca[0]).toHaveTextContent("4 ene 2026");
     expect(conMarca[0]).toHaveTextContent("43");
   });
 
@@ -241,7 +272,7 @@ describe("pantalla de evolución (REQ-F10-01)", () => {
     const tests = [mov("d", local(2026, 12, 10), 2), mov("e", local(2027, 1, 10), 3)];
     render(<Evolucion datos={{ ...base, tests, ahora: local(2027, 1, 20) }} />);
     fireEvent.click(screen.getByRole("button", { name: "Test por mes" }));
-    fireEvent.click(screen.getByRole("button", { name: /2027-01/ }));
+    fireEvent.click(screen.getByRole("button", { name: /ene 2027/ }));
     const fila = screen.getByRole("row", { name: /cadera/ });
     expect(fila).toHaveTextContent("+25");
   });

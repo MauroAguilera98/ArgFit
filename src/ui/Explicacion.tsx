@@ -1,7 +1,8 @@
-// REQ-F2-01 · REQ-F5-21 · TST-F2-001 · TST-F5-055 · TASK-D4-51
+// REQ-F2-01 · REQ-F5-21 · TST-F2-001 · TST-F5-055 · TASK-D4-51 · TASK-D4-73
 // Piezas de la explicación de un ejercicio (ficha y referencia en la sesión), con la misma letra que antes pero menos texto
 // plano (pedido de Mauro): pasos con su número en un círculo, errores con una cruz y "Cuándo parar" como aviso destacado.
 import type { ReactNode } from "react";
+import { IconoCerrar } from "./Iconos";
 
 export function PasosNumerados({ pasos }: { pasos: readonly string[] }) {
   return (
@@ -24,7 +25,7 @@ export function ListaDeErrores({ errores }: { errores: readonly string[] }) {
       {errores.map((x) => (
         <li key={x}>
           <span className="lista-errores-marca" aria-hidden="true">
-            ✕
+            <IconoCerrar />
           </span>
           <span>{x}</span>
         </li>

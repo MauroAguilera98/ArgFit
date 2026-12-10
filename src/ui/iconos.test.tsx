@@ -1,14 +1,16 @@
-// REQ-F4-06 · REQ-F4-21 · TST-F4-064 · TST-F4-068 · TASK-F4-11 · TST-F4-070 · TST-F4-076 · TASK-F4-12
+// REQ-F4-06 · REQ-F4-21 · TST-F4-064 · TST-F4-068 · TASK-F4-11 · TST-F4-070 · TST-F4-076 · TASK-F4-12 · TASK-D4-73
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   IconoAtencion,
+  IconoCerrar,
   IconoChevronAbajo,
   IconoFlechaAbajo,
   IconoFlechaArriba,
   IconoFlechaDerecha,
+  IconoFlechaIzquierda,
   IconoPersona,
   IconoPlanilla,
   IconoPulso,
@@ -31,6 +33,8 @@ describe("íconos de acciones (DES-D4-13)", () => {
       IconoPersona,
       IconoPlanilla,
       IconoPulso,
+      IconoCerrar,
+      IconoFlechaIzquierda,
     ]) {
       const { container, unmount } = render(<Icono />);
       const svg = container.querySelector("svg");

@@ -1499,7 +1499,7 @@ a.boton-movilidad:hover {
 }
 
 .indice-ejercicios button[aria-current="step"] {
-  border-width: 3px;
+  box-shadow: inset 0 0 0 1px currentColor;
   font-weight: 700;
 }
 
@@ -1531,6 +1531,13 @@ a.boton-movilidad:hover {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* TASK-D4-73: el aviso "Carga alta" de la ficha (sola en la pantalla) lleva el mismo recuadro que tenía a mano. */
+main > .tarjeta-aviso {
+  border: 2px solid var(--cuidado);
+  border-radius: 8px;
+  padding: 12px;
 }
 
 .tarjeta-aviso > strong {
@@ -1799,10 +1806,58 @@ a.boton-movilidad:hover {
 }
 
 .radar-rango {
-  fill: var(--texto);
   font-family: var(--fuente-titulos);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
+}
+
+/* TASK-D4-73 · AF-04: la letra de cada rango del radar va en su pastilla, con el color fijo del rango (DES-D4-41). */
+.radar-pastilla-e rect {
+  fill: var(--rango-e-fondo);
+}
+
+.radar-pastilla-e text {
+  fill: var(--rango-e-texto);
+}
+
+.radar-pastilla-d rect {
+  fill: var(--rango-d-fondo);
+}
+
+.radar-pastilla-d text {
+  fill: var(--rango-d-texto);
+}
+
+.radar-pastilla-c rect {
+  fill: var(--rango-c-fondo);
+}
+
+.radar-pastilla-c text {
+  fill: var(--rango-c-texto);
+}
+
+.radar-pastilla-b rect {
+  fill: var(--rango-b-fondo);
+}
+
+.radar-pastilla-b text {
+  fill: var(--rango-b-texto);
+}
+
+.radar-pastilla-a rect {
+  fill: var(--rango-a-fondo);
+}
+
+.radar-pastilla-a text {
+  fill: var(--rango-a-texto);
+}
+
+.radar-pastilla-s rect {
+  fill: var(--rango-s-fondo);
+}
+
+.radar-pastilla-s text {
+  fill: var(--rango-s-texto);
 }
 
 .insignias {
@@ -1867,11 +1922,12 @@ summary.pista {
   fill: var(--primario);
 }
 
-.insignia.bloqueada {
+/* TASK-D4-73: se atenúa el ícono; el título y el texto conservan su contraste. */
+.insignia.bloqueada svg {
   opacity: 0.6;
 }
 
-.insignia.bloqueada.con-avance {
+.insignia.bloqueada.con-avance svg {
   opacity: 0.85;
 }
 
@@ -2055,6 +2111,22 @@ summary.pista {
 .constancia-navegar button {
   flex: none;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.constancia-navegar svg,
+.constancia-detalle-cerrar svg,
+.lista-errores-marca svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.lista-errores-marca svg {
+  width: 14px;
+  height: 14px;
 }
 
 .constancia-rango {
@@ -2083,7 +2155,13 @@ summary.pista {
 
 .constancia-letra {
   fill: var(--texto-suave);
-  font-size: 11px;
+  font-size: 12px;
+}
+
+/* TASK-D4-73 · PV-30: el punto de los días de movilidad o postura, además del tono. */
+.constancia-marca {
+  fill: var(--texto);
+  pointer-events: none;
 }
 
 .constancia-dia {
@@ -2191,7 +2269,8 @@ summary.pista {
 }
 
 .constancia-leyenda li[data-tipo="movilidad"]::before {
-  opacity: 0.45;
+  background:
+    radial-gradient(circle, var(--texto) 0 2px, transparent 2.5px), color-mix(in srgb, var(--acento) 45%, transparent);
 }
 
 .constancia-leyenda li[data-tipo="hoy"]::before {
@@ -5732,6 +5811,54 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
 
 svg polyline.grafico-trazo {
   fill: none;
+}
+
+/* TASK-D4-73 · PV-30 · PV-31: leyenda a la vista del gráfico, con el mismo dibujo que las marcas. */
+.grafico-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.grafico-leyenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.grafico-leyenda-punto,
+.grafico-leyenda-barra,
+.grafico-leyenda-llena {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+}
+
+.grafico-leyenda-punto,
+.grafico-leyenda-barra {
+  background: var(--primario);
+  border: 1.5px solid var(--texto);
+}
+
+.grafico-leyenda-punto {
+  border-radius: 50%;
+}
+
+.grafico-leyenda-barra {
+  border-radius: 2px;
+}
+
+.grafico-leyenda-llena {
+  background: var(--acento);
+  border-radius: 2px;
+}
+
+.grafico-leyenda b {
+  color: var(--texto);
 }
 
 /* TASK-D4-61: "Ver como tabla", "Ver barras" y "Ver gráfico" son el mismo botón secundario: el estado apretado no lo pinta de acento. */

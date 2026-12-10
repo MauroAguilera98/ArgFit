@@ -1,4 +1,4 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TST-F2-040 · TST-F2-041 · TASK-D4-52 · TASK-D1-06 · TASK-D4-61
+// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TST-F2-040 · TST-F2-041 · TASK-D4-52 · TASK-D1-06 · TASK-D4-61 · TASK-D4-73
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -93,6 +93,21 @@ describe("paso y carga mínima del equipo (REQ-F2-06)", () => {
     fireEvent.change(campo, { target: { value: "0,5" } });
     fireEvent.click(screen.getByRole("button", { name: /guardar mi equipo/i }));
     await waitFor(() => expect(alGuardar).toHaveBeenCalledWith({ ejercicioId: "EJ-025", paso: 50, cargaMinima: null }));
+  });
+
+  it("TST-F2-013 el error de la ficha queda atado al campo que falló, y se va al corregirlo (PV-18)", () => {
+    render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={vi.fn()} />);
+    const paso = screen.getByLabelText(/^salto de peso/i);
+    const minima = screen.getByLabelText(/^peso más liviano/i);
+    expect(paso).toHaveAttribute("aria-invalid", "false");
+    fireEvent.change(paso, { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: /guardar mi equipo/i }));
+    expect(paso).toHaveAttribute("aria-invalid", "true");
+    expect(paso).toHaveAccessibleDescription(/0,25.*5/);
+    expect(minima).toHaveAttribute("aria-invalid", "false");
+    fireEvent.change(paso, { target: { value: "0,5" } });
+    fireEvent.click(screen.getByRole("button", { name: /guardar mi equipo/i }));
+    expect(paso).toHaveAttribute("aria-invalid", "false");
   });
 
   it("TST-F2-013 al guardar bien dice 'Guardado'; si falla, muestra el error genérico, y mientras guarda un segundo toque no guarda otra vez", async () => {
@@ -304,6 +319,29 @@ describe("ejercicio propio (REQ-F2-07)", () => {
     expect(alGuardar).not.toHaveBeenCalled();
     expect(screen.getByText("Falta responder")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /carga mucho alguna de estas zonas/i })).toHaveFocus();
+  });
+
+  it("TST-F2-015 cada error queda atado a su campo con aria-invalid y aria-describedby (PV-18)", () => {
+    render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={vi.fn()} />);
+    const nombre = screen.getByLabelText(/^nombre/i);
+    expect(nombre).toHaveAttribute("aria-invalid", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(nombre).toHaveAttribute("aria-invalid", "true");
+    expect(nombre).toHaveAccessibleDescription("Falta responder");
+    const paso = screen.getByLabelText(/^salto de peso/i);
+    expect(paso).toHaveAttribute("aria-invalid", "true");
+    expect(paso).toHaveAccessibleDescription(/Falta responder/);
+    expect(screen.getByRole("group", { name: /carga mucho alguna de estas zonas/i })).toHaveAccessibleDescription(
+      "Falta responder",
+    );
+    rellenar("Remo en máquina Hammer");
+    fireEvent.change(screen.getByLabelText(/^salto de peso/i), { target: { value: "9" } });
+    fireEvent.click(screen.getByLabelText("Ninguna"));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(screen.getByLabelText(/^nombre/i)).toHaveAttribute("aria-invalid", "false");
+    const pasoMal = screen.getByLabelText(/^salto de peso/i);
+    expect(pasoMal).toHaveAttribute("aria-invalid", "true");
+    expect(pasoMal).toHaveAccessibleDescription(/.*0,25.*5/);
   });
 
   it("TST-F2-015 destildar la última zona deja la pregunta sin responder: no queda 'Ninguna' marcada y no se guarda", () => {

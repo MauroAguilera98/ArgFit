@@ -1,4 +1,4 @@
-// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F8-09 · TST-F8-001 · TST-F8-004 · TST-F8-005 · TST-F8-022 · TST-F8-023 · TASK-F8-01 · TASK-F8-03 · DES-D4-14
+// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F8-09 · TST-F8-001 · TST-F8-004 · TST-F8-005 · TST-F8-022 · TST-F8-023 · TASK-F8-01 · TASK-F8-03 · DES-D4-14 · TASK-D4-73
 // Misiones del día (DES-F8-01): 3 por día, las "solas" se marcan con un registro y las de "1 toque" con un botón de 44 px.
 // El estado va en texto, no solo en un ícono. Sin urgencia ni culpa (P4). Es un panel plegable (D71): cerrado al entrar;
 // abrirlo o cerrarlo es solo de la pantalla y no toca ninguna misión.
@@ -61,9 +61,12 @@ export function Misiones({ misiones, zona, alMarcar }: Props) {
                   <button
                     type="button"
                     style={boton}
-                    disabled={ocupada === m.id}
+                    className={ocupada === m.id ? "boton-apagado" : undefined}
+                    aria-disabled={ocupada === m.id ? "true" : undefined}
+                    aria-describedby={ocupada === m.id ? `motivo-mision-${m.id}` : undefined}
                     aria-label={`Marcar como hecha: ${texto}`}
                     onClick={async () => {
+                      if (ocupada === m.id) return;
                       setOcupada(m.id);
                       setAviso(null);
                       try {
@@ -78,6 +81,12 @@ export function Misiones({ misiones, zona, alMarcar }: Props) {
                   >
                     Hecha
                   </button>
+                )}
+                {/* PV-16: mientras se guarda, el botón sigue a la vista y la línea dice por qué. [SUPUESTO] texto. */}
+                {!m.cumplida && definicion?.cumple === "toque" && ocupada === m.id && (
+                  <small id={`motivo-mision-${m.id}`} className="descarga-motivo">
+                    Guardando la misión…
+                  </small>
                 )}
                 {!m.cumplida && definicion?.cumple === "sola" && <small>Se marca sola cuando la hacés.</small>}
               </li>

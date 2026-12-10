@@ -1,4 +1,4 @@
-// REQ-F4-22 · TST-F4-142 · TASK-F4-32 · TST-F4-061 · TST-F4-141 · TASK-F4-31 · TASK-D4-60 · TASK-D4-61
+// REQ-F4-22 · TST-F4-142 · TASK-F4-32 · TST-F4-061 · TST-F4-141 · TASK-F4-31 · TASK-D4-60 · TASK-D4-61 · TASK-D4-73
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
@@ -278,6 +278,44 @@ describe("días con nombre y grupos musculares (REQ-F4-21)", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(nombresDeDias()).toEqual(["A"]);
     expect(screen.getByRole("button", { name: "Quitar el día A" })).toBeDisabled();
+  });
+});
+
+describe("confirmaciones dentro de la tarjeta (AF-06, DES-D4-50)", () => {
+  it("TST-F1-041 la confirmación de quitar un día abre con el foco en Cancelar, que va primero, y sus dos botones van en una fila", () => {
+    montar({ inicial: { nombre: "R", dias: [dia("A", ["EJ-001"]), dia("B", ["EJ-006"])] } });
+    fireEvent.click(screen.getByRole("button", { name: "Quitar el día B" }));
+    const aviso = screen.getByRole("alertdialog", { name: "Quitar el día" });
+    const botones = within(aviso).getAllByRole("button");
+    expect(botones.map((b) => b.textContent)).toEqual(["Cancelar", "Quitar el día"]);
+    expect(botones[0]).toHaveFocus();
+    expect(botones[0]?.parentElement).toHaveClass("fila-botones");
+    expect(botones[1]?.parentElement).toBe(botones[0]?.parentElement);
+  });
+
+  it("TST-F1-041 la confirmación de cambiar de división abre con el foco en Cancelar, que va primero", () => {
+    montar();
+    elegir("Torso y pierna");
+    abrirPanel(4);
+    anadir("Sentadilla goblet con mancuerna");
+    anadir("Sentadilla trasera con barra");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+    elegir("Empuje, tirón y pierna");
+    const botones = within(screen.getByRole("alertdialog", { name: "Cambiar de división" })).getAllByRole("button");
+    expect(botones[0]).toHaveTextContent("Cancelar");
+    expect(botones[0]).toHaveFocus();
+  });
+
+  it("TST-F1-041 el campo de series es de texto con teclado numérico y sigue guardando el número", () => {
+    montar({ inicial: { nombre: "R", dias: [dia("A", ["EJ-001"])] } });
+    desplegarDias();
+    const series = screen.getAllByLabelText("Series")[0] as HTMLInputElement;
+    expect(series).toHaveAttribute("type", "text");
+    expect(series).toHaveAttribute("inputmode", "numeric");
+    fireEvent.change(series, { target: { value: "5" } });
+    expect(series).toHaveValue("5");
+    fireEvent.change(series, { target: { value: "abc" } });
+    expect(series).toHaveValue("5");
   });
 });
 
@@ -1766,7 +1804,7 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
     expect(screen.queryByRole("region", { name: /^Ilustración de/ })).toBeNull();
     fireEvent.click(nombre);
     expect(await screen.findByRole("region", { name: "Ilustración de Press banca con barra" })).toBeInTheDocument();
-    expect(screen.getAllByLabelText("Series")[0]).toHaveValue(3);
+    expect(screen.getAllByLabelText("Series")[0]).toHaveValue("3");
     fireEvent.click(screen.getByRole("button", { name: "Bajar Press banca con barra" }));
     expect(screen.queryByRole("region", { name: /^Ilustración de/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Press banca con barra$/ }));

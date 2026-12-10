@@ -1,4 +1,4 @@
-// REQ-F2-04 · TST-F2-063 · TST-F2-064 · TASK-F2-17
+// REQ-F2-04 · TST-F2-063 · TST-F2-064 · TASK-F2-17 · TASK-D4-73
 // REQ-F2-17 · TST-F2-050 · TST-F2-051 · TASK-F2-16 · DES-F2-07 · REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · TASK-D1-06 · TST-F2-048 · TST-F2-049 · TASK-F2-15
 // TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06 · REQ-F2-14 · TST-F2-035 · TASK-D4-27
 // Lista de la biblioteca con búsqueda, filtros y marca de carga alta para las zonas declaradas (DES-F2-02, DES-F2-03).
@@ -213,7 +213,7 @@ export function Biblioteca({
         ))}
       </div>
       {resultados.length === 0 ? (
-        <section role="status" aria-live="polite" className="biblioteca-vacia">
+        <section role="status" className="biblioteca-vacia">
           <h2>{tituloSinResultados(todos.length, texto)}</h2>
           {todos.length > 0 && (
             <>
