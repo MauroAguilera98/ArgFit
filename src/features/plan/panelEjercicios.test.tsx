@@ -1,3 +1,4 @@
+// REQ-F4-22 · TST-F4-142 · TASK-F4-32 · REQ-F2-04 · TASK-F2-17
 // REQ-F4-34 · TST-F4-121 · TST-F4-123 · TASK-F4-27 · REQ-F4-33 · TST-F4-117 · TST-F4-119 · TASK-F4-26 · REQ-F5-16 · TST-F5-042 · TASK-F5-06 · DES-D1-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -5,6 +6,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
+import { gruposDeEjercicio } from "../../domain/gruposMusculares";
 import { PanelEjercicios } from "./PanelEjercicios";
 
 afterEach(() => {
@@ -54,7 +56,7 @@ describe("panel de ejercicios modal (REQ-F5-16, DES-D1-06)", () => {
     abrir();
     const panel = screen.getByRole("dialog");
     expect(panel).toHaveAttribute("aria-modal", "true");
-    expect(screen.getByLabelText("Buscar por nombre")).toHaveFocus();
+    expect(screen.getByLabelText("Buscar ejercicio")).toHaveFocus();
     // Más vueltas que controles tiene el panel, en los dos sentidos.
     const total = panel.querySelectorAll("button, input, select, summary").length;
     for (const shiftKey of [false, true]) {
@@ -69,7 +71,7 @@ describe("panel de ejercicios modal (REQ-F5-16, DES-D1-06)", () => {
 
   it("TST-F5-042 Escape cierra el panel y el foco vuelve al botón que lo abrió", () => {
     const boton = abrir();
-    fireEvent.keyDown(screen.getByLabelText("Buscar por nombre"), { key: "Escape" });
+    fireEvent.keyDown(screen.getByLabelText("Buscar ejercicio"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(boton).toHaveFocus();
   });
@@ -83,7 +85,7 @@ describe("panel de ejercicios modal (REQ-F5-16, DES-D1-06)", () => {
     abrir();
     const panel = screen.getByRole("dialog");
     expect(panel).not.toHaveAttribute("aria-modal");
-    expect(screen.getByLabelText("Buscar por nombre")).toHaveFocus();
+    expect(screen.getByLabelText("Buscar ejercicio")).toHaveFocus();
     // Nadie cancela el Tab: el navegador puede llevar el foco al resto del creador.
     expect(fireEvent.keyDown(document.activeElement ?? document.body, { key: "Tab", shiftKey: true })).toBe(true);
   });
@@ -150,6 +152,34 @@ describe("panel filtrado por lugar y equipo (REQ-F4-33)", () => {
     expect(screen.getByRole("button", { name: "Añadir Press militar de pie con barra" })).toBeEnabled();
     fireEvent.click(nombre);
     expect(screen.queryByRole("region", { name: /^Ilustración de/ })).toBeNull();
+  });
+
+  it("TST-F4-142 en 'Añadir ejercicios', 'polea' trae también los de equipo polea, con los del nombre primero, y respeta el grupo elegido", () => {
+    abrirCon("gimnasio", []);
+    const nombresVisibles = () =>
+      screen
+        .getAllByRole("button", { name: /^Añadir / })
+        .map((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").replace(/^Añadir /, ""));
+    const ficha = (n: string) => BIBLIOTECA.find((e) => e.nombre === n);
+    const dicePolea = (n: string) => n.toLowerCase().includes("polea");
+    fireEvent.change(screen.getByLabelText("Buscar ejercicio"), { target: { value: "polea" } });
+    const nombres = nombresVisibles();
+    expect(nombres.some((n) => !dicePolea(n) && ficha(n)?.equipo === "polea")).toBe(true);
+    const ultimoConNombre = nombres.map(dicePolea).lastIndexOf(true);
+    const primeroSinNombre = nombres.findIndex((n) => !dicePolea(n));
+    expect(ultimoConNombre).toBeLessThan(primeroSinNombre);
+    // Con un grupo elegido, todos son de ese grupo y sigue habiendo alguno de polea.
+    const grupo = gruposDeEjercicio(
+      BIBLIOTECA.find((e) => e.equipo === "polea" && !dicePolea(e.nombre)) as (typeof BIBLIOTECA)[number],
+    ).principal;
+    fireEvent.click(screen.getByRole("button", { name: grupo }));
+    const filtrados = nombresVisibles();
+    expect(filtrados.length).toBeGreaterThan(0);
+    for (const n of filtrados) {
+      const f = ficha(n);
+      expect(f && gruposDeEjercicio(f).principal).toBe(grupo);
+    }
+    expect(filtrados.some((n) => ficha(n)?.equipo === "polea")).toBe(true);
   });
 
   it("TST-F4-123 el ejercicio propio queda con su nombre como texto, sin botón de imagen", () => {

@@ -1,5 +1,5 @@
-// REQ-F4-22 · TST-F4-141 · TASK-F4-31 · REQ-F4-34 · TST-F4-121 · TST-F4-123 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-117 · TST-F4-119 · TASK-F4-26 · REQ-F2-02 · TST-F2-003 · REQ-F4-22 · TST-F4-060 · TST-F4-061 · TST-F4-066 · TST-F4-067 · TASK-F4-10 · TASK-F4-11 · REQ-F5-16 · TST-F5-042 · TASK-F5-06
-// Panel de ejercicios del creador (DES-F4-07): biblioteca y propios con búsqueda por nombre, grupo muscular y tipo, y un
+// REQ-F4-22 · TST-F4-142 · TASK-F4-32 · TST-F4-141 · TASK-F4-31 · REQ-F4-34 · TST-F4-121 · TST-F4-123 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-117 · TST-F4-119 · TASK-F4-26 · REQ-F2-02 · TST-F2-003 · REQ-F4-22 · TST-F4-060 · TST-F4-061 · TST-F4-066 · TST-F4-067 · TASK-F4-10 · TASK-F4-11 · REQ-F5-16 · TST-F5-042 · TASK-F5-06
+// Panel de ejercicios del creador (DES-F4-07): biblioteca y propios con búsqueda por texto, grupo muscular y tipo, y un
 // "Añadir" por resultado que suma sin cerrar el panel. En móvil es una hoja que sube desde abajo; en ≥ 960 px, una columna.
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
@@ -106,7 +106,7 @@ export function PanelEjercicios({
     [indice, perfil],
   );
   const encontrados = useMemo(
-    () => buscar(indice, texto, { ...(tipo === "" ? {} : { tipo }), grupos }).filter((e) => posibles.has(e.id)),
+    () => buscar(indice, texto, { ...(tipo === "" ? {} : { tipo }), grupos }, "todo").filter((e) => posibles.has(e.id)),
     [indice, texto, tipo, grupos, posibles],
   );
   // Los que el día ya tiene salen de la lista; el recién añadido se queda un momento para mostrar "Añadido".
@@ -172,13 +172,13 @@ export function PanelEjercicios({
       </div>
       <div className="creador-panel-filtros">
         <label>
-          Buscar por nombre
+          Buscar ejercicio
           <input
             ref={buscador}
             type="search"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            placeholder="Por ejemplo, sentadilla"
+            placeholder="Nombre, equipo o músculo"
           />
         </label>
         <label>

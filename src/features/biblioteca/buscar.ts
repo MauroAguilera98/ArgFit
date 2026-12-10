@@ -1,3 +1,4 @@
+// REQ-F2-04 · TST-F2-063 · TST-F2-064 · TASK-F2-17
 // REQ-F4-22 · TST-F4-060 · TASK-F4-10 · TASK-D1-06
 // REQ-F2-04 · REQ-F2-07 · TST-F2-008 · TST-F2-009 · TASK-F2-02 · TST-F2-048 · TST-F2-049 · TASK-F2-15
 // Búsqueda por nombre sin mayúsculas ni tildes y filtros combinados con Y (DES-F2-03). Pura y en memoria.
@@ -36,6 +37,8 @@ type Entrada = {
   partes: string[];
   /** Las mismas partes, normalizadas, para comparar. */
   partesN: string[];
+  /** Equipo, músculos y partes del cuerpo, normalizados: lo que compara la búsqueda "todo" además del nombre (DES-F2-03). */
+  donde: string[];
   grupo: string | null;
 };
 export type Indice = readonly Entrada[];
@@ -49,6 +52,7 @@ export function crearIndice(lista: readonly EjercicioBase[]): Indice {
       nombre: normalizar(ejercicio.nombre),
       partes,
       partesN: partes.map(normalizar),
+      donde: [normalizar(ejercicio.equipo), ...ejercicio.musculos.map(normalizar), ...partes.map(normalizar)],
       // Un ejercicio de fuerza sin músculos (los propios) no tiene grupo: queda afuera cuando se filtra por grupo.
       grupo:
         ejercicio.tipo === "fuerza" && ejercicio.musculos.length === 0 ? null : gruposDeEjercicio(ejercicio).principal,
@@ -56,13 +60,23 @@ export function crearIndice(lista: readonly EjercicioBase[]): Indice {
   });
 }
 
-function filtrar(indice: Indice, texto: string, filtros: FiltrosConGrupo): Entrada[] {
-  const q = normalizar(texto);
+/** "nombre": el texto entero es subcadena del nombre. "todo": cada palabra está en el nombre, el equipo, los músculos o las partes. */
+export type CamposDeBusqueda = "nombre" | "todo";
+
+function filtrar(
+  indice: Indice,
+  texto: string,
+  filtros: FiltrosConGrupo,
+  campos: CamposDeBusqueda = "nombre",
+  palabras: readonly string[] = [],
+): Entrada[] {
+  const q = campos === "nombre" ? normalizar(texto) : "";
   const grupos = filtros.grupos ?? [];
   const parte = filtros.parte === undefined || filtros.parte === "" ? null : normalizar(filtros.parte);
   return indice.filter((e) => {
     const x = e.ejercicio;
     if (q !== "" && !e.nombre.includes(q)) return false;
+    if (!palabras.every((p) => e.nombre.includes(p) || e.donde.some((d) => d.includes(p)))) return false;
     if (filtros.tipo && x.tipo !== filtros.tipo) return false;
     if (filtros.patron && x.patron !== filtros.patron) return false;
     if (filtros.equipo && x.equipo !== filtros.equipo) return false;
@@ -72,8 +86,21 @@ function filtrar(indice: Indice, texto: string, filtros: FiltrosConGrupo): Entra
   });
 }
 
-export function buscar(indice: Indice, texto: string, filtros: FiltrosConGrupo = {}): EjercicioBase[] {
-  return filtrar(indice, texto, filtros).map((e) => e.ejercicio);
+export function buscar(
+  indice: Indice,
+  texto: string,
+  filtros: FiltrosConGrupo = {},
+  campos: CamposDeBusqueda = "nombre",
+): EjercicioBase[] {
+  if (campos === "nombre") return filtrar(indice, texto, filtros).map((e) => e.ejercicio);
+  const palabras = normalizar(texto)
+    .split(/\s+/)
+    .filter((p) => p !== "");
+  const encontrados = filtrar(indice, texto, filtros, "todo", palabras);
+  // Partición estable: primero los que tienen todas las palabras en el nombre, cada grupo en el orden del índice.
+  const porNombre = encontrados.filter((e) => palabras.every((p) => e.nombre.includes(p)));
+  const resto = encontrados.filter((e) => !palabras.every((p) => e.nombre.includes(p)));
+  return [...porNombre, ...resto].map((e) => e.ejercicio);
 }
 
 export type OpcionesDeFiltros = { patron: string[]; parte: string[]; equipo: string[] };
