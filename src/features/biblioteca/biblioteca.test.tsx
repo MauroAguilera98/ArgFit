@@ -1,20 +1,26 @@
+// REQ-F2-17 · TST-F2-050 · TST-F2-051 · TASK-F2-16 · DES-F2-07
 // REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · REQ-F1-17 · REQ-F1-18 · TST-F1-058 · TST-F1-062 · TST-F1-064 · TST-F1-065 · TASK-F1-08 · TASK-F1-09 · TASK-D1-06 · TST-F2-048 · TST-F2-049 · TASK-F2-15
 // REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
 import { BIBLIOTECA_COMPLETA } from "../../catalogo/bibliotecaCompleta";
 import { CONDICIONES } from "../../catalogo/condiciones";
 import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import type { Ejercicio, EjercicioPropio } from "../../domain/tipos";
+import { borrarBusqueda, escribirBusqueda, reiniciarBusquedaBiblioteca } from "../../ui/busquedaBiblioteca";
 import { Biblioteca, filtrosActivos } from "./Biblioteca";
 import { ajustarFiltros, buscar, crearIndice, normalizar, opcionesDeFiltros, propioComoFicha } from "./buscar";
 import { Ficha } from "./Ficha";
 import { partesDeEjercicio } from "./partesDelCuerpo";
 
-afterEach(cleanup);
+// La búsqueda vive en un módulo (DES-F2-07): se reinicia para que un test no herede los filtros del anterior.
+afterEach(() => {
+  cleanup();
+  reiniciarBusquedaBiblioteca();
+});
 
 const perfil = (zonasSensibles: string[] = []) => ({ lugar: "gimnasio", equipo: [] as string[], zonasSensibles });
 // DES-D1-06: el ejercicio completo, con sus textos, como lo devolvía la biblioteca antes de separarlos.
@@ -638,5 +644,91 @@ describe("filtros sin nombres repetidos ni opciones vacías (REQ-F2-04, DES-F2-0
     expect(r).toEqual({ tipo: "movilidad", parte: "cadera" });
     expect(buscar(indice, "", r).length).toBeGreaterThan(0);
     expect(ajustarFiltros(crearIndice([]), { tipo: "postura", patron: "x" })).toEqual({ tipo: "postura" });
+  });
+});
+
+describe("la búsqueda vuelve con la lista (REQ-F2-17, DES-F2-07)", () => {
+  const montar = () => render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={vi.fn()} />);
+  const cuenta = () => screen.getByRole("status").textContent;
+  const nombres = () => screen.getAllByRole("link").map((l) => l.textContent);
+
+  it("TST-F2-050 al desmontar y volver a montar la Biblioteca (ir a una ficha y volver) conserva texto, tipo, filtro y panel", () => {
+    montar();
+    fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "press" } });
+    fireEvent.click(screen.getByRole("radio", { name: /Fuerza/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Más filtros" }));
+    fireEvent.change(screen.getByLabelText("Parte del cuerpo"), { target: { value: "hombros" } });
+    const antes = { cuenta: cuenta(), nombres: nombres() };
+    expect(antes.nombres.length).toBeGreaterThan(0);
+    // La persona abre una ficha (la Biblioteca se desmonta) y vuelve con "Volver" (se monta de nuevo).
+    cleanup();
+    montar();
+    expect(screen.getByRole("searchbox", { name: /buscar/i })).toHaveValue("press");
+    expect(screen.getByRole("radio", { name: /Fuerza/ })).toBeChecked();
+    expect(screen.getByLabelText("Parte del cuerpo")).toHaveValue("hombros");
+    expect(screen.getByRole("button", { name: "Más filtros (1)" })).toHaveAttribute("aria-expanded", "true");
+    expect(cuenta()).toBe(antes.cuenta);
+    expect(nombres()).toEqual(antes.nombres);
+  });
+
+  it("TST-F2-050 con el panel de filtros cerrado vuelve cerrado", () => {
+    montar();
+    fireEvent.click(screen.getByRole("radio", { name: /Movilidad/ }));
+    cleanup();
+    montar();
+    expect(screen.getByRole("radio", { name: /Movilidad/ })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Más filtros" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("TST-F2-050 un filtro guardado que ya no tiene resultados (un ejercicio propio borrado) se ajusta al montar", () => {
+    escribirBusqueda({ filtros: { tipo: "fuerza", patron: "patron-que-ya-no-existe" } });
+    montar();
+    expect(screen.getByRole("radio", { name: /Fuerza/ })).toBeChecked();
+    expect(screen.queryByText("No hay ejercicios con esos filtros")).toBeNull();
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
+  });
+
+  it("TST-F2-051 después de borrar la búsqueda desde el módulo, la Biblioteca arranca limpia y la cuenta dice el total", () => {
+    montar();
+    const total = cuenta();
+    fireEvent.click(screen.getByRole("radio", { name: /Movilidad/ }));
+    fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "cadera" } });
+    cleanup();
+    borrarBusqueda();
+    montar();
+    expect(screen.getByRole("searchbox", { name: /buscar/i })).toHaveValue("");
+    expect(screen.getByRole("radio", { name: /Todos/ })).toBeChecked();
+    expect(screen.queryByRole("button", { name: "Limpiar" })).toBeNull();
+    expect(cuenta()).toBe(total);
+  });
+
+  it("TST-F2-051 con la Biblioteca a la vista y filtrada, borrar la búsqueda la vacía de filtros en el momento", () => {
+    montar();
+    const total = cuenta();
+    fireEvent.click(screen.getByRole("radio", { name: /Movilidad/ }));
+    fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "cadera" } });
+    fireEvent.click(screen.getByRole("button", { name: "Más filtros" }));
+    expect(cuenta()).not.toBe(total);
+    act(() => {
+      borrarBusqueda();
+    });
+    expect(screen.getByRole("searchbox", { name: /buscar/i })).toHaveValue("");
+    expect(screen.getByRole("radio", { name: /Todos/ })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Más filtros" })).toHaveAttribute("aria-expanded", "false");
+    expect(cuenta()).toBe(total);
+  });
+
+  it("TST-F2-050 'Limpiar' y 'Limpiar búsqueda' siguen vaciando la búsqueda guardada", () => {
+    montar();
+    fireEvent.click(screen.getByRole("radio", { name: /Postura/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Limpiar" }));
+    cleanup();
+    montar();
+    expect(screen.getByRole("radio", { name: /Todos/ })).toBeChecked();
+    fireEvent.change(screen.getByRole("searchbox", { name: /buscar/i }), { target: { value: "zzz" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Limpiar búsqueda" })[0] as HTMLElement);
+    cleanup();
+    montar();
+    expect(screen.getByRole("searchbox", { name: /buscar/i })).toHaveValue("");
   });
 });
