@@ -280,7 +280,7 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F1-036 | REQ-F1-14 | feliz | TASK-D4-17 | src/app/rutasInicio.test.tsx, src/features/inicio/estadoInicio.test.ts, src/features/inicio/inicio.test.tsx, e2e/inicio.spec.ts |
 | TST-F1-037 | REQ-F1-14 | negativo | TASK-D4-17 | src/features/inicio/inicio.test.tsx |
 | TST-F1-038 | REQ-F1-14 | borde | TASK-D4-17 | src/features/inicio/inicio.test.tsx |
-| TST-F1-041 | REQ-F1-15 | feliz | TASK-D4-60, TASK-D4-61, TASK-D4-73, TASK-D4-74, TASK-F5-06 | src/app/anuncioDeRuta.test.tsx, src/app/noEncontrada.test.tsx, src/app/rutasPlan.test.tsx, src/features/plan/creador.test.tsx, src/features/plan/importarRutina.test.tsx, src/features/plan/plan.test.tsx, e2e/accesibilidad.spec.ts |
+| TST-F1-041 | REQ-F1-15 | feliz | TASK-D4-60, TASK-D4-61, TASK-D4-73, TASK-D4-74, TASK-F5-06 | src/app/anuncioDeRuta.test.tsx, src/app/noEncontrada.test.tsx, src/app/rutasPlan.test.tsx, src/features/datos/misDatos.test.tsx, src/features/plan/creador.test.tsx, src/features/plan/importarRutina.test.tsx, src/features/plan/plan.test.tsx, e2e/accesibilidad.spec.ts |
 | TST-F1-042 | REQ-F1-15 | negativo | TASK-F5-06 | src/app/anuncioDeRuta.test.tsx |
 | TST-F1-079 | REQ-F1-15 | feliz | TASK-D4-49 | e2e/accesibilidad.spec.ts |
 | TST-F1-080 | REQ-F1-15 | negativo | TASK-D4-49 | e2e/accesibilidad.spec.ts |

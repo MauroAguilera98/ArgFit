@@ -24,7 +24,7 @@ version: 0.1.148
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.21.0 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.10.0 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.5.0 | aprobado |
-| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.12.0 | aprobado |
+| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.13.1 | aprobado |
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.7.0 | aprobado |
 | `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.11.0 | aprobado |
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.6.0 | aprobado |
@@ -45,7 +45,7 @@ version: 0.1.148
 | `specs/tareas/F11-logros-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
 | `specs/tareas/F12-suscripcion-tareas.md` | 4 Tareas (post-MVP) | 0.2.1 | aprobado |
 | `specs/tareas/F9-prueba-tareas.md` | 4 Tareas (grupo de prueba) | 0.6.0 | aprobado |
-| `specs/tareas/D4-diseno-tareas.md` | 4 Tareas (diseño e ilustraciones) | 0.53.1 | para revisar |
+| `specs/tareas/D4-diseno-tareas.md` | 4 Tareas (diseño e ilustraciones) | 0.53.2 | para revisar |
 | `specs/tareas/` | 4 Tareas | — | sin empezar |
 | `specs/trazabilidad.md` | generado (`npm run specs:matriz`) | — | — |
 | `specs/historial.md` | changelog y revisiones | 0.1.1 | vigente |
