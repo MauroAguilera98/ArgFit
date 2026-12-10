@@ -1,4 +1,4 @@
-// REQ-F5-07 · TST-F5-014 · TST-F5-015 · REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · DES-D4-25 · REQ-F5-21 · TASK-D4-61 · TST-F5-085 · TASK-D4-67 · DES-D4-45
+// REQ-F5-07 · TST-F5-014 · TST-F5-015 · REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · DES-D4-25 · REQ-F5-21 · TASK-D4-61 · TST-F5-085 · TASK-D4-68 · DES-D4-45
 // Movilidad, postura, calentamiento y cierre (DES-F5-02): un ejercicio por vez con "Listo" y "Pasar" (D86), con la marca
 // de hecho de cada uno guardada en la sesión. Queda completa si se marcan todos.
 import { useRef, useState } from "react";

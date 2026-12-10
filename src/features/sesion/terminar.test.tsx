@@ -1,4 +1,4 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-67
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-68
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -376,7 +376,7 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
   it("TST-F5-024 con 4 marcados y 'Terminar' queda incompleta con 4 de 6", async () => {
     await abrir();
     for (const p of pasos.slice(0, 4)) fireEvent.click(screen.getByRole("button", { name: `Listo: ${p.nombre}` }));
-    // Los 2 que faltan se pasan sin marcar (TASK-D4-67: la sesión ya no tiene la lista plegable).
+    // Los 2 que faltan se pasan sin marcar (TASK-D4-68: la sesión ya no tiene la lista plegable).
     for (const p of pasos.slice(4)) fireEvent.click(screen.getByRole("button", { name: `Pasar: ${p.nombre}` }));
     await waitFor(() => expect(screen.getByText("Hechos: 4 de 6")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
