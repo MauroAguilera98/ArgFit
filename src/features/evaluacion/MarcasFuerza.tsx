@@ -76,7 +76,7 @@ const enumerar = (nombres: readonly string[]): string =>
  * El aviso "Cuándo parar" de las marcas, una sola vez arriba de la lista y a la vista (TST-F3-041). Con un solo texto va
  * solo, sin nombres; con varios, cada uno lleva delante los ejercicios que lo tienen, con la misma caja de aviso.
  */
-function AvisoPararMarcas({ grupos }: { grupos: readonly GrupoParar[] }) {
+export function AvisoPararMarcas({ grupos }: { grupos: readonly GrupoParar[] }) {
   const titulo = <h2 className="referencia-ejercicio-titulo">Cuándo parar</h2>;
   const [unico] = grupos;
   if (unico === undefined) return null;

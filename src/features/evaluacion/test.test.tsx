@@ -17,7 +17,7 @@ import {
 import { AVISO_SIN_TEST, armarCalentamiento } from "../../domain/calentamiento";
 import type { TestFisico } from "../../domain/tipos";
 import css from "../../ui/tema.css?inline";
-import { agruparCuandoParar, MarcasFuerza } from "./MarcasFuerza";
+import { AvisoPararMarcas, agruparCuandoParar, MarcasFuerza } from "./MarcasFuerza";
 import { Resultado } from "./Resultado";
 import { MENSAJE_ELEGIR, NOTA_DEL_TEST, TestMovilidad } from "./TestMovilidad";
 import { TestPostura } from "./TestPostura";
@@ -610,8 +610,33 @@ describe("marcas de fuerza: Cuándo parar una sola vez arriba (REQ-F3-04, TASK-D
       expect(aviso.contains(nodos[0] ?? null)).toBe(true);
     }
     // Hoy todos los textos son iguales: va el texto solo, sin nombres delante.
-    if (new Set(TODOS.map((p) => pararDe(p.ejercicioId))).size === 1) {
-      expect(within(aviso).queryByText((_, el) => el?.tagName === "STRONG")).toBeNull();
+    expect(new Set(TODOS.map((p) => pararDe(p.ejercicioId))).size).toBe(1);
+    expect(within(aviso).queryByText((_, el) => el?.tagName === "STRONG")).toBeNull();
+  });
+
+  it("TST-F3-041 con varios textos distintos, cada uno aparece entero una sola vez con los nombres de sus ejercicios delante", () => {
+    const grupos = agruparCuandoParar([
+      { nombre: "Sentadilla", texto: "Texto A del catálogo." },
+      { nombre: "Dominadas", texto: "Texto B del catálogo." },
+      { nombre: "Peso muerto", texto: "Texto A del catálogo." },
+    ]);
+    expect(grupos).toHaveLength(2);
+    const { container } = render(<AvisoPararMarcas grupos={grupos} />);
+    const aviso = container.querySelector(".aviso-parar");
+    if (!(aviso instanceof HTMLElement)) throw new Error("Sin caja de aviso");
+    expect(within(aviso).getAllByText("Cuándo parar")).toHaveLength(1);
+    for (const g of grupos) {
+      const parrafos = Array.from(aviso.querySelectorAll("p")).filter((p) => (p.textContent ?? "").includes(g.texto));
+      expect(parrafos).toHaveLength(1);
+      const [p] = parrafos;
+      if (p === undefined) throw new Error("Sin párrafo");
+      const nombres = p.querySelector("strong");
+      if (nombres === null) throw new Error("Sin nombres delante");
+      // Los nombres van antes del texto y son los de sus ejercicios.
+      expect((p.textContent ?? "").indexOf(nombres.textContent ?? "")).toBe(0);
+      for (const n of g.nombres) expect(nombres.textContent).toContain(n);
+      // El texto no se repite en otro párrafo.
+      expect((aviso.textContent ?? "").split(g.texto)).toHaveLength(2);
     }
   });
 

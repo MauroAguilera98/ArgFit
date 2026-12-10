@@ -1,4 +1,4 @@
-// REQ-F3-02 · REQ-F3-04 · TST-F3-004 · TST-F3-010 · TST-F3-029 · TASK-F3-01 · TASK-F3-02 · TASK-F3-06 · TASK-F3-07 · TASK-D4-57
+// REQ-F3-02 · REQ-F3-04 · TST-F3-004 · TST-F3-010 · TST-F3-029 · TASK-F3-01 · TASK-F3-02 · TASK-F3-06 · TASK-F3-07 · TASK-D4-57 · TST-F3-041 · TASK-D4-64
 import { expect, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
 
@@ -46,4 +46,30 @@ test("TST-F3-010 las marcas de fuerza guardan después de abrir el resultado, co
   const fila = page.getByRole("listitem").filter({ hasText: "Dominadas" });
   await expect(fila).toContainText("1RM estimado con 25 kg de lastre (100 kg contando tu peso corporal)");
   await expect(fila.locator(".marcas-fila-valor")).toHaveText(/^25\s*kg$/);
+});
+
+test("TST-F3-041 a 360 px el aviso Cuándo parar de Marcas de fuerza se ve arriba del primer ejercicio, fuera de plegables", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.goto("/evaluacion");
+  await page.getByRole("button", { name: /marcas de fuerza/i }).click();
+  await expect(page.getByRole("heading", { name: /^Marcas de fuerza/ })).toBeVisible();
+  const aviso = page.locator(".aviso-parar");
+  await expect(aviso).toHaveCount(1);
+  await expect(aviso).toBeVisible();
+  await expect(aviso.getByText("Cuándo parar")).toBeVisible();
+  // A la vista: no queda dentro de ningún plegable.
+  expect(await aviso.evaluate((el) => el.closest("details") === null)).toBe(true);
+  // Arriba del primer ejercicio.
+  const cajaAviso = await aviso.boundingBox();
+  const cajaPrimero = await page.getByRole("listitem").first().boundingBox();
+  if (cajaAviso === null || cajaPrimero === null) throw new Error("Sin caja");
+  expect(cajaAviso.y + cajaAviso.height).toBeLessThanOrEqual(cajaPrimero.y);
+  // Sin scroll horizontal en la página.
+  const [ancho, visible] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    document.documentElement.clientWidth,
+  ]);
+  expect(ancho).toBeLessThanOrEqual(visible);
 });

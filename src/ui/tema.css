@@ -4895,9 +4895,20 @@ fieldset.panel-dias label.dias-movilidad-dia > input[type="checkbox"] {
   color: var(--cuidado);
 }
 
-.aviso-parar p:last-child {
+/* Cada párrafo del aviso (uno solo, o uno por grupo en Marcas de fuerza) con el mismo margen; el título queda aparte. */
+.aviso-parar > p:not(:first-child) {
   margin: 4px 0 0;
   line-height: 1.4;
+}
+
+/* TASK-D4-64: el <h2> "Cuándo parar" de Marcas de fuerza se ve como el título en negrita de Referencia (no como un h2
+   global). Acotado a su clase: el <h2> sin clase de la Ficha de la biblioteca no cambia. */
+.aviso-parar > h2.referencia-ejercicio-titulo {
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: inherit;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 /* Logros ganados (TASK-D4-51): medalla, título y fecha legible. */
@@ -5669,4 +5680,15 @@ fieldset.evolucion-periodos {
   background: transparent;
   box-shadow: none;
   padding: 0;
+}
+
+/* TASK-D4-63: dentro de "¿De dónde salen tus atributos?" (Personaje), los <h3> y párrafos de cada atributo, compactos. Va al final
+   del archivo para no quedar antes de selectores de menor especificidad que terminan en h3 o p. */
+details > summary.desplegable.pista ~ div > h3 {
+  font-size: 1rem;
+  margin: 0.9em 0 0.25em;
+}
+
+details > summary.desplegable.pista ~ div > p {
+  margin: 0.25em 0;
 }
