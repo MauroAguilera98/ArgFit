@@ -12,7 +12,7 @@ version: 0.1.132
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.18.0 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.9.0 | aprobado |
 | `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.39.0 | aprobado |
-| `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.23.0 | aprobado |
+| `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.25.0 | aprobado |
 | `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.11.0 | aprobado |
 | `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.10.0 | aprobado |
 | `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.8.0 | aprobado |
