@@ -1,8 +1,8 @@
 # Trazabilidad REQ → DES → TST → TASK
 
-Generado por `npm run specs:matriz` el 2026-12-09. No se edita a mano.
+Generado por `npm run specs:matriz` el 2026-12-10. No se edita a mano.
 
-Totales: 201 REQ · 121 DES · 659 TST (617 con test en el código) · 198 TASK.
+Totales: 201 REQ · 121 DES · 664 TST (617 con test en el código) · 199 TASK.
 
 ## Por requisito
 
@@ -84,7 +84,7 @@ Totales: 201 REQ · 121 DES · 659 TST (617 con test en el código) · 198 TASK.
 | REQ-F3-01 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-D4-22, DES-F3-01 | TST-F3-001, TST-F3-002, TST-F3-003, TST-F3-025, TST-F3-026, TST-F3-027 | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-04, TASK-F3-05 |
 | REQ-F3-02 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-D4-22, DES-F3-01 | TST-F3-004, TST-F3-005, TST-F3-028 | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-05, TASK-F3-06 |
 | REQ-F3-03 | specs/requisitos/F3-evaluacion.md | Must | DES-F3-02 | TST-F3-006, TST-F3-007, TST-F3-008, TST-F3-009 | TASK-F3-02 |
-| REQ-F3-04 | specs/requisitos/F3-evaluacion.md | Should | DES-F3-02 | TST-F3-010, TST-F3-011, TST-F3-012 | TASK-F3-02 |
+| REQ-F3-04 | specs/requisitos/F3-evaluacion.md | Should | DES-F3-02 | TST-F3-010, TST-F3-011, TST-F3-012, TST-F3-029, TST-F3-030, TST-F3-031, TST-F3-032, TST-F3-033 | TASK-F3-02, TASK-F3-07 |
 | REQ-F3-05 | specs/requisitos/F3-evaluacion.md | Must | DES-F3-01 | TST-F3-013, TST-F3-014 | TASK-F3-01 |
 | REQ-F3-06 | specs/requisitos/F3-evaluacion.md | Must | DES-F3-03 | TST-F3-015, TST-F3-016, TST-F3-017 | TASK-F3-03 |
 | REQ-F3-07 | specs/requisitos/F3-evaluacion.md | Must | DES-F3-01 | TST-F3-018, TST-F3-019 | TASK-F3-01 |
@@ -455,6 +455,11 @@ Totales: 201 REQ · 121 DES · 659 TST (617 con test en el código) · 198 TASK.
 | TST-F3-010 | REQ-F3-04 | feliz | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx, e2e/evaluacion.spec.ts |
 | TST-F3-011 | REQ-F3-04 | negativo | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-012 | REQ-F3-04 | negativo | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |
+| TST-F3-029 | REQ-F3-04 | feliz | TASK-F3-07 | — |
+| TST-F3-030 | REQ-F3-04 | borde | TASK-F3-07 | — |
+| TST-F3-031 | REQ-F3-04 | feliz | TASK-F3-07 | — |
+| TST-F3-032 | REQ-F3-04 | negativo | TASK-F3-07 | — |
+| TST-F3-033 | REQ-F3-04 | negativo | TASK-F3-07 | — |
 | TST-F3-013 | REQ-F3-05 | feliz | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-014 | REQ-F3-05 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-015 | REQ-F3-06 | feliz | TASK-F3-03 | src/domain/retest.test.ts, src/features/evaluacion/test.test.tsx |
