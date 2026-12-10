@@ -6,6 +6,8 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-10 · Lote 122 (TASK-D4-67): el remo invertido (corte en escalón) y los balanceos laterales (pared de la imagen llevada a los bordes) también alternan inicio y final; quietas quedan 3. Espera el OK de Mauro para mergear.
+
 - 2026-12-10: TASK-F2-17 (lote 121, pedido de Mauro: "Si, hacelo"): el buscador de la Biblioteca también encuentra por equipo, músculo y parte del cuerpo ("polea", "gluteos", "remo polea"), sin mayúsculas ni tildes y con los que coinciden por nombre primero; el campo dice "Nombre, equipo o músculo" y sin resultados dice "No encontramos ejercicios con esa búsqueda" (REQ-F2-04, TST-F2-063 y 064, DES-F2-03). `[SUPUESTO]` para Mauro: las palabras se buscan por separado y tienen que estar todas; el patrón y el tipo no se buscan por texto; sin plurales ni errores de tipeo ("poleas" no encuentra); el buscador de "Añadir ejercicios" del creador sigue solo por nombre. Después (Mauro: "Dale sumalo y mergea"): supuestos aceptados y TASK-F4-32, el buscador de "Añadir ejercicios" busca igual (REQ-F4-22, TST-F4-142).
 - 2026-12-10 · Lote 120 (TASK-D4-66): las ilustraciones nuevas alternan inicio y final recortando la misma imagen (162 con recorte, 5 quietas; quieta y entera con "reducir movimiento"). Juez: tipos 0, Biome 0, Vitest 2660/2660, build OK, e2e 4/4 local; el paso 7 marca el diff de `specs/` del mismo PR. Verificador PASA. Espera el OK de Mauro para mergear.
 

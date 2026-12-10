@@ -1,4 +1,4 @@
-// REQ-F2-18 · TST-F2-052 · TST-F2-060 · TST-F2-061 · TST-F2-062 · TASK-D4-66 · DES-D4-42
+// REQ-F2-18 · TST-F2-052 · TST-F2-060 · TST-F2-061 · TST-F2-062 · TASK-D4-66 · TASK-D4-67 · DES-D4-42
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -74,6 +74,30 @@ describe("movimiento de la ilustración nueva (REQ-F2-18, DES-D4-42)", () => {
     expect(ventana.style.height).toBe("100%");
     expect(ventana.style.width).toBe(`${Math.round((164 / 458 / MARCO_FICHA) * 100 * 1e4) / 1e4}%`);
     expect(screen.getByText(AVISO, { exact: false })).toBeInTheDocument();
+  });
+
+  it("TST-F2-060 si una columna sola no separa las figuras (remo invertido), el corte va en escalón y cada capa deja ver solo su figura", () => {
+    pedirReducir(false);
+    const { container } = render(
+      <IlustracionNueva
+        id="EJ-065"
+        nombre="Remo invertido en barra baja"
+        url={URL_IMG}
+        alFallar={() => undefined}
+        urlReporte={null}
+      />,
+    );
+    const [inicio, final] = capas(container);
+    if (inicio === undefined || final === undefined) throw new Error("faltan las capas");
+    // [418, 384, 40, 120, 381, 120, 400, 330, 500]: columna 400 (50 %) hasta la fila 330 (55 %) y columna 500 (62,5 %) debajo.
+    expect(inicio.style.clipPath.replaceAll("0px", "0")).toBe(
+      "polygon(0 0, 50% 0, 50% 55%, 62.5% 55%, 62.5% 100%, 0 100%)",
+    );
+    expect(final.style.clipPath.replaceAll("0px", "0")).toBe(
+      "polygon(50% 0, 100% 0, 100% 100%, 62.5% 100%, 62.5% 55%, 50% 55%)",
+    );
+    expect(Number.parseFloat(inicio.style.left)).toBeCloseTo((-40 / 418) * 100, 2);
+    expect(Number.parseFloat(final.style.left)).toBeCloseTo((-381 / 418) * 100, 2);
   });
 
   it("TST-F2-052 con movimiento el texto alternativo es uno solo y nombra el ejercicio y las dos posiciones", () => {

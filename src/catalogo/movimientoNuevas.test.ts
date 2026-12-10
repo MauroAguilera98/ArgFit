@@ -1,26 +1,26 @@
-// REQ-F2-18 · TST-F2-060 · TST-F2-062 · TASK-D4-66 · DES-D4-42
+// REQ-F2-18 · TST-F2-060 · TST-F2-062 · TASK-D4-66 · TASK-D4-67 · DES-D4-42
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "./biblioteca";
 import { IDS_APARTE } from "./ilustracionesAparte";
 import { NUEVAS_INCLUIDAS } from "./ilustracionesNuevas";
 import { ALTO_NUEVA, ANCHO_NUEVA, MOVIMIENTO_NUEVAS, recorteNuevaDe } from "./movimientoNuevas";
 
-const QUIETAS = ["EJ-058", "EJ-063", "EJ-065", "EJ-098", "EJ-109"];
+const QUIETAS = ["EJ-058", "EJ-063", "EJ-098"];
 const CON_NUEVA = new Set([...Object.keys(NUEVAS_INCLUIDAS), ...IDS_APARTE]);
 const entradas = Object.entries(MOVIMIENTO_NUEVAS);
 
 describe("recortes del movimiento de las ilustraciones nuevas (REQ-F2-18, DES-D4-42)", () => {
-  it("TST-F2-062 de los 167 ejercicios, 162 tienen el recorte de sus dos posiciones y 5 quedan quietos", () => {
+  it("TST-F2-062 de los 167 ejercicios, 164 tienen el recorte de sus dos posiciones y 3 quedan quietos", () => {
     expect(BIBLIOTECA).toHaveLength(167);
     expect(CON_NUEVA.size).toBe(167);
-    expect(entradas).toHaveLength(162);
+    expect(entradas).toHaveLength(164);
     for (const ejercicio of BIBLIOTECA) {
       const quieto = QUIETAS.includes(ejercicio.id);
       expect(recorteNuevaDe(ejercicio.id) === undefined, ejercicio.id).toBe(quieto);
     }
   });
 
-  it("TST-F2-062 todos los recortes son de ejercicios con ilustración nueva, incluida o descargada, y ninguno de los 5 quietos", () => {
+  it("TST-F2-062 todos los recortes son de ejercicios con ilustración nueva, incluida o descargada, y ninguno de los 3 quietos", () => {
     for (const [id] of entradas) expect(CON_NUEVA.has(id), id).toBe(true);
     for (const id of QUIETAS) expect(MOVIMIENTO_NUEVAS[id], id).toBeUndefined();
   });
@@ -50,6 +50,18 @@ describe("recortes del movimiento de las ilustraciones nuevas (REQ-F2-18, DES-D4
       expect(yl + h, id).toBeLessThanOrEqual(ALTO_NUEVA + 100);
       expect(yr + h, id).toBeLessThanOrEqual(ALTO_NUEVA + 100);
     }
+  });
+
+  it("TST-F2-060 el corte en escalón trae su fila y su segunda columna, dentro de la imagen, y solo lo usa el remo invertido", () => {
+    const conEscalon = entradas.filter(([, r]) => r.length > 7);
+    expect(conEscalon.map(([id]) => id)).toEqual(["EJ-065"]);
+    for (const [id, r] of conEscalon) {
+      expect(r, id).toHaveLength(9);
+      const [w, , xl, , xr, , , yq, c2] = r;
+      expect(yq !== undefined && yq > 0 && yq < ALTO_NUEVA, `${id} fila ${yq}`).toBe(true);
+      expect(c2 !== undefined && c2 > xl && c2 < xr + w && c2 < ANCHO_NUEVA, `${id} columna ${c2}`).toBe(true);
+    }
+    expect(recorteNuevaDe("EJ-109")).toEqual([358, 500, 23, 56, 442, 56, 412]);
   });
 
   it("TST-F2-060 el recorte de la sentadilla trasera es el calculado", () => {

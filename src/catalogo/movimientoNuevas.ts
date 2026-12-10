@@ -1,12 +1,24 @@
-// REQ-F2-18 · TST-F2-060 · TST-F2-062 · TASK-D4-66 · DES-D4-42
+// REQ-F2-18 · TST-F2-060 · TST-F2-062 · TASK-D4-66 · TASK-D4-67 · DES-D4-42
 // Recorte de las dos posiciones de cada ilustración nueva (DES-D4-42): la misma imagen de 800 × 600 se muestra dos veces,
 // una corrida a la figura de inicio y otra a la de final, y se alternan. Los valores los calcula un script fuera del
 // repositorio (`alinear.py`, junto a las imágenes fuente) y los revisó Claude a ojo. Los ejercicios sin entrada quedan
-// quietos, con la imagen entera: EJ-058, EJ-063, EJ-065, EJ-098 y EJ-109.
+// quietos, con la imagen entera, porque muestran una sola posición: EJ-058, EJ-063 y EJ-098. EJ-065 y EJ-109 llevan
+// el recorte cargado a mano: en el remo invertido las figuras se pisan a lo ancho y el corte va en escalón.
 
 /** `[w, h, xl, yl, xr, yr, c]` en píxeles de la imagen: tamaño de la ventana, su origen sobre la figura de inicio, su
- * origen sobre la de final y la columna que separa las dos figuras. Un origen puede quedar apenas fuera de la imagen. */
-export type RecorteNueva = readonly [w: number, h: number, xl: number, yl: number, xr: number, yr: number, c: number];
+ * origen sobre la de final y la columna que separa las dos figuras. Un origen puede quedar apenas fuera de la imagen.
+ * Si una columna sola no las separa, el corte va en escalón: `c` vale por encima de la fila `yq` y `c2` por debajo. */
+export type RecorteNueva = readonly [
+  w: number,
+  h: number,
+  xl: number,
+  yl: number,
+  xr: number,
+  yr: number,
+  c: number,
+  yq?: number,
+  c2?: number,
+];
 
 export const ANCHO_NUEVA = 800;
 export const ALTO_NUEVA = 600;
@@ -74,6 +86,7 @@ export const MOVIMIENTO_NUEVAS: Readonly<Record<string, RecorteNueva>> = {
   "EJ-061": [436, 196, -28, 228, 328, 228, 338],
   "EJ-062": [359, 482, 70, 78, 394, 78, 398],
   "EJ-064": [238, 528, 124, 36, 449, 36, 410],
+  "EJ-065": [418, 384, 40, 120, 381, 120, 400, 330, 500],
   "EJ-066": [460, 457, -26, 92, 320, 92, 313],
   "EJ-067": [260, 527, 64, 37, 393, 37, 358],
   "EJ-068": [288, 528, 81, 36, 415, 36, 392],
@@ -116,6 +129,7 @@ export const MOVIMIENTO_NUEVAS: Readonly<Record<string, RecorteNueva>> = {
   "EJ-106": [379, 482, 23, 85, 398, 85, 400],
   "EJ-107": [373, 383, 30, 137, 397, 137, 395],
   "EJ-108": [349, 516, 72, 42, 403, 42, 361],
+  "EJ-109": [358, 500, 23, 56, 442, 56, 412],
   "EJ-110": [262, 493, 72, 72, 471, 72, 402],
   "EJ-111": [292, 527, 82, 37, 415, 37, 363],
   "EJ-112": [414, 154, -28, 240, 377, 240, 381],
