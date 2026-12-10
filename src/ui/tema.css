@@ -5173,6 +5173,27 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
   font-weight: 600;
 }
 
+/* Seis rangos en dos columnas de tres: E, D, C a la izquierda y B, A, S a la derecha (DES-D4-40). */
+.resultado-rangos .resultado-lista {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  column-gap: 8px;
+}
+
+.resultado-rangos .resultado-lista li {
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* En pantallas muy angostas las dos columnas no entran: vuelve a una. */
+@media (max-width: 339px) {
+  .resultado-rangos .resultado-lista {
+    display: block;
+  }
+}
+
 .resultado-rangos li {
   display: flex;
   align-items: center;
