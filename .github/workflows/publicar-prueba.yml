@@ -9,6 +9,8 @@ on:
     tags: ["prueba-v*"]
   workflow_dispatch:
 
+# Este job recibe el token de Cloudflare: las actions van fijas por SHA y wrangler con versión exacta (la última que publicó bien).
+# Para subir wrangler, cambiar el número a mano y probar con "Run workflow".
 permissions:
   contents: read
 
@@ -20,9 +22,12 @@ jobs:
   publicar:
     name: Publicar en Cloudflare
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -35,7 +40,7 @@ jobs:
           ARGFIT_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('manual-{0}', github.sha) }}
           VITE_URL_REPORTE: ${{ vars.URL_REPORTE }}
       - name: Subir a Cloudflare
-        run: npx --yes wrangler@4 deploy
+        run: npx --yes wrangler@4.173.0 deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

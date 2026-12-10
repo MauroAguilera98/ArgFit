@@ -1,0 +1,31 @@
+# Revisión semanal de dependencias. Cada PR de Dependabot corre la CI como cualquier otro; mergear sigue siendo de Mauro.
+# Las menores y los parches van agrupados en un solo PR por ecosistema; una versión mayor llega en un PR propio.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Argentina/Buenos_Aires
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "Deps"
+    groups:
+      menores-y-parches:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Argentina/Buenos_Aires
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "CI"
+    groups:
+      actions:
+        patterns: ["*"]
