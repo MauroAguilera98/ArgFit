@@ -1264,7 +1264,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-126": {
     pasos: [
-      "Arrodillate frente a una pared con la espinilla apoyada contra ella",
+      "Arrodillate de espaldas a una pared con la espinilla apoyada contra ella",
       "Apretá el glúteo, meté la cola y subí el torso hasta sentirlo adelante del muslo",
       "Mantené respirando",
     ],
