@@ -1,12 +1,12 @@
 ---
-version: 0.4.0
+version: 0.5.0
 ---
 
 # F3 · Evaluación inicial y re-test (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Es código crítico (`CLAUDE.md`): datos de salud y una prueba física (plancha y flexiones). Deriva de `specs/requisitos/F3-evaluacion.md`, PAR-21, PAR-24 a PAR-28 y PAR-39. Los datos van en D2 (`tests`, `puntajesMedidos`, `meta`); los puntajes, en D3 (DES-D3-02). Lote 3 de la Fase 3.
 
-Changelog: 0.4.0 (2026-12-10) D132: DES-F3-02, resultado de las dominadas como lastre y carga por mancuerna en las marcas de fuerza. 0.3.0 (2026-12-08) D119: el chequeo de postura tiene 3 pantallas. 0.2.2 (2026-12-08) D113: flexiones con aviso por hombro, codo o muñeca. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: flexiones salteadas por zona no dejan el test incompleto; parseo del peso. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.5.0 (2026-12-10) DES-F3-03: el resultado va en tarjetas y "Rehacer ahora" acompaña solo a la sugerencia de re-test (pedido de Mauro, DES-D4-40). 0.4.0 (2026-12-10) D132: DES-F3-02, resultado de las dominadas como lastre y carga por mancuerna en las marcas de fuerza. 0.3.0 (2026-12-08) D119: el chequeo de postura tiene 3 pantallas. 0.2.2 (2026-12-08) D113: flexiones con aviso por hombro, codo o muñeca. 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: flexiones salteadas por zona no dejan el test incompleto; parseo del peso. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F3-01 · Recorrido del test y guardado por medición
 
@@ -32,7 +32,7 @@ Cubre: REQ-F3-03, REQ-F3-04
 
 Cubre: REQ-F3-06, REQ-F3-08, REQ-F3-09
 
-- **Resultado:** una pantalla con el global de movilidad (0 a 100), cada zona (0 a 4 × 25, lado peor), postura y resistencia, cada uno con rango en texto y color de PAR-21 (tokens con contraste AA en claro y oscuro), la fecha, la asimetría si los lados difieren en 2 o más, los días hasta el re-test, "Rehacer ahora" y el puntaje del test anterior al lado (o "primer test").
+- **Resultado:** una pantalla con el global de movilidad (0 a 100), cada zona (0 a 4 × 25, lado peor), postura y resistencia, cada uno con rango en texto y color de PAR-21 (tokens con contraste AA en claro y oscuro), la fecha, la asimetría si los lados difieren en 2 o más, los días hasta el re-test, una acción para rehacer cada test y el puntaje del test anterior al lado (o "primer test"). La forma (tarjetas, insignia de rango, barras y dónde va "Rehacer ahora") está en DES-D4-40.
 - **Historial:** cada test es una fila nueva; nunca se pisa.
 - **Sugerencia de re-test:** `sugerirRetest(tests, meta, ahoraEf)` (pura) es verdadera si pasaron 28 días o más desde el último test completo (PAR-39) y la sugerencia no se descartó en la semana actual. Descartar guarda la semana en `meta.retestDescartado`. Se muestra en la pantalla de hoy, sin bloquear nada; la misión M20 sale con la misma regla (DES-F8-02).
 - **Recalcular recomendaciones:** al terminar un test completo se corre `recomendaciones` (DES-F4-06) y el resultado muestra "Esto cambia en tu plan" con las propuestas para aceptar una por una; la rutina no cambia sola.

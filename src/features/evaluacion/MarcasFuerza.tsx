@@ -1,4 +1,4 @@
-// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07
+// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · TST-F3-036 · TASK-D4-57
 // REQ-F5-22 · TST-F5-083 · TASK-F5-20
 // Marcas de fuerza opcionales (DES-F3-02): carga y repeticiones (1 a 10) de una serie reciente de cada ejercicio base y el
 // peso corporal. Se guarda el 1RM estimado (PAR-24). Nunca se pide ni propone un máximo de 1 repetición al fallo.
@@ -22,6 +22,7 @@ import { cargaEscrita, centesimasALb, etiquetaUnidad, parsearCentesimas } from "
 import { RANGOS } from "../../domain/validacion";
 import { boton, campo, lista, pantalla } from "../estilos";
 import { Referencia } from "../sesion/Referencia";
+import { ResumenMarcas } from "./ResumenMarcas";
 
 type Props = {
   /** Lo que se pide, ya filtrado por zonas y equipo (`marcasPedibles`). */
@@ -133,19 +134,28 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
   }
 
   if (hecho !== null) {
+    // D132: en las dominadas el número grande es el lastre y con dos mancuernas es por mancuerna; la leyenda lo dice entero.
+    const filas = Object.entries(hecho.rm).map(([clave, rm]) => {
+      const ejercicioId = pedibles.find((p) => p.clave === clave)?.ejercicioId ?? "";
+      const conLastre = CON_PESO_CORPORAL.includes(clave);
+      const aMostrar = conLastre ? Math.max(0, rm - Math.round(hecho.pesoCorporalKg * 100)) : rm;
+      const [valor = "", unidad = ""] = rmEnUnidad(aMostrar, unidades).split(" ");
+      return {
+        clave,
+        nombre: nombreDe(ejercicioId) ?? clave,
+        valor,
+        unidad,
+        leyenda:
+          conLastre || porMancuerna(ejercicioId)
+            ? resultadoMarca({ clave, ejercicioId, rm, pesoCorporalKg: hecho.pesoCorporalKg, unidades })
+            : "1RM estimado",
+      };
+    });
     return (
       <main style={pantalla}>
         <h1>Marcas de fuerza</h1>
-        <ul style={lista}>
-          {Object.entries(hecho.rm).map(([clave, rm]) => {
-            const ejercicioId = pedibles.find((p) => p.clave === clave)?.ejercicioId ?? "";
-            return (
-              <li key={clave}>
-                {`${nombreDe(ejercicioId) ?? clave}: ${resultadoMarca({ clave, ejercicioId, rm, pesoCorporalKg: hecho.pesoCorporalKg, unidades })}`}
-              </li>
-            );
-          })}
-        </ul>
+        <p role="status">Marcas guardadas.</p>
+        <ResumenMarcas filas={filas} />
       </main>
     );
   }

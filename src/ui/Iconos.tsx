@@ -1,4 +1,4 @@
-// REQ-F4-06 · REQ-F4-21 · TST-F4-064 · TST-F4-068 · TASK-F4-11 · REQ-F4-12 · REQ-F4-24 · TST-F4-070 · TST-F4-076 · TASK-F4-12 · DES-D4-13 · DES-D4-14 · REQ-F4-25 · TST-F4-081 · TASK-F4-13 · DES-D4-18
+// REQ-F4-06 · REQ-F4-21 · TST-F4-064 · TST-F4-068 · TASK-F4-11 · REQ-F4-12 · REQ-F4-24 · TST-F4-070 · TST-F4-076 · TASK-F4-12 · DES-D4-13 · DES-D4-14 · REQ-F4-25 · TST-F4-081 · TASK-F4-13 · DES-D4-18 · TASK-D4-57
 // Íconos de Lucide (https://lucide.dev), licencia ISC, Copyright (c) Lucide Icons and Contributors: se permite usar, copiar, modificar y distribuir este software con o sin cargo siempre que este aviso aparezca en todas las copias. EL SOFTWARE SE ENTREGA "TAL CUAL", SIN GARANTÍA.
 // SVG en línea (Lucide 0.468.0), sin dependencia. Son decorativos: el nombre accesible lo da el botón o el texto de al lado.
 import type { ReactNode } from "react";
@@ -109,5 +109,17 @@ export const IconoPlanilla = (p: Props) => (
 export const IconoPulso = (p: Props) => (
   <Icono {...p}>
     <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
+  </Icono>
+);
+
+/** Medalla (Lucide `medal`): el círculo del festejo (DES-D4-40). */
+export const IconoMedalla = (p: Props) => (
+  <Icono {...p}>
+    <path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15" />
+    <path d="M11 12 5.12 2.2" />
+    <path d="m13 12 5.88-9.8" />
+    <path d="M8 7h8" />
+    <circle cx="12" cy="17" r="5" />
+    <path d="M12 18v-2h-.5" />
   </Icono>
 );

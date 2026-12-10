@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
+// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -254,7 +254,9 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
         pesoCorporal: 75,
       }),
     );
-    expect(await screen.findByText(/1RM estimado 101,3 kg/)).toBeInTheDocument();
+    const fila = (await screen.findByText(/1RM estimado/)).closest("li");
+    expect(fila).toHaveTextContent("101,3");
+    expect(fila).toHaveTextContent("kg");
   });
 
   it("TST-F3-010 con unidades en libras, el 1RM y el mensaje de peso corporal se muestran en lb", async () => {
@@ -277,11 +279,32 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     expect(alGuardar).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "165" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
-    const hecho = await screen.findByText(/1RM estimado/);
+    const hecho = (await screen.findByText(/1RM estimado/)).closest("li");
     expect(hecho).toHaveTextContent("lb");
     expect(hecho).not.toHaveTextContent("kg");
     // 176 lb = 79,83 kg; × (30 + 8) ÷ 30 = 101,12 kg = 222,9 lb.
     expect(hecho).toHaveTextContent("222,");
+  });
+
+  it("TST-F3-036 las marcas guardadas muestran cada ejercicio en su fila con el valor y la unidad, y el aviso 'Marcas guardadas.'", async () => {
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "sentadilla", ejercicioId: "EJ-001" }]}
+        unidades="kg"
+        alGuardar={vi.fn()}
+        alPosponer={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "75" } });
+    fireEvent.change(screen.getByLabelText(/^Carga de/), { target: { value: "80" } });
+    fireEvent.change(screen.getByLabelText(/^Repeticiones de/), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Marcas guardadas.");
+    const fila = screen.getByText("Sentadilla trasera con barra").closest("li");
+    expect(fila).toHaveTextContent("1RM estimado");
+    expect(fila).toHaveTextContent("101,3");
+    expect(fila).toHaveTextContent("kg");
+    expect(screen.getByText(/no hace falta probarla/)).toBeInTheDocument();
   });
 
   it("TST-F3-010 la dominada sin lastre guarda con el peso corporal como carga, y con lastre los suma (PAR-25)", async () => {
@@ -413,9 +436,12 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
       }),
     );
     // 72 kg × 40 ÷ 30 = 96 kg; lastre = 96 − 67 = 29 kg.
-    expect(
-      await screen.findByText("Dominadas: 1RM estimado con 29 kg de lastre (96 kg contando tu peso corporal)"),
-    ).toBeInTheDocument();
+    // DES-D4-40: la frase de D132 es la leyenda de la fila de "Dominadas" y el número grande es el lastre, no el total.
+    const fila = (
+      await screen.findByText("1RM estimado con 29 kg de lastre (96 kg contando tu peso corporal)")
+    ).closest("li");
+    expect(fila).toHaveTextContent(/^Dominadas/);
+    expect(fila?.querySelector(".marcas-fila-valor")).toHaveTextContent(/^29\s*kg$/);
     expect(screen.queryByText(/1RM estimado 96 kg/)).not.toBeInTheDocument();
   });
 
@@ -440,9 +466,11 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
         pesoCorporal: 67,
       }),
     );
-    expect(
-      await screen.findByText("Dominadas: 1RM estimado con 22,3 kg de lastre (89,3 kg contando tu peso corporal)"),
-    ).toBeInTheDocument();
+    const fila = (
+      await screen.findByText("1RM estimado con 22,3 kg de lastre (89,3 kg contando tu peso corporal)")
+    ).closest("li");
+    expect(fila).toHaveTextContent(/^Dominadas/);
+    expect(fila?.querySelector(".marcas-fila-valor")).toHaveTextContent(/^22,3\s*kg$/);
   });
 
   it("TST-F3-030 resultadoMarca: dominadas, mancuernas y el resto, en kg", () => {
@@ -511,7 +539,8 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
         pesoCorporal: 67,
       }),
     );
-    expect(await screen.findByText(/: 1RM estimado 26,6 kg por mancuerna$/)).toBeInTheDocument();
+    const filaRemo = (await screen.findByText("1RM estimado 26,6 kg por mancuerna")).closest("li");
+    expect(filaRemo?.querySelector(".marcas-fila-valor")).toHaveTextContent(/^26,6\s*kg$/);
   });
 
   it("TST-F3-031 en lb el rótulo dice Carga por mancuerna (lb)", () => {
