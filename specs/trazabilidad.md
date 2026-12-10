@@ -263,7 +263,7 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F1-075 | REQ-F1-10 | negativo | TASK-D4-48 | src/app/enlaces.test.ts |
 | TST-F1-076 | REQ-F1-10 | feliz | TASK-D4-48 | src/ui/volver.test.tsx |
 | TST-F1-077 | REQ-F1-10 | negativo | TASK-D4-48, TASK-D4-71 | src/features/plan/descarga.test.tsx |
-| TST-F1-078 | REQ-F1-10 | feliz | TASK-D4-48 | src/features/plan/creador.test.tsx |
+| TST-F1-078 | REQ-F1-10 | feliz | TASK-D4-48 | src/app/creador.test.tsx |
 | TST-F1-081 | REQ-F1-10 | feliz | TASK-D4-49, TASK-D4-53, TASK-D4-71 | src/features/misiones/semana.test.tsx |
 | TST-F1-082 | REQ-F1-10 | negativo | TASK-D4-49 | src/features/misiones/semana.test.tsx |
 | TST-F1-098 | REQ-F1-10 | negativo | TASK-D4-58 | src/app/desplegables.test.ts |
@@ -280,7 +280,7 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F1-036 | REQ-F1-14 | feliz | TASK-D4-17 | src/app/rutasInicio.test.tsx, src/features/inicio/estadoInicio.test.ts, src/features/inicio/inicio.test.tsx, e2e/inicio.spec.ts |
 | TST-F1-037 | REQ-F1-14 | negativo | TASK-D4-17 | src/features/inicio/inicio.test.tsx |
 | TST-F1-038 | REQ-F1-14 | borde | TASK-D4-17 | src/features/inicio/inicio.test.tsx |
-| TST-F1-041 | REQ-F1-15 | feliz | TASK-D4-60, TASK-D4-61, TASK-D4-73, TASK-D4-74, TASK-F5-06 | src/app/anuncioDeRuta.test.tsx, src/app/noEncontrada.test.tsx, src/app/rutasPlan.test.tsx, src/features/datos/misDatos.test.tsx, src/features/plan/creador.test.tsx, src/features/plan/importarRutina.test.tsx, src/features/plan/plan.test.tsx, e2e/accesibilidad.spec.ts |
+| TST-F1-041 | REQ-F1-15 | feliz | TASK-D4-60, TASK-D4-61, TASK-D4-73, TASK-D4-74, TASK-F5-06 | src/app/anuncioDeRuta.test.tsx, src/app/creador.test.tsx, src/app/importarRutina.test.tsx, src/app/noEncontrada.test.tsx, src/app/rutasPlan.test.tsx, src/features/datos/misDatos.test.tsx, src/features/plan/plan.test.tsx, e2e/accesibilidad.spec.ts |
 | TST-F1-042 | REQ-F1-15 | negativo | TASK-F5-06 | src/app/anuncioDeRuta.test.tsx |
 | TST-F1-079 | REQ-F1-15 | feliz | TASK-D4-49 | e2e/accesibilidad.spec.ts |
 | TST-F1-080 | REQ-F1-15 | negativo | TASK-D4-49 | e2e/accesibilidad.spec.ts |
@@ -313,18 +313,18 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F1-095 | REQ-F1-22 | negativo | TASK-F1-14 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts |
 | TST-F1-096 | REQ-F1-22 | borde | TASK-F1-14 | src/domain/plan.test.ts |
 | TST-F1-097 | REQ-F1-22 | feliz | TASK-F1-14 | src/features/perfil/editarPerfil.test.tsx |
-| TST-F10-001 | REQ-F10-01 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
-| TST-F10-002 | REQ-F10-01 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
-| TST-F10-003 | REQ-F10-02 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
+| TST-F10-001 | REQ-F10-01 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/features/evolucion/grafico.test.tsx |
+| TST-F10-002 | REQ-F10-01 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts, src/features/evolucion/grafico.test.tsx |
+| TST-F10-003 | REQ-F10-02 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/features/evolucion/grafico.test.tsx |
 | TST-F10-004 | REQ-F10-02 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts |
-| TST-F10-005 | REQ-F10-03 | feliz | TASK-D4-61, TASK-D4-63, TASK-D4-73, TASK-F10-01, TASK-F10-11 | src/domain/evolucion.test.ts, src/features/evolucion/evolucion.test.tsx, src/features/plan/plan.test.tsx, src/ui/fechas.test.ts, src/ui/grafico.test.tsx |
+| TST-F10-005 | REQ-F10-03 | feliz | TASK-D4-61, TASK-D4-63, TASK-D4-73, TASK-F10-01, TASK-F10-11 | src/domain/evolucion.test.ts, src/features/evolucion/evolucion.test.tsx, src/features/evolucion/grafico.test.tsx, src/features/plan/plan.test.tsx, src/ui/fechas.test.ts |
 | TST-F10-006 | REQ-F10-03 | negativo | TASK-D4-61, TASK-F10-01, TASK-F10-11 | src/domain/evolucion.test.ts |
-| TST-F10-007 | REQ-F10-04 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/ui/grafico.test.tsx |
+| TST-F10-007 | REQ-F10-04 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/features/evolucion/grafico.test.tsx |
 | TST-F10-008 | REQ-F10-04 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts |
-| TST-F10-009 | REQ-F10-05 | feliz | TASK-D4-61, TASK-F10-02, TASK-F10-11 | src/ui/grafico.test.tsx |
-| TST-F10-010 | REQ-F10-05 | negativo | TASK-F10-02 | src/ui/grafico.test.tsx, e2e/evolucion.spec.ts |
-| TST-F10-011 | REQ-F10-06 | feliz | TASK-F10-02 | src/ui/grafico.test.tsx, e2e/evolucion.spec.ts |
-| TST-F10-012 | REQ-F10-06 | negativo | TASK-F10-02 | src/ui/grafico.test.tsx, e2e/evolucion.spec.ts |
+| TST-F10-009 | REQ-F10-05 | feliz | TASK-D4-61, TASK-F10-02, TASK-F10-11 | src/features/evolucion/grafico.test.tsx |
+| TST-F10-010 | REQ-F10-05 | negativo | TASK-F10-02 | src/features/evolucion/grafico.test.tsx, e2e/evolucion.spec.ts |
+| TST-F10-011 | REQ-F10-06 | feliz | TASK-F10-02 | src/features/evolucion/grafico.test.tsx, e2e/evolucion.spec.ts |
+| TST-F10-012 | REQ-F10-06 | negativo | TASK-F10-02 | src/features/evolucion/grafico.test.tsx, e2e/evolucion.spec.ts |
 | TST-F10-013 | REQ-F10-07 | feliz | TASK-D4-51, TASK-F10-03 | src/domain/evolucion.test.ts, src/features/evolucion/evolucion.test.tsx |
 | TST-F10-014 | REQ-F10-07 | negativo | TASK-D4-48, TASK-D4-51, TASK-F10-03 | src/domain/evolucion.test.ts, src/features/evolucion/evolucion.test.tsx |
 | TST-F10-015 | REQ-F10-08 | feliz | TASK-F10-03, TASK-F10-09 | src/features/evolucion/evolucion.test.tsx |
@@ -342,8 +342,8 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F10-032 | REQ-F10-11 | feliz | TASK-D4-48 | src/domain/constancia.test.ts, src/features/evolucion/constancia.test.tsx |
 | TST-F10-026 | REQ-F10-12 | feliz | TASK-F10-06 | src/domain/mapaCuerpo.test.ts, src/features/evolucion/evolucion.test.tsx, src/features/evolucion/mapaCuerpo.test.tsx |
 | TST-F10-027 | REQ-F10-12 | negativo | TASK-F10-06 | src/domain/mapaCuerpo.test.ts, src/features/evolucion/evolucion.test.tsx, src/features/evolucion/mapaCuerpo.test.tsx |
-| TST-F10-028 | REQ-F10-13 | feliz | TASK-D4-58, TASK-F10-07 | src/features/evolucion/evolucion.test.tsx, src/ui/grafico.test.tsx |
-| TST-F10-029 | REQ-F10-13 | negativo | TASK-F10-07 | src/ui/grafico.test.tsx |
+| TST-F10-028 | REQ-F10-13 | feliz | TASK-D4-58, TASK-F10-07 | src/features/evolucion/evolucion.test.tsx, src/features/evolucion/grafico.test.tsx |
+| TST-F10-029 | REQ-F10-13 | negativo | TASK-F10-07 | src/features/evolucion/grafico.test.tsx |
 | TST-F10-030 | REQ-F10-14 | feliz | TASK-F10-08, TASK-F10-09, TASK-F10-10 | src/features/evolucion/constancia.test.tsx |
 | TST-F10-031 | REQ-F10-14 | negativo | TASK-F10-08, TASK-F10-10 | src/features/evolucion/constancia.test.tsx |
 | TST-F11-001 | REQ-F11-01 | feliz | TASK-F11-01 | src/domain/logros.test.ts |
@@ -404,7 +404,7 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F2-005 | REQ-F2-03 | feliz | TASK-F2-01, TASK-F2-11 | src/catalogo/biblioteca.test.ts |
 | TST-F2-006 | REQ-F2-03 | negativo | TASK-F2-01 | src/catalogo/biblioteca.test.ts |
 | TST-F2-007 | REQ-F2-03 | riesgo | TASK-F2-01, TASK-F2-11 | src/catalogo/biblioteca.test.ts |
-| TST-F2-028 | REQ-F2-03 | feliz | TASK-F2-05, TASK-F2-13 | src/app/rutasSesion.test.tsx, src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/creador.test.tsx, src/features/plan/plan.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/marcaNivel.test.tsx, src/ui/tema-contraste.test.ts |
+| TST-F2-028 | REQ-F2-03 | feliz | TASK-F2-05, TASK-F2-13 | src/app/creador.test.tsx, src/app/rutasSesion.test.tsx, src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/plan.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/marcaNivel.test.tsx, src/ui/tema-contraste.test.ts |
 | TST-F2-029 | REQ-F2-03 | negativo | TASK-F2-05 | src/app/rutasSesion.test.tsx, src/domain/disponible.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/plan/plan.test.tsx, src/features/sesion/sesion.test.tsx, src/ui/marcaNivel.test.tsx |
 | TST-F2-044 | REQ-F2-03 | feliz | TASK-F2-14 | src/domain/disponible.test.ts, src/domain/importarRutina.test.ts, src/domain/progresion/zonas.test.ts |
 | TST-F2-045 | REQ-F2-03 | negativo | TASK-F2-14 | src/domain/disponible.test.ts, src/domain/progresion/zonas.test.ts |
@@ -429,9 +429,9 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F2-018 | REQ-F2-08 | negativo | TASK-F2-01 | src/catalogo/biblioteca.test.ts |
 | TST-F2-019 | REQ-F2-09 | feliz | TASK-F2-01 | src/catalogo/biblioteca.test.ts |
 | TST-F2-020 | REQ-F2-09 | negativo | TASK-F2-01, TASK-F2-11 | src/catalogo/biblioteca.test.ts, src/features/biblioteca/biblioteca.test.tsx |
-| TST-F2-021 | REQ-F2-10 | feliz | TASK-D4-06, TASK-D4-07, TASK-D4-08, TASK-D4-28, TASK-D4-29, TASK-D4-30, TASK-D4-31, TASK-D4-32, TASK-D4-35, TASK-D4-36, TASK-D4-37, TASK-D4-40, TASK-D4-44, TASK-F2-11 | src/ui/figura/esqueleto.test.ts, src/ui/figura/figura.test.tsx |
+| TST-F2-021 | REQ-F2-10 | feliz | TASK-D4-06, TASK-D4-07, TASK-D4-08, TASK-D4-28, TASK-D4-29, TASK-D4-30, TASK-D4-31, TASK-D4-32, TASK-D4-35, TASK-D4-36, TASK-D4-37, TASK-D4-40, TASK-D4-44, TASK-F2-11 | src/features/biblioteca/figura.test.tsx, src/ui/figura/esqueleto.test.ts |
 | TST-F2-022 | REQ-F2-10 | negativo | TASK-D4-09 | — |
-| TST-F2-023 | REQ-F2-10 | borde | TASK-D4-06, TASK-D4-28 | src/ui/figura/figura.test.tsx |
+| TST-F2-023 | REQ-F2-10 | borde | TASK-D4-06, TASK-D4-28 | src/features/biblioteca/figura.test.tsx |
 | TST-F2-024 | REQ-F2-11 | feliz | TASK-D4-16, TASK-D4-21 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-025 | REQ-F2-11 | negativo | TASK-D4-16, TASK-D4-21 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-030 | REQ-F2-12 | feliz | TASK-F2-06 | src/features/biblioteca/biblioteca.test.tsx |
@@ -457,15 +457,15 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F2-039 | REQ-F2-15 | negativo | TASK-F2-08, TASK-F2-15 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-042 | REQ-F2-16 | feliz | TASK-F2-12 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-043 | REQ-F2-16 | negativo | TASK-F2-12 | src/features/biblioteca/biblioteca.test.tsx |
-| TST-F2-050 | REQ-F2-17 | feliz | TASK-F2-16 | src/features/biblioteca/biblioteca.test.tsx, src/ui/busquedaBiblioteca.test.ts, e2e/biblioteca-busqueda.spec.ts |
-| TST-F2-051 | REQ-F2-17 | negativo | TASK-F2-16 | src/app/navegacion.test.tsx, src/features/biblioteca/biblioteca.test.tsx, src/ui/busquedaBiblioteca.test.ts, e2e/biblioteca-busqueda.spec.ts |
+| TST-F2-050 | REQ-F2-17 | feliz | TASK-F2-16 | src/features/biblioteca/biblioteca.test.tsx, src/features/biblioteca/busquedaBiblioteca.test.ts, e2e/biblioteca-busqueda.spec.ts |
+| TST-F2-051 | REQ-F2-17 | negativo | TASK-F2-16 | src/app/navegacion.test.tsx, src/features/biblioteca/biblioteca.test.tsx, src/features/biblioteca/busquedaBiblioteca.test.ts, e2e/biblioteca-busqueda.spec.ts |
 | TST-F3-001 | REQ-F3-01 | feliz | TASK-D4-10, TASK-D4-33, TASK-D4-37, TASK-F3-01 | src/data/tests.test.ts, src/features/evaluacion/test.test.tsx |
 | TST-F3-002 | REQ-F3-01 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-003 | REQ-F3-01 | borde | TASK-F3-01 | src/data/tests.test.ts |
 | TST-F3-025 | REQ-F3-01 | feliz | TASK-F3-04 | src/features/evaluacion/test.test.tsx |
 | TST-F3-026 | REQ-F3-01 | negativo | TASK-F3-04 | src/features/evaluacion/test.test.tsx |
 | TST-F3-027 | REQ-F3-01 | feliz | TASK-F3-05 | src/features/evaluacion/test.test.tsx |
-| TST-F3-004 | REQ-F3-02 | feliz | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-06 | src/data/tests.test.ts, src/domain/atributos.test.ts, src/features/evaluacion/test.test.tsx, src/ui/figura/figura.test.tsx, e2e/evaluacion.spec.ts |
+| TST-F3-004 | REQ-F3-02 | feliz | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-06 | src/data/tests.test.ts, src/domain/atributos.test.ts, src/features/biblioteca/figura.test.tsx, src/features/evaluacion/test.test.tsx, e2e/evaluacion.spec.ts |
 | TST-F3-005 | REQ-F3-02 | negativo | TASK-F3-01, TASK-F3-06 | src/data/tests.test.ts, src/domain/atributos.test.ts |
 | TST-F3-028 | REQ-F3-02 | negativo | TASK-F3-06 | src/data/posturaSinPelvis.test.ts, src/data/tests.test.ts, src/domain/atributos.test.ts |
 | TST-F3-006 | REQ-F3-03 | feliz | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |
@@ -518,8 +518,8 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F4-012 | REQ-F4-06 | feliz | TASK-F4-03 | src/domain/rutinaPropia.test.ts |
 | TST-F4-013 | REQ-F4-06 | negativo | TASK-F4-03 | src/domain/rutinaPropia.test.ts |
 | TST-F4-014 | REQ-F4-06 | borde | TASK-F4-03 | src/domain/rutinaPropia.test.ts |
-| TST-F4-068 | REQ-F4-06 | feliz | TASK-F4-11 | src/features/plan/creador.test.tsx |
-| TST-F4-069 | REQ-F4-06 | negativo | TASK-F4-11 | src/features/plan/creador.test.tsx |
+| TST-F4-068 | REQ-F4-06 | feliz | TASK-F4-11 | src/app/creador.test.tsx |
+| TST-F4-069 | REQ-F4-06 | negativo | TASK-F4-11 | src/app/creador.test.tsx |
 | TST-F4-015 | REQ-F4-07 | feliz | TASK-F4-03 | src/data/rutinas.test.ts |
 | TST-F4-016 | REQ-F4-07 | negativo | TASK-F4-03 | src/data/rutinas.test.ts |
 | TST-F4-017 | REQ-F4-07 | borde | TASK-F4-03 | src/data/rutinas.test.ts |
@@ -575,35 +575,35 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F4-048 | REQ-F4-18 | negativo | TASK-D4-15 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-072 | REQ-F4-18 | feliz | TASK-D4-42, TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/camino.test.tsx, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
 | TST-F4-073 | REQ-F4-18 | negativo | TASK-D4-42, TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/camino.test.tsx, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
-| TST-F4-054 | REQ-F4-19 | feliz | TASK-F4-10 | src/data/rutinas.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-055 | REQ-F4-19 | negativo | TASK-F4-10 | src/app/navegacion.test.tsx, src/data/rutinas.test.ts, src/features/plan/creador.test.tsx, src/features/plan/plan.test.tsx |
-| TST-F4-110 | REQ-F4-19 | negativo | TASK-D4-48, TASK-D4-50 | src/features/plan/creador.test.tsx |
-| TST-F4-056 | REQ-F4-20 | feliz | TASK-F4-09, TASK-F4-10, TASK-F4-21 | src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-057 | REQ-F4-20 | negativo | TASK-F4-09, TASK-F4-10 | src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx |
-| TST-F4-091 | REQ-F4-20 | negativo | TASK-F4-14 | src/features/plan/creador.test.tsx |
-| TST-F4-058 | REQ-F4-21 | feliz | TASK-F4-09, TASK-F4-10 | src/domain/creadorRutina.test.ts, src/domain/gruposMusculares.test.ts, src/features/plan/creador.test.tsx |
-| TST-F4-059 | REQ-F4-21 | negativo | TASK-F4-09, TASK-F4-10 | src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx |
-| TST-F4-064 | REQ-F4-21 | feliz | TASK-F4-11 | src/features/plan/creador.test.tsx, src/ui/iconos.test.tsx |
-| TST-F4-065 | REQ-F4-21 | negativo | TASK-F4-11 | src/features/plan/creador.test.tsx |
-| TST-F4-060 | REQ-F4-22 | feliz | TASK-F4-10, TASK-F4-32 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-061 | REQ-F4-22 | negativo | TASK-F4-09, TASK-F4-10, TASK-F4-11, TASK-F4-31 | src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx |
-| TST-F4-141 | REQ-F4-22 | feliz | TASK-F4-31 | src/features/plan/creador.test.tsx, e2e/biblioteca-busqueda.spec.ts |
+| TST-F4-054 | REQ-F4-19 | feliz | TASK-F4-10 | src/app/creador.test.tsx, src/data/rutinas.test.ts, e2e/creador-rutina.spec.ts |
+| TST-F4-055 | REQ-F4-19 | negativo | TASK-F4-10 | src/app/creador.test.tsx, src/app/navegacion.test.tsx, src/data/rutinas.test.ts, src/features/plan/plan.test.tsx |
+| TST-F4-110 | REQ-F4-19 | negativo | TASK-D4-48, TASK-D4-50 | src/app/creador.test.tsx |
+| TST-F4-056 | REQ-F4-20 | feliz | TASK-F4-09, TASK-F4-10, TASK-F4-21 | src/app/creador.test.tsx, src/domain/creadorRutina.test.ts, e2e/creador-rutina.spec.ts |
+| TST-F4-057 | REQ-F4-20 | negativo | TASK-F4-09, TASK-F4-10 | src/app/creador.test.tsx, src/domain/creadorRutina.test.ts |
+| TST-F4-091 | REQ-F4-20 | negativo | TASK-F4-14 | src/app/creador.test.tsx |
+| TST-F4-058 | REQ-F4-21 | feliz | TASK-F4-09, TASK-F4-10 | src/app/creador.test.tsx, src/domain/creadorRutina.test.ts, src/domain/gruposMusculares.test.ts |
+| TST-F4-059 | REQ-F4-21 | negativo | TASK-F4-09, TASK-F4-10 | src/app/creador.test.tsx, src/domain/creadorRutina.test.ts |
+| TST-F4-064 | REQ-F4-21 | feliz | TASK-F4-11 | src/app/creador.test.tsx, src/ui/iconos.test.tsx |
+| TST-F4-065 | REQ-F4-21 | negativo | TASK-F4-11 | src/app/creador.test.tsx |
+| TST-F4-060 | REQ-F4-22 | feliz | TASK-F4-10, TASK-F4-32 | src/app/creador.test.tsx, e2e/creador-rutina.spec.ts |
+| TST-F4-061 | REQ-F4-22 | negativo | TASK-F4-09, TASK-F4-10, TASK-F4-11, TASK-F4-31 | src/app/creador.test.tsx, src/domain/creadorRutina.test.ts |
+| TST-F4-141 | REQ-F4-22 | feliz | TASK-F4-31 | src/app/creador.test.tsx, e2e/biblioteca-busqueda.spec.ts |
 | TST-F4-142 | REQ-F4-22 | feliz | TASK-F4-32 | src/features/plan/panelEjercicios.test.tsx |
-| TST-F4-066 | REQ-F4-22 | feliz | TASK-F4-11 | src/domain/gruposMusculares.test.ts, src/features/plan/creador.test.tsx |
-| TST-F4-067 | REQ-F4-22 | negativo | TASK-F4-11 | src/features/plan/creador.test.tsx |
-| TST-F4-062 | REQ-F4-23 | feliz | TASK-D4-69, TASK-F4-10 | src/data/rutinas.test.ts, src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-063 | REQ-F4-23 | negativo | TASK-F4-10 | src/data/rutinas.test.ts, src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx |
-| TST-F4-084 | REQ-F4-23 | feliz | TASK-D4-60, TASK-D4-69, TASK-F5-08 | src/features/plan/creador.test.tsx |
-| TST-F4-146 | REQ-F4-23 | feliz | TASK-D4-69 | src/features/plan/creador.test.tsx |
-| TST-F4-147 | REQ-F4-23 | negativo | TASK-D4-69 | src/features/plan/creador.test.tsx |
+| TST-F4-066 | REQ-F4-22 | feliz | TASK-F4-11 | src/app/creador.test.tsx, src/domain/gruposMusculares.test.ts |
+| TST-F4-067 | REQ-F4-22 | negativo | TASK-F4-11 | src/app/creador.test.tsx |
+| TST-F4-062 | REQ-F4-23 | feliz | TASK-D4-69, TASK-F4-10 | src/app/creador.test.tsx, src/data/rutinas.test.ts, src/domain/creadorRutina.test.ts, e2e/creador-rutina.spec.ts |
+| TST-F4-063 | REQ-F4-23 | negativo | TASK-F4-10 | src/app/creador.test.tsx, src/data/rutinas.test.ts, src/domain/creadorRutina.test.ts |
+| TST-F4-084 | REQ-F4-23 | feliz | TASK-D4-60, TASK-D4-69, TASK-F5-08 | src/app/creador.test.tsx |
+| TST-F4-146 | REQ-F4-23 | feliz | TASK-D4-69 | src/app/creador.test.tsx |
+| TST-F4-147 | REQ-F4-23 | negativo | TASK-D4-69 | src/app/creador.test.tsx |
 | TST-F4-076 | REQ-F4-24 | feliz | TASK-D4-53, TASK-F4-12, TASK-F4-14, TASK-F4-15 | src/features/plan/plan.test.tsx, src/ui/iconos.test.tsx |
 | TST-F4-077 | REQ-F4-24 | negativo | TASK-F4-12 | src/features/plan/plan.test.tsx |
 | TST-F4-092 | REQ-F4-24 | feliz | TASK-D4-53, TASK-F4-15 | src/features/plan/plan.test.tsx |
 | TST-F4-088 | REQ-F4-24 | feliz | TASK-F4-14 | src/features/personaje/personaje.test.tsx |
-| TST-F4-080 | REQ-F4-25 | feliz | TASK-F4-13 | src/data/rutinas.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-081 | REQ-F4-25 | negativo | TASK-F4-13 | src/data/rutinas.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-082 | REQ-F4-25 | feliz | TASK-F4-13 | src/data/exportar-importar.test.ts, src/data/rutinas.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-083 | REQ-F4-25 | negativo | TASK-F4-13 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
+| TST-F4-080 | REQ-F4-25 | feliz | TASK-F4-13 | src/app/creador.test.tsx, src/data/rutinas.test.ts, e2e/creador-rutina.spec.ts |
+| TST-F4-081 | REQ-F4-25 | negativo | TASK-F4-13 | src/app/creador.test.tsx, src/data/rutinas.test.ts, e2e/creador-rutina.spec.ts |
+| TST-F4-082 | REQ-F4-25 | feliz | TASK-F4-13 | src/app/creador.test.tsx, src/data/exportar-importar.test.ts, src/data/rutinas.test.ts, e2e/creador-rutina.spec.ts |
+| TST-F4-083 | REQ-F4-25 | negativo | TASK-F4-13 | src/app/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-129 | REQ-F4-25 | feliz | TASK-F4-28 | src/ui/menuALaVista.test.ts, e2e/creador-rutina.spec.ts |
 | TST-F4-130 | REQ-F4-25 | negativo | TASK-F4-28 | src/ui/menuALaVista.test.ts, e2e/creador-rutina.spec.ts |
 | TST-F4-131 | REQ-F4-25 | negativo | TASK-F4-28 | src/ui/menuALaVista.test.ts, e2e/creador-rutina.spec.ts |
@@ -614,36 +614,36 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F4-101 | REQ-F4-29 | negativo | TASK-F4-20 | src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts |
 | TST-F4-102 | REQ-F4-30 | feliz | TASK-F4-22 | src/domain/rutinaTexto.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-103 | REQ-F4-30 | negativo | TASK-F4-22 | src/features/plan/plan.test.tsx |
-| TST-F4-104 | REQ-F4-31 | feliz | TASK-F4-23 | src/domain/importarRutina.test.ts, src/domain/rutinaTexto.test.ts, src/features/plan/importarRutina.test.tsx |
-| TST-F4-105 | REQ-F4-31 | negativo | TASK-F4-23 | src/domain/importarRutina.test.ts, src/domain/rutinaTexto.test.ts, src/features/plan/importarRutina.test.tsx |
-| TST-F4-106 | REQ-F4-31 | borde | TASK-F4-23 | src/domain/importarRutina.test.ts, src/features/plan/importarRutina.test.tsx |
-| TST-F4-107 | REQ-F4-31 | borde | TASK-F4-23 | src/domain/importarRutina.test.ts, src/domain/rutinaTexto.test.ts, src/features/plan/importarRutina.test.tsx |
+| TST-F4-104 | REQ-F4-31 | feliz | TASK-F4-23 | src/app/importarRutina.test.tsx, src/domain/importarRutina.test.ts, src/domain/rutinaTexto.test.ts |
+| TST-F4-105 | REQ-F4-31 | negativo | TASK-F4-23 | src/app/importarRutina.test.tsx, src/domain/importarRutina.test.ts, src/domain/rutinaTexto.test.ts |
+| TST-F4-106 | REQ-F4-31 | borde | TASK-F4-23 | src/app/importarRutina.test.tsx, src/domain/importarRutina.test.ts |
+| TST-F4-107 | REQ-F4-31 | borde | TASK-F4-23 | src/app/importarRutina.test.tsx, src/domain/importarRutina.test.ts, src/domain/rutinaTexto.test.ts |
 | TST-F4-108 | REQ-F4-32 | feliz | TASK-F4-24 | src/features/plan/plan.test.tsx |
 | TST-F4-109 | REQ-F4-32 | negativo | TASK-F4-24 | src/features/plan/plan.test.tsx |
 | TST-F4-089 | REQ-F4-26 | feliz | TASK-F4-14 | src/features/plan/plan.test.tsx |
 | TST-F4-090 | REQ-F4-26 | negativo | TASK-F4-14 | src/features/plan/plan.test.tsx |
-| TST-F4-093 | REQ-F4-27 | feliz | TASK-F4-17 | src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
+| TST-F4-093 | REQ-F4-27 | feliz | TASK-F4-17 | src/app/creador.test.tsx, src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts, e2e/creador-rutina.spec.ts |
 | TST-F4-094 | REQ-F4-27 | negativo | TASK-F4-17 | src/domain/rutinaAlAzar.test.ts |
-| TST-F4-095 | REQ-F4-27 | borde | TASK-F4-17 | src/features/plan/creador.test.tsx |
-| TST-F4-096 | REQ-F4-27 | riesgo | TASK-F4-17 | src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts, src/features/plan/creador.test.tsx |
-| TST-F4-115 | REQ-F4-33 | feliz | TASK-F4-26 | src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-116 | REQ-F4-33 | feliz | TASK-F4-26 | src/features/plan/creador.test.tsx |
-| TST-F4-117 | REQ-F4-33 | negativo | TASK-F4-26 | src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx, src/features/plan/panelEjercicios.test.tsx |
-| TST-F4-118 | REQ-F4-33 | borde | TASK-F4-26 | src/domain/creadorRutina.test.ts, src/features/plan/creador.test.tsx |
-| TST-F4-120 | REQ-F4-33 | borde | TASK-F4-27 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-119 | REQ-F4-33 | negativo | TASK-F4-26 | src/features/plan/creador.test.tsx, src/features/plan/panelEjercicios.test.tsx |
+| TST-F4-095 | REQ-F4-27 | borde | TASK-F4-17 | src/app/creador.test.tsx |
+| TST-F4-096 | REQ-F4-27 | riesgo | TASK-F4-17 | src/app/creador.test.tsx, src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts |
+| TST-F4-115 | REQ-F4-33 | feliz | TASK-F4-26 | src/app/creador.test.tsx, src/domain/creadorRutina.test.ts, e2e/creador-rutina.spec.ts |
+| TST-F4-116 | REQ-F4-33 | feliz | TASK-F4-26 | src/app/creador.test.tsx |
+| TST-F4-117 | REQ-F4-33 | negativo | TASK-F4-26 | src/app/creador.test.tsx, src/domain/creadorRutina.test.ts, src/features/plan/panelEjercicios.test.tsx |
+| TST-F4-118 | REQ-F4-33 | borde | TASK-F4-26 | src/app/creador.test.tsx, src/domain/creadorRutina.test.ts |
+| TST-F4-120 | REQ-F4-33 | borde | TASK-F4-27 | src/app/creador.test.tsx, e2e/creador-rutina.spec.ts |
+| TST-F4-119 | REQ-F4-33 | negativo | TASK-F4-26 | src/app/creador.test.tsx, src/features/plan/panelEjercicios.test.tsx |
 | TST-F4-121 | REQ-F4-34 | feliz | TASK-F4-27 | src/features/plan/panelEjercicios.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-122 | REQ-F4-34 | feliz | TASK-F4-27 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-123 | REQ-F4-34 | negativo | TASK-F4-27 | src/features/plan/creador.test.tsx, src/features/plan/panelEjercicios.test.tsx |
-| TST-F4-124 | REQ-F4-34 | borde | TASK-F4-27 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-125 | REQ-F4-34 | riesgo | TASK-F4-27 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-126 | REQ-F4-35 | feliz | TASK-F4-27 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-127 | REQ-F4-35 | feliz | TASK-F4-27 | src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-128 | REQ-F4-35 | negativo | TASK-F4-27 | src/features/plan/creador.test.tsx |
-| TST-F4-135 | REQ-F4-36 | feliz | TASK-F4-30 | src/app/rutasPlan.test.tsx, src/app/rutasSesion.test.tsx, src/data/rutinas.test.ts, src/domain/calentamiento.test.ts, src/features/plan/creador.test.tsx, e2e/creador-rutina.spec.ts |
-| TST-F4-136 | REQ-F4-36 | negativo | TASK-F4-30 | src/app/rutasPlan.test.tsx, src/app/rutasSesion.test.tsx, src/data/rutinas.test.ts, src/domain/calentamiento.test.ts, src/features/plan/creador.test.tsx |
+| TST-F4-122 | REQ-F4-34 | feliz | TASK-F4-27 | src/app/creador.test.tsx, e2e/creador-rutina.spec.ts |
+| TST-F4-123 | REQ-F4-34 | negativo | TASK-F4-27 | src/app/creador.test.tsx, src/features/plan/panelEjercicios.test.tsx |
+| TST-F4-124 | REQ-F4-34 | borde | TASK-F4-27 | src/app/creador.test.tsx, e2e/creador-rutina.spec.ts |
+| TST-F4-125 | REQ-F4-34 | riesgo | TASK-F4-27 | src/app/creador.test.tsx, e2e/creador-rutina.spec.ts |
+| TST-F4-126 | REQ-F4-35 | feliz | TASK-F4-27 | src/app/creador.test.tsx, e2e/creador-rutina.spec.ts |
+| TST-F4-127 | REQ-F4-35 | feliz | TASK-F4-27 | src/app/creador.test.tsx, e2e/creador-rutina.spec.ts |
+| TST-F4-128 | REQ-F4-35 | negativo | TASK-F4-27 | src/app/creador.test.tsx |
+| TST-F4-135 | REQ-F4-36 | feliz | TASK-F4-30 | src/app/creador.test.tsx, src/app/rutasPlan.test.tsx, src/app/rutasSesion.test.tsx, src/data/rutinas.test.ts, src/domain/calentamiento.test.ts, e2e/creador-rutina.spec.ts |
+| TST-F4-136 | REQ-F4-36 | negativo | TASK-F4-30 | src/app/creador.test.tsx, src/app/rutasPlan.test.tsx, src/app/rutasSesion.test.tsx, src/data/rutinas.test.ts, src/domain/calentamiento.test.ts |
 | TST-F4-137 | REQ-F4-36 | borde | TASK-F4-30 | src/data/rutinas.test.ts, src/domain/calentamiento.test.ts |
-| TST-F4-138 | REQ-F4-36 | feliz | TASK-F4-30 | src/data/rutinas.test.ts, src/domain/calentamiento.test.ts, src/features/plan/creador.test.tsx |
+| TST-F4-138 | REQ-F4-36 | feliz | TASK-F4-30 | src/app/creador.test.tsx, src/data/rutinas.test.ts, src/domain/calentamiento.test.ts |
 | TST-F4-139 | REQ-F4-36 | negativo | TASK-F4-30 | src/data/exportar-importar.test.ts, src/data/rutinas.test.ts |
 | TST-F4-140 | REQ-F4-36 | borde | TASK-F4-30 | src/app/rutasSesion.test.tsx |
 | TST-F5-001 | REQ-F5-01 | feliz | TASK-F5-01 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx |
@@ -663,31 +663,31 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F5-015 | REQ-F5-07 | negativo | TASK-D2-02 | src/data/candado.test.ts, src/data/series.test.ts, src/features/sesion/sesion.test.tsx, e2e/dos-pestanas.spec.ts, e2e/sesion.spec.ts |
 | TST-F5-016 | REQ-F5-08 | feliz | TASK-D2-03 | src/data/series.test.ts, src/data/sesiones.test.ts |
 | TST-F5-017 | REQ-F5-08 | negativo | TASK-D2-03 | src/data/progreso.test.ts, src/data/sesiones.test.ts |
-| TST-F5-018 | REQ-F5-09 | feliz | TASK-F5-02 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx, src/features/sesion/terminar.test.tsx |
-| TST-F5-019 | REQ-F5-09 | negativo | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
-| TST-F5-020 | REQ-F5-09 | borde | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
-| TST-F5-046 | REQ-F5-09 | feliz | TASK-F5-07 | src/features/sesion/terminar.test.tsx |
-| TST-F5-047 | REQ-F5-09 | negativo | TASK-F5-07 | src/features/sesion/terminar.test.tsx |
-| TST-F5-048 | REQ-F5-09 | negativo | TASK-F5-08 | src/features/sesion/terminar.test.tsx |
-| TST-F5-057 | REQ-F5-09 | feliz | TASK-F5-11, TASK-F8-04 | src/features/sesion/terminar.test.tsx |
-| TST-F5-058 | REQ-F5-09 | negativo | TASK-F5-11, TASK-F8-04 | src/features/sesion/terminar.test.tsx |
+| TST-F5-018 | REQ-F5-09 | feliz | TASK-F5-02 | src/app/rutasSesion.test.tsx, src/app/terminar.test.tsx, src/features/sesion/sesion.test.tsx |
+| TST-F5-019 | REQ-F5-09 | negativo | TASK-F5-02 | src/app/terminar.test.tsx |
+| TST-F5-020 | REQ-F5-09 | borde | TASK-F5-02 | src/app/terminar.test.tsx |
+| TST-F5-046 | REQ-F5-09 | feliz | TASK-F5-07 | src/app/terminar.test.tsx |
+| TST-F5-047 | REQ-F5-09 | negativo | TASK-F5-07 | src/app/terminar.test.tsx |
+| TST-F5-048 | REQ-F5-09 | negativo | TASK-F5-08 | src/app/terminar.test.tsx |
+| TST-F5-057 | REQ-F5-09 | feliz | TASK-F5-11, TASK-F8-04 | src/app/terminar.test.tsx |
+| TST-F5-058 | REQ-F5-09 | negativo | TASK-F5-11, TASK-F8-04 | src/app/terminar.test.tsx |
 | TST-F5-021 | REQ-F5-10 | feliz | TASK-D4-62, TASK-D4-64, TASK-D4-74, TASK-F5-01 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx, e2e/sesion.spec.ts |
 | TST-F5-022 | REQ-F5-10 | negativo | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
-| TST-F5-023 | REQ-F5-11 | feliz | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
-| TST-F5-024 | REQ-F5-11 | negativo | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
-| TST-F5-049 | REQ-F5-11 | feliz | TASK-F5-09 | src/features/sesion/terminar.test.tsx |
-| TST-F5-050 | REQ-F5-11 | negativo | TASK-F5-09 | src/features/sesion/terminar.test.tsx |
+| TST-F5-023 | REQ-F5-11 | feliz | TASK-F5-02 | src/app/terminar.test.tsx |
+| TST-F5-024 | REQ-F5-11 | negativo | TASK-F5-02 | src/app/terminar.test.tsx |
+| TST-F5-049 | REQ-F5-11 | feliz | TASK-F5-09 | src/app/terminar.test.tsx |
+| TST-F5-050 | REQ-F5-11 | negativo | TASK-F5-09 | src/app/terminar.test.tsx |
 | TST-F5-085 | REQ-F5-11 | feliz | TASK-D4-68 | src/features/sesion/sesion.test.tsx, e2e/movilidad.spec.ts |
 | TST-F5-086 | REQ-F5-11 | negativo | TASK-D4-68 | src/features/sesion/sesion.test.tsx |
-| TST-F5-087 | REQ-F5-11 | feliz | TASK-D4-70 | src/features/sesion/terminar.test.tsx, e2e/movilidad.spec.ts |
-| TST-F5-088 | REQ-F5-11 | negativo | TASK-D4-70 | src/features/sesion/terminar.test.tsx, e2e/movilidad.spec.ts |
-| TST-F5-025 | REQ-F5-12 | feliz | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
-| TST-F5-065 | REQ-F5-12 | feliz | TASK-F5-14, TASK-F5-16 | src/features/sesion/avisoDescanso.test.ts, src/features/sesion/terminar.test.tsx |
-| TST-F5-026 | REQ-F5-12 | negativo | TASK-F5-02 | src/features/sesion/terminar.test.tsx |
+| TST-F5-087 | REQ-F5-11 | feliz | TASK-D4-70 | src/app/terminar.test.tsx, e2e/movilidad.spec.ts |
+| TST-F5-088 | REQ-F5-11 | negativo | TASK-D4-70 | src/app/terminar.test.tsx, e2e/movilidad.spec.ts |
+| TST-F5-025 | REQ-F5-12 | feliz | TASK-F5-02 | src/app/terminar.test.tsx |
+| TST-F5-065 | REQ-F5-12 | feliz | TASK-F5-14, TASK-F5-16 | src/app/terminar.test.tsx, src/features/sesion/avisoDescanso.test.ts |
+| TST-F5-026 | REQ-F5-12 | negativo | TASK-F5-02 | src/app/terminar.test.tsx |
 | TST-F5-027 | REQ-F5-13 | feliz | TASK-D2-02 | src/data/series.test.ts |
 | TST-F5-028 | REQ-F5-13 | negativo | TASK-D2-02 | src/data/series.test.ts |
-| TST-F5-029 | REQ-F5-14 | feliz | TASK-D2-03 | src/data/sesiones.test.ts |
-| TST-F5-030 | REQ-F5-14 | negativo | TASK-D2-03 | src/data/sesiones.test.ts |
+| TST-F5-029 | REQ-F5-14 | feliz | TASK-D2-03 | src/data/sesiones.test.ts, src/features/sesion/sesionOlvidada.test.tsx |
+| TST-F5-030 | REQ-F5-14 | negativo | TASK-D2-03 | src/data/sesiones.test.ts, src/features/sesion/sesionOlvidada.test.tsx |
 | TST-F5-031 | REQ-F5-15 | feliz | TASK-D1-05, TASK-F5-03 | src/app/rutasSesion.test.tsx, e2e/rendimiento.spec.ts |
 | TST-F5-032 | REQ-F5-15 | negativo | TASK-F5-03 | e2e/rendimiento.spec.ts |
 | TST-F5-033 | REQ-F5-16 | feliz | TASK-F5-03 | e2e/accesibilidad.spec.ts |
@@ -701,8 +701,8 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F5-037 | REQ-F5-18 | feliz | TASK-D4-18 | src/features/sesion/sesion.test.tsx |
 | TST-F5-038 | REQ-F5-18 | negativo | TASK-D4-18 | src/features/sesion/sesion.test.tsx |
 | TST-F5-039 | REQ-F5-18 | borde | TASK-D4-18 | src/features/sesion/sesion.test.tsx |
-| TST-F5-040 | REQ-F5-19 | feliz | TASK-D4-19 | src/features/sesion/terminar.test.tsx |
-| TST-F5-041 | REQ-F5-19 | negativo | TASK-D4-19 | src/features/sesion/terminar.test.tsx |
+| TST-F5-040 | REQ-F5-19 | feliz | TASK-D4-19 | src/app/terminar.test.tsx |
+| TST-F5-041 | REQ-F5-19 | negativo | TASK-D4-19 | src/app/terminar.test.tsx |
 | TST-F5-061 | REQ-F5-23 | feliz | TASK-F5-13 | src/app/rutasSesion.test.tsx, src/domain/aproximacion.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F5-062 | REQ-F5-23 | negativo | TASK-F5-13 | — |
 | TST-F5-063 | REQ-F5-23 | borde | TASK-F5-13 | src/features/sesion/sesion.test.tsx |
@@ -850,8 +850,8 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F7-036 | REQ-F7-14 | negativo | TASK-F7-02 | src/domain/atributos.test.ts, src/domain/evolucion.test.ts, src/features/personaje/personaje.test.tsx |
 | TST-F7-037 | REQ-F7-14 | borde | TASK-F7-02 | src/domain/atributos.test.ts, src/features/personaje/personaje.test.tsx |
 | TST-F7-038 | REQ-F7-14 | negativo | TASK-F7-02 | src/features/personaje/personaje.test.tsx |
-| TST-F7-046 | REQ-F7-16 | feliz | TASK-F8-04 | src/domain/xp.test.ts, src/features/sesion/terminar.test.tsx |
-| TST-F7-047 | REQ-F7-16 | negativo | TASK-F8-04 | src/domain/xp.test.ts, src/features/sesion/terminar.test.tsx |
+| TST-F7-046 | REQ-F7-16 | feliz | TASK-F8-04 | src/app/terminar.test.tsx, src/domain/xp.test.ts |
+| TST-F7-047 | REQ-F7-16 | negativo | TASK-F8-04 | src/app/terminar.test.tsx, src/domain/xp.test.ts |
 | TST-F8-001 | REQ-F8-01 | feliz | TASK-F8-01 | src/domain/misiones.test.ts |
 | TST-F8-002 | REQ-F8-01 | negativo | TASK-F8-01 | src/domain/misiones.test.ts |
 | TST-F8-003 | REQ-F8-01 | borde | TASK-F8-01 | src/app/misionesHoy.test.tsx, src/data/progreso.test.ts |
@@ -884,25 +884,25 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F8-030 | REQ-F8-10 | feliz | TASK-D4-47, TASK-D4-48, TASK-D4-53 | src/features/misiones/semana.test.tsx |
 | TST-F8-031 | REQ-F8-10 | negativo | TASK-D4-47, TASK-D4-48 | src/features/misiones/semana.test.tsx |
 | TST-F8-032 | REQ-F8-10 | negativo | TASK-D4-48, TASK-D4-53 | src/features/misiones/semana.test.tsx |
-| TST-F8-033 | REQ-F8-11 | feliz | TASK-F5-19, TASK-F8-04 | src/domain/misiones.test.ts, src/domain/xp.test.ts, src/features/sesion/terminar.test.tsx |
-| TST-F8-034 | REQ-F8-11 | negativo | TASK-F8-04 | src/domain/misiones.test.ts, src/domain/xp.test.ts, src/features/sesion/terminar.test.tsx |
-| TST-F8-035 | REQ-F8-11 | borde | TASK-F8-04 | src/domain/misiones.test.ts, src/domain/xp.test.ts, src/features/sesion/terminar.test.tsx |
-| TST-F9-001 | REQ-F9-01 | feliz | TASK-D2-04 | src/data/exportar-importar.test.ts, e2e/borrar-todo.spec.ts |
-| TST-F9-002 | REQ-F9-01 | negativo | TASK-D2-04 | src/data/exportar-importar.test.ts, src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
-| TST-F9-003 | REQ-F9-02 | feliz | TASK-D2-04, TASK-D4-60 | src/data/exportar-importar.test.ts, src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
-| TST-F9-004 | REQ-F9-02 | negativo | TASK-D2-04, TASK-D4-60 | src/data/exportar-importar.test.ts, e2e/borrar-todo.spec.ts |
-| TST-F9-005 | REQ-F9-02 | negativo | TASK-D2-04 | src/data/exportar-importar.test.ts |
-| TST-F9-006 | REQ-F9-02 | riesgo | TASK-D2-04 | src/data/candado.test.ts, src/data/db.test.ts, src/data/exportar-importar.test.ts, e2e/dos-pestanas.spec.ts |
+| TST-F8-033 | REQ-F8-11 | feliz | TASK-F5-19, TASK-F8-04 | src/app/terminar.test.tsx, src/domain/misiones.test.ts, src/domain/xp.test.ts |
+| TST-F8-034 | REQ-F8-11 | negativo | TASK-F8-04 | src/app/terminar.test.tsx, src/domain/misiones.test.ts, src/domain/xp.test.ts |
+| TST-F8-035 | REQ-F8-11 | borde | TASK-F8-04 | src/app/terminar.test.tsx, src/domain/misiones.test.ts, src/domain/xp.test.ts |
+| TST-F9-001 | REQ-F9-01 | feliz | TASK-D2-04 | src/data/exportar-importar.test.ts, src/features/datos/misDatosArchivo.test.tsx, e2e/borrar-todo.spec.ts |
+| TST-F9-002 | REQ-F9-01 | negativo | TASK-D2-04 | src/data/exportar-importar.test.ts, src/features/datos/misDatos.test.tsx, src/features/datos/misDatosArchivo.test.tsx, e2e/borrar-todo.spec.ts |
+| TST-F9-003 | REQ-F9-02 | feliz | TASK-D2-04, TASK-D4-60 | src/data/exportar-importar.test.ts, src/features/datos/misDatos.test.tsx, src/features/datos/misDatosArchivo.test.tsx, e2e/borrar-todo.spec.ts |
+| TST-F9-004 | REQ-F9-02 | negativo | TASK-D2-04, TASK-D4-60 | src/data/exportar-importar.test.ts, src/features/datos/misDatosArchivo.test.tsx, e2e/borrar-todo.spec.ts |
+| TST-F9-005 | REQ-F9-02 | negativo | TASK-D2-04 | src/data/exportar-importar.test.ts, src/features/datos/misDatosArchivo.test.tsx |
+| TST-F9-006 | REQ-F9-02 | riesgo | TASK-D2-04 | src/data/candado.test.ts, src/data/db.test.ts, src/data/exportar-importar.test.ts, src/features/datos/misDatosArchivo.test.tsx, e2e/dos-pestanas.spec.ts |
 | TST-F9-024 | REQ-F9-02 | feliz | TASK-F9-04 | src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
 | TST-F9-025 | REQ-F9-02 | negativo | TASK-F9-04 | src/features/datos/misDatos.test.tsx |
 | TST-F9-026 | REQ-F9-02 | negativo | TASK-F9-04 | src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
 | TST-F9-027 | REQ-F9-02 | feliz | TASK-F9-05 | src/features/datos/misDatos.test.tsx |
 | TST-F9-028 | REQ-F9-02 | negativo | TASK-F9-05 | src/features/datos/misDatos.test.tsx |
-| TST-F9-007 | REQ-F9-03 | feliz | TASK-D2-05, TASK-D4-62, TASK-D4-74 | src/data/borrar.test.ts, src/data/db.test.ts, src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
-| TST-F9-008 | REQ-F9-03 | negativo | TASK-D2-05 | src/data/borrar.test.ts, src/features/datos/misDatos.test.tsx, e2e/borrar-todo.spec.ts |
-| TST-F9-009 | REQ-F9-04 | feliz | TASK-D2-05 | src/data/borrar.test.ts |
-| TST-F9-010 | REQ-F9-04 | negativo | TASK-D2-05 | src/data/borrar.test.ts |
-| TST-F9-011 | REQ-F9-05 | feliz | TASK-D2-05 | src/data/borrar.test.ts |
+| TST-F9-007 | REQ-F9-03 | feliz | TASK-D2-05, TASK-D4-62, TASK-D4-74 | src/data/borrar.test.ts, src/data/db.test.ts, src/features/datos/misDatos.test.tsx, src/features/datos/pantallasDatos.test.tsx, e2e/borrar-todo.spec.ts |
+| TST-F9-008 | REQ-F9-03 | negativo | TASK-D2-05 | src/features/datos/misDatos.test.tsx, src/features/datos/pantallasDatos.test.tsx, e2e/borrar-todo.spec.ts |
+| TST-F9-009 | REQ-F9-04 | feliz | TASK-D2-05 | src/data/borrar.test.ts, src/features/datos/pantallasDatos.test.tsx |
+| TST-F9-010 | REQ-F9-04 | negativo | TASK-D2-05 | src/data/borrar.test.ts, src/features/datos/pantallasDatos.test.tsx |
+| TST-F9-011 | REQ-F9-05 | feliz | TASK-D2-05 | src/data/borrar.test.ts, src/features/datos/pantallasDatos.test.tsx |
 | TST-F9-012 | REQ-F9-05 | negativo | TASK-D2-05 | src/data/borrar.test.ts |
 | TST-F9-037 | REQ-F9-05 | feliz | TASK-D4-53 | src/app/rutasDatos.test.tsx |
 | TST-F9-038 | REQ-F9-05 | negativo | TASK-D4-53 | src/app/rutasDatos.test.tsx |
@@ -911,10 +911,10 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F9-015 | REQ-F9-06 | riesgo | TASK-D2-06 | src/data/migraciones/migraciones.test.ts, e2e/dos-pestanas.spec.ts |
 | TST-F9-016 | REQ-F9-07 | feliz | TASK-D1-01, TASK-D1-05 | src/app/dependencias.test.ts, src/app/sin-red.test.ts, e2e/sin-red.spec.ts |
 | TST-F9-017 | REQ-F9-07 | negativo | TASK-D1-01 | e2e/sin-red.spec.ts |
-| TST-F9-018 | REQ-F9-08 | feliz | TASK-D4-54, TASK-F9-01 | src/app/version.test.ts, src/features/datos/AcercaDe.test.tsx |
-| TST-F9-019 | REQ-F9-08 | negativo | TASK-F9-01 | src/app/version.test.ts |
-| TST-F9-020 | REQ-F9-09 | feliz | TASK-D4-54, TASK-F9-02 | src/app/version.test.ts, src/features/datos/AcercaDe.test.tsx |
-| TST-F9-021 | REQ-F9-09 | negativo | TASK-D4-54, TASK-F9-02 | src/app/version.test.ts, src/features/datos/AcercaDe.test.tsx |
+| TST-F9-018 | REQ-F9-08 | feliz | TASK-D4-54, TASK-F9-01 | src/config/version.test.ts, src/features/datos/AcercaDe.test.tsx |
+| TST-F9-019 | REQ-F9-08 | negativo | TASK-F9-01 | src/config/version.test.ts |
+| TST-F9-020 | REQ-F9-09 | feliz | TASK-D4-54, TASK-F9-02 | src/config/version.test.ts, src/features/datos/AcercaDe.test.tsx |
+| TST-F9-021 | REQ-F9-09 | negativo | TASK-D4-54, TASK-F9-02 | src/config/version.test.ts, src/features/datos/AcercaDe.test.tsx |
 | TST-F9-022 | REQ-F9-10 | feliz | TASK-F9-03 | src/app/noindex.test.ts |
 | TST-F9-023 | REQ-F9-10 | negativo | TASK-F9-03 | src/app/noindex.test.ts |
 | TST-F9-029 | REQ-F9-11 | feliz | TASK-F9-06 | src/data/reloj.test.ts, src/features/datos/relojMal.test.tsx |

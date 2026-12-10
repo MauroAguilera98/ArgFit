@@ -8,7 +8,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { personajeVisto } from "../../app/personajeVisto";
 import { puntajeDeTest, resistencia } from "../../domain/atributos";
 import { festejoPendiente, fusionarMarca, type HechosPersonaje, marcaDe, personajeDe } from "../../domain/personaje";
 import { factorSexo } from "../../domain/progresion/inicial";
@@ -18,6 +17,7 @@ import { nivelDe } from "../../domain/xp";
 import css from "../../ui/tema.css?raw";
 import { Festejo } from "./Festejo";
 import { Personaje } from "./Personaje";
+import { personajeVisto } from "./personajeVisto";
 
 afterEach(cleanup);
 

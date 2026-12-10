@@ -8,11 +8,11 @@ import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { alternativaPara } from "../../domain/disponible";
 import { cargaAltaPara } from "../../domain/progresion/zonas";
 import type { EjercicioBase, EjercicioPropio, Perfil } from "../../domain/tipos";
-import { escribirBusqueda, useBusquedaBiblioteca } from "../../ui/busquedaBiblioteca";
 import { IconoChevronAbajo } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { boton, campo, campoSelect, pantalla } from "../estilos";
 import { ajustarFiltros, buscar, crearIndice, type Filtros, opcionesDeFiltros, propioComoFicha } from "./buscar";
+import { escribirBusqueda, useBusquedaBiblioteca } from "./busquedaBiblioteca";
 import { DescargaIlustraciones } from "./DescargaIlustraciones";
 
 const IlustracionTarjeta = lazy(() => import("./IlustracionTarjeta"));

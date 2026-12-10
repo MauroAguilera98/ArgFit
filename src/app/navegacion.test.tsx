@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { Biblioteca } from "../features/biblioteca/Biblioteca";
-import { escribirBusqueda, leerBusqueda, reiniciarBusquedaBiblioteca } from "../ui/busquedaBiblioteca";
+import { escribirBusqueda, leerBusqueda, reiniciarBusquedaBiblioteca } from "../features/biblioteca/busquedaBiblioteca";
 import css from "../ui/tema.css?raw";
 import { Encabezado, NavegacionInferior, PESTANAS, pestanaActiva } from "./Navegacion";
 import { SeccionesPerfil, SeccionesPlan } from "./SubNavegacion";

@@ -5,11 +5,11 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { MEDICIONES_MOVILIDAD } from "../data/tests";
-import { sumarDias } from "../domain/tiempo";
-import type { PuntajeMedido, TestFisico } from "../domain/tipos";
-import { Evolucion } from "../features/evolucion/Evolucion";
-import { agruparPorSemana, Grafico, MAX_PUNTOS, type PuntoGrafico } from "./Grafico";
+import { MEDICIONES_MOVILIDAD } from "../../data/tests";
+import { sumarDias } from "../../domain/tiempo";
+import type { PuntajeMedido, TestFisico } from "../../domain/tipos";
+import { agruparPorSemana, Grafico, MAX_PUNTOS, type PuntoGrafico } from "../../ui/Grafico";
+import { Evolucion } from "./Evolucion";
 
 afterEach(cleanup);
 

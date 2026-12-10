@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { lazy, Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { VERSION_APP } from "../app/version";
+import { VERSION_APP } from "../config/version";
 import { esFalloDeCarga } from "./AlgoFallo";
 import { LimiteDeError } from "./LimiteDeError";
 import css from "./tema.css?raw";

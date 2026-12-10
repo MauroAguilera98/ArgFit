@@ -3,7 +3,7 @@
 // conserve al volver de una ficha y la barra de pestañas la pueda borrar sin bajar el chunk de la Biblioteca.
 // No toca localStorage, sessionStorage ni IndexedDB: al recargar la app arranca limpia.
 import { useSyncExternalStore } from "react";
-import type { Filtros } from "../features/biblioteca/buscar";
+import type { Filtros } from "./buscar";
 
 export type BusquedaBiblioteca = {
   texto: string;

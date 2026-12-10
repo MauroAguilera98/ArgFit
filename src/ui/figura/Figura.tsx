@@ -2,11 +2,11 @@
 // Dibujo de una ilustración (DES-D4-06): la figura en SVG con su equipo, y el componente que alterna inicio y final
 // (D56). Con "reducir movimiento" se ven las dos quietas, una al lado de la otra: lo decide tema.css, sin JavaScript.
 import { type ReactNode, useId } from "react";
+import type { Equipo, Ilustracion, ParteMarcada } from "../../catalogo/figura";
 import {
   APOYO,
   dir,
   type Miembro,
-  type Objetivo,
   type Pose,
   type Punto,
   type Puntos,
@@ -16,44 +16,7 @@ import {
 } from "./esqueleto";
 import { ladoAfuera, type TrazoFlecha, trazoFlecha } from "./flecha";
 
-export type Equipo =
-  | { readonly tipo: "barra"; readonly en: "manos" | "nuca" }
-  | { readonly tipo: "mancuerna"; readonly en: "manos" | "manoCerca" }
-  | { readonly tipo: "banco"; readonly x: readonly [number, number]; readonly y: number }
-  | { readonly tipo: "barraFija"; readonly en: Punto }
-  | { readonly tipo: "pared"; readonly x: number }
-  | { readonly tipo: "colchoneta"; readonly x: readonly [number, number] }
-  /** Una banda elástica, de un punto fijo (o relativo al hombro o la cadera) a las manos o al tobillo del lado cercano. */
-  | { readonly tipo: "banda"; readonly de: Objetivo; readonly a: "manos" | "tobillo" }
-  /** Una tabla recta entre dos puntos: respaldo, banco inclinado o poste de una máquina. */
-  | { readonly tipo: "tabla"; readonly de: Punto; readonly a: Punto }
-  /** La plataforma de una prensa: acompaña la planta del pie del lado cercano. */
-  | { readonly tipo: "plataforma"; readonly empuje?: Punto }
-  /** Un palo pegado a la espalda, de la cabeza a la cadera: acompaña la inclinación del tronco. */
-  | { readonly tipo: "palo"; readonly en: "espalda" }
-  /** Marca de las guías de los tests (D104): un aro fino alrededor de una parte del cuerpo; acompaña a la figura en cada pose. */
-  | { readonly tipo: "aro"; readonly en: ParteMarcada; readonly radio: number }
-  /** Marca de las guías de los tests (D104): un punto chico donde empieza un puntaje, con su número al lado. */
-  | { readonly tipo: "puntaje"; readonly en: Punto; readonly rotulo: Punto; readonly numero: number };
-
-export type ParteMarcada = "cabeza" | "hombro" | "espalda" | "lumbar" | "cadera" | "muslo" | "mano" | "pie";
-
-export type Ilustracion = {
-  readonly inicio: Pose;
-  /** Sin final, el ejercicio es una posición sostenida: se ve una sola figura. */
-  readonly final?: Pose;
-  readonly equipo?: readonly Equipo[];
-  /** Recorte del cuadro [x, y, ancho, alto]; por defecto 0 0 200 160. */
-  readonly encuadre?: readonly [number, number, number, number];
-  /** Si se dibuja la línea del piso; por defecto, sí. */
-  readonly suelo?: boolean;
-  /** La flecha del recorrido se calcula sola entre el inicio y el final; con `false` no se dibuja. */
-  readonly flecha?: false;
-  /** La zona que trabaja: un aro fino que acompaña a la figura (capa común de lectura). */
-  readonly zona?: ParteMarcada;
-  /** Gesto chico: un círculo aparte muestra esa parte del cuerpo al doble de tamaño (reemplaza al aro de zona). */
-  readonly lupa?: ParteMarcada;
-};
+export type { Equipo, Ilustracion, ParteMarcada } from "../../catalogo/figura";
 
 export const ENCUADRE_BASE = [0, 0, 200, 160] as const;
 
