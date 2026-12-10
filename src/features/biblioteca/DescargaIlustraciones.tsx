@@ -2,8 +2,8 @@
 // El recuadro de la Biblioteca para bajar las ilustraciones que no vienen con la app (D100). No baja nada por su cuenta: solo
 // cuando la persona toca el botón. Si ya están todas, o el navegador no tiene caché, no se muestra.
 import { useEffect, useState } from "react";
-import { URL_REPORTE } from "../../app/version";
 import { IDS_APARTE, PESO_APARTE_KB } from "../../catalogo/ilustracionesAparte";
+import { URL_REPORTE } from "../../config/version";
 import { boton } from "../estilos";
 import { AvisoIlustraciones } from "./AvisoIlustraciones";
 import { descargarIlustraciones, pesoLegible, rutasFaltantes } from "./descargaIlustraciones";

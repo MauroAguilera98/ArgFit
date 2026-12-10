@@ -8,19 +8,19 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import { ImportarRutinaRuta } from "../../app/rutasPlan";
-import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
-import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
-import type { EstadoInicio } from "../../data/inicio";
-import { guardarRutina, leerBloqueados, leerRutinasPropias, leerRutinaVigente } from "../../data/rutinas";
-import { diasPropuestos } from "../../domain/dias";
-import type { PerfilImportar } from "../../domain/importarRutina";
-import { CONFIRMACION_DESBLOQUEO } from "../../domain/progresion/dolor";
-import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
-import { type DiaRutina, MOTIVO_BLOQUEADO } from "../../domain/rutinaPropia";
-import { rutinaATexto } from "../../domain/rutinaTexto";
-import type { EjercicioDeRutina, Perfil } from "../../domain/tipos";
-import { ImportarRutina, type RutinaParaGuardar } from "./ImportarRutina";
+import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
+import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
+import type { EstadoInicio } from "../data/inicio";
+import { guardarRutina, leerBloqueados, leerRutinasPropias, leerRutinaVigente } from "../data/rutinas";
+import { diasPropuestos } from "../domain/dias";
+import type { PerfilImportar } from "../domain/importarRutina";
+import { CONFIRMACION_DESBLOQUEO } from "../domain/progresion/dolor";
+import { MENSAJE_ERROR_GUARDAR } from "../domain/puedeEntrenar";
+import { type DiaRutina, MOTIVO_BLOQUEADO } from "../domain/rutinaPropia";
+import { rutinaATexto } from "../domain/rutinaTexto";
+import type { EjercicioDeRutina, Perfil } from "../domain/tipos";
+import { ImportarRutina, type RutinaParaGuardar } from "../features/plan/ImportarRutina";
+import { ImportarRutinaRuta } from "./rutasPlan";
 
 afterEach(cleanup);
 

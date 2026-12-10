@@ -4,7 +4,7 @@
 // Encabezado con el emblema, navegación inferior de 5 pestañas (DES-D4-03).
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { borrarBusqueda } from "../ui/busquedaBiblioteca";
+import { borrarBusqueda } from "../features/biblioteca/busquedaBiblioteca";
 import { Emblema } from "../ui/Emblema";
 
 const trazo = {

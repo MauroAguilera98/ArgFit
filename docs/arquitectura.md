@@ -21,19 +21,41 @@ flowchart TB
   UI["ui/<br/>componentes comunes, tema, accesibilidad"]
   DATA["data/<br/>Dexie: esquema, escrituras, migraciones, exportar e importar"]
   DOM["domain/<br/>reglas puras: XP, atributos, progresión de carga, semana, misiones"]
-  CAT["catalogo/<br/>biblioteca de ejercicios como datos tipados"]
+  CAT["catalogo/<br/>biblioteca de ejercicios y figura como datos tipados"]
+  CFG["config/<br/>valores del build: versión y enlace para reportar"]
   APP --> FEAT
   FEAT --> UI
   FEAT --> DATA
   FEAT --> DOM
+  UI --> DOM
   DATA --> DOM
   DOM --> CAT
+  CAT -. solo tipos .-> DOM
+  UI --> CAT
+  DATA --> CAT
+  FEAT --> CAT
+  UI --> CFG
+  DATA --> CFG
+  FEAT --> CFG
 ```
 
+Cada capa importa solo de las de abajo; `app/` puede importar de todas. `domain/`, `catalogo/` y `config/` son la base:
+
+| Capa | Puede importar de |
+|---|---|
+| `config/` | ninguna |
+| `domain/` | `catalogo/` |
+| `catalogo/` | `domain/`, solo tipos (`import type`) |
+| `data/` | `domain/`, `catalogo/`, `config/` |
+| `ui/` | `domain/`, `catalogo/`, `config/` |
+| `features/` | `ui/`, `data/`, `domain/`, `catalogo/`, `config/` |
+| `app/` | todas |
+
 - `domain/` no conoce React, Dexie ni el reloj: la hora entra como argumento (`ahora`). Por eso se prueba con tests de propiedades y da siempre el mismo resultado.
-- `features/` escribe solo a través de `data/` y calcula solo con `domain/`.
+- `features/` escribe solo a través de las funciones de `data/` (sin Dexie ni la instancia de `data/db`) y calcula solo con `domain/`.
+- Los tests cumplen las mismas reglas: un test que dibuja una pantalla vive en `features/` o en `app/`.
 - Todo número que ve la persona sale de una función de `domain/` que devuelve `{ valor, regla, datos }`: la pantalla puede mostrar de dónde sale cada XP o atributo.
-- Las reglas de dependencia las controla `src/app/dependencias.test.ts`, que lee los `import` de todo `src/`.
+- Las reglas de dependencia las controla `src/app/dependencias.test.ts`, que lee los `import` de todo `src/` y falla si una capa importa de otra que no le toca.
 
 ## Flujo de una serie
 

@@ -9,12 +9,12 @@ import { ILUSTRACIONES } from "../../catalogo/ilustraciones";
 import { ilustracionAbiertaDe } from "../../catalogo/ilustracionesAbiertas";
 import { NUEVAS_INCLUIDAS } from "../../catalogo/ilustracionesNuevas";
 import type { Ejercicio } from "../../domain/tipos";
-import { Ficha } from "../../features/biblioteca/Ficha";
-import IlustracionFicha, { lupaDe as lupaDeFicha, zonaDe } from "../../features/biblioteca/IlustracionFicha";
-import css from "../tema.css?raw";
-import { type Pose, puntosDe, SUELO, todosLosPuntos } from "./esqueleto";
-import { encuadreDe, FiguraPose, flechaDe, IlustracionEjercicio, lupaDe } from "./Figura";
-import { ladoAfuera, trazoFlecha } from "./flecha";
+import { type Pose, puntosDe, SUELO, todosLosPuntos } from "../../ui/figura/esqueleto";
+import { encuadreDe, FiguraPose, flechaDe, IlustracionEjercicio, lupaDe } from "../../ui/figura/Figura";
+import { ladoAfuera, trazoFlecha } from "../../ui/figura/flecha";
+import css from "../../ui/tema.css?raw";
+import { Ficha } from "./Ficha";
+import IlustracionFicha, { lupaDe as lupaDeFicha, zonaDe } from "./IlustracionFicha";
 
 afterEach(cleanup);
 
@@ -49,7 +49,7 @@ describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
     const propio = { ...ej("EJ-001"), id: "PROPIO-1", nombre: "Mi ejercicio propio" };
     render(<Ficha ejercicio={propio} perfil={perfil} bloqueados={[]} />);
     // Espera a que cargue el chunk de la ilustración (si hubiera una, aparecería acá).
-    await import("../../features/biblioteca/IlustracionFicha");
+    await import("./IlustracionFicha");
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(propio.nombre);

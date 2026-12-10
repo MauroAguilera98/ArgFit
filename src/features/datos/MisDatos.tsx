@@ -4,7 +4,7 @@
 // Antes de confirmar la importación muestra qué trae el archivo válido: nombre y cantidades, sin valores (DES-D4-20).
 // "Exportar a planilla" (DES-D2-09) abre una ventana con el rango, el dolor opcional y el aviso; la arma `data/planilla`.
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { URL_REPORTE, VERSION_APP } from "../../app/version";
+import { URL_REPORTE, VERSION_APP } from "../../config/version";
 import { ErrorImportacion, type ImportacionPreparada, LIMITE_ARCHIVO_BYTES } from "../../data/importar";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { NombreTabla } from "../../domain/tipos";
