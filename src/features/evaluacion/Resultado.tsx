@@ -156,7 +156,11 @@ export function Resultado({
                     </span>
                     <span className="resultado-zona-valor">
                       {z.anterior !== null && <span className="texto-suave">antes {z.anterior}</span>}
-                      <strong>{z.puntaje}</strong>
+                      {z.puntaje === null ? (
+                        <span className="texto-suave">Sin medir</span>
+                      ) : (
+                        <strong>{z.puntaje}</strong>
+                      )}
                       {z.rango !== null && <Rango rango={z.rango} compacta />}
                     </span>
                   </div>
@@ -193,7 +197,7 @@ export function Resultado({
             <h2 id="titulo-fuerza-resultado">Fuerza</h2>
             <span className="chip">Opcional</span>
           </div>
-          <p className="texto-suave" style={{ margin: 0 }}>
+          <p className="texto-suave resultado-fuerza-texto">
             Cargá una serie reciente de cada ejercicio base y la app estima tu 1RM.
           </p>
           <Accion texto="Cargar marcas de fuerza" alTocar={() => alRehacer("fuerza")} />

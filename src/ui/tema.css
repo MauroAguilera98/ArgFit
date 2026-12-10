@@ -5093,6 +5093,12 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
 .resultado-zona-nombre {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.resultado-fuerza-texto {
+  margin: 0;
 }
 
 .resultado-zona-valor {
@@ -5210,6 +5216,13 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
   flex-wrap: wrap;
   gap: 4px 8px;
   padding: 6px 0;
+}
+
+.festejo-icono {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--marca);
 }
 
 @keyframes festejo-entra {

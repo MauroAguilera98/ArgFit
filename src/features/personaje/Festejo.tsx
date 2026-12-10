@@ -5,7 +5,7 @@
 
 import { tituloDeLogro } from "../../domain/logros";
 import { type Festejo as DatosFestejo, NOMBRE_ATRIBUTO, sePuedeFestejar } from "../../domain/personaje";
-import { IconoMedalla } from "../../ui/Iconos";
+import { IconoFlechaArriba, IconoMedalla } from "../../ui/Iconos";
 import { Rango } from "../../ui/Rango";
 import { Ventana } from "../../ui/Ventana";
 
@@ -30,15 +30,22 @@ export function Festejo({ festejo, logros = [], enCurso, alCerrar }: Props) {
         ¡Buen trabajo!
       </h2>
       <ul className="festejo-lista">
-        {festejo?.nivel != null && <li>Subiste al nivel {festejo.nivel}.</li>}
+        {festejo?.nivel != null && (
+          <li>
+            <IconoFlechaArriba className="festejo-icono" />
+            <span>Subiste al nivel {festejo.nivel}.</span>
+          </li>
+        )}
         {festejo?.rangos.map((r) => (
           <li key={r.atributo}>
+            <IconoFlechaArriba className="festejo-icono" />
             <span>{NOMBRE_ATRIBUTO[r.atributo]} subió al</span>
             <Rango rango={r.rango} />
           </li>
         ))}
         {logros.map((id) => (
           <li key={id}>
+            <IconoMedalla className="festejo-icono" />
             <span className="texto-suave">Logro nuevo</span>
             <strong>{tituloDeLogro(id)}</strong>
           </li>

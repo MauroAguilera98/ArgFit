@@ -119,7 +119,7 @@ Changelog: 0.107.0 (2026-12-10) lote 114: resultado de los tests, marcas guardad
 | 108 | Sesión de fuerza de a una etapa (calentamiento, ejercicios, después), sin la lista de lo que viene, y calentamiento y vuelta a la calma según los ejercicios de la sesión (pedidos de Mauro, D128) | TASK-F5-18, TASK-F4-29 | 2 de 2 | lote 86 |
 | 109 | Preguntas iniciales ordenadas: "Ninguna" primera y marcada, series de aproximación en un grupo aparte y minutos por sesión a medida (pedido de Mauro, D129) | TASK-F1-12, TASK-F1-13, TASK-F1-14 | 3 de 3 | lote 74 |
 | 110 | "Estiramientos" y "Refuerzo de postura": nombres nuevos, cada uno en su etapa, y el refuerzo a elección al armar la rutina (pedido de Mauro, D130) | TASK-F5-19, TASK-F4-30 | 2 de 2 | lote 108 |
-| 114 | Resultado de los tests en tarjetas, marcas de fuerza guardadas y festejo en ventana emergente (pedido de Mauro con capturas) | TASK-D4-57 | 0 de 1 | lote 110 |
+| 114 | Resultado de los tests en tarjetas, marcas de fuerza guardadas y festejo en ventana emergente (pedido de Mauro con capturas) | TASK-D4-57 | 1 de 1 | lote 110 |
 
 Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
 
