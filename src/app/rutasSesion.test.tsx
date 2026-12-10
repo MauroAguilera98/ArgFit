@@ -1,5 +1,6 @@
 // REQ-F4-36 · REQ-F4-05 · TST-F4-010 · TST-F4-011 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30
-// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · REQ-F4-04 · REQ-F5-25 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29
+// REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · REQ-F7-06 · TASK-F7-05
+// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · REQ-F4-04 · REQ-F5-25 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29 · REQ-F3-04 · TST-F3-033 · TASK-F3-07
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
 // declaradas (D38), alternativa por dolor y los servicios reales de la pantalla al terminar.
@@ -26,7 +27,7 @@ import {
   zonasDeLaSesion,
 } from "../domain/calentamiento";
 import { HORA_DE_CORTE } from "../domain/tiempo";
-import type { Ejercicio, Serie, Sesion } from "../domain/tipos";
+import type { Ejercicio, Serie, Sesion, TestFisico } from "../domain/tipos";
 import { Sesion as PantallaSesion } from "../features/sesion/Sesion";
 import {
   AVISO_DESCARGA_CAMBIO,
@@ -214,6 +215,69 @@ describe("armarFichas: dolor en una zona no declarada (D38, REQ-F6-08)", () => {
     const e = await conHistoria(db, await leerEntorno(db, HOY), [PRESS.id]);
     const [ficha] = armarFichas(e, { perfil: perfil(), aptitudes: [] }, [item(PRESS.id)], HOY);
     expect(ficha?.sugerencia.datos.estricto).toBe(false);
+  });
+});
+
+describe("armarFichas: por mancuerna (REQ-F5-22, D133)", () => {
+  it("TST-F5-083 la ficha del remo con apoyo con mancuernas (EJ-040) lleva el rótulo; la goblet con una mancuerna (EJ-003) no (TST-F5-084)", async () => {
+    const ids = ["EJ-040", "EJ-003", "EJ-001"];
+    const e = await conHistoria(db, await leerEntorno(db, HOY), ids);
+    const fichas = armarFichas(
+      e,
+      { perfil: perfil(), aptitudes: [] },
+      ids.map((id, posicion) => ({ ...item(id), posicion })),
+      HOY,
+    );
+    expect(fichas.map((f) => [f.ejercicio.id, f.porMancuerna])).toEqual([
+      ["EJ-040", true],
+      ["EJ-003", false],
+      ["EJ-001", false],
+    ]);
+  });
+});
+
+describe("armarFichas: la marca de dominadas (peso corporal + lastre) no se usa como carga en kg (REQ-F3-04, D132)", () => {
+  /** Las fichas de la primera vez con una marca de fuerza guardada (67 kg de peso corporal) y una rutina vigente. */
+  async function primeraVez(ids: string[], valores: Record<string, number>) {
+    const leido = await conHistoria(db, await leerEntorno(db, HOY), ids);
+    const vigente = { version: { id: "v1", creadaEn: HOY - 60 * DIA_MS } } as unknown as typeof leido.vigente;
+    const marca = {
+      id: "t1",
+      tipo: "fuerza",
+      fecha: HOY - DIA_MS,
+      valores,
+      completo: true,
+      pesoCorporal: 67,
+    } satisfies TestFisico;
+    const e = { ...leido, vigente, tests: [...leido.tests, marca] };
+    return armarFichas(
+      e,
+      { perfil: perfil(), aptitudes: [] },
+      ids.map((id, posicion) => ({ ...item(id), posicion })),
+      HOY,
+    );
+  }
+
+  it("TST-F3-033 con una marca de dominadas de 96 kg, las dominadas (por repeticiones) no traen una carga en kg", async () => {
+    const [ficha] = await primeraVez(["EJ-044"], { dominada: 9600 });
+    expect(ficha?.sugerencia.regla).toBe("primera-vez");
+    expect(ficha?.sugerencia.carga).toBeNull();
+    expect(ficha?.sugerencia.explicacion).not.toMatch(/1RM/);
+  });
+
+  it("TST-F3-033 las dominadas con lastre no reciben la marca de dominadas: su primera carga no sale del 60 % de 96 kg", async () => {
+    const [ficha] = await primeraVez(["EJ-045"], { dominada: 9600 });
+    expect(ficha?.sugerencia.regla).toBe("primera-vez");
+    // El 60 % de 96 kg hacia abajo al paso de 1,25 kg sería 57,5 kg.
+    expect(ficha?.sugerencia.carga).not.toBe(5750);
+    expect(ficha?.sugerencia.explicacion).not.toMatch(/1RM/);
+  });
+
+  it("TST-F3-033 con una marca de remo de 26,66 kg por mancuerna, la primera carga del remo es 14 kg por mancuerna", async () => {
+    const [ficha] = await primeraVez(["EJ-040"], { "remo-con-apoyo": 2666 });
+    // 60 % de 26,66 = 15,99 kg, hacia abajo al paso de 2 kg: 14 kg.
+    expect(ficha?.sugerencia.carga).toBe(1400);
+    expect(ficha?.sugerencia.explicacion).toMatch(/60 % de tu 1RM estimado del test/);
   });
 });
 

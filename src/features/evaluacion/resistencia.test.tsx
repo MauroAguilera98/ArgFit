@@ -1,16 +1,27 @@
-// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TASK-F3-02 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
+// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import {
+  EJERCICIOS_BASE,
   MENSAJE_RANGO_FLEXIONES,
   MENSAJE_RANGO_PLANCHA,
   MENSAJE_REPS_MARCA,
   marcasPedibles,
   unRMEstimado,
 } from "../../data/tests";
-import { AYUDA_REPS, MarcasFuerza, unRMTexto } from "./MarcasFuerza";
+import {
+  AYUDA_LASTRE,
+  AYUDA_POR_MANCUERNA,
+  AYUDA_REPS,
+  MarcasFuerza,
+  MENSAJE_LASTRE,
+  porMancuerna,
+  resultadoMarca,
+  unRMTexto,
+} from "./MarcasFuerza";
 import { AVISO_FLEXIONES, RECORDATORIO_LUMBAR, Resistencia } from "./Resistencia";
 
 afterEach(cleanup);
@@ -372,5 +383,179 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     expect(casa.map((m) => m.clave)).not.toContain("prensa");
     const bloqueado = marcasPedibles({ lugar: "gimnasio", equipo: [], zonasSensibles: ["ninguna"] }, ["EJ-025"]);
     expect(bloqueado.map((m) => m.clave)).not.toContain("press-banca");
+  });
+});
+
+describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
+  /** Carga las dominadas (y opcionalmente el lastre) con 67 kg de peso corporal y guarda. */
+  function dominadas(lastre: string | null, alGuardar = vi.fn()) {
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "dominada", ejercicioId: "EJ-044" }]}
+        unidades="kg"
+        alGuardar={alGuardar}
+        alPosponer={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "67" } });
+    if (lastre !== null) fireEvent.change(screen.getByLabelText("Lastre de Dominadas"), { target: { value: lastre } });
+    fireEvent.change(screen.getByLabelText("Repeticiones de Dominadas"), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    return alGuardar;
+  }
+
+  it("TST-F3-029 67 kg y 5 kg de lastre × 10: se ve el lastre con el total al lado y se guarda peso corporal + lastre", async () => {
+    const alGuardar = dominadas("5");
+    await waitFor(() =>
+      expect(alGuardar).toHaveBeenCalledWith({
+        marcas: [{ clave: "dominada", cargaCentesimas: 7200, reps: 10 }],
+        pesoCorporal: 67,
+      }),
+    );
+    // 72 kg × 40 ÷ 30 = 96 kg; lastre = 96 − 67 = 29 kg.
+    expect(
+      await screen.findByText("Dominadas: 1RM estimado con 29 kg de lastre (96 kg contando tu peso corporal)"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/1RM estimado 96 kg/)).not.toBeInTheDocument();
+  });
+
+  it("TST-F3-029 el campo del lastre aclara que el peso corporal lo suma la app, asociado al campo", () => {
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "dominada", ejercicioId: "EJ-044" }]}
+        unidades="kg"
+        alGuardar={vi.fn()}
+        alPosponer={vi.fn()}
+      />,
+    );
+    expect(AYUDA_LASTRE).toBe("Solo el peso que te colgás. Tu peso corporal lo suma la app.");
+    expect(screen.getByLabelText("Lastre de Dominadas")).toHaveAccessibleDescription(AYUDA_LASTRE);
+  });
+
+  it("TST-F3-030 sin lastre × 10 con 67 kg: 22,3 kg de lastre y 89,3 kg contando el peso corporal", async () => {
+    const alGuardar = dominadas(null);
+    await waitFor(() =>
+      expect(alGuardar).toHaveBeenCalledWith({
+        marcas: [{ clave: "dominada", cargaCentesimas: 6700, reps: 10 }],
+        pesoCorporal: 67,
+      }),
+    );
+    expect(
+      await screen.findByText("Dominadas: 1RM estimado con 22,3 kg de lastre (89,3 kg contando tu peso corporal)"),
+    ).toBeInTheDocument();
+  });
+
+  it("TST-F3-030 resultadoMarca: dominadas, mancuernas y el resto, en kg", () => {
+    expect(
+      resultadoMarca({ clave: "dominada", ejercicioId: "EJ-044", rm: 9600, pesoCorporalKg: 67, unidades: "kg" }),
+    ).toBe("1RM estimado con 29 kg de lastre (96 kg contando tu peso corporal)");
+    expect(
+      resultadoMarca({ clave: "dominada", ejercicioId: "EJ-044", rm: 8933, pesoCorporalKg: 67, unidades: "kg" }),
+    ).toBe("1RM estimado con 22,3 kg de lastre (89,3 kg contando tu peso corporal)");
+    expect(
+      resultadoMarca({ clave: "remo-con-apoyo", ejercicioId: "EJ-040", rm: 2666, pesoCorporalKg: 67, unidades: "kg" }),
+    ).toBe("1RM estimado 26,6 kg por mancuerna");
+    expect(
+      resultadoMarca({ clave: "sentadilla", ejercicioId: "EJ-001", rm: 10133, pesoCorporalKg: 75, unidades: "kg" }),
+    ).toBe("1RM estimado 101,3 kg");
+  });
+
+  it("TST-F3-030 resultadoMarca en lb: el lastre y el total se pasan a libras", () => {
+    // 29 kg = 63,93 lb → 63,9; 96 kg = 211,64 lb → 211,6.
+    expect(
+      resultadoMarca({ clave: "dominada", ejercicioId: "EJ-044", rm: 9600, pesoCorporalKg: 67, unidades: "lb" }),
+    ).toBe("1RM estimado con 63,9 lb de lastre (211,6 lb contando tu peso corporal)");
+    // 26,66 kg = 58,77 lb → 58,7.
+    expect(
+      resultadoMarca({ clave: "remo-con-apoyo", ejercicioId: "EJ-040", rm: 2666, pesoCorporalKg: 67, unidades: "lb" }),
+    ).toBe("1RM estimado 58,7 lb por mancuerna");
+  });
+
+  it("TST-F3-030 el lastre nunca se muestra negativo: si el 1RM queda por debajo del peso corporal, muestra 0", () => {
+    expect(
+      resultadoMarca({ clave: "dominada", ejercicioId: "EJ-044", rm: 6000, pesoCorporalKg: 67, unidades: "kg" }),
+    ).toBe("1RM estimado con 0 kg de lastre (60 kg contando tu peso corporal)");
+    expect(
+      resultadoMarca({ clave: "dominada", ejercicioId: "EJ-044", rm: 6000, pesoCorporalKg: 67, unidades: "lb" }),
+    ).toMatch(/^1RM estimado con 0 lb de lastre/);
+  });
+
+  it("TST-F3-031 el remo con mancuernas pide y muestra la carga por mancuerna; los de barra siguen diciendo Carga", async () => {
+    const alGuardar = vi.fn();
+    render(
+      <MarcasFuerza
+        pedibles={[
+          { clave: "remo-con-apoyo", ejercicioId: "EJ-040" },
+          { clave: "sentadilla", ejercicioId: "EJ-001" },
+        ]}
+        unidades="kg"
+        alGuardar={alGuardar}
+        alPosponer={vi.fn()}
+      />,
+    );
+    const remo = screen.getByLabelText(/^Carga por mancuerna de /);
+    expect(remo).toHaveAccessibleDescription(AYUDA_POR_MANCUERNA);
+    expect(AYUDA_POR_MANCUERNA).toBe("Anotá el peso de una sola mancuerna, no la suma de las dos.");
+    expect(screen.getByText("Carga por mancuerna (kg)")).toBeInTheDocument();
+    // La sentadilla con barra sigue con "Carga", sin "por mancuerna" ni ayuda.
+    const sentadilla = screen.getByLabelText("Carga de Sentadilla trasera con barra");
+    expect(sentadilla).not.toHaveAccessibleDescription();
+    expect(screen.getAllByText(/por mancuerna/)).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "67" } });
+    fireEvent.change(remo, { target: { value: "20" } });
+    fireEvent.change(screen.getByLabelText(/^Repeticiones de .*mancuerna/i), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    await waitFor(() =>
+      expect(alGuardar).toHaveBeenCalledWith({
+        marcas: [{ clave: "remo-con-apoyo", cargaCentesimas: 2000, reps: 10 }],
+        pesoCorporal: 67,
+      }),
+    );
+    expect(await screen.findByText(/: 1RM estimado 26,6 kg por mancuerna$/)).toBeInTheDocument();
+  });
+
+  it("TST-F3-031 en lb el rótulo dice Carga por mancuerna (lb)", () => {
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "remo-con-apoyo", ejercicioId: "EJ-040" }]}
+        unidades="lb"
+        alGuardar={vi.fn()}
+        alPosponer={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Carga por mancuerna (lb)")).toBeInTheDocument();
+  });
+
+  it("TST-F3-031 de los ejercicios base, el único con dos mancuernas es el remo con apoyo (EJ-040)", () => {
+    const conMancuernas = Object.values(EJERCICIOS_BASE).filter(
+      (id) => BIBLIOTECA.find((e) => e.id === id)?.equipo === "mancuernas",
+    );
+    expect(conMancuernas).toEqual(["EJ-040"]);
+    expect(Object.values(EJERCICIOS_BASE).filter((id) => porMancuerna(id))).toEqual(["EJ-040"]);
+    expect(porMancuerna("EJ-NO-EXISTE")).toBe(false);
+  });
+
+  it("TST-F3-032 un lastre que no es un número se explica y no se guarda", async () => {
+    const alGuardar = dominadas("cinco");
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_LASTRE);
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F3-032 las dominadas sin un peso corporal válido se explican y no se guardan", async () => {
+    const alGuardar = vi.fn();
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "dominada", ejercicioId: "EJ-044" }]}
+        unidades="kg"
+        alGuardar={alGuardar}
+        alPosponer={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Lastre de Dominadas"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Repeticiones de Dominadas"), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("El peso corporal va de");
+    expect(alGuardar).not.toHaveBeenCalled();
   });
 });

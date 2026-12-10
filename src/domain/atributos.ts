@@ -1,6 +1,7 @@
 // REQ-F3-02 · TST-F3-004 · TST-F3-005 · TST-F3-028 · TASK-F3-06
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TST-F7-041 · TST-F7-042 · TASK-D3-02 · TASK-F7-04
+// TST-F7-048 · TST-F7-049 · TST-F7-050 · TST-F7-051 · TASK-F7-05
 // Atributos y rangos (DES-D3-02). Funciones puras; el puntaje de cada día se guarda como hecho (`puntajes.ts`).
 // [SUPUESTO] Los tipos de test son "movilidad", "postura", "resistencia" y "fuerza"; sus `valores` usan las claves de
 // abajo (F3 las fija al guardar). Las marcas de fuerza guardan el 1RM estimado de cada ejercicio en centésimas de kg.
@@ -29,6 +30,61 @@ export const ESTANDARES_PAR25: Readonly<Record<string, number>> = {
   prensa: 5000,
   "hip-thrust": 3000,
 };
+
+/**
+ * Clave de PAR-25 → código del ejercicio de la biblioteca (D133). Es el único mapa: `data/tests.ts` (las marcas que se
+ * piden) y la carga inicial de la sesión lo importan. Las marcas del test se guardan por clave y las series de las
+ * sesiones, por código.
+ */
+export const EJERCICIOS_BASE: Readonly<Record<string, string>> = {
+  sentadilla: "EJ-001",
+  "peso-muerto": "EJ-015",
+  "press-banca": "EJ-025",
+  "press-militar": "EJ-034",
+  "remo-con-apoyo": "EJ-040",
+  dominada: "EJ-044",
+  prensa: "EJ-006",
+  "hip-thrust": "EJ-018",
+};
+
+/** Código de una serie → clave de PAR-25. [SUPUESTO D133] las dominadas con lastre (EJ-045) cuentan como dominada. */
+const CLAVE_POR_CODIGO: ReadonlyMap<string, string> = new Map([
+  ...Object.entries(EJERCICIOS_BASE).map(([clave, codigo]): [string, string] => [codigo, clave]),
+  ["EJ-045", "dominada"],
+]);
+
+/** Clave de PAR-25 de una serie, por clave (datos viejos y tests) o por código del ejercicio; null si no es base. */
+function claveEn(ejercicioId: string, estandares: Readonly<Record<string, number>>): string | null {
+  if (Object.hasOwn(estandares, ejercicioId)) return ejercicioId;
+  const clave = CLAVE_POR_CODIGO.get(ejercicioId);
+  return clave !== undefined && Object.hasOwn(estandares, clave) ? clave : null;
+}
+
+/** Clave de PAR-25 del ejercicio de una serie (por clave o por código), o null si no es un ejercicio base. */
+export const claveBaseDe = (ejercicioId: string): string | null => claveEn(ejercicioId, ESTANDARES_PAR25);
+
+/** Todos los `ejercicioId` con los que una serie cuenta para Fuerza: las claves y los códigos (para leer por índice). */
+export const IDS_SERIES_BASE: readonly string[] = [...Object.keys(ESTANDARES_PAR25), ...CLAVE_POR_CODIGO.keys()];
+
+/** Clave del remo con apoyo con mancuernas: su carga es por mancuerna y se compara sumando las dos (D133). */
+const REMO_MANCUERNAS = "remo-con-apoyo";
+/** Clave de las dominadas: las series de una sesión suman el peso corporal (D133). */
+const DOMINADA = "dominada";
+
+/**
+ * La carga de una serie para comparar con el estándar (centésimas de kg), o null si no cuenta. Las dominadas de una
+ * sesión (EJ-044 sin lastre, carga 0, y EJ-045 con lastre) suman el último peso corporal; una serie guardada con la clave
+ * "dominada" (solo datos viejos y tests) se lee como la marca del test, que ya trae el peso corporal. El remo con
+ * mancuernas suma las dos.
+ */
+function cargaComparable(s: Serie, clave: string, pesoKg: number): number | null {
+  if (clave === DOMINADA && s.ejercicioId !== DOMINADA) {
+    if (!Number.isFinite(s.carga) || s.carga < 0) return null;
+    return Math.round(pesoKg * 100) + s.carga;
+  }
+  if (!(s.carga > 0)) return null;
+  return clave === REMO_MANCUERNAS ? s.carga * 2 : s.carga;
+}
 
 export const ZONAS_MOVILIDAD = ["hombros", "toracica", "cadera", "isquiotibiales", "tobillos"] as const;
 /** Ítems del chequeo de postura (PAR-27). La pelvis se sacó (D119): un chequeo guardado con `pelvis` la conserva, pero el
@@ -110,7 +166,7 @@ export function fuerza(
   estandares: Readonly<Record<string, number>> = ESTANDARES_PAR25,
 ): Medicion {
   const regla =
-    "Promedio de los puntajes de los ejercicios base de las últimas 8 semanas: 100 × mín(1, 1RM estimado ÷ peso corporal ÷ estándar del ejercicio). 1RM = peso × (1 + reps ÷ 30), con series de 1 a 10 reps.";
+    "Promedio de los puntajes de los ejercicios base de las últimas 8 semanas: 100 × mín(1, 1RM estimado ÷ peso corporal ÷ estándar del ejercicio). 1RM = peso × (1 + reps ÷ 30), con series de 1 a 10 reps. En el remo con mancuernas cuentan las dos; en las dominadas se suma tu peso corporal.";
   const peso = ultimoPesoCorporal(tests.filter((t) => t.fecha <= ahora));
   if (peso === null) {
     return {
@@ -128,14 +184,19 @@ export function fuerza(
   // Mejor 1RM por ejercicio, en centésimas de kg (coma flotante: se redondea hacia abajo solo el promedio final).
   const mejor = new Map<string, number>();
   const anotar = (id: string, rm: number) => mejor.set(id, Math.max(mejor.get(id) ?? 0, rm));
+  // Se agrupa por clave de PAR-25: la clave y el código del mismo ejercicio base cuentan como uno (D133).
   for (const s of series) {
-    if (s.calentamiento || !(s.ejercicioId in estandares) || !enVentana(s.diaLogico)) continue;
-    if (s.reps === null || !Number.isInteger(s.reps) || s.reps < 1 || s.reps > 10 || !(s.carga > 0)) continue;
-    anotar(s.ejercicioId, (s.carga * (30 + s.reps)) / 30);
+    const clave = claveEn(s.ejercicioId, estandares);
+    if (s.calentamiento || clave === null || !enVentana(s.diaLogico)) continue;
+    if (s.reps === null || !Number.isInteger(s.reps) || s.reps < 1 || s.reps > 10) continue;
+    const carga = cargaComparable(s, clave, peso);
+    if (carga !== null) anotar(clave, (carga * (30 + s.reps)) / 30);
   }
   for (const t of tests) {
     if (t.tipo !== "fuerza" || t.fecha > ahora || !enVentana(diaLogico(t.fecha))) continue;
-    for (const [id, rm] of Object.entries(t.valores)) if (id in estandares && rm > 0) anotar(id, rm);
+    // Las marcas vienen por clave; la del remo es por mancuerna y la de dominadas ya trae el peso corporal.
+    for (const [id, rm] of Object.entries(t.valores))
+      if (Object.hasOwn(estandares, id) && rm > 0) anotar(id, id === REMO_MANCUERNAS ? rm * 2 : rm);
   }
   const factor = factorSexoRango(perfil.sexo);
   const ejercicios = [...mejor.entries()]
