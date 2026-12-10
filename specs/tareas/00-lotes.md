@@ -128,7 +128,7 @@ Changelog: 0.118.0 (2026-12-10) lote 120: movimiento en las ilustraciones nuevas
 | 117 | Arreglos de la revisión antes de publicar, primer lote (aprobado por Mauro) | TASK-D4-60 | 1 de 1 | lote 116 |
 | 118 | Arreglos de la revisión antes de publicar, segundo lote (pedido de Mauro) | TASK-D4-61, **TASK-D4-62**, TASK-D4-63, **TASK-D4-64** | 4 de 4 | lote 117 |
 | 119 | Ilustración nueva en las tarjetas de la Biblioteca (pedido de Mauro) | TASK-D4-65 | 0 de 1 | lote 116 |
-| 120 | Movimiento en las ilustraciones nuevas: alternan inicio y final (pedido de Mauro) | TASK-D4-66 | 0 de 1 | lote 119 |
+| 120 | Movimiento en las ilustraciones nuevas: alternan inicio y final (pedido de Mauro) | TASK-D4-66 | 1 de 1 | lote 119 |
 
 Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
 
