@@ -1,4 +1,4 @@
-// REQ-F3-02 · REQ-F3-04 · TST-F3-004 · TST-F3-010 · TASK-F3-01 · TASK-F3-02 · TASK-F3-06
+// REQ-F3-02 · REQ-F3-04 · TST-F3-004 · TST-F3-010 · TST-F3-029 · TASK-F3-01 · TASK-F3-02 · TASK-F3-06 · TASK-F3-07
 import { expect, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
 
@@ -42,5 +42,8 @@ test("TST-F3-010 las marcas de fuerza guardan después de abrir el resultado, co
   await page.getByLabel("Repeticiones de Sentadilla trasera con barra").fill("8");
   await page.getByLabel("Repeticiones de Dominadas").fill("10");
   await page.getByRole("button", { name: "Guardar marcas" }).click();
-  await expect(page.getByText(/Dominadas: 1RM estimado 100 kg/)).toBeVisible();
+  // 75 kg sin lastre × 10 = 100 kg contando el peso corporal: se muestra como 25 kg de lastre (D132).
+  await expect(
+    page.getByText("Dominadas: 1RM estimado con 25 kg de lastre (100 kg contando tu peso corporal)"),
+  ).toBeVisible();
 });
