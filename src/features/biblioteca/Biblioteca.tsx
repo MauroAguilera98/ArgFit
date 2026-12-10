@@ -111,7 +111,8 @@ export function Biblioteca({
           </svg>
           <input
             type="search"
-            style={campo}
+            // El relleno en línea de `campo` le gana a la clase: acá se deja lugar para la lupa y para la "×".
+            style={{ ...campo, paddingInline: 40 }}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             autoComplete="off"
