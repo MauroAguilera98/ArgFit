@@ -1,5 +1,5 @@
 # agentes · Orquestación de la app
-v0.3.0 · 2026-12-06 · Adaptado de `agentes.md` 1.8.0 de Infiltown. Cómo se reparte el trabajo entre el orquestador y los subagentes. Para usarlo, Mauro escribe en cualquier chat: "usá los agentes" (o nombra uno). **§1.2 aplica a todos los chats.** **§1.3 (modo autónomo) rige en la Fase 5.** Cada rol es un agente de `.claude/agents/`: este archivo dice quién, cuándo y con qué esfuerzo; el agente, cómo.
+v0.3.1 · 2026-12-10 · Adaptado de `agentes.md` 1.8.0 de Infiltown. Cómo se reparte el trabajo entre el orquestador y los subagentes. Para usarlo, Mauro escribe en cualquier chat: "usá los agentes" (o nombra uno). **§1.2 aplica a todos los chats.** **§1.3 (modo autónomo) rige en la Fase 5.** Cada rol es un agente de `.claude/agents/`: este archivo dice quién, cuándo y con qué esfuerzo; el agente, cómo.
 
 ## 1. Roles
 
@@ -81,9 +81,10 @@ Las reglas fijas de cada rol están en `.claude/agents/<rol>.md` y se cargan sol
 
 **Fase 4 (tareas):** cada TASK ≤ 1 día · cita ≥ 1 REQ y ≥ 1 TST · cada TST que cita prueba un REQ que la TASK nombra · columna Archivos concreta (no "varios") · Crítico según §1.1 · [P] solo si no depende de pendientes · el test se escribe antes que el código. Lo contable (cobertura, IDs, ciclos) lo da `npm run specs`.
 
-**Fase 5 (código):** encabezado con REQ, TST y TASK · cada `it(` empieza con su TST · reglas como funciones puras fuera de la UI · invariantes y borde rechazado en los tests · nada de datos personales en logs, URLs o red · escrituras idempotentes · la recomendación respeta el tope del PAR y el dolor o la lesión ganan · accesible a 360 px · sin racionalizaciones en el informe. Meta con límite: pasan los tests de la TASK **y** no se borró, salteó ni debilitó ninguno **y** no cambió `specs/` ni `.claude/` **y** el diff solo toca lo que nombra la TASK. Lo determinista lo da el juez.
+**Fase 5 (código):** encabezado con REQ, TST y TASK · cada `it(` empieza con su TST · reglas como funciones puras fuera de la UI · invariantes y borde rechazado en los tests · nada de datos personales en logs, URLs o red · escrituras idempotentes · la recomendación respeta el tope del PAR y el dolor o la lesión ganan · accesible a 360 px · si toca pantallas, las reglas PV y AF de la skill `pulido-visual` que apliquen · sin racionalizaciones en el informe. Meta con límite: pasan los tests de la TASK **y** no se borró, salteó ni debilitó ninguno **y** no cambió `specs/` ni `.claude/` **y** el diff solo toca lo que nombra la TASK. Lo determinista lo da el juez.
 
 ## 7. Cambios
+- 0.3.1 (2026-12-10): a pedido de Mauro ("Estas reglas usalas siempre para contrastar las decisiones"), el checklist de la Fase 5 suma la skill `pulido-visual` para toda TASK que toca pantallas.
 - 0.3.0 (2026-12-06): a pedido de Mauro, el orquestador es Fable: planifica, maneja los subagentes y elige el modelo y el esfuerzo de cada uno; la tabla de §1.1 queda como reparto por defecto.
 - 0.2.0 (2026-12-06): reparto para el plan Max, aprobado por Mauro: verificador Haiku → Sonnet; verificadores críticos Sonnet + Opus con segunda ronda permitida; implementer Sonnet high (Opus en crítico); Fable para planificar.
 - 0.1.0 (2026-12-01): primera versión, adaptada de Infiltown 1.8.0. Fases 4–7 → 4 y 5; código crítico redefinido para la app; PR por lote en vez de commits en `main`; Jest en Studio y Open Cloud → CI del PR. En revisión hasta el OK de Mauro.

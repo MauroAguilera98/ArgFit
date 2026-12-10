@@ -5,9 +5,10 @@ description: 'Lista de revisión de pulido visual y de interacción de las panta
 
 # Pulido visual
 
-v0.1.0 · 2026-12-10 · Reglas adaptadas y traducidas de hallmark, ui-ux-pro-max, taste-skill y stitch-skills, filtradas contra `specs/` (créditos en §6). Complementa `revision-independiente`; no cambia código.
+v0.2.0 · 2026-12-10 · Reglas adaptadas y traducidas de hallmark, ui-ux-pro-max, taste-skill y stitch-skills, filtradas contra `specs/` (créditos en §6). Complementa `revision-independiente`; no cambia código. 0.2.0: Mauro pidió usarla siempre para contrastar las decisiones de pantallas y aprobó las excepciones de §4.1.
 
 ## 1. Cuándo usarla y cuándo no
+- **Siempre** (regla de Mauro, 2026-12-10, también en `CLAUDE.md`): toda decisión sobre pantallas se contrasta con esta lista, al proponer un diseño, al escribir la consigna, al implementar y al verificar.
 - **Sí:** auditar una o varias pantallas (capturas más código), y revisar una TASK de código que toca pantallas, como un ítem más de la rúbrica del Verificador.
 - **No:** no reemplaza a `specs/`. Si una regla de acá choca con un DES o un REQ, manda la spec y el choque se anota en el informe (no se "arregla" la pantalla contra la spec).
 - **No decide:** colores, fuentes, paleta, estilo ni valores de PAR. Solo habla de presentación; consejo de salud y textos que suenen a indicación médica los decide Mauro (§5).
@@ -65,7 +66,7 @@ Formato: **id** regla. *Se comprueba:* cómo. (fuente). Gravedad por defecto: la
 ### Movimiento
 - **PV-25** Las transiciones nombran sus propiedades y animan solo `transform` y `opacity`; nada de `transition: all` ni de animar `width`, `height`, `top` o `left`. *Se comprueba:* `grep -rnE "transition: *all|transition:.*(width|height|top|left)" src`. (hallmark, ui-ux-pro-max, taste-skill)
 - **PV-26** Todo movimiento (animación, `@keyframes`, transición con desplazamiento) tiene su variante quieta en `prefers-reduced-motion: reduce`. *Se comprueba:* `grep -rn "keyframes\|animation:" src` cruzado con `grep -n "prefers-reduced-motion" src/ui/tema.css`. (hallmark, ui-ux-pro-max, taste-skill)
-- **PV-27** El movimiento tiene un trabajo (mostrar un cambio de estado), dura 150 ms o menos en respuestas, sin rebote, y no bloquea ni retrasa la entrada de la persona. *Se comprueba:* leer duraciones y curvas en el CSS. (hallmark, ui-ux-pro-max, taste-skill; DES-D4-02)
+- **PV-27** El movimiento tiene un trabajo (mostrar un cambio de estado), dura 150 ms o menos cuando responde a un toque (las entradas de avisos, paneles y festejos pueden durar más si su DES lo fija), sin rebote, y no bloquea ni retrasa la entrada de la persona. *Se comprueba:* leer duraciones y curvas en el CSS. (hallmark, ui-ux-pro-max, taste-skill; DES-D4-02)
 
 ### Tema oscuro
 - **PV-28** El oscuro es un diseño propio, no una inversión: las superficies elevadas se aclaran y no dependen de sombras que parecen brillo; los bordes se ven sobre el fondo oscuro. *Se comprueba:* misma pantalla en claro y oscuro a 360 px. (hallmark, ui-ux-pro-max)
@@ -89,11 +90,16 @@ Formato: **id** regla. *Se comprueba:* cómo. (fuente). Gravedad por defecto: la
 | AF-01 | Todo plegable arranca cerrado (`<details>` sin `open`, paneles con `aria-expanded` cerrado). | CLAUDE.md, REQ-F1-10, DES-D4-41 |
 | AF-02 | Un plegable que explica algo puntual lleva `summary.desplegable.ayuda` (signo de pregunta); el que muestra contenido, la flecha. | DES-D4-49 |
 | AF-03 | Un aviso de seguridad que está a la vista no pasa a un plegable cerrado ("Cuándo parar" queda fuera). | CLAUDE.md, DES-D4-41 |
-| AF-04 | Cada letra de rango se muestra con `src/ui/Rango.tsx` (tokens `--rango-*`), con la letra escrita junto al color; nunca un color suelto. | DES-D4-41 |
+| AF-04 | Cada letra de rango se muestra con `src/ui/Rango.tsx` (tokens `--rango-*`), con la letra escrita junto al color; nunca un color suelto. Vale también dentro del radar. | DES-D4-41, DES-D4-50 |
 | AF-05 | Filas de botones con `.fila-botones` y `--espacio-botones`; accesos sueltos como `.boton-enlace`; sin enlaces de pie que repitan la barra de pestañas. | DES-D4-33, DES-D4-34 |
-| AF-06 | Las confirmaciones van en `Ventana` (o `alertdialog` en la tarjeta de rutina), con "Cancelar" con foco inicial; no se usa ni `window.confirm` ni avisos que se cierran solos. | DES-D4-23, DES-D4-18 |
+| AF-06 | Las confirmaciones van en `Ventana` o en un `alertdialog` dentro de su tarjeta; en los dos casos "Cancelar" va primero y recibe el foco al abrir. No se usa `window.confirm` ni avisos que se cierran solos. | DES-D4-23, DES-D4-18, DES-D4-50 |
 | AF-07 | Todo menú flotante queda a la vista: zona libre entre la última barra fija de arriba y la barra de pestañas, 8 px de aire, se abre hacia donde entra. | DES-D4-18 |
 | AF-08 | Carga con `Cargando` y fallo con `AlgoFallo`, solo con variables del tema, sin `h1` en la carga. | DES-D4-38, DES-D4-39 |
+
+### 4.1 Excepciones aprobadas por Mauro (2026-12-10)
+- Los días del mapa de constancia miden menos de 44 px (12 semanas no entran a ese tamaño); no es hallazgo de PV-09 (DES-F10-04).
+- El enlace "Podés gestionar tus datos desde Mis datos" al pie del aviso de salud se queda (D39); no es hallazgo de AF-05.
+- La vista previa de importar datos recibe el foco al abrir, antes que "Cancelar" (DES-D4-20).
 
 ## 5. Cómo auditar
 1. **Revisor en contexto limpio** (agente nuevo, sin haber visto el diff ni la conversación), con esta skill, las capturas y el código actual.
