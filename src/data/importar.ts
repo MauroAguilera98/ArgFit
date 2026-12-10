@@ -725,7 +725,7 @@ export function instantesDeHechos(
   return lista;
 }
 
-/** Los instantes de las filas de aptitud (respuesta y visto bueno): se controlan contra el futuro, no son hechos. */
+/** Los instantes de las filas de aptitud (respuesta y visto bueno): solo se controla que no sean absurdos; no son hechos. */
 function instantesDeAptitud(datos: DatosPorTabla): { tabla: string; id: string; campo: string; instante: number }[] {
   return (datos.aptitud as { id: string; fecha: number; vistoBuenoEn?: number }[]).flatMap((a) => [
     { tabla: "aptitud", id: a.id, campo: "fecha", instante: a.fecha },
@@ -816,10 +816,16 @@ export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesP
     maxAhoraArchivo !== null && Number.isSafeInteger(maxAhoraArchivo)
       ? Math.min(Math.max(ahora, maxAhoraArchivo), ahora + TECHO_REFERENCIA_MS)
       : ahora;
-  // Las fechas de aptitud no son hechos (no mueven `maxAhora`), pero tampoco pueden ser del futuro: con una fecha enorme
-  // esa fila quedaría siempre como la última y una respuesta nueva nunca regiría (TASK-F1-15).
-  for (const h of [...hechos, ...instantesDeAptitud(datos)]) {
+  for (const h of hechos) {
     if (h.instante > referencia + MARGEN_FUTURO_MS) {
+      throw new ErrorImportacion("ARGFIT-D2-FUTURO", { tabla: h.tabla, id: h.id, campo: h.campo });
+    }
+  }
+  // Las fechas de aptitud no son hechos (no mueven `maxAhora`) y pueden venir de un reloj adelantado sin un hecho que las
+  // cubra (D70: ese respaldo se tiene que poder importar). Solo se rechaza una fecha absurda, más allá del techo de la
+  // referencia: con una fecha enorme esa fila quedaría siempre como la última y una respuesta nueva nunca regiría (TASK-F1-15).
+  for (const h of instantesDeAptitud(datos)) {
+    if (h.instante > ahora + TECHO_REFERENCIA_MS + MARGEN_FUTURO_MS) {
       throw new ErrorImportacion("ARGFIT-D2-FUTURO", { tabla: h.tabla, id: h.id, campo: h.campo });
     }
   }

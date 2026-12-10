@@ -1850,7 +1850,7 @@ describe("aptitud respondida sin la pregunta de embarazo en el respaldo (TASK-F1
       "vistoBuenoEn",
     ],
     ["una fecha enorme (1e300)", { fecha: 1e300 }, "ARGFIT-D2-FUTURO", "fecha"],
-    ["una fecha de más de 1 día en el futuro", { fecha: AHORA + 2 * 86_400_000 }, "ARGFIT-D2-FUTURO", "fecha"],
+    ["una fecha de 11 años en el futuro", { fecha: AHORA + 11 * 365 * 86_400_000 }, "ARGFIT-D2-FUTURO", "fecha"],
     [
       "un visto bueno con fecha enorme",
       { vistoBuenoMedico: true, vistoBuenoEn: 1e300 },
@@ -1874,9 +1874,12 @@ describe("aptitud respondida sin la pregunta de embarazo en el respaldo (TASK-F1
     },
   );
 
-  it("TST-F1-102 una fila de aptitud de hasta 1 día después de la hora de importar se acepta", async () => {
-    await importarTexto(db, JSON.stringify(conAptitud({ fecha: AHORA + 86_400_000 })));
-    expect((await db.aptitud.toArray()).some((f) => f.fecha === AHORA + 86_400_000)).toBe(true);
+  it.each([
+    ["1 día", AHORA + 86_400_000],
+    ["un mes (respaldo hecho con el reloj adelantado, D70)", AHORA + 30 * 86_400_000],
+  ])("TST-F1-102 una fila de aptitud de %s después de la hora de importar se acepta", async (_t, fecha) => {
+    await importarTexto(db, JSON.stringify(conAptitud({ fecha })));
+    expect((await db.aptitud.toArray()).some((f) => f.fecha === fecha)).toBe(true);
   });
 
   it("TST-F1-102 con `sinEmbarazo` y la respuesta de embarazo en sí rechaza el archivo entero y no cambia ningún dato", async () => {
