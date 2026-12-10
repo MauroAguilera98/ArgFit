@@ -12,20 +12,18 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route, Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import { MisRutinasRuta, RutinaPropiaRuta, TEXTO_RUTINA_ELIMINADA } from "../../app/rutasPlan";
-import { BIBLIOTECA } from "../../catalogo/biblioteca";
-import { HUECOS } from "../../catalogo/plantillas";
-import { abrirBaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
-import type { EstadoInicio } from "../../data/inicio";
-import { eliminarRutina, guardarRutina, leerRutinaVigente } from "../../data/rutinas";
-import { DIVISIONES } from "../../domain/creadorRutina";
-import { diasPropuestos } from "../../domain/dias";
-import { gruposDeEjercicio, parteDelCuerpo } from "../../domain/gruposMusculares";
-import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
-import type { DiaRutina } from "../../domain/rutinaPropia";
-import type { EjercicioDeRutina, EjercicioPropio } from "../../domain/tipos";
-import css from "../../ui/tema.css?inline";
-import { buscar, crearIndice, propioComoFicha } from "../biblioteca/buscar";
+import { BIBLIOTECA } from "../catalogo/biblioteca";
+import { HUECOS } from "../catalogo/plantillas";
+import { abrirBaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
+import type { EstadoInicio } from "../data/inicio";
+import { eliminarRutina, guardarRutina, leerRutinaVigente } from "../data/rutinas";
+import { DIVISIONES } from "../domain/creadorRutina";
+import { diasPropuestos } from "../domain/dias";
+import { gruposDeEjercicio, parteDelCuerpo } from "../domain/gruposMusculares";
+import { MENSAJE_ERROR_GUARDAR } from "../domain/puedeEntrenar";
+import type { DiaRutina } from "../domain/rutinaPropia";
+import type { EjercicioDeRutina, EjercicioPropio } from "../domain/tipos";
+import { buscar, crearIndice, propioComoFicha } from "../features/biblioteca/buscar";
 import {
   ErrorEmpezar,
   MisRutinas,
@@ -35,8 +33,10 @@ import {
   TEXTO_ELIMINAR_ACTIVA,
   TEXTO_SESION_HOY,
   TEXTO_YA_NO_EXISTE,
-} from "./MisRutinas";
-import { RutinaPropia } from "./RutinaPropia";
+} from "../features/plan/MisRutinas";
+import { RutinaPropia } from "../features/plan/RutinaPropia";
+import css from "../ui/tema.css?inline";
+import { MisRutinasRuta, RutinaPropiaRuta, TEXTO_RUTINA_ELIMINADA } from "./rutasPlan";
 
 afterEach(() => {
   cleanup();

@@ -3,8 +3,7 @@
 // movilidad (sirve para los dos lados) y una por ítem del chequeo de postura. Donde el puntaje se lee como un ángulo que
 // se ve de costado, un punto con su número señala dónde empieza cada puntaje; en las demás, un aro fino rodea lo que hay que mirar (D104) (los cortes de `src/data/tests.ts`).
 
-import { APOYO, type Pose, type Punto } from "../ui/figura/esqueleto";
-import type { Ilustracion, ParteMarcada } from "../ui/figura/Figura";
+import { APOYO, type Ilustracion, type ParteMarcada, type Pose, type Punto } from "./figura";
 
 const ACOSTADO = 141;
 

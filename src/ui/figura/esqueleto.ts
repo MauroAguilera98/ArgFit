@@ -5,7 +5,18 @@
 //
 // Ángulos en grados, absolutos: 0 = hacia abajo, 90 = hacia adelante (derecha), 180 = hacia arriba, -90 = hacia atrás.
 
-export type Punto = readonly [number, number];
+import type { Doblez, Extremidad, Objetivo, Pose, Punto } from "../../catalogo/figura";
+
+export {
+  APOYO,
+  type Doblez,
+  type Extremidad,
+  GROSOR,
+  type Objetivo,
+  type Pose,
+  type Punto,
+  SUELO,
+} from "../../catalogo/figura";
 
 export const LARGOS = {
   tronco: 44,
@@ -17,41 +28,6 @@ export const LARGOS = {
   canilla: 37,
   pie: 11,
 } as const;
-
-/** Grosor del trazo de los segmentos; la mitad es lo que un segmento "apoya" sobre el piso. */
-export const GROSOR = 8;
-export const SUELO = 152;
-/** Altura del centro de un segmento apoyado en el piso. */
-export const APOYO = SUELO - GROSOR / 2;
-
-/** Hacia dónde se dobla la articulación del medio (codo o rodilla) cuando la extremidad va hacia un punto. */
-export type Doblez = "adelante" | "atras" | "arriba" | "abajo";
-
-/** Un punto fijo del cuadro, o uno relativo al hombro o a la cadera de la misma pose. */
-export type Objetivo = Punto | { readonly desde: "hombro" | "cadera"; readonly d: Punto };
-
-export type Extremidad =
-  | { readonly a: readonly [number, number] }
-  | { readonly hacia: Objetivo; readonly doblez: Doblez };
-
-export type Pose = {
-  readonly cadera: Punto;
-  readonly tronco: number;
-  /** Curva de la espalda: positivo la redondea hacia atrás, negativo la arquea. En unidades del cuadro. */
-  readonly curva?: number;
-  /** Dirección del cuello y la cabeza; por defecto, la del tronco. */
-  readonly cabeza?: number;
-  readonly brazo: Extremidad;
-  /** El brazo del lado lejano; por defecto, igual al cercano. */
-  readonly brazoLejos?: Extremidad;
-  readonly pierna: Extremidad;
-  readonly piernaLejos?: Extremidad;
-  /** Ángulo del pie; por defecto 90 (apoyado, hacia adelante). */
-  readonly pie?: number;
-  readonly pieLejos?: number;
-  /** Vista de frente (DES-D4-06): hombros y caderas con ancho; `brazo` y `pierna` son los de la derecha del dibujo. */
-  readonly vista?: "frente";
-};
 
 export type Miembro = { readonly raiz: Punto; readonly medio: Punto; readonly punta: Punto; readonly extremo: Punto };
 

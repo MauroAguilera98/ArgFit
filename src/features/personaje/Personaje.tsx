@@ -10,7 +10,6 @@
 // devuelve `personajeDe`.
 
 import { useEffect } from "react";
-import { marcarPersonajeVisto } from "../../app/personajeVisto";
 import type { ResistenciaProvisoria } from "../../domain/atributos";
 import type { Personaje as DatosPersonaje } from "../../domain/personaje";
 import { Atajo } from "../../ui/Atajo";
@@ -19,6 +18,7 @@ import { miles } from "../../ui/numeros";
 import { Radar } from "../../ui/Radar";
 import { Rango } from "../../ui/Rango";
 import { lista, pantalla } from "../estilos";
+import { marcarPersonajeVisto } from "./personajeVisto";
 
 const TEXTO_PROVISORIO = {
   plancha: "Provisorio: medido solo con la plancha",
