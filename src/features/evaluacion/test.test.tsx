@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-F3-06 · TST-F3-034 · TST-F3-035 · TST-F3-036 · TASK-D4-57 · TST-F3-037 · TST-F3-038 · TST-F3-039 · TASK-D4-58
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-F3-06 · TST-F3-034 · TST-F3-035 · TST-F3-036 · TASK-D4-57 · TST-F3-037 · TST-F3-038 · TST-F3-039 · TASK-D4-58 · TASK-D4-61
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -42,6 +42,19 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
     expect(alMedir).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: /Isquiotibiales, lado derecho/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Saltear esta" })).toBeInTheDocument();
+  });
+
+  it("TST-F3-002 'Saltear esta' y 'Seguir' van en la fila común con el principal a la derecha y 'Terminar después' debajo (TASK-D4-61)", () => {
+    render(<TestMovilidad test={null} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    const seguir = screen.getByRole("button", { name: "Seguir" });
+    const saltear = screen.getByRole("button", { name: "Saltear esta" });
+    const fila = seguir.parentElement as HTMLElement;
+    expect(fila).toHaveClass("fila-botones");
+    expect(saltear.parentElement).toBe(fila);
+    expect(fila.lastElementChild).toBe(seguir);
+    const despues = screen.getByRole("button", { name: "Terminar después" });
+    expect(fila.contains(despues)).toBe(false);
+    expect(fila.compareDocumentPosition(despues) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("TST-F3-002 cada pantalla recuerda parar ante dolor, tiene 5 puntajes y botones de 44 px", () => {

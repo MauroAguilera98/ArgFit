@@ -1,4 +1,4 @@
-// REQ-F2-07 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TASK-D4-52
+// REQ-F2-07 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TASK-D4-52 · TASK-D4-61
 // Formulario del ejercicio propio (DES-F2-04): la pregunta de zonas es obligatoria, sin nada preseleccionado, y "Guardar"
 // señala lo que falta en vez de estar deshabilitado (patrón de DES-F1-01).
 import { type FormEvent, useId, useRef, useState } from "react";
@@ -164,7 +164,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
             ))}
           </select>
         </label>
-        <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
+        <fieldset className="grupo-campos">
           <legend>Cómo se mide</legend>
           {(["reps", "segundos"] as const).map((m) => (
             <label
@@ -200,11 +200,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
         </label>
         {aviso("paso")}
         {errorPaso !== null && <p role="alert">{errorPaso}</p>}
-        <fieldset
-          ref={refZonas}
-          tabIndex={-1}
-          style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}
-        >
+        <fieldset ref={refZonas} tabIndex={-1} className="grupo-campos">
           <legend>¿Carga mucho alguna de estas zonas?</legend>
           {ZONAS_CARGA.map((z) => (
             <label key={z} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44 }}>

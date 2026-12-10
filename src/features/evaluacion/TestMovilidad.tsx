@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-002 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-018 · TST-F3-025 · TST-F3-026 · TASK-F3-01 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-002 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-018 · TST-F3-025 · TST-F3-026 · TASK-F3-01 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-D4-61
 // Recorrido de un test por mediciones (DES-F3-01): una pantalla por medición con la imagen guía, los puntajes como botones
 // de 44 px y el recordatorio de parar ante dolor. Cada "Seguir" guarda esa medición; al volver se retoma en la primera sin
 // valor. Se puede saltear una pantalla o terminar después: ningún test es obligatorio.
@@ -146,17 +146,18 @@ export function Recorrido({ titulo, tipo, pruebas, test, alMedir, alTerminar, al
           <strong>{error}</strong>
         </p>
       )}
-      <div className="medicion-acciones">
-        <button className="primario" type="button" style={boton} disabled={guardando} onClick={() => void seguir()}>
-          Seguir
-        </button>
+      {/* TASK-D4-61 (DES-D4-44): la fila común con el principal a la derecha y el acceso secundario debajo. */}
+      <div className="fila-botones">
         <button type="button" style={boton} onClick={saltear}>
           Saltear esta
         </button>
-        <button type="button" style={boton} onClick={alPosponer}>
-          Terminar después
+        <button className="primario" type="button" style={boton} disabled={guardando} onClick={() => void seguir()}>
+          Seguir
         </button>
       </div>
+      <button type="button" className="acceso-ancho" style={boton} onClick={alPosponer}>
+        Terminar después
+      </button>
     </main>
   );
 }

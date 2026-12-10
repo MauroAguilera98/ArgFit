@@ -1,4 +1,4 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TST-F2-040 · TST-F2-041 · TASK-D4-52 · TASK-D1-06
+// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TST-F2-040 · TST-F2-041 · TASK-D4-52 · TASK-D1-06 · TASK-D4-61
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -62,6 +62,17 @@ describe("paso y carga mínima del equipo (REQ-F2-06)", () => {
     expect(ejercicioCarga(ej("EJ-029"), null).modo).toBe("reps");
     const ajuste: AjusteEjercicio = { ejercicioId: "EJ-029", paso: 50, cargaMinima: null };
     expect(pasoDe(ej("EJ-029"), ajuste)).toBe(0);
+  });
+
+  it("TST-F2-013 'Guardar mi equipo' ocupa el ancho de los selectores y los dos grupos de 'Ejercicio nuevo' comparten estilo de grupo (TASK-D4-61)", () => {
+    const { unmount } = render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /guardar mi equipo/i })).toHaveClass("tu-equipo-guardar");
+    unmount();
+    render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={vi.fn()} />);
+    const medida = screen.getByRole("group", { name: "Cómo se mide" });
+    const zonas = screen.getByRole("group", { name: /Carga mucho alguna de estas zonas/ });
+    expect(medida).toHaveClass("grupo-campos");
+    expect(zonas).toHaveClass("grupo-campos");
   });
 
   it("TST-F2-013 en la ficha, un paso de 10 kg no se guarda y se ve el rango; uno válido se guarda", async () => {

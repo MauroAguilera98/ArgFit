@@ -1,4 +1,4 @@
-// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · REQ-F4-31 · TST-F4-104 · TASK-F4-23 · DES-F4-11 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50 · TASK-D1-05 · TASK-D4-60
+// REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · REQ-F4-31 · TST-F4-104 · TASK-F4-23 · DES-F4-11 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50 · TASK-D1-05 · TASK-D4-60 · TASK-D4-61
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21
 // REQ-F4-08 · REQ-F4-19 · REQ-F4-21 · TST-F4-054 · TST-F4-055 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18 · TST-F4-129 · TST-F4-130 · TST-F4-131 · TASK-F4-28
 // Mis rutinas (DES-F4-07): cada rutina propia guardada con su nombre, sus días y hasta 3 grupos principales; la activa va
@@ -303,14 +303,27 @@ export function MisRutinas({
 
   // Con el aviso abierto, todo lo demás queda inerte (no se toca ni se enfoca): ni "Empezar" de esa misma rutina.
   const inerte = eliminando !== null;
+  // Crear e importar en la misma fila, del mismo ancho (DES-D4-33, pedido de Mauro). Sin rutinas van dentro de la tarjeta
+  // del estado vacío (TASK-D4-61); con rutinas, debajo de la lista.
+  const acciones = (
+    <p inert={inerte} className="fila-botones mis-rutinas-acciones">
+      <Link href="/plan/rutina" className={rutinas.length === 0 ? "boton-enlace primario" : "boton-enlace"}>
+        {rutinas.length === 0 ? "Crear mi primera rutina" : "Crear otra rutina"}
+      </Link>
+      <Link href="/plan/rutinas/importar" className="boton-enlace">
+        Importar rutina
+      </Link>
+    </p>
+  );
   return (
     <main style={pantalla} className="mis-rutinas">
       <h1 ref={titulo} tabIndex={-1}>
         Mis rutinas
       </h1>
       {rutinas.length === 0 ? (
-        <section aria-label="Sin rutinas">
+        <section aria-label="Sin rutinas" className="tarjeta">
           <p>Todavía no armaste ninguna rutina propia. Armala a tu medida, desde una división o personalizada.</p>
+          {acciones}
         </section>
       ) : (
         <ul className="mis-rutinas-lista">
@@ -475,15 +488,7 @@ export function MisRutinas({
           })}
         </ul>
       )}
-      {/* Crear e importar en la misma fila, del mismo ancho (DES-D4-33, pedido de Mauro). */}
-      <p inert={inerte} className="fila-botones mis-rutinas-acciones">
-        <Link href="/plan/rutina" className={rutinas.length === 0 ? "boton-enlace primario" : "boton-enlace"}>
-          {rutinas.length === 0 ? "Crear mi primera rutina" : "Crear otra rutina"}
-        </Link>
-        <Link href="/plan/rutinas/importar" className="boton-enlace">
-          Importar rutina
-        </Link>
-      </p>
+      {rutinas.length > 0 && acciones}
       {exportando !== null && (
         <Ventana idTitulo="exportar-titulo">
           <h2 id="exportar-titulo">Exportar {exportando.rutina.nombre}</h2>

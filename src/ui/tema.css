@@ -340,8 +340,20 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+/* TASK-D4-61: todos los `select` llevan la flecha del tema (dos gradientes del color de texto suave, que cambia con el tema
+   claro u oscuro) en vez de la del navegador. */
 select {
-  padding: 8px 12px;
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 8px 36px 8px 12px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--texto-suave) 50%),
+    linear-gradient(135deg, var(--texto-suave) 50%, transparent 50%);
+  background-position:
+    calc(100% - 20px) 50%,
+    calc(100% - 14px) 50%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
 }
 
 input[type="radio"],
@@ -2599,18 +2611,30 @@ button.creador-ejercicios-boton {
   box-shadow: var(--sombra);
 }
 
-.creador-elegidos summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
+/* TASK-D4-61: "Ya elegidos (N)" usa el encabezado común de los paneles plegables (botón de 48 px con borde, el título a la
+   izquierda y la flecha a la derecha), sin dejar de ser un <details> (REQ-F4-22). */
+.creador-elegidos {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.creador-elegidos > summary.desplegable {
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
   font-weight: 600;
-  cursor: pointer;
+  text-decoration: none;
 }
 
 .creador-elegidos ul {
   display: grid;
   gap: 8px;
-  margin: 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -3178,6 +3202,8 @@ fieldset.panel-dias {
 .semana-tarjeta .semana-anteriores {
   margin-top: 12px;
   border-top: 1px solid var(--borde);
+  /* TASK-D4-61: el desplegable no hereda las esquinas redondeadas de `details`: la raya queda recta. */
+  border-radius: 0;
 }
 
 .semana-tarjeta ul.semana-filas {
@@ -3534,9 +3560,9 @@ ul.opciones-fila {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  /* Igualan al h1 de las otras pantallas (13,4 px arriba y 16,8 abajo): el botón de 44 px deja 3,5 px a cada lado del título, y
-     el margen de abajo es negativo porque el h2 del grupo que sigue trae el suyo (24 px) y se junta con este. */
-  margin: 9.9px 0 -10.7px;
+  /* Igualan al h1 de las otras pantallas (13,4 px arriba): el botón de 44 px deja 3,5 px a cada lado del título. El grupo
+     que sigue se separa con su propio margen (TASK-D4-61), sin margen negativo. */
+  margin: 9.9px 0 0;
 }
 
 main .ajustes-encabezado h1 {
@@ -3577,7 +3603,9 @@ main .ajustes-encabezado h1 {
 
 /* DES-D4-36: el título "Mis datos" del grupo va con aire arriba, separado del encabezado de Ajustes. */
 .mis-datos-grupo > h2 {
-  margin: 24px 0 8px;
+  margin: 20px 0 8px;
+  /* TASK-D4-61: "Ajustes" es el único título grande; el grupo baja al tamaño de los títulos de grupo (h3). */
+  font-size: 1.15rem;
 }
 
 .mis-datos-acciones {
@@ -3802,12 +3830,14 @@ section.aviso-eliminar h3 {
 }
 
 /* TASK-F1-06 · DES-D4-19: índice de términos con enlaces de 44 px. */
+/* TASK-D4-61: el índice va compacto: dos columnas donde entran (a 360 px) y un renglón por punto donde no. */
 .terminos-indice ul {
   list-style: none;
   margin: 0 0 16px;
   padding: 0;
   display: grid;
-  gap: 4px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0 8px;
 }
 
 .terminos-indice a {
@@ -3815,6 +3845,7 @@ section.aviso-eliminar h3 {
   align-items: center;
   min-height: 44px;
   padding: 0 8px;
+  line-height: 1.2;
 }
 
 .terminos-punto {
@@ -3966,11 +3997,10 @@ section.aviso-eliminar h3 {
   color: var(--sobre-primario);
 }
 
-.medicion-acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+/* TASK-D4-61: "Terminar después" y "Hacerlo después" van debajo de la fila de botones, del mismo ancho. */
+.acceso-ancho {
+  width: 100%;
+  margin: 0 0 8px;
 }
 
 .ventana-fondo {
@@ -4189,17 +4219,30 @@ summary.desplegable.pista {
   gap: var(--espacio-botones);
 }
 
-.acerca-accesos > .boton-enlace {
-  flex: 1 1 0;
-  min-width: max-content;
+/* Los desplegables y la descarga se separan con una línea fina del tema. */
+/* TASK-D4-61: los ítems de "Sobre la app" tienen una sola forma: filas del mismo alto y ancho, con el mismo borde; las que
+   despliegan llevan la flecha a la derecha y las que llevan a otra pantalla, el estilo de acceso común. */
+.acerca-seccion {
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  padding: 0 16px;
 }
 
-/* Los desplegables y la descarga se separan con una línea fina del tema. */
-.acerca-seccion,
+.acerca-seccion[open] {
+  padding-bottom: 12px;
+}
+
 .acerca-descarga {
-  padding-top: 12px;
-  border-top: 1px solid var(--borde);
-  border-radius: 0;
+  padding-top: 0;
+}
+
+.acerca-descarga .mis-datos-acciones > button {
+  flex: 1 1 100%;
+}
+
+.acerca-accesos > .boton-enlace {
+  flex: 1 1 100%;
 }
 
 .acerca-seccion > summary {
@@ -4208,6 +4251,7 @@ summary.desplegable.pista {
   justify-content: space-between;
   gap: 12px;
   list-style: none;
+  min-height: 44px;
 }
 
 .acerca-seccion > summary::-webkit-details-marker {
@@ -4281,9 +4325,11 @@ summary.desplegable.pista {
   margin-top: 0;
 }
 
+/* TASK-D4-61: ocupa el ancho de los selectores (los paneles de arriba), sin quedar centrado y chico. */
 .tu-equipo-guardar {
   display: block;
-  margin: 16px auto 0;
+  width: 100%;
+  margin: 16px 0 0;
 }
 
 .paso-equipo-fila input {
@@ -5390,4 +5436,87 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
   .festejo-circulo {
     animation: none;
   }
+}
+
+/* TASK-D4-61: los gráficos usan el azul de la app (3:1 o más contra el fondo en claro y en oscuro); el valor más alto va en
+   amarillo sol con un borde del color del texto para que se distinga también sobre el fondo claro. */
+.grafico-trazo {
+  stroke: var(--acento);
+}
+
+.grafico-relleno {
+  fill: var(--acento);
+}
+
+.grafico-maximo {
+  fill: var(--primario);
+  stroke: var(--texto);
+  stroke-width: 1.5;
+}
+
+svg polyline.grafico-trazo {
+  fill: none;
+}
+
+/* TASK-D4-61: "Ver como tabla", "Ver barras" y "Ver gráfico" son el mismo botón secundario: el estado apretado no lo pinta de acento. */
+button.alternar-vista[aria-pressed="true"] {
+  background: var(--superficie);
+  border-color: var(--borde);
+  color: var(--texto);
+}
+
+/* Los selectores de Evolución (ejercicio y período) van alineados, con el rótulo arriba y el mismo alto. */
+.evolucion-selector {
+  margin: 8px 0 12px;
+}
+
+.evolucion-selector > label {
+  display: grid;
+  gap: 4px;
+}
+
+.evolucion-selector select {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.evolucion-selector-rotulo {
+  font-weight: 600;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  padding: 0;
+}
+
+fieldset.evolucion-periodos {
+  min-width: 0;
+}
+
+.evolucion-periodos .evolucion-selector-rotulo {
+  grid-column: 1 / -1;
+}
+
+/* Las cifras del período van dentro de la tarjeta de la constancia, sin tarjeta propia. */
+.evolucion-tarjeta dl.evolucion-cifras {
+  margin: 12px 0 0;
+}
+
+.evolucion-tarjeta .evolucion-cifras > div {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+/* TASK-D4-61: los grupos de campos de un formulario ("Cómo se mide", las zonas) tienen el mismo estilo de grupo. */
+fieldset.grupo-campos {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+}
+
+fieldset.grupo-campos > legend {
+  padding: 0 6px;
+  font-weight: 600;
 }

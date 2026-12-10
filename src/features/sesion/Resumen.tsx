@@ -1,4 +1,4 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · REQ-F7-16 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · REQ-F7-16 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61
 // REQ-F5-09 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-046 · TST-F5-047 · TST-F5-048 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08
 // Terminar la sesión (DES-F5-02): resumen con series hechas sobre planificadas, ejercicios cortados por dolor y la próxima
 // carga de cada ejercicio con su explicación. Completa si se hicieron todas las series planificadas (PAR-02).
@@ -30,6 +30,11 @@ export function resumirSesion(fotoPlan: readonly EjercicioPlanificado[], series:
   });
   const cortados = [...new Set(trabajo.filter(hayCorteDolor).map((s) => s.ejercicioId))];
   return { hechas, planificadas, completa: planificadas > 0 && hechas === planificadas, cortados };
+}
+
+/** TASK-D4-61: el peso va una sola vez; si la explicación ya empieza con él, no se antepone. */
+function textoProxima(p: ProximaCarga): string {
+  return p.explicacion.startsWith(p.carga) ? p.explicacion : `${p.carga}. ${p.explicacion}`;
 }
 
 export type ProximaCarga = { ejercicioId: string; nombre: string; carga: string; explicacion: string };
@@ -129,7 +134,7 @@ export function Resumen({ datos }: { datos: DatosResumen }) {
             <ul className="resumen-cierre-lista">
               {datos.proximas.map((p) => (
                 <li key={p.ejercicioId} className="tarjeta">
-                  <strong>{p.nombre}</strong>: {p.carga}. {p.explicacion}
+                  <strong>{p.nombre}</strong>: {textoProxima(p)}
                 </li>
               ))}
             </ul>

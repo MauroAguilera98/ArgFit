@@ -1,4 +1,4 @@
-// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11
+// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11 · TASK-D4-61
 // @vitest-environment jsdom
 // "Importar rutina": la pantalla (revisar, motivos con "Cambiar por…" elegido o "Dejar el original", afuera y días vacíos)
 // y la ruta real sobre una base aislada (se guarda sin volverse el plan activo; lo pausado por dolor se desbloquea antes).
@@ -84,6 +84,13 @@ describe("la pantalla de importar (REQ-F4-31, DES-F4-11)", () => {
     expect(screen.queryByRole("radio")).toBeNull();
     await guardar();
     expect(alGuardar).toHaveBeenCalledWith({ nombre: "Torso y pierna", dias: TORSO_Y_PIERNA.dias, desbloquear: [] });
+  });
+
+  it("TST-F4-104 la pantalla no lleva 'Cancelar' al pie: se sale con 'Volver' de arriba (TASK-D4-61)", () => {
+    montar();
+    expect(screen.queryByRole("link", { name: "Cancelar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Revisar" })).toBeInTheDocument();
   });
 
   it("TST-F4-104 con un nombre repetido se guarda con ' (importada)' y lo dice", async () => {

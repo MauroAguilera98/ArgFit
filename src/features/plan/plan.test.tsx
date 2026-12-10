@@ -1,4 +1,4 @@
-// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F4-04 · TST-F4-132 · TST-F4-009 · TASK-F4-29 · TASK-D4-60
+// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F4-04 · TST-F4-132 · TST-F4-009 · TASK-F4-29 · TASK-D4-60 · TASK-D4-61
 // REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50 · TASK-D4-51 · TASK-D4-53
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
@@ -271,6 +271,10 @@ describe("después de entrenar (REQ-F4-16)", () => {
   it("TST-F4-043 en un día sin sesión en el plan con la sesión terminada se lee 'Ya terminaste la sesión de hoy.' y no hay tarjeta ni 'Seguir'", () => {
     verPlan(diaSinSesion({ sesionDeHoy: "terminada" }));
     expect(screen.getAllByRole("status").some((e) => e.textContent === "Ya terminaste la sesión de hoy.")).toBe(true);
+    // TASK-D4-61: el aviso va con el estilo de aviso (tarjeta) de la app.
+    expect(screen.getAllByRole("status").find((e) => e.textContent === "Ya terminaste la sesión de hoy.")).toHaveClass(
+      "aviso",
+    );
     expect(screen.queryByRole("region", { name: "Tenés una sesión en curso" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Seguir|Retomar/ })).toBeNull();
   });

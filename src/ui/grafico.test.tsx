@@ -1,4 +1,4 @@
-// REQ-F10-05 · TST-F10-009 · TASK-F10-11 · DES-F10-02
+// REQ-F10-05 · TST-F10-009 · TASK-F10-11 · DES-F10-02 · TASK-D4-61
 // REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-04 · REQ-F10-05 · REQ-F10-06 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-007 · TST-F10-009 · TST-F10-010 · TST-F10-011 · TST-F10-012 · TASK-F10-01 · TASK-F10-02
 // @vitest-environment jsdom
@@ -103,6 +103,16 @@ describe("gráfico accesible (REQ-F10-05)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
     expect(screen.getByText("pausa")).toBeInTheDocument();
     expect(screen.getByText("cumplida")).toBeInTheDocument();
+  });
+
+  it("TST-F10-009 el valor más alto se destaca una sola vez y la línea y las barras no usan currentColor para el dato (TASK-D4-61)", () => {
+    const { container, unmount } = render(<Grafico {...props(puntos(5))} />);
+    expect(container.querySelectorAll(".grafico-maximo")).toHaveLength(1);
+    expect(container.querySelector("polyline")).toHaveClass("grafico-trazo");
+    expect(container.querySelector("polyline")?.getAttribute("stroke")).not.toBe("currentColor");
+    unmount();
+    const barras = render(<Grafico {...props(puntos(4))} tipo="barras" />);
+    expect(barras.container.querySelectorAll("rect.grafico-maximo")).toHaveLength(1);
   });
 
   it("TST-F10-010 el SVG usa viewBox y ancho 100 % (no hay ancho fijo que desborde en 360 px)", () => {
