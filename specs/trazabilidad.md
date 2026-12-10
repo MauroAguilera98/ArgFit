@@ -350,7 +350,7 @@ Totales: 203 REQ · 127 DES · 688 TST (646 con test en el código) · 210 TASK.
 | TST-F11-004 | REQ-F11-02 | negativo | TASK-F11-01 | src/domain/logros.test.ts |
 | TST-F11-005 | REQ-F11-03 | feliz | TASK-F11-01 | src/domain/logros.test.ts |
 | TST-F11-006 | REQ-F11-03 | negativo | TASK-F11-01 | src/domain/logros.test.ts |
-| TST-F11-007 | REQ-F11-04 | feliz | TASK-D4-22, TASK-D4-51, TASK-F11-01, TASK-F7-03 | src/domain/logros.test.ts, src/features/logros/logros.test.tsx |
+| TST-F11-007 | REQ-F11-04 | feliz | TASK-D4-22, TASK-D4-51, TASK-F11-01, TASK-F7-03 | src/domain/logros.test.ts, src/features/logros/logros.test.tsx, src/ui/fechas.test.ts |
 | TST-F11-008 | REQ-F11-04 | negativo | TASK-F11-01, TASK-F7-03 | src/domain/logros.test.ts, src/features/logros/logros.test.tsx |
 | TST-F11-009 | REQ-F11-04 | negativo | TASK-F7-03 | src/features/logros/logros.test.tsx |
 | TST-F11-010 | REQ-F11-05 | feliz | TASK-D4-43 | src/features/logros/logros.test.tsx |

@@ -126,7 +126,7 @@ Changelog: 0.114.0 (2026-12-10) lote 118: segundo lote de arreglos de la revisi�
 | 115 | Plegables cerrados como regla general, resultado de los tests sin "antes N" y resumen de las últimas marcas de fuerza (pedido de Mauro, D134) | TASK-D4-58, TASK-F3-08 | 1 de 2 | lote 114 |
 | 116 | Ilustraciones nuevas de los 167 ejercicios 14 incluidas y 153 en el paquete de "Descargar ilustraciones" (D135, D136) | TASK-D4-59 | 0 de 1 | lote 41 |
 | 117 | Arreglos de la revisión antes de publicar, primer lote (aprobado por Mauro) | TASK-D4-60 | 1 de 1 | lote 116 |
-| 118 | Arreglos de la revisión antes de publicar, segundo lote (pedido de Mauro) | TASK-D4-61, **TASK-D4-62** | 0 de 2 | lote 117 |
+| 118 | Arreglos de la revisión antes de publicar, segundo lote (pedido de Mauro) | TASK-D4-61, **TASK-D4-62** | 1 de 2 | lote 117 |
 
 Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
 
