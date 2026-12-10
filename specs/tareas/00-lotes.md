@@ -132,7 +132,7 @@ Changelog: 0.125.0 (2026-12-10) lote 124: suma TASK-D4-71 (descarga en un solo l
 | 121 | El buscador de la Biblioteca también encuentra por equipo y por músculo, con el nombre primero, también en "Añadir ejercicios" del creador (pedido de Mauro) | TASK-F2-17, TASK-F4-32 | 0 de 2 | lote 111 |
 | 122 | Movimiento en el remo invertido y los balanceos laterales (pedido de Mauro) | TASK-D4-67 | 1 de 1 | lote 120 |
 | 123 | Empezar la movilidad desde el plan, sesión de movilidad sin la lista plegable y "Rutina guardada" sobre Mis rutinas (pedidos de Mauro) | TASK-D4-68, TASK-D4-69 | 2 de 2 | lote 121 |
-| 124 | "Terminar" en la tarjeta del último ejercicio de movilidad, descarga en un solo lugar con la explicación plegada y signo de pregunta en los plegables que explican (pedidos de Mauro) | TASK-D4-70, TASK-D4-71, TASK-D4-72 | 0 de 3 | lote 123 |
+| 124 | "Terminar" en la tarjeta del último ejercicio de movilidad, descarga en un solo lugar con la explicación plegada y signo de pregunta en los plegables que explican (pedidos de Mauro) | TASK-D4-70, TASK-D4-71, TASK-D4-72 | 3 de 3 | lote 123 |
 
 Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
 

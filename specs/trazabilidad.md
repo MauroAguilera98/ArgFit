@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-10. No se edita a mano.
 
-Totales: 203 REQ · 132 DES · 709 TST (663 con test en el código) · 222 TASK.
+Totales: 203 REQ · 132 DES · 709 TST (667 con test en el código) · 222 TASK.
 
 ## Por requisito
 
@@ -253,8 +253,8 @@ Totales: 203 REQ · 132 DES · 709 TST (663 con test en el código) · 222 TASK.
 | TST-F1-024 | REQ-F1-08 | negativo | TASK-F1-03 | src/domain/unidades.test.ts |
 | TST-F1-025 | REQ-F1-09 | feliz | TASK-F1-02 | e2e/inicio.spec.ts |
 | TST-F1-026 | REQ-F1-09 | negativo | TASK-F1-02 | e2e/inicio.spec.ts |
-| TST-F1-099 | REQ-F1-10 | feliz | TASK-D4-72 | — |
-| TST-F1-100 | REQ-F1-10 | negativo | TASK-D4-72 | — |
+| TST-F1-099 | REQ-F1-10 | feliz | TASK-D4-72 | src/app/desplegables.test.ts, e2e/desplegables.spec.ts |
+| TST-F1-100 | REQ-F1-10 | negativo | TASK-D4-72 | src/app/desplegables.test.ts, e2e/desplegables.spec.ts |
 | TST-F1-027 | REQ-F1-10 | feliz | TASK-D4-01, TASK-D4-02, TASK-D4-03, TASK-D4-05, TASK-D4-12, TASK-D4-14, TASK-D4-20, TASK-D4-23, TASK-D4-24, TASK-D4-34, TASK-D4-53, TASK-D4-55, TASK-F1-02 | src/app/icono.test.ts, src/app/navegacion.test.tsx, src/features/inicio/inicio.test.tsx, src/ui/cargando.test.tsx, src/ui/tema-contraste.test.ts |
 | TST-F1-028 | REQ-F1-10 | negativo | TASK-D4-55, TASK-F1-02 | src/features/inicio/inicio.test.tsx, src/ui/cargando.test.tsx |
 | TST-F1-040 | REQ-F1-10 | feliz | TASK-D4-46, TASK-F7-03 | src/app/navegacion.test.tsx |
@@ -799,8 +799,8 @@ Totales: 203 REQ · 132 DES · 709 TST (663 con test en el código) · 222 TASK.
 | TST-F6-063 | REQ-F6-17 | negativo | TASK-D3-13, TASK-D4-62 | src/app/rutasDescarga.test.tsx, src/app/rutasSesion.test.tsx, src/data/exportar-importar.test.ts, src/data/progreso.test.ts, src/domain/descarga.test.ts, src/features/plan/descarga.test.tsx |
 | TST-F6-064 | REQ-F6-17 | feliz | TASK-D3-14 | src/domain/descarga.test.ts |
 | TST-F6-065 | REQ-F6-17 | negativo | TASK-D3-14 | src/app/rutasDescarga.test.tsx, src/features/plan/descarga.test.tsx |
-| TST-F6-066 | REQ-F6-17 | feliz | TASK-D4-71 | — |
-| TST-F6-067 | REQ-F6-17 | negativo | TASK-D4-71 | — |
+| TST-F6-066 | REQ-F6-17 | feliz | TASK-D4-71 | src/app/rutasDescarga.test.tsx, src/features/plan/descarga.test.tsx, src/features/plan/plan.test.tsx, e2e/descarga.spec.ts |
+| TST-F6-067 | REQ-F6-17 | negativo | TASK-D4-71 | src/app/rutasDescarga.test.tsx, src/features/plan/descarga.test.tsx, e2e/descarga.spec.ts |
 | TST-F7-001 | REQ-F7-01 | feliz | TASK-D3-01 | src/domain/xp.test.ts |
 | TST-F7-002 | REQ-F7-01 | negativo | TASK-D3-01 | src/domain/xp.test.ts |
 | TST-F7-003 | REQ-F7-01 | borde | TASK-D3-01 | src/domain/xp.test.ts |
