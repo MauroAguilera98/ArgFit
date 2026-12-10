@@ -1,16 +1,17 @@
-// REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-015 · TST-F3-016 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TST-F3-034 · TST-F3-035 · TASK-F3-03 · TASK-D4-57
+// REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-015 · TST-F3-016 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TST-F3-034 · TST-F3-035 · TASK-F3-03 · TASK-D4-57 · TST-F3-037 · TST-F3-038 · TST-F3-039 · TASK-D4-58
 // Resultado de los tests en tarjetas (DES-F3-03, DES-D4-40): una por test con el puntaje, la insignia de rango (PAR-21), la
-// barra, la fecha y el puntaje anterior; movilidad suma una fila por zona. Una sola acción por tarjeta. Solo presentación:
-// no bloquea nada, la sugerencia de re-test se puede descartar y las propuestas del plan se aceptan una por una.
-import type { Rango as TipoRango } from "../../domain/atributos";
+// barra y la fecha (sin el puntaje anterior, D134); movilidad suma una fila por zona. Una sola acción por tarjeta. Solo presentación:
+// no bloquea nada; la tarjeta de Fuerza resume la última carga de marcas (DES-D4-41). La sugerencia de re-test se puede descartar y las propuestas del plan se aceptan una por una.
+import { EJERCICIOS_BASE, type Rango as TipoRango } from "../../domain/atributos";
 import type { Propuesta } from "../../domain/recomendaciones";
 import { diasParaRetest, resultadoDe, sugerirRetest } from "../../domain/retest";
 import { diaLogico } from "../../domain/tiempo";
-import type { TestFisico } from "../../domain/tipos";
+import type { TestFisico, Unidad } from "../../domain/tipos";
 import { fechaLegible } from "../../ui/fechas";
 import { PUNTOS_RANGO, Rango } from "../../ui/Rango";
 import { pantalla } from "../estilos";
 import { Recomendaciones } from "../plan/Recomendaciones";
+import { filasDeMarcas, ResumenMarcas } from "./ResumenMarcas";
 
 type Tipo = "movilidad" | "postura" | "resistencia";
 
@@ -21,6 +22,8 @@ type Props = {
   /** Lunes de la semana en que se descartó la sugerencia (`meta.retestDescartado`), o null. */
   descartadoEn: string | null;
   propuestas: readonly Propuesta[];
+  /** Unidad del perfil, para las marcas de fuerza. */
+  unidades: Unidad;
   alRehacer: (tipo: Tipo | "fuerza") => void;
   alDescartarRetest: () => void | Promise<void>;
   alAceptar: (p: Propuesta, sugerencia?: string) => void | Promise<void>;
@@ -49,18 +52,8 @@ function Barra({ puntaje, rango, fina = false }: { puntaje: number; rango: TipoR
   );
 }
 
-/** Puntaje principal de una tarjeta: número grande, "de 100", insignia y "antes N" o "primer test". Sin medir, solo el texto. */
-function Principal({
-  nombre,
-  puntaje,
-  rango,
-  anterior,
-}: {
-  nombre: string;
-  puntaje: number | null;
-  rango: TipoRango | null;
-  anterior: number | null;
-}) {
+/** Puntaje principal de una tarjeta: número grande, "de 100" e insignia. Sin medir, solo el texto. */
+function Principal({ nombre, puntaje, rango }: { nombre: string; puntaje: number | null; rango: TipoRango | null }) {
   return (
     <ul className="resultado-lista">
       <li>
@@ -73,7 +66,6 @@ function Principal({
               <span className="resultado-numero">{puntaje}</span>
               <span className="resultado-de">de 100</span>
               <Rango rango={rango} />
-              <span className="texto-suave">{anterior === null ? "primer test" : `antes ${anterior}`}</span>
             </div>
             <Barra puntaje={puntaje} rango={rango} />
           </>
@@ -107,6 +99,7 @@ export function Resultado({
   ahoraEf,
   descartadoEn,
   propuestas,
+  unidades,
   alRehacer,
   alDescartarRetest,
   alAceptar,
@@ -115,6 +108,18 @@ export function Resultado({
   const mov = resultadoDe(tests, "movilidad");
   const pos = resultadoDe(tests, "postura");
   const res = resultadoDe(tests, "resistencia");
+  const ultimaFuerza = tests
+    .filter((t) => t.tipo === "fuerza")
+    .reduce<TestFisico | null>((a, t) => (a === null || t.fecha > a.fecha ? t : a), null);
+  const filasFuerza =
+    ultimaFuerza === null
+      ? []
+      : filasDeMarcas({
+          rm: ultimaFuerza.valores,
+          ejercicioDe: (clave) => (Object.hasOwn(EJERCICIOS_BASE, clave) ? EJERCICIOS_BASE[clave] : undefined),
+          pesoCorporalKg: ultimaFuerza.pesoCorporal,
+          unidades,
+        });
   const faltan = diasParaRetest(tests, ahoraEf);
   const sugerir = sugerirRetest(tests, descartadoEn, ahoraEf);
   return (
@@ -144,7 +149,7 @@ export function Resultado({
       <div className="resultado-tarjetas">
         <section className="tarjeta resultado-tarjeta" aria-labelledby="titulo-movilidad-resultado">
           <Encabezado id="titulo-movilidad-resultado" titulo="Movilidad" fecha={mov.fecha} />
-          <Principal nombre="Movilidad (global)" puntaje={mov.puntaje} rango={mov.rango} anterior={mov.anterior} />
+          <Principal nombre="Movilidad (global)" puntaje={mov.puntaje} rango={mov.rango} />
           {mov.zonas.length > 0 && (
             <ul className="resultado-lista">
               {mov.zonas.map((z) => (
@@ -155,7 +160,6 @@ export function Resultado({
                       {z.asimetria && <span className="resultado-asimetria">Asimetría entre lados</span>}
                     </span>
                     <span className="resultado-zona-valor">
-                      {z.anterior !== null && <span className="texto-suave">antes {z.anterior}</span>}
                       {z.puntaje === null ? (
                         <span className="texto-suave">Sin medir</span>
                       ) : (
@@ -177,7 +181,7 @@ export function Resultado({
         <div className="resultado-par">
           <section className="tarjeta resultado-tarjeta" aria-labelledby="titulo-postura-resultado">
             <Encabezado id="titulo-postura-resultado" titulo="Postura" fecha={pos.fecha} />
-            <Principal nombre="Postura" puntaje={pos.puntaje} rango={pos.rango} anterior={pos.anterior} />
+            <Principal nombre="Postura" puntaje={pos.puntaje} rango={pos.rango} />
             <Accion
               texto={pos.puntaje === null ? "Hacer el chequeo de postura" : "Rehacer el chequeo de postura"}
               alTocar={() => alRehacer("postura")}
@@ -185,7 +189,7 @@ export function Resultado({
           </section>
           <section className="tarjeta resultado-tarjeta" aria-labelledby="titulo-resistencia-resultado">
             <Encabezado id="titulo-resistencia-resultado" titulo="Resistencia" fecha={res.fecha} />
-            <Principal nombre="Resistencia" puntaje={res.puntaje} rango={res.rango} anterior={res.anterior} />
+            <Principal nombre="Resistencia" puntaje={res.puntaje} rango={res.rango} />
             <Accion
               texto={res.puntaje === null ? "Hacer la prueba de resistencia" : "Rehacer la prueba de resistencia"}
               alTocar={() => alRehacer("resistencia")}
@@ -193,14 +197,24 @@ export function Resultado({
           </section>
         </div>
         <section className="tarjeta resultado-tarjeta" aria-labelledby="titulo-fuerza-resultado">
-          <div className="resultado-encabezado">
-            <h2 id="titulo-fuerza-resultado">Fuerza</h2>
-            <span className="chip">Opcional</span>
-          </div>
-          <p className="texto-suave resultado-fuerza-texto">
-            Cargá una serie reciente de cada ejercicio base y la app estima tu 1RM.
-          </p>
-          <Accion texto="Cargar marcas de fuerza" alTocar={() => alRehacer("fuerza")} />
+          {ultimaFuerza !== null && filasFuerza.length > 0 ? (
+            <>
+              <Encabezado id="titulo-fuerza-resultado" titulo="Fuerza" fecha={ultimaFuerza.fecha} />
+              <ResumenMarcas filas={filasFuerza} enTarjeta={false} />
+              <Accion texto="Actualizar marcas de fuerza" alTocar={() => alRehacer("fuerza")} />
+            </>
+          ) : (
+            <>
+              <div className="resultado-encabezado">
+                <h2 id="titulo-fuerza-resultado">Fuerza</h2>
+                <span className="chip">Opcional</span>
+              </div>
+              <p className="texto-suave resultado-fuerza-texto">
+                Cargá una serie reciente de cada ejercicio base y la app estima tu 1RM.
+              </p>
+              <Accion texto="Cargar marcas de fuerza" alTocar={() => alRehacer("fuerza")} />
+            </>
+          )}
         </section>
       </div>
       <Recomendaciones propuestas={propuestas} alAceptar={alAceptar} alRechazar={alRechazar} />

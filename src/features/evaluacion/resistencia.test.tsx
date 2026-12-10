@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57
+// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -42,8 +42,8 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     const base = { alMedir: vi.fn(), alTerminar: vi.fn(), alPosponer: vi.fn() };
     const r = render(<Resistencia zonasSensibles={[]} {...base} />);
     expect(screen.getByText("Cómo se hace")).toBeInTheDocument();
-    // TST-F5-066: en la prueba la explicación arranca abierta; en la rutina, plegada.
-    expect(screen.getByText("Cómo se hace").closest("details")).toHaveAttribute("open");
+    // TST-F5-066 y DES-D4-41: los plegables arrancan siempre cerrados, también en la prueba.
+    expect(screen.getByText("Cómo se hace").closest("details")).not.toHaveAttribute("open");
     r.unmount();
     const p = render(<Resistencia zonasSensibles={[]} flexionesGuardadas={10} {...base} />);
     expect(screen.getByText("Cómo se hace")).toBeInTheDocument();
@@ -57,6 +57,29 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
       />,
     );
     expect(screen.getByText("Cómo se hace")).toBeInTheDocument();
+  });
+
+  it("TST-F3-041 en las marcas de fuerza cada 'Cómo se hace' arranca cerrado y se abre con un clic", () => {
+    render(
+      <MarcasFuerza
+        pedibles={[
+          { clave: "sentadilla", ejercicioId: "EJ-001" },
+          { clave: "dominada", ejercicioId: "EJ-044" },
+        ]}
+        unidades="kg"
+        alGuardar={vi.fn()}
+        alPosponer={vi.fn()}
+      />,
+    );
+    const resumenes = screen.getAllByText("Cómo se hace");
+    expect(resumenes).toHaveLength(2);
+    for (const r of resumenes) {
+      const detalle = r.closest("details");
+      expect(detalle).not.toBeNull();
+      expect(detalle).not.toHaveAttribute("open");
+      fireEvent.click(r);
+      expect(detalle).toHaveAttribute("open");
+    }
   });
 
   it("TST-F3-006 sin zonas declaradas, 20 flexiones y 90 s de plancha quedan guardados y la medida da 50", async () => {

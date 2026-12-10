@@ -1,4 +1,4 @@
-// REQ-F7-11 · TST-F7-028 · TASK-D4-51
+// REQ-F7-11 · TST-F7-028 · TASK-D4-51 · TASK-D4-58
 // REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · DES-D4-29
 // REQ-F7-10 · REQ-F4-24 · TST-F4-088 · TASK-F4-14
 // REQ-F7-14 · TST-F7-035 · TST-F7-037 · TASK-F7-02
@@ -17,6 +17,7 @@ import { Atajo } from "../../ui/Atajo";
 import { IconoPulso } from "../../ui/Iconos";
 import { miles } from "../../ui/numeros";
 import { Radar } from "../../ui/Radar";
+import { Rango } from "../../ui/Rango";
 import { lista, pantalla } from "../estilos";
 
 const TEXTO_PROVISORIO = {
@@ -84,9 +85,14 @@ export function Personaje({
           {p.atributos.map((a) => (
             <li key={a.atributo}>
               <strong>{a.nombre}</strong>:{" "}
-              {a.puntaje === null || a.rango === null
-                ? "sin medir"
-                : `${a.puntaje} de 100, rango ${a.rango}${a.aRevalidar ? " (a revalidar con una medida nueva)" : ""}`}
+              {a.puntaje === null || a.rango === null ? (
+                "sin medir"
+              ) : (
+                <>
+                  {a.puntaje} de 100, <Rango rango={a.rango} enFrase />
+                  {a.aRevalidar ? " (a revalidar con una medida nueva)" : ""}
+                </>
+              )}
               {a.atributo === "resistencia" && a.puntaje !== null && resistenciaProvisoria !== null && (
                 <>
                   <br />

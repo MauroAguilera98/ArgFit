@@ -196,6 +196,30 @@ describe("TST-F3-034 contraste de las insignias de rango", () => {
     });
   }
 
+  // DES-D4-41: la barra de cada rango toma su color de --rango-x-barra y se ve (3:1) sobre la tarjeta.
+  for (const [nombre, tokens] of [
+    ["claro", claro],
+    ["oscuro", oscuroForzado],
+    ["oscuro del dispositivo", oscuroMedia],
+  ] as const) {
+    it(`TST-F3-034 tema ${nombre}: la barra de cada rango existe y se ve sobre la tarjeta (3:1)`, () => {
+      const fallas: string[] = [];
+      for (const r of ["e", "d", "c", "b", "a", "s"]) {
+        const barra = tokens[`rango-${r}-barra`];
+        const sup = tokens.superficie;
+        if (!barra || !sup) fallas.push(`falta --rango-${r}-barra o --superficie`);
+        else if (contraste(barra, sup) < 3) fallas.push(`--rango-${r}-barra: ${contraste(barra, sup).toFixed(2)} < 3`);
+      }
+      expect(fallas).toEqual([]);
+    });
+  }
+
+  it("TST-F3-034 la S es dorada y la E gris en los dos temas (DES-D4-41)", () => {
+    for (const t of [claro, oscuroForzado, oscuroMedia]) expect(t["rango-s-fondo"]).toBe("#f2b705");
+    expect(claro["rango-e-fondo"]).toBe("#e1e5eb");
+    expect(oscuroForzado["rango-e-fondo"]).toBe("#2b3648");
+  });
+
   it("TST-F3-034 un texto de rango sin contraste se detecta (borde rechazado)", () => {
     expect(contraste("#fef9c3", "#fde68a")).toBeLessThan(4.5);
   });

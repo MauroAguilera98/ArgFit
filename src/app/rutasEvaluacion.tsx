@@ -162,6 +162,7 @@ export function EvaluacionRuta({
       ahoraEf={ahoraEf}
       descartadoEn={d.descartado === "" ? null : (d.descartado ?? null)}
       propuestas={propuestas}
+      unidades={perfil.unidades}
       alRehacer={(tipo) => irA(`/evaluacion/${tipo}`)}
       alDescartarRetest={() => descartarRetest(base.db, base.generacion, semanaDe(ahoraEf))}
       alAceptar={(p, s) =>

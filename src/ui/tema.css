@@ -68,18 +68,24 @@
   --ancho-boton-fila: 9rem;
   /* DES-D4-34: separación común entre tarjetas apiladas de una misma pantalla. */
   --espacio-tarjetas: 16px;
-  --rango-e-fondo: #fee2e2;
-  --rango-e-texto: #7f1d1d;
+  --rango-e-fondo: #e1e5eb;
+  --rango-e-texto: #334155;
+  --rango-e-barra: #334155;
   --rango-d-fondo: #ffedd5;
   --rango-d-texto: #7c2d12;
+  --rango-d-barra: #7c2d12;
   --rango-c-fondo: #fef9c3;
   --rango-c-texto: #713f12;
+  --rango-c-barra: #713f12;
   --rango-b-fondo: #dcfce7;
   --rango-b-texto: #14532d;
+  --rango-b-barra: #14532d;
   --rango-a-fondo: #dbeafe;
   --rango-a-texto: #1e3a8a;
-  --rango-s-fondo: #ede9fe;
-  --rango-s-texto: #4c1d95;
+  --rango-a-barra: #1e3a8a;
+  --rango-s-fondo: #f2b705;
+  --rango-s-texto: #0f1b2d;
+  --rango-s-barra: #b58900;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -105,18 +111,24 @@
     --sobre-exito: #0f1b2d;
     --sobre-peligro: #0f1b2d;
     --sombra: 0 1px 2px rgb(0 0 0 / 0.4);
-    --rango-e-fondo: #4a1d1d;
-    --rango-e-texto: #fecaca;
+    --rango-e-fondo: #2b3648;
+    --rango-e-texto: #cbd5e1;
+    --rango-e-barra: #cbd5e1;
     --rango-d-fondo: #4a2a14;
     --rango-d-texto: #fed7aa;
+    --rango-d-barra: #fed7aa;
     --rango-c-fondo: #453a10;
     --rango-c-texto: #fde68a;
+    --rango-c-barra: #fde68a;
     --rango-b-fondo: #153d27;
     --rango-b-texto: #bbf7d0;
+    --rango-b-barra: #bbf7d0;
     --rango-a-fondo: #17335e;
     --rango-a-texto: #bfdbfe;
-    --rango-s-fondo: #33235e;
-    --rango-s-texto: #ddd6fe;
+    --rango-a-barra: #bfdbfe;
+    --rango-s-fondo: #f2b705;
+    --rango-s-texto: #0f1b2d;
+    --rango-s-barra: #f2b705;
   }
 }
 
@@ -142,18 +154,24 @@
   --sobre-exito: #0f1b2d;
   --sobre-peligro: #0f1b2d;
   --sombra: 0 1px 2px rgb(0 0 0 / 0.4);
-  --rango-e-fondo: #4a1d1d;
-  --rango-e-texto: #fecaca;
+  --rango-e-fondo: #2b3648;
+  --rango-e-texto: #cbd5e1;
+  --rango-e-barra: #cbd5e1;
   --rango-d-fondo: #4a2a14;
   --rango-d-texto: #fed7aa;
+  --rango-d-barra: #fed7aa;
   --rango-c-fondo: #453a10;
   --rango-c-texto: #fde68a;
+  --rango-c-barra: #fde68a;
   --rango-b-fondo: #153d27;
   --rango-b-texto: #bbf7d0;
+  --rango-b-barra: #bbf7d0;
   --rango-a-fondo: #17335e;
   --rango-a-texto: #bfdbfe;
-  --rango-s-fondo: #33235e;
-  --rango-s-texto: #ddd6fe;
+  --rango-a-barra: #bfdbfe;
+  --rango-s-fondo: #f2b705;
+  --rango-s-texto: #0f1b2d;
+  --rango-s-barra: #f2b705;
 }
 
 /* Base */
@@ -5067,27 +5085,27 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
 }
 
 .barra-rango-e > span {
-  background: var(--rango-e-texto);
+  background: var(--rango-e-barra);
 }
 
 .barra-rango-d > span {
-  background: var(--rango-d-texto);
+  background: var(--rango-d-barra);
 }
 
 .barra-rango-c > span {
-  background: var(--rango-c-texto);
+  background: var(--rango-c-barra);
 }
 
 .barra-rango-b > span {
-  background: var(--rango-b-texto);
+  background: var(--rango-b-barra);
 }
 
 .barra-rango-a > span {
-  background: var(--rango-a-texto);
+  background: var(--rango-a-barra);
 }
 
 .barra-rango-s > span {
-  background: var(--rango-s-texto);
+  background: var(--rango-s-barra);
 }
 
 .resultado-zona {
