@@ -3778,6 +3778,14 @@ section.aviso-eliminar h3 {
   font-weight: 700;
 }
 
+/* "por mancuerna" (D133, REQ-F5-22): debajo del número y su unidad, sin ensanchar la fila. */
+.serie-principal-detalle {
+  margin: 2px 0 0;
+  color: var(--texto-suave);
+  font-weight: 700;
+  text-align: center;
+}
+
 @media (min-width: 360px) {
   .serie-secundarios {
     display: grid;

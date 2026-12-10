@@ -1,4 +1,5 @@
 // REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TASK-F2-14
+// REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { alternativaPara, disponible } from "../domain/disponible";
 import type { Ejercicio, Perfil } from "../domain/tipos";
@@ -6,6 +7,7 @@ import {
   ALTERNATIVAS_PAR43,
   BIBLIOTECA,
   controlarBiblioteca,
+  dosMancuernas,
   ejercicioPorId,
   estaRetirado,
   nombreDe,
@@ -313,5 +315,38 @@ describe("codo y muñeca como zonas separadas (REQ-F1-17, D113)", () => {
       expect(e.alternativas.muñeca, e.id).toEqual(e.alternativas.codo);
     }
     expect(ALTERNATIVAS_PAR43.muñeca).toEqual(ALTERNATIVAS_PAR43.codo);
+  });
+});
+
+describe("ejercicios con dos mancuernas (REQ-F5-22, D133)", () => {
+  it("TST-F5-083 son los de equipo mancuernas, con carga en kg y 'mancuernas' en plural en el nombre", () => {
+    expect(BIBLIOTECA.filter(dosMancuernas).map((e) => e.id)).toEqual([
+      "EJ-007",
+      "EJ-009",
+      "EJ-010",
+      "EJ-017",
+      "EJ-026",
+      "EJ-027",
+      "EJ-035",
+      "EJ-037",
+      "EJ-040",
+      "EJ-053",
+      "EJ-054",
+      "EJ-066",
+      "EJ-078",
+    ]);
+  });
+
+  it("TST-F5-084 una sola mancuerna, un ejercicio de reps o un ejercicio propio no lo llevan", () => {
+    const goblet = BIBLIOTECA.find((e) => e.id === "EJ-003");
+    expect(goblet?.nombre).toMatch(/mancuerna\b/);
+    expect(goblet && dosMancuernas(goblet)).toBe(false);
+    const base = BIBLIOTECA.find((e) => e.id === "EJ-026");
+    if (base === undefined) throw new Error("falta EJ-026");
+    expect(dosMancuernas({ ...base, paso: "reps" })).toBe(false);
+    expect(dosMancuernas({ ...base, equipo: "barra" })).toBe(false);
+    expect(dosMancuernas({ ...base, nombre: "Press con mancuernasoide" })).toBe(false);
+    // Un ejercicio propio, aunque diga "mancuernas" y lleve kg, no lo lleva.
+    expect(dosMancuernas({ ...base, id: "propio-1", nombre: "Curl con mancuernas" })).toBe(false);
   });
 });

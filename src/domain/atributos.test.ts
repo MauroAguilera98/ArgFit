@@ -1,6 +1,7 @@
 // REQ-F3-02 · TST-F3-004 · TST-F3-005 · TST-F3-028 · TASK-F3-06
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TST-F7-041 · TST-F7-042 · TASK-D3-02 · TASK-F7-04
+// TST-F7-048 · TST-F7-049 · TST-F7-050 · TST-F7-051 · TASK-F7-05
 import { describe, expect, it } from "vitest";
 import {
   disciplina,
@@ -73,8 +74,9 @@ describe("Fuerza (PAR-23, PAR-24, PAR-25, PAR-49)", () => {
     expect(r.datos.pesoCorporal).toBe(75);
   });
 
-  it("TST-F7-015 persona de ejemplo con zona lumbar: prensa 160 × 10, hip thrust 100 × 8, remo con apoyo 50 × 10 da 57", () => {
-    const series = [serie("prensa", 160, 10), serie("hip-thrust", 100, 8), serie("remo-con-apoyo", 50, 10)];
+  it("TST-F7-015 persona de ejemplo con zona lumbar: prensa 160 × 10, hip thrust 100 × 8, remo con apoyo 25 por mancuerna × 10 da 57", () => {
+    // D133: la carga del remo con mancuernas es por mancuerna (25 + 25 = 50 entre las dos).
+    const series = [serie("prensa", 160, 10), serie("hip-thrust", 100, 8), serie("remo-con-apoyo", 25, 10)];
     expect(fuerza(series, [conPeso(75)], hombre, AHORA).valor).toBe(57);
   });
 
@@ -141,6 +143,79 @@ describe("Fuerza (PAR-23, PAR-24, PAR-25, PAR-49)", () => {
   it("TST-F7-015 una marca de fuerza del test (1RM estimado) cuenta como dato de la ventana", () => {
     const marca = test("fuerza", { sentadilla: 10133 }, 4, { pesoCorporal: 75 });
     expect(fuerza([], [marca], hombre, AHORA).valor).toBe(54); // 101,33 ÷ 75 ÷ 2,5 = 54,04
+  });
+
+  it("TST-F7-048 series de una sesión guardadas con el código del ejercicio (EJ-001 80 × 8 y EJ-025 60 × 8): Fuerza 55, igual que con las marcas", () => {
+    const r = fuerza([serie("EJ-001", 80, 8), serie("EJ-025", 60, 8)], [conPeso(75)], hombre, AHORA);
+    expect(r.valor).toBe(55);
+    expect(r.valor).toBe(
+      fuerza([serie("sentadilla", 80, 8), serie("press-banca", 60, 8)], [conPeso(75)], hombre, AHORA).valor,
+    );
+    // Los resultados se agrupan por clave de PAR-25, no por código.
+    expect((r.datos.ejercicios as { ejercicioId: string }[]).map((e) => e.ejercicioId)).toEqual([
+      "press-banca",
+      "sentadilla",
+    ]);
+  });
+
+  it("TST-F7-048 la clave y el código del mismo ejercicio base cuentan como uno solo (el mejor 1RM)", () => {
+    const r = fuerza([serie("EJ-001", 80, 8), serie("sentadilla", 60, 8)], [conPeso(75)], hombre, AHORA);
+    expect(r.datos.ejercicios).toHaveLength(1);
+    expect(r.valor).toBe(fuerza([serie("sentadilla", 80, 8)], [conPeso(75)], hombre, AHORA).valor);
+  });
+
+  it("TST-F7-049 remo con apoyo con mancuernas (EJ-040) 25 kg por mancuerna × 10: cuentan las dos y da 59", () => {
+    const r = fuerza([serie("EJ-040", 25, 10)], [conPeso(75)], hombre, AHORA);
+    expect(r.valor).toBe(59); // 50 × (1 + 10 ÷ 30) = 66,67 ÷ 75 ÷ 1,5 = 59,26
+    expect((r.datos.ejercicios as { ejercicioId: string; rm1: number }[])[0]).toMatchObject({
+      ejercicioId: "remo-con-apoyo",
+      rm1: 6667,
+    });
+  });
+
+  it("TST-F7-049 la marca del test del remo (26,66 kg por mancuerna) también suma las dos: da 47", () => {
+    const marca = test("fuerza", { "remo-con-apoyo": 2666 }, 4, { pesoCorporal: 75 });
+    expect(fuerza([], [marca], hombre, AHORA).valor).toBe(47); // 53,32 ÷ 75 ÷ 1,5 = 47,4
+  });
+
+  it("TST-F7-050 dominadas sin lastre (EJ-044, carga 0) × 8 cuentan con el peso corporal: 1RM 95 kg y da 70", () => {
+    const r = fuerza([serie("EJ-044", 0, 8)], [conPeso(75)], hombre, AHORA);
+    expect(r.valor).toBe(70); // 75 × (1 + 8 ÷ 30) = 95 ÷ 75 ÷ 1,8 = 70,37
+    expect((r.datos.ejercicios as { ejercicioId: string; rm1: number }[])[0]).toMatchObject({
+      ejercicioId: "dominada",
+      rm1: 9500,
+    });
+  });
+
+  it("TST-F7-050 con dominadas con lastre (EJ-045) de 10 kg × 5 cuenta la mejor de las dos: 1RM 99,1 kg y da 73", () => {
+    const r = fuerza([serie("EJ-044", 0, 8), serie("EJ-045", 10, 5)], [conPeso(75)], hombre, AHORA);
+    expect(r.valor).toBe(73); // 85 × (1 + 5 ÷ 30) = 99,17 ÷ 75 ÷ 1,8 = 73,46
+    expect(r.datos.ejercicios).toHaveLength(1);
+  });
+
+  it("TST-F7-050 la marca de dominadas del test ya trae el peso corporal: no se le suma nada", () => {
+    const marca = test("fuerza", { dominada: 9500 }, 4, { pesoCorporal: 75 });
+    expect(fuerza([], [marca], hombre, AHORA).valor).toBe(70);
+  });
+
+  it("TST-F7-050 una serie de dominadas con carga negativa o no numérica no cuenta", () => {
+    const malas = [
+      serie("EJ-044", -5, 8),
+      serie("EJ-045", -5, 5),
+      serie("EJ-044", 0, 8, 3, { carga: Number.NaN }),
+      serie("EJ-045", 0, 5, 3, { carga: Number.POSITIVE_INFINITY }),
+    ];
+    expect(fuerza(malas, [conPeso(75)], hombre, AHORA).valor).toBeNull();
+  });
+
+  it("TST-F7-050 sin peso corporal, las dominadas no se pueden medir: Fuerza sigue sin medir", () => {
+    expect(fuerza([serie("EJ-044", 0, 8)], [], hombre, AHORA).valor).toBeNull();
+  });
+
+  it("TST-F7-051 sentadilla goblet (EJ-003, no es base) 30 × 8 y dominadas × 12 no cambian el 55", () => {
+    const base = [serie("EJ-001", 80, 8), serie("EJ-025", 60, 8)];
+    const ruido = [serie("EJ-003", 30, 8), serie("EJ-044", 0, 12)];
+    expect(fuerza([...base, ...ruido], [conPeso(75)], hombre, AHORA).valor).toBe(55);
   });
 
   it("TST-F7-026 la explicación trae cada ejercicio con su puntaje, el peso corporal y la fórmula", () => {

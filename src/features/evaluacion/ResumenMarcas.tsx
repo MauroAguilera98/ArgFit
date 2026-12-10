@@ -1,6 +1,7 @@
 // REQ-F3-04 · TST-F3-036 · TASK-D4-57 · DES-D4-40
 // Marcas de fuerza guardadas: una fila por ejercicio con el 1RM estimado en grande (fuente de títulos) y la unidad chica.
-type Fila = { clave: string; nombre: string; valor: string; unidad: string; detalle?: string };
+/** `leyenda`: "1RM estimado", o la frase entera de D132 (lastre con el total al lado, o "por mancuerna"). */
+type Fila = { clave: string; nombre: string; valor: string; unidad: string; leyenda: string };
 
 export function ResumenMarcas({ filas }: { filas: readonly Fila[] }) {
   return (
@@ -11,7 +12,7 @@ export function ResumenMarcas({ filas }: { filas: readonly Fila[] }) {
             <li key={f.clave} className="marcas-fila">
               <span className="marcas-fila-nombre">
                 <span>{f.nombre}</span>
-                <span className="texto-suave">1RM estimado{f.detalle !== undefined ? ` · ${f.detalle}` : ""}</span>
+                <span className="texto-suave">{f.leyenda}</span>
               </span>
               <span className="marcas-fila-valor">
                 {f.valor}

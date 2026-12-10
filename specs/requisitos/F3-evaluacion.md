@@ -1,12 +1,12 @@
 ---
-version: 0.7.0
+version: 0.8.0
 ---
 
 # F3 · Evaluación inicial y re-test (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F3, PAR-20, PAR-23 a PAR-28, PAR-39, PAR-40, PAR-57). Los puntajes y rangos que salen de estos tests se muestran en F7; acá se especifica cómo se toman y se guardan las medidas.
 
-Changelog: 0.7.0 (2026-12-10) Pedido de Mauro con capturas ("Estas pantallas necesitan optimizarse y mejorarlas visualmente con la temática de la app"): REQ-F3-09, cada test en su tarjeta con una sola acción, fecha escrita y la tabla de rangos una sola vez (TST-F3-034 y 035); REQ-F3-04, el 1RM estimado de cada marca guardada a la vista (TST-F3-036). 0.6.0 (2026-12-09) D130: el cierre de postura se llama "Refuerzo de postura" y la vuelta a la calma, "Estiramientos"; solo cambia el nombre. 0.5.0 (2026-12-08) D119: REQ-F3-02, el chequeo de postura pasa a 3 ítems; los chequeos con pelvis se calculan sin ella (TST-F3-004 reescrito, TST-F3-028). 0.4.1 (2026-12-08) D113: el aviso de la prueba de flexiones nombra hombro, codo o muñeca (codo y muñeca son dos zonas). 0.4.0 (2026-12-07) D107 `[SUPUESTO]`: las consignas del test de movilidad nombran la compensación a evitar, nota de cómo medir y nota del chequeo de postura (TST-F3-027); los cortes no cambian. 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.8.0 (2026-12-10) Pedido de Mauro con capturas ("Estas pantallas necesitan optimizarse y mejorarlas visualmente con la temática de la app"): REQ-F3-09, cada test en su tarjeta con una sola acción, fecha escrita y la tabla de rangos una sola vez (TST-F3-034 y 035); REQ-F3-04, el 1RM estimado de cada marca guardada a la vista (TST-F3-036). 0.7.0 (2026-12-10) D132 (pedido de Mauro): REQ-F3-04, en las dominadas el resultado se muestra como lastre y, con dos mancuernas, la carga se pide y se muestra por mancuerna (TST-F3-029 a 033). 0.6.0 (2026-12-09) D130: el cierre de postura se llama "Refuerzo de postura" y la vuelta a la calma, "Estiramientos"; solo cambia el nombre. 0.5.0 (2026-12-08) D119: REQ-F3-02, el chequeo de postura pasa a 3 ítems; los chequeos con pelvis se calculan sin ella (TST-F3-004 reescrito, TST-F3-028). 0.4.1 (2026-12-08) D113: el aviso de la prueba de flexiones nombra hombro, codo o muñeca (codo y muñeca son dos zonas). 0.4.0 (2026-12-07) D107 `[SUPUESTO]`: las consignas del test de movilidad nombran la compensación a evitar, nota de cómo medir y nota del chequeo de postura (TST-F3-027); los cortes no cambian. 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -137,6 +137,8 @@ Entonces el sistema rechaza el valor y muestra el rango válido
 
 EL SISTEMA DEBE permitir cargar, para cada ejercicio base de PAR-25, una serie reciente de 1 a 10 reps (carga y reps) y el peso corporal (30 a 250 kg), y guardar el 1RM estimado por PAR-24. EL SISTEMA NO DEBE pedir ni proponer una prueba de máximo (1 rep al fallo). SI un ejercicio base tiene carga alta para una zona declarada, ENTONCES no se pide su marca y se ofrece la de su alternativa.
 
+EN las dominadas, EL SISTEMA DEBE pedir solo el lastre (vacío o 0 = sin lastre) y aclarar que el peso corporal lo suma la app; el 1RM se estima y se guarda con peso corporal + lastre (PAR-25), y el resultado DEBE mostrarse como lastre (1RM estimado menos peso corporal), con el total contando el peso corporal al lado (D132). EL SISTEMA NO DEBE usar esa marca, que incluye el peso corporal, como carga sugerida en kg de ningún ejercicio. EN un ejercicio base que se hace con dos mancuernas, EL SISTEMA DEBE pedir la carga de una sola mancuerna, decirlo en el campo, y mostrar el resultado "por mancuerna": es la misma medida con que se registra y se sugiere la carga de ese ejercicio en la sesión (D132). `[SUPUESTO, lo confirma Mauro]` los textos de ayuda y del resultado, y que en el puntaje de Fuerza la marca con mancuernas se siga comparando tal cual (por mancuerna) con el estándar de PAR-25 hasta que Mauro decida si cuentan las dos.
+
 #### TST-F3-010 · feliz
 Dado un peso corporal de 75 kg
 Cuando la persona carga sentadilla 80 kg × 8
@@ -152,6 +154,35 @@ Dado una persona con zona lumbar
 Cuando abre las marcas de fuerza
 Entonces no se le pide sentadilla trasera ni peso muerto convencional
 Y se le ofrecen prensa e hip thrust
+
+#### TST-F3-029 · feliz
+Dado un peso corporal de 67 kg
+Cuando la persona carga dominadas con 5 kg de lastre × 10
+Entonces ve "1RM estimado con 29 kg de lastre" y, al lado, "96 kg contando tu peso corporal"
+Y queda guardado un 1RM estimado de 96 kg
+
+#### TST-F3-030 · borde
+Dado un peso corporal de 67 kg
+Cuando la persona carga dominadas sin lastre × 10
+Entonces ve "1RM estimado con 22,3 kg de lastre" y, al lado, "89,3 kg contando tu peso corporal"
+
+#### TST-F3-031 · feliz
+Dado una persona a la que se le pide el remo con apoyo en el pecho con mancuernas
+Cuando abre las marcas de fuerza
+Entonces el campo de ese ejercicio dice "Carga por mancuerna" y aclara que es el peso de una sola
+Y al cargar 20 kg × 10 ve "1RM estimado 26,6 kg por mancuerna" y queda guardado 26,66 kg
+Y los ejercicios con barra o máquina siguen diciendo "Carga", sin "por mancuerna"
+
+#### TST-F3-032 · negativo
+Dado la carga de marcas con las dominadas a la vista
+Cuando la persona escribe un lastre que no es un número, o carga las dominadas sin un peso corporal válido
+Entonces el sistema lo explica y no guarda nada
+
+#### TST-F3-033 · negativo
+Dado una marca de dominadas guardada de 96 kg (peso corporal + lastre)
+Cuando la app sugiere la primera carga de las dominadas o de las dominadas con lastre
+Entonces no sugiere una carga en kg que salga de esa marca
+Y con una marca de remo con mancuernas de 26,66 kg por mancuerna, la primera carga sugerida de ese remo es 14 kg por mancuerna (60 % hacia abajo al paso de 2 kg)
 
 CUANDO la persona guarda sus marcas, EL SISTEMA DEBE mostrar el 1RM estimado de cada ejercicio cargado en su propio renglón, con el número y su unidad destacados sobre el resto del texto.
 
@@ -293,8 +324,8 @@ Y los puntajes que cubre cada rango figuran una sola vez, en "Qué significa cad
 |---|---|---|
 | Datos | Sí | Cierre a mitad: REQ-F3-07. Historial: REQ-F3-06. |
 | Tiempo | Sí | 4 semanas y una sugerencia por semana: TST-F3-015 a 017. |
-| Reglas | Sí | Entradas inválidas: TST-F3-009, 011. Redondeo: ejemplos. |
-| Seguridad física | Sí | REQ-F3-03, 04. |
+| Reglas | Sí | Entradas inválidas: TST-F3-009, 011, 032. Redondeo: ejemplos. |
+| Seguridad física | Sí | REQ-F3-03, 04. La marca de dominadas (con el peso corporal) no se usa como carga: TST-F3-033. |
 | UI | Sí | Cronómetro y botón "paré" con objetivos de 44 px (PAR-65). |
 | Rendimiento | No | Pocas medidas por test. |
 

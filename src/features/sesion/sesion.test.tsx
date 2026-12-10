@@ -1,11 +1,12 @@
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082
+// TST-F5-083 · TST-F5-084 · TASK-F5-20
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BIBLIOTECA } from "../../catalogo/biblioteca";
+import { BIBLIOTECA, dosMancuernas } from "../../catalogo/biblioteca";
 import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import { ejercicioCarga } from "../../data/ajustes";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
@@ -2102,5 +2103,117 @@ describe("qué discos poner (REQ-F5-24, DES-F5-06)", () => {
     const ventana = abrir();
     expect(ventana).toHaveTextContent("Barra de 45 lb");
     expect(within(ventana).getByText("De cada lado: 45")).toBeInTheDocument();
+  });
+});
+
+describe("por mancuerna junto a la carga (REQ-F5-22, D133)", () => {
+  const de = (id: string) => BIBLIOTECA.find((e) => e.id === id) as Ejercicio;
+  /** Una serie de la sesión con la ficha dada: lo que muestra el campo de carga, sus pasos y lo que se guarda. */
+  const registrar = async (f: FichaSesion) => {
+    // Cada corrida en una base nueva: la serie de la anterior no precarga nada.
+    await cerrarBaseDePrueba(base);
+    base = await abrirBaseDePrueba();
+    db = base.db;
+    sesionId = `ses-${crypto.randomUUID()}`;
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion, [], { fichas: [f] })} servicios={await servicios()} />);
+    const carga = screen.getByLabelText("Carga (kg)") as HTMLInputElement;
+    const rotulo = screen.queryByText("por mancuerna");
+    const descripcion = (carga.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" ");
+    const precargado = carga.value;
+    fireEvent.click(screen.getByRole("button", { name: "Más carga" }));
+    const mas = carga.value;
+    fireEvent.click(screen.getByRole("button", { name: "Menos carga" }));
+    fireEvent.click(screen.getByRole("button", { name: "Menos carga" }));
+    const menos = carga.value;
+    fireEvent.click(screen.getByRole("button", { name: "Más carga" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect((await guardadas()).filter((x) => x.sesionId === sesionId)).toHaveLength(1));
+    const guardada = (await guardadas()).find((x) => x.sesionId === sesionId);
+    const resultado = {
+      visible: rotulo !== null && rotulo.closest(".serie-principal")?.contains(carga) === true,
+      descripcion,
+      valores: { precargado, mas, menos },
+      guardada: guardada && {
+        carga: guardada.carga,
+        cargaIngresada: guardada.cargaIngresada,
+        unidad: guardada.unidad,
+        reps: guardada.reps,
+        rir: guardada.rir,
+      },
+    };
+    cleanup();
+    return resultado;
+  };
+
+  it("TST-F5-083 press con mancuernas (EJ-026): se lee 'por mancuerna' junto a la carga, ligado al campo, y nada más cambia", async () => {
+    const press = de("EJ-026");
+    expect(dosMancuernas(press)).toBe(true);
+    const con = await registrar({ ...ficha(press), porMancuerna: true });
+    const sin = await registrar({ ...ficha(press), porMancuerna: false });
+    expect(con.visible).toBe(true);
+    expect(con.descripcion).toMatch(/por mancuerna/);
+    expect(sin.visible).toBe(false);
+    expect(sin.descripcion).not.toMatch(/por mancuerna/);
+    // Solo un rótulo: el valor precargado, el paso de + y − y la serie guardada son los mismos.
+    expect(con.valores.precargado).not.toBe("");
+    expect(con.valores).toEqual(sin.valores);
+    expect(con.guardada).toBeDefined();
+    expect(con.guardada).toEqual(sin.guardada);
+  });
+
+  it("TST-F5-083 la carga sigue encontrándose por su nombre y 'por mancuerna' queda como descripción del campo", () => {
+    render(
+      <SerieForm
+        etiqueta="Serie 1 de 3"
+        modo="kg"
+        unidad="kg"
+        paso={200}
+        inicial={{ carga: "20", reps: "8", rir: "2" }}
+        referencia={null}
+        estricto={false}
+        soloLectura={false}
+        porMancuerna
+        alConfirmar={vi.fn(async () => {})}
+      />,
+    );
+    const carga = screen.getByLabelText("Carga (kg)");
+    expect(carga).toHaveAccessibleDescription(/por mancuerna/);
+    expect(screen.getByText("por mancuerna")).toBeVisible();
+    // Va debajo del número, fuera de su fila: la fila no se ensancha y entra igual a 360 px.
+    const fila = carga.parentElement as HTMLElement;
+    expect([...fila.children].map((e) => e.getAttribute("aria-label") ?? e.tagName)).toEqual([
+      "Menos carga",
+      "INPUT",
+      "SPAN",
+      "Más carga",
+    ]);
+    expect(fila.querySelector(".serie-principal-unidad")).toHaveTextContent(/^kg$/);
+    expect(screen.getByText("por mancuerna")).toHaveClass("serie-principal-detalle");
+    expect(css).toMatch(/\.serie-principal-detalle\s*\{/);
+    // Con un error, la descripción suma el error sin perder el rótulo.
+    fireEvent.change(carga, { target: { value: "501" } });
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(carga).toHaveAccessibleDescription(/por mancuerna.*de 0 a 500 kg/);
+  });
+
+  it("TST-F5-084 barra (EJ-001), una sola mancuerna (EJ-003) y dominadas (EJ-044) no lo muestran", async () => {
+    for (const id of ["EJ-001", "EJ-003", "EJ-044"]) {
+      const e = de(id);
+      expect(dosMancuernas(e), id).toBe(false);
+      const sesion = await abrirSesion();
+      const { container } = render(
+        <Sesion
+          datos={datos(sesion, [], { fichas: [{ ...ficha(e), porMancuerna: dosMancuernas(e) }] })}
+          servicios={await servicios()}
+        />,
+      );
+      expect(screen.queryByText(/por mancuerna/), id).toBeNull();
+      expect(container).not.toHaveTextContent(/por mancuerna/);
+      cleanup();
+    }
   });
 });

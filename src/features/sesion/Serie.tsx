@@ -1,4 +1,5 @@
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06 · TASK-D4-52
+// REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20
 // REQ-F1-08 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
 // Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px o más, teclado decimal ("82,5" y "82.5"), validación
 // con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
@@ -110,8 +111,11 @@ type PropsCampo = {
   alSumar: () => void;
   /** Una explicación corta, plegada bajo el campo. */
   ayuda?: { titulo: string; texto: string };
-  /** El valor principal de la serie (REQ-F5-22): se dibuja en grande, con su unidad al lado. Solo cambia la presentación. */
-  principal?: { unidad: string };
+  /**
+   * El valor principal de la serie (REQ-F5-22): se dibuja en grande, con su unidad al lado. Solo cambia la presentación.
+   * `detalle` va justo debajo del número y su unidad, y es la descripción accesible del campo ("por mancuerna", D133).
+   */
+  principal?: { unidad: string; detalle?: string };
   /** Campo de media columna (REQ-F5-22): menos relleno a los costados, para que entren 3 cifras a 360 px. */
   angosto?: boolean;
   /** Parte de la etiqueta que solo oye el lector de pantalla (TST-F5-068): la etiqueta visible queda corta. */
@@ -166,6 +170,11 @@ function Campo(p: PropsCampo) {
   // DES-D4-35: el "−" y el "+" de los campos chicos usan `botonPaso` (mismo tamaño que en la ficha); el de la carga, el suyo.
   const estiloBoton = p.principal !== undefined ? botonPrincipal : botonPaso;
   const idError = `${p.id}-error`;
+  const idDetalle = `${p.id}-detalle`;
+  const detalle = p.principal?.detalle;
+  const describe = [detalle !== undefined ? idDetalle : null, p.error !== undefined ? idError : null]
+    .filter((x) => x !== null)
+    .join(" ");
   return (
     <div style={{ margin: "8px 0" }} className={p.principal !== undefined ? "serie-principal" : undefined}>
       <label
@@ -210,7 +219,7 @@ function Campo(p: PropsCampo) {
           value={p.valor}
           readOnly={p.soloLectura}
           aria-invalid={p.error !== undefined}
-          aria-describedby={p.error !== undefined ? idError : undefined}
+          aria-describedby={describe === "" ? undefined : describe}
           onChange={(e) => p.alCambiar(e.target.value)}
         />
         {/* La unidad repite lo que ya dice la etiqueta del campo: es decorativa para el lector de pantalla. */}
@@ -229,6 +238,12 @@ function Campo(p: PropsCampo) {
           +
         </button>
       </div>
+      {/* Debajo del número y su unidad, fuera de la fila: así la fila no crece y no se parte a 360 px (D133). */}
+      {detalle !== undefined && (
+        <p id={idDetalle} className="serie-principal-detalle">
+          {detalle}
+        </p>
+      )}
       {p.ayuda !== undefined && (
         <details>
           <summary className="desplegable">{p.ayuda.titulo}</summary>
@@ -262,6 +277,8 @@ type Props = {
    * unidad no es la del campo, valen los valores por defecto de la unidad del campo.
    */
   discos?: BarraDiscos;
+  /** Un ejercicio con dos mancuernas (D133): "por mancuerna" junto a la unidad de la carga. Solo un rótulo. */
+  porMancuerna?: boolean;
 };
 
 /** Suma `delta` centésimas (de la unidad) a lo escrito, sin salirse de 0 ni del máximo, y cae en la grilla de la unidad. */
@@ -390,7 +407,7 @@ export function SerieForm(p: Props) {
           nombre="carga"
           valor={v.carga}
           error={errores.carga}
-          principal={{ unidad: p.unidad }}
+          principal={p.porMancuerna === true ? { unidad: p.unidad, detalle: "por mancuerna" } : { unidad: p.unidad }}
           sinEtiquetaVisible
           decimal
           soloLectura={p.soloLectura || pendiente}
