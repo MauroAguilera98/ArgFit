@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · TASK-D4-53 · DES-D4-36 · TASK-D4-54 · REQ-F1-13 · TST-F1-085 · DES-D4-37 · TASK-D4-60 · TASK-D4-60
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · TASK-D4-53 · DES-D4-36 · TASK-D4-54 · REQ-F1-13 · TST-F1-085 · DES-D4-37 · TASK-D4-60
 // @vitest-environment jsdom
 // Mis datos con tarjetas (DES-D4-17): confirmación "Datos exportados" con el nombre real del archivo, importación fallida
 // con "Elegir otro archivo" y "Cancelar", vista previa del archivo válido antes de confirmar (DES-D4-20), y que exportar,
@@ -64,6 +64,8 @@ describe("datos exportados (REQ-F9-01, DES-D4-17)", () => {
     const tarjeta = await screen.findByRole("status");
     expect(within(tarjeta).getByRole("heading", { name: "Datos exportados" })).toBeInTheDocument();
     expect(tarjeta).toHaveTextContent(NOMBRE);
+    expect(within(tarjeta).getByText(NOMBRE).tagName).toBe("STRONG");
+    expect(within(tarjeta).getByText(NOMBRE)).toHaveClass("mis-datos-archivo"); // parte el nombre largo en 360 px
     expect(tarjeta.querySelector("svg")).not.toBeNull(); // el tilde
     expect(tarjeta).toHaveFocus(); // el foco pasa a la confirmación, no queda en el body
     expect(tarjeta).toHaveAttribute("tabindex", "-1");
@@ -532,7 +534,7 @@ describe("lecturas superpuestas e importación en curso (REQ-F9-02, DES-D4-20)",
     const entrada = entradaArchivo();
     const boton = screen.getByText("Elegir archivo");
     expect(boton).toBeVisible();
-    expect(entrada).toHaveAccessibleName(/Importar un archivo de ArgFit/);
+    expect(entrada).toHaveAccessibleName("Importar un archivo de ArgFit");
     expect(entrada).toHaveClass("solo-lector");
     expect(entrada).not.toHaveAttribute("hidden");
     expect(entrada).not.toHaveAttribute("tabindex", "-1");

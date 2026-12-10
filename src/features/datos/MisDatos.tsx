@@ -284,7 +284,7 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
                 {exportado.planilla
                   ? "Tus series quedaron guardadas en el archivo "
                   : "Tus datos quedaron guardados en el archivo "}
-                <strong className="mis-datos-selector">{exportado.nombre}</strong>
+                <strong className="mis-datos-archivo">{exportado.nombre}</strong>
               </p>
               <p className="mis-datos-acciones">
                 <button
@@ -410,7 +410,7 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
                 ref={entrada}
                 type="file"
                 className="solo-lector"
-                aria-labelledby="importar-archivo-etiqueta importar-archivo-boton"
+                aria-labelledby="importar-archivo-etiqueta"
                 accept=".json,application/json"
                 disabled={importando}
                 onChange={(e) => {
@@ -418,7 +418,7 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
                   e.target.value = "";
                 }}
               />
-              <span id="importar-archivo-boton" className="mis-datos-selector-boton">
+              <span className="mis-datos-selector-boton" aria-hidden="true">
                 Elegir archivo
               </span>
             </label>
@@ -458,7 +458,7 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
                   Archivo ArgFit válido
                 </h3>
                 <p>
-                  <strong className="mis-datos-selector">{pendiente.nombre}</strong>
+                  <strong className="mis-datos-archivo">{pendiente.nombre}</strong>
                 </p>
                 <dl className="mis-datos-cantidades">
                   {CANTIDADES.map((c) => (
