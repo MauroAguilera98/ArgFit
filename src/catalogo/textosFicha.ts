@@ -644,7 +644,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     pasos: [
       "Ajustá el asiento para que la rodilla quede apenas flexionada abajo",
       "Pedaleá a un ritmo en el que puedas hablar",
-      "Mantené la espalda larga",
+      "Mantené la espalda estirada, sin encorvarte",
     ],
     errores: ["Pedalear con el asiento muy bajo", "Apoyarse en el manubrio"],
     cuandoParar:
@@ -894,7 +894,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     pasos: [
       "Sentate con una pierna adelante y otra al costado, ambas a 90°",
       "Mantené el torso erguido",
-      "Con la espalda larga, inclinate desde la cadera sobre la espinilla de adelante",
+      "Con la espalda estirada, sin encorvarte, inclinate desde la cadera sobre la espinilla de adelante",
     ],
     errores: ["Forzar la postura hasta sentir dolor", "Redondear la espalda"],
     cuandoParar:
@@ -1083,7 +1083,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-107": {
     pasos: [
       "Sentate con las plantas de los pies juntas y las rodillas abiertas",
-      "Mantené la espalda larga",
+      "Mantené la espalda estirada, sin encorvarte",
       "Empujá suavemente las rodillas hacia el piso",
     ],
     errores: ["Redondear la espalda", "Rebotar las rodillas"],
@@ -1109,7 +1109,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-110": {
     pasos: [
       "Sentate en una silla y cruzá un tobillo sobre la rodilla contraria",
-      "Inclinate hacia adelante con la espalda larga",
+      "Inclinate hacia adelante con la espalda estirada, sin encorvarte",
       "Mantené respirando",
     ],
     errores: ["Redondear la espalda", "Forzar el estiramiento"],
@@ -1139,7 +1139,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-113": {
     pasos: [
       "Sentate en el borde de una silla con una pierna estirada",
-      "Inclinate hacia adelante con la espalda larga",
+      "Inclinate hacia adelante con la espalda estirada, sin encorvarte",
       "Mantené respirando",
     ],
     errores: ["Redondear la espalda", "Bloquear la rodilla de forma brusca"],
@@ -1149,7 +1149,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-114": {
     pasos: [
       "Apoyá el talón en un escalón bajo con la rodilla casi estirada",
-      "Inclinate hacia adelante con la espalda larga",
+      "Inclinate hacia adelante con la espalda estirada, sin encorvarte",
       "Mantené respirando",
     ],
     errores: ["Redondear la espalda", "Forzar el estiramiento"],
@@ -1294,7 +1294,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-129": {
     pasos: [
-      "Sentate con las piernas abiertas en V y la espalda larga",
+      "Sentate con las piernas abiertas en V y la espalda estirada, sin encorvarte",
       "Inclinate hacia adelante con las manos al frente",
       "Volvé al centro",
     ],
@@ -1303,7 +1303,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Sentir una tensión suave en aductores es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   "EJ-130": {
-    pasos: ["Parate con las piernas abiertas en V", "Inclinate hacia adelante con la espalda larga", "Volvé al centro"],
+    pasos: [
+      "Parate con las piernas abiertas en V",
+      "Inclinate hacia adelante con la espalda estirada, sin encorvarte",
+      "Volvé al centro",
+    ],
     errores: ["Redondear la espalda", "Doblar las rodillas de más"],
     cuandoParar:
       "Sentir una tensión suave en aductores es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
@@ -1351,7 +1355,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-135": {
     pasos: [
       "Apoyá las manos en la pared a la altura de la cadera",
-      "Llevá la cadera hacia atrás con la espalda larga",
+      "Llevá la cadera hacia atrás con la espalda estirada, sin encorvarte",
       "Volvé a la posición inicial",
     ],
     errores: ["Redondear la espalda", "Doblar demasiado las rodillas"],
@@ -1460,7 +1464,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-146": {
     pasos: [
-      "Sentate con la espalda larga y los hombros bajos",
+      "Sentate con la espalda estirada, sin encorvarte, y los hombros bajos",
       "Inclinate despacio hacia un lado y rotá suave",
       "Volvé al centro y alterná",
     ],
@@ -1470,7 +1474,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-147": {
     pasos: [
-      "Sentate con la espalda larga",
+      "Sentate con la espalda estirada, sin encorvarte",
       "Llevá despacio la oreja hacia el hombro y bajá el hombro contrario",
       "Mantené respirando",
     ],
