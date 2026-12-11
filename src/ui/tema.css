@@ -287,10 +287,6 @@ button:disabled {
   cursor: not-allowed;
 }
 
-button:hover:not(:disabled) {
-  border-color: var(--acento);
-}
-
 button:active:not(:disabled) {
   transform: translateY(1px);
 }
@@ -309,8 +305,18 @@ button.primario {
   letter-spacing: 0.01em;
 }
 
-button.primario:hover:not(:disabled) {
-  filter: brightness(1.08);
+/* El hover de los botones, solo con mouse (Mauro, 2026-12-11: en iPhone un puntaje a veces pedía dos toques). En el teléfono
+   el primer toque hace de "pasar por encima": Safari de iPhone retiene el clic si en ese momento ve que algo cambia en la
+   pantalla, y además el hover quedaba pegado y le tapaba el borde amarillo al puntaje elegido. Sin mouse, tocar no cambia
+   ningún estilo de hover. */
+@media (hover: hover) {
+  button:hover:not(:disabled) {
+    border-color: var(--acento);
+  }
+
+  button.primario:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
 }
 
 button.peligro {
@@ -882,6 +888,9 @@ main li[style*="border"] {
   animation: fig-b 2.4s ease-in-out infinite;
 }
 
+/* La figura que se va baja a 0,001 y no a 0: a la vista es lo mismo (no llega a cambiar un tono de color), pero Safari de
+   iPhone toma una capa en 0 que vuelve a verse como contenido nuevo que aparece con el toque y se guarda el clic: el
+   puntaje pedía un segundo toque si se tocaba justo durante el fundido (Mauro, 2026-12-11). */
 @keyframes fig-a {
   0%,
   40% {
@@ -889,7 +898,7 @@ main li[style*="border"] {
   }
   50%,
   90% {
-    opacity: 0;
+    opacity: 0.001;
   }
   100% {
     opacity: 1;
@@ -899,14 +908,14 @@ main li[style*="border"] {
 @keyframes fig-b {
   0%,
   40% {
-    opacity: 0;
+    opacity: 0.001;
   }
   50%,
   90% {
     opacity: 1;
   }
   100% {
-    opacity: 0;
+    opacity: 0.001;
   }
 }
 

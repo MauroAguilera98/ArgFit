@@ -240,6 +240,22 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
     expect(puntaje).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("TST-F3-025 en iPhone un toque marca el puntaje: tocar no cambia estilos de hover y la guía animada nunca llega a opacidad 0", () => {
+    // Bug del grupo de prueba (2026-12-11): en iPhone, a veces había que tocar dos veces. Safari retiene el clic si al tocar
+    // (el toque hace de hover) ve contenido que aparece: el hover de los botones y las capas de la guía que vuelven de 0.
+    const sinMedia = css.replace(/@media[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, "");
+    expect(sinMedia).not.toMatch(/^button[^{,]*:hover/m);
+    const soloMouse = css.match(/@media \(hover: hover\) \{((?:[^{}]*\{[^}]*\})*)\s*\}/)?.[1] ?? "";
+    expect(soloMouse).toMatch(/button:hover:not\(:disabled\) \{/);
+    for (const nombre of ["fig-a", "fig-b"]) {
+      const cuadros = css.match(new RegExp(`@keyframes ${nombre} \\{((?:[^{}]*\\{[^}]*\\})*)\\s*\\}`))?.[1] ?? "";
+      const opacidades = [...cuadros.matchAll(/opacity: ([\d.]+)/g)].map((m) => Number(m[1]));
+      expect(opacidades.length).toBeGreaterThan(0);
+      expect(Math.min(...opacidades)).toBeGreaterThan(0);
+      expect(Math.min(...opacidades)).toBeLessThan(0.01);
+    }
+  });
+
   it("TST-F3-026 sin elegir puntaje, Seguir avisa, no guarda y la barra no avanza", () => {
     const alMedir = vi.fn();
     render(<TestMovilidad test={conLados(6)} alMedir={alMedir} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
