@@ -1,4 +1,4 @@
-// REQ-F7-01 · REQ-F7-02 · REQ-F7-03 · REQ-F7-04 · REQ-F7-05 · TST-F7-001 · TST-F7-002 · TST-F7-003 · TST-F7-004 · TST-F7-005 · TST-F7-006 · TST-F7-007 · TST-F7-008 · TST-F7-009 · TST-F7-010 · TST-F7-011 · TST-F7-012 · TST-F7-032 · TST-F7-013 · TST-F7-014 · TASK-D3-01 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04
+// REQ-F7-01 · REQ-F7-02 · REQ-F7-03 · REQ-F7-04 · REQ-F7-05 · TST-F7-001 · TST-F7-002 · TST-F7-003 · TST-F7-004 · TST-F7-005 · TST-F7-006 · TST-F7-007 · TST-F7-008 · TST-F7-009 · TST-F7-010 · TST-F7-011 · TST-F7-012 · TST-F7-032 · TST-F7-013 · TST-F7-014 · TASK-D3-01 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-75 · DES-D4-51 · TST-F5-091
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { inicioDeDia } from "./semana";
@@ -108,6 +108,20 @@ describe("XP por registro (PAR-01 a PAR-05)", () => {
     expect(xpDeRegistro({ tipo: "movilidad", planificados: 6, hechos: 0 })).toBe(0);
     const m = movilidad("mov", local(2026, 12, 1, 18));
     expect(xpTotal(hechos({ sesiones: [m] }), AHORA).xp).toBe(50);
+  });
+
+  it("TST-F5-091 la movilidad cuenta las marcas por posición (`i:id`) y también el id pelado de datos viejos", () => {
+    const conMarcas = (marcas: string[]) =>
+      sesion("mp", local(2026, 12, 1, 18), {
+        tipo: "movilidad",
+        fotoPlan: ["A", "B", "C", "D"].map((ejercicioId) => ({ ejercicioId, series: 1, repsMin: 1, repsMax: 1 })),
+        marcasHecho: marcas,
+      });
+    const xp = (marcas: string[]) => xpTotal(hechos({ sesiones: [conMarcas(marcas)] }), AHORA).xp;
+    expect(xp(["0:A", "1:B", "2:C", "3:D"])).toBe(50);
+    expect(xp(["0:A", "1:B"])).toBe(25);
+    expect(xp(["A", "B", "C", "D"])).toBe(50);
+    expect(xp(["A", "B"])).toBe(25);
   });
 
   it("TST-F7-005 el calentamiento no suma XP aparte: la sesión de fuerza da 100 en total", () => {

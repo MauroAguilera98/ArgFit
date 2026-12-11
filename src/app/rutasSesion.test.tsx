@@ -1,4 +1,4 @@
-// REQ-F4-36 · REQ-F4-05 · TST-F4-010 · TST-F4-011 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30
+// REQ-F4-36 · REQ-F4-05 · TST-F4-010 · TST-F4-011 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-D4-75 · DES-D4-51
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · REQ-F7-06 · TASK-F7-05
 // REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · REQ-F4-04 · REQ-F5-25 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29 · REQ-F3-04 · TST-F3-033 · TASK-F3-07
 // @vitest-environment jsdom
@@ -363,7 +363,7 @@ describe("servicios reales de la sesión (REQ-F5-09)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await db.series.count()).toBe(1));
     fireEvent.click(await screen.findByRole("button", { name: "Terminar sesión" }));
-    expect(await screen.findByText(/Sesión completa: 1 de 1/)).toBeInTheDocument();
+    expect(await screen.findByText("Sesión completa")).toBeInTheDocument();
     expect((await db.sesiones.get("ses-real"))?.estado).toBe("completa");
     expect(await screen.findByText(/Press banca con barra/)).toBeInTheDocument();
   });
@@ -379,7 +379,7 @@ describe("servicios reales de la sesión (REQ-F5-09)", () => {
       return Promise.reject(new Error("ARGFIT-PRUEBA")) as never;
     });
     fireEvent.click(await screen.findByRole("button", { name: "Terminar sesión" }));
-    expect(await screen.findByText(/Sesión completa: 1 de 1/)).toBeInTheDocument();
+    expect(await screen.findByText("Sesión completa")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     expect((await db.sesiones.get("ses-real"))?.estado).toBe("completa");
     expect(duenoAlFallar.length).toBeGreaterThan(0);
