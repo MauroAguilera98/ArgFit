@@ -1,7 +1,7 @@
 // DES-D4-07 · DES-F10-01
 // Pantallas vacías con la barra sin discos (idea original que eligió Mauro): la misma barra de la semana, sin
-// ningún disco cargado y con el lugar del primero marcado, y una línea que dice qué la carga. El dibujo es
-// decorativo: el texto lo dice todo.
+// ningún disco cargado y con el lugar del primer par marcado, uno a cada lado, y una línea que dice qué la carga. El
+// dibujo es decorativo: el texto lo dice todo.
 
 const ANCHO = 320;
 const ALTO = 56;
@@ -10,7 +10,7 @@ const TOPE_IZQ = 92;
 const TOPE_DER = ANCHO - TOPE_IZQ;
 
 /** Lo que dice la barra vacía cuando todavía no hay ninguna sesión. */
-export const TEXTO_BARRA_VACIA = "Tu primera sesión carga el primer disco.";
+export const TEXTO_BARRA_VACIA = "Tu primera sesión carga el primer par de discos.";
 
 export function BarraVacia({ texto = TEXTO_BARRA_VACIA }: { texto?: string }) {
   return (
@@ -22,6 +22,14 @@ export function BarraVacia({ texto = TEXTO_BARRA_VACIA }: { texto?: string }) {
         <rect
           className="barra-semana-disco barra-vacia-hueco"
           x={TOPE_IZQ - 20}
+          y={4}
+          width={16}
+          height={ALTO - 8}
+          rx={4}
+        />
+        <rect
+          className="barra-semana-disco barra-vacia-hueco"
+          x={TOPE_DER + 4}
           y={4}
           width={16}
           height={ALTO - 8}

@@ -1,4 +1,4 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-68 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47 · TASK-D4-74 · TASK-D4-75 · DES-D4-51 · TST-F5-089 · TST-F5-090
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F4-148 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-68 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47 · TASK-D4-74 · TASK-D4-75 · DES-D4-51 · TST-F5-089 · TST-F5-090
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -1283,20 +1283,34 @@ describe("disco nuevo y XP que se carga en el resumen de cierre (DES-D4-21, idea
     proximas: [],
   });
 
-  it("TST-F4-046 una sesión que carga el disco 3 de 4 lo muestra entrando en la barra, y el Plan ya lo da por visto", () => {
+  it("TST-F4-046 una sesión que carga el par 3 de 4 lo muestra entrando en la barra, y el Plan ya lo da por visto", () => {
     localStorage.clear();
     const { container } = render(
       <Resumen datos={{ ...base(), semana: { semana: "2026-12-07", hechas: 3, planificadas: 4 } }} />,
     );
     const semana = screen.getByRole("region", { name: "Tu semana" });
-    expect(semana).toHaveTextContent("Cargaste el disco 3 de 4.");
-    expect(container.querySelectorAll(".barra-semana-disco")).toHaveLength(4);
-    expect(container.querySelectorAll(".barra-semana-disco.cargado")).toHaveLength(3);
-    // Solo entra el disco nuevo; los dos de antes ya se vieron.
-    expect(container.querySelectorAll(".barra-semana-disco.entra")).toHaveLength(1);
+    expect(semana).toHaveTextContent("Cargaste el par 3 de 4.");
+    expect(container.querySelectorAll(".barra-semana-disco")).toHaveLength(8);
+    expect(container.querySelectorAll(".barra-semana-disco.cargado")).toHaveLength(6);
+    // Solo entra el par nuevo, un disco de cada lado; los dos pares de antes ya se vieron.
+    expect(container.querySelectorAll(".barra-semana-disco.entra")).toHaveLength(2);
     expect(localStorage.getItem("argfit.barraVista")).toBe("2026-12-07|3");
     // Sin culpa: no dice cuánto falta.
     expect(semana.textContent).not.toMatch(/falt/i);
+    localStorage.clear();
+  });
+
+  it("TST-F4-148 la sesión que completa la semana la festeja en el resumen, con el sello Semana completa", () => {
+    localStorage.clear();
+    const { container } = render(
+      <Resumen datos={{ ...base(), semana: { semana: "2026-12-07", hechas: 4, planificadas: 4 } }} />,
+    );
+    const semana = screen.getByRole("region", { name: "Tu semana" });
+    expect(semana).toHaveTextContent("Cargaste el par 4 de 4: barra cargada.");
+    expect(container.querySelector(".barra-semana-svg")).toHaveAttribute("data-festejo", "true");
+    expect(container.querySelector(".barra-semana-sello")).toHaveTextContent("Semana completa");
+    // Ya lo vio: al volver al Plan no festeja de nuevo.
+    expect(localStorage.getItem("argfit.barraVista")).toBe("2026-12-07|4");
     localStorage.clear();
   });
 
