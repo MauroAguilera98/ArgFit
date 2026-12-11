@@ -6395,6 +6395,43 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
   height: 4px;
 }
 
+/* DES-F3-03 (idea original que eligió Mauro): al llegar recién guardado, el puntaje del test nuevo cuenta desde 0, la barra
+   se llena con él y, al terminar la cuenta, la insignia de rango cae como un sello. Solo transform y opacity. */
+.resultado-sello {
+  display: inline-flex;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .resultado-barra[data-estreno] > span {
+    transform-origin: 0 50%;
+    animation: resultado-llena 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .resultado-principal[data-estreno] .resultado-sello {
+    animation: resultado-sella 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 700ms both;
+  }
+}
+
+@keyframes resultado-llena {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes resultado-sella {
+  from {
+    opacity: 0;
+    transform: scale(1.8) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
 .barra-rango-e > span {
   background: var(--rango-e-barra);
 }

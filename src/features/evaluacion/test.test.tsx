@@ -1,5 +1,5 @@
 // REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-F3-06 · TST-F3-034 · TST-F3-035 · TST-F3-036 · TASK-D4-57 · TST-F3-037 · TST-F3-038 · TST-F3-039 · TASK-D4-58 · TASK-D4-61 · REQ-F3-04 · TST-F3-041 · TASK-D4-64
-// TST-F3-042 · TASK-F3-09 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 · TST-F3-051 · TST-F3-052 · TASK-D3-15 · DES-D4-53
+// TST-F3-042 · TASK-F3-09 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 · TST-F3-051 · TST-F3-052 · TASK-D3-15 · DES-D4-53 · DES-F3-03
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -30,7 +30,7 @@ import {
   agruparCuandoParar,
   MarcasFuerza,
 } from "./MarcasFuerza";
-import { Resultado } from "./Resultado";
+import { estrenoDe, Resultado } from "./Resultado";
 import { MENSAJE_ELEGIR, NOTA_DEL_TEST, TestMovilidad } from "./TestMovilidad";
 import { TestPostura } from "./TestPostura";
 
@@ -763,6 +763,39 @@ describe("pantalla de resultado (REQ-F3-09, REQ-F3-06, REQ-F3-08)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));
     expect(alRechazar).toHaveBeenCalledOnce();
     expect(alAceptar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F3-042 al llegar recién guardado se estrena solo la tarjeta del test nuevo; abriendo el resultado de otro modo, ninguna", () => {
+    const viejo = test("m1", "movilidad", AHORA - 86_400_000, lados([2, 3, 1, 2, 3]));
+    const nuevo = test("p1", "postura", AHORA, { cabeza: 3, hombros: 3, lumbar: 3 });
+    expect(estrenoDe([viejo, nuevo], "Chequeo de postura guardado: 3 de 3 mediciones.")).toBe("postura");
+    expect(estrenoDe([viejo, nuevo], null)).toBeNull();
+    expect(estrenoDe([viejo, nuevo], "Chequeo de postura sin mediciones: no se guardó ninguna.")).toBeNull();
+    expect(estrenoDe([viejo, { ...nuevo, tipo: "fuerza" }], "Marcas guardadas.")).toBeNull();
+    const { container } = render(
+      <Resultado {...props([viejo, nuevo], { confirmacion: "Chequeo de postura guardado: 3 de 3 mediciones." })} />,
+    );
+    const pos = screen.getByRole("region", { name: "Postura" });
+    expect(pos.querySelector(".resultado-principal")).toHaveAttribute("data-estreno", "true");
+    expect(pos.querySelector(".resultado-barra")).toHaveAttribute("data-estreno", "true");
+    // El número que cuenta es solo dibujo: el lector lee el puntaje final.
+    expect(pos.querySelector(".resultado-numero")).toHaveAttribute("aria-hidden", "true");
+    expect(pos.querySelector(".resultado-principal .solo-lector")?.textContent).toMatch(/^\d+$/);
+    const mov = screen.getByRole("region", { name: "Movilidad" });
+    expect(mov.querySelector(".resultado-principal")).not.toHaveAttribute("data-estreno");
+    expect(container.querySelectorAll("[data-estreno]")).toHaveLength(2);
+  });
+
+  it("TST-F3-042 la barra se llena y la insignia cae como sello solo con transform y opacity, con movimiento permitido", () => {
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*\.resultado-barra\[data-estreno\] > span \{[^}]*animation: resultado-llena/,
+    );
+    expect(css).toMatch(/\.resultado-principal\[data-estreno\] \.resultado-sello \{[^}]*animation: resultado-sella/);
+    for (const nombre of ["resultado-llena", "resultado-sella"]) {
+      const pasos = new RegExp(`@keyframes ${nombre} \\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1] ?? "";
+      expect(pasos).toMatch(/transform/);
+      expect(pasos).not.toMatch(/width|height|top|left|margin/);
+    }
   });
 });
 
