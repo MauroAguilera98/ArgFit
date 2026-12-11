@@ -183,7 +183,12 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
   });
 
   it("TST-F10-026 el core tiene abdominales y oblicuos, y cada uno se pinta con sus series", () => {
-    expect(ZONAS.filter((z) => z.grupo === "Core").map((z) => z.zona)).toEqual(["Abdominales", "Oblicuos"]);
+    // Los oblicuos se ven de frente y, al costado de la cintura, de espaldas.
+    expect(ZONAS.filter((z) => z.grupo === "Core").map((z) => z.zona)).toEqual([
+      "Abdominales",
+      "Oblicuos",
+      "Oblicuos",
+    ]);
     const { container } = render(
       <MapaCuerpo
         grupos={[{ grupo: "Core", series: 3 }]}
@@ -211,6 +216,18 @@ describe("la silueta (DES-F10-05, pedido de Mauro)", () => {
       expect(s.getAttribute("d")?.match(/M/g)).toHaveLength(1);
     }
     expect(container.querySelector("circle")).toBeNull();
+  });
+
+  it("TST-F10-026 la silueta y los músculos calcados de las referencias dan trazos válidos en las dos figuras", () => {
+    const { container } = render(<MapaCuerpo grupos={BANCA} />);
+    const trazos = [...container.querySelectorAll("path")].map((p) => p.getAttribute("d") ?? "");
+    expect(trazos.length).toBe(ZONAS.length + 3);
+    for (const d of trazos) {
+      expect(d).toMatch(/^M/);
+      expect(d).not.toMatch(/NaN|Infinity|undefined/);
+    }
+    // Pantorrillas se ven de frente y de espaldas, como los hombros.
+    expect(zonas(container, "Pantorrillas")).toHaveLength(2);
   });
 
   it("TST-F10-026 los músculos sin series quedan sin color y las líneas de detalle nunca se pintan", () => {
