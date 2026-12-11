@@ -1,12 +1,12 @@
 ---
-version: 0.2.1
+version: 0.3.0
 ---
 
 # F12 · Suscripción, cuentas y roles (diseño)
 
 Estado: **aprobado por Mauro el 2026-12-08 (0.2.1, D125), con los proveedores todavía como `[SUPUESTO]`.** Deriva de `specs/requisitos/F12-suscripcion-cuentas.md` 0.4.1 y de P2, P3 y P4. Es posterior al MVP (lote 8, `specs/tareas/00-lotes.md`). Todo lo que nombra un servicio de terceros va como `[SUPUESTO]`: la elección concreta del proveedor la confirma Mauro antes de implementar (CLAUDE.md: sumar un tercero lo decide Mauro).
 
-Changelog: 0.2.1 (2026-12-08) OK de Mauro. 0.2.0 (2026-12-08) D125: `acceso` da `libre`, `plus` o `gratis` (ya no `bloqueada`), DES-F12-03 pasa de pantalla de bloqueo a baja al plan gratis, y DES-F12-07 nuevo (candados de Plus). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.3.0 (2026-12-11) DES-F12-08 nuevo: el servidor decide plan, rol y pago, y limita los enlaces de inicio de sesión (REQ-F12-17 y 18, revisión de seguridad). 0.2.1 (2026-12-08) OK de Mauro. 0.2.0 (2026-12-08) D125: `acceso` da `libre`, `plus` o `gratis` (ya no `bloqueada`), DES-F12-03 pasa de pantalla de bloqueo a baja al plan gratis, y DES-F12-07 nuevo (candados de Plus). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F12-01 · Qué sale del dispositivo
 
@@ -72,6 +72,16 @@ Cubre: REQ-F12-13, REQ-F12-14, REQ-F12-15, REQ-F12-16
 - Seguridad (REQ-F12-15): un test recorre el código y falla si algo de `domain/` fuera de `acceso.ts` y `plus.ts` importa `acceso` o `puedeUsar`; así la progresión, el dolor, las zonas, las pausas y los avisos no pueden depender del plan.
 - Conservar (REQ-F12-16): bajar a `gratis` no borra ni oculta nada; `puedeUsar` solo frena guardar una rutina nueva con PAR-81 o más guardadas. Los registros de Evolución se siguen escribiendo igual.
 - `[SUPUESTO: el candado vive en la app, que es de código abierto y corre en el dispositivo; alguien con conocimientos puede saltarlo. Se acepta para las funciones locales; lo que pase por el servidor (copia en la nube, relojes) se controla en el servidor.]`
+
+## DES-F12-08 · El servidor decide y limita
+
+Cubre: REQ-F12-17, REQ-F12-18
+
+- El servidor escribe `rol`, `plan`, `estado` y `finPeriodo` solo desde dos lugares: el receptor de avisos del proveedor de pago y la regla de roles de DES-F12-05. La API que usa la app es de solo lectura para esos campos; un pedido que los trae se rechaza y se registra.
+- Avisos de pago: se comprueba la firma del proveedor, se busca la compra en el proveedor por su identificador antes de aplicarla y se guarda el identificador del aviso para no aplicarlo dos veces. El precio nunca viaja desde la app: sale del catálogo de la tienda o del medio de pago.
+- Acceso por cuenta: cada pedido se resuelve con la cuenta de la sesión, nunca con un identificador que mande la app. `[SUPUESTO: con las reglas de acceso del proveedor de cuentas, según el proveedor que elija Mauro.]`
+- Enlaces por correo: a lo sumo 5 por hora por correo, de un solo uso y con vencimiento de 15 minutos `[SUPUESTO: valores a confirmar por Mauro]`; la respuesta es la misma exista o no la cuenta.
+- Los secretos del proveedor de pago y de cuentas viven solo en el servidor; en la app solo van identificadores públicos.
 
 ## Checklist
 
