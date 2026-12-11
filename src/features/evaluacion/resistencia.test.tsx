@@ -1,9 +1,9 @@
-// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64 · TASK-D4-74
-// REQ-F3-09 · TST-F3-043 · TST-F3-044 · TASK-F3-09 · TST-F3-048 · TASK-D3-15
+// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64 · TASK-D4-74 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10
+// REQ-F3-09 · TST-F3-043 · TST-F3-044 · TASK-F3-09 · TST-F3-051 · TASK-D3-15
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
 import { conTextos } from "../../catalogo/textosFicha";
 import {
@@ -23,10 +23,16 @@ import {
   AYUDA_POR_MANCUERNA,
   AYUDA_REPS,
   MarcasFuerza,
+  MENSAJE_CARGA,
+  MENSAJE_FALTA_CARGA,
+  MENSAJE_FALTAN_REPS,
   MENSAJE_LASTRE,
+  MENSAJE_SIN_MARCAS,
+  mensajePeso,
   porMancuerna,
   resultadoMarca,
   unRMTexto,
+  validarMarcas,
 } from "./MarcasFuerza";
 import {
   AVISO_FLEXIONES,
@@ -1049,6 +1055,18 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
   });
 });
 
+/**
+ * TASK-F3-10: el texto de error que va debajo de un campo de las marcas, atado por `aria-describedby`. Falla si el campo
+ * no está marcado (`aria-invalid`) o no tiene su texto.
+ */
+function errorDe(campo: HTMLElement): HTMLElement {
+  expect(campo).toHaveAttribute("aria-invalid", "true");
+  const id = (campo.getAttribute("aria-describedby") ?? "").split(" ").find((x) => x.startsWith("marcas-error-"));
+  const el = id === undefined ? null : document.getElementById(id);
+  if (el === null) throw new Error("El campo no tiene su texto de error atado");
+  return el;
+}
+
 describe("marcas de fuerza (REQ-F3-04)", () => {
   it("TST-F3-010 el 1RM de 80 kg × 8 es 101,33 kg y se muestra con un decimal", () => {
     expect(unRMEstimado(8000, 8)).toBe(10133);
@@ -1100,7 +1118,9 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     fireEvent.change(screen.getByLabelText(/^Carga de/), { target: { value: "176" } });
     fireEvent.change(screen.getByLabelText(/^Repeticiones de/), { target: { value: "8" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
-    const alerta = await screen.findByRole("alert");
+    // TASK-F3-10: el resumen va junto al botón y el mensaje del peso, debajo de su campo.
+    await screen.findByRole("alert");
+    const alerta = errorDe(screen.getByLabelText("Peso corporal"));
     expect(alerta).toHaveTextContent("lb");
     expect(alerta).not.toHaveTextContent("kg");
     expect(alGuardar).not.toHaveBeenCalled();
@@ -1242,7 +1262,8 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     fireEvent.change(screen.getByLabelText(/^Carga de/), { target: { value: "80" } });
     fireEvent.change(screen.getByLabelText(/^Repeticiones de/), { target: { value: "12" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_REPS_MARCA);
+    await screen.findByRole("alert");
+    expect(errorDe(screen.getByLabelText(/^Repeticiones de/))).toHaveTextContent(MENSAJE_REPS_MARCA);
     // La pantalla explica qué hacer con más de 10: sumar peso hasta quedar en el rango.
     expect(screen.getByText(AYUDA_REPS)).toBeInTheDocument();
     expect(alGuardar).not.toHaveBeenCalled();
@@ -1267,9 +1288,10 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     const peso = screen.getByLabelText("Peso corporal");
     const reps = screen.getByLabelText(/^Repeticiones de Sentadilla/);
     const lastre = screen.getByLabelText("Lastre de Dominadas");
-    const atado = (campo: HTMLElement, alerta: HTMLElement) => {
-      expect(campo).toHaveAttribute("aria-invalid", "true");
-      expect((campo.getAttribute("aria-describedby") ?? "").split(" ")).toContain(alerta.id);
+    // TASK-F3-10: cada error va en su texto debajo del campo, atado por aria-describedby; el resumen va junto al botón.
+    const atado = (campo: HTMLElement, texto: string) => {
+      expect(screen.getByRole("alert")).toHaveTextContent("Revisá el dato marcado en rojo.");
+      expect(errorDe(campo)).toHaveTextContent(texto);
       for (const otro of [peso, reps, lastre].filter((c) => c !== campo))
         expect(otro).not.toHaveAttribute("aria-invalid");
     };
@@ -1278,22 +1300,21 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     fireEvent.change(screen.getByLabelText(/^Carga de Sentadilla/), { target: { value: "80" } });
     fireEvent.change(reps, { target: { value: "12" } });
     guardar();
-    const alertaReps = await screen.findByRole("alert");
-    expect(alertaReps).toHaveTextContent(MENSAJE_REPS_MARCA);
-    atado(reps, alertaReps);
+    await screen.findByRole("alert");
+    atado(reps, MENSAJE_REPS_MARCA);
     fireEvent.change(reps, { target: { value: "8" } });
     fireEvent.change(lastre, { target: { value: "cinco" } });
     fireEvent.change(screen.getByLabelText("Repeticiones de Dominadas"), { target: { value: "10" } });
     guardar();
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_LASTRE));
-    atado(lastre, screen.getByRole("alert"));
+    await waitFor(() => expect(lastre).toHaveAttribute("aria-invalid", "true"));
+    atado(lastre, MENSAJE_LASTRE);
     // La ayuda del lastre sigue asociada al campo junto con el error.
     expect(lastre).toHaveAccessibleDescription(new RegExp(AYUDA_LASTRE.replace(/\./g, "\\.")));
     fireEvent.change(lastre, { target: { value: "5" } });
     fireEvent.change(peso, { target: { value: "10" } });
     guardar();
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("El peso corporal va de"));
-    atado(peso, screen.getByRole("alert"));
+    await waitFor(() => expect(peso).toHaveAttribute("aria-invalid", "true"));
+    atado(peso, "El peso corporal va de");
   });
 
   it("TST-F3-012 con zona lumbar no se pide sentadilla trasera ni peso muerto convencional y se ofrecen prensa e hip thrust", () => {
@@ -1438,7 +1459,7 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
     expect(remo).toHaveAccessibleDescription(AYUDA_POR_MANCUERNA);
     expect(AYUDA_POR_MANCUERNA).toBe("Anotá el peso de una sola mancuerna, no la suma de las dos.");
     expect(screen.getByText("Carga por mancuerna (kg)")).toBeInTheDocument();
-    // La sentadilla con barra sigue con "Carga", sin "por mancuerna": lleva la etiqueta de barra (TST-F3-048, D138), no la
+    // La sentadilla con barra sigue con "Carga", sin "por mancuerna": lleva la etiqueta de barra (TST-F3-051, D138), no la
     // de mancuerna ni la de lastre.
     const sentadilla = screen.getByLabelText("Carga de Sentadilla trasera con barra");
     expect(sentadilla).toHaveAccessibleDescription(AYUDA_BARRA_TOTAL);
@@ -1484,7 +1505,8 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
 
   it("TST-F3-032 un lastre que no es un número se explica y no se guarda", async () => {
     const { alGuardar, alTerminar } = dominadas("cinco");
-    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_LASTRE);
+    await screen.findByRole("alert");
+    expect(errorDe(screen.getByLabelText("Lastre de Dominadas"))).toHaveTextContent(MENSAJE_LASTRE);
     expect(alGuardar).not.toHaveBeenCalled();
     expect(alTerminar).not.toHaveBeenCalled();
   });
@@ -1504,7 +1526,241 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
     fireEvent.change(screen.getByLabelText("Lastre de Dominadas"), { target: { value: "5" } });
     fireEvent.change(screen.getByLabelText("Repeticiones de Dominadas"), { target: { value: "10" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("El peso corporal va de");
+    await screen.findByRole("alert");
+    expect(errorDe(screen.getByLabelText("Peso corporal"))).toHaveTextContent("El peso corporal va de");
     expect(alGuardar).not.toHaveBeenCalled();
+  });
+});
+
+describe("faltantes al guardar las marcas (REQ-F3-04, TASK-F3-10)", () => {
+  const PEDIBLES = [
+    { clave: "sentadilla", ejercicioId: "EJ-001" },
+    { clave: "press-banca", ejercicioId: "EJ-025" },
+    { clave: "dominada", ejercicioId: "EJ-044" },
+  ];
+  let scroll: Mock;
+  beforeEach(() => {
+    scroll = vi.fn();
+    // jsdom no tiene scrollIntoView: se espía para ver adónde lleva la pantalla.
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      writable: true,
+      value: scroll,
+    });
+  });
+  afterEach(() => {
+    delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    vi.unstubAllGlobals();
+  });
+
+  function abrir(alGuardar = vi.fn()) {
+    render(
+      <MarcasFuerza
+        pedibles={PEDIBLES}
+        unidades="kg"
+        alGuardar={alGuardar}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+      />,
+    );
+    const escribir = (etiqueta: string | RegExp, valor: string) =>
+      fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } });
+    const guardar = () => fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    const campos = () => ({
+      peso: screen.getByLabelText("Peso corporal"),
+      cargaSentadilla: screen.getByLabelText(/^Carga de Sentadilla/),
+      repsSentadilla: screen.getByLabelText(/^Repeticiones de Sentadilla/),
+      cargaPress: screen.getByLabelText(/^Carga de Press banca/),
+      repsPress: screen.getByLabelText(/^Repeticiones de Press banca/),
+      lastre: screen.getByLabelText("Lastre de Dominadas"),
+      repsDominadas: screen.getByLabelText("Repeticiones de Dominadas"),
+    });
+    return { alGuardar, escribir, guardar, campos };
+  }
+
+  /** Solo los campos dados están marcados en rojo; el resto, no. */
+  function soloMarcados(todos: Record<string, HTMLElement>, marcados: HTMLElement[]) {
+    for (const c of Object.values(todos)) {
+      if (marcados.includes(c)) expect(c).toHaveAttribute("aria-invalid", "true");
+      else expect(c).not.toHaveAttribute("aria-invalid");
+    }
+  }
+
+  it("TST-F3-048 carga sin repeticiones y repeticiones sin carga: los dos campos en rojo con su texto, la pantalla va al primero y no se guarda", async () => {
+    const { alGuardar, escribir, guardar, campos } = abrir();
+    escribir("Peso corporal", "75");
+    escribir(/^Carga de Sentadilla/, "80");
+    escribir(/^Repeticiones de Press banca/, "8");
+    guardar();
+    const c = campos();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Revisá los 2 datos marcados en rojo.");
+    soloMarcados(c, [c.repsSentadilla, c.cargaPress]);
+    const textoReps = errorDe(c.repsSentadilla);
+    const textoCarga = errorDe(c.cargaPress);
+    expect(textoReps).toHaveTextContent(MENSAJE_FALTAN_REPS);
+    expect(textoCarga).toHaveTextContent(MENSAJE_FALTA_CARGA);
+    // Cada texto va debajo de su campo (después en el orden del documento).
+    expect(c.repsSentadilla.compareDocumentPosition(textoReps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(c.cargaPress.compareDocumentPosition(textoCarga) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // La pantalla y el foco van a las repeticiones de la sentadilla, el primero contando desde arriba.
+    await waitFor(() => expect(c.repsSentadilla).toHaveFocus());
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.mock.contexts[0]).toBe(c.repsSentadilla);
+    expect(scroll).toHaveBeenCalledWith({ block: "center", behavior: "smooth" });
+    expect(alGuardar).not.toHaveBeenCalled();
+    // Tocar "Guardar marcas" otra vez vuelve a llevar al primero, aunque el foco se haya ido.
+    c.peso.focus();
+    guardar();
+    await waitFor(() => expect(c.repsSentadilla).toHaveFocus());
+    expect(scroll).toHaveBeenCalledTimes(2);
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F3-048 si la persona pidió reducir el movimiento, la pantalla va al campo sin animación", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((q: string) => ({ matches: q === "(prefers-reduced-motion: reduce)", media: q })),
+    );
+    const { escribir, guardar, campos } = abrir();
+    escribir("Peso corporal", "75");
+    escribir(/^Carga de Sentadilla/, "80");
+    guardar();
+    await waitFor(() => expect(campos().repsSentadilla).toHaveFocus());
+    expect(scroll).toHaveBeenCalledWith({ block: "center", behavior: "auto" });
+  });
+
+  it("TST-F3-049 sin peso corporal y una marca a medias: los dos en rojo, la pantalla al peso, los vacíos sin marcar y cada marca se va al escribir", async () => {
+    const { alGuardar, escribir, guardar, campos } = abrir();
+    escribir(/^Carga de Press banca/, "60");
+    guardar();
+    const c = campos();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Revisá los 2 datos marcados en rojo.");
+    soloMarcados(c, [c.peso, c.repsPress]);
+    expect(errorDe(c.peso)).toHaveTextContent(mensajePeso("kg"));
+    expect(errorDe(c.repsPress)).toHaveTextContent(MENSAJE_FALTAN_REPS);
+    await waitFor(() => expect(c.peso).toHaveFocus());
+    expect(scroll.mock.contexts[0]).toBe(c.peso);
+    // Al escribir en el peso, su marca se va y la de las repeticiones sigue; el resumen se actualiza.
+    escribir("Peso corporal", "75");
+    soloMarcados(c, [c.repsPress]);
+    expect(c.peso).not.toHaveAccessibleDescription(/.+/);
+    expect(screen.getByRole("alert")).toHaveTextContent("Revisá el dato marcado en rojo.");
+    escribir(/^Repeticiones de Press banca/, "8");
+    soloMarcados(c, []);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F3-050 con peso válido y ningún ejercicio cargado: explica que hace falta una marca, nada en rojo, la pantalla al primer ejercicio y no guarda", async () => {
+    const { alGuardar, escribir, guardar, campos } = abrir();
+    escribir("Peso corporal", "75");
+    guardar();
+    const c = campos();
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_SIN_MARCAS);
+    expect(screen.getByRole("alert")).not.toHaveTextContent("marcado en rojo");
+    soloMarcados(c, []);
+    expect(document.querySelector(".error-campo")).toBeNull();
+    await waitFor(() => expect(c.cargaSentadilla).toHaveFocus());
+    expect(scroll.mock.contexts[0]).toBe(c.cargaSentadilla);
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F3-048 validarMarcas marca todos los campos a la vez, en el orden de la pantalla, y un valor mal escrito conserva su mensaje", () => {
+    const v = validarMarcas({
+      pedibles: PEDIBLES,
+      cargas: { sentadilla: "abc", "press-banca": "", dominada: "x" },
+      reps: { sentadilla: "12", "press-banca": "8", dominada: "" },
+      peso: "",
+      unidades: "kg",
+    });
+    expect(v.errores).toEqual({
+      peso: mensajePeso("kg"),
+      "carga-sentadilla": MENSAJE_CARGA,
+      "reps-sentadilla": MENSAJE_REPS_MARCA,
+      "carga-press-banca": MENSAJE_FALTA_CARGA,
+      "carga-dominada": MENSAJE_LASTRE,
+      "reps-dominada": MENSAJE_FALTAN_REPS,
+    });
+    expect(v.orden).toEqual([
+      "peso",
+      "carga-sentadilla",
+      "reps-sentadilla",
+      "carga-press-banca",
+      "carga-dominada",
+      "reps-dominada",
+    ]);
+    expect(v.marcas).toEqual([]);
+    expect(v.general).toBeNull();
+    // El lastre vacío de las dominadas no es un faltante; un ejercicio sin ningún dato tampoco.
+    const solo = validarMarcas({
+      pedibles: PEDIBLES,
+      cargas: {},
+      reps: { dominada: "10" },
+      peso: "67",
+      unidades: "kg",
+    });
+    expect(solo.errores).toEqual({});
+    expect(solo.marcas).toEqual([{ clave: "dominada", cargaCentesimas: 6700, reps: 10 }]);
+  });
+
+  it("TST-F3-048 con todo bien escrito se guardan las mismas marcas y el mismo peso corporal que antes (lastre, mancuerna y barra)", async () => {
+    const pedibles = [
+      { clave: "sentadilla", ejercicioId: "EJ-001" },
+      { clave: "remo-con-apoyo", ejercicioId: "EJ-040" },
+      { clave: "dominada", ejercicioId: "EJ-044" },
+    ];
+    const esperado = {
+      marcas: [
+        { clave: "sentadilla", cargaCentesimas: 8000, reps: 8 },
+        { clave: "remo-con-apoyo", cargaCentesimas: 2000, reps: 10 },
+        { clave: "dominada", cargaCentesimas: 7200, reps: 10 },
+      ],
+      pesoCorporal: 67,
+    };
+    const v = validarMarcas({
+      pedibles,
+      cargas: { sentadilla: "80", "remo-con-apoyo": "20", dominada: "5" },
+      reps: { sentadilla: "8", "remo-con-apoyo": "10", dominada: "10" },
+      peso: "67",
+      unidades: "kg",
+    });
+    expect({ marcas: v.marcas, pesoCorporal: v.pesoKg }).toEqual(esperado);
+    expect(v.errores).toEqual({});
+    expect(v.orden).toEqual([]);
+    expect(v.general).toBeNull();
+    const alGuardar = vi.fn();
+    render(
+      <MarcasFuerza
+        pedibles={pedibles}
+        unidades="kg"
+        alGuardar={alGuardar}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+      />,
+    );
+    const escribir = (etiqueta: string | RegExp, valor: string) =>
+      fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } });
+    escribir("Peso corporal", "67");
+    escribir(/^Carga de Sentadilla/, "80");
+    escribir(/^Repeticiones de Sentadilla/, "8");
+    escribir(/^Carga por mancuerna de /, "20");
+    escribir(/^Repeticiones de Remo/, "10");
+    escribir("Lastre de Dominadas", "5");
+    escribir("Repeticiones de Dominadas", "10");
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    await waitFor(() => expect(alGuardar).toHaveBeenCalledWith(esperado));
+    expect(alGuardar).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it("TST-F3-048 tema.css pinta de rojo el borde de todo campo con aria-invalid, sin cambiar su grosor", () => {
+    // El selector repite los :not de la regla base de los campos: si no, pierde en especificidad y el borde queda gris.
+    const regla = css.match(
+      /input\[aria-invalid="true"\]:not\(\[type="radio"\]\):not\(\[type="checkbox"\]\):not\(\[type="range"\]\)[^{]*\{([^}]*)\}/,
+    );
+    expect(regla?.[1]).toMatch(/border-color:\s*var\(--peligro\)/);
+    expect(regla?.[1]).not.toMatch(/border(-width)?:\s*\d/);
+    expect(css).toMatch(/\.error-campo\s*\{[^}]*color:\s*var\(--peligro\)/);
   });
 });

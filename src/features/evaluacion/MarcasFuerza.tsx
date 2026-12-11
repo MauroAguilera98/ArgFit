@@ -1,4 +1,4 @@
-// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TST-F3-040 · TASK-F3-08 · TASK-D4-61 · TASK-D4-64 · TASK-D4-74 · TST-F3-048 · TST-F3-049 · TASK-D3-15 · DES-D4-53
+// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TST-F3-040 · TASK-F3-08 · TASK-D4-61 · TASK-D4-64 · TASK-D4-74 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10 · TST-F3-051 · TST-F3-052 · TASK-D3-15 · DES-D4-53
 // REQ-F5-22 · TST-F5-083 · TASK-F5-20
 // REQ-F3-09 · TASK-F3-09 · DES-F3-03
 // Marcas de fuerza opcionales (DES-F3-02): carga y repeticiones (1 a 10) de una serie reciente de cada ejercicio base y el
@@ -7,7 +7,7 @@
 // D132 (DES-F3-02): el resultado de la dominada se muestra como lastre, con el total al lado; un ejercicio base con dos
 // mancuernas pide y muestra la carga por mancuerna. Lo guardado no cambia.
 // REQ-F3-09: al guardar se pasa directo al resultado, cuya tarjeta de Fuerza muestra el 1RM de cada ejercicio (TST-F3-036).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
 import { conTextos } from "../../catalogo/textosFicha";
 import {
@@ -100,64 +100,162 @@ export function AvisoPararMarcas({ grupos }: { grupos: readonly GrupoParar[] }) 
   );
 }
 
-/** El error a la vista, para atarlo a su campo (PV-18). */
-const ID_ERROR_MARCAS = "marcas-error";
+/** [SUPUESTO] textos de un campo vacío (TASK-F3-10); un valor mal escrito conserva su mensaje de siempre. */
+export const MENSAJE_FALTA_CARGA = "Falta la carga.";
+export const MENSAJE_FALTAN_REPS = "Faltan las repeticiones.";
+/** [SUPUESTO] el resumen junto a "Guardar marcas" (TASK-F3-10). */
+export const resumenFaltantes = (n: number): string =>
+  n === 1 ? "Revisá el dato marcado en rojo." : `Revisá los ${n} datos marcados en rojo.`;
+
+export type ValidacionMarcas = {
+  /** Las marcas válidas, en el orden de `pedibles`. Solo se guardan si `orden` está vacío y `general` es null. */
+  marcas: MarcaCargada[];
+  /** El peso corporal en kg (NaN si no es válido). */
+  pesoKg: number;
+  /** Campo ("peso", "carga-<clave>" o "reps-<clave>") → qué falta o qué corregir. */
+  errores: Record<string, string>;
+  /** Los campos con error en el orden de la pantalla: peso, y cada ejercicio con la carga antes que las repeticiones. */
+  orden: string[];
+  /** Error sin campo: ningún ejercicio cargado (MENSAJE_SIN_MARCAS). */
+  general: string | null;
+};
+
+/**
+ * TST-F3-048 a 050 (TASK-F3-10): valida todos los campos de las marcas sin cortar en el primer error. Las reglas y lo que
+ * se guarda son los de siempre; un ejercicio sin ningún dato no es error, y el lastre de las dominadas puede quedar vacío.
+ */
+export function validarMarcas({
+  pedibles,
+  cargas,
+  reps,
+  peso,
+  unidades,
+}: {
+  pedibles: readonly MarcaPedible[];
+  cargas: Readonly<Record<string, string>>;
+  reps: Readonly<Record<string, string>>;
+  peso: string;
+  unidades: Unidad;
+}): ValidacionMarcas {
+  const errores: Record<string, string> = {};
+  const orden: string[] = [];
+  const marcar = (campo: string, texto: string) => {
+    if (errores[campo] !== undefined) return;
+    errores[campo] = texto;
+    orden.push(campo);
+  };
+  const pesoCent = parsearCentesimas(peso);
+  const pesoKg =
+    pesoCent === null
+      ? Number.NaN
+      : (unidades === "kg" ? pesoCent : (cargaEscrita(peso, unidades)?.centesimas ?? 0)) / 100;
+  const pesoValido = pesoKg >= RANGOS.pesoMin && pesoKg <= RANGOS.pesoMax;
+  // Hoy el peso corporal se exige siempre al guardar.
+  if (!pesoValido) marcar("peso", mensajePeso(unidades));
+  const marcas: MarcaCargada[] = [];
+  let conDatos = 0;
+  for (const p of pedibles) {
+    const c = (cargas[p.clave] ?? "").trim();
+    const r = (reps[p.clave] ?? "").trim();
+    if (c === "" && r === "") continue;
+    conDatos++;
+    const campoCarga = `carga-${p.clave}`;
+    const campoReps = `reps-${p.clave}`;
+    let centesimas: number | null = null;
+    if (CON_PESO_CORPORAL.includes(p.clave)) {
+      const lastre = c === "" ? 0 : (cargaEscrita(c, unidades)?.centesimas ?? null);
+      if (lastre === null || lastre < 0) marcar(campoCarga, MENSAJE_LASTRE);
+      else if (pesoValido) centesimas = Math.round(pesoKg * 100) + lastre;
+    } else if (c === "") marcar(campoCarga, MENSAJE_FALTA_CARGA);
+    else {
+      const carga = cargaEscrita(c, unidades);
+      if (carga === null || carga.centesimas <= 0) marcar(campoCarga, MENSAJE_CARGA);
+      else centesimas = carga.centesimas;
+    }
+    const n = /^\d+$/.test(r) ? Number(r) : Number.NaN;
+    const repsValidas = Number.isInteger(n) && n >= REPS_MARCA_MIN && n <= REPS_MARCA_MAX;
+    if (r === "") marcar(campoReps, MENSAJE_FALTAN_REPS);
+    else if (!repsValidas) marcar(campoReps, MENSAJE_REPS_MARCA);
+    if (centesimas === null || !repsValidas) continue;
+    if (unRMEstimado(centesimas, n) === null) {
+      marcar(campoCarga, MENSAJE_CARGA);
+      continue;
+    }
+    marcas.push({ clave: p.clave, cargaCentesimas: centesimas, reps: n });
+  }
+  // El orden de la pantalla: el peso arriba, después los ejercicios en el orden de `pedibles`, carga antes que reps.
+  const posicion = (campo: string): number => {
+    if (campo === "peso") return -1;
+    const i = pedibles.findIndex((p) => campo === `carga-${p.clave}` || campo === `reps-${p.clave}`);
+    return i * 2 + (campo.startsWith("reps-") ? 1 : 0);
+  };
+  orden.sort((a, b) => posicion(a) - posicion(b));
+  // [SUPUESTO] sin ningún ejercicio cargado se explica que hace falta una marca, aunque el peso también esté mal.
+  const general = conDatos === 0 ? MENSAJE_SIN_MARCAS : null;
+  return { marcas, pesoKg, errores, orden, general };
+}
+
+/** El id de cada campo, para llevar la pantalla y el foco al primero con error. */
+const idCampo = (campo: string) => `marcas-${campo}`;
+const idError = (campo: string) => `marcas-error-${campo}`;
+
+/** Lleva la pantalla y el foco a un campo, abriendo antes los plegables cerrados que lo contengan (REQ-F1-10). */
+function llevarA(el: HTMLElement) {
+  let d = el.closest("details");
+  while (d !== null) {
+    d.open = true;
+    d = d.parentElement?.closest("details") ?? null;
+  }
+  const reduce =
+    typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (typeof el.scrollIntoView === "function")
+    el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  el.focus({ preventScroll: true });
+}
 
 export function MarcasFuerza({ pedibles, unidades, alGuardar, alTerminar, alPosponer }: Props) {
   const [cargas, setCargas] = useState<Record<string, string>>({});
   const [reps, setReps] = useState<Record<string, string>>({});
   const [peso, setPeso] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  // PV-18 (DES-D4-50): el campo al que va atado el error ("peso", "carga-<clave>" o "reps-<clave>"); sin campo, ninguno.
-  const [campoError, setCampoError] = useState<string | null>(null);
+  // PV-18 (DES-D4-50): cada campo con problema y su texto; se marcan todos a la vez (TASK-F3-10).
+  const [errores, setErrores] = useState<Record<string, string>>({});
+  const [general, setGeneral] = useState<string | null>(null);
+  const [errorGuardar, setErrorGuardar] = useState<string | null>(null);
+  // Cada intento fallido crea un objeto nuevo: el efecto corre también si se toca "Guardar marcas" dos veces seguidas.
+  const [foco, setFoco] = useState<{ campo: string } | null>(null);
   const [guardando, setGuardando] = useState(false);
 
-  /** Muestra el error y lo ata al campo que lo provoca. Devuelve `undefined` para cortar `guardar` con `return`. */
-  function fallar(texto: string, campoConError: string | null): undefined {
-    setError(texto);
-    setCampoError(campoConError);
-    return undefined;
-  }
+  useEffect(() => {
+    if (foco === null) return;
+    const el = document.getElementById(idCampo(foco.campo));
+    if (el !== null) llevarA(el);
+  }, [foco]);
+
+  /** Al volver a escribir un campo marcado, su marca se va; las demás siguen (no se valida en cada tecla, PV-19). */
+  const limpiar = (campo: string) =>
+    setErrores((e) => {
+      if (e[campo] === undefined) return e;
+      const { [campo]: _, ...resto } = e;
+      return resto;
+    });
 
   async function guardar() {
     if (guardando) return;
-    setError(null);
-    setCampoError(null);
-    const pesoCent = parsearCentesimas(peso);
-    const pesoKg =
-      pesoCent === null
-        ? Number.NaN
-        : (unidades === "kg" ? pesoCent : (cargaEscrita(peso, unidades)?.centesimas ?? 0)) / 100;
-    const pesoValido = pesoKg >= RANGOS.pesoMin && pesoKg <= RANGOS.pesoMax;
-    const marcas: MarcaCargada[] = [];
-    for (const p of pedibles) {
-      const c = (cargas[p.clave] ?? "").trim();
-      const r = (reps[p.clave] ?? "").trim();
-      if (c === "" && r === "") continue;
-      let centesimas: number;
-      if (CON_PESO_CORPORAL.includes(p.clave)) {
-        const lastre = c === "" ? 0 : (cargaEscrita(c, unidades)?.centesimas ?? null);
-        if (lastre === null || lastre < 0) return fallar(MENSAJE_LASTRE, `carga-${p.clave}`);
-        if (!pesoValido) return fallar(mensajePeso(unidades), "peso");
-        centesimas = Math.round(pesoKg * 100) + lastre;
-      } else {
-        const carga = cargaEscrita(c, unidades);
-        if (carga === null || carga.centesimas <= 0) return fallar(MENSAJE_CARGA, `carga-${p.clave}`);
-        centesimas = carga.centesimas;
-      }
-      const n = /^\d+$/.test(r) ? Number(r) : Number.NaN;
-      if (!Number.isInteger(n) || n < REPS_MARCA_MIN || n > REPS_MARCA_MAX)
-        return fallar(MENSAJE_REPS_MARCA, `reps-${p.clave}`);
-      if (unRMEstimado(centesimas, n) === null) return fallar(MENSAJE_CARGA, `carga-${p.clave}`);
-      marcas.push({ clave: p.clave, cargaCentesimas: centesimas, reps: n });
+    setErrorGuardar(null);
+    const v = validarMarcas({ pedibles, cargas, reps, peso, unidades });
+    setErrores(v.errores);
+    setGeneral(v.general);
+    const [primero] = v.orden;
+    if (primero !== undefined || v.general !== null) {
+      const destino = primero ?? (pedibles[0] === undefined ? undefined : `carga-${pedibles[0].clave}`);
+      if (destino !== undefined) setFoco({ campo: destino });
+      return;
     }
-    if (marcas.length === 0) return fallar(MENSAJE_SIN_MARCAS, null);
-    if (!pesoValido) return fallar(mensajePeso(unidades), "peso");
     setGuardando(true);
     try {
-      await alGuardar({ marcas, pesoCorporal: pesoKg });
+      await alGuardar({ marcas: v.marcas, pesoCorporal: v.pesoKg });
     } catch {
-      setError(MENSAJE_ERROR_GUARDAR);
+      setErrorGuardar(MENSAJE_ERROR_GUARDAR);
       setGuardando(false);
       return;
     }
@@ -174,12 +272,25 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alTerminar, alPosp
     }),
   );
 
-  /** `aria-invalid` y `aria-describedby` de un campo: su ayuda (si tiene) y, si el error es suyo, el error. */
+  /** `id`, `aria-invalid` y `aria-describedby` de un campo: su ayuda (si tiene) y, si tiene error, su texto. */
   const atadoAlError = (campo: string, idAyuda?: string) => {
-    const conError = error !== null && campoError === campo;
-    const ids = [idAyuda, conError ? ID_ERROR_MARCAS : undefined].filter((x) => x !== undefined).join(" ");
-    return { "aria-invalid": conError || undefined, "aria-describedby": ids === "" ? undefined : ids };
+    const conError = errores[campo] !== undefined;
+    const ids = [idAyuda, conError ? idError(campo) : undefined].filter((x) => x !== undefined).join(" ");
+    return {
+      id: idCampo(campo),
+      "aria-invalid": conError || undefined,
+      "aria-describedby": ids === "" ? undefined : ids,
+    };
   };
+  /** El texto debajo de un campo con error (PV-18). */
+  const textoError = (campo: string) =>
+    errores[campo] === undefined ? null : (
+      <p id={idError(campo)} className="error-campo">
+        {errores[campo]}
+      </p>
+    );
+  const nErrores = Object.keys(errores).length;
+  const resumen = [nErrores > 0 ? resumenFaltantes(nErrores) : null, general, errorGuardar].filter((x) => x !== null);
 
   return (
     <main style={pantalla}>
@@ -197,9 +308,13 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alTerminar, alPosp
           inputMode="decimal"
           style={{ ...campo, display: "block" }}
           value={peso}
-          onChange={(ev) => setPeso(ev.target.value)}
+          onChange={(ev) => {
+            setPeso(ev.target.value);
+            limpiar("peso");
+          }}
         />
       </label>
+      {textoError("peso")}
       <AvisoPararMarcas grupos={grupos} />
       <ul style={lista}>
         {pedibles.map((p) => {
@@ -234,30 +349,42 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alTerminar, alPosp
                       inputMode="decimal"
                       style={{ ...campo, display: "block", width: 120 }}
                       value={cargas[p.clave] ?? ""}
-                      onChange={(ev) => setCargas((c) => ({ ...c, [p.clave]: ev.target.value }))}
+                      onChange={(ev) => {
+                        setCargas((c) => ({ ...c, [p.clave]: ev.target.value }));
+                        limpiar(`carga-${p.clave}`);
+                        setGeneral(null);
+                      }}
                     />
                   </label>
+                  {textoError(`carga-${p.clave}`)}
                   {ayuda !== null && <EtiquetaPeso id={idAyuda} tipo={ayuda.tipo} texto={ayuda.texto} />}
                 </div>
-                <label>
-                  Repeticiones
-                  <input
-                    aria-label={`Repeticiones de ${nombreDe(p.ejercicioId) ?? p.clave}`}
-                    {...atadoAlError(`reps-${p.clave}`)}
-                    inputMode="numeric"
-                    style={{ ...campo, display: "block", width: 120 }}
-                    value={reps[p.clave] ?? ""}
-                    onChange={(ev) => setReps((c) => ({ ...c, [p.clave]: ev.target.value }))}
-                  />
-                </label>
+                <div style={{ maxWidth: 200 }}>
+                  <label>
+                    Repeticiones
+                    <input
+                      aria-label={`Repeticiones de ${nombreDe(p.ejercicioId) ?? p.clave}`}
+                      {...atadoAlError(`reps-${p.clave}`)}
+                      inputMode="numeric"
+                      style={{ ...campo, display: "block", width: 120 }}
+                      value={reps[p.clave] ?? ""}
+                      onChange={(ev) => {
+                        setReps((c) => ({ ...c, [p.clave]: ev.target.value }));
+                        limpiar(`reps-${p.clave}`);
+                        setGeneral(null);
+                      }}
+                    />
+                  </label>
+                  {textoError(`reps-${p.clave}`)}
+                </div>
               </div>
             </li>
           );
         })}
       </ul>
-      {error !== null && (
-        <p role="alert" id={ID_ERROR_MARCAS}>
-          <strong>{error}</strong>
+      {resumen.length > 0 && (
+        <p role="alert" className="marcas-resumen">
+          <strong>{resumen.join(" ")}</strong>
         </p>
       )}
       <div className="fila-botones">

@@ -1,14 +1,11 @@
-// REQ-F5-22 · REQ-F3-04 · TST-F5-092 · TST-F5-093 · TST-F3-048 · TASK-D3-15 · DES-D4-53
+// REQ-F5-22 · REQ-F3-04 · TST-F5-092 · TST-F5-093 · TST-F3-051 · TASK-D3-15 · DES-D4-53
 // Etiqueta de qué peso se anota (DES-D4-53, D138): píldora chica con ícono SVG propio (decorativo) y texto corto. Va como
 // descripción accesible del campo de carga (`aria-describedby` apunta a su `id`). Solo presenta: no cambia ningún valor.
 import type { ReactNode } from "react";
 
 export type TipoPeso = "barra" | "por-mancuerna" | "una-mancuerna" | "lastre";
 
-/**
- * Textos de la sesión (DES-D4-53). [NECESITA ACLARACIÓN] "por-mancuerna" sigue con el rótulo de D133 ("por mancuerna")
- * hasta que se decida el cambio a "Por mancuerna (cada una)": los tests de TST-F5-083 buscan el texto exacto en minúscula.
- */
+/** Textos de la sesión (DES-D4-53). */
 export const TEXTO_PESO: Readonly<Record<TipoPeso, string>> = {
   barra: "Total con barra",
   "por-mancuerna": "Por mancuerna (cada una)",

@@ -1,4 +1,4 @@
-// REQ-F6-02 · REQ-F6-03 · REQ-F6-09 · REQ-F6-11 · TST-F6-005 · TST-F6-007 · TST-F6-008 · TST-F6-040 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-03 · TASK-D3-12
+// REQ-F6-02 · REQ-F6-03 · REQ-F6-09 · REQ-F6-11 · TST-F6-005 · TST-F6-007 · TST-F6-008 · TST-F6-040 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-03 · TASK-D3-12 · TST-F6-071 · TST-F6-077 · TST-F6-078 · TST-F6-079 · TASK-D3-15
 // Topes de aumento en aritmética entera (DES-D3, reglas comunes): cargas en centésimas de kg y porcentajes en milésimas.
 // Un tope se compara como `nueva × 1000 ≤ base × (1000 + tope)`: así 100 kg con 2,5 % deja exactamente 102,5 kg.
 import type { Centesimas } from "../tipos";
@@ -37,6 +37,17 @@ export function superaTopeSemanal(carga: Centesimas, referencia: Centesimas, est
   return superaTope(carga, referencia, estricto ? TOPES.estricto.semana : TOPES.normal.semana);
 }
 
+/**
+ * Aviso de REQ-F6-03 con el tope de la semana que da el motor (`Sugerencia.topeSemana`, DES-D3-03 paso 8): después de un
+ * salto con menos reps ese tope es la carga del salto (D138), así que se compara directo, sin multiplicar. Sin tope, no avisa.
+ */
+export function superaTopeDeSemana(carga: Centesimas, topeSemana: Centesimas | null): boolean {
+  return topeSemana !== null && carga > topeSemana;
+}
+
+/** Tope de 50 % sobre la base para el salto con menos reps (D138), en milésimas: `propuesta × 1000 ≤ base × 1500`. */
+export const TOPE_SALTO_MENOS_REPS = 500;
+
 /** Redondea hacia abajo al paso del equipo (múltiplos del paso). Con paso no positivo no redondea. */
 export function bajarAlPaso(carga: Centesimas, paso: Centesimas): Centesimas {
   return paso > 0 ? Math.floor(carga / paso) * paso : carga;
@@ -51,10 +62,13 @@ export function acotarSemanal(
   referencia: Centesimas,
   tope: number,
   paso: Centesimas,
+  cargaSalto: Centesimas | null = null,
 ): { carga: Centesimas; acotada: boolean } {
-  const maximo = maximoPorTope(referencia, tope);
+  // D138: después de un salto con menos reps en la semana, el tope es `máx(⌊referencia × (1 + tope)⌋, carga del salto)`;
+  // la carga del salto vale exacta (no se baja a la grilla del paso).
+  const maximo = Math.max(maximoPorTope(referencia, tope), cargaSalto ?? 0);
   if (carga <= maximo) return { carga, acotada: false };
-  return { carga: bajarAlPaso(maximo, paso), acotada: true };
+  return { carga: Math.max(bajarAlPaso(maximoPorTope(referencia, tope), paso), cargaSalto ?? 0), acotada: true };
 }
 
 /** Kilos con coma y sin ceros de más ("82,5", "80"). */

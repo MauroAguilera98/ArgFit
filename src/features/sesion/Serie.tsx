@@ -1,12 +1,12 @@
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06 · TASK-D4-52 · DES-D4-44 · TASK-D4-62 · TASK-D4-64 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
-// REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53
+// REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // REQ-F1-08 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
 // Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px o más, teclado decimal ("82,5" y "82.5"), validación
 // con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { ErrorCandado } from "../../data/candado";
 import { barraYDiscos } from "../../domain/discos";
-import { kgTexto, superaTopeSemanal } from "../../domain/progresion/topes";
+import { kgTexto, superaTopeDeSemana } from "../../domain/progresion/topes";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { BarraDiscos, Centesimas, ModoCarga, Unidad } from "../../domain/tipos";
 import { cargaEscrita, centesimasALb, PASO_VISTA, parsearCentesimas } from "../../domain/unidades";
@@ -259,9 +259,11 @@ type Props = {
   /** Paso del equipo en centésimas de kg (solo con carga en kg). */
   paso: Centesimas;
   inicial: ValoresSerie;
-  /** Carga de referencia de la semana y modo estricto, para avisar de una carga sobre el tope semanal (REQ-F6-03). */
-  referencia: Centesimas | null;
-  estricto: boolean;
+  /**
+   * Tope de la semana que da el motor (`Sugerencia.topeSemana`, DES-D3-03 paso 8), para avisar de una carga sobre el tope
+   * semanal (REQ-F6-03). Tras un salto con menos reps es la carga del salto (D138). Sin tope, no avisa.
+   */
+  topeSemana: Centesimas | null;
   soloLectura: boolean;
   alConfirmar: (valor: SerieValida, extra: Extra) => Promise<void>;
   /**
@@ -343,8 +345,7 @@ export function SerieForm(p: Props) {
   function armar() {
     const r = validarValores(v, p.modo, p.unidad);
     if (!r.ok) return { errores: r.errores };
-    const sobreTope =
-      p.modo === "kg" && p.referencia !== null && superaTopeSemanal(r.valor.carga, p.referencia, p.estricto);
+    const sobreTope = p.modo === "kg" && superaTopeDeSemana(r.valor.carga, p.topeSemana);
     return { valor: r.valor, extra: { dolor, punzante, sobreTope } };
   }
 

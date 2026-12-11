@@ -1,4 +1,4 @@
-/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 · TST-F3-004 · TASK-D4-34 · DES-D4-06 · TST-F1-093 · TASK-F1-13 · TASK-F1-14 · DES-F1-08 · TASK-D4-71 · DES-D4-48 · REQ-F3-01 · REQ-F3-02 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 */
+/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 · TST-F3-004 · TASK-D4-34 · DES-D4-06 · TST-F1-093 · TASK-F1-13 · TASK-F1-14 · DES-F1-08 · TASK-D4-71 · DES-D4-48 · REQ-F3-01 · REQ-F3-02 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 · REQ-F3-04 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10 */
 /* Paleta del diseño de Mauro (D59): azul noche, azul argentino, amarillo sol, gris tiza y blanco. Claro por defecto,
    oscuro según el dispositivo; data-tema fuerza uno (DES-D4-04). Los pares de contraste AA se controlan en
    tema-contraste.test.ts, que lee este archivo. --marca es el color de las marcas de las guías de los tests: azul en el claro y
@@ -346,6 +346,22 @@ textarea {
   border-radius: 10px;
   min-height: 44px;
   font-variant-numeric: tabular-nums;
+}
+
+/* TASK-F3-10 (PV-18, PV-21): un campo con error lleva el borde en el color de error, sin cambiar el grosor; su texto va
+   debajo, en `.error-campo`. El selector de input repite los `:not` de la regla base para igualar su especificidad
+   (0,3,1 + el atributo) y ganarle: con solo `input[aria-invalid]` el borde quedaba gris. */
+input[aria-invalid="true"]:not([type="radio"]):not([type="checkbox"]):not([type="range"]),
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--peligro);
+}
+
+.error-campo {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--peligro);
 }
 
 /* TASK-D4-61: todos los `select` llevan la flecha del tema (dos gradientes del color de texto suave, que cambia con el tema

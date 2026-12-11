@@ -1,5 +1,5 @@
 // REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-F3-06 · TST-F3-034 · TST-F3-035 · TST-F3-036 · TASK-D4-57 · TST-F3-037 · TST-F3-038 · TST-F3-039 · TASK-D4-58 · TASK-D4-61 · REQ-F3-04 · TST-F3-041 · TASK-D4-64
-// TST-F3-042 · TASK-F3-09 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 · TST-F3-048 · TST-F3-049 · TASK-D3-15 · DES-D4-53
+// TST-F3-042 · TASK-F3-09 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 · TST-F3-051 · TST-F3-052 · TASK-D3-15 · DES-D4-53
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -868,7 +868,7 @@ describe("marcas de fuerza: la carga de barra es el total (REQ-F3-04, D138)", ()
       <MarcasFuerza pedibles={TODOS} unidades="kg" alGuardar={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />,
     );
 
-  it("TST-F3-048 en sentadilla, peso muerto, press banca y press militar con barra el campo de carga dice que es el total", () => {
+  it("TST-F3-051 en sentadilla, peso muerto, press banca y press militar con barra el campo de carga dice que es el total", () => {
     pantallaMarcas();
     expect(AYUDA_BARRA_TOTAL).toBe("Anotá el total: barra más discos.");
     for (const clave of ["sentadilla", "peso-muerto", "press-banca", "press-militar"]) {
@@ -879,7 +879,7 @@ describe("marcas de fuerza: la carga de barra es el total (REQ-F3-04, D138)", ()
     }
   });
 
-  it("TST-F3-049 las dominadas y los ejercicios con mancuernas o máquina no dicen 'barra más discos'", () => {
+  it("TST-F3-052 las dominadas y los ejercicios con mancuernas o máquina no dicen 'barra más discos'", () => {
     pantallaMarcas();
     const dominada = screen.getByLabelText(/^Lastre de /);
     expect(dominada).toHaveAccessibleDescription(AYUDA_LASTRE);
@@ -892,7 +892,7 @@ describe("marcas de fuerza: la carga de barra es el total (REQ-F3-04, D138)", ()
     expect(screen.getAllByText(AYUDA_BARRA_TOTAL)).toHaveLength(conBarra);
   });
 
-  it("TST-F3-048 las tres ayudas (barra, mancuerna y lastre) van en la etiqueta con ícono de DES-D4-53", () => {
+  it("TST-F3-051 las tres ayudas (barra, mancuerna y lastre) van en la etiqueta con ícono de DES-D4-53", () => {
     pantallaMarcas();
     const iconos: [string, string][] = [
       [AYUDA_BARRA_TOTAL, "barra"],

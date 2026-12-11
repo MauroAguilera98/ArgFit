@@ -1,5 +1,5 @@
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · TASK-D4-62 · TASK-D4-64 · TST-F5-085 · TST-F5-086 · TASK-D4-68
-// TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-60 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53
+// TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-60 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -245,7 +245,11 @@ describe("registrar una serie (DES-F5-01)", () => {
     const f = ficha();
     const conReferencia: FichaSesion = {
       ...f,
-      sugerencia: { ...f.sugerencia, datos: { ...f.sugerencia.datos, referencia: 10000, estricto: false } },
+      sugerencia: {
+        ...f.sugerencia,
+        datos: { ...f.sugerencia.datos, referencia: 10000, estricto: false },
+        topeSemana: 11000,
+      },
     };
     const guardar = vi.fn(async (serie: Serie, sobreTope: boolean) => {
       const ctx = { db, generacion: base.generacion, candado: { esDueno: () => true } };
@@ -360,12 +364,70 @@ describe("carga precargada con la unidad cambiada (REQ-F1-08, REQ-F5-01)", () =>
   });
 });
 
+describe("aviso del tope de la semana después de un salto con menos reps (REQ-F6-03, D138)", () => {
+  /** Referencia de 8 kg y el tope de la semana que da el motor tras el salto a 10 kg: 10 kg exactos, sin multiplicar. */
+  const conSalto = (regla: FichaSesion["sugerencia"]["regla"]): FichaSesion => {
+    const f = ficha();
+    return {
+      ...f,
+      sugerencia: {
+        ...f.sugerencia,
+        carga: 1000,
+        regla,
+        datos: { ...f.sugerencia.datos, referencia: 800, estricto: false },
+        topeSemana: 1000,
+      },
+    };
+  };
+  const confirmarCon = async (regla: FichaSesion["sugerencia"]["regla"], carga: string) => {
+    const sesion = await abrirSesion();
+    const guardar = vi.fn(async (serie: Serie, sobreTope: boolean) => {
+      const ctx = { db, generacion: base.generacion, candado: { esDueno: () => true } };
+      return guardarSerie(ctx, { serie, modo: "kg", ejercicios: BIBLIOTECA, ahora: Date.now(), sobreTope });
+    });
+    render(
+      <Sesion datos={datos(sesion, [], { fichas: [conSalto(regla)] })} servicios={await servicios({ guardar })} />,
+    );
+    escribir(/^Carga/, carga);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    return guardar;
+  };
+
+  it("TST-F6-071 el jueves, después del salto de 8 a 10 kg: 10 kg se guardan sin el aviso del tope semanal", async () => {
+    const guardar = await confirmarCon("misma-carga", "10");
+    await waitFor(() => expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ carga: 1000 }), false));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("TST-F6-071 el jueves, después del salto de 8 a 10 kg: 10,5 kg muestran el aviso y no se guardan sin confirmar", async () => {
+    const guardar = await confirmarCon("misma-carga", "10,5");
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(/tope semanal/i);
+    expect(guardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F6-078 con la sugerencia del salto a 10 kg (antes de usarlo): 11 kg piden confirmar", async () => {
+    const guardar = await confirmarCon("salto-menos-reps", "11");
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(/tope semanal/i);
+    expect(guardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F6-078 con la sugerencia del salto a 10 kg (antes de usarlo): los 10 kg sugeridos se guardan sin aviso", async () => {
+    const guardar = await confirmarCon("salto-menos-reps", "10");
+    await waitFor(() => expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ carga: 1000 }), false));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+});
+
 describe("carga sobre el tope con el diálogo abierto (REQ-F6-03, REQ-F6-04)", () => {
   const conReferencia = (): FichaSesion => {
     const f = ficha();
     return {
       ...f,
-      sugerencia: { ...f.sugerencia, datos: { ...f.sugerencia.datos, referencia: 10000, estricto: false } },
+      sugerencia: {
+        ...f.sugerencia,
+        datos: { ...f.sugerencia.datos, referencia: 10000, estricto: false },
+        topeSemana: 11000,
+      },
     };
   };
   const abrirDialogo = async () => {
@@ -1758,8 +1820,7 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
         unidad="kg"
         paso={125}
         inicial={inicial}
-        referencia={null}
-        estricto={false}
+        topeSemana={null}
         soloLectura={false}
         alConfirmar={alConfirmar}
       />,
@@ -1845,8 +1906,7 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
         unidad="kg"
         paso={125}
         inicial={{ carga: "80", reps: "8", rir: "2" }}
-        referencia={6000}
-        estricto={false}
+        topeSemana={6600}
         soloLectura={false}
         alConfirmar={vi.fn(async () => {})}
       />,
@@ -2129,8 +2189,7 @@ describe("qué discos poner (REQ-F5-24, DES-F5-06)", () => {
         unidad="kg"
         paso={250}
         inicial={{ carga, reps: "8", rir: "2" }}
-        referencia={null}
-        estricto={false}
+        topeSemana={null}
         soloLectura={false}
         alConfirmar={vi.fn(async () => {})}
         discos={{ unidad: "kg", barra: 2000, discos: [2500, 2000, 1500, 1000, 500, 250, 125] }}
@@ -2310,8 +2369,7 @@ describe("por mancuerna junto a la carga (REQ-F5-22, D133)", () => {
         unidad="kg"
         paso={200}
         inicial={{ carga: "20", reps: "8", rir: "2" }}
-        referencia={null}
-        estricto={false}
+        topeSemana={null}
         soloLectura={false}
         porMancuerna
         alConfirmar={vi.fn(async () => {})}
@@ -2509,8 +2567,7 @@ describe("pantallas de dolor y de la serie, solo cómo se ven (DES-D4-44, TASK-D
         unidad="kg"
         paso={250}
         inicial={{ carga: "15", reps: "8", rir: "2" }}
-        referencia={null}
-        estricto={false}
+        topeSemana={null}
         soloLectura={false}
         alConfirmar={vi.fn(async () => {})}
         discos={{ unidad: "kg", barra: 2000, discos: [2500, 2000, 1500, 1000, 500, 250, 125] }}
