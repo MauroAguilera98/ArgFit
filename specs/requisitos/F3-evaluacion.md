@@ -114,7 +114,7 @@ Entonces ve la ilustración nueva de la guía, con el aro de la marca sobre la c
 Y la imagen viene con la app (se ve sin conexión)
 
 #### TST-F3-046 · negativo
-Dado una guía sin imagen nueva aprobada (tobillos) o cuya imagen no carga
+Dado una guía sin imagen nueva o cuya imagen no carga
 Cuando la persona llega a esa medición
 Entonces ve la figura de contorno de siempre con su marca, nunca una imagen rota ni un recuadro vacío
 

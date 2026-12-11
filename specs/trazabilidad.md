@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-11. No se edita a mano.
 
-Totales: 203 REQ · 136 DES · 722 TST (677 con test en el código) · 228 TASK.
+Totales: 203 REQ · 136 DES · 722 TST (680 con test en el código) · 228 TASK.
 
 ## Por requisito
 
@@ -472,9 +472,9 @@ Totales: 203 REQ · 136 DES · 722 TST (677 con test en el código) · 228 TASK.
 | TST-F3-004 | REQ-F3-02 | feliz | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-06 | src/data/tests.test.ts, src/domain/atributos.test.ts, src/features/biblioteca/figura.test.tsx, src/features/evaluacion/test.test.tsx, e2e/evaluacion.spec.ts |
 | TST-F3-005 | REQ-F3-02 | negativo | TASK-F3-01, TASK-F3-06 | src/data/tests.test.ts, src/domain/atributos.test.ts |
 | TST-F3-028 | REQ-F3-02 | negativo | TASK-F3-06 | src/data/posturaSinPelvis.test.ts, src/data/tests.test.ts, src/domain/atributos.test.ts |
-| TST-F3-045 | REQ-F3-02 | feliz | TASK-D4-76 | — |
-| TST-F3-046 | REQ-F3-02 | negativo | TASK-D4-76 | — |
-| TST-F3-047 | REQ-F3-02 | borde | TASK-D4-76 | — |
+| TST-F3-045 | REQ-F3-02 | feliz | TASK-D4-76 | src/catalogo/guiasNuevas.test.ts, src/catalogo/ilustracionesAbiertas.test.ts, src/features/evaluacion/test.test.tsx |
+| TST-F3-046 | REQ-F3-02 | negativo | TASK-D4-76 | src/catalogo/guiasNuevas.test.ts, src/features/evaluacion/test.test.tsx |
+| TST-F3-047 | REQ-F3-02 | borde | TASK-D4-76 | src/catalogo/guiasNuevas.test.ts, src/features/evaluacion/test.test.tsx |
 | TST-F3-006 | REQ-F3-03 | feliz | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-007 | REQ-F3-03 | negativo | TASK-F3-02 | src/features/evaluacion/resistencia.test.tsx, e2e/plancha-pare.spec.ts |
 | TST-F3-008 | REQ-F3-03 | negativo | TASK-F3-02 | src/data/tests.test.ts, src/features/evaluacion/resistencia.test.tsx |
