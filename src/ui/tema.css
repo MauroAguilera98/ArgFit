@@ -603,7 +603,7 @@ section[role="alert"] {
   color: var(--texto);
 }
 
-.ficha-principal-rotulo {
+.ficha-rotulo {
   font-size: 0.8rem;
   color: var(--texto-suave);
 }

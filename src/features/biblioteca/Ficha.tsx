@@ -81,8 +81,7 @@ export function Ficha({
       <h1>{e.nombre}</h1>
       {principal !== undefined && (
         <p className="ficha-principal">
-          <span className="ficha-principal-rotulo">Músculo principal</span>{" "}
-          <strong>{capitalizar(principal)}</strong>
+          <span className="ficha-rotulo">Músculo principal</span> <strong>{capitalizar(principal)}</strong>
         </p>
       )}
       {retirado && (
@@ -130,18 +129,17 @@ export function Ficha({
         <dd>{e.tipo}</dd>
         <dt>{e.tipo === "movilidad" ? "Zona" : "Patrón"}</dt>
         <dd>{e.patron}</dd>
-        {principal === undefined ? (
+        {principal === undefined && (
           <>
             <dt>Músculos</dt>
             <dd>{e.musculos.join(", ")}</dd>
           </>
-        ) : (
-          acompanan.length > 0 && (
-            <>
-              <dt>Lo acompañan</dt>
-              <dd>{acompanan.join(", ")}</dd>
-            </>
-          )
+        )}
+        {acompanan.length > 0 && (
+          <>
+            <dt>Lo acompañan</dt>
+            <dd>{acompanan.join(", ")}</dd>
+          </>
         )}
         <dt>Equipo</dt>
         <dd>{e.equipo}</dd>
