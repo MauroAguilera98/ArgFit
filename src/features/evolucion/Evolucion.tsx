@@ -29,6 +29,7 @@ import type {
   VersionRutina,
 } from "../../domain/tipos";
 import type { HechosXp } from "../../domain/xp";
+import { BarraVacia } from "../../ui/BarraVacia";
 import { mesLegible } from "../../ui/fechas";
 import { Grafico } from "../../ui/Grafico";
 import { IconoChevronAbajo } from "../../ui/Iconos";
@@ -214,7 +215,10 @@ export function Evolucion({ datos, semana = null }: Props) {
 
       {vista === "carga" &&
         (elegido === null ? (
-          <p>Todavía no hay series registradas. Tu carga aparece después de tu primera sesión.</p>
+          <>
+            <p>Todavía no hay series registradas.</p>
+            <BarraVacia />
+          </>
         ) : (
           (() => {
             const s = serieEjercicio(datos.series, elegido, datos.unidad, rango, ahoraEf);

@@ -169,6 +169,15 @@ describe("período y resumen (REQ-F10-07)", () => {
     expect(screen.queryByRole("link", { name: "Ir al plan" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Series por grupo muscular" })).toBeNull();
   });
+
+  it("TST-F10-014 sin ninguna sesión muestra la barra sin discos y qué la carga (DES-D4-07, ideas originales)", () => {
+    ver(base());
+    expect(screen.getAllByText("Tu primera sesión carga el primer disco.").length).toBeGreaterThan(0);
+    const dibujo = document.querySelector(".barra-vacia-dibujo");
+    expect(dibujo).toHaveAttribute("aria-hidden", "true");
+    expect(dibujo?.querySelectorAll(".barra-semana-disco.cargado")).toHaveLength(0);
+    expect(dibujo?.querySelectorAll(".barra-vacia-hueco")).toHaveLength(1);
+  });
 });
 
 describe("constancia a todo el ancho, con el período marcado (REQ-F10-08)", () => {

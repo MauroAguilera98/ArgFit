@@ -1044,6 +1044,42 @@ main li[style*="border"] {
   color: var(--texto-suave);
 }
 
+/* DES-D4-07: pantallas vacías con la barra sin discos; el lugar del primer disco titila dos veces (solo con movimiento). */
+.barra-vacia {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  margin: 8px 0;
+  text-align: center;
+}
+
+.barra-vacia-dibujo {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+}
+
+.barra-vacia-texto {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barra-vacia-hueco {
+    animation: barra-vacia-hueco 1.2s ease-in-out 400ms 4 alternate both;
+  }
+}
+
+@keyframes barra-vacia-hueco {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.3;
+  }
+}
+
 .barra-semana[data-completa="true"] .barra-semana-linea {
   color: var(--texto);
   font-weight: 600;
