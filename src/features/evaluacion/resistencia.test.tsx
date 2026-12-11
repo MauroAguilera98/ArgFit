@@ -1,5 +1,5 @@
 // REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64 · TASK-D4-74 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10
-// REQ-F3-09 · TST-F3-043 · TST-F3-044 · TASK-F3-09 · TST-F3-051 · TASK-D3-15
+// REQ-F3-09 · TST-F3-043 · TST-F3-044 · TASK-F3-09 · TST-F3-051 · TASK-D3-15 · DES-F3-02
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -34,6 +34,7 @@ import {
   unRMTexto,
   validarMarcas,
 } from "./MarcasFuerza";
+import { PlanchaTramos, TRAMOS, tramosDe } from "./PlanchaTramos";
 import {
   AVISO_FLEXIONES,
   altoEtiqueta,
@@ -949,6 +950,66 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     expect(alerta).toHaveTextContent(MENSAJE_RANGO_FLEXIONES);
     expect(campo).toHaveAttribute("aria-invalid", "true");
     expect(campo.getAttribute("aria-describedby")).toBe(alerta.id);
+  });
+
+  it("TST-F3-007 debajo del cronómetro se enciende un tramo cada 10 s y al completar el minuto la fila vuelve a empezar", () => {
+    expect(TRAMOS).toBe(6);
+    expect(tramosDe(0)).toEqual({ encendidos: 0, minutos: 0 });
+    expect(tramosDe(9)).toEqual({ encendidos: 0, minutos: 0 });
+    expect(tramosDe(10)).toEqual({ encendidos: 1, minutos: 0 });
+    expect(tramosDe(59)).toEqual({ encendidos: 5, minutos: 0 });
+    expect(tramosDe(60)).toEqual({ encendidos: 0, minutos: 1 });
+    expect(tramosDe(135)).toEqual({ encendidos: 1, minutos: 2 });
+    expect(tramosDe(Number.NaN)).toEqual({ encendidos: 0, minutos: 0 });
+    const { container, rerender } = render(<PlanchaTramos segundos={34} />);
+    const fila = container.querySelector(".plancha-tramos");
+    expect(fila).toHaveAttribute("aria-hidden", "true");
+    expect(fila).not.toHaveAttribute("data-vuelta");
+    expect(container.querySelectorAll(".plancha-tramo")).toHaveLength(6);
+    expect(container.querySelectorAll(".plancha-tramo.encendido")).toHaveLength(3);
+    rerender(<PlanchaTramos segundos={61} />);
+    expect(container.querySelector(".plancha-tramos")).toHaveAttribute("data-vuelta", "true");
+    expect(container.querySelectorAll(".plancha-tramo.encendido")).toHaveLength(0);
+  });
+
+  it("TST-F3-007 con la plancha corriendo los tramos siguen al cronómetro, dentro del bloque del tiempo", async () => {
+    vi.useFakeTimers();
+    try {
+      const { reloj, avanzar } = relojFalso();
+      render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={10}
+          alMedir={vi.fn()}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={reloj}
+        />,
+      );
+      const bloque = () => document.querySelector(".plancha-curso");
+      expect(bloque()?.querySelectorAll(".plancha-tramo.encendido")).toHaveLength(0);
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      avanzar(25_000);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+      expect(screen.getByRole("timer")).toHaveTextContent("25 s");
+      expect(bloque()?.querySelectorAll(".plancha-tramo.encendido")).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("TST-F3-007 los tramos son bajos y se encienden solo con transform y opacity, con movimiento permitido", () => {
+    expect(reglaCss(".plancha-tramo")).toMatch(/height: 6px/);
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*\.plancha-tramo\.encendido:last-of-type::after,[^{]*\{\s*animation: plancha-tramo-enciende/,
+    );
+    for (const nombre of ["plancha-tramo-enciende", "plancha-vuelta"]) {
+      const pasos = new RegExp(`@keyframes ${nombre} \\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1] ?? "";
+      expect(pasos).toMatch(/transform/);
+      expect(pasos).not.toMatch(/width|height|top|left|margin/);
+    }
   });
 
   it("TST-F3-009 la plancha para sola al llegar a 600 s y guarda 600", async () => {

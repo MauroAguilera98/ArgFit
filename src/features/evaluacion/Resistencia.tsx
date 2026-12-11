@@ -4,12 +4,14 @@
 // pantalla, botón "Paré" en la mitad inferior (con la barra de pestañas oculta mientras corre, DES-D4-50) y corte por dolor lumbar. El
 // cronómetro usa `performance.now()` (no el reloj de pared): el inicio queda guardado, así el tiempo corrido cuenta aunque
 // la app pase a segundo plano. Al guardar la plancha sigue solo al resultado (REQ-F3-09), salvo con el corte por dolor
-// lumbar: ahí queda la pantalla con el recordatorio a la vista y "Ver resultado".
+// lumbar: ahí queda la pantalla con el recordatorio a la vista y "Ver resultado". Debajo del tiempo, un tramo se enciende
+// cada 10 s (`PlanchaTramos`).
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MAX_FLEXIONES, MAX_PLANCHA, MENSAJE_RANGO_FLEXIONES, MENSAJE_RANGO_PLANCHA } from "../../data/tests";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { boton, campo, pantalla } from "../estilos";
 import { Referencia } from "../sesion/Referencia";
+import { PlanchaTramos } from "./PlanchaTramos";
 
 export const ZONAS_QUE_CARGAN_FLEXIONES = ["hombro", "codo", "muñeca"] as const;
 export const AVISO_FLEXIONES =
@@ -411,6 +413,7 @@ export function Resistencia({
         <p role="timer" aria-live="off" className="plancha-tiempo">
           {segundos} s
         </p>
+        <PlanchaTramos segundos={segundos} />
         {corriendo && (
           <button type="button" style={boton} onClick={() => void cerrarPlancha(segundosCorridos(), true)}>
             Me duele la zona lumbar
