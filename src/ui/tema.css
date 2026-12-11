@@ -6940,6 +6940,70 @@ details > summary.desplegable.pista ~ div > p {
   font-variant-numeric: tabular-nums;
 }
 
+/* DES-F3-02 (idea original que eligió Mauro): debajo del cronómetro, seis tramos de 10 s; cada 10 s se enciende uno y, al
+   completar el minuto, la fila hace un pulso y vuelve a empezar. Bajos (6 px) para no robarle lugar a "Paré". Solo
+   transform y opacity, y nada con movimiento reducido. */
+.plancha-tramos {
+  display: flex;
+  gap: 4px;
+  max-width: 240px;
+  margin-top: 6px;
+}
+
+.plancha-tramo {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  overflow: hidden;
+}
+
+.plancha-tramo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--acento);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.plancha-tramo.encendido::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plancha-tramo.encendido:last-of-type::after,
+  .plancha-tramo.encendido:has(+ .plancha-tramo:not(.encendido))::after {
+    animation: plancha-tramo-enciende 360ms ease-out both;
+  }
+
+  .plancha-tramos[data-vuelta] {
+    animation: plancha-vuelta 520ms ease-out both;
+  }
+}
+
+@keyframes plancha-tramo-enciende {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes plancha-vuelta {
+  0% {
+    opacity: 0.4;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .plancha-manual {
   display: grid;
   gap: 4px;
