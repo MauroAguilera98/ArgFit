@@ -4191,6 +4191,57 @@ section.aviso-eliminar h3 {
   margin-inline: auto;
 }
 
+/* DES-D4-53 en las marcas de fuerza: carga y repeticiones en dos columnas iguales. Los campos quedan a la misma altura
+   aunque un rótulo ocupe dos renglones ("Carga por mancuerna"), cada error va debajo de su campo y la etiqueta de qué
+   peso se anota ocupa el ancho de las dos columnas, como nota de la tarjeta (sus textos son frases, no una píldora). */
+.marcas-campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: end;
+  max-width: 26rem;
+  margin-top: 8px;
+}
+
+.marcas-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.marcas-error-carga,
+.marcas-error-reps {
+  grid-row: 2;
+  align-self: start;
+}
+
+.marcas-error-carga {
+  grid-column: 1;
+}
+
+.marcas-error-reps {
+  grid-column: 2;
+}
+
+.etiqueta-peso.etiqueta-peso-nota {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-self: start;
+  align-items: flex-start;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  /* El mismo radio que la tarjeta del ejercicio que la contiene. */
+  border-radius: 8px;
+  font-weight: 400;
+}
+
+/* El ícono acompaña el primer renglón del texto. */
+.etiqueta-peso-nota svg {
+  margin-top: 1px;
+}
+
 @media (min-width: 360px) {
   .serie-secundarios {
     display: grid;

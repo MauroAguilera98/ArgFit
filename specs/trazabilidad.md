@@ -493,7 +493,7 @@ Totales: 203 REQ · 137 DES · 741 TST (699 con test en el código) · 230 TASK.
 | TST-F3-048 | REQ-F3-04 | feliz | TASK-F3-10 | src/features/evaluacion/resistencia.test.tsx, e2e/evaluacion.spec.ts |
 | TST-F3-049 | REQ-F3-04 | negativo | TASK-F3-10 | src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-050 | REQ-F3-04 | borde | TASK-F3-10 | src/features/evaluacion/resistencia.test.tsx |
-| TST-F3-051 | REQ-F3-04 | feliz | TASK-D3-15 | src/features/evaluacion/test.test.tsx |
+| TST-F3-051 | REQ-F3-04 | feliz | TASK-D3-15 | src/features/evaluacion/test.test.tsx, e2e/evaluacion.spec.ts |
 | TST-F3-052 | REQ-F3-04 | negativo | TASK-D3-15 | src/features/evaluacion/test.test.tsx |
 | TST-F3-013 | REQ-F3-05 | feliz | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-014 | REQ-F3-05 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
