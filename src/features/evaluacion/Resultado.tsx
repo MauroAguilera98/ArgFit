@@ -3,6 +3,7 @@
 // Resultado de los tests en tarjetas (DES-F3-03, DES-D4-40): una por test con el puntaje, la insignia de rango (PAR-21), la
 // barra y la fecha (sin el puntaje anterior, D134); movilidad suma una fila por zona. Una sola acción por tarjeta. Solo presentación:
 // no bloquea nada; la tarjeta de Fuerza resume la última carga de marcas (DES-D4-41). La sugerencia de re-test se puede descartar y las propuestas del plan se aceptan una por una.
+// Al llegar recién guardado, el puntaje del test nuevo cuenta desde 0 y la insignia cae como un sello (ideas originales).
 import { EJERCICIOS_BASE, type Rango as TipoRango } from "../../domain/atributos";
 import type { Propuesta } from "../../domain/recomendaciones";
 import { diasParaRetest, resultadoDe, sugerirRetest } from "../../domain/retest";
@@ -10,6 +11,7 @@ import { diaLogico } from "../../domain/tiempo";
 import type { TestFisico, Unidad } from "../../domain/tipos";
 import { fechaLegible } from "../../ui/fechas";
 import { PUNTOS_RANGO, Rango } from "../../ui/Rango";
+import { useCuenta } from "../../ui/useCuenta";
 import { pantalla } from "../estilos";
 import { Recomendaciones } from "../plan/Recomendaciones";
 import { filasDeMarcas, ResumenMarcas } from "./ResumenMarcas";
@@ -44,19 +46,64 @@ const NOMBRE_ZONA: Record<string, string> = {
 
 const fechaTexto = (f: number | null) => (f === null ? "" : fechaLegible(diaLogico(f)));
 
-function Barra({ puntaje, rango, fina = false }: { puntaje: number; rango: TipoRango; fina?: boolean }) {
+function Barra({
+  puntaje,
+  rango,
+  fina = false,
+  estreno = false,
+}: {
+  puntaje: number;
+  rango: TipoRango;
+  fina?: boolean;
+  estreno?: boolean;
+}) {
   return (
     <div
       className={`resultado-barra barra-rango-${rango.toLowerCase()}${fina ? " resultado-barra-fina" : ""}`}
       aria-hidden="true"
+      data-estreno={estreno || undefined}
     >
       <span style={{ width: `${Math.max(0, Math.min(100, puntaje))}%` }} />
     </div>
   );
 }
 
+/**
+ * El test que se acaba de guardar, para que su tarjeta se estrene (DES-F3-03): el más reciente, si es de movilidad,
+ * postura o resistencia y la confirmación dice que se guardó algo. Abriendo el resultado de otro modo, ninguno.
+ */
+export function estrenoDe(tests: readonly TestFisico[], confirmacion: string | null): Tipo | null {
+  if (confirmacion === null || /no se guardó/.test(confirmacion)) return null;
+  const ultimo = tests.reduce<TestFisico | null>((a, t) => (a === null || t.fecha > a.fecha ? t : a), null);
+  return ultimo !== null && ultimo.tipo !== "fuerza" ? ultimo.tipo : null;
+}
+
+/** El número grande: con estreno cuenta desde 0 (solo dibujo; el lector lee el valor final de `solo-lector`). */
+function Numero({ puntaje, estreno }: { puntaje: number; estreno: boolean }) {
+  const visto = useCuenta(estreno ? puntaje : 0);
+  if (!estreno) return <span className="resultado-numero">{puntaje}</span>;
+  return (
+    <>
+      <span className="solo-lector">{puntaje}</span>
+      <span className="resultado-numero" aria-hidden="true">
+        {visto}
+      </span>
+    </>
+  );
+}
+
 /** Puntaje principal de una tarjeta: número grande, "de 100" e insignia. Sin medir, solo el texto. */
-function Principal({ nombre, puntaje, rango }: { nombre: string; puntaje: number | null; rango: TipoRango | null }) {
+function Principal({
+  nombre,
+  puntaje,
+  rango,
+  estreno = false,
+}: {
+  nombre: string;
+  puntaje: number | null;
+  rango: TipoRango | null;
+  estreno?: boolean;
+}) {
   return (
     <ul className="resultado-lista">
       <li>
@@ -65,12 +112,14 @@ function Principal({ nombre, puntaje, rango }: { nombre: string; puntaje: number
           <span className="texto-suave">Sin medir</span>
         ) : (
           <>
-            <div className="resultado-principal">
-              <span className="resultado-numero">{puntaje}</span>
+            <div className="resultado-principal" data-estreno={estreno || undefined}>
+              <Numero puntaje={puntaje} estreno={estreno} />
               <span className="resultado-de">de 100</span>
-              <Rango rango={rango} />
+              <span className="resultado-sello">
+                <Rango rango={rango} />
+              </span>
             </div>
-            <Barra puntaje={puntaje} rango={rango} />
+            <Barra puntaje={puntaje} rango={rango} estreno={estreno} />
           </>
         )}
       </li>
@@ -126,6 +175,7 @@ export function Resultado({
         });
   const faltan = diasParaRetest(tests, ahoraEf);
   const sugerir = sugerirRetest(tests, descartadoEn, ahoraEf);
+  const estreno = estrenoDe(tests, confirmacion);
   return (
     <main style={pantalla}>
       <h1>Resultado de tus tests</h1>
@@ -154,7 +204,12 @@ export function Resultado({
       <div className="resultado-tarjetas">
         <section className="tarjeta resultado-tarjeta" aria-labelledby="titulo-movilidad-resultado">
           <Encabezado id="titulo-movilidad-resultado" titulo="Movilidad" fecha={mov.fecha} />
-          <Principal nombre="Movilidad (global)" puntaje={mov.puntaje} rango={mov.rango} />
+          <Principal
+            nombre="Movilidad (global)"
+            puntaje={mov.puntaje}
+            rango={mov.rango}
+            estreno={estreno === "movilidad"}
+          />
           {mov.zonas.length > 0 && (
             <ul className="resultado-lista">
               {mov.zonas.map((z) => (
@@ -186,7 +241,7 @@ export function Resultado({
         <div className="resultado-par">
           <section className="tarjeta resultado-tarjeta" aria-labelledby="titulo-postura-resultado">
             <Encabezado id="titulo-postura-resultado" titulo="Postura" fecha={pos.fecha} />
-            <Principal nombre="Postura" puntaje={pos.puntaje} rango={pos.rango} />
+            <Principal nombre="Postura" puntaje={pos.puntaje} rango={pos.rango} estreno={estreno === "postura"} />
             <Accion
               texto={pos.puntaje === null ? "Hacer el chequeo de postura" : "Rehacer el chequeo de postura"}
               alTocar={() => alRehacer("postura")}
@@ -194,7 +249,12 @@ export function Resultado({
           </section>
           <section className="tarjeta resultado-tarjeta" aria-labelledby="titulo-resistencia-resultado">
             <Encabezado id="titulo-resistencia-resultado" titulo="Resistencia" fecha={res.fecha} />
-            <Principal nombre="Resistencia" puntaje={res.puntaje} rango={res.rango} />
+            <Principal
+              nombre="Resistencia"
+              puntaje={res.puntaje}
+              rango={res.rango}
+              estreno={estreno === "resistencia"}
+            />
             <Accion
               texto={res.puntaje === null ? "Hacer la prueba de resistencia" : "Rehacer la prueba de resistencia"}
               alTocar={() => alRehacer("resistencia")}
