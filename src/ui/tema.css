@@ -590,6 +590,30 @@ section[role="alert"] {
   color: var(--texto);
 }
 
+/* Músculo principal de la ficha (pedido de Mauro): la referencia del ejercicio, destacada bajo el título. */
+.ficha-principal {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 4px 0 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--acento) 14%, var(--superficie));
+  color: var(--texto);
+}
+
+.ficha-principal-rotulo {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+.ficha-principal strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
 .texto-suave {
   color: var(--texto-suave);
 }
