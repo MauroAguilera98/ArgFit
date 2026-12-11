@@ -220,12 +220,15 @@ test("TST-F2-060 sin pedir reducir el movimiento, la ficha y la tarjeta de una i
   const capas = ficha.locator("img");
   await expect(capas).toHaveCount(2);
   await expect.poll(() => capas.first().evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBe(800);
-  // Las dos capas alternan con un fundido: a lo largo de un ciclo cada una pasa por opaca y por transparente.
+  // Las dos capas alternan con un fundido: a lo largo de un ciclo cada una pasa por opaca y por transparente. Transparente es
+  // por debajo de 0,01: la que se va baja a 0,001 y no a 0, para que Safari de iPhone no tome su vuelta como contenido nuevo
+  // y se guarde el clic de un toque (TASK-F3-04, 2026-12-11).
   const opacidades = async () => capas.evaluateAll((l) => l.map((e) => Number(getComputedStyle(e).opacity)));
+  const nivel = (o: number | undefined) => (o === 1 ? "1" : o !== undefined && o < 0.01 ? "0" : "m");
   const vistas = new Set<string>();
   for (let i = 0; i < 24; i++) {
     const [a, b] = await opacidades();
-    vistas.add(`${a === 1 ? "1" : a === 0 ? "0" : "m"}${b === 1 ? "1" : b === 0 ? "0" : "m"}`);
+    vistas.add(`${nivel(a)}${nivel(b)}`);
     await page.waitForTimeout(150);
   }
   expect(vistas.has("10")).toBe(true);
