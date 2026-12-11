@@ -963,43 +963,107 @@ main li[style*="border"] {
   }
 }
 
-/* Goniómetro de la semana (DES-D4-07) */
-.goniometro {
-  margin: 12px 0;
-  text-align: center;
-}
-
-.goniometro svg {
-  display: block;
-  width: 100%;
-  max-width: 280px;
-  margin: 0 auto;
-}
-
-.goniometro-rotulo {
+/* Barra de la semana (DES-D4-07): barra de pesas fina, un disco por sesión planificada; lo primero del Plan. */
+.barra-semana {
   margin: 0;
-  font-family: var(--fuente-titulos);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--texto-suave);
-}
-
-.goniometro-dato {
-  margin: -36px 0 0;
+  border-top: 4px solid var(--primario);
   display: flex;
   flex-direction: column;
-  align-items: center;
+  gap: 4px;
+}
+
+.barra-semana-texto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
   color: var(--texto-suave);
 }
 
-.goniometro-numero {
+.barra-semana-dato {
   font-family: var(--fuente-titulos);
   font-weight: 700;
-  font-size: 2.4rem;
   line-height: 1;
   color: var(--texto);
   font-variant-numeric: tabular-nums;
+}
+
+.barra-semana-numero {
+  font-size: 2.6rem;
+}
+
+.barra-semana-de {
+  font-size: 1.5rem;
+}
+
+.barra-semana svg {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  margin: 4px auto 0;
+  overflow: visible;
+}
+
+.barra-semana-barra {
+  fill: var(--texto-suave);
+}
+
+.barra-semana-tope {
+  fill: var(--acento);
+}
+
+.barra-semana[data-completa="true"] .barra-semana-tope {
+  fill: var(--exito);
+}
+
+.barra-semana-disco {
+  fill: none;
+  stroke: var(--borde);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.barra-semana-disco.cargado {
+  fill: var(--primario);
+  stroke: var(--sobre-primario);
+  stroke-dasharray: none;
+}
+
+.barra-semana-linea {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.barra-semana[data-completa="true"] .barra-semana-linea {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* Los discos cargados entran deslizándose desde la punta de la barra, de a uno, al abrir el Plan. */
+@media (prefers-reduced-motion: no-preference) {
+  .barra-semana-disco.cargado {
+    transform-box: fill-box;
+    animation: barra-semana-disco-entra 0.42s ease-out both;
+  }
+
+  .barra-semana-disco.cargado[data-lado="der"] {
+    animation-name: barra-semana-disco-entra-der;
+  }
+}
+
+@keyframes barra-semana-disco-entra {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes barra-semana-disco-entra-der {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
 }
 
 /* TASK-D4-15 · DES-D4-08: tarjeta de hoy, semana compacta y dos columnas del plan en escritorio. */
