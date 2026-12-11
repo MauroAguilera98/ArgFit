@@ -372,6 +372,30 @@ describe("la ficha sin la figura del cuerpo (pedido de Mauro)", () => {
     const { container } = render(<Ficha ejercicio={ej("EJ-001")} perfil={perfil} bloqueados={[]} />);
     expect(screen.queryByRole("heading", { name: "Qué trabaja" })).toBeNull();
     expect(container.querySelector(".mapa-cuerpo")).toBeNull();
-    expect(screen.getByText("cuádriceps, glúteos, lumbar")).toBeInTheDocument();
+    expect(screen.getByText("glúteos, lumbar")).toBeInTheDocument();
+  });
+
+  it("TST-F2-001 en fuerza, el músculo principal va destacado bajo el título y los demás como los que lo acompañan", () => {
+    const { container } = render(<Ficha ejercicio={ej("EJ-001")} perfil={perfil} bloqueados={[]} />);
+    const destacado = container.querySelector(".ficha-principal");
+    expect(destacado).toHaveTextContent("Músculo principal Cuádriceps");
+    // Va justo después del título, antes del resto de la ficha.
+    expect(screen.getByRole("heading", { level: 1 }).nextElementSibling).toBe(destacado);
+    expect(screen.getByText("Lo acompañan")).toBeInTheDocument();
+    expect(screen.queryByText("Músculos")).toBeNull();
+    expect(css).toMatch(/\.ficha-principal \{[^}]*background:/);
+  });
+
+  it("TST-F2-001 con un solo músculo no hay fila de los que acompañan, y movilidad y postura siguen con sus músculos", () => {
+    const solo = BIBLIOTECA.find((e) => e.tipo === "fuerza" && e.musculos.length === 1);
+    if (solo === undefined) throw new Error("sin ejercicio de un solo músculo");
+    render(<Ficha ejercicio={ej(solo.id)} perfil={perfil} bloqueados={[]} />);
+    expect(screen.queryByText("Lo acompañan")).toBeNull();
+    cleanup();
+    const movilidad = BIBLIOTECA.find((e) => e.tipo === "movilidad");
+    if (movilidad === undefined) throw new Error("sin movilidad");
+    const { container } = render(<Ficha ejercicio={ej(movilidad.id)} perfil={perfil} bloqueados={[]} />);
+    expect(container.querySelector(".ficha-principal")).toBeNull();
+    expect(screen.getByText("Músculos")).toBeInTheDocument();
   });
 });

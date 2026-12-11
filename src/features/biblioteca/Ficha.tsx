@@ -48,6 +48,8 @@ type Props = {
 /** DES-D4-53: el peso más liviano de un ejercicio con barra es la barra sola. */
 export const TEXTO_BARRA_SOLA = "La barra sola";
 
+const capitalizar = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+
 // DES-D4-35: en vez de "Aumento de peso", la fila dice cómo avanza el ejercicio, en palabras simples.
 const textoPaso = (e: Ejercicio) =>
   typeof e.paso === "number"
@@ -72,9 +74,16 @@ export function Ficha({
   const choca = cargaAltaPara(e, zonas);
   const [viendo, setViendo] = useState(false);
   const alt = viendo ? alternativaPara(e, zonas, perfil, bloqueados, null, biblioteca) : null;
+  // Pedido de Mauro: en fuerza, el primer músculo de la ficha es el principal y va destacado como referencia.
+  const [principal, ...acompanan] = e.tipo === "fuerza" ? e.musculos : [];
   return (
     <main style={pantalla}>
       <h1>{e.nombre}</h1>
+      {principal !== undefined && (
+        <p className="ficha-principal">
+          <span className="ficha-rotulo">Músculo principal</span> <strong>{capitalizar(principal)}</strong>
+        </p>
+      )}
       {retirado && (
         <p role="status">Este ejercicio está retirado: queda en tu historial, pero no se puede sumar a una rutina.</p>
       )}
@@ -120,8 +129,18 @@ export function Ficha({
         <dd>{e.tipo}</dd>
         <dt>{e.tipo === "movilidad" ? "Zona" : "Patrón"}</dt>
         <dd>{e.patron}</dd>
-        <dt>Músculos</dt>
-        <dd>{e.musculos.join(", ")}</dd>
+        {principal === undefined && (
+          <>
+            <dt>Músculos</dt>
+            <dd>{e.musculos.join(", ")}</dd>
+          </>
+        )}
+        {acompanan.length > 0 && (
+          <>
+            <dt>Lo acompañan</dt>
+            <dd>{acompanan.join(", ")}</dd>
+          </>
+        )}
         <dt>Equipo</dt>
         <dd>{e.equipo}</dd>
         <dt>Dónde</dt>
