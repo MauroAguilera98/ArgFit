@@ -109,31 +109,77 @@ export function parteDelCuerpo(e: Pick<Ejercicio, "tipo" | "patron" | "musculos"
 }
 
 /**
- * Zonas de la figura del cuerpo (DES-F10-05, pedidos de Mauro): la espalda se divide según dónde está cada músculo y
- * el core en abdominales y oblicuos. Solo dibujan la figura; los grupos y el creador de rutinas siguen con el grupo
- * entero.
+ * Zonas de la figura del cuerpo (DES-F10-05, pedidos de Mauro): cada músculo dibujado es una zona con sus propias
+ * series. La espalda se divide según dónde está cada músculo, el core en abdominales y oblicuos, y los músculos que la
+ * biblioteca suma a otro grupo (antebrazo, aductores, tibial, serrato) tienen su zona. Solo dibujan la figura; los
+ * grupos y el creador de rutinas siguen con el grupo entero.
  */
 export const ZONAS_ESPALDA = ["Trapecio", "Espalda alta", "Dorsales", "Lumbares"] as const;
-export type ZonaEspalda = (typeof ZONAS_ESPALDA)[number];
-export const ZONAS_CORE = ["Abdominales", "Oblicuos"] as const;
-export type ZonaCore = (typeof ZONAS_CORE)[number];
-export const ZONAS_CUERPO = [...ZONAS_ESPALDA, ...ZONAS_CORE] as const;
-export type ZonaCuerpo = ZonaEspalda | ZonaCore;
+
+/** El grupo al que pertenece cada zona, en el orden de `GRUPOS`. */
+const GRUPO_DE_ZONA = {
+  Pecho: "Pecho",
+  Trapecio: "Espalda",
+  "Espalda alta": "Espalda",
+  Dorsales: "Espalda",
+  Serrato: "Espalda",
+  Lumbares: "Espalda",
+  Hombros: "Hombros",
+  Bíceps: "Bíceps",
+  Antebrazo: "Bíceps",
+  Tríceps: "Tríceps",
+  Cuádriceps: "Cuádriceps",
+  Isquiotibiales: "Isquiotibiales",
+  Glúteos: "Glúteos",
+  Aductores: "Glúteos",
+  Pantorrillas: "Pantorrillas",
+  Tibial: "Pantorrillas",
+  Abdominales: "Core",
+  Oblicuos: "Core",
+} as const satisfies Record<string, Exclude<Grupo, "Movilidad">>;
+export type ZonaCuerpo = keyof typeof GRUPO_DE_ZONA;
+export const ZONAS_CUERPO = Object.keys(GRUPO_DE_ZONA) as readonly ZonaCuerpo[];
 
 /** El grupo al que pertenece cada zona. */
-export const grupoDeZona = (zona: ZonaCuerpo): "Espalda" | "Core" =>
-  (ZONAS_CORE as readonly string[]).includes(zona) ? "Core" : "Espalda";
+export const grupoDeZona = (zona: ZonaCuerpo): Exclude<Grupo, "Movilidad"> => GRUPO_DE_ZONA[zona];
+
+/**
+ * Las zonas que se pintan con otra aunque no tengan series propias (pedido de Mauro): el antebrazo con el bíceps, los
+ * aductores con los glúteos, el tibial con la pantorrilla y el serrato con los dorsales. Van siempre más claras que la
+ * zona a la que acompañan.
+ */
+export const ACOMPANA: Readonly<Partial<Record<ZonaCuerpo, ZonaCuerpo>>> = {
+  Antebrazo: "Bíceps",
+  Aductores: "Glúteos",
+  Tibial: "Pantorrillas",
+  Serrato: "Dorsales",
+};
 
 const ZONAS_POR_MUSCULO: Readonly<Record<string, readonly ZonaCuerpo[]>> = {
+  pecho: ["Pecho"],
+  pectoral: ["Pecho"],
   trapecio: ["Trapecio"],
   "trapecio superior": ["Trapecio"],
   "espalda alta": ["Espalda alta"],
   dorsales: ["Dorsales"],
-  serrato: ["Dorsales"],
+  serrato: ["Serrato"],
   lumbar: ["Lumbares"],
   "espalda baja": ["Lumbares"],
   // Sin precisar, es la espalda entera.
   espalda: ZONAS_ESPALDA,
+  hombros: ["Hombros"],
+  "hombros posteriores": ["Hombros"],
+  bíceps: ["Bíceps"],
+  antebrazos: ["Antebrazo"],
+  tríceps: ["Tríceps"],
+  cuádriceps: ["Cuádriceps"],
+  piernas: ["Cuádriceps"],
+  isquiotibiales: ["Isquiotibiales"],
+  glúteos: ["Glúteos"],
+  aductores: ["Aductores"],
+  pantorrillas: ["Pantorrillas"],
+  sóleo: ["Pantorrillas"],
+  tibial: ["Tibial"],
   // El recto abdominal va en una sola zona (Mauro): los ejercicios no separan bien la parte alta de la baja.
   abdomen: ["Abdominales"],
   diafragma: ["Abdominales"],
@@ -143,7 +189,7 @@ const ZONAS_POR_CLAVE: ReadonlyMap<string, readonly ZonaCuerpo[]> = new Map(
   Object.entries(ZONAS_POR_MUSCULO).map(([m, z]) => [clave(m), z]),
 );
 
-/** Zonas de la figura de un músculo; ninguna si no es de la espalda ni del core. */
+/** Zonas de la figura de un músculo; ninguna si es de movilidad. */
 export const zonasDeMusculo = (musculo: string): readonly ZonaCuerpo[] => ZONAS_POR_CLAVE.get(clave(musculo)) ?? [];
 
 export type ZonasDeEjercicio = { principales: ZonaCuerpo[]; secundarias: ZonaCuerpo[] };

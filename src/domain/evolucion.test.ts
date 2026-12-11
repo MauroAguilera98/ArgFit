@@ -501,23 +501,30 @@ describe("series por zona de la figura (DES-F10-05, pedidos de Mauro)", () => {
 
   it("TST-F10-017 cada serie suma 1 a las zonas del músculo principal y media a las de los demás, solo con series de trabajo", () => {
     const series = [
-      // Remo: dorsales y espalda alta.
+      // Remo: dorsales, y acompañan espalda alta y bíceps.
       ...Array.from({ length: 4 }, (_x, i) => serieDe("s1", sesionHoy, REMO, i + 1)),
-      // Dominadas: solo dorsales.
+      // Dominadas: dorsales, y acompaña bíceps.
       ...Array.from({ length: 2 }, (_x, i) => serieDe("s1", sesionHoy, DOMINADAS, i + 1, { carga: 0 })),
-      // Peso muerto: la espalda baja acompaña a glúteos.
+      // Peso muerto: glúteos, y acompañan isquiotibiales y espalda baja.
       ...Array.from({ length: 3 }, (_x, i) => serieDe("s1", sesionHoy, PESO_MUERTO, i + 1)),
       serieDe("s1", sesionHoy, PESO_MUERTO, 9, { calentamiento: true }),
       serieDe("s1", sesionHoy, BANCA, 1),
       // Leñador: oblicuos y, de acompañante, abdominales.
       ...Array.from({ length: 2 }, (_x, i) => serieDe("s1", sesionHoy, LENADOR, i + 1, { carga: 0 })),
     ];
+    // `principal` cuenta solo las series del músculo principal: con ellas la figura lo pinta más oscuro.
     expect(seriesPorZona(series, p())).toEqual([
-      { grupo: "Dorsales", series: 6 },
-      { grupo: "Espalda alta", series: 2 },
-      { grupo: "Oblicuos", series: 2 },
-      { grupo: "Lumbares", series: 1.5 },
-      { grupo: "Abdominales", series: 1 },
+      { grupo: "Dorsales", series: 6, principal: 6 },
+      { grupo: "Bíceps", series: 3, principal: 0 },
+      { grupo: "Glúteos", series: 3, principal: 3 },
+      { grupo: "Espalda alta", series: 2, principal: 0 },
+      { grupo: "Oblicuos", series: 2, principal: 2 },
+      { grupo: "Lumbares", series: 1.5, principal: 0 },
+      { grupo: "Isquiotibiales", series: 1.5, principal: 0 },
+      { grupo: "Pecho", series: 1, principal: 1 },
+      { grupo: "Abdominales", series: 1, principal: 0 },
+      { grupo: "Hombros", series: 0.5, principal: 0 },
+      { grupo: "Tríceps", series: 0.5, principal: 0 },
     ]);
     // Los grupos no cambian: la espalda sigue entera en las series por grupo.
     expect(seriesPorGrupo(series, p()).find((g) => g.grupo === "Espalda")).toEqual({ grupo: "Espalda", series: 7.5 });
