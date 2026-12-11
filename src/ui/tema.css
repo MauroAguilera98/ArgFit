@@ -4142,6 +4142,37 @@ fieldset.contador-dias.pausa-grupo {
   background: var(--primario);
 }
 
+/* DES-F1-02 (idea original que eligió Mauro): en el cuestionario del inicio, la barra de progreso es una barra de pesas
+   que se arma. Cada pregunta suma un par de discos, de los más grandes a los más chicos; el par nuevo entra deslizándose
+   (el mismo movimiento de la barra de la semana) y, con la última pregunta, la barra cargada hace una repetición: sube y
+   baja una vez. Solo transform y opacity, y nada con movimiento reducido. */
+.barra-armando-dibujo {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  margin: 0 auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barra-armando-dibujo[data-completa="true"] .barra-armando-carga {
+    animation: barra-armando-repeticion 0.9s cubic-bezier(0.45, 0, 0.55, 1) 0.45s both;
+  }
+}
+
+@keyframes barra-armando-repeticion {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-8px);
+  }
+  60% {
+    transform: translateY(-8px);
+  }
+}
+
 .opciones-eleccion label.opcion input[type="radio"],
 .opciones-eleccion label.opcion input[type="checkbox"] {
   position: absolute;

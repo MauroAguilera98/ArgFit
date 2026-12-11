@@ -1,5 +1,5 @@
 ---
-version: 0.1.172
+version: 0.1.173
 ---
 
 # Mapa de specs
@@ -25,7 +25,7 @@ version: 0.1.172
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.10.0 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.5.0 | aprobado |
 | `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.15.1 | aprobado |
-| `specs/diseno/F1-inicio.md` | 3 Diseño | 0.8.0 | aprobado |
+| `specs/diseno/F1-inicio.md` | 3 Diseño | 0.9.0 | aprobado |
 | `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.13.0 | aprobado |
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.8.0 | aprobado |
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.12.0 | aprobado |
