@@ -134,7 +134,7 @@ test("TST-F3-051 a 360 px, en Marcas de fuerza la carga y las repeticiones queda
   for (const [carga, reps] of [
     ["Carga de Sentadilla trasera con barra", "Repeticiones de Sentadilla trasera con barra"],
     ["Lastre de Dominadas", "Repeticiones de Dominadas"],
-  ]) {
+  ] as const) {
     const cajaCarga = await page.getByLabel(carga).boundingBox();
     const cajaReps = await page.getByLabel(reps).boundingBox();
     const idAyuda = await page.getByLabel(carga).getAttribute("aria-describedby");
