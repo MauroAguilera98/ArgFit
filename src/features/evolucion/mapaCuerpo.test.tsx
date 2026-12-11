@@ -72,3 +72,34 @@ describe("MapaCuerpo (REQ-F10-12, DES-F10-05)", () => {
     expect(zonas(container, "Movilidad")).toHaveLength(0);
   });
 });
+
+describe("el mapa del cuerpo que se llena (DES-F10-05, ideas originales)", () => {
+  it("TST-F10-026 cada zona pintada lleva su turno de llenado, de más a menos series, y las sin pintar no llevan ninguno", () => {
+    const { container } = render(<MapaCuerpo grupos={BANCA} />);
+    expect(zonas(container, "Pecho").map((z) => z.getAttribute("data-orden"))).toEqual(["0"]);
+    expect(zonas(container, "Hombros").map((z) => z.getAttribute("data-orden"))).toEqual(["1", "1"]);
+    expect(zonas(container, "Tríceps").map((z) => z.getAttribute("data-orden"))).toEqual(["2"]);
+    expect(zonas(container, "Cuádriceps").map((z) => z.getAttribute("data-orden"))).toEqual([null]);
+  });
+
+  it("TST-F10-026 el llenado es de abajo hacia arriba, solo con transform y solo con movimiento permitido", () => {
+    const bloque = /@media \(prefers-reduced-motion: no-preference\) \{\s*\.mapa-cuerpo-zona\[data-orden\] \{([^}]*)\}/.exec(
+      css,
+    );
+    expect(bloque?.[1]).toMatch(/transform-origin: 50% 100%/);
+    expect(bloque?.[1]).toMatch(/animation: mapa-cuerpo-llena/);
+    const pasos = /@keyframes mapa-cuerpo-llena \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
+    expect(pasos).toMatch(/scaleY\(0\)/);
+    expect(pasos).not.toMatch(/height|width|top|fill-opacity/);
+  });
+
+  it("TST-F10-026 con un texto propio, el dibujo queda oculto para el lector de pantalla y se lee ese texto", () => {
+    const { container } = render(
+      <MapaCuerpo grupos={BANCA} etiqueta="Lo que trabaja la banca" leyenda="Otra leyenda" />,
+    );
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("Lo que trabaja la banca")).toHaveClass("solo-lector");
+    expect(screen.getByText("Otra leyenda")).toBeInTheDocument();
+  });
+});

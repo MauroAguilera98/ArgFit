@@ -366,3 +366,29 @@ describe("ilustración de cada ejercicio (REQ-F2-10)", () => {
     for (const c of container.querySelectorAll("circle")) expect(c.getAttribute("cx")).not.toMatch(/NaN/);
   });
 });
+
+describe("qué trabaja, en la ficha (DES-F2-01, ideas originales)", () => {
+  it("TST-F2-001 la ficha de fuerza pinta el músculo principal en el tono más fuerte y los que acompañan más suaves", () => {
+    const { container } = render(<Ficha ejercicio={ej("EJ-001")} perfil={perfil} bloqueados={[]} />);
+    const seccion = screen.getByRole("region", { name: "Qué trabaja" });
+    const zonas = (grupo: string) => [
+      ...container.querySelectorAll(`.que-trabaja .mapa-cuerpo-zona[data-grupo="${grupo}"]`),
+    ];
+    const nivel = (grupo: string) => zonas(grupo).map((z) => z.getAttribute("data-nivel"));
+    expect(nivel("Cuádriceps")).toEqual(["3"]);
+    expect(nivel("Glúteos")).toEqual(["2"]);
+    expect(nivel("Espalda")).toEqual(["2"]);
+    expect(nivel("Pecho")).toEqual(["0"]);
+    expect(
+      within(seccion).getByText(
+        "Figura del cuerpo con lo que trabaja Sentadilla trasera con barra: Cuádriceps como principal; también Glúteos, Espalda",
+      ),
+    ).toHaveClass("solo-lector");
+    expect(within(seccion).getByText(/Más intenso: el músculo principal/)).toBeInTheDocument();
+  });
+
+  it("TST-F2-001 una ficha de movilidad no muestra la figura", () => {
+    render(<Ficha ejercicio={ej("EJ-079")} perfil={perfil} bloqueados={[]} />);
+    expect(screen.queryByRole("heading", { name: "Qué trabaja" })).toBeNull();
+  });
+});
