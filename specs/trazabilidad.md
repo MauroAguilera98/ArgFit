@@ -244,7 +244,7 @@ Totales: 205 REQ · 138 DES · 748 TST (700 con test en el código) · 231 TASK.
 | TST-F1-089 | REQ-F1-05 | feliz | TASK-F1-12 | src/features/inicio/inicio.test.tsx |
 | TST-F1-090 | REQ-F1-05 | borde | TASK-F1-12 | src/features/inicio/inicio.test.tsx |
 | TST-F1-091 | REQ-F1-05 | negativo | TASK-F1-12 | src/features/inicio/inicio.test.tsx |
-| TST-F1-046 | REQ-F1-05 | feliz | TASK-F1-05, TASK-F1-09 | src/features/inicio/inicio.test.tsx |
+| TST-F1-046 | REQ-F1-05 | feliz | TASK-F1-05, TASK-F1-09 | src/features/inicio/inicio.test.tsx, src/ui/barraArmando.test.tsx |
 | TST-F1-047 | REQ-F1-05 | negativo | TASK-F1-05 | src/features/inicio/inicio.test.tsx |
 | TST-F1-017 | REQ-F1-06 | feliz | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx, e2e/inicio.spec.ts |
 | TST-F1-018 | REQ-F1-06 | negativo | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, e2e/inicio.spec.ts |
@@ -407,7 +407,7 @@ Totales: 205 REQ · 138 DES · 748 TST (700 con test en el código) · 231 TASK.
 | TST-F12-042 | REQ-F12-17 | borde | TASK-F12-08 | — |
 | TST-F12-043 | REQ-F12-18 | feliz | TASK-F12-08 | — |
 | TST-F12-044 | REQ-F12-18 | negativo | TASK-F12-08 | — |
-| TST-F2-001 | REQ-F2-01 | feliz | TASK-D1-06, TASK-D4-51, TASK-F2-01, TASK-F2-07, TASK-F2-09, TASK-F2-10, TASK-F2-11 | src/catalogo/biblioteca.test.ts, src/catalogo/textosFicha.test.ts, src/features/biblioteca/biblioteca.test.tsx |
+| TST-F2-001 | REQ-F2-01 | feliz | TASK-D1-06, TASK-D4-51, TASK-F2-01, TASK-F2-07, TASK-F2-09, TASK-F2-10, TASK-F2-11 | src/catalogo/biblioteca.test.ts, src/catalogo/textosFicha.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/biblioteca/figura.test.tsx |
 | TST-F2-002 | REQ-F2-01 | negativo | TASK-D1-06, TASK-F2-01 | src/catalogo/biblioteca.test.ts, src/catalogo/textosFicha.test.ts |
 | TST-F2-003 | REQ-F2-02 | feliz | TASK-F2-02 | src/domain/disponible.test.ts, src/domain/rutinaPropia.test.ts |
 | TST-F2-004 | REQ-F2-02 | negativo | TASK-F2-02 | src/domain/disponible.test.ts |

@@ -1,6 +1,8 @@
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // Mapa del cuerpo (DES-F10-05): dos figuras, de frente y de espaldas, con cada grupo pintado según sus series del período.
 // Pinta lo hecho y nada más: los números siguen en las barras y en la tabla, y la descripción va en texto.
+// Idea original que eligió Mauro (DES-F10-05): al aparecer, cada zona pintada se llena de abajo hacia arriba, primero la de más series
+// (`data-orden`); la ficha de la biblioteca usa la misma figura para los músculos que trabaja el ejercicio.
 import {
   GRUPOS_CUERPO,
   type GrupoCuerpo,
@@ -34,6 +36,9 @@ const silueta = (cx: number): string =>
 
 type Zona = { grupo: GrupoCuerpo; d: string };
 
+/** Hasta dónde se escalona el llenado (DES-F10-05): del décimo grupo en adelante entran juntos. */
+export const ORDEN_MAXIMO = 9;
+
 export const ZONAS: readonly Zona[] = [
   { grupo: "Hombros", d: par(FRENTE, 22, 41, 21, 17, 8) },
   { grupo: "Pecho", d: par(FRENTE, 1.5, 50, 20, 22, 6) },
@@ -54,37 +59,72 @@ export function textoMapaCuerpo(grupos: readonly SeriesDeGrupo[]): string {
   return pintados.map((g) => `${g.grupo} ${textoSeries(g.series)} series`).join(", ");
 }
 
-export function MapaCuerpo({ grupos }: { grupos: readonly SeriesDeGrupo[] }) {
+type PropsMapa = {
+  grupos: readonly SeriesDeGrupo[];
+  /**
+   * Con texto, la figura acompaña a otra imagen (la ficha de la biblioteca): el dibujo va oculto para el lector de
+   * pantalla y se lee este texto. Sin texto, el dibujo es la imagen de lo trabajado en el período.
+   */
+  etiqueta?: string;
+  /** El texto debajo de la figura; por defecto, el de Evolución. */
+  leyenda?: string;
+};
+
+export function MapaCuerpo({ grupos, etiqueta, leyenda }: PropsMapa) {
   const niveles = nivelesCuerpo(grupos);
   const texto = textoMapaCuerpo(grupos);
   if (texto === "") return null;
+  // Orden de llenado: el de `grupos` (de más a menos series), solo entre los que se pintan.
+  const pintados = grupos.filter((g) => (GRUPOS_CUERPO as readonly string[]).includes(g.grupo) && g.series > 0);
+  const orden = (grupo: GrupoCuerpo): number | undefined => {
+    const i = pintados.findIndex((g) => g.grupo === grupo);
+    return i < 0 || niveles[grupo] === 0 ? undefined : Math.min(i, ORDEN_MAXIMO);
+  };
+  const dibujo = (
+    <>
+      {[FRENTE, ESPALDAS].map((cx) => (
+        <g key={cx} className="mapa-cuerpo-silueta">
+          <circle cx={cx} cy={18} r={14} />
+          <path d={silueta(cx)} />
+        </g>
+      ))}
+      {ZONAS.map((z, i) => (
+        <path
+          // biome-ignore lint/suspicious/noArrayIndexKey: lista fija; Hombros aparece en las dos figuras.
+          key={i}
+          className="mapa-cuerpo-zona"
+          data-grupo={z.grupo}
+          data-nivel={niveles[z.grupo]}
+          data-orden={orden(z.grupo)}
+          d={z.d}
+        />
+      ))}
+    </>
+  );
   return (
     <figure className="mapa-cuerpo">
-      <svg
-        className="mapa-cuerpo-figura"
-        viewBox={`0 0 ${ANCHO_MAPA} ${ALTO_MAPA}`}
-        role="img"
-        aria-label={`Figura del cuerpo con lo trabajado: ${texto}`}
-      >
-        {[FRENTE, ESPALDAS].map((cx) => (
-          <g key={cx} className="mapa-cuerpo-silueta">
-            <circle cx={cx} cy={18} r={14} />
-            <path d={silueta(cx)} />
-          </g>
-        ))}
-        {ZONAS.map((z, i) => (
-          <path
-            // biome-ignore lint/suspicious/noArrayIndexKey: lista fija; Hombros aparece en las dos figuras.
-            key={i}
-            className="mapa-cuerpo-zona"
-            data-grupo={z.grupo}
-            data-nivel={niveles[z.grupo]}
-            d={z.d}
-          />
-        ))}
-      </svg>
+      {etiqueta !== undefined && <p className="solo-lector">{etiqueta}</p>}
+      {etiqueta === undefined ? (
+        <svg
+          className="mapa-cuerpo-figura"
+          viewBox={`0 0 ${ANCHO_MAPA} ${ALTO_MAPA}`}
+          role="img"
+          aria-label={`Figura del cuerpo con lo trabajado: ${texto}`}
+        >
+          {dibujo}
+        </svg>
+      ) : (
+        <svg
+          className="mapa-cuerpo-figura"
+          viewBox={`0 0 ${ANCHO_MAPA} ${ALTO_MAPA}`}
+          aria-hidden="true"
+          focusable="false"
+        >
+          {dibujo}
+        </svg>
+      )}
       <figcaption className="mapa-cuerpo-leyenda">
-        De frente y de espaldas. Más intenso: más series en el período. Sin color: sin series.
+        {leyenda ?? "De frente y de espaldas. Más intenso: más series en el período. Sin color: sin series."}
       </figcaption>
     </figure>
   );
