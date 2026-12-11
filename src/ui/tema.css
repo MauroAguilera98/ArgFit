@@ -6395,6 +6395,43 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
   height: 4px;
 }
 
+/* DES-F3-03 (idea original que eligió Mauro): al llegar recién guardado, el puntaje del test nuevo cuenta desde 0, la barra
+   se llena con él y, al terminar la cuenta, la insignia de rango cae como un sello. Solo transform y opacity. */
+.resultado-sello {
+  display: inline-flex;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .resultado-barra[data-estreno] > span {
+    transform-origin: 0 50%;
+    animation: resultado-llena 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .resultado-principal[data-estreno] .resultado-sello {
+    animation: resultado-sella 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 700ms both;
+  }
+}
+
+@keyframes resultado-llena {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes resultado-sella {
+  from {
+    opacity: 0;
+    transform: scale(1.8) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
 .barra-rango-e > span {
   background: var(--rango-e-barra);
 }
@@ -6715,6 +6752,67 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
 
 svg polyline.grafico-trazo {
   fill: none;
+}
+
+/* DES-F10-02 (idea original que eligió Mauro): el sello del punto más alto es un aro del amarillo sol. Con movimiento, la
+   línea se despliega de izquierda a derecha, cada punto aparece cuando la línea llega (`--dibujo-t`, de 0 a 1) y al final
+   el más alto cae como un sello. Solo transform y opacity. */
+.grafico-sello {
+  fill: none;
+  stroke: var(--primario);
+  stroke-width: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .grafico-dibujo .grafico-linea {
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+    animation: grafico-despliega 800ms linear both;
+  }
+
+  .grafico-dibujo circle,
+  .grafico-dibujo ellipse {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: grafico-punto 220ms ease-out both;
+    animation-delay: calc(var(--dibujo-t, 0) * 800ms);
+  }
+
+  .grafico-dibujo .grafico-maximo,
+  .grafico-dibujo .grafico-sello {
+    animation: grafico-sella 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 820ms both;
+  }
+}
+
+@keyframes grafico-despliega {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes grafico-punto {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes grafico-sella {
+  from {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* TASK-D4-73 · PV-30 · PV-31: leyenda a la vista del gráfico, con el mismo dibujo que las marcas. */
