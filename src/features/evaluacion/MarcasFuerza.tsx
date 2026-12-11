@@ -195,6 +195,34 @@ export function validarMarcas({
   return { marcas, pesoKg, errores, orden, general };
 }
 
+/** [SUPUESTO] DES-D4-53: para qué se pide el peso (PAR-25: la fuerza se mide contra el peso; D133: dominadas). */
+export const AYUDA_PESO = "Tu fuerza se mide en relación con tu peso, y en las dominadas la app lo suma a la carga.";
+const ID_AYUDA_PESO = "ayuda-peso-corporal";
+
+/** Balanza con el trazo de los íconos de Lucide (24 × 24, trazo 2, `currentColor`); decorativa. */
+function IconoBalanza() {
+  return (
+    <svg
+      data-icono="balanza"
+      xmlns="http://www.w3.org/2000/svg"
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect x="3" y="3" width="18" height="18" rx="4" />
+      <path d="M7.5 10.5a4.5 4.5 0 0 1 9 0" />
+      <path d="m12 10.5 1.8-2.4" />
+    </svg>
+  );
+}
+
 /** El id de cada campo, para llevar la pantalla y el foco al primero con error. */
 const idCampo = (campo: string) => `marcas-${campo}`;
 const idError = (campo: string) => `marcas-error-${campo}`;
@@ -300,21 +328,32 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alTerminar, alPosp
         app lo estima.
       </p>
       <p>{AYUDA_REPS}</p>
-      <label style={{ display: "block", marginBottom: 12 }}>
-        Peso corporal ({unidades})
-        <input
-          aria-label="Peso corporal"
-          {...atadoAlError("peso")}
-          inputMode="decimal"
-          style={{ ...campo, display: "block" }}
-          value={peso}
-          onChange={(ev) => {
-            setPeso(ev.target.value);
-            limpiar("peso");
-          }}
-        />
-      </label>
-      {textoError("peso")}
+      {/* DES-D4-53: el peso corporal en su tarjeta, con ícono, para qué se usa y el número en grande con su unidad. */}
+      <div className="peso-corporal">
+        <div className="peso-corporal-cabeza">
+          <span className="peso-corporal-icono">
+            <IconoBalanza />
+          </span>
+          <div>
+            <label className="peso-corporal-titulo" htmlFor={idCampo("peso")}>Peso corporal</label>
+            <p id={ID_AYUDA_PESO} className="peso-corporal-ayuda">{AYUDA_PESO}</p>
+          </div>
+        </div>
+        <div className="peso-corporal-fila">
+          <input
+            {...atadoAlError("peso", ID_AYUDA_PESO)}
+            className="peso-corporal-campo"
+            inputMode="decimal"
+            value={peso}
+            onChange={(ev) => {
+              setPeso(ev.target.value);
+              limpiar("peso");
+            }}
+          />
+          <span className="peso-corporal-unidad">{unidades}</span>
+        </div>
+        {textoError("peso")}
+      </div>
       <AvisoPararMarcas grupos={grupos} />
       <ul style={lista}>
         {pedibles.map((p) => {
