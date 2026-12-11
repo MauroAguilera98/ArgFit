@@ -202,6 +202,34 @@ describe("al terminar un test se pasa directo al resultado y 'Volver' no reabre 
     expect(screen.queryByText(/guardado:/)).toBeNull();
   });
 
+  it("TST-F3-042 un chequeo retomado a medias, al guardar la última medición, pasa al resultado sin abrir otro test", async () => {
+    await desdeMiPerfil(await estadoCompleto(), true);
+    const n = MEDICIONES_POSTURA.length;
+    fireEvent.click(screen.getByRole("button", { name: "Hacer el chequeo de postura" }));
+    for (let i = 1; i < n; i++) {
+      await screen.findByText(`Medición ${i} de ${n}`);
+      fireEvent.click(screen.getByRole("button", { name: /^2:/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    }
+    await screen.findByText(`Medición ${n} de ${n}`);
+    // Se va sin terminar y lo retoma desde el resultado: arranca en la medición que faltaba.
+    volver();
+    await screen.findByRole("heading", { name: "Resultado de tus tests" });
+    fireEvent.click(screen.getByRole("button", { name: /chequeo de postura/ }));
+    await screen.findByText(`Medición ${n} de ${n}`);
+    fireEvent.click(screen.getByRole("button", { name: /^2:/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    await screen.findByRole("heading", { name: "Resultado de tus tests" });
+    expect(screen.getByRole("status")).toHaveTextContent(`Chequeo de postura guardado: ${n} de ${n} mediciones.`);
+    expect(screen.queryByText(/Medición 1 de/)).toBeNull();
+    // Una sola fila, completa: no se abrió un test nuevo.
+    const filas = await base.db.tests.toArray();
+    expect(filas).toHaveLength(1);
+    expect(filas[0]?.completo).toBe(true);
+    volver();
+    await screen.findByRole("heading", { name: "Mi perfil" });
+  });
+
   it("TST-F3-043 la prueba de resistencia sin dolor pasa directo al resultado y, tras 'Volver', no aparece la prueba ni 'Ver resultado'", async () => {
     await desdeMiPerfil(await estadoCompleto());
     await hacerResistencia(false);

@@ -280,6 +280,33 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     expect(alTerminar).toHaveBeenCalledOnce();
   });
 
+  it("TST-F3-044 si el guardado del corte por dolor lumbar falla y la plancha se confirma después a mano, igual se ve el recordatorio antes del resultado", async () => {
+    const { reloj, avanzar } = relojFalso();
+    const alMedir = vi.fn().mockRejectedValueOnce(new Error("falla")).mockResolvedValue(undefined);
+    const alTerminar = vi.fn();
+    render(
+      <Resistencia
+        zonasSensibles={[]}
+        flexionesGuardadas={20}
+        alMedir={alMedir}
+        alTerminar={alTerminar}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+    avanzar(30_000);
+    fireEvent.click(screen.getByRole("button", { name: "Me duele la zona lumbar" }));
+    await waitFor(() => expect(alMedir).toHaveBeenCalledTimes(1));
+    fireEvent.change(await screen.findByLabelText("Segundos de plancha"), { target: { value: "30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar plancha" }));
+    await waitFor(() => expect(alMedir).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(RECORDATORIO_LUMBAR)).toBeInTheDocument();
+    expect(alTerminar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Ver resultado" }));
+    expect(alTerminar).toHaveBeenCalledOnce();
+  });
+
   it("TST-F3-007 el botón 'Paré' ocupa la mitad inferior de la pantalla y todos los botones miden 44 px o más", () => {
     const { reloj } = relojFalso();
     render(

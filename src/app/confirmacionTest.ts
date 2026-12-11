@@ -24,6 +24,10 @@ export function tomarConfirmacion(): string | null {
 
 /** Texto de la confirmación de movilidad o postura: cuántas mediciones de cuántas. */
 export function confirmacionRecorrido(tipo: "movilidad" | "postura", hechas: number, total: number): string {
+  if (hechas === 0)
+    return tipo === "movilidad"
+      ? "Test de movilidad sin mediciones: no se guardó ninguna."
+      : "Chequeo de postura sin mediciones: no se guardó ninguna.";
   return tipo === "movilidad"
     ? `Test de movilidad guardado: ${hechas} de ${total} mediciones.`
     : `Chequeo de postura guardado: ${hechas} de ${total} mediciones.`;

@@ -117,6 +117,8 @@ export function Resistencia({
   const [segundos, setSegundos] = useState(0);
   const [manual, setManual] = useState("");
   const [corteLumbar, setCorteLumbar] = useState(false);
+  // Lo mismo que `corteLumbar`, pero leído sin esperar el render: decide si se muestra el recordatorio antes del resultado.
+  const huboDolor = useRef(false);
   const inicio = useRef(0);
   const enCurso = useRef<HTMLDivElement>(null);
   const principal = useRef<HTMLElement>(null);
@@ -153,10 +155,14 @@ export function Resistencia({
   async function cerrarPlancha(valor: number, porDolor: boolean) {
     setCorriendo(false);
     setSegundos(valor);
-    if (porDolor) setCorteLumbar(true);
+    if (porDolor) {
+      huboDolor.current = true;
+      setCorteLumbar(true);
+    }
     if (!(await guardar("plancha", valor, saltearFlexiones))) return;
-    // REQ-F3-09: con el corte por dolor lumbar, primero el recordatorio a la vista; si no, directo al resultado.
-    if (porDolor) return setFase("listo");
+    // REQ-F3-09: si hubo corte por dolor lumbar en esta prueba (aunque el guardado que lo cortó haya fallado y se cierre
+    // después a mano, o el tope de 600 s le gane por milisegundos), primero el recordatorio a la vista; si no, al resultado.
+    if (huboDolor.current) return setFase("listo");
     setFase("saliendo");
     alTerminar();
   }

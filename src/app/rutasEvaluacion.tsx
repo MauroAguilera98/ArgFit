@@ -1,7 +1,7 @@
 // REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · REQ-F4-08 · TST-F3-013 · TST-F1-020 · TST-F1-021 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · TASK-D1-01 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F1-20 · TST-F1-072 · TASK-F1-11 · TST-F3-038 · TASK-D4-58 · TST-F1-104 · TASK-F1-15
 // REQ-F3-09 · TST-F3-036 · TST-F3-042 · TST-F3-043 · TST-F3-044 · TASK-F3-09 · DES-F3-03
 // Rutas de la evaluación y del perfil, aparte de `rutasPlan.tsx` para que se carguen al abrirlas (PAR-62, DES-D1-06): el plan es
-// la pantalla inicial y no tiene que arrastrar estas pantallas. [SUPUESTO] Este archivo no está en las filas de las TASK.
+// la pantalla inicial y no tiene que arrastrar estas pantallas.
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { notasDeCondiciones } from "../catalogo/condiciones";
@@ -89,6 +89,7 @@ export function EvaluacionRuta({
     if (cual === "resultado") tomarConfirmacion();
   }, [cual]);
   const terminado = useRef(false);
+  const idFijo = useRef<string | null>(null);
   const perfil = estado.perfil;
   const servicios = useServiciosPlan(
     base,
@@ -110,9 +111,13 @@ export function EvaluacionRuta({
     return null;
   const tests = d.tests;
   const bloqueados = d.bloqueados;
+  // El id del test se fija la primera vez que hay datos (el que estaba a medias, o uno nuevo) y no cambia más: al guardar la
+  // última medición de un test retomado deja de estar "a medias", y si el id cambiara la pantalla volvería a la primera
+  // medición de otro test en vez de pasar al resultado (REQ-F3-07, REQ-F3-09).
   const medir = (tipo: "movilidad" | "postura" | "resistencia") => {
-    const aMedias = testAMedias(tests, tipo);
-    const testId = aMedias?.id ?? idNuevo;
+    if (idFijo.current === null) idFijo.current = testAMedias(tests, tipo)?.id ?? idNuevo;
+    const testId = idFijo.current;
+    const aMedias = tests.find((t) => t.id === testId) ?? null;
     return { aMedias, testId };
   };
   // Una sola vez por pantalla: un segundo `history.back()` sacaría a la persona del resultado (a Mi perfil).
