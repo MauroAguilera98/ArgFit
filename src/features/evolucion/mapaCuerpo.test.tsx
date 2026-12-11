@@ -132,6 +132,8 @@ describe("el mapa del cuerpo que se llena (DES-F10-05, ideas originales)", () =>
     expect(bloque?.[1]).not.toMatch(/animation/);
     const visto = /\.mapa-cuerpo\[data-visto\] \.mapa-cuerpo-zona\[data-orden\] \{([^}]*)\}/.exec(css);
     expect(visto?.[1]).toMatch(/animation: mapa-cuerpo-llena/);
+    // El escalonado va con la misma especificidad, para que la animación no lo pise.
+    expect(css).toMatch(/\.mapa-cuerpo\[data-visto\] \.mapa-cuerpo-zona\[data-orden="1"\] \{\s*animation-delay: 90ms;/);
     const pasos = /@keyframes mapa-cuerpo-llena \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
     expect(pasos).toMatch(/scaleY\(0\)/);
     expect(pasos).not.toMatch(/height|width|top|fill-opacity/);

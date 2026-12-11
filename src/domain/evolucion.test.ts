@@ -491,6 +491,7 @@ describe("series por grupo (REQ-F10-09)", () => {
     for (const g of seriesPorGrupo(pesada, p())) expect(Object.keys(g).sort()).toEqual(["grupo", "series"]);
   });
 });
+
 describe("series por zona de la espalda (DES-F10-05, pedido de Mauro)", () => {
   const p = () => periodo(HOY, "mes");
   const sesionHoy = "2026-12-01";
@@ -517,7 +518,6 @@ describe("series por zona de la espalda (DES-F10-05, pedido de Mauro)", () => {
     expect(seriesPorGrupo(series, p()).find((g) => g.grupo === "Espalda")).toEqual({ grupo: "Espalda", series: 7.5 });
   });
 });
-
 
 describe("detalle de las sesiones de un día (REQ-F10-10)", () => {
   const version: VersionRutina = {
