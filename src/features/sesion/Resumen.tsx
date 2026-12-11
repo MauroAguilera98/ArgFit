@@ -105,7 +105,7 @@ export function Resumen({ datos }: { datos: DatosResumen }) {
           <div
             className="barra-pregunta"
             role="progressbar"
-            aria-label={`Avance de la sesión: ${datos.hechas} de ${datos.planificadas} ${unidad}`}
+            aria-label="Avance de la sesión"
             aria-valuemin={0}
             aria-valuenow={datos.hechas}
             aria-valuemax={datos.planificadas}

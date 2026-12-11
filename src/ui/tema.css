@@ -4174,7 +4174,10 @@ section.aviso-eliminar h3 {
   font-weight: 600;
 }
 
+/* Completa: borde y letra verdes sobre la tarjeta (--superficie), para cumplir 4,5:1 también en claro. */
 .resumen-cierre-etiqueta.completa {
+  background: transparent;
+  border: 1px solid currentColor;
   color: var(--exito);
 }
 
