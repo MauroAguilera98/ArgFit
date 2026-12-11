@@ -44,6 +44,7 @@ import { ejerciciosDeLaSemana, esSemanaDeDescarga } from "../domain/descarga";
 import { sesionDeHoy } from "../domain/dias";
 import { barraYDiscos } from "../domain/discos";
 import { alternativaPara } from "../domain/disponible";
+import { ejerciciosConMarca, mejorUnoRm } from "../domain/marcaNueva";
 import { desbloqueosDe } from "../domain/progresion/dolor";
 import { sugerirCarga } from "../domain/progresion/sugerirCarga";
 import {
@@ -56,6 +57,7 @@ import {
 } from "../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR, puedeEntrenar } from "../domain/puedeEntrenar";
 import { ejerciciosDeHoy } from "../domain/rutinaPropia";
+import { contarSemana } from "../domain/semana";
 import { diaLogico, semanaDe, sumarDias } from "../domain/tiempo";
 import {
   type ContextoCarga,
@@ -207,12 +209,16 @@ export async function conHistoria(db: ArgFitDb, e: EntornoLeido, ids: readonly s
 export const zonasDolorDe = (e: Pick<EntornoLeido, "recientes">, declaradas: readonly string[]): DolorZona[] =>
   zonasDolorNoDeclaradas(e.recientes, declaradas);
 
-/** La carga sugerida de cada ejercicio con su historial; una ficha por posición (DES-F5-01, DES-D3-03). */
+/**
+ * La carga sugerida de cada ejercicio con su historial; una ficha por posición (DES-F5-01, DES-D3-03). Con `sesionId`, el
+ * mejor 1RM previo de cada ejercicio (marca nueva, DES-D4-10) deja afuera las series de esa sesión.
+ */
 export function armarFichas(
   e: EntornoLeido,
   entorno: Entorno,
   items: readonly (PlanDeEjercicio & { posicion: number })[],
   ahora: number,
+  sesionId?: string,
 ): FichaSesion[] {
   const patrones = Object.fromEntries(e.fichas.map((x) => [x.id, x.patron]));
   const claveFuerza = Object.entries(EJERCICIOS_BASE);
@@ -261,6 +267,7 @@ export function armarFichas(
       cargaMinima: base.cargaMinima,
       sugerencia: sugerirCarga(base, { sesiones: e.sesiones, series }, contexto, ahora),
       rirPrevio: propias[propias.length - 1]?.rir ?? null,
+      mejor1RM: mejorUnoRm(e.series, ficha.id, sesionId),
       porMancuerna: dosMancuernas(ficha),
       // DES-D4-53: un ejercicio propio no lleva la etiqueta de qué peso se anota.
       deBiblioteca: !e.propios.some((p) => p.id === ficha.id),
@@ -454,7 +461,7 @@ function fichasDeSesion(e: EntornoLeido, entorno: Entorno, sesion: Sesion, serie
     const descansoSeg = dia.find((d) => d.ejercicioId === f.ejercicioId)?.descansoSeg ?? DESCANSO_POR_DEFECTO_SEG;
     return { posicion, ejercicioId: id, series: f.series, repsMin: f.repsMin, repsMax: f.repsMax, descansoSeg };
   });
-  return { items, fichas: armarFichas(e, entorno, items, ahora) };
+  return { items, fichas: armarFichas(e, entorno, items, ahora, sesion.id) };
 }
 
 /**
@@ -939,6 +946,31 @@ async function xpDespues(
   }
 }
 
+/**
+ * DES-D4-21: la semana en curso (su lunes) con las sesiones de fuerza hechas y planificadas, con la misma regla que la barra
+ * del Plan (`contarSemana`; en la semana en que se eligió el plan, los días del plan vigente). `null` si algo falla.
+ */
+async function semanaDeLaBarra(db: ArgFitDb): Promise<{ semana: string; hechas: number; planificadas: number } | null> {
+  try {
+    const [hechos, vigente, ahora] = await Promise.all([leerHechos(db), leerRutinaVigente(db), ahoraEfectiva(db)]);
+    if (vigente === null) return null;
+    const c = contarSemana(semanaDe(ahora), hechos);
+    const planificadas = c.planificadas > 0 ? c.planificadas : new Set(vigente.plan.diasSemana).size;
+    return { semana: c.semana, hechas: c.hechas, planificadas };
+  } catch {
+    return null;
+  }
+}
+
+/** La semana del resumen solo si esta sesión cargó un disco: hechas subió al terminarla (`{}` si no o si algo falla). */
+function discoDeLaSesion(
+  antes: Awaited<ReturnType<typeof semanaDeLaBarra>>,
+  despues: Awaited<ReturnType<typeof semanaDeLaBarra>>,
+): { semana?: { semana: string; hechas: number; planificadas: number } } {
+  if (antes === null || despues === null || despues.semana !== antes.semana) return {};
+  return despues.hechas > antes.hechas ? { semana: despues } : {};
+}
+
 /** Los servicios de la pantalla de la sesión con la base real: guardar, zona, alternativa, marcas y terminar. */
 export function crearServiciosSesion(a: {
   base: Base;
@@ -1007,6 +1039,7 @@ export function crearServiciosSesion(a: {
           },
         ],
         ahora,
+        sesion.id,
       );
       if (ficha === undefined) throw new Error("ARGFIT-F5-FICHA");
       return ficha;
@@ -1022,12 +1055,14 @@ export function crearServiciosSesion(a: {
       const series = await base.db.series.where("sesionId").equals(sesion.id).toArray();
       const r = resumirSesion(sesion.fotoPlan, series);
       const antes = await xpAntes(base.db);
+      const semanaAntes = await semanaDeLaBarra(base.db);
       await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta", claves);
       // El candado se suelta recién con el resumen listo (en el `finally`, también si las próximas cargas fallan): soltarlo
       // antes mostraba un instante el aviso de "otra pestaña" con "Terminar" desactivado.
       window.dispatchEvent(new Event(EVENTO_SESION_TERMINADA));
       // La sesión ya está cerrada: si lo que sigue falla, el resumen se muestra igual, sin las próximas cargas (o sin la XP).
       const xp = await xpDespues(base.db, antes);
+      const disco = discoDeLaSesion(semanaAntes, await semanaDeLaBarra(base.db));
       const ids = [...new Set(series.filter((s) => !s.calentamiento).map((s) => s.ejercicioId))];
       const sinProximas = {
         ...r,
@@ -1035,6 +1070,7 @@ export function crearServiciosSesion(a: {
         nombres: Object.fromEntries([...ids, ...r.cortados].map((id) => [id, nombreDe(id) ?? "un ejercicio tuyo"])),
         proximas: [],
         ...xp,
+        ...disco,
       } satisfies DatosResumen;
       try {
         // Próxima carga de cada ejercicio hecho, con el historial que ya incluye esta sesión.
@@ -1052,6 +1088,8 @@ export function crearServiciosSesion(a: {
           };
         });
         const fichas = armarFichas(e, entorno, items, ahora);
+        // Marcas nuevas de hoy (DES-D4-21): el historial leído ya incluye esta sesión, que se compara con las anteriores.
+        const marcas = ejerciciosConMarca(e.series, sesion.id);
         return {
           ...r,
           cuenta: "series",
@@ -1065,7 +1103,9 @@ export function crearServiciosSesion(a: {
                 : `${cargaComoTexto(f.sugerencia.carga, perfil.unidades)} ${perfil.unidades}`,
             explicacion: f.sugerencia.explicacion,
           })),
+          ...(marcas.length > 0 ? { marcas } : {}),
           ...xp,
+          ...disco,
         } satisfies DatosResumen;
       } catch {
         return sinProximas;

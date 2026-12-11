@@ -1,12 +1,16 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · REQ-F7-16 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-75 · DES-D4-51 · TST-F5-090
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · DES-D4-21 · REQ-F7-16 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-75 · DES-D4-51 · TST-F5-090
 // REQ-F5-09 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-046 · TST-F5-047 · TST-F5-048 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08
 // Terminar la sesión (DES-F5-02): resumen con series hechas sobre planificadas, ejercicios cortados por dolor y la próxima
 // carga de cada ejercicio con su explicación. Completa si se hicieron todas las series planificadas (PAR-02).
+import { useEffect } from "react";
 import { Link } from "wouter";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import { type EjercicioPlanificado, posicionYNumero, type Serie } from "../../domain/tipos";
 import type { XpDeCierre } from "../../domain/xp";
+import { DibujoBarra, discosCargados, lineaDiscoNuevo } from "../../ui/BarraSemana";
+import { marcarBarraVista } from "../../ui/barraVista";
 import { IconoTilde } from "../../ui/Iconos";
+import { useCuenta } from "../../ui/useCuenta";
 import { Ventana } from "../../ui/Ventana";
 
 export type ResumenSesion = {
@@ -47,6 +51,13 @@ export type DatosResumen = ResumenSesion & {
   proximas: readonly ProximaCarga[];
   /** XP que sumó terminar la sesión, con el nivel (REQ-F7-16). Sin ella (falló el cálculo) el resumen se muestra igual. */
   xp?: XpDeCierre;
+  /**
+   * DES-D4-21: solo si esta sesión de fuerza cargó un disco en la barra de la semana (DES-D4-07): la semana (su lunes) y las
+   * sesiones hechas y planificadas, ya contando esta.
+   */
+  semana?: { semana: string; hechas: number; planificadas: number };
+  /** Ejercicios con una marca nueva de 1RM estimado en esta sesión (DES-D4-21). Sin el campo, ninguno. */
+  marcas?: readonly string[];
 };
 
 /** Por qué la sesión sumó 0 o menos de lo bruto (PAR-06, PAR-07): una frase sin culpa ni urgencia (P4). */
@@ -55,24 +66,43 @@ export const MOTIVO_XP: Readonly<Record<NonNullable<XpDeCierre["motivo"]>, strin
   "tope-diario": "Llegaste al tope de XP de hoy.",
 };
 
-/** XP de la sesión, nivel y lo que falta para el siguiente (DES-F8-03). En el nivel máximo no hay barra. */
+/**
+ * XP de la sesión, nivel y lo que falta para el siguiente (DES-F8-03). En el nivel máximo no hay barra. DES-D4-21: el
+ * "+N XP" cuenta hacia arriba al aparecer y la barra muestra en amarillo el tramo que sumó esta sesión, que se llena desde
+ * donde estaba. Lo que se lee es el valor final: la cuenta y el dibujo van con `aria-hidden`.
+ */
 function XpDeLaSesion({ xp }: { xp: XpDeCierre }) {
   const siguiente = xp.nivel + 1;
+  const mostrada = useCuenta(xp.ganada);
+  const total = xp.xpEnNivel + xp.xpParaSiguiente;
+  // Si la sesión hizo subir de nivel, el tramo empieza en 0: lo de antes era del nivel anterior.
+  const previo = total > 0 ? Math.max(0, xp.xpEnNivel - xp.ganada) / total : 0;
+  const ahora = total > 0 ? Math.min(1, xp.xpEnNivel / total) : 0;
   return (
     <section className="tarjeta resumen-cierre-estado" aria-labelledby="titulo-xp-sesion">
-      <h2 id="titulo-xp-sesion" className="resumen-cierre-texto">
-        +{xp.ganada} XP
+      <h2 id="titulo-xp-sesion" className="resumen-cierre-texto resumen-xp">
+        <span aria-hidden="true">+{mostrada} XP</span>
+        <span className="solo-lector">+{xp.ganada} XP</span>
       </h2>
       {xp.motivo !== undefined && <p>{MOTIVO_XP[xp.motivo]}</p>}
       <p className="resumen-cierre-texto">Nivel {xp.nivel}</p>
       {xp.xpParaSiguiente > 0 ? (
         <>
           <progress
-            className="barra-nivel"
-            max={xp.xpEnNivel + xp.xpParaSiguiente}
+            className="barra-nivel solo-lector"
+            max={total}
             value={xp.xpEnNivel}
             aria-label={`Progreso al nivel ${siguiente}`}
           />
+          <div className="barra-xp" aria-hidden="true">
+            <span className="barra-xp-previo" style={{ width: `${previo * 100}%` }} />
+            {ahora > previo && (
+              <span
+                className="barra-xp-ganado"
+                style={{ left: `${previo * 100}%`, width: `${(ahora - previo) * 100}%` }}
+              />
+            )}
+          </div>
           <p>
             Te faltan {xp.xpParaSiguiente} XP para el nivel {siguiente}.
           </p>
@@ -80,6 +110,30 @@ function XpDeLaSesion({ xp }: { xp: XpDeCierre }) {
       ) : (
         <p>Llegaste al nivel máximo.</p>
       )}
+    </section>
+  );
+}
+
+/**
+ * DES-D4-21: la barra de la semana con el disco que acaba de cargar esta sesión, que entra deslizándose. Al mostrarla queda
+ * anotado que la persona ya lo vio, así al volver al Plan ese disco no entra de nuevo.
+ */
+function DiscoNuevo({ semana }: { semana: NonNullable<DatosResumen["semana"]> }) {
+  const { hechas, planificadas } = semana;
+  const cargados = discosCargados(hechas, planificadas);
+  const completa = planificadas > 0 && hechas >= planificadas;
+  const linea = lineaDiscoNuevo(hechas, planificadas);
+  useEffect(() => marcarBarraVista(semana.semana, cargados), [semana.semana, cargados]);
+  if (linea === null) return null;
+  return (
+    <section className="tarjeta resumen-disco" aria-label="Tu semana">
+      <p className="resumen-disco-texto">{linea}</p>
+      <DibujoBarra
+        planificadas={planificadas}
+        cargados={cargados}
+        completa={completa}
+        animarDesde={hechas > planificadas ? cargados : cargados - 1}
+      />
     </section>
   );
 }
@@ -118,7 +172,18 @@ export function Resumen({ datos }: { datos: DatosResumen }) {
             />
           </div>
         </section>
+        {datos.semana !== undefined && <DiscoNuevo semana={datos.semana} />}
         {datos.xp !== undefined && <XpDeLaSesion xp={datos.xp} />}
+        {datos.marcas !== undefined && datos.marcas.length > 0 && (
+          <section className="tarjeta resumen-marcas" aria-labelledby="titulo-marcas">
+            <h2 id="titulo-marcas">Marcas nuevas de hoy</h2>
+            <ul className="resumen-cierre-lista">
+              {datos.marcas.map((id) => (
+                <li key={id}>{datos.nombres[id] ?? "Un ejercicio"}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         {datos.cortados.length > 0 && (
           <section className="tarjeta" aria-labelledby="titulo-cortados">
             <h2 id="titulo-cortados">Ejercicios cortados por dolor</h2>
