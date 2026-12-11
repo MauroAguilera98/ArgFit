@@ -141,11 +141,15 @@ export const MEDIDAS_GUIAS: Readonly<Record<string, Medida>> = {
   },
 };
 
+/** Archivos con un nombre neutro: el service worker los pide por la red al instalarse y una dirección no nombra una zona de
+ * salud (TST-F1-030). `postura-espalda.webp` es la guía de la zona lumbar. */
+const ITEM_DEL_ARCHIVO: Readonly<Record<string, string>> = { espalda: "lumbar" };
+
 /** Dirección empaquetada de la imagen de cada guía, por clave `<tipo>:<zona o ítem>`. */
 export const URLS_GUIAS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(ARCHIVOS).flatMap(([ruta, url]) => {
     const m = ruta.match(/\/(movilidad|postura)-([a-z]+)\.webp$/);
-    return m === null ? [] : [[`${m[1]}:${m[2]}`, url]];
+    return m === null ? [] : [[`${m[1]}:${ITEM_DEL_ARCHIVO[m[2] ?? ""] ?? m[2]}`, url]];
   }),
 );
 
