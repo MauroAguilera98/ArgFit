@@ -5,7 +5,7 @@
 type Punto = readonly [number, number];
 
 /** Puntos escritos de corrido, `[x1, y1, x2, y2, ...]`. */
-const pares = (numeros: readonly number[]): Punto[] =>
+export const pares = (numeros: readonly number[]): Punto[] =>
   Array.from({ length: numeros.length / 2 }, (_, i): Punto => [numeros[2 * i] ?? 0, numeros[2 * i + 1] ?? 0]);
 
 /** Silueta de frente, de la coronilla a la entrepierna. */
@@ -138,15 +138,19 @@ export const CUADRICEPS = [
 ];
 
 /** Aductores: suman a glúteos, como en la biblioteca. */
-export const ADUCTORES = [
+export const ADUCTORES_FRENTE = [
   pares([7, 132.2, 6.5, 132.4, 4.3, 136.4, 5, 144, 6.2, 150.1, 6.9, 149.4, 9.6, 139.3, 9, 136.3]),
   pares([3.4, 137.4, 1.8, 138.5, 1.9, 143.5, 2.8, 152.5, 4.2, 159.2, 4.7, 159.9, 6.1, 152.2, 4.7, 146, 3.9, 137.9]),
 ];
 
-/** Gemelo, sóleo y tibial, lo que se ve de frente. */
+/** Gemelo y sóleo, lo que se ve de frente. */
 export const PANTORRILLA_FRENTE = [
   pares([9.9, 190.4, 8.6, 198.3, 8.5, 203.1, 9.3, 207.3, 10.9, 211, 14.2, 202.6, 12.7, 195.3, 10.8, 191.2]),
   pares([14.2, 205.8, 13.4, 206.6, 11.2, 212.7, 13.1, 224.5, 13.6, 223.9, 14.3, 217.3]),
+];
+
+/** Tibial, al frente de la canilla: suma a pantorrillas, como en la biblioteca. */
+export const TIBIAL = [
   pares([21.7, 188.1, 21.1, 188.5, 20, 192.3, 18.6, 200.7, 16.9, 228.8, 17.8, 228.2, 19, 220, 22.7, 203.7, 23, 196.1]),
   pares([21.9, 212.4, 21.3, 212.8, 19.7, 219.6, 18.2, 228.5, 18.4, 229.3, 19.7, 229.9, 20.2, 229.5]),
 ];
@@ -224,7 +228,7 @@ export const ANTEBRAZO_ESPALDAS = [
   pares([34.2, 112.7, 33.9, 113.2, 38.9, 122.5, 40.6, 127.3, 41.4, 127.7, 41.3, 125.9, 39.6, 120.9, 37.3, 116.5]),
 ];
 
-/** Glúteo mayor y medio, y el aductor que asoma entre las piernas. */
+/** Glúteo mayor y medio. */
 export const GLUTEOS = [
   pares([
     7.8, 116.1, 8, 116.7, 12.2, 117.9, 15.1, 119.7, 17.8, 122.1, 20.2, 125.6, 21.1, 125.8, 20.2, 117.8, 17.6, 112.9,
@@ -234,6 +238,10 @@ export const GLUTEOS = [
     6.9, 117.3, 1.5, 122.8, 0.4, 124.8, 0.4, 135.6, 0.8, 137.2, 3, 140.2, 6.1, 141.8, 9.6, 142.5, 14.9, 141.8, 17.4,
     140.6, 19.8, 137.2, 21.2, 133.2, 21.2, 128.7, 19, 124.6, 15.5, 120.8, 11.6, 118.3,
   ]),
+];
+
+/** El aductor que asoma entre las piernas: suma a glúteos, como en la biblioteca. */
+export const ADUCTORES_ESPALDAS = [
   pares([
     1.8, 140.8, 1.5, 142.1, 2.4, 151.8, 5.4, 165.9, 6.9, 179.9, 8, 184.4, 8.5, 184.6, 8.5, 181.8, 6.1, 167.5, 6.6,
     157.2, 8.5, 143.5, 5.7, 142.8,

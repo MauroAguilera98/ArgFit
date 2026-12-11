@@ -5,21 +5,21 @@
 // abajo hacia arriba, primero la de más series (`data-orden`). Pedidos de Mauro: la silueta y los músculos son los de
 // sus dos imágenes de referencia, calcados (`mapaCuerpoFormas`), sin color hasta que tienen series; la espalda va
 // dividida en trapecio, espalda alta, dorsales y lumbares, y el core en abdominales y oblicuos, cada zona con sus
-// propias series.
+// propias series. El músculo principal de cada ejercicio se pinta más oscuro que los que lo acompañan.
 import { useRef } from "react";
 import {
   GRUPOS_CUERPO,
-  type GrupoCuerpo,
-  nivelesCuerpo,
   nivelesZonas,
   type SeriesDeGrupo,
+  type SeriesDeZona,
   textoSeries,
 } from "../../domain/evolucion";
 import { grupoDeZona, ZONAS_CUERPO, type ZonaCuerpo } from "../../domain/gruposMusculares";
 import { useALaVista } from "../../ui/useALaVista";
 import {
   ABDOMINALES,
-  ADUCTORES,
+  ADUCTORES_ESPALDAS,
+  ADUCTORES_FRENTE,
   ANTEBRAZO_ESPALDAS,
   ANTEBRAZO_FRENTE,
   BICEPS,
@@ -40,6 +40,7 @@ import {
   SERRATO,
   SILUETA_ESPALDAS,
   SILUETA_FRENTE,
+  TIBIAL,
   TRAPECIO_ESPALDAS,
   TRAPECIO_FRENTE,
   TRICEPS,
@@ -84,79 +85,81 @@ export const ALTO_MAPA = 254;
 /** Varios músculos de una zona, cada uno a los dos lados del eje, en un solo trazo. */
 const partes = (cx: number, formas: readonly (readonly Punto[])[]): string => formas.map((f) => par(cx, f)).join("");
 
-/** Una zona de la figura; las de la espalda y el core dicen además qué parte son. */
-type Zona = { grupo: GrupoCuerpo; zona?: ZonaCuerpo; d: string };
+/** Una zona de la figura: qué músculo es (su grupo sale de ahí) y su trazo. */
+type Zona = { zona: ZonaCuerpo; d: string };
 
 /** Hasta dónde se escalona el llenado (DES-F10-05): del décimo grupo en adelante entran juntos. */
 export const ORDEN_MAXIMO = 9;
 
 export const ZONAS: readonly Zona[] = [
-  { grupo: "Hombros", d: partes(FRENTE, HOMBRO_FRENTE) },
-  { grupo: "Espalda", zona: "Trapecio", d: partes(FRENTE, TRAPECIO_FRENTE) },
-  { grupo: "Espalda", zona: "Dorsales", d: partes(FRENTE, SERRATO) },
-  { grupo: "Pecho", d: partes(FRENTE, PECHO) },
-  { grupo: "Bíceps", d: partes(FRENTE, BICEPS) + partes(FRENTE, ANTEBRAZO_FRENTE) },
-  { grupo: "Core", zona: "Abdominales", d: partes(FRENTE, ABDOMINALES) },
-  { grupo: "Core", zona: "Oblicuos", d: partes(FRENTE, OBLICUOS_FRENTE) },
-  { grupo: "Cuádriceps", d: partes(FRENTE, CUADRICEPS) },
-  { grupo: "Glúteos", d: partes(FRENTE, ADUCTORES) },
-  { grupo: "Pantorrillas", d: partes(FRENTE, PANTORRILLA_FRENTE) },
-  { grupo: "Hombros", d: partes(ESPALDAS, HOMBRO_ESPALDAS) },
-  { grupo: "Espalda", zona: "Trapecio", d: partes(ESPALDAS, TRAPECIO_ESPALDAS) },
-  { grupo: "Espalda", zona: "Espalda alta", d: partes(ESPALDAS, ESPALDA_ALTA) },
-  { grupo: "Espalda", zona: "Dorsales", d: partes(ESPALDAS, DORSAL) },
-  { grupo: "Espalda", zona: "Lumbares", d: partes(ESPALDAS, LUMBARES) },
-  { grupo: "Core", zona: "Oblicuos", d: partes(ESPALDAS, OBLICUOS_ESPALDAS) },
-  { grupo: "Tríceps", d: partes(ESPALDAS, TRICEPS) },
-  { grupo: "Bíceps", d: partes(ESPALDAS, ANTEBRAZO_ESPALDAS) },
-  { grupo: "Glúteos", d: partes(ESPALDAS, GLUTEOS) },
-  { grupo: "Cuádriceps", d: partes(ESPALDAS, VASTO_EXTERNO) },
-  { grupo: "Isquiotibiales", d: partes(ESPALDAS, ISQUIOTIBIALES) },
-  { grupo: "Pantorrillas", d: partes(ESPALDAS, PANTORRILLA_ESPALDAS) },
+  { zona: "Hombros", d: partes(FRENTE, HOMBRO_FRENTE) },
+  { zona: "Trapecio", d: partes(FRENTE, TRAPECIO_FRENTE) },
+  { zona: "Serrato", d: partes(FRENTE, SERRATO) },
+  { zona: "Pecho", d: partes(FRENTE, PECHO) },
+  { zona: "Bíceps", d: partes(FRENTE, BICEPS) },
+  { zona: "Antebrazo", d: partes(FRENTE, ANTEBRAZO_FRENTE) },
+  { zona: "Abdominales", d: partes(FRENTE, ABDOMINALES) },
+  { zona: "Oblicuos", d: partes(FRENTE, OBLICUOS_FRENTE) },
+  { zona: "Cuádriceps", d: partes(FRENTE, CUADRICEPS) },
+  { zona: "Aductores", d: partes(FRENTE, ADUCTORES_FRENTE) },
+  { zona: "Pantorrillas", d: partes(FRENTE, PANTORRILLA_FRENTE) },
+  { zona: "Tibial", d: partes(FRENTE, TIBIAL) },
+  { zona: "Hombros", d: partes(ESPALDAS, HOMBRO_ESPALDAS) },
+  { zona: "Trapecio", d: partes(ESPALDAS, TRAPECIO_ESPALDAS) },
+  { zona: "Espalda alta", d: partes(ESPALDAS, ESPALDA_ALTA) },
+  { zona: "Dorsales", d: partes(ESPALDAS, DORSAL) },
+  { zona: "Lumbares", d: partes(ESPALDAS, LUMBARES) },
+  { zona: "Oblicuos", d: partes(ESPALDAS, OBLICUOS_ESPALDAS) },
+  { zona: "Tríceps", d: partes(ESPALDAS, TRICEPS) },
+  { zona: "Antebrazo", d: partes(ESPALDAS, ANTEBRAZO_ESPALDAS) },
+  { zona: "Glúteos", d: partes(ESPALDAS, GLUTEOS) },
+  { zona: "Aductores", d: partes(ESPALDAS, ADUCTORES_ESPALDAS) },
+  { zona: "Cuádriceps", d: partes(ESPALDAS, VASTO_EXTERNO) },
+  { zona: "Isquiotibiales", d: partes(ESPALDAS, ISQUIOTIBIALES) },
+  { zona: "Pantorrillas", d: partes(ESPALDAS, PANTORRILLA_ESPALDAS) },
 ];
 
 /** El flexor de cadera, que en la biblioteca es movilidad: solo trazo, nunca se pinta. */
 const DETALLE = partes(FRENTE, FLEXOR_CADERA);
 
 /**
- * Las series de cada grupo pintado, de mayor a menor, para quien no ve la figura; la espalda y el core dicen también
- * sus zonas ("Espalda 6 series (Dorsales 4, Espalda alta 2)").
+ * Las series de cada grupo pintado, de mayor a menor, para quien no ve la figura; si el grupo tiene más de una zona con
+ * series, o una que no se llama como él, las dice también ("Espalda 6 series (Dorsales 4, Espalda alta 2)").
  */
 export function textoMapaCuerpo(grupos: readonly SeriesDeGrupo[], zonas: readonly SeriesDeGrupo[] = []): string {
   const pintados = grupos.filter((g) => g.series > 0 && (GRUPOS_CUERPO as readonly string[]).includes(g.grupo));
   const deGrupo = (grupo: string) =>
-    zonas
-      .filter((z) => z.series > 0 && ZONAS_CUERPO.some((c) => c === z.grupo && grupoDeZona(c) === grupo))
-      .map((z) => `${z.grupo} ${textoSeries(z.series)}`);
+    zonas.filter((z) => z.series > 0 && ZONAS_CUERPO.some((c) => c === z.grupo && grupoDeZona(c) === grupo));
   return pintados
     .map((g) => {
       const base = `${g.grupo} ${textoSeries(g.series)} series`;
       const detalle = deGrupo(g.grupo);
-      return detalle.length > 0 ? `${base} (${detalle.join(", ")})` : base;
+      const solo = detalle.length === 1 && detalle[0]?.grupo === g.grupo;
+      return detalle.length === 0 || solo
+        ? base
+        : `${base} (${detalle.map((z) => `${z.grupo} ${textoSeries(z.series)}`).join(", ")})`;
     })
     .join(", ");
 }
 
 type PropsMapa = {
   grupos: readonly SeriesDeGrupo[];
-  /** Series de cada zona de la espalda y el core (`seriesPorZona`); sin ellas, cada zona toma el nivel de su grupo. */
-  zonas?: readonly SeriesDeGrupo[];
+  /** Series de cada zona (`seriesPorZona`); sin ellas, cada zona toma el nivel de su grupo. */
+  zonas?: readonly SeriesDeZona[];
 };
 
 export function MapaCuerpo({ grupos, zonas }: PropsMapa) {
   const ref = useRef<HTMLElement>(null);
   // La figura se llena recién cuando se ve al menos un tercio (pedido de Mauro): si está más abajo, no se pierde la animación.
   const visto = useALaVista(ref, { umbral: 0.35 });
-  const niveles = nivelesCuerpo(grupos);
-  const nivelesZona = nivelesZonas(grupos, zonas);
+  const niveles = nivelesZonas(grupos, zonas);
   const texto = textoMapaCuerpo(grupos, zonas);
   if (texto === "") return null;
   // Orden de llenado: el de `grupos` (de más a menos series), solo entre los que se pintan.
   const pintados = grupos.filter((g) => (GRUPOS_CUERPO as readonly string[]).includes(g.grupo) && g.series > 0);
-  const nivelDe = (z: Zona) => (z.zona === undefined ? niveles[z.grupo] : nivelesZona[z.zona]);
   const orden = (z: Zona): number | undefined => {
-    const i = pintados.findIndex((g) => g.grupo === z.grupo);
-    return i < 0 || nivelDe(z) === 0 ? undefined : Math.min(i, ORDEN_MAXIMO);
+    const i = pintados.findIndex((g) => g.grupo === grupoDeZona(z.zona));
+    return i < 0 || niveles[z.zona] === 0 ? undefined : Math.min(i, ORDEN_MAXIMO);
   };
   return (
     <figure className="mapa-cuerpo" ref={ref} data-visto={visto ? "" : undefined}>
@@ -173,9 +176,9 @@ export function MapaCuerpo({ grupos, zonas }: PropsMapa) {
             // biome-ignore lint/suspicious/noArrayIndexKey: lista fija; Hombros aparece en las dos figuras.
             key={i}
             className="mapa-cuerpo-zona"
-            data-grupo={z.grupo}
+            data-grupo={grupoDeZona(z.zona)}
             data-zona={z.zona}
-            data-nivel={nivelDe(z)}
+            data-nivel={niveles[z.zona]}
             data-orden={orden(z)}
             d={z.d}
           />
@@ -183,7 +186,8 @@ export function MapaCuerpo({ grupos, zonas }: PropsMapa) {
         <path className="mapa-cuerpo-detalle" d={DETALLE} />
       </svg>
       <figcaption className="mapa-cuerpo-leyenda">
-        De frente y de espaldas. Más intenso: más series en el período. Sin color: sin series.
+        De frente y de espaldas. Más oscuro: el músculo principal de cada ejercicio, con más series. Más claro: el que
+        lo acompaña. Sin color: sin series.
       </figcaption>
     </figure>
   );
