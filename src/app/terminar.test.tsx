@@ -750,6 +750,29 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
     expect(screen.getByText(/Terminó el descanso/)).toBeInTheDocument();
   });
 
+  it("el descanso es un disco que se descarga y el número late en los últimos 3 segundos (DES-D4-10, ideas originales)", () => {
+    render(<Descanso segundos={60} avisar={vi.fn()} />);
+    const carga = () => document.querySelector(".descanso-aro-carga") as SVGCircleElement;
+    const largo = Number(carga().getAttribute("stroke-dasharray"));
+    const vacio = () => Number(carga().getAttribute("stroke-dashoffset")) / largo;
+    expect(vacio()).toBeCloseTo(0);
+    pasar(30_000);
+    expect(vacio()).toBeCloseTo(0.5);
+    expect(screen.getByText("0:30")).not.toHaveClass("descanso-ultimos");
+    pasar(27_000);
+    expect(screen.getByText("0:03")).toHaveClass("descanso-ultimos");
+    // Sumar 15 s vuelve a cargar el disco hasta lo que queda.
+    fireEvent.click(screen.getByRole("button", { name: "+15 s" }));
+    expect(screen.getByText("0:18")).not.toHaveClass("descanso-ultimos");
+    expect(vacio()).toBeCloseTo(1 - 18 / 60);
+    pasar(18_000);
+    expect(screen.getByText("0:00")).not.toHaveClass("descanso-ultimos");
+    expect(vacio()).toBeCloseTo(1);
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*\.descanso-tiempo output\.descanso-ultimos/,
+    );
+  });
+
   it("TST-F5-065 el aviso activado sigue activado en el descanso siguiente y suena sin volver a tildarlo", () => {
     const avisar = vi.fn();
     const { rerender } = render(<Descanso key={1} segundos={30} avisar={avisar} />);

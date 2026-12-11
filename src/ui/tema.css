@@ -4787,6 +4787,59 @@ summary.desplegable.pista {
   font-variant-numeric: tabular-nums;
 }
 
+/* DES-D4-10: el descanso como un disco que se descarga; la cuenta va en el agujero del disco. */
+.descanso-disco {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(220px, 70vw);
+  aspect-ratio: 1;
+  margin: 8px auto;
+}
+
+.descanso-aro {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.descanso-aro-fondo,
+.descanso-aro-carga {
+  fill: none;
+  stroke-width: 12;
+}
+
+.descanso-aro-fondo {
+  stroke: var(--superficie-2);
+}
+
+.descanso-aro-carga {
+  stroke: var(--primario);
+  stroke-linecap: round;
+}
+
+.descanso-disco .descanso-tiempo {
+  position: relative;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .descanso-tiempo output.descanso-ultimos {
+    animation: descanso-late 1s ease-in-out infinite;
+  }
+}
+
+@keyframes descanso-late {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.15);
+  }
+}
+
 /* DES-F10-06 · TASK-F10-07: atributos plegables en Evolución, uno debajo del otro con la misma separación. */
 .panel-plegable.panel-atributo {
   margin-top: var(--espacio-botones);
