@@ -2598,6 +2598,9 @@ summary.pista {
 
 .mapa-cuerpo-silueta {
   fill: var(--superficie-2);
+  stroke: var(--borde);
+  stroke-width: 1;
+  stroke-linejoin: round;
 }
 
 .mapa-cuerpo-zona {

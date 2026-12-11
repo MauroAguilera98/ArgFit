@@ -1,8 +1,8 @@
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
-import { GRUPOS_CUERPO, nivelesCuerpo, nivelesEspalda } from "./evolucion";
-import { ZONAS_ESPALDA, zonasEspaldaDeEjercicio } from "./gruposMusculares";
+import { GRUPOS_CUERPO, nivelesCuerpo, nivelesZonas } from "./evolucion";
+import { ZONAS_ESPALDA, zonasDeEjercicio } from "./gruposMusculares";
 
 describe("nivelesCuerpo (DES-F10-05)", () => {
   it("TST-F10-026 el grupo con más series va al nivel 3 y los demás en proporción; sin series, 0", () => {
@@ -63,7 +63,7 @@ describe("nivelesCuerpo (DES-F10-05)", () => {
   });
 });
 
-describe("la espalda dividida en sus músculos (DES-F10-05, pedido de Mauro)", () => {
+describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)", () => {
   const ficha = (id: string) => {
     const e = BIBLIOTECA.find((x) => x.id === id);
     if (e === undefined) throw new Error(id);
@@ -72,16 +72,19 @@ describe("la espalda dividida en sus músculos (DES-F10-05, pedido de Mauro)", (
 
   it("TST-F10-026 cada ejercicio de fuerza dice qué zonas de la espalda trabaja, con la regla de los grupos", () => {
     // Remo con mancuerna: dorsales principal, espalda alta acompaña.
-    expect(zonasEspaldaDeEjercicio(ficha("EJ-041"))).toEqual({
+    expect(zonasDeEjercicio(ficha("EJ-041"))).toEqual({
       principales: ["Dorsales"],
       secundarias: ["Espalda alta"],
     });
-    expect(zonasEspaldaDeEjercicio(ficha("EJ-044"))).toEqual({ principales: ["Dorsales"], secundarias: [] });
-    expect(zonasEspaldaDeEjercicio(ficha("EJ-015"))).toEqual({ principales: [], secundarias: ["Lumbares"] });
-    expect(zonasEspaldaDeEjercicio(ficha("EJ-051"))).toEqual({ principales: ["Trapecio"], secundarias: [] });
+    expect(zonasDeEjercicio(ficha("EJ-044"))).toEqual({ principales: ["Dorsales"], secundarias: [] });
+    expect(zonasDeEjercicio(ficha("EJ-015"))).toEqual({ principales: [], secundarias: ["Lumbares"] });
+    expect(zonasDeEjercicio(ficha("EJ-051"))).toEqual({ principales: ["Trapecio"], secundarias: [] });
+    // Leñador: oblicuos principal, abdominales acompaña; plancha: abdominales.
+    expect(zonasDeEjercicio(ficha("EJ-077"))).toEqual({ principales: ["Oblicuos"], secundarias: ["Abdominales"] });
+    expect(zonasDeEjercicio(ficha("EJ-058"))).toEqual({ principales: ["Abdominales"], secundarias: [] });
     // Sin precisar, la espalda entera; movilidad y postura no suman.
-    expect(zonasEspaldaDeEjercicio({ tipo: "fuerza", musculos: ["espalda"] }).principales).toEqual([...ZONAS_ESPALDA]);
-    expect(zonasEspaldaDeEjercicio({ tipo: "postura", musculos: ["espalda alta"] })).toEqual({
+    expect(zonasDeEjercicio({ tipo: "fuerza", musculos: ["espalda"] }).principales).toEqual([...ZONAS_ESPALDA]);
+    expect(zonasDeEjercicio({ tipo: "postura", musculos: ["espalda alta"] })).toEqual({
       principales: [],
       secundarias: [],
     });
@@ -92,17 +95,25 @@ describe("la espalda dividida en sus músculos (DES-F10-05, pedido de Mauro)", (
     expect(sinPrecisar.map((e) => e.id)).toEqual([]);
   });
 
-  it("TST-F10-026 el nivel de cada zona usa la escala de los grupos y, sin detalle, la de Espalda", () => {
+  it("TST-F10-026 el nivel de cada zona usa la escala de los grupos y, sin detalle, la de su grupo", () => {
     const grupos = [
       { grupo: "Espalda", series: 6 },
       { grupo: "Bíceps", series: 3 },
     ];
-    const n = nivelesEspalda(grupos, [
+    const n = nivelesZonas(grupos, [
       { grupo: "Dorsales", series: 6 },
       { grupo: "Espalda alta", series: 2 },
     ]);
-    expect(n).toEqual({ Trapecio: 0, "Espalda alta": 1, Dorsales: 3, Lumbares: 0 });
-    expect(nivelesEspalda(grupos)).toEqual({ Trapecio: 3, "Espalda alta": 3, Dorsales: 3, Lumbares: 3 });
-    expect(nivelesEspalda([], [{ grupo: "Dorsales", series: Number.NaN }]).Dorsales).toBe(0);
+    expect(n).toEqual({ Trapecio: 0, "Espalda alta": 1, Dorsales: 3, Lumbares: 0, Abdominales: 0, Oblicuos: 0 });
+    expect(nivelesZonas(grupos)).toEqual({
+      Trapecio: 3,
+      "Espalda alta": 3,
+      Dorsales: 3,
+      Lumbares: 3,
+      Abdominales: 0,
+      Oblicuos: 0,
+    });
+    expect(nivelesZonas([...grupos, { grupo: "Core", series: 3 }]).Oblicuos).toBe(2);
+    expect(nivelesZonas([], [{ grupo: "Dorsales", series: Number.NaN }]).Dorsales).toBe(0);
   });
 });

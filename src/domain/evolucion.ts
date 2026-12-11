@@ -16,11 +16,12 @@ import {
   GRUPOS,
   type Grupo,
   type GruposDeEjercicio,
+  grupoDeZona,
   gruposDeId,
-  ZONAS_ESPALDA,
-  type ZonaEspalda,
-  type ZonasEspaldaDeEjercicio,
-  zonasEspaldaDeId,
+  ZONAS_CUERPO,
+  type ZonaCuerpo,
+  type ZonasDeEjercicio,
+  zonasDeId,
 } from "./gruposMusculares";
 import { completos, zonasDeMovilidad } from "./retest";
 import { enPausa, estadoSemana, type HechosSemana, inicioDeDia } from "./semana";
@@ -400,24 +401,24 @@ export function seriesPorGrupo(
 }
 
 /**
- * Series de cada zona de la espalda en el período, para la figura del cuerpo (DES-F10-05): con las mismas series que
- * `seriesPorGrupo`, cada una suma 1 a las zonas principales de su ejercicio y 0,5 a las secundarias. Solo las zonas con
- * series, de mayor a menor y con desempate por el orden de `ZONAS_ESPALDA`.
+ * Series de cada zona de la figura en el período (DES-F10-05): con las mismas series que `seriesPorGrupo`, cada una
+ * suma 1 a las zonas principales de su ejercicio y 0,5 a las secundarias. Solo las zonas con series, de mayor a menor y
+ * con desempate por el orden de `ZONAS_CUERPO`.
  */
-export function seriesPorZonaEspalda(
+export function seriesPorZona(
   series: readonly Serie[],
   p: Periodo,
-  zonasDe: (id: string) => ZonasEspaldaDeEjercicio | null = zonasEspaldaDeId,
+  zonasDe: (id: string) => ZonasDeEjercicio | null = zonasDeId,
 ): SeriesDeGrupo[] {
-  const conteo = new Map<ZonaEspalda, number>();
-  const suma = (zona: ZonaEspalda, n: number) => conteo.set(zona, (conteo.get(zona) ?? 0) + n);
+  const conteo = new Map<ZonaCuerpo, number>();
+  const suma = (zona: ZonaCuerpo, n: number) => conteo.set(zona, (conteo.get(zona) ?? 0) + n);
   for (const [id, hechas] of seriesHechasPorEjercicio(series, p)) {
     const zonas = zonasDe(id);
     for (const z of zonas?.principales ?? []) suma(z, hechas);
     for (const z of zonas?.secundarias ?? []) suma(z, hechas * PESO_SECUNDARIO);
   }
   return [...conteo.entries()]
-    .sort(([a, na], [b, nb]) => nb - na || ZONAS_ESPALDA.indexOf(a) - ZONAS_ESPALDA.indexOf(b))
+    .sort(([a, na], [b, nb]) => nb - na || ZONAS_CUERPO.indexOf(a) - ZONAS_CUERPO.indexOf(b))
     .map(([grupo, n]) => ({ grupo, series: n }));
 }
 
@@ -600,22 +601,23 @@ export function nivelesCuerpo(grupos: readonly SeriesDeGrupo[]): Record<GrupoCue
 }
 
 /**
- * Nivel de cada zona de la espalda en la misma escala que `nivelesCuerpo` (el grupo del cuerpo con más series). Sin el
- * detalle por zona, las cuatro toman el nivel de "Espalda".
+ * Nivel de cada zona de la figura en la misma escala que `nivelesCuerpo` (el grupo del cuerpo con más series). Sin el
+ * detalle por zona, cada zona toma el nivel de su grupo.
  */
-export function nivelesEspalda(
+export function nivelesZonas(
   grupos: readonly SeriesDeGrupo[],
   zonas?: readonly SeriesDeGrupo[],
-): Record<ZonaEspalda, NivelCuerpo> {
+): Record<ZonaCuerpo, NivelCuerpo> {
   if (zonas === undefined) {
-    const espalda = nivelesCuerpo(grupos).Espalda;
-    return Object.fromEntries(ZONAS_ESPALDA.map((z) => [z, espalda])) as Record<ZonaEspalda, NivelCuerpo>;
+    const porGrupo = nivelesCuerpo(grupos);
+    const deSuGrupo = (z: ZonaCuerpo) => porGrupo[grupoDeZona(z)];
+    return Object.fromEntries(ZONAS_CUERPO.map((z) => [z, deSuGrupo(z)])) as Record<ZonaCuerpo, NivelCuerpo>;
   }
   const finito = (n: number | undefined) => (n !== undefined && Number.isFinite(n) ? Math.max(0, n) : 0);
   const maximo = Math.max(0, ...GRUPOS_CUERPO.map((g) => finito(grupos.find((x) => x.grupo === g)?.series)));
   const nivel = (n: number): NivelCuerpo =>
     n <= 0 || maximo <= 0 ? 0 : (Math.min(NIVELES_CUERPO, Math.ceil((NIVELES_CUERPO * n) / maximo)) as NivelCuerpo);
   return Object.fromEntries(
-    ZONAS_ESPALDA.map((z) => [z, nivel(finito(zonas.find((x) => x.grupo === z)?.series))]),
-  ) as Record<ZonaEspalda, NivelCuerpo>;
+    ZONAS_CUERPO.map((z) => [z, nivel(finito(zonas.find((x) => x.grupo === z)?.series))]),
+  ) as Record<ZonaCuerpo, NivelCuerpo>;
 }

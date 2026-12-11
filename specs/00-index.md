@@ -1,5 +1,5 @@
 ---
-version: 0.1.177
+version: 0.1.178
 ---
 
 # Mapa de specs
@@ -28,7 +28,7 @@ version: 0.1.177
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.9.0 | aprobado |
 | `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.14.0 | aprobado |
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.10.0 | aprobado |
-| `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.14.0 | aprobado |
+| `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.15.0 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.3.0 | aprobado |
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.72.0 | aprobado |

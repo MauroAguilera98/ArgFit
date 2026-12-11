@@ -109,13 +109,22 @@ export function parteDelCuerpo(e: Pick<Ejercicio, "tipo" | "patron" | "musculos"
 }
 
 /**
- * Zonas de la espalda en la figura del cuerpo (DES-F10-05, pedido de Mauro): la espalda se divide según dónde está cada
- * músculo. Solo dibujan la figura; los grupos y el creador de rutinas siguen con "Espalda" entera.
+ * Zonas de la figura del cuerpo (DES-F10-05, pedidos de Mauro): la espalda se divide según dónde está cada músculo y
+ * el core en abdominales y oblicuos. Solo dibujan la figura; los grupos y el creador de rutinas siguen con el grupo
+ * entero.
  */
 export const ZONAS_ESPALDA = ["Trapecio", "Espalda alta", "Dorsales", "Lumbares"] as const;
 export type ZonaEspalda = (typeof ZONAS_ESPALDA)[number];
+export const ZONAS_CORE = ["Abdominales", "Oblicuos"] as const;
+export type ZonaCore = (typeof ZONAS_CORE)[number];
+export const ZONAS_CUERPO = [...ZONAS_ESPALDA, ...ZONAS_CORE] as const;
+export type ZonaCuerpo = ZonaEspalda | ZonaCore;
 
-const ZONAS_POR_MUSCULO: Readonly<Record<string, readonly ZonaEspalda[]>> = {
+/** El grupo al que pertenece cada zona. */
+export const grupoDeZona = (zona: ZonaCuerpo): "Espalda" | "Core" =>
+  (ZONAS_CORE as readonly string[]).includes(zona) ? "Core" : "Espalda";
+
+const ZONAS_POR_MUSCULO: Readonly<Record<string, readonly ZonaCuerpo[]>> = {
   trapecio: ["Trapecio"],
   "trapecio superior": ["Trapecio"],
   "espalda alta": ["Espalda alta"],
@@ -125,21 +134,25 @@ const ZONAS_POR_MUSCULO: Readonly<Record<string, readonly ZonaEspalda[]>> = {
   "espalda baja": ["Lumbares"],
   // Sin precisar, es la espalda entera.
   espalda: ZONAS_ESPALDA,
+  // El recto abdominal va en una sola zona (Mauro): los ejercicios no separan bien la parte alta de la baja.
+  abdomen: ["Abdominales"],
+  diafragma: ["Abdominales"],
+  oblicuos: ["Oblicuos"],
 };
-const ZONAS_POR_CLAVE: ReadonlyMap<string, readonly ZonaEspalda[]> = new Map(
+const ZONAS_POR_CLAVE: ReadonlyMap<string, readonly ZonaCuerpo[]> = new Map(
   Object.entries(ZONAS_POR_MUSCULO).map(([m, z]) => [clave(m), z]),
 );
 
-/** Zonas de la espalda de un músculo; ninguna si no es de la espalda. */
-export const zonasDeMusculo = (musculo: string): readonly ZonaEspalda[] => ZONAS_POR_CLAVE.get(clave(musculo)) ?? [];
+/** Zonas de la figura de un músculo; ninguna si no es de la espalda ni del core. */
+export const zonasDeMusculo = (musculo: string): readonly ZonaCuerpo[] => ZONAS_POR_CLAVE.get(clave(musculo)) ?? [];
 
-export type ZonasEspaldaDeEjercicio = { principales: ZonaEspalda[]; secundarias: ZonaEspalda[] };
+export type ZonasDeEjercicio = { principales: ZonaCuerpo[]; secundarias: ZonaCuerpo[] };
 
 /**
- * Qué zonas de la espalda trabaja una ficha, con la misma regla que los grupos: las del primer músculo son las principales
- * y las de los demás, secundarias. Solo fuerza: movilidad y postura no suman series a la figura.
+ * Qué zonas de la figura trabaja una ficha, con la misma regla que los grupos: las del primer músculo son las
+ * principales y las de los demás, secundarias. Solo fuerza: movilidad y postura no suman series a la figura.
  */
-export function zonasEspaldaDeEjercicio(e: Pick<Ejercicio, "tipo" | "musculos">): ZonasEspaldaDeEjercicio {
+export function zonasDeEjercicio(e: Pick<Ejercicio, "tipo" | "musculos">): ZonasDeEjercicio {
   if (e.tipo !== "fuerza") return { principales: [], secundarias: [] };
   const [primero, ...resto] = e.musculos;
   const principales = [...zonasDeMusculo(primero ?? "")];
@@ -147,8 +160,8 @@ export function zonasEspaldaDeEjercicio(e: Pick<Ejercicio, "tipo" | "musculos">)
   return { principales, secundarias };
 }
 
-/** Zonas de la espalda de un ejercicio por id; `null` si es un ejercicio propio. */
-export function zonasEspaldaDeId(id: string): ZonasEspaldaDeEjercicio | null {
+/** Zonas de la figura de un ejercicio por id; `null` si es un ejercicio propio. */
+export function zonasDeId(id: string): ZonasDeEjercicio | null {
   const ficha = FICHA_POR_ID.get(id);
-  return ficha === undefined ? null : zonasEspaldaDeEjercicio(ficha);
+  return ficha === undefined ? null : zonasDeEjercicio(ficha);
 }
