@@ -1,5 +1,5 @@
 ---
-version: 0.130.0
+version: 0.131.0
 ---
 
 # Lotes de la Fase 5 (orden de implementación)
@@ -138,6 +138,7 @@ Changelog: 0.130.0 (2026-12-11) lote 129: guías de los tests con las ilustracio
 | 127 | Movilidad y resumen de cierre sin la cuenta repetida, y XP de la movilidad en el cierre (pedido de Mauro) | TASK-D4-75 | 0 de 1 | lote 126 |
 | 128 | Directo al resultado al terminar un test y "Volver" que no reabre el test (pedido de Mauro con captura) | **TASK-F3-09** | 1 de 1 | lote 127 |
 | 129 | Guías de los tests de movilidad y postura con las ilustraciones nuevas (pedido de Mauro, D137) | **TASK-D4-76** | 1 de 1 | lote 128 |
+| 130 | Salto con menos reps en mancuernas livianas y carga mínima de la barra (pedido de Mauro, D138) | **TASK-D3-15** | 1 de 1 | lote 129 |
 
 Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
 
