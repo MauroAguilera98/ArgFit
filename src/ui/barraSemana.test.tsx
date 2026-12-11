@@ -119,7 +119,11 @@ describe("barra de la semana (REQ-F4-17)", () => {
     expect(svg).toHaveAttribute("data-festejo", "true");
     expect(document.querySelector(".barra-semana-sello")).toHaveTextContent("Semana completa");
     expect(document.querySelector(".barra-semana-sello.festeja")).not.toBeNull();
-    expect(document.querySelectorAll(".barra-semana-chispa")).toHaveLength(14);
+    // Chispas de tres colores, la ola de color sobre los 8 discos cargados y la onda del sello.
+    expect(document.querySelectorAll(".barra-semana-chispa")).toHaveLength(20);
+    expect(document.querySelectorAll(".barra-semana-chispa.verde")).not.toHaveLength(0);
+    expect(document.querySelectorAll(".barra-semana-brillo")).toHaveLength(8);
+    expect(document.querySelector(".barra-semana-onda")).not.toBeNull();
     expect(document.querySelector(".barra-semana-numero.festeja")).not.toBeNull();
     // El festejo arranca cuando el último par terminó de entrar.
     expect(document.querySelector<SVGElement>(".barra-semana-carga")?.style.animationDelay).toBe("420ms");
@@ -130,6 +134,8 @@ describe("barra de la semana (REQ-F4-17)", () => {
     expect(document.querySelector(".barra-semana-sello")).not.toBeNull();
     expect(document.querySelector(".barra-semana-sello.festeja")).toBeNull();
     expect(document.querySelectorAll(".barra-semana-chispa")).toHaveLength(0);
+    expect(document.querySelectorAll(".barra-semana-brillo")).toHaveLength(0);
+    expect(document.querySelector(".barra-semana-onda")).toBeNull();
     expect(document.querySelector(".barra-semana-numero.festeja")).toBeNull();
     cleanup();
     // Sin la semana completa no hay sello.

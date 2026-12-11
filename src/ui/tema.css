@@ -1116,7 +1116,8 @@ main li[style*="border"] {
 
 /* DES-D4-07: festejo de la semana completa (pedido de Mauro del 2026-12-11). Con la barra cargada, el sello "Semana
    completa" va en el medio. Cuando entra el par que la carga, la barra sube como al bloquear un levantamiento, los topes
-   pasan a verde, saltan chispas de las dos puntas, cae el sello y el número da un salto. Solo `transform` y `opacity`
+   pasan a verde, los discos se encienden en una ola de verde, azul y amarillo del centro a las puntas, saltan chispas de
+   las dos puntas, cae el sello con una onda amarilla y el número da un salto. Solo `transform` y `opacity`
    (más el color de los topes), una sola vez y nada con movimiento reducido. */
 .barra-semana-sello {
   transform-box: fill-box;
@@ -1139,6 +1140,20 @@ main li[style*="border"] {
   text-transform: uppercase;
 }
 
+.barra-semana-brillo {
+  opacity: 0;
+  fill: var(--exito);
+}
+
+.barra-semana-onda {
+  opacity: 0;
+  fill: none;
+  stroke: var(--primario);
+  stroke-width: 2.5;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 .barra-semana-chispa {
   opacity: 0;
   fill: var(--primario);
@@ -1157,6 +1172,14 @@ main li[style*="border"] {
 
   .barra-semana-sello.festeja {
     animation: barra-semana-sello-cae 440ms cubic-bezier(0.2, 0.9, 0.3, 1.35) both;
+  }
+
+  .barra-semana-brillo {
+    animation: barra-semana-ola 900ms ease-in-out both;
+  }
+
+  .barra-semana-onda {
+    animation: barra-semana-onda 720ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
   }
 
   .barra-semana-chispa {
@@ -1178,6 +1201,44 @@ main li[style*="border"] {
 
 .barra-semana-chispa.azul {
   fill: var(--acento);
+}
+
+.barra-semana-chispa.verde {
+  fill: var(--exito);
+}
+
+@keyframes barra-semana-ola {
+  0% {
+    opacity: 0;
+    fill: var(--exito);
+  }
+  25% {
+    opacity: 0.95;
+    fill: var(--exito);
+  }
+  55% {
+    opacity: 0.9;
+    fill: var(--acento);
+  }
+  85% {
+    opacity: 0.5;
+    fill: var(--primario);
+  }
+  100% {
+    opacity: 0;
+    fill: var(--primario);
+  }
+}
+
+@keyframes barra-semana-onda {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
 }
 
 @keyframes barra-semana-bloqueo {

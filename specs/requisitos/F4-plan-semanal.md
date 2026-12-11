@@ -501,7 +501,7 @@ Y la línea dice "Barra cargada y 1 de yapa."
 Dado un plan de 4 días y 3 sesiones hechas esta semana que la persona ya vio en la barra
 Cuando termina la cuarta sesión de fuerza y ve la barra en el resumen de cierre o en "Tu plan"
 Entonces los 4 pares quedan cargados y en el medio de la barra aparece el sello "Semana completa"
-Y la barra lo festeja: sube como al bloquear un levantamiento, los topes pasan a verde, saltan chispas de las dos puntas y cae el sello
+Y la barra lo festeja con color: sube como al bloquear un levantamiento, los topes pasan a verde, los discos se encienden en una ola de colores, saltan chispas de las dos puntas y cae el sello con una onda
 Y al volver a verla el sello queda quieto, sin otro festejo, igual que con una sesión de yapa
 
 ### REQ-F4-18 · Sesión de hoy y semana de un vistazo · Should

@@ -1,12 +1,13 @@
-// REQ-F4-17 · TST-F4-045 · TST-F4-046 · TASK-D4-13 · DES-D4-07
+// REQ-F4-17 · TST-F4-045 · TST-F4-046 · TST-F4-148 · TASK-D4-13 · DES-D4-07
 // Barra de la semana (DES-D4-07, pedido de Mauro del 2026-12-11): una barra de pesas con un par de discos por sesión
 // de fuerza planificada; cada sesión hecha carga un disco de cada lado, así la barra nunca queda despareja. Es lo
 // primero que se ve al abrir el Plan. El dibujo es apoyo: el dato que se lee y se anuncia es "N de M sesiones".
 // Ideas originales (2026-12-11): solo entra deslizándose el par que la persona todavía no vio (`animarDesde`), y el
 // resumen de cierre de una sesión de fuerza muestra el mismo dibujo con el par recién ganado (DES-D4-21).
-// Festejo de la semana completa (pedido de Mauro del 2026-12-11): cuando entra el par que carga la barra, la barra sube
-// como al bloquear un levantamiento, los topes se ponen verdes, saltan chispas de las dos puntas y cae el sello "Semana
-// completa" en el medio. Pasa una sola vez (cuando ese par es nuevo para la persona) y nunca con movimiento reducido.
+// Festejo de la semana completa (pedido de Mauro del 2026-12-11): cuando entra el par que carga la barra, la barra
+// sube como al bloquear un levantamiento, los topes se ponen verdes, los discos se encienden en una ola de colores del
+// centro a las puntas, saltan chispas de las dos puntas y cae el sello "Semana completa" en el medio con una onda. Pasa
+// una sola vez (cuando ese par es nuevo para la persona) y nunca con movimiento reducido.
 
 /** Cuántos pares van cargados: de 0 a las planificadas, aunque haya más hechas (TST-F4-046). */
 export function discosCargados(hechas: number, planificadas: number): number {
@@ -78,7 +79,7 @@ export function retrasoFestejo(planificadas: number, cargados: number, animarDes
 }
 
 // Chispas que saltan de cada punta: ángulo (grados, hacia afuera de la izquierda; la derecha es su espejo), distancia
-// (1 a 3) y radio de cada una. Alternan amarillo y azul.
+// (1 a 3) y radio de cada una. Rotan amarillo, verde y azul.
 const CHISPAS = [
   { angulo: 180, distancia: 3, radio: 2.5 },
   { angulo: 158, distancia: 2, radio: 1.8 },
@@ -87,7 +88,12 @@ const CHISPAS = [
   { angulo: 220, distancia: 1, radio: 1.5 },
   { angulo: 170, distancia: 1, radio: 3 },
   { angulo: 194, distancia: 3, radio: 1.5 },
+  { angulo: 128, distancia: 2, radio: 2 },
+  { angulo: 232, distancia: 2, radio: 2 },
+  { angulo: 186, distancia: 2, radio: 1.2 },
 ] as const;
+
+const TONOS = ["amarillo", "verde", "azul"] as const;
 
 type Chispa = {
   clave: string;
@@ -109,10 +115,25 @@ function chispas(retraso: number | null): Chispa[] {
       angulo: lado === "izq" ? t.angulo : 180 - t.angulo,
       distancia: t.distancia,
       radio: t.radio,
-      tono: i % 2 === 0 ? "amarillo" : "azul",
+      tono: TONOS[i % TONOS.length],
       retraso: retraso + 60 + i * 18,
     })),
   );
+}
+
+/**
+ * La ola de colores del festejo: un brillo encima de cada disco cargado, del tope hacia la punta, los dos lados a la
+ * vez. Sin festejo, ninguno.
+ */
+function brillos(
+  planificadas: number,
+  cargados: number,
+  retraso: number | null,
+): { clave: string; x: number; ancho: number; retraso: number }[] {
+  if (retraso === null) return [];
+  return discos(planificadas, cargados)
+    .filter((d) => d.cargado)
+    .map((d) => ({ clave: d.clave, x: d.x, ancho: d.ancho, retraso: retraso + 80 + d.sesion * 70 }));
 }
 
 /** El sello del medio de la barra cuando está cargada; con `retraso`, cae con el festejo. */
@@ -195,7 +216,29 @@ export function DibujoBarra({
             />
           );
         })}
+        {brillos(planificadas, cargados, retraso).map((b) => (
+          <rect
+            key={b.clave}
+            className="barra-semana-brillo"
+            style={{ animationDelay: `${b.retraso}ms` }}
+            x={b.x}
+            y={MEDIO - ALTO_DISCO / 2}
+            width={b.ancho}
+            height={ALTO_DISCO}
+            rx={4}
+          />
+        ))}
       </g>
+      {festeja && (
+        <ellipse
+          className="barra-semana-onda"
+          style={{ animationDelay: `${(retraso ?? 0) + 300}ms` }}
+          cx={MEDIO_X}
+          cy={MEDIO}
+          rx={56}
+          ry={14}
+        />
+      )}
       {completa && <SelloSemana retraso={retraso} />}
       {chispas(retraso).map((g) => (
         <g key={g.clave} transform={`rotate(${g.angulo} ${g.x} ${MEDIO})`}>
