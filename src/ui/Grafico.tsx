@@ -157,7 +157,10 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
                 strokeWidth="2"
                 points={puntos.map((p, i) => `${x(i)},${y(p.valor)}`).join(" ")}
               />
-              {iMax >= 0 && <circle className="grafico-sello" cx={x(iMax)} cy={y(puntos[iMax]?.valor ?? 0)} r={9} />}
+              {/* El aro no es un punto más: va como elipse para no contarse entre los puntos. */}
+              {iMax >= 0 && (
+                <ellipse className="grafico-sello" cx={x(iMax)} cy={y(puntos[iMax]?.valor ?? 0)} rx={9} ry={9} />
+              )}
               {puntos.map((p, i) => {
                 const t = Math.round((i / Math.max(1, puntos.length - 1)) * 100) / 100;
                 return (

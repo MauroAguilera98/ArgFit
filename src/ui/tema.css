@@ -6642,7 +6642,8 @@ svg polyline.grafico-trazo {
     animation: grafico-despliega 800ms linear both;
   }
 
-  .grafico-dibujo circle {
+  .grafico-dibujo circle,
+  .grafico-dibujo ellipse {
     transform-box: fill-box;
     transform-origin: 50% 50%;
     animation: grafico-punto 220ms ease-out both;
