@@ -1,4 +1,4 @@
-// REQ-F3-03 · TST-F3-007 · TASK-D4-74
+// REQ-F3-03 · TST-F3-007 · TASK-D4-74 · REQ-F3-09 · TST-F3-043 · TASK-F3-09
 // DES-D4-50: con la plancha en curso, "Paré" (fijo, de la mitad de la pantalla hasta la barra de pestañas) no tapa el
 // tiempo ni "Me duele la zona lumbar". La persona toca "Empezar" desde la mitad de abajo de la pantalla y ya está en
 // posición: no puede scrollear, así que los dos tienen que quedar a la vista por encima de "Paré" sin moverse, en vertical,
@@ -294,7 +294,9 @@ for (const { viewport, raiz } of [
       await comprobarPare(page, viewport);
       await pareTocable(page, viewport);
       await page.getByRole("button", { name: "Paré" }).click();
-      await expect(page.getByRole("button", { name: "Ver resultado" })).toBeVisible();
+      // REQ-F3-09 (TST-F3-043): sin dolor, al guardar se pasa directo al resultado, sin "Ver resultado".
+      await expect(page.getByRole("heading", { name: "Resultado de tus tests" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Ver resultado" })).toHaveCount(0);
       await expect(page.locator(".nav-inferior")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.dataset.plancha ?? null)).toBeNull();
     });

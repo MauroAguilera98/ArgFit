@@ -1,7 +1,9 @@
 // REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-F3-06 · TST-F3-034 · TST-F3-035 · TST-F3-036 · TASK-D4-57 · TST-F3-037 · TST-F3-038 · TST-F3-039 · TASK-D4-58 · TASK-D4-61 · REQ-F3-04 · TST-F3-041 · TASK-D4-64
+// TST-F3-042 · TASK-F3-09
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
 import { guiaDe, OBJETIVOS_POSTURA } from "../../catalogo/guias";
@@ -176,6 +178,7 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
 
   it("TST-F3-004 respondiendo 2, 1 y 3 se guardan cabeza, hombros y zona lumbar, y no se pregunta por la pelvis", async () => {
     const alMedir = vi.fn();
+    const alTerminar = vi.fn();
     const valores: Record<string, number> = {};
     const conValores = (): TestFisico => ({
       id: "p1",
@@ -186,7 +189,7 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
       pesoCorporal: null,
     });
     const { rerender } = render(
-      <TestPostura test={null} alMedir={alMedir} alTerminar={vi.fn()} alPosponer={vi.fn()} />,
+      <TestPostura test={null} alMedir={alMedir} alTerminar={alTerminar} alPosponer={vi.fn()} />,
     );
     for (const [clave, valor] of [
       ["cabeza", 2],
@@ -198,14 +201,19 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
       await waitFor(() => expect(alMedir).toHaveBeenLastCalledWith(clave, valor));
       valores[clave] = valor;
-      rerender(<TestPostura test={conValores()} alMedir={alMedir} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+      rerender(<TestPostura test={conValores()} alMedir={alMedir} alTerminar={alTerminar} alPosponer={vi.fn()} />);
     }
     expect(alMedir.mock.calls).toEqual([
       ["cabeza", 2],
       ["hombros", 1],
       ["lumbar", 3],
     ]);
-    expect(screen.getByRole("status")).toHaveTextContent("3 de 3 mediciones guardadas");
+    // REQ-F3-09: al guardar la última sigue solo al resultado con 3 de 3 guardadas (la confirmación la muestra el resultado).
+    expect(alTerminar).toHaveBeenCalledOnce();
+    expect(alTerminar).toHaveBeenCalledWith({ hechas: 3, total: 3 });
+    // Un rerender con el test ya completo no vuelve a avisar (no navega dos veces).
+    rerender(<TestPostura test={conValores()} alMedir={alMedir} alTerminar={alTerminar} alPosponer={vi.fn()} />);
+    expect(alTerminar).toHaveBeenCalledOnce();
     expect(screen.queryByText(/pelvis/i)).toBeNull();
   });
 
@@ -249,13 +257,22 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
     expect(alPosponer).toHaveBeenCalledOnce();
   });
 
-  it("TST-F3-013 si se saltean todas el recorrido termina y ofrece ver el resultado, sin escribir nada", () => {
+  it("TST-F3-013 TST-F3-042 si se saltean todas el recorrido termina y pasa solo al resultado, sin escribir nada", () => {
     const alTerminar = vi.fn();
-    render(<TestPostura test={null} alMedir={vi.fn()} alTerminar={alTerminar} alPosponer={vi.fn()} />);
+    const alMedir = vi.fn();
+    render(
+      <StrictMode>
+        <TestPostura test={null} alMedir={alMedir} alTerminar={alTerminar} alPosponer={vi.fn()} />
+      </StrictMode>,
+    );
     for (let i = 0; i < MEDICIONES_POSTURA.length; i++)
       fireEvent.click(screen.getByRole("button", { name: "Saltear esta" }));
-    fireEvent.click(screen.getByRole("button", { name: "Ver resultado" }));
+    // Una sola vez aunque StrictMode corra los efectos dos veces, y sin la pantalla vieja con su botón.
     expect(alTerminar).toHaveBeenCalledOnce();
+    expect(alTerminar).toHaveBeenCalledWith({ hechas: 0, total: MEDICIONES_POSTURA.length });
+    expect(screen.queryByRole("button", { name: "Ver resultado" })).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(alMedir).not.toHaveBeenCalled();
   });
 
   it("TST-F3-014 sin test de movilidad, el calentamiento es general, dice que falta el test y no inventa una zona débil", () => {
@@ -466,7 +483,8 @@ describe("pantalla de resultado (REQ-F3-09, REQ-F3-06, REQ-F3-08)", () => {
     expect(tarjeta).toHaveTextContent("101,3");
     expect(tarjeta).not.toHaveTextContent("70");
     expect(tarjeta).toHaveTextContent(/1RM estimado con 45 kg de lastre/);
-    expect(tarjeta).not.toHaveTextContent("Es una estimación");
+    // TASK-F3-09: las marcas recién guardadas se ven acá, así que la nota de no probar el máximo va con ellas.
+    expect(tarjeta).toHaveTextContent("Es una estimación a partir de tu serie: no hace falta probarla.");
     expect(within(tarjeta).queryByRole("button", { name: "Cargar marcas de fuerza" })).toBeNull();
     fireEvent.click(within(tarjeta).getByRole("button", { name: "Actualizar marcas de fuerza" }));
     expect(alRehacer).toHaveBeenCalledWith("fuerza");
@@ -588,7 +606,7 @@ describe("marcas de fuerza: Cuándo parar una sola vez arriba (REQ-F3-04, TASK-D
 
   it("TST-F3-041 el aviso está una sola vez arriba de la lista, a la vista y con el texto de cada ejercicio pedible", () => {
     const { container } = render(
-      <MarcasFuerza pedibles={TODOS} unidades="kg" alGuardar={vi.fn()} alPosponer={vi.fn()} />,
+      <MarcasFuerza pedibles={TODOS} unidades="kg" alGuardar={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />,
     );
     const titulos = screen.getAllByText("Cuándo parar");
     expect(titulos).toHaveLength(1);
@@ -641,7 +659,9 @@ describe("marcas de fuerza: Cuándo parar una sola vez arriba (REQ-F3-04, TASK-D
   });
 
   it("TST-F3-041 cada 'Cómo se hace' arranca cerrado, sin el aviso adentro, y se abre con un toque", () => {
-    render(<MarcasFuerza pedibles={TODOS} unidades="kg" alGuardar={vi.fn()} alPosponer={vi.fn()} />);
+    render(
+      <MarcasFuerza pedibles={TODOS} unidades="kg" alGuardar={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />,
+    );
     const resumenes = screen.getAllByText("Cómo se hace");
     expect(resumenes).toHaveLength(TODOS.length);
     for (const r of resumenes) {

@@ -1,4 +1,5 @@
 // REQ-F3-02 · REQ-F3-04 · TST-F3-004 · TST-F3-010 · TST-F3-029 · TASK-F3-01 · TASK-F3-02 · TASK-F3-06 · TASK-F3-07 · TASK-D4-57 · TST-F3-041 · TASK-D4-64
+// REQ-F3-09 · TST-F3-042 · TASK-F3-09
 import { expect, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
 
@@ -15,14 +16,21 @@ test("TST-F3-004 el chequeo de postura guarda después de abrir el resultado y e
   await page.getByRole("button", { name: "Seguir" }).click();
   await expect(page.getByText("Medición 2 de 10")).toBeVisible();
   for (let i = 2; i <= 10; i++) await page.getByRole("button", { name: "Saltear esta" }).click();
-  await page.getByRole("button", { name: "Ver resultado" }).click();
+  // REQ-F3-09: al resolver la última se pasa solo al resultado, con la confirmación arriba.
+  await expect(page.getByRole("heading", { name: "Resultado de tus tests" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("1 de 10 mediciones");
   await page.getByRole("button", { name: "Hacer el chequeo de postura" }).click();
   for (let i = 1; i <= 3; i++) {
     await page.getByRole("button", { name: /^3: / }).click();
     await page.getByRole("button", { name: "Seguir" }).click();
   }
-  await expect(page.getByRole("status")).toContainText("3 de 3 mediciones guardadas");
+  await expect(page.getByRole("heading", { name: "Resultado de tus tests" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Chequeo de postura guardado: 3 de 3 mediciones");
   await expect(page.getByRole("alert")).toHaveCount(0);
+  // TST-F3-042: "Volver" desde el resultado no reabre el chequeo ni el test de movilidad.
+  await page.getByRole("link", { name: /Volver/ }).click();
+  await expect(page).not.toHaveURL(/\/evaluacion/);
+  await expect(page.getByRole("heading", { name: /Chequeo de postura|Test de movilidad/ })).toHaveCount(0);
 });
 
 test("TST-F3-010 las marcas de fuerza guardan después de abrir el resultado, con dominadas sin lastre", async ({
@@ -35,13 +43,16 @@ test("TST-F3-010 las marcas de fuerza guardan después de abrir el resultado, co
   await page.getByRole("button", { name: /^3: / }).click();
   await page.getByRole("button", { name: "Seguir" }).click();
   for (let i = 2; i <= 3; i++) await page.getByRole("button", { name: "Saltear esta" }).click();
-  await page.getByRole("button", { name: "Ver resultado" }).click();
+  await expect(page.getByRole("heading", { name: "Resultado de tus tests" })).toBeVisible();
   await page.getByRole("button", { name: /marcas de fuerza/i }).click();
   await page.getByLabel("Peso corporal").fill("75");
   await page.getByLabel("Carga de Sentadilla trasera con barra").fill("80");
   await page.getByLabel("Repeticiones de Sentadilla trasera con barra").fill("8");
   await page.getByLabel("Repeticiones de Dominadas").fill("10");
   await page.getByRole("button", { name: "Guardar marcas" }).click();
+  // REQ-F3-09 (TST-F3-036): al guardar se pasa al resultado con la confirmación y las filas en la tarjeta de Fuerza.
+  await expect(page.getByRole("heading", { name: "Resultado de tus tests" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Marcas guardadas.");
   // 75 kg sin lastre × 10 = 100 kg contando el peso corporal: se muestra como 25 kg de lastre (D132), en su fila (DES-D4-40).
   const fila = page.getByRole("listitem").filter({ hasText: "Dominadas" });
   await expect(fila).toContainText("1RM estimado con 25 kg de lastre (100 kg contando tu peso corporal)");

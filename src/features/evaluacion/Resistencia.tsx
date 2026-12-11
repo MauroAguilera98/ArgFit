@@ -1,8 +1,10 @@
 // REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-040 · TASK-F3-08 · TASK-D4-61 · TASK-D4-74
+// REQ-F3-09 · TST-F3-043 · TST-F3-044 · TASK-F3-09 · DES-F3-03
 // Prueba de resistencia (DES-F3-02): flexiones con aviso de zona (hombro, codo o muñeca, D113) y plancha con cronómetro en
 // pantalla, botón "Paré" en la mitad inferior (con la barra de pestañas oculta mientras corre, DES-D4-50) y corte por dolor lumbar. El
 // cronómetro usa `performance.now()` (no el reloj de pared): el inicio queda guardado, así el tiempo corrido cuenta aunque
-// la app pase a segundo plano.
+// la app pase a segundo plano. Al guardar la plancha sigue solo al resultado (REQ-F3-09), salvo con el corte por dolor
+// lumbar: ahí queda la pantalla con el recordatorio a la vista y "Ver resultado".
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MAX_FLEXIONES, MAX_PLANCHA, MENSAJE_RANGO_FLEXIONES, MENSAJE_RANGO_PLANCHA } from "../../data/tests";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
@@ -20,13 +22,15 @@ type Props = {
   /** Las flexiones ya medidas (retomar): se pasa directo a la plancha. */
   flexionesGuardadas?: number | null;
   alMedir: (clave: "flexiones" | "plancha", valor: number, salteadaPorZona?: boolean) => void | Promise<void>;
+  /** Guardó la plancha: sigue al resultado (sin corte lumbar, solo; con corte, al tocar "Ver resultado"). */
   alTerminar: () => void;
   alPosponer: () => void;
   /** Reloj monótono en milisegundos (por defecto `performance.now`); inyectable para las pruebas. */
   reloj?: () => number;
 };
 
-type Fase = "flexiones" | "plancha" | "listo";
+/** "listo" queda solo para el corte por dolor lumbar; sin corte, "saliendo" mientras se pasa directo al resultado. */
+type Fase = "flexiones" | "plancha" | "listo" | "saliendo";
 
 /** El error a la vista (uno solo por vez), para atarlo a su campo con `aria-describedby`. */
 const ID_ERROR = "resistencia-error";
@@ -113,6 +117,8 @@ export function Resistencia({
   const [segundos, setSegundos] = useState(0);
   const [manual, setManual] = useState("");
   const [corteLumbar, setCorteLumbar] = useState(false);
+  // Lo mismo que `corteLumbar`, pero leído sin esperar el render: decide si se muestra el recordatorio antes del resultado.
+  const huboDolor = useRef(false);
   const inicio = useRef(0);
   const enCurso = useRef<HTMLDivElement>(null);
   const principal = useRef<HTMLElement>(null);
@@ -149,8 +155,16 @@ export function Resistencia({
   async function cerrarPlancha(valor: number, porDolor: boolean) {
     setCorriendo(false);
     setSegundos(valor);
-    if (porDolor) setCorteLumbar(true);
-    if (await guardar("plancha", valor, saltearFlexiones)) setFase("listo");
+    if (porDolor) {
+      huboDolor.current = true;
+      setCorteLumbar(true);
+    }
+    if (!(await guardar("plancha", valor, saltearFlexiones))) return;
+    // REQ-F3-09: si hubo corte por dolor lumbar en esta prueba (aunque el guardado que lo cortó haya fallado y se cierre
+    // después a mano, o el tope de 600 s le gane por milisegundos), primero el recordatorio a la vista; si no, al resultado.
+    if (huboDolor.current) return setFase("listo");
+    setFase("saliendo");
+    alTerminar();
   }
 
   // El cronómetro se actualiza con el reloj monótono; al llegar al tope de 600 s para solo.
@@ -290,6 +304,15 @@ export function Resistencia({
     const n = /^\d+$/.test(t) ? Number(t) : Number.NaN;
     if (!Number.isInteger(n) || n < 0 || n > MAX_PLANCHA) return setError(MENSAJE_RANGO_PLANCHA);
     await cerrarPlancha(n, false);
+  }
+
+  // Mientras se pasa al resultado queda solo el título: sin la plancha ni un botón que tocar.
+  if (fase === "saliendo") {
+    return (
+      <main style={pantalla}>
+        <h1>Prueba de resistencia</h1>
+      </main>
+    );
   }
 
   if (fase === "listo") {
