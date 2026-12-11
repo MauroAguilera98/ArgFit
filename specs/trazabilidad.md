@@ -466,7 +466,7 @@ Totales: 203 REQ · 137 DES · 741 TST (699 con test en el código) · 230 TASK.
 | TST-F3-001 | REQ-F3-01 | feliz | TASK-D4-10, TASK-D4-33, TASK-D4-37, TASK-F3-01 | src/data/tests.test.ts, src/features/evaluacion/test.test.tsx |
 | TST-F3-002 | REQ-F3-01 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-003 | REQ-F3-01 | borde | TASK-F3-01 | src/data/tests.test.ts |
-| TST-F3-025 | REQ-F3-01 | feliz | TASK-F3-04 | src/features/evaluacion/test.test.tsx |
+| TST-F3-025 | REQ-F3-01 | feliz | TASK-F3-04 | src/features/evaluacion/test.test.tsx, e2e/puntajes-un-toque.spec.ts |
 | TST-F3-026 | REQ-F3-01 | negativo | TASK-F3-04 | src/features/evaluacion/test.test.tsx |
 | TST-F3-027 | REQ-F3-01 | feliz | TASK-F3-05 | src/features/evaluacion/test.test.tsx |
 | TST-F3-004 | REQ-F3-02 | feliz | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-F3-01, TASK-F3-06 | src/data/tests.test.ts, src/domain/atributos.test.ts, src/features/biblioteca/figura.test.tsx, src/features/evaluacion/test.test.tsx, e2e/evaluacion.spec.ts |
