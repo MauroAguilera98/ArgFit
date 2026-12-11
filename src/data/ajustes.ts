@@ -1,16 +1,20 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-016 · TASK-F2-03 · TASK-D1-06
+// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-016 · TASK-F2-03 · TASK-D1-06 · REQ-F6-14 · TST-F6-074 · TST-F6-075 · TST-F6-076 · TASK-D3-15
 // Paso y carga mínima del equipo, y ejercicios propios (DES-F2-04). Toda escritura pasa por `escribir()`.
 // Las reglas de F6 solo usan `pasoDe` y `cargaMinimaDe` (vía `ejercicioCarga`); lo guardado vale más que la ficha.
-import { ZONAS_CARGA } from "../catalogo/biblioteca";
+import { BIBLIOTECA, ZONAS_CARGA } from "../catalogo/biblioteca";
+import { BARRA_POR_DEFECTO, barraYDiscos } from "../domain/discos";
 import { ZONA_NINGUNA } from "../domain/puedeEntrenar";
 import type {
   AjusteEjercicio,
+  BarraDiscos,
   Centesimas,
   Ejercicio,
   EjercicioBase,
   EjercicioCarga,
   EjercicioPropio,
+  Unidad,
 } from "../domain/tipos";
+import { lbACentesimas } from "../domain/unidades";
 import { RANGOS } from "../domain/validacion";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
@@ -55,12 +59,39 @@ export function pasoDe(ejercicio: Pick<Ejercicio, "paso">, ajuste?: Pick<AjusteE
   return ajuste?.paso ?? ejercicio.paso;
 }
 
+/** Lo que hace falta del perfil para saber el peso de la barra (Preferencias, REQ-F1-20). */
+export type PreferenciasBarra = { unidades: Unidad; barraDiscos?: BarraDiscos | undefined };
+
+/** Ids de la biblioteca con equipo "barra": un ejercicio propio con barra no cuenta (DES-F2-04). */
+let conBarra: ReadonlySet<string> | null = null;
+const esDeBibliotecaConBarra = (id: string): boolean => {
+  conBarra ??= new Set(BIBLIOTECA.filter((e) => e.equipo === "barra").map((e) => e.id));
+  return conBarra.has(id);
+};
+
+/**
+ * Peso de la barra de Preferencias en centésimas de kg (D138): `barraYDiscos(perfil).barra` está en centésimas de la
+ * unidad de la barra; en lb se pasa a kg con la conversión de `unidades.ts` (45 lb → 20,41 kg). Sin perfil, la barra por
+ * defecto en kg (20 kg).
+ */
+export function barraEnKg(perfil?: PreferenciasBarra | null): Centesimas {
+  if (perfil === undefined || perfil === null) return BARRA_POR_DEFECTO.kg;
+  const { unidad, barra } = barraYDiscos(perfil);
+  return unidad === "lb" ? lbACentesimas(barra) : barra;
+}
+
+/**
+ * Carga mínima del equipo (DES-F2-04): el ajuste de la persona; sin ajuste, en un ejercicio de la biblioteca con barra,
+ * el peso de la barra de Preferencias (D138); si no, la de la ficha. 0 si el ejercicio no lleva kg.
+ */
 export function cargaMinimaDe(
-  ejercicio: Pick<Ejercicio, "paso" | "cargaMinima">,
+  ejercicio: Pick<Ejercicio, "id" | "paso" | "cargaMinima">,
   ajuste?: Pick<AjusteEjercicio, "cargaMinima"> | null,
+  perfil?: PreferenciasBarra | null,
 ): Centesimas {
   if (typeof ejercicio.paso !== "number") return 0;
-  return ajuste?.cargaMinima ?? ejercicio.cargaMinima;
+  if (ajuste?.cargaMinima !== undefined && ajuste.cargaMinima !== null) return ajuste.cargaMinima;
+  return esDeBibliotecaConBarra(ejercicio.id) ? barraEnKg(perfil) : ejercicio.cargaMinima;
 }
 
 /**
@@ -71,13 +102,14 @@ export function ejercicioCarga(
   ejercicio: EjercicioBase,
   ajuste?: Pick<AjusteEjercicio, "paso" | "cargaMinima"> | null,
   estandar: number | null = null,
+  perfil?: PreferenciasBarra | null,
 ): EjercicioCarga {
   return {
     id: ejercicio.id,
     patron: ejercicio.patron,
     modo: typeof ejercicio.paso === "number" ? "kg" : ejercicio.paso,
     paso: pasoDe(ejercicio, ajuste),
-    cargaMinima: cargaMinimaDe(ejercicio, ajuste),
+    cargaMinima: cargaMinimaDe(ejercicio, ajuste, perfil),
     cargaAltaPara: ejercicio.cargaAltaPara,
     estandar,
   };

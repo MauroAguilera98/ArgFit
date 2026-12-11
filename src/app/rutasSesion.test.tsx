@@ -1135,7 +1135,8 @@ describe("series de aproximación en la sesión real (REQ-F5-23, DES-F5-05)", ()
   const apartado = () => screen.queryByRole("region", { name: "Series de aproximación (opcional)" });
 
   it("TST-F5-061 las fichas llevan la carga mínima del equipo con el ajuste de la persona", async () => {
-    await db.ajustesEjercicio.put({ ejercicioId: SENTADILLA.id, paso: 500, cargaMinima: 2000 });
+    // 30 kg: distinto de la barra de Preferencias (20 kg), así se ve que manda el ajuste de la persona.
+    await db.ajustesEjercicio.put({ ejercicioId: SENTADILLA.id, paso: 500, cargaMinima: 3000 });
     const e = await conHistoria(db, await leerEntorno(db, HOY), [SENTADILLA.id, PRESS.id]);
     const [sentadilla, press] = armarFichas(
       e,
@@ -1143,8 +1144,10 @@ describe("series de aproximación en la sesión real (REQ-F5-23, DES-F5-05)", ()
       [item(SENTADILLA.id), { ...item(PRESS.id), posicion: 1 }],
       HOY,
     );
-    expect(sentadilla).toMatchObject({ paso: 500, cargaMinima: 2000 });
-    expect(press?.cargaMinima).toBe(PRESS.cargaMinima);
+    expect(sentadilla).toMatchObject({ paso: 500, cargaMinima: 3000 });
+    // Sin ajuste, el press banca (barra) lleva la carga mínima predeterminada: el peso de la barra, 20 kg por defecto (D138).
+    expect(PRESS.equipo).toBe("barra");
+    expect(press?.cargaMinima).toBe(2000);
   });
 
   it.each([

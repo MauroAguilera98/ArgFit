@@ -1,4 +1,4 @@
-// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-03 · TASK-D3-12
+// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-03 · TASK-D3-12 · REQ-F6-13 · TST-F6-068 · TST-F6-069 · TST-F6-070 · TST-F6-071 · TST-F6-072 · TASK-D3-15
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { diaLogico } from "../tiempo";
@@ -253,23 +253,32 @@ describe("tope por sesión (REQ-F6-02, PAR-32)", () => {
     expect(kg(sugerir(ejercicio({ paso: 200 }), previa(40)).carga)).toBe(42);
   });
 
-  it("TST-F6-006 con rango 13–15 que llega a 15 y un salto que pasa el 10 %: carga y rango iguales y propone una variante", () => {
+  it("TST-F6-006 con 8 kg, rango 13–15 y salto de 2 kg que pasa el 10 %: carga y rango iguales y propone una variante", () => {
+    // D138: el salto con menos reps dejaría el tope en ⌊8 × 15 × 1,05 ÷ 10⌋ = 12, debajo del mínimo 13: va la variante.
     const h = registrar("previa", local(2026, 11, 27, 18), tres(8, 15), { min: 13, max: 15 });
-    const s = sugerir(ejercicio({ paso: 125, cargaMinima: 100 }), h);
+    const s = sugerir(ejercicio({ paso: 200, cargaMinima: 100 }), h);
     expect(kg(s.carga)).toBe(8);
+    expect(s.regla).not.toBe("salto-menos-reps");
+    expect(s.repsMin).toBe(13);
     expect(s.repsMax).toBe(15);
     expect(s.variante).toEqual({ patron: "sentadilla", criterio: "saltos-mas-chicos" });
   });
 
   it("TST-F6-005 el rango sube de a 2 y nunca pasa de 15: 12 → 14 → 15", () => {
-    // Con 10 kg el salto de 2 kg es 20 %: pasa también el tope del menor salto (D108), así que al llegar a 15 va la variante.
+    // Con 10 kg el salto de 2 kg es 20 %: pasa también el tope del menor salto (D108). Al llegar a 15, D138 (salto con
+    // menos reps): 12 kg con tope ⌊10 × 15 × 1,05 ÷ 12⌋ = ⌊13,125⌋ = 13, que no pasa del máximo del rango (15).
     const base = (max: number) =>
       sugerir(ejercicio({ paso: 200 }), registrar("previa", local(2026, 11, 27, 18), tres(10, max), { min: 8, max }));
     expect(base(12).repsMax).toBe(14);
     expect(base(14).repsMax).toBe(15);
     expect(base(14).variante).toBeUndefined();
-    expect(base(15).repsMax).toBe(15);
-    expect(base(15).variante).toBeDefined();
+    const ultimo = base(15);
+    expect(ultimo.regla).toBe("salto-menos-reps");
+    expect(ultimo.carga).toBe(1200);
+    expect(ultimo.repsMin).toBe(8);
+    expect(ultimo.repsMax).toBe(13);
+    expect(ultimo.repsMax as number).toBeLessThanOrEqual(15);
+    expect(ultimo.variante).toBeUndefined();
   });
 });
 
@@ -617,10 +626,13 @@ describe("menor salto del equipo hasta el 10 % con todas las series en 15 (REQ-F
     expect(s.explicacion).toContain("22");
   });
 
-  it("TST-F6-057 10 kg con salto de 2 kg (20 %), todas en 15: sigue en 10 kg y propone una variante con saltos más chicos", () => {
-    const s = sugerir(ejercicio({ paso: 200, cargaMinima: 100 }), en15(10));
+  it("TST-F6-057 10 kg, rango 12–15, salto de 5 kg (50 %), todas en 15: sigue en 10 kg y propone una variante con saltos más chicos", () => {
+    // D138: el salto con menos reps dejaría el tope en ⌊10 × 15 × 1,05 ÷ 15⌋ = 10, debajo del mínimo 12.
+    const h = registrar("previa", local(2026, 11, 27, 18), tres(10, 15), { min: 12, max: 15 });
+    const s = sugerir(ejercicio({ paso: 500, cargaMinima: 100 }), h);
     expect(s.carga).toBe(1000);
     expect(s.regla).not.toBe("salto-minimo");
+    expect(s.regla).not.toBe("salto-menos-reps");
     expect(s.variante).toEqual({ patron: "sentadilla", criterio: "saltos-mas-chicos" });
   });
 
@@ -671,9 +683,14 @@ describe("menor salto del equipo hasta el 10 % con todas las series en 15 (REQ-F
     expect(superaTope(4101, 4000, TOPE_SALTO_MINIMO.estricto)).toBe(true);
     const justo = sugerir(ejercicio({ paso: 200 }), en15(20));
     expect(justo.carga).toBe(2200);
+    // 10 % + 1 centésima ya no es el menor salto: D138 lo da como salto con menos reps, 22,01 kg con tope
+    // ⌊20 × 15 × 1,05 ÷ 22,01⌋ = 14, acotado al máximo del rango vigente (10).
     const pasado = sugerir(ejercicio({ paso: 201 }), en15(20));
-    expect(pasado.carga).toBe(2000);
-    expect(pasado.variante).toBeDefined();
+    expect(pasado.regla).toBe("salto-menos-reps");
+    expect(pasado.carga).toBe(2201);
+    expect(pasado.repsMin).toBe(6);
+    expect(pasado.repsMax).toBe(10);
+    expect(pasado.variante).toBeUndefined();
   });
 
   it("TST-F6-057 con el tope semanal ya consumido no sube aunque el salto sea ≤ 10 %", () => {
@@ -732,5 +749,183 @@ describe("menor salto del equipo hasta el 10 % con todas las series en 15 (REQ-F
     expect(con(14).variante).toBeUndefined();
     expect(con(15).repsMax).toBe(15);
     expect(con(15).variante).toEqual({ patron: "empuje", criterio: "mas-dificil" });
+  });
+});
+
+describe("salto con menos reps cuando el menor salto pasa el 10 % (REQ-F6-02, REQ-F6-03, D138)", () => {
+  const LAT = "EJ-LAT";
+  const lateral = (parcial: Partial<EjercicioCarga> = {}) =>
+    ejercicio({ id: LAT, patron: "empuje", paso: 200, cargaMinima: 100, ...parcial });
+  const ctx = (parcial: Partial<ContextoCarga> = {}) => contexto({ patrones: { [LAT]: "empuje" }, ...parcial });
+  const sesionLat = (id: string, inicio: number, defs: Def[], min = 10, max = 12) =>
+    registrar(id, inicio, defs, { ejercicioId: LAT, min, max });
+  /** Viernes 27/11 (semana pasada): 3 series de `reps` con `kgs`. */
+  const previaLat = (kgs: number, reps = 15, rir = 2) =>
+    sesionLat("previa", local(2026, 11, 27, 18), tres(kgs, reps, rir));
+
+  it("TST-F6-068 elevación lateral 8 kg, rango 10–12, salto de 2 kg, todas en 15 con RIR 2: 10 kg con rango 10 a 12", () => {
+    const s = sugerir(lateral(), previaLat(8), ctx());
+    expect(s.carga).toBe(1000);
+    expect(s.regla).toBe("salto-menos-reps");
+    expect(s.repsMin).toBe(10);
+    // ⌊8 × 15 × 1,05 ÷ 10⌋ = ⌊12,6⌋ = 12
+    expect(s.repsMax).toBe(12);
+    expect(s.variante).toBeUndefined();
+    expect(s.explicacion).toMatch(/menor salto/);
+    expect(s.explicacion).toMatch(/menos reps \(hasta 12\)/);
+    expect(s.explicacion).toMatch(/5 %/);
+    expect(s.explicacion.startsWith("10 kg")).toBe(true);
+    // Escribir la carga sugerida no muestra el aviso del tope semanal (REQ-F6-03, D138).
+    expect(superaTopeSemanal(s.carga as number, s.datos.referencia as number, s.datos.estricto)).toBe(false);
+  });
+
+  it("TST-F6-068 10 kg, rango 6–10, salto de 2 kg, todas en 15 con RIR 2: 12 kg con rango 6 a 10 (el tope de 13 no pasa del máximo)", () => {
+    const s = sugerir(lateral(), sesionLat("previa", local(2026, 11, 27, 18), tres(10, 15), 6, 10), ctx());
+    expect(s.regla).toBe("salto-menos-reps");
+    expect(s.carga).toBe(1200);
+    // ⌊10 × 15 × 1,05 ÷ 12⌋ = 13, acotado al máximo del rango vigente (D138).
+    expect(s.repsMin).toBe(6);
+    expect(s.repsMax).toBe(10);
+    expect(s.variante).toBeUndefined();
+  });
+
+  it("TST-F6-068 el volumen de una serie no sube más del 5 %, en aritmética entera, y no pasa el tope de 500 kg", () => {
+    const s = sugerir(lateral({ paso: 500 }), previaLat(20), ctx());
+    // 20 kg + 5 kg es 25 %: ⌊20 × 15 × 1,05 ÷ 25⌋ = ⌊12,6⌋ = 12
+    expect(s.regla).toBe("salto-menos-reps");
+    expect(s.carga).toBe(2500);
+    expect(s.repsMax).toBe(12);
+    expect((s.carga as number) * (s.repsMax as number) * 1000).toBeLessThanOrEqual(2000 * 15 * 1050);
+    const tope = sugerir(lateral({ paso: 500 }), previaLat(498, 15), ctx());
+    expect(tope.carga as number).toBeLessThanOrEqual(50_000);
+    expect(tope.regla).not.toBe("salto-menos-reps");
+  });
+
+  it("TST-F6-069 el mismo caso en modo estricto (zona declarada o modo prudente) con RIR 3: sigue en 8 kg con variante", () => {
+    const zona = sugerir(
+      lateral({ cargaAltaPara: ["hombro"] }),
+      previaLat(8, 15, 3),
+      ctx({ zonasDeclaradas: ["hombro"] }),
+    );
+    expect(zona.datos.estricto).toBe(true);
+    expect(zona.carga).toBe(800);
+    expect(zona.regla).not.toBe("salto-menos-reps");
+    expect(zona.variante).toEqual({ patron: "empuje", criterio: "saltos-mas-chicos" });
+    const prudente = sugerir(lateral(), previaLat(8, 15, 3), ctx({ modoPrudente: true }));
+    expect(prudente.datos.estricto).toBe(true);
+    expect(prudente.carga).toBe(800);
+    expect(prudente.variante).toEqual({ patron: "empuje", criterio: "saltos-mas-chicos" });
+  });
+
+  it("TST-F6-070 2 kg, rango 10–12, salto de 2 kg, todas en 15: sigue en 2 kg con variante (el tope sería 7, debajo del mínimo)", () => {
+    const s = sugerir(lateral(), previaLat(2), ctx());
+    expect(s.carga).toBe(200);
+    expect(s.regla).not.toBe("salto-menos-reps");
+    expect(s.variante).toEqual({ patron: "empuje", criterio: "saltos-mas-chicos" });
+    // Con mínimo 7 el tope (7) ya no queda debajo: sube a 4 kg con rango 7 a 7.
+    const justo = sugerir(lateral(), sesionLat("previa", local(2026, 11, 27, 18), tres(2, 15), 7, 12), ctx());
+    expect(justo.regla).toBe("salto-menos-reps");
+    expect(justo.carga).toBe(400);
+    expect(justo.repsMax).toBe(7);
+  });
+
+  it("TST-F6-071 pasó de 8 a 10 kg con el salto el martes; el jueves hace 10 kg sin llegar al tope: sigue en 10 kg y no baja a 8,8", () => {
+    const martes = local(2026, 12, 1, 18);
+    const jueves = local(2026, 12, 3, 12);
+    // El martes, antes de entrenar, la sugerencia fue el salto con menos reps.
+    const antes = sugerir(lateral(), previaLat(8), ctx(), martes - 3_600_000);
+    expect(antes.regla).toBe("salto-menos-reps");
+    expect(antes.carga).toBe(1000);
+    const h = juntar(
+      previaLat(8),
+      sesionLat("martes", martes, [
+        { kg: 10, reps: 12 },
+        { kg: 10, reps: 11 },
+        { kg: 10, reps: 10 },
+      ]),
+    );
+    const s = sugerir(lateral(), h, ctx(), jueves);
+    expect(s.carga).toBe(1000);
+    expect(s.regla).toBe("misma-carga");
+    expect(s.datos.referencia).toBe(1000);
+    // Al confirmar una serie con 10 kg no aparece el aviso del tope semanal.
+    expect(superaTopeSemanal(1000, s.datos.referencia as number, s.datos.estricto)).toBe(false);
+    // El mismo historial al revés da lo mismo (DES-D3-03).
+    expect(
+      sugerir(lateral(), { sesiones: [...h.sesiones].reverse(), series: [...h.series].reverse() }, ctx(), jueves),
+    ).toEqual(s);
+    // Una sesión más en la semana con 10 kg (el miércoles) sigue con la referencia ajustada hasta el lunes.
+    const h2 = juntar(h, sesionLat("miercoles", local(2026, 12, 2, 18), tres(10, 10)));
+    const s2 = sugerir(lateral(), h2, ctx(), jueves);
+    expect(s2.carga).toBe(1000);
+    expect(s2.datos.referencia).toBe(1000);
+  });
+
+  it("TST-F6-071 sin un salto sugerido antes, 10 kg escritos a mano sobre una referencia de 8 sí bajan al tope semanal", () => {
+    const h = juntar(previaLat(8, 10), sesionLat("martes", local(2026, 12, 1, 18), tres(10, 10)));
+    const s = sugerir(lateral(), h, ctx(), local(2026, 12, 3, 12));
+    expect(s.regla).toBe("tope-semanal");
+    expect(s.carga).toBe(800);
+    expect(s.datos.referencia).toBe(800);
+    expect(superaTopeSemanal(1000, s.datos.referencia as number, s.datos.estricto)).toBe(true);
+  });
+
+  it("TST-F6-071 el salto es uno por semana: con el salto ya hecho y todas en 15 otra vez, no sube de nuevo en la semana", () => {
+    const h = juntar(previaLat(8), sesionLat("martes", local(2026, 12, 1, 18), tres(10, 15)));
+    const s = sugerir(lateral(), h, ctx(), local(2026, 12, 3, 12));
+    expect(s.carga).toBe(1000);
+    expect(s.regla).not.toBe("salto-menos-reps");
+    expect(s.variante).toEqual({ patron: "empuje", criterio: "saltos-mas-chicos" });
+    // Desde el lunes siguiente la referencia es 10 kg y el salto vuelve a valer: 12 kg con tope ⌊10 × 15 × 1,05 ÷ 12⌋ = 13,
+    // acotado al máximo del rango vigente (12, D138).
+    const lunes = sugerir(lateral(), h, ctx(), local(2026, 12, 7, 12));
+    expect(lunes.regla).toBe("salto-menos-reps");
+    expect(lunes.carga).toBe(1200);
+    expect(lunes.repsMax).toBe(12);
+  });
+
+  it("TST-F6-072 la carga ya subió esta semana (9,5 → 10 kg) y todas llegan a 15: no sube y propone una variante", () => {
+    const h = juntar(previaLat(9.5, 10), sesionLat("lunes", local(2026, 11, 30, 18), tres(10, 15)));
+    const s = sugerir(lateral(), h, ctx());
+    expect(s.datos.referencia).toBe(950);
+    expect(s.carga).toBe(1000);
+    expect(s.regla).not.toBe("salto-menos-reps");
+    expect(s.variante).toEqual({ patron: "empuje", criterio: "saltos-mas-chicos" });
+    // Con la carga sin subir en la semana (10 → 10) el salto sí aplica.
+    const igual = sugerir(
+      lateral(),
+      juntar(previaLat(10, 10), sesionLat("lunes", local(2026, 11, 30, 18), tres(10, 15))),
+      ctx(),
+    );
+    expect(igual.regla).toBe("salto-menos-reps");
+    expect(igual.carga).toBe(1200);
+  });
+
+  it("TST-F6-072 con dolor en el patrón, una semana de descarga o una serie con menos de 15 no hay salto con menos reps", () => {
+    const dolor = sugerir(
+      lateral(),
+      sesionLat("previa", local(2026, 11, 27, 18), [
+        { kg: 8, reps: 15 },
+        { kg: 8, reps: 15, dolor: 5 },
+        { kg: 8, reps: 15 },
+      ]),
+      ctx(),
+    );
+    expect(dolor.carga).toBe(800);
+    expect(dolor.regla).toBe("freno-dolor");
+    const descarga = sugerir(lateral(), previaLat(8), ctx({ enDescarga: true }));
+    expect(descarga.carga).toBe(800);
+    expect(descarga.regla).toBe("descarga");
+    const una14 = sugerir(
+      lateral(),
+      sesionLat("previa", local(2026, 11, 27, 18), [
+        { kg: 8, reps: 15 },
+        { kg: 8, reps: 14 },
+        { kg: 8, reps: 15 },
+      ]),
+      ctx(),
+    );
+    expect(una14.carga).toBe(800);
+    expect(una14.regla).toBe("sube-rango");
   });
 });

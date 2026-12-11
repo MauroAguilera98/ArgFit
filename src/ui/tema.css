@@ -4147,11 +4147,32 @@ section.aviso-eliminar h3 {
 }
 
 /* "por mancuerna" (D133, REQ-F5-22): debajo del número y su unidad, sin ensanchar la fila. */
+/* DES-D4-53: la etiqueta de qué peso se anota va debajo del número, fuera de la fila − número +, así la fila no crece. */
 .serie-principal-detalle {
-  margin: 2px 0 0;
-  color: var(--texto-suave);
-  font-weight: 700;
-  text-align: center;
+  margin-top: 4px;
+}
+
+/* DES-D4-53: píldora con ícono y texto corto de qué peso se anota (barra total, por mancuerna, una mancuerna, lastre). */
+.etiqueta-peso {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 4px 0 0;
+  padding: 2px 10px 2px 8px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie-2);
+  color: var(--texto);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.etiqueta-peso-centrada {
+  margin-inline: auto;
 }
 
 @media (min-width: 360px) {

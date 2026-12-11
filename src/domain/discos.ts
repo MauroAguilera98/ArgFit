@@ -1,6 +1,8 @@
-// REQ-F1-20 · REQ-F5-24 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F1-11 · TASK-F5-15 · DES-F1-07 · DES-F5-06
+// REQ-F1-20 · REQ-F5-24 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F1-11 · TASK-F5-15 · DES-F1-07 · DES-F5-06 · REQ-F6-14 · TASK-D3-15
 // Barra y discos de la persona (DES-F1-07) y la calculadora de qué discos poner de cada lado (DES-F5-06). Puro, en
-// centésimas de la unidad (20 kg = 2000; 45 lb = 4500). Solo informa: ninguna regla de carga, salto ni tope lo lee.
+// centésimas de la unidad (20 kg = 2000; 45 lb = 4500). El peso de la barra es la carga mínima
+// predeterminada de los ejercicios de la biblioteca con barra (D138, `cargaMinimaDe` en `data/ajustes.ts`); ninguna regla de
+// salto ni de tope lee los discos.
 import type { BarraDiscos, Unidad } from "./tipos";
 import { PASO_VISTA } from "./unidades";
 

@@ -8,11 +8,11 @@ version: 0.1.158
 |---|---|---|---|
 | `specs/01-alcance.md` | 1 Alcance y reglas | 0.58.0 | aprobado |
 | `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.27.0 | aprobado |
-| `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.11.0 | aprobado |
+| `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.11.1 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.24.0 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.13.0 | aprobado |
 | `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.42.0 | aprobado |
-| `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.29.0 | aprobado |
+| `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.30.0 | aprobado |
 | `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.13.0 | aprobado |
 | `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.10.0 | aprobado |
 | `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.8.0 | aprobado |
@@ -24,14 +24,14 @@ version: 0.1.158
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.21.0 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.10.0 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.5.0 | aprobado |
-| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.14.0 | aprobado |
+| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.14.1 | aprobado |
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.8.0 | aprobado |
 | `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.12.0 | aprobado |
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.7.0 | aprobado |
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.11.0 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.2.1 | aprobado |
-| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.64.2 | aprobado |
+| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.65.0 | aprobado |
 | `specs/tareas/00-lotes.md` | 4 Tareas | 0.131.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.9.0 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.10.0 | aprobado |
