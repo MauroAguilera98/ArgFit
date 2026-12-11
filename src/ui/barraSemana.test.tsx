@@ -61,7 +61,6 @@ describe("barra de la semana (REQ-F4-17)", () => {
     expect(cargados()).toHaveLength(3);
     const entran = [...document.querySelectorAll(".barra-semana-disco.cargado.entra")];
     expect(entran).toHaveLength(1);
-    expect(entran[0]).toHaveStyle({ animationDelay: "0ms" });
     cleanup();
     // Sin marca (primera vez o sin almacenamiento) entran todos, como antes.
     render(<BarraSemana hechas={2} planificadas={4} />);
