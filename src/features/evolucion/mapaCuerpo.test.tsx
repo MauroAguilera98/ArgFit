@@ -104,7 +104,7 @@ describe("el mapa del cuerpo que se llena (DES-F10-05, ideas originales)", () =>
     expect(zonas(container, "Pecho").map((z) => z.getAttribute("data-orden"))).toEqual(["0"]);
     expect(zonas(container, "Hombros").map((z) => z.getAttribute("data-orden"))).toEqual(["1", "1"]);
     expect(zonas(container, "Tríceps").map((z) => z.getAttribute("data-orden"))).toEqual(["2"]);
-    expect(zonas(container, "Cuádriceps").map((z) => z.getAttribute("data-orden"))).toEqual([null]);
+    expect(zonas(container, "Cuádriceps").map((z) => z.getAttribute("data-orden"))).toEqual([null, null]);
   });
 
   it("TST-F10-026 la figura se llena recién cuando entra en pantalla", () => {
@@ -149,9 +149,10 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
     c.querySelector(`.mapa-cuerpo-zona[data-zona="${zona}"]`)?.getAttribute("data-nivel");
 
   it("TST-F10-026 la espalda tiene trapecio, espalda alta, dorsales y lumbares, y cada una se pinta con sus series", () => {
-    // El trapecio se ve de frente, entre el cuello y el hombro, y de espaldas.
+    // De frente se ven el trapecio, entre el cuello y el hombro, y el serrato, que suma a dorsales.
     expect(ZONAS.filter((z) => z.grupo === "Espalda").map((z) => z.zona)).toEqual([
       "Trapecio",
+      "Dorsales",
       "Trapecio",
       "Espalda alta",
       "Dorsales",
@@ -179,16 +180,12 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
 
   it("TST-F10-026 sin el detalle por zona, la espalda entera toma el nivel del grupo", () => {
     const { container } = render(<MapaCuerpo grupos={REMO} />);
-    expect(zonas(container, "Espalda").map((z) => z.getAttribute("data-nivel"))).toEqual(["3", "3", "3", "3", "3"]);
+    expect(zonas(container, "Espalda").map((z) => z.getAttribute("data-nivel"))).toEqual(Array(6).fill("3"));
   });
 
   it("TST-F10-026 el core tiene abdominales y oblicuos, y cada uno se pinta con sus series", () => {
     // Los oblicuos se ven de frente y, al costado de la cintura, de espaldas.
-    expect(ZONAS.filter((z) => z.grupo === "Core").map((z) => z.zona)).toEqual([
-      "Abdominales",
-      "Oblicuos",
-      "Oblicuos",
-    ]);
+    expect(ZONAS.filter((z) => z.grupo === "Core").map((z) => z.zona)).toEqual(["Abdominales", "Oblicuos", "Oblicuos"]);
     const { container } = render(
       <MapaCuerpo
         grupos={[{ grupo: "Core", series: 3 }]}
@@ -226,8 +223,11 @@ describe("la silueta (DES-F10-05, pedido de Mauro)", () => {
       expect(d).toMatch(/^M/);
       expect(d).not.toMatch(/NaN|Infinity|undefined/);
     }
-    // Pantorrillas se ven de frente y de espaldas, como los hombros.
-    expect(zonas(container, "Pantorrillas")).toHaveLength(2);
+    // Como en la biblioteca, el antebrazo suma a bíceps, los aductores a glúteos y el tibial a pantorrillas: se pintan
+    // con su grupo, de frente y de espaldas.
+    for (const grupo of ["Bíceps", "Glúteos", "Cuádriceps", "Pantorrillas"]) {
+      expect(zonas(container, grupo)).toHaveLength(2);
+    }
   });
 
   it("TST-F10-026 los músculos sin series quedan sin color y las líneas de detalle nunca se pintan", () => {

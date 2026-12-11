@@ -19,12 +19,14 @@ import { grupoDeZona, ZONAS_CUERPO, type ZonaCuerpo } from "../../domain/gruposM
 import { useALaVista } from "../../ui/useALaVista";
 import {
   ABDOMINALES,
-  ADORNOS_ESPALDAS,
-  ADORNOS_FRENTE,
+  ADUCTORES,
+  ANTEBRAZO_ESPALDAS,
+  ANTEBRAZO_FRENTE,
   BICEPS,
   CUADRICEPS,
   DORSAL,
   ESPALDA_ALTA,
+  FLEXOR_CADERA,
   GLUTEOS,
   HOMBRO_ESPALDAS,
   HOMBRO_FRENTE,
@@ -35,11 +37,13 @@ import {
   PANTORRILLA_ESPALDAS,
   PANTORRILLA_FRENTE,
   PECHO,
+  SERRATO,
   SILUETA_ESPALDAS,
   SILUETA_FRENTE,
   TRAPECIO_ESPALDAS,
   TRAPECIO_FRENTE,
   TRICEPS,
+  VASTO_EXTERNO,
 } from "./mapaCuerpoFormas";
 
 type Punto = readonly [number, number];
@@ -89,11 +93,13 @@ export const ORDEN_MAXIMO = 9;
 export const ZONAS: readonly Zona[] = [
   { grupo: "Hombros", d: partes(FRENTE, HOMBRO_FRENTE) },
   { grupo: "Espalda", zona: "Trapecio", d: partes(FRENTE, TRAPECIO_FRENTE) },
+  { grupo: "Espalda", zona: "Dorsales", d: partes(FRENTE, SERRATO) },
   { grupo: "Pecho", d: partes(FRENTE, PECHO) },
-  { grupo: "Bíceps", d: partes(FRENTE, BICEPS) },
+  { grupo: "Bíceps", d: partes(FRENTE, BICEPS) + partes(FRENTE, ANTEBRAZO_FRENTE) },
   { grupo: "Core", zona: "Abdominales", d: partes(FRENTE, ABDOMINALES) },
   { grupo: "Core", zona: "Oblicuos", d: partes(FRENTE, OBLICUOS_FRENTE) },
   { grupo: "Cuádriceps", d: partes(FRENTE, CUADRICEPS) },
+  { grupo: "Glúteos", d: partes(FRENTE, ADUCTORES) },
   { grupo: "Pantorrillas", d: partes(FRENTE, PANTORRILLA_FRENTE) },
   { grupo: "Hombros", d: partes(ESPALDAS, HOMBRO_ESPALDAS) },
   { grupo: "Espalda", zona: "Trapecio", d: partes(ESPALDAS, TRAPECIO_ESPALDAS) },
@@ -102,13 +108,15 @@ export const ZONAS: readonly Zona[] = [
   { grupo: "Espalda", zona: "Lumbares", d: partes(ESPALDAS, LUMBARES) },
   { grupo: "Core", zona: "Oblicuos", d: partes(ESPALDAS, OBLICUOS_ESPALDAS) },
   { grupo: "Tríceps", d: partes(ESPALDAS, TRICEPS) },
+  { grupo: "Bíceps", d: partes(ESPALDAS, ANTEBRAZO_ESPALDAS) },
   { grupo: "Glúteos", d: partes(ESPALDAS, GLUTEOS) },
+  { grupo: "Cuádriceps", d: partes(ESPALDAS, VASTO_EXTERNO) },
   { grupo: "Isquiotibiales", d: partes(ESPALDAS, ISQUIOTIBIALES) },
   { grupo: "Pantorrillas", d: partes(ESPALDAS, PANTORRILLA_ESPALDAS) },
 ];
 
-/** Los músculos que no tienen grupo en ArgFit, en un solo trazo: no se pintan, solo dan forma al cuerpo. */
-const DETALLE = partes(FRENTE, ADORNOS_FRENTE) + partes(ESPALDAS, ADORNOS_ESPALDAS);
+/** El flexor de cadera, que en la biblioteca es movilidad: solo trazo, nunca se pinta. */
+const DETALLE = partes(FRENTE, FLEXOR_CADERA);
 
 /**
  * Las series de cada grupo pintado, de mayor a menor, para quien no ve la figura; la espalda y el core dicen también
