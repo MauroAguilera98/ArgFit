@@ -60,6 +60,10 @@
   --sombra: 0 1px 2px rgb(15 27 45 / 0.08), 0 2px 8px rgb(15 27 45 / 0.06);
   --radio: 12px;
   --alto-nav: 64px;
+  /* El borde de arriba de la barra de pestañas, sobre su alto. */
+  --borde-nav: 1px;
+  /* Lo que tapa arriba el encabezado fijo, con aire: al llevar algo a la vista queda debajo (scroll-padding-top). */
+  --margen-scroll-arriba: calc(72px + env(safe-area-inset-top, 0px));
   --fuente: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --fuente-titulos: "Barlow Condensed", "Barlow", system-ui, sans-serif;
   --ancho-lateral: 232px;
@@ -184,7 +188,7 @@
 html {
   /* El encabezado fijo y la barra de abajo miden 65 px: al llevar algo a la vista (foco con teclado, volver atrás)
      no tiene que quedar tapado por ninguno de los dos. */
-  scroll-padding-top: calc(72px + env(safe-area-inset-top, 0px));
+  scroll-padding-top: var(--margen-scroll-arriba);
   scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -604,7 +608,7 @@ section[role="alert"] {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   background: var(--superficie);
-  border-top: 1px solid var(--superficie-2);
+  border-top: var(--borde-nav) solid var(--superficie-2);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   box-shadow: 0 -2px 12px rgb(0 0 0 / 0.08);
 }
@@ -1481,8 +1485,10 @@ a.boton-movilidad:hover {
   margin: 8px 0 16px;
 }
 
+/* TASK-D4-74 (PV-11): cada botón pide 13 rem, lo que mide "Siguiente ejercicio" en un renglón. Si dos no entran lado a
+   lado (a 360 px), se apilan a todo el ancho en vez de partir la etiqueta. */
 .pasos-ejercicio button[type="button"] {
-  flex: 1 1 140px;
+  flex: 1 1 13rem;
 }
 
 .indice-ejercicios {
@@ -1499,7 +1505,7 @@ a.boton-movilidad:hover {
 }
 
 .indice-ejercicios button[aria-current="step"] {
-  border-width: 3px;
+  box-shadow: inset 0 0 0 1px currentColor;
   font-weight: 700;
 }
 
@@ -1531,6 +1537,13 @@ a.boton-movilidad:hover {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* TASK-D4-73: el aviso "Carga alta" de la ficha (sola en la pantalla) lleva el mismo recuadro que tenía a mano. */
+main > .tarjeta-aviso {
+  border: 2px solid var(--cuidado);
+  border-radius: 8px;
+  padding: 12px;
 }
 
 .tarjeta-aviso > strong {
@@ -1799,10 +1812,58 @@ a.boton-movilidad:hover {
 }
 
 .radar-rango {
-  fill: var(--texto);
   font-family: var(--fuente-titulos);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
+}
+
+/* TASK-D4-73 · AF-04: la letra de cada rango del radar va en su pastilla, con el color fijo del rango (DES-D4-41). */
+.radar-pastilla-e rect {
+  fill: var(--rango-e-fondo);
+}
+
+.radar-pastilla-e text {
+  fill: var(--rango-e-texto);
+}
+
+.radar-pastilla-d rect {
+  fill: var(--rango-d-fondo);
+}
+
+.radar-pastilla-d text {
+  fill: var(--rango-d-texto);
+}
+
+.radar-pastilla-c rect {
+  fill: var(--rango-c-fondo);
+}
+
+.radar-pastilla-c text {
+  fill: var(--rango-c-texto);
+}
+
+.radar-pastilla-b rect {
+  fill: var(--rango-b-fondo);
+}
+
+.radar-pastilla-b text {
+  fill: var(--rango-b-texto);
+}
+
+.radar-pastilla-a rect {
+  fill: var(--rango-a-fondo);
+}
+
+.radar-pastilla-a text {
+  fill: var(--rango-a-texto);
+}
+
+.radar-pastilla-s rect {
+  fill: var(--rango-s-fondo);
+}
+
+.radar-pastilla-s text {
+  fill: var(--rango-s-texto);
 }
 
 .insignias {
@@ -1867,11 +1928,12 @@ summary.pista {
   fill: var(--primario);
 }
 
-.insignia.bloqueada {
+/* TASK-D4-73: se atenúa el ícono; el título y el texto conservan su contraste. */
+.insignia.bloqueada svg {
   opacity: 0.6;
 }
 
-.insignia.bloqueada.con-avance {
+.insignia.bloqueada.con-avance svg {
   opacity: 0.85;
 }
 
@@ -2055,6 +2117,22 @@ summary.pista {
 .constancia-navegar button {
   flex: none;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.constancia-navegar svg,
+.constancia-detalle-cerrar svg,
+.lista-errores-marca svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.lista-errores-marca svg {
+  width: 14px;
+  height: 14px;
 }
 
 .constancia-rango {
@@ -2083,7 +2161,13 @@ summary.pista {
 
 .constancia-letra {
   fill: var(--texto-suave);
-  font-size: 11px;
+  font-size: 12px;
+}
+
+/* TASK-D4-73 · PV-30: el punto de los días de movilidad o postura, además del tono. */
+.constancia-marca {
+  fill: var(--texto);
+  pointer-events: none;
 }
 
 .constancia-dia {
@@ -2191,7 +2275,8 @@ summary.pista {
 }
 
 .constancia-leyenda li[data-tipo="movilidad"]::before {
-  opacity: 0.45;
+  background:
+    radial-gradient(circle, var(--texto) 0 2px, transparent 2.5px), color-mix(in srgb, var(--acento) 45%, transparent);
 }
 
 .constancia-leyenda li[data-tipo="hoy"]::before {
@@ -4299,6 +4384,8 @@ summary.desplegable.pista {
   font-size: 3rem;
   font-weight: 700;
   text-align: center;
+  /* PV-07 · TASK-D4-74: la cuenta no salta de ancho al cambiar cada segundo. */
+  font-variant-numeric: tabular-nums;
 }
 
 /* DES-F10-06 · TASK-F10-07: atributos plegables en Evolución, uno debajo del otro con la misma separación. */
@@ -5734,6 +5821,54 @@ svg polyline.grafico-trazo {
   fill: none;
 }
 
+/* TASK-D4-73 · PV-30 · PV-31: leyenda a la vista del gráfico, con el mismo dibujo que las marcas. */
+.grafico-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.grafico-leyenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.grafico-leyenda-punto,
+.grafico-leyenda-barra,
+.grafico-leyenda-llena {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+}
+
+.grafico-leyenda-punto,
+.grafico-leyenda-barra {
+  background: var(--primario);
+  border: 1.5px solid var(--texto);
+}
+
+.grafico-leyenda-punto {
+  border-radius: 50%;
+}
+
+.grafico-leyenda-barra {
+  border-radius: 2px;
+}
+
+.grafico-leyenda-llena {
+  background: var(--acento);
+  border-radius: 2px;
+}
+
+.grafico-leyenda b {
+  color: var(--texto);
+}
+
 /* TASK-D4-61: "Ver como tabla", "Ver barras" y "Ver gráfico" son el mismo botón secundario: el estado apretado no lo pinta de acento. */
 button.alternar-vista {
   min-width: 44px;
@@ -5797,4 +5932,187 @@ details > summary.desplegable.pista ~ div > h3 {
 
 details > summary.desplegable.pista ~ div > p {
   margin: 0.25em 0;
+}
+
+/* TASK-D4-74 · DES-D4-50: plancha de la prueba de resistencia (REQ-F3-03). El cronómetro con numerales tabulares (PV-07),
+   el campo de los segundos a mano con su rótulo encima. */
+.plancha-tiempo {
+  margin: 8px 0;
+  font-size: 3rem;
+  /* Una sola línea de números: sin el interlineado del texto corrido, el bloque entra entre el encabezado y la barra de
+     pestañas aun en una ventana de 250 px de alto o con letra grande. */
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.plancha-manual {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  margin: 12px 0 0;
+}
+
+/* "Paré": el botón grande de abajo. Su borde de arriba queda en la mitad de la pantalla y el de abajo, arriba de la barra
+   de pestañas (y de su borde) y del borde seguro del teléfono (PV-10): no tapa la barra ni queda debajo de ella. Si la
+   pantalla es baja (apaisado), no sube más que hasta dejar a la vista el tiempo y "Me duele la zona lumbar" debajo del
+   encabezado (`max-height`), sin bajar de 44 px (el `min-height` del botón gana sobre el `max-height`). */
+.plancha-pare {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--alto-nav) + env(safe-area-inset-bottom, 0px) + var(--borde-nav));
+  z-index: 10;
+  height: calc(50vh - var(--alto-nav) - env(safe-area-inset-bottom, 0px) - var(--borde-nav));
+  max-height: calc(var(--plancha-libre) - var(--borde-nav));
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 0;
+  font-size: 2rem;
+  /* Una sola palabra: sin el interlineado del texto corrido, como el tiempo. Con letra grande en una pantalla baja la
+     pantalla compara el lugar libre con este alto (letra × interlineado, relleno y borde) y, si no entra, lo pasa a la
+     página: la palabra nunca se corta (PV-11). */
+  line-height: 1.1;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* El margen justo: este hueco, el relleno de la pantalla (16 px) y el del cuerpo (barra y borde seguro) suman lo que ocupa
+   "Paré" desde el piso de la ventana y 16 px, así el final del contenido ("Me duele la zona lumbar" y el tiempo) queda
+   arriba de "Paré" y se puede llevar debajo del encabezado. */
+.plancha-espacio {
+  height: calc(50vh - var(--alto-nav) - env(safe-area-inset-bottom, 0px));
+  max-height: var(--plancha-libre);
+  min-height: 44px;
+}
+
+/* Lo que queda libre debajo del tiempo y "Me duele la zona lumbar" puestos arriba: la ventana menos la barra y el borde
+   seguro, lo que tapa el encabezado, el alto del bloque (lo mide la pantalla en `--alto-plancha-curso`) y el relleno de
+   la pantalla (16 px) como aire entre el bloque y "Paré". */
+.plancha-pare,
+.plancha-espacio {
+  --plancha-libre: calc(
+    100dvh -
+    var(--alto-nav) -
+    env(safe-area-inset-bottom, 0px) -
+    var(--margen-scroll-arriba) -
+    var(--alto-plancha-curso, 0px) -
+    16px
+  );
+}
+
+/* Si no queda lugar para "Paré" fijo de 44 px, o para su palabra entera, sin pisar el bloque (ventana muy baja o letra
+   grande; lo decide la pantalla comparando el `max-height` con el `min-height` de arriba y con el alto de la palabra), "Paré" va en la página, a todo el ancho, justo debajo de
+   "Me duele la zona lumbar", y el hueco del final sobra: nunca se superponen. */
+main[data-pare="flujo"] .plancha-pare {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  margin: 8px 0 0;
+  border-radius: var(--radio);
+}
+
+main[data-pare="flujo"] .plancha-espacio {
+  display: none;
+}
+
+/* Mientras corre la plancha (la pantalla pone `data-plancha="curso"` en el `html` y lo quita al terminar, cortar o
+   desmontarse): lo que tapa arriba es el encabezado medido (`--alto-encabezado-medido`, crece con la letra grande), con el
+   mismo aire de 8 px y nunca menos que el margen de siempre. Así el tiempo y "Me duele" llevados arriba no quedan debajo
+   del encabezado, y el lugar que se le deja a "Paré" (`--plancha-libre`) cuenta lo que ocupa de verdad. Abajo no hay barra
+   durante la plancha en ningún ancho (en el teléfono se oculta y en escritorio va a la izquierda): lo que se lleva a la
+   vista solo deja el borde seguro y un poco de aire, y la pantalla mide la zona visible con este mismo margen (con los
+   72 px de la barra, en una ventana baja de escritorio el bloque llevado arriba se daba por tapado). */
+html[data-plancha="curso"] {
+  --margen-scroll-arriba: max(
+    calc(72px + env(safe-area-inset-top, 0px)),
+    calc(var(--alto-encabezado-medido, 0px) + 8px)
+  );
+  scroll-padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+/* La barra de pestañas de abajo se oculta durante la plancha (decisión de Mauro, 2026-12-10): "Paré" y "Me duele" entran
+   con la letra agrandada y un toque sin querer no saca de la prueba sin guardar. Con la barra oculta nada reserva su alto
+   (`--alto-nav` y su borde en 0): "Paré", el hueco del final y el relleno del cuerpo dejan solo el borde seguro. En escritorio la navegación va a la
+   izquierda y no tapa ni "Paré" ni el bloque: queda como está (ocultarla movería la pantalla en plena prueba). */
+@media not all and (min-width: 960px) {
+  html[data-plancha="curso"] {
+    --alto-nav: 0px;
+    --borde-nav: 0px;
+  }
+
+  html[data-plancha="curso"] .nav-inferior {
+    display: none;
+  }
+}
+
+/* En escritorio la navegación va a la izquierda: "Paré" va al pie, a la derecha de la columna, con la misma mitad. */
+@media (min-width: 960px) {
+  .plancha-pare {
+    left: var(--ancho-lateral);
+    bottom: 0;
+    height: 50vh;
+    max-height: var(--plancha-libre);
+  }
+
+  .plancha-espacio {
+    height: 50vh;
+  }
+
+  .plancha-pare,
+  .plancha-espacio {
+    --plancha-libre: calc(100dvh - var(--margen-scroll-arriba) - var(--alto-plancha-curso, 0px) - 16px);
+  }
+}
+
+/* Fijo de borde a borde, el aro de foco por fuera quedaría cortado a los costados y abajo: va por dentro, sobre el fondo
+   del botón (el acento sobre la superficie pasa 3:1 en claro y oscuro), en los cuatro lados. */
+.plancha-pare:focus-visible {
+  outline-offset: -5px;
+}
+
+/* TASK-D4-74 · DES-D4-50: avisos que armaban su recuadro a mano (modo prudente, sesión abierta en otra pestaña, "Hoy
+   conviene descansar"): la tarjeta de `.aviso` con el mismo borde en el color del texto que tenían (sin color de
+   cuidado ni de peligro). */
+.aviso.aviso-marcado {
+  border: 2px solid var(--texto);
+}
+
+/* Chequeo de zonas: los números con la separación común (PV-09). */
+.escala-zona {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-botones);
+}
+
+.seguir-zonas {
+  margin: 16px 0;
+}
+
+/* El número elegido del chequeo y de la escala de dolor (y "Punzante"): colores del tema, no del sistema. El par
+   --sobre-acento sobre --acento cumple AA en claro y en oscuro (tema-contraste.test.ts). */
+.escala-zona > button[aria-pressed="true"],
+.escala-dolor-opciones > button[aria-pressed="true"] {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+  font-weight: 700;
+}
+
+/* Cierre de la sesión (PV-11): "Ver mi evolución" y "Volver al plan" sin partirse. Con lugar van lado a lado con el
+   principal a la derecha; si no entran (a 360 px), se apilan a todo el ancho. Misma especificidad que la grilla de dos
+   columnas de `.ventana-acciones-derecha` y va después, así la reemplaza. */
+.ventana .resumen-cierre-salidas.ventana-acciones-derecha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-botones);
+  width: auto;
+  margin-left: 0;
+}
+
+.ventana .resumen-cierre-salidas.ventana-acciones-derecha > a {
+  flex: 1 1 13rem;
 }

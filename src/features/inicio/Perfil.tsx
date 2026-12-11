@@ -1,4 +1,4 @@
-// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TASK-F1-05 · DES-D4-16 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · DES-F1-05 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TST-F1-101 · TASK-F1-15
+// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TASK-F1-05 · DES-D4-16 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · DES-F1-05 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TST-F1-101 · TASK-F1-15 · TASK-D4-74
 // Cuestionario de perfil: una pregunta por pantalla (DES-F1-02, DES-D4-16). Arriba "N de M" y la barra de progreso; las
 // opciones son tarjetas con un radio (una opción) o una casilla (varias). Elegir no guarda: "Continuar" guarda y avanza.
 // Retoma en la primera pregunta sin responder, con las respuestas ya dadas elegidas.
@@ -58,7 +58,7 @@ export const FRASE_APROXIMACION =
   "Una o dos series livianas antes de la primera serie pesada de un ejercicio, para entrar en calor con el mismo movimiento. No se registran.";
 
 /** Debajo del título de zonas y de condiciones mientras no están respondidas (DES-F1-08, D129). [SUPUESTO] */
-export const AYUDA_NINGUNA = 'Viene marcada "Ninguna". Si tenés alguna, marcala.';
+export const AYUDA_NINGUNA = "Viene marcada “Ninguna”. Si tenés alguna, marcala.";
 
 /**
  * Zonas y condiciones con "Ninguna" de entrada (sin responder, nada guardado y sin elegir nada): "Continuar" no hace nada
@@ -292,7 +292,7 @@ export function Perfil({
   const conTitulo = (titulo: string, contenido: React.ReactNode, ayuda: readonly string[] = []) => (
     <fieldset ref={refGrupo} tabIndex={-1} style={{ border: "none", padding: 0, margin: 0 }}>
       <legend>
-        <h1 style={{ fontSize: "1.4rem" }}>{titulo}</h1>
+        <h1>{titulo}</h1>
       </legend>
       {ayuda.map((a) => (
         <p key={a}>{a}</p>

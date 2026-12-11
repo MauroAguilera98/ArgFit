@@ -1,5 +1,5 @@
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · TASK-D4-62 · TASK-D4-64 · TST-F5-085 · TST-F5-086 · TASK-D4-68
-// TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-60
+// TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-60 · TASK-D4-74
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -602,6 +602,10 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
       expect(screen.queryByRole("region", { name: "Refuerzo de postura" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Seguir con el refuerzo de postura" })).toBeNull();
+      // TASK-D4-74 (PV-11): "Ejercicio anterior" y "Siguiente ejercicio" piden 13 rem cada uno: a 360 px se apilan a
+      // todo el ancho en vez de partir la etiqueta en dos renglones.
+      expect(screen.getByRole("button", { name: "Siguiente ejercicio" }).parentElement).toHaveClass("pasos-ejercicio");
+      expect(css).toMatch(/\.pasos-ejercicio button\[type="button"\]\s*\{[^}]*flex:\s*1 1 13rem/);
       fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
       expect(screen.queryByRole("button", { name: "Siguiente ejercicio" })).toBeNull();
       // Con el ejercicio sin hacer, el paso al cierre no se resalta.
@@ -1307,6 +1311,19 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     expect(screen.getByRole("button", { name: /^Marcar dolor/ })).toHaveTextContent("6");
     expect(screen.getByText(/corta el ejercicio/i)).toBeInTheDocument();
   });
+
+  it("TST-F5-021 el número elegido de la escala y 'Punzante' usan colores del tema, no los del sistema", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Punzante" }));
+    const elegido = screen.getByRole("button", { name: "Dolor 0" });
+    const punzante = screen.getByRole("button", { name: "Punzante" });
+    for (const b of [elegido, punzante]) {
+      expect(b).toHaveAttribute("aria-pressed", "true");
+      expect(b.getAttribute("style") ?? "").not.toMatch(/Highlight|background/i);
+    }
+  });
 });
 
 describe("modo prudente y terminar (REQ-F6-11, REQ-F5-09)", () => {
@@ -1316,6 +1333,16 @@ describe("modo prudente y terminar (REQ-F6-11, REQ-F5-09)", () => {
     const aviso = screen.getByRole("status", { name: /modo prudente/i });
     expect(aviso).toHaveTextContent(/apagar/i);
     expect(within(aviso).getByRole("link", { name: /perfil/i })).toHaveAttribute("href", "/perfil");
+  });
+
+  it("TST-F5-021 el aviso del modo prudente usa la clase común de aviso y comillas tipográficas", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion, [], { modoPrudente: true })} servicios={await servicios()} />);
+    const aviso = screen.getByRole("status", { name: /modo prudente/i });
+    expect(aviso).toHaveClass("aviso", "aviso-marcado");
+    expect(aviso.getAttribute("style")).toBeNull();
+    expect(aviso).toHaveTextContent("“Tengo el visto bueno de un médico”");
+    expect(aviso.textContent).not.toContain('"');
   });
 
   it("TST-F6-033 sin modo prudente no aparece el aviso", async () => {
@@ -1361,6 +1388,15 @@ describe("otra pestaña (REQ-F5-07, DES-D2-03)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/otra pestaña/);
     expect(screen.getByRole("alert")).not.toHaveTextContent(/ARGFIT/);
     expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
+  });
+
+  it("TST-F5-014 el aviso de la sesión abierta en otra pestaña usa la clase común de aviso", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion, [], { duena: false })} servicios={await servicios()} />);
+    const aviso = screen.getByRole("status", { name: "Sesión abierta en otra pestaña" });
+    expect(aviso).toHaveClass("aviso", "aviso-marcado");
+    expect(aviso.getAttribute("style")).toBeNull();
+    expect(css).toMatch(/\.aviso\.aviso-marcado\s*\{[^}]*border:\s*2px solid var\(--texto\)/);
   });
 
   it("TST-F5-014 la movilidad abierta en otra pestaña queda de solo lectura y ofrece seguir acá", async () => {
@@ -1479,15 +1515,53 @@ describe("chequeo de zonas al empezar (DES-F5-04)", () => {
     const p = props(["lumbar", "rodilla"]);
     render(<ChequeoZonas {...p} />);
     const seguir = screen.getByRole("button", { name: "Seguir" });
-    expect(seguir).toBeDisabled();
+    // TASK-D4-74 · DES-D4-50: apagado a la vista (`aria-disabled`), con el motivo al lado; el toque no hace nada.
+    const apagado = () => {
+      expect(seguir).toHaveAttribute("aria-disabled", "true");
+      expect(seguir).toHaveClass("boton-apagado");
+      const motivo = document.getElementById(seguir.getAttribute("aria-describedby") ?? "");
+      expect(motivo).not.toBeNull();
+      expect(motivo?.textContent?.trim().length).toBeGreaterThan(0);
+      fireEvent.click(seguir);
+      expect(p.alEmpezar).not.toHaveBeenCalled();
+    };
+    apagado();
     const lumbar = screen.getByRole("group", { name: /lumbar/i });
     fireEvent.click(within(lumbar).getByRole("button", { name: "0" }));
-    expect(seguir).toBeDisabled();
+    apagado();
     const rodilla = screen.getByRole("group", { name: /rodilla/i });
     fireEvent.click(within(rodilla).getByRole("button", { name: "1" }));
+    expect(seguir).not.toHaveAttribute("aria-disabled");
+    expect(seguir).not.toHaveAttribute("aria-describedby");
     expect(seguir).toBeEnabled();
     fireEvent.click(seguir);
     await waitFor(() => expect(p.alEmpezar).toHaveBeenCalled());
+  });
+
+  it("TST-F5-021 los números del chequeo se separan con --espacio-botones y el elegido usa colores del tema, no del sistema", () => {
+    render(<ChequeoZonas {...props(["lumbar", "rodilla"])} />);
+    const lumbar = screen.getByRole("group", { name: /lumbar/i });
+    const fila = within(lumbar).getByRole("button", { name: "3" }).parentElement;
+    expect(fila).toHaveClass("escala-zona");
+    expect(fila?.getAttribute("style")).toBeNull();
+    expect(css).toMatch(/\.escala-zona\s*\{[^}]*gap:\s*var\(--espacio-botones\)/);
+    fireEvent.click(within(lumbar).getByRole("button", { name: "3" }));
+    const elegido = within(lumbar).getByRole("button", { name: "3" });
+    expect(elegido).toHaveAttribute("aria-pressed", "true");
+    expect(elegido.getAttribute("style") ?? "").not.toMatch(/Highlight|background/i);
+    // El par --sobre-acento sobre --acento está medido en tema-contraste.test.ts (AA en claro y oscuro).
+    expect(css).toMatch(
+      /\.escala-zona > button\[aria-pressed="true"\],\s*\.escala-dolor-opciones > button\[aria-pressed="true"\]\s*\{[^}]*background:\s*var\(--acento\);[^}]*color:\s*var\(--sobre-acento\)/,
+    );
+  });
+
+  it("TST-F5-021 'Hoy conviene descansar' usa la clase común de aviso, sin recuadro en línea", async () => {
+    const p = props(["rodilla"]);
+    render(<ChequeoZonas {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "8" }));
+    const aviso = (await screen.findByRole("heading", { name: "Hoy conviene descansar" })).closest("section");
+    expect(aviso).toHaveClass("aviso", "aviso-marcado");
+    expect(aviso?.getAttribute("style")).toBeNull();
   });
 
   it("TST-F6-031 sin zonas declaradas no se pregunta el dolor: se sigue directo", async () => {

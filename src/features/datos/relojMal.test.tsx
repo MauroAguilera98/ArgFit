@@ -1,7 +1,7 @@
-// REQ-F9-11 · TST-F9-029 · TST-F9-030 · TASK-F9-06 · DES-D3-01
+// REQ-F9-11 · TST-F9-029 · TST-F9-030 · TASK-F9-06 · DES-D3-01 · TASK-D4-74
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RelojMal } from "./RelojMal";
 
@@ -14,7 +14,11 @@ describe("Mi reloj estaba mal en Mis datos (REQ-F9-11)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mi reloj estaba mal" }));
     expect(alCorregir).not.toHaveBeenCalled();
     const dialogo = screen.getByRole("alertdialog");
-    expect(dialogo).toHaveFocus();
+    // TASK-D4-74 · DES-D4-50 (AF-06): "Cancelar" primero y con el foco al abrir.
+    const botones = within(dialogo).getAllByRole("button");
+    expect(botones.map((b) => b.textContent)).toEqual(["Cancelar", "Sí, corregir"]);
+    expect(botones[0]).toHaveFocus();
+    expect(botones[1]?.parentElement).toBe(botones[0]?.parentElement);
     expect(dialogo).toHaveTextContent(/No se borra/);
     // Avisa antes de confirmar que los puntos y la racha pueden bajar un tiempo (D93).
     expect(dialogo).toHaveTextContent(/pueden bajar/);

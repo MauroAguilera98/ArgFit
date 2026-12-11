@@ -1,4 +1,4 @@
-// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · TASK-D4-62 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15
+// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · TASK-D4-62 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · TASK-D4-74
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -525,6 +525,19 @@ describe("cuestionario de aptitud (REQ-F1-03, REQ-F1-04)", () => {
     fireEvent.click(boton("Confirmo"));
     await esperar();
     expect(alConfirmar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F1-012 la confirmación del visto bueno pone 'Cancelar' primero y con el foco, en una fila de botones", () => {
+    const alConfirmar = vi.fn();
+    render(<VistoBueno activo alConfirmar={alConfirmar} alVolverAResponder={vi.fn()} />);
+    fireEvent.click(boton(/visto bueno de un médico/i));
+    const dialogo = screen.getByRole("alertdialog", { name: "Confirmar el visto bueno" });
+    const botones = within(dialogo).getAllByRole("button");
+    expect(botones.map((b) => b.textContent)).toEqual(["Cancelar", "Confirmo"]);
+    expect(botones[0]).toHaveFocus();
+    expect(botones[0]?.parentElement).toHaveClass("fila-botones");
+    expect(botones[1]?.parentElement).toBe(botones[0]?.parentElement);
+    expect(alConfirmar).not.toHaveBeenCalled();
   });
 
   it("TST-F1-012 cancelar la confirmación no avisa nada: el modo prudente sigue activo", async () => {
@@ -1110,6 +1123,12 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
   ];
   const tarjeta = (texto: string | RegExp) => screen.getByLabelText(texto);
 
+  it("TST-F1-035 el título de cada pregunta mide como el de Edad y Aptitud: un h1 sin tamaño en línea", () => {
+    render(<Arnes inicial={base(["sexo", "objetivo", "experiencia", "lugar"])} />);
+    const titulo = screen.getByRole("heading", { level: 1, name: "¿Cuántos días por semana querés entrenar?" });
+    expect(titulo.getAttribute("style")).toBeNull();
+  });
+
   it("TST-F1-035 'Atrás' muestra la pregunta anterior con su respuesta marcada y, al elegir otra y continuar, sigue sin perder nada", async () => {
     render(<Arnes inicial={base(["sexo", "objetivo", "experiencia", "lugar"])} />);
     expect(screen.getByRole("heading", { name: "¿Cuántos días por semana querés entrenar?" })).toBeInTheDocument();
@@ -1608,6 +1627,9 @@ describe('"Ninguna" primera y marcada de entrada (REQ-F1-05, REQ-F1-18, DES-F1-0
     expect(lista[0]).toBe(tarjeta("Ninguna"));
     expect(lista.filter((c) => c.checked)).toEqual([tarjeta("Ninguna")]);
     expect(screen.getByText(AYUDA_NINGUNA)).toBeInTheDocument();
+    // PV-35 (TASK-D4-74): comillas tipográficas en lo que se ve.
+    expect(AYUDA_NINGUNA).toContain("“Ninguna”");
+    expect(AYUDA_NINGUNA).not.toContain('"');
     // Es solo el estado de la pantalla: no se guardó nada y todavía no se puede entrenar.
     expect(alResponder).not.toHaveBeenCalled();
     expect(perfil.zonasSensibles).toEqual([]);

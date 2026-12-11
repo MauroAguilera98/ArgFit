@@ -1,8 +1,8 @@
-// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11 · TASK-D4-61
+// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11 · TASK-D4-61 · TASK-D4-73
 // "Importar rutina" (DES-F4-11): un cuadro para pegar el texto, "Revisar" y la rutina día por día antes de guardar. Cada
 // ejercicio que no cuadra (zona, dolor, equipo o lugar) dice el motivo y pregunta "Cambiar por <alternativa>" (elegida) o
 // "Dejar el original"; un pausado por dolor sin alternativa, "Quitarlo de la rutina" (elegida) o "Dejar el original". Presenta y pide: leer, revisar y armar están en `domain/rutinaTexto.ts` y `domain/importarRutina.ts`.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   armarImportada,
   claveDe,
@@ -59,6 +59,8 @@ function Opcion(p: { nombre: string; texto: string; detalle?: string; elegida: b
 }
 
 export function ImportarRutina({ perfil, bloqueados, nombresExistentes, alGuardar }: Props) {
+  const idError = useId();
+  const idMotivo = useId();
   const [texto, setTexto] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState<Revision | null>(null);
@@ -74,6 +76,7 @@ export function ImportarRutina({ perfil, bloqueados, nombresExistentes, alGuarda
   }, [revision]);
 
   function revisar() {
+    if (texto.trim() === "") return;
     setFallo(null);
     const r = leerRutinaTexto(texto);
     if (!r.ok) {
@@ -120,6 +123,8 @@ export function ImportarRutina({ perfil, bloqueados, nombresExistentes, alGuarda
         <textarea
           className="campo-ancho"
           rows={8}
+          aria-invalid={error !== null}
+          aria-describedby={error !== null ? idError : undefined}
           value={texto}
           onChange={(e) => {
             setTexto(e.target.value);
@@ -129,12 +134,24 @@ export function ImportarRutina({ perfil, bloqueados, nombresExistentes, alGuarda
         />
       </label>
       <p className="tarjeta-rutina-acciones">
-        <button type="button" className="primario" onClick={revisar} disabled={texto.trim() === ""}>
+        <button
+          type="button"
+          className={texto.trim() === "" ? "primario boton-apagado" : "primario"}
+          onClick={revisar}
+          aria-disabled={texto.trim() === "" ? "true" : undefined}
+          aria-describedby={texto.trim() === "" ? idMotivo : undefined}
+        >
           Revisar
         </button>
       </p>
+      {/* PV-16: el botón sigue a la vista y la línea dice por qué está apagado (DES-D4-34). [SUPUESTO] texto. */}
+      {texto.trim() === "" && (
+        <p id={idMotivo} className="descarga-motivo">
+          Pegá el texto de la rutina para revisarlo.
+        </p>
+      )}
       {error !== null && (
-        <p role="alert">
+        <p id={idError} role="alert">
           <strong>{error}</strong> No se guardó nada.
         </p>
       )}

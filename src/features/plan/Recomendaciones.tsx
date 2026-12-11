@@ -1,4 +1,4 @@
-// REQ-F4-06 · REQ-F4-08 · REQ-F3-08 · REQ-F4-13 · TST-F4-018 · TST-F4-019 · TST-F4-020 · TST-F4-034 · TST-F4-068 · TASK-F4-04 · TASK-F4-11
+// REQ-F4-06 · REQ-F4-08 · REQ-F3-08 · REQ-F4-13 · TST-F4-018 · TST-F4-019 · TST-F4-020 · TST-F4-034 · TST-F4-068 · TASK-F4-04 · TASK-F4-11 · TASK-D4-73
 // Propuestas del plan (DES-F4-06): cada una se acepta o rechaza por separado y la rutina no cambia sola. La UI muestra y
 // pide; las reglas están en `domain/recomendaciones.ts`.
 import { useState } from "react";
@@ -92,22 +92,24 @@ export function Recomendaciones({ propuestas, alAceptar, alRechazar }: Props) {
                 </select>
               </label>
             )}
-            <button
-              type="button"
-              style={boton}
-              disabled={ocupada !== null}
-              onClick={() => void correr(p, () => alAceptar(p, elegida[p.id]))}
-            >
-              Aceptar
-            </button>{" "}
-            <button
-              type="button"
-              style={boton}
-              disabled={ocupada !== null}
-              onClick={() => void correr(p, () => alRechazar(p))}
-            >
-              Rechazar
-            </button>
+            <div className="fila-botones">
+              <button
+                type="button"
+                style={boton}
+                disabled={ocupada !== null}
+                onClick={() => void correr(p, () => alAceptar(p, elegida[p.id]))}
+              >
+                Aceptar
+              </button>
+              <button
+                type="button"
+                style={boton}
+                disabled={ocupada !== null}
+                onClick={() => void correr(p, () => alRechazar(p))}
+              >
+                Rechazar
+              </button>
+            </div>
           </li>
         ))}
       </ul>

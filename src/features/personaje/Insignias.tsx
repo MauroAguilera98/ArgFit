@@ -1,4 +1,4 @@
-// REQ-F11-05 · TST-F11-010 · TST-F11-011 · TASK-D4-43 · DES-D4-31 · TASK-D4-51
+// REQ-F11-05 · TST-F11-010 · TST-F11-011 · TASK-D4-43 · DES-D4-31 · TASK-D4-51 · TASK-D4-73
 // REQ-F7-11 · REQ-F11-04 · TST-F7-028 · TST-F7-029 · TASK-D4-22 · DES-D4-12
 // REQ-F11-04 · TST-F11-007 · TST-F11-008 · TST-F11-009 · TASK-F7-03 · DES-D4-15
 // Insignias de logros: una cuadrícula con todos; los ganados con una medalla y los pendientes con un candado y atenuados.
@@ -6,6 +6,7 @@
 // el avance (pendiente) o la fecha (ganada); tocarla de nuevo o "Cerrar" lo cierra (D72).
 import { useId, useRef, useState } from "react";
 import type { FilaLogro } from "../../domain/logros";
+import { fechaLegible } from "../../ui/fechas";
 
 const trazo = {
   fill: "none",
@@ -182,7 +183,7 @@ export function Insignias({ filas }: { filas: readonly FilaLogro[] }) {
                 )}
               </>
             ) : (
-              <p>Ganada el {elegida.fecha}.</p>
+              <p>Ganada el {fechaLegible(elegida.fecha)}.</p>
             )}
             <button type="button" onClick={cerrar}>
               Cerrar

@@ -1,4 +1,4 @@
-// REQ-F9-11 · TST-F9-029 · TST-F9-030 · TASK-F9-06 · DES-D3-01
+// REQ-F9-11 · TST-F9-029 · TST-F9-030 · TASK-F9-06 · DES-D3-01 · TASK-D4-74
 // "Mi reloj estaba mal" (DES-D3-01, D93): se ofrece solo si la app registró datos con una fecha adelantada. Pide confirmación
 // y dice qué pasa: la app vuelve a contar con la fecha del dispositivo y no se borra ningún registro. La regla está en
 // `data/reloj.ts`; acá solo se muestra y se pide.
@@ -16,12 +16,12 @@ export function RelojMal({ adelantado, alCorregir }: Props) {
   const [fallo, setFallo] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const enCurso = useRef(false);
-  const confirmacion = useRef<HTMLElement>(null);
+  const cancelar = useRef<HTMLButtonElement>(null);
   const resultado = useRef<HTMLParagraphElement>(null);
 
-  // El foco sigue a lo que aparece: la confirmación al abrirla y el resultado al terminar.
+  // El foco sigue a lo que aparece: "Cancelar" de la confirmación al abrirla (AF-06, DES-D4-50) y el resultado al terminar.
   useEffect(() => {
-    if (paso === "confirmar") confirmacion.current?.focus();
+    if (paso === "confirmar") cancelar.current?.focus();
     if (paso === "hecho") resultado.current?.focus();
   }, [paso]);
 
@@ -69,7 +69,7 @@ export function RelojMal({ adelantado, alCorregir }: Props) {
         </p>
       )}
       {paso === "confirmar" && (
-        <section ref={confirmacion} tabIndex={-1} role="alertdialog" aria-labelledby="reloj-confirmar-titulo">
+        <section role="alertdialog" aria-labelledby="reloj-confirmar-titulo">
           <h3 id="reloj-confirmar-titulo">¿La fecha y la hora de tu dispositivo ya están bien?</h3>
           <p>
             Si confirmás, ArgFit vuelve a contar con la fecha de tu dispositivo. No se borra ni se cambia ningún
@@ -80,17 +80,10 @@ export function RelojMal({ adelantado, alCorregir }: Props) {
             contar cuando llegue ese día.
           </p>
           {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
+          {/* "Cancelar" primero (AF-06); la fila de Mis datos ya separa con --espacio-botones. */}
           <p className="mis-datos-acciones">
             <button
-              className="primario"
-              type="button"
-              aria-disabled={ocupado}
-              aria-busy={ocupado}
-              onClick={() => void corregir()}
-            >
-              Sí, corregir
-            </button>{" "}
-            <button
+              ref={cancelar}
               type="button"
               disabled={ocupado}
               onClick={() => {
@@ -99,6 +92,15 @@ export function RelojMal({ adelantado, alCorregir }: Props) {
               }}
             >
               Cancelar
+            </button>
+            <button
+              className="primario"
+              type="button"
+              aria-disabled={ocupado}
+              aria-busy={ocupado}
+              onClick={() => void corregir()}
+            >
+              Sí, corregir
             </button>
           </p>
         </section>

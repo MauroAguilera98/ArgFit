@@ -1,8 +1,9 @@
-// REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-040 · TASK-F3-08 · TASK-D4-61
+// REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-040 · TASK-F3-08 · TASK-D4-61 · TASK-D4-74
 // Prueba de resistencia (DES-F3-02): flexiones con aviso de zona (hombro, codo o muñeca, D113) y plancha con cronómetro en
-// pantalla, botón "Paré" en la mitad inferior y corte por dolor lumbar. El cronómetro usa `performance.now()` (no el reloj
-// de pared): el inicio queda guardado, así el tiempo corrido cuenta aunque la app pase a segundo plano.
-import { useEffect, useRef, useState } from "react";
+// pantalla, botón "Paré" en la mitad inferior (con la barra de pestañas oculta mientras corre, DES-D4-50) y corte por dolor lumbar. El
+// cronómetro usa `performance.now()` (no el reloj de pared): el inicio queda guardado, así el tiempo corrido cuenta aunque
+// la app pase a segundo plano.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MAX_FLEXIONES, MAX_PLANCHA, MENSAJE_RANGO_FLEXIONES, MENSAJE_RANGO_PLANCHA } from "../../data/tests";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { boton, campo, pantalla } from "../estilos";
@@ -27,6 +28,72 @@ type Props = {
 
 type Fase = "flexiones" | "plancha" | "listo";
 
+/** El error a la vista (uno solo por vez), para atarlo a su campo con `aria-describedby`. */
+const ID_ERROR = "resistencia-error";
+
+/** Lo que ocupa una caja en la ventana, de arriba a abajo (en px). */
+export type Franja = { top: number; bottom: number };
+
+/** DES-D4-50 (0.62.3): "Paré" va fijo abajo solo si el lugar que le deja el bloque (`libre`: el `max-height` que resuelve
+ * tema.css, o el alto que toma si es menor) llega a su mínimo táctil (`minimo`, su `min-height`) y al alto que pide su
+ * palabra para entrar entera (`etiqueta`, PV-11). Si no, va en la página. Sin medidas (jsdom, sin CSS) queda fijo. */
+export function pareFijo(libre: number, minimo: number, etiqueta = 0): boolean {
+  const necesario = Math.max(minimo, Number.isFinite(etiqueta) ? etiqueta : 0);
+  return !(libre < necesario);
+}
+
+/** Lo que se lee de `getComputedStyle` para saber cuánto pide la palabra de un botón. */
+export type EstiloEtiqueta = Pick<
+  CSSStyleDeclaration,
+  "fontSize" | "lineHeight" | "paddingTop" | "paddingBottom" | "borderTopWidth" | "borderBottomWidth"
+>;
+
+/** Interlineado que se supone si el navegador da `normal` (las fuentes del sistema rondan 1,2; se redondea para arriba). */
+const INTERLINEADO_NORMAL = 1.3;
+
+/** DES-D4-50: el alto (de borde a borde) que pide una línea de texto del botón para no cortarse: el interlineado, el relleno
+ * y el borde de arriba y de abajo. No depende de si "Paré" va fijo o en la página (los dos modos solo cambian la posición
+ * y el alto de la caja), así medir no cambia la medida y no hay ida y vuelta entre modos. */
+export function altoEtiqueta(estilo: EstiloEtiqueta): number {
+  const px = (v: string) => {
+    const n = Number.parseFloat(v);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const letra = Number.parseFloat(estilo.fontSize);
+  const linea = estilo.lineHeight.trim() === "normal" ? letra * INTERLINEADO_NORMAL : px(estilo.lineHeight);
+  return (
+    linea + px(estilo.paddingTop) + px(estilo.paddingBottom) + px(estilo.borderTopWidth) + px(estilo.borderBottomWidth)
+  );
+}
+
+/** DES-D4-50: el bloque (tiempo y "Me duele") está tapado si no queda completo entre el encabezado (`arriba`) y la barra
+ * de pestañas (`abajo`), con medio píxel de redondeo (son márgenes de aire), o si "Paré" fijo (`pare`, null si va en la
+ * página) lo pisa aunque sea una fracción de píxel: ahí no hay tolerancia, porque el último píxel de "Me duele" debajo de
+ * "Paré" responde como "Paré". Se redondea a favor de "Me duele": su borde para arriba y el de "Paré" para abajo. */
+export function bloqueTapado(bloque: Franja, vista: { arriba: number; abajo: number }, pare: Franja | null): boolean {
+  const tolerancia = 0.5;
+  return (
+    bloque.top < vista.arriba - tolerancia ||
+    bloque.bottom > vista.abajo + tolerancia ||
+    (pare !== null && Math.ceil(bloque.bottom) > Math.floor(pare.top))
+  );
+}
+
+/** DES-D4-50: la zona visible para el bloque, medida. Arriba, debajo del encabezado (`encabezado`, null si no está) y del
+ * margen de `scroll-padding-top`; abajo, arriba del margen de `scroll-padding-bottom` y de la barra de pestañas si está
+ * abajo y a la vista (`barra`; durante la plancha va oculta y su caja es vacía, y en escritorio va a la izquierda). */
+export function zonaVisible(
+  alto: number,
+  margen: { arriba: number; abajo: number },
+  encabezado: Franja | null,
+  barra: Franja | null,
+): { arriba: number; abajo: number } {
+  const arriba = Math.max(margen.arriba, encabezado?.bottom ?? 0);
+  let abajo = alto - margen.abajo;
+  if (barra !== null && barra.bottom > barra.top && barra.top > alto / 2) abajo = Math.min(abajo, barra.top);
+  return { arriba, abajo };
+}
+
 export function Resistencia({
   zonasSensibles,
   flexionesGuardadas = null,
@@ -47,8 +114,14 @@ export function Resistencia({
   const [manual, setManual] = useState("");
   const [corteLumbar, setCorteLumbar] = useState(false);
   const inicio = useRef(0);
+  const enCurso = useRef<HTMLDivElement>(null);
+  const principal = useRef<HTMLElement>(null);
   const guardando = useRef(false);
+  const botonPare = useRef<HTMLButtonElement>(null);
 
+  // PV-18 (DES-D4-50): el error de rango queda atado a su campo; el de guardar no es de ningún campo.
+  const errorFlexiones = error === MENSAJE_RANGO_FLEXIONES;
+  const errorManual = error === MENSAJE_RANGO_PLANCHA;
   const segundosCorridos = () => Math.min(MAX_PLANCHA, Math.floor((ahora() - inicio.current) / 1000));
 
   async function guardar(clave: "flexiones" | "plancha", valor: number, salteada = false): Promise<boolean> {
@@ -91,6 +164,124 @@ export function Resistencia({
       if (s >= MAX_PLANCHA) void cerrarPlancha(MAX_PLANCHA, false);
     }, 200);
     return () => clearInterval(id);
+  }, [corriendo]);
+
+  // DES-D4-50: mientras corre la plancha, la barra de pestañas de abajo se oculta (tema.css, por `data-plancha` en el
+  // `html`) (decisión de Mauro, 2026-12-10): "Paré" y "Me duele" entran con la letra agrandada y un toque sin querer no
+  // saca de la prueba sin guardar. Vuelve al terminar, cortar o desmontarse (también si un error desmonta la pantalla):
+  // el atributo vive lo que vive este efecto. Va antes que el de abajo, que mide con la barra ya oculta.
+  useLayoutEffect(() => {
+    if (!corriendo) return;
+    const raiz = document.documentElement;
+    raiz.dataset.plancha = "curso";
+    return () => {
+      delete raiz.dataset.plancha;
+      raiz.style.removeProperty("--alto-encabezado-medido");
+    };
+  }, [corriendo]);
+
+  // DES-D4-50: al arrancar, la persona ya está en posición y no puede scrollear. El tiempo y "Me duele la zona lumbar" se
+  // llevan al principio de la zona visible (debajo del encabezado, por `scroll-padding-top`), arriba de "Paré". El foco va
+  // al bloque (no a un botón: un Enter no corta la plancha); "Empezar" se desmonta y sin esto caería al `body` (PV-10).
+  // Se mide lo que ocupa de verdad: el alto del bloque queda en `--alto-plancha-curso` y el del encabezado (crece con la
+  // letra grande) en `--alto-encabezado-medido`; con ellos, tema.css calcula cuánto lugar le queda a "Paré" fijo
+  // (`max-height`). Si no llega a su mínimo (`min-height`) o al alto que pide su palabra, "Paré" va en la página, debajo de "Me duele" (`data-pare`):
+  // nunca se pisan. Si la ventana cambia de tamaño, se gira o la página cambia de alto (por ejemplo, termina de cargar el
+  // dibujo de arriba, sin evento de tamaño ni de scroll), se vuelve a medir y, solo si la persona no se fue del bloque y
+  // quedó tapado o fuera de la ventana, se lo vuelve a llevar arriba; si la persona subió a leer, no se la mueve. Sin mover el
+  // foco, sin animación y antes de pintar: "instant" (no "auto", que toma el `scroll-behavior: smooth` del `html`).
+  useLayoutEffect(() => {
+    if (!corriendo) return;
+    const bloque = enCurso.current;
+    const main = principal.current;
+    const boton = botonPare.current;
+    if (bloque === null || main === null || boton === null) return;
+    const raiz = document.documentElement;
+    const caja = (selector: string): Franja | null => document.querySelector(selector)?.getBoundingClientRect() ?? null;
+    const medir = () => {
+      const encabezado = caja("header.encabezado");
+      if (encabezado !== null)
+        raiz.style.setProperty("--alto-encabezado-medido", `${Math.ceil(Math.max(0, encabezado.bottom))}px`);
+      main.style.setProperty("--alto-plancha-curso", `${Math.ceil(bloque.getBoundingClientRect().height)}px`);
+      // El lugar de "Paré" fijo se lee en modo fijo: la misma cuenta de tema.css, ya resuelta por el navegador (el
+      // `max-height` y, si es menor, el alto que toma). Se compara con su mínimo táctil y con lo que pide su palabra
+      // (PV-11): con letra grande en una pantalla baja, 44 px no alcanzan y "Paré" iría cortado.
+      delete main.dataset.pare;
+      const estilo = getComputedStyle(boton);
+      const medidas = [estilo.maxHeight, estilo.height].map(Number.parseFloat).filter(Number.isFinite);
+      const libre = medidas.length > 0 ? Math.min(...medidas) : Number.NaN;
+      if (!pareFijo(libre, Number.parseFloat(estilo.minHeight), altoEtiqueta(estilo))) main.dataset.pare = "flujo";
+    };
+    const tapado = () => {
+      // La zona visible: debajo del encabezado y arriba de la barra de pestañas si se ve, con los márgenes de
+      // `scroll-padding` del `html` (los que usa el navegador al llevar algo a la vista).
+      const estiloRaiz = getComputedStyle(raiz);
+      const vista = zonaVisible(
+        window.innerHeight,
+        {
+          arriba: Number.parseFloat(estiloRaiz.scrollPaddingTop) || 0,
+          abajo: Number.parseFloat(estiloRaiz.scrollPaddingBottom) || 0,
+        },
+        caja("header.encabezado"),
+        caja(".nav-inferior"),
+      );
+      const fijo = getComputedStyle(boton).position === "fixed";
+      return bloqueTapado(bloque.getBoundingClientRect(), vista, fijo ? boton.getBoundingClientRect() : null);
+    };
+    // Si la persona dejó el bloque donde lo puso la pantalla: solo lo cambia un scroll de la persona (lo apaga si deja el
+    // bloque tapado o fuera de la ventana, subió a leer; lo prende si lo deja a la vista, volvió). Un cambio de tamaño no
+    // lo toca en ningún sentido: si después de reacomodar el bloque sigue tapado, es la pantalla la que no llegó, no la
+    // persona que se fue, y el próximo cambio lo vuelve a intentar (uno por cambio: llevarlo arriba no cambia tamaños ni
+    // deja un scroll que cuente, así que no hay bucle); y si una ventana más alta deja a la vista el bloque de quien subió
+    // a leer, no es que volvió, y al achicarse no se la mueve. Tampoco hay lapso de gracia después de un cambio: el scroll
+    // que sigue (la inercia de quien sube mientras aparece la barra del navegador) es de la persona.
+    let aLaVista = true;
+    // El scroll que dejó la pantalla al llevar el bloque arriba: un evento de scroll con la misma posición no es de la
+    // persona (llega un cuadro después y el dibujo pudo haber corrido el bloque en el medio).
+    let scrollPropio = window.scrollY;
+    // `?.`: jsdom (los tests) no lo trae; todos los navegadores sí.
+    const llevarArriba = () => {
+      bloque.scrollIntoView?.({ block: "start", behavior: "instant" });
+      scrollPropio = window.scrollY;
+    };
+    // Todo scroll que no dejó la pantalla es de la persona: si deja el bloque tapado o fuera de la ventana, subió a leer.
+    const alScrollear = () => {
+      if (window.scrollY === scrollPropio) return;
+      scrollPropio = window.scrollY;
+      aLaVista = !tapado();
+    };
+    const alCambiarTamano = () => {
+      medir();
+      if (aLaVista && tapado()) llevarArriba();
+    };
+    bloque.focus({ preventScroll: true });
+    medir();
+    llevarArriba();
+    const vista = window.visualViewport;
+    window.addEventListener("resize", alCambiarTamano);
+    vista?.addEventListener("resize", alCambiarTamano);
+    window.addEventListener("scroll", alScrollear, { passive: true });
+    // La página o el bloque cambian de alto sin cambiar la ventana. Al cuadro siguiente (no adentro del aviso: medir cambia
+    // el alto de la página y el navegador lo daría por un bucle).
+    let cuadro = 0;
+    const observador =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            cancelAnimationFrame(cuadro);
+            cuadro = requestAnimationFrame(alCambiarTamano);
+          });
+    observador?.observe(document.body);
+    observador?.observe(bloque);
+    return () => {
+      observador?.disconnect();
+      if (observador !== null) cancelAnimationFrame(cuadro);
+      window.removeEventListener("resize", alCambiarTamano);
+      vista?.removeEventListener("resize", alCambiarTamano);
+      window.removeEventListener("scroll", alScrollear);
+      main.style.removeProperty("--alto-plancha-curso");
+      delete main.dataset.pare;
+    };
   }, [corriendo]);
 
   async function confirmarManual() {
@@ -154,6 +345,8 @@ export function Resistencia({
           </button>
           <input
             aria-label="Cantidad de flexiones"
+            aria-invalid={errorFlexiones || undefined}
+            aria-describedby={errorFlexiones ? ID_ERROR : undefined}
             inputMode="numeric"
             style={{ ...campo, width: 90, textAlign: "center" }}
             value={Number.isNaN(flexiones) ? "" : flexiones}
@@ -169,7 +362,7 @@ export function Resistencia({
           </button>
         </div>
         {error !== null && (
-          <p role="alert">
+          <p role="alert" id={ID_ERROR}>
             <strong>{error}</strong>
           </p>
         )}
@@ -186,69 +379,72 @@ export function Resistencia({
   }
 
   return (
-    <main style={{ ...pantalla, paddingBottom: corriendo ? "52vh" : 16 }}>
+    <main ref={principal} style={pantalla}>
       <h1>Plancha</h1>
       <p>Sostené la plancha frontal con buena técnica. Si duele la zona lumbar, cortá.</p>
       <Referencia id="EJ-058" nombre="Plancha frontal" pararALaVista />
-      <p role="timer" aria-live="off" style={{ fontSize: 48, fontWeight: 700, margin: "8px 0" }}>
-        {segundos} s
-      </p>
+      {/* El bloque de la plancha en curso: el tiempo y "Me duele la zona lumbar", juntos y en ese orden. */}
+      <div ref={enCurso} tabIndex={-1} className="plancha-curso">
+        <p role="timer" aria-live="off" className="plancha-tiempo">
+          {segundos} s
+        </p>
+        {corriendo && (
+          <button type="button" style={boton} onClick={() => void cerrarPlancha(segundosCorridos(), true)}>
+            Me duele la zona lumbar
+          </button>
+        )}
+      </div>
       {!corriendo && (
         <>
-          <button
-            className="primario"
-            type="button"
-            style={boton}
-            onClick={() => {
-              inicio.current = ahora();
-              setSegundos(0);
-              setCorriendo(true);
-            }}
-          >
-            Empezar
-          </button>
-          <p>
-            <label>
-              O cargá los segundos a mano{" "}
-              <input
-                aria-label="Segundos de plancha"
-                inputMode="numeric"
-                style={{ ...campo, width: 110 }}
-                value={manual}
-                onChange={(ev) => setManual(ev.target.value)}
-              />
-            </label>{" "}
+          <div className="fila-botones">
+            <button
+              className="primario"
+              type="button"
+              style={boton}
+              onClick={() => {
+                inicio.current = ahora();
+                setSegundos(0);
+                setCorriendo(true);
+              }}
+            >
+              Empezar
+            </button>
+          </div>
+          <label className="plancha-manual">
+            O cargá los segundos a mano
+            <input
+              aria-label="Segundos de plancha"
+              aria-invalid={errorManual || undefined}
+              aria-describedby={errorManual ? ID_ERROR : undefined}
+              inputMode="numeric"
+              style={campo}
+              value={manual}
+              onChange={(ev) => setManual(ev.target.value)}
+            />
+          </label>
+          <div className="fila-botones">
             <button type="button" style={boton} onClick={() => void confirmarManual()}>
               Confirmar plancha
             </button>
-          </p>
+          </div>
         </>
       )}
       {corriendo && (
         <>
-          <button type="button" style={boton} onClick={() => void cerrarPlancha(segundosCorridos(), true)}>
-            Me duele la zona lumbar
-          </button>
+          {/* DES-D4-50: el botón grande de abajo termina arriba del borde seguro (la barra de pestañas va oculta, tema.css). */}
           <button
             type="button"
+            ref={botonPare}
+            className="plancha-pare"
             onClick={() => void cerrarPlancha(segundosCorridos(), false)}
-            style={{
-              ...boton,
-              position: "fixed",
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: "50vh",
-              fontSize: 32,
-              fontWeight: 700,
-            }}
+            style={{ minHeight: boton.minHeight, minWidth: boton.minWidth }}
           >
             Paré
           </button>
         </>
       )}
       {error !== null && (
-        <p role="alert">
+        <p role="alert" id={ID_ERROR}>
           <strong>{error}</strong>
         </p>
       )}
@@ -259,6 +455,9 @@ export function Resistencia({
           </button>
         </p>
       )}
+      {/* Con "Paré" a la vista, el final del contenido queda arriba de su borde: el tiempo y "Me duele la zona lumbar"
+          se pueden llevar a la vista sin que el botón los tape. */}
+      {corriendo && <div className="plancha-espacio" aria-hidden="true" />}
     </main>
   );
 }

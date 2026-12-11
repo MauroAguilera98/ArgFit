@@ -1,4 +1,4 @@
-// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11 · TASK-D4-61
+// REQ-F4-31 · TST-F4-104 · TST-F4-105 · TST-F4-106 · TST-F4-107 · TASK-F4-23 · DES-F4-11 · TASK-D4-61 · TASK-D4-73
 // @vitest-environment jsdom
 // "Importar rutina": la pantalla (revisar, motivos con "Cambiar por…" elegido o "Dejar el original", afuera y días vacíos)
 // y la ruta real sobre una base aislada (se guarda sin volverse el plan activo; lo pausado por dolor se desbloquea antes).
@@ -113,6 +113,23 @@ describe("la pantalla de importar (REQ-F4-31, DES-F4-11)", () => {
       expect(screen.queryByRole("button", { name: "Guardar rutina" })).toBeNull();
     }
     expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F1-041 el error del texto queda atado al cuadro y 'Revisar' apagado sigue a la vista con su motivo (PV-16, PV-18)", () => {
+    montar();
+    const cuadro = screen.getByLabelText("Texto de la rutina");
+    const revisar = screen.getByRole("button", { name: "Revisar" });
+    expect(revisar).toHaveAttribute("aria-disabled", "true");
+    expect(revisar).toHaveAccessibleDescription("Pegá el texto de la rutina para revisarlo.");
+    fireEvent.click(revisar);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(cuadro).toHaveAttribute("aria-invalid", "false");
+    pegarYRevisar("hola");
+    expect(screen.getByRole("alert")).toHaveTextContent(/No se guardó nada/);
+    expect(cuadro).toHaveAttribute("aria-invalid", "true");
+    expect(cuadro).toHaveAccessibleDescription(/No se guardó nada/);
+    expect(screen.getByRole("button", { name: "Revisar" })).not.toHaveAttribute("aria-disabled");
+    expect(screen.queryByText("Pegá el texto de la rutina para revisarlo.")).toBeNull();
   });
 
   it("TST-F4-106 lumbar y peso muerto: el motivo, 'Cambiar por <alternativa>' elegido y 'Dejar el original'", async () => {

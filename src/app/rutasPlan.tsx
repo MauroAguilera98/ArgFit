@@ -1,5 +1,5 @@
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TST-F4-143 · TST-F4-144 · TST-F4-145 · TASK-D4-68
-// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F4-30 · REQ-F4-31 · TST-F4-102 · TST-F4-104 · TST-F4-106 · TASK-F4-22 · TASK-F4-23 · DES-F4-11 · TASK-D4-53 · DES-D4-36 · TASK-D1-05 · REQ-F4-23 · TST-F4-146 · TST-F4-147 · TASK-D4-69 · DES-D4-46
+// REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F4-30 · REQ-F4-31 · TST-F4-102 · TST-F4-104 · TST-F4-106 · TASK-F4-22 · TASK-F4-23 · DES-F4-11 · TASK-D4-53 · DES-D4-36 · TASK-D1-05 · REQ-F4-23 · TST-F4-146 · TST-F4-147 · TASK-D4-69 · DES-D4-46 · TASK-D4-73
 // Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
 // las filas de las TASK: las pantallas necesitan una ruta y `rutas.tsx` no debe crecer con la lógica de cada feature.
 
@@ -38,6 +38,7 @@ import type { DiaLogico, EjercicioPropio, Perfil, TestFisico } from "../domain/t
 import { pantalla } from "../features/estilos";
 import { ErrorEmpezar, TEXTO_SESION_HOY } from "../features/plan/errorEmpezar";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
+import { Cargando } from "../ui/Cargando";
 import { DescargaConectada, estadoDescarga } from "./rutasDescarga";
 
 // El creador y su panel pesan: se bajan al abrirlos y quedan en el caché del service worker (PAR-62, 200 KB de JS inicial).
@@ -211,7 +212,7 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
     d.maxAhora === undefined ||
     d.sesionHoy === undefined
   )
-    return null;
+    return <Cargando />;
   const bloqueados = d.bloqueados;
   const datos = {
     perfil: perfilRecomendaciones(perfil),
@@ -300,7 +301,7 @@ export function MisRutinasRuta({ base }: { base: Base }) {
   const idsEmpezar = useRef(new Map<string, { p: string; v: string }>());
   const idsDuplicar = useRef(new Map<string, { r: string; v: string }>());
   const bloqueados = useLiveQuery(() => leerBloqueados(base.db), [base.db]);
-  if (rutinas === undefined || bloqueados === undefined || propios === undefined) return null;
+  if (rutinas === undefined || bloqueados === undefined || propios === undefined) return <Cargando />;
   return (
     <MisRutinas
       bloqueados={bloqueados}
@@ -357,7 +358,7 @@ export function ImportarRutinaRuta({ base, estado }: { base: Base; estado: Estad
   const ids = useRef({ r: nuevoId("propia"), v: nuevoId("v"), p: nuevoId("p") });
   const [, navegar] = useLocation();
   const perfil = estado.perfil;
-  if (perfil === null || guardadas === undefined || bloqueados === undefined) return null;
+  if (perfil === null || guardadas === undefined || bloqueados === undefined) return <Cargando />;
   return (
     <ImportarRutina
       perfil={perfil}
@@ -411,7 +412,7 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
     d.propios === undefined ||
     guardadas === undefined
   )
-    return null;
+    return <Cargando />;
   const vigente = d.vigente;
   const existente = rutinaId === null ? undefined : guardadas.find((r) => r.rutina.id === rutinaId);
   if (existente !== undefined) seVio.current = existente.rutina.id;
@@ -432,7 +433,7 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
   // REQ-F4-36: la respuesta guardada en la última versión; en una rutina nueva o sin respuesta, la regla anterior.
   const refuerzoInicial = sumaRefuerzoPostura(existente?.version.refuerzoPostura, perfil, d.tests);
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<Cargando />}>
       <RutinaPropia
         key={rutinaId ?? "nueva"}
         perfil={perfil}

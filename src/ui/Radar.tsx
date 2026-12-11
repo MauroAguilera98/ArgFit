@@ -1,4 +1,4 @@
-// REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · DES-D4-29
+// REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · DES-D4-29 · TASK-D4-73
 // Radar de atributos (DES-D4-29): un eje por atributo, empezando arriba. La marca de cada eje queda a una distancia del
 // centro proporcional al puntaje. No calcula reglas: dibuja los puntajes y rangos que recibe.
 
@@ -89,9 +89,25 @@ export function Radar({ ejes }: { ejes: readonly EjeRadar[] }) {
                   sin medir
                 </text>
               ) : (
-                <text className="radar-rango" x={r.x.toFixed(1)} y={(r.y + 21).toFixed(1)}>
-                  {e.rango}
-                </text>
+                // Pastilla con el color fijo del rango (AF-04, DES-D4-41): fondo y letra salen de los tokens --rango-*.
+                // El `textAnchor` del grupo cambia con el lado, así que el centro de la pastilla se corre con él.
+                <g className={`radar-pastilla radar-pastilla-${e.rango.toLowerCase()}`}>
+                  <rect
+                    x={(r.x + (r.ancla === "start" ? 14 : r.ancla === "end" ? -14 : 0) - 14).toFixed(1)}
+                    y={(r.y + 3).toFixed(1)}
+                    width={28}
+                    height={24}
+                    rx={6}
+                  />
+                  <text
+                    className="radar-rango"
+                    x={(r.x + (r.ancla === "start" ? 14 : r.ancla === "end" ? -14 : 0)).toFixed(1)}
+                    y={(r.y + 22).toFixed(1)}
+                    textAnchor="middle"
+                  >
+                    {e.rango}
+                  </text>
+                </g>
               )}
             </g>
           );

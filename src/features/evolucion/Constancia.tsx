@@ -1,4 +1,4 @@
-// REQ-F10-08 · TST-F10-015 · TST-F10-016 · TASK-F10-09 · DES-F10-04 · REQ-F10-10 · TST-F10-020 · TST-F10-031
+// REQ-F10-08 · TST-F10-015 · TST-F10-016 · TASK-F10-09 · DES-F10-04 · REQ-F10-10 · TST-F10-020 · TST-F10-031 · TASK-D4-73
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · REQ-F10-11 · TST-F10-032 · TASK-D4-48
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // Mapa de constancia (DES-F10-04): un cuadrado por día, a todo el ancho, con flechas para ir hasta 12 meses atrás y una raya
@@ -17,6 +17,7 @@ import {
   textoSemanaConstancia,
 } from "../../domain/evolucion";
 import type { DiaLogico, EjercicioPropio } from "../../domain/tipos";
+import { IconoCerrar, IconoFlechaDerecha, IconoFlechaIzquierda } from "../../ui/Iconos";
 import { DetalleSesion } from "./DetalleSesion";
 
 export const LADO = 20;
@@ -100,7 +101,7 @@ export function Constancia({ datos, total, desdePeriodo, navegar, sesionesDelDia
             disabled={navegar.antes === null}
             aria-label="Semanas anteriores"
           >
-            ← Antes
+            <IconoFlechaIzquierda /> Antes
           </button>
           <span className="constancia-rango">{rangoConstancia(datos)}</span>
           <button
@@ -110,7 +111,7 @@ export function Constancia({ datos, total, desdePeriodo, navegar, sesionesDelDia
             disabled={navegar.despues === null}
             aria-label="Semanas siguientes"
           >
-            Después →
+            Después <IconoFlechaDerecha />
           </button>
         </div>
       )}
@@ -157,6 +158,21 @@ export function Constancia({ datos, total, desdePeriodo, navegar, sesionesDelDia
                 rx={4}
               />
             )),
+          )}
+          {/* Los días de movilidad o postura suman un punto además del tono (PV-30, DES-D4-50). */}
+          {datos.semanas.map((s, i) =>
+            s.dias.map((d, j) =>
+              !d.futuro && d.tipo === "movilidad" ? (
+                <circle
+                  key={`marca-${d.dia}`}
+                  className="constancia-marca"
+                  data-marca={d.dia}
+                  cx={MARGEN_IZQ + i * PASO + LADO / 2}
+                  cy={j * PASO + LADO / 2}
+                  r={3}
+                />
+              ) : null,
+            ),
           )}
           {/* Una sesión cortada (incompleta) se marca con una raya en diagonal sobre su día (pedido de Mauro, REQ-F10-14). */}
           {datos.semanas.map((s, i) =>
@@ -240,7 +256,7 @@ export function Constancia({ datos, total, desdePeriodo, navegar, sesionesDelDia
               aria-label="Cerrar el día"
               onClick={() => setElegido(null)}
             >
-              ✕
+              <IconoCerrar />
             </button>
           </div>
           <div className="constancia-detalle-sesiones">

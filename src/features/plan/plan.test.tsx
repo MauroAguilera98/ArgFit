@@ -1,4 +1,4 @@
-// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F4-04 · TST-F4-132 · TST-F4-009 · TASK-F4-29 · TASK-D4-60 · TASK-D4-61 · TST-F4-143 · TST-F4-144 · TST-F4-145 · TASK-D4-68 · DES-D4-45 · TST-F6-066 · TASK-D4-71 · DES-D4-48
+// REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F4-04 · TST-F4-132 · TST-F4-009 · TASK-F4-29 · TASK-D4-60 · TASK-D4-61 · TST-F4-143 · TST-F4-144 · TST-F4-145 · TASK-D4-68 · DES-D4-45 · TST-F6-066 · TASK-D4-71 · DES-D4-48 · TASK-D4-73
 // REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50 · TASK-D4-51 · TASK-D4-53
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
 // REQ-F4-15 · REQ-F4-26 · TST-F4-086 · TST-F4-087 · TST-F4-089 · TST-F4-090 · TASK-F4-14
@@ -31,6 +31,7 @@ import { MENSAJE_GUARDAR_DIAS } from "./DiasRutina";
 import { type Compartir, compartirDelNavegador, MisRutinas, type RutinaDeLaLista } from "./MisRutinas";
 import { MovilidadPlan } from "./MovilidadPerfil";
 import { type DatosPlan, Plan, type ServiciosPlan } from "./Plan";
+import { Recomendaciones } from "./Recomendaciones";
 import { RutinaPropia } from "./RutinaPropia";
 
 afterEach(cleanup);
@@ -902,6 +903,22 @@ describe("marca de nivel en la alternativa sugerida (REQ-F2-03, D76)", () => {
   });
 });
 
+describe("filas de botones de las recomendaciones (AF-05, DES-D4-33)", () => {
+  it("TST-F1-041 'Aceptar' y 'Rechazar' de cada propuesta van juntos en una fila de botones", () => {
+    render(
+      <Recomendaciones
+        propuestas={[{ id: "p1", tipo: "calentamiento", a: ["cadera"] }]}
+        alAceptar={vi.fn()}
+        alRechazar={vi.fn()}
+      />,
+    );
+    const aceptar = screen.getByRole("button", { name: "Aceptar" });
+    const rechazar = screen.getByRole("button", { name: "Rechazar" });
+    expect(aceptar.parentElement).toHaveClass("fila-botones");
+    expect(rechazar.parentElement).toBe(aceptar.parentElement);
+  });
+});
+
 describe("exportar una rutina desde Mis rutinas (REQ-F4-30, DES-F4-11)", () => {
   const torsoYPierna: RutinaDeLaLista = {
     id: "r-tp",
@@ -930,6 +947,19 @@ describe("exportar una rutina desde Mis rutinas (REQ-F4-30, DES-F4-11)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Más acciones de Torso y pierna" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Exportar" }));
   };
+
+  it("TST-F10-005 el mensaje de una acción va arriba de la lista de rutinas, no al final de la pantalla", async () => {
+    const copiar = vi.fn(async (_texto: string) => undefined);
+    montarLista({ compartir: vi.fn(async () => undefined), copiar });
+    exportar();
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Exportar Torso y pierna" })).getByRole("button", { name: "Copiar" }),
+    );
+    const estado = await screen.findByRole("status");
+    const lista = screen.getByRole("list");
+    // El mensaje precede a la lista en el orden del documento (PV-15, PV-33).
+    expect(estado.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 
   it("TST-F4-102 al elegir copiar, copia el texto v1 con los 4 días y los 6 ejercicios, sin datos de la persona, y lo confirma", async () => {
     const copiar = vi.fn(async (_texto: string) => undefined);

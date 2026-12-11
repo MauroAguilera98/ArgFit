@@ -1,4 +1,4 @@
-// REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01 · TASK-D4-58 · TASK-D4-61 · TASK-D4-63
+// REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01 · TASK-D4-58 · TASK-D4-61 · TASK-D4-63 · TASK-D4-73
 // REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07 · REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TASK-D4-48 · TASK-D4-53 · DES-D4-36
 // REQ-F10-07 · TST-F10-013 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-005 · TST-F10-007 · TASK-F10-01
@@ -29,6 +29,7 @@ import type {
   VersionRutina,
 } from "../../domain/tipos";
 import type { HechosXp } from "../../domain/xp";
+import { mesLegible } from "../../ui/fechas";
 import { Grafico } from "../../ui/Grafico";
 import { IconoChevronAbajo } from "../../ui/Iconos";
 import { Rango } from "../../ui/Rango";
@@ -175,33 +176,25 @@ export function Evolucion({ datos, semana = null }: Props) {
                       aria-pressed={mes === m.mes}
                       onClick={() => setMes(mes === m.mes ? null : m.mes)}
                     >
-                      {m.mes}: {m.puntaje} de 100
+                      {mesLegible(m.mes)}: {m.puntaje} de 100
                     </button>
                   </li>
                 ))}
               </ul>
               {abierto !== undefined && (
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                  <caption>Zonas de {abierto.mes} contra el mes anterior</caption>
+                <table className="evolucion-tabla">
+                  <caption>Zonas de {mesLegible(abierto.mes)} contra el mes anterior</caption>
                   <thead>
                     <tr>
-                      <th scope="col" style={{ textAlign: "left" }}>
-                        Zona
-                      </th>
-                      <th scope="col" style={{ textAlign: "left" }}>
-                        Puntaje
-                      </th>
-                      <th scope="col" style={{ textAlign: "left" }}>
-                        Diferencia
-                      </th>
+                      <th scope="col">Zona</th>
+                      <th scope="col">Puntaje</th>
+                      <th scope="col">Diferencia</th>
                     </tr>
                   </thead>
                   <tbody>
                     {abierto.zonas.map((z) => (
                       <tr key={z.zona}>
-                        <th scope="row" style={{ textAlign: "left", fontWeight: "normal" }}>
-                          {z.zona}
-                        </th>
+                        <th scope="row">{z.zona}</th>
                         <td>{z.puntaje}</td>
                         <td>
                           {z.diferencia === null

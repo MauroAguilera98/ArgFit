@@ -1,4 +1,4 @@
-// REQ-F11-05 · TST-F11-010 · TST-F11-011 · TASK-D4-43 · DES-D4-31 · TASK-D4-51
+// REQ-F11-05 · TST-F11-010 · TST-F11-011 · TASK-D4-43 · DES-D4-31 · TASK-D4-51 · TASK-D4-73
 // REQ-F11-04 · REQ-F7-11 · TST-F11-007 · TST-F11-008 · TST-F11-009 · TST-F7-029 · TASK-F7-03 · TASK-D4-22 · TASK-F11-01 · DES-D4-15
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -78,7 +78,7 @@ describe("pantalla de logros (REQ-F11-04)", () => {
     fireEvent.click(boton("Logro ganado 2"));
     const panel = document.getElementById(boton("Logro ganado 2").getAttribute("aria-controls") ?? "") as HTMLElement;
     expect(panel).toHaveTextContent("Logro ganado 2");
-    expect(panel).toHaveTextContent("Ganada el 2026-12-02.");
+    expect(panel).toHaveTextContent("Ganada el 2 dic 2026.");
     expect(panel).not.toHaveTextContent("Pendiente:");
   });
 });

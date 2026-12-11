@@ -1,4 +1,4 @@
-// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TST-F3-040 · TASK-F3-08 · TASK-D4-61 · TASK-D4-64
+// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TST-F3-040 · TASK-F3-08 · TASK-D4-61 · TASK-D4-64 · TASK-D4-74
 // REQ-F5-22 · TST-F5-083 · TASK-F5-20
 // Marcas de fuerza opcionales (DES-F3-02): carga y repeticiones (1 a 10) de una serie reciente de cada ejercicio base y el
 // peso corporal. Se guarda el 1RM estimado (PAR-24). Nunca se pide ni propone un máximo de 1 repetición al fallo.
@@ -93,17 +93,30 @@ export function AvisoPararMarcas({ grupos }: { grupos: readonly GrupoParar[] }) 
   );
 }
 
+/** El error a la vista, para atarlo a su campo (PV-18). */
+const ID_ERROR_MARCAS = "marcas-error";
+
 export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Props) {
   const [cargas, setCargas] = useState<Record<string, string>>({});
   const [reps, setReps] = useState<Record<string, string>>({});
   const [peso, setPeso] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // PV-18 (DES-D4-50): el campo al que va atado el error ("peso", "carga-<clave>" o "reps-<clave>"); sin campo, ninguno.
+  const [campoError, setCampoError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [hecho, setHecho] = useState<{ rm: Record<string, number>; pesoCorporalKg: number } | null>(null);
+
+  /** Muestra el error y lo ata al campo que lo provoca. Devuelve `undefined` para cortar `guardar` con `return`. */
+  function fallar(texto: string, campoConError: string | null): undefined {
+    setError(texto);
+    setCampoError(campoConError);
+    return undefined;
+  }
 
   async function guardar() {
     if (guardando) return;
     setError(null);
+    setCampoError(null);
     const pesoCent = parsearCentesimas(peso);
     const pesoKg =
       pesoCent === null
@@ -118,21 +131,22 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
       let centesimas: number;
       if (CON_PESO_CORPORAL.includes(p.clave)) {
         const lastre = c === "" ? 0 : (cargaEscrita(c, unidades)?.centesimas ?? null);
-        if (lastre === null || lastre < 0) return setError(MENSAJE_LASTRE);
-        if (!pesoValido) return setError(mensajePeso(unidades));
+        if (lastre === null || lastre < 0) return fallar(MENSAJE_LASTRE, `carga-${p.clave}`);
+        if (!pesoValido) return fallar(mensajePeso(unidades), "peso");
         centesimas = Math.round(pesoKg * 100) + lastre;
       } else {
         const carga = cargaEscrita(c, unidades);
-        if (carga === null || carga.centesimas <= 0) return setError(MENSAJE_CARGA);
+        if (carga === null || carga.centesimas <= 0) return fallar(MENSAJE_CARGA, `carga-${p.clave}`);
         centesimas = carga.centesimas;
       }
       const n = /^\d+$/.test(r) ? Number(r) : Number.NaN;
-      if (!Number.isInteger(n) || n < REPS_MARCA_MIN || n > REPS_MARCA_MAX) return setError(MENSAJE_REPS_MARCA);
-      if (unRMEstimado(centesimas, n) === null) return setError(MENSAJE_CARGA);
+      if (!Number.isInteger(n) || n < REPS_MARCA_MIN || n > REPS_MARCA_MAX)
+        return fallar(MENSAJE_REPS_MARCA, `reps-${p.clave}`);
+      if (unRMEstimado(centesimas, n) === null) return fallar(MENSAJE_CARGA, `carga-${p.clave}`);
       marcas.push({ clave: p.clave, cargaCentesimas: centesimas, reps: n });
     }
-    if (marcas.length === 0) return setError(MENSAJE_SIN_MARCAS);
-    if (!pesoValido) return setError(mensajePeso(unidades));
+    if (marcas.length === 0) return fallar(MENSAJE_SIN_MARCAS, null);
+    if (!pesoValido) return fallar(mensajePeso(unidades), "peso");
     setGuardando(true);
     try {
       await alGuardar({ marcas, pesoCorporal: pesoKg });
@@ -154,6 +168,13 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
         : [{ nombre: nombreDe(p.ejercicioId) ?? p.clave, texto: conTextos(base).cuandoParar }];
     }),
   );
+
+  /** `aria-invalid` y `aria-describedby` de un campo: su ayuda (si tiene) y, si el error es suyo, el error. */
+  const atadoAlError = (campo: string, idAyuda?: string) => {
+    const conError = error !== null && campoError === campo;
+    const ids = [idAyuda, conError ? ID_ERROR_MARCAS : undefined].filter((x) => x !== undefined).join(" ");
+    return { "aria-invalid": conError || undefined, "aria-describedby": ids === "" ? undefined : ids };
+  };
 
   if (hecho !== null) {
     const filas = filasDeMarcas({
@@ -182,6 +203,7 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
         Peso corporal ({unidades})
         <input
           aria-label="Peso corporal"
+          {...atadoAlError("peso")}
           inputMode="decimal"
           style={{ ...campo, display: "block" }}
           value={peso}
@@ -210,7 +232,7 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
                         : `Carga (${unidades})`}
                     <input
                       aria-label={`${conLastre ? "Lastre" : mancuerna ? "Carga por mancuerna" : "Carga"} de ${nombre}`}
-                      aria-describedby={ayuda === null ? undefined : idAyuda}
+                      {...atadoAlError(`carga-${p.clave}`, ayuda === null ? undefined : idAyuda)}
                       inputMode="decimal"
                       style={{ ...campo, display: "block", width: 120 }}
                       value={cargas[p.clave] ?? ""}
@@ -227,6 +249,7 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
                   Repeticiones
                   <input
                     aria-label={`Repeticiones de ${nombreDe(p.ejercicioId) ?? p.clave}`}
+                    {...atadoAlError(`reps-${p.clave}`)}
                     inputMode="numeric"
                     style={{ ...campo, display: "block", width: 120 }}
                     value={reps[p.clave] ?? ""}
@@ -239,7 +262,7 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
         })}
       </ul>
       {error !== null && (
-        <p role="alert">
+        <p role="alert" id={ID_ERROR_MARCAS}>
           <strong>{error}</strong>
         </p>
       )}

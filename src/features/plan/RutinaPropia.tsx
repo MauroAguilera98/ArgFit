@@ -1,10 +1,10 @@
-// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TASK-D4-60 · TASK-D4-69 · TST-F4-146 · TST-F4-147
+// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TASK-D4-60 · TASK-D4-69 · TST-F4-146 · TST-F4-147 · TASK-D4-73
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · TASK-D1-05 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o personalizada, días con nombre y grupos musculares,
 // panel para añadir ejercicios sin salir y resumen fijo con "Guardar rutina". La UI muestra y pide; las reglas están en
 // `domain/creadorRutina.ts` y `domain/rutinaPropia.ts`. No pregunta los días de la semana: una rutina nueva usa los propuestos.
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { BIBLIOTECA, ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
 import { HUECOS, type IdHueco } from "../../catalogo/plantillas";
 import {
@@ -106,6 +106,42 @@ const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 type Pendiente = { dia: number; ejercicioId: string; pos: number | null };
+
+/** Confirmación dentro de la tarjeta (AF-06, DES-D4-50): "Cancelar" va primero y recibe el foco al abrir; los dos botones
+ *  van en una fila común. */
+function AvisoConfirmar({
+  etiqueta,
+  claseConfirmar,
+  textoConfirmar,
+  alConfirmar,
+  alCancelar,
+  children,
+}: {
+  etiqueta: string;
+  claseConfirmar: "primario" | "peligro";
+  textoConfirmar: string;
+  alConfirmar: () => void;
+  alCancelar: () => void;
+  children: ReactNode;
+}) {
+  const cancelar = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    cancelar.current?.focus();
+  }, []);
+  return (
+    <div role="alertdialog" aria-label={etiqueta} className="creador-aviso">
+      {children}
+      <div className="fila-botones">
+        <button type="button" ref={cancelar} onClick={alCancelar}>
+          Cancelar
+        </button>
+        <button type="button" className={claseConfirmar} onClick={alConfirmar}>
+          {textoConfirmar}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function RutinaPropia({
   perfil,
@@ -395,18 +431,18 @@ export function RutinaPropia({
   const dePanel = panelDia === null ? undefined : rutinas[panelDia];
   const avisoDesbloqueo =
     pendiente === null ? null : (
-      <div role="alertdialog" aria-label="Desbloquear el ejercicio" className="creador-aviso">
+      <AvisoConfirmar
+        etiqueta="Desbloquear el ejercicio"
+        claseConfirmar="primario"
+        textoConfirmar="Desbloquear y sumar"
+        alConfirmar={() => void confirmarDesbloqueo()}
+        alCancelar={() => setPendiente(null)}
+      >
         <p>
           {nombre(pendiente.ejercicioId, propios)} está bloqueado por dolor. Si lo desbloqueás, arranca con 30 % menos
           de carga y topes estrictos por 14 días. ¿Querés sumarlo?
         </p>
-        <button type="button" className="primario" onClick={() => void confirmarDesbloqueo()}>
-          Desbloquear y sumar
-        </button>{" "}
-        <button type="button" onClick={() => setPendiente(null)}>
-          Cancelar
-        </button>
-      </div>
+      </AvisoConfirmar>
     );
   // Con el panel abierto tapa el creador (en móvil): el aviso de desbloqueo y los errores de añadir se ven adentro.
   const erroresDeAnadir = (
@@ -544,18 +580,18 @@ export function RutinaPropia({
           </fieldset>
         )}
         {reemplazoAlAzar !== null && (
-          <div role="alertdialog" aria-label="Reemplazar la rutina" className="creador-aviso">
+          <AvisoConfirmar
+            etiqueta="Reemplazar la rutina"
+            claseConfirmar="primario"
+            textoConfirmar="Reemplazar y armar"
+            alConfirmar={() => confirmarAlAzar(reemplazoAlAzar)}
+            alCancelar={() => setReemplazoAlAzar(null)}
+          >
             <p>
               {reemplazoAlAzar === 1 ? "Se reemplaza" : "Se reemplazan"}{" "}
               {plural(reemplazoAlAzar, "ejercicio", "ejercicios")} de la rutina que estás armando.
             </p>
-            <button type="button" className="primario" onClick={() => confirmarAlAzar(reemplazoAlAzar)}>
-              Reemplazar y armar
-            </button>{" "}
-            <button type="button" onClick={() => setReemplazoAlAzar(null)}>
-              Cancelar
-            </button>
-          </div>
+          </AvisoConfirmar>
         )}
         {armadaAlAzar !== null && (
           // La `key` cambia en cada armado: el lector de pantalla vuelve a anunciarlo aunque el texto sea el mismo.
@@ -578,19 +614,19 @@ export function RutinaPropia({
           </div>
         )}
         {cambioDivision !== null && (
-          <div role="alertdialog" aria-label="Cambiar de división" className="creador-aviso">
+          <AvisoConfirmar
+            etiqueta="Cambiar de división"
+            claseConfirmar="primario"
+            textoConfirmar="Cambiar de división"
+            alConfirmar={() => confirmarDivision(cambioDivision)}
+            alCancelar={() => setCambioDivision(null)}
+          >
             <p>
               Con {cambioDivision.destino.nombre} se pierden{" "}
               {plural(cambioDivision.perdidos, "ejercicio", "ejercicios")} de los días que sobran. Los demás días
               conservan sus ejercicios. ¿Querés cambiar de división?
             </p>
-            <button type="button" className="primario" onClick={() => confirmarDivision(cambioDivision)}>
-              Cambiar de división
-            </button>{" "}
-            <button type="button" onClick={() => setCambioDivision(null)}>
-              Cancelar
-            </button>
-          </div>
+          </AvisoConfirmar>
         )}
         {errorRutina !== undefined && (
           <p id={idCampo.rutina} tabIndex={-1} role="alert" className="creador-error">
@@ -684,18 +720,18 @@ export function RutinaPropia({
                 </button>
               </div>
               {quitando === i && (
-                <div role="alertdialog" aria-label="Quitar el día" className="creador-aviso">
+                <AvisoConfirmar
+                  etiqueta="Quitar el día"
+                  claseConfirmar="peligro"
+                  textoConfirmar="Quitar el día"
+                  alConfirmar={() => confirmarQuitar(i)}
+                  alCancelar={() => setQuitando(null)}
+                >
                   <p>
                     {rutina.nombre} tiene {plural(rutina.ejercicios.length, "ejercicio", "ejercicios")}. Si lo quitás,
                     se pierden. ¿Querés quitarlo?
                   </p>
-                  <button type="button" className="peligro" onClick={() => confirmarQuitar(i)}>
-                    Quitar el día
-                  </button>{" "}
-                  <button type="button" onClick={() => setQuitando(null)}>
-                    Cancelar
-                  </button>
-                </div>
+                </AvisoConfirmar>
               )}
               <p className="creador-grupos-dia">
                 {rutina.ejercicios.length === 0 ? (
@@ -816,11 +852,15 @@ export function RutinaPropia({
                               <input
                                 className="campo-ancho"
                                 id={k === "series" ? idCampo.ejercicio(i, pos) : undefined}
-                                type="number"
+                                type="text"
                                 inputMode="numeric"
                                 aria-invalid={!v.ok}
                                 value={e[k]}
-                                onChange={(ev) => cambio(i, pos, k, ev.target.value)}
+                                onChange={(ev) => {
+                                  // Un campo de texto admite letras: lo que no es un número no cambia el valor.
+                                  if (ev.target.value !== "" && Number.isNaN(Number(ev.target.value))) return;
+                                  cambio(i, pos, k, ev.target.value);
+                                }}
                               />
                             </label>
                           ))}

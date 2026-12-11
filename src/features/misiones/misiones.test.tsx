@@ -1,4 +1,4 @@
-// REQ-F8-02 · REQ-F8-09 · TST-F8-005 · TST-F8-022 · TST-F8-023 · TASK-F8-03
+// REQ-F8-02 · REQ-F8-09 · TST-F8-005 · TST-F8-022 · TST-F8-023 · TASK-F8-03 · TASK-D4-73
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -55,6 +55,25 @@ describe("misiones de hoy plegables (REQ-F8-09)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Marcar como hecha: Caminá/ }));
     await waitFor(() => expect(encabezado()).toHaveTextContent("Misiones de hoy · 2 de 3"));
     expect(marcar).toHaveBeenCalledExactlyOnceWith("M10");
+  });
+
+  it("TST-F8-022 mientras se guarda, 'Hecha' sigue a la vista, apagado y con el motivo al lado, y un segundo toque no marca otra vez (PV-16)", async () => {
+    let soltar: () => void = () => undefined;
+    const marcar = vi.fn((_id: string) => new Promise<void>((ok) => (soltar = ok)));
+    render(<Pantalla alMarcar={marcar} />);
+    fireEvent.click(encabezado());
+    const hecha = screen.getByRole("button", { name: /Marcar como hecha: Caminá/ });
+    expect(hecha).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(hecha);
+    fireEvent.click(hecha);
+    expect(marcar).toHaveBeenCalledTimes(1);
+    expect(hecha).toHaveAttribute("aria-disabled", "true");
+    expect(hecha).toHaveClass("boton-apagado");
+    expect(hecha).toHaveAccessibleDescription("Guardando la misión…");
+    soltar();
+    // La misión queda cumplida: el botón y su motivo desaparecen juntos.
+    await waitFor(() => expect(hecha).not.toBeInTheDocument());
+    expect(screen.queryByText("Guardando la misión…")).toBeNull();
   });
 
   it("TST-F8-023 cerrar y volver a abrir el panel no cambia ninguna misión, no marca ni suma XP, y el estado se anuncia", () => {

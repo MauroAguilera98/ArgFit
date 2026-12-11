@@ -1,9 +1,9 @@
-// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · DES-F1-07 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · REQ-F1-03 · TST-F1-104 · TASK-F1-15
+// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · DES-F1-07 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · REQ-F1-03 · TST-F1-104 · TASK-F1-15 · TASK-D4-74
 // Editar el perfil después del inicio (DES-F1-04): cada dato se cambia con las mismas reglas del cuestionario, sacar una
 // zona pide una confirmación que dice qué ejercicios vuelven a proponerse, y unidades kg o lb cambia solo `perfil.unidades`.
 // Acá también viven el visto bueno médico y volver a responder la aptitud (REQ-F1-04). La UI muestra y pide; las reglas están
 // en `domain/`.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { nombreDe, ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { CONDICIONES } from "../../catalogo/condiciones";
 import { faltaPreguntaEmbarazo, ultimaAptitud } from "../../domain/aptitud";
@@ -232,6 +232,12 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
   const [confirmando, setConfirmando] = useState<{ salen: string[]; nuevas: string[] } | null>(null);
   const [reResponder, setReResponder] = useState(false);
   const [recomendarMedico, setRecomendarMedico] = useState(false);
+  // AF-06 (DES-D4-50): al abrir la confirmación de zona, el foco va a "Cancelar".
+  const cancelarZona = useRef<HTMLButtonElement>(null);
+  const abiertaZona = confirmando !== null;
+  useEffect(() => {
+    if (abiertaZona) cancelarZona.current?.focus();
+  }, [abiertaZona]);
 
   // Tres grupos, cada uno con su título y su tarjeta (DES-D4-36). Las filas condicionales siguen siéndolo.
   const grupos: { id: string; titulo: string; campos: Campo[] }[] = [
@@ -582,11 +588,12 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
               <strong>{error}</strong>
             </p>
           )}
-          <button className="primario" type="button" style={boton} disabled={ocupado} onClick={guardar}>
-            Guardar
-          </button>{" "}
-          {c === "horario" && perfil.horaEntrenamiento !== "" && (
-            <>
+          {/* AF-05 (DES-D4-50): una fila de botones con la separación común. */}
+          <div className="fila-botones">
+            <button className="primario" type="button" style={boton} disabled={ocupado} onClick={guardar}>
+              Guardar
+            </button>
+            {c === "horario" && perfil.horaEntrenamiento !== "" && (
               <button
                 type="button"
                 style={boton}
@@ -596,12 +603,12 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
                 }
               >
                 Quitar horario
-              </button>{" "}
-            </>
-          )}
-          <button type="button" style={boton} onClick={() => setEditando(null)}>
-            Cancelar
-          </button>
+              </button>
+            )}
+            <button type="button" style={boton} onClick={() => setEditando(null)}>
+              Cancelar
+            </button>
+          </div>
         </div>
       )}
     </li>
@@ -652,25 +659,28 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
                       <strong>{error}</strong>
                     </p>
                   )}
-                  <button
-                    className="primario"
-                    type="button"
-                    style={boton}
-                    disabled={ocupado}
-                    onClick={() =>
-                      void correr(
-                        () => servicios.sacarZonas(confirmando.salen, confirmando.nuevas),
-                        confirmando.nuevas.some((z) => !perfil.zonasSensibles.includes(z))
-                          ? "Zonas actualizadas: se aplica desde tu próxima sesión."
-                          : "Zona sacada: se aplica desde tu próxima sesión.",
-                      )
-                    }
-                  >
-                    Confirmar
-                  </button>{" "}
-                  <button type="button" style={boton} onClick={() => setConfirmando(null)}>
-                    Cancelar
-                  </button>
+                  {/* AF-06 (DES-D4-50): "Cancelar" primero y con el foco al abrir. */}
+                  <div className="fila-botones">
+                    <button type="button" style={boton} ref={cancelarZona} onClick={() => setConfirmando(null)}>
+                      Cancelar
+                    </button>
+                    <button
+                      className="primario"
+                      type="button"
+                      style={boton}
+                      disabled={ocupado}
+                      onClick={() =>
+                        void correr(
+                          () => servicios.sacarZonas(confirmando.salen, confirmando.nuevas),
+                          confirmando.nuevas.some((z) => !perfil.zonasSensibles.includes(z))
+                            ? "Zonas actualizadas: se aplica desde tu próxima sesión."
+                            : "Zona sacada: se aplica desde tu próxima sesión.",
+                        )
+                      }
+                    >
+                      Confirmar
+                    </button>
+                  </div>
                 </div>
               )}
               <VistoBueno

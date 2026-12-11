@@ -1,4 +1,4 @@
-// REQ-F7-10 · TST-F7-040 · TASK-F7-03 · DES-D4-15 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · TASK-D4-34 · REQ-F3-09 · TST-F3-034 · TASK-D4-57 · TASK-D4-58 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
+// REQ-F7-10 · TST-F7-040 · TASK-F7-03 · DES-D4-15 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · TASK-D4-34 · REQ-F3-09 · TST-F3-034 · TASK-D4-57 · TASK-D4-58 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49 · TASK-D4-73
 // REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TASK-D4-01 · TASK-D4-12 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · DES-D4-01
 // Contraste AA (PAR-64) de los tokens de tema.css, en claro y oscuro. Lee la hoja: si alguien cambia un color, el test lo ve.
 import { describe, expect, it } from "vitest";
@@ -218,6 +218,13 @@ describe("TST-F3-034 contraste de las insignias de rango", () => {
     for (const t of [claro, oscuroForzado, oscuroMedia]) expect(t["rango-s-fondo"]).toBe("#f2b705");
     expect(claro["rango-e-fondo"]).toBe("#e1e5eb");
     expect(oscuroForzado["rango-e-fondo"]).toBe("#2b3648");
+  });
+
+  it("TST-F3-034 la pastilla del radar usa el par medido de cada rango (fondo y texto), sin colores sueltos (AF-04)", () => {
+    for (const r of ["e", "d", "c", "b", "a", "s"]) {
+      expect(css).toMatch(new RegExp(`\\.radar-pastilla-${r} rect \\{\\s*fill: var\\(--rango-${r}-fondo\\);`));
+      expect(css).toMatch(new RegExp(`\\.radar-pastilla-${r} text \\{\\s*fill: var\\(--rango-${r}-texto\\);`));
+    }
   });
 
   it("TST-F3-034 un texto de rango sin contraste se detecta (borde rechazado)", () => {

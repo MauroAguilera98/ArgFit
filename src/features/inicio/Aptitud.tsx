@@ -1,8 +1,8 @@
-// REQ-F1-03 · REQ-F1-04 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TASK-F1-01 · TST-F1-050 · TASK-F1-05 · DES-D4-16 · DES-D4-44 · TASK-D4-62 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15
+// REQ-F1-03 · REQ-F1-04 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TASK-F1-01 · TST-F1-050 · TASK-F1-05 · DES-D4-16 · DES-D4-44 · TASK-D4-62 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · TASK-D4-74
 // Cuestionario de aptitud (6 o 7 preguntas: la de embarazo depende del sexo; sí o no, sin nada elegido) y salida del modo prudente (DES-F1-01). "Sí" y "No"
 // son dos tarjetas de opción por pregunta, con el radio real adentro (DES-D4-16). Con sexo "hombre" la pregunta de
 // embarazo no se muestra y se guarda en `false` (TASK-F1-15, regla en `domain/aptitud.ts`).
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { APTITUD, introAptitud } from "../../catalogo/aviso";
 import { muestraEmbarazo, preguntasAptitud, respuestasAptitud } from "../../domain/aptitud";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
@@ -169,6 +169,10 @@ type PropsVisto = {
 export function VistoBueno({ activo, alConfirmar, alVolverAResponder }: PropsVisto) {
   const [confirmando, setConfirmando] = useState(false);
   const [fallo, setFallo] = useState(false);
+  const cancelar = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirmando) cancelar.current?.focus();
+  }, [confirmando]);
   async function confirmar() {
     setFallo(false);
     try {
@@ -197,12 +201,15 @@ export function VistoBueno({ activo, alConfirmar, alVolverAResponder }: PropsVis
                   <strong>{MENSAJE_ERROR_GUARDAR}</strong>
                 </p>
               )}
-              <button type="button" style={boton} onClick={() => void confirmar()}>
-                Confirmo
-              </button>{" "}
-              <button type="button" style={boton} onClick={() => setConfirmando(false)}>
-                Cancelar
-              </button>
+              {/* AF-06 (DES-D4-50): "Cancelar" primero y con el foco al abrir. */}
+              <div className="fila-botones">
+                <button type="button" style={boton} ref={cancelar} onClick={() => setConfirmando(false)}>
+                  Cancelar
+                </button>
+                <button type="button" style={boton} onClick={() => void confirmar()}>
+                  Confirmo
+                </button>
+              </div>
             </div>
           )}
         </>

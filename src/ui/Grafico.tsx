@@ -1,4 +1,4 @@
-// REQ-F10-05 · REQ-F10-06 · TST-F10-009 · TST-F10-010 · TST-F10-011 · TASK-F10-02 · TASK-D4-61
+// REQ-F10-05 · REQ-F10-06 · TST-F10-009 · TST-F10-010 · TST-F10-011 · TASK-F10-02 · TASK-D4-61 · TASK-D4-73
 // REQ-F10-03 · REQ-F10-05 · TST-F10-005 · TST-F10-009 · TASK-F10-11 · DES-F10-02
 // Gráfico accesible en SVG propio, sin librerías (DES-F10-02, DES-D1-06): líneas o barras con `viewBox` y ancho 100 % del
 // contenedor (entra en 360 px sin scroll horizontal), "Ver como tabla" con las mismas filas, resumen en texto para el lector
@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { inicioDeDia } from "../domain/semana";
 import { semanaDe } from "../domain/tiempo";
-import { fechaCorta } from "./fechas";
+import { fechaCorta, fechaLegible } from "./fechas";
 
 export type PuntoGrafico = {
   /** Día lógico o texto del eje. */
@@ -91,7 +91,7 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
         <p role="note" className="grafico-pocos">
           {puntos.length === 0
             ? "Todavía no hay datos para dibujar."
-            : `Hay un solo dato: ${puntos[0] ? texto(puntos[0].valor) : ""} (${columnaValor}, ${puntos[0]?.fecha}). Necesitás al menos 2 para ver la tendencia.`}
+            : `Hay un solo dato: ${puntos[0] ? texto(puntos[0].valor) : ""} (${columnaValor}, ${puntos[0] ? fechaLegible(puntos[0].fecha) : ""}). Necesitás al menos 2 para ver la tendencia.`}
         </p>
       )}
       {!tabla && !(tipo === "linea" && puntos.length < 2) && (
@@ -201,6 +201,30 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
           )}
         </svg>
       )}
+      {!tabla && !(tipo === "linea" && puntos.length < 2) && (
+        <p className="grafico-leyenda">
+          {iMax >= 0 && (
+            <span>
+              <span
+                className={tipo === "linea" ? "grafico-leyenda-punto" : "grafico-leyenda-barra"}
+                aria-hidden="true"
+              />
+              {tipo === "linea" ? "Punto destacado: el más alto." : "Barra destacada: la más alta."}
+            </span>
+          )}
+          {puntos.some((p) => p.marca === "pausa") && (
+            <span>
+              <b aria-hidden="true">P</b> Semana en pausa.
+            </span>
+          )}
+          {puntos.some((p) => p.marca === "cumplida") && (
+            <span>
+              <span className="grafico-leyenda-llena" aria-hidden="true" />
+              Barra llena: semana cumplida.
+            </span>
+          )}
+        </p>
+      )}
       <p>
         <button type="button" className="alternar-vista" aria-pressed={tabla} onClick={() => setTabla((t) => !t)}>
           {tabla ? "Ver gráfico" : "Ver como tabla"}
@@ -208,27 +232,19 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
       </p>
       {tabla && (
         <div style={{ overflowX: "auto", maxWidth: "100%" }}>
-          <table style={{ borderCollapse: "collapse", width: "100%" }}>
+          <table className="evolucion-tabla">
             <caption>{titulo}</caption>
             <thead>
               <tr>
-                <th scope="col" style={{ textAlign: "left" }}>
-                  Fecha
-                </th>
-                <th scope="col" style={{ textAlign: "left" }}>
-                  {columnaValor}
-                </th>
-                <th scope="col" style={{ textAlign: "left" }}>
-                  Estado
-                </th>
+                <th scope="col">Fecha</th>
+                <th scope="col">{columnaValor}</th>
+                <th scope="col">Estado</th>
               </tr>
             </thead>
             <tbody>
               {puntos.map((p, i) => (
                 <tr key={p.clave}>
-                  <th scope="row" style={{ textAlign: "left", fontWeight: "normal" }}>
-                    {p.fecha}
-                  </th>
+                  <th scope="row">{fechaLegible(p.fecha)}</th>
                   <td>{texto(p.valor)}</td>
                   <td>
                     {p.marca === "cumplida" ? "cumplida" : p.marca === "pausa" ? "pausa" : ""}

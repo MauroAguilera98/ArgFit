@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64
+// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64 · TASK-D4-74
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -13,6 +13,7 @@ import {
   marcasPedibles,
   unRMEstimado,
 } from "../../data/tests";
+import css from "../../ui/tema.css?raw";
 import {
   AYUDA_LASTRE,
   AYUDA_POR_MANCUERNA,
@@ -23,9 +24,25 @@ import {
   resultadoMarca,
   unRMTexto,
 } from "./MarcasFuerza";
-import { AVISO_FLEXIONES, RECORDATORIO_LUMBAR, Resistencia } from "./Resistencia";
+import {
+  AVISO_FLEXIONES,
+  altoEtiqueta,
+  bloqueTapado,
+  pareFijo,
+  RECORDATORIO_LUMBAR,
+  Resistencia,
+  zonaVisible,
+} from "./Resistencia";
 
 afterEach(cleanup);
+
+/** El cuerpo de la primera regla de tema.css cuyo selector es exactamente `selector`. */
+const reglaCss = (selector: string): string => {
+  const escapado = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = css.match(new RegExp(`(?:^|\\n)${escapado}\\s*\\{([^}]*)\\}`));
+  if (!m?.[1]) throw new Error(`Sin la regla ${selector}`);
+  return m[1];
+};
 
 /** El texto de "Cuándo parar" del catálogo (no copiado). */
 const cuandoParar = (id: string): string => {
@@ -49,6 +66,12 @@ const pararALaVista = (id: string, dentro: HTMLElement = document.body): HTMLEle
 /** El aviso va antes en el documento que el control con que se carga o se sigue la prueba. */
 const antesQue = (aviso: HTMLElement, control: HTMLElement) =>
   expect(aviso.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+/** La persona scrollea: jsdom no mueve `scrollY` solo, así que se fija a mano y se avisa el scroll. */
+const scrollearA = (y: number, avisar = true) => {
+  Object.defineProperty(window, "scrollY", { value: y, configurable: true, writable: true });
+  if (avisar) act(() => void window.dispatchEvent(new Event("scroll")));
+};
 
 /** Reloj de prueba: avanza solo cuando se lo pido. */
 const relojFalso = () => {
@@ -224,11 +247,627 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
     const pare = screen.getByRole("button", { name: "Paré" });
-    expect(pare.style.height).toBe("50vh");
-    expect(pare.style.position).toBe("fixed");
-    expect(pare.style.bottom).toBe("0px");
+    // TASK-D4-74 · DES-D4-50: el botón grande de abajo, con su regla en tema.css; termina arriba de la barra de pestañas
+    // y del borde seguro, y su borde de arriba queda en la mitad de la pantalla.
+    expect(pare).toHaveClass("plancha-pare");
+    const regla = reglaCss(".plancha-pare");
+    expect(regla).toMatch(/position:\s*fixed/);
+    expect(regla).toMatch(/bottom:\s*calc\(var\(--alto-nav\)\s*\+\s*env\(safe-area-inset-bottom/);
+    expect(regla).toMatch(/height:\s*calc\(50vh\s*-\s*var\(--alto-nav\)\s*-\s*env\(safe-area-inset-bottom/);
     for (const b of screen.getAllByRole("button"))
       expect(Number.parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+  });
+
+  it("TST-F3-007 al tocar 'Empezar', el tiempo y 'Me duele la zona lumbar' se llevan arriba y el foco va al bloque, no a un botón", () => {
+    const { reloj } = relojFalso();
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={0}
+          alMedir={vi.fn()}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={reloj}
+        />,
+      );
+      expect(scroll).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      const tiempo = screen.getByRole("timer");
+      const meDuele = screen.getByRole("button", { name: "Me duele la zona lumbar" });
+      const bloque = tiempo.parentElement as HTMLElement;
+      // El bloque tiene solo el tiempo y "Me duele la zona lumbar", en ese orden y juntos.
+      expect(bloque.contains(meDuele)).toBe(true);
+      expect(Array.from(bloque.children)).toEqual([tiempo, meDuele]);
+      expect(bloque.contains(screen.getByRole("button", { name: "Paré" }))).toBe(false);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll.mock.contexts[0]).toBe(bloque);
+      expect(scroll.mock.calls[0]?.[0]).toMatchObject({ block: "start", behavior: "instant" });
+      // Foco en el bloque (programable, fuera del orden de Tab): un Enter no dispara "Paré" ni "Me duele".
+      expect(document.activeElement).toBe(bloque);
+      expect(bloque).toHaveAttribute("tabindex", "-1");
+      expect(document.activeElement?.tagName).not.toBe("BUTTON");
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it("TST-F3-007 si la ventana cambia de tamaño o se gira y el bloque quedó tapado, vuelve arriba sin mover el foco; si sigue a la vista o la persona subió a leer, no se mueve; al terminar deja de escuchar", () => {
+    const { reloj } = relojFalso();
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      const { container, unmount } = render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={0}
+          alMedir={vi.fn()}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={reloj}
+        />,
+      );
+      const main = container.querySelector("main") as HTMLElement;
+      // Antes de empezar, un cambio de tamaño no mueve nada.
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(scroll).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      const bloque = screen.getByRole("timer").parentElement as HTMLElement;
+      // La pantalla deja medido el alto del bloque para que tema.css limite "Paré".
+      expect(main.style.getPropertyValue("--alto-plancha-curso")).toMatch(/^\d+px$/);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      const enfocar = vi.spyOn(bloque, "focus");
+      // El bloque, dentro de la ventana de jsdom (768 px de alto) o fuera de ella.
+      const ubicar = (top: number) =>
+        vi
+          .spyOn(bloque, "getBoundingClientRect")
+          .mockReturnValue(DOMRect.fromRect({ x: 0, y: top, width: 300, height: 120 }));
+      ubicar(100);
+      // Sigue completo y a la vista: un cambio de tamaño no mueve el scroll.
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(scroll).toHaveBeenCalledTimes(1);
+      // Al girar, quedó fuera de la ventana: vuelve arriba, sin animación y sin mover el foco.
+      ubicar(700);
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(scroll).toHaveBeenCalledTimes(2);
+      expect(scroll.mock.contexts[1]).toBe(bloque);
+      expect(scroll.mock.calls[1]?.[0]).toMatchObject({ block: "start", behavior: "instant" });
+      expect(enfocar).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(bloque);
+      // La persona subió a leer (el bloque quedó abajo, fuera de la ventana): aparece la barra del navegador y no se la
+      // devuelve al bloque.
+      ubicar(900);
+      scrollearA(50);
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(scroll).toHaveBeenCalledTimes(2);
+      // Vuelve a bajar hasta el bloque: desde ahí, un cambio que lo tapa sí lo trae de vuelta.
+      ubicar(100);
+      scrollearA(800);
+      ubicar(700);
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(scroll).toHaveBeenCalledTimes(3);
+      // Al cortar, se dejan de escuchar los cambios de tamaño y se quita la medida.
+      fireEvent.click(screen.getByRole("button", { name: "Paré" }));
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(scroll).toHaveBeenCalledTimes(3);
+      expect(main.style.getPropertyValue("--alto-plancha-curso")).toBe("");
+      unmount();
+    } finally {
+      Element.prototype.scrollIntoView = original;
+      scrollearA(0, false);
+    }
+  });
+
+  it("TST-F3-007 'Paré' va fijo solo si el lugar que le deja el bloque llega a su mínimo táctil", () => {
+    expect(pareFijo(200, 44)).toBe(true);
+    expect(pareFijo(44, 44)).toBe(true);
+    // El borde rechazado: un píxel menos que el mínimo y va en la página.
+    expect(pareFijo(43, 44)).toBe(false);
+    expect(pareFijo(-20, 44)).toBe(false);
+    // Sin medidas (sin CSS) no cambia de modo.
+    expect(pareFijo(Number.NaN, Number.NaN)).toBe(true);
+  });
+
+  it("TST-F3-007 con letra grande, 'Paré' va fijo solo si además entra su palabra entera (PV-11)", () => {
+    // Raíz de 32 px en 360×320: el lugar (65 px) pasa los 44 px pero no lo que pide la palabra (98 px).
+    expect(pareFijo(65, 44, 98)).toBe(false);
+    // El borde: justo lo que pide la palabra va fijo; medio píxel menos, en la página.
+    expect(pareFijo(98, 44, 98)).toBe(true);
+    expect(pareFijo(97.5, 44, 98)).toBe(false);
+    // Una palabra más chica que el mínimo táctil no baja el mínimo.
+    expect(pareFijo(43, 44, 30)).toBe(false);
+    // Sin la medida de la palabra (sin CSS), manda el mínimo táctil.
+    expect(pareFijo(44, 44, Number.NaN)).toBe(true);
+  });
+
+  it("TST-F3-007 el alto que pide la palabra de 'Paré' es la línea, el relleno y el borde", () => {
+    const base = {
+      fontSize: "64px",
+      lineHeight: "70.4px",
+      paddingTop: "8px",
+      paddingBottom: "8px",
+      borderTopWidth: "1.5px",
+      borderBottomWidth: "1.5px",
+    };
+    expect(altoEtiqueta(base)).toBeCloseTo(89.4);
+    // Interlineado `normal`: se supone holgado (más que la letra sola), nunca menos.
+    expect(altoEtiqueta({ ...base, lineHeight: "normal" })).toBeGreaterThan(64 + 19);
+    // Sin CSS (valores vacíos) no suma nada que no se sepa.
+    expect(
+      altoEtiqueta({
+        fontSize: "",
+        lineHeight: "",
+        paddingTop: "",
+        paddingBottom: "",
+        borderTopWidth: "",
+        borderBottomWidth: "",
+      }),
+    ).toBe(0);
+  });
+
+  it("TST-F3-007 el bloque está tapado si sale de la zona visible o si 'Paré' fijo lo pisa", () => {
+    const vista = { arriba: 72, abajo: 568 };
+    expect(bloqueTapado({ top: 72, bottom: 191 }, vista, { top: 320, bottom: 575 })).toBe(false);
+    // Debajo del encabezado, arriba de la barra: medio píxel de redondeo y no más.
+    expect(bloqueTapado({ top: 71.6, bottom: 568.4 }, vista, null)).toBe(false);
+    expect(bloqueTapado({ top: 71, bottom: 191 }, vista, null)).toBe(true);
+    expect(bloqueTapado({ top: 500, bottom: 569 }, vista, null)).toBe(true);
+    // "Paré" fijo arriba del borde de abajo del bloque lo pisa; en la página (null) no cuenta.
+    expect(bloqueTapado({ top: 72, bottom: 191 }, vista, { top: 190, bottom: 234 })).toBe(true);
+    expect(bloqueTapado({ top: 72, bottom: 191 }, vista, null)).toBe(false);
+    // Contra "Paré" no hay tolerancia (revisión crítica): una fracción de píxel de "Me duele" debajo de "Paré" responde como
+    // "Paré". Se redondea a favor de "Me duele"; justo en el borde, o con aire, no está tapado.
+    expect(bloqueTapado({ top: 72, bottom: 234.28 }, vista, { top: 234, bottom: 400 })).toBe(true);
+    expect(bloqueTapado({ top: 72, bottom: 234.06 }, vista, { top: 234, bottom: 400 })).toBe(true);
+    expect(bloqueTapado({ top: 72, bottom: 234 }, vista, { top: 233.9, bottom: 400 })).toBe(true);
+    expect(bloqueTapado({ top: 72, bottom: 234 }, vista, { top: 234, bottom: 400 })).toBe(false);
+    expect(bloqueTapado({ top: 72, bottom: 233.6 }, vista, { top: 234, bottom: 400 })).toBe(false);
+    expect(bloqueTapado({ top: 72, bottom: 218.28 }, vista, { top: 234, bottom: 400 })).toBe(false);
+  });
+
+  it("TST-F3-007 si no hay lugar para 'Paré' fijo de 44 px, va en la página justo después de 'Me duele' y vuelve a fijo si hay lugar", () => {
+    const { reloj } = relojFalso();
+    const leer = window.getComputedStyle;
+    // El lugar que resuelve tema.css para "Paré" fijo (su `max-height`), que la pantalla compara con su `min-height`.
+    let libre = "30px";
+    const espia = vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
+      const estilo = leer(el, pseudo);
+      if (!(el instanceof HTMLElement) || !el.classList.contains("plancha-pare")) return estilo;
+      return new Proxy(estilo, {
+        get: (t, k) => {
+          if (k === "maxHeight") return libre;
+          if (k === "minHeight") return "44px";
+          // Lo que pide la palabra: 50 + 8 + 8 = 66 px, más que el mínimo táctil.
+          if (k === "lineHeight") return "50px";
+          if (k === "paddingTop" || k === "paddingBottom") return "8px";
+          const v: unknown = Reflect.get(t, k);
+          return typeof v === "function" ? v.bind(t) : v;
+        },
+      });
+    });
+    try {
+      const { container } = render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={0}
+          alMedir={vi.fn()}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={reloj}
+        />,
+      );
+      const main = container.querySelector("main") as HTMLElement;
+      expect(main.dataset.pare).toBeUndefined();
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      expect(main.dataset.pare).toBe("flujo");
+      // Orden de foco: el tiempo, "Me duele" y "Paré", que sigue al bloque.
+      const bloque = screen.getByRole("timer").parentElement as HTMLElement;
+      expect(bloque.nextElementSibling).toBe(screen.getByRole("button", { name: "Paré" }));
+      antesQue(
+        screen.getByRole("button", { name: "Me duele la zona lumbar" }),
+        screen.getByRole("button", { name: "Paré" }),
+      );
+      // Al agrandar la ventana vuelve a haber lugar: "Paré" vuelve a ir fijo.
+      libre = "120px";
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(main.dataset.pare).toBeUndefined();
+      libre = "43px";
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(main.dataset.pare).toBe("flujo");
+      // Pasa los 44 px pero no entra la palabra entera (66 px): sigue en la página; con 66 px vuelve a fijo.
+      libre = "65px";
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(main.dataset.pare).toBe("flujo");
+      libre = "66px";
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(main.dataset.pare).toBeUndefined();
+      // Al cortar, el modo se quita.
+      fireEvent.click(screen.getByRole("button", { name: "Paré" }));
+      expect(main.dataset.pare).toBeUndefined();
+    } finally {
+      espia.mockRestore();
+    }
+  });
+
+  it("TST-F3-007 mientras corre la plancha la barra de pestañas se oculta y vuelve al cortar con 'Paré', con 'Me duele', al desmontar o si guardar falla", async () => {
+    const raiz = document.documentElement;
+    const montar = (alMedir: () => void | Promise<void> = vi.fn()) =>
+      render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={0}
+          alMedir={alMedir}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={relojFalso().reloj}
+        />,
+      );
+    // Con un encabezado en la página, su alto medido queda para tema.css mientras corre la plancha.
+    const encabezado = document.createElement("header");
+    encabezado.className = "encabezado";
+    vi.spyOn(encabezado, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 360, height: 97.2 }),
+    );
+    document.body.prepend(encabezado);
+    try {
+      // "Paré".
+      let vista = montar();
+      expect(raiz.dataset.plancha).toBeUndefined();
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      expect(raiz.dataset.plancha).toBe("curso");
+      expect(raiz.style.getPropertyValue("--alto-encabezado-medido")).toBe("98px");
+      fireEvent.click(screen.getByRole("button", { name: "Paré" }));
+      expect(raiz.dataset.plancha).toBeUndefined();
+      expect(raiz.style.getPropertyValue("--alto-encabezado-medido")).toBe("");
+      vista.unmount();
+      // "Me duele la zona lumbar".
+      vista = montar();
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      expect(raiz.dataset.plancha).toBe("curso");
+      fireEvent.click(screen.getByRole("button", { name: "Me duele la zona lumbar" }));
+      expect(raiz.dataset.plancha).toBeUndefined();
+      vista.unmount();
+      // Desmontar con la plancha en curso (cambiar de pantalla o un error que desmonta la pantalla).
+      vista = montar();
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      expect(raiz.dataset.plancha).toBe("curso");
+      vista.unmount();
+      expect(raiz.dataset.plancha).toBeUndefined();
+      // Guardar falla: la plancha ya no corre, la barra vuelve y el aviso queda a la vista.
+      vista = montar(() => Promise.reject(new Error("sin lugar")));
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      fireEvent.click(screen.getByRole("button", { name: "Paré" }));
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(raiz.dataset.plancha).toBeUndefined();
+      vista.unmount();
+    } finally {
+      encabezado.remove();
+    }
+  });
+
+  it("TST-F3-007 tema.css oculta la barra de abajo durante la plancha y nada reserva su alto; en escritorio la de la izquierda queda", () => {
+    const bloque = css.match(/@media not all and \(min-width: 960px\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(bloque).toMatch(/html\[data-plancha="curso"\] \.nav-inferior\s*\{\s*display:\s*none;/);
+    expect(bloque).toMatch(/html\[data-plancha="curso"\]\s*\{[^}]*--alto-nav:\s*0px;[^}]*--borde-nav:\s*0px;/);
+    // Abajo no hay barra durante la plancha en ningún ancho (en escritorio va a la izquierda): el margen de abajo solo deja
+    // el borde seguro y aire, también con 960 px o más (revisión crítica: con 72 px, en una ventana baja de escritorio el
+    // bloque llevado arriba se daba por tapado y dejaba de volver).
+    expect(reglaCss('html[data-plancha="curso"]')).toMatch(
+      /scroll-padding-bottom:\s*calc\(8px \+ env\(safe-area-inset-bottom, 0px\)\)/,
+    );
+    expect(css).not.toMatch(/data-plancha="curso"\][^{]*\{[^}]*scroll-padding-bottom:\s*calc\(72px/);
+    // Lo que tapa arriba sale del encabezado medido, sin bajar del margen de siempre.
+    expect(reglaCss('html[data-plancha="curso"]')).toMatch(
+      /--margen-scroll-arriba:\s*max\(\s*calc\(72px \+ env\(safe-area-inset-top, 0px\)\),\s*calc\(var\(--alto-encabezado-medido, 0px\) \+ 8px\)\s*\)/,
+    );
+    // Fuera de ese bloque, ninguna regla oculta la navegación (en escritorio sigue a la izquierda).
+    expect(css.replace(bloque, "")).not.toMatch(/data-plancha[^{]*\.nav-inferior/);
+  });
+
+  it("TST-F3-007 la zona visible se mide: debajo del encabezado real y arriba de la barra solo si está abajo y a la vista", () => {
+    const margen = { arriba: 72, abajo: 8 };
+    // Encabezado de 97 px (letra grande): manda sobre el margen.
+    expect(zonaVisible(640, margen, { top: 0, bottom: 97 }, null)).toEqual({ arriba: 97, abajo: 632 });
+    // Encabezado más chico que el margen: queda el margen.
+    expect(zonaVisible(640, margen, { top: 0, bottom: 64 }, null).arriba).toBe(72);
+    // Barra de abajo a la vista (alta con letra grande): el piso es su borde de arriba.
+    expect(zonaVisible(640, margen, null, { top: 543, bottom: 640 }).abajo).toBe(543);
+    // Barra oculta (caja vacía) o a la izquierda (escritorio, arranca arriba): no cuenta.
+    expect(zonaVisible(640, margen, null, { top: 0, bottom: 0 }).abajo).toBe(632);
+    expect(zonaVisible(768, margen, null, { top: 0, bottom: 768 }).abajo).toBe(760);
+  });
+
+  it("TST-F3-007 si la página cambia de alto (termina de cargar el dibujo) y el bloque quedó tapado, vuelve arriba; si la persona subió a leer, no; al cortar se deja de observar", () => {
+    const { reloj } = relojFalso();
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    const avisos: Array<() => void> = [];
+    const observados: Element[] = [];
+    const desconectar = vi.fn();
+    class ObservadorFalso {
+      constructor(cb: () => void) {
+        avisos.push(cb);
+      }
+      observe(el: Element) {
+        observados.push(el);
+      }
+      unobserve() {}
+      disconnect = desconectar;
+    }
+    vi.stubGlobal("ResizeObserver", ObservadorFalso);
+    const cuadro = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      cb(0);
+      return 1;
+    });
+    try {
+      render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={0}
+          alMedir={vi.fn()}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={reloj}
+        />,
+      );
+      expect(avisos).toHaveLength(0);
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      const bloque = screen.getByRole("timer").parentElement as HTMLElement;
+      expect(avisos).toHaveLength(1);
+      expect(observados).toEqual([document.body, bloque]);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      const ubicar = (top: number) =>
+        vi
+          .spyOn(bloque, "getBoundingClientRect")
+          .mockReturnValue(DOMRect.fromRect({ x: 0, y: top, width: 300, height: 120 }));
+      const avisar = () => act(() => avisos[0]?.());
+      // El scroll que deja la pantalla al llevar el bloque arriba llega un cuadro después, con el dibujo ya cargado y el
+      // bloque corrido: no cuenta como que la persona subió a leer.
+      ubicar(412);
+      act(() => void window.dispatchEvent(new Event("scroll")));
+      ubicar(700);
+      avisar();
+      expect(scroll).toHaveBeenCalledTimes(2);
+      expect(scroll.mock.contexts[1]).toBe(bloque);
+      expect(scroll.mock.calls[1]?.[0]).toMatchObject({ block: "start", behavior: "instant" });
+      expect(document.activeElement).toBe(bloque);
+      // Sigue a la vista: un cambio de alto no lo mueve.
+      ubicar(100);
+      avisar();
+      expect(scroll).toHaveBeenCalledTimes(2);
+      // La persona subió a leer: un cambio de alto no la devuelve al bloque.
+      ubicar(900);
+      scrollearA(30);
+      avisar();
+      expect(scroll).toHaveBeenCalledTimes(2);
+      // Al cortar, se deja de observar.
+      fireEvent.click(screen.getByRole("button", { name: "Paré" }));
+      expect(desconectar).toHaveBeenCalledTimes(1);
+    } finally {
+      cuadro.mockRestore();
+      vi.unstubAllGlobals();
+      Element.prototype.scrollIntoView = original;
+      scrollearA(0, false);
+    }
+  });
+
+  it("TST-F3-007 un cambio de tamaño no apaga ni prende la vuelta arriba: sin la persona lo reintenta sin bucle, y si subió a leer no la devuelve aunque siga subiendo después del cambio", () => {
+    const { reloj } = relojFalso();
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={0}
+          alMedir={vi.fn()}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={reloj}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      const bloque = screen.getByRole("timer").parentElement as HTMLElement;
+      const pare = screen.getByRole("button", { name: "Paré" });
+      expect(scroll).toHaveBeenCalledTimes(1);
+      // "Paré" fijo de la mitad de la ventana de jsdom (768 px) para abajo.
+      pare.style.position = "fixed";
+      vi.spyOn(pare, "getBoundingClientRect").mockReturnValue(
+        DOMRect.fromRect({ x: 0, y: 384, width: 300, height: 384 }),
+      );
+      const ubicar = (top: number) =>
+        vi
+          .spyOn(bloque, "getBoundingClientRect")
+          .mockReturnValue(DOMRect.fromRect({ x: 0, y: top, width: 300, height: 120 }));
+      const cambiarTamano = () => act(() => void window.dispatchEvent(new Event("resize")));
+      // Un cambio de tamaño deja el bloque debajo de "Paré" y llevarlo arriba no alcanza (el scroll ya no da más): sigue
+      // tapado. No es la persona que se fue: el próximo cambio lo vuelve a intentar. Y sin bucle: un intento por cambio, y el
+      // aviso de scroll que deja la pantalla (misma posición) no dispara otro.
+      ubicar(300);
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(2);
+      scrollearA(0);
+      expect(scroll).toHaveBeenCalledTimes(2);
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(3);
+      // Una fracción de píxel debajo de "Paré" (termina en 384,28) también es tapado: vuelve arriba.
+      ubicar(264.28);
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(4);
+      expect(scroll.mock.contexts[3]).toBe(bloque);
+      expect(scroll.mock.calls[3]?.[0]).toMatchObject({ block: "start", behavior: "instant" });
+      // Ya arriba. La persona sube 60 px y el bloque queda debajo de "Paré": subió a leer. La ventana cambia de alto (la
+      // barra del navegador que aparece al subir) y, un cuadro después, la inercia la sube 30 px más: nada la devuelve.
+      ubicar(100);
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(4);
+      ubicar(330);
+      scrollearA(-60);
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(4);
+      ubicar(360);
+      scrollearA(-90);
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(4);
+      // Una ventana más alta deja el bloque a la vista un momento y vuelve al alto de antes: el cambio de tamaño no es la
+      // persona que volvió, así que tampoco la mueve.
+      ubicar(200);
+      cambiarTamano();
+      ubicar(360);
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(4);
+      // Fuera de la ventana (subió al principio), lo mismo.
+      ubicar(900);
+      scrollearA(-500);
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(4);
+      // Vuelve ella al bloque con su scroll: la vuelta arriba se prende de nuevo y un cambio que lo tapa lo lleva arriba.
+      ubicar(100);
+      scrollearA(0);
+      ubicar(300);
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(5);
+      expect(scroll.mock.contexts[4]).toBe(bloque);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+      scrollearA(0, false);
+    }
+  });
+
+  it("TST-F3-007 al desmontar con la plancha en curso, deja de escuchar los cambios de tamaño", () => {
+    const { reloj } = relojFalso();
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    const quitar = vi.spyOn(window, "removeEventListener");
+    try {
+      const { unmount } = render(
+        <Resistencia
+          zonasSensibles={[]}
+          flexionesGuardadas={0}
+          alMedir={vi.fn()}
+          alTerminar={vi.fn()}
+          alPosponer={vi.fn()}
+          reloj={reloj}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      unmount();
+      expect(quitar.mock.calls.some(([tipo]) => tipo === "resize")).toBe(true);
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(scroll).toHaveBeenCalledTimes(1);
+    } finally {
+      quitar.mockRestore();
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it("TST-F3-007 en una pantalla baja, 'Paré' no sube más que hasta dejar a la vista el tiempo y 'Me duele', sin bajar de 44 px", () => {
+    // tema.css: el tope sale de la ventana menos la barra, el encabezado, el bloque medido y el relleno de la pantalla.
+    const libre =
+      /--plancha-libre:\s*calc\(\s*100dvh\s*-\s*var\(--alto-nav\)\s*-\s*env\(safe-area-inset-bottom, 0px\)\s*-\s*var\(--margen-scroll-arriba\)\s*-\s*var\(--alto-plancha-curso, 0px\)\s*-\s*16px\s*\)/;
+    expect(css).toMatch(libre);
+    expect(reglaCss(".plancha-pare")).toMatch(/max-height:\s*calc\(var\(--plancha-libre\)\s*-\s*var\(--borde-nav\)\)/);
+    expect(reglaCss(".plancha-pare")).toMatch(/min-height:\s*44px/);
+    expect(reglaCss(".plancha-espacio")).toMatch(/max-height:\s*var\(--plancha-libre\)/);
+    expect(reglaCss("html")).toMatch(/scroll-padding-top:\s*var\(--margen-scroll-arriba\)/);
+  });
+
+  it("TST-F3-007 con la plancha en curso, el contenido deja el margen justo para que 'Paré' no tape el tiempo ni 'Me duele la zona lumbar'", () => {
+    const { reloj } = relojFalso();
+    const { container } = render(
+      <Resistencia
+        zonasSensibles={[]}
+        flexionesGuardadas={0}
+        alMedir={vi.fn()}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    expect(container.querySelector(".plancha-espacio")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+    const main = container.querySelector("main");
+    expect(main?.style.paddingBottom).toBe("16px");
+    // El hueco va al final del contenido, después del tiempo y de "Me duele la zona lumbar".
+    const espacio = container.querySelector(".plancha-espacio");
+    expect(espacio).not.toBeNull();
+    expect(espacio).toHaveAttribute("aria-hidden", "true");
+    expect(main?.lastElementChild).toBe(espacio);
+    antesQue(screen.getByRole("timer"), espacio as HTMLElement);
+    antesQue(screen.getByRole("button", { name: "Me duele la zona lumbar" }), espacio as HTMLElement);
+    // Hueco + relleno de la pantalla + relleno del cuerpo (barra y borde seguro) = la mitad de la pantalla + 16 px.
+    expect(reglaCss(".plancha-espacio")).toMatch(
+      /height:\s*calc\(50vh\s*-\s*var\(--alto-nav\)\s*-\s*env\(safe-area-inset-bottom, 0px\)\)/,
+    );
+    expect(css).toMatch(/body\s*\{[^}]*padding-bottom:\s*calc\(var\(--alto-nav\)\s*\+\s*env\(safe-area-inset-bottom/);
+  });
+
+  it("TST-F3-007 el cronómetro de la plancha usa numerales tabulares desde su clase, sin tamaño en línea", () => {
+    const { reloj } = relojFalso();
+    render(
+      <Resistencia
+        zonasSensibles={[]}
+        flexionesGuardadas={0}
+        alMedir={vi.fn()}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    const tiempo = screen.getByRole("timer");
+    expect(tiempo).toHaveClass("plancha-tiempo");
+    expect(tiempo.getAttribute("style")).toBeNull();
+    expect(reglaCss(".plancha-tiempo")).toMatch(/font-variant-numeric:\s*tabular-nums/);
+    expect(reglaCss(".descanso-tiempo output")).toMatch(/font-variant-numeric:\s*tabular-nums/);
+  });
+
+  it("TST-F3-009 antes de empezar, 'Empezar', el campo de segundos y 'Confirmar plancha' van en filas de botones, y el error queda atado al campo", async () => {
+    const { reloj } = relojFalso();
+    render(
+      <Resistencia
+        zonasSensibles={[]}
+        flexionesGuardadas={0}
+        alMedir={vi.fn()}
+        alTerminar={vi.fn()}
+        alPosponer={vi.fn()}
+        reloj={reloj}
+      />,
+    );
+    const empezar = screen.getByRole("button", { name: "Empezar" });
+    const confirmar = screen.getByRole("button", { name: "Confirmar plancha" });
+    expect(empezar.closest(".fila-botones")).not.toBeNull();
+    expect(confirmar.closest(".fila-botones")).not.toBeNull();
+    const campo = screen.getByLabelText("Segundos de plancha");
+    expect(campo).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(campo, { target: { value: "700" } });
+    fireEvent.click(confirmar);
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent(MENSAJE_RANGO_PLANCHA);
+    expect(campo).toHaveAttribute("aria-invalid", "true");
+    expect(campo.getAttribute("aria-describedby")).toBe(alerta.id);
+    fireEvent.change(campo, { target: { value: "60" } });
+    fireEvent.click(confirmar);
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(campo).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("TST-F3-009 en las flexiones, el error de rango queda atado al campo de la cantidad", async () => {
+    render(<Resistencia zonasSensibles={[]} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    const campo = screen.getByLabelText("Cantidad de flexiones");
+    expect(campo).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(campo, { target: { value: "150" } });
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent(MENSAJE_RANGO_FLEXIONES);
+    expect(campo).toHaveAttribute("aria-invalid", "true");
+    expect(campo.getAttribute("aria-describedby")).toBe(alerta.id);
   });
 
   it("TST-F3-009 la plancha para sola al llegar a 600 s y guarda 600", async () => {
@@ -492,6 +1131,51 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     expect(alGuardar).not.toHaveBeenCalled();
     expect(unRMEstimado(8000, 12)).toBeNull();
     expect(unRMEstimado(8000, 0)).toBeNull();
+  });
+
+  it("TST-F3-011 TST-F3-032 cada error queda atado a su campo (repeticiones, peso corporal o lastre) y se va al corregirlo", async () => {
+    render(
+      <MarcasFuerza
+        pedibles={[
+          { clave: "sentadilla", ejercicioId: "EJ-001" },
+          { clave: "dominada", ejercicioId: "EJ-044" },
+        ]}
+        unidades="kg"
+        alGuardar={vi.fn()}
+        alPosponer={vi.fn()}
+      />,
+    );
+    const guardar = () => fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    const peso = screen.getByLabelText("Peso corporal");
+    const reps = screen.getByLabelText(/^Repeticiones de Sentadilla/);
+    const lastre = screen.getByLabelText("Lastre de Dominadas");
+    const atado = (campo: HTMLElement, alerta: HTMLElement) => {
+      expect(campo).toHaveAttribute("aria-invalid", "true");
+      expect((campo.getAttribute("aria-describedby") ?? "").split(" ")).toContain(alerta.id);
+      for (const otro of [peso, reps, lastre].filter((c) => c !== campo))
+        expect(otro).not.toHaveAttribute("aria-invalid");
+    };
+    for (const c of [peso, reps, lastre]) expect(c).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(peso, { target: { value: "75" } });
+    fireEvent.change(screen.getByLabelText(/^Carga de Sentadilla/), { target: { value: "80" } });
+    fireEvent.change(reps, { target: { value: "12" } });
+    guardar();
+    const alertaReps = await screen.findByRole("alert");
+    expect(alertaReps).toHaveTextContent(MENSAJE_REPS_MARCA);
+    atado(reps, alertaReps);
+    fireEvent.change(reps, { target: { value: "8" } });
+    fireEvent.change(lastre, { target: { value: "cinco" } });
+    fireEvent.change(screen.getByLabelText("Repeticiones de Dominadas"), { target: { value: "10" } });
+    guardar();
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_LASTRE));
+    atado(lastre, screen.getByRole("alert"));
+    // La ayuda del lastre sigue asociada al campo junto con el error.
+    expect(lastre).toHaveAccessibleDescription(new RegExp(AYUDA_LASTRE.replace(/\./g, "\\.")));
+    fireEvent.change(lastre, { target: { value: "5" } });
+    fireEvent.change(peso, { target: { value: "10" } });
+    guardar();
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("El peso corporal va de"));
+    atado(peso, screen.getByRole("alert"));
   });
 
   it("TST-F3-012 con zona lumbar no se pide sentadilla trasera ni peso muerto convencional y se ofrecen prensa e hip thrust", () => {

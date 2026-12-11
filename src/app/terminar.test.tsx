@@ -1,4 +1,4 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-68 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-68 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47 · TASK-D4-74
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -215,6 +215,23 @@ describe("terminar la sesión (REQ-F5-09)", () => {
     expect(evolucion).not.toHaveClass("primario");
     expect(volver).toHaveClass("primario");
     expect(evolucion.compareDocumentPosition(volver) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("TST-F5-048 'Ver mi evolución' y 'Volver al plan' no se parten en dos renglones a 360 px: cuando no entran lado a lado, se apilan", () => {
+    const r = resumirSesion(plan(5), todas(5, 3));
+    render(<Resumen datos={{ ...r, cuenta: "series", nombres: {}, proximas: [] }} />);
+    const fila = screen.getByRole("link", { name: "Ver mi evolución" }).parentElement;
+    expect(fila).toHaveClass("resumen-cierre-salidas", "ventana-acciones-derecha");
+    // La regla de la fila del cierre gana a la grilla de dos columnas de la ventana (misma especificidad, va después).
+    const iFila = css.search(/\.ventana \.resumen-cierre-salidas\.ventana-acciones-derecha\s*\{[^}]*flex-wrap:\s*wrap/);
+    const iGrilla = css.search(/\.ventana \.ventana-acciones-derecha:has\(> :nth-child\(2\)\)\s*\{/);
+    expect(iFila).toBeGreaterThan(iGrilla);
+    expect(iGrilla).toBeGreaterThan(-1);
+    const base = css.match(
+      /\.ventana \.resumen-cierre-salidas\.ventana-acciones-derecha > a\s*\{[^}]*flex:\s*1 1 ([\d.]+)rem/,
+    );
+    // Cada botón pide al menos 13 rem: a 360 px los dos no entran en una fila y van uno debajo del otro, a todo el ancho.
+    expect(Number(base?.[1])).toBeGreaterThanOrEqual(13);
   });
 
   it("TST-F5-020 una sesión empezada el martes a las 23:50 y terminada el miércoles a las 00:40 figura el martes", async () => {

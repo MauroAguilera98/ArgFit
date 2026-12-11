@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TST-F1-085 · TASK-D4-04 · TASK-D4-54 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-11 · TASK-F9-06 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · DES-D2-09 · TASK-D4-53 · DES-D4-36 · DES-D4-37 · TASK-D4-60
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TST-F1-085 · TASK-D4-04 · TASK-D4-54 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-11 · TASK-F9-06 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · DES-D2-09 · TASK-D4-53 · DES-D4-36 · DES-D4-37 · TASK-D4-60 · TASK-D4-74
 // "Mis datos" (DES-D2-04, DES-D2-06, DES-D4-17): estado del almacenamiento, exportar con su aviso de datos de salud, importar
 // con su confirmación y borrar todo, cada sección en una tarjeta. Presenta y pide: las reglas están en `data/`.
 // Antes de confirmar la importación muestra qué trae el archivo válido: nombre y cantidades, sin valores (DES-D4-20).
@@ -123,11 +123,17 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
   const botonExportar = useRef<HTMLButtonElement>(null);
   const tarjetaExportado = useRef<HTMLElement>(null);
   const vistaPrevia = useRef<HTMLElement>(null);
+  const cancelarExportar = useRef<HTMLButtonElement>(null);
 
   // Al aparecer la confirmación, el foco va a ella: el aviso que la precedía ya no existe y el foco no debe quedar en el body.
   useEffect(() => {
     if (exportado !== null) tarjetaExportado.current?.focus();
   }, [exportado]);
+
+  // Al abrir el aviso de exportar, el foco va a "Cancelar" (AF-06, DES-D4-50).
+  useEffect(() => {
+    if (pendiente?.tipo === "aviso-exportar") cancelarExportar.current?.focus();
+  }, [pendiente]);
 
   // Lo mismo con la vista previa de un archivo válido: el lector de pantalla la anuncia antes de la confirmación.
   useEffect(() => {
@@ -318,11 +324,10 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
                 El archivo incluye tu perfil, tus respuestas de aptitud, tus series y el dolor que registraste. Guardalo
                 en un lugar seguro.
               </p>
+              {/* AF-06 (DES-D4-50): "Cancelar" primero y con el foco al abrir. */}
               <p className="mis-datos-acciones">
-                <button type="button" onClick={() => void exportar()}>
-                  Exportar
-                </button>
                 <button
+                  ref={cancelarExportar}
                   type="button"
                   onClick={() => {
                     setPendiente(null);
@@ -330,6 +335,9 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
                   }}
                 >
                   Cancelar
+                </button>
+                <button type="button" onClick={() => void exportar()}>
+                  Exportar
                 </button>
               </p>
             </section>
@@ -481,10 +489,8 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
                   {pendiente.preparada.hayEnCurso ? "El archivo trae una sesión en curso." : ""}
                 </p>
               )}
+              {/* "Cancelar" primero (DES-D4-50); el foco sigue en la vista previa (DES-D4-20). */}
               <p className="mis-datos-acciones">
-                <button type="button" onClick={() => void importar(pendiente.preparada)}>
-                  Reemplazar mis datos
-                </button>
                 <button
                   type="button"
                   disabled={importando}
@@ -495,6 +501,9 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
                   }}
                 >
                   Cancelar
+                </button>
+                <button type="button" onClick={() => void importar(pendiente.preparada)}>
+                  Reemplazar mis datos
                 </button>
               </p>
             </section>

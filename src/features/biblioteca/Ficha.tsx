@@ -1,4 +1,4 @@
-// REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · TASK-D4-51
+// REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · TASK-D4-51 · TASK-D4-73
 // REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TST-F2-040 · TST-F2-041 · TASK-D4-52 · TASK-D1-06
 // Ficha de un ejercicio: cómo se hace, errores, cuándo parar y las zonas que carga (DES-F2-01, DES-F2-02).
 import { lazy, type ReactNode, Suspense, useId, useRef, useState } from "react";
@@ -64,7 +64,7 @@ export function Ficha({
         <p role="status">Este ejercicio está retirado: queda en tu historial, pero no se puede sumar a una rutina.</p>
       )}
       {choca.length > 0 && (
-        <section role="note" style={{ border: "2px solid var(--cuidado)", borderRadius: 8, padding: 12 }}>
+        <section role="note" className="tarjeta-aviso">
           <strong>Carga alta para {choca.join(", ")}</strong>
           <div>
             <button type="button" style={boton} aria-expanded={viendo} onClick={() => setViendo((v) => !v)}>
@@ -161,6 +161,9 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
   const [abiertoPaso, setAbiertoPaso] = useState(false);
   const [abiertoMinima, setAbiertoMinima] = useState(false);
   if (fichaPaso === null) return null;
+  // PV-18: el error de guardar queda atado al campo que falló (el salto primero, como en `guardar`).
+  const pasoMal = error !== null && !validarPaso(parsearKg(paso)).ok;
+  const minimaMal = error !== null && !pasoMal;
 
   const mover = (delta: number) => {
     const kg = parsearKg(paso);
@@ -240,7 +243,8 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
             id={idPaso}
             style={{ ...campo, width: 96 }}
             inputMode="decimal"
-            aria-describedby={`${idPaso}-ayuda`}
+            aria-invalid={pasoMal}
+            aria-describedby={pasoMal ? `${idPaso}-ayuda ${idPaso}-error` : `${idPaso}-ayuda`}
             value={paso}
             onChange={(e) => {
               setPaso(e.target.value);
@@ -278,7 +282,8 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
             id={idMinima}
             style={{ ...campo, width: 96 }}
             inputMode="decimal"
-            aria-describedby={`${idMinima}-ayuda`}
+            aria-invalid={minimaMal}
+            aria-describedby={minimaMal ? `${idMinima}-ayuda ${idPaso}-error` : `${idMinima}-ayuda`}
             value={minima}
             onChange={(e) => {
               setMinima(e.target.value);
@@ -290,7 +295,11 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar }: PropsPaso) {
           </button>
         </div>
       </PlegableEquipo>
-      {error !== null && <p role="alert">{error}</p>}
+      {error !== null && (
+        <p id={`${idPaso}-error`} role="alert">
+          {error}
+        </p>
+      )}
       {estado === "fallo" && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
       {estado === "guardado" && <p role="status">Guardado</p>}
       {/* Mientras guarda se anuncia ocupado sin `disabled`, para no perder el foco (REQ-F5-16). */}
