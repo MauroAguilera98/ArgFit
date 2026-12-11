@@ -25,6 +25,7 @@ import {
   AvisoPararMarcas,
   AYUDA_BARRA_TOTAL,
   AYUDA_LASTRE,
+  AYUDA_PESO,
   AYUDA_POR_MANCUERNA,
   agruparCuandoParar,
   MarcasFuerza,
@@ -905,5 +906,17 @@ describe("marcas de fuerza: la carga de barra es el total (REQ-F3-04, D138)", ()
       expect(el?.querySelector("svg"), texto).toHaveAttribute("data-icono", icono);
       expect(el?.querySelector("svg"), texto).toHaveAttribute("aria-hidden", "true");
     }
+  });
+
+  it("TST-F3-051 el peso corporal va en su tarjeta con balanza, su ayuda a la vista y la unidad al lado", () => {
+    pantallaMarcas();
+    const campo = screen.getByLabelText("Peso corporal");
+    const tarjeta = campo.closest(".peso-corporal");
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.querySelector("svg")).toHaveAttribute("data-icono", "balanza");
+    expect(tarjeta?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(campo).toHaveClass("peso-corporal-campo");
+    expect(tarjeta).toHaveTextContent(AYUDA_PESO);
+    expect(campo.parentElement?.querySelector(".peso-corporal-unidad")).toHaveTextContent("kg");
   });
 });
