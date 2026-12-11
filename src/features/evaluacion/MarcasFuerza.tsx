@@ -195,9 +195,9 @@ export function validarMarcas({
   return { marcas, pesoKg, errores, orden, general };
 }
 
-/** [SUPUESTO] DES-D4-53: para qué se pide el peso (PAR-25: la fuerza se mide contra el peso; D133: dominadas). */
+/** [SUPUESTO] DES-D4-53: para qué se pide el peso (PAR-25: la fuerza se mide contra el peso; D133: dominadas). Va como
+ * texto visible bajo el título, no como descripción del campo: esa queda solo para el error (TST-F3-049). */
 export const AYUDA_PESO = "Tu fuerza se mide en relación con tu peso, y en las dominadas la app lo suma a la carga.";
-const ID_AYUDA_PESO = "ayuda-peso-corporal";
 
 /** Balanza con el trazo de los íconos de Lucide (24 × 24, trazo 2, `currentColor`); decorativa. */
 function IconoBalanza() {
@@ -338,14 +338,12 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alTerminar, alPosp
             <label className="peso-corporal-titulo" htmlFor={idCampo("peso")}>
               Peso corporal
             </label>
-            <p id={ID_AYUDA_PESO} className="peso-corporal-ayuda">
-              {AYUDA_PESO}
-            </p>
+            <p className="peso-corporal-ayuda">{AYUDA_PESO}</p>
           </div>
         </div>
         <div className="peso-corporal-fila">
           <input
-            {...atadoAlError("peso", ID_AYUDA_PESO)}
+            {...atadoAlError("peso")}
             className="peso-corporal-campo"
             inputMode="decimal"
             value={peso}
