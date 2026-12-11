@@ -22,6 +22,7 @@ import {
   textoSeries,
 } from "../../domain/evolucion";
 import type { EjercicioPropio, Pausa, Plan, Serie, Sesion, Unidad, VersionRutina } from "../../domain/tipos";
+import { BarraVacia } from "../../ui/BarraVacia";
 import { lista } from "../estilos";
 import { ConstanciaAncha } from "./Constancia";
 import { MapaCuerpo } from "./MapaCuerpo";
@@ -112,8 +113,9 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
           {constanciaEl}
           <div>
             <p>
-              <strong>Todavía no entrenaste.</strong> Cuando termines tu primera sesión, acá ves cómo venís.
+              <strong>Todavía no entrenaste.</strong>
             </p>
+            <BarraVacia />
             {semana}
           </div>
         </>
