@@ -1184,3 +1184,54 @@ describe("misiones escondidas y XP por bloque, por el camino real (REQ-F8-11, DE
     }
   });
 });
+
+describe("disco nuevo y XP que se carga en el resumen de cierre (DES-D4-21, ideas originales)", () => {
+  const base = (): DatosResumen => ({
+    ...resumirSesion(plan(5), todas(5, 3)),
+    cuenta: "series",
+    nombres: {},
+    proximas: [],
+  });
+
+  it("TST-F4-046 una sesión que carga el disco 3 de 4 lo muestra entrando en la barra, y el Plan ya lo da por visto", () => {
+    localStorage.clear();
+    const { container } = render(
+      <Resumen datos={{ ...base(), semana: { semana: "2026-12-07", hechas: 3, planificadas: 4 } }} />,
+    );
+    const semana = screen.getByRole("region", { name: "Tu semana" });
+    expect(semana).toHaveTextContent("Cargaste el disco 3 de 4.");
+    expect(container.querySelectorAll(".barra-semana-disco")).toHaveLength(4);
+    expect(container.querySelectorAll(".barra-semana-disco.cargado")).toHaveLength(3);
+    // Solo entra el disco nuevo; los dos de antes ya se vieron.
+    expect(container.querySelectorAll(".barra-semana-disco.entra")).toHaveLength(1);
+    expect(localStorage.getItem("argfit.barraVista")).toBe("2026-12-07|3");
+    // Sin culpa: no dice cuánto falta.
+    expect(semana.textContent).not.toMatch(/falt/i);
+    localStorage.clear();
+  });
+
+  it("TST-F4-046 sin disco nuevo (otra sesión del día, movilidad o sin datos) el resumen no muestra la barra", () => {
+    render(<Resumen datos={base()} />);
+    expect(screen.queryByRole("region", { name: "Tu semana" })).toBeNull();
+  });
+
+  it("TST-F7-046 la barra del nivel marca en amarillo el tramo que sumó la sesión, desde donde estaba", () => {
+    const { container } = render(
+      <Resumen datos={{ ...base(), xp: { ganada: 120, nivel: 3, xpEnNivel: 170, xpParaSiguiente: 130 } }} />,
+    );
+    // 170 de 300: antes estaba en 50 (17 %), la sesión suma hasta 170 (57 %).
+    const previo = container.querySelector<HTMLElement>(".barra-xp-previo");
+    const ganado = container.querySelector<HTMLElement>(".barra-xp-ganado");
+    expect(previo?.style.width).toMatch(/^16\.66/);
+    expect(ganado?.style.left).toMatch(/^16\.66/);
+    expect(ganado?.style.width).toMatch(/^40(\.0+\d*)?%$/);
+    expect(container.querySelector(".barra-xp")).toHaveAttribute("aria-hidden", "true");
+    cleanup();
+    // Si la sesión hizo subir de nivel, el tramo arranca en 0.
+    const subio = render(
+      <Resumen datos={{ ...base(), xp: { ganada: 120, nivel: 4, xpEnNivel: 30, xpParaSiguiente: 270 } }} />,
+    );
+    expect(subio.container.querySelector<HTMLElement>(".barra-xp-previo")?.style.width).toBe("0%");
+    expect(subio.container.querySelector<HTMLElement>(".barra-xp-ganado")?.style.width).toMatch(/^10(\.0+\d*)?%$/);
+  });
+});

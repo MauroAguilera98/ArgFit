@@ -56,6 +56,7 @@ import {
 } from "../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR, puedeEntrenar } from "../domain/puedeEntrenar";
 import { ejerciciosDeHoy } from "../domain/rutinaPropia";
+import { contarSemana } from "../domain/semana";
 import { diaLogico, semanaDe, sumarDias } from "../domain/tiempo";
 import {
   type ContextoCarga,
@@ -939,6 +940,31 @@ async function xpDespues(
   }
 }
 
+/**
+ * DES-D4-21: la semana en curso (su lunes) con las sesiones de fuerza hechas y planificadas, con la misma regla que la barra
+ * del Plan (`contarSemana`; en la semana en que se eligió el plan, los días del plan vigente). `null` si algo falla.
+ */
+async function semanaDeLaBarra(db: ArgFitDb): Promise<{ semana: string; hechas: number; planificadas: number } | null> {
+  try {
+    const [hechos, vigente, ahora] = await Promise.all([leerHechos(db), leerRutinaVigente(db), ahoraEfectiva(db)]);
+    if (vigente === null) return null;
+    const c = contarSemana(semanaDe(ahora), hechos);
+    const planificadas = c.planificadas > 0 ? c.planificadas : new Set(vigente.plan.diasSemana).size;
+    return { semana: c.semana, hechas: c.hechas, planificadas };
+  } catch {
+    return null;
+  }
+}
+
+/** La semana del resumen solo si esta sesión cargó un disco: hechas subió al terminarla (`{}` si no o si algo falla). */
+function discoDeLaSesion(
+  antes: Awaited<ReturnType<typeof semanaDeLaBarra>>,
+  despues: Awaited<ReturnType<typeof semanaDeLaBarra>>,
+): { semana?: { semana: string; hechas: number; planificadas: number } } {
+  if (antes === null || despues === null || despues.semana !== antes.semana) return {};
+  return despues.hechas > antes.hechas ? { semana: despues } : {};
+}
+
 /** Los servicios de la pantalla de la sesión con la base real: guardar, zona, alternativa, marcas y terminar. */
 export function crearServiciosSesion(a: {
   base: Base;
@@ -1022,12 +1048,14 @@ export function crearServiciosSesion(a: {
       const series = await base.db.series.where("sesionId").equals(sesion.id).toArray();
       const r = resumirSesion(sesion.fotoPlan, series);
       const antes = await xpAntes(base.db);
+      const semanaAntes = await semanaDeLaBarra(base.db);
       await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta", claves);
       // El candado se suelta recién con el resumen listo (en el `finally`, también si las próximas cargas fallan): soltarlo
       // antes mostraba un instante el aviso de "otra pestaña" con "Terminar" desactivado.
       window.dispatchEvent(new Event(EVENTO_SESION_TERMINADA));
       // La sesión ya está cerrada: si lo que sigue falla, el resumen se muestra igual, sin las próximas cargas (o sin la XP).
       const xp = await xpDespues(base.db, antes);
+      const disco = discoDeLaSesion(semanaAntes, await semanaDeLaBarra(base.db));
       const ids = [...new Set(series.filter((s) => !s.calentamiento).map((s) => s.ejercicioId))];
       const sinProximas = {
         ...r,
@@ -1035,6 +1063,7 @@ export function crearServiciosSesion(a: {
         nombres: Object.fromEntries([...ids, ...r.cortados].map((id) => [id, nombreDe(id) ?? "un ejercicio tuyo"])),
         proximas: [],
         ...xp,
+        ...disco,
       } satisfies DatosResumen;
       try {
         // Próxima carga de cada ejercicio hecho, con el historial que ya incluye esta sesión.
@@ -1066,6 +1095,7 @@ export function crearServiciosSesion(a: {
             explicacion: f.sugerencia.explicacion,
           })),
           ...xp,
+          ...disco,
         } satisfies DatosResumen;
       } catch {
         return sinProximas;
