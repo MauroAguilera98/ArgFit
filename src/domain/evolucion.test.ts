@@ -19,7 +19,7 @@ import {
   serieAtributo,
   serieEjercicio,
   seriesPorGrupo,
-  seriesPorZonaEspalda,
+  seriesPorZona,
   sesionesDelDia,
   testsPorMes,
   xpPorSemana,
@@ -492,11 +492,12 @@ describe("series por grupo (REQ-F10-09)", () => {
   });
 });
 
-describe("series por zona de la espalda (DES-F10-05, pedido de Mauro)", () => {
+describe("series por zona de la figura (DES-F10-05, pedidos de Mauro)", () => {
   const p = () => periodo(HOY, "mes");
   const sesionHoy = "2026-12-01";
   const PESO_MUERTO = idEj("Peso muerto convencional con barra");
   const DOMINADAS = idEj("Dominadas");
+  const LENADOR = idEj("Leñador con banda o polea");
 
   it("TST-F10-017 cada serie suma 1 a las zonas del músculo principal y media a las de los demás, solo con series de trabajo", () => {
     const series = [
@@ -508,11 +509,15 @@ describe("series por zona de la espalda (DES-F10-05, pedido de Mauro)", () => {
       ...Array.from({ length: 3 }, (_x, i) => serieDe("s1", sesionHoy, PESO_MUERTO, i + 1)),
       serieDe("s1", sesionHoy, PESO_MUERTO, 9, { calentamiento: true }),
       serieDe("s1", sesionHoy, BANCA, 1),
+      // Leñador: oblicuos y, de acompañante, abdominales.
+      ...Array.from({ length: 2 }, (_x, i) => serieDe("s1", sesionHoy, LENADOR, i + 1, { carga: 0 })),
     ];
-    expect(seriesPorZonaEspalda(series, p())).toEqual([
+    expect(seriesPorZona(series, p())).toEqual([
       { grupo: "Dorsales", series: 6 },
       { grupo: "Espalda alta", series: 2 },
+      { grupo: "Oblicuos", series: 2 },
       { grupo: "Lumbares", series: 1.5 },
+      { grupo: "Abdominales", series: 1 },
     ]);
     // Los grupos no cambian: la espalda sigue entera en las series por grupo.
     expect(seriesPorGrupo(series, p()).find((g) => g.grupo === "Espalda")).toEqual({ grupo: "Espalda", series: 7.5 });

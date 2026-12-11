@@ -2598,6 +2598,9 @@ summary.pista {
 
 .mapa-cuerpo-silueta {
   fill: var(--superficie-2);
+  stroke: var(--borde);
+  stroke-width: 1;
+  stroke-linejoin: round;
 }
 
 .mapa-cuerpo-zona {
@@ -2623,6 +2626,17 @@ summary.pista {
   fill-opacity: 1;
   stroke-opacity: 1;
   stroke: var(--acento);
+}
+
+/* Líneas que dan forma al cuerpo (abdomen, antebrazo, rodilla): no se pintan y quedan suaves sobre las zonas. */
+.mapa-cuerpo-detalle {
+  fill: none;
+  stroke: var(--borde);
+  stroke-width: 0.8;
+  stroke-opacity: 0.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
 }
 
 /* DES-F10-05 (idea original): cuando la figura entra en pantalla (`data-visto`), cada zona pintada se llena de abajo hacia

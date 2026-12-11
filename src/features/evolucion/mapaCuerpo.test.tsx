@@ -140,16 +140,18 @@ describe("el mapa del cuerpo que se llena (DES-F10-05, ideas originales)", () =>
   });
 });
 
-describe("la espalda dividida en sus músculos (DES-F10-05, pedido de Mauro)", () => {
+describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)", () => {
   const REMO = [
     { grupo: "Espalda", series: 6 },
     { grupo: "Bíceps", series: 3 },
   ];
   const nivelZona = (c: HTMLElement, zona: string) =>
-    c.querySelector(`.mapa-cuerpo-zona[data-grupo="Espalda"][data-zona="${zona}"]`)?.getAttribute("data-nivel");
+    c.querySelector(`.mapa-cuerpo-zona[data-zona="${zona}"]`)?.getAttribute("data-nivel");
 
   it("TST-F10-026 la espalda tiene trapecio, espalda alta, dorsales y lumbares, y cada una se pinta con sus series", () => {
+    // El trapecio se ve de frente, entre el cuello y el hombro, y de espaldas.
     expect(ZONAS.filter((z) => z.grupo === "Espalda").map((z) => z.zona)).toEqual([
+      "Trapecio",
       "Trapecio",
       "Espalda alta",
       "Dorsales",
@@ -158,7 +160,7 @@ describe("la espalda dividida en sus músculos (DES-F10-05, pedido de Mauro)", (
     const { container } = render(
       <MapaCuerpo
         grupos={REMO}
-        espalda={[
+        zonas={[
           { grupo: "Dorsales", series: 6 },
           { grupo: "Espalda alta", series: 3 },
         ]}
@@ -177,6 +179,48 @@ describe("la espalda dividida en sus músculos (DES-F10-05, pedido de Mauro)", (
 
   it("TST-F10-026 sin el detalle por zona, la espalda entera toma el nivel del grupo", () => {
     const { container } = render(<MapaCuerpo grupos={REMO} />);
-    expect(zonas(container, "Espalda").map((z) => z.getAttribute("data-nivel"))).toEqual(["3", "3", "3", "3"]);
+    expect(zonas(container, "Espalda").map((z) => z.getAttribute("data-nivel"))).toEqual(["3", "3", "3", "3", "3"]);
+  });
+
+  it("TST-F10-026 el core tiene abdominales y oblicuos, y cada uno se pinta con sus series", () => {
+    expect(ZONAS.filter((z) => z.grupo === "Core").map((z) => z.zona)).toEqual(["Abdominales", "Oblicuos"]);
+    const { container } = render(
+      <MapaCuerpo
+        grupos={[{ grupo: "Core", series: 3 }]}
+        zonas={[
+          { grupo: "Oblicuos", series: 3 },
+          { grupo: "Abdominales", series: 1.5 },
+        ]}
+      />,
+    );
+    expect(nivelZona(container, "Oblicuos")).toBe("3");
+    expect(nivelZona(container, "Abdominales")).toBe("2");
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Figura del cuerpo con lo trabajado: Core 3 series (Oblicuos 3, Abdominales 1,5)",
+    );
+  });
+});
+
+describe("la silueta (DES-F10-05, pedido de Mauro)", () => {
+  it("TST-F10-026 cada figura es un solo contorno, sin piezas sueltas ni cabeza aparte", () => {
+    const { container } = render(<MapaCuerpo grupos={BANCA} />);
+    const siluetas = [...container.querySelectorAll(".mapa-cuerpo-silueta")];
+    expect(siluetas).toHaveLength(2);
+    for (const s of siluetas) {
+      expect(s.tagName.toLowerCase()).toBe("path");
+      expect(s.getAttribute("d")?.match(/M/g)).toHaveLength(1);
+    }
+    expect(container.querySelector("circle")).toBeNull();
+  });
+
+  it("TST-F10-026 los músculos sin series quedan sin color y las líneas de detalle nunca se pintan", () => {
+    const { container } = render(<MapaCuerpo grupos={BANCA} />);
+    const detalle = [...container.querySelectorAll(".mapa-cuerpo-detalle")];
+    expect(detalle).toHaveLength(1);
+    expect(detalle[0]?.getAttribute("d")).not.toMatch(/NaN|Infinity/);
+    expect(detalle[0]).not.toHaveAttribute("data-grupo");
+    const regla = (selector: string) => new RegExp(`${selector}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    expect(regla("\\.mapa-cuerpo-zona")).toMatch(/fill-opacity: 0;/);
+    expect(regla("\\.mapa-cuerpo-detalle")).toMatch(/fill: none;/);
   });
 });
