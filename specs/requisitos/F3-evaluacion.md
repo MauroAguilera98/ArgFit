@@ -199,6 +199,7 @@ Dado una persona que guarda las marcas de press de banca y de prensa
 Cuando las guarda
 Entonces ve el resultado de sus tests, donde cada ejercicio figura en su renglón con su 1RM estimado y la unidad
 Y ve la confirmación de que las marcas quedaron guardadas
+Y ve, junto a las marcas, que el 1RM es una estimación y no hace falta probarlo
 
 En la carga de marcas, la explicación de cada ejercicio DEBE arrancar cerrada (REQ-F1-10, D134) y el texto de cuándo parar DEBE quedar a la vista sin abrir nada, una sola vez, arriba de la lista de ejercicios: los textos iguales se muestran una vez y, si el de algún ejercicio es distinto, se muestra también, con el nombre de ese ejercicio. Ningún texto de cuándo parar deja de mostrarse.
 
@@ -331,7 +332,7 @@ CUANDO la persona termina un test (movilidad, postura, resistencia) o guarda sus
 #### TST-F3-042 · feliz
 Dado una persona en Mi perfil que abre el resultado de sus tests y hace el test de movilidad
 Cuando guarda la última medición
-Entonces ve el resultado de sus tests con la confirmación "N de 10 mediciones guardadas"
+Entonces ve el resultado de sus tests con la confirmación "Test de movilidad guardado: N de 10 mediciones."
 Y al tocar "Volver" llega a Mi perfil
 
 #### TST-F3-043 · negativo

@@ -1,4 +1,5 @@
 // REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-015 · TST-F3-016 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TST-F3-034 · TST-F3-035 · TASK-F3-03 · TASK-D4-57 · TST-F3-037 · TST-F3-038 · TST-F3-039 · TASK-D4-58 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
+// TST-F3-036 · TST-F3-042 · TST-F3-043 · TST-F3-044 · TASK-F3-09
 // Resultado de los tests en tarjetas (DES-F3-03, DES-D4-40): una por test con el puntaje, la insignia de rango (PAR-21), la
 // barra y la fecha (sin el puntaje anterior, D134); movilidad suma una fila por zona. Una sola acción por tarjeta. Solo presentación:
 // no bloquea nada; la tarjeta de Fuerza resume la última carga de marcas (DES-D4-41). La sugerencia de re-test se puede descartar y las propuestas del plan se aceptan una por una.
@@ -24,6 +25,8 @@ type Props = {
   propuestas: readonly Propuesta[];
   /** Unidad del perfil, para las marcas de fuerza. */
   unidades: Unidad;
+  /** Lo que se guardó al terminar el test del que se viene (DES-F3-03), o null si se abrió de otro modo. */
+  confirmacion?: string | null;
   alRehacer: (tipo: Tipo | "fuerza") => void;
   alDescartarRetest: () => void | Promise<void>;
   alAceptar: (p: Propuesta, sugerencia?: string) => void | Promise<void>;
@@ -100,6 +103,7 @@ export function Resultado({
   descartadoEn,
   propuestas,
   unidades,
+  confirmacion = null,
   alRehacer,
   alDescartarRetest,
   alAceptar,
@@ -125,6 +129,7 @@ export function Resultado({
   return (
     <main style={pantalla}>
       <h1>Resultado de tus tests</h1>
+      {confirmacion !== null && <p role="status">{confirmacion}</p>}
       {sugerir ? (
         <section role="status" className="tarjeta resultado-retest">
           <p>Pasaron 4 semanas desde tu último test: es buen momento para repetirlo.</p>

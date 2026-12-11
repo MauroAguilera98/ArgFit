@@ -1,8 +1,10 @@
 // REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-002 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-018 · TST-F3-025 · TST-F3-026 · TASK-F3-01 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-D4-61
+// REQ-F3-09 · TST-F3-042 · TASK-F3-09 · DES-F3-03
 // Recorrido de un test por mediciones (DES-F3-01): una pantalla por medición con la imagen guía, los puntajes como botones
 // de 44 px y el recordatorio de parar ante dolor. Cada "Seguir" guarda esa medición; al volver se retoma en la primera sin
-// valor. Se puede saltear una pantalla o terminar después: ningún test es obligatorio.
-import { useState } from "react";
+// valor. Se puede saltear una pantalla o terminar después: ningún test es obligatorio. Al resolver la última (medida o
+// salteada) sigue solo al resultado, sin una pantalla intermedia (REQ-F3-09).
+import { useEffect, useRef, useState } from "react";
 import { guiaDe, objetivoDe, tieneMarcas } from "../../catalogo/guias";
 import { PRUEBAS_MOVILIDAD, type Prueba, type TipoTest } from "../../data/tests";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
@@ -27,8 +29,8 @@ export type PropsRecorrido = {
   /** El test a medias (o null si todavía no empezó): las mediciones con valor no se vuelven a pedir. */
   test: TestFisico | null;
   alMedir: (clave: string, valor: number) => void | Promise<void>;
-  /** Terminó el recorrido (todas medidas o salteadas): sigue al resultado. */
-  alTerminar: () => void;
+  /** Terminó el recorrido (todas medidas o salteadas): sigue al resultado con cuántas quedaron guardadas de cuántas. */
+  alTerminar: (resumen: { hechas: number; total: number }) => void;
   /** "Terminar después": vuelve al plan; lo medido queda guardado. */
   alPosponer: () => void;
 };
@@ -43,6 +45,15 @@ export function Recorrido({ titulo, tipo, pruebas, test, alMedir, alTerminar, al
   const numero = actual === undefined ? pruebas.length : pruebas.indexOf(actual) + 1;
   const guia = actual === undefined ? undefined : guiaDe(tipo, actual.clave);
   const objetivo = actual === undefined ? undefined : objetivoDe(tipo, actual.clave);
+  const terminado = actual === undefined;
+  // Una sola vez: StrictMode corre el efecto dos veces y un rerender no tiene que volver a navegar.
+  const avisado = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: se avisa al terminar, con los números de ese momento
+  useEffect(() => {
+    if (!terminado || avisado.current) return;
+    avisado.current = true;
+    alTerminar({ hechas, total: pruebas.length });
+  }, [terminado]);
 
   async function seguir() {
     if (actual === undefined || guardando) return;
@@ -66,16 +77,11 @@ export function Recorrido({ titulo, tipo, pruebas, test, alMedir, alTerminar, al
     setError(null);
   }
 
+  // Mientras se pasa al resultado queda solo el título: sin la pantalla vieja ni un botón que tocar.
   if (actual === undefined) {
     return (
       <main style={pantalla}>
         <h1>{titulo}</h1>
-        <p role="status">
-          Terminaste el recorrido: {hechas} de {pruebas.length} mediciones guardadas.
-        </p>
-        <button type="button" style={boton} onClick={alTerminar}>
-          Ver resultado
-        </button>
       </main>
     );
   }

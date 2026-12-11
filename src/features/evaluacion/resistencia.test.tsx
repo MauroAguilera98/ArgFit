@@ -1,18 +1,21 @@
 // REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64 · TASK-D4-74
+// REQ-F3-09 · TST-F3-043 · TST-F3-044 · TASK-F3-09
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../../catalogo/biblioteca";
 import { conTextos } from "../../catalogo/textosFicha";
 import {
   EJERCICIOS_BASE,
+  type MarcaCargada,
   MENSAJE_RANGO_FLEXIONES,
   MENSAJE_RANGO_PLANCHA,
   MENSAJE_REPS_MARCA,
   marcasPedibles,
   unRMEstimado,
 } from "../../data/tests";
+import type { Unidad } from "../../domain/tipos";
 import css from "../../ui/tema.css?raw";
 import {
   AYUDA_LASTRE,
@@ -33,6 +36,7 @@ import {
   Resistencia,
   zonaVisible,
 } from "./Resistencia";
+import { Resultado } from "./Resultado";
 
 afterEach(cleanup);
 
@@ -73,6 +77,37 @@ const scrollearA = (y: number, avisar = true) => {
   if (avisar) act(() => void window.dispatchEvent(new Event("scroll")));
 };
 
+/**
+ * REQ-F3-09: al guardar bien, las marcas pasan directo al resultado. Espera que la pantalla siga (una sola vez) y deja a la
+ * vista el resultado con lo que guardó, como lo escribe `guardarMarcas`: el 1RM estimado de cada marca y el peso corporal.
+ */
+async function alResultado(alGuardar: Mock, alTerminar: Mock, unidades: Unidad, confirmacion: string | null = null) {
+  await waitFor(() => expect(alTerminar).toHaveBeenCalledOnce());
+  const guardado = alGuardar.mock.lastCall?.[0] as { marcas: MarcaCargada[]; pesoCorporal: number } | undefined;
+  if (guardado === undefined) throw new Error("No se guardó nada");
+  // El guardado va antes de seguir: si fallara, la pantalla no tiene que irse.
+  expect(alGuardar.mock.invocationCallOrder[0]).toBeLessThan(alTerminar.mock.invocationCallOrder[0] ?? 0);
+  const valores = Object.fromEntries(
+    guardado.marcas.map((m) => [m.clave, unRMEstimado(m.cargaCentesimas, m.reps) ?? Number.NaN]),
+  );
+  cleanup();
+  const ahora = new Date(2026, 11, 8, 12).getTime();
+  render(
+    <Resultado
+      tests={[{ id: "f1", tipo: "fuerza", fecha: ahora, valores, completo: true, pesoCorporal: guardado.pesoCorporal }]}
+      ahoraEf={ahora}
+      descartadoEn={null}
+      propuestas={[]}
+      unidades={unidades}
+      confirmacion={confirmacion}
+      alRehacer={vi.fn()}
+      alDescartarRetest={vi.fn()}
+      alAceptar={vi.fn()}
+      alRechazar={vi.fn()}
+    />,
+  );
+}
+
 /** Reloj de prueba: avanza solo cuando se lo pido. */
 const relojFalso = () => {
   let t = 1_000;
@@ -100,6 +135,7 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
         pedibles={[{ clave: "sentadilla", ejercicioId: "EJ-001" }]}
         unidades="kg"
         alGuardar={vi.fn()}
+        alTerminar={vi.fn()}
         alPosponer={vi.fn()}
       />,
     );
@@ -115,6 +151,7 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
         ]}
         unidades="kg"
         alGuardar={vi.fn()}
+        alTerminar={vi.fn()}
         alPosponer={vi.fn()}
       />,
     );
@@ -134,7 +171,9 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
       { clave: "sentadilla", ejercicioId: "EJ-001" },
       { clave: "dominada", ejercicioId: "EJ-044" },
     ];
-    render(<MarcasFuerza pedibles={pedibles} unidades="kg" alGuardar={vi.fn()} alPosponer={vi.fn()} />);
+    render(
+      <MarcasFuerza pedibles={pedibles} unidades="kg" alGuardar={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />,
+    );
     expect(screen.getAllByText("Cómo se hace")).toHaveLength(2);
     const lista = screen
       .getAllByRole("list")
@@ -187,14 +226,15 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     antesQue(corriendo, screen.getByRole("button", { name: "Me duele la zona lumbar" }));
   });
 
-  it("TST-F3-006 sin zonas declaradas, 20 flexiones y 90 s de plancha quedan guardados y la medida da 50", async () => {
+  it("TST-F3-006 TST-F3-043 sin zonas declaradas, 20 flexiones y 90 s de plancha quedan guardados y la medida da 50", async () => {
     const { reloj, avanzar } = relojFalso();
     const alMedir = vi.fn();
+    const alTerminar = vi.fn();
     render(
       <Resistencia
         zonasSensibles={["ninguna"]}
         alMedir={alMedir}
-        alTerminar={vi.fn()}
+        alTerminar={alTerminar}
         alPosponer={vi.fn()}
         reloj={reloj}
       />,
@@ -205,20 +245,23 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
     avanzar(90_000);
     fireEvent.click(screen.getByRole("button", { name: "Paré" }));
-    await screen.findByText(/Listo: plancha de 90 s/);
+    // REQ-F3-09: sin dolor, al guardar la plancha sigue solo al resultado, una vez y sin la pantalla de "Listo".
+    await waitFor(() => expect(alTerminar).toHaveBeenCalledOnce());
+    expect(screen.queryByRole("button", { name: "Ver resultado" })).toBeNull();
     expect(alMedir).toHaveBeenCalledWith("flexiones", 20, false);
     expect(alMedir).toHaveBeenCalledWith("plancha", 90, false);
   });
 
-  it("TST-F3-007 a los 45 s, 'me duele la zona lumbar' detiene el cronómetro, guarda 45 s y recuerda consultar si el dolor sigue", async () => {
+  it("TST-F3-007 TST-F3-044 a los 45 s, 'me duele la zona lumbar' detiene el cronómetro, guarda 45 s y recuerda consultar si el dolor sigue", async () => {
     const { reloj, avanzar } = relojFalso();
     const alMedir = vi.fn();
+    const alTerminar = vi.fn();
     render(
       <Resistencia
         zonasSensibles={[]}
         flexionesGuardadas={20}
         alMedir={alMedir}
-        alTerminar={vi.fn()}
+        alTerminar={alTerminar}
         alPosponer={vi.fn()}
         reloj={reloj}
       />,
@@ -226,11 +269,15 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
     avanzar(45_000);
     fireEvent.click(screen.getByRole("button", { name: "Me duele la zona lumbar" }));
-    await screen.findByText(RECORDATORIO_LUMBAR);
+    expect(await screen.findByRole("alert")).toHaveTextContent(RECORDATORIO_LUMBAR);
     expect(alMedir).toHaveBeenCalledWith("plancha", 45, false);
     // El cronómetro quedó detenido: aunque pase el tiempo, no cambia ni se guarda de nuevo.
     avanzar(30_000);
     expect(alMedir).toHaveBeenCalledTimes(1);
+    // REQ-F3-09: con el corte lumbar no se pasa solo al resultado; primero el recordatorio, y al tocar "Ver resultado".
+    expect(alTerminar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Ver resultado" }));
+    expect(alTerminar).toHaveBeenCalledOnce();
   });
 
   it("TST-F3-007 el botón 'Paré' ocupa la mitad inferior de la pantalla y todos los botones miden 44 px o más", () => {
@@ -900,11 +947,12 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
   it("TST-F3-008 con zona hombro declarada ve el aviso y la opción de saltear; si saltea, la medida usa solo la plancha", async () => {
     const { reloj, avanzar } = relojFalso();
     const alMedir = vi.fn();
+    const alTerminar = vi.fn();
     render(
       <Resistencia
         zonasSensibles={["hombro"]}
         alMedir={alMedir}
-        alTerminar={vi.fn()}
+        alTerminar={alTerminar}
         alPosponer={vi.fn()}
         reloj={reloj}
       />,
@@ -915,7 +963,8 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
     avanzar(90_000);
     fireEvent.click(screen.getByRole("button", { name: "Paré" }));
-    await screen.findByText(/flexiones salteadas/);
+    // REQ-F3-09: al guardar la plancha sigue solo al resultado; las flexiones salteadas no se guardaron.
+    await waitFor(() => expect(alTerminar).toHaveBeenCalledOnce());
     expect(alMedir).toHaveBeenCalledTimes(1);
     expect(alMedir).toHaveBeenCalledWith("plancha", 90, true);
   });
@@ -980,11 +1029,13 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
 
   it("TST-F3-010 la pantalla guarda el 1RM y lo muestra con un decimal", async () => {
     const alGuardar = vi.fn();
+    const alTerminar = vi.fn();
     render(
       <MarcasFuerza
         pedibles={[{ clave: "sentadilla", ejercicioId: "EJ-001" }]}
         unidades="kg"
         alGuardar={alGuardar}
+        alTerminar={alTerminar}
         alPosponer={vi.fn()}
       />,
     );
@@ -998,6 +1049,8 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
         pesoCorporal: 75,
       }),
     );
+    // REQ-F3-09: el 1RM se ve en la tarjeta de Fuerza del resultado, adonde se pasa al guardar.
+    await alResultado(alGuardar, alTerminar, "kg");
     const fila = (await screen.findByText(/1RM estimado/)).closest("li");
     expect(fila).toHaveTextContent("101,3");
     expect(fila).toHaveTextContent("kg");
@@ -1005,11 +1058,13 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
 
   it("TST-F3-010 con unidades en libras, el 1RM y el mensaje de peso corporal se muestran en lb", async () => {
     const alGuardar = vi.fn();
+    const alTerminar = vi.fn();
     render(
       <MarcasFuerza
         pedibles={[{ clave: "sentadilla", ejercicioId: "EJ-001" }]}
         unidades="lb"
         alGuardar={alGuardar}
+        alTerminar={alTerminar}
         alPosponer={vi.fn()}
       />,
     );
@@ -1021,8 +1076,10 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     expect(alerta).toHaveTextContent("lb");
     expect(alerta).not.toHaveTextContent("kg");
     expect(alGuardar).not.toHaveBeenCalled();
+    expect(alTerminar).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "165" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    await alResultado(alGuardar, alTerminar, "lb");
     const hecho = (await screen.findByText(/1RM estimado/)).closest("li");
     expect(hecho).toHaveTextContent("lb");
     expect(hecho).not.toHaveTextContent("kg");
@@ -1030,12 +1087,43 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     expect(hecho).toHaveTextContent("222,");
   });
 
-  it("TST-F3-036 las marcas guardadas muestran cada ejercicio en su fila con el valor y la unidad, y el aviso 'Marcas guardadas.'", async () => {
+  it("TST-F3-036 al guardar se pasa al resultado, que muestra 'Marcas guardadas.' y cada ejercicio en su fila con el valor y la unidad", async () => {
+    const alGuardar = vi.fn();
+    const alTerminar = vi.fn();
     render(
       <MarcasFuerza
         pedibles={[{ clave: "sentadilla", ejercicioId: "EJ-001" }]}
         unidades="kg"
-        alGuardar={vi.fn()}
+        alGuardar={alGuardar}
+        alTerminar={alTerminar}
+        alPosponer={vi.fn()}
+      />,
+    );
+    // Antes de cargar nada, la pantalla ya dice que no hace falta probar el máximo: lo estima la app.
+    expect(screen.getByText(/No hace falta probar un máximo/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "75" } });
+    fireEvent.change(screen.getByLabelText(/^Carga de/), { target: { value: "80" } });
+    fireEvent.change(screen.getByLabelText(/^Repeticiones de/), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
+    // Ya no hay una pantalla propia de "Marcas guardadas.": la confirmación va arriba del resultado.
+    await waitFor(() => expect(alTerminar).toHaveBeenCalledOnce());
+    expect(screen.queryByRole("status")).toBeNull();
+    await alResultado(alGuardar, alTerminar, "kg", "Marcas guardadas.");
+    expect(screen.getByRole("status")).toHaveTextContent("Marcas guardadas.");
+    const fila = screen.getByText("Sentadilla trasera con barra").closest("li");
+    expect(fila).toHaveTextContent("1RM estimado");
+    expect(fila).toHaveTextContent("101,3");
+    expect(fila).toHaveTextContent("kg");
+  });
+
+  it("TST-F3-036 si guardar falla, la pantalla avisa y no pasa al resultado", async () => {
+    const alTerminar = vi.fn();
+    render(
+      <MarcasFuerza
+        pedibles={[{ clave: "sentadilla", ejercicioId: "EJ-001" }]}
+        unidades="kg"
+        alGuardar={vi.fn().mockRejectedValue(new Error("falla"))}
+        alTerminar={alTerminar}
         alPosponer={vi.fn()}
       />,
     );
@@ -1043,12 +1131,9 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
     fireEvent.change(screen.getByLabelText(/^Carga de/), { target: { value: "80" } });
     fireEvent.change(screen.getByLabelText(/^Repeticiones de/), { target: { value: "8" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Marcas guardadas.");
-    const fila = screen.getByText("Sentadilla trasera con barra").closest("li");
-    expect(fila).toHaveTextContent("1RM estimado");
-    expect(fila).toHaveTextContent("101,3");
-    expect(fila).toHaveTextContent("kg");
-    expect(screen.getByText(/no hace falta probarla/)).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(alTerminar).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Guardar marcas" })).toBeEnabled();
   });
 
   it("TST-F3-010 la dominada sin lastre guarda con el peso corporal como carga, y con lastre los suma (PAR-25)", async () => {
@@ -1061,6 +1146,7 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
         ]}
         unidades="kg"
         alGuardar={alGuardar}
+        alTerminar={vi.fn()}
         alPosponer={vi.fn()}
       />,
     );
@@ -1080,6 +1166,7 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
         pedibles={[{ clave: "dominada", ejercicioId: "EJ-044" }]}
         unidades="kg"
         alGuardar={conLastre}
+        alTerminar={vi.fn()}
         alPosponer={vi.fn()}
       />,
     );
@@ -1102,6 +1189,7 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
         pedibles={[{ clave: "dominada", ejercicioId: "EJ-044" }]}
         unidades="kg"
         alGuardar={alGuardar}
+        alTerminar={vi.fn()}
         alPosponer={vi.fn()}
       />,
     );
@@ -1118,6 +1206,7 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
         pedibles={[{ clave: "sentadilla", ejercicioId: "EJ-001" }]}
         unidades="kg"
         alGuardar={alGuardar}
+        alTerminar={vi.fn()}
         alPosponer={vi.fn()}
       />,
     );
@@ -1142,6 +1231,7 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
         ]}
         unidades="kg"
         alGuardar={vi.fn()}
+        alTerminar={vi.fn()}
         alPosponer={vi.fn()}
       />,
     );
@@ -1200,12 +1290,13 @@ describe("marcas de fuerza (REQ-F3-04)", () => {
 
 describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
   /** Carga las dominadas (y opcionalmente el lastre) con 67 kg de peso corporal y guarda. */
-  function dominadas(lastre: string | null, alGuardar = vi.fn()) {
+  function dominadas(lastre: string | null, alGuardar = vi.fn(), alTerminar = vi.fn()) {
     render(
       <MarcasFuerza
         pedibles={[{ clave: "dominada", ejercicioId: "EJ-044" }]}
         unidades="kg"
         alGuardar={alGuardar}
+        alTerminar={alTerminar}
         alPosponer={vi.fn()}
       />,
     );
@@ -1213,17 +1304,18 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
     if (lastre !== null) fireEvent.change(screen.getByLabelText("Lastre de Dominadas"), { target: { value: lastre } });
     fireEvent.change(screen.getByLabelText("Repeticiones de Dominadas"), { target: { value: "10" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar marcas" }));
-    return alGuardar;
+    return { alGuardar, alTerminar };
   }
 
   it("TST-F3-029 67 kg y 5 kg de lastre × 10: se ve el lastre con el total al lado y se guarda peso corporal + lastre", async () => {
-    const alGuardar = dominadas("5");
+    const { alGuardar, alTerminar } = dominadas("5");
     await waitFor(() =>
       expect(alGuardar).toHaveBeenCalledWith({
         marcas: [{ clave: "dominada", cargaCentesimas: 7200, reps: 10 }],
         pesoCorporal: 67,
       }),
     );
+    await alResultado(alGuardar, alTerminar, "kg");
     // 72 kg × 40 ÷ 30 = 96 kg; lastre = 96 − 67 = 29 kg.
     // DES-D4-40: la frase de D132 es la leyenda de la fila de "Dominadas" y el número grande es el lastre, no el total.
     const fila = (
@@ -1240,6 +1332,7 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
         pedibles={[{ clave: "dominada", ejercicioId: "EJ-044" }]}
         unidades="kg"
         alGuardar={vi.fn()}
+        alTerminar={vi.fn()}
         alPosponer={vi.fn()}
       />,
     );
@@ -1248,13 +1341,14 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
   });
 
   it("TST-F3-030 sin lastre × 10 con 67 kg: 22,3 kg de lastre y 89,3 kg contando el peso corporal", async () => {
-    const alGuardar = dominadas(null);
+    const { alGuardar, alTerminar } = dominadas(null);
     await waitFor(() =>
       expect(alGuardar).toHaveBeenCalledWith({
         marcas: [{ clave: "dominada", cargaCentesimas: 6700, reps: 10 }],
         pesoCorporal: 67,
       }),
     );
+    await alResultado(alGuardar, alTerminar, "kg");
     const fila = (
       await screen.findByText("1RM estimado con 22,3 kg de lastre (89,3 kg contando tu peso corporal)")
     ).closest("li");
@@ -1299,6 +1393,7 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
 
   it("TST-F3-031 el remo con mancuernas pide y muestra la carga por mancuerna; los de barra siguen diciendo Carga", async () => {
     const alGuardar = vi.fn();
+    const alTerminar = vi.fn();
     render(
       <MarcasFuerza
         pedibles={[
@@ -1307,6 +1402,7 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
         ]}
         unidades="kg"
         alGuardar={alGuardar}
+        alTerminar={alTerminar}
         alPosponer={vi.fn()}
       />,
     );
@@ -1328,6 +1424,7 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
         pesoCorporal: 67,
       }),
     );
+    await alResultado(alGuardar, alTerminar, "kg");
     const filaRemo = (await screen.findByText("1RM estimado 26,6 kg por mancuerna")).closest("li");
     expect(filaRemo?.querySelector(".marcas-fila-valor")).toHaveTextContent(/^26,6\s*kg$/);
   });
@@ -1338,6 +1435,7 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
         pedibles={[{ clave: "remo-con-apoyo", ejercicioId: "EJ-040" }]}
         unidades="lb"
         alGuardar={vi.fn()}
+        alTerminar={vi.fn()}
         alPosponer={vi.fn()}
       />,
     );
@@ -1354,9 +1452,10 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
   });
 
   it("TST-F3-032 un lastre que no es un número se explica y no se guarda", async () => {
-    const alGuardar = dominadas("cinco");
+    const { alGuardar, alTerminar } = dominadas("cinco");
     expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_LASTRE);
     expect(alGuardar).not.toHaveBeenCalled();
+    expect(alTerminar).not.toHaveBeenCalled();
   });
 
   it("TST-F3-032 las dominadas sin un peso corporal válido se explican y no se guardan", async () => {
@@ -1366,6 +1465,7 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
         pedibles={[{ clave: "dominada", ejercicioId: "EJ-044" }]}
         unidades="kg"
         alGuardar={alGuardar}
+        alTerminar={vi.fn()}
         alPosponer={vi.fn()}
       />,
     );

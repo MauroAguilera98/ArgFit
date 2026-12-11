@@ -1,10 +1,12 @@
 // REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TST-F3-040 · TASK-F3-08 · TASK-D4-61 · TASK-D4-64 · TASK-D4-74
 // REQ-F5-22 · TST-F5-083 · TASK-F5-20
+// REQ-F3-09 · TASK-F3-09 · DES-F3-03
 // Marcas de fuerza opcionales (DES-F3-02): carga y repeticiones (1 a 10) de una serie reciente de cada ejercicio base y el
 // peso corporal. Se guarda el 1RM estimado (PAR-24). Nunca se pide ni propone un máximo de 1 repetición al fallo.
 // En la dominada se pide el lastre (vacío o 0 = sin lastre): su carga es peso corporal + lastre (PAR-25).
 // D132 (DES-F3-02): el resultado de la dominada se muestra como lastre, con el total al lado; un ejercicio base con dos
 // mancuernas pide y muestra la carga por mancuerna. Lo guardado no cambia.
+// REQ-F3-09: al guardar se pasa directo al resultado, cuya tarjeta de Fuerza muestra el 1RM de cada ejercicio (TST-F3-036).
 import { useState } from "react";
 import { ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
 import { conTextos } from "../../catalogo/textosFicha";
@@ -24,7 +26,7 @@ import { RANGOS } from "../../domain/validacion";
 import { AvisoParar } from "../../ui/Explicacion";
 import { boton, campo, lista, pantalla } from "../estilos";
 import { Referencia } from "../sesion/Referencia";
-import { CON_PESO_CORPORAL, filasDeMarcas, porMancuerna, ResumenMarcas } from "./ResumenMarcas";
+import { CON_PESO_CORPORAL, porMancuerna } from "./ResumenMarcas";
 
 // Las funciones puras de las marcas viven en ResumenMarcas (las usa también el resultado); se reexportan con el mismo nombre.
 export { CON_PESO_CORPORAL, porMancuerna, resultadoMarca, rmEnUnidad, unRMTexto } from "./ResumenMarcas";
@@ -34,6 +36,8 @@ type Props = {
   pedibles: readonly MarcaPedible[];
   unidades: Unidad;
   alGuardar: (r: { marcas: MarcaCargada[]; pesoCorporal: number }) => void | Promise<void>;
+  /** Guardó bien: sigue al resultado (REQ-F3-09). */
+  alTerminar: () => void;
   alPosponer: () => void;
 };
 
@@ -96,7 +100,7 @@ export function AvisoPararMarcas({ grupos }: { grupos: readonly GrupoParar[] }) 
 /** El error a la vista, para atarlo a su campo (PV-18). */
 const ID_ERROR_MARCAS = "marcas-error";
 
-export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Props) {
+export function MarcasFuerza({ pedibles, unidades, alGuardar, alTerminar, alPosponer }: Props) {
   const [cargas, setCargas] = useState<Record<string, string>>({});
   const [reps, setReps] = useState<Record<string, string>>({});
   const [peso, setPeso] = useState("");
@@ -104,7 +108,6 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
   // PV-18 (DES-D4-50): el campo al que va atado el error ("peso", "carga-<clave>" o "reps-<clave>"); sin campo, ninguno.
   const [campoError, setCampoError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
-  const [hecho, setHecho] = useState<{ rm: Record<string, number>; pesoCorporalKg: number } | null>(null);
 
   /** Muestra el error y lo ata al campo que lo provoca. Devuelve `undefined` para cortar `guardar` con `return`. */
   function fallar(texto: string, campoConError: string | null): undefined {
@@ -150,14 +153,13 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
     setGuardando(true);
     try {
       await alGuardar({ marcas, pesoCorporal: pesoKg });
-      const rm: Record<string, number> = {};
-      for (const m of marcas) rm[m.clave] = unRMEstimado(m.cargaCentesimas, m.reps) ?? 0;
-      setHecho({ rm, pesoCorporalKg: pesoKg });
     } catch {
       setError(MENSAJE_ERROR_GUARDAR);
-    } finally {
       setGuardando(false);
+      return;
     }
+    // Queda "guardando" (el botón sin tocar) mientras se pasa al resultado: un segundo toque no guarda otra vez.
+    alTerminar();
   }
 
   const grupos = agruparCuandoParar(
@@ -176,21 +178,6 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alPosponer }: Prop
     return { "aria-invalid": conError || undefined, "aria-describedby": ids === "" ? undefined : ids };
   };
 
-  if (hecho !== null) {
-    const filas = filasDeMarcas({
-      rm: hecho.rm,
-      ejercicioDe: (clave) => pedibles.find((p) => p.clave === clave)?.ejercicioId,
-      pesoCorporalKg: hecho.pesoCorporalKg,
-      unidades,
-    });
-    return (
-      <main style={pantalla}>
-        <h1>Marcas de fuerza</h1>
-        <p role="status">Marcas guardadas.</p>
-        <ResumenMarcas filas={filas} />
-      </main>
-    );
-  }
   return (
     <main style={pantalla}>
       <h1>Marcas de fuerza (opcional)</h1>

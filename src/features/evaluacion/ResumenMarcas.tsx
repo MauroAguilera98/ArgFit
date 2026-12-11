@@ -1,4 +1,4 @@
-// REQ-F3-04 · TST-F3-036 · TASK-D4-57 · DES-D4-40 · TST-F3-038 · TST-F3-039 · TASK-D4-58 · DES-D4-41
+// REQ-F3-04 · TST-F3-036 · TASK-D4-57 · DES-D4-40 · TST-F3-038 · TST-F3-039 · TASK-D4-58 · DES-D4-41 · TASK-F3-09
 // Marcas de fuerza guardadas: una fila por ejercicio con el 1RM estimado en grande (fuente de títulos) y la unidad chica.
 // Acá viven también las funciones puras que arman esas filas, para que las use igual el resultado de los tests (D134).
 import { BIBLIOTECA, dosMancuernas, nombreDe } from "../../catalogo/biblioteca";
@@ -78,7 +78,9 @@ export function filasDeMarcas(d: {
   return filas;
 }
 
-/** `enTarjeta` (por defecto): con su tarjeta y la nota al pie; sin ella, solo las filas para ir dentro de otra tarjeta. */
+export const NOTA_ESTIMACION = "Es una estimación a partir de tu serie: no hace falta probarla.";
+
+/** `enTarjeta` (por defecto): las filas en su tarjeta; sin ella, las filas sueltas para ir dentro de otra tarjeta. Siempre con la nota al pie. */
 export function ResumenMarcas({ filas, enTarjeta = true }: { filas: readonly Fila[]; enTarjeta?: boolean }) {
   const lista = (
     <ul className="resultado-lista">
@@ -96,11 +98,12 @@ export function ResumenMarcas({ filas, enTarjeta = true }: { filas: readonly Fil
       ))}
     </ul>
   );
-  if (!enTarjeta) return lista;
+  // La nota va también dentro de la tarjeta de Fuerza del resultado: desde TASK-F3-09 es donde se ven las marcas recién
+  // guardadas, y el aviso de no probar el máximo no se pierde.
   return (
     <>
-      <section className="tarjeta">{lista}</section>
-      <p className="texto-suave">Es una estimación a partir de tu serie: no hace falta probarla.</p>
+      {enTarjeta ? <section className="tarjeta">{lista}</section> : lista}
+      <p className="texto-suave">{NOTA_ESTIMACION}</p>
     </>
   );
 }

@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-11. No se edita a mano.
 
-Totales: 203 REQ · 134 DES · 716 TST (671 con test en el código) · 226 TASK.
+Totales: 203 REQ · 134 DES · 716 TST (674 con test en el código) · 226 TASK.
 
 ## Por requisito
 
@@ -485,7 +485,7 @@ Totales: 203 REQ · 134 DES · 716 TST (671 con test en el código) · 226 TASK.
 | TST-F3-031 | REQ-F3-04 | feliz | TASK-F3-07 | src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-032 | REQ-F3-04 | negativo | TASK-F3-07 | src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-033 | REQ-F3-04 | negativo | TASK-F3-07 | src/app/rutasSesion.test.tsx |
-| TST-F3-036 | REQ-F3-04 | feliz | TASK-D4-57, TASK-F3-09 | src/features/evaluacion/resistencia.test.tsx |
+| TST-F3-036 | REQ-F3-04 | feliz | TASK-D4-57, TASK-F3-09 | src/app/rutasEvaluacion.test.tsx, src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-041 | REQ-F3-04 | negativo | TASK-D4-58, TASK-D4-64, TASK-F3-08 | src/features/evaluacion/resistencia.test.tsx, src/features/evaluacion/test.test.tsx, src/features/sesion/referencia.test.tsx, e2e/evaluacion.spec.ts |
 | TST-F3-013 | REQ-F3-05 | feliz | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-014 | REQ-F3-05 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
@@ -504,9 +504,9 @@ Totales: 203 REQ · 134 DES · 716 TST (671 con test en el código) · 226 TASK.
 | TST-F3-037 | REQ-F3-09 | negativo | TASK-D4-58 | src/features/evaluacion/test.test.tsx |
 | TST-F3-038 | REQ-F3-09 | feliz | TASK-D4-58 | src/features/evaluacion/test.test.tsx |
 | TST-F3-039 | REQ-F3-09 | negativo | TASK-D4-58 | src/features/evaluacion/test.test.tsx |
-| TST-F3-042 | REQ-F3-09 | feliz | TASK-F3-09 | — |
-| TST-F3-043 | REQ-F3-09 | negativo | TASK-F3-09 | — |
-| TST-F3-044 | REQ-F3-09 | borde | TASK-F3-09 | — |
+| TST-F3-042 | REQ-F3-09 | feliz | TASK-F3-09 | src/app/rutasEvaluacion.test.tsx, src/features/evaluacion/test.test.tsx |
+| TST-F3-043 | REQ-F3-09 | negativo | TASK-F3-09 | src/app/rutasEvaluacion.test.tsx, src/features/evaluacion/resistencia.test.tsx |
+| TST-F3-044 | REQ-F3-09 | borde | TASK-F3-09 | src/app/rutasEvaluacion.test.tsx, src/features/evaluacion/resistencia.test.tsx |
 | TST-F4-001 | REQ-F4-01 | feliz | TASK-F4-01, TASK-F4-19 | src/domain/plan.test.ts |
 | TST-F4-002 | REQ-F4-01 | negativo | TASK-F4-01 | src/domain/plan.test.ts |
 | TST-F4-036 | REQ-F4-01 | borde | TASK-F4-01 | src/domain/plan.test.ts |
