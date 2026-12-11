@@ -585,7 +585,7 @@ Totales: 203 REQ · 137 DES · 741 TST (699 con test en el código) · 230 TASK.
 | TST-F4-078 | REQ-F4-16 | feliz | TASK-F4-06 | src/features/plan/plan.test.tsx |
 | TST-F4-079 | REQ-F4-16 | negativo | TASK-F4-06 | src/features/plan/plan.test.tsx |
 | TST-F4-045 | REQ-F4-17 | feliz | TASK-D4-13 | src/ui/barraSemana.test.tsx |
-| TST-F4-046 | REQ-F4-17 | negativo | TASK-D4-13 | src/ui/barraSemana.test.tsx |
+| TST-F4-046 | REQ-F4-17 | negativo | TASK-D4-13 | src/app/terminar.test.tsx, src/ui/barraSemana.test.tsx |
 | TST-F4-047 | REQ-F4-18 | feliz | TASK-D4-15, TASK-D4-42, TASK-D4-51, TASK-F4-12 | src/domain/dias.test.ts, src/features/plan/camino.test.tsx, src/features/plan/plan.test.tsx |
 | TST-F4-048 | REQ-F4-18 | negativo | TASK-D4-15 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-072 | REQ-F4-18 | feliz | TASK-D4-42, TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/camino.test.tsx, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |

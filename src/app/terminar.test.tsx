@@ -750,6 +750,29 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
     expect(screen.getByText(/Terminó el descanso/)).toBeInTheDocument();
   });
 
+  it("el descanso es un disco que se descarga y el número late en los últimos 3 segundos (DES-D4-10, ideas originales)", () => {
+    render(<Descanso segundos={60} avisar={vi.fn()} />);
+    const carga = () => document.querySelector(".descanso-aro-carga") as SVGCircleElement;
+    const largo = Number(carga().getAttribute("stroke-dasharray"));
+    const vacio = () => Number(carga().getAttribute("stroke-dashoffset")) / largo;
+    expect(vacio()).toBeCloseTo(0);
+    pasar(30_000);
+    expect(vacio()).toBeCloseTo(0.5);
+    expect(screen.getByText("0:30")).not.toHaveClass("descanso-ultimos");
+    pasar(27_000);
+    expect(screen.getByText("0:03")).toHaveClass("descanso-ultimos");
+    // Sumar 15 s vuelve a cargar el disco hasta lo que queda.
+    fireEvent.click(screen.getByRole("button", { name: "+15 s" }));
+    expect(screen.getByText("0:18")).not.toHaveClass("descanso-ultimos");
+    expect(vacio()).toBeCloseTo(1 - 18 / 60);
+    pasar(18_000);
+    expect(screen.getByText("0:00")).not.toHaveClass("descanso-ultimos");
+    expect(vacio()).toBeCloseTo(1);
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*\.descanso-tiempo output\.descanso-ultimos/,
+    );
+  });
+
   it("TST-F5-065 el aviso activado sigue activado en el descanso siguiente y suena sin volver a tildarlo", () => {
     const avisar = vi.fn();
     const { rerender } = render(<Descanso key={1} segundos={30} avisar={avisar} />);
@@ -1080,6 +1103,73 @@ describe("misiones escondidas y XP por bloque, por el camino real (REQ-F8-11, DE
     expect(candado.soltar).toHaveBeenCalledTimes(1);
   });
 
+  it("el resumen de los servicios reales trae la marca nueva del ejercicio que superó su mejor 1RM (DES-D4-21)", async () => {
+    const c = await ctx();
+    // Una sesión anterior: 50 kg × 8 (1RM 63,33 kg).
+    await db.series.put({
+      ...serie("ses-vieja", 0, 1, { ejercicioId: PRESS.id, id: idDeSerie("ses-vieja", 0, PRESS.id, 1) }),
+      carga: 5000,
+      cargaIngresada: 50,
+      diaLogico: "2026-11-20",
+      confirmadaEn: Date.now() - 20 * 86_400_000,
+    });
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-marca",
+      tipo: "fuerza",
+      ahora: Date.now() - 600_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 1, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+    });
+    // Hoy: 60 kg × 8 (1RM 76 kg).
+    await db.series.put({
+      ...serie("ses-marca", 0, 1, { ejercicioId: PRESS.id, id: idDeSerie("ses-marca", 0, PRESS.id, 1) }),
+      diaLogico: sesion.diaLogico,
+      confirmadaEn: Date.now() - 300_000,
+    });
+    const candado: Candado = {
+      tomar: async () => true,
+      seguirAqui: async () => true,
+      soltar: vi.fn(),
+      esDueno: () => true,
+      estado: () => "dueno",
+      alCambiar: () => () => undefined,
+      cerrar: () => undefined,
+    };
+    const servicios = crearServiciosSesion({
+      base,
+      candado,
+      entorno: {
+        perfil: {
+          id: "yo",
+          avisoAceptado: { version: "1", fecha: 1 },
+          edad: 30,
+          objetivo: "fuerza",
+          experiencia: "intermedio",
+          lugar: "gimnasio",
+          equipo: [],
+          diasPorSemana: 3,
+          minutosPorSesion: 60,
+          trabajoSentado: false,
+          zonasSensibles: ["ninguna"],
+          condiciones: ["ninguna"],
+          horaEntrenamiento: "",
+          sexo: "hombre",
+          unidades: "kg",
+        },
+        aptitudes: [],
+      },
+      sesion,
+      plan: [{ ejercicioId: PRESS.id, series: 1, repsMin: 6, repsMax: 10, descansoSeg: 90 }],
+      ejercicios: [PRESS],
+      bloques: [],
+      alDeclarar: async () => undefined,
+    });
+    const resumen = await servicios.terminar();
+    expect(resumen.marcas).toEqual([PRESS.id]);
+  });
+
   it("TST-F8-034 con 2 de 3 pasos de la vuelta a la calma no suma; una segunda sesión con todo el calentamiento lo suma una vez", async () => {
     const primera = await sesionTerminada("ses-1", HOY, ["calma:EJ-D", "calma:EJ-E"]);
     const dia = primera.diaLogico;
@@ -1182,5 +1272,82 @@ describe("misiones escondidas y XP por bloque, por el camino real (REQ-F8-11, DE
     } finally {
       await cerrarBaseDePrueba(otra);
     }
+  });
+});
+
+describe("disco nuevo y XP que se carga en el resumen de cierre (DES-D4-21, ideas originales)", () => {
+  const base = (): DatosResumen => ({
+    ...resumirSesion(plan(5), todas(5, 3)),
+    cuenta: "series",
+    nombres: {},
+    proximas: [],
+  });
+
+  it("TST-F4-046 una sesión que carga el disco 3 de 4 lo muestra entrando en la barra, y el Plan ya lo da por visto", () => {
+    localStorage.clear();
+    const { container } = render(
+      <Resumen datos={{ ...base(), semana: { semana: "2026-12-07", hechas: 3, planificadas: 4 } }} />,
+    );
+    const semana = screen.getByRole("region", { name: "Tu semana" });
+    expect(semana).toHaveTextContent("Cargaste el disco 3 de 4.");
+    expect(container.querySelectorAll(".barra-semana-disco")).toHaveLength(4);
+    expect(container.querySelectorAll(".barra-semana-disco.cargado")).toHaveLength(3);
+    // Solo entra el disco nuevo; los dos de antes ya se vieron.
+    expect(container.querySelectorAll(".barra-semana-disco.entra")).toHaveLength(1);
+    expect(localStorage.getItem("argfit.barraVista")).toBe("2026-12-07|3");
+    // Sin culpa: no dice cuánto falta.
+    expect(semana.textContent).not.toMatch(/falt/i);
+    localStorage.clear();
+  });
+
+  it("TST-F4-046 sin disco nuevo (otra sesión del día, movilidad o sin datos) el resumen no muestra la barra", () => {
+    render(<Resumen datos={base()} />);
+    expect(screen.queryByRole("region", { name: "Tu semana" })).toBeNull();
+  });
+
+  it("TST-F7-046 la barra del nivel marca en amarillo el tramo que sumó la sesión, desde donde estaba", () => {
+    const { container } = render(
+      <Resumen datos={{ ...base(), xp: { ganada: 120, nivel: 3, xpEnNivel: 170, xpParaSiguiente: 130 } }} />,
+    );
+    // 170 de 300: antes estaba en 50 (17 %), la sesión suma hasta 170 (57 %).
+    const previo = container.querySelector<HTMLElement>(".barra-xp-previo");
+    const ganado = container.querySelector<HTMLElement>(".barra-xp-ganado");
+    expect(previo?.style.width).toMatch(/^16\.66/);
+    expect(ganado?.style.left).toMatch(/^16\.66/);
+    expect(ganado?.style.width).toMatch(/^40(\.0+\d*)?%$/);
+    expect(container.querySelector(".barra-xp")).toHaveAttribute("aria-hidden", "true");
+    cleanup();
+    // Si la sesión hizo subir de nivel, el tramo arranca en 0.
+    const subio = render(
+      <Resumen datos={{ ...base(), xp: { ganada: 120, nivel: 4, xpEnNivel: 30, xpParaSiguiente: 270 } }} />,
+    );
+    expect(subio.container.querySelector<HTMLElement>(".barra-xp-previo")?.style.width).toBe("0%");
+    expect(subio.container.querySelector<HTMLElement>(".barra-xp-ganado")?.style.width).toMatch(/^10(\.0+\d*)?%$/);
+  });
+});
+
+describe("marcas nuevas de hoy en el resumen de cierre (DES-D4-21, ideas originales)", () => {
+  const datos = (o: Partial<DatosResumen> = {}): DatosResumen => ({
+    ...resumirSesion(plan(2), todas(2, 3)),
+    cuenta: "series",
+    nombres: { "EJ-010": "Press banca", "EJ-011": "Sentadilla" },
+    proximas: [],
+    ...o,
+  });
+
+  it("lista los ejercicios con marca nueva, con su nombre", () => {
+    render(<Resumen datos={datos({ marcas: ["EJ-011"] })} />);
+    const marcas = screen.getByRole("region", { name: "Marcas nuevas de hoy" });
+    const nombres = within(marcas)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(nombres).toEqual(["Sentadilla"]);
+  });
+
+  it("sin marcas no hay esa sección", () => {
+    render(<Resumen datos={datos()} />);
+    expect(screen.queryByRole("region", { name: "Marcas nuevas de hoy" })).toBeNull();
+    render(<Resumen datos={datos({ marcas: [] })} />);
+    expect(screen.queryByRole("region", { name: "Marcas nuevas de hoy" })).toBeNull();
   });
 });

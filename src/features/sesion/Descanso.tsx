@@ -1,4 +1,4 @@
-// REQ-F5-12 · REQ-F5-16 · REQ-F5-19 · TST-F5-025 · TST-F5-026 · TST-F5-040 · TST-F5-041 · TST-F5-065 · TASK-F5-02 · TASK-F5-16 · TASK-D4-19 · TASK-F5-14 · DES-D4-44 · TASK-D4-62
+// REQ-F5-12 · REQ-F5-16 · REQ-F5-19 · DES-D4-10 · TST-F5-025 · TST-F5-026 · TST-F5-040 · TST-F5-041 · TST-F5-065 · TASK-F5-02 · TASK-F5-16 · TASK-D4-19 · TASK-F5-14 · DES-D4-44 · TASK-D4-62
 // Temporizador de descanso (DES-F5-02): cuenta regresiva con el descanso del ejercicio, "pausar", "saltear" y "+15 s", y un aviso
 // opcional al terminar. Solo con la app abierta. No bloquea nada ni cambia la XP. Los segundos son enteros.
 import { useEffect, useRef, useState } from "react";
@@ -24,6 +24,32 @@ type Props = {
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
+/** Radio y largo del aro del disco que se descarga (DES-D4-10), en unidades del `viewBox` de 120. */
+const RADIO_ARO = 52;
+const LARGO_ARO = 2 * Math.PI * RADIO_ARO;
+
+/**
+ * El descanso como un disco que se descarga (DES-D4-10, idea original que eligió Mauro): el aro amarillo alrededor de la
+ * cuenta se vacía a medida que pasan los segundos. Sumar 15 s lo vuelve a llenar hasta lo que queda.
+ */
+function AroDescanso({ restan, total }: { restan: number; total: number }) {
+  const queda = total > 0 ? Math.min(1, Math.max(0, restan / total)) : 0;
+  return (
+    <svg className="descanso-aro" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <circle className="descanso-aro-fondo" cx="60" cy="60" r={RADIO_ARO} />
+      <circle
+        className="descanso-aro-carga"
+        cx="60"
+        cy="60"
+        r={RADIO_ARO}
+        strokeDasharray={LARGO_ARO}
+        strokeDashoffset={LARGO_ARO * (1 - queda)}
+        transform="rotate(-90 60 60)"
+      />
+    </svg>
+  );
+}
+
 export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: Props) {
   const fin = useRef(Date.now() + segundos * 1000);
   const [restan, setRestan] = useState(segundos);
@@ -36,6 +62,7 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
   avisoRef.current = { conAviso, avisar, alTerminar };
   const enCero = restan <= 0;
   const terminado = enCero && !saltado;
+  const ultimos = !enCero && restan <= 3 && pausadoCon === null;
 
   useEffect(() => {
     if (saltado || enCero || pausadoCon !== null) return;
@@ -59,9 +86,15 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
       <h2 id="titulo-descanso" style={{ margin: 0 }}>
         Descanso
       </h2>
-      <p className="descanso-tiempo" style={{ margin: "8px 0" }}>
-        <output aria-live="off">{mmss(restan)}</output>
-      </p>
+      <div className="descanso-disco">
+        <AroDescanso restan={restan} total={Math.max(segundos, restan)} />
+        <p className="descanso-tiempo">
+          {/* En los últimos 3 segundos el número late (solo sin movimiento reducido). */}
+          <output aria-live="off" className={ultimos ? "descanso-ultimos" : undefined}>
+            {mmss(restan)}
+          </output>
+        </p>
+      </div>
       {pausadoCon !== null && <p role="status">Descanso en pausa.</p>}
       {terminado && <p role="status">Terminó el descanso. Seguí cuando quieras.</p>}
       {/* DES-D4-44: los tres botones parejos (en una fila donde entran; si no, en una columna pareja). */}

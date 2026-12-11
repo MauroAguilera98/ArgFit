@@ -1005,7 +1005,7 @@ main li[style*="border"] {
   font-size: 1.5rem;
 }
 
-.barra-semana svg {
+.barra-semana-svg {
   display: block;
   width: 100%;
   max-width: 360px;
@@ -1022,7 +1022,7 @@ main li[style*="border"] {
   fill: var(--acento);
 }
 
-.barra-semana[data-completa="true"] .barra-semana-tope {
+.barra-semana-svg[data-completa="true"] .barra-semana-tope {
   fill: var(--exito);
 }
 
@@ -1085,14 +1085,15 @@ main li[style*="border"] {
   font-weight: 600;
 }
 
-/* Los discos cargados entran deslizándose desde la punta de la barra, de a uno, al abrir el Plan. */
+/* Los discos que la persona todavía no vio entran deslizándose desde la punta de la barra, de a uno (los ya vistos quedan
+   quietos): al abrir el Plan y en el resumen de cierre con el disco recién ganado. */
 @media (prefers-reduced-motion: no-preference) {
-  .barra-semana-disco.cargado {
+  .barra-semana-disco.cargado.entra {
     transform-box: fill-box;
     animation: barra-semana-disco-entra 0.42s ease-out both;
   }
 
-  .barra-semana-disco.cargado[data-lado="der"] {
+  .barra-semana-disco.cargado.entra[data-lado="der"] {
     animation-name: barra-semana-disco-entra-der;
   }
 }
@@ -1895,6 +1896,10 @@ main > .tarjeta-aviso {
   place-items: center;
   background: var(--primario);
   color: var(--sobre-primario, var(--texto));
+  /* DES-D4-12: el nivel dibujado como un disco de pesas, con el aro interior marcado (idea original que eligió Mauro). */
+  box-shadow:
+    inset 0 0 0 5px var(--primario),
+    inset 0 0 0 7px color-mix(in srgb, var(--sobre-primario) 35%, transparent);
   font-family: var(--fuente-titulos);
   font-size: 1.75rem;
   font-weight: 700;
@@ -4466,6 +4471,104 @@ input.peso-corporal-campo:not([type="radio"]):not([type="checkbox"]):not([type="
   font-weight: 700;
 }
 
+/* DES-D4-21 (ideas originales, 2026-12-11): el "+N XP" en la fuente de los números, que no salta de ancho mientras cuenta. */
+.resumen-xp {
+  font-family: var(--fuente-titulos);
+  font-size: 2rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* La barra del nivel del cierre: lo que ya tenía en azul y, en amarillo, el tramo que sumó esta sesión, que se llena desde
+   donde estaba. Solo `transform` en el movimiento (PV-25); la `progress` de al lado es la que lee el lector de pantalla. */
+.barra-xp {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--superficie-2);
+}
+
+.barra-xp-previo,
+.barra-xp-ganado {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.barra-xp-previo {
+  background: var(--acento);
+}
+
+.barra-xp-ganado {
+  background: var(--primario);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sobre-primario) 25%, transparent);
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barra-xp-ganado {
+    animation: barra-xp-carga 700ms ease-out 200ms both;
+  }
+}
+
+@keyframes barra-xp-carga {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* El disco que cargó la sesión en la barra de la semana (DES-D4-07), con la línea de cuál fue. */
+.resumen-disco {
+  display: grid;
+  gap: 4px;
+  border-top: 4px solid var(--primario);
+}
+
+.resumen-disco-texto {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* DES-D4-10 y DES-D4-21: marca nueva, un sello amarillo junto a la serie que superó el mejor 1RM estimado del ejercicio. */
+.sello-marca {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primario);
+  color: var(--sobre-primario);
+  font-family: var(--fuente-titulos);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-3deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sello-marca {
+    animation: sello-marca-entra 320ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  }
+}
+
+@keyframes sello-marca-entra {
+  from {
+    opacity: 0;
+    transform: scale(1.6) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-3deg);
+  }
+}
+
+.resumen-marcas {
+  border-top: 4px solid var(--primario);
+}
+
 /* TASK-D4-75: el estado de la sesión como etiqueta chica; con el tilde y en verde solo si está completa. */
 .resumen-cierre-etiqueta {
   display: inline-flex;
@@ -4722,6 +4825,59 @@ summary.desplegable.pista {
   text-align: center;
   /* PV-07 · TASK-D4-74: la cuenta no salta de ancho al cambiar cada segundo. */
   font-variant-numeric: tabular-nums;
+}
+
+/* DES-D4-10: el descanso como un disco que se descarga; la cuenta va en el agujero del disco. */
+.descanso-disco {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(220px, 70vw);
+  aspect-ratio: 1;
+  margin: 8px auto;
+}
+
+.descanso-aro {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.descanso-aro-fondo,
+.descanso-aro-carga {
+  fill: none;
+  stroke-width: 12;
+}
+
+.descanso-aro-fondo {
+  stroke: var(--superficie-2);
+}
+
+.descanso-aro-carga {
+  stroke: var(--primario);
+  stroke-linecap: round;
+}
+
+.descanso-disco .descanso-tiempo {
+  position: relative;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .descanso-tiempo output.descanso-ultimos {
+    animation: descanso-late 1s ease-in-out infinite;
+  }
+}
+
+@keyframes descanso-late {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.15);
+  }
 }
 
 /* DES-F10-06 · TASK-F10-07: atributos plegables en Evolución, uno debajo del otro con la misma separación. */
@@ -6134,6 +6290,97 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
 @media (prefers-reduced-motion: reduce) {
   .festejo-circulo {
     animation: none;
+  }
+}
+
+/* DES-D4-40: subida de nivel, la pesa del emblema hace una repetición y el número pasa del nivel anterior al nuevo, en un
+   disco amarillo. Sin movimiento permitido se ve directo el nivel nuevo, quieto. */
+.festejo-subida {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 auto 8px;
+}
+
+.festejo-subida .festejo-circulo {
+  margin: 0;
+}
+
+.festejo-circulo .festejo-pesa {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.festejo-nivel {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--primario);
+  color: var(--sobre-primario);
+  box-shadow:
+    inset 0 0 0 5px var(--primario),
+    inset 0 0 0 7px color-mix(in srgb, var(--sobre-primario) 35%, transparent);
+  font-family: var(--fuente-titulos);
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.festejo-nivel > span {
+  grid-area: 1 / 1;
+  place-self: center;
+}
+
+.festejo-nivel-antes {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .festejo-circulo .festejo-pesa {
+    animation: festejo-repeticion 900ms ease-in-out 250ms 1 both;
+  }
+
+  .festejo-nivel-antes {
+    animation: festejo-nivel-sale 450ms ease-in 900ms 1 both;
+  }
+
+  .festejo-nivel-antes + .festejo-nivel-ahora {
+    animation: festejo-nivel-entra 450ms ease-out 900ms 1 both;
+  }
+}
+
+@keyframes festejo-repeticion {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes festejo-nivel-sale {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes festejo-nivel-entra {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
