@@ -1,4 +1,4 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-68 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47 · TASK-D4-74
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-68 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47 · TASK-D4-74 · TASK-D4-75 · DES-D4-51 · TST-F5-089 · TST-F5-090
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -73,7 +73,21 @@ describe("terminar la sesión (REQ-F5-09)", () => {
     const r = resumirSesion(plan(5), todas(5, 3));
     expect(r).toMatchObject({ hechas: 15, planificadas: 15, completa: true, cortados: [] });
     render(<Resumen datos={{ ...r, cuenta: "series", nombres: {}, proximas: [] }} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Sesión completa: 15 de 15 series");
+    expect(screen.getByRole("status")).toHaveTextContent(/^Sesión completa$/);
+  });
+
+  it("TST-F5-090 el resumen dice la cuenta una sola vez; completa dice 'Sesión completa' sin números y la incompleta, sin reproches", () => {
+    const completa = resumirSesion(plan(5), todas(5, 3));
+    const { unmount } = render(<Resumen datos={{ ...completa, cuenta: "series", nombres: {}, proximas: [] }} />);
+    expect(screen.getByRole("status")).toHaveTextContent(/^Sesión completa$/);
+    expect(screen.getByText("de 15 series")).toBeVisible();
+    expect(screen.getAllByText(/15/)).toHaveLength(2); // número grande + total (la barra los dice en su etiqueta)
+    unmount();
+    const incompleta = resumirSesion(plan(5), todas(3, 3));
+    render(<Resumen datos={{ ...incompleta, cuenta: "series", nombres: {}, proximas: [] }} />);
+    const estado = screen.getByRole("status");
+    expect(estado).toHaveTextContent(/^Sesión incompleta$/);
+    expect(estado.textContent ?? "").not.toMatch(/\d|falt|no lograste|fallaste|lástima/i);
   });
 
   it("TST-F5-019 con 9 de 15 y un ejercicio cortado por dolor queda incompleta con 9 de 15 y el resumen muestra el cortado", () => {
@@ -108,7 +122,7 @@ describe("terminar la sesión (REQ-F5-09)", () => {
     const barra = screen.getByRole("progressbar");
     expect(barra).toHaveAttribute("aria-valuenow", "9");
     expect(barra).toHaveAttribute("aria-valuemax", "15");
-    expect(screen.getByRole("status")).toHaveTextContent("9 de 15 series");
+    expect(screen.getByLabelText("Estado de la sesión")).toHaveTextContent("9 de 15 series");
     expect(screen.getByRole("link", { name: "Ver mi evolución" })).toHaveAttribute("href", "/evolucion");
     expect(screen.getByRole("link", { name: "Volver al plan" })).toHaveAttribute("href", "/");
   });
@@ -157,13 +171,15 @@ describe("terminar la sesión (REQ-F5-09)", () => {
     // antes de buscar reproches, que siguen prohibidos en todo el resto del resumen.
     const texto = (document.body.textContent ?? "").replace(/Te faltan \d+ XP para el nivel \d+\./, "");
     expect(texto).not.toMatch(/te falt|faltaron|solo|sólo|apenas|deberías|la próxima vez/i);
-    expect(container.querySelector(".resumen-cierre-cuenta")).toHaveAttribute("aria-hidden", "true");
-    // Fuera de lo decorativo, la cuenta "9 de 15 series" aparece una sola vez como texto: en el estado.
+    // TASK-D4-75: la cuenta "9 de 15 series" aparece una sola vez, en la cifra grande (que ya no es decorativa), y el
+    // estado no repite los números (TST-F5-058 ajustado por el pedido de Mauro, TST-F5-090).
+    expect(container.querySelector(".resumen-cierre-cuenta")).not.toHaveAttribute("aria-hidden");
     const leido = [...document.body.querySelectorAll("p, h1, h2, li")]
       .filter((e) => e.closest('[aria-hidden="true"]') === null)
       .filter((e) => /9 de 15 series/.test(e.textContent ?? ""));
     expect(leido).toHaveLength(1);
-    expect(leido[0]).toHaveAttribute("role", "status");
+    expect(leido[0]).toHaveClass("resumen-cierre-cuenta");
+    expect(screen.getByRole("status")).not.toHaveTextContent(/\d/);
   });
 
   it("TST-F5-047 cada fila de 'Próximas cargas' muestra el peso una sola vez (TASK-D4-61)", () => {
@@ -283,7 +299,7 @@ describe("terminar la sesión (REQ-F5-09)", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Sesión completa: 2 de 2 series");
+    expect(await screen.findByRole("status")).toHaveTextContent(/^Sesión completa$/);
     expect((await db.sesiones.get("ses-1"))?.estado).toBe("completa");
   });
 });
@@ -386,12 +402,22 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
   it("TST-F5-023 con los 6 ejercicios marcados como hechos la sesión queda completa", async () => {
     await abrir();
     listoEnLos(5);
-    await waitFor(() => expect(screen.getByText("Hechos: 5 de 6")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "5"));
     // TASK-D4-70: el sexto se marca y se termina con el "Terminar" de la tarjeta, sin pantalla intermedia.
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
-    expect(await screen.findByText(/Sesión completa: 6 de 6 ejercicios/)).toBeInTheDocument();
+    expect(await screen.findByText("Sesión completa")).toBeInTheDocument();
     expect((await db.sesiones.get("ses-mov"))?.estado).toBe("completa");
     expect((await db.sesiones.get("ses-mov"))?.marcasHecho).toHaveLength(6);
+  });
+
+  it("TST-F5-089 la sesión de movilidad no muestra 'Hechos:' y el avance sigue en la barra y en 'Ejercicio N de M'", async () => {
+    await abrir();
+    expect(screen.queryByText(/Hechos:/)).toBeNull();
+    listoEnLos(2);
+    await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2"));
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "2 de 6");
+    expect(screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" })).toHaveTextContent("Ejercicio 3 de 6");
+    expect(screen.queryByText(/Hechos:/)).toBeNull();
   });
 
   it("TST-F5-024 'Terminar' se dibuja secundario sin ningún ejercicio hecho y principal desde el primero (TASK-D4-61)", async () => {
@@ -400,17 +426,17 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     const primero = pasos[0];
     if (primero === undefined) throw new Error("sin pasos");
     fireEvent.click(screen.getByRole("button", { name: `Listo: ${primero.nombre}` }));
-    await waitFor(() => expect(screen.getByText(/^Hechos: 1 de/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1"));
     expect(screen.getByRole("button", { name: "Terminar" })).toHaveClass("primario");
   });
 
   it("TST-F5-024 con 4 marcados y 'Terminar' de abajo queda incompleta con 4 de 6", async () => {
     await abrir();
     listoEnLos(4);
-    await waitFor(() => expect(screen.getByText("Hechos: 4 de 6")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "4"));
     // Antes del último se sigue terminando antes de tiempo con el "Terminar" de abajo.
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
-    expect(await screen.findByText(/Sesión incompleta: 4 de 6 ejercicios/)).toBeInTheDocument();
+    expect(await screen.findByText("Sesión incompleta")).toBeInTheDocument();
     expect((await db.sesiones.get("ses-mov"))?.estado).toBe("incompleta");
   });
 
@@ -421,7 +447,7 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 4" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Pasar: Ejercicio 5" })).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 5" }));
-    expect(await screen.findByText(/Sesión incompleta: 4 de 6 ejercicios/)).toBeInTheDocument();
+    expect(await screen.findByText("Sesión incompleta")).toBeInTheDocument();
     expect((await db.sesiones.get("ses-mov"))?.estado).toBe("incompleta");
   });
 
@@ -445,10 +471,14 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
       expect(screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" })).toHaveTextContent("Ejercicio 1"),
     );
     for (const p of pasos.slice(1, 5)) fireEvent.click(screen.getByRole("button", { name: `Listo: ${p.nombre}` }));
-    await waitFor(() => expect(screen.getByText("Hechos: 4 de 6")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" })).toHaveTextContent(
+        "Ejercicio 6 de 6",
+      ),
+    );
     // El último se marca y termina con el "Terminar" de la tarjeta (TASK-D4-70).
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
-    expect(await screen.findByText(/Sesión incompleta: 5 de 6 ejercicios/)).toBeInTheDocument();
+    expect(await screen.findByText("Sesión incompleta")).toBeInTheDocument();
     expect((await db.sesiones.get("ses-mov"))?.estado).toBe("incompleta");
     expect((await db.sesiones.get("ses-mov"))?.marcasHecho).not.toContain(pasos[0]?.clave);
   });
@@ -472,7 +502,7 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
   it("TST-F5-087 'Terminar' en el último lo marca, deja la sesión completa con 6 de 6 y muestra el resumen sin la pantalla final", async () => {
     await enElUltimo();
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
-    expect(await screen.findByText(/Sesión completa: 6 de 6 ejercicios/)).toBeInTheDocument();
+    expect(await screen.findByText("Sesión completa")).toBeInTheDocument();
     expect(screen.queryByText(/Listo: hiciste/)).toBeNull();
     expect(screen.queryByText(/^Hechos:/)).toBeNull();
     const guardada = await db.sesiones.get("ses-mov");
@@ -485,7 +515,7 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     const boton = screen.getByRole("button", { name: "Terminar" });
     fireEvent.click(boton);
     fireEvent.click(boton);
-    await screen.findByText(/Sesión completa: 6 de 6 ejercicios/);
+    await screen.findByText("Sesión completa");
     expect(marcar).toHaveBeenCalledTimes(6);
     expect(terminar).toHaveBeenCalledTimes(1);
   });
@@ -508,7 +538,7 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
   it("TST-F5-088 'Pasar' en el último termina la sesión sin marcarlo: incompleta con 5 de 6 y con el resumen", async () => {
     await enElUltimo();
     fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 5" }));
-    expect(await screen.findByText(/Sesión incompleta: 5 de 6 ejercicios/)).toBeInTheDocument();
+    expect(await screen.findByText("Sesión incompleta")).toBeInTheDocument();
     const guardada = await db.sesiones.get("ses-mov");
     expect(guardada?.estado).toBe("incompleta");
     expect(guardada?.marcasHecho).not.toContain(pasos[5]?.clave);
@@ -563,7 +593,7 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     expect(marcar).toHaveBeenCalledTimes(marcasAntes + 1);
     falla = false;
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
-    expect(await screen.findByText(/Sesión completa: 6 de 6 ejercicios/)).toBeInTheDocument();
+    expect(await screen.findByText("Sesión completa")).toBeInTheDocument();
     expect(terminar).toHaveBeenCalledTimes(2);
     expect(marcar).toHaveBeenCalledTimes(marcasAntes + 1);
   });
@@ -582,7 +612,7 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Pasar: Ejercicio 5" })).toBeEnabled());
     falla = false;
     fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 5" }));
-    expect(await screen.findByText(/Sesión incompleta: 5 de 6 ejercicios/)).toBeInTheDocument();
+    expect(await screen.findByText("Sesión incompleta")).toBeInTheDocument();
     expect(terminar).toHaveBeenCalledTimes(2);
   });
 
@@ -694,7 +724,7 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     expect(screen.getByRole("note")).toHaveTextContent("Listo: hiciste todos los ejercicios.");
     expect(screen.getAllByRole("button", { name: "Terminar" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
-    expect(await screen.findByText(/Sesión completa: 6 de 6 ejercicios/)).toBeInTheDocument();
+    expect(await screen.findByText("Sesión completa")).toBeInTheDocument();
   });
 });
 
@@ -911,7 +941,7 @@ describe("XP de la sesión en el resumen de cierre (REQ-F7-16, D124)", () => {
     expect(screen.queryByText(/Te faltan/)).toBeNull();
     cleanup();
     render(<Resumen datos={datos(undefined)} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Sesión completa: 15 de 15 series");
+    expect(screen.getByRole("status")).toHaveTextContent(/^Sesión completa$/);
     expect(screen.queryByText(/\bXP\b/)).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-// REQ-F7-01 · REQ-F7-02 · REQ-F7-03 · REQ-F7-04 · REQ-F7-05 · TST-F7-001 · TST-F7-002 · TST-F7-003 · TST-F7-004 · TST-F7-005 · TST-F7-006 · TST-F7-007 · TST-F7-008 · TST-F7-009 · TST-F7-010 · TST-F7-011 · TST-F7-012 · TST-F7-032 · TST-F7-013 · TST-F7-014 · TASK-D3-01 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04
+// REQ-F7-01 · REQ-F7-02 · REQ-F7-03 · REQ-F7-04 · REQ-F7-05 · TST-F7-001 · TST-F7-002 · TST-F7-003 · TST-F7-004 · TST-F7-005 · TST-F7-006 · TST-F7-007 · TST-F7-008 · TST-F7-009 · TST-F7-010 · TST-F7-011 · TST-F7-012 · TST-F7-032 · TST-F7-013 · TST-F7-014 · TASK-D3-01 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-75 · DES-D4-51 · TST-F5-091
 // XP y nivel (DES-D3-01). Funciones puras: la hora entra como argumento y el resultado no depende del orden de carga.
 import { estadoSemana, inicioDeDia, sesionHecha } from "./semana";
 import { horaEfectiva, semanaDe, sumarDias } from "./tiempo";
@@ -113,10 +113,14 @@ function xpDeSesion(s: Sesion, series: readonly Serie[]): number {
     }
     return xpDeRegistro({ tipo: "fuerza", planificadas, hechas });
   }
-  const planificados = new Set(s.fotoPlan.map((e) => e.ejercicioId));
+  // La movilidad guarda las marcas como `${posición}:${ejercicioId}`; el id pelado (datos viejos o importados) también cuenta.
   const marcados = new Set(s.marcasHecho);
-  const hechos = planificados.size > 0 ? [...marcados].filter((id) => planificados.has(id)).length : marcados.size;
-  return xpDeRegistro({ tipo: s.tipo, planificados: planificados.size, hechos });
+  const planificados = s.fotoPlan.length;
+  const hechos =
+    planificados > 0
+      ? s.fotoPlan.filter((e, i) => marcados.has(`${i}:${e.ejercicioId}`) || marcados.has(e.ejercicioId)).length
+      : marcados.size;
+  return xpDeRegistro({ tipo: s.tipo, planificados, hechos });
 }
 
 /**
