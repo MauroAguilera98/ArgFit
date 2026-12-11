@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-11. No se edita a mano.
 
-Totales: 203 REQ · 137 DES · 741 TST (699 con test en el código) · 230 TASK.
+Totales: 203 REQ · 137 DES · 742 TST (700 con test en el código) · 230 TASK.
 
 ## Por requisito
 
@@ -108,7 +108,7 @@ Totales: 203 REQ · 137 DES · 741 TST (699 con test en el código) · 230 TASK.
 | REQ-F4-14 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-03 | TST-F4-037, TST-F4-038 | TASK-F4-05, TASK-F4-08 |
 | REQ-F4-15 | specs/requisitos/F4-plan-semanal.md | Must | DES-D4-24, DES-F4-03 | TST-F4-039, TST-F4-040, TST-F4-041, TST-F4-086, TST-F4-087 | TASK-D4-53, TASK-F4-05, TASK-F4-14 |
 | REQ-F4-16 | specs/requisitos/F4-plan-semanal.md | Must | DES-D4-44, DES-F4-03 | TST-F4-042, TST-F4-043, TST-F4-044, TST-F4-078, TST-F4-079 | TASK-D4-53, TASK-D4-61, TASK-F4-06 |
-| REQ-F4-17 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-07 | TST-F4-045, TST-F4-046 | TASK-D4-13 |
+| REQ-F4-17 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-07 | TST-F4-045, TST-F4-046, TST-F4-148 | TASK-D4-13 |
 | REQ-F4-18 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-08, DES-D4-14, DES-D4-30 | TST-F4-047, TST-F4-048, TST-F4-072, TST-F4-073 | TASK-D4-15, TASK-D4-42, TASK-D4-51, TASK-F4-12 |
 | REQ-F4-19 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-07 | TST-F4-054, TST-F4-055, TST-F4-110 | TASK-D4-48, TASK-D4-50, TASK-F4-10 |
 | REQ-F4-20 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-24, DES-F4-07 | TST-F4-056, TST-F4-057, TST-F4-091 | TASK-F4-09, TASK-F4-10, TASK-F4-14, TASK-F4-21 |
@@ -586,6 +586,7 @@ Totales: 203 REQ · 137 DES · 741 TST (699 con test en el código) · 230 TASK.
 | TST-F4-079 | REQ-F4-16 | negativo | TASK-F4-06 | src/features/plan/plan.test.tsx |
 | TST-F4-045 | REQ-F4-17 | feliz | TASK-D4-13 | src/ui/barraSemana.test.tsx |
 | TST-F4-046 | REQ-F4-17 | negativo | TASK-D4-13 | src/app/terminar.test.tsx, src/ui/barraSemana.test.tsx |
+| TST-F4-148 | REQ-F4-17 | feliz | TASK-D4-13 | src/app/terminar.test.tsx, src/ui/barraSemana.test.tsx |
 | TST-F4-047 | REQ-F4-18 | feliz | TASK-D4-15, TASK-D4-42, TASK-D4-51, TASK-F4-12 | src/domain/dias.test.ts, src/features/plan/camino.test.tsx, src/features/plan/plan.test.tsx |
 | TST-F4-048 | REQ-F4-18 | negativo | TASK-D4-15 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-072 | REQ-F4-18 | feliz | TASK-D4-42, TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/camino.test.tsx, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |

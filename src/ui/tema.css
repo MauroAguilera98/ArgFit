@@ -998,7 +998,9 @@ main li[style*="border"] {
 }
 
 .barra-semana-numero {
+  display: inline-block;
   font-size: 2.6rem;
+  transform-origin: left bottom;
 }
 
 .barra-semana-de {
@@ -1109,6 +1111,165 @@ main li[style*="border"] {
   from {
     opacity: 0;
     transform: translateX(28px);
+  }
+}
+
+/* DES-D4-07: festejo de la semana completa (pedido de Mauro del 2026-12-11). Con la barra cargada, el sello "Semana
+   completa" va en el medio. Cuando entra el par que la carga, la barra sube como al bloquear un levantamiento, los topes
+   pasan a verde, saltan chispas de las dos puntas, cae el sello y el número da un salto. Solo `transform` y `opacity`
+   (más el color de los topes), una sola vez y nada con movimiento reducido. */
+.barra-semana-sello {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: rotate(-4deg);
+}
+
+.barra-semana-sello rect {
+  fill: var(--primario);
+  stroke: var(--sobre-primario);
+  stroke-width: 1.5;
+}
+
+.barra-semana-sello text {
+  fill: var(--sobre-primario);
+  font-family: var(--fuente-titulos);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.barra-semana-chispa {
+  opacity: 0;
+  fill: var(--primario);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barra-semana-svg[data-festejo="true"] .barra-semana-carga {
+    animation: barra-semana-bloqueo 760ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+  }
+
+  .barra-semana-svg[data-festejo="true"] .barra-semana-tope {
+    animation: barra-semana-tope-verde 260ms ease-out both;
+  }
+
+  .barra-semana-sello.festeja {
+    animation: barra-semana-sello-cae 440ms cubic-bezier(0.2, 0.9, 0.3, 1.35) both;
+  }
+
+  .barra-semana-chispa {
+    animation: barra-semana-chispa-1 680ms cubic-bezier(0.1, 0.7, 0.3, 1) both;
+  }
+
+  .barra-semana-chispa.lejos-2 {
+    animation-name: barra-semana-chispa-2;
+  }
+
+  .barra-semana-chispa.lejos-3 {
+    animation-name: barra-semana-chispa-3;
+  }
+
+  .barra-semana-numero.festeja {
+    animation: barra-semana-numero-salta 560ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+  }
+}
+
+.barra-semana-chispa.azul {
+  fill: var(--acento);
+}
+
+@keyframes barra-semana-bloqueo {
+  0% {
+    transform: translateY(0);
+  }
+  28% {
+    transform: translateY(-9px);
+  }
+  42% {
+    transform: translateY(-7px);
+  }
+  62% {
+    transform: translateY(-8px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes barra-semana-tope-verde {
+  from {
+    fill: var(--acento);
+  }
+  to {
+    fill: var(--exito);
+  }
+}
+
+@keyframes barra-semana-sello-cae {
+  from {
+    opacity: 0;
+    transform: scale(1.9) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-4deg);
+  }
+}
+
+@keyframes barra-semana-chispa-1 {
+  0% {
+    opacity: 0;
+    transform: translateX(0) scale(1);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(12px) scale(0.4);
+  }
+}
+
+@keyframes barra-semana-chispa-2 {
+  0% {
+    opacity: 0;
+    transform: translateX(0) scale(1);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(19px) scale(0.4);
+  }
+}
+
+@keyframes barra-semana-chispa-3 {
+  0% {
+    opacity: 0;
+    transform: translateX(0) scale(1);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(27px) scale(0.4);
+  }
+}
+
+@keyframes barra-semana-numero-salta {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+    color: var(--primario);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
