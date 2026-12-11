@@ -136,7 +136,7 @@ export const MEDIDAS_GUIAS: Readonly<Record<string, Medida>> = {
   },
   // La zona lumbar contra la pared y, al final, la mano plana en el hueco.
   "postura:lumbar": {
-    recorte: [166, 330, 168, 20, 462, 20, 397],
+    recorte: [173, 330, 161, 20, 455, 20, 397],
     marca: { inicio: aro(222, 290, 34), final: aro(500, 295, 38) },
   },
 };
