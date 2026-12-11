@@ -1,5 +1,5 @@
 ---
-version: 0.1.157
+version: 0.1.158
 ---
 
 # Mapa de specs
@@ -10,7 +10,7 @@ version: 0.1.157
 | `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.27.0 | aprobado |
 | `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.10.0 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.24.0 | aprobado |
-| `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.12.0 | aprobado |
+| `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.13.0 | aprobado |
 | `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.42.0 | aprobado |
 | `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.29.0 | aprobado |
 | `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.13.0 | aprobado |
@@ -27,16 +27,16 @@ version: 0.1.157
 | `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.13.1 | aprobado |
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.8.0 | aprobado |
 | `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.11.1 | aprobado |
-| `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.7.0 | aprobado |
+| `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.8.0 | aprobado |
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.11.0 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.2.1 | aprobado |
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.64.2 | aprobado |
-| `specs/tareas/00-lotes.md` | 4 Tareas | 0.130.0 | aprobado |
+| `specs/tareas/00-lotes.md` | 4 Tareas | 0.131.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.8.2 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.10.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.14.0 | aprobado |
-| `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.7.0 | aprobado |
+| `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.8.0 | aprobado |
 | `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.25.0 | aprobado |
 | `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.15.0 | aprobado |
 | `specs/tareas/F7-personaje-tareas.md` | 4 Tareas | 0.4.0 | aprobado |
