@@ -9,6 +9,7 @@ import { MEDICIONES_MOVILIDAD } from "../../data/tests";
 import { sumarDias } from "../../domain/tiempo";
 import type { PuntajeMedido, TestFisico } from "../../domain/tipos";
 import { agruparPorSemana, Grafico, MAX_PUNTOS, type PuntoGrafico } from "../../ui/Grafico";
+import css from "../../ui/tema.css?raw";
 import { Evolucion } from "./Evolucion";
 
 afterEach(cleanup);
@@ -164,6 +165,35 @@ describe("gráfico accesible (REQ-F10-05)", () => {
     expect(svg).toHaveAttribute("viewBox");
     expect(svg).toHaveAttribute("width", "100%");
     expect(svg.style.minWidth).toBe("");
+  });
+});
+
+describe("el gráfico que se dibuja (DES-F10-02, ideas originales)", () => {
+  it("TST-F10-009 cada punto lleva cuándo aparece, de 0 a 1 de izquierda a derecha, y el más alto queda con un sello", () => {
+    const valores = [40, 55, 48, 62, 50];
+    const p = valores.map((valor, i) => ({ fecha: sumarDias("2026-01-01", i), valor, etiqueta: String(valor) }));
+    const { container } = render(<Grafico {...props(p)} />);
+    const circulos = [...container.querySelectorAll(".grafico-dibujo circle[data-t]")];
+    expect(circulos.map((c) => c.getAttribute("data-t"))).toEqual(["0", "0.25", "0.5", "0.75", "1"]);
+    expect(circulos[3]).toHaveClass("grafico-maximo");
+    const sello = container.querySelector(".grafico-sello");
+    expect(sello).toHaveAttribute("cx", circulos[3]?.getAttribute("cx"));
+    expect(sello).toHaveAttribute("cy", circulos[3]?.getAttribute("cy"));
+    expect(container.querySelector(".grafico-dibujo polyline")).toHaveClass("grafico-linea");
+  });
+
+  it("TST-F10-009 las barras no se dibujan así y la animación es solo transform y opacity, con movimiento permitido", () => {
+    const { container } = render(<Grafico {...props(puntos(4), "barras")} />);
+    expect(container.querySelector(".grafico-dibujo")).toBeNull();
+    expect(container.querySelector(".grafico-sello")).toBeNull();
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*\.grafico-dibujo \.grafico-linea \{[^}]*animation: grafico-despliega/,
+    );
+    for (const nombre of ["grafico-despliega", "grafico-punto", "grafico-sella"]) {
+      const pasos = new RegExp(`@keyframes ${nombre} \\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1] ?? "";
+      expect(pasos).toMatch(/transform/);
+      expect(pasos).not.toMatch(/width|height|top|left|stroke/);
+    }
   });
 });
 
