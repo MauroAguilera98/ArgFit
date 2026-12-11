@@ -2,8 +2,9 @@
 // REQ-F10-03 · REQ-F10-05 · TST-F10-005 · TST-F10-009 · TASK-F10-11 · DES-F10-02
 // Gráfico accesible en SVG propio, sin librerías (DES-F10-02, DES-D1-06): líneas o barras con `viewBox` y ancho 100 % del
 // contenedor (entra en 360 px sin scroll horizontal), "Ver como tabla" con las mismas filas, resumen en texto para el lector
-// de pantalla y formas o patrones además del color. Con más de 200 puntos agrupa por semana.
-import { useState } from "react";
+// de pantalla y formas o patrones además del color. Con más de 200 puntos agrupa por semana. La línea se dibuja al
+// aparecer y el punto más alto queda sellado.
+import { type CSSProperties, useState } from "react";
 import { inicioDeDia } from "../domain/semana";
 import { semanaDe } from "../domain/tiempo";
 import { fechaCorta, fechaLegible } from "./fechas";
@@ -147,23 +148,34 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
             </g>
           ))}
           {tipo === "linea" ? (
-            <>
+            // Idea original que eligió Mauro (DES-F10-02): la línea se dibuja de izquierda a derecha, cada punto
+            // aparece cuando la línea llega (`--dibujo-t`, de 0 a 1) y el más alto queda con un sello.
+            <g className="grafico-dibujo">
               <polyline
                 fill="none"
-                className="grafico-trazo"
+                className="grafico-trazo grafico-linea"
                 strokeWidth="2"
                 points={puntos.map((p, i) => `${x(i)},${y(p.valor)}`).join(" ")}
               />
-              {puntos.map((p, i) => (
-                <circle
-                  key={p.clave}
-                  cx={x(i)}
-                  cy={y(p.valor)}
-                  r={i === iMax ? 5 : 3.5}
-                  className={i === iMax ? "grafico-maximo" : "grafico-relleno"}
-                />
-              ))}
-            </>
+              {/* El aro no es un punto más: va como elipse para no contarse entre los puntos. */}
+              {iMax >= 0 && (
+                <ellipse className="grafico-sello" cx={x(iMax)} cy={y(puntos[iMax]?.valor ?? 0)} rx={9} ry={9} />
+              )}
+              {puntos.map((p, i) => {
+                const t = Math.round((i / Math.max(1, puntos.length - 1)) * 100) / 100;
+                return (
+                  <circle
+                    key={p.clave}
+                    cx={x(i)}
+                    cy={y(p.valor)}
+                    r={i === iMax ? 5 : 3.5}
+                    className={i === iMax ? "grafico-maximo" : "grafico-relleno"}
+                    data-t={t}
+                    style={{ "--dibujo-t": t } as CSSProperties}
+                  />
+                );
+              })}
+            </g>
           ) : (
             puntos.map((p, i) => {
               const alto = base - y(p.valor);
