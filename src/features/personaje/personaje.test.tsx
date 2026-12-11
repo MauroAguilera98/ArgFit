@@ -313,6 +313,24 @@ describe("festejo (REQ-F7-12)", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
   });
 
+  it("TST-F7-030 al subir de nivel la pesa del emblema hace una repetición y el número pasa del nivel anterior al nuevo (DES-D4-40)", () => {
+    const festejo = festejoPendiente({ nivel: 10, rangos: {} }, { nivel: 9, rangos: {} });
+    render(<Festejo festejo={festejo} nivelAnterior={9} enCurso={false} alCerrar={vi.fn()} />);
+    const subida = document.querySelector(".festejo-subida") as HTMLElement;
+    expect(subida).toHaveAttribute("aria-hidden", "true");
+    expect(subida.querySelector("g.festejo-pesa")).not.toBeNull();
+    expect(subida.querySelector(".festejo-nivel-antes")).toHaveTextContent("9");
+    expect(subida.querySelector(".festejo-nivel-ahora")).toHaveTextContent("10");
+    // El lector de pantalla oye la subida una vez, en la lista.
+    expect(screen.getByText("Subiste al nivel 10.")).toBeInTheDocument();
+    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.festejo-circulo \.festejo-pesa \{/);
+    cleanup();
+    // Solo logros: la medalla de siempre, sin el número.
+    render(<Festejo festejo={null} logros={["sesiones-10"]} enCurso={false} alCerrar={vi.fn()} />);
+    expect(document.querySelector(".festejo-subida")).toBeNull();
+    expect(document.querySelector(".festejo-circulo")).not.toBeNull();
+  });
+
   it("TST-F7-031 si un borrado baja la XP no hay festejo, y la marca no baja (volver a subir no repite)", () => {
     const ultimo = { nivel: 10, rangos: { fuerza: "B" as const } };
     const baja = { nivel: 8, rangos: { fuerza: "C" as const } };

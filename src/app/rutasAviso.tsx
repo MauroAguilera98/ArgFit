@@ -157,6 +157,7 @@ export function AvisoDeProgreso({ base }: { base: Base }) {
       festejo={calculo.festejo}
       logros={calculo.nuevos}
       enCurso={enCurso}
+      nivelAnterior={avisos?.ultimo?.nivel ?? 1}
       alCerrar={() => cerrarAvisos(db, generacion, calculo.siguiente, calculo.nuevos).catch(() => undefined)}
     />
   );
