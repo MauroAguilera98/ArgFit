@@ -808,6 +808,26 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(boton("Atrás")).toBeEnabled();
   });
 
+  it("TST-F1-046 la barra del cuestionario se arma: cada pregunta suma un par de discos y el dibujo no se lee", async () => {
+    render(
+      <Arnes
+        inicial={vacio({
+          aviso: { version: AVISO_VERSION, fecha: 1 },
+          perfil: perfilBase(),
+          aptitudes: [{ id: "a", fecha: 1, respuestas: [], vistoBuenoMedico: false }],
+        })}
+      />,
+    );
+    const barra = screen.getByRole("progressbar", { name: "Progreso del cuestionario" });
+    expect(barra.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(barra.querySelectorAll(".barra-semana-disco.cargado")).toHaveLength(2);
+    fireEvent.click(tarjeta("Mujer"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    const despues = screen.getByRole("progressbar", { name: "Progreso del cuestionario" });
+    expect(despues.querySelectorAll(".barra-semana-disco.cargado")).toHaveLength(4);
+  });
+
   it("TST-F1-046 elegir una tarjeta no guarda: 'Continuar' guarda la elegida una sola vez", async () => {
     const alResponder = vi.fn();
     render(<Perfil perfil={perfilBase()} respondidas={["sexo"]} alResponder={alResponder} />);
