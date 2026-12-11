@@ -1,5 +1,5 @@
 ---
-version: 0.1.158
+version: 0.1.159
 ---
 
 # Mapa de specs
@@ -8,7 +8,7 @@ version: 0.1.158
 |---|---|---|---|
 | `specs/01-alcance.md` | 1 Alcance y reglas | 0.58.1 | aprobado |
 | `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.27.0 | aprobado |
-| `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.12.0 | aprobado |
+| `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.12.1 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.24.0 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.14.0 | aprobado |
 | `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.42.0 | aprobado |
@@ -24,7 +24,7 @@ version: 0.1.158
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.21.0 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.10.0 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.5.0 | aprobado |
-| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.15.0 | aprobado |
+| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.15.1 | aprobado |
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.8.0 | aprobado |
 | `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.12.0 | aprobado |
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.8.0 | aprobado |

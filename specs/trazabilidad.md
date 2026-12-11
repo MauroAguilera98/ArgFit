@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-11. No se edita a mano.
 
-Totales: 203 REQ · 137 DES · 741 TST (694 con test en el código) · 230 TASK.
+Totales: 203 REQ · 137 DES · 741 TST (699 con test en el código) · 230 TASK.
 
 ## Por requisito
 
@@ -490,11 +490,11 @@ Totales: 203 REQ · 137 DES · 741 TST (694 con test en el código) · 230 TASK.
 | TST-F3-033 | REQ-F3-04 | negativo | TASK-F3-07 | src/app/rutasSesion.test.tsx |
 | TST-F3-036 | REQ-F3-04 | feliz | TASK-D4-57, TASK-F3-09 | src/app/rutasEvaluacion.test.tsx, src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-041 | REQ-F3-04 | negativo | TASK-D4-58, TASK-D4-64, TASK-F3-08 | src/features/evaluacion/resistencia.test.tsx, src/features/evaluacion/test.test.tsx, src/features/sesion/referencia.test.tsx, e2e/evaluacion.spec.ts |
-| TST-F3-048 | REQ-F3-04 | feliz | TASK-F3-10 | src/features/evaluacion/resistencia.test.tsx, src/features/evaluacion/test.test.tsx, e2e/evaluacion.spec.ts |
-| TST-F3-049 | REQ-F3-04 | negativo | TASK-F3-10 | src/features/evaluacion/resistencia.test.tsx, src/features/evaluacion/test.test.tsx |
+| TST-F3-048 | REQ-F3-04 | feliz | TASK-F3-10 | src/features/evaluacion/resistencia.test.tsx, e2e/evaluacion.spec.ts |
+| TST-F3-049 | REQ-F3-04 | negativo | TASK-F3-10 | src/features/evaluacion/resistencia.test.tsx |
 | TST-F3-050 | REQ-F3-04 | borde | TASK-F3-10 | src/features/evaluacion/resistencia.test.tsx |
-| TST-F3-051 | REQ-F3-04 | feliz | TASK-D3-15 | — |
-| TST-F3-052 | REQ-F3-04 | negativo | TASK-D3-15 | — |
+| TST-F3-051 | REQ-F3-04 | feliz | TASK-D3-15 | src/features/evaluacion/test.test.tsx |
+| TST-F3-052 | REQ-F3-04 | negativo | TASK-D3-15 | src/features/evaluacion/test.test.tsx |
 | TST-F3-013 | REQ-F3-05 | feliz | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-014 | REQ-F3-05 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-015 | REQ-F3-06 | feliz | TASK-D4-57, TASK-D4-58, TASK-F3-03 | src/domain/retest.test.ts, src/features/evaluacion/test.test.tsx |
@@ -807,11 +807,11 @@ Totales: 203 REQ · 137 DES · 741 TST (694 con test en el código) · 230 TASK.
 | TST-F6-068 | REQ-F6-13 | feliz | TASK-D3-15 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-069 | REQ-F6-13 | negativo | TASK-D3-15 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-070 | REQ-F6-13 | negativo | TASK-D3-15 | src/domain/progresion/sugerirCarga.test.ts |
-| TST-F6-071 | REQ-F6-13 | borde | TASK-D3-15 | src/domain/progresion/sugerirCarga.test.ts |
+| TST-F6-071 | REQ-F6-13 | borde | TASK-D3-15 | src/domain/progresion/sugerirCarga.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F6-072 | REQ-F6-13 | negativo | TASK-D3-15 | src/domain/progresion/sugerirCarga.test.ts |
-| TST-F6-077 | REQ-F6-13 | negativo | TASK-D3-15 | — |
-| TST-F6-078 | REQ-F6-13 | negativo | TASK-D3-15 | — |
-| TST-F6-079 | REQ-F6-13 | negativo | TASK-D3-15 | — |
+| TST-F6-077 | REQ-F6-13 | negativo | TASK-D3-15 | src/domain/progresion/sugerirCarga.test.ts, src/domain/progresion/topes.propiedades.test.ts |
+| TST-F6-078 | REQ-F6-13 | negativo | TASK-D3-15 | src/domain/progresion/sugerirCarga.test.ts, src/domain/progresion/topes.propiedades.test.ts, src/features/sesion/sesion.test.tsx |
+| TST-F6-079 | REQ-F6-13 | negativo | TASK-D3-15 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-073 | REQ-F6-13 | riesgo | TASK-D3-15 | src/domain/progresion/topes.propiedades.test.ts |
 | TST-F6-038 | REQ-F6-14 | feliz | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
 | TST-F6-039 | REQ-F6-14 | negativo | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
