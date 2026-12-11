@@ -2628,6 +2628,17 @@ summary.pista {
   stroke: var(--acento);
 }
 
+/* Líneas que dan forma al cuerpo (abdomen, antebrazo, rodilla): no se pintan y quedan suaves sobre las zonas. */
+.mapa-cuerpo-detalle {
+  fill: none;
+  stroke: var(--borde);
+  stroke-width: 0.8;
+  stroke-opacity: 0.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
 /* DES-F10-05 (idea original): cuando la figura entra en pantalla (`data-visto`), cada zona pintada se llena de abajo hacia
    arriba, como un músculo que se carga, primero la de más series; hasta entonces espera vacía. Solo transform, y nada con
    movimiento reducido. */
