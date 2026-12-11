@@ -67,13 +67,15 @@ export function altoEtiqueta(estilo: EstiloEtiqueta): number {
 }
 
 /** DES-D4-50: el bloque (tiempo y "Me duele") está tapado si no queda completo entre el encabezado (`arriba`) y la barra
- * de pestañas (`abajo`), o si "Paré" fijo (`pare`, null si va en la página) lo pisa. Medio píxel de redondeo. */
+ * de pestañas (`abajo`), con medio píxel de redondeo (son márgenes de aire), o si "Paré" fijo (`pare`, null si va en la
+ * página) lo pisa aunque sea una fracción de píxel: ahí no hay tolerancia, porque el último píxel de "Me duele" debajo de
+ * "Paré" responde como "Paré". Se redondea a favor de "Me duele": su borde para arriba y el de "Paré" para abajo. */
 export function bloqueTapado(bloque: Franja, vista: { arriba: number; abajo: number }, pare: Franja | null): boolean {
   const tolerancia = 0.5;
   return (
     bloque.top < vista.arriba - tolerancia ||
     bloque.bottom > vista.abajo + tolerancia ||
-    (pare !== null && bloque.bottom > pare.top + tolerancia)
+    (pare !== null && Math.ceil(bloque.bottom) > Math.floor(pare.top))
   );
 }
 
@@ -210,8 +212,7 @@ export function Resistencia({
       const libre = medidas.length > 0 ? Math.min(...medidas) : Number.NaN;
       if (!pareFijo(libre, Number.parseFloat(estilo.minHeight), altoEtiqueta(estilo))) main.dataset.pare = "flujo";
     };
-    // Con `conPare` en false no cuenta "Paré": solo si el bloque salió de la zona visible (encabezado y borde de abajo).
-    const tapado = (conPare = true) => {
+    const tapado = () => {
       // La zona visible: debajo del encabezado y arriba de la barra de pestañas si se ve, con los márgenes de
       // `scroll-padding` del `html` (los que usa el navegador al llevar algo a la vista).
       const estiloRaiz = getComputedStyle(raiz);
@@ -224,60 +225,38 @@ export function Resistencia({
         caja("header.encabezado"),
         caja(".nav-inferior"),
       );
-      const fijo = conPare && getComputedStyle(boton).position === "fixed";
+      const fijo = getComputedStyle(boton).position === "fixed";
       return bloqueTapado(bloque.getBoundingClientRect(), vista, fijo ? boton.getBoundingClientRect() : null);
     };
-    // Si la persona dejó el bloque donde lo puso la pantalla: solo lo apaga un scroll de la persona que lo deja tapado o
-    // fuera de la ventana (subió a leer). Un cambio de tamaño no lo toca: si después de reacomodar el bloque sigue tapado,
-    // es la pantalla la que no llegó, no la persona que se fue, y el próximo cambio lo vuelve a intentar.
+    // Si la persona dejó el bloque donde lo puso la pantalla: solo lo cambia un scroll de la persona (lo apaga si deja el
+    // bloque tapado o fuera de la ventana, subió a leer; lo prende si lo deja a la vista, volvió). Un cambio de tamaño no
+    // lo toca en ningún sentido: si después de reacomodar el bloque sigue tapado, es la pantalla la que no llegó, no la
+    // persona que se fue, y el próximo cambio lo vuelve a intentar (uno por cambio: llevarlo arriba no cambia tamaños ni
+    // deja un scroll que cuente, así que no hay bucle); y si una ventana más alta deja a la vista el bloque de quien subió
+    // a leer, no es que volvió, y al achicarse no se la mueve. Tampoco hay lapso de gracia después de un cambio: el scroll
+    // que sigue (la inercia de quien sube mientras aparece la barra del navegador) es de la persona.
     let aLaVista = true;
     // El scroll que dejó la pantalla al llevar el bloque arriba: un evento de scroll con la misma posición no es de la
     // persona (llega un cuadro después y el dibujo pudo haber corrido el bloque en el medio).
     let scrollPropio = window.scrollY;
-    // Después de un cambio de tamaño (o de alto de la página, o de "Paré" fijo a la página y al revés), el navegador
-    // ajusta el scroll por su cuenta (lo recorta al nuevo final de la página o lo ancla) y el bloque puede quedar debajo
-    // de "Paré" fijo sin que la persona haya hecho nada. Hasta dos cuadros después del último cambio, un scroll que deja
-    // el bloque dentro de la zona visible (aunque "Paré" lo pise) no es que la persona se fue: el bloque se vuelve a llevar
-    // arriba. Si lo deja fuera de la ventana o debajo del encabezado, sí: subió a leer y no se la mueve.
-    let acomodando = false;
-    let cuadroAcomodo = 0;
     // `?.`: jsdom (los tests) no lo trae; todos los navegadores sí.
     const llevarArriba = () => {
       bloque.scrollIntoView?.({ block: "start", behavior: "instant" });
       scrollPropio = window.scrollY;
     };
-    const reacomodar = () => {
-      if (aLaVista && tapado()) llevarArriba();
-    };
-    const abrirAcomodo = () => {
-      cancelAnimationFrame(cuadroAcomodo);
-      acomodando = true;
-      cuadroAcomodo = requestAnimationFrame(() => {
-        cuadroAcomodo = requestAnimationFrame(() => {
-          acomodando = false;
-        });
-      });
-    };
+    // Todo scroll que no dejó la pantalla es de la persona: si deja el bloque tapado o fuera de la ventana, subió a leer.
     const alScrollear = () => {
       if (window.scrollY === scrollPropio) return;
       scrollPropio = window.scrollY;
-      if (!acomodando) {
-        aLaVista = !tapado();
-        return;
-      }
-      aLaVista = !tapado(false);
-      reacomodar();
+      aLaVista = !tapado();
     };
     const alCambiarTamano = () => {
       medir();
-      reacomodar();
-      abrirAcomodo();
+      if (aLaVista && tapado()) llevarArriba();
     };
     bloque.focus({ preventScroll: true });
     medir();
     llevarArriba();
-    // "Empezar" se desmonta y aparece "Paré": la página cambia de alto en este mismo momento.
-    abrirAcomodo();
     const vista = window.visualViewport;
     window.addEventListener("resize", alCambiarTamano);
     vista?.addEventListener("resize", alCambiarTamano);
@@ -297,7 +276,6 @@ export function Resistencia({
     return () => {
       observador?.disconnect();
       if (observador !== null) cancelAnimationFrame(cuadro);
-      cancelAnimationFrame(cuadroAcomodo);
       window.removeEventListener("resize", alCambiarTamano);
       vista?.removeEventListener("resize", alCambiarTamano);
       window.removeEventListener("scroll", alScrollear);

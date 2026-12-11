@@ -547,3 +547,120 @@ test.describe("escritorio bajo, la persona subió a leer", () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 });
+
+// Revisión crítica (H1): la persona sube a leer, la ventana cambia de alto en el medio (en Chrome Android la barra del
+// navegador aparece al subir y dispara un cambio de tamaño) y la inercia sigue subiendo. DES-D4-50: si la persona subió a
+// leer, no se la mueve: el scroll termina donde lo dejó ella, sin volver al bloque.
+for (const { inicio, primero, ventana, segundo } of [
+  { inicio: { width: 360, height: 640 }, primero: 60, ventana: { width: 360, height: 584 }, segundo: 30 },
+  { inicio: { width: 360, height: 640 }, primero: 120, ventana: { width: 360, height: 696 }, segundo: 40 },
+  { inicio: { width: 1280, height: 700 }, primero: 80, ventana: { width: 1280, height: 650 }, segundo: 30 },
+]) {
+  test.describe(`subir a leer con cambio de alto en el medio, ${inicio.width}×${inicio.height} a ${ventana.width}×${ventana.height}`, () => {
+    test.use({ viewport: inicio });
+
+    test(`TST-F3-007 si la persona sube ${primero} px, la ventana cambia de alto y sigue subiendo ${segundo} px, el scroll no vuelve al bloque`, async ({
+      page,
+    }) => {
+      await llegarALaPlancha(page);
+      await empezarDesdeAbajo(page, inicio);
+      await esperarCuadros(page);
+      await esperarCuadros(page);
+      const antes = await page.evaluate(() => window.scrollY);
+      // Sin lugar para subir, la prueba no prueba nada.
+      expect(antes).toBeGreaterThan(primero + segundo);
+      // "instant": como la rueda o el dedo, sin la animación del `scroll-behavior: smooth` del `html`.
+      await page.evaluate((dy) => window.scrollBy({ top: -dy, behavior: "instant" }), primero);
+      await esperarCuadros(page);
+      expect(await page.evaluate(() => window.scrollY)).toBe(antes - primero);
+      // La inercia sigue: un cuadro después del cambio de tamaño (el que avisa la ventana), la persona sube un poco más.
+      // La escucha se deja puesta antes de cambiar la ventana; la de la pantalla ya estaba y corre primero.
+      await page.evaluate((dy) => {
+        const w = window as unknown as { siguio?: Promise<void> };
+        w.siguio = new Promise<void>((r) =>
+          window.addEventListener(
+            "resize",
+            () =>
+              requestAnimationFrame(() => {
+                window.scrollBy({ top: -dy, behavior: "instant" });
+                r();
+              }),
+            { once: true },
+          ),
+        );
+      }, segundo);
+      await page.setViewportSize(ventana);
+      await page.evaluate(() => (window as unknown as { siguio?: Promise<void> }).siguio);
+      await esperarCuadros(page);
+      await esperarCuadros(page);
+      await esperarCuadros(page);
+      expect(await page.evaluate(() => window.scrollY)).toBe(antes - primero - segundo);
+    });
+  });
+}
+
+// Un cambio de tamaño nunca es la persona que vuelve: si subió a leer y una ventana más alta deja el bloque a la vista
+// por un momento, al volver al alto de antes el scroll tampoco la devuelve al bloque.
+test.describe("subir a leer, la ventana crece y vuelve, 360×640 a 360×740 y a 360×640", () => {
+  const vertical = { width: 360, height: 640 };
+  test.use({ viewport: vertical });
+
+  test("TST-F3-007 si la persona sube 60 px y la ventana crece y vuelve a su alto, el scroll no vuelve al bloque", async ({
+    page,
+  }) => {
+    await llegarALaPlancha(page);
+    await empezarDesdeAbajo(page, vertical);
+    await esperarCuadros(page);
+    await esperarCuadros(page);
+    const antes = await page.evaluate(() => window.scrollY);
+    await page.evaluate(() => window.scrollBy({ top: -60, behavior: "instant" }));
+    await esperarCuadros(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(antes - 60);
+    for (const ventana of [{ width: 360, height: 740 }, vertical]) {
+      await page.setViewportSize(ventana);
+      await esperarCuadros(page);
+      await esperarCuadros(page);
+    }
+    expect(await page.evaluate(() => window.scrollY)).toBe(antes - 60);
+  });
+});
+
+// Revisión crítica (H2): "Paré" fijo no pisa ni una fracción de píxel de "Me duele". Con letra de 28 px, de 360×270 a
+// 900×500 y a 961×400, "Me duele" terminaba en 234,28 y "Paré" empezaba en 234: el último píxel respondía como "Paré".
+test.describe("sin solape de menos de un píxel, letra de 28 px de 360×270 a 900×500 y a 961×400", () => {
+  const primera = { width: 360, height: 270 };
+  const ultima = { width: 961, height: 400 };
+  test.use({ viewport: primera });
+
+  test("TST-F3-007 el último píxel de 'Me duele' responde como 'Me duele' y 'Paré' fijo empieza donde termina o más abajo", async ({
+    page,
+  }) => {
+    await llegarALaPlancha(page);
+    await letraGrande(page, 28);
+    await empezarDesdeAbajo(page, primera);
+    await esperarCuadros(page);
+    for (const ventana of [{ width: 900, height: 500 }, ultima]) {
+      await page.setViewportSize(ventana);
+      await esperarCuadros(page);
+      await esperarCuadros(page);
+      await esperarCuadros(page);
+    }
+    const meDuele = page.getByRole("button", { name: "Me duele la zona lumbar" });
+    const pare = page.getByRole("button", { name: "Paré" });
+    const cm = await meDuele.evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+    // El borde de abajo menos un píxel, contado desde el píxel entero donde termina (el último que pinta "Me duele").
+    for (const y of [cm.bottom - 1, Math.ceil(cm.bottom) - 1]) {
+      const tocado = await page.evaluate(
+        ([x, yy]) => document.elementFromPoint(x, yy)?.closest("button")?.textContent ?? null,
+        [cm.left + cm.width / 2, y] as const,
+      );
+      expect(tocado, `a ${y} px`).toBe("Me duele la zona lumbar");
+    }
+    const { fijo, arriba } = await pare.evaluate((el) => ({
+      fijo: getComputedStyle(el).position === "fixed",
+      arriba: el.getBoundingClientRect().top,
+    }));
+    if (fijo) expect(arriba).toBeGreaterThanOrEqual(cm.bottom);
+    await comprobarPare(page, ultima);
+  });
+});

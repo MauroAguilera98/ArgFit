@@ -419,6 +419,14 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     // "Paré" fijo arriba del borde de abajo del bloque lo pisa; en la página (null) no cuenta.
     expect(bloqueTapado({ top: 72, bottom: 191 }, vista, { top: 190, bottom: 234 })).toBe(true);
     expect(bloqueTapado({ top: 72, bottom: 191 }, vista, null)).toBe(false);
+    // Contra "Paré" no hay tolerancia (revisión crítica): una fracción de píxel de "Me duele" debajo de "Paré" responde como
+    // "Paré". Se redondea a favor de "Me duele"; justo en el borde, o con aire, no está tapado.
+    expect(bloqueTapado({ top: 72, bottom: 234.28 }, vista, { top: 234, bottom: 400 })).toBe(true);
+    expect(bloqueTapado({ top: 72, bottom: 234.06 }, vista, { top: 234, bottom: 400 })).toBe(true);
+    expect(bloqueTapado({ top: 72, bottom: 234 }, vista, { top: 233.9, bottom: 400 })).toBe(true);
+    expect(bloqueTapado({ top: 72, bottom: 234 }, vista, { top: 234, bottom: 400 })).toBe(false);
+    expect(bloqueTapado({ top: 72, bottom: 233.6 }, vista, { top: 234, bottom: 400 })).toBe(false);
+    expect(bloqueTapado({ top: 72, bottom: 218.28 }, vista, { top: 234, bottom: 400 })).toBe(false);
   });
 
   it("TST-F3-007 si no hay lugar para 'Paré' fijo de 44 px, va en la página justo después de 'Me duele' y vuelve a fijo si hay lugar", () => {
@@ -648,24 +656,11 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     }
   });
 
-  it("TST-F3-007 sin scroll de la persona, 'Paré' fijo no queda sobre el bloque: un cambio de tamaño no apaga la vuelta arriba y el scroll que ajusta el navegador al cambiar de tamaño no cuenta como de la persona", () => {
+  it("TST-F3-007 un cambio de tamaño no apaga ni prende la vuelta arriba: sin la persona lo reintenta sin bucle, y si subió a leer no la devuelve aunque siga subiendo después del cambio", () => {
     const { reloj } = relojFalso();
     const scroll = vi.fn();
     const original = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = scroll;
-    // Los cuadros avanzan solo cuando se los pido.
-    let pendientes: FrameRequestCallback[] = [];
-    const pedir = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
-      pendientes.push(cb);
-      return pendientes.length;
-    });
-    const cancelar = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
-    const pasarCuadro = () =>
-      act(() => {
-        const ahora = pendientes;
-        pendientes = [];
-        for (const cb of ahora) cb(0);
-      });
     try {
       render(
         <Resistencia
@@ -690,46 +685,56 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
         vi
           .spyOn(bloque, "getBoundingClientRect")
           .mockReturnValue(DOMRect.fromRect({ x: 0, y: top, width: 300, height: 120 }));
-      pasarCuadro();
-      pasarCuadro();
-      // Un cambio de tamaño deja el bloque debajo de "Paré" y llevarlo arriba no alcanza (sigue tapado): el siguiente
-      // cambio lo vuelve a intentar, porque la persona no se fue.
+      const cambiarTamano = () => act(() => void window.dispatchEvent(new Event("resize")));
+      // Un cambio de tamaño deja el bloque debajo de "Paré" y llevarlo arriba no alcanza (el scroll ya no da más): sigue
+      // tapado. No es la persona que se fue: el próximo cambio lo vuelve a intentar. Y sin bucle: un intento por cambio, y el
+      // aviso de scroll que deja la pantalla (misma posición) no dispara otro.
       ubicar(300);
-      act(() => void window.dispatchEvent(new Event("resize")));
+      cambiarTamano();
       expect(scroll).toHaveBeenCalledTimes(2);
-      act(() => void window.dispatchEvent(new Event("resize")));
+      scrollearA(0);
+      expect(scroll).toHaveBeenCalledTimes(2);
+      cambiarTamano();
       expect(scroll).toHaveBeenCalledTimes(3);
-      // Ya arriba. Otro cambio de tamaño y, en el mismo cuadro, el navegador recorta el scroll: el bloque baja 31 px y
-      // "Paré" lo pisa, sin salir de la ventana. No es la persona: vuelve arriba.
-      ubicar(100);
-      act(() => void window.dispatchEvent(new Event("resize")));
-      expect(scroll).toHaveBeenCalledTimes(3);
-      ubicar(300);
-      scrollearA(-31);
+      // Una fracción de píxel debajo de "Paré" (termina en 384,28) también es tapado: vuelve arriba.
+      ubicar(264.28);
+      cambiarTamano();
       expect(scroll).toHaveBeenCalledTimes(4);
       expect(scroll.mock.contexts[3]).toBe(bloque);
       expect(scroll.mock.calls[3]?.[0]).toMatchObject({ block: "start", behavior: "instant" });
-      // Si en ese mismo lapso el scroll lo deja fuera de la ventana, es la persona que subió a leer: no se la mueve.
+      // Ya arriba. La persona sube 60 px y el bloque queda debajo de "Paré": subió a leer. La ventana cambia de alto (la
+      // barra del navegador que aparece al subir) y, un cuadro después, la inercia la sube 30 px más: nada la devuelve.
       ubicar(100);
-      act(() => void window.dispatchEvent(new Event("resize")));
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(4);
+      ubicar(330);
+      scrollearA(-60);
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(4);
+      ubicar(360);
+      scrollearA(-90);
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(4);
+      // Una ventana más alta deja el bloque a la vista un momento y vuelve al alto de antes: el cambio de tamaño no es la
+      // persona que volvió, así que tampoco la mueve.
+      ubicar(200);
+      cambiarTamano();
+      ubicar(360);
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(4);
+      // Fuera de la ventana (subió al principio), lo mismo.
       ubicar(900);
-      scrollearA(-400);
+      scrollearA(-500);
+      cambiarTamano();
       expect(scroll).toHaveBeenCalledTimes(4);
-      act(() => void window.dispatchEvent(new Event("resize")));
-      expect(scroll).toHaveBeenCalledTimes(4);
-      // Vuelve al bloque; pasados dos cuadros sin cambios, un scroll suyo que deja el bloque debajo de "Paré" sí cuenta
-      // como que se fue (subió a leer) y un cambio de tamaño no la mueve.
+      // Vuelve ella al bloque con su scroll: la vuelta arriba se prende de nuevo y un cambio que lo tapa lo lleva arriba.
       ubicar(100);
       scrollearA(0);
-      pasarCuadro();
-      pasarCuadro();
       ubicar(300);
-      scrollearA(-200);
-      act(() => void window.dispatchEvent(new Event("resize")));
-      expect(scroll).toHaveBeenCalledTimes(4);
+      cambiarTamano();
+      expect(scroll).toHaveBeenCalledTimes(5);
+      expect(scroll.mock.contexts[4]).toBe(bloque);
     } finally {
-      pedir.mockRestore();
-      cancelar.mockRestore();
       Element.prototype.scrollIntoView = original;
       scrollearA(0, false);
     }
