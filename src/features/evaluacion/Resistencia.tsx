@@ -185,8 +185,8 @@ export function Resistencia({
   // letra grande) en `--alto-encabezado-medido`; con ellos, tema.css calcula cuánto lugar le queda a "Paré" fijo
   // (`max-height`). Si no llega a su mínimo (`min-height`) o al alto que pide su palabra, "Paré" va en la página, debajo de "Me duele" (`data-pare`):
   // nunca se pisan. Si la ventana cambia de tamaño, se gira o la página cambia de alto (por ejemplo, termina de cargar el
-  // dibujo de arriba, sin evento de tamaño ni de scroll), se vuelve a medir y, solo si el bloque estaba a la vista y quedó
-  // tapado o fuera de la ventana, se lo vuelve a llevar arriba; si la persona subió a leer, no se la mueve. Sin mover el
+  // dibujo de arriba, sin evento de tamaño ni de scroll), se vuelve a medir y, solo si la persona no se fue del bloque y
+  // quedó tapado o fuera de la ventana, se lo vuelve a llevar arriba; si la persona subió a leer, no se la mueve. Sin mover el
   // foco, sin animación y antes de pintar: "instant" (no "auto", que toma el `scroll-behavior: smooth` del `html`).
   useLayoutEffect(() => {
     if (!corriendo) return;
@@ -210,7 +210,8 @@ export function Resistencia({
       const libre = medidas.length > 0 ? Math.min(...medidas) : Number.NaN;
       if (!pareFijo(libre, Number.parseFloat(estilo.minHeight), altoEtiqueta(estilo))) main.dataset.pare = "flujo";
     };
-    const tapado = () => {
+    // Con `conPare` en false no cuenta "Paré": solo si el bloque salió de la zona visible (encabezado y borde de abajo).
+    const tapado = (conPare = true) => {
       // La zona visible: debajo del encabezado y arriba de la barra de pestañas si se ve, con los márgenes de
       // `scroll-padding` del `html` (los que usa el navegador al llevar algo a la vista).
       const estiloRaiz = getComputedStyle(raiz);
@@ -223,32 +224,60 @@ export function Resistencia({
         caja("header.encabezado"),
         caja(".nav-inferior"),
       );
-      const fijo = getComputedStyle(boton).position === "fixed";
+      const fijo = conPare && getComputedStyle(boton).position === "fixed";
       return bloqueTapado(bloque.getBoundingClientRect(), vista, fijo ? boton.getBoundingClientRect() : null);
     };
-    // Si el bloque estaba completo y a la vista antes del último cambio (lo actualiza cada scroll de la persona).
+    // Si la persona dejó el bloque donde lo puso la pantalla: solo lo apaga un scroll de la persona que lo deja tapado o
+    // fuera de la ventana (subió a leer). Un cambio de tamaño no lo toca: si después de reacomodar el bloque sigue tapado,
+    // es la pantalla la que no llegó, no la persona que se fue, y el próximo cambio lo vuelve a intentar.
     let aLaVista = true;
     // El scroll que dejó la pantalla al llevar el bloque arriba: un evento de scroll con la misma posición no es de la
     // persona (llega un cuadro después y el dibujo pudo haber corrido el bloque en el medio).
     let scrollPropio = window.scrollY;
+    // Después de un cambio de tamaño (o de alto de la página, o de "Paré" fijo a la página y al revés), el navegador
+    // ajusta el scroll por su cuenta (lo recorta al nuevo final de la página o lo ancla) y el bloque puede quedar debajo
+    // de "Paré" fijo sin que la persona haya hecho nada. Hasta dos cuadros después del último cambio, un scroll que deja
+    // el bloque dentro de la zona visible (aunque "Paré" lo pise) no es que la persona se fue: el bloque se vuelve a llevar
+    // arriba. Si lo deja fuera de la ventana o debajo del encabezado, sí: subió a leer y no se la mueve.
+    let acomodando = false;
+    let cuadroAcomodo = 0;
     // `?.`: jsdom (los tests) no lo trae; todos los navegadores sí.
     const llevarArriba = () => {
       bloque.scrollIntoView?.({ block: "start", behavior: "instant" });
       scrollPropio = window.scrollY;
     };
+    const reacomodar = () => {
+      if (aLaVista && tapado()) llevarArriba();
+    };
+    const abrirAcomodo = () => {
+      cancelAnimationFrame(cuadroAcomodo);
+      acomodando = true;
+      cuadroAcomodo = requestAnimationFrame(() => {
+        cuadroAcomodo = requestAnimationFrame(() => {
+          acomodando = false;
+        });
+      });
+    };
     const alScrollear = () => {
       if (window.scrollY === scrollPropio) return;
       scrollPropio = window.scrollY;
-      aLaVista = !tapado();
+      if (!acomodando) {
+        aLaVista = !tapado();
+        return;
+      }
+      aLaVista = !tapado(false);
+      reacomodar();
     };
     const alCambiarTamano = () => {
       medir();
-      if (aLaVista && tapado()) llevarArriba();
-      aLaVista = !tapado();
+      reacomodar();
+      abrirAcomodo();
     };
     bloque.focus({ preventScroll: true });
     medir();
     llevarArriba();
+    // "Empezar" se desmonta y aparece "Paré": la página cambia de alto en este mismo momento.
+    abrirAcomodo();
     const vista = window.visualViewport;
     window.addEventListener("resize", alCambiarTamano);
     vista?.addEventListener("resize", alCambiarTamano);
@@ -268,6 +297,7 @@ export function Resistencia({
     return () => {
       observador?.disconnect();
       if (observador !== null) cancelAnimationFrame(cuadro);
+      cancelAnimationFrame(cuadroAcomodo);
       window.removeEventListener("resize", alCambiarTamano);
       vista?.removeEventListener("resize", alCambiarTamano);
       window.removeEventListener("scroll", alScrollear);

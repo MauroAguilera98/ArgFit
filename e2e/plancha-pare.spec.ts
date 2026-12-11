@@ -451,3 +451,99 @@ for (const viewport of [
     });
   });
 }
+
+// Escritorio con la ventana baja (revisión crítica): en 960 o más de ancho la barra va a la izquierda y no hay nada abajo.
+// Llevado arriba, el bloque no queda "tapado" por un margen de abajo que reserva una barra que no está, y un cambio de
+// tamaño (o el scroll que el navegador ajusta solo al cambiar el alto) no apaga la regla de volver a llevarlo arriba: sin
+// scroll de la persona, "Paré" fijo nunca queda encima de "Me duele" ni del tiempo, también al cruzar los 960 de ancho.
+for (const { nombre, raiz, pasos } of [
+  {
+    nombre: "letra de 20 px, de 1280×260 a 1280×700",
+    raiz: 20,
+    pasos: [
+      { width: 1280, height: 260 },
+      { width: 1280, height: 700 },
+    ],
+  },
+  {
+    nombre: "de 1280×230 a 1280×300 y a 700×300",
+    raiz: 0,
+    pasos: [
+      { width: 1280, height: 230 },
+      { width: 1280, height: 300 },
+      { width: 700, height: 300 },
+    ],
+  },
+  {
+    nombre: "letra de 24 px, de 1280×330 a 1280×250 y de vuelta a 1280×330",
+    raiz: 24,
+    pasos: [
+      { width: 1280, height: 330 },
+      { width: 1280, height: 250 },
+      { width: 1280, height: 330 },
+    ],
+  },
+  {
+    nombre: "de 700×300 a 1280×300 y a 1280×700",
+    raiz: 20,
+    pasos: [
+      { width: 700, height: 300 },
+      { width: 1280, height: 300 },
+      { width: 1280, height: 700 },
+    ],
+  },
+]) {
+  test.describe(`escritorio bajo, ${nombre}`, () => {
+    // `pasos` nunca está vacío: la primera ventana es la del arranque.
+    const primera = pasos[0] ?? { width: 1280, height: 700 };
+    const resto = pasos.slice(1);
+    test.use({ viewport: primera });
+
+    test("TST-F3-007 sin scroll de la persona, al cambiar el tamaño 'Paré' fijo no queda encima del tiempo ni de 'Me duele'", async ({
+      page,
+    }) => {
+      await llegarALaPlancha(page);
+      if (raiz) await letraGrande(page, raiz);
+      await empezarDesdeAbajo(page, primera);
+      await esperarCuadros(page);
+      for (const ventana of resto) {
+        await page.setViewportSize(ventana);
+        await esperarCuadros(page);
+        await esperarCuadros(page);
+        await esperarCuadros(page);
+      }
+      const ultima = resto.at(-1) ?? primera;
+      // Sin tocar el scroll (comprobarPare solo lo mueve si "Paré" va en la página, después de comprobar el bloque).
+      await comprobarPare(page, ultima);
+    });
+  });
+}
+
+test.describe("escritorio bajo, la persona subió a leer", () => {
+  const baja = { width: 1280, height: 330 };
+  const alta = { width: 1280, height: 700 };
+  test.use({ viewport: baja });
+
+  test("TST-F3-007 en escritorio, si la persona subió al principio y la ventana crece, el scroll no vuelve al bloque", async ({
+    page,
+  }) => {
+    await llegarALaPlancha(page);
+    await letraGrande(page, 20);
+    await empezarDesdeAbajo(page, baja);
+    await esperarCuadros(page);
+    await esperarCuadros(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await esperarCuadros(page);
+    await esperarCuadros(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.setViewportSize({ width: 1280, height: 290 });
+    await esperarCuadros(page);
+    await esperarCuadros(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.setViewportSize(alta);
+    await esperarCuadros(page);
+    await esperarCuadros(page);
+    await esperarCuadros(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+});
