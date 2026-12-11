@@ -282,10 +282,10 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alTerminar, alPosp
       "aria-describedby": ids === "" ? undefined : ids,
     };
   };
-  /** El texto debajo de un campo con error (PV-18). */
-  const textoError = (campo: string) =>
+  /** El texto debajo de un campo con error (PV-18); `clase` lo ubica en la grilla de carga y repeticiones. */
+  const textoError = (campo: string, clase?: string) =>
     errores[campo] === undefined ? null : (
-      <p id={idError(campo)} className="error-campo">
+      <p id={idError(campo)} className={clase === undefined ? "error-campo" : `error-campo ${clase}`}>
         {errores[campo]}
       </p>
     );
@@ -335,48 +335,48 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alTerminar, alPosp
             <li key={p.clave} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
               <strong>{nombre}</strong>
               <Referencia id={p.ejercicioId} nombre={nombre} sinParar />
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <div style={{ maxWidth: 200 }}>
-                  <label>
-                    {conLastre
-                      ? `Lastre (${unidades}, opcional)`
-                      : mancuerna
-                        ? `Carga por mancuerna (${unidades})`
-                        : `Carga (${unidades})`}
-                    <input
-                      aria-label={`${conLastre ? "Lastre" : mancuerna ? "Carga por mancuerna" : "Carga"} de ${nombre}`}
-                      {...atadoAlError(`carga-${p.clave}`, ayuda === null ? undefined : idAyuda)}
-                      inputMode="decimal"
-                      style={{ ...campo, display: "block", width: 120 }}
-                      value={cargas[p.clave] ?? ""}
-                      onChange={(ev) => {
-                        setCargas((c) => ({ ...c, [p.clave]: ev.target.value }));
-                        limpiar(`carga-${p.clave}`);
-                        setGeneral(null);
-                      }}
-                    />
-                  </label>
-                  {textoError(`carga-${p.clave}`)}
-                  {ayuda !== null && <EtiquetaPeso id={idAyuda} tipo={ayuda.tipo} texto={ayuda.texto} />}
-                </div>
-                <div style={{ maxWidth: 200 }}>
-                  <label>
-                    Repeticiones
-                    <input
-                      aria-label={`Repeticiones de ${nombreDe(p.ejercicioId) ?? p.clave}`}
-                      {...atadoAlError(`reps-${p.clave}`)}
-                      inputMode="numeric"
-                      style={{ ...campo, display: "block", width: 120 }}
-                      value={reps[p.clave] ?? ""}
-                      onChange={(ev) => {
-                        setReps((c) => ({ ...c, [p.clave]: ev.target.value }));
-                        limpiar(`reps-${p.clave}`);
-                        setGeneral(null);
-                      }}
-                    />
-                  </label>
-                  {textoError(`reps-${p.clave}`)}
-                </div>
+              {/* DES-D4-53: carga y repeticiones en dos columnas iguales, con los campos a la misma altura aunque un
+                  rótulo ocupe dos renglones; cada error debajo de su campo y la etiqueta del peso a todo el ancho. */}
+              <div className="marcas-campos">
+                <label className="marcas-campo">
+                  {conLastre
+                    ? `Lastre (${unidades}, opcional)`
+                    : mancuerna
+                      ? `Carga por mancuerna (${unidades})`
+                      : `Carga (${unidades})`}
+                  <input
+                    aria-label={`${conLastre ? "Lastre" : mancuerna ? "Carga por mancuerna" : "Carga"} de ${nombre}`}
+                    {...atadoAlError(`carga-${p.clave}`, ayuda === null ? undefined : idAyuda)}
+                    inputMode="decimal"
+                    style={{ ...campo, display: "block", width: "100%" }}
+                    value={cargas[p.clave] ?? ""}
+                    onChange={(ev) => {
+                      setCargas((c) => ({ ...c, [p.clave]: ev.target.value }));
+                      limpiar(`carga-${p.clave}`);
+                      setGeneral(null);
+                    }}
+                  />
+                </label>
+                <label className="marcas-campo">
+                  Repeticiones
+                  <input
+                    aria-label={`Repeticiones de ${nombreDe(p.ejercicioId) ?? p.clave}`}
+                    {...atadoAlError(`reps-${p.clave}`)}
+                    inputMode="numeric"
+                    style={{ ...campo, display: "block", width: "100%" }}
+                    value={reps[p.clave] ?? ""}
+                    onChange={(ev) => {
+                      setReps((c) => ({ ...c, [p.clave]: ev.target.value }));
+                      limpiar(`reps-${p.clave}`);
+                      setGeneral(null);
+                    }}
+                  />
+                </label>
+                {textoError(`carga-${p.clave}`, "marcas-error-carga")}
+                {textoError(`reps-${p.clave}`, "marcas-error-reps")}
+                {ayuda !== null && (
+                  <EtiquetaPeso id={idAyuda} tipo={ayuda.tipo} texto={ayuda.texto} className="etiqueta-peso-nota" />
+                )}
               </div>
             </li>
           );
