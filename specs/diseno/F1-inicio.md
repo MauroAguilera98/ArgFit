@@ -1,12 +1,12 @@
 ---
-version: 0.8.0
+version: 0.9.0
 ---
 
 # F1 · Inicio y perfil (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Es código crítico (`CLAUDE.md`): datos personales y de salud (perfil, aptitud, zonas). Deriva de `specs/requisitos/F1-inicio-perfil.md`, PAR-47, PAR-48, PAR-57 y PAR-58. Los datos están en D2 (`perfil`, `aptitud`, `confirmaciones`, `meta.inicio`) y las reglas de modo prudente en D3 (DES-D3-05). Lote 3 de la Fase 3.
 
-Changelog: 0.8.0 (2026-12-10) DES-F1-09: el sexo antes de la aptitud y la pregunta de embarazo según el sexo (REQ-F1-03, TST-F1-101 a 104). 0.7.0 (2026-12-09) D129: DES-F1-08, "Ninguna" primera y marcada de entrada, series de aproximación en un grupo aparte y minutos por sesión a medida (REQ-F1-05, 16, 18 y 22). 0.6.0 (2026-12-08) D122: DES-F1-07, barra y discos en Preferencias (REQ-F1-20). 0.5.0 (2026-12-08) D113 a D115: DES-F1-06, codo y muñeca separadas con el valor anterior en los hechos, condiciones con notas y horario de entrenamiento; orden y cuenta de toques del cuestionario con las dos preguntas nuevas. 0.4.0 (2026-12-07) D109: DES-F1-05, preferencia de series de aproximación. 0.3.1 (2026-12-07) D74: camino más corto de 29 toques, tope 30. 0.3.0 (2026-12-02) D42: textos aprobados y pantalla de términos (REQ-F1-12). 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: el aviso deja exportar y borrar (D39, recomendada), botones que señalan lo que falta en vez de deshabilitarse, parseo de la edad, `puedeEntrenar` en todas las rutas de sesión. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.9.0 (2026-12-11) DES-F1-02: la barra de progreso del cuestionario es una barra de pesas que se arma, idea original que eligió Mauro (TST-F1-046). 0.8.0 (2026-12-10) DES-F1-09: el sexo antes de la aptitud y la pregunta de embarazo según el sexo (REQ-F1-03, TST-F1-101 a 104). 0.7.0 (2026-12-09) D129: DES-F1-08, "Ninguna" primera y marcada de entrada, series de aproximación en un grupo aparte y minutos por sesión a medida (REQ-F1-05, 16, 18 y 22). 0.6.0 (2026-12-08) D122: DES-F1-07, barra y discos en Preferencias (REQ-F1-20). 0.5.0 (2026-12-08) D113 a D115: DES-F1-06, codo y muñeca separadas con el valor anterior en los hechos, condiciones con notas y horario de entrenamiento; orden y cuenta de toques del cuestionario con las dos preguntas nuevas. 0.4.0 (2026-12-07) D109: DES-F1-05, preferencia de series de aproximación. 0.3.1 (2026-12-07) D74: camino más corto de 29 toques, tope 30. 0.3.0 (2026-12-02) D42: textos aprobados y pantalla de términos (REQ-F1-12). 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: el aviso deja exportar y borrar (D39, recomendada), botones que señalan lo que falta en vez de deshabilitarse, parseo de la edad, `puedeEntrenar` en todas las rutas de sesión. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F1-01 · Aviso de salud, edad y cuestionario de aptitud
 
@@ -36,6 +36,8 @@ Una pregunta por pantalla; con respuesta única, tocar la opción guarda y avanz
 | 8 | Zonas sensibles: chips de las 7 zonas y "Ninguna" (excluyente); "Seguir" sin respuesta señala lo que falta (DES-F1-01) | 2 ("Ninguna" + Seguir) |
 | 9 | Sexo, con "Prefiero no decirlo" y "Saltear" | 1 |
 | 10 | Unidades (kg elegido) y "Listo" | 1 |
+
+Arriba de cada pregunta, "N de M" y la barra que se arma (idea original que eligió Mauro, 2026-12-11): el `progressbar` del cuestionario envuelve un dibujo de una barra de pesas (`src/ui/BarraArmando.tsx`, oculto para el lector, que lee el `progressbar`). Cada pregunta suma un par de discos, uno a cada lado, del más alto junto al tope al más bajo en la punta; el lugar del par siguiente se ve punteado. Al avanzar, solo el par nuevo entra deslizándose (el mismo movimiento de la barra de la semana, DES-D4-07); al volver con "Atrás" no se repite. Con la última pregunta la barra queda cargada y hace una repetición: sube y baja una vez. Solo transform, y nada con movimiento reducido (TST-F1-046).
 
 (D40, respondida por Mauro: a) El peso corporal (opcional, 30 a 250 kg) se carga en el perfil, fuera del camino más corto, y se actualiza en el test de marcas; Fuerza lo pide para medirse.
 
