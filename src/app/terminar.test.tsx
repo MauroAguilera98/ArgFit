@@ -1264,7 +1264,10 @@ describe("marcas nuevas de hoy en el resumen de cierre (DES-D4-21, ideas origina
   it("lista los ejercicios con marca nueva, con su nombre", () => {
     render(<Resumen datos={datos({ marcas: ["EJ-011"] })} />);
     const marcas = screen.getByRole("region", { name: "Marcas nuevas de hoy" });
-    expect(within(marcas).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Sentadilla"]);
+    const nombres = within(marcas)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(nombres).toEqual(["Sentadilla"]);
   });
 
   it("sin marcas no hay esa sección", () => {
