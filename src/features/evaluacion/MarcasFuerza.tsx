@@ -335,8 +335,12 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alTerminar, alPosp
             <IconoBalanza />
           </span>
           <div>
-            <label className="peso-corporal-titulo" htmlFor={idCampo("peso")}>Peso corporal</label>
-            <p id={ID_AYUDA_PESO} className="peso-corporal-ayuda">{AYUDA_PESO}</p>
+            <label className="peso-corporal-titulo" htmlFor={idCampo("peso")}>
+              Peso corporal
+            </label>
+            <p id={ID_AYUDA_PESO} className="peso-corporal-ayuda">
+              {AYUDA_PESO}
+            </p>
           </div>
         </div>
         <div className="peso-corporal-fila">
