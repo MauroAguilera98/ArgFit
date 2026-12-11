@@ -10,7 +10,7 @@ type Opciones = {
   umbral?: number;
 };
 
-export function useALaVista(ref: RefObject<Element | null>, { margen, umbral }: Opciones = {}): boolean {
+export function useALaVista(ref: RefObject<Element | null>, { margen = "0px", umbral = 0 }: Opciones = {}): boolean {
   const [visto, setVisto] = useState(() => typeof IntersectionObserver === "undefined");
   useEffect(() => {
     const elemento = ref.current;
