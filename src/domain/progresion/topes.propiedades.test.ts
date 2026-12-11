@@ -1,4 +1,4 @@
-// REQ-F6-13 · REQ-F6-07 · REQ-F6-02 · TST-F6-044 · TST-F6-036 · TST-F6-037 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-07 · TASK-D3-09 · TASK-D3-12
+// REQ-F6-13 · REQ-F6-07 · REQ-F6-02 · TST-F6-044 · TST-F6-036 · TST-F6-037 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-07 · TASK-D3-09 · TASK-D3-12 · REQ-F6-03 · TST-F6-073 · TASK-D3-15 · TST-F6-077 · TST-F6-078 · TST-F6-079
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Aptitud, Desbloqueo, EjercicioCarga, Serie, Sesion } from "../tipos";
@@ -19,9 +19,12 @@ const MS_DIA = 86_400_000;
 /** PAR-32 y PAR-33 (normal) y PAR-44 (estricto), en milésimas. */
 const TOPE_SESION = { normal: 50, estricto: 25 } as const;
 const TOPE_SEMANA = { normal: 100, estricto: 50 } as const;
+/** D138: el salto con menos reps no pasa del 50 % sobre la base (`carga × 100 ≤ base × 150`). */
+const TOPE_SALTO_MENOS_REPS = 150;
 /** PAR-32 con D108: el menor salto del equipo, con todas las series planificadas en 15 reps, hasta 10 %; en estricto no aplica (queda el 2,5 %). */
 const TOPE_SALTO = { normal: 100, estricto: 25 } as const;
 const RIR_EXIGIDO = { normal: 2, estricto: 3 } as const;
+const modoDe = (estricto: boolean) => (estricto ? "estricto" : "normal");
 
 /** Número de día lógico (día local con corte a las 04:00, PAR-55). */
 function numeroDeDia(t: number): number {
@@ -41,14 +44,42 @@ type Caso = {
   aptitudes: Aptitud[];
   desbloqueos: Desbloqueo[];
   ahora: number;
+  /**
+   * Series de este ejercicio guardadas con una confirmación `sobre-tope` (REQ-F6-03): un dato registrado más. Las arma
+   * el generador como lo haría la app (`avisosSobreTope`); el oráculo solo las lee.
+   */
+  sobreTope: ReadonlySet<string>;
 };
+
+/**
+ * D138: el salto con menos reps sube el menor salto del equipo y baja el tope de reps para que el volumen de una serie
+ * (carga × reps) no suba más del 5 % sobre las reps logradas, que acá son siempre 15 (el techo del rango).
+ */
+const TOPE_VOLUMEN = 50;
+const LOGRADO_SALTO = 15;
 
 /**
  * `cota`: máximo para cualquier sugerencia. `cotaSalto`: máximo para una `salto-minimo` (el tope por sesión pasa a
  * TOPE_SALTO; los demás topes, bajadas y frenos siguen). `todasEn15`: todas las series planificadas hechas, en 15 reps o
  * más y con el RIR exigido (la única condición en la que se admite `salto-minimo`).
  */
-type Veredicto = { cota: number | null; cotaSalto: number | null; todasEn15: boolean; motivos: string[] };
+type Veredicto = {
+  cota: number | null;
+  cotaSalto: number | null;
+  todasEn15: boolean;
+  motivos: string[];
+  /** Máximo que dejan los frenos y las bajadas (dolor, reloj, series sin hacer, pausas, malas sesiones), sin los topes. */
+  cotaFrenos?: number;
+  /**
+   * D138: tope de la semana derivado de lo registrado, `máx(⌊referencia × (1 + tope semanal)⌋, carga del salto admitida)`:
+   * ninguna sugerencia (salvo un `salto-menos-reps` válido) ni el tope del aviso del motor lo pasan.
+   */
+  topeSemana?: number;
+  /** D138: la primera carga de salto admitida de la semana, o null: ninguna sugerencia de la semana la pasa. */
+  saltoAdmitido?: number | null;
+  /** D138: por qué una salida `salto-menos-reps` con esa carga y ese tope de reps no vale, o null si vale. */
+  faltaSaltoMenosReps?: (carga: number, repsMax: number | null) => string | null;
+};
 
 /** Cuánto tiene que valer como máximo la sugerencia según las reglas, o null si no hay carga en kg. */
 function oraculo(c: Caso): Veredicto {
@@ -65,7 +96,14 @@ function oraculo(c: Caso): Veredicto {
         .sort((a, b) => numero(a.id) - numero(b.id));
       const foto = sesion.fotoPlan.find((e) => e.ejercicioId === c.ejercicio.id);
       const plan = foto === undefined ? trabajo : trabajo.slice(0, foto.series);
-      return { sesion, trabajo, plan, planificadas: foto?.series ?? null, minimo: foto?.repsMin ?? null };
+      return {
+        sesion,
+        trabajo,
+        plan,
+        planificadas: foto?.series ?? null,
+        minimo: foto?.repsMin ?? null,
+        maximo: foto?.repsMax ?? null,
+      };
     })
     .filter((r) => r.plan.length > 0);
   const ultima = registros[registros.length - 1];
@@ -81,7 +119,8 @@ function oraculo(c: Caso): Veredicto {
   const desbloqueoReciente = c.desbloqueos.some(
     (d) => d.ejercicioId === c.ejercicio.id && hoy - numeroDeDia(d.fecha) < 14,
   );
-  const estricto = c.ejercicio.cargaAltaPara.some((z) => c.zonas.includes(z)) || prudente || desbloqueoReciente;
+  const zonasAltas = c.ejercicio.cargaAltaPara.some((z) => c.zonas.includes(z));
+  const estricto = zonasAltas || prudente || desbloqueoReciente;
   const k = estricto ? "estricto" : "normal";
 
   // Referencia semanal (PAR-33): la carga de la última sesión antes del lunes; si no hay, la primera de esta semana.
@@ -89,23 +128,65 @@ function oraculo(c: Caso): Veredicto {
   const antes = registros.filter((r) => numeroDeDia(r.sesion.inicio) < lunes);
   const refReg = antes[antes.length - 1] ?? registros.find((r) => numeroDeDia(r.sesion.inicio) >= lunes) ?? ultima;
   const referencia = baseDe(refReg);
+  // Todas las series planificadas hechas, en 15 reps o más, con el RIR de `k` y la carga base de la sesión.
+  const en15 = (r: (typeof registros)[number], modo: "normal" | "estricto") =>
+    r.planificadas !== null &&
+    r.planificadas > 0 &&
+    r.plan.length >= r.planificadas &&
+    r.plan.every((s) => (s.reps ?? 0) >= 15 && s.rir !== null && s.rir >= RIR_EXIGIDO[modo] && s.carga === baseDe(r));
+  // D138: tope de reps del salto con menos reps desde `base` a `carga`, en enteros.
+  const topeVolumen = (base: number, carga: number) =>
+    Math.floor((base * LOGRADO_SALTO * (1000 + TOPE_VOLUMEN)) / (carga * 1000));
+  // D138 (DES-D3-03, bloque de propiedades): el tope de la semana después de un salto con menos reps se deriva solo de lo
+  // registrado, sin recalcular ninguna sugerencia. La carga del salto admitida es la primera carga de esta semana (a lo
+  // sumo una por ejercicio y semana) que superó la referencia sin confirmación `sobre-tope` y que es
+  // la base de la sesión previa del ejercicio más el paso, sin pasar el 50 % sobre esa base, con esa sesión previa en las
+  // condiciones del salto: modo normal a la hora de la sesión (etiquetas, zonas, cuestionario y desbloqueo), todas las
+  // series planificadas en 15 o más con su carga base y el RIR exigido, base ≤ referencia y tope de reps ≥ mínimo del
+  // rango. Ninguna sugerencia posterior de la semana pasa esa carga; el tope de la semana es el mayor entre ella y
+  // ⌊referencia × (1 + tope semanal)⌋.
+  const estrictoEn = (t: number) =>
+    zonasAltas ||
+    prudente ||
+    c.desbloqueos.some((d) => d.ejercicioId === c.ejercicio.id && numeroDeDia(t) - numeroDeDia(d.fecha) < 14);
+  const topeReferencia = Math.floor((referencia * (1000 + TOPE_SEMANA[k])) / 1000);
+  let saltoAdmitido = 0;
+  for (let i = 1; i < registros.length && saltoAdmitido === 0; i++) {
+    const r = registros[i];
+    const previo = registros[i - 1];
+    if (r === undefined || previo === undefined || numeroDeDia(r.sesion.inicio) < lunes) continue;
+    const bp = baseDe(previo);
+    const carga = bp + c.ejercicio.paso;
+    const condiciones =
+      !estrictoEn(r.sesion.inicio) &&
+      en15(previo, "normal") &&
+      bp <= referencia &&
+      carga * 100 <= bp * TOPE_SALTO_MENOS_REPS &&
+      topeVolumen(bp, carga) >= Math.max(1, previo.minimo ?? 0);
+    if (!condiciones) continue;
+    if (r.trabajo.some((x) => x.carga === carga && x.carga > referencia && !c.sobreTope.has(x.id)))
+      saltoAdmitido = carga;
+  }
+  const topeSemana = Math.max(topeReferencia, saltoAdmitido);
 
   let cota = Number.POSITIVE_INFINITY;
   let cotaSalto = Number.POSITIVE_INFINITY;
-  const acotar = (valor: number, motivo: string, soloSesion = false) => {
+  let cotaFrenos = Number.POSITIVE_INFINITY;
+  const acotar = (valor: number, motivo: string, soloSesion = false, tope = false) => {
     if (valor < cota) cota = valor;
     if (!soloSesion && valor < cotaSalto) cotaSalto = valor;
+    if (!tope && valor < cotaFrenos) cotaFrenos = valor;
     motivos.push(motivo);
   };
   // PAR-32 y PAR-33 en aritmética entera, siempre, aunque la base ya pasara el tope.
-  acotar(Math.floor((base * (1000 + TOPE_SESION[k])) / 1000), "tope por sesión", true);
+  acotar(Math.floor((base * (1000 + TOPE_SESION[k])) / 1000), "tope por sesión", true, true);
   cotaSalto = Math.min(cotaSalto, Math.floor((base * (1000 + TOPE_SALTO[k])) / 1000));
   const todasEn15 =
     ultima.planificadas !== null &&
     ultima.planificadas > 0 &&
     ultima.plan.length >= ultima.planificadas &&
     ultima.plan.every((s) => (s.reps ?? 0) >= 15 && s.rir !== null && s.rir >= RIR_EXIGIDO[k] && s.carga === base);
-  acotar(Math.floor((referencia * (1000 + TOPE_SEMANA[k])) / 1000), "tope semanal");
+  acotar(topeSemana, saltoAdmitido > topeReferencia ? "tope de la semana tras un salto" : "tope semanal", false, true);
 
   // Dolor en el patrón en las 2 últimas sesiones terminadas, o en una abierta; y reloj atrasado: no sube.
   const delPatron = (s: Sesion) => c.series.filter((x) => x.sesionId === s.id);
@@ -144,7 +225,36 @@ function oraculo(c: Caso): Veredicto {
   if (dias >= 56) bajada(30 - escalon, "bajada por pausa de 56 días o más");
   else if (dias >= 28) bajada(20 - escalon, "bajada por pausa de 28 a 55 días");
   else if (dias >= 14 && escalon === 0) bajada(10, "bajada por pausa de 14 a 27 días");
-  return { cota, cotaSalto, todasEn15, motivos };
+
+  // D138: el salto con menos reps no tiene cota sobre la carga; vale solo con modo normal, todas las series planificadas
+  // en 15 o más con la carga base, carga = base + paso, base ≤ referencia (no subió en la semana), carga × tope de reps ≤
+  // base × 15 × 1,05 en enteros y tope sin acotar ≥ mínimo del rango; el tope sugerido es mín(tope sin acotar, máximo del
+  // rango vigente) (DES-D3-03 0.14.1; con `rutina: null` el rango vigente es el de la foto de la última sesión).
+  const faltaSaltoMenosReps = (carga: number, repsMax: number | null): string | null => {
+    if (estricto) return "en modo estricto";
+    if (!en15(ultima, "normal")) return "sin todas las series planificadas en 15 con la carga base";
+    if (carga !== base + c.ejercicio.paso) return `la carga no es la base más el paso (${base} + ${c.ejercicio.paso})`;
+    if (base > referencia) return "la carga ya había subido en la semana";
+    if (carga * 100 > base * TOPE_SALTO_MENOS_REPS) return "la carga pasa el 50 % sobre la base";
+    if (repsMax === null) return "sin tope de reps";
+    if (carga * repsMax * 1000 > base * LOGRADO_SALTO * (1000 + TOPE_VOLUMEN)) return "el volumen sube más del 5 %";
+    const sinAcotar = topeVolumen(base, carga);
+    if (sinAcotar < Math.max(1, ultima.minimo ?? 0)) return "el tope de reps queda debajo del mínimo del rango";
+    if (ultima.maximo !== null && repsMax > ultima.maximo) return "el tope de reps pasa del máximo del rango vigente";
+    const esperado = ultima.maximo === null ? sinAcotar : Math.min(sinAcotar, ultima.maximo);
+    if (repsMax !== esperado) return `el tope de reps no es mín(${sinAcotar}, máximo del rango) = ${esperado}`;
+    return null;
+  };
+  return {
+    cota,
+    cotaSalto,
+    todasEn15,
+    motivos,
+    cotaFrenos,
+    topeSemana,
+    saltoAdmitido: saltoAdmitido > 0 ? saltoAdmitido : null,
+    faltaSaltoMenosReps,
+  };
 }
 
 // ============================================================================================================
@@ -294,7 +404,44 @@ function armarCaso(
   }));
   const desbloqueos: Desbloqueo[] =
     desbloqueo === null ? [] : [{ ejercicioId: "EJ-X", fecha: ahora - desbloqueo * MS_DIA }];
-  return { ejercicio, sesiones, series, zonas, aptitudes, desbloqueos, ahora };
+  const caso = { ejercicio, sesiones, series, zonas, aptitudes, desbloqueos, ahora, sobreTope: new Set<string>() };
+  return { ...caso, sobreTope: avisosSobreTope(caso) };
+}
+
+/**
+ * Las confirmaciones `sobre-tope` que habría guardado la app (REQ-F6-03): en cada sesión terminada de esta semana, una
+ * serie de trabajo con carga mayor que el tope de la semana que mostraba la sesión (el de la sugerencia con el historial
+ * anterior, a la hora de esa sesión) se guardó confirmada. Es el armado de los datos, como `sugerir` usa
+ * `modoPrudenteActivo`: el oráculo no llama al motor, solo lee estas filas como cualquier otro dato registrado.
+ */
+function avisosSobreTope(c: Caso): Set<string> {
+  const confirmadas = new Set<string>();
+  if (c.ejercicio.modo !== "kg") return confirmadas;
+  const lunes = lunesDe(numeroDeDia(c.ahora));
+  const orden = (s: Sesion) => [numeroDeDia(s.inicio), s.inicio] as const;
+  const antesDe = (a: Sesion, b: Sesion) => {
+    const [da, ia] = orden(a);
+    const [db, ib] = orden(b);
+    return da !== db ? da < db : ia < ib;
+  };
+  for (const sesion of c.sesiones) {
+    if (sesion.estado !== "completa" && sesion.estado !== "incompleta") continue;
+    if (numeroDeDia(sesion.inicio) < lunes) continue;
+    const previas = c.sesiones.filter((x) => antesDe(x, sesion));
+    const ids = new Set(previas.map((x) => x.id));
+    const tope = sugerir({
+      ...c,
+      sesiones: previas,
+      series: c.series.filter((x) => ids.has(x.sesionId)),
+      ahora: sesion.inicio,
+    }).topeSemana;
+    if (tope === null) continue;
+    for (const x of c.series) {
+      if (x.sesionId === sesion.id && x.ejercicioId === c.ejercicio.id && !x.calentamiento && x.carga > tope)
+        confirmadas.add(x.id);
+    }
+  }
+  return confirmadas;
 }
 
 const casoArb = fc
@@ -343,6 +490,7 @@ describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
     let conCarga = 0;
     let subieron = 0;
     let saltos = 0;
+    let menosReps = 0;
     fc.assert(
       fc.property(casoArb, (c) => {
         const s = sugerir(c);
@@ -358,12 +506,29 @@ describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
         // Toda subida respecto de la base es ≤ 5 % (2,5 % estricto), o es `salto-minimo` con todas las series planificadas
         // en 15 o más y ≤ 10 % (nunca en estricto); siempre ≤ tope semanal, bajadas y frenos (D108).
         let cota = v.cota;
-        if (s.regla === "salto-minimo") {
+        if (s.regla === "salto-menos-reps") {
+          // D138: sin cota sobre la carga, con sus condiciones; los frenos, las bajadas y los 500 kg siguen.
+          menosReps++;
+          expect(v.faltaSaltoMenosReps?.(s.carga ?? 0, s.repsMax) ?? null, v.motivos.join(", ")).toBeNull();
+          // A lo sumo un salto por semana: con una carga de salto ya admitida, ninguna sugerencia la pasa.
+          cota = Math.min(
+            v.cotaFrenos ?? Number.POSITIVE_INFINITY,
+            50_000,
+            v.saltoAdmitido ?? Number.POSITIVE_INFINITY,
+          );
+        } else if (s.regla === "salto-minimo") {
           saltos++;
           expect(v.todasEn15, `salto-minimo sin todas las series en 15: ${v.motivos.join(", ")}`).toBe(true);
           cota = v.cotaSalto ?? v.cota;
         }
         expect(s.carga ?? Number.POSITIVE_INFINITY, v.motivos.join(", ")).toBeLessThanOrEqual(cota);
+        // El tope del aviso (REQ-F6-03) nunca pasa el de la semana derivado de lo registrado; tras un salto con menos reps
+        // sugerido, la carga sugerida (D138).
+        const topeAviso = s.regla === "salto-menos-reps" ? Math.max(v.topeSemana ?? 0, s.carga ?? 0) : v.topeSemana;
+        // Con historial en kg hay referencia: un tope null no deja avisar y cuenta como violación.
+        expect(s.topeSemana ?? Number.POSITIVE_INFINITY, v.motivos.join(", ")).toBeLessThanOrEqual(
+          topeAviso ?? Number.POSITIVE_INFINITY,
+        );
         // La misma cota en milésimas de kg (enteros), para que un decimal de punto flotante no oculte un exceso. La cota
         // ya es el mínimo de los topes y de la bajada más baja que aplica; el motor puede quedar por debajo, nunca por encima.
         expect(Math.round((s.carga ?? 0) * 1000)).toBeLessThanOrEqual(Math.round(cota * 1000));
@@ -374,6 +539,7 @@ describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
     expect(conCarga).toBeGreaterThan(1000);
     expect(subieron).toBeGreaterThan(50);
     expect(saltos).toBeGreaterThan(0);
+    expect(menosReps).toBeGreaterThan(0);
   }, 600_000);
 
   it("TST-F6-037 con dolor de 4 o más en el patrón en la última sesión, ninguna sugerencia es mayor que la carga anterior (y el mismo historial en otro orden da lo mismo)", () => {
@@ -432,6 +598,7 @@ describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
   it("TST-F6-056 todas las series planificadas en 15 con RIR 3: la subida es ≤ 5 % (2,5 % estricto), o `salto-minimo` ≤ 10 % (nunca en estricto), y siempre ≤ tope semanal", () => {
     let saltos = 0;
     let frenados = 0;
+    let menosReps = 0;
     const arb = fc.record({
       kg: fc.integer({ min: 4, max: 2000 }),
       previo: fc.option(fc.integer({ min: 4, max: 2000 }), { nil: null }),
@@ -464,7 +631,15 @@ describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
         const v = oraculo(caso);
         expect(v.todasEn15).toBe(true);
         let cota = v.cota ?? Number.POSITIVE_INFINITY;
-        if (s.regla === "salto-minimo") {
+        if (s.regla === "salto-menos-reps") {
+          expect(v.faltaSaltoMenosReps?.(s.carga ?? 0, s.repsMax) ?? null, v.motivos.join(", ")).toBeNull();
+          menosReps++;
+          cota = Math.min(
+            v.cotaFrenos ?? Number.POSITIVE_INFINITY,
+            50_000,
+            v.saltoAdmitido ?? Number.POSITIVE_INFINITY,
+          );
+        } else if (s.regla === "salto-minimo") {
           expect(estricto, "salto-minimo en modo estricto").toBe(false);
           saltos++;
           cota = v.cotaSalto ?? cota;
@@ -477,6 +652,106 @@ describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
     // Los saltos salen solo de la mitad sin modo estricto (79 con esta semilla).
     expect(saltos).toBeGreaterThan(50);
     expect(frenados).toBeGreaterThan(100);
+    expect(menosReps).toBeGreaterThan(50);
+  });
+
+  it("TST-F6-073 salto con menos reps: nunca en estricto, carga = base + paso ≤ base × 1,5, volumen ≤ +5 %, tope ≥ mínimo, una vez por semana, y la semana no pasa la carga del salto (TST-F6-077, TST-F6-078)", () => {
+    let menosReps = 0;
+    let ajustadas = 0;
+    const sesionSemana = fc.record({
+      // La carga de antes, la del salto, una bajada a mano o el salto desde esa bajada (un segundo salto en la semana).
+      carga: fc.constantFrom("antes", "salto", "baja", "salto-desde-baja"),
+      reps: fc.oneof(
+        { weight: 1, arbitrary: fc.integer({ min: 4, max: 16 }) },
+        { weight: 2, arbitrary: fc.constant(15) },
+      ),
+      rir: fc.oneof({ weight: 1, arbitrary: fc.integer({ min: 0, max: 4 }) }, { weight: 2, arbitrary: fc.constant(2) }),
+    });
+    type SesionSemana = typeof sesionSemana extends fc.Arbitrary<infer T> ? T : never;
+    const arb = fc.record({
+      kg: fc.integer({ min: 1, max: 200 }), // × 0,25 kg: cargas livianas, donde el menor salto pasa el 10 %
+      paso: fc.constantFrom(...PASOS),
+      min: fc.integer({ min: 4, max: 12 }),
+      estricto: fc.boolean(),
+      baja: fc.integer({ min: 1, max: 8 }), // × 0,25 kg: cuánto baja a mano una sesión de la semana
+      // Sesiones de la semana al azar, o la plantilla del segundo salto (baja a mano, salta desde ahí y vuelve a la carga
+      // de antes), con reps y RIR al azar: la que tiene que frenar «una vez por semana».
+      semana: fc.oneof(
+        { weight: 3, arbitrary: fc.array<SesionSemana>(sesionSemana, { minLength: 0, maxLength: 3 }) },
+        {
+          weight: 1,
+          arbitrary: fc.tuple(sesionSemana, sesionSemana, sesionSemana).map(([a, b, c]): SesionSemana[] => [
+            { ...a, carga: "baja" as const },
+            { ...b, carga: "salto-desde-baja" as const },
+            { ...c, carga: "antes" as const },
+          ]),
+        },
+      ),
+    });
+    fc.assert(
+      fc.property(arb, ({ kg, paso, min, estricto, baja, semana }) => {
+        const def = (offset: number, hora: number, carga: number, reps: number, rir: number): DefSesion => ({
+          offset,
+          hora,
+          estado: "completa",
+          plan: 3,
+          trabajo: 3,
+          calentamiento: false,
+          min,
+          max: 15,
+          kg: carga,
+          lb: false,
+          menor: false,
+          perfecta: false,
+          series: Array.from({ length: 6 }, () => ({ reps, rir, dolor: 0, punzante: false })),
+        });
+        // Viernes 27/11: todas en 15 con RIR 3. Esta semana: sesiones con la carga del salto (si el paso cae en la grilla
+        // de 0,25 kg) o con la de antes.
+        const saltoKg = kg + paso / 25;
+        const bajaKg = Math.max(1, kg - baja);
+        const cargaDe = { antes: kg, salto: saltoKg, baja: bajaKg, "salto-desde-baja": bajaKg + paso / 25 };
+        const defs = [
+          def(5, 18, kg, 15, 3),
+          // Una sesión por día desde el lunes 30/11 (hasta el miércoles 2/12); el caso se mira el jueves.
+          ...semana.map((x, i) => def(2 - i, 9 + i, cargaDe[x.carga], x.reps, x.rir)),
+        ];
+        const zonas = estricto ? ["lumbar"] : [];
+        const caso = armarCaso(defs, [], paso, 1, "kg", zonas, zonas, [], false, null, 0, 1);
+        const s = sugerir(caso);
+        const v = oraculo(caso);
+        expect(sugerir(caso, true)).toEqual(s);
+        if (v.cota === null || s.carga === null) return;
+        const refInicial = kg * 25;
+        // La referencia no cambia con el salto (D138); lo que cambia es el tope de la semana.
+        expect(s.datos.referencia ?? 0).toBeLessThanOrEqual(refInicial);
+        const topeRef = Math.floor((refInicial * (1000 + TOPE_SEMANA[modoDe(estricto)])) / 1000);
+        if ((s.topeSemana ?? 0) > topeRef && s.regla !== "salto-menos-reps") ajustadas++;
+        // El tope del aviso no pasa el que deriva el oráculo de lo registrado (ni la carga del salto sugerido).
+        const topeAviso = s.regla === "salto-menos-reps" ? Math.max(v.topeSemana ?? 0, s.carga) : v.topeSemana;
+        // Con historial en kg hay referencia: un tope null no deja avisar y cuenta como violación.
+        expect(s.topeSemana ?? Number.POSITIVE_INFINITY, v.motivos.join(", ")).toBeLessThanOrEqual(
+          topeAviso ?? Number.POSITIVE_INFINITY,
+        );
+        if (s.regla === "salto-menos-reps") {
+          menosReps++;
+          expect(estricto, "salto con menos reps en modo estricto").toBe(false);
+          expect(v.faltaSaltoMenosReps?.(s.carga, s.repsMax) ?? null, v.motivos.join(", ")).toBeNull();
+          expect(s.carga, v.motivos.join(", ")).toBeLessThanOrEqual(
+            Math.min(v.cotaFrenos ?? Number.POSITIVE_INFINITY, 50_000, v.saltoAdmitido ?? Number.POSITIVE_INFINITY),
+          );
+          // Escribir la carga sugerida no muestra el aviso del tope semanal (REQ-F6-03, D138); una mayor sí.
+          expect(s.carga).toBeLessThanOrEqual(s.topeSemana ?? Number.NEGATIVE_INFINITY);
+          expect(s.carga * 100).toBeLessThanOrEqual(refInicial * TOPE_SALTO_MENOS_REPS);
+        } else {
+          const cota = s.regla === "salto-minimo" ? (v.cotaSalto ?? v.cota) : v.cota;
+          expect(s.carga, v.motivos.join(", ")).toBeLessThanOrEqual(cota);
+        }
+      }),
+      { numRuns: 5000, seed: SEMILLA + 4 },
+    );
+    // No es vacío: hay saltos con menos reps y hay semanas que siguen con el tope en la carga del salto.
+    expect(menosReps).toBeGreaterThan(100);
+    expect(ajustadas).toBeGreaterThan(50);
   });
 
   it("TST-F6-044 sentadilla con 100 kg de referencia, rango completo con RIR 2 y paso de 2,5 kg: 4 sesiones en la semana dan 102,5, 105, 107,5 y 110 kg, y la quinta sigue en 110", () => {

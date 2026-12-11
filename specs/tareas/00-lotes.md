@@ -1,5 +1,5 @@
 ---
-version: 0.131.0
+version: 0.132.0
 ---
 
 # Lotes de la Fase 5 (orden de implementación)
@@ -139,6 +139,7 @@ Changelog: 0.131.0 (2026-12-11) lote 130: campos faltantes de las marcas de fuer
 | 128 | Directo al resultado al terminar un test y "Volver" que no reabre el test (pedido de Mauro con captura) | **TASK-F3-09** | 1 de 1 | lote 127 |
 | 129 | Guías de los tests de movilidad y postura con las ilustraciones nuevas (pedido de Mauro, D137) | **TASK-D4-76** | 1 de 1 | lote 128 |
 | 130 | Campos faltantes de las marcas de fuerza en rojo y la pantalla al primero (pedido de Mauro) | **TASK-F3-10** | 1 de 1 | lote 129 |
+| 131 | Salto con menos reps en mancuernas livianas y carga mínima de la barra (pedido de Mauro, D138) | **TASK-D3-15** | 1 de 1 | lote 130 |
 
 Al terminar el lote 6 la app ya sirve para entrenar (inicio, plan, sesión con reglas de seguridad y datos); el lote 7 suma la parte de juego.
 

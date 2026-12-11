@@ -1,4 +1,4 @@
-// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TST-F3-040 · TASK-F3-08 · TASK-D4-61 · TASK-D4-64 · TASK-D4-74 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10
+// REQ-F3-04 · REQ-F3-05 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TST-F3-040 · TASK-F3-08 · TASK-D4-61 · TASK-D4-64 · TASK-D4-74 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10 · TST-F3-051 · TST-F3-052 · TASK-D3-15 · DES-D4-53
 // REQ-F5-22 · TST-F5-083 · TASK-F5-20
 // REQ-F3-09 · TASK-F3-09 · DES-F3-03
 // Marcas de fuerza opcionales (DES-F3-02): carga y repeticiones (1 a 10) de una serie reciente de cada ejercicio base y el
@@ -23,6 +23,7 @@ import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Unidad } from "../../domain/tipos";
 import { cargaEscrita, centesimasALb, etiquetaUnidad, parsearCentesimas } from "../../domain/unidades";
 import { RANGOS } from "../../domain/validacion";
+import { EtiquetaPeso, type TipoPeso } from "../../ui/EtiquetaPeso";
 import { AvisoParar } from "../../ui/Explicacion";
 import { boton, campo, lista, pantalla } from "../estilos";
 import { Referencia } from "../sesion/Referencia";
@@ -53,6 +54,8 @@ export const MENSAJE_SIN_MARCAS = "Cargá al menos una marca: son opcionales, pe
 /** [SUPUESTO] textos de D132. */
 export const AYUDA_LASTRE = "Solo el peso que te colgás. Tu peso corporal lo suma la app.";
 export const AYUDA_POR_MANCUERNA = "Anotá el peso de una sola mancuerna, no la suma de las dos.";
+/** D138 (REQ-F3-04): en un ejercicio base con barra la carga es el total, con la barra incluida, igual que en la sesión. */
+export const AYUDA_BARRA_TOTAL = "Anotá el total: barra más discos.";
 
 /** Un texto de "Cuándo parar" y los ejercicios que lo tienen, en el orden de la lista. */
 export type GrupoParar = { nombres: string[]; texto: string };
@@ -318,7 +321,15 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alTerminar, alPosp
           const nombre = nombreDe(p.ejercicioId) ?? p.clave;
           const conLastre = CON_PESO_CORPORAL.includes(p.clave);
           const mancuerna = !conLastre && porMancuerna(p.ejercicioId);
-          const ayuda = conLastre ? AYUDA_LASTRE : mancuerna ? AYUDA_POR_MANCUERNA : null;
+          const conBarra = !conLastre && !mancuerna && ejercicioPorId(p.ejercicioId)?.equipo === "barra";
+          // DES-D4-53: la ayuda va en la etiqueta con ícono (lastre, mancuerna o barra), con los textos de D132 y D138.
+          const ayuda: { tipo: TipoPeso; texto: string } | null = conLastre
+            ? { tipo: "lastre", texto: AYUDA_LASTRE }
+            : mancuerna
+              ? { tipo: "una-mancuerna", texto: AYUDA_POR_MANCUERNA }
+              : conBarra
+                ? { tipo: "barra", texto: AYUDA_BARRA_TOTAL }
+                : null;
           const idAyuda = `ayuda-carga-${p.clave}`;
           return (
             <li key={p.clave} style={{ border: "1px solid var(--borde)", borderRadius: 8, padding: 12 }}>
@@ -346,11 +357,7 @@ export function MarcasFuerza({ pedibles, unidades, alGuardar, alTerminar, alPosp
                     />
                   </label>
                   {textoError(`carga-${p.clave}`)}
-                  {ayuda !== null && (
-                    <p id={idAyuda} className="ayuda-campo" style={{ marginTop: 4 }}>
-                      {ayuda}
-                    </p>
-                  )}
+                  {ayuda !== null && <EtiquetaPeso id={idAyuda} tipo={ayuda.tipo} texto={ayuda.texto} />}
                 </div>
                 <div style={{ maxWidth: 200 }}>
                   <label>

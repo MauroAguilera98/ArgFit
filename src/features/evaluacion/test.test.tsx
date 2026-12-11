@@ -1,5 +1,5 @@
 // REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-F3-06 · TST-F3-034 · TST-F3-035 · TST-F3-036 · TASK-D4-57 · TST-F3-037 · TST-F3-038 · TST-F3-039 · TASK-D4-58 · TASK-D4-61 · REQ-F3-04 · TST-F3-041 · TASK-D4-64
-// TST-F3-042 · TASK-F3-09 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52
+// TST-F3-042 · TASK-F3-09 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 · TST-F3-051 · TST-F3-052 · TASK-D3-15 · DES-D4-53
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -21,7 +21,14 @@ import { AVISO_SIN_TEST, armarCalentamiento } from "../../domain/calentamiento";
 import type { TestFisico } from "../../domain/tipos";
 import css from "../../ui/tema.css?inline";
 import { GuiaTest } from "./GuiaTest";
-import { AvisoPararMarcas, agruparCuandoParar, MarcasFuerza } from "./MarcasFuerza";
+import {
+  AvisoPararMarcas,
+  AYUDA_BARRA_TOTAL,
+  AYUDA_LASTRE,
+  AYUDA_POR_MANCUERNA,
+  agruparCuandoParar,
+  MarcasFuerza,
+} from "./MarcasFuerza";
 import { Resultado } from "./Resultado";
 import { MENSAJE_ELEGIR, NOTA_DEL_TEST, TestMovilidad } from "./TestMovilidad";
 import { TestPostura } from "./TestPostura";
@@ -850,6 +857,53 @@ describe("marcas de fuerza: Cuándo parar una sola vez arriba (REQ-F3-04, TASK-D
       expect(detalle.querySelector(".aviso-parar")).toBeNull();
       fireEvent.click(r);
       expect(detalle).toHaveAttribute("open");
+    }
+  });
+});
+
+describe("marcas de fuerza: la carga de barra es el total (REQ-F3-04, D138)", () => {
+  const TODOS: MarcaPedible[] = Object.entries(EJERCICIOS_BASE).map(([clave, ejercicioId]) => ({ clave, ejercicioId }));
+  const pantallaMarcas = () =>
+    render(
+      <MarcasFuerza pedibles={TODOS} unidades="kg" alGuardar={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />,
+    );
+
+  it("TST-F3-051 en sentadilla, peso muerto, press banca y press militar con barra el campo de carga dice que es el total", () => {
+    pantallaMarcas();
+    expect(AYUDA_BARRA_TOTAL).toBe("Anotá el total: barra más discos.");
+    for (const clave of ["sentadilla", "peso-muerto", "press-banca", "press-militar"]) {
+      const id = EJERCICIOS_BASE[clave] ?? "";
+      expect(ejercicioPorId(id)?.equipo).toBe("barra");
+      const campo = screen.getByLabelText(`Carga de ${nombreDe(id)}`);
+      expect(campo).toHaveAccessibleDescription(AYUDA_BARRA_TOTAL);
+    }
+  });
+
+  it("TST-F3-052 las dominadas y los ejercicios con mancuernas o máquina no dicen 'barra más discos'", () => {
+    pantallaMarcas();
+    const dominada = screen.getByLabelText(/^Lastre de /);
+    expect(dominada).toHaveAccessibleDescription(AYUDA_LASTRE);
+    const remo = screen.getByLabelText(/^Carga por mancuerna de /);
+    expect(remo).toHaveAccessibleDescription(AYUDA_POR_MANCUERNA);
+    const prensa = screen.getByLabelText(`Carga de ${nombreDe(EJERCICIOS_BASE.prensa ?? "")}`);
+    expect(prensa).not.toHaveAccessibleDescription(AYUDA_BARRA_TOTAL);
+    // Solo los ejercicios con barra la muestran.
+    const conBarra = TODOS.filter((p) => ejercicioPorId(p.ejercicioId)?.equipo === "barra").length;
+    expect(screen.getAllByText(AYUDA_BARRA_TOTAL)).toHaveLength(conBarra);
+  });
+
+  it("TST-F3-051 las tres ayudas (barra, mancuerna y lastre) van en la etiqueta con ícono de DES-D4-53", () => {
+    pantallaMarcas();
+    const iconos: [string, string][] = [
+      [AYUDA_BARRA_TOTAL, "barra"],
+      [AYUDA_POR_MANCUERNA, "mancuerna"],
+      [AYUDA_LASTRE, "lastre"],
+    ];
+    for (const [texto, icono] of iconos) {
+      const [el] = screen.getAllByText(texto);
+      expect(el, texto).toHaveClass("etiqueta-peso");
+      expect(el?.querySelector("svg"), texto).toHaveAttribute("data-icono", icono);
+      expect(el?.querySelector("svg"), texto).toHaveAttribute("aria-hidden", "true");
     }
   });
 });

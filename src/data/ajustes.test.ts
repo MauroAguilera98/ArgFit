@@ -1,7 +1,7 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TASK-F2-03 · REQ-F1-17 · TASK-F1-08 · TASK-D1-06
+// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TASK-F2-03 · REQ-F1-17 · TASK-F1-08 · TASK-D1-06 · REQ-F6-14 · TST-F6-074 · TST-F6-075 · TST-F6-076 · TASK-D3-15
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ejercicioPorId } from "../catalogo/biblioteca";
+import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
 import { sugerirCarga } from "../domain/progresion/sugerirCarga";
 import { diaLogico } from "../domain/tiempo";
 import type { ContextoCarga, EjercicioBase, EjercicioPropio, Serie, Sesion } from "../domain/tipos";
@@ -91,7 +91,10 @@ describe("ajustes y ejercicios propios guardados (REQ-F2-06, REQ-F2-07)", () => 
     const despues = sugerirCarga(ejercicioCarga(banca, ajuste), h, contexto(), AHORA);
     expect(antes.carga).toBe(8125);
     expect(despues.carga).toBe(8050);
-    expect(cargaMinimaDe(banca, ajuste)).toBe(banca.cargaMinima);
+    // El ajuste solo del paso no toca la carga mínima: queda la predeterminada, que en el press banca (barra) es el peso
+    // de la barra de Preferencias, 20 kg por defecto (D138).
+    expect(cargaMinimaDe(banca, ajuste)).toBe(cargaMinimaDe(banca, null));
+    expect(cargaMinimaDe(banca, ajuste)).toBe(2000);
   });
 
   it("TST-F2-012 la carga mínima editada la usan las reglas y no pisa el paso", async () => {
@@ -178,5 +181,61 @@ describe("ajustes y ejercicios propios guardados (REQ-F2-06, REQ-F2-07)", () => 
       guardarAjuste(db, generacion, { ejercicioId: "EJ-025", paso: 0, cargaMinima: null }),
     ).rejects.toThrow();
     expect(await leerAjuste(db, "EJ-025")).toBeUndefined();
+  });
+});
+
+describe("carga mínima de los ejercicios con barra = peso de la barra de Preferencias (REQ-F6-14, D138)", () => {
+  const kg = (barra: number) => ({
+    unidades: "kg" as const,
+    barraDiscos: { unidad: "kg" as const, barra, discos: [2500, 2000, 1500, 1000, 500, 250, 125] },
+  });
+  const principiante = (): ContextoCarga => ({ ...contexto(), experiencia: "principiante" });
+
+  it("TST-F6-074 principiante sin marcas, barra de 20 kg, sin registros de press militar con barra: 20 kg y no 1,25 kg", () => {
+    const militar = ej("EJ-034");
+    expect(militar.equipo).toBe("barra");
+    const s = sugerirCarga(
+      ejercicioCarga(militar, null, null, kg(2000)),
+      { sesiones: [], series: [] },
+      principiante(),
+      AHORA,
+    );
+    expect(s.regla).toBe("primera-vez");
+    expect(s.carga).toBe(2000);
+    // Sin la barra elegida en Preferencias, o sin perfil, vale la barra por defecto (20 kg).
+    expect(ejercicioCarga(militar, null, null, { unidades: "kg" }).cargaMinima).toBe(2000);
+    expect(ejercicioCarga(militar, null).cargaMinima).toBe(2000);
+  });
+
+  it("TST-F6-075 barra de 15 kg: 15 kg; barra de 45 lb con la unidad en lb: 45 lb guardado en kg; un ajuste de 10 kg gana", () => {
+    const banca = ej("EJ-025");
+    expect(cargaMinimaDe(banca, null, kg(1500))).toBe(1500);
+    // 45 lb = 20,41 kg (centésimas de kg, con la conversión de `unidades.ts`).
+    const lb = { unidades: "lb" as const, barraDiscos: { unidad: "lb" as const, barra: 4500, discos: [4500, 2500] } };
+    expect(cargaMinimaDe(banca, null, lb)).toBe(2041);
+    expect(cargaMinimaDe(banca, null, { unidades: "lb" })).toBe(2041);
+    expect(cargaMinimaDe(banca, { cargaMinima: 1000 }, kg(1500))).toBe(1000);
+    expect(ejercicioCarga(banca, { paso: null, cargaMinima: 1000 }, null, lb).cargaMinima).toBe(1000);
+    // Un ajuste sin carga mínima (solo el paso) no la pisa.
+    expect(cargaMinimaDe(banca, { cargaMinima: null }, kg(1500))).toBe(1500);
+    // Los ejercicios sin barra siguen con la de la ficha (por ejemplo, con mancuernas).
+    const mancuernas = BIBLIOTECA.find((e) => e.equipo === "mancuernas" && typeof e.paso === "number");
+    if (mancuernas === undefined) throw new Error("falta un ejercicio con mancuernas");
+    expect(cargaMinimaDe(mancuernas, null, kg(1500))).toBe(mancuernas.cargaMinima);
+  });
+
+  it("TST-F6-075 un ejercicio propio con barra sigue con su propia carga mínima", () => {
+    const propio: EjercicioBase = { ...ej("EJ-025"), id: "P-1", cargaMinima: 250 };
+    expect(cargaMinimaDe(propio, null, kg(2000))).toBe(250);
+  });
+
+  it("TST-F6-076 press banca en 22,5 kg, barra de 20 kg y 60 días sin hacerlo: la bajada por pausa (−30 %) queda en 20 kg", () => {
+    const banca = ej("EJ-025");
+    const h = sesionPrevia("EJ-025", 2250);
+    const ahora = new Date(2026, 10, 25, 18, 0).getTime() + 60 * 86_400_000;
+    const s = sugerirCarga(ejercicioCarga(banca, null, null, kg(2000)), h, contexto(), ahora);
+    expect(s.regla).toBe("bajada-pausa");
+    // 22,5 × 0,70 = 15,75 → 15 al paso; nunca debajo de la barra sola.
+    expect(s.carga).toBe(2000);
   });
 });

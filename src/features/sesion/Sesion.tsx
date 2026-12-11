@@ -1,5 +1,5 @@
 // REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · DES-D4-44 · TASK-D4-62
-// REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-74
+// REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
@@ -21,6 +21,7 @@ import {
   type Unidad,
 } from "../../domain/tipos";
 import { mostrarCarga } from "../../domain/unidades";
+import { tipoPesoDe } from "../../ui/EtiquetaPeso";
 import { IconoTilde } from "../../ui/Iconos";
 import { boton, lista, pantalla } from "../estilos";
 import { Aproximacion } from "./Aproximacion";
@@ -50,6 +51,8 @@ export type FichaSesion = {
   rirPrevio: number | null;
   /** Se hace con dos mancuernas (`dosMancuernas`, D133): la carga dice "por mancuerna". Solo un rótulo. */
   porMancuerna?: boolean;
+  /** `false` en un ejercicio propio: no lleva la etiqueta de qué peso se anota (DES-D4-53). Sin el campo, de la biblioteca. */
+  deBiblioteca?: boolean;
 };
 
 /** Un bloque de la sesión (calentamiento, estiramientos o refuerzo de postura): una lista con marca por ejercicio, guardada en la sesión (DES-F5-02). `id` dice cuál es cada bloque de después de la fuerza sin mirar el título (D130): "calma" son los estiramientos, "cierre" el refuerzo de postura. */
@@ -492,11 +495,16 @@ export function Sesion({ datos, servicios }: Props) {
                     unidad={unidad}
                     paso={f.paso}
                     inicial={valoresIniciales(f, propias[propias.length - 1], unidad)}
-                    referencia={f.sugerencia.datos.referencia}
-                    estricto={f.sugerencia.datos.estricto}
+                    topeSemana={f.sugerencia.topeSemana}
                     soloLectura={!duena}
                     alConfirmar={(v, extra) => confirmar(f, siguiente, v, extra)}
                     porMancuerna={f.porMancuerna === true}
+                    pesoAnotado={tipoPesoDe({
+                      equipo: f.ejercicio.equipo,
+                      modo: f.modo,
+                      porMancuerna: f.porMancuerna === true,
+                      deBiblioteca: f.deBiblioteca !== false,
+                    })}
                     {...(f.ejercicio.equipo === EQUIPO_BARRA
                       ? { discos: datos.barraDiscos ?? barraYDiscos({ unidades: unidad }) }
                       : {})}

@@ -1,4 +1,4 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TST-F2-040 · TST-F2-041 · TASK-D4-52 · TASK-D1-06 · TASK-D4-61 · TASK-D4-73
+// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TST-F2-040 · TST-F2-041 · TASK-D4-52 · TASK-D1-06 · TASK-D4-61 · TASK-D4-73 · REQ-F6-14 · TST-F6-075 · TASK-D3-15 · DES-D4-53
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -12,7 +12,7 @@ import type { AjusteEjercicio, ContextoCarga, Ejercicio, EjercicioPropio } from 
 import { Biblioteca } from "./Biblioteca";
 import { propioComoFicha } from "./buscar";
 import { EjercicioPropioForm } from "./EjercicioPropio";
-import { Ficha, PasoEquipo } from "./Ficha";
+import { Ficha, PasoEquipo, TEXTO_BARRA_SOLA } from "./Ficha";
 
 afterEach(cleanup);
 
@@ -211,6 +211,81 @@ describe("tu equipo explicado en palabras simples (REQ-F2-06)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("El peso más liviano va de 0 a 500 kg, de a 0,25.");
     expect(screen.getByRole("button", { name: "Peso más liviano" })).toHaveAttribute("aria-expanded", "true");
     expect(alGuardar).not.toHaveBeenCalled();
+  });
+});
+
+describe("peso más liviano de un ejercicio con barra (REQ-F6-14, DES-F2-04, D138)", () => {
+  const prefs = (barra: number) => ({
+    unidades: "kg" as const,
+    barraDiscos: { unidad: "kg" as const, barra, discos: [2500, 125] },
+  });
+
+  it("TST-F6-075 con la barra de Preferencias en 15 kg, la ficha del press militar muestra 15 kg y sin cambios no guarda un ajuste", async () => {
+    const alGuardar = vi.fn();
+    render(<PasoEquipo ejercicio={ej("EJ-034")} ajuste={null} alGuardar={alGuardar} preferencias={prefs(1500)} />);
+    expect(screen.getByRole("button", { name: "Peso más liviano · 15 kg" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /guardar mi equipo/i }));
+    await waitFor(() =>
+      expect(alGuardar).toHaveBeenCalledWith({ ejercicioId: "EJ-034", paso: null, cargaMinima: null }),
+    );
+  });
+
+  it("TST-F6-075 si la persona fija 10 kg se guarda el ajuste; sin preferencias vale la barra de 20 kg", async () => {
+    const alGuardar = vi.fn();
+    render(<PasoEquipo ejercicio={ej("EJ-034")} ajuste={null} alGuardar={alGuardar} />);
+    expect(screen.getByRole("button", { name: "Peso más liviano · 20 kg" })).toBeInTheDocument();
+    abrirEquipo();
+    fireEvent.change(screen.getByLabelText("Peso más liviano (kg)"), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: /guardar mi equipo/i }));
+    await waitFor(() =>
+      expect(alGuardar).toHaveBeenCalledWith({ ejercicioId: "EJ-034", paso: null, cargaMinima: 1000 }),
+    );
+  });
+
+  it("TST-F6-075 con la barra en 45 lb se ve en kg (20,41) y guardar sin tocarla no da error ni guarda un ajuste", async () => {
+    const alGuardar = vi.fn();
+    const lb = { unidades: "lb" as const, barraDiscos: { unidad: "lb" as const, barra: 4500, discos: [4500] } };
+    render(<PasoEquipo ejercicio={ej("EJ-025")} ajuste={null} alGuardar={alGuardar} preferencias={lb} />);
+    expect(screen.getByRole("button", { name: "Peso más liviano · 20,41 kg" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /guardar mi equipo/i }));
+    await waitFor(() =>
+      expect(alGuardar).toHaveBeenCalledWith({ ejercicioId: "EJ-025", paso: null, cargaMinima: null }),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F6-075 el peso más liviano de un ejercicio con barra lleva la etiqueta 'La barra sola' con el ícono de barra (DES-D4-53)", () => {
+    render(<PasoEquipo ejercicio={ej("EJ-034")} ajuste={null} alGuardar={vi.fn()} preferencias={prefs(1500)} />);
+    abrirEquipo();
+    const etiqueta = screen.getByText(TEXTO_BARRA_SOLA);
+    expect(etiqueta).toHaveClass("etiqueta-peso");
+    expect(etiqueta.querySelector("svg")).toHaveAttribute("data-icono", "barra");
+    expect(screen.getByLabelText("Peso más liviano (kg)")).toHaveAccessibleDescription(/La barra sola/);
+    cleanup();
+    // Con un peso más liviano propio, o sin barra, no la lleva.
+    render(
+      <PasoEquipo
+        ejercicio={ej("EJ-034")}
+        ajuste={{ ejercicioId: "EJ-034", paso: null, cargaMinima: 1000 }}
+        alGuardar={vi.fn()}
+      />,
+    );
+    abrirEquipo();
+    expect(screen.queryByText(TEXTO_BARRA_SOLA)).toBeNull();
+    cleanup();
+    render(<PasoEquipo ejercicio={ej("EJ-003")} ajuste={null} alGuardar={vi.fn()} />);
+    abrirEquipo();
+    expect(screen.queryByText(TEXTO_BARRA_SOLA)).toBeNull();
+  });
+
+  it("TST-F6-075 un ejercicio sin barra sigue mostrando el de su ficha", () => {
+    render(<PasoEquipo ejercicio={ej("EJ-003")} ajuste={null} alGuardar={vi.fn()} preferencias={prefs(1500)} />);
+    expect(ej("EJ-003").equipo).not.toBe("barra");
+    expect(
+      screen.getByRole("button", {
+        name: `Peso más liviano · ${String(ej("EJ-003").cargaMinima / 100).replace(".", ",")} kg`,
+      }),
+    ).toBeInTheDocument();
   });
 });
 

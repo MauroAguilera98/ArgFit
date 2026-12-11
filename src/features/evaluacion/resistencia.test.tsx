@@ -1,5 +1,5 @@
 // REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64 · TASK-D4-74 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10
-// REQ-F3-09 · TST-F3-043 · TST-F3-044 · TASK-F3-09
+// REQ-F3-09 · TST-F3-043 · TST-F3-044 · TASK-F3-09 · TST-F3-051 · TASK-D3-15
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -18,6 +18,7 @@ import {
 import type { Unidad } from "../../domain/tipos";
 import css from "../../ui/tema.css?raw";
 import {
+  AYUDA_BARRA_TOTAL,
   AYUDA_LASTRE,
   AYUDA_POR_MANCUERNA,
   AYUDA_REPS,
@@ -1458,9 +1459,12 @@ describe("dominadas y mancuernas en las marcas (REQ-F3-04, D132)", () => {
     expect(remo).toHaveAccessibleDescription(AYUDA_POR_MANCUERNA);
     expect(AYUDA_POR_MANCUERNA).toBe("Anotá el peso de una sola mancuerna, no la suma de las dos.");
     expect(screen.getByText("Carga por mancuerna (kg)")).toBeInTheDocument();
-    // La sentadilla con barra sigue con "Carga", sin "por mancuerna" ni ayuda.
+    // La sentadilla con barra sigue con "Carga", sin "por mancuerna": lleva la etiqueta de barra (TST-F3-051, D138), no la
+    // de mancuerna ni la de lastre.
     const sentadilla = screen.getByLabelText("Carga de Sentadilla trasera con barra");
-    expect(sentadilla).not.toHaveAccessibleDescription();
+    expect(sentadilla).toHaveAccessibleDescription(AYUDA_BARRA_TOTAL);
+    expect(sentadilla).not.toHaveAccessibleDescription(AYUDA_POR_MANCUERNA);
+    expect(sentadilla).not.toHaveAccessibleDescription(AYUDA_LASTRE);
     expect(screen.getAllByText(/por mancuerna/)).toHaveLength(1);
     fireEvent.change(screen.getByLabelText("Peso corporal"), { target: { value: "67" } });
     fireEvent.change(remo, { target: { value: "20" } });

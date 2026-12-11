@@ -1,4 +1,4 @@
-// REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F6-05 · TST-F9-016 · TASK-D1-05
+// REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F6-05 · TST-F9-016 · TASK-D1-05 · REQ-F6-14 · TST-F6-075 · TASK-D3-15
 // Rutas de la biblioteca y la ficha: se bajan al abrirlas (PAR-62, DES-D1-06) y quedan en el precache del service worker.
 import { useLiveQuery } from "dexie-react-hooks";
 import { useLocation, useParams } from "wouter";
@@ -74,6 +74,8 @@ export function FichaRuta({ base, estado }: { base: Base; estado: EstadoInicio }
       bloqueados={bloqueados}
       ajuste={{ actual: ajuste, alGuardar: (a) => guardarAjuste(base.db, base.generacion, a) }}
       condiciones={estado.perfil?.condiciones ?? []}
+      // D138: en los ejercicios con barra, el peso más liviano predeterminado es el de la barra de Preferencias.
+      preferencias={estado.perfil ?? null}
     />
   );
 }

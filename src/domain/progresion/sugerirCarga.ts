@@ -1,4 +1,4 @@
-// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TST-F6-064 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TASK-D3-14
+// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TST-F6-064 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TASK-D3-14 · REQ-F6-13 · TST-F6-068 · TST-F6-069 · TST-F6-070 · TST-F6-071 · TST-F6-072 · TASK-D3-15 · TST-F6-077 · TST-F6-078 · TST-F6-079
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
 import { diasEntre, semanaDe } from "../tiempo";
 import type {
@@ -35,6 +35,7 @@ import {
   SALTO_SEGUNDOS,
   superaTope,
   TOPE_REPS,
+  TOPE_SALTO_MENOS_REPS,
   TOPE_SALTO_MINIMO,
   TOPE_SEGUNDOS,
   TOPES,
@@ -132,6 +133,40 @@ export function sugerirCarga(
   historial: HistorialPatron,
   contexto: ContextoCarga,
   ahora: Instante,
+): Sugerencia {
+  return calcular(ejercicio, historial, contexto, ahora, true);
+}
+
+/**
+ * D138: la base de una sesión de esta semana es la carga de un `salto-menos-reps` que se sugirió justo antes de esa
+ * sesión. Se reconoce recalculando la sugerencia con el historial anterior a esa sesión y `ahora` = su inicio, sin este
+ * mismo ajuste (`ajustarSalto = false`): la recursión es de un solo nivel, y como el salto exige que la carga no haya
+ * subido en la semana, la sugerencia recalculada no necesita el tope ajustado para reconocerlo.
+ */
+function vinoDeSaltoMenosReps(
+  ejercicio: EjercicioCarga,
+  historial: HistorialPatron,
+  contexto: ContextoCarga,
+  r: RegistroEjercicio,
+): boolean {
+  const previas = historial.sesiones.filter((x) => compararSesiones(x, r.sesion) < 0);
+  const ids = new Set(previas.map((x) => x.id));
+  const antes = calcular(
+    ejercicio,
+    { sesiones: previas, series: historial.series.filter((x) => ids.has(x.sesionId)) },
+    contexto,
+    r.sesion.inicio,
+    false,
+  );
+  return antes.regla === "salto-menos-reps" && antes.carga === baseDe(r);
+}
+
+function calcular(
+  ejercicio: EjercicioCarga,
+  historial: HistorialPatron,
+  contexto: ContextoCarga,
+  ahora: Instante,
+  ajustarSalto: boolean,
 ): Sugerencia {
   if (!Number.isFinite(ahora)) {
     // La hora no sirve: no hay nada que calcular ni nada que subir.
@@ -279,12 +314,34 @@ export function sugerirCarga(
     );
     if (bajadaSemana !== null) referencia = Math.min(referencia, bajadaSemana.carga);
   }
+  // D138 (paso 8): si en esta semana la persona usó la carga de un salto con menos reps, el tope de la semana para este
+  // ejercicio pasa a ser `máx(⌊referencia × (1 + tope semanal)⌋, carga del salto)` hasta el lunes, exacto: la carga del
+  // salto no se multiplica por el tope, `referencia` no cambia y ninguna sugerencia (ni el aviso de REQ-F6-03) la pasa.
+  // Solo se recalcula para las sesiones de la semana con una base mayor que la referencia (las demás no cambian nada).
+  let cargaSalto: Centesimas | null = null;
+  if (ajustarSalto && !sinCarga && referencia !== null) {
+    for (const r of regs) {
+      if (r.sesion.diaLogico < lunes) continue;
+      const b = baseDe(r);
+      // Una sola carga de salto por semana: la primera reconocida. La recursión no conoce los saltos previos, así que una
+      // sesión posterior se reconocería como otro salto; la primera fija el tope hasta el lunes.
+      if (b > referencia && vinoDeSaltoMenosReps(ejercicio, historial, contexto, r)) {
+        cargaSalto = b;
+        break;
+      }
+    }
+  }
+  /** Tope de la semana (paso 8): lo que ninguna sugerencia pasa y lo que usa el aviso de REQ-F6-03. */
+  const topeDeSemana = (ref: Centesimas, salto: Centesimas | null): Centesimas =>
+    Math.max(maximoPorTope(ref, topes.semana), salto ?? 0);
 
   let regla: ReglaCarga = ultima.planificadas === null ? "sin-plan" : "misma-carga";
   let carga: Centesimas | null = base;
   let subeRango = false;
   let bajadas: BajadaCarga[] = [];
   let bajaMax: { porcentaje: number; regla: ReglaCarga } | null = null;
+  /** Tope de reps del salto con menos reps (D138); vale solo si la regla final es `salto-menos-reps`. */
+  let repsSalto: number | null = null;
 
   // Rango: sube +2 reps (o +5 s) hasta 15 reps (60 s) contando desde lo logrado; al llegar, propone una variante.
   // `logrado` = el mínimo de reps (o segundos) de las series planificadas, nunca menos que el tope del rango vigente y
@@ -302,15 +359,39 @@ export function sugerirCarga(
   if (subir) {
     if (base !== null && referencia !== null && ejercicio.paso > 0) {
       const propuesta = base + ejercicio.paso;
-      if (superaTope(propuesta, base, topes.sesion) || superaTope(propuesta, referencia, topes.semana)) {
+      const topeSem = topeDeSemana(referencia, cargaSalto);
+      if (superaTope(propuesta, base, topes.sesion) || propuesta > topeSem) {
         // D108: con todas las series al techo, el menor salto del equipo sube si no pasa el 10 % sobre la base ni el
         // tope semanal; el rango vuelve al de la rutina. En modo estricto (PAR-44) el tope es el de la sesión: no aplica.
         const topeSalto = TOPE_SALTO_MINIMO[estricto ? "estricto" : "normal"];
-        if (alTecho && !superaTope(propuesta, base, topeSalto) && !superaTope(propuesta, referencia, topes.semana)) {
+        if (alTecho && !superaTope(propuesta, base, topeSalto) && propuesta <= topeSem) {
           carga = propuesta;
           regla = "salto-minimo";
         } else {
-          subeRango = true;
+          // D138: si el menor salto pasa el 10 %, sube igual con el tope de reps bajado para que el volumen de una serie
+          // (carga × reps) no suba más del tope por sesión: ⌊base × logrado × (1000 + tope) ÷ (propuesta × 1000)⌋, en
+          // enteros. Solo en modo normal, con todas las series planificadas en 15 o más con la carga base (`cumpleSubida`),
+          // si la carga no subió en la semana (`base ≤ referencia`), si no hubo ya un salto en la semana (`cargaSalto`
+          // null: una vez por semana), si no pasa el 50 % sobre la base
+          // (`propuesta × 100 ≤ base × 150`, `[SUPUESTO D138]`) y si el tope no queda debajo del mínimo del rango (ni de 1).
+          const topeReps = Math.floor((base * logrado * (1000 + topes.sesion)) / (propuesta * 1000));
+          if (
+            !estricto &&
+            logrado >= TOPE_REPS &&
+            superaTope(propuesta, base, topeSalto) &&
+            !superaTope(propuesta, base, TOPE_SALTO_MENOS_REPS) &&
+            base <= referencia &&
+            cargaSalto === null &&
+            topeReps >= Math.max(1, rango.min)
+          ) {
+            carga = propuesta;
+            regla = "salto-menos-reps";
+            // D138 (DES-D3-03 0.14.1): el tope no pasa del máximo del rango vigente; la condición de arriba usa el tope
+            // sin acotar.
+            repsSalto = Math.min(topeReps, rango.max);
+          } else {
+            subeRango = true;
+          }
         }
       } else {
         carga = propuesta;
@@ -337,6 +418,8 @@ export function sugerirCarga(
       regla = ganadora.regla;
       subeRango = false;
       referencia = Math.min(referencia ?? ganadora.carga, ganadora.carga);
+      // Con una bajada la semana ya no sigue con la carga del salto (D138): vuelve el tope sobre la referencia bajada.
+      cargaSalto = null;
     }
   } else {
     const porcentajes: { regla: ReglaCarga; porcentaje: number }[] = [];
@@ -358,15 +441,17 @@ export function sugerirCarga(
 
   // Paso 8: acotar siempre al tope semanal.
   let acotada = false;
-  if (carga !== null && referencia !== null) {
-    const r = acotarSemanal(carga, referencia, topes.semana, ejercicio.paso);
+  // D138: la salida del salto con menos reps no se acota al tope semanal (sí a los 500 kg de abajo), salvo que ya haya una
+  // carga de salto en la semana: ninguna sugerencia la pasa.
+  if (carga !== null && referencia !== null && (regla !== "salto-menos-reps" || cargaSalto !== null)) {
+    const r = acotarSemanal(carga, referencia, topes.semana, ejercicio.paso, cargaSalto);
     carga = r.carga;
     acotada = r.acotada;
   }
   if (carga !== null && carga > RANGOS.cargaMax) {
     // PAR-40: ninguna salida pasa de 500 kg.
     carga = RANGOS.cargaMax;
-    if (regla === "doble-progresion" || regla === "salto-minimo") regla = "misma-carga";
+    if (regla === "doble-progresion" || regla === "salto-minimo" || regla === "salto-menos-reps") regla = "misma-carga";
   }
   const esBajada = regla.startsWith("bajada-");
   if (acotada && !esBajada) {
@@ -380,14 +465,19 @@ export function sugerirCarga(
   const nuevoMax =
     bajaMax !== null
       ? rangoBajado(rango.max, rango.min, bajaMax.porcentaje, ejercicio.modo)
-      : subeRango
-        ? Math.max(rango.max, Math.min(techo, logrado + salto))
-        : rango.max;
+      : regla === "salto-menos-reps" && repsSalto !== null
+        ? repsSalto
+        : subeRango
+          ? Math.max(rango.max, Math.min(techo, logrado + salto))
+          : rango.max;
   const variante: Sugerencia["variante"] =
     subeRango && alTecho
       ? { patron: ejercicio.patron, criterio: sinCarga ? "mas-dificil" : "saltos-mas-chicos" }
       : undefined;
   const bajada = bajadas.find((b) => b.regla === regla);
+  // D138 (REQ-F6-03): escribir la carga del salto con menos reps sugerida no muestra el aviso del tope semanal, una mayor
+  // sí; desde la sesión en que se usa, es el tope de la semana (`cargaSalto`, arriba).
+  if (regla === "salto-menos-reps" && carga !== null) cargaSalto = Math.max(cargaSalto ?? 0, carga);
 
   const sugerencia: Sugerencia = {
     carga,
@@ -413,6 +503,7 @@ export function sugerirCarga(
       escalon: porcentajePorPausa(diasSinEjercicio, diasSinPatron) < porcentajePorPausa(diasSinEjercicio, null),
       minimo: rango.min,
       trasDescarga: ultima.sesion.descarga === true,
+      cargaSalto,
     }),
     datos: {
       base,
@@ -429,7 +520,7 @@ export function sugerirCarga(
       bajadas,
     },
     topeSesion: base === null ? null : maximoPorTope(base, topes.sesion),
-    topeSemana: referencia === null ? null : maximoPorTope(referencia, topes.semana),
+    topeSemana: referencia === null ? null : topeDeSemana(referencia, cargaSalto),
   };
   return variante === undefined ? sugerencia : { ...sugerencia, variante };
 }
@@ -455,6 +546,8 @@ type DatosTexto = {
   minimo: number;
   /** La última sesión del ejercicio fue de descarga: no habilita una suba (DES-D3-09). */
   trasDescarga: boolean;
+  /** Carga de un salto con menos reps usada esta semana (D138), o null: es el tope de la semana si pasa el 10 %. */
+  cargaSalto: Centesimas | null;
 };
 
 const pct = (milesimas: number) => String(milesimas / 10).replace(".", ",");
@@ -467,6 +560,8 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
       return `${cargaTxt}+${kgTexto(d.paso)} kg porque hiciste las ${d.series} series de ${d.max} con RIR ${d.rir}.`;
     case "salto-minimo":
       return `${cargaTxt}+${kgTexto(d.paso)} kg, el menor salto de tu equipo, porque hiciste las ${d.series} series de ${d.logrado} o más con RIR ${d.rir}. El rango vuelve a ${d.minimo} a ${d.max}.`;
+    case "salto-menos-reps":
+      return `${cargaTxt}+${kgTexto(d.paso)} kg, el menor salto de tu equipo, con menos reps (hasta ${d.nuevoMax}) para que el trabajo de cada serie no suba más del ${pct(d.sesion)} %, porque hiciste las ${d.series} series de ${d.logrado} o más con RIR ${d.rir}.`;
     case "sube-rango": {
       const motivo =
         d.carga === null
@@ -476,6 +571,8 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
       return `${cargaTxt}el tope del rango sube a ${d.nuevoMax} ${unidad} porque ${motivo}.${fin}`;
     }
     case "tope-semanal":
+      if (d.cargaSalto !== null && d.carga === d.cargaSalto)
+        return `${cargaTxt}bajamos al tope de esta semana, la carga del salto con menos reps (${kgTexto(d.cargaSalto)} kg), hasta el lunes.`;
       return `${cargaTxt}bajamos al tope semanal (${pct(d.semana)} % sobre ${kgTexto(d.referencia ?? 0)} kg).`;
     case "bajada-mala-sesion":
       return `${cargaTxt}−${d.porcentaje} % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (${d.minimo} ${unidad}) o terminaron con RIR 0.`;
