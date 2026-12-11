@@ -16,7 +16,7 @@ const PROPIAS = crudo(
 );
 // D136: las ilustraciones nuevas incluidas (14 WebP) cuentan para PAR-72. Se miden como dirección de datos (`?inline`).
 const NUEVAS = crudo(import.meta.glob("./nuevas/*.webp", { query: "?inline", import: "default", eager: true }));
-// D137 (DES-D4-52): las 6 guías de los tests con ilustración nueva también cuentan.
+// D137 (DES-D4-52): las 8 guías de los tests con ilustración nueva también cuentan.
 const GUIAS = crudo(import.meta.glob("./guias-nuevas/*.webp", { query: "?inline", import: "default", eager: true }));
 const bytesDatos = (uris: Record<string, string>) =>
   Object.values(uris).reduce((suma, uri) => suma + Math.floor(((uri.length - uri.indexOf(",") - 1) * 3) / 4), 0);
@@ -133,8 +133,8 @@ describe("ilustraciones de fuente abierta (REQ-F2-13, DES-D4-26)", () => {
     expect(problemas(BASICOS, SVG, sinNuevas).some((p) => p.startsWith("peso: "))).toBe(true);
   });
 
-  it("TST-F3-045 la suma de PAR-72 incluye las 6 guías de los tests con ilustración nueva (D137) y entra en 1.700 KB", () => {
-    expect(Object.keys(GUIAS)).toHaveLength(6);
+  it("TST-F3-045 la suma de PAR-72 incluye las 8 guías de los tests con ilustración nueva (D137) y entra en 1.700 KB", () => {
+    expect(Object.keys(GUIAS)).toHaveLength(8);
     const sinGuias = bytes(SVG) + bytes(PROPIAS) + bytesNuevas();
     const con = sinGuias + bytesGuias();
     expect(bytesGuias()).toBeGreaterThan(50 * 1024);

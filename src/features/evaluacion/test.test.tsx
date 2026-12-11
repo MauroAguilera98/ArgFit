@@ -20,6 +20,7 @@ import {
 import { AVISO_SIN_TEST, armarCalentamiento } from "../../domain/calentamiento";
 import type { TestFisico } from "../../domain/tipos";
 import css from "../../ui/tema.css?inline";
+import { GuiaTest } from "./GuiaTest";
 import { AvisoPararMarcas, agruparCuandoParar, MarcasFuerza } from "./MarcasFuerza";
 import { Resultado } from "./Resultado";
 import { MENSAJE_ELEGIR, NOTA_DEL_TEST, TestMovilidad } from "./TestMovilidad";
@@ -347,14 +348,27 @@ describe("guías de los tests con las ilustraciones nuevas (REQ-F3-01, REQ-F3-02
     expect(css.match(/--marca-imagen:/g)).toHaveLength(1);
   });
 
-  it("TST-F3-046 tobillos, sin imagen nueva, muestra la figura de contorno con su aro y ninguna imagen", () => {
+  it("TST-F3-045 tobillos, que ya tiene imagen nueva, la muestra con un aro por figura", () => {
     const n = MEDICIONES_MOVILIDAD.findIndex((k) => k.startsWith("tobillos_"));
     expect(n).toBeGreaterThan(-1);
     render(<TestMovilidad test={conMovilidad(n)} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
     const guia = screen.getByRole("img");
-    expect(guia).toHaveClass("ilustracion");
-    expect(guia).not.toHaveClass("ilustracion-nueva");
-    expect(guia.querySelector('[data-marca="aro"]')).not.toBeNull();
+    expect(guia).toHaveClass("ilustracion-nueva");
+    expect(guia.querySelectorAll("img").length).toBeGreaterThan(0);
+    expect(guia.querySelectorAll('[data-marca="aro"]')).toHaveLength(2);
+  });
+
+  it("TST-F3-046 una guía sin imagen nueva muestra la figura de contorno con su aro y ninguna imagen", () => {
+    const clave = MEDICIONES_MOVILIDAD.find((k) => k.startsWith("tobillos_")) ?? "";
+    const guia = guiaDe("movilidad", clave);
+    expect(guia).toBeDefined();
+    // "codos" no tiene imagen nueva: la guía cae en el contorno que se le pasa.
+    expect(guiaNuevaDe("movilidad", "codos_izquierdo")).toBeUndefined();
+    render(<GuiaTest tipo="movilidad" clave="codos_izquierdo" nombre="Imagen guía: prueba" guia={guia} />);
+    const figura = screen.getByRole("img");
+    expect(figura).toHaveClass("ilustracion");
+    expect(figura).not.toHaveClass("ilustracion-nueva");
+    expect(figura.querySelector('[data-marca="aro"]')).not.toBeNull();
     expect(document.querySelector("img")).toBeNull();
   });
 

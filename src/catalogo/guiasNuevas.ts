@@ -6,8 +6,8 @@
 // chunk (la ruta de evaluación es diferida), así que las direcciones no pesan en el JavaScript inicial (PAR-62).
 // Junto a cada imagen va su recorte (mismo formato que `movimientoNuevas.ts`) y la marca de D104 en coordenadas de la imagen:
 // los cuatro puntos numerados donde empieza cada puntaje (hombros e isquiotibiales de movilidad, los mismos ángulos que la
-// guía de contorno de `guias.ts`) o un aro sobre lo que hay que mirar, uno por figura. Tobillos y zona lumbar no tienen
-// imagen aprobada todavía y siguen con la figura de contorno [SUPUESTO de DES-D4-52].
+// guía de contorno de `guias.ts`) o un aro sobre lo que hay que mirar, uno por figura. Las 8 guías tienen imagen; una guía
+// sin entrada acá sigue con la figura de contorno.
 
 import type { RecorteNueva } from "./movimientoNuevas";
 
@@ -128,6 +128,16 @@ export const MEDIDAS_GUIAS: Readonly<Record<string, Medida>> = {
   "postura:hombros": {
     recorte: [146, 280, 147, 37, 514, 37, 404],
     marca: { inicio: aro(200, 205, 32), final: aro(565, 210, 32) },
+  },
+  // El pie de adelante, con el talón apoyado mientras la rodilla va a la pared.
+  "movilidad:tobillos": {
+    recorte: [255, 532, 87, 37, 461, 37, 402],
+    marca: { inicio: aro(270, 528, 36), final: aro(628, 528, 36) },
+  },
+  // La zona lumbar contra la pared y, al final, la mano plana en el hueco.
+  "postura:lumbar": {
+    recorte: [166, 330, 168, 20, 462, 20, 397],
+    marca: { inicio: aro(222, 290, 34), final: aro(500, 295, 38) },
   },
 };
 

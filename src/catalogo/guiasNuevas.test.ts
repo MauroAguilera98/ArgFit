@@ -16,9 +16,11 @@ const CON_IMAGEN = [
   "movilidad:cadera",
   "movilidad:hombros",
   "movilidad:isquiotibiales",
+  "movilidad:tobillos",
   "movilidad:toracica",
   "postura:cabeza",
   "postura:hombros",
+  "postura:lumbar",
 ];
 // Todas las guías de los tests (las de contorno), con la clave de medición de cada lado en movilidad.
 const MEDICIONES = [
@@ -53,7 +55,7 @@ const grados = (desde: PuntoImagen, hasta: PuntoImagen) =>
   (Math.atan2(-(hasta[1] - desde[1]), hasta[0] - desde[0]) * 180) / Math.PI;
 
 describe("guías de los tests con las ilustraciones nuevas (REQ-F3-01, REQ-F3-02, DES-D4-52)", () => {
-  it("TST-F3-045 las 6 guías con imagen tienen imagen empaquetada, recorte y marca, y ninguna otra", () => {
+  it("TST-F3-045 las 8 guías con imagen tienen imagen empaquetada, recorte y marca, y ninguna otra", () => {
     expect(Object.keys(URLS_GUIAS).sort()).toEqual(CON_IMAGEN);
     expect(Object.keys(MEDIDAS_GUIAS).sort()).toEqual(CON_IMAGEN);
     for (const [tipo, clave] of MEDICIONES) {
@@ -64,17 +66,11 @@ describe("guías de los tests con las ilustraciones nuevas (REQ-F3-01, REQ-F3-02
     }
   });
 
-  it("TST-F3-046 tobillos y zona lumbar no tienen imagen nueva y conservan su figura de contorno", () => {
-    for (const [tipo, clave] of [
-      ["movilidad", "tobillos_izquierdo"],
-      ["movilidad", "tobillos_derecho"],
-      ["postura", "lumbar"],
-    ] as const) {
-      expect(guiaNuevaDe(tipo, clave), clave).toBeUndefined();
-      expect(guiaDe(tipo, clave), clave).toBeDefined();
-    }
+  it("TST-F3-046 todas las guías conservan su figura de contorno de respaldo y una clave sin entrada no tiene imagen nueva", () => {
+    for (const [tipo, clave] of MEDICIONES) expect(guiaDe(tipo, clave), clave).toBeDefined();
     // Una clave fuera de los tests no tiene ninguna de las dos.
     expect(guiaNuevaDe("movilidad", "codos_izq")).toBeUndefined();
+    expect(guiaDe("movilidad", "codos_izq")).toBeUndefined();
   });
 
   it("TST-F3-045 los dos lados de una zona comparten la guía y la clave 'hombros' no se cruza entre movilidad y postura", () => {
