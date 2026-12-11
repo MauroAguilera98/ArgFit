@@ -823,6 +823,13 @@ main li[style*="border"] {
   aspect-ratio: 4 / 3;
 }
 
+/* La imagen guía no crece más que la figura de contorno (260 px de alto): con el teléfono horizontal o en escritorio,
+   los puntajes y el recordatorio de dolor siguen cerca (DES-D4-52). */
+.guia-nueva {
+  max-width: 347px;
+  margin-inline: auto;
+}
+
 .guia-marcas {
   position: absolute;
   inset: 0;

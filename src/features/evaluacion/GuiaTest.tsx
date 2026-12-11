@@ -18,19 +18,31 @@ const TRAZO = 6;
 const RADIO_PUNTO = 10;
 const TAMANO_NUMERO = 30;
 
-/** La marca de una figura, en coordenadas de la imagen. Los números llevan un halo del fondo de la imagen para leerse encima del dibujo. */
+/** La marca de una figura, en coordenadas de la imagen. El aro, los puntos y los números llevan un halo del fondo de la imagen
+ * para leerse también encima de partes oscuras del dibujo (pared, pelo, zapatillas). */
 function Marca({ marca }: { marca: MarcaFigura }) {
   if (marca.tipo === "aro")
     return (
-      <circle
-        data-marca="aro"
-        cx={marca.centro[0]}
-        cy={marca.centro[1]}
-        r={marca.radio}
-        fill="none"
-        stroke="var(--marca-imagen)"
-        strokeWidth={TRAZO}
-      />
+      <>
+        <circle
+          data-halo="aro"
+          cx={marca.centro[0]}
+          cy={marca.centro[1]}
+          r={marca.radio}
+          fill="none"
+          stroke="var(--fondo-imagen)"
+          strokeWidth={TRAZO + 6}
+        />
+        <circle
+          data-marca="aro"
+          cx={marca.centro[0]}
+          cy={marca.centro[1]}
+          r={marca.radio}
+          fill="none"
+          stroke="var(--marca-imagen)"
+          strokeWidth={TRAZO}
+        />
+      </>
     );
   return (
     <>

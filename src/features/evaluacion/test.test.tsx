@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
-import { guiaDe, OBJETIVOS_POSTURA } from "../../catalogo/guias";
+import { GUIAS_MOVILIDAD, GUIAS_POSTURA, guiaDe, OBJETIVOS_POSTURA } from "../../catalogo/guias";
 import { guiaNuevaDe } from "../../catalogo/guiasNuevas";
 import { conTextos } from "../../catalogo/textosFicha";
 import {
@@ -356,6 +356,44 @@ describe("guías de los tests con las ilustraciones nuevas (REQ-F3-01, REQ-F3-02
     expect(guia).toHaveClass("ilustracion-nueva");
     expect(guia.querySelectorAll("img").length).toBeGreaterThan(0);
     expect(guia.querySelectorAll('[data-marca="aro"]')).toHaveLength(2);
+  });
+
+  it("TST-F3-046 la figura de contorno de respaldo de cada una de las 8 guías se dibuja entera, con su marca y sin valores rotos", () => {
+    const guias = [
+      ...Object.entries(GUIAS_MOVILIDAD).map(([z, g]) => ["movilidad", z, g] as const),
+      ...Object.entries(GUIAS_POSTURA).map(([i, g]) => ["postura", i, g] as const),
+    ];
+    expect(guias).toHaveLength(8);
+    for (const [tipo, zona, guia] of guias) {
+      // Una clave sin imagen nueva fuerza el respaldo con la guía de esa zona.
+      const { unmount } = render(
+        <GuiaTest tipo={tipo} clave="sin-imagen" nombre={`Imagen guía: ${zona}`} guia={guia} />,
+      );
+      const figura = screen.getByRole("img");
+      expect(figura, zona).toHaveClass("ilustracion");
+      const trazos = [...figura.querySelectorAll("path, line, circle, ellipse, rect, polyline, polygon")];
+      expect(trazos.length, zona).toBeGreaterThan(0);
+      for (const t of trazos)
+        for (const at of t.getAttributeNames())
+          expect(t.getAttribute(at) ?? "", `${zona} ${t.tagName} ${at}`).not.toMatch(/NaN|undefined|Infinity/);
+      expect(figura.querySelector("[data-marca]"), zona).not.toBeNull();
+      unmount();
+    }
+  });
+
+  it("TST-F3-045 el aro de la imagen lleva un halo del fondo debajo, para leerse sobre la pared o el pelo", () => {
+    const clave = PRUEBAS_POSTURA[0]?.clave ?? "";
+    render(<GuiaTest tipo="postura" clave={clave} nombre="Imagen guía: cabeza" guia={undefined} />);
+    const figura = screen.getByRole("img");
+    for (const capa of figura.querySelectorAll(".guia-nueva-capa")) {
+      const halo = capa.querySelector('[data-halo="aro"]');
+      const aro = capa.querySelector('[data-marca="aro"]');
+      expect(halo).not.toBeNull();
+      expect(halo?.getAttribute("stroke")).toBe("var(--fondo-imagen)");
+      expect(Number(halo?.getAttribute("stroke-width"))).toBeGreaterThan(Number(aro?.getAttribute("stroke-width")));
+      // El halo va debajo: antes que el aro en el SVG.
+      expect(halo?.compareDocumentPosition(aro as Element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
   });
 
   it("TST-F3-046 una guía sin imagen nueva muestra la figura de contorno con su aro y ninguna imagen", () => {
