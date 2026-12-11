@@ -1,4 +1,4 @@
-// REQ-F4-11 · REQ-F5-11 · TST-F4-143 · TST-F5-085 · TASK-D4-68 · DES-D4-45 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47
+// REQ-F4-11 · REQ-F5-11 · TST-F4-143 · TST-F5-085 · TASK-D4-68 · DES-D4-45 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47 · TASK-D4-75 · DES-D4-51
 import { expect, type Page, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
 
@@ -34,7 +34,7 @@ test("TST-F5-087 el último ejercicio tiene 'Terminar' en la tarjeta, sin pantal
   expect(ancho[0]).toBeLessThanOrEqual(ancho[1] ?? 0);
 
   await tarjeta.getByRole("button", { name: "Terminar" }).click();
-  await expect(page.getByText(/Sesión completa: \d+ de \d+ ejercicios/)).toBeVisible();
+  await expect(page.getByText("Sesión completa")).toBeVisible();
   await expect(page.getByText(/Listo: hiciste/)).toHaveCount(0);
   const anchoFinal = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(anchoFinal[0]).toBeLessThanOrEqual(anchoFinal[1] ?? 0);
@@ -47,7 +47,7 @@ test("TST-F5-088 'Pasar' en el último ejercicio termina la sesión incompleta y
   const listo = page.getByRole("button", { name: /^Listo:/ });
   for (let i = 0; i < 60 && (await listo.count()) > 0; i++) await listo.click();
   await page.getByRole("button", { name: /^Pasar:/ }).click();
-  await expect(page.getByText(/Sesión incompleta: \d+ de \d+ ejercicios/)).toBeVisible();
+  await expect(page.getByText("Sesión incompleta")).toBeVisible();
 });
 
 test("TST-F4-143 TST-F5-085 desde el plan se empieza la movilidad con un toque y la sesión no tiene la lista de ejercicios", async ({

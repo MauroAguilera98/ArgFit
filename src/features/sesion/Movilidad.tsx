@@ -1,4 +1,4 @@
-// REQ-F5-07 · TST-F5-014 · TST-F5-015 · REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · DES-D4-25 · REQ-F5-21 · TASK-D4-61 · TST-F5-085 · TASK-D4-68 · DES-D4-45 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47 · TASK-D4-74
+// REQ-F5-07 · TST-F5-014 · TST-F5-015 · REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · DES-D4-25 · REQ-F5-21 · TASK-D4-61 · TST-F5-085 · TASK-D4-68 · DES-D4-45 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47 · TASK-D4-74 · TASK-D4-75 · DES-D4-51 · TST-F5-089
 // Movilidad, postura, calentamiento y cierre (DES-F5-02): un ejercicio por vez con "Listo" y "Pasar" (D86), con la marca
 // de hecho de cada uno guardada en la sesión. Queda completa si se marcan todos.
 import { useEffect, useRef, useState } from "react";
@@ -113,7 +113,7 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios, alSeguirAqu
   const [marcas, setMarcas] = useState<string[]>(sesion.marcasHecho);
   const [resumen, setResumen] = useState<DatosResumen | null>(null);
   const [fallo, setFallo] = useState(false);
-  const { hechas, planificadas } = resumirMarcas(pasos, marcas);
+  const { hechas } = resumirMarcas(pasos, marcas);
 
   // La lista vigente va en una referencia: dos toques seguidos parten de lo último tocado, no de lo último dibujado.
   const vigentes = useRef<string[]>(sesion.marcasHecho);
@@ -183,9 +183,6 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios, alSeguirAqu
       {!duena && alSeguirAqui !== undefined && (
         <AvisoOtraPestana seguirAqui={alSeguirAqui} alSeguir={() => undefined} />
       )}
-      <p role="status">
-        Hechos: {hechas} de {planificadas}
-      </p>
       <PasoAPaso
         titulo="Ejercicios"
         pasos={pasos}
