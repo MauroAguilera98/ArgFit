@@ -19,6 +19,7 @@ import {
   serieAtributo,
   serieEjercicio,
   seriesPorGrupo,
+  seriesPorZonaEspalda,
   sesionesDelDia,
   testsPorMes,
   xpPorSemana,
@@ -488,6 +489,33 @@ describe("series por grupo (REQ-F10-09)", () => {
     );
     expect(seriesPorGrupo(pesada, p())).toEqual(seriesPorGrupo(liviana, p()));
     for (const g of seriesPorGrupo(pesada, p())) expect(Object.keys(g).sort()).toEqual(["grupo", "series"]);
+  });
+});
+
+describe("series por zona de la espalda (DES-F10-05, pedido de Mauro)", () => {
+  const p = () => periodo(HOY, "mes");
+  const sesionHoy = "2026-12-01";
+  const PESO_MUERTO = idEj("Peso muerto convencional con barra");
+  const DOMINADAS = idEj("Dominadas");
+
+  it("TST-F10-017 cada serie suma 1 a las zonas del músculo principal y media a las de los demás, solo con series de trabajo", () => {
+    const series = [
+      // Remo: dorsales y espalda alta.
+      ...Array.from({ length: 4 }, (_x, i) => serieDe("s1", sesionHoy, REMO, i + 1)),
+      // Dominadas: solo dorsales.
+      ...Array.from({ length: 2 }, (_x, i) => serieDe("s1", sesionHoy, DOMINADAS, i + 1, { carga: 0 })),
+      // Peso muerto: la espalda baja acompaña a glúteos.
+      ...Array.from({ length: 3 }, (_x, i) => serieDe("s1", sesionHoy, PESO_MUERTO, i + 1)),
+      serieDe("s1", sesionHoy, PESO_MUERTO, 9, { calentamiento: true }),
+      serieDe("s1", sesionHoy, BANCA, 1),
+    ];
+    expect(seriesPorZonaEspalda(series, p())).toEqual([
+      { grupo: "Dorsales", series: 6 },
+      { grupo: "Espalda alta", series: 2 },
+      { grupo: "Lumbares", series: 1.5 },
+    ]);
+    // Los grupos no cambian: la espalda sigue entera en las series por grupo.
+    expect(seriesPorGrupo(series, p()).find((g) => g.grupo === "Espalda")).toEqual({ grupo: "Espalda", series: 7.5 });
   });
 });
 

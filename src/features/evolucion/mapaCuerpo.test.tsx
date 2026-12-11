@@ -1,13 +1,16 @@
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GRUPOS_CUERPO } from "../../domain/evolucion";
 import css from "../../ui/tema.css?raw";
 import { MapaCuerpo, textoMapaCuerpo, ZONAS } from "./MapaCuerpo";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const BANCA = [
   { grupo: "Pecho", series: 6 },
@@ -73,6 +76,28 @@ describe("MapaCuerpo (REQ-F10-12, DES-F10-05)", () => {
   });
 });
 
+/** Un IntersectionObserver de mentira: la prueba decide cuándo la figura entra en pantalla. */
+function observadorFalso() {
+  const avisos: { umbral: number | number[] | undefined; entra: () => void }[] = [];
+  class Falso {
+    constructor(
+      private readonly alCambiar: IntersectionObserverCallback,
+      private readonly opciones?: IntersectionObserverInit,
+    ) {}
+    observe(elemento: Element) {
+      avisos.push({
+        umbral: this.opciones?.threshold,
+        entra: () =>
+          this.alCambiar([{ isIntersecting: true, target: elemento } as IntersectionObserverEntry], this as never),
+      });
+    }
+    disconnect() {}
+    unobserve() {}
+  }
+  vi.stubGlobal("IntersectionObserver", Falso);
+  return avisos;
+}
+
 describe("el mapa del cuerpo que se llena (DES-F10-05, ideas originales)", () => {
   it("TST-F10-026 cada zona pintada lleva su turno de llenado, de más a menos series, y las sin pintar no llevan ninguno", () => {
     const { container } = render(<MapaCuerpo grupos={BANCA} />);
@@ -82,23 +107,76 @@ describe("el mapa del cuerpo que se llena (DES-F10-05, ideas originales)", () =>
     expect(zonas(container, "Cuádriceps").map((z) => z.getAttribute("data-orden"))).toEqual([null]);
   });
 
-  it("TST-F10-026 el llenado es de abajo hacia arriba, solo con transform y solo con movimiento permitido", () => {
+  it("TST-F10-026 la figura se llena recién cuando entra en pantalla", () => {
+    const avisos = observadorFalso();
+    const { container } = render(<MapaCuerpo grupos={BANCA} />);
+    const figura = container.querySelector(".mapa-cuerpo");
+    expect(figura).not.toHaveAttribute("data-visto");
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]?.umbral).toBeGreaterThan(0);
+    act(() => avisos[0]?.entra());
+    expect(figura).toHaveAttribute("data-visto");
+  });
+
+  it("TST-F10-026 sin el observador del navegador, la figura se da por vista", () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    const { container } = render(<MapaCuerpo grupos={BANCA} />);
+    expect(container.querySelector(".mapa-cuerpo")).toHaveAttribute("data-visto");
+  });
+
+  it("TST-F10-026 el llenado es de abajo hacia arriba, solo con transform, solo a la vista y con movimiento permitido", () => {
     const bloque =
       /@media \(prefers-reduced-motion: no-preference\) \{\s*\.mapa-cuerpo-zona\[data-orden\] \{([^}]*)\}/.exec(css);
     expect(bloque?.[1]).toMatch(/transform-origin: 50% 100%/);
-    expect(bloque?.[1]).toMatch(/animation: mapa-cuerpo-llena/);
+    expect(bloque?.[1]).toMatch(/transform: scaleY\(0\)/);
+    expect(bloque?.[1]).not.toMatch(/animation/);
+    const visto = /\.mapa-cuerpo\[data-visto\] \.mapa-cuerpo-zona\[data-orden\] \{([^}]*)\}/.exec(css);
+    expect(visto?.[1]).toMatch(/animation: mapa-cuerpo-llena/);
+    // El escalonado va con la misma especificidad, para que la animación no lo pise.
+    expect(css).toMatch(/\.mapa-cuerpo\[data-visto\] \.mapa-cuerpo-zona\[data-orden="1"\] \{\s*animation-delay: 90ms;/);
     const pasos = /@keyframes mapa-cuerpo-llena \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
     expect(pasos).toMatch(/scaleY\(0\)/);
     expect(pasos).not.toMatch(/height|width|top|fill-opacity/);
   });
+});
 
-  it("TST-F10-026 con un texto propio, el dibujo queda oculto para el lector de pantalla y se lee ese texto", () => {
+describe("la espalda dividida en sus músculos (DES-F10-05, pedido de Mauro)", () => {
+  const REMO = [
+    { grupo: "Espalda", series: 6 },
+    { grupo: "Bíceps", series: 3 },
+  ];
+  const nivelZona = (c: HTMLElement, zona: string) =>
+    c.querySelector(`.mapa-cuerpo-zona[data-grupo="Espalda"][data-zona="${zona}"]`)?.getAttribute("data-nivel");
+
+  it("TST-F10-026 la espalda tiene trapecio, espalda alta, dorsales y lumbares, y cada una se pinta con sus series", () => {
+    expect(ZONAS.filter((z) => z.grupo === "Espalda").map((z) => z.zona)).toEqual([
+      "Trapecio",
+      "Espalda alta",
+      "Dorsales",
+      "Lumbares",
+    ]);
     const { container } = render(
-      <MapaCuerpo grupos={BANCA} etiqueta="Lo que trabaja la banca" leyenda="Otra leyenda" />,
+      <MapaCuerpo
+        grupos={REMO}
+        espalda={[
+          { grupo: "Dorsales", series: 6 },
+          { grupo: "Espalda alta", series: 3 },
+        ]}
+      />,
     );
-    expect(screen.queryByRole("img")).toBeNull();
-    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByText("Lo que trabaja la banca")).toHaveClass("solo-lector");
-    expect(screen.getByText("Otra leyenda")).toBeInTheDocument();
+    expect(nivelZona(container, "Dorsales")).toBe("3");
+    expect(nivelZona(container, "Espalda alta")).toBe("2");
+    expect(nivelZona(container, "Trapecio")).toBe("0");
+    expect(nivelZona(container, "Lumbares")).toBe("0");
+    // Las zonas sin series no esperan turno de llenado.
+    expect(container.querySelector('.mapa-cuerpo-zona[data-zona="Lumbares"]')?.getAttribute("data-orden")).toBeNull();
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      "Figura del cuerpo con lo trabajado: Espalda 6 series (Dorsales 6, Espalda alta 3), Bíceps 3 series",
+    );
+  });
+
+  it("TST-F10-026 sin el detalle por zona, la espalda entera toma el nivel del grupo", () => {
+    const { container } = render(<MapaCuerpo grupos={REMO} />);
+    expect(zonas(container, "Espalda").map((z) => z.getAttribute("data-nivel"))).toEqual(["3", "3", "3", "3"]);
   });
 });

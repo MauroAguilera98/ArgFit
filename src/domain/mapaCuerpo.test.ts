@@ -1,6 +1,8 @@
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 import { describe, expect, it } from "vitest";
-import { GRUPOS_CUERPO, nivelesCuerpo } from "./evolucion";
+import { BIBLIOTECA } from "../catalogo/biblioteca";
+import { GRUPOS_CUERPO, nivelesCuerpo, nivelesEspalda } from "./evolucion";
+import { ZONAS_ESPALDA, zonasEspaldaDeEjercicio } from "./gruposMusculares";
 
 describe("nivelesCuerpo (DES-F10-05)", () => {
   it("TST-F10-026 el grupo con más series va al nivel 3 y los demás en proporción; sin series, 0", () => {
@@ -58,5 +60,49 @@ describe("nivelesCuerpo (DES-F10-05)", () => {
     expect(noFinito.Pecho).toBe(0);
     expect(noFinito.Espalda).toBe(0);
     expect(noFinito.Core).toBe(3);
+  });
+});
+
+describe("la espalda dividida en sus músculos (DES-F10-05, pedido de Mauro)", () => {
+  const ficha = (id: string) => {
+    const e = BIBLIOTECA.find((x) => x.id === id);
+    if (e === undefined) throw new Error(id);
+    return e;
+  };
+
+  it("TST-F10-026 cada ejercicio de fuerza dice qué zonas de la espalda trabaja, con la regla de los grupos", () => {
+    // Remo con mancuerna: dorsales principal, espalda alta acompaña.
+    expect(zonasEspaldaDeEjercicio(ficha("EJ-041"))).toEqual({
+      principales: ["Dorsales"],
+      secundarias: ["Espalda alta"],
+    });
+    expect(zonasEspaldaDeEjercicio(ficha("EJ-044"))).toEqual({ principales: ["Dorsales"], secundarias: [] });
+    expect(zonasEspaldaDeEjercicio(ficha("EJ-015"))).toEqual({ principales: [], secundarias: ["Lumbares"] });
+    expect(zonasEspaldaDeEjercicio(ficha("EJ-051"))).toEqual({ principales: ["Trapecio"], secundarias: [] });
+    // Sin precisar, la espalda entera; movilidad y postura no suman.
+    expect(zonasEspaldaDeEjercicio({ tipo: "fuerza", musculos: ["espalda"] }).principales).toEqual([...ZONAS_ESPALDA]);
+    expect(zonasEspaldaDeEjercicio({ tipo: "postura", musculos: ["espalda alta"] })).toEqual({
+      principales: [],
+      secundarias: [],
+    });
+  });
+
+  it("TST-F10-026 ningún ejercicio de fuerza del catálogo con espalda queda sin zona precisa", () => {
+    const sinPrecisar = BIBLIOTECA.filter((e) => e.tipo === "fuerza" && e.musculos.includes("espalda"));
+    expect(sinPrecisar.map((e) => e.id)).toEqual([]);
+  });
+
+  it("TST-F10-026 el nivel de cada zona usa la escala de los grupos y, sin detalle, la de Espalda", () => {
+    const grupos = [
+      { grupo: "Espalda", series: 6 },
+      { grupo: "Bíceps", series: 3 },
+    ];
+    const n = nivelesEspalda(grupos, [
+      { grupo: "Dorsales", series: 6 },
+      { grupo: "Espalda alta", series: 2 },
+    ]);
+    expect(n).toEqual({ Trapecio: 0, "Espalda alta": 1, Dorsales: 3, Lumbares: 0 });
+    expect(nivelesEspalda(grupos)).toEqual({ Trapecio: 3, "Espalda alta": 3, Dorsales: 3, Lumbares: 3 });
+    expect(nivelesEspalda([], [{ grupo: "Dorsales", series: Number.NaN }]).Dorsales).toBe(0);
   });
 });

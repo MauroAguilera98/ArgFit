@@ -11,7 +11,17 @@
 // Datos de cada gráfico de evolución (DES-F10-01). Funciones puras que recorren arrays en memoria y devuelven puntos
 // `{ fecha, valor, etiqueta }` ya filtrados por el rango elegido, contado hacia atrás desde la hora efectiva. Enteros.
 import { CORTES_RANGO, type Rango, rangoDe } from "./atributos";
-import { EJERCICIO_PROPIO, GRUPOS, type Grupo, type GruposDeEjercicio, gruposDeId } from "./gruposMusculares";
+import {
+  EJERCICIO_PROPIO,
+  GRUPOS,
+  type Grupo,
+  type GruposDeEjercicio,
+  gruposDeId,
+  ZONAS_ESPALDA,
+  type ZonaEspalda,
+  type ZonasEspaldaDeEjercicio,
+  zonasEspaldaDeId,
+} from "./gruposMusculares";
 import { completos, zonasDeMovilidad } from "./retest";
 import { enPausa, estadoSemana, type HechosSemana, inicioDeDia } from "./semana";
 import { diaLogico, diasEntre, horaEfectiva, semanaDe, sumarDias } from "./tiempo";
@@ -349,6 +359,21 @@ export const PESO_SECUNDARIO = 0.5;
 /** Las series de un grupo escritas para la persona: coma decimal solo si hace falta (7,5; 6). */
 export const textoSeries = (n: number): string => String(n).replace(".", ",");
 
+/** Series de trabajo de cada ejercicio en el período (las que cuentan en `seriesPorGrupo`); sin los que no tienen ninguna. */
+function seriesHechasPorEjercicio(series: readonly Serie[], p: Periodo): Map<string, number> {
+  const porEjercicio = new Map<string, Serie[]>();
+  for (const s of series) {
+    if (s.calentamiento) continue;
+    porEjercicio.set(s.ejercicioId, [...(porEjercicio.get(s.ejercicioId) ?? []), s]);
+  }
+  const hechas = new Map<string, number>();
+  for (const [id, propias] of porEjercicio) {
+    const n = validasDe(propias).validas.filter((s) => enPeriodo(s.diaLogico, p)).length;
+    if (n > 0) hechas.set(id, n);
+  }
+  return hechas;
+}
+
 /**
  * Series por grupo muscular en el período (REQ-F10-09): solo las de trabajo (sin calentamiento ni marcadas para revisión,
  * igual que `serieEjercicio`). Cada serie suma 1 al grupo principal de su ejercicio y 0,5 a cada secundario; movilidad y
@@ -360,15 +385,8 @@ export function seriesPorGrupo(
   p: Periodo,
   gruposDe: (id: string) => GruposDeEjercicio | null = gruposDeId,
 ): SeriesDeGrupo[] {
-  const porEjercicio = new Map<string, Serie[]>();
-  for (const s of series) {
-    if (s.calentamiento) continue;
-    porEjercicio.set(s.ejercicioId, [...(porEjercicio.get(s.ejercicioId) ?? []), s]);
-  }
   const conteo = new Map<string, number>();
-  for (const [id, propias] of porEjercicio) {
-    const hechas = validasDe(propias).validas.filter((s) => enPeriodo(s.diaLogico, p)).length;
-    if (hechas === 0) continue;
+  for (const [id, hechas] of seriesHechasPorEjercicio(series, p)) {
     const grupos = gruposDe(id);
     const suma = (grupo: string, n: number) => conteo.set(grupo, (conteo.get(grupo) ?? 0) + n);
     suma(grupos?.principal ?? EJERCICIO_PROPIO, hechas);
@@ -378,6 +396,28 @@ export function seriesPorGrupo(
     (GRUPOS as readonly string[]).indexOf(g) + (g === EJERCICIO_PROPIO ? GRUPOS.length + 1 : 0);
   return [...conteo.entries()]
     .sort(([a, na], [b, nb]) => nb - na || orden(a) - orden(b))
+    .map(([grupo, n]) => ({ grupo, series: n }));
+}
+
+/**
+ * Series de cada zona de la espalda en el período, para la figura del cuerpo (DES-F10-05): con las mismas series que
+ * `seriesPorGrupo`, cada una suma 1 a las zonas principales de su ejercicio y 0,5 a las secundarias. Solo las zonas con
+ * series, de mayor a menor y con desempate por el orden de `ZONAS_ESPALDA`.
+ */
+export function seriesPorZonaEspalda(
+  series: readonly Serie[],
+  p: Periodo,
+  zonasDe: (id: string) => ZonasEspaldaDeEjercicio | null = zonasEspaldaDeId,
+): SeriesDeGrupo[] {
+  const conteo = new Map<ZonaEspalda, number>();
+  const suma = (zona: ZonaEspalda, n: number) => conteo.set(zona, (conteo.get(zona) ?? 0) + n);
+  for (const [id, hechas] of seriesHechasPorEjercicio(series, p)) {
+    const zonas = zonasDe(id);
+    for (const z of zonas?.principales ?? []) suma(z, hechas);
+    for (const z of zonas?.secundarias ?? []) suma(z, hechas * PESO_SECUNDARIO);
+  }
+  return [...conteo.entries()]
+    .sort(([a, na], [b, nb]) => nb - na || ZONAS_ESPALDA.indexOf(a) - ZONAS_ESPALDA.indexOf(b))
     .map(([grupo, n]) => ({ grupo, series: n }));
 }
 
@@ -557,4 +597,25 @@ export function nivelesCuerpo(grupos: readonly SeriesDeGrupo[]): Record<GrupoCue
   const nivel = (n: number): NivelCuerpo =>
     n <= 0 || maximo <= 0 ? 0 : (Math.min(NIVELES_CUERPO, Math.ceil((NIVELES_CUERPO * n) / maximo)) as NivelCuerpo);
   return Object.fromEntries(GRUPOS_CUERPO.map((g) => [g, nivel(series(g))])) as Record<GrupoCuerpo, NivelCuerpo>;
+}
+
+/**
+ * Nivel de cada zona de la espalda en la misma escala que `nivelesCuerpo` (el grupo del cuerpo con más series). Sin el
+ * detalle por zona, las cuatro toman el nivel de "Espalda".
+ */
+export function nivelesEspalda(
+  grupos: readonly SeriesDeGrupo[],
+  zonas?: readonly SeriesDeGrupo[],
+): Record<ZonaEspalda, NivelCuerpo> {
+  if (zonas === undefined) {
+    const espalda = nivelesCuerpo(grupos).Espalda;
+    return Object.fromEntries(ZONAS_ESPALDA.map((z) => [z, espalda])) as Record<ZonaEspalda, NivelCuerpo>;
+  }
+  const finito = (n: number | undefined) => (n !== undefined && Number.isFinite(n) ? Math.max(0, n) : 0);
+  const maximo = Math.max(0, ...GRUPOS_CUERPO.map((g) => finito(grupos.find((x) => x.grupo === g)?.series)));
+  const nivel = (n: number): NivelCuerpo =>
+    n <= 0 || maximo <= 0 ? 0 : (Math.min(NIVELES_CUERPO, Math.ceil((NIVELES_CUERPO * n) / maximo)) as NivelCuerpo);
+  return Object.fromEntries(
+    ZONAS_ESPALDA.map((z) => [z, nivel(finito(zonas.find((x) => x.grupo === z)?.series))]),
+  ) as Record<ZonaEspalda, NivelCuerpo>;
 }

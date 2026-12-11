@@ -6,11 +6,12 @@
 // La nueva descargada se lee de la caché recién cuando la tarjeta está por entrar en pantalla (así no se abren 153 archivos al
 // entrar a la Biblioteca). Con la descarga hecha, mientras lee deja el recuadro con el fondo claro de la imagen y no el dibujo
 // de antes; sin descarga muestra lo de hoy desde el principio.
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ilustracionDe } from "../../catalogo/ilustraciones";
 import { ilustracionAbiertaDe } from "../../catalogo/ilustracionesAbiertas";
 import { ilustracionNuevaIncluida } from "../../catalogo/ilustracionesNuevas";
 import { IlustracionEjercicio } from "../../ui/figura/Figura";
+import { useALaVista } from "../../ui/useALaVista";
 import { useIlustracionTarjeta } from "./descargaIlustraciones";
 import { Dibujo } from "./IlustracionAbierta";
 import { CapasNueva, MARCO_TARJETA, useRecorteNueva } from "./IlustracionNueva";
@@ -18,30 +19,9 @@ import { CapasNueva, MARCO_TARJETA, useRecorteNueva } from "./IlustracionNueva";
 // Cuánto antes de entrar en pantalla se empieza a leer, para que la imagen ya esté cuando la persona llega.
 const MARGEN_DE_LECTURA = "300px";
 
-/** `true` cuando el elemento está por verse (una vez que lo estuvo, queda en `true`). Sin el observador del navegador, siempre. */
-function useCercaDeLaPantalla(ref: React.RefObject<HTMLElement | null>): boolean {
-  const [cerca, setCerca] = useState(() => typeof IntersectionObserver === "undefined");
-  useEffect(() => {
-    const elemento = ref.current;
-    if (cerca || elemento === null || typeof IntersectionObserver === "undefined") return;
-    const observador = new IntersectionObserver(
-      (entradas) => {
-        if (entradas.some((entrada) => entrada.isIntersecting)) {
-          setCerca(true);
-          observador.disconnect();
-        }
-      },
-      { rootMargin: MARGEN_DE_LECTURA },
-    );
-    observador.observe(elemento);
-    return () => observador.disconnect();
-  }, [cerca, ref]);
-  return cerca;
-}
-
 export default function IlustracionTarjeta({ id, nombre, tipo }: { id: string; nombre: string; tipo: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const cerca = useCercaDeLaPantalla(ref);
+  const cerca = useALaVista(ref, { margen: MARGEN_DE_LECTURA });
   const incluidaNueva = ilustracionNuevaIncluida(id);
   const { url: descargada, estado } = useIlustracionTarjeta(incluidaNueva === undefined ? id : "", cerca);
   const nueva = incluidaNueva ?? descargada;
