@@ -18,6 +18,7 @@ import {
   resumenPeriodo,
   SEMANAS_DEL_PERIODO,
   seriesPorGrupo,
+  seriesPorZonaEspalda,
   sesionesDelDia,
   textoSeries,
 } from "../../domain/evolucion";
@@ -67,6 +68,7 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
     () => ({
       resumen: resumenPeriodo({ sesiones, series, planes, pausas }, p),
       grupos: seriesPorGrupo(series, p),
+      espalda: seriesPorZonaEspalda(series, p),
     }),
     [sesiones, series, planes, pausas, p],
   );
@@ -83,7 +85,7 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
     setId(nuevo);
     guardarPeriodo(nuevo);
   };
-  const { resumen, grupos } = calculo;
+  const { resumen, grupos, espalda } = calculo;
   const nombrePeriodo = PERIODOS.find((x) => x.id === id)?.nombre ?? "";
   const maximo = Math.max(1, ...grupos.map((g) => g.series));
   // La constancia y las cifras del período van en una misma tarjeta (TASK-D4-61).
@@ -153,7 +155,7 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
             ) : (
               <>
                 <p>El secundario cuenta media serie.</p>
-                <MapaCuerpo grupos={grupos} />
+                <MapaCuerpo grupos={grupos} espalda={espalda} />
                 {!tabla && (
                   <ul style={lista} className="evolucion-grupos">
                     {grupos.map((g) => (

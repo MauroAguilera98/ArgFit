@@ -16,7 +16,6 @@ import {
   validarPaso,
 } from "../../data/ajustes";
 import { alternativaPara } from "../../domain/disponible";
-import { gruposDeEjercicio } from "../../domain/gruposMusculares";
 import { kgTexto } from "../../domain/progresion/topes";
 import { cargaAltaPara } from "../../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
@@ -26,7 +25,6 @@ import { AvisoParar, ListaDeErrores, PasosNumerados } from "../../ui/Explicacion
 import { IconoChevronAbajo } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { boton, botonPaso, campo, pantalla } from "../estilos";
-import { MapaCuerpo } from "../evolucion/MapaCuerpo";
 import type { PerfilBiblioteca } from "./Biblioteca";
 
 // REQ-F2-10: la ilustración carga aparte (PAR-72); mientras llega, la ficha ya se ve completa.
@@ -135,7 +133,6 @@ export function Ficha({
         <dt>Cómo progresa</dt>
         <dd>{textoPaso(e)}</dd>
       </dl>
-      <QueTrabaja ejercicio={e} />
       {ajuste !== undefined && !retirado && (
         // `key`: al pasar de una ficha a otra (por ejemplo, con el enlace a la alternativa) el formulario arranca de
         // cero; si no, guardaría el salto de peso del ejercicio anterior con el id del nuevo.
@@ -403,27 +400,5 @@ function PlegableEquipo({ nombre, valor, abierto, alternar, children }: PropsPle
         {children}
       </div>
     </div>
-  );
-}
-
-/**
- * Qué trabaja el ejercicio (idea original que eligió Mauro, DES-F2-01): la figura del cuerpo de Evolución con el grupo
- * principal en el tono más fuerte y los que acompañan más suaves. Solo fuerza: movilidad y postura no se pintan.
- */
-export function QueTrabaja({ ejercicio }: { ejercicio: Pick<Ejercicio, "nombre" | "tipo" | "musculos"> }) {
-  const { principal, secundarios } = gruposDeEjercicio(ejercicio);
-  if (principal === "Movilidad") return null;
-  const acompanan = secundarios.filter((g) => g !== "Movilidad");
-  const grupos = [{ grupo: principal, series: 2 }, ...acompanan.map((g) => ({ grupo: g, series: 1 }))];
-  const tambien = acompanan.length === 0 ? "" : `; también ${acompanan.join(", ")}`;
-  return (
-    <section className="que-trabaja" aria-labelledby="titulo-que-trabaja">
-      <h2 id="titulo-que-trabaja">Qué trabaja</h2>
-      <MapaCuerpo
-        grupos={grupos}
-        etiqueta={`Figura del cuerpo con lo que trabaja ${ejercicio.nombre}: ${principal} como principal${tambien}`}
-        leyenda="De frente y de espaldas. Más intenso: el músculo principal. Más suave: los que acompañan."
-      />
-    </section>
   );
 }

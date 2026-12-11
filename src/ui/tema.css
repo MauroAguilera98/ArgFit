@@ -2606,6 +2606,7 @@ summary.pista {
   stroke: var(--borde);
   stroke-width: 1;
   stroke-opacity: 0.5;
+  stroke-linejoin: round;
 }
 
 .mapa-cuerpo-zona[data-nivel="1"] {
@@ -2624,12 +2625,17 @@ summary.pista {
   stroke: var(--acento);
 }
 
-/* DES-F10-05 (idea original): al aparecer, cada zona pintada se llena de abajo hacia arriba, como un músculo que se
-   carga, primero la de más series. Solo transform, y nada con movimiento reducido. */
+/* DES-F10-05 (idea original): cuando la figura entra en pantalla (`data-visto`), cada zona pintada se llena de abajo hacia
+   arriba, como un músculo que se carga, primero la de más series; hasta entonces espera vacía. Solo transform, y nada con
+   movimiento reducido. */
 @media (prefers-reduced-motion: no-preference) {
   .mapa-cuerpo-zona[data-orden] {
     transform-box: fill-box;
     transform-origin: 50% 100%;
+    transform: scaleY(0);
+  }
+
+  .mapa-cuerpo[data-visto] .mapa-cuerpo-zona[data-orden] {
     animation: mapa-cuerpo-llena 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
@@ -2677,11 +2683,6 @@ summary.pista {
   to {
     transform: scaleY(1);
   }
-}
-
-.que-trabaja .mapa-cuerpo {
-  max-width: 280px;
-  margin: 0 auto 16px;
 }
 
 .mapa-cuerpo-leyenda {

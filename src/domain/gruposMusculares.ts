@@ -107,3 +107,48 @@ export function parteDelCuerpo(e: Pick<Ejercicio, "tipo" | "patron" | "musculos"
   if (e.tipo === "postura") return capitalizar((e.musculos[0] ?? "").trim());
   return null;
 }
+
+/**
+ * Zonas de la espalda en la figura del cuerpo (DES-F10-05, pedido de Mauro): la espalda se divide según dónde está cada
+ * músculo. Solo dibujan la figura; los grupos y el creador de rutinas siguen con "Espalda" entera.
+ */
+export const ZONAS_ESPALDA = ["Trapecio", "Espalda alta", "Dorsales", "Lumbares"] as const;
+export type ZonaEspalda = (typeof ZONAS_ESPALDA)[number];
+
+const ZONAS_POR_MUSCULO: Readonly<Record<string, readonly ZonaEspalda[]>> = {
+  trapecio: ["Trapecio"],
+  "trapecio superior": ["Trapecio"],
+  "espalda alta": ["Espalda alta"],
+  dorsales: ["Dorsales"],
+  serrato: ["Dorsales"],
+  lumbar: ["Lumbares"],
+  "espalda baja": ["Lumbares"],
+  // Sin precisar, es la espalda entera.
+  espalda: ZONAS_ESPALDA,
+};
+const ZONAS_POR_CLAVE: ReadonlyMap<string, readonly ZonaEspalda[]> = new Map(
+  Object.entries(ZONAS_POR_MUSCULO).map(([m, z]) => [clave(m), z]),
+);
+
+/** Zonas de la espalda de un músculo; ninguna si no es de la espalda. */
+export const zonasDeMusculo = (musculo: string): readonly ZonaEspalda[] => ZONAS_POR_CLAVE.get(clave(musculo)) ?? [];
+
+export type ZonasEspaldaDeEjercicio = { principales: ZonaEspalda[]; secundarias: ZonaEspalda[] };
+
+/**
+ * Qué zonas de la espalda trabaja una ficha, con la misma regla que los grupos: las del primer músculo son las principales
+ * y las de los demás, secundarias. Solo fuerza: movilidad y postura no suman series a la figura.
+ */
+export function zonasEspaldaDeEjercicio(e: Pick<Ejercicio, "tipo" | "musculos">): ZonasEspaldaDeEjercicio {
+  if (e.tipo !== "fuerza") return { principales: [], secundarias: [] };
+  const [primero, ...resto] = e.musculos;
+  const principales = [...zonasDeMusculo(primero ?? "")];
+  const secundarias = [...new Set(resto.flatMap(zonasDeMusculo))].filter((z) => !principales.includes(z));
+  return { principales, secundarias };
+}
+
+/** Zonas de la espalda de un ejercicio por id; `null` si es un ejercicio propio. */
+export function zonasEspaldaDeId(id: string): ZonasEspaldaDeEjercicio | null {
+  const ficha = FICHA_POR_ID.get(id);
+  return ficha === undefined ? null : zonasEspaldaDeEjercicio(ficha);
+}
