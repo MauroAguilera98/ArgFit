@@ -1,4 +1,4 @@
-// REQ-F2-18 · TST-F2-052 · TST-F2-054 · TST-F2-056 · TST-F2-057 · TST-F2-060 · TST-F2-061 · TST-F2-062 · TASK-D4-59 · TASK-D4-66 · TASK-D4-67 · DES-D4-42
+// REQ-F2-18 · REQ-F3-01 · REQ-F3-02 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 · TST-F2-052 · TST-F2-054 · TST-F2-056 · TST-F2-057 · TST-F2-060 · TST-F2-061 · TST-F2-062 · TASK-D4-59 · TASK-D4-66 · TASK-D4-67 · DES-D4-42
 // La ilustración nueva de un ejercicio, dentro de un recuadro 4:3 de bordes redondeados con el fondo claro de la propia imagen,
 // también con el tema oscuro. Con movimiento, dos capas de la misma imagen (una corrida a la figura de inicio y otra a la de
 // final, cada una recortada en la columna que separa las figuras) alternan con el fundido de siempre (`fig-a` y `fig-b`, 2,4 s,
@@ -6,7 +6,7 @@
 // derecha, si el dispositivo pide reducir el movimiento o el ejercicio no tiene recorte (`movimientoNuevas.ts`). Sirve para las
 // incluidas (dirección del empaquetado) y para las descargadas (`blob:` leído de la caché). Si la imagen no carga avisa con
 // `alFallar` para que quien la usa muestre lo de siempre y no una imagen rota. Debajo, el aviso de errores.
-import { useSyncExternalStore } from "react";
+import { type CSSProperties, useSyncExternalStore } from "react";
 import { ALTO_NUEVA, ANCHO_NUEVA, type RecorteNueva, recorteNuevaDe } from "../../catalogo/movimientoNuevas";
 import { URL_REPORTE } from "../../config/version";
 import { AvisoIlustraciones } from "./AvisoIlustraciones";
@@ -40,23 +40,16 @@ export function useRecorteNueva(id: string): RecorteNueva | undefined {
 
 const porcentaje = (n: number) => `${Math.round(n * 1e4) / 1e4}%`;
 
+/** Estilo en línea de la ventana del recorte y de cada una de sus dos capas (lo comparten la ficha y las guías de los tests). */
+export type EstilosCapas = { ventana: CSSProperties; inicio: CSSProperties; final: CSSProperties };
+
 /**
- * La ventana del recorte y sus dos capas. La ventana entra entera y centrada (contain) en un recuadro de proporción `marco`:
- * si es más ancha que el recuadro la limita el ancho, si no, el alto. Cada capa es la misma imagen de 800 × 600 corrida a su
- * origen; los porcentajes de `clip-path` son del propio `img`, por eso van sobre 800 y 600. Con corte en escalón (`yq` y `c2`)
- * el recorte es un polígono: la columna `c` por encima de la fila `yq` y la `c2` por debajo.
+ * La ventana entra entera y centrada (contain) en un recuadro de proporción `marco`: si es más ancha que el recuadro la limita
+ * el ancho, si no, el alto. Cada capa es la misma imagen de 800 × 600 corrida a su origen; los porcentajes de `clip-path` son
+ * de la propia capa, por eso van sobre 800 y 600. Con corte en escalón (`yq` y `c2`) el recorte es un polígono: la columna `c`
+ * por encima de la fila `yq` y la `c2` por debajo.
  */
-export function CapasNueva({
-  url,
-  recorte,
-  marco,
-  alFallar,
-}: {
-  url: string;
-  recorte: RecorteNueva;
-  marco: number;
-  alFallar: () => void;
-}) {
+export function estilosCapas(recorte: RecorteNueva, marco: number): EstilosCapas {
   const [w, h, xl, yl, xr, yr, c, yq, c2] = recorte;
   const proporcion = w / h;
   const ancha = proporcion >= marco;
@@ -75,30 +68,34 @@ export function CapasNueva({
   const corteFinal = escalon
     ? `polygon(${px(c)} 0, 100% 0, 100% 100%, ${px(c2)} 100%, ${px(c2)} ${py(yq)}, ${px(c)} ${py(yq)})`
     : `inset(0 0 0 ${px(c)})`;
+  return {
+    ventana: {
+      aspectRatio: `${w} / ${h}`,
+      width: ancha ? "100%" : porcentaje((proporcion / marco) * 100),
+      height: ancha ? porcentaje((marco / proporcion) * 100) : "100%",
+    },
+    inicio: { ...capa(xl, yl), clipPath: corteInicio },
+    final: { ...capa(xr, yr), clipPath: corteFinal },
+  };
+}
+
+/** La ventana del recorte y sus dos capas (ver `estilosCapas`). */
+export function CapasNueva({
+  url,
+  recorte,
+  marco,
+  alFallar,
+}: {
+  url: string;
+  recorte: RecorteNueva;
+  marco: number;
+  alFallar: () => void;
+}) {
+  const estilos = estilosCapas(recorte, marco);
   return (
-    <div
-      className="nueva-ventana"
-      data-testid="nueva-ventana"
-      style={{
-        aspectRatio: `${w} / ${h}`,
-        width: ancha ? "100%" : porcentaje((proporcion / marco) * 100),
-        height: ancha ? porcentaje((marco / proporcion) * 100) : "100%",
-      }}
-    >
-      <img
-        className="nueva-capa fig-a"
-        src={url}
-        alt=""
-        onError={alFallar}
-        style={{ ...capa(xl, yl), clipPath: corteInicio }}
-      />
-      <img
-        className="nueva-capa fig-b"
-        src={url}
-        alt=""
-        onError={alFallar}
-        style={{ ...capa(xr, yr), clipPath: corteFinal }}
-      />
+    <div className="nueva-ventana" data-testid="nueva-ventana" style={estilos.ventana}>
+      <img className="nueva-capa fig-a" src={url} alt="" onError={alFallar} style={estilos.inicio} />
+      <img className="nueva-capa fig-b" src={url} alt="" onError={alFallar} style={estilos.final} />
     </div>
   );
 }
