@@ -972,7 +972,7 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
     expect(container.querySelectorAll(".plancha-tramo.encendido")).toHaveLength(0);
   });
 
-  it("TST-F3-007 con la plancha corriendo los tramos siguen al cronómetro, dentro del bloque del tiempo", async () => {
+  it("TST-F3-007 con la plancha corriendo los tramos siguen al cronómetro, dentro del tiempo y sin cambiar lo que dice", async () => {
     vi.useFakeTimers();
     try {
       const { reloj, avanzar } = relojFalso();
@@ -986,14 +986,14 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
           reloj={reloj}
         />,
       );
-      const bloque = () => document.querySelector(".plancha-curso");
+      const bloque = () => screen.getByRole("timer");
       expect(bloque()?.querySelectorAll(".plancha-tramo.encendido")).toHaveLength(0);
       fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
       avanzar(25_000);
       await act(async () => {
         await vi.advanceTimersByTimeAsync(250);
       });
-      expect(screen.getByRole("timer")).toHaveTextContent("25 s");
+      expect(screen.getByRole("timer")).toHaveTextContent(/^25 s$/);
       expect(bloque()?.querySelectorAll(".plancha-tramo.encendido")).toHaveLength(2);
     } finally {
       vi.useRealTimers();

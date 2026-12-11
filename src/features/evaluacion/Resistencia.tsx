@@ -412,8 +412,8 @@ export function Resistencia({
       <div ref={enCurso} tabIndex={-1} className="plancha-curso">
         <p role="timer" aria-live="off" className="plancha-tiempo">
           {segundos} s
+          <PlanchaTramos segundos={segundos} />
         </p>
-        <PlanchaTramos segundos={segundos} />
         {corriendo && (
           <button type="button" style={boton} onClick={() => void cerrarPlancha(segundosCorridos(), true)}>
             Me duele la zona lumbar

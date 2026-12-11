@@ -6758,7 +6758,7 @@ details > summary.desplegable.pista ~ div > p {
   display: flex;
   gap: 4px;
   max-width: 240px;
-  margin: 0 0 8px;
+  margin-top: 6px;
 }
 
 .plancha-tramo {
