@@ -1,12 +1,12 @@
 ---
-version: 0.10.0
+version: 0.11.0
 ---
 
 # F3 · Evaluación inicial y re-test (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F3, PAR-20, PAR-23 a PAR-28, PAR-39, PAR-40, PAR-57). Los puntajes y rangos que salen de estos tests se muestran en F7; acá se especifica cómo se toman y se guardan las medidas.
 
-Changelog: 0.10.0 (2026-12-10) Mauro, revisión de pantallas ("si, podes mostrarlo arriba o como un pop up"): REQ-F3-04 y TST-F3-041, en las marcas de fuerza "Cuándo parar" se lee una sola vez arriba, a la vista, en vez de repetido en cada ejercicio. 0.9.0 (2026-12-10) D134 (Mauro (2026-12-10): "La marca de fuerza aparece el 'como se hace' desplegado. Los desplegados siempre empiezan cerrados, guardalo como regla general. Además, dejá que se vea un resumen de la ultima marca como en movilidad y demas. Por ultimo, las medidas estan bien optimizadas pero esos textos que dicen 'antes x' donde x es la marca anterior en las mediciones no tiene que ir"): REQ-F3-09 y REQ-F3-06, el resultado ya no muestra el puntaje anterior (TST-F3-015 y 034 reescritos, TST-F3-037) y suma el resumen de las últimas marcas de fuerza (TST-F3-038 y 039); REQ-F3-03 y REQ-F3-04, "Cómo se hace" arranca cerrado, con "Cuándo parar" a la vista (TST-F3-040 y 041). 0.8.0 (2026-12-10) Pedido de Mauro con capturas ("Estas pantallas necesitan optimizarse y mejorarlas visualmente con la temática de la app"): REQ-F3-09, cada test en su tarjeta con una sola acción, fecha escrita y la tabla de rangos una sola vez (TST-F3-034 y 035); REQ-F3-04, el 1RM estimado de cada marca guardada a la vista (TST-F3-036). 0.7.0 (2026-12-10) D132 (pedido de Mauro): REQ-F3-04, en las dominadas el resultado se muestra como lastre y, con dos mancuernas, la carga se pide y se muestra por mancuerna (TST-F3-029 a 033). 0.6.0 (2026-12-09) D130: el cierre de postura se llama "Refuerzo de postura" y la vuelta a la calma, "Estiramientos"; solo cambia el nombre. 0.5.0 (2026-12-08) D119: REQ-F3-02, el chequeo de postura pasa a 3 ítems; los chequeos con pelvis se calculan sin ella (TST-F3-004 reescrito, TST-F3-028). 0.4.1 (2026-12-08) D113: el aviso de la prueba de flexiones nombra hombro, codo o muñeca (codo y muñeca son dos zonas). 0.4.0 (2026-12-07) D107 `[SUPUESTO]`: las consignas del test de movilidad nombran la compensación a evitar, nota de cómo medir y nota del chequeo de postura (TST-F3-027); los cortes no cambian. 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.11.0 (2026-12-11) Pedido de Mauro con captura ("Estas pantallas en cada test estan de mas creo. Analiza si no es mejor volver directamente a 'resultado de tus tests' y que al apretar Volver no vuelva al test que acabo de terminar, sino a mi perfil"): REQ-F3-09, al terminar cualquier test se pasa directo al resultado con una confirmación, salvo con el corte por dolor lumbar, y "Volver" desde ahí no reabre el test (TST-F3-042 a 044); REQ-F3-04, TST-F3-036 se comprueba en el resultado en vez de en una pantalla propia de marcas guardadas (misma comprobación). 0.10.0 (2026-12-10) Mauro, revisión de pantallas ("si, podes mostrarlo arriba o como un pop up"): REQ-F3-04 y TST-F3-041, en las marcas de fuerza "Cuándo parar" se lee una sola vez arriba, a la vista, en vez de repetido en cada ejercicio. 0.9.0 (2026-12-10) D134 (Mauro (2026-12-10): "La marca de fuerza aparece el 'como se hace' desplegado. Los desplegados siempre empiezan cerrados, guardalo como regla general. Además, dejá que se vea un resumen de la ultima marca como en movilidad y demas. Por ultimo, las medidas estan bien optimizadas pero esos textos que dicen 'antes x' donde x es la marca anterior en las mediciones no tiene que ir"): REQ-F3-09 y REQ-F3-06, el resultado ya no muestra el puntaje anterior (TST-F3-015 y 034 reescritos, TST-F3-037) y suma el resumen de las últimas marcas de fuerza (TST-F3-038 y 039); REQ-F3-03 y REQ-F3-04, "Cómo se hace" arranca cerrado, con "Cuándo parar" a la vista (TST-F3-040 y 041). 0.8.0 (2026-12-10) Pedido de Mauro con capturas ("Estas pantallas necesitan optimizarse y mejorarlas visualmente con la temática de la app"): REQ-F3-09, cada test en su tarjeta con una sola acción, fecha escrita y la tabla de rangos una sola vez (TST-F3-034 y 035); REQ-F3-04, el 1RM estimado de cada marca guardada a la vista (TST-F3-036). 0.7.0 (2026-12-10) D132 (pedido de Mauro): REQ-F3-04, en las dominadas el resultado se muestra como lastre y, con dos mancuernas, la carga se pide y se muestra por mancuerna (TST-F3-029 a 033). 0.6.0 (2026-12-09) D130: el cierre de postura se llama "Refuerzo de postura" y la vuelta a la calma, "Estiramientos"; solo cambia el nombre. 0.5.0 (2026-12-08) D119: REQ-F3-02, el chequeo de postura pasa a 3 ítems; los chequeos con pelvis se calculan sin ella (TST-F3-004 reescrito, TST-F3-028). 0.4.1 (2026-12-08) D113: el aviso de la prueba de flexiones nombra hombro, codo o muñeca (codo y muñeca son dos zonas). 0.4.0 (2026-12-07) D107 `[SUPUESTO]`: las consignas del test de movilidad nombran la compensación a evitar, nota de cómo medir y nota del chequeo de postura (TST-F3-027); los cortes no cambian. 0.3.0 (2026-12-07) D83: recorrido de mediciones con barra de progreso y puntajes como tarjetas (REQ-F3-01, TST-F3-025 y 026). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) REQ-F3-09: pantalla de resultado con puntaje global y por zona de 0 a 100, a partir de la referencia que pasó Mauro; las pruebas siguen siendo de 0 a 4 (PAR-26 no cambia). 0.1.1 (2026-12-02) D16 respondida: criterios como están. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -192,12 +192,12 @@ Cuando la app sugiere la primera carga de las dominadas o de las dominadas con l
 Entonces no sugiere una carga en kg que salga de esa marca
 Y con una marca de remo con mancuernas de 26,66 kg por mancuerna, la primera carga sugerida de ese remo es 14 kg por mancuerna (60 % hacia abajo al paso de 2 kg)
 
-CUANDO la persona guarda sus marcas, EL SISTEMA DEBE mostrar el 1RM estimado de cada ejercicio cargado en su propio renglón, con el número y su unidad destacados sobre el resto del texto.
+CUANDO la persona guarda sus marcas, EL SISTEMA DEBE mostrar el 1RM estimado de cada ejercicio cargado en su propio renglón, con el número y su unidad destacados sobre el resto del texto. Se muestra en la tarjeta de Fuerza del resultado de los tests, adonde se pasa directo al guardar (REQ-F3-09).
 
 #### TST-F3-036 · feliz
 Dado una persona que guarda las marcas de press de banca y de prensa
-Cuando ve la pantalla de marcas guardadas
-Entonces cada ejercicio figura en su renglón con su 1RM estimado y la unidad
+Cuando las guarda
+Entonces ve el resultado de sus tests, donde cada ejercicio figura en su renglón con su 1RM estimado y la unidad
 Y ve la confirmación de que las marcas quedaron guardadas
 
 En la carga de marcas, la explicación de cada ejercicio DEBE arrancar cerrada (REQ-F1-10, D134) y el texto de cuándo parar DEBE quedar a la vista sin abrir nada, una sola vez, arriba de la lista de ejercicios: los textos iguales se muestran una vez y, si el de algún ejercicio es distinto, se muestra también, con el nombre de ese ejercicio. Ningún texto de cuándo parar deja de mostrarse.
@@ -325,6 +325,25 @@ Y el botón dice "Actualizar marcas de fuerza"
 Dado una persona sin marcas de fuerza guardadas
 Cuando ve el resultado de sus tests
 Entonces la tarjeta de Fuerza no muestra ninguna fila y ofrece "Cargar marcas de fuerza"
+
+CUANDO la persona termina un test (movilidad, postura, resistencia) o guarda sus marcas de fuerza, EL SISTEMA DEBE llevarla directo a esa pantalla, sin una pantalla intermedia con un botón para verla, y mostrar arriba una confirmación de lo que quedó guardado (en movilidad y postura, cuántas mediciones de cuántas). SI la prueba de resistencia terminó con el corte por dolor lumbar, ENTONCES EL SISTEMA DEBE mostrar primero el recordatorio de consultar a un profesional, a la vista, y pasar al resultado recién cuando la persona lo toca; ese aviso no se esconde ni se acorta. Desde esa pantalla, "Volver" DEBE llevar a donde estaba la persona antes de abrir el resultado (Mi perfil, si lo abrió desde ahí) y NUNCA DEBE reabrir el test que acaba de terminar. `[SUPUESTO: pedido de Mauro (2026-12-11) con captura; si el test se abrió sin pasar por el resultado (por ejemplo, desde Evolución), "Volver" lleva a esa pantalla; los textos de la confirmación los eligió el hilo.]`
+
+#### TST-F3-042 · feliz
+Dado una persona en Mi perfil que abre el resultado de sus tests y hace el test de movilidad
+Cuando guarda la última medición
+Entonces ve el resultado de sus tests con la confirmación "N de 10 mediciones guardadas"
+Y al tocar "Volver" llega a Mi perfil
+
+#### TST-F3-043 · negativo
+Dado una persona que terminó la prueba de resistencia sin dolor
+Cuando ve el resultado y toca "Volver"
+Entonces no ve la prueba de resistencia ni el botón "Ver resultado"
+
+#### TST-F3-044 · borde
+Dado una persona que corta la plancha por dolor lumbar
+Cuando se guarda la prueba
+Entonces ve el recordatorio de consultar a un profesional antes del resultado
+Y al tocar "Ver resultado" ve el resultado, y "Volver" no reabre la prueba
 
 ## Decisiones para Mauro
 
