@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { ejerciciosConAproximacion, seriesDeAproximacion } from "../../domain/aproximacion";
 import { barraYDiscos } from "../../domain/discos";
+import { seriesConMarca } from "../../domain/marcaNueva";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import type { ReaccionDolor } from "../../domain/progresion/dolor";
 import { admiteAproximacion, MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
@@ -49,6 +50,11 @@ export type FichaSesion = {
   sugerencia: Sugerencia;
   /** Último RIR registrado en este ejercicio, o `null` si es la primera vez. */
   rirPrevio: number | null;
+  /**
+   * Mejor 1RM estimado de este ejercicio antes de la sesión (centésimas de kg, DES-D4-10): la vara de la marca nueva. Sin
+   * historial que cuente, `null` o ausente: la primera vez no hay marca que superar.
+   */
+  mejor1RM?: number | null;
   /** Se hace con dos mancuernas (`dosMancuernas`, D133): la carga dice "por mancuerna". Solo un rótulo. */
   porMancuerna?: boolean;
   /** `false` en un ejercicio propio: no lleva la etiqueta de qué peso se anota (DES-D4-53). Sin el campo, de la biblioteca. */
@@ -419,6 +425,8 @@ export function Sesion({ datos, servicios }: Props) {
           .sort(porNumero);
         const propias = delPuesto.filter((s) => s.ejercicioId === f.ejercicio.id);
         const corte = propias.find(hayCorteDolor);
+        // Marca nueva (DES-D4-10): las series que superan el mejor 1RM que el ejercicio tenía antes de la sesión.
+        const conMarca = seriesConMarca(propias, f.mejor1RM ?? null);
         const siguiente = propias.reduce((m, s) => Math.max(m, posicionYNumero(s).numero), 0) + 1;
         const idTitulo = `ejercicio-${f.posicion}`;
         return (
@@ -448,6 +456,7 @@ export function Sesion({ datos, servicios }: Props) {
                     {f.modo === "kg" ? `${mostrarCarga(s, unidad)} ${unidad} × ` : ""}
                     {s.reps ?? `${s.segundos} s`} · RIR {s.rir ?? "-"} · dolor {s.dolor}
                     {s.punzante ? " punzante" : ""}
+                    {conMarca.has(s.id) && <span className="sello-marca">Marca nueva</span>}
                   </li>
                 ))}
               </ul>
