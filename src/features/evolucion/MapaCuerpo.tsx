@@ -80,34 +80,49 @@ export function MapaCuerpo({ grupos, etiqueta, leyenda }: PropsMapa) {
     const i = pintados.findIndex((g) => g.grupo === grupo);
     return i < 0 || niveles[grupo] === 0 ? undefined : Math.min(i, ORDEN_MAXIMO);
   };
+  const dibujo = (
+    <>
+      {[FRENTE, ESPALDAS].map((cx) => (
+        <g key={cx} className="mapa-cuerpo-silueta">
+          <circle cx={cx} cy={18} r={14} />
+          <path d={silueta(cx)} />
+        </g>
+      ))}
+      {ZONAS.map((z, i) => (
+        <path
+          // biome-ignore lint/suspicious/noArrayIndexKey: lista fija; Hombros aparece en las dos figuras.
+          key={i}
+          className="mapa-cuerpo-zona"
+          data-grupo={z.grupo}
+          data-nivel={niveles[z.grupo]}
+          data-orden={orden(z.grupo)}
+          d={z.d}
+        />
+      ))}
+    </>
+  );
   return (
     <figure className="mapa-cuerpo">
       {etiqueta !== undefined && <p className="solo-lector">{etiqueta}</p>}
-      <svg
-        className="mapa-cuerpo-figura"
-        viewBox={`0 0 ${ANCHO_MAPA} ${ALTO_MAPA}`}
-        {...(etiqueta === undefined
-          ? { role: "img", "aria-label": `Figura del cuerpo con lo trabajado: ${texto}` }
-          : { "aria-hidden": true, focusable: false })}
-      >
-        {[FRENTE, ESPALDAS].map((cx) => (
-          <g key={cx} className="mapa-cuerpo-silueta">
-            <circle cx={cx} cy={18} r={14} />
-            <path d={silueta(cx)} />
-          </g>
-        ))}
-        {ZONAS.map((z, i) => (
-          <path
-            // biome-ignore lint/suspicious/noArrayIndexKey: lista fija; Hombros aparece en las dos figuras.
-            key={i}
-            className="mapa-cuerpo-zona"
-            data-grupo={z.grupo}
-            data-nivel={niveles[z.grupo]}
-            data-orden={orden(z.grupo)}
-            d={z.d}
-          />
-        ))}
-      </svg>
+      {etiqueta === undefined ? (
+        <svg
+          className="mapa-cuerpo-figura"
+          viewBox={`0 0 ${ANCHO_MAPA} ${ALTO_MAPA}`}
+          role="img"
+          aria-label={`Figura del cuerpo con lo trabajado: ${texto}`}
+        >
+          {dibujo}
+        </svg>
+      ) : (
+        <svg
+          className="mapa-cuerpo-figura"
+          viewBox={`0 0 ${ANCHO_MAPA} ${ALTO_MAPA}`}
+          aria-hidden="true"
+          focusable="false"
+        >
+          {dibujo}
+        </svg>
+      )}
       <figcaption className="mapa-cuerpo-leyenda">
         {leyenda ?? "De frente y de espaldas. Más intenso: más series en el período. Sin color: sin series."}
       </figcaption>

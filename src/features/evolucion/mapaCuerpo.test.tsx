@@ -83,9 +83,8 @@ describe("el mapa del cuerpo que se llena (DES-F10-05, ideas originales)", () =>
   });
 
   it("TST-F10-026 el llenado es de abajo hacia arriba, solo con transform y solo con movimiento permitido", () => {
-    const bloque = /@media \(prefers-reduced-motion: no-preference\) \{\s*\.mapa-cuerpo-zona\[data-orden\] \{([^}]*)\}/.exec(
-      css,
-    );
+    const bloque =
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*\.mapa-cuerpo-zona\[data-orden\] \{([^}]*)\}/.exec(css);
     expect(bloque?.[1]).toMatch(/transform-origin: 50% 100%/);
     expect(bloque?.[1]).toMatch(/animation: mapa-cuerpo-llena/);
     const pasos = /@keyframes mapa-cuerpo-llena \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
