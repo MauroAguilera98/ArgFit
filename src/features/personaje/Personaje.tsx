@@ -148,8 +148,8 @@ export function Personaje({
         <Atajo
           href="/evaluacion"
           icono={<IconoPulso />}
-          titulo="Test de movilidad y postura"
-          texto="Medí cómo estás para armar tu calentamiento."
+          titulo="Tus tests"
+          texto="Medí tu movilidad, postura, resistencia y fuerza."
         />
       </nav>
     </main>
