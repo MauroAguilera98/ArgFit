@@ -323,12 +323,12 @@ function calcular(
     for (const r of regs) {
       if (r.sesion.diaLogico < lunes) continue;
       const b = baseDe(r);
-      if (
-        b > referencia &&
-        (cargaSalto === null || b > cargaSalto) &&
-        vinoDeSaltoMenosReps(ejercicio, historial, contexto, r)
-      )
+      // Una sola carga de salto por semana: la primera reconocida. La recursión no conoce los saltos previos, así que una
+      // sesión posterior se reconocería como otro salto; la primera fija el tope hasta el lunes.
+      if (b > referencia && vinoDeSaltoMenosReps(ejercicio, historial, contexto, r)) {
         cargaSalto = b;
+        break;
+      }
     }
   }
   /** Tope de la semana (paso 8): lo que ninguna sugerencia pasa y lo que usa el aviso de REQ-F6-03. */
@@ -371,7 +371,8 @@ function calcular(
           // D138: si el menor salto pasa el 10 %, sube igual con el tope de reps bajado para que el volumen de una serie
           // (carga × reps) no suba más del tope por sesión: ⌊base × logrado × (1000 + tope) ÷ (propuesta × 1000)⌋, en
           // enteros. Solo en modo normal, con todas las series planificadas en 15 o más con la carga base (`cumpleSubida`),
-          // si la carga no subió en la semana (`base ≤ referencia`), si no pasa el 50 % sobre la base
+          // si la carga no subió en la semana (`base ≤ referencia`), si no hubo ya un salto en la semana (`cargaSalto`
+          // null: una vez por semana), si no pasa el 50 % sobre la base
           // (`propuesta × 100 ≤ base × 150`, `[SUPUESTO D138]`) y si el tope no queda debajo del mínimo del rango (ni de 1).
           const topeReps = Math.floor((base * logrado * (1000 + topes.sesion)) / (propuesta * 1000));
           if (
@@ -380,6 +381,7 @@ function calcular(
             superaTope(propuesta, base, topeSalto) &&
             !superaTope(propuesta, base, TOPE_SALTO_MENOS_REPS) &&
             base <= referencia &&
+            cargaSalto === null &&
             topeReps >= Math.max(1, rango.min)
           ) {
             carga = propuesta;
@@ -439,8 +441,9 @@ function calcular(
 
   // Paso 8: acotar siempre al tope semanal.
   let acotada = false;
-  // D138: la salida del salto con menos reps no se acota al tope semanal (sí a los 500 kg de abajo).
-  if (carga !== null && referencia !== null && regla !== "salto-menos-reps") {
+  // D138: la salida del salto con menos reps no se acota al tope semanal (sí a los 500 kg de abajo), salvo que ya haya una
+  // carga de salto en la semana: ninguna sugerencia la pasa.
+  if (carga !== null && referencia !== null && (regla !== "salto-menos-reps" || cargaSalto !== null)) {
     const r = acotarSemanal(carga, referencia, topes.semana, ejercicio.paso, cargaSalto);
     carga = r.carga;
     acotada = r.acotada;

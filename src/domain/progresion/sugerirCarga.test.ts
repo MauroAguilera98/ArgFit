@@ -987,6 +987,29 @@ describe("salto con menos reps cuando el menor salto pasa el 10 % (REQ-F6-02, RE
     );
   });
 
+  it("TST-F6-077 un solo salto por semana: ref 10 kg, baja a 9 el lunes, salta a 11 el martes, vuelve a 10 el miércoles con todas en 15: el jueves no sugiere otro salto a 12", () => {
+    const h = juntar(
+      previaLat(10),
+      sesionLat("lunes", local(2026, 11, 30, 18), tres(9, 15)),
+      sesionLat("martes", local(2026, 12, 1, 18), tres(11, 12)),
+      sesionLat("miercoles", local(2026, 12, 2, 18), tres(10, 15)),
+    );
+    // El martes el salto 9 → 11 kg fue sugerido (con menos reps): es la carga de salto de la semana.
+    const martes = sugerir(
+      lateral(),
+      juntar(previaLat(10), sesionLat("lunes", local(2026, 11, 30, 18), tres(9, 15))),
+      ctx(),
+      local(2026, 12, 1, 17),
+    );
+    expect(martes.regla).toBe("salto-menos-reps");
+    expect(martes.carga).toBe(1100);
+    const s = sugerir(lateral(), h, ctx(), local(2026, 12, 3, 12));
+    expect(s.regla).not.toBe("salto-menos-reps");
+    expect(s.datos.referencia).toBe(1000);
+    expect(s.topeSemana).toBe(1100);
+    expect(s.carga ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1100);
+  });
+
   it("TST-F6-078 referencia 8 kg y sugerencia de salto a 10 kg: 11 kg pide confirmar antes y después de usar los 10 kg", () => {
     const martes = local(2026, 12, 1, 18);
     const antes = sugerir(lateral(), previaLat(8), ctx(), martes - 3_600_000);
