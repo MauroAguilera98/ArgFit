@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-11. No se edita a mano.
 
-Totales: 203 REQ · 137 DES · 742 TST (700 con test en el código) · 230 TASK.
+Totales: 205 REQ · 138 DES · 748 TST (700 con test en el código) · 231 TASK.
 
 ## Por requisito
 
@@ -65,6 +65,8 @@ Totales: 203 REQ · 137 DES · 742 TST (700 con test en el código) · 230 TASK.
 | REQ-F12-14 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-07 | TST-F12-031, TST-F12-032, TST-F12-033 | TASK-F12-07 |
 | REQ-F12-15 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-07 | TST-F12-034, TST-F12-035, TST-F12-036 | TASK-F12-07 |
 | REQ-F12-16 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-07 | TST-F12-037, TST-F12-038 | TASK-F12-07 |
+| REQ-F12-17 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-08 | TST-F12-039, TST-F12-040, TST-F12-041, TST-F12-042 | TASK-F12-08 |
+| REQ-F12-18 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-08 | TST-F12-043, TST-F12-044 | TASK-F12-08 |
 | REQ-F2-01 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-01 | TST-F2-001, TST-F2-002 | TASK-D1-06, TASK-D4-51, TASK-F2-01, TASK-F2-07, TASK-F2-09, TASK-F2-10, TASK-F2-11 |
 | REQ-F2-02 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-003, TST-F2-004, TST-F2-026, TST-F2-027 | TASK-F2-02, TASK-F2-04 |
 | REQ-F2-03 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-005, TST-F2-006, TST-F2-007, TST-F2-028, TST-F2-029, TST-F2-044, TST-F2-045, TST-F2-046, TST-F2-047 | TASK-F2-01, TASK-F2-05, TASK-F2-11, TASK-F2-13, TASK-F2-14 |
@@ -399,6 +401,12 @@ Totales: 203 REQ · 137 DES · 742 TST (700 con test en el código) · 230 TASK.
 | TST-F12-036 | REQ-F12-15 | riesgo | TASK-F12-07 | — |
 | TST-F12-037 | REQ-F12-16 | feliz | TASK-F12-07 | — |
 | TST-F12-038 | REQ-F12-16 | negativo | TASK-F12-07 | — |
+| TST-F12-039 | REQ-F12-17 | feliz | TASK-F12-08 | — |
+| TST-F12-040 | REQ-F12-17 | negativo | TASK-F12-08 | — |
+| TST-F12-041 | REQ-F12-17 | negativo | TASK-F12-08 | — |
+| TST-F12-042 | REQ-F12-17 | borde | TASK-F12-08 | — |
+| TST-F12-043 | REQ-F12-18 | feliz | TASK-F12-08 | — |
+| TST-F12-044 | REQ-F12-18 | negativo | TASK-F12-08 | — |
 | TST-F2-001 | REQ-F2-01 | feliz | TASK-D1-06, TASK-D4-51, TASK-F2-01, TASK-F2-07, TASK-F2-09, TASK-F2-10, TASK-F2-11 | src/catalogo/biblioteca.test.ts, src/catalogo/textosFicha.test.ts, src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-002 | REQ-F2-01 | negativo | TASK-D1-06, TASK-F2-01 | src/catalogo/biblioteca.test.ts, src/catalogo/textosFicha.test.ts |
 | TST-F2-003 | REQ-F2-02 | feliz | TASK-F2-02 | src/domain/disponible.test.ts, src/domain/rutinaPropia.test.ts |

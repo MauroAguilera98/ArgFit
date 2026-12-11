@@ -1,12 +1,12 @@
 ---
-version: 0.5.0
+version: 0.6.0
 ---
 
 # F12 · Suscripción, cuentas y roles (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-08 (0.4.1, D125: modelo gratis + Plus).** Deriva de `specs/01-alcance.md` 0.47.1 (F12, P1, P2, P4, PAR-68 a PAR-71, PAR-81 y PAR-82). Es una feature **posterior al MVP**: el grupo de prueba (hasta 20 personas, D10) usa la app completa gratis, y F12 tiene que estar lista antes del lanzamiento público. Es código crítico (`CLAUDE.md`): toca datos personales, auth, sincronización con un servidor y pagos.
 
-Changelog: 0.5.0 (2026-12-09) D130: el cierre de postura se llama "Refuerzo de postura" y la vuelta a la calma, "Estiramientos"; solo cambia el nombre. 0.4.1 (2026-12-08) OK de Mauro (hilo: "Ok a todo con los supuestos"). 0.4.0 (2026-12-08) D125 (Mauro, tarjeta "Gratis para entrenar, Plus para más"): la app pasa de suscripción completa a plan gratis sin cuenta más Plus. REQ-F12-13 a 16 nuevos; REQ-F12-07 deja de bloquear y baja al plan gratis; REQ-F12-03, 04, 06, 08, 09, 11 y 12 ajustados; TST-F12-012 a 018, 020, 023 a 025 y 027 reescritos por ese cambio; exportar e importar rutinas con usos gratis (Mauro, hilo: "dale una cantidad de usos gratis", PAR-82). 0.3.1 (2026-12-02) OK de Mauro. 0.3.0 (2026-12-02) D45 = a: prueba gratis de 7 días (REQ-F12-12, PAR-71). 0.2.0 (2026-12-02) D46 = a: mientras la app no esté en App Store, en iPhone y en la web se paga por la web (REQ-F12-04). 0.1.0 (2026-12-02) primer borrador, con D43 = a (cobro por Google Play primero, App Store después) y D44 = a (cuenta externa con Google o enlace por correo, sin contraseña), con lo que Mauro ya decidió (precios, roles gratis, uso sin conexión hasta la fecha de cobro, qué guarda el servidor).
+Changelog: 0.6.0 (2026-12-11) Revisión de seguridad antes de implementar F12 (Mauro, hilo "Revisar los 14 riesgos de seguridad del post": "Okey"): REQ-F12-17 (el servidor decide plan, rol y pago; cada cuenta solo ve lo suyo) y REQ-F12-18 (límite de enlaces de inicio de sesión), con TST-F12-039 a 044. 0.5.0 (2026-12-09) D130: el cierre de postura se llama "Refuerzo de postura" y la vuelta a la calma, "Estiramientos"; solo cambia el nombre. 0.4.1 (2026-12-08) OK de Mauro (hilo: "Ok a todo con los supuestos"). 0.4.0 (2026-12-08) D125 (Mauro, tarjeta "Gratis para entrenar, Plus para más"): la app pasa de suscripción completa a plan gratis sin cuenta más Plus. REQ-F12-13 a 16 nuevos; REQ-F12-07 deja de bloquear y baja al plan gratis; REQ-F12-03, 04, 06, 08, 09, 11 y 12 ajustados; TST-F12-012 a 018, 020, 023 a 025 y 027 reescritos por ese cambio; exportar e importar rutinas con usos gratis (Mauro, hilo: "dale una cantidad de usos gratis", PAR-82). 0.3.1 (2026-12-02) OK de Mauro. 0.3.0 (2026-12-02) D45 = a: prueba gratis de 7 días (REQ-F12-12, PAR-71). 0.2.0 (2026-12-02) D46 = a: mientras la app no esté en App Store, en iPhone y en la web se paga por la web (REQ-F12-04). 0.1.0 (2026-12-02) primer borrador, con D43 = a (cobro por Google Play primero, App Store después) y D44 = a (cuenta externa con Google o enlace por correo, sin contraseña), con lo que Mauro ya decidió (precios, roles gratis, uso sin conexión hasta la fecha de cobro, qué guarda el servidor).
 
 ## Lo que ya decidió Mauro
 
@@ -301,6 +301,47 @@ Dado esa misma persona en el plan gratis con 5 rutinas propias
 Cuando intenta guardar una sexta
 Entonces no se guarda y ve que es una función de Plus
 Y las 5 siguen intactas
+
+### REQ-F12-17 · El servidor decide plan, rol y pago · Must
+
+EL SISTEMA DEBE cambiar el plan, el estado de la suscripción, la fecha de fin del período y el rol de una cuenta solo con lo que el servidor comprobó directamente con la tienda de apps o con el medio de pago web, o con lo que hizo una cuenta `admin` según REQ-F12-03, comprobado también en el servidor. EL SISTEMA NO DEBE aceptar de la app ni de la persona el precio, el plan, el estado, la fecha de fin, el rol ni una confirmación de pago. Un aviso de pago DEBE aplicarse solo si el proveedor lo firmó, a la cuenta que hizo la compra y una sola vez. Cada cuenta DEBE poder leer y cambiar en el servidor solo sus propios datos. SI llega un aviso de pago sin firma válida, repetido o de otra cuenta, o un pedido que intenta cambiar alguno de esos datos, ENTONCES EL SISTEMA DEBE rechazarlo sin cambiar nada y registrarlo. Medida: 0 cambios de plan, estado, fecha de fin o rol sin comprobación del servidor.
+
+#### TST-F12-039 · feliz
+Dado una persona con cuenta en el plan gratis que compra Plus anual en la tienda
+Cuando el servidor recibe el aviso firmado de esa compra
+Entonces la cuenta pasa a Plus con la fecha de fin que dio la tienda
+
+#### TST-F12-040 · negativo
+Dado una persona con cuenta en el plan gratis
+Cuando la app manda al servidor plan anual, estado activa y fin en 2030, o un aviso de pago con la firma cambiada
+Entonces la cuenta sigue en el plan gratis
+Y el intento queda registrado
+
+#### TST-F12-041 · negativo
+Dado dos cuentas `persona`, A y B
+Cuando A pide los datos de B, o pide pasar su propio rol a `admin` o `tester`
+Entonces el servidor rechaza los dos pedidos y nada cambia
+
+#### TST-F12-042 · borde
+Dado una compra mensual ya aplicada a una cuenta
+Cuando el mismo aviso de pago llega otra vez
+Entonces la fecha de fin no se corre y queda un solo período
+
+### REQ-F12-18 · Límite de enlaces de inicio de sesión · Must
+
+CUANDO se pide un enlace de inicio de sesión por correo (REQ-F12-01), EL SISTEMA DEBE enviar a lo sumo 5 enlaces por hora para un mismo correo `[SUPUESTO: valor a confirmar por Mauro]`, cada enlace DEBE servir una sola vez y vencer a los 15 minutos `[SUPUESTO: valor a confirmar por Mauro]`. SI se pasa el límite, ENTONCES EL SISTEMA DEBE decir cuándo se puede volver a pedir, sin revelar si ese correo tiene cuenta.
+
+#### TST-F12-043 · feliz
+Dado una persona que pide un enlace de inicio de sesión
+Cuando lo abre a los 10 minutos
+Entonces inicia sesión
+Y si abre el mismo enlace otra vez, no entra
+
+#### TST-F12-044 · negativo
+Dado un correo que ya pidió 5 enlaces en la última hora
+Cuando se pide un sexto
+Entonces no se envía
+Y la pantalla dice cuándo se puede volver a pedir, igual exista o no la cuenta
 
 ## Decisiones
 
