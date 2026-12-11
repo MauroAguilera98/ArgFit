@@ -1,5 +1,5 @@
 // REQ-F3-02 · REQ-F3-04 · TST-F3-004 · TST-F3-010 · TST-F3-029 · TASK-F3-01 · TASK-F3-02 · TASK-F3-06 · TASK-F3-07 · TASK-D4-57 · TST-F3-041 · TASK-D4-64
-// REQ-F3-09 · TST-F3-042 · TASK-F3-09
+// REQ-F3-09 · TST-F3-042 · TASK-F3-09 · TST-F3-048 · TASK-F3-10
 import { expect, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
 
@@ -83,4 +83,41 @@ test("TST-F3-041 a 360 px el aviso Cuándo parar de Marcas de fuerza se ve arrib
     document.documentElement.clientWidth,
   ]);
   expect(ancho).toBeLessThanOrEqual(visible);
+});
+
+test("TST-F3-048 a 360 px, guardar marcas a medias pinta de rojo el borde de cada campo faltante y lleva al primero", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.goto("/evaluacion");
+  await page.getByRole("button", { name: /marcas de fuerza/i }).click();
+  await page.getByLabel("Peso corporal").fill("75");
+  await page.getByLabel("Carga de Sentadilla trasera con barra").fill("80");
+  await page.getByLabel("Repeticiones de Dominadas").fill("10");
+  await page.getByLabel("Lastre de Dominadas").fill("cinco");
+  await page.getByRole("button", { name: "Guardar marcas" }).click();
+  const reps = page.getByLabel("Repeticiones de Sentadilla trasera con barra");
+  const lastre = page.getByLabel("Lastre de Dominadas");
+  await expect(reps).toHaveAttribute("aria-invalid", "true");
+  await expect(lastre).toHaveAttribute("aria-invalid", "true");
+  // El borde es el de error, con la cascada real del navegador (jsdom no la calcula), y no cambia de grosor.
+  const peligro = await page.evaluate(() => {
+    const p = document.createElement("span");
+    p.style.color = "var(--peligro)";
+    document.body.append(p);
+    const c = getComputedStyle(p).color;
+    p.remove();
+    return c;
+  });
+  for (const campo of [reps, lastre]) {
+    expect(await campo.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(peligro);
+  }
+  const sano = page.getByLabel("Peso corporal");
+  expect(await sano.evaluate((el) => getComputedStyle(el).borderTopColor)).not.toBe(peligro);
+  expect(await reps.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe(
+    await sano.evaluate((el) => getComputedStyle(el).borderTopWidth),
+  );
+  // Lleva al primero de arriba (las repeticiones de la sentadilla), con el foco ahí y a la vista.
+  await expect(reps).toBeFocused();
+  await expect(reps).toBeInViewport();
 });
