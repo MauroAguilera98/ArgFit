@@ -115,7 +115,7 @@ function chispas(retraso: number | null): Chispa[] {
       angulo: lado === "izq" ? t.angulo : 180 - t.angulo,
       distancia: t.distancia,
       radio: t.radio,
-      tono: TONOS[i % TONOS.length],
+      tono: TONOS[i % TONOS.length] ?? "amarillo",
       retraso: retraso + 60 + i * 18,
     })),
   );
