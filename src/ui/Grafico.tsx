@@ -158,13 +158,7 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
                 points={puntos.map((p, i) => `${x(i)},${y(p.valor)}`).join(" ")}
               />
               {iMax >= 0 && (
-                <circle
-                  className="grafico-sello"
-                  cx={x(iMax)}
-                  cy={y(puntos[iMax]?.valor ?? 0)}
-                  r={9}
-                  aria-hidden="true"
-                />
+                <circle className="grafico-sello" cx={x(iMax)} cy={y(puntos[iMax]?.valor ?? 0)} r={9} />
               )}
               {puntos.map((p, i) => {
                 const t = Math.round((i / Math.max(1, puntos.length - 1)) * 100) / 100;
