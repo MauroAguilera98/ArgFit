@@ -56,9 +56,9 @@ describe("barra de la semana (REQ-F4-17)", () => {
     expect(discos()).toHaveLength(0);
   });
 
-  it("TST-F4-046 solo entra deslizándose el disco que la persona todavía no vio; los ya vistos quedan quietos", () => {
+  it("TST-F4-046 solo entra deslizándose el par que la persona todavía no vio; los ya vistos quedan quietos", () => {
     render(<BarraSemana hechas={3} planificadas={4} animarDesde={2} />);
-    expect(cargados()).toHaveLength(3);
+    expect(cargados()).toHaveLength(6);
     // Entra el par de la tercera sesión: un disco de cada lado a la vez.
     const entran = [...document.querySelectorAll(".barra-semana-disco.cargado.entra")];
     expect(entran.map((d) => d.getAttribute("data-lado"))).toEqual(["izq", "der"]);
