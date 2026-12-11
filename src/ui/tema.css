@@ -4315,6 +4315,86 @@ section.aviso-eliminar h3 {
   margin-top: 1px;
 }
 
+/* DES-D4-53 en las marcas de fuerza: el peso corporal en su propia tarjeta (antes, un rótulo suelto y un campo angosto
+   entre párrafos). Fondo y borde con un toque del acento para distinguirla de las tarjetas de los ejercicios, ícono de
+   balanza en un círculo, título como los de la app, para qué se usa en texto suave y el número grande con su unidad. */
+.peso-corporal {
+  margin: 16px 0;
+  padding: 14px 16px 16px;
+  border: 1.5px solid color-mix(in srgb, var(--acento) 40%, var(--superficie));
+  border-radius: var(--radio);
+  background: color-mix(in srgb, var(--acento) 7%, var(--superficie));
+  box-shadow: var(--sombra);
+}
+
+.peso-corporal-cabeza {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.peso-corporal-icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--acento) 16%, var(--superficie));
+  color: var(--acento);
+}
+
+.peso-corporal-titulo {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--fuente-titulos);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.peso-corporal-ayuda {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--texto-suave);
+}
+
+/* El campo arranca alineado con el texto, no con el ícono (40 px del círculo + 12 px de separación). */
+.peso-corporal-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0 52px;
+}
+
+/* Repite los `:not` de la regla base de los campos para ganarle (0,4,1 contra 0,3,1). El borde no cambia: el error lo
+   sigue pintando la regla de `aria-invalid`, sin cambiar el grosor (PV-21). */
+input.peso-corporal-campo:not([type="radio"]):not([type="checkbox"]):not([type="range"]) {
+  box-sizing: border-box;
+  width: 7rem;
+  min-height: 52px;
+  padding: 4px 12px;
+  font-family: var(--fuente-titulos);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.peso-corporal-unidad {
+  font-family: var(--fuente-titulos);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+
+.peso-corporal .error-campo {
+  margin-left: 52px;
+}
+
 @media (min-width: 360px) {
   .serie-secundarios {
     display: grid;
