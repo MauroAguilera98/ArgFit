@@ -54,7 +54,7 @@ import type {
   VersionRutina,
 } from "../../domain/tipos";
 import { Atajo } from "../../ui/Atajo";
-import { Goniometro } from "../../ui/Goniometro";
+import { BarraSemana } from "../../ui/BarraSemana";
 import { IconoPersona, IconoPlanilla, IconoTilde } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { pantalla } from "../estilos";
@@ -597,11 +597,11 @@ export function Plan({ datos, servicios, avisos, descarga, alAceptarNueva }: Pro
         </>
       ) : (
         <>
-          {/* Medidor, sesión de hoy y camino: en el celular el botón de empezar queda arriba del camino (DES-D4-30). */}
+          {/* Barra de la semana (lo primero que se ve, DES-D4-07), sesión de hoy y camino (DES-D4-30). */}
           <div className="plan-columnas">
             <div className="plan-medidor">
               {datos.semanaActual != null && (
-                <Goniometro hechas={datos.semanaActual.hechas} planificadas={datos.semanaActual.planificadas} />
+                <BarraSemana hechas={datos.semanaActual.hechas} planificadas={datos.semanaActual.planificadas} />
               )}
             </div>
             <div className="plan-sesion">
