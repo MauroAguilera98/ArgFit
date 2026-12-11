@@ -44,6 +44,7 @@ import { ejerciciosDeLaSemana, esSemanaDeDescarga } from "../domain/descarga";
 import { sesionDeHoy } from "../domain/dias";
 import { barraYDiscos } from "../domain/discos";
 import { alternativaPara } from "../domain/disponible";
+import { ejerciciosConMarca, mejorUnoRm } from "../domain/marcaNueva";
 import { desbloqueosDe } from "../domain/progresion/dolor";
 import { sugerirCarga } from "../domain/progresion/sugerirCarga";
 import {
@@ -208,12 +209,16 @@ export async function conHistoria(db: ArgFitDb, e: EntornoLeido, ids: readonly s
 export const zonasDolorDe = (e: Pick<EntornoLeido, "recientes">, declaradas: readonly string[]): DolorZona[] =>
   zonasDolorNoDeclaradas(e.recientes, declaradas);
 
-/** La carga sugerida de cada ejercicio con su historial; una ficha por posición (DES-F5-01, DES-D3-03). */
+/**
+ * La carga sugerida de cada ejercicio con su historial; una ficha por posición (DES-F5-01, DES-D3-03). Con `sesionId`, el
+ * mejor 1RM previo de cada ejercicio (marca nueva, DES-D4-10) deja afuera las series de esa sesión.
+ */
 export function armarFichas(
   e: EntornoLeido,
   entorno: Entorno,
   items: readonly (PlanDeEjercicio & { posicion: number })[],
   ahora: number,
+  sesionId?: string,
 ): FichaSesion[] {
   const patrones = Object.fromEntries(e.fichas.map((x) => [x.id, x.patron]));
   const claveFuerza = Object.entries(EJERCICIOS_BASE);
@@ -262,6 +267,7 @@ export function armarFichas(
       cargaMinima: base.cargaMinima,
       sugerencia: sugerirCarga(base, { sesiones: e.sesiones, series }, contexto, ahora),
       rirPrevio: propias[propias.length - 1]?.rir ?? null,
+      mejor1RM: mejorUnoRm(e.series, ficha.id, sesionId),
       porMancuerna: dosMancuernas(ficha),
       // DES-D4-53: un ejercicio propio no lleva la etiqueta de qué peso se anota.
       deBiblioteca: !e.propios.some((p) => p.id === ficha.id),
@@ -455,7 +461,7 @@ function fichasDeSesion(e: EntornoLeido, entorno: Entorno, sesion: Sesion, serie
     const descansoSeg = dia.find((d) => d.ejercicioId === f.ejercicioId)?.descansoSeg ?? DESCANSO_POR_DEFECTO_SEG;
     return { posicion, ejercicioId: id, series: f.series, repsMin: f.repsMin, repsMax: f.repsMax, descansoSeg };
   });
-  return { items, fichas: armarFichas(e, entorno, items, ahora) };
+  return { items, fichas: armarFichas(e, entorno, items, ahora, sesion.id) };
 }
 
 /**
@@ -1033,6 +1039,7 @@ export function crearServiciosSesion(a: {
           },
         ],
         ahora,
+        sesion.id,
       );
       if (ficha === undefined) throw new Error("ARGFIT-F5-FICHA");
       return ficha;
@@ -1081,6 +1088,8 @@ export function crearServiciosSesion(a: {
           };
         });
         const fichas = armarFichas(e, entorno, items, ahora);
+        // Marcas nuevas de hoy (DES-D4-21): el historial leído ya incluye esta sesión, que se compara con las anteriores.
+        const marcas = ejerciciosConMarca(e.series, sesion.id);
         return {
           ...r,
           cuenta: "series",
@@ -1094,6 +1103,7 @@ export function crearServiciosSesion(a: {
                 : `${cargaComoTexto(f.sugerencia.carga, perfil.unidades)} ${perfil.unidades}`,
             explicacion: f.sugerencia.explicacion,
           })),
+          ...(marcas.length > 0 ? { marcas } : {}),
           ...xp,
           ...disco,
         } satisfies DatosResumen;

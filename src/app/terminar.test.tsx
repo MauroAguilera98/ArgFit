@@ -1080,6 +1080,73 @@ describe("misiones escondidas y XP por bloque, por el camino real (REQ-F8-11, DE
     expect(candado.soltar).toHaveBeenCalledTimes(1);
   });
 
+  it("el resumen de los servicios reales trae la marca nueva del ejercicio que superó su mejor 1RM (DES-D4-21)", async () => {
+    const c = await ctx();
+    // Una sesión anterior: 50 kg × 8 (1RM 63,33 kg).
+    await db.series.put({
+      ...serie("ses-vieja", 0, 1, { ejercicioId: PRESS.id, id: idDeSerie("ses-vieja", 0, PRESS.id, 1) }),
+      carga: 5000,
+      cargaIngresada: 50,
+      diaLogico: "2026-11-20",
+      confirmadaEn: Date.now() - 20 * 86_400_000,
+    });
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-marca",
+      tipo: "fuerza",
+      ahora: Date.now() - 600_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 1, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+    });
+    // Hoy: 60 kg × 8 (1RM 76 kg).
+    await db.series.put({
+      ...serie("ses-marca", 0, 1, { ejercicioId: PRESS.id, id: idDeSerie("ses-marca", 0, PRESS.id, 1) }),
+      diaLogico: sesion.diaLogico,
+      confirmadaEn: Date.now() - 300_000,
+    });
+    const candado: Candado = {
+      tomar: async () => true,
+      seguirAqui: async () => true,
+      soltar: vi.fn(),
+      esDueno: () => true,
+      estado: () => "dueno",
+      alCambiar: () => () => undefined,
+      cerrar: () => undefined,
+    };
+    const servicios = crearServiciosSesion({
+      base,
+      candado,
+      entorno: {
+        perfil: {
+          id: "yo",
+          avisoAceptado: { version: "1", fecha: 1 },
+          edad: 30,
+          objetivo: "fuerza",
+          experiencia: "intermedio",
+          lugar: "gimnasio",
+          equipo: [],
+          diasPorSemana: 3,
+          minutosPorSesion: 60,
+          trabajoSentado: false,
+          zonasSensibles: ["ninguna"],
+          condiciones: ["ninguna"],
+          horaEntrenamiento: "",
+          sexo: "hombre",
+          unidades: "kg",
+        },
+        aptitudes: [],
+      },
+      sesion,
+      plan: [{ ejercicioId: PRESS.id, series: 1, repsMin: 6, repsMax: 10, descansoSeg: 90 }],
+      ejercicios: [PRESS],
+      bloques: [],
+      alDeclarar: async () => undefined,
+    });
+    const resumen = await servicios.terminar();
+    expect(resumen.marcas).toEqual([PRESS.id]);
+  });
+
   it("TST-F8-034 con 2 de 3 pasos de la vuelta a la calma no suma; una segunda sesión con todo el calentamiento lo suma una vez", async () => {
     const primera = await sesionTerminada("ses-1", HOY, ["calma:EJ-D", "calma:EJ-E"]);
     const dia = primera.diaLogico;
@@ -1233,5 +1300,31 @@ describe("disco nuevo y XP que se carga en el resumen de cierre (DES-D4-21, idea
     );
     expect(subio.container.querySelector<HTMLElement>(".barra-xp-previo")?.style.width).toBe("0%");
     expect(subio.container.querySelector<HTMLElement>(".barra-xp-ganado")?.style.width).toMatch(/^10(\.0+\d*)?%$/);
+  });
+});
+
+describe("marcas nuevas de hoy en el resumen de cierre (DES-D4-21, ideas originales)", () => {
+  const datos = (o: Partial<DatosResumen> = {}): DatosResumen => ({
+    ...resumirSesion(plan(2), todas(2, 3)),
+    cuenta: "series",
+    nombres: { "EJ-010": "Press banca", "EJ-011": "Sentadilla" },
+    proximas: [],
+    ...o,
+  });
+
+  it("lista los ejercicios con marca nueva, con su nombre", () => {
+    render(<Resumen datos={datos({ marcas: ["EJ-011"] })} />);
+    const marcas = screen.getByRole("region", { name: "Marcas nuevas de hoy" });
+    const nombres = within(marcas)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(nombres).toEqual(["Sentadilla"]);
+  });
+
+  it("sin marcas no hay esa sección", () => {
+    render(<Resumen datos={datos()} />);
+    expect(screen.queryByRole("region", { name: "Marcas nuevas de hoy" })).toBeNull();
+    render(<Resumen datos={datos({ marcas: [] })} />);
+    expect(screen.queryByRole("region", { name: "Marcas nuevas de hoy" })).toBeNull();
   });
 });
