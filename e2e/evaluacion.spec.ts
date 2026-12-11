@@ -1,4 +1,4 @@
-// REQ-F3-02 · REQ-F3-04 · TST-F3-004 · TST-F3-010 · TST-F3-029 · TASK-F3-01 · TASK-F3-02 · TASK-F3-06 · TASK-F3-07 · TASK-D4-57 · TST-F3-041 · TASK-D4-64
+// REQ-F3-02 · REQ-F3-04 · TST-F3-004 · TST-F3-010 · TST-F3-029 · TASK-F3-01 · TASK-F3-02 · TASK-F3-06 · TASK-F3-07 · TASK-D4-57 · TST-F3-041 · TASK-D4-64 · TST-F3-051 · TASK-D3-15
 // REQ-F3-09 · TST-F3-042 · TASK-F3-09 · TST-F3-048 · TASK-F3-10
 import { expect, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
@@ -120,4 +120,38 @@ test("TST-F3-048 a 360 px, guardar marcas a medias pinta de rojo el borde de cad
   // Lleva al primero de arriba (las repeticiones de la sentadilla), con el foco ahí y a la vista.
   await expect(reps).toBeFocused();
   await expect(reps).toBeInViewport();
+});
+
+// Seguimiento de TASK-D3-15 (DES-D4-53, pedido de Mauro): la etiqueta de qué peso se anota quedaba como una píldora
+// de varios renglones más ancha que el campo de carga, y corría el de repeticiones. Ahora los dos campos van en dos
+// columnas iguales, a la misma altura, y la etiqueta ocupa justo el ancho de las dos, debajo.
+test("TST-F3-051 a 360 px, en Marcas de fuerza la carga y las repeticiones quedan parejas y la etiqueta del peso va debajo a todo el ancho", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.goto("/evaluacion");
+  await page.getByRole("button", { name: /marcas de fuerza/i }).click();
+  for (const [carga, reps] of [
+    ["Carga de Sentadilla trasera con barra", "Repeticiones de Sentadilla trasera con barra"],
+    ["Lastre de Dominadas", "Repeticiones de Dominadas"],
+  ] as const) {
+    const cajaCarga = await page.getByLabel(carga).boundingBox();
+    const cajaReps = await page.getByLabel(reps).boundingBox();
+    const idAyuda = await page.getByLabel(carga).getAttribute("aria-describedby");
+    if (cajaCarga === null || cajaReps === null || idAyuda === null) throw new Error(`Sin caja: ${carga}`);
+    const cajaEtiqueta = await page.locator(`[id="${idAyuda}"]`).boundingBox();
+    if (cajaEtiqueta === null) throw new Error(`Sin etiqueta: ${carga}`);
+    // Los dos campos a la misma altura y del mismo ancho, aunque el rótulo de uno ocupe dos renglones.
+    expect(Math.abs(cajaCarga.y - cajaReps.y), carga).toBeLessThanOrEqual(1);
+    expect(Math.abs(cajaCarga.width - cajaReps.width), carga).toBeLessThanOrEqual(1);
+    // La etiqueta debajo de los campos, alineada con el borde izquierdo de la carga y el derecho de las repeticiones.
+    expect(cajaEtiqueta.y, carga).toBeGreaterThanOrEqual(cajaCarga.y + cajaCarga.height);
+    expect(Math.abs(cajaEtiqueta.x - cajaCarga.x), carga).toBeLessThanOrEqual(1);
+    expect(Math.abs(cajaEtiqueta.x + cajaEtiqueta.width - (cajaReps.x + cajaReps.width)), carga).toBeLessThanOrEqual(1);
+  }
+  const [ancho, visible] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    document.documentElement.clientWidth,
+  ]);
+  expect(ancho).toBeLessThanOrEqual(visible);
 });
