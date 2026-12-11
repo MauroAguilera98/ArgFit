@@ -2586,3 +2586,34 @@ describe("pantallas de dolor y de la serie, solo cómo se ven (DES-D4-44, TASK-D
     ).not.toBeNull();
   });
 });
+
+describe("marca nueva en la serie (DES-D4-10, ideas originales)", () => {
+  it("sella la serie que supera el mejor 1RM previo y la vara sube con cada marca", async () => {
+    const sesion = await abrirSesion();
+    // 60 kg × 8 = 1RM 76 kg: supera el mejor previo de 70 kg.
+    const previa = serieGuardada(1, { diaLogico: sesion.diaLogico });
+    await db.series.put(previa);
+    const fichas = [{ ...ficha(), mejor1RM: 7000 }];
+    render(<Sesion datos={datos(sesion, [previa], { fichas })} servicios={await servicios()} />);
+    expect(screen.getAllByText("Marca nueva")).toHaveLength(1);
+    // Repetir 60 × 8 no supera la marca recién hecha: no sella otra vez.
+    tocar(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    await screen.findByText(/^Serie 2:/);
+    expect(screen.getAllByText("Marca nueva")).toHaveLength(1);
+    // 65 kg × 8 = 1RM 82,33 kg: marca nueva.
+    escribir(/^Carga/, "65");
+    tocar(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(3));
+    await waitFor(() => expect(screen.getAllByText("Marca nueva")).toHaveLength(2));
+  });
+
+  it("sin historial que cuente no hay marca que superar", async () => {
+    const sesion = await abrirSesion();
+    const previa = serieGuardada(1, { diaLogico: sesion.diaLogico });
+    await db.series.put(previa);
+    const fichas = [{ ...ficha(), mejor1RM: null }];
+    render(<Sesion datos={datos(sesion, [previa], { fichas })} servicios={await servicios()} />);
+    expect(screen.queryByText("Marca nueva")).toBeNull();
+  });
+});

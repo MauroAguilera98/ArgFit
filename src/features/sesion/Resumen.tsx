@@ -1,4 +1,4 @@
-// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · REQ-F7-16 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-75 · DES-D4-51 · TST-F5-090
+// REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · DES-D4-21 · REQ-F7-16 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-75 · DES-D4-51 · TST-F5-090
 // REQ-F5-09 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-046 · TST-F5-047 · TST-F5-048 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08
 // Terminar la sesión (DES-F5-02): resumen con series hechas sobre planificadas, ejercicios cortados por dolor y la próxima
 // carga de cada ejercicio con su explicación. Completa si se hicieron todas las series planificadas (PAR-02).
@@ -47,6 +47,8 @@ export type DatosResumen = ResumenSesion & {
   proximas: readonly ProximaCarga[];
   /** XP que sumó terminar la sesión, con el nivel (REQ-F7-16). Sin ella (falló el cálculo) el resumen se muestra igual. */
   xp?: XpDeCierre;
+  /** Ejercicios con una marca nueva de 1RM estimado en esta sesión (DES-D4-21). Sin el campo, ninguno. */
+  marcas?: readonly string[];
 };
 
 /** Por qué la sesión sumó 0 o menos de lo bruto (PAR-06, PAR-07): una frase sin culpa ni urgencia (P4). */
@@ -119,6 +121,16 @@ export function Resumen({ datos }: { datos: DatosResumen }) {
           </div>
         </section>
         {datos.xp !== undefined && <XpDeLaSesion xp={datos.xp} />}
+        {datos.marcas !== undefined && datos.marcas.length > 0 && (
+          <section className="tarjeta resumen-marcas" aria-labelledby="titulo-marcas">
+            <h2 id="titulo-marcas">Marcas nuevas de hoy</h2>
+            <ul className="resumen-cierre-lista">
+              {datos.marcas.map((id) => (
+                <li key={id}>{datos.nombres[id] ?? "Un ejercicio"}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         {datos.cortados.length > 0 && (
           <section className="tarjeta" aria-labelledby="titulo-cortados">
             <h2 id="titulo-cortados">Ejercicios cortados por dolor</h2>
