@@ -199,8 +199,8 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
     expect(nivelZona(container, "Bíceps")).toBe("2");
     for (const zona of ["Espalda alta", "Tríceps", "Hombros"]) expect(nivelZona(container, zona)).toBe("1");
     // El antebrazo se pinta con el bíceps, siempre más claro.
-    const brazo = zonas(container, "Bíceps").map((z) => `${z.getAttribute("data-zona")} ${z.getAttribute("data-nivel")}`);
-    expect(brazo).toEqual(["Bíceps 2", "Antebrazo 1", "Antebrazo 1"]);
+    const dato = (z: Element) => `${z.getAttribute("data-zona")} ${z.getAttribute("data-nivel")}`;
+    expect(zonas(container, "Bíceps").map(dato)).toEqual(["Bíceps 2", "Antebrazo 1", "Antebrazo 1"]);
   });
 
   it("TST-F10-026 sin el detalle por zona, cada zona toma el nivel de su grupo y la que acompaña va más clara", () => {
