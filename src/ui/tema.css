@@ -1860,6 +1860,10 @@ main > .tarjeta-aviso {
   place-items: center;
   background: var(--primario);
   color: var(--sobre-primario, var(--texto));
+  /* DES-D4-12: el nivel dibujado como un disco de pesas, con el aro interior marcado (idea original que eligió Mauro). */
+  box-shadow:
+    inset 0 0 0 5px var(--primario),
+    inset 0 0 0 7px color-mix(in srgb, var(--sobre-primario) 35%, transparent);
   font-family: var(--fuente-titulos);
   font-size: 1.75rem;
   font-weight: 700;
@@ -6250,6 +6254,97 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
 @media (prefers-reduced-motion: reduce) {
   .festejo-circulo {
     animation: none;
+  }
+}
+
+/* DES-D4-40: subida de nivel, la pesa del emblema hace una repetición y el número pasa del nivel anterior al nuevo, en un
+   disco amarillo. Sin movimiento permitido se ve directo el nivel nuevo, quieto. */
+.festejo-subida {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 auto 8px;
+}
+
+.festejo-subida .festejo-circulo {
+  margin: 0;
+}
+
+.festejo-circulo .festejo-pesa {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.festejo-nivel {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--primario);
+  color: var(--sobre-primario);
+  box-shadow:
+    inset 0 0 0 5px var(--primario),
+    inset 0 0 0 7px color-mix(in srgb, var(--sobre-primario) 35%, transparent);
+  font-family: var(--fuente-titulos);
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.festejo-nivel > span {
+  grid-area: 1 / 1;
+  place-self: center;
+}
+
+.festejo-nivel-antes {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .festejo-circulo .festejo-pesa {
+    animation: festejo-repeticion 900ms ease-in-out 250ms 1 both;
+  }
+
+  .festejo-nivel-antes {
+    animation: festejo-nivel-sale 450ms ease-in 900ms 1 both;
+  }
+
+  .festejo-nivel-antes + .festejo-nivel-ahora {
+    animation: festejo-nivel-entra 450ms ease-out 900ms 1 both;
+  }
+}
+
+@keyframes festejo-repeticion {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes festejo-nivel-sale {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes festejo-nivel-entra {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
