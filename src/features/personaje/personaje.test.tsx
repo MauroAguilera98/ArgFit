@@ -136,9 +136,11 @@ describe("de dónde sale cada número (REQ-F7-10)", () => {
     expect(css).toMatch(/summary\.desplegable\s*\{[^}]*min-height:\s*44px/);
   });
 
-  it("TST-F4-088 Mi perfil ofrece el 'Test de movilidad y postura' como tarjeta-botón que lleva a /evaluacion", () => {
+  it("TST-F4-088 Mi perfil ofrece 'Tus tests' como tarjeta-botón que lleva a /evaluacion", () => {
     render(<Personaje personaje={personajeDe(conFuerza55(), HOY)} />);
-    const a = screen.getByRole("link", { name: "Test de movilidad y postura" });
+    const a = screen.getByRole("link", { name: "Tus tests" });
+    expect(a).toHaveTextContent("Medí tu movilidad, postura, resistencia y fuerza.");
+    expect(screen.queryByText("Test de movilidad y postura")).toBeNull();
     expect(a).toHaveAttribute("href", "/evaluacion");
     expect(a).toHaveClass("atajo");
   });
