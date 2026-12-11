@@ -1,4 +1,4 @@
-// REQ-F2-13 · REQ-F2-18 · TST-F2-033 · TST-F2-055 · TASK-D4-25 · TASK-D4-26 · TASK-D4-59 · DES-D4-26 · DES-D4-42
+// REQ-F2-13 · REQ-F2-18 · TST-F2-033 · TST-F2-055 · TASK-D4-25 · TASK-D4-26 · TASK-D4-59 · DES-D4-26 · DES-D4-42 · REQ-F3-01 · REQ-F3-02 · TST-F3-045 · TASK-D4-76 · DES-D4-52
 import { describe, expect, it } from "vitest";
 import { gruposDeEjercicio } from "../domain/gruposMusculares";
 import { BIBLIOTECA } from "./biblioteca";
@@ -16,8 +16,12 @@ const PROPIAS = crudo(
 );
 // D136: las ilustraciones nuevas incluidas (14 WebP) cuentan para PAR-72. Se miden como dirección de datos (`?inline`).
 const NUEVAS = crudo(import.meta.glob("./nuevas/*.webp", { query: "?inline", import: "default", eager: true }));
-const bytesNuevas = () =>
-  Object.values(NUEVAS).reduce((suma, uri) => suma + Math.floor(((uri.length - uri.indexOf(",") - 1) * 3) / 4), 0);
+// D137 (DES-D4-52): las 8 guías de los tests con ilustración nueva también cuentan.
+const GUIAS = crudo(import.meta.glob("./guias-nuevas/*.webp", { query: "?inline", import: "default", eager: true }));
+const bytesDatos = (uris: Record<string, string>) =>
+  Object.values(uris).reduce((suma, uri) => suma + Math.floor(((uri.length - uri.indexOf(",") - 1) * 3) / 4), 0);
+const bytesNuevas = () => bytesDatos(NUEVAS);
+const bytesGuias = () => bytesDatos(GUIAS);
 const LICENCIA = crudo(import.meta.glob("./abiertas/LICENCIA.md", { query: "?raw", import: "default", eager: true }));
 
 const bytes = (textos: Record<string, string>) =>
@@ -63,13 +67,13 @@ function problemas(
     if (id === undefined || (basicos[id] === undefined && otras[id] === undefined))
       salida.push(`${ruta}: archivo sin ejercicio en el catálogo`);
   }
-  const total = bytes(archivos) + bytes(PROPIAS) + bytesNuevas();
+  const total = bytes(archivos) + bytes(PROPIAS) + bytesNuevas() + bytesGuias();
   if (total > tope) salida.push(`peso: ${total} bytes, el tope de PAR-72 es ${tope}`);
   return salida;
 }
 
-// PAR-72 (D136): 1,5 MB = 1.500 KB.
-const PAR_72 = 1500 * 1024;
+// PAR-72 (D137): 1,7 MB = 1.700 KB.
+const PAR_72 = 1700 * 1024;
 
 describe("ilustraciones de fuente abierta (REQ-F2-13, DES-D4-26)", () => {
   it("TST-F2-033 los básicos incluidos pasan los controles: grupo, tope de 3, archivos y peso de PAR-72", () => {
@@ -120,13 +124,24 @@ describe("ilustraciones de fuente abierta (REQ-F2-13, DES-D4-26)", () => {
 
   it("TST-F2-055 la suma de PAR-72 incluye las 14 ilustraciones nuevas (D136): sin ellas el control pasa con menos peso", () => {
     expect(Object.keys(NUEVAS)).toHaveLength(14);
-    const sinNuevas = bytes(SVG) + bytes(PROPIAS);
+    const sinNuevas = bytes(SVG) + bytes(PROPIAS) + bytesGuias();
     const con = sinNuevas + bytesNuevas();
     expect(bytesNuevas()).toBeGreaterThan(200 * 1024);
     expect(con).toBeLessThanOrEqual(PAR_72);
     // Un tope justo por debajo de la suma con las nuevas hace fallar el control: ellas cuentan.
     expect(problemas(BASICOS, SVG, con - 1).some((p) => p.startsWith("peso: "))).toBe(true);
     expect(problemas(BASICOS, SVG, sinNuevas).some((p) => p.startsWith("peso: "))).toBe(true);
+  });
+
+  it("TST-F3-045 la suma de PAR-72 incluye las 8 guías de los tests con ilustración nueva (D137) y entra en 1.700 KB", () => {
+    expect(Object.keys(GUIAS)).toHaveLength(8);
+    const sinGuias = bytes(SVG) + bytes(PROPIAS) + bytesNuevas();
+    const con = sinGuias + bytesGuias();
+    expect(bytesGuias()).toBeGreaterThan(50 * 1024);
+    expect(con).toBeLessThanOrEqual(PAR_72);
+    // Un tope justo por debajo de la suma con las guías hace fallar el control: ellas cuentan.
+    expect(problemas(BASICOS, SVG, con - 1).some((p) => p.startsWith("peso: "))).toBe(true);
+    expect(problemas(BASICOS, SVG, sinGuias).some((p) => p.startsWith("peso: "))).toBe(true);
   });
 
   it("TST-F2-033 cada archivo es una sola silueta con su crédito, sin color propio, sin código ni referencias a otros archivos", () => {

@@ -1,12 +1,13 @@
 // REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · REQ-F3-06 · REQ-F3-08 · REQ-F3-09 · TST-F3-025 · TST-F3-026 · TST-F3-001 · TST-F3-002 · TST-F3-003 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-014 · TST-F3-018 · TST-F3-019 · TST-F3-015 · TST-F3-017 · TST-F3-020 · TST-F3-021 · TST-F3-022 · TST-F3-023 · TST-F3-024 · TASK-F3-01 · TASK-F3-03 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-F3-06 · TST-F3-034 · TST-F3-035 · TST-F3-036 · TASK-D4-57 · TST-F3-037 · TST-F3-038 · TST-F3-039 · TASK-D4-58 · TASK-D4-61 · REQ-F3-04 · TST-F3-041 · TASK-D4-64
-// TST-F3-042 · TASK-F3-09
+// TST-F3-042 · TASK-F3-09 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
-import { guiaDe, OBJETIVOS_POSTURA } from "../../catalogo/guias";
+import { GUIAS_MOVILIDAD, GUIAS_POSTURA, guiaDe, OBJETIVOS_POSTURA } from "../../catalogo/guias";
+import { guiaNuevaDe } from "../../catalogo/guiasNuevas";
 import { conTextos } from "../../catalogo/textosFicha";
 import {
   EJERCICIOS_BASE,
@@ -19,6 +20,7 @@ import {
 import { AVISO_SIN_TEST, armarCalentamiento } from "../../domain/calentamiento";
 import type { TestFisico } from "../../domain/tipos";
 import css from "../../ui/tema.css?inline";
+import { GuiaTest } from "./GuiaTest";
 import { AvisoPararMarcas, agruparCuandoParar, MarcasFuerza } from "./MarcasFuerza";
 import { Resultado } from "./Resultado";
 import { MENSAJE_ELEGIR, NOTA_DEL_TEST, TestMovilidad } from "./TestMovilidad";
@@ -284,6 +286,183 @@ describe("pantallas del recorrido (REQ-F3-01, REQ-F3-05)", () => {
     expect(c.general).toBe(true);
     expect(c.aviso).toBe(AVISO_SIN_TEST);
     expect(c.zonas).toEqual([]);
+  });
+});
+
+describe("guías de los tests con las ilustraciones nuevas (REQ-F3-01, REQ-F3-02, DES-D4-52)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const conMovilidad = (n: number): TestFisico => ({
+    id: "m1",
+    tipo: "movilidad",
+    fecha: T0,
+    valores: Object.fromEntries(MEDICIONES_MOVILIDAD.slice(0, n).map((k) => [k, 2])),
+    completo: false,
+    pesoCorporal: null,
+  });
+  const pedirReducir = (reducir: boolean) =>
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: reducir && q.includes("prefers-reduced-motion"),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  /** Los centros de los puntos de puntaje dibujados, con su número. */
+  const puntosDibujados = (raiz: Element) =>
+    [...raiz.querySelectorAll('[data-marca="puntaje"]')].map((g) => ({
+      x: Number(g.querySelector("circle")?.getAttribute("cx")),
+      y: Number(g.querySelector("circle")?.getAttribute("cy")),
+      numero: g.querySelector("text")?.textContent,
+    }));
+
+  it("TST-F3-045 en la medición 'Cabeza' del chequeo de postura se ve la ilustración nueva, con el aro sobre la cabeza en cada figura", () => {
+    expect(MEDICIONES_POSTURA[0]).toBe("cabeza");
+    const nueva = guiaNuevaDe("postura", "cabeza");
+    expect(nueva).toBeDefined();
+    render(<TestPostura test={null} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    const guia = screen.getByRole("img");
+    expect(guia.getAttribute("aria-label")).toContain(`Imagen guía: ${PRUEBAS_POSTURA[0]?.consigna ?? "?"}`);
+    expect(guia).toHaveClass("ilustracion-nueva");
+    // Dos capas de la misma imagen empaquetada (viene con la app), sin el aviso de errores de las ilustraciones nuevas.
+    const imagenes = [...guia.querySelectorAll("img")];
+    expect(imagenes).toHaveLength(2);
+    for (const img of imagenes) expect(img.getAttribute("src")).toBe(nueva?.url);
+    expect(screen.queryByText(/pueden tener errores/)).toBeNull();
+    // Cada capa lleva su aro, en el lugar medido de su figura, y se anima con ella.
+    for (const [figura, clase] of [
+      ["inicio", "fig-a"],
+      ["final", "fig-b"],
+    ] as const) {
+      const capa = guia.querySelector(`[data-figura="${figura}"]`);
+      expect(capa, figura).toHaveClass(clase);
+      const aros = capa?.querySelectorAll('[data-marca="aro"]') ?? [];
+      expect(aros, figura).toHaveLength(1);
+      const marca = nueva?.marca[figura];
+      expect(marca?.tipo).toBe("aro");
+      if (marca?.tipo === "aro") {
+        expect(Number(aros[0]?.getAttribute("cx"))).toBe(marca.centro[0]);
+        expect(Number(aros[0]?.getAttribute("cy"))).toBe(marca.centro[1]);
+      }
+      expect(aros[0]?.getAttribute("stroke")).toBe("var(--marca-imagen)");
+    }
+    // La marca sobre la imagen usa un color que no cambia con el tema (el fondo de la imagen es claro en los dos).
+    expect(css).toMatch(/--marca-imagen: #1e5fa8;/);
+    expect(css.match(/--marca-imagen:/g)).toHaveLength(1);
+  });
+
+  it("TST-F3-045 tobillos, que ya tiene imagen nueva, la muestra con un aro por figura", () => {
+    const n = MEDICIONES_MOVILIDAD.findIndex((k) => k.startsWith("tobillos_"));
+    expect(n).toBeGreaterThan(-1);
+    render(<TestMovilidad test={conMovilidad(n)} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    const guia = screen.getByRole("img");
+    expect(guia).toHaveClass("ilustracion-nueva");
+    expect(guia.querySelectorAll("img").length).toBeGreaterThan(0);
+    expect(guia.querySelectorAll('[data-marca="aro"]')).toHaveLength(2);
+  });
+
+  it("TST-F3-046 la figura de contorno de respaldo de cada una de las 8 guías se dibuja entera, con su marca y sin valores rotos", () => {
+    const guias = [
+      ...Object.entries(GUIAS_MOVILIDAD).map(([z, g]) => ["movilidad", z, g] as const),
+      ...Object.entries(GUIAS_POSTURA).map(([i, g]) => ["postura", i, g] as const),
+    ];
+    expect(guias).toHaveLength(8);
+    for (const [tipo, zona, guia] of guias) {
+      // Una clave sin imagen nueva fuerza el respaldo con la guía de esa zona.
+      const { unmount } = render(
+        <GuiaTest tipo={tipo} clave="sin-imagen" nombre={`Imagen guía: ${zona}`} guia={guia} />,
+      );
+      const figura = screen.getByRole("img");
+      expect(figura, zona).toHaveClass("ilustracion");
+      const trazos = [...figura.querySelectorAll("path, line, circle, ellipse, rect, polyline, polygon")];
+      expect(trazos.length, zona).toBeGreaterThan(0);
+      for (const t of trazos)
+        for (const at of t.getAttributeNames())
+          expect(t.getAttribute(at) ?? "", `${zona} ${t.tagName} ${at}`).not.toMatch(/NaN|undefined|Infinity/);
+      expect(figura.querySelector("[data-marca]"), zona).not.toBeNull();
+      unmount();
+    }
+  });
+
+  it("TST-F3-045 el aro de la imagen lleva un halo del fondo debajo, para leerse sobre la pared o el pelo", () => {
+    const clave = PRUEBAS_POSTURA[0]?.clave ?? "";
+    render(<GuiaTest tipo="postura" clave={clave} nombre="Imagen guía: cabeza" guia={undefined} />);
+    const figura = screen.getByRole("img");
+    for (const capa of figura.querySelectorAll(".guia-nueva-capa")) {
+      const halo = capa.querySelector('[data-halo="aro"]');
+      const aro = capa.querySelector('[data-marca="aro"]');
+      expect(halo).not.toBeNull();
+      expect(halo?.getAttribute("stroke")).toBe("var(--fondo-imagen)");
+      expect(Number(halo?.getAttribute("stroke-width"))).toBeGreaterThan(Number(aro?.getAttribute("stroke-width")));
+      // El halo va debajo: antes que el aro en el SVG.
+      expect(halo?.compareDocumentPosition(aro as Element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+  });
+
+  it("TST-F3-046 una guía sin imagen nueva muestra la figura de contorno con su aro y ninguna imagen", () => {
+    const clave = MEDICIONES_MOVILIDAD.find((k) => k.startsWith("tobillos_")) ?? "";
+    const guia = guiaDe("movilidad", clave);
+    expect(guia).toBeDefined();
+    // "codos" no tiene imagen nueva: la guía cae en el contorno que se le pasa.
+    expect(guiaNuevaDe("movilidad", "codos_izquierdo")).toBeUndefined();
+    render(<GuiaTest tipo="movilidad" clave="codos_izquierdo" nombre="Imagen guía: prueba" guia={guia} />);
+    const figura = screen.getByRole("img");
+    expect(figura).toHaveClass("ilustracion");
+    expect(figura).not.toHaveClass("ilustracion-nueva");
+    expect(figura.querySelector('[data-marca="aro"]')).not.toBeNull();
+    expect(document.querySelector("img")).toBeNull();
+  });
+
+  it("TST-F3-046 si la imagen nueva no carga se cambia a la figura de contorno: nunca imagen rota ni recuadro vacío", () => {
+    render(<TestMovilidad test={null} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    const antes = screen.getByRole("img");
+    expect(antes).toHaveClass("ilustracion-nueva");
+    const capa = antes.querySelector("img");
+    expect(capa).not.toBeNull();
+    fireEvent.error(capa as HTMLImageElement);
+    const despues = screen.getByRole("img");
+    expect(despues).toHaveClass("ilustracion");
+    expect(despues.getAttribute("aria-label")).toContain(`Imagen guía: ${PRUEBAS_MOVILIDAD[0]?.consigna ?? "?"}`);
+    expect(document.querySelector("img")).toBeNull();
+    expect(document.querySelector(".ilustracion-nueva")).toBeNull();
+    // La figura de contorno conserva sus puntos de puntaje, del 1 al 4.
+    const numeros = new Set(puntosDibujados(despues).map((p) => p.numero));
+    expect([...numeros].sort()).toEqual(["1", "2", "3", "4"]);
+  });
+
+  it("TST-F3-047 con 'reducir movimiento', hombros muestra la imagen entera y quieta con los 4 puntos numerados en las dos figuras", () => {
+    pedirReducir(true);
+    const clave = MEDICIONES_MOVILIDAD[0] ?? "";
+    expect(clave.startsWith("hombros_")).toBe(true);
+    render(<TestMovilidad test={null} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    const guia = screen.getByRole("img");
+    expect(guia).toHaveClass("ilustracion-nueva");
+    // Una sola imagen, sin recorte ni fundido.
+    const imagenes = guia.querySelectorAll("img");
+    expect(imagenes).toHaveLength(1);
+    expect(guia.querySelector(".fig-a, .fig-b, [data-testid='nueva-ventana']")).toBeNull();
+    expect((imagenes[0] as HTMLImageElement).style.clipPath).toBe("");
+    // Ocho puntos: 1 a 4 sobre la figura de inicio (izquierda) y 1 a 4 sobre la de final (derecha).
+    const puntos = puntosDibujados(guia);
+    expect(puntos).toHaveLength(8);
+    const [, , , , , , corte] = guiaNuevaDe("movilidad", clave)?.recorte ?? [];
+    const izquierda = puntos.filter((p) => p.x < (corte ?? 0));
+    const derecha = puntos.filter((p) => p.x > (corte ?? 0));
+    expect(izquierda.map((p) => p.numero)).toEqual(["1", "2", "3", "4"]);
+    expect(derecha.map((p) => p.numero)).toEqual(["1", "2", "3", "4"]);
+    for (const p of puntos) expect(Number.isFinite(p.x) && Number.isFinite(p.y), JSON.stringify(p)).toBe(true);
+    expect(screen.getByText(/Cada punto marca dónde empieza el puntaje/)).toBeInTheDocument();
+  });
+
+  it("TST-F3-047 con movimiento, cada capa lleva solo los puntos de su figura (el borde: nunca los 8 en una capa)", () => {
+    pedirReducir(false);
+    render(<TestMovilidad test={null} alMedir={vi.fn()} alTerminar={vi.fn()} alPosponer={vi.fn()} />);
+    const guia = screen.getByRole("img");
+    for (const figura of ["inicio", "final"]) {
+      const capa = guia.querySelector(`[data-figura="${figura}"]`) as HTMLElement;
+      expect(capa.style.clipPath, figura).not.toBe("");
+      expect(
+        puntosDibujados(capa).map((p) => p.numero),
+        figura,
+      ).toEqual(["1", "2", "3", "4"]);
+    }
   });
 });
 

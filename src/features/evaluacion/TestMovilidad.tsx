@@ -1,5 +1,5 @@
 // REQ-F3-01 · REQ-F3-02 · REQ-F3-05 · REQ-F3-07 · TST-F3-001 · TST-F3-002 · TST-F3-004 · TST-F3-005 · TST-F3-013 · TST-F3-018 · TST-F3-025 · TST-F3-026 · TASK-F3-01 · TASK-F3-04 · TASK-D4-10 · TASK-D4-33 · TASK-D4-34 · TST-F3-027 · TASK-F3-05 · TASK-D4-61
-// REQ-F3-09 · TST-F3-042 · TASK-F3-09 · DES-F3-03
+// REQ-F3-09 · TST-F3-042 · TASK-F3-09 · DES-F3-03 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52
 // Recorrido de un test por mediciones (DES-F3-01): una pantalla por medición con la imagen guía, los puntajes como botones
 // de 44 px y el recordatorio de parar ante dolor. Cada "Seguir" guarda esa medición; al volver se retoma en la primera sin
 // valor. Se puede saltear una pantalla o terminar después: ningún test es obligatorio. Al resolver la última (medida o
@@ -9,8 +9,8 @@ import { guiaDe, objetivoDe, tieneMarcas } from "../../catalogo/guias";
 import { PRUEBAS_MOVILIDAD, type Prueba, type TipoTest } from "../../data/tests";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { TestFisico } from "../../domain/tipos";
-import { IlustracionEjercicio } from "../../ui/figura/Figura";
 import { boton, pantalla } from "../estilos";
+import { GuiaTest } from "./GuiaTest";
 
 export const RECORDATORIO_DOLOR = "Si duele, pará y marcá hasta donde llegaste";
 /** Cómo tomar la medida y para qué sirve (D107). [SUPUESTO] textos de la revisión de contenido, a confirmar por Mauro. */
@@ -104,7 +104,8 @@ export function Recorrido({ titulo, tipo, pruebas, test, alMedir, alTerminar, al
       </div>
       <h2>{actual.titulo}</h2>
       <figure style={{ margin: "0 0 12px" }}>
-        {guia !== undefined && <IlustracionEjercicio nombre={`Imagen guía: ${actual.consigna}`} ilustracion={guia} />}
+        {/* DES-D4-52: la ilustración nueva con su marca si la guía la tiene; si no, o si no carga, la figura de contorno. */}
+        <GuiaTest tipo={tipo} clave={actual.clave} nombre={`Imagen guía: ${actual.consigna}`} guia={guia} />
         <figcaption>
           {actual.consigna}
           {tieneMarcas(tipo, actual.clave) && " Cada punto marca dónde empieza el puntaje que tiene al lado."}
