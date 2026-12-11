@@ -119,15 +119,17 @@ export const MEDIDAS_GUIAS: Readonly<Record<string, Medida>> = {
     recorte: [281, 510, 64, 54, 464, 54, 399],
     marca: { inicio: aro(257, 515, 32), final: aro(702, 498, 34) },
   },
-  // La nuca contra la pared.
+  // La nuca contra la pared: el aro va sobre el hueco entre la nuca y la pared (al final, donde se apoya), no sobre la cabeza
+  // entera (pedido de Mauro, 2026-12-11).
   "postura:cabeza": {
     recorte: [155, 280, 156, 37, 503, 37, 407],
-    marca: { inicio: aro(228, 112, 48), final: aro(575, 110, 48) },
+    marca: { inicio: aro(222, 110, 24), final: aro(551, 105, 24) },
   },
-  // El hombro contra la pared.
+  // El hombro contra la pared: al inicio la espalda alta y los hombros se separan de la pared y la cabeza se adelanta; al final
+  // apoyan. El aro va sobre el hueco entre el hombro y la pared. La figura de inicio llega a x = 299: la ventana mide 160.
   "postura:hombros": {
-    recorte: [146, 280, 147, 37, 514, 37, 404],
-    marca: { inicio: aro(200, 205, 32), final: aro(565, 210, 32) },
+    recorte: [160, 280, 147, 37, 514, 37, 404],
+    marca: { inicio: aro(200, 196, 26), final: aro(558, 201, 26) },
   },
   // El pie de adelante, con el talón apoyado mientras la rodilla va a la pared.
   "movilidad:tobillos": {
