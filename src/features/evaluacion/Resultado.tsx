@@ -75,7 +75,8 @@ function Barra({
 export function estrenoDe(tests: readonly TestFisico[], confirmacion: string | null): Tipo | null {
   if (confirmacion === null || /no se guardó/.test(confirmacion)) return null;
   const ultimo = tests.reduce<TestFisico | null>((a, t) => (a === null || t.fecha > a.fecha ? t : a), null);
-  return ultimo !== null && ultimo.tipo !== "fuerza" ? ultimo.tipo : null;
+  const tipo = ultimo?.tipo;
+  return tipo === "movilidad" || tipo === "postura" || tipo === "resistencia" ? tipo : null;
 }
 
 /** El número grande: con estreno cuenta desde 0 (solo dibujo; el lector lee el valor final de `solo-lector`). */
