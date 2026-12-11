@@ -1,10 +1,12 @@
-// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-005 · TST-F1-010 · TST-F1-017 · TST-F1-019 · REQ-F1-07 · TST-F1-020 · TST-F1-021 · TASK-F1-01 · TASK-F1-02 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TASK-F1-11
+// REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-005 · TST-F1-010 · TST-F1-017 · TST-F1-019 · REQ-F1-07 · TST-F1-020 · TST-F1-021 · TASK-F1-01 · TASK-F1-02 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TASK-F1-11 · TST-F1-102 · TST-F1-104 · TASK-F1-15
 // Escrituras y lecturas del inicio (DES-F1-01, DES-F1-02, DES-F1-03). Todo pasa por `escribir()`; cada respuesta se
 // guarda en su propia transacción junto con la marca de "respondida" (nunca un perfil a medias marcado como listo).
 // [SUPUESTO] `meta.inicio` guarda `{ aviso, respondidas, recomendacionVista }`: el aviso aceptado antes de que exista el
 // perfil, qué preguntas ya se respondieron (el perfil se crea con valores vacíos y estas marcas dicen cuáles son de
 // verdad) y el id de la fila de aptitud cuya recomendación médica la persona ya vio y siguió.
 
+import { APTITUD, APTITUD_EMBARAZO } from "../catalogo/aviso";
+import { ultimaAptitud } from "../domain/aptitud";
 import { validarBarraDiscos } from "../domain/discos";
 import {
   admiteAproximacion,
@@ -95,9 +97,22 @@ export async function guardarEdad(db: ArgFitDb, generacion: number, edad: number
 }
 
 /**
+ * El instante siguiente a `t`: 1 ms después; si `t` es tan grande que sumar 1 no lo mueve (una fecha rara de un respaldo
+ * viejo), el número representable siguiente. Así la fila nueva queda siempre después.
+ */
+function despuesDe(t: number): number {
+  const mas1 = t + 1;
+  return mas1 > t ? mas1 : t + Math.abs(t) * Number.EPSILON;
+}
+
+/**
  * Una fila nueva por cada vez que se responde (nunca se pisa). El `id` lo genera la pantalla antes de guardar y vale
  * para todos los toques de esa respuesta: si la fila ya existe, no se escribe de nuevo (un doble toque no duplica,
  * aunque el instante sea otro).
+ * TASK-F1-15: `sinEmbarazo` dice que la pregunta de embarazo no estuvo a la vista (sexo "hombre"); su respuesta tiene
+ * que ir en `false` y la fila guarda `sinEmbarazo: true`. La fila nueva queda siempre como la última: si el reloj
+ * volvió atrás, su fecha pasa a ser 1 ms después de la última guardada (si no, la que rige seguiría siendo la vieja y
+ * el inicio volvería a pedir el cuestionario sin fin).
  */
 export async function guardarAptitud(
   db: ArgFitDb,
@@ -105,19 +120,33 @@ export async function guardarAptitud(
   respuestas: readonly boolean[],
   fecha: Instante,
   id: string,
+  sinEmbarazo = false,
 ): Promise<void> {
   if (
-    respuestas.length !== 7 ||
+    respuestas.length !== APTITUD.preguntas.length ||
     respuestas.some((r) => typeof r !== "boolean") ||
     !Number.isFinite(fecha) ||
-    id.trim() === ""
+    id.trim() === "" ||
+    (sinEmbarazo && respuestas[APTITUD_EMBARAZO] !== false)
   ) {
     throw new RangeError("ARGFIT-F1-APTITUD");
   }
   await escribir(db, [db.aptitud, db.perfil], { generacion }, async () => {
     if ((await db.perfil.get("yo")) === undefined) throw new Error("ARGFIT-F1-PERFIL");
     if ((await db.aptitud.get(id)) !== undefined) return;
-    await db.aptitud.put({ id, fecha, respuestas: [...respuestas], vistoBuenoMedico: false });
+    const previa = ultimaAptitud(await db.aptitud.toArray());
+    const cuando = previa === undefined || fecha > previa.fecha ? fecha : despuesDe(previa.fecha);
+    // Nunca una fila que no quede como la última: con una fecha previa que no se puede superar, falla a la vista.
+    if (previa !== undefined && !(cuando > previa.fecha && Number.isFinite(cuando))) {
+      throw new RangeError("ARGFIT-F1-FECHA");
+    }
+    await db.aptitud.put({
+      id,
+      fecha: cuando,
+      respuestas: [...respuestas],
+      vistoBuenoMedico: false,
+      ...(sinEmbarazo ? { sinEmbarazo: true as const } : {}),
+    });
   });
 }
 

@@ -1,4 +1,4 @@
-// REQ-F4-36 · TST-F4-139 · TASK-F4-30
+// REQ-F4-36 · TST-F4-139 · TASK-F4-30 · REQ-F1-03 · TST-F1-102 · TST-F1-104 · TASK-F1-15
 // REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -1775,5 +1775,124 @@ describe("refuerzo de postura de las versiones de rutina en el respaldo (REQ-F4-
     const otra = await otraBase();
     await importarTexto(otra, texto);
     expect((await otra.versionesRutina.get("v-ref"))?.refuerzoPostura).toBe(true);
+  });
+});
+
+describe("aptitud respondida sin la pregunta de embarazo en el respaldo (TASK-F1-15)", () => {
+  const conAptitud = (campos: Record<string, unknown>): ArchivoDatos => {
+    const archivo = clonarActual();
+    const fila = archivo.datos.aptitud?.[0];
+    if (typeof fila !== "object" || fila === null) throw new Error("el fixture trae aptitud");
+    Object.assign(fila, campos);
+    return archivo;
+  };
+
+  it("TST-F1-102 un respaldo de antes, sin el campo, se importa y ninguna fila de aptitud lo trae", async () => {
+    await importarTexto(db, FIXTURE);
+    const filas = await db.aptitud.toArray();
+    expect(filas.length).toBeGreaterThan(0);
+    for (const f of filas) expect(f).not.toHaveProperty("sinEmbarazo");
+  });
+
+  it("TST-F1-102 exportar incluye `sinEmbarazo: true` y el archivo vuelve igual al importarlo en otra base", async () => {
+    const archivo = conAptitud({ sinEmbarazo: true });
+    const id = (archivo.datos.aptitud?.[0] as { id: string } | undefined)?.id ?? "";
+    await importarTexto(db, JSON.stringify(archivo));
+    expect(await db.aptitud.get(id)).toMatchObject({ sinEmbarazo: true });
+    let texto = "";
+    await exportarDatos(db, await leerGeneracion(db), AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    const exportado = JSON.parse(texto) as ArchivoDatos;
+    expect(exportado.datos.aptitud?.find((f) => (f as { id: string }).id === id)).toMatchObject({ sinEmbarazo: true });
+    const otra = await otraBase();
+    await importarTexto(otra, texto);
+    expect(await otra.aptitud.toArray()).toEqual(await db.aptitud.toArray());
+  });
+
+  it.each([
+    ["false", false],
+    ["null", null],
+    ["un texto", "true"],
+    ["un número", 1],
+  ])(
+    "TST-F1-102 con `sinEmbarazo` en %s rechaza el archivo entero y no cambia ningún dato",
+    async (_t, sinEmbarazo) => {
+      await importarTexto(db, FIXTURE);
+      const antes = await foto(db);
+      let error: unknown;
+      try {
+        await importarTexto(db, JSON.stringify(conAptitud({ sinEmbarazo })));
+      } catch (e) {
+        error = e;
+      }
+      expect(error).toBeInstanceOf(ErrorImportacion);
+      expect(error).toMatchObject({ codigo: "ARGFIT-D2-FORMA", tabla: "aptitud", campo: "sinEmbarazo" });
+      expect(await foto(db)).toEqual(antes);
+    },
+  );
+
+  it.each([
+    ["6 respuestas", { respuestas: [false, false, false, false, false, false] }, "ARGFIT-D2-RANGO", "respuestas"],
+    [
+      "8 respuestas",
+      { respuestas: [false, false, false, false, false, false, false, false] },
+      "ARGFIT-D2-RANGO",
+      "respuestas",
+    ],
+    ["ninguna respuesta", { respuestas: [] }, "ARGFIT-D2-RANGO", "respuestas"],
+    ["una fecha negativa", { fecha: -1 }, "ARGFIT-D2-RANGO", "fecha"],
+    [
+      "un visto bueno con fecha negativa",
+      { vistoBuenoMedico: true, vistoBuenoEn: -1 },
+      "ARGFIT-D2-RANGO",
+      "vistoBuenoEn",
+    ],
+    ["una fecha enorme (1e300)", { fecha: 1e300 }, "ARGFIT-D2-FUTURO", "fecha"],
+    ["una fecha de 11 años en el futuro", { fecha: AHORA + 11 * 365 * 86_400_000 }, "ARGFIT-D2-FUTURO", "fecha"],
+    [
+      "un visto bueno con fecha enorme",
+      { vistoBuenoMedico: true, vistoBuenoEn: 1e300 },
+      "ARGFIT-D2-FUTURO",
+      "vistoBuenoEn",
+    ],
+  ])(
+    "TST-F1-102 TST-F1-104 una fila de aptitud con %s rechaza el archivo entero y no cambia ningún dato",
+    async (_t, campos, codigo, campo) => {
+      await importarTexto(db, FIXTURE);
+      const antes = await foto(db);
+      let error: unknown;
+      try {
+        await importarTexto(db, JSON.stringify(conAptitud(campos)));
+      } catch (e) {
+        error = e;
+      }
+      expect(error).toBeInstanceOf(ErrorImportacion);
+      expect(error).toMatchObject({ codigo, tabla: "aptitud", campo });
+      expect(await foto(db)).toEqual(antes);
+    },
+  );
+
+  it.each([
+    ["1 día", AHORA + 86_400_000],
+    ["un mes (respaldo hecho con el reloj adelantado, D70)", AHORA + 30 * 86_400_000],
+  ])("TST-F1-102 una fila de aptitud de %s después de la hora de importar se acepta", async (_t, fecha) => {
+    await importarTexto(db, JSON.stringify(conAptitud({ fecha })));
+    expect((await db.aptitud.toArray()).some((f) => f.fecha === fecha)).toBe(true);
+  });
+
+  it("TST-F1-102 con `sinEmbarazo` y la respuesta de embarazo en sí rechaza el archivo entero y no cambia ningún dato", async () => {
+    await importarTexto(db, FIXTURE);
+    const antes = await foto(db);
+    const respuestas = [false, false, false, false, false, true, false];
+    let error: unknown;
+    try {
+      await importarTexto(db, JSON.stringify(conAptitud({ sinEmbarazo: true, respuestas })));
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "aptitud", campo: "sinEmbarazo" });
+    expect(await foto(db)).toEqual(antes);
   });
 });

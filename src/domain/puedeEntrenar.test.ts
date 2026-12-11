@@ -1,4 +1,4 @@
-// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14
+// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · TST-F1-101 · TST-F1-104 · TASK-F1-15
 import { describe, expect, it } from "vitest";
 import { AVISO_VERSION } from "../catalogo/aviso";
 import {
@@ -116,6 +116,24 @@ describe("puedeEntrenar (REQ-F1-06, DES-F1-03)", () => {
     expect(puedeEntrenar(perfil({ edad: 17 }), [aptitud()])).toBe(false);
     expect(faltaParaEntrenar(perfil({ edad: 17 }), [aptitud()])).toEqual(["edad"]);
   });
+
+  it("TST-F1-104 la última aptitud sin la pregunta de embarazo y el sexo en 'mujer' o sin decir: falta la aptitud", () => {
+    const sinEmbarazo = [aptitud({ sinEmbarazo: true })];
+    for (const sexo of ["mujer", "prefiero no decirlo", ""]) {
+      expect(puedeEntrenar(perfil({ sexo }), sinEmbarazo)).toBe(false);
+      expect(faltaParaEntrenar(perfil({ sexo }), sinEmbarazo)).toEqual(["aptitud"]);
+    }
+    expect(puedeEntrenar(perfil({ sexo: "hombre" }), sinEmbarazo)).toBe(true);
+  });
+
+  it("TST-F1-104 rige la última por fecha: una vieja sin la pregunta no bloquea, una última sin ella sí", () => {
+    const vieja = aptitud({ id: "a1", fecha: 1_000, sinEmbarazo: true });
+    const nueva = aptitud({ id: "a2", fecha: 2_000 });
+    expect(puedeEntrenar(perfil({ sexo: "mujer" }), [nueva, vieja])).toBe(true);
+    expect(
+      faltaParaEntrenar(perfil({ sexo: "mujer" }), [aptitud({ id: "a3", fecha: 3_000, sinEmbarazo: true }), nueva]),
+    ).toEqual(["aptitud"]);
+  });
 });
 
 describe("respuestas del cuestionario de perfil (REQ-F1-05)", () => {
@@ -163,14 +181,15 @@ describe("retomar el inicio (REQ-F1-06)", () => {
     expect(primeraSinResponder(hasta("horario"), "gimnasio")).toBe("minutos");
   });
 
-  it("TST-F1-017 sin respuestas empieza por el objetivo; con todo respondido no queda nada", () => {
-    expect(primeraSinResponder([], "")).toBe("objetivo");
+  it("TST-F1-017 TST-F1-101 sin respuestas empieza por el sexo y sigue por el objetivo; con todo respondido no queda nada", () => {
+    expect(primeraSinResponder([], "")).toBe("sexo");
+    expect(primeraSinResponder(["sexo"], "")).toBe("objetivo");
     expect(primeraSinResponder(hasta("unidades"), "gimnasio")).toBeNull();
   });
 
   it("TST-F1-017 el equipo solo se pregunta en casa: con casa y sin equipo retoma ahí; con gimnasio se salta", () => {
-    expect(primeraSinResponder(["objetivo", "experiencia", "lugar"], "casa")).toBe("equipo");
-    expect(primeraSinResponder(["objetivo", "experiencia", "lugar"], "gimnasio")).toBe("dias");
+    expect(primeraSinResponder(["sexo", "objetivo", "experiencia", "lugar"], "casa")).toBe("equipo");
+    expect(primeraSinResponder(["sexo", "objetivo", "experiencia", "lugar"], "gimnasio")).toBe("dias");
   });
 
   it("TST-F1-019 el perfil solo está 'listo' con todas las preguntas respondidas: nunca a medias", () => {
@@ -190,8 +209,9 @@ describe("retomar el inicio (REQ-F1-06)", () => {
 });
 
 describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, REQ-F1-18, REQ-F1-19, DES-F1-06)", () => {
-  it("TST-F1-062 TST-F1-067 el orden es el de DES-F1-06: horario después de días y condiciones después de zonas", () => {
+  it("TST-F1-062 TST-F1-067 TST-F1-101 el orden es el de DES-F1-06: horario después de días y condiciones después de zonas; el sexo primero (TASK-F1-15)", () => {
     expect([...CAMPOS_PERFIL]).toEqual([
+      "sexo",
       "objetivo",
       "experiencia",
       "lugar",
@@ -202,7 +222,6 @@ describe("codo y muñeca, condiciones y horario en el cuestionario (REQ-F1-17, R
       "sentado",
       "zonas",
       "condiciones",
-      "sexo",
       "unidades",
     ]);
     // 11 pantallas con gimnasio y 12 con casa (REQ-F1-05: 12 o menos).

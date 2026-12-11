@@ -1,8 +1,8 @@
 # Trazabilidad REQ → DES → TST → TASK
 
-Generado por `npm run specs:matriz` el 2026-12-10. No se edita a mano.
+Generado por `npm run specs:matriz` el 2026-12-11. No se edita a mano.
 
-Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
+Totales: 203 REQ · 134 DES · 713 TST (671 con test en el código) · 225 TASK.
 
 ## Por requisito
 
@@ -10,10 +10,10 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 |---|---|---|---|---|---|
 | REQ-F1-01 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-16, DES-F1-01 | TST-F1-001, TST-F1-002, TST-F1-003, TST-F1-048, TST-F1-049 | TASK-F1-01, TASK-F1-05 |
 | REQ-F1-02 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-01 | TST-F1-004, TST-F1-005, TST-F1-006 | TASK-F1-01 |
-| REQ-F1-03 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-16, DES-D4-44, DES-F1-01 | TST-F1-007, TST-F1-008, TST-F1-009, TST-F1-050 | TASK-D4-62, TASK-F1-01, TASK-F1-05 |
-| REQ-F1-04 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-01 | TST-F1-010, TST-F1-011, TST-F1-012 | TASK-F1-01 |
+| REQ-F1-03 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-16, DES-D4-44, DES-F1-01, DES-F1-09 | TST-F1-007, TST-F1-008, TST-F1-009, TST-F1-050, TST-F1-101, TST-F1-102, TST-F1-103, TST-F1-104 | TASK-D4-62, TASK-F1-01, TASK-F1-05, TASK-F1-15 |
+| REQ-F1-04 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-01, DES-F1-09 | TST-F1-010, TST-F1-011, TST-F1-012 | TASK-F1-01, TASK-F1-15 |
 | REQ-F1-05 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-16, DES-F1-02, DES-F1-08 | TST-F1-013, TST-F1-014, TST-F1-015, TST-F1-016, TST-F1-089, TST-F1-090, TST-F1-091, TST-F1-046, TST-F1-047 | TASK-F1-02, TASK-F1-05, TASK-F1-09, TASK-F1-10, TASK-F1-12, TASK-F2-04 |
-| REQ-F1-06 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D2-01, DES-F1-03 | TST-F1-017, TST-F1-018, TST-F1-019 | TASK-F1-02 |
+| REQ-F1-06 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D2-01, DES-F1-03, DES-F1-09 | TST-F1-017, TST-F1-018, TST-F1-019 | TASK-F1-02, TASK-F1-15 |
 | REQ-F1-07 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-15, DES-D4-36, DES-D4-44, DES-F1-04 | TST-F1-020, TST-F1-021, TST-F1-022, TST-F1-039, TST-F1-083, TST-F1-084 | TASK-D4-51, TASK-D4-53, TASK-D4-61, TASK-F1-03, TASK-F1-04 |
 | REQ-F1-08 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-04 | TST-F1-023, TST-F1-024 | TASK-F1-03 |
 | REQ-F1-09 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D1-01, DES-D1-05 | TST-F1-025, TST-F1-026 | TASK-F1-02 |
@@ -228,6 +228,10 @@ Totales: 203 REQ · 133 DES · 709 TST (667 con test en el código) · 224 TASK.
 | TST-F1-008 | REQ-F1-03 | negativo | TASK-F1-01 | src/data/inicio.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-009 | REQ-F1-03 | negativo | TASK-F1-01 | src/data/inicio.test.ts, src/features/inicio/inicio.test.tsx |
 | TST-F1-050 | REQ-F1-03 | feliz | TASK-F1-05 | src/features/inicio/inicio.test.tsx |
+| TST-F1-101 | REQ-F1-03 | feliz | TASK-F1-15 | src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx, e2e/inicio.spec.ts |
+| TST-F1-102 | REQ-F1-03 | feliz | TASK-F1-15 | src/data/exportar-importar.test.ts, src/data/inicio.test.ts, src/domain/aptitud.test.ts, src/features/inicio/inicio.test.tsx, src/features/perfil/editarPerfil.test.tsx |
+| TST-F1-103 | REQ-F1-03 | negativo | TASK-F1-15 | src/domain/aptitud.test.ts |
+| TST-F1-104 | REQ-F1-03 | negativo | TASK-F1-15 | src/app/rutasInicio.test.tsx, src/data/inicio.test.ts, src/domain/aptitud.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx, src/features/perfil/editarPerfil.test.tsx, e2e/inicio.spec.ts |
 | TST-F1-010 | REQ-F1-04 | feliz | TASK-F1-01 | src/data/inicio.test.ts, src/data/perfilEditar.test.ts, src/features/inicio/inicio.test.tsx, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-011 | REQ-F1-04 | negativo | TASK-F1-01 | src/data/inicio.test.ts, src/data/perfilEditar.test.ts, src/features/inicio/inicio.test.tsx, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-012 | REQ-F1-04 | negativo | TASK-F1-01 | src/features/inicio/inicio.test.tsx, src/features/perfil/editarPerfil.test.tsx |

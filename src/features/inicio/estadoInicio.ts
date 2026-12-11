@@ -1,24 +1,35 @@
-// REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · TST-F1-036 · TASK-D1-05
+// REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · TST-F1-036 · TASK-D1-05 · REQ-F1-03 · TST-F1-102 · TST-F1-104 · TASK-F1-15
 // Lo que el arranque necesita del inicio sin bajar las pantallas (PAR-62): el tipo de los servicios y "¿terminó el inicio?".
 import { AVISO_VERSION } from "../../catalogo/aviso";
 import type { EstadoInicio } from "../../data/inicio";
+import { faltaPreguntaEmbarazo, ultimaAptitud } from "../../domain/aptitud";
 import { perfilListo, type RespuestaPerfil } from "../../domain/puedeEntrenar";
 
 export type ServiciosInicio = {
   aceptarAviso: () => Promise<void>;
   guardarEdad: (edad: number) => Promise<void>;
-  guardarAptitud: (respuestas: boolean[], id: string) => Promise<void>;
+  /** `sinEmbarazo`: la pregunta de embarazo no estuvo a la vista (TASK-F1-15). */
+  guardarAptitud: (respuestas: boolean[], id: string, sinEmbarazo: boolean) => Promise<void>;
   /** La persona tocó "Seguir" en la recomendación médica de esa respuesta de aptitud. */
   marcarRecomendacionVista: (aptitudId: string) => Promise<void>;
   responderPerfil: (r: RespuestaPerfil) => Promise<void>;
 };
 
-/** ¿Terminó el inicio? Aviso vigente, edad, cuestionario de aptitud y todas las preguntas del perfil. */
+/**
+ * ¿Hay que (volver a) responder el cuestionario de aptitud? No hay ninguna respuesta, o la última se dio sin la pregunta
+ * de embarazo y con el sexo de ahora se muestra (TASK-F1-15). Sale de lo guardado: sobrevive a recargar.
+ */
+export function faltaAptitud(e: EstadoInicio): boolean {
+  if (e.aptitudes.length === 0) return true;
+  return e.perfil !== null && faltaPreguntaEmbarazo(ultimaAptitud(e.aptitudes), e.perfil.sexo);
+}
+
+/** ¿Terminó el inicio? Aviso vigente, edad, cuestionario de aptitud (sin pregunta pendiente) y todo el perfil. */
 export function inicioCompleto(e: EstadoInicio): boolean {
   return (
     e.aviso?.version === AVISO_VERSION &&
     e.perfil !== null &&
-    e.aptitudes.length > 0 &&
+    !faltaAptitud(e) &&
     perfilListo(e.respondidas, e.perfil.lugar)
   );
 }
@@ -36,7 +47,7 @@ export function inicioPideAlgo(e: EstadoInicio): boolean {
     e.aviso?.version !== AVISO_VERSION ||
     e.perfil === null ||
     recomendacionPendiente(e) !== null ||
-    e.aptitudes.length === 0 ||
+    faltaAptitud(e) ||
     !perfilListo(e.respondidas, e.perfil.lugar)
   );
 }

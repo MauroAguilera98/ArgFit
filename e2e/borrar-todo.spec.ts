@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05 · REQ-F1-01 · TST-F1-032 · TST-F1-048 · TASK-F1-05 · TST-F9-024 · TST-F9-026 · TASK-F9-04 · REQ-F1-17 · TST-F1-059 · TASK-F1-08 · TASK-D4-53 · DES-D4-36
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05 · REQ-F1-01 · TST-F1-032 · TST-F1-048 · TASK-F1-05 · TST-F9-024 · TST-F9-026 · TASK-F9-04 · REQ-F1-17 · TST-F1-059 · TASK-F1-08 · TASK-D4-53 · DES-D4-36 · REQ-F1-06 · TST-F1-101 · TASK-F1-15
 import { type Download, expect, type Page, test } from "@playwright/test";
 
 test.use({ viewport: { width: 360, height: 740 } });
@@ -9,7 +9,7 @@ async function conPerfil(page: Page) {
   await page.getByRole("button", { name: "Acepto" }).click();
   await page.getByLabel("Tu edad").fill("30");
   await page.getByRole("button", { name: "Seguir" }).click();
-  await expect(page.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeVisible();
 }
 
 /** El texto de un archivo descargado. */
@@ -131,7 +131,7 @@ test("TST-F9-003 importar el propio archivo reemplaza todo con una confirmación
   expect(await filasPorTabla(page)).toEqual(antes);
   await page.getByLabel("Importar un archivo de ArgFit").setInputFiles(ruta);
   await page.getByRole("button", { name: "Reemplazar mis datos" }).click();
-  await expect(page.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeVisible();
   expect(await filasPorTabla(page)).toEqual(antes);
 });
 
@@ -144,7 +144,7 @@ test("TST-F9-008 con 'borra' o cancelando no se borra nada", async ({ page }) =>
   await expect(page.getByRole("button", { name: "Borrar todo" })).toBeDisabled();
   await page.getByRole("button", { name: "Cancelar" }).click();
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Antes de entrenar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeVisible();
   expect((await filasPorTabla(page)).perfil).toBe(1);
 });
 

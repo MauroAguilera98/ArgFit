@@ -1,6 +1,7 @@
-// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · REQ-F4-36 · TST-F4-139 · TASK-F4-30
+// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · REQ-F4-36 · TST-F4-139 · TASK-F4-30 · TST-F1-102 · TASK-F1-15
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
+import { APTITUD, APTITUD_EMBARAZO } from "../catalogo/aviso";
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
 import { ZONAS_MOVILIDAD } from "../domain/atributos";
 import { CONFIRMACION_CALENTAMIENTO_ACEPTADO, CONFIRMACION_CALENTAMIENTO_RECHAZADO } from "../domain/calentamiento";
@@ -145,6 +146,8 @@ const FORMA_V2: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     respuestas: listaDe(booleano),
     vistoBuenoMedico: booleano,
     vistoBuenoEn: opcional(numero),
+    // Opcional (TASK-F1-15): solo `true`; sin el campo, la fila mostró las 7 preguntas (respaldos de antes incluidos).
+    sinEmbarazo: opcional((v) => v === true),
   },
   confirmaciones: { id: texto, tipo: texto, ejercicioId: texto, zona: nulo(texto), fecha: numero },
   bloqueos: { id: texto, ejercicioId: texto, fecha: numero },
@@ -511,6 +514,22 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
     if (s.zonaDolor !== null && s.zonaDolor !== ZONA_OTRA && !esZonaHecho(s.zonaDolor))
       rango("series", s.id, "zonaDolor");
   }
+  for (const a of datos.aptitud as {
+    id: string;
+    fecha: number;
+    respuestas: unknown[];
+    vistoBuenoEn?: number;
+    sinEmbarazo?: true;
+  }[]) {
+    // Una respuesta por pregunta del cuestionario, como la guarda la app (`guardarAptitud`).
+    if (a.respuestas.length !== APTITUD.preguntas.length) rango("aptitud", a.id, "respuestas");
+    // TASK-F1-15: sin la pregunta de embarazo a la vista, su respuesta es "no" (así la guarda la app).
+    if (a.sinEmbarazo === true && a.respuestas[APTITUD_EMBARAZO] !== false) rango("aptitud", a.id, "sinEmbarazo");
+    // Instantes como los de las otras tablas: no negativos; el techo (no más de 1 día después de la referencia) lo pone
+    // `prepararImportacion`. Una fecha enorme dejaría la fila como "la última" para siempre (TASK-F1-15).
+    if (a.fecha < 0) rango("aptitud", a.id, "fecha");
+    if (a.vistoBuenoEn !== undefined && a.vistoBuenoEn < 0) rango("aptitud", a.id, "vistoBuenoEn");
+  }
   for (const c of datos.confirmaciones as { id: string; tipo: string; zona: string | null }[]) {
     // D95: las del calentamiento guardan las zonas de movilidad del test unidas con "|" (otro vocabulario que el de las
     // zonas sensibles), sin repetir; las demás, una zona de la biblioteca o ninguna.
@@ -706,6 +725,16 @@ export function instantesDeHechos(
   return lista;
 }
 
+/** Los instantes de las filas de aptitud (respuesta y visto bueno): solo se controla que no sean absurdos; no son hechos. */
+function instantesDeAptitud(datos: DatosPorTabla): { tabla: string; id: string; campo: string; instante: number }[] {
+  return (datos.aptitud as { id: string; fecha: number; vistoBuenoEn?: number }[]).flatMap((a) => [
+    { tabla: "aptitud", id: a.id, campo: "fecha", instante: a.fecha },
+    ...(a.vistoBuenoEn === undefined
+      ? []
+      : [{ tabla: "aptitud", id: a.id, campo: "vistoBuenoEn", instante: a.vistoBuenoEn }]),
+  ]);
+}
+
 const ATRIBUTOS_RECALCULADOS: readonly Atributo[] = ["fuerza", "movilidad", "postura", "resistencia", "disciplina"];
 
 /**
@@ -789,6 +818,14 @@ export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesP
       : ahora;
   for (const h of hechos) {
     if (h.instante > referencia + MARGEN_FUTURO_MS) {
+      throw new ErrorImportacion("ARGFIT-D2-FUTURO", { tabla: h.tabla, id: h.id, campo: h.campo });
+    }
+  }
+  // Las fechas de aptitud no son hechos (no mueven `maxAhora`) y pueden venir de un reloj adelantado sin un hecho que las
+  // cubra (D70: ese respaldo se tiene que poder importar). Solo se rechaza una fecha absurda, más allá del techo de la
+  // referencia: con una fecha enorme esa fila quedaría siempre como la última y una respuesta nueva nunca regiría (TASK-F1-15).
+  for (const h of instantesDeAptitud(datos)) {
+    if (h.instante > ahora + TECHO_REFERENCIA_MS + MARGEN_FUTURO_MS) {
       throw new ErrorImportacion("ARGFIT-D2-FUTURO", { tabla: h.tabla, id: h.id, campo: h.campo });
     }
   }
