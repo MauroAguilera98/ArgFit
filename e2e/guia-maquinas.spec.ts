@@ -26,6 +26,10 @@ test("TST-F2-065 el libro con el signo de pregunta abre la guía de máquinas y 
     const centroTitulo = cajaTitulo.y + cajaTitulo.height / 2;
     expect(Math.abs(cajaBoton.y + cajaBoton.height / 2 - centroTitulo)).toBeLessThan(12);
   }
+  // El borde del botón no toca el del buscador: quedan al menos 8 px entre los dos (pedido de Mauro).
+  const cajaBuscador = await page.getByRole("searchbox", { name: /buscar/i }).boundingBox();
+  expect(cajaBuscador).not.toBeNull();
+  if (cajaBoton && cajaBuscador) expect(cajaBuscador.y - (cajaBoton.y + cajaBoton.height)).toBeGreaterThanOrEqual(8);
 
   await boton.click();
   await expect(page).toHaveURL(/\/biblioteca\/maquinas$/);
