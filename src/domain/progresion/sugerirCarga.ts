@@ -1,4 +1,5 @@
 // REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TST-F6-064 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TASK-D3-14 · REQ-F6-13 · TST-F6-068 · TST-F6-069 · TST-F6-070 · TST-F6-071 · TST-F6-072 · TASK-D3-15 · TST-F6-077 · TST-F6-078 · TST-F6-079 · TST-F6-080 · TST-F6-081 · TST-F6-082 · TST-F6-083 · TST-F6-084 · TST-F6-085 · TST-F6-086 · TST-F6-087 · TST-F6-088 · TST-F6-089 · TST-F6-090 · TASK-D3-16
+// REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
 import { diasEntre, semanaDe } from "../tiempo";
 import type {
@@ -50,6 +51,8 @@ type RegistroEjercicio = {
   trabajo: Serie[];
   /** Series planificadas válidas: las primeras N de la sesión en el orden fijo, sin reemplazar las inválidas por extras. */
   plan: Serie[];
+  /** Las primeras N series de trabajo en el orden fijo, válidas o no: su lugar en esta lista es su número en el plan (D141). */
+  ordenPlan: Serie[];
   /** Alguna de las series planificadas está fuera de PAR-40: no se sube. */
   planInvalida: boolean;
   /** Series planificadas de la foto del plan, o null si el ejercicio no estaba en la foto. */
@@ -90,6 +93,7 @@ function registros(ejercicio: EjercicioCarga, h: HistorialPatron): { regs: Regis
       sesion,
       trabajo: trabajoTodas.filter((s) => validasIds.has(s.id)),
       plan,
+      ordenPlan: planTodas,
       planInvalida: plan.length < planTodas.length,
       planificadas,
       rango: foto === undefined ? null : { min: foto.repsMin, max: foto.repsMax },
@@ -127,6 +131,19 @@ function masPesadas(ejercicio: EjercicioCarga, r: RegistroEjercicio): Serie[] {
 /** Las series planificadas no tienen todas la misma carga (top set y back-off, pirámide): D139. */
 const conDistintaCarga = (ejercicio: EjercicioCarga, r: RegistroEjercicio): boolean =>
   ejercicio.modo === "kg" && masPesadas(ejercicio, r).length < r.plan.length;
+
+/**
+ * D141: carga del top set de una sesión: la más baja del grupo de las más pesadas (la opción que sube menos si el grupo
+ * junta cargas a menos de medio paso, D139). Con series rectas, la base.
+ */
+const topDe = (ejercicio: EjercicioCarga, r: RegistroEjercicio): Centesimas =>
+  conDistintaCarga(ejercicio, r) ? Math.min(...masPesadas(ejercicio, r).map((s) => s.carga)) : baseDe(r);
+
+/** D141: números (desde 1, en el orden del plan) de las series del top set de la sesión. */
+const seriesTop = (ejercicio: EjercicioCarga, r: RegistroEjercicio): number[] => {
+  const pesadas = new Set(masPesadas(ejercicio, r));
+  return r.ordenPlan.flatMap((s, i) => (pesadas.has(s) ? [i + 1] : []));
+};
 
 /** Lo que pide toda subida: no es de descarga y se hicieron todas las series planificadas, todas válidas. */
 function planCompleto(r: RegistroEjercicio): boolean {
@@ -386,6 +403,8 @@ function calcular(
   // es el mínimo entre la referencia y la carga bajada durante toda la semana, no solo en la sesión siguiente.
   const primeraSemana = regs.find((r) => r.sesion.diaLogico >= lunes);
   const previaAlLunes = antesDelLunes[antesDelLunes.length - 1];
+  /** La semana empezó con una bajada (D28): `[SUPUESTO D141]` sin sugerencia propia del top set. */
+  let bajadaEnSemana = false;
   if (!sinCarga && referencia !== null && primeraSemana !== undefined && previaAlLunes !== undefined) {
     const baseP = baseDe(previaAlLunes);
     const diaVuelta = primeraSemana.sesion.diaLogico;
@@ -408,7 +427,10 @@ function calcular(
         desbloqueoPendiente: desbloqueoAntes,
       }).filter((b) => b.carga < baseP),
     );
-    if (bajadaSemana !== null) referencia = Math.min(referencia, bajadaSemana.carga);
+    if (bajadaSemana !== null) {
+      referencia = Math.min(referencia, bajadaSemana.carga);
+      bajadaEnSemana = true;
+    }
   }
   // D138 (paso 8): si en esta semana la persona usó la carga de un salto con menos reps, el tope de la semana para este
   // ejercicio pasa a ser `máx(⌊referencia × (1 + tope semanal)⌋, carga del salto)` hasta el lunes, exacto: la carga del
@@ -558,6 +580,16 @@ function calcular(
     if (regla === "doble-progresion" || regla === "salto-minimo" || regla === "salto-menos-reps") regla = "misma-carga";
   }
   const esBajada = regla.startsWith("bajada-");
+  const topSet =
+    carga === null || referencia === null || esBajada || bajadas.length > 0 || bajadaEnSemana
+      ? undefined
+      : sugerirTopSet(ejercicio, ultima, refReg, {
+          carga,
+          sube: regla === "doble-progresion" && !acotada,
+          tope: topes,
+          cargaSalto,
+          topeDeSemana,
+        });
   if (acotada && !esBajada) {
     regla = "tope-semanal";
     subeRango = false;
@@ -631,7 +663,51 @@ function calcular(
     topeSesion: base === null ? null : maximoPorTope(base, topes.sesion),
     topeSemana: referencia === null ? null : topeDeSemana(referencia, cargaSalto),
   };
-  return variante === undefined ? sugerencia : { ...sugerencia, variante };
+  const conTop = topSet === undefined ? sugerencia : { ...sugerencia, topSet };
+  return variante === undefined ? conTop : { ...conTop, variante };
+}
+
+/**
+ * D141 (REQ-F6-01): sugerencia propia del top set cuando la última sesión tuvo series de distinta carga en kg. El top set
+ * sube +paso solo cuando sube el ejercicio (la regla final de las livianas es `doble-progresion`: misma condición, mismos
+ * frenos por dolor, reloj, descarga, sesión mala y RIR sin anotar) y sus topes son los de siempre tomando como referencia
+ * el top set: por sesión, el top set de la última sesión; por semana, el top set de la sesión que da la referencia
+ * semanal (D24). Si el paso pasa uno de esos topes, el top set queda igual (como D139); toda salida se acota a su tope
+ * semanal (paso 8) y a 500 kg. Las livianas no cambian. Sin top set (undefined) con series rectas, si el top set no queda
+ * arriba de la carga de las livianas, y `[SUPUESTO D141]` con cualquier bajada en juego (lo decide quien llama).
+ */
+function sugerirTopSet(
+  ejercicio: EjercicioCarga,
+  ultima: RegistroEjercicio,
+  refReg: RegistroEjercicio,
+  d: {
+    carga: Centesimas;
+    sube: boolean;
+    tope: { sesion: number; semana: number };
+    cargaSalto: Centesimas | null;
+    topeDeSemana: (ref: Centesimas, salto: Centesimas | null) => Centesimas;
+  },
+): Sugerencia["topSet"] {
+  if (!conDistintaCarga(ejercicio, ultima)) return undefined;
+  const anterior = topDe(ejercicio, ultima);
+  const referencia = topDe(ejercicio, refReg);
+  const topeSesion = maximoPorTope(anterior, d.tope.sesion);
+  const topeSemana = d.topeDeSemana(referencia, d.cargaSalto);
+  let carga = anterior;
+  if (d.sube && ejercicio.paso > 0) {
+    const propuesta = anterior + ejercicio.paso;
+    if (!superaTope(propuesta, anterior, d.tope.sesion) && propuesta <= topeSemana) carga = propuesta;
+  }
+  const acotada = acotarSemanal(carga, referencia, d.tope.semana, ejercicio.paso, d.cargaSalto);
+  carga = Math.min(acotada.carga, RANGOS.cargaMax);
+  if (carga <= d.carga) return undefined;
+  const kg = kgTexto(carga);
+  const explicacion = acotada.acotada
+    ? `Top set: ${kg} kg, el tope semanal del top set (${pct(d.tope.semana)} % sobre ${kgTexto(referencia)} kg).`
+    : carga > anterior
+      ? `Top set: ${kg} kg, +${kgTexto(carga - anterior)} kg sobre el de la última sesión (${kgTexto(anterior)} kg).`
+      : `Top set: ${kg} kg, el mismo de la última sesión.`;
+  return { carga, series: seriesTop(ejercicio, ultima), anterior, referencia, topeSesion, topeSemana, explicacion };
 }
 
 type DatosTexto = {
