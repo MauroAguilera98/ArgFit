@@ -1,6 +1,7 @@
 // REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F4-148 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-68 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47 · TASK-D4-74 · TASK-D4-75 · DES-D4-51 · TST-F5-089 · TST-F5-090
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // REQ-F5-09 · TST-F5-104 · TASK-F5-22
+// TST-F5-094 · TST-F5-095 · TST-F5-096 · TST-F5-097 · TST-F5-098 · TST-F5-099 · DES-F5-02 · TASK-F5-21
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -20,7 +21,7 @@ import { sugerirCarga } from "../domain/progresion/sugerirCarga";
 import { MENSAJE_ERROR_GUARDAR } from "../domain/puedeEntrenar";
 import type { Ejercicio, EjercicioPlanificado, Serie, Sesion as SesionGuardada } from "../domain/tipos";
 import { xpDeCierre, xpTotal } from "../domain/xp";
-import { Descanso } from "../features/sesion/Descanso";
+import { CIERRE_TRAS_CERO_MS, Descanso } from "../features/sesion/Descanso";
 import { Movilidad, type PasoLista } from "../features/sesion/Movilidad";
 import { type DatosResumen, Resumen, resumirSesion } from "../features/sesion/Resumen";
 import { type FichaSesion, type ServiciosSesion, Sesion } from "../features/sesion/Sesion";
@@ -816,7 +817,8 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
     fireEvent.click(screen.getByRole("button", { name: "+15 s" }));
     expect(screen.getByText("1:05")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Saltear descanso" }));
-    expect(screen.queryByRole("dialog", { name: "Descanso" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Descanso" })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("TST-F5-025 con la cuenta en cero, '+15 s' la vuelve a poner en marcha", () => {
@@ -893,18 +895,25 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
     expect(await screen.findByText("1:30")).toBeInTheDocument();
   });
 
-  it("TST-F5-025 los tres botones van parejos en su grilla y 'Avisarme al terminar' es la casilla de la app de 44 px (TASK-D4-62)", () => {
+  it("TST-F5-025 los tres botones van parejos en una fila de la barra y 'Avisarme al terminar' es la casilla de la app de 44 px (TASK-D4-62, TASK-F5-21)", () => {
     render(<Descanso segundos={60} />);
-    const ventana = screen.getByRole("dialog", { name: "Descanso" });
+    const ventana = screen.getByRole("region", { name: "Descanso" });
+    expect(ventana).toHaveClass("descanso-barra");
     const nombres = ["Pausar", "+15 s", "Saltear descanso"];
     const botones = nombres.map((n) => screen.getByRole("button", { name: n }));
     const fila = botones[0]?.parentElement;
     expect(fila).toHaveClass("descanso-botones");
     for (const b of botones) expect(b.parentElement).toBe(fila);
     expect(fila?.getAttribute("style")).toBeNull();
-    // Una sola columna pareja a 360 px; tres columnas iguales donde entran.
-    expect(css).toMatch(/\.descanso-botones\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*1fr;/);
-    expect(css).toMatch(/\.descanso-botones\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+    // Tres columnas iguales también a 360 px (DES-D4-44 en la barra); en cero, sin "Pausar", dos mitades.
+    expect(css).toMatch(
+      /\.descanso-botones\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
+    );
+    expect(css).toMatch(
+      /\.descanso-botones:has\(> :nth-child\(2\):last-child\)\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
+    );
+    // Ningún botón tiene objetivo menor de 44 px ni se parte: el alto mínimo lo da la regla de los botones.
+    for (const b of botones) expect(b).toHaveStyle({ minHeight: "44px", minWidth: "44px" });
     // La casilla: mismo control, mismo nombre, dentro de la tarjeta de opción de la app (borde, 44 px o más).
     const casilla = screen.getByLabelText(/Avisarme al terminar/);
     expect(casilla).toHaveAttribute("type", "checkbox");
@@ -917,6 +926,251 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
     fireEvent.click(casilla);
     expect(casilla).toBeChecked();
     expect(tarjeta).toHaveAttribute("data-elegida", "true");
+  });
+});
+
+describe("descanso en una barra que no tapa la serie y sobrevive a una recarga (REQ-F5-12, TASK-F5-21)", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    vi.setSystemTime(new Date(2026, 11, 2, 12, 0));
+  });
+
+  const pasar = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+  const barra = () => screen.getByRole("region", { name: "Descanso" });
+
+  /** Abre la sesión de fuerza con el press de 3 series y el guardado de verdad. */
+  async function abrir() {
+    const c = await ctx();
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-b",
+      tipo: "fuerza",
+      ahora: Date.now() - 60_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 3, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+    });
+    const guardar = vi.fn<ServiciosSesion["guardar"]>((s, sobreTope) =>
+      guardarSerie(c, { serie: s, modo: "kg", ejercicios: BIBLIOTECA, ahora: Date.now(), sobreTope }),
+    );
+    const mostrar = async () =>
+      render(
+        <Sesion
+          datos={{ sesion, series: await db.series.toArray(), fichas: [fichaPress()], unidad: "kg", duena: true }}
+          servicios={serviciosVacios({ guardar })}
+        />,
+      );
+    await mostrar();
+    return { guardar, mostrar };
+  }
+
+  /** Confirma la serie en pantalla y espera el guardado dentro de `act` (como TST-F5-026). */
+  async function confirmar(guardar: ReturnType<typeof vi.fn<ServiciosSesion["guardar"]>>) {
+    const antes = guardar.mock.calls.length;
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+      await guardar.mock.results[antes]?.value;
+    });
+  }
+
+  it("TST-F5-094 con la cuenta corriendo la serie siguiente se ve, se cambia y se confirma, y la barra no se lleva el foco", async () => {
+    const { guardar } = await abrir();
+    const hecha = screen.getByRole("button", { name: "Hecha" });
+    hecha.focus();
+    await confirmar(guardar);
+    // Una barra, no una ventana: sin diálogo, sin foco atrapado y sin dejar el resto de la pantalla inerte.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(barra()).not.toHaveAttribute("aria-modal");
+    expect(barra().contains(document.activeElement)).toBe(false);
+    expect(screen.getByRole("main")).not.toHaveAttribute("inert");
+    expect(document.documentElement.dataset.descanso).toBe("curso");
+    pasar(40_000);
+    expect(within(barra()).getByText("0:50")).toBeInTheDocument();
+    // La serie 2 está a la vista y se cambia con la cuenta corriendo.
+    const reps = screen.getByLabelText(/^Repeticiones/);
+    const valor = Number((reps as HTMLInputElement).value);
+    fireEvent.click(screen.getByRole("button", { name: "Menos repeticiones" }));
+    expect(reps).toHaveValue(String(valor - 1));
+    await confirmar(guardar);
+    expect(guardar).toHaveBeenCalledTimes(2);
+    expect(guardar.mock.calls[1]?.[0].reps).toBe(valor - 1);
+    expect(await db.series.count()).toBe(2);
+    // Confirmar reinicia la cuenta (TST-F5-026).
+    expect(within(barra()).getByText("1:30")).toBeInTheDocument();
+    // El final de la página se puede llevar por encima de la barra.
+    expect(css).toMatch(/html\[data-descanso="curso"\] body\s*\{[^}]*padding-bottom:[^}]*var\(--alto-descanso/);
+    expect(css).toMatch(
+      /\.descanso-barra\s*\{[^}]*position:\s*fixed;[^}]*bottom:\s*calc\(var\(--alto-nav\) \+ env\(safe-area-inset-bottom, 0px\)\)/,
+    );
+  });
+
+  it("TST-F5-098 al volver a abrir la sesión, la cuenta corriendo sigue con lo que falta desde el fin original", async () => {
+    const { guardar, mostrar } = await abrir();
+    await confirmar(guardar);
+    pasar(40_000);
+    expect(within(barra()).getByText("0:50")).toBeInTheDocument();
+    // El sistema vuelve a cargar la página: la pantalla se va y vuelve 10 s después.
+    cleanup();
+    pasar(10_000);
+    await mostrar();
+    expect(within(barra()).getByText("0:40")).toBeInTheDocument();
+    pasar(5_000);
+    expect(within(barra()).getByText("0:35")).toBeInTheDocument();
+  });
+
+  it("TST-F5-098 la cuenta en pausa vuelve en pausa con lo que quedaba", async () => {
+    const { guardar, mostrar } = await abrir();
+    await confirmar(guardar);
+    pasar(40_000);
+    fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    cleanup();
+    pasar(60_000);
+    await mostrar();
+    expect(within(barra()).getByText("0:50")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    pasar(5_000);
+    expect(within(barra()).getByText("0:45")).toBeInTheDocument();
+  });
+
+  it("TST-F5-099 si el fin ya pasó, o si la persona lo salteó, al volver a abrir no aparece la barra", async () => {
+    const { guardar, mostrar } = await abrir();
+    await confirmar(guardar);
+    pasar(40_000);
+    cleanup();
+    pasar(60_000);
+    await mostrar();
+    expect(screen.queryByRole("region", { name: "Descanso" })).toBeNull();
+    expect(document.documentElement.dataset.descanso).toBeUndefined();
+    // Saltear lo borra: tampoco vuelve aunque falte tiempo.
+    await confirmar(guardar);
+    expect(barra()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Saltear descanso" }));
+    cleanup();
+    pasar(1_000);
+    await mostrar();
+    expect(screen.queryByRole("region", { name: "Descanso" })).toBeNull();
+  });
+
+  it("TST-F5-097 la sesión pide la pantalla encendida al abrir y la suelta al terminar", async () => {
+    const soltar = vi.fn(async () => {});
+    const request = vi.fn(async () => ({ released: false, release: soltar }));
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+    try {
+      const c = await ctx();
+      const { sesion } = await empezarSesion(c, {
+        id: "ses-w",
+        tipo: "fuerza",
+        ahora: Date.now() - 60_000,
+        versionRutinaId: null,
+        diaDeRutina: null,
+        fotoPlan: [{ ejercicioId: PRESS.id, series: 3, repsMin: 6, repsMax: 10 }],
+        chequeoZonas: [],
+      });
+      const terminar = async (): Promise<DatosResumen> => ({
+        ...resumirSesion(sesion.fotoPlan, []),
+        cuenta: "series",
+        nombres: {},
+        proximas: [],
+      });
+      render(
+        <Sesion
+          datos={{ sesion, series: [], fichas: [fichaPress()], unidad: "kg", duena: true }}
+          servicios={serviciosVacios({ terminar })}
+        />,
+      );
+      await act(async () => {});
+      expect(request).toHaveBeenCalledWith("screen");
+      expect(soltar).not.toHaveBeenCalled();
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
+      });
+      expect(await screen.findByRole("heading", { name: "Sesión terminada" })).toBeInTheDocument();
+      expect(soltar).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(navigator, "wakeLock");
+    }
+  });
+});
+
+describe("la barra del descanso se va sola en cero (REQ-F5-12, TASK-F5-21)", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "Date"] });
+    vi.setSystemTime(new Date(2026, 11, 2, 12, 0));
+  });
+
+  const pasar = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+  const barra = () => screen.queryByRole("region", { name: "Descanso" });
+
+  it("TST-F5-095 en cero avisa una vez, dice que terminó y a los 4 s la barra se va sola", () => {
+    const avisar = vi.fn();
+    render(<Descanso segundos={5} avisar={avisar} />);
+    fireEvent.click(screen.getByLabelText(/Avisarme al terminar/));
+    pasar(5_000);
+    expect(avisar).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/Terminó el descanso/)).toBeInTheDocument();
+    expect(document.documentElement.dataset.descanso).toBe("curso");
+    pasar(CIERRE_TRAS_CERO_MS - 1);
+    expect(barra()).toBeInTheDocument();
+    pasar(1);
+    expect(barra()).toBeNull();
+    expect(document.documentElement.dataset.descanso).toBeUndefined();
+    expect(avisar).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F5-096 '+15 s' antes de los 4 s del cero vuelve a poner la cuenta en marcha y la barra se queda", () => {
+    render(<Descanso segundos={5} avisar={vi.fn()} />);
+    pasar(5_000);
+    pasar(CIERRE_TRAS_CERO_MS - 1_000);
+    fireEvent.click(screen.getByRole("button", { name: "+15 s" }));
+    expect(screen.getByText("0:15")).toBeInTheDocument();
+    pasar(2_000);
+    expect(barra()).toBeInTheDocument();
+    expect(screen.getByText("0:13")).toBeInTheDocument();
+    // Se va recién a los 4 s del cero nuevo.
+    pasar(13_000);
+    expect(screen.getByText("0:00")).toBeInTheDocument();
+    pasar(CIERRE_TRAS_CERO_MS);
+    expect(barra()).toBeNull();
+  });
+
+  it("TST-F5-094 un control que recibe el foco debajo de la barra se lleva por encima de ella", () => {
+    render(
+      <>
+        <button type="button">Terminar sesión</button>
+        <Descanso segundos={60} avisar={vi.fn()} />
+      </>,
+    );
+    const barraVista = barra() as HTMLElement;
+    const terminar = screen.getByRole("button", { name: "Terminar sesión" });
+    // La barra empieza a 600 px; el botón termina a 650 px: con el foco quedaría tapado.
+    vi.spyOn(barraVista, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 600, 360, 124));
+    const caja = vi.spyOn(terminar, "getBoundingClientRect").mockReturnValue(new DOMRect(16, 606, 328, 44));
+    const desplazar = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    terminar.focus();
+    expect(desplazar).toHaveBeenCalledWith({ top: 58, behavior: "instant" });
+    // Con el control ya por encima de la barra no se mueve nada.
+    desplazar.mockClear();
+    caja.mockReturnValue(new DOMRect(16, 500, 328, 44));
+    terminar.blur();
+    terminar.focus();
+    expect(desplazar).not.toHaveBeenCalled();
+    // Los controles de la propia barra no mueven la página.
+    screen.getByRole("button", { name: "Pausar" }).focus();
+    expect(desplazar).not.toHaveBeenCalled();
+    desplazar.mockRestore();
+  });
+
+  it("TST-F5-095 en pausa la barra no se va sola", () => {
+    render(<Descanso segundos={60} avisar={vi.fn()} />);
+    pasar(10_000);
+    fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    pasar(120_000);
+    expect(barra()).toBeInTheDocument();
+    expect(screen.getByText("0:50")).toBeInTheDocument();
   });
 });
 
