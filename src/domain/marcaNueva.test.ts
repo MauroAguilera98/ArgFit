@@ -1,4 +1,4 @@
-// DES-D4-10 · DES-D4-21 · REQ-F10-03
+// REQ-F10-03 · REQ-F7-06 · TST-F10-038 · TASK-F7-06 · DES-D4-10 · DES-D4-21
 import { describe, expect, it } from "vitest";
 import { ejerciciosConMarca, mejorUnoRm, seriesConMarca } from "./marcaNueva";
 import type { Serie } from "./tipos";
