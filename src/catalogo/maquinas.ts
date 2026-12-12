@@ -30,8 +30,14 @@ export const EQUIPOS_DE_LA_GUIA: readonly EquipoEjercicio[] = ["máquina", "pole
 
 /** En el orden de la guía: primero las máquinas (piernas, pecho y hombros, espalda alta, cardio) y después las poleas. */
 export const MAQUINAS: readonly Maquina[] = [
-  { id: "prensa", nombre: "Prensa de piernas", equipo: "máquina", ejercicios: ["EJ-006"] },
-  { id: "smith", nombre: "Máquina Smith", tambien: "multipower", equipo: "máquina", ejercicios: ["EJ-198", "EJ-218"] },
+  { id: "prensa", nombre: "Prensa de piernas", equipo: "máquina", ejercicios: ["EJ-006", "EJ-229", "EJ-230"] },
+  {
+    id: "smith",
+    nombre: "Máquina Smith",
+    tambien: "multipower",
+    equipo: "máquina",
+    ejercicios: ["EJ-198", "EJ-218", "EJ-227", "EJ-228"],
+  },
   {
     id: "hack",
     nombre: "Máquina de sentadilla hack",
@@ -69,14 +75,14 @@ export const MAQUINAS: readonly Maquina[] = [
   },
   { id: "talones-de-pie", nombre: "Máquina de talones de pie", equipo: "máquina", ejercicios: ["EJ-012"] },
   { id: "talones-sentado", nombre: "Máquina de talones sentado", equipo: "máquina", ejercicios: ["EJ-013"] },
-  { id: "press-pecho", nombre: "Máquina de press de pecho", equipo: "máquina", ejercicios: ["EJ-028"] },
+  { id: "press-pecho", nombre: "Máquina de press de pecho", equipo: "máquina", ejercicios: ["EJ-028", "EJ-233"] },
   { id: "press-hombros", nombre: "Máquina de press de hombros", equipo: "máquina", ejercicios: ["EJ-036"] },
   {
     id: "aperturas",
     nombre: "Máquina de aperturas",
     tambien: "pec deck o contractora",
     equipo: "máquina",
-    ejercicios: ["EJ-179"],
+    ejercicios: ["EJ-179", "EJ-226"],
   },
   {
     id: "hiperextensiones",
@@ -98,9 +104,9 @@ export const MAQUINAS: readonly Maquina[] = [
     nombre: "Máquina de dominadas asistidas",
     tambien: "gravitron",
     equipo: "máquina",
-    ejercicios: ["EJ-202"],
+    ejercicios: ["EJ-202", "EJ-232"],
   },
-  { id: "paralelas", nombre: "Paralelas", equipo: "máquina", ejercicios: ["EJ-032"] },
+  { id: "paralelas", nombre: "Paralelas", equipo: "máquina", ejercicios: ["EJ-032", "EJ-231"] },
   { id: "bicicleta-fija", nombre: "Bicicleta fija", equipo: "máquina", ejercicios: ["EJ-063"] },
   { id: "cinta", nombre: "Cinta de correr", tambien: "caminadora", equipo: "máquina", ejercicios: ["EJ-203"] },
   { id: "eliptico", nombre: "Elíptico", equipo: "máquina", ejercicios: ["EJ-204"] },
@@ -139,6 +145,8 @@ export const MAQUINAS: readonly Maquina[] = [
       "EJ-212",
       "EJ-213",
       "EJ-221",
+      "EJ-248",
+      "EJ-253",
     ],
   },
   {

@@ -359,6 +359,11 @@ describe("la alternativa sale de las zonas declaradas y del mismo patrón (REQ-F
       "EJ-052 casa:",
       "EJ-174 casa:",
       "EJ-175 casa:",
+      "EJ-224 casa:",
+      "EJ-234 casa:",
+      "EJ-238 casa:",
+      "EJ-239 casa:",
+      "EJ-245 casa:",
     ]);
     expect(ofrecidas).toBeGreaterThan(200);
   });

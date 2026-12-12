@@ -2616,6 +2616,622 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       { tipo: "mancuerna", en: "manos" },
     ],
   },
+  // Curl con barra Z: de pie, los codos pegados al cuerpo; la barra sube doblando solo los codos.
+  "EJ-224": {
+    inicio: { ...PARADO, brazo: { a: [4, 6] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: { ...PARADO, brazo: { a: [8, 150] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    equipo: [{ tipo: "barra", en: "manos" }],
+  },
+  // Press francés con barra Z: acostado, de brazos estirados a la barra cerca de la frente, flexionando solo los codos.
+  "EJ-225": {
+    inicio: {
+      cadera: [110, 114],
+      tronco: -90,
+      brazo: { a: [180, 180] },
+      pierna: { hacia: [150, APOYO], doblez: "arriba" },
+    },
+    final: {
+      cadera: [110, 114],
+      tronco: -90,
+      brazo: { hacia: [51, 90], doblez: "arriba" },
+      pierna: { hacia: [150, APOYO], doblez: "arriba" },
+    },
+    equipo: [
+      { tipo: "banco", x: [40, 124], y: 124 },
+      { tipo: "barra", en: "manos" },
+    ],
+  },
+  // Aperturas de pecho en máquina: sentado con la espalda en el respaldo; los brazos van de abiertos a juntos adelante.
+  "EJ-226": {
+    inicio: {
+      cadera: [84, 106],
+      tronco: 180,
+      brazo: { a: [-70, -60] },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [84, 106],
+      tronco: 180,
+      brazo: { a: [86, 92] },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [58, 104], y: 110 },
+      { tipo: "tabla", de: [77, 104], a: [77, 58] },
+    ],
+  },
+  // Press banca en máquina Smith: acostado en el banco; la barra baja por su riel hasta cerca del pecho.
+  "EJ-227": {
+    inicio: {
+      cadera: [110, 116],
+      tronco: -90,
+      brazo: { a: [180, 180] },
+      pierna: { hacia: [150, APOYO], doblez: "arriba" },
+    },
+    final: {
+      cadera: [110, 116],
+      tronco: -90,
+      brazo: { hacia: { desde: "hombro", d: [8, -18] }, doblez: "abajo" },
+      pierna: { hacia: [150, APOYO], doblez: "arriba" },
+    },
+    equipo: [
+      { tipo: "banco", x: [40, 124], y: 120 },
+      { tipo: "tabla", de: [30, SUELO], a: [30, 20] },
+      { tipo: "barra", en: "manos" },
+    ],
+  },
+  // Hip thrust en máquina Smith: la espalda alta en el banco y la barra sobre la cadera; la cadera sube hasta quedar en
+  // línea con el tronco y los muslos.
+  "EJ-228": {
+    inicio: {
+      cadera: [94, 140],
+      tronco: -121,
+      cabeza: -110,
+      brazo: { hacia: { desde: "cadera", d: [0, -8] }, doblez: "arriba" },
+      pierna: { hacia: [140, APOYO], doblez: "arriba" },
+    },
+    final: {
+      cadera: [100, 116],
+      tronco: -90,
+      cabeza: -110,
+      brazo: { hacia: { desde: "cadera", d: [0, -8] }, doblez: "arriba" },
+      pierna: { hacia: [140, APOYO], doblez: "arriba" },
+    },
+    equipo: [
+      { tipo: "banco", x: [14, 62], y: 120 },
+      { tipo: "tabla", de: [100, SUELO], a: [100, 40] },
+      { tipo: "barra", en: "manos" },
+    ],
+  },
+  // Prensa a una pierna: como la prensa, con un solo pie en la plataforma; la otra pierna descansa doblada.
+  "EJ-229": {
+    inicio: {
+      cadera: [82, 130],
+      tronco: -146,
+      cabeza: -146,
+      brazo: { a: [20, 70] },
+      pierna: { hacia: [150, 112], doblez: "arriba" },
+      pie: -162,
+      piernaLejos: { a: [130, 10] },
+    },
+    final: {
+      cadera: [82, 130],
+      tronco: -146,
+      cabeza: -146,
+      brazo: { a: [20, 70] },
+      pierna: { hacia: [132, 118], doblez: "arriba" },
+      pie: -162,
+      piernaLejos: { a: [130, 10] },
+    },
+    equipo: [
+      { tipo: "tabla", de: [70, 139], a: [41, 95] },
+      { tipo: "tabla", de: [70, 142], a: [98, 144] },
+      { tipo: "plataforma", empuje: [18, -6] },
+    ],
+  },
+  // Elevación de talones en la prensa: las piernas casi estiradas y la punta de los pies en el borde de la plataforma;
+  // solo se mueven los tobillos.
+  "EJ-230": {
+    inicio: {
+      cadera: [82, 130],
+      tronco: -146,
+      cabeza: -146,
+      brazo: { a: [20, 70] },
+      pierna: { hacia: [152, 111], doblez: "arriba" },
+      pie: -178,
+    },
+    final: {
+      cadera: [82, 130],
+      tronco: -146,
+      cabeza: -146,
+      brazo: { a: [20, 70] },
+      pierna: { hacia: [152, 111], doblez: "arriba" },
+      pie: -140,
+    },
+    equipo: [
+      { tipo: "tabla", de: [70, 139], a: [41, 95] },
+      { tipo: "tabla", de: [70, 142], a: [98, 144] },
+      { tipo: "plataforma" },
+    ],
+    lupa: "pie",
+  },
+  // Elevación de rodillas en paralelas: sostenido con los antebrazos y la espalda en el respaldo; las rodillas suben
+  // hasta que los muslos quedan paralelos al piso.
+  "EJ-231": {
+    inicio: {
+      cadera: [100, 62],
+      tronco: 180,
+      brazo: { a: [2, 90] },
+      pierna: { a: [4, 0] },
+      pie: 60,
+    },
+    final: {
+      cadera: [100, 62],
+      tronco: 180,
+      brazo: { a: [2, 90] },
+      pierna: { a: [96, 2] },
+      pie: 60,
+    },
+    equipo: [
+      { tipo: "tabla", de: [93, SUELO], a: [93, 22] },
+      { tipo: "tabla", de: [96, 47], a: [128, 47] },
+    ],
+  },
+  // Fondos asistidos en máquina: las rodillas en la plataforma de ayuda y las manos en las manijas; el cuerpo baja
+  // doblando los codos.
+  "EJ-232": {
+    inicio: {
+      cadera: [100, 80],
+      tronco: 170,
+      brazo: { hacia: [108, 86], doblez: "atras" },
+      pierna: { a: [6, -80] },
+      pie: -90,
+    },
+    final: {
+      cadera: [100, 100],
+      tronco: 165,
+      brazo: { hacia: [108, 86], doblez: "atras" },
+      pierna: { a: [6, -80] },
+      pie: -90,
+    },
+    equipo: [
+      { tipo: "barraFija", en: [108, 86] },
+      { tipo: "tabla", de: [150, SUELO], a: [150, 30] },
+      { tipo: "tabla", de: [150, 86], a: [112, 86] },
+    ],
+  },
+  // Press inclinado en máquina: sentado contra el respaldo inclinado; las manos van del pecho hacia adelante y arriba.
+  "EJ-233": {
+    inicio: {
+      cadera: [84, 110],
+      tronco: -155,
+      cabeza: -165,
+      brazo: { hacia: { desde: "hombro", d: [14, 4] }, doblez: "abajo" },
+      pierna: { hacia: [124, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [84, 110],
+      tronco: -155,
+      cabeza: -165,
+      brazo: { a: [125, 125] },
+      pierna: { hacia: [124, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [62, 104], y: 116 },
+      { tipo: "tabla", de: [81, 114], a: [60, 70] },
+    ],
+  },
+  // Encogimientos con barra hexagonal, de frente: parado dentro de la barra; solo suben los hombros.
+  "EJ-234": {
+    inicio: { ...DE_FRENTE, brazo: { a: [6, 6] }, brazoLejos: { a: [-6, -6] } },
+    equipo: [{ tipo: "barra", en: "manos" }],
+  },
+  // Press inclinado con barra: acostado en el banco inclinado, de brazos estirados a la barra cerca de la parte alta del
+  // pecho.
+  "EJ-235": {
+    inicio: {
+      cadera: [104, 116],
+      tronco: -125,
+      cabeza: -115,
+      brazo: { a: [180, 180] },
+      pierna: { hacia: [142, APOYO], doblez: "arriba" },
+    },
+    final: {
+      cadera: [104, 116],
+      tronco: -125,
+      cabeza: -115,
+      brazo: { hacia: { desde: "hombro", d: [8, -16] }, doblez: "abajo" },
+      pierna: { hacia: [142, APOYO], doblez: "arriba" },
+    },
+    equipo: [
+      { tipo: "tabla", de: [104, 121], a: [62, 92] },
+      { tipo: "banco", x: [96, 126], y: 122 },
+      { tipo: "barra", en: "manos" },
+    ],
+  },
+  // Aperturas con mancuernas: acostado en el banco; los brazos, apenas doblados, bajan abiertos hasta la altura del pecho.
+  "EJ-236": {
+    inicio: {
+      cadera: [110, 114],
+      tronco: -90,
+      brazo: { a: [180, 176] },
+      pierna: { hacia: [150, APOYO], doblez: "arriba" },
+    },
+    final: {
+      cadera: [110, 114],
+      tronco: -90,
+      brazo: { a: [-75, -60] },
+      pierna: { hacia: [150, APOYO], doblez: "arriba" },
+    },
+    equipo: [
+      { tipo: "banco", x: [40, 124], y: 124 },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
+  // Press declinado con barra: acostado con la cabeza más baja que la cadera y las piernas trabadas; la barra baja a la
+  // parte baja del pecho.
+  "EJ-237": {
+    inicio: {
+      cadera: [100, 106],
+      tronco: -70,
+      cabeza: -78,
+      brazo: { a: [180, 180] },
+      pierna: { a: [70, 0] },
+    },
+    final: {
+      cadera: [100, 106],
+      tronco: -70,
+      cabeza: -78,
+      brazo: { hacia: { desde: "hombro", d: [10, -16] }, doblez: "abajo" },
+      pierna: { a: [70, 0] },
+    },
+    equipo: [
+      { tipo: "tabla", de: [104, 111], a: [54, 129] },
+      { tipo: "tabla", de: [96, SUELO], a: [96, 112] },
+      { tipo: "barra", en: "manos" },
+    ],
+  },
+  // Pullover con mancuerna: acostado en el banco; la mancuerna va de sobre el pecho a atrás de la cabeza en un arco.
+  "EJ-238": {
+    inicio: {
+      cadera: [110, 114],
+      tronco: -90,
+      brazo: { a: [178, 174] },
+      pierna: { hacia: [150, APOYO], doblez: "arriba" },
+    },
+    final: {
+      cadera: [110, 114],
+      tronco: -90,
+      brazo: { a: [-112, -118] },
+      pierna: { hacia: [150, APOYO], doblez: "arriba" },
+    },
+    equipo: [
+      { tipo: "banco", x: [40, 124], y: 124 },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
+  // Remo en T: inclinado desde la cadera con la espalda derecha; la barra, apoyada en el piso por un extremo, sube al
+  // pecho.
+  "EJ-239": {
+    inicio: {
+      cadera: [72, 82],
+      tronco: 125,
+      cabeza: 140,
+      brazo: { a: [0, 0] },
+      pierna: { hacia: PIES, doblez: "adelante" },
+    },
+    final: {
+      cadera: [72, 82],
+      tronco: 125,
+      cabeza: 140,
+      brazo: { hacia: { desde: "hombro", d: [-8, 20] }, doblez: "atras" },
+      pierna: { hacia: PIES, doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banda", de: [20, 148], a: "manos" },
+      { tipo: "barra", en: "manos" },
+    ],
+  },
+  // Dominadas con agarre supino: de colgado con los brazos estirados a la barbilla por encima de la barra.
+  "EJ-240": {
+    inicio: {
+      cadera: [100, 103],
+      tronco: 180,
+      brazo: { hacia: [100, 10], doblez: "adelante" },
+      pierna: { a: [8, -18] },
+      pie: 60,
+    },
+    final: {
+      cadera: [96, 55],
+      tronco: 180,
+      cabeza: 175,
+      brazo: { hacia: [100, 10], doblez: "abajo" },
+      pierna: { a: [8, -18] },
+      pie: 60,
+    },
+    equipo: [{ tipo: "barraFija", en: [100, 10] }],
+    encuadre: [0, -16, 200, 200],
+    suelo: false,
+  },
+  // Peso muerto rumano con barra: bisagra de cadera con la espalda firme, las rodillas apenas flexionadas y la barra
+  // pegada a las piernas.
+  "EJ-241": {
+    inicio: { ...PARADO, brazo: { a: [4, 4] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: {
+      cadera: [72, 82],
+      tronco: 115,
+      brazo: { a: [-4, -4] },
+      pierna: { hacia: PIES, doblez: "adelante" },
+    },
+    equipo: [{ tipo: "barra", en: "manos" }],
+  },
+  // Peso muerto sumo, de frente: los pies bien separados; de la cadera baja con la barra en el piso a parado.
+  "EJ-242": {
+    inicio: {
+      ...ABIERTO,
+      cadera: [98, 106],
+      tronco: 180,
+      brazo: { a: [4, 4] },
+      brazoLejos: { a: [-4, -4] },
+    },
+    final: {
+      ...ABIERTO,
+      cadera: [98, 80],
+      tronco: 180,
+      brazo: { a: [4, 4] },
+      brazoLejos: { a: [-4, -4] },
+    },
+    equipo: [{ tipo: "barra", en: "manos" }],
+  },
+  // Elevaciones frontales con mancuernas: de pie; los brazos estirados suben adelante hasta la altura de los hombros.
+  "EJ-243": {
+    inicio: { ...PARADO, brazo: { a: [4, 4] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: { ...PARADO, brazo: { a: [90, 90] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    equipo: [{ tipo: "mancuerna", en: "manos" }],
+  },
+  // Press Arnold con mancuernas: sentado con respaldo; las mancuernas van de frente a los hombros, con los codos
+  // adelante, a arriba de la cabeza.
+  "EJ-244": {
+    inicio: {
+      cadera: [90, 106],
+      tronco: 180,
+      brazo: { a: [80, 172] },
+      pierna: { hacia: [126, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [90, 106],
+      tronco: 180,
+      brazo: { a: [174, 178] },
+      pierna: { hacia: [126, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [64, 112], y: 110 },
+      { tipo: "tabla", de: [84, 106], a: [84, 58] },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
+  // Curl predicador con barra Z: sentado, la parte de atrás de los brazos en el almohadón; la barra sube doblando solo
+  // los codos.
+  "EJ-245": {
+    inicio: {
+      cadera: [84, 106],
+      tronco: 165,
+      brazo: { a: [45, 60] },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [84, 106],
+      tronco: 165,
+      brazo: { a: [45, 165] },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [58, 104], y: 110 },
+      { tipo: "tabla", de: [96, 76], a: [114, 94] },
+      { tipo: "tabla", de: [112, 94], a: [112, 120] },
+      { tipo: "barra", en: "manos" },
+    ],
+  },
+  // Curl concentrado: sentado e inclinado, el codo contra el muslo; la mancuerna sube doblando solo el codo.
+  "EJ-246": {
+    inicio: {
+      cadera: [82, 98],
+      tronco: 140,
+      cabeza: 150,
+      brazo: { a: [2, 0] },
+      pierna: { a: [90, 0] },
+    },
+    final: {
+      cadera: [82, 98],
+      tronco: 140,
+      cabeza: 150,
+      brazo: { a: [2, 168] },
+      pierna: { a: [90, 0] },
+    },
+    equipo: [
+      { tipo: "banco", x: [48, 112], y: 102 },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
+  // Curl inclinado con mancuernas: sentado en el banco inclinado con los brazos colgando; las mancuernas suben doblando
+  // solo los codos.
+  "EJ-247": {
+    inicio: {
+      cadera: [96, 108],
+      tronco: -155,
+      cabeza: -165,
+      brazo: { a: [0, 0] },
+      pierna: { hacia: [134, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [96, 108],
+      tronco: -155,
+      cabeza: -165,
+      brazo: { a: [0, 150] },
+      pierna: { hacia: [134, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [88, 124], y: 112 },
+      { tipo: "tabla", de: [94, 112], a: [70, 62] },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
+  // Extensión de tríceps en polea con barra: de pie frente a la polea alta, los codos pegados; la barra baja hasta
+  // estirar los brazos.
+  "EJ-248": {
+    inicio: { ...PARADO, brazo: { a: [6, 90] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: { ...PARADO, brazo: { a: [6, 8] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    equipo: [
+      { tipo: "tabla", de: [160, SUELO], a: [160, 10] },
+      { tipo: "banda", de: [160, 16], a: "manos" },
+      { tipo: "barra", en: "manos" },
+    ],
+  },
+  // Press banca con agarre cerrado: acostado en el banco; la barra baja a la parte baja del pecho con los codos pegados.
+  "EJ-249": {
+    inicio: {
+      cadera: [110, 116],
+      tronco: -90,
+      brazo: { a: [180, 180] },
+      pierna: { hacia: [150, APOYO], doblez: "arriba" },
+    },
+    final: {
+      cadera: [110, 116],
+      tronco: -90,
+      brazo: { hacia: { desde: "hombro", d: [12, -16] }, doblez: "abajo" },
+      pierna: { hacia: [150, APOYO], doblez: "arriba" },
+    },
+    equipo: [
+      { tipo: "banco", x: [40, 124], y: 120 },
+      { tipo: "barra", en: "manos" },
+    ],
+  },
+  // Patada de tríceps: una rodilla y una mano en el banco, el brazo pegado al cuerpo; el antebrazo va de colgando a
+  // estirado hacia atrás.
+  "EJ-250": {
+    inicio: {
+      cadera: [80, 78],
+      tronco: 95,
+      cabeza: 100,
+      brazo: { a: [-80, 0] },
+      brazoLejos: { hacia: [128, 116], doblez: "atras" },
+      pierna: { hacia: [62, APOYO], doblez: "adelante" },
+      piernaLejos: { a: [4, -90] },
+      pieLejos: -90,
+    },
+    final: {
+      cadera: [80, 78],
+      tronco: 95,
+      cabeza: 100,
+      brazo: { a: [-80, -84] },
+      brazoLejos: { hacia: [128, 116], doblez: "atras" },
+      pierna: { hacia: [62, APOYO], doblez: "adelante" },
+      piernaLejos: { a: [4, -90] },
+      pieLejos: -90,
+    },
+    equipo: [
+      { tipo: "banco", x: [36, 140], y: 116 },
+      { tipo: "mancuerna", en: "manoCerca" },
+    ],
+  },
+  // Fondos en banco: las manos en el borde del banco detrás de la cadera; el cuerpo baja doblando los codos.
+  "EJ-251": {
+    inicio: {
+      cadera: [88, 100],
+      tronco: 180,
+      brazo: { hacia: [78, 104], doblez: "atras" },
+      pierna: { hacia: [142, APOYO], doblez: "arriba" },
+    },
+    final: {
+      cadera: [88, 122],
+      tronco: 180,
+      brazo: { hacia: [78, 104], doblez: "atras" },
+      pierna: { hacia: [142, APOYO], doblez: "arriba" },
+    },
+    equipo: [{ tipo: "banco", x: [24, 82], y: 110 }],
+  },
+  // Crunch abdominal: boca arriba con las rodillas dobladas; sube solo la parte alta de la espalda.
+  "EJ-252": {
+    inicio: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { hacia: { desde: "hombro", d: [-14, -6] }, doblez: "arriba" },
+      pierna: { hacia: [134, APOYO], doblez: "arriba" },
+    },
+    final: {
+      cadera: [96, ACOSTADO],
+      tronco: -118,
+      cabeza: -112,
+      brazo: { hacia: { desde: "hombro", d: [-12, -10] }, doblez: "arriba" },
+      pierna: { hacia: [134, APOYO], doblez: "arriba" },
+    },
+    equipo: [{ tipo: "colchoneta", x: [14, 190] }],
+  },
+  // Crunch en polea de rodillas: arrodillado frente a la polea alta con la cuerda junto a la cabeza; la espalda se
+  // curva llevando los codos hacia los muslos.
+  "EJ-253": {
+    inicio: {
+      cadera: [92, 110],
+      tronco: 172,
+      brazo: { hacia: { desde: "hombro", d: [8, -8] }, doblez: "abajo" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    final: {
+      cadera: [92, 110],
+      tronco: 110,
+      curva: 4,
+      cabeza: 100,
+      brazo: { hacia: { desde: "hombro", d: [8, -8] }, doblez: "abajo" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    equipo: [
+      { tipo: "tabla", de: [164, SUELO], a: [164, 10] },
+      { tipo: "banda", de: [164, 16], a: "manos" },
+    ],
+  },
+  // Rueda abdominal: de rodillas con la rueda bajo los hombros; la rueda va hacia adelante estirando el cuerpo sin que
+  // se hunda la zona lumbar.
+  "EJ-254": {
+    inicio: {
+      cadera: [86, 110],
+      tronco: 120,
+      brazo: { hacia: [126, 136], doblez: "atras" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    final: {
+      cadera: [62, 119],
+      tronco: 100,
+      brazo: { hacia: [146, 136], doblez: "atras" },
+      pierna: { a: [40, -90] },
+      pie: -90,
+    },
+    equipo: [
+      { tipo: "colchoneta", x: [10, 190] },
+      { tipo: "barra", en: "manos" },
+    ],
+  },
+  // Elevación de piernas acostado: boca arriba con los brazos al costado; las piernas estiradas suben hasta apuntar al
+  // techo.
+  "EJ-255": {
+    inicio: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { a: [90, 90] },
+      pierna: { a: [90, 90] },
+      pie: 180,
+    },
+    final: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { a: [90, 90] },
+      pierna: { a: [178, 178] },
+      pie: 90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [14, 190] }],
+  },
 };
 
 /** La ilustración de un ejercicio de la biblioteca, si ya tiene. Los ejercicios propios no tienen. */
