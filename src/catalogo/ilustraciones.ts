@@ -2348,7 +2348,8 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       { tipo: "tabla", de: [76, 152], a: [112, 152] },
       { tipo: "tabla", de: [146, SUELO], a: [146, 60] },
     ],
-  },  // Pájaros acostado en banco inclinado: el pecho apoyado; los brazos casi estirados suben hacia los costados.
+  },
+  // Pájaros acostado en banco inclinado: el pecho apoyado; los brazos casi estirados suben hacia los costados.
   "EJ-207": {
     inicio: {
       cadera: [70, 96],
@@ -2370,7 +2371,6 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       { tipo: "mancuerna", en: "manos" },
     ],
   },
-
 };
 
 /** La ilustración de un ejercicio de la biblioteca, si ya tiene. Los ejercicios propios no tienen. */
