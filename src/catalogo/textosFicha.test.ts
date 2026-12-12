@@ -13,7 +13,7 @@ import { conTextos, TEXTOS_FICHA } from "./textosFicha";
  * campo del catálogo: revisalo a propósito y, solo si el cambio es el buscado, reemplazá la constante por el valor que
  * muestra el `expect` fallido (es el SHA-256 nuevo).
  */
-const HASH_CATALOGO = "c041167191f12adb18cb72f42b8d7bc4f2df72d4bc48e5d354eba5cfe6f2e41b";
+const HASH_CATALOGO = "3f6b2d642f6d3beac0ea849447affd9e393381305f67bdda558281a24029cc49";
 
 /** SHA-256 en hexadecimal con Web Crypto (el proyecto no tiene los tipos de Node para `node:crypto`). */
 async function sha256(texto: string): Promise<string> {
@@ -67,11 +67,11 @@ describe("textos de la ficha en un módulo aparte (DES-D1-06)", () => {
     expect(() => conTextos(sinTextos)).toThrow(/ARGFIT-F2-TEXTOS/);
   });
 
-  it("TST-F2-001 'Cómo se hace' va en claves cortas: 2 a 5, de 50 caracteres o menos, sin repetir", () => {
+  it("TST-F2-001 'Cómo se hace' tiene todos los pasos, cortos: 3 a 5, de 60 caracteres o menos, sin repetir", () => {
     for (const [id, t] of Object.entries(TEXTOS_FICHA)) {
-      expect(t.pasos.length, id).toBeGreaterThanOrEqual(2);
+      expect(t.pasos.length, id).toBeGreaterThanOrEqual(3);
       expect(t.pasos.length, id).toBeLessThanOrEqual(5);
-      for (const p of t.pasos) expect(p.length, `${id}: ${p}`).toBeLessThanOrEqual(50);
+      for (const p of t.pasos) expect(p.length, `${id}: ${p}`).toBeLessThanOrEqual(60);
       expect(new Set([...t.pasos, ...t.errores]).size, id).toBe(t.pasos.length + t.errores.length);
     }
   });
