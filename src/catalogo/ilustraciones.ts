@@ -2411,6 +2411,46 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       { tipo: "mancuerna", en: "manos" },
     ],
   },
+  // Pallof press en polea: de pie, de costado a la polea; las manos van del pecho a los brazos estirados al frente sin
+  // que el torso gire.
+  "EJ-212": {
+    inicio: {
+      ...PARADO,
+      brazo: { hacia: { desde: "hombro", d: [14, 14] }, doblez: "abajo" },
+      pierna: { hacia: [112, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [88, APOYO], doblez: "adelante" },
+    },
+    final: {
+      ...PARADO,
+      brazo: { a: [90, 90] },
+      pierna: { hacia: [112, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [88, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "tabla", de: [30, SUELO], a: [30, 20] },
+      { tipo: "banda", de: [30, 38], a: "manos" },
+    ],
+  },
+  // Leñador en polea: la polea arriba; las manos bajan en diagonal desde arriba y atrás hasta adelante de la cadera.
+  "EJ-213": {
+    inicio: {
+      ...PARADO,
+      brazo: { a: [-150, -160] },
+      pierna: { hacia: [114, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [86, APOYO], doblez: "adelante" },
+    },
+    final: {
+      ...PARADO,
+      brazo: { a: [25, 35] },
+      pierna: { hacia: [114, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [86, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "tabla", de: [30, SUELO], a: [30, 8] },
+      { tipo: "banda", de: [30, 12], a: "manos" },
+    ],
+    encuadre: [0, -26, 200, 186],
+  },
 };
 
 /** La ilustración de un ejercicio de la biblioteca, si ya tiene. Los ejercicios propios no tienen. */

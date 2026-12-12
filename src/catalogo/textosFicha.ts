@@ -2236,6 +2236,34 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
+  "EJ-212": {
+    pasos: [
+      "Poné la polea a la altura del pecho con un agarre simple",
+      "Parate de costado a la polea, con los pies al ancho de los hombros y las manos al pecho",
+      "Estirá los brazos al frente sin que el torso rote hacia la polea",
+      "Sostené un segundo y volvé lento al pecho",
+      "Hacé las mismas repeticiones del otro lado",
+    ],
+    errores: [
+      "Dejar que el cable te gire",
+      "Inclinar el torso o la cadera",
+      "Usar tanto peso que no podés frenar la rotación",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-213": {
+    pasos: [
+      "Poné la polea arriba con un agarre simple y parate de costado, con los pies más abiertos que los hombros",
+      "Agarrá el agarre con las dos manos y los brazos casi estirados",
+      "Llevá el agarre en diagonal hacia la cadera contraria rotando el torso y girando el pie de atrás",
+      "Volvé lento a la posición de arriba",
+      "Hacé las mismas repeticiones del otro lado",
+    ],
+    errores: ["Mover solo los brazos", "Usar impulso", "Doblar la espalda hacia adelante en vez de rotar"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
 };
 
 /**
