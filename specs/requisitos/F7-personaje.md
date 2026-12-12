@@ -1,12 +1,12 @@
 ---
-version: 0.13.0
+version: 0.14.0
 ---
 
 # F7 · Personaje: XP, nivel y atributos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.6.0 (F7, P4, P5, PAR-01 a PAR-29, PAR-41, PAR-42, PAR-49, PAR-55). XP, niveles y atributos no son código crítico (`claude/agentes.md` §1.1), pero son funciones puras con tests de invariantes.
 
-Changelog: 0.13.0 (2026-12-10) Pedido de Mauro en la revisión de pantallas ("La explicación para los cinco atributos me parece bien"): REQ-F7-10, una sola pista "¿De dónde salen tus atributos?" para los cinco atributos, con la fórmula y los datos de cada uno adentro (TST-F7-026, 027, 039 y 043 reescritos). 0.12.0 (2026-12-10) D133: REQ-F7-06, las series de las sesiones cuentan por el código del ejercicio, el remo con mancuernas suma las dos y las dominadas cuentan con el peso corporal (TST-F7-048 a 051). 0.11.0 (2026-12-08) D124 (Mauro, tarjeta): REQ-F7-16, la XP de la sesión y la barra del nivel en el resumen de cierre (TST-F7-046 y 047). 0.10.0 (2026-12-07) Reforma 4 de la propuesta de interfaz (Mauro: "Dale seguí como querés"): REQ-F7-15, atributos de un vistazo en un dibujo de cinco ejes (TST-F7-044 y 045). 0.9.0 (2026-12-07) D85: las pistas de los atributos usan el desplegable de la explicación del RIR (REQ-F7-10, TST-F7-043; TST-F7-040 reescrito). 0.8.0 (2026-12-07) D77: REQ-F7-07 muestra Resistencia como provisoria cuando salió de una sola prueba (TST-F7-041 y 042). 0.7.0 (2026-12-06) D72: pistas "¿De dónde sale medir X?" en gris claro (REQ-F7-10, TST-F7-039 y 040). 0.6.0 (2026-12-03) D69: REQ-F7-06 con el factor de PAR-73 (TST-F7-017 reescrito: da 49) y REQ-F7-14 rango de Fuerza por percentil (TST-F7-035 a 038). 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.14.0 (2026-12-12) Pedido de Mauro (auditoría: "Revisa a fondo lo que falta. Mientras, aplica todos los puntos que marcaste"): REQ-F7-06, el 1RM estimado de cada serie cuenta las repeticiones en reserva (reps efectivas = reps + RIR, PAR-24), así una serie de sesión que no llegó al fallo no queda subestimada frente a las marcas del test; las que pasan de 10 reps efectivas no cuentan. Estándares, factor de sexo, rangos y XP sin cambios. `[SUPUESTO]` para Mauro: la fórmula, el tope de 10 reps efectivas y que las marcas del test sigan con RIR 0. TST-F7-052 a 055 lo prueban; en TST-F7-015 a 017 y 048 a 051 las series van sin RIR anotado. 0.13.0 (2026-12-10) Pedido de Mauro en la revisión de pantallas ("La explicación para los cinco atributos me parece bien"): REQ-F7-10, una sola pista "¿De dónde salen tus atributos?" para los cinco atributos, con la fórmula y los datos de cada uno adentro (TST-F7-026, 027, 039 y 043 reescritos). 0.12.0 (2026-12-10) D133: REQ-F7-06, las series de las sesiones cuentan por el código del ejercicio, el remo con mancuernas suma las dos y las dominadas cuentan con el peso corporal (TST-F7-048 a 051). 0.11.0 (2026-12-08) D124 (Mauro, tarjeta): REQ-F7-16, la XP de la sesión y la barra del nivel en el resumen de cierre (TST-F7-046 y 047). 0.10.0 (2026-12-07) Reforma 4 de la propuesta de interfaz (Mauro: "Dale seguí como querés"): REQ-F7-15, atributos de un vistazo en un dibujo de cinco ejes (TST-F7-044 y 045). 0.9.0 (2026-12-07) D85: las pistas de los atributos usan el desplegable de la explicación del RIR (REQ-F7-10, TST-F7-043; TST-F7-040 reescrito). 0.8.0 (2026-12-07) D77: REQ-F7-07 muestra Resistencia como provisoria cuando salió de una sola prueba (TST-F7-041 y 042). 0.7.0 (2026-12-06) D72: pistas "¿De dónde sale medir X?" en gris claro (REQ-F7-10, TST-F7-039 y 040). 0.6.0 (2026-12-03) D69: REQ-F7-06 con el factor de PAR-73 (TST-F7-017 reescrito: da 49) y REQ-F7-14 rango de Fuerza por percentil (TST-F7-035 a 038). 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -126,7 +126,13 @@ Entonces la XP total es la misma que tenía la app después de borrarla
 
 ### REQ-F7-06 · Atributo Fuerza · Must
 
-EL SISTEMA DEBE calcular Fuerza como el promedio de los puntajes de los ejercicios base con datos (PAR-23), usando para cada uno el mejor 1RM estimado (PAR-24) de las últimas 8 semanas `[SUPUESTO: la misma ventana que PAR-41]`, el último peso corporal y el estándar de PAR-25 ajustado por sexo (PAR-73). Las series de más de 10 reps no cuentan.
+EL SISTEMA DEBE calcular Fuerza como el promedio de los puntajes de los ejercicios base con datos (PAR-23), usando para cada uno el mejor 1RM estimado (PAR-24) de las últimas 8 semanas `[SUPUESTO: la misma ventana que PAR-41]`, el último peso corporal y el estándar de PAR-25 ajustado por sexo (PAR-73).
+
+EL SISTEMA DEBE estimar el 1RM de cada serie con sus repeticiones efectivas, las hechas más las que quedaban en reserva (RIR); una serie sin RIR anotado cuenta con RIR 0 (PAR-24):
+
+$$\text{1RM} = \text{carga} \times \frac{30 + \text{reps} + \text{RIR}}{30}$$
+
+Una serie cuyas repeticiones efectivas (reps + RIR) pasan de 10 no cuenta. Las marcas del test (F3) no piden RIR y se estiman con RIR 0, como hasta ahora. `[SUPUESTO: la fórmula, el tope de 10 repeticiones efectivas y que las marcas del test no cambien; lo confirma Mauro]` En los ejemplos de abajo, una serie sin RIR escrito va sin RIR anotado.
 
 Los datos de un ejercicio base son sus marcas del test (F3) y las series de trabajo que la persona registró en sus sesiones con ese ejercicio (D133). EN el remo con apoyo con mancuernas, la carga de la marca y de las series es por mancuerna y EL SISTEMA DEBE compararla con el estándar sumando las dos. EN las dominadas, la marca ya incluye el peso corporal (REQ-F3-04) y a cada serie de una sesión EL SISTEMA DEBE sumarle el último peso corporal (sin lastre, la carga es el peso corporal); `[SUPUESTO]` las dominadas con lastre cuentan para el mismo ejercicio base. Un ejercicio que no es base no cambia el puntaje.
 
@@ -166,6 +172,27 @@ Y si además hizo dominadas con lastre de 10 kg × 5, cuenta la mejor (1RM de 99
 Dado un hombre de 75 kg con sentadilla trasera 80 kg × 8 y press de banca 60 kg × 8
 Cuando además registra sentadilla goblet 30 kg × 8 (no es un ejercicio base) y dominadas sin lastre × 12
 Entonces Fuerza sigue en 55
+
+#### TST-F7-052 · feliz
+Dado una serie de sentadilla de 100 kg × 5 con RIR 3
+Cuando se estima su 1RM
+Entonces da 126,66 kg, lo mismo que 100 kg × 8 con RIR 0, y no 116,66 kg como 100 kg × 5 al fallo
+
+#### TST-F7-053 · negativo
+Dado una serie de sentadilla de 100 kg × 8 con RIR 3 (11 repeticiones efectivas) y otra de 100 kg × 5 sin RIR anotado
+Cuando se estima su 1RM
+Entonces la de 8 con RIR 3 no da 1RM (no cuenta)
+Y la de 5 sin RIR anotado da 116,66 kg, igual que antes de contar el RIR
+
+#### TST-F7-054 · feliz
+Dado un hombre de 75 kg que en una sesión registró sentadilla 80 kg × 8 con RIR 2 y press de banca 60 kg × 8 con RIR 2
+Cuando se calcula Fuerza
+Entonces cada serie cuenta como de 10 repeticiones (1RM de 106,66 kg y 80 kg) y da 58, no 55
+
+#### TST-F7-055 · negativo
+Dado un hombre de 75 kg con sentadilla 80 kg × 8 y press de banca 60 kg × 8 cargados como marcas del test
+Cuando además registra en una sesión sentadilla 90 kg × 8 con RIR 3 (11 repeticiones efectivas)
+Entonces Fuerza sigue en 55: la marca del test vale 101,33 kg como antes y la serie con RIR 3 no cuenta
 
 ### REQ-F7-07 · Movilidad, Postura y Resistencia · Must
 

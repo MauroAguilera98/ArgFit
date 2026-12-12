@@ -177,9 +177,10 @@ describe("armar la planilla (REQ-F9-13, DES-D2-09)", () => {
     expect(primera[7]).toBe("");
     expect(primera[8]).toBe("2");
     expect(primera[9]).toBe("no");
-    // El 1RM es el de Evolución: 82,5 × 38 ÷ 30 = 104,5.
-    expect(primera[10]).toBe("104,5");
+    // El 1RM es el de Evolución y cuenta el RIR (PAR-24, TASK-F7-06): 82,5 × (30 + 8 + 2) ÷ 30 = 110.
+    expect(primera[10]).toBe("110");
     expect(resto[1]?.[8]).toBe(""); // RIR sin cargar
+    expect(resto[1]?.[10]).toBe("101,33"); // sin RIR, como al fallo: 80 × 38 ÷ 30
     const sentadilla = resto[3] ?? [];
     expect(sentadilla[2]).toBe("Pierna A");
     expect(sentadilla[9]).toBe("sí");

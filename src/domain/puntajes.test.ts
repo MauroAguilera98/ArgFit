@@ -21,7 +21,8 @@ const serie = (id: string, ejercicioId: string, dia: string, cargaKg: number, re
   unidad: "kg",
   reps,
   segundos: null,
-  rir: 2,
+  // Sin RIR anotado (cuenta 0, PAR-24, TASK-F7-06): los 1RM de estos ejemplos son los de una serie al fallo.
+  rir: null,
   calentamiento: false,
   dolor: 0,
   punzante: false,

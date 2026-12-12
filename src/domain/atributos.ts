@@ -2,12 +2,14 @@
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TST-F7-041 · TST-F7-042 · TASK-D3-02 · TASK-F7-04
 // TST-F7-048 · TST-F7-049 · TST-F7-050 · TST-F7-051 · TASK-F7-05
+// TST-F7-054 · TST-F7-055 · TASK-F7-06
 // Atributos y rangos (DES-D3-02). Funciones puras; el puntaje de cada día se guarda como hecho (`puntajes.ts`).
 // [SUPUESTO] Los tipos de test son "movilidad", "postura", "resistencia" y "fuerza"; sus `valores` usan las claves de
 // abajo (F3 las fija al guardar). Las marcas de fuerza guardan el 1RM estimado de cada ejercicio en centésimas de kg.
 import { contarSemana, enPausa, type HechosSemana, inicioDeDia } from "./semana";
 import { diaLogico, diasEntre, semanaDe, sumarDias } from "./tiempo";
 import type { Atributo, Instante, Pausa, Perfil, PuntajeMedido, Serie, TestFisico } from "./tipos";
+import { unoRm } from "./unoRm";
 
 export type Rango = "E" | "D" | "C" | "B" | "A" | "S";
 type Dato = number | string | null;
@@ -166,7 +168,7 @@ export function fuerza(
   estandares: Readonly<Record<string, number>> = ESTANDARES_PAR25,
 ): Medicion {
   const regla =
-    "Promedio de los puntajes de los ejercicios base de las últimas 8 semanas: 100 × mín(1, 1RM estimado ÷ peso corporal ÷ estándar del ejercicio). 1RM = peso × (1 + reps ÷ 30), con series de 1 a 10 reps. En el remo con mancuernas cuentan las dos; en las dominadas se suma tu peso corporal.";
+    "Promedio de los puntajes de los ejercicios base de las últimas 8 semanas: 100 × mín(1, 1RM estimado ÷ peso corporal ÷ estándar del ejercicio). 1RM = peso × (30 + reps + RIR) ÷ 30, contando las reps que te quedaban en reserva (sin RIR anotado, 0), con series de hasta 10 reps contando esas. En el remo con mancuernas cuentan las dos; en las dominadas se suma tu peso corporal.";
   const peso = ultimoPesoCorporal(tests.filter((t) => t.fecha <= ahora));
   if (peso === null) {
     return {
@@ -188,9 +190,10 @@ export function fuerza(
   for (const s of series) {
     const clave = claveEn(s.ejercicioId, estandares);
     if (s.calentamiento || clave === null || !enVentana(s.diaLogico)) continue;
-    if (s.reps === null || !Number.isInteger(s.reps) || s.reps < 1 || s.reps > 10) continue;
+    // PAR-24 con el RIR (una sola fórmula, `unoRm`): fuera de 1 a 10 repeticiones efectivas, la serie no cuenta.
     const carga = cargaComparable(s, clave, peso);
-    if (carga !== null) anotar(clave, (carga * (30 + s.reps)) / 30);
+    const rm = carga === null ? null : unoRm(carga, s.reps, s.rir);
+    if (rm !== null) anotar(clave, rm);
   }
   for (const t of tests) {
     if (t.tipo !== "fuerza" || t.fecha > ahora || !enVentana(diaLogico(t.fecha))) continue;
@@ -211,7 +214,7 @@ export function fuerza(
       valor: null,
       regla,
       explicacion:
-        "Fuerza sin medir: no hay series de ejercicios base de 1 a 10 repeticiones en las últimas 8 semanas.",
+        "Fuerza sin medir: no hay series de ejercicios base de 1 a 10 repeticiones, contando las que quedaban en reserva, en las últimas 8 semanas.",
       datos: { pesoCorporal: peso, ejercicios: [] },
     };
   }

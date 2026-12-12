@@ -82,7 +82,8 @@ const serieBase = (numero: number, o: Partial<Serie> = {}): Serie => ({
   unidad: "kg",
   reps: 8,
   segundos: null,
-  rir: 2,
+  // Sin RIR anotado (cuenta 0, PAR-24, TASK-F7-06): los 1RM de estos ejemplos son los de una serie al fallo.
+  rir: null,
   calentamiento: false,
   dolor: 0,
   punzante: false,
