@@ -1,4 +1,4 @@
-// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TST-F4-139 · TASK-F4-30
+// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TST-F4-139 · TASK-F4-30 · TASK-D1-07
 // REQ-F4-31 · TST-F4-104 · TASK-F4-23
 // REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-055 · TST-F4-062 · TST-F4-063 · TASK-F4-10
@@ -23,6 +23,7 @@ import { diaLogico, semanaDe, sumarDias } from "../domain/tiempo";
 import type { Confirmacion, EjercicioPropio, Instante, Plan, Rutina, Sesion, VersionRutina } from "../domain/tipos";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
+import { leerRutinaVigente } from "./lecturas";
 
 export type EntradaGuardar = {
   rutina: Rutina;
@@ -370,17 +371,8 @@ export async function nombresFaltantes(db: ArgFitDb, rutinaId: string): Promise<
   );
 }
 
-export type RutinaVigente = { rutina: Rutina; version: VersionRutina; plan: Plan };
-
-/** El plan más reciente con su versión de rutina y su rutina, o null si todavía no hay. */
-export async function leerRutinaVigente(db: ArgFitDb): Promise<RutinaVigente | null> {
-  const planes = await db.plan.orderBy("desde").toArray();
-  const plan = planes[planes.length - 1];
-  if (plan === undefined) return null;
-  const version = await db.versionesRutina.get(plan.versionRutinaId);
-  const rutina = version === undefined ? undefined : await db.rutinas.get(version.rutinaId);
-  return version === undefined || rutina === undefined ? null : { rutina, version, plan };
-}
+// `leerRutinaVigente` vive en `lecturas.ts`, sin el catálogo, porque la usa la pantalla inicial (TASK-D1-07).
+export { leerRutinaVigente, type RutinaVigente } from "./lecturas";
 
 /** Guarda los movimientos de sesión dentro de la semana en la fila del plan (REQ-F4-10). */
 export async function guardarMovimientos(

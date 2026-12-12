@@ -1,4 +1,4 @@
-// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F5-017 · TST-F7-030 · TST-F7-031 · TST-F11-002 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F8-11 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TASK-F8-04
+// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F5-017 · TST-F7-030 · TST-F7-031 · TST-F11-002 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F8-11 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TASK-F8-04 · TASK-D1-07
 // REQ-F5-09 · TST-F5-104 · TASK-F5-22
 // Escrituras y lecturas del progreso (D2): lista de misiones de cada día, misiones cumplidas, y las marcas del festejo y de
 // los logros avisados. Todo pasa por `escribir()`; XP, nivel, logros y racha no se guardan, se calculan (DES-D1-03).
@@ -29,8 +29,7 @@ import type { MisionCumplida } from "../domain/xp";
 import type { ArgFitDb } from "./db";
 import { leerMaxAhora } from "./db";
 import { escribir } from "./escribir";
-import { leerRutinaVigente } from "./rutinas";
-import { leerRetestDescartado } from "./tests";
+import { leerRetestDescartado, leerRutinaVigente } from "./lecturas";
 
 /** Tablas que leen o escriben las misiones del día (todo en una transacción). */
 const tablasMisiones = (db: ArgFitDb) => [

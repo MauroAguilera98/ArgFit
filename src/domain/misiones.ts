@@ -1,9 +1,9 @@
-// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · TST-F8-001 · TST-F8-002 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-017 · TST-F8-018 · TASK-F8-01 · REQ-F8-11 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TASK-F8-04
+// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · TST-F8-001 · TST-F8-002 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-017 · TST-F8-018 · TASK-F8-01 · REQ-F8-11 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TASK-F8-04 · TASK-D1-07
 // Misiones del día (DES-F8-01, DES-F8-02, D41). Funciones puras: los mismos hechos dan las mismas 3 misiones y ninguna
 // pide carga, series de más, una segunda sesión ni un ejercicio bloqueado. La lista de cada día se guarda al abrir la app
 // (`misionesDia`) y no se recalcula; la única excepción es el chequeo de zonas con 7 o más.
 import { ZONAS_MOVILIDAD } from "./atributos";
-import { correspondeCierre } from "./calentamiento";
+import { correspondeCierre } from "./cierrePostura";
 import { diasDeMovilidadDelPlan, type PlanDias, sesionesDeSemana, vistaSemana } from "./dias";
 import { completos, zonasDeMovilidad } from "./retest";
 import { enPausa, inicioDeDia, sesionHecha } from "./semana";

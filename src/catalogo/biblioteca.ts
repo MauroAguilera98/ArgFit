@@ -1,4 +1,4 @@
-// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-09 · TASK-F2-10 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06
+// REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-09 · TASK-F2-10 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06 · TASK-D1-07
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20
 // [SUPUESTO] textos borrador: revisión profesional antes del lanzamiento (PAR-45)
 // La biblioteca de 180 ejercicios como datos tipados (DES-F2-01). Tabla de la spec (D14); textos propios, generales y
@@ -3712,7 +3712,6 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
   },
 ];
 
-/** Las 8 zonas sensibles (PAR-38, REQ-F1-05); codo y muñeca van separadas desde D113 (REQ-F1-17). */
 /**
  * Alternativas por zona según PAR-43, en orden. Es la lista de cabecera de cada `alternativas[zona]`; también sirve para
  * una zona de dolor que el ejercicio no declara como de carga alta.
@@ -3728,10 +3727,9 @@ export const ALTERNATIVAS_PAR43: Readonly<Record<string, readonly string[]>> = {
   tobillo: ["EJ-013", "EJ-006", "EJ-018", "EJ-019", "EJ-063"],
 };
 
-export const ZONAS_CARGA = ["lumbar", "cervical", "hombro", "codo", "muñeca", "cadera", "rodilla", "tobillo"] as const;
-
-/** Patrones de fuerza que cubren las alternativas (REQ-F2-03). */
-export const PATRONES_FUERZA = ["empuje", "tirón", "piernas", "bisagra de cadera", "core"] as const;
+// Las zonas, los patrones y `zonasDeclaradas` viven en `zonas.ts`, sin el catálogo, para que el arranque no lo arrastre
+// (DES-D1-06, TASK-D1-07); se vuelven a exportar acá para quien ya tiene el catálogo.
+export { PATRONES_FUERZA, ZONAS_CARGA, zonasDeclaradas } from "./zonas";
 
 const CAMPOS_TEXTO = ["id", "nombre", "tipo", "patron", "equipo", "lugar", "nivel", "cuandoParar"] as const;
 
@@ -3814,8 +3812,3 @@ export function nombreDe(
 /** Un ejercicio retirado se ve en el historial con su marca, pero no se suma a una rutina nueva. */
 export const estaRetirado = (id: string, retirados: Readonly<Record<string, string>> = RETIRADOS): boolean =>
   id in retirados;
-
-/** Las zonas reales de una lista de respuestas del perfil: saca "ninguna" y cualquier valor que no sea una de las 8 zonas. */
-export function zonasDeclaradas(respuestas: readonly string[]): string[] {
-  return respuestas.filter((z) => (ZONAS_CARGA as readonly string[]).includes(z));
-}
