@@ -2411,6 +2411,97 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       { tipo: "mancuerna", en: "manos" },
     ],
   },
+  // Elevaciones laterales con banda, de frente: la banda pisada bajo los pies; los brazos suben a los costados hasta la
+  // altura de los hombros.
+  "EJ-212": {
+    inicio: { ...DE_FRENTE, brazo: { a: [4, 4] }, brazoLejos: { a: [-4, -4] } },
+    final: { ...DE_FRENTE, brazo: { a: [86, 92] }, brazoLejos: { a: [-86, -92] } },
+    equipo: [{ tipo: "banda", de: [100, 146], a: "manos" }],
+  },
+  // Elevación lateral acostado de costado, de frente: el brazo de arriba va de frente al cuerpo a apuntar al techo.
+  "EJ-213": {
+    inicio: {
+      cadera: [112, 134],
+      tronco: -90,
+      cabeza: -90,
+      vista: "frente",
+      brazo: { a: [90, 94] },
+      brazoLejos: { a: [-90, -90] },
+      pierna: { a: [90, 90] },
+      pie: 180,
+      piernaLejos: { a: [90, 90] },
+      pieLejos: 180,
+    },
+    final: {
+      cadera: [112, 134],
+      tronco: -90,
+      cabeza: -90,
+      vista: "frente",
+      brazo: { a: [176, 176] },
+      brazoLejos: { a: [-90, -90] },
+      pierna: { a: [90, 90] },
+      pie: 180,
+      piernaLejos: { a: [90, 90] },
+      pieLejos: 180,
+    },
+    equipo: [{ tipo: "mancuerna", en: "manos" }],
+  },
+  // Retracción escapular en polea baja, sentado: los brazos quedan estirados hacia la polea; solo se juntan los
+  // omóplatos.
+  "EJ-214": {
+    inicio: {
+      cadera: [72, 118],
+      tronco: 180,
+      brazo: { a: [90, 90] },
+      pierna: { hacia: [118, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [46, 92], y: 124 },
+      { tipo: "banda", de: [170, 130], a: "manos" },
+    ],
+  },
+  // Retracción escapular en la máquina de remo: el pecho contra la almohadilla y los brazos estirados.
+  "EJ-215": {
+    inicio: {
+      cadera: [72, 118],
+      tronco: 174,
+      brazo: { a: [90, 90] },
+      pierna: { hacia: [118, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [46, 92], y: 124 },
+      { tipo: "tabla", de: [100, 112], a: [101, 80] },
+      { tipo: "tabla", de: [160, SUELO], a: [160, 50] },
+      { tipo: "banda", de: [160, 76], a: "manos" },
+    ],
+  },
+  // Retracción escapular en barra baja: colgado bajo la barra con los talones en el piso y los brazos estirados.
+  "EJ-216": {
+    inicio: {
+      cadera: [96, 126],
+      tronco: -104,
+      cabeza: -104,
+      brazo: { a: [180, 180] },
+      pierna: { a: [76, 76] },
+      pie: 180,
+    },
+    equipo: [{ tipo: "tabla", de: [24, 66], a: [84, 66] }],
+  },
+  // Retracción escapular boca abajo en banco inclinado: los brazos cuelgan estirados; solo se juntan los omóplatos.
+  "EJ-217": {
+    inicio: {
+      cadera: [70, 96],
+      tronco: 130,
+      cabeza: 140,
+      brazo: { a: [0, 0] },
+      pierna: { hacia: [14, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "tabla", de: [84, 101], a: [112, 77] },
+      { tipo: "tabla", de: [112, 80], a: [112, 149] },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
 };
 
 /** La ilustración de un ejercicio de la biblioteca, si ya tiene. Los ejercicios propios no tienen. */

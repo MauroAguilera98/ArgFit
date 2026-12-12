@@ -24,8 +24,9 @@ describe("MapaCuerpo (REQ-F10-12, DES-F10-05)", () => {
   it("TST-F10-026 Pecho va en el tono más intenso, Hombros y Tríceps en uno intermedio y el resto sin pintar", () => {
     const { container } = render(<MapaCuerpo grupos={BANCA} />);
     expect(zonas(container, "Pecho").map((z) => z.getAttribute("data-nivel"))).toEqual(["3"]);
-    // Hombros se ve de frente y de espaldas, con el posterior aparte: sin el detalle por zona, las tres van iguales.
-    expect(zonas(container, "Hombros").map((z) => z.getAttribute("data-nivel"))).toEqual(["2", "2", "2"]);
+    // El deltoides va en anterior y lateral de frente, y lateral y posterior de espaldas: sin el detalle por zona, las
+    // cuatro van iguales.
+    expect(zonas(container, "Hombros").map((z) => z.getAttribute("data-nivel"))).toEqual(["2", "2", "2", "2"]);
     expect(zonas(container, "Tríceps").map((z) => z.getAttribute("data-nivel"))).toEqual(["2"]);
     const resto = [...container.querySelectorAll(".mapa-cuerpo-zona")].filter(
       (z) => !["Pecho", "Hombros", "Tríceps"].includes(z.getAttribute("data-grupo") ?? ""),
@@ -105,7 +106,7 @@ describe("el mapa del cuerpo que se llena (DES-F10-05, ideas originales)", () =>
   it("TST-F10-026 cada zona pintada lleva su turno de llenado, de más a menos series, y las sin pintar no llevan ninguno", () => {
     const { container } = render(<MapaCuerpo grupos={BANCA} />);
     expect(zonas(container, "Pecho").map((z) => z.getAttribute("data-orden"))).toEqual(["0"]);
-    expect(zonas(container, "Hombros").map((z) => z.getAttribute("data-orden"))).toEqual(["1", "1", "1"]);
+    expect(zonas(container, "Hombros").map((z) => z.getAttribute("data-orden"))).toEqual(["1", "1", "1", "1"]);
     expect(zonas(container, "Tríceps").map((z) => z.getAttribute("data-orden"))).toEqual(["2"]);
     expect(zonas(container, "Cuádriceps").map((z) => z.getAttribute("data-orden"))).toEqual([null, null]);
   });
@@ -152,22 +153,24 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
     c.querySelector(`.mapa-cuerpo-zona[data-zona="${zona}"]`)?.getAttribute("data-nivel");
   const delGrupo = (grupo: string) => ZONAS.filter((z) => grupoDeZona(z.zona) === grupo).map((z) => z.zona);
 
-  it("TST-F10-026 la espalda tiene trapecio, trapecio medio y romboides, infraespinoso y redondos, dorsales y lumbares, y cada una se pinta con sus series", () => {
-    // De frente se ven el trapecio, entre el cuello y el hombro, y el serrato, que se pinta con los dorsales.
+  it("TST-F10-026 la espalda tiene trapecio superior, trapecio medio, romboides, infraespinoso y redondos, dorsales y lumbares, y cada una se pinta con sus series", () => {
+    // De frente se ven el trapecio superior, entre el cuello y el hombro, y el serrato, que se pinta con los dorsales.
     expect(delGrupo("Espalda")).toEqual([
-      "Trapecio",
+      "Trapecio superior",
       "Serrato",
-      "Trapecio",
-      "Trapecio medio y romboides",
+      "Trapecio superior",
+      "Trapecio medio",
+      "Romboides",
       "Infraespinoso y redondos",
       "Dorsales",
       "Lumbares",
     ]);
-    // La franja entre los omóplatos (trapecio medio y romboides) es un músculo propio, aparte del trapecio de los
-    // encogimientos y del infraespinoso y los redondos, sobre el omóplato: dos trazos a cada lado y cuatro.
+    // Trapecio superior, trapecio medio y romboides se marcan cada uno por separado (pedido de Mauro), aparte del
+    // infraespinoso y los redondos, sobre el omóplato.
     const trazos = (zona: string) => ZONAS.filter((z) => z.zona === zona).map((z) => z.d.split("M").length - 1);
-    expect(trazos("Trapecio")).toEqual([4, 2]);
-    expect(trazos("Trapecio medio y romboides")).toEqual([4]);
+    expect(trazos("Trapecio superior")).toEqual([4, 2]);
+    expect(trazos("Trapecio medio")).toEqual([4]);
+    expect(trazos("Romboides")).toEqual([2]);
     expect(trazos("Infraespinoso y redondos")).toEqual([8]);
     const { container } = render(
       <MapaCuerpo
@@ -175,20 +178,22 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
         zonas={[
           { grupo: "Dorsales", series: 6, principal: 6 },
           { grupo: "Bíceps", series: 3, principal: 0 },
-          { grupo: "Trapecio medio y romboides", series: 1.5, principal: 0 },
+          { grupo: "Trapecio medio", series: 1.5, principal: 0 },
+          { grupo: "Romboides", series: 1.5, principal: 0 },
         ]}
       />,
     );
     expect(nivelZona(container, "Dorsales")).toBe("3");
-    expect(nivelZona(container, "Trapecio medio y romboides")).toBe("1");
+    expect(nivelZona(container, "Trapecio medio")).toBe("1");
+    expect(nivelZona(container, "Romboides")).toBe("1");
     expect(nivelZona(container, "Infraespinoso y redondos")).toBe("0");
     expect(nivelZona(container, "Serrato")).toBe("1");
-    expect(nivelZona(container, "Trapecio")).toBe("0");
+    expect(nivelZona(container, "Trapecio superior")).toBe("0");
     expect(nivelZona(container, "Lumbares")).toBe("0");
     // Las zonas sin series no esperan turno de llenado.
     expect(container.querySelector('.mapa-cuerpo-zona[data-zona="Lumbares"]')?.getAttribute("data-orden")).toBeNull();
     expect(screen.getByRole("img")).toHaveAccessibleName(
-      "Figura del cuerpo con lo trabajado: Espalda 7,5 series (Dorsales 6, Trapecio medio y romboides 1,5), Bíceps 3 series",
+      "Figura del cuerpo con lo trabajado: Espalda 7,5 series (Dorsales 6, Trapecio medio 1,5, Romboides 1,5), Bíceps 3 series",
     );
   });
 
@@ -204,16 +209,16 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
         ]}
         zonas={[
           { grupo: "Pecho", series: 6, principal: 6 },
-          { grupo: "Trapecio medio y romboides", series: 5, principal: 0 },
+          { grupo: "Trapecio medio", series: 5, principal: 0 },
           { grupo: "Tríceps", series: 3, principal: 0 },
-          { grupo: "Hombros", series: 3, principal: 0 },
+          { grupo: "Hombros anteriores", series: 3, principal: 0 },
           { grupo: "Bíceps", series: 2, principal: 1 },
         ]}
       />,
     );
     expect(nivelZona(container, "Pecho")).toBe("3");
     expect(nivelZona(container, "Bíceps")).toBe("2");
-    for (const zona of ["Trapecio medio y romboides", "Tríceps", "Hombros"])
+    for (const zona of ["Trapecio medio", "Tríceps", "Hombros anteriores"])
       expect(nivelZona(container, zona)).toBe("1");
     // El antebrazo se pinta con el bíceps, siempre más claro.
     const dato = (z: Element) => `${z.getAttribute("data-zona")} ${z.getAttribute("data-nivel")}`;
@@ -223,7 +228,7 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
   it("TST-F10-026 sin el detalle por zona, cada zona toma el nivel de su grupo y la que acompaña va más clara", () => {
     const { container } = render(<MapaCuerpo grupos={REMO} />);
     const niveles = zonas(container, "Espalda").map((z) => z.getAttribute("data-nivel"));
-    expect(niveles).toEqual(["3", "1", "3", "3", "3", "3", "3"]);
+    expect(niveles).toEqual(["3", "1", "3", "3", "3", "3", "3", "3"]);
   });
 
   it("TST-F10-026 el core tiene abdominales y oblicuos, y cada uno se pinta con sus series", () => {

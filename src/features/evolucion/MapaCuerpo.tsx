@@ -5,8 +5,8 @@
 // Idea original que eligió Mauro (DES-F10-05): cuando la figura entra en pantalla, cada zona pintada se llena de
 // abajo hacia arriba, primero la de más series (`data-orden`). Pedidos de Mauro: la silueta y los músculos son los de
 // sus dos imágenes de referencia, calcados (`mapaCuerpoFormas`), sin color hasta que tienen series; la espalda va
-// dividida en trapecio, trapecio medio y romboides, infraespinoso y redondos, dorsales y lumbares, y el core en
-// abdominales y oblicuos, cada zona con sus propias series.
+// dividida en trapecio superior, trapecio medio, romboides, infraespinoso y redondos, dorsales y lumbares, el deltoides
+// en anterior, lateral y posterior, y el core en abdominales y oblicuos, cada zona con sus propias series.
 // El músculo principal de cada ejercicio se pinta más oscuro que los que lo acompañan. Tocar un músculo
 // con series lo elige: se ilumina acá y se marca en la lista (REQ-F10-16); con el teclado se elige desde la lista. Un
 // músculo pintado solo porque acompaña a otro (el antebrazo al bíceps) elige a ese otro; el tibial es uno propio.
@@ -31,8 +31,9 @@ import {
   DORSAL,
   FLEXOR_CADERA,
   GLUTEOS,
+  HOMBRO_ANTERIOR,
   HOMBRO_ESPALDAS,
-  HOMBRO_FRENTE,
+  HOMBRO_LATERAL_FRENTE,
   HOMBRO_POSTERIOR,
   INFRAESPINOSO,
   ISQUIOTIBIALES,
@@ -42,6 +43,7 @@ import {
   PANTORRILLA_ESPALDAS,
   PANTORRILLA_FRENTE,
   PECHO,
+  ROMBOIDES,
   SERRATO,
   SILUETA_ESPALDAS,
   SILUETA_FRENTE,
@@ -98,8 +100,9 @@ type Zona = { zona: ZonaCuerpo; d: string };
 export const ORDEN_MAXIMO = 9;
 
 export const ZONAS: readonly Zona[] = [
-  { zona: "Hombros", d: partes(FRENTE, HOMBRO_FRENTE) },
-  { zona: "Trapecio", d: partes(FRENTE, TRAPECIO_FRENTE) },
+  { zona: "Hombros anteriores", d: partes(FRENTE, HOMBRO_ANTERIOR) },
+  { zona: "Hombros laterales", d: partes(FRENTE, HOMBRO_LATERAL_FRENTE) },
+  { zona: "Trapecio superior", d: partes(FRENTE, TRAPECIO_FRENTE) },
   { zona: "Serrato", d: partes(FRENTE, SERRATO) },
   { zona: "Pecho", d: partes(FRENTE, PECHO) },
   { zona: "Bíceps", d: partes(FRENTE, BICEPS) },
@@ -110,10 +113,11 @@ export const ZONAS: readonly Zona[] = [
   { zona: "Aductores", d: partes(FRENTE, ADUCTORES_FRENTE) },
   { zona: "Pantorrillas", d: partes(FRENTE, PANTORRILLA_FRENTE) },
   { zona: "Tibial", d: partes(FRENTE, TIBIAL) },
-  { zona: "Hombros", d: partes(ESPALDAS, HOMBRO_ESPALDAS) },
+  { zona: "Hombros laterales", d: partes(ESPALDAS, HOMBRO_ESPALDAS) },
   { zona: "Hombros posteriores", d: partes(ESPALDAS, HOMBRO_POSTERIOR) },
-  { zona: "Trapecio", d: partes(ESPALDAS, TRAPECIO_ESPALDAS) },
-  { zona: "Trapecio medio y romboides", d: partes(ESPALDAS, TRAPECIO_MEDIO) },
+  { zona: "Trapecio superior", d: partes(ESPALDAS, TRAPECIO_ESPALDAS) },
+  { zona: "Trapecio medio", d: partes(ESPALDAS, TRAPECIO_MEDIO) },
+  { zona: "Romboides", d: partes(ESPALDAS, ROMBOIDES) },
   { zona: "Infraespinoso y redondos", d: partes(ESPALDAS, INFRAESPINOSO) },
   { zona: "Dorsales", d: partes(ESPALDAS, DORSAL) },
   { zona: "Lumbares", d: partes(ESPALDAS, LUMBARES) },
@@ -132,7 +136,7 @@ const DETALLE = partes(FRENTE, FLEXOR_CADERA);
 
 /**
  * Las series de cada grupo pintado, de mayor a menor, para quien no ve la figura; si el grupo tiene más de una zona con
- * series, o una que no se llama como él, las dice también ("Espalda 6 series (Dorsales 4, Trapecio medio y romboides 2)").
+ * series, o una que no se llama como él, las dice también ("Espalda 6 series (Dorsales 4, Trapecio medio 2)").
  */
 export function textoMapaCuerpo(grupos: readonly SeriesDeGrupo[], zonas: readonly SeriesDeGrupo[] = []): string {
   const pintados = grupos.filter((g) => g.series > 0 && (GRUPOS_CUERPO as readonly string[]).includes(g.grupo));

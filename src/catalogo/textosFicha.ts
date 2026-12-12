@@ -2236,6 +2236,96 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
+  "EJ-212": {
+    pasos: [
+      "Pisá el medio de la banda con los dos pies y agarrá una punta con cada mano, a los costados",
+      "Con los codos apenas flexionados, subí los brazos hacia los costados hasta la altura de los hombros",
+      "Hacé una pausa corta arriba",
+      "Bajá lento sin soltar la tensión de la banda",
+    ],
+    errores: [
+      "Usar impulso del torso",
+      "Subir los hombros hacia las orejas",
+      "Subir las manos más arriba que los hombros",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-213": {
+    pasos: [
+      "Acostate de costado en un banco o en el piso, con una mancuerna liviana en la mano de arriba",
+      "Dejá el brazo de arriba frente al cuerpo, con el codo apenas flexionado",
+      "Subí el brazo hacia el techo hasta que quede casi vertical",
+      "Bajá lento hasta que la mancuerna quede otra vez frente al cuerpo",
+    ],
+    errores: [
+      "Girar el tronco hacia atrás para ayudarte",
+      "Doblar el codo para acortar el movimiento",
+      "Usar una mancuerna pesada",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-214": {
+    pasos: [
+      "Sentate en la polea baja, con los pies apoyados y las rodillas apenas flexionadas",
+      "Agarrá el agarre con los brazos estirados y el pecho alto",
+      "Juntá los omóplatos hacia atrás sin doblar los codos y hacé una pausa",
+      "Volvé lento hasta separar otra vez los omóplatos",
+    ],
+    errores: [
+      "Doblar los codos y convertirlo en un remo",
+      "Inclinar el tronco hacia atrás",
+      "Encoger los hombros hacia las orejas",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-215": {
+    pasos: [
+      "Sentate en la máquina de remo con el pecho apoyado en el respaldo",
+      "Agarrá las manijas con los brazos estirados",
+      "Juntá los omóplatos hacia atrás sin doblar los codos y hacé una pausa",
+      "Volvé lento hasta separar otra vez los omóplatos",
+    ],
+    errores: [
+      "Doblar los codos y convertirlo en un remo",
+      "Despegar el pecho del respaldo",
+      "Encoger los hombros hacia las orejas",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-216": {
+    pasos: [
+      "Colgate de una barra baja con las manos algo más anchas que los hombros y los talones apoyados en el piso",
+      "Dejá el cuerpo en línea y los brazos estirados",
+      "Juntá los omóplatos para subir el pecho unos centímetros, sin doblar los codos, y hacé una pausa",
+      "Bajá lento hasta separar otra vez los omóplatos",
+    ],
+    errores: [
+      "Doblar los codos y convertirlo en un remo",
+      "Dejar caer la cadera",
+      "Encoger los hombros hacia las orejas",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-217": {
+    pasos: [
+      "Acostate boca abajo en un banco inclinado, con una mancuerna liviana en cada mano y los brazos colgando",
+      "Dejá los codos estirados y las palmas mirándose",
+      "Juntá los omóplatos hacia atrás sin doblar los codos y hacé una pausa",
+      "Bajá lento hasta separar otra vez los omóplatos",
+    ],
+    errores: [
+      "Doblar los codos y convertirlo en un remo",
+      "Despegar el pecho del banco",
+      "Encoger los hombros hacia las orejas",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
 };
 
 /**

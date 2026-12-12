@@ -304,7 +304,8 @@ describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => 
     const militar = idEj("Press militar de pie con barra");
     ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(3, BANCA), ...hechas(3, militar)] }));
     const filas = within(bloque()).getAllByRole("listitem");
-    // Banca ×3: Pecho 3, Hombros 1,5, Tríceps 1,5. Militar ×3: Hombros 3, Tríceps 1,5, Abdominales 1,5 → Hombros 4,5, Pecho 3, Tríceps 3, Abdominales 1,5.
+    // Banca ×3: Pecho 3, Hombros anteriores 1,5, Tríceps 1,5. Militar ×3: Hombros anteriores 3, y a media serie Hombros
+    // laterales, Tríceps, Trapecio superior y Abdominales → Hombros anteriores 4,5, Pecho 3, Tríceps 3, el resto 1,5.
     expect(filas[0]).toHaveTextContent(/^Hombros.*4,5 series$/);
     const relleno = (fila: HTMLElement) => fila.querySelector<HTMLElement>(".evolucion-barra-relleno")?.style.width;
     expect(relleno(filas[0] as HTMLElement)).toBe("100%");
@@ -331,7 +332,9 @@ describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => 
   it("TST-F10-026 con series en el cuerpo, el bloque suma la figura y siguen las barras, sin vista de tabla", () => {
     ver(base({ sesiones: [sesion("s1", dia)], series: hechas(6, BANCA) }));
     expect(
-      within(bloque()).getByRole("img", { name: /Pecho 6 series, Hombros 3 series, Tríceps 3 series/ }),
+      within(bloque()).getByRole("img", {
+        name: /Pecho 6 series, Hombros 3 series \(Hombros anteriores 3\), Tríceps 3 series/,
+      }),
     ).toBeInTheDocument();
     expect(within(bloque()).getAllByRole("listitem")).toHaveLength(3);
     expect(within(bloque()).queryByRole("button", { name: /tabla/i })).toBeNull();
@@ -366,22 +369,22 @@ describe("lista de músculos de a cinco con flechas (REQ-F10-15)", () => {
 
   it("TST-F10-034 con más de cinco músculos muestra cinco y las flechas pasan a los siguientes y vuelven", () => {
     ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(6, BANCA), ...hechas(4, REMO)] }));
-    // Banca ×6: Pecho 6, Hombros 3, Tríceps 3. Remo ×4: Dorsales 4, Trapecio medio y romboides 2, Bíceps 2.
-    expect(nombres()).toEqual(["Pecho", "Dorsales", "Hombros", "Tríceps", "Trapecio medio y romboides"]);
+    // Banca ×6: Pecho 6, Hombros anteriores 3, Tríceps 3. Remo ×4: Dorsales 4, Trapecio medio 2, Romboides 2, Bíceps 2.
+    expect(nombres()).toEqual(["Pecho", "Dorsales", "Hombros anteriores", "Tríceps", "Trapecio medio"]);
     const antes = within(bloque()).getByRole("button", { name: "Músculos anteriores" });
     const despues = within(bloque()).getByRole("button", { name: "Músculos siguientes" });
     expect(antes).toBeDisabled();
-    expect(within(bloque()).getByText("1 a 5 de 6")).toBeInTheDocument();
+    expect(within(bloque()).getByText("1 a 5 de 7")).toBeInTheDocument();
     despues.focus();
     fireEvent.click(despues);
-    expect(nombres()).toEqual(["Bíceps"]);
-    expect(within(bloque()).getByText("6 a 6 de 6")).toBeInTheDocument();
+    expect(nombres()).toEqual(["Romboides", "Bíceps"]);
+    expect(within(bloque()).getByText("6 a 7 de 7")).toBeInTheDocument();
     expect(despues).toBeDisabled();
     // La flecha tocada se apaga en la punta: el foco pasa a la otra.
     expect(antes).toHaveFocus();
     // La barra se mide contra el músculo con más series del período, no de la página: 2 de 6.
-    const relleno = within(bloque()).getByRole("listitem").querySelector<HTMLElement>(".evolucion-barra-relleno");
-    expect(relleno?.style.width).toBe("33%");
+    const primera = within(bloque()).getAllByRole("listitem")[0];
+    expect(primera?.querySelector<HTMLElement>(".evolucion-barra-relleno")?.style.width).toBe("33%");
     fireEvent.click(antes);
     expect(nombres()[0]).toBe("Pecho");
     expect(antes).toBeDisabled();
@@ -391,10 +394,10 @@ describe("lista de músculos de a cinco con flechas (REQ-F10-15)", () => {
     const dislocaciones = idEj("Dislocaciones de hombro con banda o palo");
     const movilidad = [1, 2].map((n) => serie("s1", dia, dislocaciones, n, { reps: null, segundos: 30, carga: 0 }));
     const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(6, BANCA), ...movilidad] }));
-    expect(nombres()).toEqual(["Pecho", "Hombros", "Tríceps", "Movilidad"]);
+    expect(nombres()).toEqual(["Pecho", "Hombros anteriores", "Tríceps", "Movilidad"]);
     const zonas = [...container.querySelectorAll(".mapa-cuerpo-zona")];
     const zonasDeLaFigura = new Set(zonas.map((z) => z.getAttribute("data-zona")));
-    for (const n of ["Pecho", "Hombros", "Tríceps"]) expect(zonasDeLaFigura).toContain(n);
+    for (const n of ["Pecho", "Hombros anteriores", "Tríceps"]) expect(zonasDeLaFigura).toContain(n);
     expect(within(bloque()).queryByRole("button", { name: /Músculos (anteriores|siguientes)/ })).toBeNull();
   });
 });
@@ -411,11 +414,11 @@ describe("el músculo elegido en la figura y en la lista (REQ-F10-16)", () => {
   it("TST-F10-036 tocar un músculo en la figura lo marca en la lista y pasa a su página; tocarlo otra vez lo suelta", () => {
     const series = [...hechas(6, BANCA), ...hechas(4, REMO)];
     const { container } = ver(base({ sesiones: [sesion("s1", dia)], series }));
-    // Bíceps es el sexto: está en la segunda página.
+    // Bíceps es el séptimo: está en la segunda página.
     expect(within(bloque()).queryByRole("button", { name: /^Bíceps/ })).toBeNull();
     fireEvent.pointerUp(zonas(container, "Bíceps")[0] as Element);
     expect(boton("Bíceps")).toHaveAttribute("aria-pressed", "true");
-    expect(within(bloque()).getByText("6 a 6 de 6")).toBeInTheDocument();
+    expect(within(bloque()).getByText("6 a 7 de 7")).toBeInTheDocument();
     // El antebrazo se pinta con el bíceps (lo acompaña): se ilumina con él.
     expect(elegidas(container)).toEqual(new Set(["Bíceps", "Antebrazo"]));
     fireEvent.pointerUp(zonas(container, "Bíceps")[0] as Element);
@@ -452,37 +455,70 @@ describe("el músculo elegido en la figura y en la lista (REQ-F10-16)", () => {
     const primero = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, facePull) }));
     expect(boton("Hombros posteriores")).toHaveTextContent(/4 series$/);
     expect(nivel(primero.container, "Hombros posteriores").every((n) => n !== "0")).toBe(true);
-    expect(nivel(primero.container, "Hombros").every((n) => n === "0")).toBe(true);
+    expect(nivel(primero.container, "Hombros anteriores")).toEqual(["0"]);
+    expect(nivel(primero.container, "Hombros laterales")).toEqual(["0", "0"]);
     primero.unmount();
     const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, militar) }));
-    expect(nivel(container, "Hombros").every((n) => n !== "0")).toBe(true);
+    expect(boton("Hombros anteriores")).toHaveTextContent(/4 series$/);
+    expect(nivel(container, "Hombros anteriores")).toEqual(["3"]);
     expect(nivel(container, "Hombros posteriores")).toEqual(["0"]);
   });
 
-  it("TST-F10-026 la franja entre los omóplatos y el infraespinoso son músculos propios: el remo pinta uno y la rotación externa, el otro", () => {
+  it("TST-F10-026 el deltoides lateral es un músculo propio, de frente y de espaldas: las elevaciones laterales lo pintan a él y no al anterior", () => {
+    const laterales = idEj("Elevaciones laterales con mancuernas");
+    const nivel = (c: HTMLElement, zona: string) => zonas(c, zona).map((z) => z.getAttribute("data-nivel"));
+    const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, laterales) }));
+    expect(boton("Hombros laterales")).toHaveTextContent(/4 series$/);
+    expect(nivel(container, "Hombros laterales")).toEqual(["3", "3"]);
+    expect(nivel(container, "Hombros anteriores")).toEqual(["0"]);
+    expect(nivel(container, "Hombros posteriores")).toEqual(["0"]);
+  });
+
+  it("TST-F10-026 el trapecio superior se pinta de frente y de espaldas con los encogimientos, y de acompañante con el press militar", () => {
+    const encogimientos = idEj("Encogimientos con barra");
+    const militar = idEj("Press militar de pie con barra");
+    const nivel = (c: HTMLElement, zona: string) => zonas(c, zona).map((z) => z.getAttribute("data-nivel"));
+    const primero = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, encogimientos) }));
+    expect(boton("Trapecio superior")).toHaveTextContent(/4 series$/);
+    expect(nivel(primero.container, "Trapecio superior")).toEqual(["3", "3"]);
+    primero.unmount();
+    const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, militar) }));
+    expect(boton("Trapecio superior")).toHaveTextContent(/2 series$/);
+    expect(nivel(container, "Trapecio superior")).toEqual(["1", "1"]);
+  });
+
+  it("TST-F10-026 el trapecio medio, los romboides y el infraespinoso son músculos propios: cada uno se pinta con sus ejercicios", () => {
     const rotacion = idEj("Rotación externa en polea con el codo pegado al cuerpo");
     const apertura = idEj("Apertura invertida en polea");
+    const retraccion = idEj("Retracción escapular en polea baja sentado");
     const nivel = (c: HTMLElement, zona: string) => zonas(c, zona).map((z) => z.getAttribute("data-nivel"));
     const primero = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, rotacion) }));
     expect(boton("Infraespinoso y redondos")).toHaveTextContent(/4 series$/);
     expect(nivel(primero.container, "Infraespinoso y redondos").every((n) => n !== "0")).toBe(true);
-    expect(nivel(primero.container, "Trapecio medio y romboides")).toEqual(["0"]);
+    expect(nivel(primero.container, "Trapecio medio")).toEqual(["0"]);
+    expect(nivel(primero.container, "Romboides")).toEqual(["0"]);
     primero.unmount();
-    const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, apertura) }));
-    expect(boton("Trapecio medio y romboides")).toHaveTextContent(/4 series$/);
-    expect(nivel(container, "Infraespinoso y redondos")).toEqual(["0"]);
+    const segundo = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, apertura) }));
+    expect(boton("Trapecio medio")).toHaveTextContent(/4 series$/);
+    expect(nivel(segundo.container, "Trapecio medio")).toEqual(["3"]);
+    expect(nivel(segundo.container, "Romboides")).toEqual(["1"]);
+    expect(nivel(segundo.container, "Infraespinoso y redondos")).toEqual(["0"]);
+    segundo.unmount();
+    const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, retraccion) }));
+    expect(boton("Romboides")).toHaveTextContent(/4 series$/);
+    expect(nivel(container, "Romboides")).toEqual(["3"]);
+    expect(nivel(container, "Trapecio medio")).toEqual(["1"]);
   });
 
   it("TST-F10-037 tocar un músculo en la lista lo ilumina en la figura; lo que no tiene zona no es un botón", () => {
     const dislocaciones = idEj("Dislocaciones de hombro con banda o palo");
     const movilidad = [1, 2].map((n) => serie("s1", dia, dislocaciones, n, { reps: null, segundos: 30, carga: 0 }));
     const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(6, BANCA), ...movilidad] }));
-    fireEvent.click(boton("Hombros"));
-    expect(boton("Hombros")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(boton("Hombros anteriores"));
+    expect(boton("Hombros anteriores")).toHaveAttribute("aria-pressed", "true");
     expect(boton("Pecho")).toHaveAttribute("aria-pressed", "false");
-    // Hombros está en las dos figuras: se iluminan las dos.
-    expect(zonas(container, "Hombros").every((z) => z.hasAttribute("data-elegida"))).toBe(true);
-    expect(elegidas(container)).toEqual(new Set(["Hombros"]));
+    expect(zonas(container, "Hombros anteriores").every((z) => z.hasAttribute("data-elegida"))).toBe(true);
+    expect(elegidas(container)).toEqual(new Set(["Hombros anteriores"]));
     fireEvent.click(boton("Pecho"));
     expect(elegidas(container)).toEqual(new Set(["Pecho"]));
     fireEvent.click(boton("Pecho"));

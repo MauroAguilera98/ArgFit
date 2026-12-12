@@ -464,6 +464,8 @@ describe("series por grupo (REQ-F10-09)", () => {
       { grupo: "Pecho", series: 6 },
       { grupo: "Hombros", series: 5 },
       { grupo: "Tríceps", series: 4 },
+      // El press militar también suma el trapecio superior (Espalda) y el abdomen (Core) a media serie.
+      { grupo: "Espalda", series: 1 },
       { grupo: "Core", series: 1 },
     ]);
   });
@@ -506,7 +508,7 @@ describe("series por zona de la figura (DES-F10-05, pedidos de Mauro)", () => {
       ...Array.from({ length: 4 }, (_x, i) => serieDe("s1", sesionHoy, REMO, i + 1)),
       // Dominadas: dorsales, y acompaña bíceps.
       ...Array.from({ length: 2 }, (_x, i) => serieDe("s1", sesionHoy, DOMINADAS, i + 1, { carga: 0 })),
-      // Peso muerto: glúteos, y acompañan isquiotibiales y espalda baja.
+      // Peso muerto: glúteos, y acompañan isquiotibiales, espalda baja y el trapecio superior.
       ...Array.from({ length: 3 }, (_x, i) => serieDe("s1", sesionHoy, PESO_MUERTO, i + 1)),
       serieDe("s1", sesionHoy, PESO_MUERTO, 9, { calentamiento: true }),
       serieDe("s1", sesionHoy, BANCA, 1),
@@ -518,13 +520,15 @@ describe("series por zona de la figura (DES-F10-05, pedidos de Mauro)", () => {
       { grupo: "Dorsales", series: 6, principal: 6 },
       { grupo: "Bíceps", series: 3, principal: 0 },
       { grupo: "Glúteos", series: 3, principal: 3 },
-      { grupo: "Trapecio medio y romboides", series: 2, principal: 0 },
+      { grupo: "Trapecio medio", series: 2, principal: 0 },
+      { grupo: "Romboides", series: 2, principal: 0 },
       { grupo: "Oblicuos", series: 2, principal: 2 },
+      { grupo: "Trapecio superior", series: 1.5, principal: 0 },
       { grupo: "Lumbares", series: 1.5, principal: 0 },
       { grupo: "Isquiotibiales", series: 1.5, principal: 0 },
       { grupo: "Pecho", series: 1, principal: 1 },
       { grupo: "Abdominales", series: 1, principal: 0 },
-      { grupo: "Hombros", series: 0.5, principal: 0 },
+      { grupo: "Hombros anteriores", series: 0.5, principal: 0 },
       { grupo: "Tríceps", series: 0.5, principal: 0 },
     ]);
     // Los grupos no cambian: la espalda sigue entera en las series por grupo.
@@ -545,7 +549,8 @@ describe("series por músculo para la lista de Evolución (REQ-F10-15)", () => {
     ];
     expect(seriesPorMusculo(series, p())).toEqual([
       { musculo: "Dorsales", series: 4, zona: "Dorsales" },
-      { musculo: "Trapecio medio y romboides", series: 2, zona: "Trapecio medio y romboides" },
+      { musculo: "Trapecio medio", series: 2, zona: "Trapecio medio" },
+      { musculo: "Romboides", series: 2, zona: "Romboides" },
       { musculo: "Bíceps", series: 2, zona: "Bíceps" },
       { musculo: "Movilidad", series: 2, zona: null },
       { musculo: "Ejercicio propio", series: 1, zona: null },

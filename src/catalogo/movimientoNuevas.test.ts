@@ -11,7 +11,7 @@ const entradas = Object.entries(MOVIMIENTO_NUEVAS);
 
 describe("recortes del movimiento de las ilustraciones nuevas (REQ-F2-18, DES-D4-42)", () => {
   it("TST-F2-062 de los 167 ejercicios con ilustración nueva, 164 tienen el recorte de sus dos posiciones y 3 quedan quietos", () => {
-    expect(BIBLIOTECA).toHaveLength(211);
+    expect(BIBLIOTECA).toHaveLength(217);
     expect(CON_NUEVA.size).toBe(167);
     expect(entradas).toHaveLength(164);
     for (const ejercicio of BIBLIOTECA) {
