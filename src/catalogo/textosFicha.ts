@@ -1680,6 +1680,72 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
+  "EJ-168": {
+    pasos: [
+      "Sentate en el piso con las piernas estiradas y atá la banda a algo firme frente a tus pies",
+      "Pasá la banda por el empeine de un pie, con la punta estirada hacia adelante",
+      "Tirá de la punta del pie hacia la canilla",
+      "Volvé lento hasta estirar el pie y cambiá de lado al terminar",
+    ],
+    errores: ["Doblar la rodilla para ayudarte", "Soltar el pie de golpe"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-169": {
+    pasos: [
+      "Parate derecho y subí las puntas de los pies, apoyado solo en los talones",
+      "Caminá con pasos cortos sin bajar las puntas",
+      "Mantené el torso derecho y los brazos sueltos",
+      "Al terminar, apoyá los pies enteros",
+    ],
+    errores: ["Bajar las puntas en cada paso", "Inclinarse hacia atrás", "Dar pasos largos"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-170": {
+    pasos: [
+      "Sentate en el borde de un banco alto, con los pies colgando sin tocar el piso",
+      "Poné una mancuerna liviana parada entre los pies, con el disco de arriba sobre los empeines",
+      "Subí las puntas de los pies hacia las canillas",
+      "Bajá lento hasta estirar los pies",
+    ],
+    errores: ["Usar una mancuerna tan pesada que se resbale", "Mover las piernas para ayudarte"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-171": {
+    pasos: [
+      "Parate con los talones en el borde de un escalón y la punta de los pies en el aire",
+      "Apoyá una mano en la pared para el equilibrio",
+      "Bajá las puntas despacio por debajo del escalón",
+      "Subí las puntas lo más alto que puedas, sin mover los talones",
+    ],
+    errores: ["Doblar las rodillas", "Rebotar abajo", "Cargar el peso en la mano"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-172": {
+    pasos: [
+      "Parate derecho con una mancuerna en cada mano, a los costados del cuerpo",
+      "Separá los pies al ancho de la cadera",
+      "Subí sobre las puntas lo más alto que puedas y hacé una pausa arriba",
+      "Bajá lento hasta apoyar los talones",
+    ],
+    errores: ["Rebotar sin control", "Inclinar el cuerpo hacia adelante", "Hacer recorridos muy cortos"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-173": {
+    pasos: [
+      "Sentate en un banco con la espalda derecha y los pies apoyados",
+      "Sostené una mancuerna con las dos manos y los brazos estirados por encima de la cabeza",
+      "Bajá la mancuerna por detrás de la cabeza doblando los codos, que siguen apuntando hacia arriba",
+      "Estirá los brazos para volver arriba",
+    ],
+    errores: ["Abrir los codos hacia los costados", "Arquear la espalda baja", "Bajar la mancuerna de golpe"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
 };
 
 /**

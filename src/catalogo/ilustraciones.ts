@@ -1680,6 +1680,118 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     equipo: [{ tipo: "mancuerna", en: "manoCerca" }],
     flecha: false,
   },
+  // Puntas con banda, sentado: piernas estiradas y la banda del frente al pie; la punta sube hacia la canilla.
+  "EJ-168": {
+    inicio: {
+      cadera: [62, ACOSTADO],
+      tronco: 192,
+      brazo: { hacia: [44, 144], doblez: "atras" },
+      pierna: { a: [90, 90] },
+      pie: 135,
+    },
+    final: {
+      cadera: [62, ACOSTADO],
+      tronco: 192,
+      brazo: { hacia: [44, 144], doblez: "atras" },
+      pierna: { a: [90, 90] },
+      pie: 200,
+    },
+    equipo: [{ tipo: "banda", de: [178, 128], a: "tobillo" }],
+  },
+  // Caminata en talones: las puntas arriba en cada paso, con el torso derecho.
+  "EJ-169": {
+    inicio: {
+      cadera: [96, 72],
+      tronco: 180,
+      brazo: { a: [20, 35] },
+      brazoLejos: { a: [-18, 0] },
+      pierna: { hacia: [108, 145], doblez: "adelante" },
+      pie: 125,
+      piernaLejos: { hacia: [86, 145], doblez: "adelante" },
+      pieLejos: 125,
+    },
+    final: {
+      cadera: [106, 72],
+      tronco: 180,
+      brazo: { a: [-18, 0] },
+      brazoLejos: { a: [20, 35] },
+      pierna: { hacia: [96, 145], doblez: "adelante" },
+      pie: 125,
+      piernaLejos: { hacia: [118, 145], doblez: "adelante" },
+      pieLejos: 125,
+    },
+  },
+  // Puntas sentado con mancuerna: en el borde de un banco alto, los pies colgando; las puntas suben hacia las canillas.
+  "EJ-170": {
+    inicio: {
+      cadera: [82, 98],
+      tronco: 180,
+      brazo: { hacia: [104, 100], doblez: "atras" },
+      pierna: { a: [90, 0] },
+      pie: 35,
+    },
+    final: {
+      cadera: [82, 98],
+      tronco: 180,
+      brazo: { hacia: [104, 100], doblez: "atras" },
+      pierna: { a: [90, 0] },
+      pie: 115,
+    },
+    equipo: [{ tipo: "banco", x: [48, 112], y: 102 }],
+  },
+  // Puntas con los talones en un escalón y una mano en la pared: las puntas bajan por debajo del escalón y suben.
+  "EJ-171": {
+    inicio: {
+      cadera: [99, 52],
+      tronco: 180,
+      brazo: { hacia: [141, 32], doblez: "abajo" },
+      pierna: { hacia: [100, 126], doblez: "adelante" },
+      pie: 40,
+    },
+    final: {
+      cadera: [99, 52],
+      tronco: 180,
+      brazo: { hacia: [141, 32], doblez: "abajo" },
+      pierna: { hacia: [100, 126], doblez: "adelante" },
+      pie: 125,
+    },
+    equipo: [
+      { tipo: "banco", x: [62, 104], y: 130 },
+      { tipo: "pared", x: 146 },
+    ],
+    encuadre: [0, -28, 200, 186],
+  },
+  // Talones con mancuernas: parado con una mancuerna en cada mano; sube sobre las puntas y baja lento.
+  "EJ-172": {
+    inicio: { ...PARADO, brazo: { a: [3, 2] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: {
+      cadera: [100, 64.6],
+      tronco: 180,
+      brazo: { a: [3, 2] },
+      pierna: { hacia: [100, 139.6], doblez: "adelante" },
+      pie: 40,
+    },
+    equipo: [{ tipo: "mancuerna", en: "manos" }],
+  },
+  // Tríceps por encima de la cabeza, sentado: la mancuerna baja por detrás de la cabeza con los codos arriba y sube.
+  "EJ-173": {
+    inicio: {
+      cadera: [90, 106],
+      tronco: 180,
+      brazo: { a: [168, -20] },
+      pierna: { hacia: [126, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [90, 106],
+      tronco: 180,
+      brazo: { a: [174, 178] },
+      pierna: { hacia: [126, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [64, 112], y: 110 },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
 };
 
 /** La ilustración de un ejercicio de la biblioteca, si ya tiene. Los ejercicios propios no tienen. */
