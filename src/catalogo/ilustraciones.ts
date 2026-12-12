@@ -1792,6 +1792,94 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       { tipo: "mancuerna", en: "manos" },
     ],
   },
+  // Encogimientos con mancuernas, de frente: los brazos estirados a los costados con una mancuerna en cada mano.
+  "EJ-174": {
+    inicio: { ...DE_FRENTE, brazo: { a: [6, 6] }, brazoLejos: { a: [-6, -6] } },
+    equipo: [{ tipo: "mancuerna", en: "manos" }],
+  },
+  // Encogimientos en polea, de frente: el cable sale de la polea baja, entre los pies, hasta las manos.
+  "EJ-175": {
+    inicio: { ...DE_FRENTE, brazo: { a: [4, 4] }, brazoLejos: { a: [-4, -4] } },
+    equipo: [{ tipo: "banda", de: [100, 146], a: "manos" }],
+  },
+  // Encogimientos con banda, de frente: la banda pisada bajo el pie y agarrada con los brazos estirados.
+  "EJ-176": {
+    inicio: { ...DE_FRENTE, brazo: { a: [4, 4] }, brazoLejos: { a: [-4, -4] } },
+    equipo: [{ tipo: "banda", de: [106, 146], a: "manos" }],
+  },
+  // Apertura invertida en polea, de frente: de los brazos cruzados adelante a abiertos en línea con los hombros.
+  "EJ-177": {
+    inicio: {
+      ...DE_FRENTE,
+      brazo: { hacia: [94, 66], doblez: "adelante" },
+      brazoLejos: { hacia: [106, 66], doblez: "atras" },
+    },
+    final: { ...DE_FRENTE, brazo: { a: [86, 92] }, brazoLejos: { a: [-86, -92] } },
+    equipo: [{ tipo: "banda", de: [40, 30], a: "manos" }],
+  },
+  // Remo con codos abiertos en banco inclinado: el pecho apoyado y los codos suben hacia afuera.
+  "EJ-178": {
+    inicio: {
+      cadera: [70, 96],
+      tronco: 130,
+      cabeza: 140,
+      brazo: { a: [0, 0] },
+      pierna: { hacia: [14, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [70, 96],
+      tronco: 130,
+      cabeza: 140,
+      brazo: { hacia: { desde: "hombro", d: [-12, 16] }, doblez: "atras" },
+      pierna: { hacia: [14, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "tabla", de: [84, 101], a: [112, 77] },
+      { tipo: "tabla", de: [112, 80], a: [112, 149] },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
+  // Apertura invertida en máquina: sentado con el pecho en el respaldo; los brazos van de adelante hacia atrás.
+  "EJ-179": {
+    inicio: {
+      cadera: [84, 106],
+      tronco: 180,
+      brazo: { a: [90, 90] },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [84, 106],
+      tronco: 180,
+      brazo: { a: [-72, -72] },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [58, 104], y: 110 },
+      { tipo: "tabla", de: [93, 98], a: [93, 66] },
+    ],
+  },
+  // Remo con codos abiertos en polea: sentado con los pies apoyados; la barra llega al pecho con los codos atrás.
+  "EJ-180": {
+    inicio: {
+      cadera: [70, 120],
+      tronco: 180,
+      brazo: { a: [90, 90] },
+      pierna: { hacia: [132, 132], doblez: "arriba" },
+      pie: 170,
+    },
+    final: {
+      cadera: [70, 120],
+      tronco: 180,
+      brazo: { hacia: { desde: "hombro", d: [0, 8] }, doblez: "atras" },
+      pierna: { hacia: [132, 132], doblez: "arriba" },
+      pie: 170,
+    },
+    equipo: [
+      { tipo: "banco", x: [44, 96], y: 124 },
+      { tipo: "banda", de: [196, 76], a: "manos" },
+      { tipo: "tabla", de: [138, 140], a: [138, 120] },
+    ],
+  },
 };
 
 /** La ilustración de un ejercicio de la biblioteca, si ya tiene. Los ejercicios propios no tienen. */
