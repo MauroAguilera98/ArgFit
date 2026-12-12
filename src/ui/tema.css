@@ -7291,12 +7291,13 @@ html[data-plancha="curso"] {
 }
 
 /* Encabezado de la Biblioteca (REQ-F2-19, DES-F2-08): el título y, a su derecha, el botón de la guía de máquinas. Mismo
-   margen que el encabezado de Ajustes para que el título quede a la altura del de las otras pantallas. */
+   margen arriba que el encabezado de Ajustes para que el título quede a la altura del de las otras pantallas. Abajo deja 12 px
+   para que el borde del botón no toque el del buscador (pedido de Mauro). */
 .biblioteca-encabezado {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 9.9px 0 0;
+  margin: 9.9px 0 12px;
 }
 
 main .biblioteca-encabezado h1 {
@@ -7332,6 +7333,26 @@ main .biblioteca-encabezado h1 {
   font-size: 0.85rem;
   line-height: 1.3;
   color: var(--texto-suave);
+}
+
+.guia-seccion {
+  font-size: 1.15rem;
+  margin: 20px 0 8px;
+}
+
+.guia-seccion + .grilla-ejercicios,
+.guia-seccion + .guia-maquinas-intro {
+  margin-top: 0;
+}
+
+.guia-barra-peso {
+  font-size: 0.95rem;
+  margin-top: 4px;
+}
+
+.guia-barra-reconocer {
+  font-size: 0.85rem;
+  line-height: 1.35;
 }
 
 .guia-maquina .guia-maquina-filtro {

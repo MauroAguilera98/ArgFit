@@ -1,4 +1,4 @@
-// REQ-F2-19 · TST-F2-065 · TASK-F2-18 · TASK-F2-19 · DES-F2-08
+// REQ-F2-19 · TST-F2-065 · TST-F2-069 · TASK-F2-18 · TASK-F2-19 · TASK-F2-20 · DES-F2-08
 import { expect, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
 
@@ -26,11 +26,15 @@ test("TST-F2-065 el libro con el signo de pregunta abre la guía de máquinas y 
     const centroTitulo = cajaTitulo.y + cajaTitulo.height / 2;
     expect(Math.abs(cajaBoton.y + cajaBoton.height / 2 - centroTitulo)).toBeLessThan(12);
   }
+  // El borde del botón no toca el del buscador: quedan al menos 8 px entre los dos (pedido de Mauro).
+  const cajaBuscador = await page.getByRole("searchbox", { name: /buscar/i }).boundingBox();
+  expect(cajaBuscador).not.toBeNull();
+  if (cajaBoton && cajaBuscador) expect(cajaBuscador.y - (cajaBoton.y + cajaBoton.height)).toBeGreaterThanOrEqual(8);
 
   await boton.click();
   await expect(page).toHaveURL(/\/biblioteca\/maquinas$/);
   await expect(page.getByRole("heading", { level: 1, name: "Guía de máquinas" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Prensa de piernas" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "Prensa de piernas" })).toBeVisible();
   // A 360 px no hay desplazamiento de costado.
   const anchos = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(anchos[0]).toBeLessThanOrEqual(anchos[1] ?? 0);
@@ -39,6 +43,14 @@ test("TST-F2-065 el libro con el signo de pregunta abre la guía de máquinas y 
   const tarjeta = page.locator("li.guia-maquina").filter({ hasText: "Prensa de piernas" });
   await expect(tarjeta.getByText("Equipo: Máquina")).toBeVisible();
   await expect(tarjeta.locator("details")).toHaveCount(0);
+
+  // Debajo de las máquinas, las barras con cuánto pesan (TST-F2-069).
+  const olimpica = page
+    .locator("li.guia-maquina")
+    .filter({ has: page.getByRole("heading", { name: "Barra olímpica", exact: true }) });
+  await olimpica.scrollIntoViewIfNeeded();
+  await expect(olimpica.getByText("Pesa: 20 kg")).toBeVisible();
+  await expect(olimpica.getByText("Equipo: Barra")).toBeVisible();
 
   await page.getByRole("link", { name: /Volver/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Biblioteca" })).toBeVisible();

@@ -210,6 +210,8 @@ export const SIN_NUEVA_TODAVIA: readonly string[] = [
   "EJ-209",
   "EJ-210",
   "EJ-211",
+  "EJ-212",
+  "EJ-213",
   "EJ-214",
   "EJ-215",
   "EJ-216",

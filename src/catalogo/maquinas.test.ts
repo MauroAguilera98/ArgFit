@@ -1,17 +1,33 @@
-// REQ-F2-19 · TST-F2-066 · TST-F2-067 · TASK-F2-18 · DES-F2-08
+// REQ-F2-19 · TST-F2-066 · TST-F2-067 · TST-F2-069 · TASK-F2-18 · TASK-F2-20 · DES-F2-08
 import { describe, expect, it } from "vitest";
 import type { EjercicioBase } from "../domain/tipos";
 import { BIBLIOTECA } from "./biblioteca";
-import { ARCHIVOS_MAQUINAS, EQUIPOS_DE_LA_GUIA, imagenDeMaquina, MAQUINAS, type Maquina } from "./maquinas";
+import {
+  ARCHIVOS_MAQUINAS,
+  BARRAS,
+  type Barra,
+  EQUIPOS_DE_LA_GUIA,
+  imagenDeMaquina,
+  MAQUINAS,
+  type Maquina,
+} from "./maquinas";
 
 /** Lo que no cierra entre la guía y la biblioteca; vacío si todo coincide (DES-F2-08). */
 function problemas(
   maquinas: readonly Maquina[],
   biblioteca: readonly EjercicioBase[],
   archivos: readonly string[],
+  barras: readonly Barra[] = BARRAS,
 ): string[] {
   const salida: string[] = [];
   const ids = new Set<string>();
+  for (const b of barras) {
+    if (ids.has(b.id)) salida.push(`${b.id}: repetida`);
+    ids.add(b.id);
+    if (!/^[a-z0-9-]+$/.test(b.id)) salida.push(`${b.id}: id con caracteres que no van en un archivo`);
+    if (b.nombre.trim() === "" || b.peso.trim() === "" || b.comoReconocerla.trim() === "")
+      salida.push(`${b.id}: le falta el nombre, el peso o cómo reconocerla`);
+  }
   const enLaGuia = new Map<string, string>();
   for (const m of maquinas) {
     if (ids.has(m.id)) salida.push(`${m.id}: repetida`);
@@ -67,6 +83,17 @@ describe("guía de máquinas (REQ-F2-19, DES-F2-08)", () => {
     );
     expect(problemas([{ id: "barra", nombre: "Barra", equipo: "barra", ejercicios: ["EJ-001"] }], [], [])).toContain(
       'barra: el equipo "barra" no es de la guía',
+    );
+  });
+
+  it("TST-F2-069 las barras tienen id de archivo propio, nombre, peso y cómo reconocerlas; una barra con el id de una máquina falla (negativo)", () => {
+    expect(BARRAS.length).toBeGreaterThan(0);
+    const choca: Barra = { id: "prensa", nombre: "Barra", peso: "20 kg", comoReconocerla: "Larga" };
+    expect(problemas(MAQUINAS, BIBLIOTECA, [], [...BARRAS, choca])).toContain("prensa: repetida");
+    expect(problemas(MAQUINAS, BIBLIOTECA, [`./maquinas/${BARRAS[0]?.id}.webp`])).toEqual([]);
+    const vacia: Barra = { id: "barra-vacia", nombre: "Barra vacía", peso: " ", comoReconocerla: "Corta" };
+    expect(problemas(MAQUINAS, BIBLIOTECA, [], [vacia])).toContain(
+      "barra-vacia: le falta el nombre, el peso o cómo reconocerla",
     );
   });
 
