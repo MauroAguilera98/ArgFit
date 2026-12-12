@@ -1,4 +1,4 @@
-// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-03 · TASK-D3-12 · REQ-F6-13 · TST-F6-068 · TST-F6-069 · TST-F6-070 · TST-F6-071 · TST-F6-072 · TASK-D3-15
+// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-03 · TASK-D3-12 · REQ-F6-13 · TST-F6-068 · TST-F6-069 · TST-F6-070 · TST-F6-071 · TST-F6-072 · TASK-D3-15 · TST-F6-080 · TASK-D3-16
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { diaLogico } from "../tiempo";
@@ -196,7 +196,7 @@ describe("doble progresión (REQ-F6-01, PAR-30, PAR-31)", () => {
     expect(kg(sugerir(ejercicio(), h).carga)).toBe(82.5);
   });
 
-  it("TST-F6-001 con series piramidales (90, 100, 110) la base es 90 y no sube porque no todas tienen la carga base", () => {
+  it("TST-F6-080 con series piramidales (90, 100, 110) la base sigue siendo 90 (D30) y sube a 92,5 porque la más pesada llegó (D139)", () => {
     const h = registrar("previa", local(2026, 11, 27, 18), [
       { kg: 90, reps: 10 },
       { kg: 100, reps: 10 },
@@ -204,7 +204,8 @@ describe("doble progresión (REQ-F6-01, PAR-30, PAR-31)", () => {
     ]);
     const s = sugerir(ejercicio(), h);
     expect(s.datos.base).toBe(9000);
-    expect(kg(s.carga)).toBe(90);
+    expect(kg(s.carga)).toBe(92.5);
+    expect(s.carga ?? 0).toBeLessThanOrEqual(maximoPorTope(9000, TOPES.normal.sesion));
   });
 
   it("TST-F6-001 una serie extra más pesada fuera de las planificadas no sube la base", () => {
