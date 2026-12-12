@@ -1,14 +1,13 @@
-// REQ-F10-07 · TST-F10-013 · TASK-F10-03 · REQ-F8-01 · REQ-F8-02 · REQ-F8-03 · REQ-F7-11 · REQ-F7-12 · REQ-F10-01 · REQ-F11-01 · REQ-F11-04 · TST-F8-001 · TST-F7-030 · TST-F7-031 · TST-F10-012 · TST-F11-007 · TASK-F8-01 · TASK-F8-02 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F7-07 · TST-F7-041 · TASK-F7-04 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · TASK-D4-53 · TST-F8-024 · DES-D4-36 · REQ-F10-06 · TST-F10-044 · TASK-D2-07
+// REQ-F10-07 · TST-F10-013 · TASK-F10-03 · REQ-F8-01 · REQ-F8-02 · REQ-F8-03 · REQ-F7-11 · REQ-F7-12 · REQ-F10-01 · REQ-F11-01 · REQ-F11-04 · TST-F8-001 · TST-F7-030 · TST-F7-031 · TST-F10-012 · TST-F11-007 · TASK-F8-01 · TASK-F8-02 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F7-07 · TST-F7-041 · TASK-F7-04 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · TASK-D4-53 · TST-F8-024 · DES-D4-36 · REQ-F10-06 · TST-F10-044 · TST-F10-048 · TASK-D2-07
 // Cableado de las pantallas de progreso (misiones, personaje, evolución con la semana, logros y pausas) con la base real y del aviso
 // de festejo. Lee con consultas vivas y escribe solo por las funciones de `data/`.
 import { useLiveQuery } from "dexie-react-hooks";
 import { type ReactNode, useMemo, useState } from "react";
 import type { ArgFitDb } from "../data/db";
 import { ErrorPausa, guardarPausa, type Hechos, terminarPausa } from "../data/progreso";
-import { PERSONAJE } from "../data/proyecciones";
+import { FILAS_LOGROS, PERSONAJE, XP } from "../data/proyecciones";
 import { ahoraEfectiva } from "../data/tests";
 import { resistencia } from "../domain/atributos";
-import { filasDeLogros } from "../domain/logros";
 import { contarSemana, estadoSemana, inicioDeDia, racha, validarPausa } from "../domain/semana";
 import { horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import { boton, pantalla } from "../features/estilos";
@@ -73,6 +72,7 @@ export function EvolucionRuta({ base }: { base: Base }) {
         <p role="status">Cargando tu evolución…</p>
       </main>
     );
+  const ahora = Date.now();
   return (
     <Evolucion
       datos={{
@@ -83,16 +83,17 @@ export function EvolucionRuta({ base }: { base: Base }) {
         propios,
         versiones,
         unidad: perfil?.unidades ?? "kg",
-        ahora: Date.now(),
+        ahora,
+        xp: XP.calcular(h, ahora),
       }}
-      semana={tarjetaSemana(h, Date.now())}
+      semana={tarjetaSemana(h, ahora)}
     />
   );
 }
 
 export function LogrosRuta({ base }: { base: Base }) {
   const h = useHechos(base);
-  const filas = useMemo(() => (h === undefined ? null : filasDeLogros(h, Date.now())), [h]);
+  const filas = useMemo(() => (h === undefined ? null : FILAS_LOGROS.calcular(h, Date.now())), [h]);
   if (filas === null) return null;
   return <Logros filas={filas} />;
 }

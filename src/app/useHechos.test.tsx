@@ -109,6 +109,12 @@ class Atajo extends Component<{ children: ReactNode }, { error: unknown }> {
   }
 }
 
+/** Una pantalla que solo lee los hechos. */
+function Lee({ base }: { base: { db: ArgFitDb; generacion: number } }) {
+  useHechos(base);
+  return <p>leído</p>;
+}
+
 let db: ArgFitDb;
 let base: { db: ArgFitDb; generacion: number };
 
@@ -184,13 +190,9 @@ describe("useHechos (DES-D1-07)", () => {
   it("TST-F10-046 si la lectura falla, `useHechos` sube el error, como la lectura viva de antes", async () => {
     lecturas.mockRejectedValueOnce(new Error("ARGFIT-PRUEBA"));
     const silencio = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const Lee = () => {
-      useHechos(base);
-      return <p>leído</p>;
-    };
     render(
       <Atajo>
-        <Lee />
+        <Lee base={base} />
       </Atajo>,
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("ARGFIT-PRUEBA");
