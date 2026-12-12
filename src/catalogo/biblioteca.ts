@@ -2979,6 +2979,20 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     cargaMinima: 0,
     alternativas: {},
   },
+  {
+    id: "EJ-207",
+    nombre: "Pájaros con mancuernas acostado en banco inclinado",
+    tipo: "fuerza",
+    patron: "tirón",
+    musculos: ["hombros posteriores", "espalda alta"],
+    equipo: "mancuernas",
+    lugar: "gimnasio",
+    nivel: "principiante",
+    cargaAltaPara: [],
+    paso: 100,
+    cargaMinima: 100,
+    alternativas: {},
+  },
 ];
 
 /** Las 8 zonas sensibles (PAR-38, REQ-F1-05); codo y muñeca van separadas desde D113 (REQ-F1-17). */

@@ -445,6 +445,20 @@ describe("el músculo elegido en la figura y en la lista (REQ-F10-16)", () => {
     expect(elegidas(container)).toEqual(new Set(["Tibial"]));
   });
 
+  it("TST-F10-026 el hombro posterior es un músculo propio: el face pull lo pinta a él y el press militar, al de adelante", () => {
+    const facePull = idEj("Face pull en polea");
+    const militar = idEj("Press militar de pie con barra");
+    const nivel = (c: HTMLElement, zona: string) => zonas(c, zona).map((z) => z.getAttribute("data-nivel"));
+    const primero = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, facePull) }));
+    expect(boton("Hombros posteriores")).toHaveTextContent(/4 series$/);
+    expect(nivel(primero.container, "Hombros posteriores").every((n) => n !== "0")).toBe(true);
+    expect(nivel(primero.container, "Hombros").every((n) => n === "0")).toBe(true);
+    primero.unmount();
+    const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, militar) }));
+    expect(nivel(container, "Hombros").every((n) => n !== "0")).toBe(true);
+    expect(nivel(container, "Hombros posteriores")).toEqual(["0"]);
+  });
+
   it("TST-F10-037 tocar un músculo en la lista lo ilumina en la figura; lo que no tiene zona no es un botón", () => {
     const dislocaciones = idEj("Dislocaciones de hombro con banda o palo");
     const movilidad = [1, 2].map((n) => serie("s1", dia, dislocaciones, n, { reps: null, segundos: 30, carga: 0 }));
