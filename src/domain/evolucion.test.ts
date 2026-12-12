@@ -23,8 +23,10 @@ import {
   seriesPorZona,
   sesionesDelDia,
   testsPorMes,
+  todosLosMusculos,
   xpPorSemana,
 } from "./evolucion";
+import { ZONAS_CUERPO } from "./gruposMusculares";
 import { diaLogico, diasEntre, sumarDias } from "./tiempo";
 import type { Pausa, Plan, PuntajeMedido, Serie, Sesion, TestFisico, VersionRutina } from "./tipos";
 import { centesimasALb } from "./unidades";
@@ -556,6 +558,17 @@ describe("series por músculo para la lista de Evolución (REQ-F10-15)", () => {
       { musculo: "Ejercicio propio", series: 1, zona: null },
     ]);
     expect(seriesPorMusculo([], p())).toEqual([]);
+  });
+
+  it("TST-F10-034 la lista completa suma al final, en 0 y en el orden de la figura, cada músculo sin series", () => {
+    const series = Array.from({ length: 4 }, (_x, i) => serieDe("s1", sesionHoy, REMO, i + 1));
+    const filas = todosLosMusculos(seriesPorMusculo(series, p()));
+    expect(filas).toHaveLength(ZONAS_CUERPO.length);
+    expect(filas.slice(0, 4).map((f) => f.musculo)).toEqual(["Dorsales", "Trapecio medio", "Romboides", "Bíceps"]);
+    expect(filas[4]).toEqual({ musculo: "Pecho", series: 0, zona: "Pecho" });
+    expect(filas.slice(4).every((f) => f.series === 0)).toBe(true);
+    expect(new Set(filas.map((f) => f.zona))).toEqual(new Set(ZONAS_CUERPO));
+    expect(todosLosMusculos([]).map((f) => f.zona)).toEqual([...ZONAS_CUERPO]);
   });
 });
 

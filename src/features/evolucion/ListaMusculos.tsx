@@ -1,6 +1,7 @@
 // REQ-F10-15 · TST-F10-034 · TST-F10-035 · TASK-F10-12 · DES-F10-08
 // REQ-F10-16 · TST-F10-036 · TST-F10-037 · TASK-F10-13 · DES-F10-09
-// Lista de músculos trabajados de Evolución (pedido de Mauro): de a cinco, con una flecha a cada lado que pasa a los
+// Lista de músculos de Evolución (pedido de Mauro): todos los de la figura, los que no tienen series al final con 0
+// (pedido del 2026-12-12), de a cinco, con una flecha a cada lado que pasa a los
 // cinco anteriores o siguientes. Los nombres son los de las zonas de la figura. La barra de cada músculo se mide contra
 // el que más series tiene en todo el período, no solo en la página, para que dos páginas se puedan comparar. Cada músculo
 // de la figura es un botón: tocarlo lo ilumina en la figura, y tocarlo en la figura lo trae a la vista acá (REQ-F10-16).
@@ -69,7 +70,7 @@ export function ListaMusculos({ filas, elegida = null, onElegir }: PropsLista) {
   const listaEl = (
     <ul key={actual} style={lista} className="evolucion-grupos" data-sentido={sentido ?? undefined}>
       {visibles.map((f) => (
-        <li key={f.musculo} data-zona={f.zona ?? undefined}>
+        <li key={f.musculo} data-zona={f.zona ?? undefined} data-sin-series={f.series === 0 ? "" : undefined}>
           {f.zona === null || onElegir === undefined ? (
             <span className="evolucion-grupo-fila">
               <Fila fila={f} maximo={maximo} />
@@ -128,7 +129,7 @@ function Fila({ fila, maximo }: { fila: SeriesDeMusculo; maximo: number }) {
       <span className="evolucion-barra" aria-hidden="true">
         <span
           className="evolucion-barra-relleno"
-          style={{ width: `${Math.max(2, Math.round((fila.series * 100) / maximo))}%` }}
+          style={{ width: fila.series === 0 ? "0%" : `${Math.max(2, Math.round((fila.series * 100) / maximo))}%` }}
         />
       </span>
       <span className="evolucion-grupo-valor">
