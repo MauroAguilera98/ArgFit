@@ -1,7 +1,7 @@
 // REQ-F2-18 · TST-F2-060 · TST-F2-062 · TASK-D4-66 · TASK-D4-67 · DES-D4-42
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "./biblioteca";
-import { IDS_APARTE } from "./ilustracionesAparte";
+import { IDS_APARTE, SIN_NUEVA_TODAVIA } from "./ilustracionesAparte";
 import { NUEVAS_INCLUIDAS } from "./ilustracionesNuevas";
 import { ALTO_NUEVA, ANCHO_NUEVA, MOVIMIENTO_NUEVAS, recorteNuevaDe } from "./movimientoNuevas";
 
@@ -10,13 +10,13 @@ const CON_NUEVA = new Set([...Object.keys(NUEVAS_INCLUIDAS), ...IDS_APARTE]);
 const entradas = Object.entries(MOVIMIENTO_NUEVAS);
 
 describe("recortes del movimiento de las ilustraciones nuevas (REQ-F2-18, DES-D4-42)", () => {
-  it("TST-F2-062 de los 167 ejercicios, 164 tienen el recorte de sus dos posiciones y 3 quedan quietos", () => {
-    expect(BIBLIOTECA).toHaveLength(167);
+  it("TST-F2-062 de los 167 ejercicios con ilustración nueva, 164 tienen el recorte de sus dos posiciones y 3 quedan quietos", () => {
+    expect(BIBLIOTECA).toHaveLength(173);
     expect(CON_NUEVA.size).toBe(167);
     expect(entradas).toHaveLength(164);
     for (const ejercicio of BIBLIOTECA) {
-      const quieto = QUIETAS.includes(ejercicio.id);
-      expect(recorteNuevaDe(ejercicio.id) === undefined, ejercicio.id).toBe(quieto);
+      const sinRecorte = QUIETAS.includes(ejercicio.id) || SIN_NUEVA_TODAVIA.includes(ejercicio.id);
+      expect(recorteNuevaDe(ejercicio.id) === undefined, ejercicio.id).toBe(sinRecorte);
     }
   });
 

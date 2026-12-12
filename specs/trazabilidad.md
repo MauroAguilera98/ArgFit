@@ -1,6 +1,6 @@
 # Trazabilidad REQ → DES → TST → TASK
 
-Generado por `npm run specs:matriz` el 2026-12-11. No se edita a mano.
+Generado por `npm run specs:matriz` el 2026-12-12. No se edita a mano.
 
 Totales: 205 REQ · 138 DES · 748 TST (700 con test en el código) · 231 TASK.
 
