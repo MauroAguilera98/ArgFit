@@ -21,7 +21,9 @@ describe("barra de la semana (REQ-F4-17)", () => {
     expect(discos()).toHaveLength(8);
     expect(cargados()).toHaveLength(4);
     expect(cargados().map((d) => d.getAttribute("data-lado"))).toEqual(["izq", "der", "izq", "der"]);
-    expect(barra).toHaveTextContent("Te faltan 2 sesiones para cargar la barra.");
+    // A mitad de semana no hay línea de cuánto falta (pedido de Mauro): el dato de arriba ya lo dice.
+    expect(barra.querySelector(".barra-semana-linea")).toBeNull();
+    expect(barra).not.toHaveTextContent(/faltan?/i);
     // Solo la proporción de sesiones: ningún grado ni otra medida corporal.
     expect(document.body.textContent).not.toMatch(/°|kg/);
   });
@@ -49,7 +51,7 @@ describe("barra de la semana (REQ-F4-17)", () => {
       expect(n).toBeLessThanOrEqual(Number.isFinite(p) && p > 0 ? p : 0);
     }
     expect(lineaBarra(0, 4)).toBe("Cada sesión de fuerza carga un disco de cada lado.");
-    expect(lineaBarra(2, 3)).toBe("Te falta 1 sesión para cargar la barra.");
+    expect(lineaBarra(2, 3)).toBeNull();
     expect(lineaBarra(3, 3)).toBe("Barra cargada.");
     expect(lineaBarra(1, 0)).toBeNull();
     expect(() => render(<BarraSemana hechas={0} planificadas={0} />)).not.toThrow();

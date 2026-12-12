@@ -116,12 +116,14 @@ const nueveSesiones = () => {
 };
 
 describe("período y resumen (REQ-F10-07)", () => {
-  it("TST-F10-013 abre con Mes elegido y dice las sesiones y las semanas cumplidas del período", () => {
+  it("TST-F10-013 abre con Mes elegido y dice las semanas cumplidas del período, sin la cantidad de sesiones", () => {
     ver(base(nueveSesiones()));
     expect(screen.getByRole("button", { name: "Mes" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Semana" })).toHaveAttribute("aria-pressed", "false");
     const cifras = Array.from(document.querySelectorAll(".evolucion-cifras div"), (d) => d.textContent);
-    expect(cifras).toEqual(["Sesiones de fuerza9", "Semanas cumplidas3 de 4"]);
+    // Sin "Sesiones de fuerza" debajo de la constancia (pedido de Mauro, 2026-12-12).
+    expect(cifras).toEqual(["Semanas cumplidas3 de 4"]);
+    expect(screen.queryByText("Sesiones de fuerza")).toBeNull();
   });
 
   it("TST-F10-013 el selector de arriba dice que cambia el resumen y la constancia, y las cifras van en la tarjeta de la constancia (TASK-D4-61)", () => {
