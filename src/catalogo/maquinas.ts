@@ -31,6 +31,14 @@ export const EQUIPOS_DE_LA_GUIA: readonly EquipoEjercicio[] = ["máquina", "pole
 /** En el orden de la guía: primero las máquinas (piernas, pecho y hombros, espalda alta, cardio) y después las poleas. */
 export const MAQUINAS: readonly Maquina[] = [
   { id: "prensa", nombre: "Prensa de piernas", equipo: "máquina", ejercicios: ["EJ-006"] },
+  { id: "smith", nombre: "Máquina Smith", tambien: "multipower", equipo: "máquina", ejercicios: ["EJ-198"] },
+  {
+    id: "hack",
+    nombre: "Máquina de sentadilla hack",
+    tambien: "hack squat o péndulo",
+    equipo: "máquina",
+    ejercicios: ["EJ-199"],
+  },
   {
     id: "extension-cuadriceps",
     nombre: "Máquina de extensión de cuádriceps",
@@ -46,6 +54,13 @@ export const MAQUINAS: readonly Maquina[] = [
     ejercicios: ["EJ-022"],
   },
   { id: "abductores", nombre: "Máquina de abductores", equipo: "máquina", ejercicios: ["EJ-014"] },
+  {
+    id: "gluteos",
+    nombre: "Máquina de glúteos",
+    tambien: "máquina de patada de glúteo",
+    equipo: "máquina",
+    ejercicios: ["EJ-200"],
+  },
   { id: "talones-de-pie", nombre: "Máquina de talones de pie", equipo: "máquina", ejercicios: ["EJ-012"] },
   { id: "talones-sentado", nombre: "Máquina de talones sentado", equipo: "máquina", ejercicios: ["EJ-013"] },
   { id: "press-pecho", nombre: "Máquina de press de pecho", equipo: "máquina", ejercicios: ["EJ-028"] },
@@ -65,8 +80,38 @@ export const MAQUINAS: readonly Maquina[] = [
     ejercicios: ["EJ-185"],
   },
   { id: "extension-lumbar", nombre: "Máquina de extensión lumbar", equipo: "máquina", ejercicios: ["EJ-186"] },
+  {
+    id: "remo-maquina",
+    nombre: "Máquina de remo con apoyo en el pecho",
+    tambien: "remo en máquina",
+    equipo: "máquina",
+    ejercicios: ["EJ-201"],
+  },
+  {
+    id: "dominadas-asistidas",
+    nombre: "Máquina de dominadas asistidas",
+    tambien: "gravitron",
+    equipo: "máquina",
+    ejercicios: ["EJ-202"],
+  },
   { id: "paralelas", nombre: "Paralelas", equipo: "máquina", ejercicios: ["EJ-032"] },
   { id: "bicicleta-fija", nombre: "Bicicleta fija", equipo: "máquina", ejercicios: ["EJ-063"] },
+  { id: "cinta", nombre: "Cinta de correr", tambien: "caminadora", equipo: "máquina", ejercicios: ["EJ-203"] },
+  { id: "eliptico", nombre: "Elíptico", equipo: "máquina", ejercicios: ["EJ-204"] },
+  {
+    id: "remo-ergometro",
+    nombre: "Remo ergómetro",
+    tambien: "remoergómetro o máquina de remo",
+    equipo: "máquina",
+    ejercicios: ["EJ-205"],
+  },
+  {
+    id: "escaladora",
+    nombre: "Escaladora",
+    tambien: "máquina de escalones",
+    equipo: "máquina",
+    ejercicios: ["EJ-206"],
+  },
   {
     id: "torre-poleas",
     nombre: "Torre de poleas",
