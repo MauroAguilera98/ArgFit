@@ -1,3 +1,4 @@
+// REQ-F5-01 · REQ-F5-04 · REQ-F5-15 · TST-F5-001 · TST-F5-007 · TST-F5-008 · TST-F5-031 · TASK-F5-24
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F4-36 · REQ-F4-05 · TST-F4-010 · TST-F4-011 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-D4-75 · DES-D4-51
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · REQ-F7-06 · TASK-F7-05
@@ -30,18 +31,9 @@ import {
 import { HORA_DE_CORTE } from "../domain/tiempo";
 import type { Ejercicio, Serie, Sesion, TestFisico } from "../domain/tipos";
 import { Sesion as PantallaSesion } from "../features/sesion/Sesion";
-import {
-  AVISO_DESCARGA_CAMBIO,
-  alternativaDe,
-  armarFichas,
-  bloquesDe,
-  conHistoria,
-  crearServiciosSesion,
-  LINEA_DESCARGA,
-  leerEntorno,
-  MovilidadRuta,
-  SesionRuta,
-} from "./rutasSesion";
+import { AVISO_DESCARGA_CAMBIO, LINEA_DESCARGA, MovilidadRuta, SesionRuta } from "./rutasSesion";
+import { alternativaDe, armarFichas, bloquesDe, conHistoria, leerEntorno } from "./sesion/cargarSesion";
+import { crearServiciosSesion } from "./sesion/servicios";
 
 afterEach(cleanup);
 
