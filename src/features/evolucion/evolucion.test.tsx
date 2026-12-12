@@ -267,8 +267,6 @@ describe("series por grupo (REQ-F10-09)", () => {
     const filas = within(bloque).getAllByRole("listitem");
     expect(filas[0]).toHaveTextContent(/Pecho.*6.*series/);
     expect(filas[1]).toHaveTextContent(/Espalda.*4.*series/);
-    fireEvent.click(within(bloque).getByRole("button", { name: "Ver como tabla" }));
-    expect(within(bloque).getByRole("columnheader", { name: "Series" })).toBeInTheDocument();
   });
 
   it("TST-F10-018 el calentamiento y las series para revisión no suman a Pecho; sin series el bloque lo dice sin gráfico", () => {
@@ -281,7 +279,6 @@ describe("series por grupo (REQ-F10-09)", () => {
     const bloque = screen.getByRole("region", { name: "Series por grupo muscular" });
     expect(within(bloque).getByText(/Todavía no hay series/)).toBeInTheDocument();
     expect(within(bloque).queryAllByRole("listitem")).toHaveLength(0);
-    expect(within(bloque).queryByRole("button", { name: "Ver como tabla" })).toBeNull();
   });
 });
 
@@ -298,9 +295,6 @@ describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => 
     expect(filas[1]).toHaveTextContent(/^Hombros.*3 series$/);
     expect(filas[2]).toHaveTextContent(/^Tríceps.*3 series$/);
     expect(within(bloque()).getByText(/el secundario cuenta media serie/i)).toBeInTheDocument();
-    fireEvent.click(within(bloque()).getByRole("button", { name: "Ver como tabla" }));
-    const celdas = within(within(bloque()).getByRole("table")).getAllByRole("row").slice(1);
-    expect(celdas.map((f) => f.textContent)).toEqual(["Pecho6", "Hombros3", "Tríceps3"]);
   });
 
   it("TST-F10-021 una media serie se escribe con coma decimal (4,5) y el ancho de la barra sigue al número", () => {
@@ -331,15 +325,14 @@ describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => 
     expect(filas[0]).toHaveTextContent(/^Movilidad.*2 series$/);
   });
 
-  it("TST-F10-026 con series en el cuerpo, el bloque suma la figura y siguen las barras y la tabla", () => {
+  it("TST-F10-026 con series en el cuerpo, el bloque suma la figura y siguen las barras, sin vista de tabla", () => {
     ver(base({ sesiones: [sesion("s1", dia)], series: hechas(6, BANCA) }));
     expect(
       within(bloque()).getByRole("img", { name: /Pecho 6 series, Hombros 3 series, Tríceps 3 series/ }),
     ).toBeInTheDocument();
     expect(within(bloque()).getAllByRole("listitem")).toHaveLength(3);
-    fireEvent.click(within(bloque()).getByRole("button", { name: "Ver como tabla" }));
-    expect(within(bloque()).getByRole("table")).toBeInTheDocument();
-    expect(within(bloque()).getByRole("img", { name: /Figura del cuerpo/ })).toBeInTheDocument();
+    expect(within(bloque()).queryByRole("button", { name: /tabla/i })).toBeNull();
+    expect(within(bloque()).queryByRole("table")).toBeNull();
   });
 
   it("TST-F10-027 con series solo de movilidad no hay figura del cuerpo y sí las barras", () => {
@@ -352,15 +345,10 @@ describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => 
 
   it("TST-F10-023 el bloque no muestra kilos por repeticiones, la palabra 'efectivas' ni una cantidad recomendada", () => {
     ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(6, BANCA), ...hechas(4, REMO)] }));
-    const mirar = () => {
-      const texto = bloque().textContent ?? "";
-      expect(texto).not.toMatch(/efectiva/i);
-      expect(texto).not.toMatch(/\bkg\b|\bkilos?\b|\blb\b|\breps?\b|×/i);
-      expect(texto).not.toMatch(/recomend|objetivo|ideal|deberías|por semana/i);
-    };
-    mirar();
-    fireEvent.click(within(bloque()).getByRole("button", { name: "Ver como tabla" }));
-    mirar();
+    const texto = bloque().textContent ?? "";
+    expect(texto).not.toMatch(/efectiva/i);
+    expect(texto).not.toMatch(/\bkg\b|\bkilos?\b|\blb\b|\breps?\b|×/i);
+    expect(texto).not.toMatch(/recomend|objetivo|ideal|deberías|por semana/i);
   });
 });
 
@@ -488,7 +476,7 @@ describe("texto de la carga por ejercicio en Evolución (REQ-F10-03, DES-F10-01)
     expect(within(seccion).getByText(/Press banca con barra: Peso máximo estimado en kg/)).toBeInTheDocument();
   });
 
-  it("TST-F10-005 la tabla de la carga muestra el 1RM en kg con coma y nunca en centésimas", () => {
+  it("TST-F10-005 el eje de la carga muestra el 1RM en kg con coma y nunca en centésimas", () => {
     const dias = ["2026-11-02", "2026-11-09", "2026-11-16"];
     const series = dias.map((d, i) => serie(`t${i}`, d, BANCA, 1, { carga: [6_000, 8_000, 7_916][i] ?? 0, reps: 1 }));
     render(
@@ -508,17 +496,12 @@ describe("texto de la carga por ejercicio en Evolución (REQ-F10-03, DES-F10-01)
     );
     fireEvent.click(screen.getByRole("button", { name: "Carga por ejercicio" }));
     const seccion = screen.getByRole("region", { name: "Carga por ejercicio" });
-    fireEvent.click(within(seccion).getByRole("button", { name: "Ver como tabla" }));
-    const tabla = within(seccion).getByRole("table");
-    expect(within(tabla).getByRole("columnheader", { name: "1RM (kg)" })).toBeInTheDocument();
-    const valores = within(tabla)
-      .getAllByRole("row")
-      .slice(1)
-      .map((f) => within(f).getAllByRole("cell")[0]?.textContent ?? "");
-    expect(valores).toHaveLength(3);
-    // Kilos con coma decimal (sin ceros de más) o enteros: nunca cuatro o cinco cifras seguidas.
-    for (const v of valores) expect(v).toMatch(/^\d{1,3}(,\d{1,2})?$/);
-    expect(valores.some((v) => v.includes(","))).toBe(true);
+    // Máximo y mínimo del eje en kilos con coma decimal (sin ceros de más) o enteros, nunca en centésimas: el mejor 1RM es
+    // 80 kg × 31 ÷ 30 = 82,66 kg.
+    const grafico = within(seccion).getByRole("img", { name: /Peso máximo estimado/ });
+    const eje = [...grafico.querySelectorAll("text")].map((t) => t.textContent ?? "");
+    expect(eje.slice(0, 2)).toEqual(["82,66", "0"]);
+    expect(eje).not.toContain("8266");
     expect(seccion.textContent).not.toMatch(/centésimas/i);
   });
 });

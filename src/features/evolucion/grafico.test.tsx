@@ -44,14 +44,6 @@ describe("gráfico con formato de valor (REQ-F10-05, DES-F10-02)", () => {
     expect(textos).not.toContain("10250");
   });
 
-  it("TST-F10-009 con formato la tabla muestra el valor formateado", () => {
-    render(<Grafico {...base} puntos={dos} />);
-    fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
-    const tabla = screen.getByRole("table");
-    expect(within(tabla).getByText("79,16 kg")).toBeInTheDocument();
-    expect(within(tabla).queryByText("7916")).toBeNull();
-  });
-
   it("TST-F10-009 con formato y un solo dato el aviso dice el valor formateado", () => {
     render(<Grafico {...base} puntos={dos.slice(0, 1)} />);
     const aviso = screen.getByRole("note");
@@ -59,24 +51,20 @@ describe("gráfico con formato de valor (REQ-F10-05, DES-F10-02)", () => {
     expect(aviso).not.toHaveTextContent("7916");
   });
 
-  it("TST-F10-009 sin formato el eje y la tabla siguen con el valor numérico", () => {
+  it("TST-F10-009 sin formato el eje sigue con el valor numérico", () => {
     const { container } = render(<Grafico {...base} formato={undefined} puntos={dos} />);
     const textos = [...container.querySelectorAll("svg text")].map((t) => t.textContent);
     expect(textos).toContain("10250");
-    fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
-    expect(within(screen.getByRole("table")).getByText("7916")).toBeInTheDocument();
   });
 });
 
 describe("leyenda a la vista del gráfico (PV-30, PV-31, DES-D4-50)", () => {
-  it("TST-F10-005 la línea explica solo el punto destacado y la tabla escribe la fecha legible", () => {
+  it("TST-F10-005 la línea explica solo el punto destacado", () => {
     const { container } = render(<Grafico {...props(puntos(3))} />);
     const leyenda = container.querySelector("figure .grafico-leyenda");
     expect(leyenda).toHaveTextContent("Punto destacado: el más alto.");
     expect(leyenda).not.toHaveTextContent("pausa");
     expect(leyenda).not.toHaveTextContent("cumplida");
-    fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
-    expect(container.querySelector(".grafico-leyenda")).toBeNull();
   });
 
   it("TST-F10-005 las barras explican la destacada, la 'P' de la pausa y la barra llena solo si el gráfico las tiene", () => {
@@ -112,30 +100,19 @@ describe("gráfico accesible (REQ-F10-05)", () => {
     expect(textos).toEqual(expect.arrayContaining(["60", "0", "1 ene", "3 ene"]));
   });
 
-  it("TST-F10-009 se puede recorrer como tabla con fecha y puntaje de cada punto", () => {
+  it("TST-F10-009 el lector de pantalla oye el resumen en texto y no hay vista de tabla", () => {
     render(<Grafico {...props(puntos(4))} />);
-    expect(screen.getByRole("img")).toHaveAccessibleName(/rango C/);
-    fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
-    const tabla = screen.getByRole("table");
-    expect(
-      within(tabla)
-        .getAllByRole("columnheader")
-        .map((c) => c.textContent),
-    ).toEqual(["Fecha", "Puntaje", "Estado"]);
-    expect(within(tabla).getAllByRole("row")).toHaveLength(5);
-    expect(within(tabla).getByText("1 ene 2026")).toBeInTheDocument();
+    expect(screen.getByRole("img")).toHaveAccessibleName("Fuerza. Fuerza: de 40 a 57 en 3 meses, rango C");
+    expect(screen.getByText("Fuerza: de 40 a 57 en 3 meses, rango C")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /tabla/i })).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
-  it("TST-F10-009 la tabla marca con texto el valor más alto y el eje usa fechas cortas", () => {
+  it("TST-F10-009 el eje usa fechas cortas", () => {
     const { container } = render(<Grafico {...props(puntos(4))} />);
     const eje = [...container.querySelectorAll("svg text")].map((t) => t.textContent);
     expect(eje).not.toContain("2026-01-01");
-    fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
-    const filas = within(screen.getByRole("table")).getAllByRole("row").slice(1);
-    const conMarca = filas.filter((f) => f.textContent?.includes("más alto"));
-    expect(conMarca).toHaveLength(1);
-    expect(conMarca[0]).toHaveTextContent("4 ene 2026");
-    expect(conMarca[0]).toHaveTextContent("43");
+    expect(eje).toEqual(expect.arrayContaining(["1 ene", "4 ene"]));
   });
 
   it("TST-F10-009 las barras en pausa se distinguen con texto además del patrón", () => {
@@ -143,10 +120,10 @@ describe("gráfico accesible (REQ-F10-05)", () => {
       { fecha: "2026-11-02", valor: 120, etiqueta: "", marca: "cumplida" },
       { fecha: "2026-11-09", valor: 0, etiqueta: "", marca: "pausa" },
     ];
-    render(<Grafico {...props(p, "barras")} />);
-    fireEvent.click(screen.getByRole("button", { name: "Ver como tabla" }));
-    expect(screen.getByText("pausa")).toBeInTheDocument();
-    expect(screen.getByText("cumplida")).toBeInTheDocument();
+    const { container } = render(<Grafico {...props(p, "barras")} />);
+    expect([...container.querySelectorAll("svg text")].map((t) => t.textContent)).toContain("P");
+    expect(container.querySelector(".grafico-leyenda")).toHaveTextContent("P Semana en pausa.");
+    expect(container.querySelector(".grafico-leyenda")).toHaveTextContent("Barra llena: semana cumplida.");
   });
 
   it("TST-F10-009 el valor más alto se destaca una sola vez y la línea y las barras no usan currentColor para el dato (TASK-D4-61)", () => {
@@ -246,14 +223,12 @@ describe("pantalla de evolución (REQ-F10-01)", () => {
     pesoCorporal: null,
   });
 
-  it("TST-F10-001 4 tests de movilidad se ven como 4 puntos con su tabla de fechas", () => {
+  it("TST-F10-001 4 tests de movilidad se ven como 4 puntos", () => {
     const puntajes = [fila("2026-09-02", 45), fila("2026-10-02", 50), fila("2026-11-02", 55), fila("2026-12-01", 61)];
     render(<Evolucion datos={{ ...base, puntajes }} />);
     fireEvent.click(screen.getByRole("button", { name: /^Movilidad/ }));
     const seccion = screen.getByRole("region", { name: "Movilidad" });
     expect(seccion.querySelectorAll("circle")).toHaveLength(4);
-    fireEvent.click(within(seccion).getByRole("button", { name: "Ver como tabla" }));
-    expect(within(seccion).getAllByRole("row")).toHaveLength(5);
   });
 
   it("TST-F10-002 sin ningún test de postura dice 'todavía no hay medidas' con acceso al chequeo, sin gráfico", () => {
@@ -307,7 +282,7 @@ describe("pantalla de evolución (REQ-F10-01)", () => {
     expect(fila).toHaveTextContent("+25");
   });
 
-  it("TST-F10-007 la XP por semana se dibuja con barras y se puede leer como tabla", () => {
+  it("TST-F10-007 la XP por semana se dibuja con barras", () => {
     render(<Evolucion datos={base} />);
     fireEvent.click(screen.getByRole("button", { name: "XP por semana" }));
     expect(screen.getByRole("img", { name: /XP por semana/ })).toBeInTheDocument();
