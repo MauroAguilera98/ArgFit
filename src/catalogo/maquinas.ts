@@ -57,6 +57,14 @@ export const MAQUINAS: readonly Maquina[] = [
     equipo: "máquina",
     ejercicios: ["EJ-179"],
   },
+  {
+    id: "hiperextensiones",
+    nombre: "Banco de hiperextensiones",
+    tambien: "banco romano o banco de lumbares a 45 grados",
+    equipo: "máquina",
+    ejercicios: ["EJ-185"],
+  },
+  { id: "extension-lumbar", nombre: "Máquina de extensión lumbar", equipo: "máquina", ejercicios: ["EJ-186"] },
   { id: "paralelas", nombre: "Paralelas", equipo: "máquina", ejercicios: ["EJ-032"] },
   { id: "bicicleta-fija", nombre: "Bicicleta fija", equipo: "máquina", ejercicios: ["EJ-063"] },
   {
@@ -64,7 +72,7 @@ export const MAQUINAS: readonly Maquina[] = [
     nombre: "Torre de poleas",
     tambien: "cruce de poleas o polea regulable",
     equipo: "polea",
-    ejercicios: ["EJ-023", "EJ-033", "EJ-049", "EJ-056", "EJ-068", "EJ-069", "EJ-070", "EJ-175", "EJ-177"],
+    ejercicios: ["EJ-023", "EJ-033", "EJ-049", "EJ-056", "EJ-068", "EJ-069", "EJ-070", "EJ-175", "EJ-177", "EJ-183"],
   },
   {
     id: "jalon",

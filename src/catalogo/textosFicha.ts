@@ -1827,6 +1827,114 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
+  "EJ-181": {
+    pasos: [
+      "Apoyá las manos en el piso, un poco más abiertas que los hombros, con el cuerpo en línea",
+      "Bajá el pecho hacia el piso doblando los codos",
+      "Empujá hasta estirar los brazos",
+      "Ya arriba, empujá un poco más el piso para separar los omóplatos y redondear apenas la espalda alta",
+      "Aflojá esa última parte y repetí",
+    ],
+    errores: [
+      "Dejar caer la cadera",
+      "Encoger los hombros hacia las orejas",
+      "Hundir el pecho entre los omóplatos al final",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-182": {
+    pasos: [
+      "Acostate boca arriba en un banco o en el piso, con una mancuerna en una mano",
+      "Estirá el brazo hacia el techo, por encima del hombro",
+      "Sin doblar el codo, empujá la mancuerna hacia arriba despegando el omóplato",
+      "Bajá lento hasta que el omóplato vuelva a apoyarse",
+      "Terminá las repeticiones y cambiá de brazo",
+    ],
+    errores: ["Doblar el codo para empujar", "Girar el cuerpo para subir más", "Usar demasiada carga"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-183": {
+    pasos: [
+      "Parate de espaldas a la polea, a la altura del pecho, con el agarre en una mano",
+      "Adelantá un pie y llevá el brazo estirado hacia adelante, a la altura del hombro",
+      "Sin doblar el codo, empujá la mano hacia adelante separando el omóplato",
+      "Volvé lento hasta que el omóplato regrese a su lugar",
+      "Terminá las repeticiones y cambiá de brazo",
+    ],
+    errores: ["Doblar el codo para empujar", "Girar el tronco hacia adelante", "Encoger el hombro hacia la oreja"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-184": {
+    pasos: [
+      "Pasá la banda por detrás de la espalda, a la altura de los omóplatos, y agarrá un extremo con cada mano",
+      "Estirá los brazos hacia adelante, a la altura de los hombros",
+      "Sin doblar los codos, empujá las manos hacia adelante separando los omóplatos",
+      "Volvé lento hasta que los omóplatos regresen a su lugar",
+    ],
+    errores: [
+      "Doblar los codos para empujar",
+      "Encoger los hombros hacia las orejas",
+      "Inclinar el tronco hacia adelante",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-185": {
+    pasos: [
+      "Ajustá el banco para que el borde del apoyo quede justo debajo de la cadera, con los talones trabados",
+      "Cruzá los brazos sobre el pecho y empezá con el cuerpo en línea",
+      "Bajá el tronco doblándote desde la cadera, con la espalda derecha",
+      "Subí apretando los glúteos hasta volver a la línea del cuerpo, sin pasarte hacia atrás",
+    ],
+    errores: [
+      "Arquear la espalda baja al subir más allá de la línea",
+      "Bajar o subir con impulso",
+      "Redondear la espalda al bajar",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-186": {
+    pasos: [
+      "Sentate en la máquina con la espalda apoyada en el rodillo y los pies firmes",
+      "Ajustá el cinturón o el apoyo para que la cadera no se mueva",
+      "Empujá el rodillo hacia atrás estirando la espalda, sin pasarte",
+      "Volvé lento hasta adelante",
+    ],
+    errores: ["Empujar con impulso", "Arquear de más al final", "Usar demasiada carga"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-187": {
+    pasos: [
+      "Acostate boca abajo en un banco con la cadera en el borde y las piernas colgando",
+      "Agarrate del banco con las dos manos para no moverte",
+      "Subí las piernas estiradas apretando los glúteos, hasta la línea del cuerpo",
+      "Bajá lento hasta que los pies queden cerca del piso",
+    ],
+    errores: ["Subir las piernas más allá de la línea del cuerpo", "Patear con impulso", "Despegar el pecho del banco"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-188": {
+    pasos: [
+      "Apoyá la panza y la cadera sobre la pelota, con los pies abiertos y apoyados en el piso",
+      "Poné las manos detrás de la cabeza o cruzadas sobre el pecho",
+      "Dejá caer el tronco sobre la pelota, redondeando un poco la espalda",
+      "Subí el tronco hasta que quede en línea con las piernas, apretando los glúteos",
+      "Bajá lento y repetí",
+    ],
+    errores: [
+      "Arquear de más al subir",
+      "Tirar de la cabeza con las manos",
+      "Juntar demasiado los pies y perder el equilibrio",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
 };
 
 /**

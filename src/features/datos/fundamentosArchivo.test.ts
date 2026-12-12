@@ -29,7 +29,7 @@ describe("archivo de fundamentos (REQ-F9-12, D111)", () => {
   });
 
   it("TST-F9-033 el archivo es una página sola: sin scripts, sin recursos externos y con el texto escapado", () => {
-    const primero = BIBLIOTECA[0] as Ejercicio; // la biblioteca tiene 180 fichas
+    const primero = BIBLIOTECA[0] as Ejercicio; // la biblioteca tiene 188 fichas
     const raro: Ejercicio = { ...primero, nombre: '<script>alert("x")</script> & "comillas"' };
     const html = armarFundamentos('<img src=x onerror="y">', [raro]);
     expect(html).not.toMatch(/<script/i);

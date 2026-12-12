@@ -54,6 +54,8 @@ export type Equipo =
   | { readonly tipo: "tabla"; readonly de: Punto; readonly a: Punto }
   /** La plataforma de una prensa: acompaña la planta del pie del lado cercano. */
   | { readonly tipo: "plataforma"; readonly empuje?: Punto }
+  /** Una pelota de ejercicio (fitball), apoyada en el piso: centro y radio en unidades del cuadro. */
+  | { readonly tipo: "pelota"; readonly centro: Punto; readonly radio: number }
   /** Un palo pegado a la espalda, de la cabeza a la cadera: acompaña la inclinación del tronco. */
   | { readonly tipo: "palo"; readonly en: "espalda" }
   /** Marca de las guías de los tests (D104): un aro fino alrededor de una parte del cuerpo; acompaña a la figura en cada pose. */
