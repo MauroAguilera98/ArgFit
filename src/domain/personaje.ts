@@ -1,10 +1,11 @@
+// REQ-F10-06 · TST-F10-048 · TASK-D2-07
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-11 · REQ-F7-12 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01
 // Personaje (nivel, XP y 5 atributos) y festejo al subir de nivel o de rango (DES-D3-08). Funciones puras: todo se
 // calcula desde los hechos; solo `meta.ultimoFestejado` se guarda y nunca baja.
 import { percentilAprox, type Rango, rangoMostrado } from "./atributos";
 import type { Atributo, PuntajeMedido } from "./tipos";
-import { type HechosXp, nivelDe, xpTotal } from "./xp";
+import { type HechosXp, nivelDe, type ResultadoXp, xpTotal } from "./xp";
 
 export const ATRIBUTOS_ORDEN: readonly Atributo[] = ["fuerza", "movilidad", "postura", "resistencia", "disciplina"];
 export const NOMBRE_ATRIBUTO: Readonly<Record<Atributo, string>> = {
@@ -41,8 +42,9 @@ export type Personaje = {
 
 export type HechosPersonaje = HechosXp & { puntajes: readonly PuntajeMedido[] };
 
-export function personajeDe(h: HechosPersonaje, ahora: number): Personaje {
-  const r = xpTotal(h, ahora);
+/** `xp` es `xpTotal(h, ahora)` si ya está calculada (la capa de proyecciones la comparte, DES-D1-07). */
+export function personajeDe(h: HechosPersonaje, ahora: number, xp?: ResultadoXp): Personaje {
+  const r = xp ?? xpTotal(h, ahora);
   const n = nivelDe(r.xp);
   const ahoraEf = Math.max(ahora, h.maxAhora);
   const atributos = ATRIBUTOS_ORDEN.map((atributo): AtributoVista => {

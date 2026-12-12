@@ -1,3 +1,4 @@
+// REQ-F10-06 · TST-F10-048 · TASK-D2-07
 // REQ-F11-01 · REQ-F11-02 · REQ-F11-03 · REQ-F11-04 · TST-F11-001 · TST-F11-002 · TST-F11-003 · TST-F11-004 · TST-F11-005 · TST-F11-006 · TST-F11-007 · TST-F11-008 · TASK-F11-01 · REQ-F3-02 · TST-F3-028 · TASK-F3-06
 // Logros (DES-F11-01): se calculan siempre desde los hechos, nunca se guardan. Todas las condiciones son "alguna vez pasó":
 // faltar no quita ninguno (P4); borrar el registro que lo dio sí puede quitarlo. No suman XP y no leen carga ni dolor.
@@ -6,7 +7,7 @@ import { completos } from "./retest";
 import { estadoSemana, inicioDeDia, sesionHecha } from "./semana";
 import { diaLogico, horaEfectiva, semanaDe, sumarDias } from "./tiempo";
 import type { Atributo, DiaLogico, Pausa, Plan, PuntajeMedido, Serie, Sesion, TestFisico } from "./tipos";
-import { type HechosXp, nivelDe, xpTotal } from "./xp";
+import { type HechosXp, nivelDe, type ResultadoXp, xpTotal } from "./xp";
 
 export type HechosLogros = Pick<HechosXp, "sesiones" | "series" | "misiones" | "planes" | "pausas" | "maxAhora"> & {
   tests: readonly TestFisico[];
@@ -129,7 +130,7 @@ export function logrosDeRango(puntajes: readonly PuntajeMedido[]): LogroGanado[]
 }
 
 /** Los logros ganados con la fecha del primer hecho que cumplió la condición (DES-F11-01). Pura y determinista. */
-export function logros(h: HechosLogros, ahora: number): LogroGanado[] {
+export function logros(h: HechosLogros, ahora: number, xp?: ResultadoXp): LogroGanado[] {
   const ganados: LogroGanado[] = [];
   const dar = (id: string, fecha: DiaLogico | undefined) => {
     if (fecha !== undefined) ganados.push({ id, fecha });
@@ -184,7 +185,7 @@ export function logros(h: HechosLogros, ahora: number): LogroGanado[] {
   // Niveles: sobre la XP acumulada evento por evento.
   let acumulada = 0;
   const pendientes = [...NIVELES];
-  for (const e of xpTotal(h, ahora).eventos) {
+  for (const e of (xp ?? xpTotal(h, ahora)).eventos) {
     acumulada += e.xp;
     const nivel = nivelDe(acumulada).nivel;
     while (pendientes[0] !== undefined && nivel >= pendientes[0]) {
@@ -206,11 +207,16 @@ export type FilaLogro = {
 };
 
 /** Todos los logros para la pantalla: los ganados con su fecha y los que faltan con su condición en palabras (REQ-F11-04). */
-export function filasDeLogros(h: HechosLogros, ahora: number): FilaLogro[] {
-  const ganados = logros(h, ahora);
+export function filasDeLogros(
+  h: HechosLogros,
+  ahora: number,
+  ya?: { xp: ResultadoXp; ganados: readonly LogroGanado[] },
+): FilaLogro[] {
+  const xp = ya?.xp ?? xpTotal(h, ahora);
+  const ganados = ya?.ganados ?? logros(h, ahora, xp);
   const fecha = (id: string) => ganados.find((g) => g.id === id)?.fecha ?? null;
   const { diasSesion, diasMovilidad } = contar(h);
-  const nivel = nivelDe(xpTotal(h, ahora).xp).nivel;
+  const nivel = nivelDe(xp.xp).nivel;
   const filas: FilaLogro[] = LOGROS.map((l) => {
     const f = fecha(l.id);
     const actual =

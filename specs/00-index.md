@@ -13,13 +13,13 @@ version: 0.1.214
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.14.0 | aprobado |
 | `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.45.0 | aprobado |
 | `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.33.0 | aprobado |
-| `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.14.0 | aprobado |
+| `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.15.0 | aprobado |
 | `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.10.0 | aprobado |
 | `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.8.0 | aprobado |
-| `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.24.0 | aprobado |
+| `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.25.0 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.3.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.6.0 | aprobado |
-| `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.8.2 | aprobado |
+| `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.9.1 | aprobado |
 | `specs/diseno/D2-datos.md` | 3 Diseño | 0.10.0 | aprobado |
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.23.1 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.14.0 | aprobado |
