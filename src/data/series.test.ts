@@ -1,8 +1,11 @@
 // REQ-F5-03 · REQ-F5-04 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-008 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-011 · TST-F5-014 · TST-F5-015 · TST-F5-016 · TST-F5-027 · TST-F5-028 · TASK-D2-02 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
 // REQ-F7-06 · TST-F7-048 · TST-F7-050 · TASK-F7-05
+// REQ-F5-15 · TST-F5-105 · TASK-F5-22
 import "fake-indexeddb/auto";
+import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BIBLIOTECA } from "../catalogo/biblioteca";
+import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
+import { desbloqueosDe, estadoEjercicio, type ReaccionDolor, reaccionDolor } from "../domain/progresion/dolor";
 import { reconstruirPuntajes } from "../domain/puntajes";
 import type { Perfil, Serie, Sesion, TestFisico } from "../domain/tipos";
 import { ErrorCandado, type LocksLike, NOMBRE_LOCK_ESCRITURA } from "./candado";
@@ -636,5 +639,128 @@ describe("rendimiento (REQ-F5-03)", () => {
     const t = performance.now();
     await guardarSerie(ctx, datos(serieBase(1)));
     expect(performance.now() - t).toBeLessThan(1000);
+  });
+});
+
+describe("la serie lee solo lo que la regla necesita (TASK-F5-22)", () => {
+  /** La reacción como se calculaba antes de TASK-F5-22: con las sesiones, los bloqueos y las confirmaciones enteras. */
+  async function reaccionLeyendoTodo(serie: Serie): Promise<ReaccionDolor> {
+    const [sesiones, series, p, bloqueos, confirmaciones] = await Promise.all([
+      db.sesiones.toArray(),
+      db.series.where("ejercicioId").equals(serie.ejercicioId).toArray(),
+      db.perfil.get("yo"),
+      // El bloqueo que escribe esta misma serie va después de calcular la reacción.
+      db.bloqueos.filter((b) => b.id !== serie.id).toArray(),
+      db.confirmaciones.toArray(),
+    ]);
+    const desbloqueos = desbloqueosDe(confirmaciones);
+    const bloqueados = [...new Set(bloqueos.map((b) => b.ejercicioId))].filter(
+      (id) => estadoEjercicio(id, bloqueos, desbloqueos) === "bloqueado",
+    );
+    return reaccionDolor(
+      serie,
+      { sesiones, series },
+      {
+        zonasDeclaradas: zonasDeclaradas(p?.zonasSensibles ?? []),
+        perfil: { lugar: p?.lugar ?? "", equipo: p?.equipo ?? [] },
+        bloqueados,
+        ejercicios: BIBLIOTECA,
+      },
+    );
+  }
+
+  const EJ = "EJ-025";
+  const OTROS = ["EJ-026", "EJ-027", "EJ-039", "EJ-001"];
+  const DIA_MS = 86_400_000;
+  const dolorArb = fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 10 }));
+  const previaArb = fc.record({
+    estado: fc.constantFrom("completa", "incompleta"),
+    dolores: fc.array(fc.record({ dolor: dolorArb, punzante: fc.boolean(), otro: fc.boolean() }), {
+      minLength: 1,
+      maxLength: 3,
+    }),
+  });
+  const casoArb = fc.record({
+    previas: fc.array(previaArb, { maxLength: 6 }),
+    bloqueos: fc.subarray(OTROS),
+    desbloqueos: fc.subarray(OTROS),
+    hoy: fc.array(dolorArb, { maxLength: 2 }),
+    serie: fc.record({ dolor: dolorArb, punzante: fc.boolean() }),
+  });
+
+  it("TST-F5-105 con o sin dolor, cortar, bloquear, pedir la zona y la alternativa dan lo mismo que leyendo todo el historial", async () => {
+    await fc.assert(
+      fc.asyncProperty(casoArb, async (c) => {
+        await Promise.all([
+          db.series.clear(),
+          db.bloqueos.clear(),
+          db.confirmaciones.clear(),
+          db.puntajesMedidos.clear(),
+        ]);
+        await db.sesiones.clear();
+        await db.sesiones.put(sesion({ fotoPlan: [{ ejercicioId: EJ, series: 5, repsMin: 6, repsMax: 10 }] }));
+        for (const [i, p] of c.previas.entries()) {
+          const id = `prev-${i}`;
+          const inicio = T0 - (c.previas.length - i) * 2 * DIA_MS;
+          const dia = new Date(inicio).toISOString().slice(0, 10);
+          await db.sesiones.put(
+            sesion({ id, diaLogico: dia, inicio, creadaEn: inicio, fin: inicio + 3_600_000, estado: p.estado }),
+          );
+          for (const [n, d] of p.dolores.entries()) {
+            const ejercicioId = d.otro ? "EJ-026" : EJ;
+            await db.series.put(
+              serieBase(n + 1, {
+                id: idDeSerie(id, 0, ejercicioId, n + 1),
+                sesionId: id,
+                ejercicioId,
+                diaLogico: dia,
+                dolor: d.dolor,
+                punzante: d.punzante,
+                confirmadaEn: inicio + n * 60_000,
+              }),
+            );
+          }
+        }
+        for (const id of c.bloqueos) await db.bloqueos.put({ id: `b-${id}`, ejercicioId: id, fecha: T0 - 10 * DIA_MS });
+        for (const id of c.desbloqueos)
+          await db.confirmaciones.put({
+            id: `d-${id}`,
+            tipo: "desbloqueo",
+            ejercicioId: id,
+            zona: null,
+            fecha: T0 - DIA_MS,
+          });
+        for (const [n, dolor] of c.hoy.entries())
+          await db.series.put(serieBase(n + 1, { id: idDeSerie("s1", 0, EJ, n + 1), ejercicioId: EJ, dolor }));
+        const nueva = serieBase(c.hoy.length + 1, {
+          id: idDeSerie("s1", 0, EJ, c.hoy.length + 1),
+          ejercicioId: EJ,
+          dolor: c.serie.dolor,
+          punzante: c.serie.punzante,
+          confirmadaEn: T0 + 30 * 60_000,
+        });
+        const r = await guardarSerie(ctx, datos(nueva));
+        expect(r.reaccion).toEqual(await reaccionLeyendoTodo(nueva));
+      }),
+      { numRuns: 60 },
+    );
+  });
+
+  it("TST-F5-105 sin dolor no se leen enteras las sesiones, los bloqueos, las confirmaciones ni los puntajes", async () => {
+    await guardarSerie(ctx, datos(serieBase(1)));
+    const enteras = [db.sesiones, db.series, db.bloqueos, db.confirmaciones, db.puntajesMedidos].map((t) =>
+      vi.spyOn(t, "toArray"),
+    );
+    await guardarSerie(ctx, datos(serieBase(2)));
+    for (const espia of enteras) expect(espia).not.toHaveBeenCalled();
+    expect(await db.series.count()).toBe(2);
+  });
+
+  it("TST-F5-105 con dolor tampoco se leen enteras las sesiones ni los puntajes, y el corte y el bloqueo siguen", async () => {
+    const enteras = [db.sesiones, db.series, db.puntajesMedidos].map((t) => vi.spyOn(t, "toArray"));
+    const r = await guardarSerie(ctx, datos(serieBase(1, { dolor: 8 })));
+    for (const espia of enteras) expect(espia).not.toHaveBeenCalled();
+    expect(r.reaccion).toMatchObject({ cortar: true, bloquear: true, pedirZona: true });
+    expect(await db.bloqueos.get(serieBase(1).id)).toBeDefined();
   });
 });

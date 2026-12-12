@@ -1,12 +1,12 @@
 ---
-version: 0.30.0
+version: 0.32.0
 ---
 
 # F5 · Registro de sesión (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.4.0 (F5, P3, P6, PAR-02, PAR-07, PAR-11, PAR-34, PAR-40, PAR-55, PAR-61, PAR-66, PAR-67). Las sugerencias de carga y las reacciones al dolor son de F6; la XP, de F7.
 
-Changelog: 0.30.0 (2026-12-11) D138 (Mauro (2026-12-11, con captura de la serie de curl con barra): "Aca se debe aclarar el peso y si cuenta la barra o solo los discos/ el peso de una mancuerna sola o las dos juntas. Esos avisos que esten visualmente optimizados, que no sean solo texto"): REQ-F5-22, junto a la carga una etiqueta con ícono dice qué peso se anota (TST-F5-092 y 093; TST-F5-083 y 084 siguen). 0.29.0 (2026-12-11) Mauro (2026-12-11, con capturas): "'Hechos x de y' en texto gris esta de mas en esa pantalla" y, del resumen, "se repite dos veces que hice 8 de 8. Optimizalas y dejalas bonitas": REQ-F5-11, la sesión de movilidad ya no muestra "Hechos: N de M" (el avance lo dan la barra y "Ejercicio N de M", TST-F5-089); REQ-F5-09, el resumen dice la cuenta una sola vez y el estado va sin números (TST-F5-058 ajustado: la cifra grande ya no es decorativa; TST-F5-090), y una sesión de movilidad suma su XP en el cierre (arreglo: daba "+0 XP", TST-F5-091). `[SUPUESTO]` lo revisa Mauro en el PR. 0.28.0 (2026-12-10) Mauro (2026-12-10, con captura de la pantalla "Hechos: 8 de 8 · Listo: hiciste todo el ejercicios · Terminar"): "Esta pantalla esta de más. Que el boton de terminar este en la card del ultimo ejercicio por hacer en movilidad y postura": REQ-F5-11, en el último ejercicio pendiente "Terminar" reemplaza a "Listo" y cierra la sesión sin pantalla intermedia (TST-F5-087 y 088). 0.27.0 (2026-12-10) Mauro: "En los ejercicios de movilidad hay un desplegable 'ver todos los ejercicios', está de más. Hay que sacarlo": REQ-F5-11, la sesión de movilidad ya no muestra la lista completa (TST-F5-085 y 086). 0.26.0 (2026-12-10) Mauro, revisión de pantallas ("si me parece molesto. Revisá como optimizarlo sin cambiar de lugar el boton"): TST-F5-068 reescrito, la escala de dolor se abre debajo de la fila y "Hecha" no cambia de lugar. 0.25.0 (2026-12-10) D134, Mauro (2026-12-10) "Los desplegados siempre empiezan cerrados": REQ-F5-21 y TST-F5-066, la explicación arranca plegada también en las pruebas de la evaluación, con "Cuándo parar" a la vista. 0.24.0 (2026-12-10) D133: REQ-F5-22, la carga de los ejercicios con dos mancuernas dice "por mancuerna" (TST-F5-083 y 084). 0.23.0 (2026-12-09) D130, Mauro (2026-12-09): "'vuelta a la calma' tiene que tener un nombre acorde a lo que significa el post entreno" y el cierre de postura "debería ser algo más específico a lo que buscan los ejercicios": la vuelta a la calma pasa a llamarse "Estiramientos" y el cierre de postura, "Refuerzo de postura" `[SUPUESTO: los dos nombres los confirma Mauro]`; solo cambia el nombre. Y (Mauro: "la postura tiene que venir después del post entreno"): REQ-F5-25 y REQ-F5-21, los estiramientos y el refuerzo de postura van cada uno en su etapa, en ese orden; TST-F5-074 reescrito por eso (lo revisa Mauro en el PR) y TST-F5-081 y 082 nuevos. Se saca de REQ-F5-21 un supuesto viejo que ya no valía desde el lote 86. 0.22.0 (2026-12-09) D128: REQ-F5-25, la vuelta a la calma sigue las zonas de los ejercicios de la sesión (TST-F5-080). 0.21.0 (2026-12-09) Mauro ("La idea es que se vea solo calentamiento, solo ejercicios, solo post entrenamiento"): REQ-F5-21, la sesión de fuerza muestra una etapa por vez, el calentamiento es la primera y los bloques opcionales no listan los ejercicios que vienen ("esa lista sobra") (TST-F5-078 y 079). 0.20.0 (2026-12-08) Mauro (auditoría de pantallas, punto 9): REQ-F5-26, entrar directo a la sesión desde el plan sin la lista repetida, con un permiso de 1 solo uso (TST-F5-075 a 077). 0.19.0 (2026-12-08) D124 (Mauro, tarjeta): el resumen de cierre muestra la XP de la sesión (REQ-F7-16); TST-F5-058 reescrito por esa decisión. 0.18.0 (2026-12-08) Respuesta de Mauro al PR #117: REQ-F5-12 avisa con vibración y solo sin vibración con dos pitidos; REQ-F5-25, vuelta a la calma después de la fuerza (TST-F5-072 a 074, PAR-79 `[SUPUESTO]`). 0.17.0 (2026-12-08) D122: REQ-F5-24, qué discos poner en un ejercicio con barra (TST-F5-069 a 071); solo muestra. 0.16.0 (2026-12-08) Pedido de Mauro sobre la pantalla de la sesión: REQ-F5-12 recuerda el aviso del descanso y avisa con sonido donde no hay vibración (TST-F5-065); REQ-F5-21 deja plegada la explicación durante la rutina y ofrece el cierre de postura al terminar la fuerza (TST-F5-066 y 067); REQ-F5-22 pone el dolor al lado de "Hecha" (TST-F5-068). Tras la revisión crítica, con la escala abierta "Hecha" baja debajo de los números, para que el orden en pantalla sea el del teclado. Solo presentación y aviso: reglas, dolor y guardado no cambian. 0.15.0 (2026-12-07) D109: REQ-F5-23, series de aproximación propuestas antes de la primera serie de trabajo, sin registrarse (TST-F5-061 a 064). 0.14.0 (2026-12-07) Reforma 2 de la propuesta de interfaz: REQ-F5-22, la serie en foco con el valor principal en grande (TST-F5-059 y 060); solo presentación. 0.13.0 (2026-12-07) Reforma 5 de la propuesta de interfaz (Mauro: "Hacé lo que veas conveniente"): el resumen de cierre abre con la cuenta de la sesión en grande, sin XP para respetar D60 (REQ-F5-09, TST-F5-057 y 058). 0.12.0 (2026-12-07) D102: el calentamiento y el cierre de postura son opcionales y se hacen como la movilidad, y todo ejercicio de la sesión muestra su imagen y explicación (REQ-F5-21, TST-F5-053 a 056). 0.11.0 (2026-12-07) D87: la app busca una versión nueva al volver a abrirse y cada tanto (REQ-F5-20, TST-F5-051 y 052). 0.10.0 (2026-12-07) D86: la sesión de movilidad se hace de a un ejercicio, con 'Listo' y 'Pasar' (REQ-F5-11, TST-F5-049 y 050). 0.9.0 (2026-12-07) D84: el resumen de cierre es una ventana emergente (REQ-F5-09, TST-F5-048). 0.8.0 (2026-12-07) D82: resumen de cierre con barra de progreso, tarjetas y salida a Evolución (REQ-F5-09, TST-F5-046 y 047). 0.7.0 (2026-12-07) Pedido de Mauro en la prueba: el resumen del RIR tiene que verse como algo que se abre, con una flecha hacia abajo (REQ-F5-17, TST-F5-045). 0.6.0 (2026-12-07) D73 [AUTO]: REQ-F5-16 suma TST-F5-042 a 044 (el foco no sale del aviso de carga sobre el tope semanal y vuelve al cerrarlo; el botón se anuncia ocupado mientras guarda). 0.5.0 (2026-12-03) D60: REQ-F5-18 Sesión de a un ejercicio (TST-F5-037 a 039) y REQ-F5-19 Pausar el descanso (TST-F5-040 y 041). 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.32.0 (2026-12-12) Pedido de Mauro (2026-12-12, auditoría: "Revisa a fondo lo que falta. Mientras, aplica todos los puntos que marcaste"), puntos 4 y 5 de la auditoría de rendimiento: REQ-F5-03, una serie sin dolor de 4 o más, sin punzante y sin pasar el tope semanal se muestra hecha y arranca el descanso al toque, sin esperar a que termine de guardarse; con dolor, punzante o sobre el tope se sigue esperando lo guardado, porque de eso salen el corte, el bloqueo y la alternativa (TST-F5-100 y 101). REQ-F5-13, si esa escritura falla la serie vuelve a figurar sin guardar con sus valores (TST-F5-102). REQ-F5-05 suma TST-F5-103: los toques seguidos sobre "Hecha" no registran la serie siguiente. REQ-F5-09 suma TST-F5-104: terminar lee el historial entero una sola vez y la XP del resumen es la misma. REQ-F5-15 suma TST-F5-105: guardar una serie lee solo lo que la regla del dolor necesita, con la misma reacción. `[SUPUESTO]` lo revisa Mauro en el PR. 0.31.0 (2026-12-12) Pedido de Mauro (2026-12-12, auditoría: "Revisa a fondo lo que falta. Mientras, aplica todos los puntos que marcaste"): REQ-F5-12, el descanso pasa de una ventana que tapaba la serie siguiente y se llevaba el foco a una barra fija al pie, encima de la navegación: la serie siguiente se ve, se cambia y se confirma con la cuenta corriendo, y al llegar a cero la barra avisa y se va sola a los 4 s (sin el toque de más en "Saltear descanso"); mientras la sesión de fuerza o de movilidad está abierta y a la vista, la pantalla no se apaga; y un descanso en curso se retoma con lo que falte si el sistema vuelve a cargar la página (TST-F5-094 a 099). Los TST-F5-025, 026, 040, 041 y 065 siguen con el mismo sentido; solo sus pruebas de código dejan de buscar la ventana "Descanso" y buscan la barra. `[SUPUESTO]` lo revisa Mauro en el PR. 0.30.0 (2026-12-11) D138 (Mauro (2026-12-11, con captura de la serie de curl con barra): "Aca se debe aclarar el peso y si cuenta la barra o solo los discos/ el peso de una mancuerna sola o las dos juntas. Esos avisos que esten visualmente optimizados, que no sean solo texto"): REQ-F5-22, junto a la carga una etiqueta con ícono dice qué peso se anota (TST-F5-092 y 093; TST-F5-083 y 084 siguen). 0.29.0 (2026-12-11) Mauro (2026-12-11, con capturas): "'Hechos x de y' en texto gris esta de mas en esa pantalla" y, del resumen, "se repite dos veces que hice 8 de 8. Optimizalas y dejalas bonitas": REQ-F5-11, la sesión de movilidad ya no muestra "Hechos: N de M" (el avance lo dan la barra y "Ejercicio N de M", TST-F5-089); REQ-F5-09, el resumen dice la cuenta una sola vez y el estado va sin números (TST-F5-058 ajustado: la cifra grande ya no es decorativa; TST-F5-090), y una sesión de movilidad suma su XP en el cierre (arreglo: daba "+0 XP", TST-F5-091). `[SUPUESTO]` lo revisa Mauro en el PR. 0.28.0 (2026-12-10) Mauro (2026-12-10, con captura de la pantalla "Hechos: 8 de 8 · Listo: hiciste todo el ejercicios · Terminar"): "Esta pantalla esta de más. Que el boton de terminar este en la card del ultimo ejercicio por hacer en movilidad y postura": REQ-F5-11, en el último ejercicio pendiente "Terminar" reemplaza a "Listo" y cierra la sesión sin pantalla intermedia (TST-F5-087 y 088). 0.27.0 (2026-12-10) Mauro: "En los ejercicios de movilidad hay un desplegable 'ver todos los ejercicios', está de más. Hay que sacarlo": REQ-F5-11, la sesión de movilidad ya no muestra la lista completa (TST-F5-085 y 086). 0.26.0 (2026-12-10) Mauro, revisión de pantallas ("si me parece molesto. Revisá como optimizarlo sin cambiar de lugar el boton"): TST-F5-068 reescrito, la escala de dolor se abre debajo de la fila y "Hecha" no cambia de lugar. 0.25.0 (2026-12-10) D134, Mauro (2026-12-10) "Los desplegados siempre empiezan cerrados": REQ-F5-21 y TST-F5-066, la explicación arranca plegada también en las pruebas de la evaluación, con "Cuándo parar" a la vista. 0.24.0 (2026-12-10) D133: REQ-F5-22, la carga de los ejercicios con dos mancuernas dice "por mancuerna" (TST-F5-083 y 084). 0.23.0 (2026-12-09) D130, Mauro (2026-12-09): "'vuelta a la calma' tiene que tener un nombre acorde a lo que significa el post entreno" y el cierre de postura "debería ser algo más específico a lo que buscan los ejercicios": la vuelta a la calma pasa a llamarse "Estiramientos" y el cierre de postura, "Refuerzo de postura" `[SUPUESTO: los dos nombres los confirma Mauro]`; solo cambia el nombre. Y (Mauro: "la postura tiene que venir después del post entreno"): REQ-F5-25 y REQ-F5-21, los estiramientos y el refuerzo de postura van cada uno en su etapa, en ese orden; TST-F5-074 reescrito por eso (lo revisa Mauro en el PR) y TST-F5-081 y 082 nuevos. Se saca de REQ-F5-21 un supuesto viejo que ya no valía desde el lote 86. 0.22.0 (2026-12-09) D128: REQ-F5-25, la vuelta a la calma sigue las zonas de los ejercicios de la sesión (TST-F5-080). 0.21.0 (2026-12-09) Mauro ("La idea es que se vea solo calentamiento, solo ejercicios, solo post entrenamiento"): REQ-F5-21, la sesión de fuerza muestra una etapa por vez, el calentamiento es la primera y los bloques opcionales no listan los ejercicios que vienen ("esa lista sobra") (TST-F5-078 y 079). 0.20.0 (2026-12-08) Mauro (auditoría de pantallas, punto 9): REQ-F5-26, entrar directo a la sesión desde el plan sin la lista repetida, con un permiso de 1 solo uso (TST-F5-075 a 077). 0.19.0 (2026-12-08) D124 (Mauro, tarjeta): el resumen de cierre muestra la XP de la sesión (REQ-F7-16); TST-F5-058 reescrito por esa decisión. 0.18.0 (2026-12-08) Respuesta de Mauro al PR #117: REQ-F5-12 avisa con vibración y solo sin vibración con dos pitidos; REQ-F5-25, vuelta a la calma después de la fuerza (TST-F5-072 a 074, PAR-79 `[SUPUESTO]`). 0.17.0 (2026-12-08) D122: REQ-F5-24, qué discos poner en un ejercicio con barra (TST-F5-069 a 071); solo muestra. 0.16.0 (2026-12-08) Pedido de Mauro sobre la pantalla de la sesión: REQ-F5-12 recuerda el aviso del descanso y avisa con sonido donde no hay vibración (TST-F5-065); REQ-F5-21 deja plegada la explicación durante la rutina y ofrece el cierre de postura al terminar la fuerza (TST-F5-066 y 067); REQ-F5-22 pone el dolor al lado de "Hecha" (TST-F5-068). Tras la revisión crítica, con la escala abierta "Hecha" baja debajo de los números, para que el orden en pantalla sea el del teclado. Solo presentación y aviso: reglas, dolor y guardado no cambian. 0.15.0 (2026-12-07) D109: REQ-F5-23, series de aproximación propuestas antes de la primera serie de trabajo, sin registrarse (TST-F5-061 a 064). 0.14.0 (2026-12-07) Reforma 2 de la propuesta de interfaz: REQ-F5-22, la serie en foco con el valor principal en grande (TST-F5-059 y 060); solo presentación. 0.13.0 (2026-12-07) Reforma 5 de la propuesta de interfaz (Mauro: "Hacé lo que veas conveniente"): el resumen de cierre abre con la cuenta de la sesión en grande, sin XP para respetar D60 (REQ-F5-09, TST-F5-057 y 058). 0.12.0 (2026-12-07) D102: el calentamiento y el cierre de postura son opcionales y se hacen como la movilidad, y todo ejercicio de la sesión muestra su imagen y explicación (REQ-F5-21, TST-F5-053 a 056). 0.11.0 (2026-12-07) D87: la app busca una versión nueva al volver a abrirse y cada tanto (REQ-F5-20, TST-F5-051 y 052). 0.10.0 (2026-12-07) D86: la sesión de movilidad se hace de a un ejercicio, con 'Listo' y 'Pasar' (REQ-F5-11, TST-F5-049 y 050). 0.9.0 (2026-12-07) D84: el resumen de cierre es una ventana emergente (REQ-F5-09, TST-F5-048). 0.8.0 (2026-12-07) D82: resumen de cierre con barra de progreso, tarjetas y salida a Evolución (REQ-F5-09, TST-F5-046 y 047). 0.7.0 (2026-12-07) Pedido de Mauro en la prueba: el resumen del RIR tiene que verse como algo que se abre, con una flecha hacia abajo (REQ-F5-17, TST-F5-045). 0.6.0 (2026-12-07) D73 [AUTO]: REQ-F5-16 suma TST-F5-042 a 044 (el foco no sale del aviso de carga sobre el tope semanal y vuelve al cerrarlo; el botón se anuncia ocupado mientras guarda). 0.5.0 (2026-12-03) D60: REQ-F5-18 Sesión de a un ejercicio (TST-F5-037 a 039) y REQ-F5-19 Pausar el descanso (TST-F5-040 y 041). 0.4.0 (2026-12-03) Prueba de Mauro: REQ-F5-17 (explicar qué es el RIR junto al campo). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F5-08 y TST-F5-017 (también resta la misión que dependía de la sesión). 0.2.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F5-08). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -53,7 +53,7 @@ Entonces el sistema rechaza cada caso con el rango válido y no guarda nada
 
 ### REQ-F5-03 · Cada serie queda guardada al confirmarla · Must
 
-CUANDO la persona confirma una serie, EL SISTEMA DEBE dejarla guardada en el dispositivo en 1 s o menos (P3), antes de mostrar la serie siguiente como lista, con o sin conexión.
+CUANDO la persona confirma una serie, EL SISTEMA DEBE dejarla guardada en el dispositivo en 1 s o menos (P3), con o sin conexión. Si la serie no tiene dolor de 4 o más, no es punzante y no pasa el tope semanal, EL SISTEMA DEBE mostrarla hecha y arrancar el descanso sin esperar a que termine de guardarse; si tiene dolor de 4 o más, es punzante o pasa el tope semanal, DEBE esperar a que quede guardada antes de mostrar la serie siguiente o el corte por dolor. `[SUPUESTO: el camino sin espera es solo el que no cambia nada de lo que sigue]`
 
 #### TST-F5-005 · feliz
 Dado una sesión en curso sin conexión
@@ -64,6 +64,18 @@ Entonces al volver la serie está guardada
 Dado una sesión en curso
 Cuando la pestaña se cierra mientras se guarda una serie
 Entonces al volver la serie está guardada completa o no está, nunca a medias, y la sesión sigue abierta
+
+#### TST-F5-100 · feliz
+Dado una sesión en curso con 1 año de datos
+Cuando la persona confirma una serie sin dolor
+Entonces la ve hecha y el descanso arranca aunque la serie todavía se esté guardando
+Y en 1 s o menos la serie queda guardada una sola vez
+
+#### TST-F5-101 · negativo
+Dado una serie con dolor 5, una punzante o una que pasa el tope semanal
+Cuando la persona la confirma
+Entonces la serie siguiente, el corte por dolor y el descanso no aparecen hasta que la serie quedó guardada
+Y "Hecha" se anuncia ocupado mientras tanto
 
 ### REQ-F5-04 · Retomar una sesión a mitad · Must
 
@@ -98,6 +110,11 @@ Entonces hay 1 serie nueva
 Dado el plan de hoy
 Cuando se toca "empezar sesión" 3 veces seguidas
 Entonces hay 1 sesión en curso
+
+#### TST-F5-103 · negativo
+Dado una serie sin dolor lista para confirmar, que se muestra hecha al primer toque
+Cuando se toca "Hecha" 5 veces en 300 ms
+Entonces hay 1 serie nueva y la serie siguiente sigue lista, sin guardar
 
 ### REQ-F5-06 · Funciona sin conexión · Must
 
@@ -157,6 +174,12 @@ Dado una sesión con 9 de 15 series y un ejercicio cortado por dolor
 Cuando la persona toca "terminar"
 Entonces la sesión queda incompleta con 9 de 15
 Y el resumen muestra el ejercicio cortado
+
+#### TST-F5-104 · feliz
+Dado 1 año de datos (200 sesiones y 4.000 series o más, con misiones, puntajes y tests)
+Cuando la persona termina la sesión
+Entonces la XP ganada, el nivel y la semana del resumen son los mismos que leyendo el historial antes y después
+Y las series del historial se leen enteras una sola vez
 
 #### TST-F5-020 · borde
 Dado una sesión empezada el martes a las 23:50
@@ -289,7 +312,11 @@ Y la barra marca el avance y la tarjeta dice "Ejercicio 3 de 6"
 
 ### REQ-F5-12 · Temporizador de descanso · Should
 
-CUANDO la persona confirma una serie, EL SISTEMA DEBE mostrar una cuenta regresiva con el descanso del ejercicio, que se puede saltear o alargar de a 15 s, con aviso sonoro o vibración opcional al terminar, mientras la app esté abierta. `[SUPUESTO: sin notificaciones con la app cerrada, que están fuera de alcance]` El aviso es vibración donde el dispositivo lo permite; solo si no vibra desde una página (Safari en iPhone) o la vibración falla, el aviso son dos pitidos cortos y la opción lo dice. La elección de avisar o no se recuerda en ese dispositivo para los descansos y las sesiones siguientes. El sonido respeta el modo silencio del teléfono (Mauro, 2026-12-08: "En modo silencio no suena").
+CUANDO la persona confirma una serie, EL SISTEMA DEBE mostrar una cuenta regresiva con el descanso del ejercicio en una barra fija al pie de la pantalla, encima de la navegación, que se puede pausar (REQ-F5-19), saltear o alargar de a 15 s, con aviso sonoro o vibración opcional al terminar, mientras la app esté abierta. `[SUPUESTO: sin notificaciones con la app cerrada, que están fuera de alcance]` La barra no tapa la serie siguiente ni se lleva el foco: con la cuenta corriendo, la serie siguiente se ve, se cambia y se confirma, y el foco queda donde estaba. Mientras la barra está a la vista, el final de la pantalla se puede llevar por encima de ella. `[SUPUESTO: en la barra van, en este orden, un aro chico con la cuenta, "Pausar" o "Seguir", "+15 s", "Saltear" y la casilla "Avisarme al terminar"]` CUANDO la cuenta llega a cero, EL SISTEMA DEBE avisar si la persona lo activó y sacar la barra sola a los 4 s, sin pedir un toque `[SUPUESTO: 4 s]`; tocar "+15 s" en esos 4 s la vuelve a poner en marcha y la barra se queda. El aviso es vibración donde el dispositivo lo permite; solo si no vibra desde una página (Safari en iPhone) o la vibración falla, el aviso son dos pitidos cortos y la opción lo dice. La elección de avisar o no se recuerda en ese dispositivo para los descansos y las sesiones siguientes. El sonido respeta el modo silencio del teléfono (Mauro, 2026-12-08: "En modo silencio no suena").
+
+MIENTRAS una sesión de fuerza o de movilidad está abierta y la app está a la vista, EL SISTEMA DEBE pedir que la pantalla no se apague y volver a pedirlo cada vez que la app vuelve a la vista; al terminar la sesión o salir de su pantalla, DEBE dejar de pedirlo. SI el dispositivo no puede mantener la pantalla encendida o lo rechaza, ENTONCES la sesión sigue igual, sin ningún aviso de error.
+
+SI la pantalla de la sesión se vuelve a abrir con un descanso en curso (el sistema volvió a cargar la página o la cerró en segundo plano), ENTONCES EL SISTEMA DEBE retomar la cuenta con lo que falte desde el fin original, o en pausa con los segundos que quedaban si estaba en pausa; SI ese fin ya pasó, ENTONCES NO DEBE mostrar la barra. Saltear el descanso, terminar la sesión, cambiar de etapa o cortar el ejercicio por dolor descartan el descanso guardado. `[SUPUESTO: el descanso en curso (sesión, fin, total y pausa) se guarda solo en esa pestaña y mientras está abierta, fuera de los datos de la persona: no es un dato personal, no viaja en la exportación y se pierde al cerrar la pestaña]`
 
 #### TST-F5-025 · feliz
 Dado un ejercicio con 90 s de descanso
@@ -307,9 +334,44 @@ Dado la cuenta en curso
 Cuando la persona confirma la serie siguiente antes de que termine
 Entonces la serie se guarda igual y la cuenta vuelve a empezar
 
+#### TST-F5-094 · feliz
+Dado la cuenta de descanso de 90 s corriendo después de confirmar la serie 1
+Cuando la persona cambia las reps de la serie 2 y la confirma antes de que termine la cuenta
+Entonces la serie 2 estuvo a la vista y se guarda con el valor cambiado
+Y al aparecer la barra el foco no se movió, y la barra no tiene foco atrapado
+
+#### TST-F5-095 · feliz
+Dado la cuenta de descanso de 5 s con el aviso activado
+Cuando llega a cero
+Entonces avisa una vez y dice que terminó el descanso
+Y a los 4 s la barra se va sola, sin tocar nada
+
+#### TST-F5-096 · negativo
+Dado la cuenta de descanso en cero, antes de que pasen los 4 s
+Cuando la persona toca "+15 s"
+Entonces la cuenta vuelve a correr desde 0:15
+Y la barra no se va a los 4 s del cero, sino cuando termine la cuenta nueva
+
+#### TST-F5-097 · feliz
+Dado una sesión de fuerza o de movilidad abierta y a la vista
+Cuando la persona pasa a otra app y vuelve
+Entonces la app pidió que la pantalla no se apague al abrir la sesión y lo vuelve a pedir al volver
+Y al terminar la sesión deja de pedirlo
+Y si el dispositivo no puede o lo rechaza, la sesión sigue igual y no aparece ningún aviso de error
+
+#### TST-F5-098 · feliz
+Dado un descanso de 90 s con 50 s restantes, corriendo o en pausa
+Cuando el sistema vuelve a cargar la página y la persona vuelve a la sesión 10 s después
+Entonces la cuenta corriendo sigue en 0:40, y la que estaba en pausa sigue en 0:50 y en pausa
+
+#### TST-F5-099 · negativo
+Dado un descanso guardado cuyo fin ya pasó, o uno que la persona salteó
+Cuando vuelve a abrir la sesión
+Entonces no aparece la barra del descanso
+
 ### REQ-F5-13 · Sin espacio para guardar · Must
 
-SI el dispositivo no puede guardar una serie (almacenamiento lleno o bloqueado), ENTONCES EL SISTEMA DEBE avisarlo en 1 s, mantener los valores en pantalla para reintentar y sugerir exportar los datos (F9), sin marcar la serie como guardada.
+SI el dispositivo no puede guardar una serie (almacenamiento lleno o bloqueado), ENTONCES EL SISTEMA DEBE avisarlo en 1 s, mantener los valores en pantalla para reintentar y sugerir exportar los datos (F9), sin marcar la serie como guardada. Si la serie ya se mostraba hecha (REQ-F5-03), DEBE volver a mostrarla sin guardar, con los valores, el dolor y el aviso, y cortar el descanso que había arrancado.
 
 #### TST-F5-027 · feliz
 Dado un guardado que falla por falta de espacio
@@ -320,6 +382,13 @@ Entonces la serie se guarda una sola vez
 Dado un guardado que falla
 Cuando la persona mira la sesión
 Entonces la serie aparece como "sin guardar" y no figura en el historial
+
+#### TST-F5-102 · negativo
+Dado una serie sin dolor que ya se ve hecha, con el descanso en marcha
+Cuando su escritura falla
+Entonces en 1 s o menos la serie vuelve a figurar sin guardar con la carga, las reps, el RIR y el dolor que tenía, y el aviso
+Y el descanso se corta
+Y al tocar "Hecha" otra vez queda guardada una sola vez
 
 ### REQ-F5-14 · Cargar una sesión olvidada · Could
 
@@ -348,6 +417,12 @@ Entonces la ve con las cargas sugeridas en menos de 1 s
 Dado el mismo historial
 Cuando la persona confirma una serie
 Entonces la serie queda guardada en 1 s o menos
+
+#### TST-F5-105 · negativo
+Dado el mismo historial, con bloqueos, desbloqueos y series con dolor en sesiones anteriores
+Cuando la persona confirma una serie, con dolor o sin él
+Entonces cortar, bloquear, pedir la zona y la alternativa dan lo mismo que leyendo todo el historial
+Y sin dolor no se leen enteras las sesiones, los bloqueos, las confirmaciones ni los puntajes
 
 ### REQ-F5-16 · Registro accesible · Must
 

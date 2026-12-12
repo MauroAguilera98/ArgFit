@@ -1,3 +1,4 @@
+// REQ-F5-13 · TST-F5-102 · TASK-F5-22
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06 · TASK-D4-52 · DES-D4-44 · TASK-D4-62 · TASK-D4-64 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // REQ-F1-08 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
@@ -37,6 +38,10 @@ const MENSAJE_LB = "La carga va de 0 a 1.102,3 lb.";
 const MENSAJE_KG = "La carga va de 0 a 500 kg, de a 0,25.";
 export const MENSAJE_OTRA_PESTANA =
   'Esta sesión la tiene abierta otra pestaña. Seguí en esa o tocá "Seguir en esta pestaña".';
+
+/** El aviso cuando una serie no se pudo guardar (REQ-F5-13): el de otra pestaña o el general, sin detalle del error. */
+export const mensajeDeFallo = (e: unknown): string =>
+  e instanceof ErrorCandado ? MENSAJE_OTRA_PESTANA : MENSAJE_ERROR_GUARDAR;
 
 const entero = (t: string): number | null => (/^-?\d+$/.test(t.trim()) ? Number(t.trim()) : null);
 
@@ -251,7 +256,8 @@ function Campo(p: PropsCampo) {
   );
 }
 
-type Extra = { dolor: number; punzante: boolean; sobreTope: boolean };
+/** `tocada`: la persona cambió algo en este formulario desde que apareció (un doble toque no cambia nada, REQ-F5-05). */
+type Extra = { dolor: number; punzante: boolean; sobreTope: boolean; tocada: boolean };
 type Props = {
   etiqueta: string;
   modo: ModoCarga;
@@ -275,6 +281,11 @@ type Props = {
   porMancuerna?: boolean;
   /** Qué peso se anota (DES-D4-53): si viene, manda sobre `porMancuerna`. Solo una etiqueta. */
   pesoAnotado?: TipoPeso | null;
+  /**
+   * La serie vuelve sin guardar (REQ-F5-13, TASK-F5-22): se había mostrado hecha y su escritura falló. Trae el dolor que
+   * tenía y el aviso, para reintentar con lo mismo que había en pantalla.
+   */
+  sinGuardar?: { dolor: number; punzante: boolean; aviso: string };
 };
 
 /** Suma `delta` centésimas (de la unidad) a lo escrito, sin salirse de 0 ni del máximo, y cae en la grilla de la unidad. */
@@ -294,8 +305,8 @@ export function SerieForm(p: Props) {
     p.pesoAnotado !== undefined ? p.pesoAnotado : p.porMancuerna === true ? "por-mancuerna" : null;
   const [v, setV] = useState<ValoresSerie>(p.inicial);
   const [errores, setErrores] = useState<ErroresSerie>({});
-  const [dolor, setDolor] = useState(0);
-  const [punzante, setPunzante] = useState(false);
+  const [dolor, setDolor] = useState(p.sinGuardar?.dolor ?? 0);
+  const [punzante, setPunzante] = useState(p.sinGuardar?.punzante ?? false);
   const [pendiente, setPendiente] = useState(false);
   const [verDiscos, setVerDiscos] = useState(false);
   const dialogo = useRef<HTMLDivElement>(null);
@@ -310,12 +321,19 @@ export function SerieForm(p: Props) {
     else if (estabaPendiente.current) hecha.current?.focus();
     estabaPendiente.current = pendiente;
   }, [pendiente]);
-  const [fallo, setFallo] = useState<string | null>(null);
+  const [fallo, setFallo] = useState<string | null>(p.sinGuardar?.aviso ?? null);
   const ocupado = useRef(false);
   // El ref frena el doble toque en el mismo instante; el estado anuncia el botón ocupado (REQ-F5-16, TST-F5-044).
   const [guardando, setGuardando] = useState(false);
   const pasoCarga = p.unidad === "kg" ? Math.max(1, p.paso) : PASO_VISTA.lb;
+  const tocada = useRef(false);
+  const cambiarDolor = (d: number, z: boolean) => {
+    tocada.current = true;
+    setDolor(d);
+    setPunzante(z);
+  };
   const cambiar = (campo: keyof ValoresSerie, valor: string) => {
+    tocada.current = true;
     setV((x) => ({ ...x, [campo]: valor }));
     setErrores((e) => ({ ...e, [campo]: undefined }));
   };
@@ -334,7 +352,7 @@ export function SerieForm(p: Props) {
     try {
       await p.alConfirmar(valor, extra);
     } catch (e) {
-      setFallo(e instanceof ErrorCandado ? MENSAJE_OTRA_PESTANA : MENSAJE_ERROR_GUARDAR);
+      setFallo(mensajeDeFallo(e));
     } finally {
       ocupado.current = false;
       setGuardando(false);
@@ -346,7 +364,7 @@ export function SerieForm(p: Props) {
     const r = validarValores(v, p.modo, p.unidad);
     if (!r.ok) return { errores: r.errores };
     const sobreTope = p.modo === "kg" && superaTopeDeSemana(r.valor.carga, p.topeSemana);
-    return { valor: r.valor, extra: { dolor, punzante, sobreTope } };
+    return { valor: r.valor, extra: { dolor, punzante, sobreTope, tocada: tocada.current } };
   }
 
   function confirmar() {
@@ -378,15 +396,7 @@ export function SerieForm(p: Props) {
   const conDiscos = barraDiscos !== null && cargaLeida !== null && cargaLeida > 0 && cargaLeida <= cargaMaxCampo;
 
   const escalaDolor = (
-    <EscalaDolor
-      valor={dolor}
-      punzante={punzante}
-      deshabilitado={p.soloLectura}
-      alCambiar={(d, z) => {
-        setDolor(d);
-        setPunzante(z);
-      }}
-    />
+    <EscalaDolor valor={dolor} punzante={punzante} deshabilitado={p.soloLectura} alCambiar={cambiarDolor} />
   );
   const botonHecha = (
     <button
@@ -511,10 +521,7 @@ export function SerieForm(p: Props) {
             deshabilitado={p.soloLectura}
             enFila
             junto={botonHecha}
-            alCambiar={(d, z) => {
-              setDolor(d);
-              setPunzante(z);
-            }}
+            alCambiar={cambiarDolor}
           />
         )}
       </div>
