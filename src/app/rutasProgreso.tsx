@@ -1,14 +1,14 @@
-// REQ-F10-07 · TST-F10-013 · TASK-F10-03 · REQ-F8-01 · REQ-F8-02 · REQ-F8-03 · REQ-F7-11 · REQ-F7-12 · REQ-F10-01 · REQ-F11-01 · REQ-F11-04 · TST-F8-001 · TST-F7-030 · TST-F7-031 · TST-F10-012 · TST-F11-007 · TASK-F8-01 · TASK-F8-02 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F7-07 · TST-F7-041 · TASK-F7-04 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · TASK-D4-53 · TST-F8-024 · DES-D4-36
+// REQ-F10-07 · TST-F10-013 · TASK-F10-03 · REQ-F8-01 · REQ-F8-02 · REQ-F8-03 · REQ-F7-11 · REQ-F7-12 · REQ-F10-01 · REQ-F11-01 · REQ-F11-04 · TST-F8-001 · TST-F7-030 · TST-F7-031 · TST-F10-012 · TST-F11-007 · TASK-F8-01 · TASK-F8-02 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F7-07 · TST-F7-041 · TASK-F7-04 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · TASK-D4-53 · TST-F8-024 · DES-D4-36 · REQ-F10-06 · TST-F10-044 · TASK-D2-07
 // Cableado de las pantallas de progreso (misiones, personaje, evolución con la semana, logros y pausas) con la base real y del aviso
 // de festejo. Lee con consultas vivas y escribe solo por las funciones de `data/`.
 import { useLiveQuery } from "dexie-react-hooks";
 import { type ReactNode, useMemo, useState } from "react";
 import type { ArgFitDb } from "../data/db";
-import { ErrorPausa, guardarPausa, type Hechos, leerHechos, terminarPausa } from "../data/progreso";
+import { ErrorPausa, guardarPausa, type Hechos, terminarPausa } from "../data/progreso";
+import { PERSONAJE } from "../data/proyecciones";
 import { ahoraEfectiva } from "../data/tests";
 import { resistencia } from "../domain/atributos";
 import { filasDeLogros } from "../domain/logros";
-import { personajeDe } from "../domain/personaje";
 import { contarSemana, estadoSemana, inicioDeDia, racha, validarPausa } from "../domain/semana";
 import { horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import { boton, pantalla } from "../features/estilos";
@@ -18,14 +18,13 @@ import { Pausas } from "../features/misiones/Pausas";
 import { Semana } from "../features/misiones/Semana";
 import { Personaje } from "../features/personaje/Personaje";
 import { DescargaConectada } from "./rutasDescarga";
+import { useHechos, useHechosONulo } from "./useHechos";
 
 type Base = { db: ArgFitDb; generacion: number };
 
-const useHechos = (db: ArgFitDb) => useLiveQuery(() => leerHechos(db), [db]);
-
 export function PersonajeRuta({ base }: { base: Base }) {
-  const h = useHechos(base.db);
-  const personaje = useMemo(() => (h === undefined ? null : personajeDe(h, Date.now())), [h]);
+  const h = useHechos(base);
+  const personaje = useMemo(() => (h === undefined ? null : PERSONAJE.calcular(h, Date.now())), [h]);
   const provisorio = useMemo(() => (h === undefined ? null : resistencia(h.tests).provisorio), [h]);
   if (personaje === null) return null;
   return <Personaje personaje={personaje} resistenciaProvisoria={provisorio} />;
@@ -53,7 +52,7 @@ function tarjetaSemana(h: Hechos, ahora: number): ReactNode {
 export function EvolucionRuta({ base }: { base: Base }) {
   // Un reintento vuelve a leer: si la lectura falla (`null`) se avisa y se ofrece reintentar (DES-F10-03).
   const [intento, setIntento] = useState(0);
-  const h = useLiveQuery(() => leerHechos(base.db).catch(() => null), [base.db, intento]);
+  const h = useHechosONulo(base, intento);
   const perfil = useLiveQuery(() => base.db.perfil.get("yo"), [base.db]);
   const propios = useLiveQuery(() => base.db.ejerciciosPropios.toArray(), [base.db]);
   const versiones = useLiveQuery(() => base.db.versionesRutina.toArray(), [base.db]);
@@ -92,7 +91,7 @@ export function EvolucionRuta({ base }: { base: Base }) {
 }
 
 export function LogrosRuta({ base }: { base: Base }) {
-  const h = useHechos(base.db);
+  const h = useHechos(base);
   const filas = useMemo(() => (h === undefined ? null : filasDeLogros(h, Date.now())), [h]);
   if (filas === null) return null;
   return <Logros filas={filas} />;
@@ -100,7 +99,7 @@ export function LogrosRuta({ base }: { base: Base }) {
 
 export function SemanaRuta({ base }: { base: Base }) {
   const { db, generacion } = base;
-  const h = useHechos(db);
+  const h = useHechos(base);
   const [, redibujar] = useState(0);
   if (h === undefined) return null;
   const ahora = Date.now();

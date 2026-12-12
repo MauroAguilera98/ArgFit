@@ -1,4 +1,4 @@
-// REQ-F10-07 · REQ-F11-01 · REQ-F11-04 · REQ-F8-01 · TST-F10-013 · TST-F11-007 · TASK-F10-03 · TASK-F11-01 · TASK-F8-01 · TASK-D1-01 · REQ-F8-11 · TST-F8-033 · TASK-F8-04
+// REQ-F10-07 · REQ-F11-01 · REQ-F11-04 · REQ-F8-01 · TST-F10-013 · TST-F11-007 · TASK-F10-03 · TASK-F11-01 · TASK-F8-01 · TASK-D1-01 · REQ-F8-11 · TST-F8-033 · TASK-F8-04 · REQ-F10-06 · TST-F10-044 · TASK-D2-07
 // Lo de progreso que se ve en la pantalla inicial (misiones de hoy y aviso de festejo). Va aparte de `rutasProgreso.tsx` para
 // que las demás pantallas de progreso se carguen al abrirlas (PAR-62, DES-D1-06). [SUPUESTO] No está en las filas de las TASK.
 import { useLiveQuery } from "dexie-react-hooks";
@@ -10,16 +10,17 @@ import {
   cerrarAvisos,
   cumplirSolas,
   leerAvisos,
-  leerHechos,
   marcarMision,
   type VistaMisiones,
 } from "../data/progreso";
-import { logros, logrosSinAvisar } from "../domain/logros";
+import { LOGROS, PERSONAJE } from "../data/proyecciones";
+import { logrosSinAvisar } from "../domain/logros";
 import { MISIONES_VISIBLES } from "../domain/misiones";
-import { festejoPendiente, fusionarMarca, marcaDe, personajeDe } from "../domain/personaje";
+import { festejoPendiente, fusionarMarca, marcaDe } from "../domain/personaje";
 import { Misiones } from "../features/misiones/Misiones";
 import { Festejo } from "../features/personaje/Festejo";
 import { EVENTO_SESION_TERMINADA } from "./eventos";
+import { useHechos } from "./useHechos";
 
 type Base = { db: ArgFitDb; generacion: number };
 
@@ -132,22 +133,22 @@ export function AvisoDeProgreso({ base }: { base: Base }) {
     if (!enSesion) setTerminada(false);
   }, [enSesion]);
   const calcular = listo && (!enSesion || terminada);
-  const estado = useLiveQuery(async () => {
-    if (!calcular) return { enCurso: false, h: null };
-    if ((await db.sesiones.where("estado").equals("en curso").count()) > 0) return { enCurso: true, h: null };
-    return { enCurso: false, h: await leerHechos(db) };
-  }, [db, calcular]);
-  const h = estado?.h;
-  const enCurso = estado?.enCurso ?? false;
+  const enCursoLeido = useLiveQuery(
+    async () => calcular && (await db.sesiones.where("estado").equals("en curso").count()) > 0,
+    [db, calcular],
+  );
+  const enCurso = enCursoLeido ?? false;
+  // Los hechos salen de la caché que comparten las pantallas (DES-D1-07); sin calcular o con una sesión en curso, no se leen.
+  const h = useHechos(base, { activo: calcular && enCursoLeido === false });
   const avisos = useLiveQuery(() => leerAvisos(db), [db]);
   const calculo = useMemo(() => {
-    if (h === undefined || h === null || avisos === undefined) return null;
-    const personaje = personajeDe(h, Date.now());
-    const marca = marcaDe(personaje);
+    if (h === undefined || avisos === undefined) return null;
+    const ahora = Date.now();
+    const marca = marcaDe(PERSONAJE.calcular(h, ahora));
     return {
       marca,
       festejo: festejoPendiente(marca, avisos.ultimo),
-      nuevos: logrosSinAvisar(logros(h, Date.now()), avisos.avisados),
+      nuevos: logrosSinAvisar(LOGROS.calcular(h, ahora), avisos.avisados),
       siguiente: fusionarMarca(marca, avisos.ultimo),
     };
   }, [h, avisos]);
