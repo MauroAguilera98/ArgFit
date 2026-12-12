@@ -136,6 +136,8 @@ export const MAQUINAS: readonly Maquina[] = [
       "EJ-183",
       "EJ-208",
       "EJ-209",
+      "EJ-212",
+      "EJ-213",
     ],
   },
   {
@@ -151,6 +153,73 @@ export const MAQUINAS: readonly Maquina[] = [
     tambien: "polea baja con asiento",
     equipo: "polea",
     ejercicios: ["EJ-042", "EJ-180"],
+  },
+];
+
+export type Barra = {
+  /** Identificador estable y nombre del archivo de su imagen (`./maquinas/<id>.webp`, junto a las de las máquinas). */
+  readonly id: string;
+  readonly nombre: string;
+  readonly tambien?: string;
+  /** Cuánto pesa la barra sola, sin discos. */
+  readonly peso: string;
+  /** Lo que se ve y la distingue de las otras, para saber cuánto pesa la que se tiene en la mano. */
+  readonly comoReconocerla: string;
+};
+
+/**
+ * Los tipos de barra del gimnasio (pedido de Mauro: "agrega los distintos tipos de barra y como diferenciar el peso en la
+ * imagen"). Sus ejercicios están en la Biblioteca con el filtro Equipo "Barra". [SUPUESTO: los tipos, los pesos usuales y
+ * cómo reconocerlas; los pesos de las barras olímpicas son los de la norma de halterofilia y los demás varían según la marca.]
+ */
+export const BARRAS: readonly Barra[] = [
+  {
+    id: "barra-olimpica",
+    nombre: "Barra olímpica",
+    tambien: "barra de 20",
+    peso: "20 kg",
+    comoReconocerla:
+      "La más larga, de 2,20 m, con las puntas gruesas que giran y entran en los discos de agujero grande. Algunas tienen la tapa de la punta azul.",
+  },
+  {
+    id: "barra-olimpica-mujeres",
+    nombre: "Barra olímpica de mujeres",
+    tambien: "barra de 15",
+    peso: "15 kg",
+    comoReconocerla:
+      "Como la olímpica pero un poco más corta, de 2,01 m, y más fina donde se agarra, sin la parte rugosa del centro. Algunas tienen la tapa de la punta amarilla.",
+  },
+  {
+    id: "barra-hexagonal",
+    nombre: "Barra hexagonal",
+    tambien: "trap bar",
+    peso: "Entre 20 y 30 kg",
+    comoReconocerla:
+      "Un marco de seis lados en el que te parás adentro, con una manija a cada costado. Muchas traen el peso grabado en el marco.",
+  },
+  {
+    id: "barra-z",
+    nombre: "Barra Z",
+    tambien: "barra EZ",
+    peso: "Entre 7 y 12 kg",
+    comoReconocerla:
+      "Corta, de 1,20 m más o menos, y doblada en zigzag en el medio para agarrarla con las muñecas un poco giradas. Si tiene las puntas gruesas de la olímpica, es de las más pesadas.",
+  },
+  {
+    id: "barra-recta-corta",
+    nombre: "Barra recta corta",
+    tambien: "barra común",
+    peso: "Entre 6 y 10 kg",
+    comoReconocerla:
+      "Recta y más corta que la olímpica, de 1,50 a 1,80 m, fina de punta a punta para los discos de agujero chico, con trabas a rosca en las puntas.",
+  },
+  {
+    id: "barras-peso-fijo",
+    nombre: "Barras de peso fijo",
+    tambien: "barras armadas",
+    peso: "El número de sus discos, de 10 a 40 kg en general",
+    comoReconocerla:
+      "Barras cortas, rectas o Z, con los discos fijos, en un estante. El peso de toda la barra está escrito en los discos de las puntas y ya incluye la barra.",
   },
 ];
 

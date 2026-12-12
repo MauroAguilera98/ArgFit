@@ -7334,6 +7334,26 @@ main .biblioteca-encabezado h1 {
   color: var(--texto-suave);
 }
 
+.guia-seccion {
+  font-size: 1.15rem;
+  margin: 20px 0 8px;
+}
+
+.guia-seccion + .grilla-ejercicios,
+.guia-seccion + .guia-maquinas-intro {
+  margin-top: 0;
+}
+
+.guia-barra-peso {
+  font-size: 0.95rem;
+  margin-top: 4px;
+}
+
+.guia-barra-reconocer {
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
 .guia-maquina .guia-maquina-filtro {
   margin-top: auto;
   padding-top: 4px;

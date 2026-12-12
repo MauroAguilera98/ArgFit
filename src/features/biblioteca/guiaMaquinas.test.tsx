@@ -1,9 +1,9 @@
-// REQ-F2-19 · TST-F2-065 · TST-F2-067 · TASK-F2-18 · TASK-F2-19 · DES-F2-08
+// REQ-F2-19 · TST-F2-065 · TST-F2-067 · TST-F2-069 · TASK-F2-18 · TASK-F2-19 · TASK-F2-20 · DES-F2-08
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { imagenDeMaquina, MAQUINAS } from "../../catalogo/maquinas";
+import { BARRAS, imagenDeMaquina, MAQUINAS } from "../../catalogo/maquinas";
 import { Biblioteca } from "./Biblioteca";
 import { reiniciarBusquedaBiblioteca } from "./busquedaBiblioteca";
 import GuiaMaquinas from "./GuiaMaquinas";
@@ -14,8 +14,8 @@ afterEach(() => {
 });
 
 /** Las tarjetas de la guía, una por máquina, en orden. */
-function tarjetas(): HTMLElement[] {
-  const lista = screen.getByRole("list", { name: "Máquinas del gimnasio" });
+function tarjetas(nombre = "Máquinas del gimnasio"): HTMLElement[] {
+  const lista = screen.getByRole("list", { name: nombre });
   return within(lista)
     .getAllByRole("listitem")
     .filter((li) => li.parentElement === lista);
@@ -48,7 +48,7 @@ describe("guía de máquinas (REQ-F2-19, DES-F2-08)", () => {
     expect(todas).toHaveLength(MAQUINAS.length);
     for (const [i, m] of MAQUINAS.entries()) {
       const t = tarjeta(todas, i);
-      expect(within(t).getByRole("heading", { level: 2 })).toHaveTextContent(m.nombre);
+      expect(within(t).getByRole("heading", { level: 3 })).toHaveTextContent(m.nombre);
       const filtro = m.equipo.charAt(0).toUpperCase() + m.equipo.slice(1);
       expect(t).toHaveTextContent(`Equipo: ${filtro}`);
       if (m.tambien !== undefined) expect(t).toHaveTextContent(`También: ${m.tambien}`);
@@ -56,6 +56,29 @@ describe("guía de máquinas (REQ-F2-19, DES-F2-08)", () => {
       expect(t.querySelector("details")).toBeNull();
       expect(t).not.toHaveTextContent(/Ejercicios \(/);
     }
+  });
+
+  it("TST-F2-069 debajo de las máquinas, cada barra muestra su nombre, cuánto pesa, cómo reconocerla y el filtro Equipo", () => {
+    render(<GuiaMaquinas />);
+    const secciones = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(secciones).toEqual(["Máquinas", "Barras"]);
+    expect(screen.getByText(/El peso de la barra se suma al de los discos/)).toHaveTextContent(/Preferencias/);
+    const todas = tarjetas("Barras del gimnasio");
+    expect(todas).toHaveLength(BARRAS.length);
+    expect(BARRAS.map((b) => b.nombre)).toEqual(
+      expect.arrayContaining(["Barra olímpica", "Barra olímpica de mujeres", "Barra Z", "Barra hexagonal"]),
+    );
+    for (const [i, b] of BARRAS.entries()) {
+      const t = tarjeta(todas, i);
+      expect(within(t).getByRole("heading", { level: 3 })).toHaveTextContent(b.nombre);
+      expect(t).toHaveTextContent(`Pesa: ${b.peso}`);
+      expect(t).toHaveTextContent(b.comoReconocerla);
+      expect(t).toHaveTextContent("Equipo: Barra");
+      if (b.tambien !== undefined) expect(t).toHaveTextContent(`También: ${b.tambien}`);
+      const recuadro = t.querySelector(".tarjeta-imagen");
+      if (imagenDeMaquina(b.id) === undefined) expect(recuadro).toHaveTextContent(b.nombre.charAt(0));
+    }
+    expect(within(tarjeta(todas, 0)).getByText("Pesa: 20 kg")).toBeInTheDocument();
   });
 
   it("TST-F2-067 sin imagen (o si no carga) queda la inicial en el lugar de la imagen, como en la Biblioteca", () => {
