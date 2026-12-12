@@ -7201,3 +7201,41 @@ html[data-plancha="curso"] {
 .ventana .resumen-cierre-salidas.ventana-acciones-derecha > a {
   flex: 1 1 13rem;
 }
+
+/* Encabezado de la Biblioteca (REQ-F2-19, DES-F2-08): el título y, a su derecha, el botón de la guía de máquinas. Mismo
+   margen que el encabezado de Ajustes para que el título quede a la altura del de las otras pantallas. */
+.biblioteca-encabezado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 9.9px 0 0;
+}
+
+main .biblioteca-encabezado h1 {
+  margin: 0;
+  min-width: 0;
+}
+
+/* El botón de la guía: cuadrado de 44 px con el ícono solo (su nombre lo da aria-label). */
+.boton-guia {
+  flex: none;
+  justify-content: center;
+  padding: 0;
+  width: 44px;
+}
+
+/* Tarjetas de la guía de máquinas: sin enlace, el nombre es un h2 del tamaño del nombre de las tarjetas de la Biblioteca. */
+.guia-maquina-nombre {
+  font-size: 1rem;
+  line-height: 1.2;
+  margin-block: 8px 0;
+}
+
+.guia-maquina p {
+  margin-block: 0;
+}
+
+.guia-maquina-ejercicios ul {
+  margin: 4px 0 0;
+  padding-left: 1.2em;
+}

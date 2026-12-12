@@ -1,4 +1,4 @@
-// REQ-F4-31 · TST-F4-104 · TASK-F4-23 · TASK-D4-48 · TASK-D4-53 · TASK-D4-55 · TASK-D4-56 · DES-D4-36
+// REQ-F4-31 · TST-F4-104 · TASK-F4-23 · TASK-D4-48 · TASK-D4-53 · TASK-D4-55 · TASK-D4-56 · DES-D4-36 · REQ-F2-19 · TASK-F2-18
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F8-01 · REQ-F7-11 · REQ-F10-01 · REQ-F11-04 · TASK-F8-01 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F5-01 · REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F1-036 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-F5-01 · REQ-F1-15 · TST-F1-041 · TST-F1-042 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F3-02 · TST-F3-028 · TASK-F3-06 · TASK-D1-05 · TST-F1-104 · TASK-F1-15
 import { useLiveQuery } from "dexie-react-hooks";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -63,6 +63,7 @@ const SemanaRuta = lazy(() => import("./rutasProgreso").then((m) => ({ default: 
 const MisDatosRuta = lazy(() => import("./rutasDatos").then((m) => ({ default: m.MisDatosRuta })));
 const BibliotecaRuta = lazy(() => import("./rutasBiblioteca").then((m) => ({ default: m.BibliotecaRuta })));
 const FichaRuta = lazy(() => import("./rutasBiblioteca").then((m) => ({ default: m.FichaRuta })));
+const GuiaMaquinas = lazy(() => import("../features/biblioteca/GuiaMaquinas"));
 const Inicio = lazy(() => import("../features/inicio/Inicio").then((m) => ({ default: m.Inicio })));
 const Terminos = lazy(() => import("../features/inicio/Terminos").then((m) => ({ default: m.Terminos })));
 const EjercicioPropioForm = lazy(() =>
@@ -329,6 +330,14 @@ function Contenido({ base }: { base: Base }) {
             <>
               <Volver alternativa="/biblioteca" />
               <NuevoPropioRuta base={base} estado={estado} />
+            </>,
+          )}
+        </Route>
+        <Route path="/biblioteca/maquinas">
+          {protegida(
+            <>
+              <Volver alternativa="/biblioteca" />
+              <GuiaMaquinas />
             </>,
           )}
         </Route>
