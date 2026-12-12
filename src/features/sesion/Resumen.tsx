@@ -62,8 +62,8 @@ export type DatosResumen = ResumenSesion & {
 
 /** Por qué la sesión sumó 0 o menos de lo bruto (PAR-06, PAR-07): una frase sin culpa ni urgencia (P4). */
 export const MOTIVO_XP: Readonly<Record<NonNullable<XpDeCierre["motivo"]>, string>> = {
-  "otra-fuerza": "Hoy ya sumaste tu sesión de fuerza.",
-  "tope-diario": "Llegaste al tope de XP de hoy.",
+  "otra-fuerza": "Esta no suma XP porque la de fuerza de hoy ya contó. El entrenamiento queda guardado igual.",
+  "tope-diario": "Por hoy ya no suma más XP. Lo que hiciste queda guardado.",
 };
 
 /**

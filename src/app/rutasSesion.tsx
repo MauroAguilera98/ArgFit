@@ -329,7 +329,8 @@ function ErrorAlAbrir({ alReintentar }: { alReintentar: () => void }) {
 }
 
 /** El aviso de una sesión que se cerró sola por abandono (REQ-F5-04), en fuerza y en movilidad. */
-const AVISO_CERRADA_SOLA = "Tu sesión anterior pasó 12 horas sin actividad y quedó guardada como incompleta.";
+const AVISO_CERRADA_SOLA =
+  "La sesión anterior quedó 12 horas sin tocar, así que la cerramos como incompleta. Lo que anotaste quedó guardado.";
 
 /**
  * La misma revisión de abandono que al abrir (REQ-F5-04), para una pestaña que quedó abierta: si la sesión pasó 12 h sin

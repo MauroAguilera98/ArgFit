@@ -81,6 +81,7 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
   const tope = Math.max(...puntos.map((q) => q.valor));
   const iMax = maximo > 0 ? puntos.findIndex((p) => p.valor === tope) : -1;
   const idPatron = `patron-${titulo.replace(/\W+/g, "-")}`;
+  const conLeyenda = puntos.some((p) => p.marca === "pausa" || p.marca === "cumplida");
   return (
     <figure style={{ margin: "16px 0", maxWidth: "100%" }}>
       <figcaption>
@@ -212,17 +213,9 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
           )}
         </svg>
       )}
-      {!(tipo === "linea" && puntos.length < 2) && (
+      {/* Pedido de Mauro (sacar lo que se da por entendido): el punto o la barra más alta no lleva leyenda. */}
+      {conLeyenda && (
         <p className="grafico-leyenda">
-          {iMax >= 0 && (
-            <span>
-              <span
-                className={tipo === "linea" ? "grafico-leyenda-punto" : "grafico-leyenda-barra"}
-                aria-hidden="true"
-              />
-              {tipo === "linea" ? "Punto destacado: el más alto." : "Barra destacada: la más alta."}
-            </span>
-          )}
           {puntos.some((p) => p.marca === "pausa") && (
             <span>
               <b aria-hidden="true">P</b> Semana en pausa.

@@ -6947,30 +6947,11 @@ svg polyline.grafico-trazo {
   gap: 6px;
 }
 
-.grafico-leyenda-punto,
-.grafico-leyenda-barra,
 .grafico-leyenda-llena {
   flex: none;
   width: 14px;
   height: 14px;
   box-sizing: border-box;
-}
-
-.grafico-leyenda-punto,
-.grafico-leyenda-barra {
-  background: var(--primario);
-  border: 1.5px solid var(--texto);
-}
-
-.grafico-leyenda-punto {
-  border-radius: 50%;
-}
-
-.grafico-leyenda-barra {
-  border-radius: 2px;
-}
-
-.grafico-leyenda-llena {
   background: var(--acento);
   border-radius: 2px;
 }

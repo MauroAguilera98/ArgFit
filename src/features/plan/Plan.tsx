@@ -322,7 +322,7 @@ function YaTerminaste({ datos }: Pick<Props, "datos">) {
 
 /**
  * REQ-F4-16 (TASK-D4-53): en un día sin sesión en el plan con una sesión en curso, la tarjeta de hoy se reemplaza por esta,
- * con el mismo estilo, para retomarla. No inventa datos de la sesión: solo dice que quedó a medias.
+ * con el mismo estilo, para retomarla. No inventa datos de la sesión: solo dice que hay una en curso.
  */
 function SesionEnCurso({ datos }: Pick<Props, "datos">) {
   const { vigente, ahora, sesionDeHoy: estadoHoy = null } = datos;
@@ -337,7 +337,6 @@ function SesionEnCurso({ datos }: Pick<Props, "datos">) {
           Tenés una sesión en curso
         </span>
       </h2>
-      <p>La dejaste a medias. Podés seguirla donde quedó.</p>
       <Link href="/sesion" className="primario">
         Retomar la sesión
       </Link>
