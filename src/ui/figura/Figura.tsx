@@ -182,6 +182,19 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
           <path key={clave} d={linea(e.de, e.a)} stroke="var(--acento)" strokeWidth={6} strokeLinecap="round" />,
         );
         break;
+      case "pelota":
+        piezas.push(
+          <circle
+            key={clave}
+            cx={e.centro[0]}
+            cy={e.centro[1]}
+            r={e.radio}
+            fill="none"
+            stroke="var(--acento)"
+            strokeWidth={3}
+          />,
+        );
+        break;
       case "palo": {
         const largo = Math.hypot(ps.hombro[0] - ps.cadera[0], ps.hombro[1] - ps.cadera[1]) || 1;
         const eje: Punto = [(ps.hombro[0] - ps.cadera[0]) / largo, (ps.hombro[1] - ps.cadera[1]) / largo];
@@ -470,6 +483,8 @@ function cuadroDe(ilustracion: Ilustracion, extra: readonly Punto[] = []): Cuadr
     else if (e.tipo === "banco") pts.push([e.x[0], e.y], [e.x[1], e.y]);
     else if (e.tipo === "barraFija") pts.push(e.en, [e.en[0], e.en[1] - 4]);
     else if (e.tipo === "tabla") pts.push(e.de, e.a);
+    else if (e.tipo === "pelota")
+      pts.push([e.centro[0] - e.radio, e.centro[1] - e.radio], [e.centro[0] + e.radio, e.centro[1] + e.radio]);
     else if (e.tipo === "puntaje") pts.push(e.en, e.rotulo);
   }
   pts.push(...(flechaDe(ilustracion)?.puntos ?? []));
