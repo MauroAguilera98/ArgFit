@@ -2841,6 +2841,54 @@ dl.evolucion-cifras {
   background: var(--acento);
 }
 
+/* Lista de músculos de a cinco con una flecha a cada lado (REQ-F10-15, DES-F10-08). */
+.evolucion-musculos {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.evolucion-musculos-flecha {
+  padding: 0;
+}
+
+.evolucion-musculos-flecha:disabled {
+  opacity: 0.35;
+}
+
+.evolucion-musculos-cuenta {
+  grid-column: 2;
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .evolucion-grupos[data-sentido="despues"] {
+    animation: musculos-desde-derecha 200ms ease-out;
+  }
+
+  .evolucion-grupos[data-sentido="antes"] {
+    animation: musculos-desde-izquierda 200ms ease-out;
+  }
+}
+
+@keyframes musculos-desde-derecha {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes musculos-desde-izquierda {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
 .evolucion-tabla {
   width: 100%;
   border-collapse: collapse;

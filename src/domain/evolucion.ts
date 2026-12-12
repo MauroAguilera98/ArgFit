@@ -429,6 +429,34 @@ export function seriesPorZona(
     .map(([grupo, n]) => ({ grupo, ...n }));
 }
 
+/** Una fila de la lista de músculos de Evolución: `zona` es la zona de la figura, o `null` si el ejercicio no tiene. */
+export type SeriesDeMusculo = { musculo: string; series: number; zona: ZonaCuerpo | null };
+
+/**
+ * Series por músculo en el período (REQ-F10-15, pedido de Mauro): las mismas filas y nombres que las zonas de la figura
+ * (`seriesPorZona`), y al final las series que no tienen zona, con el nombre de su grupo: "Movilidad" y
+ * "Ejercicio propio". Así ninguna serie del período queda afuera de la lista.
+ */
+export function seriesPorMusculo(
+  series: readonly Serie[],
+  p: Periodo,
+  zonasDe: (id: string) => ZonasDeEjercicio | null = zonasDeId,
+  gruposDe: (id: string) => GruposDeEjercicio | null = gruposDeId,
+): SeriesDeMusculo[] {
+  const conZona = seriesPorZona(series, p, zonasDe).map((z) => ({ musculo: z.grupo, series: z.series, zona: z.grupo }));
+  const sinZona = new Map<string, number>();
+  for (const [id, hechas] of seriesHechasPorEjercicio(series, p)) {
+    if ((zonasDe(id)?.principales.length ?? 0) > 0) continue;
+    const nombre = gruposDe(id)?.principal ?? EJERCICIO_PROPIO;
+    sinZona.set(nombre, (sinZona.get(nombre) ?? 0) + hechas);
+  }
+  const propioAlFinal = (n: string) => (n === EJERCICIO_PROPIO ? 1 : 0);
+  const resto = [...sinZona.entries()]
+    .sort(([a, na], [b, nb]) => nb - na || propioAlFinal(a) - propioAlFinal(b) || a.localeCompare(b, "es"))
+    .map(([musculo, n]) => ({ musculo, series: n, zona: null }));
+  return [...conZona, ...resto];
+}
+
 export type SesionDelHistorial = {
   id: string;
   fecha: DiaLogico;

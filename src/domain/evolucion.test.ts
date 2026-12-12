@@ -19,6 +19,7 @@ import {
   serieAtributo,
   serieEjercicio,
   seriesPorGrupo,
+  seriesPorMusculo,
   seriesPorZona,
   sesionesDelDia,
   testsPorMes,
@@ -528,6 +529,28 @@ describe("series por zona de la figura (DES-F10-05, pedidos de Mauro)", () => {
     ]);
     // Los grupos no cambian: la espalda sigue entera en las series por grupo.
     expect(seriesPorGrupo(series, p()).find((g) => g.grupo === "Espalda")).toEqual({ grupo: "Espalda", series: 7.5 });
+  });
+});
+
+describe("series por músculo para la lista de Evolución (REQ-F10-15)", () => {
+  const p = () => periodo(HOY, "mes");
+  const sesionHoy = "2026-12-01";
+  const DISLOCACIONES = idEj("Dislocaciones de hombro con banda o palo");
+
+  it("TST-F10-035 usa los nombres de la figura y suma al final lo que no tiene zona, sin perder ninguna serie", () => {
+    const series = [
+      ...Array.from({ length: 4 }, (_x, i) => serieDe("s1", sesionHoy, REMO, i + 1)),
+      serieDe("s1", sesionHoy, "propio-1", 1),
+      ...[1, 2].map((n) => serieDe("s1", sesionHoy, DISLOCACIONES, n, { reps: null, segundos: 30, carga: 0 })),
+    ];
+    expect(seriesPorMusculo(series, p())).toEqual([
+      { musculo: "Dorsales", series: 4, zona: "Dorsales" },
+      { musculo: "Espalda alta", series: 2, zona: "Espalda alta" },
+      { musculo: "Bíceps", series: 2, zona: "Bíceps" },
+      { musculo: "Movilidad", series: 2, zona: null },
+      { musculo: "Ejercicio propio", series: 1, zona: null },
+    ]);
+    expect(seriesPorMusculo([], p())).toEqual([]);
   });
 });
 

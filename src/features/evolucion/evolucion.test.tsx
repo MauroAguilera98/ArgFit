@@ -167,7 +167,7 @@ describe("período y resumen (REQ-F10-07)", () => {
     ver(base());
     expect(screen.getByText("Todavía no entrenaste.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Ir al plan" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "Series por grupo muscular" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Series por músculo" })).toBeNull();
   });
 
   it("TST-F10-014 sin ninguna sesión muestra la barra sin discos y qué la carga (DES-D4-07, ideas originales)", () => {
@@ -261,12 +261,12 @@ describe("series por grupo (REQ-F10-09)", () => {
   const dia = sumarDias(LUNES, 1);
   const hechas = (n: number, id: string) => Array.from({ length: n }, (_x, i) => serie("s1", dia, id, i + 1));
 
-  it("TST-F10-017 6 series de press de banca y 4 de remo dan Pecho con 6 series y Espalda con 4", () => {
+  it("TST-F10-017 6 series de press de banca y 4 de remo dan Pecho con 6 series y Dorsales con 4", () => {
     ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(6, BANCA), ...hechas(4, REMO)] }));
-    const bloque = screen.getByRole("region", { name: "Series por grupo muscular" });
+    const bloque = screen.getByRole("region", { name: "Series por músculo" });
     const filas = within(bloque).getAllByRole("listitem");
     expect(filas[0]).toHaveTextContent(/Pecho.*6.*series/);
-    expect(filas[1]).toHaveTextContent(/Espalda.*4.*series/);
+    expect(filas[1]).toHaveTextContent(/Dorsales.*4.*series/);
   });
 
   it("TST-F10-018 el calentamiento y las series para revisión no suman a Pecho; sin series el bloque lo dice sin gráfico", () => {
@@ -276,7 +276,7 @@ describe("series por grupo (REQ-F10-09)", () => {
       serie("s1", dia, BANCA, 3, { reps: 0 }),
     ];
     ver(base({ sesiones: [sesion("s1", dia)], series }));
-    const bloque = screen.getByRole("region", { name: "Series por grupo muscular" });
+    const bloque = screen.getByRole("region", { name: "Series por músculo" });
     expect(within(bloque).getByText(/Todavía no hay series/)).toBeInTheDocument();
     expect(within(bloque).queryAllByRole("listitem")).toHaveLength(0);
   });
@@ -285,7 +285,7 @@ describe("series por grupo (REQ-F10-09)", () => {
 describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => {
   const dia = sumarDias(LUNES, 1);
   const hechas = (n: number, id: string) => Array.from({ length: n }, (_x, i) => serie("s1", dia, id, i + 1));
-  const bloque = () => screen.getByRole("region", { name: "Series por grupo muscular" });
+  const bloque = () => screen.getByRole("region", { name: "Series por músculo" });
 
   it("TST-F10-021 6 series de press de banca dan Pecho 6, Hombros 3 y Tríceps 3, con la aclaración y coma decimal solo si hace falta", () => {
     ver(base({ sesiones: [sesion("s1", dia)], series: hechas(6, BANCA) }));
@@ -301,7 +301,7 @@ describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => 
     const militar = idEj("Press militar de pie con barra");
     ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(3, BANCA), ...hechas(3, militar)] }));
     const filas = within(bloque()).getAllByRole("listitem");
-    // Banca ×3: Pecho 3, Hombros 1,5, Tríceps 1,5. Militar ×3: Hombros 3, Tríceps 1,5, Core 1,5 → Hombros 4,5, Pecho 3, Tríceps 3, Core 1,5.
+    // Banca ×3: Pecho 3, Hombros 1,5, Tríceps 1,5. Militar ×3: Hombros 3, Tríceps 1,5, Abdominales 1,5 → Hombros 4,5, Pecho 3, Tríceps 3, Abdominales 1,5.
     expect(filas[0]).toHaveTextContent(/^Hombros.*4,5 series$/);
     const relleno = (fila: HTMLElement) => fila.querySelector<HTMLElement>(".evolucion-barra-relleno")?.style.width;
     expect(relleno(filas[0] as HTMLElement)).toBe("100%");
@@ -352,6 +352,50 @@ describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => 
   });
 });
 
+describe("lista de músculos de a cinco con flechas (REQ-F10-15)", () => {
+  const dia = sumarDias(LUNES, 1);
+  const hechas = (n: number, id: string) => Array.from({ length: n }, (_x, i) => serie("s1", dia, id, i + 1));
+  const bloque = () => screen.getByRole("region", { name: "Series por músculo" });
+  const nombres = () => {
+    const filas = within(bloque()).getAllByRole("listitem");
+    return filas.map((f) => f.querySelector(".evolucion-grupo-nombre")?.textContent);
+  };
+
+  it("TST-F10-034 con más de cinco músculos muestra cinco y las flechas pasan a los siguientes y vuelven", () => {
+    ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(6, BANCA), ...hechas(4, REMO)] }));
+    // Banca ×6: Pecho 6, Hombros 3, Tríceps 3. Remo ×4: Dorsales 4, Espalda alta 2, Bíceps 2.
+    expect(nombres()).toEqual(["Pecho", "Dorsales", "Hombros", "Tríceps", "Espalda alta"]);
+    const antes = within(bloque()).getByRole("button", { name: "Músculos anteriores" });
+    const despues = within(bloque()).getByRole("button", { name: "Músculos siguientes" });
+    expect(antes).toBeDisabled();
+    expect(within(bloque()).getByText("1 a 5 de 6")).toBeInTheDocument();
+    despues.focus();
+    fireEvent.click(despues);
+    expect(nombres()).toEqual(["Bíceps"]);
+    expect(within(bloque()).getByText("6 a 6 de 6")).toBeInTheDocument();
+    expect(despues).toBeDisabled();
+    // La flecha tocada se apaga en la punta: el foco pasa a la otra.
+    expect(antes).toHaveFocus();
+    // La barra se mide contra el músculo con más series del período, no de la página: 2 de 6.
+    const relleno = within(bloque()).getByRole("listitem").querySelector<HTMLElement>(".evolucion-barra-relleno");
+    expect(relleno?.style.width).toBe("33%");
+    fireEvent.click(antes);
+    expect(nombres()[0]).toBe("Pecho");
+    expect(antes).toBeDisabled();
+  });
+
+  it("TST-F10-035 los nombres son los de la figura; sin zona van al final, y con cinco o menos no hay flechas", () => {
+    const dislocaciones = idEj("Dislocaciones de hombro con banda o palo");
+    const movilidad = [1, 2].map((n) => serie("s1", dia, dislocaciones, n, { reps: null, segundos: 30, carga: 0 }));
+    const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(6, BANCA), ...movilidad] }));
+    expect(nombres()).toEqual(["Pecho", "Hombros", "Tríceps", "Movilidad"]);
+    const zonas = [...container.querySelectorAll(".mapa-cuerpo-zona")];
+    const zonasDeLaFigura = new Set(zonas.map((z) => z.getAttribute("data-zona")));
+    for (const n of ["Pecho", "Hombros", "Tríceps"]) expect(zonasDeLaFigura).toContain(n);
+    expect(within(bloque()).queryByRole("button", { name: /Músculos (anteriores|siguientes)/ })).toBeNull();
+  });
+});
+
 describe("sesiones de un día, sin lista aparte (REQ-F10-10)", () => {
   it("TST-F10-019 tocar el día muestra el día de la rutina, los minutos y las series sin el calentamiento; no hay Últimas sesiones", () => {
     const dia = sumarDias(LUNES, 1);
@@ -390,7 +434,7 @@ describe("sesiones de un día, sin lista aparte (REQ-F10-10)", () => {
     expect(detalle.textContent ?? "").not.toMatch(/\d+ min/);
     // La sesión en curso no figura, y las series de la cortada cuentan en las series por grupo.
     expect(within(detalle).getAllByRole("article")).toHaveLength(1);
-    expect(screen.getByRole("region", { name: "Series por grupo muscular" })).toHaveTextContent("Pecho");
+    expect(screen.getByRole("region", { name: "Series por músculo" })).toHaveTextContent("Pecho");
   });
 });
 
@@ -420,11 +464,11 @@ describe("la semana y la racha en Evolución (REQ-F8-10, DES-D4-36)", () => {
       </Router>,
     );
 
-  it("TST-F8-024 'Tu semana' va debajo de la constancia y antes de 'Series por grupo', con la racha y las semanas anteriores plegadas", () => {
+  it("TST-F8-024 'Tu semana' va debajo de la constancia y antes de 'Series por músculo', con la racha y las semanas anteriores plegadas", () => {
     const { container } = verConSemana(base(nueveSesiones()));
     const tarjeta = screen.getByRole("heading", { name: "Tu semana" }).closest("section") as HTMLElement;
     const constancia = container.querySelector(".constancia") as Element;
-    const series = screen.getByRole("region", { name: "Series por grupo muscular" });
+    const series = screen.getByRole("region", { name: "Series por músculo" });
     expect(constancia.compareDocumentPosition(tarjeta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(tarjeta.compareDocumentPosition(series) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(tarjeta).getByText("2 semanas")).toHaveClass("chip");

@@ -3,6 +3,7 @@
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · TASK-D4-48
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
+// REQ-F10-15 · TST-F10-034 · TASK-F10-12 · DES-F10-08
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
 // Arriba de Evolución (DES-F10-03): período, mapa de constancia de ese período, resumen y series por grupo muscular. Las
@@ -18,14 +19,14 @@ import {
   resumenPeriodo,
   SEMANAS_DEL_PERIODO,
   seriesPorGrupo,
+  seriesPorMusculo,
   seriesPorZona,
   sesionesDelDia,
-  textoSeries,
 } from "../../domain/evolucion";
 import type { EjercicioPropio, Pausa, Plan, Serie, Sesion, Unidad, VersionRutina } from "../../domain/tipos";
 import { BarraVacia } from "../../ui/BarraVacia";
-import { lista } from "../estilos";
 import { ConstanciaAncha } from "./Constancia";
+import { ListaMusculos } from "./ListaMusculos";
 import { MapaCuerpo } from "./MapaCuerpo";
 
 export type DatosResumen = {
@@ -58,7 +59,7 @@ function guardarPeriodo(id: PeriodoId): void {
   }
 }
 
-/** `semana`: la tarjeta "Tu semana" ya dibujada (DES-D4-36); va debajo de la constancia y antes de las series por grupo. */
+/** `semana`: la tarjeta "Tu semana" ya dibujada (DES-D4-36); va debajo de la constancia y antes de las series por músculo. */
 export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen; semana?: ReactNode }) {
   const [id, setId] = useState<PeriodoId>(leerPeriodo);
   const { sesiones, series, planes, pausas, versiones, unidad, ahoraEf } = datos;
@@ -68,6 +69,7 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
       resumen: resumenPeriodo({ sesiones, series, planes, pausas }, p),
       grupos: seriesPorGrupo(series, p),
       zonas: seriesPorZona(series, p),
+      musculos: seriesPorMusculo(series, p),
     }),
     [sesiones, series, planes, pausas, p],
   );
@@ -84,8 +86,7 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
     setId(nuevo);
     guardarPeriodo(nuevo);
   };
-  const { resumen, grupos, zonas } = calculo;
-  const maximo = Math.max(1, ...grupos.map((g) => g.series));
+  const { resumen, grupos, zonas, musculos } = calculo;
   // La constancia y las cifras del período van en una misma tarjeta (TASK-D4-61).
   const constanciaEl = sesiones.some((x) => x.estado === "completa") ? (
     <ConstanciaAncha
@@ -146,30 +147,15 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
 
           {semana}
 
-          <section aria-label="Series por grupo muscular">
-            <h2>Series por grupo</h2>
+          <section aria-label="Series por músculo">
+            <h2>Series por músculo</h2>
             {grupos.length === 0 ? (
               <p>Todavía no hay series en este período.</p>
             ) : (
               <>
                 <p>El secundario cuenta media serie.</p>
                 <MapaCuerpo grupos={grupos} zonas={zonas} />
-                <ul style={lista} className="evolucion-grupos">
-                  {grupos.map((g) => (
-                    <li key={g.grupo}>
-                      <span className="evolucion-grupo-nombre">{g.grupo}</span>
-                      <span className="evolucion-barra" aria-hidden="true">
-                        <span
-                          className="evolucion-barra-relleno"
-                          style={{ width: `${Math.max(2, Math.round((g.series * 100) / maximo))}%` }}
-                        />
-                      </span>
-                      <span className="evolucion-grupo-valor">
-                        <strong>{textoSeries(g.series)}</strong> series
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <ListaMusculos key={id} filas={musculos} />
               </>
             )}
           </section>
