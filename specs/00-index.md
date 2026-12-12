@@ -1,5 +1,5 @@
 ---
-version: 0.1.203
+version: 0.1.204
 ---
 
 # Mapa de specs
@@ -23,7 +23,7 @@ version: 0.1.203
 | `specs/diseno/D2-datos.md` | 3 Diseño | 0.9.0 | aprobado |
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.23.0 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.10.0 | aprobado |
-| `specs/diseno/F8-misiones.md` | 3 Diseño | 0.5.0 | aprobado |
+| `specs/diseno/F8-misiones.md` | 3 Diseño | 0.6.0 | aprobado |
 | `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.15.1 | aprobado |
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.9.0 | aprobado |
 | `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.19.0 | aprobado |
@@ -31,8 +31,8 @@ version: 0.1.203
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.28.0 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.3.0 | aprobado |
-| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.75.0 | aprobado |
-| `specs/tareas/00-lotes.md` | 4 Tareas | 0.147.0 | aprobado |
+| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.76.0 | aprobado |
+| `specs/tareas/00-lotes.md` | 4 Tareas | 0.148.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.9.0 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.10.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.18.0 | aprobado |
@@ -45,7 +45,7 @@ version: 0.1.203
 | `specs/tareas/F11-logros-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
 | `specs/tareas/F12-suscripcion-tareas.md` | 4 Tareas (post-MVP) | 0.3.0 | aprobado |
 | `specs/tareas/F9-prueba-tareas.md` | 4 Tareas (grupo de prueba) | 0.6.0 | aprobado |
-| `specs/tareas/D4-diseno-tareas.md` | 4 Tareas (diseño e ilustraciones) | 0.55.1 | para revisar |
+| `specs/tareas/D4-diseno-tareas.md` | 4 Tareas (diseño e ilustraciones) | 0.56.0 | para revisar |
 | `specs/tareas/` | 4 Tareas | — | sin empezar |
 | `specs/trazabilidad.md` | generado (`npm run specs:matriz`) | — | — |
 | `specs/historial.md` | changelog y revisiones | 0.1.1 | vigente |

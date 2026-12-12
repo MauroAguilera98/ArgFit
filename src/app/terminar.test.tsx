@@ -945,7 +945,9 @@ describe("XP de la sesión en el resumen de cierre (REQ-F7-16, D124)", () => {
       <Resumen datos={datos({ ganada: 0, nivel: 2, xpEnNivel: 10, xpParaSiguiente: 240, motivo: "otra-fuerza" })} />,
     );
     expect(screen.getByRole("heading", { name: "+0 XP" })).toBeInTheDocument();
-    expect(screen.getByText("Hoy ya sumaste tu sesión de fuerza.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Esta no suma XP porque la de fuerza de hoy ya contó. El entrenamiento queda guardado igual."),
+    ).toBeInTheDocument();
     const texto = (document.body.textContent ?? "").replace(/Te faltan \d+ XP para el nivel \d+\./, "");
     expect(texto).not.toMatch(
       /te falt|faltaron|solo|sólo|apenas|deberías|perdiste|ya mismo|antes de que|última oportunidad|¡/i,
@@ -954,7 +956,7 @@ describe("XP de la sesión en el resumen de cierre (REQ-F7-16, D124)", () => {
     render(
       <Resumen datos={datos({ ganada: 40, nivel: 2, xpEnNivel: 50, xpParaSiguiente: 200, motivo: "tope-diario" })} />,
     );
-    expect(screen.getByText("Llegaste al tope de XP de hoy.")).toBeInTheDocument();
+    expect(screen.getByText("Por hoy ya no suma más XP. Lo que hiciste queda guardado.")).toBeInTheDocument();
   });
 
   it("TST-F7-046 en el nivel máximo no hay barra del nivel; sin XP calculada el resumen se muestra igual", () => {

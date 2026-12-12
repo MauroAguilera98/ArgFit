@@ -677,7 +677,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
   it("TST-F5-008 al volver a la pestaña después de 13 h la sesión se cierra como incompleta y se avisa como al abrir la app", async () => {
     await abiertaYOlvidada();
     await volverALaPestana();
-    expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    expect(await screen.findByText(/quedó 12 horas sin tocar/)).toBeInTheDocument();
     expect((await db.sesiones.get("ses-vieja"))?.estado).toBe("incompleta");
     expect(screen.queryByRole("heading", { name: "Sesión de fuerza" })).toBeNull();
   });
@@ -687,7 +687,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
     // La sesión abre en el calentamiento (TST-F5-078): se saltea para llegar a la serie.
     fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
-    expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    expect(await screen.findByText(/quedó 12 horas sin tocar/)).toBeInTheDocument();
     expect(await db.series.count()).toBe(0);
     expect((await db.sesiones.get("ses-vieja"))?.estado).toBe("incompleta");
   });
@@ -695,7 +695,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
   it("TST-F5-008 terminar 13 h después la cierra como incompleta por abandono y lleva al mismo aviso", async () => {
     await abiertaYOlvidada();
     fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
-    expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    expect(await screen.findByText(/quedó 12 horas sin tocar/)).toBeInTheDocument();
     const cerrada = await db.sesiones.get("ses-vieja");
     expect(cerrada?.estado).toBe("incompleta");
     expect(cerrada?.cerradaSola).toBe(true);
@@ -705,7 +705,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
     await abiertaYOlvidada();
     const calentamiento = screen.getByRole("region", { name: "Calentamiento" });
     fireEvent.click(within(calentamiento).getAllByRole("button", { name: /^Listo:/ })[0] as HTMLElement);
-    expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    expect(await screen.findByText(/quedó 12 horas sin tocar/)).toBeInTheDocument();
     const cerrada = await db.sesiones.get("ses-vieja");
     expect(cerrada?.estado).toBe("incompleta");
     expect(cerrada?.cerradaSola).toBe(true);
@@ -727,7 +727,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
     const [primera] = await db.sesiones.toArray();
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 13 * HORA });
     await volverALaPestana();
-    await screen.findByText(/pasó 12 horas sin actividad/);
+    await screen.findByText(/quedó 12 horas sin tocar/);
     fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
     expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
     const enCurso = await db.sesiones.where("estado").equals("en curso").toArray();
@@ -748,7 +748,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
   it("TST-F5-008 una marca de movilidad 13 h después no cae en la sesión de ayer: se cierra y se avisa", async () => {
     const abierta = await movilidadOlvidada();
     fireEvent.click(screen.getAllByRole("button", { name: /^Listo:/ })[0] as HTMLElement);
-    expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    expect(await screen.findByText(/quedó 12 horas sin tocar/)).toBeInTheDocument();
     const cerrada = await db.sesiones.get(abierta.id);
     expect(cerrada?.estado).toBe("incompleta");
     expect(cerrada?.cerradaSola).toBe(true);
@@ -758,7 +758,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
   it("TST-F5-008 terminar la movilidad 13 h después no la da por completa con el día de ayer: se cierra sola y se avisa", async () => {
     const abierta = await movilidadOlvidada();
     fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
-    expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    expect(await screen.findByText(/quedó 12 horas sin tocar/)).toBeInTheDocument();
     const cerrada = await db.sesiones.get(abierta.id);
     expect(cerrada?.estado).toBe("incompleta");
     expect(cerrada?.cerradaSola).toBe(true);
@@ -768,7 +768,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
   it("TST-F5-008 al volver a la pestaña de la movilidad después de 13 h se cierra como incompleta y se avisa", async () => {
     const abierta = await movilidadOlvidada();
     await volverALaPestana();
-    expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    expect(await screen.findByText(/quedó 12 horas sin tocar/)).toBeInTheDocument();
     expect((await db.sesiones.get(abierta.id))?.estado).toBe("incompleta");
     // Nadie pidió otra movilidad: no se crea sola hasta tocar el botón.
     const empezar = await screen.findByRole("button", { name: "Empezar movilidad" });
@@ -810,7 +810,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 13 * HORA });
     render(<MovilidadRuta base={base} estado={estado()} />);
     const empezar = await screen.findByRole("button", { name: "Empezar movilidad" });
-    expect(screen.getByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    expect(screen.getByText(/quedó 12 horas sin tocar/)).toBeInTheDocument();
     expect((await db.sesiones.get(abierta?.id ?? ""))?.estado).toBe("incompleta");
     expect(await db.sesiones.count()).toBe(1);
     fireEvent.click(empezar);
@@ -823,7 +823,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: abierta.inicio + 20 * 60_000 });
     await volverALaPestana();
     await new Promise((ok) => setTimeout(ok, 50));
-    expect(screen.queryByText(/pasó 12 horas sin actividad/)).toBeNull();
+    expect(screen.queryByText(/quedó 12 horas sin tocar/)).toBeNull();
     expect((await db.sesiones.get(abierta.id))?.estado).toBe("en curso");
   });
 
@@ -1497,7 +1497,7 @@ describe("entrar directo a la sesión desde el plan (REQ-F5-26, DES-F5-07)", () 
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 13 * HORA });
     desdeElPlan();
     render(<SesionRuta base={base} estado={estado()} />);
-    expect(await screen.findByText(/pasó 12 horas sin actividad/)).toBeInTheDocument();
+    expect(await screen.findByText(/quedó 12 horas sin tocar/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Empezar" })).toBeInTheDocument();
     expect(await db.sesiones.count()).toBe(1);
     expect(await db.sesiones.where("estado").equals("en curso").count()).toBe(0);

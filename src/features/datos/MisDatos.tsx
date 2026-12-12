@@ -311,7 +311,6 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
 
         <section className="tarjeta mis-datos-tarjeta" aria-labelledby="exportar-titulo">
           <h3 id="exportar-titulo">Exportar</h3>
-          <p>Guardá todos tus datos en un archivo.</p>
           <p className="mis-datos-acciones">
             <button ref={botonExportar} type="button" onClick={abrirAvisoExportar}>
               Exportar mis datos

@@ -59,25 +59,22 @@ describe("gráfico con formato de valor (REQ-F10-05, DES-F10-02)", () => {
 });
 
 describe("leyenda a la vista del gráfico (PV-30, PV-31, DES-D4-50)", () => {
-  it("TST-F10-005 la línea explica solo el punto destacado", () => {
+  it("TST-F10-005 la línea no lleva leyenda: el punto más alto se da por entendido (pedido de Mauro)", () => {
     const { container } = render(<Grafico {...props(puntos(3))} />);
-    const leyenda = container.querySelector("figure .grafico-leyenda");
-    expect(leyenda).toHaveTextContent("Punto destacado: el más alto.");
-    expect(leyenda).not.toHaveTextContent("pausa");
-    expect(leyenda).not.toHaveTextContent("cumplida");
+    expect(container.querySelector("figure .grafico-leyenda")).toBeNull();
+    expect(container).not.toHaveTextContent("destacad");
   });
 
-  it("TST-F10-005 las barras explican la destacada, la 'P' de la pausa y la barra llena solo si el gráfico las tiene", () => {
+  it("TST-F10-005 las barras explican la 'P' de la pausa y la barra llena solo si el gráfico las tiene, y no la más alta", () => {
     const barras = (marcas: ("cumplida" | "pausa" | null)[]): PuntoGrafico[] =>
       marcas.map((marca, i) => ({ fecha: sumarDias("2026-01-05", 7 * i), valor: 10 * (i + 1), etiqueta: "s", marca }));
     const { container, rerender } = render(<Grafico {...props(barras([null, "pausa", "cumplida"]), "barras")} />);
     const leyenda = container.querySelector(".grafico-leyenda");
-    expect(leyenda).toHaveTextContent("Barra destacada: la más alta.");
+    expect(leyenda).not.toHaveTextContent("destacada");
     expect(leyenda).toHaveTextContent("P Semana en pausa.");
     expect(leyenda).toHaveTextContent("Barra llena: semana cumplida.");
     rerender(<Grafico {...props(barras([null, null]), "barras")} />);
-    expect(container.querySelector(".grafico-leyenda")).not.toHaveTextContent("pausa");
-    expect(container.querySelector(".grafico-leyenda")).not.toHaveTextContent("cumplida");
+    expect(container.querySelector(".grafico-leyenda")).toBeNull();
   });
 
   it("TST-F10-005 con un solo dato el aviso escribe la fecha como '1 ene 2026' y no hay leyenda", () => {
