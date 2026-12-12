@@ -1,10 +1,10 @@
 // REQ-F10-05 · REQ-F10-06 · TST-F10-009 · TST-F10-010 · TST-F10-011 · TASK-F10-02 · TASK-D4-61 · TASK-D4-73
 // REQ-F10-03 · REQ-F10-05 · TST-F10-005 · TST-F10-009 · TASK-F10-11 · DES-F10-02
 // Gráfico accesible en SVG propio, sin librerías (DES-F10-02, DES-D1-06): líneas o barras con `viewBox` y ancho 100 % del
-// contenedor (entra en 360 px sin scroll horizontal), "Ver como tabla" con las mismas filas, resumen en texto para el lector
-// de pantalla y formas o patrones además del color. Con más de 200 puntos agrupa por semana. La línea se dibuja al
-// aparecer y el punto más alto queda sellado.
-import { type CSSProperties, useState } from "react";
+// contenedor (entra en 360 px sin scroll horizontal), resumen en texto para el lector de pantalla y formas o patrones
+// además del color. Sin vista de tabla (pedido de Mauro, 2026-12-12). Con más de 200 puntos agrupa por semana. La línea
+// se dibuja al aparecer y el punto más alto queda sellado.
+import type { CSSProperties } from "react";
 import { inicioDeDia } from "../domain/semana";
 import { semanaDe } from "../domain/tiempo";
 import { fechaCorta, fechaLegible } from "./fechas";
@@ -13,7 +13,7 @@ export type PuntoGrafico = {
   /** Día lógico o texto del eje. */
   fecha: string;
   valor: number;
-  /** Texto completo de la fila, para el lector de pantalla y la tabla. */
+  /** Texto completo del punto, para el lector de pantalla. */
   etiqueta: string;
   /** Estado de una barra o un punto: se distingue con patrón o forma, no solo con color. */
   marca?: "cumplida" | "pausa" | null;
@@ -27,9 +27,9 @@ type Props = {
   lineas?: readonly LineaReferencia[];
   /** Resumen en texto ("Fuerza: de 48 a 57 en 3 meses, rango C"). */
   resumen: string;
-  /** Nombre de la columna del valor en la tabla ("Puntaje", "XP"). */
+  /** Nombre del valor en el aviso de un solo dato ("Puntaje", "XP"). */
   columnaValor: string;
-  /** Texto de un valor en el eje, el aviso de un solo dato y la tabla (la carga pasa la unidad con coma decimal). */
+  /** Texto de un valor en el eje y el aviso de un solo dato (la carga pasa la unidad con coma decimal). */
   formato?: ((valor: number) => string) | undefined;
 };
 
@@ -60,7 +60,6 @@ export function agruparPorSemana(puntos: readonly PuntoGrafico[]): PuntoGrafico[
 }
 
 export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, columnaValor, formato }: Props) {
-  const [tabla, setTabla] = useState(false);
   const vistos = new Map<string, number>();
   // Clave estable: la fecha y cuántas veces ya apareció (un día puede tener más de una sesión).
   const puntos = agruparPorSemana(todos).map((p) => {
@@ -88,14 +87,14 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
         <strong>{titulo}</strong>
       </figcaption>
       <p>{resumen}</p>
-      {!tabla && tipo === "linea" && puntos.length < 2 && (
+      {tipo === "linea" && puntos.length < 2 && (
         <p role="note" className="grafico-pocos">
           {puntos.length === 0
             ? "Todavía no hay datos para dibujar."
             : `Hay un solo dato: ${puntos[0] ? texto(puntos[0].valor) : ""} (${columnaValor}, ${puntos[0] ? fechaLegible(puntos[0].fecha) : ""}). Necesitás al menos 2 para ver la tendencia.`}
         </p>
       )}
-      {!tabla && !(tipo === "linea" && puntos.length < 2) && (
+      {!(tipo === "linea" && puntos.length < 2) && (
         <svg
           viewBox={`0 0 ${ANCHO} ${ALTO}`}
           width="100%"
@@ -213,7 +212,7 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
           )}
         </svg>
       )}
-      {!tabla && !(tipo === "linea" && puntos.length < 2) && (
+      {!(tipo === "linea" && puntos.length < 2) && (
         <p className="grafico-leyenda">
           {iMax >= 0 && (
             <span>
@@ -236,37 +235,6 @@ export function Grafico({ titulo, tipo, puntos: todos, lineas = [], resumen, col
             </span>
           )}
         </p>
-      )}
-      <p>
-        <button type="button" className="alternar-vista" aria-pressed={tabla} onClick={() => setTabla((t) => !t)}>
-          {tabla ? "Ver gráfico" : "Ver como tabla"}
-        </button>
-      </p>
-      {tabla && (
-        <div style={{ overflowX: "auto", maxWidth: "100%" }}>
-          <table className="evolucion-tabla">
-            <caption>{titulo}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Fecha</th>
-                <th scope="col">{columnaValor}</th>
-                <th scope="col">Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {puntos.map((p, i) => (
-                <tr key={p.clave}>
-                  <th scope="row">{fechaLegible(p.fecha)}</th>
-                  <td>{texto(p.valor)}</td>
-                  <td>
-                    {p.marca === "cumplida" ? "cumplida" : p.marca === "pausa" ? "pausa" : ""}
-                    {i === iMax && <span className="grafico-maximo-texto">{p.marca ? " · " : ""}más alto</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       )}
     </figure>
   );

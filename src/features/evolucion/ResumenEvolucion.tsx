@@ -61,7 +61,6 @@ function guardarPeriodo(id: PeriodoId): void {
 /** `semana`: la tarjeta "Tu semana" ya dibujada (DES-D4-36); va debajo de la constancia y antes de las series por grupo. */
 export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen; semana?: ReactNode }) {
   const [id, setId] = useState<PeriodoId>(leerPeriodo);
-  const [tabla, setTabla] = useState(false);
   const { sesiones, series, planes, pausas, versiones, unidad, ahoraEf } = datos;
   const p = useMemo(() => periodo(ahoraEf, id), [ahoraEf, id]);
   const calculo = useMemo(
@@ -86,7 +85,6 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
     guardarPeriodo(nuevo);
   };
   const { resumen, grupos, zonas } = calculo;
-  const nombrePeriodo = PERIODOS.find((x) => x.id === id)?.nombre ?? "";
   const maximo = Math.max(1, ...grupos.map((g) => g.series));
   // La constancia y las cifras del período van en una misma tarjeta (TASK-D4-61).
   const constanciaEl = sesiones.some((x) => x.estado === "completa") ? (
@@ -156,53 +154,22 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
               <>
                 <p>El secundario cuenta media serie.</p>
                 <MapaCuerpo grupos={grupos} zonas={zonas} />
-                {!tabla && (
-                  <ul style={lista} className="evolucion-grupos">
-                    {grupos.map((g) => (
-                      <li key={g.grupo}>
-                        <span className="evolucion-grupo-nombre">{g.grupo}</span>
-                        <span className="evolucion-barra" aria-hidden="true">
-                          <span
-                            className="evolucion-barra-relleno"
-                            style={{ width: `${Math.max(2, Math.round((g.series * 100) / maximo))}%` }}
-                          />
-                        </span>
-                        <span className="evolucion-grupo-valor">
-                          <strong>{textoSeries(g.series)}</strong> series
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {tabla && (
-                  <table className="evolucion-tabla">
-                    <caption>Series por grupo muscular, {nombrePeriodo.toLowerCase()}</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Grupo</th>
-                        <th scope="col">Series</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {grupos.map((g) => (
-                        <tr key={g.grupo}>
-                          <th scope="row">{g.grupo}</th>
-                          <td>{textoSeries(g.series)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-                <p>
-                  <button
-                    type="button"
-                    className="alternar-vista"
-                    aria-pressed={tabla}
-                    onClick={() => setTabla((t) => !t)}
-                  >
-                    {tabla ? "Ver barras" : "Ver como tabla"}
-                  </button>
-                </p>
+                <ul style={lista} className="evolucion-grupos">
+                  {grupos.map((g) => (
+                    <li key={g.grupo}>
+                      <span className="evolucion-grupo-nombre">{g.grupo}</span>
+                      <span className="evolucion-barra" aria-hidden="true">
+                        <span
+                          className="evolucion-barra-relleno"
+                          style={{ width: `${Math.max(2, Math.round((g.series * 100) / maximo))}%` }}
+                        />
+                      </span>
+                      <span className="evolucion-grupo-valor">
+                        <strong>{textoSeries(g.series)}</strong> series
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </>
             )}
           </section>

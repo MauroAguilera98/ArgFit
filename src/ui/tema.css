@@ -6902,18 +6902,6 @@ svg polyline.grafico-trazo {
   color: var(--texto);
 }
 
-/* TASK-D4-61: "Ver como tabla", "Ver barras" y "Ver gráfico" son el mismo botón secundario: el estado apretado no lo pinta de acento. */
-button.alternar-vista {
-  min-width: 44px;
-  padding: 8px 16px;
-}
-
-button.alternar-vista[aria-pressed="true"] {
-  background: var(--superficie);
-  border-color: var(--borde);
-  color: var(--texto);
-}
-
 /* Los selectores de Evolución (ejercicio y período) van alineados, con el rótulo arriba y el mismo alto. */
 .evolucion-selector {
   margin: 8px 0 12px;
