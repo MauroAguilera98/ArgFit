@@ -148,14 +148,20 @@ for (const esquema of ["light", "dark"] as const) {
 
     // Terminar también con el teclado.
     await tabHasta(page, /^Terminar sesión$/);
-    const libre = await page.evaluate(() => {
-      const el = document.activeElement;
-      if (el === null) return false;
-      const c = el.getBoundingClientRect();
-      const arriba = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2);
-      return arriba !== null && el.contains(arriba);
-    });
-    expect(libre, "la barra del descanso no tapa 'Terminar sesión' con el foco").toBe(true);
+    // Se espera a que termine un desplazamiento animado, si lo hubo (la página tiene `scroll-behavior: smooth`).
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const el = document.activeElement;
+            if (el === null) return false;
+            const c = el.getBoundingClientRect();
+            const arriba = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2);
+            return arriba !== null && el.contains(arriba);
+          }),
+        { message: "la barra del descanso no tapa 'Terminar sesión' con el foco", timeout: 2_000 },
+      )
+      .toBe(true);
     await page.keyboard.press("Space");
     await expect(page.getByRole("heading", { name: "Sesión terminada" })).toBeVisible();
     expect(await revisar(page), "resumen").toEqual([]);

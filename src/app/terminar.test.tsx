@@ -1150,7 +1150,7 @@ describe("la barra del descanso se va sola en cero (REQ-F5-12, TASK-F5-21)", () 
     const caja = vi.spyOn(terminar, "getBoundingClientRect").mockReturnValue(new DOMRect(16, 606, 328, 44));
     const desplazar = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
     terminar.focus();
-    expect(desplazar).toHaveBeenCalledWith({ top: 58 });
+    expect(desplazar).toHaveBeenCalledWith({ top: 58, behavior: "instant" });
     // Con el control ya por encima de la barra no se mueve nada.
     desplazar.mockClear();
     caja.mockReturnValue(new DOMRect(16, 500, 328, 44));

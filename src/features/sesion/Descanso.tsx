@@ -118,13 +118,14 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar, ses
     const observador = typeof ResizeObserver === "function" ? new ResizeObserver(medir) : null;
     if (barraRef.current !== null) observador?.observe(barraRef.current);
     // TST-F5-094 (PV-10): un control que recibe el foco con el teclado y queda debajo de la barra se lleva por encima de
-    // ella, con 8 px de aire. El navegador solo lo trae a la ventana, sin contar una barra fija.
+    // ella, con 8 px de aire. El navegador solo lo trae a la ventana, sin contar una barra fija. Sin animación (la página
+    // tiene `scroll-behavior: smooth`): el foco tiene que verse en el momento, no al final de un desplazamiento.
     const alEnfocar = (e: FocusEvent) => {
       const barra = barraRef.current;
       const el = e.target;
       if (barra === null || !(el instanceof Element) || barra.contains(el)) return;
       const tapa = el.getBoundingClientRect().bottom - barra.getBoundingClientRect().top;
-      if (tapa > 0) window.scrollBy({ top: Math.ceil(tapa) + 8 });
+      if (tapa > 0) window.scrollBy({ top: Math.ceil(tapa) + 8, behavior: "instant" });
     };
     document.addEventListener("focusin", alEnfocar);
     return () => {

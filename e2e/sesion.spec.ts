@@ -10,7 +10,8 @@ import { leerFilas, llegarAlPlan } from "./datos-generados";
  */
 async function terminarSinTapar(page: Page): Promise<void> {
   await expect(page.getByRole("region", { name: "Descanso" })).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  // Sin animación: la página tiene `scroll-behavior: smooth`.
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
   const terminar = page.getByRole("button", { name: "Terminar sesión" });
   const libre = await terminar.evaluate((el) => {
     const c = el.getBoundingClientRect();
