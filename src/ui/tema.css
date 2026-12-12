@@ -2652,6 +2652,28 @@ summary.pista {
   stroke: var(--acento);
 }
 
+/* Músculo elegido en la figura o en la lista (REQ-F10-16, DES-F10-09): se ilumina con un borde marcado y los demás
+   bajan, así se encuentra rápido en las dos figuras. */
+.mapa-cuerpo-zona[data-tocable] {
+  cursor: pointer;
+}
+
+.mapa-cuerpo-figura[data-con-elegida] .mapa-cuerpo-zona:not([data-elegida]) {
+  opacity: 0.35;
+}
+
+.mapa-cuerpo-zona[data-elegida] {
+  stroke: var(--texto);
+  stroke-width: 2.5;
+  stroke-opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mapa-cuerpo-zona {
+    transition: opacity 160ms ease;
+  }
+}
+
 /* Líneas que dan forma al cuerpo (abdomen, antebrazo, rodilla): no se pintan y quedan suaves sobre las zonas. */
 .mapa-cuerpo-detalle {
   fill: none;
@@ -2804,7 +2826,7 @@ dl.evolucion-cifras {
   color: var(--texto-suave);
 }
 
-.evolucion-grupos li {
+.evolucion-grupo-fila {
   display: grid;
   grid-template-columns: minmax(6.5rem, 34%) 1fr;
   grid-template-areas:
@@ -2812,7 +2834,25 @@ dl.evolucion-cifras {
     "barra barra";
   align-items: baseline;
   gap: 4px 12px;
+  width: 100%;
   padding: 8px 0;
+}
+
+/* Cada músculo de la figura es un botón de la fila entera (REQ-F10-16, DES-F10-09): sin caja hasta que se elige. */
+button.evolucion-grupo-fila {
+  padding: 8px 10px;
+  margin: 2px 0;
+  border-color: transparent;
+  background: transparent;
+  font-weight: inherit;
+  text-align: left;
+}
+
+button.evolucion-grupo-fila[aria-pressed="true"] {
+  border-color: var(--acento);
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: inset 4px 0 0 var(--acento);
 }
 
 .evolucion-grupo-nombre {
@@ -2903,7 +2943,7 @@ dl.evolucion-cifras {
 }
 
 @media (min-width: 960px) {
-  .evolucion-grupos li {
+  .evolucion-grupo-fila {
     grid-template-columns: 11rem 1fr 9rem;
     grid-template-areas: "nombre barra valor";
     align-items: center;

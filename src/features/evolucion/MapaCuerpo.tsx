@@ -1,11 +1,13 @@
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
+// REQ-F10-16 · TST-F10-036 · TST-F10-037 · TASK-F10-13 · DES-F10-09
 // Mapa del cuerpo (DES-F10-05): dos figuras, de frente y de espaldas, con cada grupo pintado según sus series del período.
 // Pinta lo hecho y nada más: los números siguen en las barras, y la descripción va en texto.
 // Idea original que eligió Mauro (DES-F10-05): cuando la figura entra en pantalla, cada zona pintada se llena de
 // abajo hacia arriba, primero la de más series (`data-orden`). Pedidos de Mauro: la silueta y los músculos son los de
 // sus dos imágenes de referencia, calcados (`mapaCuerpoFormas`), sin color hasta que tienen series; la espalda va
 // dividida en trapecio, espalda alta, dorsales y lumbares, y el core en abdominales y oblicuos, cada zona con sus
-// propias series. El músculo principal de cada ejercicio se pinta más oscuro que los que lo acompañan.
+// propias series. El músculo principal de cada ejercicio se pinta más oscuro que los que lo acompañan. Tocar un músculo
+// con series lo elige: se ilumina acá y se marca en la lista (REQ-F10-16); con el teclado se elige desde la lista.
 import { useRef } from "react";
 import {
   GRUPOS_CUERPO,
@@ -146,9 +148,19 @@ type PropsMapa = {
   grupos: readonly SeriesDeGrupo[];
   /** Series de cada zona (`seriesPorZona`); sin ellas, cada zona toma el nivel de su grupo. */
   zonas?: readonly SeriesDeZona[];
+  /** El músculo elegido en la figura o en la lista; `null` si no hay. */
+  elegida?: ZonaCuerpo | null;
+  /** Tocar un músculo con series lo elige; tocarlo otra vez lo suelta. */
+  onElegir?: (zona: ZonaCuerpo | null) => void;
 };
 
-export function MapaCuerpo({ grupos, zonas }: PropsMapa) {
+const LEYENDA =
+  "De frente y de espaldas. Más oscuro: el músculo principal de cada ejercicio, con más series. Más claro: el que lo acompaña. Sin color: sin series.";
+const TOCAR = "Tocá un músculo para verlo en la lista.";
+
+const esZona = (v: string | null | undefined): v is ZonaCuerpo => (ZONAS_CUERPO as readonly unknown[]).includes(v);
+
+export function MapaCuerpo({ grupos, zonas, elegida = null, onElegir }: PropsMapa) {
   const ref = useRef<HTMLElement>(null);
   // La figura se llena recién cuando se ve al menos un tercio (pedido de Mauro): si está más abajo, no se pierde la animación.
   const visto = useALaVista(ref, { umbral: 0.35 });
@@ -161,10 +173,19 @@ export function MapaCuerpo({ grupos, zonas }: PropsMapa) {
     const i = pintados.findIndex((g) => g.grupo === grupoDeZona(z.zona));
     return i < 0 || niveles[z.zona] === 0 ? undefined : Math.min(i, ORDEN_MAXIMO);
   };
+  // Se elige un músculo con series: los que solo acompañan pintados (antebrazo, aductores…) no están en la lista.
+  const conSeries = (z: ZonaCuerpo): boolean => (zonas ?? []).some((x) => x.grupo === z && x.series > 0);
+  const leyenda = onElegir === undefined ? LEYENDA : `${LEYENDA} ${TOCAR}`;
+  const tocar = (objetivo: EventTarget) => {
+    if (onElegir === undefined || !(objetivo instanceof Element)) return;
+    const zona = objetivo.closest("[data-zona]")?.getAttribute("data-zona");
+    if (esZona(zona) && conSeries(zona)) onElegir(elegida === zona ? null : zona);
+  };
   return (
-    <figure className="mapa-cuerpo" ref={ref} data-visto={visto ? "" : undefined}>
+    <figure className="mapa-cuerpo" ref={ref} data-visto={visto ? "" : undefined} onPointerUp={(e) => tocar(e.target)}>
       <svg
         className="mapa-cuerpo-figura"
+        data-con-elegida={elegida === null ? undefined : ""}
         viewBox={`0 0 ${ANCHO_MAPA} ${ALTO_MAPA}`}
         role="img"
         aria-label={`Figura del cuerpo con lo trabajado: ${texto}`}
@@ -180,15 +201,14 @@ export function MapaCuerpo({ grupos, zonas }: PropsMapa) {
             data-zona={z.zona}
             data-nivel={niveles[z.zona]}
             data-orden={orden(z)}
+            data-tocable={onElegir !== undefined && conSeries(z.zona) ? "" : undefined}
+            data-elegida={elegida === z.zona ? "" : undefined}
             d={z.d}
           />
         ))}
         <path className="mapa-cuerpo-detalle" d={DETALLE} />
       </svg>
-      <figcaption className="mapa-cuerpo-leyenda">
-        De frente y de espaldas. Más oscuro: el músculo principal de cada ejercicio, con más series. Más claro: el que
-        lo acompaña. Sin color: sin series.
-      </figcaption>
+      <figcaption className="mapa-cuerpo-leyenda">{leyenda}</figcaption>
     </figure>
   );
 }

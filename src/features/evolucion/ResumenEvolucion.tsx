@@ -4,6 +4,7 @@
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // REQ-F10-15 · TST-F10-034 · TASK-F10-12 · DES-F10-08
+// REQ-F10-16 · TST-F10-036 · TST-F10-037 · TASK-F10-13 · DES-F10-09
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // REQ-F10-07 · REQ-F10-08 · REQ-F10-09 · REQ-F10-10 · TST-F10-013 · TST-F10-014 · TST-F10-015 · TST-F10-016 · TST-F10-017 · TST-F10-018 · TST-F10-019 · TST-F10-020 · TASK-F10-03
 // Arriba de Evolución (DES-F10-03): período, mapa de constancia de ese período, resumen y series por grupo muscular. Las
@@ -23,6 +24,7 @@ import {
   seriesPorZona,
   sesionesDelDia,
 } from "../../domain/evolucion";
+import type { ZonaCuerpo } from "../../domain/gruposMusculares";
 import type { EjercicioPropio, Pausa, Plan, Serie, Sesion, Unidad, VersionRutina } from "../../domain/tipos";
 import { BarraVacia } from "../../ui/BarraVacia";
 import { ConstanciaAncha } from "./Constancia";
@@ -62,6 +64,8 @@ function guardarPeriodo(id: PeriodoId): void {
 /** `semana`: la tarjeta "Tu semana" ya dibujada (DES-D4-36); va debajo de la constancia y antes de las series por músculo. */
 export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen; semana?: ReactNode }) {
   const [id, setId] = useState<PeriodoId>(leerPeriodo);
+  // El músculo elegido en la figura o en la lista (REQ-F10-16): solo de la pantalla, se suelta al cambiar de período.
+  const [elegida, setElegida] = useState<ZonaCuerpo | null>(null);
   const { sesiones, series, planes, pausas, versiones, unidad, ahoraEf } = datos;
   const p = useMemo(() => periodo(ahoraEf, id), [ahoraEf, id]);
   const calculo = useMemo(
@@ -84,6 +88,7 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
   );
   const elegir = (nuevo: PeriodoId) => {
     setId(nuevo);
+    setElegida(null);
     guardarPeriodo(nuevo);
   };
   const { resumen, grupos, zonas, musculos } = calculo;
@@ -154,8 +159,8 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
             ) : (
               <>
                 <p>El secundario cuenta media serie.</p>
-                <MapaCuerpo grupos={grupos} zonas={zonas} />
-                <ListaMusculos key={id} filas={musculos} />
+                <MapaCuerpo grupos={grupos} zonas={zonas} elegida={elegida} onElegir={setElegida} />
+                <ListaMusculos key={id} filas={musculos} elegida={elegida} onElegir={setElegida} />
               </>
             )}
           </section>
