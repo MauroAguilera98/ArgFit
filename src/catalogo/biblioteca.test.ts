@@ -308,8 +308,9 @@ describe("codo y muñeca como zonas separadas (REQ-F1-17, D113)", () => {
     const conCodo = BIBLIOTECA.filter((e) => e.cargaAltaPara.includes("codo"));
     const conMuneca = BIBLIOTECA.filter((e) => e.cargaAltaPara.includes("muñeca"));
     expect(conCodo.map((e) => e.id)).toEqual(conMuneca.map((e) => e.id));
-    // Las 4 de la zona combinada más las flexiones en pica (EJ-165, D117), que cargan codo y muñeca.
-    expect(conCodo).toHaveLength(5);
+    // Las 4 de la zona combinada, las flexiones en pica (EJ-165, D117) y 6 de los ejercicios comunes sumados después
+    // (EJ-224, EJ-225, EJ-232, EJ-245, EJ-249 y EJ-251), que cargan codo y muñeca.
+    expect(conCodo).toHaveLength(11);
     for (const e of conCodo) {
       expect(e.alternativas.codo, e.id).toBeDefined();
       expect(e.alternativas.muñeca, e.id).toEqual(e.alternativas.codo);
@@ -342,6 +343,10 @@ describe("ejercicios con dos mancuernas (REQ-F5-22, D133)", () => {
       "EJ-207",
       "EJ-210",
       "EJ-219",
+      "EJ-236",
+      "EJ-243",
+      "EJ-244",
+      "EJ-247",
     ]);
   });
 
