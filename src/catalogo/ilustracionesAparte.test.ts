@@ -19,15 +19,15 @@ const esWebp = (b: Uint8Array) =>
 const archivo = (ruta: string) => PUBLICAS[`../../public${ruta}`];
 
 describe("ilustraciones nuevas que se descargan aparte (REQ-F2-14, REQ-F2-18, DES-D4-42)", () => {
-  it("TST-F2-055 entre las incluidas (14), las de la descarga (153) y las pendientes (6) están los 173 ejercicios de la biblioteca, sin repetir ninguno", () => {
+  it("TST-F2-055 entre las incluidas (14), las de la descarga (153) y las pendientes (13) están los 180 ejercicios de la biblioteca, sin repetir ninguno", () => {
     const incluidas = Object.keys(NUEVAS_INCLUIDAS);
     expect(incluidas).toHaveLength(14);
     expect(IDS_APARTE).toHaveLength(153);
-    expect(SIN_NUEVA_TODAVIA).toHaveLength(6);
+    expect(SIN_NUEVA_TODAVIA).toHaveLength(13);
     const todas = [...incluidas, ...IDS_APARTE, ...SIN_NUEVA_TODAVIA];
     expect(new Set(todas).size).toBe(todas.length);
     expect(todas.sort()).toEqual(BIBLIOTECA.map((e) => e.id).sort());
-    expect(BIBLIOTECA).toHaveLength(173);
+    expect(BIBLIOTECA).toHaveLength(180);
   });
 
   it("TST-F2-055 los que todavía no tienen ilustración nueva muestran su dibujo de contorno", () => {

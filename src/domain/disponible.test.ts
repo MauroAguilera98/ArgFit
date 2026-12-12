@@ -349,7 +349,14 @@ describe("la alternativa sale de las zonas declaradas y del mismo patrón (REQ-F
       }
     }
     // Los únicos casos sin alternativa: los tirones con carga alta en casa sin equipo (no hay ningún tirón disponible).
-    expect(nulos).toEqual(["EJ-039 casa:", "EJ-045 casa:", "EJ-051 casa:", "EJ-052 casa:"]);
+    expect(nulos).toEqual([
+      "EJ-039 casa:",
+      "EJ-045 casa:",
+      "EJ-051 casa:",
+      "EJ-052 casa:",
+      "EJ-174 casa:",
+      "EJ-175 casa:",
+    ]);
     expect(ofrecidas).toBeGreaterThan(200);
   });
 
