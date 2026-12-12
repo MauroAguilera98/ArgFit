@@ -1,9 +1,10 @@
-// REQ-F4-04 · REQ-F4-05 · REQ-F4-11 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-026 · TST-F4-035 · TST-F3-014 · TASK-F4-02 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16 · TASK-D1-06 · TST-F4-132 · TST-F4-133 · TST-F4-134 · TST-F5-080 · TASK-F4-29 · REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
+// REQ-F4-04 · REQ-F4-05 · REQ-F4-11 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-026 · TST-F4-035 · TST-F3-014 · TASK-F4-02 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16 · TASK-D1-06 · TST-F4-132 · TST-F4-133 · TST-F4-134 · TST-F5-080 · TASK-F4-29 · REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TASK-D1-07
 // Calentamiento por zonas débiles, cierre de postura y sesiones o bloque de movilidad (DES-F4-04, DES-F4-03). Funciones
 // puras. Todo pasa por el mismo filtro que los ejercicios de fuerza (`proponible`): zonas declaradas, bloqueos, equipo
 // y nivel. Segundos enteros.
 import { BIBLIOTECA } from "../catalogo/biblioteca";
-import { postura, puntajeDeTest, ZONAS_MOVILIDAD } from "./atributos";
+import { puntajeDeTest, ZONAS_MOVILIDAD } from "./atributos";
+import { correspondeCierre } from "./cierrePostura";
 import { type PerfilPlan, proponible } from "./plan";
 import type { EjercicioBase, TestFisico } from "./tipos";
 
@@ -22,8 +23,9 @@ export const SEG_CALENTAMIENTO = 75;
 export const SEG_CIERRE = 60;
 export const SEG_MOVILIDAD = 90;
 export const SEG_BLOQUE = 80;
-/** Postura por debajo de este puntaje pide cierre (REQ-F4-05). */
-export const POSTURA_BAJA = 60;
+// `POSTURA_BAJA` y `correspondeCierre` viven en `cierrePostura.ts`, sin el catálogo, porque las usan las misiones de la
+// pantalla inicial (TASK-D1-07).
+export { correspondeCierre, POSTURA_BAJA } from "./cierrePostura";
 export const AVISO_SIN_TEST = "Calentamiento general: falta el test de movilidad.";
 /** Aviso sin test cuando el calentamiento sale de los ejercicios de la sesión (DES-F4-04, D128). */
 export const AVISO_SESION_SIN_TEST = "Falta el test de movilidad: el calentamiento sale de los ejercicios de hoy.";
@@ -260,12 +262,6 @@ function calentamientoDeLaSesion(
 }
 
 export type Cierre = { ejercicios: PasoMovilidad[]; duracionSeg: number };
-
-/** ¿Corresponde el cierre de postura? Puntaje menor a 60 o trabajo sentado (REQ-F4-05). Sin test y sin trabajo sentado, no. */
-export function correspondeCierre(perfil: Pick<PerfilPlan, "trabajoSentado">, tests: readonly TestFisico[]): boolean {
-  const v = postura(tests).valor;
-  return perfil.trabajoSentado === true || (v !== null && v < POSTURA_BAJA);
-}
 
 function ejerciciosDePostura(perfil: PerfilPlan, bloqueados: readonly string[]): EjercicioBase[] {
   return BIBLIOTECA.filter((e) => e.tipo === "postura" && proponible(ficha(e), perfil, bloqueados));

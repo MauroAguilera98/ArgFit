@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-06 · REQ-F3-07 · TST-F3-001 · TST-F3-004 · TST-F3-005 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TST-F3-028 · TASK-F3-01 · TASK-F3-02 · TASK-F3-05 · TASK-F3-06 · TASK-F7-05
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-06 · REQ-F3-07 · TST-F3-001 · TST-F3-004 · TST-F3-005 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TST-F3-028 · TASK-F3-01 · TASK-F3-02 · TASK-F3-05 · TASK-F3-06 · TASK-F7-05 · TASK-D1-07
 // Pruebas y guardado de los tests (DES-F3-01, DES-F3-02). Cada medición confirmada se escribe en su propia transacción
 // (`escribir()`), así cerrar la app a mitad no pierde nada. Un test es una fila de `tests`: `completo` es falso hasta la
 // última medición requerida. Terminar un test escribe sus `puntajesMedidos` en la misma transacción (DES-D3-02).
@@ -306,10 +306,8 @@ export async function descartarRetest(db: ArgFitDb, generacion: number, semana: 
   });
 }
 
-export async function leerRetestDescartado(db: ArgFitDb): Promise<string | null> {
-  const v = (await db.meta.get("retestDescartado"))?.valor;
-  return typeof v === "string" ? v : null;
-}
+// `leerRetestDescartado` vive en `lecturas.ts`, sin el catálogo, porque la usa la pantalla inicial (TASK-D1-07).
+export { leerRetestDescartado } from "./lecturas";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Qué marcas de fuerza se piden (REQ-F3-04): los ejercicios base de PAR-25 que la persona puede hacer, sin carga alta para

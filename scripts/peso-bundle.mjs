@@ -5,7 +5,9 @@
 //
 // Suma, comprimido con gzip, el JS que el HTML pide al cargar (scripts y modulepreload). Los chunks de
 // `React.lazy` no cuentan porque no están en el HTML. Sale con 1 si pasa el tope.
-import { existsSync, readFileSync } from "node:fs";
+// TASK-D1-07: también controla que cada chunk de JS esté en el precache del service worker (`sw.js`): la pantalla del
+// plan y el catálogo se bajan aparte y sin conexión tienen que salir de ahí (DES-D1-04, DES-D1-06).
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
@@ -57,6 +59,22 @@ for (const ruta of rutas) {
   total += gz;
   console.log(`  ${(gz / 1024).toFixed(1).padStart(7)} KB  ${ruta}`);
 }
+// Cada chunk de JS del build, inicial o diferido, tiene que estar en la lista del precache.
+const sw = path.join(dir, "sw.js");
+if (!existsSync(sw)) {
+  console.error(`FALLA no existe ${sw}: el build no generó el service worker`);
+  process.exit(1);
+}
+const textoSw = readFileSync(sw, "utf8");
+const assets = path.join(dir, "assets");
+const chunks = existsSync(assets) ? readdirSync(assets).filter((f) => /\.m?js$/.test(f)) : [];
+const sinPrecache = chunks.filter((f) => !textoSw.includes(`"assets/${f}"`));
+if (sinPrecache.length > 0) {
+  console.error(`FALLA chunks fuera del precache del service worker: ${sinPrecache.join(", ")}`);
+  process.exit(1);
+}
+console.log(`OK precache: los ${chunks.length} chunks de JS están en sw.js`);
+
 const kb = total / 1024;
 if (total > tope) {
   console.error(`FALLA JS inicial: ${kb.toFixed(1)} KB con gzip, el tope es ${maxKb} KB (PAR-62)`);

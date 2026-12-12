@@ -1,10 +1,9 @@
-// REQ-F4-31 · TST-F4-104 · TASK-F4-23 · TASK-D4-48 · TASK-D4-53 · TASK-D4-55 · TASK-D4-56 · DES-D4-36 · REQ-F2-19 · TASK-F2-18
+// REQ-F4-31 · TST-F4-104 · TASK-F4-23 · TASK-D4-48 · TASK-D4-53 · TASK-D4-55 · TASK-D4-56 · DES-D4-36 · REQ-F2-19 · TASK-F2-18 · REQ-F5-15 · TST-F5-031 · TASK-D1-07
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F8-01 · REQ-F7-11 · REQ-F10-01 · REQ-F11-04 · TASK-F8-01 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F5-01 · REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F1-036 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-F5-01 · REQ-F1-15 · TST-F1-041 · TST-F1-042 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F3-02 · TST-F3-028 · TASK-F3-06 · TASK-D1-05 · TST-F1-104 · TASK-F1-15
 import { useLiveQuery } from "dexie-react-hooks";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Redirect, Route, Router, Switch, useLocation } from "wouter";
 import { AVISO_VERSION } from "../catalogo/aviso";
-import { guardarPropio } from "../data/ajustes";
 import { alCerrarPorOtraPestana, entornoDelNavegador } from "../data/candado";
 import {
   type ArgFitDb,
@@ -45,7 +44,6 @@ import { AnuncioDeRuta } from "./AnuncioDeRuta";
 import { Encabezado, NavegacionInferior } from "./Navegacion";
 import { NoEncontrada } from "./NoEncontrada";
 import { AvisoDeProgreso, MisionesHoy } from "./rutasAviso";
-import { ImportarRutinaRuta, MisRutinasRuta, PlanRuta, RutinaPropiaRuta } from "./rutasPlan";
 import { SeccionesPerfil, SeccionesPlan } from "./SubNavegacion";
 
 type Base = { db: ArgFitDb; generacion: number };
@@ -66,9 +64,18 @@ const FichaRuta = lazy(() => import("./rutasBiblioteca").then((m) => ({ default:
 const GuiaMaquinas = lazy(() => import("../features/biblioteca/GuiaMaquinas"));
 const Inicio = lazy(() => import("../features/inicio/Inicio").then((m) => ({ default: m.Inicio })));
 const Terminos = lazy(() => import("../features/inicio/Terminos").then((m) => ({ default: m.Terminos })));
-const EjercicioPropioForm = lazy(() =>
-  import("../features/biblioteca/EjercicioPropio").then((m) => ({ default: m.EjercicioPropioForm })),
-);
+const NuevoPropioRuta = lazy(() => import("./rutasBiblioteca").then((m) => ({ default: m.NuevoPropioRuta })));
+
+// PAR-62 (DES-D1-06, TASK-D1-07): el plan y su catálogo de ejercicios van en su propio chunk. Se pide acá, al cargar la app,
+// así baja y se compila mientras se abre la base de datos (que es lo primero que espera la pantalla); el arranque ya no
+// lleva los 255 ejercicios. Si ese primer pedido falla, la pantalla lo vuelve a intentar al montarse.
+const rutasPlan = import("./rutasPlan");
+rutasPlan.catch(() => undefined);
+const cargarRutasPlan = () => rutasPlan.catch(() => import("./rutasPlan"));
+const PlanRuta = lazy(() => cargarRutasPlan().then((m) => ({ default: m.PlanRuta })));
+const MisRutinasRuta = lazy(() => cargarRutasPlan().then((m) => ({ default: m.MisRutinasRuta })));
+const ImportarRutinaRuta = lazy(() => cargarRutasPlan().then((m) => ({ default: m.ImportarRutinaRuta })));
+const RutinaPropiaRuta = lazy(() => cargarRutasPlan().then((m) => ({ default: m.RutinaPropiaRuta })));
 
 // Una sola base por pestaña; se abre al primer uso. `generacion` se lee al abrir (DES-D2-02).
 let baseUnica: ArgFitDb | null = null;
@@ -148,20 +155,6 @@ function Protegida({ base, estado, children }: { base: Base; estado: EstadoInici
         <Suspense fallback={<Cargando />}>{children}</Suspense>
       </Inicio>
     </Suspense>
-  );
-}
-
-function NuevoPropioRuta({ base, estado }: { base: Base; estado: EstadoInicio }) {
-  const [, irA] = useLocation();
-  const zonas = estado.perfil?.zonasSensibles ?? [];
-  return (
-    <EjercicioPropioForm
-      zonasDeclaradas={zonas}
-      alGuardar={async (propio) => {
-        await guardarPropio(base.db, base.generacion, propio);
-        irA("/biblioteca");
-      }}
-    />
   );
 }
 
