@@ -34,13 +34,14 @@ describe("MapaCuerpo (REQ-F10-12, DES-F10-05)", () => {
     expect(resto.every((z) => z.getAttribute("data-nivel") === "0")).toBe(true);
   });
 
-  it("TST-F10-026 el lector de pantalla oye las series de cada grupo pintado y hay una leyenda en texto", () => {
-    render(<MapaCuerpo grupos={BANCA} />);
+  it("TST-F10-026 el lector de pantalla oye las series de cada grupo pintado, y la figura no lleva otro texto", () => {
+    const { container } = render(<MapaCuerpo grupos={BANCA} />);
     const figura = screen.getByRole("img");
     expect(figura).toHaveAccessibleName(
       "Figura del cuerpo con lo trabajado: Pecho 6 series, Hombros 3 series, Tríceps 3 series",
     );
-    expect(screen.getByText(/Más oscuro: el músculo principal de cada ejercicio/)).toBeInTheDocument();
+    // Pedido de Mauro: sin la explicación de los tonos; sin elegir músculos, sin leyenda.
+    expect(container.querySelector("figcaption")).toBeNull();
     expect(textoMapaCuerpo([{ grupo: "Hombros", series: 4.5 }])).toBe("Hombros 4,5 series");
   });
 

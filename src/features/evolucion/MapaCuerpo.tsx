@@ -7,7 +7,8 @@
 // sus dos imágenes de referencia, calcados (`mapaCuerpoFormas`), sin color hasta que tienen series; la espalda va
 // dividida en trapecio, espalda alta, dorsales y lumbares, y el core en abdominales y oblicuos, cada zona con sus
 // propias series. El músculo principal de cada ejercicio se pinta más oscuro que los que lo acompañan. Tocar un músculo
-// con series lo elige: se ilumina acá y se marca en la lista (REQ-F10-16); con el teclado se elige desde la lista.
+// con series lo elige: se ilumina acá y se marca en la lista (REQ-F10-16); con el teclado se elige desde la lista. Un
+// músculo pintado solo porque acompaña a otro (el tibial a la pantorrilla, el antebrazo al bíceps) elige a ese otro.
 import { useRef } from "react";
 import {
   GRUPOS_CUERPO,
@@ -16,7 +17,7 @@ import {
   type SeriesDeZona,
   textoSeries,
 } from "../../domain/evolucion";
-import { grupoDeZona, ZONAS_CUERPO, type ZonaCuerpo } from "../../domain/gruposMusculares";
+import { ACOMPANA, grupoDeZona, ZONAS_CUERPO, type ZonaCuerpo } from "../../domain/gruposMusculares";
 import { useALaVista } from "../../ui/useALaVista";
 import {
   ABDOMINALES,
@@ -154,9 +155,8 @@ type PropsMapa = {
   onElegir?: (zona: ZonaCuerpo | null) => void;
 };
 
-const LEYENDA =
-  "De frente y de espaldas. Más oscuro: el músculo principal de cada ejercicio, con más series. Más claro: el que lo acompaña. Sin color: sin series.";
-const TOCAR = "Tocá un músculo para verlo en la lista.";
+/** Lo único que dice la figura (pedido de Mauro): cómo se elige un músculo. */
+const TOCAR = "Tocá un músculo de la lista para verlo en la imagen.";
 
 const esZona = (v: string | null | undefined): v is ZonaCuerpo => (ZONAS_CUERPO as readonly unknown[]).includes(v);
 
@@ -175,11 +175,17 @@ export function MapaCuerpo({ grupos, zonas, elegida = null, onElegir }: PropsMap
   };
   // Se elige un músculo con series: los que solo acompañan pintados (antebrazo, aductores…) no están en la lista.
   const conSeries = (z: ZonaCuerpo): boolean => (zonas ?? []).some((x) => x.grupo === z && x.series > 0);
-  const leyenda = onElegir === undefined ? LEYENDA : `${LEYENDA} ${TOCAR}`;
+  // Qué músculo elige tocar la zona: el suyo si tiene series, o aquel con el que se pinta (`ACOMPANA`), o ninguno.
+  const aElegir = (z: ZonaCuerpo): ZonaCuerpo | null => {
+    if (conSeries(z)) return z;
+    const otra = ACOMPANA[z];
+    return otra !== undefined && niveles[z] > 0 && conSeries(otra) ? otra : null;
+  };
   const tocar = (objetivo: EventTarget) => {
     if (onElegir === undefined || !(objetivo instanceof Element)) return;
     const zona = objetivo.closest("[data-zona]")?.getAttribute("data-zona");
-    if (esZona(zona) && conSeries(zona)) onElegir(elegida === zona ? null : zona);
+    const musculo = esZona(zona) ? aElegir(zona) : null;
+    if (musculo !== null) onElegir(elegida === musculo ? null : musculo);
   };
   return (
     <figure className="mapa-cuerpo" ref={ref} data-visto={visto ? "" : undefined} onPointerUp={(e) => tocar(e.target)}>
@@ -201,14 +207,14 @@ export function MapaCuerpo({ grupos, zonas, elegida = null, onElegir }: PropsMap
             data-zona={z.zona}
             data-nivel={niveles[z.zona]}
             data-orden={orden(z)}
-            data-tocable={onElegir !== undefined && conSeries(z.zona) ? "" : undefined}
-            data-elegida={elegida === z.zona ? "" : undefined}
+            data-tocable={onElegir !== undefined && aElegir(z.zona) !== null ? "" : undefined}
+            data-elegida={elegida !== null && aElegir(z.zona) === elegida ? "" : undefined}
             d={z.d}
           />
         ))}
         <path className="mapa-cuerpo-detalle" d={DETALLE} />
       </svg>
-      <figcaption className="mapa-cuerpo-leyenda">{leyenda}</figcaption>
+      {onElegir !== undefined && <figcaption className="mapa-cuerpo-leyenda">{TOCAR}</figcaption>}
     </figure>
   );
 }

@@ -158,7 +158,6 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
               <p>Todavía no hay series en este período.</p>
             ) : (
               <>
-                <p>El secundario cuenta media serie.</p>
                 <MapaCuerpo grupos={grupos} zonas={zonas} elegida={elegida} onElegir={setElegida} />
                 <ListaMusculos key={id} filas={musculos} elegida={elegida} onElegir={setElegida} />
               </>
