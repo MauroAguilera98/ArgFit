@@ -182,7 +182,22 @@ test("TST-F5-034 un valor inválido deja un aviso con el rango válido, ligado a
   await page.getByRole("link", { name: "Empezar sesión" }).click();
   await page.getByRole("button", { name: "Saltear el calentamiento" }).click();
   const reps = page.getByLabel(/^Repeticiones/).first();
-  await page.getByRole("button", { name: "RIR 2", exact: true }).click();
+  const rir2 = page.getByRole("button", { name: "RIR 2", exact: true });
+  await rir2.click();
+  // TASK-F5-23: el elegido pasa al color del tema con la transición de 120 ms de los botones; la revisión de contraste
+  // del final mide el color ya asentado, no uno a mitad de camino.
+  await expect
+    .poll(() =>
+      rir2.evaluate((b) => {
+        const prueba = document.createElement("span");
+        prueba.style.color = "var(--acento)";
+        document.body.append(prueba);
+        const acento = getComputedStyle(prueba).color;
+        prueba.remove();
+        return getComputedStyle(b).backgroundColor === acento;
+      }),
+    )
+    .toBe(true);
   await reps.fill("0");
   await page.getByRole("button", { name: "Hecha" }).first().click();
   const aviso = page.getByRole("alert").first();
