@@ -457,6 +457,18 @@ export function seriesPorMusculo(
   return [...conZona, ...resto];
 }
 
+/**
+ * La lista completa de Evolución (pedido de Mauro, 2026-12-12: "deberian aparecer en la lista todos los ejercicios y
+ * marcarse en gris igualmente, igual que todos los musculos"): primero las filas con series, en su orden, y al
+ * final cada músculo de la figura que no tiene series en el período, con 0, en el orden de la figura. Así quien
+ * todavía no trabajó un músculo puede ver su nombre y ubicarlo.
+ */
+export function todosLosMusculos(filas: readonly SeriesDeMusculo[]): SeriesDeMusculo[] {
+  const con = new Set(filas.map((f) => f.zona));
+  const sinSeries = ZONAS_CUERPO.filter((z) => !con.has(z)).map((z) => ({ musculo: z, series: 0, zona: z }));
+  return [...filas, ...sinSeries];
+}
+
 export type SesionDelHistorial = {
   id: string;
   fecha: DiaLogico;
