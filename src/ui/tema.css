@@ -1,4 +1,4 @@
-/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 · TST-F3-004 · TASK-D4-34 · DES-D4-06 · TST-F1-093 · TASK-F1-13 · TASK-F1-14 · DES-F1-08 · TASK-D4-71 · DES-D4-48 · REQ-F3-01 · REQ-F3-02 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 · REQ-F3-04 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10 */
+/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 · TST-F3-004 · TASK-D4-34 · DES-D4-06 · TST-F1-093 · TASK-F1-13 · TASK-F1-14 · DES-F1-08 · TASK-D4-71 · DES-D4-48 · REQ-F3-01 · REQ-F3-02 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 · REQ-F3-04 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10 · REQ-F5-27 · TST-F5-112 · TASK-F5-26 */
 /* Paleta del diseño de Mauro (D59): azul noche, azul argentino, amarillo sol, gris tiza y blanco. Claro por defecto,
    oscuro según el dispositivo; data-tema fuerza uno (DES-D4-04). Los pares de contraste AA se controlan en
    tema-contraste.test.ts, que lee este archivo. --marca es el color de las marcas de las guías de los tests: azul en el claro y
@@ -4732,6 +4732,73 @@ section.aviso-eliminar h3 {
 
 .etiqueta-peso-centrada {
   margin-inline: auto;
+}
+
+/* REQ-F5-27 (DES-F5-08): "por lado" en un ejercicio a un lado. Píldora como la de qué peso se anota, más chica y con un
+   toque del acento: va al lado de la etiqueta de las reps y debajo del número de la carga. No ensancha ninguna fila: a 360 px las
+   dos píldoras de la carga se parten en dos renglones antes que tapar algo. */
+.serie-por-lado {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--acento) 45%, var(--borde));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--acento) 10%, var(--superficie));
+  color: var(--texto);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+
+.serie-principal-detalles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 4px;
+}
+
+/* "por lado" al lado de la etiqueta de las reps, en la misma línea; con el número grande, centrada como la etiqueta. */
+.serie-etiqueta-lado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.serie-etiqueta-lado-centro {
+  justify-content: center;
+}
+
+/* Las reps de cada lado (REQ-F5-27): dos columnas iguales con su − y +; con zoom alto, una debajo de la otra. */
+.serie-lados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 0 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.serie-lados-leyenda {
+  grid-column: 1 / -1;
+  padding: 0;
+  font-weight: 600;
+}
+
+.serie-lados-nota {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.serie-lados-accion {
+  margin: 4px 0 8px;
+  text-align: center;
 }
 
 /* DES-D4-53 en las marcas de fuerza: carga y repeticiones en dos columnas iguales. Los campos quedan a la misma altura
