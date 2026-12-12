@@ -1,4 +1,4 @@
-// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TST-F6-064 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TASK-D3-14 · REQ-F6-13 · TST-F6-068 · TST-F6-069 · TST-F6-070 · TST-F6-071 · TST-F6-072 · TASK-D3-15 · TST-F6-077 · TST-F6-078 · TST-F6-079 · TST-F6-080 · TST-F6-081 · TST-F6-082 · TST-F6-083 · TST-F6-084 · TST-F6-085 · TST-F6-086 · TST-F6-087 · TASK-D3-16
+// REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TST-F6-064 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TASK-D3-14 · REQ-F6-13 · TST-F6-068 · TST-F6-069 · TST-F6-070 · TST-F6-071 · TST-F6-072 · TASK-D3-15 · TST-F6-077 · TST-F6-078 · TST-F6-079 · TST-F6-080 · TST-F6-081 · TST-F6-082 · TST-F6-083 · TST-F6-084 · TST-F6-085 · TST-F6-086 · TST-F6-087 · TST-F6-088 · TST-F6-089 · TST-F6-090 · TASK-D3-16
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
 import { diasEntre, semanaDe } from "../tiempo";
 import type {
@@ -100,15 +100,33 @@ function registros(ejercicio: EjercicioCarga, h: HistorialPatron): { regs: Regis
 
 const baseDe = (r: RegistroEjercicio): Centesimas => Math.min(...r.plan.map((s) => s.carga));
 
-/** Las series planificadas con la carga más alta de la sesión (D139); con series rectas, todas. */
-function masPesadas(r: RegistroEjercicio): Serie[] {
-  const tope = Math.max(...r.plan.map((s) => s.carga));
-  return r.plan.filter((s) => s.carga === tope);
+/**
+ * D139 `[SUPUESTO D139]` (REQ-F6-01): dos cargas cuentan como la misma si difieren menos que la mitad del paso del
+ * ejercicio (o menos que 0,5 kg si el paso es 0), para que una serie en kg y otra en lb (100 kg y 220,5 lb = 100,02 kg)
+ * no pasen por series de distinta carga. Ante la duda, la opción que sube menos.
+ */
+const toleranciaCarga = (ejercicio: EjercicioCarga): Centesimas => (ejercicio.paso > 0 ? ejercicio.paso / 2 : 50);
+
+/**
+ * Las series planificadas con la carga más alta de la sesión (D139); con series rectas, todas. Se baja desde la carga
+ * más alta mientras la siguiente carga difiera de la anterior menos que la tolerancia (en cadena): así el grupo de las
+ * más pesadas es el más grande posible y todas tienen que llegar al tope (la opción que sube menos).
+ */
+function masPesadas(ejercicio: EjercicioCarga, r: RegistroEjercicio): Serie[] {
+  const tol = toleranciaCarga(ejercicio);
+  const distintas = [...new Set(r.plan.map((s) => s.carga))].sort((a, b) => b - a);
+  let corte = distintas[0] ?? 0;
+  for (let i = 1; i < distintas.length; i++) {
+    const actual = distintas[i] as number;
+    if (corte - actual >= tol) break;
+    corte = actual;
+  }
+  return r.plan.filter((s) => s.carga >= corte);
 }
 
 /** Las series planificadas no tienen todas la misma carga (top set y back-off, pirámide): D139. */
 const conDistintaCarga = (ejercicio: EjercicioCarga, r: RegistroEjercicio): boolean =>
-  ejercicio.modo === "kg" && masPesadas(r).length < r.plan.length;
+  ejercicio.modo === "kg" && masPesadas(ejercicio, r).length < r.plan.length;
 
 /** Lo que pide toda subida: no es de descarga y se hicieron todas las series planificadas, todas válidas. */
 function planCompleto(r: RegistroEjercicio): boolean {
@@ -135,20 +153,40 @@ function cumple(
 }
 
 /**
+ * Por qué una sesión con series de distinta carga sube o no (D139). Cada motivo tiene su texto (REQ-F6-15).
+ * - `descarga`: la sesión fue de descarga (DES-D3-09); el texto es el de siempre.
+ * - `plan-invalido`: alguna serie planificada está fuera de PAR-40 y quedó para revisar.
+ * - `plan-incompleto`: no se hicieron todas las series planificadas.
+ * - `sin-rir`: alguna serie planificada no tiene el RIR anotado; ante la duda, no sube.
+ * - `no-llega`: la más pesada (o alguna de las más pesadas) no llegó al tope con el RIR exigido.
+ * - `sesion-mala`: `[SUPUESTO D139]` la más pesada llegó, pero la sesión es mala (PAR-36).
+ * - `sube`: la más pesada llegó al tope con el RIR exigido; el resto lo deciden los frenos y los topes.
+ */
+type MotivoPesada = "descarga" | "plan-invalido" | "plan-incompleto" | "sin-rir" | "no-llega" | "sesion-mala" | "sube";
+
+/**
  * D139 (REQ-F6-01): con series planificadas de distinta carga en kg, la subida mira la serie más pesada (o las más
  * pesadas, si varias comparten la carga más alta): todas al tope del rango con el RIR exigido. Las más livianas no
- * necesitan llegar al tope. `[SUPUESTO D139]` Mientras Mauro no lo decida, no sube si la sesión es mala (PAR-36: alguna
- * serie de trabajo con RIR 0 o debajo del mínimo del rango), como hoy. Con series rectas no se usa: rige `cumple`.
+ * necesitan llegar al tope, pero todas tienen que tener el RIR anotado (ante la duda, no sube). `[SUPUESTO D139]`
+ * Mientras Mauro no lo decida, no sube si la sesión es mala (PAR-36: alguna serie de trabajo con RIR 0 o debajo del
+ * mínimo del rango), como hoy. Con series rectas devuelve null: rige `cumple`.
  */
-function cumpleMasPesada(
+function motivoMasPesada(
   ejercicio: EjercicioCarga,
   r: RegistroEjercicio,
   max: number,
   rirExigido: number,
-): "sube" | "sesion-mala" | "no" {
-  if (!conDistintaCarga(ejercicio, r) || !planCompleto(r)) return "no";
-  const llega = masPesadas(r).every((s) => s.rir !== null && s.rir >= rirExigido && s.reps !== null && s.reps >= max);
-  if (!llega) return "no";
+): MotivoPesada | null {
+  if (!conDistintaCarga(ejercicio, r)) return null;
+  // DES-D3-09 (PAR-78): una sesión marcada como de descarga nunca habilita una suba.
+  if (r.sesion.descarga === true) return "descarga";
+  if (r.planInvalida) return "plan-invalido";
+  if (r.planificadas === null || r.planificadas <= 0 || r.plan.length < r.planificadas) return "plan-incompleto";
+  if (r.plan.some((s) => s.rir === null)) return "sin-rir";
+  const llega = masPesadas(ejercicio, r).every(
+    (s) => s.rir !== null && s.rir >= rirExigido && s.reps !== null && s.reps >= max,
+  );
+  if (!llega) return "no-llega";
   return esMalaSesion(r.trabajo, r.rango?.min ?? null, ejercicio.modo) ? "sesion-mala" : "sube";
 }
 
@@ -265,11 +303,27 @@ function calcular(
   // también sube si la más pesada llega (`masPesada`), pero solo por la doble progresión, sobre la base y dentro de los
   // topes de siempre: el rango, el menor salto y el salto con menos reps siguen pidiendo `cumpleTodas`.
   const cumpleTodas = cumple(ejercicio, ultima, base ?? 0, rango.max, rirExigido);
-  const masPesada = cumpleMasPesada(ejercicio, ultima, rango.max, rirExigido);
-  const cumpleSubida = cumpleTodas || masPesada === "sube";
-  const distintaCarga = conDistintaCarga(ejercicio, ultima);
-  /** D139: la más pesada llegó pero la doble progresión no entra en los topes; `[SUPUESTO D139]` queda la misma carga. */
-  let pesadaSinTope = false;
+  const motivoPesada = motivoMasPesada(ejercicio, ultima, rango.max, rirExigido);
+  const cumpleSubida = cumpleTodas || motivoPesada === "sube";
+  /**
+   * D139: por qué no sube una sesión con series de distinta carga, para el texto (REQ-F6-15). A los motivos de
+   * `motivoMasPesada` se suman: `tope` (`[SUPUESTO D139]` el paso pasa el tope por sesión o el semanal), `sin-paso` (el
+   * ejercicio no tiene paso) y `maximo` (la suba pasaría los 500 kg de PAR-40). null con series rectas.
+   */
+  let motivoTexto: MotivoTexto | null = motivoPesada === null || motivoPesada === "sube" ? null : motivoPesada;
+  // Series casi iguales (menos de la tolerancia, p. ej. kg y lb mezclados) que llegaron todas al tope: no es una sesión
+  // de distinta carga y la regla de siempre pide la misma carga exacta, así que no sube (la opción que sube menos). El
+  // texto dice por qué (REQ-F6-15).
+  const cargasPlan = seriesPlan.map((s) => s.carga);
+  const casiIguales =
+    ejercicio.modo === "kg" &&
+    motivoPesada === null &&
+    !cumpleTodas &&
+    planCompleto(ultima) &&
+    new Set(cargasPlan).size > 1 &&
+    seriesPlan.every((s) => s.rir !== null && s.rir >= rirExigido && s.reps !== null && s.reps >= rango.max)
+      ? { desde: Math.min(...cargasPlan), hasta: Math.max(...cargasPlan) }
+      : null;
 
   // Paso 6: freno por dolor del patrón (se lee en todas las series, de cualquier sesión, también válidas o no).
   // [SUPUESTO] Un ejercicio con dolor que no está en `contexto.patrones` frena todos los patrones mientras dure la
@@ -405,7 +459,7 @@ function calcular(
       if ((superaTope(propuesta, base, topes.sesion) || propuesta > topeSem) && !cumpleTodas) {
         // D139 `[SUPUESTO D139]`: con series de distinta carga, si el paso pasa un tope, misma carga (sin subir el rango,
         // sin el menor salto ni el salto con menos reps): es lo que pasaba antes de D139 y lo decide Mauro.
-        pesadaSinTope = true;
+        motivoTexto = "tope";
       } else if (superaTope(propuesta, base, topes.sesion) || propuesta > topeSem) {
         // D108: con todas las series al techo, el menor salto del equipo sube si no pasa el 10 % sobre la base ni el
         // tope semanal; el rango vuelve al de la rutina. En modo estricto (PAR-44) el tope es el de la sesión: no aplica.
@@ -445,6 +499,9 @@ function calcular(
       }
     } else if (cumpleTodas) {
       subeRango = true;
+    } else {
+      // D139: con series de distinta carga y sin paso no hay carga que sumar; el rango no sube (pide `cumpleTodas`).
+      motivoTexto = "sin-paso";
     }
   }
 
@@ -497,6 +554,7 @@ function calcular(
   if (carga !== null && carga > RANGOS.cargaMax) {
     // PAR-40: ninguna salida pasa de 500 kg.
     carga = RANGOS.cargaMax;
+    if (regla === "doble-progresion" && motivoPesada === "sube") motivoTexto = "maximo";
     if (regla === "doble-progresion" || regla === "salto-minimo" || regla === "salto-menos-reps") regla = "misma-carga";
   }
   const esBajada = regla.startsWith("bajada-");
@@ -550,8 +608,11 @@ function calcular(
       minimo: rango.min,
       trasDescarga: ultima.sesion.descarga === true,
       cargaSalto,
-      pesadas: distintaCarga ? masPesadas(ultima).length : null,
-      pesadaFrenada: masPesada === "sesion-mala" ? "sesion-mala" : pesadaSinTope ? "tope" : null,
+      planificadas: ultima.planificadas,
+      pesadas: motivoPesada === null ? null : masPesadas(ejercicio, ultima).length,
+      motivoPesada: motivoTexto,
+      sinRir: seriesPlan.filter((s) => s.rir === null).length,
+      casiIguales,
     }),
     datos: {
       base,
@@ -596,11 +657,20 @@ type DatosTexto = {
   trasDescarga: boolean;
   /** Carga de un salto con menos reps usada esta semana (D138), o null: es el tope de la semana si pasa el 10 %. */
   cargaSalto: Centesimas | null;
+  /** Series planificadas de la foto del plan, o null. */
+  planificadas: number | null;
   /** D139: cuántas series comparten la carga más alta cuando las planificadas tienen distinta carga, o null (rectas). */
   pesadas: number | null;
-  /** D139: la más pesada llegó pero no se sube, por la sesión mala o por los topes, o null. */
-  pesadaFrenada: "sesion-mala" | "tope" | null;
+  /** D139: por qué no sube una sesión con series de distinta carga, o null. */
+  motivoPesada: MotivoTexto | null;
+  /** D139: cuántas series planificadas no tienen el RIR anotado. */
+  sinRir: number;
+  /** D139: series casi iguales (menos de la tolerancia) que llegaron todas al tope, o null. */
+  casiIguales: { desde: Centesimas; hasta: Centesimas } | null;
 };
+
+/** Motivos del texto con series de distinta carga (D139). */
+type MotivoTexto = Exclude<MotivoPesada, "sube"> | "tope" | "sin-paso" | "maximo";
 
 /** D139: "tu serie más pesada llegó" o "tus 2 series más pesadas llegaron". */
 const pesadasTexto = (n: number, verbo: "llegó" | "no llegó"): string => {
@@ -609,6 +679,34 @@ const pesadasTexto = (n: number, verbo: "llegó" | "no llegó"): string => {
 };
 
 const pct = (milesimas: number) => String(milesimas / 10).replace(".", ",");
+
+/** D139 (REQ-F6-15): por qué una sesión con series de distinta carga no sube, con el motivo verdadero. */
+function textoPesada(d: DatosTexto, cargaTxt: string, unidad: string): string {
+  const n = d.pesadas ?? 1;
+  const llego = `${pesadasTexto(n, "llegó")} a ${d.max} ${unidad} con RIR ${d.rir}`;
+  switch (d.motivoPesada) {
+    case "plan-invalido":
+      return `${cargaTxt}misma carga: una de las series planificadas tiene datos fuera de rango y quedó para revisar, y para subir tienen que valer todas.`;
+    case "plan-incompleto":
+      return d.planificadas !== null && d.planificadas > d.series
+        ? `${cargaTxt}misma carga: hiciste ${d.series} de las ${d.planificadas} series planificadas, y para subir tienen que estar todas.`
+        : `${cargaTxt}misma carga: no hiciste todas las series planificadas, y para subir tienen que estar todas.`;
+    case "sin-rir":
+      return `${cargaTxt}misma carga: ${d.sinRir === 1 ? "una serie no tiene" : `${d.sinRir} series no tienen`} el RIR anotado, y con series de distinta carga no se sube sin el RIR de todas.`;
+    case "sesion-mala":
+      return `${cargaTxt}misma carga: ${llego}, pero otra serie terminó con RIR 0 o debajo del mínimo del rango (${d.minimo} ${unidad}).`;
+    case "tope":
+      return `${cargaTxt}misma carga: ${llego}, pero subir ${kgTexto(d.paso)} kg pasaría el tope por sesión (${pct(d.sesion)} %) o el semanal (${pct(d.semana)} %).`;
+    case "sin-paso":
+      return `${cargaTxt}misma carga: ${llego}, pero este ejercicio no tiene un aumento de peso para sumar.`;
+    case "maximo":
+      return `${cargaTxt}${llego}, pero la app no sugiere más de ${kgTexto(RANGOS.cargaMax)} kg.`;
+    case "no-llega":
+      return `${cargaTxt}misma carga: todavía ${pesadasTexto(n, "no llegó")} al tope (${d.max} ${unidad}) con RIR ${d.rir} o más.`;
+    default:
+      return `${cargaTxt}misma carga.`;
+  }
+}
 
 function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): string {
   const unidad = ejercicio.modo === "segundos" ? "s" : "reps";
@@ -651,12 +749,9 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
     default:
       if (d.trasDescarga)
         return `${cargaTxt}misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga.`;
-      if (d.pesadas !== null && d.pesadaFrenada === "sesion-mala")
-        return `${cargaTxt}misma carga: ${pesadasTexto(d.pesadas, "llegó")} a ${d.max} ${unidad} con RIR ${d.rir}, pero otra serie terminó con RIR 0 o debajo del mínimo del rango (${d.minimo} ${unidad}).`;
-      if (d.pesadas !== null && d.pesadaFrenada === "tope")
-        return `${cargaTxt}misma carga: ${pesadasTexto(d.pesadas, "llegó")} a ${d.max} ${unidad} con RIR ${d.rir}, pero subir ${kgTexto(d.paso)} kg pasaría el tope por sesión (${pct(d.sesion)} %) o el semanal (${pct(d.semana)} %).`;
-      if (d.pesadas !== null)
-        return `${cargaTxt}misma carga: todavía ${pesadasTexto(d.pesadas, "no llegó")} al tope (${d.max} ${unidad}) con RIR ${d.rir} o más.`;
+      if (d.casiIguales !== null)
+        return `${cargaTxt}misma carga: hiciste las ${d.series} series de ${d.max} con RIR ${d.rir}, pero con cargas apenas distintas (de ${kgTexto(d.casiIguales.desde)} a ${kgTexto(d.casiIguales.hasta)} kg), y para subir tienen que tener todas la misma carga.`;
+      if (d.pesadas !== null) return textoPesada(d, cargaTxt, unidad);
       return `${cargaTxt}misma carga: todavía no hiciste las ${d.series} series al tope (${d.max} ${unidad}) con RIR ${d.rir} o más.`;
   }
 }

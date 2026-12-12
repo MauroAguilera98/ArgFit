@@ -196,7 +196,7 @@ describe("doble progresión (REQ-F6-01, PAR-30, PAR-31)", () => {
     expect(kg(sugerir(ejercicio(), h).carga)).toBe(82.5);
   });
 
-  it("TST-F6-001 con series piramidales (90, 100, 110) la base sigue siendo 90 (D30) y sube a 92,5 porque la más pesada llegó (D139)", () => {
+  it("TST-F6-080 con series piramidales (90, 100, 110) la base sigue siendo 90 (D30) y sube a 92,5 porque la más pesada llegó (D139)", () => {
     const h = registrar("previa", local(2026, 11, 27, 18), [
       { kg: 90, reps: 10 },
       { kg: 100, reps: 10 },
