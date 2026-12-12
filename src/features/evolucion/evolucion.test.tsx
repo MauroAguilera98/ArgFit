@@ -287,14 +287,17 @@ describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => 
   const hechas = (n: number, id: string) => Array.from({ length: n }, (_x, i) => serie("s1", dia, id, i + 1));
   const bloque = () => screen.getByRole("region", { name: "Series por músculo" });
 
-  it("TST-F10-021 6 series de press de banca dan Pecho 6, Hombros 3 y Tríceps 3, con la aclaración y coma decimal solo si hace falta", () => {
+  it("TST-F10-021 6 series de press de banca dan Pecho 6, Hombros 3 y Tríceps 3, con coma decimal solo si hace falta y sin aclaración", () => {
     ver(base({ sesiones: [sesion("s1", dia)], series: hechas(6, BANCA) }));
     const filas = within(bloque()).getAllByRole("listitem");
     expect(filas).toHaveLength(3);
     expect(filas[0]).toHaveTextContent(/^Pecho.*6 series$/);
     expect(filas[1]).toHaveTextContent(/^Hombros.*3 series$/);
     expect(filas[2]).toHaveTextContent(/^Tríceps.*3 series$/);
-    expect(within(bloque()).getByText(/el secundario cuenta media serie/i)).toBeInTheDocument();
+    // Pedido de Mauro: junto a la figura queda solo cómo elegir un músculo.
+    expect(within(bloque()).queryByText(/el secundario cuenta media serie/i)).toBeNull();
+    expect(within(bloque()).queryByText(/Más oscuro/)).toBeNull();
+    expect(within(bloque()).getByText("Tocá un músculo de la lista para verlo en la imagen.")).toBeInTheDocument();
   });
 
   it("TST-F10-021 una media serie se escribe con coma decimal (4,5) y el ancho de la barra sigue al número", () => {
@@ -413,12 +416,24 @@ describe("el músculo elegido en la figura y en la lista (REQ-F10-16)", () => {
     fireEvent.pointerUp(zonas(container, "Bíceps")[0] as Element);
     expect(boton("Bíceps")).toHaveAttribute("aria-pressed", "true");
     expect(within(bloque()).getByText("6 a 6 de 6")).toBeInTheDocument();
-    expect(elegidas(container)).toEqual(new Set(["Bíceps"]));
+    // El antebrazo se pinta con el bíceps (lo acompaña): se ilumina con él.
+    expect(elegidas(container)).toEqual(new Set(["Bíceps", "Antebrazo"]));
     fireEvent.pointerUp(zonas(container, "Bíceps")[0] as Element);
     expect(boton("Bíceps")).toHaveAttribute("aria-pressed", "false");
     expect(elegidas(container).size).toBe(0);
     // Un músculo sin series no se elige.
     fireEvent.pointerUp(zonas(container, "Cuádriceps")[0] as Element);
+    expect(elegidas(container).size).toBe(0);
+  });
+
+  it("TST-F10-036 tocar el tibial, pintado con la pantorrilla, elige Pantorrillas", () => {
+    const talones = idEj("Elevación de talones de pie con carga");
+    const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, talones) }));
+    expect(zonas(container, "Tibial").every((z) => z.hasAttribute("data-tocable"))).toBe(true);
+    fireEvent.pointerUp(zonas(container, "Tibial")[0] as Element);
+    expect(boton("Pantorrillas")).toHaveAttribute("aria-pressed", "true");
+    expect(elegidas(container)).toEqual(new Set(["Pantorrillas", "Tibial"]));
+    fireEvent.pointerUp(zonas(container, "Tibial")[0] as Element);
     expect(elegidas(container).size).toBe(0);
   });
 
