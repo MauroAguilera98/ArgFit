@@ -1,0 +1,348 @@
+// REQ-F5-01 · REQ-F5-04 · REQ-F5-15 · TST-F5-001 · TST-F5-031 · TST-F9-016 · TASK-F5-24 · DES-D1-02
+// REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
+// REQ-F5-03 · REQ-F5-09 · REQ-F5-13 · TST-F5-100 · TST-F5-102 · TST-F5-104 · TASK-F5-22
+// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-F5-19 · DES-D4-28 · REQ-F6-14 · TST-F6-074 · TASK-D3-15
+// REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · REQ-F7-06 · TASK-F7-05 · TST-F5-092 · DES-D4-53
+// REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TASK-D3-13 · REQ-F5-24 · TST-F5-069 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F7-046 · TST-F7-047 · TST-F5-058 · TASK-F8-04 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TASK-D1-06 · REQ-F4-04 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29
+// Lectura y armado de la sesión de fuerza (TASK-F5-24, movido sin cambios de `rutasSesion.tsx`): el entorno liviano, el
+// historial por índice, las fichas con su carga sugerida, la alternativa por dolor y los bloques de calentamiento y cierre.
+import Dexie from "dexie";
+import { BIBLIOTECA, dosMancuernas, nombreDe, zonasDeclaradas } from "../../catalogo/biblioteca";
+import { ejercicioCarga, pasoDe } from "../../data/ajustes";
+import type { ArgFitDb } from "../../data/db";
+import type { EstadoInicio } from "../../data/inicio";
+import { leerDescargas } from "../../data/progreso";
+import { leerBloqueados, leerRutinaVigente } from "../../data/rutinas";
+import { ahoraEfectiva, leerTests } from "../../data/tests";
+import { EJERCICIOS_BASE, ultimoPesoCorporal } from "../../domain/atributos";
+import {
+  armarCalentamiento,
+  calentamientoVigente,
+  cierrePostura,
+  type PasoMovilidad,
+  patronesDeLaSesion,
+  vueltaALaCalma,
+  zonasDeLaSesion,
+} from "../../domain/calentamiento";
+import { ejerciciosDeLaSemana, esSemanaDeDescarga } from "../../domain/descarga";
+import { alternativaPara } from "../../domain/disponible";
+import { mejorUnoRm } from "../../domain/marcaNueva";
+import { desbloqueosDe } from "../../domain/progresion/dolor";
+import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
+import {
+  DIAS_ESTRICTOS_DOLOR_ZONA,
+  type DolorZona,
+  modoPrudenteActivo,
+  ZONA_OTRA,
+  zonasDolorNoDeclaradas,
+  zonasDolorVigentes,
+} from "../../domain/progresion/zonas";
+import { ejerciciosDeHoy } from "../../domain/rutinaPropia";
+import { diaLogico, semanaDe, sumarDias } from "../../domain/tiempo";
+import {
+  type ContextoCarga,
+  type EjercicioBase,
+  type EjercicioDeRutina,
+  posicionYNumero,
+  type Serie,
+  type Sesion,
+} from "../../domain/tipos";
+import { propioComoFicha } from "../../features/biblioteca/buscar";
+import type { BloqueSesion, FichaSesion } from "../../features/sesion/Sesion";
+
+export type Perfil = NonNullable<EstadoInicio["perfil"]>;
+
+/** Descanso de partida si el ejercicio ya no está en la rutina (una alternativa o una sesión retomada) `[SUPUESTO]`. */
+export const DESCANSO_POR_DEFECTO_SEG = 90;
+
+export type PlanDeEjercicio = EjercicioDeRutina;
+
+export type Entorno = { perfil: Perfil; aptitudes: EstadoInicio["aptitudes"] };
+
+/**
+ * Las series de los últimos días con una zona de dolor anotada (D38), leídas por el índice de las sesiones recientes: de
+ * ahí sale, sin guardar nada más, en qué zonas no declaradas dolió hace poco. Quedan unos días de más; el corte de 14 días
+ * lo hace `zonasDolorVigentes`.
+ */
+async function leerSeriesConZonaReciente(db: ArgFitDb, ahora: number): Promise<Serie[]> {
+  const desde = sumarDias(diaLogico(ahora), -(DIAS_ESTRICTOS_DOLOR_ZONA + 2));
+  const recientes = await db.sesiones.where("diaLogico").aboveOrEqual(desde).toArray();
+  if (recientes.length === 0) return [];
+  const series = await db.series
+    .where("sesionId")
+    .anyOf(recientes.map((x) => x.id))
+    .toArray();
+  return series.filter((x) => x.zonaDolor !== null);
+}
+
+/** Lo liviano: plan, tests, bloqueos, ajustes y ejercicios propios. El historial (sesiones y series) se lee aparte. */
+export async function leerEntorno(db: ArgFitDb, ahora: number) {
+  const [tests, confirmaciones, propios, ajustes, bloqueados, vigente, recientes, descargas] = await Promise.all([
+    leerTests(db),
+    db.confirmaciones.toArray(),
+    db.ejerciciosPropios.toArray(),
+    db.ajustesEjercicio.toArray(),
+    leerBloqueados(db),
+    leerRutinaVigente(db),
+    leerSeriesConZonaReciente(db, ahora),
+    leerDescargas(db),
+  ]);
+  const fichas: readonly EjercicioBase[] = [...BIBLIOTECA, ...propios.map(propioComoFicha)];
+  const sesiones: Sesion[] = [];
+  const series: Serie[] = [];
+  // REQ-F6-17: la semana de `ahora` es de descarga → la sesión de hoy va con la mitad de las series (DES-D3-09).
+  const enDescarga = esSemanaDeDescarga(semanaDe(ahora), descargas);
+  return {
+    ahora,
+    sesiones,
+    series,
+    recientes,
+    tests,
+    confirmaciones,
+    propios,
+    ajustes,
+    bloqueados,
+    vigente,
+    fichas,
+    descargas,
+    enDescarga,
+  };
+}
+export type EntornoLeido = Awaited<ReturnType<typeof leerEntorno>>;
+
+const INDICE_SERIES = "[ejercicioId+diaLogico]";
+
+/**
+ * Los ids de ejercicio que tienen series, uno por uno saltando de un id al siguiente por el índice
+ * `[ejercicioId+diaLogico]`: son unas pocas consultas (una por ejercicio con historial), no un recorrido de las 5.000 series
+ * ni una consulta por cada ejercicio de la biblioteca (REQ-F5-15).
+ */
+async function idsConSeries(db: ArgFitDb): Promise<string[]> {
+  return db.transaction("r", db.series, async () => {
+    const ids: string[] = [];
+    let fila = await db.series.orderBy(INDICE_SERIES).first();
+    while (fila !== undefined) {
+      ids.push(fila.ejercicioId);
+      fila = await db.series.where(INDICE_SERIES).above([fila.ejercicioId, Dexie.maxKey]).first();
+    }
+    return ids;
+  });
+}
+
+/**
+ * El historial que usan las cargas sugeridas. Con `ids` solo las series de los ejercicios de los mismos patrones que ellos
+ * (el freno por dolor mira todo el patrón, DES-D3-03) y las de los ejercicios que la biblioteca no conoce, que frenan por
+ * `dolorSinPatron` (fail-closed): con 1 año de datos son una fracción de las 5.000 series (REQ-F5-15). Sin `ids`, todo.
+ */
+export async function conHistoria(db: ArgFitDb, e: EntornoLeido, ids: readonly string[] | null): Promise<EntornoLeido> {
+  const patrones = new Set(e.fichas.filter((f) => ids?.includes(f.id)).map((f) => f.patron));
+  const conocidos = new Set(e.fichas.map((f) => f.id));
+  const delPatron = new Set(e.fichas.filter((f) => ids === null || patrones.has(f.patron)).map((f) => f.id));
+  // Solo se piden los ejercicios que tienen series, y las de los ids que la biblioteca no conoce se leen todas.
+  const conSeries = ids === null ? [] : await idsConSeries(db);
+  const aLeer = conSeries.filter((id) => delPatron.has(id) || !conocidos.has(id));
+  const [sesiones, porEjercicio] = await Promise.all([
+    db.sesiones.toArray(),
+    ids === null
+      ? db.series.toArray()
+      : Promise.all(
+          aLeer.map((id) => db.series.where(INDICE_SERIES).between([id, Dexie.minKey], [id, Dexie.maxKey]).toArray()),
+        ).then((lotes) => lotes.flat()),
+  ]);
+  return { ...e, sesiones, series: porEjercicio };
+}
+
+/** Dolores en zonas no declaradas (D38) que siguen dentro de los 14 días: se evitan como si fueran declaradas. */
+export const zonasDolorDe = (e: Pick<EntornoLeido, "recientes">, declaradas: readonly string[]): DolorZona[] =>
+  zonasDolorNoDeclaradas(e.recientes, declaradas);
+
+/**
+ * La carga sugerida de cada ejercicio con su historial; una ficha por posición (DES-F5-01, DES-D3-03). Con `sesionId`, el
+ * mejor 1RM previo de cada ejercicio (marca nueva, DES-D4-10) deja afuera las series de esa sesión.
+ */
+export function armarFichas(
+  e: EntornoLeido,
+  entorno: Entorno,
+  items: readonly (PlanDeEjercicio & { posicion: number })[],
+  ahora: number,
+  sesionId?: string,
+): FichaSesion[] {
+  const patrones = Object.fromEntries(e.fichas.map((x) => [x.id, x.patron]));
+  const claveFuerza = Object.entries(EJERCICIOS_BASE);
+  const marcas = [...e.tests].filter((t) => t.tipo === "fuerza").sort((a, b) => a.fecha - b.fecha);
+  const ultimaMarcas = marcas[marcas.length - 1];
+  const declaradas = zonasDeclaradas(entorno.perfil.zonasSensibles);
+  const zonasDolor = zonasDolorDe(e, declaradas);
+  const fichasSesion: FichaSesion[] = [];
+  for (const it of items) {
+    const ficha = e.fichas.find((x) => x.id === it.ejercicioId);
+    if (ficha === undefined) continue;
+    const ajuste = e.ajustes.find((a) => a.ejercicioId === ficha.id) ?? null;
+    // D138: en los ejercicios con barra, la carga mínima es el peso de la barra de Preferencias (salvo un ajuste propio).
+    const base = ejercicioCarga(ficha, ajuste, null, entorno.perfil);
+    const clave = claveFuerza.find(([, id]) => id === ficha.id)?.[0];
+    const contexto: ContextoCarga = {
+      zonasDeclaradas: declaradas,
+      zonasDolor,
+      modoPrudente: modoPrudenteActivo(entorno.aptitudes),
+      patrones,
+      desbloqueos: desbloqueosDe(e.confirmaciones),
+      experiencia: entorno.perfil.experiencia,
+      sexo: entorno.perfil.sexo,
+      pesoCorporal: ultimoPesoCorporal(e.tests),
+      marca1RM: clave === undefined ? null : (ultimaMarcas?.valores[clave] ?? null),
+      rutina:
+        e.vigente === null ? null : { repsMin: it.repsMin, repsMax: it.repsMax, creadaEn: e.vigente.version.creadaEn },
+      // REQ-F6-17: en una semana de descarga no se sube, también sin una sesión marcada en curso (la previa, o las
+      // próximas cargas del resumen al terminar la sesión de descarga).
+      enDescarga: e.enDescarga,
+    };
+    // Del historial entran las series del mismo patrón (freno por dolor) y las de ejercicios que la biblioteca no conoce.
+    const series = e.series.filter((s) => (patrones[s.ejercicioId] ?? ficha.patron) === ficha.patron);
+    fichasSesion.push({
+      posicion: it.posicion,
+      ejercicio: ficha,
+      series: it.series,
+      repsMin: it.repsMin,
+      repsMax: it.repsMax,
+      descansoSeg: it.descansoSeg,
+      modo: base.modo,
+      paso: pasoDe(ficha, ajuste),
+      cargaMinima: base.cargaMinima,
+      sugerencia: sugerirCarga(base, { sesiones: e.sesiones, series }, contexto, ahora),
+      mejor1RM: mejorUnoRm(e.series, ficha.id, sesionId),
+      porMancuerna: dosMancuernas(ficha),
+      // DES-D4-53: un ejercicio propio no lleva la etiqueta de qué peso se anota.
+      deBiblioteca: !e.propios.some((p) => p.id === ficha.id),
+    });
+  }
+  return fichasSesion;
+}
+
+/**
+ * La alternativa a un ejercicio cortado por dolor, sin carga alta para ninguna zona declarada ni para las zonas no
+ * declaradas donde dolió hace menos de 14 días (D38). Con "Otra zona" no se sabe cuál fue: `[SUPUESTO]` fail-closed, se
+ * evitan todas las zonas que el ejercicio cortado carga alto. Sin ejercicio en la biblioteca, no hay alternativa.
+ */
+export async function alternativaDe(
+  db: ArgFitDb,
+  perfil: Perfil,
+  serie: Pick<Serie, "ejercicioId">,
+  zona: string | null,
+): Promise<EjercicioBase | null> {
+  const ahora = await ahoraEfectiva(db);
+  const e = await leerEntorno(db, ahora);
+  const ficha = e.fichas.find((x) => x.id === serie.ejercicioId);
+  if (ficha === undefined) return null;
+  const declaradas = zonasDeclaradas(perfil.zonasSensibles);
+  const cercanas = zonasDolorVigentes(zonasDolorDe(e, declaradas), ahora);
+  const delEjercicio = zona === ZONA_OTRA ? ficha.cargaAltaPara : [];
+  return alternativaPara(
+    ficha,
+    [...new Set([...declaradas, ...cercanas, ...delEjercicio])],
+    perfilDisponible(perfil),
+    e.bloqueados,
+    zona,
+    e.fichas,
+  );
+}
+
+const perfilDisponible = (p: Perfil) => ({ lugar: p.lugar, equipo: p.equipo });
+
+const pasoComoLista = (prefijo: string, pasos: readonly PasoMovilidad[]): BloqueSesion["pasos"] =>
+  pasos.map((p) => ({
+    clave: `${prefijo}:${p.ejercicioId}`,
+    ejercicioId: p.ejercicioId,
+    nombre: nombreDe(p.ejercicioId) ?? "Ejercicio",
+    segundos: p.segundos,
+  }));
+
+export const nombreCorto = (e: EntornoLeido, id: string) => nombreDe(id, e.propios) ?? "un ejercicio tuyo";
+
+/** Ejercicios de un día de la rutina tal como se hacen hoy: sin los bloqueados por dolor (REQ-F4-08). */
+export function itemsDelDia(e: EntornoLeido, perfil: Perfil, indice: number): PlanDeEjercicio[] {
+  const dia = e.vigente?.version.dias[indice];
+  if (dia === undefined) return [];
+  const ejercicios = ejerciciosDeHoy(dia, perfil, e.bloqueados, e.confirmaciones, e.propios).ejercicios.map(
+    (x) => x.ejercicio,
+  );
+  // En una semana de descarga, la mitad de las series (PAR-78); la rutina guardada no cambia.
+  return ejerciciosDeLaSemana(ejercicios, e.enDescarga);
+}
+
+/**
+ * Calentamiento, estiramientos (antes "vuelta a la calma") y refuerzo de postura (antes "cierre de postura") de la sesión. D128: las zonas salen de la foto del plan de la sesión (los
+ * ejercicios planificados al empezar, con sus propios), no de lo que se hace después (reemplazos por dolor) ni de las
+ * series: la sesión nueva y la retomada dan los mismos bloques y las mismas claves `cal:` y `calma:`. Entre esas zonas van
+ * primero las débiles vigentes (las que aceptó la persona, REQ-F3-08).
+ */
+export function bloquesDe(
+  e: EntornoLeido,
+  perfil: Perfil,
+  sesion: Pick<Sesion, "fotoPlan">,
+  /** REQ-F4-36: la elección de la versión de rutina DE LA SESIÓN (`refuerzoDeLaSesion`); sin ella, la regla anterior. */
+  refuerzo?: boolean,
+): BloqueSesion[] {
+  const vigentes = calentamientoVigente(e.tests, e.confirmaciones);
+  const zonas = zonasDeLaSesion(
+    patronesDeLaSesion(
+      sesion.fotoPlan.map((f) => f.ejercicioId),
+      e.fichas,
+    ),
+    vigentes,
+  );
+  const cal = armarCalentamiento(perfil, e.tests, e.bloqueados, vigentes, zonas);
+  const cierre = cierrePostura(perfil, e.tests, e.bloqueados, refuerzo);
+  // REQ-F5-25: después de la fuerza, estiramientos que no repiten lo del calentamiento ni lo del cierre.
+  const calma = vueltaALaCalma(
+    perfil,
+    e.tests,
+    e.bloqueados,
+    [...cal.ejercicios, ...(cierre?.ejercicios ?? [])].map((p) => p.ejercicioId),
+    zonas,
+  );
+  return [
+    { titulo: "Calentamiento", pasos: pasoComoLista("cal", cal.ejercicios) },
+    ...(calma.length === 0
+      ? []
+      : [{ titulo: "Estiramientos", id: "calma" as const, pasos: pasoComoLista("calma", calma) }]),
+    ...(cierre === null
+      ? []
+      : [{ titulo: "Refuerzo de postura", id: "cierre" as const, pasos: pasoComoLista("cierre", cierre.ejercicios) }]),
+  ];
+}
+
+/**
+ * La elección del refuerzo de postura de la versión de rutina con la que empezó la sesión (REQ-F4-36, TST-F4-140): una
+ * edición posterior de la rutina crea otra versión y no cambia la sesión en curso. Sin versión, o si no está, `undefined`
+ * (vale la regla anterior, REQ-F4-05).
+ */
+export async function refuerzoDeLaSesion(
+  db: ArgFitDb,
+  sesion: Pick<Sesion, "versionRutinaId">,
+): Promise<boolean | undefined> {
+  if (sesion.versionRutinaId === null) return undefined;
+  return (await db.versionesRutina.get(sesion.versionRutinaId))?.refuerzoPostura;
+}
+
+/** Retoma una sesión en curso: una ficha por posición de la foto, con el ejercicio que se está haciendo en cada una. */
+export function fichasDeSesion(
+  e: EntornoLeido,
+  entorno: Entorno,
+  sesion: Sesion,
+  series: readonly Serie[],
+  ahora: number,
+) {
+  const dia = e.vigente?.version.dias[sesion.diaDeRutina ?? -1]?.ejercicios ?? [];
+  const items = sesion.fotoPlan.map((f, posicion) => {
+    // El ejercicio de la posición es el último que tuvo series ahí (la alternativa por dolor lo reemplaza).
+    const delPuesto = series
+      .filter((s) => !s.calentamiento && posicionYNumero(s).posicion === posicion)
+      .sort((a, b) => a.confirmadaEn - b.confirmadaEn);
+    const ultima = delPuesto[delPuesto.length - 1];
+    const id = ultima?.ejercicioId ?? f.ejercicioId;
+    const descansoSeg = dia.find((d) => d.ejercicioId === f.ejercicioId)?.descansoSeg ?? DESCANSO_POR_DEFECTO_SEG;
+    return { posicion, ejercicioId: id, series: f.series, repsMin: f.repsMin, repsMax: f.repsMax, descansoSeg };
+  });
+  return { items, fichas: armarFichas(e, entorno, items, ahora, sesion.id) };
+}
