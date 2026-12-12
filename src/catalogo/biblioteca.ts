@@ -3050,7 +3050,7 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     alternativas: {},
   },
   {
-    id: "EJ-212",
+    id: "EJ-214",
     nombre: "Elevaciones laterales con banda",
     tipo: "fuerza",
     patron: "empuje",
@@ -3064,7 +3064,7 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     alternativas: {},
   },
   {
-    id: "EJ-213",
+    id: "EJ-215",
     nombre: "Elevación lateral acostado de costado con mancuerna",
     tipo: "fuerza",
     patron: "empuje",
@@ -3078,7 +3078,7 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     alternativas: {},
   },
   {
-    id: "EJ-214",
+    id: "EJ-216",
     nombre: "Retracción escapular en polea baja sentado",
     tipo: "fuerza",
     patron: "tirón",
@@ -3092,7 +3092,7 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     alternativas: {},
   },
   {
-    id: "EJ-215",
+    id: "EJ-217",
     nombre: "Retracción escapular en máquina de remo con apoyo en el pecho",
     tipo: "fuerza",
     patron: "tirón",
@@ -3106,7 +3106,7 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     alternativas: {},
   },
   {
-    id: "EJ-216",
+    id: "EJ-218",
     nombre: "Retracción escapular en barra baja con los brazos estirados",
     tipo: "fuerza",
     patron: "tirón",
@@ -3120,7 +3120,7 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     alternativas: {},
   },
   {
-    id: "EJ-217",
+    id: "EJ-219",
     nombre: "Retracción escapular boca abajo en banco inclinado con mancuernas",
     tipo: "fuerza",
     patron: "tirón",

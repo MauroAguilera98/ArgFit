@@ -91,7 +91,7 @@ export const MAQUINAS: readonly Maquina[] = [
     nombre: "Máquina de remo con apoyo en el pecho",
     tambien: "remo en máquina",
     equipo: "máquina",
-    ejercicios: ["EJ-201", "EJ-215"],
+    ejercicios: ["EJ-201", "EJ-217"],
   },
   {
     id: "dominadas-asistidas",
@@ -150,7 +150,7 @@ export const MAQUINAS: readonly Maquina[] = [
     nombre: "Remo sentado en polea",
     tambien: "polea baja con asiento",
     equipo: "polea",
-    ejercicios: ["EJ-042", "EJ-180", "EJ-214"],
+    ejercicios: ["EJ-042", "EJ-180", "EJ-216"],
   },
 ];
 

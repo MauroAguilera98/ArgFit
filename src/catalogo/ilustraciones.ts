@@ -2413,13 +2413,13 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
   },
   // Elevaciones laterales con banda, de frente: la banda pisada bajo los pies; los brazos suben a los costados hasta la
   // altura de los hombros.
-  "EJ-212": {
+  "EJ-214": {
     inicio: { ...DE_FRENTE, brazo: { a: [4, 4] }, brazoLejos: { a: [-4, -4] } },
     final: { ...DE_FRENTE, brazo: { a: [86, 92] }, brazoLejos: { a: [-86, -92] } },
     equipo: [{ tipo: "banda", de: [100, 146], a: "manos" }],
   },
   // Elevación lateral acostado de costado, de frente: el brazo de arriba va de frente al cuerpo a apuntar al techo.
-  "EJ-213": {
+  "EJ-215": {
     inicio: {
       cadera: [112, 134],
       tronco: -90,
@@ -2448,7 +2448,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
   },
   // Retracción escapular en polea baja, sentado: los brazos quedan estirados hacia la polea; solo se juntan los
   // omóplatos.
-  "EJ-214": {
+  "EJ-216": {
     inicio: {
       cadera: [72, 118],
       tronco: 180,
@@ -2461,7 +2461,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     ],
   },
   // Retracción escapular en la máquina de remo: el pecho contra la almohadilla y los brazos estirados.
-  "EJ-215": {
+  "EJ-217": {
     inicio: {
       cadera: [72, 118],
       tronco: 174,
@@ -2476,7 +2476,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     ],
   },
   // Retracción escapular en barra baja: colgado bajo la barra con los talones en el piso y los brazos estirados.
-  "EJ-216": {
+  "EJ-218": {
     inicio: {
       cadera: [96, 126],
       tronco: -104,
@@ -2488,7 +2488,7 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     equipo: [{ tipo: "tabla", de: [24, 66], a: [84, 66] }],
   },
   // Retracción escapular boca abajo en banco inclinado: los brazos cuelgan estirados; solo se juntan los omóplatos.
-  "EJ-217": {
+  "EJ-219": {
     inicio: {
       cadera: [70, 96],
       tronco: 130,

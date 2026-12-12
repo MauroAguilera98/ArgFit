@@ -2236,7 +2236,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
-  "EJ-212": {
+  "EJ-214": {
     pasos: [
       "Pisá el medio de la banda con los dos pies y agarrá una punta con cada mano, a los costados",
       "Con los codos apenas flexionados, subí los brazos hacia los costados hasta la altura de los hombros",
@@ -2251,7 +2251,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
-  "EJ-213": {
+  "EJ-215": {
     pasos: [
       "Acostate de costado en un banco o en el piso, con una mancuerna liviana en la mano de arriba",
       "Dejá el brazo de arriba frente al cuerpo, con el codo apenas flexionado",
@@ -2266,7 +2266,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
-  "EJ-214": {
+  "EJ-216": {
     pasos: [
       "Sentate en la polea baja, con los pies apoyados y las rodillas apenas flexionadas",
       "Agarrá el agarre con los brazos estirados y el pecho alto",
@@ -2281,7 +2281,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
-  "EJ-215": {
+  "EJ-217": {
     pasos: [
       "Sentate en la máquina de remo con el pecho apoyado en el respaldo",
       "Agarrá las manijas con los brazos estirados",
@@ -2296,7 +2296,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
-  "EJ-216": {
+  "EJ-218": {
     pasos: [
       "Colgate de una barra baja con las manos algo más anchas que los hombros y los talones apoyados en el piso",
       "Dejá el cuerpo en línea y los brazos estirados",
@@ -2311,7 +2311,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
-  "EJ-217": {
+  "EJ-219": {
     pasos: [
       "Acostate boca abajo en un banco inclinado, con una mancuerna liviana en cada mano y los brazos colgando",
       "Dejá los codos estirados y las palmas mirándose",

@@ -98,7 +98,7 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
       principales: ["Trapecio medio"],
       secundarias: ["Hombros posteriores", "Romboides"],
     });
-    expect(zonasDeEjercicio(ficha("EJ-214"))).toEqual({ principales: ["Romboides"], secundarias: ["Trapecio medio"] });
+    expect(zonasDeEjercicio(ficha("EJ-216"))).toEqual({ principales: ["Romboides"], secundarias: ["Trapecio medio"] });
     // Leñador: oblicuos principal, abdominales acompaña; plancha: abdominales, y los hombros acompañan.
     expect(zonasDeEjercicio(ficha("EJ-077"))).toEqual({ principales: ["Oblicuos"], secundarias: ["Abdominales"] });
     expect(zonasDeEjercicio(ficha("EJ-058"))).toEqual({
