@@ -3135,11 +3135,11 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
   },
   {
     id: "EJ-218",
-    nombre: "Retracción escapular en barra baja con los brazos estirados",
+    nombre: "Retracción escapular colgado de la máquina Smith con los brazos estirados",
     tipo: "fuerza",
     patron: "tirón",
     musculos: ["romboides", "trapecio medio"],
-    equipo: "peso corporal",
+    equipo: "máquina",
     lugar: "gimnasio",
     nivel: "principiante",
     cargaAltaPara: [],

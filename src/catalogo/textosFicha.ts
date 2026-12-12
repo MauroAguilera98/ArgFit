@@ -2326,7 +2326,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-218": {
     pasos: [
-      "Colgate de una barra baja con las manos algo más anchas que los hombros y los talones apoyados en el piso",
+      "Bajá la barra de la máquina Smith a la altura de la cintura y colgate con las manos algo más anchas que los hombros",
       "Dejá el cuerpo en línea y los brazos estirados",
       "Juntá los omóplatos para subir el pecho unos centímetros, sin doblar los codos, y hacé una pausa",
       "Bajá lento hasta separar otra vez los omóplatos",
