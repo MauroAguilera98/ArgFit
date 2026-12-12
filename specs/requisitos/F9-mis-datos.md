@@ -1,12 +1,12 @@
 ---
-version: 0.8.0
+version: 0.9.0
 ---
 
 # F9 · Mis datos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F9, P2, P3, PAR-67). Es código crítico (`CLAUDE.md`): toca datos personales y de salud, la persistencia local y sus migraciones.
 
-Changelog: 0.8.0 (2026-12-08) Mauro (tarjeta de la auditoría de pantallas): REQ-F9-05, un solo aviso cuando coinciden el recordatorio de exportar y el del almacenamiento (TST-F9-037 y 038). La pestaña pasa a llamarse "Ajustes" y "Mis datos" queda como el nombre de su grupo de exportar, importar y borrar (DES-D4-36): los REQ que dicen "Mis datos" se refieren a ese grupo. 0.7.1 (2026-12-08) Revisión crítica de D123: REQ-F9-13 también neutraliza tabulación y retorno de carro al principio y no deja cancelar a mitad de la entrega. 0.7.0 (2026-12-08) D123 (Mauro: "La planilla entra"): REQ-F9-13, exportar a planilla (TST-F9-034 a 036). 0.6.0 (2026-12-07) D111: REQ-F9-12, fuentes y límites en "Sobre la app" y archivo descargable de fundamentos (TST-F9-031 a 033). 0.5.0 (2026-12-07) D93 (Mauro, opción a): "Mi reloj estaba mal" corrige la hora de referencia sin borrar ni cambiar registros, avisa que los puntos y la racha pueden bajar y deja el respaldo importable (REQ-F9-11, TST-F9-029 y 030). 0.4.1 (2026-12-07) D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02. 0.4.0 (2026-12-07) D81: vista previa del archivo antes de confirmar la importación (REQ-F9-02, TST-F9-027 y 028). 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.9.0 (2026-12-12) Auditoría pedida por Mauro (hallazgos A1, A2, A12 y A13, lote 159): REQ-F9-14, todo respaldo que la propia app exporta se vuelve a importar y da lo mismo, con lo que sus pantallas dejan guardar y nada más (peso más liviano hasta 500 kg, ejercicios por tiempo hasta 600 s), tope de 50 MB con aviso al exportar, preferencias del archivo solo las que la app escribe y el motivo de un rechazo en palabras con un código para soporte (TST-F9-039 a 051). `[SUPUESTO]` para Mauro: el tope, que una preferencia conocida con un valor inválido se descarte y los textos. 0.8.0 (2026-12-08) Mauro (tarjeta de la auditoría de pantallas): REQ-F9-05, un solo aviso cuando coinciden el recordatorio de exportar y el del almacenamiento (TST-F9-037 y 038). La pestaña pasa a llamarse "Ajustes" y "Mis datos" queda como el nombre de su grupo de exportar, importar y borrar (DES-D4-36): los REQ que dicen "Mis datos" se refieren a ese grupo. 0.7.1 (2026-12-08) Revisión crítica de D123: REQ-F9-13 también neutraliza tabulación y retorno de carro al principio y no deja cancelar a mitad de la entrega. 0.7.0 (2026-12-08) D123 (Mauro: "La planilla entra"): REQ-F9-13, exportar a planilla (TST-F9-034 a 036). 0.6.0 (2026-12-07) D111: REQ-F9-12, fuentes y límites en "Sobre la app" y archivo descargable de fundamentos (TST-F9-031 a 033). 0.5.0 (2026-12-07) D93 (Mauro, opción a): "Mi reloj estaba mal" corrige la hora de referencia sin borrar ni cambiar registros, avisa que los puntos y la racha pueden bajar y deja el respaldo importable (REQ-F9-11, TST-F9-029 y 030). 0.4.1 (2026-12-07) D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02. 0.4.0 (2026-12-07) D81: vista previa del archivo antes de confirmar la importación (REQ-F9-02, TST-F9-027 y 028). 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -296,6 +296,83 @@ Dado un ejercicio propio llamado `=SUMA; "press"` y unidades en lb
 Cuando la persona exporta con la columna del dolor
 Entonces el nombre queda entero en una sola celda y como texto, no como fórmula
 Y la carga sale en lb y la columna del dolor trae el número y la zona de cada serie que lo tiene
+
+### REQ-F9-14 · Todo respaldo de la app se vuelve a importar · Must
+
+EL SISTEMA DEBE importar sin error todo archivo que él mismo exportó, con cualquier dato que sus pantallas dejan guardar, y dar los mismos datos (salvo lo que la importación fija por su cuenta y los puntajes, que se recalculan, REQ-F9-02): el peso más liviano de un ejercicio de 0 a 500 kg, como lo deja guardar su ficha, y en una rutina propia los ejercicios por tiempo de 1 a 600 s y los de repeticiones de 1 a 100, también en lo planificado de cada sesión, aunque la sesión haya cambiado un ejercicio por tiempo por su alternativa. La importación NO DEBE aceptar valores que la app no puede guardar. EL SISTEMA DEBE aceptar archivos de hasta 50 MB y, CUANDO el archivo exportado pese más, DEBE avisarlo en la confirmación de que se exportó. De las preferencias guardadas en el archivo, EL SISTEMA DEBE copiar solo las que la app escribe y con un valor que la app escribe (por ejemplo, el recordatorio de exportar pospuesto a lo sumo 7 días, más 1 de margen); las demás DEBEN descartarse sin rechazar el archivo. SI el archivo no se puede importar, ENTONCES EL SISTEMA DEBE decir el motivo en palabras de la persona (qué dato y qué le pasa, sin nombres internos ni valores) y, aparte, un código para soporte. `[SUPUESTO: 50 MB (≈ 30 años de datos a 1,5 MB por año); una preferencia conocida con un valor que la app no escribe se descarta como una desconocida, salvo el chequeo de un día de descanso y las semanas de descarga, que siguen rechazando el archivo entero (D96, REQ-F6-17); el texto del aviso y de los motivos.]`
+
+#### TST-F9-039 · feliz
+Dado un ejercicio con el peso más liviano en 60 kg y otro en 500 kg, guardados desde su ficha
+Cuando la persona exporta y lo importa en otro dispositivo
+Entonces la importación no da error
+Y los dos ejercicios tienen el mismo peso más liviano
+
+#### TST-F9-040 · negativo
+Dado un archivo con un peso más liviano de 500,25 kg, que la ficha no deja guardar
+Cuando la persona lo importa
+Entonces se rechaza el archivo entero y sus datos no cambian
+
+#### TST-F9-041 · feliz
+Dado una rutina propia con un ejercicio propio por tiempo de 300 a 600 s y su sesión, también una en la que se cambió por su alternativa por dolor
+Cuando la persona exporta y lo importa en otro dispositivo
+Entonces la importación no da error
+Y la rutina y las sesiones tienen los mismos rangos
+
+#### TST-F9-042 · negativo
+Dado un archivo con un ejercicio por repeticiones de 101, uno por tiempo de 601 s, o una sesión con 300 repeticiones planificadas que no salen de cambiar un ejercicio por tiempo de su rutina
+Cuando la persona lo importa
+Entonces se rechaza el archivo entero y sus datos no cambian
+
+#### TST-F9-043 · feliz
+Dado un archivo exportado con el recordatorio pospuesto, el último festejo, los logros avisados y el re-test descartado, y una preferencia que la app no conoce
+Cuando la persona lo importa
+Entonces la importación no da error y las preferencias que la app escribe vuelven iguales
+Y la desconocida no se guarda
+
+#### TST-F9-044 · negativo
+Dado un archivo con el recordatorio de exportar pospuesto 300 años (o 9 días), un nivel festejado de 101, logros avisados que no son una lista o una semana de re-test que no es un día
+Cuando la persona lo importa
+Entonces el archivo entra igual sin esa preferencia
+Y a los 31 días de importar, el recordatorio de exportar vuelve a aparecer
+
+#### TST-F9-045 · feliz
+Dado un archivo válido de 30 MB
+Cuando la persona lo importa
+Entonces no se rechaza por tamaño
+
+#### TST-F9-046 · negativo
+Dado un archivo de más de 50 MB
+Cuando la persona lo importa
+Entonces ve que es demasiado grande (más de 50 MB) y sus datos no cambian
+
+#### TST-F9-047 · feliz
+Dado datos que dan un archivo de más de 50 MB
+Cuando la persona exporta
+Entonces ve "Datos exportados" con el nombre del archivo
+Y un aviso de que pesa más de 50 MB y no se va a poder volver a importar
+
+#### TST-F9-048 · negativo
+Dado datos que dan un archivo de 50 MB o menos
+Cuando la persona exporta
+Entonces ve "Datos exportados" sin ningún aviso de tamaño
+
+#### TST-F9-049 · riesgo
+Dado cualquier combinación de ejercicios propios, ajustes de equipo, una rutina propia, su sesión adaptada al dolor y las preferencias, que aceptan las pantallas y las reglas de la app (40 combinaciones al azar)
+Cuando se exporta con la app y se importa en otro dispositivo
+Entonces la importación no da error en ninguna
+Y todas las tablas, salvo los puntajes recalculados y las marcas propias de la importación, quedan iguales
+
+#### TST-F9-050 · feliz
+Dado un archivo con un peso más liviano fuera de rango
+Cuando la persona lo importa
+Entonces ve "El peso más liviano de un ejercicio tiene un valor que ArgFit no guarda. No cambiamos tus datos."
+Y al final, "Código para soporte: ARGFIT-D2-RANGO (ajustesEjercicio.cargaMinima)."
+
+#### TST-F9-051 · negativo
+Dado un archivo rechazado por cualquier motivo, en cualquier tabla y campo
+Cuando la persona lo importa
+Entonces el motivo no muestra nombres internos de tablas ni de campos ni comillas fuera del código para soporte
+Y siempre dice "No cambiamos tus datos."
 
 ## Baterías de la Fase 2
 
