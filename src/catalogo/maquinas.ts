@@ -138,6 +138,7 @@ export const MAQUINAS: readonly Maquina[] = [
       "EJ-209",
       "EJ-212",
       "EJ-213",
+      "EJ-221",
     ],
   },
   {

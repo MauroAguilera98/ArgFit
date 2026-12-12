@@ -55,9 +55,11 @@ const GRUPO_POR_MUSCULO: Readonly<Record<string, Grupo>> = {
   abdomen: "Core",
   oblicuos: "Core",
   diafragma: "Core",
+  // El flexor de cadera es un músculo propio con sus 4 ejercicios de fuerza (pedido de Mauro, 2026-12-12): va con el core,
+  // como la elevación de rodillas colgado. Sus estiramientos siguen en Movilidad, como toda ficha que no es de fuerza.
+  "flexores de cadera": "Core",
   // El resto va a Movilidad, escrito uno por uno para que un músculo nuevo de la biblioteca rompa el test y no caiga solo.
   cadera: "Movilidad",
-  "flexores de cadera": "Movilidad",
   "flexores profundos": "Movilidad",
   tobillos: "Movilidad",
   "columna torácica": "Movilidad",
@@ -116,7 +118,7 @@ export function parteDelCuerpo(e: Pick<Ejercicio, "tipo" | "patron" | "musculos"
 /**
  * Zonas de la figura del cuerpo (DES-F10-05, pedidos de Mauro): cada músculo dibujado es una zona con sus propias
  * series. La espalda se divide según dónde está cada músculo, el core en abdominales y oblicuos, y los músculos que la
- * biblioteca suma a otro grupo (antebrazo, aductores, tibial, serrato) tienen su zona. Solo dibujan la figura; los
+ * biblioteca suma a otro grupo (antebrazo, aductores, tibial, serrato, flexores de cadera) tienen su zona. Solo dibujan la figura; los
  * grupos y el creador de rutinas siguen con el grupo entero.
  */
 export const ZONAS_ESPALDA = [
@@ -152,6 +154,7 @@ const GRUPO_DE_ZONA = {
   Tibial: "Pantorrillas",
   Abdominales: "Core",
   Oblicuos: "Core",
+  "Flexores de cadera": "Core",
 } as const satisfies Record<string, Exclude<Grupo, "Movilidad">>;
 export type ZonaCuerpo = keyof typeof GRUPO_DE_ZONA;
 export const ZONAS_CUERPO = Object.keys(GRUPO_DE_ZONA) as readonly ZonaCuerpo[];
@@ -212,6 +215,7 @@ const ZONAS_POR_MUSCULO: Readonly<Record<string, readonly ZonaCuerpo[]>> = {
   abdomen: ["Abdominales"],
   diafragma: ["Abdominales"],
   oblicuos: ["Oblicuos"],
+  "flexores de cadera": ["Flexores de cadera"],
 };
 const ZONAS_POR_CLAVE: ReadonlyMap<string, readonly ZonaCuerpo[]> = new Map(
   Object.entries(ZONAS_POR_MUSCULO).map(([m, z]) => [clave(m), z]),

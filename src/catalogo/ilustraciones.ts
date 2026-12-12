@@ -2542,6 +2542,80 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       { tipo: "mancuerna", en: "manos" },
     ],
   },
+  // Elevación de rodilla de pie con banda: de espaldas al anclaje, la rodilla sube hasta que el muslo queda paralelo al piso.
+  "EJ-220": {
+    inicio: { ...PARADO, brazo: { a: [3, 3] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: {
+      ...PARADO,
+      brazo: { a: [3, 3] },
+      pierna: { a: [96, 4] },
+      pie: 90,
+      pieLejos: 90,
+      piernaLejos: { hacia: PIES, doblez: "adelante" },
+    },
+    equipo: [{ tipo: "banda", de: [30, 142], a: "tobillo" }],
+  },
+  // Elevación de rodilla en polea baja: la tobillera enganchada atrás, la rodilla sube hasta el muslo paralelo al piso.
+  "EJ-221": {
+    inicio: { ...PARADO, brazo: { a: [3, 3] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: {
+      ...PARADO,
+      brazo: { a: [3, 3] },
+      pierna: { a: [96, 4] },
+      pie: 90,
+      pieLejos: 90,
+      piernaLejos: { hacia: PIES, doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "tabla", de: [24, SUELO], a: [24, 50] },
+      { tipo: "banda", de: [24, 142], a: "tobillo" },
+    ],
+  },
+  // Marcha boca arriba: las rodillas arriba en ángulo recto; un pie baja hacia el piso y la otra rodilla se queda.
+  "EJ-222": {
+    inicio: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { a: [88, 84] },
+      pierna: { a: [176, 92] },
+      pie: 180,
+      piernaLejos: { a: [176, 92] },
+      pieLejos: 180,
+    },
+    final: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { a: [88, 84] },
+      pierna: { a: [116, 100] },
+      pie: 180,
+      piernaLejos: { a: [176, 92] },
+      pieLejos: 180,
+    },
+    equipo: [{ tipo: "colchoneta", x: [14, 190] }],
+  },
+  // Elevación de rodilla sentado: en el borde del banco, la mancuerna sobre el muslo; la rodilla sube hacia el pecho.
+  "EJ-223": {
+    inicio: {
+      cadera: [82, 98],
+      tronco: 180,
+      brazo: { hacia: [116, 94], doblez: "abajo" },
+      pierna: { a: [90, 0] },
+      pie: 90,
+    },
+    final: {
+      cadera: [82, 98],
+      tronco: 180,
+      brazo: { hacia: [114, 80], doblez: "abajo" },
+      pierna: { a: [116, 22] },
+      pie: 110,
+      piernaLejos: { a: [90, 0] },
+      pieLejos: 90,
+    },
+    equipo: [
+      { tipo: "banco", x: [48, 112], y: 102 },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
 };
 
 /** La ilustración de un ejercicio de la biblioteca, si ya tiene. Los ejercicios propios no tienen. */

@@ -450,6 +450,21 @@ describe("el músculo elegido en la figura y en la lista (REQ-F10-16)", () => {
     expect(elegidas(container)).toEqual(new Set(["Tibial"]));
   });
 
+  it("TST-F10-036 el flexor de cadera es un músculo propio: su fila con sus ejercicios, y la elevación colgado lo acompaña", () => {
+    const colgado = idEj("Elevación de rodillas colgado de la barra");
+    const banda = idEj("Elevación de rodilla de pie con banda en el tobillo");
+    const nivel = (c: HTMLElement) => zonas(c, "Flexores de cadera").map((z) => z.getAttribute("data-nivel"));
+    const primero = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, colgado) }));
+    expect(nivel(primero.container).every((n) => n !== "0")).toBe(true);
+    primero.unmount();
+    const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(3, banda) }));
+    expect(boton("Flexores de cadera")).toHaveTextContent(/3 series$/);
+    expect(nivel(container).every((n) => n !== "0")).toBe(true);
+    fireEvent.pointerUp(zonas(container, "Flexores de cadera")[0] as Element);
+    expect(boton("Flexores de cadera")).toHaveAttribute("aria-pressed", "true");
+    expect(elegidas(container)).toEqual(new Set(["Flexores de cadera"]));
+  });
+
   it("TST-F10-026 el hombro posterior es un músculo propio: el face pull lo pinta a él y el press militar, al de adelante", () => {
     const facePull = idEj("Face pull en polea");
     const militar = idEj("Press militar de pie con barra");

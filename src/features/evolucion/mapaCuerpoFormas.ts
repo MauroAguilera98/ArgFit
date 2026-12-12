@@ -309,7 +309,7 @@ export const PANTORRILLA_ESPALDAS = [
   pares([24.2, 209.1, 23.6, 209.2, 21.9, 212.7, 20, 222.2, 20.8, 221.4, 23.5, 213.9]),
 ];
 
-/** Flexor de cadera, junto a la ingle: en la biblioteca es movilidad, que no se pinta; va solo en trazo. */
+/** Flexor de cadera, junto a la ingle: un músculo propio, con sus 4 ejercicios de fuerza (pedido de Mauro). */
 export const FLEXOR_CADERA = [
   pares([
     14.7, 120.6, 10.7, 125, 7.2, 130.6, 10, 136.8, 11.6, 132.4, 11.1, 130.4, 11.9, 130.6, 12.3, 130.2, 14.9, 121.6,

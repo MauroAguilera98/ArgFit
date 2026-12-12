@@ -2354,6 +2354,66 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
+  "EJ-220": {
+    pasos: [
+      "Atá la banda a algo firme a la altura del tobillo y pasá la otra punta alrededor de un tobillo, de espaldas al anclaje",
+      "Parate derecho, con una mano en una pared o un respaldo si te hace falta",
+      "Subí la rodilla hacia adelante hasta que el muslo quede paralelo al piso",
+      "Bajá lento sin soltar la tensión de la banda y repetí; después cambiá de pierna",
+    ],
+    errores: [
+      "Echar el tronco hacia atrás para subir la rodilla",
+      "Arquear la parte baja de la espalda",
+      "Dejar que la banda baje la pierna de golpe",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-221": {
+    pasos: [
+      "Poné la tobillera en un tobillo y engancharla a la polea baja, de espaldas a la máquina",
+      "Parate derecho, agarrado de la máquina o de un respaldo",
+      "Subí la rodilla hacia adelante hasta que el muslo quede paralelo al piso",
+      "Bajá lento hasta apoyar el pie y repetí; después cambiá de pierna",
+    ],
+    errores: [
+      "Echar el tronco hacia atrás para subir la rodilla",
+      "Arquear la parte baja de la espalda",
+      "Usar un peso que te haga balancear el cuerpo",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-222": {
+    pasos: [
+      "Acostate boca arriba con una banda chica alrededor de los dos pies",
+      "Subí las dos piernas con las rodillas dobladas en ángulo recto y la espalda baja apoyada en el piso",
+      "Bajá un pie despacio hacia el piso mientras la otra rodilla se queda arriba, contra la banda",
+      "Volvé a subirlo y repetí con la otra pierna, alternando",
+    ],
+    errores: [
+      "Despegar la espalda baja del piso",
+      "Aguantar la respiración",
+      "Mover las piernas rápido, sin control",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-223": {
+    pasos: [
+      "Sentate en el borde de un banco o una silla firme, con la espalda derecha y los pies apoyados",
+      "Apoyá una mancuerna liviana sobre un muslo, cerca de la rodilla, y sostenela con la mano",
+      "Subí esa rodilla hacia el pecho sin inclinar el tronco hacia atrás",
+      "Bajá lento hasta apoyar el pie y repetí; después cambiá de pierna",
+    ],
+    errores: [
+      "Inclinar el tronco hacia atrás",
+      "Subir la rodilla con impulso",
+      "Usar una mancuerna pesada",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
 };
 
 /**
