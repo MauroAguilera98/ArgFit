@@ -205,6 +205,7 @@ export const SIN_NUEVA_TODAVIA: readonly string[] = [
   "EJ-204",
   "EJ-205",
   "EJ-206",
+  "EJ-207",
 ];
 
 const EN_APARTE: ReadonlySet<string> = new Set(IDS_APARTE);

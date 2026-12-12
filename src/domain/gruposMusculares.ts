@@ -125,6 +125,7 @@ const GRUPO_DE_ZONA = {
   Serrato: "Espalda",
   Lumbares: "Espalda",
   Hombros: "Hombros",
+  "Hombros posteriores": "Hombros",
   Bíceps: "Bíceps",
   Antebrazo: "Bíceps",
   Tríceps: "Tríceps",
@@ -167,7 +168,8 @@ const ZONAS_POR_MUSCULO: Readonly<Record<string, readonly ZonaCuerpo[]>> = {
   // Sin precisar, es la espalda entera.
   espalda: ZONAS_ESPALDA,
   hombros: ["Hombros"],
-  "hombros posteriores": ["Hombros"],
+  // El deltoides posterior es un músculo propio, con sus 4 ejercicios (pedido de Mauro, 2026-12-12).
+  "hombros posteriores": ["Hombros posteriores"],
   bíceps: ["Bíceps"],
   antebrazos: ["Antebrazo"],
   tríceps: ["Tríceps"],

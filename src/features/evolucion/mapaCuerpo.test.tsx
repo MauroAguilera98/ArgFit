@@ -24,8 +24,8 @@ describe("MapaCuerpo (REQ-F10-12, DES-F10-05)", () => {
   it("TST-F10-026 Pecho va en el tono más intenso, Hombros y Tríceps en uno intermedio y el resto sin pintar", () => {
     const { container } = render(<MapaCuerpo grupos={BANCA} />);
     expect(zonas(container, "Pecho").map((z) => z.getAttribute("data-nivel"))).toEqual(["3"]);
-    // Hombros se ve de frente y de espaldas: las dos zonas llevan el mismo nivel.
-    expect(zonas(container, "Hombros").map((z) => z.getAttribute("data-nivel"))).toEqual(["2", "2"]);
+    // Hombros se ve de frente y de espaldas, con el posterior aparte: sin el detalle por zona, las tres van iguales.
+    expect(zonas(container, "Hombros").map((z) => z.getAttribute("data-nivel"))).toEqual(["2", "2", "2"]);
     expect(zonas(container, "Tríceps").map((z) => z.getAttribute("data-nivel"))).toEqual(["2"]);
     const resto = [...container.querySelectorAll(".mapa-cuerpo-zona")].filter(
       (z) => !["Pecho", "Hombros", "Tríceps"].includes(z.getAttribute("data-grupo") ?? ""),
@@ -105,7 +105,7 @@ describe("el mapa del cuerpo que se llena (DES-F10-05, ideas originales)", () =>
   it("TST-F10-026 cada zona pintada lleva su turno de llenado, de más a menos series, y las sin pintar no llevan ninguno", () => {
     const { container } = render(<MapaCuerpo grupos={BANCA} />);
     expect(zonas(container, "Pecho").map((z) => z.getAttribute("data-orden"))).toEqual(["0"]);
-    expect(zonas(container, "Hombros").map((z) => z.getAttribute("data-orden"))).toEqual(["1", "1"]);
+    expect(zonas(container, "Hombros").map((z) => z.getAttribute("data-orden"))).toEqual(["1", "1", "1"]);
     expect(zonas(container, "Tríceps").map((z) => z.getAttribute("data-orden"))).toEqual(["2"]);
     expect(zonas(container, "Cuádriceps").map((z) => z.getAttribute("data-orden"))).toEqual([null, null]);
   });

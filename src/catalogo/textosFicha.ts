@@ -2173,6 +2173,17 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
+  "EJ-207": {
+    pasos: [
+      "Acostate boca abajo en un banco inclinado, con una mancuerna liviana en cada mano y los brazos colgando",
+      "Con los codos apenas doblados, abrí los brazos hacia los costados hasta la altura de los hombros",
+      "Hacé una pausa arriba sin encoger los hombros",
+      "Bajá lento hasta que los brazos vuelvan a colgar",
+    ],
+    errores: ["Despegar el pecho del banco", "Doblar los codos y convertirlo en un remo", "Tirar con impulso"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
 };
 
 /**

@@ -174,12 +174,19 @@ export const TRAPECIO_MEDIO = [
   pares([9.7, 58.1, 5.3, 60.8, 1.5, 64.1, 1.5, 77.4, 2.2, 84.1, 5.7, 78.9, 9.5, 70.4, 10.3, 67.2]),
 ];
 
-/** Deltoides de espaldas. */
+/** Deltoides de espaldas: la parte de afuera, la que comparte con la vista de frente. */
 export const HOMBRO_ESPALDAS = [
   pares([
     26.7, 50, 23.9, 51.8, 27.7, 53.7, 30.9, 57.2, 32.8, 61.8, 34.2, 69.5, 35.8, 70.8, 36.5, 68.1, 36.6, 63.7, 34.8,
     57.1, 31.6, 52.5, 29.3, 50.8,
   ]),
+];
+
+/**
+ * Deltoides posterior, hacia la columna: un músculo propio, que se pinta con los face pull y los pájaros (pedido de
+ * Mauro, 2026-12-12: "Separarlo y sumar uno").
+ */
+export const HOMBRO_POSTERIOR = [
   pares([16.1, 56.4, 20.8, 59.6, 26.9, 65.3, 33.3, 68.7, 32.4, 62.5, 31.3, 59.2, 29.7, 56.4, 27.5, 54.2, 22.8, 52.2]),
 ];
 
