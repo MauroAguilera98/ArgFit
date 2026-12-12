@@ -254,11 +254,14 @@ describe("la alternativa sale de las zonas declaradas y del mismo patrón (REQ-F
     expect(alternativaPara(base, ["rodilla"], gimnasio, ["EJ-X2"], null, conUna)).toBeNull();
   });
 
-  it("TST-F2-045 la bicicleta fija (única de su patrón) con cualquier dolor no tiene alternativa", () => {
+  it("TST-F2-045 la bicicleta fija con cualquier dolor y las otras máquinas de cardio pausadas no tiene alternativa", () => {
     const bici = ej("EJ-063");
-    expect(BIBLIOTECA.filter((e) => e.patron === bici.patron).map((e) => e.id)).toEqual(["EJ-063"]);
+    const otras = BIBLIOTECA.filter((e) => e.patron === bici.patron && e.id !== bici.id).map((e) => e.id);
+    expect(otras).toEqual(["EJ-203", "EJ-204", "EJ-205", "EJ-206"]);
     for (const dolor of ["lumbar", "cervical", "hombro", "codo", "muñeca", "cadera", "rodilla", "tobillo"]) {
-      expect(alternativaPara(bici, [], gimnasio, [], dolor), dolor).toBeNull();
+      // Con las otras disponibles, la alternativa es una de ellas: nunca un ejercicio de otro patrón.
+      expect(otras, dolor).toContain(alternativaPara(bici, [], gimnasio, [], dolor)?.id);
+      expect(alternativaPara(bici, [], gimnasio, otras, dolor), dolor).toBeNull();
     }
   });
 

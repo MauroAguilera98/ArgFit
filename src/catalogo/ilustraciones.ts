@@ -3,7 +3,7 @@
 // que los pasos de la ficha y ningún error común. Piloto de 10 ejercicios para el OK de Mauro (TASK-D4-06); el resto
 // llega con TASK-D4-07 y TASK-D4-08. [SUPUESTO] Entran en la revisión profesional de PAR-45 junto con los textos.
 
-import { APOYO, type Ilustracion } from "./figura";
+import { APOYO, type Ilustracion, SUELO } from "./figura";
 
 const PARADO = { cadera: [100, 73] as const, tronco: 180 };
 const PIES: readonly [number, number] = [100, APOYO];
@@ -2139,6 +2139,215 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     inicio: { ...DE_FRENTE, brazo: { a: [6, 6] }, brazoLejos: { a: [-6, -6] } },
     final: { ...DE_FRENTE, tronco: 162, brazo: { a: [16, 16] }, brazoLejos: { a: [8, 8] } },
     equipo: [{ tipo: "mancuerna", en: "manoCerca" }],
+  },
+  // Sentadilla en máquina Smith: como la sentadilla con barra, con la barra en su riel y los pies un poco adelante.
+  "EJ-198": {
+    inicio: {
+      cadera: [98, 74],
+      tronco: 180,
+      brazo: { hacia: { desde: "hombro", d: [-6, 1] }, doblez: "abajo" },
+      pierna: { hacia: [108, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [84, 112],
+      tronco: 162,
+      cabeza: 172,
+      brazo: { hacia: { desde: "hombro", d: [-6, 1] }, doblez: "abajo" },
+      pierna: { hacia: [108, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "tabla", de: [95, SUELO], a: [95, 4] },
+      { tipo: "barra", en: "nuca" },
+    ],
+  },
+  // Sentadilla hack en máquina: la espalda contra el respaldo inclinado, que baja por su riel con la cadera.
+  "EJ-199": {
+    inicio: {
+      cadera: [92, 76],
+      tronco: -166,
+      cabeza: -172,
+      brazo: { hacia: { desde: "hombro", d: [8, 2] }, doblez: "abajo" },
+      pierna: { hacia: [112, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [100, 110],
+      tronco: -166,
+      cabeza: -172,
+      brazo: { hacia: { desde: "hombro", d: [8, 2] }, doblez: "abajo" },
+      pierna: { hacia: [112, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "tabla", de: [94, 146], a: [62, 22] }],
+  },
+  // Patada de glúteo en máquina: el pecho sobre la almohadilla y una pierna que va de doblada a estirada hacia atrás.
+  "EJ-200": {
+    inicio: {
+      cadera: [92, 84],
+      tronco: 125,
+      cabeza: 115,
+      brazo: { hacia: { desde: "hombro", d: [10, 24] }, doblez: "atras" },
+      pierna: { hacia: [100, 128], doblez: "adelante" },
+      pie: 20,
+      piernaLejos: { hacia: [100, APOYO], doblez: "adelante" },
+      pieLejos: 90,
+    },
+    final: {
+      cadera: [92, 84],
+      tronco: 125,
+      cabeza: 115,
+      brazo: { hacia: { desde: "hombro", d: [10, 24] }, doblez: "atras" },
+      pierna: { hacia: [30, 70], doblez: "abajo" },
+      pie: -150,
+      piernaLejos: { hacia: [100, APOYO], doblez: "adelante" },
+      pieLejos: 90,
+    },
+    equipo: [
+      { tipo: "tabla", de: [104, 92], a: [134, 72] },
+      { tipo: "tabla", de: [140, 82], a: [140, SUELO] },
+    ],
+  },
+  // Remo en máquina con apoyo en el pecho: sentado, el pecho contra la almohadilla, de brazos estirados a codos atrás.
+  "EJ-201": {
+    inicio: {
+      cadera: [72, 118],
+      tronco: 174,
+      brazo: { a: [90, 90] },
+      pierna: { hacia: [118, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [72, 118],
+      tronco: 174,
+      brazo: { hacia: { desde: "hombro", d: [0, 10] }, doblez: "atras" },
+      pierna: { hacia: [118, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [46, 92], y: 124 },
+      { tipo: "tabla", de: [100, 112], a: [101, 80] },
+      { tipo: "tabla", de: [160, SUELO], a: [160, 50] },
+      { tipo: "banda", de: [160, 76], a: "manos" },
+    ],
+  },
+  // Dominadas asistidas en máquina: de rodillas sobre la plataforma, que empuja hacia arriba y ayuda a subir.
+  "EJ-202": {
+    inicio: {
+      cadera: [100, 103],
+      tronco: 180,
+      brazo: { hacia: [100, 10], doblez: "adelante" },
+      pierna: { a: [30, -80] },
+      pie: -60,
+    },
+    final: {
+      cadera: [96, 55],
+      tronco: 180,
+      cabeza: 175,
+      brazo: { hacia: [100, 10], doblez: "abajo" },
+      pierna: { a: [30, -80] },
+      pie: -60,
+    },
+    equipo: [
+      { tipo: "barraFija", en: [100, 10] },
+      { tipo: "tabla", de: [150, SUELO], a: [150, 4] },
+      { tipo: "banda", de: [150, 140], a: "tobillo" },
+    ],
+    encuadre: [0, -16, 200, 200],
+    suelo: false,
+  },
+  // Caminata en cinta con inclinación: un paso largo, erguido, sobre la cinta inclinada.
+  "EJ-203": {
+    inicio: {
+      cadera: [96, 72],
+      tronco: 182,
+      brazo: { a: [-20, 20] },
+      brazoLejos: { a: [24, 70] },
+      pierna: { hacia: [116, 144], doblez: "adelante" },
+      pie: 100,
+      piernaLejos: { hacia: [74, 148], doblez: "adelante" },
+      pieLejos: 60,
+    },
+    final: {
+      cadera: [96, 72],
+      tronco: 182,
+      brazo: { a: [24, 70] },
+      brazoLejos: { a: [-20, 20] },
+      pierna: { hacia: [74, 148], doblez: "adelante" },
+      pie: 60,
+      piernaLejos: { hacia: [116, 144], doblez: "adelante" },
+      pieLejos: 100,
+    },
+    equipo: [
+      { tipo: "tabla", de: [40, 153], a: [150, 146] },
+      { tipo: "tabla", de: [152, 146], a: [160, 70] },
+      { tipo: "tabla", de: [160, 72], a: [136, 74] },
+    ],
+  },
+  // Elíptico: parado sobre los pedales, con las manos en las manijas que van y vienen con las piernas.
+  "EJ-204": {
+    inicio: {
+      cadera: [98, 62],
+      tronco: 180,
+      brazo: { hacia: { desde: "hombro", d: [30, 22] }, doblez: "abajo" },
+      brazoLejos: { hacia: { desde: "hombro", d: [18, 28] }, doblez: "abajo" },
+      pierna: { hacia: [116, 132], doblez: "adelante" },
+      piernaLejos: { hacia: [80, 136], doblez: "adelante" },
+    },
+    final: {
+      cadera: [98, 62],
+      tronco: 180,
+      brazo: { hacia: { desde: "hombro", d: [18, 28] }, doblez: "abajo" },
+      brazoLejos: { hacia: { desde: "hombro", d: [30, 22] }, doblez: "abajo" },
+      pierna: { hacia: [80, 136], doblez: "adelante" },
+      piernaLejos: { hacia: [116, 132], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "tabla", de: [60, 146], a: [150, 146] },
+      { tipo: "tabla", de: [148, 146], a: [148, 30] },
+      { tipo: "tabla", de: [148, 40], a: [132, 42] },
+    ],
+  },
+  // Remo ergómetro: de las rodillas dobladas con los brazos adelante a las piernas estiradas con la manija en el abdomen.
+  "EJ-205": {
+    inicio: {
+      cadera: [88, 136],
+      tronco: 150,
+      brazo: { a: [100, 100] },
+      pierna: { hacia: [138, 134], doblez: "arriba" },
+      pie: 160,
+    },
+    final: {
+      cadera: [64, 136],
+      tronco: -168,
+      cabeza: -176,
+      brazo: { hacia: { desde: "hombro", d: [12, 20] }, doblez: "atras" },
+      pierna: { hacia: [138, 134], doblez: "arriba" },
+      pie: 160,
+    },
+    equipo: [
+      { tipo: "tabla", de: [30, 146], a: [160, 146] },
+      { tipo: "tabla", de: [150, 142], a: [150, 112] },
+      { tipo: "banda", de: [150, 116], a: "manos" },
+    ],
+  },
+  // Escaladora: un pie en el escalón de arriba y el otro en el de abajo, erguido y con las manos en las barandas.
+  "EJ-206": {
+    inicio: {
+      cadera: [96, 66],
+      tronco: 182,
+      brazo: { hacia: { desde: "hombro", d: [30, 22] }, doblez: "abajo" },
+      pierna: { hacia: [116, 122], doblez: "adelante" },
+      piernaLejos: { hacia: [96, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [102, 60],
+      tronco: 182,
+      brazo: { hacia: { desde: "hombro", d: [28, 26] }, doblez: "abajo" },
+      pierna: { hacia: [110, 128], doblez: "adelante" },
+      piernaLejos: { hacia: [84, 122], doblez: "adelante" },
+      pieLejos: 40,
+    },
+    equipo: [
+      { tipo: "tabla", de: [100, 130], a: [136, 130] },
+      { tipo: "tabla", de: [76, 152], a: [112, 152] },
+      { tipo: "tabla", de: [146, SUELO], a: [146, 60] },
+    ],
   },
 };
 
