@@ -128,12 +128,22 @@ describe("lectura de hechos con caché (DES-D1-07)", () => {
   );
 
   it("TST-F10-044 una lectura que estaba en vuelo cuando se escribió no queda guardada", async () => {
+    // La lectura en vuelo trae lo de antes de la escritura y termina después de ella (se la suelta a mano).
+    const vieja = await leerOriginal(db);
+    let soltar: () => void = () => undefined;
+    lecturas.mockImplementationOnce(() => new Promise((r) => (soltar = () => r(vieja))));
     const enVuelo = leerHechosConCache(db, generacion);
     await db.series.put(serie("s1", 3));
-    await enVuelo;
+    soltar();
+    expect(await enVuelo).toBe(vieja);
+    // Entre la lectura vieja y la nueva, la caché no tiene nada: lo viejo no quedó guardado como vigente.
+    expect(hechosEnCache(db, generacion)).toBeUndefined();
     const despues = await leerHechosConCache(db, generacion);
+    expect(despues).not.toBe(vieja);
     expect(despues.series.map((s) => s.id)).toContain("s1:0:press-banca:3");
     expect(despues).toStrictEqual(await leerOriginal(db));
+    expect(hechosEnCache(db, generacion)).toBe(despues);
+    expect(lecturas).toHaveBeenCalledTimes(2);
   });
 
   it("TST-F10-044 una lectura que falla no queda guardada: la siguiente vuelve a leer", async () => {

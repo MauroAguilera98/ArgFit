@@ -81,8 +81,10 @@ function entradaDe(db: ArgFitDb, generacion: number): Entrada {
   }
   const e: Entrada = { generacion, version: 0, valor: null, leyendo: null, oyentes: new Set() };
   entradas.set(db, e);
-  // Se escucha mientras viva la instancia de la base (una por pestaña): `borrarTodo` la cierra y la vuelve a abrir, y lo
-  // que estaba suscripto tiene que seguir enterándose.
+  // La escucha no se quita nunca: `borrarTodo` cierra la instancia de la base y la vuelve a abrir, y lo que estaba suscripto
+  // tiene que seguir enterándose. Como `Dexie.on("storagemutated")` es global y esta función retiene `db` y la entrada, ni la
+  // instancia ni lo leído se liberan mientras dure la página (el `WeakMap` no llega a soltarlas). Alcanza porque hay una sola
+  // instancia por pestaña; cada base nueva (en los tests, una por test) suma una escucha más.
   const alEscribir = (partes: PartesTocadas) => {
     if (tocaHechos(db.name, partes)) invalidar(e);
   };

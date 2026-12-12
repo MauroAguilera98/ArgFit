@@ -1,4 +1,4 @@
-// REQ-F10-07 · REQ-F11-01 · REQ-F11-04 · REQ-F8-01 · TST-F10-013 · TST-F11-007 · TASK-F10-03 · TASK-F11-01 · TASK-F8-01 · TASK-D1-01 · REQ-F8-11 · TST-F8-033 · TASK-F8-04 · REQ-F10-06 · TST-F10-044 · TASK-D2-07
+// REQ-F10-07 · REQ-F11-01 · REQ-F11-04 · REQ-F8-01 · TST-F10-013 · TST-F11-007 · TASK-F10-03 · TASK-F11-01 · TASK-F8-01 · TASK-D1-01 · REQ-F8-11 · TST-F8-033 · TASK-F8-04 · REQ-F10-06 · TST-F10-044 · TASK-D2-07 · REQ-F7-12 · TST-F7-056
 // Lo de progreso que se ve en la pantalla inicial (misiones de hoy y aviso de festejo). Va aparte de `rutasProgreso.tsx` para
 // que las demás pantallas de progreso se carguen al abrirlas (PAR-62, DES-D1-06). [SUPUESTO] No está en las filas de las TASK.
 import { useLiveQuery } from "dexie-react-hooks";
@@ -133,13 +133,22 @@ export function AvisoDeProgreso({ base }: { base: Base }) {
     if (!enSesion) setTerminada(false);
   }, [enSesion]);
   const calcular = listo && (!enSesion || terminada);
+  // La consulta devuelve con qué base y con qué `calcular` se pidió: al cambiar una de las dos, `useLiveQuery` sigue
+  // devolviendo el resultado anterior hasta que responde la nueva, y ese resultado viejo no dice nada de ahora (el `false`
+  // de cuando no se calculaba no significa "no hay sesión en curso"). Mientras no responda la de ahora, se toma como si
+  // hubiera una sesión en curso: no se leen los hechos y el aviso no se muestra (REQ-F7-12, TST-F7-056).
   const enCursoLeido = useLiveQuery(
-    async () => calcular && (await db.sesiones.where("estado").equals("en curso").count()) > 0,
+    async () => ({
+      db,
+      calcular,
+      enCurso: calcular && (await db.sesiones.where("estado").equals("en curso").count()) > 0,
+    }),
     [db, calcular],
   );
-  const enCurso = enCursoLeido ?? false;
+  const alDia = enCursoLeido !== undefined && enCursoLeido.db === db && enCursoLeido.calcular === calcular;
+  const enCurso = !alDia || enCursoLeido.enCurso;
   // Los hechos salen de la caché que comparten las pantallas (DES-D1-07); sin calcular o con una sesión en curso, no se leen.
-  const h = useHechos(base, { activo: calcular && enCursoLeido === false });
+  const h = useHechos(base, { activo: calcular && !enCurso });
   const avisos = useLiveQuery(() => leerAvisos(db), [db]);
   const calculo = useMemo(() => {
     if (h === undefined || avisos === undefined) return null;
