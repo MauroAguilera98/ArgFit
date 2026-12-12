@@ -53,7 +53,13 @@ export const MAQUINAS: readonly Maquina[] = [
     equipo: "máquina",
     ejercicios: ["EJ-022"],
   },
-  { id: "abductores", nombre: "Máquina de abductores", equipo: "máquina", ejercicios: ["EJ-014"] },
+  {
+    id: "abductores",
+    nombre: "Máquina de abductores y aductores",
+    tambien: "máquina de cadera",
+    equipo: "máquina",
+    ejercicios: ["EJ-014", "EJ-194"],
+  },
   {
     id: "gluteos",
     nombre: "Máquina de glúteos",
