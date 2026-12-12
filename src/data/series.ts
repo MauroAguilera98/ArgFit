@@ -1,11 +1,19 @@
 // REQ-F5-03 · REQ-F5-04 · TST-F5-008 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-014 · TST-F5-015 · TST-F5-027 · TST-F5-028 · TASK-D2-02 · TASK-D1-06
 // REQ-F7-06 · TST-F7-048 · TST-F7-050 · TASK-F7-05
+// REQ-F5-15 · TST-F5-105 · TASK-F5-22
 // Guardar, editar y borrar series (DES-D2-02): una serie = una transacción con el bloqueo que cause, la confirmación de
 // sobre-tope, los puntajes medidos de ese día en adelante y `meta.maxAhora`. Todo pasa por `escribir()`.
 import Dexie from "dexie";
 import { zonasDeclaradas } from "../catalogo/biblioteca";
 import { IDS_SERIES_BASE } from "../domain/atributos";
-import { desbloqueosDe, estadoEjercicio, type ReaccionDolor, reaccionDolor } from "../domain/progresion/dolor";
+import { hayCorteDolor } from "../domain/progresion/bajadas";
+import {
+  CONFIRMACION_DESBLOQUEO,
+  desbloqueosDe,
+  estadoEjercicio,
+  type ReaccionDolor,
+  reaccionDolor,
+} from "../domain/progresion/dolor";
 import { type HechosPuntajes, reescribirDesde } from "../domain/puntajes";
 import { inicioDeDia } from "../domain/semana";
 import { diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
@@ -199,13 +207,12 @@ export async function reescribirPuntajes(
   ahoraEf: Instante,
   atributos: readonly Atributo[],
 ): Promise<void> {
-  const [{ sesiones, series }, planes, pausas, tests, perfil, existentes, inicio] = await Promise.all([
+  const [{ sesiones, series }, planes, pausas, tests, perfil, inicio] = await Promise.all([
     leerHechosDesde(db, desde),
     db.plan.toArray(),
     db.pausas.toArray(),
     db.tests.toArray(),
     db.perfil.get("yo"),
-    db.puntajesMedidos.toArray(),
     leerInicio(db),
   ]);
   const hechos: HechosPuntajes = {
@@ -219,6 +226,12 @@ export async function reescribirPuntajes(
   };
   for (const atributo of atributos) {
     const inicioDeFilas = atributo === "disciplina" ? semanaDe(inicioDeDia(desde)) : desde;
+    // Las filas existentes que pueden cambiar son las de este atributo de `inicioDeFilas` en adelante: su id es
+    // `atributo:día` y los días se ordenan como texto, así que salen por rango de la clave sin leer la tabla entera.
+    const existentes = await db.puntajesMedidos
+      .where("id")
+      .between(`${atributo}:${inicioDeFilas}`, `${atributo}:\uffff`, true, true)
+      .toArray();
     const { poner, borrar } = reescribirDesde(atributo, inicioDeFilas, hechos, existentes, ahoraEf);
     if (borrar.length > 0) await db.puntajesMedidos.bulkDelete(borrar);
     if (poner.length > 0) await db.puntajesMedidos.bulkPut(poner);
@@ -231,18 +244,31 @@ export const atributosDe = (sesion: Sesion | undefined): Atributo[] =>
     ? ["fuerza", "disciplina"]
     : ["fuerza"];
 
-/** Qué pasa con el ejercicio tras esta serie, con el historial de ese ejercicio y los bloqueos vigentes (PAR-34, PAR-35). */
+/**
+ * Qué pasa con el ejercicio tras esta serie, con el historial de ese ejercicio y los bloqueos vigentes (PAR-34, PAR-35).
+ * Lee solo lo que la regla necesita (TASK-F5-22): sin corte por dolor (`hayCorteDolor` falso) la reacción es la nula y no
+ * depende de ningún dato, así que no se lee nada. Con corte: las series del ejercicio por su índice, solo las sesiones de
+ * esas series, los bloqueos (la alternativa no puede estar bloqueada) y solo las confirmaciones de desbloqueo.
+ */
 async function reaccionDe(db: ArgFitDb, serie: Serie, ejercicios: readonly EjercicioBase[]): Promise<ReaccionDolor> {
-  const [sesiones, series, perfil, bloqueos, confirmaciones] = await Promise.all([
-    db.sesiones.toArray(),
+  const sinHistorial = { sesiones: [], series: [] };
+  const sinEntorno = { zonasDeclaradas: [], perfil: { lugar: "", equipo: [] }, bloqueados: [], ejercicios: [] };
+  // La misma función de dominio decide: sin corte devuelve la reacción nula con cualquier historial.
+  if (!hayCorteDolor(serie)) return reaccionDolor(serie, sinHistorial, sinEntorno);
+  const [series, perfil, bloqueos, confirmaciones] = await Promise.all([
     db.series
       .where("[ejercicioId+diaLogico]")
       .between([serie.ejercicioId, Dexie.minKey], [serie.ejercicioId, Dexie.maxKey])
       .toArray(),
     db.perfil.get("yo"),
     db.bloqueos.toArray(),
-    db.confirmaciones.toArray(),
+    db.confirmaciones
+      .where("[tipo+ejercicioId]")
+      .between([CONFIRMACION_DESBLOQUEO, Dexie.minKey], [CONFIRMACION_DESBLOQUEO, Dexie.maxKey])
+      .toArray(),
   ]);
+  const ids = [...new Set([...series.map((s) => s.sesionId), serie.sesionId])].sort();
+  const sesiones = (await db.sesiones.bulkGet(ids)).filter((s): s is Sesion => s !== undefined);
   const desbloqueos = desbloqueosDe(confirmaciones);
   const bloqueados = [...new Set(bloqueos.map((b) => b.ejercicioId))].filter(
     (id) => estadoEjercicio(id, bloqueos, desbloqueos) === "bloqueado",

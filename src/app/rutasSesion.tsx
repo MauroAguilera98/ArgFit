@@ -1,3 +1,4 @@
+// REQ-F5-03 · REQ-F5-09 · REQ-F5-13 · TST-F5-100 · TST-F5-102 · TST-F5-104 · TASK-F5-22
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-F5-19 · DES-D4-28 · REQ-F6-14 · TST-F6-074 · TASK-D3-15
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · REQ-F7-06 · TASK-F7-05 · TST-F5-092 · DES-D4-53
 // REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TASK-D3-13 · REQ-F5-24 · TST-F5-069 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F7-046 · TST-F7-047 · TST-F5-058 · TASK-F8-04 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TASK-D1-06 · REQ-F4-04 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29
@@ -14,7 +15,7 @@ import { ejercicioCarga, pasoDe } from "../data/ajustes";
 import { type Candado, crearCandado, entornoDelNavegador } from "../data/candado";
 import type { ArgFitDb } from "../data/db";
 import { type EstadoInicio, responderPerfil } from "../data/inicio";
-import { guardarChequeoDescanso, leerDescargas, leerHechos } from "../data/progreso";
+import { guardarChequeoDescanso, type Hechos, hechosTrasTerminar, leerDescargas, leerHechos } from "../data/progreso";
 import { leerBloqueados, leerRutinaVigente } from "../data/rutinas";
 import { asignarZonaDolor, type Contexto, ErrorSerie, guardarSerie } from "../data/series";
 import {
@@ -923,25 +924,37 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
   );
 }
 
-/** XP total antes de terminar (DES-F8-03), con la misma `xpTotal`. Si no se puede calcular, el resumen va sin XP. */
-async function xpAntes(db: ArgFitDb): Promise<{ resultado: ResultadoXp; ahora: number } | null> {
+/**
+ * Lo de antes de terminar (DES-F8-03): los hechos leídos una sola vez, la XP total con la misma `xpTotal` y la hora. Lo de
+ * después sale de estos mismos hechos (`hechosTrasTerminar`, TASK-F5-22). Si no se puede leer, el resumen va sin XP.
+ */
+type Antes = { hechos: Hechos; resultado: ResultadoXp; ahora: number };
+async function leerAntes(db: ArgFitDb): Promise<Antes | null> {
   try {
     const ahora = Date.now();
-    return { resultado: xpTotal(await leerHechos(db), ahora), ahora };
+    const hechos = await leerHechos(db);
+    return { hechos, resultado: xpTotal(hechos, ahora), ahora };
+  } catch {
+    return null;
+  }
+}
+
+/** Los hechos de después de terminar, derivados de los de antes sin releer el historial; `null` si algo falla. */
+async function hechosDespues(db: ArgFitDb, antes: Antes | null, terminada: Sesion): Promise<Hechos | null> {
+  if (antes === null) return null;
+  try {
+    return await hechosTrasTerminar(db, antes.hechos, terminada);
   } catch {
     return null;
   }
 }
 
 /** XP que sumó terminar (después − antes), el nivel y el motivo de un recorte (REQ-F7-16); `{}` si algo falla. */
-async function xpDespues(
-  db: ArgFitDb,
-  antes: { resultado: ResultadoXp; ahora: number } | null,
-): Promise<{ xp?: XpDeCierre }> {
-  if (antes === null) return {};
+function xpDespues(antes: Antes | null, despues: Hechos | null): { xp?: XpDeCierre } {
+  if (antes === null || despues === null) return {};
   try {
     // La misma hora que antes: la diferencia es solo lo que sumó la sesión (la misión semanal no cambia en el medio).
-    return { xp: xpDeCierre(antes.resultado, xpTotal(await leerHechos(db), antes.ahora)) };
+    return { xp: xpDeCierre(antes.resultado, xpTotal(despues, antes.ahora)) };
   } catch {
     return {};
   }
@@ -949,13 +962,17 @@ async function xpDespues(
 
 /**
  * DES-D4-21: la semana en curso (su lunes) con las sesiones de fuerza hechas y planificadas, con la misma regla que la barra
- * del Plan (`contarSemana`; en la semana en que se eligió el plan, los días del plan vigente). `null` si algo falla.
+ * del Plan (`contarSemana`; en la semana en que se eligió el plan, los días del plan vigente). `null` si algo falla. Los
+ * hechos y la rutina vigente vienen ya leídos: terminar no cambia la rutina (TASK-F5-22).
  */
-async function semanaDeLaBarra(db: ArgFitDb): Promise<{ semana: string; hechas: number; planificadas: number } | null> {
+async function semanaDeLaBarra(
+  db: ArgFitDb,
+  hechos: Hechos | null,
+  vigente: Awaited<ReturnType<typeof leerRutinaVigente>>,
+): Promise<{ semana: string; hechas: number; planificadas: number } | null> {
   try {
-    const [hechos, vigente, ahora] = await Promise.all([leerHechos(db), leerRutinaVigente(db), ahoraEfectiva(db)]);
-    if (vigente === null) return null;
-    const c = contarSemana(semanaDe(ahora), hechos);
+    if (hechos === null || vigente === null) return null;
+    const c = contarSemana(semanaDe(await ahoraEfectiva(db)), hechos);
     const planificadas = c.planificadas > 0 ? c.planificadas : new Set(vigente.plan.diasSemana).size;
     return { semana: c.semana, hechas: c.hechas, planificadas };
   } catch {
@@ -1009,8 +1026,14 @@ export function crearServiciosSesion(a: {
       // Las fichas se leyeron al abrir: guardar una serie no vuelve a leer todo el historial (REQ-F5-03).
       const ficha = a.ejercicios.find((x) => x.id === serie.ejercicioId);
       const modo = ficha === undefined || typeof ficha.paso === "number" ? "kg" : ficha.paso;
-      if (await seCerroSola()) throw new ErrorSerie("ARGFIT-D2-SESION-CERRADA");
-      return guardarSerie(ctx, { serie, modo, ejercicios: a.ejercicios, ahora: Date.now(), sobreTope });
+      try {
+        return await guardarSerie(ctx, { serie, modo, ejercicios: a.ejercicios, ahora: Date.now(), sobreTope });
+      } catch (e) {
+        // La transacción ya rechaza una serie en una sesión de más de 12 h (REQ-F5-04): recién entonces se la cierra y se
+        // avisa, sin leer la sesión antes de cada serie (TASK-F5-22). El error sigue: la pantalla no la marca guardada.
+        if (e instanceof ErrorSerie && e.codigo === "ARGFIT-D2-SESION-CERRADA") await seCerroSola().catch(() => false);
+        throw e;
+      }
     },
     asignarZona: async (serie, zona) => {
       await asignarZonaDolor(ctx, serie.id, zona);
@@ -1055,15 +1078,24 @@ export function crearServiciosSesion(a: {
       if (await seCerroSola()) throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
       const series = await base.db.series.where("sesionId").equals(sesion.id).toArray();
       const r = resumirSesion(sesion.fotoPlan, series);
-      const antes = await xpAntes(base.db);
-      const semanaAntes = await semanaDeLaBarra(base.db);
-      await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta", claves);
+      // El historial se lee entero una sola vez (TASK-F5-22): lo de después sale de esto mismo.
+      const antes = await leerAntes(base.db);
+      const vigente = await leerRutinaVigente(base.db).catch(() => null);
+      const semanaAntes = await semanaDeLaBarra(base.db, antes?.hechos ?? null, vigente);
+      const terminada = await terminarSesion(
+        ctx,
+        sesion.id,
+        Date.now(),
+        r.completa ? "completa" : "incompleta",
+        claves,
+      );
       // El candado se suelta recién con el resumen listo (en el `finally`, también si las próximas cargas fallan): soltarlo
       // antes mostraba un instante el aviso de "otra pestaña" con "Terminar" desactivado.
       window.dispatchEvent(new Event(EVENTO_SESION_TERMINADA));
       // La sesión ya está cerrada: si lo que sigue falla, el resumen se muestra igual, sin las próximas cargas (o sin la XP).
-      const xp = await xpDespues(base.db, antes);
-      const disco = discoDeLaSesion(semanaAntes, await semanaDeLaBarra(base.db));
+      const despues = await hechosDespues(base.db, antes, terminada);
+      const xp = xpDespues(antes, despues);
+      const disco = discoDeLaSesion(semanaAntes, await semanaDeLaBarra(base.db, despues, vigente));
       const ids = [...new Set(series.filter((s) => !s.calentamiento).map((s) => s.ejercicioId))];
       const sinProximas = {
         ...r,
@@ -1387,11 +1419,11 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
             if (await seCerroSola()) throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
             const actual = (await base.db.sesiones.get(sesion.id)) ?? sesion;
             const r = resumirMarcas(pasos, actual.marcasHecho);
-            const antes = await xpAntes(base.db);
-            await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta");
+            const antes = await leerAntes(base.db);
+            const terminada = await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta");
             window.dispatchEvent(new Event(EVENTO_SESION_TERMINADA));
             try {
-              const xp = await xpDespues(base.db, antes);
+              const xp = xpDespues(antes, await hechosDespues(base.db, antes, terminada));
               return { ...r, cortados: [], cuenta: "ejercicios", nombres: {}, proximas: [], ...xp };
             } finally {
               candado.soltar();
