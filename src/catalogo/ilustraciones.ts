@@ -1880,6 +1880,128 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       { tipo: "tabla", de: [138, 140], a: [138, 120] },
     ],
   },
+  // Flexiones con protracción: arriba, con los brazos estirados, el pecho sube un poco más y separa los omóplatos.
+  "EJ-181": {
+    inicio: {
+      cadera: [98.7, 114.1],
+      tronco: 110.1,
+      brazo: { hacia: [140, APOYO], doblez: "atras" },
+      pierna: { hacia: [28, 140], doblez: "abajo" },
+      pie: 15,
+    },
+    final: {
+      cadera: [98.7, 112.6],
+      tronco: 110.1,
+      curva: 8,
+      brazo: { hacia: [140, APOYO], doblez: "atras" },
+      pierna: { hacia: [28, 140], doblez: "abajo" },
+      pie: 15,
+    },
+  },
+  // Puñetazo acostado con mancuerna: boca arriba con el brazo estirado hacia el techo. El gesto del omóplato es chico: una sola figura.
+  "EJ-182": {
+    inicio: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { a: [180, 180] },
+      pierna: { hacia: [134, APOYO], doblez: "arriba" },
+    },
+    equipo: [
+      { tipo: "colchoneta", x: [14, 190] },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
+  // Puñetazo en polea: de espaldas a la polea, con un pie adelante y el brazo estirado al frente. Una sola figura.
+  "EJ-183": {
+    inicio: {
+      ...PARADO,
+      brazo: { a: [90, 90] },
+      pierna: { hacia: [112, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [88, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "banda", de: [24, 64], a: "manos" }],
+  },
+  // Puñetazo con banda de pie: la banda pasa por la espalda y los brazos van estirados al frente. Una sola figura.
+  "EJ-184": {
+    inicio: { ...PARADO, brazo: { a: [90, 90] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    equipo: [{ tipo: "banda", de: { desde: "hombro", d: [-13, 10] }, a: "manos" }],
+  },
+  // Hiperextensión a 45 grados: las piernas en el banco inclinado; el tronco baja doblándose en la cadera y sube hasta la línea.
+  "EJ-185": {
+    inicio: {
+      cadera: [100, 92],
+      tronco: 60,
+      cabeza: 50,
+      brazo: { hacia: { desde: "hombro", d: [-6, 10] }, doblez: "abajo" },
+      pierna: { a: [-45, -45] },
+      pie: -45,
+    },
+    final: {
+      cadera: [100, 92],
+      tronco: 135,
+      cabeza: 140,
+      brazo: { hacia: { desde: "hombro", d: [-3, 14] }, doblez: "abajo" },
+      pierna: { a: [-45, -45] },
+      pie: -45,
+    },
+    equipo: [{ tipo: "tabla", de: [54, 146], a: [104, 98] }],
+  },
+  // Extensión lumbar en máquina: sentado, el tronco va de inclinado hacia adelante a derecho, con las manos en los muslos.
+  "EJ-186": {
+    inicio: {
+      cadera: [84, 106],
+      tronco: 140,
+      cabeza: 140,
+      brazo: { hacia: { desde: "cadera", d: [16, -4] }, doblez: "atras" },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [84, 106],
+      tronco: 188,
+      cabeza: 182,
+      brazo: { hacia: { desde: "cadera", d: [16, -4] }, doblez: "atras" },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "banco", x: [58, 104], y: 110 }],
+  },
+  // Hiperextensión inversa en banco: boca abajo con la cadera en el borde; las piernas estiradas suben hasta la línea del cuerpo.
+  "EJ-187": {
+    inicio: {
+      cadera: [92, 99],
+      tronco: 90,
+      cabeza: 94,
+      brazo: { hacia: [166, 106], doblez: "abajo" },
+      pierna: { a: [-50, -50] },
+      pie: -40,
+    },
+    final: {
+      cadera: [92, 99],
+      tronco: 90,
+      cabeza: 94,
+      brazo: { hacia: [166, 106], doblez: "abajo" },
+      pierna: { a: [-92, -92] },
+      pie: -90,
+    },
+    equipo: [{ tipo: "banco", x: [86, 192], y: 103 }],
+  },
+  // Extensión de espalda en fitball: la cadera sobre la pelota y los pies atrás; el tronco sube hasta la línea de las piernas.
+  "EJ-188": {
+    inicio: {
+      cadera: [94, 98],
+      tronco: 50,
+      cabeza: 45,
+      brazo: { hacia: { desde: "hombro", d: [-8, 10] }, doblez: "abajo" },
+      pierna: { hacia: [32, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [94, 98],
+      tronco: 128,
+      cabeza: 132,
+      brazo: { hacia: { desde: "hombro", d: [-3, 14] }, doblez: "abajo" },
+      pierna: { hacia: [32, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "pelota", centro: [98, 126], radio: 24 }],
+  },
 };
 
 /** La ilustración de un ejercicio de la biblioteca, si ya tiene. Los ejercicios propios no tienen. */
