@@ -1967,22 +1967,22 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
   // Hiperextensión inversa en banco: boca abajo con la cadera en el borde; las piernas estiradas suben hasta la línea del cuerpo.
   "EJ-187": {
     inicio: {
-      cadera: [72, 99],
+      cadera: [92, 99],
       tronco: 90,
       cabeza: 94,
-      brazo: { hacia: [150, 106], doblez: "abajo" },
+      brazo: { hacia: [166, 106], doblez: "abajo" },
       pierna: { a: [-50, -50] },
       pie: -40,
     },
     final: {
-      cadera: [72, 99],
+      cadera: [92, 99],
       tronco: 90,
       cabeza: 94,
-      brazo: { hacia: [150, 106], doblez: "abajo" },
+      brazo: { hacia: [166, 106], doblez: "abajo" },
       pierna: { a: [-92, -92] },
       pie: -90,
     },
-    equipo: [{ tipo: "banco", x: [66, 172], y: 103 }],
+    equipo: [{ tipo: "banco", x: [86, 192], y: 103 }],
   },
   // Extensión de espalda en fitball: la cadera sobre la pelota y los pies atrás; el tronco sube hasta la línea de las piernas.
   "EJ-188": {
