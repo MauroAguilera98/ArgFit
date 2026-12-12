@@ -52,6 +52,11 @@ function centroDe(ps: Puntos, en: ParteMarcada): Punto {
   }
 }
 
+/** Dónde va la pelota: su centro fijo o, sin centro, apoyada en el piso bajo el tobillo del lado cercano. */
+function centroPelota(e: { readonly centro?: Punto; readonly radio: number }, ps: Puntos): Punto {
+  return e.centro ?? [ps.pierna.punta[0], SUELO - 2 - e.radio];
+}
+
 function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean): ReactNode[] {
   const ps = puntosDe(pose);
   const nuca: Punto = (() => {
@@ -182,19 +187,13 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
           <path key={clave} d={linea(e.de, e.a)} stroke="var(--acento)" strokeWidth={6} strokeLinecap="round" />,
         );
         break;
-      case "pelota":
+      case "pelota": {
+        const c = centroPelota(e, ps);
         piezas.push(
-          <circle
-            key={clave}
-            cx={e.centro[0]}
-            cy={e.centro[1]}
-            r={e.radio}
-            fill="none"
-            stroke="var(--acento)"
-            strokeWidth={3}
-          />,
+          <circle key={clave} cx={c[0]} cy={c[1]} r={e.radio} fill="none" stroke="var(--acento)" strokeWidth={3} />,
         );
         break;
+      }
       case "palo": {
         const largo = Math.hypot(ps.hombro[0] - ps.cadera[0], ps.hombro[1] - ps.cadera[1]) || 1;
         const eje: Punto = [(ps.hombro[0] - ps.cadera[0]) / largo, (ps.hombro[1] - ps.cadera[1]) / largo];
@@ -472,6 +471,9 @@ function cuadroDe(ilustracion: Ilustracion, extra: readonly Punto[] = []): Cuadr
       } else if (e.tipo === "plataforma") {
         const c = ps.pierna.extremo;
         pts.push([c[0] + 12, c[1] - 16], [c[0] + 12, c[1] + 12]);
+      } else if (e.tipo === "pelota") {
+        const c = centroPelota(e, ps);
+        pts.push([c[0] - e.radio, c[1] - e.radio], [c[0] + e.radio, c[1] + e.radio]);
       } else if (e.tipo === "aro") {
         const c = centroDe(ps, e.en);
         pts.push([c[0] - e.radio + MARGEN / 2, c[1] - e.radio + MARGEN / 2], [c[0] + e.radio - MARGEN / 2, c[1]]);
@@ -483,8 +485,6 @@ function cuadroDe(ilustracion: Ilustracion, extra: readonly Punto[] = []): Cuadr
     else if (e.tipo === "banco") pts.push([e.x[0], e.y], [e.x[1], e.y]);
     else if (e.tipo === "barraFija") pts.push(e.en, [e.en[0], e.en[1] - 4]);
     else if (e.tipo === "tabla") pts.push(e.de, e.a);
-    else if (e.tipo === "pelota")
-      pts.push([e.centro[0] - e.radio, e.centro[1] - e.radio], [e.centro[0] + e.radio, e.centro[1] + e.radio]);
     else if (e.tipo === "puntaje") pts.push(e.en, e.rotulo);
   }
   pts.push(...(flechaDe(ilustracion)?.puntos ?? []));

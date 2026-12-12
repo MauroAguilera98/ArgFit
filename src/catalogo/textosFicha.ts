@@ -1935,6 +1935,110 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
+  "EJ-189": {
+    pasos: [
+      "Sentate con una mancuerna en cada mano y apoyá los antebrazos en los muslos, con las palmas hacia arriba",
+      "Dejá las muñecas fuera de las rodillas",
+      "Bajá las mancuernas doblando las muñecas hacia abajo, sin abrir los dedos",
+      "Subí las mancuernas doblando las muñecas hacia arriba, sin despegar los antebrazos",
+    ],
+    errores: ["Despegar los antebrazos de los muslos", "Usar demasiada carga", "Hacerlo de golpe"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-190": {
+    pasos: [
+      "Sentate con una mancuerna en cada mano y apoyá los antebrazos en los muslos, con las palmas hacia abajo",
+      "Dejá las muñecas fuera de las rodillas",
+      "Subí el dorso de las manos doblando las muñecas hacia arriba",
+      "Bajá lento hasta que las muñecas queden un poco por debajo de la línea del antebrazo",
+    ],
+    errores: ["Despegar los antebrazos de los muslos", "Usar demasiada carga", "Hacerlo de golpe"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-191": {
+    pasos: [
+      "Parate derecho con la barra agarrada con las palmas hacia abajo, al ancho de los hombros",
+      "Con los codos pegados al cuerpo, subí la barra doblando los codos",
+      "Subí hasta la altura del pecho sin doblar las muñecas",
+      "Bajá lento hasta estirar los brazos",
+    ],
+    errores: ["Balancear el cuerpo para subir", "Despegar los codos del cuerpo", "Doblar las muñecas hacia abajo"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-192": {
+    pasos: [
+      "Arrodillate en una colchoneta con los talones trabados bajo un mueble firme o sostenidos por alguien",
+      "Con el cuerpo en línea de las rodillas a la cabeza, inclinate hacia adelante lento",
+      "Frená la bajada con los isquiotibiales tanto como puedas",
+      "Cuando ya no puedas frenar, apoyá las manos y empujate para volver arriba",
+    ],
+    errores: ["Doblarte en la cadera", "Dejarte caer sin frenar", "Trabar los talones en algo que se mueve"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-193": {
+    pasos: [
+      "Acostate boca arriba con los talones sobre la pelota y los brazos a los costados",
+      "Subí la cadera hasta que el cuerpo quede en línea de los hombros a los talones",
+      "Sin bajar la cadera, traé la pelota hacia la cola doblando las rodillas",
+      "Estirá las piernas lento y bajá la cadera al terminar la serie",
+    ],
+    errores: ["Dejar caer la cadera al doblar las rodillas", "Arquear la espalda baja", "Hacerlo de golpe"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-194": {
+    pasos: [
+      "Sentate en la máquina con la espalda apoyada y las almohadillas del lado de adentro de las rodillas",
+      "Empezá con las piernas abiertas hasta donde estés cómodo",
+      "Cerrá las piernas apretando los muslos hasta que las almohadillas se acerquen",
+      "Abrí lento hasta volver al inicio",
+    ],
+    errores: ["Abrir más de lo cómodo al volver", "Despegar la espalda del respaldo", "Soltar el peso de golpe"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-195": {
+    pasos: [
+      "Acostate de costado con el antebrazo de abajo apoyado debajo del hombro",
+      "Apoyá la rodilla de arriba sobre un banco, con la pierna de abajo libre",
+      "Subí la cadera hasta que el cuerpo quede en línea, apretando el muslo de arriba contra el banco",
+      "Sostené la posición y bajá lento",
+      "Terminá y cambiá de lado",
+    ],
+    errores: ["Dejar caer la cadera", "Adelantar el hombro", "Contener la respiración"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-196": {
+    pasos: [
+      "Acostate boca arriba con las rodillas dobladas y los pies apoyados",
+      "Poné las manos a los costados de la cabeza, sin entrelazar los dedos",
+      "Subí los hombros del piso y llevá un hombro hacia la rodilla contraria",
+      "Bajá lento y repetí hacia el otro lado",
+    ],
+    errores: [
+      "Tirar de la cabeza con las manos",
+      "Girar solo los codos y no el tronco",
+      "Despegar la espalda baja del piso",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-197": {
+    pasos: [
+      "Parate derecho con una mancuerna en una mano, al costado del cuerpo",
+      "Inclinate hacia el lado de la mancuerna, sin girar ni adelantar el tronco",
+      "Volvé a quedar derecho apretando el costado contrario",
+      "Terminá las repeticiones y cambiá de lado",
+    ],
+    errores: ["Girar o adelantar el tronco", "Inclinarte demasiado", "Usar demasiada carga"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
 };
 
 /**

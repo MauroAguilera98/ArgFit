@@ -2002,6 +2002,144 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     },
     equipo: [{ tipo: "pelota", centro: [98, 126], radio: 24 }],
   },
+  // Curl de muñeca con mancuernas: sentado con los antebrazos en los muslos; solo la muñeca sube la mancuerna.
+  "EJ-189": {
+    inicio: {
+      cadera: [84, 106],
+      tronco: 165,
+      brazo: { hacia: { desde: "cadera", d: [44, -2] }, doblez: "abajo" },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [58, 104], y: 110 },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
+  // Curl de muñeca invertido: la misma posición, con las palmas hacia abajo; la muñeca levanta el dorso de la mano.
+  "EJ-190": {
+    inicio: {
+      cadera: [84, 106],
+      tronco: 165,
+      brazo: { hacia: { desde: "cadera", d: [44, -2] }, doblez: "abajo" },
+      pierna: { hacia: [122, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [58, 104], y: 110 },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
+  // Curl invertido con barra: palmas hacia abajo; los codos quedan quietos y la barra sube hasta el pecho.
+  "EJ-191": {
+    inicio: { ...PARADO, brazo: { a: [10, 10] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: { ...PARADO, brazo: { a: [10, 140] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    equipo: [{ tipo: "barra", en: "manos" }],
+  },
+  // Curl nórdico asistido: de rodillas con los talones sujetos; el cuerpo baja recto hacia adelante.
+  "EJ-192": {
+    inicio: {
+      cadera: [96, 106],
+      tronco: 180,
+      brazo: { hacia: { desde: "hombro", d: [10, 12] }, doblez: "abajo" },
+      pierna: { a: [0, -90] },
+      pie: -90,
+    },
+    final: {
+      cadera: [124.2, 118.6],
+      tronco: 132,
+      cabeza: 130,
+      brazo: { hacia: { desde: "hombro", d: [12, 6] }, doblez: "abajo" },
+      pierna: { a: [-48, -90] },
+      pie: -90,
+    },
+    equipo: [
+      { tipo: "colchoneta", x: [30, 170] },
+      { tipo: "tabla", de: [40, 136], a: [64, 136] },
+    ],
+  },
+  // Curl femoral con fitball: cadera arriba y talones en la pelota; las rodillas la traen hacia la cadera.
+  "EJ-193": {
+    inicio: {
+      cadera: [96, 118],
+      tronco: -76,
+      cabeza: -96,
+      brazo: { a: [92, 92] },
+      pierna: { hacia: [160, 116], doblez: "arriba" },
+    },
+    final: {
+      cadera: [96, 112],
+      tronco: -64,
+      cabeza: -96,
+      brazo: { a: [92, 92] },
+      pierna: { hacia: [134, 116], doblez: "arriba" },
+    },
+    equipo: [{ tipo: "pelota", radio: 16 }],
+  },
+  // Aducción de cadera en máquina, de frente: sentado con las piernas abiertas; las piernas se cierran.
+  "EJ-194": {
+    inicio: {
+      cadera: [100, 80],
+      tronco: 180,
+      vista: "frente",
+      brazo: { a: [10, 10] },
+      brazoLejos: { a: [-10, -10] },
+      pierna: { hacia: [140, 140], doblez: "adelante" },
+      piernaLejos: { hacia: [60, 140], doblez: "atras" },
+      pie: 90,
+      pieLejos: -90,
+    },
+    final: {
+      cadera: [100, 80],
+      tronco: 180,
+      vista: "frente",
+      brazo: { a: [10, 10] },
+      brazoLejos: { a: [-10, -10] },
+      pierna: { hacia: [106, 150], doblez: "adelante" },
+      piernaLejos: { hacia: [94, 150], doblez: "atras" },
+      pie: 90,
+      pieLejos: -90,
+    },
+    equipo: [{ tipo: "banco", x: [80, 120], y: 84 }],
+    suelo: false,
+  },
+  // Plancha de Copenhague con rodilla apoyada: de costado sobre el antebrazo y la rodilla de arriba en el banco.
+  "EJ-195": {
+    inicio: {
+      cadera: [100, 120],
+      tronco: 100,
+      cabeza: 100,
+      vista: "frente",
+      brazo: { a: [0, 90] },
+      brazoLejos: { a: [-84, -84] },
+      pierna: { a: [-95, -95] },
+      pie: -95,
+      piernaLejos: { a: [-70, -70] },
+      pieLejos: -70,
+    },
+    equipo: [{ tipo: "banco", x: [14, 66], y: 120 }],
+  },
+  // Crunch con giro: boca arriba; los hombros se despegan y un codo va hacia la rodilla contraria.
+  "EJ-196": {
+    inicio: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { hacia: { desde: "hombro", d: [-14, -6] }, doblez: "arriba" },
+      pierna: { hacia: [134, APOYO], doblez: "arriba" },
+    },
+    final: {
+      cadera: [96, ACOSTADO],
+      tronco: -125,
+      cabeza: -120,
+      brazo: { hacia: { desde: "hombro", d: [-12, -10] }, doblez: "arriba" },
+      pierna: { hacia: [134, APOYO], doblez: "arriba" },
+    },
+    equipo: [{ tipo: "colchoneta", x: [14, 190] }],
+  },
+  // Inclinación lateral con mancuerna, de frente: mancuerna en una mano; el tronco se inclina de costado.
+  "EJ-197": {
+    inicio: { ...DE_FRENTE, brazo: { a: [6, 6] }, brazoLejos: { a: [-6, -6] } },
+    final: { ...DE_FRENTE, tronco: 162, brazo: { a: [16, 16] }, brazoLejos: { a: [8, 8] } },
+    equipo: [{ tipo: "mancuerna", en: "manoCerca" }],
+  },
 };
 
 /** La ilustración de un ejercicio de la biblioteca, si ya tiene. Los ejercicios propios no tienen. */

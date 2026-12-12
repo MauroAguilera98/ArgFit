@@ -337,6 +337,8 @@ describe("ejercicios con dos mancuernas (REQ-F5-22, D133)", () => {
       "EJ-172",
       "EJ-174",
       "EJ-178",
+      "EJ-189",
+      "EJ-190",
     ]);
   });
 
