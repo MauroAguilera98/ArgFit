@@ -155,6 +155,11 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
   it("TST-F10-026 la espalda tiene trapecio, espalda alta, dorsales y lumbares, y cada una se pinta con sus series", () => {
     // De frente se ven el trapecio, entre el cuello y el hombro, y el serrato, que se pinta con los dorsales.
     expect(delGrupo("Espalda")).toEqual(["Trapecio", "Serrato", "Trapecio", "Espalda alta", "Dorsales", "Lumbares"]);
+    // La franja entre los omóplatos (trapecio medio y bajo) va con la espalda alta, no con el trapecio de los
+    // encogimientos: de espaldas, el trapecio es un solo músculo a cada lado y la espalda alta, seis.
+    const trazos = (zona: string) => ZONAS.filter((z) => z.zona === zona).map((z) => z.d.split("M").length - 1);
+    expect(trazos("Trapecio")).toEqual([4, 2]);
+    expect(trazos("Espalda alta")).toEqual([12]);
     const { container } = render(
       <MapaCuerpo
         grupos={REMO}

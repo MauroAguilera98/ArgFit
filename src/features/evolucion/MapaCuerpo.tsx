@@ -46,6 +46,7 @@ import {
   TIBIAL,
   TRAPECIO_ESPALDAS,
   TRAPECIO_FRENTE,
+  TRAPECIO_MEDIO,
   TRICEPS,
   VASTO_EXTERNO,
 } from "./mapaCuerpoFormas";
@@ -109,7 +110,7 @@ export const ZONAS: readonly Zona[] = [
   { zona: "Tibial", d: partes(FRENTE, TIBIAL) },
   { zona: "Hombros", d: partes(ESPALDAS, HOMBRO_ESPALDAS) },
   { zona: "Trapecio", d: partes(ESPALDAS, TRAPECIO_ESPALDAS) },
-  { zona: "Espalda alta", d: partes(ESPALDAS, ESPALDA_ALTA) },
+  { zona: "Espalda alta", d: partes(ESPALDAS, [...TRAPECIO_MEDIO, ...ESPALDA_ALTA]) },
   { zona: "Dorsales", d: partes(ESPALDAS, DORSAL) },
   { zona: "Lumbares", d: partes(ESPALDAS, LUMBARES) },
   { zona: "Oblicuos", d: partes(ESPALDAS, OBLICUOS_ESPALDAS) },

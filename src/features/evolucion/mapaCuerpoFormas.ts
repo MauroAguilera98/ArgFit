@@ -155,12 +155,19 @@ export const TIBIAL = [
   pares([21.9, 212.4, 21.3, 212.8, 19.7, 219.6, 18.2, 228.5, 18.4, 229.3, 19.7, 229.9, 20.2, 229.5]),
 ];
 
-/** Trapecio de espaldas: alto, medio y bajo. */
+/** Trapecio alto de espaldas, del cuello a los hombros: el que trabajan los encogimientos. */
 export const TRAPECIO_ESPALDAS = [
   pares([
     2.2, 30.6, 1.8, 35.3, 2.4, 40, 3.9, 44.6, 5.7, 47.1, 17.6, 50.4, 21.9, 48.7, 21.5, 47.9, 9.2, 41.3, 6.2, 37.8, 4.1,
     31, 3.1, 30.3,
   ]),
+];
+
+/**
+ * Trapecio medio y bajo, la franja entre los omóplatos: va con la espalda alta, porque lo trabajan los remos y las
+ * aperturas invertidas (pedido de Mauro, 2026-12-12: "Los del medio sin marcar").
+ */
+export const TRAPECIO_MEDIO = [
   pares([
     16.5, 50.7, 6.9, 48.1, 5.8, 48.3, 3.1, 51.4, 1.9, 54.4, 1.6, 62.6, 9.7, 57.3, 10.8, 54.6, 12.2, 53, 16.2, 51.2,
   ]),
