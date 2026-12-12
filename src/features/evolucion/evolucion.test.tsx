@@ -396,6 +396,54 @@ describe("lista de músculos de a cinco con flechas (REQ-F10-15)", () => {
   });
 });
 
+describe("el músculo elegido en la figura y en la lista (REQ-F10-16)", () => {
+  const dia = sumarDias(LUNES, 1);
+  const hechas = (n: number, id: string) => Array.from({ length: n }, (_x, i) => serie("s1", dia, id, i + 1));
+  const bloque = () => screen.getByRole("region", { name: "Series por músculo" });
+  const zonas = (c: HTMLElement, zona: string) => [...c.querySelectorAll(`.mapa-cuerpo-zona[data-zona="${zona}"]`)];
+  const elegidas = (c: HTMLElement) =>
+    new Set([...c.querySelectorAll(".mapa-cuerpo-zona[data-elegida]")].map((z) => z.getAttribute("data-zona")));
+  const boton = (nombre: string) => within(bloque()).getByRole("button", { name: new RegExp(`^${nombre}`) });
+
+  it("TST-F10-036 tocar un músculo en la figura lo marca en la lista y pasa a su página; tocarlo otra vez lo suelta", () => {
+    const series = [...hechas(6, BANCA), ...hechas(4, REMO)];
+    const { container } = ver(base({ sesiones: [sesion("s1", dia)], series }));
+    // Bíceps es el sexto: está en la segunda página.
+    expect(within(bloque()).queryByRole("button", { name: /^Bíceps/ })).toBeNull();
+    fireEvent.pointerUp(zonas(container, "Bíceps")[0] as Element);
+    expect(boton("Bíceps")).toHaveAttribute("aria-pressed", "true");
+    expect(within(bloque()).getByText("6 a 6 de 6")).toBeInTheDocument();
+    expect(elegidas(container)).toEqual(new Set(["Bíceps"]));
+    fireEvent.pointerUp(zonas(container, "Bíceps")[0] as Element);
+    expect(boton("Bíceps")).toHaveAttribute("aria-pressed", "false");
+    expect(elegidas(container).size).toBe(0);
+    // Un músculo sin series no se elige.
+    fireEvent.pointerUp(zonas(container, "Cuádriceps")[0] as Element);
+    expect(elegidas(container).size).toBe(0);
+  });
+
+  it("TST-F10-037 tocar un músculo en la lista lo ilumina en la figura; lo que no tiene zona no es un botón", () => {
+    const dislocaciones = idEj("Dislocaciones de hombro con banda o palo");
+    const movilidad = [1, 2].map((n) => serie("s1", dia, dislocaciones, n, { reps: null, segundos: 30, carga: 0 }));
+    const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(6, BANCA), ...movilidad] }));
+    fireEvent.click(boton("Hombros"));
+    expect(boton("Hombros")).toHaveAttribute("aria-pressed", "true");
+    expect(boton("Pecho")).toHaveAttribute("aria-pressed", "false");
+    // Hombros está en las dos figuras: se iluminan las dos.
+    expect(zonas(container, "Hombros").every((z) => z.hasAttribute("data-elegida"))).toBe(true);
+    expect(elegidas(container)).toEqual(new Set(["Hombros"]));
+    fireEvent.click(boton("Pecho"));
+    expect(elegidas(container)).toEqual(new Set(["Pecho"]));
+    fireEvent.click(boton("Pecho"));
+    expect(elegidas(container).size).toBe(0);
+    expect(within(bloque()).queryByRole("button", { name: /^Movilidad/ })).toBeNull();
+    // Cambiar de período suelta el elegido.
+    fireEvent.click(boton("Tríceps"));
+    elegirPeriodo("3 meses");
+    expect(elegidas(container).size).toBe(0);
+  });
+});
+
 describe("sesiones de un día, sin lista aparte (REQ-F10-10)", () => {
   it("TST-F10-019 tocar el día muestra el día de la rutina, los minutos y las series sin el calentamiento; no hay Últimas sesiones", () => {
     const dia = sumarDias(LUNES, 1);

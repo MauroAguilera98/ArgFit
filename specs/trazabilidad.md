@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-12. No se edita a mano.
 
-Totales: 207 REQ · 140 DES · 754 TST (706 con test en el código) · 234 TASK.
+Totales: 208 REQ · 141 DES · 756 TST (708 con test en el código) · 235 TASK.
 
 ## Por requisito
 
@@ -45,6 +45,7 @@ Totales: 207 REQ · 140 DES · 754 TST (706 con test en el código) · 234 TASK.
 | REQ-F10-13 | specs/requisitos/F10-evolucion.md | Should | DES-F10-06 | TST-F10-028, TST-F10-029 | TASK-D4-58, TASK-F10-07 |
 | REQ-F10-14 | specs/requisitos/F10-evolucion.md | Could | DES-F10-07 | TST-F10-030, TST-F10-031 | TASK-F10-08, TASK-F10-09, TASK-F10-10 |
 | REQ-F10-15 | specs/requisitos/F10-evolucion.md | Could | DES-F10-08 | TST-F10-034, TST-F10-035 | TASK-F10-12 |
+| REQ-F10-16 | specs/requisitos/F10-evolucion.md | Could | DES-F10-09 | TST-F10-036, TST-F10-037 | TASK-F10-13 |
 | REQ-F11-01 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-001, TST-F11-002 | TASK-F11-01 |
 | REQ-F11-02 | specs/requisitos/F11-logros.md | Could | DES-D1-03, DES-F11-01 | TST-F11-003, TST-F11-004 | TASK-F11-01 |
 | REQ-F11-03 | specs/requisitos/F11-logros.md | Could | DES-F11-01 | TST-F11-005, TST-F11-006 | TASK-F11-01 |
@@ -356,6 +357,8 @@ Totales: 207 REQ · 140 DES · 754 TST (706 con test en el código) · 234 TASK.
 | TST-F10-031 | REQ-F10-14 | negativo | TASK-F10-08, TASK-F10-10 | src/features/evolucion/constancia.test.tsx |
 | TST-F10-034 | REQ-F10-15 | feliz | TASK-F10-12 | src/features/evolucion/evolucion.test.tsx |
 | TST-F10-035 | REQ-F10-15 | negativo | TASK-F10-12 | src/domain/evolucion.test.ts, src/features/evolucion/evolucion.test.tsx |
+| TST-F10-036 | REQ-F10-16 | feliz | TASK-F10-13 | src/features/evolucion/evolucion.test.tsx |
+| TST-F10-037 | REQ-F10-16 | negativo | TASK-F10-13 | src/features/evolucion/evolucion.test.tsx |
 | TST-F11-001 | REQ-F11-01 | feliz | TASK-F11-01 | src/domain/logros.test.ts |
 | TST-F11-002 | REQ-F11-01 | negativo | TASK-F11-01 | src/data/progreso.test.ts, src/domain/logros.test.ts |
 | TST-F11-003 | REQ-F11-02 | feliz | TASK-F11-01 | src/data/progreso.test.ts, src/domain/logros.test.ts |
