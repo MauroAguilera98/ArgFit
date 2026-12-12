@@ -1,3 +1,4 @@
+// REQ-F5-27 · TST-F5-113 · TST-F5-115 · TASK-F5-25
 // REQ-F5-03 · REQ-F5-04 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-008 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-011 · TST-F5-014 · TST-F5-015 · TST-F5-016 · TST-F5-027 · TST-F5-028 · TASK-D2-02 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
 // REQ-F7-06 · TST-F7-048 · TST-F7-050 · TASK-F7-05
 // REQ-F5-15 · TST-F5-105 · TASK-F5-22
@@ -762,5 +763,35 @@ describe("la serie lee solo lo que la regla necesita (TASK-F5-22)", () => {
     for (const espia of enteras) expect(espia).not.toHaveBeenCalled();
     expect(r.reaccion).toMatchObject({ cortar: true, bloquear: true, pedirZona: true });
     expect(await db.bloqueos.get(serieBase(1).id)).toBeDefined();
+  });
+});
+
+describe("reps de cada lado (REQ-F5-27)", () => {
+  it("TST-F5-113 guarda las reps de cada lado con las reps del lado peor, en la misma fila y sin migrar la base", async () => {
+    const serie = serieBase(1, { reps: 8, porLado: { izq: 10, der: 8 } });
+    await guardarSerie(ctx, datos(serie));
+    expect(await db.series.get(serie.id)).toEqual(serie);
+    expect(db.verno).toBe(2);
+  });
+
+  it("TST-F5-116 sin anotar los lados la fila queda como siempre, sin el campo", async () => {
+    const serie = serieBase(1);
+    await guardarSerie(ctx, datos(serie));
+    expect("porLado" in ((await db.series.get(serie.id)) ?? {})).toBe(false);
+  });
+
+  it.each([
+    ["reps que no son las del lado peor", { reps: 10, porLado: { izq: 10, der: 8 } }],
+    ["un lado en 0", { reps: 0, porLado: { izq: 0, der: 8 } }],
+    ["un lado en 101", { reps: 8, porLado: { izq: 101, der: 8 } }],
+    ["un lado con decimales", { reps: 8, porLado: { izq: 9.5, der: 8 } }],
+    ["lados en una serie por segundos", { reps: null, segundos: 30, porLado: { izq: 30, der: 30 } }],
+  ] as [string, Partial<Serie>][])("TST-F5-115 rechaza la serie con %s y no escribe nada", async (_t, o) => {
+    const serie = serieBase(1, o);
+    const modo = serie.segundos !== null ? "segundos" : "kg";
+    await expect(guardarSerie(ctx, datos(serie, { modo }))).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-SERIE-INVALIDA",
+    });
+    expect(await db.series.count()).toBe(0);
   });
 });

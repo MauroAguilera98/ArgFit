@@ -1,3 +1,4 @@
+// REQ-F5-27 · TST-F5-119 · TST-F5-120 · TASK-F5-25
 // REQ-F4-36 · TST-F4-139 · TASK-F4-30 · REQ-F1-03 · TST-F1-102 · TST-F1-104 · TASK-F1-15
 // REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04
 // @vitest-environment jsdom
@@ -1894,5 +1895,83 @@ describe("aptitud respondida sin la pregunta de embarazo en el respaldo (TASK-F1
     }
     expect(error).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "aptitud", campo: "sinEmbarazo" });
     expect(await foto(db)).toEqual(antes);
+  });
+});
+
+describe("reps de cada lado en la copia de los datos (REQ-F5-27)", () => {
+  /** La primera serie por repeticiones del archivo, con 10 del lado izquierdo y 8 del derecho (las reps, el lado peor). */
+  const conLados = (a: ArchivoDatos, reps = 8): Record<string, unknown> => {
+    const fila = (a.datos.series as Record<string, unknown>[]).find((x) => x.segundos === null);
+    if (fila === undefined) throw new Error("el fixture no trae series por repeticiones");
+    fila.reps = reps;
+    fila.porLado = { izq: 10, der: 8 };
+    return fila;
+  };
+
+  it("TST-F5-120 exportar e importar lleva las reps de cada lado, y exportar de nuevo da lo mismo", async () => {
+    const archivo = clonarActual();
+    const fila = conLados(archivo);
+    await importarTexto(db, JSON.stringify(archivo));
+    expect(await db.series.get(String(fila.id))).toMatchObject({ reps: 8, porLado: { izq: 10, der: 8 } });
+    let texto = "";
+    await exportarDatos(db, await leerGeneracion(db), AHORA, async (a) => {
+      texto = a.texto;
+      return "hecha";
+    });
+    const exportada = (JSON.parse(texto) as ArchivoDatos).datos.series as Serie[];
+    expect(exportada.find((x) => x.id === fila.id)?.porLado).toEqual({ izq: 10, der: 8 });
+    const otra = await otraBase();
+    await importarTexto(otra, texto);
+    expect(await otra.series.toArray()).toEqual(await db.series.toArray());
+  });
+
+  it("TST-F5-120 una copia anterior, sin reps por lado, se importa igual y ninguna serie las gana", async () => {
+    await importarTexto(db, FIXTURE);
+    const series = await db.series.toArray();
+    expect(series.length).toBe(archivoFixture().datos.series?.length);
+    expect(series.some((x) => "porLado" in x)).toBe(false);
+  });
+
+  it("TST-F5-120 reps que no son las del lado peor rechazan el archivo entero y no cambian nada", async () => {
+    const archivo = clonarActual();
+    const fila = conLados(archivo, 9);
+    const antes = await foto(db);
+    await expect(importarTexto(db, JSON.stringify(archivo))).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-RANGO",
+      tabla: "series",
+      id: fila.id,
+      campo: "porLado",
+    });
+    expect(await foto(db)).toEqual(antes);
+  });
+
+  it.each([
+    ["un lado en 0", { izq: 0, der: 8 }, "ARGFIT-D2-RANGO"],
+    ["un lado en 101", { izq: 101, der: 8 }, "ARGFIT-D2-RANGO"],
+    ["un lado escrito como texto", { izq: "10", der: 8 }, "ARGFIT-D2-FORMA"],
+    ["un lado que falta", { izq: 10 }, "ARGFIT-D2-FORMA"],
+    ["un valor nulo", null, "ARGFIT-D2-FORMA"],
+  ])("TST-F5-120 rechaza el archivo entero con %s", async (_t, valor, codigo) => {
+    const archivo = clonarActual();
+    const fila = conLados(archivo);
+    fila.porLado = valor;
+    const antes = await db.series.count();
+    await expect(importarTexto(db, JSON.stringify(archivo))).rejects.toMatchObject({
+      codigo,
+      tabla: "series",
+      campo: "porLado",
+    });
+    expect(await db.series.count()).toBe(antes);
+  });
+
+  it("TST-F5-120 una serie en segundos no puede traer reps por lado", async () => {
+    const archivo = clonarActual();
+    const fila = conLados(archivo);
+    fila.reps = null;
+    fila.segundos = 30;
+    await expect(importarTexto(db, JSON.stringify(archivo))).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-RANGO",
+      campo: "porLado",
+    });
   });
 });

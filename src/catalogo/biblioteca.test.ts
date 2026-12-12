@@ -1,3 +1,4 @@
+// REQ-F5-27 · TST-F5-112 · TST-F5-114 · TASK-F5-25
 // REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TASK-F2-14
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +13,8 @@ import {
   estaRetirado,
   nombreDe,
   PATRONES_FUERZA,
+  UNILATERALES,
+  unilateral,
   ZONAS_CARGA,
 } from "./biblioteca";
 import { BIBLIOTECA_COMPLETA } from "./bibliotecaCompleta";
@@ -361,5 +364,28 @@ describe("ejercicios con dos mancuernas (REQ-F5-22, D133)", () => {
     expect(dosMancuernas({ ...base, nombre: "Press con mancuernasoide" })).toBe(false);
     // Un ejercicio propio, aunque diga "mancuernas" y lleve kg, no lo lleva.
     expect(dosMancuernas({ ...base, id: "propio-1", nombre: "Curl con mancuernas" })).toBe(false);
+  });
+});
+
+describe("ejercicios a un lado (REQ-F5-27, D140)", () => {
+  it("TST-F5-112 la lista fija: todos existen, son de fuerza y sus pasos dicen que se hace un lado por vez", () => {
+    const ids = [...UNILATERALES];
+    expect(ids).toHaveLength(34);
+    expect([...ids].sort()).toEqual(ids);
+    for (const id of ids) {
+      const e = BIBLIOTECA.find((x) => x.id === id);
+      expect(e?.tipo, id).toBe("fuerza");
+      expect(e !== undefined && unilateral(e), id).toBe(true);
+    }
+    for (const id of ["EJ-007", "EJ-041", "EJ-024", "EJ-229", "EJ-246"]) expect(UNILATERALES.has(id)).toBe(true);
+  });
+
+  it("TST-F5-114 lo bilateral, lo que alterna en el lugar y los ejercicios propios no lo llevan", () => {
+    // Press banca, curl con mancuernas (las dos a la vez), sentadilla goblet, dead bug, bird dog, crunch con giro, marcha.
+    for (const id of ["EJ-025", "EJ-053", "EJ-003", "EJ-060", "EJ-061", "EJ-196", "EJ-222"]) {
+      expect(unilateral({ id }), id).toBe(false);
+    }
+    expect(unilateral({ id: "propio-1" })).toBe(false);
+    expect(BIBLIOTECA.filter((e) => e.tipo !== "fuerza").some(unilateral)).toBe(false);
   });
 });

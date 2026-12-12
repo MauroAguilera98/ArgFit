@@ -1,3 +1,4 @@
+// REQ-F5-27 · TST-F5-120 · TASK-F5-25
 // REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · REQ-F4-36 · TST-F4-139 · TASK-F4-30 · TST-F1-102 · TASK-F1-15
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
@@ -220,6 +221,9 @@ const FORMA_V2: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     punzante: booleano,
     zonaDolor: nulo(texto),
     confirmadaEn: numero,
+    // REQ-F5-27: las reps de cada lado, o ausente (las copias anteriores no lo traen). Si viene, tiene que coincidir con
+    // `reps` (el lado peor): eso lo controla `motivosInvalidos` junto con los rangos.
+    porLado: opcional(objeto({ izq: entero, der: entero })),
   },
   tests: {
     id: texto,
