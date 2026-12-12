@@ -518,7 +518,7 @@ describe("series por zona de la figura (DES-F10-05, pedidos de Mauro)", () => {
       { grupo: "Dorsales", series: 6, principal: 6 },
       { grupo: "Bíceps", series: 3, principal: 0 },
       { grupo: "Glúteos", series: 3, principal: 3 },
-      { grupo: "Espalda alta", series: 2, principal: 0 },
+      { grupo: "Trapecio medio y romboides", series: 2, principal: 0 },
       { grupo: "Oblicuos", series: 2, principal: 2 },
       { grupo: "Lumbares", series: 1.5, principal: 0 },
       { grupo: "Isquiotibiales", series: 1.5, principal: 0 },
@@ -545,7 +545,7 @@ describe("series por músculo para la lista de Evolución (REQ-F10-15)", () => {
     ];
     expect(seriesPorMusculo(series, p())).toEqual([
       { musculo: "Dorsales", series: 4, zona: "Dorsales" },
-      { musculo: "Espalda alta", series: 2, zona: "Espalda alta" },
+      { musculo: "Trapecio medio y romboides", series: 2, zona: "Trapecio medio y romboides" },
       { musculo: "Bíceps", series: 2, zona: "Bíceps" },
       { musculo: "Movilidad", series: 2, zona: null },
       { musculo: "Ejercicio propio", series: 1, zona: null },

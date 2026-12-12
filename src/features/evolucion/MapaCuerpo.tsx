@@ -5,8 +5,9 @@
 // Idea original que eligió Mauro (DES-F10-05): cuando la figura entra en pantalla, cada zona pintada se llena de
 // abajo hacia arriba, primero la de más series (`data-orden`). Pedidos de Mauro: la silueta y los músculos son los de
 // sus dos imágenes de referencia, calcados (`mapaCuerpoFormas`), sin color hasta que tienen series; la espalda va
-// dividida en trapecio, espalda alta, dorsales y lumbares, y el core en abdominales y oblicuos, cada zona con sus
-// propias series. El músculo principal de cada ejercicio se pinta más oscuro que los que lo acompañan. Tocar un músculo
+// dividida en trapecio, trapecio medio y romboides, infraespinoso y redondos, dorsales y lumbares, y el core en
+// abdominales y oblicuos, cada zona con sus propias series.
+// El músculo principal de cada ejercicio se pinta más oscuro que los que lo acompañan. Tocar un músculo
 // con series lo elige: se ilumina acá y se marca en la lista (REQ-F10-16); con el teclado se elige desde la lista. Un
 // músculo pintado solo porque acompaña a otro (el antebrazo al bíceps) elige a ese otro; el tibial es uno propio.
 import { useRef } from "react";
@@ -28,12 +29,12 @@ import {
   BICEPS,
   CUADRICEPS,
   DORSAL,
-  ESPALDA_ALTA,
   FLEXOR_CADERA,
   GLUTEOS,
   HOMBRO_ESPALDAS,
   HOMBRO_FRENTE,
   HOMBRO_POSTERIOR,
+  INFRAESPINOSO,
   ISQUIOTIBIALES,
   LUMBARES,
   OBLICUOS_ESPALDAS,
@@ -112,7 +113,8 @@ export const ZONAS: readonly Zona[] = [
   { zona: "Hombros", d: partes(ESPALDAS, HOMBRO_ESPALDAS) },
   { zona: "Hombros posteriores", d: partes(ESPALDAS, HOMBRO_POSTERIOR) },
   { zona: "Trapecio", d: partes(ESPALDAS, TRAPECIO_ESPALDAS) },
-  { zona: "Espalda alta", d: partes(ESPALDAS, [...TRAPECIO_MEDIO, ...ESPALDA_ALTA]) },
+  { zona: "Trapecio medio y romboides", d: partes(ESPALDAS, TRAPECIO_MEDIO) },
+  { zona: "Infraespinoso y redondos", d: partes(ESPALDAS, INFRAESPINOSO) },
   { zona: "Dorsales", d: partes(ESPALDAS, DORSAL) },
   { zona: "Lumbares", d: partes(ESPALDAS, LUMBARES) },
   { zona: "Oblicuos", d: partes(ESPALDAS, OBLICUOS_ESPALDAS) },
@@ -130,7 +132,7 @@ const DETALLE = partes(FRENTE, FLEXOR_CADERA);
 
 /**
  * Las series de cada grupo pintado, de mayor a menor, para quien no ve la figura; si el grupo tiene más de una zona con
- * series, o una que no se llama como él, las dice también ("Espalda 6 series (Dorsales 4, Espalda alta 2)").
+ * series, o una que no se llama como él, las dice también ("Espalda 6 series (Dorsales 4, Trapecio medio y romboides 2)").
  */
 export function textoMapaCuerpo(grupos: readonly SeriesDeGrupo[], zonas: readonly SeriesDeGrupo[] = []): string {
   const pintados = grupos.filter((g) => g.series > 0 && (GRUPOS_CUERPO as readonly string[]).includes(g.grupo));

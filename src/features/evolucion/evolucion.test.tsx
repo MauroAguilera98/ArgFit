@@ -366,8 +366,8 @@ describe("lista de músculos de a cinco con flechas (REQ-F10-15)", () => {
 
   it("TST-F10-034 con más de cinco músculos muestra cinco y las flechas pasan a los siguientes y vuelven", () => {
     ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(6, BANCA), ...hechas(4, REMO)] }));
-    // Banca ×6: Pecho 6, Hombros 3, Tríceps 3. Remo ×4: Dorsales 4, Espalda alta 2, Bíceps 2.
-    expect(nombres()).toEqual(["Pecho", "Dorsales", "Hombros", "Tríceps", "Espalda alta"]);
+    // Banca ×6: Pecho 6, Hombros 3, Tríceps 3. Remo ×4: Dorsales 4, Trapecio medio y romboides 2, Bíceps 2.
+    expect(nombres()).toEqual(["Pecho", "Dorsales", "Hombros", "Tríceps", "Trapecio medio y romboides"]);
     const antes = within(bloque()).getByRole("button", { name: "Músculos anteriores" });
     const despues = within(bloque()).getByRole("button", { name: "Músculos siguientes" });
     expect(antes).toBeDisabled();
@@ -457,6 +457,20 @@ describe("el músculo elegido en la figura y en la lista (REQ-F10-16)", () => {
     const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, militar) }));
     expect(nivel(container, "Hombros").every((n) => n !== "0")).toBe(true);
     expect(nivel(container, "Hombros posteriores")).toEqual(["0"]);
+  });
+
+  it("TST-F10-026 la franja entre los omóplatos y el infraespinoso son músculos propios: el remo pinta uno y la rotación externa, el otro", () => {
+    const rotacion = idEj("Rotación externa en polea con el codo pegado al cuerpo");
+    const apertura = idEj("Apertura invertida en polea");
+    const nivel = (c: HTMLElement, zona: string) => zonas(c, zona).map((z) => z.getAttribute("data-nivel"));
+    const primero = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, rotacion) }));
+    expect(boton("Infraespinoso y redondos")).toHaveTextContent(/4 series$/);
+    expect(nivel(primero.container, "Infraespinoso y redondos").every((n) => n !== "0")).toBe(true);
+    expect(nivel(primero.container, "Trapecio medio y romboides")).toEqual(["0"]);
+    primero.unmount();
+    const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, apertura) }));
+    expect(boton("Trapecio medio y romboides")).toHaveTextContent(/4 series$/);
+    expect(nivel(container, "Infraespinoso y redondos")).toEqual(["0"]);
   });
 
   it("TST-F10-037 tocar un músculo en la lista lo ilumina en la figura; lo que no tiene zona no es un botón", () => {

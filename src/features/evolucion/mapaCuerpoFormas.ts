@@ -164,8 +164,9 @@ export const TRAPECIO_ESPALDAS = [
 ];
 
 /**
- * Trapecio medio y bajo, la franja entre los omóplatos: va con la espalda alta, porque lo trabajan los remos y las
- * aperturas invertidas (pedido de Mauro, 2026-12-12: "Los del medio sin marcar").
+ * Trapecio medio y bajo con los romboides, la franja entre los omóplatos: un músculo propio, que se pinta con lo que
+ * la biblioteca llama espalda alta, los remos y las aperturas invertidas (pedidos de Mauro, 2026-12-12: "Los del medio
+ * sin marcar"; "Separar y sumar 4").
  */
 export const TRAPECIO_MEDIO = [
   pares([
@@ -190,8 +191,11 @@ export const HOMBRO_POSTERIOR = [
   pares([16.1, 56.4, 20.8, 59.6, 26.9, 65.3, 33.3, 68.7, 32.4, 62.5, 31.3, 59.2, 29.7, 56.4, 27.5, 54.2, 22.8, 52.2]),
 ];
 
-/** Espalda alta sobre el omóplato: infraespinoso y redondos. */
-export const ESPALDA_ALTA = [
+/**
+ * Infraespinoso y redondos, sobre el omóplato: un músculo propio, que se pinta con las rotaciones externas (pedido de
+ * Mauro, 2026-12-12: "Separar y sumar 4").
+ */
+export const INFRAESPINOSO = [
   pares([15.9, 57.3, 15, 58, 12.3, 67.9, 12.6, 70.6, 14, 73.5, 18.5, 68.4, 21.5, 61.4, 19.7, 59.5]),
   pares([22.1, 62.1, 19.7, 68, 24.8, 64.8]),
   pares([26.1, 65.4, 25.2, 65.2, 18.4, 69.9, 14.9, 74.2, 19.7, 74.2, 24.7, 71.9, 25.2, 71.1]),
