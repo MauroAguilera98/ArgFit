@@ -84,8 +84,8 @@ export type DatosSesion = {
 };
 
 /**
- * Un toque de "Hecha" a menos de esto del anterior, en el mismo puesto y sin haber cambiado nada en el formulario nuevo, no
- * hace nada (REQ-F5-05, TST-F5-103): sin esperar lo guardado, el formulario de la serie siguiente aparece bajo el dedo, y un
+ * Un toque de "Hecha" en la serie que sigue, a menos de esto del anterior, del mismo ejercicio y sin haber cambiado nada en
+ * el formulario nuevo, no hace nada (REQ-F5-05, TST-F5-103): sin esperar lo guardado, el formulario de la serie siguiente aparece bajo el dedo, y un
  * doble toque no cambia ningún valor. `[SUPUESTO: 1 s; nadie termina una serie en menos]`
  */
 const ANTIREBOTE_MS = 1000;
@@ -221,7 +221,7 @@ export function Sesion({ datos, servicios }: Props) {
   // la pantalla ya volvió atrás. Un toque nuevo y "Terminar" la esperan; si falló (`vueltas` cambió), no hacen nada.
   const escritura = useRef<Promise<void> | null>(null);
   const vueltas = useRef(0);
-  const ultimoToque = useRef<{ posicion: number; en: number } | null>(null);
+  const ultimoToque = useRef<{ posicion: number; ejercicioId: string; numero: number; en: number } | null>(null);
   // La serie que volvió sin guardar en cada puesto, con su aviso: su formulario arranca con esos valores (REQ-F5-13).
   const [sinGuardar, setSinGuardar] = useState<Record<number, { serie: Serie; aviso: string }>>({});
   const quitarSinGuardar = (posicion: number) =>
@@ -269,10 +269,16 @@ export function Sesion({ datos, servicios }: Props) {
       await escritura.current;
       if (vueltas.current !== vuelta) return;
     }
+    // Solo frena la serie que sigue a la recién tocada, del mismo ejercicio en el mismo puesto: la primera serie de la
+    // alternativa del corte va en el mismo puesto y es otro ejercicio.
     const previo = ultimoToque.current;
-    if (!extra.tocada && previo !== null && previo.posicion === f.posicion && tocadaEn - previo.en < ANTIREBOTE_MS)
-      return;
-    ultimoToque.current = { posicion: f.posicion, en: tocadaEn };
+    const esLaQueSigue =
+      previo !== null &&
+      previo.posicion === f.posicion &&
+      previo.ejercicioId === f.ejercicio.id &&
+      previo.numero + 1 === numero;
+    if (!extra.tocada && esLaQueSigue && tocadaEn - previo.en < ANTIREBOTE_MS) return;
+    ultimoToque.current = { posicion: f.posicion, ejercicioId: f.ejercicio.id, numero, en: tocadaEn };
     if (hayCorteDolor(serie) || extra.sobreTope) {
       // Con dolor de 4 o más, punzante o sobre el tope se espera lo guardado: de ahí salen el corte, el bloqueo, la zona y
       // la alternativa (DES-F5-01). Si falla, el formulario avisa y conserva los valores.

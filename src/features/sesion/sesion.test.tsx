@@ -2811,6 +2811,19 @@ describe('"Hecha" sin esperar lo guardado (TASK-F5-22)', () => {
     expect((await guardadas()).map((x) => x.carga).sort()).toEqual([6000, 6500]);
   });
 
+  it("TST-F5-103 la alternativa del corte va en el mismo puesto: su primera serie se registra aunque no pase el segundo", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    marcarDolor(5);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    fireEvent.click(await screen.findByRole("button", { name: "hombro" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Hacer esta alternativa/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    const alternativa = (await guardadas()).find((x) => x.ejercicioId !== PRESS.id);
+    expect(alternativa).toMatchObject({ dolor: 0 });
+  });
+
   it("terminar espera la serie que se está guardando y, si falló, no cierra la sesión", async () => {
     const sesion = await abrirSesion();
     const real = (await servicios()).guardar;
