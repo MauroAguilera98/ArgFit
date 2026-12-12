@@ -2391,11 +2391,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Bajá un pie despacio hacia el piso mientras la otra rodilla se queda arriba, contra la banda",
       "Volvé a subirlo y repetí con la otra pierna, alternando",
     ],
-    errores: [
-      "Despegar la espalda baja del piso",
-      "Aguantar la respiración",
-      "Mover las piernas rápido, sin control",
-    ],
+    errores: ["Despegar la espalda baja del piso", "Aguantar la respiración", "Mover las piernas rápido, sin control"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
@@ -2406,11 +2402,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Subí esa rodilla hacia el pecho sin inclinar el tronco hacia atrás",
       "Bajá lento hasta apoyar el pie y repetí; después cambiá de pierna",
     ],
-    errores: [
-      "Inclinar el tronco hacia atrás",
-      "Subir la rodilla con impulso",
-      "Usar una mancuerna pesada",
-    ],
+    errores: ["Inclinar el tronco hacia atrás", "Subir la rodilla con impulso", "Usar una mancuerna pesada"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
