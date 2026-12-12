@@ -1,3 +1,4 @@
+// REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F4-36 · REQ-F4-05 · TST-F4-010 · TST-F4-011 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-D4-75 · DES-D4-51
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · REQ-F7-06 · TASK-F7-05
 // REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · REQ-F4-04 · REQ-F5-25 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29 · REQ-F3-04 · TST-F3-033 · TASK-F3-07
@@ -360,6 +361,7 @@ describe("servicios reales de la sesión (REQ-F5-09)", () => {
 
   it("TST-F5-018 terminar con los servicios reales cierra la sesión y muestra el resumen con la próxima carga", async () => {
     await abrir();
+    fireEvent.click(screen.getByRole("button", { name: "RIR 2" }));
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await db.series.count()).toBe(1));
     fireEvent.click(await screen.findByRole("button", { name: "Terminar sesión" }));
@@ -371,6 +373,7 @@ describe("servicios reales de la sesión (REQ-F5-09)", () => {
   it("TST-F5-018 si falla el paso posterior al cierre, el resumen se muestra igual (sin próximas cargas), la sesión queda cerrada y el candado se suelta recién al final", async () => {
     const c = candadoQueSeSuelta();
     await abrir(c);
+    fireEvent.click(screen.getByRole("button", { name: "RIR 2" }));
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await db.series.count()).toBe(1));
     const duenoAlFallar: boolean[] = [];
@@ -449,6 +452,7 @@ describe("servicios reales de la sesión (REQ-F5-09)", () => {
     await abrir();
     fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dolor 8" }));
+    fireEvent.click(screen.getByRole("button", { name: "RIR 2" }));
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     // El aviso del corte (no el "Cuándo parar" fijo de la referencia, que ya está en pantalla antes de guardar).
     expect(await screen.findByText(/consultá a un profesional de la salud antes de volver/i)).toBeInTheDocument();
@@ -686,6 +690,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
     await abiertaYOlvidada();
     // La sesión abre en el calentamiento (TST-F5-078): se saltea para llegar a la serie.
     fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
+    fireEvent.click(screen.getByRole("button", { name: "RIR 2" }));
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     expect(await screen.findByText(/quedó 12 horas sin tocar/)).toBeInTheDocument();
     expect(await db.series.count()).toBe(0);
@@ -1826,5 +1831,154 @@ describe("refuerzo de postura de la sesión según su versión de rutina (REQ-F4
       expect(calma.some((p) => enRefuerzo.has(p.ejercicioId))).toBe(false);
     }
     expect(bloquesDe(e, perfil(), sesion)).toEqual(bloquesDe(e, perfil(), sesion, undefined));
+  });
+});
+
+describe("el RIR de la primera serie con el historial y los servicios reales (REQ-F5-01, TASK-F5-23)", () => {
+  afterEach(() => vi.useRealTimers());
+  const candadoDueno: Candado = {
+    tomar: async () => true,
+    seguirAqui: async () => true,
+    soltar: vi.fn(),
+    esDueno: () => true,
+    estado: () => "dueno",
+    alCambiar: () => () => undefined,
+    cerrar: () => undefined,
+  };
+  const entorno = () => ({ perfil: perfil(), aptitudes: [] as EstadoInicio["aptitudes"] });
+  const fichasDeHoy = async () =>
+    armarFichas(
+      await conHistoria(db, await leerEntorno(db, Date.now()), [PRESS.id]),
+      entorno(),
+      [item(PRESS.id)],
+      Date.now(),
+    );
+  const grupoRir = () => screen.getByRole("group", { name: /^RIR/ });
+  const rirElegido = () =>
+    within(grupoRir())
+      .queryAllByRole("button", { pressed: true })
+      .map((b) => b.textContent);
+  const deHoy = async () => (await db.series.toArray()).filter((s) => s.sesionId === "ses-hoy");
+
+  /** La sesión de hoy con el press de 3 series, armada como la arma la app: fichas del historial y servicios reales. */
+  async function abrirHoy() {
+    vi.useFakeTimers({ toFake: ["Date"], now: HOY + 3_600_000 });
+    const ctx = { db, generacion: base.generacion, candado: candadoDueno };
+    const { sesion } = await empezarSesion(ctx, {
+      id: "ses-hoy",
+      tipo: "fuerza",
+      ahora: Date.now(),
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 3, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+    });
+    const fichas = await fichasDeHoy();
+    const servicios = crearServiciosSesion({
+      base,
+      candado: candadoDueno,
+      entorno: entorno(),
+      sesion,
+      plan: [item(PRESS.id)],
+      ejercicios: (await leerEntorno(db, Date.now())).fichas,
+      alDeclarar: async () => undefined,
+    });
+    return { sesion, fichas, servicios };
+  }
+
+  const estado = (): EstadoInicio => ({
+    aviso: null,
+    perfil: perfil(),
+    aptitudes: [{ id: "apt-1", fecha: HOY, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+  /** La última sesión del press: 3 × 9 con 80 kg y RIR 3. Hoy precarga 80 kg × 10, el tope del rango. */
+  const historial = () =>
+    sesionPasada(
+      "antes",
+      5,
+      [9, 9, 9].map((reps) => ({ ejercicioId: PRESS.id, reps, rir: 3 })),
+    );
+  /** Lo que antes guardaba "Hecha" sin mirar: lo precargado (80 kg × 10) con el RIR de la sesión anterior o un 2. */
+  const serieSinMirar = (sesion: Sesion, n: number, rir: number): Serie => ({
+    id: idDeSerie("ses-hoy", 0, PRESS.id, n),
+    sesionId: "ses-hoy",
+    ejercicioId: PRESS.id,
+    diaLogico: sesion.diaLogico,
+    carga: 8000,
+    cargaIngresada: 80,
+    unidad: "kg",
+    reps: 10,
+    segundos: null,
+    rir,
+    calentamiento: false,
+    dolor: 0,
+    punzante: false,
+    zonaDolor: null,
+    confirmadaEn: Date.now() + n,
+  });
+
+  it("TST-F5-106 con RIR 3 en la sesión anterior, la primera serie de hoy arranca sin RIR; 1 toque elige y se guarda ese", async () => {
+    await historial();
+    const { sesion, fichas, servicios } = await abrirHoy();
+    render(<PantallaSesion datos={{ sesion, series: [], fichas, unidad: "kg", duena: true }} servicios={servicios} />);
+    expect(screen.getByLabelText(/^Carga/)).toHaveValue("80");
+    expect(screen.getByLabelText(/^Repeticiones/)).toHaveValue("10");
+    // Ni el 3 de la sesión anterior ni un 2 por defecto.
+    expect(rirElegido()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "RIR 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await deHoy()).toHaveLength(1));
+    expect((await deHoy())[0]).toMatchObject({ carga: 8000, reps: 10, rir: 1 });
+  });
+
+  it("TST-F5-108 al recargar a mitad de la sesión, la serie siguiente toma el RIR de la última guardada de esta sesión", async () => {
+    await historial();
+    const { sesion, servicios } = await abrirHoy();
+    await servicios.guardar({ ...serieSinMirar(sesion, 1, 1), reps: 8 }, false);
+    // Recargar: la ruta vuelve a leer todo de la base.
+    render(<SesionRuta base={base} estado={estado()} />);
+    expect(await screen.findByRole("form", { name: "Serie 2 de 3" })).toBeInTheDocument();
+    expect(rirElegido()).toEqual(["1"]);
+  });
+
+  it("TST-F5-110 tocar 'Hecha' en cada serie sin tocar el RIR no guarda nada ni llama a guardar, y la próxima carga no sube", async () => {
+    await historial();
+    const { sesion, fichas, servicios } = await abrirHoy();
+    const hoy = fichas[0]?.sugerencia;
+    expect(hoy).toMatchObject({ carga: 8000, repsMax: 10 });
+    const guardar = vi.spyOn(servicios, "guardar");
+    render(<PantallaSesion datos={{ sesion, series: [], fichas, unidad: "kg", duena: true }} servicios={servicios} />);
+    for (let i = 0; i < 3; i++) {
+      fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Falta el RIR");
+      expect(screen.getByRole("form", { name: "Serie 1 de 3" })).toBeInTheDocument();
+    }
+    expect(guardar).not.toHaveBeenCalled();
+    expect(await deHoy()).toHaveLength(0);
+    // La próxima sesión ve el mismo historial que hoy: la misma carga, sin suba.
+    const proxima = (await fichasDeHoy())[0]?.sugerencia;
+    expect(proxima?.carga).toBe(hoy?.carga);
+    expect(proxima?.regla).toBe(hoy?.regla);
+  });
+
+  it("TST-F5-110 de control: lo que antes guardaba 'Hecha' sin mirar (80 kg × 10 con RIR 2 o el 3 anterior) sí subía la carga", async () => {
+    for (const rir of [2, 3]) {
+      await db.series.clear();
+      await db.sesiones.clear();
+      await historial();
+      const { sesion, servicios } = await abrirHoy();
+      for (const n of [1, 2, 3]) await servicios.guardar(serieSinMirar(sesion, n, rir), false);
+      await terminarSesion(
+        { db, generacion: base.generacion, candado: candadoDueno },
+        "ses-hoy",
+        Date.now(),
+        "completa",
+      );
+      vi.useFakeTimers({ toFake: ["Date"], now: HOY + 2 * DIA_MS });
+      expect((await fichasDeHoy())[0]?.sugerencia.carga).toBeGreaterThan(8000);
+      vi.useRealTimers();
+    }
   });
 });
