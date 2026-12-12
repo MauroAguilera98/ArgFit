@@ -1,4 +1,4 @@
-// REQ-F5-27 · TST-F5-112 · TST-F5-113 · TST-F5-121 · TASK-F5-26
+// REQ-F5-27 · TST-F5-112 · TST-F5-113 · TST-F5-114 · TST-F5-121 · TASK-F5-26
 // REQ-F5-03 · REQ-F5-05 · REQ-F5-13 · TST-F5-100 · TST-F5-101 · TST-F5-102 · TST-F5-103 · TASK-F5-22
 // REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · DES-D4-44 · TASK-D4-62
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-109 · TST-F5-110 · TST-F5-111 · TASK-F5-23
@@ -146,11 +146,12 @@ function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Uni
 }
 
 /**
- * Las reps de una serie hecha en la lista del ejercicio (REQ-F5-27): con cada lado anotado, "izq. 10 · der. 8"; en un
- * ejercicio a un lado sin el detalle, las reps con "por lado"; si no, las reps o los segundos.
+ * Las reps de una serie hecha en la lista del ejercicio (REQ-F5-27): en un ejercicio a un lado con cada lado anotado,
+ * "izq. 10 · der. 8", y sin el detalle, las reps con "por lado"; si no, las reps o los segundos. Unos lados en un ejercicio
+ * que no es unilateral no se muestran: cuentan sus reps, como en cualquier serie.
  */
 function repsHechas(s: Serie, aUnLado: boolean): string {
-  if (s.porLado !== undefined) return `izq. ${s.porLado.izq} · der. ${s.porLado.der}`;
+  if (aUnLado && s.porLado !== undefined) return `izq. ${s.porLado.izq} · der. ${s.porLado.der}`;
   if (s.reps === null) return `${s.segundos} s`;
   return aUnLado ? `${s.reps} por lado` : String(s.reps);
 }

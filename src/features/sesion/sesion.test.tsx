@@ -3172,6 +3172,53 @@ describe("ejercicios a un lado: 'por lado' y reps de cada lado (REQ-F5-27, D140)
     expect(segunda !== undefined && "porLado" in segunda).toBe(false);
   });
 
+  it("TST-F5-114 una serie con lados en un ejercicio que no es unilateral se lista con sus reps, sin los lados", async () => {
+    const sesion = await abrirSesion();
+    const previa = serieGuardada(1, { diaLogico: sesion.diaLogico, reps: 8, porLado: { izq: 9, der: 8 } });
+    await db.series.put(previa);
+    const { container } = render(
+      <Sesion datos={datos(sesion, [previa], { fichas: [fichaDe(PRESS)] })} servicios={await servicios()} />,
+    );
+    expect(await screen.findByText(/Serie 1:.*× 8 · RIR 2/)).toBeVisible();
+    expect(container).not.toHaveTextContent(/izq\./);
+    expect(container).not.toHaveTextContent(/por lado/);
+    // Tampoco arranca la serie siguiente con los lados abiertos.
+    expect(screen.queryByLabelText(/Izquierda/)).toBeNull();
+  });
+
+  it("TST-F5-121 cerrar los lados con uno vacío deja las reps del lado anotado, nunca las de antes", async () => {
+    await abrir(de("EJ-007"));
+    tocar(anotarLados());
+    fireEvent.change(screen.getByLabelText("Izquierda (repeticiones)"), { target: { value: "6" } });
+    fireEvent.change(screen.getByLabelText("Derecha (repeticiones)"), { target: { value: "" } });
+    tocar(screen.getByRole("button", { name: "Mismas reps en los dos lados" }));
+    expect(screen.getByLabelText("Repeticiones")).toHaveValue("6");
+  });
+
+  it("TST-F5-121 cerrar los lados con uno fuera de rango cuenta solo el válido, aunque el inválido sea menor", async () => {
+    await abrir(de("EJ-007"));
+    tocar(anotarLados());
+    fireEvent.change(screen.getByLabelText("Izquierda (repeticiones)"), { target: { value: "7" } });
+    fireEvent.change(screen.getByLabelText("Derecha (repeticiones)"), { target: { value: "0" } });
+    tocar(screen.getByRole("button", { name: "Mismas reps en los dos lados" }));
+    expect(screen.getByLabelText("Repeticiones")).toHaveValue("7");
+  });
+
+  it("TST-F5-121 cerrar los lados sin ninguno válido deja las reps vacías y 'Hecha' no guarda hasta completarlas", async () => {
+    await abrir(de("EJ-007"));
+    tocar(anotarLados());
+    fireEvent.change(screen.getByLabelText("Izquierda (repeticiones)"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Derecha (repeticiones)"), { target: { value: "abc" } });
+    tocar(screen.getByRole("button", { name: "Mismas reps en los dos lados" }));
+    const reps = screen.getByLabelText("Repeticiones");
+    expect(reps).toHaveValue("");
+    elegirRir(2);
+    hecha();
+    expect(reps).toHaveAttribute("aria-invalid", "true");
+    await new Promise((ok) => setTimeout(ok, 20));
+    expect(await guardadas()).toHaveLength(0);
+  });
+
   it("TST-F5-113 validarValores: con los lados abiertos, las reps son las del lado peor; sin ellos, como siempre", () => {
     const base = { carga: "20", reps: "10", rir: "2" };
     const con = validarValores({ ...base, izq: "12", der: "7" }, "kg", "kg");

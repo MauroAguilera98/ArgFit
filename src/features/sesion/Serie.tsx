@@ -467,17 +467,18 @@ export function SerieForm(p: Props) {
   const conDetalleLado = p.unilateral === true && p.modo !== "segundos";
   const ladosAbiertos = conDetalleLado && v.izq !== undefined && v.der !== undefined;
   /**
-   * Abrir copia las reps a los dos lados; cerrar vuelve a una sola cifra, la del lado peor si los dos son válidos (así
-   * nunca se registra más que el lado más flojo).
+   * Abrir copia las reps a los dos lados; cerrar vuelve a una sola cifra: la del lado peor entre los lados válidos (de 1 a
+   * 100). Si ninguno es válido, las reps quedan vacías para que la persona las complete: nunca más que un lado anotado.
    */
   const alternarLados = () => {
     tocada.current = true;
     setErrores(({ reps: _r, izq: _i, der: _d, ...resto }) => resto);
     setV((x) => {
       if (x.izq === undefined || x.der === undefined) return { ...x, izq: x.reps, der: x.reps };
-      const izq = entero(x.izq);
-      const der = entero(x.der);
-      const reps = izq !== null && der !== null ? String(Math.min(izq, der)) : x.reps;
+      const validos = [entero(x.izq), entero(x.der)].filter(
+        (n): n is number => n !== null && n >= minReps && n <= maxReps,
+      );
+      const reps = validos.length > 0 ? String(Math.min(...validos)) : "";
       return { carga: x.carga, reps, rir: x.rir };
     });
   };
