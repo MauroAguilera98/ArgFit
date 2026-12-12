@@ -1,4 +1,4 @@
-// REQ-F4-06 · REQ-F4-21 · TST-F4-064 · TST-F4-068 · TASK-F4-11 · REQ-F4-12 · REQ-F4-24 · TST-F4-070 · TST-F4-076 · TASK-F4-12 · DES-D4-13 · DES-D4-14 · REQ-F4-25 · TST-F4-081 · TASK-F4-13 · DES-D4-18 · TASK-D4-57 · TASK-D4-73
+// REQ-F4-06 · REQ-F4-21 · TST-F4-064 · TST-F4-068 · TASK-F4-11 · REQ-F4-12 · REQ-F4-24 · TST-F4-070 · TST-F4-076 · TASK-F4-12 · DES-D4-13 · DES-D4-14 · REQ-F4-25 · TST-F4-081 · TASK-F4-13 · DES-D4-18 · TASK-D4-57 · TASK-D4-73 · REQ-F2-19 · TASK-F2-18
 // Íconos de Lucide (https://lucide.dev), licencia ISC, Copyright (c) Lucide Icons and Contributors: se permite usar, copiar, modificar y distribuir este software con o sin cargo siempre que este aviso aparezca en todas las copias. EL SOFTWARE SE ENTREGA "TAL CUAL", SIN GARANTÍA.
 // SVG en línea (Lucide 0.468.0), sin dependencia. Son decorativos: el nombre accesible lo da el botón o el texto de al lado.
 import type { ReactNode } from "react";
@@ -136,5 +136,14 @@ export const IconoMedalla = (p: Props) => (
     <path d="M8 7h8" />
     <circle cx="12" cy="17" r="5" />
     <path d="M12 18v-2h-.5" />
+  </Icono>
+);
+
+// "book" de Lucide con el signo de pregunta de "circle-help" adentro: la guía de máquinas de la Biblioteca (REQ-F2-19).
+export const IconoGuiaMaquinas = (p: Props) => (
+  <Icono {...p}>
+    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+    <path d="M10.3 7.5a2.2 2.2 0 0 1 4.3.7c0 1.5-2.2 2.2-2.2 2.2" />
+    <path d="M12.4 13.5h.01" />
   </Icono>
 );
