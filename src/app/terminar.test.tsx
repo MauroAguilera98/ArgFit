@@ -1,5 +1,6 @@
 // REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F4-148 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-68 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47 · TASK-D4-74 · TASK-D4-75 · DES-D4-51 · TST-F5-089 · TST-F5-090
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
+// REQ-F5-09 · TST-F5-104 · TASK-F5-22
 // TST-F5-094 · TST-F5-095 · TST-F5-096 · TST-F5-097 · TST-F5-098 · TST-F5-099 · DES-F5-02 · TASK-F5-21
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -13,13 +14,13 @@ import type { Candado } from "../data/candado";
 import { construirArchivo } from "../data/exportar";
 import { importarDatos, prepararImportacion } from "../data/importar";
 import * as progreso from "../data/progreso";
-import { guardarSerie, idDeSerie } from "../data/series";
+import { guardarSerie, idDeSerie, reescribirPuntajes } from "../data/series";
 import { borrarSesion, editarSesion, empezarSesion, terminarSesion } from "../data/sesiones";
 import { MISIONES_VISIBLES } from "../domain/misiones";
 import { sugerirCarga } from "../domain/progresion/sugerirCarga";
 import { MENSAJE_ERROR_GUARDAR } from "../domain/puedeEntrenar";
 import type { Ejercicio, EjercicioPlanificado, Serie, Sesion as SesionGuardada } from "../domain/tipos";
-import { xpTotal } from "../domain/xp";
+import { xpDeCierre, xpTotal } from "../domain/xp";
 import { CIERRE_TRAS_CERO_MS, Descanso } from "../features/sesion/Descanso";
 import { Movilidad, type PasoLista } from "../features/sesion/Movilidad";
 import { type DatosResumen, Resumen, resumirSesion } from "../features/sesion/Resumen";
@@ -1620,4 +1621,189 @@ describe("marcas nuevas de hoy en el resumen de cierre (DES-D4-21, ideas origina
     render(<Resumen datos={datos({ marcas: [] })} />);
     expect(screen.queryByRole("region", { name: "Marcas nuevas de hoy" })).toBeNull();
   });
+});
+
+describe("terminar con una sola lectura del historial (TASK-F5-22)", () => {
+  const DIA_MS = 86_400_000;
+  const EJS = ["EJ-001", "EJ-025", "EJ-039", "EJ-006", "EJ-015"];
+  const CLAVES = { cal: ["cal:EJ-A", "cal:EJ-B"], cierre: ["cierre:EJ-C"], calma: ["calma:EJ-D"] };
+  const paso = (clave: string) => ({ clave, ejercicioId: clave.split(":")[1] ?? "", nombre: clave, segundos: 30 });
+
+  /** Un año inventado: 200 sesiones de 20 series, misiones, tests, una pausa y los puntajes como los escribe la app. */
+  async function sembrarAnio(ahora: number) {
+    const sesiones: SesionGuardada[] = [];
+    const series: Serie[] = [];
+    for (let n = 0; n < 200; n++) {
+      const inicio = ahora - (1 + Math.floor(n * 1.8)) * DIA_MS - 6 * 3_600_000;
+      const id = `ses-gen-${String(n).padStart(3, "0")}`;
+      const dia = new Date(inicio).toISOString().slice(0, 10);
+      sesiones.push({
+        id,
+        tipo: "fuerza",
+        diaLogico: dia,
+        inicio,
+        fin: inicio + 3_600_000,
+        creadaEn: inicio,
+        estado: n % 7 === 0 ? "incompleta" : "completa",
+        versionRutinaId: null,
+        diaDeRutina: null,
+        fotoPlan: EJS.map((ejercicioId) => ({ ejercicioId, series: 4, repsMin: 6, repsMax: 10 })),
+        marcasHecho: [],
+        chequeoZonas: [],
+        cerradaSola: false,
+        cargadaDespues: false,
+      });
+      EJS.forEach((ejercicioId, posicion) => {
+        for (let numero = 1; numero <= 4; numero++)
+          series.push({
+            ...serie(id, posicion, numero, { ejercicioId, id: idDeSerie(id, posicion, ejercicioId, numero) }),
+            diaLogico: dia,
+            carga: 4000 + Math.floor((199 - n) / 20) * 250,
+            cargaIngresada: (4000 + Math.floor((199 - n) / 20) * 250) / 100,
+            confirmadaEn: inicio + posicion * 600_000 + numero * 90_000,
+          });
+      });
+    }
+    await db.transaction("rw", db.tables, async () => {
+      await db.sesiones.bulkPut(sesiones);
+      await db.series.bulkPut(series);
+      await db.misiones.bulkPut(
+        sesiones.flatMap((x) =>
+          ["M01", "B-CAL"].map((m) => ({
+            id: `${x.diaLogico}:${m}`,
+            diaLogico: x.diaLogico,
+            misionId: m,
+            hechaEn: x.inicio,
+          })),
+        ),
+      );
+      await db.tests.bulkPut(
+        Array.from({ length: 12 }, (_v, i) => ({
+          id: `test-${i}`,
+          tipo: "peso",
+          fecha: ahora - (360 - i * 30) * DIA_MS,
+          valores: {},
+          completo: true,
+          pesoCorporal: 75 + i / 10,
+        })),
+      );
+      await db.pausas.put({
+        id: "pausa-1",
+        semanaDesde: "2026-08-03",
+        semanaHasta: "2026-08-10",
+        motivo: "viaje",
+        terminoAntes: false,
+      });
+      await reescribirPuntajes(db, sesiones[sesiones.length - 1]?.diaLogico ?? "2026-01-01", ahora, [
+        "fuerza",
+        "disciplina",
+      ]);
+    });
+  }
+
+  /** La sesión de hoy con 5 series y todas las marcas de los bloques, lista para terminar con los servicios reales. */
+  async function sesionDeHoy(ahora: number) {
+    const c = await ctx();
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-hoy",
+      tipo: "fuerza",
+      ahora: ahora - 3_600_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 5, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+    });
+    for (let n = 1; n <= 5; n++)
+      await guardarSerie(c, {
+        serie: {
+          ...serie("ses-hoy", 0, n, { ejercicioId: PRESS.id, id: idDeSerie("ses-hoy", 0, PRESS.id, n) }),
+          diaLogico: sesion.diaLogico,
+          carga: 7000,
+          cargaIngresada: 70,
+          confirmadaEn: ahora - 3_000_000 + n * 60_000,
+        },
+        modo: "kg",
+        ejercicios: BIBLIOTECA,
+        ahora: ahora - 3_000_000 + n * 60_000,
+      });
+    await editarSesion(
+      c,
+      "ses-hoy",
+      { marcasHecho: [...CLAVES.cal, ...CLAVES.cierre, ...CLAVES.calma] },
+      ahora - 60_000,
+    );
+    return (await db.sesiones.get("ses-hoy")) as SesionGuardada;
+  }
+
+  it("TST-F5-104 con un año de datos, los hechos de después salen de los de antes y son los mismos que leyendo todo de nuevo", async () => {
+    const ahora = new Date(2026, 11, 2, 19, 0).getTime();
+    await sembrarAnio(ahora);
+    await sesionDeHoy(ahora);
+    const antes = await progreso.leerHechos(db);
+    const terminada = await terminarSesion(await ctx(), "ses-hoy", ahora, "completa", CLAVES);
+    const derivados = await progreso.hechosTrasTerminar(db, antes, terminada);
+    const releidos = await progreso.leerHechos(db);
+    // Terminar cambió la sesión, sus misiones y los puntajes: lo derivado lo tiene que reflejar igual que una lectura nueva.
+    expect(releidos.misiones.length).toBeGreaterThan(antes.misiones.length);
+    expect(derivados).toEqual(releidos);
+    expect(xpTotal(derivados, ahora)).toEqual(xpTotal(releidos, ahora));
+  }, 60_000);
+
+  it("TST-F5-104 terminar con los servicios reales da la misma XP que el cálculo de antes y lee las series enteras una sola vez", async () => {
+    const ahora = new Date(2026, 11, 2, 19, 0).getTime();
+    vi.useFakeTimers({ toFake: ["Date"], now: ahora });
+    await sembrarAnio(ahora);
+    const sesion = await sesionDeHoy(ahora);
+    // El cálculo de antes: la XP leyendo todo el historial antes y después de terminar, con la misma hora.
+    const xpAntesViejo = xpTotal(await progreso.leerHechos(db), ahora);
+    const candado: Candado = {
+      tomar: async () => true,
+      seguirAqui: async () => true,
+      soltar: vi.fn(),
+      esDueno: () => true,
+      estado: () => "dueno",
+      alCambiar: () => () => undefined,
+      cerrar: () => undefined,
+    };
+    const servicios = crearServiciosSesion({
+      base,
+      candado,
+      entorno: {
+        perfil: {
+          id: "yo",
+          avisoAceptado: { version: "1", fecha: 1 },
+          edad: 30,
+          objetivo: "fuerza",
+          experiencia: "intermedio",
+          lugar: "gimnasio",
+          equipo: [],
+          diasPorSemana: 3,
+          minutosPorSesion: 60,
+          trabajoSentado: false,
+          zonasSensibles: ["ninguna"],
+          condiciones: ["ninguna"],
+          horaEntrenamiento: "",
+          sexo: "hombre",
+          unidades: "kg",
+        },
+        aptitudes: [],
+      },
+      sesion,
+      plan: [{ ejercicioId: PRESS.id, series: 5, repsMin: 6, repsMax: 10, descansoSeg: 90 }],
+      ejercicios: [PRESS],
+      bloques: [
+        { titulo: "Calentamiento", pasos: CLAVES.cal.map(paso) },
+        { titulo: "Estiramientos", pasos: CLAVES.calma.map(paso) },
+        { titulo: "Refuerzo de postura", pasos: CLAVES.cierre.map(paso) },
+      ],
+      alDeclarar: async () => undefined,
+    });
+    const enteras = vi.spyOn(db.series, "toArray");
+    const resumen = await servicios.terminar();
+    expect(enteras).toHaveBeenCalledTimes(1);
+    enteras.mockRestore();
+    const esperado = xpDeCierre(xpAntesViejo, xpTotal(await progreso.leerHechos(db), ahora));
+    expect(esperado.ganada).toBeGreaterThan(0);
+    expect(resumen.xp).toEqual(esperado);
+  }, 60_000);
 });

@@ -1,6 +1,7 @@
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · TASK-D4-62 · TASK-D4-64 · TST-F5-085 · TST-F5-086 · TASK-D4-68
 // TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-60 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
+// REQ-F5-03 · REQ-F5-05 · REQ-F5-13 · TST-F5-100 · TST-F5-101 · TST-F5-102 · TST-F5-103 · TASK-F5-22
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -10,17 +11,19 @@ import { BIBLIOTECA, dosMancuernas } from "../../catalogo/biblioteca";
 import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import { ejercicioCarga } from "../../data/ajustes";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
+import { ErrorCandado } from "../../data/candado";
 import { asignarZonaDolor, guardarSerie, idDeSerie } from "../../data/series";
 import { empezarSesion } from "../../data/sesiones";
 import { adaptarDia } from "../../domain/adaptarDia";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Ejercicio, EjercicioBase, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
 import { cargaEscrita, PASO_VISTA, parsearCentesimas } from "../../domain/unidades";
 import css from "../../ui/tema.css?raw";
 import { ChequeoZonas } from "./ChequeoZonas";
 import { Movilidad } from "./Movilidad";
 import { PasoAPaso } from "./PasoAPaso";
-import { cargaSugeridaComoTexto, SerieForm, type SerieValida, TEXTO_RIR } from "./Serie";
+import { cargaSugeridaComoTexto, MENSAJE_OTRA_PESTANA, SerieForm, type SerieValida, TEXTO_RIR } from "./Serie";
 import { type DatosSesion, type FichaSesion, type ServiciosSesion, Sesion } from "./Sesion";
 
 afterEach(cleanup);
@@ -504,6 +507,10 @@ describe("carga sobre el tope con el diálogo abierto (REQ-F6-03, REQ-F6-04)", (
     );
     render(<Sesion datos={datos(sesion, [])} servicios={await servicios({ guardar })} />);
     escribir(/^Carga/, "60");
+    // Con dolor de 4 o más se sigue esperando lo guardado (TASK-F5-22): es el camino en que "Hecha" queda ocupado. Sin
+    // dolor la serie se ve hecha al toque y el doble toque lo cubre TST-F5-103.
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dolor 5" }));
     const hecha = screen.getByRole("button", { name: "Hecha" });
     expect(hecha).not.toHaveAttribute("aria-busy");
     fireEvent.click(hecha);
@@ -1755,8 +1762,11 @@ describe("sesión de a un ejercicio (REQ-F5-18)", () => {
     expect(screen.queryByRole("heading", { name: new RegExp(SENTADILLA.nombre) })).toBeNull();
     tocar(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    // Entre serie y serie pasa más de un segundo: un toque más rápido sin cambiar nada es un doble toque (TST-F5-103).
+    const reloj = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 1_500);
     tocar(await screen.findByRole("button", { name: "Hecha" }));
     expect(await screen.findByText("Ejercicio hecho.")).toBeInTheDocument();
+    reloj.mockRestore();
     expect(screen.getByText(/3 de 9 series/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
     expect(screen.getByText("Ejercicio 2 de 3")).toBeInTheDocument();
@@ -1885,7 +1895,7 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(() => expect(alConfirmar).toHaveBeenCalledTimes(1));
     expect(alConfirmar.mock.calls[0]?.[0]).toMatchObject({ carga: 6000, reps: 8, segundos: null, rir: 2 });
-    expect(alConfirmar.mock.calls[0]?.[1]).toEqual({ dolor: 0, punzante: false, sobreTope: false });
+    expect(alConfirmar.mock.calls[0]?.[1]).toEqual({ dolor: 0, punzante: false, sobreTope: false, tocada: false });
   });
 
   it("TST-F5-059 los pasos de los botones no cambian: carga de a un paso del equipo, repeticiones y RIR de a 1", () => {
@@ -2615,5 +2625,220 @@ describe("marca nueva en la serie (DES-D4-10, ideas originales)", () => {
     const fichas = [{ ...ficha(), mejor1RM: null }];
     render(<Sesion datos={datos(sesion, [previa], { fichas })} servicios={await servicios()} />);
     expect(screen.queryByText("Marca nueva")).toBeNull();
+  });
+});
+
+describe('"Hecha" sin esperar lo guardado (TASK-F5-22)', () => {
+  /** Un `guardar` que no termina hasta que el test lo suelta: con lo guardado de verdad o con una falla. */
+  function guardarDemorado(real: ServiciosSesion["guardar"]) {
+    const pendientes: { ok: () => void; falla: (e: unknown) => void }[] = [];
+    const guardar = vi.fn(
+      (serie: Serie, sobreTope: boolean) =>
+        new Promise<Awaited<ReturnType<ServiciosSesion["guardar"]>>>((ok, mal) => {
+          pendientes.push({ ok: () => void real(serie, sobreTope).then(ok, mal), falla: mal });
+        }),
+    );
+    return { guardar, pendientes };
+  }
+  const marcarDolor = (n: number) => {
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: `Dolor ${n}` }));
+  };
+
+  it("TST-F5-100 sin dolor la serie se ve hecha y el descanso arranca antes de que termine de guardarse", async () => {
+    const sesion = await abrirSesion();
+    const real = (await servicios()).guardar;
+    const { guardar, pendientes } = guardarDemorado(real);
+    render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar })} />);
+    escribir(/^Carga/, "60");
+    marcarDolor(2);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    // Lo guardado todavía no volvió: la serie ya figura hecha, el descanso corre y la serie 2 está lista.
+    expect(await screen.findByText(/^Serie 1: /)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Descanso" })).toBeInTheDocument();
+    expect(screen.getByText("Serie 2 de 3")).toBeInTheDocument();
+    expect(guardar).toHaveBeenCalledTimes(1);
+    expect(await guardadas()).toHaveLength(0);
+    pendientes[0]?.ok();
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect((await guardadas())[0]).toMatchObject({ carga: 6000, dolor: 2, punzante: false });
+    expect(screen.getAllByText(/^Serie 1: /)).toHaveLength(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F5-101 con dolor 5, punzante o sobre el tope, nada aparece hasta que la serie quedó guardada", async () => {
+    const sesion = await abrirSesion();
+    const real = (await servicios()).guardar;
+    for (const caso of ["dolor", "punzante"] as const) {
+      const { guardar, pendientes } = guardarDemorado(real);
+      const { unmount } = render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar })} />);
+      escribir(/^Carga/, "60");
+      if (caso === "dolor") marcarDolor(5);
+      else {
+        fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Punzante" }));
+      }
+      const hecha = screen.getByRole("button", { name: "Hecha" });
+      fireEvent.click(hecha);
+      await waitFor(() => expect(hecha).toHaveAttribute("aria-busy", "true"));
+      expect(screen.queryByText(/^Serie 1: /)).toBeNull();
+      expect(screen.queryByRole("heading", { name: "Descanso" })).toBeNull();
+      expect(screen.queryByText(/dónde te duele/i)).toBeNull();
+      pendientes[0]?.ok();
+      expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
+      expect(screen.getByText(/^Serie 1: /)).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Descanso" })).toBeNull();
+      unmount();
+      await db.series.clear();
+      await db.bloqueos.clear();
+    }
+  });
+
+  it("TST-F5-101 sobre el tope semanal, confirmar espera lo guardado antes de mostrar la serie y el descanso", async () => {
+    const sesion = await abrirSesion();
+    const previa = serieGuardada(1, { diaLogico: sesion.diaLogico });
+    await db.series.put(previa);
+    const real = (await servicios()).guardar;
+    const { guardar, pendientes } = guardarDemorado(real);
+    const f = ficha();
+    render(
+      <Sesion
+        datos={datos(sesion, [previa], { fichas: [{ ...f, sugerencia: { ...f.sugerencia, topeSemana: 6000 } }] })}
+        servicios={await servicios({ guardar })}
+      />,
+    );
+    escribir(/^Carga/, "115");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirmar y guardar" }));
+    await waitFor(() => expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ carga: 11500 }), true));
+    expect(screen.queryByText(/^Serie 2: /)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Descanso" })).toBeNull();
+    pendientes[0]?.ok();
+    expect(await screen.findByText(/^Serie 2: /)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Descanso" })).toBeInTheDocument();
+  });
+
+  it("TST-F5-102 si la escritura falla, la serie vuelve a figurar sin guardar con sus valores, se avisa, se corta el descanso y el reintento guarda una vez", async () => {
+    const sesion = await abrirSesion();
+    const real = (await servicios()).guardar;
+    const { guardar, pendientes } = guardarDemorado(real);
+    render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar })} />);
+    escribir(/^Carga/, "62,5");
+    escribir(/^Repeticiones/, "7");
+    escribir(/^RIR/, "1");
+    marcarDolor(3);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByText(/^Serie 1: /)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Descanso" })).toBeInTheDocument();
+    pendientes[0]?.falla(new Error("ARGFIT-D2-SIN-ESPACIO"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(screen.queryByText(/^Serie 1: /)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Descanso" })).toBeNull();
+    expect(screen.getByText("Serie 1 de 3")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Carga/)).toHaveValue("62,5");
+    expect(screen.getByLabelText(/^Repeticiones/)).toHaveValue("7");
+    expect(screen.getByLabelText(/^RIR/)).toHaveValue("1");
+    expect(screen.getByRole("button", { name: /^Marcar dolor, ahora 3/ })).toBeInTheDocument();
+    expect(await guardadas()).toHaveLength(0);
+    // Reintento: la misma serie, la misma fila.
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByText(/^Serie 1: /)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    pendientes[1]?.ok();
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect((await guardadas())[0]).toMatchObject({ carga: 6250, reps: 7, rir: 1, dolor: 3 });
+  });
+
+  it("TST-F5-102 si la otra pestaña tomó la sesión, la serie vuelve atrás con el aviso de otra pestaña", async () => {
+    const sesion = await abrirSesion();
+    const guardar = vi.fn(async () => {
+      throw new ErrorCandado();
+    });
+    render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar })} />);
+    escribir(/^Carga/, "60");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_OTRA_PESTANA);
+    expect(screen.queryByText(/^Serie 1: /)).toBeNull();
+    expect(screen.getByText("Serie 1 de 3")).toBeInTheDocument();
+  });
+
+  it("TST-F5-103 cinco toques de 'Hecha' en 300 ms guardan 1 serie y la serie 2 sigue lista, sin guardar", async () => {
+    const sesion = await abrirSesion();
+    const s = await servicios();
+    const guardar = vi.fn(s.guardar);
+    render(<Sesion datos={datos(sesion)} servicios={{ ...s, guardar }} />);
+    escribir(/^Carga/, "60");
+    // El reloj de los toques va fijo (de a 60 ms, 240 ms del primero al quinto): con la máquina cargada el test no cambia.
+    const inicio = Date.now();
+    const reloj = vi.spyOn(Date, "now");
+    for (let i = 0; i < 5; i++) {
+      reloj.mockReturnValue(inicio + 60 * i);
+      // Cada toque cae donde está "Hecha" en ese momento: sin espera, ya es el formulario de la serie siguiente.
+      fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+      await new Promise((ok) => setTimeout(ok, 50));
+    }
+    reloj.mockRestore();
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    await new Promise((ok) => setTimeout(ok, 100));
+    expect(await guardadas()).toHaveLength(1);
+    expect(guardar).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByText(/^Serie \d: /)).toHaveLength(1);
+    expect(screen.getByText("Serie 2 de 3")).toBeInTheDocument();
+  });
+
+  it("TST-F5-103 pasado el segundo, el toque siguiente sí registra la serie 2", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    escribir(/^Carga/, "60");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    const ahora = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(ahora + 1_500);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    vi.restoreAllMocks();
+  });
+
+  it("TST-F5-103 si se cambió un valor del formulario nuevo, el toque siguiente registra la serie 2 aunque no pase el segundo", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    escribir(/^Carga/, "60");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    escribir(/^Carga/, "65");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    expect((await guardadas()).map((x) => x.carga).sort()).toEqual([6000, 6500]);
+  });
+
+  it("TST-F5-103 la alternativa del corte va en el mismo puesto: su primera serie se registra aunque no pase el segundo", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    marcarDolor(5);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    fireEvent.click(await screen.findByRole("button", { name: "hombro" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Hacer esta alternativa/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    const alternativa = (await guardadas()).find((x) => x.ejercicioId !== PRESS.id);
+    expect(alternativa).toMatchObject({ dolor: 0 });
+  });
+
+  it("terminar espera la serie que se está guardando y, si falló, no cierra la sesión", async () => {
+    const sesion = await abrirSesion();
+    const real = (await servicios()).guardar;
+    const { guardar, pendientes } = guardarDemorado(real);
+    const terminar = vi.fn().mockResolvedValue({ sesion: null, series: [], proximas: [] });
+    render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar, terminar })} />);
+    escribir(/^Carga/, "60");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await screen.findByText(/^Serie 1: /);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
+    await new Promise((ok) => setTimeout(ok, 20));
+    expect(terminar).not.toHaveBeenCalled();
+    pendientes[0]?.falla(new Error("ARGFIT-D2-SIN-ESPACIO"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    await new Promise((ok) => setTimeout(ok, 20));
+    expect(terminar).not.toHaveBeenCalled();
   });
 });
