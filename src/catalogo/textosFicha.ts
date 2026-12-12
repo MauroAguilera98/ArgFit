@@ -11,9 +11,11 @@ import type { Ejercicio, EjercicioBase, TextosFicha } from "../domain/tipos";
 export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-001": {
     pasos: [
-      "Barra en la espalda alta, pies al ancho de hombros",
-      "Abdomen firme, rodillas hacia los pies",
-      "Bajá con espalda neutra y talones apoyados",
+      "Barra en la espalda alta, sacala del soporte",
+      "Pies al ancho de hombros, tomá aire y apretá el abdomen",
+      "Bajá con la cadera atrás, rodillas hacia los pies",
+      "Bajá hasta donde la espalda siga neutra, talones apoyados",
+      "Subí empujando el piso con todo el pie",
     ],
     errores: ["Dejar que las rodillas se vayan hacia adentro", "Redondear la espalda al bajar"],
     cuandoParar:
@@ -21,9 +23,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-002": {
     pasos: [
-      "Barra sobre los hombros, codos altos",
-      "Torso erguido, rodillas en línea con los pies",
-      "Subí sin bajar los codos, talones apoyados",
+      "Barra sobre los hombros por delante, codos altos",
+      "Bajá con el torso erguido y los talones apoyados",
+      "Rodillas en línea con los pies al bajar",
+      "Subí sin bajar los codos",
     ],
     errores: ["Bajar los codos y perder la barra", "Despegar los talones"],
     cuandoParar:
@@ -32,8 +35,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-003": {
     pasos: [
       "Mancuerna pegada al pecho, con las dos manos",
-      "Torso erguido, bajá entre las rodillas",
-      "Recorrido completo, empujá con todo el pie",
+      "Bajá entre las rodillas con el torso erguido",
+      "Hacé el recorrido completo, sin cortarlo a la mitad",
+      "Subí empujando el piso con todo el pie",
     ],
     errores: ["Inclinar el torso hacia adelante", "Cortar el recorrido a la mitad"],
     cuandoParar:
@@ -41,9 +45,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-004": {
     pasos: [
-      "De espaldas al cajón, pies al ancho de hombros",
-      "Cadera atrás, rodillas alineadas con los pies",
-      "Rozá el asiento y subí sin tomar impulso",
+      "Parate de espaldas a un cajón o silla firme",
+      "Pies al ancho de hombros, rodillas alineadas con ellos",
+      "Bajá con la cadera atrás hasta rozar el asiento",
+      "Rozá el asiento sin dejarte caer",
+      "Subí empujando el piso, sin tomar impulso",
     ],
     errores: ["Dejarse caer sobre el asiento", "Mover las rodillas hacia adentro"],
     cuandoParar:
@@ -52,8 +58,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-005": {
     pasos: [
       "Pisá la banda, manos a la altura de hombros",
-      "Cadera atrás, rodillas alineadas con los pies",
-      "Talones apoyados y banda siempre tensa",
+      "Bajá con la cadera atrás y los talones apoyados",
+      "Rodillas alineadas con los pies",
+      "Subí manteniendo la banda tensa todo el recorrido",
     ],
     errores: ["Soltar tensión de la banda arriba", "Despegar los talones"],
     cuandoParar:
@@ -62,8 +69,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-006": {
     pasos: [
       "Espalda y cadera pegadas al respaldo",
-      "Bajá controlando hasta rodilla a unos 90°",
-      "Rodillas alineadas, sin trabarlas arriba",
+      "Pies en la plataforma al ancho de hombros",
+      "Bajá controlando hasta la rodilla a unos 90°",
+      "Rodillas alineadas con los pies, sin ir hacia adentro",
+      "Empujá la plataforma sin trabar las rodillas arriba",
     ],
     errores: [
       "Despegar la cadera del asiento al bajar",
@@ -76,8 +85,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-007": {
     pasos: [
       "Empeine de atrás en el banco, paso largo",
-      "Peso en la pierna de adelante",
-      "Bajá recto hasta rodilla cerca de 90°",
+      "Mancuernas a los costados, peso en la pierna de adelante",
+      "Bajá en vertical hasta la rodilla de adelante cerca de 90°",
+      "Subí empujando con el pie de adelante",
     ],
     errores: ["Apoyar el peso en la pierna de atrás", "Dar un paso demasiado corto"],
     cuandoParar:
@@ -85,9 +95,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-008": {
     pasos: [
-      "Pies al ancho de la cadera, torso erguido",
-      "Paso largo atrás, rodilla de atrás al piso",
+      "Parate derecho, pies al ancho de la cadera",
+      "Da un paso largo hacia atrás con el torso erguido",
+      "Bajá la rodilla de atrás hacia el piso",
       "Rodilla de adelante alineada con el pie",
+      "Volvé empujando con la pierna de adelante",
     ],
     errores: [
       "Dejar que la rodilla de adelante se vaya hacia adentro",
@@ -99,8 +111,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-009": {
     pasos: [
       "Mancuernas a los costados, torso erguido",
-      "Pasos largos, rodilla de atrás hacia el piso",
-      "Torso estable, sin balancearte",
+      "Da un paso largo y bajá la rodilla de atrás al piso",
+      "Torso estable, sin balancearte de lado a lado",
+      "Empujá con la pierna de adelante y avanzá con la otra",
     ],
     errores: ["Pasos muy cortos", "Balancear el torso de un lado al otro"],
     cuandoParar:
@@ -108,7 +121,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-010": {
     pasos: [
-      "Todo el pie apoyado sobre el cajón",
+      "Parate frente a un cajón firme, mancuerna en cada mano",
+      "Apoyá todo el pie de una pierna sobre el cajón",
       "Subí empujando solo con la pierna de arriba",
       "Bajá controlando con la misma pierna",
     ],
@@ -119,7 +133,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-011": {
     pasos: [
       "Espalda apoyada, rodillo sobre los tobillos",
-      "Estirá sin impulso y sin trabar las rodillas",
+      "Estirá las rodillas fluido, sin impulso",
+      "Llegá arriba sin trabar las rodillas",
       "Bajá lento, cadera pegada al asiento",
     ],
     errores: ["Usar impulso para subir", "Despegar la cadera del asiento"],
@@ -128,8 +143,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-012": {
     pasos: [
-      "Hombros bajo almohadillas, puntas al borde",
-      "Subí lo más alto que puedas",
+      "Hombros bajo las almohadillas, puntas al borde",
+      "Subí sobre las puntas lo más alto que puedas",
       "Bajá lento hasta estirar, sin rebotar",
     ],
     errores: ["Rebotar sin control", "Hacer recorridos muy cortos"],
@@ -138,7 +153,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-013": {
     pasos: [
-      "Puntas al borde, almohadilla sobre rodillas",
+      "Sentate con las puntas de los pies al borde",
+      "Almohadilla sobre las rodillas, sin cerrarlas",
       "Subí los talones lo más alto posible",
       "Bajá lento hasta estirar, sin rebotar",
     ],
@@ -148,7 +164,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-014": {
     pasos: [
-      "Espalda apoyada, almohadillas por fuera",
+      "Sentate con la espalda apoyada",
+      "Almohadillas por fuera de las rodillas",
       "Abrí las piernas controlado, sin impulso",
       "Volvé lento sin despegar la espalda",
     ],
@@ -158,9 +175,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-015": {
     pasos: [
-      "Barra sobre mitad del pie, pegada a canillas",
-      "Tensá la espalda antes de tirar",
-      "Barra pegada a las piernas, espalda neutra",
+      "Barra sobre la mitad del pie, pegada a las canillas",
+      "Pies al ancho de la cadera, agarrá la barra",
+      "Bajá la cadera hasta que las canillas toquen la barra",
+      "Tensá la espalda y subí empujando el piso hasta pararte",
+      "Bajá controlando, barra pegada y espalda neutra",
     ],
     errores: ["Redondear la espalda", "Alejar la barra de las piernas al subir o al bajar"],
     cuandoParar:
@@ -168,10 +187,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-016": {
     pasos: [
-      "Barra en la espalda alta",
-      "Rodillas apenas flexionadas, espalda neutra",
-      "Cadera atrás hasta sentir tensión en los isquios",
-      "Volvé empujando la cadera adelante",
+      "Barra en la espalda alta, rodillas apenas flexionadas",
+      "Llevá la cadera atrás con la espalda neutra",
+      "Bajá hasta sentir tensión atrás de los muslos",
+      "Volvé empujando la cadera hacia adelante",
     ],
     errores: ["Doblar demasiado las rodillas", "Redondear la espalda"],
     cuandoParar:
@@ -179,9 +198,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-017": {
     pasos: [
-      "Mancuernas adelante, rodillas semiflexionadas",
-      "Cadera atrás, mancuernas pegadas al cuerpo",
-      "Espalda neutra, bajá apenas pasando rodillas",
+      "Mancuernas adelante de los muslos, rodillas semiflexionadas",
+      "Llevá la cadera atrás, mancuernas pegadas a las piernas",
+      "Bajá apenas pasando las rodillas, espalda neutra",
+      "Volvé a la posición inicial apretando los glúteos",
     ],
     errores: ["Redondear la espalda", "Separar las mancuernas del cuerpo"],
     cuandoParar:
@@ -189,9 +209,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-018": {
     pasos: [
-      "Espalda alta en el banco, barra en la cadera",
+      "Espalda alta en el banco, barra sobre la cadera",
       "Empujá con los talones, mentón adentro",
       "Subí hasta alinear hombros, cadera y rodillas",
+      "Arriba, sin arquear la zona lumbar",
+      "Bajá controlando",
     ],
     errores: ["Arquear la zona lumbar arriba", "Subir con los pies muy lejos o muy cerca"],
     cuandoParar:
@@ -199,9 +221,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-019": {
     pasos: [
-      "Espalda alta en el banco, mancuerna en cadera",
+      "Espalda alta en el banco, mancuerna sobre la cadera",
       "Talones apoyados, empujá con todo el pie",
-      "Subí hasta alinear el torso, sin arquear",
+      "Subí la cadera hasta alinear el torso, sin arquear",
+      "Bajá controlando",
     ],
     errores: ["Arquear la zona lumbar arriba", "Despegar los talones"],
     cuandoParar:
@@ -209,9 +232,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-020": {
     pasos: [
-      "Boca arriba, rodillas dobladas, pies al piso",
-      "Empujá con los talones y apretá los glúteos",
-      "Subí sin arquear, bajá lento sin apoyar",
+      "Boca arriba, rodillas dobladas y pies en el piso",
+      "Empujá con los talones y subí la cadera",
+      "Apretá los glúteos arriba, sin arquear",
+      "Bajá lento sin apoyar del todo",
     ],
     errores: ["Arquear la zona lumbar arriba", "Empujar con la punta de los pies"],
     cuandoParar:
@@ -219,9 +243,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-021": {
     pasos: [
-      "Un pie apoyado, la otra pierna en el aire",
-      "Cadera nivelada, sin caer hacia un lado",
-      "Apretá el glúteo, sin arquear la zona lumbar",
+      "Boca arriba, un pie apoyado y la otra pierna en el aire",
+      "Subí la cadera empujando con el pie apoyado",
+      "Apretá el glúteo, cadera nivelada y sin arquear",
+      "Bajá lento y repetí antes de cambiar de lado",
     ],
     errores: ["Dejar caer la cadera hacia un costado", "Arquear la zona lumbar"],
     cuandoParar:
@@ -229,8 +254,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-022": {
     pasos: [
-      "Eje de la máquina a la altura de la rodilla",
-      "Cadera pegada al asiento, sin impulso",
+      "Ajustá el eje de la máquina a la altura de la rodilla",
+      "Cadera pegada al asiento todo el tiempo",
+      "Llevá los talones hacia los glúteos, sin impulso",
       "Volvé lento sin soltar la carga de golpe",
     ],
     errores: ["Levantar la cadera del asiento", "Usar impulso"],
@@ -239,9 +265,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-023": {
     pasos: [
-      "Tobillera en polea baja, manos apoyadas",
-      "Pierna atrás con la rodilla casi estirada",
-      "Abdomen firme, sin arquear la zona lumbar",
+      "Tobillera en la polea baja, manos apoyadas",
+      "Abdomen firme, torso quieto",
+      "Llevá la pierna atrás con la rodilla casi estirada",
+      "Volvé lento sin arquear la zona lumbar",
     ],
     errores: ["Arquear la zona lumbar para subir más", "Balancear el torso"],
     cuandoParar:
@@ -249,9 +276,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-024": {
     pasos: [
-      "Una pierna apoyada, rodilla apenas flexionada",
-      "Pierna de atrás en línea con el torso",
+      "Mancuerna en mano, apoyate en una pierna",
+      "Rodilla de apoyo apenas flexionada",
+      "Inclinate con la otra pierna atrás en línea con el torso",
       "Cadera nivelada y espalda neutra",
+      "Volvé a la posición inicial apretando el glúteo",
     ],
     errores: ["Rotar la cadera hacia un costado", "Redondear la espalda"],
     cuandoParar:
@@ -259,10 +288,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-025": {
     pasos: [
+      "Topes del rack puestos o alguien que te asista",
       "Ojos bajo la barra, omóplatos juntos y abajo",
-      "Bajá controlado a la parte baja del pecho",
-      "Codos a unos 45°, sin rebotar la barra",
-      "Topes del rack puestos o alguien que asista",
+      "Agarrá la barra algo más ancho que los hombros",
+      "Bajá controlado a la parte baja del pecho, codos a 45°",
+      "Empujá hasta estirar los brazos, sin rebotar la barra",
     ],
     errores: [
       "Rebotar la barra en el pecho",
@@ -274,9 +304,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-026": {
     pasos: [
-      "Palmas enfrentadas, omóplatos apoyados",
-      "Codos cerca del cuerpo, bajá hasta unos 90°",
-      "Bajá controlado, subí sin chocar mancuernas",
+      "Acostate en el banco plano, palmas enfrentadas",
+      "Omóplatos apoyados, codos cerca del cuerpo",
+      "Bajá controlado hasta los codos cerca de 90°",
+      "Empujá hasta estirar sin chocar las mancuernas",
     ],
     errores: ["Abrir mucho los codos", "Bajar sin control"],
     cuandoParar:
@@ -284,9 +315,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-027": {
     pasos: [
-      "Banco poco inclinado, mancuernas al pecho",
+      "Banco poco inclinado, mancuernas a la altura del pecho",
       "Espalda apoyada, sin arquear",
-      "Bajá lento y empujá hasta estirar los brazos",
+      "Empujá hacia arriba hasta estirar los brazos",
+      "Bajá lento hasta sentir el pecho trabajar",
     ],
     errores: ["Inclinar demasiado el banco", "Arquear la espalda"],
     cuandoParar:
@@ -294,9 +326,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-028": {
     pasos: [
-      "Manijas a la altura del pecho",
+      "Ajustá el asiento: manijas a la altura del pecho",
       "Espalda apoyada, hombros lejos de las orejas",
-      "Estirá sin trabar los codos, volvé lento",
+      "Empujá hasta estirar sin trabar los codos",
+      "Volvé lento sin despegar la espalda",
     ],
     errores: ["Levantar los hombros hacia las orejas", "Despegar la espalda del respaldo"],
     cuandoParar:
@@ -305,8 +338,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-029": {
     pasos: [
       "Manos algo más anchas que los hombros",
-      "Abdomen y glúteos firmes, cuerpo recto",
-      "Codos a unos 45°, pecho cerca del piso",
+      "Cuerpo recto, abdomen y glúteos firmes",
+      "Bajá el pecho hacia el piso, codos a unos 45°",
+      "Empujá hasta estirar los brazos",
     ],
     errores: ["Dejar caer la cadera", "Abrir mucho los codos"],
     cuandoParar:
@@ -314,9 +348,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-030": {
     pasos: [
-      "Palmas enfrentadas en las agarraderas",
+      "Manos en las agarraderas, palmas enfrentadas",
       "Cuerpo recto, abdomen y glúteos firmes",
-      "Hombros lejos de las orejas al bajar",
+      "Bajá el pecho entre las manos, hombros abajo",
+      "Empujá hasta estirar los brazos",
     ],
     errores: ["Dejar caer la cadera", "Subir los hombros hacia las orejas"],
     cuandoParar:
@@ -324,8 +359,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-031": {
     pasos: [
-      "Banda por la espalda, manos al pecho",
-      "Hombros abajo, empujá hasta estirar",
+      "Banda por la espalda, extremos a la altura del pecho",
+      "Hombros abajo, sin encogerlos",
+      "Empujá adelante hasta estirar los brazos",
       "Volvé lento sin perder la tensión",
     ],
     errores: ["Soltar la banda de golpe", "Encoger los hombros"],
@@ -334,9 +370,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-032": {
     pasos: [
-      "Brazos estirados, torso apenas inclinado",
-      "Bajá controlado hasta codos cerca de 90°",
-      "Piernas quietas, hombros lejos de las orejas",
+      "Sostenete en las paralelas con los brazos estirados",
+      "Torso apenas inclinado, piernas quietas",
+      "Bajá controlado hasta los codos cerca de 90°",
+      "Hombros lejos de las orejas al bajar",
+      "Empujá hasta volver arriba",
     ],
     errores: ["Bajar demasiado", "Balancear las piernas"],
     cuandoParar:
@@ -344,9 +382,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-033": {
     pasos: [
-      "Paso adelante, codos apenas flexionados",
-      "Cerrá en arco con los codos fijos",
-      "Torso quieto, abrí lento hasta estirar",
+      "Parate entre las poleas con un paso adelante",
+      "Codos apenas flexionados y fijos",
+      "Cerrá los brazos al frente en arco, torso quieto",
+      "Volvé abriendo lento hasta sentir el pecho estirar",
     ],
     errores: ["Flexionar y estirar los codos en cada repetición", "Usar impulso del torso"],
     cuandoParar:
@@ -356,7 +395,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     pasos: [
       "Barra a la altura de los hombros",
       "Glúteos y abdomen apretados, sin arquear",
-      "Empujá en línea recta, piernas quietas",
+      "Corré la cara atrás y empujá en línea recta",
+      "Terminá con la barra sobre la cabeza, piernas quietas",
+      "Bajá controlando hasta los hombros",
     ],
     errores: ["Arquear la zona lumbar", "Empujar con las piernas"],
     cuandoParar:
@@ -364,9 +405,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-035": {
     pasos: [
-      "Espalda apoyada, mancuernas a los hombros",
+      "Espalda apoyada, mancuernas a la altura de los hombros",
       "Abdomen firme, sin arquear la espalda",
-      "Empujá arriba y bajá lento a los hombros",
+      "Empujá arriba hasta estirar los brazos",
+      "Bajá lento hasta los hombros",
     ],
     errores: ["Arquear la espalda", "Bajar las mancuernas sin control"],
     cuandoParar:
@@ -374,9 +416,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-036": {
     pasos: [
-      "Manijas a la altura de los hombros",
+      "Ajustá el asiento: manijas a la altura de los hombros",
       "Espalda pegada al respaldo, hombros abajo",
-      "Estirá sin trabar los codos, volvé lento",
+      "Empujá hasta estirar sin trabar los codos",
+      "Volvé lento con control",
     ],
     errores: ["Despegar la espalda del respaldo", "Encoger los hombros"],
     cuandoParar:
@@ -384,10 +427,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-037": {
     pasos: [
-      "Mancuernas al costado, codos semiflexionados",
-      "Subí hasta la altura de los hombros",
+      "Mancuerna en cada mano al costado, codos semiflexionados",
+      "Subí los brazos a los costados hasta la altura de hombros",
       "Torso quieto, hombros lejos de las orejas",
-      "Bajá lento",
+      "Bajá lento con control",
     ],
     errores: ["Usar impulso del torso", "Subir los hombros hacia las orejas"],
     cuandoParar:
@@ -395,9 +438,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-038": {
     pasos: [
-      "Manos en un apoyo firme que no se mueva",
+      "Manos en un banco o mesa firme que no se mueva",
+      "Manos algo más anchas que los hombros",
       "Cuerpo recto, abdomen y glúteos firmes",
-      "Pecho al borde, empujá hasta estirar",
+      "Bajá el pecho hacia el borde",
+      "Empujá hasta estirar los brazos",
     ],
     errores: ["Dejar caer la cadera", "Apoyarse en una superficie que se mueva"],
     cuandoParar:
@@ -405,9 +450,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-039": {
     pasos: [
-      "Rodillas flexionadas, torso a unos 45°",
+      "Rodillas algo flexionadas, inclinate a unos 45°",
       "Espalda firme y neutra todo el tiempo",
-      "Barra al abdomen sin levantar el torso",
+      "Llevá la barra al abdomen con los codos atrás",
+      "Tirá sin levantar el torso",
+      "Bajá controlando",
     ],
     errores: ["Redondear la espalda", "Subirse con el torso para ayudar al tirón"],
     cuandoParar:
@@ -415,9 +462,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-040": {
     pasos: [
-      "Pecho apoyado en el banco inclinado",
-      "Codos atrás, juntá los omóplatos",
-      "Hombros abajo, bajá lento hasta estirar",
+      "Pecho apoyado en el banco inclinado, mancuerna en cada mano",
+      "Llevá los codos atrás y juntá los omóplatos, sin impulso",
+      "Hombros abajo, sin encogerlos",
+      "Bajá lento hasta estirar los brazos",
     ],
     errores: ["Encoger los hombros", "Usar impulso"],
     cuandoParar:
@@ -426,8 +474,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-041": {
     pasos: [
       "Mano y rodilla en el banco, espalda firme",
-      "Mancuerna a la cadera con el codo pegado",
+      "Llevá la mancuerna a la cadera con el codo pegado",
       "Torso quieto, sin rotar para subir",
+      "Bajá controlando",
     ],
     errores: ["Rotar el torso para subir la mancuerna", "Redondear la espalda"],
     cuandoParar:
@@ -435,9 +484,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-042": {
     pasos: [
-      "Pies apoyados, pecho erguido",
-      "Manija al abdomen juntando los omóplatos",
+      "Sentate con los pies apoyados y el pecho erguido",
+      "Llevá la manija al abdomen juntando los omóplatos",
       "Torso quieto, hombros lejos de las orejas",
+      "Volvé lento estirando los brazos",
     ],
     errores: ["Balancear el torso", "Encoger los hombros"],
     cuandoParar:
@@ -445,8 +495,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-043": {
     pasos: [
-      "Piernas estiradas, banda en los pies",
-      "Espalda erguida, juntá los omóplatos",
+      "Sentate con las piernas estiradas, banda en los pies",
+      "Espalda erguida, hombros abajo",
+      "Llevá los codos atrás juntando los omóplatos",
       "Volvé lento sin soltar la tensión",
     ],
     errores: ["Redondear la espalda", "Encoger los hombros"],
@@ -455,9 +506,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-044": {
     pasos: [
-      "Agarre algo más ancho que los hombros",
-      "Hombros abajo, lejos de las orejas",
-      "Codos a las costillas, piernas quietas",
+      "Colgate con palmas adelante, algo más ancho que hombros",
+      "Bajá los hombros lejos de las orejas",
+      "Tirá hacia arriba con los codos a las costillas",
+      "Piernas quietas, sin impulso",
       "Bajá controlado hasta estirar los brazos",
     ],
     errores: ["Usar impulso de las piernas", "Quedarse corto en el recorrido"],
@@ -466,8 +518,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-045": {
     pasos: [
-      "Lastre bien sujeto, agarre firme",
-      "Codos a las costillas, cuerpo sin balanceo",
+      "Colocá el lastre bien sujeto",
+      "Agarrate de la barra con agarre firme",
+      "Tirá hacia arriba con los codos a las costillas",
+      "Cuerpo sin balanceo durante todo el recorrido",
       "Bajá controlado hasta estirar los brazos",
     ],
     errores: ["Balancearse con el peso", "Bajar de golpe"],
@@ -476,9 +530,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-046": {
     pasos: [
-      "Banda en la barra, rodilla o pies apoyados",
-      "Hombros abajo, codos hacia las costillas",
-      "Subí sin impulso y bajá controlado",
+      "Pasá la banda por la barra",
+      "Apoyá una rodilla o los pies en la banda",
+      "Hombros abajo, tirá con los codos hacia las costillas",
+      "Subí sin impulso",
+      "Bajá controlado",
     ],
     errores: ["Usar impulso", "Dejar los hombros muy cerca de las orejas"],
     cuandoParar:
@@ -486,10 +542,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-047": {
     pasos: [
-      "Muslos fijos, agarre algo más ancho",
+      "Sentate con los muslos fijos, agarre algo más ancho",
       "Bajá los hombros antes de tirar",
-      "Barra al pecho alto, nunca detrás de la nuca",
-      "Torso casi quieto, volvé lento",
+      "Tirá la barra al pecho alto con los codos abajo",
+      "Nunca detrás de la nuca, torso casi quieto",
+      "Volvé lento hasta estirar los brazos",
     ],
     errores: ["Inclinarse demasiado hacia atrás", "Llevar la barra detrás de la nuca"],
     cuandoParar:
@@ -497,8 +554,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-048": {
     pasos: [
-      "Muslos fijos, palmas enfrentadas",
-      "Hombros abajo, codos hacia abajo",
+      "Sentate con los muslos fijos, palmas enfrentadas",
+      "Bajá los hombros, sin encogerlos",
+      "Tirá hacia el pecho llevando los codos abajo",
       "Torso quieto, volvé lento hasta estirar",
     ],
     errores: ["Balancear el torso", "Encoger los hombros"],
@@ -508,7 +566,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-049": {
     pasos: [
       "Cuerda a la altura de la cara, carga liviana",
-      "Codos altos, manos al lado de las orejas",
+      "Tirá hacia la frente con los codos altos",
+      "Terminá con las manos al lado de las orejas",
       "Hombros abajo, volvé lento",
     ],
     errores: ["Usar demasiada carga", "Subir los hombros hacia las orejas"],
@@ -517,24 +576,31 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-050": {
     pasos: [
-      "Banda a la altura de la cara",
-      "Codos altos, manos al lado de las orejas",
-      "Hombros abajo, volvé lento con tensión",
+      "Banda a la altura de la cara, agarrá los extremos",
+      "Tirá hacia la frente con los codos altos",
+      "Terminá con las manos al lado de las orejas, hombros abajo",
+      "Volvé lento sin soltar la tensión",
     ],
     errores: ["Encoger los hombros", "Soltar la banda de golpe"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-051": {
-    pasos: ["Barra al frente, brazos estirados", "Subí los hombros recto, sin rotarlos", "Carga manejable, bajá lento"],
+    pasos: [
+      "Barra adelante de los muslos, brazos estirados",
+      "Usá una carga manejable",
+      "Subí los hombros hacia las orejas, sin rotarlos",
+      "Bajá lento",
+    ],
     errores: ["Usar demasiada carga", "Rotar los hombros"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-052": {
     pasos: [
-      "Palmas arriba, codos pegados al cuerpo",
-      "Subí sin balancear el torso",
+      "Agarrá la barra con palmas arriba, codos pegados",
+      "Subí la barra flexionando los codos",
+      "Torso quieto, sin balancear",
       "Bajá lento hasta estirar los brazos",
     ],
     errores: ["Balancear el torso", "Despegar los codos del cuerpo"],
@@ -543,8 +609,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-053": {
     pasos: [
-      "Palmas al frente, codos pegados y quietos",
-      "Subí sin balancear el torso",
+      "Mancuerna en cada mano, palmas al frente",
+      "Codos pegados y quietos",
+      "Subí flexionando los codos, sin balancear el torso",
       "Bajá lento hasta estirar los brazos",
     ],
     errores: ["Balancear el torso", "Bajar de golpe"],
@@ -552,16 +619,22 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-054": {
-    pasos: ["Palmas enfrentadas, codos pegados", "Muñeca firme, sin girarla", "Subí sin balanceo y bajá lento"],
+    pasos: [
+      "Mancuerna en cada mano, palmas enfrentadas",
+      "Codos pegados y muñeca firme, sin girarla",
+      "Subí flexionando los codos, sin balanceo",
+      "Bajá lento con control",
+    ],
     errores: ["Balancear el torso", "Girar la muñeca"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-055": {
     pasos: [
-      "Barra sobre el pecho, brazos estirados",
-      "Codos fijos y cerrados, mové el antebrazo",
-      "Bajá controlado hacia la frente",
+      "Acostate en el banco, barra sobre el pecho",
+      "Brazos estirados, codos fijos y cerrados",
+      "Bajá controlado hacia la frente moviendo el antebrazo",
+      "Volvé a estirar los brazos",
     ],
     errores: ["Abrir los codos hacia los costados", "Bajar sin control"],
     cuandoParar:
@@ -569,9 +642,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-056": {
     pasos: [
+      "Frente a la polea alta, cuerda en las manos",
       "Codos pegados al cuerpo y quietos",
-      "Estirá abajo abriendo la cuerda",
-      "Torso quieto, volvé lento hasta 90° de codo",
+      "Estirá abajo abriendo la cuerda, torso quieto",
+      "Volvé lento hasta 90° de codo",
     ],
     errores: ["Mover los codos", "Inclinar el torso para empujar"],
     cuandoParar:
@@ -579,7 +653,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-057": {
     pasos: [
-      "Banda fija arriba, codos pegados",
+      "Fijá la banda arriba y agarrá el otro extremo",
+      "Codos pegados al cuerpo",
       "Estirá hacia abajo sin mover los codos",
       "Volvé lento sin soltar la tensión",
     ],
@@ -589,10 +664,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-058": {
     pasos: [
-      "Codos bajo los hombros, antebrazos apoyados",
-      "Abdomen y glúteos apretados",
-      "Cuerpo recto de cabeza a talones",
-      "Respirá con calma mientras sostenés",
+      "Antebrazos en el piso, codos bajo los hombros",
+      "Apoyá la punta de los pies, cuerpo recto de cabeza a talones",
+      "Apretá abdomen y glúteos, sin dejar caer la cadera",
+      "Sin subir la cadera hacia el techo",
+      "Sostené respirando con calma",
     ],
     errores: ["Dejar caer la cadera", "Levantar la cadera hacia el techo"],
     cuandoParar:
@@ -600,10 +676,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-059": {
     pasos: [
-      "Antebrazo apoyado bajo el hombro",
-      "Cadera arriba, cuerpo en línea recta",
-      "Torso de costado, sin rotar",
-      "Respirá con calma",
+      "Acostate de costado, antebrazo bajo el hombro",
+      "Subí la cadera hasta alinear el cuerpo",
+      "Torso de costado, sin rotar ni dejar caer la cadera",
+      "Sostené respirando con calma",
     ],
     errores: ["Dejar caer la cadera", "Rotar el torso hacia adelante"],
     cuandoParar:
@@ -611,9 +687,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-060": {
     pasos: [
-      "Brazos al techo, rodillas a 90°",
+      "Boca arriba, brazos al techo y rodillas a 90°",
       "Espalda baja pegada al piso",
-      "Estirá brazo y pierna contraria respirando",
+      "Estirá un brazo y la pierna contraria, respirando",
+      "Volvé y cambiá de lado, sin despegar la espalda baja",
     ],
     errores: ["Arquear la zona lumbar", "Contener la respiración"],
     cuandoParar:
@@ -621,9 +698,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-061": {
     pasos: [
-      "Cuatro apoyos, espalda neutra",
+      "Cuatro apoyos con la espalda neutra",
       "Abdomen firme, cadera nivelada",
-      "Brazo y pierna contraria en línea con torso",
+      "Estirá un brazo y la pierna contraria en línea con el torso",
+      "Volvé con control y cambiá de lado",
     ],
     errores: ["Rotar la cadera", "Arquear la zona lumbar"],
     cuandoParar:
@@ -632,8 +710,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-062": {
     pasos: [
       "De costado a la banda, manos al pecho",
-      "Abdomen firme, torso sin rotar",
-      "Estirá al frente y volvé lento",
+      "Abdomen firme, torso sin rotar ni inclinar",
+      "Estirá los brazos al frente sin que la banda te gire",
+      "Volvé lento al pecho",
     ],
     errores: ["Dejar que la banda te gire", "Inclinar el torso"],
     cuandoParar:
@@ -641,9 +720,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-063": {
     pasos: [
-      "Ajustá el asiento: abajo, rodilla apenas doblada",
-      "Espalda estirada, sin colgarte del manubrio",
-      "Ritmo en el que puedas hablar",
+      "Ajustá el asiento: abajo, rodilla apenas flexionada",
+      "Pedaleá a un ritmo en el que puedas hablar",
+      "Mantené la espalda estirada, sin encorvarte",
+      "No te cuelgues del manubrio",
     ],
     errores: ["Pedalear con el asiento muy bajo", "Apoyarse en el manubrio"],
     cuandoParar:
@@ -651,10 +731,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-064": {
     pasos: [
-      "Dentro de la barra, pies al ancho de cadera",
+      "Parate dentro de la barra, pies al ancho de la cadera",
+      "Bajá la cadera y agarrá el centro de las manijas",
       "Tensá la espalda antes de subir",
-      "Empujá el piso con brazos estirados",
-      "Espalda neutra, bajá controlando",
+      "Subí empujando el piso con los brazos estirados",
+      "Bajá controlando con la espalda neutra",
     ],
     errores: ["Redondear la espalda", "Tirar con los brazos"],
     cuandoParar:
@@ -662,9 +743,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-065": {
     pasos: [
-      "Agarre algo más ancho que los hombros",
+      "Bajo la barra baja, agarre algo más ancho que los hombros",
       "Cuerpo recto, glúteos y abdomen firmes",
-      "Llevá el pecho a la barra y bajá controlando",
+      "Llevá el pecho a la barra sin dejar caer la cadera",
+      "Bajá controlando hasta estirar los brazos",
     ],
     errores: ["Dejar caer la cadera", "Quedarse corto en el recorrido"],
     cuandoParar:
@@ -672,8 +754,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-066": {
     pasos: [
-      "Torso inclinado, codos apenas flexionados",
-      "Abrí los brazos sin impulso, hombros bajos",
+      "Inclinate con una mancuerna en cada mano, espalda neutra",
+      "Codos apenas flexionados todo el movimiento",
+      "Abrí los brazos al costado sin impulso, hombros bajos",
       "Bajá lento con la espalda neutra",
     ],
     errores: ["Usar impulso", "Encoger los hombros"],
@@ -682,8 +765,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-067": {
     pasos: [
-      "Banda anclada arriba, brazos estirados",
-      "Hombros bajos, llevá los codos hacia abajo",
+      "Banda arriba, agarrá los extremos con los brazos estirados",
+      "Tirá hacia el pecho llevando los codos abajo, hombros bajos",
       "Volvé lento, sin soltar la banda",
     ],
     errores: ["Encoger los hombros", "Soltar la banda de golpe"],
@@ -691,16 +774,21 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-068": {
-    pasos: ["Codos pegados al cuerpo y quietos", "Subí sin balancear el torso", "Bajá lento hasta estirar el brazo"],
+    pasos: [
+      "Frente a la polea baja, codos pegados al cuerpo",
+      "Subí flexionando los codos, sin balancear el torso",
+      "Codos quietos, sin despegarlos del cuerpo",
+      "Bajá lento hasta estirar el brazo",
+    ],
     errores: ["Balancear el torso", "Despegar los codos"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-069": {
     pasos: [
-      "Polea alta, brazos casi estirados",
+      "Frente a la polea alta, brazos casi estirados",
       "Abdomen firme y espalda neutra",
-      "Barra a los muslos sin doblar los codos",
+      "Llevá la barra a los muslos sin doblar los codos",
       "Volvé lento hasta arriba",
     ],
     errores: ["Flexionar los codos", "Encorvar la espalda"],
@@ -709,9 +797,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-070": {
     pasos: [
-      "De costado a la polea baja, torso quieto",
-      "Subí hasta la altura del hombro",
-      "Hombro lejos de la oreja, bajá lento",
+      "Manija en la polea baja, de costado y con el torso quieto",
+      "Subí el brazo al costado hasta la altura del hombro",
+      "Hombro lejos de la oreja, sin impulso del torso",
+      "Bajá lento hasta el costado del cuerpo",
     ],
     errores: ["Usar impulso del torso", "Subir el hombro hacia la oreja"],
     cuandoParar:
@@ -719,9 +808,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-071": {
     pasos: [
-      "Espalda y pies apoyados, mancuerna al pecho",
-      "Abdomen firme, sin girar el torso",
-      "Empujá hasta estirar y bajá lento",
+      "Acostate en el banco, espalda y pies apoyados",
+      "Mancuerna en una mano, a la altura del pecho",
+      "Abdomen firme, empujá hasta estirar sin girar el torso",
+      "Bajá lento y repetí antes de cambiar de brazo",
     ],
     errores: ["Girar el torso hacia el costado", "Bajar sin control"],
     cuandoParar:
@@ -730,8 +820,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-072": {
     pasos: [
       "Pies bien abiertos, puntas hacia afuera",
-      "Rodillas hacia la punta de los pies",
-      "Bajá con el torso erguido y talones apoyados",
+      "Sostené una mancuerna colgando entre las piernas",
+      "Bajá con el torso erguido y los talones apoyados",
+      "Rodillas hacia la punta de los pies, sin cerrarlas",
+      "Subí empujando el piso",
     ],
     errores: ["Cerrar las rodillas hacia adentro", "Inclinar el torso"],
     cuandoParar:
@@ -740,8 +832,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-073": {
     pasos: [
       "Pies juntos, mancuerna al pecho",
-      "Paso largo al costado, cadera hacia atrás",
+      "Paso largo al costado, bajá con la cadera hacia atrás",
       "Rodilla alineada con el pie, talón apoyado",
+      "Volvé al centro empujando el piso con esa pierna",
     ],
     errores: ["Cerrar la rodilla hacia adentro", "Despegar el talón"],
     cuandoParar:
@@ -749,8 +842,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-074": {
     pasos: [
-      "Banda en rodillas o tobillos, torso quieto",
-      "Abrí la pierna desde la cadera",
+      "Banda sobre las rodillas o los tobillos",
+      "Abrí una pierna desde la cadera, torso quieto",
       "Volvé lento, con la banda siempre tensa",
     ],
     errores: ["Inclinar el torso", "Soltar la banda de golpe"],
@@ -761,7 +854,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     pasos: [
       "Boca abajo, banda anclada en los tobillos",
       "Cadera pegada al piso, abdomen firme",
-      "Talón al glúteo sin impulso, volvé lento",
+      "Llevá el talón al glúteo sin impulso",
+      "Volvé lento hasta estirar la pierna",
     ],
     errores: ["Levantar la cadera", "Usar impulso"],
     cuandoParar:
@@ -769,9 +863,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-076": {
     pasos: [
-      "Colgado con los brazos estirados",
+      "Colgate de la barra con los brazos estirados",
       "Subí las rodillas al pecho sin balancearte",
-      "Bajá las piernas controlando",
+      "Bajá las piernas controlando, sin soltarlas",
     ],
     errores: ["Balancearse", "Soltar las piernas de golpe"],
     cuandoParar:
@@ -779,9 +873,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-077": {
     pasos: [
-      "Banda arriba, agarrada con las dos manos",
-      "Girá desde el torso, brazos casi estirados",
-      "Diagonal a la cadera contraria, sin impulso",
+      "Banda enganchada arriba, agarrada con las dos manos",
+      "Brazos casi estirados, girá desde el torso",
+      "Llevala en diagonal a la cadera contraria, sin impulso",
       "Volvé lento resistiendo la banda",
     ],
     errores: ["Mover solo los brazos", "Usar impulso"],
@@ -790,9 +884,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-078": {
     pasos: [
-      "Una mancuerna en cada mano, cuerpo derecho",
+      "Una mancuerna en cada mano, parate derecho",
       "Hombros bajos y abdomen firme",
-      "Pasos cortos sin inclinarte al costado",
+      "Caminá con pasos cortos, sin inclinarte al costado",
+      "Al terminar, apoyá las mancuernas con control",
     ],
     errores: ["Inclinar el torso hacia un costado", "Encoger los hombros"],
     cuandoParar:
@@ -800,9 +895,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-079": {
     pasos: [
-      "Agarre bien ancho, brazos estirados",
-      "Pasá por arriba de la cabeza sin forzar",
+      "Agarrá la banda o el palo bien ancho, brazos estirados",
       "Abdomen firme, sin arquear la zona lumbar",
+      "Llevá los brazos por arriba y hacia atrás, sin forzar",
+      "Volvé al frente por el mismo recorrido",
     ],
     errores: ["Agarrar muy cerca y forzar el hombro", "Arquear la zona lumbar"],
     cuandoParar:
@@ -812,8 +908,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     pasos: [
       "Espalda, cabeza y brazos contra la pared",
       "Codos a 90°, hombros lejos de las orejas",
-      "Subí sin despegar espalda baja ni muñecas",
-      "Bajá con calma",
+      "Subí sin despegar la espalda baja ni las muñecas",
+      "Bajá con calma, sin despegarte de la pared",
     ],
     errores: ["Despegar la espalda baja de la pared", "Encoger los hombros"],
     cuandoParar:
@@ -821,10 +917,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-081": {
     pasos: [
-      "Codo a la altura del hombro, en el marco",
+      "Antebrazo en el marco, codo a la altura del hombro",
       "Paso adelante con el hombro hacia atrás",
       "Abdomen firme, zona lumbar neutra",
       "Estirá hasta una tensión suave en el pecho",
+      "Respirá hondo y soltá despacio",
     ],
     errores: ["Dejar que el hombro se vaya hacia adelante", "Arquear la zona lumbar"],
     cuandoParar:
@@ -832,8 +929,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-082": {
     pasos: [
-      "Codos pegados a las costillas, a 90°",
-      "Abrí los antebrazos sin girar el torso",
+      "Banda en las manos, codos pegados a las costillas a 90°",
+      "Abrí los antebrazos hacia afuera sin girar el torso",
       "Volvé lento, codos siempre pegados",
     ],
     errores: ["Despegar los codos del cuerpo", "Rotar el torso"],
@@ -843,9 +940,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-083": {
     pasos: [
       "De costado, rodillas a la altura de la cadera",
-      "Rodillas juntas y apoyadas",
-      "Abrí el brazo siguiéndolo con la mirada",
+      "Rodillas juntas y apoyadas, brazos al frente",
+      "Abrí el brazo de arriba siguiéndolo con la mirada",
       "Girá hasta una tensión suave, sin forzar",
+      "Volvé con control y repetí",
     ],
     errores: ["Despegar las rodillas entre sí", "Forzar el brazo hacia el piso"],
     cuandoParar:
@@ -853,9 +951,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-084": {
     pasos: [
-      "Sentado, manos detrás de la cabeza",
+      "Sentado en una silla con respaldo, manos tras la cabeza",
       "Extendé la espalda alta sobre el respaldo",
-      "Abdomen firme, sin tirar del cuello",
+      "Abdomen firme, sin tirar del cuello ni arquear la lumbar",
+      "Volvé a la posición inicial con control",
     ],
     errores: ["Arquear la zona lumbar", "Tirar del cuello con las manos"],
     cuandoParar:
@@ -863,10 +962,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-085": {
     pasos: [
-      "Manos bajo hombros, rodillas bajo la cadera",
-      "Redondeá exhalando y empujando el piso",
-      "Pecho adelante y arriba, sin apurarte",
-      "Cuello acompañando a la columna",
+      "Cuatro puntos, manos bajo hombros y rodillas bajo cadera",
+      "Exhalá y redondeá la espalda empujando el piso",
+      "Movete de la pelvis a la cabeza, cuello con la columna",
+      "Llevá el pecho adelante y arriba, sin apurarte",
+      "Alterná las dos posiciones con ritmo lento",
     ],
     errores: ["Mover muy rápido", "Dejar caer el cuello"],
     cuandoParar:
@@ -875,8 +975,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-086": {
     pasos: [
       "Cuatro puntos, cadera sobre las rodillas",
-      "Pasá el brazo por debajo girando el torso",
-      "Cuello relajado, girá hasta tensión suave",
+      "Pasá un brazo por debajo del otro girando el torso",
+      "Bajá el hombro y la cabeza al piso, cuello relajado",
+      "Girá hasta una tensión suave, sin perder la cadera",
+      "Volvé y repetí del otro lado",
     ],
     errores: ["Forzar el giro del cuello", "Perder el apoyo de la cadera"],
     cuandoParar:
@@ -888,6 +990,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Meté la cola y apretá el glúteo de atrás",
       "Recién ahí llevá la cadera apenas adelante",
       "Torso erguido, zona lumbar neutra",
+      "Mantené respirando con calma",
     ],
     errores: ["Arquear la zona lumbar", "Adelantar demasiado la rodilla"],
     cuandoParar:
@@ -895,10 +998,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-088": {
     pasos: [
-      "Ambas piernas a 90°, torso erguido",
-      "Espalda estirada, sin encorvarte",
-      "Inclinate desde la cadera sobre la espinilla",
+      "Una pierna adelante y otra al costado, ambas a 90°",
+      "Torso erguido, espalda estirada sin encorvarte",
+      "Inclinate desde la cadera sobre la espinilla de adelante",
       "Estirá hasta una tensión suave, sin dolor",
+      "Volvé a erguirte con control",
     ],
     errores: ["Forzar la postura hasta sentir dolor", "Redondear la espalda"],
     cuandoParar:
@@ -906,10 +1010,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-089": {
     pasos: [
-      "Boca arriba, tobillo sobre la rodilla opuesta",
+      "Boca arriba, tobillo sobre la rodilla contraria",
       "Cabeza apoyada y hombros relajados",
-      "Acercá el muslo al pecho sin tirar fuerte",
+      "Acercá el muslo de abajo al pecho, sin tirar fuerte",
       "Estirá hasta una tensión suave",
+      "Mantené respirando con calma",
     ],
     errores: ["Tirar con fuerza de la pierna", "Levantar la cabeza"],
     cuandoParar:
@@ -917,9 +1022,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-090": {
     pasos: [
-      "Cuatro puntos, rodillas abiertas a gusto",
-      "Cadera hacia atrás con la espalda neutra",
+      "Cuatro puntos, rodillas abiertas lo que te resulte cómodo",
       "Abdomen firme, sin forzar la apertura",
+      "Llevá la cadera hacia atrás con la espalda neutra",
+      "Volvé al centro con control",
     ],
     errores: ["Forzar la apertura", "Arquear la zona lumbar"],
     cuandoParar:
@@ -927,10 +1033,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-091": {
     pasos: [
-      "Boca arriba, banda en el pie, pierna arriba",
+      "Boca arriba, banda en el pie, pierna hacia el techo",
       "Rodilla casi estirada, cadera apoyada",
-      "Tirá de la banda hasta una tensión suave",
-      "Sin dolor, respirando con calma",
+      "Tirá de la banda despacio hasta una tensión suave",
+      "Mantené sin dolor, respirando con calma",
     ],
     errores: ["Doblar la rodilla de más", "Forzar hasta sentir dolor"],
     cuandoParar:
@@ -938,9 +1044,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-092": {
     pasos: [
-      "Boca arriba, una pierna doblada y otra recta",
+      "Boca arriba, una pierna doblada y la otra estirada",
       "Cadera apoyada y abdomen firme",
-      "Subí sin doblar la rodilla y bajá lento",
+      "Subí la pierna estirada hasta donde puedas, rodilla recta",
+      "Bajá lento sin levantar la cadera",
     ],
     errores: ["Levantar la cadera", "Doblar la rodilla"],
     cuandoParar:
@@ -949,8 +1056,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-093": {
     pasos: [
       "Frente a la pared con un pie adelante",
-      "Rodilla hacia la pared, alineada con el pie",
+      "Llevá la rodilla a la pared, alineada con el pie",
       "Talón siempre apoyado en el piso",
+      "Volvé con control",
       "Si la tocás fácil, alejá un poco el pie",
     ],
     errores: ["Levantar el talón", "Dejar que la rodilla se vaya hacia adentro"],
@@ -959,9 +1067,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-094": {
     pasos: [
-      "Manos en la pared, una pierna atrás",
-      "Pie de atrás recto y talón apoyado",
+      "Manos en la pared, estirá una pierna hacia atrás",
+      "Pie de atrás recto, empujá el talón hacia el piso",
       "Estirá hasta una tensión suave",
+      "Mantené respirando con calma",
     ],
     errores: ["Despegar el talón", "Rotar el pie hacia afuera"],
     cuandoParar:
@@ -980,9 +1089,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-096": {
     pasos: [
-      "Boca arriba, rodillas flexionadas",
+      "Boca arriba, rodillas flexionadas, brazos al costado",
       "Zona lumbar y codos apoyados en el piso",
-      "Deslizá los brazos arriba y volvé lento",
+      "Deslizá los brazos por el piso por encima de la cabeza",
+      "Volvé lento sin despegar los codos",
     ],
     errores: ["Arquear la zona lumbar", "Despegar los codos del piso"],
     cuandoParar:
@@ -991,9 +1101,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-097": {
     pasos: [
       "Manos en el banco, brazos estirados",
-      "Cabeza entre los brazos, pecho hacia el piso",
+      "Llevá el pecho al piso, cabeza entre los brazos",
       "Abdomen firme, sin arquear de más la lumbar",
-      "Estirá hasta una tensión suave",
+      "Estirá hasta una tensión suave, sin forzar el hombro",
+      "Mantené respirando con calma",
     ],
     errores: ["Arquear demasiado la zona lumbar", "Forzar el hombro"],
     cuandoParar:
@@ -1001,9 +1112,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-098": {
     pasos: [
-      "Brazos estirados, pies cerca del piso",
-      "Hombros y cuerpo relajados",
-      "Solo el tiempo que te resulte cómodo",
+      "Agarrate de la barra, brazos estirados y pies cerca del piso",
+      "Relajá hombros y cuerpo, dejá colgar el peso",
+      "Mantené solo el tiempo que te resulte cómodo",
+      "Bajá apoyando los pies con control",
     ],
     errores: ["Colgarse hasta el cansancio total", "Encoger los hombros"],
     cuandoParar:
@@ -1012,9 +1124,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-099": {
     pasos: [
       "Brazo arriba con el codo flexionado",
-      "Empujá el codo atrás con la otra mano, suave",
+      "Con la otra mano, empujá el codo atrás, suave",
       "Abdomen firme, zona lumbar neutra",
-      "Estirá hasta una tensión suave",
+      "Estirá hasta una tensión suave, sin tirar fuerte",
+      "Mantené respirando con calma",
     ],
     errores: ["Tirar con fuerza", "Arquear la zona lumbar"],
     cuandoParar:
@@ -1024,8 +1137,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     pasos: [
       "Sentado derecho, palo detrás de los hombros",
       "Rodillas juntas y cadera quieta",
-      "Girá desde el torso, no solo los brazos",
+      "Girá el torso hacia un lado, no solo los brazos",
       "Espalda erguida en todo el giro",
+      "Volvé al centro y cambiá de lado",
     ],
     errores: ["Girar solo los brazos", "Redondear la espalda"],
     cuandoParar:
@@ -1033,9 +1147,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-101": {
     pasos: [
-      "Una rodilla apoyada, manos tras la cabeza",
+      "Una rodilla apoyada, manos detrás de la cabeza",
       "Cadera quieta y mirando al frente",
-      "Girá hacia la pierna de adelante, sin forzar",
+      "Girá el torso hacia la pierna de adelante, sin forzar",
+      "Volvé al centro con control",
     ],
     errores: ["Perder la posición de la cadera", "Forzar el giro"],
     cuandoParar:
@@ -1043,7 +1158,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-102": {
     pasos: [
-      "Cuatro puntos, una mano en la nuca",
+      "Cuatro puntos, una mano detrás de la cabeza",
       "Cadera quieta sobre las rodillas",
       "Abrí el codo al techo girando el torso",
       "Sin tirar del cuello, volvé lento",
@@ -1054,10 +1169,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-103": {
     pasos: [
-      "Cola sobre los talones, brazos adelante",
+      "Arrodillate, cola sobre los talones, brazos adelante",
       "Caminá las manos hacia un costado",
-      "Cadera pegada a los talones",
-      "Estirá hasta una tensión suave",
+      "Cadera pegada a los talones, hasta una tensión suave",
+      "Mantené y volvé al centro con control",
     ],
     errores: ["Forzar el estiramiento", "Despegar la cadera de los talones"],
     cuandoParar:
@@ -1065,9 +1180,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-104": {
     pasos: [
-      "Cuatro puntos, una rodilla levantada",
+      "Cuatro puntos, levantá una rodilla",
       "Espalda quieta y abdomen firme",
       "Círculos amplios y lentos con la cadera",
+      "Cambiá de pierna con el mismo control",
     ],
     errores: ["Mover la espalda", "Hacer círculos muy rápidos"],
     cuandoParar:
@@ -1075,10 +1191,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-105": {
     pasos: [
-      "Agarrado de un soporte firme",
+      "Sostenete de una columna o un soporte firme",
       "Bajá en cuclillas hasta donde estés cómodo",
       "Talones apoyados, rodillas hacia los pies",
       "Pecho arriba, sin forzar la profundidad",
+      "Mantené respirando con calma",
     ],
     errores: ["Despegar los talones", "Forzar la profundidad"],
     cuandoParar:
@@ -1086,10 +1203,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-106": {
     pasos: [
-      "Estocada larga, mano por dentro del pie",
+      "Estocada larga, mano contraria por dentro del pie",
       "Rodilla de adelante firme sobre el pie",
-      "Abrí el brazo al techo girando el pecho",
-      "Girá hasta una tensión suave",
+      "Abrí el otro brazo al techo girando el pecho",
+      "Girá hasta una tensión suave, sin forzar",
+      "Volvé y cambiá de lado",
     ],
     errores: ["Forzar la rotación", "Perder el equilibrio"],
     cuandoParar:
@@ -1097,9 +1215,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-107": {
     pasos: [
-      "Plantas juntas, rodillas abiertas",
+      "Sentado, plantas de los pies juntas y rodillas abiertas",
       "Espalda estirada, sin encorvarte",
-      "Bajá las rodillas suave, sin rebotar",
+      "Empujá las rodillas hacia el piso suave, sin rebotar",
+      "Soltá despacio y repetí",
     ],
     errores: ["Redondear la espalda", "Rebotar las rodillas"],
     cuandoParar:
@@ -1108,8 +1227,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-108": {
     pasos: [
       "Una mano en la pared, cuerpo erguido",
-      "Balanceo controlado desde la cadera",
-      "Abdomen firme, espalda sin arquear",
+      "Balanceá la pierna adelante y atrás desde la cadera",
+      "Con control, abdomen firme y espalda sin arquear",
+      "Cambiá de pierna",
     ],
     errores: ["Balancear con fuerza", "Arquear la espalda"],
     cuandoParar:
@@ -1118,8 +1238,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-109": {
     pasos: [
       "Dos manos en la pared, torso quieto",
-      "Balanceá de lado a lado con control",
+      "Balanceá una pierna de lado a lado con control",
       "Amplitud cómoda, sin girar el torso",
+      "Cambiá de pierna con el mismo control",
     ],
     errores: ["Balancear con fuerza", "Rotar el torso"],
     cuandoParar:
@@ -1127,9 +1248,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-110": {
     pasos: [
-      "Sentado, tobillo sobre la rodilla opuesta",
+      "Sentado en una silla, tobillo sobre la rodilla contraria",
       "Espalda estirada, sin encorvarte",
-      "Inclinate desde la cadera, tensión suave",
+      "Inclinate desde la cadera hasta una tensión suave",
+      "Mantené respirando con calma",
     ],
     errores: ["Redondear la espalda", "Forzar el estiramiento"],
     cuandoParar:
@@ -1137,10 +1259,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-111": {
     pasos: [
-      "Palo pegado a la espalda, rodillas flojas",
+      "Palo pegado a la espalda, rodillas apenas flexionadas",
       "Palo en contacto con cabeza, espalda y cola",
       "Llevá la cadera atrás sin despegar el palo",
-      "Bajá solo con la espalda neutra",
+      "Bajá solo mientras la espalda siga neutra",
+      "Volvé a la posición inicial con el palo apoyado",
     ],
     errores: ["Despegar el palo de la espalda", "Redondear la espalda"],
     cuandoParar:
@@ -1150,8 +1273,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     pasos: [
       "Boca arriba, toalla bajo un pie",
       "Cadera apoyada y abdomen firme",
-      "Deslizá el talón hasta estirar, sin forzar",
-      "Volvé lento",
+      "Deslizá el talón adelante hasta estirar, sin forzar",
+      "Volvé lento a la posición inicial",
     ],
     errores: ["Levantar la cadera", "Forzar la pierna"],
     cuandoParar:
@@ -1160,9 +1283,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-113": {
     pasos: [
       "En el borde de la silla, una pierna estirada",
-      "Rodilla estirada sin trabarla de golpe",
+      "Rodilla estirada, sin trabarla de golpe",
       "Espalda recta, inclinate desde la cadera",
       "Estirá hasta una tensión suave",
+      "Mantené respirando con calma",
     ],
     errores: ["Redondear la espalda", "Bloquear la rodilla de forma brusca"],
     cuandoParar:
@@ -1170,9 +1294,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-114": {
     pasos: [
-      "Talón en un escalón bajo, rodilla casi recta",
+      "Talón en un escalón bajo, rodilla casi estirada",
       "Espalda estirada, sin encorvarte",
-      "Inclinate desde la cadera hasta tensión suave",
+      "Inclinate desde la cadera hasta una tensión suave",
+      "Mantené respirando con calma",
     ],
     errores: ["Redondear la espalda", "Forzar el estiramiento"],
     cuandoParar:
@@ -1182,7 +1307,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     pasos: [
       "Sentado o parado, con un pie suelto",
       "Rodilla quieta, mové solo el tobillo",
-      "Círculos amplios y lentos, cambiá de sentido",
+      "Dibujá círculos amplios y lentos",
+      "Cambiá de sentido y después de pie",
     ],
     errores: ["Hacer círculos muy rápidos", "Mover la rodilla"],
     cuandoParar:
@@ -1190,9 +1316,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-116": {
     pasos: [
-      "Frente a la pared, rodilla de atrás doblada",
-      "Pie de atrás recto y talón apoyado",
+      "Frente a la pared, doblá la rodilla de la pierna de atrás",
+      "Pie de atrás recto, empujá el talón hacia el piso",
       "Estirá hasta una tensión suave",
+      "Mantené respirando con calma",
     ],
     errores: ["Despegar el talón", "Rotar el pie"],
     cuandoParar:
@@ -1200,9 +1327,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-117": {
     pasos: [
-      "Banda anclada atrás, bien abajo en el tobillo",
-      "Rodilla adelante, alineada con el pie",
-      "Talón apoyado, volvé lento",
+      "Banda anclada atrás, bien abajo en el frente del tobillo",
+      "Llevá la rodilla adelante, alineada con el pie",
+      "Talón apoyado todo el tiempo",
+      "Volvé lento a la posición inicial",
     ],
     errores: ["Despegar el talón", "Dejar que la rodilla se vaya hacia adentro"],
     cuandoParar:
@@ -1211,8 +1339,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-118": {
     pasos: [
       "Espalda en la pared, pies un paso adelante",
-      "Subí las puntas hacia las canillas",
-      "Rodillas quietas, subí y bajá lento",
+      "Subí las puntas de los pies hacia las canillas",
+      "Rodillas quietas, sin apurarte",
+      "Bajá las puntas lento",
     ],
     errores: ["Mover las rodillas", "Hacerlo muy rápido"],
     cuandoParar:
@@ -1220,9 +1349,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-119": {
     pasos: [
-      "Sentado, rodillas flexionadas, pies apoyados",
-      "Torso erguido mientras girás las rodillas",
-      "Pasá de lado sin manos si podés, sin forzar",
+      "Sentado en el piso, rodillas flexionadas, pies apoyados",
+      "Dejá caer las dos rodillas hacia un lado, torso erguido",
+      "Pasá al otro lado sin manos si podés, sin forzar",
     ],
     errores: ["Forzar el giro", "Apoyarte en las manos de más"],
     cuandoParar:
@@ -1231,7 +1360,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-120": {
     pasos: [
       "Sentado en 90/90, torso erguido",
-      "Subí la rodilla y la espinilla de adelante",
+      "Subí la rodilla y la espinilla de la pierna de adelante",
       "Girá desde la cadera, sin inclinar el torso",
       "Volvé lento, sin forzar la rotación",
     ],
@@ -1243,8 +1372,8 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     pasos: [
       "Sentado en 90/90, manos apoyadas",
       "Espalda estirada y torso erguido",
-      "Rodillas al otro lado girando la cadera",
-      "Volvé lento, sin forzar la rotación",
+      "Llevá las rodillas al otro lado girando la cadera",
+      "Volvé al centro lento, sin forzar la rotación",
     ],
     errores: ["Forzar la rotación", "Redondear la espalda"],
     cuandoParar:
@@ -1252,9 +1381,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-122": {
     pasos: [
-      "Desde cuatro puntos, rodilla hacia la mano",
-      "Pierna de atrás estirada, cadera al frente",
-      "Torso largo, inclinate suave sin forzar",
+      "En cuatro puntos, llevá una rodilla hacia la mano",
+      "Estirá la otra pierna atrás, cadera al frente",
+      "Torso largo, inclinate adelante suave, sin forzar",
+      "Sostené respirando y volvé a cuatro puntos",
     ],
     errores: ["Forzar el descenso", "Perder la posición de la cadera"],
     cuandoParar:
@@ -1263,8 +1393,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-123": {
     pasos: [
       "Parado en una pierna, abdomen firme",
-      "Rodilla al pecho con la espalda derecha",
-      "Abrazala unos segundos y alterná",
+      "Subí la rodilla al pecho con la espalda derecha",
+      "Abrazala unos segundos",
+      "Bajá con control y alterná",
     ],
     errores: ["Perder el equilibrio", "Redondear la espalda"],
     cuandoParar:
@@ -1272,9 +1403,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-124": {
     pasos: [
-      "En una pierna, agarrá tobillo y rodilla",
+      "En una pierna, agarrá la otra por tobillo y rodilla",
       "Torso erguido, llevá la tibia al pecho",
       "Tirá suave, sin forzar la rodilla",
+      "Bajá y alterná de pierna",
     ],
     errores: ["Inclinar el torso hacia adelante", "Forzar la rodilla"],
     cuandoParar:
@@ -1282,10 +1414,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-125": {
     pasos: [
-      "Estocada larga, brazos arriba",
+      "Estocada larga, brazos por encima de la cabeza",
       "Apretá el glúteo de atrás, abdomen firme",
-      "Cadera adelante sin arquear la lumbar",
+      "Llevá la cadera adelante sin arquear la lumbar",
       "Estirá hasta una tensión suave",
+      "Volvé y cambiá de pierna",
     ],
     errores: ["Arquear la zona lumbar", "Forzar el estiramiento"],
     cuandoParar:
@@ -1293,10 +1426,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-126": {
     pasos: [
-      "Espinilla contra la pared, rodilla apoyada",
+      "De espaldas a la pared, espinilla contra ella",
       "Apretá el glúteo y meté la cola",
-      "Subí el torso hasta tensión suave en el muslo",
+      "Subí el torso hasta una tensión suave en el muslo",
       "Zona lumbar neutra, rodilla sin forzar",
+      "Mantené respirando con calma",
     ],
     errores: ["Forzar la rodilla", "Arquear la zona lumbar"],
     cuandoParar:
@@ -1305,8 +1439,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-127": {
     pasos: [
       "Piernas abiertas, rodillas apenas flexionadas",
-      "Bajá la cadera a un lado, torso erguido",
+      "Bajá la cadera hacia un lado con el torso erguido",
       "Rodilla sobre el pie, profundidad cómoda",
+      "Volvé al centro y alterná",
     ],
     errores: ["Cerrar la rodilla hacia adentro", "Forzar la profundidad"],
     cuandoParar:
@@ -1315,9 +1450,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-128": {
     pasos: [
       "Cuatro puntos, rodillas abiertas",
-      "Cadera atrás con la espalda neutra",
-      "Rotá una pierna hacia afuera con control",
-      "Apertura cómoda, sin forzar",
+      "Llevá la cadera atrás con la espalda neutra",
+      "Rotá una pierna hacia afuera con control, sin forzar",
+      "Volvé y alterná de pierna",
     ],
     errores: ["Forzar la apertura", "Redondear la espalda"],
     cuandoParar:
@@ -1325,9 +1460,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-129": {
     pasos: [
-      "Sentado, piernas abiertas en V",
-      "Espalda estirada, inclinate desde la cadera",
-      "Estirá hasta una tensión suave y volvé",
+      "Sentate con las piernas abiertas en V, espalda estirada",
+      "Inclinate desde la cadera con las manos al frente",
+      "Estirá hasta una tensión suave, sin encorvarte",
+      "Volvé al centro con control",
     ],
     errores: ["Redondear la espalda", "Forzar el estiramiento"],
     cuandoParar:
@@ -1335,9 +1471,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-130": {
     pasos: [
-      "De pie, piernas abiertas en V",
-      "Inclinate desde la cadera, espalda estirada",
+      "Parate con las piernas abiertas en V",
       "Rodillas apenas flojas, sin trabarlas",
+      "Inclinate desde la cadera con la espalda estirada",
+      "Bajá hasta una tensión suave, sin encorvarte",
+      "Volvé al centro con control",
     ],
     errores: ["Redondear la espalda", "Doblar las rodillas de más"],
     cuandoParar:
@@ -1345,9 +1483,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-131": {
     pasos: [
-      "En cuatro puntos, una pierna al costado",
-      "Llevá la cadera atrás con control",
-      "Torso quieto, tensión suave en el aductor",
+      "Apoyate en cuatro puntos y estirá una pierna al costado",
+      "Llevá la cadera atrás con control, torso quieto",
+      "Llegá hasta una tensión suave en el aductor",
+      "Volvé con control y alterná de lado",
     ],
     errores: ["Forzar el estiramiento", "Rotar el torso"],
     cuandoParar:
@@ -1355,9 +1494,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-132": {
     pasos: [
-      "En cuatro puntos, una pierna estirada al lado",
+      "Apoyate en cuatro puntos, una pierna estirada al costado",
       "Rodilla de apoyo firme en el piso",
-      "Girá con control, sin forzar el giro",
+      "Pasá un brazo por debajo del torso, girando con control",
+      "Llegá hasta una tensión suave, sin forzar el giro",
+      "Volvé con control y alterná de lado",
     ],
     errores: ["Forzar el giro", "Perder el apoyo de la rodilla"],
     cuandoParar:
@@ -1365,9 +1506,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-133": {
     pasos: [
-      "Piernas bien abiertas, agarrado de algo firme",
-      "Talón de la pierna que baja apoyado",
-      "Bajá hasta donde llegues cómodo y volvé",
+      "Parate con las piernas bien abiertas, agarrado de algo firme",
+      "Bajá hacia un lado flexionando una rodilla",
+      "Mantené apoyado el talón de la pierna que baja",
+      "Bajá hasta donde llegues cómodo, sin forzar",
+      "Volvé al centro con control y alterná",
     ],
     errores: ["Despegar el talón de la pierna que baja", "Forzar la profundidad"],
     cuandoParar:
@@ -1375,9 +1518,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-134": {
     pasos: [
-      "Parado derecho, abdomen firme",
-      "Subí la pierna estirada sin perder equilibrio",
+      "Parate derecho con el abdomen firme",
+      "Subí una pierna estirada al frente sin perder equilibrio",
+      "Tocá la punta del pie con la mano contraria si podés",
       "Tensión suave atrás del muslo, sin forzar",
+      "Bajá con control y alterná de pierna",
     ],
     errores: ["Doblar la rodilla de más", "Perder el equilibrio"],
     cuandoParar:
@@ -1385,9 +1530,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-135": {
     pasos: [
-      "Manos en la pared a la altura de la cadera",
-      "Cadera atrás con la espalda estirada",
+      "Apoyá las manos en la pared a la altura de la cadera",
       "Rodillas apenas flojas, sin agacharte",
+      "Llevá la cadera atrás, espalda estirada, sin encorvarte",
+      "Volvé a la posición inicial con control",
     ],
     errores: ["Redondear la espalda", "Doblar demasiado las rodillas"],
     cuandoParar:
@@ -1395,9 +1541,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-136": {
     pasos: [
-      "De rodillas, brazos estirados en el piso",
+      "Arrodillate con los brazos estirados en el piso",
       "Llevá la cadera hacia los talones",
-      "Pecho hacia el piso, sin arquear la lumbar",
+      "Bajá el pecho hacia el piso, sin arquear la lumbar",
+      "Estirá hasta una tensión suave, sin forzar el hombro",
+      "Mantené la posición respirando con calma",
     ],
     errores: ["Arquear la zona lumbar", "Forzar el hombro"],
     cuandoParar:
@@ -1405,9 +1553,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-137": {
     pasos: [
-      "De rodillas, codos en el cajón, manos juntas",
-      "Bajá el pecho con el abdomen firme",
-      "Estirá hasta una tensión suave",
+      "Arrodillate frente a un cajón, codos apoyados y manos juntas",
+      "Bajá el pecho hacia el piso con el abdomen firme",
+      "Codos doblados, llevá las manos hacia la nuca",
+      "Estirá hasta una tensión suave, sin arquear la lumbar",
+      "Mantené la posición respirando con calma",
     ],
     errores: ["Arquear la zona lumbar", "Forzar el hombro"],
     cuandoParar:
@@ -1415,9 +1565,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-138": {
     pasos: [
-      "Manos en la pared, caminá hacia atrás",
-      "Brazos estirados, pecho hacia el piso",
-      "Abdomen firme, estirá hasta tensión suave",
+      "Apoyá las manos en la pared y caminá hacia atrás",
+      "Bajá el pecho hacia el piso con los brazos estirados",
+      "Abdomen firme, sin arquear la lumbar",
+      "Estirá hasta una tensión suave, sin forzar el hombro",
+      "Mantené la posición respirando con calma",
     ],
     errores: ["Arquear la zona lumbar", "Forzar el hombro"],
     cuandoParar:
@@ -1425,9 +1577,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-139": {
     pasos: [
-      "Mano en la pared, brazo estirado",
-      "Girá el torso de a poco, hombro bajo",
-      "Estirá hasta una tensión suave",
+      "Apoyá una mano en la pared con el brazo estirado",
+      "Girá el torso de a poco hacia el lado contrario",
+      "Hombro bajo, sin arquear la lumbar",
+      "Estirá hasta una tensión suave, sin forzar",
+      "Mantené la posición respirando con calma",
     ],
     errores: ["Forzar el hombro", "Arquear la zona lumbar"],
     cuandoParar:
@@ -1435,8 +1589,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-140": {
     pasos: [
-      "Boca abajo, manos bajo los hombros",
-      "Subí el pecho suave, hombros lejos de orejas",
+      "Acostate boca abajo con las manos bajo los hombros",
+      "Subí el pecho con suavidad, sin forzar",
+      "Hombros lejos de las orejas al subir",
       "Bajá con control, sin cargar la lumbar",
     ],
     errores: ["Forzar la zona lumbar", "Levantar los hombros hacia las orejas"],
@@ -1445,9 +1600,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-141": {
     pasos: [
-      "Sentado, piernas abiertas, espalda erguida",
-      "Arco amplio con el brazo, mirando la mano",
-      "Ritmo lento, cadera apoyada",
+      "Sentate con las piernas abiertas y la espalda erguida",
+      "Llevá un brazo al costado, con la cadera apoyada",
+      "Dibujá un arco amplio por encima de la cabeza",
+      "Mirá la mano y mantené un ritmo lento",
+      "Volvé con control y alterná de brazo",
     ],
     errores: ["Forzar la zona lumbar", "Mover muy rápido"],
     cuandoParar:
@@ -1455,25 +1612,33 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-142": {
     pasos: [
-      "Boca arriba, rodillas dobladas, cadera arriba",
-      "Glúteos apretados, cadera firme al girar",
-      "Alcanzá lento, sin arquear la lumbar",
+      "Acostate boca arriba con las rodillas flexionadas",
+      "Subí la cadera con los glúteos apretados",
+      "Llevá un brazo lento hacia el costado contrario",
+      "Cadera firme al girar, sin arquear la lumbar",
+      "Volvé con control y alterná de brazo",
     ],
     errores: ["Forzar la zona lumbar", "Perder el apoyo de la cadera"],
     cuandoParar:
       "Sentir una tensión suave en columna torácica es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   "EJ-143": {
-    pasos: ["Manos en la pared, pies un paso atrás", "Talón que baja bien apoyado", "Alterná lento y con control"],
+    pasos: [
+      "Apoyá las manos en la pared, pies un paso atrás",
+      "Subí un talón mientras el otro baja",
+      "Apoyá bien el talón que baja",
+      "Alterná lento y con control",
+    ],
     errores: ["Hacerlo muy rápido", "Despegar los talones del piso"],
     cuandoParar:
       "Sentir una tensión suave en tobillos es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   "EJ-144": {
     pasos: [
-      "Puntas en el escalón, mano en la pared",
-      "Bajá el talón lento, sin rebotar",
-      "Cuerpo derecho, alterná con control",
+      "Parate con las puntas en el borde de un escalón",
+      "Apoyá una mano en la pared, cuerpo derecho",
+      "Bajá un talón lento mientras el otro sube",
+      "Sin rebotar, alterná con control",
     ],
     errores: ["Perder el equilibrio", "Rebotar"],
     cuandoParar:
@@ -1481,25 +1646,33 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-145": {
     pasos: [
-      "En cuatro puntos, palmas enteras apoyadas",
-      "Llevá el peso de a poco, palmas pegadas",
-      "Estirá hasta una tensión suave",
+      "Apoyate en cuatro puntos con las palmas enteras apoyadas",
+      "Llevá el peso hacia atrás de a poco, palmas pegadas",
+      "Estirá hasta una tensión suave, sin forzar la muñeca",
+      "Volvé lento a la posición inicial",
     ],
     errores: ["Forzar la muñeca", "Apoyar solo la punta de los dedos"],
     cuandoParar:
       "Sentir una tensión suave en muñecas es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   "EJ-146": {
-    pasos: ["Sentado derecho, hombros bajos", "Movimientos lentos, sin ayudarte con manos", "Rango cómodo, sin dolor"],
+    pasos: [
+      "Sentate derecho con los hombros bajos",
+      "Inclinate despacio hacia un lado y rotá suave",
+      "Sin ayudarte con las manos, en rango cómodo y sin dolor",
+      "Volvé al centro con control y alterná",
+    ],
     errores: ["Hacer giros rápidos", "Forzar con las manos"],
     cuandoParar:
       "Sentir una tensión suave en cuello es normal. Soltá y pará si el dolor llega a 4 de 10 o más, si es punzante o si aparece hormigueo. Si se repite, consultá a un profesional.",
   },
   "EJ-147": {
     pasos: [
-      "Sentado derecho, espalda estirada",
-      "Oreja al hombro, hombro contrario bajo",
+      "Sentate con la espalda estirada, sin encorvarte",
+      "Llevá despacio la oreja hacia el hombro",
+      "Bajá el hombro contrario",
       "Tensión suave, sin tirar con la mano",
+      "Mantené la posición respirando con calma",
     ],
     errores: ["Tirar de la cabeza con la mano", "Subir el hombro"],
     cuandoParar:
@@ -1507,9 +1680,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-148": {
     pasos: [
-      "Sentado derecho, cabeza girada al piso",
-      "Nariz hacia la axila, hombro bajo",
-      "Tensión suave, sin tirar con la mano",
+      "Sentate derecho y girá la cabeza mirando al piso",
+      "Llevá la nariz hacia la axila con suavidad",
+      "Hombro bajo, tensión suave sin tirar con la mano",
+      "Mantené la posición respirando con calma",
     ],
     errores: ["Tirar de la cabeza con la mano", "Subir el hombro"],
     cuandoParar:
@@ -1517,9 +1691,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-149": {
     pasos: [
-      "En cuatro puntos, manos bajo los hombros",
-      "Círculos lentos y amplios",
+      "Apoyate en cuatro puntos con las manos bajo los hombros",
+      "Girá las muñecas en círculos lentos y amplios",
       "Carga cómoda en las muñecas, sin dolor",
+      "Cambiá de sentido con el mismo ritmo",
     ],
     errores: ["Forzar el apoyo", "Hacerlo muy rápido"],
     cuandoParar:
@@ -1527,9 +1702,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-150": {
     pasos: [
-      "Brazo al frente con el codo estirado",
-      "Llevá los dedos suave con la otra mano",
-      "Estirá hasta una tensión suave",
+      "Estirá un brazo al frente, codo estirado y palma arriba",
+      "Con la otra mano, llevá los dedos suave hacia abajo",
+      "Estirá hasta una tensión suave, sin tirar fuerte",
+      "Repetí con la palma hacia abajo",
     ],
     errores: ["Tirar con fuerza", "Doblar el codo"],
     cuandoParar:
@@ -1537,9 +1713,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-151": {
     pasos: [
-      "Sentado o parado, mirada al frente",
-      "Cabeza atrás en línea recta, sin bajarla",
-      "Sostené unos 5 segundos, cuello relajado",
+      "Sentate o parate con la mirada al frente",
+      "Deslizá la cabeza atrás en línea recta, sin bajarla",
+      "Sostené unos 5 segundos sin apretar el cuello",
+      "Volvé despacio a la posición inicial",
     ],
     errores: ["Inclinar la cabeza hacia abajo", "Tirar con el cuello"],
     cuandoParar:
@@ -1547,9 +1724,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-152": {
     pasos: [
-      "Pies un paso adelante, rodillas flojas",
-      "Espalda baja y brazos pegados a la pared",
-      "Subí lento, hombros lejos de las orejas",
+      "Pies un paso adelante y rodillas flojas",
+      "Espalda, cabeza y brazos en la pared, codos a 90°",
+      "Subí los brazos lento, hombros lejos de las orejas",
+      "Bajá sin despegar la espalda baja ni los brazos",
     ],
     errores: ["Despegar la espalda baja", "Encoger los hombros"],
     cuandoParar:
@@ -1557,9 +1735,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-153": {
     pasos: [
-      "Boca abajo, frente apoyada",
-      "Subí apenas brazo y pierna contraria",
-      "Lento, torso apoyado y abdomen firme",
+      "Acostate boca abajo, frente apoyada y brazos al costado",
+      "Subí apenas un brazo y la pierna contraria",
+      "Lento, con el torso apoyado y el abdomen firme",
+      "Bajá con control y alterná",
     ],
     errores: ["Levantar mucho el torso", "Hacerlo muy rápido"],
     cuandoParar:
@@ -1567,9 +1746,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-154": {
     pasos: [
-      "Boca abajo, brazos adelante, frente apoyada",
-      "Omóplatos atrás y abajo en cada letra",
-      "Subí poco, pecho apoyado, bajá lento",
+      "Acostate boca abajo, brazos adelante y frente apoyada",
+      "Levantá los brazos en Y, luego T, luego W",
+      "Omóplatos atrás y abajo, pecho apoyado",
+      "Subí poco y bajá con control",
     ],
     errores: ["Levantar mucho el torso", "Encoger los hombros"],
     cuandoParar:
@@ -1577,9 +1757,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-155": {
     pasos: [
-      "Banda al frente, brazos a la altura del pecho",
-      "Juntá los omóplatos, hombros bajos",
-      "Costillas abajo y volvé lento",
+      "Sostené la banda al frente, a la altura del pecho",
+      "Abrí los brazos juntando los omóplatos",
+      "Hombros bajos y costillas abajo",
+      "Volvé lento controlando la banda",
     ],
     errores: ["Encoger los hombros", "Arquear la zona lumbar"],
     cuandoParar:
@@ -1587,9 +1768,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-156": {
     pasos: [
-      "Boca arriba, rodillas dobladas, pies apoyados",
-      "Espalda baja al piso, glúteos apoyados",
-      "Movimiento chico y respirando",
+      "Acostate boca arriba, rodillas dobladas y pies apoyados",
+      "Aplastá la espalda baja contra el piso inclinando la pelvis",
+      "Glúteos apoyados, movimiento chico y respirando",
+      "Volvé a la posición inicial con control",
     ],
     errores: ["Levantar los glúteos", "Contener la respiración"],
     cuandoParar:
@@ -1597,9 +1779,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-157": {
     pasos: [
-      "Boca arriba, piernas en la silla a 90°",
-      "Inhalá por la nariz, hombros quietos",
-      "Exhalá largo hasta bajar las costillas",
+      "Acostate boca arriba con las piernas en una silla a 90°",
+      "Inhalá por la nariz inflando las costillas",
+      "Mantené los hombros quietos al inhalar",
+      "Exhalá largo por la boca hasta bajar las costillas",
     ],
     errores: ["Elevar los hombros al inhalar", "Hacerlo muy rápido"],
     cuandoParar:
@@ -1607,8 +1790,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-158": {
     pasos: [
-      "Banda al frente, brazos estirados",
-      "Abrí juntando omóplatos, hombros bajos",
+      "Sostené la banda con los brazos estirados al frente",
+      "Separá los brazos a los costados juntando omóplatos",
+      "Hombros bajos durante todo el recorrido",
       "Volvé lento controlando la banda",
     ],
     errores: ["Encoger los hombros", "Soltar la banda de golpe"],
@@ -1616,22 +1800,33 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   "EJ-159": {
-    pasos: ["Antebrazos en la pared", "Empujá la pared y subí, hombros bajos", "Costillas abajo, bajá lento"],
+    pasos: [
+      "Apoyá los antebrazos en la pared",
+      "Deslizá los brazos hacia arriba empujando la pared",
+      "Hombros bajos y costillas abajo",
+      "Bajá lento y con control",
+    ],
     errores: ["Arquear la zona lumbar", "Encoger los hombros"],
     cuandoParar:
       "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   "EJ-160": {
-    pasos: ["En cuatro puntos, brazos estirados", "Empujá el piso y separá los omóplatos", "Codos firmes, volvé lento"],
+    pasos: [
+      "Apoyate en cuatro puntos con los brazos estirados",
+      "Empujá el piso y separá los omóplatos",
+      "Codos firmes, sin hundir el pecho",
+      "Volvé lento a la posición inicial",
+    ],
     errores: ["Doblar los codos", "Hundir el pecho"],
     cuandoParar:
       "Pará si el dolor llega a 4 de 10 o más, o si es punzante. La postura se entrena de a poco: ante la duda, bajá el esfuerzo. Si se repite, consultá a un profesional.",
   },
   "EJ-161": {
     pasos: [
-      "Boca abajo, piernas estiradas",
-      "Apretá el glúteo y subí unos centímetros",
+      "Acostate boca abajo con las piernas estiradas",
+      "Apretá el glúteo y subí una pierna unos centímetros",
       "Pelvis apoyada, sin arquear la lumbar",
+      "Bajá con control y alterná",
     ],
     errores: ["Levantar mucho la pierna", "Arquear la zona lumbar"],
     cuandoParar:
@@ -1639,9 +1834,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-162": {
     pasos: [
-      "Espalda en la pared, pies un paso adelante",
-      "Espalda baja apoyada, costillas abajo",
+      "Apoyá la espalda en la pared, pies un paso adelante",
+      "Apoyá la espalda baja y bajá las costillas",
       "Respirá lento por la nariz",
+      "Soltá con calma y repetí",
     ],
     errores: ["Arquear la zona lumbar", "Contener la respiración"],
     cuandoParar:
@@ -1649,9 +1845,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-163": {
     pasos: [
-      "Punta en el borde, mano solo para equilibrio",
-      "Rodilla casi estirada todo el tiempo",
-      "Bajá lento sin rebotar, pausa arriba",
+      "Punta de un pie en el borde del escalón, mano en la pared",
+      "Usá la mano solo para el equilibrio",
+      "Rodilla casi estirada, la otra pierna en el aire",
+      "Bajá el talón lento por debajo del escalón, sin rebotar",
+      "Subí lo más alto que puedas y hacé una pausa arriba",
     ],
     errores: ["Rebotar abajo", "Doblar la rodilla para empujar", "Cargar el peso en la mano"],
     cuandoParar:
@@ -1659,16 +1857,24 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-164": {
     pasos: [
-      "Banda bajo los pies, manos a los hombros",
+      "Pisá la banda con los pies al ancho de la cadera",
+      "Llevá las manos a la altura de los hombros",
       "Abdomen y glúteos firmes, costillas abajo",
-      "Subí sin encoger hombros, bajá lento",
+      "Empujá arriba hasta estirar, sin encoger los hombros",
+      "Bajá lento hasta los hombros",
     ],
     errores: ["Arquear la zona lumbar", "Encoger los hombros hacia las orejas", "Soltar la bajada"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-165": {
-    pasos: ["Cadera arriba en V invertida", "Codos a unos 45° del cuerpo", "Cabeza delante de las manos, sin apoyarla"],
+    pasos: [
+      "Desde la flexión, caminá con los pies hacia las manos",
+      "Subí la cadera hasta formar una V invertida",
+      "Doblá los codos, a unos 45° del cuerpo",
+      "Bajá la cabeza delante de las manos, sin apoyarla",
+      "Empujá hasta estirar los brazos, cadera arriba",
+    ],
     errores: [
       "Abrir los codos hacia los costados",
       "Bajar la cadera y convertirlo en una flexión común",
@@ -1679,9 +1885,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-166": {
     pasos: [
-      "Arriba con apoyo, mentón sobre la barra",
+      "Subí con un banco firme, mentón sobre la barra",
       "Bajá en 3 a 5 segundos, sin balancearte",
       "Hombros activos hasta estirar los brazos",
+      "Apoyá los pies y volvé a subir sin tirar",
     ],
     errores: ["Soltarse de golpe abajo", "Bajar en menos de 3 segundos", "Balancearse"],
     cuandoParar:
@@ -1689,9 +1896,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-167": {
     pasos: [
-      "Mancuerna en una mano, pegada al cuerpo",
-      "Torso derecho y abdomen firme",
-      "Pasos cortos, hombro del peso bajo",
+      "Agarrá una mancuerna con una mano, pegada al cuerpo",
+      "Torso derecho y abdomen firme, sin inclinarte",
+      "Caminá con pasos cortos, hombro del peso bajo",
+      "A la vuelta, cambiá de mano",
     ],
     errores: ["Inclinarse hacia el peso", "Encoger el hombro", "Alejar la mancuerna del cuerpo"],
     cuandoParar:
@@ -1699,9 +1907,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-168": {
     pasos: [
-      "Sentado, piernas estiradas, banda al empeine",
-      "Rodilla estirada y quieta",
-      "Punta hacia la canilla y volvé lento",
+      "Sentate con piernas estiradas, banda atada a algo firme",
+      "Pasá la banda por el empeine, punta estirada",
+      "Rodilla quieta, tirá la punta hacia la canilla",
+      "Volvé lento hasta estirar el pie",
+      "Al terminar, cambiá de lado",
     ],
     errores: ["Doblar la rodilla para ayudarte", "Soltar el pie de golpe"],
     cuandoParar:
@@ -1709,9 +1919,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-169": {
     pasos: [
-      "Apoyado solo en los talones, puntas arriba",
-      "Torso derecho, sin echarte atrás",
-      "Pasos cortos, puntas siempre arriba",
+      "Parate derecho, apoyado solo en los talones, puntas arriba",
+      "Caminá con pasos cortos, puntas siempre arriba",
+      "Torso derecho y brazos sueltos, sin echarte atrás",
+      "Al terminar, apoyá los pies enteros",
     ],
     errores: ["Bajar las puntas en cada paso", "Inclinarse hacia atrás", "Dar pasos largos"],
     cuandoParar:
@@ -1719,9 +1930,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-170": {
     pasos: [
-      "Sentado alto, mancuerna liviana en los pies",
-      "Piernas quietas, mové solo los tobillos",
-      "Subí las puntas y bajá lento",
+      "Sentate en un banco alto con los pies colgando",
+      "Mancuerna liviana parada entre los pies, sobre los empeines",
+      "Piernas quietas, subí las puntas hacia las canillas",
+      "Bajá lento hasta estirar los pies",
     ],
     errores: ["Usar una mancuerna tan pesada que se resbale", "Mover las piernas para ayudarte"],
     cuandoParar:
@@ -1729,9 +1941,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-171": {
     pasos: [
-      "Talones en el borde, mano en la pared",
-      "Rodillas estiradas, talones quietos",
-      "Bajá lento sin rebotar, subí a tope",
+      "Talones en el borde de un escalón, puntas en el aire",
+      "Mano en la pared solo para el equilibrio",
+      "Rodillas estiradas y talones quietos",
+      "Bajá las puntas lento por debajo del escalón, sin rebotar",
+      "Subí las puntas lo más alto que puedas",
     ],
     errores: ["Doblar las rodillas", "Rebotar abajo", "Cargar el peso en la mano"],
     cuandoParar:
@@ -1739,8 +1953,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-172": {
     pasos: [
-      "Mancuernas a los costados, pies a la cadera",
-      "Cuerpo derecho, subí bien alto con pausa",
+      "Parate derecho con una mancuerna a cada costado",
+      "Separá los pies al ancho de la cadera",
+      "Subí sobre las puntas bien alto, cuerpo derecho",
+      "Hacé una pausa arriba",
       "Bajá lento hasta apoyar los talones",
     ],
     errores: ["Rebotar sin control", "Inclinar el cuerpo hacia adelante", "Hacer recorridos muy cortos"],
@@ -1749,9 +1965,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-173": {
     pasos: [
-      "Sentado, espalda derecha, pies apoyados",
-      "Codos apuntando arriba y cerrados",
-      "Abdomen firme, bajá lento detrás",
+      "Sentate con la espalda derecha y los pies apoyados",
+      "Mancuerna con las dos manos, brazos estirados arriba",
+      "Bajá lento por detrás de la cabeza, codos hacia arriba",
+      "Codos cerrados y abdomen firme, sin arquear",
+      "Estirá los brazos para volver arriba",
     ],
     errores: ["Abrir los codos hacia los costados", "Arquear la espalda baja", "Bajar la mancuerna de golpe"],
     cuandoParar:
@@ -1759,9 +1977,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-174": {
     pasos: [
-      "Mancuernas a los costados, brazos estirados",
-      "Hombros derecho a las orejas, sin rotar",
-      "Cabeza neutra, pausa arriba y bajá lento",
+      "Parate con una mancuerna a cada costado, brazos estirados",
+      "Subí los hombros hacia las orejas, sin rotarlos",
+      "Cabeza neutra y pausa arriba",
+      "Bajá lento hasta soltar los hombros",
     ],
     errores: ["Doblar los codos para ayudarte", "Rotar los hombros en círculos", "Adelantar la cabeza"],
     cuandoParar:
@@ -1769,9 +1988,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-175": {
     pasos: [
-      "Frente a la polea baja, brazos estirados",
-      "Hombros arriba sin doblar los codos",
-      "Torso derecho, pausa y bajá lento",
+      "Parate frente a la polea baja, brazos estirados",
+      "Subí los hombros hacia las orejas sin doblar los codos",
+      "Torso derecho y pausa arriba",
+      "Bajá lento hasta soltar los hombros",
     ],
     errores: ["Doblar los codos para ayudarte", "Inclinarte hacia la polea", "Usar demasiada carga"],
     cuandoParar:
@@ -1779,9 +1999,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-176": {
     pasos: [
-      "Banda bajo los pies, brazos a los costados",
-      "Hombros a las orejas, codos estirados",
-      "Cabeza neutra, pausa y bajá lento",
+      "Pisá la banda con los pies al ancho de la cadera",
+      "Un extremo en cada mano, brazos estirados al costado",
+      "Subí los hombros a las orejas, codos estirados",
+      "Cabeza neutra y pausa arriba",
+      "Bajá lento hasta soltar los hombros",
     ],
     errores: ["Doblar los codos para ayudarte", "Adelantar la cabeza"],
     cuandoParar:
@@ -1789,9 +2011,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-177": {
     pasos: [
-      "Entre poleas altas, cables cruzados",
-      "Codos apenas doblados y fijos",
-      "Abrí juntando omóplatos, hombros bajos",
+      "Parate entre poleas altas con los cables cruzados",
+      "Arrancá con brazos cruzados y codos apenas doblados",
+      "Abrí hasta la línea de los hombros juntando omóplatos",
+      "Codos fijos y hombros bajos",
+      "Volvé lento al cruce",
     ],
     errores: ["Arquear la espalda baja", "Encoger los hombros hacia las orejas", "Doblar más los codos al abrir"],
     cuandoParar:
@@ -1799,9 +2023,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-178": {
     pasos: [
-      "Pecho apoyado en el banco inclinado",
-      "Codos afuera, a unos 45 a 90°",
-      "Juntá omóplatos, sin impulso, bajá lento",
+      "Pecho apoyado en el banco inclinado, brazos colgando",
+      "Llevá los codos arriba y afuera, a unos 45 a 90°",
+      "Juntá los omóplatos arriba y hacé una pausa",
+      "Sin impulso, bajá lento hasta estirar los brazos",
     ],
     errores: ["Despegar el pecho del banco", "Encoger los hombros hacia las orejas", "Tirar con impulso"],
     cuandoParar:
@@ -1809,9 +2034,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-179": {
     pasos: [
-      "Pecho apoyado, manijas a la altura de hombros",
-      "Codos apenas doblados, hombros bajos",
-      "Abrí juntando omóplatos, volvé lento",
+      "Sentate mirando al respaldo, con el pecho apoyado",
+      "Manijas con brazos estirados a la altura de los hombros",
+      "Abrí atrás con codos apenas doblados, hombros bajos",
+      "Juntá los omóplatos y volvé lento hacia adelante",
     ],
     errores: ["Despegar el pecho del respaldo", "Encoger los hombros hacia las orejas", "Soltar el peso de golpe"],
     cuandoParar:
@@ -1819,9 +2045,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-180": {
     pasos: [
-      "Pies apoyados, agarre más abierto que hombros",
-      "Torso quieto, codos altos y abiertos",
-      "Juntá omóplatos, hombros bajos, volvé lento",
+      "Sentate con pies apoyados y rodillas apenas dobladas",
+      "Agarre más abierto que los hombros, brazos estirados",
+      "Tirá al pecho con codos altos y abiertos, torso quieto",
+      "Juntá los omóplatos con los hombros bajos",
+      "Volvé lento hasta estirar los brazos",
     ],
     errores: [
       "Inclinarte hacia atrás para tirar",
@@ -1833,9 +2061,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-181": {
     pasos: [
-      "Manos algo más abiertas que los hombros",
-      "Cuerpo recto, abdomen y glúteos firmes",
-      "Arriba, empujá el piso y separá omóplatos",
+      "Manos algo más abiertas que los hombros, cuerpo en línea",
+      "Bajá el pecho con abdomen y glúteos firmes",
+      "Empujá hasta estirar los brazos",
+      "Arriba, empujá el piso y separá los omóplatos",
+      "Aflojá esa última parte y repetí",
     ],
     errores: [
       "Dejar caer la cadera",
@@ -1847,9 +2077,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-182": {
     pasos: [
-      "Boca arriba, brazo estirado sobre el hombro",
-      "Codo estirado, empujá con el omóplato",
-      "Cuerpo quieto, bajá lento",
+      "Acostate boca arriba con una mancuerna en una mano",
+      "Brazo estirado hacia el techo, sobre el hombro",
+      "Codo estirado, empujá arriba despegando el omóplato",
+      "Cuerpo quieto, bajá lento hasta apoyar el omóplato",
+      "Al terminar, cambiá de brazo",
     ],
     errores: ["Doblar el codo para empujar", "Girar el cuerpo para subir más", "Usar demasiada carga"],
     cuandoParar:
@@ -1857,9 +2089,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-183": {
     pasos: [
-      "De espaldas a la polea, un pie adelante",
-      "Codo estirado, empujá con el omóplato",
-      "Tronco quieto, hombro bajo, volvé lento",
+      "De espaldas a la polea, agarre en una mano, un pie adelante",
+      "Brazo estirado adelante, a la altura del hombro",
+      "Codo estirado, empujá adelante separando el omóplato",
+      "Tronco quieto y hombro bajo, volvé lento",
+      "Al terminar, cambiá de brazo",
     ],
     errores: ["Doblar el codo para empujar", "Girar el tronco hacia adelante", "Encoger el hombro hacia la oreja"],
     cuandoParar:
@@ -1867,9 +2101,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-184": {
     pasos: [
-      "Banda por la espalda, brazos al frente",
-      "Codos estirados, empujá con los omóplatos",
-      "Tronco quieto, hombros bajos, volvé lento",
+      "Banda por la espalda, a la altura de los omóplatos",
+      "Agarrá un extremo con cada mano, brazos al frente",
+      "Codos estirados, empujá adelante separando omóplatos",
+      "Tronco quieto y hombros bajos, volvé lento",
     ],
     errores: [
       "Doblar los codos para empujar",
@@ -1881,9 +2116,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-185": {
     pasos: [
-      "Apoyo bajo la cadera, talones trabados",
-      "Bajá desde la cadera con la espalda neutra",
-      "Subí con glúteos hasta la línea, sin pasarte",
+      "Apoyo justo bajo la cadera, talones trabados",
+      "Brazos cruzados sobre el pecho, cuerpo en línea",
+      "Bajá el tronco lento desde la cadera, espalda neutra",
+      "Subí con los glúteos hasta la línea, sin pasarte atrás",
     ],
     errores: [
       "Arquear la espalda baja al subir más allá de la línea",
@@ -1895,9 +2131,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-186": {
     pasos: [
-      "Espalda en el rodillo, cadera bien fija",
-      "Extendé lento, sin pasarte al final",
-      "Carga moderada y volvé con control",
+      "Sentate con la espalda en el rodillo y los pies firmes",
+      "Ajustá el apoyo para que la cadera quede fija",
+      "Con carga moderada, extendé lento sin pasarte al final",
+      "Volvé lento hacia adelante con control",
     ],
     errores: ["Empujar con impulso", "Arquear de más al final", "Usar demasiada carga"],
     cuandoParar:
@@ -1905,9 +2142,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-187": {
     pasos: [
-      "Cadera en el borde, bien agarrado al banco",
-      "Subí con glúteos hasta la línea del cuerpo",
-      "Pecho apoyado, sin patear, bajá lento",
+      "Boca abajo en el banco, cadera en el borde, piernas colgando",
+      "Agarrate firme del banco con las dos manos",
+      "Subí las piernas estiradas con glúteos hasta la línea",
+      "Pecho apoyado, sin patear, bajá lento cerca del piso",
     ],
     errores: ["Subir las piernas más allá de la línea del cuerpo", "Patear con impulso", "Despegar el pecho del banco"],
     cuandoParar:
@@ -1915,9 +2153,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-188": {
     pasos: [
-      "Panza y cadera en la pelota, pies abiertos",
-      "Subí con glúteos hasta la línea del cuerpo",
-      "Sin tirar del cuello ni arquear de más",
+      "Panza y cadera en la pelota, pies abiertos en el piso",
+      "Manos detrás de la cabeza o cruzadas en el pecho",
+      "Dejá caer el tronco sobre la pelota, espalda algo redonda",
+      "Subí con glúteos hasta la línea, sin arquear de más",
+      "Bajá lento sin tirar del cuello y repetí",
     ],
     errores: [
       "Arquear de más al subir",
@@ -1929,9 +2169,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-189": {
     pasos: [
-      "Antebrazos en los muslos, palmas arriba",
-      "Antebrazos pegados, mové solo la muñeca",
-      "Carga liviana y ritmo controlado",
+      "Antebrazos en los muslos, palmas arriba, carga liviana",
+      "Muñecas fuera de las rodillas, antebrazos pegados",
+      "Bajá doblando las muñecas, sin abrir los dedos",
+      "Subí doblando las muñecas, con ritmo controlado",
     ],
     errores: ["Despegar los antebrazos de los muslos", "Usar demasiada carga", "Hacerlo de golpe"],
     cuandoParar:
@@ -1939,9 +2180,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-190": {
     pasos: [
-      "Antebrazos en los muslos, palmas abajo",
-      "Antebrazos pegados, mové solo la muñeca",
-      "Carga liviana, bajá lento",
+      "Antebrazos en los muslos, palmas abajo, carga liviana",
+      "Muñecas fuera de las rodillas, antebrazos pegados",
+      "Subí el dorso de las manos moviendo solo la muñeca",
+      "Bajá lento hasta pasar un poco la línea del antebrazo",
     ],
     errores: ["Despegar los antebrazos de los muslos", "Usar demasiada carga", "Hacerlo de golpe"],
     cuandoParar:
@@ -1949,9 +2191,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-191": {
     pasos: [
-      "Agarre con palmas abajo, al ancho de hombros",
-      "Codos pegados, muñecas firmes y rectas",
-      "Subí sin balancearte y bajá lento",
+      "Parate derecho, barra con palmas abajo al ancho de hombros",
+      "Codos pegados, subí la barra sin balancearte",
+      "Subí hasta el pecho con las muñecas firmes y rectas",
+      "Bajá lento hasta estirar los brazos",
     ],
     errores: ["Balancear el cuerpo para subir", "Despegar los codos del cuerpo", "Doblar las muñecas hacia abajo"],
     cuandoParar:
@@ -1959,9 +2202,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-192": {
     pasos: [
-      "De rodillas, talones trabados en algo firme",
+      "Arrodillate en la colchoneta, talones trabados en algo firme",
       "Cuerpo recto de rodillas a cabeza",
-      "Frená la bajada, apoyá manos al final",
+      "Inclinate adelante lento, frenando con los isquiotibiales",
+      "Cuando ya no puedas frenar, apoyá las manos",
+      "Empujate con las manos para volver arriba",
     ],
     errores: ["Doblarte en la cadera", "Dejarte caer sin frenar", "Trabar los talones en algo que se mueve"],
     cuandoParar:
@@ -1969,9 +2214,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-193": {
     pasos: [
-      "Talones sobre la pelota, brazos al costado",
-      "Cadera arriba, cuerpo recto hasta los talones",
-      "Traé la pelota sin bajar la cadera, lento",
+      "Boca arriba, talones sobre la pelota, brazos al costado",
+      "Subí la cadera hasta quedar recto de hombros a talones",
+      "Traé la pelota hacia la cola sin bajar la cadera, lento",
+      "Estirá las piernas lento sin arquear la espalda baja",
+      "Al terminar la serie, bajá la cadera al piso",
     ],
     errores: ["Dejar caer la cadera al doblar las rodillas", "Arquear la espalda baja", "Hacerlo de golpe"],
     cuandoParar:
@@ -1979,9 +2226,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-194": {
     pasos: [
-      "Espalda apoyada, almohadillas en las rodillas",
+      "Sentate con la espalda apoyada en el respaldo",
+      "Almohadillas del lado de adentro de las rodillas",
+      "Arrancá con las piernas abiertas hasta donde estés cómodo",
       "Cerrá apretando los muslos, sin tirones",
-      "Abrí lento, solo hasta donde estés cómodo",
+      "Abrí lento hasta el inicio, sin pasarte de lo cómodo",
     ],
     errores: ["Abrir más de lo cómodo al volver", "Despegar la espalda del respaldo", "Soltar el peso de golpe"],
     cuandoParar:
@@ -1989,9 +2238,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-195": {
     pasos: [
-      "Antebrazo bajo el hombro, rodilla en el banco",
-      "Cadera arriba, cuerpo en línea",
-      "Apretá el muslo contra el banco y respirá",
+      "De costado, antebrazo de abajo bajo el hombro",
+      "Rodilla de arriba en el banco, pierna de abajo libre",
+      "Subí la cadera en línea, muslo apretado contra el banco",
+      "Sostené respirando, sin adelantar el hombro, y bajá lento",
+      "Terminá y cambiá de lado",
     ],
     errores: ["Dejar caer la cadera", "Adelantar el hombro", "Contener la respiración"],
     cuandoParar:
@@ -1999,9 +2250,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-196": {
     pasos: [
-      "Rodillas dobladas, manos junto a la cabeza",
-      "Girá el tronco hacia la rodilla opuesta",
-      "Sin tirar del cuello, espalda baja apoyada",
+      "Boca arriba, rodillas dobladas y pies apoyados",
+      "Manos junto a la cabeza, sin entrelazar ni tirar del cuello",
+      "Subí los hombros y girá el tronco a la rodilla opuesta",
+      "Bajá lento con la espalda baja apoyada y cambiá de lado",
     ],
     errores: [
       "Tirar de la cabeza con las manos",
@@ -2013,9 +2265,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-197": {
     pasos: [
-      "De pie, mancuerna al costado del cuerpo",
-      "Inclinate de costado, sin girar el tronco",
-      "Subí apretando el costado contrario, lento",
+      "De pie, derecho, mancuerna en una mano al costado",
+      "Inclinate de costado sin girar ni adelantar el tronco",
+      "Volvé a quedar derecho apretando el costado contrario, lento",
+      "Terminá las repeticiones y cambiá de lado",
     ],
     errores: ["Girar o adelantar el tronco", "Inclinarte demasiado", "Usar demasiada carga"],
     cuandoParar:
@@ -2023,10 +2276,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-198": {
     pasos: [
-      "Barra en la espalda alta, pies algo adelante",
-      "Rodillas hacia la punta de los pies",
-      "Bajá con la espalda neutra y talones apoyados",
-      "Trabá la barra en los ganchos al terminar",
+      "Barra en la espalda alta, pies algo adelante de la barra",
+      "Pies al ancho de hombros, destrabá la barra girándola",
+      "Bajá con la cadera atrás, espalda neutra y talones apoyados",
+      "Subí empujando el piso, rodillas hacia la punta de los pies",
+      "Al terminar, trabá la barra en los ganchos antes de salir",
     ],
     errores: [
       "Dejar los pies justo debajo de la barra y cargar las rodillas",
@@ -2038,9 +2292,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-199": {
     pasos: [
-      "Espalda apoyada, pies al ancho de la cadera",
-      "Bajá lento con la espalda pegada al respaldo",
-      "Talones apoyados, sin trabar las rodillas",
+      "Espalda en el respaldo, pies al ancho de la cadera",
+      "Destrabá las manijas y estirá las piernas sin trabarlas",
+      "Bajá lento, espalda pegada y talones apoyados",
+      "Subí empujando la plataforma con todo el pie",
+      "Volvé a trabar las manijas antes de salir",
     ],
     errores: [
       "Despegar la cadera o la espalda del respaldo",
@@ -2052,9 +2308,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-200": {
     pasos: [
-      "Pecho o antebrazos apoyados, espalda neutra",
-      "Llevá la pierna atrás apretando el glúteo",
-      "Sin arquear la espalda ni girar la cadera",
+      "Ajustá la almohadilla detrás de la rodilla o el tobillo",
+      "Pecho o antebrazos apoyados, manijas tomadas, espalda neutra",
+      "Llevá la pierna atrás y arriba apretando el glúteo",
+      "Volvé despacio sin arquear la espalda ni girar la cadera",
+      "Terminá un lado y cambiá de pierna",
     ],
     errores: [
       "Arquear la zona lumbar para subir más la pierna",
@@ -2066,9 +2324,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-201": {
     pasos: [
-      "Pecho apoyado, manijas a la altura del pecho",
-      "Codos atrás, juntando los omóplatos",
-      "Hombros lejos de las orejas, volvé lento",
+      "Ajustá el asiento: manijas al pecho o un poco más abajo",
+      "Pecho en la almohadilla, manijas con los brazos estirados",
+      "Tirá llevando los codos atrás y juntando los omóplatos",
+      "Hombros lejos de las orejas, sin despegar el pecho",
+      "Volvé lento hasta estirar los brazos, sin soltar el peso",
     ],
     errores: [
       "Despegar el pecho de la almohadilla para tirar con el cuerpo",
@@ -2080,9 +2340,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-202": {
     pasos: [
-      "Rodillas en la plataforma, ayuda suficiente",
-      "Codos hacia abajo, hombros lejos de orejas",
-      "Bajá lento hasta estirar los brazos",
+      "Elegí ayuda suficiente: más peso es más ayuda",
+      "Desde el escalón tomá la barra, rodillas en la plataforma",
+      "Tirá con los codos hacia abajo hasta pasar el mentón",
+      "Hombros lejos de las orejas, bajá lento hasta estirar",
+      "Pisá el escalón antes de soltar la barra",
     ],
     errores: [
       "Elegir menos ayuda de la que necesitás y hacer medias repeticiones",
@@ -2094,9 +2356,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-203": {
     pasos: [
-      "Arrancá lento y subí la inclinación de a poco",
-      "Erguido, mirando al frente, sin las barandas",
-      "Ritmo en el que puedas hablar",
+      "Subí parado en los costados y arrancá a velocidad baja",
+      "Pisá la cinta, caminá y subí la inclinación de a poco",
+      "Erguido, mirando al frente, a ritmo en el que puedas hablar",
+      "Soltá las barandas: solo para subir, bajar o equilibrarte",
+      "Bajá inclinación y velocidad y frená antes de bajarte",
     ],
     errores: [
       "Agarrarse de las barandas con la inclinación alta",
@@ -2108,9 +2372,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-204": {
     pasos: [
-      "Todo el pie apoyado en los pedales",
-      "Tronco erguido, brazos acompañando",
-      "Ritmo en el que puedas hablar",
+      "Subí con las manos en las barras fijas",
+      "Todo el pie en los pedales, talones sin despegar",
+      "Pedaleá despacio y tomá las manijas sin cargarles peso",
+      "Tronco erguido, brazos empujan y tiran con las piernas",
+      "Sostené un ritmo en el que puedas hablar",
     ],
     errores: ["Despegar los talones de los pedales", "Apoyar el peso en las manijas", "Encorvarse hacia adelante"],
     cuandoParar:
@@ -2118,9 +2384,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-205": {
     pasos: [
-      "Pies atados, manija con los brazos estirados",
-      "Primero piernas, después tronco y brazos",
-      "Espalda firme, sin redondearla al volver",
+      "Sentate, pies atados y manija con los brazos estirados",
+      "Empujá primero con las piernas, espalda firme",
+      "Piernas casi estiradas, inclinate atrás y manija al abdomen",
+      "Volvé al revés: brazos, tronco y rodillas, sin redondear",
+      "Andá a un ritmo en el que puedas hablar",
     ],
     errores: [
       "Tirar con los brazos antes de empujar con las piernas",
@@ -2132,9 +2400,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-206": {
     pasos: [
-      "Todo el pie en el escalón, arrancá lento",
+      "Subí con manos en las barandas y todo el pie en el escalón",
+      "Arrancá a velocidad baja, un escalón por vez",
       "Tronco erguido, mirando al frente",
-      "Barandas solo para el equilibrio",
+      "Barandas solo para el equilibrio, sin cargar los brazos",
+      "Bajá la velocidad hasta frenar antes de bajarte",
     ],
     errores: ["Cargar el peso en las barandas", "Pisar solo con la punta del pie", "Encorvarse hacia adelante"],
     cuandoParar:
@@ -2142,9 +2412,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-207": {
     pasos: [
-      "Pecho apoyado en el banco inclinado",
-      "Codos apenas doblados, abrí hasta los hombros",
-      "Sin encoger los hombros, bajá lento",
+      "Boca abajo en banco inclinado, mancuernas livianas colgando",
+      "Codos apenas doblados, abrí los brazos hasta los hombros",
+      "Pausa arriba sin encoger los hombros ni despegar el pecho",
+      "Bajá lento hasta que los brazos vuelvan a colgar",
     ],
     errores: ["Despegar el pecho del banco", "Doblar los codos y convertirlo en un remo", "Tirar con impulso"],
     cuandoParar:
@@ -2152,9 +2423,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-208": {
     pasos: [
-      "Codo a 90°, toalla entre codo y cuerpo",
-      "Girá el brazo hacia afuera, codo pegado",
-      "Tronco quieto, volvé lento",
+      "De costado a la polea, agarre a la altura del codo",
+      "Toalla entre codo y cuerpo, codo doblado a 90°",
+      "Mano de afuera, antebrazo cruzado frente a la panza",
+      "Girá el brazo hacia afuera, codo pegado y tronco quieto",
+      "Volvé lento hasta cruzar otra vez frente a la panza",
     ],
     errores: [
       "Despegar el codo del cuerpo",
@@ -2166,9 +2439,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-209": {
     pasos: [
-      "Codo a la altura del hombro, doblado a 90°",
-      "Girá el brazo sin mover el codo",
+      "De frente a la polea, agarre a la altura del hombro",
+      "Codo a la altura del hombro, a 90°, mano hacia abajo",
+      "Girá hasta que la mano quede arriba, sin mover el codo",
       "Hombro bajo y espalda baja sin arquear",
+      "Volvé lento hasta que la mano quede otra vez abajo",
     ],
     errores: ["Bajar el codo durante el movimiento", "Arquear la espalda baja", "Encoger el hombro hacia la oreja"],
     cuandoParar:
@@ -2176,9 +2451,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-210": {
     pasos: [
-      "Codos a la altura de los hombros, a 90°",
-      "Girá los brazos sin mover los codos",
-      "Mancuernas livianas, espalda sin arquear",
+      "De pie, mancuerna liviana en cada mano",
+      "Codos al costado a la altura de hombros, a 90°, manos abajo",
+      "Girá hasta que las manos queden arriba, codos quietos",
+      "Espalda sin arquear, volvé lento con las manos abajo",
     ],
     errores: [
       "Bajar los codos durante el movimiento",
@@ -2190,9 +2466,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-211": {
     pasos: [
-      "Sentado, codo apoyado en el muslo",
-      "Girá la mano hacia arriba, codo fijo",
-      "Tronco quieto, carga liviana, volvé lento",
+      "Sentado, mancuerna liviana, pie de ese lado algo adelante",
+      "Inclinate y apoyá el codo en el muslo, antebrazo adelante",
+      "Girá hasta que la mano quede arriba, codo fijo en el muslo",
+      "Tronco quieto, volvé lento con el antebrazo adelante",
     ],
     errores: ["Despegar el codo del muslo", "Usar impulso del tronco", "Usar una mancuerna pesada"],
     cuandoParar:
@@ -2200,9 +2477,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-212": {
     pasos: [
-      "De costado a la polea, manos al pecho",
-      "Abdomen firme, que el cable no te gire",
-      "Estirá los brazos con torso y cadera quietos",
+      "Polea a la altura del pecho con un agarre simple",
+      "De costado, pies al ancho de hombros, manos al pecho",
+      "Estirá los brazos con abdomen firme, torso y cadera quietos",
+      "Sostené un segundo sin que el cable te gire, volvé lento",
+      "Hacé las mismas repeticiones del otro lado",
     ],
     errores: [
       "Dejar que el cable te gire",
@@ -2214,9 +2493,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-213": {
     pasos: [
-      "De costado, pies más abiertos que los hombros",
-      "Rotá el torso en diagonal, no solo los brazos",
-      "Espalda recta, sin impulso, volvé lento",
+      "Polea arriba, de costado, pies más abiertos que los hombros",
+      "Agarre con las dos manos, brazos casi estirados",
+      "Llevalo en diagonal a la cadera contraria rotando el torso",
+      "Girá el pie de atrás, espalda recta y sin impulso",
+      "Volvé lento arriba y repetí del otro lado",
     ],
     errores: ["Mover solo los brazos", "Usar impulso", "Doblar la espalda hacia adelante en vez de rotar"],
     cuandoParar:
@@ -2224,9 +2505,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-214": {
     pasos: [
-      "Pisá la banda, una punta en cada mano",
-      "Codos apenas doblados, subí hasta los hombros",
-      "Hombros bajos, bajá lento sin soltar tensión",
+      "Pisá el medio de la banda, una punta en cada mano",
+      "Codos apenas doblados, subí los brazos hasta los hombros",
+      "Pausa corta arriba, con los hombros bajos",
+      "Bajá lento sin soltar la tensión de la banda",
     ],
     errores: [
       "Usar impulso del torso",
@@ -2237,7 +2519,12 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-215": {
-    pasos: ["De costado, mancuerna liviana arriba", "Codo apenas doblado y fijo", "Tronco quieto, subí y bajá lento"],
+    pasos: [
+      "De costado en banco o piso, mancuerna liviana arriba",
+      "Brazo de arriba frente al cuerpo, codo apenas doblado y fijo",
+      "Subí el brazo hacia el techo hasta casi vertical",
+      "Tronco quieto, bajá lento hasta frente al cuerpo",
+    ],
     errores: [
       "Girar el tronco hacia atrás para ayudarte",
       "Doblar el codo para acortar el movimiento",
@@ -2248,9 +2535,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-216": {
     pasos: [
-      "Sentado, pies apoyados y pecho alto",
-      "Juntá los omóplatos sin doblar los codos",
+      "Polea baja: pies apoyados y rodillas apenas flexionadas",
+      "Brazos estirados y pecho alto",
+      "Juntá los omóplatos sin doblar los codos y hacé una pausa",
       "Tronco quieto, hombros lejos de las orejas",
+      "Volvé lento hasta separar los omóplatos",
     ],
     errores: [
       "Doblar los codos y convertirlo en un remo",
@@ -2262,9 +2551,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-217": {
     pasos: [
-      "Pecho apoyado, brazos estirados",
-      "Juntá los omóplatos sin doblar los codos",
-      "Hombros bajos, pausa y volvé lento",
+      "Sentate con el pecho apoyado en el respaldo",
+      "Tomá las manijas con los brazos estirados",
+      "Juntá los omóplatos sin doblar los codos, hombros bajos",
+      "Pausa y volvé lento hasta separar los omóplatos",
     ],
     errores: [
       "Doblar los codos y convertirlo en un remo",
@@ -2276,9 +2566,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-218": {
     pasos: [
-      "Colgado de la barra, brazos estirados",
-      "Cuerpo en línea, cadera firme",
-      "Juntá los omóplatos sin doblar los codos",
+      "Barra Smith a la cintura, manos algo más anchas que hombros",
+      "Colgate con brazos estirados, cuerpo en línea y cadera firme",
+      "Juntá los omóplatos y subí el pecho sin doblar los codos",
+      "Pausa arriba, sin encoger los hombros",
+      "Bajá lento hasta separar otra vez los omóplatos",
     ],
     errores: [
       "Doblar los codos y convertirlo en un remo",
@@ -2290,9 +2582,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-219": {
     pasos: [
-      "Pecho apoyado, palmas mirándose",
-      "Juntá los omóplatos con los codos estirados",
-      "Hombros lejos de las orejas, bajá lento",
+      "Boca abajo en banco inclinado, una mancuerna en cada mano",
+      "Codos estirados, palmas mirándose, pecho apoyado",
+      "Juntá los omóplatos sin doblar los codos y hacé una pausa",
+      "Hombros lejos de las orejas, bajá lento hasta separarlos",
     ],
     errores: [
       "Doblar los codos y convertirlo en un remo",
@@ -2304,9 +2597,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-220": {
     pasos: [
-      "De espaldas al anclaje, banda en el tobillo",
-      "Tronco derecho, abdomen firme",
-      "Subí la rodilla y bajá lento, sin tirones",
+      "Banda anclada abajo y en un tobillo, de espaldas al anclaje",
+      "Tronco derecho, abdomen firme, mano en pared si hace falta",
+      "Subí la rodilla hasta que el muslo quede paralelo al piso",
+      "Bajá lento sin soltar la tensión de la banda, sin tirones",
+      "Terminá las repeticiones y cambiá de pierna",
     ],
     errores: [
       "Echar el tronco hacia atrás para subir la rodilla",
@@ -2318,9 +2613,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-221": {
     pasos: [
-      "De espaldas a la polea, tobillera puesta",
-      "Tronco derecho, abdomen firme",
-      "Subí la rodilla sin balancear el cuerpo",
+      "Tobillera en un tobillo, enganchada a la polea baja",
+      "De espaldas, derecho, agarrado de la máquina o un respaldo",
+      "Subí la rodilla al paralelo sin balancearte ni echarte atrás",
+      "Bajá lento hasta apoyar el pie, abdomen firme",
+      "Terminá las repeticiones y cambiá de pierna",
     ],
     errores: [
       "Echar el tronco hacia atrás para subir la rodilla",
@@ -2331,22 +2628,34 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-222": {
-    pasos: ["Rodillas a 90°, banda en los pies", "Espalda baja apoyada en el piso", "Bajá un pie lento, respirando"],
+    pasos: [
+      "Boca arriba, banda chica alrededor de los dos pies",
+      "Subí las piernas con rodillas a 90°, espalda baja apoyada",
+      "Bajá un pie lento, la otra rodilla firme contra la banda",
+      "Volvé a subirlo y alterná de pierna, respirando",
+    ],
     errores: ["Despegar la espalda baja del piso", "Aguantar la respiración", "Mover las piernas rápido, sin control"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-223": {
-    pasos: ["Sentado al borde, espalda derecha", "Subí la rodilla sin echarte atrás", "Sin impulso, bajá lento"],
+    pasos: [
+      "Al borde de un banco firme, espalda derecha y pies apoyados",
+      "Mancuerna liviana sobre el muslo, sostenida con la mano",
+      "Subí la rodilla al pecho sin impulso ni echarte atrás",
+      "Bajá lento hasta apoyar el pie",
+      "Terminá las repeticiones y cambiá de pierna",
+    ],
     errores: ["Inclinar el tronco hacia atrás", "Subir la rodilla con impulso", "Usar una mancuerna pesada"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-224": {
     pasos: [
-      "Barra Z en la parte angulada, de pie",
-      "Codos pegados al cuerpo y quietos",
-      "Subí sin balancearte, bajá lento",
+      "De pie, barra Z en la parte angulada, palmas adelante",
+      "Codos pegados a los costados y quietos",
+      "Subí doblando solo los codos hasta el pecho, sin balancearte",
+      "Bajá lento hasta estirar los brazos",
     ],
     errores: ["Balancear el tronco para subir la barra", "Despegar los codos del cuerpo", "Bajar la barra sin control"],
     cuandoParar:
@@ -2354,9 +2663,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-225": {
     pasos: [
-      "Acostado, barra Z sobre el pecho",
-      "Brazos quietos, codos cerrados",
-      "Bajá lento hacia la frente, sin rebotar",
+      "Boca arriba en banco plano, barra Z sobre el pecho",
+      "Brazos quietos y codos cerrados",
+      "Doblá solo los codos y bajá lento hacia la frente",
+      "Estirá los brazos empujando con los tríceps, sin rebotar",
     ],
     errores: [
       "Abrir los codos hacia los costados",
@@ -2368,9 +2678,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-226": {
     pasos: [
-      "Espalda apoyada, manijas a altura del pecho",
-      "Codos apenas doblados y fijos",
-      "Abrí lento hasta un estiramiento suave",
+      "Regulá el asiento: manijas a la altura del pecho",
+      "Espalda apoyada, brazos abiertos y codos apenas doblados",
+      "Juntá las manijas frente al pecho, codos fijos",
+      "Abrí lento hasta un estiramiento suave en el pecho",
     ],
     errores: [
       "Despegar la espalda del respaldo",
@@ -2382,9 +2693,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-227": {
     pasos: [
-      "Barra sobre la mitad del pecho",
-      "Codos un poco cerrados, cadera apoyada",
-      "Bajá controlado y trabá la barra al terminar",
+      "Banco dentro de la Smith, barra sobre la mitad del pecho",
+      "Manos algo más abiertas que hombros, destrabá girando",
+      "Bajá controlado cerca del pecho, codos un poco cerrados",
+      "Empujá hasta estirar los brazos, cadera apoyada",
+      "Al terminar, trabá la barra en los ganchos",
     ],
     errores: [
       "Ubicar el banco de modo que la barra baje al cuello o a la panza",
@@ -2396,9 +2709,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-228": {
     pasos: [
-      "Espalda alta en el banco, barra en la cadera",
-      "Empujá con los talones apretando los glúteos",
-      "Arriba tronco y muslos en línea, sin arquear",
+      "Espalda alta en el borde del banco, dentro de la Smith",
+      "Barra con almohadón en la cadera, pies al ancho de cadera",
+      "Destrabá y subí con los talones, apretando los glúteos",
+      "Arriba, tronco y muslos en línea, sin arquear, con pausa",
+      "Bajá lento sin apoyar del todo; al final trabá la barra",
     ],
     errores: [
       "Arquear la parte baja de la espalda arriba",
@@ -2410,9 +2725,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-229": {
     pasos: [
-      "Espalda apoyada, un pie en el centro",
-      "Rodilla alineada con el pie, a unos 90°",
-      "Cadera apoyada, sin trabar la rodilla arriba",
+      "Espalda bien apoyada, un pie en el centro de la plataforma",
+      "Otra pierna doblada y apoyada a un costado",
+      "Destrabá y bajá a unos 90° sin despegar la cadera",
+      "Empujá con todo el pie, rodilla alineada, sin trabarla",
+      "Al terminar las repeticiones, cambiá de pierna",
     ],
     errores: [
       "Dejar que la rodilla se vaya hacia adentro",
@@ -2424,9 +2741,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-230": {
     pasos: [
-      "Puntas firmes en el borde de la plataforma",
-      "Rodillas casi estiradas y quietas",
-      "Recorrido completo, lento y sin rebotar",
+      "Piernas casi estiradas, puntas firmes en el borde de abajo",
+      "Dejá las trabas puestas o al alcance de la mano",
+      "Empujá estirando los tobillos, rodillas quietas",
+      "Bajá lento con los talones hacia vos, sin rebotar",
     ],
     errores: [
       "Doblar las rodillas para ayudarte",
@@ -2438,9 +2756,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-231": {
     pasos: [
-      "Antebrazos apoyados, espalda al respaldo",
-      "Hombros lejos de las orejas",
-      "Subí las rodillas sin balancearte",
+      "Antebrazos apoyados y espalda contra el respaldo",
+      "Piernas colgando, hombros lejos de las orejas",
+      "Subí las rodillas hasta que los muslos queden paralelos",
+      "Bajá lento, sin balancearte, y repetí",
     ],
     errores: [
       "Balancear las piernas para subirlas",
@@ -2452,9 +2771,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-232": {
     pasos: [
-      "Ayuda suficiente, brazos estirados",
-      "Codos atrás, no abiertos",
-      "Bajá hasta donde los hombros estén cómodos",
+      "Elegí ayuda suficiente: más peso, más ayuda",
+      "Rodillas en la plataforma, manijas con brazos estirados",
+      "Bajá con codos atrás y el pecho algo adelante",
+      "Bajá solo hasta donde los hombros estén cómodos",
+      "Empujá hasta estirar los brazos, hombros lejos de orejas",
     ],
     errores: [
       "Bajar más de lo que los hombros toleran",
@@ -2465,16 +2786,22 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-233": {
-    pasos: ["Manijas a la altura del pecho alto", "Espalda pegada al respaldo", "Sin trabar los codos, volvé lento"],
+    pasos: [
+      "Regulá el asiento: manijas a la altura del pecho alto",
+      "Espalda pegada al respaldo, tomá las manijas",
+      "Empujá adelante y arriba hasta casi estirar, sin trabar",
+      "Volvé lento hasta tener las manos cerca del pecho",
+    ],
     errores: ["Despegar la espalda del respaldo", "Trabar los codos del todo", "Dejar que el peso golpee al volver"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-234": {
     pasos: [
-      "Dentro de la barra, tronco derecho",
-      "Subí los hombros recto, codos estirados",
-      "Cabeza neutra, bajá lento",
+      "Parate dentro de la barra y tomá las manijas de los costados",
+      "Levantala con brazos estirados y el tronco derecho",
+      "Subí los hombros recto hacia las orejas, codos estirados",
+      "Cabeza neutra, bajá los hombros lento",
     ],
     errores: ["Girar los hombros en círculos", "Doblar los codos para ayudarte", "Adelantar la cabeza al subir"],
     cuandoParar:
@@ -2482,9 +2809,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-235": {
     pasos: [
-      "Banco a 30° o 45°, ojos bajo la barra",
-      "Cadera apoyada, manos algo más que hombros",
-      "Bajá al pecho alto controlado, sin rebotar",
+      "Banco a 30° o 45°, acostate con los ojos bajo la barra",
+      "Sacá la barra con manos algo más abiertas que hombros",
+      "Bajá controlado a la parte alta del pecho, sin rebotar",
+      "Empujá hasta estirar los brazos con la cadera apoyada",
     ],
     errores: [
       "Usar un banco tan inclinado que trabaje sobre todo el hombro",
@@ -2496,9 +2824,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-236": {
     pasos: [
-      "Palmas enfrentadas, codos apenas doblados",
-      "Codos fijos todo el recorrido",
-      "Bajá lento solo hasta la línea del pecho",
+      "Boca arriba en banco plano, mancuernas sobre el pecho",
+      "Palmas enfrentadas, codos apenas doblados y fijos",
+      "Abrí lento solo hasta la línea del pecho",
+      "Volvé a juntarlas arriba, como abrazando un árbol",
     ],
     errores: [
       "Bajar los brazos más abajo de la línea del pecho",
@@ -2510,9 +2839,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-237": {
     pasos: [
-      "Piernas bien trabadas en los rodillos",
+      "Acostate en el declinado, piernas bien trabadas en rodillos",
+      "Sacá la barra con ayuda, manos algo más abiertas que hombros",
       "Bajá controlado a la parte baja del pecho",
-      "Con alguien que te ayude con la barra",
+      "Empujá hasta estirar los brazos",
+      "Al terminar, devolvé la barra con ayuda",
     ],
     errores: [
       "Hacerlo sin las piernas bien trabadas",
@@ -2524,9 +2855,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-238": {
     pasos: [
-      "Mancuerna con las dos manos sobre el pecho",
-      "Codos apenas doblados, espalda sin arquear",
-      "Bajá en arco hasta donde estés cómodo",
+      "Boca arriba en banco, mancuerna a dos manos sobre el pecho",
+      "Codos apenas doblados y fijos, espalda sin arquear",
+      "Bajá en arco atrás de la cabeza hasta donde estés cómodo",
+      "Volvé por el mismo arco hasta arriba del pecho",
     ],
     errores: [
       "Bajar más de lo que los hombros toleran",
@@ -2537,7 +2869,13 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-239": {
-    pasos: ["Bisagra de cadera, espalda derecha", "Codos atrás, tronco quieto", "Bajá lento sin perder la postura"],
+    pasos: [
+      "Una punta de la barra en un rincón, discos en la otra",
+      "Parate sobre la barra, bisagra de cadera y espalda derecha",
+      "Tomala cerca de los discos con las dos manos",
+      "Subí hacia el pecho con los codos atrás, tronco quieto",
+      "Bajá lento hasta estirar los brazos sin perder la postura",
+    ],
     errores: [
       "Redondear la espalda",
       "Enderezar el tronco para subir la barra",
@@ -2548,9 +2886,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-240": {
     pasos: [
-      "Palmas hacia vos, al ancho de hombros",
-      "Abdomen firme, sin balancearte",
-      "Recorrido completo, bajá lento",
+      "Palmas hacia vos, manos al ancho de los hombros",
+      "Colgate con brazos estirados y abdomen firme",
+      "Tirá sin balancearte hasta que la barbilla pase la barra",
+      "Bajá lento hasta estirar del todo los brazos",
     ],
     errores: [
       "Balancear el cuerpo o patear para subir",
@@ -2562,9 +2901,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-241": {
     pasos: [
-      "Barra en los muslos, rodillas apenas dobladas",
-      "Cadera atrás, barra pegada a las piernas",
-      "Bajá con la espalda derecha, sin redondear",
+      "Barra al ancho de hombros, apoyada en los muslos",
+      "Rodillas apenas dobladas y fijas",
+      "Cadera atrás, barra pegada a las piernas, espalda derecha",
+      "Bajá hasta sentir el estiramiento atrás de los muslos",
+      "Volvé a pararte empujando la cadera adelante",
     ],
     errores: [
       "Redondear la espalda al bajar",
@@ -2576,9 +2917,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-242": {
     pasos: [
-      "Pies anchos, puntas afuera, barra al medio",
-      "Rodillas hacia afuera, espalda derecha",
-      "Subí cadera y tronco juntos",
+      "Pies anchos, puntas afuera, barra sobre el medio del pie",
+      "Bajá la cadera y tomá la barra entre las piernas",
+      "Rodillas afuera, espalda derecha, brazos estirados",
+      "Empujá el piso subiendo cadera y tronco juntos",
+      "Bajá controlado al piso llevando la cadera atrás",
     ],
     errores: [
       "Dejar que las rodillas se vayan hacia adentro",
@@ -2591,8 +2934,9 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-243": {
     pasos: [
       "De pie, mancuernas delante de los muslos",
-      "Tronco quieto, hombros bajos",
-      "Subí hasta los hombros, bajá lento",
+      "Brazos estirados o apenas doblados, tronco quieto",
+      "Subí hacia adelante hasta los hombros, sin encogerlos",
+      "Bajá lento hasta la posición inicial",
     ],
     errores: [
       "Balancear el tronco para subir",
@@ -2604,9 +2948,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-244": {
     pasos: [
-      "Espalda apoyada, palmas hacia vos",
-      "Girá las palmas mientras empujás",
-      "Sin trabar los codos ni arquear la espalda",
+      "Sentado con respaldo, mancuernas frente a los hombros",
+      "Palmas hacia vos y codos adelante",
+      "Empujá arriba girando las palmas hacia adelante",
+      "Estirá sin trabar los codos ni arquear la espalda",
+      "Bajá controlando el giro al revés hasta el inicio",
     ],
     errores: [
       "Arquear la espalda baja para empujar",
@@ -2617,7 +2963,12 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-245": {
-    pasos: ["Brazos apoyados en el almohadón", "Subí doblando solo los codos", "Bajá lento sin trabar los codos abajo"],
+    pasos: [
+      "Sentado en el banco Scott, brazos apoyados en el almohadón",
+      "Barra Z en la parte angulada, palmas hacia arriba",
+      "Subí doblando solo los codos, brazos sin despegar",
+      "Bajá lento hasta casi estirar, sin trabar los codos",
+    ],
     errores: [
       "Despegar los brazos del almohadón",
       "Dejar caer la barra en la bajada",
@@ -2627,7 +2978,13 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-246": {
-    pasos: ["Brazo apoyado contra el muslo", "Hombro y tronco quietos", "Subí con el codo y bajá lento"],
+    pasos: [
+      "Sentado, piernas abiertas, mancuerna en una mano",
+      "Inclinate y apoyá atrás del brazo contra el muslo",
+      "Subí doblando solo el codo, hombro y tronco quietos",
+      "Bajá lento hasta estirar el brazo",
+      "Terminá las repeticiones y cambiá de lado",
+    ],
     errores: [
       "Mover el hombro o el tronco para subir",
       "Despegar el brazo del muslo",
@@ -2637,16 +2994,22 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-247": {
-    pasos: ["Banco inclinado, espalda apoyada", "Codos quietos, sin adelantarlos", "Subí sin balancearte, bajá lento"],
+    pasos: [
+      "Banco inclinado a unos 45°, espalda apoyada",
+      "Brazos colgando estirados, palmas hacia adelante",
+      "Subí doblando solo los codos, sin adelantarlos",
+      "Bajá lento hasta estirar los brazos, sin balancearte",
+    ],
     errores: ["Adelantar los codos al subir", "Despegar la espalda del respaldo", "Usar un peso que te haga balancear"],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
   "EJ-248": {
     pasos: [
-      "Palmas hacia abajo, codos pegados al cuerpo",
-      "Estirá los codos con el tronco quieto",
-      "Volvé lento hasta antebrazos paralelos",
+      "Barra en la polea alta, de frente, pies al ancho de cadera",
+      "Palmas hacia abajo y codos pegados al cuerpo",
+      "Bajá estirando los codos hasta brazos rectos, tronco quieto",
+      "Volvé lento hasta antebrazos paralelos al piso",
     ],
     errores: [
       "Despegar los codos del cuerpo",
@@ -2658,9 +3021,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-249": {
     pasos: [
-      "Manos al ancho de hombros, muñecas rectas",
-      "Codos cerca del cuerpo",
-      "Bajá al pecho bajo controlado, sin rebotar",
+      "En banco plano, manos al ancho de hombros, muñecas rectas",
+      "Sacá la barra y sostenela sobre el pecho",
+      "Bajá controlado al pecho bajo, codos cerca del cuerpo",
+      "Empujá hasta estirar los brazos, sin rebotar",
     ],
     errores: [
       "Juntar tanto las manos que se doblen las muñecas",
@@ -2673,8 +3037,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-250": {
     pasos: [
       "Rodilla y mano en el banco, espalda derecha",
-      "Brazo pegado al costado y fijo",
-      "Estirá el codo atrás sin balancear",
+      "Mancuerna en la otra mano, brazo pegado al costado",
+      "Estirá el codo atrás hasta brazo recto, sin balancear",
+      "Volvé lento hasta que el antebrazo cuelgue, brazo fijo",
+      "Terminá las repeticiones y cambiá de lado",
     ],
     errores: ["Dejar caer el brazo de arriba en cada repetición", "Balancear la mancuerna", "Redondear la espalda"],
     cuandoParar:
@@ -2682,9 +3048,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-251": {
     pasos: [
-      "Manos junto a la cadera, dedos adelante",
-      "Espalda cerca del banco, codos atrás",
-      "Bajá hasta donde los hombros estén cómodos",
+      "Al borde del banco, manos junto a la cadera, dedos adelante",
+      "Cadera adelante fuera del banco, rodillas dobladas",
+      "Bajá con codos atrás y la espalda cerca del banco",
+      "Bajá solo hasta donde los hombros estén cómodos",
+      "Empujá hasta estirar los brazos",
     ],
     errores: [
       "Bajar más de lo que los hombros toleran",
@@ -2696,9 +3064,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-252": {
     pasos: [
-      "Rodillas dobladas, pies apoyados",
-      "Despegá los omóplatos sin tirar del cuello",
-      "Espalda baja apoyada, bajá lento",
+      "Boca arriba, rodillas dobladas y pies apoyados",
+      "Manos cruzadas al pecho o junto a la cabeza, sin entrelazar",
+      "Despegá los omóplatos sin tirar del cuello ni impulso",
+      "Bajá lento con la espalda baja apoyada",
     ],
     errores: [
       "Tirar de la cabeza con las manos",
@@ -2710,9 +3079,11 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-253": {
     pasos: [
-      "De rodillas, cuerda al costado de la cabeza",
-      "Curvá la espalda con la cadera quieta",
+      "Cuerda en la polea alta, de rodillas frente a la máquina",
+      "Cuerda con las dos manos, a los costados de la cabeza",
+      "Curvá la espalda, codos a los muslos, cadera quieta",
       "Usá el abdomen, no los brazos",
+      "Volvé lento hasta enderezar el tronco",
     ],
     errores: [
       "Bajar la cadera hacia los talones en lugar de curvar la espalda",
@@ -2724,9 +3095,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-254": {
     pasos: [
-      "De rodillas, rueda debajo de los hombros",
-      "Abdomen y glúteos apretados",
-      "Avanzá hasta donde la espalda no se hunda",
+      "De rodillas en colchoneta, rueda debajo de los hombros",
+      "Apretá el abdomen y los glúteos",
+      "Rodá adelante solo hasta donde la espalda baja no se hunda",
+      "Volvé tirando con el abdomen, sin levantar primero la cadera",
     ],
     errores: [
       "Dejar que se hunda la parte baja de la espalda",
@@ -2738,9 +3110,10 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-255": {
     pasos: [
-      "Boca arriba, brazos al costado",
-      "Abdomen firme, espalda baja apoyada",
-      "Bajá lento solo hasta donde siga apoyada",
+      "Boca arriba, piernas estiradas y brazos al costado",
+      "Apretá el abdomen con la espalda baja apoyada",
+      "Subí las piernas estiradas hasta apuntar al techo",
+      "Bajalas lento solo hasta donde la espalda siga apoyada",
     ],
     errores: [
       "Despegar la espalda baja del piso",
