@@ -7224,7 +7224,12 @@ main .biblioteca-encabezado h1 {
   width: 44px;
 }
 
-/* Tarjetas de la guía de máquinas: sin enlace, el nombre es un h2 del tamaño del nombre de las tarjetas de la Biblioteca. */
+/* Tarjetas de la guía de máquinas (pedido de Mauro: solo para reconocerlas). Sin enlace: el nombre es un h2 del tamaño del
+   nombre de las tarjetas de la Biblioteca, los otros nombres van chicos y el filtro, en una píldora al pie. */
+.guia-maquinas-intro {
+  margin: 4px 0 16px;
+}
+
 .guia-maquina-nombre {
   font-size: 1rem;
   line-height: 1.2;
@@ -7235,7 +7240,13 @@ main .biblioteca-encabezado h1 {
   margin-block: 0;
 }
 
-.guia-maquina-ejercicios ul {
-  margin: 4px 0 0;
-  padding-left: 1.2em;
+.guia-maquina-tambien {
+  font-size: 0.85rem;
+  line-height: 1.3;
+  color: var(--texto-suave);
+}
+
+.guia-maquina .guia-maquina-filtro {
+  margin-top: auto;
+  padding-top: 4px;
 }

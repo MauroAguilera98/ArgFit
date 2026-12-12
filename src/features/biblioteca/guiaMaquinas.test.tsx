@@ -1,9 +1,8 @@
-// REQ-F2-19 · TST-F2-065 · TST-F2-067 · TASK-F2-18 · DES-F2-08
+// REQ-F2-19 · TST-F2-065 · TST-F2-067 · TASK-F2-18 · TASK-F2-19 · DES-F2-08
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import { imagenDeMaquina, MAQUINAS } from "../../catalogo/maquinas";
 import { Biblioteca } from "./Biblioteca";
 import { reiniciarBusquedaBiblioteca } from "./busquedaBiblioteca";
@@ -42,7 +41,7 @@ describe("guía de máquinas (REQ-F2-19, DES-F2-08)", () => {
     expect(boton.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("TST-F2-065 cada máquina muestra su nombre, el equipo con que se la filtra y, plegados, sus ejercicios", () => {
+  it("TST-F2-065 cada máquina muestra su nombre y el equipo con que se la filtra, sin lista de ejercicios", () => {
     render(<GuiaMaquinas />);
     expect(screen.getByRole("heading", { level: 1, name: "Guía de máquinas" })).toBeInTheDocument();
     const todas = tarjetas();
@@ -52,14 +51,10 @@ describe("guía de máquinas (REQ-F2-19, DES-F2-08)", () => {
       expect(within(t).getByRole("heading", { level: 2 })).toHaveTextContent(m.nombre);
       const filtro = m.equipo.charAt(0).toUpperCase() + m.equipo.slice(1);
       expect(t).toHaveTextContent(`Equipo: ${filtro}`);
-      const plegable = t.querySelector("details");
-      expect(plegable).not.toBeNull();
-      expect(plegable).not.toHaveAttribute("open");
-      expect(within(t).getByText(`Ejercicios (${m.ejercicios.length})`)).toBeInTheDocument();
-      for (const id of m.ejercicios) {
-        const nombre = BIBLIOTECA.find((e) => e.id === id)?.nombre ?? "";
-        expect(t).toHaveTextContent(nombre);
-      }
+      if (m.tambien !== undefined) expect(t).toHaveTextContent(`También: ${m.tambien}`);
+      // Solo para reconocerla: ni plegables ni nombres de ejercicios (pedido de Mauro).
+      expect(t.querySelector("details")).toBeNull();
+      expect(t).not.toHaveTextContent(/Ejercicios \(/);
     }
   });
 

@@ -1,4 +1,4 @@
-// REQ-F2-19 · TST-F2-065 · TASK-F2-18 · DES-F2-08
+// REQ-F2-19 · TST-F2-065 · TASK-F2-18 · TASK-F2-19 · DES-F2-08
 import { expect, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
 
@@ -35,11 +35,10 @@ test("TST-F2-065 el libro con el signo de pregunta abre la guía de máquinas y 
   const anchos = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(anchos[0]).toBeLessThanOrEqual(anchos[1] ?? 0);
 
-  // Los ejercicios de una máquina arrancan plegados y se abren al tocar.
+  // Solo para reconocerla: la tarjeta no tiene ejercicios plegados.
   const tarjeta = page.locator("li.guia-maquina").filter({ hasText: "Prensa de piernas" });
-  await expect(tarjeta.locator("details")).not.toHaveAttribute("open", "");
-  await tarjeta.getByText("Ejercicios (1)").click();
-  await expect(tarjeta.getByText("Prensa de piernas", { exact: true }).last()).toBeVisible();
+  await expect(tarjeta.getByText("Equipo: Máquina")).toBeVisible();
+  await expect(tarjeta.locator("details")).toHaveCount(0);
 
   await page.getByRole("link", { name: /Volver/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Biblioteca" })).toBeVisible();

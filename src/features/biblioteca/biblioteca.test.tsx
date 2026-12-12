@@ -1,4 +1,4 @@
-// REQ-F2-04 · TST-F2-063 · TST-F2-064 · TASK-F2-17
+// REQ-F2-04 · TST-F2-063 · TST-F2-064 · TASK-F2-17 · TST-F2-068 · TASK-F2-19
 // REQ-F2-17 · TST-F2-050 · TST-F2-051 · TASK-F2-16 · DES-F2-07
 // REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · REQ-F1-17 · REQ-F1-18 · TST-F1-058 · TST-F1-062 · TST-F1-064 · TST-F1-065 · TASK-F1-08 · TASK-F1-09 · TASK-D1-06 · TST-F2-048 · TST-F2-049 · TASK-F2-15
 // REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06
@@ -167,6 +167,13 @@ describe("búsqueda por nombre, equipo, músculo y parte (REQ-F2-04, DES-F2-03)"
     expect(r.map((e) => e.id)).toEqual(BIBLIOTECA.filter((e) => tieneEnNombre(e, "polea")).map((e) => e.id));
     // Con "nombre" el texto entero es la subcadena: dos palabras sueltas no encuentran nada.
     expect(buscar(indice, "remo polea")).toEqual(buscar(indice, "remo polea", {}, "nombre"));
+  });
+
+  it("TST-F2-068 el buscador no tiene el texto 'Buscar ejercicio' arriba, pero el campo se sigue llamando así", () => {
+    render(<Biblioteca perfil={perfil()} bloqueados={[]} alCrearPropio={vi.fn()} />);
+    const campo = screen.getByRole("searchbox", { name: "Buscar ejercicio" });
+    expect(campo).toHaveAttribute("placeholder", "Nombre, equipo o músculo");
+    expect(screen.queryByText("Buscar ejercicio")).toBeNull();
   });
 });
 
