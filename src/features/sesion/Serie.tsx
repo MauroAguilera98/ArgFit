@@ -2,10 +2,12 @@
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06 · TASK-D4-52 · DES-D4-44 · TASK-D4-62 · TASK-D4-64 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // REQ-F5-01 · REQ-F5-02 · REQ-F5-22 · TST-F5-106 · TST-F5-107 · TST-F5-108 · TST-F5-109 · TST-F5-110 · TST-F5-111 · TASK-F5-23
+// REQ-F5-01 · REQ-F5-17 · TST-F5-111 · TST-F5-122 · TST-F5-123 · TASK-D3-18
 // REQ-F1-08 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
 // Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px o más, teclado decimal ("82,5" y "82.5"), el RIR
-// con 1 toque entre 0 y 5 (vacío en la primera serie de cada ejercicio, TASK-F5-23), validación con los rangos de PAR-40 y
-// el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
+// con 1 toque entre 0 y 5 (vacío en la primera serie de cada ejercicio, TASK-F5-23; en los ejercicios por segundos no se
+// pide, D142), validación con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de
+// `domain/`.
 import { type CSSProperties, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { ErrorCandado } from "../../data/candado";
 import { barraYDiscos } from "../../domain/discos";
@@ -30,7 +32,8 @@ export type SerieValida = {
   cargaIngresada: number;
   reps: number | null;
   segundos: number | null;
-  rir: number;
+  /** null en los ejercicios por segundos: no se pide (D142). */
+  rir: number | null;
 };
 export type ErroresSerie = Partial<Record<keyof ValoresSerie, string>>;
 
@@ -72,13 +75,17 @@ export function validarValores(
     errores.reps =
       modo === "segundos" ? `Los segundos van de ${min} a ${max}.` : `Las repeticiones van de ${min} a ${max}.`;
   }
-  const rir = entero(v.rir);
-  // La primera serie de cada ejercicio arranca sin RIR (TASK-F5-23): sin elegirlo no se guarda.
-  if (v.rir.trim() === "") errores.rir = `Falta el RIR: elegí de ${RANGOS.rirMin} a ${RANGOS.rirMax}.`;
-  else if (rir === null || rir < RANGOS.rirMin || rir > RANGOS.rirMax) {
-    errores.rir = `El RIR va de ${RANGOS.rirMin} a ${RANGOS.rirMax}.`;
+  // D142: en los ejercicios por segundos no se pide el RIR ni se guarda; lo que haya escrito no cuenta.
+  const conRir = modo !== "segundos";
+  const rir = conRir ? entero(v.rir) : null;
+  if (conRir) {
+    // La primera serie de cada ejercicio arranca sin RIR (TASK-F5-23): sin elegirlo no se guarda.
+    if (v.rir.trim() === "") errores.rir = `Falta el RIR: elegí de ${RANGOS.rirMin} a ${RANGOS.rirMax}.`;
+    else if (rir === null || rir < RANGOS.rirMin || rir > RANGOS.rirMax) {
+      errores.rir = `El RIR va de ${RANGOS.rirMin} a ${RANGOS.rirMax}.`;
+    }
   }
-  if (Object.keys(errores).length > 0 || n === null || rir === null) return { ok: false, errores };
+  if (Object.keys(errores).length > 0 || n === null || (conRir && rir === null)) return { ok: false, errores };
   return {
     ok: true,
     valor: {
@@ -530,19 +537,24 @@ export function SerieForm(p: Props) {
         alRestar={() => sumarEntero("reps", -pasoReps, minReps, maxReps)}
         alSumar={() => sumarEntero("reps", pasoReps, minReps, maxReps)}
       />
-      <CampoRir
-        id={`${base}-rir`}
-        valor={v.rir}
-        error={errores.rir}
-        soloLectura={p.soloLectura || pendiente}
-        grupo={grupoRir}
-        alElegir={(n) => cambiar("rir", String(n))}
-      />
-      {/* DES-D4-44: la explicación del RIR va debajo del campo, a todo el ancho. */}
-      <details className="serie-ayuda">
-        <summary className="desplegable ayuda">¿Qué es el RIR?</summary>
-        <p>{TEXTO_RIR}</p>
-      </details>
+      {/* D142: en los ejercicios por segundos no se pide el RIR: ni el campo ni su explicación. */}
+      {p.modo !== "segundos" && (
+        <>
+          <CampoRir
+            id={`${base}-rir`}
+            valor={v.rir}
+            error={errores.rir}
+            soloLectura={p.soloLectura || pendiente}
+            grupo={grupoRir}
+            alElegir={(n) => cambiar("rir", String(n))}
+          />
+          {/* DES-D4-44: la explicación del RIR va debajo del campo, a todo el ancho. */}
+          <details className="serie-ayuda">
+            <summary className="desplegable ayuda">¿Qué es el RIR?</summary>
+            <p>{TEXTO_RIR}</p>
+          </details>
+        </>
+      )}
       {pendiente && (
         <div
           ref={dialogo}

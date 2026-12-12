@@ -1,0 +1,312 @@
+// REQ-F6-02 · REQ-F6-01 · TST-F6-100 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TASK-D3-18
+// D142: en los ejercicios por segundos no se pide RIR; para subir el tope alcanza con llegar al tope de segundos sin dolor
+// en todas las series planificadas. Topes, freno por dolor, descarga, sesión mala y bajadas siguen igual. Con reps o kg no
+// cambia nada: el diferencial compara con lo que daba main antes de D142 (`segundosSinRir.main.json`).
+import { describe, expect, it } from "vitest";
+import { diaLogico } from "../tiempo";
+import type { ContextoCarga, EjercicioCarga, ModoCarga, Serie, Sesion } from "../tipos";
+import CASOS_MAIN from "./segundosSinRir.main.json";
+import { sugerirCarga } from "./sugerirCarga";
+
+const local = (a: number, m: number, d: number, h = 12) => new Date(a, m - 1, d, h, 0).getTime();
+/** Miércoles 2/12/2026; la semana abrió el lunes 30/11 a las 04:00. */
+const AHORA = local(2026, 12, 2);
+const VIERNES = local(2026, 11, 27, 18);
+const MIERCOLES = local(2026, 11, 25, 18);
+const PLAN = "EJ-PROPIO-SEG";
+
+const plancha: EjercicioCarga = {
+  id: PLAN,
+  patron: "core",
+  modo: "segundos",
+  paso: 0,
+  cargaMinima: 0,
+  cargaAltaPara: [],
+  estandar: null,
+};
+const contexto = (parcial: Partial<ContextoCarga> = {}): ContextoCarga => ({
+  zonasDeclaradas: [],
+  modoPrudente: false,
+  patrones: { [PLAN]: "core" },
+  desbloqueos: [],
+  experiencia: "intermedio",
+  sexo: "hombre",
+  pesoCorporal: 75,
+  marca1RM: null,
+  rutina: null,
+  ...parcial,
+});
+
+type DefSeg = { seg: number; rir?: number | null; dolor?: number; punzante?: boolean };
+type Hist = { sesiones: Sesion[]; series: Serie[] };
+
+/** Una sesión terminada con las series de la plancha (rango 30 a 45 s salvo otro). Sin RIR salvo que se diga. */
+function sesionSeg(
+  id: string,
+  inicio: number,
+  defs: DefSeg[],
+  op: { min?: number; max?: number; planificadas?: number; descarga?: boolean } = {},
+): Hist {
+  const s: Sesion = {
+    id,
+    tipo: "fuerza",
+    diaLogico: diaLogico(inicio),
+    inicio,
+    fin: inicio + 3_600_000,
+    creadaEn: inicio,
+    estado: "completa",
+    versionRutinaId: "v1",
+    diaDeRutina: 0,
+    fotoPlan: [
+      { ejercicioId: PLAN, series: op.planificadas ?? defs.length, repsMin: op.min ?? 30, repsMax: op.max ?? 45 },
+    ],
+    marcasHecho: [],
+    chequeoZonas: [],
+    cerradaSola: false,
+    cargadaDespues: false,
+    ...(op.descarga === true ? { descarga: true } : {}),
+  };
+  const series = defs.map(
+    (d, i): Serie => ({
+      id: `${id}:0:${PLAN}:${i + 1}`,
+      sesionId: id,
+      ejercicioId: PLAN,
+      diaLogico: s.diaLogico,
+      carga: 0,
+      cargaIngresada: 0,
+      unidad: "kg",
+      reps: null,
+      segundos: d.seg,
+      rir: d.rir === undefined ? null : d.rir,
+      calentamiento: false,
+      dolor: d.dolor ?? 0,
+      punzante: d.punzante ?? false,
+      zonaDolor: null,
+      confirmadaEn: inicio + (i + 1) * 60_000,
+    }),
+  );
+  return { sesiones: [s], series };
+}
+const juntar = (...hs: Hist[]): Hist => ({
+  sesiones: hs.flatMap((h) => h.sesiones),
+  series: hs.flatMap((h) => h.series),
+});
+const tresSeg = (seg: number, extra: Partial<DefSeg> = {}): DefSeg[] => [0, 1, 2].map(() => ({ seg, ...extra }));
+const sugerir = (h: Hist, c = contexto(), ahora = AHORA) => sugerirCarga(plancha, h, c, ahora);
+
+describe("por segundos sin RIR (REQ-F6-02, D142)", () => {
+  it("TST-F6-100 3 series de 45 s sin RIR y sin dolor: el tope sube a 50 s", () => {
+    const s = sugerir(sesionSeg("vie", VIERNES, tresSeg(45)));
+    expect(s.regla).toBe("sube-rango");
+    expect(s.segMax).toBe(50);
+    expect(s.repsMax).toBeNull();
+    expect(s.carga).toBeNull();
+    expect(s.explicacion).toBe("el tope del rango sube a 50 s porque hiciste las 3 series de 45 s sin dolor.");
+    expect(s.explicacion).not.toContain("RIR");
+  });
+
+  it("TST-F6-100 al llegar a 60 s sin dolor queda en 60 y propone una variante más difícil", () => {
+    const s = sugerir(sesionSeg("vie", VIERNES, tresSeg(60), { min: 40, max: 60 }));
+    expect(s.segMax).toBe(60);
+    expect(s.variante?.criterio).toBe("mas-dificil");
+  });
+
+  it("TST-F6-101 con dolor 2 en una serie, o punzante, el tope no sube y el texto dice que falta llegar sin dolor", () => {
+    for (const marca of [{ dolor: 2 }, { dolor: 1 }, { dolor: 3 }]) {
+      const s = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 45, ...marca }, { seg: 45 }]));
+      expect(s.regla).toBe("misma-carga");
+      expect(s.segMax).toBe(45);
+      expect(s.explicacion).toBe(
+        "misma carga: llegaste a 45 s en las 3 series, pero con dolor en alguna; para subir tienen que ser sin dolor.",
+      );
+    }
+    // Sin llegar al tope, el texto dice lo que falta: el tope sin dolor.
+    const corta = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 40 }, { seg: 45 }]));
+    expect(corta.explicacion).toBe("misma carga: todavía no hiciste las 3 series al tope (45 s) sin dolor.");
+    // Punzante es un corte (PAR-34): frena por dolor.
+    const p = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 45, punzante: true }, { seg: 45 }]));
+    expect(p.segMax).toBe(45);
+    expect(p.regla).toBe("freno-dolor");
+  });
+
+  it("TST-F6-101 un dolor que no es válido (fuera de 0 a 10) no cuenta como sin dolor", () => {
+    const s = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 45, dolor: Number.NaN }, { seg: 45 }]));
+    expect(s.segMax).toBe(45);
+  });
+
+  it("TST-F6-102 con dolor de 4 o más en una de las 2 últimas sesiones del patrón, frena aunque la última sea sin dolor", () => {
+    const hoy = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 45, dolor: 4 }, { seg: 45 }]));
+    expect(hoy.regla).toBe("freno-dolor");
+    expect(hoy.segMax).toBe(45);
+    const antes = sugerir(
+      juntar(
+        sesionSeg("mie", MIERCOLES, [{ seg: 40, dolor: 5 }, { seg: 40 }, { seg: 40 }]),
+        sesionSeg("vie", VIERNES, tresSeg(45)),
+      ),
+    );
+    expect(antes.regla).toBe("freno-dolor");
+    expect(antes.segMax).toBe(45);
+    expect(antes.explicacion).toContain("hubo dolor");
+  });
+
+  it("TST-F6-103 una serie vieja con RIR guardado no decide: con RIR 1, 0 de un lado u otro, o en modo prudente, sube igual", () => {
+    const vieja = sesionSeg("vie", VIERNES, [
+      { seg: 45, rir: 1 },
+      { seg: 45, rir: 2 },
+      { seg: 45, rir: 1 },
+    ]);
+    const copia = structuredClone(vieja);
+    expect(sugerir(vieja).segMax).toBe(50);
+    // El RIR guardado queda como estaba: no se borra ni se cambia.
+    expect(vieja).toEqual(copia);
+    // `[SUPUESTO D142]` En modo prudente (o con zona declarada) el RIR 3 tampoco se pide en segundos.
+    expect(sugerir(sesionSeg("vie", VIERNES, tresSeg(45)), contexto({ modoPrudente: true })).segMax).toBe(50);
+  });
+
+  it("TST-F6-104 sin llegar al tope, con series sin hacer, en descarga o con una pausa larga no sube", () => {
+    expect(sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 44 }, { seg: 45 }])).segMax).toBe(45);
+    expect(sugerir(sesionSeg("vie", VIERNES, tresSeg(45).slice(0, 2), { planificadas: 3 })).segMax).toBe(45);
+    // Sesión de descarga (PAR-78): no habilita la suba.
+    expect(sugerir(sesionSeg("vie", VIERNES, tresSeg(45), { descarga: true })).segMax).toBe(45);
+    // Semana de descarga en curso: no se sube.
+    const enDescarga = sugerir(sesionSeg("vie", VIERNES, tresSeg(45)), contexto({ enDescarga: true }));
+    expect(enDescarga.segMax).toBe(45);
+    expect(enDescarga.regla).toBe("descarga");
+    // 20 días sin el ejercicio ni el patrón (PAR-37): −10 % → −3 s sobre el tope (D29), aunque haya llegado sin dolor.
+    const pausa = sugerir(sesionSeg("vie", local(2026, 11, 12, 18), tresSeg(45)));
+    expect(pausa.regla).toBe("bajada-pausa");
+    expect(pausa.segMax).toBe(42);
+  });
+
+  it("TST-F6-104 dos sesiones seguidas debajo del mínimo bajan el tope (PAR-36), sin RIR", () => {
+    const s = sugerir(
+      juntar(
+        sesionSeg("mie", MIERCOLES, [{ seg: 45 }, { seg: 25 }, { seg: 45 }]),
+        sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 45 }, { seg: 20 }]),
+      ),
+    );
+    expect(s.regla).toBe("bajada-mala-sesion");
+    expect(s.segMax).toBe(42);
+  });
+});
+
+// ---- Diferencial con main (TST-F6-105) ----
+
+/** PRNG con semilla (mulberry32): los mismos casos siempre. */
+function azar(semilla: number) {
+  let a = semilla >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Un caso al azar con reps o kg (series rectas: cada sesión con una sola carga) y el resultado que interesa comparar. */
+function casoDiferencial(i: number): unknown[] {
+  const r = azar(1420 + i);
+  const entre = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
+  const uno = <T>(xs: readonly T[]): T => xs[Math.floor(r() * xs.length)] as T;
+  const modo: ModoCarga = uno(["kg", "kg", "reps"] as const);
+  const id = modo === "kg" ? "EJ-DIF-KG" : "EJ-DIF-REPS";
+  const paso = modo === "kg" ? uno([0, 100, 125, 200, 250, 500]) : 0;
+  const ejercicio: EjercicioCarga = {
+    id,
+    patron: "empuje",
+    modo,
+    paso,
+    cargaMinima: modo === "kg" ? 100 : 0,
+    cargaAltaPara: [],
+    estandar: modo === "kg" ? 2500 : null,
+  };
+  const min = entre(5, 10);
+  const max = min + entre(2, 6);
+  const cuantas = entre(1, 3);
+  const sesiones: Sesion[] = [];
+  const series: Serie[] = [];
+  // La última sesión entre 1 y 30 días antes de AHORA (a veces da la bajada por pausa); las anteriores, cada 2 días.
+  const ultimoDia = r() < 0.8 ? entre(1, 10) : entre(11, 40);
+  let base = modo === "kg" ? entre(8, 60) * 250 : 0;
+  for (let k = 0; k < cuantas; k++) {
+    const dia = new Date(2026, 11, 2 - ultimoDia - 2 * (cuantas - 1 - k), 18).getTime();
+    const sid = `s${k}`;
+    const planificadas = entre(2, 4);
+    const hechas = r() < 0.9 ? planificadas : entre(1, planificadas);
+    const descarga = r() < 0.08;
+    sesiones.push({
+      id: sid,
+      tipo: "fuerza",
+      diaLogico: diaLogico(dia),
+      inicio: dia,
+      fin: dia + 3_600_000,
+      creadaEn: dia,
+      estado: r() < 0.9 ? "completa" : "incompleta",
+      versionRutinaId: "v1",
+      diaDeRutina: 0,
+      fotoPlan: [{ ejercicioId: id, series: planificadas, repsMin: min, repsMax: max }],
+      marcasHecho: [],
+      chequeoZonas: [],
+      cerradaSola: false,
+      cargadaDespues: false,
+      ...(descarga ? { descarga: true } : {}),
+    });
+    for (let n = 1; n <= hechas; n++) {
+      const reps = r() < 0.8 ? max : entre(min - 2, max + 2);
+      const rir = r() < 0.06 ? null : r() < 0.8 ? entre(2, 4) : entre(0, 1);
+      const dolor = r() < 0.9 ? 0 : uno([1, 2, 3, 4, 6]);
+      series.push({
+        id: `${sid}:0:${id}:${n}`,
+        sesionId: sid,
+        ejercicioId: id,
+        diaLogico: diaLogico(dia),
+        carga: base,
+        cargaIngresada: base / 100,
+        unidad: "kg",
+        reps: Math.max(1, reps),
+        segundos: null,
+        rir,
+        calentamiento: false,
+        dolor,
+        punzante: dolor === 0 && r() < 0.03,
+        zonaDolor: null,
+        confirmadaEn: dia + n * 60_000,
+      });
+    }
+    if (modo === "kg" && r() < 0.5) base += paso;
+  }
+  const ctx: ContextoCarga = {
+    zonasDeclaradas: [],
+    modoPrudente: r() < 0.2,
+    patrones: { [id]: "empuje" },
+    desbloqueos: [],
+    experiencia: "intermedio",
+    sexo: "hombre",
+    pesoCorporal: 75,
+    marca1RM: null,
+    rutina: null,
+    ...(r() < 0.1 ? { enDescarga: true } : {}),
+  };
+  const s = sugerirCarga(ejercicio, { sesiones, series }, ctx, AHORA);
+  return [s.carga, s.regla, s.repsMin, s.repsMax, s.segMax, s.variante?.criterio ?? null, s.explicacion];
+}
+
+/** Casos del diferencial: los que se fijaron con main antes de D142. */
+const CANTIDAD_DIFERENCIAL = 300;
+
+describe("con reps o kg nada cambia (TST-F6-105)", () => {
+  it("TST-F6-105 diferencial: 300 historiales al azar con reps o kg dan lo mismo que main antes de D142", () => {
+    expect(CASOS_MAIN).toHaveLength(CANTIDAD_DIFERENCIAL);
+    const distintos: number[] = [];
+    for (let i = 0; i < CANTIDAD_DIFERENCIAL; i++) {
+      if (JSON.stringify(casoDiferencial(i)) !== JSON.stringify(CASOS_MAIN[i])) distintos.push(i);
+    }
+    expect(distintos).toEqual([]);
+    // El diferencial no es trivial: cubre subidas, misma carga, rango, frenos, bajadas y descarga.
+    const reglas = new Set(CASOS_MAIN.map((c) => c[1]));
+    for (const regla of ["doble-progresion", "misma-carga", "sube-rango", "freno-dolor", "bajada-pausa", "descarga"]) {
+      expect(reglas).toContain(regla);
+    }
+  });
+});

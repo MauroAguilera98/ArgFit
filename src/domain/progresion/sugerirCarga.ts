@@ -1,4 +1,5 @@
 // REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TST-F6-064 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TASK-D3-14 · REQ-F6-13 · TST-F6-068 · TST-F6-069 · TST-F6-070 · TST-F6-071 · TST-F6-072 · TASK-D3-15 · TST-F6-077 · TST-F6-078 · TST-F6-079 · TST-F6-080 · TST-F6-081 · TST-F6-082 · TST-F6-083 · TST-F6-084 · TST-F6-085 · TST-F6-086 · TST-F6-087 · TST-F6-088 · TST-F6-089 · TST-F6-090 · TASK-D3-16
+// REQ-F6-02 · TST-F6-100 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TASK-D3-18
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
 import { diasEntre, semanaDe } from "../tiempo";
 import type {
@@ -13,7 +14,7 @@ import type {
   Sugerencia,
 } from "../tipos";
 import { compararSesiones, ordenarSeries, ordenarSesiones } from "../tipos";
-import { motivosInvalidos, RANGOS, relojAtrasado, separarSeries } from "../validacion";
+import { dolorValido, motivosInvalidos, RANGOS, relojAtrasado, separarSeries } from "../validacion";
 import {
   bajadaGanadora,
   bajadasDeCarga,
@@ -135,7 +136,17 @@ function planCompleto(r: RegistroEjercicio): boolean {
   return !(r.planificadas === null || r.planificadas <= 0 || r.planInvalida || r.plan.length < r.planificadas);
 }
 
-/** Condición de siempre (REQ-F6-01): todas las series planificadas con la carga base, al tope y con el RIR exigido. */
+/**
+ * D142 (REQ-F6-02): una serie por segundos sin dolor: dolor 0 (válido) y sin punzante. `[SUPUESTO D142]` "sin dolor" es
+ * dolor 0, no "debajo del corte" (4): ante la duda, la opción que sube menos.
+ */
+const sinDolor = (s: Serie): boolean => s.punzante !== true && dolorValido(s.dolor) && s.dolor === 0;
+
+/**
+ * Condición de siempre (REQ-F6-01): todas las series planificadas con la carga base, al tope y con el RIR exigido. D142:
+ * en los ejercicios por segundos no se pide RIR (ni se mira el que tenga guardado una serie vieja): alcanza con llegar al
+ * tope de segundos sin dolor en todas.
+ */
 function cumple(
   ejercicio: EjercicioCarga,
   r: RegistroEjercicio,
@@ -145,8 +156,8 @@ function cumple(
 ): boolean {
   if (!planCompleto(r)) return false;
   return r.plan.every((s) => {
+    if (ejercicio.modo === "segundos") return sinDolor(s) && s.segundos !== null && s.segundos >= max;
     if (s.rir === null || s.rir < rirExigido) return false;
-    if (ejercicio.modo === "segundos") return s.segundos !== null && s.segundos >= max;
     if (ejercicio.modo === "kg" && s.carga !== base) return false;
     return s.reps !== null && s.reps >= max;
   });
@@ -305,6 +316,14 @@ function calcular(
   const cumpleTodas = cumple(ejercicio, ultima, base ?? 0, rango.max, rirExigido);
   const motivoPesada = motivoMasPesada(ejercicio, ultima, rango.max, rirExigido);
   const cumpleSubida = cumpleTodas || motivoPesada === "sube";
+  // D142: por segundos, todas las series planificadas llegaron al tope pero alguna con dolor (o punzante). Con el freno
+  // por dolor en curso la regla es la del freno, como antes; si no, la misma carga con el dolor como motivo.
+  const conDolorAlTope =
+    ejercicio.modo === "segundos" &&
+    !cumpleTodas &&
+    planCompleto(ultima) &&
+    ultima.plan.every((s) => s.segundos !== null && s.segundos >= rango.max) &&
+    ultima.plan.some((s) => !sinDolor(s));
   /**
    * D139: por qué no sube una sesión con series de distinta carga, para el texto (REQ-F6-15). A los motivos de
    * `motivoMasPesada` se suman: `tope` (`[SUPUESTO D139]` el paso pasa el tope por sesión o el semanal), `sin-paso` (el
@@ -451,6 +470,7 @@ function calcular(
   // Paso 7: progresión. Sube solo con todas las series planificadas hechas, con la carga base, al tope y con el RIR exigido.
   const subir = cumpleSubida && !frenado && !reloj && !enDescarga;
   if (cumpleSubida && !subir) regla = frenado ? "freno-dolor" : reloj ? "reloj-atrasado" : "descarga";
+  else if (conDolorAlTope && frenado) regla = "freno-dolor";
   else if (enDescarga && (regla === "misma-carga" || regla === "sin-plan")) regla = "descarga";
   if (subir) {
     if (base !== null && referencia !== null && ejercicio.paso > 0) {
@@ -613,6 +633,7 @@ function calcular(
       motivoPesada: motivoTexto,
       sinRir: seriesPlan.filter((s) => s.rir === null).length,
       casiIguales,
+      conDolorAlTope,
     }),
     datos: {
       base,
@@ -667,6 +688,8 @@ type DatosTexto = {
   sinRir: number;
   /** D139: series casi iguales (menos de la tolerancia) que llegaron todas al tope, o null. */
   casiIguales: { desde: Centesimas; hasta: Centesimas } | null;
+  /** D142: por segundos, todas llegaron al tope pero alguna con dolor. */
+  conDolorAlTope: boolean;
 };
 
 /** Motivos del texto con series de distinta carga (D139). */
@@ -711,6 +734,8 @@ function textoPesada(d: DatosTexto, cargaTxt: string, unidad: string): string {
 function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): string {
   const unidad = ejercicio.modo === "segundos" ? "s" : "reps";
   const cargaTxt = d.carga === null ? "" : `${kgTexto(d.carga)} kg: `;
+  // D142: por segundos la condición es llegar sin dolor, no el RIR.
+  const porSegundos = ejercicio.modo === "segundos";
   switch (regla) {
     case "doble-progresion":
       if (d.pesadas !== null)
@@ -723,7 +748,7 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
     case "sube-rango": {
       const motivo =
         d.carga === null
-          ? `hiciste las ${d.series} series de ${d.max} ${unidad} con RIR ${d.rir}`
+          ? `hiciste las ${d.series} series de ${d.max} ${unidad} ${porSegundos ? "sin dolor" : `con RIR ${d.rir}`}`
           : `subir ${kgTexto(d.paso)} kg pasaría el tope por sesión (${pct(d.sesion)} %) o el semanal (${pct(d.semana)} %)`;
       const fin = d.variante ? ` Ya estás en ${d.nuevoMax} ${unidad}: probá una variante del mismo patrón.` : "";
       return `${cargaTxt}el tope del rango sube a ${d.nuevoMax} ${unidad} porque ${motivo}.${fin}`;
@@ -752,6 +777,10 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
       if (d.casiIguales !== null)
         return `${cargaTxt}misma carga: hiciste las ${d.series} series de ${d.max} con RIR ${d.rir}, pero con cargas apenas distintas (de ${kgTexto(d.casiIguales.desde)} a ${kgTexto(d.casiIguales.hasta)} kg), y para subir tienen que tener todas la misma carga.`;
       if (d.pesadas !== null) return textoPesada(d, cargaTxt, unidad);
+      if (porSegundos && d.conDolorAlTope)
+        return `${cargaTxt}misma carga: llegaste a ${d.max} ${unidad} en las ${d.series} series, pero con dolor en alguna; para subir tienen que ser sin dolor.`;
+      if (porSegundos)
+        return `${cargaTxt}misma carga: todavía no hiciste las ${d.series} series al tope (${d.max} ${unidad}) sin dolor.`;
       return `${cargaTxt}misma carga: todavía no hiciste las ${d.series} series al tope (${d.max} ${unidad}) con RIR ${d.rir} o más.`;
   }
 }

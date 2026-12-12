@@ -1,6 +1,7 @@
 // REQ-F5-03 · REQ-F5-05 · REQ-F5-13 · TST-F5-100 · TST-F5-101 · TST-F5-102 · TST-F5-103 · TASK-F5-22
 // REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · DES-D4-44 · TASK-D4-62
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-109 · TST-F5-110 · TST-F5-111 · TASK-F5-23
+// REQ-F5-01 · TST-F5-122 · TST-F5-124 · TASK-D3-18
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // TST-F5-094 · TST-F5-097 · TST-F5-098 · TST-F5-099 · DES-F5-02 · TASK-F5-21
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
@@ -562,7 +563,10 @@ export function Sesion({ datos, servicios }: Props) {
                     {s.ejercicioId !== f.ejercicio.id ? "(cortado) " : ""}
                     Serie {posicionYNumero(s).numero}:{" "}
                     {f.modo === "kg" ? `${mostrarCarga(s, unidad)} ${unidad} × ` : ""}
-                    {s.reps ?? `${s.segundos} s`} · RIR {s.rir ?? "-"} · dolor {s.dolor}
+                    {s.reps ?? `${s.segundos} s`}
+                    {/* D142: una serie por segundos sin RIR no lo nombra; una vieja que lo tiene lo sigue mostrando. */}
+                    {s.rir === null && s.segundos !== null && s.reps === null ? "" : ` · RIR ${s.rir ?? "-"}`} · dolor{" "}
+                    {s.dolor}
                     {s.punzante ? " punzante" : ""}
                     {conMarca.has(s.id) && <span className="sello-marca">Marca nueva</span>}
                   </li>
