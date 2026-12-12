@@ -1,4 +1,4 @@
-// REQ-F2-04 · TST-F2-063 · TST-F2-064 · TASK-F2-17 · TASK-D4-73 · REQ-F2-19 · TST-F2-065 · TASK-F2-18 · DES-F2-08
+// REQ-F2-04 · TST-F2-063 · TST-F2-064 · TASK-F2-17 · TASK-D4-73 · REQ-F2-19 · TST-F2-065 · TASK-F2-18 · TASK-F2-19 · DES-F2-08
 // REQ-F2-17 · TST-F2-050 · TST-F2-051 · TASK-F2-16 · DES-F2-07 · REQ-F2-16 · TST-F2-042 · TST-F2-043 · TASK-F2-13 · TASK-F2-12 · DES-F2-06 · REQ-F2-15 · TST-F2-038 · TST-F2-039 · TASK-F2-08 · DES-F2-05 · TASK-D1-06 · TST-F2-048 · TST-F2-049 · TASK-F2-15
 // TASK-D4-21 · REQ-F2-04 · REQ-F2-05 · REQ-F2-07 · REQ-F2-09 · REQ-F2-11 · TST-F2-024 · TST-F2-025 · TASK-D4-16 · TST-F2-008 · TST-F2-009 · TST-F2-010 · TST-F2-011 · TASK-F2-02 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F2-12 · TST-F2-030 · TST-F2-031 · TASK-F2-06 · REQ-F2-14 · TST-F2-035 · TASK-D4-27
 // Lista de la biblioteca con búsqueda, filtros y marca de carga alta para las zonas declaradas (DES-F2-02, DES-F2-03).
@@ -114,8 +114,8 @@ export function Biblioteca({
         </Link>
       </div>
       <DescargaIlustraciones />
-      <label style={{ display: "grid", gap: 4 }}>
-        Buscar ejercicio
+      {/* Sin el texto "Buscar ejercicio" arriba (pedido de Mauro): el nombre del campo lo da aria-label y la lupa. */}
+      <label style={{ display: "grid" }}>
         <span className="buscador">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <circle cx="11" cy="11" r="6" />
@@ -123,6 +123,7 @@ export function Biblioteca({
           </svg>
           <input
             type="search"
+            aria-label="Buscar ejercicio"
             // El relleno en línea de `campo` le gana a la clase: acá se deja lugar para la lupa y para la "×".
             style={{ ...campo, paddingInline: 40 }}
             value={texto}
