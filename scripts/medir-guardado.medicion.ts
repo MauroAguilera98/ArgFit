@@ -12,7 +12,7 @@ import "fake-indexeddb/auto";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { crearServiciosSesion } from "../src/app/rutasSesion";
+import { crearServiciosSesion } from "../src/app/sesion/servicios";
 import { BIBLIOTECA } from "../src/catalogo/biblioteca";
 import { ejercicioCarga } from "../src/data/ajustes";
 import type { Candado } from "../src/data/candado";
