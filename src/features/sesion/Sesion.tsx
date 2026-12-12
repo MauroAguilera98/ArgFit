@@ -1,5 +1,6 @@
 // REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · DES-D4-44 · TASK-D4-62
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
+// TST-F5-094 · TST-F5-097 · TST-F5-098 · TST-F5-099 · DES-F5-02 · TASK-F5-21
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
@@ -29,8 +30,10 @@ import { Aproximacion } from "./Aproximacion";
 import { leerAvisoDescanso, prepararSonido } from "./avisoDescanso";
 import { Descanso } from "./Descanso";
 import { CorteDolor, type ResultadoZona } from "./Dolor";
+import { borrarDescanso, type DescansoGuardado, retomarDescanso } from "./descansoGuardado";
 import { AvisoOtraPestana, type PasoLista } from "./Movilidad";
 import { conArticulo, PasoAPaso } from "./PasoAPaso";
+import { usePantallaEncendida } from "./pantallaEncendida";
 import { Referencia } from "./Referencia";
 import { type DatosResumen, Resumen } from "./Resumen";
 import { cargaSugeridaComoTexto, SerieForm, type SerieValida } from "./Serie";
@@ -160,7 +163,11 @@ export function Sesion({ datos, servicios }: Props) {
   }, [duena, datos.series]);
   const [marcas, setMarcas] = useState<string[]>(sesion.marcasHecho);
   const [reacciones, setReacciones] = useState<Record<string, ReaccionDolor>>({});
-  const [descanso, setDescanso] = useState<{ n: number; seg: number } | null>(null);
+  // Un descanso en curso guardado en la pestaña se retoma al volver a abrir la sesión (recarga del sistema, TST-F5-098).
+  const [descanso, setDescanso] = useState<{ n: number; seg: number; retomar?: DescansoGuardado } | null>(() => {
+    const guardado = retomarDescanso(sesion.id, Date.now());
+    return guardado === null ? null : { n: 0, seg: guardado.total, retomar: guardado };
+  });
   const [resumen, setResumen] = useState<DatosResumen | null>(null);
   const [fallo, setFallo] = useState(false);
   const terminando = useRef(false);
@@ -184,6 +191,7 @@ export function Sesion({ datos, servicios }: Props) {
   const focoTras = useRef(false);
   const cambiarEtapa = (nueva: Etapa) => {
     focoTras.current = true;
+    borrarDescanso();
     setDescanso(null);
     setEtapa(nueva);
   };
@@ -239,6 +247,7 @@ export function Sesion({ datos, servicios }: Props) {
     poner(r.serie);
     setReacciones((x) => ({ ...x, [r.serie.id]: r.reaccion }));
     if (r.reaccion.cortar) {
+      borrarDescanso();
       setDescanso(null);
     } else {
       // Cada serie confirmada reinicia la cuenta: la `key` cambia y el temporizador vuelve a empezar (REQ-F5-12).
@@ -281,7 +290,9 @@ export function Sesion({ datos, servicios }: Props) {
     cerrando.current = true;
     setFallo(false);
     try {
-      setResumen(await servicios.terminar());
+      const datosResumen = await servicios.terminar();
+      borrarDescanso();
+      setResumen(datosResumen);
     } catch {
       // La sesión no se cerró: vuelve a valer lo que diga el candado.
       cerrando.current = false;
@@ -291,6 +302,9 @@ export function Sesion({ datos, servicios }: Props) {
       terminando.current = false;
     }
   }
+
+  // TST-F5-097: con la sesión abierta (hasta el resumen) y la pestaña a la vista, la pantalla no se apaga.
+  usePantallaEncendida(resumen === null);
 
   if (resumen !== null) return <Resumen datos={resumen} />;
 
@@ -555,7 +569,14 @@ export function Sesion({ datos, servicios }: Props) {
           )}
         </div>
       )}
-      {descanso !== null && verFuerza && <Descanso key={descanso.n} segundos={descanso.seg} />}
+      {descanso !== null && verFuerza && (
+        <Descanso
+          key={descanso.n}
+          segundos={descanso.seg}
+          sesionId={sesion.id}
+          {...(descanso.retomar !== undefined ? { retomar: descanso.retomar } : {})}
+        />
+      )}
       {calma !== undefined && (
         // Montado y oculto fuera de su etapa: al ir y volver no se pierde lo que se pasó o salteó.
         <div ref={calmaRef} hidden={!viendoCalma}>

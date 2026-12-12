@@ -1,9 +1,11 @@
-// REQ-F5-12 · REQ-F5-16 · REQ-F5-19 · DES-D4-10 · TST-F5-025 · TST-F5-026 · TST-F5-040 · TST-F5-041 · TST-F5-065 · TST-F5-094 · TST-F5-095 · TASK-F5-02 · TASK-F5-16 · TASK-D4-19 · TASK-F5-14 · DES-D4-44 · TASK-D4-62 · TASK-F5-21
+// REQ-F5-12 · REQ-F5-16 · REQ-F5-19 · DES-D4-10 · TST-F5-025 · TST-F5-026 · TST-F5-040 · TST-F5-041 · TST-F5-065 · TASK-F5-02 · TASK-F5-16 · TASK-D4-19 · TASK-F5-14 · DES-D4-44 · TASK-D4-62
+// TST-F5-094 · TST-F5-095 · TST-F5-096 · TST-F5-098 · TST-F5-099 · DES-F5-02 · TASK-F5-21
 // Temporizador de descanso (DES-F5-02): cuenta regresiva con el descanso del ejercicio, "pausar", "saltear" y "+15 s", y un aviso
 // opcional al terminar. Solo con la app abierta. No bloquea nada ni cambia la XP. Los segundos son enteros.
 // TASK-F5-21: es una barra fija abajo, no una ventana. No tapa la serie siguiente ni se lleva el foco, y al llegar a cero
-// avisa y se va sola a los `CIERRE_TRAS_CERO_MS`: seguir con la serie no pide un toque de más.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+// avisa y se va sola a los `CIERRE_TRAS_CERO_MS`: seguir con la serie no pide un toque de más. Con `sesionId`, el fin
+// absoluto se guarda en la pestaña (`descansoGuardado.ts`) para retomarlo si el sistema vuelve a cargar la página.
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { boton } from "../estilos";
 import {
   avisarFinDescanso,
@@ -12,6 +14,7 @@ import {
   prepararSonido,
   puedeVibrar,
 } from "./avisoDescanso";
+import { borrarDescanso, type DescansoGuardado, guardarDescanso } from "./descansoGuardado";
 
 /** Lo que suma el botón "+15 s" (REQ-F5-12). */
 export const SEGUNDOS_EXTRA = 15;
@@ -24,9 +27,17 @@ type Props = {
   /** Aviso opcional al terminar. Por defecto, vibración; sin vibración, dos pitidos (respeta el modo silencio). */
   avisar?: () => void;
   alTerminar?: () => void;
+  /** La sesión del descanso: con ella, el descanso en curso se guarda en la pestaña para sobrevivir a una recarga. */
+  sesionId?: string;
+  /** Un descanso guardado que se retoma (TST-F5-098): corriendo hasta su fin original, o en pausa con lo que quedaba. */
+  retomar?: DescansoGuardado;
 };
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const restantes = (fin: number) => Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+
+/** Los botones de la barra: 44 px como todos, con poco relleno a los costados para que entren tres a 360 px (DES-D4-44). */
+const botonBarra: CSSProperties = { ...boton, padding: "8px 4px" };
 
 /** Radio y largo del aro del disco que se descarga (DES-D4-10), en unidades del `viewBox` de 120. */
 const RADIO_ARO = 52;
@@ -54,34 +65,62 @@ function AroDescanso({ restan, total }: { restan: number; total: number }) {
   );
 }
 
-export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: Props) {
-  const fin = useRef(Date.now() + segundos * 1000);
-  const [restan, setRestan] = useState(segundos);
+export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar, sesionId, retomar }: Props) {
+  // Retomado en pausa, el fin se recalcula al tocar "Seguir"; mientras tanto vale lo que quedaba.
+  const fin = useRef(retomar?.fin ?? Date.now() + (retomar?.pausa ?? segundos) * 1000);
+  const [restan, setRestan] = useState(() => retomar?.pausa ?? restantes(fin.current));
   // La elección se recuerda entre descansos y sesiones (TST-F5-065): antes se borraba en cada serie.
   const [conAviso, setConAviso] = useState(leerAvisoDescanso);
   const [saltado, setSaltado] = useState(false);
   // REQ-F5-19: con la cuenta en pausa guarda los segundos que quedaban; `null` = corriendo.
-  const [pausadoCon, setPausadoCon] = useState<number | null>(null);
+  const [pausadoCon, setPausadoCon] = useState<number | null>(retomar?.pausa ?? null);
   const avisoRef = useRef({ conAviso, avisar, alTerminar });
   avisoRef.current = { conAviso, avisar, alTerminar };
   const enCero = restan <= 0;
   const terminado = enCero && !saltado;
+  const total = retomar?.total ?? segundos;
+
+  // Lo que se guarda en la pestaña: el fin absoluto corriendo, o lo que quedaba en pausa. Sin sesión, nada.
+  const sesionRef = useRef(sesionId);
+  sesionRef.current = sesionId;
+  const guardar = (estado: { fin: number; pausa: null } | { fin: null; pausa: number }) => {
+    if (sesionRef.current !== undefined) guardarDescanso({ sesionId: sesionRef.current, total, ...estado });
+  };
+  const guardarRef = useRef(guardar);
+  guardarRef.current = guardar;
+  // Al aparecer (un descanso nuevo reemplaza al anterior; uno retomado se vuelve a escribir igual).
+  useEffect(() => {
+    const quedaba = retomar?.pausa ?? null;
+    guardarRef.current(quedaba === null ? { fin: fin.current, pausa: null } : { fin: null, pausa: quedaba });
+  }, [retomar]);
+
   // TST-F5-095: en cero, la barra avisa y se va sola; "+15 s" en ese rato la vuelve a poner en marcha y cancela el cierre.
   const [cerrada, setCerrada] = useState(false);
   useEffect(() => {
-    if (!terminado || pausadoCon !== null) return;
+    if (!terminado) return;
     const id = setTimeout(() => setCerrada(true), CIERRE_TRAS_CERO_MS);
     return () => clearTimeout(id);
-  }, [terminado, pausadoCon]);
+  }, [terminado]);
   const visible = !saltado && !cerrada;
-  // Mientras la barra está a la vista, la página suma su alto abajo (tema.css, por `data-descanso` en el `html`): el
-  // final de la sesión se puede llevar por encima de la barra. El atributo vive lo que vive este efecto.
+
+  // Mientras la barra está a la vista, la página suma su alto abajo (tema.css, por `data-descanso` y `--alto-descanso` en
+  // el `html`): el final de la sesión se puede llevar por encima de la barra. Los dos viven lo que vive este efecto.
+  const barraRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (!visible) return;
     const raiz = document.documentElement;
+    const medir = () => {
+      const alto = barraRef.current?.getBoundingClientRect().height ?? 0;
+      if (alto > 0) raiz.style.setProperty("--alto-descanso", `${Math.ceil(alto)}px`);
+    };
     raiz.dataset.descanso = "curso";
+    medir();
+    const observador = typeof ResizeObserver === "function" ? new ResizeObserver(medir) : null;
+    if (barraRef.current !== null) observador?.observe(barraRef.current);
     return () => {
+      observador?.disconnect();
       delete raiz.dataset.descanso;
+      raiz.style.removeProperty("--alto-descanso");
     };
   }, [visible]);
   const ultimos = !enCero && restan <= 3 && pausadoCon === null;
@@ -89,11 +128,13 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
   useEffect(() => {
     if (saltado || enCero || pausadoCon !== null) return;
     const id = setInterval(() => {
-      const r = Math.max(0, Math.ceil((fin.current - Date.now()) / 1000));
+      const r = restantes(fin.current);
       setRestan(r);
       if (r === 0) {
         // Un solo aviso por cuenta, aunque otro tic llegue antes de que la pantalla se actualice.
         clearInterval(id);
+        // Terminado no hay nada que retomar tras una recarga (TST-F5-099).
+        if (sesionRef.current !== undefined) borrarDescanso();
         if (avisoRef.current.conAviso) avisoRef.current.avisar();
         avisoRef.current.alTerminar?.();
       }
@@ -104,12 +145,12 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
 
   if (!visible) return null;
   return (
-    <section className="descanso-barra" aria-labelledby="titulo-descanso">
+    <section ref={barraRef} className="descanso-barra" aria-labelledby="titulo-descanso">
       <h2 id="titulo-descanso" className="solo-lector">
         Descanso
       </h2>
       <div className="descanso-disco">
-        <AroDescanso restan={restan} total={Math.max(segundos, restan)} />
+        <AroDescanso restan={restan} total={Math.max(total, restan)} />
         <p className="descanso-tiempo">
           {/* En los últimos 3 segundos el número late (solo sin movimiento reducido). */}
           <output aria-live="off" className={ultimos ? "descanso-ultimos" : undefined}>
@@ -117,63 +158,78 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
           </output>
         </p>
       </div>
-      {pausadoCon !== null && (
-        <p role="status" className="descanso-estado">
-          Descanso en pausa.
-        </p>
-      )}
-      {terminado && (
-        <p role="status" className="descanso-estado">
-          Terminó el descanso.
-        </p>
-      )}
-      {/* DES-D4-44: los tres botones parejos (en una fila donde entran; si no, en una columna pareja). */}
-      <div className="descanso-botones">
-        {!enCero &&
-          (pausadoCon === null ? (
-            <button
-              type="button"
-              style={boton}
-              onClick={() => {
-                const r = Math.max(0, Math.ceil((fin.current - Date.now()) / 1000));
-                setRestan(r);
-                // Con la cuenta ya vencida no hay nada que pausar: queda terminada.
-                if (r > 0) setPausadoCon(r);
-              }}
-            >
-              Pausar
-            </button>
-          ) : (
-            <button
-              type="button"
-              style={boton}
-              onClick={() => {
-                fin.current = Date.now() + pausadoCon * 1000;
-                setPausadoCon(null);
-              }}
-            >
-              Seguir
-            </button>
-          ))}
-        <button
-          type="button"
-          style={boton}
-          onClick={() => {
-            if (pausadoCon !== null) {
-              setPausadoCon(pausadoCon + SEGUNDOS_EXTRA);
-              setRestan(pausadoCon + SEGUNDOS_EXTRA);
-              return;
-            }
-            // Con la cuenta ya terminada, los 15 s corren desde ahora.
-            fin.current = Math.max(fin.current, Date.now()) + SEGUNDOS_EXTRA * 1000;
-            setRestan(Math.max(0, Math.ceil((fin.current - Date.now()) / 1000)));
-          }}
-        >
-          +15 s
-        </button>
-        <button type="button" style={boton} onClick={() => setSaltado(true)}>
-          Saltear descanso
-        </button>
+      <div className="descanso-controles">
+        {pausadoCon !== null && (
+          <p role="status" className="descanso-estado">
+            Descanso en pausa.
+          </p>
+        )}
+        {terminado && (
+          <p role="status" className="descanso-estado">
+            Terminó el descanso.
+          </p>
+        )}
+        {/* DES-D4-44: los botones parejos en una fila de la barra (en cero, sin "Pausar", dos mitades). */}
+        <div className="descanso-botones">
+          {!enCero &&
+            (pausadoCon === null ? (
+              <button
+                type="button"
+                style={botonBarra}
+                onClick={() => {
+                  const r = restantes(fin.current);
+                  setRestan(r);
+                  // Con la cuenta ya vencida no hay nada que pausar: queda terminada.
+                  if (r > 0) {
+                    setPausadoCon(r);
+                    guardar({ fin: null, pausa: r });
+                  }
+                }}
+              >
+                Pausar
+              </button>
+            ) : (
+              <button
+                type="button"
+                style={botonBarra}
+                onClick={() => {
+                  fin.current = Date.now() + pausadoCon * 1000;
+                  setPausadoCon(null);
+                  guardar({ fin: fin.current, pausa: null });
+                }}
+              >
+                Seguir
+              </button>
+            ))}
+          <button
+            type="button"
+            style={botonBarra}
+            onClick={() => {
+              if (pausadoCon !== null) {
+                setPausadoCon(pausadoCon + SEGUNDOS_EXTRA);
+                setRestan(pausadoCon + SEGUNDOS_EXTRA);
+                guardar({ fin: null, pausa: pausadoCon + SEGUNDOS_EXTRA });
+                return;
+              }
+              // Con la cuenta ya terminada, los 15 s corren desde ahora.
+              fin.current = Math.max(fin.current, Date.now()) + SEGUNDOS_EXTRA * 1000;
+              setRestan(restantes(fin.current));
+              guardar({ fin: fin.current, pausa: null });
+            }}
+          >
+            +15 s
+          </button>
+          <button
+            type="button"
+            style={botonBarra}
+            onClick={() => {
+              if (sesionRef.current !== undefined) borrarDescanso();
+              setSaltado(true);
+            }}
+          >
+            Saltear <span className="solo-lector">descanso</span>
+          </button>
+        </div>
       </div>
       {/* La casilla con la tarjeta de opción de la app: 44 px o más de zona tocable y borde cuando está marcada. */}
       <label className="opcion descanso-casilla" data-elegida={conAviso}>

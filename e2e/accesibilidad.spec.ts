@@ -1,4 +1,5 @@
 // REQ-F5-16 · REQ-F1-10 · TST-F5-033 · TST-F5-034 · TASK-F5-03 · REQ-F1-15 · TST-F1-041 · TASK-F5-06 · TST-F1-079 · TST-F1-080 · TASK-D4-49 · REQ-F5-26 · TST-F5-075 · TASK-F5-17 · DES-F5-07 · REQ-F5-21 · TST-F5-078 · TST-F5-079 · TASK-F5-18
+// REQ-F5-12 · TST-F5-094 · DES-F5-02 · TASK-F5-21
 // [SUPUESTO] No se puede instalar `axe-core`: la revisión automática de accesibilidad es un chequeo propio (roles, nombres
 // accesibles, objetivos de 44 px, contraste AA de lo que se ve en pantalla, foco visible y recorrido solo con teclado).
 import { expect, type Page, test } from "@playwright/test";
@@ -140,12 +141,21 @@ for (const esquema of ["light", "dark"] as const) {
     await expect(page.getByText(/^Serie 1: /).first()).toBeVisible();
     expect(await revisar(page), "sesión con una serie").toEqual([]);
 
-    // El descanso es una ventana con el foco adentro: se saltea con el teclado.
-    await tabHasta(page, /^Saltear descanso$/);
-    await page.keyboard.press("Enter");
+    // El descanso es una barra abajo, no una ventana (TST-F5-094): al aparecer no se lleva el foco, y con Tab se pasa
+    // por sus botones hasta "Terminar sesión", que queda a la vista por encima de la barra.
+    await expect(page.getByRole("region", { name: "Descanso" })).toBeVisible();
+    expect(await page.evaluate(() => document.activeElement?.closest(".descanso-barra") ?? null)).toBeNull();
 
     // Terminar también con el teclado.
     await tabHasta(page, /^Terminar sesión$/);
+    const libre = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (el === null) return false;
+      const c = el.getBoundingClientRect();
+      const arriba = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2);
+      return arriba !== null && el.contains(arriba);
+    });
+    expect(libre, "la barra del descanso no tapa 'Terminar sesión' con el foco").toBe(true);
     await page.keyboard.press("Space");
     await expect(page.getByRole("heading", { name: "Sesión terminada" })).toBeVisible();
     expect(await revisar(page), "resumen").toEqual([]);
