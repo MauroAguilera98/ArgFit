@@ -1,4 +1,5 @@
 // REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01
+// REQ-F10-03 · REQ-F7-06 · TST-F10-038 · TST-F10-039 · TASK-F7-06 · DES-D3-02
 // REQ-F7-14 · TST-F7-036 · TASK-F7-02
 // REQ-F10-09 · TST-F10-021 · TST-F10-022 · TST-F10-023 · TASK-F10-04
 // REQ-F10-10 · TST-F10-019 · TST-F10-020 · TASK-F10-09
@@ -24,6 +25,7 @@ import {
   sesionesDelDia,
   testsPorMes,
   todosLosMusculos,
+  unoRmEstimado,
   xpPorSemana,
 } from "./evolucion";
 import { ZONAS_CUERPO } from "./gruposMusculares";
@@ -60,7 +62,8 @@ const serie = (sesionId: string, dia: string, o: Partial<Serie> = {}): Serie => 
   unidad: "kg",
   reps: 5,
   segundos: null,
-  rir: 2,
+  // Sin RIR anotado (cuenta 0, PAR-24): los 1RM de estos ejemplos son los de una serie al fallo. TST-F10-038 y 039 lo anotan.
+  rir: null,
   calentamiento: false,
   dolor: 0,
   punzante: false,
@@ -165,6 +168,34 @@ describe("carga por ejercicio (REQ-F10-03)", () => {
     expect(r.tipo).toBe("reps");
     expect(r.puntos.map((p) => p.valor)).toEqual([12, 14]);
     expect(r.nota).toBe(NOTA_1RM);
+  });
+
+  it("TST-F10-038 una serie de 100 kg × 5 con RIR 3 da un punto de 126,66 kg, lo mismo que 100 kg × 8 al fallo", () => {
+    const conRir = serieEjercicio([serie("a", "2026-11-01", { rir: 3 })], "EJ-001", "kg", "todo", HOY);
+    expect(conRir.tipo).toBe("1rm");
+    expect(conRir.puntos.map((p) => p.valor)).toEqual([12_666]);
+    expect(conRir.puntos[0]?.etiqueta).toBe("2026-11-01: 126,66 kg");
+    const alFallo = serieEjercicio([serie("a", "2026-11-01", { reps: 8, rir: 0 })], "EJ-001", "kg", "todo", HOY);
+    expect(alFallo.puntos.map((p) => p.valor)).toEqual([12_666]);
+    // En lb, la misma cuenta pasada a libras.
+    const lb = serieEjercicio([serie("a", "2026-11-01", { rir: 3 })], "EJ-001", "lb", "todo", HOY);
+    expect(lb.puntos[0]?.valor).toBe(centesimasALb(12_666));
+    // La planilla y la marca nueva usan la misma función.
+    expect(unoRmEstimado({ carga: 10_000, reps: 5, rir: 3 }, "kg")).toBe(12_666);
+    expect(unoRmEstimado({ carga: 10_000, reps: 5, rir: null }, "kg")).toBe(11_666);
+  });
+
+  it("TST-F10-039 con todas las series de 10 reps y RIR 2 (12 efectivas) no hay peso estimado: se ven las reps con la nota", () => {
+    const series = [
+      serie("a", "2026-11-01", { reps: 10, rir: 2 }),
+      serie("b", "2026-11-05", { reps: 10, rir: 2, id: "2" as never }),
+    ];
+    const r = serieEjercicio(series, "EJ-001", "kg", "todo", HOY);
+    expect(r.tipo).toBe("reps");
+    expect(r.puntos.map((p) => p.valor)).toEqual([10, 10]);
+    expect(r.nota).toBe(NOTA_1RM);
+    expect(NOTA_1RM).toMatch(/reserva/);
+    expect(unoRmEstimado({ carga: 10_000, reps: 10, rir: 2 }, "kg")).toBeNull();
   });
 
   it("TST-F10-005 los ejercicios por tiempo muestran el mejor tiempo de cada sesión", () => {

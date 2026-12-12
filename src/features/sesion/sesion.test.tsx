@@ -1,6 +1,8 @@
+// REQ-F5-01 · REQ-F5-02 · TST-F5-106 · TST-F5-107 · TST-F5-108 · TST-F5-109 · TST-F5-111 · TASK-F5-23
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · TASK-D4-62 · TASK-D4-64 · TST-F5-085 · TST-F5-086 · TASK-D4-68
 // TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-60 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
+// REQ-F5-03 · REQ-F5-05 · REQ-F5-13 · TST-F5-100 · TST-F5-101 · TST-F5-102 · TST-F5-103 · TASK-F5-22
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -10,17 +12,26 @@ import { BIBLIOTECA, dosMancuernas } from "../../catalogo/biblioteca";
 import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import { ejercicioCarga } from "../../data/ajustes";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
+import { ErrorCandado } from "../../data/candado";
 import { asignarZonaDolor, guardarSerie, idDeSerie } from "../../data/series";
 import { empezarSesion } from "../../data/sesiones";
 import { adaptarDia } from "../../domain/adaptarDia";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
+import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Ejercicio, EjercicioBase, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
 import { cargaEscrita, PASO_VISTA, parsearCentesimas } from "../../domain/unidades";
 import css from "../../ui/tema.css?raw";
 import { ChequeoZonas } from "./ChequeoZonas";
 import { Movilidad } from "./Movilidad";
 import { PasoAPaso } from "./PasoAPaso";
-import { cargaSugeridaComoTexto, SerieForm, type SerieValida, TEXTO_RIR } from "./Serie";
+import {
+  cargaSugeridaComoTexto,
+  MENSAJE_OTRA_PESTANA,
+  SerieForm,
+  type SerieValida,
+  TEXTO_RIR,
+  validarValores,
+} from "./Serie";
 import { type DatosSesion, type FichaSesion, type ServiciosSesion, Sesion } from "./Sesion";
 
 afterEach(cleanup);
@@ -62,7 +73,6 @@ const ficha = (ejercicio: EjercicioBase = PRESS, posicion = 0, series = 3): Fich
     },
     Date.now(),
   ),
-  rirPrevio: 2,
 });
 
 async function abrirSesion(): Promise<SesionGuardada> {
@@ -113,6 +123,8 @@ const datos = (sesion: SesionGuardada, series: Serie[] = [], o: Partial<DatosSes
 });
 
 const guardadas = () => db.series.toArray();
+/** La primera serie de cada ejercicio arranca sin RIR (REQ-F5-01, TASK-F5-23): se elige con un toque antes de "Hecha". */
+const elegirRir = (n = 2) => fireEvent.click(screen.getByRole("button", { name: `RIR ${n}` }));
 const escribir = (etiqueta: RegExp, valor: string) =>
   fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } });
 
@@ -190,7 +202,7 @@ describe("registrar una serie (DES-F5-01)", () => {
     render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
     escribir(/^Carga/, "82,25");
     escribir(/^Repeticiones/, "6");
-    escribir(/^RIR/, "3");
+    elegirRir(3);
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await guardadas()).toHaveLength(1));
     expect((await guardadas())[0]).toMatchObject({ carga: 8225, cargaIngresada: 82.25, reps: 6, rir: 3, unidad: "kg" });
@@ -199,24 +211,35 @@ describe("registrar una serie (DES-F5-01)", () => {
   it("TST-F5-004 cada valor fuera de rango se rechaza con su rango válido y no se guarda nada", async () => {
     const sesion = await abrirSesion();
     render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    // Sin RIR elegido (la primera serie arranca así, TASK-F5-23): se rechaza con el rango y no se guarda.
+    escribir(/^Carga/, "60");
+    escribir(/^Repeticiones/, "8");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Falta el RIR: elegí de 0 a 5/);
+    expect(await guardadas()).toHaveLength(0);
+    elegirRir(2);
     const casos: [RegExp, string, RegExp][] = [
       [/^Carga/, "999", /0 a 500 kg/],
       [/^Carga/, "82,3", /de a 0,25/],
       [/^Carga/, "", /0 a 500 kg/],
       [/^Repeticiones/, "0", /1 a 100/],
-      [/^RIR/, "-1", /0 a 5/],
     ];
     for (const [campo, valor, rango] of casos) {
       escribir(/^Carga/, "60");
       escribir(/^Repeticiones/, "8");
-      escribir(/^RIR/, "2");
       escribir(campo, valor);
       fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
       const alerta = await screen.findByRole("alert");
       expect(alerta.textContent).toMatch(rango);
       expect(screen.getByLabelText(campo)).toHaveAttribute("aria-invalid", "true");
+      // El foco va al campo con el error (TASK-F5-23).
+      expect(screen.getByLabelText(campo)).toHaveFocus();
       expect(await guardadas()).toHaveLength(0);
     }
+    // El RIR ya no se escribe (se elige entre 0 y 5): un −1 que llegara igual a la validación se rechaza con su rango.
+    const r = validarValores({ carga: "60", reps: "8", rir: "-1" }, "kg", "kg");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errores.rir).toMatch(/0 a 5/);
   });
 
   it("TST-F5-034 el error queda ligado al campo para que el lector lo anuncie con el rango", async () => {
@@ -233,6 +256,7 @@ describe("registrar una serie (DES-F5-01)", () => {
   it("TST-F5-022 una serie sin tocar la escala de dolor queda guardada con dolor 0 y sin cortar", async () => {
     const sesion = await abrirSesion();
     render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await guardadas()).toHaveLength(1));
     expect((await guardadas())[0]).toMatchObject({ dolor: 0, punzante: false, zonaDolor: null });
@@ -283,6 +307,7 @@ describe("carga precargada con la unidad cambiada (REQ-F1-08, REQ-F5-01)", () =>
     const sesion = await abrirSesion();
     render(<Sesion datos={datos(sesion, [], { fichas: [conSugerencia(4536)] })} servicios={await servicios()} />);
     expect(screen.getByLabelText(/^Carga/)).toHaveValue("45,25");
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await guardadas()).toHaveLength(1));
     const [guardada] = await guardadas();
@@ -300,6 +325,7 @@ describe("carga precargada con la unidad cambiada (REQ-F1-08, REQ-F5-01)", () =>
       />,
     );
     expect(screen.getByLabelText(/^Carga/)).toHaveValue("99");
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await guardadas()).toHaveLength(1));
     expect((await guardadas())[0]?.carga).toBeLessThanOrEqual(4500);
@@ -318,6 +344,7 @@ describe("carga precargada con la unidad cambiada (REQ-F1-08, REQ-F5-01)", () =>
       />,
     );
     expect(screen.getByLabelText(/^Carga/)).toHaveValue("100,5");
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await guardadas()).toHaveLength(1));
     expect((await guardadas())[0]?.carga).toBeLessThanOrEqual(4580);
@@ -346,6 +373,7 @@ describe("carga precargada con la unidad cambiada (REQ-F1-08, REQ-F5-01)", () =>
     escribir(/^Carga/, "45,36");
     tocar(screen.getByRole("button", { name: "Menos carga" }));
     expect(carga.value).toBe("44");
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await guardadas()).toHaveLength(1));
     expect((await guardadas())[0]?.carga).toBe(4400);
@@ -389,6 +417,7 @@ describe("aviso del tope de la semana después de un salto con menos reps (REQ-F
       <Sesion datos={datos(sesion, [], { fichas: [conSalto(regla)] })} servicios={await servicios({ guardar })} />,
     );
     escribir(/^Carga/, carga);
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     return guardar;
   };
@@ -452,10 +481,12 @@ describe("carga sobre el tope con el diálogo abierto (REQ-F6-03, REQ-F6-04)", (
   it("TST-F6-008 el diálogo es modal y deja fijas la carga, las repeticiones y el RIR mientras está abierto", async () => {
     await abrirDialogo();
     expect(screen.getByRole("alertdialog")).toHaveAttribute("aria-modal", "true");
-    for (const campo of [/^Carga \(/, /^Repeticiones/, /^RIR/])
+    for (const campo of [/^Carga \(/, /^Repeticiones/])
       expect(screen.getByLabelText(campo)).toHaveAttribute("readonly");
-    for (const n of ["Más carga", "Menos repeticiones", "Más RIR"])
-      expect(screen.getByRole("button", { name: n })).toBeDisabled();
+    for (const n of ["Más carga", "Menos repeticiones"]) expect(screen.getByRole("button", { name: n })).toBeDisabled();
+    // El RIR (seis números desde TASK-F5-23) queda fijo: ninguno se puede tocar mientras el aviso está abierto.
+    for (const b of within(screen.getByRole("group", { name: /^RIR/ })).getAllByRole("button"))
+      expect(b).toBeDisabled();
   });
 
   it("TST-F6-008 con el diálogo abierto, subir el dolor a 8 y confirmar guarda esa serie con dolor 8, la corta y la bloquea", async () => {
@@ -504,6 +535,11 @@ describe("carga sobre el tope con el diálogo abierto (REQ-F6-03, REQ-F6-04)", (
     );
     render(<Sesion datos={datos(sesion, [])} servicios={await servicios({ guardar })} />);
     escribir(/^Carga/, "60");
+    elegirRir();
+    // Con dolor de 4 o más se sigue esperando lo guardado (TASK-F5-22): es el camino en que "Hecha" queda ocupado. Sin
+    // dolor la serie se ve hecha al toque y el doble toque lo cubre TST-F5-103.
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dolor 5" }));
     const hecha = screen.getByRole("button", { name: "Hecha" });
     expect(hecha).not.toHaveAttribute("aria-busy");
     fireEvent.click(hecha);
@@ -1212,6 +1248,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     tocar(screen.getByRole("button", { name: /^Marcar dolor/ }));
     tocar(screen.getByRole("button", { name: "Dolor 5" }));
     expect(toques).toBe(2);
+    elegirRir();
     tocar(screen.getByRole("button", { name: "Hecha" }));
     expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
     const [serie] = await guardadas();
@@ -1227,6 +1264,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
     fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dolor 5" }));
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     fireEvent.click(await screen.findByRole("button", { name: "hombro" }));
     await waitFor(async () => expect((await guardadas())[0]?.zonaDolor).toBe("hombro"));
@@ -1243,6 +1281,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
       render(<Sesion datos={datos(sesion, [], experiencia === undefined ? {} : { experiencia })} servicios={s} />);
       fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
       fireEvent.click(screen.getByRole("button", { name: "Dolor 5" }));
+      elegirRir();
       fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
       fireEvent.click(await screen.findByRole("button", { name: "hombro" }));
       await screen.findByRole("button", { name: /Hacer esta alternativa/ });
@@ -1288,6 +1327,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
     fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
     fireEvent.click(screen.getByRole("button", { name: "Punzante" }));
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
     expect((await guardadas())[0]).toMatchObject({ dolor: 0, punzante: true });
@@ -1298,6 +1338,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
     fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dolor 8" }));
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     expect(await screen.findByText(/profesional/i)).toBeInTheDocument();
     expect(await db.bloqueos.count()).toBe(1);
@@ -1310,6 +1351,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dolor 3" }));
     expect(screen.queryByText(/corta el ejercicio/i)).toBeNull();
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await guardadas()).toHaveLength(1));
     expect(await screen.findByRole("form", { name: /Serie 2 de 3/ })).toBeInTheDocument();
@@ -1327,6 +1369,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     const primera = render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
     fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dolor 7" }));
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     expect(await screen.findByText(/consultá a un profesional de la salud antes de volver/i)).toBeInTheDocument();
     primera.unmount();
@@ -1340,6 +1383,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     const primera = render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
     fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dolor 4" }));
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await screen.findByText(/dónde te duele/i);
     primera.unmount();
@@ -1358,6 +1402,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
     render(<Sesion datos={datos(sesion)} servicios={s} />);
     fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dolor 5" }));
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     fireEvent.click(await screen.findByRole("button", { name: "rodilla" }));
     fireEvent.click(await screen.findByRole("button", { name: /Declarar esta zona/ }));
@@ -1755,8 +1800,11 @@ describe("sesión de a un ejercicio (REQ-F5-18)", () => {
     expect(screen.queryByRole("heading", { name: new RegExp(SENTADILLA.nombre) })).toBeNull();
     tocar(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    // Entre serie y serie pasa más de un segundo: un toque más rápido sin cambiar nada es un doble toque (TST-F5-103).
+    const reloj = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 1_500);
     tocar(await screen.findByRole("button", { name: "Hecha" }));
     expect(await screen.findByText("Ejercicio hecho.")).toBeInTheDocument();
+    reloj.mockRestore();
     expect(screen.getByText(/3 de 9 series/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
     expect(screen.getByText("Ejercicio 2 de 3")).toBeInTheDocument();
@@ -1777,6 +1825,7 @@ describe("sesión de a un ejercicio (REQ-F5-18)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
     // El corte sigue montado, solo oculto: no se pierde su estado (zona por declarar, alternativa).
     expect(screen.getByText(/dónde te duele/i)).not.toBeVisible();
+    elegirRir();
     tocar(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect(await guardadas()).toHaveLength(2));
     fireEvent.click(screen.getByRole("button", { name: "Ejercicio anterior" }));
@@ -1840,7 +1889,9 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
     const { container } = ver("kg", { carga: "60", reps: "8", rir: "2" });
     const carga = screen.getByLabelText("Carga (kg)");
     const reps = screen.getByLabelText("Repeticiones");
-    const rir = screen.getByLabelText(/^RIR/);
+    // El RIR es una fila de seis números desde TASK-F5-23: se mide por sus botones.
+    const rir = screen.getByRole("group", { name: /^RIR/ });
+    const numeroRir = within(rir).getByRole("button", { name: "RIR 0" });
     expect(principales(container)).toHaveLength(1);
     expect(principales(container)[0]).toContainElement(carga);
     expect(carga).toHaveValue("60");
@@ -1848,7 +1899,7 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
     // en su mínimo (zoom alto), sigue siendo mayor.
     expect(carga.style.fontSize).toBe("var(--serie-numero)");
     expect(numero().max * 16).toBeGreaterThanOrEqual(px(reps, "fontSize") * 2);
-    expect(numero().max * 16).toBeGreaterThanOrEqual(px(rir, "fontSize") * 2);
+    expect(numero().max * 16).toBeGreaterThanOrEqual(px(numeroRir, "fontSize") * 2);
     expect(numero().min * 16).toBeGreaterThan(px(reps, "fontSize"));
     expect(numero().max).toBeGreaterThan(numero().min);
     const unidad = container.querySelector(".serie-principal-unidad");
@@ -1861,11 +1912,11 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
       "SPAN",
       "Más carga",
     ]);
-    const secundarios = container.querySelector(".serie-secundarios");
-    expect(secundarios).toContainElement(reps);
-    expect(secundarios).toContainElement(rir);
-    expect(secundarios).not.toContainElement(carga);
+    // Debajo de la carga van las repeticiones y, debajo de ellas, el RIR (TASK-F5-23: ya no en dos columnas).
+    expect(principales(container)[0]).not.toContainElement(reps);
+    expect(principales(container)[0]).not.toContainElement(rir);
     expect(carga.compareDocumentPosition(reps) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(reps.compareDocumentPosition(rir) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
   });
 
   it("TST-F5-059 la serie precargada se confirma tal cual con un toque en 'Hecha' y cada botón mide 44 px o más", async () => {
@@ -1882,20 +1933,31 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
         expect(px(b, "minWidth")).toBeGreaterThanOrEqual(44);
       }
     }
+    // Los seis números del RIR (TASK-F5-23) también miden 44 px o más.
+    for (const b of within(screen.getByRole("group", { name: /^RIR/ })).getAllByRole("button")) {
+      expect(px(b, "minHeight")).toBeGreaterThanOrEqual(44);
+      expect(px(b, "minWidth")).toBeGreaterThanOrEqual(44);
+    }
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(() => expect(alConfirmar).toHaveBeenCalledTimes(1));
     expect(alConfirmar.mock.calls[0]?.[0]).toMatchObject({ carga: 6000, reps: 8, segundos: null, rir: 2 });
-    expect(alConfirmar.mock.calls[0]?.[1]).toEqual({ dolor: 0, punzante: false, sobreTope: false });
+    expect(alConfirmar.mock.calls[0]?.[1]).toEqual({ dolor: 0, punzante: false, sobreTope: false, tocada: false });
   });
 
-  it("TST-F5-059 los pasos de los botones no cambian: carga de a un paso del equipo, repeticiones y RIR de a 1", () => {
-    ver("kg", { carga: "60", reps: "8", rir: "2" });
+  it("TST-F5-059 los pasos de los botones no cambian: carga de a un paso del equipo y repeticiones de a 1; el RIR, 1 toque en su número", async () => {
+    const { alConfirmar } = ver("kg", { carga: "60", reps: "8", rir: "2" });
     fireEvent.click(screen.getByRole("button", { name: "Más carga" }));
     expect(screen.getByLabelText("Carga (kg)")).toHaveValue("61,25");
     fireEvent.click(screen.getByRole("button", { name: "Menos repeticiones" }));
     expect(screen.getByLabelText("Repeticiones")).toHaveValue("7");
-    fireEvent.click(screen.getByRole("button", { name: "Más RIR" }));
-    expect(screen.getByLabelText(/^RIR/)).toHaveValue("3");
+    // TASK-F5-23: el RIR ya no tiene − y +; se elige tocando su número.
+    expect(screen.queryByRole("button", { name: "Más RIR" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "RIR 3" }));
+    expect(screen.getByRole("button", { name: "RIR 3" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "RIR 2" })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(() => expect(alConfirmar).toHaveBeenCalledTimes(1));
+    expect(alConfirmar.mock.calls[0]?.[0]).toMatchObject({ carga: 6125, reps: 7, rir: 3 });
   });
 
   it("TST-F5-059 con la carga sobre el tope semanal, el valor principal queda fijo mientras el aviso está abierto", () => {
@@ -1918,12 +1980,14 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
     expect(screen.getByRole("button", { name: "Menos repeticiones" })).toBeDisabled();
   });
 
-  it("TST-F5-059 las repeticiones en media columna llevan menos relleno, para que entren 3 cifras a 360 px", () => {
-    ver("kg", { carga: "60", reps: "100", rir: "2" });
+  it("TST-F5-059 las repeticiones van a todo el ancho y entran 3 cifras a 360 px", () => {
+    const { container } = ver("kg", { carga: "60", reps: "100", rir: "2" });
     const reps = screen.getByLabelText("Repeticiones");
     expect(reps).toHaveValue("100");
-    // Columna de 142 px a 360: 142 − 2 botones de 44 − 2 separaciones de 4 = 46 px de campo; "100" a 16 px mide unos 25.
-    expect(46 - 2 * Number.parseFloat(reps.style.paddingLeft) - 3).toBeGreaterThanOrEqual(25);
+    // TASK-F5-23: ya no hay media columna (el RIR pasó a su fila de números). A 360 px la tarjeta deja 296 px:
+    // 296 − 2 botones de 44 − 2 separaciones de 4 = 200 px de campo; "100" a 16 px mide unos 25.
+    expect(container.querySelector(".serie-secundarios")).toBeNull();
+    expect(200 - 2 * Number.parseFloat(reps.style.paddingLeft) - 3).toBeGreaterThanOrEqual(25);
   });
 
   it("TST-F5-060 en un ejercicio por tiempo el valor principal son los segundos y no hay campo de carga", () => {
@@ -1933,7 +1997,7 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
     expect(principales(container)).toHaveLength(1);
     expect(principales(container)[0]).toContainElement(segundos);
     expect(segundos.style.fontSize).toBe("var(--serie-numero)");
-    expect(px(screen.getByLabelText(/^RIR/), "fontSize")).toBeLessThan(numero().min * 16);
+    expect(px(screen.getByRole("button", { name: "RIR 0" }), "fontSize")).toBeLessThan(numero().min * 16);
     expect(container.querySelector(".serie-secundarios")).toBeNull();
     cleanup();
     const reps = ver("reps", { carga: "", reps: "12", rir: "1" });
@@ -1970,7 +2034,7 @@ describe("serie compacta (REQ-F5-22, TASK-F5-14)", () => {
     expect(fila).toContainElement(dolor);
     // Visible queda corto; el lector de pantalla oye el nombre entero.
     expect(screen.getByLabelText("Carga (kg)")).toBeInTheDocument();
-    expect(screen.getByLabelText("RIR (repeticiones que te quedaban)")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "RIR (repeticiones que te quedaban)" })).toBeInTheDocument();
     expect(screen.getByText("Carga (kg)")).toHaveClass("solo-lector");
   });
 
@@ -2010,6 +2074,7 @@ describe("serie compacta (REQ-F5-22, TASK-F5-14)", () => {
     expect(fila).not.toContainElement(aviso);
     despues(hecha, aviso);
     expect(screen.getByRole("button", { name: "Hecha" })).toBe(hechaAntes);
+    elegirRir();
     tocar(screen.getByRole("button", { name: "Hecha" }));
     expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
   });
@@ -2048,6 +2113,7 @@ describe("series de aproximación antes de la primera serie de trabajo (REQ-F5-2
     expect((seccion as HTMLElement).compareDocumentPosition(hecha) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByLabelText(/^Carga/)).toHaveValue("60");
     expect(await guardadas()).toHaveLength(0);
+    elegirRir();
     fireEvent.click(hecha);
     await waitFor(async () => expect(await guardadas()).toHaveLength(1));
     await waitFor(() => expect(apartado()).toBeNull());
@@ -2326,6 +2392,7 @@ describe("por mancuerna junto a la carga (REQ-F5-22, D133)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menos carga" }));
     const menos = carga.value;
     fireEvent.click(screen.getByRole("button", { name: "Más carga" }));
+    elegirRir();
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await waitFor(async () => expect((await guardadas()).filter((x) => x.sesionId === sesionId)).toHaveLength(1));
     const guardada = (await guardadas()).find((x) => x.sesionId === sesionId);
@@ -2479,6 +2546,7 @@ describe("pantallas de dolor y de la serie, solo cómo se ven (DES-D4-44, TASK-D
     render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
     fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dolor 7" }));
+    elegirRir();
     tocar(screen.getByRole("button", { name: "Hecha" }));
     const corte = await screen.findByRole("region", { name: "Ejercicio cortado por dolor" });
     expect(corte.tagName).toBe("SECTION");
@@ -2615,5 +2683,358 @@ describe("marca nueva en la serie (DES-D4-10, ideas originales)", () => {
     const fichas = [{ ...ficha(), mejor1RM: null }];
     render(<Sesion datos={datos(sesion, [previa], { fichas })} servicios={await servicios()} />);
     expect(screen.queryByText("Marca nueva")).toBeNull();
+  });
+});
+
+describe("el RIR de la primera serie de cada ejercicio lo elige la persona (REQ-F5-01, TASK-F5-23)", () => {
+  const grupoRir = () => screen.getByRole("group", { name: /^RIR/ });
+  const rirElegido = () =>
+    within(grupoRir())
+      .queryAllByRole("button", { pressed: true })
+      .map((b) => b.textContent);
+  const PLANCHA = BIBLIOTECA.find((e) => ejercicioCarga(e).modo === "segundos") as Ejercicio;
+
+  it("TST-F5-106 la primera serie arranca sin RIR; con 1 toque en el número y 1 en 'Hecha' queda guardada con ese RIR", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    expect(rirElegido()).toEqual([]);
+    // Seis números de 0 a 5, cada uno con su nombre para el lector.
+    expect(
+      within(grupoRir())
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label")),
+    ).toEqual([0, 1, 2, 3, 4, 5].map((n) => `RIR ${n}`));
+    toques = 0;
+    tocar(screen.getByRole("button", { name: "RIR 1" }));
+    expect(rirElegido()).toEqual(["1"]);
+    tocar(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect((await guardadas())[0]).toMatchObject({ rir: 1, reps: 10 });
+    expect(toques).toBe(2);
+  });
+
+  it("TST-F5-107 'Hecha' sin RIR no guarda: marca el RIR con el error ligado al campo y lleva el foco a él", async () => {
+    const sesion = await abrirSesion();
+    const guardar = vi.fn<ServiciosSesion["guardar"]>();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent("Falta el RIR");
+    expect(alerta).toHaveClass("error-campo");
+    const grupo = grupoRir();
+    expect(grupo).toHaveAttribute("data-error", "true");
+    expect(grupo.getAttribute("aria-describedby")).toBe(alerta.id);
+    // Cada número también lleva el error: el lector lo oye al llegar el foco.
+    for (const b of within(grupo).getAllByRole("button")) expect(b.getAttribute("aria-describedby")).toBe(alerta.id);
+    expect(screen.getByRole("button", { name: "RIR 0" })).toHaveFocus();
+    expect(guardar).not.toHaveBeenCalled();
+    expect(await guardadas()).toHaveLength(0);
+    // Elegir un número borra el error, y entonces sí guarda.
+    fireEvent.click(screen.getByRole("button", { name: "RIR 3" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(grupoRir()).not.toHaveAttribute("data-error");
+    expect(grupoRir()).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("TST-F5-107 el borde de error de los números es el del tema y no cambia de grosor (PV-21)", () => {
+    expect(reglaCss('.serie-rir[data-error="true"] .serie-rir-opciones > [type="button"]')).toMatch(
+      /border-color:\s*var\(--peligro\)/,
+    );
+    expect(reglaCss('.serie-rir[data-error="true"] .serie-rir-opciones > [type="button"]')).not.toMatch(
+      /border-width|border:/,
+    );
+  });
+
+  it("TST-F5-108 la segunda serie repite el RIR elegido en la primera y se confirma tal cual con 'Hecha'", async () => {
+    const sesion = await abrirSesion();
+    const previa = serieGuardada(1, { diaLogico: sesion.diaLogico, rir: 1 });
+    await db.series.put(previa);
+    render(<Sesion datos={datos(sesion, [previa])} servicios={await servicios()} />);
+    expect(screen.getByRole("form", { name: "Serie 2 de 3" })).toBeInTheDocument();
+    expect(rirElegido()).toEqual(["1"]);
+    tocar(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    expect((await guardadas()).find((s) => s.id.endsWith(":2"))).toMatchObject({ rir: 1 });
+    // Y la tercera repite el de la segunda.
+    await screen.findByRole("form", { name: "Serie 3 de 3" });
+    expect(rirElegido()).toEqual(["1"]);
+  });
+
+  it("TST-F5-108 dentro de la sesión, la serie siguiente repite el RIR que la persona acaba de cambiar", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    fireEvent.click(screen.getByRole("button", { name: "RIR 4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await screen.findByRole("form", { name: "Serie 2 de 3" });
+    expect(rirElegido()).toEqual(["4"]);
+    fireEvent.click(screen.getByRole("button", { name: "RIR 0" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await screen.findByRole("form", { name: "Serie 3 de 3" });
+    expect(rirElegido()).toEqual(["0"]);
+    expect((await guardadas()).map((s) => s.rir).sort()).toEqual([0, 4]);
+  });
+
+  it("TST-F5-109 la alternativa por dolor cuenta como ejercicio nuevo: su primera serie arranca sin RIR y no se guarda sin elegirlo", async () => {
+    const sesion = await abrirSesion();
+    const cortada = serieGuardada(1, { diaLogico: sesion.diaLogico, rir: 2, dolor: 5, zonaDolor: "hombro" });
+    await db.series.put(cortada);
+    const ALT = BIBLIOTECA.find((e) => e.id === "EJ-026") as Ejercicio;
+    const guardar = vi.fn<ServiciosSesion["guardar"]>();
+    const s = await servicios({ alternativa: async () => ALT, guardar });
+    render(<Sesion datos={datos(sesion, [cortada])} servicios={s} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Hacer esta alternativa" }));
+    await screen.findByRole("form", { name: "Serie 1 de 3" });
+    expect(screen.getByRole("heading", { level: 2, name: new RegExp(ALT.nombre) })).toBeInTheDocument();
+    expect(rirElegido()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Falta el RIR");
+    expect(guardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F5-111 un ejercicio por tiempo también arranca sin RIR, lo pide igual y la segunda serie repite el elegido", async () => {
+    const sesion = await abrirSesion();
+    const generacion = base.generacion;
+    const ctx = { db, generacion, candado: { esDueno: () => true } };
+    const plancha: FichaSesion = { ...ficha(PLANCHA), modo: "segundos", repsMin: 20, repsMax: 30 };
+    const s = await servicios({
+      guardar: (serie, sobreTope) =>
+        guardarSerie(ctx, { serie, modo: "segundos", ejercicios: BIBLIOTECA, ahora: Date.now(), sobreTope }),
+    });
+    render(<Sesion datos={datos(sesion, [], { fichas: [plancha] })} servicios={s} />);
+    expect(screen.getByLabelText("Segundos")).toBeInTheDocument();
+    expect(rirElegido()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Falta el RIR");
+    expect(await guardadas()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "RIR 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await screen.findByRole("form", { name: "Serie 2 de 3" });
+    expect((await guardadas())[0]).toMatchObject({ rir: 2, reps: null });
+    expect(rirElegido()).toEqual(["2"]);
+  });
+});
+
+describe('"Hecha" sin esperar lo guardado (TASK-F5-22)', () => {
+  /** Un `guardar` que no termina hasta que el test lo suelta: con lo guardado de verdad o con una falla. */
+  function guardarDemorado(real: ServiciosSesion["guardar"]) {
+    const pendientes: { ok: () => void; falla: (e: unknown) => void }[] = [];
+    const guardar = vi.fn(
+      (serie: Serie, sobreTope: boolean) =>
+        new Promise<Awaited<ReturnType<ServiciosSesion["guardar"]>>>((ok, mal) => {
+          pendientes.push({ ok: () => void real(serie, sobreTope).then(ok, mal), falla: mal });
+        }),
+    );
+    return { guardar, pendientes };
+  }
+  const marcarDolor = (n: number) => {
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: `Dolor ${n}` }));
+  };
+
+  it("TST-F5-100 sin dolor la serie se ve hecha y el descanso arranca antes de que termine de guardarse", async () => {
+    const sesion = await abrirSesion();
+    const real = (await servicios()).guardar;
+    const { guardar, pendientes } = guardarDemorado(real);
+    render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar })} />);
+    escribir(/^Carga/, "60");
+    elegirRir();
+    marcarDolor(2);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    // Lo guardado todavía no volvió: la serie ya figura hecha, el descanso corre y la serie 2 está lista.
+    expect(await screen.findByText(/^Serie 1: /)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Descanso" })).toBeInTheDocument();
+    expect(screen.getByText("Serie 2 de 3")).toBeInTheDocument();
+    expect(guardar).toHaveBeenCalledTimes(1);
+    expect(await guardadas()).toHaveLength(0);
+    pendientes[0]?.ok();
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect((await guardadas())[0]).toMatchObject({ carga: 6000, dolor: 2, punzante: false });
+    expect(screen.getAllByText(/^Serie 1: /)).toHaveLength(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F5-101 con dolor 5, punzante o sobre el tope, nada aparece hasta que la serie quedó guardada", async () => {
+    const sesion = await abrirSesion();
+    const real = (await servicios()).guardar;
+    for (const caso of ["dolor", "punzante"] as const) {
+      const { guardar, pendientes } = guardarDemorado(real);
+      const { unmount } = render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar })} />);
+      escribir(/^Carga/, "60");
+      elegirRir();
+      if (caso === "dolor") marcarDolor(5);
+      else {
+        fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Punzante" }));
+      }
+      const hecha = screen.getByRole("button", { name: "Hecha" });
+      fireEvent.click(hecha);
+      await waitFor(() => expect(hecha).toHaveAttribute("aria-busy", "true"));
+      expect(screen.queryByText(/^Serie 1: /)).toBeNull();
+      expect(screen.queryByRole("heading", { name: "Descanso" })).toBeNull();
+      expect(screen.queryByText(/dónde te duele/i)).toBeNull();
+      pendientes[0]?.ok();
+      expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
+      expect(screen.getByText(/^Serie 1: /)).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Descanso" })).toBeNull();
+      unmount();
+      await db.series.clear();
+      await db.bloqueos.clear();
+    }
+  });
+
+  it("TST-F5-101 sobre el tope semanal, confirmar espera lo guardado antes de mostrar la serie y el descanso", async () => {
+    const sesion = await abrirSesion();
+    const previa = serieGuardada(1, { diaLogico: sesion.diaLogico });
+    await db.series.put(previa);
+    const real = (await servicios()).guardar;
+    const { guardar, pendientes } = guardarDemorado(real);
+    const f = ficha();
+    render(
+      <Sesion
+        datos={datos(sesion, [previa], { fichas: [{ ...f, sugerencia: { ...f.sugerencia, topeSemana: 6000 } }] })}
+        servicios={await servicios({ guardar })}
+      />,
+    );
+    escribir(/^Carga/, "115");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirmar y guardar" }));
+    await waitFor(() => expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ carga: 11500 }), true));
+    expect(screen.queryByText(/^Serie 2: /)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Descanso" })).toBeNull();
+    pendientes[0]?.ok();
+    expect(await screen.findByText(/^Serie 2: /)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Descanso" })).toBeInTheDocument();
+  });
+
+  it("TST-F5-102 si la escritura falla, la serie vuelve a figurar sin guardar con sus valores, se avisa, se corta el descanso y el reintento guarda una vez", async () => {
+    const sesion = await abrirSesion();
+    const real = (await servicios()).guardar;
+    const { guardar, pendientes } = guardarDemorado(real);
+    render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar })} />);
+    escribir(/^Carga/, "62,5");
+    escribir(/^Repeticiones/, "7");
+    elegirRir(1);
+    marcarDolor(3);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByText(/^Serie 1: /)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Descanso" })).toBeInTheDocument();
+    pendientes[0]?.falla(new Error("ARGFIT-D2-SIN-ESPACIO"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(screen.queryByText(/^Serie 1: /)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Descanso" })).toBeNull();
+    expect(screen.getByText("Serie 1 de 3")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Carga/)).toHaveValue("62,5");
+    expect(screen.getByLabelText(/^Repeticiones/)).toHaveValue("7");
+    expect(screen.getByRole("button", { name: "RIR 1" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^Marcar dolor, ahora 3/ })).toBeInTheDocument();
+    expect(await guardadas()).toHaveLength(0);
+    // Reintento: la misma serie, la misma fila.
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByText(/^Serie 1: /)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    pendientes[1]?.ok();
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect((await guardadas())[0]).toMatchObject({ carga: 6250, reps: 7, rir: 1, dolor: 3 });
+  });
+
+  it("TST-F5-102 si la otra pestaña tomó la sesión, la serie vuelve atrás con el aviso de otra pestaña", async () => {
+    const sesion = await abrirSesion();
+    const guardar = vi.fn(async () => {
+      throw new ErrorCandado();
+    });
+    render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar })} />);
+    escribir(/^Carga/, "60");
+    elegirRir();
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_OTRA_PESTANA);
+    expect(screen.queryByText(/^Serie 1: /)).toBeNull();
+    expect(screen.getByText("Serie 1 de 3")).toBeInTheDocument();
+  });
+
+  it("TST-F5-103 cinco toques de 'Hecha' en 300 ms guardan 1 serie y la serie 2 sigue lista, sin guardar", async () => {
+    const sesion = await abrirSesion();
+    const s = await servicios();
+    const guardar = vi.fn(s.guardar);
+    render(<Sesion datos={datos(sesion)} servicios={{ ...s, guardar }} />);
+    escribir(/^Carga/, "60");
+    elegirRir();
+    // El reloj de los toques va fijo (de a 60 ms, 240 ms del primero al quinto): con la máquina cargada el test no cambia.
+    const inicio = Date.now();
+    const reloj = vi.spyOn(Date, "now");
+    for (let i = 0; i < 5; i++) {
+      reloj.mockReturnValue(inicio + 60 * i);
+      // Cada toque cae donde está "Hecha" en ese momento: sin espera, ya es el formulario de la serie siguiente.
+      fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+      await new Promise((ok) => setTimeout(ok, 50));
+    }
+    reloj.mockRestore();
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    await new Promise((ok) => setTimeout(ok, 100));
+    expect(await guardadas()).toHaveLength(1);
+    expect(guardar).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByText(/^Serie \d: /)).toHaveLength(1);
+    expect(screen.getByText("Serie 2 de 3")).toBeInTheDocument();
+  });
+
+  it("TST-F5-103 pasado el segundo, el toque siguiente sí registra la serie 2", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    escribir(/^Carga/, "60");
+    elegirRir();
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    const ahora = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(ahora + 1_500);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    vi.restoreAllMocks();
+  });
+
+  it("TST-F5-103 si se cambió un valor del formulario nuevo, el toque siguiente registra la serie 2 aunque no pase el segundo", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    escribir(/^Carga/, "60");
+    elegirRir();
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    escribir(/^Carga/, "65");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    expect((await guardadas()).map((x) => x.carga).sort()).toEqual([6000, 6500]);
+  });
+
+  it("TST-F5-103 la alternativa del corte va en el mismo puesto: su primera serie se registra aunque no pase el segundo", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion)} servicios={await servicios()} />);
+    elegirRir();
+    marcarDolor(5);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    fireEvent.click(await screen.findByRole("button", { name: "hombro" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Hacer esta alternativa/ }));
+    // La primera serie de la alternativa arranca sin RIR (TASK-F5-23).
+    fireEvent.click(await screen.findByRole("button", { name: "RIR 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    const alternativa = (await guardadas()).find((x) => x.ejercicioId !== PRESS.id);
+    expect(alternativa).toMatchObject({ dolor: 0 });
+  });
+
+  it("terminar espera la serie que se está guardando y, si falló, no cierra la sesión", async () => {
+    const sesion = await abrirSesion();
+    const real = (await servicios()).guardar;
+    const { guardar, pendientes } = guardarDemorado(real);
+    const terminar = vi.fn().mockResolvedValue({ sesion: null, series: [], proximas: [] });
+    render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar, terminar })} />);
+    escribir(/^Carga/, "60");
+    elegirRir();
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await screen.findByText(/^Serie 1: /);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
+    await new Promise((ok) => setTimeout(ok, 20));
+    expect(terminar).not.toHaveBeenCalled();
+    pendientes[0]?.falla(new Error("ARGFIT-D2-SIN-ESPACIO"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    await new Promise((ok) => setTimeout(ok, 20));
+    expect(terminar).not.toHaveBeenCalled();
   });
 });

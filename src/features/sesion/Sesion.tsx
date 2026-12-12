@@ -1,5 +1,8 @@
+// REQ-F5-03 · REQ-F5-05 · REQ-F5-13 · TST-F5-100 · TST-F5-101 · TST-F5-102 · TST-F5-103 · TASK-F5-22
 // REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · DES-D4-44 · TASK-D4-62
+// REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-109 · TST-F5-110 · TST-F5-111 · TASK-F5-23
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
+// TST-F5-094 · TST-F5-097 · TST-F5-098 · TST-F5-099 · DES-F5-02 · TASK-F5-21
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
@@ -29,11 +32,13 @@ import { Aproximacion } from "./Aproximacion";
 import { leerAvisoDescanso, prepararSonido } from "./avisoDescanso";
 import { Descanso } from "./Descanso";
 import { CorteDolor, type ResultadoZona } from "./Dolor";
+import { borrarDescanso, type DescansoGuardado, retomarDescanso } from "./descansoGuardado";
 import { AvisoOtraPestana, type PasoLista } from "./Movilidad";
 import { conArticulo, PasoAPaso } from "./PasoAPaso";
+import { usePantallaEncendida } from "./pantallaEncendida";
 import { Referencia } from "./Referencia";
 import { type DatosResumen, Resumen } from "./Resumen";
-import { cargaSugeridaComoTexto, SerieForm, type SerieValida } from "./Serie";
+import { cargaSugeridaComoTexto, mensajeDeFallo, SerieForm, type SerieValida } from "./Serie";
 
 /** Un ejercicio de la sesión en su posición, con lo que hace falta para precargar y validar sus series. */
 export type FichaSesion = {
@@ -48,8 +53,6 @@ export type FichaSesion = {
   /** Carga mínima del equipo con el ajuste de la persona (centésimas de kg); sin ella, la de la ficha del ejercicio. */
   cargaMinima?: Centesimas;
   sugerencia: Sugerencia;
-  /** Último RIR registrado en este ejercicio, o `null` si es la primera vez. */
-  rirPrevio: number | null;
   /**
    * Mejor 1RM estimado de este ejercicio antes de la sesión (centésimas de kg, DES-D4-10): la vara de la marca nueva. Sin
    * historial que cuente, `null` o ausente: la primera vez no hay marca que superar.
@@ -82,6 +85,13 @@ export type DatosSesion = {
   barraDiscos?: BarraDiscos;
 };
 
+/**
+ * Un toque de "Hecha" en la serie que sigue, a menos de esto del anterior, del mismo ejercicio y sin haber cambiado nada en
+ * el formulario nuevo, no hace nada (REQ-F5-05, TST-F5-103): sin esperar lo guardado, el formulario de la serie siguiente aparece bajo el dedo, y un
+ * doble toque no cambia ningún valor. `[SUPUESTO: 1 s; nadie termina una serie en menos]`
+ */
+const ANTIREBOTE_MS = 1000;
+
 /** Equipo con el que se ofrece la calculadora de discos (REQ-F5-24). La barra de dominadas es otro equipo. */
 const EQUIPO_BARRA = "barra";
 
@@ -102,12 +112,19 @@ type Props = { datos: DatosSesion; servicios: ServiciosSesion };
 
 const porNumero = (a: Serie, b: Serie) => posicionYNumero(a).numero - posicionYNumero(b).numero;
 
+/**
+ * Lo que trae precargado la serie siguiente de un ejercicio. `ultima` es la última serie de trabajo de ese ejercicio en esta
+ * sesión y en este puesto (una alternativa por dolor tiene otro ejercicio, así que arranca sin ella). El RIR solo se
+ * repite si la persona lo eligió en esa serie: la primera serie de cada ejercicio arranca sin RIR, ni por defecto ni el de
+ * otra sesión, porque con "Hecha" sin mirar subía la carga con un dato que nadie dio (REQ-F5-01, TASK-F5-23).
+ */
 function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Unidad) {
+  const rir = ultima?.rir === null || ultima?.rir === undefined ? "" : String(ultima.rir);
   if (ultima !== undefined) {
     return {
       carga: f.modo === "kg" ? mostrarCarga(ultima, unidad) : "",
       reps: String(ultima.reps ?? ultima.segundos ?? ""),
-      rir: String(ultima.rir ?? f.rirPrevio ?? 2),
+      rir,
     };
   }
   const s = f.sugerencia;
@@ -115,7 +132,7 @@ function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Uni
   return {
     carga: f.modo === "kg" && s.carga !== null ? cargaSugeridaComoTexto(s.carga, unidad) : "",
     reps: String(reps),
-    rir: String(f.rirPrevio ?? 2),
+    rir,
   };
 }
 
@@ -160,7 +177,11 @@ export function Sesion({ datos, servicios }: Props) {
   }, [duena, datos.series]);
   const [marcas, setMarcas] = useState<string[]>(sesion.marcasHecho);
   const [reacciones, setReacciones] = useState<Record<string, ReaccionDolor>>({});
-  const [descanso, setDescanso] = useState<{ n: number; seg: number } | null>(null);
+  // Un descanso en curso guardado en la pestaña se retoma al volver a abrir la sesión (recarga del sistema, TST-F5-098).
+  const [descanso, setDescanso] = useState<{ n: number; seg: number; retomar?: DescansoGuardado } | null>(() => {
+    const guardado = retomarDescanso(sesion.id, Date.now());
+    return guardado === null ? null : { n: 0, seg: guardado.total, retomar: guardado };
+  });
   const [resumen, setResumen] = useState<DatosResumen | null>(null);
   const [fallo, setFallo] = useState(false);
   const terminando = useRef(false);
@@ -184,6 +205,7 @@ export function Sesion({ datos, servicios }: Props) {
   const focoTras = useRef(false);
   const cambiarEtapa = (nueva: Etapa) => {
     focoTras.current = true;
+    borrarDescanso();
     setDescanso(null);
     setEtapa(nueva);
   };
@@ -209,15 +231,38 @@ export function Sesion({ datos, servicios }: Props) {
 
   const nombres = (e: EjercicioBase) => e.nombre;
   const poner = (s: Serie) => setSeries((prev) => [...prev.filter((x) => x.id !== s.id), s]);
+  // "Hecha" sin esperar (TASK-F5-22): la escritura de la última serie mostrada antes de guardarse. Nunca rechaza: si falla,
+  // la pantalla ya volvió atrás. Un toque nuevo y "Terminar" la esperan; si falló (`vueltas` cambió), no hacen nada.
+  const escritura = useRef<Promise<void> | null>(null);
+  const vueltas = useRef(0);
+  const ultimoToque = useRef<{ posicion: number; ejercicioId: string; numero: number; en: number } | null>(null);
+  // La serie que volvió sin guardar en cada puesto, con su aviso: su formulario arranca con esos valores (REQ-F5-13).
+  const [sinGuardar, setSinGuardar] = useState<Record<number, { serie: Serie; aviso: string }>>({});
+  const quitarSinGuardar = (posicion: number) =>
+    setSinGuardar((x) => Object.fromEntries(Object.entries(x).filter(([k]) => Number(k) !== posicion)));
+  const arrancarDescanso = (seg: number) => {
+    // Cada serie confirmada reinicia la cuenta: la `key` cambia y el temporizador vuelve a empezar (REQ-F5-12).
+    conteoDescanso.current += 1;
+    setDescanso({ n: conteoDescanso.current, seg });
+  };
+  const aplicarGuardada = (r: Awaited<ReturnType<ServiciosSesion["guardar"]>>) => {
+    poner(r.serie);
+    setReacciones((x) => ({ ...x, [r.serie.id]: r.reaccion }));
+    if (r.reaccion.cortar) {
+      borrarDescanso();
+      setDescanso(null);
+    }
+  };
 
   async function confirmar(
     f: FichaSesion,
     numero: number,
     v: SerieValida,
-    extra: { dolor: number; punzante: boolean; sobreTope: boolean },
+    extra: { dolor: number; punzante: boolean; sobreTope: boolean; tocada: boolean },
   ) {
     // Dentro del toque de "Hecha": deja el sonido del aviso listo para cuando termine el descanso (Safari lo exige).
     if (leerAvisoDescanso()) prepararSonido();
+    const tocadaEn = Date.now();
     const serie: Serie = {
       id: `${sesion.id}:${f.posicion}:${f.ejercicio.id}:${numero}`,
       sesionId: sesion.id,
@@ -233,18 +278,57 @@ export function Sesion({ datos, servicios }: Props) {
       dolor: extra.dolor,
       punzante: extra.punzante,
       zonaDolor: null,
-      confirmadaEn: Date.now(),
+      confirmadaEn: tocadaEn,
     };
-    const r = await servicios.guardar(serie, extra.sobreTope);
-    poner(r.serie);
-    setReacciones((x) => ({ ...x, [r.serie.id]: r.reaccion }));
-    if (r.reaccion.cortar) {
-      setDescanso(null);
-    } else {
-      // Cada serie confirmada reinicia la cuenta: la `key` cambia y el temporizador vuelve a empezar (REQ-F5-12).
-      conteoDescanso.current += 1;
-      setDescanso({ n: conteoDescanso.current, seg: f.descansoSeg });
+    // Una sola escritura de serie por vez: si la anterior falló, este formulario ya no está y el toque no vale.
+    if (escritura.current !== null) {
+      const vuelta = vueltas.current;
+      await escritura.current;
+      if (vueltas.current !== vuelta) return;
     }
+    // Solo frena la serie que sigue a la recién tocada, del mismo ejercicio en el mismo puesto: la primera serie de la
+    // alternativa del corte va en el mismo puesto y es otro ejercicio.
+    const previo = ultimoToque.current;
+    const esLaQueSigue =
+      previo !== null &&
+      previo.posicion === f.posicion &&
+      previo.ejercicioId === f.ejercicio.id &&
+      previo.numero + 1 === numero;
+    if (!extra.tocada && esLaQueSigue && tocadaEn - previo.en < ANTIREBOTE_MS) return;
+    ultimoToque.current = { posicion: f.posicion, ejercicioId: f.ejercicio.id, numero, en: tocadaEn };
+    if (hayCorteDolor(serie) || extra.sobreTope) {
+      // Con dolor de 4 o más, punzante o sobre el tope se espera lo guardado: de ahí salen el corte, el bloqueo, la zona y
+      // la alternativa (DES-F5-01). Si falla, el formulario avisa y conserva los valores.
+      let r: Awaited<ReturnType<ServiciosSesion["guardar"]>>;
+      try {
+        r = await servicios.guardar(serie, extra.sobreTope);
+      } catch (e) {
+        ultimoToque.current = null;
+        throw e;
+      }
+      quitarSinGuardar(f.posicion);
+      aplicarGuardada(r);
+      if (!r.reaccion.cortar) arrancarDescanso(f.descansoSeg);
+      return;
+    }
+    // Sin dolor ni tope la reacción es la nula: la serie se ve hecha y el descanso arranca ya, y se guarda detrás.
+    quitarSinGuardar(f.posicion);
+    poner(serie);
+    arrancarDescanso(f.descansoSeg);
+    const enCurso: Promise<void> = servicios.guardar(serie, false).then(aplicarGuardada, (e: unknown) => {
+      // No se pudo guardar (REQ-F5-13): la serie vuelve a figurar sin guardar, con sus valores y el aviso, y el descanso
+      // se corta. Reintentar escribe la misma fila (id determinista).
+      vueltas.current += 1;
+      ultimoToque.current = null;
+      setSeries((prev) => prev.filter((x) => x.id !== serie.id));
+      borrarDescanso();
+      setDescanso(null);
+      setSinGuardar((x) => ({ ...x, [f.posicion]: { serie, aviso: mensajeDeFallo(e) } }));
+    });
+    escritura.current = enCurso;
+    void enCurso.finally(() => {
+      if (escritura.current === enCurso) escritura.current = null;
+    });
   }
 
   // La lista vigente va en una referencia: dos toques seguidos parten de lo último tocado, no de lo último dibujado.
@@ -281,7 +365,20 @@ export function Sesion({ datos, servicios }: Props) {
     cerrando.current = true;
     setFallo(false);
     try {
-      setResumen(await servicios.terminar());
+      // Primero, la serie que se está guardando detrás (TASK-F5-22). Si falló, no se cierra: la serie volvió sin guardar y
+      // su aviso ya está a la vista (REQ-F5-13); la sesión sigue como estaba.
+      if (escritura.current !== null) {
+        const vuelta = vueltas.current;
+        await escritura.current;
+        if (vueltas.current !== vuelta) {
+          cerrando.current = false;
+          setDuena(duenaDeAfuera.current);
+          return;
+        }
+      }
+      const datosResumen = await servicios.terminar();
+      borrarDescanso();
+      setResumen(datosResumen);
     } catch {
       // La sesión no se cerró: vuelve a valer lo que diga el candado.
       cerrando.current = false;
@@ -291,6 +388,9 @@ export function Sesion({ datos, servicios }: Props) {
       terminando.current = false;
     }
   }
+
+  // TST-F5-097: con la sesión abierta (hasta el resumen) y la pestaña a la vista, la pantalla no se apaga.
+  usePantallaEncendida(resumen === null);
 
   if (resumen !== null) return <Resumen datos={resumen} />;
 
@@ -428,6 +528,14 @@ export function Sesion({ datos, servicios }: Props) {
         // Marca nueva (DES-D4-10): las series que superan el mejor 1RM que el ejercicio tenía antes de la sesión.
         const conMarca = seriesConMarca(propias, f.mejor1RM ?? null);
         const siguiente = propias.reduce((m, s) => Math.max(m, posicionYNumero(s).numero), 0) + 1;
+        // La serie de este puesto que volvió sin guardar, si es la que toca ahora (REQ-F5-13).
+        const enEspera = sinGuardar[f.posicion];
+        const vuelta =
+          enEspera !== undefined &&
+          enEspera.serie.ejercicioId === f.ejercicio.id &&
+          posicionYNumero(enEspera.serie).numero === siguiente
+            ? enEspera
+            : undefined;
         const idTitulo = `ejercicio-${f.posicion}`;
         return (
           // Las demás tarjetas quedan montadas y ocultas: así no se pierde nada de su estado (zona por declarar, alternativa).
@@ -503,7 +611,16 @@ export function Sesion({ datos, servicios }: Props) {
                     modo={f.modo}
                     unidad={unidad}
                     paso={f.paso}
-                    inicial={valoresIniciales(f, propias[propias.length - 1], unidad)}
+                    inicial={valoresIniciales(f, vuelta?.serie ?? propias[propias.length - 1], unidad)}
+                    {...(vuelta === undefined
+                      ? {}
+                      : {
+                          sinGuardar: {
+                            dolor: vuelta.serie.dolor,
+                            punzante: vuelta.serie.punzante,
+                            aviso: vuelta.aviso,
+                          },
+                        })}
                     topeSemana={f.sugerencia.topeSemana}
                     soloLectura={!duena}
                     alConfirmar={(v, extra) => confirmar(f, siguiente, v, extra)}
@@ -555,7 +672,14 @@ export function Sesion({ datos, servicios }: Props) {
           )}
         </div>
       )}
-      {descanso !== null && verFuerza && <Descanso key={descanso.n} segundos={descanso.seg} />}
+      {descanso !== null && verFuerza && (
+        <Descanso
+          key={descanso.n}
+          segundos={descanso.seg}
+          sesionId={sesion.id}
+          {...(descanso.retomar !== undefined ? { retomar: descanso.retomar } : {})}
+        />
+      )}
       {calma !== undefined && (
         // Montado y oculto fuera de su etapa: al ir y volver no se pierde lo que se pasó o salteó.
         <div ref={calmaRef} hidden={!viendoCalma}>

@@ -1,4 +1,4 @@
-// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-06 · REQ-F3-07 · TST-F3-001 · TST-F3-004 · TST-F3-005 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TST-F3-028 · TASK-F3-01 · TASK-F3-02 · TASK-F3-05 · TASK-F3-06 · TASK-F7-05 · TASK-D1-07
+// REQ-F3-01 · REQ-F3-02 · REQ-F3-03 · REQ-F3-04 · REQ-F3-05 · REQ-F3-06 · REQ-F3-07 · TST-F3-001 · TST-F3-004 · TST-F3-005 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-018 · TST-F3-019 · TST-F3-028 · TASK-F3-01 · TASK-F3-02 · TASK-F3-05 · TASK-F3-06 · TASK-F7-05 · TASK-F7-06 · TASK-D1-07
 // Pruebas y guardado de los tests (DES-F3-01, DES-F3-02). Cada medición confirmada se escribe en su propia transacción
 // (`escribir()`), así cerrar la app a mitad no pierde nada. Un test es una fila de `tests`: `completo` es falso hasta la
 // última medición requerida. Terminar un test escribe sus `puntajesMedidos` en la misma transacción (DES-D3-02).
@@ -8,6 +8,7 @@ import { alternativaPara, disponible } from "../domain/disponible";
 import { proponibles } from "../domain/progresion/zonas";
 import { diaLogico, horaEfectiva } from "../domain/tiempo";
 import type { Atributo, Instante, Perfil, TestFisico } from "../domain/tipos";
+import { unoRm } from "../domain/unoRm";
 import { RANGOS } from "../domain/validacion";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
@@ -220,14 +221,16 @@ export function marcarFlexionesSalteadas(testId: string, plancha: number, ahora:
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Marcas de fuerza (REQ-F3-04, PAR-24): 1RM = carga × (30 + reps) ÷ 30, en centésimas de kg, hacia abajo.
+// Marcas de fuerza (REQ-F3-04, PAR-24): 1RM = carga × (30 + reps) ÷ 30, en centésimas de kg, hacia abajo. La marca no pide
+// RIR y se estima con RIR 0 (`unoRm`, la única fórmula de la app; TASK-F7-06).
 // ---------------------------------------------------------------------------------------------------------------
 
 /** 1RM estimado en centésimas de kg a partir de una serie de 1 a 10 reps; null si no vale (reps fuera de rango o carga ≤ 0). */
 export function unRMEstimado(cargaCentesimas: number, reps: number): number | null {
   if (!esEntero(cargaCentesimas) || cargaCentesimas <= 0 || cargaCentesimas > RANGOS.cargaMax) return null;
   if (!esEntero(reps) || reps < REPS_MARCA_MIN || reps > REPS_MARCA_MAX) return null;
-  return Math.floor((cargaCentesimas * (30 + reps)) / 30);
+  const rm = unoRm(cargaCentesimas, reps, 0);
+  return rm === null ? null : Math.floor(rm);
 }
 
 export const MENSAJE_REPS_MARCA = `Solo vale una serie de ${REPS_MARCA_MIN} a ${REPS_MARCA_MAX} repeticiones. Si hacés más, sumá peso (en las dominadas, lastre) hasta quedar en ese rango.`;

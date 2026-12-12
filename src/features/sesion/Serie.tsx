@@ -1,9 +1,12 @@
+// REQ-F5-13 · TST-F5-102 · TASK-F5-22
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06 · TASK-D4-52 · DES-D4-44 · TASK-D4-62 · TASK-D4-64 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
+// REQ-F5-01 · REQ-F5-02 · REQ-F5-22 · TST-F5-106 · TST-F5-107 · TST-F5-108 · TST-F5-109 · TST-F5-110 · TST-F5-111 · TASK-F5-23
 // REQ-F1-08 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F5-16 · REQ-F5-17 · TST-F5-035 · TASK-F5-05 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · REQ-F6-03 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TASK-F5-01 · TST-F5-044
-// Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px o más, teclado decimal ("82,5" y "82.5"), validación
-// con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
-import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+// Una serie (DES-F5-01): valores precargados, botones − y + de 44 × 44 px o más, teclado decimal ("82,5" y "82.5"), el RIR
+// con 1 toque entre 0 y 5 (vacío en la primera serie de cada ejercicio, TASK-F5-23), validación con los rangos de PAR-40 y
+// el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de `domain/`.
+import { type CSSProperties, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { ErrorCandado } from "../../data/candado";
 import { barraYDiscos } from "../../domain/discos";
 import { kgTexto, superaTopeDeSemana } from "../../domain/progresion/topes";
@@ -38,6 +41,10 @@ const MENSAJE_KG = "La carga va de 0 a 500 kg, de a 0,25.";
 export const MENSAJE_OTRA_PESTANA =
   'Esta sesión la tiene abierta otra pestaña. Seguí en esa o tocá "Seguir en esta pestaña".';
 
+/** El aviso cuando una serie no se pudo guardar (REQ-F5-13): el de otra pestaña o el general, sin detalle del error. */
+export const mensajeDeFallo = (e: unknown): string =>
+  e instanceof ErrorCandado ? MENSAJE_OTRA_PESTANA : MENSAJE_ERROR_GUARDAR;
+
 const entero = (t: string): number | null => (/^-?\d+$/.test(t.trim()) ? Number(t.trim()) : null);
 
 /** Valida lo escrito contra PAR-40. En lb el rango se muestra convertido. */
@@ -66,7 +73,9 @@ export function validarValores(
       modo === "segundos" ? `Los segundos van de ${min} a ${max}.` : `Las repeticiones van de ${min} a ${max}.`;
   }
   const rir = entero(v.rir);
-  if (rir === null || rir < RANGOS.rirMin || rir > RANGOS.rirMax) {
+  // La primera serie de cada ejercicio arranca sin RIR (TASK-F5-23): sin elegirlo no se guarda.
+  if (v.rir.trim() === "") errores.rir = `Falta el RIR: elegí de ${RANGOS.rirMin} a ${RANGOS.rirMax}.`;
+  else if (rir === null || rir < RANGOS.rirMin || rir > RANGOS.rirMax) {
     errores.rir = `El RIR va de ${RANGOS.rirMin} a ${RANGOS.rirMax}.`;
   }
   if (Object.keys(errores).length > 0 || n === null || rir === null) return { ok: false, errores };
@@ -116,8 +125,6 @@ type PropsCampo = {
    * descripción accesible del campo.
    */
   principal?: { unidad: string; detalle?: TipoPeso };
-  /** Campo de media columna (REQ-F5-22): menos relleno a los costados, para que entren 3 cifras a 360 px. */
-  angosto?: boolean;
   /** Parte de la etiqueta que solo oye el lector de pantalla (TST-F5-068): la etiqueta visible queda corta. */
   etiquetaOculta?: string;
   /** La etiqueta entera solo para el lector de pantalla: la unidad al lado del número ya dice qué es (TST-F5-068). */
@@ -162,9 +169,6 @@ const botonPrincipal: CSSProperties = {
   fontWeight: 700,
   lineHeight: 1,
 };
-const estiloCampoAngosto: CSSProperties = { ...estiloCampo, padding: "8px 2px" };
-/** En media columna las dos etiquetas son cortas (una línea), así los campos quedan alineados. */
-const etiquetaAngosta: CSSProperties = { display: "block" };
 
 function Campo(p: PropsCampo) {
   // DES-D4-35: el "−" y el "+" de los campos chicos usan `botonPaso` (mismo tamaño que en la ficha); el de la carga, el suyo.
@@ -179,7 +183,7 @@ function Campo(p: PropsCampo) {
     <div style={{ margin: "8px 0" }} className={p.principal !== undefined ? "serie-principal" : undefined}>
       <label
         htmlFor={p.id}
-        style={p.angosto === true ? etiquetaAngosta : { display: "block" }}
+        style={{ display: "block" }}
         className={
           p.sinEtiquetaVisible === true
             ? "solo-lector"
@@ -210,9 +214,7 @@ function Campo(p: PropsCampo) {
         </button>
         <input
           id={p.id}
-          style={
-            p.principal !== undefined ? estiloCampoPrincipal : p.angosto === true ? estiloCampoAngosto : estiloCampo
-          }
+          style={p.principal !== undefined ? estiloCampoPrincipal : estiloCampo}
           type="text"
           inputMode={p.decimal === true ? "decimal" : "numeric"}
           autoComplete="off"
@@ -251,7 +253,62 @@ function Campo(p: PropsCampo) {
   );
 }
 
-type Extra = { dolor: number; punzante: boolean; sobreTope: boolean };
+const VALORES_RIR = Array.from({ length: RANGOS.rirMax - RANGOS.rirMin + 1 }, (_v, i) => i + RANGOS.rirMin);
+
+type PropsRir = {
+  id: string;
+  /** El RIR elegido como texto, o `""` sin elegir (primera serie de cada ejercicio, TASK-F5-23). */
+  valor: string;
+  error: string | undefined;
+  soloLectura: boolean;
+  grupo: RefObject<HTMLFieldSetElement | null>;
+  alElegir: (n: number) => void;
+};
+
+/**
+ * El RIR como seis números de 0 a 5 (DES-F5-01, TASK-F5-23): 1 toque elige, como la escala de dolor. Sin elegir no hay
+ * ninguno marcado. Con error, los números llevan el borde de error y el texto queda ligado al grupo y a cada número.
+ */
+function CampoRir(p: PropsRir) {
+  const idError = `${p.id}-error`;
+  const describe = p.error !== undefined ? idError : undefined;
+  return (
+    <fieldset
+      ref={p.grupo}
+      className="serie-rir"
+      aria-describedby={describe}
+      data-error={p.error !== undefined ? "true" : undefined}
+    >
+      <legend className="serie-rir-leyenda">
+        RIR <span className="solo-lector">(repeticiones que te quedaban)</span>
+      </legend>
+      <div className="serie-rir-opciones">
+        {VALORES_RIR.map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-label={`RIR ${n}`}
+            aria-pressed={p.valor === String(n)}
+            aria-describedby={describe}
+            disabled={p.soloLectura}
+            style={{ ...boton, padding: "8px 0" }}
+            onClick={() => p.alElegir(n)}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      {p.error !== undefined && (
+        <p id={idError} role="alert" className="error-campo">
+          {p.error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+/** `tocada`: la persona cambió algo en este formulario desde que apareció (un doble toque no cambia nada, REQ-F5-05). */
+type Extra = { dolor: number; punzante: boolean; sobreTope: boolean; tocada: boolean };
 type Props = {
   etiqueta: string;
   modo: ModoCarga;
@@ -275,6 +332,11 @@ type Props = {
   porMancuerna?: boolean;
   /** Qué peso se anota (DES-D4-53): si viene, manda sobre `porMancuerna`. Solo una etiqueta. */
   pesoAnotado?: TipoPeso | null;
+  /**
+   * La serie vuelve sin guardar (REQ-F5-13, TASK-F5-22): se había mostrado hecha y su escritura falló. Trae el dolor que
+   * tenía y el aviso, para reintentar con lo mismo que había en pantalla.
+   */
+  sinGuardar?: { dolor: number; punzante: boolean; aviso: string };
 };
 
 /** Suma `delta` centésimas (de la unidad) a lo escrito, sin salirse de 0 ni del máximo, y cae en la grilla de la unidad. */
@@ -294,8 +356,8 @@ export function SerieForm(p: Props) {
     p.pesoAnotado !== undefined ? p.pesoAnotado : p.porMancuerna === true ? "por-mancuerna" : null;
   const [v, setV] = useState<ValoresSerie>(p.inicial);
   const [errores, setErrores] = useState<ErroresSerie>({});
-  const [dolor, setDolor] = useState(0);
-  const [punzante, setPunzante] = useState(false);
+  const [dolor, setDolor] = useState(p.sinGuardar?.dolor ?? 0);
+  const [punzante, setPunzante] = useState(p.sinGuardar?.punzante ?? false);
   const [pendiente, setPendiente] = useState(false);
   const [verDiscos, setVerDiscos] = useState(false);
   const dialogo = useRef<HTMLDivElement>(null);
@@ -310,16 +372,23 @@ export function SerieForm(p: Props) {
     else if (estabaPendiente.current) hecha.current?.focus();
     estabaPendiente.current = pendiente;
   }, [pendiente]);
-  const [fallo, setFallo] = useState<string | null>(null);
+  const [fallo, setFallo] = useState<string | null>(p.sinGuardar?.aviso ?? null);
   const ocupado = useRef(false);
   // El ref frena el doble toque en el mismo instante; el estado anuncia el botón ocupado (REQ-F5-16, TST-F5-044).
   const [guardando, setGuardando] = useState(false);
   const pasoCarga = p.unidad === "kg" ? Math.max(1, p.paso) : PASO_VISTA.lb;
+  const tocada = useRef(false);
+  const cambiarDolor = (d: number, z: boolean) => {
+    tocada.current = true;
+    setDolor(d);
+    setPunzante(z);
+  };
   const cambiar = (campo: keyof ValoresSerie, valor: string) => {
+    tocada.current = true;
     setV((x) => ({ ...x, [campo]: valor }));
     setErrores((e) => ({ ...e, [campo]: undefined }));
   };
-  const sumarEntero = (campo: "reps" | "rir", delta: number, min: number, max: number) => {
+  const sumarEntero = (campo: "reps", delta: number, min: number, max: number) => {
     const actual = entero(v[campo]) ?? min;
     cambiar(campo, String(Math.min(max, Math.max(min, actual + delta))));
   };
@@ -334,7 +403,7 @@ export function SerieForm(p: Props) {
     try {
       await p.alConfirmar(valor, extra);
     } catch (e) {
-      setFallo(e instanceof ErrorCandado ? MENSAJE_OTRA_PESTANA : MENSAJE_ERROR_GUARDAR);
+      setFallo(mensajeDeFallo(e));
     } finally {
       ocupado.current = false;
       setGuardando(false);
@@ -346,13 +415,26 @@ export function SerieForm(p: Props) {
     const r = validarValores(v, p.modo, p.unidad);
     if (!r.ok) return { errores: r.errores };
     const sobreTope = p.modo === "kg" && superaTopeDeSemana(r.valor.carga, p.topeSemana);
-    return { valor: r.valor, extra: { dolor, punzante, sobreTope } };
+    return { valor: r.valor, extra: { dolor, punzante, sobreTope, tocada: tocada.current } };
+  }
+
+  // El foco va al primer campo con error, en el orden de la pantalla (TASK-F5-23): carga, reps y RIR. En el RIR, al número
+  // elegido o, sin elegir, al primero.
+  const grupoRir = useRef<HTMLFieldSetElement>(null);
+  function enfocarError(e: ErroresSerie) {
+    if (e.carga !== undefined && p.modo === "kg") return void document.getElementById(`${base}-carga`)?.focus();
+    if (e.reps !== undefined) return void document.getElementById(`${base}-reps`)?.focus();
+    if (e.rir === undefined) return;
+    const botones = grupoRir.current?.querySelectorAll<HTMLButtonElement>("button");
+    const elegido = grupoRir.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+    (elegido ?? botones?.[0])?.focus();
   }
 
   function confirmar() {
     const a = armar();
     if (a.valor === undefined) {
       setErrores(a.errores ?? {});
+      enfocarError(a.errores ?? {});
       return;
     }
     if (a.extra.sobreTope) setPendiente(true);
@@ -378,15 +460,7 @@ export function SerieForm(p: Props) {
   const conDiscos = barraDiscos !== null && cargaLeida !== null && cargaLeida > 0 && cargaLeida <= cargaMaxCampo;
 
   const escalaDolor = (
-    <EscalaDolor
-      valor={dolor}
-      punzante={punzante}
-      deshabilitado={p.soloLectura}
-      alCambiar={(d, z) => {
-        setDolor(d);
-        setPunzante(z);
-      }}
-    />
+    <EscalaDolor valor={dolor} punzante={punzante} deshabilitado={p.soloLectura} alCambiar={cambiarDolor} />
   );
   const botonHecha = (
     <button
@@ -442,35 +516,29 @@ export function SerieForm(p: Props) {
           alCerrar={() => setVerDiscos(false)}
         />
       )}
-      {/* Sin carga, el valor principal son las repeticiones o los segundos (REQ-F5-22). */}
-      <div className={p.modo === "kg" ? "serie-secundarios" : undefined}>
-        <Campo
-          id={`${base}-reps`}
-          etiqueta={p.modo === "segundos" ? "Segundos" : "Repeticiones"}
-          nombre={p.modo === "segundos" ? "segundos" : "repeticiones"}
-          valor={v.reps}
-          error={errores.reps}
-          {...(p.modo === "kg" ? { angosto: true } : { principal: { unidad: p.modo === "segundos" ? "seg" : "reps" } })}
-          soloLectura={p.soloLectura || pendiente}
-          alCambiar={(x) => cambiar("reps", x)}
-          alRestar={() => sumarEntero("reps", -pasoReps, minReps, maxReps)}
-          alSumar={() => sumarEntero("reps", pasoReps, minReps, maxReps)}
-        />
-        <Campo
-          id={`${base}-rir`}
-          etiqueta="RIR"
-          etiquetaOculta=" (repeticiones que te quedaban)"
-          nombre="RIR"
-          angosto={p.modo === "kg"}
-          valor={v.rir}
-          error={errores.rir}
-          soloLectura={p.soloLectura || pendiente}
-          alCambiar={(x) => cambiar("rir", x)}
-          alRestar={() => sumarEntero("rir", -1, RANGOS.rirMin, RANGOS.rirMax)}
-          alSumar={() => sumarEntero("rir", 1, RANGOS.rirMin, RANGOS.rirMax)}
-        />
-      </div>
-      {/* DES-D4-44: la explicación del RIR va debajo de los dos campos, fuera de su columna: se abre a todo el ancho. */}
+      {/* Sin carga, el valor principal son las repeticiones o los segundos (REQ-F5-22). Con carga, las reps van debajo, a
+          todo el ancho, y el RIR debajo de ellas como fila de seis números (TASK-F5-23). */}
+      <Campo
+        id={`${base}-reps`}
+        etiqueta={p.modo === "segundos" ? "Segundos" : "Repeticiones"}
+        nombre={p.modo === "segundos" ? "segundos" : "repeticiones"}
+        valor={v.reps}
+        error={errores.reps}
+        {...(p.modo === "kg" ? {} : { principal: { unidad: p.modo === "segundos" ? "seg" : "reps" } })}
+        soloLectura={p.soloLectura || pendiente}
+        alCambiar={(x) => cambiar("reps", x)}
+        alRestar={() => sumarEntero("reps", -pasoReps, minReps, maxReps)}
+        alSumar={() => sumarEntero("reps", pasoReps, minReps, maxReps)}
+      />
+      <CampoRir
+        id={`${base}-rir`}
+        valor={v.rir}
+        error={errores.rir}
+        soloLectura={p.soloLectura || pendiente}
+        grupo={grupoRir}
+        alElegir={(n) => cambiar("rir", String(n))}
+      />
+      {/* DES-D4-44: la explicación del RIR va debajo del campo, a todo el ancho. */}
       <details className="serie-ayuda">
         <summary className="desplegable ayuda">¿Qué es el RIR?</summary>
         <p>{TEXTO_RIR}</p>
@@ -511,10 +579,7 @@ export function SerieForm(p: Props) {
             deshabilitado={p.soloLectura}
             enFila
             junto={botonHecha}
-            alCambiar={(d, z) => {
-              setDolor(d);
-              setPunzante(z);
-            }}
+            alCambiar={cambiarDolor}
           />
         )}
       </div>

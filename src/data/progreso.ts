@@ -1,4 +1,5 @@
 // REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F5-017 · TST-F7-030 · TST-F7-031 · TST-F11-002 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F8-11 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TASK-F8-04 · TASK-D1-07
+// REQ-F5-09 · TST-F5-104 · TASK-F5-22
 // Escrituras y lecturas del progreso (D2): lista de misiones de cada día, misiones cumplidas, y las marcas del festejo y de
 // los logros avisados. Todo pasa por `escribir()`; XP, nivel, logros y racha no se guardan, se calculan (DES-D1-03).
 
@@ -23,7 +24,7 @@ import { ZONA_OTRA, zonasDolorNoDeclaradas, zonasDolorVigentes } from "../domain
 import { sugerirRetest } from "../domain/retest";
 import { terminarPausaAntes, validarPausa } from "../domain/semana";
 import { diaLogico, diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
-import type { DiaLogico, Instante, MisionesDia, Pausa } from "../domain/tipos";
+import type { DiaLogico, Instante, MisionesDia, Pausa, Sesion } from "../domain/tipos";
 import type { MisionCumplida } from "../domain/xp";
 import type { ArgFitDb } from "./db";
 import { leerMaxAhora } from "./db";
@@ -350,6 +351,31 @@ export async function leerHechos(db: ArgFitDb) {
   };
 }
 export type Hechos = Awaited<ReturnType<typeof leerHechos>>;
+
+const porId = <T extends { id: string }>(a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/**
+ * Los hechos de después de terminar una sesión, sin volver a leer todo (TASK-F5-22): parten de los leídos antes y cambian
+ * solo lo que escribe `terminarSesion` (la sesión, las misiones de su día, los puntajes medidos y `meta.maxAhora`). Las
+ * series, el plan, las pausas, los tests y las descargas no cambian al terminar. Quedan en el mismo orden que una lectura
+ * nueva (por clave), así que `xpTotal` da exactamente lo mismo (TST-F5-104).
+ */
+export async function hechosTrasTerminar(db: ArgFitDb, antes: Hechos, terminada: Sesion): Promise<Hechos> {
+  const prefijo = `${terminada.diaLogico}:`;
+  const [delDia, puntajes, maxAhora] = await Promise.all([
+    db.misiones.where("id").startsWith(prefijo).toArray(),
+    db.puntajesMedidos.toArray(),
+    leerMaxAhora(db),
+  ]);
+  const sesiones = antes.sesiones.some((s) => s.id === terminada.id)
+    ? antes.sesiones.map((s) => (s.id === terminada.id ? terminada : s))
+    : [...antes.sesiones, terminada].sort(porId);
+  const misiones = [
+    ...antes.misiones.filter((m) => !m.id.startsWith(prefijo)),
+    ...delDia.map((m): MisionCumplida => ({ id: m.id, diaLogico: m.diaLogico, instante: m.hechaEn })),
+  ].sort(porId);
+  return { ...antes, sesiones, misiones, puntajes, maxAhora };
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Festejo y logros avisados (meta.ultimoFestejado y meta.logrosAvisados)
