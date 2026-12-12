@@ -1,5 +1,5 @@
 ---
-version: 0.1.211
+version: 0.1.215
 ---
 
 # Mapa de specs
@@ -13,15 +13,15 @@ version: 0.1.211
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.14.0 | aprobado |
 | `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.45.0 | aprobado |
 | `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.33.0 | aprobado |
-| `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.14.0 | aprobado |
+| `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.15.0 | aprobado |
 | `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.10.0 | aprobado |
 | `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.8.0 | aprobado |
-| `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.24.0 | aprobado |
+| `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.25.0 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.3.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.6.0 | aprobado |
-| `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.8.1 | aprobado |
+| `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.9.1 | aprobado |
 | `specs/diseno/D2-datos.md` | 3 Diseño | 0.10.0 | aprobado |
-| `specs/diseno/F4-plan.md` | 3 Diseño | 0.23.0 | aprobado |
+| `specs/diseno/F4-plan.md` | 3 Diseño | 0.23.1 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.14.0 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.6.0 | aprobado |
 | `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.16.1 | aprobado |
@@ -33,12 +33,12 @@ version: 0.1.211
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.3.0 | aprobado |
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.77.0 | aprobado |
 | `specs/tareas/00-lotes.md` | 4 Tareas | 0.155.0 | aprobado |
-| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.10.0 | aprobado |
+| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.11.1 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.10.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.18.0 | aprobado |
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.8.0 | aprobado |
 | `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.25.0 | aprobado |
-| `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.19.0 | aprobado |
+| `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.20.0 | aprobado |
 | `specs/tareas/F7-personaje-tareas.md` | 4 Tareas | 0.6.0 | aprobado |
 | `specs/tareas/F8-misiones-tareas.md` | 4 Tareas | 0.3.0 | aprobado |
 | `specs/tareas/F10-evolucion-tareas.md` | 4 Tareas | 0.21.0 | aprobado |

@@ -1,3 +1,4 @@
+// REQ-F10-06 · TST-F10-048 · TASK-D2-07
 // REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01 · TASK-D4-58 · TASK-D4-61 · TASK-D4-63 · TASK-D4-73
 // REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07 · REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TASK-D4-48 · TASK-D4-53 · DES-D4-36
 // REQ-F10-07 · TST-F10-013 · TASK-F10-03
@@ -28,7 +29,7 @@ import type {
   Unidad,
   VersionRutina,
 } from "../../domain/tipos";
-import type { HechosXp } from "../../domain/xp";
+import type { HechosXp, ResultadoXp } from "../../domain/xp";
 import { BarraVacia } from "../../ui/BarraVacia";
 import { mesLegible } from "../../ui/fechas";
 import { Grafico } from "../../ui/Grafico";
@@ -47,6 +48,8 @@ export type DatosEvolucion = {
   versiones?: readonly VersionRutina[];
   unidad: Unidad;
   ahora: number;
+  /** `xpTotal(hechos, ahora)` ya calculada por la ruta (DES-D1-07); si falta, se calcula acá. */
+  xp?: ResultadoXp;
 };
 
 type Props = {
@@ -269,6 +272,7 @@ export function Evolucion({ datos, semana = null }: Props) {
             datos.hechos,
             rango === "todo" ? "todo" : rango === "3m" ? "12s" : rango,
             datos.ahora,
+            datos.xp,
           );
           return (
             <section aria-label="XP por semana">
