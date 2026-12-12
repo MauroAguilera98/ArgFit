@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-12. No se edita a mano.
 
-Totales: 208 REQ · 142 DES · 787 TST (739 con test en el código) · 252 TASK.
+Totales: 208 REQ · 142 DES · 788 TST (740 con test en el código) · 253 TASK.
 
 ## Por requisito
 
@@ -188,7 +188,7 @@ Totales: 208 REQ · 142 DES · 787 TST (739 con test en el código) · 252 TASK.
 | REQ-F7-10 | specs/requisitos/F7-personaje.md | Must | DES-D3-02, DES-D4-15, DES-D4-24, DES-D4-44 | TST-F7-026, TST-F7-027, TST-F7-039, TST-F7-040, TST-F7-043 | TASK-D3-02, TASK-D4-63, TASK-F4-14, TASK-F7-03 |
 | REQ-F7-11 | specs/requisitos/F7-personaje.md | Must | DES-D1-07, DES-D1-06, DES-D4-12 | TST-F7-028, TST-F7-029 | TASK-D4-22, TASK-D4-51, TASK-D4-58, TASK-F7-01 |
 | REQ-F7-15 | specs/requisitos/F7-personaje.md | Should | DES-D4-29, DES-D4-50 | TST-F7-044, TST-F7-045 | TASK-D4-41, TASK-D4-73 |
-| REQ-F7-12 | specs/requisitos/F7-personaje.md | Should | DES-D3-08, DES-D4-40 | TST-F7-030, TST-F7-031 | TASK-D4-57, TASK-F7-01 |
+| REQ-F7-12 | specs/requisitos/F7-personaje.md | Should | DES-D1-07, DES-D3-08, DES-D4-40 | TST-F7-030, TST-F7-031, TST-F7-056 | TASK-D2-07, TASK-D4-57, TASK-F7-01 |
 | REQ-F7-13 | specs/requisitos/F7-personaje.md | Should | DES-D4-06 | TST-F7-033, TST-F7-034 | TASK-D4-11 |
 | REQ-F7-14 | specs/requisitos/F7-personaje.md | Should | DES-D3-02 | TST-F7-035, TST-F7-036, TST-F7-037, TST-F7-038 | TASK-F7-02 |
 | REQ-F7-16 | specs/requisitos/F7-personaje.md | Should | DES-D4-44, DES-F8-03 | TST-F7-046, TST-F7-047 | TASK-D4-61, TASK-D4-75, TASK-D4-77, TASK-F8-04 |
@@ -927,6 +927,7 @@ Totales: 208 REQ · 142 DES · 787 TST (739 con test en el código) · 252 TASK.
 | TST-F7-045 | REQ-F7-15 | negativo | TASK-D4-41 | src/features/personaje/personaje.test.tsx, src/ui/radar.test.tsx |
 | TST-F7-030 | REQ-F7-12 | feliz | TASK-D4-57, TASK-F7-01 | src/features/personaje/personaje.test.tsx |
 | TST-F7-031 | REQ-F7-12 | negativo | TASK-D4-57, TASK-F7-01 | src/data/progreso.test.ts, src/features/personaje/personaje.test.tsx |
+| TST-F7-056 | REQ-F7-12 | negativo | TASK-D2-07 | src/app/rutasAviso.test.tsx |
 | TST-F7-033 | REQ-F7-13 | feliz | TASK-D4-11 | — |
 | TST-F7-034 | REQ-F7-13 | negativo | TASK-D4-11 | — |
 | TST-F7-035 | REQ-F7-14 | feliz | TASK-F7-02 | src/domain/atributos.test.ts, src/features/personaje/personaje.test.tsx |
