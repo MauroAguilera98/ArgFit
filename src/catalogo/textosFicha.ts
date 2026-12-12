@@ -2184,6 +2184,58 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
+  "EJ-208": {
+    pasos: [
+      "Parate de costado a la polea, con el agarre a la altura del codo y una toalla chica entre el codo y el cuerpo",
+      "Agarrá con la mano de afuera, con el codo doblado en ángulo recto y el antebrazo cruzado frente a la panza",
+      "Llevá la mano hacia afuera girando el brazo, sin despegar el codo del cuerpo",
+      "Volvé lento hasta que el antebrazo cruce otra vez frente a la panza",
+    ],
+    errores: [
+      "Despegar el codo del cuerpo",
+      "Girar el tronco para ayudarte",
+      "Usar tanto peso que el movimiento se acorte",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-209": {
+    pasos: [
+      "Parate de frente a la polea, con el agarre a la altura del hombro",
+      "Agarrá con una mano y subí el codo a la altura del hombro, doblado en ángulo recto y con la mano hacia abajo",
+      "Girá el brazo hasta que la mano quede hacia arriba, sin mover el codo",
+      "Volvé lento hasta que la mano quede otra vez hacia abajo",
+    ],
+    errores: ["Bajar el codo durante el movimiento", "Arquear la espalda baja", "Encoger el hombro hacia la oreja"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-210": {
+    pasos: [
+      "Parate con una mancuerna liviana en cada mano y subí los codos a los costados, a la altura de los hombros",
+      "Con los codos doblados en ángulo recto, dejá las manos hacia abajo",
+      "Girá los brazos hasta que las manos queden hacia arriba, sin mover los codos",
+      "Volvé lento hasta que las manos queden otra vez hacia abajo",
+    ],
+    errores: [
+      "Bajar los codos durante el movimiento",
+      "Arquear la espalda baja para subir las manos",
+      "Usar mancuernas pesadas",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-211": {
+    pasos: [
+      "Sentate en un banco con una mancuerna liviana en una mano y el pie de ese lado apoyado un poco más adelante",
+      "Inclinate hacia adelante y apoyá el codo sobre el muslo, con el antebrazo hacia adelante",
+      "Girá el brazo hasta que la mano quede hacia arriba, sin despegar el codo del muslo",
+      "Volvé lento hasta que el antebrazo quede otra vez hacia adelante",
+    ],
+    errores: ["Despegar el codo del muslo", "Usar impulso del tronco", "Usar una mancuerna pesada"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
 };
 
 /**

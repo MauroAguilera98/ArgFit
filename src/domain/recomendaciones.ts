@@ -1,7 +1,7 @@
 // REQ-F4-08 · REQ-F4-13 · REQ-F3-08 · REQ-F6-05 · REQ-F6-08 · TST-F4-018 · TST-F4-019 · TST-F4-020 · TST-F4-034 · TASK-F4-04 · REQ-F4-29 · TST-F4-100 · TASK-F4-20
 // Recomendaciones que se recalculan (DES-F4-06): compara la rutina actual con lo que daría el armador y con los filtros de
 // zonas y bloqueos; cada diferencia es una propuesta que la persona acepta o rechaza una por una. Pura y en memoria:
-// con 207 ejercicios corre muy por debajo de 1 s. Solo un bloqueo por dolor cambia la rutina sin aceptación.
+// con 211 ejercicios corre muy por debajo de 1 s. Solo un bloqueo por dolor cambia la rutina sin aceptación.
 import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
 import { CLASES, type IdTipo } from "../catalogo/plantillas";
 import { calentamientoPropuesto, correspondeCierre } from "./calentamiento";

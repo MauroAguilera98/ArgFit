@@ -2371,6 +2371,46 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       { tipo: "mancuerna", en: "manos" },
     ],
   },
+  // Rotación externa en polea con el codo pegado al cuerpo, de frente: el antebrazo va de cruzado frente a la panza a
+  // abierto hacia afuera, con el codo quieto al costado.
+  "EJ-208": {
+    inicio: { ...DE_FRENTE, brazo: { a: [4, -80] }, brazoLejos: { a: [-4, -4] } },
+    final: { ...DE_FRENTE, brazo: { a: [4, 70] }, brazoLejos: { a: [-4, -4] } },
+    equipo: [{ tipo: "banda", de: [40, 92], a: "manos" }],
+  },
+  // Rotación externa en polea con el brazo a la altura del hombro, de frente: el codo arriba y quieto; la mano va de
+  // abajo a arriba.
+  "EJ-209": {
+    inicio: { ...DE_FRENTE, brazo: { a: [90, 4] }, brazoLejos: { a: [-4, -4] } },
+    final: { ...DE_FRENTE, brazo: { a: [90, 176] }, brazoLejos: { a: [-4, -4] } },
+    equipo: [{ tipo: "banda", de: [160, 120], a: "manos" }],
+  },
+  // Rotación externa con mancuernas, de frente: los codos a la altura de los hombros; las manos van de abajo a arriba.
+  "EJ-210": {
+    inicio: { ...DE_FRENTE, brazo: { a: [90, 4] }, brazoLejos: { a: [-90, -4] } },
+    final: { ...DE_FRENTE, brazo: { a: [90, 176] }, brazoLejos: { a: [-90, -176] } },
+    equipo: [{ tipo: "mancuerna", en: "manos" }],
+  },
+  // Rotación externa sentado con el codo en el muslo: el tronco inclinado hacia adelante; el antebrazo va de adelante a
+  // arriba.
+  "EJ-211": {
+    inicio: {
+      cadera: [82, 98],
+      tronco: 140,
+      brazo: { a: [20, 90] },
+      pierna: { a: [90, 0] },
+    },
+    final: {
+      cadera: [82, 98],
+      tronco: 140,
+      brazo: { a: [20, 170] },
+      pierna: { a: [90, 0] },
+    },
+    equipo: [
+      { tipo: "banco", x: [48, 112], y: 102 },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
 };
 
 /** La ilustración de un ejercicio de la biblioteca, si ya tiene. Los ejercicios propios no tienen. */

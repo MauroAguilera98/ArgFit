@@ -74,7 +74,7 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
     // Remo con mancuerna: dorsales principal; espalda alta y bíceps acompañan.
     expect(zonasDeEjercicio(ficha("EJ-041"))).toEqual({
       principales: ["Dorsales"],
-      secundarias: ["Espalda alta", "Bíceps"],
+      secundarias: ["Trapecio medio y romboides", "Bíceps"],
     });
     expect(zonasDeEjercicio(ficha("EJ-044"))).toEqual({ principales: ["Dorsales"], secundarias: ["Bíceps"] });
     // Peso muerto: glúteos principal; isquiotibiales y lumbares acompañan.
@@ -97,6 +97,19 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
   it("TST-F10-026 ningún ejercicio de fuerza del catálogo con espalda queda sin zona precisa", () => {
     const sinPrecisar = BIBLIOTECA.filter((e) => e.tipo === "fuerza" && e.musculos.includes("espalda"));
     expect(sinPrecisar.map((e) => e.id)).toEqual([]);
+  });
+
+  it("TST-F10-026 los músculos propios que se separaron tienen al menos 4 ejercicios de fuerza que los trabajan como principal", () => {
+    const separados = [
+      "Trapecio medio y romboides",
+      "Infraespinoso y redondos",
+      "Hombros posteriores",
+      "Tibial",
+    ] as const;
+    for (const zona of separados) {
+      const propios = BIBLIOTECA.filter((e) => e.tipo === "fuerza" && zonasDeEjercicio(e).principales.includes(zona));
+      expect(propios.length, zona).toBeGreaterThanOrEqual(4);
+    }
   });
 
   it("TST-F10-026 cada músculo de fuerza del catálogo tiene su zona en la figura, del mismo grupo", () => {
@@ -124,7 +137,8 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
     const sinDetalle = Object.entries(nivelesZonas(grupos)).filter(([, nivel]) => nivel > 0);
     expect(Object.fromEntries(sinDetalle)).toEqual({
       Trapecio: 3,
-      "Espalda alta": 3,
+      "Trapecio medio y romboides": 3,
+      "Infraespinoso y redondos": 3,
       Dorsales: 3,
       Serrato: 1,
       Lumbares: 3,

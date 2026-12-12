@@ -20,7 +20,7 @@ const MUSCULOS_POR_PARTE: Readonly<Record<string, readonly string[]>> = {
   "columna torácica": ["columna torácica", "columna"],
   cuádriceps: ["cuádriceps", "piernas"],
   cuello: ["cuello", "trapecio superior", "elevador de la escápula", "flexores profundos"],
-  espalda: ["espalda", "espalda alta", "dorsales", "trapecio", "serrato"],
+  espalda: ["espalda", "espalda alta", "infraespinoso y redondos", "dorsales", "trapecio", "serrato"],
   "espalda baja": ["espalda baja", "lumbar"],
   glúteos: ["glúteos"],
   hombros: ["hombros", "hombros posteriores"],

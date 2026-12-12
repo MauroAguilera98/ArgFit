@@ -28,6 +28,7 @@ const GRUPO_POR_MUSCULO: Readonly<Record<string, Grupo>> = {
   pectoral: "Pecho",
   espalda: "Espalda",
   "espalda alta": "Espalda",
+  "infraespinoso y redondos": "Espalda",
   "espalda baja": "Espalda",
   dorsales: "Espalda",
   trapecio: "Espalda",
@@ -114,13 +115,20 @@ export function parteDelCuerpo(e: Pick<Ejercicio, "tipo" | "patron" | "musculos"
  * biblioteca suma a otro grupo (antebrazo, aductores, tibial, serrato) tienen su zona. Solo dibujan la figura; los
  * grupos y el creador de rutinas siguen con el grupo entero.
  */
-export const ZONAS_ESPALDA = ["Trapecio", "Espalda alta", "Dorsales", "Lumbares"] as const;
+export const ZONAS_ESPALDA = [
+  "Trapecio",
+  "Trapecio medio y romboides",
+  "Infraespinoso y redondos",
+  "Dorsales",
+  "Lumbares",
+] as const;
 
 /** El grupo al que pertenece cada zona, en el orden de `GRUPOS`. */
 const GRUPO_DE_ZONA = {
   Pecho: "Pecho",
   Trapecio: "Espalda",
-  "Espalda alta": "Espalda",
+  "Trapecio medio y romboides": "Espalda",
+  "Infraespinoso y redondos": "Espalda",
   Dorsales: "Espalda",
   Serrato: "Espalda",
   Lumbares: "Espalda",
@@ -160,7 +168,10 @@ const ZONAS_POR_MUSCULO: Readonly<Record<string, readonly ZonaCuerpo[]>> = {
   pectoral: ["Pecho"],
   trapecio: ["Trapecio"],
   "trapecio superior": ["Trapecio"],
-  "espalda alta": ["Espalda alta"],
+  // Lo que la biblioteca llama espalda alta es la franja entre los omóplatos; el infraespinoso y los redondos, sobre
+  // el omóplato, son un músculo propio con sus 4 ejercicios (pedido de Mauro, 2026-12-12: "Separar y sumar 4").
+  "espalda alta": ["Trapecio medio y romboides"],
+  "infraespinoso y redondos": ["Infraespinoso y redondos"],
   dorsales: ["Dorsales"],
   serrato: ["Serrato"],
   lumbar: ["Lumbares"],
