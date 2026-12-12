@@ -2039,6 +2039,140 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
+  "EJ-198": {
+    pasos: [
+      "Poné la barra a la altura de los hombros, pasá debajo y apoyala sobre la espalda alta",
+      "Llevá los pies un poco por delante de la barra, al ancho de los hombros, y destrabala girándola",
+      "Bajá llevando la cadera atrás, con la espalda neutra y los talones apoyados, hasta donde puedas sin perder la postura",
+      "Subí empujando el piso con todo el pie",
+      "Al terminar, trabá la barra girándola en los ganchos antes de salir",
+    ],
+    errores: [
+      "Dejar los pies justo debajo de la barra y cargar las rodillas",
+      "Dejar que las rodillas se vayan hacia adentro",
+      "Olvidarse de trabar la barra al final",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-199": {
+    pasos: [
+      "Apoyá la espalda y los hombros en las almohadillas y los pies en la plataforma, al ancho de la cadera",
+      "Destrabá las manijas y estirá las piernas sin trabar las rodillas",
+      "Bajá despacio, con la espalda pegada al respaldo, hasta donde mantengas los talones apoyados",
+      "Subí empujando la plataforma con todo el pie",
+      "Volvé a trabar las manijas antes de salir",
+    ],
+    errores: [
+      "Despegar la cadera o la espalda del respaldo",
+      "Levantar los talones al bajar",
+      "Trabar las rodillas de golpe arriba",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-200": {
+    pasos: [
+      "Ajustá la máquina para que la almohadilla quede detrás de la rodilla o el tobillo, según el modelo",
+      "Apoyá el pecho o los antebrazos y tomate de las manijas, con la espalda neutra",
+      "Llevá la pierna hacia atrás y arriba apretando el glúteo, sin arquear la espalda",
+      "Volvé despacio hasta que la cadera quede doblada",
+      "Hacé todas las repeticiones de un lado y después cambiá de pierna",
+    ],
+    errores: [
+      "Arquear la zona lumbar para subir más la pierna",
+      "Usar el impulso en vez del glúteo",
+      "Girar la cadera hacia afuera",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-201": {
+    pasos: [
+      "Ajustá el asiento para que las manijas queden a la altura del pecho o un poco más abajo",
+      "Apoyá el pecho en la almohadilla y tomá las manijas con los brazos estirados",
+      "Tirá llevando los codos hacia atrás y juntando los omóplatos",
+      "Volvé despacio hasta estirar los brazos, sin despegar el pecho",
+    ],
+    errores: [
+      "Despegar el pecho de la almohadilla para tirar con el cuerpo",
+      "Subir los hombros hacia las orejas",
+      "Soltar el peso de golpe al volver",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-202": {
+    pasos: [
+      "Elegí la ayuda en la pila de peso: más peso es más ayuda",
+      "Subí al escalón, tomá la barra y apoyá las rodillas o los pies en la plataforma",
+      "Tirá hasta que el mentón pase la barra, llevando los codos hacia abajo",
+      "Bajá despacio hasta estirar los brazos",
+      "Para bajarte, volvé a pisar el escalón antes de soltar la barra",
+    ],
+    errores: [
+      "Elegir menos ayuda de la que necesitás y hacer medias repeticiones",
+      "Subir los hombros hacia las orejas",
+      "Bajarse de la plataforma soltando la barra",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-203": {
+    pasos: [
+      "Subí a la cinta parado sobre los costados y arrancá a una velocidad baja",
+      "Pisá la cinta y caminá; después subí la inclinación de a poco",
+      "Caminá erguido, mirando al frente, a un ritmo en el que puedas hablar",
+      "Soltá las barandas: usalas solo para subir, bajar o si perdés el equilibrio",
+      "Para terminar, bajá la inclinación y la velocidad antes de frenar",
+    ],
+    errores: [
+      "Agarrarse de las barandas con la inclinación alta",
+      "Inclinarse hacia adelante",
+      "Bajarse con la cinta en movimiento",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-204": {
+    pasos: [
+      "Subí con las manos en las barras fijas y apoyá todo el pie en los pedales",
+      "Empezá a pedalear despacio y después tomá las manijas que se mueven",
+      "Mantené el tronco erguido y empujá y tirá con los brazos acompañando a las piernas",
+      "Andá a un ritmo en el que puedas hablar",
+    ],
+    errores: ["Despegar los talones de los pedales", "Apoyar el peso en las manijas", "Encorvarse hacia adelante"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-205": {
+    pasos: [
+      "Sentate, ajustá los pies con las correas y tomá la manija con los brazos estirados",
+      "Empujá primero con las piernas, con la espalda firme",
+      "Cuando las piernas estén casi estiradas, inclinate un poco hacia atrás y llevá la manija al abdomen",
+      "Volvé en el orden inverso: brazos, tronco y después rodillas",
+      "Andá a un ritmo en el que puedas hablar",
+    ],
+    errores: [
+      "Tirar con los brazos antes de empujar con las piernas",
+      "Redondear la espalda al ir hacia adelante",
+      "Inclinarse demasiado hacia atrás al final",
+    ],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-206": {
+    pasos: [
+      "Subí con las manos en las barandas y apoyá todo el pie en el escalón",
+      "Arrancá a una velocidad baja y subí un escalón por vez",
+      "Mantené el tronco erguido, mirando al frente",
+      "Usá las barandas solo para el equilibrio, sin cargar el peso en los brazos",
+      "Para terminar, bajá la velocidad hasta frenar antes de bajarte",
+    ],
+    errores: ["Cargar el peso en las barandas", "Pisar solo con la punta del pie", "Encorvarse hacia adelante"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
 };
 
 /**
