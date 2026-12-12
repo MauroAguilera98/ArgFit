@@ -1,3 +1,4 @@
+// REQ-F10-06 · TST-F5-107 · TASK-D2-07
 // REQ-F5-01 · REQ-F5-02 · TST-F5-107 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04 · REQ-F5-22 · TST-F5-068 · TASK-F5-14 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F5-21 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-D4-62 · TASK-D4-64
 // REQ-F5-12 · TST-F5-094 · DES-F5-02 · TASK-F5-21
@@ -277,8 +278,9 @@ test("TST-F5-107 TST-F5-110 TST-F5-108 a 360 px: 'Hecha' sin RIR no guarda y mar
   await expect(aviso).toHaveCount(0);
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText(/^Serie 1: .*RIR 1/).first()).toBeVisible();
-  const [guardada] = await leerFilas(page, "series");
-  expect(guardada?.rir).toBe(1);
+  // La serie sin dolor se ve hecha sin esperar lo guardado (REQ-F5-03, lote 149): se espera a que la escritura termine.
+  await expect.poll(async () => (await leerFilas(page, "series"))[0]?.rir).toBe(1);
+  expect(await leerFilas(page, "series")).toHaveLength(1);
   await page.getByRole("button", { name: "Saltear descanso" }).click();
   await expect(
     page.getByRole("group", { name: /^RIR/ }).first().getByRole("button", { name: "RIR 1", exact: true }),
