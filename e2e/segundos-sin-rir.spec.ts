@@ -42,7 +42,7 @@ test("TST-F5-111 a 360 px una serie por segundos no muestra el RIR y se guarda c
   if ((await saltear.count()) > 0) await saltear.click();
 
   // Los segundos son el valor principal; ni el RIR ni su explicación.
-  await expect(page.getByLabel("Segundos")).toBeVisible();
+  await expect(page.getByLabel("Segundos", { exact: true })).toBeVisible();
   await expect(page.getByRole("group", { name: /^RIR/ })).toHaveCount(0);
   await expect(page.getByText("¿Qué es el RIR?")).toHaveCount(0);
 
