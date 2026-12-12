@@ -1,4 +1,4 @@
-// REQ-F1-10 · TST-F1-098 · TASK-D4-58 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49 · REQ-F2-19 · TASK-F2-18
+// REQ-F1-10 · TST-F1-098 · TASK-D4-58 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
 import { describe, expect, it } from "vitest";
 import css from "../ui/tema.css?raw";
 
@@ -105,7 +105,6 @@ const MUESTRAN: readonly RegExp[] = [
   /^Detalle para reportar$/,
   /^Fuentes y límites$/,
   /^Créditos de las ilustraciones$/,
-  /^Ejercicios \(\{ejercicios\.length\}\)$/,
 ];
 
 type Resumen = { archivo: string; clases: string; claseFija: boolean; texto: string };
