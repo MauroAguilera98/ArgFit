@@ -1136,6 +1136,33 @@ describe("la barra del descanso se va sola en cero (REQ-F5-12, TASK-F5-21)", () 
     expect(barra()).toBeNull();
   });
 
+  it("TST-F5-094 un control que recibe el foco debajo de la barra se lleva por encima de ella", () => {
+    render(
+      <>
+        <button type="button">Terminar sesión</button>
+        <Descanso segundos={60} avisar={vi.fn()} />
+      </>,
+    );
+    const barraVista = barra() as HTMLElement;
+    const terminar = screen.getByRole("button", { name: "Terminar sesión" });
+    // La barra empieza a 600 px; el botón termina a 650 px: con el foco quedaría tapado.
+    vi.spyOn(barraVista, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 600, 360, 124));
+    const caja = vi.spyOn(terminar, "getBoundingClientRect").mockReturnValue(new DOMRect(16, 606, 328, 44));
+    const desplazar = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    terminar.focus();
+    expect(desplazar).toHaveBeenCalledWith({ top: 58 });
+    // Con el control ya por encima de la barra no se mueve nada.
+    desplazar.mockClear();
+    caja.mockReturnValue(new DOMRect(16, 500, 328, 44));
+    terminar.blur();
+    terminar.focus();
+    expect(desplazar).not.toHaveBeenCalled();
+    // Los controles de la propia barra no mueven la página.
+    screen.getByRole("button", { name: "Pausar" }).focus();
+    expect(desplazar).not.toHaveBeenCalled();
+    desplazar.mockRestore();
+  });
+
   it("TST-F5-095 en pausa la barra no se va sola", () => {
     render(<Descanso segundos={60} avisar={vi.fn()} />);
     pasar(10_000);

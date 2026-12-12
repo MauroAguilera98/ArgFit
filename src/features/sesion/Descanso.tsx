@@ -117,7 +117,18 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar, ses
     medir();
     const observador = typeof ResizeObserver === "function" ? new ResizeObserver(medir) : null;
     if (barraRef.current !== null) observador?.observe(barraRef.current);
+    // TST-F5-094 (PV-10): un control que recibe el foco con el teclado y queda debajo de la barra se lleva por encima de
+    // ella, con 8 px de aire. El navegador solo lo trae a la ventana, sin contar una barra fija.
+    const alEnfocar = (e: FocusEvent) => {
+      const barra = barraRef.current;
+      const el = e.target;
+      if (barra === null || !(el instanceof Element) || barra.contains(el)) return;
+      const tapa = el.getBoundingClientRect().bottom - barra.getBoundingClientRect().top;
+      if (tapa > 0) window.scrollBy({ top: Math.ceil(tapa) + 8 });
+    };
+    document.addEventListener("focusin", alEnfocar);
     return () => {
+      document.removeEventListener("focusin", alEnfocar);
       observador?.disconnect();
       delete raiz.dataset.descanso;
       raiz.style.removeProperty("--alto-descanso");
