@@ -498,7 +498,7 @@ describe("series por zona de la figura (DES-F10-05, pedidos de Mauro)", () => {
   const sesionHoy = "2026-12-01";
   const PESO_MUERTO = idEj("Peso muerto convencional con barra");
   const DOMINADAS = idEj("Dominadas");
-  const LENADOR = idEj("Leñador con banda o polea");
+  const LENADOR = idEj("Leñador con banda");
 
   it("TST-F10-017 cada serie suma 1 a las zonas del músculo principal y media a las de los demás, solo con series de trabajo", () => {
     const series = [
