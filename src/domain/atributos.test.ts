@@ -2,6 +2,7 @@
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TST-F7-041 · TST-F7-042 · TASK-D3-02 · TASK-F7-04
 // TST-F7-048 · TST-F7-049 · TST-F7-050 · TST-F7-051 · TASK-F7-05
+// TST-F7-054 · TST-F7-055 · TASK-F7-06
 import { describe, expect, it } from "vitest";
 import {
   disciplina,
@@ -42,7 +43,8 @@ function serie(
     unidad: "kg",
     reps,
     segundos: null,
-    rir: 2,
+    // Sin RIR anotado (cuenta 0, PAR-24): los ejemplos de F7 son series como al fallo. TST-F7-054 y 055 lo anotan.
+    rir: null,
     calentamiento: false,
     dolor: 0,
     punzante: false,
@@ -216,6 +218,34 @@ describe("Fuerza (PAR-23, PAR-24, PAR-25, PAR-49)", () => {
     const base = [serie("EJ-001", 80, 8), serie("EJ-025", 60, 8)];
     const ruido = [serie("EJ-003", 30, 8), serie("EJ-044", 0, 12)];
     expect(fuerza([...base, ...ruido], [conPeso(75)], hombre, AHORA).valor).toBe(55);
+  });
+
+  it("TST-F7-054 sentadilla 80 × 8 y press banca 60 × 8 con RIR 2 cuentan como de 10 reps: Fuerza 58, no 55", () => {
+    const conRir = [serie("EJ-001", 80, 8, 3, { rir: 2 }), serie("EJ-025", 60, 8, 3, { rir: 2 })];
+    const r = fuerza(conRir, [conPeso(75)], hombre, AHORA);
+    // 80 × 40 ÷ 30 = 106,67 ÷ 75 ÷ 2,5 = 56,89 · 60 × 40 ÷ 30 = 80 ÷ 75 ÷ 1,75 = 60,95 → 58,92.
+    expect(r.valor).toBe(58);
+    expect((r.datos.ejercicios as { ejercicioId: string; rm1: number }[]).map((e) => e.rm1)).toEqual([8000, 10667]);
+    // Las mismas series sin RIR anotado dan lo de siempre, y con RIR 0 también.
+    const sinRir = [serie("EJ-001", 80, 8), serie("EJ-025", 60, 8)];
+    expect(fuerza(sinRir, [conPeso(75)], hombre, AHORA).valor).toBe(55);
+    const rir0 = [serie("EJ-001", 80, 8, 3, { rir: 0 }), serie("EJ-025", 60, 8, 3, { rir: 0 })];
+    expect(fuerza(rir0, [conPeso(75)], hombre, AHORA).valor).toBe(55);
+  });
+
+  it("TST-F7-054 en las dominadas el RIR también cuenta, sobre el peso corporal más el lastre", () => {
+    // 75 kg × (30 + 6 + 2) ÷ 30 = 95 kg, lo mismo que × 8 sin RIR (TST-F7-050): da 70.
+    expect(fuerza([serie("EJ-044", 0, 6, 3, { rir: 2 })], [conPeso(75)], hombre, AHORA).valor).toBe(70);
+  });
+
+  it("TST-F7-055 las marcas del test no cambian y una serie de más de 10 reps efectivas no cuenta: Fuerza sigue en 55", () => {
+    const marcas = test("fuerza", { sentadilla: 10133, "press-banca": 7600 }, 4, { pesoCorporal: 75 });
+    expect(fuerza([], [marcas], hombre, AHORA).valor).toBe(55);
+    // Sentadilla 90 × 8 con RIR 3 son 11 efectivas: no cuenta. Sin el RIR (114 kg) subiría el puntaje.
+    expect(fuerza([serie("EJ-001", 90, 8, 3, { rir: 3 })], [marcas], hombre, AHORA).valor).toBe(55);
+    expect(fuerza([serie("EJ-001", 90, 8)], [marcas], hombre, AHORA).valor).toBeGreaterThan(55);
+    // Solo con esa serie, Fuerza queda sin medir.
+    expect(fuerza([serie("EJ-001", 90, 8, 3, { rir: 3 })], [conPeso(75)], hombre, AHORA).valor).toBeNull();
   });
 
   it("TST-F7-026 la explicación trae cada ejercicio con su puntaje, el peso corporal y la fórmula", () => {

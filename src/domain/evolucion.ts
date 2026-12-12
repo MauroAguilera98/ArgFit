@@ -1,4 +1,5 @@
 // REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01
+// REQ-F10-03 · REQ-F7-06 · TST-F10-038 · TST-F10-039 · TASK-F7-06 · DES-D3-02
 // REQ-F9-13 · TST-F9-034 · TASK-F9-08 · REQ-F10-11 · TST-F10-032 · TASK-D4-48
 // REQ-F10-08 · REQ-F10-10 · TST-F10-031 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09 · DES-F10-03
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07
@@ -39,6 +40,7 @@ import type {
   VersionRutina,
 } from "./tipos";
 import { centesimasALb } from "./unidades";
+import { unoRm } from "./unoRm";
 import { motivosInvalidos } from "./validacion";
 import { type HechosXp, xpTotal } from "./xp";
 
@@ -141,7 +143,8 @@ export type SerieEjercicio = {
   /** Nota cuando el ejercicio solo tiene series de más de 10 repeticiones (TST-F10-006). */
   nota: string | null;
 };
-export const NOTA_1RM = "El 1RM se estima con series de 1 a 10 repeticiones.";
+export const NOTA_1RM =
+  "El 1RM se estima con series de hasta 10 repeticiones, contando las que te quedaban en reserva.";
 
 /** Centésimas de kg o lb con coma decimal y sin ceros de más (7916 → "79,16", 10250 → "102,5"). */
 export const textoCentesimas = (centesimas: number): string => {
@@ -171,18 +174,20 @@ export function resumenCarga(s: SerieEjercicio): string {
 }
 
 /**
- * 1RM estimado de una serie (PAR-24): carga × (30 + reps) ÷ 30, entero hacia abajo, en centésimas de la unidad pedida;
- * null si no tiene de 1 a 10 repeticiones o no tiene carga. La comparten Evolución y la planilla (REQ-F9-13).
+ * 1RM estimado de una serie (PAR-24, `unoRm`): carga × (30 + reps + RIR) ÷ 30, entero hacia abajo, en centésimas de la
+ * unidad pedida; null si sus repeticiones efectivas (reps + RIR) no van de 1 a 10 o no tiene carga. La comparten
+ * Evolución, la planilla (REQ-F9-13) y la marca nueva.
  */
-export function unoRmEstimado(s: Pick<Serie, "carga" | "reps">, unidad: Unidad): number | null {
-  if (s.reps === null || s.reps < 1 || s.reps > 10 || s.carga <= 0) return null;
-  const c = Math.floor((s.carga * (30 + s.reps)) / 30);
+export function unoRmEstimado(s: Pick<Serie, "carga" | "reps" | "rir">, unidad: Unidad): number | null {
+  const rm = unoRm(s.carga, s.reps, s.rir);
+  if (rm === null) return null;
+  const c = Math.floor(rm);
   return unidad === "kg" ? c : centesimasALb(c);
 }
 
 /**
- * Carga por ejercicio (REQ-F10-03): por sesión, el mejor 1RM de sus series de trabajo de 1 a 10 reps (PAR-24, 1RM = carga ×
- * (30 + reps) ÷ 30, entero hacia abajo) en la unidad del perfil. En ejercicios por segundos o sin carga, el mejor tiempo o
+ * Carga por ejercicio (REQ-F10-03): por sesión, el mejor 1RM de sus series de trabajo de 1 a 10 repeticiones efectivas
+ * (PAR-24, `unoRmEstimado`: reps + RIR, entero hacia abajo) en la unidad del perfil. En ejercicios por segundos o sin carga, el mejor tiempo o
  * las mejores repeticiones. Las series marcadas para revisión (fuera de rango) no entran.
  */
 export function serieEjercicio(
