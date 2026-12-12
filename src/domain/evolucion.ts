@@ -638,7 +638,7 @@ export function nivelesCuerpo(grupos: readonly SeriesDeGrupo[]): Record<GrupoCue
 /**
  * Nivel de cada zona de la figura (pedido de Mauro): el músculo principal de un ejercicio va más oscuro que los que lo
  * acompañan. Una zona con series como principal va de 2 a 3 según cuántas tiene frente a la zona con más; una que solo
- * acompaña, en 1; y una zona que se pinta con otra (`ACOMPANA`: antebrazo, aductores, tibial, serrato) sin series
+ * acompaña, en 1; y una zona que se pinta con otra (`ACOMPANA`: antebrazo, aductores, serrato) sin series
  * propias, en 1 si la otra tiene color. Sin el detalle por zona, cada zona toma el nivel de su grupo, y las que acompañan
  * no pasan de 1.
  */

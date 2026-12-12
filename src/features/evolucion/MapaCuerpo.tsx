@@ -8,7 +8,7 @@
 // dividida en trapecio, espalda alta, dorsales y lumbares, y el core en abdominales y oblicuos, cada zona con sus
 // propias series. El músculo principal de cada ejercicio se pinta más oscuro que los que lo acompañan. Tocar un músculo
 // con series lo elige: se ilumina acá y se marca en la lista (REQ-F10-16); con el teclado se elige desde la lista. Un
-// músculo pintado solo porque acompaña a otro (el tibial a la pantorrilla, el antebrazo al bíceps) elige a ese otro.
+// músculo pintado solo porque acompaña a otro (el antebrazo al bíceps) elige a ese otro; el tibial es uno propio.
 import { useRef } from "react";
 import {
   GRUPOS_CUERPO,
