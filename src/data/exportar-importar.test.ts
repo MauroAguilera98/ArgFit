@@ -1899,10 +1899,14 @@ describe("aptitud respondida sin la pregunta de embarazo en el respaldo (TASK-F1
 });
 
 describe("reps de cada lado en la copia de los datos (REQ-F5-27)", () => {
-  /** La primera serie por repeticiones del archivo, con 10 del lado izquierdo y 8 del derecho (las reps, el lado peor). */
-  const conLados = (a: ArchivoDatos, reps = 8): Record<string, unknown> => {
+  /**
+   * La primera serie por repeticiones del archivo, de un ejercicio unilateral (la búlgara, salvo que se pida otro), con 10
+   * del lado izquierdo y 8 del derecho (las reps, el lado peor).
+   */
+  const conLados = (a: ArchivoDatos, reps = 8, ejercicioId = "EJ-007"): Record<string, unknown> => {
     const fila = (a.datos.series as Record<string, unknown>[]).find((x) => x.segundos === null);
     if (fila === undefined) throw new Error("el fixture no trae series por repeticiones");
+    fila.ejercicioId = ejercicioId;
     fila.reps = reps;
     fila.porLado = { izq: 10, der: 8 };
     return fila;
@@ -1945,13 +1949,14 @@ describe("reps de cada lado en la copia de los datos (REQ-F5-27)", () => {
     expect(await foto(db)).toEqual(antes);
   });
 
-  it.each([
+  const LADOS_INVALIDOS: [string, unknown, string][] = [
     ["un lado en 0", { izq: 0, der: 8 }, "ARGFIT-D2-RANGO"],
     ["un lado en 101", { izq: 101, der: 8 }, "ARGFIT-D2-RANGO"],
     ["un lado escrito como texto", { izq: "10", der: 8 }, "ARGFIT-D2-FORMA"],
     ["un lado que falta", { izq: 10 }, "ARGFIT-D2-FORMA"],
     ["un valor nulo", null, "ARGFIT-D2-FORMA"],
-  ])("TST-F5-120 rechaza el archivo entero con %s", async (_t, valor, codigo) => {
+  ];
+  it.each(LADOS_INVALIDOS)("TST-F5-120 rechaza el archivo entero con %s", async (_t, valor, codigo) => {
     const archivo = clonarActual();
     const fila = conLados(archivo);
     fila.porLado = valor;
@@ -1962,6 +1967,31 @@ describe("reps de cada lado en la copia de los datos (REQ-F5-27)", () => {
       campo: "porLado",
     });
     expect(await db.series.count()).toBe(antes);
+  });
+
+  it("TST-F5-120 en un ejercicio que no es unilateral los lados se limpian: el archivo entra y la serie queda con sus reps", async () => {
+    const archivo = clonarActual();
+    const banca = conLados(archivo, 8, "EJ-025");
+    const propio = (archivo.datos.series as Record<string, unknown>[]).find(
+      (x) => x !== banca && x.segundos === null,
+    ) as Record<string, unknown>;
+    Object.assign(propio, { ejercicioId: "propio-1", reps: 7, porLado: { izq: 7, der: 9 } });
+    await importarTexto(db, JSON.stringify(archivo));
+    const [a, b] = [await db.series.get(String(banca.id)), await db.series.get(String(propio.id))];
+    expect(a).toMatchObject({ ejercicioId: "EJ-025", reps: 8 });
+    expect(b).toMatchObject({ ejercicioId: "propio-1", reps: 7 });
+    expect(a !== undefined && "porLado" in a).toBe(false);
+    expect(b !== undefined && "porLado" in b).toBe(false);
+  });
+
+  it("TST-F5-120 de las reps de cada lado se guardan solo la izquierda y la derecha: una clave de más no entra", async () => {
+    const archivo = clonarActual();
+    const fila = conLados(archivo);
+    fila.porLado = { izq: 10, der: 8, extra: "x", nota: { a: 1 } };
+    await importarTexto(db, JSON.stringify(archivo));
+    const guardada = await db.series.get(String(fila.id));
+    expect(guardada?.porLado).toEqual({ izq: 10, der: 8 });
+    expect(Object.keys(guardada?.porLado ?? {})).toEqual(["izq", "der"]);
   });
 
   it("TST-F5-120 una serie en segundos no puede traer reps por lado", async () => {

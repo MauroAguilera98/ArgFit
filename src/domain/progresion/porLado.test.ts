@@ -2,11 +2,12 @@
 // Ejercicios a un lado (D140): con reps distintas en cada lado, la serie cuenta el lado peor (el de menos reps) para la
 // subida de carga, el 1RM estimado y todo lo que lee `reps`. Las series de antes, sin lados, dan los mismos números.
 import { describe, expect, it } from "vitest";
-import { unoRmEstimado } from "../evolucion";
+import { type Periodo, seriesPorGrupo, seriesPorZona, unoRmEstimado } from "../evolucion";
 import { mejorUnoRm } from "../marcaNueva";
 import { diaLogico } from "../tiempo";
 import type { ContextoCarga, EjercicioCarga, RepsPorLado, Serie, Sesion } from "../tipos";
 import { ladoPeor, motivosInvalidos } from "../validacion";
+import { xpTotal } from "../xp";
 import { sugerirCarga } from "./sugerirCarga";
 
 const local = (a: number, m: number, d: number, h = 12) => new Date(a, m - 1, d, h).getTime();
@@ -139,5 +140,31 @@ describe("las series de antes no cambian (REQ-F5-27)", () => {
     expect(s.datos.marcadasParaRevision).toEqual([rota[2]?.id]);
     // La misma sesión sin esa marca rota sí sube: lo que frena es la serie que no coincide.
     expect(sugerirCarga(ejercicio, h, contexto, AHORA).carga).toBe(10250);
+  });
+
+  it("TST-F5-119 el volumen (series por grupo y por zona) y la XP dan lo mismo con y sin las reps de cada lado", () => {
+    const defs: Def[] = [
+      { kg: 100, reps: 10 },
+      { kg: 100, reps: 9 },
+      { kg: 100, reps: 8, rir: 0 },
+    ];
+    const viejas = previa(defs);
+    // Las mismas series, ahora con cada lado anotado: el lado peor es el de sus reps y el otro hace 2 más.
+    const conLados = previa(defs.map((d) => ({ ...d, lados: { izq: (d.reps ?? 10) + 2, der: d.reps ?? 10 } })));
+    expect(conLados.series.map((s) => s.reps)).toEqual(viejas.series.map((s) => s.reps));
+    expect(conLados.series.every((s) => s.porLado !== undefined && motivosInvalidos(s, "kg").length === 0)).toBe(true);
+    const dia = diaLogico(PREVIA);
+    const semana: Periodo = { id: "semana", desde: dia, hasta: dia };
+    const grupos = seriesPorGrupo(viejas.series, semana);
+    expect(grupos.length).toBeGreaterThan(0);
+    expect(seriesPorGrupo(conLados.series, semana)).toEqual(grupos);
+    const zonas = seriesPorZona(viejas.series, semana);
+    expect(zonas.length).toBeGreaterThan(0);
+    expect(seriesPorZona(conLados.series, semana)).toEqual(zonas);
+    const xp = (h: { sesiones: Sesion[]; series: Serie[] }) =>
+      xpTotal({ ...h, misiones: [], planes: [], pausas: [], maxAhora: 0 }, AHORA);
+    const xpViejas = xp(viejas);
+    expect(xpViejas.xp).toBeGreaterThan(0);
+    expect(xp(conLados)).toEqual(xpViejas);
   });
 });

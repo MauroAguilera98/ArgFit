@@ -1,4 +1,4 @@
-// REQ-F5-27 · TST-F5-112 · TST-F5-114 · TASK-F5-25
+// REQ-F5-27 · TST-F5-114 · TST-F5-122 · TASK-F5-25
 // REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TASK-F2-14
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +20,7 @@ import {
 import { BIBLIOTECA_COMPLETA } from "./bibliotecaCompleta";
 import historicos from "./ids-historicos.json";
 import { RETIRADOS } from "./retirados";
+import { TEXTOS_FICHA } from "./textosFicha";
 
 const perfil = (parcial: Partial<Pick<Perfil, "lugar" | "equipo">> = {}): Pick<Perfil, "lugar" | "equipo"> => ({
   lugar: "gimnasio",
@@ -368,16 +369,59 @@ describe("ejercicios con dos mancuernas (REQ-F5-22, D133)", () => {
 });
 
 describe("ejercicios a un lado (REQ-F5-27, D140)", () => {
-  it("TST-F5-112 la lista fija: todos existen, son de fuerza y sus pasos dicen que se hace un lado por vez", () => {
+  /** Un paso que manda a hacer el otro lado al terminar: "cambiá de lado/pierna/brazo/mano" o "repetí del otro lado". */
+  const CAMBIO_DE_LADO = /cambi(?:á|ar) de (?:lado|pierna|brazo|mano)|del otro lado/i;
+  const dicenCambioDeLado = (id: string) => (TEXTOS_FICHA[id]?.pasos ?? []).some((p) => CAMBIO_DE_LADO.test(p));
+  const DE_FUERZA = BIBLIOTECA.filter((e) => e.tipo === "fuerza");
+  /** Dicen "cambiá de lado" pero no son de a un lado: alternan en el lugar en cada repetición (DES-F5-08). */
+  const EXCLUIDAS: Record<string, string> = {
+    "EJ-060": "dead bug: alterna brazo y pierna en cada repetición, en el lugar",
+    "EJ-061": "bird dog: alterna brazo y pierna en cada repetición, en el lugar",
+    "EJ-196": "crunch con giro: alterna el giro en cada repetición",
+  };
+  /** Unilaterales cuyos pasos no dicen "cambiá de lado": trabajan un lado por cómo se describe la posición. */
+  const SIN_CAMBIO_ESCRITO: Record<string, string> = {
+    "EJ-007": "búlgara: el peso va en la pierna de adelante, la de atrás en el banco",
+    "EJ-008": "estocada atrás: empuja con la pierna de adelante",
+    "EJ-009": "estocada caminando: alterna las piernas al avanzar",
+    "EJ-010": "subida a cajón: sube empujando solo con la pierna de arriba",
+    "EJ-023": "patada de glúteo en polea: lleva una pierna atrás",
+    "EJ-024": "peso muerto rumano a una pierna: se apoya en una pierna",
+    "EJ-041": "remo a una mano: mano y rodilla en el banco",
+    "EJ-059": "plancha lateral: de costado sobre un antebrazo",
+    "EJ-062": "pallof press con banda: de costado a la banda",
+    "EJ-070": "elevación lateral en polea: un brazo, de costado",
+    "EJ-073": "zancada lateral: paso al costado, vuelve con esa pierna",
+    "EJ-074": "abducción con banda: abre una pierna",
+    "EJ-077": "leñador con banda: diagonal hacia la cadera contraria",
+    "EJ-163": "talones a una pierna: la otra pierna en el aire",
+    "EJ-208": "rotación externa en polea: de costado, la mano de afuera",
+    "EJ-209": "rotación externa en polea a la altura del hombro: un codo a 90°",
+    "EJ-211": "rotación externa con mancuerna: el codo de ese lado en el muslo",
+    "EJ-215": "elevación lateral acostado: de costado, el brazo de arriba",
+  };
+
+  it("TST-F5-122 toda ficha de fuerza cuyos pasos dicen 'cambiá de lado' es unilateral, salvo las excluidas con su motivo", () => {
+    const conCambio = DE_FUERZA.filter((e) => dicenCambioDeLado(e.id)).map((e) => e.id);
+    const faltan = conCambio.filter((id) => !UNILATERALES.has(id) && EXCLUIDAS[id] === undefined);
+    expect(faltan).toEqual([]);
+    // Las excluidas dicen "cambiá de lado" (si no, sobran en la lista) y no están marcadas.
+    for (const id of Object.keys(EXCLUIDAS)) {
+      expect(dicenCambioDeLado(id), id).toBe(true);
+      expect(UNILATERALES.has(id), id).toBe(false);
+    }
+  });
+
+  it("TST-F5-122 y al revés: cada unilateral es de fuerza y, o sus pasos dicen 'cambiá de lado', o está en la lista con su motivo", () => {
     const ids = [...UNILATERALES];
-    expect(ids).toHaveLength(34);
+    expect(ids).toHaveLength(35);
     expect([...ids].sort()).toEqual(ids);
     for (const id of ids) {
-      const e = BIBLIOTECA.find((x) => x.id === id);
-      expect(e?.tipo, id).toBe("fuerza");
-      expect(e !== undefined && unilateral(e), id).toBe(true);
+      expect(BIBLIOTECA.find((e) => e.id === id)?.tipo, id).toBe("fuerza");
+      expect(unilateral({ id }), id).toBe(true);
     }
-    for (const id of ["EJ-007", "EJ-041", "EJ-024", "EJ-229", "EJ-246"]) expect(UNILATERALES.has(id)).toBe(true);
+    const sinCambio = ids.filter((id) => !dicenCambioDeLado(id));
+    expect(sinCambio).toEqual(Object.keys(SIN_CAMBIO_ESCRITO).sort());
   });
 
   it("TST-F5-114 lo bilateral, lo que alterna en el lugar y los ejercicios propios no lo llevan", () => {

@@ -1,4 +1,4 @@
-// REQ-F5-27 · TST-F5-112 · TST-F5-114 · TASK-F5-25
+// REQ-F5-27 · TST-F5-112 · TST-F5-114 · TST-F5-122 · TASK-F5-25
 // REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-09 · TASK-F2-10 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06 · TASK-D1-07
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20
 // [SUPUESTO] textos borrador: revisión profesional antes del lanzamiento (PAR-45)
@@ -3799,9 +3799,9 @@ export const dosMancuernas = (ficha: Pick<EjercicioBase, "id" | "nombre" | "equi
 
 /**
  * Ejercicios de la biblioteca que se hacen de a un lado (REQ-F5-27, D140): según sus pasos, trabaja una pierna, un brazo o
- * un costado por vez y después el otro (o alterna las piernas al avanzar). Sus reps y su carga valen para cada lado y se
- * pueden anotar las reps de cada lado. Los que mueven los dos lados a la vez o alternan brazo y pierna en el lugar (dead
- * bug, bird dog, crunch con giro, marcha boca arriba) no van. Un test fija la lista.
+ * un costado por vez y después el otro, más las estocadas que alternan al avanzar. Sus reps y su carga valen para cada lado
+ * y se pueden anotar las reps de cada lado. Los que mueven los dos lados a la vez o alternan brazo y pierna en el lugar (dead
+ * bug, bird dog, crunch con giro, marcha boca arriba) no van. Un test (TST-F5-122) contrasta la lista con los pasos.
  */
 export const UNILATERALES: ReadonlySet<string> = new Set([
   "EJ-007", // Sentadilla búlgara con mancuernas
@@ -3821,6 +3821,7 @@ export const UNILATERALES: ReadonlySet<string> = new Set([
   "EJ-077", // Leñador con banda
   "EJ-163", // Elevación de talones a una pierna en un escalón
   "EJ-167", // Paseo con una mancuerna de un solo lado
+  "EJ-168", // Elevación de puntas con banda, sentado
   "EJ-182", // Puñetazo acostado con mancuerna
   "EJ-183", // Puñetazo en polea
   "EJ-195", // Plancha de Copenhague con rodilla apoyada
