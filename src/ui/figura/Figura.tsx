@@ -190,15 +190,7 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
       case "pelota": {
         const c = centroPelota(e, ps);
         piezas.push(
-          <circle
-            key={clave}
-            cx={c[0]}
-            cy={c[1]}
-            r={e.radio}
-            fill="none"
-            stroke="var(--acento)"
-            strokeWidth={3}
-          />,
+          <circle key={clave} cx={c[0]} cy={c[1]} r={e.radio} fill="none" stroke="var(--acento)" strokeWidth={3} />,
         );
         break;
       }
