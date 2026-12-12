@@ -68,7 +68,8 @@ const NuevoPropioRuta = lazy(() => import("./rutasBiblioteca").then((m) => ({ de
 
 // PAR-62 (DES-D1-06, TASK-D1-07): el plan y su catálogo de ejercicios van en su propio chunk. Se pide acá, al cargar la app,
 // así baja y se compila mientras se abre la base de datos (que es lo primero que espera la pantalla); el arranque ya no
-// lleva los 255 ejercicios. Si ese primer pedido falla, la pantalla lo vuelve a intentar al montarse.
+// lleva los 255 ejercicios. Si ese primer pedido falla, se pide de nuevo la primera vez que se dibuja el plan; si también
+// falla, "Algo falló" ofrece recargar, que lo vuelve a pedir.
 const rutasPlan = import("./rutasPlan");
 rutasPlan.catch(() => undefined);
 const cargarRutasPlan = () => rutasPlan.catch(() => import("./rutasPlan"));
