@@ -1,8 +1,9 @@
-// REQ-F5-12 · REQ-F5-16 · REQ-F5-19 · DES-D4-10 · TST-F5-025 · TST-F5-026 · TST-F5-040 · TST-F5-041 · TST-F5-065 · TASK-F5-02 · TASK-F5-16 · TASK-D4-19 · TASK-F5-14 · DES-D4-44 · TASK-D4-62
+// REQ-F5-12 · REQ-F5-16 · REQ-F5-19 · DES-D4-10 · TST-F5-025 · TST-F5-026 · TST-F5-040 · TST-F5-041 · TST-F5-065 · TST-F5-094 · TST-F5-095 · TASK-F5-02 · TASK-F5-16 · TASK-D4-19 · TASK-F5-14 · DES-D4-44 · TASK-D4-62 · TASK-F5-21
 // Temporizador de descanso (DES-F5-02): cuenta regresiva con el descanso del ejercicio, "pausar", "saltear" y "+15 s", y un aviso
 // opcional al terminar. Solo con la app abierta. No bloquea nada ni cambia la XP. Los segundos son enteros.
-import { useEffect, useRef, useState } from "react";
-import { Ventana } from "../../ui/Ventana";
+// TASK-F5-21: es una barra fija abajo, no una ventana. No tapa la serie siguiente ni se lleva el foco, y al llegar a cero
+// avisa y se va sola a los `CIERRE_TRAS_CERO_MS`: seguir con la serie no pide un toque de más.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { boton } from "../estilos";
 import {
   avisarFinDescanso,
@@ -14,6 +15,9 @@ import {
 
 /** Lo que suma el botón "+15 s" (REQ-F5-12). */
 export const SEGUNDOS_EXTRA = 15;
+
+/** Cuánto queda a la vista "Terminó el descanso" antes de que la barra se vaya sola (REQ-F5-12, TST-F5-095). */
+export const CIERRE_TRAS_CERO_MS = 4000;
 
 type Props = {
   segundos: number;
@@ -62,6 +66,24 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
   avisoRef.current = { conAviso, avisar, alTerminar };
   const enCero = restan <= 0;
   const terminado = enCero && !saltado;
+  // TST-F5-095: en cero, la barra avisa y se va sola; "+15 s" en ese rato la vuelve a poner en marcha y cancela el cierre.
+  const [cerrada, setCerrada] = useState(false);
+  useEffect(() => {
+    if (!terminado || pausadoCon !== null) return;
+    const id = setTimeout(() => setCerrada(true), CIERRE_TRAS_CERO_MS);
+    return () => clearTimeout(id);
+  }, [terminado, pausadoCon]);
+  const visible = !saltado && !cerrada;
+  // Mientras la barra está a la vista, la página suma su alto abajo (tema.css, por `data-descanso` en el `html`): el
+  // final de la sesión se puede llevar por encima de la barra. El atributo vive lo que vive este efecto.
+  useLayoutEffect(() => {
+    if (!visible) return;
+    const raiz = document.documentElement;
+    raiz.dataset.descanso = "curso";
+    return () => {
+      delete raiz.dataset.descanso;
+    };
+  }, [visible]);
   const ultimos = !enCero && restan <= 3 && pausadoCon === null;
 
   useEffect(() => {
@@ -80,10 +102,10 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
     // Se vuelve a armar al sumar tiempo con la cuenta ya en cero: `restan` cambia de 0 a más.
   }, [saltado, enCero, pausadoCon]);
 
-  if (saltado) return null;
+  if (!visible) return null;
   return (
-    <Ventana idTitulo="titulo-descanso">
-      <h2 id="titulo-descanso" style={{ margin: 0 }}>
+    <section className="descanso-barra" aria-labelledby="titulo-descanso">
+      <h2 id="titulo-descanso" className="solo-lector">
         Descanso
       </h2>
       <div className="descanso-disco">
@@ -95,8 +117,16 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
           </output>
         </p>
       </div>
-      {pausadoCon !== null && <p role="status">Descanso en pausa.</p>}
-      {terminado && <p role="status">Terminó el descanso. Seguí cuando quieras.</p>}
+      {pausadoCon !== null && (
+        <p role="status" className="descanso-estado">
+          Descanso en pausa.
+        </p>
+      )}
+      {terminado && (
+        <p role="status" className="descanso-estado">
+          Terminó el descanso.
+        </p>
+      )}
       {/* DES-D4-44: los tres botones parejos (en una fila donde entran; si no, en una columna pareja). */}
       <div className="descanso-botones">
         {!enCero &&
@@ -162,6 +192,6 @@ export function Descanso({ segundos, avisar = avisarFinDescanso, alTerminar }: P
           Avisarme al terminar {puedeVibrar() ? "(vibración)" : "(sonido, este dispositivo no vibra desde la app)"}
         </span>
       </label>
-    </Ventana>
+    </section>
   );
 }
