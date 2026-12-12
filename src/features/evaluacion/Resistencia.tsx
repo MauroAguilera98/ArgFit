@@ -357,7 +357,7 @@ export function Resistencia({
     return (
       <main style={pantalla}>
         <h1>Flexiones</h1>
-        <p>Hacé todas las flexiones seguidas que puedas con buena técnica y cargá la cantidad. Si duele, pará.</p>
+        <p>Hacé las flexiones seguidas que puedas, con el cuerpo recto y el pecho cerca del piso. Si duele, pará.</p>
         <Referencia id="EJ-029" nombre="Flexiones de brazos" pararALaVista />
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <button
@@ -406,7 +406,7 @@ export function Resistencia({
   return (
     <main ref={principal} style={pantalla}>
       <h1>Plancha</h1>
-      <p>Sostené la plancha frontal con buena técnica. Si duele la zona lumbar, cortá.</p>
+      <p>Sostené la plancha con el abdomen firme y el cuerpo recto. Si duele la zona lumbar, cortá.</p>
       <Referencia id="EJ-058" nombre="Plancha frontal" pararALaVista />
       {/* El bloque de la plancha en curso: el tiempo y "Me duele la zona lumbar", juntos y en ese orden. */}
       <div ref={enCurso} tabIndex={-1} className="plancha-curso">
