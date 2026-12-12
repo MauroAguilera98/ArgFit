@@ -36,18 +36,25 @@ export const SILUETA_ESPALDAS = pares([
   4.6, 166.8, 1.5, 151.7, 0.5, 139.9, 0.1, 139.4, 0, 139.9,
 ]);
 
-/** Trapecio de frente, entre el cuello y el hombro. */
+/** Trapecio superior de frente, entre el cuello y el hombro: el de los encogimientos, como de espaldas. */
 export const TRAPECIO_FRENTE = [
   pares([9.2, 41.7, 9.9, 44.6, 12.8, 47.6, 14.3, 50, 21.6, 48.1, 9.9, 41.5]),
   pares([9, 44.9, 8.9, 48.3, 9.6, 50.4, 10.3, 51, 13.2, 50.4, 13.5, 49.6, 12.4, 47.9]),
 ];
 
-/** Deltoides de frente. */
-export const HOMBRO_FRENTE = [
+/**
+ * Deltoides lateral de frente, la parte de afuera del hombro: un músculo propio, que se pinta con las elevaciones
+ * laterales (pedido de Mauro, 2026-12-12: "Igual que los deltoides").
+ */
+export const HOMBRO_LATERAL_FRENTE = [
   pares([
     24.3, 50.6, 24, 51.2, 27.1, 52.7, 29.7, 55, 31.9, 58.5, 33.2, 63.9, 33.5, 70.8, 35.2, 72.9, 36.3, 68.9, 36.6, 63.9,
     35.1, 57.6, 32.7, 53.5, 30, 51.2, 26.9, 49.9,
   ]),
+];
+
+/** Deltoides anterior, hacia el pecho: un músculo propio, que se pinta con los press. */
+export const HOMBRO_ANTERIOR = [
   pares([
     18.2, 51.9, 18, 53, 22.4, 57.1, 27.4, 64.9, 32.7, 70, 32.9, 66.8, 32.4, 62.3, 31.3, 58.7, 29.7, 55.8, 27.1, 53.4,
     23.8, 51.7, 20.9, 51.1,
@@ -155,7 +162,7 @@ export const TIBIAL = [
   pares([21.9, 212.4, 21.3, 212.8, 19.7, 219.6, 18.2, 228.5, 18.4, 229.3, 19.7, 229.9, 20.2, 229.5]),
 ];
 
-/** Trapecio alto de espaldas, del cuello a los hombros: el que trabajan los encogimientos. */
+/** Trapecio superior de espaldas, del cuello a los hombros: el que trabajan los encogimientos. */
 export const TRAPECIO_ESPALDAS = [
   pares([
     2.2, 30.6, 1.8, 35.3, 2.4, 40, 3.9, 44.6, 5.7, 47.1, 17.6, 50.4, 21.9, 48.7, 21.5, 47.9, 9.2, 41.3, 6.2, 37.8, 4.1,
@@ -164,18 +171,21 @@ export const TRAPECIO_ESPALDAS = [
 ];
 
 /**
- * Trapecio medio y bajo con los romboides, la franja entre los omóplatos: un músculo propio, que se pinta con lo que
- * la biblioteca llama espalda alta, los remos y las aperturas invertidas (pedidos de Mauro, 2026-12-12: "Los del medio
- * sin marcar"; "Separar y sumar 4").
+ * Trapecio medio, la franja de arriba entre los omóplatos, con la punta del trapecio bajo, sobre la columna: un músculo
+ * propio, que se pinta con las aperturas invertidas (pedidos de Mauro, 2026-12-12: "Los del medio sin marcar"; "el
+ * trapecio y el romboide deben estar separados y deben marcarse cada uno por separado").
  */
 export const TRAPECIO_MEDIO = [
   pares([
     16.5, 50.7, 6.9, 48.1, 5.8, 48.3, 3.1, 51.4, 1.9, 54.4, 1.6, 62.6, 9.7, 57.3, 10.8, 54.6, 12.2, 53, 16.2, 51.2,
   ]),
-  pares([9.7, 58.1, 5.3, 60.8, 1.5, 64.1, 1.5, 77.4, 2.2, 84.1, 5.7, 78.9, 9.5, 70.4, 10.3, 67.2]),
+  pares([1.5, 74.5, 6.5, 73.3, 5.7, 78.9, 2.2, 84.1, 1.5, 77.4]),
 ];
 
-/** Deltoides de espaldas: la parte de afuera, la que comparte con la vista de frente. */
+/** Romboides, debajo del trapecio medio y junto a la columna: un músculo propio, que se pinta con las retracciones. */
+export const ROMBOIDES = [pares([9.7, 58.1, 5.3, 60.8, 1.5, 64.1, 1.5, 73, 6, 72, 9.5, 70.4, 10.3, 67.2])];
+
+/** Deltoides lateral de espaldas: la parte de afuera, la que comparte con la vista de frente. */
 export const HOMBRO_ESPALDAS = [
   pares([
     26.7, 50, 23.9, 51.8, 27.7, 53.7, 30.9, 57.2, 32.8, 61.8, 34.2, 69.5, 35.8, 70.8, 36.5, 68.1, 36.6, 63.7, 34.8,

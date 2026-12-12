@@ -74,18 +74,37 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
     // Remo con mancuerna: dorsales principal; espalda alta y bíceps acompañan.
     expect(zonasDeEjercicio(ficha("EJ-041"))).toEqual({
       principales: ["Dorsales"],
-      secundarias: ["Trapecio medio y romboides", "Bíceps"],
+      secundarias: ["Trapecio medio", "Romboides", "Bíceps"],
     });
     expect(zonasDeEjercicio(ficha("EJ-044"))).toEqual({ principales: ["Dorsales"], secundarias: ["Bíceps"] });
-    // Peso muerto: glúteos principal; isquiotibiales y lumbares acompañan.
+    // Peso muerto: glúteos principal; isquiotibiales, lumbares y el trapecio superior acompañan.
     expect(zonasDeEjercicio(ficha("EJ-015"))).toEqual({
       principales: ["Glúteos"],
-      secundarias: ["Isquiotibiales", "Lumbares"],
+      secundarias: ["Isquiotibiales", "Lumbares", "Trapecio superior"],
     });
-    expect(zonasDeEjercicio(ficha("EJ-051"))).toEqual({ principales: ["Trapecio"], secundarias: [] });
+    expect(zonasDeEjercicio(ficha("EJ-051"))).toEqual({ principales: ["Trapecio superior"], secundarias: [] });
+    // El deltoides por cabeza: el press de hombros es del anterior, con el lateral de acompañante; las elevaciones
+    // laterales, del lateral.
+    expect(zonasDeEjercicio(ficha("EJ-035"))).toEqual({
+      principales: ["Hombros anteriores"],
+      secundarias: ["Hombros laterales", "Tríceps", "Trapecio superior"],
+    });
+    expect(zonasDeEjercicio(ficha("EJ-037"))).toEqual({
+      principales: ["Hombros laterales"],
+      secundarias: ["Trapecio superior"],
+    });
+    // La apertura invertida en polea: trapecio medio principal; deltoides posterior y romboides acompañan.
+    expect(zonasDeEjercicio(ficha("EJ-177"))).toEqual({
+      principales: ["Trapecio medio"],
+      secundarias: ["Hombros posteriores", "Romboides"],
+    });
+    expect(zonasDeEjercicio(ficha("EJ-216"))).toEqual({ principales: ["Romboides"], secundarias: ["Trapecio medio"] });
     // Leñador: oblicuos principal, abdominales acompaña; plancha: abdominales, y los hombros acompañan.
     expect(zonasDeEjercicio(ficha("EJ-077"))).toEqual({ principales: ["Oblicuos"], secundarias: ["Abdominales"] });
-    expect(zonasDeEjercicio(ficha("EJ-058"))).toEqual({ principales: ["Abdominales"], secundarias: ["Hombros"] });
+    expect(zonasDeEjercicio(ficha("EJ-058"))).toEqual({
+      principales: ["Abdominales"],
+      secundarias: ["Hombros anteriores"],
+    });
     // Sin precisar, la espalda entera; movilidad y postura no suman.
     expect(zonasDeEjercicio({ tipo: "fuerza", musculos: ["espalda"] }).principales).toEqual([...ZONAS_ESPALDA]);
     expect(zonasDeEjercicio({ tipo: "postura", musculos: ["espalda alta"] })).toEqual({
@@ -101,8 +120,12 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
 
   it("TST-F10-026 los músculos propios que se separaron tienen al menos 4 ejercicios de fuerza que los trabajan como principal", () => {
     const separados = [
-      "Trapecio medio y romboides",
+      "Trapecio superior",
+      "Trapecio medio",
+      "Romboides",
       "Infraespinoso y redondos",
+      "Hombros anteriores",
+      "Hombros laterales",
       "Hombros posteriores",
       "Tibial",
     ] as const;
@@ -129,15 +152,22 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
     const n = nivelesZonas(grupos, [
       { grupo: "Dorsales", series: 6, principal: 6 },
       { grupo: "Bíceps", series: 3, principal: 0 },
-      { grupo: "Trapecio", series: 1, principal: 1 },
+      { grupo: "Trapecio superior", series: 1, principal: 1 },
     ]);
     const pintadas = Object.entries(n).filter(([, nivel]) => nivel > 0);
-    expect(Object.fromEntries(pintadas)).toEqual({ Trapecio: 2, Dorsales: 3, Serrato: 1, Bíceps: 1, Antebrazo: 1 });
+    expect(Object.fromEntries(pintadas)).toEqual({
+      "Trapecio superior": 2,
+      Dorsales: 3,
+      Serrato: 1,
+      Bíceps: 1,
+      Antebrazo: 1,
+    });
     // Sin el detalle por zona, cada zona toma el nivel de su grupo; las que acompañan, hasta 1.
     const sinDetalle = Object.entries(nivelesZonas(grupos)).filter(([, nivel]) => nivel > 0);
     expect(Object.fromEntries(sinDetalle)).toEqual({
-      Trapecio: 3,
-      "Trapecio medio y romboides": 3,
+      "Trapecio superior": 3,
+      "Trapecio medio": 3,
+      Romboides: 3,
       "Infraespinoso y redondos": 3,
       Dorsales: 3,
       Serrato: 1,

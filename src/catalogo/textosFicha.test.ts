@@ -13,7 +13,7 @@ import { conTextos, TEXTOS_FICHA } from "./textosFicha";
  * campo del catálogo: revisalo a propósito y, solo si el cambio es el buscado, reemplazá la constante por el valor que
  * muestra el `expect` fallido (es el SHA-256 nuevo).
  */
-const HASH_CATALOGO = "266de5377dcad3b29c5cc844f8f3ad8bc284d40a59eea09c07da1c790d0b82ba";
+const HASH_CATALOGO = "245f3ad2c38442a78b7e71e501967a5394df093d2ad0b1f6b24102b7f879a86e";
 
 /** SHA-256 en hexadecimal con Web Crypto (el proyecto no tiene los tipos de Node para `node:crypto`). */
 async function sha256(texto: string): Promise<string> {

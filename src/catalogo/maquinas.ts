@@ -31,7 +31,7 @@ export const EQUIPOS_DE_LA_GUIA: readonly EquipoEjercicio[] = ["máquina", "pole
 /** En el orden de la guía: primero las máquinas (piernas, pecho y hombros, espalda alta, cardio) y después las poleas. */
 export const MAQUINAS: readonly Maquina[] = [
   { id: "prensa", nombre: "Prensa de piernas", equipo: "máquina", ejercicios: ["EJ-006"] },
-  { id: "smith", nombre: "Máquina Smith", tambien: "multipower", equipo: "máquina", ejercicios: ["EJ-198"] },
+  { id: "smith", nombre: "Máquina Smith", tambien: "multipower", equipo: "máquina", ejercicios: ["EJ-198", "EJ-218"] },
   {
     id: "hack",
     nombre: "Máquina de sentadilla hack",
@@ -91,7 +91,7 @@ export const MAQUINAS: readonly Maquina[] = [
     nombre: "Máquina de remo con apoyo en el pecho",
     tambien: "remo en máquina",
     equipo: "máquina",
-    ejercicios: ["EJ-201"],
+    ejercicios: ["EJ-201", "EJ-217"],
   },
   {
     id: "dominadas-asistidas",
@@ -152,7 +152,7 @@ export const MAQUINAS: readonly Maquina[] = [
     nombre: "Remo sentado en polea",
     tambien: "polea baja con asiento",
     equipo: "polea",
-    ejercicios: ["EJ-042", "EJ-180"],
+    ejercicios: ["EJ-042", "EJ-180", "EJ-216"],
   },
 ];
 

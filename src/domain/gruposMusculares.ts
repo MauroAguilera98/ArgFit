@@ -28,6 +28,8 @@ const GRUPO_POR_MUSCULO: Readonly<Record<string, Grupo>> = {
   pectoral: "Pecho",
   espalda: "Espalda",
   "espalda alta": "Espalda",
+  "trapecio medio": "Espalda",
+  romboides: "Espalda",
   "infraespinoso y redondos": "Espalda",
   "espalda baja": "Espalda",
   dorsales: "Espalda",
@@ -36,6 +38,8 @@ const GRUPO_POR_MUSCULO: Readonly<Record<string, Grupo>> = {
   serrato: "Espalda",
   lumbar: "Espalda",
   hombros: "Hombros",
+  "hombros anteriores": "Hombros",
+  "hombros laterales": "Hombros",
   "hombros posteriores": "Hombros",
   bíceps: "Bíceps",
   antebrazos: "Bíceps",
@@ -116,8 +120,9 @@ export function parteDelCuerpo(e: Pick<Ejercicio, "tipo" | "patron" | "musculos"
  * grupos y el creador de rutinas siguen con el grupo entero.
  */
 export const ZONAS_ESPALDA = [
-  "Trapecio",
-  "Trapecio medio y romboides",
+  "Trapecio superior",
+  "Trapecio medio",
+  "Romboides",
   "Infraespinoso y redondos",
   "Dorsales",
   "Lumbares",
@@ -126,13 +131,15 @@ export const ZONAS_ESPALDA = [
 /** El grupo al que pertenece cada zona, en el orden de `GRUPOS`. */
 const GRUPO_DE_ZONA = {
   Pecho: "Pecho",
-  Trapecio: "Espalda",
-  "Trapecio medio y romboides": "Espalda",
+  "Trapecio superior": "Espalda",
+  "Trapecio medio": "Espalda",
+  Romboides: "Espalda",
   "Infraespinoso y redondos": "Espalda",
   Dorsales: "Espalda",
   Serrato: "Espalda",
   Lumbares: "Espalda",
-  Hombros: "Hombros",
+  "Hombros anteriores": "Hombros",
+  "Hombros laterales": "Hombros",
   "Hombros posteriores": "Hombros",
   Bíceps: "Bíceps",
   Antebrazo: "Bíceps",
@@ -166,11 +173,17 @@ export const ACOMPANA: Readonly<Partial<Record<ZonaCuerpo, ZonaCuerpo>>> = {
 const ZONAS_POR_MUSCULO: Readonly<Record<string, readonly ZonaCuerpo[]>> = {
   pecho: ["Pecho"],
   pectoral: ["Pecho"],
-  trapecio: ["Trapecio"],
-  "trapecio superior": ["Trapecio"],
-  // Lo que la biblioteca llama espalda alta es la franja entre los omóplatos; el infraespinoso y los redondos, sobre
-  // el omóplato, son un músculo propio con sus 4 ejercicios (pedido de Mauro, 2026-12-12: "Separar y sumar 4").
-  "espalda alta": ["Trapecio medio y romboides"],
+  // El trapecio superior es el de los encogimientos; también lo suman, como secundario, el press por encima de la
+  // cabeza, las elevaciones laterales, el peso muerto y los paseos con carga (pedido de Mauro: "El trapecio superior no
+  // se marca").
+  trapecio: ["Trapecio superior"],
+  "trapecio superior": ["Trapecio superior"],
+  // La franja entre los omóplatos va en dos músculos, cada uno con sus 4 ejercicios (pedido de Mauro, 2026-12-12: "el
+  // trapecio y el romboide deben estar separados y deben marcarse cada uno por separado"). Lo que la biblioteca llama
+  // espalda alta, sin precisar, son los dos.
+  "trapecio medio": ["Trapecio medio"],
+  romboides: ["Romboides"],
+  "espalda alta": ["Trapecio medio", "Romboides"],
   "infraespinoso y redondos": ["Infraespinoso y redondos"],
   dorsales: ["Dorsales"],
   serrato: ["Serrato"],
@@ -178,8 +191,11 @@ const ZONAS_POR_MUSCULO: Readonly<Record<string, readonly ZonaCuerpo[]>> = {
   "espalda baja": ["Lumbares"],
   // Sin precisar, es la espalda entera.
   espalda: ZONAS_ESPALDA,
-  hombros: ["Hombros"],
-  // El deltoides posterior es un músculo propio, con sus 4 ejercicios (pedido de Mauro, 2026-12-12).
+  // El deltoides va en sus tres cabezas, cada una con sus ejercicios (pedido de Mauro, 2026-12-12: "Igual que los
+  // deltoides"). Sin precisar, son la anterior y la lateral, las que trabaja un press.
+  hombros: ["Hombros anteriores", "Hombros laterales"],
+  "hombros anteriores": ["Hombros anteriores"],
+  "hombros laterales": ["Hombros laterales"],
   "hombros posteriores": ["Hombros posteriores"],
   bíceps: ["Bíceps"],
   antebrazos: ["Antebrazo"],

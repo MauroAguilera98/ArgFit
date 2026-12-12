@@ -51,7 +51,8 @@ describe("buscar (DES-F2-03)", () => {
     expect(r.length).toBeGreaterThan(0);
     for (const e of r) {
       expect([e.tipo, e.equipo, e.patron]).toEqual(["fuerza", "mancuernas", "empuje"]);
-      expect(e.musculos).toContain("hombros");
+      // El deltoides va en sus cabezas: "hombros anteriores", "hombros laterales" o "hombros posteriores".
+      expect(e.musculos.some((m) => m.startsWith("hombros"))).toBe(true);
     }
     // La parte del cuerpo reúne los músculos y la zona de movilidad.
     const parte = buscar(indice, "", { tipo: "movilidad", parte: "cadera" });
