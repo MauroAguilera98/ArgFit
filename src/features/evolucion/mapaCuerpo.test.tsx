@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GRUPOS_CUERPO } from "../../domain/evolucion";
-import { grupoDeZona, ZONAS_CUERPO } from "../../domain/gruposMusculares";
+import { ACOMPANA, grupoDeZona, ZONAS_CUERPO } from "../../domain/gruposMusculares";
 import css from "../../ui/tema.css?raw";
 import { MapaCuerpo, textoMapaCuerpo, ZONAS } from "./MapaCuerpo";
 
@@ -251,10 +251,12 @@ describe("la silueta (DES-F10-05, pedido de Mauro)", () => {
       expect(d).not.toMatch(/NaN|Infinity|undefined/);
     }
     // Como en la biblioteca, el antebrazo suma a bíceps, los aductores a glúteos, el tibial a pantorrillas y el serrato
-    // a la espalda: cada uno es su zona, de frente y de espaldas cuando se ve de los dos lados.
+    // a la espalda: cada uno es su zona, de frente y de espaldas cuando se ve de los dos lados. El tibial, además, ya
+    // no se pinta con la pantorrilla (pedido de Mauro): es un músculo propio.
     const veces = (zona: string) => ZONAS.filter((z) => z.zona === zona).length;
     expect([veces("Antebrazo"), veces("Aductores"), veces("Tibial"), veces("Serrato")]).toEqual([2, 2, 1, 1]);
     for (const grupo of ["Bíceps", "Glúteos", "Pantorrillas"]) expect(zonas(container, grupo)).toHaveLength(3);
+    expect(ACOMPANA.Tibial).toBeUndefined();
     expect(zonas(container, "Cuádriceps")).toHaveLength(2);
   });
 

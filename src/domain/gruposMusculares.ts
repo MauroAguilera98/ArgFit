@@ -145,13 +145,12 @@ export const grupoDeZona = (zona: ZonaCuerpo): Exclude<Grupo, "Movilidad"> => GR
 
 /**
  * Las zonas que se pintan con otra aunque no tengan series propias (pedido de Mauro): el antebrazo con el bíceps, los
- * aductores con los glúteos, el tibial con la pantorrilla y el serrato con los dorsales. Van siempre más claras que la
- * zona a la que acompañan.
+ * aductores con los glúteos y el serrato con los dorsales. Van siempre más claras que la zona a la que acompañan. El
+ * tibial no está: es un músculo propio, con sus 4 ejercicios de fuerza, y se pinta solo con ellos (pedido de Mauro).
  */
 export const ACOMPANA: Readonly<Partial<Record<ZonaCuerpo, ZonaCuerpo>>> = {
   Antebrazo: "Bíceps",
   Aductores: "Glúteos",
-  Tibial: "Pantorrillas",
   Serrato: "Dorsales",
 };
 

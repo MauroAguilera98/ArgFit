@@ -426,15 +426,23 @@ describe("el músculo elegido en la figura y en la lista (REQ-F10-16)", () => {
     expect(elegidas(container).size).toBe(0);
   });
 
-  it("TST-F10-036 tocar el tibial, pintado con la pantorrilla, elige Pantorrillas", () => {
+  it("TST-F10-036 el tibial es un músculo propio: su fila con sus ejercicios, sin pintarse con la pantorrilla", () => {
     const talones = idEj("Elevación de talones de pie con carga");
-    const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, talones) }));
-    expect(zonas(container, "Tibial").every((z) => z.hasAttribute("data-tocable"))).toBe(true);
+    const puntas = idEj("Elevación de puntas con banda, sentado");
+    const primero = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, talones) }));
+    // Solo pantorrilla: el tibial queda sin color y tocarlo no elige nada.
+    expect(zonas(primero.container, "Tibial").every((z) => z.getAttribute("data-nivel") === "0")).toBe(true);
+    expect(zonas(primero.container, "Tibial").some((z) => z.hasAttribute("data-tocable"))).toBe(false);
+    fireEvent.pointerUp(zonas(primero.container, "Tibial")[0] as Element);
+    expect(elegidas(primero.container).size).toBe(0);
+    primero.unmount();
+    const series = [...hechas(4, talones), ...hechas(3, puntas)];
+    const { container } = ver(base({ sesiones: [sesion("s1", dia)], series }));
+    expect(boton("Tibial")).toHaveTextContent(/3 series$/);
     fireEvent.pointerUp(zonas(container, "Tibial")[0] as Element);
-    expect(boton("Pantorrillas")).toHaveAttribute("aria-pressed", "true");
-    expect(elegidas(container)).toEqual(new Set(["Pantorrillas", "Tibial"]));
-    fireEvent.pointerUp(zonas(container, "Tibial")[0] as Element);
-    expect(elegidas(container).size).toBe(0);
+    expect(boton("Tibial")).toHaveAttribute("aria-pressed", "true");
+    expect(boton("Pantorrillas")).toHaveAttribute("aria-pressed", "false");
+    expect(elegidas(container)).toEqual(new Set(["Tibial"]));
   });
 
   it("TST-F10-037 tocar un músculo en la lista lo ilumina en la figura; lo que no tiene zona no es un botón", () => {
