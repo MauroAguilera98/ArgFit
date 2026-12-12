@@ -4865,15 +4865,6 @@ input.peso-corporal-campo:not([type="radio"]):not([type="checkbox"]):not([type="
   margin-left: 52px;
 }
 
-@media (min-width: 360px) {
-  .serie-secundarios {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0 12px;
-    align-items: start;
-  }
-}
-
 /* Cuenta en grande del resumen de cierre (DES-F5-02, TST-F5-057). */
 .resumen-cierre-cuenta {
   display: flex;
@@ -5803,6 +5794,64 @@ summary.desplegable.pista {
 
 .serie-cierre .serie-hecha {
   flex: 1 1 8rem;
+}
+
+/* TASK-F5-23 (DES-F5-01): el RIR como seis números de 0 a 5, a todo el ancho debajo de las reps; 1 toque elige. Como la
+   escala de dolor: 44 px o más por número y 4 px entre ellos. Si entran los seis con su separación (284 px), van en una
+   fila; si no (zoom), tres por fila, nunca uno suelto. El `clamp` elige igual que en `.escala-dolor-opciones`. */
+.serie-rir {
+  min-width: 0;
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+}
+
+.serie-rir-leyenda {
+  padding: 0;
+}
+
+.serie-rir-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 4px;
+  margin: 4px 0 0;
+}
+
+@supports (width: clamp(1px, 2px, 3px)) {
+  .serie-rir-opciones {
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(
+          max(
+            44px,
+            clamp(
+              calc((100% - 5 * 4px) / 6 - 0.5px),
+              calc((6 * 44px + 5 * 4px - 100%) * 100000),
+              calc((100% - 2 * 4px) / 3 - 0.5px)
+            )
+          ),
+          1fr
+        )
+      );
+  }
+}
+
+.serie-rir-opciones > button[type="button"] {
+  width: 100%;
+  margin: 0;
+}
+
+/* El RIR elegido, con los colores del tema como los números de la escala de dolor (par medido en tema-contraste.test.ts). */
+.serie-rir-opciones > button[aria-pressed="true"] {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+  font-weight: 700;
+}
+
+/* Sin RIR elegido al tocar "Hecha": los números llevan el borde de error, sin cambiar su grosor (PV-21, TASK-F3-10). */
+.serie-rir[data-error="true"] .serie-rir-opciones > [type="button"] {
+  border-color: var(--peligro);
 }
 
 /* La explicación del RIR (REQ-F5-17) se abre a todo el ancho de la tarjeta, fuera de la columna del campo. */

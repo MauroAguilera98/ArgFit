@@ -1,3 +1,4 @@
+// REQ-F5-01 · TST-F5-106 · TASK-F5-23
 // REQ-F5-16 · REQ-F1-10 · TST-F5-033 · TST-F5-034 · TASK-F5-03 · REQ-F1-15 · TST-F1-041 · TASK-F5-06 · TST-F1-079 · TST-F1-080 · TASK-D4-49 · REQ-F5-26 · TST-F5-075 · TASK-F5-17 · DES-F5-07 · REQ-F5-21 · TST-F5-078 · TST-F5-079 · TASK-F5-18
 // REQ-F5-12 · TST-F5-094 · DES-F5-02 · TASK-F5-21
 // [SUPUESTO] No se puede instalar `axe-core`: la revisión automática de accesibilidad es un chequeo propio (roles, nombres
@@ -135,7 +136,9 @@ for (const esquema of ["light", "dark"] as const) {
     await expect(page.getByRole("button", { name: "Hecha" })).toBeVisible();
     expect(await revisar(page), "sesión en los ejercicios").toEqual([]);
 
-    // Serie 1: del foco al botón "Hecha" con Tab y confirmar con Enter.
+    // Serie 1: el RIR arranca sin elegir (TASK-F5-23): se elige con Tab y Enter, y del foco al botón "Hecha".
+    await tabHasta(page, /^RIR 2$/);
+    await page.keyboard.press("Enter");
     await tabHasta(page, /^Hecha$/);
     await page.keyboard.press("Enter");
     await expect(page.getByText(/^Serie 1: /).first()).toBeVisible();
@@ -180,6 +183,8 @@ test("TST-F5-075 desde el plan, 'Empezar sesión' con Enter abre la sesión sin 
   // Sigue solo con teclado: se saltea el calentamiento (TST-F5-078) y del foco al botón "Hecha".
   await tabHasta(page, /^Saltear el calentamiento$/);
   await page.keyboard.press("Enter");
+  await tabHasta(page, /^RIR 2$/);
+  await page.keyboard.press("Enter");
   await tabHasta(page, /^Hecha$/);
   await page.keyboard.press("Enter");
   await expect(page.getByText(/^Serie 1: /).first()).toBeVisible();
@@ -193,6 +198,22 @@ test("TST-F5-034 un valor inválido deja un aviso con el rango válido, ligado a
   await page.getByRole("link", { name: "Empezar sesión" }).click();
   await page.getByRole("button", { name: "Saltear el calentamiento" }).click();
   const reps = page.getByLabel(/^Repeticiones/).first();
+  const rir2 = page.getByRole("button", { name: "RIR 2", exact: true });
+  await rir2.click();
+  // TASK-F5-23: el elegido pasa al color del tema con la transición de 120 ms de los botones; la revisión de contraste
+  // del final mide el color ya asentado, no uno a mitad de camino.
+  await expect
+    .poll(() =>
+      rir2.evaluate((b) => {
+        const prueba = document.createElement("span");
+        prueba.style.color = "var(--acento)";
+        document.body.append(prueba);
+        const acento = getComputedStyle(prueba).color;
+        prueba.remove();
+        return getComputedStyle(b).backgroundColor === acento;
+      }),
+    )
+    .toBe(true);
   await reps.fill("0");
   await page.getByRole("button", { name: "Hecha" }).first().click();
   const aviso = page.getByRole("alert").first();

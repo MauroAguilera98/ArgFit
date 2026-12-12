@@ -1,3 +1,4 @@
+// REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-03 · REQ-F5-09 · REQ-F5-13 · TST-F5-100 · TST-F5-102 · TST-F5-104 · TASK-F5-22
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-F5-19 · DES-D4-28 · REQ-F6-14 · TST-F6-074 · TASK-D3-15
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · REQ-F7-06 · TASK-F7-05 · TST-F5-092 · DES-D4-53
@@ -253,9 +254,6 @@ export function armarFichas(
     };
     // Del historial entran las series del mismo patrón (freno por dolor) y las de ejercicios que la biblioteca no conoce.
     const series = e.series.filter((s) => (patrones[s.ejercicioId] ?? ficha.patron) === ficha.patron);
-    const propias = series
-      .filter((s) => s.ejercicioId === ficha.id && !s.calentamiento && s.rir !== null)
-      .sort((a, b) => a.confirmadaEn - b.confirmadaEn);
     fichasSesion.push({
       posicion: it.posicion,
       ejercicio: ficha,
@@ -267,7 +265,6 @@ export function armarFichas(
       paso: pasoDe(ficha, ajuste),
       cargaMinima: base.cargaMinima,
       sugerencia: sugerirCarga(base, { sesiones: e.sesiones, series }, contexto, ahora),
-      rirPrevio: propias[propias.length - 1]?.rir ?? null,
       mejor1RM: mejorUnoRm(e.series, ficha.id, sesionId),
       porMancuerna: dosMancuernas(ficha),
       // DES-D4-53: un ejercicio propio no lleva la etiqueta de qué peso se anota.

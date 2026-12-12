@@ -1,3 +1,4 @@
+// REQ-F5-01 · TST-F5-106 · TASK-F5-23
 // REQ-F5-15 · REQ-F5-03 · REQ-F4-16 · TST-F5-031 · TST-F5-032 · TASK-F5-03 · TASK-F4-06 · REQ-F5-26 · TST-F5-075 · TASK-F5-17 · REQ-F5-21 · TST-F5-078 · TASK-F5-18
 import { expect, type Page, test } from "@playwright/test";
 import { generarAnio, llegarAlPlan, sembrar } from "./datos-generados";
@@ -65,7 +66,8 @@ test("TST-F5-031 TST-F5-032 con 200 sesiones y 5.000 series la sesión de hoy ab
   const mediana = [...tiempos].sort((a, b) => a - b)[2];
   expect(mediana, `aperturas: ${tiempos.join(", ")} ms`).toBeLessThan(PRESUPUESTO_MS);
 
-  // TST-F5-032: desde "Hecha" hasta que la serie figura guardada.
+  // TST-F5-032: desde "Hecha" hasta que la serie figura guardada. El RIR de la primera serie se elige antes (TASK-F5-23).
+  await page.getByRole("button", { name: "RIR 2", exact: true }).click();
   await esperarToque(page);
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText(/^Serie 1: /)).toBeVisible();

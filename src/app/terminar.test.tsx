@@ -1,3 +1,4 @@
+// REQ-F5-01 · TST-F5-106 · TASK-F5-23
 // REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F4-148 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-68 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47 · TASK-D4-74 · TASK-D4-75 · DES-D4-51 · TST-F5-089 · TST-F5-090
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // REQ-F5-09 · TST-F5-104 · TASK-F5-22
@@ -331,7 +332,6 @@ const fichaPress = (series = 3): FichaSesion => ({
     },
     Date.now(),
   ),
-  rirPrevio: 2,
 });
 
 const serviciosVacios = (o: Partial<ServiciosSesion> = {}): ServiciosSesion => ({
@@ -882,6 +882,8 @@ describe("temporizador de descanso (REQ-F5-12)", () => {
     // queda fuera de `act`, React conecta el efecto un instante después de mostrar "1:30", y adelantar el reloj en ese
     // hueco no mueve la cuenta (así fallaba este test de a ratos en la CI). Por eso se espera el guardado dentro de `act`:
     // al salir, la cuenta ya está dibujada y corriendo.
+    // La primera serie arranca sin RIR (TASK-F5-23): se elige antes, fuera del `act` que espera el guardado.
+    fireEvent.click(screen.getByRole("button", { name: "RIR 2" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
       expect(guardar).toHaveBeenCalledTimes(1);
@@ -963,6 +965,8 @@ describe("descanso en una barra que no tapa la serie y sobrevive a una recarga (
         />,
       );
     await mostrar();
+    // La primera serie arranca sin RIR (TASK-F5-23); la segunda repite el elegido.
+    fireEvent.click(screen.getByRole("button", { name: "RIR 2" }));
     return { guardar, mostrar };
   }
 

@@ -1,3 +1,4 @@
+// REQ-F5-01 · REQ-F5-02 · TST-F5-107 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04 · REQ-F5-22 · TST-F5-068 · TASK-F5-14 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F5-21 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-D4-62 · TASK-D4-64
 // REQ-F5-12 · TST-F5-094 · DES-F5-02 · TASK-F5-21
 import { expect, type Locator, type Page, test } from "@playwright/test";
@@ -58,6 +59,8 @@ test("TST-F5-021 TST-F6-029 recorrido completo: inicio, plan y sesión con una s
     .first()
     .click();
   await page.getByRole("button", { name: "Dolor 7" }).click();
+  // La primera serie de cada ejercicio arranca sin RIR (TASK-F5-23): 1 toque lo elige.
+  await page.getByRole("button", { name: "RIR 2", exact: true }).click();
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText("Cortamos este ejercicio por el dolor.")).toBeVisible();
   await expect(page.getByText("¿Dónde te duele?")).toBeVisible();
@@ -74,6 +77,8 @@ test("TST-F5-021 TST-F6-029 recorrido completo: inicio, plan y sesión con una s
   expect(await leerFilas(page, "bloqueos")).toHaveLength(1);
   await alternativa.click();
   await expect(page.getByRole("button", { name: "Hecha" }).first()).toBeVisible();
+  // La alternativa es otro ejercicio: su primera serie también arranca sin RIR (TST-F5-109).
+  await page.getByRole("button", { name: "RIR 2", exact: true }).click();
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText(/^Serie 1: /).first()).toBeVisible();
   // El descanso es una barra abajo (TST-F5-094): no hace falta saltearlo para seguir y no tapa "Terminar sesión".
@@ -94,6 +99,7 @@ test("TST-F5-014 TST-F5-015 con una sesión real, dos pestañas: una registra y 
   // REQ-F5-26: sin zonas declaradas, el toque del plan abre la sesión.
   await page.getByRole("link", { name: "Empezar sesión" }).click();
   await saltearCalentamiento(page);
+  await page.getByRole("button", { name: "RIR 2", exact: true }).click();
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText(/^Serie 1: /)).toBeVisible();
 
@@ -200,6 +206,7 @@ test("TST-F5-076 TST-F5-075 el toque del plan vale una sola vez: recargar o volv
   expect(await page.evaluate(() => history.state)).toBeNull();
 
   // Se termina la sesión: si el permiso siguiera en el historial, volver a esta pantalla abriría una segunda.
+  await page.getByRole("button", { name: "RIR 2", exact: true }).click();
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText(/^Serie 1: /).first()).toBeVisible();
   await terminarSinTapar(page);
@@ -220,4 +227,66 @@ test("TST-F5-076 TST-F5-075 el toque del plan vale una sola vez: recargar o volv
   await expect(page).toHaveURL(/\/sesion$/);
   await expect(page.getByRole("button", { name: "Empezar", exact: true })).toBeVisible();
   expect(await leerFilas(page, "sesiones")).toHaveLength(1);
+});
+
+test("TST-F5-107 TST-F5-110 TST-F5-108 a 360 px: 'Hecha' sin RIR no guarda y marca el RIR; elegido con 1 toque se guarda y la serie 2 lo repite", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.getByRole("link", { name: "Empezar sesión" }).click();
+  await saltearCalentamiento(page);
+  const rir = page.getByRole("group", { name: /^RIR/ }).first();
+  // Seis números de 0 a 5 en una sola fila, de 44 px o más, y ninguno elegido.
+  const cajas = [];
+  for (let n = 0; n <= 5; n++) {
+    const caja = await rir.getByRole("button", { name: `RIR ${n}`, exact: true }).boundingBox();
+    expect(caja).not.toBeNull();
+    if (caja) cajas.push(caja);
+  }
+  for (const caja of cajas) {
+    expect(caja.width).toBeGreaterThanOrEqual(44);
+    expect(caja.height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(caja.y - (cajas[0]?.y ?? 0))).toBeLessThan(1);
+  }
+  await expect(rir.locator('button[aria-pressed="true"]')).toHaveCount(0);
+  // "Hecha" tres veces sin mirar el RIR: nada se guarda y el RIR queda marcado, con el foco en él.
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Hecha" }).first().click();
+  const aviso = rir.getByRole("alert");
+  await expect(aviso).toContainText("Falta el RIR");
+  await expect(rir).toHaveAttribute("data-error", "true");
+  await expect(rir).toHaveAttribute("aria-describedby", (await aviso.getAttribute("id")) ?? "");
+  await expect(rir.getByRole("button", { name: "RIR 0", exact: true })).toBeFocused();
+  const peligro = await page.evaluate(() => {
+    const p = document.createElement("p");
+    p.style.color = "var(--peligro)";
+    document.body.append(p);
+    const c = getComputedStyle(p).color;
+    p.remove();
+    return c;
+  });
+  // El borde de error es el del tema (el color del borde de los botones tiene una transición corta: se espera).
+  await expect
+    .poll(() =>
+      rir.getByRole("button", { name: "RIR 3", exact: true }).evaluate((b) => getComputedStyle(b).borderTopColor),
+    )
+    .toBe(peligro);
+  expect(await leerFilas(page, "series")).toHaveLength(0);
+  await expect(page.getByText(/^Serie 1: /)).toHaveCount(0);
+  // Con 1 toque en el número se guarda; la serie 2 arranca con ese RIR.
+  await rir.getByRole("button", { name: "RIR 1", exact: true }).click();
+  await expect(aviso).toHaveCount(0);
+  await page.getByRole("button", { name: "Hecha" }).first().click();
+  await expect(page.getByText(/^Serie 1: .*RIR 1/).first()).toBeVisible();
+  const [guardada] = await leerFilas(page, "series");
+  expect(guardada?.rir).toBe(1);
+  await page.getByRole("button", { name: "Saltear descanso" }).click();
+  await expect(
+    page.getByRole("group", { name: /^RIR/ }).first().getByRole("button", { name: "RIR 1", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  // Sin scroll horizontal.
+  const [ancho, visible] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    document.documentElement.clientWidth,
+  ]);
+  expect(ancho).toBeLessThanOrEqual(visible);
 });
