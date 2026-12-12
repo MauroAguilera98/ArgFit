@@ -1,4 +1,4 @@
-// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · REQ-F4-36 · TST-F4-139 · TASK-F4-30 · TST-F1-102 · TASK-F1-15
+// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · REQ-F4-36 · TST-F4-139 · TASK-F4-30 · TST-F1-102 · TASK-F1-15 · REQ-F9-14 · TST-F9-039 · TST-F9-041 · TST-F9-043 · TST-F9-045 · TST-F9-049 · TASK-D2-08
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
 import { APTITUD, APTITUD_EMBARAZO } from "../catalogo/aviso";
@@ -21,10 +21,12 @@ import {
   ZONA_NINGUNA,
 } from "../domain/puedeEntrenar";
 import { reconstruirPuntajes } from "../domain/puntajes";
+import { modoDe, REPS_MAX, SEGUNDOS_MAX } from "../domain/rutinaPropia";
 import { semanaDe } from "../domain/tiempo";
-import type { Atributo, Serie } from "../domain/tipos";
+import type { Atributo, ModoEjercicio, Serie } from "../domain/tipos";
 import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
-import { dolorValido, motivosInvalidos } from "../domain/validacion";
+import { dolorValido, motivosInvalidos, RANGOS } from "../domain/validacion";
+import { NIVEL_MAXIMO } from "../domain/xp";
 import { zonasPropioValidas } from "./ajustes";
 import { avisarCierre, type EntornoCandado } from "./candado";
 import type { ArgFitDb } from "./db";
@@ -37,6 +39,7 @@ import {
   type Migracion,
   migrarHasta,
 } from "./migraciones";
+import { DIAS_SIN_VOLVER } from "./persistencia";
 import { diaValido } from "./series";
 
 export type CodigoImportacion =
@@ -471,16 +474,22 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
       rango("plan", p.id, "diasMovilidad");
     if (!p.movimientos.every((m) => diaValido(m.de) && diaValido(m.a))) rango("plan", p.id, "movimientos");
   }
-  const ejercicioValido = (e: { series: number; repsMin: number; repsMax: number }) =>
+  // TASK-D2-08 (A2): el tope de repeticiones depende del modo del ejercicio, el mismo que usa el editor de rutinas
+  // (`modoDe`, REQ-F4-03): por tiempo, de 1 a 600 s (`SEGUNDOS_MAX`); por repeticiones, de 1 a 100 (`REPS_MAX`). El modo
+  // sale de la biblioteca o de los ejercicios propios del mismo archivo.
+  const propios = datos.ejerciciosPropios as { id: string; modo: ModoEjercicio }[];
+  const topeDe = (ejercicioId: string): number =>
+    modoDe(ejercicioId, propios) === "segundos" ? SEGUNDOS_MAX : REPS_MAX;
+  type Planificado = { ejercicioId: string; series: number; repsMin: number; repsMax: number };
+  const ejercicioValido = (e: Planificado, tope = topeDe(e.ejercicioId)) =>
     enteroEntre(e.series, 1, 20) &&
-    enteroEntre(e.repsMin, 1, 100) &&
-    enteroEntre(e.repsMax, 1, 100) &&
+    enteroEntre(e.repsMin, 1, tope) &&
+    enteroEntre(e.repsMax, 1, tope) &&
     e.repsMin <= e.repsMax;
-  for (const v of datos.versionesRutina as {
-    id: string;
-    creadaEn: number;
-    dias: { ejercicios: { series: number; repsMin: number; repsMax: number; descansoSeg: number }[] }[];
-  }[]) {
+  type DiaVersion = { ejercicios: (Planificado & { descansoSeg: number })[] };
+  const versionesPorId = new Map<string, DiaVersion[]>();
+  for (const v of datos.versionesRutina as { id: string; creadaEn: number; dias: DiaVersion[] }[]) {
+    versionesPorId.set(v.id, v.dias);
     if (v.creadaEn < 0) rango("versionesRutina", v.id, "creadaEn");
     for (const d of v.dias) {
       for (const e of d.ejercicios) {
@@ -489,12 +498,29 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
       }
     }
   }
+  /**
+   * Un ejercicio de la foto del plan vale con el tope de su modo o, si cambió un ejercicio por tiempo de ese día de la
+   * rutina por su alternativa (`adaptarDia` copia el rango del original), con el de los segundos y el mismo rango.
+   */
+  const enFotoValido = (s: { versionRutinaId: string | null; diaDeRutina: number | null }, e: Planificado): boolean => {
+    if (ejercicioValido(e)) return true;
+    const dia =
+      s.versionRutinaId === null || s.diaDeRutina === null
+        ? undefined
+        : versionesPorId.get(s.versionRutinaId)?.[s.diaDeRutina];
+    const deOriginalPorTiempo = (dia?.ejercicios ?? []).some(
+      (o) => topeDe(o.ejercicioId) === SEGUNDOS_MAX && o.repsMin === e.repsMin && o.repsMax === e.repsMax,
+    );
+    return deOriginalPorTiempo && ejercicioValido(e, SEGUNDOS_MAX);
+  };
   for (const s of datos.sesiones as {
     id: string;
     tipo: string;
     inicio: number;
     creadaEn: number;
-    fotoPlan: { series: number; repsMin: number; repsMax: number }[];
+    versionRutinaId: string | null;
+    diaDeRutina: number | null;
+    fotoPlan: Planificado[];
     chequeoZonas: string[];
     descarga?: boolean;
   }[]) {
@@ -505,7 +531,7 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
     if (!chequeoValido(s.chequeoZonas, esZona)) rango("sesiones", s.id, "chequeoZonas");
     if (s.inicio < 0) rango("sesiones", s.id, "inicio");
     if (s.creadaEn < 0) rango("sesiones", s.id, "creadaEn");
-    if (!s.fotoPlan.every(ejercicioValido)) rango("sesiones", s.id, "fotoPlan");
+    if (!s.fotoPlan.every((e) => enFotoValido(s, e))) rango("sesiones", s.id, "fotoPlan");
   }
   for (const s of datos.series as { id: string; confirmadaEn: number; zonaDolor: string | null }[]) {
     if (s.confirmadaEn < 0) rango("series", s.id, "confirmadaEn");
@@ -643,11 +669,12 @@ function validarActual(datos: DatosPorTabla, version: VersionEsquema): void {
     paso: number | null;
     cargaMinima: number | null;
   }[]) {
-    // Paso del equipo de 0,25 a 5 kg (REQ-F2-06) y carga mínima de 0 a 25 kg (DES-D2-01), en centésimas.
+    // Paso del equipo de 0,25 a 5 kg (REQ-F2-06) y carga mínima de 0 a 500 kg (DES-D2-01, TASK-D2-08), en centésimas:
+    // el mismo tope que la ficha deja guardar (`validarCargaMinima`, `RANGOS.cargaMax`).
     if (a.paso !== null && !entre(a.paso, 25, 500)) {
       throw new ErrorImportacion("ARGFIT-D2-RANGO", { tabla: "ajustesEjercicio", id: a.ejercicioId, campo: "paso" });
     }
-    if (a.cargaMinima !== null && !entre(a.cargaMinima, 0, 2500)) {
+    if (a.cargaMinima !== null && !entre(a.cargaMinima, 0, RANGOS.cargaMax)) {
       throw new ErrorImportacion("ARGFIT-D2-RANGO", {
         tabla: "ajustesEjercicio",
         id: a.ejercicioId,
@@ -670,8 +697,15 @@ export const validarActualV2: Validador = (datos) => validarActual(datos, 2);
 /** El validador de cada versión del esquema: ids, referencias y rangos, con la forma y el vocabulario de esa versión. */
 export const VALIDADORES: Readonly<Record<number, Validador>> = { 1: validarActualV1, 2: validarActualV2 };
 
-/** Tamaño máximo del archivo: 10 MB `[SUPUESTO]` (un año de datos pesa ≈ 1,5 MB). */
-export const LIMITE_ARCHIVO_BYTES = 10 * 1024 * 1024;
+/**
+ * Tamaño máximo del archivo: 50 MB `[SUPUESTO]` (TASK-D2-08). Un año de datos pesa ≈ 1,5 MB, así que alcanza para más de
+ * 30 años; exportar avisa si el archivo lo pasa (`superaLimite`).
+ */
+export const LIMITE_ARCHIVO_BYTES = 50 * 1024 * 1024;
+/** El tope en MB, para los textos. */
+export const LIMITE_ARCHIVO_MB = LIMITE_ARCHIVO_BYTES / (1024 * 1024);
+/** Un archivo exportado de más de `bytes` no se podría volver a importar. */
+export const superaLimite = (bytes: number): boolean => bytes > LIMITE_ARCHIVO_BYTES;
 /** Un hecho no puede ser de más de 1 día después de la referencia: la hora de la importación o el `maxAhora` del archivo (D70). */
 const MARGEN_FUTURO_MS = 86_400_000;
 /** Techo de la referencia (D70, Mauro: 10 años): el `maxAhora` del archivo no cuenta más allá de 10 años de la hora de la importación. */
@@ -776,6 +810,70 @@ function sinDescargasFuturas(datos: DatosPorTabla, semanaTope: string): DatosPor
   };
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// `meta` del archivo (TASK-D2-08, A12): solo las claves que la app escribe y que viajan con la persona, cada una con su
+// validador. Una clave desconocida, o una conocida con un valor que la app no escribe, se descarta y el archivo entra igual.
+// ---------------------------------------------------------------------------------------------------------------
+
+const DIA_MS = 86_400_000;
+const LETRAS_RANGO: readonly string[] = ["E", "D", "C", "B", "A", "S"];
+
+/** `meta.inicio` como lo escribe `data/inicio.ts`: aviso aceptado (o null), preguntas respondidas y recomendación vista. */
+function inicioValido(v: unknown): boolean {
+  if (!esObjeto(v) || !Array.isArray(v.respondidas) || !v.respondidas.every(texto)) return false;
+  const aviso = v.aviso;
+  const avisoValido =
+    aviso === undefined || aviso === null || (esObjeto(aviso) && texto(aviso.version) && numero(aviso.fecha));
+  const recomendacion = v.recomendacionVista;
+  return avisoValido && (recomendacion === undefined || recomendacion === null || texto(recomendacion));
+}
+
+/** `meta.ultimoFestejado` (DES-D3-08): nivel de 1 al máximo y, si están, rangos con atributo y letra de la app. */
+function marcaValida(v: unknown): boolean {
+  if (!esObjeto(v) || !enteroEntre(v.nivel, 1, NIVEL_MAXIMO)) return false;
+  const rangos = v.rangos;
+  if (rangos === undefined) return true;
+  return (
+    esObjeto(rangos) &&
+    Object.entries(rangos).every(
+      ([atributo, letra]) => ATRIBUTOS.includes(atributo) && LETRAS_RANGO.includes(letra as string),
+    )
+  );
+}
+
+/**
+ * Las claves de `meta` que se copian del archivo y el validador de cada una; `referencia` es la de los hechos (D70). Las
+ * que fija la importación (`META_PROPIA`) y las del dispositivo no están: no se copian. `chequeoDescanso` y `descargas`
+ * ya rechazaron el archivo entero en `validarRangos` si no eran válidas (D96, REQ-F6-17), y acá llegan bien.
+ */
+const META_DEL_ARCHIVO: Readonly<Record<string, (valor: unknown, referencia: number) => boolean>> = {
+  // Descartar el recordatorio lo pospone 7 días desde ese momento: un valor más lejano que eso (más 1 día de margen,
+  // como los hechos) lo apagaría para siempre. Descartado, el recordatorio vuelve a regir.
+  recordatorioExportarHasta: (v, referencia) =>
+    Number.isSafeInteger(v) &&
+    (v as number) >= 0 &&
+    (v as number) <= referencia + DIAS_SIN_VOLVER * DIA_MS + MARGEN_FUTURO_MS,
+  inicio: inicioValido,
+  ultimoFestejado: marcaValida,
+  logrosAvisados: (v) => Array.isArray(v) && v.every(texto),
+  retestDescartado: diaValido,
+  chequeoDescanso: () => true,
+  descargas: () => true,
+};
+
+/** Las claves de `meta` que se pueden copiar del archivo (TASK-D2-08), para los tests y la documentación. */
+export const CLAVES_META_DEL_ARCHIVO: readonly string[] = Object.keys(META_DEL_ARCHIVO);
+
+/** `meta` sin las claves desconocidas ni las que traen un valor que la app no escribe. Sin cambios, los mismos datos. */
+function metaPermitida(datos: DatosPorTabla, referencia: number): DatosPorTabla {
+  const meta = datos.meta as { clave: string; valor: unknown }[];
+  const queda = meta.filter((f) => {
+    const validar = Object.hasOwn(META_DEL_ARCHIVO, f.clave) ? META_DEL_ARCHIVO[f.clave] : undefined;
+    return validar?.(f.valor, referencia) === true;
+  });
+  return queda.length === meta.length ? datos : { ...datos, meta: queda as DatosPorTabla["meta"] };
+}
+
 /**
  * Pasos 1 a 4 de DES-D2-04: leer y parsear, validar con el esquema DEL ARCHIVO, migrar en memoria hasta el actual y validar
  * de nuevo con el actual. No toca la base. Lanza `ErrorImportacion` y nada más: sin detalles del texto del archivo.
@@ -834,8 +932,11 @@ export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesP
   // lunes futuro sin dejar un hecho, y ese respaldo se tiene que poder importar (D93). Un lunes mal formado o repetido ya
   // rechazó el archivo en `validarRangos`.
   datos = sinDescargasFuturas(datos, semanaDe(referencia));
-  const maxAhoraHechos = hechos.reduce((m, h) => Math.max(m, h.instante), 0);
+  // TASK-D2-08: de `meta` quedan solo las claves conocidas con un valor válido. `generacion` y `maxAhora` del archivo ya
+  // se leyeron arriba (y abajo, la generación): se leen antes de filtrar.
   const generacion = numeroDeMeta(datos, "generacion");
+  datos = metaPermitida(datos, referencia);
+  const maxAhoraHechos = hechos.reduce((m, h) => Math.max(m, h.instante), 0);
   const sesiones = datos.sesiones as { estado: string }[];
   return {
     datos: recalcularPuntajes(datos, Math.max(ahora, maxAhoraHechos)),

@@ -1,4 +1,4 @@
-// REQ-F7-01 · REQ-F7-02 · REQ-F7-03 · REQ-F7-04 · REQ-F7-05 · TST-F7-001 · TST-F7-002 · TST-F7-003 · TST-F7-004 · TST-F7-005 · TST-F7-006 · TST-F7-007 · TST-F7-008 · TST-F7-009 · TST-F7-010 · TST-F7-011 · TST-F7-012 · TST-F7-032 · TST-F7-013 · TST-F7-014 · TASK-D3-01 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-75 · DES-D4-51 · TST-F5-091
+// REQ-F7-01 · REQ-F7-02 · REQ-F7-03 · REQ-F7-04 · REQ-F7-05 · TST-F7-001 · TST-F7-002 · TST-F7-003 · TST-F7-004 · TST-F7-005 · TST-F7-006 · TST-F7-007 · TST-F7-008 · TST-F7-009 · TST-F7-010 · TST-F7-011 · TST-F7-012 · TST-F7-032 · TST-F7-013 · TST-F7-014 · TASK-D3-01 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-75 · DES-D4-51 · TST-F5-091 · REQ-F9-14 · TST-F9-044 · TASK-D2-08
 // XP y nivel (DES-D3-01). Funciones puras: la hora entra como argumento y el resultado no depende del orden de carga.
 import { estadoSemana, inicioDeDia, sesionHecha } from "./semana";
 import { horaEfectiva, semanaDe, sumarDias } from "./tiempo";
@@ -11,7 +11,8 @@ const XP_MOVILIDAD = 50;
 const XP_MISION = 20;
 const XP_SEMANAL = 150;
 const TOPE_DIARIO = 250;
-const NIVEL_MAXIMO = 100;
+/** El nivel más alto (PAR-03): también acota `meta.ultimoFestejado` al importar (DES-D2-04). */
+export const NIVEL_MAXIMO = 100;
 
 /**
  * Bloques completos de una sesión de fuerza (PAR-80, DES-F8-03): suman como una misión (20 XP) dentro del tope diario.

@@ -1,11 +1,17 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TST-F1-085 · TASK-D4-04 · TASK-D4-54 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-11 · TASK-F9-06 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · DES-D2-09 · TASK-D4-53 · DES-D4-36 · DES-D4-37 · TASK-D4-60 · TASK-D4-74
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TST-F1-085 · TASK-D4-04 · TASK-D4-54 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-11 · TASK-F9-06 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · DES-D2-09 · TASK-D4-53 · DES-D4-36 · DES-D4-37 · TASK-D4-60 · TASK-D4-74 · REQ-F9-14 · TST-F9-047 · TST-F9-050 · TASK-D2-08
 // "Mis datos" (DES-D2-04, DES-D2-06, DES-D4-17): estado del almacenamiento, exportar con su aviso de datos de salud, importar
 // con su confirmación y borrar todo, cada sección en una tarjeta. Presenta y pide: las reglas están en `data/`.
 // Antes de confirmar la importación muestra qué trae el archivo válido: nombre y cantidades, sin valores (DES-D4-20).
 // "Exportar a planilla" (DES-D2-09) abre una ventana con el rango, el dolor opcional y el aviso; la arma `data/planilla`.
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { URL_REPORTE, VERSION_APP } from "../../config/version";
-import { ErrorImportacion, type ImportacionPreparada, LIMITE_ARCHIVO_BYTES } from "../../data/importar";
+import {
+  ErrorImportacion,
+  type ImportacionPreparada,
+  LIMITE_ARCHIVO_BYTES,
+  LIMITE_ARCHIVO_MB,
+  superaLimite,
+} from "../../data/importar";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { NombreTabla } from "../../domain/tipos";
 import { IconoTilde } from "../../ui/Iconos";
@@ -19,8 +25,11 @@ export { AvisoPersistencia, RecordatorioExportar } from "./AvisosDatos";
 
 /** Lo que la pantalla le pide a la app. Cada servicio ya sabe de la base, la generación y el reloj. */
 export type ServiciosDatos = {
-  /** `nombre` es el nombre real del archivo entregado: la confirmación lo muestra solo si `estado` es `hecha` (DES-D4-17). */
-  exportar: () => Promise<{ estado: "hecha" | "cancelada"; nombre: string }>;
+  /**
+   * `nombre` es el nombre real del archivo entregado: la confirmación lo muestra solo si `estado` es `hecha` (DES-D4-17).
+   * `bytes`, lo que pesa: si pasa el tope de la importación, la confirmación lo avisa (TASK-D2-08).
+   */
+  exportar: () => Promise<{ estado: "hecha" | "cancelada"; nombre: string; bytes?: number }>;
   /** Pasos 1 a 4 de la importación; lanza `ErrorImportacion` (con `codigo`, `tabla` y `campo`). */
   /**
    * La planilla de series (REQ-F9-13). `vacia`: no hay series en el rango y no se entregó nada. Fechas `AAAA-MM-DD` o
@@ -63,21 +72,86 @@ const SIN_VER: Record<string, string> = {
   "ARGFIT-D2-ARCHIVO": "El archivo está incompleto o no es un archivo de ArgFit. No cambiamos tus datos.",
   "ARGFIT-D2-ESQUEMA-NUEVO":
     "El archivo es de una versión más nueva de ArgFit. Actualizá la app y probá de nuevo. No cambiamos tus datos.",
-  "ARGFIT-D2-TAMANO": "El archivo es demasiado grande para ser de ArgFit (más de 10 MB). No cambiamos tus datos.",
+  "ARGFIT-D2-TAMANO": `El archivo es demasiado grande para ser de ArgFit (más de ${LIMITE_ARCHIVO_MB} MB). No cambiamos tus datos.`,
   "ARGFIT-D2-FUTURO":
     "El archivo trae un dato con fecha futura, que no puede ser de tus entrenamientos. No cambiamos tus datos.",
 };
 
-/** Qué decirle a la persona cuando el archivo no se puede importar (sin valores: solo qué dato y dónde). */
+/**
+ * TASK-D2-08: qué dato es, en palabras de la persona, por tabla y, si hace falta, por campo. Los nombres internos de las
+ * tablas y los campos quedan solo en el código para soporte.
+ */
+const DATO_DE_TABLA: Readonly<Record<string, string>> = {
+  meta: "una preferencia guardada",
+  perfil: "tus respuestas del perfil",
+  aptitud: "el cuestionario de aptitud",
+  confirmaciones: "un cambio de plan que confirmaste",
+  bloqueos: "un ejercicio pausado por dolor",
+  ejerciciosPropios: "un ejercicio propio",
+  ajustesEjercicio: "el equipo de un ejercicio",
+  rutinas: "una rutina",
+  versionesRutina: "una rutina",
+  plan: "tu plan",
+  sesiones: "una sesión",
+  series: "una serie",
+  tests: "un test",
+  misionesDia: "las misiones de un día",
+  misiones: "una misión",
+  puntajesMedidos: "los puntajes",
+  pausas: "una pausa",
+};
+const DATO_DE_CAMPO: Readonly<Record<string, string>> = {
+  "ajustesEjercicio.cargaMinima": "el peso más liviano de un ejercicio",
+  "ajustesEjercicio.paso": "el salto de peso de un ejercicio",
+  "ejerciciosPropios.paso": "el salto de peso de un ejercicio propio",
+  "versionesRutina.ejercicios": "las series o repeticiones de un ejercicio de una rutina",
+  "versionesRutina.descansoSeg": "el descanso de un ejercicio de una rutina",
+  "sesiones.fotoPlan": "las series o repeticiones planificadas de una sesión",
+  "sesiones.chequeoZonas": "el dolor que marcaste al empezar una sesión",
+  "series.carga": "el peso de una serie",
+  "series.reps": "las repeticiones de una serie",
+  "series.segundos": "los segundos de una serie",
+  "series.rir": "las repeticiones en reserva de una serie",
+  "series.dolor": "el dolor de una serie",
+  "series.zonaDolor": "la zona del dolor de una serie",
+  "tests.pesoCorporal": "el peso corporal de un test",
+  "perfil.edad": "tu edad",
+};
+const PROBLEMA: Readonly<Record<string, string>> = {
+  "ARGFIT-D2-RANGO": "tiene un valor que ArgFit no guarda",
+  "ARGFIT-D2-FORMA": "está incompleto o tiene un dato de otro tipo",
+  "ARGFIT-D2-DUPLICADO": "está repetido",
+  "ARGFIT-D2-REFERENCIA": "menciona algo que no está en el archivo",
+  "ARGFIT-D2-EN-CURSO": "trae más de una sesión en curso",
+  "ARGFIT-D2-MIGRACION-ARCHIVO": "no se pudo pasar a esta versión de ArgFit",
+};
+
+/** El código para soporte: el del error y, si se sabe, dónde (tabla y campo, sin valores). */
+export function codigoDeSoporte(e: unknown): string {
+  const { codigo, tabla, campo } = e as { codigo?: unknown; tabla?: unknown; campo?: unknown };
+  const base = typeof codigo === "string" ? codigo : "ARGFIT-D2-ARCHIVO";
+  const donde = [tabla, campo].filter((x): x is string => typeof x === "string").join(".");
+  return donde === "" ? base : `${base} (${donde})`;
+}
+
+/**
+ * Qué decirle a la persona cuando el archivo no se puede importar: qué dato, en palabras, y qué le pasa, sin valores ni
+ * nombres internos; al final, el código para soporte (TASK-D2-08).
+ */
 export function mensajeDeImportacion(e: unknown): string {
   const codigo = (e as { codigo?: unknown }).codigo;
   if (typeof codigo === "string" && SIN_VER[codigo] !== undefined) return SIN_VER[codigo];
-  const donde = e as { tabla?: string; campo?: string };
-  const lugar =
-    donde.tabla !== undefined
-      ? ` Revisá "${donde.tabla}"${donde.campo !== undefined ? `, campo "${donde.campo}"` : ""}.`
-      : "";
-  return `El archivo no se puede importar.${lugar} No cambiamos tus datos.`;
+  const { tabla, campo } = e as { tabla?: unknown; campo?: unknown };
+  const dato =
+    typeof tabla !== "string"
+      ? undefined
+      : ((typeof campo === "string" ? DATO_DE_CAMPO[`${tabla}.${campo}`] : undefined) ?? DATO_DE_TABLA[tabla]);
+  const problema = typeof codigo === "string" ? PROBLEMA[codigo] : undefined;
+  const que =
+    dato === undefined
+      ? " Tiene un dato que ArgFit no reconoce."
+      : ` ${dato.charAt(0).toUpperCase()}${dato.slice(1)} ${problema ?? "tiene un dato que ArgFit no reconoce"}.`;
+  return `El archivo no se puede importar.${que} No cambiamos tus datos. Código para soporte: ${codigoDeSoporte(e)}.`;
 }
 
 /** Lo que cuenta la vista previa (DES-D4-20): solo cuántas filas trae cada tabla, nunca qué dicen. */
@@ -106,7 +180,7 @@ const leerTexto = (archivo: File): Promise<string> =>
 export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTerminar, inicial, aviso }: Props) {
   const [pendiente, setPendiente] = useState<Pendiente | null>(inicial === "borrar" ? { tipo: "borrar" } : null);
   /** Archivo recién exportado (respaldo o planilla): solo se guarda cuando la entrega salió bien. */
-  const [exportado, setExportado] = useState<{ nombre: string; planilla: boolean } | null>(null);
+  const [exportado, setExportado] = useState<{ nombre: string; planilla: boolean; muyGrande?: boolean } | null>(null);
   /** Lo elegido en la ventana de la planilla y su mensaje (sin series o error), que se muestra dentro de la ventana. */
   const [rango, setRango] = useState({ desde: "", hasta: "", conDolor: false });
   const [avisoPlanilla, setAvisoPlanilla] = useState<string | null>(null);
@@ -154,7 +228,12 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
     setExportado(null);
     try {
       const resultado = await servicios.exportar();
-      if (resultado.estado === "hecha") setExportado({ nombre: resultado.nombre, planilla: false });
+      if (resultado.estado === "hecha")
+        setExportado({
+          nombre: resultado.nombre,
+          planilla: false,
+          muyGrande: resultado.bytes !== undefined && superaLimite(resultado.bytes),
+        });
       else botonExportar.current?.focus();
     } catch {
       setError({ texto: "No se pudo exportar. Probá de nuevo.", archivo: false });
@@ -292,6 +371,12 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
                   : "Tus datos quedaron guardados en el archivo "}
                 <strong className="mis-datos-archivo">{exportado.nombre}</strong>
               </p>
+              {exportado.muyGrande === true && (
+                <p className="mis-datos-aviso-tamano">
+                  Ojo: el archivo pesa más de {LIMITE_ARCHIVO_MB} MB, lo máximo que ArgFit puede importar, así que no
+                  vas a poder traerlo de vuelta. Guardalo igual y contanos con "Reportar un problema".
+                </p>
+              )}
               <p className="mis-datos-acciones">
                 <button
                   type="button"
