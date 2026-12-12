@@ -169,7 +169,10 @@ describe("período y resumen (REQ-F10-07)", () => {
     ver(base());
     expect(screen.getByText("Todavía no entrenaste.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Ir al plan" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "Series por músculo" })).toBeNull();
+    // Pedido de Mauro (2026-12-12): sin series igual se ven la figura y todos los músculos, en gris, para ubicarlos.
+    const bloque = screen.getByRole("region", { name: "Series por músculo" });
+    expect(within(bloque).getByRole("img", { name: "Figura del cuerpo, todavía sin series" })).toBeInTheDocument();
+    expect(within(bloque).getByRole("button", { name: /^Pecho.*0 series$/ })).toBeInTheDocument();
   });
 
   it("TST-F10-014 sin ninguna sesión muestra la barra sin discos y qué la carga (DES-D4-07, ideas originales)", () => {
@@ -271,7 +274,7 @@ describe("series por grupo (REQ-F10-09)", () => {
     expect(filas[1]).toHaveTextContent(/Dorsales.*4.*series/);
   });
 
-  it("TST-F10-018 el calentamiento y las series para revisión no suman a Pecho; sin series el bloque lo dice sin gráfico", () => {
+  it("TST-F10-018 el calentamiento y las series para revisión no suman a Pecho; sin series el bloque lo dice y lista todo en 0", () => {
     const series = [
       serie("s1", dia, BANCA, 1, { calentamiento: true }),
       serie("s1", dia, BANCA, 2, { calentamiento: true }),
@@ -280,7 +283,10 @@ describe("series por grupo (REQ-F10-09)", () => {
     ver(base({ sesiones: [sesion("s1", dia)], series }));
     const bloque = screen.getByRole("region", { name: "Series por músculo" });
     expect(within(bloque).getByText(/Todavía no hay series/)).toBeInTheDocument();
-    expect(within(bloque).queryAllByRole("listitem")).toHaveLength(0);
+    const filas = within(bloque).getAllByRole("listitem");
+    expect(filas[0]).toHaveTextContent(/^Pecho.*0 series$/);
+    expect(filas.every((f) => f.hasAttribute("data-sin-series"))).toBe(true);
+    expect(filas[0]?.querySelector<HTMLElement>(".evolucion-barra-relleno")?.style.width).toBe("0%");
   });
 });
 
@@ -292,10 +298,12 @@ describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => 
   it("TST-F10-021 6 series de press de banca dan Pecho 6, Hombros 3 y Tríceps 3, con coma decimal solo si hace falta y sin aclaración", () => {
     ver(base({ sesiones: [sesion("s1", dia)], series: hechas(6, BANCA) }));
     const filas = within(bloque()).getAllByRole("listitem");
-    expect(filas).toHaveLength(3);
     expect(filas[0]).toHaveTextContent(/^Pecho.*6 series$/);
     expect(filas[1]).toHaveTextContent(/^Hombros.*3 series$/);
     expect(filas[2]).toHaveTextContent(/^Tríceps.*3 series$/);
+    // Después van los músculos sin series, en 0 (pedido de Mauro, 2026-12-12).
+    expect(filas[3]).toHaveTextContent(/0 series$/);
+    expect(filas[3]).toHaveAttribute("data-sin-series");
     // Pedido de Mauro: junto a la figura queda solo cómo elegir un músculo.
     expect(within(bloque()).queryByText(/el secundario cuenta media serie/i)).toBeNull();
     expect(within(bloque()).queryByText(/Más oscuro/)).toBeNull();
@@ -321,14 +329,14 @@ describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => 
     ];
     ver(base({ sesiones: [sesion("s1", dia)], series }));
     expect(within(bloque()).getByText(/Todavía no hay series/)).toBeInTheDocument();
-    expect(within(bloque()).queryAllByRole("listitem")).toHaveLength(0);
+    expect(within(bloque()).getAllByRole("listitem")[0]).toHaveTextContent(/^Pecho.*0 series$/);
     cleanup();
     const dislocaciones = idEj("Dislocaciones de hombro con banda o palo");
     const movilidad = [1, 2].map((n) => serie("s1", dia, dislocaciones, n, { reps: null, segundos: 30, carga: 0 }));
     ver(base({ sesiones: [sesion("s1", dia)], series: movilidad }));
     const filas = within(bloque()).getAllByRole("listitem");
-    expect(filas).toHaveLength(1);
     expect(filas[0]).toHaveTextContent(/^Movilidad.*2 series$/);
+    expect(filas[1]).toHaveTextContent(/0 series$/);
   });
 
   it("TST-F10-026 con series en el cuerpo, el bloque suma la figura y siguen las barras, sin vista de tabla", () => {
@@ -338,17 +346,17 @@ describe("series por grupo con el secundario a media serie (REQ-F10-09)", () => 
         name: /Pecho 6 series, Hombros 3 series \(Hombros anteriores 3\), Tríceps 3 series/,
       }),
     ).toBeInTheDocument();
-    expect(within(bloque()).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(bloque()).getByText("1 a 5 de 23")).toBeInTheDocument();
     expect(within(bloque()).queryByRole("button", { name: /tabla/i })).toBeNull();
     expect(within(bloque()).queryByRole("table")).toBeNull();
   });
 
-  it("TST-F10-027 con series solo de movilidad no hay figura del cuerpo y sí las barras", () => {
+  it("TST-F10-027 con series solo de movilidad la figura va sin pintar y siguen las barras", () => {
     const dislocaciones = idEj("Dislocaciones de hombro con banda o palo");
     const movilidad = [1, 2].map((n) => serie("s1", dia, dislocaciones, n, { reps: null, segundos: 30, carga: 0 }));
     ver(base({ sesiones: [sesion("s1", dia)], series: movilidad }));
-    expect(within(bloque()).queryByRole("img", { name: /Figura del cuerpo/ })).toBeNull();
-    expect(within(bloque()).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(bloque()).getByRole("img", { name: "Figura del cuerpo, todavía sin series" })).toBeInTheDocument();
+    expect(within(bloque()).getAllByRole("listitem")[0]).toHaveTextContent(/^Movilidad.*2 series$/);
   });
 
   it("TST-F10-023 el bloque no muestra kilos por repeticiones, la palabra 'efectivas' ni una cantidad recomendada", () => {
@@ -376,31 +384,35 @@ describe("lista de músculos de a cinco con flechas (REQ-F10-15)", () => {
     const antes = within(bloque()).getByRole("button", { name: "Músculos anteriores" });
     const despues = within(bloque()).getByRole("button", { name: "Músculos siguientes" });
     expect(antes).toBeDisabled();
-    expect(within(bloque()).getByText("1 a 5 de 7")).toBeInTheDocument();
+    // Los 7 con series y los 16 músculos sin series, al final (pedido de Mauro, 2026-12-12).
+    expect(within(bloque()).getByText("1 a 5 de 23")).toBeInTheDocument();
     despues.focus();
     fireEvent.click(despues);
-    expect(nombres()).toEqual(["Romboides", "Bíceps"]);
-    expect(within(bloque()).getByText("6 a 7 de 7")).toBeInTheDocument();
-    expect(despues).toBeDisabled();
-    // La flecha tocada se apaga en la punta: el foco pasa a la otra.
-    expect(antes).toHaveFocus();
+    expect(nombres()).toEqual(["Romboides", "Bíceps", "Trapecio superior", "Infraespinoso y redondos", "Serrato"]);
+    expect(within(bloque()).getByText("6 a 10 de 23")).toBeInTheDocument();
     // La barra se mide contra el músculo con más series del período, no de la página: 2 de 6.
     const primera = within(bloque()).getAllByRole("listitem")[0];
     expect(primera?.querySelector<HTMLElement>(".evolucion-barra-relleno")?.style.width).toBe("33%");
-    fireEvent.click(antes);
+    fireEvent.click(despues);
+    fireEvent.click(despues);
+    fireEvent.click(despues);
+    expect(within(bloque()).getByText("21 a 23 de 23")).toBeInTheDocument();
+    expect(despues).toBeDisabled();
+    // La flecha tocada se apaga en la punta: el foco pasa a la otra.
+    expect(antes).toHaveFocus();
+    for (let i = 0; i < 4; i++) fireEvent.click(antes);
     expect(nombres()[0]).toBe("Pecho");
     expect(antes).toBeDisabled();
   });
 
-  it("TST-F10-035 los nombres son los de la figura; sin zona van al final, y con cinco o menos no hay flechas", () => {
+  it("TST-F10-035 los nombres son los de la figura; sin zona van después de los que tienen series, y antes de los que no", () => {
     const dislocaciones = idEj("Dislocaciones de hombro con banda o palo");
     const movilidad = [1, 2].map((n) => serie("s1", dia, dislocaciones, n, { reps: null, segundos: 30, carga: 0 }));
     const { container } = ver(base({ sesiones: [sesion("s1", dia)], series: [...hechas(6, BANCA), ...movilidad] }));
-    expect(nombres()).toEqual(["Pecho", "Hombros anteriores", "Tríceps", "Movilidad"]);
+    expect(nombres()).toEqual(["Pecho", "Hombros anteriores", "Tríceps", "Movilidad", "Trapecio superior"]);
     const zonas = [...container.querySelectorAll(".mapa-cuerpo-zona")];
     const zonasDeLaFigura = new Set(zonas.map((z) => z.getAttribute("data-zona")));
-    for (const n of ["Pecho", "Hombros anteriores", "Tríceps"]) expect(zonasDeLaFigura).toContain(n);
-    expect(within(bloque()).queryByRole("button", { name: /Músculos (anteriores|siguientes)/ })).toBeNull();
+    for (const n of ["Pecho", "Tríceps", "Trapecio superior"]) expect(zonasDeLaFigura).toContain(n);
   });
 });
 
@@ -420,26 +432,30 @@ describe("el músculo elegido en la figura y en la lista (REQ-F10-16)", () => {
     expect(within(bloque()).queryByRole("button", { name: /^Bíceps/ })).toBeNull();
     fireEvent.pointerUp(zonas(container, "Bíceps")[0] as Element);
     expect(boton("Bíceps")).toHaveAttribute("aria-pressed", "true");
-    expect(within(bloque()).getByText("6 a 7 de 7")).toBeInTheDocument();
+    expect(within(bloque()).getByText("6 a 10 de 23")).toBeInTheDocument();
     // El antebrazo se pinta con el bíceps (lo acompaña): se ilumina con él.
     expect(elegidas(container)).toEqual(new Set(["Bíceps", "Antebrazo"]));
     fireEvent.pointerUp(zonas(container, "Bíceps")[0] as Element);
     expect(boton("Bíceps")).toHaveAttribute("aria-pressed", "false");
     expect(elegidas(container).size).toBe(0);
-    // Un músculo sin series no se elige.
+    // Un músculo sin series también se elige (pedido de Mauro, 2026-12-12): su fila en 0 y su zona iluminada.
     fireEvent.pointerUp(zonas(container, "Cuádriceps")[0] as Element);
-    expect(elegidas(container).size).toBe(0);
+    expect(boton("Cuádriceps")).toHaveAttribute("aria-pressed", "true");
+    expect(boton("Cuádriceps")).toHaveTextContent(/0 series$/);
+    expect(within(bloque()).getByText("11 a 15 de 23")).toBeInTheDocument();
+    expect(elegidas(container)).toEqual(new Set(["Cuádriceps"]));
   });
 
   it("TST-F10-036 el tibial es un músculo propio: su fila con sus ejercicios, sin pintarse con la pantorrilla", () => {
     const talones = idEj("Elevación de talones de pie con carga");
     const puntas = idEj("Elevación de puntas con banda, sentado");
     const primero = ver(base({ sesiones: [sesion("s1", dia)], series: hechas(4, talones) }));
-    // Solo pantorrilla: el tibial queda sin color y tocarlo no elige nada.
+    // Solo pantorrilla: el tibial queda sin color, pero se elige igual con su fila en 0 (pedido de Mauro, 2026-12-12).
     expect(zonas(primero.container, "Tibial").every((z) => z.getAttribute("data-nivel") === "0")).toBe(true);
-    expect(zonas(primero.container, "Tibial").some((z) => z.hasAttribute("data-tocable"))).toBe(false);
     fireEvent.pointerUp(zonas(primero.container, "Tibial")[0] as Element);
-    expect(elegidas(primero.container).size).toBe(0);
+    expect(boton("Tibial")).toHaveTextContent(/0 series$/);
+    expect(boton("Tibial")).toHaveAttribute("aria-pressed", "true");
+    expect(elegidas(primero.container)).toEqual(new Set(["Tibial"]));
     primero.unmount();
     const series = [...hechas(4, talones), ...hechas(3, puntas)];
     const { container } = ver(base({ sesiones: [sesion("s1", dia)], series }));

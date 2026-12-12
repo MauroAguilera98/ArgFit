@@ -58,7 +58,7 @@ describe("MapaCuerpo (REQ-F10-12, DES-F10-05)", () => {
     expect(opacidad(3)).toBeGreaterThan(opacidad(2));
   });
 
-  it("TST-F10-027 con series solo de movilidad o de un ejercicio propio no hay figura", () => {
+  it("TST-F10-027 con series solo de movilidad o de un ejercicio propio la figura va igual, toda sin pintar", () => {
     const { container } = render(
       <MapaCuerpo
         grupos={[
@@ -67,7 +67,11 @@ describe("MapaCuerpo (REQ-F10-12, DES-F10-05)", () => {
         ]}
       />,
     );
-    expect(container).toBeEmptyDOMElement();
+    // Pedido de Mauro (2026-12-12): la figura va siempre, para ubicar cada músculo aunque no tenga series.
+    expect(screen.getByRole("img")).toHaveAccessibleName("Figura del cuerpo, todavía sin series");
+    const todas = [...container.querySelectorAll(".mapa-cuerpo-zona")];
+    expect(todas.length).toBeGreaterThan(0);
+    expect(todas.every((z) => z.getAttribute("data-nivel") === "0")).toBe(true);
     expect(textoMapaCuerpo([{ grupo: "Movilidad", series: 8 }])).toBe("");
   });
 

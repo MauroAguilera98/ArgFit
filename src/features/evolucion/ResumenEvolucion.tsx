@@ -23,6 +23,7 @@ import {
   seriesPorMusculo,
   seriesPorZona,
   sesionesDelDia,
+  todosLosMusculos,
 } from "../../domain/evolucion";
 import type { ZonaCuerpo } from "../../domain/gruposMusculares";
 import type { EjercicioPropio, Pausa, Plan, Serie, Sesion, Unidad, VersionRutina } from "../../domain/tipos";
@@ -73,7 +74,7 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
       resumen: resumenPeriodo({ sesiones, series, planes, pausas }, p),
       grupos: seriesPorGrupo(series, p),
       zonas: seriesPorZona(series, p),
-      musculos: seriesPorMusculo(series, p),
+      musculos: todosLosMusculos(seriesPorMusculo(series, p)),
     }),
     [sesiones, series, planes, pausas, p],
   );
@@ -93,6 +94,16 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
   };
   const { resumen, grupos, zonas, musculos } = calculo;
   // La constancia y las cifras del período van en una misma tarjeta (TASK-D4-61).
+  // La figura y la lista van siempre, también sin series (pedido de Mauro, 2026-12-12): todos los músculos, en gris
+  // los que no tienen, para ver su nombre y ubicarlos.
+  const musculosEl = (
+    <section aria-label="Series por músculo">
+      <h2>Series por músculo</h2>
+      {grupos.length === 0 && <p>Todavía no hay series en este período.</p>}
+      <MapaCuerpo grupos={grupos} zonas={zonas} elegida={elegida} onElegir={setElegida} />
+      <ListaMusculos key={id} filas={musculos} elegida={elegida} onElegir={setElegida} />
+    </section>
+  );
   const constanciaEl = sesiones.some((x) => x.estado === "completa") ? (
     <ConstanciaAncha
       key={id}
@@ -124,6 +135,7 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
             <BarraVacia />
             {semana}
           </div>
+          {musculosEl}
         </>
       ) : (
         <>
@@ -146,17 +158,7 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
 
           {semana}
 
-          <section aria-label="Series por músculo">
-            <h2>Series por músculo</h2>
-            {grupos.length === 0 ? (
-              <p>Todavía no hay series en este período.</p>
-            ) : (
-              <>
-                <MapaCuerpo grupos={grupos} zonas={zonas} elegida={elegida} onElegir={setElegida} />
-                <ListaMusculos key={id} filas={musculos} elegida={elegida} onElegir={setElegida} />
-              </>
-            )}
-          </section>
+          {musculosEl}
         </>
       )}
     </section>
