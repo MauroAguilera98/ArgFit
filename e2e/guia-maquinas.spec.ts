@@ -43,7 +43,7 @@ test("TST-F2-065 el libro con el signo de pregunta abre la guía de máquinas y 
   // Debajo de las máquinas, las barras con cuánto pesan (TST-F2-069).
   const olimpica = page
     .locator("li.guia-maquina")
-    .filter({ has: page.getByRole("heading", { name: "Barra olímpica" }) });
+    .filter({ has: page.getByRole("heading", { name: "Barra olímpica", exact: true }) });
   await olimpica.scrollIntoViewIfNeeded();
   await expect(olimpica.getByText("Pesa: 20 kg")).toBeVisible();
   await expect(olimpica.getByText("Equipo: Barra")).toBeVisible();
