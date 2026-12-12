@@ -132,12 +132,6 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
             <div aria-live="polite">
               {resumen.sesiones === 0 && <p>No hay sesiones en este período. Cuando entrenes, aparecen acá.</p>}
               <dl className="datos-grandes evolucion-cifras">
-                {resumen.sesiones > 0 && (
-                  <div>
-                    <dt>Sesiones de fuerza</dt>
-                    <dd>{resumen.sesiones}</dd>
-                  </div>
-                )}
                 {resumen.semanas !== null && (
                   <div>
                     <dt>Semanas cumplidas</dt>

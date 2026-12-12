@@ -15,16 +15,15 @@ export function discosCargados(hechas: number, planificadas: number): number {
   return Math.min(Math.floor(planificadas), Math.floor(hechas));
 }
 
-/** La línea debajo del número; sin culpa (P4): dice cuánto falta, nunca que algo quedó sin hacer. */
+/**
+ * La línea debajo de la barra; sin culpa (P4): cómo se carga, o que está cargada. A mitad de semana no dice cuánto falta
+ * (pedido de Mauro, 2026-12-12: "sacale el texto que dice “te faltan x sesiones para cargar la barra”"): eso ya lo dice
+ * el número de arriba.
+ */
 export function lineaBarra(hechas: number, planificadas: number): string | null {
   if (!Number.isFinite(hechas) || !Number.isFinite(planificadas) || planificadas <= 0) return null;
   if (hechas <= 0) return "Cada sesión de fuerza carga un disco de cada lado.";
-  if (hechas < planificadas) {
-    const falta = planificadas - hechas;
-    return falta === 1
-      ? "Te falta 1 sesión para cargar la barra."
-      : `Te faltan ${falta} sesiones para cargar la barra.`;
-  }
+  if (hechas < planificadas) return null;
   if (hechas === planificadas) return "Barra cargada.";
   return `Barra cargada y ${hechas - planificadas} de yapa.`;
 }

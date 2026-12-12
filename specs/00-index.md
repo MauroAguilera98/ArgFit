@@ -1,5 +1,5 @@
 ---
-version: 0.1.196
+version: 0.1.197
 ---
 
 # Mapa de specs
@@ -11,12 +11,12 @@ version: 0.1.196
 | `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.12.1 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.33.0 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.14.0 | aprobado |
-| `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.44.0 | aprobado |
+| `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.45.0 | aprobado |
 | `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.30.0 | aprobado |
 | `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.13.0 | aprobado |
 | `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.10.0 | aprobado |
 | `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.8.0 | aprobado |
-| `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.19.0 | aprobado |
+| `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.20.0 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.3.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.6.0 | aprobado |
 | `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.8.0 | aprobado |
@@ -32,7 +32,7 @@ version: 0.1.196
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.3.0 | aprobado |
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.75.0 | aprobado |
-| `specs/tareas/00-lotes.md` | 4 Tareas | 0.141.0 | aprobado |
+| `specs/tareas/00-lotes.md` | 4 Tareas | 0.142.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.9.0 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.10.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.16.0 | aprobado |
@@ -41,7 +41,7 @@ version: 0.1.196
 | `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.15.0 | aprobado |
 | `specs/tareas/F7-personaje-tareas.md` | 4 Tareas | 0.4.0 | aprobado |
 | `specs/tareas/F8-misiones-tareas.md` | 4 Tareas | 0.3.0 | aprobado |
-| `specs/tareas/F10-evolucion-tareas.md` | 4 Tareas | 0.17.0 | aprobado |
+| `specs/tareas/F10-evolucion-tareas.md` | 4 Tareas | 0.18.0 | aprobado |
 | `specs/tareas/F11-logros-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
 | `specs/tareas/F12-suscripcion-tareas.md` | 4 Tareas (post-MVP) | 0.3.0 | aprobado |
 | `specs/tareas/F9-prueba-tareas.md` | 4 Tareas (grupo de prueba) | 0.6.0 | aprobado |
