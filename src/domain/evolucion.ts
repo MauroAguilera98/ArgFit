@@ -1,3 +1,4 @@
+// REQ-F10-06 · TST-F10-048 · TASK-D2-07
 // REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01
 // REQ-F10-03 · REQ-F7-06 · TST-F10-038 · TST-F10-039 · TASK-F7-06 · DES-D3-02
 // REQ-F9-13 · TST-F9-034 · TASK-F9-08 · REQ-F10-11 · TST-F10-032 · TASK-D4-48
@@ -42,7 +43,7 @@ import type {
 import { centesimasALb } from "./unidades";
 import { unoRm } from "./unoRm";
 import { motivosInvalidos } from "./validacion";
-import { type HechosXp, xpTotal } from "./xp";
+import { type HechosXp, type ResultadoXp, xpTotal } from "./xp";
 
 export type RangoFechas = "3m" | "6m" | "1a" | "todo";
 export const RANGOS_FECHAS: readonly { id: RangoFechas; nombre: string }[] = [
@@ -250,12 +251,12 @@ export type SemanaXp = {
  * XP por semana (REQ-F10-04): las últimas 12 semanas (o el rango elegido), con la misma `xpTotal` de DES-D3-01. Las semanas
  * cumplidas se marcan y las de pausa dicen "pausa": nunca figuran como falladas. La misión semanal cuenta en su semana.
  */
-export function xpPorSemana(hechos: HechosXp, rango: RangoFechas | "12s", ahora: number): SemanaXp[] {
+export function xpPorSemana(hechos: HechosXp, rango: RangoFechas | "12s", ahora: number, xp?: ResultadoXp): SemanaXp[] {
   const ahoraEf = horaEfectiva(ahora, hechos.maxAhora);
   const actual = semanaDe(ahoraEf);
   const desde = rango === "12s" ? sumarDias(actual, -77) : desdeDe(rango, ahoraEf);
   const porSemana = new Map<DiaLogico, number>();
-  for (const e of xpTotal(hechos, ahora).eventos) {
+  for (const e of (xp ?? xpTotal(hechos, ahora)).eventos) {
     const semana = e.tipo === "semanal" ? e.id.slice("semanal:".length) : semanaDe(inicioDeDia(e.dia));
     porSemana.set(semana, (porSemana.get(semana) ?? 0) + e.xp);
   }
