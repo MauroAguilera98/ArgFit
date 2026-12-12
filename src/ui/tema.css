@@ -5240,21 +5240,22 @@ summary.desplegable.pista {
 
 .descanso-tiempo output {
   display: block;
-  font-size: 3rem;
+  font-size: 1.05rem;
   font-weight: 700;
   text-align: center;
   /* PV-07 · TASK-D4-74: la cuenta no salta de ancho al cambiar cada segundo. */
   font-variant-numeric: tabular-nums;
 }
 
-/* DES-D4-10: el descanso como un disco que se descarga; la cuenta va en el agujero del disco. */
+/* DES-D4-10: el descanso como un disco que se descarga; la cuenta va en el agujero del disco. En la barra (TASK-F5-21) es
+   un aro chico, a la izquierda de los botones. */
 .descanso-disco {
   position: relative;
   display: grid;
   place-items: center;
-  width: min(220px, 70vw);
+  width: 64px;
   aspect-ratio: 1;
-  margin: 8px auto;
+  margin: 0;
 }
 
 .descanso-aro {
@@ -5891,33 +5892,89 @@ summary.desplegable.pista {
   color: var(--peligro);
 }
 
-/* Descanso (REQ-F5-12): los botones parejos; en una columna pareja a 360 px y en una fila donde entran. En la fila,
-   una columna por botón: sin "Pausar" (cuenta en cero) quedan dos mitades, sin un hueco vacío (sin `:has`, tres). */
+/* Descanso (REQ-F5-12, DES-F5-02, TASK-F5-21): una barra fija abajo, no una ventana. En el teléfono va encima de la barra
+   de pestañas y de su borde seguro; en escritorio, al pie, a la derecha de la columna de navegación. No tapa nada de
+   lo que se puede llevar a la vista: mientras está, el cuerpo y el margen de scroll suman su alto medido (abajo). El
+   contenido se alinea con el de la pantalla (640 px de ancho máximo, 16 px de relleno). Va debajo de las ventanas. */
+.descanso-barra {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--alto-nav) + env(safe-area-inset-bottom, 0px));
+  z-index: 11;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px max(16px, calc((100% - 608px) / 2));
+  background: var(--superficie);
+  border-top: 1px solid var(--borde);
+  box-shadow: 0 -2px 8px rgb(0 0 0 / 0.12);
+}
+
+.descanso-controles {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.descanso-estado {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Los botones parejos (DES-D4-44): una columna por botón también a 360 px; sin "Pausar" (cuenta en cero) quedan dos
+   mitades, sin un hueco vacío (sin `:has`, tres). */
 .descanso-botones {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--espacio-botones);
+}
+
+.descanso-botones:has(> :nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .descanso-botones > button[type="button"] {
   width: 100%;
   margin: 0;
+  white-space: nowrap;
 }
 
-@media (min-width: 36rem) {
-  .descanso-botones {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .descanso-botones:has(> :nth-child(2):last-child) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* "Avisarme al terminar": la casilla con la tarjeta de opción de la app (44 px o más de zona tocable). */
+/* "Avisarme al terminar": la casilla con la tarjeta de opción de la app (44 px o más de zona tocable), a todo el ancho. */
 .opcion.descanso-casilla {
+  grid-column: 1 / -1;
   align-items: center;
-  margin-top: 12px;
+  margin: 0;
+}
+
+/* Mientras la barra está a la vista (`data-descanso="curso"` y su alto medido en `--alto-descanso`, que pone la
+   pantalla): el final de la sesión ("Terminar sesión") se puede llevar por encima de la barra y un campo con foco no
+   queda debajo (PV-10). Sin la medida, una reserva de 132 px. */
+html[data-descanso="curso"] {
+  scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px) + var(--alto-descanso, 132px));
+}
+
+html[data-descanso="curso"] body {
+  padding-bottom: calc(var(--alto-nav) + env(safe-area-inset-bottom, 0px) + var(--alto-descanso, 132px));
+}
+
+@media (min-width: 960px) {
+  .descanso-barra {
+    left: var(--ancho-lateral);
+    bottom: 0;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html[data-descanso="curso"] {
+    scroll-padding-bottom: calc(8px + var(--alto-descanso, 132px));
+  }
+
+  html[data-descanso="curso"] body {
+    padding-bottom: var(--alto-descanso, 132px);
+  }
 }
 
 label.opcion.descanso-casilla input[type="checkbox"] {

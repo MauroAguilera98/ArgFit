@@ -1,8 +1,26 @@
 // REQ-F5-01 · REQ-F5-02 · TST-F5-107 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04 · REQ-F5-22 · TST-F5-068 · TASK-F5-14 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F5-21 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-D4-62 · TASK-D4-64
+// REQ-F5-12 · TST-F5-094 · DES-F5-02 · TASK-F5-21
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { BIBLIOTECA } from "../src/catalogo/biblioteca";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
+
+/**
+ * TST-F5-094: con la barra del descanso a la vista, el final de la sesión se lleva por encima de ella. Se va al fondo de
+ * la página y lo que se ve en el centro de "Terminar sesión" es el botón, no la barra.
+ */
+async function terminarSinTapar(page: Page): Promise<void> {
+  await expect(page.getByRole("region", { name: "Descanso" })).toBeVisible();
+  // Sin animación: la página tiene `scroll-behavior: smooth`.
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  const terminar = page.getByRole("button", { name: "Terminar sesión" });
+  const libre = await terminar.evaluate((el) => {
+    const c = el.getBoundingClientRect();
+    const arriba = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2);
+    return arriba !== null && el.contains(arriba);
+  });
+  expect(libre, "la barra del descanso no tapa 'Terminar sesión'").toBe(true);
+}
 
 test.use({ viewport: { width: 360, height: 740 } });
 
@@ -63,8 +81,8 @@ test("TST-F5-021 TST-F6-029 recorrido completo: inicio, plan y sesión con una s
   await page.getByRole("button", { name: "RIR 2", exact: true }).click();
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText(/^Serie 1: /).first()).toBeVisible();
-  // El descanso es una ventana: se saltea para seguir (D102).
-  await page.getByRole("button", { name: "Saltear descanso" }).click();
+  // El descanso es una barra abajo (TST-F5-094): no hace falta saltearlo para seguir y no tapa "Terminar sesión".
+  await terminarSinTapar(page);
 
   // Terminar: incompleta, con el ejercicio cortado en el resumen y sin empujar a seguir.
   await page.getByRole("button", { name: "Terminar sesión" }).click();
@@ -191,7 +209,7 @@ test("TST-F5-076 TST-F5-075 el toque del plan vale una sola vez: recargar o volv
   await page.getByRole("button", { name: "RIR 2", exact: true }).click();
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText(/^Serie 1: /).first()).toBeVisible();
-  await page.getByRole("button", { name: "Saltear descanso" }).click();
+  await terminarSinTapar(page);
   await page.getByRole("button", { name: "Terminar sesión" }).click();
   await expect(page.getByRole("heading", { name: "Sesión terminada" })).toBeVisible();
   const [terminada] = await leerFilas(page, "sesiones");
