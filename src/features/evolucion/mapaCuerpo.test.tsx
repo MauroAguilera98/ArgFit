@@ -232,8 +232,8 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
   });
 
   it("TST-F10-026 el core tiene abdominales y oblicuos, y cada uno se pinta con sus series", () => {
-    // Los oblicuos se ven de frente y, al costado de la cintura, de espaldas.
-    expect(delGrupo("Core")).toEqual(["Abdominales", "Oblicuos", "Oblicuos"]);
+    // Los oblicuos se ven de frente y, al costado de la cintura, de espaldas; el flexor de cadera, junto a la ingle.
+    expect(delGrupo("Core")).toEqual(["Abdominales", "Oblicuos", "Flexores de cadera", "Oblicuos"]);
     const { container } = render(
       <MapaCuerpo
         grupos={[{ grupo: "Core", series: 4.5 }]}
@@ -266,7 +266,7 @@ describe("la silueta (DES-F10-05, pedido de Mauro)", () => {
   it("TST-F10-026 la silueta y los músculos calcados de las referencias dan trazos válidos en las dos figuras", () => {
     const { container } = render(<MapaCuerpo grupos={BANCA} />);
     const trazos = [...container.querySelectorAll("path")].map((p) => p.getAttribute("d") ?? "");
-    expect(trazos.length).toBe(ZONAS.length + 3);
+    expect(trazos.length).toBe(ZONAS.length + 2);
     for (const d of trazos) {
       expect(d).toMatch(/^M/);
       expect(d).not.toMatch(/NaN|Infinity|undefined/);
@@ -281,14 +281,12 @@ describe("la silueta (DES-F10-05, pedido de Mauro)", () => {
     expect(zonas(container, "Cuádriceps")).toHaveLength(2);
   });
 
-  it("TST-F10-026 los músculos sin series quedan sin color y las líneas de detalle nunca se pintan", () => {
+  it("TST-F10-026 los músculos sin series quedan sin color y no hay ningún músculo dibujado que nunca se pinte", () => {
     const { container } = render(<MapaCuerpo grupos={BANCA} />);
-    const detalle = [...container.querySelectorAll(".mapa-cuerpo-detalle")];
-    expect(detalle).toHaveLength(1);
-    expect(detalle[0]?.getAttribute("d")).not.toMatch(/NaN|Infinity/);
-    expect(detalle[0]).not.toHaveAttribute("data-grupo");
+    // El flexor de cadera era solo un trazo; desde que tiene sus 4 ejercicios de fuerza es una zona más (pedido de Mauro).
+    expect(container.querySelectorAll(".mapa-cuerpo-detalle")).toHaveLength(0);
+    expect(zonas(container, "Core").some((z) => z.getAttribute("data-zona") === "Flexores de cadera")).toBe(true);
     const regla = (selector: string) => new RegExp(`${selector}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
     expect(regla("\\.mapa-cuerpo-zona")).toMatch(/fill-opacity: 0;/);
-    expect(regla("\\.mapa-cuerpo-detalle")).toMatch(/fill: none;/);
   });
 });

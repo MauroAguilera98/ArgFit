@@ -101,6 +101,14 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
     expect(zonasDeEjercicio(ficha("EJ-216"))).toEqual({ principales: ["Romboides"], secundarias: ["Trapecio medio"] });
     // Leñador: oblicuos principal, abdominales acompaña; plancha: abdominales, y los hombros acompañan.
     expect(zonasDeEjercicio(ficha("EJ-077"))).toEqual({ principales: ["Oblicuos"], secundarias: ["Abdominales"] });
+    // Flexor de cadera: la elevación de rodillas colgado lo suma como secundario; la elevación de rodilla con banda, como
+    // principal. Sus estiramientos, como toda movilidad, no suman.
+    expect(zonasDeEjercicio(ficha("EJ-076"))).toEqual({
+      principales: ["Abdominales"],
+      secundarias: ["Flexores de cadera"],
+    });
+    expect(zonasDeEjercicio(ficha("EJ-220"))).toEqual({ principales: ["Flexores de cadera"], secundarias: [] });
+    expect(zonasDeEjercicio(ficha("EJ-087"))).toEqual({ principales: [], secundarias: [] });
     expect(zonasDeEjercicio(ficha("EJ-058"))).toEqual({
       principales: ["Abdominales"],
       secundarias: ["Hombros anteriores"],

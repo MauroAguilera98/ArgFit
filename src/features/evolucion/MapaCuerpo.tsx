@@ -6,10 +6,12 @@
 // abajo hacia arriba, primero la de más series (`data-orden`). Pedidos de Mauro: la silueta y los músculos son los de
 // sus dos imágenes de referencia, calcados (`mapaCuerpoFormas`), sin color hasta que tienen series; la espalda va
 // dividida en trapecio superior, trapecio medio, romboides, infraespinoso y redondos, dorsales y lumbares, el deltoides
-// en anterior, lateral y posterior, y el core en abdominales y oblicuos, cada zona con sus propias series.
+// en anterior, lateral y posterior, y el core en abdominales, oblicuos y
+// flexores de cadera, cada zona con sus propias series.
 // El músculo principal de cada ejercicio se pinta más oscuro que los que lo acompañan. Tocar un músculo
 // con series lo elige: se ilumina acá y se marca en la lista (REQ-F10-16); con el teclado se elige desde la lista. Un
-// músculo pintado solo porque acompaña a otro (el antebrazo al bíceps) elige a ese otro; el tibial es uno propio.
+// músculo pintado solo porque acompaña a otro (el antebrazo al bíceps) elige a ese otro; el tibial y el flexor de
+// cadera son propios.
 import { useRef } from "react";
 import {
   GRUPOS_CUERPO,
@@ -111,6 +113,7 @@ export const ZONAS: readonly Zona[] = [
   { zona: "Oblicuos", d: partes(FRENTE, OBLICUOS_FRENTE) },
   { zona: "Cuádriceps", d: partes(FRENTE, CUADRICEPS) },
   { zona: "Aductores", d: partes(FRENTE, ADUCTORES_FRENTE) },
+  { zona: "Flexores de cadera", d: partes(FRENTE, FLEXOR_CADERA) },
   { zona: "Pantorrillas", d: partes(FRENTE, PANTORRILLA_FRENTE) },
   { zona: "Tibial", d: partes(FRENTE, TIBIAL) },
   { zona: "Hombros laterales", d: partes(ESPALDAS, HOMBRO_ESPALDAS) },
@@ -130,9 +133,6 @@ export const ZONAS: readonly Zona[] = [
   { zona: "Isquiotibiales", d: partes(ESPALDAS, ISQUIOTIBIALES) },
   { zona: "Pantorrillas", d: partes(ESPALDAS, PANTORRILLA_ESPALDAS) },
 ];
-
-/** El flexor de cadera, que en la biblioteca es movilidad: solo trazo, nunca se pinta. */
-const DETALLE = partes(FRENTE, FLEXOR_CADERA);
 
 /**
  * Las series de cada grupo pintado, de mayor a menor, para quien no ve la figura; si el grupo tiene más de una zona con
@@ -221,7 +221,6 @@ export function MapaCuerpo({ grupos, zonas, elegida = null, onElegir }: PropsMap
             d={z.d}
           />
         ))}
-        <path className="mapa-cuerpo-detalle" d={DETALLE} />
       </svg>
       {onElegir !== undefined && <figcaption className="mapa-cuerpo-leyenda">{TOCAR}</figcaption>}
     </figure>
