@@ -560,11 +560,45 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
   });
 
   const aviso = { version: "1", fecha: AHORA - 3 * DIA };
+  it.each<[string, unknown, string[]]>([
+    ["respondidas con un texto de 5 MB", ["x".repeat(5 * 1024 * 1024)], []],
+    ["200.000 respondidas", Array.from({ length: 200_000 }, () => "objetivo"), ["objetivo"]],
+    ["una pregunta respondida que no existe", ["objetivo", "inventada"], ["objetivo"]],
+    ["una pregunta respondida repetida", ["objetivo", "sexo", "objetivo"], ["objetivo", "sexo"]],
+    // La preferencia de series de aproximación no es una pregunta: `responderPerfil` no la anota.
+    ["la preferencia de series de aproximación", ["sexo", "seriesAproximacion", "objetivo"], ["sexo", "objetivo"]],
+    ["respondidas que no son textos", [1, null, { campo: "sexo" }, ["objetivo"], "sexo"], ["sexo"]],
+    ["respondidas que no son una lista", "todas", []],
+  ])(
+    "TST-F9-044 un inicio con %s conserva el aviso y la recomendación vista, y de las respondidas quedan las preguntas del cuestionario sin repetir, en su orden",
+    async (_t, respondidas, quedan) => {
+      const { archivo } = await conInicio();
+      const otra = await nuevaBase();
+      await importar(otra, conInicioCambiado(archivo, { aviso, respondidas, recomendacionVista: "apt-1" }));
+      expect((await otra.meta.get("inicio"))?.valor).toEqual({
+        aviso,
+        respondidas: quedan,
+        recomendacionVista: "apt-1",
+      });
+      expect((await otra.perfil.get("yo"))?.objetivo).toBe("fuerza");
+    },
+  );
+
+  it.each<[string, unknown]>([
+    ["un texto", "hola"],
+    ["un número", 42],
+    ["una lista", []],
+    ["nulo", null],
+    ["un booleano", true],
+  ])("TST-F9-044 un inicio que no es un objeto (%s) se descarta y el archivo entra igual", async (_t, valor) => {
+    const { archivo } = await conInicio();
+    const otra = await nuevaBase();
+    await importar(otra, conInicioCambiado(archivo, valor));
+    expect(await otra.meta.get("inicio")).toBeUndefined();
+    expect((await otra.perfil.get("yo"))?.objetivo).toBe("fuerza");
+  });
+
   it.each([
-    ["respondidas con un texto de 5 MB", { aviso, respondidas: ["x".repeat(5 * 1024 * 1024)] }],
-    ["200.000 respondidas", { aviso, respondidas: Array.from({ length: 200_000 }, () => "objetivo") }],
-    ["una pregunta respondida que no existe", { aviso, respondidas: ["objetivo", "inventada"] }],
-    ["una pregunta respondida repetida", { aviso, respondidas: ["objetivo", "sexo", "objetivo"] }],
     ["un aviso de 1 MB", { aviso: { ...aviso, version: "1".repeat(1024 * 1024) }, respondidas: [] }],
     ["un aviso de una versión que no existe", { aviso: { ...aviso, version: "2" }, respondidas: [] }],
     ["un aviso sin fecha", { aviso: { version: "1" }, respondidas: [] }],

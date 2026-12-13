@@ -395,8 +395,9 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
   // progresión ignore sesiones que no son de descarga: se rechaza el archivo entero (D27).
   const descargas = (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "descargas");
   if (descargas !== undefined && !descargasValidas(descargas.valor)) rango("meta", "descargas", "valor");
-  const lista = esObjeto(inicio) ? inicio.respondidas : undefined;
-  const respondidas: unknown[] = Array.isArray(lista) ? lista : [];
+  // Los cruces miran el inicio como queda después de limpiarlo (`respondidasDelInicio`, TASK-D2-08): con un aviso que la
+  // app no escribe el inicio se descarta y no hay preguntas respondidas; las inventadas y las repetidas no cuentan.
+  const respondidas: readonly string[] = respondidasDelInicio(inicio);
   // Preguntas del perfil respondidas sin fila de perfil: la app crearía un perfil vacío y lo daría por terminado.
   if ((datos.perfil ?? []).length === 0 && respondidas.some((c) => (CAMPOS_PERFIL as readonly unknown[]).includes(c))) {
     throw new ErrorImportacion("ARGFIT-D2-REFERENCIA", { tabla: "meta", id: "inicio", campo: "respondidas" });
@@ -843,29 +844,46 @@ const soloCampos = (v: Record<string, unknown>, campos: readonly string[]): Reco
  */
 const VERSIONES_AVISO: ReadonlySet<unknown> = new Set(["1", AVISO_VERSION]);
 
+/** El aviso de `meta.inicio` como lo escribe `aceptarAviso`: una versión que la app escribió y su fecha. */
+const avisoPermitido = (aviso: unknown): aviso is { version: unknown; fecha: number } =>
+  esObjeto(aviso) && VERSIONES_AVISO.has(aviso.version) && numero(aviso.fecha);
+
+/**
+ * Las preguntas respondidas como las escribe `responderPerfil`: solo preguntas del cuestionario (`CAMPOS_PERFIL`; la
+ * preferencia de series de aproximación no es una pregunta y la app no la anota), cada una una vez, en el orden del archivo.
+ * Una inventada o repetida se saca y las demás quedan; sin lista, ninguna (TASK-D2-08).
+ */
+function respondidasPermitidas(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const preguntas: readonly unknown[] = CAMPOS_PERFIL;
+  return [...new Set(v.filter((c): c is string => preguntas.includes(c)))];
+}
+
+/**
+ * Las preguntas respondidas del `meta.inicio` que queda después de limpiarlo (`inicioPermitido`): las que miran los cruces
+ * con el perfil en `validarRangos` (D91). Sin inicio, o con uno que se descarta, ninguna.
+ */
+function respondidasDelInicio(v: unknown): string[] {
+  return esObjeto(v) && avisoPermitido(v.aviso) ? respondidasPermitidas(v.respondidas) : [];
+}
+
 /**
  * `meta.inicio` como lo escribe `data/inicio.ts` (TASK-D2-08): el aviso aceptado (`aceptarAviso`, siempre antes de que se
- * pueda escribir lo demás) con una versión que existe y su fecha; las preguntas respondidas (`responderPerfil`), solo
- * preguntas del cuestionario y sin repetir; y la recomendación vista (`marcarRecomendacionVista`), el id de una fila de
- * aptitud. Sin aviso válido, o con respondidas que la app no escribe, se descarta la clave entera. Una recomendación vista
- * que no es de ninguna aptitud del archivo no se guarda y el inicio entra sin ella: la app la lee como sin ver (como un
- * inicio guardado antes de que existiera) y vuelve a mostrar la recomendación. Se guarda una copia con esos tres campos
- * (y el aviso con su versión y su fecha): una clave de más no se guarda.
+ * pueda escribir lo demás) con una versión que existe y su fecha; las preguntas respondidas (`responderPerfil`), limpias con
+ * `respondidasPermitidas`; y la recomendación vista (`marcarRecomendacionVista`), el id de una fila de aptitud. Solo sin aviso
+ * válido, o si no es un objeto, se descarta la clave entera: con respondidas que la app no escribe se conserva el aviso (la
+ * fecha de alta, que usa Disciplina) y quedan las preguntas válidas. Una recomendación vista que no es de ninguna aptitud
+ * del archivo no se guarda y el inicio entra sin ella: la app la lee como sin ver (como un inicio guardado antes de que
+ * existiera) y vuelve a mostrar la recomendación. Se guarda una copia con esos tres campos (y el aviso con su versión y su
+ * fecha): una clave de más no se guarda.
  */
 function inicioPermitido(v: unknown, aptitudes: ReadonlySet<string>): unknown {
   if (!esObjeto(v)) return undefined;
   const { aviso, respondidas, recomendacionVista } = v;
-  if (!esObjeto(aviso) || !VERSIONES_AVISO.has(aviso.version) || !numero(aviso.fecha)) return undefined;
-  const preguntas: readonly unknown[] = CAMPOS_PERFIL;
-  if (
-    !Array.isArray(respondidas) ||
-    !respondidas.every((c) => preguntas.includes(c)) ||
-    new Set(respondidas).size !== respondidas.length
-  )
-    return undefined;
+  if (!avisoPermitido(aviso)) return undefined;
   const copia: Record<string, unknown> = {
     aviso: { version: aviso.version, fecha: aviso.fecha },
-    respondidas: [...respondidas],
+    respondidas: respondidasPermitidas(respondidas),
   };
   if (recomendacionVista === null || (typeof recomendacionVista === "string" && aptitudes.has(recomendacionVista)))
     copia.recomendacionVista = recomendacionVista;
