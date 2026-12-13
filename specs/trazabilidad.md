@@ -1050,7 +1050,7 @@ Totales: 210 REQ · 144 DES · 836 TST (788 con test en el código) · 260 TASK.
 | TST-F9-041 | REQ-F9-14 | feliz | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-042 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-043 | REQ-F9-14 | feliz | TASK-D2-08 | src/app/respaldoImportable.test.ts |
-| TST-F9-044 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
+| TST-F9-044 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts, src/data/exportar-importar.test.ts |
 | TST-F9-045 | REQ-F9-14 | feliz | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-046 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-047 | REQ-F9-14 | feliz | TASK-D2-08 | src/features/datos/respaldoMisDatos.test.tsx |
