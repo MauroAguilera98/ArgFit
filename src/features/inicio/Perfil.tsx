@@ -199,6 +199,15 @@ export function Perfil({
   const [ocupado, setOcupado] = useState<CampoPerfil | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
+  // Los avisos son de la pregunta en que ocurrieron (DES-F1-10): si la pantalla pasa a otra (por "Atrás", por un guardado
+  // que terminó tarde y llegó por la lectura en vivo, o porque el inicio reusa esta pantalla), se borran en ese mismo
+  // render y no quedan colgados sobre una pregunta que nadie envió.
+  const [avisosDe, setAvisosDe] = useState(campo);
+  if (avisosDe !== campo) {
+    setAvisosDe(campo);
+    setError(null);
+    setFallo(false);
+  }
   const [borrador, setBorrador] = useState<Borrador | null>(null);
   // Cada envío lleva su número (DES-F1-10): un resultado que llega después del tope de espera, o de otro envío, ya no es
   // el vigente y la pantalla lo ignora (si se guardó, llega por la lectura en vivo de los datos).
@@ -668,6 +677,11 @@ export function Perfil({
   const posicion = orden.indexOf(campo);
   const primera = campoForzado === null && posicion <= 0;
   function atras() {
+    // Anula el envío en curso (DES-F1-10): su resultado ya no es el vigente, el tope no corre y "Continuar" responde en la
+    // pregunta anterior. El guardado puede terminar igual en los datos; si lo hace, llega por la lectura en vivo.
+    envioVigente.current++;
+    clearTimeout(topeGuardado.current);
+    setOcupado(null);
     setError(null);
     setFallo(false);
     setBorrador(null);

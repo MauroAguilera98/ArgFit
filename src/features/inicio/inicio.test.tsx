@@ -2794,4 +2794,164 @@ describe("avisos del cuestionario en el pie y guardado que no traba (REQ-F1-05, 
     expect(campo).toHaveAttribute("aria-describedby", aviso.id);
     expect(alResponder).not.toHaveBeenCalled();
   });
+
+  /** El nivel a la vista, con lo que llegaría de la lectura en vivo si el guardado termina (rerender con los datos nuevos). */
+  const PREVIAS = ["sexo", "objetivo"];
+  const nivelGuardado = () => perfilBase({ objetivo: "fuerza", experiencia: "intermedio", seriesAproximacion: false });
+
+  it("TST-F1-106 un guardado vencido que termina bien y llega por la lectura en vivo: el aviso no pasa a la pregunta siguiente", async () => {
+    const primero = diferida();
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockReturnValueOnce(primero.promesa);
+    const { rerender } = render(
+      <Perfil perfil={perfilBase({ objetivo: "fuerza" })} respondidas={PREVIAS} alResponder={alResponder} />,
+    );
+    fireEvent.click(screen.getByLabelText(/^Intermedio/));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    pasar(ESPERA_GUARDADO_MS);
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    // Termina bien tarde y los datos nuevos llegan por la lectura en vivo: la pantalla pasa a la pregunta siguiente.
+    await act(async () => primero.resolver());
+    rerender(<Perfil perfil={nivelGuardado()} respondidas={[...PREVIAS, "experiencia"]} alResponder={alResponder} />);
+    expect(screen.getByRole("heading", { name: /dónde entrenás/i })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Recargar" })).toBeNull();
+    // El aviso era de esa vez: volver al nivel no lo trae de nuevo.
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: NIVEL })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F1-106 el aviso de la pregunta del sexo (antes de la aptitud) no queda en la pregunta general que la sigue", async () => {
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockReturnValue(new Promise<void>(() => {}));
+    const { rerender } = render(
+      <Perfil perfil={perfilBase()} respondidas={[]} alResponder={alResponder} soloCampo="sexo" />,
+    );
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu sexo?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Mujer"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    pasar(ESPERA_GUARDADO_MS);
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    // Se guardó igual y el inicio muestra el cuestionario general en el mismo lugar del árbol.
+    rerender(<Perfil perfil={perfilBase({ sexo: "mujer" })} respondidas={["sexo"]} alResponder={alResponder} />);
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F1-108 el aviso de validación tampoco queda en la pregunta siguiente si los datos la dan por respondida", async () => {
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockResolvedValue(undefined);
+    const hasta = ["sexo", "objetivo", "experiencia", "lugar", "dias", "horario"];
+    const datos = { objetivo: "fuerza", experiencia: "intermedio", lugar: "gimnasio", diasPorSemana: 3 } as const;
+    const { rerender } = render(<Perfil perfil={perfilBase(datos)} respondidas={hasta} alResponder={alResponder} />);
+    fireEvent.click(screen.getByLabelText("Personalizado"));
+    fireEvent.change(screen.getByLabelText("Minutos por sesión"), { target: { value: String(MINUTOS_MAX + 5) } });
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    // Otra pestaña guarda los minutos: la lectura en vivo pasa a la pregunta siguiente.
+    rerender(
+      <Perfil
+        perfil={perfilBase({ ...datos, minutosPorSesion: 45 })}
+        respondidas={[...hasta, "minutos"]}
+        alResponder={alResponder}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: /6 horas o más/ })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F1-106 'Atrás' mientras guarda: la pregunta anterior responde al instante y no aparece ningún aviso al tope", async () => {
+    const primero = diferida();
+    const alResponder = vi
+      .fn<(r: RespuestaPerfil) => Promise<void>>()
+      .mockReturnValueOnce(primero.promesa)
+      .mockResolvedValue(undefined);
+    enNivel(alResponder);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(boton("Continuar")).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
+    expect(boton("Continuar")).not.toHaveAttribute("aria-busy", "true");
+    expect(vi.getTimerCount()).toBe(0);
+    // "Continuar" en la anterior guarda enseguida, sin esperar al tope del envío anulado.
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "objetivo", valor: "fuerza" });
+    expect(screen.getByRole("heading", { name: NIVEL })).toBeInTheDocument();
+    pasar(ESPERA_GUARDADO_MS * 2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F1-106 'Atrás' mientras guarda: el éxito tardío del envío anulado no mueve la pantalla ni pone avisos", async () => {
+    const primero = diferida();
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockReturnValueOnce(primero.promesa);
+    enNivel(alResponder);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    fireEvent.click(boton("Atrás"));
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
+    await act(async () => primero.resolver());
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
+    pasar(ESPERA_GUARDADO_MS * 2);
+    expect(screen.getByRole("heading", { name: "¿Cuál es tu objetivo?" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F1-106 'Atrás' mientras guarda la edición desde el resumen vuelve al resumen y el resultado tardío no hace nada más", async () => {
+    const primero = diferida();
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockReturnValueOnce(primero.promesa);
+    const alTerminarEdicion = vi.fn();
+    render(
+      <Perfil
+        perfil={perfilBase({ objetivo: "fuerza", diasPorSemana: 3 })}
+        respondidas={["sexo", "objetivo", "dias"]}
+        alResponder={alResponder}
+        campoForzado="dias"
+        alTerminarEdicion={alTerminarEdicion}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText("4"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    fireEvent.click(boton("Atrás"));
+    expect(alTerminarEdicion).toHaveBeenCalledTimes(1);
+    await act(async () => primero.resolver());
+    pasar(ESPERA_GUARDADO_MS * 2);
+    expect(alTerminarEdicion).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F1-106 edición desde el resumen con éxito tardío: el aviso queda en la misma pregunta y otro 'Continuar' guarda y vuelve", async () => {
+    const primero = diferida();
+    const alResponder = vi
+      .fn<(r: RespuestaPerfil) => Promise<void>>()
+      .mockReturnValueOnce(primero.promesa)
+      .mockResolvedValue(undefined);
+    const alTerminarEdicion = vi.fn();
+    const props = {
+      respondidas: ["sexo", "objetivo", "dias"],
+      alResponder,
+      campoForzado: "dias" as const,
+      alTerminarEdicion,
+    };
+    const { rerender } = render(<Perfil perfil={perfilBase({ objetivo: "fuerza", diasPorSemana: 3 })} {...props} />);
+    fireEvent.click(screen.getByLabelText("4"));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    pasar(ESPERA_GUARDADO_MS);
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    // Termina bien tarde y llega por la lectura en vivo: sigue la misma pregunta, con el aviso de esa vez.
+    await act(async () => primero.resolver());
+    rerender(<Perfil perfil={perfilBase({ objetivo: "fuerza", diasPorSemana: 4 })} {...props} />);
+    expect(screen.getByRole("heading", { name: /cuántos días/i })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(alTerminarEdicion).not.toHaveBeenCalled();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "dias", valor: 4 });
+    expect(alTerminarEdicion).toHaveBeenCalledTimes(1);
+  });
 });

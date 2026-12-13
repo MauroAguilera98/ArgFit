@@ -298,6 +298,8 @@ test("TST-F1-032 TST-F1-048 TST-F1-049 desde el aviso se va a Mis datos sin acep
 test("TST-F1-105 si el guardado del nivel falla, el aviso con 'Recargar' se ve junto a 'Continuar' sin desplazarse", async ({
   page,
 }) => {
+  // El celular chico de REQ-F1-10: el `test.use` del archivo pisa el viewport del proyecto (Pixel 7, 412 px).
+  expect(page.viewportSize()).toEqual({ width: 360, height: 740 });
   await aceptarYEdad(page);
   await sexo(page);
   await aptitud(page);
