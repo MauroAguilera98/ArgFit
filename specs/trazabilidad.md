@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-13. No se edita a mano.
 
-Totales: 210 REQ · 144 DES · 836 TST (787 con test en el código) · 260 TASK.
+Totales: 210 REQ · 144 DES · 836 TST (788 con test en el código) · 260 TASK.
 
 ## Por requisito
 
@@ -1046,7 +1046,7 @@ Totales: 210 REQ · 144 DES · 836 TST (787 con test en el código) · 260 TASK.
 | TST-F9-035 | REQ-F9-13 | negativo | TASK-F9-08 | src/data/planilla.test.ts, src/features/datos/misDatos.test.tsx |
 | TST-F9-036 | REQ-F9-13 | borde | TASK-F9-08 | src/data/planilla.test.ts, src/features/datos/misDatos.test.tsx |
 | TST-F9-039 | REQ-F9-14 | feliz | TASK-D2-08 | src/app/respaldoImportable.test.ts |
-| TST-F9-040 | REQ-F9-14 | negativo | TASK-D2-08 | — |
+| TST-F9-040 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-041 | REQ-F9-14 | feliz | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-042 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-043 | REQ-F9-14 | feliz | TASK-D2-08 | src/app/respaldoImportable.test.ts |
