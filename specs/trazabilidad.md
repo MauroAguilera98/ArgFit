@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-13. No se edita a mano.
 
-Totales: 209 REQ · 144 DES · 814 TST (762 con test en el código) · 258 TASK.
+Totales: 209 REQ · 144 DES · 814 TST (766 con test en el código) · 258 TASK.
 
 ## Por requisito
 
@@ -250,10 +250,10 @@ Totales: 209 REQ · 144 DES · 814 TST (762 con test en el código) · 258 TASK.
 | TST-F1-091 | REQ-F1-05 | negativo | TASK-F1-12 | src/features/inicio/inicio.test.tsx |
 | TST-F1-046 | REQ-F1-05 | feliz | TASK-F1-05, TASK-F1-09 | src/features/inicio/inicio.test.tsx, src/ui/barraArmando.test.tsx |
 | TST-F1-047 | REQ-F1-05 | negativo | TASK-F1-05 | src/features/inicio/inicio.test.tsx |
-| TST-F1-105 | REQ-F1-05 | negativo | TASK-F1-16 | — |
-| TST-F1-106 | REQ-F1-05 | riesgo | TASK-F1-16 | — |
-| TST-F1-107 | REQ-F1-05 | feliz | TASK-F1-16 | — |
-| TST-F1-108 | REQ-F1-05 | borde | TASK-F1-16 | — |
+| TST-F1-105 | REQ-F1-05 | negativo | TASK-F1-16 | src/features/inicio/inicio.test.tsx, e2e/inicio.spec.ts |
+| TST-F1-106 | REQ-F1-05 | riesgo | TASK-F1-16 | src/features/inicio/inicio.test.tsx |
+| TST-F1-107 | REQ-F1-05 | feliz | TASK-F1-16 | src/features/inicio/inicio.test.tsx |
+| TST-F1-108 | REQ-F1-05 | borde | TASK-F1-16 | src/features/inicio/inicio.test.tsx |
 | TST-F1-017 | REQ-F1-06 | feliz | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx, e2e/inicio.spec.ts |
 | TST-F1-018 | REQ-F1-06 | negativo | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, e2e/inicio.spec.ts |
 | TST-F1-019 | REQ-F1-06 | riesgo | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx |
