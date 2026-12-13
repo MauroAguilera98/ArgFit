@@ -1,4 +1,4 @@
-// REQ-F9-14 · TST-F9-039 · TST-F9-040 · TST-F9-041 · TST-F9-042 · TST-F9-043 · TST-F9-044 · TST-F9-045 · TST-F9-046 · TST-F9-049 · TASK-D2-08
+// REQ-F9-14 · REQ-F5-27 · TST-F9-039 · TST-F9-040 · TST-F9-041 · TST-F9-042 · TST-F9-043 · TST-F9-044 · TST-F9-045 · TST-F9-046 · TST-F9-049 · TASK-D2-08
 // @vitest-environment jsdom
 // En `app/` porque arma la sesión con `adaptarDia` y las fichas de los propios (`features/`), como `cargarSesion`.
 // Todo respaldo que la propia app escribe se vuelve a importar (REQ-F9-14, DES-D2-04): el peso más liviano hasta 500 kg
@@ -7,7 +7,7 @@
 import "fake-indexeddb/auto";
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
-import { BIBLIOTECA, ZONAS_CARGA } from "../catalogo/biblioteca";
+import { BIBLIOTECA, UNILATERALES, ZONAS_CARGA } from "../catalogo/biblioteca";
 import { guardarAjuste, guardarPropio, validarCargaMinima, validarPaso } from "../data/ajustes";
 import type { CanalLike } from "../data/candado";
 import { type ArgFitDb, crearDb, leerGeneracion } from "../data/db";
@@ -23,12 +23,13 @@ import type { ArchivoDatos } from "../data/migraciones";
 import { descartarRecordatorio, leerRecordatorio } from "../data/persistencia";
 import { cerrarAvisos } from "../data/progreso";
 import { guardarRutina } from "../data/rutinas";
+import { guardarSerie, idDeSerie } from "../data/series";
 import { empezarSesion } from "../data/sesiones";
 import { descartarRetest } from "../data/tests";
 import { adaptarDia } from "../domain/adaptarDia";
 import { diasPropuestos } from "../domain/dias";
 import { type DiaRutina, modoDe, REPS_MAX, SEGUNDOS_MAX, validarRutinaPropia } from "../domain/rutinaPropia";
-import type { EjercicioPropio, ModoEjercicio } from "../domain/tipos";
+import type { EjercicioPropio, ModoCarga, ModoEjercicio, Serie } from "../domain/tipos";
 import { NIVEL_MAXIMO } from "../domain/xp";
 import { propioComoFicha } from "../features/biblioteca/buscar";
 
@@ -142,12 +143,39 @@ describe("el peso más liviano que deja guardar la ficha se importa (A1, REQ-F9-
     await esperarIguales(db, otra);
   });
 
-  it("TST-F9-040 un peso más liviano de más de 500 kg, que la ficha no deja guardar, rechaza el archivo entero", async () => {
+  it("TST-F9-039 todo peso más liviano y todo salto de peso que la ficha deja guardar se importa", async () => {
     const archivo = await archivoBase();
-    archivo.datos.ajustesEjercicio = [{ ejercicioId: "EJ-020", paso: null, cargaMinima: 50_025 }];
+    // Toda la grilla de la ficha, en centésimas: carga mínima de 0 a 500 kg y paso de 0,25 a 5 kg, de a 0,25 kg.
+    const minimas = Array.from({ length: 50_000 / 25 + 1 }, (_, i) => i * 25);
+    const pasos = Array.from({ length: 20 }, (_, i) => (i + 1) * 25);
+    for (const c of minimas) expect(validarCargaMinima(c / 100), `${c}`).toEqual({ ok: true, centesimas: c });
+    for (const c of pasos) expect(validarPaso(c / 100), `${c}`).toEqual({ ok: true, centesimas: c });
+    // Un archivo por tanda: un ajuste por ejercicio con kg, cada uno con un valor distinto de la grilla.
+    for (let desde = 0; desde < minimas.length; desde += CON_KG.length) {
+      archivo.datos.ajustesEjercicio = CON_KG.slice(0, minimas.length - desde).map((ejercicioId, i) => ({
+        ejercicioId,
+        paso: pasos[(desde + i) % pasos.length] ?? null,
+        cargaMinima: minimas[desde + i] ?? null,
+      }));
+      expect(() => prepararImportacion(JSON.stringify(archivo), { ahora: AHORA }), `desde ${desde}`).not.toThrow();
+    }
+  });
+
+  it.each([
+    ["un peso más liviano de más de 500 kg (500,25 kg)", "cargaMinima", 50_025, 500.25],
+    ["un peso más liviano fuera de la grilla de 0,25 kg (25,01 kg)", "cargaMinima", 2501, 25.01],
+    ["un peso más liviano con media centésima (0,125 kg)", "cargaMinima", 12.5, 0.125],
+    ["un salto de peso fuera de la grilla de 0,25 kg (0,26 kg)", "paso", 26, 0.26],
+  ])("TST-F9-040 %s, que la ficha no deja guardar, rechaza el archivo entero", async (_t, campo, centesimas, kg) => {
+    const archivo = await archivoBase();
+    archivo.datos.ajustesEjercicio = [
+      campo === "paso"
+        ? { ejercicioId: "EJ-020", paso: centesimas, cargaMinima: null }
+        : { ejercicioId: "EJ-020", paso: null, cargaMinima: centesimas },
+    ];
     const e = errorDe(JSON.stringify(archivo));
-    expect(e).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "ajustesEjercicio", campo: "cargaMinima" });
-    expect(validarCargaMinima(500.25).ok).toBe(false);
+    expect(e).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "ajustesEjercicio", campo });
+    expect((campo === "paso" ? validarPaso(kg) : validarCargaMinima(kg)).ok).toBe(false);
   });
 });
 
@@ -363,6 +391,11 @@ describe("tope de 50 MB (A13, REQ-F9-14)", () => {
 // ---------------------------------------------------------------------------------------------------------------
 
 const CON_KG = BIBLIOTECA.filter((e) => typeof e.paso === "number").map((e) => e.id);
+/** Los ejercicios a un lado (D140) que van por kg o por repeticiones: en esos la sesión deja anotar cada lado. */
+const A_UN_LADO = BIBLIOTECA.filter((e) => UNILATERALES.has(e.id) && e.paso !== "segundos").map((e) => ({
+  id: e.id,
+  modo: (typeof e.paso === "number" ? "kg" : e.paso) as ModoCarga,
+}));
 const DE_CATALOGO = BIBLIOTECA.filter((e) => e.tipo === "fuerza").map((e) => e.id);
 /** Un valor de la grilla de 0,25 kg entre `min` y `max` (en kg), como los escribe la ficha. */
 const kgEnGrilla = (min: number, max: number) => fc.integer({ min: min * 4, max: max * 4 }).map((n) => n / 4);
@@ -435,6 +468,17 @@ const arbEscenario = fc
       ),
       logros: fc.uniqueArray(fc.constantFrom("L01", "L02", "L03", "L10"), { maxLength: 3 }),
       retest: fc.option(fc.integer({ min: 0, max: 400 }), { nil: null }),
+      // Series de la sesión en ejercicios a un lado, con o sin las reps de cada lado (REQ-F5-27).
+      series: fc.array(
+        fc.record({
+          ejercicio: fc.constantFrom(...A_UN_LADO),
+          cuartosDeKg: fc.integer({ min: 0, max: 2000 }),
+          izq: fc.integer({ min: 1, max: 100 }),
+          der: fc.integer({ min: 1, max: 100 }),
+          conLados: fc.boolean(),
+        }),
+        { maxLength: 4 },
+      ),
     });
   });
 
@@ -489,6 +533,37 @@ describe("invariante: el respaldo propio se importa y da lo mismo (REQ-F9-14)", 
           fotoPlan: adaptada.ejercicios.map(({ descansoSeg: _d, ...x }) => x),
           chequeoZonas: [`lumbar:${e.dolorLumbar}`],
         });
+        const sesion = await db.sesiones.get("s-p");
+        if (sesion === undefined) throw new Error("sin sesión");
+        for (const [i, x] of e.series.entries()) {
+          const carga = x.ejercicio.modo === "kg" ? x.cuartosDeKg * 25 : 0;
+          const reps = Math.min(x.izq, x.der);
+          const serie: Serie = {
+            id: idDeSerie("s-p", i, x.ejercicio.id, 1),
+            sesionId: "s-p",
+            ejercicioId: x.ejercicio.id,
+            diaLogico: sesion.diaLogico,
+            carga,
+            cargaIngresada: carga / 100,
+            unidad: "kg",
+            reps: x.conLados ? reps : x.izq,
+            segundos: null,
+            rir: null,
+            calentamiento: false,
+            dolor: 0,
+            punzante: false,
+            zonaDolor: null,
+            confirmadaEn: sesion.inicio + (i + 1) * 60_000,
+            ...(x.conLados ? { porLado: { izq: x.izq, der: x.der } } : {}),
+          };
+          await guardarSerie(await ctx(db), {
+            serie,
+            modo: x.ejercicio.modo,
+            ejercicios: [...BIBLIOTECA, ...e.propios.map(propioComoFicha)],
+            ahora: serie.confirmadaEn,
+          });
+        }
+        expect(await db.series.count()).toBe(e.series.length);
         if (e.recordatorio !== null) await descartarRecordatorio(db, await gen(), e.recordatorio);
         if (e.marca !== null) {
           const rangos = e.marca.fuerza === undefined ? {} : { fuerza: e.marca.fuerza };

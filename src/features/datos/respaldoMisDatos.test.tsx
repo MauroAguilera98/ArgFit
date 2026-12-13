@@ -1,4 +1,4 @@
-// REQ-F9-14 · TST-F9-047 · TST-F9-048 · TST-F9-050 · TST-F9-051 · TASK-D2-08
+// REQ-F9-14 · TST-F9-047 · TST-F9-048 · TST-F9-050 · TST-F9-051 · TST-F9-052 · TASK-D2-08
 // @vitest-environment jsdom
 // Mis datos y el respaldo importable (REQ-F9-14): el aviso cuando el archivo exportado pasa el tope de la importación y
 // el motivo de una importación rechazada en palabras de la persona, con el código para soporte aparte.
@@ -7,7 +7,14 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ErrorImportacion, LIMITE_ARCHIVO_BYTES } from "../../data/importar";
 import { NOMBRES_TABLAS } from "../../domain/tipos";
-import { codigoDeSoporte, MisDatos, mensajeDeImportacion, type ServiciosDatos } from "./MisDatos";
+import {
+  CODIGOS_CON_DATO,
+  CONCORDANCIA_DE_DATO,
+  codigoDeSoporte,
+  MisDatos,
+  mensajeDeImportacion,
+  type ServiciosDatos,
+} from "./MisDatos";
 
 afterEach(cleanup);
 
@@ -99,5 +106,116 @@ describe("motivo de la importación rechazada en palabras (REQ-F9-14)", () => {
     // Los que ya se decían en palabras siguen igual; el tamaño, con el tope nuevo.
     expect(mensajeDeImportacion(new ErrorImportacion("ARGFIT-D2-TAMANO"))).toContain("más de 50 MB");
     expect(mensajeDeImportacion(new ErrorImportacion("ARGFIT-D2-TAMANO"))).not.toContain("10 MB");
+  });
+});
+
+/** Género y número de cada dato que se dice en palabras, escritos a mano (no salen del código que se prueba). */
+const ESPERADO: Readonly<Record<string, "ms" | "fs" | "mp" | "fp">> = {
+  meta: "fs",
+  perfil: "fp",
+  aptitud: "ms",
+  confirmaciones: "ms",
+  bloqueos: "ms",
+  ejerciciosPropios: "ms",
+  ajustesEjercicio: "ms",
+  rutinas: "fs",
+  versionesRutina: "fs",
+  plan: "ms",
+  sesiones: "fs",
+  series: "fs",
+  tests: "ms",
+  misionesDia: "fp",
+  misiones: "fs",
+  puntajesMedidos: "mp",
+  pausas: "fs",
+  "ajustesEjercicio.cargaMinima": "ms",
+  "ajustesEjercicio.paso": "ms",
+  "ejerciciosPropios.paso": "ms",
+  "versionesRutina.ejercicios": "fp",
+  "versionesRutina.descansoSeg": "ms",
+  "sesiones.fotoPlan": "fp",
+  "sesiones.chequeoZonas": "ms",
+  "series.carga": "ms",
+  "series.reps": "fp",
+  "series.segundos": "mp",
+  "series.rir": "fp",
+  "series.dolor": "ms",
+  "series.zonaDolor": "fs",
+  "tests.pesoCorporal": "ms",
+  "perfil.edad": "fs",
+};
+
+/** Cómo se dice cada problema en cada género y número, escrito a mano. */
+const FORMAS: Readonly<Record<string, Readonly<Record<"ms" | "fs" | "mp" | "fp", string>>>> = {
+  "ARGFIT-D2-RANGO": {
+    ms: "tiene un valor que ArgFit no guarda",
+    fs: "tiene un valor que ArgFit no guarda",
+    mp: "tienen un valor que ArgFit no guarda",
+    fp: "tienen un valor que ArgFit no guarda",
+  },
+  "ARGFIT-D2-FORMA": {
+    ms: "está incompleto o tiene un dato de otro tipo",
+    fs: "está incompleta o tiene un dato de otro tipo",
+    mp: "están incompletos o tienen un dato de otro tipo",
+    fp: "están incompletas o tienen un dato de otro tipo",
+  },
+  "ARGFIT-D2-DUPLICADO": { ms: "está repetido", fs: "está repetida", mp: "están repetidos", fp: "están repetidas" },
+  "ARGFIT-D2-REFERENCIA": {
+    ms: "menciona algo que no está en el archivo",
+    fs: "menciona algo que no está en el archivo",
+    mp: "mencionan algo que no está en el archivo",
+    fp: "mencionan algo que no está en el archivo",
+  },
+  "ARGFIT-D2-EN-CURSO": {
+    ms: "trae más de una sesión en curso",
+    fs: "trae más de una sesión en curso",
+    mp: "traen más de una sesión en curso",
+    fp: "traen más de una sesión en curso",
+  },
+  "ARGFIT-D2-MIGRACION-ARCHIVO": {
+    ms: "no se pudo pasar a esta versión de ArgFit",
+    fs: "no se pudo pasar a esta versión de ArgFit",
+    mp: "no se pudieron pasar a esta versión de ArgFit",
+    fp: "no se pudieron pasar a esta versión de ArgFit",
+  },
+  // Un código sin problema propio cae en "no reconoce", que también concuerda.
+  "ARGFIT-D2-OTRO": {
+    ms: "tiene un dato que ArgFit no reconoce",
+    fs: "tiene un dato que ArgFit no reconoce",
+    mp: "tienen un dato que ArgFit no reconoce",
+    fp: "tienen un dato que ArgFit no reconoce",
+  },
+};
+
+describe("el motivo concuerda en género y número con el dato (REQ-F9-14)", () => {
+  it("TST-F9-052 cada dato en palabras con cada motivo dice el problema en su género y número", () => {
+    // La tabla de arriba cubre todos los datos y todos los códigos: uno nuevo sin su concordancia hace fallar el test.
+    expect(Object.keys(CONCORDANCIA_DE_DATO).sort()).toEqual(Object.keys(ESPERADO).sort());
+    expect([...CODIGOS_CON_DATO].sort()).toEqual(
+      Object.keys(FORMAS)
+        .filter((c) => c !== "ARGFIT-D2-OTRO")
+        .sort(),
+    );
+    let combinaciones = 0;
+    for (const [clave, forma] of Object.entries(ESPERADO)) {
+      const [tabla, campo] = clave.split(".");
+      expect(CONCORDANCIA_DE_DATO[clave], clave).toEqual({ genero: forma[0], plural: forma[1] === "p" });
+      for (const [codigo, formas] of Object.entries(FORMAS)) {
+        const texto = mensajeDeImportacion(new ErrorImportacion(codigo as never, { tabla, id: "x", campo }));
+        expect(texto, `${clave} ${codigo}`).toContain(` ${formas[forma]}. No cambiamos tus datos.`);
+        for (const otra of Object.values(formas).filter((f) => f !== formas[forma]))
+          expect(texto, `${clave} ${codigo}`).not.toContain(` ${otra}.`);
+        combinaciones++;
+      }
+    }
+    expect(combinaciones).toBe(Object.keys(ESPERADO).length * Object.keys(FORMAS).length);
+    const de = (codigo: string, tabla: string, campo?: string) =>
+      mensajeDeImportacion(new ErrorImportacion(codigo as never, { tabla, id: "x", campo }));
+    expect(de("ARGFIT-D2-DUPLICADO", "sesiones")).toContain("Una sesión está repetida.");
+    expect(de("ARGFIT-D2-FORMA", "series")).toContain("Una serie está incompleta o tiene un dato de otro tipo.");
+    expect(de("ARGFIT-D2-DUPLICADO", "misionesDia")).toContain("Las misiones de un día están repetidas.");
+    expect(de("ARGFIT-D2-MIGRACION-ARCHIVO", "puntajesMedidos")).toContain(
+      "Los puntajes no se pudieron pasar a esta versión de ArgFit.",
+    );
   });
 });

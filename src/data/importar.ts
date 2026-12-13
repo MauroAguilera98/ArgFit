@@ -26,9 +26,9 @@ import { modoDe, REPS_MAX, SEGUNDOS_MAX } from "../domain/rutinaPropia";
 import { semanaDe } from "../domain/tiempo";
 import type { Atributo, ModoEjercicio, Serie } from "../domain/tipos";
 import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
-import { dolorValido, motivosInvalidos, RANGOS } from "../domain/validacion";
+import { dolorValido, motivosInvalidos } from "../domain/validacion";
 import { NIVEL_MAXIMO } from "../domain/xp";
-import { zonasPropioValidas } from "./ajustes";
+import { validarCargaMinima, validarPaso, zonasPropioValidas } from "./ajustes";
 import { avisarCierre, type EntornoCandado } from "./candado";
 import type { ArgFitDb } from "./db";
 import { reemplazarTodo } from "./escribir";
@@ -673,12 +673,13 @@ function validarActual(datos: DatosPorTabla, version: VersionEsquema): void {
     paso: number | null;
     cargaMinima: number | null;
   }[]) {
-    // Paso del equipo de 0,25 a 5 kg (REQ-F2-06) y carga mínima de 0 a 500 kg (DES-D2-01, TASK-D2-08), en centésimas:
-    // el mismo tope que la ficha deja guardar (`validarCargaMinima`, `RANGOS.cargaMax`).
-    if (a.paso !== null && !entre(a.paso, 25, 500)) {
+    // Paso del equipo de 0,25 a 5 kg (REQ-F2-06) y carga mínima de 0 a 500 kg (DES-D2-01, TASK-D2-08), los dos de a
+    // 0,25 kg: se validan con los mismos validadores de la ficha (`validarPaso` y `validarCargaMinima`, que esperan kg;
+    // el archivo guarda centésimas), así la importación acepta exactamente lo que la ficha deja guardar.
+    if (a.paso !== null && !validarPaso(a.paso / 100).ok) {
       throw new ErrorImportacion("ARGFIT-D2-RANGO", { tabla: "ajustesEjercicio", id: a.ejercicioId, campo: "paso" });
     }
-    if (a.cargaMinima !== null && !entre(a.cargaMinima, 0, RANGOS.cargaMax)) {
+    if (a.cargaMinima !== null && !validarCargaMinima(a.cargaMinima / 100).ok) {
       throw new ErrorImportacion("ARGFIT-D2-RANGO", {
         tabla: "ajustesEjercicio",
         id: a.ejercicioId,

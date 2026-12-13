@@ -77,54 +77,79 @@ const SIN_VER: Record<string, string> = {
     "El archivo trae un dato con fecha futura, que no puede ser de tus entrenamientos. No cambiamos tus datos.",
 };
 
+/** Género y número de un dato, para que el problema concuerde con él ("una sesión está repetida"). */
+export type Concordancia = { genero: "m" | "f"; plural: boolean };
+type Dato = Concordancia & { texto: string };
+const ms = (texto: string): Dato => ({ texto, genero: "m", plural: false });
+const fs = (texto: string): Dato => ({ texto, genero: "f", plural: false });
+const mp = (texto: string): Dato => ({ texto, genero: "m", plural: true });
+const fp = (texto: string): Dato => ({ texto, genero: "f", plural: true });
+
 /**
- * TASK-D2-08: qué dato es, en palabras de la persona, por tabla y, si hace falta, por campo. Los nombres internos de las
- * tablas y los campos quedan solo en el código para soporte.
+ * TASK-D2-08: qué dato es, en palabras de la persona, por tabla y, si hace falta, por campo, con su género y número. Los
+ * nombres internos de las tablas y los campos quedan solo en el código para soporte.
  */
-const DATO_DE_TABLA: Readonly<Record<string, string>> = {
-  meta: "una preferencia guardada",
-  perfil: "tus respuestas del perfil",
-  aptitud: "el cuestionario de aptitud",
-  confirmaciones: "un cambio de plan que confirmaste",
-  bloqueos: "un ejercicio pausado por dolor",
-  ejerciciosPropios: "un ejercicio propio",
-  ajustesEjercicio: "el equipo de un ejercicio",
-  rutinas: "una rutina",
-  versionesRutina: "una rutina",
-  plan: "tu plan",
-  sesiones: "una sesión",
-  series: "una serie",
-  tests: "un test",
-  misionesDia: "las misiones de un día",
-  misiones: "una misión",
-  puntajesMedidos: "los puntajes",
-  pausas: "una pausa",
+const DATO_DE_TABLA: Readonly<Record<string, Dato>> = {
+  meta: fs("una preferencia guardada"),
+  perfil: fp("tus respuestas del perfil"),
+  aptitud: ms("el cuestionario de aptitud"),
+  confirmaciones: ms("un cambio de plan que confirmaste"),
+  bloqueos: ms("un ejercicio pausado por dolor"),
+  ejerciciosPropios: ms("un ejercicio propio"),
+  ajustesEjercicio: ms("el equipo de un ejercicio"),
+  rutinas: fs("una rutina"),
+  versionesRutina: fs("una rutina"),
+  plan: ms("tu plan"),
+  sesiones: fs("una sesión"),
+  series: fs("una serie"),
+  tests: ms("un test"),
+  misionesDia: fp("las misiones de un día"),
+  misiones: fs("una misión"),
+  puntajesMedidos: mp("los puntajes"),
+  pausas: fs("una pausa"),
 };
-const DATO_DE_CAMPO: Readonly<Record<string, string>> = {
-  "ajustesEjercicio.cargaMinima": "el peso más liviano de un ejercicio",
-  "ajustesEjercicio.paso": "el salto de peso de un ejercicio",
-  "ejerciciosPropios.paso": "el salto de peso de un ejercicio propio",
-  "versionesRutina.ejercicios": "las series o repeticiones de un ejercicio de una rutina",
-  "versionesRutina.descansoSeg": "el descanso de un ejercicio de una rutina",
-  "sesiones.fotoPlan": "las series o repeticiones planificadas de una sesión",
-  "sesiones.chequeoZonas": "el dolor que marcaste al empezar una sesión",
-  "series.carga": "el peso de una serie",
-  "series.reps": "las repeticiones de una serie",
-  "series.segundos": "los segundos de una serie",
-  "series.rir": "las repeticiones en reserva de una serie",
-  "series.dolor": "el dolor de una serie",
-  "series.zonaDolor": "la zona del dolor de una serie",
-  "tests.pesoCorporal": "el peso corporal de un test",
-  "perfil.edad": "tu edad",
+const DATO_DE_CAMPO: Readonly<Record<string, Dato>> = {
+  "ajustesEjercicio.cargaMinima": ms("el peso más liviano de un ejercicio"),
+  "ajustesEjercicio.paso": ms("el salto de peso de un ejercicio"),
+  "ejerciciosPropios.paso": ms("el salto de peso de un ejercicio propio"),
+  "versionesRutina.ejercicios": fp("las series o repeticiones de un ejercicio de una rutina"),
+  "versionesRutina.descansoSeg": ms("el descanso de un ejercicio de una rutina"),
+  "sesiones.fotoPlan": fp("las series o repeticiones planificadas de una sesión"),
+  "sesiones.chequeoZonas": ms("el dolor que marcaste al empezar una sesión"),
+  "series.carga": ms("el peso de una serie"),
+  "series.reps": fp("las repeticiones de una serie"),
+  "series.segundos": mp("los segundos de una serie"),
+  "series.rir": fp("las repeticiones en reserva de una serie"),
+  "series.dolor": ms("el dolor de una serie"),
+  "series.zonaDolor": fs("la zona del dolor de una serie"),
+  "tests.pesoCorporal": ms("el peso corporal de un test"),
+  "perfil.edad": fs("tu edad"),
 };
-const PROBLEMA: Readonly<Record<string, string>> = {
-  "ARGFIT-D2-RANGO": "tiene un valor que ArgFit no guarda",
-  "ARGFIT-D2-FORMA": "está incompleto o tiene un dato de otro tipo",
-  "ARGFIT-D2-DUPLICADO": "está repetido",
-  "ARGFIT-D2-REFERENCIA": "menciona algo que no está en el archivo",
-  "ARGFIT-D2-EN-CURSO": "trae más de una sesión en curso",
-  "ARGFIT-D2-MIGRACION-ARCHIVO": "no se pudo pasar a esta versión de ArgFit",
+
+/** Las claves con un dato en palabras ("tabla" o "tabla.campo") y su concordancia, para los tests. */
+export const CONCORDANCIA_DE_DATO: Readonly<Record<string, Concordancia>> = Object.fromEntries(
+  [...Object.entries(DATO_DE_TABLA), ...Object.entries(DATO_DE_CAMPO)].map(([clave, { genero, plural }]) => [
+    clave,
+    { genero, plural },
+  ]),
+);
+
+/** El verbo o el participio en el número y el género del dato. */
+const verbo = (c: Concordancia, singular: string, plural: string) => (c.plural ? plural : singular);
+const participio = (c: Concordancia, raiz: string) => `${raiz}${c.genero === "f" ? "a" : "o"}${c.plural ? "s" : ""}`;
+
+const PROBLEMA: Readonly<Record<string, (c: Concordancia) => string>> = {
+  "ARGFIT-D2-RANGO": (c) => `${verbo(c, "tiene", "tienen")} un valor que ArgFit no guarda`,
+  "ARGFIT-D2-FORMA": (c) =>
+    `${verbo(c, "está", "están")} ${participio(c, "incomplet")} o ${verbo(c, "tiene", "tienen")} un dato de otro tipo`,
+  "ARGFIT-D2-DUPLICADO": (c) => `${verbo(c, "está", "están")} ${participio(c, "repetid")}`,
+  "ARGFIT-D2-REFERENCIA": (c) => `${verbo(c, "menciona", "mencionan")} algo que no está en el archivo`,
+  "ARGFIT-D2-EN-CURSO": (c) => `${verbo(c, "trae", "traen")} más de una sesión en curso`,
+  "ARGFIT-D2-MIGRACION-ARCHIVO": (c) => `no se ${verbo(c, "pudo", "pudieron")} pasar a esta versión de ArgFit`,
 };
+/** Los códigos que se dicen con el dato y su problema (TST-F9-052). */
+export const CODIGOS_CON_DATO: readonly string[] = Object.keys(PROBLEMA);
+const NO_RECONOCE = (c: Concordancia) => `${verbo(c, "tiene", "tienen")} un dato que ArgFit no reconoce`;
 
 /** El código para soporte: el del error y, si se sabe, dónde (tabla y campo, sin valores). */
 export function codigoDeSoporte(e: unknown): string {
@@ -146,11 +171,11 @@ export function mensajeDeImportacion(e: unknown): string {
     typeof tabla !== "string"
       ? undefined
       : ((typeof campo === "string" ? DATO_DE_CAMPO[`${tabla}.${campo}`] : undefined) ?? DATO_DE_TABLA[tabla]);
-  const problema = typeof codigo === "string" ? PROBLEMA[codigo] : undefined;
+  const problema = (typeof codigo === "string" ? PROBLEMA[codigo] : undefined) ?? NO_RECONOCE;
   const que =
     dato === undefined
       ? " Tiene un dato que ArgFit no reconoce."
-      : ` ${dato.charAt(0).toUpperCase()}${dato.slice(1)} ${problema ?? "tiene un dato que ArgFit no reconoce"}.`;
+      : ` ${dato.texto.charAt(0).toUpperCase()}${dato.texto.slice(1)} ${problema(dato)}.`;
   return `El archivo no se puede importar.${que} No cambiamos tus datos. Código para soporte: ${codigoDeSoporte(e)}.`;
 }
 
