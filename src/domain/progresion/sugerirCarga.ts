@@ -403,7 +403,10 @@ function calcular(
   // es el mínimo entre la referencia y la carga bajada durante toda la semana, no solo en la sesión siguiente.
   const primeraSemana = regs.find((r) => r.sesion.diaLogico >= lunes);
   const previaAlLunes = antesDelLunes[antesDelLunes.length - 1];
-  /** La semana empezó con una bajada (D28): `[SUPUESTO D141]` sin sugerencia propia del top set. */
+  /**
+   * La semana empezó con una bajada que correspondía (D28), aunque no haya bajado nada porque la carga ya estaba en la
+   * mínima del equipo: `[SUPUESTO D141]` sin sugerencia propia del top set.
+   */
   let bajadaEnSemana = false;
   if (!sinCarga && referencia !== null && primeraSemana !== undefined && previaAlLunes !== undefined) {
     const baseP = baseDe(previaAlLunes);
@@ -416,21 +419,19 @@ function calcular(
         d.fecha > previaAlLunes.sesion.inicio &&
         d.fecha <= primeraSemana.sesion.inicio,
     );
-    const bajadaSemana = bajadaGanadora(
-      bajadasDeCarga({
-        base: baseP,
-        paso: ejercicio.paso,
-        cargaMinima: ejercicio.cargaMinima,
-        diasSinEjercicio: sinEjercicioAntes,
-        diasSinPatron: sinOtroAntes === null ? sinEjercicioAntes : Math.min(sinOtroAntes, sinEjercicioAntes),
-        dosMalas: dosMalasEn(antesDelLunes),
-        desbloqueoPendiente: desbloqueoAntes,
-      }).filter((b) => b.carga < baseP),
-    );
-    if (bajadaSemana !== null) {
-      referencia = Math.min(referencia, bajadaSemana.carga);
-      bajadaEnSemana = true;
-    }
+    const correspondenSemana = bajadasDeCarga({
+      base: baseP,
+      paso: ejercicio.paso,
+      cargaMinima: ejercicio.cargaMinima,
+      diasSinEjercicio: sinEjercicioAntes,
+      diasSinPatron: sinOtroAntes === null ? sinEjercicioAntes : Math.min(sinOtroAntes, sinEjercicioAntes),
+      dosMalas: dosMalasEn(antesDelLunes),
+      desbloqueoPendiente: desbloqueoAntes,
+    });
+    // D141: cuenta que corresponda, no que baje (con la base en la carga mínima la bajada no baja nada).
+    bajadaEnSemana = correspondenSemana.length > 0;
+    const bajadaSemana = bajadaGanadora(correspondenSemana.filter((b) => b.carga < baseP));
+    if (bajadaSemana !== null) referencia = Math.min(referencia, bajadaSemana.carga);
   }
   // D138 (paso 8): si en esta semana la persona usó la carga de un salto con menos reps, el tope de la semana para este
   // ejercicio pasa a ser `máx(⌊referencia × (1 + tope semanal)⌋, carga del salto)` hasta el lunes, exacto: la carga del
@@ -457,6 +458,11 @@ function calcular(
   let carga: Centesimas | null = base;
   let subeRango = false;
   let bajadas: BajadaCarga[] = [];
+  /**
+   * D141 `[SUPUESTO D141]`: corresponde alguna bajada (pausa, dos malas sesiones o desbloqueo), aunque no baje a las
+   * livianas porque ya están en la carga mínima del equipo: sin sugerencia propia del top set.
+   */
+  let bajadaCorresponde = false;
   let bajaMax: { porcentaje: number; regla: ReglaCarga } | null = null;
   /** Tope de reps del salto con menos reps (D138); vale solo si la regla final es `salto-menos-reps`. */
   let repsSalto: number | null = null;
@@ -528,7 +534,7 @@ function calcular(
   }
 
   if (base !== null) {
-    bajadas = bajadasDeCarga({
+    const corresponden = bajadasDeCarga({
       base,
       paso: ejercicio.paso,
       cargaMinima: ejercicio.cargaMinima,
@@ -536,7 +542,9 @@ function calcular(
       diasSinPatron,
       dosMalas,
       desbloqueoPendiente,
-    }).filter((b) => b.carga < base);
+    });
+    bajadaCorresponde = corresponden.length > 0;
+    bajadas = corresponden.filter((b) => b.carga < base);
     const ganadora = bajadaGanadora(bajadas);
     if (ganadora !== null && carga !== null && ganadora.carga < carga) {
       carga = ganadora.carga;
@@ -581,7 +589,7 @@ function calcular(
   }
   const esBajada = regla.startsWith("bajada-");
   const topSet =
-    carga === null || referencia === null || esBajada || bajadas.length > 0 || bajadaEnSemana
+    carga === null || referencia === null || esBajada || bajadaCorresponde || bajadaEnSemana
       ? undefined
       : sugerirTopSet(ejercicio, ultima, refReg, {
           carga,
@@ -674,7 +682,8 @@ function calcular(
  * el top set: por sesión, el top set de la última sesión; por semana, el top set de la sesión que da la referencia
  * semanal (D24). Si el paso pasa uno de esos topes, el top set queda igual (como D139); toda salida se acota a su tope
  * semanal (paso 8) y a 500 kg. Las livianas no cambian. Sin top set (undefined) con series rectas, si el top set no queda
- * arriba de la carga de las livianas, y `[SUPUESTO D141]` con cualquier bajada en juego (lo decide quien llama).
+ * arriba de la carga de las livianas, y `[SUPUESTO D141]` cuando corresponde cualquier bajada, aunque no baje a las
+ * livianas (lo decide quien llama).
  */
 function sugerirTopSet(
   ejercicio: EjercicioCarga,
@@ -702,8 +711,12 @@ function sugerirTopSet(
   carga = Math.min(acotada.carga, RANGOS.cargaMax);
   if (carga <= d.carga) return undefined;
   const kg = kgTexto(carga);
+  // REQ-F6-15: el tope que dice el texto es el verdadero, como en las livianas: la carga de un salto con menos reps de la
+  // semana (D138) o el porcentaje sobre la referencia.
   const explicacion = acotada.acotada
-    ? `Top set: ${kg} kg, el tope semanal del top set (${pct(d.tope.semana)} % sobre ${kgTexto(referencia)} kg).`
+    ? d.cargaSalto !== null && carga === d.cargaSalto
+      ? `Top set: ${kg} kg, el tope de esta semana, la carga del salto con menos reps (${kgTexto(d.cargaSalto)} kg), hasta el lunes.`
+      : `Top set: ${kg} kg, el tope semanal del top set (${pct(d.tope.semana)} % sobre ${kgTexto(referencia)} kg).`
     : carga > anterior
       ? `Top set: ${kg} kg, +${kgTexto(carga - anterior)} kg sobre el de la última sesión (${kgTexto(anterior)} kg).`
       : `Top set: ${kg} kg, el mismo de la última sesión.`;

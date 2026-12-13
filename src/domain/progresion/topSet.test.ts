@@ -1,11 +1,12 @@
-// REQ-F6-01 · REQ-F6-03 · REQ-F6-13 · REQ-F6-15 · TST-F6-091 · TST-F6-092 · TST-F6-093 · TST-F6-094 · TST-F6-095 · TST-F6-096 · TST-F6-097 · TASK-D3-17
+// REQ-F6-01 · REQ-F6-03 · REQ-F6-13 · REQ-F6-15 · TST-F6-091 · TST-F6-092 · TST-F6-093 · TST-F6-094 · TST-F6-095 · TST-F6-096 · TST-F6-097 · TST-F6-099 · TASK-D3-17
 // D141: el top set tiene su propia sugerencia (+paso cuando sube el ejercicio) con topes calculados desde el top set
 // anterior; las series livianas siguen como antes (base + paso, D30, D139). Los tests afirman invariantes, no fotos, y un
 // diferencial contra main: todo lo que no es el top set queda idéntico.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { diaLogico } from "../tiempo";
+import { diaLogico, diasEntre } from "../tiempo";
 import type { ContextoCarga, EjercicioCarga, Serie, Sesion, Sugerencia } from "../tipos";
+import { lbACentesimas } from "../unidades";
 import { sugerirCarga } from "./sugerirCarga";
 import { maximoPorTope, superaTopeDeSemana, TOPES } from "./topes";
 import { cargaDeSerie, esSerieTop, topeSemanaDeSerie } from "./topSet";
@@ -257,6 +258,96 @@ describe("D141: el top set tiene su propia sugerencia (REQ-F6-01)", () => {
     expect(vuelta.topSet).toBeUndefined();
   });
 
+  describe("TST-F6-097 [SUPUESTO D141] la bajada corresponde aunque las livianas ya estén en la carga mínima (barra de 20 kg): tampoco hay top set", () => {
+    const minimo = ejercicio({ cargaMinima: 2000 });
+    const top40: Def = { kg: 40, reps: 10, rir: 2 };
+    const top60: Def = { kg: 60, reps: 10, rir: 2 };
+    const malo: Def = { ...top60, rir: 0 };
+    const back20: Def = { kg: 20, reps: 8, rir: 3 };
+    const hace62 = local(2026, 10, 1, 18);
+    const martes = local(2026, 11, 24, 18);
+    // Antes de corregirlo, la bajada que no bajaba nada desaparecía y el top set quedaba al 100 % (o subía).
+    const casos: [string, () => Sugerencia, number][] = [
+      // Pausa de 62 días (−30 %): antes, top set de 40 kg.
+      ["pausa de 62 días", () => sugerir(sesion("vie", hace62, [top40, back20]), minimo), 2000],
+      // Con paso de 1 kg, antes el top set subía a 41 kg (las livianas suben a 21 kg como en main).
+      [
+        "pausa de 62 días, paso de 1 kg",
+        () => sugerir(sesion("vie", hace62, [top40, back20]), ejercicio({ cargaMinima: 2000, paso: 100 })),
+        2100,
+      ],
+      // Desbloqueo tras un bloqueo por dolor (−30 %): antes, 60 kg.
+      [
+        "desbloqueo",
+        () =>
+          sugerir(
+            sesion("vie", VIERNES, [top60, back20]),
+            minimo,
+            contexto({ desbloqueos: [{ ejercicioId: SENT, fecha: VIERNES + 7_200_000 }] }),
+          ),
+        2000,
+      ],
+      // Dos malas sesiones (top set con RIR 0): antes, 60 kg.
+      [
+        "dos malas sesiones",
+        () => sugerir(juntar(sesion("mar", martes, [malo, back20]), sesion("vie", VIERNES, [malo, back20])), minimo),
+        2000,
+      ],
+      // La semana empezó después de una pausa de 60 días (D28) y el lunes repitió 40 y 20 kg: antes, 40 kg.
+      [
+        "semana que empezó con una pausa",
+        () => sugerir(juntar(sesion("vie", hace62, [top40, back20]), sesion("lun", LUNES, [top40, back20])), minimo),
+        2000,
+      ],
+    ];
+    it.each(casos)("%s: sin top set, la serie 1 como las livianas y con su tope", (_nombre, calcular, carga) => {
+      const s = calcular();
+      expect(s.topSet).toBeUndefined();
+      expect(s.carga).toBe(carga);
+      expect(cargaDeSerie(s, 1)).toBe(carga);
+      expect(topeSemanaDeSerie(s, 1)).toBe(s.topeSemana);
+    });
+  });
+
+  it("TST-F6-099 el texto del top set acotado dice el tope verdadero: la carga del salto con menos reps, no el 10 % sobre la referencia", () => {
+    const mancuerna = ejercicio({ paso: 200, cargaMinima: 0 });
+    const jueves = local(2026, 11, 26, 18);
+    const martes = local(2026, 12, 1, 18);
+    const quince: Def = { kg: 8, reps: 15, rir: 2 };
+    // La semana anterior: 3 × 8 kg × 15 con RIR 2. El lunes, el salto con menos reps a 10 kg (2 kg pasan el 10 %).
+    const previa = sesion("jue", jueves, [quince, quince, quince], { min: 8, max: 15 });
+    const lunes = sugerir(previa, mancuerna, contexto(), LUNES - 3_600_000);
+    expect([lunes.regla, lunes.carga, lunes.repsMax]).toEqual(["salto-menos-reps", 1000, 12]);
+    const salto: Def = { kg: 10, reps: 12, rir: 2 };
+    const h = juntar(
+      previa,
+      sesion("lun", LUNES, [salto, salto, salto], { min: 8, max: 12 }),
+      // El martes, top set de 12 kg (a mano) y back-off de 9 kg.
+      sesion(
+        "mar",
+        martes,
+        [
+          { kg: 12, reps: 10, rir: 2 },
+          { kg: 9, reps: 10, rir: 2 },
+          { kg: 9, reps: 10, rir: 2 },
+        ],
+        {
+          min: 8,
+          max: 12,
+        },
+      ),
+    );
+    const s = sugerir(h, mancuerna, contexto(), AHORA + 7_200_000);
+    expect(s.carga).toBe(900);
+    expect(s.topeSemana).toBe(1000);
+    expect(s.topSet?.carga).toBe(1000);
+    expect(s.topSet?.topeSemana).toBe(1000);
+    expect(s.topSet?.explicacion).toBe(
+      "Top set: 10 kg, el tope de esta semana, la carga del salto con menos reps (10 kg), hasta el lunes.",
+    );
+    expect(s.topSet?.explicacion).not.toContain("%");
+  });
+
   it("TST-F6-094 series rectas, casi iguales (kg y lb) y sin carga en kg: no hay sugerencia del top set", () => {
     const rectas = sugerir(sesion("vie", VIERNES, [TOP, TOP, TOP]));
     expect(rectas.carga).toBe(10_250);
@@ -293,53 +384,92 @@ const historialDe = (sesiones: typeof sesionArb) =>
     enDescarga: fc.oneof({ weight: 9, arbitrary: fc.constant(false) }, { weight: 1, arbitrary: fc.constant(true) }),
   });
 const historialArb = historialDe(sesionArb);
-/** Para el invariante: más series al tope del rango con el RIR exigido, así hay subidas que mirar. */
-const historialQueSubeArb = historialDe(
-  fc.record({
-    defs: fc.array(
-      fc.record({
-        cuartos: fc.integer({ min: 8, max: 120 }),
-        reps: fc.oneof(
-          { weight: 7, arbitrary: fc.constant(10) },
-          { weight: 3, arbitrary: fc.integer({ min: 4, max: 12 }) },
-        ),
-        rir: fc.oneof(
-          { weight: 8, arbitrary: fc.integer({ min: 2, max: 4 }) },
-          { weight: 2, arbitrary: fc.option(fc.integer({ min: 0, max: 4 }), { nil: null }) },
-        ),
-        dolor: fc.oneof(
-          { weight: 19, arbitrary: fc.constant(0) },
-          { weight: 1, arbitrary: fc.integer({ min: 0, max: 6 }) },
-        ),
-      }),
-      { minLength: 2, maxLength: 5 },
-    ),
-    rectas: fc.oneof({ weight: 1, arbitrary: fc.constant(true) }, { weight: 4, arbitrary: fc.constant(false) }),
-    descarga: fc.oneof({ weight: 19, arbitrary: fc.constant(false) }, { weight: 1, arbitrary: fc.constant(true) }),
-    planificadasExtra: fc.constant(0),
-  }),
-);
+/**
+ * Para el invariante: más series al tope del rango con el RIR exigido, así hay subidas que mirar; back-off a menudo en la
+ * barra sola (20 kg, la carga mínima, donde una bajada no baja nada), a veces en lb y a veces con un desbloqueo.
+ */
+const historialQueSubeArb = fc.record({
+  sesiones: fc.array(
+    fc.record({
+      defs: fc.array(
+        fc.record({
+          cuartos: fc.oneof(
+            { weight: 3, arbitrary: fc.constant(8) },
+            { weight: 7, arbitrary: fc.integer({ min: 8, max: 120 }) },
+          ),
+          reps: fc.oneof(
+            { weight: 7, arbitrary: fc.constant(10) },
+            { weight: 3, arbitrary: fc.integer({ min: 4, max: 12 }) },
+          ),
+          rir: fc.oneof(
+            { weight: 8, arbitrary: fc.integer({ min: 2, max: 4 }) },
+            { weight: 2, arbitrary: fc.option(fc.integer({ min: 0, max: 4 }), { nil: null }) },
+          ),
+          dolor: fc.oneof(
+            { weight: 19, arbitrary: fc.constant(0) },
+            { weight: 1, arbitrary: fc.integer({ min: 0, max: 6 }) },
+          ),
+        }),
+        { minLength: 2, maxLength: 5 },
+      ),
+      rectas: fc.oneof({ weight: 1, arbitrary: fc.constant(true) }, { weight: 4, arbitrary: fc.constant(false) }),
+      descarga: fc.oneof({ weight: 19, arbitrary: fc.constant(false) }, { weight: 1, arbitrary: fc.constant(true) }),
+      planificadasExtra: fc.constant(0),
+    }),
+    { minLength: 1, maxLength: 4 },
+  ),
+  desde: fc.integer({ min: 0, max: 3 }),
+  paso: fc.constantFrom(0, 100, 125, 200, 250, 500),
+  prudente: fc.boolean(),
+  enDescarga: fc.oneof({ weight: 9, arbitrary: fc.constant(false) }, { weight: 1, arbitrary: fc.constant(true) }),
+  lb: fc.oneof({ weight: 4, arbitrary: fc.constant(false) }, { weight: 1, arbitrary: fc.constant(true) }),
+  desbloqueo: fc.oneof({ weight: 9, arbitrary: fc.constant(false) }, { weight: 1, arbitrary: fc.constant(true) }),
+});
 type HistArb = typeof historialArb extends fc.Arbitrary<infer T> ? T : never;
 
-function armar(x: HistArb): { h: Hist; e: EjercicioCarga; c: ContextoCarga } {
+type HistQueSube = typeof historialQueSubeArb extends fc.Arbitrary<infer T> ? T : never;
+
+/** Las sesiones de un historial al azar: el día de cada una y sus series (en lb, la carga escrita en libras). */
+function sesionesDe(x: HistArb | HistQueSube): { inicio: number; descarga: boolean; defs: Def[] }[] {
   const dias = DIAS.slice(Math.min(x.desde, DIAS.length - 1));
-  const partes = x.sesiones.slice(0, dias.length).map((s, i) => {
+  return x.sesiones.slice(0, dias.length).map((s, i) => {
     const primera = s.defs[0] as (typeof s.defs)[number];
-    const defs: Def[] = s.defs.map((d) => ({
-      kg: (s.rectas ? primera.cuartos : d.cuartos) * 2.5,
-      reps: d.reps,
-      rir: d.rir,
-      dolor: d.dolor,
-    }));
-    return sesion(`s${i}`, dias[i] as number, defs, {
+    return {
+      inicio: dias[i] as number,
       descarga: s.descarga,
-      planificadas: defs.length + s.planificadasExtra,
-    });
+      defs: s.defs.map((d) => ({
+        kg: (s.rectas ? primera.cuartos : d.cuartos) * 2.5,
+        reps: d.reps,
+        rir: d.rir,
+        dolor: d.dolor,
+      })),
+    };
   });
+}
+
+function armar(x: HistArb | HistQueSube): { h: Hist; e: EjercicioCarga; c: ContextoCarga } {
+  const lb = "lb" in x && x.lb;
+  const partes = sesionesDe(x).map((s, i) => {
+    const h = sesion(`s${i}`, s.inicio, s.defs, {
+      descarga: s.descarga,
+      planificadas: s.defs.length + (x.sesiones[i]?.planificadasExtra ?? 0),
+    });
+    if (!lb) return h;
+    // Las mismas cifras escritas en lb: se guardan en kg (DES-F1-04).
+    return {
+      ...h,
+      series: h.series.map((serie) => ({ ...serie, unidad: "lb" as const, carga: lbACentesimas(serie.carga) })),
+    };
+  });
+  const ultima = partes[partes.length - 1]?.sesiones[0];
+  const desbloqueos =
+    "desbloqueo" in x && x.desbloqueo && ultima !== undefined
+      ? [{ ejercicioId: SENT, fecha: ultima.inicio + 7_200_000 }]
+      : [];
   return {
     h: juntar(...partes),
     e: ejercicio({ paso: x.paso }),
-    c: contexto({ modoPrudente: x.prudente, enDescarga: x.enDescarga }),
+    c: contexto({ modoPrudente: x.prudente, enDescarga: x.enDescarga, desbloqueos }),
   };
 }
 
@@ -363,12 +493,25 @@ describe("D141: diferencial e invariantes (REQ-F6-01, REQ-F6-13)", () => {
   });
 
   it("TST-F6-096 invariante: el top set nunca pasa el top set anterior × (1 + tope por sesión) ni su referencia × (1 + tope semanal), y sube solo si sube el ejercicio", () => {
+    let conTop = 0;
+    let conBajada = 0;
     fc.assert(
       fc.property(historialQueSubeArb, (x) => {
         const { h, e, c } = armar(x);
         const s = sugerir(h, e, c);
         const t = s.topSet;
+        // Oráculo independiente: lo que dice la regla, calculado acá desde los datos al azar y no desde la sugerencia.
+        const o = oraculo(x);
+        if (o.bajada) {
+          // Con cualquier bajada que corresponda (aunque no baje nada), no hay top set (TST-F6-097).
+          conBajada++;
+          expect(t).toBeUndefined();
+        }
         if (t === undefined) return;
+        conTop++;
+        expect(t.carga).toBeLessThanOrEqual(o.maxSesion);
+        expect(t.carga).toBeLessThanOrEqual(o.maxSemana);
+        // Las mismas cotas con lo que reporta la propia sugerencia.
         const topes = s.datos.estricto ? TOPES.estricto : TOPES.normal;
         expect(e.modo).toBe("kg");
         expect(s.carga).not.toBeNull();
@@ -379,7 +522,6 @@ describe("D141: diferencial e invariantes (REQ-F6-01, REQ-F6-13)", () => {
         expect(t.topeSemana).toBeGreaterThanOrEqual(maximoPorTope(t.referencia, topes.semana));
         expect(t.carga).toBeLessThanOrEqual(50_000);
         expect(t.series.length).toBeGreaterThan(0);
-        // Sin bajadas: con una bajada no hay top set (TST-F6-097).
         expect(s.regla.startsWith("bajada-")).toBe(false);
         if (t.carga > t.anterior) {
           // Sube solo cuando sube el ejercicio, y de a un paso.
@@ -392,5 +534,92 @@ describe("D141: diferencial e invariantes (REQ-F6-01, REQ-F6-13)", () => {
       }),
       { seed: 20_261_213, numRuns: 2000 },
     );
+    // Que el azar sí mire los dos casos.
+    expect(conTop).toBeGreaterThan(200);
+    expect(conBajada).toBeGreaterThan(100);
+  });
+
+  it("TST-F6-096 oráculo independiente en lb y con un salto con menos reps en la semana", () => {
+    // lb: top set de 225 lb (102,06 kg) y back-off de 185 lb, paso de 5 lb (2,27 kg).
+    const enLb = (defs: Def[]): Hist => {
+      const h = sesion("vie", VIERNES, defs);
+      return { ...h, series: h.series.map((x) => ({ ...x, unidad: "lb" as const, carga: lbACentesimas(x.carga) })) };
+    };
+    const lb = sugerir(
+      enLb([
+        { kg: 225, reps: 10, rir: 2 },
+        { kg: 185, reps: 8, rir: 3 },
+      ]),
+      ejercicio({ paso: 227 }),
+    );
+    const top225 = lbACentesimas(22_500);
+    expect(top225).toBe(10_206);
+    expect(lb.topSet?.carga).toBe(top225 + 227);
+    expect(lb.topSet?.carga ?? 0).toBeLessThanOrEqual(Math.floor((top225 * 1050) / 1000));
+    expect(lb.topSet?.carga ?? 0).toBeLessThanOrEqual(Math.floor((top225 * 1100) / 1000));
+    // Salto: la semana anterior 3 × 8 kg × 15; el lunes, el salto a 10 kg; el martes, top set de 12 kg y back-off de 9 kg.
+    const quince: Def = { kg: 8, reps: 15, rir: 2 };
+    const salto: Def = { kg: 10, reps: 12, rir: 2 };
+    const h = juntar(
+      sesion("jue", local(2026, 11, 26, 18), [quince, quince, quince], { min: 8, max: 15 }),
+      sesion("lun", LUNES, [salto, salto, salto], { min: 8, max: 12 }),
+      sesion(
+        "mar",
+        local(2026, 12, 1, 18),
+        [
+          { kg: 12, reps: 12, rir: 2 },
+          { kg: 9, reps: 10, rir: 2 },
+        ],
+        { min: 8, max: 12 },
+      ),
+    );
+    const s = sugerir(h, ejercicio({ paso: 200, cargaMinima: 0 }), contexto(), AHORA + 7_200_000);
+    // Tope de la semana: máx(⌊8 kg × 1,10⌋, 10 kg del salto) = 10 kg; por sesión, ⌊12 kg × 1,05⌋ = 12,6 kg.
+    const maxSemana = Math.max(Math.floor((800 * 1100) / 1000), 1000);
+    expect(s.topSet?.carga).toBe(1000);
+    expect(s.topSet?.carga ?? 0).toBeLessThanOrEqual(maxSemana);
+    expect(s.topSet?.carga ?? 0).toBeLessThanOrEqual(Math.floor((1200 * 1050) / 1000));
   });
 });
+
+/**
+ * Oráculo de TST-F6-096, sin usar la sugerencia: el máximo del plan válido de la última sesión × (1 + tope por sesión), el
+ * máximo de la sesión que da la referencia semanal (la última antes del lunes, o la primera de la semana) × (1 + tope
+ * semanal) y si corresponde alguna bajada (pausa de 14 días o más, dos malas sesiones seguidas sin contar las de descarga,
+ * un desbloqueo, o lo mismo antes del lunes con una sesión en la semana). Los datos al azar son siempre válidos (PAR-40) y
+ * nunca llegan a 15 reps, así que no hay salto con menos reps.
+ */
+function oraculo(x: HistQueSube): { maxSesion: number; maxSemana: number; bajada: boolean } {
+  const lb = x.lb;
+  const sesiones = sesionesDe(x).map((s) => ({
+    ...s,
+    cargas: s.defs.map((d) => (lb ? lbACentesimas(Math.round(d.kg * 100)) : Math.round(d.kg * 100))),
+  }));
+  const ultima = sesiones[sesiones.length - 1] as (typeof sesiones)[number];
+  const lunes = local(2026, 11, 30, 4);
+  const antes = sesiones.filter((s) => s.inicio < lunes);
+  const enSemana = sesiones.filter((s) => s.inicio >= lunes);
+  const ref = antes[antes.length - 1] ?? enSemana[0] ?? ultima;
+  // Estricto: modo prudente o un desbloqueo reciente (2,5 % y 5 %); si no, 5 % y 10 %.
+  const estricto = x.prudente || x.desbloqueo;
+  const [porSesion, porSemana] = estricto ? [25, 50] : [50, 100];
+  const mala = (s: (typeof sesiones)[number]) => !s.descarga && s.defs.some((d) => d.rir === 0 || d.reps < 6);
+  const dosMalas = (lista: typeof sesiones) => {
+    const ult = lista[lista.length - 1];
+    if (ult === undefined || ult.descarga) return false;
+    const normales = lista.filter((s) => !s.descarga).slice(-2);
+    return normales.length === 2 && normales.every(mala);
+  };
+  const pausa = diasEntre(diaLogico(ultima.inicio), diaLogico(AHORA)) >= 14;
+  const previa = antes[antes.length - 1];
+  const primera = enSemana[0];
+  const semana =
+    previa !== undefined &&
+    primera !== undefined &&
+    (dosMalas(antes) || diasEntre(diaLogico(previa.inicio), diaLogico(primera.inicio)) >= 14);
+  return {
+    maxSesion: Math.floor((Math.max(...ultima.cargas) * (1000 + porSesion)) / 1000),
+    maxSemana: Math.floor((Math.max(...ref.cargas) * (1000 + porSemana)) / 1000),
+    bajada: pausa || dosMalas(sesiones) || x.desbloqueo || semana,
+  };
+}
