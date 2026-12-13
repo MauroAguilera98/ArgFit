@@ -1,4 +1,4 @@
-// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TASK-F1-05 · DES-D4-16 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · DES-F1-05 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TST-F1-101 · TASK-F1-15 · TASK-D4-74
+// REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-14 · TST-F1-035 · TST-F1-037 · TASK-D4-17 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TASK-F1-05 · DES-D4-16 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · DES-F1-05 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TST-F1-101 · TASK-F1-15 · TASK-D4-74 · TST-F1-105 · TST-F1-106 · TST-F1-107 · TST-F1-108 · TASK-F1-16 · DES-F1-10
 // Cuestionario de perfil: una pregunta por pantalla (DES-F1-02, DES-D4-16). Arriba "N de M" y la barra que se arma; las
 // opciones son tarjetas con un radio (una opción) o una casilla (varias). Elegir no guarda: "Continuar" guarda y avanza.
 // Retoma en la primera pregunta sin responder, con las respuestas ya dadas elegidas.
@@ -41,6 +41,8 @@ type Props = {
    * después de guardarla, sigue en ella hasta que el inicio pase a la aptitud (no asoma la pregunta siguiente).
    */
   soloCampo?: CampoPerfil | null;
+  /** "Recargar" del aviso de guardado fallido (DES-F1-10); se inyecta en los tests. */
+  alRecargar?: () => void;
 };
 
 /** Mensaje al tocar "Continuar" sin haber elegido (DES-D4-16). */
@@ -67,6 +69,12 @@ export const AYUDA_NINGUNA = "Viene marcada “Ninguna”. Si tenés alguna, mar
  * anterior no guarda "Ninguna" sin que la persona la vea. [SUPUESTO] 600 ms.
  */
 export const ESPERA_ENTRE_PREGUNTAS_MS = 600;
+
+/**
+ * Tope de espera de un guardado (DES-F1-10): si `alResponder` no termina en este tiempo, la pantalla deja de esperar,
+ * muestra el aviso de no se pudo guardar y "Continuar" vuelve a responder. [SUPUESTO] 8 s.
+ */
+export const ESPERA_GUARDADO_MS = 8000;
 
 /** El mensaje de la pregunta, para que el campo de minutos lo nombre como su descripción. */
 const ID_ERROR = "perfil-error";
@@ -176,6 +184,7 @@ export function Perfil({
   campoForzado = null,
   alTerminarEdicion,
   soloCampo = null,
+  alRecargar = () => window.location.reload(),
 }: Props) {
   // Lo respondido en esta pantalla, en orden. Inicio lee los datos con useLiveQuery y el perfil nuevo puede llegar antes o
   // después de que resuelva el guardado: todo lo que se muestra y se calcula sale de los datos con estas respuestas
@@ -191,6 +200,12 @@ export function Perfil({
   const [error, setError] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
   const [borrador, setBorrador] = useState<Borrador | null>(null);
+  // Cada envío lleva su número (DES-F1-10): un resultado que llega después del tope de espera, o de otro envío, ya no es
+  // el vigente y la pantalla lo ignora (si se guardó, llega por la lectura en vivo de los datos).
+  const envioVigente = useRef(0);
+  const topeGuardado = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Al desmontar solo se apaga el tope: un guardado en curso sigue y termina lo suyo (por ejemplo, volver al resumen).
+  useEffect(() => () => clearTimeout(topeGuardado.current), []);
   // La casilla de series de aproximación sin guardar; null = lo guardado en el perfil (sin marcar si nunca se eligió).
   const [aproximacion, setAproximacion] = useState<boolean | null>(null);
   // El campo de "Personalizado" sin guardar; null = lo guardado si no es 30, 45 ni 60, o el de entrada (90).
@@ -257,15 +272,32 @@ export function Perfil({
     const motivo = r === null ? sinElegir : validarRespuesta(r);
     if (r === null || motivo !== null) {
       setError(motivo);
+      setFallo(false);
       (r?.campo === "minutos" ? (refMinutos.current ?? refGrupo.current) : refGrupo.current)?.focus();
       return;
     }
     setError(null);
     setFallo(false);
     setOcupado(campo);
+    envioVigente.current++;
+    const envio = envioVigente.current;
+    clearTimeout(topeGuardado.current);
+    topeGuardado.current = setTimeout(() => {
+      if (envioVigente.current !== envio) return;
+      // Pasó el tope sin respuesta: se trata como un guardado fallido y este envío deja de ser el vigente.
+      envioVigente.current++;
+      setFallo(true);
+      setOcupado(null);
+    }, ESPERA_GUARDADO_MS);
+    let guardada = true;
     try {
       await alResponder(r);
     } catch {
+      guardada = false;
+    }
+    if (envioVigente.current !== envio) return;
+    clearTimeout(topeGuardado.current);
+    if (!guardada) {
       // Sin la respuesta ni el detalle del error (DES-D1-05): solo el aviso genérico. No se anota nada y lo elegido queda.
       setFallo(true);
       setOcupado(null);
@@ -665,17 +697,23 @@ export function Perfil({
         </div>
       </div>
       {cuerpo}
-      {error !== null && (
-        <p role="alert" id={ID_ERROR}>
-          <strong>{error}</strong>
-        </p>
-      )}
-      {fallo && (
-        <p role="alert">
-          <strong>{MENSAJE_ERROR_GUARDAR}</strong>
-        </p>
-      )}
+      {/* DES-F1-10: los avisos van en el pie fijo, arriba de "Atrás" y "Continuar", a la vista aunque la pregunta sea larga. */}
       <div className="pie-eleccion">
+        {error !== null && (
+          <p className="pie-eleccion-aviso" role="alert" id={ID_ERROR}>
+            <strong>{error}</strong>
+          </p>
+        )}
+        {fallo && (
+          <div className="pie-eleccion-aviso" role="alert">
+            <p>
+              <strong>{MENSAJE_ERROR_GUARDAR}</strong>
+            </p>
+            <button type="button" style={boton} onClick={alRecargar}>
+              Recargar
+            </button>
+          </div>
+        )}
         <button type="button" style={boton} onClick={atras} disabled={primera}>
           Atrás
         </button>
@@ -684,6 +722,7 @@ export function Perfil({
           type="button"
           style={boton}
           data-espera={enEspera ? "true" : undefined}
+          aria-busy={ocupado !== null ? true : undefined}
           onClick={() => void enviar(respuesta, sinElegir)}
         >
           Continuar

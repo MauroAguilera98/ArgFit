@@ -1,4 +1,4 @@
-// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · TASK-D4-62 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · TASK-D4-74
+// REQ-F1-14 · TST-F1-035 · TST-F1-036 · TST-F1-037 · TST-F1-038 · TASK-D4-17 · REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-10 · REQ-F1-11 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-013 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-028 · TST-F1-029 · TST-F1-031 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · TST-F1-046 · TST-F1-047 · TST-F1-048 · TST-F1-049 · TST-F1-050 · TASK-F1-05 · TST-F1-051 · TST-F1-052 · TASK-F1-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-058 · TST-F1-062 · TST-F1-063 · TST-F1-066 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TASK-F1-07 · TST-F1-089 · TST-F1-090 · TST-F1-091 · TST-F1-092 · TASK-F1-12 · TST-F1-093 · TASK-F1-13 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · TASK-D4-62 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · TASK-D4-74 · TST-F1-105 · TST-F1-106 · TST-F1-107 · TST-F1-108 · TASK-F1-16
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -33,6 +33,7 @@ import { Inicio, inicioCompleto, type ServiciosInicio } from "./Inicio";
 import {
   AYUDA_NINGUNA,
   ESPERA_ENTRE_PREGUNTAS_MS,
+  ESPERA_GUARDADO_MS,
   MENSAJE_ELEGIR,
   Perfil,
   perfilEfectivo,
@@ -2598,5 +2599,199 @@ describe("el sexo antes de la aptitud y la pregunta de embarazo según el sexo (
     // Ahora también falta la de embarazo (6.) y el anuncio dice la primera que falta, la 2.
     expect(screen.getByRole("group", { name: EMBARAZO })).toHaveTextContent("Falta responder");
     expect(document.querySelector("[aria-live='assertive']")?.textContent).toMatch(/Falta responder la pregunta 2$/);
+  });
+});
+
+describe("avisos del cuestionario en el pie y guardado que no traba (REQ-F1-05, DES-F1-10, TASK-F1-16)", () => {
+  conRelojFalso();
+  const NIVEL = "¿Qué nivel de experiencia tenés?";
+  /** Una promesa que el test resuelve o rechaza cuando quiere (un guardado que tarda o que nunca termina). */
+  const diferida = () => {
+    let resolver: () => void = () => {};
+    let rechazar: (e: unknown) => void = () => {};
+    const promesa = new Promise<void>((res, rej) => {
+      resolver = res;
+      rechazar = rej;
+    });
+    return { promesa, resolver, rechazar };
+  };
+  const enNivel = (alResponder: (r: RespuestaPerfil) => Promise<void>, alRecargar = vi.fn()) => {
+    render(
+      <Perfil
+        perfil={perfilBase({ objetivo: "fuerza" })}
+        respondidas={["sexo", "objetivo"]}
+        alResponder={alResponder}
+        alRecargar={alRecargar}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText(/^Intermedio/));
+    // La casilla opcional a la vista: la pregunta más larga del bug.
+    expect(screen.getByLabelText(/^Proponerme series de aproximación/)).toBeInTheDocument();
+    return alRecargar;
+  };
+  /** El aviso está dentro del pie fijo, en el mismo contenedor que "Atrás" y "Continuar". */
+  const enElPie = (aviso: HTMLElement) => {
+    const pie = boton("Continuar").closest(".pie-eleccion");
+    expect(pie).not.toBeNull();
+    expect(pie).toContainElement(aviso);
+    expect(pie).toContainElement(boton("Atrás"));
+  };
+
+  it("TST-F1-105 si el guardado del nivel falla, el aviso con 'Recargar' queda dentro del pie, junto a 'Continuar', y no avanza", async () => {
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockRejectedValue(new Error("x"));
+    const alRecargar = enNivel(alResponder);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    const aviso = screen.getByRole("alert");
+    expect(aviso).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    enElPie(aviso);
+    const recargar = within(aviso).getByRole("button", { name: "Recargar" });
+    expect(Number.parseInt(recargar.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+    expect(recargar).not.toHaveClass("primario");
+    fireEvent.click(recargar);
+    expect(alRecargar).toHaveBeenCalledTimes(1);
+    // No avanza ni la pregunta queda respondida: sigue el nivel con lo elegido.
+    expect(screen.getByRole("heading", { name: NIVEL })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Intermedio/)).toBeChecked();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+  });
+
+  it("TST-F1-106 un guardado que no termina: a los ESPERA_GUARDADO_MS aparece el aviso y 'Continuar' vuelve a responder; el resultado tardío no hace avanzar", async () => {
+    const primero = diferida();
+    const segundo = diferida();
+    const alResponder = vi
+      .fn<(r: RespuestaPerfil) => Promise<void>>()
+      .mockReturnValueOnce(primero.promesa)
+      .mockReturnValueOnce(segundo.promesa);
+    enNivel(alResponder);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(boton("Continuar")).toHaveAttribute("aria-busy", "true");
+    pasar(ESPERA_GUARDADO_MS - 1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Mientras espera, otro toque no guarda de nuevo.
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(1);
+    pasar(1);
+    const aviso = screen.getByRole("alert");
+    expect(aviso).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(within(aviso).getByRole("button", { name: "Recargar" })).toBeInTheDocument();
+    enElPie(aviso);
+    expect(boton("Continuar")).not.toHaveAttribute("aria-busy", "true");
+    // El primero termina tarde: la pantalla lo ignora y no avanza.
+    await act(async () => primero.resolver());
+    expect(screen.getByRole("heading", { name: NIVEL })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    // "Continuar" vuelve a responder.
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(alResponder).toHaveBeenLastCalledWith({
+      campo: "experiencia",
+      valor: "intermedio",
+      seriesAproximacion: false,
+    });
+    await act(async () => segundo.resolver());
+    expect(screen.getByRole("heading", { name: /dónde entrenás/i })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Sin temporizadores colgados que después pongan el aviso.
+    pasar(ESPERA_GUARDADO_MS * 2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("TST-F1-106 un rechazo tardío del guardado vencido no pisa el guardado nuevo en curso", async () => {
+    const primero = diferida();
+    const segundo = diferida();
+    const alResponder = vi
+      .fn<(r: RespuestaPerfil) => Promise<void>>()
+      .mockReturnValueOnce(primero.promesa)
+      .mockReturnValueOnce(segundo.promesa);
+    enNivel(alResponder);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    pasar(ESPERA_GUARDADO_MS);
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await act(async () => primero.rechazar(new Error("tarde")));
+    // El rechazo viejo no vuelve a poner el aviso ni libera "Continuar" mientras el nuevo guarda.
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(boton("Continuar")).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    await act(async () => segundo.resolver());
+    expect(screen.getByRole("heading", { name: /dónde entrenás/i })).toBeInTheDocument();
+  });
+
+  it("TST-F1-106 al desmontar mientras guarda, el tope de espera no queda corriendo", async () => {
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockReturnValue(new Promise<void>(() => {}));
+    enNivel(alResponder);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    cleanup();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("TST-F1-107 después de un guardado fallido, reintentar con éxito quita el aviso y pasa a la pregunta siguiente", async () => {
+    const alResponder = vi
+      .fn<(r: RespuestaPerfil) => Promise<void>>()
+      .mockRejectedValueOnce(new Error("x"))
+      .mockResolvedValueOnce(undefined);
+    enNivel(alResponder);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Recargar" })).toBeNull();
+    expect(screen.getByRole("heading", { name: /dónde entrenás/i })).toBeInTheDocument();
+  });
+
+  it("TST-F1-108 condiciones sin nada marcado: el aviso de elegir va dentro del pie y no se guarda nada", async () => {
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockResolvedValue(undefined);
+    render(
+      <Perfil
+        perfil={perfilBase({ lugar: "gimnasio" })}
+        respondidas={["sexo", "objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado", "zonas"]}
+        alResponder={alResponder}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: PREGUNTA_CONDICIONES })).toBeInTheDocument();
+    pasarLaEspera();
+    fireEvent.click(screen.getByLabelText("Ninguna"));
+    expect(screen.getAllByRole("checkbox").filter((c) => (c as HTMLInputElement).checked)).toEqual([]);
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    const aviso = screen.getByRole("alert");
+    expect(aviso).toHaveTextContent(MENSAJE_CONDICIONES);
+    enElPie(aviso);
+    expect(alResponder).not.toHaveBeenCalled();
+  });
+
+  it("TST-F1-108 el aviso de minutos fuera de rango también va en el pie y el campo lo sigue nombrando", async () => {
+    const alResponder = vi.fn<(r: RespuestaPerfil) => Promise<void>>().mockResolvedValue(undefined);
+    render(
+      <Perfil
+        perfil={perfilBase({ lugar: "gimnasio" })}
+        respondidas={["sexo", "objetivo", "experiencia", "lugar", "dias", "horario"]}
+        alResponder={alResponder}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText("Personalizado"));
+    const campo = screen.getByLabelText("Minutos por sesión");
+    fireEvent.change(campo, { target: { value: String(MINUTOS_MAX + 5) } });
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    const aviso = screen.getByRole("alert");
+    enElPie(aviso);
+    expect(campo).toHaveAttribute("aria-describedby", aviso.id);
+    expect(alResponder).not.toHaveBeenCalled();
   });
 });

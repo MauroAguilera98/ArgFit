@@ -4321,6 +4321,25 @@ ul.opciones-fila {
   border-top: 1px solid var(--borde);
 }
 
+/* TASK-F1-16 · DES-F1-10: el aviso de la pregunta va en el pie, arriba de "Atrás" y "Continuar", a todo el ancho; la
+   fila de botones no cambia. Con "Recargar", el texto y el botón comparten la línea si entran. */
+.pie-eleccion-aviso {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+div.pie-eleccion-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-botones);
+}
+
+div.pie-eleccion-aviso p {
+  flex: 1 1 12em;
+  margin: 0;
+}
+
 /* En escritorio la navegación va a la izquierda: el pie se pega al borde de abajo. */
 @media (min-width: 960px) {
   .pie-eleccion {
