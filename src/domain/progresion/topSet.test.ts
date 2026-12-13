@@ -393,9 +393,11 @@ const historialQueSubeArb = fc.record({
     fc.record({
       defs: fc.array(
         fc.record({
+          // Cuartos de 2,5 kg: la barra sola (20 kg), de 20 a 300 kg y, para el tope de 500 kg (PAR-40), de 490 a 500 kg.
           cuartos: fc.oneof(
             { weight: 3, arbitrary: fc.constant(8) },
-            { weight: 7, arbitrary: fc.integer({ min: 8, max: 120 }) },
+            { weight: 4, arbitrary: fc.integer({ min: 8, max: 120 }) },
+            { weight: 3, arbitrary: fc.integer({ min: 196, max: 200 }) },
           ),
           reps: fc.oneof(
             { weight: 7, arbitrary: fc.constant(10) },
@@ -492,9 +494,10 @@ describe("D141: diferencial e invariantes (REQ-F6-01, REQ-F6-13)", () => {
     expect(huella).toBe(HUELLA_MAIN);
   });
 
-  it("TST-F6-096 invariante: el top set nunca pasa el top set anterior × (1 + tope por sesión) ni su referencia × (1 + tope semanal), y sube solo si sube el ejercicio", () => {
+  it("TST-F6-096 invariante: el top set nunca pasa el top set anterior × (1 + tope por sesión), su referencia × (1 + tope semanal) ni 500 kg, y sube solo si sube el ejercicio", () => {
     let conTop = 0;
     let conBajada = 0;
+    let alTope = 0;
     fc.assert(
       fc.property(historialQueSubeArb, (x) => {
         const { h, e, c } = armar(x);
@@ -524,10 +527,12 @@ describe("D141: diferencial e invariantes (REQ-F6-01, REQ-F6-13)", () => {
         expect(t.series.length).toBeGreaterThan(0);
         expect(s.regla.startsWith("bajada-")).toBe(false);
         if (t.carga > t.anterior) {
-          // Sube solo cuando sube el ejercicio, y de a un paso.
+          // Sube solo cuando sube el ejercicio, y de a un paso (o hasta 500 kg, si el paso los pasa).
           expect(s.regla).toBe("doble-progresion");
-          expect(t.carga).toBe(t.anterior + e.paso);
+          expect(t.carga).toBe(Math.min(t.anterior + e.paso, 50_000));
         }
+        // Que el azar llegue al tope de 500 kg: el paso lo pasaría y el top set queda en 500 kg.
+        if (t.anterior + e.paso > 50_000 && s.regla === "doble-progresion" && o.maxSesion > 50_000) alTope++;
         if (["freno-dolor", "descarga", "reloj-atrasado"].includes(s.regla)) {
           expect(t.carga).toBeLessThanOrEqual(t.anterior);
         }
@@ -537,6 +542,7 @@ describe("D141: diferencial e invariantes (REQ-F6-01, REQ-F6-13)", () => {
     // Que el azar sí mire los dos casos.
     expect(conTop).toBeGreaterThan(200);
     expect(conBajada).toBeGreaterThan(100);
+    expect(alTope).toBeGreaterThan(5);
   });
 
   it("TST-F6-096 oráculo independiente en lb y con un salto con menos reps en la semana", () => {
@@ -579,6 +585,25 @@ describe("D141: diferencial e invariantes (REQ-F6-01, REQ-F6-13)", () => {
     expect(s.topSet?.carga).toBe(1000);
     expect(s.topSet?.carga ?? 0).toBeLessThanOrEqual(maxSemana);
     expect(s.topSet?.carga ?? 0).toBeLessThanOrEqual(Math.floor((1200 * 1050) / 1000));
+  });
+
+  it("TST-F6-096 tope de 500 kg: top set de 499 kg × 10 con RIR 2 y back-off de 450 kg × 8: el top set queda en 500 kg, nunca 501,5", () => {
+    const s = sugerir(
+      sesion("vie", VIERNES, [
+        { kg: 499, reps: 10, rir: 2 },
+        { kg: 450, reps: 8, rir: 3 },
+      ]),
+    );
+    // Las livianas suben de 450 a 452,5 kg; el top set, 499 + 2,5 = 501,5 kg, pasa los 500 kg (PAR-40) y queda en 500.
+    expect(s.carga).toBe(45_250);
+    expect(s.regla).toBe("doble-progresion");
+    expect(s.topSet?.anterior).toBe(49_900);
+    // Los topes por sesión y semanal (⌊499 × 1,05⌋ y ⌊499 × 1,10⌋) no frenan los 501,5 kg: solo los frena el de 500 kg.
+    expect(s.topSet?.topeSesion).toBeGreaterThan(50_150);
+    expect(s.topSet?.topeSemana).toBeGreaterThan(50_150);
+    expect(s.topSet?.carga).toBe(50_000);
+    expect(s.topSet?.carga).not.toBe(50_150);
+    expect(cargaDeSerie(s, 1)).toBe(50_000);
   });
 });
 
