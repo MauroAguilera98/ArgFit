@@ -283,6 +283,11 @@ export function Perfil({
       setError(motivo);
       setFallo(false);
       (r?.campo === "minutos" ? (refMinutos.current ?? refGrupo.current) : refGrupo.current)?.focus();
+      // El aviso agranda el pie fijo: después de pintarlo, el campo de minutos se lleva al centro para que el pie no lo
+      // tape (PV-10, revisión crítica de TASK-F1-16).
+      if (r?.campo === "minutos") {
+        requestAnimationFrame(() => refMinutos.current?.scrollIntoView?.({ block: "center" }));
+      }
       return;
     }
     setError(null);
