@@ -1,3 +1,4 @@
+// REQ-F5-27 · TST-F5-112 · TST-F5-113 · TST-F5-114 · TST-F5-115 · TST-F5-116 · TST-F5-121 · TASK-F5-26
 // REQ-F5-01 · REQ-F5-02 · TST-F5-106 · TST-F5-107 · TST-F5-108 · TST-F5-109 · TST-F5-111 · TASK-F5-23
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · TASK-D4-62 · TASK-D4-64 · TST-F5-085 · TST-F5-086 · TASK-D4-68
 // TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-60 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
@@ -8,7 +9,7 @@ import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BIBLIOTECA, dosMancuernas } from "../../catalogo/biblioteca";
+import { BIBLIOTECA, dosMancuernas, unilateral } from "../../catalogo/biblioteca";
 import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import { ejercicioCarga } from "../../data/ajustes";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
@@ -3036,5 +3037,197 @@ describe('"Hecha" sin esperar lo guardado (TASK-F5-22)', () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
     await new Promise((ok) => setTimeout(ok, 20));
     expect(terminar).not.toHaveBeenCalled();
+  });
+});
+
+describe("ejercicios a un lado: 'por lado' y reps de cada lado (REQ-F5-27, D140)", () => {
+  const de = (id: string) => BIBLIOTECA.find((e) => e.id === id) as Ejercicio;
+  /** La ficha de un ejercicio como la arma la app: modo de carga, "por mancuerna" y "a un lado" de la biblioteca. */
+  const fichaDe = (e: Ejercicio): FichaSesion => ({
+    ...ficha(e),
+    modo: ejercicioCarga(e).modo,
+    porMancuerna: dosMancuernas(e),
+    unilateral: unilateral(e),
+  });
+  const abrir = async (e: Ejercicio, series: Serie[] = []) => {
+    const sesion = await abrirSesion();
+    return render(<Sesion datos={datos(sesion, series, { fichas: [fichaDe(e)] })} servicios={await servicios()} />);
+  };
+  const hecha = () => tocar(screen.getByRole("button", { name: "Hecha" }));
+  const anotarLados = () => screen.getByRole("button", { name: "Anotar cada lado" });
+
+  it("TST-F5-112 búlgara: 'por lado' a la vista junto a la carga y las reps, como descripción de los dos campos", async () => {
+    const { container } = await abrir(de("EJ-007"));
+    const carga = screen.getByLabelText("Carga (kg)");
+    const reps = screen.getByLabelText("Repeticiones");
+    expect(carga).toHaveAccessibleDescription(/por mancuerna.*por lado/i);
+    expect(reps).toHaveAccessibleDescription(/^por lado$/);
+    const pildoras = container.querySelectorAll(".serie-por-lado");
+    expect(pildoras).toHaveLength(2);
+    for (const x of pildoras) expect(x).toBeVisible();
+    // Debajo del número de la carga, fuera de la fila − número +: la fila no se ensancha (360 px).
+    const fila = carga.parentElement as HTMLElement;
+    expect([...fila.children].map((x) => x.getAttribute("aria-label") ?? x.tagName)).toEqual([
+      "Menos carga",
+      "INPUT",
+      "SPAN",
+      "Más carga",
+    ]);
+    expect(fila.contains(pildoras[0] ?? null)).toBe(false);
+    // El detalle por lado arranca cerrado: no suma pasos a quien no lo usa.
+    expect(anotarLados()).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText(/Izquierda/)).toBeNull();
+  });
+
+  it("TST-F5-112 puente a una pierna, sin carga: 'por lado' junto a las reps, que son el valor principal", async () => {
+    const puente = de("EJ-021");
+    expect(ejercicioCarga(puente).modo).toBe("reps");
+    const { container } = await abrir(puente);
+    expect(screen.queryByLabelText("Carga (kg)")).toBeNull();
+    expect(screen.getByLabelText("Repeticiones")).toHaveAccessibleDescription(/^por lado$/);
+    expect(container.querySelectorAll(".serie-por-lado")).toHaveLength(1);
+    expect(anotarLados()).toBeVisible();
+  });
+
+  it("TST-F5-114 press banca y curl con mancuernas (los dos brazos a la vez) no llevan 'por lado' ni el detalle", async () => {
+    for (const id of ["EJ-025", "EJ-053"]) {
+      expect(unilateral(de(id)), id).toBe(false);
+      const { container } = await abrir(de(id));
+      expect(container, id).not.toHaveTextContent(/por lado/);
+      expect(screen.queryByRole("button", { name: "Anotar cada lado" }), id).toBeNull();
+      expect(screen.getByLabelText("Repeticiones"), id).not.toHaveAccessibleDescription(/por lado/);
+      cleanup();
+    }
+  });
+
+  it("TST-F5-116 sin anotar los lados: mismos toques que cualquier serie y se guarda como siempre", async () => {
+    await abrir(de("EJ-041"));
+    toques = 0;
+    tocar(screen.getByRole("button", { name: "RIR 2" }));
+    hecha();
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect(toques).toBe(2);
+    const [g] = await guardadas();
+    expect(g?.reps).toBe(10);
+    expect(g !== undefined && "porLado" in g).toBe(false);
+    // En la lista del ejercicio, las reps dicen que son por lado.
+    expect(await screen.findByText(/Serie 1:.*× 10 por lado · RIR 2/)).toBeVisible();
+  });
+
+  it("TST-F5-113 con 10 del lado izquierdo y 8 del derecho guarda los dos y la serie cuenta 8 (el lado peor)", async () => {
+    await abrir(de("EJ-007"));
+    tocar(anotarLados());
+    const boton = screen.getByRole("button", { name: "Mismas reps en los dos lados" });
+    expect(boton).toHaveAttribute("aria-expanded", "true");
+    // Los dos lados arrancan con las reps que había; la cifra única ya no está.
+    const izq = screen.getByLabelText("Izquierda (repeticiones)");
+    const der = screen.getByLabelText("Derecha (repeticiones)");
+    expect(izq).toHaveValue("10");
+    expect(der).toHaveValue("10");
+    expect(screen.queryByLabelText("Repeticiones")).toBeNull();
+    tocar(screen.getByRole("button", { name: "Menos repeticiones del lado derecho" }));
+    tocar(screen.getByRole("button", { name: "Menos repeticiones del lado derecho" }));
+    expect(der).toHaveValue("8");
+    elegirRir(1);
+    hecha();
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    const [g] = await guardadas();
+    expect(g).toMatchObject({ reps: 8, porLado: { izq: 10, der: 8 }, rir: 1 });
+    expect(await screen.findByText(/Serie 1:.*× izq\. 10 · der\. 8 · RIR 1/)).toBeVisible();
+  });
+
+  it("TST-F5-115 un lado fuera de rango no guarda: el error va en ese lado y el foco también", async () => {
+    await abrir(de("EJ-007"));
+    tocar(anotarLados());
+    const izq = screen.getByLabelText("Izquierda (repeticiones)");
+    fireEvent.change(izq, { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Derecha (repeticiones)"), { target: { value: "101" } });
+    elegirRir(2);
+    hecha();
+    expect(izq).toHaveAttribute("aria-invalid", "true");
+    expect(izq).toHaveAccessibleDescription(/Las repeticiones van de 1 a 100/);
+    expect(screen.getByLabelText("Derecha (repeticiones)")).toHaveAttribute("aria-invalid", "true");
+    expect(izq).toHaveFocus();
+    await new Promise((ok) => setTimeout(ok, 20));
+    expect(await guardadas()).toHaveLength(0);
+  });
+
+  it("TST-F5-121 la serie siguiente arranca con los lados de la anterior; volver a una cifra deja la del lado peor", async () => {
+    await abrir(de("EJ-007"));
+    tocar(anotarLados());
+    fireEvent.change(screen.getByLabelText("Izquierda (repeticiones)"), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("Derecha (repeticiones)"), { target: { value: "11" } });
+    elegirRir(2);
+    hecha();
+    await waitFor(() => expect(screen.getByRole("form", { name: "Serie 2 de 3" })).toBeVisible());
+    expect(screen.getByLabelText("Izquierda (repeticiones)")).toHaveValue("9");
+    expect(screen.getByLabelText("Derecha (repeticiones)")).toHaveValue("11");
+    tocar(screen.getByRole("button", { name: "Mismas reps en los dos lados" }));
+    expect(screen.getByLabelText("Repeticiones")).toHaveValue("9");
+    expect(anotarLados()).toHaveAttribute("aria-expanded", "false");
+    hecha();
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    const segunda = (await guardadas()).find((x) => x.id.endsWith(":2"));
+    expect(segunda?.reps).toBe(9);
+    expect(segunda !== undefined && "porLado" in segunda).toBe(false);
+  });
+
+  it("TST-F5-114 una serie con lados en un ejercicio que no es unilateral se lista con sus reps, sin los lados", async () => {
+    const sesion = await abrirSesion();
+    const previa = serieGuardada(1, { diaLogico: sesion.diaLogico, reps: 8, porLado: { izq: 9, der: 8 } });
+    await db.series.put(previa);
+    const { container } = render(
+      <Sesion datos={datos(sesion, [previa], { fichas: [fichaDe(PRESS)] })} servicios={await servicios()} />,
+    );
+    expect(await screen.findByText(/Serie 1:.*× 8 · RIR 2/)).toBeVisible();
+    expect(container).not.toHaveTextContent(/izq\./);
+    expect(container).not.toHaveTextContent(/por lado/);
+    // Tampoco arranca la serie siguiente con los lados abiertos.
+    expect(screen.queryByLabelText(/Izquierda/)).toBeNull();
+  });
+
+  it("TST-F5-121 cerrar los lados con uno vacío deja las reps del lado anotado, nunca las de antes", async () => {
+    await abrir(de("EJ-007"));
+    tocar(anotarLados());
+    fireEvent.change(screen.getByLabelText("Izquierda (repeticiones)"), { target: { value: "6" } });
+    fireEvent.change(screen.getByLabelText("Derecha (repeticiones)"), { target: { value: "" } });
+    tocar(screen.getByRole("button", { name: "Mismas reps en los dos lados" }));
+    expect(screen.getByLabelText("Repeticiones")).toHaveValue("6");
+  });
+
+  it("TST-F5-121 cerrar los lados con uno fuera de rango cuenta solo el válido, aunque el inválido sea menor", async () => {
+    await abrir(de("EJ-007"));
+    tocar(anotarLados());
+    fireEvent.change(screen.getByLabelText("Izquierda (repeticiones)"), { target: { value: "7" } });
+    fireEvent.change(screen.getByLabelText("Derecha (repeticiones)"), { target: { value: "0" } });
+    tocar(screen.getByRole("button", { name: "Mismas reps en los dos lados" }));
+    expect(screen.getByLabelText("Repeticiones")).toHaveValue("7");
+  });
+
+  it("TST-F5-121 cerrar los lados sin ninguno válido deja las reps vacías y 'Hecha' no guarda hasta completarlas", async () => {
+    await abrir(de("EJ-007"));
+    tocar(anotarLados());
+    fireEvent.change(screen.getByLabelText("Izquierda (repeticiones)"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Derecha (repeticiones)"), { target: { value: "abc" } });
+    tocar(screen.getByRole("button", { name: "Mismas reps en los dos lados" }));
+    const reps = screen.getByLabelText("Repeticiones");
+    expect(reps).toHaveValue("");
+    elegirRir(2);
+    hecha();
+    expect(reps).toHaveAttribute("aria-invalid", "true");
+    await new Promise((ok) => setTimeout(ok, 20));
+    expect(await guardadas()).toHaveLength(0);
+  });
+
+  it("TST-F5-113 validarValores: con los lados abiertos, las reps son las del lado peor; sin ellos, como siempre", () => {
+    const base = { carga: "20", reps: "10", rir: "2" };
+    const con = validarValores({ ...base, izq: "12", der: "7" }, "kg", "kg");
+    expect(con.ok && con.valor).toMatchObject({ reps: 7, porLado: { izq: 12, der: 7 } });
+    const sin = validarValores(base, "kg", "kg");
+    expect(sin.ok && "porLado" in sin.valor).toBe(false);
+    // En segundos no hay lados: se ignoran y vale la cifra única.
+    const seg = validarValores({ ...base, reps: "30", izq: "12", der: "7" }, "segundos", "kg");
+    expect(seg.ok && seg.valor).toMatchObject({ segundos: 30, reps: null });
+    expect(seg.ok && "porLado" in seg.valor).toBe(false);
   });
 });

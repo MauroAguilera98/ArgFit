@@ -1,6 +1,7 @@
+// REQ-F5-27 · TST-F5-115 · TST-F5-120 · TASK-F5-25
 // REQ-F6-16 · TST-F6-042 · TST-F6-043 · TST-F6-039 · TASK-D3-04
 // Rangos válidos de entrada (PAR-40) y reloj atrasado (REQ-F6-16). Funciones puras.
-import type { Instante, ModoCarga, Serie } from "./tipos";
+import type { Instante, ModoCarga, RepsPorLado, Serie } from "./tipos";
 
 /** PAR-40. La carga va en centésimas de kg (0 a 500 kg). */
 export const RANGOS = {
@@ -34,7 +35,25 @@ export function motivosInvalidos(s: Serie, modo: ModoCarga): string[] {
   }
   if (s.rir !== null && (!entero(s.rir) || s.rir < RANGOS.rirMin || s.rir > RANGOS.rirMax)) motivos.push("rir");
   if (!dolorValido(s.dolor)) motivos.push("dolor");
+  if (s.porLado !== undefined && !ladosCoherentes(s, modo)) motivos.push("porLado");
   return motivos;
+}
+
+/** Una cantidad de repeticiones de un lado dentro de PAR-40 (1 a 100). */
+export const repsDeLadoValidas = (n: unknown): n is number => entero(n) && n >= RANGOS.repsMin && n <= RANGOS.repsMax;
+
+/** El lado peor (REQ-F5-27, D140): el de menos repeticiones. Es el que cuenta como reps de la serie. */
+export const ladoPeor = (l: RepsPorLado): number => Math.min(l.izq, l.der);
+
+/**
+ * Las reps de cada lado de una serie dicen lo mismo que `reps` (REQ-F5-27): solo en una serie por repeticiones, los dos
+ * lados de 1 a 100 y `reps` igual al lado peor. Así una serie con lados nunca cuenta más que su lado más flojo.
+ */
+function ladosCoherentes(s: Serie, modo: ModoCarga): boolean {
+  const l: unknown = s.porLado;
+  if (modo === "segundos" || s.segundos !== null || typeof l !== "object" || l === null) return false;
+  const { izq, der } = l as Record<string, unknown>;
+  return repsDeLadoValidas(izq) && repsDeLadoValidas(der) && s.reps === Math.min(izq, der);
 }
 
 /** Separa las series que sirven para calcular de las que quedan marcadas para revisión (sus ids, en orden). */
