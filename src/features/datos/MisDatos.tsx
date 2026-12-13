@@ -11,9 +11,10 @@ import {
   LIMITE_ARCHIVO_BYTES,
   LIMITE_ARCHIVO_MB,
   superaLimite,
+  TABLA_DESCONOCIDA,
 } from "../../data/importar";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
-import type { NombreTabla } from "../../domain/tipos";
+import { NOMBRES_TABLAS, type NombreTabla } from "../../domain/tipos";
 import { IconoTilde } from "../../ui/Iconos";
 import { Ventana } from "../../ui/Ventana";
 import { AcercaDe } from "./AcercaDe";
@@ -144,19 +145,31 @@ const PROBLEMA: Readonly<Record<string, (c: Concordancia) => string>> = {
     `${verbo(c, "está", "están")} ${participio(c, "incomplet")} o ${verbo(c, "tiene", "tienen")} un dato de otro tipo`,
   "ARGFIT-D2-DUPLICADO": (c) => `${verbo(c, "está", "están")} ${participio(c, "repetid")}`,
   "ARGFIT-D2-REFERENCIA": (c) => `${verbo(c, "menciona", "mencionan")} algo que no está en el archivo`,
-  "ARGFIT-D2-EN-CURSO": (c) => `${verbo(c, "trae", "traen")} más de una sesión en curso`,
   "ARGFIT-D2-MIGRACION-ARCHIVO": (c) => `no se ${verbo(c, "pudo", "pudieron")} pasar a esta versión de ArgFit`,
 };
 /** Los códigos que se dicen con el dato y su problema (TST-F9-052). */
 export const CODIGOS_CON_DATO: readonly string[] = Object.keys(PROBLEMA);
 const NO_RECONOCE = (c: Concordancia) => `${verbo(c, "tiene", "tienen")} un dato que ArgFit no reconoce`;
+/** Los códigos cuyo problema es del archivo y no de un dato: se dicen con su propia oración, sin el dato. */
+const DEL_ARCHIVO: Readonly<Record<string, string>> = {
+  "ARGFIT-D2-EN-CURSO": "El archivo trae más de una sesión en curso.",
+};
 
-/** El código para soporte: el del error y, si se sabe, dónde (tabla y campo, sin valores). */
+/** El nombre de un campo en el código para soporte: un identificador corto, nunca texto largo del archivo. */
+const CAMPO_ACOTADO = /^[A-Za-z]{1,40}$/;
+
+/**
+ * El código para soporte: el del error y, si se sabe, dónde (tabla y campo, sin valores). Solo nombres de la app: una tabla
+ * que no es del esquema se dice "tabla desconocida" (sin su nombre, que es texto del archivo) y un campo, solo si es un
+ * identificador corto. El código del error, solo si es uno de ArgFit.
+ */
 export function codigoDeSoporte(e: unknown): string {
   const { codigo, tabla, campo } = e as { codigo?: unknown; tabla?: unknown; campo?: unknown };
-  const base = typeof codigo === "string" ? codigo : "ARGFIT-D2-ARCHIVO";
-  const donde = [tabla, campo].filter((x): x is string => typeof x === "string").join(".");
-  return donde === "" ? base : `${base} (${donde})`;
+  const base = typeof codigo === "string" && /^ARGFIT-[A-Z0-9-]{1,40}$/.test(codigo) ? codigo : "ARGFIT-D2-ARCHIVO";
+  if (typeof tabla !== "string") return base;
+  if (!(NOMBRES_TABLAS as readonly string[]).includes(tabla)) return `${base} (${TABLA_DESCONOCIDA})`;
+  const donde = typeof campo === "string" && CAMPO_ACOTADO.test(campo) ? `${tabla}.${campo}` : tabla;
+  return `${base} (${donde})`;
 }
 
 /**
@@ -165,17 +178,23 @@ export function codigoDeSoporte(e: unknown): string {
  */
 export function mensajeDeImportacion(e: unknown): string {
   const codigo = (e as { codigo?: unknown }).codigo;
-  if (typeof codigo === "string" && SIN_VER[codigo] !== undefined) return SIN_VER[codigo];
+  if (typeof codigo === "string" && Object.hasOwn(SIN_VER, codigo)) return SIN_VER[codigo] as string;
   const { tabla, campo } = e as { tabla?: unknown; campo?: unknown };
+  // Solo propiedades propias: una tabla del archivo llamada "constructor" no es un dato de la app.
+  const de = <T,>(mapa: Readonly<Record<string, T>>, clave: string): T | undefined =>
+    Object.hasOwn(mapa, clave) ? mapa[clave] : undefined;
   const dato =
     typeof tabla !== "string"
       ? undefined
-      : ((typeof campo === "string" ? DATO_DE_CAMPO[`${tabla}.${campo}`] : undefined) ?? DATO_DE_TABLA[tabla]);
-  const problema = (typeof codigo === "string" ? PROBLEMA[codigo] : undefined) ?? NO_RECONOCE;
+      : ((typeof campo === "string" ? de(DATO_DE_CAMPO, `${tabla}.${campo}`) : undefined) ?? de(DATO_DE_TABLA, tabla));
+  const problema = (typeof codigo === "string" ? de(PROBLEMA, codigo) : undefined) ?? NO_RECONOCE;
+  const delArchivo = typeof codigo === "string" ? de(DEL_ARCHIVO, codigo) : undefined;
   const que =
-    dato === undefined
-      ? " Tiene un dato que ArgFit no reconoce."
-      : ` ${dato.texto.charAt(0).toUpperCase()}${dato.texto.slice(1)} ${problema(dato)}.`;
+    delArchivo !== undefined
+      ? ` ${delArchivo}`
+      : dato === undefined
+        ? " Tiene un dato que ArgFit no reconoce."
+        : ` ${dato.texto.charAt(0).toUpperCase()}${dato.texto.slice(1)} ${problema(dato)}.`;
   return `El archivo no se puede importar.${que} No cambiamos tus datos. Código para soporte: ${codigoDeSoporte(e)}.`;
 }
 

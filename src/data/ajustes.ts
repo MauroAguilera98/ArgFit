@@ -1,4 +1,4 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-016 · TASK-F2-03 · TASK-D1-06 · REQ-F6-14 · TST-F6-074 · TST-F6-075 · TST-F6-076 · TASK-D3-15
+// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-016 · TASK-F2-03 · TASK-D1-06 · REQ-F6-14 · TST-F6-074 · TST-F6-075 · TST-F6-076 · TASK-D3-15 · REQ-F9-14 · TST-F9-040 · TASK-D2-08
 // Paso y carga mínima del equipo, y ejercicios propios (DES-F2-04). Toda escritura pasa por `escribir()`.
 // Las reglas de F6 solo usan `pasoDe` y `cargaMinimaDe` (vía `ejercicioCarga`); lo guardado vale más que la ficha.
 import { BIBLIOTECA, ZONAS_CARGA } from "../catalogo/biblioteca";
@@ -51,6 +51,21 @@ export function validarCargaMinima(kg: number | null): Validacion {
     return { ok: false, motivo: MENSAJE_CARGA_MINIMA };
   }
   return { ok: true, centesimas: c };
+}
+
+/**
+ * Un paso guardado (en centésimas) que la ficha deja guardar: el que devuelve `validarPaso`, tal cual. La tolerancia de
+ * `validarPaso` es para el texto en kg; un valor guardado tiene que ser ese número entero (2500,0000001 no lo es).
+ */
+export function pasoGuardable(centesimas: number): boolean {
+  const v = validarPaso(centesimas / 100);
+  return v.ok && v.centesimas === centesimas;
+}
+
+/** Lo mismo para el peso más liviano guardado (en centésimas), con `validarCargaMinima`. */
+export function cargaMinimaGuardable(centesimas: number): boolean {
+  const v = validarCargaMinima(centesimas / 100);
+  return v.ok && v.centesimas === centesimas;
 }
 
 /** Paso en centésimas de kg: el ajuste de la persona y, si no hay, el de la ficha. 0 si el ejercicio no lleva kg. */
@@ -118,10 +133,10 @@ export function ejercicioCarga(
 export const leerAjuste = (db: ArgFitDb, ejercicioId: string): Promise<AjusteEjercicio | undefined> =>
   db.ajustesEjercicio.get(ejercicioId);
 
-/** Guarda (o pisa) el ajuste de un ejercicio. La validación de rangos es de la UI y de `validarPaso`; acá se re-controla. */
+/** Guarda (o pisa) el ajuste de un ejercicio. La validación de rangos es de la UI y de `validarPaso`; acá se re-controla, en centésimas exactas. */
 export async function guardarAjuste(db: ArgFitDb, generacion: number, ajuste: AjusteEjercicio): Promise<void> {
-  if (ajuste.paso !== null && !validarPaso(ajuste.paso / 100).ok) throw new RangeError("ARGFIT-F2-PASO");
-  if (ajuste.cargaMinima !== null && !validarCargaMinima(ajuste.cargaMinima / 100).ok) {
+  if (ajuste.paso !== null && !pasoGuardable(ajuste.paso)) throw new RangeError("ARGFIT-F2-PASO");
+  if (ajuste.cargaMinima !== null && !cargaMinimaGuardable(ajuste.cargaMinima)) {
     throw new RangeError("ARGFIT-F2-MINIMA");
   }
   await escribir(db, [db.ajustesEjercicio], { generacion }, async () => {

@@ -28,6 +28,7 @@ import { empezarSesion } from "../data/sesiones";
 import { descartarRetest } from "../data/tests";
 import { adaptarDia } from "../domain/adaptarDia";
 import { diasPropuestos } from "../domain/dias";
+import { IDS_LOGROS } from "../domain/logros";
 import { type DiaRutina, modoDe, REPS_MAX, SEGUNDOS_MAX, validarRutinaPropia } from "../domain/rutinaPropia";
 import type { EjercicioPropio, ModoCarga, ModoEjercicio, Serie } from "../domain/tipos";
 import { NIVEL_MAXIMO } from "../domain/xp";
@@ -161,22 +162,83 @@ describe("el peso más liviano que deja guardar la ficha se importa (A1, REQ-F9-
     }
   });
 
-  it.each([
-    ["un peso más liviano de más de 500 kg (500,25 kg)", "cargaMinima", 50_025, 500.25],
-    ["un peso más liviano fuera de la grilla de 0,25 kg (25,01 kg)", "cargaMinima", 2501, 25.01],
-    ["un peso más liviano con media centésima (0,125 kg)", "cargaMinima", 12.5, 0.125],
-    ["un salto de peso fuera de la grilla de 0,25 kg (0,26 kg)", "paso", 26, 0.26],
-  ])("TST-F9-040 %s, que la ficha no deja guardar, rechaza el archivo entero", async (_t, campo, centesimas, kg) => {
+  /** Un archivo con un solo ajuste de equipo, con el valor del caso en el campo del caso. */
+  const conAjuste = async (campo: string, centesimas: number): Promise<string> => {
     const archivo = await archivoBase();
     archivo.datos.ajustesEjercicio = [
       campo === "paso"
         ? { ejercicioId: "EJ-020", paso: centesimas, cargaMinima: null }
         : { ejercicioId: "EJ-020", paso: null, cargaMinima: centesimas },
     ];
-    const e = errorDe(JSON.stringify(archivo));
-    expect(e).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "ajustesEjercicio", campo });
-    expect((campo === "paso" ? validarPaso(kg) : validarCargaMinima(kg)).ok).toBe(false);
+    return JSON.stringify(archivo);
+  };
+
+  // Un `it` por caso, con el id en el título, así la matriz (`npm run specs:matriz`) asocia cada uno a TST-F9-040.
+  const FUERA_DE_LA_FICHA: readonly [string, "paso" | "cargaMinima", number, number][] = [
+    ["un peso más liviano de más de 500 kg (500,25 kg)", "cargaMinima", 50_025, 500.25],
+    ["un peso más liviano fuera de la grilla de 0,25 kg (25,01 kg)", "cargaMinima", 2501, 25.01],
+    ["un peso más liviano con media centésima (0,125 kg)", "cargaMinima", 12.5, 0.125],
+    ["un salto de peso fuera de la grilla de 0,25 kg (0,26 kg)", "paso", 26, 0.26],
+  ];
+  for (const [caso, campo, centesimas, kg] of FUERA_DE_LA_FICHA)
+    it(`TST-F9-040 ${caso}, que la ficha no deja guardar, rechaza el archivo entero`, async () => {
+      const e = errorDe(await conAjuste(campo, centesimas));
+      expect(e).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "ajustesEjercicio", campo });
+      expect((campo === "paso" ? validarPaso(kg) : validarCargaMinima(kg)).ok).toBe(false);
+    });
+
+  // Los validadores de la ficha toleran 1e-6 en kg × 100 (el texto en kg pasa por coma flotante), pero lo guardado es
+  // el entero que devuelven: un número del archivo que no es ese entero no lo escribe la app y quedaría fuera de la grilla.
+  const CASI_EN_LA_GRILLA: readonly [string, "paso" | "cargaMinima", number][] = [
+    ["un peso más liviano de 2500,0000001 centésimas", "cargaMinima", 2500.0000001],
+    ["un peso más liviano de 2000,0000005 centésimas", "cargaMinima", 2000.0000005],
+    ["un peso más liviano de 1e-7 centésimas", "cargaMinima", 1e-7],
+    ["un salto de peso de 25,0000001 centésimas", "paso", 25.0000001],
+  ];
+  for (const [caso, campo, centesimas] of CASI_EN_LA_GRILLA)
+    it(`TST-F9-040 ${caso}, que la tolerancia del validador aceptaría, rechaza el archivo entero`, async () => {
+      // El validador lo da por bueno (con otro número de centésimas): por eso no alcanza con su `ok`.
+      const v = campo === "paso" ? validarPaso(centesimas / 100) : validarCargaMinima(centesimas / 100);
+      expect(v.ok).toBe(true);
+      expect(v.ok && v.centesimas).not.toBe(centesimas);
+      const e = errorDe(await conAjuste(campo, centesimas));
+      expect(e).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "ajustesEjercicio", campo });
+    });
+});
+
+describe("el salto de peso de un ejercicio propio, como lo deja guardar su pantalla (REQ-F9-14)", () => {
+  /** Un archivo con un ejercicio propio con ese salto de peso, en centésimas. */
+  const conPropio = async (paso: number): Promise<string> => {
+    const archivo = await archivoBase();
+    archivo.datos.ejerciciosPropios = [{ ...PLANCHA_LARGA, paso }];
+    return JSON.stringify(archivo);
+  };
+
+  it("TST-F9-039 todo salto de peso de un ejercicio propio que deja guardar su pantalla (de 0,25 a 5 kg, de a 0,25) se importa", async () => {
+    for (let paso = 25; paso <= 500; paso += 25) {
+      // La pantalla del ejercicio propio (`EjercicioPropio.tsx`) valida con `validarPaso` y guarda sus centésimas.
+      expect(validarPaso(paso / 100), `${paso}`).toEqual({ ok: true, centesimas: paso });
+      const texto = await conPropio(paso);
+      expect(() => prepararImportacion(texto, { ahora: AHORA }), `${paso}`).not.toThrow();
+    }
   });
+
+  const PASOS_PROPIOS_FUERA: readonly [string, number][] = [
+    ["0,26 kg", 26],
+    ["1,30 kg", 130],
+    ["4,99 kg", 499],
+    ["0 kg", 0],
+    ["5,25 kg", 525],
+    ["0,2500000001 kg", 25.00000001],
+  ];
+  for (const [caso, paso] of PASOS_PROPIOS_FUERA)
+    it(`TST-F9-040 un ejercicio propio con un salto de peso de ${caso}, que su pantalla no deja guardar, rechaza el archivo entero`, async () => {
+      expect(errorDe(await conPropio(paso))).toMatchObject({
+        codigo: "ARGFIT-D2-RANGO",
+        tabla: "ejerciciosPropios",
+        campo: "paso",
+      });
+    });
 });
 
 describe("ejercicios por tiempo de la rutina propia hasta 600 s (A2, REQ-F9-14)", () => {
@@ -325,7 +387,10 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
   it("TST-F9-043 las claves que escribe la app vuelven iguales y una clave desconocida se descarta sin rechazar el archivo", async () => {
     const db = await nuevaBase();
     await descartarRecordatorio(db, await leerGeneracion(db), AHORA - DIA);
-    await cerrarAvisos(db, await leerGeneracion(db), { nivel: 7, rangos: { fuerza: "B" } }, ["L01", "L03"]);
+    await cerrarAvisos(db, await leerGeneracion(db), { nivel: 7, rangos: { fuerza: "B" } }, [
+      "sesiones-1",
+      "rango-fuerza-B",
+    ]);
     await descartarRetest(db, await leerGeneracion(db), "2026-12-07");
     const archivo = JSON.parse(await exportar(db)) as ArchivoDatos;
     archivo.datos.meta?.push({ clave: "loQueSea", valor: { mucho: "texto" } });
@@ -336,12 +401,76 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
     expect(CLAVES_META_DEL_ARCHIVO).not.toContain("persistencia");
   });
 
+  /** Un archivo de la app con estas filas de `meta` en lugar de las que traía con la misma clave. */
+  const conMeta = async (filas: { clave: string; valor: unknown }[]): Promise<string> => {
+    const archivo = await archivoBase();
+    const claves = filas.map((f) => f.clave);
+    archivo.datos.meta = [
+      ...((archivo.datos.meta ?? []) as { clave: string }[]).filter((f) => !claves.includes(f.clave)),
+      ...filas,
+    ];
+    return JSON.stringify(archivo);
+  };
+  const metaImportada = async (texto: string, clave: string): Promise<unknown> => {
+    const otra = await nuevaBase();
+    await importar(otra, texto);
+    return (await otra.meta.get(clave as never))?.valor;
+  };
+
+  it("TST-F9-043 de cada preferencia con campos de más se guardan solo los campos que escribe la app", async () => {
+    const relleno = "x".repeat(1000);
+    const texto = await conMeta([
+      {
+        clave: "inicio",
+        valor: {
+          aviso: { version: "1", fecha: AHORA - DIA, relleno },
+          respondidas: [],
+          recomendacionVista: null,
+          relleno,
+        },
+      },
+      { clave: "ultimoFestejado", valor: { nivel: 4, rangos: { fuerza: "C" }, relleno } },
+      { clave: "chequeoDescanso", valor: { diaLogico: "2026-12-11", chequeo: { lumbar: 3 }, relleno } },
+    ]);
+    expect(await metaImportada(texto, "inicio")).toEqual({
+      aviso: { version: "1", fecha: AHORA - DIA },
+      respondidas: [],
+      recomendacionVista: null,
+    });
+    expect(await metaImportada(texto, "ultimoFestejado")).toEqual({ nivel: 4, rangos: { fuerza: "C" } });
+    expect(await metaImportada(texto, "chequeoDescanso")).toEqual({ diaLogico: "2026-12-11", chequeo: { lumbar: 3 } });
+  });
+
+  it("TST-F9-043 los logros avisados se guardan con solo los ids de logros que existen, hasta todos los logros", async () => {
+    const todos = [...IDS_LOGROS].sort();
+    expect(await metaImportada(await conMeta([{ clave: "logrosAvisados", valor: todos }]), "logrosAvisados")).toEqual(
+      todos,
+    );
+    // Un id que no es de un logro (o repetido) no se guarda; los demás sí, en orden, como los escribe `cerrarAvisos`.
+    const mezcla = ["racha-4", "inventado", "sesiones-1", "racha-4"];
+    expect(await metaImportada(await conMeta([{ clave: "logrosAvisados", valor: mezcla }]), "logrosAvisados")).toEqual([
+      "racha-4",
+      "sesiones-1",
+    ]);
+  });
+
+  it("TST-F9-044 más logros avisados que logros existen se descartan y el archivo entra igual", async () => {
+    const demasiados = [...IDS_LOGROS, ...Array.from({ length: 1 }, (_, i) => `relleno-${i}`)];
+    expect(demasiados.length).toBe(IDS_LOGROS.size + 1);
+    const texto = await conMeta([{ clave: "logrosAvisados", valor: demasiados }]);
+    expect(await metaImportada(texto, "logrosAvisados")).toBeUndefined();
+    const muchos = Array.from({ length: 100_000 }, () => "sesiones-1");
+    expect(await metaImportada(await conMeta([{ clave: "logrosAvisados", valor: muchos }]), "logrosAvisados")).toBe(
+      undefined,
+    );
+  });
+
   it.each([
     ["un recordatorio pospuesto hasta dentro de 300 años", "recordatorioExportarHasta", AHORA + 300 * 365 * DIA],
     ["un recordatorio pospuesto 9 días", "recordatorioExportarHasta", AHORA + 9 * DIA],
     ["un nivel festejado más alto que el máximo", "ultimoFestejado", { nivel: NIVEL_MAXIMO + 1 }],
     ["un rango festejado que no existe", "ultimoFestejado", { nivel: 3, rangos: { fuerza: "Z" } }],
-    ["logros avisados que no son una lista de textos", "logrosAvisados", "L01"],
+    ["logros avisados que no son una lista de textos", "logrosAvisados", "sesiones-1"],
     ["una semana de re-test que no es un día", "retestDescartado", "pronto"],
     ["un inicio sin la lista de respondidas", "inicio", { aviso: null, respondidas: "todas" }],
   ])("TST-F9-044 %s se descarta y el archivo entra igual", async (_t, clave, valor) => {
@@ -466,7 +595,7 @@ const arbEscenario = fc
         }),
         { nil: null },
       ),
-      logros: fc.uniqueArray(fc.constantFrom("L01", "L02", "L03", "L10"), { maxLength: 3 }),
+      logros: fc.uniqueArray(fc.constantFrom(...IDS_LOGROS), { maxLength: 5 }),
       retest: fc.option(fc.integer({ min: 0, max: 400 }), { nil: null }),
       // Series de la sesión en ejercicios a un lado, con o sin las reps de cada lado (REQ-F5-27).
       series: fc.array(

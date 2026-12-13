@@ -559,7 +559,8 @@ describe("importar (DES-D2-04)", () => {
       (a) => {
         a.datos.inventada = [];
       },
-      { codigo: "ARGFIT-D2-FORMA", tabla: "inventada" },
+      // El nombre de la tabla es texto del archivo: el error no lo lleva (TASK-D2-08).
+      { codigo: "ARGFIT-D2-FORMA", tabla: "tabla desconocida" },
     ],
     [
       "un id repetido",

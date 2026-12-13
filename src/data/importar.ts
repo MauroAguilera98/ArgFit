@@ -8,6 +8,7 @@ import { ZONAS_MOVILIDAD } from "../domain/atributos";
 import { CONFIRMACION_CALENTAMIENTO_ACEPTADO, CONFIRMACION_CALENTAMIENTO_RECHAZADO } from "../domain/calentamiento";
 import { descargasDe, descargasValidas } from "../domain/descarga";
 import { validarBarraDiscos } from "../domain/discos";
+import { IDS_LOGROS } from "../domain/logros";
 import { esIdMision } from "../domain/misiones";
 import { ZONA_CODO_MUNECA_ANTERIOR, ZONA_OTRA } from "../domain/progresion/zonas";
 import {
@@ -28,7 +29,7 @@ import type { Atributo, ModoEjercicio, Serie } from "../domain/tipos";
 import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
 import { dolorValido, motivosInvalidos } from "../domain/validacion";
 import { NIVEL_MAXIMO } from "../domain/xp";
-import { validarCargaMinima, validarPaso, zonasPropioValidas } from "./ajustes";
+import { cargaMinimaGuardable, pasoGuardable, zonasPropioValidas } from "./ajustes";
 import { avisarCierre, type EntornoCandado } from "./candado";
 import type { ArgFitDb } from "./db";
 import { reemplazarTodo } from "./escribir";
@@ -291,11 +292,17 @@ const idDeFila = (tabla: NombreTabla, fila: Record<string, unknown>): string => 
   return typeof k === "string" ? k : "?";
 };
 
+/**
+ * Una tabla que el esquema no tiene se nombra así en el error: su nombre es texto del archivo, de cualquier largo, y no va
+ * al código para soporte (TASK-D2-08).
+ */
+export const TABLA_DESCONOCIDA = "tabla desconocida";
+
 /** Forma de todas las tablas: todas presentes, ninguna de más, y cada fila con sus campos y tipos. */
 function validarForma(datos: DatosPorTabla, formas: { [T in NombreTabla]: Record<string, P> }): void {
   for (const nombre of Object.keys(datos)) {
     if (!(NOMBRES_TABLAS as readonly string[]).includes(nombre))
-      throw new ErrorImportacion("ARGFIT-D2-FORMA", { tabla: nombre });
+      throw new ErrorImportacion("ARGFIT-D2-FORMA", { tabla: TABLA_DESCONOCIDA });
   }
   for (const tabla of NOMBRES_TABLAS) {
     const filas = datos[tabla];
@@ -449,8 +456,9 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
     if (p.barraDiscos !== undefined && validarBarraDiscos(p.barraDiscos) !== null) rango("perfil", p.id, "barraDiscos");
   }
   for (const e of datos.ejerciciosPropios as { id: string; paso: number; zonasCargaAlta: string[] }[]) {
-    // Paso de 0,25 a 5 kg en centésimas (PAR-40, REQ-F2-06).
-    if (!enteroEntre(e.paso, 25, 500)) rango("ejerciciosPropios", e.id, "paso");
+    // Paso de 0,25 a 5 kg, de a 0,25, en centésimas (PAR-40, REQ-F2-06): el mismo validador de la pantalla del ejercicio
+    // propio (`validarPaso`), con el número guardado tal cual (TASK-D2-08): ni 26 ni 130 ni 499.
+    if (!pasoGuardable(e.paso)) rango("ejerciciosPropios", e.id, "paso");
     // D92: las zonas de carga alta son las que la app guarda (`guardarPropio`): solo "ninguna", o zonas de
     // la biblioteca; nunca vacías. Con otro texto el ejercicio no se marcaría para quien tiene esa zona sensible.
     const zonasValidas =
@@ -675,11 +683,12 @@ function validarActual(datos: DatosPorTabla, version: VersionEsquema): void {
   }[]) {
     // Paso del equipo de 0,25 a 5 kg (REQ-F2-06) y carga mínima de 0 a 500 kg (DES-D2-01, TASK-D2-08), los dos de a
     // 0,25 kg: se validan con los mismos validadores de la ficha (`validarPaso` y `validarCargaMinima`, que esperan kg;
-    // el archivo guarda centésimas), así la importación acepta exactamente lo que la ficha deja guardar.
-    if (a.paso !== null && !validarPaso(a.paso / 100).ok) {
+    // el archivo guarda centésimas) y el número del archivo tiene que ser el entero que devuelven, sin su tolerancia para
+    // el texto en kg (2500,0000001 no entra), así la importación acepta exactamente lo que la ficha deja guardar.
+    if (a.paso !== null && !pasoGuardable(a.paso)) {
       throw new ErrorImportacion("ARGFIT-D2-RANGO", { tabla: "ajustesEjercicio", id: a.ejercicioId, campo: "paso" });
     }
-    if (a.cargaMinima !== null && !validarCargaMinima(a.cargaMinima / 100).ok) {
+    if (a.cargaMinima !== null && !cargaMinimaGuardable(a.cargaMinima)) {
       throw new ErrorImportacion("ARGFIT-D2-RANGO", {
         tabla: "ajustesEjercicio",
         id: a.ejercicioId,
@@ -823,60 +832,94 @@ function sinDescargasFuturas(datos: DatosPorTabla, semanaTope: string): DatosPor
 const DIA_MS = 86_400_000;
 const LETRAS_RANGO: readonly string[] = ["E", "D", "C", "B", "A", "S"];
 
-/** `meta.inicio` como lo escribe `data/inicio.ts`: aviso aceptado (o null), preguntas respondidas y recomendación vista. */
-function inicioValido(v: unknown): boolean {
-  if (!esObjeto(v) || !Array.isArray(v.respondidas) || !v.respondidas.every(texto)) return false;
+/** Una copia con solo los campos que están en el objeto: así un respaldo de la app vuelve igual, sin las claves de más. */
+const soloCampos = (v: Record<string, unknown>, campos: readonly string[]): Record<string, unknown> =>
+  Object.fromEntries(campos.filter((c) => Object.hasOwn(v, c)).map((c) => [c, v[c]]));
+
+/**
+ * `meta.inicio` como lo escribe `data/inicio.ts`: aviso aceptado (o null), preguntas respondidas y recomendación vista. Se
+ * guarda una copia con esos tres campos (y el aviso con su versión y su fecha): una clave de más no se guarda.
+ */
+function inicioPermitido(v: unknown): unknown {
+  if (!esObjeto(v) || !Array.isArray(v.respondidas) || !v.respondidas.every(texto)) return undefined;
   const aviso = v.aviso;
   const avisoValido =
     aviso === undefined || aviso === null || (esObjeto(aviso) && texto(aviso.version) && numero(aviso.fecha));
   const recomendacion = v.recomendacionVista;
-  return avisoValido && (recomendacion === undefined || recomendacion === null || texto(recomendacion));
-}
-
-/** `meta.ultimoFestejado` (DES-D3-08): nivel de 1 al máximo y, si están, rangos con atributo y letra de la app. */
-function marcaValida(v: unknown): boolean {
-  if (!esObjeto(v) || !enteroEntre(v.nivel, 1, NIVEL_MAXIMO)) return false;
-  const rangos = v.rangos;
-  if (rangos === undefined) return true;
-  return (
-    esObjeto(rangos) &&
-    Object.entries(rangos).every(
-      ([atributo, letra]) => ATRIBUTOS.includes(atributo) && LETRAS_RANGO.includes(letra as string),
-    )
-  );
+  if (!avisoValido || !(recomendacion === undefined || recomendacion === null || texto(recomendacion)))
+    return undefined;
+  const copia = soloCampos(v, ["aviso", "respondidas", "recomendacionVista"]);
+  if (esObjeto(aviso)) copia.aviso = { version: aviso.version, fecha: aviso.fecha };
+  copia.respondidas = [...v.respondidas];
+  return copia;
 }
 
 /**
- * Las claves de `meta` que se copian del archivo y el validador de cada una; `referencia` es la de los hechos (D70). Las
- * que fija la importación (`META_PROPIA`) y las del dispositivo no están: no se copian. `chequeoDescanso` y `descargas`
- * ya rechazaron el archivo entero en `validarRangos` si no eran válidas (D96, REQ-F6-17), y acá llegan bien.
+ * `meta.ultimoFestejado` (DES-D3-08): nivel de 1 al máximo y, si están, rangos con atributo y letra de la app. Se guarda una
+ * copia con el nivel y los rangos: una clave de más no se guarda.
  */
-const META_DEL_ARCHIVO: Readonly<Record<string, (valor: unknown, referencia: number) => boolean>> = {
+function marcaPermitida(v: unknown): unknown {
+  if (!esObjeto(v) || !enteroEntre(v.nivel, 1, NIVEL_MAXIMO)) return undefined;
+  const rangos = v.rangos;
+  if (rangos === undefined) return { nivel: v.nivel };
+  const validos =
+    esObjeto(rangos) &&
+    Object.entries(rangos).every(
+      ([atributo, letra]) => ATRIBUTOS.includes(atributo) && LETRAS_RANGO.includes(letra as string),
+    );
+  return validos ? { nivel: v.nivel, rangos: soloCampos(rangos, ATRIBUTOS) } : undefined;
+}
+
+/**
+ * `meta.logrosAvisados`: lista de ids de logros, como la escribe `cerrarAvisos`. Más ids que logros existen no los escribe la
+ * app y descarta la clave; si entra, se guardan solo los ids de logros que existen, sin repetir y en orden.
+ */
+function logrosPermitidos(v: unknown): unknown {
+  if (!Array.isArray(v) || v.length > IDS_LOGROS.size || !v.every(texto)) return undefined;
+  return [...new Set(v as string[])].filter((id) => IDS_LOGROS.has(id)).sort();
+}
+
+/**
+ * Las claves de `meta` que se copian del archivo y lo que se guarda de cada una (`undefined`: se descarta); `referencia` es la
+ * de los hechos (D70). Las que fija la importación (`META_PROPIA`) y las del dispositivo no están: no se copian.
+ * `chequeoDescanso` y `descargas` ya rechazaron el archivo entero en `validarRangos` si no eran válidas (D96, REQ-F6-17), y
+ * acá llegan bien. De un objeto se guarda una copia con solo los campos que escribe la app.
+ */
+const META_DEL_ARCHIVO: Readonly<Record<string, (valor: unknown, referencia: number) => unknown>> = {
   // Descartar el recordatorio lo pospone 7 días desde ese momento: un valor más lejano que eso (más 1 día de margen,
   // como los hechos) lo apagaría para siempre. Descartado, el recordatorio vuelve a regir.
   recordatorioExportarHasta: (v, referencia) =>
     Number.isSafeInteger(v) &&
     (v as number) >= 0 &&
-    (v as number) <= referencia + DIAS_SIN_VOLVER * DIA_MS + MARGEN_FUTURO_MS,
-  inicio: inicioValido,
-  ultimoFestejado: marcaValida,
-  logrosAvisados: (v) => Array.isArray(v) && v.every(texto),
-  retestDescartado: diaValido,
-  chequeoDescanso: () => true,
-  descargas: () => true,
+    (v as number) <= referencia + DIAS_SIN_VOLVER * DIA_MS + MARGEN_FUTURO_MS
+      ? v
+      : undefined,
+  inicio: inicioPermitido,
+  ultimoFestejado: marcaPermitida,
+  logrosAvisados: logrosPermitidos,
+  retestDescartado: (v) => (diaValido(v) ? v : undefined),
+  // Ya validado en `validarRangos` (D96): día y, por zona, el dolor.
+  chequeoDescanso: (v) =>
+    esObjeto(v) && esObjeto(v.chequeo) ? { diaLogico: v.diaLogico, chequeo: { ...v.chequeo } } : undefined,
+  descargas: (v) => v,
 };
 
 /** Las claves de `meta` que se pueden copiar del archivo (TASK-D2-08), para los tests y la documentación. */
 export const CLAVES_META_DEL_ARCHIVO: readonly string[] = Object.keys(META_DEL_ARCHIVO);
 
-/** `meta` sin las claves desconocidas ni las que traen un valor que la app no escribe. Sin cambios, los mismos datos. */
+/**
+ * `meta` sin las claves desconocidas ni las que traen un valor que la app no escribe, y de cada fila, solo la clave y la
+ * copia de su valor con los campos que escribe la app.
+ */
 function metaPermitida(datos: DatosPorTabla, referencia: number): DatosPorTabla {
   const meta = datos.meta as { clave: string; valor: unknown }[];
-  const queda = meta.filter((f) => {
-    const validar = Object.hasOwn(META_DEL_ARCHIVO, f.clave) ? META_DEL_ARCHIVO[f.clave] : undefined;
-    return validar?.(f.valor, referencia) === true;
-  });
-  return queda.length === meta.length ? datos : { ...datos, meta: queda as DatosPorTabla["meta"] };
+  const queda: { clave: string; valor: unknown }[] = [];
+  for (const f of meta) {
+    const permitir = Object.hasOwn(META_DEL_ARCHIVO, f.clave) ? META_DEL_ARCHIVO[f.clave] : undefined;
+    const valor = permitir?.(f.valor, referencia);
+    if (valor !== undefined) queda.push({ clave: f.clave, valor });
+  }
+  return { ...datos, meta: queda as DatosPorTabla["meta"] };
 }
 
 /**

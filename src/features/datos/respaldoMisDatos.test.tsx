@@ -166,12 +166,6 @@ const FORMAS: Readonly<Record<string, Readonly<Record<"ms" | "fs" | "mp" | "fp",
     mp: "mencionan algo que no está en el archivo",
     fp: "mencionan algo que no está en el archivo",
   },
-  "ARGFIT-D2-EN-CURSO": {
-    ms: "trae más de una sesión en curso",
-    fs: "trae más de una sesión en curso",
-    mp: "traen más de una sesión en curso",
-    fp: "traen más de una sesión en curso",
-  },
   "ARGFIT-D2-MIGRACION-ARCHIVO": {
     ms: "no se pudo pasar a esta versión de ArgFit",
     fs: "no se pudo pasar a esta versión de ArgFit",
@@ -216,6 +210,35 @@ describe("el motivo concuerda en género y número con el dato (REQ-F9-14)", () 
     expect(de("ARGFIT-D2-DUPLICADO", "misionesDia")).toContain("Las misiones de un día están repetidas.");
     expect(de("ARGFIT-D2-MIGRACION-ARCHIVO", "puntajesMedidos")).toContain(
       "Los puntajes no se pudieron pasar a esta versión de ArgFit.",
+    );
+  });
+
+  it("TST-F9-052 más de una sesión en curso es un problema del archivo: se dice del archivo, no de una sesión", () => {
+    const texto = mensajeDeImportacion(new ErrorImportacion("ARGFIT-D2-EN-CURSO", { tabla: "sesiones", id: "s-2" }));
+    expect(texto).toBe(
+      "El archivo no se puede importar. El archivo trae más de una sesión en curso. No cambiamos tus datos. Código para soporte: ARGFIT-D2-EN-CURSO (sesiones).",
+    );
+    expect(texto).not.toContain("Una sesión trae");
+  });
+});
+
+describe("el código para soporte solo dice nombres de la app (REQ-F9-14)", () => {
+  it('TST-F9-051 una tabla que no es del esquema se dice "tabla desconocida", sin el texto del archivo', () => {
+    const largo = "x".repeat(100_000);
+    for (const tabla of [largo, "inventada", "constructor", "__proto__", "toString"]) {
+      const e = new ErrorImportacion("ARGFIT-D2-FORMA", { tabla, campo: largo });
+      expect(codigoDeSoporte(e), tabla.slice(0, 20)).toBe("ARGFIT-D2-FORMA (tabla desconocida)");
+      const texto = mensajeDeImportacion(e);
+      expect(texto).not.toContain("xxx");
+      expect(texto).toContain("Tiene un dato que ArgFit no reconoce.");
+      expect(texto.length).toBeLessThan(200);
+    }
+    // Un campo que no es un identificador corto tampoco va; la tabla del esquema, sí.
+    expect(codigoDeSoporte(new ErrorImportacion("ARGFIT-D2-RANGO", { tabla: "series", campo: largo }))).toBe(
+      "ARGFIT-D2-RANGO (series)",
+    );
+    expect(codigoDeSoporte(new ErrorImportacion("ARGFIT-D2-RANGO", { tabla: "series", campo: "reps" }))).toBe(
+      "ARGFIT-D2-RANGO (series.reps)",
     );
   });
 });
