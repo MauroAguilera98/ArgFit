@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-13. No se edita a mano.
 
-Totales: 210 REQ · 143 DES · 823 TST (775 con test en el código) · 258 TASK.
+Totales: 210 REQ · 143 DES · 824 TST (775 con test en el código) · 258 TASK.
 
 ## Por requisito
 
@@ -217,7 +217,7 @@ Totales: 210 REQ · 143 DES · 823 TST (775 con test en el código) · 258 TASK.
 | REQ-F9-11 | specs/requisitos/F9-mis-datos.md | Should | DES-D2-04, DES-D3-01 | TST-F9-029, TST-F9-030 | TASK-F9-06 |
 | REQ-F9-12 | specs/requisitos/F9-mis-datos.md | Should | DES-D4-32, DES-D4-37, DES-D4-44 | TST-F9-031, TST-F9-032, TST-F9-033 | TASK-D4-54, TASK-D4-61, TASK-F9-07 |
 | REQ-F9-13 | specs/requisitos/F9-mis-datos.md | Should | DES-D2-09 | TST-F9-034, TST-F9-035, TST-F9-036 | TASK-F9-08 |
-| REQ-F9-14 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-04 | TST-F9-039, TST-F9-040, TST-F9-041, TST-F9-042, TST-F9-043, TST-F9-044, TST-F9-045, TST-F9-046, TST-F9-047, TST-F9-048, TST-F9-049, TST-F9-050, TST-F9-051 | TASK-D2-08 |
+| REQ-F9-14 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-04 | TST-F9-039, TST-F9-040, TST-F9-041, TST-F9-042, TST-F9-043, TST-F9-044, TST-F9-045, TST-F9-046, TST-F9-047, TST-F9-048, TST-F9-049, TST-F9-050, TST-F9-051, TST-F9-052 | TASK-D2-08 |
 
 ## Por TST
 
@@ -1034,7 +1034,7 @@ Totales: 210 REQ · 143 DES · 823 TST (775 con test en el código) · 258 TASK.
 | TST-F9-035 | REQ-F9-13 | negativo | TASK-F9-08 | src/data/planilla.test.ts, src/features/datos/misDatos.test.tsx |
 | TST-F9-036 | REQ-F9-13 | borde | TASK-F9-08 | src/data/planilla.test.ts, src/features/datos/misDatos.test.tsx |
 | TST-F9-039 | REQ-F9-14 | feliz | TASK-D2-08 | src/app/respaldoImportable.test.ts |
-| TST-F9-040 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
+| TST-F9-040 | REQ-F9-14 | negativo | TASK-D2-08 | — |
 | TST-F9-041 | REQ-F9-14 | feliz | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-042 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-043 | REQ-F9-14 | feliz | TASK-D2-08 | src/app/respaldoImportable.test.ts |
@@ -1046,3 +1046,4 @@ Totales: 210 REQ · 143 DES · 823 TST (775 con test en el código) · 258 TASK.
 | TST-F9-049 | REQ-F9-14 | riesgo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-050 | REQ-F9-14 | feliz | TASK-D2-08 | src/features/datos/respaldoMisDatos.test.tsx |
 | TST-F9-051 | REQ-F9-14 | negativo | TASK-D2-08 | src/features/datos/respaldoMisDatos.test.tsx |
+| TST-F9-052 | REQ-F9-14 | negativo | TASK-D2-08 | src/features/datos/respaldoMisDatos.test.tsx |
