@@ -1,5 +1,6 @@
 // REQ-F5-03 · REQ-F5-04 · REQ-F5-09 · TST-F5-007 · TST-F5-008 · TST-F5-018 · TST-F5-104 · TST-F9-016 · TASK-F5-24 · DES-D1-02
 // REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
+// REQ-F6-02 · TST-F6-113 · TASK-D3-18
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-03 · REQ-F5-09 · REQ-F5-13 · TST-F5-100 · TST-F5-102 · TST-F5-104 · TASK-F5-22
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-F5-19 · DES-D4-28 · REQ-F6-14 · TST-F6-074 · TASK-D3-15
@@ -30,11 +31,14 @@ import {
   alternativaDe,
   armarFichas,
   conHistoria,
+  conObjetivoPropio,
   DESCANSO_POR_DEFECTO_SEG,
+  diasDeLaSesion,
   type Entorno,
   leerEntorno,
   nombreCorto,
   type PlanDeEjercicio,
+  rangoDeAlternativa,
 } from "./cargarSesion";
 
 export type Base = { db: ArgFitDb; generacion: number };
@@ -187,6 +191,9 @@ export function crearServiciosSesion(a: {
       const original = plan[posicion];
       const ahora = await ahoraEfectiva(base.db);
       const e = await conHistoria(base.db, await leerEntorno(base.db, ahora), [ejercicio.id]);
+      // D142 `[SUPUESTO D142]`: si el ejercicio cortado es por segundos, la alternativa no hereda su tope subido de la
+      // foto: arranca del tope de la rutina del puesto y su objetivo es su propio tope vigente (`conObjetivoPropio`).
+      const rango = rangoDeAlternativa(e, await diasDeLaSesion(base.db, e, sesion), sesion, posicion);
       const [ficha] = armarFichas(
         e,
         entorno,
@@ -195,8 +202,8 @@ export function crearServiciosSesion(a: {
             ejercicioId: ejercicio.id,
             posicion,
             series: original?.series ?? 3,
-            repsMin: original?.repsMin ?? 8,
-            repsMax: original?.repsMax ?? 12,
+            repsMin: rango?.repsMin ?? original?.repsMin ?? 8,
+            repsMax: rango?.repsMax ?? original?.repsMax ?? 12,
             descansoSeg: original?.descansoSeg ?? DESCANSO_POR_DEFECTO_SEG,
           },
         ],
@@ -204,7 +211,7 @@ export function crearServiciosSesion(a: {
         sesion.id,
       );
       if (ficha === undefined) throw new Error("ARGFIT-F5-FICHA");
-      return ficha;
+      return conObjetivoPropio(ficha);
     },
     declararZona: alDeclarar,
     marcar: async (marcas) => {

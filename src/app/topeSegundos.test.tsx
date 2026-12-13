@@ -1,26 +1,41 @@
 // REQ-F6-02 · REQ-F5-01 · TST-F6-110 · TST-F5-132 · TASK-D3-18
+// REQ-F6-02 · TST-F6-112 · TST-F6-113 · TASK-D3-18
 // D142 `[SUPUESTO D142]` de punta a punta, con la base de verdad: el tope vigente de un ejercicio por segundos queda en la
 // foto del plan al empezar la sesión (`fotoDelPlan`, la que usa "Empezar"). El texto "el tope del rango sube de X a Y s"
 // del resumen es lo que usa la sesión siguiente, la cadena avanza 45 → 50 → 55 → 60 → variante de a una subida por sesión
 // que cumple, las bajadas bajan ese tope vigente, y la tarjeta muestra el objetivo sin precargarlo en la primera serie.
+// La alternativa por dolor no hereda el tope subido del ejercicio cortado (TST-F6-113), y una sesión de descarga entre
+// medio deja el tope donde estaba aunque el resumen anterior haya dicho que subía (TST-F6-112, como con kg en main).
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
+import type { Candado } from "../data/candado";
 import type { EstadoInicio } from "../data/inicio";
 import { guardarRutina } from "../data/rutinas";
 import { idDeSerie } from "../data/series";
-import { diaLogico, HORA_DE_CORTE } from "../domain/tiempo";
-import type { EjercicioPlanificado, Serie } from "../domain/tipos";
+import { diaLogico, HORA_DE_CORTE, semanaDe } from "../domain/tiempo";
+import type { EjercicioPlanificado, Serie, Sesion } from "../domain/tipos";
 import { SesionRuta } from "./rutasSesion";
-import { armarFichas, conHistoria, fotoDelPlan, leerEntorno } from "./sesion/cargarSesion";
+import {
+  armarFichas,
+  conHistoria,
+  fichasDeSesion,
+  fotoDelPlan,
+  leerEntorno,
+  rangoDeAlternativa,
+  topeDeRutinaDelPuesto,
+} from "./sesion/cargarSesion";
+import { crearServiciosSesion } from "./sesion/servicios";
 
 afterEach(cleanup);
 
 const DIA_MS = 86_400_000;
 const PLANCHA = "P-plancha";
+/** La alternativa por segundos del mismo patrón (core). */
+const LATERAL = "P-lateral";
 const DEL_PLAN = { ejercicioId: PLANCHA, series: 3, repsMin: 30, repsMax: 45, descansoSeg: 60 };
 
 type Perfil = NonNullable<EstadoInicio["perfil"]>;
@@ -58,6 +73,16 @@ beforeEach(async () => {
     paso: 0,
     zonasCargaAlta: ["ninguna"],
   });
+  await db.ejerciciosPropios.put({
+    id: LATERAL,
+    nombre: "Mi plancha lateral",
+    tipo: "fuerza",
+    patron: "core",
+    equipo: "peso corporal",
+    modo: "segundos",
+    paso: 0,
+    zonasCargaAlta: ["ninguna"],
+  });
 });
 afterEach(async () => {
   await cerrarBaseDePrueba(base);
@@ -77,8 +102,18 @@ async function rutinaDeHoy(hace = 40) {
   });
 }
 
-/** Una sesión terminada en `inicio`, con la foto que se le pase y una serie de trabajo por valor de `segundos`. */
-async function sesionTerminada(id: string, inicio: number, foto: EjercicioPlanificado, segundos: number[], dolor = 0) {
+/**
+ * Una sesión terminada en `inicio`, con la foto que se le pase y una serie de trabajo por valor de `segundos` (del
+ * ejercicio de la foto). `descarga`: empezada en una semana de descarga.
+ */
+async function sesionTerminada(
+  id: string,
+  inicio: number,
+  foto: EjercicioPlanificado,
+  segundos: number[],
+  dolor = 0,
+  descarga = false,
+) {
   const dia = diaLogico(inicio);
   await db.sesiones.put({
     id,
@@ -95,13 +130,14 @@ async function sesionTerminada(id: string, inicio: number, foto: EjercicioPlanif
     chequeoZonas: [],
     cerradaSola: false,
     cargadaDespues: false,
+    ...(descarga ? { descarga: true } : {}),
   });
   await db.series.bulkPut(
     segundos.map(
       (seg, i): Serie => ({
-        id: idDeSerie(id, 0, PLANCHA, i + 1),
+        id: idDeSerie(id, 0, foto.ejercicioId, i + 1),
         sesionId: id,
-        ejercicioId: PLANCHA,
+        ejercicioId: foto.ejercicioId,
         diaLogico: dia,
         carga: 0,
         cargaIngresada: 0,
@@ -230,5 +266,182 @@ describe("'Empezar' guarda el tope vigente y la tarjeta muestra el objetivo (REQ
     expect(screen.getByLabelText("Segundos", { exact: true })).toHaveValue("");
     const nueva = (await db.sesiones.toArray()).find((s) => s.estado === "en curso");
     expect(nueva?.fotoPlan).toEqual([{ ejercicioId: PLANCHA, series: 3, repsMin: 30, repsMax: 50 }]);
+  });
+});
+
+describe("una descarga entre medio deja el tope donde estaba (REQ-F6-02, D142)", () => {
+  it("TST-F6-112 normal que llega al tope → descarga → normal: el resumen dijo 'sube de 45 a 50 s' y la siguiente a la descarga sigue en 45", async () => {
+    await rutinaDeHoy();
+    // Tres semanas seguidas, una sesión por semana: la del medio es de descarga (con la mitad de las series).
+    const t1 = Date.now() - 15 * DIA_MS;
+    const t2 = Date.now() - 8 * DIA_MS;
+    const t3 = Date.now() - DIA_MS;
+    await db.meta.put({ clave: "descargas", valor: [semanaDe(t2)] });
+    // Normal: llega a 45 s en las 3 series sin dolor. El resumen anuncia la subida.
+    const f1 = await fotoAl(t1);
+    expect(f1.repsMax).toBe(45);
+    await sesionTerminada("normal-1", t1, f1, [45, 45, 45]);
+    const r1 = await resumenAl(t1 + 3_600_000, f1);
+    expect(r1.explicacion).toBe(
+      "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en las 3 series, sin dolor en ninguna serie de este ejercicio.",
+    );
+    // Descarga: no sube (REQ-F6-17), así que su foto queda en 45 y no en los 50 que anunció el resumen.
+    const f2 = await fotoAl(t2);
+    expect(f2.repsMax).toBe(45);
+    const descarga = { ...f2, series: 2 };
+    await sesionTerminada("descarga", t2, descarga, [45, 45], 0, true);
+    const r2 = await resumenAl(t2 + 3_600_000, descarga);
+    expect(r2.regla).toBe("descarga");
+    expect(r2.explicacion).toBe("mismo tope: es tu semana de descarga, con la mitad de las series.");
+    // Después de la descarga: la última sesión es la de descarga, que nunca habilita una subida (como con kg en main).
+    const f3 = await fotoAl(t3);
+    expect(f3.repsMax).toBe(45);
+    const r3 = await resumenAl(t3, f3);
+    expect(r3.explicacion).toBe(
+      "mismo tope: la última sesión fue de descarga, y una sesión de descarga no sube la carga.",
+    );
+    // La cadena sigue desde ahí: la normal que llega a 45 sin dolor sube a 50.
+    await sesionTerminada("normal-3", t3, f3, [45, 45, 45]);
+    expect((await fotoAl(Date.now())).repsMax).toBe(50);
+  });
+});
+
+describe("la alternativa por dolor no hereda el tope subido del ejercicio cortado (REQ-F6-02, D142)", () => {
+  const EN_60: EjercicioPlanificado = { ejercicioId: PLANCHA, series: 3, repsMin: 30, repsMax: 60 };
+
+  /** La sesión en curso de hoy con la plancha en 60 s en la foto (la cadena ya la subió desde los 45 de la rutina). */
+  async function enCurso(seriesHechas: Serie[] = []): Promise<Sesion> {
+    const inicio = Date.now() - 10 * 60_000;
+    const sesion: Sesion = {
+      id: "hoy",
+      tipo: "fuerza",
+      diaLogico: diaLogico(inicio),
+      inicio,
+      fin: null,
+      creadaEn: inicio,
+      estado: "en curso",
+      versionRutinaId: "v1",
+      diaDeRutina: 0,
+      fotoPlan: [EN_60],
+      marcasHecho: [],
+      chequeoZonas: [],
+      cerradaSola: false,
+      cargadaDespues: false,
+    };
+    await db.sesiones.put(sesion);
+    if (seriesHechas.length > 0) await db.series.bulkPut(seriesHechas);
+    return sesion;
+  }
+
+  /** La ficha de la alternativa al cortar la plancha del puesto 0, como "Usar alternativa" (`fichaDe`). */
+  async function fichaDeLaLateral(sesion: Sesion) {
+    const e = await conHistoria(db, await leerEntorno(db, Date.now()), [PLANCHA, LATERAL]);
+    const lateral = e.fichas.find((f) => f.id === LATERAL);
+    if (lateral === undefined) throw new Error("sin lateral");
+    const { items } = fichasDeSesion(e, entorno, sesion, [], Date.now());
+    const servicios = crearServiciosSesion({
+      base: { db, generacion: base.generacion },
+      candado: {} as Candado,
+      entorno,
+      sesion,
+      plan: items,
+      ejercicios: e.fichas,
+      alDeclarar: async () => undefined,
+    });
+    return servicios.fichaDe(0, lateral);
+  }
+
+  /** Una serie de la plancha lateral en el puesto 0 de la sesión de hoy (la alternativa ya empezada). */
+  const serieLateral = (sesion: Sesion): Serie => ({
+    id: idDeSerie(sesion.id, 0, LATERAL, 1),
+    sesionId: sesion.id,
+    ejercicioId: LATERAL,
+    diaLogico: sesion.diaLogico,
+    carga: 0,
+    cargaIngresada: 0,
+    unidad: "kg",
+    reps: null,
+    segundos: 40,
+    rir: null,
+    calentamiento: false,
+    dolor: 0,
+    punzante: false,
+    zonaDolor: null,
+    confirmadaEn: sesion.inicio + 60_000,
+  });
+
+  it("TST-F6-113 sin historial propio la alternativa tiene el tope de la rutina (45 s), no los 60 s de la plancha cortada", async () => {
+    await rutinaDeHoy();
+    const ficha = await fichaDeLaLateral(await enCurso());
+    expect(ficha.ejercicio.id).toBe(LATERAL);
+    expect(ficha.repsMax).toBe(45);
+    expect(ficha.sugerencia.segMax).toBe(45);
+  });
+
+  it("TST-F6-113 con historial propio (3 × 30 s sin dolor) el objetivo es su sugerencia, 35 s, no los 60 s de la cortada", async () => {
+    await rutinaDeHoy();
+    await sesionTerminada(
+      "lateral",
+      Date.now() - 3 * DIA_MS,
+      { ejercicioId: LATERAL, series: 3, repsMin: 20, repsMax: 30 },
+      [30, 30, 30],
+    );
+    const ficha = await fichaDeLaLateral(await enCurso());
+    expect(ficha.sugerencia.segMax).toBe(35);
+    expect(ficha.repsMax).toBe(35);
+  });
+
+  it("TST-F6-113 al retomar la sesión con la alternativa ya empezada, la tarjeta dice 'llegar a 45 s', no 60", async () => {
+    await rutinaDeHoy();
+    const sesion = await enCurso();
+    await db.series.put(serieLateral(sesion));
+    const e = await conHistoria(db, await leerEntorno(db, Date.now()), [PLANCHA, LATERAL]);
+    const { items, fichas } = fichasDeSesion(e, entorno, sesion, [serieLateral(sesion)], Date.now());
+    expect(items[0]?.repsMax).toBe(45);
+    expect(fichas[0]?.repsMax).toBe(45);
+    const estado: EstadoInicio = {
+      aviso: null,
+      perfil,
+      aptitudes: [{ id: "apt-1", fecha: Date.now(), respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+      respondidas: [],
+      recomendacionVista: null,
+    };
+    render(<SesionRuta base={base} estado={estado} />);
+    await screen.findByRole("heading", { name: "Sesión de fuerza" });
+    const saltear = screen.queryByRole("button", { name: "Saltear el calentamiento" });
+    if (saltear !== null) fireEvent.click(saltear);
+    expect(await screen.findByText("Objetivo de hoy: llegar a 45 s en cada serie, sin dolor.")).toBeInTheDocument();
+    expect(screen.queryByText(/llegar a 60 s/)).not.toBeInTheDocument();
+  });
+
+  it("TST-F6-113 el tope de la rutina del puesto: por id, si el chequeo lo cambió el menor de los que salieron, sin rutina el mínimo", () => {
+    const dias = [
+      {
+        nombre: "Core",
+        ejercicios: [
+          { ejercicioId: "X", series: 3, repsMin: 30, repsMax: 50, descansoSeg: 60 },
+          { ejercicioId: PLANCHA, series: 3, repsMin: 30, repsMax: 45, descansoSeg: 60 },
+        ],
+      },
+    ];
+    const sesion = (fotoPlan: EjercicioPlanificado[]) => ({ fotoPlan, diaDeRutina: 0 });
+    expect(topeDeRutinaDelPuesto(dias, sesion([EN_60]), 0)).toBe(45);
+    // La plancha en la foto reemplaza a "X" (chequeo del día): su tope de rutina es el de "X".
+    expect(topeDeRutinaDelPuesto(dias, sesion([EN_60, { ...EN_60, ejercicioId: "otro" }]), 0)).toBe(45);
+    expect(topeDeRutinaDelPuesto(dias, sesion([EN_60, { ...EN_60, ejercicioId: "Y" }]), 1)).toBe(50);
+    // Si no se sabe a cuál reemplaza, el menor de los que no quedaron en la foto (la opción que sube menos).
+    expect(topeDeRutinaDelPuesto(dias, sesion([{ ...EN_60, ejercicioId: "Y" }]), 0)).toBe(45);
+    // Sin rutina: el mínimo del rango (la opción que sube menos).
+    expect(topeDeRutinaDelPuesto(null, sesion([EN_60]), 0)).toBe(30);
+    expect(topeDeRutinaDelPuesto(dias, sesion([EN_60]), 3)).toBeNull();
+  });
+
+  it("TST-F6-113 con reps o kg en el puesto la alternativa usa el rango de la foto, como siempre", () => {
+    const fichas = [{ id: "EJ-001", paso: 250 }] as unknown as Parameters<typeof rangoDeAlternativa>[0]["fichas"];
+    const foto: EjercicioPlanificado = { ejercicioId: "EJ-001", series: 3, repsMin: 6, repsMax: 10 };
+    expect(rangoDeAlternativa({ fichas }, null, { fotoPlan: [foto], diaDeRutina: 0 }, 0)).toEqual({
+      repsMin: 6,
+      repsMax: 10,
+    });
   });
 });

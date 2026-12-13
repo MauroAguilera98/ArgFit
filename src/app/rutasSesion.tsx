@@ -1,5 +1,5 @@
 // REQ-F5-01 · REQ-F5-04 · TST-F5-001 · TST-F5-007 · TST-F5-008 · TST-F9-016 · TASK-F5-24 · DES-D1-02
-// REQ-F6-02 · TST-F6-110 · TASK-D3-18
+// REQ-F6-02 · TST-F6-110 · TST-F6-113 · TASK-D3-18
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-03 · REQ-F5-09 · REQ-F5-13 · TST-F5-100 · TST-F5-102 · TST-F5-104 · TASK-F5-22
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-F5-19 · DES-D4-28 · REQ-F6-14 · TST-F6-074 · TASK-D3-15
@@ -51,6 +51,7 @@ import { EVENTO_SESION_TERMINADA } from "./eventos";
 import {
   bloquesDe,
   conHistoria,
+  diasDeLaSesion,
   type Entorno,
   type EntornoLeido,
   fichasDeSesion,
@@ -243,12 +244,14 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       if (abierta !== null && abierta.sesion.tipo === "movilidad") return irA("/sesion/movilidad");
       if (abierta !== null) {
         const mia = await candado.tomar();
-        const [e, refuerzo] = await Promise.all([
+        const [e, refuerzo, dias] = await Promise.all([
           conHistoria(base.db, liviano, [
             ...abierta.sesion.fotoPlan.map((f) => f.ejercicioId),
             ...abierta.series.map((x) => x.ejercicioId),
           ]),
           refuerzoDeLaSesion(base.db, abierta.sesion),
+          // D142: la alternativa por dolor ya empezada arranca del tope de la rutina de la sesión, no del subido de la foto.
+          diasDeLaSesion(base.db, liviano, abierta.sesion),
         ]);
         const { items, fichas } = fichasDeSesion(
           e,
@@ -256,6 +259,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
           abierta.sesion,
           abierta.series,
           ahora,
+          dias,
         );
         if (!vivo) return;
         const vistaAbierta: Extract<Vista, { t: "sesion" }> = {
