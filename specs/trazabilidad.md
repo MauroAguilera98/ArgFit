@@ -1,8 +1,8 @@
 # Trazabilidad REQ → DES → TST → TASK
 
-Generado por `npm run specs:matriz` el 2026-12-12. No se edita a mano.
+Generado por `npm run specs:matriz` el 2026-12-13. No se edita a mano.
 
-Totales: 209 REQ · 143 DES · 810 TST (762 con test en el código) · 257 TASK.
+Totales: 209 REQ · 144 DES · 814 TST (762 con test en el código) · 258 TASK.
 
 ## Por requisito
 
@@ -12,7 +12,7 @@ Totales: 209 REQ · 143 DES · 810 TST (762 con test en el código) · 257 TASK.
 | REQ-F1-02 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-01 | TST-F1-004, TST-F1-005, TST-F1-006 | TASK-F1-01 |
 | REQ-F1-03 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-16, DES-D4-44, DES-F1-01, DES-F1-09 | TST-F1-007, TST-F1-008, TST-F1-009, TST-F1-050, TST-F1-101, TST-F1-102, TST-F1-103, TST-F1-104 | TASK-D4-62, TASK-F1-01, TASK-F1-05, TASK-F1-15 |
 | REQ-F1-04 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-01, DES-F1-09 | TST-F1-010, TST-F1-011, TST-F1-012 | TASK-F1-01, TASK-F1-15 |
-| REQ-F1-05 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-16, DES-F1-02, DES-F1-08 | TST-F1-013, TST-F1-014, TST-F1-015, TST-F1-016, TST-F1-089, TST-F1-090, TST-F1-091, TST-F1-046, TST-F1-047 | TASK-F1-02, TASK-F1-05, TASK-F1-09, TASK-F1-10, TASK-F1-12, TASK-F2-04 |
+| REQ-F1-05 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-16, DES-F1-02, DES-F1-08, DES-F1-10 | TST-F1-013, TST-F1-014, TST-F1-015, TST-F1-016, TST-F1-089, TST-F1-090, TST-F1-091, TST-F1-046, TST-F1-047, TST-F1-105, TST-F1-106, TST-F1-107, TST-F1-108 | TASK-F1-02, TASK-F1-05, TASK-F1-09, TASK-F1-10, TASK-F1-12, TASK-F1-16, TASK-F2-04 |
 | REQ-F1-06 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D2-01, DES-F1-03, DES-F1-09 | TST-F1-017, TST-F1-018, TST-F1-019 | TASK-F1-02, TASK-F1-15 |
 | REQ-F1-07 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-15, DES-D4-36, DES-D4-44, DES-F1-04 | TST-F1-020, TST-F1-021, TST-F1-022, TST-F1-039, TST-F1-083, TST-F1-084 | TASK-D4-51, TASK-D4-53, TASK-D4-61, TASK-F1-03, TASK-F1-04 |
 | REQ-F1-08 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-04 | TST-F1-023, TST-F1-024 | TASK-F1-03 |
@@ -250,6 +250,10 @@ Totales: 209 REQ · 143 DES · 810 TST (762 con test en el código) · 257 TASK.
 | TST-F1-091 | REQ-F1-05 | negativo | TASK-F1-12 | src/features/inicio/inicio.test.tsx |
 | TST-F1-046 | REQ-F1-05 | feliz | TASK-F1-05, TASK-F1-09 | src/features/inicio/inicio.test.tsx, src/ui/barraArmando.test.tsx |
 | TST-F1-047 | REQ-F1-05 | negativo | TASK-F1-05 | src/features/inicio/inicio.test.tsx |
+| TST-F1-105 | REQ-F1-05 | negativo | TASK-F1-16 | — |
+| TST-F1-106 | REQ-F1-05 | riesgo | TASK-F1-16 | — |
+| TST-F1-107 | REQ-F1-05 | feliz | TASK-F1-16 | — |
+| TST-F1-108 | REQ-F1-05 | borde | TASK-F1-16 | — |
 | TST-F1-017 | REQ-F1-06 | feliz | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx, e2e/inicio.spec.ts |
 | TST-F1-018 | REQ-F1-06 | negativo | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, e2e/inicio.spec.ts |
 | TST-F1-019 | REQ-F1-06 | riesgo | TASK-F1-02 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx |

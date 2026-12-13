@@ -1,12 +1,12 @@
 ---
-version: 0.9.0
+version: 0.10.0
 ---
 
 # F1 · Inicio y perfil (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Es código crítico (`CLAUDE.md`): datos personales y de salud (perfil, aptitud, zonas). Deriva de `specs/requisitos/F1-inicio-perfil.md`, PAR-47, PAR-48, PAR-57 y PAR-58. Los datos están en D2 (`perfil`, `aptitud`, `confirmaciones`, `meta.inicio`) y las reglas de modo prudente en D3 (DES-D3-05). Lote 3 de la Fase 3.
 
-Changelog: 0.9.0 (2026-12-11) DES-F1-02: la barra de progreso del cuestionario es una barra de pesas que se arma, idea original que eligió Mauro (TST-F1-046). 0.8.0 (2026-12-10) DES-F1-09: el sexo antes de la aptitud y la pregunta de embarazo según el sexo (REQ-F1-03, TST-F1-101 a 104). 0.7.0 (2026-12-09) D129: DES-F1-08, "Ninguna" primera y marcada de entrada, series de aproximación en un grupo aparte y minutos por sesión a medida (REQ-F1-05, 16, 18 y 22). 0.6.0 (2026-12-08) D122: DES-F1-07, barra y discos en Preferencias (REQ-F1-20). 0.5.0 (2026-12-08) D113 a D115: DES-F1-06, codo y muñeca separadas con el valor anterior en los hechos, condiciones con notas y horario de entrenamiento; orden y cuenta de toques del cuestionario con las dos preguntas nuevas. 0.4.0 (2026-12-07) D109: DES-F1-05, preferencia de series de aproximación. 0.3.1 (2026-12-07) D74: camino más corto de 29 toques, tope 30. 0.3.0 (2026-12-02) D42: textos aprobados y pantalla de términos (REQ-F1-12). 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: el aviso deja exportar y borrar (D39, recomendada), botones que señalan lo que falta en vez de deshabilitarse, parseo de la edad, `puedeEntrenar` en todas las rutas de sesión. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.10.0 (2026-12-12) DES-F1-10: avisos del cuestionario en el pie fijo, "Recargar" y tope de espera del guardado (bug de un tester en Android, REQ-F1-05, TST-F1-105 a 108). 0.9.0 (2026-12-11) DES-F1-02: la barra de progreso del cuestionario es una barra de pesas que se arma, idea original que eligió Mauro (TST-F1-046). 0.8.0 (2026-12-10) DES-F1-09: el sexo antes de la aptitud y la pregunta de embarazo según el sexo (REQ-F1-03, TST-F1-101 a 104). 0.7.0 (2026-12-09) D129: DES-F1-08, "Ninguna" primera y marcada de entrada, series de aproximación en un grupo aparte y minutos por sesión a medida (REQ-F1-05, 16, 18 y 22). 0.6.0 (2026-12-08) D122: DES-F1-07, barra y discos en Preferencias (REQ-F1-20). 0.5.0 (2026-12-08) D113 a D115: DES-F1-06, codo y muñeca separadas con el valor anterior en los hechos, condiciones con notas y horario de entrenamiento; orden y cuenta de toques del cuestionario con las dos preguntas nuevas. 0.4.0 (2026-12-07) D109: DES-F1-05, preferencia de series de aproximación. 0.3.1 (2026-12-07) D74: camino más corto de 29 toques, tope 30. 0.3.0 (2026-12-02) D42: textos aprobados y pantalla de términos (REQ-F1-12). 0.2.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.2.0 (2026-12-02) Tercera revisión crítica: el aviso deja exportar y borrar (D39, recomendada), botones que señalan lo que falta en vez de deshabilitarse, parseo de la edad, `puedeEntrenar` en todas las rutas de sesión. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F1-01 · Aviso de salud, edad y cuestionario de aptitud
 
@@ -109,6 +109,15 @@ Cubre: REQ-F1-03, REQ-F1-04, REQ-F1-06
 - **Volver a pedir:** `faltaPreguntaEmbarazo(ultimaAptitud(aptitudes), sexo)` es verdadera si la última fila tiene `sinEmbarazo` y el sexo actual la muestra. La usan `faltaAptitud` (inicio, que vuelve a mostrar el cuestionario aunque el inicio ya estuviera terminado: al cambiar el sexo en Mi perfil, el cuestionario toma la pantalla y al responder vuelve a Mi perfil) y `faltaParaEntrenar`. El aviso de Mi perfil queda como defensa extra y casi nunca se ve. Sale de los datos: sobrevive a recargar. El id de la respuesta se renueva si cambia qué preguntas se ven.
 - **Importar:** `sinEmbarazo` solo acepta `true` y no con un "sí" en embarazo; `respuestas` tiene que tener 7 elementos; `fecha` y `vistoBuenoEn` no negativas (`ARGFIT-D2-RANGO`) ni más allá de la hora del dispositivo más el techo de 10 años de D70 (`ARGFIT-D2-FUTURO`): un respaldo hecho con el reloj adelantado se sigue importando. `guardarAptitud` lanza `ARGFIT-F1-FECHA` solo si la fila nueva no puede quedar última (una fecha previa absurda).
 - `[SUPUESTO]` Textos: "Cambiaste el sexo: volvé a responder el cuestionario de aptitud para sumar la pregunta de embarazo." y el botón "Responder el cuestionario de aptitud".
+
+## DES-F1-10 · Avisos del cuestionario a la vista y guardado que no traba
+
+Cubre: REQ-F1-05
+
+- **Causa (bug de un tester en Android, 2026-12-12):** el aviso de error de `Perfil` iba en el flujo, arriba del pie fijo (`.pie-eleccion`, `position: sticky`). En una pregunta más alta que la pantalla (el nivel con la casilla opcional, zonas, condiciones) quedaba debajo del pie y fuera de la vista: con el guardado fallando, "Continuar" parecía no hacer nada en todas las preguntas y "Atrás" sí andaba. Por qué falló el guardado en ese teléfono queda abierto `[NECESITA ACLARACIÓN: datos del tester]`.
+- **Lugar:** el aviso de la pregunta (falta elegir, minutos fuera de rango, no se pudo guardar) va dentro de `.pie-eleccion`, arriba de la fila de "Atrás" y "Continuar", con `role="alert"`; el campo de minutos lo sigue nombrando con `aria-describedby`. La fila de botones no cambia (DES-D4-33).
+- **Recargar:** con el guardado fallido el aviso dice `MENSAJE_ERROR_GUARDAR` y lleva un botón "Recargar" (`window.location.reload()`), secundario, en el mismo aviso. `[SUPUESTO]` Texto y que vaya siempre que falla, no solo al segundo fallo.
+- **Tope de espera:** si `alResponder` no termina en `ESPERA_GUARDADO_MS` (8000) `[SUPUESTO]`, la pantalla deja de esperar y muestra el aviso de fallo; el resultado que llegue tarde de esa respuesta se ignora en la pantalla (los datos, si se guardaron, llegan por la lectura en vivo). Mientras espera, "Continuar" lleva `aria-busy`. Sin cambios en `data/` ni en lo que se guarda.
 
 ## Checklist
 
