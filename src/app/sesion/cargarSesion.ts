@@ -1,3 +1,4 @@
+// REQ-F5-27 · TST-F5-112 · TASK-F5-26
 // REQ-F5-01 · REQ-F5-04 · REQ-F5-15 · TST-F5-001 · TST-F5-031 · TST-F9-016 · TASK-F5-24 · DES-D1-02
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-03 · REQ-F5-09 · REQ-F5-13 · TST-F5-100 · TST-F5-102 · TST-F5-104 · TASK-F5-22
@@ -7,7 +8,7 @@
 // Lectura y armado de la sesión de fuerza (TASK-F5-24, movido sin cambios de `rutasSesion.tsx`): el entorno liviano, el
 // historial por índice, las fichas con su carga sugerida, la alternativa por dolor y los bloques de calentamiento y cierre.
 import Dexie from "dexie";
-import { BIBLIOTECA, dosMancuernas, nombreDe, zonasDeclaradas } from "../../catalogo/biblioteca";
+import { BIBLIOTECA, dosMancuernas, nombreDe, unilateral, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { ejercicioCarga, pasoDe } from "../../data/ajustes";
 import type { ArgFitDb } from "../../data/db";
 import type { EstadoInicio } from "../../data/inicio";
@@ -212,6 +213,7 @@ export function armarFichas(
       sugerencia: sugerirCarga(base, { sesiones: e.sesiones, series }, contexto, ahora),
       mejor1RM: mejorUnoRm(e.series, ficha.id, sesionId),
       porMancuerna: dosMancuernas(ficha),
+      unilateral: unilateral(ficha),
       // DES-D4-53: un ejercicio propio no lleva la etiqueta de qué peso se anota.
       deBiblioteca: !e.propios.some((p) => p.id === ficha.id),
     });

@@ -1,8 +1,9 @@
+// REQ-F5-27 · TST-F5-120 · TASK-F5-25 · DES-F5-08
 // REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · REQ-F4-36 · TST-F4-139 · TASK-F4-30 · TST-F1-102 · TASK-F1-15 · REQ-F9-14 · TST-F9-039 · TST-F9-041 · TST-F9-043 · TST-F9-045 · TST-F9-049 · TASK-D2-08
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
 import { APTITUD, APTITUD_EMBARAZO } from "../catalogo/aviso";
-import { ZONAS_CARGA } from "../catalogo/biblioteca";
+import { unilateral, ZONAS_CARGA } from "../catalogo/biblioteca";
 import { ZONAS_MOVILIDAD } from "../domain/atributos";
 import { CONFIRMACION_CALENTAMIENTO_ACEPTADO, CONFIRMACION_CALENTAMIENTO_RECHAZADO } from "../domain/calentamiento";
 import { descargasDe, descargasValidas } from "../domain/descarga";
@@ -223,6 +224,9 @@ const FORMA_V2: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     punzante: booleano,
     zonaDolor: nulo(texto),
     confirmadaEn: numero,
+    // REQ-F5-27: las reps de cada lado, o ausente (las copias anteriores no lo traen). Si viene, tiene que coincidir con
+    // `reps` (el lado peor): eso lo controla `motivosInvalidos` junto con los rangos.
+    porLado: opcional(objeto({ izq: entero, der: entero })),
   },
   tests: {
     id: texto,
@@ -875,6 +879,26 @@ function metaPermitida(datos: DatosPorTabla, referencia: number): DatosPorTabla 
 }
 
 /**
+ * Las reps de cada lado tal como se guardan (REQ-F5-27, DES-F5-08), ya validadas: solo `izq` y `der` (una clave de más no
+ * se guarda) y solo en un ejercicio unilateral. En uno que no lo es (un propio, o uno que salió de la lista) el campo se
+ * limpia y la serie queda como cualquier otra, con sus reps (el lado peor): así un respaldo viejo se sigue importando.
+ */
+function ladosNormalizados(datos: DatosPorTabla): DatosPorTabla {
+  const series = datos.series as Serie[];
+  if (!series.some((s) => s.porLado !== undefined)) return datos;
+  return {
+    ...datos,
+    series: series.map((s) => {
+      if (s.porLado === undefined) return s;
+      const { porLado, ...sinLados } = s;
+      return unilateral({ id: s.ejercicioId })
+        ? { ...sinLados, porLado: { izq: porLado.izq, der: porLado.der } }
+        : sinLados;
+    }) as DatosPorTabla["series"],
+  };
+}
+
+/**
  * Pasos 1 a 4 de DES-D2-04: leer y parsear, validar con el esquema DEL ARCHIVO, migrar en memoria hasta el actual y validar
  * de nuevo con el actual. No toca la base. Lanza `ErrorImportacion` y nada más: sin detalles del texto del archivo.
  * Un hecho de más de 1 día después de la referencia rechaza el archivo. La referencia es lo más tarde entre la hora del
@@ -932,6 +956,7 @@ export function prepararImportacion(textoDelArchivo: string, opciones: OpcionesP
   // lunes futuro sin dejar un hecho, y ese respaldo se tiene que poder importar (D93). Un lunes mal formado o repetido ya
   // rechazó el archivo en `validarRangos`.
   datos = sinDescargasFuturas(datos, semanaDe(referencia));
+  datos = ladosNormalizados(datos);
   // TASK-D2-08: de `meta` quedan solo las claves conocidas con un valor válido. `generacion` y `maxAhora` del archivo ya
   // se leyeron arriba (y abajo, la generación): se leen antes de filtrar.
   const generacion = numeroDeMeta(datos, "generacion");

@@ -1,3 +1,4 @@
+// REQ-F5-27 · TST-F5-112 · TST-F5-113 · TST-F5-115 · TST-F5-116 · TST-F5-121 · TASK-F5-26
 // REQ-F5-13 · TST-F5-102 · TASK-F5-22
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06 · TASK-D4-52 · DES-D4-44 · TASK-D4-62 · TASK-D4-64 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
@@ -11,9 +12,9 @@ import { ErrorCandado } from "../../data/candado";
 import { barraYDiscos } from "../../domain/discos";
 import { kgTexto, superaTopeDeSemana } from "../../domain/progresion/topes";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
-import type { BarraDiscos, Centesimas, ModoCarga, Unidad } from "../../domain/tipos";
+import type { BarraDiscos, Centesimas, ModoCarga, RepsPorLado, Unidad } from "../../domain/tipos";
 import { cargaEscrita, centesimasALb, PASO_VISTA, parsearCentesimas } from "../../domain/unidades";
-import { RANGOS, validarCargaEscrita } from "../../domain/validacion";
+import { ladoPeor, RANGOS, validarCargaEscrita } from "../../domain/validacion";
 import { EtiquetaPeso, type TipoPeso } from "../../ui/EtiquetaPeso";
 import { useFocoAtrapado } from "../../ui/foco";
 import { boton, botonPaso } from "../estilos";
@@ -24,15 +25,23 @@ import { EscalaDolor } from "./Dolor";
 export const TEXTO_RIR =
   "RIR son las repeticiones que te quedaban en reserva al terminar la serie: cuántas más habrías podido hacer con buena técnica. 0 es que no podías hacer ninguna más; 2, que te quedaban 2. Respondé con sinceridad: la app usa este número para decidir si te conviene subir la carga.";
 
-export type ValoresSerie = { carga: string; reps: string; rir: string };
+/**
+ * Lo escrito en la serie. `izq` y `der` están solo con el detalle por lado abierto (REQ-F5-27): entonces mandan sobre
+ * `reps`, que no se muestra.
+ */
+export type ValoresSerie = { carga: string; reps: string; rir: string; izq?: string; der?: string };
 export type SerieValida = {
   carga: Centesimas;
   cargaIngresada: number;
+  /** Con reps por lado, la del lado peor (REQ-F5-27). */
   reps: number | null;
   segundos: number | null;
   rir: number;
+  /** Las reps de cada lado, solo si la persona las anotó (REQ-F5-27). */
+  porLado?: RepsPorLado;
 };
-export type ErroresSerie = Partial<Record<keyof ValoresSerie, string>>;
+type CampoSerie = "carga" | "reps" | "rir" | "izq" | "der";
+export type ErroresSerie = Partial<Record<CampoSerie, string>>;
 
 /** Kg máximos de PAR-40 en lb, para el tope de los botones: 500 kg = 1.102,3 lb. */
 const MAX_LB_CENTESIMAS = 110_230;
@@ -66,9 +75,19 @@ export function validarValores(
       ingresada = c.ingresada;
     }
   }
-  const n = entero(v.reps);
   const [min, max] = modo === "segundos" ? [0, RANGOS.planchaMax] : [RANGOS.repsMin, RANGOS.repsMax];
-  if (n === null || n < min || n > max) {
+  const fueraDeRango = (x: number | null): x is null => x === null || x < min || x > max;
+  // REQ-F5-27: con el detalle por lado abierto se validan los dos lados y la serie cuenta el lado peor.
+  const conLados = modo !== "segundos" && v.izq !== undefined && v.der !== undefined;
+  const izq = conLados ? entero(v.izq ?? "") : null;
+  const der = conLados ? entero(v.der ?? "") : null;
+  if (conLados) {
+    if (fueraDeRango(izq)) errores.izq = `Las repeticiones van de ${min} a ${max}.`;
+    if (fueraDeRango(der)) errores.der = `Las repeticiones van de ${min} a ${max}.`;
+  }
+  const lados = conLados && izq !== null && der !== null ? { izq, der } : null;
+  const n = lados !== null ? ladoPeor(lados) : conLados ? null : entero(v.reps);
+  if (!conLados && fueraDeRango(n)) {
     errores.reps =
       modo === "segundos" ? `Los segundos van de ${min} a ${max}.` : `Las repeticiones van de ${min} a ${max}.`;
   }
@@ -87,6 +106,7 @@ export function validarValores(
       reps: modo === "segundos" ? null : n,
       segundos: modo === "segundos" ? n : null,
       rir,
+      ...(lados === null ? {} : { porLado: lados }),
     },
   };
 }
@@ -129,7 +149,22 @@ type PropsCampo = {
   etiquetaOculta?: string;
   /** La etiqueta entera solo para el lector de pantalla: la unidad al lado del número ya dice qué es (TST-F5-068). */
   sinEtiquetaVisible?: boolean;
+  /**
+   * Ejercicio a un lado (REQ-F5-27): píldora "por lado" al lado de la etiqueta o, si la etiqueta es solo para el lector
+   * (la carga), debajo del número junto a la de qué peso se anota. Es descripción accesible del campo, como "por
+   * mancuerna": el nombre del campo no cambia.
+   */
+  porLado?: boolean;
 };
+
+/** El rótulo "por lado" de un ejercicio a un lado (REQ-F5-27): píldora chica, a la vista. */
+function PorLado({ id }: { id: string }) {
+  return (
+    <span id={id} className="serie-por-lado">
+      por lado
+    </span>
+  );
+}
 
 const estiloCampo: CSSProperties = {
   flex: 1,
@@ -176,25 +211,47 @@ function Campo(p: PropsCampo) {
   const idError = `${p.id}-error`;
   const idDetalle = `${p.id}-detalle`;
   const detalle = p.principal?.detalle;
-  const describe = [detalle !== undefined ? idDetalle : null, p.error !== undefined ? idError : null]
+  const idLado = `${p.id}-lado`;
+  const porLado = p.porLado === true;
+  // Con la etiqueta solo para el lector (la carga), "por lado" va debajo del número; si no, al lado de la etiqueta.
+  const porLadoAbajo = porLado && p.sinEtiquetaVisible === true;
+  const describe = [
+    detalle !== undefined ? idDetalle : null,
+    porLado ? idLado : null,
+    p.error !== undefined ? idError : null,
+  ]
     .filter((x) => x !== null)
     .join(" ");
+  const etiqueta = (
+    <label
+      htmlFor={p.id}
+      style={{ display: porLado && !porLadoAbajo ? "inline" : "block" }}
+      className={
+        p.sinEtiquetaVisible === true
+          ? "solo-lector"
+          : p.principal !== undefined
+            ? "serie-principal-etiqueta"
+            : undefined
+      }
+    >
+      {p.etiqueta}
+      {p.etiquetaOculta !== undefined && <span className="solo-lector">{p.etiquetaOculta}</span>}
+    </label>
+  );
   return (
     <div style={{ margin: "8px 0" }} className={p.principal !== undefined ? "serie-principal" : undefined}>
-      <label
-        htmlFor={p.id}
-        style={{ display: "block" }}
-        className={
-          p.sinEtiquetaVisible === true
-            ? "solo-lector"
-            : p.principal !== undefined
-              ? "serie-principal-etiqueta"
-              : undefined
-        }
-      >
-        {p.etiqueta}
-        {p.etiquetaOculta !== undefined && <span className="solo-lector">{p.etiquetaOculta}</span>}
-      </label>
+      {porLado && !porLadoAbajo ? (
+        <div
+          className={
+            p.principal !== undefined ? "serie-etiqueta-lado serie-etiqueta-lado-centro" : "serie-etiqueta-lado"
+          }
+        >
+          {etiqueta}
+          <PorLado id={idLado} />
+        </div>
+      ) : (
+        etiqueta
+      )}
       <div
         style={{
           display: "flex",
@@ -241,8 +298,15 @@ function Campo(p: PropsCampo) {
         </button>
       </div>
       {/* Debajo del número y su unidad, fuera de la fila: así la fila no crece y no se parte a 360 px (D133). */}
-      {detalle !== undefined && (
-        <EtiquetaPeso id={idDetalle} tipo={detalle} centrada className="serie-principal-detalle" />
+      {porLadoAbajo ? (
+        <div className="serie-principal-detalles">
+          {detalle !== undefined && <EtiquetaPeso id={idDetalle} tipo={detalle} />}
+          <PorLado id={idLado} />
+        </div>
+      ) : (
+        detalle !== undefined && (
+          <EtiquetaPeso id={idDetalle} tipo={detalle} centrada className="serie-principal-detalle" />
+        )
       )}
       {p.error !== undefined && (
         <p id={idError} role="alert" style={{ margin: "4px 0 0", fontWeight: 700 }}>
@@ -333,6 +397,11 @@ type Props = {
   /** Qué peso se anota (DES-D4-53): si viene, manda sobre `porMancuerna`. Solo una etiqueta. */
   pesoAnotado?: TipoPeso | null;
   /**
+   * Ejercicio a un lado (REQ-F5-27): "por lado" junto a la carga y las reps, y "Anotar cada lado" para escribir las reps de
+   * cada lado (opcional, detrás de un toque). Sin el detalle, la serie se guarda como siempre.
+   */
+  unilateral?: boolean;
+  /**
    * La serie vuelve sin guardar (REQ-F5-13, TASK-F5-22): se había mostrado hecha y su escritura falló. Trae el dolor que
    * tenía y el aviso, para reintentar con lo mismo que había en pantalla.
    */
@@ -383,17 +452,36 @@ export function SerieForm(p: Props) {
     setDolor(d);
     setPunzante(z);
   };
-  const cambiar = (campo: keyof ValoresSerie, valor: string) => {
+  const cambiar = (campo: CampoSerie, valor: string) => {
     tocada.current = true;
     setV((x) => ({ ...x, [campo]: valor }));
     setErrores((e) => ({ ...e, [campo]: undefined }));
   };
-  const sumarEntero = (campo: "reps", delta: number, min: number, max: number) => {
-    const actual = entero(v[campo]) ?? min;
+  const sumarEntero = (campo: "reps" | "izq" | "der", delta: number, min: number, max: number) => {
+    const actual = entero(v[campo] ?? "") ?? min;
     cambiar(campo, String(Math.min(max, Math.max(min, actual + delta))));
   };
   const pasoReps = p.modo === "segundos" ? 5 : 1;
   const [minReps, maxReps] = p.modo === "segundos" ? [0, RANGOS.planchaMax] : [RANGOS.repsMin, RANGOS.repsMax];
+  // REQ-F5-27: el detalle por lado, solo en un ejercicio a un lado y por repeticiones. Abierto = `izq` y `der` presentes.
+  const conDetalleLado = p.unilateral === true && p.modo !== "segundos";
+  const ladosAbiertos = conDetalleLado && v.izq !== undefined && v.der !== undefined;
+  /**
+   * Abrir copia las reps a los dos lados; cerrar vuelve a una sola cifra: la del lado peor entre los lados válidos (de 1 a
+   * 100). Si ninguno es válido, las reps quedan vacías para que la persona las complete: nunca más que un lado anotado.
+   */
+  const alternarLados = () => {
+    tocada.current = true;
+    setErrores(({ reps: _r, izq: _i, der: _d, ...resto }) => resto);
+    setV((x) => {
+      if (x.izq === undefined || x.der === undefined) return { ...x, izq: x.reps, der: x.reps };
+      const validos = [entero(x.izq), entero(x.der)].filter(
+        (n): n is number => n !== null && n >= minReps && n <= maxReps,
+      );
+      const reps = validos.length > 0 ? String(Math.min(...validos)) : "";
+      return { carga: x.carga, reps, rir: x.rir };
+    });
+  };
 
   async function guardar(valor: SerieValida, extra: Extra) {
     if (ocupado.current) return; // un doble toque no guarda dos veces
@@ -424,6 +512,8 @@ export function SerieForm(p: Props) {
   function enfocarError(e: ErroresSerie) {
     if (e.carga !== undefined && p.modo === "kg") return void document.getElementById(`${base}-carga`)?.focus();
     if (e.reps !== undefined) return void document.getElementById(`${base}-reps`)?.focus();
+    if (e.izq !== undefined) return void document.getElementById(`${base}-izq`)?.focus();
+    if (e.der !== undefined) return void document.getElementById(`${base}-der`)?.focus();
     if (e.rir === undefined) return;
     const botones = grupoRir.current?.querySelectorAll<HTMLButtonElement>("button");
     const elegido = grupoRir.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
@@ -493,6 +583,7 @@ export function SerieForm(p: Props) {
           error={errores.carga}
           principal={detallePeso === null ? { unidad: p.unidad } : { unidad: p.unidad, detalle: detallePeso }}
           sinEtiquetaVisible
+          porLado={p.unilateral === true}
           decimal
           soloLectura={p.soloLectura || pendiente}
           alCambiar={(x) => cambiar("carga", x)}
@@ -518,18 +609,56 @@ export function SerieForm(p: Props) {
       )}
       {/* Sin carga, el valor principal son las repeticiones o los segundos (REQ-F5-22). Con carga, las reps van debajo, a
           todo el ancho, y el RIR debajo de ellas como fila de seis números (TASK-F5-23). */}
-      <Campo
-        id={`${base}-reps`}
-        etiqueta={p.modo === "segundos" ? "Segundos" : "Repeticiones"}
-        nombre={p.modo === "segundos" ? "segundos" : "repeticiones"}
-        valor={v.reps}
-        error={errores.reps}
-        {...(p.modo === "kg" ? {} : { principal: { unidad: p.modo === "segundos" ? "seg" : "reps" } })}
-        soloLectura={p.soloLectura || pendiente}
-        alCambiar={(x) => cambiar("reps", x)}
-        alRestar={() => sumarEntero("reps", -pasoReps, minReps, maxReps)}
-        alSumar={() => sumarEntero("reps", pasoReps, minReps, maxReps)}
-      />
+      {ladosAbiertos ? (
+        // REQ-F5-27: las reps de cada lado en dos columnas, en lugar de la cifra única. Cuenta el lado peor.
+        <fieldset id={`${base}-lados`} className="serie-lados">
+          <legend className="serie-lados-leyenda">Repeticiones de cada lado</legend>
+          {(["izq", "der"] as const).map((lado) => (
+            <Campo
+              key={lado}
+              id={`${base}-${lado}`}
+              etiqueta={lado === "izq" ? "Izquierda" : "Derecha"}
+              etiquetaOculta=" (repeticiones)"
+              nombre={`repeticiones del lado ${lado === "izq" ? "izquierdo" : "derecho"}`}
+              valor={v[lado] ?? ""}
+              error={errores[lado]}
+              soloLectura={p.soloLectura || pendiente}
+              alCambiar={(x) => cambiar(lado, x)}
+              alRestar={() => sumarEntero(lado, -1, minReps, maxReps)}
+              alSumar={() => sumarEntero(lado, 1, minReps, maxReps)}
+            />
+          ))}
+          <p className="serie-lados-nota">Cuenta el lado con menos repeticiones.</p>
+        </fieldset>
+      ) : (
+        <Campo
+          id={`${base}-reps`}
+          etiqueta={p.modo === "segundos" ? "Segundos" : "Repeticiones"}
+          nombre={p.modo === "segundos" ? "segundos" : "repeticiones"}
+          valor={v.reps}
+          error={errores.reps}
+          {...(p.modo === "kg" ? {} : { principal: { unidad: p.modo === "segundos" ? "seg" : "reps" } })}
+          porLado={p.unilateral === true}
+          soloLectura={p.soloLectura || pendiente}
+          alCambiar={(x) => cambiar("reps", x)}
+          alRestar={() => sumarEntero("reps", -pasoReps, minReps, maxReps)}
+          alSumar={() => sumarEntero("reps", pasoReps, minReps, maxReps)}
+        />
+      )}
+      {conDetalleLado && (
+        <p className="serie-lados-accion">
+          <button
+            type="button"
+            style={boton}
+            aria-expanded={ladosAbiertos}
+            aria-controls={ladosAbiertos ? `${base}-lados` : undefined}
+            disabled={p.soloLectura || pendiente}
+            onClick={alternarLados}
+          >
+            {ladosAbiertos ? "Mismas reps en los dos lados" : "Anotar cada lado"}
+          </button>
+        </p>
+      )}
       <CampoRir
         id={`${base}-rir`}
         valor={v.rir}
