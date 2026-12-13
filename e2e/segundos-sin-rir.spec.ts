@@ -1,7 +1,8 @@
-// REQ-F5-01 · REQ-F5-02 · REQ-F5-17 · TST-F5-111 · TST-F5-128 · TST-F5-129 · TASK-D3-18
-// D142: a 360 px, en un ejercicio por segundos (uno propio "Por segundos" en una rutina propia) no aparece el RIR. La
-// primera serie arranca sin segundos (Mauro, 2026-12-13: "Primera serie vacía"): "Hecha" sin escribir no guarda y avisa;
-// con los segundos escritos se guarda sin RIR, y la segunda arranca con ellos y se guarda con 1 toque.
+// REQ-F5-01 · REQ-F5-02 · REQ-F5-17 · TST-F5-111 · TST-F5-128 · TST-F5-129 · TST-F5-132 · TASK-D3-18
+// D142: a 360 px, en un ejercicio por segundos (uno propio "Por segundos" en una rutina propia) no aparece el RIR y la
+// tarjeta muestra el objetivo de hoy. La primera serie arranca sin segundos (Mauro, 2026-12-13: "Primera serie vacía"):
+// "Hecha" sin escribir no guarda y avisa; con los segundos escritos se guarda sin RIR, y la segunda arranca con ellos y se
+// guarda sin RIR con 1 toque en "Hecha".
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
 
@@ -42,6 +43,9 @@ test("TST-F5-111 a 360 px la primera serie por segundos arranca vacía, se guard
   const saltear = page.getByRole("button", { name: "Saltear el calentamiento" });
   if ((await saltear.count()) > 0) await saltear.click();
 
+  // El objetivo de hoy (el tope vigente) está a la vista, pero no se precarga.
+  await expect(page.getByText(/^Objetivo de hoy: llegar a \d+ s en cada serie, sin dolor\.$/)).toBeVisible();
+
   // Los segundos son el valor principal, vacíos en la primera serie; ni el RIR ni su explicación.
   const segundos = page.getByLabel("Segundos", { exact: true });
   await expect(segundos).toBeVisible();
@@ -67,9 +71,21 @@ test("TST-F5-111 a 360 px la primera serie por segundos arranca vacía, se guard
   expect(serie?.reps).toBeNull();
   expect(serie?.segundos).toBe(25);
 
-  // La segunda arranca con lo anotado en la primera, no con el tope.
+  // La segunda arranca con lo anotado en la primera, no con el tope, y se guarda con 1 toque en "Hecha", sin RIR.
   await expect(page.getByRole("form", { name: /^Serie 2 de/ })).toBeVisible();
   await expect(page.getByLabel("Segundos", { exact: true })).toHaveValue("25");
+  await expect(page.getByRole("group", { name: /^RIR/ })).toHaveCount(0);
+  // Un toque a menos de 1 s del anterior en el mismo puesto, sin cambiar nada, se toma como doble toque (TASK-F5-22).
+  await page.waitForTimeout(1100);
+  await page.getByRole("button", { name: "Hecha" }).first().click();
+  await expect(page.getByText(/^Serie 2: 25 s · dolor 0/)).toBeVisible();
+  await expect(page.getByText("Falta el RIR")).toHaveCount(0);
+  await expect.poll(async () => (await leerFilas(page, "series")).length).toBe(2);
+  const guardadas = await leerFilas(page, "series");
+  expect(guardadas.map((s) => [s?.segundos, s?.rir, s?.reps])).toEqual([
+    [25, null, null],
+    [25, null, null],
+  ]);
 
   // Sin scroll horizontal.
   const [ancho, visible] = await page.evaluate(() => [

@@ -1,4 +1,4 @@
-// REQ-F6-02 · REQ-F6-01 · REQ-F6-15 · TST-F6-109 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TST-F6-106 · TST-F6-107 · TST-F6-108 · TASK-D3-18
+// REQ-F6-02 · REQ-F6-01 · REQ-F6-15 · TST-F6-109 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TST-F6-106 · TST-F6-107 · TST-F6-108 · TST-F6-111 · TASK-D3-18
 // D142: en los ejercicios por segundos no se pide RIR; para subir el tope alcanza con llegar al tope de segundos en todas
 // las series planificadas sin dolor en ninguna serie del ejercicio en la sesión (también calentamiento y extras), y sube
 // +5 s desde el tope del rango (no desde lo logrado), hasta 60 s. Topes, freno por dolor, descarga, sesión mala y bajadas siguen igual. Con reps o kg no
@@ -128,13 +128,13 @@ describe("por segundos sin RIR (REQ-F6-02, D142)", () => {
       expect(s.regla).toBe("misma-carga");
       expect(s.segMax).toBe(45);
       expect(s.explicacion).toBe(
-        "misma carga: llegaste a 45 s en las 3 series, pero con dolor en alguna; para subir no puede haber dolor en ninguna serie de este ejercicio.",
+        "mismo tope: llegaste a 45 s en las 3 series, pero con dolor en alguna; para subir no puede haber dolor en ninguna serie de este ejercicio.",
       );
     }
     // Sin llegar al tope, el texto dice lo que falta: el tope sin dolor.
     const corta = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 40 }, { seg: 45 }]));
     expect(corta.explicacion).toBe(
-      "misma carga: todavía no hiciste las 3 series al tope (45 s) sin dolor en ninguna serie de este ejercicio.",
+      "mismo tope: todavía no hiciste las 3 series al tope (45 s) sin dolor en ninguna serie de este ejercicio.",
     );
     // Punzante es un corte (PAR-34): frena por dolor.
     const p = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 45, punzante: true }, { seg: 45 }]));
@@ -205,7 +205,7 @@ describe("por segundos sin RIR (REQ-F6-02, D142)", () => {
 
 describe("dolor fuera de las series planificadas (REQ-F6-02, D142)", () => {
   const TEXTO_FUERA =
-    "misma carga: llegaste a 45 s en las 3 series, pero hubo dolor en el calentamiento o en una serie extra de este ejercicio; para subir no puede haber dolor en ninguna.";
+    "mismo tope: llegaste a 45 s en las 3 series, pero hubo dolor en el calentamiento o en una serie extra de este ejercicio; para subir no puede haber dolor en ninguna.";
 
   it("TST-F6-106 una serie de calentamiento con dolor (1 a 3) o punzante frena la suba aunque las 3 planificadas lleguen sin dolor", () => {
     for (const marca of [{ dolor: 1 }, { dolor: 3 }]) {
@@ -325,6 +325,108 @@ describe("texto de la bajada por mala sesión por segundos (REQ-F6-15, D142)", (
     expect(viejas.explicacion).toBe(
       "−10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (30 s) o tuvieron una serie anotada con RIR 0.",
     );
+  });
+});
+
+describe("dolor en una sesión que no da la base (REQ-F6-02, D142)", () => {
+  const TEXTO_SALTEADA =
+    "mismo tope: en tu última sesión hubo dolor en una serie de este ejercicio; para subir no puede haber dolor en ninguna.";
+  /** La sesión que llegó al tope sin dolor (miércoles) y una más nueva (viernes) con las 3 planificadas fuera de PAR-40. */
+  const conSalteada = (marca: Partial<DefSeg>, defs?: DefSeg[]) =>
+    juntar(
+      sesionSeg("mie", MIERCOLES, tresSeg(45)),
+      sesionSeg("vie", VIERNES, defs ?? [{ seg: 700 }, { seg: 700, ...marca }, { seg: 700 }], { planificadas: 3 }),
+    );
+
+  it("TST-F6-111 la sesión más nueva con las planificadas fuera de rango y dolor 1 a 3 no deja subir con la anterior", () => {
+    for (const dolor of [1, 2, 3]) {
+      const s = sugerir(conSalteada({ dolor }));
+      expect(s.regla).toBe("misma-carga");
+      expect(s.segMax).toBe(45);
+      expect(s.explicacion).toBe(TEXTO_SALTEADA);
+      expect(s.explicacion).not.toContain("sin dolor en ninguna serie");
+    }
+    // Un dolor que no es válido tampoco cuenta como sin dolor (la opción que sube menos).
+    expect(sugerir(conSalteada({ dolor: Number.NaN })).segMax).toBe(45);
+    // Dolor solo en una serie de calentamiento de esa sesión (sin series de trabajo): tampoco sube.
+    const soloCalentamiento = sugerir(conSalteada({}, [{ seg: 20, calentamiento: true, dolor: 1 }]));
+    expect(soloCalentamiento.segMax).toBe(45);
+    expect(soloCalentamiento.explicacion).toBe(TEXTO_SALTEADA);
+  });
+
+  it("TST-F6-111 con dolor de 4 o punzante en esa sesión frena por dolor; sin dolor sube con la anterior, como antes", () => {
+    for (const marca of [{ dolor: 4 }, { punzante: true }]) {
+      const s = sugerir(conSalteada(marca));
+      expect(s.regla).toBe("freno-dolor");
+      expect(s.segMax).toBe(45);
+    }
+    const sana = sugerir(conSalteada({}));
+    expect(sana.regla).toBe("sube-rango");
+    expect(sana.segMax).toBe(50);
+  });
+
+  it("TST-F6-111 con reps o kg no cambia: la sesión con las planificadas fuera de rango sigue sin contar, con o sin dolor", () => {
+    const press: EjercicioCarga = { ...plancha, id: "EJ-KG", modo: "kg", paso: 250, cargaMinima: 100, estandar: 2500 };
+    const kg = (id: string, inicio: number, reps: number, dolor: number): Hist => {
+      const h = sesionSeg(id, inicio, tresSeg(0), { min: 8, max: 10 });
+      const [sesion] = h.sesiones;
+      if (sesion !== undefined) sesion.fotoPlan = [{ ejercicioId: "EJ-KG", series: 3, repsMin: 8, repsMax: 10 }];
+      return {
+        sesiones: h.sesiones,
+        series: h.series.map((x, i) => ({
+          ...x,
+          id: `${id}:0:EJ-KG:${i + 1}`,
+          ejercicioId: "EJ-KG",
+          carga: 8000,
+          cargaIngresada: 80,
+          reps,
+          segundos: null,
+          rir: 2,
+          dolor: i === 1 ? dolor : 0,
+        })),
+      };
+    };
+    const c = contexto({ patrones: { "EJ-KG": "core" } });
+    const sola = sugerirCarga(press, kg("mie", MIERCOLES, 10, 0), c, AHORA);
+    expect(sola.regla).toBe("doble-progresion");
+    for (const dolor of [0, 2]) {
+      // Reps 500: fuera de PAR-40, la sesión del viernes no da la base, como en main.
+      const s = sugerirCarga(press, juntar(kg("mie", MIERCOLES, 10, 0), kg("vie", VIERNES, 500, dolor)), c, AHORA);
+      expect([s.carga, s.regla, s.explicacion]).toEqual([sola.carga, sola.regla, sola.explicacion]);
+    }
+  });
+});
+
+describe("textos por segundos con una sola serie y sin carga (REQ-F6-15, D142)", () => {
+  it("TST-F6-109 con una serie planificada el texto va en singular y el prefijo es 'mismo tope', no 'misma carga'", () => {
+    const sube = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }]));
+    expect(sube.explicacion).toBe(
+      "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en la serie, sin dolor en ninguna serie de este ejercicio.",
+    );
+    const conDolor = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45, dolor: 2 }]));
+    expect(conDolor.explicacion).toBe(
+      "mismo tope: llegaste a 45 s en la serie, pero con dolor; para subir no puede haber dolor en ninguna serie de este ejercicio.",
+    );
+    const corta = sugerir(sesionSeg("vie", VIERNES, [{ seg: 40 }]));
+    expect(corta.explicacion).toBe(
+      "mismo tope: todavía no hiciste la serie al tope (45 s) sin dolor en ninguna serie de este ejercicio.",
+    );
+    const variante = sugerir(sesionSeg("vie", VIERNES, [{ seg: 60 }], { min: 40, max: 60 }));
+    expect(variante.explicacion).toContain("llegaste al tope de 60 s en la serie,");
+    for (const s of [sube, conDolor, corta, variante]) {
+      expect(s.explicacion).not.toContain("las 1 series");
+      expect(s.explicacion).not.toContain("misma carga");
+    }
+    // Ningún texto por segundos dice "misma carga": descarga, freno por dolor y sin plan tampoco.
+    const otros = [
+      sugerir(sesionSeg("vie", VIERNES, tresSeg(45)), contexto({ enDescarga: true })),
+      sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 45, dolor: 5 }, { seg: 45 }])),
+      sugerir(sesionSeg("vie", VIERNES, tresSeg(45), { descarga: true })),
+    ];
+    for (const s of otros) {
+      expect(s.explicacion.startsWith("mismo tope: ")).toBe(true);
+      expect(s.explicacion).not.toContain("peso");
+    }
   });
 });
 

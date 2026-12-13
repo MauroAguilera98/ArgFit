@@ -1,4 +1,5 @@
 // REQ-F5-27 · TST-F5-112 · TASK-F5-26
+// REQ-F6-02 · TST-F6-110 · TASK-D3-18
 // REQ-F5-01 · REQ-F5-04 · REQ-F5-15 · TST-F5-001 · TST-F5-031 · TST-F9-016 · TASK-F5-24 · DES-D1-02
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-03 · REQ-F5-09 · REQ-F5-13 · TST-F5-100 · TST-F5-102 · TST-F5-104 · TASK-F5-22
@@ -30,6 +31,7 @@ import { alternativaPara } from "../../domain/disponible";
 import { mejorUnoRm } from "../../domain/marcaNueva";
 import { desbloqueosDe } from "../../domain/progresion/dolor";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
+import { topeDeLaFoto } from "../../domain/progresion/topeVigente";
 import {
   DIAS_ESTRICTOS_DOLOR_ZONA,
   type DolorZona,
@@ -44,6 +46,7 @@ import {
   type ContextoCarga,
   type EjercicioBase,
   type EjercicioDeRutina,
+  type EjercicioPlanificado,
   posicionYNumero,
   type Serie,
   type Sesion,
@@ -219,6 +222,35 @@ export function armarFichas(
     });
   }
   return fichasSesion;
+}
+
+/**
+ * La foto del plan al empezar la sesión (DES-F5-01): los ejercicios del día tal como se hacen hoy. D142
+ * `[SUPUESTO D142]` (REQ-F6-02): en los ejercicios por segundos el tope de la foto es el tope vigente, el sugerido con el
+ * historial de antes de esta sesión (`topeDeLaFoto`); así la sesión siguiente evalúa y muestra ese tope y la cadena
+ * avanza de a +5 s por sesión que cumple. Reps y kg guardan el rango del plan, como siempre.
+ */
+export function fotoDelPlan(
+  e: EntornoLeido,
+  entorno: Entorno,
+  items: readonly PlanDeEjercicio[],
+  ahora: number,
+): EjercicioPlanificado[] {
+  const fichas = armarFichas(
+    e,
+    entorno,
+    items.map((it, posicion) => ({ ...it, posicion })),
+    ahora,
+  );
+  return items.map((it, posicion) => {
+    const f = fichas.find((x) => x.posicion === posicion);
+    return {
+      ejercicioId: it.ejercicioId,
+      series: it.series,
+      repsMin: it.repsMin,
+      repsMax: f === undefined ? it.repsMax : topeDeLaFoto(f.modo, it.repsMax, f.sugerencia),
+    };
+  });
 }
 
 /**

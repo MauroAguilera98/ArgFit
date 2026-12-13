@@ -4,6 +4,7 @@
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-109 · TST-F5-110 · TST-F5-111 · TASK-F5-23
 // REQ-F5-01 · REQ-F5-02 · TST-F5-128 · TST-F5-129 · TST-F5-130 · TST-F5-131 · TASK-D3-18
 // REQ-F5-01 · TST-F5-125 · TST-F5-127 · TASK-D3-18
+// REQ-F6-02 · TST-F6-110 · TST-F5-132 · TASK-D3-18
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // TST-F5-094 · TST-F5-097 · TST-F5-098 · TST-F5-099 · DES-F5-02 · TASK-F5-21
 // REQ-F6-01 · REQ-F6-03 · TST-F6-092 · TST-F6-098 · TASK-D3-17
@@ -591,6 +592,13 @@ export function Sesion({ datos, servicios }: Props) {
                 {f.series} × {f.repsMin} a {f.repsMax}
               </span>
             </h2>
+            {/* D142 `[SUPUESTO D142]`: por segundos, el objetivo de hoy es el tope vigente de la foto del plan. Se muestra, pero
+                no se precarga: la primera serie arranca con los segundos vacíos. */}
+            {f.modo === "segundos" && (
+              <p className="objetivo-segundos">
+                Objetivo de hoy: llegar a {f.repsMax} s{f.series === 1 ? "" : " en cada serie"}, sin dolor.
+              </p>
+            )}
             {indice === actual && verFuerza && <Referencia id={f.ejercicio.id} nombre={nombres(f.ejercicio)} />}
             {delPuesto.length > 0 && (
               <ul style={lista}>
