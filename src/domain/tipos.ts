@@ -184,7 +184,16 @@ export type Serie = {
   punzante: boolean;
   zonaDolor: string | null;
   confirmadaEn: Instante;
+  /**
+   * Repeticiones de cada lado en un ejercicio a un lado (REQ-F5-27, D140), solo si la persona las anotó. Con lados, `reps`
+   * es la del lado peor (la menor): la progresión, el 1RM y los puntajes leen `reps` y cuentan ese lado. Sin índice ni
+   * migración; ausente = las reps valen para cada lado, como en las series de antes.
+   */
+  porLado?: RepsPorLado;
 };
+
+/** Repeticiones de cada lado de una serie a un lado (REQ-F5-27): izquierdo y derecho, de 1 a 100 cada uno (PAR-40). */
+export type RepsPorLado = { izq: number; der: number };
 
 export type TestFisico = {
   id: string;
