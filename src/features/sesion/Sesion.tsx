@@ -2,6 +2,7 @@
 // REQ-F5-03 · REQ-F5-05 · REQ-F5-13 · TST-F5-100 · TST-F5-101 · TST-F5-102 · TST-F5-103 · TASK-F5-22
 // REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · DES-D4-44 · TASK-D4-62
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-109 · TST-F5-110 · TST-F5-111 · TASK-F5-23
+// REQ-F5-01 · REQ-F5-02 · TST-F5-128 · TST-F5-129 · TST-F5-130 · TST-F5-131 · TASK-D3-18
 // REQ-F5-01 · TST-F5-125 · TST-F5-127 · TASK-D3-18
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // TST-F5-094 · TST-F5-097 · TST-F5-098 · TST-F5-099 · DES-F5-02 · TASK-F5-21
@@ -118,9 +119,11 @@ const porNumero = (a: Serie, b: Serie) => posicionYNumero(a).numero - posicionYN
 
 /**
  * Lo que trae precargado la serie siguiente de un ejercicio. `ultima` es la última serie de trabajo de ese ejercicio en esta
- * sesión y en este puesto (una alternativa por dolor tiene otro ejercicio, así que arranca sin ella). El RIR solo se
- * repite si la persona lo eligió en esa serie: la primera serie de cada ejercicio arranca sin RIR, ni por defecto ni el de
- * otra sesión, porque con "Hecha" sin mirar subía la carga con un dato que nadie dio (REQ-F5-01, TASK-F5-23).
+ * sesión y en este puesto, o la que volvió sin guardar (una alternativa por dolor tiene otro ejercicio, así que arranca sin
+ * ella). El RIR solo se repite si la persona lo eligió en esa serie: la primera serie de cada ejercicio arranca sin RIR, ni
+ * por defecto ni el de otra sesión, porque con "Hecha" sin mirar subía la carga con un dato que nadie dio (REQ-F5-01,
+ * TASK-F5-23). Por segundos no hay RIR (D142) y lo que decide la subida son los segundos: la primera serie los trae vacíos
+ * y las siguientes, los de la serie anterior, nunca el tope del rango (Mauro, 2026-12-13: "Primera serie vacía").
  */
 function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Unidad): ValoresSerie {
   const rir = ultima?.rir === null || ultima?.rir === undefined ? "" : String(ultima.rir);
@@ -138,10 +141,9 @@ function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Uni
     };
   }
   const s = f.sugerencia;
-  const reps = f.modo === "segundos" ? (s.segMax ?? f.repsMax) : (s.repsMax ?? f.repsMax);
   return {
     carga: f.modo === "kg" && s.carga !== null ? cargaSugeridaComoTexto(s.carga, unidad) : "",
-    reps: String(reps),
+    reps: f.modo === "segundos" ? "" : String(s.repsMax ?? f.repsMax),
     rir,
   };
 }

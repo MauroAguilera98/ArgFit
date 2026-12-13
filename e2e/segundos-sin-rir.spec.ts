@@ -1,12 +1,13 @@
-// REQ-F5-01 · REQ-F5-17 · TST-F5-111 · TASK-D3-18
-// D142: a 360 px, en un ejercicio por segundos (uno propio "Por segundos" en una rutina propia) no aparece el RIR y la
-// serie se guarda con 1 toque en "Hecha", sin RIR.
+// REQ-F5-01 · REQ-F5-02 · REQ-F5-17 · TST-F5-111 · TST-F5-128 · TST-F5-129 · TASK-D3-18
+// D142: a 360 px, en un ejercicio por segundos (uno propio "Por segundos" en una rutina propia) no aparece el RIR. La
+// primera serie arranca sin segundos (Mauro, 2026-12-13: "Primera serie vacía"): "Hecha" sin escribir no guarda y avisa;
+// con los segundos escritos se guarda sin RIR, y la segunda arranca con ellos y se guarda con 1 toque.
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
 
 test.use({ viewport: { width: 360, height: 740 } });
 
-test("TST-F5-111 a 360 px una serie por segundos no muestra el RIR y se guarda con 1 toque en 'Hecha'", async ({
+test("TST-F5-111 a 360 px la primera serie por segundos arranca vacía, se guarda al escribir los segundos y sigue sin RIR", async ({
   page,
 }) => {
   await llegarAlPlan(page);
@@ -41,20 +42,34 @@ test("TST-F5-111 a 360 px una serie por segundos no muestra el RIR y se guarda c
   const saltear = page.getByRole("button", { name: "Saltear el calentamiento" });
   if ((await saltear.count()) > 0) await saltear.click();
 
-  // Los segundos son el valor principal; ni el RIR ni su explicación.
-  await expect(page.getByLabel("Segundos", { exact: true })).toBeVisible();
+  // Los segundos son el valor principal, vacíos en la primera serie; ni el RIR ni su explicación.
+  const segundos = page.getByLabel("Segundos", { exact: true });
+  await expect(segundos).toBeVisible();
+  await expect(segundos).toHaveValue("");
   await expect(page.getByRole("group", { name: /^RIR/ })).toHaveCount(0);
   await expect(page.getByText("¿Qué es el RIR?")).toHaveCount(0);
 
-  // 1 toque en "Hecha" y la serie queda guardada sin RIR.
+  // "Hecha" sin escribir no guarda: avisa en el campo y le lleva el foco.
   await page.getByRole("button", { name: "Hecha" }).first().click();
-  await expect(page.getByText(/^Serie 1: \d+ s · dolor 0/)).toBeVisible();
+  await expect(page.getByText("Faltan los segundos: escribí de 0 a 600.")).toBeVisible();
+  await expect(segundos).toHaveAttribute("aria-invalid", "true");
+  await expect(segundos).toBeFocused();
+  expect(await leerFilas(page, "series")).toHaveLength(0);
+
+  // Con los segundos escritos, 1 toque en "Hecha" y la serie queda guardada sin RIR.
+  await segundos.fill("25");
+  await page.getByRole("button", { name: "Hecha" }).first().click();
+  await expect(page.getByText(/^Serie 1: 25 s · dolor 0/)).toBeVisible();
   await expect(page.getByText("Falta el RIR")).toHaveCount(0);
   await expect.poll(async () => (await leerFilas(page, "series")).length).toBe(1);
   const [serie] = await leerFilas(page, "series");
   expect(serie?.rir).toBeNull();
   expect(serie?.reps).toBeNull();
-  expect(typeof serie?.segundos).toBe("number");
+  expect(serie?.segundos).toBe(25);
+
+  // La segunda arranca con lo anotado en la primera, no con el tope.
+  await expect(page.getByRole("form", { name: /^Serie 2 de/ })).toBeVisible();
+  await expect(page.getByLabel("Segundos", { exact: true })).toHaveValue("25");
 
   // Sin scroll horizontal.
   const [ancho, visible] = await page.evaluate(() => [

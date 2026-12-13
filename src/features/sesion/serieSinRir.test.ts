@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-02 · TST-F5-126 · TASK-D3-18
+// REQ-F5-01 · REQ-F5-02 · TST-F5-126 · TST-F5-128 · TASK-D3-18
 // D142: `validarValores` con reps o kg da lo mismo que antes; por segundos no pide ni guarda el RIR. El oráculo es una copia
 // fija de la función de main antes de D142 (main en 4596b07).
 import fc from "fast-check";
@@ -78,5 +78,16 @@ describe("el RIR en `validarValores` (D142)", () => {
     // Los segundos se siguen validando (PAR-40) y el error no nombra el RIR.
     const r = validarValores({ carga: "", reps: "601", rir: "" }, "segundos", "kg");
     expect(r).toEqual({ ok: false, errores: { reps: "Los segundos van de 0 a 600." } });
+  });
+
+  it("TST-F5-128 por segundos, sin segundos escritos no se guarda y el aviso dice que faltan", () => {
+    for (const reps of ["", "  "]) {
+      expect(validarValores({ carga: "", reps, rir: "" }, "segundos", "kg")).toEqual({
+        ok: false,
+        errores: { reps: "Faltan los segundos: escribí de 0 a 600." },
+      });
+    }
+    // 0 s escritos es un valor válido (PAR-40): la persona lo eligió.
+    expect(validarValores({ carga: "", reps: "0", rir: "" }, "segundos", "kg")).toMatchObject({ ok: true });
   });
 });
