@@ -1029,7 +1029,9 @@ describe("importar (DES-D2-04)", () => {
   it("TST-F9-003 acepta un perfil terminado: todas las preguntas respondidas y cada una con su valor", async () => {
     const archivo = clonar();
     const respondidas = ["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado", "zonas", "sexo", "unidades"];
-    (archivo.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas } });
+    // Con perfil, el aviso ya se aceptó (`aceptarAviso` va antes): un inicio sin aviso no lo escribe la app (TASK-D2-08).
+    const aviso = { version: "1", fecha: AHORA - 86_400_000 };
+    (archivo.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso, respondidas } });
     primera(archivo, "perfil").sexo = ""; // "sexo" respondida sin valor es válido: la pregunta se puede saltear
     await importarTexto(db, JSON.stringify(archivo));
     // El archivo es del esquema 1: la migración 2 marca "horario" porque ya respondió los días (DES-D2-08).
@@ -1371,7 +1373,10 @@ describe("importar (DES-D2-04)", () => {
         2: (datos) =>
           ({
             ...datos,
-            meta: [...(datos.meta ?? []), { clave: "inicio", valor: { aviso: null, respondidas: [] } }],
+            meta: [
+              ...(datos.meta ?? []),
+              { clave: "inicio", valor: { aviso: { version: "1", fecha: AHORA }, respondidas: [] } },
+            ],
           }) as DatosPorTabla,
       },
       validadores: { 1: validarFormaV1, 2: validarActualV1 },

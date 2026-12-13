@@ -2,11 +2,11 @@
 // REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · REQ-F4-36 · TST-F4-139 · TASK-F4-30 · TST-F1-102 · TASK-F1-15 · REQ-F9-14 · TST-F9-039 · TST-F9-041 · TST-F9-043 · TST-F9-045 · TST-F9-049 · TASK-D2-08
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
-import { APTITUD, APTITUD_EMBARAZO } from "../catalogo/aviso";
+import { APTITUD, APTITUD_EMBARAZO, AVISO_VERSION } from "../catalogo/aviso";
 import { unilateral, ZONAS_CARGA } from "../catalogo/biblioteca";
 import { ZONAS_MOVILIDAD } from "../domain/atributos";
 import { CONFIRMACION_CALENTAMIENTO_ACEPTADO, CONFIRMACION_CALENTAMIENTO_RECHAZADO } from "../domain/calentamiento";
-import { descargasDe, descargasValidas } from "../domain/descarga";
+import { descargasDe, descargasValidas, esLunesValido } from "../domain/descarga";
 import { validarBarraDiscos } from "../domain/discos";
 import { IDS_LOGROS } from "../domain/logros";
 import { esIdMision } from "../domain/misiones";
@@ -837,20 +837,38 @@ const soloCampos = (v: Record<string, unknown>, campos: readonly string[]): Reco
   Object.fromEntries(campos.filter((c) => Object.hasOwn(v, c)).map((c) => [c, v[c]]));
 
 /**
- * `meta.inicio` como lo escribe `data/inicio.ts`: aviso aceptado (o null), preguntas respondidas y recomendación vista. Se
- * guarda una copia con esos tres campos (y el aviso con su versión y su fecha): una clave de más no se guarda.
+ * Las versiones del aviso que la app escribió alguna vez (`aceptarAviso` guarda `AVISO_VERSION`; hasta hoy solo hubo la
+ * "1"). Al subir `AVISO_VERSION`, la vieja se deja en esta lista: un respaldo con el aviso viejo entra y la app vuelve a
+ * pedir la aceptación.
  */
-function inicioPermitido(v: unknown): unknown {
-  if (!esObjeto(v) || !Array.isArray(v.respondidas) || !v.respondidas.every(texto)) return undefined;
-  const aviso = v.aviso;
-  const avisoValido =
-    aviso === undefined || aviso === null || (esObjeto(aviso) && texto(aviso.version) && numero(aviso.fecha));
-  const recomendacion = v.recomendacionVista;
-  if (!avisoValido || !(recomendacion === undefined || recomendacion === null || texto(recomendacion)))
+const VERSIONES_AVISO: ReadonlySet<unknown> = new Set(["1", AVISO_VERSION]);
+
+/**
+ * `meta.inicio` como lo escribe `data/inicio.ts` (TASK-D2-08): el aviso aceptado (`aceptarAviso`, siempre antes de que se
+ * pueda escribir lo demás) con una versión que existe y su fecha; las preguntas respondidas (`responderPerfil`), solo
+ * preguntas del cuestionario y sin repetir; y la recomendación vista (`marcarRecomendacionVista`), el id de una fila de
+ * aptitud. Sin aviso válido, o con respondidas que la app no escribe, se descarta la clave entera. Una recomendación vista
+ * que no es de ninguna aptitud del archivo no se guarda y el inicio entra sin ella: la app la lee como sin ver (como un
+ * inicio guardado antes de que existiera) y vuelve a mostrar la recomendación. Se guarda una copia con esos tres campos
+ * (y el aviso con su versión y su fecha): una clave de más no se guarda.
+ */
+function inicioPermitido(v: unknown, aptitudes: ReadonlySet<string>): unknown {
+  if (!esObjeto(v)) return undefined;
+  const { aviso, respondidas, recomendacionVista } = v;
+  if (!esObjeto(aviso) || !VERSIONES_AVISO.has(aviso.version) || !numero(aviso.fecha)) return undefined;
+  const preguntas: readonly unknown[] = CAMPOS_PERFIL;
+  if (
+    !Array.isArray(respondidas) ||
+    !respondidas.every((c) => preguntas.includes(c)) ||
+    new Set(respondidas).size !== respondidas.length
+  )
     return undefined;
-  const copia = soloCampos(v, ["aviso", "respondidas", "recomendacionVista"]);
-  if (esObjeto(aviso)) copia.aviso = { version: aviso.version, fecha: aviso.fecha };
-  copia.respondidas = [...v.respondidas];
+  const copia: Record<string, unknown> = {
+    aviso: { version: aviso.version, fecha: aviso.fecha },
+    respondidas: [...respondidas],
+  };
+  if (recomendacionVista === null || (typeof recomendacionVista === "string" && aptitudes.has(recomendacionVista)))
+    copia.recomendacionVista = recomendacionVista;
   return copia;
 }
 
@@ -885,7 +903,9 @@ function logrosPermitidos(v: unknown): unknown {
  * `chequeoDescanso` y `descargas` ya rechazaron el archivo entero en `validarRangos` si no eran válidas (D96, REQ-F6-17), y
  * acá llegan bien. De un objeto se guarda una copia con solo los campos que escribe la app.
  */
-const META_DEL_ARCHIVO: Readonly<Record<string, (valor: unknown, referencia: number) => unknown>> = {
+const META_DEL_ARCHIVO: Readonly<
+  Record<string, (valor: unknown, referencia: number, aptitudes: ReadonlySet<string>) => unknown>
+> = {
   // Descartar el recordatorio lo pospone 7 días desde ese momento: un valor más lejano que eso (más 1 día de margen,
   // como los hechos) lo apagaría para siempre. Descartado, el recordatorio vuelve a regir.
   recordatorioExportarHasta: (v, referencia) =>
@@ -894,10 +914,11 @@ const META_DEL_ARCHIVO: Readonly<Record<string, (valor: unknown, referencia: num
     (v as number) <= referencia + DIAS_SIN_VOLVER * DIA_MS + MARGEN_FUTURO_MS
       ? v
       : undefined,
-  inicio: inicioPermitido,
+  inicio: (v, _referencia, aptitudes) => inicioPermitido(v, aptitudes),
   ultimoFestejado: marcaPermitida,
   logrosAvisados: logrosPermitidos,
-  retestDescartado: (v) => (diaValido(v) ? v : undefined),
+  // `descartarRetest` guarda el lunes de la semana (`semanaDe`): otro día no lo escribe la app.
+  retestDescartado: (v) => (esLunesValido(v) ? v : undefined),
   // Ya validado en `validarRangos` (D96): día y, por zona, el dolor.
   chequeoDescanso: (v) =>
     esObjeto(v) && esObjeto(v.chequeo) ? { diaLogico: v.diaLogico, chequeo: { ...v.chequeo } } : undefined,
@@ -913,10 +934,11 @@ export const CLAVES_META_DEL_ARCHIVO: readonly string[] = Object.keys(META_DEL_A
  */
 function metaPermitida(datos: DatosPorTabla, referencia: number): DatosPorTabla {
   const meta = datos.meta as { clave: string; valor: unknown }[];
+  const aptitudes = new Set((datos.aptitud as { id: string }[]).map((a) => a.id));
   const queda: { clave: string; valor: unknown }[] = [];
   for (const f of meta) {
     const permitir = Object.hasOwn(META_DEL_ARCHIVO, f.clave) ? META_DEL_ARCHIVO[f.clave] : undefined;
-    const valor = permitir?.(f.valor, referencia);
+    const valor = permitir?.(f.valor, referencia, aptitudes);
     if (valor !== undefined) queda.push({ clave: f.clave, valor });
   }
   return { ...datos, meta: queda as DatosPorTabla["meta"] };

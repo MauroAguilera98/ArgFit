@@ -7,6 +7,7 @@
 import "fake-indexeddb/auto";
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
+import { APTITUD, AVISO_VERSION } from "../catalogo/aviso";
 import { BIBLIOTECA, UNILATERALES, ZONAS_CARGA } from "../catalogo/biblioteca";
 import { guardarAjuste, guardarPropio, validarCargaMinima, validarPaso } from "../data/ajustes";
 import type { CanalLike } from "../data/candado";
@@ -19,6 +20,7 @@ import {
   LIMITE_ARCHIVO_BYTES,
   prepararImportacion,
 } from "../data/importar";
+import { aceptarAviso, guardarAptitud, guardarEdad, marcarRecomendacionVista, responderPerfil } from "../data/inicio";
 import type { ArchivoDatos } from "../data/migraciones";
 import { descartarRecordatorio, leerRecordatorio } from "../data/persistencia";
 import { cerrarAvisos } from "../data/progreso";
@@ -204,6 +206,21 @@ describe("el peso más liviano que deja guardar la ficha se importa (A1, REQ-F9-
       const e = errorDe(await conAjuste(campo, centesimas));
       expect(e).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "ajustesEjercicio", campo });
     });
+
+  it("TST-F9-040 la capa de datos de la ficha (`guardarAjuste`) tampoco guarda 2500,0000001 ni 25,0000001 centésimas", async () => {
+    const db = await nuevaBase();
+    const ajuste = { ejercicioId: "EJ-020", paso: null, cargaMinima: null };
+    await expect(guardarAjuste(db, await leerGeneracion(db), { ...ajuste, cargaMinima: 2500.0000001 })).rejects.toThrow(
+      "ARGFIT-F2-MINIMA",
+    );
+    await expect(guardarAjuste(db, await leerGeneracion(db), { ...ajuste, paso: 25.0000001 })).rejects.toThrow(
+      "ARGFIT-F2-PASO",
+    );
+    expect(await db.ajustesEjercicio.count()).toBe(0);
+    // Los vecinos exactos sí se guardan: lo que se rechaza es el número que no es la centésima entera.
+    await guardarAjuste(db, await leerGeneracion(db), { ...ajuste, paso: 25, cargaMinima: 2500 });
+    expect(await db.ajustesEjercicio.get("EJ-020")).toEqual({ ...ajuste, paso: 25, cargaMinima: 2500 });
+  });
 });
 
 describe("el salto de peso de un ejercicio propio, como lo deja guardar su pantalla (REQ-F9-14)", () => {
@@ -472,6 +489,8 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
     ["un rango festejado que no existe", "ultimoFestejado", { nivel: 3, rangos: { fuerza: "Z" } }],
     ["logros avisados que no son una lista de textos", "logrosAvisados", "sesiones-1"],
     ["una semana de re-test que no es un día", "retestDescartado", "pronto"],
+    // `descartarRetest` guarda el lunes de la semana: el martes 2026-12-08 no lo escribe la app.
+    ["una semana de re-test que no es un lunes", "retestDescartado", "2026-12-08"],
     ["un inicio sin la lista de respondidas", "inicio", { aviso: null, respondidas: "todas" }],
   ])("TST-F9-044 %s se descarta y el archivo entra igual", async (_t, clave, valor) => {
     const archivo = await archivoBase();
@@ -482,6 +501,81 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
     const otra = await nuevaBase();
     await importar(otra, JSON.stringify(archivo));
     expect(await otra.meta.get(clave)).toBeUndefined();
+  });
+
+  it("TST-F9-043 una clave con nombre de propiedad de objeto (constructor, toString, hasOwnProperty, __proto__) no se copia y el archivo entra igual", async () => {
+    const raras = ["constructor", "toString", "hasOwnProperty", "__proto__"];
+    const texto = await conMeta(raras.map((clave) => ({ clave, valor: { nivel: 3 } })));
+    const otra = await nuevaBase();
+    await importar(otra, texto);
+    for (const clave of raras) expect(await otra.meta.get(clave as never), clave).toBeUndefined();
+    expect(await otra.plan.count()).toBe(1);
+  });
+
+  /** Un respaldo de la app con el inicio escrito por sus funciones: aviso, edad, aptitud, recomendación vista y respuestas. */
+  const conInicio = async (): Promise<{ db: ArgFitDb; archivo: ArchivoDatos }> => {
+    const db = await nuevaBase();
+    await aceptarAviso(db, await leerGeneracion(db), AVISO_VERSION, AHORA - 3 * DIA);
+    await guardarEdad(db, await leerGeneracion(db), 30, AHORA - 3 * DIA);
+    const respuestas = APTITUD.preguntas.map((_, i) => i === 0);
+    await guardarAptitud(db, await leerGeneracion(db), respuestas, AHORA - 2 * DIA, "apt-1");
+    await marcarRecomendacionVista(db, await leerGeneracion(db), "apt-1");
+    await responderPerfil(db, await leerGeneracion(db), { campo: "sexo", valor: "mujer" });
+    await responderPerfil(db, await leerGeneracion(db), { campo: "objetivo", valor: "fuerza" });
+    return { db, archivo: JSON.parse(await exportar(db)) as ArchivoDatos };
+  };
+  const conInicioCambiado = (archivo: ArchivoDatos, valor: unknown): string => {
+    archivo.datos.meta = [
+      ...((archivo.datos.meta ?? []) as { clave: string }[]).filter((f) => f.clave !== "inicio"),
+      { clave: "inicio", valor },
+    ];
+    return JSON.stringify(archivo);
+  };
+
+  it("TST-F9-043 el inicio que escribe la app (aviso, preguntas respondidas y recomendación vista) vuelve igual", async () => {
+    const { db, archivo } = await conInicio();
+    const escrito = (await db.meta.get("inicio"))?.valor;
+    expect(escrito).toEqual({
+      aviso: { version: AVISO_VERSION, fecha: AHORA - 3 * DIA },
+      respondidas: ["sexo", "objetivo"],
+      recomendacionVista: "apt-1",
+    });
+    const otra = await nuevaBase();
+    await importar(otra, JSON.stringify(archivo));
+    expect((await otra.meta.get("inicio"))?.valor).toEqual(escrito);
+  });
+
+  it("TST-F9-043 una recomendación vista que no es de ninguna aptitud del archivo no se guarda y el inicio entra sin ella", async () => {
+    for (const recomendacionVista of ["no-es-aptitud", 42]) {
+      const { archivo } = await conInicio();
+      const aviso = { version: AVISO_VERSION, fecha: AHORA - 3 * DIA };
+      const texto = conInicioCambiado(archivo, { aviso, respondidas: ["sexo"], recomendacionVista });
+      const otra = await nuevaBase();
+      await importar(otra, texto);
+      expect((await otra.meta.get("inicio"))?.valor, String(recomendacionVista)).toEqual({
+        aviso,
+        respondidas: ["sexo"],
+      });
+    }
+  });
+
+  const aviso = { version: "1", fecha: AHORA - 3 * DIA };
+  it.each([
+    ["respondidas con un texto de 5 MB", { aviso, respondidas: ["x".repeat(5 * 1024 * 1024)] }],
+    ["200.000 respondidas", { aviso, respondidas: Array.from({ length: 200_000 }, () => "objetivo") }],
+    ["una pregunta respondida que no existe", { aviso, respondidas: ["objetivo", "inventada"] }],
+    ["una pregunta respondida repetida", { aviso, respondidas: ["objetivo", "sexo", "objetivo"] }],
+    ["un aviso de 1 MB", { aviso: { ...aviso, version: "1".repeat(1024 * 1024) }, respondidas: [] }],
+    ["un aviso de una versión que no existe", { aviso: { ...aviso, version: "2" }, respondidas: [] }],
+    ["un aviso sin fecha", { aviso: { version: "1" }, respondidas: [] }],
+    ["un inicio con el aviso nulo", { aviso: null, respondidas: ["objetivo"] }],
+    ["un inicio sin aviso", { respondidas: ["objetivo"], recomendacionVista: "apt-1" }],
+  ])("TST-F9-044 %s, que la app no escribe, descarta el inicio y el archivo entra igual", async (_t, valor) => {
+    const { archivo } = await conInicio();
+    const otra = await nuevaBase();
+    await importar(otra, conInicioCambiado(archivo, valor));
+    expect(await otra.meta.get("inicio")).toBeUndefined();
+    expect((await otra.perfil.get("yo"))?.objetivo).toBe("fuerza");
   });
 
   it("TST-F9-044 con el recordatorio enorme descartado, el recordatorio de exportar vuelve a aparecer a los 30 días", async () => {
