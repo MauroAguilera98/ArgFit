@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-13. No se edita a mano.
 
-Totales: 209 REQ · 143 DES · 819 TST (771 con test en el código) · 258 TASK.
+Totales: 209 REQ · 143 DES · 820 TST (772 con test en el código) · 258 TASK.
 
 ## Por requisito
 
@@ -172,7 +172,7 @@ Totales: 209 REQ · 143 DES · 819 TST (771 con test en el código) · 258 TASK.
 | REQ-F6-10 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-04, DES-F5-04 | TST-F6-028, TST-F6-029, TST-F6-030, TST-F6-031 | TASK-F5-04 |
 | REQ-F6-11 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-05 | TST-F6-032, TST-F6-033 | TASK-D3-06 |
 | REQ-F6-12 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-034, TST-F6-035 | TASK-D3-03 |
-| REQ-F6-13 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-06 | TST-F6-044, TST-F6-036, TST-F6-037, TST-F6-068, TST-F6-069, TST-F6-070, TST-F6-071, TST-F6-072, TST-F6-077, TST-F6-078, TST-F6-079, TST-F6-073 | TASK-D3-07, TASK-D3-15, TASK-D3-16, TASK-D3-17 |
+| REQ-F6-13 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-06 | TST-F6-044, TST-F6-036, TST-F6-037, TST-F6-100, TST-F6-068, TST-F6-069, TST-F6-070, TST-F6-071, TST-F6-072, TST-F6-077, TST-F6-078, TST-F6-079, TST-F6-073 | TASK-D3-07, TASK-D3-15, TASK-D3-16, TASK-D3-17 |
 | REQ-F6-14 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03, DES-D4-53 | TST-F6-038, TST-F6-039, TST-F6-047, TST-F6-048, TST-F6-049, TST-F6-050, TST-F6-074, TST-F6-075, TST-F6-076 | TASK-D3-04, TASK-D3-15 |
 | REQ-F6-15 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D1-02, DES-D3-03 | TST-F6-040, TST-F6-041 | TASK-D3-03, TASK-D3-16, TASK-D3-17 |
 | REQ-F6-16 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D2-07, DES-D3-03 | TST-F6-042, TST-F6-043 | TASK-D3-04 |
@@ -883,6 +883,7 @@ Totales: 209 REQ · 143 DES · 819 TST (771 con test en el código) · 258 TASK.
 | TST-F6-044 | REQ-F6-13 | feliz | TASK-D3-07 | src/domain/progresion/topes.propiedades.test.ts |
 | TST-F6-036 | REQ-F6-13 | riesgo | TASK-D3-07 | src/domain/progresion/topes.propiedades.test.ts |
 | TST-F6-037 | REQ-F6-13 | negativo | TASK-D3-07 | src/domain/progresion/topes.propiedades.test.ts |
+| TST-F6-100 | REQ-F6-13 | riesgo | TASK-D3-17 | src/domain/progresion/topes.propiedades.test.ts |
 | TST-F6-068 | REQ-F6-13 | feliz | TASK-D3-15 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-069 | REQ-F6-13 | negativo | TASK-D3-15 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-070 | REQ-F6-13 | negativo | TASK-D3-15 | src/domain/progresion/sugerirCarga.test.ts |
