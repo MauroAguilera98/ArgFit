@@ -1,4 +1,5 @@
 // REQ-F9-06 · REQ-F8-08 · REQ-F7-05 · REQ-F6-12 · TST-F8-019 · TST-F9-013 · TST-F7-013 · TST-F6-041 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D2-01 · TASK-D3-01 · TASK-D3-03 · TASK-F2-01 · TASK-F1-01 · TASK-D3-09 · TASK-D3-12 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-067 · TASK-F1-08 · TASK-F1-09 · REQ-F1-16 · TASK-F1-07 · REQ-F3-02 · TST-F3-028 · TASK-F3-06 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-074 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · TASK-D1-06 · REQ-F4-36 · TST-F4-139 · TASK-F4-30 · TST-F1-102 · TASK-F1-15 · TST-F6-068 · TASK-D3-15
+// REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
 // Tipos compartidos de las filas guardadas (DES-D2-01). Solo hechos: XP, nivel, racha y logros se calculan (DES-D1-03).
 // [SUPUESTO] El diseño enumera qué guarda cada tabla pero no cada campo; los nombres y tipos de abajo salen de esa
 // descripción y las TASK de cada feature los afinan (con su migración si cambia el almacenamiento).
@@ -428,6 +429,30 @@ export type Sugerencia = {
   topeSemana: Centesimas | null;
   /** Al llegar al tope del rango (15 reps o 60 s) la app propone una variante del mismo patrón. */
   variante?: { patron: string; criterio: "saltos-mas-chicos" | "mas-dificil" };
+  /**
+   * D141: sugerencia propia del top set (las series más pesadas de la última sesión, D139) cuando esa sesión tuvo series de
+   * distinta carga en kg y el top set queda arriba de `carga`. `carga`, `topeSesion` y `topeSemana` de arriba siguen siendo
+   * los de las series livianas. Ausente con series rectas o con una bajada en juego.
+   */
+  topSet?: SugerenciaTopSet;
+};
+
+/** D141 (REQ-F6-01): la carga sugerida para las series del top set y sus topes, calculados desde el top set anterior. */
+export type SugerenciaTopSet = {
+  /** Carga sugerida para las series del top set (centésimas de kg). */
+  carga: Centesimas;
+  /** Números de serie (desde 1, en el orden del plan) que fueron el top set en la última sesión. */
+  series: number[];
+  /** Carga del top set de la última sesión: la más baja de las más pesadas. */
+  anterior: Centesimas;
+  /** Carga del top set de la sesión que da la referencia semanal (D24). */
+  referencia: Centesimas;
+  /** ⌊anterior × (1 + tope por sesión)⌋. */
+  topeSesion: Centesimas;
+  /** ⌊referencia × (1 + tope semanal)⌋ (o la carga de un salto con menos reps de la semana, D138): la del aviso de REQ-F6-03. */
+  topeSemana: Centesimas;
+  /** De dónde sale (REQ-F6-15), para el resumen de la sesión. */
+  explicacion: string;
 };
 
 // ---------------------------------------------------------------------------------------------------------------

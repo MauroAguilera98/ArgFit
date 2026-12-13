@@ -1,4 +1,5 @@
 // REQ-F5-03 · REQ-F5-04 · REQ-F5-09 · TST-F5-007 · TST-F5-008 · TST-F5-018 · TST-F5-104 · TST-F9-016 · TASK-F5-24 · DES-D1-02
+// REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-03 · REQ-F5-09 · REQ-F5-13 · TST-F5-100 · TST-F5-102 · TST-F5-104 · TASK-F5-22
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-F5-19 · DES-D4-28 · REQ-F6-14 · TST-F6-074 · TASK-D3-15
@@ -272,6 +273,7 @@ export function crearServiciosSesion(a: {
                 ? "sin carga en kg"
                 : `${cargaComoTexto(f.sugerencia.carga, perfil.unidades)} ${perfil.unidades}`,
             explicacion: f.sugerencia.explicacion,
+            ...(f.sugerencia.topSet === undefined ? {} : { topSet: f.sugerencia.topSet.explicacion }),
           })),
           ...(marcas.length > 0 ? { marcas } : {}),
           ...xp,

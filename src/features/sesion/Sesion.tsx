@@ -6,6 +6,7 @@
 // REQ-F5-01 · TST-F5-125 · TST-F5-127 · TASK-D3-18
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // TST-F5-094 · TST-F5-097 · TST-F5-098 · TST-F5-099 · DES-F5-02 · TASK-F5-21
+// REQ-F6-01 · REQ-F6-03 · TST-F6-092 · TST-F6-098 · TASK-D3-17
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
 import { useEffect, useRef, useState } from "react";
@@ -15,6 +16,7 @@ import { barraYDiscos } from "../../domain/discos";
 import { seriesConMarca } from "../../domain/marcaNueva";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import type { ReaccionDolor } from "../../domain/progresion/dolor";
+import { cargaDeSerie, esSerieTop, topeSemanaDeSerie } from "../../domain/progresion/topSet";
 import { admiteAproximacion, MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import {
   type BarraDiscos,
@@ -125,24 +127,35 @@ const porNumero = (a: Serie, b: Serie) => posicionYNumero(a).numero - posicionYN
  * TASK-F5-23). Por segundos no hay RIR (D142) y lo que decide la subida son los segundos: la primera serie los trae vacíos
  * y las siguientes, los de la serie anterior, nunca el tope del rango (Mauro, 2026-12-13: "Primera serie vacía").
  */
-function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Unidad): ValoresSerie {
+function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Unidad, numero: number): ValoresSerie {
   const rir = ultima?.rir === null || ultima?.rir === undefined ? "" : String(ultima.rir);
+  const s = f.sugerencia;
+  // D141: al pasar de una serie del top set a una liviana (o al revés), la carga es la sugerida para esta serie; entre
+  // series del mismo tipo se repite la anterior, como siempre.
+  const sugerida = cargaDeSerie(s, numero);
   if (ultima !== undefined) {
+    const cambiaDeTipo =
+      s.topSet !== undefined && esSerieTop(s, numero) !== esSerieTop(s, posicionYNumero(ultima).numero);
     // REQ-F5-27: si la serie anterior anotó cada lado, la siguiente arranca con el detalle abierto y esos valores.
     const lados =
       f.unilateral === true && ultima.porLado !== undefined
         ? { izq: String(ultima.porLado.izq), der: String(ultima.porLado.der) }
         : {};
     return {
-      carga: f.modo === "kg" ? mostrarCarga(ultima, unidad) : "",
+      carga:
+        f.modo !== "kg"
+          ? ""
+          : cambiaDeTipo && sugerida !== null
+            ? cargaSugeridaComoTexto(sugerida, unidad)
+            : mostrarCarga(ultima, unidad),
       reps: String(ultima.reps ?? ultima.segundos ?? ""),
       rir,
       ...lados,
     };
   }
-  const s = f.sugerencia;
+  // Por segundos la primera serie arranca vacía (Mauro, 2026-12-13): ni el tope ni lo sugerido.
   return {
-    carga: f.modo === "kg" && s.carga !== null ? cargaSugeridaComoTexto(s.carga, unidad) : "",
+    carga: f.modo === "kg" && sugerida !== null ? cargaSugeridaComoTexto(sugerida, unidad) : "",
     reps: f.modo === "segundos" ? "" : String(s.repsMax ?? f.repsMax),
     rir,
   };
@@ -622,23 +635,27 @@ export function Sesion({ datos, servicios }: Props) {
                 <>
                   {/* Solo texto, antes de la primera serie de trabajo de ese puesto: no se registra (DES-F5-05). Con una serie de
                       trabajo en el puesto, aunque sea de un ejercicio reemplazado por dolor, ya no se propone. */}
-                  {conAproximacion.has(f.posicion) && delPuesto.length === 0 && f.sugerencia.carga !== null && (
-                    <Aproximacion
-                      series={seriesDeAproximacion(
-                        f.sugerencia.carga,
-                        f.cargaMinima ?? f.ejercicio.cargaMinima,
-                        f.paso,
-                      )}
-                      unidad={unidad}
-                    />
-                  )}
+                  {/* D141: las aproximaciones llevan a la primera serie, así que salen de la carga sugerida para ella
+                      (la del top set si la serie 1 es del top set). */}
+                  {conAproximacion.has(f.posicion) &&
+                    delPuesto.length === 0 &&
+                    cargaDeSerie(f.sugerencia, 1) !== null && (
+                      <Aproximacion
+                        series={seriesDeAproximacion(
+                          cargaDeSerie(f.sugerencia, 1) ?? 0,
+                          f.cargaMinima ?? f.ejercicio.cargaMinima,
+                          f.paso,
+                        )}
+                        unidad={unidad}
+                      />
+                    )}
                   <SerieForm
                     key={`${f.ejercicio.id}-${siguiente}`}
                     etiqueta={`Serie ${siguiente} de ${f.series}`}
                     modo={f.modo}
                     unidad={unidad}
                     paso={f.paso}
-                    inicial={valoresIniciales(f, vuelta?.serie ?? propias[propias.length - 1], unidad)}
+                    inicial={valoresIniciales(f, vuelta?.serie ?? propias[propias.length - 1], unidad, siguiente)}
                     {...(vuelta === undefined
                       ? {}
                       : {
@@ -648,7 +665,7 @@ export function Sesion({ datos, servicios }: Props) {
                             aviso: vuelta.aviso,
                           },
                         })}
-                    topeSemana={f.sugerencia.topeSemana}
+                    topeSemana={topeSemanaDeSerie(f.sugerencia, siguiente)}
                     soloLectura={!duena}
                     alConfirmar={(v, extra) => confirmar(f, siguiente, v, extra)}
                     porMancuerna={f.porMancuerna === true}

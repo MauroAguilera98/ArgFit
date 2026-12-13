@@ -1,4 +1,4 @@
-// REQ-F6-02 · REQ-F6-01 · REQ-F6-15 · TST-F6-100 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TST-F6-106 · TST-F6-107 · TST-F6-108 · TASK-D3-18
+// REQ-F6-02 · REQ-F6-01 · REQ-F6-15 · TST-F6-109 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TST-F6-106 · TST-F6-107 · TST-F6-108 · TASK-D3-18
 // D142: en los ejercicios por segundos no se pide RIR; para subir el tope alcanza con llegar al tope de segundos en todas
 // las series planificadas sin dolor en ninguna serie del ejercicio en la sesión (también calentamiento y extras), y sube
 // +5 s desde el tope del rango (no desde lo logrado), hasta 60 s. Topes, freno por dolor, descarga, sesión mala y bajadas siguen igual. Con reps o kg no
@@ -101,7 +101,7 @@ const tresSeg = (seg: number, extra: Partial<DefSeg> = {}): DefSeg[] => [0, 1, 2
 const sugerir = (h: Hist, c = contexto(), ahora = AHORA) => sugerirCarga(plancha, h, c, ahora);
 
 describe("por segundos sin RIR (REQ-F6-02, D142)", () => {
-  it("TST-F6-100 3 series de 45 s sin RIR y sin dolor: el tope sube a 50 s", () => {
+  it("TST-F6-109 3 series de 45 s sin RIR y sin dolor: el tope sube a 50 s", () => {
     const s = sugerir(sesionSeg("vie", VIERNES, tresSeg(45)));
     expect(s.regla).toBe("sube-rango");
     expect(s.segMax).toBe(50);
@@ -113,7 +113,7 @@ describe("por segundos sin RIR (REQ-F6-02, D142)", () => {
     expect(s.explicacion).not.toContain("RIR");
   });
 
-  it("TST-F6-100 al llegar a 60 s sin dolor queda en 60 y propone una variante más difícil", () => {
+  it("TST-F6-109 al llegar a 60 s sin dolor queda en 60 y propone una variante más difícil", () => {
     const s = sugerir(sesionSeg("vie", VIERNES, tresSeg(60), { min: 40, max: 60 }));
     expect(s.segMax).toBe(60);
     expect(s.variante?.criterio).toBe("mas-dificil");
