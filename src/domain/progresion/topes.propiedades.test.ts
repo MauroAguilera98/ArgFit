@@ -1,4 +1,4 @@
-// REQ-F6-13 · REQ-F6-07 · REQ-F6-02 · TST-F6-044 · TST-F6-036 · TST-F6-037 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-07 · TASK-D3-09 · TASK-D3-12 · REQ-F6-03 · TST-F6-073 · TASK-D3-15 · TST-F6-077 · TST-F6-078 · TST-F6-079
+// REQ-F6-13 · REQ-F6-07 · REQ-F6-02 · TST-F6-044 · TST-F6-036 · TST-F6-037 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D3-07 · TASK-D3-09 · TASK-D3-12 · REQ-F6-03 · TST-F6-073 · TASK-D3-15 · TST-F6-077 · TST-F6-078 · TST-F6-079 · TST-F6-100 · TASK-D3-17
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Aptitud, Desbloqueo, EjercicioCarga, Serie, Sesion } from "../tipos";
@@ -79,6 +79,13 @@ type Veredicto = {
   saltoAdmitido?: number | null;
   /** D138: por qué una salida `salto-menos-reps` con esa carga y ese tope de reps no vale, o null si vale. */
   faltaSaltoMenosReps?: (carga: number, repsMax: number | null) => string | null;
+  /**
+   * D141 (TST-F6-100): topes del top set, desde la carga más alta del plan (cota de su top set): por sesión,
+   * ⌊la de la última sesión × (1 + tope por sesión)⌋; por semana, máx(⌊la de la sesión de referencia × (1 + tope
+   * semanal)⌋, carga del salto admitida).
+   */
+  topSetSesion?: number;
+  topSetSemana?: number;
 };
 
 /** Cuánto tiene que valer como máximo la sugerencia según las reglas, o null si no hay carga en kg. */
@@ -168,6 +175,10 @@ function oraculo(c: Caso): Veredicto {
       saltoAdmitido = carga;
   }
   const topeSemana = Math.max(topeReferencia, saltoAdmitido);
+  // D141: el top set de una sesión nunca pasa su carga más alta del plan, así que sus topes salen de esa carga.
+  const maxDe = (r: (typeof registros)[number]) => Math.max(...r.plan.map((s) => s.carga));
+  const topSetSesion = Math.floor((maxDe(ultima) * (1000 + TOPE_SESION[k])) / 1000);
+  const topSetSemana = Math.max(Math.floor((maxDe(refReg) * (1000 + TOPE_SEMANA[k])) / 1000), saltoAdmitido);
 
   let cota = Number.POSITIVE_INFINITY;
   let cotaSalto = Number.POSITIVE_INFINITY;
@@ -254,6 +265,8 @@ function oraculo(c: Caso): Veredicto {
     topeSemana,
     saltoAdmitido: saltoAdmitido > 0 ? saltoAdmitido : null,
     faltaSaltoMenosReps,
+    topSetSesion,
+    topSetSemana,
   };
 }
 
@@ -284,6 +297,12 @@ type DefSesion = {
   /** Cumple todo lo que pide la subida: todas las series, al tope del rango y con RIR 3 (la que los topes tienen que frenar). */
   perfecta: boolean;
   series: { reps: number; rir: number | null; dolor: number; punzante: boolean }[];
+  /**
+   * D141 (TST-F6-100): top set y back-off: la primera serie de trabajo con la carga de la sesión y las demás
+   * `bajaTop` × 0,25 kg más livianas (aunque sea `perfecta`). Sin esto, la sesión sale como siempre.
+   */
+  topSet?: boolean;
+  bajaTop?: number;
 };
 
 const serieArb = fc.record({
@@ -368,8 +387,17 @@ function armarCaso(
       const s = d.perfecta ? { reps: Math.max(d.min, d.max), rir: 3, dolor: 0, punzante: false } : cruda;
       const esCalentamiento = d.calentamiento && j === 0;
       const base = d.lb ? Math.min(50_000, Math.round(lb * 45.359237)) : d.kg * 25;
-      // Una serie más liviana que las otras: la base de la sesión es la más baja.
-      const carga = d.menor && !d.perfecta && j % 2 === 1 ? Math.max(0, base - 2 * paso) : base;
+      const primeraDeTrabajo = d.calentamiento ? 1 : 0;
+      // Una serie más liviana que las otras: la base de la sesión es la más baja. Con top set (D141), todas las de
+      // trabajo menos la primera son back-off.
+      const carga =
+        d.topSet === true
+          ? j === primeraDeTrabajo || esCalentamiento
+            ? base
+            : Math.max(0, base - 25 * (d.bajaTop ?? 0))
+          : d.menor && !d.perfecta && j % 2 === 1
+            ? Math.max(0, base - 2 * paso)
+            : base;
       series.push({
         id: `${id}:0:${ejercicioId}:${j + 1}`,
         sesionId: id,
@@ -444,28 +472,57 @@ function avisosSobreTope(c: Caso): Set<string> {
   return confirmadas;
 }
 
-const casoArb = fc
+/** Historiales al azar con estas sesiones del ejercicio (las de otro ejercicio del patrón, siempre de `sesionArb`). */
+const casoDe = (sesiones: fc.Arbitrary<DefSesion>) =>
+  fc
+    .tuple(
+      fc.array(sesiones, { minLength: 0, maxLength: 7 }),
+      fc.array(sesionArb, { minLength: 0, maxLength: 3 }),
+      fc.constantFrom(...PASOS),
+      fc.integer({ min: 0, max: 8 }),
+      fc.oneof(
+        { weight: 8, arbitrary: fc.constant<EjercicioCarga["modo"]>("kg") },
+        { weight: 1, arbitrary: fc.constant<EjercicioCarga["modo"]>("reps") },
+        { weight: 1, arbitrary: fc.constant<EjercicioCarga["modo"]>("segundos") },
+      ),
+      fc.subarray(ZONAS, { maxLength: 3 }),
+      fc.subarray(ZONAS),
+      fc.array(fc.array(fc.boolean(), { minLength: 7, maxLength: 7 }), { minLength: 0, maxLength: 2 }),
+      fc.boolean(),
+      fc.option(fc.integer({ min: 0, max: 40 }), { nil: null }),
+      fc.integer({ min: 0, max: 3 }).map((n) => (n === 0 ? 1 + n : 0)),
+      fc.integer({ min: 0, max: 14 }),
+    )
+    .map(([a, b, p, m, modo, alta, zonas, resp, visto, desb, atraso, dias]) =>
+      armarCaso(a, b, p, m, modo, alta, zonas, resp, visto, desb, atraso, dias),
+    );
+const casoArb = casoDe(sesionArb);
+/**
+ * D141 (TST-F6-100): las mismas sesiones, la mayoría con top set y back-off (de 0,25 a 20 kg más livianas), de los
+ * últimos 13 días y con 2 series de trabajo o más, y una de cada cuatro con la carga entre 490 y 500 kg, para que el tope
+ * de 500 kg también se mire.
+ */
+const sesionTopArb: fc.Arbitrary<DefSesion> = fc
   .tuple(
-    fc.array(sesionArb, { minLength: 0, maxLength: 7 }),
-    fc.array(sesionArb, { minLength: 0, maxLength: 3 }),
-    fc.constantFrom(...PASOS),
-    fc.integer({ min: 0, max: 8 }),
+    sesionArb,
+    fc.oneof({ weight: 4, arbitrary: fc.constant(true) }, { weight: 1, arbitrary: fc.constant(false) }),
+    fc.integer({ min: 1, max: 80 }),
     fc.oneof(
-      { weight: 8, arbitrary: fc.constant<EjercicioCarga["modo"]>("kg") },
-      { weight: 1, arbitrary: fc.constant<EjercicioCarga["modo"]>("reps") },
-      { weight: 1, arbitrary: fc.constant<EjercicioCarga["modo"]>("segundos") },
+      { weight: 3, arbitrary: fc.constant(null) },
+      { weight: 1, arbitrary: fc.integer({ min: 1960, max: 2000 }) },
     ),
-    fc.subarray(ZONAS, { maxLength: 3 }),
-    fc.subarray(ZONAS),
-    fc.array(fc.array(fc.boolean(), { minLength: 7, maxLength: 7 }), { minLength: 0, maxLength: 2 }),
-    fc.boolean(),
-    fc.option(fc.integer({ min: 0, max: 40 }), { nil: null }),
-    fc.integer({ min: 0, max: 3 }).map((n) => (n === 0 ? 1 + n : 0)),
-    fc.integer({ min: 0, max: 14 }),
+    fc.oneof({ weight: 3, arbitrary: fc.integer({ min: 0, max: 13 }) }, { weight: 1, arbitrary: fc.constant(null) }),
   )
-  .map(([a, b, p, m, modo, alta, zonas, resp, visto, desb, atraso, dias]) =>
-    armarCaso(a, b, p, m, modo, alta, zonas, resp, visto, desb, atraso, dias),
-  );
+  .map(([d, topSet, bajaTop, alto, reciente]) => ({
+    ...d,
+    topSet,
+    bajaTop,
+    kg: alto ?? d.kg,
+    // Más sesiones recientes y con back-off: con una pausa de 14 días o más hay bajada y no hay top set.
+    offset: reciente ?? d.offset,
+    trabajo: Math.max(2, d.trabajo),
+  }));
+const casoTopArb = casoDe(sesionTopArb);
 
 const sugerir = (c: Caso, invertir = false) => {
   const contexto = {
@@ -593,6 +650,46 @@ describe("ninguna sugerencia supera los topes (REQ-F6-13, DES-D3-06)", () => {
       }),
       { numRuns: 500, seed: SEMILLA + 2 },
     );
+  }, 600_000);
+
+  it(`TST-F6-100 ${CORRIDAS} historiales al azar con top set: la carga del top set nunca pasa sus topes por sesión y por semana, recalculados aparte, ni 500 kg (D141)`, () => {
+    let conTop = 0;
+    let subieron = 0;
+    let estrictos = 0;
+    let alTope = 0;
+    fc.assert(
+      fc.property(casoTopArb, (c) => {
+        const s = sugerir(c);
+        const v = oraculo(c);
+        const t = s.topSet;
+        if (c.ejercicio.modo !== "kg" || v.cota === null) {
+          expect(t).toBeUndefined();
+          return;
+        }
+        if (t === undefined) return;
+        conTop++;
+        if (t.carga > t.anterior) subieron++;
+        if (c.ejercicio.cargaAltaPara.some((z) => c.zonas.includes(z))) estrictos++;
+        if (t.carga === 50_000) alTope++;
+        const motivo = `top set ${t.carga}, anterior ${t.anterior}; ${v.motivos.join(", ")}`;
+        // Topes del top set (D141), del oráculo: desde la carga más alta del plan, con el modo estricto derivado aparte.
+        expect(t.carga, motivo).toBeLessThanOrEqual(v.topSetSesion ?? Number.NEGATIVE_INFINITY);
+        expect(t.carga, motivo).toBeLessThanOrEqual(v.topSetSemana ?? Number.NEGATIVE_INFINITY);
+        expect(t.carga, motivo).toBeLessThanOrEqual(50_000);
+        // El tope del aviso en las series del top set (REQ-F6-03) tampoco pasa el tope de la semana recalculado.
+        expect(t.topeSemana, motivo).toBeLessThanOrEqual(v.topSetSemana ?? Number.NEGATIVE_INFINITY);
+        // Las mismas cotas en milésimas de kg (enteros), como en TST-F6-036.
+        expect(Math.round(t.carga * 1000)).toBeLessThanOrEqual(
+          Math.round(Math.min(v.topSetSesion ?? 0, v.topSetSemana ?? 0, 50_000) * 1000),
+        );
+      }),
+      { numRuns: CORRIDAS, seed: SEMILLA + 3 },
+    );
+    // El test no es vacío: hay top sets, que suben, en modo estricto y en el tope de 500 kg.
+    expect(conTop).toBeGreaterThan(1000);
+    expect(subieron).toBeGreaterThan(100);
+    expect(estrictos).toBeGreaterThan(50);
+    expect(alTope).toBeGreaterThan(0);
   }, 600_000);
 
   it("TST-F6-056 todas las series planificadas en 15 con RIR 3: la subida es ≤ 5 % (2,5 % estricto), o `salto-minimo` ≤ 10 % (nunca en estricto), y siempre ≤ tope semanal", () => {

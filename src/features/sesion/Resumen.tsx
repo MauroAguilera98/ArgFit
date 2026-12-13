@@ -1,4 +1,5 @@
 // REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · DES-D4-21 · REQ-F7-16 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-75 · DES-D4-51 · TST-F5-090
+// REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
 // REQ-F5-09 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-046 · TST-F5-047 · TST-F5-048 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08
 // Terminar la sesión (DES-F5-02): resumen con series hechas sobre planificadas, ejercicios cortados por dolor y la próxima
 // carga de cada ejercicio con su explicación. Completa si se hicieron todas las series planificadas (PAR-02).
@@ -42,7 +43,8 @@ function textoProxima(p: ProximaCarga): string {
   return p.explicacion.startsWith(p.carga) ? p.explicacion : `${p.carga}. ${p.explicacion}`;
 }
 
-export type ProximaCarga = { ejercicioId: string; nombre: string; carga: string; explicacion: string };
+/** `topSet`: la explicación de la sugerencia propia del top set (D141, REQ-F6-15), si la hay. */
+export type ProximaCarga = { ejercicioId: string; nombre: string; carga: string; explicacion: string; topSet?: string };
 
 export type DatosResumen = ResumenSesion & {
   /** Qué se contó: series de fuerza o ejercicios de una sesión de movilidad. */
@@ -202,6 +204,7 @@ export function Resumen({ datos }: { datos: DatosResumen }) {
               {datos.proximas.map((p) => (
                 <li key={p.ejercicioId} className="tarjeta">
                   <strong>{p.nombre}</strong>: {textoProxima(p)}
+                  {p.topSet !== undefined && ` ${p.topSet}`}
                 </li>
               ))}
             </ul>
