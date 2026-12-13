@@ -1,5 +1,5 @@
 ---
-version: 0.1.222
+version: 0.1.223
 ---
 
 # Mapa de specs
@@ -15,12 +15,12 @@ version: 0.1.222
 | `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.35.0 | aprobado |
 | `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.15.0 | aprobado |
 | `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.10.0 | aprobado |
-| `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.9.2 | aprobado |
+| `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.9.3 | aprobado |
 | `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.25.0 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.3.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.6.0 | aprobado |
 | `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.9.1 | aprobado |
-| `specs/diseno/D2-datos.md` | 3 Diseño | 0.12.2 | aprobado |
+| `specs/diseno/D2-datos.md` | 3 Diseño | 0.12.3 | aprobado |
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.23.1 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.15.1 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.6.0 | aprobado |
