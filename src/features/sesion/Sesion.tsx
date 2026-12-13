@@ -1,7 +1,8 @@
+// REQ-F5-27 · TST-F5-112 · TST-F5-113 · TST-F5-114 · TST-F5-121 · TASK-F5-26
 // REQ-F5-03 · REQ-F5-05 · REQ-F5-13 · TST-F5-100 · TST-F5-101 · TST-F5-102 · TST-F5-103 · TASK-F5-22
 // REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · DES-D4-44 · TASK-D4-62
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-109 · TST-F5-110 · TST-F5-111 · TASK-F5-23
-// REQ-F5-01 · TST-F5-122 · TST-F5-124 · TASK-D3-18
+// REQ-F5-01 · TST-F5-125 · TST-F5-127 · TASK-D3-18
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // TST-F5-094 · TST-F5-097 · TST-F5-098 · TST-F5-099 · DES-F5-02 · TASK-F5-21
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
@@ -39,7 +40,7 @@ import { conArticulo, PasoAPaso } from "./PasoAPaso";
 import { usePantallaEncendida } from "./pantallaEncendida";
 import { Referencia } from "./Referencia";
 import { type DatosResumen, Resumen } from "./Resumen";
-import { cargaSugeridaComoTexto, mensajeDeFallo, SerieForm, type SerieValida } from "./Serie";
+import { cargaSugeridaComoTexto, mensajeDeFallo, SerieForm, type SerieValida, type ValoresSerie } from "./Serie";
 
 /** Un ejercicio de la sesión en su posición, con lo que hace falta para precargar y validar sus series. */
 export type FichaSesion = {
@@ -63,6 +64,8 @@ export type FichaSesion = {
   porMancuerna?: boolean;
   /** `false` en un ejercicio propio: no lleva la etiqueta de qué peso se anota (DES-D4-53). Sin el campo, de la biblioteca. */
   deBiblioteca?: boolean;
+  /** Se hace de a un lado (`unilateral`, REQ-F5-27): "por lado" y el detalle opcional de las reps de cada lado. */
+  unilateral?: boolean;
 };
 
 /** Un bloque de la sesión (calentamiento, estiramientos o refuerzo de postura): una lista con marca por ejercicio, guardada en la sesión (DES-F5-02). `id` dice cuál es cada bloque de después de la fuerza sin mirar el título (D130): "calma" son los estiramientos, "cierre" el refuerzo de postura. */
@@ -119,13 +122,19 @@ const porNumero = (a: Serie, b: Serie) => posicionYNumero(a).numero - posicionYN
  * repite si la persona lo eligió en esa serie: la primera serie de cada ejercicio arranca sin RIR, ni por defecto ni el de
  * otra sesión, porque con "Hecha" sin mirar subía la carga con un dato que nadie dio (REQ-F5-01, TASK-F5-23).
  */
-function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Unidad) {
+function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Unidad): ValoresSerie {
   const rir = ultima?.rir === null || ultima?.rir === undefined ? "" : String(ultima.rir);
   if (ultima !== undefined) {
+    // REQ-F5-27: si la serie anterior anotó cada lado, la siguiente arranca con el detalle abierto y esos valores.
+    const lados =
+      f.unilateral === true && ultima.porLado !== undefined
+        ? { izq: String(ultima.porLado.izq), der: String(ultima.porLado.der) }
+        : {};
     return {
       carga: f.modo === "kg" ? mostrarCarga(ultima, unidad) : "",
       reps: String(ultima.reps ?? ultima.segundos ?? ""),
       rir,
+      ...lados,
     };
   }
   const s = f.sugerencia;
@@ -135,6 +144,17 @@ function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Uni
     reps: String(reps),
     rir,
   };
+}
+
+/**
+ * Las reps de una serie hecha en la lista del ejercicio (REQ-F5-27): en un ejercicio a un lado con cada lado anotado,
+ * "izq. 10 · der. 8", y sin el detalle, las reps con "por lado"; si no, las reps o los segundos. Unos lados en un ejercicio
+ * que no es unilateral no se muestran: cuentan sus reps, como en cualquier serie.
+ */
+function repsHechas(s: Serie, aUnLado: boolean): string {
+  if (aUnLado && s.porLado !== undefined) return `izq. ${s.porLado.izq} · der. ${s.porLado.der}`;
+  if (s.reps === null) return `${s.segundos} s`;
+  return aUnLado ? `${s.reps} por lado` : String(s.reps);
 }
 
 type Etapa = "calentamiento" | "ejercicios" | "calma" | "cierre";
@@ -280,6 +300,7 @@ export function Sesion({ datos, servicios }: Props) {
       punzante: extra.punzante,
       zonaDolor: null,
       confirmadaEn: tocadaEn,
+      ...(v.porLado === undefined ? {} : { porLado: v.porLado }),
     };
     // Una sola escritura de serie por vez: si la anterior falló, este formulario ya no está y el toque no vale.
     if (escritura.current !== null) {
@@ -563,7 +584,7 @@ export function Sesion({ datos, servicios }: Props) {
                     {s.ejercicioId !== f.ejercicio.id ? "(cortado) " : ""}
                     Serie {posicionYNumero(s).numero}:{" "}
                     {f.modo === "kg" ? `${mostrarCarga(s, unidad)} ${unidad} × ` : ""}
-                    {s.reps ?? `${s.segundos} s`}
+                    {repsHechas(s, f.unilateral === true && s.ejercicioId === f.ejercicio.id)}
                     {/* D142: una serie por segundos sin RIR no lo nombra; una vieja que lo tiene lo sigue mostrando. */}
                     {s.rir === null && s.segundos !== null && s.reps === null ? "" : ` · RIR ${s.rir ?? "-"}`} · dolor{" "}
                     {s.dolor}
@@ -629,6 +650,7 @@ export function Sesion({ datos, servicios }: Props) {
                     soloLectura={!duena}
                     alConfirmar={(v, extra) => confirmar(f, siguiente, v, extra)}
                     porMancuerna={f.porMancuerna === true}
+                    unilateral={f.unilateral === true}
                     pesoAnotado={tipoPesoDe({
                       equipo: f.ejercicio.equipo,
                       modo: f.modo,

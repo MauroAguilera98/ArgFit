@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-02 · TST-F5-123 · TASK-D3-18
+// REQ-F5-01 · REQ-F5-02 · TST-F5-126 · TASK-D3-18
 // D142: `validarValores` con reps o kg da lo mismo que antes; por segundos no pide ni guarda el RIR. El oráculo es una copia
 // fija de la función de main antes de D142 (main en 4596b07).
 import fc from "fast-check";
@@ -59,7 +59,7 @@ const texto = fc.oneof(
 const valores = fc.record({ carga: texto, reps: texto, rir: texto });
 
 describe("el RIR en `validarValores` (D142)", () => {
-  it("TST-F5-123 con reps o kg, en kg o en lb, el resultado es el mismo que antes de D142", () => {
+  it("TST-F5-126 con reps o kg, en kg o en lb, el resultado es el mismo que antes de D142", () => {
     fc.assert(
       fc.property(valores, fc.constantFrom<ModoCarga>("kg", "reps"), fc.constantFrom<Unidad>("kg", "lb"), (v, m, u) => {
         expect(validarValores(v, m, u)).toEqual(validarAntes(v, m, u));
@@ -68,7 +68,7 @@ describe("el RIR en `validarValores` (D142)", () => {
     );
   });
 
-  it("TST-F5-123 por segundos no pide el RIR: sin RIR, o con cualquier cosa escrita, se guarda sin él", () => {
+  it("TST-F5-126 por segundos no pide el RIR: sin RIR, o con cualquier cosa escrita, se guarda sin él", () => {
     for (const rir of ["", "3", "-1", "abc"]) {
       expect(validarValores({ carga: "", reps: "45", rir }, "segundos", "kg")).toEqual({
         ok: true,

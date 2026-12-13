@@ -1,3 +1,4 @@
+// REQ-F5-27 · TST-F5-112 · TST-F5-114 · TST-F5-122 · TASK-F5-25
 // REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-09 · TASK-F2-10 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06 · TASK-D1-07
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20
 // [SUPUESTO] textos borrador: revisión profesional antes del lanzamiento (PAR-45)
@@ -3795,6 +3796,56 @@ export const dosMancuernas = (ficha: Pick<EjercicioBase, "id" | "nombre" | "equi
   ficha.equipo === "mancuernas" &&
   typeof ficha.paso === "number" &&
   /(^|[^\p{L}])mancuernas($|[^\p{L}])/iu.test(ficha.nombre);
+
+/**
+ * Ejercicios de la biblioteca que se hacen de a un lado (REQ-F5-27, D140): según sus pasos, trabaja una pierna, un brazo o
+ * un costado por vez y después el otro, más las estocadas que alternan al avanzar. Sus reps y su carga valen para cada lado
+ * y se pueden anotar las reps de cada lado. Los que mueven los dos lados a la vez o alternan brazo y pierna en el lugar (dead
+ * bug, bird dog, crunch con giro, marcha boca arriba) no van. Un test (TST-F5-122) contrasta la lista con los pasos.
+ */
+export const UNILATERALES: ReadonlySet<string> = new Set([
+  "EJ-007", // Sentadilla búlgara con mancuernas
+  "EJ-008", // Estocada hacia atrás
+  "EJ-009", // Estocada caminando con mancuernas
+  "EJ-010", // Subida a cajón con mancuernas
+  "EJ-021", // Puente de glúteos a una pierna
+  "EJ-023", // Patada de glúteo en polea
+  "EJ-024", // Peso muerto rumano a una pierna con mancuerna
+  "EJ-041", // Remo con mancuerna a una mano apoyado en banco
+  "EJ-059", // Plancha lateral
+  "EJ-062", // Pallof press con banda
+  "EJ-070", // Elevaciones laterales en polea
+  "EJ-071", // Press con mancuerna a un brazo en banco
+  "EJ-073", // Zancada lateral con mancuerna
+  "EJ-074", // Abducción de cadera con banda
+  "EJ-077", // Leñador con banda
+  "EJ-163", // Elevación de talones a una pierna en un escalón
+  "EJ-167", // Paseo con una mancuerna de un solo lado
+  "EJ-168", // Elevación de puntas con banda, sentado
+  "EJ-182", // Puñetazo acostado con mancuerna
+  "EJ-183", // Puñetazo en polea
+  "EJ-195", // Plancha de Copenhague con rodilla apoyada
+  "EJ-197", // Inclinación lateral con mancuerna
+  "EJ-200", // Patada de glúteo en máquina
+  "EJ-208", // Rotación externa en polea con el codo pegado al cuerpo
+  "EJ-209", // Rotación externa en polea con el brazo a la altura del hombro
+  "EJ-211", // Rotación externa con mancuerna sentado y el codo apoyado en el muslo
+  "EJ-212", // Pallof press en polea
+  "EJ-213", // Leñador en polea
+  "EJ-215", // Elevación lateral acostado de costado con mancuerna
+  "EJ-220", // Elevación de rodilla de pie con banda en el tobillo
+  "EJ-221", // Elevación de rodilla en polea baja con tobillera
+  "EJ-223", // Elevación de rodilla sentado con mancuerna sobre el muslo
+  "EJ-229", // Prensa de piernas a una pierna
+  "EJ-246", // Curl concentrado con mancuerna
+  "EJ-250", // Patada de tríceps con mancuerna
+]);
+
+/**
+ * Un ejercicio de la biblioteca que se hace de a un lado (REQ-F5-27): la serie dice "por lado" y ofrece anotar las reps de
+ * cada lado. Los ejercicios propios no lo llevan `[SUPUESTO]`: no se sabe cómo se hacen.
+ */
+export const unilateral = (ficha: Pick<EjercicioBase, "id">): boolean => UNILATERALES.has(ficha.id);
 
 /**
  * Nombre vigente de un ejercicio (DES-F2-01): biblioteca, después retirados, después los propios. Los registros guardan

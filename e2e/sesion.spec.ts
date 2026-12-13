@@ -1,3 +1,4 @@
+// REQ-F5-27 · TST-F5-112 · TST-F5-113 · TASK-F5-26
 // REQ-F10-06 · TST-F5-107 · TASK-D2-07
 // REQ-F5-01 · REQ-F5-02 · TST-F5-107 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-01 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F6-10 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F6-029 · TASK-F5-01 · TASK-F5-04 · REQ-F5-22 · TST-F5-068 · TASK-F5-14 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F5-21 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-D4-62 · TASK-D4-64
@@ -291,4 +292,93 @@ test("TST-F5-107 TST-F5-110 TST-F5-108 a 360 px: 'Hecha' sin RIR no guarda y mar
     document.documentElement.clientWidth,
   ]);
   expect(ancho).toBeLessThanOrEqual(visible);
+});
+
+/** Una rutina propia de 1 día (el miércoles, como HOY) con un ejercicio a un lado, y su sesión abierta en la serie. */
+async function sesionConUnilateral(page: Page, ejercicio: string): Promise<void> {
+  await llegarAlPlan(page);
+  await page.goto("/plan/rutina");
+  await page.getByRole("button", { name: /^Personalizado/ }).click();
+  await page.getByLabel("Nombre de la rutina").fill("A un lado");
+  await page.getByRole("button", { name: "Añadir ejercicios" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: `Añadir ${ejercicio}`, exact: true })
+    .click();
+  await page.getByRole("dialog").getByRole("button", { name: "Listo" }).click();
+  await page.getByRole("button", { name: "Guardar rutina" }).click();
+  await expect(page.getByRole("heading", { name: "Rutina guardada" })).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("link", { name: "Empezar sesión" }).click();
+  await saltearCalentamiento(page);
+}
+
+/** El elemento entra entero en la pantalla y lo que se ve en su centro es él: nada lo tapa. */
+async function libreEnPantalla(l: Locator): Promise<boolean> {
+  return l.evaluate((el) => {
+    const c = el.getBoundingClientRect();
+    const arriba = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2);
+    return c.left >= 0 && c.right <= window.innerWidth && arriba !== null && el.contains(arriba);
+  });
+}
+
+const seCruzan = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+test("TST-F5-112 TST-F5-113 a 360 px: 'por lado' se ve junto a la carga y las reps sin tapar nada; con 1 toque se anotan los dos lados y se guarda el peor", async ({
+  page,
+}) => {
+  await sesionConUnilateral(page, "Sentadilla búlgara con mancuernas");
+  const carga = page.getByLabel("Carga (kg)", { exact: true });
+  const reps = page.getByLabel("Repeticiones", { exact: true });
+  await expect(carga).toBeVisible();
+  // La etiqueta va en la descripción del campo: el nombre sigue siendo "Carga (kg)" y "Repeticiones".
+  await expect(carga).toHaveAccessibleDescription(/por lado/);
+  await expect(reps).toHaveAccessibleDescription(/por lado/);
+  const pildoras = page.locator(".serie-por-lado");
+  await expect(pildoras).toHaveCount(2);
+  const cajas = await Promise.all([carga.boundingBox(), reps.boundingBox()]);
+  for (let i = 0; i < 2; i++) {
+    const pildora = pildoras.nth(i);
+    await pildora.scrollIntoViewIfNeeded();
+    expect(await libreEnPantalla(pildora), "la etiqueta 'por lado' se ve entera").toBe(true);
+    const caja = await pildora.boundingBox();
+    expect(caja).not.toBeNull();
+    for (const campo of cajas) if (caja && campo) expect(seCruzan(caja, campo)).toBe(false);
+  }
+  const anchos = async () =>
+    page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  let [ancho, visible] = await anchos();
+  expect(ancho).toBeLessThanOrEqual(visible ?? 0);
+
+  // Un toque abre los dos lados, con botones de 44 px o más; las reps de antes quedan en los dos.
+  const anotar = page.getByRole("button", { name: "Anotar cada lado" });
+  await expect(anotar).toHaveAttribute("aria-expanded", "false");
+  expect((await anotar.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  if ((await carga.inputValue()) === "") await carga.fill("10");
+  await anotar.click();
+  const lados = page.getByRole("group", { name: "Repeticiones de cada lado" });
+  await expect(lados).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mismas reps en los dos lados" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  for (const lado of ["izquierdo", "derecho"]) {
+    for (const accion of ["Menos", "Más"]) {
+      const caja = await lados.getByRole("button", { name: `${accion} repeticiones del lado ${lado}` }).boundingBox();
+      expect(caja?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(caja?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect((caja?.x ?? 0) + (caja?.width ?? 0)).toBeLessThanOrEqual(360);
+    }
+  }
+  [ancho, visible] = await anchos();
+  expect(ancho).toBeLessThanOrEqual(visible ?? 0);
+
+  await page.getByLabel("Izquierda (repeticiones)").fill("10");
+  await page.getByLabel("Derecha (repeticiones)").fill("8");
+  await page.getByRole("group", { name: /^RIR/ }).first().getByRole("button", { name: "RIR 2", exact: true }).click();
+  await page.getByRole("button", { name: "Hecha" }).first().click();
+  await expect(page.getByText(/izq\. 10 · der\. 8/).first()).toBeVisible();
+  await expect.poll(async () => (await leerFilas(page, "series"))[0]?.porLado).toEqual({ izq: 10, der: 8 });
+  expect((await leerFilas(page, "series"))[0]?.reps).toBe(8);
 });
