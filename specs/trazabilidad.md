@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-13. No se edita a mano.
 
-Totales: 209 REQ · 143 DES · 823 TST (775 con test en el código) · 258 TASK.
+Totales: 209 REQ · 143 DES · 827 TST (779 con test en el código) · 258 TASK.
 
 ## Por requisito
 
@@ -133,7 +133,7 @@ Totales: 209 REQ · 143 DES · 823 TST (775 con test en el código) · 258 TASK.
 | REQ-F4-34 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-14 | TST-F4-121, TST-F4-122, TST-F4-123, TST-F4-124, TST-F4-125 | TASK-F4-27 |
 | REQ-F4-35 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-14 | TST-F4-126, TST-F4-127, TST-F4-128 | TASK-F4-27 |
 | REQ-F4-36 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-15 | TST-F4-135, TST-F4-136, TST-F4-137, TST-F4-138, TST-F4-139, TST-F4-140 | TASK-F4-30 |
-| REQ-F5-01 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-001, TST-F5-002, TST-F5-106, TST-F5-107, TST-F5-108, TST-F5-109, TST-F5-110, TST-F5-111, TST-F5-125, TST-F5-126, TST-F5-127 | TASK-D3-18, TASK-F5-01, TASK-F5-23, TASK-F5-24 |
+| REQ-F5-01 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-001, TST-F5-002, TST-F5-106, TST-F5-107, TST-F5-108, TST-F5-109, TST-F5-110, TST-F5-111, TST-F5-125, TST-F5-126, TST-F5-127, TST-F5-128, TST-F5-129, TST-F5-130, TST-F5-131 | TASK-D3-18, TASK-F5-01, TASK-F5-23, TASK-F5-24 |
 | REQ-F5-02 | specs/requisitos/F5-registro-sesion.md | Must | DES-F5-01 | TST-F5-003, TST-F5-004 | TASK-D3-18, TASK-F5-01, TASK-F5-23 |
 | REQ-F5-03 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-02, DES-F5-01 | TST-F5-005, TST-F5-006, TST-F5-100, TST-F5-101 | TASK-D2-02, TASK-F5-22 |
 | REQ-F5-04 | specs/requisitos/F5-registro-sesion.md | Must | DES-D2-02 | TST-F5-007, TST-F5-008 | TASK-D2-03, TASK-D4-77, TASK-F5-24 |
@@ -702,6 +702,10 @@ Totales: 209 REQ · 143 DES · 823 TST (775 con test en el código) · 258 TASK.
 | TST-F5-125 | REQ-F5-01 | negativo | TASK-D3-18 | src/features/sesion/sesion.test.tsx |
 | TST-F5-126 | REQ-F5-01 | borde | TASK-D3-18 | src/features/sesion/serieSinRir.test.ts |
 | TST-F5-127 | REQ-F5-01 | borde | TASK-D3-18 | src/features/sesion/sesion.test.tsx |
+| TST-F5-128 | REQ-F5-01 | negativo | TASK-D3-18 | src/features/sesion/serieSinRir.test.ts, src/features/sesion/sesion.test.tsx |
+| TST-F5-129 | REQ-F5-01 | feliz | TASK-D3-18 | src/features/sesion/sesion.test.tsx |
+| TST-F5-130 | REQ-F5-01 | negativo | TASK-D3-18 | src/features/sesion/sesion.test.tsx |
+| TST-F5-131 | REQ-F5-01 | borde | TASK-D3-18 | src/features/sesion/sesion.test.tsx |
 | TST-F5-003 | REQ-F5-02 | feliz | TASK-F5-01, TASK-F5-23 | src/features/sesion/sesion.test.tsx |
 | TST-F5-004 | REQ-F5-02 | negativo | TASK-F5-01, TASK-F5-23 | src/features/sesion/sesion.test.tsx |
 | TST-F5-005 | REQ-F5-03 | feliz | TASK-D2-02 | src/data/series.test.ts |
