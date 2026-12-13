@@ -1,4 +1,4 @@
-// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · TST-F8-001 · TST-F8-002 · TST-F8-006 · TST-F8-017 · TST-F8-018 · TASK-F8-01 · REQ-F8-11 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TASK-F8-04
+// REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · TST-F8-001 · TST-F8-002 · TST-F8-006 · TST-F8-017 · TST-F8-018 · TASK-F8-01 · REQ-F8-11 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TASK-F8-04 · TST-F8-036 · TASK-D3-18
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ZONAS_MOVILIDAD } from "./atributos";
@@ -209,6 +209,19 @@ describe("misiones que se cumplen solas (REQ-F8-02)", () => {
       [],
     );
     expect(cumplidasSolas(["M02"], MARTES, { ...h, claves: { cal: ["cal:a"], cierre: [] } })).toEqual(["M02"]);
+  });
+
+  it("TST-F8-036 M04 ignora las series por segundos: sin RIR no la impiden, y con solo series por segundos no se cumple", () => {
+    const plancha = (n: number, rir: number | null = null) =>
+      serieDe({ id: `s1:0:EJ-PLANCHA:${n}`, ejercicioId: "EJ-PLANCHA", reps: null, segundos: 40, rir, carga: 0 });
+    const conReps = { sesiones: [sesion()], series: [serieDe(), plancha(1), plancha(2)], tests: [] };
+    expect(cumplidasSolas(["M04"], MARTES, conReps)).toEqual(["M04"]);
+    // Una serie con reps sin RIR la sigue impidiendo, aunque haya series por segundos.
+    const faltaReps = { ...conReps, series: [serieDe({ rir: null }), plancha(1)] };
+    expect(cumplidasSolas(["M04"], MARTES, faltaReps)).toEqual([]);
+    // Solo series por segundos (con o sin un RIR viejo): no hay RIR que anotar, no se cumple.
+    const soloSegundos = { sesiones: [sesion()], series: [plancha(1), plancha(2, 2)], tests: [] };
+    expect(cumplidasSolas(["M04"], MARTES, soloSegundos)).toEqual([]);
   });
 
   it("TST-F8-006 borrar la sesión resta de verdad: sin la sesión ninguna misión suya queda cumplida (D32)", () => {
