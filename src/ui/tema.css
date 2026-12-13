@@ -1923,6 +1923,7 @@ a.boton-movilidad:hover {
 }
 
 .tarjeta.tarjeta-ejercicio {
+  position: relative; /* TASK-F2-22 · DES-F2-09: ancla del área táctil que estira el enlace del nombre */
   padding: 0 0 12px;
   overflow: hidden;
   display: flex;
@@ -2013,6 +2014,18 @@ main > .tarjeta-aviso {
   align-items: center;
   text-decoration: none;
   color: var(--texto);
+}
+
+/* TASK-F2-22 · DES-F2-09: el enlace del nombre se estira sobre la imagen (mismo recuadro 200 / 160, de lado a lado de la tarjeta), así
+   tocar la imagen abre la ficha sin un segundo enlace. El ::after es el último hijo posicionado del enlace y queda por encima de la
+   imagen (que va antes en el DOM y solo tiene hijos absolutos dentro de su propio contexto). El foco se sigue dibujando en el nombre. */
+.tarjeta-ejercicio a.tarjeta-nombre::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 200 / 160;
 }
 
 /* Marca de nivel junto a una alternativa (D76, REQ-F2-03): etiqueta con el nombre del nivel, no solo color. El amarillo es
