@@ -1,6 +1,6 @@
 # Trazabilidad REQ → DES → TST → TASK
 
-Generado por `npm run specs:matriz` el 2026-12-12. No se edita a mano.
+Generado por `npm run specs:matriz` el 2026-12-13. No se edita a mano.
 
 Totales: 208 REQ · 142 DES · 808 TST (760 con test en el código) · 256 TASK.
 
@@ -823,7 +823,7 @@ Totales: 208 REQ · 142 DES · 808 TST (760 con test en el código) · 256 TASK.
 | TST-F6-096 | REQ-F6-01 | riesgo | TASK-D3-17 | src/domain/progresion/topSet.test.ts |
 | TST-F6-097 | REQ-F6-01 | negativo | TASK-D3-17 | src/domain/progresion/topSet.test.ts |
 | TST-F6-098 | REQ-F6-01 | feliz | TASK-D3-17 | src/app/topSet.test.tsx, e2e/top-set.spec.ts |
-| TST-F6-099 | REQ-F6-01 | feliz | TASK-D3-17 | src/app/topSet.test.tsx |
+| TST-F6-099 | REQ-F6-01 | feliz | TASK-D3-17 | src/app/topSet.test.tsx, src/domain/progresion/topSet.test.ts |
 | TST-F6-004 | REQ-F6-02 | feliz | TASK-D3-03 | src/app/rutasSesion.test.tsx, src/domain/progresion/sugerirCarga.test.ts, src/domain/progresion/zonas.test.ts |
 | TST-F6-005 | REQ-F6-02 | negativo | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-006 | REQ-F6-02 | borde | TASK-D3-03, TASK-D3-12 | src/domain/progresion/sugerirCarga.test.ts |
