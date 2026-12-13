@@ -377,6 +377,12 @@ export type ContextoCarga = {
    * (DES-D3-09). Ausente = no.
    */
   enDescarga?: boolean;
+  /**
+   * D142 `[SUPUESTO D142]` (REQ-F6-02): el tope de la rutina para el puesto `posicion` de una sesión pasada, con la
+   * versión de rutina de esa sesión, o null si no se sabe. Lo usa un ejercicio por segundos que se hizo como alternativa
+   * por dolor sin historial propio: ese fue su objetivo. Ausente = el de `rutina`.
+   */
+  topeDeRutinaDelPuesto?: (sesion: Sesion, posicion: number) => number | null;
 };
 
 export type ReglaCarga =

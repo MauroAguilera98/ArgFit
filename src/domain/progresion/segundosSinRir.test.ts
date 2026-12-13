@@ -1,4 +1,4 @@
-// REQ-F6-02 · REQ-F6-01 · REQ-F6-15 · TST-F6-109 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TST-F6-106 · TST-F6-107 · TST-F6-108 · TST-F6-111 · TASK-D3-18
+// REQ-F6-02 · REQ-F6-01 · REQ-F6-15 · TST-F6-109 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TST-F6-106 · TST-F6-107 · TST-F6-108 · TST-F6-111 · TST-F6-115 · TST-F6-117 · TASK-D3-18
 // D142: en los ejercicios por segundos no se pide RIR; para subir el tope alcanza con llegar al tope de segundos en todas
 // las series planificadas sin dolor en ninguna serie del ejercicio en la sesión (también calentamiento y extras), y sube
 // +5 s desde el tope del rango (no desde lo logrado), hasta 60 s. Topes, freno por dolor, descarga, sesión mala y bajadas siguen igual. Con reps o kg no
@@ -8,6 +8,7 @@ import { diaLogico } from "../tiempo";
 import type { ContextoCarga, EjercicioCarga, ModoCarga, Serie, Sesion } from "../tipos";
 import CASOS_MAIN from "./segundosSinRir.main.json";
 import { sugerirCarga } from "./sugerirCarga";
+import { rangoDeLaFoto, topeDeLaFoto } from "./topeVigente";
 
 const local = (a: number, m: number, d: number, h = 12) => new Date(a, m - 1, d, h, 0).getTime();
 /** Miércoles 2/12/2026; la semana abrió el lunes 30/11 a las 04:00. */
@@ -46,7 +47,7 @@ function sesionSeg(
   id: string,
   inicio: number,
   defs: DefSeg[],
-  op: { min?: number; max?: number; planificadas?: number; descarga?: boolean } = {},
+  op: { min?: number; max?: number; planificadas?: number; descarga?: boolean; fotoDe?: string } = {},
 ): Hist {
   const s: Sesion = {
     id,
@@ -60,7 +61,8 @@ function sesionSeg(
     diaDeRutina: 0,
     fotoPlan: [
       {
-        ejercicioId: PLAN,
+        // `fotoDe`: la foto tiene otro ejercicio en el puesto 0 y la plancha se hizo como su alternativa por dolor.
+        ejercicioId: op.fotoDe ?? PLAN,
         series: op.planificadas ?? defs.filter((d) => d.calentamiento !== true).length,
         repsMin: op.min ?? 30,
         repsMax: op.max ?? 45,
@@ -534,6 +536,108 @@ function casoDiferencial(i: number): unknown[] {
 
 /** Casos del diferencial: los que se fijaron con main antes de D142. */
 const CANTIDAD_DIFERENCIAL = 300;
+
+describe("dos días con rangos distintos y alternativas, al azar (REQ-F6-02, D142)", () => {
+  it("TST-F6-115 oráculo: 120 cadenas de 14 sesiones nunca suben más de 5 s, ni con dolor, ni sin llegar, ni pasan de 60 s", () => {
+    let semilla = 142;
+    const azar = () => {
+      semilla = (semilla * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return semilla / 2_147_483_648;
+    };
+    const entre = (a: number, b: number) => a + Math.floor(azar() * (b - a + 1));
+    const DIA_MS = 86_400_000;
+    let subidas = 0;
+    let bajadasEnElMinimo = 0;
+    let alternativas = 0;
+    for (let caso = 0; caso < 120; caso++) {
+      // Dos días de la rutina con la plancha en rangos distintos (el mínimo de uno puede pasar el tope del otro).
+      const dias = [0, 1].map(() => {
+        const min = entre(10, 45);
+        return { repsMin: min, repsMax: Math.min(60, min + 5 * entre(1, 4)) };
+      });
+      const topesDelPuesto = new Map<string, number>();
+      let hist: Hist = { sesiones: [], series: [] };
+      let t = local(2026, 6, 1);
+      let previa: { tope: number; enPlan: boolean; cumplio: boolean } | null = null;
+      for (let k = 0; k < 14; k++) {
+        t += entre(1, azar() < 0.12 ? 25 : 4) * DIA_MS;
+        const id = `c${caso}s${k}`;
+        // Una de cada 4 sesiones la plancha se hace como alternativa de otro ejercicio por dolor, con el tope de la
+        // rutina de ese puesto al azar (`conObjetivoPropio`).
+        const comoAlternativa = azar() < 0.25;
+        const dia = dias[entre(0, 1)] ?? { repsMin: 30, repsMax: 45 };
+        const delPuesto = { repsMin: entre(10, 40), repsMax: entre(40, 60) };
+        const plan = comoAlternativa ? delPuesto : dia;
+        const ctx = contexto({
+          rutina: { ...plan, creadaEn: 0 },
+          topeDeRutinaDelPuesto: (sesion) => topesDelPuesto.get(sesion.id) ?? null,
+        });
+        const sugerencia = sugerirCarga(plancha, hist, ctx, t);
+        const foto = rangoDeLaFoto("segundos", plan, sugerencia);
+        expect(foto.repsMin).toBeLessThanOrEqual(foto.repsMax);
+        expect(foto.repsMax).toBeLessThanOrEqual(60);
+        expect(topeDeLaFoto("segundos", plan.repsMax, sugerencia)).toBe(foto.repsMax);
+        if (previa !== null) {
+          expect(foto.repsMax).toBeLessThanOrEqual(previa.tope + 5);
+          if (foto.repsMax > previa.tope) {
+            // Solo sube si la sesión anterior tenía el ejercicio en el plan y llegó al tope en todas, sin dolor.
+            expect(previa.enPlan && previa.cumplio).toBe(true);
+            subidas++;
+          }
+        }
+        if (sugerencia.regla === "bajada-mala-sesion" && sugerencia.explicacion.startsWith("mismo tope"))
+          bajadasEnElMinimo++;
+        const series = azar() < 0.85 ? 3 : 2;
+        const defs: DefSeg[] = Array.from({ length: series }, () => ({
+          seg: Math.max(1, foto.repsMax + entre(-6, 6)),
+          dolor: azar() < 0.08 ? entre(1, 3) : 0,
+        }));
+        if (comoAlternativa) {
+          topesDelPuesto.set(id, delPuesto.repsMax);
+          alternativas++;
+        }
+        hist = juntar(
+          hist,
+          sesionSeg(id, t, defs, {
+            min: comoAlternativa ? delPuesto.repsMin : foto.repsMin,
+            max: comoAlternativa ? 60 : foto.repsMax,
+            planificadas: 3,
+            ...(comoAlternativa ? { fotoDe: "EJ-OTRO" } : {}),
+          }),
+        );
+        previa = {
+          tope: foto.repsMax,
+          enPlan: !comoAlternativa,
+          cumplio: defs.length === 3 && defs.every((d) => d.seg >= foto.repsMax && d.dolor === 0),
+        };
+      }
+    }
+    // El oráculo no es trivial: hay subidas, alternativas y bajadas con el tope ya en el mínimo.
+    expect(subidas).toBeGreaterThan(50);
+    expect(alternativas).toBeGreaterThan(300);
+    expect(bajadasEnElMinimo).toBeGreaterThan(10);
+  });
+});
+
+describe("primera vez por segundos sin RIR (REQ-F6-14, D142)", () => {
+  it("TST-F6-117 sin historial por segundos el texto no nombra el RIR; con reps sigue igual", () => {
+    const rutina = { repsMin: 30, repsMax: 45, creadaEn: 0 };
+    const s = sugerir({ sesiones: [], series: [] }, contexto({ rutina }));
+    expect(s.regla).toBe("primera-vez");
+    expect(s.segMax).toBe(45);
+    expect(s.explicacion).toBe("Primera vez en este ejercicio: sin carga en kg.");
+    expect(s.explicacion).not.toContain("RIR");
+    const conReps = sugerirCarga(
+      { ...plancha, modo: "reps" },
+      { sesiones: [], series: [] },
+      contexto({ rutina }),
+      AHORA,
+    );
+    expect(conReps.explicacion).toBe(
+      "Primera vez en este ejercicio: sin carga en kg. Ajustalo para terminar todas las series con 3 o más de RIR.",
+    );
+  });
+});
 
 describe("con reps o kg nada cambia (TST-F6-105)", () => {
   it("TST-F6-105 diferencial: 300 historiales al azar con reps o kg dan lo mismo que main antes de D142", () => {

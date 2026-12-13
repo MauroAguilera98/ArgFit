@@ -1,5 +1,5 @@
 // REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TST-F6-064 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TASK-D3-14 · REQ-F6-13 · TST-F6-068 · TST-F6-069 · TST-F6-070 · TST-F6-071 · TST-F6-072 · TASK-D3-15 · TST-F6-077 · TST-F6-078 · TST-F6-079 · TST-F6-080 · TST-F6-081 · TST-F6-082 · TST-F6-083 · TST-F6-084 · TST-F6-085 · TST-F6-086 · TST-F6-087 · TST-F6-088 · TST-F6-089 · TST-F6-090 · TASK-D3-16
-// REQ-F6-02 · TST-F6-109 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TASK-D3-18
+// REQ-F6-02 · TST-F6-109 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TST-F6-114 · TST-F6-115 · TST-F6-116 · TASK-D3-18
 // REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
 import { diasEntre, semanaDe } from "../tiempo";
@@ -14,7 +14,7 @@ import type {
   Sesion,
   Sugerencia,
 } from "../tipos";
-import { compararSesiones, ordenarSeries, ordenarSesiones } from "../tipos";
+import { compararSesiones, ordenarSeries, ordenarSesiones, posicionYNumero } from "../tipos";
 import { dolorValido, motivosInvalidos, RANGOS, relojAtrasado, separarSeries } from "../validacion";
 import {
   bajadaGanadora,
@@ -111,7 +111,9 @@ function registros(
       ordenPlan: planTodas,
       planInvalida: plan.length < planTodas.length,
       planificadas,
-      rango: foto === undefined ? null : { min: foto.repsMin, max: foto.repsMax },
+      // D142 `[SUPUESTO D142]` (REQ-F6-02): por segundos el mínimo nunca pasa del tope (`minimoAlTope`), también en una
+      // foto guardada antes de este arreglo: un cálculo que acota al mínimo (las bajadas) no puede subir el tope.
+      rango: foto === undefined ? null : minimoAlTope(ejercicio.modo, { min: foto.repsMin, max: foto.repsMax }),
       todas,
     });
   }
@@ -240,14 +242,73 @@ function motivoMasPesada(
   return esMalaSesion(r.trabajo, r.rango?.min ?? null, ejercicio.modo) ? "sesion-mala" : "sube";
 }
 
-function rangoVigente(r: RegistroEjercicio, contexto: ContextoCarga): { min: number; max: number } {
+/**
+ * D142 `[SUPUESTO D142]` (REQ-F6-02): por segundos el mínimo del rango nunca pasa del tope; si pasa, baja al tope. Pasa
+ * cuando el mismo ejercicio está en dos días con rangos distintos (20 a 30 s y 40 a 50 s): el tope vigente es uno solo y
+ * puede quedar debajo del mínimo del otro día. Sin esto, una bajada (que nunca baja del mínimo) subía el tope hasta el
+ * mínimo (35 → 40 s con dos malas sesiones). Con reps o kg el rango queda como está.
+ */
+function minimoAlTope(modo: EjercicioCarga["modo"], r: { min: number; max: number }): { min: number; max: number } {
+  return modo === "segundos" && r.min > r.max ? { min: r.max, max: r.max } : r;
+}
+
+function rangoVigente(
+  ejercicio: EjercicioCarga,
+  historial: HistorialPatron,
+  r: RegistroEjercicio,
+  contexto: ContextoCarga,
+): { min: number; max: number } {
   if (contexto.rutina !== null && contexto.rutina.creadaEn > r.sesion.inicio) {
-    return { min: contexto.rutina.repsMin, max: contexto.rutina.repsMax };
+    return minimoAlTope(ejercicio.modo, { min: contexto.rutina.repsMin, max: contexto.rutina.repsMax });
   }
-  return (
-    r.rango ??
-    (contexto.rutina === null ? { min: 0, max: 0 } : { min: contexto.rutina.repsMin, max: contexto.rutina.repsMax })
+  if (r.rango !== null) return r.rango;
+  // D142 `[SUPUESTO D142]` (REQ-F6-02): por segundos, una sesión sin el ejercicio en la foto (lo hizo como alternativa
+  // por dolor) no guarda su tope; el que tuvo es el de su propia cadena antes de esa sesión (`topeComoAlternativa`), no
+  // el de la rutina del puesto de hoy. Sin cadena, el de siempre.
+  const propio = ejercicio.modo === "segundos" ? topeComoAlternativa(ejercicio, historial, r, contexto) : null;
+  if (propio !== null) return propio;
+  return minimoAlTope(
+    ejercicio.modo,
+    contexto.rutina === null ? { min: 0, max: 0 } : { min: contexto.rutina.repsMin, max: contexto.rutina.repsMax },
   );
+}
+
+/**
+ * D142 `[SUPUESTO D142]` (REQ-F6-02): el tope que tenía un ejercicio por segundos en una sesión donde no estaba en la
+ * foto del plan (la alternativa por dolor de otro): el que sugería su historial de antes de esa sesión, como al elegirla
+ * (`conObjetivoPropio`). Sin historial, el tope de la rutina del puesto donde se hizo (`contexto.topeDeRutinaDelPuesto`,
+ * con la versión de rutina de esa sesión); sin ese dato, el de `contexto.rutina`. Si esa sesión también fue como
+ * alternativa, se sigue hacia atrás de la misma forma. `null` si no hay tope (sin rutina).
+ */
+function topeComoAlternativa(
+  ejercicio: EjercicioCarga,
+  historial: HistorialPatron,
+  r: RegistroEjercicio,
+  contexto: ContextoCarga,
+): { min: number; max: number } | null {
+  const antes = historial.sesiones.filter((x) => compararSesiones(x, r.sesion) < 0);
+  const ids = new Set(antes.map((x) => x.id));
+  const primera = r.todas[0];
+  const posicion = primera === undefined ? 0 : posicionYNumero(primera).posicion;
+  const delPuesto = r.sesion.fotoPlan[posicion];
+  const topeRutina = contexto.topeDeRutinaDelPuesto?.(r.sesion, posicion) ?? null;
+  const rutina =
+    contexto.rutina === null
+      ? null
+      : {
+          repsMin: delPuesto?.repsMin ?? contexto.rutina.repsMin,
+          repsMax: topeRutina ?? contexto.rutina.repsMax,
+          creadaEn: contexto.rutina.creadaEn,
+        };
+  const previa = calcular(
+    ejercicio,
+    { sesiones: antes, series: historial.series.filter((x) => ids.has(x.sesionId)) },
+    { ...contexto, rutina, enDescarga: r.sesion.descarga === true },
+    r.sesion.inicio,
+    false,
+  );
+  if (previa.segMax === null || !Number.isInteger(previa.segMax)) return null;
+  return minimoAlTope(ejercicio.modo, { min: previa.repsMin, max: previa.segMax });
 }
 
 export function sugerirCarga(
@@ -340,7 +401,7 @@ function calcular(
       },
     };
   }
-  const rango = rangoVigente(ultima, contexto);
+  const rango = rangoVigente(ejercicio, historial, ultima, contexto);
   const lunes = semanaDe(ahora);
   const antesDelLunes = regs.filter((r) => r.sesion.diaLogico < lunes);
   const refReg = antesDelLunes[antesDelLunes.length - 1] ?? regs.find((r) => r.sesion.diaLogico >= lunes) ?? ultima;
@@ -878,6 +939,7 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
   const porSegundos = ejercicio.modo === "segundos";
   const misma = porSegundos ? "mismo tope" : "misma carga";
   const enLasSeries = d.series === 1 ? "en la serie" : `en las ${d.series} series`;
+  const yaEnElMinimo = `el tope (${d.max} ${unidad}) ya está en el mínimo del rango, así que no baja más.`;
   switch (regla) {
     case "doble-progresion":
       if (d.pesadas !== null)
@@ -906,13 +968,21 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
         return `${cargaTxt}bajamos al tope de esta semana, la carga del salto con menos reps (${kgTexto(d.cargaSalto)} kg), hasta el lunes.`;
       return `${cargaTxt}bajamos al tope semanal (${pct(d.semana)} % sobre ${kgTexto(d.referencia ?? 0)} kg).`;
     case "bajada-mala-sesion":
+      // D142 `[SUPUESTO D142]`: por segundos, con el tope ya en el mínimo del rango la bajada no baja nada: el texto no
+      // anuncia un porcentaje que no se aplicó.
+      if (porSegundos && d.nuevoMax >= d.max)
+        return `${misma}: las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (${d.minimo} ${unidad})${d.rir0EnMalas ? " o tuvieron una serie anotada con RIR 0" : ""}, pero ${yaEnElMinimo}`;
       // D142: por segundos las series nuevas no tienen RIR: el RIR 0 se nombra solo si lo tiene una serie vieja.
       if (porSegundos)
         return `${cargaTxt}−${d.porcentaje} % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (${d.minimo} ${unidad})${d.rir0EnMalas ? " o tuvieron una serie anotada con RIR 0" : ""}.`;
       return `${cargaTxt}−${d.porcentaje} % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (${d.minimo} ${unidad}) o terminaron con RIR 0.`;
     case "bajada-pausa":
+      if (porSegundos && d.nuevoMax >= d.max)
+        return `${misma}: pasaron ${d.dias} días sin hacer este ejercicio${d.escalon ? " (un escalón menos porque entrenaste el mismo patrón en los últimos 13 días)" : ""}, pero ${yaEnElMinimo}`;
       return `${cargaTxt}−${d.porcentaje} % porque pasaron ${d.dias} días sin hacer este ejercicio${d.escalon ? " (un escalón menos porque entrenaste el mismo patrón en los últimos 13 días)" : ""}.`;
     case "bajada-desbloqueo":
+      if (porSegundos && d.nuevoMax >= d.max)
+        return `${misma}: volviste después de desbloquear el ejercicio, con topes más bajos por 14 días, pero ${yaEnElMinimo}`;
       return `${cargaTxt}−${d.porcentaje} % al volver después de desbloquear el ejercicio, con topes más bajos por 14 días.`;
     case "freno-dolor":
       return `${cargaTxt}${misma}: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube.`;

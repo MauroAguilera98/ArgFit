@@ -1,5 +1,5 @@
 // REQ-F5-27 · TST-F5-112 · TASK-F5-26
-// REQ-F6-02 · TST-F6-110 · TST-F6-113 · TASK-D3-18
+// REQ-F6-02 · TST-F6-110 · TST-F6-113 · TST-F6-114 · TST-F6-116 · TASK-D3-18
 // REQ-F5-01 · REQ-F5-04 · REQ-F5-15 · TST-F5-001 · TST-F5-031 · TST-F9-016 · TASK-F5-24 · DES-D1-02
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-03 · REQ-F5-09 · REQ-F5-13 · TST-F5-100 · TST-F5-102 · TST-F5-104 · TASK-F5-22
@@ -31,7 +31,7 @@ import { alternativaPara } from "../../domain/disponible";
 import { mejorUnoRm } from "../../domain/marcaNueva";
 import { desbloqueosDe } from "../../domain/progresion/dolor";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
-import { topeDeLaFoto } from "../../domain/progresion/topeVigente";
+import { rangoDeLaFoto } from "../../domain/progresion/topeVigente";
 import {
   DIAS_ESTRICTOS_DOLOR_ZONA,
   type DolorZona,
@@ -97,10 +97,13 @@ export async function leerEntorno(db: ArgFitDb, ahora: number) {
   const series: Serie[] = [];
   // REQ-F6-17: la semana de `ahora` es de descarga → la sesión de hoy va con la mitad de las series (DES-D3-09).
   const enDescarga = esSemanaDeDescarga(semanaDe(ahora), descargas);
+  // D142: las versiones de rutina de las sesiones pasadas se leen con el historial (`conHistoria`).
+  const versiones: VersionRutina[] = [];
   return {
     ahora,
     sesiones,
     series,
+    versiones,
     recientes,
     tests,
     confirmaciones,
@@ -146,15 +149,18 @@ export async function conHistoria(db: ArgFitDb, e: EntornoLeido, ids: readonly s
   // Solo se piden los ejercicios que tienen series, y las de los ids que la biblioteca no conoce se leen todas.
   const conSeries = ids === null ? [] : await idsConSeries(db);
   const aLeer = conSeries.filter((id) => delPatron.has(id) || !conocidos.has(id));
-  const [sesiones, porEjercicio] = await Promise.all([
+  const [sesiones, porEjercicio, versiones] = await Promise.all([
     db.sesiones.toArray(),
     ids === null
       ? db.series.toArray()
       : Promise.all(
           aLeer.map((id) => db.series.where(INDICE_SERIES).between([id, Dexie.minKey], [id, Dexie.maxKey]).toArray()),
         ).then((lotes) => lotes.flat()),
+    // D142 `[SUPUESTO D142]`: con qué tope de rutina se hizo una alternativa por dolor por segundos en una sesión pasada
+    // (`topeDeRutinaDelPuesto` en `armarFichas`). Son pocas filas.
+    db.versionesRutina.toArray(),
   ]);
-  return { ...e, sesiones, series: porEjercicio };
+  return { ...e, sesiones, series: porEjercicio, versiones };
 }
 
 /** Dolores en zonas no declaradas (D38) que siguen dentro de los 14 días: se evitan como si fueran declaradas. */
@@ -178,6 +184,14 @@ export function armarFichas(
   const ultimaMarcas = marcas[marcas.length - 1];
   const declaradas = zonasDeclaradas(entorno.perfil.zonasSensibles);
   const zonasDolor = zonasDolorDe(e, declaradas);
+  const diasPorVersion = new Map(e.versiones.map((v) => [v.id, v.dias]));
+  // D142 `[SUPUESTO D142]` (REQ-F6-02): el tope de la rutina del puesto de una sesión pasada, con su versión de rutina; si
+  // esa versión no se leyó, null (vale `contexto.rutina`).
+  const topeDelPuesto = (sesion: Sesion, posicion: number): number | null => {
+    if (sesion.versionRutinaId === null) return topeDeRutinaDelPuesto(null, sesion, posicion);
+    const dias = diasPorVersion.get(sesion.versionRutinaId);
+    return dias === undefined ? null : topeDeRutinaDelPuesto(dias, sesion, posicion);
+  };
   const fichasSesion: FichaSesion[] = [];
   for (const it of items) {
     const ficha = e.fichas.find((x) => x.id === it.ejercicioId);
@@ -201,6 +215,7 @@ export function armarFichas(
       // REQ-F6-17: en una semana de descarga no se sube, también sin una sesión marcada en curso (la previa, o las
       // próximas cargas del resumen al terminar la sesión de descarga).
       enDescarga: e.enDescarga,
+      topeDeRutinaDelPuesto: topeDelPuesto,
     };
     // Del historial entran las series del mismo patrón (freno por dolor) y las de ejercicios que la biblioteca no conoce.
     const series = e.series.filter((s) => (patrones[s.ejercicioId] ?? ficha.patron) === ficha.patron);
@@ -228,8 +243,9 @@ export function armarFichas(
 /**
  * La foto del plan al empezar la sesión (DES-F5-01): los ejercicios del día tal como se hacen hoy. D142
  * `[SUPUESTO D142]` (REQ-F6-02): en los ejercicios por segundos el tope de la foto es el tope vigente, el sugerido con el
- * historial de antes de esta sesión (`topeDeLaFoto`); así la sesión siguiente evalúa y muestra ese tope y la cadena
- * avanza de a +5 s por sesión que cumple. Reps y kg guardan el rango del plan, como siempre.
+ * historial de antes de esta sesión (`rangoDeLaFoto`), con el mínimo nunca arriba de ese tope y un solo tope por
+ * ejercicio aunque aparezca dos veces; así la sesión siguiente evalúa y muestra ese tope y la cadena avanza de a +5 s por
+ * sesión que cumple. Reps y kg guardan el rango del plan, como siempre.
  */
 export function fotoDelPlan(
   e: EntornoLeido,
@@ -243,13 +259,24 @@ export function fotoDelPlan(
     items.map((it, posicion) => ({ ...it, posicion })),
     ahora,
   );
-  return items.map((it, posicion) => {
+  const rangos = items.map((it, posicion) => {
     const f = fichas.find((x) => x.posicion === posicion);
+    return { modo: f?.modo, ...(f === undefined ? it : rangoDeLaFoto(f.modo, it, f.sugerencia)) };
+  });
+  // D142 `[SUPUESTO D142]`: un ejercicio por segundos que aparece dos veces en el día comparte un solo tope, el menor de
+  // los dos (sin historial cada aparición sugiere el tope de su rango de la rutina).
+  const topeComun = (id: string): number =>
+    Math.min(
+      ...items.flatMap((it, i) => (it.ejercicioId === id && rangos[i]?.modo === "segundos" ? [rangos[i].repsMax] : [])),
+    );
+  return items.map((it, posicion) => {
+    const r = rangos[posicion];
+    const repsMax = r?.modo === "segundos" ? topeComun(it.ejercicioId) : (r?.repsMax ?? it.repsMax);
     return {
       ejercicioId: it.ejercicioId,
       series: it.series,
-      repsMin: it.repsMin,
-      repsMax: f === undefined ? it.repsMax : topeDeLaFoto(f.modo, it.repsMax, f.sugerencia),
+      repsMin: Math.min(r?.repsMin ?? it.repsMin, repsMax),
+      repsMax,
     };
   });
 }
@@ -414,16 +441,19 @@ export function rangoDeAlternativa(
   if (foto === undefined) return null;
   const porSegundos = e.fichas.find((x) => x.id === foto.ejercicioId)?.paso === "segundos";
   if (!porSegundos) return { repsMin: foto.repsMin, repsMax: foto.repsMax };
-  return { repsMin: foto.repsMin, repsMax: topeDeRutinaDelPuesto(dias, sesion, posicion) ?? foto.repsMin };
+  const repsMax = topeDeRutinaDelPuesto(dias, sesion, posicion) ?? foto.repsMin;
+  // El mínimo nunca pasa del tope (`rangoDeLaFoto`).
+  return { repsMin: Math.min(foto.repsMin, repsMax), repsMax };
 }
 
 /**
  * D142 `[SUPUESTO D142]` (REQ-F6-02): una alternativa por dolor por segundos tiene como objetivo su propio tope vigente
- * (`topeDeLaFoto`: su sugerencia con su historial; sin historial, el tope de la rutina del puesto). Es el `repsMax` de la
- * ficha, el que muestra la tarjeta en "Objetivo de hoy". Con reps o kg la ficha queda igual.
+ * (`rangoDeLaFoto`: su sugerencia con su historial, también si su última sesión fue como alternativa; sin historial, el
+ * tope de la rutina del puesto), con el mínimo nunca arriba de ese tope. Es el `repsMax` de la ficha, el que muestra la
+ * tarjeta en "Objetivo de hoy". Con reps o kg la ficha queda igual.
  */
 export const conObjetivoPropio = (f: FichaSesion): FichaSesion =>
-  f.modo === "segundos" ? { ...f, repsMax: topeDeLaFoto(f.modo, f.repsMax, f.sugerencia) } : f;
+  f.modo === "segundos" ? { ...f, ...rangoDeLaFoto(f.modo, f, f.sugerencia) } : f;
 
 /**
  * Retoma una sesión en curso: una ficha por posición de la foto, con el ejercicio que se está haciendo en cada una. Una

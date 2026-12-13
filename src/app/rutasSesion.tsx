@@ -1,5 +1,5 @@
 // REQ-F5-01 · REQ-F5-04 · TST-F5-001 · TST-F5-007 · TST-F5-008 · TST-F9-016 · TASK-F5-24 · DES-D1-02
-// REQ-F6-02 · TST-F6-110 · TST-F6-113 · TASK-D3-18
+// REQ-F6-02 · TST-F6-110 · TST-F6-113 · TST-F5-133 · TASK-D3-18
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-03 · REQ-F5-09 · REQ-F5-13 · TST-F5-100 · TST-F5-102 · TST-F5-104 · TASK-F5-22
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-F5-19 · DES-D4-28 · REQ-F6-14 · TST-F6-074 · TASK-D3-15
@@ -36,7 +36,7 @@ import { barraYDiscos } from "../domain/discos";
 import { modoPrudenteActivo } from "../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR, puedeEntrenar } from "../domain/puedeEntrenar";
 import { diaLogico } from "../domain/tiempo";
-import type { EjercicioBase, Serie, Sesion } from "../domain/tipos";
+import type { EjercicioBase, EjercicioPlanificado, Serie, Sesion } from "../domain/tipos";
 import { boton, lista, pantalla } from "../features/estilos";
 import { ChequeoZonas } from "../features/sesion/ChequeoZonas";
 import { Movilidad, resumirMarcas } from "../features/sesion/Movilidad";
@@ -122,6 +122,8 @@ type Vista =
       items: PlanDeEjercicio[];
       indice: number;
       cerradaSola: boolean;
+      /** D142: con algún ejercicio por segundos, la foto con la que se empezaría (el rango que muestra la tarjeta). */
+      foto?: EjercicioPlanificado[];
     }
   | { t: "dia"; entorno: EntornoLeido; opciones: { indice: number; nombre: string; items: PlanDeEjercicio[] }[] }
   // `directo`: se llegó con el toque del plan sin pasar por la previa (REQ-F5-26).
@@ -313,6 +315,13 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       if (directo && delDia.length > 0 && cerrada === null && !rearmada) {
         return setVista({ t: "chequeo", entorno: e, items: delDia, indice: hoy.indice, directo: true });
       }
+      // D142 `[SUPUESTO D142]`: con un ejercicio por segundos la previa muestra el rango de la foto que guardaría
+      // "Empezar" (el tope vigente), el mismo que la tarjeta, no el de la rutina; para eso espera el historial.
+      const porSegundos = delDia.some((i) => e.fichas.find((f) => f.id === i.ejercicioId)?.paso === "segundos");
+      const foto = porSegundos
+        ? fotoDelPlan(await historia.current.lectura, { perfil, aptitudes: estado.aptitudes }, delDia, ahora)
+        : undefined;
+      if (!vivo) return;
       setVista({
         t: "previa",
         entorno: e,
@@ -320,6 +329,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         items: delDia,
         indice: hoy.indice,
         cerradaSola: cerrada !== null,
+        ...(foto === undefined ? {} : { foto }),
       });
       // "Sin plan" es solo cuando no hay rutina vigente (arriba); una falla de lectura se avisa con reintento.
     })().catch(() => {
@@ -474,11 +484,15 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         {rearmada && <p role="status">{AVISO_DESCARGA_CAMBIO}</p>}
         {v.entorno.enDescarga && <p>{LINEA_DESCARGA}</p>}
         <ul style={lista}>
-          {v.items.map((i) => (
-            <li key={i.ejercicioId}>
-              {nombreCorto(v.entorno, i.ejercicioId)} · {i.series} × {i.repsMin} a {i.repsMax}
-            </li>
-          ))}
+          {v.items.map((i, posicion) => {
+            // D142: el rango de la foto (en segundos, con el tope vigente), el mismo que el título de la tarjeta.
+            const r = v.foto?.[posicion] ?? i;
+            return (
+              <li key={i.ejercicioId}>
+                {nombreCorto(v.entorno, i.ejercicioId)} · {i.series} × {r.repsMin} a {r.repsMax}
+              </li>
+            );
+          })}
         </ul>
         {v.items.length === 0 ? (
           <p>
