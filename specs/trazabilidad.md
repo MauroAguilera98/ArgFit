@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-15. No se edita a mano.
 
-Totales: 210 REQ · 144 DES · 843 TST (795 con test en el código) · 260 TASK.
+Totales: 210 REQ · 144 DES · 847 TST (799 con test en el código) · 260 TASK.
 
 ## Por requisito
 
@@ -217,7 +217,7 @@ Totales: 210 REQ · 144 DES · 843 TST (795 con test en el código) · 260 TASK.
 | REQ-F9-11 | specs/requisitos/F9-mis-datos.md | Should | DES-D2-04, DES-D3-01 | TST-F9-029, TST-F9-030 | TASK-F9-06 |
 | REQ-F9-12 | specs/requisitos/F9-mis-datos.md | Should | DES-D4-32, DES-D4-37, DES-D4-44 | TST-F9-031, TST-F9-032, TST-F9-033 | TASK-D4-54, TASK-D4-61, TASK-F9-07 |
 | REQ-F9-13 | specs/requisitos/F9-mis-datos.md | Should | DES-D2-09 | TST-F9-034, TST-F9-035, TST-F9-036 | TASK-F9-08 |
-| REQ-F9-14 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-04 | TST-F9-039, TST-F9-040, TST-F9-041, TST-F9-042, TST-F9-043, TST-F9-044, TST-F9-053, TST-F9-054, TST-F9-055, TST-F9-056, TST-F9-057, TST-F9-058, TST-F9-059, TST-F9-045, TST-F9-046, TST-F9-047, TST-F9-048, TST-F9-049, TST-F9-050, TST-F9-051, TST-F9-052 | TASK-D2-08 |
+| REQ-F9-14 | specs/requisitos/F9-mis-datos.md | Must | DES-D2-04 | TST-F9-039, TST-F9-040, TST-F9-041, TST-F9-042, TST-F9-043, TST-F9-044, TST-F9-053, TST-F9-054, TST-F9-055, TST-F9-056, TST-F9-057, TST-F9-058, TST-F9-059, TST-F9-060, TST-F9-061, TST-F9-062, TST-F9-063, TST-F9-045, TST-F9-046, TST-F9-047, TST-F9-048, TST-F9-049, TST-F9-050, TST-F9-051, TST-F9-052 | TASK-D2-08 |
 
 ## Por TST
 
@@ -1058,6 +1058,10 @@ Totales: 210 REQ · 144 DES · 843 TST (795 con test en el código) · 260 TASK.
 | TST-F9-057 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-058 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-059 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
+| TST-F9-060 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
+| TST-F9-061 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
+| TST-F9-062 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
+| TST-F9-063 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-045 | REQ-F9-14 | feliz | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-046 | REQ-F9-14 | negativo | TASK-D2-08 | src/app/respaldoImportable.test.ts |
 | TST-F9-047 | REQ-F9-14 | feliz | TASK-D2-08 | src/features/datos/respaldoMisDatos.test.tsx |
