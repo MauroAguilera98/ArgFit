@@ -1,4 +1,4 @@
-// REQ-F9-14 · REQ-F5-27 · TST-F9-039 · TST-F9-040 · TST-F9-041 · TST-F9-042 · TST-F9-043 · TST-F9-044 · TST-F9-045 · TST-F9-046 · TST-F9-049 · TASK-D2-08
+// REQ-F9-14 · REQ-F5-27 · TST-F9-039 · TST-F9-040 · TST-F9-041 · TST-F9-042 · TST-F9-043 · TST-F9-044 · TST-F9-045 · TST-F9-046 · TST-F9-049 · TST-F9-053 · TST-F9-054 · TST-F9-055 · TASK-D2-08
 // @vitest-environment jsdom
 // En `app/` porque arma la sesión con `adaptarDia` y las fichas de los propios (`features/`), como `cargarSesion`.
 // Todo respaldo que la propia app escribe se vuelve a importar (REQ-F9-14, DES-D2-04): el peso más liviano hasta 500 kg
@@ -23,7 +23,7 @@ import {
 import { aceptarAviso, guardarAptitud, guardarEdad, marcarRecomendacionVista, responderPerfil } from "../data/inicio";
 import type { ArchivoDatos } from "../data/migraciones";
 import { descartarRecordatorio, leerRecordatorio } from "../data/persistencia";
-import { cerrarAvisos } from "../data/progreso";
+import { cerrarAvisos, leerAvisos } from "../data/progreso";
 import { guardarRutina } from "../data/rutinas";
 import { guardarSerie, idDeSerie } from "../data/series";
 import { empezarSesion } from "../data/sesiones";
@@ -31,6 +31,7 @@ import { descartarRetest } from "../data/tests";
 import { adaptarDia } from "../domain/adaptarDia";
 import { diasPropuestos } from "../domain/dias";
 import { IDS_LOGROS } from "../domain/logros";
+import { festejoPendiente, fusionarMarca } from "../domain/personaje";
 import { type DiaRutina, modoDe, REPS_MAX, SEGUNDOS_MAX, validarRutinaPropia } from "../domain/rutinaPropia";
 import type { EjercicioPropio, ModoCarga, ModoEjercicio, Serie } from "../domain/tipos";
 import { NIVEL_MAXIMO } from "../domain/xp";
@@ -611,6 +612,153 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
     expect(await otra.meta.get("inicio")).toBeUndefined();
     expect((await otra.perfil.get("yo"))?.objetivo).toBe("fuerza");
   });
+
+  /** Un respaldo de la app dado de alta hace 40 días, con una sesión hecha hace 3: Disciplina mide desde el alta. */
+  const conAltaVieja = async (): Promise<ArchivoDatos> => {
+    const db = await nuevaBase();
+    await aceptarAviso(db, await leerGeneracion(db), AVISO_VERSION, AHORA - 40 * DIA);
+    await guardarEdad(db, await leerGeneracion(db), 30, AHORA - 40 * DIA);
+    await responderPerfil(db, await leerGeneracion(db), { campo: "objetivo", valor: "fuerza" });
+    await guardarRutina(db, await leerGeneracion(db), {
+      rutina: { id: "r-1", nombre: "Mía", origen: "propia" },
+      versionId: "v-1",
+      planId: "p-1",
+      dias: [
+        { nombre: "A", ejercicios: [{ ejercicioId: "EJ-001", series: 3, repsMin: 8, repsMax: 12, descansoSeg: 90 }] },
+      ],
+      diasSemana: [1],
+      ahora: AHORA - 40 * DIA,
+    });
+    await empezarSesion(await ctx(db), {
+      id: "s-1",
+      tipo: "fuerza",
+      ahora: AHORA - 3 * DIA,
+      versionRutinaId: "v-1",
+      diaDeRutina: 0,
+      fotoPlan: [{ ejercicioId: "EJ-001", series: 3, repsMin: 8, repsMax: 12 }],
+      chequeoZonas: [],
+    });
+    return JSON.parse(await exportar(db, AHORA - 3 * DIA + 60_000)) as ArchivoDatos;
+  };
+  const disciplina = async (db: ArgFitDb) =>
+    (await db.puntajesMedidos.toArray()).filter((f) => f.atributo === "disciplina").length;
+  /** El mismo respaldo con el inicio cambiado por `valor`, o sin el inicio si `valor` es `undefined`. */
+  const importadoCon = async (archivo: ArchivoDatos, valor: unknown): Promise<ArgFitDb> => {
+    const copia = structuredClone(archivo);
+    copia.datos.meta = ((copia.datos.meta ?? []) as { clave: string }[]).filter((f) => f.clave !== "inicio");
+    if (valor !== undefined) copia.datos.meta.push({ clave: "inicio", valor } as never);
+    const otra = await nuevaBase();
+    await importar(otra, JSON.stringify(copia));
+    return otra;
+  };
+  /** Todas las tablas iguales, también los puntajes recalculados; de `meta`, todo salvo lo que fija la importación. */
+  const todasIguales = async (a: ArgFitDb, b: ArgFitDb, sin: readonly string[] = []) => {
+    const [fa, fb] = [await foto(a), await foto(b)];
+    for (const tabla of a.tables.map((t) => t.name).filter((n) => n !== "meta"))
+      expect(fb[tabla], tabla).toEqual(fa[tabla]);
+    const fuera = ["generacion", "maxAhora", "ultimaExportacion", ...sin];
+    const meta = (f: Record<string, unknown[]>) =>
+      (f.meta as { clave: string }[]).filter((x) => !fuera.includes(x.clave));
+    expect(meta(fb)).toEqual(meta(fa));
+  };
+
+  it.each<[string, number]>([
+    ["1e300", 1e300],
+    ["-1e300", -1e300],
+    ["9e15, más allá de las fechas que existen", 9e15],
+    ["en el año 3000", new Date(3000, 0, 1).getTime()],
+    ["negativa", -DIA],
+    ["con decimales", AHORA - 40 * DIA + 0.5],
+    ["a 10 años y 2 días de la importación", AHORA + 10 * 365 * DIA + 2 * DIA],
+  ])(
+    "TST-F9-053 un aviso con la fecha %s, que la app no escribe, descarta el inicio, el archivo entra y todas las tablas quedan como sin el inicio",
+    async (_t, fecha) => {
+      const archivo = await conAltaVieja();
+      const inicio = { aviso: { version: AVISO_VERSION, fecha }, respondidas: ["objetivo"], recomendacionVista: null };
+      const otra = await importadoCon(archivo, inicio);
+      expect(await otra.meta.get("inicio")).toBeUndefined();
+      await todasIguales(await importadoCon(archivo, undefined), otra);
+    },
+  );
+
+  it("TST-F9-053 un aviso con una fecha que la app escribe (hace 40 días, o con el reloj adelantado hasta 10 años) se conserva y Disciplina mide desde ella", async () => {
+    const archivo = await conAltaVieja();
+    const sinInicio = await importadoCon(archivo, undefined);
+    for (const fecha of [AHORA - 40 * DIA, AHORA + 9 * 365 * DIA]) {
+      const inicio = { aviso: { version: AVISO_VERSION, fecha }, respondidas: ["objetivo"], recomendacionVista: null };
+      const otra = await importadoCon(archivo, inicio);
+      expect((await otra.meta.get("inicio"))?.valor, String(fecha)).toEqual(inicio);
+    }
+    // Con el alta de hace 40 días, Disciplina tiene filas desde el alta: sin el inicio tendría menos.
+    const conAlta = await importadoCon(archivo, {
+      aviso: { version: AVISO_VERSION, fecha: AHORA - 40 * DIA },
+      respondidas: ["objetivo"],
+      recomendacionVista: null,
+    });
+    expect(await disciplina(conAlta)).toBeGreaterThan(await disciplina(sinInicio));
+  });
+
+  it.each<[string, unknown]>([
+    ['con la versión "2", que no existe', "2"],
+    ["con la versión numérica 1", 1],
+    ["sin versión", undefined],
+  ])(
+    "TST-F9-054 un aviso %s y una fecha válida descarta el inicio, pero los puntajes miden desde esa fecha y ninguna tabla difiere del respaldo limpio",
+    async (_t, version) => {
+      const archivo = await conAltaVieja();
+      const fecha = AHORA - 40 * DIA;
+      const limpio = await importadoCon(archivo, {
+        aviso: { version: AVISO_VERSION, fecha },
+        respondidas: ["objetivo"],
+        recomendacionVista: null,
+      });
+      const otra = await importadoCon(archivo, {
+        aviso: { version, fecha },
+        respondidas: ["objetivo"],
+        recomendacionVista: null,
+      });
+      expect(await otra.meta.get("inicio")).toBeUndefined();
+      // Todas las tablas, también los puntajes y Disciplina desde el alta, como el respaldo limpio; de `meta`, salvo el
+      // inicio que se descartó.
+      await todasIguales(limpio, otra, ["inicio"]);
+      expect(await disciplina(otra)).toBeGreaterThan(await disciplina(await importadoCon(archivo, undefined)));
+    },
+  );
+
+  it("TST-F9-055 el último festejo sin rangos, como lo guardaba una versión vieja ({ nivel: 8 }), se importa y la app compara con él sin romper", async () => {
+    const otra = await nuevaBase();
+    await importar(otra, await conMeta([{ clave: "ultimoFestejado", valor: { nivel: 8 } }]));
+    expect((await otra.meta.get("ultimoFestejado"))?.valor).toEqual({ nivel: 8 });
+    // Se lee como sin rangos festejados: subir un rango se festeja, y el nivel 8 ya festejado no.
+    const { ultimo } = await leerAvisos(otra);
+    expect(ultimo).toEqual({ nivel: 8, rangos: {} });
+    const actual = { nivel: 8, rangos: { fuerza: "C" as const } };
+    expect(festejoPendiente(actual, ultimo)).toEqual({ nivel: null, rangos: [{ atributo: "fuerza", rango: "C" }] });
+    expect(fusionarMarca(actual, ultimo)).toEqual(actual);
+    // Con el valor viejo tal cual, sin pasar por la lectura, tampoco rompe.
+    expect(festejoPendiente(actual, { nivel: 8 })).toEqual({
+      nivel: null,
+      rangos: [{ atributo: "fuerza", rango: "C" }],
+    });
+    expect(fusionarMarca({ nivel: 9, rangos: {} }, { nivel: 8 })).toEqual({ nivel: 9, rangos: {} });
+  });
+
+  it.each<[string, unknown]>([
+    ["rangos nulos", { nivel: 5, rangos: null }],
+    ["rangos en una lista", { nivel: 5, rangos: ["C"] }],
+    ["rangos en un texto", { nivel: 5, rangos: "C" }],
+  ])(
+    "TST-F9-055 un último festejo con %s se descarta al importar y, ya guardado, la app lo lee sin rangos",
+    async (_t, valor) => {
+      const otra = await nuevaBase();
+      await importar(otra, await conMeta([{ clave: "ultimoFestejado", valor }]));
+      expect(await otra.meta.get("ultimoFestejado")).toBeUndefined();
+      await otra.meta.put({ clave: "ultimoFestejado", valor });
+      const { ultimo } = await leerAvisos(otra);
+      expect(ultimo).toEqual({ nivel: 5, rangos: {} });
+      expect(() => festejoPendiente({ nivel: 5, rangos: { postura: "D" } }, ultimo)).not.toThrow();
+    },
+  );
 
   it("TST-F9-044 con el recordatorio enorme descartado, el recordatorio de exportar vuelve a aparecer a los 30 días", async () => {
     const archivo = await archivoBase();

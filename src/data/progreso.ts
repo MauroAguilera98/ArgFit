@@ -1,3 +1,4 @@
+// REQ-F9-14 · TST-F9-055 · TASK-D2-08
 // REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F5-017 · TST-F7-030 · TST-F7-031 · TST-F11-002 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F8-11 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TASK-F8-04 · TASK-D1-07
 // REQ-F5-09 · TST-F5-104 · TASK-F5-22
 // Escrituras y lecturas del progreso (D2): lista de misiones de cada día, misiones cumplidas, y las marcas del festejo y de
@@ -381,10 +382,21 @@ export async function hechosTrasTerminar(db: ArgFitDb, antes: Hechos, terminada:
 // Festejo y logros avisados (meta.ultimoFestejado y meta.logrosAvisados)
 // ---------------------------------------------------------------------------------------------------------------
 
+/**
+ * La marca guardada en `meta.ultimoFestejado`, lista para comparar: un nivel numérico y sus rangos. Una marca vieja sin
+ * rangos (`{ nivel: 8 }`, como la de los respaldos de esquema 1 y 2) se lee sin rangos festejados, sin romper (TASK-D2-08).
+ */
+function marcaGuardada(u: unknown): Marca | null {
+  if (typeof u !== "object" || u === null || typeof (u as Marca).nivel !== "number") return null;
+  const { nivel, rangos } = u as { nivel: number; rangos?: unknown };
+  const sonRangos = typeof rangos === "object" && rangos !== null && !Array.isArray(rangos);
+  return { nivel, rangos: sonRangos ? (rangos as Marca["rangos"]) : {} };
+}
+
 export async function leerAvisos(db: ArgFitDb): Promise<{ ultimo: Marca | null; avisados: string[] }> {
   const u = (await db.meta.get("ultimoFestejado"))?.valor;
   const a = (await db.meta.get("logrosAvisados"))?.valor;
-  const ultimo = typeof u === "object" && u !== null && typeof (u as Marca).nivel === "number" ? (u as Marca) : null;
+  const ultimo = marcaGuardada(u);
   return { ultimo, avisados: Array.isArray(a) ? a.filter((x): x is string => typeof x === "string") : [] };
 }
 
