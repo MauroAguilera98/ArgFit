@@ -110,6 +110,14 @@ export const IconoPersona = (p: Props) => (
   </Icono>
 );
 
+/** Reloj (Lucide `clock`): la duración junto al título de la tarjeta "Movilidad de hoy" (DES-D4-45). */
+export const IconoReloj = (p: Props) => (
+  <Icono {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <polyline points="12 6 12 12 16 14" />
+  </Icono>
+);
+
 export const IconoPlanilla = (p: Props) => (
   <Icono {...p}>
     <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
