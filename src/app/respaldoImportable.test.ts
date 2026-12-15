@@ -1,4 +1,4 @@
-// REQ-F9-14 · REQ-F5-27 · TST-F9-039 · TST-F9-040 · TST-F9-041 · TST-F9-042 · TST-F9-043 · TST-F9-044 · TST-F9-045 · TST-F9-046 · TST-F9-049 · TST-F9-053 · TST-F9-054 · TST-F9-055 · TST-F9-056 · TST-F9-057 · TST-F9-058 · TST-F9-059 · TASK-D2-08
+// REQ-F9-14 · REQ-F5-27 · TST-F9-039 · TST-F9-040 · TST-F9-041 · TST-F9-042 · TST-F9-043 · TST-F9-044 · TST-F9-045 · TST-F9-046 · TST-F9-049 · TST-F9-053 · TST-F9-054 · TST-F9-055 · TST-F9-056 · TST-F9-057 · TST-F9-058 · TST-F9-059 · TST-F9-060 · TST-F9-061 · TST-F9-062 · TST-F9-063 · TASK-D2-08
 // @vitest-environment jsdom
 // En `app/` porque arma la sesión con `adaptarDia` y las fichas de los propios (`features/`), como `cargarSesion`.
 // Todo respaldo que la propia app escribe se vuelve a importar (REQ-F9-14, DES-D2-04): el peso más liviano hasta 500 kg
@@ -651,6 +651,18 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
   };
   const disciplina = async (db: ArgFitDb) =>
     (await db.puntajesMedidos.toArray()).filter((f) => f.atributo === "disciplina").length;
+  /**
+   * El mismo respaldo sin el inicio y con el aviso del perfil aceptado el día de la sesión (hace 3 días): Disciplina mide
+   * desde ahí, con menos filas que desde el alta de hace 40 días. Ninguna versión de la app escribe esas dos fechas
+   * distintas; sirve para ver desde qué fecha se miden los puntajes.
+   */
+  const conAltaReciente = (archivo: ArchivoDatos): ArchivoDatos => {
+    const copia = structuredClone(archivo);
+    const perfil = copia.datos.perfil?.[0] as { avisoAceptado: { fecha: number } } | undefined;
+    if (perfil === undefined) throw new Error("el respaldo no tiene perfil");
+    perfil.avisoAceptado.fecha = AHORA - 3 * DIA;
+    return copia;
+  };
   /** El mismo respaldo con el inicio cambiado por `valor`, o sin el inicio si `valor` es `undefined`. */
   const importadoCon = async (archivo: ArchivoDatos, valor: unknown): Promise<ArgFitDb> => {
     const copia = structuredClone(archivo);
@@ -671,35 +683,48 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
     expect(meta(fb)).toEqual(meta(fa));
   };
 
-  it.each<[string, number]>([
+  it.each<[string, unknown]>([
     ["1e300", 1e300],
     ["-1e300", -1e300],
     ["9e15, más allá de las fechas que existen", 9e15],
     ["en el año 3000", new Date(3000, 0, 1).getTime()],
     ["negativa", -DIA],
+    ["-1", -1],
+    ["1,5", 1.5],
     ["con decimales", AHORA - 40 * DIA + 0.5],
+    ['en un texto ("x")', "x"],
     ["a 10 años y 2 días de la importación", AHORA + 10 * 365 * DIA + 2 * DIA],
   ])(
-    "TST-F9-053 un aviso con la fecha %s, que la app no escribe, descarta el inicio, el archivo entra y todas las tablas quedan como sin el inicio",
+    "TST-F9-053 un aviso con la fecha %s, que la app no escribe, descarta el inicio, el archivo entra y todas las tablas quedan como con el respaldo limpio",
     async (_t, fecha) => {
       const archivo = await conAltaVieja();
+      const limpio = await importadoCon(archivo, {
+        aviso: { version: AVISO_VERSION, fecha: AHORA - 40 * DIA },
+        respondidas: ["objetivo"],
+        recomendacionVista: null,
+      });
       const inicio = { aviso: { version: AVISO_VERSION, fecha }, respondidas: ["objetivo"], recomendacionVista: null };
       const otra = await importadoCon(archivo, inicio);
       expect(await otra.meta.get("inicio")).toBeUndefined();
-      await todasIguales(await importadoCon(archivo, undefined), otra);
+      // Los puntajes miden desde el aviso del perfil (la misma fecha en un respaldo de la app): solo difiere el inicio.
+      await todasIguales(limpio, otra, ["inicio"]);
+      expect(await disciplina(otra)).toBeGreaterThan(
+        await disciplina(await importadoCon(conAltaReciente(archivo), undefined)),
+      );
     },
   );
 
   it("TST-F9-053 un aviso con una fecha que la app escribe (hace 40 días, o con el reloj adelantado hasta 10 años) se conserva y Disciplina mide desde ella", async () => {
     const archivo = await conAltaVieja();
-    const sinInicio = await importadoCon(archivo, undefined);
+    const sinInicio = await importadoCon(conAltaReciente(archivo), undefined);
     for (const fecha of [AHORA - 40 * DIA, AHORA + 9 * 365 * DIA]) {
       const inicio = { aviso: { version: AVISO_VERSION, fecha }, respondidas: ["objetivo"], recomendacionVista: null };
       const otra = await importadoCon(archivo, inicio);
       expect((await otra.meta.get("inicio"))?.valor, String(fecha)).toEqual(inicio);
     }
-    // Con el alta de hace 40 días, Disciplina tiene filas desde el alta: sin el inicio tendría menos.
-    const conAlta = await importadoCon(archivo, {
+    // Con el alta de hace 40 días, Disciplina tiene filas desde el alta, aunque el perfil diga otra fecha: con la del perfil
+    // de hace 3 días tendría menos.
+    const conAlta = await importadoCon(conAltaReciente(archivo), {
       aviso: { version: AVISO_VERSION, fecha: AHORA - 40 * DIA },
       respondidas: ["objetivo"],
       recomendacionVista: null,
@@ -732,7 +757,13 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
       // Todas las tablas, también los puntajes y Disciplina desde el alta, como el respaldo limpio; de `meta`, salvo el
       // inicio que se descartó.
       await todasIguales(limpio, otra, ["inicio"]);
-      expect(await disciplina(otra)).toBeGreaterThan(await disciplina(await importadoCon(archivo, undefined)));
+      // Desde la fecha del aviso del inicio, no desde la del perfil: con un perfil de hace 3 días, igual mide desde hace 40.
+      const reciente = conAltaReciente(archivo);
+      const conVersionMala = await importadoCon(reciente, { aviso: { version, fecha }, respondidas: [] });
+      expect(await disciplina(conVersionMala)).toBe(await disciplina(limpio));
+      expect(await disciplina(conVersionMala)).toBeGreaterThan(
+        await disciplina(await importadoCon(reciente, undefined)),
+      );
     });
   }
 
@@ -885,6 +916,154 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
     });
     expect(await otra.meta.get("inicio")).toBeUndefined();
     expect((await otra.perfil.get("yo"))?.objetivo).toBe("");
+  });
+
+  /** El respaldo de `conAltaVieja` con estos campos del perfil cambiados. */
+  const conPerfil = async (campos: Record<string, unknown>): Promise<string> => {
+    const archivo = await conAltaVieja();
+    Object.assign(archivo.datos.perfil?.[0] as Record<string, unknown>, campos);
+    return JSON.stringify(archivo);
+  };
+
+  it.each<[string, Record<string, unknown>, string]>([
+    ["7 días por semana", { diasPorSemana: 7 }, "diasPorSemana"],
+    ["-1 días por semana", { diasPorSemana: -1 }, "diasPorSemana"],
+    ["2,5 días por semana", { diasPorSemana: 2.5 }, "diasPorSemana"],
+    ["5 minutos por sesión", { minutosPorSesion: 5 }, "minutosPorSesion"],
+    ["19 minutos por sesión", { minutosPorSesion: 19 }, "minutosPorSesion"],
+    ["181 minutos por sesión", { minutosPorSesion: 181 }, "minutosPorSesion"],
+    ["600 minutos por sesión", { minutosPorSesion: 600 }, "minutosPorSesion"],
+    ["45,5 minutos por sesión", { minutosPorSesion: 45.5 }, "minutosPorSesion"],
+    ["gimnasio con mancuernas", { lugar: "gimnasio", equipo: ["mancuernas"] }, "equipo"],
+    ["el lugar sin responder con mancuernas", { lugar: "", equipo: ["mancuernas"] }, "equipo"],
+    ["casa con un equipo que no existe", { lugar: "casa", equipo: ["pesas"] }, "equipo"],
+  ])(
+    "TST-F9-060 un perfil con %s, que el cuestionario no guarda, rechaza el archivo y culpa al perfil",
+    async (_t, campos, campo) => {
+      const e = errorDe(await conPerfil(campos));
+      expect(e).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo });
+      expect(mensajeDeImportacion(e)).toContain("de tu perfil");
+      expect(mensajeDeImportacion(e)).toContain(`ARGFIT-D2-RANGO (perfil.${campo})`);
+    },
+  );
+
+  it("TST-F9-060 los días, los minutos y el equipo que guarda el cuestionario entran, también sin responder", async () => {
+    expect(mensajeDeImportacion(errorDe(await conPerfil({ diasPorSemana: 7 })))).toBe(
+      "El archivo no se puede importar. Los días por semana de tu perfil tienen un valor que ArgFit no guarda. No cambiamos tus datos. Código para soporte: ARGFIT-D2-RANGO (perfil.diasPorSemana).",
+    );
+    const casos: Record<string, unknown>[] = [
+      { diasPorSemana: 0, minutosPorSesion: 0 },
+      { diasPorSemana: 1, minutosPorSesion: 20 },
+      { diasPorSemana: 6, minutosPorSesion: 180 },
+      { diasPorSemana: 3, minutosPorSesion: 45 },
+      { diasPorSemana: 4, minutosPorSesion: 95 },
+      { lugar: "casa", equipo: ["mancuernas", "bandas"] },
+      { lugar: "casa", equipo: [] },
+      { lugar: "gimnasio", equipo: [] },
+    ];
+    for (const campos of casos) {
+      const otra = await nuevaBase();
+      await importar(otra, await conPerfil(campos));
+      expect(await otra.perfil.get("yo"), JSON.stringify(campos)).toMatchObject(campos);
+    }
+  });
+
+  it("TST-F9-061 con el aviso del inicio nulo, sin aviso o sin inicio, los puntajes miden desde el aviso del perfil y ninguna tabla difiere del respaldo limpio", async () => {
+    const archivo = await conAltaVieja();
+    const limpio = await importadoCon(archivo, {
+      aviso: { version: AVISO_VERSION, fecha: AHORA - 40 * DIA },
+      respondidas: ["objetivo"],
+      recomendacionVista: null,
+    });
+    const sucios: [string, unknown][] = [
+      ["aviso nulo", { aviso: null, respondidas: ["objetivo"], recomendacionVista: null }],
+      ["sin aviso", { respondidas: ["objetivo"], recomendacionVista: null }],
+      ["sin inicio", undefined],
+    ];
+    for (const [t, valor] of sucios) {
+      const otra = await importadoCon(archivo, valor);
+      expect(await otra.meta.get("inicio"), t).toBeUndefined();
+      await todasIguales(limpio, otra, ["inicio"]);
+    }
+    // Con la fecha del inicio válida, manda esa (la del perfil la acompaña en todo respaldo de la app).
+    const reciente = conAltaReciente(archivo);
+    const desdeElInicio = await importadoCon(reciente, {
+      aviso: { version: AVISO_VERSION, fecha: AHORA - 40 * DIA },
+      respondidas: [],
+      recomendacionVista: null,
+    });
+    expect(await disciplina(desdeElInicio)).toBe(await disciplina(limpio));
+    expect(await disciplina(await importadoCon(reciente, { aviso: null, respondidas: [] }))).toBeLessThan(
+      await disciplina(limpio),
+    );
+  });
+
+  it("TST-F9-062 con el `maxAhora` del archivo a 9 años, el recordatorio pospuesto 9 años se descarta: se acota con los hechos y la hora de importar", async () => {
+    const NUEVE_ANOS = 9 * 365 * DIA;
+    const conRecordatorio = async (maxAhora: number, hasta: number): Promise<ArgFitDb> => {
+      const archivo = await conAltaVieja();
+      archivo.datos.meta = [
+        ...((archivo.datos.meta ?? []) as { clave: string }[]).filter(
+          (f) => f.clave !== "maxAhora" && f.clave !== "recordatorioExportarHasta",
+        ),
+        { clave: "maxAhora", valor: maxAhora },
+        { clave: "recordatorioExportarHasta", valor: hasta },
+      ];
+      const otra = await nuevaBase();
+      await importar(otra, JSON.stringify(archivo));
+      return otra;
+    };
+    const otra = await conRecordatorio(AHORA + NUEVE_ANOS, AHORA + NUEVE_ANOS + 7 * DIA);
+    expect(await otra.meta.get("recordatorioExportarHasta")).toBeUndefined();
+    // Lo que se guarda es el `maxAhora` de los hechos (la sesión de hace 3 días), no el del archivo.
+    expect((await otra.meta.get("maxAhora"))?.valor).toBeLessThan(AHORA);
+    expect(await leerRecordatorio(otra, AHORA + 31 * DIA)).toBe(true);
+    // Hasta 7 días y 1 de margen desde la hora de importar, el recordatorio pospuesto vuelve igual.
+    for (const hasta of [AHORA + 7 * DIA, AHORA + 8 * DIA]) {
+      const con = await conRecordatorio(AHORA + NUEVE_ANOS, hasta);
+      expect((await con.meta.get("recordatorioExportarHasta"))?.valor, String(hasta)).toBe(hasta);
+    }
+    const pasado = await conRecordatorio(AHORA + NUEVE_ANOS, AHORA + 8 * DIA + 1);
+    expect(await pasado.meta.get("recordatorioExportarHasta")).toBeUndefined();
+  });
+
+  it("TST-F9-063 filas de `meta` desconocidas o mal formadas se descartan y el archivo entra; una clave conocida repetida lo rechaza", async () => {
+    const archivo = await conAltaVieja();
+    const original = structuredClone(archivo.datos.meta ?? []);
+    const sucias: unknown[] = [
+      { clave: "loQueSea", valor: 1 },
+      { clave: "loQueSea", valor: 2 },
+      { clave: "__proto__", valor: 1 },
+      { clave: "__proto__", valor: 2 },
+      { clave: 7, valor: 1 },
+      { clave: 7, valor: 2 },
+      { clave: null, valor: 1 },
+      { valor: 1 },
+      "hola",
+      3,
+      null,
+      [],
+    ];
+    archivo.datos.meta = [...original, ...sucias] as never;
+    const otra = await nuevaBase();
+    await importar(otra, JSON.stringify(archivo));
+    const conOriginal = structuredClone(archivo);
+    conOriginal.datos.meta = original;
+    const sinSuciedad = await nuevaBase();
+    await importar(sinSuciedad, JSON.stringify(conOriginal));
+    await todasIguales(sinSuciedad, otra);
+    // Una clave conocida repetida no se sabe cuál vale: rechaza el archivo.
+    for (const clave of ["inicio", "maxAhora", "recordatorioExportarHasta"]) {
+      const repetida = structuredClone(conOriginal);
+      const fila = (repetida.datos.meta as { clave: string }[]).find((f) => f.clave === clave) ?? {
+        clave,
+        valor: AHORA,
+      };
+      repetida.datos.meta = [...(repetida.datos.meta ?? []), fila, fila] as never;
+      const e = errorDe(JSON.stringify(repetida));
+      expect(e, clave).toMatchObject({ codigo: "ARGFIT-D2-DUPLICADO", tabla: "meta", id: clave });
+      expect(mensajeDeImportacion(e)).toContain("Una preferencia guardada está repetida.");
+    }
   });
 
   it("TST-F9-044 con el recordatorio enorme descartado, el recordatorio de exportar vuelve a aparecer a los 30 días", async () => {

@@ -144,6 +144,9 @@ const ESPERADO: Readonly<Record<string, "ms" | "fs" | "mp" | "fp">> = {
   "tests.pesoCorporal": "ms",
   "perfil.edad": "fs",
   "perfil.avisoAceptado": "ms",
+  "perfil.diasPorSemana": "mp",
+  "perfil.minutosPorSesion": "mp",
+  "perfil.equipo": "ms",
 };
 
 /** Cómo se dice cada problema en cada género y número, escrito a mano. */

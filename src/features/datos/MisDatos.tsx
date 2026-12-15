@@ -127,6 +127,9 @@ const DATO_DE_CAMPO: Readonly<Record<string, Dato>> = {
   "tests.pesoCorporal": ms("el peso corporal de un test"),
   "perfil.edad": fs("tu edad"),
   "perfil.avisoAceptado": ms("el aviso aceptado de tu perfil"),
+  "perfil.diasPorSemana": mp("los días por semana de tu perfil"),
+  "perfil.minutosPorSesion": mp("los minutos por sesión de tu perfil"),
+  "perfil.equipo": ms("el equipo en casa de tu perfil"),
 };
 
 /** Las claves con un dato en palabras ("tabla" o "tabla.campo") y su concordancia, para los tests. */
